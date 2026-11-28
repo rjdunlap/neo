@@ -1,0 +1,1 @@
+**`letter-trails`, level 18 *Words that matter*** (shell and save tier: typecheck, unit tests, build, the `grownups` suite): about ten words of up to eight letters entered on the grown-ups' page, kept on this device only, bounded and repaired on load (decided by the developer 2026-10-23). [Dive slice 11](../../deep-dives/letter-trails.md#build-slices-in-order).
