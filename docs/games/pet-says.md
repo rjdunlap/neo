@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/pet-says; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `pet-says` · **Land:** Cozy Village · **Ages:** lap–school · **Challenge:** words · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `pet-says` · **Land:** Cozy Village · **Ages:** lap–school · **Challenge:** words · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** copying actions, body words, following directions, self-control
 
