@@ -291,3 +291,46 @@ export function bigTouch(x: number, y: number, w: number, h: number): boolean {
     !(x < 300 && y > h - 300)
   );
 }
+
+/** Touch radii: an answer tile, the replay bush, a singer, the woodpecker's tree and the echo drum. */
+export const TILE_R = 130;
+export const BUSH_R = 130;
+export const SINGER_R = 100;
+export const WOODPECKER_R = 140;
+export const DRUM_R = 150;
+
+type At = { x: number; y: number };
+
+/**
+ * Where Sound Garden's things stand on a `vw` × `vh` view (chunk 31, docs/definitions/phone-portrait.md). Sideways, as
+ * always. On an upright phone three answer tiles stand two over one (three in a row would overlap), and the echo drum
+ * moves up off the woodpecker's tree, which stands right of the guide's corner.
+ */
+export function gardenSpots(vw: number, vh: number, upright = false) {
+  return {
+    bush: { x: vw / 2, y: vh * 0.27 },
+    woodpecker: { x: vw * (upright ? 0.42 : 0.3), y: vh - 90 },
+    drum: upright ? { x: vw * 0.7, y: vh - 480 } : { x: vw * 0.68, y: vh - 200 },
+    /** `n` answer tiles; a high-or-low pair stands at its pitch, the high one higher. */
+    tiles(n: number, high: boolean): At[] {
+      if (n === 3)
+        return upright
+          ? [
+              { x: vw * 0.3, y: vh * 0.58 },
+              { x: vw * 0.7, y: vh * 0.58 },
+              { x: vw * 0.5, y: vh * 0.58 + 2 * TILE_R + 20 },
+            ]
+          : [0, 1, 2].map((i) => ({ x: vw * (0.24 + i * 0.26), y: vh * 0.65 }));
+      return [
+        { x: vw * 0.33, y: vh * 0.68 - (high ? 40 : 0) },
+        { x: vw * 0.67, y: vh * 0.68 + (high ? 40 : 0) },
+      ];
+    },
+    singers(n: number): At[] {
+      return Array.from({ length: n }, (_, i) => ({
+        x: 200 + ((vw - 300) * i) / Math.max(1, n - 1),
+        y: vh * (i % 2 ? 0.72 : 0.5),
+      }));
+    },
+  };
+}

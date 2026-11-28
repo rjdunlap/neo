@@ -1,6 +1,7 @@
 import type { swatch } from '../../art/palette';
 import type { LineId } from '../../content/voice-script';
 import type { Rng } from '../../engine/random';
+import { spread } from '../../engine/view';
 import type { BandLevels } from '../../progress/difficulty';
 
 /**
@@ -441,4 +442,111 @@ export function boatAccepted(round: BoatRound): number | null {
     if (holdsLoad(cells, pile) && (best === null || cells < round.boats[best])) best = i;
   });
   return best;
+}
+
+/**
+ * The levels laid out for an upright phone: the ones the main scene plays (drop, say, guess, sort, Big and small, and the
+ * lap's hold). Make it float, Garden Raft, Salty or fresh and Build a Boat keep their sideways rooms.
+ */
+export const UPRIGHT_LEVELS = SINK_IDS.filter(
+  (id) => !['shape', 'raft', 'salt', 'boat'].includes(SINK_PLANS[id].mode),
+);
+
+/** A float or sink basket's box, by its center. */
+export const BASKET_W = 200;
+export const BASKET_H = 140;
+/** A guess button's touch box, by its center. */
+export const BUTTON_W = 170;
+export const BUTTON_H = 150;
+/** The tray along the bottom: things wait on it this far up from the bottom edge, this far apart at most. */
+export const TRAY_UP = 82;
+export const TRAY_GAP = 140;
+/** A waiting thing's touch box on the tray (they are drawn about 100 across). */
+export const THING_HIT = 120;
+
+export interface SinkLayout {
+  /** The counter's top edge, where the tank stands. */
+  counter: number;
+  tank: { l: number; r: number; top: number };
+  baskets: Record<'float' | 'sink', { x: number; y: number }>;
+  buttons: Record<'float' | 'sink', { x: number; y: number }>;
+  /** Where the thing to guess about waits; Big and small's pair, the big one first. */
+  guess: { x: number; y: number };
+  pair: [{ x: number; y: number }, { x: number; y: number }];
+}
+
+/**
+ * Where the main scene's tank, baskets, guess buttons and tray go on a `vw` × `vh` view (chunk 31,
+ * docs/definitions/phone-portrait.md). Sideways, as always: the tank on the left, the baskets or the thing to guess about
+ * on the right. On an upright phone the tank fills the width under Home's column and the counter it stands on holds the
+ * rest: the two baskets side by side, or the thing to guess about (Big and small's pair side by side) above the buttons.
+ */
+export function sinkLayout(vw: number, vh: number, mode: SinkMode, upright = false): SinkLayout {
+  const side = mode === 'sort' || mode === 'guess' || mode === 'pair' || mode === 'shape';
+  if (!upright) {
+    const top = mode === 'hold' ? Math.max(300, vh * 0.4) : 150;
+    return {
+      counter: vh * 0.74,
+      tank: { l: 190, r: side ? vw * 0.72 : vw - 60, top },
+      baskets: { float: { x: vw * 0.87, y: vh * 0.3 }, sink: { x: vw * 0.87, y: vh * 0.56 } },
+      buttons: { float: { x: vw * 0.36, y: vh - 85 }, sink: { x: vw * 0.62, y: vh - 85 } },
+      guess: { x: vw * 0.86, y: vh * 0.38 },
+      pair: [
+        { x: vw * 0.86, y: vh * 0.3 },
+        { x: vw * 0.86, y: vh * 0.5 },
+      ],
+    };
+  }
+  const counter = vh * 0.58;
+  // The tank's top clears Home and "?" (and the grown-up tip under them); the lap's held thing hangs above it.
+  const top = mode === 'hold' ? Math.max(380, vh * 0.3) : Math.max(250, vh * 0.16);
+  // The shelf on the counter, halfway down to the tray's two rows (sorting) or the guess buttons.
+  const bottom = mode === 'sort' ? vh - 150 - TRAY_GAP : vh - 85 - BUTTON_H / 2;
+  const shelf = (counter + bottom) / 2;
+  return {
+    counter,
+    tank: { l: 70, r: vw - 70, top },
+    baskets: { float: { x: vw * 0.32, y: shelf }, sink: { x: vw * 0.72, y: shelf } },
+    buttons: { float: { x: vw * 0.36, y: vh - 85 }, sink: { x: vw * 0.66, y: vh - 85 } },
+    guess: { x: vw / 2, y: shelf },
+    pair: [
+      { x: vw * 0.36, y: shelf },
+      { x: vw * 0.64, y: shelf },
+    ],
+  };
+}
+
+/** The basket a sorted thing was let go over: within its box and a little more, or none. */
+export function sinkBasketAt(L: Pick<SinkLayout, 'baskets'>, x: number, y: number): 'float' | 'sink' | null {
+  for (const kind of ['float', 'sink'] as const) {
+    const b = L.baskets[kind];
+    if (Math.abs(x - b.x) <= BASKET_W / 2 + 10 && Math.abs(y - b.y) < 95) return kind;
+  }
+  return null;
+}
+
+/**
+ * Where `n` waiting things sit on the tray, and the tray's own box. Sideways, as always: one row along the bottom. On an
+ * upright phone a row holds four, so five or six sit in two rows with the tray grown to hold them.
+ */
+export function trayHomes(
+  vw: number,
+  vh: number,
+  n: number,
+  upright = false,
+): { homes: { x: number; y: number }[]; box: { x: number; y: number; w: number; h: number } } {
+  const left = 180;
+  const right = vw - 40;
+  const perRow = upright ? 4 : Math.max(1, n);
+  const rows = Math.max(1, Math.ceil(n / perRow));
+  const per = Math.ceil(n / rows);
+  const homes = Array.from({ length: n }, (_, i) => {
+    const row = Math.floor(i / per);
+    const xs = spread(Math.min(per, n - row * per), left, right, TRAY_GAP);
+    return { x: xs[i % per], y: vh - TRAY_UP - (rows - 1 - row) * TRAY_GAP };
+  });
+  return {
+    homes,
+    box: { x: 160, y: vh - 150 - (rows - 1) * TRAY_GAP, w: vw - 190, h: 136 + (rows - 1) * TRAY_GAP },
+  };
 }
