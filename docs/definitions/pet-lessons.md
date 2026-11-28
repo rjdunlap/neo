@@ -13,6 +13,17 @@ Robert (2026-11-28): the games are good at practice but don't show how things wo
 - **Never scored.** A lesson counts no miss and no hint. A quiet board during "together" makes the next piece glow and the pet asks for it.
 - **See why.** After a miss, the game acts the reason out with the pieces (counting on from the first group, telling a take-away story back) before the usual glow from the second miss.
 
+## Different ages, different lessons
+
+Robert (2026-11-28): what works for one age band needs a different strategy for another. `lessonStyle(ctx.band)` (`src/app/lesson.ts`) names it, and a game scripts each style its lesson levels reach:
+
+| Style | Bands | Shape |
+| --- | --- | --- |
+| `show` | lap, toddler | One short playful demonstration by the pet (at most three short lines, a big reaction), then play. No together step, no numerals. The co-play tip asks the grown-up to do it with her, because a person beside her is what makes screen learning work at this age. |
+| `guided` | preschool, pre-K | Watch, together, her turn, with real things before symbols. |
+| `explain` | school | The pet thinks aloud about the strategy and why it works, and writes it in symbols; in the second example the pet starts and she finishes the last step (a faded example). See why names the strategy. |
+| `none` | grown-up | No lesson. |
+
 ## Duck Pond level 8 (built)
 
 Watch: three ducks swim in ("Look: 3 ducks swimming"), two more come, the pet counts them all, and the sign reads 3 + 2 = 5. Together: two and two more; she taps each duck, which is ringed and counted aloud, and the sign reads 2 + 2 = 4. Then "Now you try!" and the round's first story. See why (levels 8 and 9): on a wrong pad the first group bobs together, "First, 3 ducks. Then 2 more came. Count on!", and the pet counts on through the newcomers; a take-away story is told back, then the ducks left are counted.
