@@ -280,8 +280,10 @@ describe('the shaft layout', () => {
       }
       const c = L.card;
       expect(c.x).toBeGreaterThanOrEqual(HOME_BOX.w);
-      expect(c.y + c.h).toBeLessThanOrEqual(v.h - PET_CORNER);
-      expect(c.x + c.w).toBeLessThan(Math.min(...boxes.map(([, b]) => b.x)));
+      expect(c.x > PET_CORNER || c.y + c.h <= v.h - PET_CORNER).toBe(true);
+      // Sideways the card is left of the shaft; on a tall view it stands below the lowest landing.
+      const below = c.y > Math.max(...boxes.map(([, b]) => b.y + b.h));
+      expect(below || c.x + c.w < Math.min(...boxes.map(([, b]) => b.x))).toBe(true);
     }
   });
 

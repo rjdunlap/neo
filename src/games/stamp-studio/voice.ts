@@ -28,6 +28,8 @@ export const VOICE = {
   ],
   'stamp.count': ['{n}!'],
   'stamp.done': ['You made your own picture!'],
+  'stamp.tell': ['I see {things}!'],
+  'stamp.tellbig': ['I see {things}! The biggest is {one}!'],
   'stamp.leaf': ['Pat the mud! The leaf leaves its shape.'],
   'stamp.leafmark': ['Look! The leaf left its shape in the mud.'],
   'stamp.feet': ['Tap a foot, then tap the mud to make a footprint!'],
