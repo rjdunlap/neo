@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 206 games; the 176 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 171 games, and "grown-up" (13 and up) is played by 43 games: the 30 grown-up puzzles and 13 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 206 games; the 176 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 171 games, and "grown-up" (13 and up) is played by 44 games: the 30 grown-up puzzles and 14 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -129,7 +129,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Monster Munch](docs/games/monster-munch.md) | lap–school | Counting Cove | 13 | tap food (or the monster) into a hungry monster; five foods, five monster colours, three places |
 | [Little Helpers](docs/games/little-helpers.md) | lap–school | Counting Cove | 9 | tap a fruit and a helper carries it home |
 | [Pet Kitchen](docs/games/pet-kitchen.md) | lap–school | Counting Cove | 15 | tap pieces onto the plate with fewest (lap), cut a sandwich or pie in halves and share; friends eat the meal |
-| [Frog Hop](docs/games/frog-hop.md) | lap–school | Counting Cove | 19 | at lap and toddler, tap the pond and the frog hops pad by pad from 1 to 5, saying each number (level 16, nothing wrong); from preschool, hop to a number on the lily pads |
+| [Frog Hop](docs/games/frog-hop.md) | lap–grown-up | Counting Cove | 20 | at lap and toddler, tap the pond and the frog hops pad by pad from 1 to 5, saying each number (level 16, nothing wrong); from preschool, hop to a number on the lily pads |
 | [Picture Graph](docs/games/picture-graph.md) | pre-K–school | Counting Cove | 11 | count critters and build their bars, one block each |
 | [Lasso Loops](docs/games/lasso-loops.md) | preschool–school | Counting Cove | 9 | draw a loop around fireflies: they fly into a jar |
 | [Fill and Dump](docs/games/fill-dump.md) | lap–pre-K | Counting Cove | 9 | tap the container or grass and the pieces tumble out with a chime each; tap it back in (levels 1–2); an idle wiggle invites the next touch |

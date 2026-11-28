@@ -11,6 +11,14 @@ import {
 import { layoutFor as stonesLayout, LEVELS as stoneLevels, planFor as stonePlan } from './brain-break/logic';
 import { phoneCrosswordLayout } from './crossword/grownup';
 import { CELL as DOMINO_CELL, TARGET as DOMINO_TARGET, TRAY_W as DOMINO_TRAY_W } from './domino-pond/layout';
+import {
+  estimateLayout,
+  hopLayout,
+  hopsLayout,
+  LEVELS as hopLevels,
+  PAD_HIT as HOP_PAD,
+  planFor as hopPlan,
+} from './frog-hop/logic';
 import { gemLayout } from './gem-swap';
 import { LEVELS as gemLevels, planFor as gemPlan } from './gem-swap/logic';
 import { layout as harborLayout } from './harbor-orders/layout';
@@ -136,6 +144,19 @@ const MEASURE: Record<string, () => Size[]> = {
     ['tray', Math.min(DOMINO_TRAY_W, DOMINO_TARGET)],
     ['button', DOMINO_TARGET],
   ],
+  'frog-hop': () =>
+    // Levels 13, 14, 15 and 20: the lily pads (13 and 20), the hop buttons (14) and the placing band of the open line (15).
+    grown(hopLevels.grownup!).flatMap((level): Size[] => {
+      const mode = hopPlan(level).mode;
+      if (mode === 'hops') {
+        const l = hopsLayout(v);
+        return [l.big, l.small, l.back].map((b): Size => ['hop button', side(b)]);
+      }
+      if (mode === 'estimate') return [['placing band', estimateLayout(v).band.h]];
+      const pads = hopLayout(v, mode).pads;
+      const pitch = Math.min(...pads.slice(1).map((p, i) => Math.abs(p.x - pads[i].x) || Infinity));
+      return [['lily pad', Math.min(HOP_PAD.w, HOP_PAD.h, pitch)]];
+    }),
   'fence-the-field': () => {
     const l = fenceLayout(v);
     return [
@@ -454,6 +475,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   crossword: { px: 44.7, what: 'square and key' },
   'domino-pond': { px: 50.8, what: 'tray' },
   'fence-the-field': { px: 50.8, what: 'rail' },
+  'frog-hop': { px: 52.8, what: 'lily pad' },
   'gem-swap': { px: 44.7, what: 'button' },
   'harbor-orders': { px: 44.7, what: 'workshop sign' },
   'hat-band': { px: 50.8, what: 'song card' },

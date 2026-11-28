@@ -926,6 +926,79 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         );
       }
 
+    // Level 20, Hops of a hundred (grown-up): 340 + 300 with markers under the pads; a pad a hundred too far, then the
+    // wrong side (the hint counts 440, 540, 640 and glows 640), then the answers.
+    if ((!only || only === 'hop') && (process.env.HOP_LEVELS?.split(',').map(Number) ?? [20]).includes(20)) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('frog-hop', 20);
+      await page.waitForFunction(() => !neo.scene.game.busy, null, { timeout: 20000 });
+      await page.waitForTimeout(150);
+      assert.equal(await page.evaluate(() => kit.store.data.profile.band), 'grownup');
+      assert.equal(await page.evaluate(() => neo.scene.instruction?.id), 'hop.hundreds');
+      const shown = await page.evaluate(() => {
+        const g = neo.scene.game;
+        return { q: { ...g.q }, pads: g.pads.map((p) => [p.n, p.num.text, p.marker?.text ?? '']) };
+      });
+      assert.deepEqual(
+        [shown.q.start, shown.q.target, shown.q.offset],
+        [3, 6, 40],
+        'the first question is 340 + 300',
+      );
+      for (const [n, num, marker] of shown.pads) {
+        assert.equal(num, String(n * 100), `pad ${n} reads its hundred`);
+        assert.equal(marker, n < 10 ? String(n * 100 + 40) : '', `pad ${n} carries its 340-question marker`);
+      }
+      await page.evaluate(() => {
+        const g = neo.scene.game;
+        window.hundredsSaid = [];
+        const say = g.ctx.say.bind(g.ctx);
+        g.ctx.say = (id, vars) => (
+          window.hundredsSaid.push([String(id), vars?.hops ?? vars?.n]),
+          say(id, vars)
+        );
+      });
+      // `marker` taps the small number under the numeral, which the tap box takes in.
+      const tapPad = async (n, marker = false) => {
+        await page.evaluate(
+          ({ n, marker }) => {
+            const pad = neo.scene.game.pads.find((p) => p.n === n);
+            kit.tapOn(marker ? pad.marker : pad);
+          },
+          { n, marker },
+        );
+        await page.waitForTimeout(250);
+        await page.waitForFunction(() => !neo.scene.game.busy || neo.scene.finished, null, {
+          timeout: 30000,
+        });
+      };
+      await tapPad(7);
+      await tapPad(2);
+      const said = await page.evaluate(() => hundredsSaid.map(([id, v]) => `${id}:${v}`));
+      assert.ok(said.includes('hop.wrong.hundreds:3 hops'), said.join(' '));
+      assert.ok(said.includes('hop.wrong.forward:undefined'), said.join(' '));
+      const counted = said.filter((s) => s.startsWith('count:')).map((s) => Number(s.slice(6)));
+      assert.deepEqual(counted, [440, 540, 640], 'the hint hops each hundred, saying the landings');
+      assert.equal(await page.evaluate(() => neo.scene.game.glowing?.n), 6, 'two misses glow 640');
+      await screenshot('frog-hop-20-phone-hint');
+      await tapPad(6, true);
+      let sawThousand = false;
+      for (let i = 1; i < 5; i++) {
+        const q = await page.evaluate(() => {
+          const g = neo.scene.game;
+          return { target: g.q.target, offset: g.q.offset ?? 0, last: g.pads.at(-1).num.text };
+        });
+        if (q.last === '1000') sawThousand = true;
+        await tapPad(q.target);
+      }
+      assert.ok(sawThousand, 'the line shows 1000 once a round');
+      await finished('frog-hop');
+      assert.deepEqual(await score('frog-hop'), [2, 1]);
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Frog Hop 20: grown-up band, 340 + 300 with markers 40 to 840 under the pads, a hundred too far names the three hops, the wrong side then the hint counts 440, 540, 640 and glows 640, 1000 shown, the right answer tapped on its 640 marker, 2 misses 1 hint saved, phone screenshot',
+      );
+    }
+
     // Level 19, Who is further along? (pre-K): two frogs on the line; the nearer frog twice (its trip replayed, then the
     // glow on the further pad), then the answers, each replayed from 0.
     if ((!only || only === 'hop') && (process.env.HOP_LEVELS?.split(',').map(Number) ?? [19]).includes(19)) {

@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/frog-hop; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `frog-hop` · **Land:** Counting Cove · **Ages:** lap–school · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `frog-hop` · **Land:** Counting Cove · **Ages:** lap–grown-up · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** number-line, adding, taking-away, counting-on, fractions
 
@@ -13,6 +13,7 @@
 | preschool | 1–2 |
 | pre-K | 1, 2, 18, 19, 3, 4 |
 | school | 3–15 |
+| grown-up | 13, 14, 15, 20 |
 
 | Level | Plays like |
 | --- | --- |
@@ -35,6 +36,7 @@
 | 17 | Hop to the dots: the sign shows dots, she taps the pad with that many, 1 to 5 |
 | 18 | Which pad lost its number?: a leaf hides one numeral on a short run; choose its number card |
 | 19 | Who is further along?: two frogs on the line; tap the one that has hopped further |
+| 20 | Hops of a hundred: a line of hundreds to 1000; start at a number and hop 1 to 4 hundreds on or back |
 
 <!-- end generated -->
 
@@ -68,6 +70,8 @@ On upright phones `hopLayout` (pure, in `logic.ts`; guard `view.upright` and hei
 
 **Who is further along? (level 19, pre-K, mode `further`, [definition](../definitions/frog-hop-entries-and-g1.md#19-who-is-further-along-pre-k)).** Which numeral is larger, read from its place on the line, with a story: both frogs started at 0. Pre-K plays 1, 2, 18, 19, 3, 4 (`entryLevels: [16, 17, 18, 19]`). The main 0–8 line holds two frogs, the green one and an orange one (`frogArt` takes a colour; the orange frog has its own crayon outline), and the sign shows their two faces and a "?", no numbers. Five questions (`furtherQuestions`): the first is 3 and 7; the frogs sit on different pads 1 to 8, 1 to 6 apart; one seeded question of the other four is one apart; which frog is ahead is seeded, and the answer pad never repeats two running. The voice asks "Both frogs hopped from 0. Who has hopped further, the green frog or the orange frog?", naming the colours in a seeded order that says nothing about which is ahead (the slots also keep the line on device speech, so no clip is rendered) Each pad's tap box grows up over its frog (`FURTHER_HIT`, 104 by 190), so a tap on a frog or its pad answers. A right tap sends both frogs back to 0, side by side, and replays their hops together counting "1, 2, 3 …" until the nearer one stops and the further one hops on alone; then "7 is further along than 3!". The nearer frog is a miss: "3 is back here. Watch!", and it slides back to 0 and hops its shorter trip again, counting. Two misses glow the further frog's pad (one hint per question). A pad with no frog is free; the second such tap repeats the question. The ghost finger taps the further frog. Rule, layout and round tests in `further.test.ts`.
 
+**Hops of a hundred (level 20, G1, grown-up only, mode `hundreds`, [definition](../definitions/frog-hop-entries-and-g1.md#20-g1-hops-of-a-hundred-grown-up)).** Level 13 a place value up, for a grown-up who wants something quick and real to do alongside her: where a hundred more or less lands. Frog Hop now has the `grownup` band, which plays 13, 14, 15, 20 (`order`); 20 is in no younger band and is not an entry. The pads read 0, 100 … 1000 (`stride: 100`, the nine-pad window sliding as on level 13). Five questions (`hundredsQuestions`): the first is 340 + 300 = 640; the others start on a multiple of ten from 110 to 790, off the hundreds, and hop 1 to 4 hundreds, two of five back, landing on 10 to 990, never the same pad twice running; one of the last four starts on a hundred with the line slid to its end, so 1000 is shown every round and can be the landing. The start's tens and ones ride on the question as `offset`, and `padValue(plan, n, q)` adds it, so each pad's column answers its hundred plus the offset: a small marker under each numeral names it (40, 140 … 940 for 340; none under 1000, which would be past the line's end), and the frog stands on the 340 marker on the 300 pad. Existing callers pass no question, so every other level reads as before. The sign shows `340 + 300` and the ask is "Start at 340. Hop three hundreds. Where will the frog land?" (`hop.hundreds`, `.back`, `.one`, `.oneback`); the hops say their landings, 440, 540, 640, on device speech. The wrong side gets level 13's "Hop forward" or "Hop back"; a pad a hundred off gets "Count the hundreds: 3 hops"; two misses hop the hundreds out, saying them, and glow the answer (one hint per question). Pads keep `PAD_HIT`'s size, moved down (`HUNDREDS_HIT`, 46 up and 94 down) so a tap on the marker answers; no window with an offset question shows the 1000 pad. Four-character labels and the markers (24 high, under the numeral) were checked at a phone held upright. No couch stop. Rule tests in `logic.test.ts`.
+
 **Scenes (dive slice 6, 2026-11-14).** Each round draws one of four scenes after the questions are made, so a seed's questions are unchanged: the lily pond, stepping stones in a brook, a flower path (white daisies, so the pink landmark blooms on 5, 10, 15 and 20 still stand out) and an evening pond (dusk sky, light ground so numerals read, drifting fireflies). Art only: `hopLayout` places pads, sign and number cards the same in every scene, clear of the guide corner at four views. The sticker and hub icon keep the lily pad.
 
 **Count up to take away (level 11, school only, mode `count-up`).** The sign shows `13 − 9`; the frog stands on the smaller number, a flag marks the bigger, and she taps a number card 1–6 for the hops between. Big number 11–20, difference 1–6; three of five rounds cross ten, and no difference or flag repeats twice running. A wrong card names one too many (counting the starting pad) or one missing; two misses count the hops aloud and glow the card. The right answer says "4 hops! 13 take away 9 is 4."
@@ -76,4 +80,4 @@ On upright phones `hopLayout` (pure, in `logic.ts`; guard `view.upright` and hei
 
 **On the couch.** Its six trip stops play levels 3, 5, 7, 8, 11 and 12 (add, gap, make ten, back over ten, count up and your way); the ring moves to a pad or card and the bottom button chooses, and the spoken lines say "Move to …, then press the bottom button" instead of "Tap…". The fraction, tens and scene-only work stays touch.
 
-**Defined next (2026-11-28, [definition](../definitions/frog-hop-entries-and-g1.md)).** Four entries at IDs 16–19 (*Hop along* for lap and toddler, *Hop to the dots* for toddler, *Which pad lost its number?* and *Who is further along?* for pre-K between levels 2 and 3, placed with `order` and `entryLevels`) and the grown-up window's G1 *Hops of a hundred* at ID 20 in a new `grownup` band (13, 14, 15, 20). Each is a separate build.
+**Defined 2026-11-28, all five now built ([definition](../definitions/frog-hop-entries-and-g1.md)).** Four entries at IDs 16–19 (*Hop along* for lap and toddler, *Hop to the dots* for toddler, *Which pad lost its number?* and *Who is further along?* for pre-K between levels 2 and 3, placed with `order` and `entryLevels`) and the grown-up window's G1 *Hops of a hundred* at ID 20 in a new `grownup` band (13, 14, 15, 20). Each is a separate build.
