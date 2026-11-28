@@ -77,4 +77,24 @@ export const VOICE = {
   'sort.plant.family': ['They all grew from the same big plant. Some look like it, and some look different!'],
   'sort.plant.example': ['Look, this little plant is already in its place.'],
   'sort.done': ['Super sorting!'],
+
+  // The pet's lessons at levels 6 and 2 (docs/definitions/pet-lessons.md): check every critter against the sign.
+  'sortlesson.sign-one': ['Watch me! The sign shows critters {a}. I check each critter.'],
+  'sortlesson.in': ['Is the {who} {rule}? Yes! In the hoop.'],
+  'sortlesson.out': ['Is the {who} {rule}? No. It stays out.'],
+  'sortlesson.your-one': ['Now you! Is the {who} {rule}? If it is, put it in the hoop.'],
+  'sortlesson.sign-two': [
+    'Watch me! One hoop is for critters {a}, the other for critters {b}. I check each critter with both signs.',
+  ],
+  'sortlesson.think-two': [
+    'Each hoop has its own sign. For every critter I ask two questions: is it {a}? Is it {b}? If it is neither, it goes on the leaf mat.',
+  ],
+  'sortlesson.left': ['The {who} is {a}. This hoop!'],
+  'sortlesson.right': ['The {who} is {b}. That hoop!'],
+  'sortlesson.neither': ['The {who} is not {a}, and not {b}. The leaf mat!'],
+  'sortlesson.your-two': ['Now you! Where does the {who} go? Check both signs.'],
+  'sortlesson.finish-two': ['Is the {who} {a}? Is it {b}? You finish it! Put it where it goes.'],
+  'sortlesson.nudge': ['Drag it here!'],
+  'sortlesson.yes': ['Yes! You checked the sign.'],
+  'sortlesson.you': ['Now you try! Check the sign for every critter.'],
 } satisfies Record<string, string[]>;

@@ -424,9 +424,14 @@ export class GameScene extends Scene {
     if (store.data.settings.coplayHints && tip) this.showTip(tip);
   }
 
-  /** Where the teaching pet stands: bottom left, clear of the hear-again button. */
+  /**
+   * Where the teaching pet stands: bottom left, with its whole drawing (tail and ears too) right of the hear-again
+   * button, so the larger pet never covers it. Measured from the pet as drawn, since species differ in width.
+   */
   private teachX(): number {
-    return this.place.dx + 112 + TEACH.step;
+    const clear = this.place.dx + 62 + 38 + 12;
+    const left = this.pet.getLocalBounds().minX * GUIDE_SCALE * TEACH.grow;
+    return Math.max(this.place.dx + 112 + TEACH.step, clear - left);
   }
 
   /**

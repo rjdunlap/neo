@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { lessonStyle } from '../../app/lesson';
+import { levelsInOrder, rangeFor } from '../../progress/difficulty';
+import { circuitGarden } from './index';
 import {
   bypass,
+  CIRCUIT_LESSONS,
+  joinedOf,
+  LEVELS,
+  loopPath,
   checkBoard,
   conductors,
   doneReady,
@@ -26,6 +33,32 @@ const state = (supply: boolean, ret: boolean, closed = false): BoardState => ({
   closed,
 });
 const nothing: Seen = { on: false, off: false };
+
+describe("the pet's lesson", () => {
+  it('opens level 1 for pre-K (guided) and school (explain); the light stops at the gap and goes round a mended loop', () => {
+    expect(circuitGarden.lessons).toEqual([...CIRCUIT_LESSONS]);
+    expect((['prek', 'school'] as const).map((b) => levelsInOrder(rangeFor(LEVELS, b))[0])).toEqual([1, 1]);
+    expect((['prek', 'school'] as const).map(lessonStyle)).toEqual(['guided', 'explain']);
+    const plan = planFor(1);
+    const du = 0.1,
+      dv = 0.75;
+    const open = initialState();
+    expect(lit(plan, open)).toBe(false);
+    const stuck = loopPath(joinedOf(plan, open), du, dv);
+    expect(stuck.complete).toBe(false);
+    // Out of the battery, through the lantern, and to the near edge of the return gap.
+    expect(stuck.points[0]).toEqual({ u: 0, v: -dv });
+    expect(stuck.points.at(-1)).toEqual({ u: 0.5 + du, v: 1 });
+    const mended: BoardState = { ...open, filled: { supply: false, return: true } };
+    expect(lit(plan, mended)).toBe(true);
+    const round = loopPath(joinedOf(plan, mended), du, dv);
+    expect(round.complete).toBe(true);
+    // All the way back to the battery's other terminal.
+    expect(round.points.at(-1)).toEqual({ u: 0, v: dv });
+    // Level 3 has both gaps: the light stops at the supply gap first.
+    expect(loopPath(joinedOf(planFor(3), open), du, dv).points.at(-1)).toEqual({ u: 0.5 - du, v: -1 });
+  });
+});
 
 describe('the terminal graph', () => {
   it('lights only through both lamp terminals, either way round', () => {

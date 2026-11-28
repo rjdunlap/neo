@@ -37,8 +37,39 @@ import {
   offerKey,
   pairWorks,
   pickOrder,
+  CRITTER_LESSONS,
+  SORT_LESSONS,
+  LEVELS,
 } from './logic';
 import { fits, HAVE_WORDS, type PlantRule, type Rule } from '../../learning/sorting/rules';
+import { lessonStyle } from '../../app/lesson';
+import { levelsInOrder, rangeFor } from '../../progress/difficulty';
+
+describe("the pet's lessons", () => {
+  it('open level 6 (one hoop) for preschool and pre-K, and level 2 (two hoops) for school', () => {
+    expect(critterSort.lessons).toEqual([...CRITTER_LESSONS]);
+    const first = (['preschool', 'prek', 'school'] as const).map(
+      (b) => levelsInOrder(rangeFor(LEVELS, b))[0],
+    );
+    expect(first).toEqual([6, 6, 2]);
+    expect(levelsInOrder(rangeFor(LEVELS, 'prek'))).toContain(2);
+    expect((['preschool', 'prek', 'school'] as const).map(lessonStyle)).toEqual([
+      'guided',
+      'guided',
+      'explain',
+    ]);
+    expect(planFor(6).mode).toBe('one');
+    expect(planFor(2).mode).toBe('two');
+  });
+
+  it('the pet shows a yes and a no, then leaves her one that fits', () => {
+    const one = SORT_LESSONS[6];
+    expect(one.critters.map((c) => placeOf(c, one.rules))).toEqual(['left', 'out', 'left']);
+    const two = SORT_LESSONS[2];
+    // Each answer the pet says aloud (this hoop, that hoop, the leaf mat) once, then hers repeats the first hoop.
+    expect(two.critters.map((c) => placeOf(c, two.rules))).toEqual(['left', 'right', 'out', 'left']);
+  });
+});
 
 describe('Critter Sort fresh entry rules', () => {
   const colours = ENTRY_RULES.filter((r) => !RULES.includes(r));

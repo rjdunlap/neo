@@ -32,7 +32,17 @@ The `ducklesson.*` lines use device speech until they are rendered: add `duckles
 
 ## Built lessons
 
-- Duck Pond 8 (adding makes more; guided for every band so far).
+- Duck Pond 1 (show: a duck swims in when tapped) and 8 (guided: adding makes more; explain: count on from the first group, 3 + 2 = 5).
+- Pet Kitchen 10 and 1 (one for you, one for me; a fair cut) and 7 (quarters add up: 1/4 + 1/4 = 2/4 = 1/2).
+- Frog Hop 16 (hop along) and 3 (hopping on the line is adding; count the hops, not the start pad).
+- Seesaw Balance 12 (heavier goes down), 3 (level is the same weight) and 6 (the blocks that level a box are its weight).
+- Market Stall 2 and 3 (pay with the biggest coin that fits, and count on).
+- Sink or Float 3 and 9 (guess, test, say why; heavy for its size).
+- Melt and Freeze 3 and 7 (warm melts, cool hardens; can it go back?).
+- Gear Garden 3 (touching gears turn opposite ways).
+- Lift It 3 (a wheel on the crate shares the pull).
+- Circuit Garden 1 (a complete loop lights the lantern).
+- Critter Sort 6 and 2 (check each critter against the sign).
 - Clap the Syllables 2 (one clap per beat) and 5 (say it slowly, clap each part).
 - Rhyme Time 9, 1 and 2, where preschool, pre-K and school start (same sound at the end).
 - Opposites 1 (show a flip) and 3 (the other way round); a miss turns the wrong card to its own opposite.

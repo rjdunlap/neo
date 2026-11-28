@@ -2,6 +2,7 @@ import { Container, Graphics, Rectangle, type Text } from 'pixi.js';
 import { frogArt } from '../../art/animals';
 import { grass, ink, swatch, wood } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
+import { lessonStyle } from '../../app/lesson';
 import { STYLES } from '../../audio/music';
 import { sfx } from '../../audio/sfx';
 import { idle, type CouchControls } from '../../engine/controller';
@@ -59,6 +60,10 @@ import {
   FURTHER_HIT,
   type HopScene,
   type HopLayout,
+  ADD_LESSON,
+  ADD_LESSON_LEVEL,
+  hopsSaid,
+  LESSON_LEVELS,
 } from './logic';
 import { GUIDE_CORNER } from '../../creatures/home-layout';
 import { EstimateLine } from './estimate-scene';
@@ -118,6 +123,9 @@ const FIREFLIES = Array.from({ length: 8 }, (_, i) => ({
   phase: i * 1.7,
 }));
 
+/** Seconds of quiet in her step of a lesson before the next pad glows and the pet asks for it. */
+const LESSON_NUDGE = 5;
+
 class FrogHop implements Game {
   readonly plan: HopPlan;
   readonly questions: HopQuestion[];
@@ -139,6 +147,18 @@ class FrogHop implements Game {
   hints = 0;
   busy = true;
   finished = false;
+  /**
+   * The pet's lesson at level 3 (docs/definitions/pet-lessons.md): `on` while it plays, `queued` when "Show me how" asked
+   * for it during a hop, and in her step `to` is the pad she hops the frog to, pad by pad, with the quiet time before the
+   * next pad glows.
+   */
+  readonly lesson: {
+    on: boolean;
+    queued: boolean;
+    to: number | null;
+    idle: number;
+    done: (() => void) | null;
+  } = { on: false, queued: false, to: null, idle: 0, done: null };
   /** The next question's spoken ask, waiting behind the last right answer's line (U7 R4), or said at her first tap. */
   private unasked: (() => unknown) | null = null;
 
@@ -291,7 +311,8 @@ class FrogHop implements Game {
   }
 
   start() {
-    void this.next();
+    if (this.ctx.lesson && this.ctx.level === ADD_LESSON_LEVEL) void this.teach().then(() => this.next());
+    else void this.next();
   }
 
   /** The sign widens to its sum, up to 720 units; on level 1 the number's dots sit beside it. */
@@ -472,8 +493,13 @@ class FrogHop implements Game {
       }
     }
     this.tally.position.set(this.frog.x, this.frog.y - 112);
+    if (this.lesson.to !== null && !this.frogMoving && (this.lesson.idle += dt) >= LESSON_NUDGE) {
+      this.lesson.idle = 0;
+      this.glowing = this.pads[this.at + 1 - this.lo] ?? null;
+      void this.ctx.say('hoplesson.nudge');
+    }
     const g = this.glow.clear();
-    if (this.glowing && !this.busy) {
+    if (this.glowing && (!this.busy || this.lesson.to !== null)) {
       const p = this.glowing.getGlobalPosition();
       const at = this.ctx.stage.toLocal(p);
       g.circle(at.x, at.y + (this.glowing instanceof Pad ? 6 : 0), 66 + 4 * Math.sin(this.clock * 6)).stroke({
@@ -548,6 +574,7 @@ class FrogHop implements Game {
    */
   private async next(line?: Promise<unknown>) {
     this.busy = true;
+    if (this.lesson.queued) await this.teach();
     this.unasked = null;
     this.index++;
     this.wrongs = 0;
@@ -914,6 +941,7 @@ class FrogHop implements Game {
   }
 
   private async tapPad(n: number) {
+    if (this.lesson.on) return void this.lessonTap(n);
     if (this.busy || this.finished) return;
     this.askNow();
     if (this.cardStage()) {
@@ -1115,7 +1143,10 @@ class FrogHop implements Game {
       const start = stopped ? TEN : q.start;
       const answer = card ? (countsHops(mode) ? answerOf(mode, q) : q.toTen!) : q.target;
       const kind = missKind(start, answer, n, card);
-      if (kind === 'forward' || kind === 'backward')
+      const showWhy = (mode === 'add' || mode === 'back') && kind !== 'forward' && kind !== 'backward';
+      if (showWhy && !(this.wrongs >= 2 && !this.glowing)) await this.showWhy(n);
+      else if (showWhy) await this.ctx.say('hop.wrong.count', { n: padValue(this.plan, start) });
+      else if (kind === 'forward' || kind === 'backward')
         await this.ctx.say(kind === 'forward' ? 'hop.wrong.forward' : 'hop.wrong.backward');
       else if ((kind === 'one-more' || kind === 'one-less') && mode === 'hundreds')
         await this.ctx.say('hop.wrong.hundreds', { hops: hundredHops(Math.abs(q.hops)) });
@@ -1162,6 +1193,129 @@ class FrogHop implements Game {
         : this.pads[q.target - this.lo];
     }
     this.busy = false;
+  }
+
+  // ----- level 3: the pet's lesson, and "see why" for hopping on and back -----
+
+  /**
+   * The pause sheet's "Show me how": at once when the line waits for her answer (the question is asked again after it),
+   * otherwise before the next question. Never during a lesson.
+   */
+  showLesson() {
+    if (this.finished || this.lesson.on || this.ctx.level !== ADD_LESSON_LEVEL) return;
+    this.lesson.queued = true;
+    if (this.busy) return;
+    // Ask this question again once the lesson is over: `next` moves on by one.
+    this.index--;
+    void this.next();
+  }
+
+  /**
+   * Hopping on is adding. Guided (pre-K): the pet hops 2 + 3 out loud, saying each pad and leaving a dot per hop, then she
+   * hops 4 + 2 with it, tapping the next pad for each hop. Explain (school): the pet thinks aloud (plus means hops on,
+   * count the hops and not the start pad, taking away hops back) and writes 2 + 3 = 5; then it starts 4 + 2 with one hop
+   * and she finishes the last. Nothing in it is a miss or a hint.
+   */
+  private async teach() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    this.busy = true;
+    this.glowing = null;
+    this.clearTally();
+    const explain = lessonStyle(this.ctx.band) === 'explain';
+    if (this.lo !== 0) await this.slideWindow(0);
+    await this.ctx.teach?.(true);
+    const { watch, together } = ADD_LESSON;
+    const say = (id: Parameters<GameContext['say']>[0], e: { start: number; hops: number }) =>
+      this.ctx.say(id, { n: e.start, k: e.hops, m: e.start + e.hops });
+    if (this.at !== watch.start) await this.leap(watch.start);
+    this.setSign(`${watch.start} + ${watch.hops}`);
+    await say(explain ? 'hoplesson.think' : 'hoplesson.watch', watch);
+    await this.hopCount(watch.start + watch.hops, true);
+    this.setSign(`${watch.start} + ${watch.hops} = ${watch.start + watch.hops}`);
+    sfx.croak();
+    await say(explain ? 'hoplesson.why' : 'hoplesson.landed', watch);
+    await this.ctx.tw.wait(0.4);
+    this.clearTally();
+
+    const end = together.start + together.hops;
+    await this.leap(together.start);
+    this.setSign(`${together.start} + ${together.hops}`);
+    if (explain) {
+      await say('hoplesson.fadedStart', together);
+      await this.hopCount(together.start + 1, true);
+      await this.herHops(end, 'hoplesson.fadedYou');
+    } else {
+      await say('hoplesson.together', together);
+      await this.herHops(end, 'hoplesson.tapNext');
+    }
+    this.setSign(`${together.start} + ${together.hops} = ${end}`);
+    sfx.croak();
+    sfx.sparkle();
+    this.ctx.pet.cheer();
+    await say(explain ? 'hoplesson.fadedYes' : 'hoplesson.yes', together);
+    await this.ctx.tw.wait(0.4);
+    this.clearTally();
+    this.setSign('');
+    await this.ctx.say(explain ? 'hoplesson.explainYou' : 'hoplesson.you');
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+  }
+
+  /** Her step: she taps pads ahead of the frog and it hops there pad by pad, until it stands on `to`. Never counted. */
+  private herHops(to: number, line: Parameters<GameContext['instruct']>[0]): Promise<void> {
+    return new Promise<void>((done) => {
+      this.lesson.to = to;
+      this.lesson.idle = 0;
+      this.lesson.done = done;
+      void this.ctx.instruct(line);
+    });
+  }
+
+  /** A pad tapped in a lesson: in her step, one ahead of the frog (up to the step's pad) hops it there; others squeak. */
+  private lessonTap(n: number) {
+    const lesson = this.lesson,
+      to = lesson.to;
+    if (to === null || this.frogMoving) return;
+    lesson.idle = 0;
+    if (n <= this.at || n > to) {
+      sfx.squeak();
+      this.glowing = this.pads[this.at + 1 - this.lo] ?? null;
+      return;
+    }
+    this.glowing = null;
+    void this.hopCount(n, true).then(() => {
+      if (this.at !== to || lesson.to !== to) return;
+      lesson.to = null;
+      const done = lesson.done;
+      lesson.done = null;
+      done?.();
+    });
+  }
+
+  /**
+   * See why, on a hop on or back that went the right way but too far or not far enough: the frog hops from the start to
+   * her pad, counting the hops with a dot each, and the pet says how many that was and how many the sign asks for (at
+   * school, naming the strategy: count on, one hop at a time). Then it hops back to the start.
+   */
+  private async showWhy(n: number) {
+    const q = this.q;
+    const got = Math.abs(n - q.start),
+      want = Math.abs(q.hops);
+    this.clearTally();
+    await this.hopCount(n, false, true);
+    await this.ctx.say(
+      lessonStyle(this.ctx.band) === 'explain' ? 'hoplesson.whyCountOn' : 'hoplesson.whyHops',
+      {
+        got: hopsSaid(got),
+        want: hopsSaid(want),
+        n: q.start,
+      },
+    );
+    await this.ctx.tw.wait(0.2);
+    await this.leap(q.start);
+    this.clearTally();
   }
 
   /** Name the slip on a fraction question: a wrong pad by `fracMiss`, a wrong card at Fraction Match by `matchMiss`. */
@@ -1270,6 +1424,8 @@ export const frogHop: GameModule = {
   hubIcon: () => new HopIcon(),
   touchDemo: true,
   sticker,
+  // Hop along (16) and the first adding level (3) open with the pet's lesson (docs/definitions/pet-lessons.md).
+  lessons: LESSON_LEVELS,
   create: (ctx) => {
     const mode = planFor(ctx.level).mode;
     return mode === 'hops'

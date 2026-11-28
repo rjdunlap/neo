@@ -962,3 +962,34 @@ describe('Market Stall', () => {
     });
   });
 });
+
+describe("the pet's lessons", () => {
+  it('open twos and fives with examples that fit those levels', async () => {
+    const { LESSON_LEVELS, MONEY_LESSONS, countOnSaid, coinThatFits, coinSentence, planFor, sum } =
+      await import('./logic');
+    const { levelsInOrder } = await import('../../progress/difficulty');
+    expect(marketStall.lessons).toEqual(LESSON_LEVELS);
+    const bandsWith = (l: number) =>
+      marketStall.bands.filter((b) => levelsInOrder(marketStall.levels(b)).includes(l));
+    expect(bandsWith(2)).toEqual(['preschool', 'prek']);
+    expect(bandsWith(3)).toEqual(['prek', 'school']);
+    for (const level of LESSON_LEVELS) {
+      const plan = planFor(level);
+      const { watch, turn } = MONEY_LESSONS[level];
+      for (const price of [watch.price, turn.price]) {
+        expect(price).toBeGreaterThanOrEqual(plan.price[0]);
+        expect(price).toBeLessThanOrEqual(plan.price[1]);
+      }
+      // The pet pays exactly, biggest coin first, with the level's coins, and leaves her the last coin of her turn.
+      expect(sum(watch.coins)).toBe(watch.price);
+      expect([...watch.coins].sort((a, b) => b - a)).toEqual(watch.coins);
+      for (const c of [...watch.coins, ...turn.petCoins]) expect(plan.coins).toContain(c);
+      expect(sum(turn.petCoins)).toBeLessThan(turn.price);
+      expect(coinThatFits(turn.price - sum(turn.petCoins), plan.coins)).toBeGreaterThan(0);
+    }
+    expect(countOnSaid([5, 2])).toEqual([5, 6, 7]);
+    expect(countOnSaid([2, 1, 1])).toEqual([2, 3, 4]);
+    expect(coinThatFits(3, [1, 2, 5])).toBe(2);
+    expect(coinSentence([5, 2, 1])).toBe('5 + 2 + 1 = 8');
+  });
+});

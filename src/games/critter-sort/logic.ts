@@ -186,6 +186,36 @@ export const SCARF_OVERLAPPING: [Rule, Rule][] = [
   ['hat', 'scarf'],
 ];
 
+/**
+ * The pet's lessons (docs/definitions/pet-lessons.md). Level 6 is the first sorting for preschool and pre-K (one sign, one
+ * hoop); level 2 is school's first level and pre-K's first with two signs and the leaf mat. The pet checks each critter
+ * against the sign out loud and places it; the last critter is hers. Rules and critters are fixed and small: the hat
+ * (drawn on the critter) for one hoop, and brown and white (never both) for two.
+ */
+export const CRITTER_LESSONS = [6, 2] as const;
+export const SORT_LESSONS: Record<
+  (typeof CRITTER_LESSONS)[number],
+  { rules: Rule[]; critters: SortCritter[] }
+> = {
+  6: {
+    rules: ['hat'],
+    critters: [
+      { kind: 'duck', hat: true },
+      { kind: 'pig', hat: false },
+      { kind: 'cat', hat: true },
+    ],
+  },
+  2: {
+    rules: ['brown', 'white'],
+    critters: [
+      { kind: 'bear', hat: false },
+      { kind: 'bunny', hat: false },
+      { kind: 'duck', hat: false },
+      { kind: 'dog', hat: false },
+    ],
+  },
+};
+
 /** Where a critter belongs: in the left hoop, the right hoop, both (the middle) or neither. */
 export type Place = 'left' | 'right' | 'both' | 'out';
 
