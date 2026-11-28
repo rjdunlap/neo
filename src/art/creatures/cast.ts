@@ -1,6 +1,6 @@
 import { Assets, type Texture } from 'pixi.js';
 import type { AccessoryKind } from './creature';
-import { paperArt } from './paper';
+import { lazyPaper, paperDrawn } from './paper';
 import {
   type ArtBase,
   type ArtSet,
@@ -539,7 +539,8 @@ export async function loadCastArt(): Promise<void> {
   await Promise.all(
     CAST.map(async (s) => {
       try {
-        loaded[s] = paperArt(s) ?? (await loadCast(s));
+        // A paper species is drawn when it is first shown (`lazyPaper`).
+        if (!paperDrawn(s)) loaded[s] = await loadCast(s);
       } catch (e) {
         console.warn(`Could not load the ${s} art`, e);
       }
@@ -548,7 +549,7 @@ export async function loadCastArt(): Promise<void> {
 }
 
 /** A species' loaded art, or undefined before boot loaded it (or when the load failed). */
-export const castArt = (species: CastId): ArtSet | undefined => loaded[species];
+export const castArt = (species: CastId): ArtSet | undefined => lazyPaper(loaded, species);
 
 /** For tests: draws a species with the given art instead of what boot loaded. */
 export function useCastArt(species: CastId, art: ArtSet | undefined) {

@@ -276,13 +276,26 @@ export class ChooserScene extends Scene {
 
   /** The stand-in friend on card paper, for a first-visit age place: nobody has a friend yet. */
   private standIn(size: number): HTMLCanvasElement {
-    const art = makePortrait(STAND_IN, size);
-    if (PAPER_ON) paperPass(art);
-    const canvas = this.app.renderer.extract.canvas({ target: art, resolution: 1.5 }) as HTMLCanvasElement;
+    // Drawn and read back from the GPU once, at the largest size; the smaller places scale that copy (each read-back
+    // stalls the GPU, and these sit on the first screen anyone sees).
+    if (!this.standInArt) {
+      const art = makePortrait(STAND_IN, PLACE_PICTURE.large);
+      if (PAPER_ON) paperPass(art);
+      this.standInArt = this.app.renderer.extract.canvas({
+        target: art,
+        resolution: 1.5,
+      }) as HTMLCanvasElement;
+      art.destroy({ children: true });
+    }
+    const big = this.standInArt;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round((big.width * size) / PLACE_PICTURE.large));
+    canvas.height = Math.max(1, Math.round((big.height * size) / PLACE_PICTURE.large));
+    canvas.getContext('2d')?.drawImage(big, 0, 0, canvas.width, canvas.height);
     canvas.setAttribute('aria-hidden', 'true');
-    art.destroy({ children: true });
     return canvas;
   }
+  private standInArt: HTMLCanvasElement | null = null;
 
   /**
    * An age place was tapped: the hidden profile (the guest if there is one, else the blank `legacy` one) becomes a guest at
