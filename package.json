@@ -15,7 +15,7 @@
     "test:browser": "node scripts/browser-check.mjs",
     "test:offline": "node scripts/offline-check.mjs",
     "new-game": "node scripts/new-game.mjs",
-    "game-docs": "GAME_DOCS=write vitest run src/content/game-docs.test.ts",
+    "game-docs": "GAME_DOCS=write vitest run src/content/game-docs.test.ts src/games/truth-bridge/spoken.test.ts",
     "format": "prettier --write \"src/**/*.{ts,css}\" \"scripts/**/*.{mjs,ts}\" \"*.{ts,mjs,json,html}\" \".github/workflows/*.{yml,yaml}\" .prettierrc.json",
     "format:check": "prettier --check \"src/**/*.{ts,css}\" \"scripts/**/*.{mjs,ts}\" \"*.{ts,mjs,json,html}\" \".github/workflows/*.{yml,yaml}\" .prettierrc.json",
     "lint": "eslint src/",
