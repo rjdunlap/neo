@@ -109,7 +109,7 @@ const EGG_FILE: Record<EggStage, string> = {
   open: 'egg-sprout-open',
 };
 
-/** Loads every species' rig art, the portraits, the card paper, the sprout's egg and the wearables. Never throws: what fails falls back (an item that failed is not drawn). */
+/** Loads every painted species' rig art (a paper one is drawn when first shown), the portraits, the card paper, the sprout's egg and the wearables. Never throws: what fails falls back (an item that failed is not drawn). */
 export async function loadCollectionArt(): Promise<void> {
   // The paper look draws the egg, the cards and their portraits in code (`paperEgg`, `makePortrait`'s frozen rig).
   const pictures = PAPER_CREATURES
