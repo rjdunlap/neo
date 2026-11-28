@@ -1,0 +1,30 @@
+# Pet lessons: teaching a new idea, not just practising it
+
+**Built:** the shell's lesson hooks and Duck Pond level 8 (PR #TBD); to add a lesson to another game, read "Adding a lesson to a game".
+
+Robert (2026-11-28): the games are good at practice but don't show how things work. The research behind this ([write-up](https://claude.ai/artifact/Xa7GLd85PGwfpmG1QTzfTY)) found that strong early-learning apps let a character model the skill on the game's own pieces (Khan Academy Kids' guides, Endless Alphabet's acted-out words, DragonBox's number creatures), and that the learning science favours a short worked example, one done together, then practice ("I do, we do, you do"), moving from things to dots to numbers. Passive video teaches toddlers little (Troseth and others 2018), so lessons play on the real board and wait for her. Robert asked that the teacher be the child's own pet, and to lean into what the strong apps do.
+
+## What a lesson is
+
+- **When.** A level that brings a new idea lists itself in `GameModule.lessons`. Its first round opens with the lesson when she has no round at that level in her recent history (`src/app/lesson.ts`), with the how-to cards setting on, outside stories, demos and couch play. The pause sheet's **Show me how** plays it again at any time (`Game.showLesson`).
+- **Who.** Her own pet walks in from the left, larger than the old corner guide (`ctx.teach(true)`), bobs as it talks, and walks off when it hands over (`ctx.teach(false)`). It is only on game scenes while it teaches.
+- **Shape.** Watch (the pet does one worked example out loud, thinking aloud), together (a second example where she does the key step and the pet says what it means), her turn (the normal round). About 30 to 45 seconds.
+- **Spoken, never read.** Every line is said; nothing needs reading.
+- **Never scored.** A lesson counts no miss and no hint. A quiet board during "together" makes the next piece glow and the pet asks for it.
+- **See why.** After a miss, the game acts the reason out with the pieces (counting on from the first group, telling a take-away story back) before the usual glow from the second miss.
+
+## Duck Pond level 8 (built)
+
+Watch: three ducks swim in ("Look: 3 ducks swimming"), two more come, the pet counts them all, and the sign reads 3 + 2 = 5. Together: two and two more; she taps each duck, which is ringed and counted aloud, and the sign reads 2 + 2 = 4. Then "Now you try!" and the round's first story. See why (levels 8 and 9): on a wrong pad the first group bobs together, "First, 3 ducks. Then 2 more came. Count on!", and the pet counts on through the newcomers; a take-away story is told back, then the ducks left are counted.
+
+The `ducklesson.*` lines use device speech until they are rendered: add `ducklesson` to `PREFIXES` in `scripts/voice-clips/clips.mjs` and run `render.mjs` on the Mac.
+
+## Adding a lesson to a game
+
+1. Pick the level where the idea changes (not every level, and one lesson per idea across the island).
+2. Add it to the module's `lessons`; play the lesson at the start of the round when `ctx.lesson` is set, and implement `showLesson()`.
+3. Script it with the game's own pieces and fixed small numbers: watch, together (her key step, any order, with a glow nudge), her turn. Keep the pet's lines first person and short.
+4. Add a "see why" for that level's misses: show the reason with the pieces, not only the answer.
+5. Test that the lesson's examples fit the level, and play it once on a phone-sized screen.
+
+Next candidates, one per idea: Pet Kitchen (sharing fairly), Seesaw Balance (heavier and lighter), Frog Hop (jumps on a number line), Clap Syllables, Rhyme Time, Sink or Float, Market Stall (paying with coins), Duck Pond level 10 (make ten).

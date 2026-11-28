@@ -3,6 +3,7 @@ import { Rng } from '../../engine/random';
 import { firstLevel, landing, levelsInOrder } from '../../progress/difficulty';
 import { duckPond } from './index';
 import {
+  lessonStory,
   COMPARE_FIRST,
   COMPARE_PER_ROW,
   COMPARE_ROWS,
@@ -102,6 +103,25 @@ import { VOICE } from './voice';
 import { computeView } from '../../engine/view';
 
 describe('Duck Pond', () => {
+  it("opens level 8 with the pet's lesson: two small adding stories that fit the level and seat every duck", () => {
+    expect(duckPond.lessons).toEqual([8]);
+    const plan = planFor(8);
+    expect(plan.mode).toBe('add');
+    for (const [a, b] of [
+      [3, 2],
+      [2, 2],
+    ]) {
+      const s = lessonStory(a, b);
+      expect(s).toEqual({ a, b, away: false, answer: a + b });
+      expect(s.answer).toBeLessThanOrEqual(plan.max);
+      for (let seed = 0; seed < 20; seed++) {
+        const seats = storySeats(new Rng(seed), plan, s).slots;
+        expect(seats.length).toBeGreaterThanOrEqual(a + b);
+        expect(new Set(seats.slice(0, a + b).map(([x, y]) => `${x},${y}`)).size).toBe(a + b);
+      }
+    }
+  });
+
   it('preserves the historical duck count for sticker seeds 0–99', () => {
     expect(Array.from({ length: 100 }, (_, seed) => stickerDucks(new Rng(seed)))).toMatchSnapshot();
   });
