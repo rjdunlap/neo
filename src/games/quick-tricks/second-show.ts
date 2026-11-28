@@ -4,7 +4,7 @@ import { cream, RAINBOW, swatch } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { draggable, type DragHandle } from '../../engine/drag';
 import { ease } from '../../engine/tween';
-import { spread, type View } from '../../engine/view';
+import type { View } from '../../engine/view';
 import { RoundButton } from '../../ui/buttons';
 import { againIcon, arrowIcon } from '../../ui/icons';
 import { label } from '../../ui/text';
@@ -16,6 +16,7 @@ import {
   fitsParcel,
   picnicFriends,
   type ParcelShape,
+  secondPlaces,
 } from './second-logic';
 function parcel(shape: ParcelShape) {
   const g = new Graphics();
@@ -366,17 +367,18 @@ export class SecondShow implements Game {
       .fill(swatch.red.light)
       .rect(v.w - 110, 0, 110, v.h)
       .fill(swatch.red.light);
-    this.next.position.set(v.w - 80, v.h - 80);
+    const P = secondPlaces(v.w, v.h, this.seats.length);
+    this.next.position.copyFrom(P.next);
     this.next.visible = this.waiting && !this.finished;
-    this.submit.position.set(v.w - 80, 80);
+    this.submit.position.copyFrom(P.submit);
     this.submit.visible = this.step === 2 && !this.waiting && !this.finished;
-    this.turn.position.set(v.w * 0.3, v.h - 100);
+    this.turn.position.copyFrom(P.turn);
     this.turn.visible = this.step === 0;
-    this.undo.position.set(v.w * 0.65, v.h - 100);
+    this.undo.position.copyFrom(P.undo);
     this.undo.visible = this.step === 2 && !this.finished;
-    this.berry.position.set(v.w * 0.4, v.h - 100);
+    this.berry.position.copyFrom(P.berry);
     this.berry.visible = this.step === 2 && !this.finished;
-    this.target = { x: v.w * 0.68, y: v.h * 0.45 };
+    this.target = { ...P.target };
     const slot = this.layer.children.find((c) => c.label === 'slot');
     slot?.position.set(this.target.x, this.target.y);
     this.mail?.position.set(this.target.x, this.target.y);
@@ -385,7 +387,7 @@ export class SecondShow implements Game {
       this.friends.forEach((f, i) => f.position.set(v.w * (0.5 + (i - (n - 1) / 2) * (0.7 / n)), v.h * 0.62));
     }
     if (this.parcel) {
-      const home = { x: v.w * 0.3, y: v.h * 0.45 };
+      const home = { ...P.parcel };
       this.drags[0].home = home;
       if (!this.drags[0].dragging)
         this.parcel.position.set(
@@ -393,13 +395,12 @@ export class SecondShow implements Game {
           this.waiting ? this.target.y : home.y,
         );
     }
-    const xs = spread(this.seats.length, 130, v.w - 130, 190);
-    this.seats.forEach((s, i) => s.node.position.set(xs[i], v.h * 0.45));
+    this.seats.forEach((s, i) => s.node.position.copyFrom(P.seats[i]));
     if (this.bowl) {
-      this.drags[0].home = { x: v.w / 2, y: v.h - 100 };
-      if (!this.drags[0].dragging) this.bowl.position.set(v.w / 2, v.h - 100);
+      this.drags[0].home = { ...P.bowl };
+      if (!this.drags[0].dragging) this.bowl.position.copyFrom(P.bowl);
     }
-    this.berryPicture.position.set(v.w / 2, v.h * 0.45);
+    this.berryPicture.position.copyFrom(P.berryPicture);
     this.drawBerries();
     this.drawGlow();
   }

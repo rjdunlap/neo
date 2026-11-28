@@ -38,7 +38,7 @@ import {
   refusal,
   soak,
   startState,
-  STRIP,
+  stripLook,
   stripSpan,
   stripToken,
   thingDiameter,
@@ -52,6 +52,7 @@ import {
   type Rect,
   type State,
   type Thing,
+  type View2,
 } from './logic';
 
 /** Top speed of the puddle, units per second. */
@@ -232,6 +233,8 @@ class PuddleGobble implements Game {
   private destinationAge = 1;
   private view: View;
   private field: Rect;
+  /** Upright: the tall view the beach was laid out on (sideways, the 1024 × 768 design view). */
+  private design: View2 | undefined;
   private steering: number | null = null;
   private placed = false;
   private destroyed = false;
@@ -266,11 +269,13 @@ class PuddleGobble implements Game {
     } else {
       this.board = makeBoard(this.plan, ctx.rng);
     }
-    const layout = beachLayout(this.board, new Rng(ctx.rng.int(1, 1e9)));
+    // Upright the beach is laid out on this tall view (the things keep their places if the phone turns).
+    this.design = ctx.view.upright ? { w: ctx.view.w, h: ctx.view.h } : undefined;
+    const layout = beachLayout(this.board, new Rng(ctx.rng.int(1, 1e9)), this.design, !!this.design);
     const moodRng = new Rng(ctx.rng.int(1, 1e9));
     this.mood = authored ? 'midday' : moodFor(moodRng);
     this.state = startState(this.board);
-    this.field = fieldFor(this.plan, ctx.view);
+    this.field = fieldFor(this.plan, ctx.view, !!ctx.view.upright);
     this.diameter = puddleDiameter(this.plan, this.state.puddle);
     this.backdrop = this.makeBackdrop();
     for (const g of [this.skyline, this.sand, this.trail, this.glowRing, this.destination])
@@ -407,7 +412,7 @@ class PuddleGobble implements Game {
   resize(v: View) {
     this.clearSteering();
     this.view = v;
-    this.field = fieldFor(this.plan, v);
+    this.field = fieldFor(this.plan, v, !!v.upright);
     this.backdrop.resize(v);
     this.drawSkyline();
     this.ground.hitArea = new Rectangle(0, 0, v.w, v.h);
@@ -417,7 +422,7 @@ class PuddleGobble implements Game {
       .roundRect(f.x0 - 20, f.y0 - 10, f.x1 - f.x0 + 40, f.y1 - f.y0 + 40, 40)
       .fill({ color: LOOKS[this.mood].sheen, alpha: 0.35 });
     for (const it of this.items) if (it.where === 'sand') it.node.position.copyFrom(placeOn(f, it.place));
-    const start = puddleStart(this.plan, f);
+    const start = puddleStart(this.plan, f, this.design, !!this.design);
     if (!this.placed) {
       this.placed = true;
       this.puddle.position.copyFrom(start);
@@ -508,9 +513,10 @@ class PuddleGobble implements Game {
     this.tokens = [];
     if (this.plan.mode !== 'add' && this.plan.mode !== 'pail') return;
     const size = stripToken(this.plan);
-    const { gap, chip, y } = STRIP;
+    const upright = !!this.view.upright;
+    const { gap, chip, y } = stripLook(upright);
     const ids = this.state.soaked;
-    let x = stripSpan(this.plan, ids.length, this.view.w).x0;
+    let x = stripSpan(this.plan, ids.length, this.view.w, upright).x0;
     const label = (s: string, at: number, w: number, fill: number, line: number, big = 40) => {
       const c = new Container();
       c.addChild(
@@ -1276,6 +1282,7 @@ export const puddleGobble: GameModule = {
   region: 'puzzle-peaks',
   challenge: 'numbers',
   skills: ['comparison', 'measurement', 'ordering', 'addition', 'planning'],
+  upright: true,
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
   entryLevels: [13],

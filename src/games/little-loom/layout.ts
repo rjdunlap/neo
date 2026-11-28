@@ -1,5 +1,12 @@
 import type { View } from '../../engine/view';
-export function layout(v: Pick<View, 'w' | 'h'>) {
+export type LoomLayout = ReturnType<typeof sideLayout>;
+
+/** Where the loom, the sample and every control stand on a view: upright on a phone held upright, the plan below otherwise. */
+export function layout(v: Pick<View, 'w' | 'h' | 'upright'>): LoomLayout {
+  return v.upright ? uprightLayout(v) : sideLayout(v);
+}
+
+function sideLayout(v: Pick<View, 'w' | 'h'>) {
   const tall = v.h > v.w,
     dx = (v.w - 1024) / 2;
   const at = (xs: number[], y: number, w: number, h: number) => xs.map((x) => ({ x: dx + x, y, w, h }));
@@ -19,5 +26,39 @@ export function layout(v: Pick<View, 'w' | 'h'>) {
     pots4: at(tall ? [420, 610] : [824, 960], tall ? 1190 : 360, 120, 120),
     pedals4: at(tall ? [380, 620] : [400, 640], tall ? 1010 : v.h - 130, 140, 120),
     pedals5: at(tall ? [340, 580, 820] : [360, 600, 840], tall ? 1170 : v.h - 130, 140, 120),
+  };
+}
+
+/** The 768 × 1,200–1,700 upright area: no room under the 1024-wide tall plan's `dx`. */
+export const UPRIGHT_LOOM = { cell: 58, sample: 30 };
+
+/**
+ * A phone held upright (chunk 31, docs/definitions/phone-portrait.md). The loom stands under Home and help with the
+ * sample cloth at its left, and the controls sit in two rows under it: the shuttle (and Undo, and level 4's two pots) in
+ * the first, the pots or pedals in the second, all above the guide corner. On a tall screen the whole stack moves down
+ * to sit in the middle. Pedals stay 100 apart, as sideways.
+ */
+export function uprightLayout(v: Pick<View, 'w' | 'h'>): LoomLayout {
+  const off = Math.round(Math.max(0, Math.min(200, (v.h - 1206) / 2)));
+  const cell = UPRIGHT_LOOM.cell;
+  const loom = { x: 270, y: 240 + off, cell };
+  const rowA = loom.y + 8 * cell + 110;
+  const rowB = rowA + 150;
+  const box = (x: number, y: number, w: number, h: number) => ({ x, y, w, h });
+  return {
+    tall: true,
+    loom,
+    shuttle: box(560, rowA, 180, 120),
+    pots: [250, 420, 590].map((x) => box(x, rowB, 120, 120)),
+    pedals: [300, 540].map((x) => box(x, rowB, 140, 120)),
+    free: { x: 0, y: 220, w: v.w, h: v.h - 400 },
+    // At the end she stands bottom right holding the cloth up (half size, 135 left of her and 180 up).
+    companion: { x: v.w - 160, y: v.h - 60 },
+    sample: { x: 30, y: loom.y + 60, cell: UPRIGHT_LOOM.sample },
+    shuttle45: box(670, rowA, 180, 120),
+    undo: box(200, rowA, 120, 120),
+    pots4: [340, 480].map((x) => box(x, rowA, 120, 120)),
+    pedals4: [230, 470].map((x) => box(x, rowB, 140, 120)),
+    pedals5: [150, 390, 630].map((x) => box(x, rowB, 140, 120)),
   };
 }
