@@ -11,4 +11,25 @@ export const VOICE = {
   'gears.bloom': ['It bloomed!', 'Look, a flower!', 'Spin, spin, bloom!'],
   'gears.hint': ['Look at the gap. The gear goes there.'],
   'gears.done': ['Every flower bloomed. What a garden!'],
+
+  // The pet's lesson at level 3 (docs/definitions/pet-lessons.md): touching gears turn opposite ways.
+  'gearlesson.watch': ['Watch me! I turn the handle.'],
+  'gearlesson.two': ['The handle gear goes this way. The gear it touches goes the other way!'],
+  'gearlesson.together': ['Now three gears. You turn the handle! Tap the machine.'],
+  'gearlesson.three': ['This way, that way, this way. The flower turns the same way as the handle!'],
+  'gearlesson.nudge': ['Tap the machine to turn it!'],
+  'gearlesson.think': [
+    'Why does the flower turn the same way, or the other way? Watch where the gears touch.',
+  ],
+  'gearlesson.why': [
+    'Each gear pushes the gear it touches the other way. Two gears: the flower turns the other way.',
+  ],
+  'gearlesson.three-why': ['Three gears: the other way, then back again. The same way as the handle.'],
+  'gearlesson.finish': [
+    'Four gears. The second turns the other way, the third the same way... You finish it! Turn the handle and watch the flower.',
+  ],
+  'gearlesson.four': [
+    'The other way! An even number of gears turns it the other way. An odd number, the same way.',
+  ],
+  'gearlesson.you': ['Now you try! Mend a machine, then watch which way the flower turns.'],
 } satisfies Record<string, string[]>;

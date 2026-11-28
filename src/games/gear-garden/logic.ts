@@ -239,6 +239,21 @@ export function roundFor(level: number, rng: Rng): Step[] {
   ];
 }
 
+/**
+ * The pet's lesson (docs/definitions/pet-lessons.md) opens level 3, where the flower's way first depends on the gears: each
+ * touching gear turns the next one the other way. Whole machines with no gap, so the lesson is only about turning: two
+ * gears (the other way), three (the same way), and for `explain` four (the other way again: an even number of gears turns
+ * the flower against the handle).
+ */
+export const GEAR_LESSONS = [3] as const;
+export const GEAR_LESSON = {
+  two: ['input', 'output'],
+  three: ['input', 'idler', 'output'],
+  four: ['input', 'idler', 'idler', 'output'],
+} as const satisfies Record<string, readonly Role[]>;
+export const lessonSpec = (roles: readonly Role[]): MachineSpec =>
+  spec(lineBoard(roles), roles.length % 2 ? 'daisy' : 'tulip', 'pink', 'duck');
+
 /** The live state of one machine: where the loose gear rests, every gear's quarter turns and how far the flower has bloomed. */
 export class Machine {
   looseIn = false;
