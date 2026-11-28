@@ -795,14 +795,16 @@ class TideLine implements Game {
     if (!turn) return;
     this.busy = true;
     this.drawGlow();
-    const gapBox = stripLayout(this.view).pics[turn.strip.gap];
+    const S = stripLayout(this.view);
+    const gapBox = S.pics[turn.strip.gap];
     sfx.whoosh();
     await this.ctx.tw.to(
       card.node,
-      { x: gapBox.x + 100, y: gapBox.y + 80 },
+      { x: gapBox.x + gapBox.w / 2, y: gapBox.y + gapBox.h / 2 },
       { duration: 0.5, ease: ease.inOutSine },
     );
-    card.node.scale.set(1);
+    // Into the gap at the strip's size.
+    card.node.scale.set(S.k);
     sfx.sparkle();
     this.ctx.pet.cheer();
     // The lesson line never holds the next strip (U7 R4): after a look at the finished strip the next one is shown
@@ -958,14 +960,18 @@ class TideLine implements Game {
     }
     if (this.plan.mode === 'cycle') {
       const S = stripLayout(v);
-      this.pics.forEach((n, i) => n.position.set(S.pics[i].x, S.pics[i].y));
+      this.pics.forEach((n, i) => {
+        n.position.set(S.pics[i].x, S.pics[i].y);
+        n.scale.set(S.k);
+      });
       const turn = this.strip;
       this.cards.forEach((c, i) => {
         if (this.ctx.tw.busy(c.node)) return;
         // The right card, once placed, sits in the gap.
         if (turn?.done && c.kind === answerOf(turn.strip)) {
           const b = S.pics[turn.strip.gap];
-          c.node.position.set(b.x + 100, b.y + 80);
+          c.node.position.set(b.x + b.w / 2, b.y + b.h / 2);
+          c.node.scale.set(S.k);
         } else c.node.position.set(S.cards[i].x + 100, S.cards[i].y + 80);
       });
     }
@@ -1079,6 +1085,7 @@ export const tideLine: GameModule = {
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
   levels: (b) => rangeFor(BAND_LEVELS, b),
   describeLevel: (l) => tidePlan(l).name,
+  upright: true,
   music: STYLES.bubbles,
   coplayHint: 'One of you is the sea and pulls the wave; the other says "in!" and "out!" before it turns.',
   coplayHintLap: 'Say "in!" and "out!" as the wave turns, and let {name} tap to send it.',

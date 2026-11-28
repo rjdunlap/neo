@@ -830,6 +830,7 @@ export const vineSnip: GameModule = {
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
+  upright: true,
   music: STYLES.paint,
   coplayHint: 'One of you says "now!" when the fruit swings toward the friend; the other snips.',
   coplayHintLap: 'Say "now!" when the fruit swings toward the friend, and let {name} snip.',

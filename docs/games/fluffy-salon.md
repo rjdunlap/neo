@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/fluffy-salon; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `fluffy-salon` · **Land:** Painted Canyon · **Ages:** lap–pre-K · **Challenge:** hands · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `fluffy-salon` · **Land:** Painted Canyon · **Ages:** lap–pre-K · **Challenge:** hands · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** creativity, pretend-play, vocabulary, fine-motor
 

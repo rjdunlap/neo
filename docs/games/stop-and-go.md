@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/stop-and-go; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `stop-and-go` · **Land:** Cozy Village · **Ages:** lap–school · **Challenge:** hands · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `stop-and-go` · **Land:** Cozy Village · **Ages:** lap–school · **Challenge:** hands · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** self-control, colors, safety, turn-taking
 
