@@ -75,6 +75,8 @@ describe('Who is further along? (level 19): bands and numbering', () => {
 
   it('has its voice lines with the slots it fills', () => {
     expect(SCRIPT['hop.further'][0]).toContain('from 0');
+    // Slots keep the ask on device speech, and name both frogs in an order that never gives the answer away.
+    for (const slot of ['{a}', '{b}']) expect(SCRIPT['hop.further'][0]).toContain(slot);
     expect(SCRIPT['hop.wrong.further'][0]).toContain('{m}');
     for (const slot of ['{n}', '{m}']) expect(SCRIPT['hop.further.yay'][0]).toContain(slot);
   });
@@ -156,7 +158,7 @@ interface FurtherGame {
 function round(seed = 7, view = computeView(390, 844, undefined, true)) {
   const finish = vi.fn<(result: RoundResult) => void>();
   const say = vi.fn((_id: string, _vars?: Record<string, number>) => Promise.resolve());
-  const instruct = vi.fn((_id: string, _vars?: Record<string, number>) => Promise.resolve());
+  const instruct = vi.fn((_id: string, _vars?: Record<string, number | string>) => Promise.resolve());
   const ctx = {
     level: FURTHER_LEVEL,
     view,
@@ -195,7 +197,9 @@ describe('Who is further along?: a round', () => {
     await flush();
     for (let i = 0; i < 5; i++) {
       const q = game.q;
-      expect(instruct).toHaveBeenLastCalledWith('hop.further');
+      const [id, names] = instruct.mock.lastCall!;
+      expect(id).toBe('hop.further');
+      expect(new Set(Object.values(names!))).toEqual(new Set(['green', 'orange']));
       expect([game.at, game.at2].sort((a, b) => a - b)).toEqual([q.start, q.target]);
       expect(q.ahead === 0 ? game.at : game.at2).toBe(q.target);
       say.mockClear();
@@ -234,7 +238,7 @@ describe('Who is further along?: a round', () => {
     for (let i = 0; i < 2; i++) press.get(empty)!({} as FederatedPointerEvent);
     await flush();
     expect(game.misses).toBe(0);
-    expect(instruct).toHaveBeenCalledWith('hop.further');
+    expect(instruct.mock.calls.map(([id]) => id)).toContain('hop.further');
     expect((empty.hitArea as Rectangle).height).toBe(FURTHER_HIT.h);
     for (let i = 0; i < 5; i++) {
       const move = game.autotouch()!;

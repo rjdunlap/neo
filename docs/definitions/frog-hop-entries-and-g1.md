@@ -119,7 +119,7 @@ Every new line goes under the game's `hop.` prefix, which is not a rendered pref
 
 **Tier.** New levels on an existing interaction: typecheck, rule tests, one browser play at 19 (one wrong frog, the glow), `fingerdemo` at 19.
 
-*Built 2026-11-28 on `claude/frog-hop-further-along` ([PR #2390](https://github.com/rjdunlap/neo/pull/2390)); see the [game page](../games/frog-hop.md) for what was built. The tap box is the pad's column grown 120 above the pad's centre (190 tall in all); the counting during the replay is said once per hop for both frogs together.*
+*Built 2026-11-28 on `claude/frog-hop-further-along` ([PR #2390](https://github.com/rjdunlap/neo/pull/2390)); see the [game page](../games/frog-hop.md) for what was built. The tap box is the pad's column grown 120 above the pad's centre (190 tall in all); the counting during the replay is said once per hop for both frogs together; the ask ends "the {a} frog or the {b} frog?", naming the two colours in a seeded order, which keeps it a slotted line on device speech (no rendered clip).*
 
 ## 20 G1 *Hops of a hundred* (grown-up)
 

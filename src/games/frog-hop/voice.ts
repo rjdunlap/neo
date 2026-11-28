@@ -81,7 +81,7 @@ export const VOICE = {
   'hop.missing': ['Which number is hiding under the leaf? It comes after {n}.'],
   'hop.wrong.missing': ['That is {m}. Look at the pads on each side.'],
   'hop.missing.here': ['{m} is already here!'],
-  'hop.further': ['Both frogs hopped from 0. Who has hopped further?'],
+  'hop.further': ['Both frogs hopped from 0. Who has hopped further, the {a} frog or the {b} frog?'],
   'hop.wrong.further': ['{m} is back here. Watch!'],
   'hop.further.yay': ['{n} is further along than {m}!'],
   'hop.done': ['The frog hopped all the way home. Ribbit!'],

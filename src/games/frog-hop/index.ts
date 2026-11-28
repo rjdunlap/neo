@@ -124,6 +124,8 @@ class FrogHop implements Game {
   /** Who is further along?: the second frog, orange, and the pad it sits on (the green frog's is `at`). */
   readonly frog2 = frogArt(swatch.orange);
   at2 = 0;
+  /** The two colours the ask names, in a seeded order that says nothing about which frog is ahead. */
+  private furtherNames = { a: 'green', b: 'orange' };
   /** The sign's two frog faces on Who is further along?, in place of numbers. */
   private readonly signFaces = new Container();
   /** The number the frog sits on. */
@@ -684,9 +686,10 @@ class FrogHop implements Game {
     this.frogMoving = false;
     this.resize(this.view);
     this.setSign('?');
+    this.furtherNames = this.ctx.rng.chance(0.5) ? { a: 'green', b: 'orange' } : { a: 'orange', b: 'green' };
     this.focus = q.start - this.lo;
     this.busy = false;
-    this.ask(() => this.ctx.instruct('hop.further'), line);
+    this.ask(() => this.ctx.instruct('hop.further', this.furtherNames), line);
   }
 
   /** One hop of `f` to pad `n`, `dx` to the side of the pad's middle (two frogs share a pad side by side). */
@@ -904,7 +907,7 @@ class FrogHop implements Game {
       if (n === this.q.start) return void this.miss(n);
       // A pad with no frog is free: a squeak, and the second one asks again.
       sfx.squeak();
-      if (++this.inertTaps === 2) void this.ctx.instruct('hop.further');
+      if (++this.inertTaps === 2) void this.ctx.instruct('hop.further', this.furtherNames);
       return;
     }
     if (this.plan.mode === 'your-way' && n === TEN) {
