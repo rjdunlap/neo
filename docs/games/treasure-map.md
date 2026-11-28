@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/treasure-map; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `treasure-map` · **Land:** Rainbow Meadow · **Ages:** preschool–school · **Challenge:** space · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `treasure-map` · **Land:** Rainbow Meadow · **Ages:** preschool–school · **Challenge:** space · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** coordinates, spatial-reasoning, directions, maps
 

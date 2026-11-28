@@ -57,8 +57,9 @@ describe('game registry', () => {
     expect(g.bands).toEqual(['preschool', 'prek', 'school']);
     expect(g.levels('preschool')).toEqual({ min: 1, max: 10, order: [10, 1] });
     expect(g.levels('prek')).toEqual({ min: 1, max: 3 });
-    expect(g.levels('school')).toEqual({ min: 3, max: 11, order: [3, 4, 5, 6, 7, 8, 9, 11] });
+    expect(g.levels('school')).toEqual({ min: 3, max: 12, order: [3, 4, 5, 6, 7, 8, 9, 11, 12] });
     expect(stepLevel(9, 1, g.levels('school'))).toBe(11);
+    expect(stepLevel(11, 1, g.levels('school'))).toBe(12);
     expect(g.entryLevels).toEqual([10]);
     expect(stepLevel(10, 1, g.levels('preschool'))).toBe(1);
     expect(stepLevel(1, -1, g.levels('preschool'))).toBe(10);
@@ -613,6 +614,7 @@ describe('game registry', () => {
       'domino-pond',
       'domino-run',
       'dot-link',
+      'down-we-go',
       'draw-a-ramp',
       'draw-the-pattern',
       'dream-cards',
@@ -648,6 +650,7 @@ describe('game registry', () => {
       'lasso-loops',
       'last-pebble',
       'lemonade-stand',
+      'letter-trails',
       'lift-it',
       'light-lab',
       'little-conductor',
@@ -671,6 +674,7 @@ describe('game registry', () => {
       'not-always',
       'notice-board',
       'number-nook',
+      'number-trails',
       'orchard-rows',
       'outcrop-detective',
       'paint-mixer',
@@ -702,6 +706,7 @@ describe('game registry', () => {
       'rule-machine',
       'sand-table',
       'scoop-shop',
+      'sea-lift',
       'second-chance-shed',
       'secret-code',
       'sense-detective',
@@ -733,6 +738,7 @@ describe('game registry', () => {
       'timeline-trail',
       'toy-drawer',
       'trackway-tales',
+      'treasure-map',
       'truth-bridge',
       'two-tablets',
       'village-planner',

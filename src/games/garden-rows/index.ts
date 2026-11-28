@@ -27,6 +27,7 @@ import {
   deadEnds,
   CELL,
   FLOWER_NAMES,
+  FLOWER_PLURALS,
   gardenLayout,
   gateLine,
   hintFor,
@@ -38,6 +39,7 @@ import {
   PACKET,
   PACKET_REACH,
   planFor,
+  kindsOf,
   rowsOf,
   type Bed,
   type Hint,
@@ -221,7 +223,7 @@ class GardenRows implements Game {
     this.board.addChild(this.soil, this.sight, this.plants, this.glow, this.ring);
     this.board.eventMode = 'static';
     onTap(this.board, (e) => this.tapBoard(e), { cooldown: 80 });
-    for (let f = 0; f < this.plan.size; f++) {
+    for (let f = 0; f < kindsOf(this.plan); f++) {
       const packet = new Container();
       // The flower on the packet is drawn per bed, from that bed's kinds (see `next`).
       packet.addChild(
@@ -241,8 +243,14 @@ class GardenRows implements Game {
     if (this.bee) ctx.stage.addChild(this.bee);
   }
 
-  get n() {
+  /** Spots across the bed. */
+  get cols() {
     return this.plan.size;
+  }
+
+  /** Seed packets: one per kind of flower, which is the bed's width except in Two-flower beds. */
+  get packetCount() {
+    return kindsOf(this.plan);
   }
 
   /** Rows in the bed: as many as columns, except One row's one. */
@@ -270,7 +278,9 @@ class GardenRows implements Game {
     const L = this.bee ? beeLayout(v) : gardenLayout(v, this.plan);
     this.bee?.place(v, this.sampleSide);
     this.board.position.set(L.board.x, L.board.y);
-    this.packets.children.slice(0, this.n).forEach((p, i) => p.position.set(L.packets[i].x, L.packets[i].y));
+    this.packets.children
+      .slice(0, this.packetCount)
+      .forEach((p, i) => p.position.set(L.packets[i].x, L.packets[i].y));
     this.board.hitArea = new Rectangle(0, 0, L.board.w, L.board.h);
     this.drawSoil();
   }
@@ -369,10 +379,10 @@ class GardenRows implements Game {
     if (this.choosing) {
       // The packets stand in a column or a row depending on the screen: right and down are the next one, left and up the one before.
       const step = dir === 0 || dir === 1 ? 1 : -1;
-      return this.select((this.selected + step + this.n) % this.n);
+      return this.select((this.selected + step + this.packetCount) % this.packetCount);
     }
     const r = Math.min(this.rows - 1, Math.max(0, this.cursor.r + [0, 1, 0, -1][dir]));
-    const c = Math.min(this.n - 1, Math.max(0, this.cursor.c + [1, 0, -1, 0][dir]));
+    const c = Math.min(this.cols - 1, Math.max(0, this.cursor.c + [1, 0, -1, 0][dir]));
     if (r === this.cursor.r && c === this.cursor.c) return;
     this.cursor = { r, c };
     sfx.tick();
@@ -402,7 +412,9 @@ class GardenRows implements Game {
     if (this.choosing) {
       const want = puzzle.solution[this.cursor.r][this.cursor.c]!;
       if (want === this.selected) p.action = true;
-      else p.direction = (want - this.selected + this.n) % this.n <= this.n / 2 ? 0 : 2;
+      else
+        p.direction =
+          (want - this.selected + this.packetCount) % this.packetCount <= this.packetCount / 2 ? 0 : 2;
       return out;
     }
     const step = nextMove(this.bed, this.given, this.target(), this.plan.rule, this.selected);
@@ -429,7 +441,7 @@ class GardenRows implements Game {
     this.bed = copyBed(puzzle.start);
     // In Mend the bed every flower is hers to lift.
     this.given = puzzle.start.map((row) => row.map((v) => v !== null && !this.plan.mend));
-    this.packets.children.slice(0, this.n).forEach((p, f) => {
+    this.packets.children.slice(0, this.packetCount).forEach((p, f) => {
       if (p.children.length > 1) p.removeChildren(1).forEach((old) => old.destroy({ children: true }));
       if (this.bee) {
         const stem = new Graphics();
@@ -446,7 +458,8 @@ class GardenRows implements Game {
     this.board.alpha = 0;
     await this.ctx.tw.to(this.board, { alpha: 1 }, { duration: 0.3 });
     this.busy = false;
-    if (this.index > 0) return;
+    // Two-flower beds names its two flowers, which change from bed to bed, so each bed says (and the pet repeats) its own.
+    if (this.index > 0 && this.plan.rule !== 'pairs') return;
     if (this.bee) {
       if (this.sampleSide !== null) return this.ctx.instruct('rows.bee-sample');
       return this.ctx.instruct('rows.bee');
@@ -460,7 +473,10 @@ class GardenRows implements Game {
             ? 'rows.rows'
             : this.plan.rule === 'boxes'
               ? 'rows.boxes'
-              : 'rows.both',
+              : this.plan.rule === 'pairs'
+                ? 'rows.pairs'
+                : 'rows.both',
+      { first: FLOWER_PLURALS[this.kind(0)], second: FLOWER_PLURALS[this.kind(1)] },
     );
   }
 
@@ -488,12 +504,12 @@ class GardenRows implements Game {
 
   private drawSoil() {
     const g = this.soil.clear();
-    const w = this.n * CELL;
+    const w = this.cols * CELL;
     g.roundRect(-14, -14, w + 28, this.rows * CELL + 28, 24)
       .fill(wood.light)
       .stroke({ width: 7, color: wood.line });
     for (let r = 0; r < this.rows; r++)
-      for (let c = 0; c < this.n; c++) {
+      for (let c = 0; c < this.cols; c++) {
         const planted = this.given[r]?.[c];
         g.roundRect(c * CELL + 5, r * CELL + 5, CELL - 10, CELL - 10, 16)
           .fill(planted ? swatch.brown.fill : swatch.brown.light)
@@ -506,8 +522,8 @@ class GardenRows implements Game {
       }
     if (this.plan.rule !== 'boxes') return;
     // Hedge boxes: a low leafy hedge in the gaps between the boxes, bumpy so it reads as a hedge rather than a line.
-    const b = boxSide(this.n);
-    for (let k = b; k < this.n; k += b) {
+    const b = boxSide(this.cols);
+    for (let k = b; k < this.cols; k += b) {
       const at = k * CELL;
       g.roundRect(at - 9, -6, 18, w + 12, 9)
         .roundRect(-6, at - 9, w + 12, 18, 9)
@@ -523,7 +539,7 @@ class GardenRows implements Game {
     const p = this.board.toLocal(e.global);
     const c = Math.floor(p.x / CELL);
     const r = Math.floor(p.y / CELL);
-    if (r < 0 || c < 0 || r >= this.rows || c >= this.n) return;
+    if (r < 0 || c < 0 || r >= this.rows || c >= this.cols) return;
     this.act(r, c);
   }
 
@@ -564,16 +580,26 @@ class GardenRows implements Game {
     if (hit) {
       this.miss();
       this.flash = {
-        cells: [
-          { r, c },
-          { r: hit.r, c: hit.c },
-        ],
+        // Two-flower beds flash all three: the new spot and the two of that flower already in the line.
+        cells: [{ r, c }, { r: hit.r, c: hit.c }, ...(hit.also ? [hit.also] : [])],
         color: swatch.red.fill,
         until: this.clock + 1.4,
       };
+      const pairs = this.plan.rule === 'pairs';
       const feedback = this.ctx.say(
-        hit.by === 'row' ? 'rows.clash-row' : hit.by === 'column' ? 'rows.clash-col' : 'rows.clash-box',
-        { flower: this.bee ? HEIGHTS[flower] + ' flower' : FLOWER_NAMES[this.kind(flower)] },
+        hit.by === 'row'
+          ? pairs
+            ? 'rows.clash-pairs-row'
+            : 'rows.clash-row'
+          : hit.by === 'column'
+            ? pairs
+              ? 'rows.clash-pairs-col'
+              : 'rows.clash-col'
+            : 'rows.clash-box',
+        {
+          flower: this.bee ? HEIGHTS[flower] + ' flower' : FLOWER_NAMES[this.kind(flower)],
+          flowers: FLOWER_PLURALS[this.kind(flower)],
+        },
       );
       return this.maybeHint(feedback);
     }
@@ -773,7 +799,7 @@ class GardenRows implements Game {
       this.drawBeeView();
     }
     for (let r = 0; r < this.rows; r++) {
-      for (let c = 0; c < this.n; c++) {
+      for (let c = 0; c < this.cols; c++) {
         const node = this.nodes[r][c];
         if (node)
           void this.ctx.tw
@@ -784,7 +810,7 @@ class GardenRows implements Game {
       await this.ctx.tw.wait(0.12);
     }
     const mid = this.ctx.stage.toLocal(
-      this.board.toGlobal({ x: (this.n * CELL) / 2, y: (this.rows * CELL) / 2 }),
+      this.board.toGlobal({ x: (this.cols * CELL) / 2, y: (this.rows * CELL) / 2 }),
     );
     this.ctx.particles.burst(mid.x, mid.y, {
       kind: 'star',

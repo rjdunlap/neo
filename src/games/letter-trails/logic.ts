@@ -169,3 +169,34 @@ export function roundTally(level: number, perLetter: readonly Tally[]): Tally {
 export function stickerLetter(seed: number): string {
   return STICKER_LETTERS[Math.floor(Math.abs(seed)) % STICKER_LETTERS.length];
 }
+
+/** How far across the box the four-line frame's lines run (`FRAME_X` in learning/tracing/lowercase.ts). */
+const FRAME_SPAN = 0.76;
+
+/**
+ * Where the tracing box goes (pure, so a test reads it at every view): its top-left and side, and level 15's faint capital in
+ * a corner. Sideways the box keeps 180 clear each side for the corner buttons and the guide. Upright (a phone held upright)
+ * those sit above and below the box, so it grows to the screen's width and stands in the middle of the tall screen, and the
+ * faint capital moves to the top-right corner, away from Home.
+ */
+export function trailLayout(
+  v: { w: number; h: number },
+  level: number,
+): { x: number; y: number; size: number; ghost: { x: number; y: number; size: number } } {
+  const framed = inFrame(level);
+  const upright = v.h > v.w;
+  const size = upright
+    ? framed
+      ? Math.min(v.h - 520, (v.w - 160) / FRAME_SPAN, 640)
+      : Math.min(v.h - 520, v.w - 200, 560)
+    : framed
+      ? Math.min(v.h - 260, (v.w - 360) / FRAME_SPAN, 640)
+      : Math.min(v.h - 260, v.w - 360, 520);
+  const ghost = Math.min(150, v.w * 0.2);
+  return {
+    x: v.w / 2 - size / 2 + 35,
+    y: (v.h - size) / 2 + 35,
+    size,
+    ghost: upright ? { x: v.w - ghost - 24, y: 24, size: ghost } : { x: 16, y: 16, size: ghost },
+  };
+}
