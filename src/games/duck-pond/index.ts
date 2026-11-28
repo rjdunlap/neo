@@ -260,7 +260,7 @@ class Duck extends Container {
     bow.position.set(RIBBON_AT[0], RIBBON_AT[1]);
     bow.scale.set(1.6);
     bow.rotation = 0.3;
-    this.critter.addChild(bow);
+    this.critter.wear(bow);
   }
 
   rest() {
