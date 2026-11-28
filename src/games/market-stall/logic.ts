@@ -25,7 +25,8 @@ export type ShopMode =
   | 'afford'
   | 'trade'
   | 'which'
-  | 'more';
+  | 'more'
+  | 'sell';
 
 export interface ShopPlan {
   mode: ShopMode;
@@ -138,6 +139,15 @@ export const PLANS: ShopPlan[] = [
     orders: 4,
     name: 'Which costs more? Tap the one of two things whose tag says the bigger number',
   },
+  {
+    // Level 16, Is it enough? (dive slice 12, docs/definitions/market-stall-sell-and-bakery.md): she keeps the stall and
+    // judges a customer's payment against one price, placed after level 8 in the school order. Nothing is ever overpaid.
+    mode: 'sell',
+    coins: [1, 2, 5],
+    price: [4, 12],
+    orders: 4,
+    name: 'Is it enough? Count what the customer paid, then sell or ask for more',
+  },
 ];
 
 /** Which coin? (level 14): coin recognition between levels 2 and 3, an entry level placed by `order`. */
@@ -146,10 +156,13 @@ export const WHICH_LEVEL = 14;
 /** Which costs more? (level 15): comparing two prices up to 10, a pre-K entry after Which coin? and before level 3. */
 export const MORE_LEVEL = 15;
 
+/** Is it enough? (level 16): she sells, judging a customer's payment against the price; school, after level 8. */
+export const SELL_LEVEL = 16;
+
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: WHICH_LEVEL, order: [1, 2, WHICH_LEVEL] },
   prek: { min: 2, max: MORE_LEVEL, order: [2, WHICH_LEVEL, MORE_LEVEL, 3, 4] },
-  school: { min: 3, max: 13, order: [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 12] },
+  school: { min: 3, max: SELL_LEVEL, order: [3, 4, 5, 6, 7, 8, SELL_LEVEL, 9, 10, 11, 13, 12] },
 };
 
 /** Levels below the school ladder that an older band does not list; carried there, they start at its easiest level. */
@@ -177,7 +190,12 @@ export interface Order {
   afford?: { kind: 'choose' | 'spend'; purse: number };
   /** On the Which coin? level: the coin the shopkeeper asks for (the order's one price). */
   ask?: number;
+  /** On the sell level: the customer's first payment, largest first, and the fewest coins they add when asked for more. */
+  sell?: { paid: number[]; more: number[] };
 }
+
+/** An order at the sell level: one price, the customer's payment and what they add if it is short. */
+export type SellOrder = Order & { sell: { paid: number[]; more: number[] } };
 
 /** An order at the afford level: three prices on the shelf and a purse. */
 export type AffordOrder = Order & { afford: { kind: 'choose' | 'spend'; purse: number } };
@@ -267,6 +285,7 @@ export function compareDots(
 export const moreShelfX = (i: number) => (i - 0.5) * SHELF.step + SHELF.shift;
 
 export function makeOrders(plan: ShopPlan, rng: Rng): Order[] {
+  if (plan.mode === 'sell') return makeSellOrders(plan, rng);
   if (plan.mode === 'more') return makeMoreOrders(plan, rng);
   if (plan.mode === 'afford') return makeAffordOrders(plan, rng);
   if (plan.mode === 'which') return makeWhichOrders(plan, rng);
@@ -408,14 +427,14 @@ export const stickerGood = (rng: Rng) => rng.int(0, 5);
 const COIN_WORDS: Record<number, string> = { 2: 'two', 5: 'five', 10: 'ten' };
 
 /**
- * The word to name a coin the first time it is tapped, or null. Only a coin that is new at its level (the 2 at level 2, the
- * 5 at level 3, the 10 at level 9) is named, and only once per game start (`named` holds the values already named). Not a
- * miss, not a hint.
+ * The word to name a coin the first time it is tapped, or null. Only a coin that no lower-numbered level uses (the 2 at
+ * level 2, the 5 at level 3, the 10 at level 9) is named, and only once per game start (`named` holds the values already
+ * named). Not a miss, not a hint. Every lower level counts, not just the one before, since some levels have no coins.
  */
 export function coinToName(level: number, value: number, named: ReadonlySet<number>): string | null {
   if (level < 2 || level > PLANS.length || named.has(value)) return null;
-  const before = planFor(level - 1).coins;
-  return !before.includes(value) && planFor(level).coins.includes(value) ? (COIN_WORDS[value] ?? null) : null;
+  const before = PLANS.slice(0, level - 1).some((p) => p.coins.includes(value));
+  return !before && planFor(level).coins.includes(value) ? (COIN_WORDS[value] ?? null) : null;
 }
 
 /** Levels whose coins carry pips (fresh 2): the ones where she is still learning what each coin is worth. */
@@ -572,7 +591,8 @@ export const showsTotal = (plan: ShopPlan) =>
   plan.mode !== 'change' &&
   plan.mode !== 'purse' &&
   plan.mode !== 'which' &&
-  plan.mode !== 'more';
+  plan.mode !== 'more' &&
+  plan.mode !== 'sell';
 
 /** The number on the counter's slate: the coins' sum, or null when the level keeps it back or the counter is empty. */
 export const totalShown = (plan: ShopPlan, coins: number[]): number | null =>
@@ -780,3 +800,85 @@ export const coinThatFits = (rest: number, coins: readonly number[]) =>
 
 /** The sum the explain lesson writes: "5 + 2 = 7". */
 export const coinSentence = (coins: readonly number[]) => `${coins.join(' + ')} = ${sum([...coins])}`;
+
+/** How far under the price a short payment at the sell level falls: 1 to 5 shells. */
+export const SELL_SHORT = [1, 5] as const;
+
+/**
+ * A payment of exactly `amount` in two to six coins, largest first, with at least one coin worth more than 1, so the
+ * number of coins is always below the total and counting coins as ones always undercounts.
+ */
+function sellPayment(amount: number, coins: readonly number[], rng: Rng): number[] {
+  for (;;) {
+    const out: number[] = [];
+    let left = amount;
+    while (left > 0) {
+      const c = rng.pick(coins.filter((v) => v <= left));
+      out.push(c);
+      left -= c;
+    }
+    if (out.length >= 2 && out.length <= PURSE_MAX && out.some((c) => c > 1))
+      return out.sort((a, b) => b - a);
+  }
+}
+
+/**
+ * Is it enough? orders: four, two exact and two short in a seeded shuffle, one price each (4 to 12, never the same twice
+ * running). An exact payment is the price; a short one is 1 to 5 under it, and `more` is the fewest coins for the gap.
+ */
+export function makeSellOrders(plan: ShopPlan, rng: Rng): SellOrder[] {
+  const half = Math.floor(plan.orders / 2);
+  const shorts = rng.shuffle(Array.from({ length: plan.orders }, (_, i) => i < half));
+  const out: SellOrder[] = [];
+  for (const short of shorts) {
+    for (;;) {
+      const price = rng.int(plan.price[0], plan.price[1]);
+      if (out.length && out.at(-1)!.prices[0] === price) continue;
+      const paidSum = short ? price - rng.int(SELL_SHORT[0], SELL_SHORT[1]) : price;
+      if (paidSum < 3) continue;
+      out.push({
+        prices: [price],
+        sell: {
+          paid: sellPayment(paidSum, plan.coins, rng),
+          more: short ? fewest(price - paidSum, plan.coins) : [],
+        },
+      });
+      break;
+    }
+  }
+  return out;
+}
+
+/** The right answer to a sell order's first question: ask for more exactly when the payment is under the price. */
+export const sellAnswer = (o: SellOrder): 'sell' | 'more' =>
+  sum(o.sell.paid) < o.prices[0] ? 'more' : 'sell';
+
+/**
+ * Judge a tap at the sell level. `toppedUp` is true once the customer has added the missing coins. Selling an enough payment
+ * ends the order and asking on a short one starts the count-on; selling short and asking when it is enough are the misses.
+ */
+export function sellJudge(
+  o: SellOrder,
+  toppedUp: boolean,
+  action: 'sell' | 'more',
+): 'sold' | 'short' | 'count-on' | 'enough' {
+  const enough = toppedUp || sellAnswer(o) === 'sell';
+  if (action === 'sell') return enough ? 'sold' : 'short';
+  return enough ? 'enough' : 'count-on';
+}
+
+/** The numbers the customer says as the added coins land: from the payment, counting on shell by shell to the price. */
+export function sellCountUp(o: SellOrder): number[] {
+  const from = sum(o.sell.paid);
+  const out: number[] = [];
+  let before = 0;
+  for (const c of o.sell.more) {
+    out.push(...countUpWords(from, before, c));
+    before += c;
+  }
+  return out;
+}
+
+/** The More, please button's tap box at the foot, where the purse's coins stand on other levels. */
+export const MORE_BUTTON = 140;
+export const moreButtonAt = (view: { w: number; h: number }) => purseFor(view, 1)[0];

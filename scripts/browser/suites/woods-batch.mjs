@@ -1783,6 +1783,91 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
           );
           continue;
         }
+        if (plan.mode === 'sell') {
+          // Is it enough? (dive slice 12, level 16): no bell or purse, one More, please button; a coin heard for free; the
+          // first order's wrong choice twice (a miss, then the hint with the slate and glow), the first order of the other kind
+          // wrong once, then every order answered (asking for more on a short payment, waiting for the count-on, selling).
+          const settle = () =>
+            page.waitForFunction(() => !neo.scene.game.busy || neo.scene.finished, null, { timeout: 20000 });
+          const good = 'neo.scene.game.shelf[0].node';
+          const more = 'neo.scene.game.moreButton';
+          const isShort = () =>
+            page.evaluate(() => {
+              const o = neo.scene.game.order;
+              return o.sell.paid.reduce((a, b) => a + b, 0) < o.prices[0];
+            });
+          let firstShort = null;
+          let otherMissed = false;
+          for (let n = 0; n < plan.orders; n++) {
+            await idle(n);
+            const short = await isShort();
+            const wrong = short ? good : more;
+            if (n === 0) {
+              firstShort = short;
+              assert.deepEqual(
+                await page.evaluate(() => [
+                  neo.scene.game.bell.visible,
+                  neo.scene.game.purse.length,
+                  !!neo.scene.game.moreButton,
+                  neo.scene.game.slate.visible,
+                ]),
+                [false, 0, true, false],
+                'no bell, purse or total; the More, please button',
+              );
+              await tap('neo.scene.game.onMat[0].node');
+              assert.deepEqual(await counts(), [0, 0], 'hearing a coin is free');
+              await page.setViewportSize({ width: 390, height: 844 });
+              await page.waitForTimeout(400);
+              await screenshot('market-stall-16-upright');
+              await tap(wrong);
+              await settle();
+              assert.deepEqual(
+                await counts(),
+                [1, 0],
+                short ? 'selling short is a miss' : 'asking on enough is a miss',
+              );
+              await tap(wrong);
+              await settle();
+              assert.deepEqual(await counts(), [2, 1], 'the second miss is the hint');
+              assert.ok(
+                await page.evaluate(() => neo.scene.game.slate.visible),
+                'the total shows on the slate',
+              );
+              await screenshot('market-stall-16-hint-upright');
+              await page.setViewportSize({ width: 1024, height: 768 });
+              await page.waitForTimeout(250);
+            } else if (!otherMissed && short !== firstShort) {
+              otherMissed = true;
+              await tap(wrong);
+              await settle();
+              assert.deepEqual(await counts(), [3, 1], 'the other wrong choice is a miss too');
+            }
+            if (short) {
+              const before = await page.evaluate(() => neo.scene.game.onMat.length);
+              await tap(more);
+              await settle();
+              assert.ok(await page.evaluate(() => neo.scene.game.toppedUp), 'the customer added more');
+              assert.ok(
+                (await page.evaluate(() => neo.scene.game.onMat.length)) > before,
+                'the added coins lie on the mat',
+              );
+              assert.deepEqual(
+                await counts(),
+                otherMissed ? [3, 1] : [2, 1],
+                'asking for more on a short payment is right',
+              );
+            }
+            await tap(good);
+          }
+          assert.ok(otherMissed, 'a round has both kinds of order');
+          await finished('market-stall');
+          assert.deepEqual(await score('market-stall'), [3, 1]);
+          assert.equal(await page.evaluate(() => kit.store.data.stickers.length), stickerCount + 1);
+          log(
+            'Market Stall 16 (Is it enough?): a coin heard, a wrong sell and a wrong ask, the counted hint, the count-on, saved score and sticker',
+          );
+          continue;
+        }
         if (plan.mode === 'more') {
           // Which costs more? (dive slice 9, level 15): no bell, coins or slate; the cheaper fruit twice (a miss that lays the
           // dots side by side, then the hint that lights the dearer one), then the dearer; later orders straight away.

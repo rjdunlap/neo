@@ -65,6 +65,11 @@ export const HOW_TO: GameHowTo = {
       to: 15,
       text: 'Two things stand on the stall, each with a price tag. Tap the one that costs more.',
     },
+    {
+      from: 16,
+      to: 16,
+      text: "Count the customer's shells. Enough? Tap the good. Not enough? Tap the purse for more.",
+    },
   ],
   note: [
     {
@@ -139,6 +144,11 @@ export const HOW_TO: GameHowTo = {
       to: 15,
       text: 'Played after Which coin? and before level 3, for pre-K. Prices go up to 10 and each tag shows the number and one dot per shell. Nothing is bought. A wrong tap lays both rows of dots side by side on the counter so the longer row shows; two misses light the dearer one. Help counts once per order.',
     },
+    {
+      from: 16,
+      to: 16,
+      text: 'Played after level 8, for school. The customer pays and she keeps the stall; the total is not shown, because counting the coins is the puzzle, and nobody ever pays too much. Tap a coin to hear its worth. Asking for more when the shells are short is right: the customer adds coins and counts on to the price. Selling short, or asking when it is already enough, is a miss; two misses count the coins aloud, show their total and light the right choice. Help counts once per order. Co-play: be the customer and pay with real coins or buttons, sometimes too few, and let her tell you.',
+    },
   ],
   finish: [
     { to: 5, text: 'The round ends when the right amount has been paid.' },
@@ -152,5 +162,6 @@ export const HOW_TO: GameHowTo = {
     { from: 13, to: 13, text: 'The round ends after the bell confirms three heaps with the fewest coins.' },
     { from: 14, to: 14, text: 'The round ends when four coins have been handed over.' },
     { from: 15, to: 15, text: 'The round ends after four pairs.' },
+    { from: 16, to: 16, text: 'The round ends after four customers have been served.' },
   ],
 };
