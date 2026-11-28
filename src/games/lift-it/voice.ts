@@ -45,5 +45,26 @@ export const VOICE = {
   'lift-it.landed': ['Up it goes! Thank you!', 'Delivered!'],
   'lift-it.hint': ['Try the glowing hooks.', 'Look where it glows.'],
   'lift-it.hint-pull': ['I will pull with you. Keep pulling!'],
+  // The pet's lesson at level 3 (docs/definitions/pet-lessons.md): a wheel on the crate makes two ropes share the pull.
+  'liftlesson.watch': [
+    'Watch me! One rope holds this crate. It needs two paws, and there is only one friend.',
+  ],
+  'liftlesson.think': [
+    'This crate weighs two stones. With one rope, the friend must hold all of it. What if two ropes held it?',
+  ],
+  'liftlesson.heavy': ['Too heavy!'],
+  'liftlesson.hang': ['I hang a wheel on the crate. Now two ropes hold it up!'],
+  'liftlesson.half': ['Two ropes share it, so each pull is half as hard. One friend can lift it!'],
+  'liftlesson.why': ['Two stones, two ropes: one paw. Half the pull, but twice the rope goes by.'],
+  'liftlesson.together': [
+    'Four stones, two friends. One rope is too heavy. Hang the other wheel on the crate!',
+  ],
+  'liftlesson.finish': [
+    'Four stones, two friends. One rope needs four paws. Two ropes need... You finish it! Hang the wheel that makes two ropes.',
+  ],
+  'liftlesson.not-there': ['Try the hook on the crate.'],
+  'liftlesson.nudge': ['Drag the wheel to the glowing hook!'],
+  'liftlesson.yes': ['Two ropes! Two friends can lift four stones.'],
+  'liftlesson.you': ['Now you try! If it is too heavy, hang a wheel on the crate.'],
   'lift-it.done': ['Every parcel reached its friend. What a team!'],
 } satisfies Record<string, string[]>;
