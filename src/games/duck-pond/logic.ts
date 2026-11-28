@@ -14,7 +14,8 @@ export type DuckMode =
   | 'teen'
   | 'every'
   | 'peek'
-  | 'compare';
+  | 'compare'
+  | 'pairs';
 
 export interface DuckPlan {
   mode: DuckMode;
@@ -105,6 +106,7 @@ export const PLANS: DuckPlan[] = [
   // Pre-K (dive slice 10, appended as 18, played between 7 and 8): the bridge splits the pond; 1–10 ducks a side. Which side
   // has more, or are they the same? The ducks pair up across the bridge, one to one, and the spare ones stand out.
   { mode: 'compare', rounds: 5, min: 1, max: 10, split: true },
+  { mode: 'pairs', rounds: 5, min: 2, max: 10 },
 ];
 
 export const LEVELS: BandLevels = {
@@ -115,7 +117,7 @@ export const LEVELS: BandLevels = {
   // Which side has more? (18) plays between 7 and 8.
   prek: { min: 5, max: 18, order: [5, 6, 17, 7, 18, 8, 9] },
   // Doubles (14), Ten and some more (15) and Every way (16) go on top of school; 12 and 13 are lap's and toddler's openings, so the order skips them.
-  school: { min: 8, max: 16, order: [8, 9, 10, 11, 14, 15, 16] },
+  school: { min: 8, max: 19, order: [8, 9, 10, 11, 14, 19, 15, 16] },
 };
 
 export interface HidingPuzzle {
@@ -732,6 +734,38 @@ const DICE: [number, number][][] = [
 const rowsSlots = (n: number): [number, number][] =>
   Array.from({ length: n }, (_, i) => [((i % 5) - 2) * 120, ROW_Y[Math.floor(i / 5)]]);
 
+export type PairsAnswer = 'even' | 'odd';
+
+export const pairsAnswer = (n: number): PairsAnswer => (n % 2 === 0 ? 'even' : 'odd');
+
+// After the first even example, these orders give two or three of each answer and never three alike in a row.
+const PAIRS_ORDERS = [
+  ['odd', 'even', 'odd', 'even'],
+  ['odd', 'even', 'even', 'odd'],
+  ['even', 'odd', 'even', 'odd'],
+  ['even', 'odd', 'odd', 'even'],
+  ['odd', 'odd', 'even', 'even'],
+  ['odd', 'even', 'odd', 'odd'],
+  ['odd', 'odd', 'even', 'odd'],
+] as const;
+
+export function pairsCounts(rng: Rng, plan: DuckPlan): number[] {
+  const counts = [4];
+  const choices = Array.from({ length: plan.max - plan.min + 1 }, (_, i) => i + plan.min);
+  const order = rng.pick(PAIRS_ORDERS);
+  for (const answer of order.slice(0, plan.rounds - 1)) {
+    const previous = counts[counts.length - 1];
+    counts.push(rng.pick(choices.filter((n) => n !== previous && pairsAnswer(n) === answer)));
+  }
+  return counts;
+}
+
+// Reuse the existing two-row pond, filling the top and bottom of each column before the next.
+const PAIR_SEATS = rowsSlots(10);
+export const pairSeat = (i: number): [number, number] => PAIR_SEATS[Math.floor(i / 2) + (i % 2) * 5];
+export const loneDuck = (n: number) => (pairsAnswer(n) === 'odd' ? n - 1 : null);
+export const pairsMove = (bank: number, answer: PairsAnswer) => (bank > 0 ? 'duck' : answer);
+
 /** Where a scattered duck may sit: inside the pond, clear of its edge (a duck is about 130 wide). */
 export const inScatterArea = ([x, y]: [number, number]) => (x / 320) ** 2 + ((y - 18) / 80) ** 2 <= 1;
 
@@ -834,6 +868,14 @@ export function bankSpot(v: PondView, i: number, n: number): { x: number; y: num
     x: (v.w + GUIDE_CORNER_W) / 2 + (col - (inRow - 1) / 2) * BANK_ROW_PITCH,
     y: v.h - 34 - row * BANK_ROW_PITCH,
   };
+}
+
+// Five targets fit side by side even with the upright guide in its corner.
+export function pairsBankSpot(v: PondView, i: number, n: number) {
+  const row = Math.floor(i / 5);
+  const count = row === 0 ? Math.min(n, 5) : n - 5;
+  const center = (v.w + (v.upright ? GUIDE_CORNER_W : 0)) / 2;
+  return { x: center + ((i % 5) - (count - 1) / 2) * 116, y: v.h - 32 - row * 116 };
 }
 
 /** A waiting duck's tap area as a box: its middle and size. */
@@ -945,6 +987,7 @@ export function splitSeats(left: number, right: number): Seating {
 
 /** The answer pad: its radius, and the dots' size, spacing and first row's height (the numeral sits above them). */
 export const PAD_R = 62;
+export const PAIR_BUTTON_R = 70;
 export const PAD_DOT_R = 6;
 export const PAD_DOT_GAP = 17;
 export const PAD_DOT_Y = 18;

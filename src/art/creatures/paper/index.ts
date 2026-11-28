@@ -26,3 +26,26 @@ export function paperArt(species: PaperSpecies): ArtSet | null {
   const draw = PAPER_CREATURES && typeof document !== 'undefined' ? PAPER_ART[species] : undefined;
   return draw ? draw() : null;
 }
+
+/** Whether a species is drawn in paper on this page: its set is then drawn on first use rather than at boot. */
+export const paperDrawn = (species: PaperSpecies): boolean =>
+  PAPER_CREATURES && typeof document !== 'undefined' && !!PAPER_ART[species];
+
+/**
+ * A set from `sets`, drawing a paper species the first time it is asked for (the quality pass, 2026-11-28: boot used to
+ * draw every species' six expressions before "Who's playing?", about 1.4 s on a mid-range phone, for one sprout).
+ */
+export function lazyPaper<K extends PaperSpecies>(
+  sets: Partial<Record<K, ArtSet>>,
+  species: K,
+): ArtSet | undefined {
+  if (species in sets) return sets[species];
+  if (!paperDrawn(species)) return undefined;
+  try {
+    return (sets[species] = paperArt(species) ?? undefined);
+  } catch (e) {
+    // As a failed load at boot did: the species falls back to its plain drawing, and is not tried again.
+    console.warn(`Could not draw the ${species} art`, e);
+    return (sets[species] = undefined);
+  }
+}

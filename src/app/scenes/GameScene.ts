@@ -1091,7 +1091,7 @@ export class GameScene extends Scene {
       confetti.burst(v.w, v.h, { ...cannon, angle: (-Math.PI * 2) / 3 });
       sfx.tada();
       void voice.say('praise');
-      await this.tw.wait(0.5);
+      await this.tw.wait(0.35);
       // The species' own move and chirp (the sprout's hop, the river's rear, the glider's loop), then a cheer.
       star.poke();
       star.cheer();
@@ -1103,7 +1103,7 @@ export class GameScene extends Scene {
       };
       void hopLoop();
 
-      await this.tw.wait(0.6);
+      await this.tw.wait(0.4);
       const sticker = (this.resultSticker = stickerize(this.mod.sticker(seed), 110));
       sticker.position.set(this.view.w / 2, this.view.h * 0.33);
       sticker.scale.set(0);
@@ -1120,11 +1120,15 @@ export class GameScene extends Scene {
         gravity: 0,
         life: [0.6, 1],
       });
-      await this.tw.wait(0.5);
-      void voice.say('sticker');
-      await this.tw.wait(1.8);
+      await this.tw.wait(0.45);
+      // The buttons arrive as the sticker settles (the quality pass: they used to wait almost four seconds); "again?" waits
+      // for this line below, so nothing is cut off.
+      stickerLine = this.whileHere(voice.say('sticker'));
+      await this.tw.wait(0.35);
     }
 
+    // A journal card or a blossom speaks its own line, so the sticker's finishes first.
+    if (this.discovered.length || this.grewForm) await stickerLine;
     // A first look at something for her journal: a little card with what she found, then on to the buttons.
     if (this.discovered.length) {
       const pill = (this.resultPill = discoveryPill(this.discovered));
@@ -1278,8 +1282,8 @@ export class GameScene extends Scene {
     }
     layer.addChild(this.ring);
     this.layoutResult(this.view);
-    // The full result asks "again?" at once. The short one lets its single sticker line finish first.
-    let speech = brief ? Promise.resolve() : this.resultVoice(keep ? 'keep.offer' : 'again');
+    // The result asks "again?" (or offers Keep) once its sticker line has finished.
+    let speech: Promise<void> = Promise.resolve();
     let serial = this.speechSerial;
     // Wait out the buttons' arrival. A finger already held over the new tile has never armed it.
     await this.tw.wait(0.45);
@@ -1288,13 +1292,11 @@ export class GameScene extends Scene {
     this.syncDiscovery(false);
     this.syncMix();
     const nextDaily = this.showDailyNext();
-    if (brief) {
-      await stickerLine;
-      // A button pressed meanwhile (the heart's own line) has already spoken: ask nothing over it.
-      if (this.speechSerial !== serial || !this.liveResult() || this.navigating) return;
-      speech = this.resultVoice('again');
-      serial = this.speechSerial;
-    }
+    await stickerLine;
+    // A button pressed meanwhile (the heart's own line) has already spoken: ask nothing over it.
+    if (this.speechSerial !== serial || !this.liveResult() || this.navigating) return;
+    speech = this.resultVoice(!brief && keep ? 'keep.offer' : 'again');
+    serial = this.speechSerial;
     await speech;
     if (this.speechSerial === serial && nextDaily && this.liveResult() && !this.navigating)
       void voice.say('mix.next', { title: titleOf(nextDaily.mod) });
@@ -1696,7 +1698,7 @@ export class GameScene extends Scene {
     this.resultPlace?.resize(view);
     this.resultVeil?.clear().rect(0, 0, view.w, view.h).fill({ color: 0xfff4e3, alpha: this.veilAlpha() });
     this.resultStar?.position.set(view.w / 2, view.h - 20 + this.resultPetOffset.y);
-    const at = resultSpots(view, !!this.after?.house);
+    const at = resultSpots(view, !!this.after?.house, !!this.after?.next);
     this.resultSticker?.position.set(at.sticker.x, at.sticker.y);
     this.resultPill?.position.set(at.pill.x, at.pill.y);
     const a = this.after;
@@ -1711,7 +1713,7 @@ export class GameScene extends Scene {
   }
 
   private layoutDaily(view: View) {
-    const at = dailySpots(view, !!this.after?.house);
+    const at = dailySpots(view);
     this.dailyNext?.position.set(at.next.x, at.next.y);
     this.dailyNote?.position.set(at.note.x, at.note.y);
   }

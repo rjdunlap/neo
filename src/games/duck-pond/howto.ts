@@ -66,8 +66,14 @@ export const HOW_TO: GameHowTo = {
       to: 18,
       text: 'The bridge splits the pond into two sides. Tap the side with more ducks, or the button with two matching sets of dots if both sides have the same. In the first round the ducks pair up across the bridge before the question, to show how.',
     },
+    {
+      from: 19,
+      to: 19,
+      text: 'Tap each duck to line them up two by two. Tap the picture of two ducks if everyone has a partner, or one duck if a duck is left over.',
+    },
   ],
   finish: [
+    { from: 19, to: 19, text: 'The ducks take a swim when she finds whether every duck has a partner.' },
     { from: 13, to: 13, text: 'The round ends when five friends have swum in and everyone quacks.' },
     { from: 12, to: 12, text: 'The round ends when the ducks have come back and been counted.' },
     { from: 1, to: 2, text: 'The round ends when all the ducks are in the pond.' },
@@ -83,6 +89,11 @@ export const HOW_TO: GameHowTo = {
     { from: 16, to: 16, text: 'The round ends when every way to share the ducks has a card.' },
   ],
   note: [
+    {
+      from: 19,
+      to: 19,
+      text: 'A wrong answer shows the pairs again and highlights a duck left over. After two tries, the right picture glows. In the last two questions the ducks arrive in pairs.',
+    },
     {
       from: 18,
       to: 18,
