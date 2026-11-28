@@ -129,6 +129,9 @@ export const planFor = (level: number): RowsPlan => PLANS[Math.min(PLANS.length,
 /** Spoken names of the flowers, in the order the palette shows them. Every name takes "a". */
 export const FLOWER_NAMES = ['daisy', 'tulip', 'rose', 'bluebell', 'sunflower'] as const;
 
+/** The same flowers, more than one: Two-flower beds counts them ("two daisies"). */
+export const FLOWER_PLURALS = ['daisies', 'tulips', 'roses', 'bluebells', 'sunflowers'] as const;
+
 /** The side of a hedge box: 2 on a 4 by 4 bed. */
 export const boxSide = (size: number) => Math.round(Math.sqrt(size));
 

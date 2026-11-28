@@ -27,6 +27,7 @@ import {
   deadEnds,
   CELL,
   FLOWER_NAMES,
+  FLOWER_PLURALS,
   gardenLayout,
   gateLine,
   hintFor,
@@ -457,7 +458,8 @@ class GardenRows implements Game {
     this.board.alpha = 0;
     await this.ctx.tw.to(this.board, { alpha: 1 }, { duration: 0.3 });
     this.busy = false;
-    if (this.index > 0) return;
+    // Two-flower beds names its two flowers, which change from bed to bed, so each bed says (and the pet repeats) its own.
+    if (this.index > 0 && this.plan.rule !== 'pairs') return;
     if (this.bee) {
       if (this.sampleSide !== null) return this.ctx.instruct('rows.bee-sample');
       return this.ctx.instruct('rows.bee');
@@ -474,6 +476,7 @@ class GardenRows implements Game {
               : this.plan.rule === 'pairs'
                 ? 'rows.pairs'
                 : 'rows.both',
+      { first: FLOWER_PLURALS[this.kind(0)], second: FLOWER_PLURALS[this.kind(1)] },
     );
   }
 
@@ -593,7 +596,10 @@ class GardenRows implements Game {
               ? 'rows.clash-pairs-col'
               : 'rows.clash-col'
             : 'rows.clash-box',
-        { flower: this.bee ? HEIGHTS[flower] + ' flower' : FLOWER_NAMES[this.kind(flower)] },
+        {
+          flower: this.bee ? HEIGHTS[flower] + ' flower' : FLOWER_NAMES[this.kind(flower)],
+          flowers: FLOWER_PLURALS[this.kind(flower)],
+        },
       );
       return this.maybeHint(feedback);
     }
