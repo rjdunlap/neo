@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import { cream, ink, swatch, wood, type ColorName, type Swatch } from '../../art/palette';
-import { prop } from '../../art/props';
+import { cookieArt, prop } from '../../art/props';
 import { bodyPath, puffs } from '../../art/shapes';
 import { Rng } from '../../engine/random';
 import { MONSTER_H, MONSTER_W } from './layout';
@@ -105,19 +105,8 @@ export function foodArt(food: Food): Container {
         for (const y of [-16, 0, 16]) g.circle(x, y, 3.5).fill(swatch.orange.line);
       break;
     }
-    default: {
-      g.circle(0, 0, 42).fill(wood.fill).stroke(line(wood.line, 5));
-      g.circle(-6, -4, 30).fill({ color: wood.light, alpha: 0.6 });
-      for (const [x, y] of [
-        [-16, -14],
-        [12, -18],
-        [-2, 4],
-        [18, 8],
-        [-18, 14],
-        [4, 22],
-      ])
-        g.ellipse(x, y, 6, 5).fill(swatch.brown.line);
-    }
+    default:
+      c.addChild(cookieArt());
   }
   c.addChild(g);
   return c;

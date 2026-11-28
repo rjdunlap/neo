@@ -1,5 +1,6 @@
 import type { ColorName } from '../../art/palette';
 import type { Rng } from '../../engine/random';
+import type { View } from '../../engine/view';
 import type { BandLevels } from '../../progress/difficulty';
 
 /**
@@ -405,4 +406,65 @@ export function nextToShow(
 ): number | undefined {
   const far = (i: number) => Math.hypot(spots[i].x - mama.x, spots[i].y - mama.y);
   return waiting.find((i) => far(i) > clear) ?? [...waiting].sort((a, b) => far(b) - far(a))[0];
+}
+
+// Layout -------------------------------------------------------------------------------------------------------------
+
+/** An upright phone: the view is much taller than wide. */
+export const isTall = (v: Pick<View, 'w' | 'h'>) => v.h > v.w * 1.3;
+
+/** The meadow under the sky, in stage units. */
+export const paradeField = (v: Pick<View, 'w' | 'h'>) => ({
+  x0: 60,
+  x1: v.w - 60,
+  y0: v.h * 0.36,
+  y1: v.h - 40,
+});
+
+/**
+ * The pond's ellipse. Sideways it sits at the meadow's right, beside the ducklings; upright it sits at the bottom right,
+ * under them (clear of the corner guide at the bottom left), so the ducklings have the whole width above it.
+ */
+export function paradePond(v: Pick<View, 'w' | 'h'>) {
+  const f = paradeField(v);
+  const rx = 165;
+  const ry = 95;
+  return isTall(v)
+    ? { x: v.w - 210, y: f.y1 - ry - 90, rx, ry }
+    : { x: v.w - 210, y: f.y0 + (f.y1 - f.y0) * 0.55, rx, ry };
+}
+
+/**
+ * A waiting duckling's place for its home (fractions drawn once per round: `fx` 0.06–0.54 across the meadow's left half,
+ * `fy` 0.08–0.92 down it). Upright the same home is turned a quarter: `fy` runs across the full width and `fx` down the
+ * meadow above the pond, so the ducklings spread over the tall screen and never stand in the water.
+ */
+export function homeSpot(v: Pick<View, 'w' | 'h'>, home: { fx: number; fy: number }) {
+  const f = paradeField(v);
+  if (!isTall(v)) return { x: f.x0 + (f.x1 - f.x0) * home.fx, y: f.y0 + (f.y1 - f.y0) * home.fy };
+  const p = paradePond(v);
+  const top = f.y0 + 40;
+  const low = p.y - p.ry - 110;
+  return { x: f.x0 + 40 + (f.x1 - f.x0 - 80) * home.fy, y: top + (low - top) * ((home.fx - 0.06) / 0.48) };
+}
+
+/** Where Mama stands at the start. */
+export function mamaStart(v: Pick<View, 'w' | 'h'>) {
+  const f = paradeField(v);
+  return { x: f.x0 + 160, y: f.y0 + (f.y1 - f.y0) * 0.35 };
+}
+
+/** The card of colors to bring: at the top sideways; upright, below the Home and "?" column, which a long card would cover. */
+export const cardSpot = (v: Pick<View, 'w' | 'h'>) => ({ x: v.w / 2, y: isTall(v) ? 260 : 60 });
+
+/** Spread-out waiting spots (homes) on the meadow, clear of the pond and the corner guide; `homeSpot` places them. */
+export function duckHomes(n: number, rng: Rng) {
+  const out: { fx: number; fy: number }[] = [];
+  for (let tries = 0; out.length < n && tries < 4000; tries++) {
+    const p = { fx: rng.range(0.06, 0.54), fy: rng.range(0.08, 0.92) };
+    if (p.fx < 0.2 && p.fy > 0.6) continue;
+    const gap = tries < 3000 ? 0.15 : 0.09;
+    if (out.every((q) => Math.hypot((q.fx - p.fx) * 1.4, q.fy - p.fy) > gap)) out.push(p);
+  }
+  return out;
 }

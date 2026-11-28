@@ -75,6 +75,7 @@ import {
   dearer,
   moreShelfX,
   moreTap,
+  pairArticles,
   type AffordOrder,
   type Order,
   type ShopPlan,
@@ -112,6 +113,16 @@ export const STALLS = {
       { kind: 'balloon', color: 'yellow', name: 'yellow balloon' },
       { kind: 'balloon', color: 'blue', name: 'blue balloon' },
       { kind: 'balloon', color: 'pink', name: 'pink balloon' },
+    ],
+  },
+  bakery: {
+    awning: 'orange',
+    keeper: 'dog',
+    goods: [
+      { kind: 'loaf', color: 'orange', name: 'loaf of bread' },
+      { kind: 'bun', color: 'yellow', name: 'bun' },
+      { kind: 'cupcake', color: 'pink', name: 'cupcake' },
+      { kind: 'cookie', color: 'orange', name: 'cookie' },
     ],
   },
 } satisfies Record<StallId, { awning: ColorName; keeper: keyof typeof CRITTERS; goods: typeof GOODS }>;
@@ -524,7 +535,13 @@ class MarketStall implements Game {
     this.busy = false;
     const n = o.prices[0];
     if (this.plan.mode === 'pair')
-      return this.ctx.instruct('shop.pair', { a: this.names[0], n, b: this.names[1], m: o.prices[1] });
+      return this.ctx.instruct('shop.pair', {
+        ...pairArticles(this.names[0], this.names[1]),
+        a: this.names[0],
+        n,
+        b: this.names[1],
+        m: o.prices[1],
+      });
     if (this.plan.mode === 'change')
       return this.ctx.instruct(paidFor(this.plan) > 10 ? 'shop.change20' : 'shop.change', {
         fruit: this.names[0],

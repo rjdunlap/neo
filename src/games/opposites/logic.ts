@@ -1,4 +1,5 @@
 import type { Rng } from '../../engine/random';
+import { spread, type View } from '../../engine/view';
 import type { BandLevels } from '../../progress/difficulty';
 
 /**
@@ -398,5 +399,126 @@ export function cardToTap(
       return picked === null
         ? find(() => true)
         : find((c, k) => k !== picked && opposites(c, round.cards[picked]));
+  }
+}
+
+// Layout -------------------------------------------------------------------------------------------------------------
+
+/** A card's tap area is 180 units across at scale 1 (its painted face 170). */
+export const CARD_TAP = 180;
+/** Level 6's one big card, about 290 units across. */
+export const BIG_SCALE = 1.7;
+/** Level 8's cards: as large as the two rows leave room for (about 1.1 sideways, 1.04 upright). */
+export const ORDER_SCALE = 1.1;
+/** The corner guide's square at the bottom left, which level 8's line stays above. */
+export const GUIDE_CLEAR = 210;
+/** Level 7's three cards, larger in the open middle of the screen: up to about 240 units across. */
+export const BETWEEN_SCALE = 1.4;
+/** Level 10's two cards: larger, since there are only two (about 220 units across, 320 on an upright phone). */
+export const UN_SCALE = 1.3;
+export const UN_TALL_SCALE = 1.9;
+/** Level 10's printed word grows on an upright phone, where the view is tall and every unit is small on screen. */
+export const UN_TALL_WORD = 1.5;
+/** Level 11's four cards: one row on a wide view, two by two on an upright phone (each as large as the room leaves). */
+export const TWO_SCALE = 1.25;
+export const TWO_TALL_SCALE = 1.5;
+/** Levels 2–5 and 9 on an upright phone: the cards take the width (the rows sit well below Home) and grow to fill it. */
+export const TALL_SCALE = 1.2;
+
+/** An upright phone: the view is much taller than wide. */
+export const isTall = (v: Pick<View, 'w' | 'h'>) => v.h > v.w * 1.3;
+
+export interface OppLayout {
+  /** Where each of the round's cards stands (level 8: the shuffled cards' row, before they are lined up). */
+  spots: { x: number; y: number }[];
+  /** The cards' scale: a card's tap area is `CARD_TAP` times this. */
+  s: number;
+  /** Level 8's line, its places left to right. */
+  line?: { xs: number[]; y: number };
+  /** The asked picture, speaker or printed word above the cards. */
+  shown: { x: number; y: number };
+  /** The printed word's scale (levels 10 and 11). */
+  word: number;
+}
+
+/**
+ * Where a round's `n` cards stand on view `v`, and how large they are. Sideways, rows keep clear of the Home and "?" column
+ * on the left; upright, the rows sit far below it, so they take the whole width and the cards grow until their tap areas
+ * keep a 16-unit gap.
+ */
+export function oppLayout(v: Pick<View, 'w' | 'h'>, plan: OppPlan, n: number): OppLayout {
+  const tall = isTall(v);
+  const shown = { x: v.w / 2, y: Math.max(150, v.h * 0.26) };
+  const word = (plan.mode === 'un' || plan.mode === 'two') && tall ? UN_TALL_WORD : 1;
+  const fit = (xs: number[], most: number) =>
+    xs.length < 2 ? most : Math.min(most, (xs[1] - xs[0] - 16) / CARD_TAP);
+  const out = (spots: { x: number; y: number }[], s: number, line?: OppLayout['line']): OppLayout => ({
+    spots,
+    s,
+    line,
+    shown,
+    word,
+  });
+  if (plan.big) return out([{ x: v.w / 2, y: v.h * 0.42 }], BIG_SCALE);
+  switch (plan.mode) {
+    case 'switch':
+      return out([{ x: v.w / 2, y: v.h * 0.5 }], 1.7);
+    case 'spot':
+    case 'pairs': {
+      const across = (k: number) => (tall ? spread(k, 40, v.w - 40, 240) : spread(k, 200, v.w - 80, 230));
+      const top = across(3);
+      const low = across(plan.mode === 'spot' ? 2 : 3);
+      const spots = Array.from({ length: n }, (_, i) =>
+        i < 3 ? { x: top[i], y: v.h * 0.36 } : { x: low[i - 3], y: v.h * 0.72 },
+      );
+      return out(spots, tall ? fit(top, TALL_SCALE) : 1);
+    }
+    case 'order': {
+      const xs = spread(3, 80, v.w - 80, 330);
+      const s = fit(xs, ORDER_SCALE);
+      const y = Math.min(v.h * 0.72, v.h - GUIDE_CLEAR - 90 * s);
+      return out(
+        xs.map((x) => ({ x, y: v.h * 0.32 })),
+        s,
+        { xs, y },
+      );
+    }
+    case 'two': {
+      if (!tall) {
+        const xs = spread(4, 80, v.w - 80, 330);
+        return out(
+          xs.map((x) => ({ x, y: v.h * 0.62 })),
+          fit(xs, TWO_SCALE),
+        );
+      }
+      // Upright, two by two in the room between the printed word and the guide's corner, the pair of rows centered there.
+      const cols = spread(2, 60, v.w - 60, 400);
+      const from = shown.y + 95 * word + 16;
+      const to = v.h - 175;
+      const s = Math.min(fit(cols, TWO_TALL_SCALE), (to - from - 16) / (2 * CARD_TAP));
+      const top = (from + to) / 2 - 8 - (CARD_TAP * s) / 2;
+      const low = top + CARD_TAP * s + 16;
+      return out(
+        [0, 1, 2, 3].map((i) => ({ x: cols[i % 2], y: i < 2 ? top : low })),
+        s,
+      );
+    }
+    case 'between':
+    case 'un': {
+      const un = plan.mode === 'un';
+      const xs = spread(n, 80, v.w - 80, un ? 420 : 330);
+      const y = v.h * (un ? 0.6 : 0.56);
+      return out(
+        xs.map((x) => ({ x, y })),
+        fit(xs, un ? (tall ? UN_TALL_SCALE : UN_SCALE) : BETWEEN_SCALE),
+      );
+    }
+    default: {
+      const xs = tall ? spread(n, 40, v.w - 40, 240) : spread(n, 200, v.w - 80, 240);
+      return out(
+        xs.map((x) => ({ x, y: v.h * 0.64 })),
+        tall ? fit(xs, TALL_SCALE) : 1,
+      );
+    }
   }
 }

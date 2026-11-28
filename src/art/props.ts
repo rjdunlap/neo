@@ -1,5 +1,5 @@
 import { Container, Graphics } from 'pixi.js';
-import { ink, swatch, type ColorName } from './palette';
+import { ink, swatch, wood, type ColorName } from './palette';
 import { darken, ellipsePoints } from './paper';
 
 /** Things to sort, each drawn about 100 units across and centered on (0, 0). Each has one obvious color. */
@@ -16,7 +16,11 @@ export type PropKind =
   | 'balloon'
   | 'flower'
   | 'beachball'
-  | 'shell';
+  | 'shell'
+  | 'loaf'
+  | 'bun'
+  | 'cupcake'
+  | 'cookie';
 /** Fruit drawn small (about 64 across) in fixed colors; Bolt Boards' own, shared so Fruit Slice draws the same ones. */
 export type SmallFruit = 'strawberry' | 'banana' | 'plum';
 
@@ -129,6 +133,23 @@ export function smallFruit(kind: SmallFruit): Graphics {
   g.moveTo(0, -20).bezierCurveTo(8, -4, 8, 14, 0, 28).stroke({ width: 3, color: c.line, alpha: 0.5 });
   g.moveTo(0, -18).lineTo(3, -32).stroke({ width: 5, color: swatch.brown.line, cap: 'round' });
   g.ellipse(13, -30, 10, 5).fill(swatch.green.fill).stroke({ width: 3, color: swatch.green.line });
+  return g;
+}
+
+/** A round chocolate-chip cookie about 84 units across, centered on (0, 0), in its own colours (Monster Munch's and the bakery's). */
+export function cookieArt(): Graphics {
+  const g = new Graphics();
+  g.circle(0, 0, 42).fill(wood.fill).stroke(line(wood.line, 5));
+  g.circle(-6, -4, 30).fill({ color: wood.light, alpha: 0.6 });
+  for (const [x, y] of [
+    [-16, -14],
+    [12, -18],
+    [-2, 4],
+    [18, 8],
+    [-18, 14],
+    [4, 22],
+  ])
+    g.ellipse(x, y, 6, 5).fill(swatch.brown.line);
   return g;
 }
 
@@ -315,6 +336,73 @@ export function prop(kind: PropKind, color: ColorName): Container {
       c.addChild(g);
       break;
     }
+    case 'loaf': {
+      // A long domed loaf on a flat base, with three diagonal slashes across the top.
+      g.moveTo(-48, 26)
+        .lineTo(48, 26)
+        .bezierCurveTo(62, 26, 60, -22, 30, -28)
+        .quadraticCurveTo(0, -34, -30, -28)
+        .bezierCurveTo(-60, -22, -62, 26, -48, 26)
+        .closePath()
+        .fill(sw.fill)
+        .stroke(line(sw.line));
+      g.moveTo(-40, 14)
+        .quadraticCurveTo(0, 20, 40, 14)
+        .stroke({ width: 3, color: sw.line, alpha: 0.4, cap: 'round' });
+      for (const x of [-26, 0, 26])
+        g.moveTo(x - 9, -6)
+          .lineTo(x + 9, -24)
+          .stroke(line(sw.light, 6));
+      c.addChild(g);
+      break;
+    }
+    case 'bun': {
+      // A round bun, domed on a flat base, with a sprinkle of seeds on top.
+      g.moveTo(-44, 24)
+        .bezierCurveTo(-56, -10, -30, -36, 0, -36)
+        .bezierCurveTo(30, -36, 56, -10, 44, 24)
+        .quadraticCurveTo(0, 32, -44, 24)
+        .closePath()
+        .fill(sw.fill)
+        .stroke(line(sw.line));
+      g.ellipse(-8, -14, 24, 10).fill({ color: sw.light, alpha: 0.7 });
+      for (const [x, y, a] of [
+        [-20, -20, -0.4],
+        [-4, -26, 0.2],
+        [14, -22, 0.6],
+        [26, -10, 1],
+        [-30, -6, -0.8],
+        [4, -10, -0.2],
+        [-14, -4, 0.5],
+      ])
+        g.poly(ellipsePoints(x, y, 4.5, 2.4, a).flat()).fill(darken(sw.fill, 0.4));
+      c.addChild(g);
+      break;
+    }
+    case 'cupcake': {
+      // A pleated wrapper, a swirl of cream icing in three tiers and a cherry on top.
+      g.poly([-34, 2, 34, 2, 25, 46, -25, 46]).fill(sw.fill).stroke(line(sw.line));
+      for (const x of [-18, -6, 6, 18])
+        g.moveTo(x * 1.25, 6)
+          .lineTo(x, 42)
+          .stroke(line(sw.line, 3));
+      const icing = swatch.white;
+      for (const [y, rx, ry] of [
+        [-2, 40, 14],
+        [-16, 30, 12],
+        [-28, 18, 10],
+      ])
+        g.ellipse(0, y, rx, ry).fill(icing.light).stroke(line(icing.line, 4));
+      g.moveTo(2, -44).quadraticCurveTo(6, -54, 14, -58).stroke(line(STEM, 3));
+      g.circle(0, -42, 9).fill(swatch.red.fill).stroke(line(swatch.red.line, 3));
+      g.circle(-3, -45, 2.5).fill(0xffffff);
+      c.addChild(g);
+      break;
+    }
+    case 'cookie':
+      // The one cookie drawing, shared with Monster Munch; it keeps its own colours.
+      c.addChild(cookieArt());
+      break;
   }
   return c;
 }
