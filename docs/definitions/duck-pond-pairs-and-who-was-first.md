@@ -1,6 +1,6 @@
 # Duck Pond levels 19 and 20, *Pairs* and *Who was here first?* (definition)
 
-**Built:** Level 19, *Pairs* ([PR #2385](https://github.com/rjdunlap/neo/pull/2385)). To build level 20, read [*Who was here first?*](#level-20-who-was-here-first).
+**Built:** Level 19, *Pairs* ([PR #2385](https://github.com/rjdunlap/neo/pull/2385)), and level 20, *Who was here first?* ([PR #2394](https://github.com/rjdunlap/neo/pull/2394); the ribbon became a bow on the head, since the water ripple covers a swimming duck's neck).
 
 *Game `duck-pond` · levels 19 and 20 · school window · defined 2026-11-28 on `claude/define-duck-pond-pairs-who-first` · [deep dive](../deep-dives/duck-pond.md#new-levels-on-top) slice 11. The dive's decision 4 was settled 2026-10-23 (Duck Pond owns evens and odds, so Bubble Pop builds no pairs level). Each level is its own build session, Pairs first. A child's play of either is a person check, not a gate.*
 

@@ -41,6 +41,11 @@ import {
   duckMove,
   hidingPuzzle,
   padValues,
+  firstSeats,
+  firstSign,
+  firstStories,
+  forwardCheck,
+  forwardSentence,
   PLANS,
   SLOTS,
   story,
@@ -525,7 +530,7 @@ describe('Duck Pond level 14, Doubles (slice 6)', () => {
   });
 
   it('tops the school window; no other band reaches it, and school never lists the lap and toddler openings', () => {
-    expect(levelsInOrder(LEVELS.school!).slice(0, 5)).toEqual([8, 9, 10, 11, 14]);
+    expect(levelsInOrder(LEVELS.school!).slice(0, 6)).toEqual([8, 9, 10, 11, 20, 14]);
     for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
       expect(levelsInOrder(LEVELS[band]!)).not.toContain(14);
     // A school player saved at 8–11 keeps that level.
@@ -1255,7 +1260,7 @@ describe('Pairs (level 19)', () => {
   it('adds a school-only level after Doubles and keeps earlier school saves on their levels', () => {
     expect(plan).toMatchObject({ mode: 'pairs', min: 2, max: 10, rounds: 5 });
     const order = levelsInOrder(LEVELS.school!);
-    expect(order.slice(0, 8)).toEqual([8, 9, 10, 11, 14, 19, 15, 16]);
+    expect(order.slice(0, 9)).toEqual([8, 9, 10, 11, 20, 14, 19, 15, 16]);
     for (const level of order) expect(landing(level, LEVELS.school!, duckPond.entryLevels)).toBe(level);
     for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
       expect(levelsInOrder(LEVELS[band]!)).not.toContain(19);
@@ -1318,5 +1323,98 @@ describe('Pairs (level 19)', () => {
         expect(pairsMove(waiting, answer)).toBe(n % 2 === 0 ? 'even' : 'odd');
       });
     }
+  });
+});
+
+describe('Who was here first? (level 20)', () => {
+  const plan = planFor(20);
+  const seeds = Array.from({ length: 100 }, (_, seed) => seed);
+
+  it('is appended as level 20 and plays straight after 11 in school only, keeping saved school levels', () => {
+    expect(plan).toMatchObject({ mode: 'first', rounds: 5, min: 1, max: 9, away: 2 });
+    expect(planFor(19).mode).toBe('pairs');
+    const order = levelsInOrder(LEVELS.school!);
+    expect(order[order.indexOf(11) + 1]).toBe(20);
+    expect(LEVELS.school!.min).toBe(8);
+    for (const level of order) expect(landing(level, LEVELS.school!, duckPond.entryLevels)).toBe(level);
+    for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
+      expect(levelsInOrder(LEVELS[band]!)).not.toContain(20);
+    expect(duckPond.describeLevel(20)).toMatch(/Who was here first/);
+  });
+
+  it('tells came stories, then the last two swam away, in range and never the same start twice running', () => {
+    const starts = new Set<number>();
+    for (const seed of seeds) {
+      const stories = firstStories(new Rng(seed), plan);
+      expect(stories).toEqual(firstStories(new Rng(seed), plan));
+      expect(stories).toHaveLength(5);
+      stories.forEach((s, i) => {
+        expect(s.away).toBe(i >= 3);
+        if (s.away) {
+          expect(s.start).toBeGreaterThanOrEqual(3);
+          expect(s.start).toBeLessThanOrEqual(9);
+          expect(s.change).toBeGreaterThanOrEqual(1);
+          expect(s.change).toBeLessThanOrEqual(3);
+          expect(s.now).toBe(s.start - s.change);
+          expect(s.now).toBeGreaterThanOrEqual(1);
+        } else {
+          expect(s.start).toBeGreaterThanOrEqual(1);
+          expect(s.start).toBeLessThanOrEqual(6);
+          expect(s.change).toBeGreaterThanOrEqual(1);
+          expect(s.change).toBeLessThanOrEqual(4);
+          expect(s.now).toBe(s.start + s.change);
+          expect(s.now).toBeGreaterThanOrEqual(3);
+          expect(s.now).toBeLessThanOrEqual(10);
+        }
+        if (i > 0) expect(s.start).not.toBe(stories[i - 1].start);
+        starts.add(s.start);
+      });
+    }
+    expect(starts.size).toBeGreaterThanOrEqual(8);
+  });
+
+  it('offers three distinct pads from 1 to 10 that include the start', () => {
+    for (const seed of seeds)
+      for (const s of firstStories(new Rng(seed), plan)) {
+        const pads = padValues(new Rng(seed + 500), s.start);
+        expect(pads).toContain(s.start);
+        expect(new Set(pads).size).toBe(3);
+        for (const v of pads) {
+          expect(v).toBeGreaterThanOrEqual(1);
+          expect(v).toBeLessThanOrEqual(10);
+        }
+      }
+  });
+
+  it('plays a guess forwards: the right start makes the number now, a wrong one never does', () => {
+    for (const seed of seeds)
+      for (const s of firstStories(new Rng(seed), plan)) {
+        expect(forwardCheck(s, s.start)).toBe(s.now);
+        for (let g = 1; g <= 10; g++) {
+          expect(forwardCheck(s, g)).toBe(s.away ? g - s.change : g + s.change);
+          if (g !== s.start) expect(forwardCheck(s, g)).not.toBe(s.now);
+        }
+      }
+    const came = { start: 5, change: 3, away: false, now: 8 };
+    const went = { start: 3, change: 2, away: true, now: 1 };
+    expect(forwardSentence(came, 4)).toBe('4 + 3 = 7');
+    expect(forwardSentence(went, 2)).toBe('2 − 2 = 0');
+    // A guess that would leave fewer than none shows no result, never a negative number.
+    expect(forwardSentence(went, 1)).toBe('1 − 2');
+    expect(firstSign(came, false)).toBe('? + 3');
+    expect(firstSign(went, true)).toBe('? − 2 = 1');
+    expect(numberSentence(came.start, came.change)).toBe('5 + 3 = 8');
+  });
+
+  it('seats the ribbon or returning ducks and the revealed ducks on distinct seats of the hiding rows', () => {
+    for (const seed of seeds)
+      for (const s of firstStories(new Rng(seed), plan)) {
+        const { shown, revealed } = firstSeats(s);
+        expect(shown).toHaveLength(s.change);
+        expect(revealed).toHaveLength(s.away ? s.now : s.start);
+        const keys = [...shown, ...revealed].map(([x, y]) => `${x},${y}`);
+        expect(new Set(keys).size).toBe(keys.length);
+        for (const seat of [...shown, ...revealed]) expect(HIDING_SLOTS).toContainEqual(seat);
+      }
   });
 });
