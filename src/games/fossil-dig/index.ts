@@ -1115,6 +1115,7 @@ export const fossilDig: GameModule = {
   skills: ['observation', 'comparing', 'evidence', 'recording'],
   bands: ['prek'],
   levels: (band) => rangeFor(LEVELS, band),
+  upright: true,
   describeLevel: (level) => planFor(level).name,
   music: STYLES.paint,
   coplayHint:

@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/pond-typing; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `pond-typing` · **Land:** Story Grove · **Ages:** school · **Plays by:** controller
+**ID:** `pond-typing` · **Land:** Story Grove · **Ages:** school · **Plays by:** controller, upright on a phone
 
 **Skills:** letters
 

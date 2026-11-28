@@ -669,7 +669,33 @@ export function padLayout(): { x0: number; y0: number; x1: number; y1: number }[
 
 // ---- Layout ----
 
-/** The board's top-left in the view: centred across, below the shell's corner buttons. Never scaled. */
-export function boardLayout(v: View): Pt {
-  return { x: (v.w - BOARD_W) / 2, y: Math.max(130, (v.h - BOARD_H) / 2) };
+/** Whether the view is a phone held upright (768 wide), where the 860-wide board is scaled down to the width. */
+const narrow = (v: View) => v.w < BOARD_W + 40;
+
+/**
+ * The board's top-left in the view and its scale: centred across, below the shell's corner buttons. Sideways never scaled;
+ * on a phone held upright (768 wide) scaled to the width, about 0.87, standing in the middle of the tall screen.
+ */
+export function boardLayout(v: View): Pt & { scale: number } {
+  if (narrow(v)) {
+    const scale = (v.w - 16) / BOARD_W;
+    return { x: 8, y: Math.max(130, (v.h - BOARD_H * scale) / 2 - 60), scale };
+  }
+  return { x: (v.w - BOARD_W) / 2, y: Math.max(130, (v.h - BOARD_H) / 2), scale: 1 };
+}
+
+/**
+ * Level 5's three number pads, as centres in the pad layer (a child of the board) and the pad layer's scale. Sideways they
+ * sit top left of the sky (`padLayout`). Upright the layer undoes the board's scale so the pads stay 110 units, and they stand
+ * in a row on the soil below the board, where the tall screen has room.
+ */
+export function padSpots(v: View): { scale: number; spots: Pt[] } {
+  const b = boardLayout(v);
+  if (!narrow(v))
+    return { scale: 1, spots: padLayout().map((p) => ({ x: (p.x0 + p.x1) / 2, y: (p.y0 + p.y1) / 2 })) };
+  const w = BOARD_W * b.scale;
+  return {
+    scale: 1 / b.scale,
+    spots: [-1, 0, 1].map((i) => ({ x: w / 2 + i * (PAD + 30), y: BOARD_H * b.scale + 70 })),
+  };
 }

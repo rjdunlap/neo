@@ -28,6 +28,7 @@ import {
   type AddRule,
   type PairLook,
   type PatternPlan,
+  trainLayout,
 } from './logic';
 import { rangeFor } from '../../progress/difficulty';
 
@@ -513,29 +514,30 @@ class PatternTrain implements Game {
       .fill(swatch.blue.light)
       .rect(0, v.h * 0.58, v.w, v.h * 0.42)
       .fill(cream);
-    const y = v.h * 0.4;
-    this.tracks
-      .clear()
-      .moveTo(35, y + 80)
-      .lineTo(v.w - 35, y + 80)
-      .stroke({ width: 8, color: swatch.brown.line });
-    for (let x = 35; x < v.w; x += 32)
-      this.tracks
-        .moveTo(x, y + 70)
-        .lineTo(x + 8, y + 94)
-        .stroke({ width: 5, color: swatch.brown.fill });
     // The tunnel takes a place of its own before the last car.
-    const slots = this.cars.length + (this.hidden !== undefined ? 1 : 0),
-      slot = (i: number) => 55 + ((i + 0.5) * (v.w - 110)) / slots;
-    this.cars.forEach((c, i) =>
-      c.position.set(slot(this.hidden !== undefined && i === this.cars.length - 1 ? i + 1 : i), y),
-    );
-    if (this.hidden !== undefined) this.tunnel.position.set(slot(this.cars.length - 1), y + 4);
-    this.choices.forEach((c, i) =>
-      c.position.set(v.w / 2 + (i - (this.choices.length - 1) / 2) * 170, v.h * 0.76),
-    );
-    this.replay.position.set(v.w - 70, 70);
-    this.confirm.position.set(v.w - 90, v.h * 0.76);
+    const slots = this.cars.length + (this.hidden !== undefined ? 1 : 0);
+    const L = trainLayout(v, slots, this.choices.length, !this.rule);
+    this.tracks.clear();
+    for (const t of L.tracks) {
+      this.tracks.moveTo(t.x0, t.y).lineTo(t.x1, t.y).stroke({ width: 8, color: swatch.brown.line });
+      for (let x = t.x0; x < t.x1; x += 32)
+        this.tracks
+          .moveTo(x, t.y - 10)
+          .lineTo(x + 8, t.y + 14)
+          .stroke({ width: 5, color: swatch.brown.fill });
+    }
+    const slot = (i: number) => L.slots[i];
+    this.cars.forEach((c, i) => {
+      const p = slot(this.hidden !== undefined && i === this.cars.length - 1 ? i + 1 : i);
+      c.position.set(p.x, p.y);
+    });
+    if (this.hidden !== undefined) {
+      const p = slot(this.cars.length - 1);
+      this.tunnel.position.set(p.x, p.y + 4);
+    }
+    this.choices.forEach((c, i) => c.position.set(L.choices[i].x, L.choices[i].y));
+    this.replay.position.set(L.replay.x, L.replay.y);
+    this.confirm.position.set(L.confirm.x, L.confirm.y);
     this.layoutHops();
     this.layoutGlow();
   }
@@ -656,7 +658,7 @@ export const patternTrain: GameModule = {
   levels: (b) => rangeFor(LEVELS, b),
   describeLevel: (l) => patternPlan(l).name,
   music: STYLES.jelly,
-  uprightLevels: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21],
+  upright: true,
   offScreen: 'Make a clap–tap pattern together, then leave a beat for your child to fill.',
   hubIcon: () => new WigglyIcon(trainArt()),
   touchDemo: true,

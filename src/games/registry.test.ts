@@ -584,10 +584,12 @@ describe('game registry', () => {
     // Add a batch here as it lands (docs/definitions/phone-portrait.md).
     const upright = [
       'adventure-walk',
+      'animal-charades',
       'animal-snack',
       'attic-finds',
       'beat-builder',
       'block-garden',
+      'block-topple',
       'block-tower',
       'bolt-boards',
       'bond-beads',
@@ -624,10 +626,12 @@ describe('game registry', () => {
       'ferry-jam',
       'food-web-workshop',
       'forecast-detective',
+      'fossil-dig',
       'frog-hop',
       'fruit-slice',
       'fruit-sums',
       'gadget-bench',
+      'garden-grow',
       'garden-rows',
       'gem-swap',
       'habitat-helpers',
@@ -673,6 +677,7 @@ describe('game registry', () => {
       'orchard-rows',
       'outcrop-detective',
       'paint-mixer',
+      'pattern-train',
       'peekaround-island',
       'penguin-slide',
       'pet-kitchen',
@@ -682,8 +687,10 @@ describe('game registry', () => {
       'picture-logic',
       'pile-match',
       'pixel-pictures',
+      'playdate-workshop',
       'pond-conga',
       'pond-merge',
+      'pond-typing',
       'puddle-lens',
       'puppet-stage',
       'puzzle-pals',
@@ -704,6 +711,7 @@ describe('game registry', () => {
       'sea-lift',
       'second-chance-shed',
       'secret-code',
+      'seed-travelers',
       'sense-detective',
       'shadow-play',
       'shape-buddies',
@@ -753,7 +761,8 @@ describe('game registry', () => {
         .map((g) => g.id)
         .sort(),
     ).toEqual(upright);
-    expect(new Set(upright.map((id) => gameById(id)!.challenge)).size).toBe(7);
+    // Every kind of challenge (Pond Typing, a keyboard game, lists none).
+    expect(new Set(upright.map((id) => gameById(id)!.challenge).filter(Boolean)).size).toBe(7);
   });
 
   it("keeps the island's music for the games where the music is only a setting", () => {
