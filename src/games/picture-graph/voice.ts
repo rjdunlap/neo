@@ -66,6 +66,24 @@ export const VOICE = {
   ],
   'graph.line': ['Look what washed up on the sand! Tap each thing to line it up in its row.'],
   'graph.line.lined': ['All lined up!', 'Every row is lined up!'],
+  // The pet's lesson at level 1 and its "see why" (docs/definitions/pet-lessons.md): device speech until `graphlesson` is rendered.
+  'graphlesson.watch': ['Watch me make a graph! I put one block on the bar for each of the {kind}.'],
+  'graphlesson.built': ['{n} {kind}, {n} blocks!'],
+  'graphlesson.together': ['Now you! Tap above this bar: one block for each of the {kind}.'],
+  'graphlesson.nudge': ['Look at the glowing {kind}. One block for each one!'],
+  'graphlesson.yes': ['{n} {kind}, {n} blocks! You made the bar.'],
+  'graphlesson.taller': ['Look: the {ka} bar is taller. There are more {ka}!'],
+  'graphlesson.think': [
+    'A graph shows how many. I put one block on the bar for each of the {kind}, no more and no less, so the bar grows as tall as the number of {kind}.',
+  ],
+  'graphlesson.read': ['The bar is {n} blocks tall, so there are {n} {kind}.'],
+  'graphlesson.start': ['Now the {kind}. I start their bar.'],
+  'graphlesson.last': ['You add the last block, for the last one!'],
+  'graphlesson.why': [
+    '{a} {ka} and {b} {kb}. Each block is one critter, so the taller bar has more: there are more {ka}.',
+  ],
+  'graphlesson.you': ['Now you try! One block for each critter, then tap the green check.'],
+  'graphlesson.whyCount': ["One block for each of the {kind}. Let's count them."],
   'graph.line.most': ['Which row has the most? Tap that row.'],
   'graph.line.look': ['Look at the rows again.'],
   'graph.line.taller': [

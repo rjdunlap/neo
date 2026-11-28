@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { computeView } from '../../engine/view';
+import { lessonStyle } from '../../app/lesson';
+import { levelsInOrder } from '../../progress/difficulty';
 import {
+  lessonTurns,
   askRank,
   BIG_LITTLE,
   DARKEST_FIRST,
@@ -89,6 +92,25 @@ const VIEWS = [computeView(1024, 768), computeView(768, 1024), computeView(844, 
 const CONTRAST_FLOOR = 1.35; // measured minimum neighbour ratio is 1.381 (purple's darkest step)
 
 describe('Size Parade', () => {
+  it("opens the first line of each band with the pet's lesson, scripted for every style that reaches it", () => {
+    expect(sizeParade.lessons).toEqual([17, 5, 7]);
+    for (const level of sizeParade.lessons!) {
+      const plan = sizePlan(level);
+      expect(plan.mode).toBe('line');
+      // Every lesson line is littlest first, so the pet's words fit.
+      expect(plan.order).toBe('small');
+      expect(plan.shade).toBeFalsy();
+      for (const band of sizeParade.bands) {
+        if (!levelsInOrder(sizeParade.levels(band)).includes(level)) continue;
+        const style = lessonStyle(band);
+        const t = lessonTurns(plan.count, style);
+        if (style === 'show') expect(t).toEqual({ before: plan.count, hers: false });
+        // Her step always has at least two friends to choose from.
+        else expect(plan.count - t.before).toBeGreaterThanOrEqual(2);
+      }
+    }
+  });
+
   it('orders ranks from smallest or biggest, and bigger ranks are bigger', () => {
     expect(sizeOrder(3, 'small')).toEqual([0, 1, 2]);
     expect(sizeOrder(3, 'big')).toEqual([2, 1, 0]);

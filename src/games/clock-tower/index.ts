@@ -8,6 +8,7 @@ import { onTap, palmOnGlass } from '../../engine/input';
 import { Rng } from '../../engine/random';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
+import { lessonStyle } from '../../app/lesson';
 import { rangeFor } from '../../progress/difficulty';
 import { RoundButton } from '../../ui/buttons';
 import { label } from '../../ui/text';
@@ -15,6 +16,7 @@ import { WigglyIcon } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
   LEVELS,
+  LESSON_HALF,
   appointmentFor,
   demoAction,
   digital,
@@ -94,6 +96,9 @@ function eventArt(id: string): Graphics {
   return g;
 }
 
+/** Seconds of a quiet face in the lesson before a yellow long hand shows where to turn it and the pet asks. */
+const LESSON_NUDGE = 6;
+
 class ClockTower implements Game {
   readonly plan: ClockPlan;
   readonly tasks: ClockTask[];
@@ -158,6 +163,16 @@ class ClockTower implements Game {
   /** While turning, the hand follows the finger freely; it snaps on release. */
   private freeAngle: number | null = null;
   private clock = 0;
+  /**
+   * Level 3's lesson (docs/definitions/pet-lessons.md): `on` while it plays (no move is shown, nothing is counted), `queued` by
+   * "Show me how", `wait` while she turns the long hand (a quiet face shows a yellow long hand at 6).
+   */
+  private readonly lesson = {
+    on: false,
+    queued: false,
+    played: false,
+    wait: null as { done: () => void; idle: number; ghost: boolean } | null,
+  };
   private readonly cancelPointer = (e: PointerEvent) => {
     if (this.grab?.id === e.pointerId) this.cancel();
   };
@@ -215,7 +230,7 @@ class ClockTower implements Game {
     this.request.hitArea = new Rectangle(-125, -60, 250, 120);
     this.request.visible = this.plan.mode !== 'read';
     onTap(this.request, () => {
-      if (!this.busy && !this.finished && !this.askNow()) void this.instruction();
+      if (!this.busy && !this.finished && !this.lesson.on && !this.askNow()) void this.instruction();
     });
     // A length and shape key, so color is never the only cue for choosing a hand.
     const key = new Graphics()
@@ -445,6 +460,7 @@ class ClockTower implements Game {
 
   update(dt: number) {
     this.clock += dt;
+    this.nudgeLesson(dt);
     this.drawHands();
     if (this.comparison.visible) {
       const a = (this.example.hour / 60) * Math.PI * 2;
@@ -464,7 +480,7 @@ class ClockTower implements Game {
         .circle(Math.sin(end) * (R + 13), -Math.cos(end) * (R + 13), 9)
         .fill(swatch.yellow.fill)
         .stroke({ width: 3, color: swatch.yellow.line });
-    } else if (this.plan.mode === 'half-later' && this.example.arc > 0) {
+    } else if ((this.plan.mode === 'half-later' || this.plan.mode === 'half') && this.example.arc > 0) {
       const start = (this.example.arcStart / 60) * Math.PI * 2 - Math.PI / 2;
       const end = start + (this.example.arc / 60) * Math.PI * 2;
       arc.arc(0, 0, R + 13, start, end).stroke({ width: 7, color: swatch.yellow.line, cap: 'round' });
@@ -507,7 +523,7 @@ class ClockTower implements Game {
 
   autotouch(): TouchIntent | null {
     // The demo waits for the right answer's line and the next instruction, as a child hearing them would.
-    if (this.busy || this.finished || this.grab || !this.task || this.unasked) return null;
+    if (this.busy || this.finished || this.grab || !this.task || this.unasked || this.lesson.on) return null;
     const interval = isInterval(this.plan.mode);
     const action = demoAction(
       this.plan.mode,
@@ -566,7 +582,12 @@ class ClockTower implements Game {
     hand(this.hourHand, hourAngle, R * 0.52, 18, swatch.blue.line, this.grab?.hand === 'hour');
     hand(this.minuteHand, minuteAngle, R * 0.82, 11, swatch.red.line, this.grab?.hand === 'minute');
     const ghost = this.ghost.clear();
-    if (this.hinted && this.plan.mode !== 'read' && this.task) {
+    if (this.lesson.wait?.ghost)
+      ghost
+        .moveTo(0, 0)
+        .lineTo(0, R * 0.82)
+        .stroke({ width: 11, color: swatch.yellow.fill, alpha: 0.55, cap: 'round' });
+    else if (this.hinted && this.plan.mode !== 'read' && this.task) {
       const t = this.task.time;
       const ha = (((hourOf(t) % 12) + (t % 60) / 60) / 12) * Math.PI * 2;
       const ma = ((t % 60) / 60) * Math.PI * 2;
@@ -583,6 +604,8 @@ class ClockTower implements Game {
 
   private canTurn(hand: 'hour' | 'minute') {
     if (this.plan.mode === 'read' || isInterval(this.plan.mode)) return false;
+    // In the lesson she turns the long hand; the pet keeps the short one.
+    if (this.lesson.wait) return hand === 'minute';
     return hand === 'hour' || this.plan.mode !== 'hour';
   }
 
@@ -628,6 +651,7 @@ class ClockTower implements Game {
     }
     this.cancel();
     sfx.clunk();
+    if (this.lesson.wait) this.lessonTurned();
   }
 
   private cancel() {
@@ -639,6 +663,7 @@ class ClockTower implements Game {
   private async next(after?: Promise<void>) {
     this.busy = true;
     this.unasked = false;
+    if (this.lessonDue()) await this.teachHalf();
     this.index++;
     this.wrongs = 0;
     this.hinted = false;
@@ -776,7 +801,7 @@ class ClockTower implements Game {
   }
 
   private async check() {
-    if (this.busy || this.finished) return;
+    if (this.busy || this.finished || this.lesson.on) return;
     this.askNow();
     if (isInterval(this.plan.mode)) {
       const chosen = lengthOf(this.hours, this.half);
@@ -829,7 +854,10 @@ class ClockTower implements Game {
       const sayLine = this.ctx.say(line, vars);
       await this.ctx.tw.to(this.example, { arc: e.arcMinutes }, { duration: 0.7, ease: ease.inOutSine });
       await sayLine;
-    } else if (!(this.plan.mode === 'five' && this.wrongs === 2)) await this.ctx.say(line, vars);
+    } else if (!(this.plan.mode === 'five' && this.wrongs === 2)) {
+      await this.ctx.say(line, vars);
+      if (this.plan.mode === 'half') await this.showWhyHalf();
+    }
     if (this.wrongs >= 2 && !this.hinted) {
       this.hinted = true;
       this.hints++;
@@ -848,6 +876,158 @@ class ClockTower implements Game {
       } else void this.ctx.say(this.plan.mode === 'read' ? 'clock.hint.read' : 'clock.hint');
     }
     this.busy = false;
+  }
+
+  // ----- level 3: the pet's lesson, and "see why" for half past -----
+
+  /** The lesson opens level 3's first task, and the next task after "Show me how". */
+  private lessonDue() {
+    if (this.plan.mode !== 'half' || this.ctx.demo) return false;
+    return this.lesson.queued || (this.index === -1 && !!this.ctx.lesson && !this.lesson.played);
+  }
+
+  /** The pause sheet's "Show me how": as soon as the face is waiting for her; the task she was on comes back after it. */
+  showLesson() {
+    if (this.finished || this.lesson.on || this.lesson.queued || this.plan.mode !== 'half') return;
+    this.lesson.queued = true;
+    void this.whenFree().then(() => {
+      if (this.finished || !this.lesson.queued) return;
+      this.index--;
+      void this.next();
+    });
+  }
+
+  private async whenFree() {
+    while (this.busy || this.grab) await this.ctx.tw.wait(0.2);
+  }
+
+  /**
+   * Half past, on the tower's own face. Pre-K (guided): the pet sets 3 o'clock, turns the long hand halfway round to 6 while
+   * the short hand slides halfway to 4 ("half past 3"); then it sets 5 o'clock and she turns the long hand to 6. School
+   * (explain): the pet says why (a whole turn of the long hand is an hour, half a turn is 30 minutes, and the short hand goes
+   * halfway to the next number), the sign reading 3:00 then 3:30; then she finishes 5 o'clock to 5:30. Nothing is counted.
+   */
+  private async teachHalf() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    this.busy = true;
+    this.hinted = false;
+    this.comparison.visible = false;
+    const explain = lessonStyle(this.ctx.band) === 'explain';
+    const { watch, yours } = LESSON_HALF;
+    this.setLessonTime(watch);
+    await this.ctx.teach?.(true);
+    await this.ctx.say(explain ? 'clocklesson.think' : 'clocklesson.watch', { time: spoken(watch) });
+    await Promise.all([
+      this.ctx.say(explain ? 'clocklesson.why' : 'clocklesson.half', { time: spoken(watch + 30) }),
+      this.sweepHalf(),
+    ]);
+    if (explain) this.requestTime.text = digital(watch + 30);
+    await this.chime();
+    await this.ctx.tw.wait(0.4);
+
+    this.example.arc = 0;
+    this.setLessonTime(yours);
+    await new Promise<void>((done) => {
+      lesson.wait = { done, idle: 0, ghost: false };
+      this.busy = false;
+      void this.ctx.instruct(explain ? 'clocklesson.faded' : 'clocklesson.together', {
+        time: spoken(yours),
+        half: spoken(yours + 30),
+      });
+    });
+    lesson.wait = null;
+    this.busy = true;
+    if (explain) this.requestTime.text = digital(yours + 30);
+    await this.chime();
+    this.ctx.pet.cheer();
+    await this.ctx.say(explain ? 'clocklesson.done' : 'clocklesson.yes', {
+      time: spoken(yours + 30),
+      h: hourOf(yours),
+      next: (hourOf(yours) % 12) + 1,
+    });
+    await this.ctx.say('clocklesson.you');
+    await this.ctx.teach?.(false);
+    this.example.arc = 0;
+    lesson.on = false;
+  }
+
+  /** The face (and the sign) at a lesson time. */
+  private setLessonTime(time: number) {
+    this.hour = hourOf(time);
+    this.minute = time % 60;
+    this.requestHeading.text = '';
+    this.requestTime.text = digital(time);
+  }
+
+  /** The long hand sweeps from 12 to 6, a yellow arc behind it, and the short hand slides halfway on with it. */
+  private async sweepHalf() {
+    const from = this.minute;
+    this.example.arcStart = from;
+    this.example.arc = 0;
+    // The minute is fractional only while it sweeps; it lands on 30.
+    const turn = {
+      get m() {
+        return 0;
+      },
+      set m(v: number) {
+        set(v);
+      },
+    };
+    const set = (v: number) => {
+      this.minute = from + v;
+      this.example.arc = v;
+    };
+    await this.ctx.tw.to(turn, { m: 30 }, { duration: 1.6, ease: ease.inOutSine });
+    set(30);
+  }
+
+  private async chime() {
+    for (const s of [4, 7, 9]) {
+      sfx.bell(s, 0.3);
+      await this.ctx.tw.wait(0.18);
+    }
+  }
+
+  /** She let go of the long hand in the lesson: at 6 the lesson goes on; anywhere else the pet says where again. */
+  private lessonTurned() {
+    const w = this.lesson.wait!;
+    w.idle = 0;
+    if (this.minute !== 30) return void this.ctx.say('clocklesson.again');
+    w.ghost = false;
+    this.busy = true;
+    w.done();
+  }
+
+  /** A quiet face while she turns the long hand: a yellow long hand at 6 shows where, and the pet asks. Never counted. */
+  private nudgeLesson(dt: number) {
+    const w = this.lesson.wait;
+    if (!w || this.busy || this.grab) return;
+    w.idle += dt;
+    if (w.idle < LESSON_NUDGE) return;
+    w.idle = 0;
+    w.ghost = true;
+    void this.ctx.say('clocklesson.nudge');
+  }
+
+  /**
+   * See why, for a wrong half past: with the long hand not at 6, a yellow arc sweeps halfway round from 12 ("half past means
+   * halfway round"); with it at 6 but the short hand on the wrong number, the pet says where the short hand goes.
+   */
+  private async showWhyHalf() {
+    const t = this.task.time;
+    if (this.minute !== 30) {
+      this.example.arcStart = 0;
+      this.example.arc = 0;
+      const said = this.ctx.say('clocklesson.whyLong');
+      await this.ctx.tw.to(this.example, { arc: 30 }, { duration: 1, ease: ease.inOutSine });
+      await said;
+      this.example.arc = 0;
+      return;
+    }
+    await this.ctx.say('clocklesson.whyShort', { h: hourOf(t), next: (hourOf(t) % 12) + 1 });
   }
 
   /** Shows the comparison and sweeps its hour hand; resolves when the sweep ends, with the line still playing. */
@@ -1008,6 +1188,8 @@ export const clockTower: GameModule = {
   challenge: 'numbers',
   skills: ['telling-time', 'daily-routines', 'number-sense'],
   bands: ['prek', 'school'],
+  // Level 3 is where the long hand leaves 12: the pet shows half past (docs/definitions/pet-lessons.md).
+  lessons: [3],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
   music: STYLES.hub,

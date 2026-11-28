@@ -579,3 +579,19 @@ export const LEVELS: BandLevels = {
   prek: { min: 5, max: 15, order: [5, 6, 11, 7, 8, 12, 15] },
   school: { min: 7, max: 15, order: [7, 8, 12, 13, 14, 15] },
 };
+
+/**
+ * The pet's lesson on a line (levels 17, 5 and 7; docs/definitions/pet-lessons.md): how many friends the pet lines up before
+ * her step, and whether she has one. `show` (toddler): the pet lines them all up. `guided`: the pet places the littlest, she
+ * places the littlest one left, and the pet finishes (with two friends she places the first). `explain`: the pet places all but two, thinking aloud, and she places the
+ * next to last (a faded example: the last step with a choice in it).
+ */
+export function lessonTurns(
+  count: number,
+  style: 'show' | 'guided' | 'explain' | 'none',
+): { before: number; hers: boolean } {
+  if (style === 'show' || style === 'none') return { before: count, hers: false };
+  // Two friends: the pet says how it chooses, and she makes the one choice there is.
+  if (style === 'guided') return { before: count > 2 ? 1 : 0, hers: true };
+  return { before: Math.max(1, count - 2), hers: true };
+}

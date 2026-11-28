@@ -510,3 +510,15 @@ export const LEVELS: BandLevels = {
   prek: { min: 5, max: 7 },
   school: { min: 6, max: 13, order: [6, 7, 12, 8, 11, 13] },
 };
+
+/**
+ * The pet's lessons (docs/definitions/pet-lessons.md): level 3 (toddler, one cookie for each monster) and level 7 (share one
+ * food fairly). They play on the round's own table, which is dealt again afterwards. Sharing is dealt round and round: the
+ * next food goes to the monster with the fewest so far (the first such, from the left), so every pass gives each one.
+ */
+export function shareTurn(fed: readonly number[]): number {
+  return fed.indexOf(Math.min(...fed));
+}
+
+/** How many passes round the table the pet deals before she deals the last one (each monster gets `each`). */
+export const lessonPasses = (each: number) => Math.max(0, each - 1);
