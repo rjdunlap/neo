@@ -2,14 +2,16 @@ import type { GameHowTo } from '../types';
 
 /** The grown-ups' how-to card for this game; src/content/howto.ts gathers every card into HOW_TO. */
 export const HOW_TO: GameHowTo = {
-  goal: 'Plant a flower bed so no flower repeats in a row, or in a column.',
+  goal: 'Plant a flower bed that follows the rule for its rows and columns.',
   steps: [
     'Tap a flower packet to choose it, then tap an empty spot to plant it.',
     'Tap a flower you planted to take it out again.',
     { to: 1, text: 'Each row needs one of every flower.' },
-    { from: 11, text: 'Plant one of each height in every row and column.' },
+    { from: 11, to: 11, text: 'Plant one of each height in every row and column.' },
+    { from: 12, text: 'Each row and each column needs two of each flower.' },
     {
       from: 11,
+      to: 11,
       text: 'Tap a gate to see down its line. The gate number tells you how many flower tops should show.',
     },
     { from: 2, to: 9, text: 'Each row and each column needs one of every flower.' },
@@ -31,14 +33,21 @@ export const HOW_TO: GameHowTo = {
   ],
   finish: [
     { to: 10, text: 'The round ends when every bed is full and right.' },
+    { from: 12, text: 'The round ends when every bed is full and right.' },
     {
       from: 11,
+      to: 11,
       text: 'Fill the bed and tap Ask the bee. Lift and replant flowers until every gate has the right view.',
     },
   ],
   note: [
     {
+      from: 12,
+      text: 'When a line already has two of one flower, the empty spots left in it take the other. A third of the same flower will not stay; the glowing spot is a hint.',
+    },
+    {
       from: 11,
+      to: 11,
       text: 'A flower shows only if it is taller than every flower ahead of it. Try the same line from the other end.',
     },
     {
