@@ -945,7 +945,7 @@ class MarketStall implements Game {
     if (action === 'more' && this.moreButton) {
       this.hop(this.moreButton);
       sfx.pop(5);
-      await this.ctx.say('shop.sell.more');
+      await this.ctx.say('shop.sell.more', { fruit });
     }
     const result = sellJudge(o, this.toppedUp, action);
     if (result === 'sold') {
@@ -983,7 +983,7 @@ class MarketStall implements Game {
       }
       this.toppedUp = true;
       if (this.hinted) this.slateNumber.text = String(price);
-      await this.ctx.say('shop.sell.again');
+      await this.ctx.say('shop.sell.again', { fruit });
       this.busy = false;
       return;
     }
@@ -997,7 +997,7 @@ class MarketStall implements Game {
         .then(() => this.ctx.tw.to(tag, { rotation: -0.12 }, { duration: 0.1 }))
         .then(() => this.ctx.tw.to(tag, { rotation: 0 }, { duration: 0.08 }));
       await this.ctx.say('shop.sell.short', { t: sum(this.onMat.map((c) => c.value)), fruit, n: price });
-    } else await this.ctx.say('shop.sell.enough');
+    } else await this.ctx.say('shop.purse.other');
     if (this.wrongs >= 2 && !this.hinted) {
       this.hints += hintCharge(this.wrongs, this.hinted, this.hintCharged);
       this.hintCharged = true;
