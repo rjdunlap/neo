@@ -1,6 +1,6 @@
 # Pet lessons: teaching a new idea, not just practising it
 
-**Built:** the shell's lesson hooks and Duck Pond level 8 (PR #TBD); to add a lesson to another game, read "Adding a lesson to a game".
+**Built:** the shell's lesson hooks and Duck Pond level 8 (PR #2397); to add a lesson to another game, read "Adding a lesson to a game".
 
 Robert (2026-11-28): the games are good at practice but don't show how things work. The research behind this ([write-up](https://claude.ai/artifact/Xa7GLd85PGwfpmG1QTzfTY)) found that strong early-learning apps let a character model the skill on the game's own pieces (Khan Academy Kids' guides, Endless Alphabet's acted-out words, DragonBox's number creatures), and that the learning science favours a short worked example, one done together, then practice ("I do, we do, you do"), moving from things to dots to numbers. Passive video teaches toddlers little (Troseth and others 2018), so lessons play on the real board and wait for her. Robert asked that the teacher be the child's own pet, and to lean into what the strong apps do.
 
