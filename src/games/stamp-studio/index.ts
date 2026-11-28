@@ -1,3 +1,4 @@
+import { tellBack } from './tell';
 import { rangeFor } from '../../progress/difficulty';
 import { hinted, missOnRequest, newRequestTally, nextRequest, tally } from '../../progress/coach';
 import { Circle, Container, type FederatedPointerEvent, Graphics, Rectangle } from 'pixi.js';
@@ -163,6 +164,10 @@ class StampStudio implements Game {
   private width = 600;
   private height = 400;
   done = false;
+  /** False while the pet's tell-back sentence is still being said; the round ends once it is. */
+  private told = true;
+  /** What the pet said about the finished picture (for checks). */
+  toldLine: ReturnType<typeof tellBack> = null;
   constructor(private readonly ctx: GameContext) {
     const round = roundPlan(ctx.level, ctx.rng);
     this.plan = round.plan;
@@ -412,7 +417,14 @@ class StampStudio implements Game {
       stamps: marks.map((s) => ({ ...s.data })),
       ...(this.scene ? { scene: this.scene } : {}),
     };
-    void this.ctx.say('stamp.done');
+    // Levels 5, 6, 12 and 13: the pet says what it sees, only what is true of the stamps, and the round waits for it.
+    const told = this.plan.tell ? tellBack(marks.map((s) => s.data)) : null;
+    this.told = !told;
+    if (told) {
+      this.toldLine = told;
+      // A test context's `say` may return nothing; the round still ends.
+      void Promise.resolve(this.ctx.say(told.line, told.vars)).then(() => (this.told = true));
+    } else void this.ctx.say('stamp.done');
     // The wake-up: each stamp bounces with its own sound, in the order it was placed, then the round ends (`update`).
     this.woken = [];
     const { at, end } = wakeSchedule(marks.length);
@@ -442,7 +454,7 @@ class StampStudio implements Game {
       void this.ctx.tw.to(art.scale, { x: mark.data.size, y: mark.data.size }, { duration: 0.3 });
     }
     // At least the old 0.9 s pause, so a single stamp's wake-up still lets "You made your own picture!" begin.
-    if (this.woken.length === wake.at.length && wake.time >= Math.max(wake.end, 0.9)) {
+    if (this.woken.length === wake.at.length && wake.time >= Math.max(wake.end, 0.9) && this.told) {
       this.wake = null;
       sfx.sparkle();
       this.ctx.finish({ ...tally(this.tally), creation: wake.creation });
