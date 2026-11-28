@@ -14,6 +14,7 @@ import {
   SMART_PLAN,
   VEHICLES,
   simulate,
+  smartCards,
   smartHand,
   smartQueues,
   stuckLine,
@@ -213,16 +214,10 @@ export class SmartLight implements Game {
   }
 
   private layoutCards() {
-    const v = this.view;
     // The cards sit right of the guide's corner, so it never covers one.
-    const left = 150;
-    const right = v.w - 24;
-    const gap = 20;
-    const w = Math.min(300, (right - left - gap * 2) / 3);
-    const h = Math.min(230, v.h * 0.3);
-    const x0 = (left + right) / 2 - (w * 3 + gap * 2) / 2 + w / 2;
+    const { w, h, spots } = smartCards(this.view);
     this.cards.forEach((card, i) => {
-      card.position.set(x0 + i * (w + gap), v.h * 0.66 + (v.h * 0.34) / 2 - 6);
+      card.position.set(spots[i].x, spots[i].y);
       card.scale.set(w / 300);
       card.hitArea = new Rectangle(-150, -h / (2 * (w / 300)), 300, h / (w / 300));
     });

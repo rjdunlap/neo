@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { frogArt } from '../../art/animals';
 import { frogHop } from './index';
+import { SUB_SIZE, SUB_Y } from './pad-art';
 import { SCRIPT } from '../../content/voice-script';
 import { Rng } from '../../engine/random';
 import { computeView } from '../../engine/view';
@@ -59,6 +60,11 @@ import {
   YOUR_WAY_BACKS,
   TENS_BACKS,
   padValue,
+  HUNDREDS_FIRST,
+  hundredHops,
+  HUNDREDS_HIT,
+  HUNDREDS_LEVEL,
+  UPRIGHT_PAD_PITCH,
   splitsAtTen,
   type HopQuestion,
 } from './logic';
@@ -339,9 +345,9 @@ describe('Frog Hop, Fraction Landings', () => {
   });
 
   describe('say the numbers, dots and flowers (dive slice 2)', () => {
-    it('says the numerals crossed, in order, ending on the target, one per hop, on levels 3, 4, 6 and 13 only', () => {
+    it('says the numerals crossed, in order, ending on the target, one per hop, on levels 3, 4, 6, 13 and 20 only', () => {
       expect(PLANS.filter((p) => saysNumbers(p.mode)).map((p) => PLANS.indexOf(p) + 1)).toEqual([
-        3, 4, 6, 13,
+        3, 4, 6, 13, 20,
       ]);
       for (const plan of PLANS.filter((p) => saysNumbers(p.mode)))
         for (let seed = 1; seed <= 200; seed++)
@@ -597,6 +603,122 @@ describe('Frog Hop, Hop by tens (level 13)', () => {
     for (const id of ['hop.tens.one', 'hop.tens.oneback'] as const) {
       expect(SCRIPT[id][0]).toContain('one ten.');
       expect(SCRIPT[id][0]).not.toContain('{k}');
+    }
+  });
+});
+
+describe('Frog Hop, Hops of a hundred (level 20, G1)', () => {
+  const plan = PLANS.find((p) => p.mode === 'hundreds')!;
+  const value = (n: number, q: HopQuestion) => padValue(plan, n, q);
+
+  it('is level 20, the grown-ups only, played after 13, 14 and 15, and says its landings', () => {
+    expect(PLANS.indexOf(plan) + 1).toBe(HUNDREDS_LEVEL);
+    expect(frogHop.describeLevel(20)).toBe(plan.name);
+    expect(frogHop.bands).toContain('grownup');
+    expect(levelsInOrder(frogHop.levels('grownup'))).toEqual([13, 14, 15, 20]);
+    for (const band of ['lap', 'toddler', 'preschool', 'prek', 'school'] as const)
+      expect(levelsInOrder(frogHop.levels(band))).not.toContain(20);
+    expect(frogHop.entryLevels).not.toContain(20);
+    expect(saysNumbers('hundreds')).toBe(true);
+    expect(countsHops('hundreds') || splitsAtTen('hundreds') || isFrac('hundreds')).toBe(false);
+    expect(flowerOn('hundreds', 5) && flowerOn('hundreds', 10) && !flowerOn('hundreds', 3)).toBe(true);
+  });
+
+  it('opens with 340 + 300 = 640', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const q = makeQuestions(plan, new Rng(seed))[0];
+      expect([value(q.start, q), q.hops, value(q.target, q)]).toEqual([340, 3, 640]);
+    }
+  });
+
+  it('starts on tens off the hundreds (one start on a hundred), hops 1 to 4 hundreds, two back, and shows 1000 once a round', () => {
+    const seen = { k: new Set<number>(), offsets: new Set<number>(), landings: new Set<number>() };
+    for (let seed = 1; seed <= 400; seed++) {
+      const qs = makeQuestions(plan, new Rng(seed));
+      expect(qs).toHaveLength(5);
+      expect(qs[0].hops).toBeGreaterThan(0);
+      expect(qs.filter((q) => q.hops < 0)).toHaveLength(2);
+      expect(qs.filter((q) => !q.offset)).toHaveLength(1);
+      expect(qs[0].offset).toBe(40);
+      expect(qs.some((q) => q.lo + WINDOW - 1 === plan.top)).toBe(true);
+      // An offset question never shows the 1000 pad, whose column (1040) would be past the line's end.
+      for (const q of qs) if (q.offset) expect(q.lo + WINDOW - 1).toBeLessThan(plan.top);
+      qs.forEach((q, i) => {
+        const start = value(q.start, q);
+        const landing = value(q.target, q);
+        expect(start % 10).toBe(0);
+        if (q.offset) {
+          expect(start).toBeGreaterThanOrEqual(110);
+          expect(start).toBeLessThanOrEqual(790);
+          expect(start % 100).not.toBe(0);
+          expect(landing).toBeGreaterThanOrEqual(10);
+          expect(landing).toBeLessThanOrEqual(990);
+          seen.offsets.add(q.offset);
+        } else {
+          expect(start % 100).toBe(0);
+          expect(landing).toBeLessThanOrEqual(1000);
+        }
+        expect(Math.abs(q.hops)).toBeGreaterThanOrEqual(1);
+        expect(Math.abs(q.hops)).toBeLessThanOrEqual(4);
+        expect(landing - start).toBe(q.hops * 100);
+        seen.k.add(Math.abs(q.hops));
+        seen.landings.add(landing);
+        if (i > 0) expect(landing).not.toBe(value(qs[i - 1].target, qs[i - 1]));
+      });
+    }
+    expect([...seen.k].sort()).toEqual([1, 2, 3, 4]);
+    expect([...seen.offsets].sort((a, b) => a - b)).toEqual([10, 20, 30, 40, 50, 60, 70, 80, 90]);
+    expect(seen.landings.has(1000)).toBe(true);
+  });
+
+  it("answers a pad's column with its marker: 40, 140 … 940 under 0 … 900 for 340, and the hops say 440, 540, 640", () => {
+    const q = HUNDREDS_FIRST;
+    expect(Array.from({ length: 10 }, (_, n) => value(n, q))).toEqual([
+      40, 140, 240, 340, 440, 540, 640, 740, 840, 940,
+    ]);
+    expect(q.lo + answerSlot('hundreds', q, q.lo)).toBe(6);
+    expect(landingNumbers(q.start, q.target).map((n) => value(n, q))).toEqual([440, 540, 640]);
+    // Wrong side, then off by one hundred either way.
+    expect(missKind(q.start, q.target, 2, false)).toBe('forward');
+    expect(missKind(q.start, q.target, 7, false)).toBe('one-more');
+    expect(missKind(q.start, q.target, 5, false)).toBe('one-less');
+    // With no question, every existing plan's pads read as before.
+    for (const p of PLANS) expect(padValue(p, 7)).toBe(7 * (p.stride ?? 1));
+  });
+
+  it('asks in hundreds, with no "1 hundreds", and names the hops on an off-by-a-hundred miss', () => {
+    for (const id of ['hop.hundreds', 'hop.hundreds.back'] as const)
+      expect(SCRIPT[id][0]).toMatch(/\{n\}.*\{k\} hundreds/);
+    for (const id of ['hop.hundreds.one', 'hop.hundreds.oneback'] as const) {
+      expect(SCRIPT[id][0]).toContain('one hundred.');
+      expect(SCRIPT[id][0]).not.toContain('{k}');
+    }
+    expect(SCRIPT['hop.wrong.hundreds'][0]).toContain('{hops}');
+    expect([1, 3].map(hundredHops)).toEqual(['one hop', '3 hops']);
+  });
+
+  it('fits four-character labels and the markers under the numerals at four views, the pads at full size', () => {
+    const labels = Array.from({ length: 11 }, (_, n) => String(padValue(plan, n)));
+    expect(Math.max(...labels.map((l) => l.length))).toBe(4);
+    // The marker sits under the numeral (34 high round y 44) and above the next row's pad (upright pitch 140, pad 28 high).
+    expect(SUB_Y - SUB_SIZE / 2).toBeGreaterThan(44 + 34 / 2);
+    expect(SUB_Y + SUB_SIZE / 2).toBeLessThan(UPRIGHT_PAD_PITCH - 28);
+    // A tap on the marker answers: the tap box takes in the pad art (28 up), the numeral and the marker, and is no taller
+    // than the upright pitch, so rows never share a tap.
+    expect(-HUNDREDS_HIT.up).toBeLessThan(-28);
+    expect(SUB_Y + SUB_SIZE / 2).toBeLessThanOrEqual(HUNDREDS_HIT.h - HUNDREDS_HIT.up);
+    expect(HUNDREDS_HIT.h).toBeLessThanOrEqual(UPRIGHT_PAD_PITCH);
+    for (const [w, h, up] of [
+      [1024, 768],
+      [768, 1024],
+      [390, 844, true],
+      [844, 390],
+    ] as const) {
+      const v = computeView(w, h, undefined, up);
+      const pads = hopLayout(v, 'hundreds', GUIDE_CORNER.w).pads;
+      expect(pads).toHaveLength(WINDOW);
+      for (let i = 1; i < pads.length; i++)
+        if (pads[i].y === pads[i - 1].y) expect(pads[i].x - pads[i - 1].x).toBeGreaterThanOrEqual(PAD_HIT.w);
     }
   });
 });

@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/opposites; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `opposites` · **Land:** Story Grove · **Ages:** lap–school · **Challenge:** words · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `opposites` · **Land:** Story Grove · **Ages:** lap–school · **Challenge:** words · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** words, concepts, opposites, listening
 

@@ -48,6 +48,9 @@ import {
   type Rect,
   type Size,
   sizeScale,
+  BELL_R,
+  penRects,
+  roundupField,
 } from './logic';
 import { rangeFor } from '../../progress/difficulty';
 
@@ -168,7 +171,7 @@ class Roundup implements Game {
     );
     this.fairSign.eventMode = 'none';
     if (this.herd.fair) this.drawFairSign();
-    this.bell = new RoundButton(symbol('bell', 0, 34), swatch.yellow, 56, () => void this.ring());
+    this.bell = new RoundButton(symbol('bell', 0, 34), swatch.yellow, BELL_R, () => void this.ring());
     this.bell.visible = usesBell(this.plan);
     ctx.stage.addChild(this.bell);
 
@@ -343,13 +346,7 @@ class Roundup implements Game {
 
   private field() {
     const v = this.view;
-    // Clear of the corner guide and the screen edges, so there's always room to get a finger behind an animal.
-    return {
-      x0: this.plan.sequential ? Math.max(230, v.w - 640) : 230,
-      x1: v.w - 40,
-      y0: v.h * 0.34,
-      y1: v.h - 90,
-    };
+    return roundupField(v.w, v.h, !!this.plan.sequential, !!v.upright);
   }
 
   resize(v: View) {
@@ -359,12 +356,9 @@ class Roundup implements Game {
     if (this.plan.mode !== 'tap') this.touch.hitArea = new Rectangle(0, 0, v.w, v.h);
     else this.backdrop.hitArea = new Rectangle(0, 0, v.w, v.h);
     const f = this.field();
-    const two = this.pens.length === 2;
-    const w = two ? 270 : 300;
-    const h = two ? Math.min(200, (f.y1 - f.y0 - 40) / 2) : Math.min(300, f.y1 - f.y0 - 40);
+    const rects = penRects(f, v.w, this.pens.length, !!v.upright);
     this.pens.forEach((p, i) => {
-      const top = two ? f.y0 + 10 + i * (h + 30) : (f.y0 + f.y1) / 2 - h / 2;
-      p.rect = { x: v.w - 60 - w, y: top, w, h };
+      p.rect = rects[i];
       this.drawPen(p);
     });
     this.bell.position.set(v.w - 90, f.y0 - 95);
@@ -1151,6 +1145,7 @@ export const roundup: GameModule = {
   challenge: 'hands',
   skills: ['motor-planning', 'sorting', 'counting'],
   bands: ['lap', 'toddler', 'preschool', 'prek'],
+  upright: true,
   levels: (band) => rangeFor(LEVELS, band),
   entryLevels: [10, 11],
   describeLevel: (level) => planFor(level).name,

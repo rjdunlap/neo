@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 206 games; the 176 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 171 games, and "grown-up" (13 and up) is played by 43 games: the 30 grown-up puzzles and 13 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 206 games; the 176 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 171 games, and "grown-up" (13 and up) is played by 44 games: the 30 grown-up puzzles and 14 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -125,11 +125,11 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Who Am I?](docs/games/who-am-i.md) | pre-K–school | Barnyard | 8 | a clue in words and a picture sign ("I have feathers"); level 1 taps the friend it fits, later levels turn over every friend the clue rules out until one jumps out |
 | [Timeline Trail](docs/games/timeline-trail.md) | preschool–school | Barnyard | 7 | hang pictures of one island place on the pet's clothesline between a long-ago post and a now post, then watch the place grow as a flipbook |
 | [Animal Charades](docs/games/animal-charades.md) | preschool–pre-K | Barnyard | 1 | the pet (or a friend on the same device) acts out an animal with a plain shape that hops, waddles, swishes, flaps, slides or stomps; she watches and taps the animal she thinks it is. A wrong card is a soft boing and "A duck waddles. Watch again!"; after two misses the right card glows. The animal then slides forward and moves its own way. Once, she can act for the pet, which guesses with *Yes!* and *Not yet*. |
-| [Duck Pond](docs/games/duck-pond.md) | lap–school | Counting Cove | 19 | count along as illustrated ducks hop in |
+| [Duck Pond](docs/games/duck-pond.md) | lap–school | Counting Cove | 20 | count along as illustrated ducks hop in |
 | [Monster Munch](docs/games/monster-munch.md) | lap–school | Counting Cove | 13 | tap food (or the monster) into a hungry monster; five foods, five monster colours, three places |
 | [Little Helpers](docs/games/little-helpers.md) | lap–school | Counting Cove | 9 | tap a fruit and a helper carries it home |
 | [Pet Kitchen](docs/games/pet-kitchen.md) | lap–school | Counting Cove | 15 | tap pieces onto the plate with fewest (lap), cut a sandwich or pie in halves and share; friends eat the meal |
-| [Frog Hop](docs/games/frog-hop.md) | lap–school | Counting Cove | 19 | at lap and toddler, tap the pond and the frog hops pad by pad from 1 to 5, saying each number (level 16, nothing wrong); from preschool, hop to a number on the lily pads |
+| [Frog Hop](docs/games/frog-hop.md) | lap–grown-up | Counting Cove | 20 | at lap and toddler, tap the pond and the frog hops pad by pad from 1 to 5, saying each number (level 16, nothing wrong); from preschool, hop to a number on the lily pads |
 | [Picture Graph](docs/games/picture-graph.md) | pre-K–school | Counting Cove | 11 | count critters and build their bars, one block each |
 | [Lasso Loops](docs/games/lasso-loops.md) | preschool–school | Counting Cove | 9 | draw a loop around fireflies: they fly into a jar |
 | [Fill and Dump](docs/games/fill-dump.md) | lap–pre-K | Counting Cove | 9 | tap the container or grass and the pieces tumble out with a chime each; tap it back in (levels 1–2); an idle wiggle invites the next touch |
@@ -145,7 +145,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Scoop Shop](docs/games/scoop-shop.md) | lap–school | Cozy Village | 13 | one tap serves one scoop at lap entry 10, then pile scoops for a customer |
 | [Mail Carrier](docs/games/mail-carrier.md) | lap–school | Cozy Village | 15 | tap any mailbox to post a letter |
 | [Teddy Doctor](docs/games/teddy-doctor.md) | lap–school | Cozy Village | 8 | touch the patient to put bandages on boo-boos |
-| [Market Stall](docs/games/market-stall.md) | preschool–school | Cozy Village | 15 | count out shell coins at fruit, flower or balloon stalls |
+| [Market Stall](docs/games/market-stall.md) | preschool–school | Cozy Village | 15 | count out shell coins at fruit, flower, balloon or bakery stalls |
 | [Clock Tower](docs/games/clock-tower.md) | pre-K–school | Cozy Village | 10 | turn the short hand to an o'clock time |
 | [Day by Day](docs/games/day-by-day.md) | preschool–school | Cozy Village | 10 | place spoken weekday cards and stamp a pretend week of weather into a seeded flower garden; preschool starts at level 9, matching three pictured skies |
 | [Stop and Go](docs/games/stop-and-go.md) | lap–school | Cozy Village | 9 | lap entry: one big lamp, a touch anywhere turns it, green drives a looping car and red stops it; then tap the traffic light: red stops the car, green makes it go (the car toots and hops when tapped too) |

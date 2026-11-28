@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/moon-window; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `moon-window` · **Land:** Tinker Lab · **Ages:** lap–pre-K · **Challenge:** noticing · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `moon-window` · **Land:** Tinker Lab · **Ages:** lap–pre-K · **Challenge:** noticing · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** observing, moon-appearance, matching, comparing
 

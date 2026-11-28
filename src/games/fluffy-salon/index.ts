@@ -10,7 +10,7 @@ import type { LineId } from '../../content/voice-script';
 import { onTap, palmOnGlass } from '../../engine/input';
 import { Rng } from '../../engine/random';
 import { ease } from '../../engine/tween';
-import { spread, type View } from '../../engine/view';
+import type { View } from '../../engine/view';
 import type { CompanionRig } from '../../creatures/companion';
 import { RoundButton } from '../../ui/buttons';
 import { WigglyIcon } from '../shared';
@@ -19,9 +19,9 @@ import {
   LEVELS,
   anchors,
   colorTargets,
-  BOTTLE_RADIUS,
   CUSTOMER_NAMES,
   describe,
+  CARD_BOX,
   FACE_TAP,
   faceSpot,
   FLOOF,
@@ -37,7 +37,11 @@ import {
   pickCustomer,
   selfChecks,
   SNIP_START,
-  SNIP_TOOL_RADIUS,
+  salonLayout,
+  pairLayout,
+  PET_SCALE,
+  TOOL_TAP_PAD,
+  toolRadius,
   startLook,
   stats,
   scalpFor,
@@ -66,8 +70,6 @@ import {
   type Tool,
 } from './logic';
 import { rangeFor } from '../../progress/difficulty';
-
-const PET_SCALE = 1.15;
 
 /** What the chair needs of whoever sits in it: her companion's rig, or a code-drawn friend wearing the same surface. */
 type Seat = Pick<
@@ -197,7 +199,7 @@ class ToolButton extends Container {
     this.glow.visible = false;
     this.addChild(this.glow, this.disc, toolIcon(tool));
     this.setChosen(false);
-    onTap(this, onPick, { radius: radius + 8, cooldown: 200 });
+    onTap(this, onPick, { radius: radius + TOOL_TAP_PAD, cooldown: 200 });
   }
   setChosen(on: boolean) {
     this.disc
@@ -317,7 +319,7 @@ class FluffySalon implements Game {
     this.ctx.listen(window, 'blur', this.cancel);
 
     this.card.visible = false;
-    this.card.hitArea = new Rectangle(-110, -130, 220, 250);
+    this.card.hitArea = new Rectangle(CARD_BOX.x, CARD_BOX.y, CARD_BOX.w, CARD_BOX.h);
     onTap(this.card, () => this.repeatInstruction(), { cooldown: 500 });
     this.faceReplay.visible = this.free && this.plan.mode !== 'pat';
     this.faceReplay.hitArea = new Circle(0, 0, FACE_TAP);
@@ -325,11 +327,7 @@ class FluffySalon implements Game {
 
     const mode = this.plan.mode;
     for (const tool of toolsFor(mode)) {
-      const b = new ToolButton(
-        tool,
-        mode === 'snip' ? SNIP_TOOL_RADIUS : mode === 'color' ? BOTTLE_RADIUS : 44,
-        () => this.choose(tool),
-      );
+      const b = new ToolButton(tool, toolRadius(mode), () => this.choose(tool));
       this.buttons.push(b);
       ctx.stage.addChild(b);
     }
@@ -402,6 +400,7 @@ class FluffySalon implements Game {
   }
 
   resize(v: View) {
+    const L = salonLayout(v, this.plan.mode);
     this.wall.width = v.w;
     this.wall.height = v.h;
     const r = this.floor.clear();
@@ -409,15 +408,15 @@ class FluffySalon implements Game {
     // Paper on purpose, with a gentle edge: a wooden frame with the glass laid flat inside it, and the floor as one
     // sheet with its checks printed flat on it (not a tray of separately cut tiles).
     // The mirror's top sits below the grown-up tip card, so the card never lies over the frame.
-    const mt = 130,
-      mh = v.h - 200 - mt;
-    paperRect(r, v.w * 0.5 - 230, mt, 460, mh, 60, wood.fill, { amp: 0.6 * U, seed: 3 });
-    paperRect(r, v.w * 0.5 - 216, mt + 14, 432, mh - 28, 48, 0xd6eefa, { flat: true });
-    paperRect(r, v.w * 0.5 - 170, mt + 44, 26, mh - 120, 13, 0xffffff, { flat: true, alpha: 0.45 });
-    paperRect(r, -20, v.h - 150, v.w + 40, 170, 0, 0xf3e3c8, { amp: 0.6 * U, seed: 4 });
+    const m = L.mirrorFrame;
+    paperRect(r, m.x, m.y, m.w, m.h, 60, wood.fill, { amp: 0.6 * U, seed: 3 });
+    paperRect(r, m.x + 14, m.y + 14, m.w - 28, m.h - 28, 48, 0xd6eefa, { flat: true });
+    paperRect(r, m.x + 60, m.y + 44, 26, m.h - 120, 13, 0xffffff, { flat: true, alpha: 0.45 });
+    const fy = L.floor;
+    paperRect(r, -20, fy, v.w + 40, v.h - fy + 20, 0, 0xf3e3c8, { amp: 0.6 * U, seed: 4 });
     for (let x = 0; x < v.w; x += 60)
-      for (let y = v.h - 150; y < v.h; y += 60)
-        if (((x + y) / 60) % 2 < 1) {
+      for (let y = fy; y < v.h; y += 60)
+        if (((x + y - fy) / 60) % 2 < 1) {
           const [x1, y1] = [x + 60, Math.min(v.h, y + 60)];
           const sq = densify(
             [
@@ -430,23 +429,21 @@ class FluffySalon implements Game {
           );
           paperPoints(r, sq, swatch[this.room.floor].light, { flat: true });
         }
-    r.roundRect(v.w * 0.5 - 170, v.h - 190, 340, 60, 20)
+    r.roundRect(v.w * 0.5 - 170, fy - 40, 340, 60, 20)
       .fill(swatch.red.fill)
       .stroke({ width: 6, color: swatch.red.line });
     // The head is centred in the mirror (a side-on friend's body reaches back from it).
-    this.pet.position.set(v.w * 0.5 - this.scalp.x * this.pet.scale.x, v.h - 150);
-    this.touch.hitArea = new Rectangle(160, 0, v.w - 300, v.h - 130);
-    // Tools along the bottom; colors in a column down the right. Pink, please has only the bottles, big, along the bottom.
-    const bottom = this.plan.mode === 'color';
-    const tools = this.buttons.filter((b) => bottom || !HAIR_COLORS.includes(b.tool as ColorName));
-    const colors = bottom ? [] : this.buttons.filter((b) => HAIR_COLORS.includes(b.tool as ColorName));
-    spread(tools.length, 150, v.w - 160, 120).forEach((x, i) => tools[i].position.set(x, v.h - 62));
-    colors.forEach((b, i) => b.position.set(v.w - 64, 184 + i * 100));
-    this.mirror.position.set(
-      this.plan.mode === 'pat' ? v.w * 0.5 : v.w - 64,
-      this.plan.mode === 'pat' ? 90 : 62,
-    );
-    this.card.position.set(170, 190);
+    this.pet.scale.set(L.petScale * this.grow);
+    this.pet.position.set(v.w * 0.5 - this.scalp.x * this.pet.scale.x, fy);
+    this.touch.hitArea = new Rectangle(L.touch.x, L.touch.y, L.touch.w, L.touch.h);
+    // Tools along the bottom; colors in a column down the right (upright: a row above the tools). Pink, please has only
+    // the bottles, big, along the bottom.
+    for (const b of this.buttons) {
+      const p = L.pos.get(b.tool);
+      if (p) b.position.set(p.x, p.y);
+    }
+    this.mirror.position.set(L.mirror.x, L.mirror.y);
+    this.card.position.set(L.card.x, L.card.y);
     const face = faceSpot(this.scalp, this.pet.partPoints('eyes')[0], this.pet.scale.x);
     this.faceReplay.position.set(
       this.pet.x + face.x * this.pet.scale.x,
@@ -1092,24 +1089,27 @@ class SalonPair implements Game {
     this.cancel();
     const g = this.background.clear();
     g.rect(0, 0, v.w, v.h).fill(swatch.pink.light);
-    const offsetY = (v.h - 768) / 2;
+    const L = pairLayout(v);
+    const offsetY = L.top;
     this.seats.forEach((s, i) => {
-      const x = v.w * (i === 0 ? 0.3 : 0.7);
-      g.roundRect(x - 200, offsetY + 200, 400, 348, 45)
+      const x = L.seatX[i];
+      g.roundRect(x - L.half, offsetY + 200, 2 * L.half, 348, 45)
         .fill(0xe2f4fc)
         .stroke({ width: 10, color: wood.fill });
       g.roundRect(x - 145, offsetY + 493, 290, 50, 18)
         .fill(swatch.red.fill)
         .stroke({ width: 5, color: swatch.red.line });
+      s.pet.scale.set(L.petScale * growFor(s.scalp));
       s.pet.position.set(x - s.scalp.x * s.pet.scale.x, offsetY + 513);
-      s.card.position.set(x, offsetY + 110);
+      const c = L.card(i);
+      s.card.position.set(c.x, c.y);
     });
-    this.touch.hitArea = new Rectangle(110, offsetY + 205, v.w - 220, 343);
-    const tools = this.buttons.filter((b) => !HAIR_COLORS.includes(b.tool as ColorName));
-    const colors = this.buttons.filter((b) => HAIR_COLORS.includes(b.tool as ColorName));
-    spread(tools.length, 190, v.w - 110, 128).forEach((x, i) => tools[i].position.set(x, v.h - 175));
-    spread(colors.length, 190, v.w - 110, 125).forEach((x, i) => colors[i].position.set(x, v.h - 60));
-    this.mirror.position.set(v.w - 66, 66);
+    this.touch.hitArea = new Rectangle(L.touch.x, L.touch.y, L.touch.w, L.touch.h);
+    for (const b of this.buttons) {
+      const p = L.pos.get(b.tool);
+      if (p) b.position.set(p.x, p.y);
+    }
+    this.mirror.position.set(L.mirror.x, L.mirror.y);
     this.paintComparison();
   }
   update(dt: number) {
@@ -1327,6 +1327,7 @@ export const fluffySalon: GameModule = {
   bands: ['lap', 'toddler', 'preschool', 'prek'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
+  upright: true,
   music: STYLES.paint,
   entryLevels: [6, 7],
   touchDemo: true,

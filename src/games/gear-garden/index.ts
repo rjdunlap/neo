@@ -794,6 +794,7 @@ export const gearGarden: GameModule = {
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
+  upright: true,
   music: STYLES.stickers,
   coplayHint:
     'Take turns guessing: say "same way" or "other way" before she turns the handle, and let her check; then swap.',

@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/peekaboo-barn; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `peekaboo-barn` · **Land:** Barnyard · **Ages:** lap–school · **Challenge:** noticing · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `peekaboo-barn` · **Land:** Barnyard · **Ages:** lap–school · **Challenge:** noticing · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** object-permanence, animal-words, memory
 

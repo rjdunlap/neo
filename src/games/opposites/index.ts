@@ -27,6 +27,7 @@ import {
   makeRounds,
   turned,
   opposites,
+  oppLayout,
   planFor,
   word,
   type Card,
@@ -38,28 +39,10 @@ import {
   unParts,
 } from './logic';
 
-/** Level 6's one big card, about 290 units across. */
-const BIG_SCALE = 1.7;
 /** Level 6's flipped pictures, small in the row along the bottom (about 75 units across). */
 const ROW_SCALE = 0.44;
-/** Level 8's cards: as large as the two rows leave room for (about 1.1 sideways, 1.04 upright). */
-const ORDER_SCALE = 1.1;
-/** The corner guide's square at the bottom left, which level 8's line stays above. */
-const GUIDE_CLEAR = 210;
-
-/** Level 7's three cards, larger in the open middle of the screen: up to about 240 units across. */
-const BETWEEN_SCALE = 1.4;
-/** Level 10's two cards: larger, since there are only two (about 220 units across, 320 on an upright phone). */
-const UN_SCALE = 1.3;
-const UN_TALL_SCALE = 1.9;
-/** Level 10's printed word grows on an upright phone, where the view is tall and every unit is small on screen. */
-const UN_TALL_WORD = 1.5;
 /** Seconds of quiet in the lesson's together step before the opposite glows and the pet asks again. */
 const LESSON_NUDGE = 6;
-
-/** Level 11's four cards: one row on a wide view, two by two on an upright phone (each as large as the room leaves). */
-const TWO_SCALE = 1.25;
-const TWO_TALL_SCALE = 1.5;
 
 /** Level 7's middle pictures: the same cup, mug, sky and balloon as the two sides, with the in-between amount. */
 function middle(concept: Gradable): Container {
@@ -858,49 +841,26 @@ class Opposites implements Game {
     this.view = v;
     this.backdrop.resize(v);
     const mode = this.plan.mode;
+    const l = oppLayout(v, this.plan, this.cards.length);
     if (this.plan.big) {
       this.catcher.hitArea = new Rectangle(0, 0, v.w, v.h);
-      this.cards.forEach((c) => c.node.position.copyFrom(this.bigSpot()));
+      this.cards.forEach((c) => c.node.position.set(l.spots[0].x, l.spots[0].y));
       this.layoutRow();
-    } else if (mode === 'switch') this.cards.forEach((c) => c.node.position.set(v.w / 2, v.h * 0.5));
-    else if (mode === 'spot') {
-      const top = spread(3, 200, v.w - 80, 230);
-      const low = spread(2, 200, v.w - 80, 230);
-      this.cards.forEach((c, i) =>
-        c.node.position.set(i < 3 ? top[i] : low[i - 3], i < 3 ? v.h * 0.36 : v.h * 0.72),
-      );
     } else if (mode === 'order') {
       // Unplaced cards wait in the top row; lined-up ones stay in their places on the line.
-      const { s, top, line } = this.orderLayout();
       this.cards.forEach((c, i) => {
         const k = this.lined.indexOf(c);
-        c.node.position.set(k < 0 ? top.xs[i] : line.xs[k], k < 0 ? top.y : line.y);
-        if (!this.busy) c.node.scale.set(s);
+        c.node.position.set(k < 0 ? l.spots[i].x : l.line!.xs[k], k < 0 ? l.spots[i].y : l.line!.y);
       });
       this.drawSlots();
-    } else if (mode === 'pairs') {
-      const xs = spread(3, 200, v.w - 80, 230);
-      this.cards.forEach((c, i) => c.node.position.set(xs[i % 3], i < 3 ? v.h * 0.36 : v.h * 0.72));
-    } else if (mode === 'two') {
-      const { xs, ys, s } = this.twoLayout();
-      this.cards.forEach((c, i) => {
-        c.node.position.set(xs[i], ys[i]);
-        if (!this.busy) c.node.scale.set(s);
-      });
-    } else {
-      const xs = this.rowXs();
-      this.cards.forEach((c, i) =>
-        c.node.position.set(xs[i], v.h * (mode === 'between' ? 0.56 : mode === 'un' ? 0.6 : 0.64)),
-      );
-      // Level 7's and 10's cards grow only as far as the row leaves room, so their tap areas never overlap (upright: about 1.06).
-      if ((mode === 'between' || mode === 'un') && !this.busy)
-        this.cards.forEach((c) => c.node.scale.set(this.wideScale()));
-    }
-    this.shown.position.set(v.w / 2, Math.max(150, v.h * 0.26));
+    } else this.cards.forEach((c, i) => c.node.position.set(l.spots[i].x, l.spots[i].y));
+    // Cards grow only as far as the row leaves room, so their tap areas never overlap.
+    if (!this.busy && mode !== 'switch') this.cards.forEach((c) => c.node.scale.set(l.s));
+    this.shown.position.set(l.shown.x, l.shown.y);
     if ((mode === 'un' || mode === 'two') && this.shown.children[0]) {
       // The printed word and its tap area grow together on an upright phone.
       const word = this.shown.children[0];
-      const k = this.tall() ? UN_TALL_WORD : 1;
+      const k = l.word;
       word.scale.set(k);
       const b = word.getLocalBounds();
       this.shown.hitArea = new Rectangle(b.x * k, b.y * k, b.width * k, b.height * k);
@@ -950,55 +910,10 @@ class Opposites implements Game {
     this.destroyed = true;
   }
 
-  /** The row of cards' centers; level 7's and 10's larger cards use the whole width (clear of the corner buttons). */
-  private rowXs(n = this.cards.length) {
-    const v = this.view;
-    const wide = this.plan.mode === 'between' || this.plan.mode === 'un';
-    return wide
-      ? spread(n, 80, v.w - 80, this.plan.mode === 'un' ? 420 : 330)
-      : spread(n, 200, v.w - 80, 240);
-  }
-
-  /** Level 7's and 10's card scale: as large as their own scale, but each 180-unit tap area keeps a gap to the next. */
-  private wideScale() {
-    const un = this.plan.mode === 'un';
-    const xs = this.rowXs(un ? 2 : 3);
-    const most = un ? (this.tall() ? UN_TALL_SCALE : UN_SCALE) : BETWEEN_SCALE;
-    return Math.min(most, (xs[1] - xs[0] - 16) / 180);
-  }
-
-  /**
-   * Level 11's four cards: one row on a wide view, two by two on an upright phone. The scale is as large as the gaps leave
-   * room for, so no two 180-unit tap areas touch; the grid's low row stays above the corner guide.
-   */
-  private twoLayout() {
-    const v = this.view;
-    if (!this.tall()) {
-      const xs = spread(4, 80, v.w - 80, 330);
-      return { xs, ys: xs.map(() => v.h * 0.62), s: Math.min(TWO_SCALE, (xs[1] - xs[0] - 16) / 180) };
-    }
-    const cols = spread(2, 60, v.w - 60, 400);
-    const top = v.h * 0.46;
-    const low = v.h * 0.7;
-    const s = Math.min(TWO_TALL_SCALE, (cols[1] - cols[0] - 16) / 180, (low - top - 16) / 180);
-    return { xs: [cols[0], cols[1], cols[0], cols[1]], ys: [top, top, low, low], s };
-  }
-
-  /** An upright phone: the view is much taller than wide. */
-  private tall() {
-    return this.view.h > this.view.w * 1.3;
-  }
-
-  /**
-   * Level 8's two rows: the shuffled three across the top, and the line below, its places left to right from the end named
-   * first. The line sits low but its cards stay above the corner guide; the rows share their columns.
-   */
+  /** Level 8's layout (its line of places and the cards' scale) on the current view. */
   private orderLayout() {
-    const v = this.view;
-    const xs = spread(3, 80, v.w - 80, 330);
-    const s = Math.min(ORDER_SCALE, (xs[1] - xs[0] - 16) / 180);
-    const y = Math.min(v.h * 0.72, v.h - GUIDE_CLEAR - 90 * s);
-    return { s, top: { xs, y: v.h * 0.32 }, line: { xs, y } };
+    const l = oppLayout(this.view, this.plan, 3);
+    return { s: l.s, line: l.line! };
   }
 
   /** Level 8's line: three pale places with an arrow between each, pointing from the end named first. */
@@ -1073,11 +988,6 @@ class Opposites implements Game {
   }
 
   // Level 6: one big card -------------------------------------------------------------------
-
-  /** Where the big card stands: a little above the middle, leaving the bottom for the row. */
-  private bigSpot() {
-    return { x: this.view.w / 2, y: this.view.h * 0.42 };
-  }
 
   /** Where the `i`th flipped picture sits in the row along the bottom, clear of the corner pet. */
   private rowSpot(i: number) {
@@ -1182,7 +1092,7 @@ class Opposites implements Game {
     if (this.index >= this.rounds.length) return void this.finale();
     this.clearBoard();
     const r = this.round;
-    for (const card of r.cards) this.cards.push(this.makeCard(card, this.cardScale()));
+    for (const card of r.cards) this.cards.push(this.makeCard(card, this.cardScale(r.cards.length)));
     if (this.plan.mode === 'opposite') {
       if (!this.plan.hidden) this.showAsk(r.ask!);
       else {
@@ -1226,15 +1136,11 @@ class Opposites implements Game {
   }
 
   /** A card's size for the level's board. */
-  private cardScale() {
-    if (this.plan.big) return BIG_SCALE;
-    const mode = this.plan.mode;
-    if (mode === 'switch') return 1.7;
-    if (mode === 'two') return this.twoLayout().s;
-    if (mode === 'between' || mode === 'un') return this.wideScale();
-    if (mode === 'order') return this.orderLayout().s;
-    return 1;
+  private cardScale(count: number) {
+    if (this.plan.mode === 'switch' && !this.plan.big) return 1.7;
+    return oppLayout(this.view, this.plan, count).s;
   }
+
 
   /** Takes the last round's pictures and its shown word off the board. */
   private clearBoard() {
@@ -1306,7 +1212,7 @@ class Opposites implements Game {
   /** Show: one big card flips to its opposite, with its act, and the pet says the two words. Three short lines. */
   private async showFlip() {
     const { ask } = LESSON_ROUNDS.show;
-    const c = this.makeCard(ask, this.cardScale());
+    const c = this.makeCard(ask, this.cardScale(1));
     this.cards.push(c);
     this.resize(this.view);
     c.node.scale.set(0);
@@ -1352,7 +1258,7 @@ class Opposites implements Game {
 
   private async lessonBoard(r: OppRound & { ask: Card }) {
     this.clearBoard();
-    for (const card of r.cards) this.cards.push(this.makeCard(card, this.cardScale()));
+    for (const card of r.cards) this.cards.push(this.makeCard(card, this.cardScale(r.cards.length)));
     this.showAsk(r.ask);
     this.resize(this.view);
     for (const c of this.cards) {
@@ -1697,6 +1603,7 @@ export const oppositesGame: GameModule = {
   levels: (band) => rangeFor(LEVELS, band),
   entryLevels: [BIG_LEVEL, ONE_PAIR_LEVEL],
   describeLevel: (level) => planFor(level).name,
+  upright: true,
   music: STYLES.paint,
   coplayHint: 'Act them out together: stretch up big, curl up small, a happy face, a sad face.',
   offScreen: 'Play opposites with toys: put the teddy up high, then down low; open the box, close the box.',

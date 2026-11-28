@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/gear-garden; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `gear-garden` · **Land:** Painted Canyon · **Ages:** lap–school · **Challenge:** space · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `gear-garden` · **Land:** Painted Canyon · **Ages:** lap–school · **Challenge:** space · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** cause-and-effect, simple-machines, gears, direction
 

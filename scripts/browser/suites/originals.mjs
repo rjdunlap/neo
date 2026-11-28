@@ -784,7 +784,11 @@ export function createSuite({ page, log, ready, scene, tap, screenshot, launch, 
       const mode = await page.evaluate(() => neo.scene.game.plan.mode);
       const stop = await page.evaluate(() => !!neo.scene.game.plan.stop);
       await page.waitForFunction(() => !neo.scene.game.busy);
-      if (mode !== 'pairs')
+      // The painted still loads only under ?paintedpets; in the paper look the drawn duck is the duck.
+      const painted = await page.evaluate(
+        async () => !(await import('/src/art/creatures/paper/index.ts')).PAPER_CREATURES,
+      );
+      if (mode !== 'pairs' && painted)
         await page.waitForFunction(() =>
           [...neo.scene.game.bank, ...neo.scene.game.swimmers].every((d) =>
             d.critter.craft.children.some((c) => c.texture?.width === 451),
@@ -949,6 +953,64 @@ export function createSuite({ page, log, ready, scene, tap, screenshot, launch, 
           1,
         );
         log('Duck Pond Pairs: five questions, one hint, one sticker');
+        await portrait(false);
+        continue;
+      }
+      if (mode === 'first') {
+        // Level 20: the start is unknown. Question 1 takes two wrong pads (each played forwards on the sign; the second
+        // glows the right pad and counts one hint); the last two stories swim away.
+        const rounds = await page.evaluate(() => neo.scene.game.plan.rounds);
+        for (let r = 0; r < rounds; r++) {
+          await page.evaluate(async (r) => {
+            const g = neo.scene.game;
+            const L = await import('/src/games/duck-pond/logic.ts');
+            // The pads pop up from nothing; a touch lands once they have grown.
+            const grown = () => g.pads.length === 3 && g.pads.every((p) => p.scale.x > 0.99);
+            if (!(await kit.until(() => !g.busy && g.round === r && grown(), 30000)))
+              throw new Error(`First: question ${r + 1} did not open`);
+            const s = g.firstStory;
+            if (s.away !== r >= 3) throw new Error(`First: question ${r + 1} away=${s.away}`);
+            if (g.signText.text !== L.firstSign(s, true))
+              throw new Error(`First: sign reads ${g.signText.text}`);
+            const ribbons = g.swimmers.filter((d) => d.critter.visible).length;
+            if (ribbons !== (s.away ? 0 : s.change))
+              throw new Error(`First: ${ribbons} ducks seen before the answer`);
+            if (r === 0) {
+              const wrong = g.pads.filter((p) => p.value !== s.start);
+              for (let m = 1; m <= 2; m++) {
+                kit.tapOn(wrong[m - 1]);
+                const said = L.forwardSentence(s, wrong[m - 1].value);
+                if (!(await kit.until(() => g.signText.text === said, 4000)))
+                  throw new Error(`First: wrong pad did not play forwards (${g.signText.text})`);
+                await kit.until(() => !g.busy, 15000);
+                if (g.misses !== m || g.hints !== Number(m === 2))
+                  throw new Error(`First: expected ${m} misses and ${Number(m === 2)} hints`);
+              }
+              if (!g.pads.find((p) => p.value === s.start).glowing)
+                throw new Error('First: no glow after two misses');
+            }
+          }, r);
+          if (r === 0) await screenshot('duck-pond-20-first-portrait');
+          if (r === 3) await screenshot('duck-pond-20-swam-away-portrait');
+          await page.evaluate(async (r) => {
+            const g = neo.scene.game;
+            const L = await import('/src/games/duck-pond/logic.ts');
+            const s = g.firstStory;
+            kit.tapOn(g.pads.find((p) => p.value === s.start));
+            const whole = L.numberSentence(s.start, s.change, s.away);
+            if (!(await kit.until(() => g.signText.text === whole, 20000)))
+              throw new Error(`First: the sign did not write ${whole}`);
+            if (!(await kit.until(() => g.round > r || g.finished, 20000)))
+              throw new Error('First: correct answer did not advance');
+          }, r);
+        }
+        await finished('duck-pond');
+        assert.deepEqual(await score('duck-pond'), [2, 1], 'Who was here first misses and hints');
+        assert.equal(
+          await page.evaluate(() => kit.store.data.stickers.filter((s) => s.game === 'duck-pond').length),
+          1,
+        );
+        log('Duck Pond Who was here first: five stories, two swam away, one hint, one sticker');
         await portrait(false);
         continue;
       }
