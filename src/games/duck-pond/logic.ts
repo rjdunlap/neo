@@ -2,7 +2,21 @@ import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
 
 export type DuckMode =
-  'along' | 'make' | 'howmany' | 'add' | 'ten' | 'hide' | 'bye' | 'friends' | 'double' | 'teen' | 'every';
+  | 'along'
+  | 'make'
+  | 'howmany'
+  | 'add'
+  | 'ten'
+  | 'hide'
+  | 'bye'
+  | 'friends'
+  | 'double'
+  | 'teen'
+  | 'every'
+  | 'peek'
+  | 'compare'
+  | 'pairs'
+  | 'first';
 
 export interface DuckPlan {
   mode: DuckMode;
@@ -31,6 +45,8 @@ export interface DuckPlan {
   split?: boolean;
   /** double: how many of the level's last rounds are near doubles (one side has one more). */
   near?: number;
+  /** first: how many of the level's last rounds are take-away stories (some swam away). */
+  away?: number;
 }
 
 /** How a round's ducks sit on the pond: a dice face (1–6), two rows of five (top row first), or a scatter. */
@@ -87,15 +103,27 @@ export const PLANS: DuckPlan[] = [
   { mode: 'teen', rounds: 5, min: 1, max: 9, padMax: 19 },
   // School (dive slice 9, appended as 16): send ducks across the bridge and find every way to share 3, 4, 5, then 6; `rounds` counts totals.
   { mode: 'every', rounds: 4, min: 3, max: 6, split: true },
+  // Preschool and pre-K (dive slice 10, appended as 17, played between 6 and 7): 4–10 ducks peek from reeds and lily leaves
+  // all over a crowded pond; each tap rings a duck once and counts it, then a dotted pad says how many. "A few, or lots?" first, unscored.
+  { mode: 'peek', rounds: 4, min: 4, max: 10, padDots: true },
+  // Pre-K (dive slice 10, appended as 18, played between 7 and 8): the bridge splits the pond; 1–10 ducks a side. Which side
+  // has more, or are they the same? The ducks pair up across the bridge, one to one, and the spare ones stand out.
+  { mode: 'compare', rounds: 5, min: 1, max: 10, split: true },
+  { mode: 'pairs', rounds: 5, min: 2, max: 10 },
+  // School (dive slice 11, appended as 20, played after 11): some ducks were here first, under the bridge; the start is unknown.
+  { mode: 'first', rounds: 5, min: 1, max: 9, away: 2 },
 ];
 
 export const LEVELS: BandLevels = {
   lap: { min: 1, max: 13, order: [13, 12, 1, 2] },
   toddler: { min: 1, max: 12, order: [12, 1, 2, 3, 4, 5] },
-  preschool: { min: 3, max: 7 },
-  prek: { min: 5, max: 9 },
+  // Count the peekers (17) plays between 6 and 7.
+  preschool: { min: 3, max: 17, order: [3, 4, 5, 6, 17, 7] },
+  // Which side has more? (18) plays between 7 and 8.
+  prek: { min: 5, max: 18, order: [5, 6, 17, 7, 18, 8, 9] },
   // Doubles (14), Ten and some more (15) and Every way (16) go on top of school; 12 and 13 are lap's and toddler's openings, so the order skips them.
-  school: { min: 8, max: 16, order: [8, 9, 10, 11, 14, 15, 16] },
+  // Who was here first? (20) plays after 11; Pairs (19) after 14.
+  school: { min: 8, max: 20, order: [8, 9, 10, 11, 20, 14, 19, 15, 16] },
 };
 
 export interface HidingPuzzle {
@@ -109,6 +137,67 @@ export function hidingPuzzle(rng: Rng, plan: DuckPlan): HidingPuzzle {
   const total = rng.int(plan.min, plan.max);
   const hidden = rng.int(1, Math.min(5, total - 1));
   return { total, visible: total - hidden, hidden };
+}
+
+/**
+ * Level 20, *Who was here first?*: `start` ducks were under the bridge before the story began; then `change` more came
+ * (with ribbons) or swam away, and `now` are left. The answer is always `start`.
+ */
+export interface FirstStory {
+  start: number;
+  change: number;
+  away: boolean;
+  now: number;
+}
+
+/** Came: start 1–6, change 1–4, now 3–10. Swam away: start 3–9, change 1–3, now at least 1. */
+export function firstStory(rng: Rng, away: boolean): FirstStory {
+  if (away) {
+    const start = rng.int(3, 9);
+    const change = rng.int(1, Math.min(3, start - 1));
+    return { start, change, away, now: start - change };
+  }
+  const start = rng.int(1, 6);
+  const change = rng.int(Math.max(1, 3 - start), Math.min(4, 10 - start));
+  return { start, change, away, now: start + change };
+}
+
+/** A level's stories: the last `plan.away` swam away, the others came; never the same start twice running. */
+export function firstStories(rng: Rng, plan: DuckPlan): FirstStory[] {
+  const out: FirstStory[] = [];
+  const awayFrom = plan.rounds - (plan.away ?? 0);
+  while (out.length < plan.rounds) {
+    const s = firstStory(rng, out.length >= awayFrom);
+    if (out.length && out[out.length - 1].start === s.start) continue;
+    out.push(s);
+  }
+  return out;
+}
+
+/** The guess played forwards: how many there would be now if `guess` were here first (0 or below: none left). */
+export const forwardCheck = (s: FirstStory, guess: number) => (s.away ? guess - s.change : guess + s.change);
+
+/** The sign for a guess played forwards: "4 + 3 = 7", or for a take-away guess that leaves none, no result to read. */
+export function forwardSentence(s: FirstStory, guess: number): string {
+  const m = forwardCheck(s, guess);
+  return m < 0 ? `${guess} − ${s.change}` : numberSentence(guess, s.change, s.away);
+}
+
+/** The sign before the answer: "? + 3" while the change happens, then "? + 3 = 8". */
+export const firstSign = (s: FirstStory, withNow: boolean) =>
+  `? ${s.away ? '−' : '+'} ${s.change}${withNow ? ` = ${s.now}` : ''}`;
+
+/**
+ * Where level 20's ducks sit (seats in `HIDING_SLOTS`). Came: the ribbon ducks take the first `change` seats and the ducks
+ * who were here first are revealed in the seats after them. Swam away: the `now` left ducks are revealed in the first seats
+ * and the leavers swim back for a moment into the seats after them.
+ */
+export function firstSeats(s: FirstStory): { shown: [number, number][]; revealed: [number, number][] } {
+  if (s.away) return { shown: HIDING_SLOTS.slice(s.now, s.start), revealed: HIDING_SLOTS.slice(0, s.now) };
+  return {
+    shown: HIDING_SLOTS.slice(0, s.change),
+    revealed: hidingRevealSlots({ visible: s.change, hidden: s.start, total: s.now }),
+  };
 }
 
 /** A doubles round: ducks on the left and on the right of the split bridge. */
@@ -259,6 +348,205 @@ export const firstFreeSeat = (taken: readonly number[]) => {
   return i;
 };
 
+/**
+ * Level 17's hiding places, relative to the pond's middle (a duck's feet): three rows, the middle one of five, every two at least
+ * 123 apart (130 across a row, 65 across and 105 down between rows), so a jitter of `PEEK_JITTER` keeps ducks over `DUCK_GAP`
+ * apart. Each holds a reed clump or a standing lily leaf; a duck may peek out from behind it.
+ */
+export const PEEK_SPOTS: [number, number][] = [
+  [-195, -90],
+  [-65, -90],
+  [65, -90],
+  [195, -90],
+  [-260, 15],
+  [-130, 15],
+  [0, 15],
+  [130, 15],
+  [260, 15],
+  [-195, 120],
+  [-65, 120],
+  [65, 120],
+  [195, 120],
+];
+export const PEEK_JITTER = 5;
+/** Level 17's pond is drawn taller, so its three rows of hiding places sit inside it. */
+export const PEEK_POND_RY = 186;
+/** A peeking duck's tap area: half the closest two ducks can be, so each stays its own (and over 100 across). */
+export const PEEK_HIT_R = 54;
+
+export type PeekCover = 'reeds' | 'leaf';
+
+/** A round of level 17: every hiding place, the ones a duck peeks from (in counting order), and what hides each. */
+export interface PeekPond {
+  /** All hiding places, jittered, with what stands there. */
+  spots: { at: [number, number]; cover: PeekCover }[];
+  /** Where the ducks peek from, in counting order (back row first, left to right). */
+  ducks: [number, number][];
+}
+
+/** Level 17's counts: `min` to `max`, never the same twice running; the first is at most six, a gentle start. */
+export function peekCounts(rng: Rng, plan: DuckPlan): number[] {
+  const out: number[] = [];
+  while (out.length < plan.rounds) {
+    const n = rng.int(plan.min, out.length ? plan.max : Math.min(plan.max, 6));
+    if (n !== out.at(-1)) out.push(n);
+  }
+  return out;
+}
+
+/** Deal a level 17 pond of `n` peekers (at most one per hiding place). */
+export function peekPond(rng: Rng, n: number): PeekPond {
+  const count = Math.max(0, Math.min(PEEK_SPOTS.length, Math.floor(n)));
+  const spots = PEEK_SPOTS.map(([x, y]) => ({
+    at: [x + rng.int(-PEEK_JITTER, PEEK_JITTER), y + rng.int(-PEEK_JITTER, PEEK_JITTER)] as [number, number],
+    cover: (rng.chance(0.5) ? 'reeds' : 'leaf') as PeekCover,
+  }));
+  const taken = rng.shuffle(spots.map((_, i) => i)).slice(0, count);
+  return { spots, ducks: countingOrder(taken.map((i) => spots[i].at)) };
+}
+
+/** "A few, or lots?": only a prompt to look before counting; either choice is welcome, and the bot picks the nearer. */
+export type PeekGuess = 'few' | 'lots';
+export const peekGuessFor = (n: number): PeekGuess => (n <= 5 ? 'few' : 'lots');
+
+/**
+ * Level 17: she taps duck `i`. A duck not yet ringed is ringed and the voice says the new ring count; a ringed one is never
+ * counted twice (`say` null). The ring count is always the number said last.
+ */
+export function ringDuck(rung: readonly number[], i: number): { rung: number[]; say: number | null } {
+  if (rung.includes(i)) return { rung: [...rung], say: null };
+  const next = [...rung, i];
+  return { rung: next, say: next.length };
+}
+
+/** Level 17: the ducks still to count (indexes in counting order), which glow after two misses. */
+export const unringed = (total: number, rung: readonly number[]) =>
+  Array.from({ length: total }, (_, i) => i).filter((i) => !rung.includes(i));
+
+/**
+ * What a capable child touches next at level 17: the guess first (the nearer one), then each duck not yet ringed in counting
+ * order, then the pad with the answer.
+ */
+export function peekMove(
+  total: number,
+  guessed: boolean,
+  rung: readonly number[],
+  pads: readonly number[],
+  answer: number,
+): { guess: PeekGuess } | { duck: number } | { pad: number } | null {
+  if (!guessed) return { guess: peekGuessFor(total) };
+  const next = unringed(total, rung)[0];
+  if (next !== undefined) return { duck: next };
+  const pad = pads.indexOf(answer);
+  return pad >= 0 ? { pad } : null;
+}
+
+/** Level 18: which side has more ducks, or the same. */
+export type CompareAnswer = 'left' | 'right' | 'same';
+
+/** A round of level 18: the ducks on each side of the bridge, and whether they start scattered over their side's seats. */
+export interface CompareRound {
+  left: number;
+  right: number;
+  /** Scattered: each duck takes a random seat on its side, so the shapes do not line up until the ducks pair up. */
+  scatter: boolean;
+}
+
+export const compareAnswer = (r: Pick<CompareRound, 'left' | 'right'>): CompareAnswer =>
+  r.left === r.right ? 'same' : r.left > r.right ? 'left' : 'right';
+
+/** The first round of level 18: four against six, already paired up, a gentle start. */
+export const COMPARE_FIRST: [number, number] = [4, 6];
+/** Level 18: the rounds from this one on start scattered. */
+export const COMPARE_SCATTER_FROM = 2;
+
+/**
+ * Level 18's rounds: each side `min`–`max` ducks; unequal sides differ by one to four; "the same" in at most one round, never
+ * the first (it has a pair of 2 or more); never three of the same answer running (so the bigger side is not always one side).
+ */
+export function compareRounds(rng: Rng, plan: DuckPlan): CompareRound[] {
+  const sameAt = plan.rounds > 1 && rng.chance(0.6) ? rng.int(1, plan.rounds - 1) : -1;
+  const answers: CompareAnswer[] = [];
+  for (let i = 0; i < plan.rounds; i++) {
+    if (i === sameAt) {
+      answers.push('same');
+      continue;
+    }
+    let a: CompareAnswer = rng.chance(0.5) ? 'left' : 'right';
+    if (answers.length >= 2 && answers.at(-1) === a && answers.at(-2) === a)
+      a = a === 'left' ? 'right' : 'left';
+    answers.push(a);
+  }
+  // A forced "same" could still finish a run of three: swap the side of the round before it.
+  for (let i = 2; i < answers.length; i++)
+    if (answers[i] === answers[i - 1] && answers[i] === answers[i - 2])
+      answers[i - 1] = answers[i] === 'left' ? 'right' : 'left';
+  return answers.map((answer, i) => {
+    const scatter = i >= COMPARE_SCATTER_FROM;
+    if (answer === 'same') {
+      const n = rng.int(Math.max(2, plan.min), plan.max);
+      return { left: n, right: n, scatter };
+    }
+    let [small, big] = COMPARE_FIRST;
+    if (i > 0) {
+      const d = rng.int(1, Math.min(4, plan.max - plan.min));
+      small = rng.int(plan.min, plan.max - d);
+      big = small + d;
+    }
+    return answer === 'left' ? { left: big, right: small, scatter } : { left: small, right: big, scatter };
+  });
+}
+
+/** Level 18's seats: three across a side, four rows, smaller ducks on a taller pond, so ten fit a side on an upright phone. */
+export const COMPARE_PER_ROW = 3;
+export const COMPARE_ROWS = [-74, -8, 58, 124] as const;
+/** The size of a twenty-seat duck (`FRAME_SCALE`) and its column gap (`FRAME_GAP`), which are declared further down. */
+export const COMPARE_SCALE = 0.68;
+export const COMPARE_GAP = 80;
+export const COMPARE_POND_RY = 190;
+/** The farthest a scattered duck strays from its seat, across and down. */
+export const COMPARE_JITTER = 8;
+
+/**
+ * Level 18: `n` seats on one side of the bridge (`sign` −1 left, 1 right), filled outward from the bridge, the top row first.
+ * The two sides are mirror images, so the duck in left seat `i` and the one in right seat `i` are a pair.
+ */
+export function compareSide(n: number, sign: -1 | 1): [number, number][] {
+  const count = Math.max(0, Math.min(COMPARE_PER_ROW * COMPARE_ROWS.length, Math.floor(n)));
+  return Array.from({ length: count }, (_, i): [number, number] => [
+    sign * (SPLIT_BRIDGE_HALF + DUCK_GAP / 2 + (i % COMPARE_PER_ROW) * COMPARE_GAP),
+    COMPARE_ROWS[Math.floor(i / COMPARE_PER_ROW)],
+  ]);
+}
+
+/** Level 18: where a side's ducks start. Lined up, the filled seats; scattered, a random choice of the side's twelve, jittered. */
+export function compareStart(rng: Rng, n: number, sign: -1 | 1, scatter: boolean): [number, number][] {
+  if (!scatter) return compareSide(n, sign);
+  const all = compareSide(COMPARE_PER_ROW * COMPARE_ROWS.length, sign);
+  return rng
+    .shuffle(all.map((_, i) => i))
+    .slice(0, Math.max(0, Math.min(all.length, Math.floor(n))))
+    .map((i) => [
+      all[i][0] + rng.int(-COMPARE_JITTER, COMPARE_JITTER),
+      all[i][1] + rng.int(-COMPARE_JITTER, COMPARE_JITTER),
+    ]);
+}
+
+/** Level 18: the pairs across the bridge (seat indexes, one per side) and the spare ducks, on the side with more. */
+export function comparePairs(
+  left: number,
+  right: number,
+): { pairs: number; spare: { side: 'left' | 'right'; seats: number[] } | null } {
+  const pairs = Math.min(left, right);
+  if (left === right) return { pairs, spare: null };
+  const side = left > right ? 'left' : 'right';
+  const most = Math.max(left, right);
+  return { pairs, spare: { side, seats: Array.from({ length: most - pairs }, (_, i) => pairs + i) } };
+}
+
+/** What a capable child taps at level 18: the side with more, or "the same". */
+export const compareMove = (r: Pick<CompareRound, 'left' | 'right'>): CompareAnswer => compareAnswer(r);
+
 /** Make-ten rounds: how many ducks start in the pond, never the same twice running. */
 export function tenStarts(rng: Rng, plan: DuckPlan): number[] {
   const out: number[] = [];
@@ -349,6 +637,9 @@ export function story(rng: Rng, plan: DuckPlan, allSwimAway = false): PondStory 
   const b = rng.int(1, Math.min(plan.max - a, 4));
   return { a, b, away, answer: a + b };
 }
+
+/** The pet's lesson's adding stories (level 8): fixed, small, and within the level's five, so the lesson is the same every time. */
+export const lessonStory = (a: number, b: number): PondStory => ({ a, b, away: false, answer: a + b });
 
 /**
  * Where a story's ducks sit. A taking-away story deals its layout for the `a` ducks that start (dice included); an adding
@@ -513,6 +804,38 @@ const DICE: [number, number][][] = [
 const rowsSlots = (n: number): [number, number][] =>
   Array.from({ length: n }, (_, i) => [((i % 5) - 2) * 120, ROW_Y[Math.floor(i / 5)]]);
 
+export type PairsAnswer = 'even' | 'odd';
+
+export const pairsAnswer = (n: number): PairsAnswer => (n % 2 === 0 ? 'even' : 'odd');
+
+// After the first even example, these orders give two or three of each answer and never three alike in a row.
+const PAIRS_ORDERS = [
+  ['odd', 'even', 'odd', 'even'],
+  ['odd', 'even', 'even', 'odd'],
+  ['even', 'odd', 'even', 'odd'],
+  ['even', 'odd', 'odd', 'even'],
+  ['odd', 'odd', 'even', 'even'],
+  ['odd', 'even', 'odd', 'odd'],
+  ['odd', 'odd', 'even', 'odd'],
+] as const;
+
+export function pairsCounts(rng: Rng, plan: DuckPlan): number[] {
+  const counts = [4];
+  const choices = Array.from({ length: plan.max - plan.min + 1 }, (_, i) => i + plan.min);
+  const order = rng.pick(PAIRS_ORDERS);
+  for (const answer of order.slice(0, plan.rounds - 1)) {
+    const previous = counts[counts.length - 1];
+    counts.push(rng.pick(choices.filter((n) => n !== previous && pairsAnswer(n) === answer)));
+  }
+  return counts;
+}
+
+// Reuse the existing two-row pond, filling the top and bottom of each column before the next.
+const PAIR_SEATS = rowsSlots(10);
+export const pairSeat = (i: number): [number, number] => PAIR_SEATS[Math.floor(i / 2) + (i % 2) * 5];
+export const loneDuck = (n: number) => (pairsAnswer(n) === 'odd' ? n - 1 : null);
+export const pairsMove = (bank: number, answer: PairsAnswer) => (bank > 0 ? 'duck' : answer);
+
 /** Where a scattered duck may sit: inside the pond, clear of its edge (a duck is about 130 wide). */
 export const inScatterArea = ([x, y]: [number, number]) => (x / 320) ** 2 + ((y - 18) / 80) ** 2 <= 1;
 
@@ -615,6 +938,14 @@ export function bankSpot(v: PondView, i: number, n: number): { x: number; y: num
     x: (v.w + GUIDE_CORNER_W) / 2 + (col - (inRow - 1) / 2) * BANK_ROW_PITCH,
     y: v.h - 34 - row * BANK_ROW_PITCH,
   };
+}
+
+// Five targets fit side by side even with the upright guide in its corner.
+export function pairsBankSpot(v: PondView, i: number, n: number) {
+  const row = Math.floor(i / 5);
+  const count = row === 0 ? Math.min(n, 5) : n - 5;
+  const center = (v.w + (v.upright ? GUIDE_CORNER_W : 0)) / 2;
+  return { x: center + ((i % 5) - (count - 1) / 2) * 116, y: v.h - 32 - row * 116 };
 }
 
 /** A waiting duck's tap area as a box: its middle and size. */
@@ -726,6 +1057,7 @@ export function splitSeats(left: number, right: number): Seating {
 
 /** The answer pad: its radius, and the dots' size, spacing and first row's height (the numeral sits above them). */
 export const PAD_R = 62;
+export const PAIR_BUTTON_R = 70;
 export const PAD_DOT_R = 6;
 export const PAD_DOT_GAP = 17;
 export const PAD_DOT_Y = 18;
@@ -740,3 +1072,11 @@ export const dotRows = (n: number, gap: number): [number, number][] =>
 
 /** Historical sticker draw, kept apart from round content. */
 export const stickerDucks = (rng: Rng) => rng.int(1, 3);
+
+/**
+ * The levels that open with the pet's lesson (docs/definitions/pet-lessons.md): Count along (1), where lap and toddler
+ * first count ducks and the pet shows one swimming in, and level 8, where counting turns into adding.
+ */
+export const ALONG_LESSON_LEVEL = 1;
+export const ADD_LESSON_LEVEL = 8;
+export const LESSON_LEVELS = [ALONG_LESSON_LEVEL, ADD_LESSON_LEVEL] as const;

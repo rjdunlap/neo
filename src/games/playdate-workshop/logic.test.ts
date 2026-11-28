@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
-import { computeView } from '../../engine/view';
+import { computeView, NO_INSETS } from '../../engine/view';
+import { UPRIGHT_VIEWS, uprightProblems } from '../upright-check';
 import {
   accepts,
   other,
@@ -445,6 +446,9 @@ describe('layout', () => {
     ['portrait', computeView(768, 1024)],
     ['phone', computeView(844, 390)],
     ['phone with insets', computeView(844, 390, { top: 0, right: 47, bottom: 21, left: 47 })],
+    // Upright on a phone (docs/definitions/phone-portrait.md): the stacked plan.
+    ...Object.entries(UPRIGHT_VIEWS).map(([k, v]) => [`upright ${k}`, v] as const),
+    ['upright short', computeView(375, 601, NO_INSETS, true)],
   ] as const;
 
   const asks: { name: string; ask: Parameters<typeof workshopLayout>[1]; make: boolean }[] = [
@@ -476,6 +480,14 @@ describe('layout', () => {
             for (let j = i + 1; j < ts.length; j++)
               expect(gapBetween(t, ts[j]), `${tag} vs #${j}`).toBeGreaterThanOrEqual(30);
           });
+          if (v.upright)
+            expect(
+              uprightProblems(
+                v,
+                ts.map((t, i) => ({ what: `#${i}`, x: t.x + t.w / 2, y: t.y + t.h / 2, w: t.w, h: t.h })),
+              ),
+              `${vn} ${name} done=${done}`,
+            ).toEqual([]);
         }
         for (const c of l!.cards) {
           expect(c.w).toBeGreaterThanOrEqual(280);
@@ -655,7 +667,12 @@ describe('level 6, ask first', () => {
   });
 
   it('the Ask button sits clear of the bubbles, cards and corners for either friend, at every view', () => {
-    for (const v of [computeView(1024, 768), computeView(768, 1024), computeView(844, 390)])
+    for (const v of [
+      computeView(1024, 768),
+      computeView(768, 1024),
+      computeView(844, 390),
+      ...Object.values(UPRIGHT_VIEWS),
+    ])
       for (const unspoken of OWNS) {
         const l = workshopLayout(v, { level: 6, phase: 'plan', cards: 4, unspoken })!;
         expect(l.ask).not.toBeNull();

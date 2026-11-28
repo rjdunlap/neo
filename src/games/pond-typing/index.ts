@@ -497,6 +497,7 @@ export const pondTyping: GameModule = {
   skills: ['letters'],
   bands: ['school'],
   levels: (b) => rangeFor(LEVELS, b),
+  upright: true,
   describeLevel: describeTypingLevel,
   inputs: ['controller'],
   typing: true,

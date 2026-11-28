@@ -9,8 +9,11 @@ import {
   deadEnds,
   emptyBed,
   FLOWER_NAMES,
+  balancedBeds,
   hintFor,
   isFull,
+  kindsOf,
+  LEVELS,
   isSolved,
   makeBeds,
   makePuzzle,
@@ -248,14 +251,14 @@ describe('Garden Rows', () => {
       const seen = new Set<number>();
       for (let seed = 1; seed <= 50; seed++) {
         const { kinds, start, solution } = makePuzzle(plan, new Rng(seed));
-        expect(kinds, `${plan.name} #${seed}`).toHaveLength(plan.size);
-        expect(new Set(kinds).size).toBe(plan.size);
+        expect(kinds, `${plan.name} #${seed}`).toHaveLength(kindsOf(plan));
+        expect(new Set(kinds).size).toBe(kindsOf(plan));
         expect([...kinds].sort((a, b) => a - b)).toEqual(kinds);
         for (const k of kinds) expect(k >= 0 && k < FLOWER_NAMES.length).toBe(true);
         kinds.forEach((k) => seen.add(k));
-        // The bed itself holds flowers 0 to size - 1, which the kinds name.
+        // The bed itself holds flowers 0 to kinds - 1, which the kinds name.
         for (const v of [...start.flat(), ...solution.flat()])
-          if (v !== null) expect(v >= 0 && v < plan.size).toBe(true);
+          if (v !== null) expect(v >= 0 && v < kindsOf(plan)).toBe(true);
       }
       // Across 50 seeds every one of the five flowers turns up, even on a 3 by 3 bed.
       expect(seen.size, plan.name).toBe(FLOWER_NAMES.length);
@@ -568,6 +571,174 @@ describe('Garden Rows', () => {
             flower: solution[0][gap],
           });
         }
+    });
+  });
+
+  describe('Two-flower beds (level 12)', () => {
+    const PAIRS = planFor(12);
+    const counts = (line: (number | null)[]) => [0, 1].map((f) => line.filter((v) => v === f).length);
+    const lines = (bed: Bed) => [...bed, ...bed[0].map((_, c) => bed.map((row) => row[c]))];
+
+    it('is appended after the bee as school’s last step, with the earlier plans and bands unchanged', () => {
+      expect(PLANS).toHaveLength(12);
+      expect(PAIRS).toMatchObject({ size: 4, kinds: 2, rule: 'pairs', blanks: 8, beds: 2 });
+      expect(kindsOf(PAIRS)).toBe(2);
+      for (const plan of PLANS.slice(0, 11)) expect(kindsOf(plan)).toBe(plan.size);
+      expect(LEVELS.school).toEqual({ min: 3, max: 12, order: [3, 4, 5, 6, 7, 8, 9, 11, 12] });
+      expect(LEVELS.prek).toEqual({ min: 1, max: 3 });
+      expect(LEVELS.preschool).toEqual({ min: 1, max: 10, order: [10, 1] });
+    });
+
+    it('draws from the 90 balanced beds, and more than one of them turns up', () => {
+      expect(balancedBeds(4)).toHaveLength(90);
+      const seen = new Set<string>();
+      for (let seed = 1; seed <= 300; seed++) {
+        const bed = fullBed(4, 'pairs', new Rng(seed));
+        for (const line of lines(bed)) expect(counts(line)).toEqual([2, 2]);
+        seen.add(JSON.stringify(bed));
+      }
+      expect(seen.size).toBeGreaterThan(20);
+    });
+
+    it('makes beds of 8 empty spots with one way to finish, and every pair of flowers turns up', () => {
+      const pairs = new Set<string>();
+      for (let seed = 1; seed <= 300; seed++) {
+        const beds = makeBeds(PAIRS, new Rng(seed));
+        expect(beds).toHaveLength(2);
+        expect(JSON.stringify(makeBeds(PAIRS, new Rng(seed)))).toBe(JSON.stringify(beds));
+        for (const { start, solution, kinds } of beds) {
+          expect(start.flat().filter((v) => v === null)).toHaveLength(8);
+          expect(countSolutions(start, 'pairs')).toBe(1);
+          expect(solve(start, 'pairs')).toEqual(solution);
+          expect(isSolved(solution, 'pairs')).toBe(true);
+          expect(kinds).toHaveLength(2);
+          expect(kinds[0]).toBeLessThan(kinds[1]);
+          pairs.add(kinds.join());
+        }
+      }
+      expect(pairs.size).toBe(10);
+    });
+
+    it('line counting alone finishes every bed', () => {
+      for (let seed = 1; seed <= 300; seed++)
+        for (const { start, solution } of makeBeds(PAIRS, new Rng(seed))) {
+          const bed = copyBed(start);
+          const spots = (i: number) =>
+            i < 4 ? [0, 1, 2, 3].map((c) => ({ r: i, c })) : [0, 1, 2, 3].map((r) => ({ r, c: i - 4 }));
+          for (let progress = true; progress;) {
+            progress = false;
+            for (let i = 0; i < 8; i++) {
+              const line = spots(i);
+              const [zeros, ones] = counts(line.map(({ r, c }) => bed[r][c]));
+              const fill = zeros === 2 ? 1 : ones === 2 ? 0 : null;
+              if (fill === null) continue;
+              for (const { r, c } of line)
+                if (bed[r][c] === null) {
+                  bed[r][c] = fill;
+                  progress = true;
+                }
+            }
+          }
+          expect(bed, `seed ${seed}`).toEqual(solution);
+        }
+    });
+
+    it('refuses a third of one flower in a row, then a column, naming the two already there', () => {
+      const bed: Bed = [
+        [0, 0, null, null],
+        [null, null, null, null],
+        [0, null, null, null],
+        [null, null, null, null],
+      ];
+      expect(candidates(bed, 'pairs', 0, 2)).toEqual([1]);
+      expect(clash(bed, 'pairs', 0, 2, 0)).toEqual({ by: 'row', r: 0, c: 0, also: { r: 0, c: 1 } });
+      expect(clash(bed, 'pairs', 0, 2, 1)).toBeNull();
+      // Column 0 holds two daisies (rows 0 and 2): row 1 col 0 is refused by its column.
+      expect(candidates(bed, 'pairs', 1, 0)).toEqual([1]);
+      expect(clash(bed, 'pairs', 1, 0, 0)).toEqual({ by: 'column', r: 0, c: 0, also: { r: 2, c: 0 } });
+      // Row 0 and column 0 both full of daisies at (0, 3)? Only the row is: row is named first when both are.
+      const both: Bed = [
+        [null, 0, 0, null],
+        [0, null, null, null],
+        [0, null, null, null],
+        [null, null, null, null],
+      ];
+      expect(clash(both, 'pairs', 0, 0, 0)?.by).toBe('row');
+      // One of each in a line accepts either flower.
+      const open: Bed = [
+        [0, 1, null, null],
+        [null, null, null, null],
+        [null, null, null, null],
+        [null, null, null, null],
+      ];
+      expect(candidates(open, 'pairs', 0, 2)).toEqual([0, 1]);
+    });
+
+    it('accepts a balanced bed and refuses a full bed with three of one flower in a line', () => {
+      const good = fullBed(4, 'pairs', new Rng(3));
+      expect(isSolved(good, 'pairs')).toBe(true);
+      const bad = copyBed(good);
+      const c = bad[0].indexOf(1);
+      bad[0][c] = 0;
+      expect(isSolved(bad, 'pairs')).toBe(false);
+    });
+
+    it('flags a spot whose row has two of one flower and whose column two of the other', () => {
+      const bed: Bed = [
+        [null, 0, 0, null],
+        [1, null, null, null],
+        [1, null, null, null],
+        [null, null, null, null],
+      ];
+      expect(candidates(bed, 'pairs', 0, 0)).toEqual([]);
+      expect(deadEnds(bed, 'pairs')).toContainEqual({ r: 0, c: 0 });
+    });
+
+    it('hints lead to the finished bed, and every planting hint is the only flower that fits there', () => {
+      let states = 0;
+      for (let seed = 1; states < 200; seed++) {
+        const rng = new Rng(seed * 7919);
+        const { start, solution } = makePuzzle(PAIRS, rng);
+        const given = givenOf(start);
+        const bed = copyBed(start);
+        // A random legal partial planting, sometimes with a flower that is not the solution's.
+        for (const { r, c } of rng
+          .shuffle(bed.flatMap((row, r) => row.flatMap((v, c) => (v === null ? [{ r, c }] : []))))
+          .slice(0, rng.int(0, 5))) {
+          const fits = candidates(bed, 'pairs', r, c);
+          if (fits.length) bed[r][c] = rng.pick(fits);
+        }
+        if (deadEnds(bed, 'pairs').length) continue;
+        states++;
+        let steps = 0;
+        while (!isSolved(bed, 'pairs')) {
+          expect(steps++, `seed ${seed}`).toBeLessThan(16);
+          const hint = hintFor(bed, given, solution, 'pairs')!;
+          expect(hint).not.toBeNull();
+          if (hint.kind === 'fix') bed[hint.r][hint.c] = null;
+          else {
+            expect(candidates(bed, 'pairs', hint.r, hint.c)).toEqual([hint.flower]);
+            bed[hint.r][hint.c] = hint.flower;
+          }
+        }
+      }
+    });
+
+    it('the ghost finger finishes a bed from its start', () => {
+      for (let seed = 1; seed <= 40; seed++) {
+        const { start, solution } = makePuzzle(PAIRS, new Rng(seed));
+        const given = givenOf(start);
+        const bed = copyBed(start);
+        for (let move = nextMove(bed, given, solution, 'pairs', 0); move;) {
+          if (move.lift) bed[move.r][move.c] = null;
+          else {
+            expect(clash(bed, 'pairs', move.r, move.c, move.flower)).toBeNull();
+            bed[move.r][move.c] = move.flower;
+          }
+          move = nextMove(bed, given, solution, 'pairs', 0);
+        }
+        expect(isSolved(bed, 'pairs')).toBe(true);
+      }
     });
   });
 });

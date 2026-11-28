@@ -708,3 +708,95 @@ function stepFrom(s: Square, line: Mirror, k: number): Square {
     ? riverSquare({ across: w.across, upDown: { n: k, side: w.upDown.side } })
     : riverSquare({ across: { n: k, side: w.across.side }, upDown: w.upDown });
 }
+
+/* Layout ------------------------------------------------------------------------------------------- */
+
+/** Level 9's squares are bigger: 120 units on screen. */
+export const LINE_SCALE = 1.2;
+/** Levels 10 and 11 put the sign above the map when the view has this much height to spare (portrait), else beside it. */
+export const RIVER_SIGN_ABOVE = 400;
+/** A card tile's size (level 6): a little bigger than a square, and small enough to sit beside the map in landscape. */
+export const TILE = 110;
+export const GAP = 12;
+/** An outline card on level 8. */
+export const OUTLINE = 150;
+
+export interface MapLayout {
+  /** The grid's top-left on the stage and its scale (a square is `CELL * scale` units). */
+  grid: { x: number; y: number };
+  scale: number;
+  /** The sign's centre. */
+  sign: { x: number; y: number };
+  /** Level 6's card (its centre; two tiles across, three rows down) and level 8's outline cards (the middle card's centre). */
+  card: { x: number; y: number };
+  outlines: { x: number; y: number };
+  /** Level 8's outline cards side by side (upright, below the map) instead of in a column beside it. */
+  outlineRow: boolean;
+}
+
+/** Room an upright map leaves for the sign above it, and for the guide's corner when nothing stands below it. */
+const UPRIGHT_SIGN_ROOM = 160;
+const UPRIGHT_GUIDE_ROOM = 180;
+
+/**
+ * Where the map, its sign and level 6's card or level 8's outline cards go (pure, so a test reads every level at every view).
+ * Sideways the map is centred right of the corner buttons with the card or outlines beside it. Upright (a phone held upright)
+ * the map grows to fill the width, its card or outline cards stand in a row below it, and the whole stack is centred in the
+ * tall screen between the sign and the guide, so the lower half is used instead of left empty.
+ */
+export function mapLayout(v: { w: number; h: number; upright?: true }, plan: MapPlan): MapLayout {
+  const n = plan.size;
+  const w = n * CELL;
+  const crossed = plan.mode === 'river' || plan.mode === 'mirror';
+  const cardW = TILE * 2 + GAP;
+  const cardH = TILE * 3 + GAP * 2;
+  if (v.upright && !crossed) {
+    const top = plan.mode === 'write' ? 40 : UPRIGHT_SIGN_ROOM;
+    const below = plan.mode === 'write' ? 34 + cardH : plan.mode === 'slide' ? 34 + OUTLINE : 0;
+    const bottom = v.h - (below ? 24 : UPRIGHT_GUIDE_ROOM);
+    // The paper reaches 90 left of the grid (the row headers) and 20 right; 80 above (the column headers) and 20 below.
+    const wide = (v.w - 40) / (w + 110);
+    const tall = (bottom - top - below) / (w + 100);
+    const scale = Math.max(1, Math.min(plan.mode === 'line' ? 1.6 : 1.3, wide, tall));
+    const stack = (w + 100) * scale + below;
+    const y0 = top + Math.max(0, (bottom - top - stack) / 2);
+    const grid = {
+      x: Math.round((v.w - (w + 110) * scale) / 2 + 90 * scale),
+      y: Math.round(y0 + 80 * scale),
+    };
+    const under = grid.y + w * scale + 20 * scale + 34;
+    return {
+      grid,
+      scale,
+      sign: { x: v.w / 2 + 40, y: plan.mode === 'clues' ? 75 : 50 },
+      card: { x: v.w / 2, y: under + cardH / 2 },
+      // Nudged right so the left card clears the guide in the corner.
+      outlines: { x: v.w / 2 + 24, y: under + OUTLINE / 2 },
+      outlineRow: true,
+    };
+  }
+  if (crossed) {
+    const above = v.h - w >= RIVER_SIGN_ABOVE;
+    const grid = above
+      ? { x: (v.w - w) / 2, y: Math.max(330, (v.h - w) / 2 + 60) }
+      : { x: v.w - w - 60, y: (v.h - w) / 2 };
+    const sign = above ? { x: v.w / 2, y: grid.y - 145 } : { x: Math.max(240, grid.x - 130), y: v.h / 2 };
+    return { grid, scale: 1, sign, card: sign, outlines: sign, outlineRow: false };
+  }
+  const scale = plan.mode === 'line' ? LINE_SCALE : 1;
+  const grid = {
+    x: Math.max(240, (v.w - w * scale) / 2 + 40 * scale),
+    y: Math.max(plan.mode === 'clues' ? 220 : 150, (v.h - w * scale) / 2 + 40 * scale),
+  };
+  const beside = plan.mode === 'write' ? cardW : plan.mode === 'slide' ? OUTLINE : 0;
+  if (beside) grid.x = Math.max(240, (v.w - (w + 34 + beside)) / 2);
+  const side = { x: grid.x + w + 34 + beside / 2, y: grid.y + w / 2 };
+  return {
+    grid,
+    scale,
+    sign: { x: v.w / 2 + 40, y: plan.mode === 'clues' ? 75 : 50 },
+    card: side,
+    outlines: side,
+    outlineRow: false,
+  };
+}

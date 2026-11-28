@@ -56,8 +56,29 @@ export const HOW_TO: GameHowTo = {
       to: 16,
       text: 'The ducks start on one side of the bridge. Tap a duck to send it across (tap it again to bring it back), then tap the green check to keep the split. Every new way earns a card in the row below: "3 and 2", "2 and 3", and so on.',
     },
+    {
+      from: 17,
+      to: 17,
+      text: 'Ducks peek out from reeds and lily leaves all over the pond. First tap "a few" (two dots) or "lots" (many dots); either is fine. Then tap each duck as you count: it waves, gets a ring and the number is said. Tap the lily pad with how many there are.',
+    },
+    {
+      from: 18,
+      to: 18,
+      text: 'The bridge splits the pond into two sides. Tap the side with more ducks, or the button with two matching sets of dots if both sides have the same. In the first round the ducks pair up across the bridge before the question, to show how.',
+    },
+    {
+      from: 19,
+      to: 19,
+      text: 'Tap each duck to line them up two by two. Tap the picture of two ducks if everyone has a partner, or one duck if a duck is left over.',
+    },
+    {
+      from: 20,
+      to: 20,
+      text: 'Some ducks are already under the bridge, unseen. More come with red ribbons (or some swim away), and the sign says how many there are now, such as ? + 2 = 5. Tap the lily pad with how many were here first.',
+    },
   ],
   finish: [
+    { from: 19, to: 19, text: 'The ducks take a swim when she finds whether every duck has a partner.' },
     { from: 13, to: 13, text: 'The round ends when five friends have swum in and everyone quacks.' },
     { from: 12, to: 12, text: 'The round ends when the ducks have come back and been counted.' },
     { from: 1, to: 2, text: 'The round ends when all the ducks are in the pond.' },
@@ -69,9 +90,31 @@ export const HOW_TO: GameHowTo = {
     },
     { from: 6, to: 11, text: 'The round ends when the answer is right.' },
     { from: 14, to: 15, text: 'The round ends when the answer is right.' },
+    { from: 17, to: 18, text: 'The round ends when the answer is right.' },
+    { from: 20, to: 20, text: 'The round ends when the answer is right.' },
     { from: 16, to: 16, text: 'The round ends when every way to share the ducks has a card.' },
   ],
   note: [
+    {
+      from: 19,
+      to: 19,
+      text: 'A wrong answer shows the pairs again and highlights a duck left over. After two tries, the right picture glows. In the last two questions the ducks arrive in pairs.',
+    },
+    {
+      from: 20,
+      to: 20,
+      text: 'A wrong pad plays her guess forwards: the sign writes 4 + 3 = 7 and the pet says "We need 8", so she sees why it does not fit. After two tries the right pad glows. The last two stories are about ducks who swam away. After a right answer the ducks who were here first paddle out and the sign shows the whole story.',
+    },
+    {
+      from: 18,
+      to: 18,
+      text: 'She compares by matching one to one, not by counting: on a wrong answer the ducks line up in pairs across the bridge, each pair gets a ring, and the ducks with no partner hop and glow. After two misses the right side (or the same button) glows. From the third question the ducks start scattered, so a longer-looking side is not always the bigger one.',
+    },
+    {
+      from: 17,
+      to: 17,
+      text: 'A ringed duck is never counted twice: tapping it again just quacks. A wrong pad counts the rings aloud and says whether ducks are still peeking; after two, the uncounted ducks glow.',
+    },
     {
       from: 13,
       to: 13,

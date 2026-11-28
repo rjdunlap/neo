@@ -49,6 +49,7 @@ import {
   type Backdrop,
   type BoardShape,
   type PegPlan,
+  boardPlace,
   type PegSpot,
   type Place,
 } from './logic';
@@ -440,9 +441,9 @@ class PegGarden implements Game {
   resize(v: View) {
     this.sea.width = v.w;
     this.sea.height = v.h;
-    const s = Math.min(1, (v.h - 60) / (BOARD.h + 30), (v.w - 220) / BOARD.w);
+    const { s, x, y } = boardPlace(v.w, v.h, !!v.upright);
     this.board.scale.set(s);
-    this.board.position.set(Math.max(180, (v.w - BOARD.w * s) / 2), (v.h - BOARD.h * s) / 2 + 10);
+    this.board.position.set(x, y);
     // The whole screen takes touches, the sea beside the board too (couch play takes none).
     if (!this.ctx.couch)
       this.touch.hitArea = new Rectangle(-this.board.x / s, -this.board.y / s, v.w / s, v.h / s);
@@ -564,6 +565,11 @@ class PegGarden implements Game {
    * whose pearl touches the buds still waiting), or, on the aiming levels, put a finger down by the launcher, swing it round
    * to the angle whose shot reaches the wanted flower, and lift.
    */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     if (this.ball || this.finished) return null;
     const mode = this.plan.mode;
@@ -1196,6 +1202,7 @@ export const pegGarden: GameModule = {
   challenge: 'hands',
   skills: ['cause-and-effect', 'tracking', 'counting', 'aiming'],
   bands: ['lap', 'toddler', 'preschool', 'prek'],
+  upright: true,
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
   music: STYLES.bubbles,

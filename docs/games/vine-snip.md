@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/vine-snip; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `vine-snip` · **Land:** Tinker Lab · **Ages:** lap–school · **Challenge:** hands · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `vine-snip` · **Land:** Tinker Lab · **Ages:** lap–school · **Challenge:** hands · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** cause-and-effect, patterns-of-motion, prediction, planning
 

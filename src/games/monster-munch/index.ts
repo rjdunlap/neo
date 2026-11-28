@@ -8,6 +8,7 @@ import { draggable, type DragHandle } from '../../engine/drag';
 import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
+import { lessonStyle } from '../../app/lesson';
 import { rangeFor } from '../../progress/difficulty';
 import { RoundButton } from '../../ui/buttons';
 import { label } from '../../ui/text';
@@ -27,6 +28,8 @@ import {
 import { munchLayout } from './layout';
 import {
   LEVELS,
+  lessonPasses,
+  shareTurn,
   canCallFriend,
   friendsReady,
   munchAnswer,
@@ -63,6 +66,9 @@ interface Snack {
   eatenBy: Monster | null;
 }
 
+/** Seconds of a quiet table in the sharing lesson before the next monster glows and the pet asks for it. */
+const LESSON_NUDGE = 6;
+
 class MonsterMunch implements Game {
   readonly plan: MunchPlan;
   readonly rounds: MunchRound[];
@@ -77,6 +83,15 @@ class MonsterMunch implements Game {
   /** The pads' ask, waiting behind `munch.fair` (U7 R4): said when the line ends, at her first pad tap, or by the guide. */
   private unasked: (() => void) | null = null;
   done = false;
+  /**
+   * Levels 3 and 7's lessons (docs/definitions/pet-lessons.md): `on` while one plays (no move is shown, nothing is counted),
+   * `queued` by "Show me how", `wait` while she deals the last pass of the sharing lesson (a quiet table glows the next monster).
+   */
+  private readonly lesson = {
+    on: false,
+    queued: false,
+    wait: null as { done: () => void; idle: number; glow: boolean } | null,
+  };
 
   private readonly background = new Graphics();
   private readonly tray = new Graphics();
@@ -144,7 +159,12 @@ class MonsterMunch implements Game {
   }
 
   start() {
-    this.deal();
+    if (this.ctx.lesson && !this.ctx.demo && this.hasLesson) void this.teach();
+    else this.deal();
+  }
+
+  private get hasLesson() {
+    return this.plan.mode === 'each' || this.plan.mode === 'share';
   }
 
   private instruct(id: LineId, vars?: LineVars) {
@@ -174,7 +194,8 @@ class MonsterMunch implements Game {
 
   // Setting up a round ------------------------------------------------------
 
-  private deal() {
+  /** Sets up the round's table; `quiet` leaves out its instruction (a lesson is about to play on it). */
+  private deal(quiet = false) {
     const r = this.current;
     const { ctx } = this;
     this.wrong = 0;
@@ -214,6 +235,8 @@ class MonsterMunch implements Game {
     if (r.start) this.prefeed(r.start);
     this.drawSign(r.want);
     this.resize(this.view);
+    this.busy = false;
+    if (quiet) return;
     switch (this.plan.mode) {
       case 'tap':
         void this.instruct('munch.tap');
@@ -389,6 +412,7 @@ class MonsterMunch implements Game {
       void this.ctx.say('munch.hm');
       return false;
     }
+    if (this.lesson.wait) return this.lessonDrop(monster, snack);
     const r = this.current;
     if (this.plan.mode === 'each' && monster.count(this.kind) >= r.want[this.kind]) {
       this.mistake(monster, 'munch.had');
@@ -484,6 +508,8 @@ class MonsterMunch implements Game {
     });
     const left = this.snacks.filter((s) => !s.eatenBy).length;
     if (this.lapFeed) this.bringNext();
+    // A lesson's bite is only a bite: the round's rules are not asked.
+    if (this.lesson.on) return;
     switch (this.plan.mode) {
       case 'tap':
       case 'big':
@@ -800,6 +826,142 @@ class MonsterMunch implements Game {
     return { kind: foodWord(this.current.kinds[this.asking === 'second' ? 1 : 0], 2) };
   }
 
+  // Lessons (levels 3 and 7) -----------------------------------------------------
+
+  /** The pause sheet's "Show me how": as soon as the table is waiting for her; the round's table is dealt again after it. */
+  showLesson() {
+    if (this.done || this.lesson.on || this.lesson.queued || !this.hasLesson) return;
+    this.lesson.queued = true;
+    void this.whenFree().then(() => {
+      if (!this.done && this.lesson.queued) void this.teach();
+    });
+  }
+
+  private async whenFree() {
+    while (this.busy) await this.ctx.tw.wait(0.2);
+  }
+
+  /**
+   * The pet steps forward and plays on the round's own table, then the table is dealt again for her. Level 3 (toddler, show):
+   * it gives each monster one cookie ("One for you, one for you!"), and they beam. Level 7 (share): pre-K (guided) watches the
+   * pet deal round and round, one for each monster, then deals the last round herself; school (explain) first hears why
+   * dealing round and round is fair, deals the last round after the pet, and hears it as a sum (six shared by two is three
+   * each). Nothing in it is a miss or a hint.
+   */
+  private async teach() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    this.clearPads();
+    this.unasked = null;
+    this.deal(true);
+    this.busy = true;
+    await this.ctx.tw.wait(0.8);
+    await this.ctx.teach?.(true);
+    if (this.plan.mode === 'each') await this.teachEach();
+    else await this.teachShare(lessonStyle(this.ctx.band) === 'explain');
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+    this.deal();
+  }
+
+  /** One cookie for each monster: the pet feeds them in turn while it says so. */
+  private async teachEach() {
+    const said = this.ctx.say('munchlesson.each');
+    for (const m of this.monsters) {
+      this.petFeed(m);
+      m.beam();
+      await this.ctx.tw.wait(0.7);
+    }
+    await said;
+    sfx.sparkle();
+    await this.ctx.say('munchlesson.everyone');
+  }
+
+  private async teachShare(explain: boolean) {
+    const r = this.current;
+    const each = r.want[this.kind];
+    const vars = {
+      n: each,
+      total: each * this.monsters.length,
+      m: this.monsters.length,
+      kind: foodWord(this.kind, 2),
+    };
+    await this.ctx.say(explain ? 'munchlesson.think' : 'munchlesson.watch');
+    for (let pass = 0; pass < lessonPasses(each); pass++) {
+      if (pass > 0) await this.ctx.say('munchlesson.again');
+      for (let k = 0; k < this.monsters.length; k++) {
+        this.petFeed(this.monsters[shareTurn(this.fedCounts())]);
+        await this.ctx.tw.wait(0.6);
+      }
+    }
+    await new Promise<void>((done) => {
+      this.lesson.wait = { done, idle: 0, glow: false };
+      this.busy = false;
+      void this.instruct(explain ? 'munchlesson.faded' : 'munchlesson.together');
+    });
+    this.lesson.wait = null;
+    this.busy = true;
+    this.glow.clear();
+    await this.ctx.tw.wait(0.6);
+    this.monsters.forEach((m) => m.beam(2));
+    sfx.sparkle();
+    this.ctx.pet.cheer();
+    await this.ctx.say('munchlesson.fair', vars);
+    if (explain) await this.ctx.say('munchlesson.why', vars);
+    await this.ctx.say('munchlesson.you');
+  }
+
+  private fedCounts() {
+    return this.monsters.map((m) => m.count(this.kind));
+  }
+
+  /** The pet gives the next food on the tray to a monster. */
+  private petFeed(m: Monster) {
+    const snack = this.snacks.find((s) => !s.eatenBy);
+    if (snack) this.feed(m, snack);
+  }
+
+  /** Her food in the sharing lesson: a monster with the fewest takes it; one with more says to give it to another. Never a miss. */
+  private lessonDrop(monster: Monster, snack: Snack): boolean {
+    const w = this.lesson.wait!;
+    w.idle = 0;
+    w.glow = false;
+    this.glow.clear();
+    const fed = this.fedCounts();
+    if (monster.count(this.kind) > Math.min(...fed)) {
+      monster.lean(this.monsters[shareTurn(fed)].x);
+      void this.ctx.say('munchlesson.fewer');
+      return false;
+    }
+    this.feed(monster, snack);
+    monster.beam();
+    if (!this.snacks.some((s) => !s.eatenBy)) {
+      this.busy = true;
+      w.done();
+    }
+    return true;
+  }
+
+  /** A quiet table while she shares: the monster whose turn it is glows and the pet asks for it. Never counted. */
+  private nudgeLesson(dt: number) {
+    const w = this.lesson.wait;
+    if (!w || this.busy) return;
+    if (w.glow) {
+      const m = this.monsters[shareTurn(this.fedCounts())];
+      const p = m.mouthPoint();
+      this.glow
+        .clear()
+        .circle(p.x, p.y + 30 * m.scale.y, 150 * m.scale.x)
+        .stroke({ width: 8, color: swatch.yellow.line });
+    }
+    w.idle += dt;
+    if (w.idle < LESSON_NUDGE) return;
+    w.idle = 0;
+    w.glow = true;
+    void this.ctx.say('munchlesson.nudge');
+  }
+
   // Rounds --------------------------------------------------------------------
 
   private async roundWon(id: LineId, vars: LineVars = {}, delay = 0.5) {
@@ -915,11 +1077,17 @@ class MonsterMunch implements Game {
     this.clock += dt;
     this.monsters.forEach((m) => m.update(dt));
     this.glow.alpha = 0.65 + 0.35 * Math.sin(this.clock * 4);
+    this.nudgeLesson(dt);
   }
 
   /** The ghost finger: tap or carry the foods the sign asks for, ring the bell, and tap the number that is right. */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
-    if (this.busy || this.done || !this.monsters.length) return null;
+    if (this.busy || this.done || this.lesson.on || !this.monsters.length) return null;
     // Wait for the foods and the answer pads to finish popping in.
     if (
       this.snacks.some((s) => !s.eatenBy && s.node.visible && s.node.scale.x < 0.95) ||
@@ -976,6 +1144,9 @@ export const monsterMunch: GameModule = {
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
   levels: (b) => rangeFor(LEVELS, b),
   entryLevels: [9, 10],
+  // Level 3 is the first one each (toddler), level 7 the first fair share (pre-K, school): the pet shows how
+  // (docs/definitions/pet-lessons.md).
+  lessons: [3, 7],
   describeLevel: (l) => munchPlan(l).name,
   music: STYLES.bubbles,
   coplayHint: 'Count each bite out loud with {name} as the monster munches.',

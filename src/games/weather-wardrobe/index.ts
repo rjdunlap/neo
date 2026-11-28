@@ -12,7 +12,7 @@ import { onTap } from '../../engine/input';
 import { Rng } from '../../engine/random';
 import { rangeFor } from '../../progress/difficulty';
 import { ease } from '../../engine/tween';
-import { spread, type View } from '../../engine/view';
+import type { View } from '../../engine/view';
 import { tile, WigglyIcon } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { WeatherFriends } from './friends';
@@ -42,6 +42,7 @@ import {
   type Outfit,
   type WardrobePlan,
   type Weather,
+  wardrobeTray,
 } from './logic';
 
 const line = (color: number, width = 6) => ({ width, color, join: 'round' as const, cap: 'round' as const });
@@ -251,6 +252,11 @@ class WeatherWardrobe implements Game {
   }
 
   /** The ghost finger on the how-to card: tap the sky to change the weather (free play), or the next thing that fits the weather. */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     if (this.done) return null;
     if (this.plan.mode === 'play') {
@@ -1002,30 +1008,35 @@ class WeatherWardrobe implements Game {
   resize(v: View) {
     this.view = v;
     this.drawWeather();
+    const T = wardrobeTray(v, Math.max(this.skyCards.length, this.options.length));
     this.pet.position.set(
       this.plan.mode === 'trip' ? v.w * 0.42 : v.w / 2,
-      v.h - (this.plan.mode === 'play' ? 70 : 178),
+      this.plan.mode === 'play' ? v.h - 70 : T.standY,
     );
-    this.suitcase.position.set(v.w * 0.7, v.h - 178);
+    this.suitcase.position.set(v.w * 0.7, T.standY);
     // The thermometer stands in the top corner beside the sky; the trip's forecast card sits at the top centre.
     if (this.plan.thermo) this.forecast.position.set(v.w - 80, 130);
     else this.forecast.position.set(v.w / 2, 90);
     this.tray.clear();
     if (this.plan.packLight || this.plan.thermo) this.layoutLightTrip(v);
     else if (this.options.length && this.changePhase !== 'remove') {
-      this.tray.roundRect(160, v.h - 160, v.w - 190, 148, 30).fill({ color: swatch.white.fill, alpha: 0.85 });
-      const xs = spread(this.options.length, 175, v.w - 40, 150);
+      const T = wardrobeTray(v, this.options.length);
+      this.tray
+        .roundRect(T.tray.x, T.tray.y, T.tray.w, T.tray.h, 30)
+        .fill({ color: swatch.white.fill, alpha: 0.85 });
       this.options.forEach((o, i) => {
         this.ctx.tw.kill(o.node);
-        o.node.position.set(xs[i], v.h - 86);
+        o.node.position.set(T.slots[i].x, T.slots[i].y);
       });
     }
     if (this.skyCards.length) {
-      this.tray.roundRect(160, v.h - 160, v.w - 190, 148, 30).fill({ color: swatch.white.fill, alpha: 0.85 });
-      const xs = spread(this.skyCards.length, 175, v.w - 40, 150);
+      const T = wardrobeTray(v, this.skyCards.length);
+      this.tray
+        .roundRect(T.tray.x, T.tray.y, T.tray.w, T.tray.h, 30)
+        .fill({ color: swatch.white.fill, alpha: 0.85 });
       this.skyCards.forEach((c, i) => {
         this.ctx.tw.kill(c.node);
-        c.node.position.set(xs[i], v.h - 86);
+        c.node.position.set(T.slots[i].x, T.slots[i].y);
       });
     }
     this.drawGlow();
@@ -1306,7 +1317,7 @@ export const weatherWardrobe: GameModule = {
   challenge: 'logic',
   skills: ['reasoning', 'vocabulary', 'everyday-life'],
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
-  uprightLevels: [12, 13],
+  upright: true,
   levels: (b) => rangeFor(LEVELS, b),
   entryLevels: [8, 9],
   describeLevel: (l) => wardrobePlan(l).name,

@@ -26,7 +26,12 @@ export type HopMode =
   | 'your-way'
   | 'tens'
   | 'hops'
-  | 'estimate';
+  | 'estimate'
+  | 'along'
+  | 'dots'
+  | 'missing'
+  | 'further'
+  | 'hundreds';
 
 /** Fraction Landings: the pads are quarter ticks, 0 to 2. */
 export const isFrac = (mode: HopMode) => mode === 'frac-hop' || mode === 'frac-match';
@@ -36,7 +41,8 @@ export const isFrac = (mode: HopMode) => mode === 'frac-hop' || mode === 'frac-m
 export const countsHops = (mode: HopMode) => mode === 'gap' || mode === 'count-up';
 
 /** The levels drawn by a scene of their own, with no lily pads: Big hops and little hops, and Where does it go?. */
-export const ownScene = (mode: HopMode) => mode === 'hops' || mode === 'estimate';
+export const ownScene = (mode: HopMode) =>
+  mode === 'hops' || mode === 'estimate' || mode === 'along' || mode === 'dots';
 
 export const splitsAtTen = (mode: HopMode) => mode === 'make-ten' || mode === 'back-ten';
 
@@ -132,16 +138,69 @@ export const PLANS: HopPlan[] = [
     questions: 4,
     name: 'Where does it go?: guess where a number sits on a line from 0 to 100, then place one on a line marked in tens',
   },
+  {
+    mode: 'along',
+    top: 5,
+    questions: 6,
+    name: 'Hop along: tap the pond and the frog hops pad by pad, 1 to 5, saying each number',
+  },
+  {
+    mode: 'dots',
+    top: 5,
+    questions: 5,
+    name: 'Hop to the dots: the sign shows dots, she taps the pad with that many, 1 to 5',
+  },
+  {
+    mode: 'missing',
+    top: 9,
+    questions: 5,
+    name: 'Which pad lost its number?: a leaf hides one numeral on a short run; choose its number card',
+  },
+  {
+    mode: 'further',
+    top: 8,
+    questions: 5,
+    name: 'Who is further along?: two frogs on the line; tap the one that has hopped further',
+  },
+  {
+    mode: 'hundreds',
+    top: 10,
+    stride: 100,
+    questions: 5,
+    name: 'Hops of a hundred: a line of hundreds to 1000; start at a number and hop 1 to 4 hundreds on or back',
+  },
 ];
 
-/** The number a pad shows and the frog says: its place on the line times the plan's stride. */
-export const padValue = (plan: HopPlan, n: number) => n * (plan.stride ?? 1);
+/**
+ * The number a pad shows and the frog says: its place on the line times the plan's stride. With a question whose start
+ * is off the pads (Hops of a hundred, 340), it is the pad's column for that question: the hundreds plus the offset.
+ */
+export const padValue = (plan: HopPlan, n: number, q?: Pick<HopQuestion, 'offset'>) =>
+  n * (plan.stride ?? 1) + (q?.offset ?? 0);
+
+/** Hop along (level 16): an entry below level 1, for lap and toddler. */
+export const ALONG_LEVEL = 16;
+/** Hop to the dots (level 17): the toddler's second entry, after Hop along. */
+export const DOTS_LEVEL = 17;
+/** Which pad lost its number? (level 18): pre-K's entry between levels 2 and 3. */
+export const MISSING_LEVEL = 18;
+/** Who is further along? (level 19): pre-K's second entry, after level 18. */
+export const FURTHER_LEVEL = 19;
+/** Hops of a hundred (level 20, G1): the grown-ups' level, after the school ladder's top levels. */
+export const HUNDREDS_LEVEL = 20;
 
 export const LEVELS: BandLevels = {
+  lap: { min: ALONG_LEVEL, max: ALONG_LEVEL },
+  toddler: { min: ALONG_LEVEL, max: DOTS_LEVEL },
   preschool: { min: 1, max: 2 },
-  prek: { min: 1, max: 4 },
-  school: { min: 3, max: PLANS.length },
+  prek: { min: 1, max: FURTHER_LEVEL, order: [1, 2, MISSING_LEVEL, FURTHER_LEVEL, 3, 4] },
+  // School holds the school ladder only: 16 to 19 are the younger bands', so the ceiling is a literal, not `PLANS.length`.
+  school: { min: 3, max: 15 },
+  grownup: { min: 13, max: HUNDREDS_LEVEL, order: [13, 14, 15, HUNDREDS_LEVEL] },
 };
+
+/** The easy levels with high IDs, appended above the ladder (`GameModule.entryLevels`). */
+export const ENTRY_LEVELS = [ALONG_LEVEL, DOTS_LEVEL, MISSING_LEVEL, FURTHER_LEVEL] as const;
 
 export const planFor = (level: number) => PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
 
@@ -174,6 +233,16 @@ export interface HopQuestion {
   smalls?: number;
   /** Where does it go?: an unscored guess on a bare line, or the counted placement on a line marked in tens. */
   place?: 'guess' | 'ticks';
+  /** Which pad lost its number?: how many pads the run shows (from `start`), and the three number cards in their order. */
+  run?: number;
+  cards?: number[];
+  /** Who is further along?: which frog (0 the green one, 1 the orange one) sits on `target`, the further pad; the other sits on `start`. */
+  ahead?: 0 | 1;
+  /**
+   * Hops of a hundred: the start's tens and ones (40 for 340), so pad `n`'s column answers `n × 100 + offset` and the
+   * frog stands on the 340 marker under the 300 pad. Left out (0) when the start is on a hundred.
+   */
+  offset?: number;
 }
 
 /** The answer a child gives: a pad, for 'gap' the number of hops, for Fraction Match the hops of the second size. */
@@ -189,6 +258,7 @@ export const GAP_CARDS = [1, 2, 3, 4, 5, 6];
  * answer is not on screen.
  */
 export function answerSlot(mode: HopMode, q: HopQuestion, lo: number, secondStage = false): number {
+  if (mode === 'missing') return q.cards!.indexOf(q.target);
   const card = countsHops(mode) || (mode === 'frac-match' && secondStage);
   const slot = card ? GAP_CARDS.indexOf(answerOf(mode, q)) : q.target - lo;
   return slot >= 0 && slot < (card ? GAP_CARDS.length : WINDOW) ? slot : -1;
@@ -293,8 +363,14 @@ export function makeQuestions(plan: HopPlan, rng: Rng): HopQuestion[] {
   if (plan.mode === 'count-up') return countUpQuestions(plan, rng);
   if (plan.mode === 'your-way') return yourWayQuestions(plan, rng);
   if (plan.mode === 'tens') return tensQuestions(plan, rng);
+  if (plan.mode === 'hundreds') return hundredsQuestions(plan, rng);
   if (plan.mode === 'hops') return hopsQuestions(plan, rng);
   if (plan.mode === 'estimate') return estimateQuestions(plan, rng);
+  // Hop along asks nothing: six free taps.
+  if (plan.mode === 'along') return [];
+  if (plan.mode === 'dots') return dotsQuestions(plan, rng);
+  if (plan.mode === 'missing') return missingQuestions(plan, rng);
+  if (plan.mode === 'further') return furtherQuestions(plan, rng);
   const out: HopQuestion[] = [];
   let frog = 0;
   for (let i = 0; i < plan.questions; i++) {
@@ -434,6 +510,48 @@ function tensQuestions(plan: HopPlan, rng: Rng): HopQuestion[] {
     if (out.some((q) => q.lo + WINDOW - 1 >= plan.top)) return out;
   }
 }
+
+/** Hops of a hundred: the authored first question, 340 + 300 (pads of a hundred, offset 40). */
+export const HUNDREDS_FIRST: HopQuestion = { start: 3, target: 6, hops: 3, lo: 0, offset: 40 };
+
+/**
+ * Hops of a hundred (level 20, G1), in pads of a hundred with the start's tens and ones as `offset`. The first is
+ * 340 + 300. The others start on a multiple of ten from 110 to 790, not on a hundred, and hop 1 to 4 hundreds on or
+ * back, landing on 10 to 990; two of the five go back. One of the last four starts on a hundred instead, its line slid
+ * to the end so 1000 is shown (and can be the landing). Never the same landing twice running.
+ */
+function hundredsQuestions(plan: HopPlan, rng: Rng): HopQuestion[] {
+  const backs = new Set(rng.shuffle([1, 2, 3, 4]).slice(0, TENS_BACKS));
+  const even = rng.int(1, 4);
+  const last = plan.top - (WINDOW - 1);
+  // Its window stops short of 1000, as every offset question's does: the 1000 pad's column would be past the line's end.
+  const out: HopQuestion[] = [{ ...HUNDREDS_FIRST, lo: windowFor(plan.top - 1, 3, 6, rng) }];
+  for (let i = 1; i < plan.questions; i++) {
+    for (;;) {
+      const back = backs.has(i);
+      const k = rng.int(1, 4);
+      let q: HopQuestion;
+      if (i === even) {
+        // On a hundred, with the whole of the slid line's 200 to 1000 to hop in.
+        const start = back ? rng.int(last + k, 7) : rng.int(last, Math.min(7, plan.top - k));
+        q = { start, target: start + (back ? -k : k), hops: back ? -k : k, lo: last };
+      } else {
+        const start = back ? rng.int(Math.max(1, k), 7) : rng.int(1, Math.min(7, plan.top - 1 - k));
+        const target = start + (back ? -k : k);
+        q = { start, target, hops: back ? -k : k, lo: 0, offset: rng.int(1, 9) * 10 };
+        q.lo = windowFor(plan.top - 1, start, target, rng);
+      }
+      // A different pad, so a different landing (the offset is under a hundred).
+      if (q.target === out[i - 1].target) continue;
+      out.push(q);
+      break;
+    }
+  }
+  return out;
+}
+
+/** Hops of a hundred's miss line: "one hop" or "3 hops". */
+export const hundredHops = (k: number) => (k === 1 ? 'one hop' : `${k} hops`);
 
 /** The open line's first question: the frog on 47, a flag on 72 (two big hops and five little ones). */
 export const HOPS_FIRST = { start: 47, hops: 25 };
@@ -589,7 +707,7 @@ export const stickerNumber = (rng: Rng) => rng.int(1, 9);
  * the fraction levels) keep counting "1, 2, 3".
  */
 export const saysNumbers = (mode: HopMode) =>
-  mode === 'add' || mode === 'back' || mode === 'big' || mode === 'tens';
+  mode === 'add' || mode === 'back' || mode === 'big' || mode === 'tens' || mode === 'hundreds';
 
 /** The numerals a counted hop says, in order: every pad after the start, ending on the target. */
 export function landingNumbers(start: number, target: number): number[] {
@@ -620,7 +738,7 @@ export function dotLayout(n: number): { x: number; y: number }[] {
  * Never on 0, the dot levels or the fraction line, where a pad is a quarter tick.
  */
 export const flowerOn = (mode: HopMode, n: number) =>
-  !showsDots(mode) && !isFrac(mode) && !ownScene(mode) && n > 0 && n % 5 === 0;
+  !showsDots(mode) && !isFrac(mode) && !ownScene(mode) && mode !== 'missing' && n > 0 && n % 5 === 0;
 
 /**
  * Scenes (dive slice 6): each round draws one place for the line. The lily pond, stepping stones in a brook, a flower path
@@ -636,6 +754,11 @@ export const sceneFor = (rng: Rng): HopScene => rng.pick(SCENES);
 /** A pad's step along the line, and its tap box: the step wide, 140 tall round its centre. */
 export const PAD_STEP = 104;
 export const PAD_HIT = { w: PAD_STEP, h: 140 };
+/**
+ * Hops of a hundred: the pad's tap box moved down to take in the offset marker under its numeral (top 46 over the pad's
+ * centre, the same 140 tall, so upright rows at their 140 pitch still tile without overlapping).
+ */
+export const HUNDREDS_HIT = { up: 46, h: PAD_HIT.h };
 /** A number card's tap box. */
 export const CARD_HIT = { w: 112, h: 116 };
 /** The sign's widest board (it widens to its sum) and its height. */
@@ -673,9 +796,11 @@ export function hopLayout(
   view: { w: number; h: number; upright?: true },
   mode: HopMode,
   corner = 200,
+  run = 0,
 ): HopLayout {
-  const usesCards = countsHops(mode) || splitsAtTen(mode) || mode === 'frac-match';
-  const n = usesCards ? GAP_CARDS.length : 0;
+  const usesCards = countsHops(mode) || splitsAtTen(mode) || mode === 'frac-match' || mode === 'missing';
+  const n = mode === 'missing' ? MISSING_CARDS : usesCards ? GAP_CARDS.length : 0;
+  if (mode === 'missing' && run > 0) return missingLayout(view, corner, run);
   if (view.upright && view.h > view.w * 1.1) {
     const cardsTop = view.h - (usesCards ? 248 : corner);
     const rowB = cardsTop - 24 - PAD_HIT.h / 2;
@@ -761,3 +886,285 @@ export function estimateLayout(view: { w: number; h: number; upright?: true }) {
     sign: { x: view.w / 2, y: upright ? 150 : 110 },
   };
 }
+
+// Hop along (level 16, entries slice 16): lap and toddler ----------------------------------------------
+
+/** Five pads, 1 to 5, and the bank (pad 0) left of pad 1. */
+export const ALONG_PADS = 5;
+/** Taps in a round: the sixth tap's hops end it. */
+export const ALONG_TAPS = 6;
+/** Pads sit this far apart, and every pad's own tap box is at least this square (bigger than the 100 floor on purpose). */
+export const ALONG_PITCH = 150;
+export const ALONG_HIT = 120;
+/** Upright, the second row (pads 4 and 5) sits this far below the first. */
+export const ALONG_ROW_GAP = 200;
+/** The pads the ghost finger taps, in order. */
+export const ALONG_BOT = [1, 3, 5, 2, 4, 5] as const;
+
+export interface AlongLayout {
+  /** The bank's centre (the frog's home), then pads 1 to 5: `spots[k]` is pad `k`. */
+  spots: { x: number; y: number }[];
+  /** The bank's own tap box, which takes a touch before the pond does. */
+  bank: Box;
+  /** The whole pond: a touch anywhere here goes to the nearest pad. */
+  pond: Box;
+}
+
+/**
+ * Where the bank and the five pads sit. In one row if the bank and five pads fit at the 150 pitch with a margin; otherwise
+ * (an upright phone, 768 wide) two rows reading like text: the bank and pads 1–3, then pads 4–5 under 1 and 2. The rows
+ * hang clear of the guide's bottom-left corner (`corner`).
+ */
+export function alongLayout(view: { w: number; h: number }, corner = 200, count = ALONG_PADS): AlongLayout {
+  const oneRow = view.w >= (count + 1) * ALONG_PITCH + 120;
+  const half = ALONG_PITCH / 2;
+  let spots: { x: number; y: number }[];
+  if (oneRow) {
+    const x0 = (view.w - count * ALONG_PITCH) / 2;
+    const y = view.h * 0.6;
+    spots = Array.from({ length: count + 1 }, (_, k) => ({ x: x0 + k * ALONG_PITCH, y }));
+  } else {
+    const x0 = (view.w - 3 * ALONG_PITCH) / 2;
+    const yB = Math.min(view.h * 0.5 + ALONG_ROW_GAP, view.h - corner - half);
+    const yA = yB - ALONG_ROW_GAP;
+    spots = Array.from({ length: count + 1 }, (_, k) =>
+      k <= 3 ? { x: x0 + k * ALONG_PITCH, y: yA } : { x: x0 + (k - 3) * ALONG_PITCH, y: yB },
+    );
+  }
+  const bank = { x: spots[0].x - half, y: spots[0].y - 90, w: ALONG_PITCH, h: 180 };
+  const top = Math.min(...spots.map((s) => s.y)) - 130;
+  const bottom = Math.max(...spots.map((s) => s.y)) + 130;
+  const pond = { x: 0, y: Math.max(0, top), w: view.w, h: Math.min(view.h, bottom) - Math.max(0, top) };
+  return { spots, bank, pond };
+}
+
+/** The five pads' centres, pad 1 first. */
+export const alongPads = (view: { w: number; h: number }) => alongLayout(view).spots.slice(1);
+
+/** The pad (1 to 5) nearest a touch; a tie goes to the lower pad, so every point has exactly one. */
+export function nearestPad(
+  point: { x: number; y: number },
+  pads: readonly { x: number; y: number }[],
+): number {
+  let best = 0;
+  let bestD = Infinity;
+  pads.forEach((p, i) => {
+    const d = (p.x - point.x) ** 2 + (p.y - point.y) ** 2;
+    if (d < bestD) {
+      best = i;
+      bestD = d;
+    }
+  });
+  return best + 1;
+}
+
+/** The pads a trip crosses, one hop each, in order, ending on `to` and never saying the start (0 is the bank). */
+export function alongRoute(from: number, to: number): number[] {
+  return landingNumbers(from, to);
+}
+
+/** The note a landing plays: `sfx.pop`'s step, rising with the pad; the bank (0) is the lowest. */
+export const alongNote = (pad: number) => 5 + pad;
+
+// Hop to the dots (level 17, entries slice 17): toddler ----------------------------------------------
+
+/** Questions 1 and 2 use the short line, pads 1 to 3; the rest use all five. */
+export const DOTS_SHORT = 2;
+export const DOTS_SHORT_PADS = 3;
+/** Each dot on the sign is this wide (the definition's floor is 36), and this far from the next, centre to centre. */
+export const SIGN_DOT_R = 20;
+export const SIGN_DOT_GAP = 52;
+
+/** How many pads question `i` (0-based) shows. */
+export const dotsPadsFor = (i: number) => (i < DOTS_SHORT ? DOTS_SHORT_PADS : ALONG_PADS);
+
+/**
+ * Five targets: 1 to 3 on the short line, then 1 to 5, never the previous question's number, and at least one 4 or 5 on
+ * the long line. The frog starts on the bank (0) every question.
+ */
+export function dotsQuestions(plan: HopPlan, rng: Rng): HopQuestion[] {
+  for (;;) {
+    const out: HopQuestion[] = [];
+    let last = 0;
+    for (let i = 0; i < plan.questions; i++) {
+      let target: number;
+      do target = rng.int(1, dotsPadsFor(i));
+      while (target === last);
+      last = target;
+      out.push({ start: 0, target, hops: target, lo: 0 });
+    }
+    if (out.slice(DOTS_SHORT).some((q) => q.target >= 4)) return out;
+  }
+}
+
+/** The sign's dots for `n`, in the pads' five-frame grouping (`dotLayout`) scaled up, relative to the sign's centre. */
+export const signDots = (n: number) =>
+  dotLayout(n).map((d) => ({ x: (d.x / DOT_GAP) * SIGN_DOT_GAP, y: (d.y / DOT_GAP) * SIGN_DOT_GAP }));
+
+/** The sign's box for the dot levels: centred at the top, clear of the pause button. */
+export function dotsSign(view: { w: number; h: number }) {
+  const w = 5 * SIGN_DOT_GAP + 60;
+  const h = 2 * SIGN_DOT_R + 48;
+  const y = view.h > view.w * 1.1 ? 150 : 110;
+  return { x: view.w / 2 - w / 2, y: y - h / 2, w, h };
+}
+
+/** The pads' own dots on the dot level: bigger than the main line's (radius about 10), on a row this far below a pad's centre. */
+export const PAD_DOT_SCALE = 1.6;
+export const PAD_DOT_Y = 100;
+/** Each pad's tap box: 140 wide, from 70 above its centre to 120 below, so it covers the pad, its numeral and its dots. */
+export const DOTS_HIT_W = 140;
+export const DOTS_HIT_UP = 70;
+export const DOTS_HIT_DOWN = 120;
+/** The water panel reaches this far below the lowest pad's centre, so the dot row sits inside it. */
+export const DOTS_PANEL_DOWN = 140;
+
+/** A pad's tap box on screen. */
+export const dotsPadBox = (s: { x: number; y: number }): Box => ({
+  x: s.x - DOTS_HIT_W / 2,
+  y: s.y - DOTS_HIT_UP,
+  w: DOTS_HIT_W,
+  h: DOTS_HIT_UP + DOTS_HIT_DOWN,
+});
+
+/** Where a pad's dots sit on screen: `dotLayout` scaled by `PAD_DOT_SCALE`, centred under the pad. */
+export const padDots = (n: number, s: { x: number; y: number }) =>
+  dotLayout(n).map((d) => ({ x: s.x + d.x * PAD_DOT_SCALE, y: s.y + PAD_DOT_Y + d.y * PAD_DOT_SCALE }));
+
+/** The water panel for the dot level: the pond's, reaching deeper under the lowest row. */
+export function dotsPanel(L: AlongLayout): Box {
+  const top = L.pond.y + 20;
+  const bottom = Math.max(...L.spots.map((s) => s.y)) + DOTS_PANEL_DOWN;
+  return { x: L.pond.x + 20, y: top, w: L.pond.w - 40, h: bottom - top };
+}
+
+/** A wrong pad on the dot level: the target is further along (forward) or back this way. */
+export const dotsMissLine = (target: number, tapped: number) =>
+  target > tapped ? 'hop.wrong.dots-forward' : 'hop.wrong.dots-back';
+
+// Which pad lost its number? (level 18, entries slice 18): pre-K ---------------------------------------
+
+/** The run's length, and the three number cards under it. */
+export const MISSING_RUN = { min: 4, max: 6 } as const;
+export const MISSING_CARDS = 3;
+
+/** The numbers a question's run shows, the hidden one included. */
+export const runNumbers = (q: Pick<HopQuestion, 'start' | 'run'>) =>
+  Array.from({ length: q.run! }, (_, i) => q.start + i);
+
+/** The numbers she can see on the run: every one but the number under the leaf. */
+export const shownOnRun = (q: HopQuestion) => runNumbers(q).filter((n) => n !== q.target);
+
+/**
+ * Five questions: a run of 4 to 6 pads starting at 0 to 4 and ending at most 9, one interior numeral hidden. Never the
+ * same run twice running, and the five hidden numbers are distinct. The cards are the answer, one of its two neighbours
+ * (both are on the run, so "the number next to it" is a real slip) and one other number 0 to 9 that is not an end of the
+ * run, shuffled.
+ */
+export function missingQuestions(plan: HopPlan, rng: Rng): HopQuestion[] {
+  const out: HopQuestion[] = [];
+  const hidden = new Set<number>();
+  for (let i = 0; i < plan.questions; i++) {
+    for (;;) {
+      const run = rng.int(MISSING_RUN.min, MISSING_RUN.max);
+      const start = rng.int(0, Math.min(4, plan.top - run + 1));
+      const target = start + rng.int(1, run - 2);
+      const prev = out[i - 1];
+      if (hidden.has(target) || (prev && prev.start === start && prev.run === run)) continue;
+      const neighbour = target + (rng.chance(0.5) ? 1 : -1);
+      const ends = [start, start + run - 1];
+      const others = Array.from({ length: 10 }, (_, k) => k).filter(
+        (k) => k !== target && k !== neighbour && !ends.includes(k),
+      );
+      const cards = rng.shuffle([target, neighbour, rng.pick(others)]);
+      out.push({ start, target, hops: target - start, lo: start, run, cards });
+      hidden.add(target);
+      break;
+    }
+  }
+  return out;
+}
+
+/**
+ * The run of pads centred in the view, the sign above it and the three cards below, clear of the guide's corner. Sideways
+ * the run is one row; upright a run of up to five is one row and a run of six folds into two rows of three.
+ */
+export function missingLayout(
+  view: { w: number; h: number; upright?: true },
+  corner: number,
+  run: number,
+): HopLayout {
+  const upright = view.h > view.w * 1.1;
+  const left = corner + 16 + CARD_HIT.w / 2;
+  const right = view.w - 24 - CARD_HIT.w / 2;
+  const mid = (left + right) / 2;
+  const cardY = view.h - (upright ? 150 : 90);
+  const cards = Array.from({ length: MISSING_CARDS }, (_, i) => ({ x: mid + (i - 1) * 124, y: cardY }));
+  const rows = upright && run > UPRIGHT_PAD_ROW ? [Math.ceil(run / 2), Math.floor(run / 2)] : [run];
+  const pitch = upright ? UPRIGHT_PAD_PITCH : PAD_STEP;
+  // The lower row's numerals (y + 44 on the pad) keep well clear of the cards.
+  const lowY = cardY - CARD_HIT.h / 2 - 40 - PAD_HIT.h / 2;
+  const rowGap = 200;
+  const pads: { x: number; y: number }[] = [];
+  rows.forEach((count, r) => {
+    const y = lowY - (rows.length - 1 - r) * rowGap;
+    const x0 = view.w / 2 - ((count - 1) * pitch) / 2;
+    for (let k = 0; k < count; k++) pads.push({ x: x0 + k * pitch, y });
+  });
+  // Hidden slots past the run sit on its last pad, so a stray position never lands off screen.
+  while (pads.length < WINDOW) pads.push({ ...pads[pads.length - 1] });
+  const topY = Math.min(...pads.map((p) => p.y));
+  const signY = Math.min(upright ? 150 : SIGN.y, topY - PAD_HIT.h / 2 - 130) - SIGN.h / 2;
+  const sign = { x: view.w / 2 - SIGN.w / 2, y: Math.max(16, signY), w: SIGN.w, h: SIGN.h };
+  return { pads, sign, cards };
+}
+
+// Who is further along? (level 19, entries slice 19): pre-K ---------------------------------------
+
+/** The first question every round asks, and how far apart the two frogs may sit. */
+export const FURTHER_FIRST = { start: 3, target: 7 } as const;
+export const FURTHER_APART = { min: 1, max: 6 } as const;
+/**
+ * A frog's tap box on this level: its pad's column, grown up over the frog so a tap on the frog or its pad answers. The
+ * box runs from `up` above the pad's centre to the bottom of the pad's own box.
+ */
+export const FURTHER_HIT = { w: PAD_STEP, h: PAD_HIT.h / 2 + 120, up: 120 } as const;
+
+/**
+ * Five questions: two frogs on different pads 1 to 8, 1 to 6 apart, `target` the further. The first is 3 and 7; one of the
+ * other four (seeded) has them one apart. Which frog is ahead is seeded, and the answer pad never repeats two running.
+ */
+export function furtherQuestions(plan: HopPlan, rng: Rng): HopQuestion[] {
+  const ask = (start: number, target: number): HopQuestion => ({
+    start,
+    target,
+    hops: target - start,
+    lo: 0,
+    ahead: rng.chance(0.5) ? 0 : 1,
+  });
+  const out = [ask(FURTHER_FIRST.start, FURTHER_FIRST.target)];
+  const close = rng.int(1, plan.questions - 1);
+  while (out.length < plan.questions) {
+    const prev = out[out.length - 1];
+    const apart = out.length === close ? 1 : rng.int(FURTHER_APART.min, FURTHER_APART.max);
+    const start = rng.int(1, plan.top - apart);
+    const target = start + apart;
+    if (target === prev.target) continue;
+    out.push(ask(start, target));
+  }
+  return out;
+}
+
+/**
+ * The levels that open with the pet's lesson (docs/definitions/pet-lessons.md): Hop along (16, lap and toddler), where
+ * the pet taps the pond once and the frog hops, and the first adding level (3, pre-K and school), where hopping on along
+ * the line is adding.
+ */
+export const ADD_LESSON_LEVEL = 3;
+export const LESSON_LEVELS = [ALONG_LEVEL, ADD_LESSON_LEVEL] as const;
+/** Hop along's lesson: the pad the pet's one tap sends the frog to. */
+export const ALONG_LESSON_PAD = 3;
+/** Level 3's lesson: the pet's worked example, then the one she hops with it (guided) or finishes (explain). */
+export const ADD_LESSON = { watch: { start: 2, hops: 3 }, together: { start: 4, hops: 2 } } as const;
+/** "1 hop", "3 hops". */
+export const hopsSaid = (n: number) => `${n} ${n === 1 ? 'hop' : 'hops'}`;

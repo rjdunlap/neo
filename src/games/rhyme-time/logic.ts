@@ -1,5 +1,6 @@
 import type { Rng } from '../../engine/random';
-import type { BandLevels } from '../../progress/difficulty';
+import { levelsInOrder, rangeFor, type BandLevels } from '../../progress/difficulty';
+import type { Band } from '../../progress/bands';
 import { spread } from '../../engine/view';
 
 /**
@@ -167,6 +168,20 @@ export const SCENES: readonly Scene[] = [
 ];
 
 export const sceneFor = (place: string) => SCENES.find((s) => s.place === place)!;
+
+/**
+ * The pet's lesson (docs/definitions/pet-lessons.md) opens the level each band starts on: 9 (preschool), 1 (pre-K) and
+ * 2 (school). Its two boards are the same every time and fit both of the game's tap boards (a silly-pairs place, or the
+ * bubble): the pet tries truck with cat and duck, then she finds the rhyme for log among bee and frog.
+ */
+export const LESSONS: readonly number[] = [9, 1, 2];
+export const LESSON_BOARDS = [
+  { prompt: 'truck', words: ['cat', 'duck'] },
+  { prompt: 'log', words: ['bee', 'frog'] },
+] as const;
+
+/** The level a band starts on: where its lesson opens a round by itself. */
+export const opensBand = (band: Band, level: number) => levelsInOrder(rangeFor(LEVELS, band))[0] === level;
 
 /** A round of scenes, each a different place; the rider and one picture from each of two other families, none rhyming with the place or each other. */
 function makeScenes(plan: RhymePlan, rng: Rng): RhymeQuestion[] {

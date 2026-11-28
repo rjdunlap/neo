@@ -56,6 +56,8 @@ import {
   STAR,
   wrongTouches,
   DUCK_AT,
+  RIM_W,
+  tubTopFor,
   DUCK_HIT,
   FoamTrail,
   TOY_AT,
@@ -354,7 +356,7 @@ class SplishSplash implements Game {
     this.wall.height = v.h;
     this.scrubZone.hitArea = new Rectangle(0, 0, v.w, v.h);
     const cx = v.w / 2;
-    const tubTop = v.h * 0.66;
+    const tubTop = tubTopFor(v.h);
     drawRoom(this.backdrop.clear(), this.room, v.w, v.h, tubTop);
     const tub = TUBS[this.room];
 
@@ -369,7 +371,7 @@ class SplishSplash implements Game {
     t.roundRect(cx - 280, tubTop - 14, 560, 180, 70)
       .fill(tub.fill)
       .stroke({ width: 6, color: tub.line });
-    t.roundRect(cx - 296, tubTop - 22, 592, 32, 16)
+    t.roundRect(cx - RIM_W / 2, tubTop - 22, RIM_W, 32, 16)
       .fill(tub.fill)
       .stroke({ width: 6, color: tub.line });
     t.roundRect(cx - 250, tubTop + 40, 500, 10, 5).fill({ color: swatch.blue.light, alpha: 0.7 });
@@ -419,6 +421,11 @@ class SplishSplash implements Game {
   }
 
   /** The ghost finger: pat the pet's patch, or scrub the next muddy splotch the question allows, back and forth until no mud is left in reach. */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     if (this.finished) return null;
     if (this.plan.mode === 'pat') {
@@ -920,6 +927,7 @@ export const splishSplash: GameModule = {
   challenge: 'hands',
   skills: ['fine-motor', 'body-parts'],
   bands: ['lap', 'toddler', 'preschool', 'prek'],
+  upright: true,
   entryLevels: ENTRY_LEVELS,
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => {

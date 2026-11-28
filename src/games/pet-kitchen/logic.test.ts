@@ -69,7 +69,14 @@ import {
   pieceAreas,
   LOPSIDED_AREAS,
   isPizzaLevel,
+  FIRST_SHARE_LEVEL,
+  FRACTION_LESSON,
+  FRACTION_LEVEL,
+  fractionSentence,
+  LESSON_LEVELS,
 } from './logic';
+import { petKitchen } from './index';
+import { levelsInOrder } from '../../progress/difficulty';
 it('can share every meal fairly and accepts alternative equal cuts', () => {
   for (const p of PLANS.filter((p) => p.mode === 'share')) {
     expect(p.cuts.some((c) => (p.wholes * c) % p.friends === 0)).toBe(true);
@@ -538,4 +545,32 @@ it('level 15 says the scoops that made the cup', () => {
   expect(cupWords(['quarter', 'half', 'quarter'])).toBe('one half and two quarters');
   expect(cupWords(['quarter', 'quarter', 'quarter', 'quarter'])).toBe('four quarters');
   expect(kitchenDiscoveries('cup', 0, false, [], 0)).toEqual([]);
+});
+
+it("opens dealing, the first fair cut and a named fraction with the pet's lesson, with examples that fit those levels", () => {
+  expect(petKitchen.lessons).toEqual(LESSON_LEVELS);
+  expect(planFor(DEAL_LEVEL).mode).toBe('deal');
+  // The first fair cut: one whole, halves for two friends, one piece each.
+  const share = planFor(FIRST_SHARE_LEVEL);
+  expect(share).toMatchObject({ mode: 'share', wholes: 1, friends: 2 });
+  expect(fairCut(share)).toBe(2);
+  expect(fair([1, 1], 2)).toBe(true);
+  // A named fraction: the lesson's quarters are a cut the level offers, and both examples are amounts it asks for.
+  const fraction = planFor(FRACTION_LEVEL);
+  expect(fraction.mode).toBe('fraction');
+  expect(fraction.cuts).toContain(FRACTION_LESSON.cut);
+  const asks = FRACTIONS.map((f) => f.numerator / f.denominator);
+  expect(asks).toContain(FRACTION_LESSON.watch / FRACTION_LESSON.cut);
+  expect(asks).toContain(FRACTION_LESSON.faded / FRACTION_LESSON.cut);
+  expect(FRACTION_LESSON.petServes).toBe(FRACTION_LESSON.faded - 1);
+  expect(fractionSentence(2, 4)).toBe('1/4 + 1/4 = 2/4 = 1/2');
+  expect(fractionSentence(2, 4, true)).toBe('1/4 + 1/4 + ?');
+  expect(fractionSentence(3, 4)).toBe('1/4 + 1/4 + 1/4 = 3/4');
+  expect(fractionSentence(4, 4)).toBe('1/4 + 1/4 + 1/4 + 1/4 = 4/4 = 1');
+  // Each lesson level is in the bands its styles were written for: show (lap, toddler), guided (preschool), explain (school).
+  const bandsWith = (l: number) =>
+    petKitchen.bands.filter((b) => levelsInOrder(petKitchen.levels(b)).includes(l));
+  expect(bandsWith(DEAL_LEVEL)).toEqual(['lap', 'toddler']);
+  expect(bandsWith(FIRST_SHARE_LEVEL)).toEqual(['toddler', 'preschool']);
+  expect(bandsWith(FRACTION_LEVEL)).toEqual(['school']);
 });

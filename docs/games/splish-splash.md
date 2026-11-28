@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/splish-splash; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `splish-splash` · **Land:** Cozy Village · **Ages:** lap–pre-K · **Challenge:** hands · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `splish-splash` · **Land:** Cozy Village · **Ages:** lap–pre-K · **Challenge:** hands · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** fine-motor, body-parts
 

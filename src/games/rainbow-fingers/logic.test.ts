@@ -37,6 +37,8 @@ import {
   potLayout,
   pours,
   RECIPES,
+  JOURNAL_MIXES,
+  bowlShows,
   bowlHolds,
   pourInto,
   nextPour,
@@ -1140,5 +1142,30 @@ describe('the glow on the right pot', () => {
     expect(glowCounts('idle')).toBe(false);
     expect(glowCounts('misses')).toBe(true);
     expect(IDLE_GLOW_AFTER).toBe(12);
+  });
+});
+
+describe('the journal mixes', () => {
+  it('files exactly the five recipe colors', () => {
+    expect([...JOURNAL_MIXES]).toEqual(Object.keys(RECIPES));
+  });
+
+  it('shows a mix only once the bowl has made it from its recipe', () => {
+    for (const c of JOURNAL_MIXES) {
+      const recipe = RECIPES[c]!;
+      expect(bowlShows(recipe)).toBe(c);
+      expect(bowlShows([...recipe].reverse())).toBe(c);
+      // Part of a three-pour recipe shows the two-pour mix it makes, never brown.
+      if (recipe.length > 2) expect(bowlShows(recipe.slice(0, 2))).not.toBe(c);
+    }
+  });
+
+  it('shows nothing for one pour, a repeated pour, or white that only lightens', () => {
+    expect(bowlShows([])).toBeNull();
+    expect(bowlShows(['red'])).toBeNull();
+    expect(bowlShows(['blue', 'blue'])).toBeNull();
+    expect(bowlShows(['yellow', 'white'])).toBeNull();
+    expect(bowlShows(['blue', 'white'])).toBeNull();
+    expect(bowlShows(['white', 'white', 'white'])).toBeNull();
   });
 });

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { levelsInOrder } from '../../progress/difficulty';
+import { monsterMunch } from '.';
 import {
+  lessonPasses,
+  munchPlan,
+  shareTurn,
   canCallFriend,
   friendsReady,
   munchAnswer,
@@ -34,6 +39,39 @@ import {
 const trayFoods = (r: MunchRound): Food[] => r.kinds.flatMap((k) => Array<Food>(r.tray[k]).fill(k));
 
 describe('Monster Munch rounds', () => {
+  it("opens one cookie each (toddler) and fair sharing (pre-K, school) with the pet's lesson, on rounds it can deal", () => {
+    expect(monsterMunch.lessons).toEqual([3, 7]);
+    expect(munchPlan(3).mode).toBe('each');
+    expect(munchPlan(7).mode).toBe('share');
+    const reach = (level: number) =>
+      monsterMunch.bands.filter((b) => levelsInOrder(monsterMunch.levels(b)).includes(level));
+    expect(reach(3)).toEqual(['toddler']);
+    expect(reach(7)).toEqual(['prek', 'school']);
+    for (let seed = 1; seed <= 100; seed++) {
+      const [each] = munchRounds(munchPlan(3), new Rng(seed));
+      // One cookie for each monster, with one to spare.
+      expect(each.tray[each.kinds[0]]).toBe(each.monsters + 1);
+      const [share] = munchRounds(munchPlan(7), new Rng(seed));
+      const n = share.want[share.kinds[0]];
+      expect(share.tray[share.kinds[0]]).toBe(n * share.monsters);
+      // The pet deals all but the last pass, and she deals that one: at least one pass each.
+      expect(lessonPasses(n)).toBeGreaterThanOrEqual(1);
+      expect(lessonPasses(n)).toBeLessThan(n);
+    }
+    // Round and round: the monster with the fewest, from the left.
+    expect(shareTurn([0, 0, 0])).toBe(0);
+    expect(shareTurn([1, 0, 0])).toBe(1);
+    expect(shareTurn([2, 2, 1])).toBe(2);
+    const fed = [0, 0, 0];
+    const order: number[] = [];
+    for (let k = 0; k < 6; k++) {
+      const t = shareTurn(fed);
+      order.push(t);
+      fed[t]++;
+    }
+    expect(order).toEqual([0, 1, 2, 0, 1, 2]);
+  });
+
   it('always put enough food on a tray that stays small enough to grab', () => {
     for (const plan of MUNCH_PLANS) {
       for (let seed = 1; seed <= 300; seed++) {

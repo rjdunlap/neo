@@ -366,3 +366,14 @@ export function hintSpans(m: Measure, mode: MeasureMode): Span[] {
 /** The longer and the shorter thing of two, for the spoken question. */
 export const longerShorter = (m: Measure): [Thing, Thing] =>
   m.length > m.other!.length ? [m.thing, m.other!.thing] : [m.other!.thing, m.thing];
+
+/**
+ * The pet's lesson at level 1 (docs/definitions/pet-lessons.md): fixed small things within the level's lengths, so it is the
+ * same every time. The pet measures `watch` itself; pre-K then measures `together` with it, and school age finishes `faded`,
+ * which the pet starts (it lays all but the last worm).
+ */
+export const LESSON_MEASURES = {
+  watch: { thing: 'leaf', length: 3 },
+  together: { thing: 'stick', length: 2 },
+  faded: { thing: 'pencil', length: 4 },
+} as const satisfies Record<string, Measure>;

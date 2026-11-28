@@ -976,6 +976,11 @@ class SeaLift implements Game {
    * The ghost finger taps the right landing, or at level 4 the right card; level 1's first request also shows the free replay on
    * the card, and level 4's first case taps the friend in the lift for the same reason.
    */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     if (this.busy || this.state.done) return null;
     if (this.level === 1 && !this.replayShown) {
@@ -991,6 +996,15 @@ class SeaLift implements Game {
     }
     const b = this.L.landings.get(hintFor(this.state))!;
     return { tap: { on: this.tapLayer, x: b.x + b.w / 2, y: b.y + b.h / 2 }, pause: 0.8 };
+  }
+
+  /** For the pad pointer: the request card, the number cards and every landing, all heard by one layer that picks the nearest. */
+  pointerSpots() {
+    const c = this.cardBox;
+    const spots: (Container | { x: number; y: number })[] = [{ x: c.x + c.w / 2, y: c.y + c.h / 2 }];
+    if (this.item?.kind === 'howfar') spots.push(...this.cards.map((k) => k.node));
+    for (const b of this.L.landings.values()) spots.push({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+    return spots;
   }
 
   destroy() {
@@ -1033,6 +1047,7 @@ export const seaLift: GameModule = {
   skills: ['negative-numbers', 'number-line', 'counting-back', 'ordering', 'distance', 'opposites'],
   bands: ['school'],
   levels: (band) => rangeFor(LEVELS, band),
+  upright: true,
   describeLevel: (level) => planFor(level).name,
   music: STYLES.bubbles,
   coplayHint:

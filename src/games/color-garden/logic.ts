@@ -1,6 +1,7 @@
 import { RAINBOW, swatch, type ColorName } from '../../art/palette';
 import { FRUIT_FOR, type PropKind } from '../../art/props';
 import type { Rng } from '../../engine/random';
+import { spread } from '../../engine/view';
 import type { BandLevels } from '../../progress/difficulty';
 
 export interface GardenPlan {
@@ -307,4 +308,79 @@ export function nextToSort<I extends { key: SortKey }, B extends { key: SortKey 
     if (basket) return { item, basket };
   }
   return undefined;
+}
+
+/** A fruit's touch circle, as a radius in round units (the tap levels' `onTap` radius, and the drag pieces' hit area). */
+export const FRUIT_HIT = 60;
+/**
+ * How far down an upright phone moves the tree, at least: the fruit row clears Home and "?" in the top-left column and
+ * the grown-up tip under them. A tall phone drops it further, a quarter of the view, so the fruit hang mid-screen.
+ */
+export const UPRIGHT_DROP = 220;
+/** Baskets per row on an upright phone: three of the widest fit between the guide's corner and the right edge. */
+export const UPRIGHT_PER_ROW = 3;
+/** Upright rows of baskets, center to center: a back basket's mouth stays well clear of the front one's. */
+export const UPRIGHT_ROW_GAP = 210;
+
+export interface GardenLayout {
+  /** Where the fruit hang, in deal order (empty for the one-big-fruit level, which sets its own spot). */
+  fruit: { x: number; y: number }[];
+  /** How far the tree (canopy, trunk top and the big fruit) is moved down. */
+  drop: number;
+  /** The canopy's width. */
+  canopyW: number;
+  /** Each basket's base, in deal order. */
+  baskets: { x: number; y: number }[];
+  /** The baskets stand in more than one row, so a drop goes to the nearest mouth (`gridBasketAt`). */
+  rows: boolean;
+}
+
+/**
+ * Where the `waiting` fruit and the baskets go on a `vw` × `vh` view (chunk 31, docs/definitions/phone-portrait.md). Sideways, as
+ * always: the fruit high in the canopy and one row of baskets on the grass. On an upright phone the tree drops below
+ * Home's column, its fruit spread a little wider so their touch circles stand apart, and more than three baskets stand
+ * in two rows (level 12's grid is a grid either way).
+ */
+export function gardenLayout(
+  vw: number,
+  vh: number,
+  plan: GardenPlan,
+  upright = false,
+  waiting = plan.items,
+): GardenLayout {
+  const cx = vw / 2;
+  const n = plan.big ? 0 : waiting;
+  const rows = plan.items > 6 ? 2 : 1;
+  const perRow = Math.ceil(plan.items / rows);
+  const gap = upright ? 2 * FRUIT_HIT + 6 : 118;
+  const canopyW = plan.big ? 420 : Math.max(360, perRow * gap + 100);
+  const drop = upright ? Math.max(UPRIGHT_DROP, Math.round(vh / 4)) : 0;
+  const rowGap = upright ? 2 * FRUIT_HIT + 10 : 110;
+  const fruit = Array.from({ length: n }, (_, i) => {
+    const row = Math.floor(i / perRow);
+    const inRow = Math.min(perRow, n - row * perRow);
+    const xs = upright
+      ? spread(inRow, cx - (perRow * gap) / 2, cx + (perRow * gap) / 2, gap)
+      : spread(inRow, cx - canopyW / 2 + 60, cx + canopyW / 2 - 60, 118);
+    return { x: xs[i % perRow], y: drop + (rows === 1 ? 170 : 120 + row * rowGap) };
+  });
+  const front = vh - 26;
+  const w = basketWidth(plan);
+  let baskets: { x: number; y: number }[];
+  let multi = false;
+  if (plan.both) {
+    baskets = gridSpots(vw, vh);
+    multi = true;
+  } else if (upright && plan.colors > UPRIGHT_PER_ROW) {
+    // Back row first, so deal order still reads left to right, top to bottom; the front row may hold one fewer.
+    const back = Math.ceil(plan.colors / 2);
+    baskets = Array.from({ length: plan.colors }, (_, i) => {
+      const r = i < back ? 0 : 1;
+      const inRow = r === 0 ? back : plan.colors - back;
+      const xs = spread(inRow, 150, vw - 40, w + 40);
+      return { x: xs[r === 0 ? i : i - back], y: r === 0 ? front - UPRIGHT_ROW_GAP : front };
+    });
+    multi = true;
+  } else baskets = spread(plan.colors, 150, vw - 40, w + 30).map((x) => ({ x, y: front }));
+  return { fruit, drop, canopyW, baskets, rows: multi };
 }

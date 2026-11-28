@@ -69,4 +69,21 @@ export const VOICE = {
     'Yes! Ten less than {from} is {n}. One jar fewer, and the ones stayed the same!',
   ],
   'lasso.done': ['What a firefly catcher!'],
+  // The pet's lesson at level 3 (docs/definitions/pet-lessons.md): device speech until `lassolesson` is rendered.
+  'lassolesson.watch': ['Watch me! I loop 5 fireflies, and whoosh, they fill a jar.'],
+  'lassolesson.five': ['5 fireflies fill the jar. A full jar is always 5!'],
+  'lassolesson.together': ["Now let's fill it together! Draw a loop around 5 fireflies."],
+  'lassolesson.nudge': ['Loop the fireflies with white rings!', 'Try these 5!'],
+  'lassolesson.again': ['That loop went around {got}. The jar wants 5. Try again!'],
+  'lassolesson.yes': ['You filled the jar with 5!'],
+  'lassolesson.think': [
+    'Counting fireflies one by one takes a long time. So I loop 5 at a time. Watch: each full jar holds 5.',
+  ],
+  'lassolesson.why': ['Now I never count inside a full jar again. I count the jars by fives.'],
+  'lassolesson.skip': ['{jars} full jars and {ones} on the leaf: {fives}, then count on: {on}.'],
+  'lassolesson.yourloop': ['I let them go. You fill the jar: loop 5!'],
+  'lassolesson.yours': ['5 in a jar! Now you can count the jars by fives.'],
+  'lassolesson.full': ['The jars are full. I count them by fives, then count on the ones.'],
+  'lassolesson.you': ['Now you try! Loop 5 for each jar.'],
+  'lassolesson.whyFives': ['Count the full jars by fives, then count on the ones on the leaf.'],
 } satisfies Record<string, string[]>;

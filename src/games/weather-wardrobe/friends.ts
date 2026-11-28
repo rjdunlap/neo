@@ -4,7 +4,7 @@ import { grass, swatch } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { draggable, type DragHandle } from '../../engine/drag';
 import { onTap } from '../../engine/input';
-import { spread, type View } from '../../engine/view';
+import type { View } from '../../engine/view';
 import { tile } from '../shared';
 import type { Game, GameContext, TouchIntent } from '../types';
 import { clothing, itemIcon } from './art';
@@ -18,6 +18,7 @@ import {
   wardrobePlan,
   type Item,
   type Weather,
+  friendChoices,
 } from './logic';
 
 interface Friend {
@@ -252,7 +253,7 @@ export class WeatherFriends implements Game {
       .fill(grass);
     const xs = [v.w * 0.28, v.w * 0.73];
     this.friends.forEach((f, i) => f.node.position.set(xs[i], v.h * 0.62 + 40));
-    const choices = spread(4, 210, v.w - 70, 164);
+    const choices = friendChoices(v);
     this.options.forEach((o, i) => {
       // A resize abandons a held object to its new tray slot without scoring it.
       o.handle.home = { x: choices[i], y: v.h - 90 };

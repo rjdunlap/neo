@@ -503,6 +503,11 @@ class TwoTablets implements Game {
   }
 
   /** The ghost finger: tap each first-tablet sign, choose the right picture for every group, then Read it. */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     if (this.busy || this.finished) return null;
     const def = this.round.def;
@@ -540,6 +545,7 @@ export const game: GameModule = {
     'Share the first tablet: one reads a sign aloud while the other finds the picture it belongs to.',
   offScreen:
     'Write three short words on one page and invented symbols for their syllables on another, swap with a friend, and read each other’s new line from the first page.',
+  ownKeys: true,
   hubIcon: () => new WigglyIcon(tabletsPicture()),
   touchDemo: true,
   upright: true,

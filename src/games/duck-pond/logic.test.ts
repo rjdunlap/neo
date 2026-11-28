@@ -3,6 +3,34 @@ import { Rng } from '../../engine/random';
 import { firstLevel, landing, levelsInOrder } from '../../progress/difficulty';
 import { duckPond } from './index';
 import {
+  lessonStory,
+  ALONG_LESSON_LEVEL,
+  LESSON_LEVELS,
+  COMPARE_FIRST,
+  COMPARE_PER_ROW,
+  COMPARE_ROWS,
+  COMPARE_SCATTER_FROM,
+  compareAnswer,
+  compareMove,
+  comparePairs,
+  compareRounds,
+  compareSide,
+  compareStart,
+  loneDuck,
+  pairsAnswer,
+  pairsCounts,
+  pairsMove,
+  pairSeat,
+  PEEK_HIT_R,
+  PEEK_JITTER,
+  PEEK_POND_RY,
+  PEEK_SPOTS,
+  peekCounts,
+  peekGuessFor,
+  peekMove,
+  peekPond,
+  ringDuck,
+  unringed,
   BIG_DUCK_SPOT,
   inScatterArea,
   FRIEND_SLOTS,
@@ -16,6 +44,11 @@ import {
   duckMove,
   hidingPuzzle,
   padValues,
+  firstSeats,
+  firstSign,
+  firstStories,
+  forwardCheck,
+  forwardSentence,
   PLANS,
   SLOTS,
   story,
@@ -77,6 +110,32 @@ import { VOICE } from './voice';
 import { computeView } from '../../engine/view';
 
 describe('Duck Pond', () => {
+  it("opens level 8 with the pet's lesson: two small adding stories that fit the level and seat every duck", () => {
+    expect(duckPond.lessons).toEqual(LESSON_LEVELS);
+    expect(LESSON_LEVELS).toContain(8);
+    // Count along opens lap's and toddler's counting with the pet's show; level 8 is pre-K's (guided) and school's (explain).
+    const bandsWith = (l: number) =>
+      duckPond.bands.filter((b) => levelsInOrder(duckPond.levels(b)).includes(l));
+    expect(planFor(ALONG_LESSON_LEVEL).mode).toBe('along');
+    expect(bandsWith(ALONG_LESSON_LEVEL)).toEqual(['lap', 'toddler']);
+    expect(bandsWith(8)).toEqual(['prek', 'school']);
+    const plan = planFor(8);
+    expect(plan.mode).toBe('add');
+    for (const [a, b] of [
+      [3, 2],
+      [2, 2],
+    ]) {
+      const s = lessonStory(a, b);
+      expect(s).toEqual({ a, b, away: false, answer: a + b });
+      expect(s.answer).toBeLessThanOrEqual(plan.max);
+      for (let seed = 0; seed < 20; seed++) {
+        const seats = storySeats(new Rng(seed), plan, s).slots;
+        expect(seats.length).toBeGreaterThanOrEqual(a + b);
+        expect(new Set(seats.slice(0, a + b).map(([x, y]) => `${x},${y}`)).size).toBe(a + b);
+      }
+    }
+  });
+
   it('preserves the historical duck count for sticker seeds 0–99', () => {
     expect(Array.from({ length: 100 }, (_, seed) => stickerDucks(new Rng(seed)))).toMatchSnapshot();
   });
@@ -500,7 +559,7 @@ describe('Duck Pond level 14, Doubles (slice 6)', () => {
   });
 
   it('tops the school window; no other band reaches it, and school never lists the lap and toddler openings', () => {
-    expect(levelsInOrder(LEVELS.school!).slice(0, 5)).toEqual([8, 9, 10, 11, 14]);
+    expect(levelsInOrder(LEVELS.school!).slice(0, 6)).toEqual([8, 9, 10, 11, 20, 14]);
     for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
       expect(levelsInOrder(LEVELS[band]!)).not.toContain(14);
     // A school player saved at 8–11 keeps that level.
@@ -568,7 +627,9 @@ describe('Duck Pond level 15, Ten and some more (slice 8)', () => {
   });
 
   it('sits in the school window after Doubles; no other band reaches it, and saved school levels stay put', () => {
-    expect(levelsInOrder(LEVELS.school!)).toEqual([8, 9, 10, 11, 14, 15, 16]);
+    const schoolOrder = levelsInOrder(LEVELS.school!);
+    expect(schoolOrder.indexOf(15)).toBeGreaterThan(schoolOrder.indexOf(14));
+    expect(schoolOrder.indexOf(15)).toBeLessThan(schoolOrder.indexOf(16));
     for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
       expect(levelsInOrder(LEVELS[band]!)).not.toContain(15);
     for (const l of [8, 9, 10, 11, 14]) expect(landing(l, LEVELS.school!, duckPond.entryLevels)).toBe(l);
@@ -842,10 +903,9 @@ describe('Duck Pond level 16, Every way (slice 9)', () => {
   const totals = everyTotals(plan);
 
   it('is appended as level 16 with totals 3 to 6, and tops the school window', () => {
-    expect(PLANS).toHaveLength(16);
+    expect(PLANS.length).toBeGreaterThanOrEqual(16);
     expect(plan).toMatchObject({ mode: 'every', rounds: 4, min: 3, max: 6, split: true });
     expect(totals).toEqual([3, 4, 5, 6]);
-    expect(LEVELS.school!.max).toBe(16);
     expect(levelsInOrder(LEVELS.school!).at(-1)).toBe(16);
     for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
       expect(levelsInOrder(LEVELS[band]!)).not.toContain(16);
@@ -968,5 +1028,422 @@ describe('Duck Pond level 16, Every way (slice 9)', () => {
       'duck.wayAll',
     ])
       expect(Object.keys(VOICE)).toContain(id);
+  });
+});
+
+describe('Count the peekers (level 17)', () => {
+  const plan = PLANS[16];
+  const seeds = Array.from({ length: 300 }, (_, i) => i);
+
+  it('is a peek plan on the preschool and pre-K ladders only, between 6 and 7', () => {
+    expect(plan.mode).toBe('peek');
+    expect(LEVELS.preschool?.order).toEqual([3, 4, 5, 6, 17, 7]);
+    expect(LEVELS.prek?.order).toEqual([5, 6, 17, 7, 18, 8, 9]);
+    for (const band of ['preschool', 'prek'] as const) {
+      const o = LEVELS[band]!.order!;
+      expect(o.indexOf(17)).toBe(o.indexOf(6) + 1);
+      expect(o.indexOf(7)).toBe(o.indexOf(17) + 1);
+    }
+    for (const band of ['school', 'lap', 'toddler'] as const) {
+      expect(levelsInOrder(LEVELS[band]!)).not.toContain(17);
+    }
+  });
+
+  it('counts are 4-10, never repeat twice running, and the first is at most 6', () => {
+    for (const seed of seeds) {
+      const c = peekCounts(new Rng(seed), plan);
+      expect(c).toHaveLength(plan.rounds);
+      expect(c[0]).toBeLessThanOrEqual(6);
+      c.forEach((n, i) => {
+        expect(n).toBeGreaterThanOrEqual(4);
+        expect(n).toBeLessThanOrEqual(10);
+        if (i) expect(n).not.toBe(c[i - 1]);
+      });
+    }
+  });
+
+  it('is deterministic per seed', () => {
+    expect(peekPond(new Rng(5), 8)).toEqual(peekPond(new Rng(5), 8));
+    expect(peekCounts(new Rng(5), plan)).toEqual(peekCounts(new Rng(5), plan));
+  });
+
+  it('seats exactly n ducks, at least DUCK_GAP apart, with non-overlapping tap circles of 100+', () => {
+    expect(2 * PEEK_HIT_R).toBeGreaterThanOrEqual(100);
+    for (const seed of seeds) {
+      for (let n = 4; n <= 10; n++) {
+        const { ducks, spots } = peekPond(new Rng(seed), n);
+        expect(ducks).toHaveLength(n);
+        expect(spots).toHaveLength(PEEK_SPOTS.length);
+        for (let a = 0; a < n; a++)
+          for (let b = a + 1; b < n; b++) {
+            const d = Math.hypot(ducks[a][0] - ducks[b][0], ducks[a][1] - ducks[b][1]);
+            expect(d).toBeGreaterThanOrEqual(DUCK_GAP);
+            expect(d).toBeGreaterThanOrEqual(2 * PEEK_HIT_R);
+          }
+      }
+    }
+  });
+
+  it('keeps every hiding place at least DUCK_GAP apart even with the worst jitter', () => {
+    const j = 2 * PEEK_JITTER;
+    for (let a = 0; a < PEEK_SPOTS.length; a++)
+      for (let b = a + 1; b < PEEK_SPOTS.length; b++) {
+        const dx = Math.max(0, Math.abs(PEEK_SPOTS[a][0] - PEEK_SPOTS[b][0]) - j);
+        const dy = Math.max(0, Math.abs(PEEK_SPOTS[a][1] - PEEK_SPOTS[b][1]) - j);
+        expect(Math.hypot(dx, dy)).toBeGreaterThanOrEqual(DUCK_GAP);
+      }
+  });
+
+  it('keeps every seat, feet included, inside the pond ellipse with a margin', () => {
+    for (const seed of seeds) {
+      const { spots, ducks } = peekPond(new Rng(seed), 10);
+      for (const [x, y] of [...spots.map((s) => s.at), ...ducks]) {
+        expect((x / 370) ** 2 + (y / PEEK_POND_RY) ** 2).toBeLessThanOrEqual(0.85);
+      }
+    }
+  });
+
+  it('ringDuck counts each duck once and says the ring count', () => {
+    for (let n = 4; n <= 10; n++) {
+      let rung: number[] = [];
+      for (let i = 0; i < n; i++) {
+        const r = ringDuck(rung, i);
+        expect(r.say).toBe(i + 1);
+        expect(r.rung).toHaveLength(i + 1);
+        rung = r.rung;
+        for (const again of rung) {
+          const t = ringDuck(rung, again);
+          expect(t.say).toBeNull();
+          expect(t.rung).toEqual(rung);
+        }
+      }
+      expect(unringed(n, rung)).toEqual([]);
+    }
+    expect(unringed(5, [3, 0])).toEqual([1, 2, 4]);
+  });
+
+  it('the few-or-lots guess has no wrong answer: a bot following peekMove guesses, rings each duck once, then picks the answer pad', () => {
+    for (const seed of seeds) {
+      const rng = new Rng(seed);
+      for (const n of peekCounts(rng, plan)) {
+        const pads = padValues(rng, n);
+        expect(pads).toContain(n);
+        expect(peekGuessFor(n)).toBe(n <= 5 ? 'few' : 'lots');
+        let guessed = false;
+        let rung: number[] = [];
+        const said: (number | null)[] = [];
+        let end: { pad: number } | null = null;
+        for (let step = 0; step < 40 && !end; step++) {
+          const m = peekMove(n, guessed, rung, pads, n);
+          expect(m).not.toBeNull();
+          if (step === 0) expect(m).toEqual({ guess: peekGuessFor(n) });
+          if (!m) break;
+          if ('guess' in m) guessed = true;
+          else if ('duck' in m) {
+            const r = ringDuck(rung, m.duck);
+            said.push(r.say);
+            rung = r.rung;
+          } else end = m;
+        }
+        expect(said).toEqual(Array.from({ length: n }, (_, i) => i + 1));
+        expect(end && pads[end.pad]).toBe(n);
+      }
+    }
+  });
+
+  it('padValues for answers 4-10 include the answer within 1..10', () => {
+    for (const seed of seeds)
+      for (let a = 4; a <= 10; a++) {
+        const pads = padValues(new Rng(seed), a);
+        expect(pads).toHaveLength(3);
+        expect(new Set(pads).size).toBe(3);
+        expect(pads).toContain(a);
+        for (const v of pads) {
+          expect(v).toBeGreaterThanOrEqual(1);
+          expect(v).toBeLessThanOrEqual(10);
+        }
+      }
+  });
+});
+
+describe('Which side has more? (level 18)', () => {
+  const plan = PLANS[17];
+  const seeds = Array.from({ length: 400 }, (_, i) => i);
+
+  it('is a compare plan on the pre-K ladder only, between 7 and 8', () => {
+    expect(plan.mode).toBe('compare');
+    expect(planFor(18)).toBe(plan);
+    const o = LEVELS.prek!.order!;
+    expect(o.indexOf(18)).toBe(o.indexOf(7) + 1);
+    expect(o.indexOf(8)).toBe(o.indexOf(18) + 1);
+    for (const band of ['lap', 'toddler', 'preschool', 'school'] as const)
+      expect(levelsInOrder(LEVELS[band]!)).not.toContain(18);
+    // A school save of 18 lands on school's first level rather than staying on a pre-K level.
+    expect(duckPond.entryLevels).toContain(18);
+  });
+
+  it('deals sides of 1-10 that differ by one to four, or are the same', () => {
+    for (const seed of seeds)
+      for (const r of compareRounds(new Rng(seed), plan)) {
+        for (const n of [r.left, r.right]) {
+          expect(n).toBeGreaterThanOrEqual(1);
+          expect(n).toBeLessThanOrEqual(10);
+        }
+        const d = Math.abs(r.left - r.right);
+        expect(d === 0 || (d >= 1 && d <= 4), `${r.left} and ${r.right}`).toBe(true);
+      }
+  });
+
+  it('"the same" comes at most once in five, never first, and sometimes', () => {
+    let withSame = 0;
+    for (const seed of seeds) {
+      const rounds = compareRounds(new Rng(seed), plan);
+      expect(rounds).toHaveLength(5);
+      const same = rounds.filter((r) => compareAnswer(r) === 'same');
+      expect(same.length).toBeLessThanOrEqual(1);
+      expect(compareAnswer(rounds[0])).not.toBe('same');
+      if (same.length) withSame++;
+    }
+    expect(withSame).toBeGreaterThan(seeds.length * 0.3);
+    expect(withSame).toBeLessThan(seeds.length);
+  });
+
+  it('starts gently with four against six, lined up, and scatters from the third round', () => {
+    for (const seed of seeds) {
+      const rounds = compareRounds(new Rng(seed), plan);
+      expect([rounds[0].left, rounds[0].right].sort()).toEqual([...COMPARE_FIRST].sort());
+      rounds.forEach((r, i) => expect(r.scatter).toBe(i >= COMPARE_SCATTER_FROM));
+    }
+  });
+
+  it('never has three of the same answer running, and both sides get to be the one with more', () => {
+    let leftMore = 0;
+    let rightMore = 0;
+    for (const seed of seeds) {
+      const a = compareRounds(new Rng(seed), plan).map(compareAnswer);
+      for (let i = 2; i < a.length; i++) expect(a[i] === a[i - 1] && a[i] === a[i - 2], a.join()).toBe(false);
+      leftMore += a.filter((x) => x === 'left').length;
+      rightMore += a.filter((x) => x === 'right').length;
+    }
+    expect(leftMore).toBeGreaterThan(seeds.length);
+    expect(rightMore).toBeGreaterThan(seeds.length);
+  });
+
+  it('pairing leaves exactly the difference unpaired, on the side with more', () => {
+    for (let l = 1; l <= 10; l++)
+      for (let r = 1; r <= 10; r++) {
+        const { pairs, spare } = comparePairs(l, r);
+        expect(pairs).toBe(Math.min(l, r));
+        expect(spare?.seats.length ?? 0).toBe(Math.abs(l - r));
+        if (spare) {
+          expect(spare.side).toBe(compareAnswer({ left: l, right: r }));
+          // The spare ducks are the seats past the last pair, so each pair is a seat and its mirror.
+          expect(spare.seats[0]).toBe(pairs);
+        }
+      }
+  });
+
+  it('seats a side as the mirror of the other, every seat its own and clear of the bridge', () => {
+    expect(COMPARE_PER_ROW * COMPARE_ROWS.length).toBeGreaterThanOrEqual(plan.max);
+    for (let n = 1; n <= plan.max; n++) {
+      const left = compareSide(n, -1);
+      const right = compareSide(n, 1);
+      expect(left).toHaveLength(n);
+      left.forEach(([x, y], i) => {
+        expect(right[i]).toEqual([-x, y]);
+        expect(x).toBeLessThan(-40);
+        for (const [x2, y2] of left.slice(i + 1))
+          expect(Math.hypot(x - x2, y - y2)).toBeGreaterThanOrEqual(60);
+      });
+    }
+  });
+
+  it('a scattered side has the right number of ducks, each near a seat of its own', () => {
+    for (const seed of seeds.slice(0, 100)) {
+      const rng = new Rng(seed);
+      for (let n = 1; n <= 10; n++) {
+        const at = compareStart(rng, n, 1, true);
+        expect(at).toHaveLength(n);
+        for (const [i, [x, y]] of at.entries())
+          for (const [x2, y2] of at.slice(i + 1)) expect(Math.hypot(x - x2, y - y2)).toBeGreaterThan(40);
+      }
+      expect(compareStart(rng, 4, -1, false)).toEqual(compareSide(4, -1));
+    }
+  });
+
+  it('the bot taps the right answer', () => {
+    expect(compareMove({ left: 6, right: 4 })).toBe('left');
+    expect(compareMove({ left: 2, right: 5 })).toBe('right');
+    expect(compareMove({ left: 7, right: 7 })).toBe('same');
+  });
+
+  it('describes the level for grown-ups', () => {
+    expect(duckPond.describeLevel(18)).toMatch(/more/);
+  });
+});
+
+describe('Pairs (level 19)', () => {
+  const plan = planFor(19);
+  const seeds = Array.from({ length: 100 }, (_, seed) => seed);
+
+  it('adds a school-only level after Doubles and keeps earlier school saves on their levels', () => {
+    expect(plan).toMatchObject({ mode: 'pairs', min: 2, max: 10, rounds: 5 });
+    const order = levelsInOrder(LEVELS.school!);
+    expect(order.slice(0, 9)).toEqual([8, 9, 10, 11, 20, 14, 19, 15, 16]);
+    for (const level of order) expect(landing(level, LEVELS.school!, duckPond.entryLevels)).toBe(level);
+    for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
+      expect(levelsInOrder(LEVELS[band]!)).not.toContain(19);
+  });
+
+  it('starts with four, deals two or three of each answer, and varies the counts across seeds', () => {
+    const seen = new Set<number>();
+    for (const seed of seeds) {
+      const counts = pairsCounts(new Rng(seed), plan);
+      expect(counts).toEqual(pairsCounts(new Rng(seed), plan));
+      expect(counts).toHaveLength(5);
+      expect(counts[0]).toBe(4);
+      const answers = counts.map(pairsAnswer);
+      const evens = answers.filter((answer) => answer === 'even').length;
+      expect([2, 3]).toContain(evens);
+      counts.forEach((n, i) => {
+        expect(Number.isInteger(n) && n >= 2 && n <= 10).toBe(true);
+        expect(n).not.toBe(counts[i - 1]);
+        expect(answers[i] === answers[i - 1] && answers[i] === answers[i - 2]).toBe(false);
+        seen.add(n);
+      });
+    }
+    expect([...seen].sort((a, b) => a - b)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  });
+
+  it('fills each column top then bottom and leaves only the last top seat unpaired on odd counts', () => {
+    for (let n = 2; n <= 10; n++) {
+      const seats = Array.from({ length: n }, (_, i) => pairSeat(i));
+      expect(new Set(seats.map((seat) => seat.join())).size).toBe(n);
+      for (let i = 1; i < n; i++) {
+        const [x, y] = seats[i];
+        const [prevX, prevY] = seats[i - 1];
+        if (i % 2) {
+          expect(x).toBe(prevX);
+          expect(y).toBeGreaterThan(prevY);
+        } else {
+          expect(x).toBeGreaterThan(prevX);
+          expect(y).toBeLessThan(prevY);
+        }
+      }
+      const unpaired = seats.findIndex(([x]) => seats.filter(([otherX]) => otherX === x).length === 1);
+      expect(loneDuck(n)).toBe(unpaired === -1 ? null : n - 1);
+      if (unpaired !== -1) {
+        expect(unpaired).toBe(n - 1);
+        expect(seats[unpaired][1]).toBe(seats[0][1]);
+      }
+      expect(pairsAnswer(n)).toBe(unpaired === -1 ? 'even' : 'odd');
+    }
+  });
+
+  it('the bot sends in all waiting ducks, then chooses the picture matching the line', () => {
+    for (const seed of seeds) {
+      pairsCounts(new Rng(seed), plan).forEach((n, round) => {
+        let waiting = round < 3 ? n : 0;
+        const answer = pairsAnswer(n);
+        while (waiting > 0) {
+          expect(pairsMove(waiting, answer)).toBe('duck');
+          waiting--;
+        }
+        expect(pairsMove(waiting, answer)).toBe(n % 2 === 0 ? 'even' : 'odd');
+      });
+    }
+  });
+});
+
+describe('Who was here first? (level 20)', () => {
+  const plan = planFor(20);
+  const seeds = Array.from({ length: 100 }, (_, seed) => seed);
+
+  it('is appended as level 20 and plays straight after 11 in school only, keeping saved school levels', () => {
+    expect(plan).toMatchObject({ mode: 'first', rounds: 5, min: 1, max: 9, away: 2 });
+    expect(planFor(19).mode).toBe('pairs');
+    const order = levelsInOrder(LEVELS.school!);
+    expect(order[order.indexOf(11) + 1]).toBe(20);
+    expect(LEVELS.school!.min).toBe(8);
+    for (const level of order) expect(landing(level, LEVELS.school!, duckPond.entryLevels)).toBe(level);
+    for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
+      expect(levelsInOrder(LEVELS[band]!)).not.toContain(20);
+    expect(duckPond.describeLevel(20)).toMatch(/Who was here first/);
+  });
+
+  it('tells came stories, then the last two swam away, in range and never the same start twice running', () => {
+    const starts = new Set<number>();
+    for (const seed of seeds) {
+      const stories = firstStories(new Rng(seed), plan);
+      expect(stories).toEqual(firstStories(new Rng(seed), plan));
+      expect(stories).toHaveLength(5);
+      stories.forEach((s, i) => {
+        expect(s.away).toBe(i >= 3);
+        if (s.away) {
+          expect(s.start).toBeGreaterThanOrEqual(3);
+          expect(s.start).toBeLessThanOrEqual(9);
+          expect(s.change).toBeGreaterThanOrEqual(1);
+          expect(s.change).toBeLessThanOrEqual(3);
+          expect(s.now).toBe(s.start - s.change);
+          expect(s.now).toBeGreaterThanOrEqual(1);
+        } else {
+          expect(s.start).toBeGreaterThanOrEqual(1);
+          expect(s.start).toBeLessThanOrEqual(6);
+          expect(s.change).toBeGreaterThanOrEqual(1);
+          expect(s.change).toBeLessThanOrEqual(4);
+          expect(s.now).toBe(s.start + s.change);
+          expect(s.now).toBeGreaterThanOrEqual(3);
+          expect(s.now).toBeLessThanOrEqual(10);
+        }
+        if (i > 0) expect(s.start).not.toBe(stories[i - 1].start);
+        starts.add(s.start);
+      });
+    }
+    expect(starts.size).toBeGreaterThanOrEqual(8);
+  });
+
+  it('offers three distinct pads from 1 to 10 that include the start', () => {
+    for (const seed of seeds)
+      for (const s of firstStories(new Rng(seed), plan)) {
+        const pads = padValues(new Rng(seed + 500), s.start);
+        expect(pads).toContain(s.start);
+        expect(new Set(pads).size).toBe(3);
+        for (const v of pads) {
+          expect(v).toBeGreaterThanOrEqual(1);
+          expect(v).toBeLessThanOrEqual(10);
+        }
+      }
+  });
+
+  it('plays a guess forwards: the right start makes the number now, a wrong one never does', () => {
+    for (const seed of seeds)
+      for (const s of firstStories(new Rng(seed), plan)) {
+        expect(forwardCheck(s, s.start)).toBe(s.now);
+        for (let g = 1; g <= 10; g++) {
+          expect(forwardCheck(s, g)).toBe(s.away ? g - s.change : g + s.change);
+          if (g !== s.start) expect(forwardCheck(s, g)).not.toBe(s.now);
+        }
+      }
+    const came = { start: 5, change: 3, away: false, now: 8 };
+    const went = { start: 3, change: 2, away: true, now: 1 };
+    expect(forwardSentence(came, 4)).toBe('4 + 3 = 7');
+    expect(forwardSentence(went, 2)).toBe('2 − 2 = 0');
+    // A guess that would leave fewer than none shows no result, never a negative number.
+    expect(forwardSentence(went, 1)).toBe('1 − 2');
+    expect(firstSign(came, false)).toBe('? + 3');
+    expect(firstSign(went, true)).toBe('? − 2 = 1');
+    expect(numberSentence(came.start, came.change)).toBe('5 + 3 = 8');
+  });
+
+  it('seats the ribbon or returning ducks and the revealed ducks on distinct seats of the hiding rows', () => {
+    for (const seed of seeds)
+      for (const s of firstStories(new Rng(seed), plan)) {
+        const { shown, revealed } = firstSeats(s);
+        expect(shown).toHaveLength(s.change);
+        expect(revealed).toHaveLength(s.away ? s.now : s.start);
+        const keys = [...shown, ...revealed].map(([x, y]) => `${x},${y}`);
+        expect(new Set(keys).size).toBe(keys.length);
+        for (const seat of [...shown, ...revealed]) expect(HIDING_SLOTS).toContainEqual(seat);
+      }
   });
 });

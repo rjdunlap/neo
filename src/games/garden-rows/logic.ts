@@ -3,19 +3,24 @@ import { spread } from '../../engine/view';
 import type { BandLevels } from '../../progress/difficulty';
 
 /**
- * A flower bed is a grid, square except One row's single row; each cell holds a flower (0 to size - 1) or nothing yet
+ * A flower bed is a grid, square except One row's single row; each cell holds a flower (0 to kinds - 1) or nothing yet
  * (null). The numbers are the bed's own flowers: the puzzle's `kinds` says which of the five each one is drawn and named as.
  */
 export type Bed = (number | null)[][];
 
-/** `rows`: each row needs one of every flower. `both`: each column does too. `boxes`: and each hedge box (a 2 by 2 on a 4 by 4 bed). */
-export type Rule = 'rows' | 'both' | 'boxes';
+/**
+ * `rows`: each row needs one of every flower. `both`: each column does too. `boxes`: and each hedge box (a 2 by 2 on a 4 by 4
+ * bed). `pairs`: two kinds of flower, and every row and column holds half of each (two of each on a 4 by 4 bed).
+ */
+export type Rule = 'rows' | 'both' | 'boxes' | 'pairs';
 
 export interface RowsPlan {
   /** For grown-ups. */
   name: string;
-  /** Columns and kinds of flower, and rows too unless `rows` says otherwise. */
+  /** Columns, and rows too unless `rows` says otherwise; also the kinds of flower unless `kinds` says otherwise. */
   size: number;
+  /** Kinds of flower (seed packets) when fewer than `size`: 2 for Two-flower beds. */
+  kinds?: number;
   /** One row: a bed of a single row (rows-only), with one empty spot that moves from bed to bed. */
   rows?: number;
   rule: Rule;
@@ -92,22 +97,40 @@ export const PLANS: RowsPlan[] = [
     beds: 1,
     bee: true,
   },
+  {
+    name: 'Two-flower beds: two of each flower in every row and column (4 by 4)',
+    size: 4,
+    kinds: 2,
+    rule: 'pairs',
+    blanks: 8,
+    beds: 2,
+  },
 ];
 
 export const LEVELS: BandLevels = {
   // One row (10) opens preschool, then the 3 by 3 rows-only bed.
   preschool: { min: 1, max: 10, order: [10, 1] },
   prek: { min: 1, max: 3 },
-  school: { min: 3, max: 11, order: [3, 4, 5, 6, 7, 8, 9, 11] },
+  // Two-flower beds (12) comes after the bee, so the steps she has already reached stay as they are.
+  school: { min: 3, max: 12, order: [3, 4, 5, 6, 7, 8, 9, 11, 12] },
 };
 
 /** How many rows the plan's beds have. */
 export const rowsOf = (plan: RowsPlan) => plan.rows ?? plan.size;
 
+/** How many kinds of flower (seed packets) the plan's beds use. */
+export const kindsOf = (plan: RowsPlan) => plan.kinds ?? plan.size;
+
+/** How many of one flower a line may hold under `pairs`: half the line. */
+const half = (bed: Bed, by: 'row' | 'column') => (by === 'row' ? bed[0].length : bed.length) / 2;
+
 export const planFor = (level: number): RowsPlan => PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
 
 /** Spoken names of the flowers, in the order the palette shows them. Every name takes "a". */
 export const FLOWER_NAMES = ['daisy', 'tulip', 'rose', 'bluebell', 'sunflower'] as const;
+
+/** The same flowers, more than one: Two-flower beds counts them ("two daisies"). */
+export const FLOWER_PLURALS = ['daisies', 'tulips', 'roses', 'bluebells', 'sunflowers'] as const;
 
 /** The side of a hedge box: 2 on a 4 by 4 bed. */
 export const boxSide = (size: number) => Math.round(Math.sqrt(size));
@@ -133,6 +156,12 @@ export const copyBed = (bed: Bed): Bed => bed.map((row) => [...row]);
 /** Which flowers can still go in a spot without repeating one already in its row (or column, or hedge box). */
 export function candidates(bed: Bed, rule: Rule, r: number, c: number): number[] {
   const n = bed[r].length;
+  if (rule === 'pairs') {
+    const count = (f: number, cells: (number | null)[]) => cells.filter((v) => v === f).length;
+    const row = bed[r].filter((_, i) => i !== c);
+    const col = bed.filter((_, i) => i !== r).map((line) => line[c]);
+    return [0, 1].filter((f) => count(f, row) < half(bed, 'row') && count(f, col) < half(bed, 'column'));
+  }
   const used = new Set<number>();
   for (let i = 0; i < n; i++) if (i !== c && bed[r][i] !== null) used.add(bed[r][i]!);
   if (rule !== 'rows')
@@ -143,18 +172,28 @@ export function candidates(bed: Bed, rule: Rule, r: number, c: number): number[]
   return Array.from({ length: n }, (_, f) => f).filter((f) => !used.has(f));
 }
 
+export interface Clash {
+  by: 'row' | 'column' | 'box';
+  r: number;
+  c: number;
+  /** Two-flower beds: the second flower of the pair already in the line, flashed with the first. */
+  also?: { r: number; c: number };
+}
+
 /**
  * The flower that stops `flower` going at (r, c): the same kind already in its row or column, else (with hedges) in its
  * box. A box clash is named only when the repeat shares neither the row nor the column, so the line she hears is the new rule.
+ * In Two-flower beds it is the line (row first) that already holds its share of that flower: the first two of them.
  */
-export function clash(
-  bed: Bed,
-  rule: Rule,
-  r: number,
-  c: number,
-  flower: number,
-): { by: 'row' | 'column' | 'box'; r: number; c: number } | null {
+export function clash(bed: Bed, rule: Rule, r: number, c: number, flower: number): Clash | null {
   const n = bed[r].length;
+  if (rule === 'pairs') {
+    const inRow = bed[r].flatMap((v, i) => (i !== c && v === flower ? [{ r, c: i }] : []));
+    if (inRow.length >= half(bed, 'row')) return { by: 'row', ...inRow[0], also: inRow[1] };
+    const inCol = bed.flatMap((line, i) => (i !== r && line[c] === flower ? [{ r: i, c }] : []));
+    if (inCol.length >= half(bed, 'column')) return { by: 'column', ...inCol[0], also: inCol[1] };
+    return null;
+  }
   // Row and column together, nearest index first, as the square bed has always named them.
   for (let i = 0; i < Math.max(n, bed.length); i++) {
     if (i < n && i !== c && bed[r][i] === flower) return { by: 'row', r, c: i };
@@ -240,6 +279,10 @@ export function solve(bed: Bed, rule: Rule): Bed | null {
  * boxes: bands of rows, rows inside a band, stacks of columns, columns inside a stack, and the flowers themselves.
  */
 export function fullBed(size: number, rule: Rule, rng: Rng, height = size): Bed {
+  if (rule === 'pairs') {
+    const beds = balancedBeds(size);
+    return copyBed(beds[rng.int(0, beds.length - 1)]);
+  }
   if (rule === 'rows')
     return Array.from({ length: height }, () => rng.shuffle(Array.from({ length: size }, (_, f) => f)));
   if (rule === 'boxes') {
@@ -260,6 +303,32 @@ export function fullBed(size: number, rule: Rule, rng: Rng, height = size): Bed 
   return rows.map((r) => cols.map((c) => kinds[(r + c) % size]));
 }
 
+const balanced = new Map<number, Bed[]>();
+
+/** Every full two-flower bed of `size` with half of each flower in every row and column: 90 on a 4 by 4 bed. */
+export function balancedBeds(size: number): Bed[] {
+  const known = balanced.get(size);
+  if (known) return known;
+  const rows: number[][] = [];
+  for (let mask = 0; mask < 1 << size; mask++) {
+    const row = Array.from({ length: size }, (_, i) => (mask >> i) & 1);
+    if (row.filter((v) => v === 1).length === size / 2) rows.push(row);
+  }
+  const out: Bed[] = [];
+  const pick = (bed: number[][]) => {
+    // Prune once a column already holds more than half of one flower.
+    for (let c = 0; c < size; c++) {
+      const ones = bed.filter((row) => row[c] === 1).length;
+      if (ones > size / 2 || bed.length - ones > size / 2) return;
+    }
+    if (bed.length === size) return void out.push(bed.map((row) => [...row]));
+    for (const row of rows) pick([...bed, row]);
+  };
+  pick([]);
+  balanced.set(size, out);
+  return out;
+}
+
 export interface Puzzle {
   /** What the bed shows to start: planted flowers and empty spots. */
   start: Bed;
@@ -269,11 +338,11 @@ export interface Puzzle {
   kinds: number[];
 }
 
-/** `size` of the five flowers, chosen by the seed and listed in palette order. */
-export const chooseKinds = (size: number, rng: Rng): number[] =>
+/** `count` of the five flowers, chosen by the seed and listed in palette order. */
+export const chooseKinds = (count: number, rng: Rng): number[] =>
   rng
     .shuffle(Array.from({ length: FLOWER_NAMES.length }, (_, f) => f))
-    .slice(0, size)
+    .slice(0, count)
     .sort((a, b) => a - b);
 
 /** Mend the bed: a full bed with two flowers in one row swapped, so each of their two columns holds a repeat. */
@@ -295,7 +364,7 @@ export function makeMend(plan: RowsPlan, rng: Rng): Puzzle {
 export function makePuzzle(plan: RowsPlan, rng: Rng): Puzzle {
   if (plan.mend) return makeMend(plan, rng);
   if (plan.bee) return beePuzzle(rng.int(0, 1));
-  const kinds = chooseKinds(plan.size, rng);
+  const kinds = chooseKinds(kindsOf(plan), rng);
   for (let attempt = 0; attempt < 60; attempt++) {
     const solution = fullBed(plan.size, plan.rule, rng, rowsOf(plan));
     const start = copyBed(solution);
@@ -643,8 +712,8 @@ export interface GardenLayout {
  * upright). Spots are always `CELL` units: the bed never shrinks.
  */
 export function gardenLayout(view: { w: number; h: number }, plan: RowsPlan): GardenLayout {
-  const n = plan.size;
-  const w = n * CELL;
+  const n = kindsOf(plan);
+  const w = plan.size * CELL;
   const h = rowsOf(plan) * CELL;
   if (view.w - (w + 40) >= 300) {
     const total = w + 70 + PACKET * 2 + 20;

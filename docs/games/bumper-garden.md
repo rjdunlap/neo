@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/bumper-garden; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `bumper-garden` · **Land:** Bubble Beach · **Ages:** lap–pre-K · **Challenge:** hands · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `bumper-garden` · **Land:** Bubble Beach · **Ages:** lap–pre-K · **Challenge:** hands · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** cause-effect, tracking, colors, counting
 

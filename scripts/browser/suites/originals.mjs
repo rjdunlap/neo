@@ -775,17 +775,25 @@ export function createSuite({ page, log, ready, scene, tap, screenshot, launch, 
     const duckLevels =
       process.env.DUCK_LEVELS?.split(',').map(Number) ?? Array.from({ length: duckTop }, (_, i) => i + 1);
     for (const level of duckLevels.filter((n) => n >= 1 && n <= duckTop && (!only || only === 'ducks'))) {
-      if (level === 5 || level === 7 || level === 9 || level === duckTop) await portrait(true);
+      const pairsPhone = level === 19 && only === 'ducks' && process.env.DUCK_LEVELS === '19';
+      if (pairsPhone) await page.setViewportSize({ width: 390, height: 844 });
+      else if (level === 5 || level === 7 || level === 9 || level === 19 || level === duckTop)
+        await portrait(true);
       await launch('duck-pond', level);
       await page.waitForTimeout(400);
       const mode = await page.evaluate(() => neo.scene.game.plan.mode);
       const stop = await page.evaluate(() => !!neo.scene.game.plan.stop);
       await page.waitForFunction(() => !neo.scene.game.busy);
-      await page.waitForFunction(() =>
-        [...neo.scene.game.bank, ...neo.scene.game.swimmers].every((d) =>
-          d.critter.craft.children.some((c) => c.texture?.width === 451),
-        ),
+      // The painted still loads only under ?paintedpets; in the paper look the drawn duck is the duck.
+      const painted = await page.evaluate(
+        async () => !(await import('/src/art/creatures/paper/index.ts')).PAPER_CREATURES,
       );
+      if (mode !== 'pairs' && painted)
+        await page.waitForFunction(() =>
+          [...neo.scene.game.bank, ...neo.scene.game.swimmers].every((d) =>
+            d.critter.craft.children.some((c) => c.texture?.width === 451),
+          ),
+        );
       const duckTargets = await page.evaluate(() =>
         [...neo.scene.game.bank, ...neo.scene.game.swimmers].map((d) => [
           d.hitArea.x,
@@ -797,12 +805,17 @@ export function createSuite({ page, log, ready, scene, tap, screenshot, launch, 
         duckTargets.every(
           ([x, y, radius]) =>
             x === 0 &&
-            y === -46 &&
-            (mode === 'every' ? radius >= 53 && radius < 56 : radius === (mode === 'bye' ? 53 : 72)),
+            // Level 17's peekers are tapped higher, over the reeds, with a smaller circle.
+            (mode === 'peek'
+              ? y === -60 && radius === 54
+              : y === -46 &&
+                (mode === 'every'
+                  ? radius >= 53 && radius < 56
+                  : radius === (mode === 'bye' || mode === 'pairs' ? 53 : 72))),
         ),
         'Duck sprite preserves hit circles',
       );
-      if (level === duckTop) await screenshot(`duck-pond-${level}-illustrated-portrait`);
+      if (level === duckTop && mode !== 'pairs') await screenshot(`duck-pond-${level}-illustrated-portrait`);
       const revealShot =
         mode === 'hide'
           ? (async () => {
@@ -865,6 +878,142 @@ export function createSuite({ page, log, ready, scene, tap, screenshot, launch, 
               .then(() => page.waitForTimeout(700))
               .then(() => screenshot(`duck-pond-${level}-every-way-portrait`))
           : null;
+      if (mode === 'pairs') {
+        let photographed = false;
+        const rounds = await page.evaluate(() => neo.scene.game.plan.rounds);
+        for (let r = 0; r < rounds; r++) {
+          const answer = await page.evaluate(
+            async ({ r, pairsPhone }) => {
+              const g = neo.scene.game;
+              if (pairsPhone && !g.view.upright) throw new Error('Pairs: expected the upright board');
+              const tapDuckBody = (duck) => {
+                const at = duck.toGlobal(duck.hitArea);
+                kit.tap(at.x, at.y);
+              };
+              const { pairSeat, pairsAnswer } = await import('/src/games/duck-pond/logic.ts');
+              if (!(await kit.until(() => !g.busy && g.round === r, 20000)))
+                throw new Error(`Pairs: question ${r + 1} did not open`);
+              if (r < 3) {
+                if (g.bank.length !== g.want || g.swimmers.length) throw new Error('Pairs: start on bank');
+                await kit.sleep(500);
+                for (let i = 0; i < g.want; i++) {
+                  tapDuckBody(g.bank[0]);
+                  await kit.sleep(180);
+                  if (g.swimmers.length !== i + 1) throw new Error(`Pairs: tap ${i + 1} did not send a duck`);
+                }
+                if (!(await kit.until(() => !g.busy && g.pairButtons, 10000)))
+                  throw new Error('Pairs: answer buttons did not open');
+              } else if (g.bank.length || g.swimmers.length !== g.want) {
+                throw new Error('Pairs: last two questions start with ducks already in line');
+              }
+              if (g.swimmers.some((d, i) => d.hopping || d.pondOffset !== pairSeat(i)))
+                throw new Error('Pairs: ducks did not settle in column order');
+              if (r === 0) {
+                tapDuckBody(g.swimmers[0]);
+                await kit.sleep(200);
+                if (g.bank.length || g.swimmers.length !== g.want || g.misses)
+                  throw new Error('Pairs: touching a lined-up duck must be free');
+                for (let m = 1; m <= 2; m++) {
+                  kit.tapOn(g.pairButtons.odd);
+                  await kit.sleep(500);
+                  await kit.until(() => !g.busy, 15000);
+                  const hint = m === 2;
+                  const glows = g.cmpRing.width > 0;
+                  if (g.misses !== m || g.hints !== Number(hint) || glows !== hint)
+                    throw new Error(`Pairs: expected ${m} misses and ${Number(hint)} hints`);
+                }
+              }
+              return pairsAnswer(g.want);
+            },
+            { r, pairsPhone },
+          );
+          if (!photographed && answer === 'odd') {
+            await screenshot('duck-pond-19-pairs-portrait');
+            photographed = true;
+          }
+          await page.evaluate(
+            async ({ r, answer }) => {
+              const g = neo.scene.game;
+              kit.tapOn(g.pairButtons[answer]);
+              if (
+                !(await kit.until(() => g.sign.visible && g.signText.text === `${g.want} is ${answer}`, 5000))
+              )
+                throw new Error('Pairs: sign did not explain the answer');
+              if (!(await kit.until(() => g.round > r || g.finished, 20000)))
+                throw new Error('Pairs: correct answer did not advance');
+            },
+            { r, answer },
+          );
+        }
+        assert.ok(photographed, 'Pairs shows an odd number of ducks');
+        await finished('duck-pond');
+        assert.deepEqual(await score('duck-pond'), [2, 1], 'Pairs misses and hints');
+        assert.equal(
+          await page.evaluate(() => kit.store.data.stickers.filter((s) => s.game === 'duck-pond').length),
+          1,
+        );
+        log('Duck Pond Pairs: five questions, one hint, one sticker');
+        await portrait(false);
+        continue;
+      }
+      if (mode === 'first') {
+        // Level 20: the start is unknown. Question 1 takes two wrong pads (each played forwards on the sign; the second
+        // glows the right pad and counts one hint); the last two stories swim away.
+        const rounds = await page.evaluate(() => neo.scene.game.plan.rounds);
+        for (let r = 0; r < rounds; r++) {
+          await page.evaluate(async (r) => {
+            const g = neo.scene.game;
+            const L = await import('/src/games/duck-pond/logic.ts');
+            // The pads pop up from nothing; a touch lands once they have grown.
+            const grown = () => g.pads.length === 3 && g.pads.every((p) => p.scale.x > 0.99);
+            if (!(await kit.until(() => !g.busy && g.round === r && grown(), 30000)))
+              throw new Error(`First: question ${r + 1} did not open`);
+            const s = g.firstStory;
+            if (s.away !== r >= 3) throw new Error(`First: question ${r + 1} away=${s.away}`);
+            if (g.signText.text !== L.firstSign(s, true))
+              throw new Error(`First: sign reads ${g.signText.text}`);
+            const ribbons = g.swimmers.filter((d) => d.critter.visible).length;
+            if (ribbons !== (s.away ? 0 : s.change))
+              throw new Error(`First: ${ribbons} ducks seen before the answer`);
+            if (r === 0) {
+              const wrong = g.pads.filter((p) => p.value !== s.start);
+              for (let m = 1; m <= 2; m++) {
+                kit.tapOn(wrong[m - 1]);
+                const said = L.forwardSentence(s, wrong[m - 1].value);
+                if (!(await kit.until(() => g.signText.text === said, 4000)))
+                  throw new Error(`First: wrong pad did not play forwards (${g.signText.text})`);
+                await kit.until(() => !g.busy, 15000);
+                if (g.misses !== m || g.hints !== Number(m === 2))
+                  throw new Error(`First: expected ${m} misses and ${Number(m === 2)} hints`);
+              }
+              if (!g.pads.find((p) => p.value === s.start).glowing)
+                throw new Error('First: no glow after two misses');
+            }
+          }, r);
+          if (r === 0) await screenshot('duck-pond-20-first-portrait');
+          if (r === 3) await screenshot('duck-pond-20-swam-away-portrait');
+          await page.evaluate(async (r) => {
+            const g = neo.scene.game;
+            const L = await import('/src/games/duck-pond/logic.ts');
+            const s = g.firstStory;
+            kit.tapOn(g.pads.find((p) => p.value === s.start));
+            const whole = L.numberSentence(s.start, s.change, s.away);
+            if (!(await kit.until(() => g.signText.text === whole, 20000)))
+              throw new Error(`First: the sign did not write ${whole}`);
+            if (!(await kit.until(() => g.round > r || g.finished, 20000)))
+              throw new Error('First: correct answer did not advance');
+          }, r);
+        }
+        await finished('duck-pond');
+        assert.deepEqual(await score('duck-pond'), [2, 1], 'Who was here first misses and hints');
+        assert.equal(
+          await page.evaluate(() => kit.store.data.stickers.filter((s) => s.game === 'duck-pond').length),
+          1,
+        );
+        log('Duck Pond Who was here first: five stories, two swam away, one hint, one sticker');
+        await portrait(false);
+        continue;
+      }
       await page.evaluate(async () => {
         window.__duckLayouts = [];
         const g = neo.scene.game;
@@ -976,6 +1125,42 @@ export function createSuite({ page, log, ready, scene, tap, screenshot, launch, 
           await kit.until(() => g.finished, 30000);
           if (g.misses !== 0 || g.hints !== 1)
             throw new Error(`Every way: ${g.misses} misses, ${g.hints} hints`);
+          return;
+        }
+        if (g.plan.mode === 'compare') {
+          // Level 18: which side has more? The first round is paired up before the question. In round 2 two wrong answers
+          // pair the ducks, light the spare ones and count one hint; every right answer is the bot's own tap.
+          const L = await import('/src/games/duck-pond/logic.ts');
+          const tapAnswer = (a) =>
+            kit.tapOn(a === 'same' ? g.cmp.same : g.cmp.sides.find((s) => s.side === a).area);
+          for (let r = 0; r < g.plan.rounds; r++) {
+            await kit.until(() => (!g.busy && g.cmp) || g.finished, 30000);
+            const c = g.cmp;
+            if (c.left.length !== c.round.left || c.right.length !== c.round.right)
+              throw new Error(
+                `Which side: ${c.left.length} and ${c.right.length} ducks for ${c.round.left} and ${c.round.right}`,
+              );
+            if (c.paired !== (r === 0))
+              throw new Error(`Which side: round ${r} paired ${c.paired} at the question`);
+            const answer = L.compareAnswer(c.round);
+            if (r === 1) {
+              const wrong = ['left', 'right', 'same'].filter((x) => x !== answer);
+              tapAnswer(wrong[0]);
+              await kit.sleep(200);
+              await ready();
+              const glowing = [...c.left, ...c.right].filter((d) => d.glowing).length;
+              if (!c.paired || glowing !== Math.abs(c.left.length - c.right.length))
+                throw new Error(`Which side: a wrong answer paired ${c.paired}, ${glowing} spare glowing`);
+              tapAnswer(wrong[1]);
+              await kit.sleep(200);
+              await ready();
+              if (g.misses !== 2 || g.hints !== 1)
+                throw new Error(`Which side: ${g.misses} misses, ${g.hints} hints`);
+            }
+            kit.tapOn(g.autotouch().tap.on);
+            await kit.until(() => g.round > r || g.finished, 30000);
+          }
+          await kit.until(() => g.finished, 30000);
           return;
         }
         for (let r = 0; r < g.plan.rounds; r++) {

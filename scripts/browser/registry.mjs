@@ -16,6 +16,7 @@ import { createSuite as createGroveCutLines20 } from './suites/grove-cut-lines-2
 import { createSuite as createGroveCutLines22 } from './suites/grove-cut-lines-22.mjs';
 import { createSuite as createLens } from './suites/lens-play.mjs';
 import { createSuite as createMeltFreeze } from './suites/melt-freeze-play.mjs';
+import { createSuite as createStirSee } from './suites/stir-see-play.mjs';
 import { createSuite as createMoonWindow } from './suites/moon-window-play.mjs';
 import { createSuite as createSortingMachine } from './suites/sorting-machine-play.mjs';
 import { createSuite as createMemoryDesk } from './suites/memory-desk-play.mjs';
@@ -136,7 +137,6 @@ import { createSuite as createArcadeHome } from './suites/home-arcade.mjs';
 import { createSuite as create55 } from './suites/welcome-flow.mjs';
 import { createSuite as create56 } from './suites/hatching-and-map.mjs';
 import { createSuite as create57 } from './suites/grown-ups.mjs';
-import { createSuite as create58 } from './suites/subject-places.mjs';
 import { createSuite as create59 } from './suites/patterns.mjs';
 import { createSuite as create60 } from './suites/memory.mjs';
 import { createSuite as create61 } from './suites/trace-round.mjs';
@@ -196,7 +196,6 @@ import { createSuite as create113 } from './suites/look-it-up-play.mjs';
 import { createSuite as create114 } from './suites/finger-demos.mjs';
 import { createSuite as create115 } from './suites/conga-touch-play.mjs';
 import { createSuite as create116 } from './suites/room-play.mjs';
-import { createSuite as create117 } from './suites/island-shelf.mjs';
 import { createSuite as create118 } from './suites/creations-room.mjs';
 import { createSuite as create119 } from './suites/lands-tour.mjs';
 import { createSuite as create120 } from './suites/journal-play.mjs';
@@ -214,7 +213,6 @@ import { createSuite as create131 } from './suites/discovery-my-mix.mjs';
 import { createSuite as create132 } from './suites/discovery-mix.mjs';
 import { createSuite as create133 } from './suites/picnic-pantry-play.mjs';
 import { createSuite as createDailyMix } from './suites/discovery-daily-mix.mjs';
-import { createSuite as createDiscoveryPick } from './suites/discovery-pick.mjs';
 import { createSuite as createSavedMix } from './suites/discovery-saved-mix.mjs';
 import { createSuite as create134 } from './suites/word-code-play.mjs';
 import { createSuite as createMarketDays } from './suites/market-days-play.mjs';
@@ -304,6 +302,7 @@ export const SUITES = [
   'memory',
   'letters',
   'letters10',
+  'letters16',
   'robot',
   'wardrobe7',
   'wardrobe9',
@@ -352,6 +351,7 @@ export const SUITES = [
   'athome',
   'talkcards',
   'critternot',
+  'crittergate',
   'feelpoke',
   'smoke',
   'phone',
@@ -369,6 +369,7 @@ export const SUITES = [
   'meadow',
   'lens',
   'meltfreeze',
+  'stirsee',
   'moonwindow',
   'sortingmachine',
   'memorydesk',
@@ -455,7 +456,6 @@ export const SUITES = [
   'fingerdemo',
   'room',
   'lands',
-  'island',
   'creations',
   'journal',
   'clap',
@@ -582,6 +582,7 @@ export const ALL_SUITES = [
   'meadow',
   'lens',
   'meltfreeze',
+  'stirsee',
   'moonwindow',
   'sortingmachine',
   'memorydesk',
@@ -668,7 +669,6 @@ export const ALL_SUITES = [
   'fingerdemo',
   'room',
   'lands',
-  'island',
   'creations',
   'journal',
   'clap',
@@ -695,6 +695,7 @@ export function createChecks(fixture) {
     'ribbonPlay',
     'feelingsPoke',
     'critterNotEntry',
+    'critterBeTheGate',
     'marbleJumpPlay',
     'logRollPlay',
     'snowballMergePlay',
@@ -764,7 +765,6 @@ export function createChecks(fixture) {
     'grownUps',
     'atHome',
     'talkCards',
-    'subjectPlaces',
     'patterns',
     'memory',
     'traceRound',
@@ -839,7 +839,6 @@ export function createChecks(fixture) {
     'fingerDemos',
     'congaTouchPlay',
     'roomPlay',
-    'islandShelf',
     'creationsRoom',
     'landsTour',
     'journalPlay',
@@ -856,7 +855,6 @@ export function createChecks(fixture) {
     'discoveryMyMix',
     'discoveryMix',
     'discoveryDailyMix',
-    'discoveryPick',
   ])
     shared[name] = (...args) => checks[name](...args);
   install(create0(shared));
@@ -919,7 +917,6 @@ export function createChecks(fixture) {
   install(create55(shared));
   install(create56(shared));
   install(create57(shared));
-  install(create58(shared));
   install(create59(shared));
   install(create60(shared));
   install(create61(shared));
@@ -982,7 +979,6 @@ export function createChecks(fixture) {
   install(create114(shared));
   install(create115(shared));
   install(create116(shared));
-  install(create117(shared));
   install(create118(shared));
   install(create119(shared));
   install(create120(shared));
@@ -1000,7 +996,6 @@ export function createChecks(fixture) {
   install(create132(shared));
   install(create133(shared));
   install(createDailyMix(shared));
-  install(createDiscoveryPick(shared));
   install(createSavedMix(shared));
   install(create134(shared));
   install(createMarketDays(shared));
@@ -1013,6 +1008,7 @@ export function createChecks(fixture) {
   install(create137(shared));
   install(createLens(shared));
   install(createMeltFreeze(shared));
+  install(createStirSee(shared));
   install(createMoonWindow(shared));
   install(createSortingMachine(shared));
   install(createMemoryDesk(shared));
@@ -1097,7 +1093,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'discovery' && process.env.DISCOVERY_ONLY !== undefined)
     selectValue(
       process.env.DISCOVERY_ONLY,
-      ['direct-next', 'mix', 'my-mix', 'daily', 'pick', 'saved-mix'],
+      ['direct-next', 'mix', 'my-mix', 'daily', 'saved-mix'],
       'DISCOVERY_ONLY',
     );
   const completed = [];
@@ -1111,6 +1107,7 @@ export async function runSuite(suite, fixture) {
     ribbonPlay,
     feelingsPoke,
     critterNotEntry,
+    critterBeTheGate,
     marbleJumpPlay,
     logRollPlay,
     snowballMergePlay,
@@ -1180,7 +1177,6 @@ export async function runSuite(suite, fixture) {
     grownUps,
     atHome,
     talkCards,
-    subjectPlaces,
     patterns,
     memory,
     traceRound,
@@ -1269,7 +1265,6 @@ export async function runSuite(suite, fixture) {
     fingerDemos,
     congaTouchPlay,
     roomPlay,
-    islandShelf,
     creationsRoom,
     landsTour,
     journalPlay,
@@ -1286,10 +1281,10 @@ export async function runSuite(suite, fixture) {
     discoveryMyMix,
     discoveryMix,
     discoveryDailyMix,
-    discoveryPick,
     discoverySavedMix,
     storyWeaverPlay,
     meltFreezePlay,
+    stirSeePlay,
     moonWindowPlay,
     sortingMachinePlay,
     memoryDeskPlay,
@@ -1362,7 +1357,6 @@ export async function runSuite(suite, fixture) {
 
   if (suite === 'all' || suite === 'world') {
     await hatchingAndMap();
-    await subjectPlaces();
   } else if (suite === 'friends') await friendsFlow();
   else if (suite === 'dress') await dressFlow();
   else if (suite === 'home') await homeFlow();
@@ -1381,7 +1375,10 @@ export async function runSuite(suite, fixture) {
       neo.go.start();
     });
     await pickFirst();
-    await scene('MapScene');
+    // Since the cutover (#2336) the hub is Home's yard, or the day's six first on a phone (`src/rework.ts`).
+    await page.waitForFunction(
+      () => ['HomeScene', 'DailyScene'].includes(neo.scene.constructor.name) && !neo.switching,
+    );
   }
   if (suite === 'discovery')
     await (
@@ -1389,7 +1386,6 @@ export async function runSuite(suite, fixture) {
         mix: discoveryMix,
         'my-mix': discoveryMyMix,
         daily: discoveryDailyMix,
-        pick: discoveryPick,
         'saved-mix': discoverySavedMix,
       }[process.env.DISCOVERY_ONLY] ?? discoveryDirectNext
     )();
@@ -1475,6 +1471,10 @@ export async function runSuite(suite, fixture) {
     await traceRound(15, '', false, 'k');
     await traceRound(15, '', true, 'y');
   }
+  if (suite === 'all' || suite === 'letters' || suite === 'letters16') {
+    await traceRound(16, '', true);
+    await traceRound(17, 'Zoë-Rose');
+  }
   if (suite === 'all' || suite === 'robot') await robots();
   if (suite === 'all' || suite === 'wardrobe7') await wardrobe7();
   if (suite === 'all' || suite === 'wardrobe9') await wardrobe9();
@@ -1523,6 +1523,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'grownups' || suite === 'athome') await atHome();
   if (suite === 'all' || suite === 'grownups' || suite === 'talkcards') await talkCards();
   if (suite === 'critternot') await critterNotEntry();
+  if (suite === 'crittergate') await critterBeTheGate();
   if (suite === 'feelpoke') await feelingsPoke();
   if (suite === 'smoke') await smoke();
   if (suite === 'all' || suite === 'phone' || suite === 'phonefit') await phoneFit();
@@ -1540,6 +1541,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'meadow') await meadowPlay();
   if (suite === 'all' || suite === 'lens') await lensPlay();
   if (suite === 'all' || suite === 'meltfreeze') await meltFreezePlay();
+  if (suite === 'all' || suite === 'stirsee') await stirSeePlay();
   if (suite === 'all' || suite === 'moonwindow') await moonWindowPlay();
   if (suite === 'all' || suite === 'sortingmachine') await sortingMachinePlay();
   if (suite === 'all' || suite === 'memorydesk') await memoryDeskPlay();
@@ -1640,7 +1642,6 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'fingerdemo') await fingerDemos();
   if (suite === 'all' || suite === 'room') await roomPlay();
   if (suite === 'all' || suite === 'lands') await landsTour();
-  if (suite === 'all' || suite === 'island') await islandShelf();
   if (suite === 'all' || suite === 'creations') await creationsRoom();
   if (suite === 'all' || suite === 'journal') await journalPlay();
   if (suite === 'all' || (suite === 'clap' && !process.env.CLAP_LEVELS)) await clapPlay();

@@ -535,3 +535,17 @@ export function lassoLayout(
     done,
   };
 }
+
+/**
+ * The pet's lesson at level 3, jars of five (docs/definitions/pet-lessons.md): the pet loops one jar of five out of the round's
+ * own meadow, then she loops one. School age also hears a fixed worked count, two full jars and three on the leaf, said the
+ * way the jars show it (`skipCount`): by fives, then counting on the ones.
+ */
+export const LESSON_FIVES = { jar: 5, jars: 2, ones: 3 } as const;
+
+/** Counting jars by their size and then the ones, one number per word: 2 jars of 5 and 3 more are 5, 10, 11, 12, 13. */
+export function skipCount(size: number, jars: number, ones: number): number[] {
+  const out = Array.from({ length: jars }, (_, k) => (k + 1) * size);
+  for (let k = 1; k <= ones; k++) out.push(jars * size + k);
+  return out;
+}

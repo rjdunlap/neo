@@ -3,7 +3,9 @@ import { JOURNAL, entryId } from '../../content/journal';
 import { SCRIPT } from '../../content/voice-script';
 import { Rng } from '../../engine/random';
 import { computeView } from '../../engine/view';
-import { firstLevel, landing, levelsInOrder } from '../../progress/difficulty';
+import { firstLevel, landing, levelsInOrder, rangeFor } from '../../progress/difficulty';
+import { lessonStyle } from '../../app/lesson';
+import { meltFreeze } from './index';
 import {
   ALL_SUBSTANCES,
   arrivesAs,
@@ -18,6 +20,9 @@ import {
   GUESSES,
   LAP_LEVEL,
   LEVELS,
+  MAKE_LESSON,
+  MELT_LESSONS,
+  SORT_LESSON,
   MakeRound,
   melts,
   meltPlan,
@@ -556,5 +561,50 @@ describe('speech', () => {
       expect(SCRIPT[`journal.melt.${s}` as keyof typeof SCRIPT].join(' ')).not.toMatch(/freez/);
     }
     expect(SCRIPT['meltfreeze.freeze'].join(' ')).not.toMatch(/freez/);
+  });
+});
+
+describe("the pet's lessons", () => {
+  it('open level 3 (toddler show, preschool guided) and level 7 (pre-K guided, school explain)', () => {
+    expect(meltFreeze.lessons).toEqual([...MELT_LESSONS]);
+    expect(meltPlan(3).mode).toBe('make');
+    expect(meltPlan(SORT_LEVEL).mode).toBe('sort');
+    const styles = (level: number) =>
+      (['lap', 'toddler', 'preschool', 'prek', 'school'] as const)
+        .filter((b) => levelsInOrder(rangeFor(LEVELS, b)).includes(level))
+        .map(lessonStyle);
+    expect(styles(3)).toEqual(['show', 'guided']);
+    expect(styles(SORT_LEVEL)).toEqual(['guided', 'explain']);
+  });
+
+  it('level 3: each example changes with the tool the pet uses, and runs the other way from her first request', () => {
+    const t = MAKE_LESSON.show.thing;
+    expect(step(t, 'solid', 'sun')).toBe('melted');
+    expect(step(t, 'melted', 'snow')).toBe('solid');
+    const authored = requestsFor(new Rng(1), true);
+    for (const r of [MAKE_LESSON.watch, MAKE_LESSON.together]) {
+      expect(step(r.thing, r.from, toolFor(r))).toBe(r.to);
+      expect(step(r.thing, r.from, toolFor(r) === 'sun' ? 'snow' : 'sun')).toBe(r.from);
+      const hers = authored.find((a) => a.thing === r.thing);
+      if (hers) expect(hers.to).not.toBe(r.to);
+    }
+    // She watches the sun melt, then picks the snowflake herself.
+    expect([toolFor(MAKE_LESSON.watch), toolFor(MAKE_LESSON.together)]).toEqual(['sun', 'snow']);
+  });
+
+  it('level 7: each style tests a puddle that goes back and a thing changed for good', () => {
+    for (const { back, stuck } of Object.values(SORT_LESSON)) {
+      expect(SORT_BACK).toContain(back);
+      expect(SORT_STUCK).toContain(stuck);
+      expect(arrivesAs(back)).toBe('melted');
+      expect(step(back, 'melted', 'snow')).toBe('solid');
+      expect(binFor(back)).toBe('back');
+      expect(arrivesAs(stuck)).toBe('cooked');
+      expect(step(stuck, 'cooked', 'snow')).toBe('cooked');
+      expect(binFor(stuck)).toBe('stuck');
+    }
+    // The lines name the thing: toast in the guided lesson, popping in the explained one.
+    expect(SORT_LESSON.guided.stuck).toBe('bread');
+    expect(SORT_LESSON.explain.stuck).toBe('kernel');
   });
 });

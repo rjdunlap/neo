@@ -1193,7 +1193,7 @@ describe('stamps (the progression loop)', () => {
       kinds: [],
       bonus: 0,
     });
-    store.setBand('school');
+    store.setBand('prek');
     expect(store.earnStamps('word-code', range, { level: 1, misses: 0, hints: 0 }).kinds).toEqual([]);
   });
 });
@@ -1307,6 +1307,8 @@ describe('the saved mix (D5b)', () => {
     await store.restoreAll(text);
     await store.switchTo(a);
     expect(store.data.mix).toEqual(mine);
+  });
+});
 
 describe('the friend shop (the progression loop)', () => {
   it('a grown-up buys with shells and keeps it; a child profile cannot buy', async () => {
@@ -1326,9 +1328,63 @@ describe('the friend shop (the progression loop)', () => {
     const again = make();
     await again.load();
     expect(again.data.shop.owned).toEqual(['color:lilac']);
-    again.setBand('school');
+    again.setBand('prek');
     again.data.shells.balance = 500;
     expect(again.buy('wear:scarf')).toBe('band');
     expect(again.data.shells.balance).toBe(500);
+  });
+});
+
+describe("Today's six extras (the progression loop)", () => {
+  it('records a grown-up day of all six once, with its bonus, and keeps it', async () => {
+    const store = make();
+    await store.load();
+    store.setBand('grownup');
+    expect(store.recordAllSix('2026-11-28')).toBe(25);
+    expect(store.recordAllSix('2026-11-28')).toBe(0);
+    expect(store.data.shells.balance).toBe(25);
+    await store.flush();
+    const again = make();
+    await again.load();
+    expect(again.data.sixes.days).toEqual(['2026-11-28']);
+    again.setBand('prek');
+    expect(again.recordAllSix('2026-11-29')).toBe(0);
+    expect(again.data.sixes.days).toEqual(['2026-11-28']);
+  });
+});
+
+describe('Lantern Lodge (the progression loop)', () => {
+  it('a grown-up builds with shells and keeps it; a child profile cannot build', async () => {
+    const store = make();
+    await store.load();
+    store.setBand('grownup');
+    store.data.shells.balance = 100;
+    expect(store.buildLodge('walls')).toBe('needs');
+    expect(store.buildLodge('foundation')).toBe(true);
+    expect(store.data.shells.balance).toBe(20);
+    await store.flush();
+    const again = make();
+    await again.load();
+    expect(again.data.lodge.built).toEqual(['foundation']);
+    again.setBand('toddler');
+    again.data.shells.balance = 500;
+    expect(again.buildLodge('dock')).toBe('band');
+  });
+});
+
+describe('the daily gift (the progression loop)', () => {
+  it('a grown-up gets it once a day and keeps it; a child gets none', async () => {
+    const store = make();
+    await store.load();
+    store.setBand('grownup');
+    expect(store.claimGift('2026-11-28')).toBe(10);
+    expect(store.claimGift('2026-11-28')).toBe(0);
+    await store.flush();
+    const again = make();
+    await again.load();
+    expect(again.data.gift.day).toBe('2026-11-28');
+    expect(again.data.shells.balance).toBe(10);
+    again.setBand('prek');
+    expect(again.claimGift('2026-11-29')).toBe(0);
   });
 });

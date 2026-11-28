@@ -3,7 +3,8 @@ import type { ShapeKind } from '../../art/shapes';
 import type { CritterName } from '../../art/critter';
 import type { PropKind } from '../../art/props';
 import type { Rng } from '../../engine/random';
-import type { BandLevels } from '../../progress/difficulty';
+import { levelsInOrder, rangeFor, type BandLevels } from '../../progress/difficulty';
+import type { Band } from '../../progress/bands';
 
 export interface PatternPlan {
   /** The repeating unit, as symbol slots (0, 1, 2). */
@@ -29,11 +30,20 @@ export interface PatternPlan {
   stairs?: boolean;
   /** Level 19, "Up and down": the steps a stair train may take (positive up, negative down), so stacks may go down and by two. */
   stackSteps?: readonly number[];
+  /** Level 21, *Add three, add four*: she names the step first (`rule`), then fills the last car. */
+  addRule?: boolean;
   name: string;
 }
 
 /** Level 20's steps: the amounts the numbered cars count by when the first car is any number. */
 const START_STEPS = [2, 3, 4, 5, 10] as const;
+
+/** Level 21's steps: the rule is "add 3" or "add 4". */
+export const ADD_STEPS = [3, 4] as const;
+/** Level 21's third rule chip: a near miss beside 3 and 4. */
+export const ADD_NEAR = [2, 5] as const;
+/** Level 21's starts: any number from 1 to 20, so the cars stay under 41. */
+export const ADD_START = { min: 1, max: 20 } as const;
 
 /** Level 19's steps: one or two, up or down. */
 const STACK_STEPS = [-2, -1, 1, 2] as const;
@@ -77,6 +87,13 @@ export const PATTERN_PLANS: PatternPlan[] = [
     startAnywhere: true,
     name: 'Start anywhere: numbered cars that do not start at the step',
   },
+  {
+    pattern: [],
+    kind: 'number',
+    numberSteps: ADD_STEPS,
+    addRule: true,
+    name: 'Add three, add four: find the rule, then the next number',
+  },
 ];
 
 export const LEVELS: BandLevels = {
@@ -89,6 +106,20 @@ export const LEVELS: BandLevels = {
 
 export const patternPlan = (level: number) =>
   PATTERN_PLANS[Math.max(0, Math.min(PATTERN_PLANS.length - 1, level - 1))];
+
+/**
+ * The pet's lesson (docs/definitions/pet-lessons.md) opens the level preschool starts on (1, AB) and the one pre-K starts on
+ * (3, ABB), on the round's own train: the pet reads it aloud and shows the part that repeats, then she reads the first two
+ * repeats with the pet. School starts on the bell trains and has no lesson here.
+ */
+export const LESSONS: readonly number[] = [1, 3];
+
+/** The level a band starts on: where the lesson opens a round by itself. */
+export const opensBand = (band: Band, level: number) => levelsInOrder(rangeFor(LEVELS, band))[0] === level;
+
+/** The cars the lesson reads, left to right: every car but the empty one(s) she fills afterwards. */
+export const lessonCars = (sequence: readonly number[], targets: readonly number[]) =>
+  sequence.map((_, i) => i).filter((i) => !targets.includes(i));
 
 /** Choices under the train: one of each symbol, so every answer is on offer. */
 export const CHOICES = 3;
@@ -135,6 +166,7 @@ export interface PatternSaid {
     | 'pattern.whyStack'
     | 'pattern.whyStep'
     | 'pattern.whyNumber'
+    | 'pattern.whyAdd'
     | 'pattern.whyPair'
     | 'pattern.oddWhy';
   vars: Record<string, string | number>;
@@ -156,6 +188,8 @@ export function patternSaid(
     const step = sequence[1] - sequence[0];
     return { key: 'pattern.whyStep', vars: { how: stepWords(step), list: sequence.join(', ') } };
   }
+  if (plan.addRule)
+    return { key: 'pattern.whyAdd', vars: { step: sequence[1] - sequence[0], list: sequence.join(', ') } };
   if (plan.kind === 'number') {
     return {
       key: 'pattern.whyNumber',
@@ -278,6 +312,41 @@ function startAnywhereTrain(
   return { sequence, targets: [target], choices: [rng.shuffle([answer, ...wrong])] };
 }
 
+/** Level 21's train: six cars, the same as level 20, so the numbers stay large on a phone. */
+export const ADD_CARS = 6;
+
+/** Level 21's rule question: the step the cars add, and the three jump chips on offer (+3 and +4 always among them). */
+export interface AddRule {
+  step: number;
+  choices: number[];
+}
+
+/**
+ * Level 21: six numbered cars that add 3 or 4 each time from a start of 1 to 20, the last car empty. Before the number,
+ * she names the rule on one of three jump chips: 3 and 4 are always offered (so the chips never give it away) and the
+ * third is 2 or 5. With steps of 3 and 4, "the last car plus the other step" is always the answer one off, so it is
+ * always a wrong number on offer; the second is the car before, one step too far, or one off the other way.
+ */
+function addRuleTrain(
+  steps: readonly number[],
+  rng: Rng,
+): { sequence: number[]; targets: number[]; choices: number[][]; rule: AddRule } {
+  const step = rng.pick(steps);
+  const start = rng.int(ADD_START.min, ADD_START.max);
+  const sequence = Array.from({ length: ADD_CARS }, (_, i) => start + step * i);
+  const answer = sequence[ADD_CARS - 1];
+  const last = sequence[ADD_CARS - 2];
+  const otherStep = ADD_STEPS[0] + ADD_STEPS[1] - step;
+  const wrongStep = last + otherStep;
+  const second = rng.pick([last, answer + step, 2 * answer - wrongStep]);
+  const rule = { step, choices: rng.shuffle([ADD_STEPS[0], ADD_STEPS[1], rng.pick(ADD_NEAR)]) };
+  return { sequence, targets: [ADD_CARS - 1], choices: [rng.shuffle([answer, wrongStep, second])], rule };
+}
+
+/** The rule hint counts on across the first gap: from the first car, each number up to the second ("5, 6, 7"). */
+export const countOn = (from: number, step: number): number[] =>
+  Array.from({ length: step }, (_, i) => from + i + 1);
+
 /** A color-and-shape train offers all four pieces of its two colors and two shapes. */
 export const PAIR_CHOICES = 4;
 /** A color-and-shape train's cars: two full repeats of four and the car to fill. */
@@ -378,7 +447,9 @@ export function buildTrain(
   hidden?: number;
   family?: number;
   shown?: number[];
+  rule?: AddRule;
 } {
+  if (plan.addRule && plan.numberSteps) return addRuleTrain(plan.numberSteps, rng);
   if (plan.numberSteps) return numberTrain(plan.numberSteps, rng, plan.startAnywhere);
   if (plan.stairs) return stairsTrain(rng, plan.stackSteps);
   if (plan.kind === 'pair') return pairTrain(rng);
@@ -535,3 +606,67 @@ export const makeTrain = (unit: readonly number[]): number[] =>
 /** What the pet says once the train has run: her unit by name, then "again!" (a slotted line, so it stays on device speech). */
 export const madeList = (family: number, unit: readonly number[]): string =>
   unit.map((p) => pieceName('shape', family, p)).join(', ');
+
+/** At most this many cars stand in one row of an upright train; a longer train wraps onto rows below. */
+export const UPRIGHT_ROW = 5;
+const ROW_PITCH = 210;
+
+export interface TrainLayout {
+  /** Each slot's centre (cars in order, the tunnel taking a slot of its own). */
+  slots: { x: number; y: number }[];
+  /** A track under each row of cars. */
+  tracks: { y: number; x0: number; x1: number }[];
+  choices: { x: number; y: number }[];
+  replay: { x: number; y: number };
+  confirm: { x: number; y: number };
+}
+
+/**
+ * Where the classic train scene puts its cars, choices and buttons (pure, so a test reads it at every view). Sideways the
+ * cars share one track across the width. On a phone held upright (768 wide) a long train wraps onto rows of up to five
+ * cars, starting right of Home and help, each 120 units apart, and level 7's confirm button stands under the choices.
+ * `wrap` is false where hop arcs join the cars (level 21), which stay on one track.
+ */
+export function trainLayout(
+  v: { w: number; h: number },
+  slots: number,
+  choices: number,
+  wrap = true,
+): TrainLayout {
+  const upright = v.h > v.w && v.w < 900;
+  const choiceAt = Array.from({ length: choices }, (_, i) => ({
+    x: v.w / 2 + (i - (choices - 1) / 2) * 170,
+    y: v.h * 0.76,
+  }));
+  const replay = { x: v.w - 70, y: 70 };
+  if (!upright || !wrap || slots <= UPRIGHT_ROW) {
+    const y = v.h * 0.4;
+    // Upright, a single row reaches nearer the edges so six cars (level 21) stay 118 apart.
+    const m = upright ? 30 : 55;
+    return {
+      slots: Array.from({ length: slots }, (_, i) => ({ x: m + ((i + 0.5) * (v.w - 2 * m)) / slots, y })),
+      tracks: [{ y: y + 80, x0: 35, x1: v.w - 35 }],
+      choices: choiceAt,
+      replay,
+      confirm: upright ? { x: v.w / 2, y: v.h * 0.76 + 150 } : { x: v.w - 90, y: v.h * 0.76 },
+    };
+  }
+  const rows = Math.ceil(slots / UPRIGHT_ROW);
+  const perRow = Math.ceil(slots / rows);
+  const x0 = 130,
+    x1 = v.w - 40;
+  const pitch = Math.min((x1 - x0) / UPRIGHT_ROW, 150);
+  const last = v.h * 0.58 - 110;
+  const rowY = (r: number) => last - (rows - 1 - r) * ROW_PITCH;
+  return {
+    slots: Array.from({ length: slots }, (_, i) => {
+      const r = Math.floor(i / perRow),
+        k = i % perRow;
+      return { x: x0 + (x1 - x0 - perRow * pitch) / 2 + (k + 0.5) * pitch, y: rowY(r) };
+    }),
+    tracks: Array.from({ length: rows }, (_, r) => ({ y: rowY(r) + 80, x0: x0 - 10, x1: x1 + 10 })),
+    choices: choiceAt,
+    replay,
+    confirm: { x: v.w / 2, y: v.h * 0.76 + 150 },
+  };
+}

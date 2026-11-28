@@ -109,7 +109,7 @@ Both are added to [WAITING-ON-DEVELOPER](../WAITING-ON-DEVELOPER.md). Slices 1â€
 2. **Level 9 *Two lines clear it*** (built 2026-11-07, PR #1388). Tier: new level on the existing line interaction: typecheck, rule tests (cover, no single cover, early check, hint), one browser play of level 9 with one dead-end first line and one hint, `fingerdemo` at 9; build (voice, how-to).
 3. **Level 10 *Twos and threes*** (built 2026-11-07, PR #1393). Tier: new interaction (the put-back strip): typecheck, unit tests, a layout probe first, then one scripted play (an overshoot refusal, a stuck total and a put-back, a hint, finish) and one portrait screenshot, `fingerdemo` at 10; build.
 4. **Level 11 *Just a few*** (built 2026-11-07, PR #1396). Tier: new level on the existing interaction: typecheck, rule tests (plus registry and how-to tests for the new `order`s), one browser play of level 11, `fingerdemo` at 11; build (how-to, registry).
-5. **Fractions closure and the journal:** decisions 1â€“2.
+5. **Fractions closure and the journal:** not built; settled 2026-11-17 as a closed fractions rung with nothing filed in the journal ([record](../archive/DECISIONS-2026-11-17.md#games)).
 
 ## What was built in this session
 

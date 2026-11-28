@@ -290,7 +290,9 @@ export const CREATURES: readonly { kind: Creature; at: number; h: number }[] = [
   { kind: 'crab', at: 0.84, h: 0.48 },
 ];
 export const creatureSpot = (L: ShoreLayout, view: View, c: { at: number; h: number }) => ({
-  x: PET.w + (view.w - PET.w - 60) * c.at,
+  // Upright the sand runs far above the pet's corner, so the rocks spread over the whole width (at 768 wide, starting
+  // right of the pet left their touch boxes 86 apart).
+  x: view.h > view.w ? 60 + (view.w - 120) * c.at : PET.w + (view.w - PET.w - 60) * c.at,
   y: yAt(L, c.h),
 });
 
@@ -479,30 +481,38 @@ export class StripTurn {
 }
 
 export const PIC = { w: 200, h: 160 };
-/** The strip of four across the top, and the three cards beneath it, right of the pet. Every view is at least 1024 wide. */
-export function stripLayout(view: View): { pics: Box[]; cards: Box[] } {
+/**
+ * The strip of four across the top (scaled by `k`, down to about 0.77 on the 768-wide upright view, so the day still
+ * reads left to right), and the three cards beneath it at full size: right of the pet when they reach its corner,
+ * centred when they stand well above it, as on an upright phone.
+ */
+export function stripLayout(view: View): { pics: Box[]; cards: Box[]; k: number } {
   const gap = 24;
-  const row = SLOTS * PIC.w + (SLOTS - 1) * gap;
+  const k = Math.min(1, (view.w - 80 - (SLOTS - 1) * gap) / (SLOTS * PIC.w));
+  const pw = PIC.w * k;
+  const ph = PIC.h * k;
+  const row = SLOTS * pw + (SLOTS - 1) * gap;
   const x0 = (view.w - row) / 2;
   // Below the home button and the help button under it.
   const y0 = CORNER + 90;
   const pics = Array.from({ length: SLOTS }, (_, i) => ({
-    x: x0 + i * (PIC.w + gap),
+    x: x0 + i * (pw + gap),
     y: y0,
-    w: PIC.w,
-    h: PIC.h,
+    w: pw,
+    h: ph,
   }));
   const cgap = 40;
   const crow = 3 * PIC.w + 2 * cgap;
-  const cx0 = Math.max((view.w - crow) / 2, PET.w + 24);
-  const cy = y0 + PIC.h + 70;
+  const cy = y0 + ph + 70;
+  const clearOfPet = cy + PIC.h < view.h - PET.h;
+  const cx0 = clearOfPet ? (view.w - crow) / 2 : Math.max((view.w - crow) / 2, PET.w + 24);
   const cards = Array.from({ length: 3 }, (_, i) => ({
     x: cx0 + i * (PIC.w + cgap),
     y: cy,
     w: PIC.w,
     h: PIC.h,
   }));
-  return { pics, cards };
+  return { pics, cards, k };
 }
 
 // Levels 5–6: the island day ---------------------------------------------------------------------------

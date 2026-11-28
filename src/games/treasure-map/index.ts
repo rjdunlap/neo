@@ -58,6 +58,11 @@ import {
   planFor,
   squareAt,
   walkCard,
+  mapLayout,
+  GAP,
+  OUTLINE,
+  TILE,
+  type MapLayout,
   type Card,
   type Doodle,
   type Find,
@@ -66,11 +71,6 @@ import {
   type RowPicture,
   type Square,
 } from './logic';
-
-/** Level 9's squares are bigger: 120 units on screen. */
-const LINE_SCALE = 1.2;
-/** Levels 10 and 11 put the sign above the map when the view has this much height to spare (portrait), else beside it. */
-const RIVER_SIGN_ABOVE = 400;
 
 const PARCHMENT = 0xf3e2b8;
 /** The three parchment tints a round's map is drawn on. */
@@ -186,9 +186,6 @@ function thingArt(thing: Find['thing']): Graphics {
   return g;
 }
 
-/** A card tile's size: a little bigger than a square, and small enough to sit beside the map in landscape. */
-const TILE = 110;
-const GAP = 12;
 type TileKind = 'across' | 'acrossWay' | 'upDown' | 'upDownWay' | 'go';
 
 /** An arrow pointing right (`dx` 1), left (-1), up (`dy` -1 in screen units) or down, centered on (0, 0). */
@@ -216,8 +213,7 @@ function footprint(g: Graphics, x: number, y: number, angle: number, side: numbe
   g.circle(px + Math.cos(angle) * 11, py + Math.sin(angle) * 11, 3.5).fill({ color: wood.line, alpha: 0.5 });
 }
 
-/** An outline card on level 8: a mini map, its squares this many units wide. */
-const OUTLINE = 150;
+/** An outline card on level 8 is a mini map, its squares this many units wide. */
 const MINI = 24;
 
 /** A raft square: a wooden deck the size of a map square, centered on (0, 0). */
@@ -420,16 +416,14 @@ class TreasureMap implements Game {
     this.view = v;
     const n = this.plan.size;
     const w = n * CELL;
-    const k = this.plan.mode === 'line' ? LINE_SCALE : 1;
-    this.grid.scale.set(k);
-    this.grid.position.set(
-      Math.max(240, (v.w - w * k) / 2 + 40 * k),
-      Math.max(this.plan.mode === 'clues' ? 220 : 150, (v.h - w * k) / 2 + 40 * k),
-    );
-    if (this.plan.mode === 'write') this.layoutCard(v, w);
-    if (this.plan.mode === 'slide') this.layoutOutlines(w);
+    const L = mapLayout(v, this.plan);
+    this.grid.scale.set(L.scale);
+    this.grid.position.set(L.grid.x, L.grid.y);
+    this.sign.position.set(L.sign.x, L.sign.y);
+    if (this.plan.mode === 'write') this.layoutCard(L);
+    if (this.plan.mode === 'slide') this.layoutOutlines(L);
     this.grid.hitArea = new Rectangle(0, 0, w, w);
-    if (this.crossed) return this.layoutRiver(v, w);
+    if (this.crossed) return this.layoutRiver(w);
     const g = this.paper.clear();
     g.roundRect(-90, -80, w + 110, w + 100, 26)
       .fill(TINT_COLORS[this.dressing.tint])
@@ -459,7 +453,6 @@ class TreasureMap implements Game {
       row.position.set(-45, (n - 1 - i) * CELL + CELL / 2);
       this.headerArt.addChild(col, row);
     }
-    this.sign.position.set(v.w / 2 + 40, this.plan.mode === 'clues' ? 75 : 50);
     this.sign.visible = this.plan.mode !== 'write';
     if (this.pirate && this.find?.from && !this.walking) {
       const p = this.cellAt(this.find.from);
@@ -476,15 +469,7 @@ class TreasureMap implements Game {
    * Levels 10 and 11: no headers, so the paper keeps a 20-unit margin. In landscape the map sits right and the two-row
    * sign stands to its left between the help button and the pet; where the view is tall enough, the sign sits above.
    */
-  private layoutRiver(v: View, w: number) {
-    const above = v.h - w >= RIVER_SIGN_ABOVE;
-    if (above) {
-      this.grid.position.set((v.w - w) / 2, Math.max(330, (v.h - w) / 2 + 60));
-      this.sign.position.set(v.w / 2, this.grid.y - 145);
-    } else {
-      this.grid.position.set(v.w - w - 60, (v.h - w) / 2);
-      this.sign.position.set(Math.max(240, this.grid.x - 130), v.h / 2);
-    }
+  private layoutRiver(w: number) {
     this.sign.visible = true;
     const g = this.paper.clear();
     g.roundRect(-20, -20, w + 40, w + 40, 26)
@@ -617,6 +602,11 @@ class TreasureMap implements Game {
   }
 
   /** The ghost finger digs in the middle of the square asked for, once the last dig has finished. */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     if (this.busy || this.finished || !this.find || this.unasked) return null;
     if (this.plan.mode === 'write') {
@@ -1312,11 +1302,14 @@ class TreasureMap implements Game {
   }
 
   /** Level 8's three outline cards beside the map, in a column as tall as the map. */
-  private layoutOutlines(w: number) {
-    const cardW = OUTLINE;
-    this.grid.x = Math.max(240, (this.view.w - (w + 34 + cardW)) / 2);
-    this.outlineBox.position.set(this.grid.x + w + 34 + cardW / 2, this.grid.y + w / 2);
-    this.outlineCards.forEach((card, i) => card.position.set(0, (i - 1) * (OUTLINE + 12)));
+  private layoutOutlines(L: MapLayout) {
+    this.outlineBox.position.set(L.outlines.x, L.outlines.y);
+    this.outlineCards.forEach((card, i) =>
+      card.position.set(
+        L.outlineRow ? (i - 1) * (OUTLINE + 12) : 0,
+        L.outlineRow ? 0 : (i - 1) * (OUTLINE + 12),
+      ),
+    );
   }
 
   /** Each card is a mini map: the raft where it starts, faint, and one outline drawn solid; a tried card is crossed out. */
@@ -1374,12 +1367,8 @@ class TreasureMap implements Game {
   }
 
   /** Level 6's card beside the map. */
-  private layoutCard(v: View, w: number) {
-    const cardW = TILE * 2 + GAP;
-    // The view is always at least 1024 wide, so the card fits beside the map in either orientation. The map keeps
-    // its 240 from the left (the corner buttons and the pet); the card sits just past the parchment.
-    this.grid.x = Math.max(240, (v.w - (w + 34 + cardW)) / 2);
-    this.cardBox.position.set(this.grid.x + w + 34 + cardW / 2, this.grid.y + w / 2);
+  private layoutCard(L: MapLayout) {
+    this.cardBox.position.set(L.card.x, L.card.y);
     const x = (TILE + GAP) / 2;
     const y = [-TILE - GAP, 0, TILE + GAP];
     this.placeTile('across', -x, y[0]);
@@ -1554,6 +1543,7 @@ export const treasureMap: GameModule = {
   skills: ['coordinates', 'spatial-reasoning', 'directions', 'maps'],
   bands: ['preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
+  upright: true,
   entryLevels: [ONE_LINE],
   describeLevel: (level) => planFor(level).name,
   music: STYLES.hub,

@@ -50,4 +50,20 @@ export const VOICE = {
   'worm.slidehow': ['How long is the whole {what}?'],
   'worm.secondpart': ['That is the second part. Add the first {n}.'],
   'worm.firstthenrest': ['Count the spaces: {n}, then the rest.'],
+  // The pet's lesson at level 1 (docs/definitions/pet-lessons.md): device speech until `wormlesson` is rendered.
+  'wormlesson.watch': ['Watch me measure the {what}! I lay worms nose to tail, with no gaps.'],
+  'wormlesson.long': ['The {what} is {n} worms long!'],
+  'wormlesson.together': ["Now let's measure the {what} together! Drag worms onto it, nose to tail."],
+  'wormlesson.nudge': ['Put this worm on the {what}!', 'This worm next!'],
+  'wormlesson.yes': ['You measured it! The {what} is {n} worms long!'],
+  'wormlesson.you': ['Now you try! Nose to tail, from one end to the other.'],
+  'wormlesson.think': [
+    'How long is the {what}? I measure with worms that are all the same size. I lay them end to end: no gaps, no overlaps, from one end to the other.',
+  ],
+  'wormlesson.why': [
+    'Then I count them. {n} worms fit, so the {what} is {n} worms long. A gap or an overlap would make the number wrong.',
+  ],
+  'wormlesson.start': ["Now the {what}. I'll start, and you finish."],
+  'wormlesson.last': ["Lay the last worm, right at my last worm's tail!"],
+  'wormlesson.done': ['{n} worms, end to end: the {what} is {n} worms long!'],
 } satisfies Record<string, string[]>;

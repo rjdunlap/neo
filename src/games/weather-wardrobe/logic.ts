@@ -540,3 +540,50 @@ export const LEVELS: BandLevels = {
   prek: { min: 4, max: 11, order: [4, 5, 10, 6, 7, 11] },
   school: { min: 6, max: 13, order: [6, 7, 11, 12, 13] },
 };
+
+/** An option or sky card's tap box is this square; slots in the tray are 150 apart. */
+export const OPTION_HIT = 140;
+const SLOT = 150;
+
+/**
+ * The tray of things to wear (or sky cards) along the bottom, and the height the pet and suitcase stand at above it (pure, so
+ * a test reads every view). Sideways and on a tablet the slots share one row. On a phone held upright (768 wide) up to four
+ * share the row, spread to its width; five or six stand in rows of three, and the pet and suitcase move up above them.
+ */
+export function wardrobeTray(v: { w: number; h: number }, n: number) {
+  const narrow = v.h > v.w && v.w < 900;
+  const one = (left: number, right: number) => {
+    const step = Math.min(SLOT, (right - left) / Math.max(1, n));
+    const start = (left + right) / 2 - (step * (n - 1)) / 2;
+    return Array.from({ length: n }, (_, i) => ({ x: start + i * step, y: v.h - 86 }));
+  };
+  if (!narrow || n <= 4)
+    return {
+      slots: narrow ? one(160, v.w - 10) : one(175, v.w - 40),
+      tray: narrow
+        ? { x: 150, y: v.h - 160, w: v.w - 160, h: 148 }
+        : { x: 160, y: v.h - 160, w: v.w - 190, h: 148 },
+      standY: v.h - 178,
+    };
+  const columns = 3;
+  const rows = Math.ceil(n / columns);
+  const top = v.h - 20 - rows * SLOT;
+  const slots = Array.from({ length: n }, (_, i) => {
+    const r = Math.floor(i / columns);
+    const inRow = Math.min(columns, n - r * columns);
+    return { x: (v.w - (inRow - 1) * SLOT) / 2 + (i % columns) * SLOT, y: top + SLOT / 2 + r * SLOT };
+  });
+  const width = columns * SLOT + 24;
+  return { slots, tray: { x: (v.w - width) / 2, y: top, w: width, h: rows * SLOT }, standY: top - 28 };
+}
+
+/**
+ * Level 10's four things in a row under the two friends. A phone held upright (768 wide) spreads them to the width so their
+ * 140-unit boxes stay apart.
+ */
+export function friendChoices(v: { w: number; h: number }): number[] {
+  const [left, right] = v.w < 900 ? [160, v.w - 10] : [210, v.w - 70];
+  const step = Math.min(164, (right - left) / 4);
+  const start = (left + right) / 2 - (step * 3) / 2;
+  return [0, 1, 2, 3].map((i) => start + i * step);
+}

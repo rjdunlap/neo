@@ -1012,6 +1012,11 @@ class FossilDig implements Game {
 
   /* Bot ------------------------------------------------------------------------------------------- */
 
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     if (this.busy || this.finished || this.unasked || this.brushing.size) return null;
     const s = this.state,
@@ -1110,6 +1115,7 @@ export const fossilDig: GameModule = {
   skills: ['observation', 'comparing', 'evidence', 'recording'],
   bands: ['prek'],
   levels: (band) => rangeFor(LEVELS, band),
+  upright: true,
   describeLevel: (level) => planFor(level).name,
   music: STYLES.paint,
   coplayHint:

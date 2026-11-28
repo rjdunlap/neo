@@ -3,8 +3,7 @@ import { cream, grass, ink, swatch } from '../../art/palette';
 import { changeWorn, SLOT, type WearableId } from '../../art/creatures/wear-slots';
 import { sfx } from '../../audio/sfx';
 import { voice } from '../../audio/voice';
-import { earnsShells } from '../../content/shells';
-import { colorId, hasLook, priceOf, shopName, wearId, type ShopId } from '../../content/shop';
+import { colorId, hasLook, priceOf, sellsLooks, shopName, wearId, type ShopId } from '../../content/shop';
 import { ALL_PET_COLORS, type PetColor } from '../../content/world';
 import {
   itemTexture,
@@ -24,7 +23,8 @@ import { RoundButton } from '../../ui/buttons';
 import { arrowIcon, colourSwatch, crossIcon } from '../../ui/icons';
 import { shellTag } from '../../ui/shells';
 import { FONT } from '../../ui/text';
-import type { App } from '../App';
+import type { App, Origin } from '../App';
+import { goToOrigin } from '../origin';
 import { Scene } from '../Scene';
 
 type Card = Container & { item?: WearableId; species?: SpeciesId };
@@ -45,7 +45,10 @@ export class FriendPageScene extends Scene {
   upright = true;
   uprightArea = true;
   private readonly floor = new Graphics();
-  private readonly back = new RoundButton(arrowIcon(-1), swatch.white, 50, () => this.app.go.daily());
+  private readonly back = new RoundButton(arrowIcon(-1), swatch.white, 50, () =>
+    // Back to where it was opened from (Home passes its origin), else Today's six.
+    goToOrigin(this.app.go, this.origin, () => this.app.go.daily()),
+  );
   private readonly off = new RoundButton(crossIcon(), swatch.white, OFF_RADIUS, () => this.allOff());
   private readonly title = new Text({
     text: '',
@@ -75,7 +78,10 @@ export class FriendPageScene extends Scene {
   /** The thing being tried on and not yet bought, or null. */
   trying: ShopId | null = null;
 
-  constructor(app: App) {
+  constructor(
+    app: App,
+    private readonly origin?: Origin,
+  ) {
     super(app);
   }
 
@@ -199,7 +205,7 @@ export class FriendPageScene extends Scene {
   }
 
   choose(species: SpeciesId) {
-    if (this.who || !earnsShells(store.data.profile.band)) return;
+    if (this.who || !sellsLooks(store.data.profile.band)) return;
     const sp = SPECIES[species];
     if (!store.meet(species, sp.names[0], sp.color, GROWNUP_FRIEND)) return;
     sfx.sparkle();
@@ -415,7 +421,7 @@ export class FriendPageScene extends Scene {
 
   async enter() {
     voice.stop();
-    if (!earnsShells(store.data.profile.band)) this.app.go.daily();
+    if (!sellsLooks(store.data.profile.band)) this.app.go.daily();
   }
 }
 
