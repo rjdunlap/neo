@@ -1,0 +1,1 @@
+**`frog-hop`, level 20 G1 *Hops of a hundred*** (new-levels tier plus the `grownup` band audit): build its section of the [definition](../../definitions/frog-hop-entries-and-g1.md#20-g1-hops-of-a-hundred-grown-up) (grown-up 13, 14, 15, 20; `padValue` gains the question's offset). [Dive slice 11](../../deep-dives/frog-hop.md#build-slices-in-order).

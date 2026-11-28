@@ -53,6 +53,7 @@ import {
   CARD_HIT,
   runNumbers,
   shownOnRun,
+  FURTHER_HIT,
   type HopScene,
   type HopLayout,
 } from './logic';
@@ -120,6 +121,11 @@ class FrogHop implements Game {
   readonly pads: Pad[] = [];
   readonly cards: { n: number; node: Container; text: Text }[] = [];
   readonly frog = frogArt();
+  /** Who is further along?: the second frog, orange, and the pad it sits on (the green frog's is `at`). */
+  readonly frog2 = frogArt(swatch.orange);
+  at2 = 0;
+  /** The sign's two frog faces on Who is further along?, in place of numbers. */
+  private readonly signFaces = new Container();
   /** The number the frog sits on. */
   at = 0;
   lo = 0;
@@ -182,7 +188,7 @@ class FrogHop implements Game {
     this.sceneArt.eventMode = 'none';
     this.fireflies.eventMode = 'none';
     this.signText = label('', 46, ink);
-    this.sign.addChild(this.signBoard, this.signText, this.signDots);
+    this.sign.addChild(this.signBoard, this.signText, this.signDots, this.signFaces);
     this.marks.eventMode = 'none';
     this.tally.eventMode = 'none';
     this.signDots.eventMode = 'none';
@@ -216,9 +222,24 @@ class FrogHop implements Game {
       this.tally,
       this.glow,
     );
+    const further = this.plan.mode === 'further';
+    if (further) {
+      this.frog2.eventMode = 'none';
+      ctx.stage.addChildAt(this.frog2, ctx.stage.getChildIndex(this.frog));
+      this.signFaces.eventMode = 'none';
+      [swatch.green, swatch.orange].forEach((colour, i) => {
+        const face = frogArt(colour);
+        face.scale.set(0.7);
+        face.position.set(i === 0 ? -100 : 100, 22);
+        this.signFaces.addChild(face);
+      });
+    }
     for (let i = 0; i < WINDOW; i++) {
       const pad = new Pad(this.scene);
       pad.set(i, padValue(this.plan, i));
+      // A tap on a frog or its pad answers: the column grows up over the frog.
+      if (further)
+        pad.hitArea = new Rectangle(-FURTHER_HIT.w / 2, -FURTHER_HIT.up, FURTHER_HIT.w, FURTHER_HIT.h);
       onTap(pad, () => void this.tapPad(pad.n), { cooldown: 250 });
       this.pads.push(pad);
       this.row.addChild(pad);
@@ -392,7 +413,10 @@ class FrogHop implements Game {
     this.drawScene(v);
     this.pads.forEach((p, i) => p.position.set(this.layout.pads[i].x, this.layout.pads[i].y));
     this.drawMarks();
-    if (!this.frogMoving) this.frog.position.set(this.padX(this.at), this.frogY(this.at));
+    if (!this.frogMoving) {
+      this.frog.position.set(this.padX(this.at), this.frogY(this.at));
+      this.frog2.position.set(this.padX(this.at2), this.frogY(this.at2));
+    }
     const x0 = this.padX(0);
     const x1 = this.padX(4);
     this.bracket.position.set((x0 + x1) / 2, this.padPos(0).y + 92);
@@ -531,6 +555,7 @@ class FrogHop implements Game {
     if (this.index >= this.questions.length) return void this.finale();
     const q = this.q;
     if (mode === 'missing') return this.askMissing(line);
+    if (mode === 'further') return this.askFurther(line);
     if (q.lo !== this.lo) await this.slideWindow(q.lo);
     if (this.at !== q.start) await this.leap(q.start);
     if (mode === 'count-up') {
@@ -635,6 +660,86 @@ class FrogHop implements Game {
     this.ask(() => this.ctx.instruct('hop.missing', { n: q.target - 1 }), line);
   }
 
+  /** Who is further along?: the pad each frog sits on, `[green, orange]`. */
+  private furtherPads(q = this.q): [number, number] {
+    return q.ahead === 0 ? [q.target, q.start] : [q.start, q.target];
+  }
+
+  /** The frog on the further pad, the one that answers. */
+  private furtherFrog() {
+    return this.q.ahead === 0 ? this.frog : this.frog2;
+  }
+
+  /** Who is further along?: both frogs leap to their pads together, then the sign shows their two faces and the ask. */
+  private async askFurther(line?: Promise<unknown>) {
+    const q = this.q;
+    const [green, orange] = this.furtherPads();
+    this.frogMoving = true;
+    await Promise.all([
+      this.at !== green ? this.leapOf(this.frog, green) : null,
+      this.at2 !== orange ? this.leapOf(this.frog2, orange) : null,
+    ]);
+    this.at = green;
+    this.at2 = orange;
+    this.frogMoving = false;
+    this.resize(this.view);
+    this.setSign('?');
+    this.focus = q.start - this.lo;
+    this.busy = false;
+    this.ask(() => this.ctx.instruct('hop.further'), line);
+  }
+
+  /** One hop of `f` to pad `n`, `dx` to the side of the pad's middle (two frogs share a pad side by side). */
+  private async hopOf(f: Container, n: number, dx = 0) {
+    const y = this.frogY(n);
+    void this.ctx.tw
+      .to(f, { y: Math.min(f.y, y) - 50 }, { duration: 0.16, ease: ease.outQuad })
+      .then(() => this.ctx.tw.to(f, { y }, { duration: 0.16, ease: ease.inQuad }));
+    await this.ctx.tw.to(f, { x: this.padX(n) + dx }, { duration: 0.32 });
+    f.y = y;
+  }
+
+  /**
+   * The right frog: both frogs go back to 0 and replay their hops side by side, counting, until the nearer one stops; the
+   * further one hops on alone to its pad.
+   */
+  private async replayFurther() {
+    const q = this.q;
+    const [green, orange] = this.furtherPads();
+    const frogs = [
+      { f: this.frog, to: green, dx: -24 },
+      { f: this.frog2, to: orange, dx: 24 },
+    ];
+    this.frogMoving = true;
+    await Promise.all(frogs.map(({ f, dx }) => this.leapOf(f, 0, dx)));
+    await this.ctx.tw.wait(0.3);
+    for (let k = 1; k <= q.target; k++) {
+      void this.ctx.say('count', { n: k });
+      sfx.pop(5 + k);
+      await Promise.all(frogs.filter((g) => g.to >= k).map(({ f, dx }) => this.hopOf(f, k, dx)));
+      await this.ctx.tw.wait(0.3);
+    }
+    // Each frog settles in the middle of its own pad.
+    await Promise.all(frogs.map(({ f, to }) => this.ctx.tw.to(f, { x: this.padX(to) }, { duration: 0.15 })));
+    this.frogMoving = false;
+  }
+
+  /** The wrong frog slides back to 0 and hops to its pad again, counting, so the shorter trip is seen. */
+  private async showNearer() {
+    const q = this.q;
+    const f = q.ahead === 0 ? this.frog2 : this.frog;
+    this.frogMoving = true;
+    await this.ctx.tw.to(f, { x: this.padX(0), y: this.frogY(0) }, { duration: 0.5, ease: ease.outQuad });
+    await this.ctx.tw.wait(0.2);
+    for (let k = 1; k <= q.start; k++) {
+      void this.ctx.say('count', { n: k });
+      sfx.pop(5 + k);
+      await this.hopOf(f, k);
+      await this.ctx.tw.wait(0.3);
+    }
+    this.frogMoving = false;
+  }
+
   /** The right card: the leaf blows away up and to the right, and the numeral is there. */
   private async blowLeaf() {
     this.leafGone = true;
@@ -700,16 +805,21 @@ class FrogHop implements Game {
 
   private async leap(to: number) {
     this.frogMoving = true;
-    const y = this.frogY(to);
-    sfx.whoosh();
-    void this.ctx.tw
-      .to(this.frog, { y: Math.min(this.frog.y, y) - 90 }, { duration: 0.22, ease: ease.outQuad })
-      .then(() => this.ctx.tw.to(this.frog, { y }, { duration: 0.22, ease: ease.inQuad }));
-    await this.ctx.tw.to(this.frog, { x: this.padX(to) }, { duration: 0.44 });
-    await this.ctx.tw.wait(0.05);
-    this.frog.y = y;
+    await this.leapOf(this.frog, to);
     this.at = to;
     this.frogMoving = false;
+  }
+
+  /** One big leap of frog `f` to pad `n`, `dx` to the side of its middle, landing with a splash. */
+  private async leapOf(f: Container, n: number, dx = 0) {
+    const y = this.frogY(n);
+    sfx.whoosh();
+    void this.ctx.tw
+      .to(f, { y: Math.min(f.y, y) - 90 }, { duration: 0.22, ease: ease.outQuad })
+      .then(() => this.ctx.tw.to(f, { y }, { duration: 0.22, ease: ease.inQuad }));
+    await this.ctx.tw.to(f, { x: this.padX(n) + dx }, { duration: 0.44 });
+    await this.ctx.tw.wait(0.05);
+    f.y = y;
     sfx.splash();
   }
 
@@ -787,6 +897,14 @@ class FrogHop implements Game {
             .then(() => this.ctx.tw.to(node.scale, { x: 1, y: 1 }, { duration: 0.15 }));
         }
       }
+      return;
+    }
+    if (this.plan.mode === 'further') {
+      if (n === this.q.target) return void this.right();
+      if (n === this.q.start) return void this.miss(n);
+      // A pad with no frog is free: a squeak, and the second one asks again.
+      sfx.squeak();
+      if (++this.inertTaps === 2) void this.ctx.instruct('hop.further');
       return;
     }
     if (this.plan.mode === 'your-way' && n === TEN) {
@@ -873,7 +991,8 @@ class FrogHop implements Game {
     this.glowing = null;
     const q = this.q;
     const mode = this.plan.mode;
-    if (mode === 'missing') {
+    if (mode === 'further') await this.replayFurther();
+    else if (mode === 'missing') {
       // The leaf blows off, then the frog hops the whole run saying every number, the uncovered one included.
       await this.blowLeaf();
       void this.ctx.say('count', { n: q.start });
@@ -896,7 +1015,8 @@ class FrogHop implements Game {
     }
     sfx.croak();
     sfx.sparkle();
-    this.ctx.particles.burst(this.frog.x, this.frog.y - 40, {
+    const star = mode === 'further' ? this.furtherFrog() : this.frog;
+    this.ctx.particles.burst(star.x, star.y - 40, {
       kind: 'star',
       colors: [0xffffff, swatch.green.light, 0xfff3a0],
       count: 14,
@@ -920,6 +1040,7 @@ class FrogHop implements Game {
         name: fracWords(q.target),
       });
     else if (saysNumbers(mode)) line = this.ctx.say('hop.landed', { n: padValue(this.plan, q.target) });
+    else if (mode === 'further') line = this.ctx.say('hop.further.yay', { n: q.target, m: q.start });
     else if (mode === 'count-up')
       line = this.ctx.say('hop.countup.yay', { m: q.target, n: q.start, k: q.hops });
     else if (mode === 'your-way')
@@ -948,7 +1069,10 @@ class FrogHop implements Game {
         n: q.target,
       });
     } else if (mode === 'next') await this.ctx.say(q.ask === 'more' ? 'hop.wrong.more' : 'hop.wrong.less');
-    else if (mode === 'missing') {
+    else if (mode === 'further') {
+      await this.ctx.say('hop.wrong.further', { m: n });
+      await this.showNearer();
+    } else if (mode === 'missing') {
       const card = this.cards.find((c) => c.n === n);
       if (card) void this.shake(card.node);
       await this.ctx.say('hop.wrong.missing', { m: n });
@@ -978,6 +1102,8 @@ class FrogHop implements Game {
         else await this.hopBy(q.jump!, q.count!, 'names');
         await this.ctx.tw.wait(0.3);
         await this.leap(q.start);
+      } else if (mode === 'further') {
+        // The right frog's pad glows; its trip was just seen beside the shorter one.
       } else if (mode === 'missing') {
         // The leaf's corner lifts so the numeral peeks out; the right card glows below.
         this.leafPeek = true;

@@ -29,7 +29,8 @@ export type HopMode =
   | 'estimate'
   | 'along'
   | 'dots'
-  | 'missing';
+  | 'missing'
+  | 'further';
 
 /** Fraction Landings: the pads are quarter ticks, 0 to 2. */
 export const isFrac = (mode: HopMode) => mode === 'frac-hop' || mode === 'frac-match';
@@ -154,6 +155,12 @@ export const PLANS: HopPlan[] = [
     questions: 5,
     name: 'Which pad lost its number?: a leaf hides one numeral on a short run; choose its number card',
   },
+  {
+    mode: 'further',
+    top: 8,
+    questions: 5,
+    name: 'Who is further along?: two frogs on the line; tap the one that has hopped further',
+  },
 ];
 
 /** The number a pad shows and the frog says: its place on the line times the plan's stride. */
@@ -165,18 +172,20 @@ export const ALONG_LEVEL = 16;
 export const DOTS_LEVEL = 17;
 /** Which pad lost its number? (level 18): pre-K's entry between levels 2 and 3. */
 export const MISSING_LEVEL = 18;
+/** Who is further along? (level 19): pre-K's second entry, after level 18. */
+export const FURTHER_LEVEL = 19;
 
 export const LEVELS: BandLevels = {
   lap: { min: ALONG_LEVEL, max: ALONG_LEVEL },
   toddler: { min: ALONG_LEVEL, max: DOTS_LEVEL },
   preschool: { min: 1, max: 2 },
-  prek: { min: 1, max: MISSING_LEVEL, order: [1, 2, MISSING_LEVEL, 3, 4] },
-  // School holds the school ladder only: 16 to 18 are the younger bands', so the ceiling is a literal, not `PLANS.length`.
+  prek: { min: 1, max: FURTHER_LEVEL, order: [1, 2, MISSING_LEVEL, FURTHER_LEVEL, 3, 4] },
+  // School holds the school ladder only: 16 to 19 are the younger bands', so the ceiling is a literal, not `PLANS.length`.
   school: { min: 3, max: 15 },
 };
 
 /** The easy levels with high IDs, appended above the ladder (`GameModule.entryLevels`). */
-export const ENTRY_LEVELS = [ALONG_LEVEL, DOTS_LEVEL, MISSING_LEVEL] as const;
+export const ENTRY_LEVELS = [ALONG_LEVEL, DOTS_LEVEL, MISSING_LEVEL, FURTHER_LEVEL] as const;
 
 export const planFor = (level: number) => PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
 
@@ -212,6 +221,8 @@ export interface HopQuestion {
   /** Which pad lost its number?: how many pads the run shows (from `start`), and the three number cards in their order. */
   run?: number;
   cards?: number[];
+  /** Who is further along?: which frog (0 the green one, 1 the orange one) sits on `target`, the further pad; the other sits on `start`. */
+  ahead?: 0 | 1;
 }
 
 /** The answer a child gives: a pad, for 'gap' the number of hops, for Fraction Match the hops of the second size. */
@@ -338,6 +349,7 @@ export function makeQuestions(plan: HopPlan, rng: Rng): HopQuestion[] {
   if (plan.mode === 'along') return [];
   if (plan.mode === 'dots') return dotsQuestions(plan, rng);
   if (plan.mode === 'missing') return missingQuestions(plan, rng);
+  if (plan.mode === 'further') return furtherQuestions(plan, rng);
   const out: HopQuestion[] = [];
   let frog = 0;
   for (let i = 0; i < plan.questions; i++) {
@@ -1037,4 +1049,40 @@ export function missingLayout(
   const signY = Math.min(upright ? 150 : SIGN.y, topY - PAD_HIT.h / 2 - 130) - SIGN.h / 2;
   const sign = { x: view.w / 2 - SIGN.w / 2, y: Math.max(16, signY), w: SIGN.w, h: SIGN.h };
   return { pads, sign, cards };
+}
+
+// Who is further along? (level 19, entries slice 19): pre-K ---------------------------------------
+
+/** The first question every round asks, and how far apart the two frogs may sit. */
+export const FURTHER_FIRST = { start: 3, target: 7 } as const;
+export const FURTHER_APART = { min: 1, max: 6 } as const;
+/**
+ * A frog's tap box on this level: its pad's column, grown up over the frog so a tap on the frog or its pad answers. The
+ * box runs from `up` above the pad's centre to the bottom of the pad's own box.
+ */
+export const FURTHER_HIT = { w: PAD_STEP, h: PAD_HIT.h / 2 + 120, up: 120 } as const;
+
+/**
+ * Five questions: two frogs on different pads 1 to 8, 1 to 6 apart, `target` the further. The first is 3 and 7; one of the
+ * other four (seeded) has them one apart. Which frog is ahead is seeded, and the answer pad never repeats two running.
+ */
+export function furtherQuestions(plan: HopPlan, rng: Rng): HopQuestion[] {
+  const ask = (start: number, target: number): HopQuestion => ({
+    start,
+    target,
+    hops: target - start,
+    lo: 0,
+    ahead: rng.chance(0.5) ? 0 : 1,
+  });
+  const out = [ask(FURTHER_FIRST.start, FURTHER_FIRST.target)];
+  const close = rng.int(1, plan.questions - 1);
+  while (out.length < plan.questions) {
+    const prev = out[out.length - 1];
+    const apart = out.length === close ? 1 : rng.int(FURTHER_APART.min, FURTHER_APART.max);
+    const start = rng.int(1, plan.top - apart);
+    const target = start + apart;
+    if (target === prev.target) continue;
+    out.push(ask(start, target));
+  }
+  return out;
 }
