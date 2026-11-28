@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { rangeFor } from '../../progress/difficulty';
 import {
+  BIG_STACKS,
   LEVELS,
   SPECS,
   attempt,
@@ -16,19 +17,32 @@ import {
   lineStatus,
   makeBoard,
   runsOf,
+  turned,
+  linesFrom,
   wrongLines,
   type Board,
 } from './logic';
 
 const SEEDS = [1, 2, 3, 7, 42, 99, 123, 2024];
-const LEVEL_LIST = [1, 2, 3];
+const LEVEL_LIST = [1, 2, 3, 4];
+
+const bigStackOf = (rows: readonly string[]): Board => {
+  const t = turned(rows, 0);
+  return {
+    rows: t.rows,
+    cols: t.cols,
+    solution: t.fruit,
+    lines: linesFrom(t.rows, t.cols, t.fruit),
+    maxFruit: 9,
+  };
+};
 
 const solutions = (b: Board) => countSolutions(b.rows, b.cols, (at) => isCrate(b, at), b.lines, b.maxFruit);
 
 describe('Sum Crates ladder', () => {
-  it('gives school levels 1 to 2 and the grown-up band level 3', () => {
+  it('gives school levels 1 to 2 and the grown-up band levels 3 to 4', () => {
     expect(rangeFor(LEVELS, 'school')).toEqual({ min: 1, max: 2 });
-    expect(rangeFor(LEVELS, 'grownup')).toEqual({ min: 3, max: 3 });
+    expect(rangeFor(LEVELS, 'grownup')).toEqual({ min: 3, max: 4 });
   });
 });
 
@@ -95,7 +109,13 @@ describe.each(LEVEL_LIST)('Sum Crates level %i boards', (level) => {
     let worst = 0;
     const rng = new Rng(level * 31);
     let got = 0;
-    for (let i = 0; i < 4000 && got < 12; i++) {
+    // Level 4 is too rare for a random sweep (one board in tens of thousands): its audited list is the sweep.
+    if (level === 4)
+      for (const rows of BIG_STACKS) {
+        got++;
+        worst = Math.max(worst, humanSolve(bigStackOf(rows)).eliminations);
+      }
+    for (let i = 0; level < 4 && i < 4000 && got < 12; i++) {
       const b = attempt(level, rng, false);
       if (!b) continue;
       got++;
@@ -179,5 +199,32 @@ describe('Sum Crates judging and hints', () => {
     fill[0] = 1;
     fill[3] = 3;
     expect(hintFor(b, fill)).toEqual({ kind: 'remove', cell: 0 });
+  });
+});
+
+describe('Sum Crates level 4 audited stacks', () => {
+  it('are every one unique, rule-solvable within the cap and 13 or 14 crates, in every turn and mirror', () => {
+    for (const rows of BIG_STACKS)
+      for (let turn = 0; turn < 8; turn++) {
+        const t = turned(rows, turn);
+        const b: Board = {
+          rows: t.rows,
+          cols: t.cols,
+          solution: t.fruit,
+          lines: linesFrom(t.rows, t.cols, t.fruit),
+          maxFruit: 9,
+        };
+        expect(b.rows).toBeLessThanOrEqual(6);
+        expect(b.cols).toBeLessThanOrEqual(6);
+        const h = humanSolve(b);
+        expect(h.done).toBe(true);
+        expect(h.eliminations).toBeLessThanOrEqual(SPECS[4].cap);
+        const crates = b.solution.filter((v) => v > 0).length;
+        expect(crates).toBeGreaterThanOrEqual(13);
+        expect(crates).toBeLessThanOrEqual(14);
+      }
+  });
+  it('are all different', () => {
+    expect(new Set(BIG_STACKS.map((r) => r.join('/'))).size).toBe(BIG_STACKS.length);
   });
 });

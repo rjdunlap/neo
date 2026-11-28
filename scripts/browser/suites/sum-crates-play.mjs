@@ -35,7 +35,7 @@ export function createSuite({ page, finished, screenshot, launch }) {
       await wait(400);
       const [up, cell] = await page.evaluate(() => [neo.view.upright, neo.scene.game.cell]);
       assert.equal(up, true);
-      assert.ok(cell >= (level === 3 ? 64 : 100), `crates are ${cell} units`);
+      assert.ok(cell >= (level >= 3 ? 64 : 100), `crates are ${cell} units`);
       await screenshot(`sum-crates-portrait-${level}`);
       await page.setViewportSize({ width: 1024, height: 768 });
     };
@@ -43,6 +43,7 @@ export function createSuite({ page, finished, screenshot, launch }) {
     if (process.env.SUMCRATES_ONLY === 'upright') {
       await upright(1);
       await upright(3);
+      await upright(4);
       return;
     }
 
@@ -95,6 +96,22 @@ export function createSuite({ page, finished, screenshot, launch }) {
     assert.equal(s.finished, true);
     assert.equal(s.misses, 0);
     await finished('sum-crates');
+
+    // Level 4: the big stack, 13 or 14 crates from the audited list, played upright with the answer.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await launch('sum-crates', 4);
+    await wait(400);
+    s = await state();
+    const crates4 = crateList(s);
+    assert.ok(crates4.length >= 13 && crates4.length <= 14, `level 4 has ${crates4.length} crates`);
+    await screenshot('sum-crates-portrait-4');
+    for (const at of crates4) await put(at, s.solution[at]);
+    await wait(300);
+    s = await state();
+    assert.equal(s.finished, true);
+    assert.equal(s.misses, 0);
+    await finished('sum-crates');
+    await page.setViewportSize({ width: 1024, height: 768 });
   }
   return { sumCratesPlay };
 }
