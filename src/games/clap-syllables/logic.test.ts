@@ -24,7 +24,13 @@ import {
   waitFill,
   WORDS,
   type Word,
+  LESSONS,
+  lessonWords,
+  dotsWord,
 } from './logic';
+import { lessonStyle } from '../../app/lesson';
+import { levelsInOrder } from '../../progress/difficulty';
+import { clapSyllables } from './index';
 
 const rhymeWords = new Set(Object.values(FAMILIES).flat());
 
@@ -358,5 +364,34 @@ describe('short preschool entry, stable level 9', () => {
     expect(landing(2, range, mod.entryLevels)).toBe(2);
     expect(mod.bands).toEqual(['preschool', 'prek', 'school']);
     PLANS.forEach((p, i) => expect(planFor(i + 1)).toBe(p));
+  });
+});
+
+describe("the pet's lessons", () => {
+  it('open level 2 (guided, preschool and pre-K) and level 5 (explain, school) with words that fit the level', () => {
+    expect(clapSyllables.lessons).toEqual([...LESSONS]);
+    const styles = (level: number) =>
+      new Set(
+        clapSyllables.bands
+          .filter((b) => levelsInOrder(clapSyllables.levels(b)).includes(level))
+          .map(lessonStyle),
+      );
+    expect(styles(2)).toEqual(new Set(['guided']));
+    expect(styles(5)).toEqual(new Set(['explain']));
+    for (const level of LESSONS) {
+      const words = lessonWords(level)!;
+      const plan = planFor(level);
+      for (const w of [words.watch, words.together]) {
+        expect(WORDS).toContain(w);
+        expect(syllables(w)).toBeLessThanOrEqual(plan.max);
+      }
+      // Two different beat counts, so the second word is not a copy of the first.
+      expect(syllables(words.watch)).not.toBe(syllables(words.together));
+    }
+    expect(planFor(2).mode).toBe('solo');
+    expect(planFor(5).mode).toBe('sort');
+    expect(lessonWords(1)).toBeUndefined();
+    expect(dotsWord(1)).toBe('one dot');
+    expect(dotsWord(4)).toBe('four dots');
   });
 });

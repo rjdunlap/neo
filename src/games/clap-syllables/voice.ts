@@ -18,5 +18,24 @@ export const VOICE = {
   ],
   'clap.train.wrong': ['{word} has {count}. Let us clap it, then find its car!'],
   'clap.train.go': ['Fewest claps to most. All aboard!', 'Clap, clap, choo choo!'],
+  // The pet's lessons at levels 2 and 5 (docs/definitions/pet-lessons.md). A prefix outside the rendered clip list, so these
+  // stay on device speech until rendered.
+  'claplesson.watch': ['Watch me! I say the word, and I clap once for each beat.'],
+  'claplesson.count': ['{word} has {count}. One clap for each beat!'],
+  'claplesson.together': ["Now let's clap one together!"],
+  'claplesson.tap': ['Clap the big hands with me, once for each beat!'],
+  'claplesson.nudge': ['Clap the hands!', 'Clap with me!'],
+  'claplesson.yes': ['You clapped every beat! {word} has {count}.'],
+  'claplesson.think': [
+    'Here is my trick for long words. I say the word slowly and clap each part. Every part is one beat.',
+  ],
+  'claplesson.bin': ['{word} has {count}, so it goes in the bin with {dots}.'],
+  'claplesson.why': ['The claps tell me the bin, every time.'],
+  'claplesson.start': ['Now I start, and you finish.'],
+  'claplesson.yours': ['{word} has {count}. You put it in its bin!'],
+  'claplesson.binNudge': ['Find the bin with {dots}.'],
+  'claplesson.binYes': ['Yes! {count}, {dots}.'],
+  'claplesson.whySort': ['Say it slowly and clap each part. {word} has {count}.'],
+  'claplesson.sortAll': ['Now you sort them all. Say each word slowly and clap it.'],
   'clap.done': ['What a great clapper!', 'Clap, clap, hooray!'],
 } satisfies Record<string, string[]>;

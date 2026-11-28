@@ -8,6 +8,7 @@ import { onTap } from '../../engine/input';
 import { Rng } from '../../engine/random';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
+import { lessonStyle } from '../../app/lesson';
 import { rangeFor } from '../../progress/difficulty';
 import { RoundButton } from '../../ui/buttons';
 import { FONT } from '../../ui/text';
@@ -16,10 +17,13 @@ import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { Bead, fitTo, handsArt, wordPicture } from './art';
 import {
   LEVELS,
+  LESSONS,
   answerOf,
   clapsToGo,
   clapsWord,
+  dotsWord,
   fitsCar,
+  lessonWords,
   makeQuestions,
   nextForTrain,
   nextToSort,
@@ -49,6 +53,8 @@ import {
 const BEAT_COLORS: ColorName[] = ['red', 'yellow', 'blue'];
 /** Seconds with no clap before the pet shows the word again. */
 const NUDGE = 8;
+/** Seconds of quiet during the lesson's together step before the pet asks again and the next thing glows. */
+const LESSON_NUDGE = 6;
 
 interface Card {
   word: Word;
@@ -116,6 +122,16 @@ class ClapSyllables implements Game {
   private lastClap = 0;
   private idle = 0;
   private padFace: Container;
+  /**
+   * The pet's lesson (levels 2 and 5): `played` once it has opened the round, `queued` when "Show me how" asks for it again,
+   * `on` while it plays, and her step in it: the word she claps with the pet, or the picture she sorts.
+   */
+  readonly lesson: {
+    on: boolean;
+    queued: boolean;
+    played: boolean;
+    step: { word: Word; idle: number; done: () => void } | null;
+  } = { on: false, queued: false, played: false, step: null };
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
@@ -204,6 +220,7 @@ class ClapSyllables implements Game {
         .moveTo(0, -112)
         .arc(0, 0, 112, -Math.PI / 2, -Math.PI / 2 + fill * Math.PI * 2)
         .stroke({ width: 12, color: swatch.green.line, cap: 'round' });
+    if (this.lesson.on) return this.nudgeLesson(dt);
     if (this.busy || this.finished) return;
     // The ask is coming when the count ends: no nudge before it.
     if (this.unasked) this.idle = 0;
@@ -227,7 +244,14 @@ class ClapSyllables implements Game {
   }
 
   autotouch(): TouchIntent | null {
-    if (this.busy || this.finished || this.unasked || this.index < 0 || this.index >= this.questions.length)
+    if (
+      this.busy ||
+      this.finished ||
+      this.lesson.on ||
+      this.unasked ||
+      this.index < 0 ||
+      this.index >= this.questions.length
+    )
       return null;
     switch (this.plan.mode) {
       case 'along':
@@ -300,6 +324,13 @@ class ClapSyllables implements Game {
     this.guided = this.plan.mode === 'along';
     if (this.index >= this.questions.length) return void this.finale();
     this.clear();
+    if (this.lessonDue()) {
+      await this.teach();
+      this.claps = 0;
+      this.idle = 0;
+      this.guided = this.plan.mode === 'along';
+      first = true;
+    }
     const q = this.q;
     switch (this.plan.mode) {
       case 'along':
@@ -492,6 +523,17 @@ class ClapSyllables implements Game {
     this.pad.scale.set(0.9);
     void this.ctx.tw.to(this.pad.scale, { x: 1, y: 1 }, { duration: 0.2, ease: ease.outBack });
     const card = this.cards[0].node;
+    const step = this.lesson.step;
+    if (step) {
+      step.idle = 0;
+      this.glowing = null;
+      const n = syllables(step.word);
+      if (this.claps >= n) return;
+      this.beat(this.claps, card);
+      this.claps++;
+      if (this.claps === n) step.done();
+      return;
+    }
     if (this.guided) {
       const n = syllables(this.word);
       if (this.claps >= n) return;
@@ -608,18 +650,19 @@ class ClapSyllables implements Game {
   }
 
   private drop(card: Card, x: number, y: number): boolean {
+    if (this.lesson.on) return this.lessonDrop(card, x, y);
     if (this.busy || this.finished || card.drag?.tapped) return false;
-    // The nearest bin, if the drop is anywhere near one; dropping in empty space is just a try with no penalty.
-    const near = this.bins
-      .map((b) => ({ b, d: Math.hypot(b.node.x - x, b.node.y - y) }))
-      .sort((a, b) => a.d - b.d)[0];
-    if (!near || near.d > 190) return false;
+    // Dropping in empty space is just a try with no penalty.
+    const near = this.nearBin(x, y);
+    if (!near) return false;
     const n = syllables(card.word);
-    if (near.b.count !== n) {
+    if (near.count !== n) {
       this.misses++;
       this.wrongs++;
       sfx.boing();
-      void this.ctx.say('clap.sort.wrong', { word: card.word.word, count: clapsWord(n) });
+      // School names the strategy the lesson taught; younger bands hear the count.
+      const why = lessonStyle(this.ctx.band) === 'explain' ? 'claplesson.whySort' : 'clap.sort.wrong';
+      void this.ctx.say(why, { word: card.word.word, count: clapsWord(n) });
       void this.clapOut(n);
       if (this.wrongs >= 2) {
         this.hints++;
@@ -629,15 +672,27 @@ class ClapSyllables implements Game {
     }
     this.wrongs = 0;
     this.glowing = null;
-    card.drag!.enabled = false;
-    const bin = near.b.node;
-    bin.addChild(card.node);
-    card.node.position.set(x - bin.x, y - bin.y);
-    void this.ctx.tw.to(card.node, sortedSlot(near.b.filled++), { duration: 0.35, ease: ease.outBack });
-    void this.ctx.tw.to(card.node.scale, { x: 0.38, y: 0.38 }, { duration: 0.35 });
+    this.settle(card, near, x, y);
     void this.clapOut(n);
     if (this.cards.every((c) => c.drag && !c.drag.enabled)) void this.sorted();
     return true;
+  }
+
+  /** The nearest bin to a drop at (x, y), if the drop is anywhere near one. */
+  private nearBin(x: number, y: number): Bin | undefined {
+    const near = this.bins
+      .map((b) => ({ b, d: Math.hypot(b.node.x - x, b.node.y - y) }))
+      .sort((a, b) => a.d - b.d)[0];
+    return near && near.d <= 190 ? near.b : undefined;
+  }
+
+  /** A picture dropped at (x, y) shrinks into its bin's next slot. */
+  private settle(card: Card, bin: Bin, x: number, y: number) {
+    card.drag!.enabled = false;
+    bin.node.addChild(card.node);
+    card.node.position.set(x - bin.node.x, y - bin.node.y);
+    void this.ctx.tw.to(card.node, sortedSlot(bin.filled++), { duration: 0.35, ease: ease.outBack });
+    void this.ctx.tw.to(card.node.scale, { x: 0.38, y: 0.38 }, { duration: 0.35 });
   }
 
   /** The pet's claps for a word, quickly and without words. */
@@ -843,6 +898,202 @@ class ClapSyllables implements Game {
     void this.next();
   }
 
+  // --- the pet's lessons (levels 2 and 5) ---
+
+  /** The lesson opens the round's first word or sort, and the next one after "Show me how". */
+  private lessonDue(): boolean {
+    if (!lessonWords(this.ctx.level) || lessonStyle(this.ctx.band) === 'none') return false;
+    return this.lesson.queued || (this.index === 0 && !!this.ctx.lesson && !this.lesson.played);
+  }
+
+  /**
+   * The pause sheet's "Show me how": at once if the board is waiting for her (the word or sort in play starts again after
+   * the lesson), otherwise before the next one. Never during a lesson.
+   */
+  showLesson() {
+    if (this.finished || this.lesson.on || !lessonWords(this.ctx.level)) return;
+    this.lesson.queued = true;
+    if (this.busy) return;
+    this.index--;
+    void this.next();
+  }
+
+  /**
+   * Level 2 reaches preschool and pre-K, so it is `guided`: watch the pet clap a word, then clap one with it. Level 5 is
+   * school's first level, so it is `explain`: the pet says why clapping the parts finds the bin, then claps a word and she
+   * sorts it (a test keeps each level's bands to its one style). Nothing in a lesson is a miss or a hint.
+   */
+  private async teach() {
+    const words = lessonWords(this.ctx.level)!;
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    this.busy = true;
+    await this.ctx.teach?.(true);
+    if (this.plan.mode === 'sort') await this.teachSorting(words);
+    else await this.teachClapping(words);
+    this.clear();
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+  }
+
+  /** Guided: the pet claps butterfly (three beads light), then she claps apple with it, a bead lighting at each clap. */
+  private async teachClapping(words: { watch: Word; together: Word }) {
+    await this.ctx.say('claplesson.watch');
+    await this.lessonCard(words.watch);
+    await this.ctx.say('clap.word', { word: words.watch.word });
+    await this.demo(words.watch);
+    await this.showBeats(words.watch, 'claplesson.count');
+    this.clear();
+
+    await this.ctx.say('claplesson.together');
+    await this.lessonCard(words.together);
+    await this.ctx.say('clap.word', { word: words.together.word });
+    this.guided = true;
+    void this.ctx.instruct('claplesson.tap');
+    await this.herStep(words.together);
+    this.cheer();
+    await this.showBeats(words.together, 'claplesson.yes');
+  }
+
+  /**
+   * Explain: the pet's trick (say it slowly, one clap for each part), watermelon clapped and carried to the four-dot bin;
+   * then the pet claps ladybug and she carries it to its bin (a wrong bin only glows the right one).
+   */
+  private async teachSorting(words: { watch: Word; together: Word }) {
+    await this.ctx.say('claplesson.think');
+    const watch = await this.lessonCard(words.watch);
+    await this.ctx.say('clap.word', { word: words.watch.word });
+    await this.demo(words.watch);
+    const n = syllables(words.watch);
+    const bin = this.bins.find((b) => b.count === n)!;
+    await this.showBeats(words.watch, 'claplesson.bin', { dots: dotsWord(n) });
+    await this.ctx.tw.to(
+      watch.node,
+      { x: bin.node.x, y: bin.node.y },
+      { duration: 0.6, ease: ease.inOutSine },
+    );
+    this.settle(watch, bin, watch.node.x, watch.node.y);
+    void this.clapOut(n);
+    await this.ctx.say('claplesson.why');
+    this.clear();
+
+    await this.ctx.say('claplesson.start');
+    const yours = await this.lessonCard(words.together);
+    await this.ctx.say('clap.word', { word: words.together.word });
+    await this.demo(words.together);
+    this.beads.forEach((b) => b.light(true));
+    this.caption.text = words.together.parts.join(' · ');
+    yours.node.eventMode = 'static';
+    void this.ctx.instruct('claplesson.yours', {
+      word: words.together.word,
+      count: clapsWord(syllables(words.together)),
+    });
+    await this.herStep(words.together);
+    this.cheer();
+    const m = syllables(words.together);
+    await this.ctx.say('claplesson.binYes', { count: clapsWord(m), dots: dotsWord(m) });
+    this.clear();
+    await this.ctx.say('claplesson.sortAll');
+  }
+
+  /** One lesson picture, with its beads (and at level 5 the four bins); she cannot move it until her step. */
+  private async lessonCard(word: Word): Promise<Card> {
+    let card: Card;
+    if (this.plan.mode === 'sort') {
+      this.buildSort({ words: [word] });
+      card = this.cards[0];
+      card.node.eventMode = 'none';
+    } else {
+      card = this.makeCard(word, CARD_SIZE[this.plan.mode]);
+      this.board.addChild(card.node);
+      this.cards.push(card);
+    }
+    this.makeBeads(syllables(word));
+    this.layout();
+    card.node.scale.set(0);
+    await this.ctx.tw.to(card.node.scale, { x: 1, y: 1 }, { duration: 0.35, ease: ease.outBack });
+    return card;
+  }
+
+  /** Every bead lit and the word's parts under it while the pet says the count. */
+  private async showBeats(
+    word: Word,
+    line: 'claplesson.count' | 'claplesson.yes' | 'claplesson.bin',
+    vars = {},
+  ) {
+    this.beads.forEach((b) => b.light(true));
+    this.caption.text = word.parts.join(' · ');
+    await this.ctx.say(line, { word: word.word, count: clapsWord(syllables(word)), ...vars });
+  }
+
+  /** Her step: clap the word with the pet, or carry its picture to the bin. Resolves when it is done; nothing is counted. */
+  private async herStep(word: Word) {
+    this.claps = 0;
+    await new Promise<void>((done) => {
+      this.lesson.step = { word, idle: 0, done };
+      this.busy = false;
+    });
+    this.lesson.step = null;
+    this.busy = true;
+    this.glowing = null;
+  }
+
+  private cheer() {
+    sfx.sparkle();
+    this.ctx.pet.cheer();
+    const card = this.cards[0]?.node;
+    if (card)
+      this.ctx.particles.burst(card.x, card.y, {
+        kind: 'star',
+        colors: [swatch.yellow.fill, 0xffffff, swatch.pink.fill],
+        count: 12,
+        speed: [160, 300],
+        gravity: 0,
+        life: [0.5, 0.9],
+      });
+  }
+
+  /** A quiet board in her step: the hands (or the right bin) glow and the pet asks again. Never a hint. */
+  private nudgeLesson(dt: number) {
+    const step = this.lesson.step;
+    if (!step || this.busy) return;
+    step.idle += dt;
+    if (step.idle < LESSON_NUDGE) return;
+    step.idle = 0;
+    if (this.plan.mode === 'sort') {
+      const n = syllables(step.word);
+      this.glowing = this.bins.find((b) => b.count === n)?.face ?? null;
+      void this.ctx.say('claplesson.binNudge', { dots: dotsWord(n) });
+    } else {
+      this.glowing = this.pad;
+      void this.ctx.say('claplesson.nudge');
+    }
+  }
+
+  /** Her drop in the sorting lesson: the right bin takes it; a wrong one boings and glows the right one, never a miss. */
+  private lessonDrop(card: Card, x: number, y: number): boolean {
+    const step = this.lesson.step;
+    if (!step || this.busy || card.drag?.tapped) return false;
+    const near = this.nearBin(x, y);
+    if (!near) return false;
+    step.idle = 0;
+    const n = syllables(card.word);
+    const right = this.bins.find((b) => b.count === n)!;
+    if (near !== right) {
+      sfx.boing();
+      this.glowing = right.face;
+      void this.ctx.say('claplesson.binNudge', { dots: dotsWord(n) });
+      return false;
+    }
+    this.glowing = null;
+    this.settle(card, right, x, y);
+    void this.clapOut(n);
+    step.done();
+    return true;
+  }
+
   // --- layout and the end ---
 
   private layout() {
@@ -862,6 +1113,14 @@ class ClapSyllables implements Game {
     });
     this.bins.forEach((bin, i) => bin.node.position.copyFrom(l.bins[i]));
     this.beads.forEach((bead, i) => bead.position.copyFrom(l.beads[i]));
+    // The sorting lesson's one picture shows its beads and parts just under it, clear of the bins.
+    const one = this.cards[0];
+    if (this.lesson.on && this.plan.mode === 'sort' && one && one.drag?.enabled !== false) {
+      this.beads.forEach((bead, i) =>
+        bead.position.set(one.node.x + (i - (this.beads.length - 1) / 2) * 76, one.node.y + 112),
+      );
+      this.caption.position.set(one.node.x, one.node.y + 172);
+    }
     if (this.train && !this.departing) this.train.position.copyFrom(l.train);
   }
 
@@ -970,6 +1229,8 @@ export const clapSyllables: GameModule = {
   entryLevels: [9],
   describeLevel: (level) => planFor(level).name,
   touchDemo: true,
+  // Level 2 (clapping a word by herself, where pre-K starts) and level 5 (long words, where school starts).
+  lessons: LESSONS,
   music: silenced(STYLES.paint),
   coplayHint:
     'Clap along with {name} and say the word slowly: "but-ter-fly", one clap for each beat. Try the names of people in the family.',
