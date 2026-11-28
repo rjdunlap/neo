@@ -463,9 +463,17 @@ export function teachLine(plan: ShopPlan, firstWay: number[] | null): 'biggest' 
 }
 
 /** Choose the stall once for the round, after making its prices. Sticker draws use their own table. */
-export const STALL_IDS = ['fruit', 'flower', 'balloon'] as const;
+export const STALL_IDS = ['fruit', 'flower', 'balloon', 'bakery'] as const;
 export type StallId = (typeof STALL_IDS)[number];
 export const stallFor = (rng: Rng): StallId => rng.pick(STALL_IDS);
+
+/** "a" or "an" before a good's spoken name: an orange, a loaf of bread. */
+export const article = (name: string): 'a' | 'an' => (/^[aeiou]/i.test(name) ? 'an' : 'a');
+
+/** The articles for the pair line ("An orange for 4 and a pear for 3"): the first starts the sentence. */
+export function pairArticles(a: string, b: string): { art1: 'A' | 'An'; art2: 'a' | 'an' } {
+  return { art1: article(a) === 'an' ? 'An' : 'A', art2: article(b) };
+}
 
 /** The balloon's string stays above the payment mat; all price tags keep their original position. */
 export function goodPlacement(kind: PropKind, count: number, index: number) {

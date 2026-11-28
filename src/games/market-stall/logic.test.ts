@@ -5,6 +5,8 @@ import { computeView } from '../../engine/view';
 import { coinArt, marketStall, STALLS } from './index';
 import {
   STALL_IDS,
+  article,
+  pairArticles,
   stallFor,
   stallLayout,
   goodPlacement,
@@ -79,14 +81,34 @@ describe('Market Stall', () => {
       seen.add(stall);
     }
     expect([...seen].sort()).toEqual([...STALL_IDS].sort());
-    expect(new Set(STALL_IDS.map((id) => STALLS[id].awning)).size).toBe(3);
-    expect(new Set(STALL_IDS.map((id) => STALLS[id].keeper)).size).toBe(3);
+    expect(new Set(STALL_IDS.map((id) => STALLS[id].awning)).size).toBe(STALL_IDS.length);
+    expect(new Set(STALL_IDS.map((id) => STALLS[id].keeper)).size).toBe(STALL_IDS.length);
     for (const id of STALL_IDS) {
       const goods = STALLS[id].goods;
       expect(new Set(goods.map((g) => g.name)).size).toBe(goods.length);
       expect(goods.length).toBeGreaterThanOrEqual(2);
-      if (id !== 'fruit') expect(goods.every((g) => g.kind === id)).toBe(true);
+      if (id === 'flower' || id === 'balloon') expect(goods.every((g) => g.kind === id)).toBe(true);
     }
+    expect(new Set(STALLS.bakery.goods.map((g) => g.kind))).toEqual(
+      new Set(['loaf', 'bun', 'cupcake', 'cookie']),
+    );
+  });
+
+  it('says "an" before a vowel and "a" otherwise, in both slots of the pair line, for every stall', () => {
+    expect(pairArticles('orange', 'apple')).toEqual({ art1: 'An', art2: 'an' });
+    expect(pairArticles('pear', 'orange')).toEqual({ art1: 'A', art2: 'an' });
+    expect(pairArticles('loaf of bread', 'bun')).toEqual({ art1: 'A', art2: 'a' });
+    for (const id of STALL_IDS)
+      for (const first of STALLS[id].goods)
+        for (const second of STALLS[id].goods) {
+          if (first === second) continue;
+          const { art1, art2 } = pairArticles(first.name, second.name);
+          const vowel = (name: string) => /^[aeiou]/.test(name);
+          expect(art1).toBe(vowel(first.name) ? 'An' : 'A');
+          expect(art2).toBe(vowel(second.name) ? 'an' : 'a');
+        }
+    // The bakery's names all start with a consonant, so its lines never need "an".
+    expect(STALLS.bakery.goods.every((g) => article(g.name) === 'a')).toBe(true);
   });
 
   it('keeps every stock drawing and price tag on screen, clear of the pet, payment mat and each other at four views', () => {
