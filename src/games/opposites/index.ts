@@ -10,6 +10,7 @@ import { Rng } from '../../engine/random';
 import { ease } from '../../engine/tween';
 import { spread, type View } from '../../engine/view';
 import { rangeFor } from '../../progress/difficulty';
+import { lessonStyle } from '../../app/lesson';
 import { FONT } from '../../ui/text';
 import { WigglyIcon } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
@@ -21,7 +22,10 @@ import {
   STICKER_CONCEPTS,
   cardToTap,
   inTurn,
+  LESSON_ROUNDS,
+  LESSONS,
   makeRounds,
+  turned,
   opposites,
   planFor,
   word,
@@ -50,6 +54,8 @@ const UN_SCALE = 1.3;
 const UN_TALL_SCALE = 1.9;
 /** Level 10's printed word grows on an upright phone, where the view is tall and every unit is small on screen. */
 const UN_TALL_WORD = 1.5;
+/** Seconds of quiet in the lesson's together step before the opposite glows and the pet asks again. */
+const LESSON_NUDGE = 6;
 
 /** Level 11's four cards: one row on a wide view, two by two on an upright phone (each as large as the room leaves). */
 const TWO_SCALE = 1.25;
@@ -791,6 +797,16 @@ class Opposites implements Game {
   revealed = false;
   /** Level 9: the speaker is turning round to the picture. */
   private revealing = false;
+  /**
+   * The pet's lesson (levels 1 and 3): `played` once it has opened the round, `queued` when "Show me how" asks for it
+   * again, `on` while it plays, and her step in it: the picture whose opposite she finds.
+   */
+  readonly lesson: {
+    on: boolean;
+    queued: boolean;
+    played: boolean;
+    step: { ask: Card; idle: number; done: () => void } | null;
+  } = { on: false, queued: false, played: false, step: null };
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
@@ -893,6 +909,7 @@ class Opposites implements Game {
 
   update(dt: number) {
     this.clock += dt;
+    this.nudgeLesson(dt);
     const g = this.glow.clear();
     if (this.glowing && !this.busy) {
       const r = 100 * this.glowing.node.scale.y;
@@ -913,7 +930,7 @@ class Opposites implements Game {
   }
 
   autotouch(): TouchIntent | null {
-    if (this.busy || this.finished || !this.round) return null;
+    if (this.busy || this.finished || this.lesson.on || !this.round) return null;
     if (this.plan.big)
       return {
         tap: { on: this.catcher, x: this.view.w * 0.82, y: this.view.h * 0.6 },
@@ -1155,6 +1172,7 @@ class Opposites implements Game {
 
   private async next() {
     this.busy = true;
+    if (this.lessonDue() && this.index + 1 < this.rounds.length) await this.teach();
     this.index++;
     this.wrongs = 0;
     this.glowing = null;
@@ -1162,33 +1180,16 @@ class Opposites implements Game {
     this.lined = [];
     this.revealed = false;
     if (this.index >= this.rounds.length) return void this.finale();
-    for (const c of this.cards.splice(0)) c.node.destroy({ children: true });
-    this.shown.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.clearBoard();
     const r = this.round;
-    for (const card of r.cards)
-      this.cards.push(
-        this.makeCard(
-          card,
-          this.plan.big
-            ? BIG_SCALE
-            : this.plan.mode === 'switch'
-              ? 1.7
-              : this.plan.mode === 'two'
-                ? this.twoLayout().s
-                : this.plan.mode === 'between' || this.plan.mode === 'un'
-                  ? this.wideScale()
-                  : this.plan.mode === 'order'
-                    ? this.orderLayout().s
-                    : 1,
-        ),
-      );
+    for (const card of r.cards) this.cards.push(this.makeCard(card, this.cardScale()));
     if (this.plan.mode === 'opposite') {
-      const bubble = new Graphics()
-        .roundRect(-95, -95, 190, 190, 40)
-        .fill(0xffffff)
-        .stroke({ width: 6, color: swatch.purple.line });
-      if (!this.plan.hidden) this.shown.addChild(bubble, picture(r.ask!));
+      if (!this.plan.hidden) this.showAsk(r.ask!);
       else {
+        const bubble = new Graphics()
+          .roundRect(-95, -95, 190, 190, 40)
+          .fill(0xffffff)
+          .stroke({ width: 6, color: swatch.purple.line });
         // Level 9: only the word; the picture waits behind a big speaker until the first miss.
         const glyph = speakerGlyph();
         glyph.scale.set(2.4);
@@ -1224,6 +1225,188 @@ class Opposites implements Game {
     return this.ctx.instruct(mode === 'spot' ? 'opp.spot' : 'opp.pairs');
   }
 
+  /** A card's size for the level's board. */
+  private cardScale() {
+    if (this.plan.big) return BIG_SCALE;
+    const mode = this.plan.mode;
+    if (mode === 'switch') return 1.7;
+    if (mode === 'two') return this.twoLayout().s;
+    if (mode === 'between' || mode === 'un') return this.wideScale();
+    if (mode === 'order') return this.orderLayout().s;
+    return 1;
+  }
+
+  /** Takes the last round's pictures and its shown word off the board. */
+  private clearBoard() {
+    this.glowing = null;
+    for (const c of this.cards.splice(0)) c.node.destroy({ children: true });
+    this.shown.removeChildren().forEach((c) => c.destroy({ children: true }));
+  }
+
+  /** The picture whose opposite is wanted, in its bubble above the row. */
+  private showAsk(ask: Card) {
+    const bubble = new Graphics()
+      .roundRect(-95, -95, 190, 190, 40)
+      .fill(0xffffff)
+      .stroke({ width: 6, color: swatch.purple.line });
+    this.shown.addChild(bubble, picture(ask));
+  }
+
+  /** The bubble's picture turns the other way (and back): an opposite is the same thing turned round. */
+  private async turnAsk(to: Card) {
+    const s = this.shown.scale.x;
+    await this.ctx.tw.to(this.shown.scale, { x: 0 }, { duration: 0.14 });
+    this.shown.removeChildAt(1).destroy({ children: true });
+    this.shown.addChild(picture(to));
+    await this.ctx.tw.to(this.shown.scale, { x: s }, { duration: 0.2, ease: ease.outBack });
+  }
+
+  // ----- the pet's lesson: level 1 (show) and level 3 (guided) -----
+
+  /** The lesson opens the round's first card, and the next one after "Show me how". */
+  private lessonDue(): boolean {
+    if (!LESSONS.includes(this.ctx.level) || lessonStyle(this.ctx.band) === 'none') return false;
+    return this.lesson.queued || (this.index < 0 && !!this.ctx.lesson && !this.lesson.played);
+  }
+
+  /**
+   * The pause sheet's "Show me how": at once if the board is waiting for her (the round in play comes back after the
+   * lesson), otherwise before the next round. Never during a lesson.
+   */
+  showLesson() {
+    if (this.finished || this.lesson.on || !LESSONS.includes(this.ctx.level)) return;
+    this.lesson.queued = true;
+    if (this.busy) return;
+    this.busy = true;
+    this.index--;
+    void this.next();
+  }
+
+  /**
+   * Level 1 reaches lap and toddler, so it is `show`: the pet flips one big card (big bear, small bear) with its act and
+   * says the pair, then she plays. Level 3 reaches preschool and pre-K, so it is `guided`: the pet turns the bubble's big
+   * bear the other way and it becomes the small bear on a card (watch); then she finds cold for hot, and the bubble turns
+   * to match it (together). Nothing in it is a miss or a hint.
+   */
+  private async teach() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    this.busy = true;
+    this.clearBoard();
+    await this.ctx.teach?.(true);
+    if (this.plan.mode === 'switch') await this.showFlip();
+    else await this.guideOpposite();
+    this.clearBoard();
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+  }
+
+  /** Show: one big card flips to its opposite, with its act, and the pet says the two words. Three short lines. */
+  private async showFlip() {
+    const { ask } = LESSON_ROUNDS.show;
+    const c = this.makeCard(ask, this.cardScale());
+    this.cards.push(c);
+    this.resize(this.view);
+    c.node.scale.set(0);
+    await this.ctx.tw.to(c.node.scale, { x: 1.7, y: 1.7 }, { duration: 0.3, ease: ease.outBack });
+    await this.ctx.say('opplesson.show');
+    await Promise.all([this.ctx.say('opp.word', { word: word(ask) }), this.act(c)]);
+    const to = turned(ask);
+    await this.flip(c, to);
+    sfx.sparkle();
+    this.ctx.pet.cheer();
+    await Promise.all([this.ctx.say('opplesson.showPair', { a: word(ask), b: word(to) }), this.act(c)]);
+    await this.ctx.tw.wait(0.4);
+  }
+
+  /** Guided: watch the bubble turn into its opposite on a card, then she finds one with the pet. */
+  private async guideOpposite() {
+    const { watch, together } = LESSON_ROUNDS;
+    await this.ctx.say('opplesson.watch');
+    await this.lessonBoard(watch);
+    const right = this.cards.find((x) => opposites(x.card, watch.ask))!;
+    await this.ctx.say('opplesson.this', { word: word(watch.ask) });
+    await this.turnAsk(turned(watch.ask));
+    this.drawCard(right, true);
+    sfx.sparkle();
+    await this.ctx.say('opplesson.flip', { word: word(watch.ask), other: word(right.card) });
+    await this.ctx.say('opplesson.pair', { word: word(watch.ask), other: word(right.card) });
+    await this.ctx.tw.wait(0.4);
+
+    await this.ctx.say('opplesson.together');
+    await this.lessonBoard(together);
+    const ask = together.ask;
+    await new Promise<void>((done) => {
+      this.lesson.step = { ask, idle: 0, done };
+      this.busy = false;
+      void this.ctx.instruct('opplesson.find', { word: word(ask) });
+    });
+    this.lesson.step = null;
+    this.busy = true;
+    this.glowing = null;
+    await this.ctx.tw.wait(0.5);
+    await this.ctx.say('opplesson.you');
+  }
+
+  private async lessonBoard(r: OppRound & { ask: Card }) {
+    this.clearBoard();
+    for (const card of r.cards) this.cards.push(this.makeCard(card, this.cardScale()));
+    this.showAsk(r.ask);
+    this.resize(this.view);
+    for (const c of this.cards) {
+      c.node.scale.set(0);
+      void this.ctx.tw.to(c.node.scale, { x: 1, y: 1 }, { duration: 0.3, ease: ease.outBack });
+    }
+    await this.ctx.tw.wait(0.4);
+  }
+
+  /** Her tap in the lesson: the opposite lights and the bubble turns to match it; another card is never a miss. */
+  private async lessonTap(c: CardView) {
+    const step = this.lesson.step;
+    if (!step || this.busy) return;
+    step.idle = 0;
+    this.busy = true;
+    sfx.pop(5);
+    if (opposites(c.card, step.ask)) {
+      this.glowing = null;
+      this.drawCard(c, true);
+      await this.turnAsk(turned(step.ask));
+      sfx.sparkle();
+      this.ctx.pet.cheer();
+      await this.ctx.say('opplesson.pair', { word: word(step.ask), other: word(c.card) });
+      return step.done();
+    }
+    await this.ctx.say('opplesson.no', { what: word(c.card), word: word(step.ask) });
+    this.glowing = this.cards.find((x) => opposites(x.card, step.ask)) ?? null;
+    this.busy = false;
+  }
+
+  /** A quiet board in her step: the opposite glows and the pet asks again. Never a hint. */
+  private nudgeLesson(dt: number) {
+    const step = this.lesson.step;
+    if (!step || this.busy) return;
+    step.idle += dt;
+    if (step.idle < LESSON_NUDGE) return;
+    step.idle = 0;
+    this.glowing = this.cards.find((x) => opposites(x.card, step.ask)) ?? null;
+    void this.ctx.say('opplesson.nudge', { word: word(step.ask) });
+  }
+
+  /**
+   * See why, at the find-the-opposite levels (3 and 9): the picture she tapped turns round to its own opposite and back,
+   * so she sees it belongs with something else ("night is the opposite of day, not of big").
+   */
+  private async whyNot(c: CardView) {
+    const own = c.card;
+    this.busy = true;
+    await this.flip(c, turned(own));
+    await this.ctx.tw.wait(1.4);
+    await this.flip(c, own);
+    if (!this.finished) this.busy = false;
+  }
+
   private async flip(c: CardView, to: Card) {
     const s = c.node.scale.x;
     await this.ctx.tw.to(c.node.scale, { x: 0 }, { duration: 0.12 });
@@ -1257,6 +1440,7 @@ class Opposites implements Game {
   }
 
   private async tap(c: CardView) {
+    if (this.lesson.on) return this.lessonTap(c);
     if (this.busy || this.finished || c.done) return;
     const mode = this.plan.mode;
     sfx.pop(5);
@@ -1295,10 +1479,16 @@ class Opposites implements Game {
         ? this.wrong('opp.notfirst', { a: word(r.ask!) })
         : this.wrong('opp.notnext', { prev: word(this.lined[placed - 1].card) }));
     }
-    if (mode === 'opposite')
-      return void (opposites(c.card, r.ask!)
-        ? this.right([c])
-        : this.wrong('opp.notopp', { what: word(c.card), word: word(r.ask!) }));
+    if (mode === 'opposite') {
+      if (opposites(c.card, r.ask!)) return void this.right([c]);
+      // See why: her picture turns round to its own opposite while the pet says whose opposite it is.
+      void this.whyNot(c);
+      return void this.wrong('opplesson.whyNot', {
+        what: word(c.card),
+        own: word(turned(c.card)),
+        word: word(r.ask!),
+      });
+    }
     // Pairs: the first tap picks, the second checks.
     if (!this.picked) {
       this.picked = c;
@@ -1372,7 +1562,8 @@ class Opposites implements Game {
       | 'opp.notbetween'
       | 'opp.notfirst'
       | 'opp.notnext'
-      | 'opp.notun',
+      | 'opp.notun'
+      | 'opplesson.whyNot',
     vars: Record<string, string>,
   ) {
     this.misses++;
@@ -1511,6 +1702,8 @@ export const oppositesGame: GameModule = {
   offScreen: 'Play opposites with toys: put the teddy up high, then down low; open the box, close the box.',
   hubIcon: () => new OppIcon(),
   touchDemo: true,
+  // Level 1 (a toddler's first opposites, shown) and level 3 (finding an opposite, where pre-K starts).
+  lessons: LESSONS,
   sticker,
   create: (ctx) => new Opposites(ctx),
 };

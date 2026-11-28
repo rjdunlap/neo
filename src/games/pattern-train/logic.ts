@@ -3,7 +3,8 @@ import type { ShapeKind } from '../../art/shapes';
 import type { CritterName } from '../../art/critter';
 import type { PropKind } from '../../art/props';
 import type { Rng } from '../../engine/random';
-import type { BandLevels } from '../../progress/difficulty';
+import { levelsInOrder, rangeFor, type BandLevels } from '../../progress/difficulty';
+import type { Band } from '../../progress/bands';
 
 export interface PatternPlan {
   /** The repeating unit, as symbol slots (0, 1, 2). */
@@ -105,6 +106,20 @@ export const LEVELS: BandLevels = {
 
 export const patternPlan = (level: number) =>
   PATTERN_PLANS[Math.max(0, Math.min(PATTERN_PLANS.length - 1, level - 1))];
+
+/**
+ * The pet's lesson (docs/definitions/pet-lessons.md) opens the level preschool starts on (1, AB) and the one pre-K starts on
+ * (3, ABB), on the round's own train: the pet reads it aloud and shows the part that repeats, then she reads the first two
+ * repeats with the pet. School starts on the bell trains and has no lesson here.
+ */
+export const LESSONS: readonly number[] = [1, 3];
+
+/** The level a band starts on: where the lesson opens a round by itself. */
+export const opensBand = (band: Band, level: number) => levelsInOrder(rangeFor(LEVELS, band))[0] === level;
+
+/** The cars the lesson reads, left to right: every car but the empty one(s) she fills afterwards. */
+export const lessonCars = (sequence: readonly number[], targets: readonly number[]) =>
+  sequence.map((_, i) => i).filter((i) => !targets.includes(i));
 
 /** Choices under the train: one of each symbol, so every answer is on offer. */
 export const CHOICES = 3;
