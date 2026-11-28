@@ -1,1 +1,0 @@
-**Define R8, *One whole, many ways*** (docs only): scope the grown-ups’ plain-HTML fractions discussion card and its example and wording checks; Same Share and equivalent measures already have playable homes. [Fractions study slice 8](../../deep-dives/subjects/fractions.md#build-slices-in-order).
