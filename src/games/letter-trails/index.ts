@@ -18,6 +18,7 @@ import {
   guidesFor,
   hintCounts,
   inFrame,
+  trailLayout,
   LEVELS,
   nameLevel,
   PLANS,
@@ -485,8 +486,9 @@ class LetterTrails implements Game {
   private drawGhost(v: View) {
     this.ghost.clear();
     if (trailLevel(this.ctx.level) !== BIG_LEVEL || this.picture || this.done) return;
-    const box = Math.min(150, v.w * 0.2);
-    this.ghost.position.set(16, 16);
+    const { ghost } = trailLayout(v, this.ctx.level);
+    const box = ghost.size;
+    this.ghost.position.set(ghost.x, ghost.y);
     for (const stroke of strokesOf(this.capital)) {
       stroke.forEach(([x, y], i) => {
         if (i === 0) this.ghost.moveTo(x * box, y * box);
@@ -510,10 +512,9 @@ class LetterTrails implements Game {
     this.background.clear().rect(0, 0, v.w, v.h).fill(cream);
     // The frame's lines run across most of the box but its letters stay in the middle, so the box may grow until the
     // lines fill the width a capital's box would (on a tall view; a phone turned sideways is limited by its height).
-    this.size = inFrame(this.ctx.level)
-      ? Math.min(v.h - 260, (v.w - 360) / (FRAME_X[1] - FRAME_X[0]), 640)
-      : Math.min(v.h - 260, v.w - 360, 520);
-    this.canvas.position.set(v.w / 2 - this.size / 2 + 35, (v.h - this.size) / 2 + 35);
+    const L = trailLayout(v, this.ctx.level);
+    this.size = L.size;
+    this.canvas.position.set(L.x, L.y);
     this.heading.position.set(v.w / 2, 65);
     // Enlarged on a phone (where the view is drawn small), as big as fits between the corner buttons: a word's heading
     // is about three characters a letter ("c  [ a ]  t").
@@ -592,6 +593,7 @@ export const letterTrails: GameModule = {
   skills: ['letters', 'fine-motor', 'writing'],
   bands: ['preschool', 'prek', 'school'],
   levels: (b) => rangeFor(LEVELS, b),
+  upright: true,
   describeLevel: (l) => PLANS[trailLevel(l) - 1].name,
   music: STYLES.paint,
   offScreen: 'Draw large letters with a finger in sand or on a foggy window, saying the letter together.',
