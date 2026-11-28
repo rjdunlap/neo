@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
-import { computeView, NO_INSETS } from '../../engine/view';
+import { computeView, NO_INSETS, type View } from '../../engine/view';
 import { cardRowLayout } from './every';
 import { uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
 import {
@@ -13,6 +13,7 @@ import {
   HIDING_SLOTS,
   PAD_HIT_R,
   PAD_R,
+  PAIR_BUTTON_R,
   PLANS,
   POND_RX,
   POND_RY,
@@ -42,6 +43,8 @@ import {
   COMPARE_SCALE,
   SPLIT_BRIDGE_HALF,
   compareSide,
+  pairsBankSpot,
+  pairSeat,
   type Seating,
 } from './logic';
 
@@ -176,6 +179,8 @@ describe.each(Object.entries(views))('Duck Pond upright on %s', (_, v) => {
       );
     }
 
+    if (plan.mode === 'pairs') pairsLayoutChecks(v);
+
     if (plan.mode === 'compare') {
       it('seats up to ten a side on the taller pond, lined up or jittered, and the three answers apart', () => {
         const j = COMPARE_JITTER;
@@ -200,7 +205,13 @@ describe.each(Object.entries(views))('Duck Pond upright on %s', (_, v) => {
           h: 2 * COMPARE_POND_RY,
         }));
         const at = padSpot(v, 0, 1);
-        const same: Target = { what: 'the same', x: at.x, y: at.y, w: 2 * (PAD_R + 14), h: 2 * (PAD_R + 14) };
+        const same: Target = {
+          what: 'the same',
+          x: at.x,
+          y: at.y,
+          w: 2 * (PAD_R + 14),
+          h: 2 * (PAD_R + 14),
+        };
         expect(uprightProblems(v, [...sides, same])).toEqual([]);
         // The pond's lower rim stays above "the same".
         expect(c.y + COMPARE_POND_RY).toBeLessThan(at.y - PAD_R - 14);
@@ -344,3 +355,46 @@ describe.each(Object.entries(views))('Duck Pond upright on %s', (_, v) => {
     }
   });
 });
+
+const pairsViews = {
+  landscape: computeView(1024, 768),
+  phoneSideways: computeView(844, 390),
+  notchSideways: computeView(844, 390, { top: 0, right: 47, bottom: 21, left: 47 }),
+};
+
+function pairsLayoutChecks(v: View) {
+  it('keeps the bank and answer targets clear of the chrome and the pond in their respective stages', () => {
+    const pondBottom = pondCenter(v).y + POND_RY;
+    for (let n = 2; n <= 10; n++) {
+      const bank = Array.from({ length: n }, (_, i) => {
+        const { x, y } = pairsBankSpot(v, i, n);
+        return { what: `duck ${i + 1}`, x, y: y - BANK_HIT_UP, w: 2 * POND_HIT_R, h: 2 * POND_HIT_R };
+      });
+      expect(uprightProblems(v, bank)).toEqual([]);
+      for (const duck of bank) expect(duck.y - duck.h / 2).toBeGreaterThanOrEqual(pondBottom);
+    }
+    const answerSize = 2 * (PAIR_BUTTON_R + 14);
+    const answers = ['a pair', 'one duck'].map((what, i) => ({
+      what,
+      ...padSpot(v, i, 2),
+      w: answerSize,
+      h: answerSize,
+    }));
+    expect(2 * PAIR_BUTTON_R).toBeGreaterThanOrEqual(140);
+    expect(uprightProblems(v, answers)).toEqual([]);
+    for (const answer of answers) expect(answer.y - answer.h / 2).toBeGreaterThanOrEqual(pondBottom);
+  });
+
+  it('shows all ten line seats inside the pond and clear of the answer row', () => {
+    const center = pondCenter(v);
+    for (let i = 0; i < 10; i++) {
+      const [x, y] = pairSeat(i);
+      expect((x / pondDrawRx(v, POND_RX)) ** 2 + (y / POND_RY) ** 2).toBeLessThan(1);
+      expect(center.x + x - DUCK_HALF).toBeGreaterThanOrEqual(0);
+      expect(center.x + x + DUCK_HALF).toBeLessThanOrEqual(v.w);
+      expect(center.y + y).toBeLessThan(padRowY(v) - PAIR_BUTTON_R - 14);
+    }
+  });
+}
+
+describe.each(Object.entries(pairsViews))('Pairs layout on %s', (_, v) => pairsLayoutChecks(v));

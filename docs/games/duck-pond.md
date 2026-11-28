@@ -12,7 +12,7 @@
 | toddler | 12, 1, 2, 3, 4, 5 |
 | preschool | 3, 4, 5, 6, 17, 7 |
 | pre-K | 5, 6, 17, 7, 18, 8, 9 |
-| school | 8, 9, 10, 11, 14, 15, 16 |
+| school | 8, 9, 10, 11, 14, 19, 15, 16 |
 
 | Level | Plays like |
 | --- | --- |
@@ -34,6 +34,7 @@
 | 16 | Every way: send ducks across the bridge and find every way to share 3 to 6 ducks |
 | 17 | Count the peekers: 4 to 10 ducks peek from reeds and leaves; tap each one to ring and count it, then pick the dotted pad. "A few, or lots?" first, never wrong |
 | 18 | Which side has more? 1 to 10 ducks either side of the bridge pair up one to one; tap the side with more, or "the same" |
+| 19 | Pairs: line the ducks up two by two; does every duck have a partner? (even and odd, 2 to 10) |
 
 <!-- end generated -->
 

@@ -38,7 +38,9 @@ export async function createFixture(browser, suite) {
     (suite === 'bunnypatches' && process.env.BUNNY_ONLY === 'upright') ||
     (suite === 'sumcrates' && process.env.SUMCRATES_ONLY === 'upright') ||
     (suite === 'conductor' && process.env.CONDUCTOR_UPRIGHT === '1') ||
-    (suite === 'originals' && process.env.ORIGINALS_ONLY === 'jellysets') ||
+    (suite === 'originals' &&
+      (process.env.ORIGINALS_ONLY === 'jellysets' ||
+        (process.env.ORIGINALS_ONLY === 'ducks' && process.env.DUCK_LEVELS === '19'))) ||
     (suite === 'sandtable' && process.env.SAND_TABLE_PHONE === '1') ||
     (suite === 'thoughtbubbles' &&
       (process.env.THOUGHT_BUBBLES_PHONE === '1' ||
