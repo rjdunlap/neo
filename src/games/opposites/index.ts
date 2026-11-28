@@ -1141,7 +1141,6 @@ class Opposites implements Game {
     return oppLayout(this.view, this.plan, count).s;
   }
 
-
   /** Takes the last round's pictures and its shown word off the board. */
   private clearBoard() {
     this.glowing = null;
