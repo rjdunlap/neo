@@ -65,4 +65,11 @@ export const VOICE = {
   'duckcmp.same': ['Every duck has a partner. They are the same!'],
   'duckcmp.hintMore': ['Look at the ducks with no partner. Which side has more?'],
   'duckcmp.hintSame': ['Every duck has a partner! Are they the same?'],
+  'duckpair.ask': ['{n} ducks want to swim two by two. Tap each duck!'],
+  'duckpair.arrive': ['Here they come, two by two!'],
+  'duckpair.q': ['Does every duck have a partner?'],
+  'duckpair.even': ['{n} is even: every duck has a partner!'],
+  'duckpair.odd': ['{n} is odd: one duck is left over!'],
+  'duckpair.hintOdd': ['Look at this duck. Does it have a partner?'],
+  'duckpair.hintEven': ['Look, each duck has a buddy beside it. Does every duck have a partner?'],
 } satisfies Record<string, string[]>;
