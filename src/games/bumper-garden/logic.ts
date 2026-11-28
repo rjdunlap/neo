@@ -578,3 +578,41 @@ export function planFlip(
   // A ladybug still bouncing about at the end of the look ahead will be looked at again soon enough: no need to save it yet.
   return free.moments.length < FREE_FRAMES ? (keep?.plan ?? null) : null;
 }
+
+/** The flipper buttons' drawn radius (a touch anywhere on its side flips; the buttons show where). */
+export const SIDE_R = 70;
+
+/**
+ * Where the table stands and how big, and where the two flipper buttons go (chunk 31, docs/definitions/phone-portrait.md).
+ * Sideways, as always: the table in the middle, a button either side. On an upright phone the table takes the width,
+ * below Home's column, and the buttons stand under it, apart, right of the guide's corner.
+ */
+export function tableLayout(vw: number, vh: number, grow: boolean, upright = false) {
+  if (upright) {
+    const top = 220;
+    // Below the table: the buttons, or (lap opening) the guide's corner kept clear.
+    const below = grow ? 180 : 2 * SIDE_R + 90;
+    const s = Math.min((vw - 40) / TABLE.w, (vh - top - below) / TABLE.h, grow ? 1.6 : 1.15);
+    const y = top + Math.max(0, (vh - top - below - TABLE.h * s) / 2);
+    const buttonY = Math.min(vh - SIDE_R - 30, y + TABLE.h * s + SIDE_R + 30);
+    return {
+      s,
+      x: (vw - TABLE.w * s) / 2,
+      y,
+      left: { x: vw / 2 - 160, y: buttonY },
+      right: { x: vw / 2 + 160, y: buttonY },
+    };
+  }
+  // The lap opening shows no flipper buttons (a touch anywhere still flips), so its table can use the width a phone has.
+  const [margin, most] = grow ? [40, 1.6] : [340, 1.15];
+  const s = Math.min((vh - 40) / TABLE.h, (vw - margin) / TABLE.w, most);
+  // The lap opening's table sits in the middle of a tall view, clear of the home button above it.
+  const y = grow ? Math.max(20, (vh - TABLE.h * s) / 2) : 20;
+  return {
+    s,
+    x: (vw - TABLE.w * s) / 2,
+    y,
+    left: { x: 110, y: vh * 0.48 },
+    right: { x: vw - 110, y: vh * 0.48 },
+  };
+}
