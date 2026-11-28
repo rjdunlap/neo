@@ -39,6 +39,7 @@ import {
   PAD_DOT_R,
   PAD_DOT_Y,
   PAD_R,
+  PAIR_BUTTON_R,
   planFor,
   SLOTS,
   story,
@@ -97,6 +98,13 @@ import {
   COMPARE_POND_RY,
   type CompareRound,
   type CompareAnswer,
+  pairsAnswer,
+  pairsBankSpot,
+  pairsCounts,
+  pairsMove,
+  pairSeat,
+  loneDuck,
+  type PairsAnswer,
 } from './logic';
 import { CardRow } from './every';
 import { rangeFor } from '../../progress/difficulty';
@@ -384,6 +392,10 @@ class DuckPond implements Game {
   } | null = null;
   /** Level 18: the ring that pulses around the right side or "the same" after two misses. */
   private readonly cmpRing = new Graphics();
+  private readonly pairMarks = new Graphics();
+  private pairsQueue: number[] = [];
+  private pairButtons: Record<PairsAnswer, RoundButton> | null = null;
+  private readonly parade = { turn: 0 };
   private readonly cardRow: CardRow;
   private busy = true;
   private finished = false;
@@ -417,12 +429,14 @@ class DuckPond implements Game {
     this.signText.y = -14;
     this.sign.addChild(board, this.signText, this.signDots);
     this.sign.visible = false;
+    this.pairMarks.eventMode = this.cmpRing.eventMode = 'none';
     // Ducks lower on the screen (nearer to us) draw in front.
     this.ducks.sortableChildren = true;
     this.cardRow = new CardRow(ctx.tw);
     ctx.stage.addChild(
       this.backdrop,
       this.pond,
+      this.pairMarks,
       this.sign,
       this.bridge,
       this.ducks,
@@ -540,6 +554,7 @@ class DuckPond implements Game {
       d.position.set(x + slot[0], y + slot[1]);
     });
     if (this.cmp) this.layoutCompare();
+    if (this.pairButtons) this.layoutPairs();
     if (this.peek) {
       for (const c of this.peek.covers) c.g.position.set(x + c.at[0], y + c.at[1]);
       this.peek.guesses.forEach(({ button }, i) => {
@@ -566,6 +581,16 @@ class DuckPond implements Game {
     if (this.check?.visible && this.wrongThisRound >= HINT_AFTER && this.swimmers.length === this.want)
       ring.circle(0, 0, CHECK_HIT_R + 4 + 5 * Math.sin(this.clock * 8)).fill({ color: 0xfff3a0, alpha: 0.7 });
     this.drawCompareHint();
+    if (this.parade.turn > 0) {
+      const { x, y } = this.pondCenter();
+      const dx = 62 * Math.sin(this.parade.turn);
+      const dy = 27 * (1 - Math.cos(this.parade.turn));
+      this.swimmers.forEach((d, i) => {
+        const [seatX, seatY] = pairSeat(i);
+        d.position.set(x + seatX + dx, y + seatY - dy);
+        d.zIndex = d.y;
+      });
+    }
   }
 
   /** The ghost finger on the how-to card: send the ducks in (all of them, or as many as the sign says), or touch the lily pad with the answer. */
@@ -587,6 +612,7 @@ class DuckPond implements Game {
     if (this.plan.mode === 'every') return this.everyIntent();
     if (this.plan.mode === 'peek') return this.peekIntent();
     if (this.plan.mode === 'compare') return this.compareIntent();
+    if (this.plan.mode === 'pairs') return this.pairsIntent();
     if (move === null) return null;
     if (move === 'check') return this.check ? { tap: { on: this.check } } : null;
     // Level 13: the finger touches the water or the grass well away from the big duck, to show that anywhere will do.
@@ -624,6 +650,7 @@ class DuckPond implements Game {
     this.bank = Array.from({ length: n }, (_, i) => {
       const d = new Duck();
       d.home = i;
+      if (this.plan.mode === 'pairs') d.hitArea = new Circle(0, -46, POND_HIT_R);
       onTap(d, () => void (this.swimmers.includes(d) ? this.sendBack(d) : this.tapBank(d)), {
         cooldown: 300,
       });
@@ -642,7 +669,8 @@ class DuckPond implements Game {
     const v = this.view;
     for (const d of this.bank) {
       if (d.hopping) continue;
-      const at = bankSpot(v, d.home, this.bankCount);
+      const spot = this.plan.mode === 'pairs' ? pairsBankSpot : bankSpot;
+      const at = spot(v, d.home, this.bankCount);
       d.position.set(at.x, at.y);
       d.zIndex = 10000;
     }
@@ -921,6 +949,10 @@ class DuckPond implements Game {
       await this.startPeek();
       return;
     }
+    if (p.mode === 'pairs') {
+      await this.startPairs();
+      return;
+    }
     if (p.mode === 'compare') {
       await this.startCompare();
       return;
@@ -985,6 +1017,16 @@ class DuckPond implements Game {
   private async tapBank(d: Duck) {
     if (this.busy || d.resting || !this.bank.includes(d)) return;
     const p = this.plan;
+    if (p.mode === 'pairs') {
+      d.eventMode = 'none';
+      const swim = this.swimIn(d, pairSeat(this.swimmers.length));
+      if (this.bank.length === 0) {
+        this.busy = true;
+        await swim;
+        await this.askPairs();
+      }
+      return;
+    }
     if (p.mode === 'along') {
       const n = this.swimmers.length + 1;
       void this.swimIn(d);
@@ -1160,8 +1202,8 @@ class DuckPond implements Game {
     this.cardRow.reset(0);
     await this.swimAway();
     this.round++;
-    // The how-to card's demonstration shows the first two totals of level 16 (two rounds of level 18), so it ends inside its time.
-    const short = this.plan.mode === 'every' || this.plan.mode === 'compare';
+    // The how-to card shows the first two rounds in these longer modes.
+    const short = this.plan.mode === 'every' || this.plan.mode === 'compare' || this.plan.mode === 'pairs';
     const rounds = short && this.ctx.demo ? 2 : this.plan.rounds;
     if (this.round >= rounds) void this.finale();
     else void this.nextRound();
@@ -1359,6 +1401,119 @@ class DuckPond implements Game {
     this.busy = false;
   }
 
+  // ----- level 19: pairs -----
+
+  private async startPairs() {
+    if (!this.pairsQueue.length)
+      this.pairsQueue = this.ctx.demo ? [4, 3] : pairsCounts(this.ctx.rng, this.plan);
+    this.want = this.pairsQueue.shift()!;
+    this.showSign(this.want, false);
+    if (this.round < this.plan.rounds - 2) {
+      this.spawnBank(this.want);
+      this.busy = false;
+      void this.ctx.instruct('duckpair.ask', { n: this.want });
+      return;
+    }
+    void this.ctx.say('duckpair.arrive');
+    for (let i = 0; i < this.want; i += 2) {
+      const pair = this.want - i === 1 ? [i] : [i, i + 1];
+      await Promise.all(
+        pair.map((seat) => {
+          const d = new Duck();
+          d.position.set(-80, this.pondCenter().y - 140 + (seat % 2) * 95);
+          this.ducks.addChild(d);
+          return this.swimIn(d, pairSeat(seat));
+        }),
+      );
+    }
+    await this.askPairs();
+  }
+
+  private async askPairs() {
+    await this.showPartners();
+    this.pairButtons = {
+      even: new RoundButton(pairsIcon(2), swatch.blue, PAIR_BUTTON_R, () => void this.pickPairs('even')),
+      odd: new RoundButton(pairsIcon(1), swatch.yellow, PAIR_BUTTON_R, () => void this.pickPairs('odd')),
+    };
+    this.padLayer.addChild(...Object.values(this.pairButtons));
+    this.layoutPairs();
+    this.busy = false;
+    void this.ctx.instruct('duckpair.q');
+  }
+
+  private layoutPairs() {
+    if (!this.pairButtons) return;
+    Object.values(this.pairButtons).forEach((button, i) => {
+      const at = padSpot(this.view, i, 2);
+      button.position.set(at.x, at.y);
+    });
+    const { x, y } = this.pondCenter();
+    const g = this.pairMarks.clear();
+    for (let i = 0; i + 1 < this.want; i += 2) {
+      const [dx, dy] = pairSeat(i);
+      g.roundRect(x + dx - 47, y + dy - 24, 94, 158, 44)
+        .fill({ color: 0xc8f0ff, alpha: 0.45 })
+        .stroke({ color: 0xdbf5ff, alpha: 0.8, width: 3 });
+    }
+  }
+
+  private async showPartners() {
+    for (let i = 0; i + 1 < this.want; i += 2) {
+      this.swimmers[i].bob();
+      this.swimmers[i + 1].bob();
+      await this.tw.wait(0.18);
+    }
+    const spare = loneDuck(this.want);
+    if (spare !== null) {
+      const duck = this.swimmers[spare];
+      duck.glow(true);
+      duck.critter.scale.x *= -1;
+      await this.tw.wait(0.25);
+      duck.critter.scale.x *= -1;
+      duck.bob();
+      await this.tw.wait(0.25);
+    }
+  }
+
+  private async pickPairs(choice: PairsAnswer) {
+    const buttons = this.pairButtons;
+    if (this.busy || !buttons) return;
+    this.busy = true;
+    const answer = pairsAnswer(this.want);
+    if (choice !== answer) {
+      this.misses++;
+      this.wrongThisRound++;
+      if (this.wrongThisRound === HINT_AFTER) this.hints++;
+      sfx.boing();
+      await Promise.all([
+        this.showPartners(),
+        this.ctx.say(answer === 'odd' ? 'duckpair.hintOdd' : 'duckpair.hintEven'),
+      ]);
+      this.busy = false;
+      return;
+    }
+    await this.tw.wait(0.18);
+    for (const button of Object.values(buttons)) button.destroy({ children: true });
+    this.pairButtons = null;
+    this.pairMarks.clear();
+    for (const duck of this.swimmers) duck.glow(false);
+    sfx.bell(9, 0.3);
+    this.signText.style.fontSize = 42;
+    this.signText.text = `${this.want} is ${answer}`;
+    await Promise.all([
+      this.tw.to(this.parade, { turn: 2 * Math.PI }, { duration: 1.45 }),
+      this.ctx.say(answer === 'even' ? 'duckpair.even' : 'duckpair.odd', { n: this.want }),
+    ]);
+    this.parade.turn = 0;
+    await this.roundWon(this.want, false);
+  }
+
+  private pairsIntent(): TouchIntent | null {
+    const move = pairsMove(this.bank.length, pairsAnswer(this.want));
+    if (move === 'duck') return { tap: { on: this.bank[0], y: -46 } };
+    return this.pairButtons ? { tap: { on: this.pairButtons[move] } } : null;
+  }
+
   // ----- level 18: which side has more? -----
 
   /** A round of level 18: each side's ducks pop up on the split pond (lined up, or scattered), then "Which side has more?" */
@@ -1440,8 +1595,17 @@ class DuckPond implements Game {
   /** The right side or "the same", pulsing after two misses on this round. */
   private drawCompareHint() {
     const g = this.cmpRing.clear();
+    if (this.wrongThisRound < HINT_AFTER) return;
+    if (this.pairButtons) {
+      const button = this.pairButtons[pairsAnswer(this.want)];
+      g.circle(button.x, button.y, PAIR_BUTTON_R + 16 + 4 * Math.sin(this.clock * 8)).stroke({
+        width: 9,
+        color: 0xfff3a0,
+      });
+      return;
+    }
     const cmp = this.cmp;
-    if (!cmp || this.wrongThisRound < HINT_AFTER) return;
+    if (!cmp) return;
     const pulse = 5 * Math.sin(this.clock * 8);
     const answer = compareAnswer(cmp.round);
     if (answer === 'same') {
@@ -1985,6 +2149,19 @@ class DuckPond implements Game {
   }
 }
 
+/** One or two duck pictures answer the question without printed words. */
+function pairsIcon(count: number): Container {
+  const icon = new Container();
+  for (let i = 0; i < count; i++) {
+    const duck = new IllustratedDuck();
+    duck.alive = false;
+    duck.scale.set(0.19);
+    duck.position.set((i - (count - 1) / 2) * 50, 24);
+    icon.addChild(duck);
+  }
+  return icon;
+}
+
 /** Level 18's "the same" button: two matching triangles of dots either side of a little bridge. */
 function sameIcon(): Graphics {
   const g = new Graphics();
@@ -2087,6 +2264,8 @@ export const duckPond: GameModule = {
       return `Doubles: ${p.min} + ${p.min} to ${p.max} + ${p.max} across the bridge, then one more on a side; how many in all?`;
     if (p.mode === 'teen')
       return 'Ten and some more: a full pond of ten and 1 to 9 more; how many in all (11 to 19), or how many past ten?';
+    if (p.mode === 'pairs')
+      return 'Pairs: line the ducks up two by two; does every duck have a partner? (even and odd, 2 to 10)';
     if (p.mode === 'compare')
       return `Which side has more? ${p.min} to ${p.max} ducks either side of the bridge pair up one to one; tap the side with more, or "the same"`;
     if (p.mode === 'peek')

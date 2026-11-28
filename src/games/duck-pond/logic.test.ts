@@ -13,6 +13,11 @@ import {
   compareRounds,
   compareSide,
   compareStart,
+  loneDuck,
+  pairsAnswer,
+  pairsCounts,
+  pairsMove,
+  pairSeat,
   PEEK_HIT_R,
   PEEK_JITTER,
   PEEK_POND_RY,
@@ -588,7 +593,9 @@ describe('Duck Pond level 15, Ten and some more (slice 8)', () => {
   });
 
   it('sits in the school window after Doubles; no other band reaches it, and saved school levels stay put', () => {
-    expect(levelsInOrder(LEVELS.school!)).toEqual([8, 9, 10, 11, 14, 15, 16]);
+    const schoolOrder = levelsInOrder(LEVELS.school!);
+    expect(schoolOrder.indexOf(15)).toBeGreaterThan(schoolOrder.indexOf(14));
+    expect(schoolOrder.indexOf(15)).toBeLessThan(schoolOrder.indexOf(16));
     for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
       expect(levelsInOrder(LEVELS[band]!)).not.toContain(15);
     for (const l of [8, 9, 10, 11, 14]) expect(landing(l, LEVELS.school!, duckPond.entryLevels)).toBe(l);
@@ -865,7 +872,6 @@ describe('Duck Pond level 16, Every way (slice 9)', () => {
     expect(PLANS.length).toBeGreaterThanOrEqual(16);
     expect(plan).toMatchObject({ mode: 'every', rounds: 4, min: 3, max: 6, split: true });
     expect(totals).toEqual([3, 4, 5, 6]);
-    expect(LEVELS.school!.max).toBe(16);
     expect(levelsInOrder(LEVELS.school!).at(-1)).toBe(16);
     for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
       expect(levelsInOrder(LEVELS[band]!)).not.toContain(16);
@@ -1239,5 +1245,78 @@ describe('Which side has more? (level 18)', () => {
 
   it('describes the level for grown-ups', () => {
     expect(duckPond.describeLevel(18)).toMatch(/more/);
+  });
+});
+
+describe('Pairs (level 19)', () => {
+  const plan = planFor(19);
+  const seeds = Array.from({ length: 100 }, (_, seed) => seed);
+
+  it('adds a school-only level after Doubles and keeps earlier school saves on their levels', () => {
+    expect(plan).toMatchObject({ mode: 'pairs', min: 2, max: 10, rounds: 5 });
+    const order = levelsInOrder(LEVELS.school!);
+    expect(order.slice(0, 8)).toEqual([8, 9, 10, 11, 14, 19, 15, 16]);
+    for (const level of order) expect(landing(level, LEVELS.school!, duckPond.entryLevels)).toBe(level);
+    for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
+      expect(levelsInOrder(LEVELS[band]!)).not.toContain(19);
+  });
+
+  it('starts with four, deals two or three of each answer, and varies the counts across seeds', () => {
+    const seen = new Set<number>();
+    for (const seed of seeds) {
+      const counts = pairsCounts(new Rng(seed), plan);
+      expect(counts).toEqual(pairsCounts(new Rng(seed), plan));
+      expect(counts).toHaveLength(5);
+      expect(counts[0]).toBe(4);
+      const answers = counts.map(pairsAnswer);
+      const evens = answers.filter((answer) => answer === 'even').length;
+      expect([2, 3]).toContain(evens);
+      counts.forEach((n, i) => {
+        expect(Number.isInteger(n) && n >= 2 && n <= 10).toBe(true);
+        expect(n).not.toBe(counts[i - 1]);
+        expect(answers[i] === answers[i - 1] && answers[i] === answers[i - 2]).toBe(false);
+        seen.add(n);
+      });
+    }
+    expect([...seen].sort((a, b) => a - b)).toEqual([2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  });
+
+  it('fills each column top then bottom and leaves only the last top seat unpaired on odd counts', () => {
+    for (let n = 2; n <= 10; n++) {
+      const seats = Array.from({ length: n }, (_, i) => pairSeat(i));
+      expect(new Set(seats.map((seat) => seat.join())).size).toBe(n);
+      for (let i = 1; i < n; i++) {
+        const [x, y] = seats[i];
+        const [prevX, prevY] = seats[i - 1];
+        if (i % 2) {
+          expect(x).toBe(prevX);
+          expect(y).toBeGreaterThan(prevY);
+        } else {
+          expect(x).toBeGreaterThan(prevX);
+          expect(y).toBeLessThan(prevY);
+        }
+      }
+      const unpaired = seats.findIndex(([x]) => seats.filter(([otherX]) => otherX === x).length === 1);
+      expect(loneDuck(n)).toBe(unpaired === -1 ? null : n - 1);
+      if (unpaired !== -1) {
+        expect(unpaired).toBe(n - 1);
+        expect(seats[unpaired][1]).toBe(seats[0][1]);
+      }
+      expect(pairsAnswer(n)).toBe(unpaired === -1 ? 'even' : 'odd');
+    }
+  });
+
+  it('the bot sends in all waiting ducks, then chooses the picture matching the line', () => {
+    for (const seed of seeds) {
+      pairsCounts(new Rng(seed), plan).forEach((n, round) => {
+        let waiting = round < 3 ? n : 0;
+        const answer = pairsAnswer(n);
+        while (waiting > 0) {
+          expect(pairsMove(waiting, answer)).toBe('duck');
+          waiting--;
+        }
+        expect(pairsMove(waiting, answer)).toBe(n % 2 === 0 ? 'even' : 'odd');
+      });
+    }
   });
 });
