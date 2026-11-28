@@ -151,6 +151,7 @@ The upright `grownup` games below are measured from its own layout function at t
 | `common-ground` | 55.9 | piece, 110 units | Level 3 easel and drum (floor cells 160, request cards 140, buttons 112 units). |
 | `crossword` | 44.7 | square and key, 88 units | |
 | `domino-pond` | 50.8 | tray and buttons, 100 units | Board cells are 108 units (54.8). |
+| `frog-hop` | 52.8 | lily pad, 104 units | Grown-up levels 13, 14, 15 and 20 (from 2026-11-28): the pads of 13 and 20 (level 20's tap box takes in the offset marker under the numeral), level 14's hop buttons (110 units or more) and level 15's 190-unit placing band. |
 | `gem-swap` | 44.7 | button, 88 units high | Gems are 49.8 at the largest tray. |
 | `harbor-orders` | 44.7 | workshop sign and buttons, 88 units high | Up to six 89-unit morning squares fit across the board. |
 | `hat-band` | 50.8 | song card | |
