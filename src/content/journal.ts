@@ -12,6 +12,7 @@ import {
 } from '../games/stir-see/logic';
 import { KITCHEN_DISCOVERIES, type KitchenDiscovery } from '../games/pet-kitchen/logic';
 import { RECIPES } from '../games/paint-mixer/logic';
+import { JOURNAL_MIXES, RECIPES as BOWL_RECIPES } from '../games/rainbow-fingers/logic';
 import type { LineId } from './voice-script';
 import { MIXED_COLORS, type MixedColor } from './world';
 
@@ -39,7 +40,8 @@ export type JournalGame =
   | 'spinner-fair'
   | 'swing-pals'
   | 'jelly-drums'
-  | 'stir-see';
+  | 'stir-see'
+  | 'rainbow-fingers';
 
 export interface JournalEntry {
   /** Stable forever: `game:key`. Saves keep these, so never rename one. */
@@ -375,6 +377,20 @@ export const JOURNAL: readonly JournalEntry[] = [
         find: `make the bucket the sample's colour with ${said}`,
         found: `the bucket was ${r.name}: ${said}`,
       },
+    };
+  }),
+  // Rainbow Fingers, the mixing pages: one card per two- or three-pot mix the bowl showed (bowlShows in the game's rules). Its own
+  // game and line prefix, so these never repeat Paint Mixer's three-pot shelf.
+  ...JOURNAL_MIXES.map((c): JournalEntry => {
+    const pots = BOWL_RECIPES[c]!;
+    const said = pots.length === 2 ? `${pots[0]} and ${pots[1]}` : `${pots[0]}, ${pots[1]} and ${pots[2]}`;
+    return {
+      id: entryId('rainbow-fingers', c),
+      game: 'rainbow-fingers',
+      key: c,
+      name: cap(c),
+      line: `rainbow.journal.${c}` as LineId,
+      source: { find: `pour ${said} into the mixing bowl`, found: `${said} made ${c} in the mixing bowl` },
     };
   }),
   // Far Lights, level 7: a strong light far away and a gentle light close by looked the same (definition levels 5–8).

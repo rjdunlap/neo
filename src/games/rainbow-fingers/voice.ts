@@ -39,4 +39,10 @@ export const VOICE = {
   'paint.match.full': ['The bowl is full!'],
   'paint.match.reset': ["Let's start a new bowl."],
   'paint.match.made': ['{first} {a} and {second} {b} make {color}!'],
+  // The journal cards for the mixes the bowl showed (src/content/journal.ts); each names its recipe in RECIPES.
+  'rainbow.journal.orange': ['Red and yellow mix to make orange.'],
+  'rainbow.journal.green': ['Yellow and blue mix to make green.'],
+  'rainbow.journal.purple': ['Red and blue mix to make purple.'],
+  'rainbow.journal.pink': ['Red and white mix to make pink.'],
+  'rainbow.journal.brown': ['Red, yellow and blue all mix to make brown.'],
 } satisfies Record<string, string[]>;
