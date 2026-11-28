@@ -67,7 +67,7 @@ How the puzzle page maps onto what exists. "Row" means an [IDEAS](../../IDEAS.md
 | Sudoku, mini sudoku, killer sudoku | [Sudoku Garden](../../GAMES.md#sudoku-garden), [Garden Rows](../../GAMES.md#garden-rows) | Built; cage sums (level 10) in READY |
 | KenKen / Calcudoku | Sudoku Garden | Proposal: a cage mode with + − × ÷ after level 10 ([garden-rows dive](../garden-rows.md) filed it as a proposal) |
 | Futoshiki, Skyscrapers | Garden Rows | Skyscrapers is [built as level 11](../../games/garden-rows.md#design-notes) (PP4). Futoshiki is a [dive proposal](../garden-rows.md). |
-| Takuzu / Binairo / Tango | Garden Rows | Row *Two-flower beds*, planned as a later level |
+| Takuzu / Binairo / Tango | Garden Rows | Row *Two-flower beds*, built as Garden Rows level 12 (2026-11-28) |
 | Nonogram, Mosaic (Fill-a-Pix) | [Picture Logic](../../GAMES.md#picture-logic) | Built; Mosaic would be a mode |
 | Hashi (Bridges) | [Island Bridges](../../GAMES.md#island-bridges) | Built |
 | Lights Out (Tatham's Flip) | Lantern Lights | Built (couch) |

@@ -213,6 +213,69 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       }
     };
 
+    // Two-flower beds (level 12) on a phone held upright, run alone with GARDEN_ROWS_ONLY=pairs: two third-of-a-kind
+    // plantings (each a miss, three spots flash), the hint after the second, then the ghost finger through both beds.
+    if (!process.env.GARDEN_ROWS_ONLY || process.env.GARDEN_ROWS_ONLY === 'pairs') {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('garden-rows', 12, 'Mia', 'school');
+      await settle();
+      s0 = await state();
+      assert.equal(
+        s0.bed.flat().filter((v) => v === null).length,
+        8,
+        'level 12 starts with eight empty spots',
+      );
+      assert.equal(s0.kinds.length, 2, 'two flower packets');
+      assert.equal(
+        await page.evaluate(() => neo.scene.game.packets.children.length),
+        3,
+        'two packets and the ring',
+      );
+      // An empty spot whose row or column already holds two of one flower.
+      const third = await page.evaluate(() => {
+        const bed = neo.scene.game.bed;
+        for (let r = 0; r < 4; r++)
+          for (let c = 0; c < 4; c++) {
+            if (bed[r][c] !== null) continue;
+            for (const f of [0, 1])
+              if (
+                bed[r].filter((v) => v === f).length === 2 ||
+                bed.filter((row) => row[c] === f).length === 2
+              )
+                return { r, c, f };
+          }
+        return null;
+      });
+      assert.ok(third, 'level 12 bed has a line with two of one flower and an empty spot');
+      await pick(third.f);
+      await tapCell(third.r, third.c);
+      s0 = await state();
+      assert.deepEqual([s0.misses, s0.bed[third.r][third.c]], [1, null], 'a third of one flower is a miss');
+      assert.equal(await page.evaluate(() => neo.scene.game.flash?.cells.length), 3, 'all three spots flash');
+      await page.waitForTimeout(600);
+      await tapCell(third.r, third.c);
+      await page.waitForFunction(() => neo.scene.game.hinted !== null, null, { timeout: 10000 });
+      s0 = await state();
+      assert.deepEqual([s0.misses, s0.hints], [2, 1], 'the second miss brings the hint');
+      await screenshot('garden-rows-12-pairs-portrait');
+      await botFinish(2);
+      await finished('garden-rows');
+      assert.deepEqual(
+        await page.evaluate(() => {
+          const h = kit.store.stats('garden-rows').history.at(-1);
+          return [h.level, h.misses, h.hints];
+        }),
+        [12, 2, 1],
+        'level 12 saved two misses, one hint',
+      );
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await page.waitForTimeout(400);
+      log(
+        'Garden Rows: level 12 two-flower beds on a phone upright (two third-of-a-kind misses, three spots flash, the hint), bot through both beds to the sticker; passed',
+      );
+      if (process.env.GARDEN_ROWS_ONLY) return;
+    }
+
     // Hedge boxes (levels 8 and 9), run alone with GARDEN_ROWS_ONLY=boxes.
     const boxes = process.env.GARDEN_ROWS_ONLY;
     if (!boxes || boxes === 'boxes') {
