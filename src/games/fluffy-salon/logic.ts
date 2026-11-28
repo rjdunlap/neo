@@ -561,3 +561,114 @@ export function strokePath(tool: Tool, back = false, look?: Look): Pt[] {
   const path = turns.map((q) => ({ x: Math.cos(Math.PI * q) * r, y: -122 + Math.sin(Math.PI * q) * r }));
   return back ? path.reverse() : path;
 }
+
+/** A box by its corner, in view units. */
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** A tool or bottle answers a tap this far past its drawn disc. */
+export const TOOL_TAP_PAD = 8;
+/** The tools' and bottles' drawn radius, by mode (Pink, please and Snip snip draw them big). */
+export const toolRadius = (mode: SalonMode) =>
+  mode === 'snip' ? SNIP_TOOL_RADIUS : mode === 'color' ? BOTTLE_RADIUS : 44;
+/** The pet's size in the chair, before the head's own `growFor`. */
+export const PET_SCALE = 1.15;
+/** How much bigger the pet sits on an upright phone, where the width is free and the height is long. */
+export const TALL_PET = 1.3;
+/** The request card's tap box around its centre. */
+export const CARD_BOX: Box = { x: -110, y: -130, w: 220, h: 250 };
+
+const isTall = (v: { w: number; h: number }) => v.h > v.w * 1.3;
+
+/** Spread `n` centres between `left` and `right`, at most `gap` apart, centred. */
+function row(n: number, left: number, right: number, gap: number): number[] {
+  const step = Math.min(gap, (right - left) / Math.max(1, n));
+  const start = (left + right) / 2 - (step * (n - 1)) / 2;
+  return Array.from({ length: n }, (_, i) => start + i * step);
+}
+
+/**
+ * Where the single chair's room goes in a view. Sideways: tools along the bottom, colours down the right, the card top
+ * left. Upright on a phone: the buttons in one or two rows at the bottom (the colours above the tools, across the whole
+ * width), the pet bigger on the floor just above them, the mirror only as tall as the room above it, and the card at
+ * the top in the middle, clear of Home.
+ */
+export function salonLayout(v: { w: number; h: number }, mode: SalonMode) {
+  const all = toolsFor(mode);
+  const bottles = mode === 'color' ? [] : all.filter((t) => HAIR_COLORS.includes(t as ColorName));
+  const tools = mode === 'color' ? all : all.filter((t) => !HAIR_COLORS.includes(t as ColorName));
+  const pos = new Map<Tool, Pt>();
+  const mirror = { x: mode === 'pat' ? v.w * 0.5 : v.w - 64, y: mode === 'pat' ? 90 : 62 };
+  if (!isTall(v)) {
+    row(tools.length, 150, v.w - 160, 120).forEach((x, i) => pos.set(tools[i], { x, y: v.h - 62 }));
+    bottles.forEach((t, i) => pos.set(t, { x: v.w - 64, y: 184 + i * 100 }));
+    return {
+      tall: false,
+      floor: v.h - 150,
+      petScale: PET_SCALE,
+      mirrorFrame: { x: v.w * 0.5 - 230, y: 130, w: 460, h: v.h - 330 },
+      touch: { x: 160, y: 0, w: v.w - 300, h: v.h - 130 },
+      pos,
+      mirror,
+      card: { x: 170, y: 190 },
+    };
+  }
+  // Pink, please has five big bottles: three on the bottom row, two above.
+  const gap = 2 * (toolRadius(mode) + TOOL_TAP_PAD) * 1.12 + 16;
+  const rows: Tool[][] = mode === 'color' ? [tools.slice(0, 3), tools.slice(3)] : [tools, bottles];
+  const used = rows.filter((r) => r.length > 0);
+  used.forEach((r, i) => {
+    const y = v.h - 80 - i * 150;
+    // The bottom row keeps right of the guide in the corner.
+    const xs = i === 0 ? row(r.length, 170, v.w - 20, gap) : row(r.length, 30, v.w - 30, gap);
+    r.forEach((t, j) => pos.set(t, { x: xs[j], y }));
+  });
+  const floor = used.length ? v.h - 80 - (used.length - 1) * 150 - 110 : v.h - 150;
+  // The mirror is only as tall as the pet and its longest fur need; the card waits just above it.
+  const mt = Math.max(300, floor - 700);
+  return {
+    tall: true,
+    floor,
+    petScale: PET_SCALE * TALL_PET,
+    mirrorFrame: { x: v.w * 0.5 - 270, y: mt, w: 540, h: floor - 50 - mt },
+    touch: { x: 120, y: 0, w: v.w - 240, h: floor + 20 },
+    pos,
+    mirror,
+    card: { x: v.w * 0.5, y: Math.max(215, mt - 125) },
+  };
+}
+
+/** Levels 9–10's two chairs: each seat's centre x, frame half-width, pets' size, and the block's top. */
+export function pairLayout(v: { w: number; h: number }) {
+  const tall = isTall(v);
+  // Upright, the block (cards to chairs) is centred between Home and the buttons.
+  const top = tall ? (v.h - 90) / 2 - 292 : (v.h - 768) / 2;
+  const all = toolsFor('customers');
+  const tools = all.filter((t) => !HAIR_COLORS.includes(t as ColorName));
+  const bottles = all.filter((t) => HAIR_COLORS.includes(t as ColorName));
+  const pos = new Map<Tool, Pt>();
+  if (tall) {
+    row(tools.length, 170, v.w - 20, 135).forEach((x, i) => pos.set(tools[i], { x, y: v.h - 80 }));
+    row(bottles.length, 30, v.w - 30, 135).forEach((x, i) => pos.set(bottles[i], { x, y: v.h - 230 }));
+  } else {
+    row(tools.length, 190, v.w - 110, 128).forEach((x, i) => pos.set(tools[i], { x, y: v.h - 175 }));
+    row(bottles.length, 190, v.w - 110, 125).forEach((x, i) => pos.set(bottles[i], { x, y: v.h - 60 }));
+  }
+  return {
+    tall,
+    top,
+    seatX: tall ? [v.w * 0.26, v.w * 0.74] : [v.w * 0.3, v.w * 0.7],
+    half: tall ? 180 : 200,
+    petScale: tall ? 0.75 : 0.85,
+    touch: { x: tall ? 20 : 110, y: top + 205, w: v.w - (tall ? 40 : 220), h: 343 },
+    pos,
+    mirror: { x: v.w - 66, y: 66 },
+    card: (i: number) => ({ x: (tall ? [v.w * 0.26, v.w * 0.74] : [v.w * 0.3, v.w * 0.7])[i], y: top + 110 }),
+  };
+}
+/** A pair seat's card tap box around its centre. */
+export const PAIR_CARD_BOX: Box = { x: -110, y: -75, w: 220, h: 150 };

@@ -19,6 +19,12 @@ import {
   FRIEND_SLOTS,
   HIDING_SLOTS,
   hidingRevealSlots,
+  firstSeats,
+  firstSign,
+  firstStories,
+  forwardCheck,
+  forwardSentence,
+  type FirstStory,
   numberSentence,
   stickerDucks,
   bankSize,
@@ -129,6 +135,13 @@ const SCENES: Pick<BackdropStyle, 'sky' | 'hills'>[] = [
 
 const kindWord = (k: Kind) => (k === 'frog' ? 'frogs' : 'ducks');
 
+/** A duck's seat under the broad centre span of the footbridge (levels 11 and 20), unseen. */
+const UNDER_BRIDGE = (i: number): [number, number] => [-90 + (i % 5) * 45, -16];
+/**
+ * Where level 20's ribbon sits on the duck art (its own units, before the duck's scale): a bow on the head, beside the
+ * tuft, since the water ripple covers a swimming duck's neck.
+ */
+const RIBBON_AT: [number, number] = [40, -218];
 const plural = (n: number) => `${n} duck${n === 1 ? '' : 's'}`;
 
 /** A duck that waits on the bank, hops along an arc, and bobs on the water up to its middle. */
@@ -234,6 +247,23 @@ class Duck extends Container {
   hideUnderBridge() {
     this.critter.visible = false;
     this.ripple.visible = false;
+  }
+
+  /** Level 20: a red bow on the head marks a duck that came after the story began. */
+  wearRibbon() {
+    const bow = new Graphics()
+      .poly([0, 0, -18, -10, -18, 10])
+      .fill(swatch.red.fill)
+      .stroke({ width: 3, color: swatch.red.line, join: 'round' })
+      .poly([0, 0, 18, -10, 18, 10])
+      .fill(swatch.red.fill)
+      .stroke({ width: 3, color: swatch.red.line, join: 'round' })
+      .circle(0, 0, 6)
+      .fill(swatch.red.line);
+    bow.position.set(RIBBON_AT[0], RIBBON_AT[1]);
+    bow.scale.set(1.6);
+    bow.rotation = 0.3;
+    this.critter.wear(bow);
   }
 
   rest() {
@@ -408,11 +438,17 @@ class DuckPond implements Game {
   private readonly cmpRing = new Graphics();
   private readonly pairMarks = new Graphics();
   private pairsQueue: number[] = [];
+  /** Level 20: the stories still to come, this round's story, and the ducks who were here first (under the bridge). */
+  private firstQueue: FirstStory[] = [];
+  private firstStory: FirstStory | null = null;
+  private firstDucks: Duck[] = [];
   private pairButtons: Record<PairsAnswer, RoundButton> | null = null;
   private readonly parade = { turn: 0 };
   private readonly cardRow: CardRow;
   private busy = true;
   private finished = false;
+  /** Level 20: the sign shakes a moment when a guess played forwards misses the number now. */
+  private signShake = 0;
   /** Level 13: the one big duck, and the layer over the whole screen whose touch brings her a friend. */
   private bigDuck: Duck | null = null;
   /** Levels 4–5: "That's enough!", and the ring that glows behind it as a hint once the pond holds the number. */
@@ -549,7 +585,7 @@ class DuckPond implements Game {
         .fill(wood.fill)
         .stroke({ width: 6, color: wood.line });
     }
-    bridge.visible = this.plan.mode === 'hide' || !!this.plan.split;
+    bridge.visible = this.plan.mode === 'hide' || this.plan.mode === 'first' || !!this.plan.split;
     const sg = signSpot(v);
     this.sign.position.set(sg.x, sg.y);
     const ck = checkSpot(v);
@@ -591,6 +627,8 @@ class DuckPond implements Game {
     }
     for (const d of [...this.bank, ...this.swimmers]) d.update(dt);
     for (const p of this.pads) p.update(dt);
+    this.signShake = Math.max(0, this.signShake - dt * 2);
+    this.sign.rotation = 0.12 * this.signShake * Math.sin(this.signShake * 24);
     this.nudgeLessonCount(dt);
     const ring = this.checkRing.clear();
     if (this.check?.visible && this.wrongThisRound >= HINT_AFTER && this.swimmers.length === this.want)
@@ -807,8 +845,7 @@ class DuckPond implements Game {
       const d = new Duck();
       d.position.set(-80, enterY(this.view));
       this.ducks.addChild(d);
-      // Keep hidden ducks directly under the broad center span of the bridge.
-      await this.swimIn(d, [-90 + (i % 5) * 45, -16]);
+      await this.swimIn(d, UNDER_BRIDGE(i));
       d.hideUnderBridge();
     }
   }
@@ -993,6 +1030,10 @@ class DuckPond implements Game {
       await this.ctx.instruct(t.ask === 'total' ? 'duck.teen' : 'duck.teenSplit', { b: t.ones, total });
       this.showPads(this.answer);
       this.busy = false;
+      return;
+    }
+    if (p.mode === 'first') {
+      await this.startFirst();
       return;
     }
     if (p.mode === 'hide') {
@@ -1219,7 +1260,11 @@ class DuckPond implements Game {
     await this.swimAway();
     this.round++;
     // The how-to card shows the first two rounds in these longer modes.
-    const short = this.plan.mode === 'every' || this.plan.mode === 'compare' || this.plan.mode === 'pairs';
+    const short =
+      this.plan.mode === 'every' ||
+      this.plan.mode === 'compare' ||
+      this.plan.mode === 'pairs' ||
+      this.plan.mode === 'first';
     const rounds = short && this.ctx.demo ? 2 : this.plan.rounds;
     if (this.round >= rounds) void this.finale();
     else void this.nextRound();
@@ -1310,6 +1355,15 @@ class DuckPond implements Game {
       await this.roundWon(10 + this.teen.ones, false);
       return;
     }
+    if (pad.value === this.answer && this.plan.mode === 'first' && this.firstStory) {
+      pad.glow(true);
+      sfx.bell(9, 0.3);
+      await this.revealFirst(this.firstStory);
+      await this.tw.wait(0.2);
+      this.clearPads();
+      await this.roundWon(this.firstStory.now, false);
+      return;
+    }
     if (pad.value === this.answer) {
       pad.glow(true);
       sfx.bell(9, 0.3);
@@ -1374,6 +1428,8 @@ class DuckPond implements Game {
         await this.ctx.say('count', { n });
         await this.tw.wait(0.15);
       }
+    } else if (this.plan.mode === 'first' && this.firstStory) {
+      await this.checkFirst(this.firstStory, pad.value);
     } else if (this.plan.mode === 'hide') {
       const visible = this.want - this.answer;
       await this.ctx.say('duck.hidingCount', { visible, total: this.want });
@@ -1417,6 +1473,114 @@ class DuckPond implements Game {
     if (this.wrongThisRound === HINT_AFTER) this.hints++;
     if (this.wrongThisRound >= HINT_AFTER) this.peekHint();
     this.busy = false;
+  }
+
+  // ----- level 20: who was here first? -----
+
+  /** Some ducks are already under the bridge, unseen; then more come with ribbons, or some swim away. */
+  private async startFirst() {
+    if (!this.firstQueue.length)
+      this.firstQueue = this.ctx.demo
+        ? [
+            { start: 3, change: 2, away: false, now: 5 },
+            { start: 6, change: 2, away: true, now: 4 },
+          ]
+        : firstStories(this.ctx.rng, this.plan);
+    const s = this.firstQueue.shift()!;
+    this.firstStory = s;
+    this.answer = s.start;
+    this.want = s.now;
+    this.showSignText('?', 76);
+    // The ducks who were here first are already snoozing under the bridge: placed, never seen arriving.
+    const { x, y } = this.pondCenter();
+    this.firstDucks = Array.from({ length: s.start }, (_, i) => {
+      const d = new Duck();
+      d.pondOffset = UNDER_BRIDGE(i);
+      d.position.set(x + d.pondOffset[0], y + d.pondOffset[1]);
+      d.hideUnderBridge();
+      d.eventMode = 'none';
+      this.ducks.addChild(d);
+      this.swimmers.push(d);
+      return d;
+    });
+    await this.ctx.say('duckfirst.intro');
+    if (!s.away) {
+      const { shown } = firstSeats(s);
+      for (let i = 0; i < s.change; i++) {
+        const d = new Duck();
+        d.wearRibbon();
+        d.eventMode = 'none';
+        d.position.set(-80, enterY(this.view));
+        this.ducks.addChild(d);
+        await Promise.all([this.swimIn(d, shown[i]), this.ctx.say('count', { n: i + 1 })]);
+      }
+      this.showSignText(firstSign(s, false), 56);
+      await this.ctx.say('duckfirst.came', { b: s.change });
+    } else {
+      // The leavers are the last ducks under the bridge: they paddle out into view, then away over the hill.
+      const leavers = this.firstDucks.splice(s.now);
+      for (let i = 0; i < leavers.length; i++) {
+        const d = leavers[i];
+        d.critter.visible = true;
+        d.setSwimming(true);
+        const at = this.pondCenter();
+        await Promise.all([
+          this.tw.to(d, { y: at.y + 60 }, { duration: 0.4 }),
+          this.ctx.say('count', { n: i + 1 }),
+        ]);
+        d.zIndex = d.y;
+      }
+      this.showSignText(firstSign(s, false), 56);
+      await Promise.all([this.swimAway(leavers), this.ctx.say('duckfirst.went', { b: s.change })]);
+    }
+    this.showSignText(firstSign(s, true), 48);
+    await this.ctx.instruct(s.away ? 'duckfirst.askWent' : 'duckfirst.askCame', { n: s.now });
+    this.showPads(this.answer);
+    this.busy = false;
+  }
+
+  /** The right answer: the ducks who were here first paddle out, counted, and the sign writes the whole story. */
+  private async revealFirst(s: FirstStory) {
+    const { shown, revealed } = firstSeats(s);
+    const { x, y } = this.pondCenter();
+    for (let i = 0; i < this.firstDucks.length; i++) {
+      const d = this.firstDucks[i];
+      d.critter.visible = true;
+      d.setSwimming(true);
+      d.pondOffset = revealed[i];
+      sfx.splash();
+      await Promise.all([
+        this.tw.to(d, { x: x + revealed[i][0], y: y + revealed[i][1] }, { duration: 0.6 }),
+        this.ctx.say('count', { n: i + 1 }),
+      ]);
+      d.zIndex = d.y;
+    }
+    // The ones who swam away come back for a moment, from the far side, so both parts can be seen.
+    if (s.away) await this.arrive(s.change, shown, undefined, true);
+    this.showSignText(numberSentence(s.start, s.change, s.away), 32);
+    await this.ctx.say(s.away ? 'duckfirst.foundWent' : 'duckfirst.found', {
+      a: s.start,
+      b: s.change,
+      n: s.now,
+    });
+  }
+
+  /** A wrong pad: the guess is played forwards on the sign ("4 + 3 = 7", the 7 shaking), then the question again. */
+  private async checkFirst(s: FirstStory, guess: number) {
+    const m = forwardCheck(s, guess);
+    this.showSignText(forwardSentence(s, guess), 32);
+    this.signShake = 1;
+    const line = !s.away ? 'duckfirst.checkCame' : m <= 0 ? 'duckfirst.checkNone' : 'duckfirst.checkWent';
+    await this.ctx.say(line, { g: guess, b: s.change, m, n: s.now });
+    if (this.finished || this.firstStory !== s) return;
+    this.showSignText(firstSign(s, true), 48);
+  }
+
+  /** The sign with words or a sentence on it rather than one number. */
+  private showSignText(text: string, size: number) {
+    this.showSign(0, false);
+    this.signText.style.fontSize = size;
+    this.signText.text = text;
   }
 
   // ----- level 8: the pet's lesson, and "see why" for adding and taking away -----
@@ -2409,6 +2573,8 @@ export const duckPond: GameModule = {
       return `Doubles: ${p.min} + ${p.min} to ${p.max} + ${p.max} across the bridge, then one more on a side; how many in all?`;
     if (p.mode === 'teen')
       return 'Ten and some more: a full pond of ten and 1 to 9 more; how many in all (11 to 19), or how many past ten?';
+    if (p.mode === 'first')
+      return 'Who was here first? Some ducks came or swam away; how many were swimming at the start?';
     if (p.mode === 'pairs')
       return 'Pairs: line the ducks up two by two; does every duck have a partner? (even and odd, 2 to 10)';
     if (p.mode === 'compare')

@@ -1,3 +1,4 @@
+import type { View } from '../../engine/view';
 import type { BandLevels } from '../../progress/difficulty';
 /**
  * Stop and Go: a traffic light and friendly cars. First the light is a toy (tap it and the car
@@ -365,3 +366,76 @@ export const stuckLine = (card: RuleCard) =>
     : card === 'both'
       ? 'go.smart.stuck.both'
       : 'go.smart.stuck.always';
+
+// Layout -------------------------------------------------------------------------------------------------------------
+
+/** A traffic light's tap box at scale 1, about its foot (`TrafficLight` in art.ts), and a vehicle's about its middle. */
+export const LIGHT_HIT = { x: -60, y: -170, w: 120, h: 180 } as const;
+export const CAR_HIT = { x: -80, y: -90, w: 160, h: 120 } as const;
+/** The step between waiting vehicles in a line. */
+export const CAR_PITCH = 170;
+
+/** An upright phone: the view is much taller than wide. */
+export const isTall = (v: Pick<View, 'w' | 'h'>) => v.h > v.w * 1.3;
+
+export interface GoLayout {
+  /** The road (the crossing's east–west road), and Whose light?'s two lanes. */
+  roadY: number;
+  laneY: Record<Lane, number>;
+  /** The crossing's north–south road. */
+  crossX: number;
+  /** The light (east–west at the crossing, the car lane's at Whose light?) and the second one, with their scale. */
+  light: { x: number; y: number; s: number };
+  light2: { x: number; y: number; s: number };
+  /** The front of a line: the first vehicle waits this far left of its light. */
+  queueGap: number;
+}
+
+/**
+ * Where the road, the lights and the waiting lines stand on view `v`. Sideways the 1024-wide scene keeps its places. On
+ * an upright phone the light stands further right, so the line of three waiting cars fits on the 768-wide road; Whose
+ * light?'s two lights stand full size (their tap boxes were 96 wide at 0.8); and the crossing moves right, so its second
+ * light still fits.
+ */
+export function goLayout(v: Pick<View, 'w' | 'h'>, mode: GoMode): GoLayout {
+  const tall = isTall(v);
+  const roadY = v.h * (tall ? 0.62 : 0.66);
+  const laneY = { car: v.h * 0.38, bike: v.h * (tall ? 0.62 : 0.68) };
+  const crossX = v.w * (tall ? 0.66 : 0.62);
+  const lineX = tall && mode !== 'walk' ? v.w * 0.8 : v.w * 0.55;
+  if (mode === 'lanes') {
+    const s = tall ? 1 : 0.8;
+    return {
+      roadY,
+      laneY,
+      crossX,
+      light: { x: lineX, y: laneY.car - 20, s },
+      light2: { x: lineX, y: laneY.bike - 20, s },
+      queueGap: tall ? 145 : 120,
+    };
+  }
+  const cross = isCross(mode);
+  return {
+    roadY,
+    laneY,
+    crossX,
+    light: { x: cross ? crossX - 120 : lineX, y: roadY - 80, s: 1 },
+    light2: { x: crossX + 130, y: roadY - 80, s: 1 },
+    queueGap: tall && !cross ? 145 : 120,
+  };
+}
+
+/** Smart light's three rule cards: right of the guide's corner, in the bottom third. Centers, width and height. */
+export function smartCards(v: Pick<View, 'w' | 'h'>) {
+  const left = 150;
+  const right = v.w - 24;
+  const gap = 20;
+  const w = Math.min(300, (right - left - gap * 2) / 3);
+  const h = Math.min(230, v.h * 0.3);
+  const x0 = (left + right) / 2 - (w * 3 + gap * 2) / 2 + w / 2;
+  return {
+    w,
+    h,
+    spots: [0, 1, 2].map((i) => ({ x: x0 + i * (w + gap), y: v.h * 0.66 + (v.h * 0.34) / 2 - 6 })),
+  };
+}

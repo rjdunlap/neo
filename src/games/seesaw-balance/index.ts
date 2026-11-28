@@ -9,7 +9,7 @@ import { draggable, type DragHandle } from '../../engine/drag';
 import { onTap } from '../../engine/input';
 import { Rng } from '../../engine/random';
 import { ease } from '../../engine/tween';
-import { spread, type View } from '../../engine/view';
+import type { View } from '../../engine/view';
 import { RoundButton } from '../../ui/buttons';
 import { label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
@@ -42,14 +42,14 @@ import {
   type Side,
   type Thing,
   type ThingKind,
+  groundSpots,
+  padSpots,
+  seesawGeo,
 } from './logic';
 import { rangeFor } from '../../progress/difficulty';
 
-/** From the middle of the seesaw to each tray's post. */
-const ARM = 290;
-/** How far a tray stands above the plank. */
+/** How far a tray stands above the plank. (The arm and the tray's width come from `seesawGeo`.) */
 const POST = 64;
-const TRAY_W = 250;
 const WEIGHT_COLORS: ColorName[] = ['teal', 'yellow', 'orange', 'purple'];
 const PRESENT_COLORS: ColorName[] = ['pink', 'blue', 'green', 'purple'];
 
@@ -81,23 +81,23 @@ interface Item {
 const TAP_REACH = 60;
 
 /** The plank, its stand, and a tray at each end that stays level as the plank tips. */
-function drawPlank(g: Graphics) {
-  g.roundRect(-ARM - 44, -15, 2 * ARM + 88, 30, 15)
+function drawPlank(g: Graphics, arm: number) {
+  g.roundRect(-arm - 44, -15, 2 * arm + 88, 30, 15)
     .fill(wood.fill)
     .stroke(line(wood.line));
-  for (let x = -ARM + 40; x < ARM - 20; x += 80)
+  for (let x = -arm + 40; x < arm - 20; x += 80)
     g.moveTo(x, -6)
       .lineTo(x + 24, -6)
       .stroke(line(wood.light, 4));
   return g;
 }
 
-function drawTray(g: Graphics, color: ColorName) {
+function drawTray(g: Graphics, color: ColorName, trayW: number) {
   const sw = swatch[color];
   return g
     .roundRect(-12, 0, 24, POST, 8)
     .fill(wood.line)
-    .roundRect(-TRAY_W / 2, -10, TRAY_W, 22, 11)
+    .roundRect(-trayW / 2, -10, trayW, 22, 11)
     .fill(sw.fill)
     .stroke(line(sw.line, 5));
 }
@@ -234,6 +234,7 @@ function thingNode(
         sign.style.stroke = { color: 0xffffff, width: 8, join: 'round' };
         sign.y = -48;
         node.addChild(g, sign);
+        node.hitArea = new Rectangle(-55, -105, 110, 115);
         return { node, width: 104, height: 92, sign };
       }
       const g = new Graphics()
@@ -246,6 +247,7 @@ function thingNode(
       const sign = label('?', 60, swatch.purple.line);
       sign.y = -48;
       node.addChild(g, sign);
+      node.hitArea = new Rectangle(-55, -105, 110, 115);
       return { node, width: 104, height: 92, sign };
     }
   }
@@ -339,6 +341,10 @@ class SeesawBalance implements Game {
   private readonly glow = new Graphics();
   private view: View;
   private pivot = { x: 0, y: 0 };
+  /** The seesaw's arm and tray width on this view (`seesawGeo`). */
+  private geo = seesawGeo({ w: 1024, h: 768 });
+  private readonly plankArt = new Graphics();
+  private readonly trayArt: Record<Side, Graphics> = { left: new Graphics(), right: new Graphics() };
   private clock = 0;
 
   constructor(private readonly ctx: GameContext) {
@@ -358,9 +364,9 @@ class SeesawBalance implements Game {
         ctx.view,
       ),
     );
-    this.plank.addChild(drawPlank(new Graphics()));
-    this.trays.left.addChild(drawTray(new Graphics(), 'pink'));
-    this.trays.right.addChild(drawTray(new Graphics(), 'teal'));
+    this.plank.addChild(this.plankArt);
+    this.trays.left.addChild(this.trayArt.left);
+    this.trays.right.addChild(this.trayArt.right);
     const cart = new Graphics()
       .moveTo(-96, -50)
       .lineTo(-150, -86)
@@ -406,8 +412,7 @@ class SeesawBalance implements Game {
         g.moveTo(0, -26).lineTo(0, 24).moveTo(-20, 5).lineTo(0, 26).lineTo(20, 5).stroke(line(ink, 7));
       }
       target.addChild(g);
-      target.hitArea =
-        side === 'level' ? new Circle(0, 0, 65) : new Rectangle(-TRAY_W / 2, -220, TRAY_W, 280);
+      target.hitArea = side === 'level' ? new Circle(0, 0, 65) : new Rectangle(-125, -220, 250, 280);
       onTap(target, () => void this.predict(side), { cooldown: 400 });
     }
     this.guessSign.eventMode = 'none';
@@ -455,7 +460,13 @@ class SeesawBalance implements Game {
   resize(v: View) {
     this.view = v;
     this.backdrop.resize(v);
-    this.pivot = { x: v.w / 2, y: v.h * 0.6 };
+    this.geo = seesawGeo(v);
+    this.pivot = this.geo.pivot;
+    drawPlank(this.plankArt.clear(), this.geo.arm);
+    drawTray(this.trayArt.left.clear(), 'pink', this.geo.trayW);
+    drawTray(this.trayArt.right.clear(), 'teal', this.geo.trayW);
+    for (const side of ['left', 'right'] as const)
+      this.predictionTargets[side].hitArea = new Rectangle(-this.geo.trayW / 2, -220, this.geo.trayW, 280);
     const { x, y } = this.pivot;
     const base = y + 120;
     this.stand
@@ -496,10 +507,13 @@ class SeesawBalance implements Game {
   private layoutGround() {
     const v = this.view;
     const loose = this.items.filter((i) => !i.fixed);
-    const right = this.plan.mode === 'heaviest' ? v.w - 300 : v.w - 40;
-    const xs = spread(loose.length, 150, right, loose.some((i) => i.thing.kind === 'friend') ? 190 : 130);
+    const spots = groundSpots(
+      v,
+      this.plan.mode,
+      loose.map((i) => i.thing),
+    );
     loose.forEach((item, i) => {
-      item.ground = { x: xs[i], y: v.h - (this.plan.mode === 'sort' ? 210 : 34) };
+      item.ground = spots[i];
       if (!item.side && !item.inWagon && item.shelf === undefined && !item.drag?.dragging) {
         if (item.drag) item.drag.home = item.ground;
         item.node.position.set(item.ground.x, item.ground.y);
@@ -509,15 +523,16 @@ class SeesawBalance implements Game {
 
   private layoutPads() {
     const v = this.view;
-    this.pads.forEach((p, i) => p.position.set(v.w / 2 + (i - 1) * 170, v.h - 90));
+    const at = padSpots(v);
+    this.pads.forEach((p, i) => p.position.set(at[i].x, at[i].y));
   }
 
   /** The middle of a tray's top, where things stand. */
   trayTop(side: Side) {
     const s = side === 'left' ? -1 : 1;
     return {
-      x: this.pivot.x + s * ARM * Math.cos(this.angle),
-      y: this.pivot.y + s * ARM * Math.sin(this.angle) - POST - 10,
+      x: this.pivot.x + s * this.geo.arm * Math.cos(this.angle),
+      y: this.pivot.y + s * this.geo.arm * Math.sin(this.angle) - POST - 10,
     };
   }
 
@@ -527,7 +542,7 @@ class SeesawBalance implements Game {
     const rows: Item[][] = [[]];
     let width = 0;
     for (const item of on) {
-      if (width + item.width > TRAY_W && rows[rows.length - 1].length) {
+      if (width + item.width > this.geo.trayW && rows[rows.length - 1].length) {
         rows.push([]);
         width = 0;
       }
@@ -684,7 +699,7 @@ class SeesawBalance implements Game {
       g.roundRect(x - w / 2, y - h, w, h, 24).fill({ color: 0xfff3a0, alpha: a });
     if (mode === 'up' || mode === 'heavy') {
       const top = this.trayTop(other(this.round.fixedSide));
-      ring(top.x, top.y + 24, TRAY_W + 30, 50);
+      ring(top.x, top.y + 24, this.geo.trayW + 30, 50);
       if (mode === 'heavy') {
         const heavier = this.items.find((i) => !i.fixed && i.thing.weight > this.round.answer);
         if (heavier && !heavier.side)
@@ -949,7 +964,7 @@ class SeesawBalance implements Game {
   private trayAt(x: number, y: number): Side | null {
     for (const side of ['left', 'right'] as Side[]) {
       const top = this.trayTop(side);
-      if (Math.abs(x - top.x) < TRAY_W / 2 + 40 && y > top.y - 260 && y < top.y + 100) return side;
+      if (Math.abs(x - top.x) < this.geo.trayW / 2 + 40 && y > top.y - 260 && y < top.y + 100) return side;
     }
     return null;
   }
@@ -1546,6 +1561,7 @@ export const seesawBalance: GameModule = {
   entryLevels: [12, 13],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
+  upright: true,
   music: STYLES.stickers,
   touchDemo: true,
   coplayHint: 'Hold two things with {name}, one in each hand: which is heavier? Then try them on the seesaw.',
