@@ -28,6 +28,16 @@ import {
   sinkPlan,
   thingsFor,
   thingWord,
+  BASKET_H,
+  BASKET_W,
+  BUTTON_H,
+  BUTTON_W,
+  sinkBasketAt,
+  sinkLayout,
+  THING_HIT,
+  trayHomes,
+  UPRIGHT_LEVELS,
+  type SinkLayout,
   type ClayExperiment,
   type ClayShape,
   type PairKind,
@@ -90,6 +100,8 @@ class SinkFloat implements Game {
   private readonly basketFill = { float: 0, sink: 0 };
   private tank = { l: 0, r: 0, top: 0, surface: 0, bottom: 0 };
   private view: View;
+  /** Where the tank, baskets, buttons and tray go on this view. */
+  private L: SinkLayout;
   private clock = 0;
   private nextSlot = 0;
   /** Things she has watched go into the water this round: the discoveries for her journal. */
@@ -128,6 +140,7 @@ class SinkFloat implements Game {
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
     this.plan = sinkPlan(ctx.level);
+    this.L = sinkLayout(ctx.view.w, ctx.view.h, this.plan.mode, !!ctx.view.upright);
     ctx.stage.addChild(this.background, this.tankBack, this.tray, this.baskets);
     if (this.plan.mode === 'hold') {
       // Behind everything else, so a touch on the held thing, the water, the tank or the sky all land here.
@@ -141,7 +154,7 @@ class SinkFloat implements Game {
       : thingsFor(this.plan, ctx.rng)) {
       const node = new Container();
       node.addChild(thingArt(thing));
-      node.hitArea = new Rectangle(-60, -60, 120, 120);
+      node.hitArea = new Rectangle(-THING_HIT / 2, -THING_HIT / 2, THING_HIT, THING_HIT);
       const item: Item = {
         thing,
         floats: floats(thing),
@@ -190,7 +203,7 @@ class SinkFloat implements Game {
     ] as const) {
       button.addChild(tile(150, 130), icon);
       icon.scale.set(1.3);
-      button.hitArea = new Rectangle(-85, -75, 170, 150);
+      button.hitArea = new Rectangle(-BUTTON_W / 2, -BUTTON_H / 2, BUTTON_W, BUTTON_H);
       onTap(button, () => this.guess(guess));
       button.visible = this.guessMode;
       ctx.stage.addChild(button);
@@ -257,7 +270,7 @@ class SinkFloat implements Game {
     if (this.plan.mode !== 'sort') return { tap: { on: item.node } };
     return {
       drag: { on: item.node },
-      to: { on: this.baskets, x: this.view.w * 0.87, y: this.basketY(item.floats ? 'float' : 'sink') },
+      to: { on: this.baskets, ...this.L.baskets[item.floats ? 'float' : 'sink'] },
     };
   }
 
@@ -502,16 +515,7 @@ class SinkFloat implements Game {
   // Sorting ---------------------------------------------------------------------------
 
   private basketAt(x: number, y: number): 'float' | 'sink' | null {
-    const v = this.view;
-    const bx = v.w * 0.87;
-    if (Math.abs(x - bx) > 110) return null;
-    if (Math.abs(y - this.basketY('float')) < 95) return 'float';
-    if (Math.abs(y - this.basketY('sink')) < 95) return 'sink';
-    return null;
-  }
-
-  private basketY(kind: 'float' | 'sink') {
-    return kind === 'float' ? this.view.h * 0.3 : this.view.h * 0.56;
+    return sinkBasketAt(this.L, x, y);
   }
 
   private sort(item: Item, x: number, y: number): boolean {
@@ -552,8 +556,8 @@ class SinkFloat implements Game {
 
   private toBasket(item: Item, kind: 'float' | 'sink') {
     const n = this.basketFill[kind]++;
-    const x = this.view.w * 0.87 - 50 + (n % 3) * 50;
-    const y = this.basketY(kind) - 10 - Math.floor(n / 3) * 30;
+    const x = this.L.baskets[kind].x - 50 + (n % 3) * 50;
+    const y = this.L.baskets[kind].y - 10 - Math.floor(n / 3) * 30;
     this.ctx.tw.kill(item.node);
     void this.ctx.tw.to(item.node, { x, y }, { duration: 0.35, ease: ease.outQuad });
     void this.ctx.tw.to(item.node.scale, { x: 0.55, y: 0.55 }, { duration: 0.35 });
@@ -756,7 +760,8 @@ class SinkFloat implements Game {
 
   resize(v: View) {
     this.view = v;
-    const counter = v.h * 0.74;
+    const L = (this.L = sinkLayout(v.w, v.h, this.plan.mode, !!v.upright));
+    const counter = L.counter;
     this.background
       .clear()
       .rect(0, 0, v.w, v.h)
@@ -768,12 +773,11 @@ class SinkFloat implements Game {
     const sorting = this.plan.mode === 'sort';
     const guessing = this.guessMode;
     const shaping = this.plan.mode === 'shape';
-    const l = 190;
-    const r = sorting || guessing || shaping ? v.w * 0.72 : v.w - 60;
     // The lap level holds one big thing above the water, so its tank sits lower to leave the sky for it.
-    const top = this.plan.mode === 'hold' ? Math.max(300, v.h * 0.4) : 150;
+    const { l, r, top } = L.tank;
     this.tank = { l, r, top, surface: top + 80, bottom: counter };
-    this.held = { x: (l + r) / 2, y: (top + 110) / 2 + 10 };
+    // Upright, just over the tank, below the grown-up tip.
+    this.held = { x: (l + r) / 2, y: v.upright ? top - 120 : (top + 110) / 2 + 10 };
     this.catcher.hitArea = new Rectangle(0, 0, v.w, v.h);
     const t = this.tank;
     drawTank(this.tankBack.clear(), this.tankFront.clear(), t);
@@ -781,12 +785,12 @@ class SinkFloat implements Game {
     const b = this.baskets.clear();
     if (sorting) {
       for (const kind of ['float', 'sink'] as const) {
-        const y = this.basketY(kind);
-        b.roundRect(v.w * 0.87 - 100, y - 70, 200, 140, 26)
+        const { x, y } = L.baskets[kind];
+        b.roundRect(x - BASKET_W / 2, y - BASKET_H / 2, BASKET_W, BASKET_H, 26)
           .fill(kind === 'float' ? swatch.blue.light : swatch.white.light)
           .stroke({ width: 6, color: wood.line });
       }
-      this.drawBasketIcons(v);
+      this.drawBasketIcons();
     }
 
     const waiting = this.items.filter((i) => !i.done);
@@ -795,13 +799,13 @@ class SinkFloat implements Game {
     else if (this.plan.mode === 'hold') {
       if (this.holding) this.holding.node.position.set(this.held.x, this.held.y);
     } else if (!guessing) {
-      this.tray.roundRect(160, v.h - 150, v.w - 190, 136, 30).fill({ color: swatch.white.fill, alpha: 0.6 });
-      const xs = spread(waiting.length, 180, v.w - 40, 140);
+      const { homes, box } = trayHomes(v.w, v.h, waiting.length, !!v.upright);
+      this.tray.roundRect(box.x, box.y, box.w, box.h, 30).fill({ color: swatch.white.fill, alpha: 0.6 });
       waiting.forEach((item, i) => {
-        if (item.drag) item.drag.home = { x: xs[i], y: v.h - 82 };
+        if (item.drag) item.drag.home = homes[i];
         if (!item.drag?.dragging) {
           this.ctx.tw.kill(item.node);
-          item.node.position.set(xs[i], v.h - 82);
+          item.node.position.set(homes[i].x, homes[i].y);
         }
       });
     } else {
@@ -815,11 +819,12 @@ class SinkFloat implements Game {
           ? (i >= pairEnd - 1 && i <= pairEnd) || this.wet.some((w) => w.node === item.node)
           : i <= this.current || item.done;
         if (item.done) return;
-        if (pairing) item.node.position.set(v.w * 0.86, v.h * (item.pair?.big ? 0.3 : 0.5));
-        else if (i === this.current) item.node.position.set(v.w * 0.86, v.h * 0.38);
+        if (pairing)
+          item.node.position.set(L.pair[item.pair?.big ? 0 : 1].x, L.pair[item.pair?.big ? 0 : 1].y);
+        else if (i === this.current) item.node.position.set(L.guess.x, L.guess.y);
       });
-      this.floatButton.position.set(v.w * 0.36, v.h - 85);
-      this.sinkButton.position.set(v.w * 0.62, v.h - 85);
+      this.floatButton.position.set(L.buttons.float.x, L.buttons.float.y);
+      this.sinkButton.position.set(L.buttons.sink.x, L.buttons.sink.y);
     }
     for (const w of this.wet) {
       w.node.x = this.slotX(w.slot);
@@ -845,7 +850,7 @@ class SinkFloat implements Game {
   }
 
   private readonly basketIcons: Container[] = [];
-  private drawBasketIcons(v: View) {
+  private drawBasketIcons() {
     if (!this.basketIcons.length) {
       for (const icon of [floatIcon(), sinkIcon()]) {
         icon.alpha = 0.5;
@@ -854,8 +859,8 @@ class SinkFloat implements Game {
         this.ctx.stage.addChildAt(icon, this.ctx.stage.getChildIndex(this.baskets) + 1);
       }
     }
-    this.basketIcons[0].position.set(v.w * 0.87, this.basketY('float') + 30);
-    this.basketIcons[1].position.set(v.w * 0.87, this.basketY('sink') + 30);
+    for (const [i, kind] of (['float', 'sink'] as const).entries())
+      this.basketIcons[i].position.set(this.L.baskets[kind].x, this.L.baskets[kind].y + 30);
   }
 
   private drawGlow() {
@@ -869,8 +874,8 @@ class SinkFloat implements Game {
     if (this.wrong < 2 || this.finished || this.plan.mode !== 'sort') return;
     const next = this.items.find((i) => !i.done);
     if (!next) return;
-    const y = this.basketY(next.floats ? 'float' : 'sink');
-    g.roundRect(this.view.w * 0.87 - 108, y - 78, 216, 156, 30).stroke({
+    const { x, y } = this.L.baskets[next.floats ? 'float' : 'sink'];
+    g.roundRect(x - 108, y - 78, 216, 156, 30).stroke({
       width: 8,
       color: swatch.yellow.line,
     });
@@ -991,6 +996,7 @@ export const sinkFloat: GameModule = {
   challenge: 'noticing',
   skills: ['science', 'prediction', 'sorting'],
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
+  uprightLevels: UPRIGHT_LEVELS,
   levels: (b) => rangeFor(SINK_LEVELS, b),
   entryLevels: [HOLD_LEVEL],
   describeLevel: (l) => sinkPlan(l).name,

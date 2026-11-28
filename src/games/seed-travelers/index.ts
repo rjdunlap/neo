@@ -595,6 +595,7 @@ export const seedTravelers: GameModule = {
   skills: ['science', 'observation', 'cause and effect', 'living things'],
   bands: ['toddler', 'preschool', 'prek'],
   levels: (band) => rangeFor(LEVELS, band),
+  upright: true,
   describeLevel: (level) => planFor(level).name,
   music: STYLES.hub,
   touchDemo: true,
