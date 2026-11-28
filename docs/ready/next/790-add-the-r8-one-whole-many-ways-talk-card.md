@@ -1,0 +1,1 @@
+**Add the R8, *One whole, many ways* talk card** (shell and panel tier): add `ribbon-workshop` to `TALK_CARDS` with its two-ribbon SVG diagram, rule tests and `talkcards` check per the [definition](../../definitions/one-whole-many-ways.md).
