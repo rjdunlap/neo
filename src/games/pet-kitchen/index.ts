@@ -2,6 +2,7 @@ import { Circle, Container, Graphics } from 'pixi.js';
 import { Critter, CRITTERS } from '../../art/critter';
 import { cream, swatch } from '../../art/palette';
 import { lighten, paperCircle } from '../../art/paper';
+import { lessonStyle } from '../../app/lesson';
 import { STYLES } from '../../audio/music';
 import { sfx } from '../../audio/sfx';
 import { draggable, type DragHandle } from '../../engine/drag';
@@ -45,6 +46,11 @@ import {
   dealFriends,
   dealTo,
   DEAL_LEVEL,
+  FIRST_SHARE_LEVEL,
+  FRACTION_LESSON,
+  FRACTION_LEVEL,
+  fractionSentence,
+  LESSON_LEVELS,
   doubled,
   fair,
   fairAreas,
@@ -308,6 +314,8 @@ function cupCard() {
   return c;
 }
 /** Level 15's jug: quarter marks, a bold one-cup line, and each scoop poured so far as its own band. */
+/** Seconds of quiet in her step of a lesson before the next thing glows and the pet asks for it. */
+const LESSON_NUDGE = 5;
 const JUG_W = 170,
   QUARTER_H = 40;
 function jug(pours: readonly Scoop[]) {
@@ -417,6 +425,19 @@ class PetKitchen implements Game {
   /** Seconds since the last touch while the food waits uncut; at six the cut buttons bounce. */
   private idle = 0;
   private lastPoke = -Infinity;
+  /**
+   * The pet's lesson (docs/definitions/pet-lessons.md): `on` while it plays. In a step she does herself, `wait` names it
+   * (the cut, or putting pieces on plates until they hold `want`), `idle` is the quiet time before the next thing glows,
+   * and `done` hands back to the lesson.
+   */
+  readonly lesson: {
+    on: boolean;
+    wait: 'cut' | 'place' | null;
+    want: number[];
+    idle: number;
+    done: (() => void) | null;
+  } = { on: false, wait: null, want: [], idle: 0, done: null };
+  private readonly sign = new Container();
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
     this.plan = planFor(ctx.level);
@@ -447,6 +468,7 @@ class PetKitchen implements Game {
       this.glow,
       this.pieceLayer,
       this.bubble,
+      this.sign,
     );
     this.glow.eventMode = 'none';
     // Any touch on the counter counts as someone playing, so the cut buttons only bounce after real quiet.
@@ -457,12 +479,15 @@ class PetKitchen implements Game {
     else
       this.background.on('pointerdown', (e) => {
         this.idle = 0;
+        this.lesson.idle = 0;
         if (this.tapDeal && !this.done) {
           const at = ctx.stage.toLocal(e.global);
           this.wiggleNearest(at.x, at.y);
         }
       });
-    this.serve = new RoundButton(arrowIcon(1), swatch.green, BUTTON_R, () => this.check());
+    this.serve = new RoundButton(arrowIcon(1), swatch.green, BUTTON_R, () => {
+      if (!this.lesson.on) this.check();
+    });
     this.undo = new RoundButton(arrowIcon(-1), swatch.white, BUTTON_R, () => {
       if (this.done) return;
       if (this.plan.mode === 'cup') {
@@ -482,7 +507,7 @@ class PetKitchen implements Game {
       }
     });
     this.recut = new RoundButton(againIcon(), swatch.white, BUTTON_R, () => {
-      if (this.done || this.asking || this.overlaying) return;
+      if (this.done || this.asking || this.overlaying || this.lesson.on) return;
       this.clearPieces();
       this.split = 0;
       this.splitLopsided = false;
@@ -565,9 +590,11 @@ class PetKitchen implements Game {
             else icon.moveTo(x, -25).lineTo(x, 25).stroke({ width: 4, color: swatch.brown.line });
             if (parts === 4) icon.moveTo(-28, 0).lineTo(28, 0).stroke({ width: 4, color: swatch.brown.line });
           }
-          const b = new RoundButton(icon, swatch.yellow, 52, () =>
-            this.cut(parts, false, kind.lopsided, kind.way),
-          );
+          const b = new RoundButton(icon, swatch.yellow, 52, () => {
+            // In a lesson, the cutting picture is hers only in the step where the pet asks for it.
+            if (this.lesson.on && this.lesson.wait !== 'cut') return;
+            this.cut(parts, false, kind.lopsided, kind.way);
+          });
           ctx.stage.addChild(b);
           this.cuts.push(b);
         }
@@ -717,9 +744,12 @@ class PetKitchen implements Game {
       }
       node.hitArea = new Circle(0, 0, 55);
       piece.drag = draggable(node, this.ctx.tw, {
-        onPick: () => sfx.tick(),
+        onPick: () => {
+          this.lesson.idle = 0;
+          sfx.tick();
+        },
         onDrop: (x, y) => {
-          if (this.done) return false;
+          if (this.done || (this.lesson.on && this.lesson.wait !== 'place')) return false;
           const nearest = plateAt(this.plates, x, y);
           // Moving food back to the tray is also an undo. No exploratory move counts as wrong.
           if (nearest < 0 && y < this.view.h - 260) return false;
@@ -727,12 +757,19 @@ class PetKitchen implements Game {
           this.layoutPieces();
           this.drawHint();
           sfx.bell(5, 0.2);
+          if (this.lesson.on) this.lessonStep('place');
           return true;
         },
       });
       this.pieces.push(piece);
     }
     this.resize(this.view);
+    if (this.lesson.on) {
+      // The pet moves the pieces in a lesson; she drags them only in the step where it asks her to.
+      for (const p of this.pieces) if (p.drag) p.drag.enabled = false;
+      this.lessonStep('cut');
+      return;
+    }
     if (quiet) return;
     if (this.shapes) {
       this.instruction();
@@ -749,7 +786,7 @@ class PetKitchen implements Game {
   }
   /** A tap on a tray piece sends it to the plate with the fewest; nothing a touch can do here is wrong. */
   private deal(piece: Piece) {
-    if (this.done) return;
+    if (this.done || this.lesson.on) return;
     this.idle = 0;
     if (piece.plate >= 0) {
       this.wiggle(piece.node);
@@ -774,6 +811,7 @@ class PetKitchen implements Game {
   /** Lap: a touch on the counter deals the piece on the tray, and while the friends eat it gets a munch. */
   private counterTouch() {
     this.idle = 0;
+    if (this.lesson.on) return;
     if (this.done) {
       if (this.eating && this.clock - this.lastMunch > 0.35) {
         this.lastMunch = this.clock;
@@ -1080,7 +1118,8 @@ class PetKitchen implements Game {
       // The glow that comes with a second miss says the recut line itself.
       else if (trouble === 'short') {
         if (!this.assisted || this.wrong !== 2) void this.ctx.say('kitchen.short');
-      } else void this.ctx.say(this.plan.mode === 'share' ? 'kitchen.fair' : 'kitchen.fraction-hint');
+      } else if (this.plan.mode === 'fraction' && this.counts()[0] > 0) void this.countServed();
+      else void this.ctx.say(this.plan.mode === 'share' ? 'kitchen.fair' : 'kitchen.fraction-hint');
     } else void this.ctx.say(this.plan.mode === 'half-recipe' ? 'kitchen.half-hint' : 'kitchen.double-hint');
     this.drawHint();
   }
@@ -1195,6 +1234,8 @@ class PetKitchen implements Game {
     const lay = kitchenLayout(v),
       xs = lay.pieceXs,
       dx = this.shapes ? 36 : 32;
+    // The teaching pet stands over the counter's left end, so a lesson's few loose pieces start one place along.
+    const shift = this.lesson.on && this.pieces.length < 4 ? 1 : 0;
     this.pieces.forEach((p, i) => {
       const slot = p.plate < 0 ? i : offsets[p.plate]++,
         plate = this.plates[p.plate];
@@ -1202,7 +1243,7 @@ class PetKitchen implements Game {
         p.plate < 0
           ? this.lapDeal
             ? { x: (this.plates[0].x + this.plates[this.plates.length - 1].x) / 2, y: lay.pieceY - 20 }
-            : { x: xs[i % 4], y: lay.pieceY - Math.floor(i / 4) * 125 }
+            : { x: xs[(i + shift) % 4], y: lay.pieceY - Math.floor((i + shift) / 4) * 125 }
           : { x: plate.x + (slot % 2 ? dx : -dx), y: plate.y + (Math.floor(slot / 2) % 2 ? 30 : -24) };
       if (!p.drag) {
         if (animate && p.node.x + p.node.y !== 0 && (p.node.x !== home.x || p.node.y !== home.y))
@@ -1281,7 +1322,7 @@ class PetKitchen implements Game {
   }
   /** A touch on the uncut food: it wiggles and the cut instruction comes again. Free, never a miss. */
   private poke(f: Container) {
-    if (this.done || !this.uncutWholes()) return;
+    if (this.done || !this.uncutWholes() || this.lesson.on) return;
     this.idle = 0;
     sfx.squish();
     this.ctx.tw.kill(f);
@@ -1300,7 +1341,8 @@ class PetKitchen implements Game {
     return kitchenLayout(v).wholesY;
   }
   start() {
-    this.instruction();
+    if (this.ctx.lesson && (LESSON_LEVELS as readonly number[]).includes(this.ctx.level)) void this.teach();
+    else this.instruction();
   }
   resize(v: View) {
     this.view = v;
@@ -1379,6 +1421,14 @@ class PetKitchen implements Game {
   }
   update(dt: number) {
     this.clock += dt;
+    this.glow.alpha = 0.7 + 0.3 * Math.sin(this.clock * 3);
+    if (this.lesson.on) {
+      if (this.lesson.wait && (this.lesson.idle += dt) >= LESSON_NUDGE) {
+        this.lesson.idle = 0;
+        this.lessonNudge();
+      }
+      return;
+    }
     if (this.tapDeal && !this.done && (this.idle += dt) >= 6) {
       this.idle = 0;
       this.instruction();
@@ -1404,7 +1454,7 @@ class PetKitchen implements Game {
   }
 
   autotouch(): TouchIntent | null {
-    if (this.done) return null;
+    if (this.done || this.lesson.on) return null;
     if (this.tapDeal) {
       const loose = this.pieces.find((p) => p.plate < 0);
       return loose ? { tap: { on: loose.node } } : null;
@@ -1463,6 +1513,262 @@ class PetKitchen implements Game {
     if (i >= 0 && loose) return { drag: { on: loose.node }, to: { on: this.plates[i] } };
     return { tap: { on: this.serve } };
   }
+  // ----- the pet's lesson (docs/definitions/pet-lessons.md) -----
+
+  /** The pause sheet's "Show me how": the board is put back and the lesson plays again. Never while food is served. */
+  showLesson() {
+    if (this.done || this.lesson.on || this.overlaying) return;
+    if (!(LESSON_LEVELS as readonly number[]).includes(this.ctx.level)) return;
+    void this.teach();
+  }
+
+  /**
+   * The level's lesson, in its band's style (`lessonStyle`). Level 10 (lap, toddler) and level 1 at toddler are one short
+   * show: the pet deals or cuts and shares, and the friends are glad. Level 1 at preschool is watch, together, her turn:
+   * the pet cuts down the middle and gives one piece to each friend, then she taps the cut and gives the pieces. Level 7
+   * (school) explains quarters: two quarters are one half, written as a sum, then three quarters, which the pet starts
+   * and she finishes. Nothing in it is a miss or a hint.
+   */
+  private async teach() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    this.glow.clear();
+    this.resetBoard();
+    this.bubble.visible = false;
+    await this.ctx.teach?.(true);
+    const level = this.ctx.level;
+    if (level === DEAL_LEVEL) await this.showDeal();
+    else if (level === FIRST_SHARE_LEVEL && lessonStyle(this.ctx.band) === 'show') await this.showShare();
+    else if (level === FIRST_SHARE_LEVEL) await this.guideShare();
+    else if (level === FRACTION_LEVEL) await this.explainQuarters();
+    this.hideSign();
+    this.resetBoard();
+    this.bubble.visible = true;
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+    lesson.wait = null;
+    this.idle = 0;
+    this.layoutPieces(true);
+    this.instruction();
+  }
+
+  /** Back to the start of the round: the dealt pieces to the tray, or the food whole again. */
+  private resetBoard() {
+    this.glow.clear();
+    if (this.tapDeal) {
+      this.pieces.forEach((p, i) => {
+        p.plate = -1;
+        if (this.lapDeal) {
+          p.node.visible = i === 0;
+          p.node.eventMode = i === 0 ? 'static' : 'none';
+        }
+      });
+      this.layoutPieces(true);
+      return;
+    }
+    this.clearPieces();
+    this.split = 0;
+    this.splitLopsided = false;
+    this.cutWays.length = 0;
+    this.resize(this.view);
+  }
+
+  /** The pet slides a piece onto a plate. */
+  private async lessonPlace(p: Piece, plate: number) {
+    const to = this.plates[plate];
+    sfx.tick();
+    this.ctx.tw.kill(p.node);
+    await this.ctx.tw.to(p.node, { x: to.x, y: to.y }, { duration: 0.45 });
+    p.plate = plate;
+    sfx.bell(5 + plate * 2, 0.2);
+    this.layoutPieces(true);
+    await this.ctx.tw.wait(0.15);
+  }
+
+  /** The friends are glad, and so is the pet. */
+  private async glad() {
+    for (const f of this.friends) {
+      f.setMood('happy');
+      f.hop(1);
+    }
+    this.ctx.pet.cheer();
+    sfx.sparkle();
+    await this.ctx.tw.wait(0.3);
+    for (const f of this.friends) f.setMood('calm');
+  }
+
+  /** Show (level 10): one for you, and one for you. */
+  private async showDeal() {
+    const [a, b] = this.pieces;
+    let said = this.ctx.say('kitchenlesson.dealWatch');
+    await this.lessonPlace(a, 0);
+    if (this.lapDeal) this.bringNext();
+    await said;
+    said = this.ctx.say('kitchenlesson.dealNext');
+    await this.lessonPlace(b, 1);
+    await said;
+    await this.glad();
+    await this.ctx.say('kitchenlesson.dealYou');
+  }
+
+  /** Show (level 1, toddler): chop down the middle, one for each friend. */
+  private async showShare() {
+    await this.ctx.say('kitchenlesson.cutWatch');
+    this.cut(2, true);
+    await this.ctx.tw.wait(0.4);
+    const said = this.ctx.say('kitchenlesson.cutGive');
+    await this.lessonPlace(this.pieces[0], 0);
+    await this.lessonPlace(this.pieces[1], 1);
+    await said;
+    await this.glad();
+    await this.ctx.say('kitchenlesson.cutYou');
+  }
+
+  /** Guided (level 1, preschool): watch the pet share fairly, then cut and share one together. */
+  private async guideShare() {
+    await this.ctx.say('kitchenlesson.shareWatch');
+    this.cut(2, true);
+    await this.ctx.tw.wait(0.4);
+    const said = this.ctx.say('kitchenlesson.shareSame');
+    await this.lessonPlace(this.pieces[0], 0);
+    await this.lessonPlace(this.pieces[1], 1);
+    await said;
+    await this.glad();
+    await this.ctx.say('kitchenlesson.fair');
+    await this.ctx.tw.wait(0.3);
+    this.resetBoard();
+
+    await this.ctx.say('kitchenlesson.together');
+    await this.herStep('cut', [], 'kitchenlesson.tapCut');
+    await this.herStep('place', [1, 1], 'kitchenlesson.give');
+    await this.glad();
+    await this.ctx.say('kitchenlesson.yes');
+    await this.ctx.tw.wait(0.3);
+    await this.ctx.say('kitchenlesson.you');
+  }
+
+  /** Explain (level 7): quarters, two of them are one half (in symbols), then three quarters that she finishes. */
+  private async explainQuarters() {
+    const L = FRACTION_LESSON;
+    await this.ctx.say('kitchenlesson.think');
+    this.cut(L.cut, true);
+    await this.ctx.tw.wait(0.3);
+    this.showSign(`1/${L.cut}`);
+    await this.ctx.say('kitchenlesson.quarters');
+    for (let i = 0; i < L.watch; i++) await this.lessonPlace(this.pieces[i], 0);
+    this.showSign(fractionSentence(L.watch, L.cut));
+    await this.ctx.say('kitchenlesson.twoQuarters');
+    await this.ctx.tw.wait(0.4);
+    this.hideSign();
+    this.resetBoard();
+
+    await this.ctx.say('kitchenlesson.faded');
+    this.cut(L.cut, true);
+    await this.ctx.tw.wait(0.3);
+    for (let i = 0; i < L.petServes; i++) await this.lessonPlace(this.pieces[i], 0);
+    this.showSign(fractionSentence(L.petServes, L.cut, true));
+    await this.herStep('place', [L.faded], 'kitchenlesson.fadedYou');
+    this.showSign(fractionSentence(L.faded, L.cut));
+    await this.glad();
+    await this.ctx.say('kitchenlesson.threeQuarters');
+    await this.ctx.tw.wait(0.4);
+    await this.ctx.say('kitchenlesson.explainYou');
+  }
+
+  /** Her step in a lesson: the pet asks, and it ends when she has done it (`lessonStep`). Never counted. */
+  private herStep(
+    wait: 'cut' | 'place',
+    want: number[],
+    line: Parameters<GameContext['instruct']>[0],
+  ): Promise<void> {
+    return new Promise<void>((done) => {
+      const lesson = this.lesson;
+      lesson.wait = wait;
+      lesson.want = want;
+      lesson.idle = 0;
+      lesson.done = done;
+      for (const p of this.pieces) if (p.drag) p.drag.enabled = wait === 'place';
+      void this.ctx.instruct(line);
+    });
+  }
+
+  /** She did something in a lesson: a cut, or a piece put down. The step ends when the plates hold what it asked for. */
+  private lessonStep(kind: 'cut' | 'place') {
+    const lesson = this.lesson;
+    if (lesson.wait !== kind) return;
+    lesson.idle = 0;
+    if (kind === 'place') {
+      const counts = this.counts();
+      if (lesson.want.some((n, i) => counts[i] !== n)) return;
+    }
+    lesson.wait = null;
+    this.glow.clear();
+    for (const p of this.pieces) if (p.drag) p.drag.enabled = false;
+    const done = lesson.done;
+    lesson.done = null;
+    done?.();
+  }
+
+  /** A quiet board in her step: the cutting picture, or the next piece and the plate it goes to, glow and the pet asks. */
+  private lessonNudge() {
+    const lesson = this.lesson;
+    this.glow.clear();
+    const ring = (o: Container, r: number) =>
+      this.glow.circle(o.x, o.y, r).stroke({ width: 8, color: swatch.yellow.line });
+    if (lesson.wait === 'cut') {
+      const cut = this.cuts[this.cutKinds.findIndex((k) => !k.lopsided)];
+      if (cut) ring(cut, 65);
+      void this.ctx.say('kitchenlesson.nudgeCut');
+      return;
+    }
+    const counts = this.counts(),
+      plate = lesson.want.findIndex((n, i) => counts[i] < n),
+      over = new Set(lesson.want.flatMap((n, i) => (counts[i] > n ? [i] : []))),
+      piece = this.pieces.find((p) => p.plate < 0) ?? this.pieces.find((p) => over.has(p.plate));
+    if (piece) ring(piece.node, 60);
+    if (plate >= 0) ring(this.plates[plate], 84);
+    void this.ctx.say('kitchenlesson.nudgePiece');
+  }
+
+  /** The level-7 lesson's sign: the fraction sum, in a cream card above the friend. */
+  private showSign(text: string) {
+    for (const c of this.sign.removeChildren()) c.destroy({ children: true });
+    const t = label(text, 40);
+    const w = Math.max(120, t.width + 48);
+    this.sign.addChild(
+      new Graphics()
+        .roundRect(-w / 2, -34, w, 68, 18)
+        .fill(cream)
+        .stroke({ width: 4, color: swatch.brown.line }),
+      t,
+    );
+    this.sign.position.set(this.view.w / 2, kitchenLayout(this.view).plateY - 225);
+    this.sign.visible = true;
+  }
+
+  private hideSign() {
+    this.sign.visible = false;
+  }
+
+  /**
+   * See why at level 7: a serve that is not the amount asked for counts the plate's equal pieces aloud, each one hopping
+   * as it is named ("one quarter, two quarters"), then says the amount asked for.
+   */
+  private async countServed() {
+    const served = this.pieces.filter((p) => p.plate === 0);
+    served.forEach(
+      (p, i) =>
+        void this.ctx.tw
+          .wait(0.6 + i * 0.55)
+          .then(() => this.ctx.tw.to(p.node.scale, { x: 1.2, y: 1.2 }, { duration: 0.15 }))
+          .then(() => this.ctx.tw.to(p.node.scale, { x: 1, y: 1 }, { duration: 0.2 })),
+    );
+    await this.ctx.say('kitchenlesson.whyCount', {
+      count: countAloud(this.split, served.length),
+      amount: this.request.name,
+    });
+  }
+
   destroy() {
     this.clearPieces();
   }
@@ -1499,5 +1805,7 @@ export const petKitchen: GameModule = {
     c.addChild(f);
     return c;
   },
+  // Dealing (10), the first fair cut (1) and a named fraction (7) open with the pet's lesson (docs/definitions/pet-lessons.md).
+  lessons: LESSON_LEVELS,
   create: (ctx) => new PetKitchen(ctx),
 };
