@@ -49,6 +49,19 @@ export const VOICE = {
   'duck.wayFirst': ['Send some of the {n} across first!'],
   'duck.wayHint': ['Try this duck. {n} in all.'],
   'duck.wayAll': ["That's every way! {n} ducks, {ways} ways!"],
+  // Level 8, the pet's lesson (watch, together, her turn), and "see why" after a miss at levels 8 and 9. Device speech, like
+  // level 17, until these lines are rendered (add the prefix to scripts/voice-clips/clips.mjs and run render.mjs).
+  'ducklesson.watch': ['Watch me! I will show you how adding works.'],
+  'ducklesson.start': ['Look: {ducks} swimming.'],
+  'ducklesson.join': ['Here come {b} more! Now there will be more ducks.'],
+  'ducklesson.all': ['How many now? I count them all.'],
+  'ducklesson.together': ["Now let's do one together!"],
+  'ducklesson.tap': ['Count them all with me. Tap each duck!'],
+  'ducklesson.nudge': ['Tap this duck!', 'This one next!'],
+  'ducklesson.yes': ['You counted them all!', 'Yes! You counted every duck!'],
+  'ducklesson.you': ['Now you try! When more ducks come, count them all.'],
+  'ducklesson.whyStart': ['First, {ducks}. Then {b} more came. Count on!'],
+  'ducklesson.whyAway': ['First, {ducks}. Then {b} swam away. Let’s count who is left.'],
   // Level 17, Count the peekers. A prefix outside the rendered clip list, so these stay on device speech (no clip to render).
   'duckpeek.guess': ['Ducks are peeking out! Are there a few, or lots?'],
   'duckpeek.few': ["A few? Let's count and see!"],

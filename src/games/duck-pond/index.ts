@@ -74,6 +74,7 @@ import {
   CHECK_R,
   BANK_HIT_R,
   POND_HIT_R,
+  lessonStory,
   freeSlot,
   stopVerdict,
   enterY,
@@ -122,6 +123,8 @@ const LILY = { fill: 0x7cc463, line: 0x4a9a35 };
 
 /** Level 13's one big duck, well over twice the size of a friend (half of any duck is under its ripple). */
 const BIG_DUCK = 2.4;
+/** Seconds of quiet while she counts the lesson's ducks before the next one glows. */
+const LESSON_NUDGE = 6;
 
 /** A round of play has one backdrop: the sunny pond, a golden evening, or a frog pond of deeper greens. Level and sticker are unaffected. */
 const SCENES: Pick<BackdropStyle, 'sky' | 'hills'>[] = [
@@ -374,6 +377,17 @@ class DuckPond implements Game {
   private misses = 0;
   private hints = 0;
   private wrongThisRound = 0;
+  /**
+   * The pet's lesson at level 8 (`src/app/lesson.ts`): `played` once it has opened the level, `queued` when "Show me how"
+   * asks for it again, and while she counts the lesson's ducks with the pet, the ducks still to count and the quiet time
+   * before the next one glows.
+   */
+  private readonly lesson: {
+    played: boolean;
+    queued: boolean;
+    on: boolean;
+    count: { left: Duck[]; said: number; idle: number; done: () => void } | null;
+  } = { played: false, queued: false, on: false, count: null };
   /** Levels 6–7: how many ducks each round shows (zero is an empty pond). */
   private rounds: HowManyRound[] = [];
   /** Levels 6–7: this round's pond holds frogs too, and she counts one kind. */
@@ -615,6 +629,7 @@ class DuckPond implements Game {
     for (const p of this.pads) p.update(dt);
     this.signShake = Math.max(0, this.signShake - dt * 2);
     this.sign.rotation = 0.12 * this.signShake * Math.sin(this.signShake * 24);
+    this.nudgeLessonCount(dt);
     const ring = this.checkRing.clear();
     if (this.check?.visible && this.wrongThisRound >= HINT_AFTER && this.swimmers.length === this.want)
       ring.circle(0, 0, CHECK_HIT_R + 4 + 5 * Math.sin(this.clock * 8)).fill({ color: 0xfff3a0, alpha: 0.7 });
@@ -1033,6 +1048,7 @@ class DuckPond implements Game {
       return;
     }
     // add / take away
+    if (this.lessonDue()) await this.teachAdding();
     // Level 9 may have one "they all swim away" round (never first), whose answer is zero.
     if (this.zeroRound === undefined) this.zeroRound = zeroRoundAt(rng, p);
     const s = story(rng, p, this.round === this.zeroRound);
@@ -1446,6 +1462,8 @@ class DuckPond implements Game {
       await this.peekMiss();
     } else if (this.swimmers.length === 0) {
       await this.ctx.say('duck.noneHere');
+    } else if (this.plan.mode === 'add' && this.pondStory) {
+      await this.showWhy(this.pondStory);
     } else {
       if (this.mixed) await this.ctx.say('duck.countKind', { kind: kindWord(this.mixed.ask) });
       else await this.ctx.say('duck.countus');
@@ -1563,6 +1581,133 @@ class DuckPond implements Game {
     this.showSign(0, false);
     this.signText.style.fontSize = size;
     this.signText.text = text;
+  }
+
+  // ----- level 8: the pet's lesson, and "see why" for adding and taking away -----
+
+  /** The lesson opens level 8's first round, and any round "Show me how" asked for. */
+  private lessonDue(): boolean {
+    if (this.plan.mode !== 'add') return false;
+    return this.lesson.queued || (this.round === 0 && !!this.ctx.lesson && !this.lesson.played);
+  }
+
+  /**
+   * The pause sheet's "Show me how": at once if the board is waiting for her answer (the story swims off and the lesson
+   * plays before a fresh one), otherwise at the start of the next round. Never during a lesson.
+   */
+  showLesson() {
+    if (this.finished || this.lesson.on || this.plan.mode !== 'add') return;
+    this.lesson.queued = true;
+    if (this.busy) return;
+    this.busy = true;
+    this.clearPads();
+    this.hideSign();
+    void this.swimAway().then(() => this.nextRound());
+  }
+
+  /**
+   * Watch, together, her turn. The pet steps forward and adds out loud on the pond (three ducks, two more come, count them
+   * all: three and two make five), then she counts a second pond (two and two) by touching each duck while the pet says the
+   * numbers. Nothing in it is a miss or a hint: a quiet pond only makes the next duck glow.
+   */
+  private async teachAdding() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    await this.ctx.teach?.(true);
+    await this.ctx.say('ducklesson.watch');
+    const watch = lessonStory(3, 2);
+    const seats = storySeats(this.ctx.rng, this.plan, watch).slots;
+    await this.arrive(watch.a, seats);
+    await this.ctx.say('ducklesson.start', { ducks: plural(watch.a) });
+    await this.ctx.say('ducklesson.join', { b: watch.b });
+    await this.arrive(watch.b, seats.slice(watch.a));
+    await this.ctx.say('ducklesson.all');
+    await this.countAloud();
+    await this.showSentence(watch.a, watch.b);
+    await this.tw.wait(0.4);
+    this.hideSign();
+    await this.swimAway();
+
+    await this.ctx.say('ducklesson.together');
+    const together = lessonStory(2, 2);
+    const seats2 = storySeats(this.ctx.rng, this.plan, together).slots;
+    await this.arrive(together.a, seats2);
+    await this.ctx.say('duck.more', { a: together.a, b: together.b });
+    await this.arrive(together.b, seats2.slice(together.a));
+    await new Promise<void>((done) => {
+      lesson.count = { left: [...this.swimmers], said: 0, idle: 0, done };
+      for (const d of this.swimmers) {
+        d.hitArea = new Circle(0, -46, POND_HIT_R);
+        onTap(d, () => this.countLessonDuck(d), { cooldown: 250 });
+      }
+      void this.ctx.instruct('ducklesson.tap');
+    });
+    lesson.count = null;
+    for (const d of this.swimmers) d.glow(false);
+    await this.tw.wait(0.5);
+    for (const d of this.swimmers) d.markCounted(false);
+    await this.showSentence(together.a, together.b);
+    this.ctx.pet.cheer();
+    sfx.sparkle();
+    await this.ctx.say('ducklesson.yes');
+    this.hideSign();
+    await this.swimAway();
+    await this.ctx.say('ducklesson.you');
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+  }
+
+  /** She touched a lesson duck: a new one is ringed and counted aloud; one already counted just quacks. */
+  private countLessonDuck(d: Duck) {
+    const c = this.lesson.count;
+    if (!c || !this.swimmers.includes(d)) return;
+    c.idle = 0;
+    d.cheer();
+    if (!c.left.includes(d)) {
+      sfx.animal('quack');
+      return;
+    }
+    c.left = c.left.filter((x) => x !== d);
+    for (const w of this.swimmers) w.glow(false);
+    d.markCounted(true);
+    c.said++;
+    sfx.bell(5 + ((c.said - 1) % 5), 0.15);
+    const said = this.ctx.say('count', { n: c.said });
+    if (!c.left.length) void said.then(c.done);
+  }
+
+  /** A quiet pond while she counts the lesson's ducks: the next one glows and the pet asks for it. Never counted. */
+  private nudgeLessonCount(dt: number) {
+    const c = this.lesson.count;
+    if (!c || !c.left.length) return;
+    c.idle += dt;
+    if (c.idle < LESSON_NUDGE) return;
+    c.idle = 0;
+    c.left[0].glow(true);
+    void this.ctx.say('ducklesson.nudge');
+  }
+
+  /**
+   * "See why" after a wrong pad on an adding or taking-away pond. Adding: the ducks that were there first bob together, and
+   * the pet counts on through the ones that came ("three ducks, and two more: four, five"). Taking away: the pet tells the
+   * story back, then counts who is left. The right pad still glows only from the second miss.
+   */
+  private async showWhy(s: PondStory) {
+    if (s.away) {
+      await this.ctx.say('ducklesson.whyAway', { ducks: plural(s.a), b: s.b });
+      await this.countAloud();
+      return;
+    }
+    const first = this.swimmers.slice(0, s.a);
+    for (const d of first) d.bob();
+    await this.ctx.say('ducklesson.whyStart', { ducks: plural(s.a), b: s.b });
+    for (let i = s.a; i < this.swimmers.length; i++) {
+      this.swimmers[i].bob();
+      sfx.bell(5 + (i % 5), 0.15);
+      await this.ctx.say('count', { n: i + 1 });
+    }
   }
 
   // ----- level 19: pairs -----
@@ -2454,6 +2599,8 @@ export const duckPond: GameModule = {
   // 18 (Which side has more?) is pre-K's, played between 7 and 8.
   entryLevels: [12, 13, 17, 18],
   touchDemo: true,
+  // Level 8 is where counting turns into adding: the pet shows how joining makes more (docs/definitions/pet-lessons.md).
+  lessons: [8],
   upright: true,
   sticker,
   create: (ctx) => new DuckPond(ctx),

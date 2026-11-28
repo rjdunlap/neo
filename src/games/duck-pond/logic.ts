@@ -638,6 +638,9 @@ export function story(rng: Rng, plan: DuckPlan, allSwimAway = false): PondStory 
   return { a, b, away, answer: a + b };
 }
 
+/** The pet's lesson's adding stories (level 8): fixed, small, and within the level's five, so the lesson is the same every time. */
+export const lessonStory = (a: number, b: number): PondStory => ({ a, b, away: false, answer: a + b });
+
 /**
  * Where a story's ducks sit. A taking-away story deals its layout for the `a` ducks that start (dice included); an adding
  * story deals one for all `a + b` that will be swimming, without dice (a dice face half filled is not a face), so the `a`
