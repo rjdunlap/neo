@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { Container } from 'pixi.js';
 import { nextLevelOffer, stepLevel, nextLevel, rangeFor } from '../../progress/difficulty';
 import { Rng } from '../../engine/random';
+import { computeView } from '../../engine/view';
+import { square, uprightProblems, UPRIGHT_VIEWS } from '../upright-check';
 import { fractionFace, pictureFace } from './art';
 import { memoryMatch } from './index';
 import { howToFor } from '../../content/howto';
@@ -32,6 +34,8 @@ import {
   knownMismatch,
   LEVELS,
   makeDeck,
+  makeNumberWordDeck,
+  boardLayout,
   nextCard,
   NUMBER_WORDS,
   numberWord,
@@ -120,7 +124,7 @@ describe('memory matching', () => {
   });
 
   it('preserves existing plans and IDs, inserting the clock bridge in the school order, deck sizes and band windows with scoped instructions', () => {
-    expect(PLANS.map((p) => p.pairs)).toEqual([2, 3, 4, 6, 8, 4, 8, 8, 8, 10, 3, 3, 3, 3]);
+    expect(PLANS.map((p) => p.pairs)).toEqual([2, 3, 4, 6, 8, 4, 8, 8, 8, 5, 3, 3, 3, 3]);
     expect(LEVELS).toEqual({
       toddler: { min: 1, max: 1 },
       preschool: { min: 1, max: 5 },
@@ -258,7 +262,7 @@ describe('memory matching', () => {
         ).toEqual([0, 1]);
     }
   });
-  it('pairs every written number from one through ten with its numeral', () => {
+  it('names every written number from one through ten', () => {
     expect(NUMBER_WORDS).toEqual([
       'one',
       'two',
@@ -275,6 +279,53 @@ describe('memory matching', () => {
     expect(numberWord(-1)).toBe('');
     expect(numberWord(10)).toBe('');
   });
+  it('deals five complete number-word pairs without replacement and reaches the full vocabulary', () => {
+    const reached = new Set<string>();
+    for (let seed = 1; seed <= 100; seed++) {
+      const cards = makeNumberWordDeck(new Rng(seed));
+      expect(cards).toEqual(makeNumberWordDeck(new Rng(seed)));
+      expect(cards).toHaveLength(10);
+      const pairs = new Set(cards.map((card) => card.pair));
+      expect(pairs.size).toBe(5);
+      for (const pair of pairs) {
+        expect(Number.isInteger(pair)).toBe(true);
+        expect(pair).toBeGreaterThanOrEqual(0);
+        expect(pair).toBeLessThan(NUMBER_WORDS.length);
+        const word = cards.findIndex((card) => card.pair === pair && card.side === 0);
+        const numeral = cards.findIndex((card) => card.pair === pair && card.side === 1);
+        expect(word).toBeGreaterThanOrEqual(0);
+        expect(numeral).toBeGreaterThanOrEqual(0);
+        for (const i of [word, numeral]) {
+          const spoken = cardLabel('number-words', cards[i], []);
+          expect(spoken).toBe(NUMBER_WORDS[pair]);
+          reached.add(spoken);
+        }
+        expect(hintPartner(cards, word, new Set([word]), 2)).toBeNull();
+        expect(hintPartner(cards, word, new Set([word, numeral]), 2)).toBe(numeral);
+      }
+    }
+    expect([...reached].sort()).toEqual([...NUMBER_WORDS].sort());
+  });
+
+  it.each(
+    Object.entries({
+      ...UPRIGHT_VIEWS,
+      landscape: computeView(1024, 768),
+      sidewaysPhone: computeView(844, 390, { top: 0, right: 47, bottom: 21, left: 47 }),
+      portraitTablet: computeView(768, 1024),
+    }),
+  )('fits ten number-word cards at 100 units or more on the %s view', (_name, view) => {
+    const { pairs } = planFor(10);
+    const layout = boardLayout(view, pairs * 2, pairs);
+    expect(layout.cards).toHaveLength(10);
+    expect(
+      uprightProblems(
+        view,
+        layout.cards.map((p, i) => square(`card ${i + 1}`, p, layout.size)),
+      ),
+    ).toEqual([]);
+  });
+
   it('does not count exploration or matches as misses', () => {
     const deck = [
       { pair: 0, side: 0 as const },
@@ -287,9 +338,11 @@ describe('memory matching', () => {
     expect(knownMismatch(deck, 0, 1, new Set([0, 1, 2, 3]))).toBe(false);
   });
   it('has a player who remembers always finish a deck, turning each card a few times at most, and never a matched card', () => {
-    for (const pairs of [2, 3, 4, 6, 8, 10]) {
-      for (let seed = 1; seed <= 60; seed++) {
-        const cards = makeDeck(pairs, new Rng(seed));
+    for (let seed = 1; seed <= 60; seed++) {
+      const decks = [2, 3, 4, 6, 8].map((pairs) => makeDeck(pairs, new Rng(seed)));
+      decks.push(makeNumberWordDeck(new Rng(seed)));
+      for (const cards of decks) {
+        const pairs = cards.length / 2;
         const seen = new Set<number>();
         const done = new Set<number>();
         let first: number | null = null;

@@ -34,6 +34,7 @@ import {
   LEVELS,
   boardLayout,
   makeDeck,
+  makeNumberWordDeck,
   nextCard,
   numberWord,
   planFor,
@@ -112,7 +113,8 @@ class MemoryMatch implements Game {
       this.letters = [];
     } else {
       this.times = this.plan.mode === 'clocks' ? selectTimes(ctx.rng) : [];
-      this.cards = makeDeck(this.plan.pairs, ctx.rng);
+      this.cards =
+        this.plan.mode === 'number-words' ? makeNumberWordDeck(ctx.rng) : makeDeck(this.plan.pairs, ctx.rng);
       this.letters = ctx.rng.shuffle('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')).slice(0, this.plan.pairs);
       this.pictures = this.plan.mode === 'pictures' ? selectPictures(this.plan.pairs, ctx.rng) : [];
     }
