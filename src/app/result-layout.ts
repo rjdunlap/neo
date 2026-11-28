@@ -28,8 +28,9 @@ export interface ResultSpots {
  * upright view (chunk 31) the house (`withHouse`) keeps 60 units from the right edge and the way out steps in beside it; a wider view is
  * laid out exactly as before.
  */
-export function resultSpots(v: Pick<View, 'w' | 'h'>, withHouse = true): ResultSpots {
+export function resultSpots(v: Pick<View, 'w' | 'h'>, withHouse = true, withNext = true): ResultSpots {
   const cx = v.w / 2;
+  if (tall(v)) return uprightSpots(v, withHouse, withNext);
   const row = v.h * 0.72;
   const house = { x: Math.min(cx + 380, v.w - 60 - RESULT_RADIUS.house), y: row };
   const home = {
@@ -48,20 +49,46 @@ export function resultSpots(v: Pick<View, 'w' | 'h'>, withHouse = true): ResultS
   };
 }
 
+/** A phone held upright: much taller than wide. */
+const tall = (v: Pick<View, 'w' | 'h'>) => v.h >= v.w * 1.5;
+
+/**
+ * A phone held upright (the quality pass, 2026-11-28): one calm column instead of buttons scattered over the sky. The
+ * sticker with the heart (or Add me) and Keep beside it near the top, the discovery card under it, Again and Next level
+ * side by side in the middle, the next of the six under them, and the way out (Back, then Home) in a row below, all above
+ * the celebrating pet. Without Next level, Again stands alone in the middle.
+ */
+function uprightSpots(v: Pick<View, 'w' | 'h'>, withHouse: boolean, withNext: boolean): ResultSpots {
+  const cx = v.w / 2;
+  const top = v.h * 0.26;
+  const pair = v.h * 0.49;
+  const row = v.h * 0.72;
+  return {
+    sticker: { x: cx, y: top },
+    pill: { x: cx, y: v.h * 0.375 },
+    again: { x: withNext ? cx - 120 : cx, y: pair },
+    next: { x: cx + 120, y: pair },
+    home: { x: withHouse ? cx - 90 : cx, y: row },
+    house: { x: cx + 90, y: row },
+    heart: { x: cx + 190, y: top },
+    keep: { x: cx - 190, y: top },
+  };
+}
+
 /** A daily round's "next game" tile (`GameScene.showDailyNext`). */
 export const DAILY_NEXT = { w: 288, h: 112 } as const;
 
 /**
  * Where a daily round's result puts the next of the six (its top-left corner) and the grown-up's note pencil (its
  * centre). A wide view keeps them in the top-left corner, the pencil under the tile: the celebrating pet fills the middle
- * of the bottom row. A tall view (a phone held upright) has the pet far below the row, so the tile goes between Again and
- * the way out, where a thumb is (just above that row when the house is in it), and the pencil takes the corner.
+ * of the bottom row. A tall view (a phone held upright) puts the tile in the column between Again / Next level and the way
+ * out, where a thumb is, and the pencil takes the corner.
  */
-export function dailySpots(v: Pick<View, 'w' | 'h'>, withHouse = false): { next: Spot; note: Spot } {
-  if (v.h < v.w * 1.5) return { next: { x: 32, y: 24 }, note: { x: 82, y: 210 } };
-  const row = v.h * 0.72;
-  // With the house in the row (a phone has Home again, 2026-11-28) the way out steps in and the tile no longer fits
-  // between it and Again, so it stands just above the row, still in the thumb's reach.
-  const y = withHouse ? row - RESULT_RADIUS.again - 24 - DAILY_NEXT.h : row - DAILY_NEXT.h / 2;
-  return { next: { x: v.w / 2 - DAILY_NEXT.w / 2, y }, note: { x: 82, y: 74 } };
+export function dailySpots(v: Pick<View, 'w' | 'h'>): { next: Spot; note: Spot } {
+  if (!tall(v)) return { next: { x: 32, y: 24 }, note: { x: 82, y: 210 } };
+  // Between Again / Next level and the way out, in the column's middle where a thumb is.
+  return {
+    next: { x: v.w / 2 - DAILY_NEXT.w / 2, y: v.h * 0.615 - DAILY_NEXT.h / 2 },
+    note: { x: 82, y: 74 },
+  };
 }
