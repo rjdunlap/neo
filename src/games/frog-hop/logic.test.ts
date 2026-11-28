@@ -62,6 +62,7 @@ import {
   padValue,
   HUNDREDS_FIRST,
   hundredHops,
+  HUNDREDS_HIT,
   HUNDREDS_LEVEL,
   UPRIGHT_PAD_PITCH,
   splitsAtTen,
@@ -640,6 +641,8 @@ describe('Frog Hop, Hops of a hundred (level 20, G1)', () => {
       expect(qs.filter((q) => !q.offset)).toHaveLength(1);
       expect(qs[0].offset).toBe(40);
       expect(qs.some((q) => q.lo + WINDOW - 1 === plan.top)).toBe(true);
+      // An offset question never shows the 1000 pad, whose column (1040) would be past the line's end.
+      for (const q of qs) if (q.offset) expect(q.lo + WINDOW - 1).toBeLessThan(plan.top);
       qs.forEach((q, i) => {
         const start = value(q.start, q);
         const landing = value(q.target, q);
@@ -700,6 +703,11 @@ describe('Frog Hop, Hops of a hundred (level 20, G1)', () => {
     // The marker sits under the numeral (34 high round y 44) and above the next row's pad (upright pitch 140, pad 28 high).
     expect(SUB_Y - SUB_SIZE / 2).toBeGreaterThan(44 + 34 / 2);
     expect(SUB_Y + SUB_SIZE / 2).toBeLessThan(UPRIGHT_PAD_PITCH - 28);
+    // A tap on the marker answers: the tap box takes in the pad art (28 up), the numeral and the marker, and is no taller
+    // than the upright pitch, so rows never share a tap.
+    expect(-HUNDREDS_HIT.up).toBeLessThan(-28);
+    expect(SUB_Y + SUB_SIZE / 2).toBeLessThanOrEqual(HUNDREDS_HIT.h - HUNDREDS_HIT.up);
+    expect(HUNDREDS_HIT.h).toBeLessThanOrEqual(UPRIGHT_PAD_PITCH);
     for (const [w, h, up] of [
       [1024, 768],
       [768, 1024],

@@ -524,7 +524,8 @@ function hundredsQuestions(plan: HopPlan, rng: Rng): HopQuestion[] {
   const backs = new Set(rng.shuffle([1, 2, 3, 4]).slice(0, TENS_BACKS));
   const even = rng.int(1, 4);
   const last = plan.top - (WINDOW - 1);
-  const out: HopQuestion[] = [{ ...HUNDREDS_FIRST, lo: windowFor(plan.top, 3, 6, rng) }];
+  // Its window stops short of 1000, as every offset question's does: the 1000 pad's column would be past the line's end.
+  const out: HopQuestion[] = [{ ...HUNDREDS_FIRST, lo: windowFor(plan.top - 1, 3, 6, rng) }];
   for (let i = 1; i < plan.questions; i++) {
     for (;;) {
       const back = backs.has(i);
@@ -753,6 +754,11 @@ export const sceneFor = (rng: Rng): HopScene => rng.pick(SCENES);
 /** A pad's step along the line, and its tap box: the step wide, 140 tall round its centre. */
 export const PAD_STEP = 104;
 export const PAD_HIT = { w: PAD_STEP, h: 140 };
+/**
+ * Hops of a hundred: the pad's tap box moved down to take in the offset marker under its numeral (top 46 over the pad's
+ * centre, the same 140 tall, so upright rows at their 140 pitch still tile without overlapping).
+ */
+export const HUNDREDS_HIT = { up: 46, h: PAD_HIT.h };
 /** A number card's tap box. */
 export const CARD_HIT = { w: 112, h: 116 };
 /** The sign's widest board (it widens to its sum) and its height. */

@@ -49,6 +49,8 @@ import {
   TEN,
   padValue,
   hundredHops,
+  HUNDREDS_HIT,
+  PAD_HIT,
   hopLayout,
   sceneFor,
   CARD_HIT,
@@ -243,6 +245,9 @@ class FrogHop implements Game {
       // A tap on a frog or its pad answers: the column grows up over the frog.
       if (further)
         pad.hitArea = new Rectangle(-FURTHER_HIT.w / 2, -FURTHER_HIT.up, FURTHER_HIT.w, FURTHER_HIT.h);
+      // Hops of a hundred: the marker under the numeral is what a tap answers, so the tap box takes it in.
+      if (this.plan.mode === 'hundreds')
+        pad.hitArea = new Rectangle(-PAD_HIT.w / 2, -HUNDREDS_HIT.up, PAD_HIT.w, HUNDREDS_HIT.h);
       onTap(pad, () => void this.tapPad(pad.n), { cooldown: 250 });
       this.pads.push(pad);
       this.row.addChild(pad);
@@ -796,7 +801,7 @@ class FrogHop implements Game {
     const end = padValue(this.plan, this.plan.top);
     for (const p of this.pads) {
       const value = padValue(this.plan, p.n, q);
-      // The 1000 pad's column would be past the end of the line (1040): no marker, and a tap there is the wrong side.
+      // The 1000 pad's column would be past the end of the line (1040): no marker (and no question's window shows it).
       p.sub(q?.offset && value <= end ? String(value) : '');
     }
   }

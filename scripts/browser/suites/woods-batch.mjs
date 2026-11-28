@@ -957,8 +957,15 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
           say(id, vars)
         );
       });
-      const tapPad = async (n) => {
-        await page.evaluate((n) => kit.tapOn(neo.scene.game.pads.find((p) => p.n === n)), n);
+      // `marker` taps the small number under the numeral, which the tap box takes in.
+      const tapPad = async (n, marker = false) => {
+        await page.evaluate(
+          ({ n, marker }) => {
+            const pad = neo.scene.game.pads.find((p) => p.n === n);
+            kit.tapOn(marker ? pad.marker : pad);
+          },
+          { n, marker },
+        );
         await page.waitForTimeout(250);
         await page.waitForFunction(() => !neo.scene.game.busy || neo.scene.finished, null, {
           timeout: 30000,
@@ -973,7 +980,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       assert.deepEqual(counted, [440, 540, 640], 'the hint hops each hundred, saying the landings');
       assert.equal(await page.evaluate(() => neo.scene.game.glowing?.n), 6, 'two misses glow 640');
       await screenshot('frog-hop-20-phone-hint');
-      await tapPad(6);
+      await tapPad(6, true);
       let sawThousand = false;
       for (let i = 1; i < 5; i++) {
         const q = await page.evaluate(() => {
@@ -988,7 +995,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       assert.deepEqual(await score('frog-hop'), [2, 1]);
       await page.setViewportSize({ width: 1024, height: 768 });
       log(
-        'Frog Hop 20: grown-up band, 340 + 300 with markers 40 to 840 under the pads, a hundred too far names the three hops, the wrong side then the hint counts 440, 540, 640 and glows 640, 1000 shown, 2 misses 1 hint saved, phone screenshot',
+        'Frog Hop 20: grown-up band, 340 + 300 with markers 40 to 840 under the pads, a hundred too far names the three hops, the wrong side then the hint counts 440, 540, 640 and glows 640, 1000 shown, the right answer tapped on its 640 marker, 2 misses 1 hint saved, phone screenshot',
       );
     }
 
