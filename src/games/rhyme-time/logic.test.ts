@@ -30,8 +30,12 @@ import {
   TAG_IDS,
   TAGS,
   wordToTap,
+  LESSONS,
+  LESSON_BOARDS,
+  opensBand,
 } from './logic';
 import { rhymeTime } from './index';
+import { lessonStyle } from '../../app/lesson';
 import { levelsInOrder, stepLevel } from '../../progress/difficulty';
 
 describe('Rhyme Time', () => {
@@ -440,5 +444,25 @@ describe('Rhyme baskets (level 10)', () => {
       }
     }
     expect(SCRIPT['rhyme.oddwhy'][0]).toMatch(/\{word\} does not rhyme\. \{list\} rhyme!/);
+  });
+});
+
+describe("the pet's lesson", () => {
+  it("opens the level each band starts on, in that band's style, with boards that fit both tap boards", () => {
+    expect(rhymeTime.lessons).toEqual(LESSONS);
+    expect(opensBand('preschool', 9)).toBe(true);
+    expect(opensBand('prek', 1)).toBe(true);
+    expect(opensBand('school', 2)).toBe(true);
+    // Pre-K plays level 2 later, and does not hear the lesson again there.
+    expect(opensBand('prek', 2)).toBe(false);
+    expect(lessonStyle('preschool')).toBe('guided');
+    expect(lessonStyle('school')).toBe('explain');
+    for (const level of LESSONS) expect(['scene', 'match']).toContain(planFor(level).mode);
+    for (const board of LESSON_BOARDS) {
+      // The prompt is a silly-pairs place, its rider is one of the two pictures, and the other does not rhyme.
+      expect(board.words).toContain(sceneFor(board.prompt).rider);
+      expect(board.words.filter((w) => rhymes(w, board.prompt))).toHaveLength(1);
+      for (const w of board.words) expect(familyOf(w)).toBeDefined();
+    }
   });
 });
