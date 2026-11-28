@@ -466,6 +466,8 @@ export interface PaintPlan {
    * before the second miss.
    */
   memory?: boolean;
+  /** Two pots (level 13): the rainbow pot and two big color pots instead of all six (`twoPots`). */
+  pots?: 2;
 }
 
 export const PLANS: PaintPlan[] = [
@@ -481,16 +483,35 @@ export const PLANS: PaintPlan[] = [
   { mode: 'mix', count: 2, three: true },
   { mode: 'recall-mix', count: 3, memory: true },
   { mode: 'match', count: 3 },
+  // Level 13, Two pots: placed between 1 and 2 by `order`, at the next free ID so saved levels keep theirs.
+  { mode: 'pots', count: 0, pots: 2 },
 ];
 
 /** Rainbows, then pots, then coloring pages: named colors, remembered colors, mixed colors, and a recalled mix (`logic.ts`). */
 export const LEVELS: BandLevels = {
-  lap: { min: 1, max: 2 },
-  toddler: { min: 1, max: 3 },
+  lap: { min: 1, max: 13, order: [1, 13, 2] },
+  toddler: { min: 1, max: 13, order: [1, 13, 2, 3] },
   preschool: { min: 2, max: 5 },
   prek: { min: 3, max: 6 },
   school: { min: 5, max: 12 },
 };
+
+/**
+ * The two color pots of a Two pots page: a seeded pair from these, never neighbors on the rainbow, so the choice is
+ * plainly "which of two". Drawn only on that level, so every other level's seeded pictures stay as they were.
+ */
+export const TWO_POT_PAIRS: readonly (readonly [ColorName, ColorName])[] = [
+  ['red', 'blue'],
+  ['yellow', 'purple'],
+  ['orange', 'green'],
+];
+export function twoPots(rng: Rng): [ColorName, ColorName] {
+  const [a, b] = rng.pick(TWO_POT_PAIRS);
+  return rng.next() < 0.5 ? [a, b] : [b, a];
+}
+
+/** The pots on a Two pots page are drawn this much bigger: still one row, with room between them. */
+export const BIG_POT = 1.3;
 
 export function planFor(level: number): PaintPlan {
   return PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
@@ -816,6 +837,8 @@ export interface PaintState {
   /** A fold page, and whether it has been folded yet. */
   fold?: boolean;
   folded?: boolean;
+  /** The color pots on a pick-a-color page, when not all six (Two pots). */
+  pots?: readonly ColorName[];
 }
 
 export type PaintMove =
@@ -835,7 +858,8 @@ export function paintStep(s: PaintState): PaintMove | null {
   if (s.frame) return { do: 'frame' };
   if (s.mode === 'free') return { do: 'stroke' };
   if (s.mode === 'pots') {
-    const want = RAINBOW[s.strokes % RAINBOW.length];
+    const colors = s.pots ?? RAINBOW;
+    const want = colors[s.strokes % colors.length];
     return s.brush === want ? { do: 'stroke' } : { do: 'pot', pot: want };
   }
   if (!s.picture) return null;
@@ -883,22 +907,30 @@ const ROW_GAP = 120;
  * Centres for `n` pots (and the bowl after them, when mixing) along the bottom of a `w` × `h` view: one centred row clear of the pet,
  * wrapping to two rows (the top row first, the longer one) when one would not fit between the pet and the right edge.
  */
-export function potLayout(n: number, w: number, h: number, bowl = false): { pots: Pt[]; bowl?: Pt } {
-  const left = PET_CLEAR + POT_RADIUS;
-  const right = w - MARGIN - 22 - POT_RADIUS;
+export function potLayout(
+  n: number,
+  w: number,
+  h: number,
+  bowl = false,
+  scale = 1,
+): { pots: Pt[]; bowl?: Pt } {
+  const r = POT_RADIUS * scale;
+  const spacing = POT_SPACING * scale;
+  const left = PET_CLEAR + r;
+  const right = w - MARGIN - 22 - r;
   const slots = n + (bowl ? BOWL_SLOTS : 0);
-  const fits = (k: number) => (k - 1) * POT_SPACING <= right - left;
+  const fits = (k: number) => (k - 1) * spacing <= right - left;
   const rows = fits(slots) ? [n] : [Math.ceil(n / 2), Math.floor(n / 2)];
   const pots: Pt[] = [];
   let bowlAt: Pt | undefined;
-  rows.forEach((count, r) => {
-    const span = count + (bowl && r === rows.length - 1 ? BOWL_SLOTS : 0);
-    const width = (span - 1) * POT_SPACING;
+  rows.forEach((count, row) => {
+    const span = count + (bowl && row === rows.length - 1 ? BOWL_SLOTS : 0);
+    const width = (span - 1) * spacing;
     const centre = Math.min(right - width / 2, Math.max(left + width / 2, w / 2));
-    const y = h - 58 - (rows.length - 1 - r) * ROW_GAP;
+    const y = h - 58 - (r - POT_RADIUS) - (rows.length - 1 - row) * ROW_GAP;
     const x0 = centre - width / 2;
-    for (let i = 0; i < count; i++) pots.push({ x: x0 + i * POT_SPACING, y });
-    if (bowl && r === rows.length - 1) bowlAt = { x: x0 + (span - 1) * POT_SPACING - 10, y };
+    for (let i = 0; i < count; i++) pots.push({ x: x0 + i * spacing, y });
+    if (bowl && row === rows.length - 1) bowlAt = { x: x0 + (span - 1) * spacing - 10, y };
   });
   return bowlAt ? { pots, bowl: bowlAt } : { pots };
 }

@@ -8,8 +8,8 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| lap | 1–2 |
-| toddler | 1–3 |
+| lap | 1, 13, 2 |
+| toddler | 1, 13, 2, 3 |
 | preschool | 2–5 |
 | pre-K | 3–6 |
 | school | 5–12 |
@@ -28,6 +28,7 @@
 | 10 | Brown from all three: pour red, yellow and blue, 2 pictures |
 | 11 | Mix it from memory: 3 pictures, at least one pink or brown, the recipe not told |
 | 12 | Match a paint card by how many drops of each |
+| 13 | Two pots: the rainbow and two big colors, each saying its name |
 
 <!-- end generated -->
 

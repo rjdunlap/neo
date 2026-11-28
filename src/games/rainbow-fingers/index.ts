@@ -59,7 +59,9 @@ import {
   pickThings,
   planFor,
   POT_RADIUS,
+  BIG_POT,
   potLayout,
+  twoPots,
   pours,
   RECIPES,
   scribble,
@@ -691,6 +693,9 @@ class RainbowFingers implements Game {
   private foldSince = 0;
   private folding: Folding | null = null;
   private readonly blank = new Container();
+  /** Two pots: the two color pots on the page, drawn `potScale` times bigger; null on every other level. */
+  private readonly pair: readonly ColorName[] | null;
+  private readonly potScale: number;
   private readonly endStroke = (e: PointerEvent | FederatedPointerEvent) => this.lift(e.pointerId);
 
   constructor(private readonly ctx: GameContext) {
@@ -698,6 +703,8 @@ class RainbowFingers implements Game {
     this.paper.eventMode = 'static';
     this.plan = planFor(ctx.level);
     this.things = pickThings(this.plan, ctx.rng);
+    this.pair = this.plan.pots ? twoPots(ctx.rng) : null;
+    this.potScale = this.plan.pots ? BIG_POT : 1;
     this.kind = pageKind(ctx.level, ctx.rng);
     this.crease.eventMode = 'none';
     this.paper.addChild(this.sheet, this.crease, this.canvas, this.wetSprite, this.pictureLayer, this.live);
@@ -750,10 +757,14 @@ class RainbowFingers implements Game {
       ? whitePot(this.plan)
         ? [...PRIMARIES, 'white']
         : PRIMARIES
-      : POTS;
+      : this.pair
+        ? ['rainbow', ...this.pair]
+        : POTS;
     this.pots.addChild(this.potGlow, this.potRing);
     list.forEach((color, i) => {
       const pot = paintPot(color);
+      // The hit circle is in the pot's own units, so it grows with the pot.
+      pot.scale.set(this.potScale);
       onTap(pot, () => this.pick(color, pot, i), { radius: POT_RADIUS, cooldown: 250 });
       this.pots.addChild(pot);
       this.potNodes.set(color, pot);
@@ -762,6 +773,7 @@ class RainbowFingers implements Game {
       .circle(0, -6, POT_RADIUS)
       .fill({ color: 0xffffff, alpha: 0.7 })
       .stroke({ width: 4, color: wood.line });
+    this.potRing.scale.set(this.potScale);
     if (mixing) {
       this.potRing.visible = false;
       const dish = new Graphics()
@@ -787,7 +799,7 @@ class RainbowFingers implements Game {
   private layoutPots(v: View) {
     if (this.potNodes.size === 0) return;
     const colors = [...this.potNodes.keys()];
-    const at = potLayout(colors.length, v.w, v.h, pours(this.plan.mode));
+    const at = potLayout(colors.length, v.w, v.h, pours(this.plan.mode), this.potScale);
     colors.forEach((color, i) => {
       this.potHome.set(color, at.pots[i]);
       this.potNodes.get(color)!.position.set(at.pots[i].x, at.pots[i].y - (color === this.raised ? 14 : 0));
@@ -1206,7 +1218,11 @@ class RainbowFingers implements Game {
     for (const color of this.glowing) {
       const pot = this.potHome.get(color);
       if (pot)
-        g.circle(pot.x, pot.y - 6, POT_RADIUS + 8 + 4 * Math.sin(this.clock * 8)).fill({
+        g.circle(
+          pot.x,
+          pot.y - 6 * this.potScale,
+          POT_RADIUS * this.potScale + 8 + 4 * Math.sin(this.clock * 8),
+        ).fill({
           color: 0xfff3a0,
           alpha: 0.8,
         });
@@ -1235,6 +1251,7 @@ class RainbowFingers implements Game {
       frame: this.frameButton.visible,
       fold,
       folded: this.folded,
+      pots: this.pair ?? undefined,
     });
     if (!move) return null;
     if (move.do === 'frame') return { tap: { on: this.frameButton } };
@@ -1713,6 +1730,7 @@ export const rainbowFingers: GameModule = {
   describeLevel: (level) => {
     const p = planFor(level);
     if (p.mode === 'free') return 'Rainbow painting';
+    if (p.mode === 'pots' && p.pots) return 'Two pots: the rainbow and two big colors, each saying its name';
     if (p.mode === 'pots') return 'Paint pots: pick a color and hear its name';
     if (p.mode === 'named') return `Coloring page: "paint the sun yellow", ${p.count} pictures`;
     if (p.mode === 'recall')
