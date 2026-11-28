@@ -7,7 +7,19 @@ import type { View } from '../../engine/view';
 import type { Game, GameContext, TouchIntent } from '../types';
 import { art } from './index';
 import { planFor } from './logic';
-import { matchesShape, makeShapes, pitchAt, pitchY, shapeHint, PITCH_FROM, PITCH_COUNT } from './pitch-logic';
+import {
+  matchesShape,
+  makeShapes,
+  PAD_OVER,
+  PAD_W,
+  pitchAt,
+  pitchLayout,
+  pitchY,
+  REPLAY_W,
+  shapeHint,
+  PITCH_FROM,
+  PITCH_COUNT,
+} from './pitch-logic';
 
 /** One vertical instrument; releases make notes, movement auditions each snapped height. */
 export class PitchGarden implements Game {
@@ -245,15 +257,27 @@ export class PitchGarden implements Game {
   resize(v: View) {
     this.cancel();
     this.view = v;
-    this.top = 210;
-    this.bottom = v.h - 220;
-    this.x = v.w * (this.copy ? 0.72 : 0.59);
-    this.modelX = v.w * 0.36;
+    ({
+      top: this.top,
+      bottom: this.bottom,
+      x: this.x,
+      modelX: this.modelX,
+    } = pitchLayout(v.w, v.h, this.copy, !!v.upright));
     this.backdrop.resize(v);
-    this.pad.hitArea = new Rectangle(this.x - 110, this.top - 65, 220, this.bottom - this.top + 130);
+    this.pad.hitArea = new Rectangle(
+      this.x - PAD_W / 2,
+      this.top - PAD_OVER,
+      PAD_W,
+      this.bottom - this.top + 2 * PAD_OVER,
+    );
     this.model.x = this.modelX;
     this.model.y = this.y(this.shapes[this.index]?.[0] ?? 4);
-    this.replay.hitArea = new Rectangle(this.modelX - 100, this.top - 65, 200, this.bottom - this.top + 130);
+    this.replay.hitArea = new Rectangle(
+      this.modelX - REPLAY_W / 2,
+      this.top - PAD_OVER,
+      REPLAY_W,
+      this.bottom - this.top + 2 * PAD_OVER,
+    );
     this.helpers.forEach((h, i) => h.position.set(v.w * (0.4 + i * 0.2), v.h - 130));
     this.draw();
   }

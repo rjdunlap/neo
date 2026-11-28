@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/animal-charades; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `animal-charades` · **Land:** Barnyard · **Ages:** preschool–pre-K · **Challenge:** noticing · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `animal-charades` · **Land:** Barnyard · **Ages:** preschool–pre-K · **Challenge:** noticing · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** animal words, movement words, watching
 

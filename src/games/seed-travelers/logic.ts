@@ -302,11 +302,15 @@ export const CRITTER_SCALE = 0.62;
 export function seedLayout(v: View, order: readonly Unit[]): SeedLayout {
   const portrait = v.h > v.w;
   const ground = Math.round(v.h * (portrait ? 0.62 : 0.68));
-  const hill = { x: 260, y: ground };
+  // On a phone held upright (768 wide) the hill moves left and the tray right, so the waiting critter fits between them
+  // without covering a seed or the tray; wider views keep their spacing.
+  const narrow = v.w < 900;
+  const hillX = narrow ? 185 : 260;
+  const hill = { x: hillX, y: ground };
   const patch: Record<string, Pt> = {};
   const gap = 150;
-  order.forEach((u, i) => (patch[u] = { x: 260 + (i - (order.length - 1) / 2) * gap, y: ground - 70 }));
-  const tray = { x: v.w - 220, y: ground };
+  order.forEach((u, i) => (patch[u] = { x: hillX + (i - (order.length - 1) / 2) * gap, y: ground - 70 }));
+  const tray = { x: v.w - (narrow ? 128 : 220), y: ground };
   const inTray: Record<string, Pt> = {};
   order.forEach((u, i) => (inTray[u] = { x: tray.x + (i - (order.length - 1) / 2) * 80, y: ground - 30 }));
   const cell = 96;
@@ -315,7 +319,10 @@ export function seedLayout(v: View, order: readonly Unit[]): SeedLayout {
     patch,
     hill,
     bellows: { x: 120, y: ground - 230 },
-    critter: { x: 600, y: ground + 20 },
+    critter: {
+      x: narrow ? Math.round((hillX + gap / 2 + SEED_HIT / 2 + tray.x - 120) / 2 + 20) : 600,
+      y: ground + 20,
+    },
     dropX: tray.x - 40,
     tray,
     inTray,

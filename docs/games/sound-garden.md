@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/sound-garden; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `sound-garden` · **Land:** Music Mountain · **Ages:** lap–pre-K · **Challenge:** music · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `sound-garden` · **Land:** Music Mountain · **Ages:** lap–pre-K · **Challenge:** music · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** listening, pitch, tempo, rhythm
 

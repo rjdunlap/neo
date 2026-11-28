@@ -454,7 +454,7 @@ describe('Frog Hop, Fraction Landings', () => {
       expect(PLANS.indexOf(plan) + 1).toBe(12);
       expect(PLANS[10].mode).toBe('count-up');
       expect(frogHop.levels('school').min).toBe(3);
-      expect(levelsInOrder(frogHop.levels('prek'))).toEqual([1, 2, 18, 3, 4]);
+      expect(levelsInOrder(frogHop.levels('prek'))).toEqual([1, 2, 18, 19, 3, 4]);
       expect(frogHop.describeLevel(12)).toContain('your way');
       // No number cards: she taps pads, and the stop at 10 is optional rather than a stage.
       expect(countsHops('your-way')).toBe(false);

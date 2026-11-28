@@ -8,19 +8,15 @@ import { ink, swatch, type ColorName, type Swatch } from './palette';
  * hens, moved so Maker Lane draws the same ones.
  */
 
-export function frogArt(): Container {
+/** The frog, green by default; `colour` gives a second frog its own fill and crayon outline. */
+export function frogArt(colour: { fill: number; line: number } = swatch.green): Container {
   const c = new Container();
   const g = new Graphics();
-  g.ellipse(-26, 4, 16, 9).ellipse(26, 4, 16, 9).fill(swatch.green.line);
-  g.ellipse(0, -22, 38, 28).fill(swatch.green.fill).stroke({ width: 5, color: swatch.green.line });
-  g.circle(-18, -50, 13)
-    .circle(18, -50, 13)
-    .fill(swatch.green.fill)
-    .stroke({ width: 4, color: swatch.green.line });
+  g.ellipse(-26, 4, 16, 9).ellipse(26, 4, 16, 9).fill(colour.line);
+  g.ellipse(0, -22, 38, 28).fill(colour.fill).stroke({ width: 5, color: colour.line });
+  g.circle(-18, -50, 13).circle(18, -50, 13).fill(colour.fill).stroke({ width: 4, color: colour.line });
   g.circle(-18, -50, 7).circle(18, -50, 7).fill(0xffffff).circle(-17, -49, 4).circle(19, -49, 4).fill(ink);
-  g.moveTo(-14, -18)
-    .quadraticCurveTo(0, -8, 14, -18)
-    .stroke({ width: 4, color: swatch.green.line, cap: 'round' });
+  g.moveTo(-14, -18).quadraticCurveTo(0, -8, 14, -18).stroke({ width: 4, color: colour.line, cap: 'round' });
   g.circle(-24, -26, 5).circle(24, -26, 5).fill({ color: swatch.pink.fill, alpha: 0.6 });
   c.addChild(g);
   return c;

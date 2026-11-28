@@ -1272,6 +1272,7 @@ export const playdateWorkshop: GameModule = {
   skills: ['taking turns', 'listening', 'planning', 'shared goals', 'repair'],
   bands: ['preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
+  upright: true,
   describeLevel: (level) => specFor(level).describe,
   music: STYLES.stickers,
   coplayHint:
