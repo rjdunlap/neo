@@ -7,6 +7,9 @@ import { DOT_R, dotLayout, PAD_HIT, type HopScene } from './logic';
 
 /** The first row of dots under a pad's numeral, clear of the numeral (y 44) and inside the pad's step. */
 export const DOTS_Y = 82;
+/** Hops of a hundred's offset marker under a pad's numeral: its size and its centre's height (`Pad.sub`). */
+export const SUB_SIZE = 24;
+export const SUB_Y = 82;
 
 /** Dots for a numeral, fives grouped (`dotLayout`), centred on (x, y), `scale` times the main line's size. */
 export function drawDots(g: Graphics, n: number, x: number, y: number, scale = 1) {
@@ -78,6 +81,19 @@ export class Pad extends Container {
   set(n: number, shown = n) {
     this.n = n;
     this.num.text = String(shown);
+  }
+  private marker?: Text;
+  /**
+   * Hops of a hundred: a small marker under the numeral naming what this pad's column answers this question (340 under
+   * the 300 pad), or nothing. Below the numeral and inside the pad's step, so it never overlaps the numerals.
+   */
+  sub(text: string) {
+    if (!this.marker) {
+      this.marker = label('', SUB_SIZE, ink);
+      this.marker.y = SUB_Y;
+      this.addChild(this.marker);
+    }
+    this.marker.text = text;
   }
   /** Fraction levels: show a name (or nothing) under the pad without changing which tick it is. */
   mark(text: string) {

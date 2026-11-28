@@ -56,6 +56,12 @@ export const VOICE = {
   'hop.tens.back': ['Start at {n}. Hop back {k} tens. Where will the frog land?'],
   'hop.tens.one': ['Start at {n}. Hop one ten. Where will the frog land?'],
   'hop.tens.oneback': ['Start at {n}. Hop back one ten. Where will the frog land?'],
+  'hop.hundreds': ['Start at {n}. Hop {k} hundreds. Where will the frog land?'],
+  'hop.hundreds.back': ['Start at {n}. Hop back {k} hundreds. Where will the frog land?'],
+  'hop.hundreds.one': ['Start at {n}. Hop one hundred. Where will the frog land?'],
+  'hop.hundreds.oneback': ['Start at {n}. Hop back one hundred. Where will the frog land?'],
+  // A slot, not a second line for "one hop", so the line stays on device speech with the numbers (no rendered clip).
+  'hop.wrong.hundreds': ['Count the hundreds: {hops}.'],
   'hop.hops': ['Get the frog to {n}. Big hops are ten, little hops are one.'],
   'hop.hops.oops': ['Oops, {n}!'],
   'hop.hops.over': ['Too far for {pet}. Tap back.'],

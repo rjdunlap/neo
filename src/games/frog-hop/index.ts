@@ -48,6 +48,7 @@ import {
   flowerOn,
   TEN,
   padValue,
+  hundredHops,
   hopLayout,
   sceneFor,
   CARD_HIT,
@@ -559,6 +560,7 @@ class FrogHop implements Game {
     if (mode === 'missing') return this.askMissing(line);
     if (mode === 'further') return this.askFurther(line);
     if (q.lo !== this.lo) await this.slideWindow(q.lo);
+    this.markOffsets();
     if (this.at !== q.start) await this.leap(q.start);
     if (mode === 'count-up') {
       // The flag marks the bigger number; the frog stands on the one taken away.
@@ -566,7 +568,7 @@ class FrogHop implements Game {
       this.flag.visible = true;
     }
     if (isFrac(mode)) return this.askFrac(line);
-    if (mode === 'tens') return this.askTens(line);
+    if (mode === 'tens' || mode === 'hundreds') return this.askTens(line);
     const k = Math.abs(q.hops);
     this.setSign(
       mode === 'find'
@@ -760,23 +762,43 @@ class FrogHop implements Game {
     for (const dx of [14, -14, 8, 0]) await this.ctx.tw.to(node, { x: x + dx }, { duration: 0.06 });
   }
 
-  /** Hop by tens: `30 + 20` on the sign, said as "hop two tens" (or "one ten"). */
+  /**
+   * Hop by tens (and Hops of a hundred): `30 + 20` (or `340 + 300`) on the sign, said as "hop two tens" (or "one ten",
+   * "three hundreds").
+   */
   private askTens(line?: Promise<unknown>) {
     const q = this.q;
     const k = Math.abs(q.hops);
-    const start = padValue(this.plan, q.start);
+    const start = padValue(this.plan, q.start, q);
     this.setSign(`${start} ${q.hops > 0 ? '+' : '−'} ${padValue(this.plan, k)}`);
     this.focus = Math.max(0, Math.min(WINDOW - 1, this.at - this.lo));
     this.busy = false;
+    const unit = this.plan.mode === 'hundreds' ? 'hundreds' : 'tens';
     const id =
       k === 1
         ? q.hops > 0
-          ? 'hop.tens.one'
-          : 'hop.tens.oneback'
+          ? (`hop.${unit}.one` as const)
+          : (`hop.${unit}.oneback` as const)
         : q.hops > 0
-          ? 'hop.tens'
-          : 'hop.tens.back';
+          ? (`hop.${unit}` as const)
+          : (`hop.${unit}.back` as const);
     this.ask(() => this.ctx.instruct(id, { n: start, k }), line);
+  }
+
+  /**
+   * Hops of a hundred: when the start is off the pads (340), each pad's column carries a small marker under its numeral
+   * with the value a tap there answers (40, 140 … 940; none under 1000), so the frog stands on the 340 marker under the
+   * 300 pad.
+   */
+  private markOffsets() {
+    if (this.plan.mode !== 'hundreds') return;
+    const q = this.q;
+    const end = padValue(this.plan, this.plan.top);
+    for (const p of this.pads) {
+      const value = padValue(this.plan, p.n, q);
+      // The 1000 pad's column would be past the end of the line (1040): no marker, and a tap there is the wrong side.
+      p.sub(q?.offset && value <= end ? String(value) : '');
+    }
   }
 
   /** A fraction question: the sum of the start and the hops on the sign (the start left out at 0), then the spoken ask. */
@@ -802,6 +824,7 @@ class FrogHop implements Game {
     await this.ctx.tw.to(this.row, { alpha: 0 }, { duration: 0.2 });
     this.lo = lo;
     this.pads.forEach((p, i) => p.set(lo + i, padValue(this.plan, lo + i)));
+    this.markOffsets();
     this.resize(this.view);
     await this.ctx.tw.to(this.row, { alpha: 1 }, { duration: 0.2 });
   }
@@ -836,7 +859,7 @@ class FrogHop implements Game {
     for (let k = 1; this.at !== to; k++) {
       const next = this.at + dir;
       const y = this.frogY(next);
-      void this.ctx.say('count', { n: numerals ? padValue(this.plan, next) : k });
+      void this.ctx.say('count', { n: numerals ? padValue(this.plan, next, this.q) : k });
       if (tally) this.addTally();
       sfx.pop(5 + k);
       void this.ctx.tw
@@ -1042,7 +1065,7 @@ class FrogHop implements Game {
         quarters: quarters[0].toUpperCase() + quarters.slice(1),
         name: fracWords(q.target),
       });
-    else if (saysNumbers(mode)) line = this.ctx.say('hop.landed', { n: padValue(this.plan, q.target) });
+    else if (saysNumbers(mode)) line = this.ctx.say('hop.landed', { n: padValue(this.plan, q.target, q) });
     else if (mode === 'further') line = this.ctx.say('hop.further.yay', { n: q.target, m: q.start });
     else if (mode === 'count-up')
       line = this.ctx.say('hop.countup.yay', { m: q.target, n: q.start, k: q.hops });
@@ -1089,9 +1112,11 @@ class FrogHop implements Game {
       const kind = missKind(start, answer, n, card);
       if (kind === 'forward' || kind === 'backward')
         await this.ctx.say(kind === 'forward' ? 'hop.wrong.forward' : 'hop.wrong.backward');
+      else if ((kind === 'one-more' || kind === 'one-less') && mode === 'hundreds')
+        await this.ctx.say('hop.wrong.hundreds', { hops: hundredHops(Math.abs(q.hops)) });
       else if (kind === 'one-more' || kind === 'one-less')
         await this.ctx.say(kind === 'one-more' ? 'hop.wrong.one-more' : 'hop.wrong.one-less');
-      else await this.ctx.say('hop.wrong.count', { n: padValue(this.plan, start) });
+      else await this.ctx.say('hop.wrong.count', { n: padValue(this.plan, start, q) });
       // She stopped at 10 of her own choice: the remainder is still named.
       if (mode === 'your-way' && stopped) await this.ctx.say('hop.yourway.more', { n: q.remaining! });
     }
@@ -1230,7 +1255,7 @@ export const frogHop: GameModule = {
   challenge: 'numbers',
   upright: true,
   skills: ['number-line', 'adding', 'taking-away', 'counting-on', 'fractions'],
-  bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
+  bands: ['lap', 'toddler', 'preschool', 'prek', 'school', 'grownup'],
   entryLevels: ENTRY_LEVELS,
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => PLANS[level - 1]?.name,

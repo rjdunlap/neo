@@ -30,7 +30,8 @@ export type HopMode =
   | 'along'
   | 'dots'
   | 'missing'
-  | 'further';
+  | 'further'
+  | 'hundreds';
 
 /** Fraction Landings: the pads are quarter ticks, 0 to 2. */
 export const isFrac = (mode: HopMode) => mode === 'frac-hop' || mode === 'frac-match';
@@ -161,10 +162,21 @@ export const PLANS: HopPlan[] = [
     questions: 5,
     name: 'Who is further along?: two frogs on the line; tap the one that has hopped further',
   },
+  {
+    mode: 'hundreds',
+    top: 10,
+    stride: 100,
+    questions: 5,
+    name: 'Hops of a hundred: a line of hundreds to 1000; start at a number and hop 1 to 4 hundreds on or back',
+  },
 ];
 
-/** The number a pad shows and the frog says: its place on the line times the plan's stride. */
-export const padValue = (plan: HopPlan, n: number) => n * (plan.stride ?? 1);
+/**
+ * The number a pad shows and the frog says: its place on the line times the plan's stride. With a question whose start
+ * is off the pads (Hops of a hundred, 340), it is the pad's column for that question: the hundreds plus the offset.
+ */
+export const padValue = (plan: HopPlan, n: number, q?: Pick<HopQuestion, 'offset'>) =>
+  n * (plan.stride ?? 1) + (q?.offset ?? 0);
 
 /** Hop along (level 16): an entry below level 1, for lap and toddler. */
 export const ALONG_LEVEL = 16;
@@ -174,6 +186,8 @@ export const DOTS_LEVEL = 17;
 export const MISSING_LEVEL = 18;
 /** Who is further along? (level 19): pre-K's second entry, after level 18. */
 export const FURTHER_LEVEL = 19;
+/** Hops of a hundred (level 20, G1): the grown-ups' level, after the school ladder's top levels. */
+export const HUNDREDS_LEVEL = 20;
 
 export const LEVELS: BandLevels = {
   lap: { min: ALONG_LEVEL, max: ALONG_LEVEL },
@@ -182,6 +196,7 @@ export const LEVELS: BandLevels = {
   prek: { min: 1, max: FURTHER_LEVEL, order: [1, 2, MISSING_LEVEL, FURTHER_LEVEL, 3, 4] },
   // School holds the school ladder only: 16 to 19 are the younger bands', so the ceiling is a literal, not `PLANS.length`.
   school: { min: 3, max: 15 },
+  grownup: { min: 13, max: HUNDREDS_LEVEL, order: [13, 14, 15, HUNDREDS_LEVEL] },
 };
 
 /** The easy levels with high IDs, appended above the ladder (`GameModule.entryLevels`). */
@@ -223,6 +238,11 @@ export interface HopQuestion {
   cards?: number[];
   /** Who is further along?: which frog (0 the green one, 1 the orange one) sits on `target`, the further pad; the other sits on `start`. */
   ahead?: 0 | 1;
+  /**
+   * Hops of a hundred: the start's tens and ones (40 for 340), so pad `n`'s column answers `n × 100 + offset` and the
+   * frog stands on the 340 marker under the 300 pad. Left out (0) when the start is on a hundred.
+   */
+  offset?: number;
 }
 
 /** The answer a child gives: a pad, for 'gap' the number of hops, for Fraction Match the hops of the second size. */
@@ -343,6 +363,7 @@ export function makeQuestions(plan: HopPlan, rng: Rng): HopQuestion[] {
   if (plan.mode === 'count-up') return countUpQuestions(plan, rng);
   if (plan.mode === 'your-way') return yourWayQuestions(plan, rng);
   if (plan.mode === 'tens') return tensQuestions(plan, rng);
+  if (plan.mode === 'hundreds') return hundredsQuestions(plan, rng);
   if (plan.mode === 'hops') return hopsQuestions(plan, rng);
   if (plan.mode === 'estimate') return estimateQuestions(plan, rng);
   // Hop along asks nothing: six free taps.
@@ -489,6 +510,47 @@ function tensQuestions(plan: HopPlan, rng: Rng): HopQuestion[] {
     if (out.some((q) => q.lo + WINDOW - 1 >= plan.top)) return out;
   }
 }
+
+/** Hops of a hundred: the authored first question, 340 + 300 (pads of a hundred, offset 40). */
+export const HUNDREDS_FIRST: HopQuestion = { start: 3, target: 6, hops: 3, lo: 0, offset: 40 };
+
+/**
+ * Hops of a hundred (level 20, G1), in pads of a hundred with the start's tens and ones as `offset`. The first is
+ * 340 + 300. The others start on a multiple of ten from 110 to 790, not on a hundred, and hop 1 to 4 hundreds on or
+ * back, landing on 10 to 990; two of the five go back. One of the last four starts on a hundred instead, its line slid
+ * to the end so 1000 is shown (and can be the landing). Never the same landing twice running.
+ */
+function hundredsQuestions(plan: HopPlan, rng: Rng): HopQuestion[] {
+  const backs = new Set(rng.shuffle([1, 2, 3, 4]).slice(0, TENS_BACKS));
+  const even = rng.int(1, 4);
+  const last = plan.top - (WINDOW - 1);
+  const out: HopQuestion[] = [{ ...HUNDREDS_FIRST, lo: windowFor(plan.top, 3, 6, rng) }];
+  for (let i = 1; i < plan.questions; i++) {
+    for (;;) {
+      const back = backs.has(i);
+      const k = rng.int(1, 4);
+      let q: HopQuestion;
+      if (i === even) {
+        // On a hundred, with the whole of the slid line's 200 to 1000 to hop in.
+        const start = back ? rng.int(last + k, 7) : rng.int(last, Math.min(7, plan.top - k));
+        q = { start, target: start + (back ? -k : k), hops: back ? -k : k, lo: last };
+      } else {
+        const start = back ? rng.int(Math.max(1, k), 7) : rng.int(1, Math.min(7, plan.top - 1 - k));
+        const target = start + (back ? -k : k);
+        q = { start, target, hops: back ? -k : k, lo: 0, offset: rng.int(1, 9) * 10 };
+        q.lo = windowFor(plan.top - 1, start, target, rng);
+      }
+      // A different pad, so a different landing (the offset is under a hundred).
+      if (q.target === out[i - 1].target) continue;
+      out.push(q);
+      break;
+    }
+  }
+  return out;
+}
+
+/** Hops of a hundred's miss line: "one hop" or "3 hops". */
+export const hundredHops = (k: number) => (k === 1 ? 'one hop' : `${k} hops`);
 
 /** The open line's first question: the frog on 47, a flag on 72 (two big hops and five little ones). */
 export const HOPS_FIRST = { start: 47, hops: 25 };
@@ -644,7 +706,7 @@ export const stickerNumber = (rng: Rng) => rng.int(1, 9);
  * the fraction levels) keep counting "1, 2, 3".
  */
 export const saysNumbers = (mode: HopMode) =>
-  mode === 'add' || mode === 'back' || mode === 'big' || mode === 'tens';
+  mode === 'add' || mode === 'back' || mode === 'big' || mode === 'tens' || mode === 'hundreds';
 
 /** The numerals a counted hop says, in order: every pad after the start, ending on the target. */
 export function landingNumbers(start: number, target: number): number[] {
