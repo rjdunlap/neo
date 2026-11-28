@@ -3,6 +3,7 @@ import { frogArt } from '../../art/animals';
 import { IllustratedDuck } from '../../art/friends/duck';
 import { RAINBOW, swatch, wood } from '../../art/palette';
 import { Backdrop, type BackdropStyle } from '../../art/scenery';
+import { lessonStyle } from '../../app/lesson';
 import { STYLES } from '../../audio/music';
 import { sfx } from '../../audio/sfx';
 import { onTap } from '../../engine/input';
@@ -75,6 +76,7 @@ import {
   BANK_HIT_R,
   POND_HIT_R,
   lessonStory,
+  LESSON_LEVELS,
   freeSlot,
   stopVerdict,
   enterY,
@@ -904,6 +906,7 @@ class DuckPond implements Game {
     const rng = this.ctx.rng;
     if (p.mode === 'along') {
       this.spawnBank(p.max);
+      if (this.lessonDue()) await this.showAlong();
       if (this.round === 0) await this.ctx.instruct('duck.along');
       this.busy = false;
       return;
@@ -1585,9 +1588,10 @@ class DuckPond implements Game {
 
   // ----- level 8: the pet's lesson, and "see why" for adding and taking away -----
 
-  /** The lesson opens level 8's first round, and any round "Show me how" asked for. */
+  /** The lesson opens level 1's and level 8's first round, and any round "Show me how" asked for. */
   private lessonDue(): boolean {
-    if (this.plan.mode !== 'add') return false;
+    if (!(LESSON_LEVELS as readonly number[]).includes(this.ctx.level)) return false;
+    if (this.plan.mode !== 'add' && this.plan.mode !== 'along') return false;
     return this.lesson.queued || (this.round === 0 && !!this.ctx.lesson && !this.lesson.played);
   }
 
@@ -1596,7 +1600,18 @@ class DuckPond implements Game {
    * plays before a fresh one), otherwise at the start of the next round. Never during a lesson.
    */
   showLesson() {
-    if (this.finished || this.lesson.on || this.plan.mode !== 'add') return;
+    if (this.finished || this.lesson.on || !(LESSON_LEVELS as readonly number[]).includes(this.ctx.level))
+      return;
+    if (this.plan.mode === 'along') {
+      // Count along: at once while every duck still waits on the bank, otherwise at the next round.
+      if (this.busy || this.swimmers.length) this.lesson.queued = true;
+      else {
+        this.busy = true;
+        void this.showAlong().then(() => (this.busy = false));
+      }
+      return;
+    }
+    if (this.plan.mode !== 'add') return;
     this.lesson.queued = true;
     if (this.busy) return;
     this.busy = true;
@@ -1616,6 +1631,97 @@ class DuckPond implements Game {
     lesson.queued = false;
     lesson.played = true;
     await this.ctx.teach?.(true);
+    if (lessonStyle(this.ctx.band) === 'explain') await this.explainAdding();
+    else await this.guideAdding();
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+  }
+
+  /**
+   * Show (level 1, lap and toddler): the pet taps the first duck on the bank and it swims in, counted; then the round goes
+   * on with the ducks still waiting. Two short lines before the usual "tap a duck".
+   */
+  private async showAlong() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    await this.ctx.teach?.(true);
+    await this.ctx.say('ducklesson.alongWatch');
+    const d = this.bank[0];
+    if (d) {
+      this.busy = false;
+      void this.tapBank(d);
+      this.busy = true;
+      await this.tw.wait(1.1);
+    }
+    this.ctx.pet.cheer();
+    await this.ctx.say('ducklesson.alongSplash');
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+  }
+
+  /**
+   * Explain (school): the pet thinks aloud on 3 and 2 more, why it counts on from the first group rather than counting
+   * every duck, and writes 3 + 2 = 5; then on 2 and 2 more it counts on to 3 and she taps the last duck, which says 4.
+   */
+  private async explainAdding() {
+    const lesson = this.lesson;
+    const watch = lessonStory(3, 2);
+    const seats = storySeats(this.ctx.rng, this.plan, watch).slots;
+    await this.arrive(watch.a, seats);
+    await this.ctx.say('ducklesson.think', { ducks: plural(watch.a), b: watch.b });
+    await this.arrive(watch.b, seats.slice(watch.a));
+    for (const d of this.swimmers.slice(0, watch.a)) d.bob();
+    await this.ctx.say('ducklesson.countOn', { a: watch.a });
+    for (let i = watch.a; i < this.swimmers.length; i++) {
+      this.swimmers[i].bob();
+      sfx.bell(5 + (i % 5), 0.15);
+      await this.ctx.say('count', { n: i + 1 });
+    }
+    await this.showSentence(watch.a, watch.b);
+    await this.ctx.say('ducklesson.explainWhy', { a: watch.a, b: watch.b, n: watch.answer });
+    await this.tw.wait(0.4);
+    this.hideSign();
+    await this.swimAway();
+
+    const faded = lessonStory(2, 2);
+    const seats2 = storySeats(this.ctx.rng, this.plan, faded).slots;
+    await this.arrive(faded.a, seats2);
+    await this.arrive(faded.b, seats2.slice(faded.a));
+    for (const d of this.swimmers.slice(0, faded.a)) d.bob();
+    await this.ctx.say('ducklesson.faded', { a: faded.a, b: faded.b });
+    // The pet counts on to the second-last duck; she taps the last one, which says the total.
+    for (let i = faded.a; i < this.swimmers.length - 1; i++) {
+      this.swimmers[i].markCounted(true);
+      sfx.bell(5 + (i % 5), 0.15);
+      await this.ctx.say('count', { n: i + 1 });
+    }
+    await new Promise<void>((done) => {
+      const last = this.swimmers[this.swimmers.length - 1];
+      lesson.count = { left: [last], said: this.swimmers.length - 1, idle: 0, done };
+      for (const d of this.swimmers) {
+        d.hitArea = new Circle(0, -46, POND_HIT_R);
+        onTap(d, () => this.countLessonDuck(d), { cooldown: 250 });
+      }
+      void this.ctx.instruct('ducklesson.fadedYou');
+    });
+    lesson.count = null;
+    for (const d of this.swimmers) d.glow(false);
+    await this.tw.wait(0.5);
+    for (const d of this.swimmers) d.markCounted(false);
+    await this.showSentence(faded.a, faded.b);
+    this.ctx.pet.cheer();
+    sfx.sparkle();
+    await this.ctx.say('ducklesson.fadedYes', { a: faded.a, b: faded.b, n: faded.answer });
+    this.hideSign();
+    await this.swimAway();
+    await this.ctx.say('ducklesson.explainYou');
+  }
+
+  /** Guided (pre-K): watch the pet add 3 and 2 more, then count 2 and 2 more together, touching each duck. */
+  private async guideAdding() {
+    const lesson = this.lesson;
     await this.ctx.say('ducklesson.watch');
     const watch = lessonStory(3, 2);
     const seats = storySeats(this.ctx.rng, this.plan, watch).slots;
@@ -1655,8 +1761,6 @@ class DuckPond implements Game {
     this.hideSign();
     await this.swimAway();
     await this.ctx.say('ducklesson.you');
-    await this.ctx.teach?.(false);
-    lesson.on = false;
   }
 
   /** She touched a lesson duck: a new one is ringed and counted aloud; one already counted just quacks. */
@@ -2599,8 +2703,9 @@ export const duckPond: GameModule = {
   // 18 (Which side has more?) is pre-K's, played between 7 and 8.
   entryLevels: [12, 13, 17, 18],
   touchDemo: true,
-  // Level 8 is where counting turns into adding: the pet shows how joining makes more (docs/definitions/pet-lessons.md).
-  lessons: [8],
+  // Count along (1) is where lap and toddler first count ducks, and level 8 is where counting turns into adding: the pet
+  // shows each (docs/definitions/pet-lessons.md).
+  lessons: LESSON_LEVELS,
   upright: true,
   sticker,
   create: (ctx) => new DuckPond(ctx),

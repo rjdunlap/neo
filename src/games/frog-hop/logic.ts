@@ -1154,3 +1154,17 @@ export function furtherQuestions(plan: HopPlan, rng: Rng): HopQuestion[] {
   }
   return out;
 }
+
+/**
+ * The levels that open with the pet's lesson (docs/definitions/pet-lessons.md): Hop along (16, lap and toddler), where
+ * the pet taps the pond once and the frog hops, and the first adding level (3, pre-K and school), where hopping on along
+ * the line is adding.
+ */
+export const ADD_LESSON_LEVEL = 3;
+export const LESSON_LEVELS = [ALONG_LEVEL, ADD_LESSON_LEVEL] as const;
+/** Hop along's lesson: the pad the pet's one tap sends the frog to. */
+export const ALONG_LESSON_PAD = 3;
+/** Level 3's lesson: the pet's worked example, then the one she hops with it (guided) or finishes (explain). */
+export const ADD_LESSON = { watch: { start: 2, hops: 3 }, together: { start: 4, hops: 2 } } as const;
+/** "1 hop", "3 hops". */
+export const hopsSaid = (n: number) => `${n} ${n === 1 ? 'hop' : 'hops'}`;

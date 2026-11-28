@@ -7,7 +7,16 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import type { Game, GameContext, TouchIntent } from '../types';
-import { ALONG_BOT, ALONG_PADS, ALONG_TAPS, alongLayout, alongNote, alongRoute, nearestPad } from './logic';
+import {
+  ALONG_BOT,
+  ALONG_LESSON_PAD,
+  ALONG_PADS,
+  ALONG_TAPS,
+  alongLayout,
+  alongNote,
+  alongRoute,
+  nearestPad,
+} from './logic';
 import { DOTS_Y, drawBank, drawDots, Pad } from './pad-art';
 
 /**
@@ -49,6 +58,8 @@ export class AlongPond implements Game {
   hops = 0;
   busy = true;
   finished = false;
+  /** The pet's lesson (docs/definitions/pet-lessons.md): its one tap, while it plays. */
+  readonly lesson = { on: false };
   private readonly rings: { x: number; y: number; t: number }[] = [];
 
   constructor(private readonly ctx: GameContext) {
@@ -89,6 +100,45 @@ export class AlongPond implements Game {
   }
 
   start() {
+    if (this.ctx.lesson) return void this.teach();
+    this.busy = false;
+    void this.ctx.instruct('hop.along', { n: ALONG_PADS });
+  }
+
+  /** The pause sheet's "Show me how", when the frog is still. */
+  showLesson() {
+    if (this.busy || this.finished || this.lesson.on) return;
+    void this.teach();
+  }
+
+  /**
+   * Show (lap, toddler): the pet taps the pond once, a ripple, and the frog hops pad by pad to pad 3, then back to the
+   * bank in one leap. Three short lines and no numerals beyond the pads' own; the round's taps and hops are not touched.
+   */
+  private async teach() {
+    this.busy = true;
+    this.lesson.on = true;
+    await this.ctx.teach?.(true);
+    await this.ctx.say('hoplesson.alongWatch');
+    const s = this.L.spots[ALONG_LESSON_PAD];
+    this.rings.push({ x: s.x, y: s.y, t: 0 });
+    const hops = this.hops;
+    for (const k of alongRoute(this.at, ALONG_LESSON_PAD)) await this.hop(k);
+    this.hops = hops;
+    this.ctx.pet.cheer();
+    await this.ctx.say('hoplesson.alongHops');
+    const home = this.spot(0);
+    sfx.whoosh();
+    void this.ctx.tw
+      .to(this.frog, { y: Math.min(this.frog.y, home.y) - 90 }, { duration: 0.25, ease: ease.outQuad })
+      .then(() => this.ctx.tw.to(this.frog, { y: home.y }, { duration: 0.25, ease: ease.inQuad }));
+    await this.ctx.tw.to(this.frog, { x: home.x }, { duration: 0.5 });
+    this.frog.y = home.y;
+    this.at = 0;
+    sfx.splash();
+    await this.ctx.say('hoplesson.alongYou');
+    await this.ctx.teach?.(false);
+    this.lesson.on = false;
     this.busy = false;
     void this.ctx.instruct('hop.along', { n: ALONG_PADS });
   }

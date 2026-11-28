@@ -1003,4 +1003,30 @@ describe('Where does it go? (level 15)', () => {
       expect((L.line.x1 - L.line.x0) / 10).toBeGreaterThanOrEqual(50);
     }
   });
+
+  it("opens Hop along and the first adding level with the pet's lesson, with examples that fit level 3's line", async () => {
+    const { LESSON_LEVELS, ADD_LESSON, ADD_LESSON_LEVEL, ALONG_LESSON_PAD, ALONG_PADS, hopsSaid } =
+      await import('./logic');
+    expect(frogHop.lessons).toEqual(LESSON_LEVELS);
+    const bandsWith = (l: number) =>
+      frogHop.bands.filter((b) => levelsInOrder(frogHop.levels(b)).includes(l));
+    // Show for lap and toddler; guided (pre-K) and explain (school) at level 3.
+    expect(bandsWith(LESSON_LEVELS[0])).toEqual(['lap', 'toddler']);
+    expect(bandsWith(ADD_LESSON_LEVEL)).toEqual(['prek', 'school']);
+    expect(ALONG_LESSON_PAD).toBeGreaterThan(0);
+    expect(ALONG_LESSON_PAD).toBeLessThanOrEqual(ALONG_PADS);
+    const plan = planFor(ADD_LESSON_LEVEL);
+    expect(plan.mode).toBe('add');
+    // Both examples are questions the level could ask: hops 1 to 4 on the first window, landing on the line.
+    for (const { start, hops } of [ADD_LESSON.watch, ADD_LESSON.together]) {
+      expect(hops).toBeGreaterThanOrEqual(1);
+      expect(hops).toBeLessThanOrEqual(4);
+      expect(start + hops).toBeLessThanOrEqual(plan.top);
+      expect(start + hops).toBeLessThan(WINDOW);
+    }
+    // The faded example leaves her at least one hop to finish.
+    expect(ADD_LESSON.together.hops).toBeGreaterThanOrEqual(2);
+    expect(hopsSaid(1)).toBe('1 hop');
+    expect(hopsSaid(3)).toBe('3 hops');
+  });
 });

@@ -754,3 +754,35 @@ export const padSpots = (v: Pick<View, 'w' | 'h'>) =>
   [0, 1, 2].map((i) => ({ x: v.w / 2 + (isTall(v) ? 30 : 0) + (i - 1) * 170, y: v.h - 90 }));
 /** A number pad's touch circle. */
 export const PAD_R = 70;
+
+/**
+ * The levels that open with the pet's lesson (docs/definitions/pet-lessons.md): Wheee! (12, lap and toddler), where the
+ * heavier friend goes down; making it level with blocks (3, preschool and pre-K), where the same weight is level; and
+ * weighing a mystery box (6, pre-K and school), where the blocks that level it are its weight.
+ */
+export const BOUNCE_LEVEL = 12;
+export const LEVEL_LESSON_LEVEL = 3;
+export const MYSTERY_LESSON_LEVEL = 6;
+export const LESSON_LEVELS = [BOUNCE_LEVEL, LEVEL_LESSON_LEVEL, MYSTERY_LESSON_LEVEL] as const;
+
+/**
+ * The two fixed boards of the level-3 and level-6 lessons: the pet's worked example, then the one she finishes. A friend
+ * (level 3) or a parcel (level 6) on the left, and exactly the blocks that level it on the grass, so no block can tip it
+ * too far.
+ */
+export function lessonRounds(level: number): [SeesawRound, SeesawRound] {
+  const board = (weight: number): SeesawRound => ({
+    fixed: [
+      level === MYSTERY_LESSON_LEVEL
+        ? { kind: 'box', weight, look: 'parcel' }
+        : { kind: 'friend', weight, face: FACES_FOR[weight as FriendWeight][0] },
+    ],
+    fixedSide: 'left',
+    offered: blocks(weight),
+    answer: weight,
+  });
+  return [board(3), board(2)];
+}
+
+/** What the explain lesson writes once a box is level: "box = 1 + 1 + 1 = 3". */
+export const boxSentence = (n: number) => `box = ${Array.from({ length: n }, () => '1').join(' + ')} = ${n}`;
