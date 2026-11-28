@@ -174,6 +174,8 @@ export interface StampPlan {
   invite?: { count: number };
   /** Next to, between, above (level 13): two animals fixed on plain paper, this many relation invitations in a row. */
   relate?: { count: number };
+  /** After the green arrow the pet says what it sees in the picture, only what is true (dive slice 9, `tell.ts`). */
+  tell?: boolean;
   /** A music-note button plays the picture back, left to right. */
   play?: boolean;
   /** The stamps on the paper are counted aloud, one to ten, each number once (levels 1–3, dive slice 3). */
@@ -231,6 +233,7 @@ export const PLANS = [
     transform: true,
     prompt: 'garden',
     play: true,
+    tell: true,
     sets: true,
     name: 'Make an imaginary garden, then tell its story',
   },
@@ -241,6 +244,7 @@ export const PLANS = [
     transform: true,
     prompt: 'story',
     play: true,
+    tell: true,
     sets: true,
     name: 'Make two friends on an adventure; every story is welcome',
   },
@@ -302,6 +306,7 @@ export const PLANS = [
     prompt: 'places',
     name: 'Where does it go?: put a stamp up in the sky, on the grass or in the water',
     invite: { count: 3 },
+    tell: true,
   },
   // Next to, between, above: two animals printed on plain paper; three spoken relations, met by where any stamp lands.
   {
@@ -313,6 +318,7 @@ export const PLANS = [
     prompt: 'places',
     name: 'Next to, between, above: put a stamp beside, between, above or below two animals',
     relate: { count: 3 },
+    tell: true,
   },
 ] as const satisfies readonly StampPlan[];
 export const planFor = (level: number): StampPlan =>
