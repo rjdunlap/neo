@@ -95,6 +95,20 @@ export function predictLayout(v: View) {
   };
 }
 
+/** Press the picture to watch (level 16): three cards in a row with arrows between them and a replay button. */
+export function watchLayout(v: View) {
+  const slots = v.upright
+    ? grid(3, 3, v.w / 2, v.h * 0.44, 210, 0)
+    : spread(3, 180, v.w - 180, 220).map((x) => ({ x, y: v.h * 0.45 }));
+  const y = slots[0].y;
+  return {
+    slots,
+    arrows: arrowsOf(slots, 3),
+    panel: { x: 30, y: y - 118, w: v.w - 60, h: 236 } as Panel,
+    replay: { x: v.w - 70, y: 70 },
+  };
+}
+
 /** Repair the story: four slots in a strip to tap and swap, with an undo. */
 export function repairLayout(v: View) {
   const upright = v.upright;
