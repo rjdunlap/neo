@@ -161,7 +161,7 @@ describe.each(Object.entries(views))('Duck Pond upright on %s', (_, v) => {
       });
     }
 
-    if (plan.mode === 'hide') {
+    if (plan.mode === 'hide' || plan.mode === 'first') {
       it('seats the ducks in two rows and keeps the bridge inside the view', () => {
         ripple({ slots: [...HIDING_SLOTS], scale: 1 }, 'hide');
         expect(c.x - 220).toBeGreaterThanOrEqual(0);
@@ -336,6 +336,7 @@ describe.each(Object.entries(views))('Duck Pond upright on %s', (_, v) => {
       plan.mode === 'add' ||
       plan.mode === 'ten' ||
       plan.mode === 'hide' ||
+      plan.mode === 'first' ||
       plan.mode === 'double' ||
       plan.mode === 'teen' ||
       plan.mode === 'peek'

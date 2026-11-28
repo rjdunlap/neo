@@ -85,4 +85,15 @@ export const VOICE = {
   'duckpair.odd': ['{n} is odd: one duck is left over!'],
   'duckpair.hintOdd': ['Look at this duck. Does it have a partner?'],
   'duckpair.hintEven': ['Look, each duck has a buddy beside it. Does every duck have a partner?'],
+  // Level 20, Who was here first? Device speech too, like levels 17 to 19.
+  'duckfirst.intro': ['Some ducks were swimming under the bridge. Nobody counted them!'],
+  'duckfirst.came': ['{b} more came!'],
+  'duckfirst.went': ['{b} swam away!'],
+  'duckfirst.askCame': ['Now there are {n} ducks. How many were here first?'],
+  'duckfirst.askWent': ['Now there are {n} under the bridge. How many were here first?'],
+  'duckfirst.found': ['{a} were here first! {a} and {b} more make {n}!'],
+  'duckfirst.foundWent': ['{a} were here first! {a} minus {b} makes {n}!'],
+  'duckfirst.checkCame': ['If {g} were here first, {g} and {b} more make {m}. We need {n}.'],
+  'duckfirst.checkWent': ['If {g} were here first and {b} swam away, {m} are left. We need {n}.'],
+  'duckfirst.checkNone': ['If {g} were here first and {b} swam away, there would be none left. We need {n}.'],
 } satisfies Record<string, string[]>;
