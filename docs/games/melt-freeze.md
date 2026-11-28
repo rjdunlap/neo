@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/melt-freeze; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `melt-freeze` · **Land:** Bubble Beach · **Ages:** lap–school · **Challenge:** noticing · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `melt-freeze` · **Land:** Bubble Beach · **Ages:** lap–school · **Challenge:** noticing · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** states-of-matter, cause-and-effect, observation, prediction
 

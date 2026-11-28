@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/duckling-parade; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `duckling-parade` · **Land:** Barnyard · **Ages:** lap–school · **Challenge:** hands · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `duckling-parade` · **Land:** Barnyard · **Ages:** lap–school · **Challenge:** hands · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** motor-planning, counting, colors, patterns
 

@@ -1,5 +1,6 @@
 import type { LineId } from '../../content/voice-script';
 import type { Rng } from '../../engine/random';
+import type { View } from '../../engine/view';
 import type { BandLevels } from '../../progress/difficulty';
 import { cream, grass, swatch, wood } from '../../art/palette';
 import type { BackdropStyle } from '../../art/scenery';
@@ -945,3 +946,47 @@ export const SCENE_EXTRAS: Record<Scene, ('stars' | 'moon' | 'window' | 'rug' | 
 
 /** The pet stands with its feet this far above the bottom of the view (`resize` in index.ts). */
 export const PET_FEET = 50;
+
+/** The green arrow's radius and the hold-to-repeat button's, in units. */
+export const NEXT_R = 62;
+export const ONCE_MORE_R = 52;
+/** Upright, the pet stands this far above the bottom, over a row for the arrow and the hold-to-repeat button. */
+export const TALL_FEET = 260;
+
+export interface SaysLayout {
+  /** The pet's scale (its grow included) and where its feet stand. */
+  s: number;
+  feet: number;
+  next: { x: number; y: number };
+  onceMore: { x: number; y: number };
+  /** Opposite day's sign: its scale and center, just above the pet's head. */
+  sign: { k: number; x: number; y: number };
+}
+
+/**
+ * Where the pet, the arrow, the hold-to-repeat button and the sign stand on view `v`, for a friend whose own drawing is
+ * `b` (local bounds) and grows by `grow`. Sideways the pet stands on the bottom edge with the buttons at its right. On an
+ * upright phone (much taller than wide) it stands larger, higher up, with the two buttons in a row under its feet, so it
+ * fills the tall screen instead of a strip at the bottom; its moves (arms wide, a wave) keep inside the width.
+ */
+export function saysLayout(
+  v: Pick<View, 'w' | 'h'>,
+  b: { width: number; height: number },
+  grow: number,
+): SaysLayout {
+  const tall = v.h > v.w * 1.3;
+  const feet = v.h - (tall ? TALL_FEET : PET_FEET);
+  // Upright: as large as arms held wide (80 past each side) leave room for across the width.
+  const s = tall
+    ? Math.min(1.6 * grow, ((v.h - 200) / 330) * grow, (v.w - 60) / (b.width + 200))
+    : Math.min(1.15, (v.h - 200) / 330) * grow;
+  const k = Math.min(1.8, Math.max(1.2, v.w / 600));
+  return {
+    s,
+    feet,
+    next: { x: v.w - 110, y: v.h - 110 },
+    // Above the arrow sideways; beside it upright, in the row under the pet.
+    onceMore: tall ? { x: v.w - 280, y: v.h - 110 } : { x: v.w - 110, y: v.h - 260 },
+    sign: { k, x: v.w / 2, y: Math.max(70 * k + 20, feet - b.height * s - 70 - 70 * k) },
+  };
+}

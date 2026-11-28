@@ -11,6 +11,12 @@ import type { View } from '../../engine/view';
 import { WigglyIcon } from '../shared';
 import type { Game, GameContext, GameModule, Spot, TouchIntent } from '../types';
 import {
+  cardSpot,
+  duckHomes,
+  homeSpot,
+  mamaStart,
+  paradeField,
+  paradePond,
   LEVELS,
   arrive,
   canJoin,
@@ -141,7 +147,7 @@ class DucklingParade implements Game {
     this.plan = planFor(ctx.level);
     this.lap = ctx.band === 'lap' && this.plan.mode === 'tap';
     this.round = makeRound(this.plan, ctx.rng);
-    const spots = this.spots(this.round.ducklings.length, ctx.rng);
+    const spots = duckHomes(this.round.ducklings.length, ctx.rng);
     const phases = this.round.ducklings.map(() => ctx.rng.range(0, 6));
     // Drawn after the ducklings' colors, places and wiggles, so those come out as they always have.
     this.meadow = makeMeadow(new Rng(ctx.rng.int(1, 1e9)));
@@ -237,26 +243,13 @@ class DucklingParade implements Game {
     }
   }
 
-  /** Spread-out waiting spots on the meadow, clear of the pond and the corner guide. */
-  private spots(n: number, rng: Rng) {
-    const out: { fx: number; fy: number }[] = [];
-    for (let tries = 0; out.length < n && tries < 4000; tries++) {
-      const p = { fx: rng.range(0.06, 0.54), fy: rng.range(0.08, 0.92) };
-      if (p.fx < 0.2 && p.fy > 0.6) continue;
-      const gap = tries < 3000 ? 0.15 : 0.09;
-      if (out.every((q) => Math.hypot((q.fx - p.fx) * 1.4, q.fy - p.fy) > gap)) out.push(p);
-    }
-    return out;
-  }
-
   /** The meadow under the sky, in stage units. */
   private field(v: View) {
-    return { x0: 60, x1: v.w - 60, y0: v.h * 0.36, y1: v.h - 40 };
+    return paradeField(v);
   }
 
   private spotAt(home: { fx: number; fy: number }) {
-    const f = this.field(this.view);
-    return { x: f.x0 + (f.x1 - f.x0) * home.fx, y: f.y0 + (f.y1 - f.y0) * home.fy };
+    return homeSpot(this.view, home);
   }
 
   resize(v: View) {
@@ -264,8 +257,7 @@ class DucklingParade implements Game {
     this.view = v;
     this.backdrop.resize(v);
     this.ground.hitArea = new Rectangle(0, 0, v.w, v.h);
-    const f = this.field(v);
-    this.pondAt = { x: v.w - 210, y: f.y0 + (f.y1 - f.y0) * 0.55, rx: 165, ry: 95 };
+    this.pondAt = paradePond(v);
     const p = this.pondAt;
     this.pond
       .clear()
@@ -288,12 +280,14 @@ class DucklingParade implements Game {
     for (const d of this.ducklings) if (d.state === 'loose') d.critter.position.copyFrom(this.spotAt(d.home));
     if (!this.placed) {
       this.placed = true;
-      this.mama.position.set(f.x0 + 160, f.y0 + (f.y1 - f.y0) * 0.35);
+      const m = mamaStart(v);
+      this.mama.position.set(m.x, m.y);
       this.target.x = this.mama.x;
       this.target.y = this.mama.y;
       if (this.lap) this.showNext(false);
     }
-    this.card.position.set(v.w / 2, 60);
+    const c = cardSpot(v);
+    this.card.position.set(c.x, c.y);
     this.drawCard();
   }
 
@@ -891,6 +885,7 @@ export const ducklingParade: GameModule = {
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
+  upright: true,
   music: STYLES.hub,
   coplayHint: 'Count the ducklings out loud as they line up behind Mama Duck.',
   offScreen: 'Play follow-the-leader around the room, then count everyone in the line.',

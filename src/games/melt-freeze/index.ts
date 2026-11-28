@@ -1060,6 +1060,7 @@ export const meltFreeze: GameModule = {
   levels: (band) => rangeFor(LEVELS, band),
   entryLevels: [LAP_LEVEL],
   describeLevel: (l) => meltPlan(l).name,
+  upright: true,
   music: STYLES.bubbles,
   coplayHint: 'Ask {name} what the sun did, then what the snowflake did.',
   coplayHintLap: 'Tell {name} what happened: "The ice melted! The snowflake froze it again!"',
