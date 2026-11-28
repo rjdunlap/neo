@@ -908,6 +908,7 @@ export const numberTrails: GameModule = {
   skills: ['numerals', 'counting', 'fine-motor', 'writing'],
   bands: ['preschool', 'prek', 'school'],
   levels: (b) => rangeFor(LEVELS, b),
+  upright: true,
   entryLevels: ENTRY_LEVELS,
   describeLevel: (l) => planFor(l).name,
   music: STYLES.paint,

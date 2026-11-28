@@ -39,7 +39,7 @@ const SQUARES = ROWS.flatMap((a) =>
 
 describe('The bee counts tall flowers', () => {
   it('appends school 11 after 9, keeps the preschool opening, and seeds both boards', () => {
-    expect(levelsInOrder(rangeFor(LEVELS, 'school'))).toEqual([3, 4, 5, 6, 7, 8, 9, 11]);
+    expect(levelsInOrder(rangeFor(LEVELS, 'school'))).toEqual([3, 4, 5, 6, 7, 8, 9, 11, 12]);
     expect(levelsInOrder(rangeFor(LEVELS, 'preschool'))).toEqual([10, 1]);
     const solutions = new Set(
       Array.from({ length: 20 }, (_, seed) =>

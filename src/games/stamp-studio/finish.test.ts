@@ -105,8 +105,11 @@ function round(level: number) {
     stage.destroy({ children: true });
   };
   // The wake-up after the arrow runs on the scene's frames, at most 2.5 s; `wake` plays it through.
-  const wakeUp = () => {
+  // At the tell-back levels the round also waits for the pet's sentence, whose promise settles between frames.
+  const wakeUp = async () => {
     for (let i = 0; i < 30; i++) game.update(0.1);
+    for (let i = 0; i < 3; i++) await Promise.resolve();
+    game.update(0.1);
   };
   return { game, finish, say, instruct, kill: ctx.tw.kill, stamp, wake: wakeUp, cleanup };
 }
@@ -137,7 +140,7 @@ describe('Stamp Studio play the picture', () => {
     for (let i = 0; i < 10; i++) r.game.update(0.1);
     expect(vi.mocked(sfx.marimba).mock.calls.length).toBe(sounded);
     expect(r.game.play.visible).toBe(false);
-    r.wake();
+    await r.wake();
     await Promise.resolve();
     expect(r.finish).toHaveBeenCalledWith(expect.objectContaining({ misses: 0, hints: 0 }));
     r.cleanup();
@@ -177,7 +180,7 @@ describe('Stamp Studio finished picture', () => {
       press.get(r.game.finish)!();
       expect(r.game.stamps.map((s) => s.data)).toEqual(before);
       expect(r.game.stamps.every((s) => !s.drag || !s.drag.enabled)).toBe(true);
-      r.wake();
+      await r.wake();
       await Promise.resolve();
       expect(r.finish).toHaveBeenCalledExactlyOnceWith({
         misses: 0,
@@ -192,6 +195,37 @@ describe('Stamp Studio finished picture', () => {
     },
   );
 
+  it('at level 5 the pet tells the picture back, and the round waits until it has said it', async () => {
+    const r = round(5);
+    let said = () => {};
+    r.say.mockImplementation((line: string) =>
+      line.startsWith('stamp.tell') ? new Promise<void>((resolve) => (said = resolve)) : undefined,
+    );
+    r.stamp();
+    r.stamp(600, 300);
+    press.get(r.game.finish)!();
+    const tells = r.say.mock.calls.filter(([line]) => String(line).startsWith('stamp.tell'));
+    expect(tells).toHaveLength(1);
+    expect(r.say.mock.calls.some(([line]) => line === 'stamp.done')).toBe(false);
+    expect(tells[0][1]).toEqual(expect.objectContaining({ things: expect.stringMatching(/^two /) }));
+    await r.wake();
+    expect(r.finish).not.toHaveBeenCalled();
+    said();
+    await r.wake();
+    expect(r.finish).toHaveBeenCalledTimes(1);
+    r.cleanup();
+  });
+
+  it('level 4 has no tell-back: the pet says its usual line', async () => {
+    const r = round(4);
+    r.stamp();
+    press.get(r.game.finish)!();
+    expect(r.say.mock.calls.some(([line]) => line === 'stamp.done')).toBe(true);
+    await r.wake();
+    expect(r.finish).toHaveBeenCalledTimes(1);
+    r.cleanup();
+  });
+
   it('copies the completed picture before the delayed handoff, independently of live marks', async () => {
     const r = round(4);
     r.stamp();
@@ -199,7 +233,7 @@ describe('Stamp Studio finished picture', () => {
     press.get(r.game.finish)!();
     // A callback retaining a mark must not change the already finished creation.
     Object.assign(r.game.stamps[0].data, { turns: 3, size: 1.3, x: 0.9 });
-    r.wake();
+    await r.wake();
     await Promise.resolve();
     expect(r.finish.mock.calls[0][0].creation).toEqual({ kind: 'picture', stamps: before });
     r.cleanup();
@@ -307,7 +341,7 @@ describe('Stamp Studio bin and early stopping', () => {
       press.get(r.game.undo)!();
       press.get(r.game.finish)!();
       expect(r.game.stamps.map((s) => s.data)).toEqual(frozen);
-      r.wake();
+      await r.wake();
       await Promise.resolve();
       expect(r.finish).toHaveBeenCalledExactlyOnceWith({
         misses: 0,
@@ -363,7 +397,7 @@ describe('Stamp Studio bin and early stopping', () => {
     expect(r.game.stamps).toHaveLength(8);
     expect(r.game.stamps.every((s) => s.data.size * 48 * 2 >= 170)).toBe(true);
     expect(r.game.done).toBe(true);
-    r.wake();
+    await r.wake();
     await Promise.resolve();
     expect(r.finish).toHaveBeenCalledTimes(1);
     expect(r.finish.mock.calls[0][0]).toMatchObject({ misses: 0, hints: 0 });
@@ -451,7 +485,7 @@ describe('Trace Prints play', () => {
     press.get(r.game.finish)!();
     expect(r.game.prints).toHaveLength(3);
     expect(r.game.chosen).toBe('paw');
-    r.wake();
+    await r.wake();
     await Promise.resolve();
     expect(r.finish).toHaveBeenCalledTimes(1);
     expect(r.finish.mock.calls[0][0]).toEqual({ misses: 0, hints: 0 });
@@ -467,7 +501,7 @@ describe('Trace Prints play', () => {
     expect(r.game.done).toBe(true);
     r.tap();
     expect(r.game.prints).toHaveLength(8);
-    r.wake();
+    await r.wake();
     await Promise.resolve();
     expect(r.finish).toHaveBeenCalledWith({ misses: 0, hints: 0 });
     r.cleanup();
@@ -547,7 +581,7 @@ describe('Stamp a duck! (level 11)', () => {
     expect(r.game.misses).toBe(0);
     expect(r.game.hints).toBe(0);
     press.get(r.game.finish)!();
-    r.wake();
+    await r.wake();
     await Promise.resolve();
     expect(r.finish).toHaveBeenCalledExactlyOnceWith({
       misses: 0,
@@ -597,7 +631,7 @@ describe('Stamp a duck! (level 11)', () => {
       r.stamp(600, 320);
     }
     press.get(r.game.finish)!();
-    r.wake();
+    await r.wake();
     await Promise.resolve();
     expect(r.finish).toHaveBeenCalledWith(expect.objectContaining({ misses: 2, hints: 1 }));
     r.cleanup();
@@ -650,7 +684,7 @@ describe('Stamp Studio sets button and Farm set (dive slice 6)', () => {
     press.get(r.game.finish)!();
     expect(r.game.setsButton.visible).toBe(false);
     expect(r.game.setButtons.every((b) => !b.visible)).toBe(true);
-    r.wake();
+    await r.wake();
     await Promise.resolve();
     expect(r.finish).toHaveBeenCalledWith({
       misses: 0,

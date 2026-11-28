@@ -623,6 +623,7 @@ export const game: GameModule = {
   skills: ['ocean', 'light', 'measuring', 'evidence'],
   bands: ['prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
+  upright: true,
   describeLevel,
   music: STYLES.bubbles,
   coplayHint:
