@@ -481,3 +481,28 @@ export function serveAngleFor(
   }
   return null;
 }
+
+/** The table's playing box (the walls the ball bounces off, the paddles' faces sit 46 inside x0 and x1) and the score row's height. */
+export interface CourtBox {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  scoreY: number;
+}
+
+/** The tallest table upright: about as tall as it is wide, so the ball crosses it as sideways instead of zigzagging up a long strip. */
+export const UPRIGHT_TABLE_H = 760;
+
+/**
+ * The table on a `w` × `h` view. Sideways it fills the view right of the Home and help column. Upright (768 wide) it runs
+ * nearly the whole width and sits in the middle of the screen, under Home and help and above the guide corner, with the
+ * score row just above it (chunk 31, docs/definitions/phone-portrait.md).
+ */
+export function courtBox(w: number, h: number, upright = false): CourtBox {
+  if (!upright) return { x0: 180, x1: w - 40, y0: 90, y1: h - 40, scoreY: 52 };
+  const room = { top: 250, bottom: h - 200 };
+  const tall = Math.min(UPRIGHT_TABLE_H, room.bottom - room.top);
+  const y0 = Math.round(Math.max(room.top, (h - tall) / 2));
+  return { x0: 100, x1: w - 40, y0, y1: y0 + tall, scoreY: y0 - 56 };
+}

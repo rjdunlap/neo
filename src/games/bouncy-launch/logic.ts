@@ -475,3 +475,31 @@ export function pullToTake(
       return pullFor(tickAt(targets[shot]));
   }
 }
+
+/* Where things stand, sideways and upright (chunk 31, docs/definitions/phone-portrait.md) ------------------------------ */
+
+/** A landing cloud's drawn width at full size (`padArt(PAD_W * padWidth)`), its number above it included. */
+export const PAD_W = 120;
+
+export interface LaunchLayout {
+  /** Where the pet rests on the spring. */
+  seat: { x: number; y: number };
+  /** The landing line: a landing at fraction f is at `x0 + f * (x1 - x0)`. */
+  strip: { x0: number; x1: number; y: number };
+  /** The round button that repeats the instruction, at the spring's foot (its tap circle is 68). */
+  replay: { x: number; y: number };
+}
+
+/**
+ * The spring and the landing line on a `w`-wide view whose grass starts at `groundY`. Sideways the spring stands at 210
+ * and the line runs from 380. Upright (768 wide) the spring moves left to 170 (a full pull still ends on the screen) and
+ * the line starts at 240, so five clouds sit 103 apart instead of 62 and each stays a whole target.
+ */
+export function launchLayout(w: number, h: number, groundY: number, upright = false): LaunchLayout {
+  const ground = groundY + 30;
+  const seat = { x: upright ? 170 : 210, y: ground - 150 };
+  const strip = upright ? { x0: 240, x1: w - 12, y: ground + 10 } : { x0: 380, x1: w - 80, y: ground + 10 };
+  // Upright on a short screen the spring's foot comes near the guide corner: the button stays above it.
+  const replay = { x: seat.x, y: upright ? Math.min(strip.y - 8, h - 170 - 70) : strip.y - 8 };
+  return { seat, strip, replay };
+}

@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/bounce-back; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `bounce-back` · **Land:** Bubble Beach · **Ages:** lap–school · **Challenge:** hands · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `bounce-back` · **Land:** Bubble Beach · **Ages:** lap–school · **Challenge:** hands · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** tracking, hand-eye, turn-taking, counting
 

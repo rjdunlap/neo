@@ -67,6 +67,8 @@ import {
   revealsPullRule,
   targets,
   type LaunchPlan,
+  launchLayout,
+  PAD_W,
 } from './logic';
 import { rangeFor } from '../../progress/difficulty';
 
@@ -495,7 +497,7 @@ class BouncyLaunch implements Game {
     for (let i = 0; i < cloudCount(this.plan); i++) {
       const pad = new Container();
       // Near or far's two big clouds are drawn to the strip's width in resize(), so each shows its whole window.
-      if (this.plan.mode !== 'nearfar') pad.addChild(padArt(120 * padW));
+      if (this.plan.mode !== 'nearfar') pad.addChild(padArt(PAD_W * padW));
       if (this.plan.mode === 'number' || this.plan.mode === 'predict' || this.plan.mode === 'between') {
         const n = label(String(i + 1), 46, ink);
         n.anchor.set(0.5);
@@ -736,10 +738,10 @@ class BouncyLaunch implements Game {
   resize(v: View) {
     this.view = v;
     this.backdrop.resize(v);
-    const ground = this.backdrop.groundY + 30;
-    this.seat = { x: 210, y: ground - 150 };
-    this.strip = { x0: 380, x1: v.w - 80, y: ground + 10 };
-    this.replay.position.set(this.seat.x, this.strip.y - 8);
+    const L = launchLayout(v.w, v.h, this.backdrop.groundY, !!v.upright);
+    this.seat = L.seat;
+    this.strip = L.strip;
+    this.replay.position.copyFrom(L.replay);
     this.pads.forEach((pad, i) => pad.position.set(this.landX(cloudAt(this.plan, i)), this.strip.y));
     this.meadowInput.hitArea = new Rectangle(0, 0, v.w, v.h);
     // From well above the landings down to the bottom edge, and a little past each end of the line.
@@ -1827,6 +1829,7 @@ export const bouncyLaunch: GameModule = {
   region: 'tinker-lab',
   challenge: 'hands',
   skills: ['cause-and-effect', 'measurement', 'numbers'],
+  upright: true,
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
   // Level 13, the flower meadow, is lap's easy opening: carried into an older band it starts that band's first level.

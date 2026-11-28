@@ -49,6 +49,7 @@ import {
   type BallKind,
   type BouncePlan,
   type Court,
+  courtBox,
 } from './logic';
 import { FONT } from '../../ui/text';
 import { rangeFor } from '../../progress/difficulty';
@@ -156,6 +157,8 @@ class BounceBack implements Game {
   private readonly touch = new Container();
   private readonly fingers = new Map<number, 'left' | 'right'>();
   private box = { x0: 0, x1: 0, y0: 0, y1: 0 };
+  /** The score dots' row, above the table. */
+  private scoreY = 52;
   private clock = 0;
   private wrongs = 0;
   private squish = 0;
@@ -427,7 +430,9 @@ class BounceBack implements Game {
   }
 
   resize(v: View) {
-    this.box = { x0: 180, x1: v.w - 40, y0: 90, y1: v.h - 40 };
+    const { scoreY, ...box } = courtBox(v.w, v.h, !!v.upright);
+    this.box = box;
+    this.scoreY = scoreY;
     const b = this.box;
     const t = this.table.clear();
     t.rect(0, 0, v.w, v.h).fill(this.court.ground);
@@ -897,7 +902,7 @@ class BounceBack implements Game {
         const mid = (b.x0 + b.x1) / 2;
         this.seq.forEach((z, i) => {
           const now = i === this.step;
-          g.circle(mid + (i - 1) * 56, 52, now ? 20 : 14)
+          g.circle(mid + (i - 1) * 56, this.scoreY, now ? 20 : 14)
             .fill({ color: ZONE_COLOR[ZONES[z]].fill, alpha: i < this.step ? 0.35 : 1 })
             .stroke({ width: now ? 6 : 4, color: now ? 0xffffff : ZONE_COLOR[ZONES[z]].line });
         });
@@ -911,10 +916,10 @@ class BounceBack implements Game {
         .stroke({ width: 5, color: swatch.blue.line });
       const mid = (b.x0 + b.x1) / 2;
       for (let i = 0; i < this.plan.goal; i++) {
-        g.circle(mid + 28 + i * 34, 52, 12)
+        g.circle(mid + 28 + i * 34, this.scoreY, 12)
           .fill(i < this.duel[0] ? swatch.blue.fill : 0xffffff)
           .stroke({ width: 4, color: swatch.blue.line });
-        g.circle(mid - 28 - i * 34, 52, 12)
+        g.circle(mid - 28 - i * 34, this.scoreY, 12)
           .fill(i < this.duel[1] ? swatch.pink.fill : 0xffffff)
           .stroke({ width: 4, color: swatch.pink.line });
       }
@@ -926,10 +931,10 @@ class BounceBack implements Game {
       for (let i = 0; i < this.plan.goal; i++) {
         const mine = i < this.done;
         const theirs = i < this.misses;
-        g.circle(mid + 28 + i * 34, 52, 12)
+        g.circle(mid + 28 + i * 34, this.scoreY, 12)
           .fill(mine ? swatch.blue.fill : 0xffffff)
           .stroke({ width: 4, color: swatch.blue.line });
-        g.circle(mid - 28 - i * 34, 52, 12)
+        g.circle(mid - 28 - i * 34, this.scoreY, 12)
           .fill(theirs ? swatch.pink.fill : 0xffffff)
           .stroke({ width: 4, color: swatch.pink.line });
       }
@@ -1013,6 +1018,7 @@ export const bounceBack: GameModule = {
   region: 'bubble-beach',
   challenge: 'hands',
   skills: ['tracking', 'hand-eye', 'turn-taking', 'counting'],
+  upright: true,
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
   entryLevels: [FOLLOW_LEVEL, PAT_LEVEL],

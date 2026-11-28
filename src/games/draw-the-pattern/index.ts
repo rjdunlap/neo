@@ -1585,6 +1585,7 @@ export const drawThePattern: GameModule = {
   region: 'treehouse',
   challenge: 'hands',
   skills: ['fine-motor', 'writing', 'patterns'],
+  upright: true,
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
   levels: (b) => rangeFor(LEVELS, b),
   entryLevels: [10],
