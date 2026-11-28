@@ -10,6 +10,11 @@ export const VOICE = {
     'One of each flower in every row, every column and every hedge box! Pick a flower packet, then tap an empty spot.',
   ],
   'rows.clash-box': ['There is already a {flower} in this hedge box. Try another flower!'],
+  'rows.pairs': [
+    'Two {first} and two {second} in every row and every column! Pick a flower packet, then tap an empty spot.',
+  ],
+  'rows.clash-pairs-row': ['This row already has two {flowers}. Try the other flower!'],
+  'rows.clash-pairs-col': ['This column already has two {flowers}. Try the other flower!'],
   'rows.hint-plant': ['Look at the glowing spot and the glowing packet. Plant that flower there!'],
   'rows.bloom': ['The flower bed is full! Beautiful!', 'Every flower is in the right place!'],
   'rows.bee': ['Plant one of each height in every row and column. Tap the gates to peek!'],

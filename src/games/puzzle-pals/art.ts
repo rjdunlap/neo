@@ -571,9 +571,13 @@ export function pictureThumb(seed: number, width: number): Container {
   const mask = new Graphics()
     .roundRect((-PICTURE_W * s) / 2, (-PICTURE_H * s) / 2, PICTURE_W * s, PICTURE_H * s, 14)
     .fill(0xffffff);
-  root.mask = mask;
+  // The rounded corners mask a holder, not the picture: the picture keeps its own mask, which drew as a blank white
+  // card over the whole picture once a second mask replaced it (the sticker and the map icon looked empty until 2026-11-28).
+  const holder = new Container();
+  holder.addChild(root);
+  holder.mask = mask;
   c.addChild(
-    root,
+    holder,
     mask,
     new Graphics()
       .roundRect((-PICTURE_W * s) / 2, (-PICTURE_H * s) / 2, PICTURE_W * s, PICTURE_H * s, 14)
