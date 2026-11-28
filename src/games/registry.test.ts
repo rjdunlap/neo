@@ -752,6 +752,7 @@ describe('game registry', () => {
       'village-vote',
       'water-road',
       'wave-ribbon',
+      'weather-wardrobe',
       'welcome-ways',
       'who-am-i',
       'word-code',
