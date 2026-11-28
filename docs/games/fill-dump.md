@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/fill-dump; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `fill-dump` · **Land:** Counting Cove · **Ages:** lap–pre-K · **Challenge:** numbers · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `fill-dump` · **Land:** Counting Cove · **Ages:** lap–pre-K · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** containment, counting, cause-effect, capacity
 

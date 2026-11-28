@@ -533,3 +533,17 @@ export function goldReachable(spots: PegSpot[], at: Place): boolean {
   const moved = spots.map((s, i): PegSpot => (i === spots.length - 1 ? { ...s, x: at.x, y: at.y } : s));
   return aimAt(worldOf(moved), moved.length - 1, 0, [CUP_MARGIN]) !== null;
 }
+
+/**
+ * The board's scale and top-left corner (chunk 31, docs/definitions/phone-portrait.md). Sideways, as always: right of
+ * Home's column. On an upright phone the board takes the width at full size, in the middle of the tall view and below
+ * Home's column.
+ */
+export function boardPlace(vw: number, vh: number, upright = false): { s: number; x: number; y: number } {
+  if (upright) {
+    const s = Math.min(1, (vw - 40) / BOARD.w, (vh - 440) / (BOARD.h + 30));
+    return { s, x: (vw - BOARD.w * s) / 2, y: Math.max(240, (vh - BOARD.h * s) / 2) };
+  }
+  const s = Math.min(1, (vh - 60) / (BOARD.h + 30), (vw - 220) / BOARD.w);
+  return { s, x: Math.max(180, (vw - BOARD.w * s) / 2), y: (vh - BOARD.h * s) / 2 + 10 };
+}
