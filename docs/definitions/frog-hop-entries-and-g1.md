@@ -119,6 +119,8 @@ Every new line goes under the game's `hop.` prefix, which is not a rendered pref
 
 **Tier.** New levels on an existing interaction: typecheck, rule tests, one browser play at 19 (one wrong frog, the glow), `fingerdemo` at 19.
 
+*Built 2026-11-28 on `claude/frog-hop-further-along` ([PR #2390](https://github.com/rjdunlap/neo/pull/2390)); see the [game page](../games/frog-hop.md) for what was built. The tap box is the pad's column grown 120 above the pad's centre (190 tall in all); the counting during the replay is said once per hop for both frogs together; the ask ends "the {a} frog or the {b} frog?", naming the two colours in a seeded order, which keeps it a slotted line on device speech (no rendered clip).*
+
 ## 20 G1 *Hops of a hundred* (grown-up)
 
 **Fun action and purpose.** Level 13 a place value up. The pads read 0, 100, 200 … 1000 and slide to keep the start and the landing in view (11 pads, the existing 9-pad window, as level 13 slides to 100). The sign shows `340 + 300`: the frog stands **between** pads at 340 (a small marker on the line under it, written "340"), and she taps where it lands. Where ten and a hundred more or less land (2.NBT.B.8, 2.NBT.A.2), for a grown-up who wants something quick and real to do alongside her.
