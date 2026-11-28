@@ -725,6 +725,7 @@ describe('game registry', () => {
       'second-chance-shed',
       'secret-code',
       'seed-travelers',
+      'seesaw-balance',
       'sense-detective',
       'shadow-play',
       'shape-buddies',
