@@ -359,6 +359,36 @@ export const inTurn = (round: OppRound, card: Card, placed: number) =>
 export const opposites = (a: Card, b: Card) =>
   !a.two && !b.two && !a.mid && !b.mid && a.concept === b.concept && a.side !== b.side;
 
+/** The same picture turned the other way: big bear to small bear, hot to cold. */
+export const turned = (c: Card): Card => ({ ...c, side: (1 - c.side) as 0 | 1 });
+
+/**
+ * The pet's lessons (docs/definitions/pet-lessons.md). Level 1 (lap, toddler: `show`) flips one big card, big bear to small
+ * bear. Level 3 (preschool, pre-K: `guided`), where finding an opposite starts: the bubble's big bear turns round and becomes
+ * the small bear on a card, then she finds cold for hot. Fixed boards, each built like a level-3 round: one opposite and
+ * two pictures from other families.
+ */
+export const LESSONS: readonly number[] = [1, 3];
+export const LESSON_ROUNDS = {
+  show: { ask: { concept: 'size', side: 0, who: 'bear' } as Card },
+  watch: {
+    ask: { concept: 'size', side: 0, who: 'bear' } as Card,
+    cards: [
+      { concept: 'temp', side: 1 },
+      { concept: 'size', side: 1, who: 'bear' },
+      { concept: 'lid', side: 0 },
+    ] as Card[],
+  },
+  together: {
+    ask: { concept: 'temp', side: 0 } as Card,
+    cards: [
+      { concept: 'sky', side: 1 },
+      { concept: 'mood', side: 0, who: 'cat' },
+      { concept: 'temp', side: 1 },
+    ] as Card[],
+  },
+};
+
 /**
  * Which card a capable child taps next, by its place in the round's cards, or null when the round is waiting. Switch: the
  * one card. Find and un: the card named. Opposite: the card that is the opposite of the one shown. Pairs: the first card not yet

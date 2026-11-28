@@ -64,4 +64,30 @@ export const VOICE = {
   'size.shade.wrong.dark': ["That one's lighter than the one still waiting. Find the darkest friend left."],
   'size.shade.wrong.light': ["That one's darker than the one still waiting. Find the lightest friend left."],
   'size.shade.yes': ['Darkest to lightest! Now the other way.'],
+  // The pet's lesson on a line (docs/definitions/pet-lessons.md): device speech until `sizelesson` is rendered.
+  'sizelesson.little': ['Little one first!'],
+  'sizelesson.bigger': ['Then a bigger one!'],
+  'sizelesson.big': ['Then the big one!'],
+  'sizelesson.parade': ['A size parade!'],
+  'sizelesson.watch': ['Watch me make a size parade!'],
+  'sizelesson.first': ['I look at all the friends and find the littlest one. It goes first.'],
+  'sizelesson.left': ['Now the littlest one left. This one!'],
+  'sizelesson.together': [
+    'Now you! Find the littlest friend still waiting, and drag it to the glowing spot.',
+  ],
+  'sizelesson.notyet': ['That one is bigger than a friend still waiting. Find the littlest one left!'],
+  'sizelesson.nudge': ['This friend is the littlest one left!', 'Try the glowing friend!'],
+  'sizelesson.yes': ['Yes! The littlest one left goes next.'],
+  'sizelesson.rest': ['And the rest, the same way!'],
+  'sizelesson.think': [
+    'Five friends at once looks hard, so I use a trick. I find the littlest one left and put it next. Then I do the same again with the friends still waiting.',
+  ],
+  'sizelesson.faded': ['Your turn for the next one. Which friend is the littlest one left?'],
+  'sizelesson.why': [
+    'Each friend is bigger than the one before it, because each time we took the littlest one left. So the whole line is in order.',
+  ],
+  'sizelesson.you': ['Now you try! The littlest one first, then the littlest one left, again and again.'],
+  'sizelesson.whyLeft': [
+    'That one is bigger than a friend still waiting. Take the littlest one left each time.',
+  ],
 } satisfies Record<string, string[]>;

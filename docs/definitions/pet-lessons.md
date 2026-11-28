@@ -13,11 +13,39 @@ Robert (2026-11-28): the games are good at practice but don't show how things wo
 - **Never scored.** A lesson counts no miss and no hint. A quiet board during "together" makes the next piece glow and the pet asks for it.
 - **See why.** After a miss, the game acts the reason out with the pieces (counting on from the first group, telling a take-away story back) before the usual glow from the second miss.
 
+## Different ages, different lessons
+
+Robert (2026-11-28): what works for one age band needs a different strategy for another. `lessonStyle(ctx.band)` (`src/app/lesson.ts`) names it, and a game scripts each style its lesson levels reach:
+
+| Style | Bands | Shape |
+| --- | --- | --- |
+| `show` | lap, toddler | One short playful demonstration by the pet (at most three short lines, a big reaction), then play. No together step, no numerals. The co-play tip asks the grown-up to do it with her, because a person beside her is what makes screen learning work at this age. |
+| `guided` | preschool, pre-K | Watch, together, her turn, with real things before symbols. |
+| `explain` | school | The pet thinks aloud about the strategy and why it works, and writes it in symbols; in the second example the pet starts and she finishes the last step (a faded example). See why names the strategy. |
+| `none` | grown-up | No lesson. |
+
 ## Duck Pond level 8 (built)
 
 Watch: three ducks swim in ("Look: 3 ducks swimming"), two more come, the pet counts them all, and the sign reads 3 + 2 = 5. Together: two and two more; she taps each duck, which is ringed and counted aloud, and the sign reads 2 + 2 = 4. Then "Now you try!" and the round's first story. See why (levels 8 and 9): on a wrong pad the first group bobs together, "First, 3 ducks. Then 2 more came. Count on!", and the pet counts on through the newcomers; a take-away story is told back, then the ducks left are counted.
 
 The `ducklesson.*` lines use device speech until they are rendered: add `ducklesson` to `PREFIXES` in `scripts/voice-clips/clips.mjs` and run `render.mjs` on the Mac.
+
+## Built lessons
+
+- Duck Pond 8 (adding makes more; guided for every band so far).
+- Clap the Syllables 2 (one clap per beat) and 5 (say it slowly, clap each part).
+- Rhyme Time 9, 1 and 2, where preschool, pre-K and school start (same sound at the end).
+- Opposites 1 (show a flip) and 3 (the other way round); a miss turns the wrong card to its own opposite.
+- Pattern Train 1 and 3 (read the train, find the part that repeats).
+- Inchworm 1 (worms laid end to end, no gaps or overlaps).
+- Lasso Loops 3 (loop fives, count jars by fives, then count on).
+- Picture Graph 1 (one block for each critter, so the taller bar has more).
+- Size Parade 17, 5 and 7 (line up by taking the littlest one left).
+- Monster Munch 3 (one for each) and 7 (share round and round).
+- Clock Tower 3 (half past is half a turn, and the short hand goes halfway).
+- Skipped: Word Monsters (its letter sounds are device speech nobody has checked, so a lesson would claim a phonics skill), Letter Trails (its firefly and hint already show each stroke).
+
+A game whose bands start on different levels can open its lesson only where the player's band starts (Rhyme Time's and Pattern Train's `opensBand`).
 
 ## Adding a lesson to a game
 
@@ -27,4 +55,4 @@ The `ducklesson.*` lines use device speech until they are rendered: add `duckles
 4. Add a "see why" for that level's misses: show the reason with the pieces, not only the answer.
 5. Test that the lesson's examples fit the level, and play it once on a phone-sized screen.
 
-Next candidates, one per idea: Pet Kitchen (sharing fairly), Seesaw Balance (heavier and lighter), Frog Hop (jumps on a number line), Clap Syllables, Rhyme Time, Sink or Float, Market Stall (paying with coins), Duck Pond level 10 (make ten).
+New lines go under their own `<game>lesson` prefix, outside `PREFIXES`; add the prefixes there when rendering clips.

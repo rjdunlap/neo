@@ -10,8 +10,10 @@ import type { View } from '../../engine/view';
 import { WigglyIcon } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { rangeFor } from '../../progress/difficulty';
+import { lessonStyle } from '../../app/lesson';
 import {
   LEVELS,
+  lessonTurns,
   askRank,
   BIG_LITTLE_ASKS,
   BOOT_COLORS,
@@ -144,6 +146,8 @@ interface Choice {
   placed: boolean;
   shade?: Swatch;
 }
+/** Seconds of a quiet ground in the lesson before the friend to place glows and the pet asks for it. */
+const LESSON_NUDGE = 6;
 class SizeParade implements Game {
   readonly plan;
   order: number[];
@@ -215,6 +219,16 @@ class SizeParade implements Game {
   /** Level 13: what a pair test means is said once a line, then the swap or the wiggle speaks for itself. */
   private readonly said = new Set<'stay' | 'swap'>();
   private targetW: number = TARGET.w;
+  /**
+   * The lesson on a line (docs/definitions/pet-lessons.md): `on` while it plays (no move is shown, nothing is counted), `queued`
+   * by "Show me how", `wait` while she places the lesson's friend (a quiet ground makes it glow).
+   */
+  private readonly lesson = {
+    on: false,
+    queued: false,
+    played: false,
+    wait: null as { done: () => void; idle: number } | null,
+  };
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
@@ -303,7 +317,9 @@ class SizeParade implements Game {
     this.deal();
   }
   start() {
-    this.instruction();
+    if (this.ctx.lesson && !this.ctx.demo && this.plan.mode === 'line' && !this.plan.shade)
+      void this.teachLine().then(() => this.instruction());
+    else this.instruction();
   }
   private instruction() {
     const ask = this.ask();
@@ -339,7 +355,7 @@ class SizeParade implements Game {
     return propSize(this.propKind(), friendHeight(this.fitting().step));
   }
   private groundTap() {
-    if (this.busy || this.done) return;
+    if (this.busy || this.done || this.lesson.on) return;
     // Level 16 (lap only): a touch anywhere is the move, so the sky and the ground grow the one friend as a touch on it does.
     if (this.plan.mode === 'cycle') {
       if (this.choices[0]) this.grow(this.choices[0]);
@@ -978,6 +994,7 @@ class SizeParade implements Game {
   }
   private choose(choice: Choice): boolean {
     if (this.busy || this.done || choice.placed) return false;
+    if (this.lesson.wait) return this.lessonChoose(choice);
     const ask = this.ask();
     if (choice.rank !== this.order[this.step]) {
       this.wrong++;
@@ -997,6 +1014,13 @@ class SizeParade implements Game {
         this.misses++;
         if (this.shadeSet)
           void this.ctx.say(this.lines === 0 ? 'size.shade.wrong.dark' : 'size.shade.wrong.light');
+        else if (
+          this.plan.mode === 'line' &&
+          this.plan.order === 'small' &&
+          lessonStyle(this.ctx.band) === 'explain'
+        )
+          // See why, at school age: the strategy has a name.
+          void this.ctx.say('sizelesson.whyLeft');
         else
           void this.ctx.say(
             ask === 'middle'
@@ -1022,14 +1046,7 @@ class SizeParade implements Game {
     this.ctx.pet.cheer();
     this.wrong = 0;
     if (this.plan.mode === 'line') {
-      choice.placed = true;
-      choice.drag!.enabled = false;
-      choice.node.visible = false;
-      const copy = friend(choice.step, this.animal, 1, choice.shade);
-      copy.scale.set(0.8);
-      this.slots[this.step].addChild(copy);
-      this.line.push({ node: copy, bell });
-      this.step++;
+      this.placeInLine(choice, bell);
       if (this.step < this.order.length) void this.ctx.say('size.next');
       else if (this.shadeSet && this.lines === 0) {
         // Darkest first is done: it marches off, and the same five come back to line up lightest first.
@@ -1076,6 +1093,148 @@ class SizeParade implements Game {
     this.drawGlow();
     return true;
   }
+  /** A friend takes the glowing spot: a copy stands on it, and the next spot glows. */
+  private placeInLine(choice: Choice, bell: number) {
+    choice.placed = true;
+    choice.drag!.enabled = false;
+    choice.node.visible = false;
+    const copy = friend(choice.step, this.animal, 1, choice.shade);
+    copy.scale.set(0.8);
+    this.slots[this.step].addChild(copy);
+    this.line.push({ node: copy, bell });
+    this.step++;
+  }
+
+  // ----- levels 17, 5 and 7: the pet's lesson on a line -----
+
+  /**
+   * The pause sheet's "Show me how": as soon as the ground is waiting for her. The friends already in line march off, the
+   * lesson plays on a fresh line, and then she gets a fresh line of her own.
+   */
+  showLesson() {
+    if (this.done || this.lesson.on || this.lesson.queued || this.plan.mode !== 'line' || this.plan.shade)
+      return;
+    this.lesson.queued = true;
+    void this.whenFree().then(async () => {
+      if (this.done || !this.lesson.queued) return;
+      this.busy = true;
+      if (this.line.length) {
+        this.march();
+        await this.ctx.tw.wait(2.4);
+      }
+      this.step = 0;
+      this.deal();
+      await this.teachLine();
+      this.instruction();
+    });
+  }
+
+  private async whenFree() {
+    while (this.busy) await this.ctx.tw.wait(0.2);
+  }
+
+  /**
+   * Lining up by size, on the round's own friends. Toddler (show): the pet lines up the little one and then the big one, and the
+   * line marches off with its bells. Preschool and pre-K (guided): the pet finds the littlest and puts it first, she finds the
+   * littlest one left, and the pet finishes. School (explain): the pet says its trick (take the littlest one left, again and
+   * again), lines up all but two, and she places the next. Then a fresh line is dealt for her. Nothing is counted.
+   */
+  private async teachLine() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    this.busy = true;
+    const style = lessonStyle(this.ctx.band);
+    const turns = lessonTurns(this.order.length, style);
+    await this.ctx.teach?.(true);
+    if (style === 'show') {
+      for (let k = 0; k < this.order.length; k++) {
+        const line =
+          k === 0
+            ? 'sizelesson.little'
+            : k === this.order.length - 1
+              ? 'sizelesson.big'
+              : 'sizelesson.bigger';
+        await Promise.all([this.ctx.say(line), this.petPlace()]);
+      }
+    } else {
+      await this.ctx.say(style === 'explain' ? 'sizelesson.think' : 'sizelesson.watch');
+      if (!turns.before) await this.ctx.say('sizelesson.first');
+      for (let k = 0; k < turns.before; k++) {
+        await this.ctx.say(k === 0 && style === 'guided' ? 'sizelesson.first' : 'sizelesson.left');
+        await this.petPlace();
+      }
+      await new Promise<void>((done) => {
+        lesson.wait = { done, idle: 0 };
+        this.busy = false;
+        this.drawGlow();
+        void this.ctx.instruct(style === 'explain' ? 'sizelesson.faded' : 'sizelesson.together');
+      });
+      lesson.wait = null;
+      this.busy = true;
+      this.wrong = 0;
+      this.drawGlow();
+      this.ctx.pet.cheer();
+      await this.ctx.say('sizelesson.yes');
+      if (this.step < this.order.length) await this.ctx.say('sizelesson.rest');
+      while (this.step < this.order.length) await this.petPlace(0.3);
+      if (style === 'explain') await this.ctx.say('sizelesson.why');
+    }
+    sfx.sparkle();
+    this.march();
+    await this.ctx.say('sizelesson.parade');
+    await this.ctx.tw.wait(1.6);
+    this.step = 0;
+    this.deal();
+    if (style !== 'show') await this.ctx.say('sizelesson.you');
+    await this.ctx.teach?.(false);
+    this.busy = false;
+    lesson.on = false;
+  }
+
+  /** The pet carries the next friend in size to the glowing spot. */
+  private async petPlace(seconds = 0.5) {
+    const c = this.choices.find((x) => x.rank === this.order[this.step] && !x.placed);
+    const slot = this.slots[this.step];
+    if (!c || !slot) return;
+    this.hop(c.node);
+    await this.ctx.tw.wait(0.25);
+    await this.ctx.tw.to(c.node, { x: slot.x, y: slot.y }, { duration: seconds });
+    sfx.bell(stepBell(c.step), 0.3);
+    this.placeInLine(c, stepBell(c.step));
+    this.drawGlow();
+    await this.ctx.tw.wait(0.2);
+  }
+
+  /** Her friend in the lesson: the littlest one left takes the spot; another goes home with the reason. Never a miss. */
+  private lessonChoose(choice: Choice): boolean {
+    const w = this.lesson.wait!;
+    w.idle = 0;
+    if (choice.rank !== this.order[this.step]) {
+      sfx.tick();
+      void this.ctx.say('sizelesson.notyet');
+      return false;
+    }
+    sfx.bell(stepBell(choice.step), 0.3);
+    this.placeInLine(choice, stepBell(choice.step));
+    this.busy = true;
+    w.done();
+    return true;
+  }
+
+  /** A quiet ground while she places the lesson's friend: the littlest one left glows and the pet asks for it. Never counted. */
+  private nudgeLesson(dt: number) {
+    const w = this.lesson.wait;
+    if (!w || this.busy) return;
+    w.idle += dt;
+    if (w.idle < LESSON_NUDGE) return;
+    w.idle = 0;
+    this.wrong = 2;
+    this.drawGlow();
+    void this.ctx.say('sizelesson.nudge');
+  }
+
   /** The finished line marches off in order, each friend setting off a beat after the last with its bell, so the line sounds like a scale. */
   private march() {
     this.line.forEach(({ node, bell }, i) => {
@@ -1448,7 +1607,7 @@ class SizeParade implements Game {
   }
 
   autotouch(): TouchIntent | null {
-    if (this.busy || this.done) return null;
+    if (this.busy || this.done || this.lesson.on) return null;
     if (this.plan.mode === 'cycle') {
       const c = this.choices[0];
       return c ? { tap: { on: c.node, y: -friendHeight(c.step, CYCLE_SCALE) / 2 } } : null;
@@ -1501,6 +1660,7 @@ class SizeParade implements Game {
     return this.plan.mode === 'line' ? { drag: body, to: { on: this.slots[this.step] } } : { tap: body };
   }
   update(dt: number) {
+    this.nudgeLesson(dt);
     if (this.pairs) {
       // The ribbon's tape runs from its end down to the feet beside it while it is pulled, and keeps its marked length once carried.
       const len =
@@ -1562,6 +1722,9 @@ export const sizeParade: GameModule = {
   levels: (b) => rangeFor(LEVELS, b),
   // Levels 16, 9, 17, 10, 11, 12, 13 and 15 have high IDs and sit in the order where they fit; 16 is the lap's one growing friend, 9 its big-or-little pair, 17 the first drag a toddler meets, 11 the props after the lines of three, 12, 13 and 15 the lines after the lines of five.
   entryLevels: [9, 16, 17],
+  // The first line each band meets (17 toddler and preschool, 5 preschool and pre-K, 7 pre-K and school): the pet shows lining
+  // up by size, the littlest one left each time (docs/definitions/pet-lessons.md).
+  lessons: [17, 5, 7],
   describeLevel: (l) => sizePlan(l).name,
   music: STYLES.hub,
   coplayHint: 'Use your hands to show {name} small and big, then compare the friends.',

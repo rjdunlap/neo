@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasLesson, opensWithLesson, type LessonAsk } from './lesson';
+import { hasLesson, lessonStyle, opensWithLesson, type LessonAsk } from './lesson';
 
 const ask = (over: Partial<LessonAsk> = {}): LessonAsk => ({
   lessons: [8],
@@ -36,5 +36,16 @@ describe('opensWithLesson', () => {
     expect(hasLesson([8], 8)).toBe(true);
     expect(hasLesson([8], 9)).toBe(false);
     expect(hasLesson(undefined, 8)).toBe(false);
+  });
+});
+
+describe('lessonStyle', () => {
+  it('shows the youngest, guides preschool and pre-K, explains to school age, and leaves grown-ups alone', () => {
+    expect(lessonStyle('lap')).toBe('show');
+    expect(lessonStyle('toddler')).toBe('show');
+    expect(lessonStyle('preschool')).toBe('guided');
+    expect(lessonStyle('prek')).toBe('guided');
+    expect(lessonStyle('school')).toBe('explain');
+    expect(lessonStyle('grownup')).toBe('none');
   });
 });

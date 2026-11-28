@@ -58,4 +58,19 @@ export const VOICE = {
   'munch.hm': ['Hm?'],
   'munch.left-no': ['Let us count the {kind} on the tray together.'],
   'munch.done': ['What a feast!'],
+  // The pet's lessons at levels 3 and 7 (docs/definitions/pet-lessons.md): device speech until `munchlesson` is rendered.
+  'munchlesson.each': ['One for you, and one for you!'],
+  'munchlesson.everyone': ['Everyone has one! Yum!'],
+  'munchlesson.watch': ['Watch me share! One for you, one for you, round and round.'],
+  'munchlesson.again': ['And again: one more for each!'],
+  'munchlesson.together': ['Now you! Give one more to each monster.'],
+  'munchlesson.fewer': ['I have more than my friend! Give it to a monster with fewer.'],
+  'munchlesson.nudge': ['This monster is waiting for one!', 'Give one to the glowing monster!'],
+  'munchlesson.fair': ['The tray is empty, and every monster has {n}. Fair!'],
+  'munchlesson.you': ['Now you try! One for each monster, round and round.'],
+  'munchlesson.think': [
+    'Sharing fairly means every monster gets the same. My trick: one for each monster, round and round, until the tray is empty. Each round keeps them the same.',
+  ],
+  'munchlesson.faded': ['I gave out the first rounds. You give the last round: one more for each monster!'],
+  'munchlesson.why': ['{total} {kind} shared by {m} monsters is {n} each.'],
 } satisfies Record<string, string[]>;

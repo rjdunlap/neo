@@ -10,6 +10,7 @@ import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import type { LineVars } from '../../audio/voice';
 import type { LineId } from '../../content/voice-script';
+import { lessonStyle } from '../../app/lesson';
 import { rangeFor } from '../../progress/difficulty';
 import { label } from '../../ui/text';
 import { tile, WigglyIcon } from '../shared';
@@ -21,6 +22,7 @@ import {
   hintSpans,
   hopTicks,
   isRuler,
+  LESSON_MEASURES,
   longerShorter,
   makeMeasures,
   measureTouch,
@@ -45,6 +47,8 @@ export const THING_WORDS: Record<Thing, string> = {
   paintbrush: 'paintbrush',
   feather: 'feather',
 };
+/** Seconds of a quiet board in the lesson's together step before the next worm glows and the pet asks for it. */
+const LESSON_NUDGE = 6;
 /** The long jump's two jumpers, top track first. */
 const JUMPERS = ['Bunny', 'Duck'] as const;
 
@@ -241,6 +245,16 @@ class Inchworm implements Game {
   private readonly chalk = new Container();
   /** Longer than the ruler: the short ruler she lays twice (its origin is its middle, so a grab does not lurch it). */
   private slider: { node: Container; drag: DragHandle } | null = null;
+  /**
+   * Level 1's lesson (docs/definitions/pet-lessons.md): `on` while it plays (no move is shown or counted), `queued` by "Show me
+   * how", `wait` while she lays the lesson's worms (a quiet board makes the next worm glow).
+   */
+  private readonly lesson = {
+    on: false,
+    queued: false,
+    played: false,
+    wait: null as { done: () => void; idle: number; glow: boolean } | null,
+  };
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
@@ -308,6 +322,7 @@ class Inchworm implements Game {
   update(dt: number) {
     this.clock += dt;
     const g = this.glow.clear();
+    if (this.lesson.on) return this.nudgeLesson(dt, g);
     if (!this.hinting || this.busy) return;
     const pulse = 6 + 2 * Math.sin(this.clock * 5);
     if (this.plan.mode === 'slide') {
@@ -362,7 +377,7 @@ class Inchworm implements Game {
   }
 
   autotouch(): TouchIntent | null {
-    if (this.busy || this.finished || this.unasked || !this.m) return null;
+    if (this.busy || this.finished || this.unasked || this.lesson.on || !this.m) return null;
     const move = measureTouch(
       this.m,
       this.plan.mode,
@@ -410,29 +425,19 @@ class Inchworm implements Game {
   private async next(after?: Promise<void>) {
     this.dropAsk();
     this.busy = true;
+    if (this.lessonDue()) {
+      this.clearBoard();
+      await this.teachMeasuring();
+    }
     this.index++;
     this.wrongs = 0;
     this.hinting = false;
     if (this.index >= this.measures.length) return void this.finale();
-    for (const r of this.rows.splice(0)) r.node.destroy({ children: true });
-    this.placed.removeChildren().forEach((c) => c.destroy({ children: true }));
-    this.chalk.removeChildren().forEach((c) => c.destroy({ children: true }));
-    this.overlay = null;
-    this.hopper?.destroy({ children: true });
-    this.hopper = null;
-    this.clearSlider();
-    this.clearPads();
+    this.clearBoard();
     const m = this.m;
     const v = this.view;
-    const add = (thing: Thing, length: number, y: number, start = 0, size = 1) => {
-      const node = new Container();
-      const jumper = m.jump ? this.rows.length : undefined;
-      node.addChild(
-        jumper === undefined ? thingArt(thing, length * size, this.u) : jumpArt(jumper, length, this.u),
-      );
-      this.ctx.stage.addChildAt(node, this.ctx.stage.getChildIndex(this.placed));
-      this.rows.push({ thing, length, start, y, worms: 0, size, node, jumper });
-    };
+    const add = (thing: Thing, length: number, y: number, start = 0, size = 1) =>
+      this.addRow(thing, length, y, start, size, !!m.jump);
     if (this.plan.mode === 'units') {
       // The same stick twice: big worms on the top copy, then little worms on the faded one below.
       add(m.thing, m.length, rowY(v, 'units', 0), 0, UNIT_SIZE[0]);
@@ -463,6 +468,165 @@ class Inchworm implements Game {
     void after.then(() => {
       if (gen === this.askGen) this.askNow();
     });
+  }
+
+  private clearBoard() {
+    for (const r of this.rows.splice(0)) r.node.destroy({ children: true });
+    this.placed.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.chalk.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.overlay = null;
+    this.hopper?.destroy({ children: true });
+    this.hopper = null;
+    this.clearSlider();
+    this.clearPads();
+  }
+
+  private addRow(thing: Thing, length: number, y: number, start = 0, size = 1, jump = false): Row {
+    const node = new Container();
+    const jumper = jump ? this.rows.length : undefined;
+    node.addChild(
+      jumper === undefined ? thingArt(thing, length * size, this.u) : jumpArt(jumper, length, this.u),
+    );
+    this.ctx.stage.addChildAt(node, this.ctx.stage.getChildIndex(this.placed));
+    const row: Row = { thing, length, start, y, worms: 0, size, node, jumper };
+    this.rows.push(row);
+    return row;
+  }
+
+  // ----- level 1: the pet's lesson -----
+
+  /** The lesson opens level 1's first measure, and the next measure after "Show me how". */
+  private lessonDue(): boolean {
+    if (this.plan.mode !== 'lay' || this.ctx.demo) return false;
+    return this.lesson.queued || (this.index === -1 && !!this.ctx.lesson && !this.lesson.played);
+  }
+
+  /**
+   * The pause sheet's "Show me how": at once if the board is waiting for her (the thing she was measuring comes back after
+   * it, empty again), otherwise before the next thing. Never during a lesson.
+   */
+  showLesson() {
+    if (this.finished || this.lesson.on || this.plan.mode !== 'lay') return;
+    this.lesson.queued = true;
+    if (this.busy) return;
+    this.index--;
+    void this.next();
+  }
+
+  /**
+   * The pet steps forward and measures on the real board with the game's own worms. Pre-K (guided): it lays worms nose to
+   * tail along a leaf, counting, then she lays them along a stick while it counts (watch, together). School (explain): it says
+   * why worms laid end to end with no gaps or overlaps measure, writes the count at the leaf's end, then starts a pencil and
+   * she lays the last worm (a faded example). Nothing in it is a miss or a hint; a quiet board makes the next worm glow.
+   */
+  private async teachMeasuring() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    this.busy = true;
+    const explain = lessonStyle(this.ctx.band) === 'explain';
+    const { watch, together, faded } = LESSON_MEASURES;
+    await this.ctx.teach?.(true);
+
+    let row = this.lessonRow(watch.thing, watch.length);
+    await this.ctx.say(explain ? 'wormlesson.think' : 'wormlesson.watch', { what: THING_WORDS[watch.thing] });
+    for (let k = 0; k < watch.length; k++) await this.petLay(row);
+    if (explain) this.writeCount(row);
+    await this.ctx.say(explain ? 'wormlesson.why' : 'wormlesson.long', {
+      what: THING_WORDS[watch.thing],
+      n: watch.length,
+    });
+    await this.ctx.tw.wait(0.4);
+
+    const second = explain ? faded : together;
+    this.clearBoard();
+    row = this.lessonRow(second.thing, second.length);
+    const what = THING_WORDS[second.thing];
+    if (explain) {
+      await this.ctx.say('wormlesson.start', { what });
+      for (let k = 0; k < second.length - 1; k++) await this.petLay(row);
+      await this.herLay('wormlesson.last', { what });
+      this.writeCount(row);
+      await this.ctx.say('wormlesson.done', { what, n: second.length });
+    } else {
+      await this.herLay('wormlesson.together', { what });
+      await this.ctx.say('wormlesson.yes', { what, n: second.length });
+    }
+    this.ctx.pet.cheer();
+    sfx.sparkle();
+    await this.ctx.tw.wait(0.4);
+    this.clearBoard();
+    await this.ctx.say('wormlesson.you');
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+  }
+
+  private lessonRow(thing: Thing, length: number): Row {
+    const row = this.addRow(thing, length, rowY(this.view, this.plan.mode, 0));
+    this.fillBucket();
+    return row;
+  }
+
+  /** The pet lays the bucket's first worm at the row's next place, end to end, and counts it. */
+  private async petLay(r: Row) {
+    const item = this.bucket.shift();
+    if (!item) return;
+    item.drag.destroy();
+    this.placed.addChild(item.node);
+    await this.ctx.tw.to(
+      item.node,
+      { x: this.slotX(r), y: r.y - 30 },
+      { duration: 0.45, ease: ease.outQuad },
+    );
+    r.worms++;
+    sfx.pop(3 + r.worms);
+    this.fillBucket();
+    await this.ctx.say('count', { n: r.worms });
+  }
+
+  /** She lays the lesson row's remaining worms (each drop counts aloud, as in play); resolves when it is full. */
+  private async herLay(line: LineId, vars: LineVars) {
+    await new Promise<void>((done) => {
+      this.lesson.wait = { done, idle: 0, glow: false };
+      this.busy = false;
+      void this.ctx.instruct(line, vars);
+    });
+    this.lesson.wait = null;
+    this.busy = true;
+    await this.ctx.tw.wait(0.6);
+  }
+
+  /** A quiet lesson board: the next worm and its place glow, and the pet asks for it. Never counted. */
+  private nudgeLesson(dt: number, g: Graphics) {
+    const w = this.lesson.wait;
+    const r = this.rows[0];
+    if (!w || !r) return;
+    if (w.glow) {
+      const pulse = 6 + 2 * Math.sin(this.clock * 5);
+      const worm = this.bucket.find((b) => !b.drag.dragging);
+      if (worm)
+        g.roundRect(worm.node.x - 60, worm.node.y - 34, 120, 68, 20).stroke({
+          width: pulse,
+          color: swatch.yellow.fill,
+        });
+      g.roundRect(this.slotX(r) - U / 2, r.y - 64, U, 68, 16).stroke({
+        width: pulse,
+        color: swatch.yellow.fill,
+      });
+    }
+    w.idle += dt;
+    if (w.idle < LESSON_NUDGE) return;
+    w.idle = 0;
+    w.glow = true;
+    void this.ctx.say('wormlesson.nudge', { what: THING_WORDS[r.thing] });
+  }
+
+  /** Explain: the count, written at the end of the measured row. */
+  private writeCount(r: Row) {
+    const n = label(String(r.worms), 46, ink);
+    n.position.set(this.x0() + (r.start + r.length * r.size) * this.u + 36, r.y - 30);
+    this.placed.addChild(n);
   }
 
   /** The measure's instruction. */
@@ -767,7 +931,10 @@ class Inchworm implements Game {
       node.hitArea = new Rectangle(-hit.w / 2, -hit.h / 2, hit.w, hit.h);
       const item = { node, drag: null as unknown as DragHandle };
       item.drag = draggable(node, this.ctx.tw, {
-        onPick: () => sfx.tick(),
+        onPick: () => {
+          sfx.tick();
+          if (this.lesson.wait) this.lesson.wait.idle = 0;
+        },
         onDrop: (x, y) => this.drop(item, x, y),
       });
       this.bucket.push(item);
@@ -790,6 +957,8 @@ class Inchworm implements Game {
     if (!row || row.d > 80 || x < this.x0() - 60) return false;
     // Big and little worms: a drop near an unfinished row goes to the row being measured (a near miss on the faded one is fine).
     const r = this.plan.mode === 'units' && row.r.worms < row.r.length ? this.active()! : row.r;
+    // A lesson row is done as soon as it is full, so a worm that would hang off just goes home: never a miss.
+    if (this.lesson.on && r.worms >= r.length) return false;
     if (r.worms >= r.length) {
       // One worm too many: it would hang off the end.
       this.misses++;
@@ -817,7 +986,16 @@ class Inchworm implements Game {
     const counted = this.ctx.say('count', { n: r.worms });
     if (this.plan.mode === 'units' && r.worms >= r.length) this.rowDone(r, counted);
     this.fillBucket();
-    if (this.rows.every((x) => x.worms >= x.length)) void this.measured(counted);
+    const full = this.rows.every((x) => x.worms >= x.length);
+    const wait = this.lesson.wait;
+    if (wait) {
+      wait.idle = 0;
+      wait.glow = false;
+      if (full) {
+        this.busy = true;
+        void counted.then(wait.done);
+      }
+    } else if (full) void this.measured(counted);
     return true;
   }
 
@@ -1007,6 +1185,8 @@ export const inchworm: GameModule = {
   challenge: 'numbers',
   skills: ['measuring', 'length', 'units', 'comparing'],
   bands: ['prek', 'school'],
+  // Level 1 is where measuring starts: the pet shows worms laid end to end, no gaps or overlaps (docs/definitions/pet-lessons.md).
+  lessons: [1],
   upright: true,
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
