@@ -9,14 +9,14 @@ import { draggable, type DragHandle } from '../../engine/drag';
 import { onTap } from '../../engine/input';
 import { Rng } from '../../engine/random';
 import { ease } from '../../engine/tween';
-import { spread, type View } from '../../engine/view';
+import type { View } from '../../engine/view';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
   LEVELS,
   BOX_FRONT,
   CORNERS,
   cornerClass,
-  FLOOR_AT,
+  floorFor,
   boxTopFor,
   clueKinds,
   dealHoles,
@@ -40,6 +40,9 @@ import {
   TAP_HOLD,
   LAP_SCALE,
   type TurnKind,
+  PIECE_R,
+  pieceHit,
+  pieceHomes,
   type HoleSpec,
   type Size,
   type SorterPlan,
@@ -64,7 +67,6 @@ const SHAPE_COLOR: Record<ShapeKind, ColorName> = {
 /** The one colour of a round where colour no longer helps: the rainbow, less the floor's orange. */
 const ONE_COLOR: ColorName[] = ['red', 'yellow', 'green', 'teal', 'blue', 'purple', 'pink'];
 
-const PIECE_R = 48;
 const line = (color: number, width = 6) => ({ width, color, join: 'round' as const, cap: 'round' as const });
 
 function drawPiece(kind: ShapeKind, color: ColorName, scale = 1): Graphics {
@@ -315,7 +317,7 @@ class ShapeSorter implements Game {
       const view = new Container();
       view.addChild(drawPiece(kind, this.plan.sameColor ? one : SHAPE_COLOR[kind], scale));
       // However small it is drawn, the piece is at least 112 units to touch.
-      view.hitArea = new Circle(0, 0, Math.max(56, PIECE_R * scale + 8));
+      view.hitArea = new Circle(0, 0, pieceHit(scale));
       if (this.plan.tilt) view.rotation = ctx.rng.range(-0.7, 0.7);
       if (this.plan.turning) view.rotation = turnStart(ctx.rng, kind as TurnKind);
       const piece: Piece = {
@@ -396,14 +398,14 @@ class ShapeSorter implements Game {
   resize(v: View) {
     this.bg.width = v.w;
     this.bg.height = v.h;
-    const floorY = v.h * FLOOR_AT;
+    const floorY = floorFor(v.h, v.upright);
     this.floor
       .clear()
       .rect(0, floorY, v.w, v.h - floorY)
       .fill(0xe3b583);
     for (let y = floorY + 40; y < v.h; y += 46)
       this.floor.moveTo(0, y).lineTo(v.w, y).stroke({ width: 3, color: 0xcf9f6c });
-    const boxTop = boxTopFor(v.h, this.box.lidH);
+    const boxTop = boxTopFor(v.h, this.box.lidH, v.upright);
     this.box.position.set(v.w / 2, boxTop);
 
     if (this.plan.lap) {
@@ -416,14 +418,16 @@ class ShapeSorter implements Game {
       }
       return;
     }
-    // Waiting pieces sit on the floor, in one row or two.
+    // Waiting pieces sit on the floor, in one row or two (more on an upright phone, stacked up the deep floor).
     const waiting = this.pieces.filter((p) => !p.drag.dragging);
-    const rows = waiting.length > 6 ? 2 : 1;
-    const perRow = Math.ceil(waiting.length / rows);
+    const homes = pieceHomes(
+      v.w,
+      v.h,
+      waiting.map((p) => pieceHit(p.scale)),
+      !!v.upright,
+    );
     waiting.forEach((p, i) => {
-      const row = Math.floor(i / perRow);
-      const xs = spread(Math.min(perRow, waiting.length - row * perRow), 150, v.w - 40, 130);
-      p.drag.home = { x: xs[i % perRow], y: rows === 1 ? v.h - 100 : v.h - 170 + row * 108 };
+      p.drag.home = homes[i];
       p.view.position.set(p.drag.home.x, p.drag.home.y);
     });
   }
@@ -779,6 +783,7 @@ export const shapeSorter: GameModule = {
   challenge: 'space',
   skills: ['shapes', 'fine-motor', 'spatial'],
   bands: ['lap', 'toddler', 'preschool', 'prek'],
+  upright: true,
   entryLevels: [9],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => {

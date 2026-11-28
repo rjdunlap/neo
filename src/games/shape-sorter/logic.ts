@@ -1,5 +1,6 @@
 import { MORE_SHAPES, SHAPES, type ShapeKind } from '../../art/shapes';
 import type { Rng } from '../../engine/random';
+import { spread } from '../../engine/view';
 import type { Band } from '../../progress/bands';
 import type { BandLevels } from '../../progress/difficulty';
 
@@ -317,13 +318,60 @@ export function holeLayout(plan: SorterPlan, specs: readonly HoleSpec[]) {
 /** One in three swallows (the second, fifth, eighth…) earns a spoken fact, where the plan has them. */
 export const factDue = (plan: SorterPlan, placed: number) => !!plan.facts && placed % 3 === 2;
 
+/** A piece's drawn radius at scale 1. */
+export const PIECE_R = 48;
+/** However small a piece is drawn, it is at least 112 units to touch. */
+export const pieceHit = (scale: number) => Math.max(56, PIECE_R * scale + 8);
+
+/**
+ * Where the waiting pieces sit on the floor, given each one's touch radius (chunk 31, docs/definitions/phone-portrait.md).
+ * Sideways, as always: one row of up to six along the bottom, or two. On an upright phone the floor is narrow and deep,
+ * so up to four sit in a row, rows stacked up from the bottom, each spaced for the largest piece so none overlaps another.
+ */
+export function pieceHomes(
+  vw: number,
+  vh: number,
+  hitR: readonly number[],
+  upright = false,
+): { x: number; y: number }[] {
+  const n = hitR.length;
+  if (!upright) {
+    const rows = n > 6 ? 2 : 1;
+    const perRow = Math.ceil(n / rows);
+    return hitR.map((_, i) => {
+      const row = Math.floor(i / perRow);
+      const xs = spread(Math.min(perRow, n - row * perRow), 150, vw - 40, 130);
+      return { x: xs[i % perRow], y: rows === 1 ? vh - 100 : vh - 170 + row * 108 };
+    });
+  }
+  const r = Math.max(56, ...hitR);
+  const left = 150 + r;
+  const right = vw - 12 - r;
+  const step = 2 * r + 12;
+  const perRow = Math.max(1, Math.min(4, Math.floor((right - left) / step) + 1));
+  const rows = Math.ceil(n / perRow);
+  // Balanced rows (seven pieces sit four and three), the fuller row at the back.
+  const per = Math.ceil(n / rows);
+  return hitR.map((_, i) => {
+    const row = Math.floor(i / per);
+    const inRow = Math.min(per, n - row * per);
+    const xs = spread(inRow, left - step / 2, right + step / 2, step);
+    return { x: xs[i % per], y: vh - 30 - r - (rows - 1 - row) * (2 * r + 24) };
+  });
+}
+
 /** The box's front hangs this far below the lid's bottom edge (the lid overlaps the front by 10). */
 export const BOX_FRONT = 110;
 /** The floor starts this far down the view. */
 export const FLOOR_AT = 0.66;
+/** On an upright phone the floor starts lower, so the box stands nearer the rows of pieces below it. */
+export const FLOOR_AT_UPRIGHT = 0.7;
+/** The floor's top edge on a view `viewH` tall. */
+export const floorFor = (viewH: number, upright = false) => viewH * (upright ? FLOOR_AT_UPRIGHT : FLOOR_AT);
 
 /** Where the box's lid starts: standing on the floor, but never higher than 40 units from the top. */
-export const boxTopFor = (viewH: number, lidH: number) => Math.max(40, viewH * FLOOR_AT - lidH - BOX_FRONT);
+export const boxTopFor = (viewH: number, lidH: number, upright = false) =>
+  Math.max(40, floorFor(viewH, upright) - lidH - BOX_FRONT);
 
 /** The hole a piece was dropped on: the nearest one within reach, or none. */
 export function holeAt<H extends { x: number; y: number }>(

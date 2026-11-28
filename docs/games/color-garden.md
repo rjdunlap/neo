@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/color-garden; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `color-garden` · **Land:** Rainbow Meadow · **Ages:** lap–pre-K · **Challenge:** noticing · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `color-garden` · **Land:** Rainbow Meadow · **Ages:** lap–pre-K · **Challenge:** noticing · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** colors, sorting, fine-motor
 
