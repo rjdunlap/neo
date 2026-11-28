@@ -1,4 +1,5 @@
 import { rangeFor } from '../../progress/difficulty';
+import { lessonStyle, type LessonStyle } from '../../app/lesson';
 import { Container, Graphics, Rectangle } from 'pixi.js';
 import { swatch } from '../../art/palette';
 import { STYLES } from '../../audio/music';
@@ -30,7 +31,9 @@ import {
   GUESSES,
   LAP_LEVEL,
   LEVELS,
+  MAKE_LESSON,
   MakeRound,
+  MELT_LESSONS,
   meltPlan,
   melts,
   predictFor,
@@ -38,6 +41,7 @@ import {
   requestsFor,
   sayAfter,
   sortFor,
+  SORT_LESSON,
   SortRound,
   step,
   SUBSTANCES,
@@ -50,6 +54,7 @@ import {
   type Bin,
   type Guess,
   type Plan,
+  type Request,
   type State,
   type Substance,
   type TableLayout,
@@ -72,6 +77,8 @@ interface Thing {
 
 /** Seconds of rest at level 1 before the pet taps the tool she has not tried, so the first round always finishes. */
 const REST_BEFORE_HELP = 14;
+/** Seconds of quiet while the pet waits for her step in a lesson before the right tool or bin glows. */
+const LESSON_NUDGE = 7;
 
 class MeltFreeze implements Game {
   readonly plan: Plan;
@@ -129,6 +136,16 @@ class MeltFreeze implements Game {
   private glowOn: Tool | null = null;
   askForHint?: () => void;
   hintLabel?: string;
+  /**
+   * The pet's lesson at levels 3 and 7 (`MELT_LESSONS`): `played` once it has opened the level, `queued` when "Show me
+   * how" asks for it (it plays once the table is still), and `want`, her step while the pet waits for it.
+   */
+  readonly lesson: {
+    played: boolean;
+    queued: boolean;
+    on: boolean;
+    want: { tool?: Tool; bin?: Bin; idle: number; done: () => void } | null;
+  } = { played: false, queued: false, on: false, want: null };
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
@@ -254,6 +271,7 @@ class MeltFreeze implements Game {
   }
 
   start() {
+    if (this.lessonDue()) return void this.playLesson();
     if (this.plan.mode === 'tap') void this.ctx.instruct('meltfreeze.instruct.tap');
     else if (this.plan.mode === 'watch') void this.ctx.instruct('meltfreeze.instruct.watch');
     else if (this.plan.mode === 'turn') void this.ctx.instruct('meltfreeze.instruct.both');
@@ -335,6 +353,7 @@ class MeltFreeze implements Game {
   /** A tool is pressed: brightens at once, then every thing on the table takes one step. */
   private useTool(tool: Tool) {
     if (this.finished) return;
+    if (this.lesson.on) return this.lessonTool(tool);
     // Touch-down feedback at once, even while the table is still changing; the step itself waits for a still table.
     this.pulse[tool] = 1;
     if (this.plan.mode === 'predict' && !this.predict?.guess && !this.busy) {
@@ -474,8 +493,7 @@ class MeltFreeze implements Game {
 
   // Level 3: make it… ------------------------------------------------------------------------
 
-  private showCard() {
-    const r = this.round!.request;
+  private showCard(r: Request = this.round!.request) {
     this.cardArt?.destroy({ children: true });
     this.cardArt = targetArt(r.thing, r.to === 'melted');
     this.cardArt.y = -20;
@@ -556,7 +574,7 @@ class MeltFreeze implements Game {
 
   /** Show a hint, from the pause sheet: the right tool glows and the clue is spoken; one counted hint per request. */
   private hint() {
-    if (this.finished || !this.round || this.round.finished) return;
+    if (this.finished || this.lesson.on || !this.round || this.round.finished) return;
     if (this.unasked) this.askRequest();
     const { hint } = this.round.ask();
     this.hints = this.round.hints;
@@ -755,6 +773,7 @@ class MeltFreeze implements Game {
   private async fileTap(bin: Bin) {
     const r = this.sort!;
     if (this.finished || r.finished) return;
+    if (this.lesson.on) return this.lessonBin(bin);
     // Touch-down feedback at once, even while the table is still changing.
     this.binPulse[bin] = 1;
     sfx.pluck(bin === 'back' ? 4 : 7);
@@ -856,6 +875,224 @@ class MeltFreeze implements Game {
   private setBinGlow(bin: Bin | null) {
     this.glowBin = bin;
     this.drawGlow();
+  }
+
+  // The pet's lesson (levels 3 and 7) ------------------------------------------------------------
+
+  private lessonDue(): boolean {
+    if (this.plan.mode !== 'make' && this.plan.mode !== 'sort') return false;
+    if (this.lesson.on || this.finished) return false;
+    return this.lesson.queued || (!!this.ctx.lesson && !this.lesson.played);
+  }
+
+  /** The pause sheet's "Show me how": the lesson plays as soon as the table is still. Never during a lesson. */
+  showLesson() {
+    if (this.finished || this.lesson.on || this.lesson.queued) return;
+    if (this.plan.mode !== 'make' && this.plan.mode !== 'sort') return;
+    this.lesson.queued = true;
+  }
+
+  /** The lesson, then the round's own question for the thing back on the table. */
+  private async playLesson() {
+    await this.teach();
+    if (this.finished) return;
+    if (this.round) this.askRequest();
+    else if (this.sort) void this.askSort();
+  }
+
+  /**
+   * The pet steps forward and works the change out loud on the real table with things of its own; the round's thing
+   * leaves and comes back as it arrived after. Nothing in it is a miss or a hint, and `busy` keeps the ghost finger off.
+   */
+  private async teach() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    this.busy = true;
+    this.setGlow(null);
+    this.setBinGlow(null);
+    const filed = { back: this.filed.back.length, stuck: this.filed.stuck.length };
+    this.card.visible = false;
+    await this.ctx.teach?.(true);
+    const style = lessonStyle(this.ctx.band);
+    if (this.plan.mode === 'make') await this.teachMake(style);
+    else await this.teachSort(style);
+    this.setGlow(null);
+    this.setBinGlow(null);
+    // The bins keep only what she files herself.
+    for (const bin of BINS)
+      while (this.filed[bin].length > filed[bin]) {
+        this.filed[bin].pop();
+        this.bins[bin].removeChildAt(this.bins[bin].children.length - 1).destroy({ children: true });
+      }
+    if (this.round) {
+      this.round.state = this.round.request.from;
+      this.card.visible = true;
+      this.showCard();
+      await this.arrive(this.round.request.thing, this.round.request.from);
+    } else if (this.sort) {
+      this.sort.reset();
+      await this.arrive(this.sort.thing, this.sort.state);
+    }
+    await this.ctx.teach?.(false);
+    this.busy = false;
+    lesson.on = false;
+  }
+
+  /**
+   * Level 3. `show` (toddler): the sun melts an ice cube and the snowflake makes it hard again, then her turn. `guided`
+   * (preschool): the card asks for melted butter and the pet reasons to the sun out loud; then the card asks for hard
+   * chocolate and she picks the cool tool with the pet.
+   */
+  private async teachMake(style: LessonStyle) {
+    if (style === 'show') {
+      const t = await this.arrive(MAKE_LESSON.show.thing, 'solid');
+      await this.ctx.say('meltlesson.show-sun');
+      await this.petTool('sun');
+      await this.change(t, 'melted');
+      await this.ctx.say('meltlesson.show-snow');
+      await this.petTool('snow');
+      await this.change(t, 'solid');
+      this.ctx.pet.cheer();
+      sfx.sparkle();
+      await this.ctx.say('meltlesson.show-you');
+      return;
+    }
+    const { watch, together } = MAKE_LESSON;
+    await this.ctx.say('meltlesson.watch');
+    let t = await this.arrive(watch.thing, watch.from);
+    this.card.visible = true;
+    this.showCard(watch);
+    await this.ctx.say('meltlesson.think-melt');
+    await this.petTool(toolFor(watch));
+    await this.change(t, watch.to);
+    this.ctx.pet.cheer();
+    await this.ctx.say('meltlesson.like-card');
+    t = await this.arrive(together.thing, together.from);
+    this.showCard(together);
+    void this.ctx.instruct('meltlesson.together');
+    await this.herStep({ tool: toolFor(together) });
+    await this.change(t, together.to);
+    this.ctx.pet.cheer();
+    sfx.sparkle();
+    await this.ctx.say('meltlesson.yes');
+    await this.ctx.say('meltlesson.you');
+  }
+
+  /**
+   * Level 7. The pet tests a puddle with the snowflake (it goes hard again, so it can go back) and files it; then a thing
+   * changed for good arrives, the pet tests it (it stays changed) and she files it. `guided` (pre-K): ice, then toast, and
+   * she picks the bin. `explain` (school): the pet first says how to tell ("I try to change it back"), uses chocolate and
+   * a popped kernel, and stops before the last word so she finishes it.
+   */
+  private async teachSort(style: LessonStyle) {
+    const explain = style === 'explain';
+    const pick = explain ? SORT_LESSON.explain : SORT_LESSON.guided;
+    let t = await this.arrive(pick.back, arrivesAs(pick.back));
+    if (explain) {
+      await this.ctx.say('meltlesson.sort-think');
+      await this.ctx.say('meltlesson.sort-chocolate');
+    } else await this.ctx.say('meltlesson.sort-watch');
+    await this.petTool('snow');
+    await this.change(t, 'solid');
+    await this.ctx.say('meltlesson.sort-back');
+    this.setBinGlow('back');
+    await this.ctx.tw.wait(0.3);
+    this.setBinGlow(null);
+    await this.land(t, pick.back, 'back');
+    t = await this.arrive(pick.stuck, 'cooked');
+    await this.ctx.say(pick.stuck === 'kernel' ? 'meltfreeze.sort.popped' : 'meltfreeze.sort.toast');
+    await this.ctx.say('meltlesson.sort-test');
+    await this.runTest(t);
+    void this.ctx.instruct(explain ? 'meltlesson.sort-finish' : 'meltlesson.sort-together');
+    await this.herStep({ bin: binFor(pick.stuck) });
+    await this.land(t, pick.stuck, binFor(pick.stuck));
+    this.ctx.pet.cheer();
+    sfx.sparkle();
+    await this.ctx.say(explain ? 'meltlesson.sort-why' : 'meltfreeze.sort.stuck');
+    await this.ctx.say('meltlesson.sort-you');
+  }
+
+  /** The thing on the table slides off and a new one slides in, as between the round's own things. */
+  private async arrive(id: Substance, state: State): Promise<Thing> {
+    const old = this.things[0];
+    if (old?.node.visible)
+      await this.ctx.tw.to(old.node, { x: -200, alpha: 0 }, { duration: 0.35, ease: ease.inQuad });
+    this.show([id], state);
+    const t = this.things[0];
+    t.node.x = this.view.w + 120;
+    await this.ctx.tw.to(t.node, { x: this.layout.spots[0].x }, { duration: 0.45, ease: ease.outBack });
+    this.place();
+    return t;
+  }
+
+  private async change(t: Thing, to: State) {
+    t.state = to;
+    if (to === 'melted') await this.melt(t);
+    else await this.freeze(t);
+  }
+
+  /** The pet presses a tool, so she sees which one makes the change. */
+  private async petTool(tool: Tool) {
+    this.setGlow(tool);
+    this.pulse[tool] = 1;
+    if (tool === 'sun') sfx.pop(7);
+    else sfx.pluck(11);
+    await this.ctx.tw.wait(0.45);
+    this.setGlow(null);
+  }
+
+  /** Her step in the lesson: the tool or the bin the pet asked for. */
+  private herStep(want: { tool?: Tool; bin?: Bin }): Promise<void> {
+    return new Promise((done) => {
+      this.lesson.want = { ...want, idle: 0, done };
+    });
+  }
+
+  /** A tool tapped while the pet teaches: the one it asked for does the step; the other gets the reason, never counted. */
+  private lessonTool(tool: Tool) {
+    this.pulse[tool] = 1;
+    const w = this.lesson.want;
+    if (!w?.tool) return void sfx.tick();
+    w.idle = 0;
+    if (tool === w.tool) {
+      sfx.pluck(11);
+      this.lesson.want = null;
+      this.setGlow(null);
+      return w.done();
+    }
+    sfx.tick();
+    this.setGlow(w.tool);
+    void this.ctx.say('meltlesson.not-sun');
+  }
+
+  /** A bin tapped while the pet teaches: the right one files it; the other says why, never counted. */
+  private lessonBin(bin: Bin) {
+    this.binPulse[bin] = 1;
+    sfx.pluck(bin === 'back' ? 4 : 7);
+    const w = this.lesson.want;
+    if (!w?.bin) return;
+    w.idle = 0;
+    if (bin === w.bin) {
+      this.lesson.want = null;
+      this.setBinGlow(null);
+      return w.done();
+    }
+    this.setBinGlow(w.bin);
+    void this.ctx.say('meltlesson.sort-not');
+  }
+
+  /** A quiet table while the pet waits for her: the tool or bin it asked for glows and it asks again. Never counted. */
+  private nudgeLesson(dt: number) {
+    const w = this.lesson.want;
+    if (!w) return;
+    w.idle += dt;
+    if (w.idle < LESSON_NUDGE) return;
+    w.idle = 0;
+    if (w.tool) this.setGlow(w.tool);
+    if (w.bin) this.setBinGlow(w.bin);
+    void this.ctx.say('meltlesson.nudge');
   }
 
   // Round end and the pause sheet --------------------------------------------------------------
@@ -999,6 +1236,8 @@ class MeltFreeze implements Game {
 
   update(dt: number) {
     this.clock += dt;
+    if (this.lesson.queued && !this.busy && !this.lesson.on && !this.finished) void this.playLesson();
+    this.nudgeLesson(dt);
     this.glow.alpha = 0.6 + 0.4 * Math.sin(this.clock * 4);
     for (const tool of ['sun', 'snow'] as const) {
       const b = tool === 'sun' ? this.sunButton : this.snowButton;
@@ -1070,6 +1309,8 @@ export const meltFreeze: GameModule = {
   },
   hubIcon: () => new WigglyIcon(iconArt()),
   touchDemo: true,
+  // Level 3 is where she first picks the tool for a change, level 7 where she first asks if a change can go back.
+  lessons: [...MELT_LESSONS],
   sticker: (seed) => iconArt(seed),
   create: (ctx) => new MeltFreeze(ctx),
 };

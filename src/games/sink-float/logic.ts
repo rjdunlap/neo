@@ -125,6 +125,37 @@ export const sinkPlan = (level: number): SinkPlan => {
 };
 
 /**
+ * The pet's lessons (docs/definitions/pet-lessons.md). Level 3 is where she first guesses before a test, and level 9 is where
+ * size first stops deciding it; each lesson opens the level with the pet predicting, trying and saying what happened.
+ * - Level 3 (toddler `show`, preschool `guided`): `show` drops one floater and one sinker; `watch` is the pet's own guess
+ *   with its reason, and `together` the thing she guesses with the pet.
+ * - Level 9 (pre-K `guided`, school `explain`): two pairs of one stuff at two sizes, kept apart from the round's `PAIRS`
+ *   so the lesson never spoils one of her own guesses.
+ */
+export const SINK_LESSONS = [3, 9] as const;
+export const GUESS_LESSON = {
+  show: ['duck', 'rock'],
+  watch: { thing: 'rock', line: 'sinklesson.why-rock' },
+  together: { thing: 'ball', line: 'sinklesson.why-ball' },
+} as const satisfies {
+  show: readonly [Thing, Thing];
+  watch: { thing: Thing; line: LineId };
+  together: { thing: Thing; line: LineId };
+};
+export interface LessonPair {
+  thing: Thing;
+  /** The big and the little one's scales. */
+  big: number;
+  small: number;
+  /** The stuff's rule, said after the little one is tested. */
+  line: LineId;
+}
+export const PAIR_LESSON = {
+  watch: { thing: 'key', big: 1.5, small: 0.7, line: 'sinklesson.pair-metal' },
+  together: { thing: 'apple', big: 1.5, small: 0.7, line: 'sinklesson.pair-apple' },
+} as const satisfies Record<'watch' | 'together', LessonPair>;
+
+/**
  * Big and small (level 9): two things of one stuff at two sizes. The big one is shown going in; she guesses the small one.
  * Size never changes it. The small members are kept out of `THINGS` so the seeded pools of levels 1 to 6 and the journal
  * stay as they were. `size` is the scale each is drawn at.

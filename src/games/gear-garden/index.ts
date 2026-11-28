@@ -10,6 +10,7 @@ import { Rng } from '../../engine/random';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import { rangeFor } from '../../progress/difficulty';
+import { lessonStyle } from '../../app/lesson';
 import { WigglyIcon } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
@@ -33,7 +34,10 @@ import {
   FLOWER_COLORS,
   FLOWERS,
   gapOf,
+  GEAR_LESSON,
+  GEAR_LESSONS,
   GearTally,
+  lessonSpec,
   gearLayout,
   helpFor,
   inputOf,
@@ -48,8 +52,12 @@ import {
   type MachineSpec,
   type Plan,
   type Rect,
+  type Role,
   type Step,
 } from './logic';
+
+/** Seconds of quiet while the pet waits for her turn of the handle before the handle glows and it asks again. */
+const LESSON_NUDGE = 7;
 
 /** Seconds one quarter turn takes. */
 const TURN_TIME = 0.3;
@@ -102,6 +110,30 @@ class GearGarden implements Game {
   private flower: Container | null = null;
   private visitor: Critter | null = null;
   private press = { x: 0, y: 0, travel: 0, on: false };
+  /**
+   * The pet's lesson at level 3 (`GEAR_LESSONS`): `played` once it has opened the level, `queued` when "Show me how" asks
+   * for it, the whole machine on the board while it teaches, `turned` waiting for a quarter turn to finish, and `hers`
+   * while it waits for her to turn the handle (with the quiet time before the handle glows).
+   */
+  readonly lesson: {
+    played: boolean;
+    queued: boolean;
+    on: boolean;
+    spec: MachineSpec | null;
+    turned: (() => void) | null;
+    hers: boolean;
+    idle: number;
+    glowing: boolean;
+  } = {
+    played: false,
+    queued: false,
+    on: false,
+    spec: null,
+    turned: null,
+    hers: false,
+    idle: 0,
+    glowing: false,
+  };
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
@@ -129,6 +161,7 @@ class GearGarden implements Game {
   }
 
   start() {
+    if (this.plan.level === 3 && this.ctx.lesson && !this.lesson.played) return void this.playLesson();
     this.openStep();
     void this.ctx.instruct(
       this.plan.level === 1
@@ -173,6 +206,7 @@ class GearGarden implements Game {
 
   /** Level 3's two machines, open one first. */
   private get specs(): { open: MachineSpec | null; other: MachineSpec | null } {
+    if (this.lesson.spec) return { open: this.lesson.spec, other: null };
     const s = this.step;
     if (s.kind === 'one') return { open: s.machine, other: null };
     if (!this.opened) return { open: null, other: null };
@@ -418,6 +452,7 @@ class GearGarden implements Game {
 
   /** A tap on the face or Turn-back: the handle presses in now, the turn plays (or waits for the one in progress). */
   pressTurn(dir: 1 | -1, e?: FederatedPointerEvent) {
+    if (this.lesson.on) return this.lessonPress(dir);
     if (this.finished || this.busy || !this.machine || this.machine.bloomed) {
       // Lap's level: a touch while a flower blooms (or the garden waves) still rings, and nothing is counted.
       if (this.plan.anywhere && e) this.heldTouch(e);
@@ -491,6 +526,18 @@ class GearGarden implements Game {
     this.glow.clear();
     const m = this.machine;
     const l = this.layoutNow;
+    if (this.lesson.hers) {
+      this.lesson.idle += dt;
+      if (this.lesson.idle >= LESSON_NUDGE) {
+        this.lesson.idle = 0;
+        this.lesson.glowing = true;
+        void this.ctx.say('gearlesson.nudge');
+      }
+      if (this.lesson.glowing && this.handle)
+        this.glow
+          .circle(this.handle.x, this.handle.y, (l?.r ?? 60) * (1.2 + 0.06 * Math.sin(this.clock * 5)))
+          .stroke({ width: 8, color: swatch.yellow.fill });
+    }
     if (this.tally.glowing && m && l && !m.looseIn && !this.finished) {
       const at = toScreen(l, m.spec.board.sockets[gapOf(m.spec.board)]);
       this.glow
@@ -502,6 +549,7 @@ class GearGarden implements Game {
 
   /** A quarter turn has finished: arrows, sounds, the accounting, a bloom or the next queued turn. */
   private turned(a: Anim) {
+    if (this.lesson.on) return this.lessonTurned(a);
     const m = this.machine!;
     const l = this.layoutNow!;
     const board = m.spec.board;
@@ -688,6 +736,141 @@ class GearGarden implements Game {
     });
   }
 
+  // ----- level 3: the pet's lesson -----
+
+  /**
+   * The pause sheet's "Show me how": at once when the board is still (the machine in play comes back as it was after),
+   * otherwise as soon as the turn, gear or bloom in progress has finished. Never during a lesson.
+   */
+  showLesson() {
+    if (this.finished || this.lesson.on || this.lesson.queued || this.plan.level !== 3) return;
+    this.lesson.queued = true;
+    void this.whenStill().then(() => {
+      if (this.alive && !this.finished && this.lesson.queued) void this.teach();
+    });
+  }
+
+  private async whenStill() {
+    while (this.alive && (this.busy || this.anim || this.drag?.dragging)) await this.ctx.tw.wait(0.2);
+  }
+
+  /** The lesson, then the round as it starts. */
+  private async playLesson() {
+    await this.teach();
+    if (!this.alive || this.finished) return;
+    this.openStep();
+    void this.ctx.instruct('gears.instruct.choose');
+  }
+
+  /**
+   * The pet steps forward and turns whole machines of its own on the real board, with an arrow on every gear (blue one
+   * way, orange the other), so she sees each touching gear go the other way. `guided` (pre-K): two gears, then she turns
+   * three and the pet reads the arrows ("this way, that way, this way"). `explain` (school): the pet says why (each gear
+   * pushes the next the other way), turns two and three, then starts four and she turns it to finish. Nothing counts.
+   */
+  private async teach() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    this.busy = true;
+    const saved = { machine: this.machine, opened: this.opened };
+    await this.ctx.teach?.(true);
+    if (!this.alive) return;
+    if (lessonStyle(this.ctx.band) === 'explain') {
+      await this.ctx.say('gearlesson.think');
+      this.lessonBoard(GEAR_LESSON.two);
+      await this.petTurn();
+      await this.ctx.say('gearlesson.why');
+      this.lessonBoard(GEAR_LESSON.three);
+      await this.petTurn();
+      await this.ctx.say('gearlesson.three-why');
+      this.lessonBoard(GEAR_LESSON.four);
+      void this.ctx.instruct('gearlesson.finish');
+      await this.herTurn();
+      this.ctx.pet.cheer();
+      await this.ctx.say('gearlesson.four');
+    } else {
+      await this.ctx.say('gearlesson.watch');
+      this.lessonBoard(GEAR_LESSON.two);
+      await this.petTurn();
+      await this.ctx.say('gearlesson.two');
+      this.lessonBoard(GEAR_LESSON.three);
+      void this.ctx.instruct('gearlesson.together');
+      await this.herTurn();
+      this.ctx.pet.cheer();
+      sfx.sparkle();
+      await this.ctx.say('gearlesson.three');
+    }
+    await this.ctx.say('gearlesson.you');
+    if (!this.alive) return;
+    lesson.spec = null;
+    this.machine = saved.machine;
+    this.opened = saved.opened;
+    this.build();
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+    this.settled();
+  }
+
+  /** A whole machine of the pet's own on the board. */
+  private lessonBoard(roles: readonly Role[]) {
+    this.lesson.spec = lessonSpec(roles);
+    this.machine = new Machine(this.lesson.spec);
+    sfx.whoosh();
+    this.build();
+  }
+
+  /** The pet turns the handle a quarter turn; resolves when the gears stop. */
+  private petTurn(): Promise<void> {
+    return new Promise((done) => {
+      this.lesson.turned = done;
+      if (this.handle) this.handle.scale.set(0.9);
+      this.turn(1);
+    });
+  }
+
+  /** The pet waits for her to turn the handle (a tap on the machine or on Turn-back). */
+  private herTurn(): Promise<void> {
+    return new Promise((done) => {
+      this.lesson.turned = done;
+      this.lesson.hers = true;
+      this.lesson.idle = 0;
+      this.lesson.glowing = false;
+    });
+  }
+
+  /** A tap on the machine while the pet teaches: it turns only when the pet has asked her to. */
+  private lessonPress(dir: 1 | -1) {
+    if (!this.lesson.hers || this.anim || !this.machine) return;
+    this.lesson.hers = false;
+    this.lesson.glowing = false;
+    if (this.handle) this.handle.scale.set(0.9);
+    this.turn(dir);
+  }
+
+  /** A lesson's quarter turn has finished: an arrow on every gear shows its way, and nothing is counted. */
+  private lessonTurned(a: Anim) {
+    const m = this.machine;
+    const l = this.layoutNow;
+    if (m && l)
+      m.spec.board.sockets.forEach((s, i) => {
+        if (!a.delta[i]) return;
+        const arrow = arrowArt(
+          l.r,
+          a.delta[i] > 0 ? 1 : -1,
+          a.delta[i] > 0 ? swatch.blue.line : swatch.orange.line,
+        );
+        arrow.position.copyFrom(toScreen(l, s));
+        this.arrows.addChild(arrow);
+      });
+    sfx.bell(5);
+    const done = this.lesson.turned;
+    this.lesson.turned = null;
+    // A beat to see the arrows before the pet says what they mean.
+    void this.ctx.tw.wait(0.8).then(() => done?.());
+  }
+
   /** The pause sheet's Show a hint: one hint per machine; before a choice, both panels wiggle and nothing counts. */
   askForHint() {
     if (this.finished || this.busy || this.drag?.dragging) return;
@@ -708,7 +891,7 @@ class GearGarden implements Game {
 
   /** Start again: the same round from its first machine, hints kept. */
   restart() {
-    if (this.finished) return;
+    if (this.finished || this.lesson.on) return;
     this.clearVisitor();
     this.busy = false;
     this.backShown = false;
@@ -803,6 +986,8 @@ export const gearGarden: GameModule = {
   offScreen: 'Look for something at home that turns, and watch which way it goes.',
   hubIcon: () => new GearIcon(),
   touchDemo: true,
+  // Level 3 is where the flower's way first depends on the gears: the pet shows touching gears turning opposite ways.
+  lessons: [...GEAR_LESSONS],
   sticker,
   create: (ctx) => new GearGarden(ctx),
 };
