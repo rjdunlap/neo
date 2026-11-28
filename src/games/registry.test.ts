@@ -754,6 +754,7 @@ describe('game registry', () => {
       'tangram-town',
       'teddy-doctor',
       'thought-bubbles',
+      'tide-line',
       'tide-tables',
       'tile-pairs',
       'timeline-trail',

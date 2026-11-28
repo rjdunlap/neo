@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/tide-line; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `tide-line` · **Land:** Bubble Beach · **Ages:** lap–school · **Challenge:** noticing · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `tide-line` · **Land:** Bubble Beach · **Ages:** lap–school · **Challenge:** noticing · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** science, patterns, prediction
 
