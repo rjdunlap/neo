@@ -24,7 +24,7 @@
 | 7 | Match numbers 1–8 to dots |
 | 8 | Match both shape and color |
 | 9 | Match uppercase and lowercase letters |
-| 10 | Match number words one–ten to numerals |
+| 10 | Match five number words from one–ten to numerals |
 | 11 | Match fraction pictures to names |
 | 12 | Same time: match hour and half-hour clocks |
 | 13 | Same total: two groups of dots and the number they make |
@@ -43,6 +43,8 @@ Picture levels 1–5 draw a seeded family of shapes, eight island friends (inclu
 **Challenge course (`The Card Tables`, `course.ts`, 2026-11-27).** Four frozen tables in `src/games/memory-match/course.ts` (version 1; three, four, six and eight picture pairs, pictures named by id so a pool change cannot alter a table), par `[8, 12, 18, 24]` (total 62) from `solverFlips`, the same remembering player that `autoplay()` and the how-to ghost use (a lucky player can beat it, so the screens say par, `reference: true`). Every card turned over is a flip and is saved at once through `progress()`; pressing the card already turned is free. Two known mismatches in a row glow the partner and mark the run assisted. `routes: true` replays each table with `autoplay()`. Played on the couch through the puzzle shelf at level 5.
 
 **Upright (2026-11-17).** A pure `boardLayout` centres the grid on the whole width below the corner buttons and above the pet, with cards up to 170 units (about 116 before); sideways layouts are unchanged. Layout test: `src/games/upright-batch-7.test.ts`. **Since 2026-11-27** an upright board of six or fewer cards goes two across with cards up to 300 units, so a phone's six-card boards (levels 2, 11, 12 and 13) fill three rows rather than one short strip; on a 390×844 phone a card is about 150 CSS pixels instead of about 86.
+
+**Number words (level 10, 2026-11-28).** Each round draws five distinct pairs from one through ten with the seeded RNG, then shuffles their ten cards. Each pair has a written word and its numeral, and both cards say the same word. The shorter board gives the words more room and keeps all ten targets at least 100 logical units in the tested upright, captioned and sideways layouts. The saved level ID and school order stay the same.
 
 **Same total (level 13, 2026-11-27).** Three pairs, school, placed after Same time in the order [8, 12, 13, 9, 10, 11]. `selectSums` picks three distinct totals from 2–10 and splits each into two groups of 1–5 dots with the seeded RNG (every total and all 25 ordered splits are reachable). One card shows the two groups either side of a centre line, teal left and orange right on every card so color never gives a pair away; its partner shows the total as a numeral. No plus sign or equation appears: the parts are always pictured. A groups card names its groups ("two and three"), a number card its number. A match says "Two and three make five. A pair!"; a groups card turned with the wrong number says "Two and three make five, not seven", and two groups cards name both totals, whether exploring or a known miss (only the known miss boings and counts). The hint after two known misses counts across both groups aloud ("one, two, three, four, five") before pointing to the glowing partner; the glow itself is unchanged and the counting is spoken, not drawn on the cards. Accounting, replay and the remembering bot are unchanged.
 

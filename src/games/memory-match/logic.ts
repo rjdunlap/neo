@@ -16,7 +16,7 @@ export const PLANS = [
   { pairs: 8, mode: 'numbers', name: 'Match numbers 1–8 to dots' },
   { pairs: 8, mode: 'attributes', name: 'Match both shape and color' },
   { pairs: 8, mode: 'letters', name: 'Match uppercase and lowercase letters' },
-  { pairs: 10, mode: 'number-words', name: 'Match number words one–ten to numerals' },
+  { pairs: 5, mode: 'number-words', name: 'Match five number words from one–ten to numerals' },
   { pairs: 3, mode: 'fractions', name: 'Match fraction pictures to names' },
   { pairs: 3, mode: 'clocks', name: 'Same time: match hour and half-hour clocks' },
   { pairs: 3, mode: 'totals', name: 'Same total: two groups of dots and the number they make' },
@@ -279,13 +279,26 @@ export function selectFractionSquares(rng: Rng): FractionSquare[] {
     };
   });
 }
-export function makeDeck(pairs: number, rng: Rng): MemoryCard[] {
+function dealPairs(ids: readonly number[], rng: Rng): MemoryCard[] {
   return rng.shuffle(
-    Array.from({ length: pairs }, (_, pair) => [
+    ids.flatMap((pair) => [
       { pair, side: 0 as const },
       { pair, side: 1 as const },
-    ]).flat(),
+    ]),
   );
+}
+
+export function makeDeck(pairs: number, rng: Rng): MemoryCard[] {
+  return dealPairs(
+    Array.from({ length: pairs }, (_, pair) => pair),
+    rng,
+  );
+}
+
+/** Level 10 samples identities without replacement, then deals their word and numeral cards together. */
+export function makeNumberWordDeck(rng: Rng): MemoryCard[] {
+  const ids = rng.shuffle(NUMBER_WORDS.map((_, index) => index)).slice(0, PLANS[9].pairs);
+  return dealPairs(ids, rng);
 }
 
 /** Only penalize a choice when the matching card was already known. */

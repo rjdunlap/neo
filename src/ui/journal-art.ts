@@ -21,6 +21,8 @@ import { diceJournalPicture } from '../games/spinner-fair/art';
 import { swingJournalPicture } from '../games/swing-pals';
 import { jellyJournalPicture } from '../games/jelly-drums/jelly';
 import { paintJournalPicture } from '../games/paint-mixer/art';
+import { mixJournalPicture } from '../games/rainbow-fingers/art';
+import type { JournalMix } from '../games/rainbow-fingers/logic';
 import type { ShelfColour } from '../games/paint-mixer/logic';
 import type { KitchenDiscovery } from '../games/pet-kitchen/logic';
 import { thingArt } from '../games/sink-float/art';
@@ -68,6 +70,8 @@ export function entryPicture(entry: JournalEntry): Container {
       return jellyJournalPicture(entry.key);
     case 'stir-see':
       return stirJournalPicture(entry.key as StirDiscovery);
+    case 'rainbow-fingers':
+      return mixJournalPicture(entry.key as JournalMix);
   }
 }
 
