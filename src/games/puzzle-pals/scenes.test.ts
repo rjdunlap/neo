@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { pictureScene } from './art';
+import { Container, Graphics } from 'pixi.js';
+import { pictureScene, pictureThumb } from './art';
 import { PICTURE_H, PICTURE_W, PUZZLE_PLANS, pictureBox, type PuzzlePlan } from './logic';
 import { cellFeatures, SCENES, STICKER_SCENES, stickerScene } from './scenes';
 
@@ -110,5 +111,24 @@ describe('Puzzle Pals scenes', () => {
       a.root.destroy({ children: true });
       b.root.destroy({ children: true });
     }
+  });
+});
+
+describe('Puzzle Pals thumbnails', () => {
+  it("keep the picture's own mask a mask, so it never draws as a white card over the picture", () => {
+    const thumb = pictureThumb(2, 190);
+    // The picture is the drawing whose last child is its own mask (`pictureScene`).
+    let picture: Container | null = null;
+    const walk = (n: Container) => {
+      if (!picture && n.children.length > 3 && n.children.at(-1) instanceof Graphics) picture = n;
+      for (const k of n.children) walk(k as Container);
+    };
+    walk(thumb);
+    expect(picture).not.toBeNull();
+    const p = picture as unknown as Container;
+    expect(p.mask).toBe(p.children.at(-1));
+    // The rounded corners are a second, separate mask.
+    expect(p.parent?.mask).toBeInstanceOf(Graphics);
+    expect(p.parent?.mask).not.toBe(p.mask);
   });
 });
