@@ -628,6 +628,7 @@ describe('game registry', () => {
       'fence-the-field',
       'ferry-jam',
       'fill-dump',
+      'fluffy-salon',
       'food-web-workshop',
       'forecast-detective',
       'fossil-dig',
