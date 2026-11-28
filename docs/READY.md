@@ -61,6 +61,8 @@ From the 2026-11-23 reconciliation of the dives' slice lists (each checked again
 
 (Refilled into Next ten 2026-11-26; `frog-hop` level 18, Define Duck Pond and the `market-stall` bakery stall moved there 2026-11-28 (the bakery built the same day, [PR #2400](https://github.com/rjdunlap/neo/pull/2400), with `market-stall` *Is it enough?* and G1 *Odd coins* moved after it); `stamp-studio` *The pet tells it back*, `frog-hop` level 19 and, after it, level 20 moved there the same day; `story-steps` level 0b moved there the same day.)
 
+Refilled into Next ten again 2026-11-28 (710–750) when every Queued slice shared a game with an open pull request: `memory-match` level 10's five-pair board, `rainbow-fingers`' journal source and then *Two pots*, the `block-tower` level 8 definition and `letter-trails` level 18, each checked against `LEVELS` on `origin/main`, the open pull requests and its dive's *Decided 2026-10-23* note ([entry](verification/2026-11-28-refill-next-ten-from-the-dives-second-pass.md)).
+
 Refilled 2026-11-27 from the dives' slice lists, each checked against the game's `LEVELS` table on `origin/main` and the open PRs (`day-by-day` level 8 moved to Next ten 2026-11-27; `clock-tower` level 11 and `letter-trails` level 16 moved there the same day):
 
 
