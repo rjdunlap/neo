@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/letter-trails; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `letter-trails` · **Land:** Story Grove · **Ages:** preschool–school · **Challenge:** words · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `letter-trails` · **Land:** Story Grove · **Ages:** preschool–school · **Challenge:** words · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** letters, fine-motor, writing
 

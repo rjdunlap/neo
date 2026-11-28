@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/sea-lift; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `sea-lift` · **Land:** Bubble Beach · **Ages:** school · **Challenge:** numbers · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `sea-lift` · **Land:** Bubble Beach · **Ages:** school · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** negative-numbers, number-line, counting-back, ordering, distance, opposites
 
