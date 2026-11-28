@@ -152,6 +152,15 @@ export interface Graph {
   counts: number[];
 }
 
+/**
+ * The pet's lesson at level 1 (docs/definitions/pet-lessons.md): a fixed small meadow, the same every time and within the
+ * level (two kinds, at most `max` each, different counts so one bar is taller). The pet builds the first bar; she builds the
+ * second (pre-K), or adds its last block after the pet starts it (school). Its meadow is placed with its own seed, so the
+ * round's graphs are what they would have been without it.
+ */
+export const LESSON_GRAPH: Graph = { kinds: ['duck', 'pig'], counts: [3, 2] };
+export const LESSON_SEED = 7;
+
 export type Question =
   | { ask: 'most' | 'fewest'; answer: number }
   | { ask: 'more'; a: number; b: number; answer: number }
