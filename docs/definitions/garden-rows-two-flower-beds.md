@@ -1,6 +1,6 @@
 # Garden Rows level 12 — Two-flower beds
 
-Defined 2026-11-28 for [dive slice 5](../deep-dives/garden-rows.md#build-slices-in-order). This is one school touch level in the existing Puzzle Peaks game (`garden-rows`), and it comes from the IDEAS row *Two-flower beds* (Takuzu, Binairo, LinkedIn's Tango) at 4×4. Append ID 12. Give school the window 3–12 and the order `[3, 4, 5, 6, 7, 8, 9, 11, 12]`. It goes after the bee, not between 9 and 11, so the existing steps and any level she has reached stay as they are. Pre-K stays 1–3, and preschool still opens at 10 (`order [10, 1]`). Couch play is not part of this slice: the couch range stays 3–6.
+Defined 2026-11-28 for [dive slice 5](../deep-dives/garden-rows.md#build-slices-in-order). **Built 2026-11-28** ([game page](../games/garden-rows.md)); upright, `gardenLayout` puts the two packets in a column beside the bed rather than below it, as for levels 3–9, and the person check below stays with the parked child checks. This is one school touch level in the existing Puzzle Peaks game (`garden-rows`), and it comes from the IDEAS row *Two-flower beds* (Takuzu, Binairo, LinkedIn's Tango) at 4×4. Append ID 12. Give school the window 3–12 and the order `[3, 4, 5, 6, 7, 8, 9, 11, 12]`. It goes after the bee, not between 9 and 11, so the existing steps and any level she has reached stay as they are. Pre-K stays 1–3, and preschool still opens at 10 (`order [10, 1]`). Couch play is not part of this slice: the couch range stays 3–6.
 
 ## What she does
 
