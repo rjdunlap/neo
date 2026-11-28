@@ -20,6 +20,7 @@ import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import { RoundButton } from '../../ui/buttons';
 import { foldIcon, frameIcon } from '../../ui/icons';
+import { entryId } from '../../content/journal';
 import type { LineId } from '../../content/voice-script';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
@@ -38,6 +39,7 @@ import {
   MARGIN,
   pageKind,
   bowlLook,
+  bowlShows,
   bowlHolds,
   whitePot,
   tellsRecipe,
@@ -67,6 +69,7 @@ import {
   strokesCounted,
   touchKind,
   type PageKind,
+  type JournalMix,
   type PaintPlan,
   type Pour,
   type Primary,
@@ -635,6 +638,8 @@ class RainbowFingers implements Game {
   private readonly bowlPaint = new Graphics();
   /** What's been poured into the mixing bowl (two at most, three at levels 10 and 11). */
   private poured: Pour[] = [];
+  /** The journal mixes the bowl has shown this round, filed when the round finishes (only what she poured). */
+  private readonly mixesShown = new Set<JournalMix>();
   private readonly plan: PaintPlan;
   private readonly things: (Thing | Petal)[];
   /** The color wheel's painted red, yellow and blue petals, which pulse when she is told to look at an empty petal's neighbours. */
@@ -822,6 +827,8 @@ class RainbowFingers implements Game {
     const made = mix(...this.poured);
     this.setBrush(made);
     this.drawBowl();
+    const shows = bowlShows(this.poured);
+    if (shows) this.mixesShown.add(shows);
     if (this.poured.length >= 2) {
       const p = this.ctx.stage.toLocal(this.bowl.getGlobalPosition());
       this.ctx.particles.burst(p.x, p.y, {
@@ -1210,6 +1217,11 @@ class RainbowFingers implements Game {
    * The ghost finger: wavy strokes and then the frame in the free levels; in the picture levels the pot (or the two primaries) for the
    * picture's color, then a fill over the whole picture, and the frame once the page is done. Never a stroke in a wrong color.
    */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     if (this.done || this.folding || this.strokes.size > 0) return null;
     const pic = this.picture;
@@ -1611,7 +1623,11 @@ class RainbowFingers implements Game {
     sfx.sparkle();
     await this.ctx.say('paint.done');
     await this.ctx.tw.wait(0.6);
-    this.ctx.finish({ ...tally(this.tally), creation: this.painting() });
+    this.ctx.finish({
+      ...tally(this.tally),
+      creation: this.painting(),
+      discoveries: [...this.mixesShown].map((c) => entryId('rainbow-fingers', c)),
+    });
   }
 }
 

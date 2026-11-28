@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/goodnight-room; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `goodnight-room` · **Land:** Story Grove · **Ages:** lap–pre-K · **Challenge:** words · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `goodnight-room` · **Land:** Story Grove · **Ages:** lap–pre-K · **Challenge:** words · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** words, listening, routines, cause-and-effect
 

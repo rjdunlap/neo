@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
-import { rangeFor } from '../../progress/difficulty';
+import { levelsInOrder, rangeFor } from '../../progress/difficulty';
 import {
   choices,
   compareGuess,
@@ -31,11 +31,29 @@ import {
   shiftMistake,
   shiftTarget,
   shiftTargets,
+  LESSON_FIVES,
+  skipCount,
   type MakeState,
 } from './logic';
+import { lassoLoops } from '.';
 import { VOICE } from './voice';
 
 describe('Lasso Loops', () => {
+  it("opens level 3 with the pet's lesson: every band that reaches it, and a meadow that always holds a jar of five", () => {
+    expect(lassoLoops.lessons).toEqual([3]);
+    const plan = planFor(3);
+    expect(plan.mode).toBe('fives');
+    for (const band of lassoLoops.bands) expect(levelsInOrder(lassoLoops.levels(band))).toContain(3);
+    // The pet loops one jar of five from the round's own fireflies, and she loops one after they fly home.
+    for (let seed = 1; seed <= 200; seed++) {
+      const r = makeRound(plan, new Rng(seed));
+      expect(r.jars[0]).toBe(LESSON_FIVES.jar);
+      expect(r.fireflies).toBeGreaterThanOrEqual(LESSON_FIVES.jar);
+    }
+    expect(skipCount(LESSON_FIVES.jar, LESSON_FIVES.jars, LESSON_FIVES.ones)).toEqual([5, 10, 11, 12, 13]);
+    expect(skipCount(10, 3, 0)).toEqual([10, 20, 30]);
+  });
+
   it('has enough fireflies for every jar, and a question whose answer is what was caught', () => {
     for (const plan of PLANS)
       for (let seed = 1; seed <= 300; seed++) {

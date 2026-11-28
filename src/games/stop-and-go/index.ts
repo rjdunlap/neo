@@ -41,6 +41,9 @@ import {
   type Cycle,
   type GoPlan,
   type Lamp,
+  CAR_HIT,
+  CAR_PITCH,
+  goLayout,
   type Lane,
   type Light,
   type Road,
@@ -180,8 +183,6 @@ class StopAndGo implements Game {
     }
     if (this.plan.mode === 'lanes') {
       // Each lane's light is smaller and wears its own picture: a car, a bike.
-      this.light.scale.set(0.8);
-      this.light2.scale.set(0.8);
       this.light.addChild(this.badge('car'));
       this.light2.addChild(this.badge('bike'));
     }
@@ -249,7 +250,7 @@ class StopAndGo implements Game {
           : this.ctx.rng.pick(VEHICLES);
     const car = carArt(CAR_COLORS[(i + this.done) % CAR_COLORS.length], kind);
     car.lane = lane;
-    car.hitArea = new Rectangle(-80, -90, 160, 120);
+    car.hitArea = new Rectangle(CAR_HIT.x, CAR_HIT.y, CAR_HIT.w, CAR_HIT.h);
     onTap(car, () => void this.tapCar(car), { cooldown: 300 });
     this.cars.push(car);
     this.carLayer.addChild(car);
@@ -274,12 +275,12 @@ class StopAndGo implements Game {
   }
 
   private roadY() {
-    return this.view.h * 0.66;
+    return goLayout(this.view, this.plan.mode).roadY;
   }
 
   /** Whose light: the car lane runs above the bike lane. */
   private laneY(lane: Lane) {
-    return this.view.h * (lane === 'car' ? 0.38 : 0.68);
+    return goLayout(this.view, this.plan.mode).laneY[lane];
   }
 
   resize(v: View) {
@@ -291,17 +292,16 @@ class StopAndGo implements Game {
       r.rect(0, ry - 60, v.w, 120).fill(0x8e96a3);
       for (let x = 20; x < v.w; x += 90) r.rect(x, ry - 4, 50, 8).fill(0xffffff);
     }
+    const L = goLayout(v, this.plan.mode);
     if (this.crossMode) {
       // The up-and-down road crosses in the middle.
-      r.rect(v.w * 0.62 - 60, 0, 120, v.h).fill(0x8e96a3);
-      r.rect(v.w * 0.62 - 60, y - 60, 120, 120).fill(0x9ba3ae);
+      r.rect(L.crossX - 60, 0, 120, v.h).fill(0x8e96a3);
+      r.rect(L.crossX - 60, y - 60, 120, 120).fill(0x9ba3ae);
     }
-    this.light.position.set(this.crossMode ? v.w * 0.62 - 120 : v.w * 0.55, y - 80);
-    this.light2.position.set(v.w * 0.62 + 130, y - 80);
-    if (this.plan.mode === 'lanes') {
-      this.light.position.set(v.w * 0.55, this.laneY('car') - 20);
-      this.light2.position.set(v.w * 0.55, this.laneY('bike') - 20);
-    }
+    this.light.position.set(L.light.x, L.light.y);
+    this.light2.position.set(L.light2.x, L.light2.y);
+    this.light.scale.set(L.light.s);
+    this.light2.scale.set(L.light2.s);
     // The big lamp stands centred above the road, its pole down to the road's edge; the catcher covers the whole view.
     this.lamp.position.set(v.w / 2, Math.max(150, y - 210));
     this.lamp.children[0].height = Math.max(0, y - 60 - this.lamp.y);
@@ -325,15 +325,21 @@ class StopAndGo implements Game {
     if (this.plan.mode === 'lanes') {
       for (const lane of ['car', 'bike'] as Lane[])
         this.laneCars(lane).forEach((c, i) =>
-          this.place(c, this.light.x - 120 - i * 170, this.laneY(lane) + 30, 0, snap),
+          this.place(c, this.light.x - this.queueGap() - i * CAR_PITCH, this.laneY(lane) + 30, 0, snap),
         );
       return;
     }
     if (this.crossMode) {
       const [a, b] = [this.cars.filter((c) => c.road !== 'ns'), this.cars.filter((c) => c.road === 'ns')];
-      a.forEach((c, i) => this.place(c, this.light.x - 120 - i * 170, y, 0, snap));
+      a.forEach((c, i) => this.place(c, this.light.x - this.queueGap() - i * CAR_PITCH, y, 0, snap));
       b.forEach((c, i) =>
-        this.place(c, this.view.w * 0.62 + 30, this.roadY() + 160 + i * 170, -Math.PI / 2, snap),
+        this.place(
+          c,
+          goLayout(this.view, this.plan.mode).crossX + 30,
+          this.roadY() + 160 + i * 170,
+          -Math.PI / 2,
+          snap,
+        ),
       );
       return;
     }
@@ -350,7 +356,12 @@ class StopAndGo implements Game {
       else car.y = y;
       return;
     }
-    this.cars.forEach((c, i) => this.place(c, this.light.x - 120 - i * 170, y, 0, snap));
+    this.cars.forEach((c, i) => this.place(c, this.light.x - this.queueGap() - i * CAR_PITCH, y, 0, snap));
+  }
+
+  /** How far left of its light the front vehicle of a line waits. */
+  private queueGap() {
+    return goLayout(this.view, this.plan.mode).queueGap;
   }
 
   private place(c: Container, x: number, y: number, rotation: number, snap: boolean) {
@@ -456,6 +467,11 @@ class StopAndGo implements Game {
    * The ghost finger: tap the light at the toy level; at the others wait over the car at the front (or the step button) until the
    * light is green and tap then; at the crossing give one road its green at a time.
    */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     if (this.busy || this.finished) return null;
     const mode = this.plan.mode;
@@ -596,7 +612,7 @@ class StopAndGo implements Game {
       return;
     }
     car.x = -120;
-    await this.ctx.tw.to(car, { x: this.light.x - 120 }, { duration: 0.8, ease: ease.outQuad });
+    await this.ctx.tw.to(car, { x: this.light.x - this.queueGap() }, { duration: 0.8, ease: ease.outQuad });
     this.driving = false;
   }
 
@@ -742,7 +758,7 @@ class StopAndGo implements Game {
     car.road = road;
     this.arrived++;
     this.nextIn = this.ctx.rng.range(1.6, 2.8);
-    if (road === 'ns') car.position.set(this.view.w * 0.62 + 30, this.view.h + 150);
+    if (road === 'ns') car.position.set(goLayout(this.view, this.plan.mode).crossX + 30, this.view.h + 150);
     else car.position.set(-150, this.roadY() + 30);
     // A thought cloud shows which way it wants to go, kept upright whichever way the car faces.
     const cloud = new Graphics().ellipse(0, 0, 54, 38).fill(0xffffff).stroke({ width: 4, color: ink });
@@ -810,6 +826,7 @@ export const stopAndGo: GameModule = {
   levels: (band) => rangeFor(LEVELS, band),
   entryLevels: [9, 10],
   describeLevel: (level) => planFor(level).name,
+  upright: true,
   music: STYLES.stickers,
   touchDemo: true,
   coplayHint: 'Say it together: "Red means stop! Green means go!" and freeze like statues on red.',

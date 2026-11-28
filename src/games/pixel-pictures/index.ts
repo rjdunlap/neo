@@ -147,6 +147,11 @@ class PixelPictures implements Game {
   }
 
   /** The ghost finger: choose a color where there is a palette, then tap the squares the picture (or, on logic levels, its numbers) settles. */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     if (this.busy || this.finished) return null;
     if (this.plan.mode === 'free') {
@@ -369,6 +374,15 @@ class PixelPictures implements Game {
       if (p.letter === this.color)
         p.node.addChild(new Graphics().circle(0, 0, 58).stroke({ width: 6, color: ink }));
     }
+  }
+
+  /** For the pad pointer: every square of the board, which hears touches as one big area. */
+  pointerSpots() {
+    const spots: { x: number; y: number }[] = [];
+    for (let y = 0; y < this.n; y++)
+      for (let x = 0; x < this.n; x++)
+        spots.push(this.ctx.stage.toLocal(this.board.toGlobal({ x: (x + 0.5) * CELL, y: (y + 0.5) * CELL })));
+    return spots;
   }
 
   private tapBoard(e: FederatedPointerEvent) {

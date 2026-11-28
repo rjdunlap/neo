@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/gear-garden; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `gear-garden` · **Land:** Painted Canyon · **Ages:** lap–school · **Challenge:** space · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `gear-garden` · **Land:** Painted Canyon · **Ages:** lap–school · **Challenge:** space · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** cause-and-effect, simple-machines, gears, direction
 
@@ -33,3 +33,5 @@
 Misses: always 0, since turning a broken machine, a drop off the gap, pulling a gear out and opening the other machine are experiments. Help is at most one hint per machine (at level 1 Show a hint turns the handle and counts no hint): Show a hint, then the gap's glow after two still trials, then the gear going in by itself after two more; the round then finishes normally. Bands: lap 1, toddler 1, preschool 1-2, pre-K 2-3, school 3. Region `tinker-lab` (the subject), but the home land is Painted Canyon, since Tinker Lab is full at 14 games. A resize in the middle of a turn, hint or bloom waits for it; the gear is locked while it flies in. A ghost-finger bot plays levels 1 and 3. Co-play: ask which way the last flower will turn before the turn. Off-screen: line up chairs or cups and pass a clap along, asking whether the last one faces the same way.
 
 **What the guide repeats.** At level 3 the first pick of each pair of machines makes "A gear is missing. Put it in the gap, then turn!" an instruction (`ctx.instruct`), so the guide repeats it and the caption keeps it instead of "Pick a machine to fix!" while the opened machine waits for its gear; switching to the other machine keeps it.
+
+**Pet lesson (level 3; [pet lessons](../definitions/pet-lessons.md)).** Level 3 is where the flower's way first depends on the gears, so its first round opens with her pet turning whole machines of its own (no gap; `GEAR_LESSON` and `lessonSpec` in `logic.ts`) with an arrow on every gear, blue one way and orange the other, so each touching gear is seen going the other way. Pre-K (`guided`): the pet turns two gears ("the gear it touches goes the other way"), then she turns three and the pet reads the arrows ("this way, that way, this way: the same way as the handle"); a quiet board glows the handle. School (`explain`): the pet says why (each gear pushes the next the other way), turns two and three, then starts four ("the second the other way, the third the same way...") and she turns it to finish; it names the rule (an even number of gears turns the flower the other way, an odd number the same way). The machine in play comes back as it was; Start again, Show a hint and the ghost finger wait, and nothing counts. Level 2 (gears must touch) has no lesson: its own "something isn't touching" line and the gap's glow already show why. No new see-why: the level has no misses. The `gearlesson.*` lines use device speech until rendered.

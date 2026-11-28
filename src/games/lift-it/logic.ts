@@ -279,6 +279,19 @@ export const PLANS: readonly Plan[] = [
   },
 ];
 
+/**
+ * The pet's lesson (docs/definitions/pet-lessons.md) opens level 3, where a crate is first too heavy for the friends there:
+ * a wheel hung on the crate makes two ropes hold it, so each pull needs half the paws (and twice the rope goes by). Two
+ * one-rung parcels with the branch wheel already up and only ground friends: `watch` (2 stones, 1 friend; the pet hangs
+ * the crate wheel) and `together` (4 stones, 2 friends; she hangs it). With one rope neither can lift; with both wheels
+ * each can.
+ */
+export const LIFT_LESSONS = [3] as const;
+export const LIFT_LESSON = {
+  watch: { w: 2, h: 1, g: 1, l: 0, waiting: 'bunny', puller: 'duck', parcel: 'kite' },
+  together: { w: 4, h: 1, g: 2, l: 0, waiting: 'frog', puller: 'bear', parcel: 'books' },
+} as const satisfies Record<'watch' | 'together', Line>;
+
 export const LEVELS: BandLevels = {
   // Level 10 is the toddler entry: easy, with a high ID so saves and pins keep their numbers (`entryLevels`).
   toddler: { min: 10, max: 10 },

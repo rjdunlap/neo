@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/garden-grow; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `garden-grow` · **Land:** Rainbow Meadow · **Ages:** lap–school · **Challenge:** noticing · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `garden-grow` · **Land:** Rainbow Meadow · **Ages:** lap–school · **Challenge:** noticing · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** cause-and-effect, colors, counting, living-things
 

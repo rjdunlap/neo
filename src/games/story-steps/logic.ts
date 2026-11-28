@@ -245,8 +245,46 @@ export const STORY_PLANS = [
     name: 'Build a four-picture story from six mixed pictures',
   },
 ] as const;
-export type StoryPlan = (typeof STORY_PLANS)[number];
+/**
+ * One picture grows (stable ID 15, the lap and toddler entry, placed first by `order`): the first picture is shown and the
+ * only card on the tray is the one that follows it (a block lands on the block, a sprout grows from the seed). There is
+ * nothing to choose, so a drop anywhere (or a tap) places it and plays a one-second grow.
+ */
+export const GROW_LEVEL = 15;
+export const GROW_PLAN = {
+  count: 2,
+  fixed: 'first',
+  distractors: 0,
+  mixed: false,
+  stories: ['tower', 'flower'],
+  stages: [0, 1],
+  name: 'One picture grows: put the next picture in the space',
+} as const;
+/**
+ * Press the picture to watch (stable ID 16, dive level 0b, the lap entry placed first by `order`): three pictures of
+ * a short story play in order when tapped. A story told, not asked — there is no wrong tap, miss or hint.
+ */
+export const WATCH_LEVEL = 16;
+export const WATCH_PLAN = {
+  kind: 'watch',
+  count: 3,
+  stages: [0, 1, 3],
+  stories: ['tower', 'flower', 'snow', 'sandcastle'],
+  name: 'Press the picture to watch: tap three pictures to see the story',
+} as const;
+export function watchPuzzle(rng: Rng) {
+  const story = rng.pick([...WATCH_PLAN.stories]);
+  const sequence: StoryCard[] = WATCH_PLAN.stages.map((stage) => ({ story, stage }));
+  return { story, sequence };
+}
+export function nextWatchSlot(revealed: number, count: number = WATCH_PLAN.count): number | null {
+  return revealed >= 0 && revealed < count ? revealed : null;
+}
+export type StoryPlan = (typeof STORY_PLANS)[number] | typeof GROW_PLAN;
 export const LEVEL_PLANS = [...STORY_PLANS, CAUSE_PLAN] as const;
+/** The plan a picture-strip level plays: the grow entry, or the ladder's plan by position. */
+export const stripPlan = (level: number) =>
+  level === GROW_LEVEL ? GROW_PLAN : LEVEL_PLANS[Math.max(0, Math.min(LEVEL_PLANS.length - 1, level - 1))];
 export function sameCard(a: StoryCard, b: StoryCard): boolean {
   return a.story === b.story && a.stage === b.stage;
 }
@@ -277,7 +315,8 @@ export function storyPuzzle(plan: StoryPlan | typeof CAUSE_PLAN, rng: Rng) {
 }
 function sequencePuzzle(plan: StoryPlan, rng: Rng) {
   const story: StoryId = rng.pick([...plan.stories]);
-  const stages = plan.count === 2 ? [0, 3] : plan.count === 3 ? [0, 1, 3] : [0, 1, 2, 3];
+  const stages =
+    'stages' in plan ? plan.stages : plan.count === 2 ? [0, 3] : plan.count === 3 ? [0, 1, 3] : [0, 1, 2, 3];
   const sequence = stages.map((stage) => ({ story, stage }));
   const fixed = plan.fixed === 'none' ? [] : plan.fixed === 'first' ? [0] : [0, sequence.length - 1];
   const choices: (StoryCard & { story: StoryId })[] = sequence.filter((_, i) => !fixed.includes(i));
@@ -381,8 +420,10 @@ export function nextUntangle<C extends { card: StoryCard; placed: boolean }>(
   return undefined;
 }
 
+/** Lap starts with Press the picture to watch (16), then One picture grows (15); toddler starts with 15, then 1–2, by `order`, so no saved level is renumbered. */
 export const LEVELS: BandLevels = {
-  toddler: { min: 1, max: 2 },
+  lap: { min: GROW_LEVEL, max: WATCH_LEVEL, order: [WATCH_LEVEL, GROW_LEVEL] },
+  toddler: { min: 1, max: GROW_LEVEL, order: [GROW_LEVEL, 1, 2] },
   preschool: { min: 2, max: 5 },
   prek: { min: 4, max: 8 },
   school: { min: 6, max: 14 },

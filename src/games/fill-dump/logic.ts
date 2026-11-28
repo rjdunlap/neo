@@ -766,8 +766,22 @@ export function cupsNext(s: CupsState): 'tub' | 0 | 1 | null {
 }
 
 /** Where things stand in a view of `w` by `h`: the tub and its resting cup on the left, the two bowls' feet, and their tallies below. */
-export function cupsLayout(w: number, h: number) {
+export function cupsLayout(w: number, h: number, upright = false) {
   const feetY = h * 0.6;
+  // Upright, three in a row would overlap: the tub and its cup stand above, the two bowls side by side below.
+  if (upright) {
+    const bowlsY = h * 0.66;
+    const tubY = bowlsY - 330;
+    return {
+      tub: { x: w * 0.5, y: tubY },
+      cup: { x: w * 0.5, y: tubY - 175 },
+      bowls: [
+        { x: w * 0.3, y: bowlsY },
+        { x: w * 0.7, y: bowlsY },
+      ] as const,
+      tally: bowlsY + 80,
+    };
+  }
   return {
     tub: { x: w * 0.25, y: feetY },
     cup: { x: w * 0.25, y: feetY - 175 },
@@ -783,3 +797,24 @@ export const TUB_HIT = { x: -95, y: -130, w: 190, h: 140 } as const;
 export const BOWL_HIT = { x: -130, y: -205, w: 260, h: 215 } as const;
 /** The tally card under each bowl: decoration only. */
 export const TALLY_CARD = { w: 200, h: 90 } as const;
+
+/**
+ * The basket levels' places (chunk 31, docs/definitions/phone-portrait.md): the basket's middle and rim, the check
+ * button and count sign beside it (counting levels), and the grass the pieces land on. Sideways, as always. On an
+ * upright phone the basket stands lower, clear of the grown-up tip, and a counting basket moves right so the sign
+ * beside it stays on screen.
+ */
+export function basketLayout(w: number, h: number, counting: boolean, upright = false) {
+  const bx = counting ? w / 2 + (upright ? 20 : -70) : w / 2;
+  const rimY = h * (upright ? 0.3 : 0.27);
+  return {
+    bx,
+    rimY,
+    groundY: h * 0.5,
+    /** The check button's middle and the count sign's, below the rim (the basket's body is 150 tall). */
+    tick: { x: bx + 240, y: rimY + 90 },
+    sign: { x: bx - 240, y: rimY + 55 },
+    /** Where the tipped pieces land. */
+    rect: { x: 170, y: h * 0.52, w: w - 170 - 50, h: h * 0.48 - 100 },
+  };
+}

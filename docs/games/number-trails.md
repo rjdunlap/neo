@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/number-trails; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `number-trails` · **Land:** Counting Cove · **Ages:** preschool–school · **Challenge:** numbers · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `number-trails` · **Land:** Counting Cove · **Ages:** preschool–school · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** numerals, counting, fine-motor, writing
 

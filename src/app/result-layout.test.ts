@@ -92,33 +92,41 @@ describe("a daily round's next game and note pencil", () => {
     for (const v of WIDE) expect(dailySpots(v)).toEqual({ next: { x: 32, y: 24 }, note: { x: 82, y: 210 } });
   });
 
-  it('puts the next game between Again and the way out on an upright phone, clear of every button, name and the pet', () => {
-    for (const v of UPRIGHT) {
-      const at = resultSpots(v, false);
-      const { next, note } = dailySpots(v);
-      const tile = { x0: next.x, x1: next.x + DAILY_NEXT.w, y0: next.y, y1: next.y + DAILY_NEXT.h };
-      const where = `at ${Math.round(v.w)}×${Math.round(v.h)}`;
-      expect((tile.x0 + tile.x1) / 2, where).toBeCloseTo(v.w / 2);
-      expect((tile.y0 + tile.y1) / 2, where).toBeCloseTo(at.again.y);
-      expect(tile.y1, where).toBeLessThanOrEqual(v.h - 300);
-      for (const k of ['again', 'next', 'home', 'heart', 'keep'] as const) {
-        const r = RESULT_RADIUS[k];
-        const dx = Math.max(tile.x0 - at[k].x, 0, at[k].x - tile.x1);
-        const dy = Math.max(tile.y0 - at[k].y, 0, at[k].y - tile.y1);
-        expect(Math.hypot(dx, dy), `${k} ${where}`).toBeGreaterThan(r + 10);
-        const name = {
-          x0: at[k].x - RESULT_NAME_W[k] / 2,
-          x1: at[k].x + RESULT_NAME_W[k] / 2,
-          y1: at[k].y + nameBelow(r),
-        };
-        const apart =
-          name.x1 <= tile.x0 || tile.x1 <= name.x0 || name.y1 <= tile.y0 || tile.y1 <= name.y1 - PILL.h;
-        expect(apart, `${k}'s name ${where}`).toBe(true);
-      }
-      // The pencil takes the corner the tile left: on screen, and far above the sticker and the heart.
-      expect(note.x - 50, where).toBeGreaterThanOrEqual(0);
-      expect(note.y - 50, where).toBeGreaterThanOrEqual(0);
-      expect(note.y + 50, where).toBeLessThan(at.keep.y - RESULT_RADIUS.keep);
-    }
+  it('puts the next game in the column between Again / Next level and the way out, clear of every button, name and the pet', () => {
+    for (const v of UPRIGHT)
+      for (const withHouse of [true, false])
+        for (const withNext of [true, false]) {
+          const at = resultSpots(v, withHouse, withNext);
+          const { next, note } = dailySpots(v);
+          const tile = { x0: next.x, x1: next.x + DAILY_NEXT.w, y0: next.y, y1: next.y + DAILY_NEXT.h };
+          const where = `at ${Math.round(v.w)}×${Math.round(v.h)} house=${withHouse} next=${withNext}`;
+          expect((tile.x0 + tile.x1) / 2, where).toBeCloseTo(v.w / 2);
+          expect(tile.y0, where).toBeGreaterThan(at.again.y);
+          expect(tile.y1, where).toBeLessThan(at.home.y);
+          expect(tile.y1, where).toBeLessThanOrEqual(v.h - 300);
+          const shown = (
+            ['again', 'home', 'heart', 'keep'] as const as readonly (keyof typeof RESULT_RADIUS)[]
+          )
+            .concat(withNext ? ['next'] : [])
+            .concat(withHouse ? ['house'] : []);
+          for (const k of shown) {
+            const r = RESULT_RADIUS[k];
+            const dx = Math.max(tile.x0 - at[k].x, 0, at[k].x - tile.x1);
+            const dy = Math.max(tile.y0 - at[k].y, 0, at[k].y - tile.y1);
+            expect(Math.hypot(dx, dy), `${k} ${where}`).toBeGreaterThan(r + 10);
+            const name = {
+              x0: at[k].x - RESULT_NAME_W[k] / 2,
+              x1: at[k].x + RESULT_NAME_W[k] / 2,
+              y1: at[k].y + nameBelow(r),
+            };
+            const apart =
+              name.x1 <= tile.x0 || tile.x1 <= name.x0 || name.y1 <= tile.y0 || tile.y1 <= name.y1 - PILL.h;
+            expect(apart, `${k}'s name ${where}`).toBe(true);
+          }
+          // The pencil takes the top-left corner: on screen, and far above the sticker and the heart.
+          expect(note.x - 50, where).toBeGreaterThanOrEqual(0);
+          expect(note.y - 50, where).toBeGreaterThanOrEqual(0);
+          expect(note.y + 50, where).toBeLessThan(at.keep.y - RESULT_RADIUS.keep);
+        }
   });
 });

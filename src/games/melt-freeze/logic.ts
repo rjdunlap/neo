@@ -376,6 +376,23 @@ export const BINS: Bin[] = ['back', 'stuck'];
 /** Whether the change a thing arrived with can be undone: exactly what the snowflake test shows. */
 export const goesBack = (s: Substance) => SUBSTANCES[s].reversible;
 export const binFor = (s: Substance): Bin => (goesBack(s) ? 'back' : 'stuck');
+/**
+ * The pet's lessons (docs/definitions/pet-lessons.md). Level 3 is where she first chooses the tool for a change (warm melts,
+ * cool makes it hard again); level 7 is where she first asks whether a change can go back. Each request in `MAKE_LESSON`
+ * runs the other way from the authored first round's request on the same thing, so the lesson never does hers for her.
+ * `SORT_LESSON` gives each style one puddle that goes back and one thing changed for good.
+ */
+export const MELT_LESSONS = [3, SORT_LEVEL] as const;
+export const MAKE_LESSON = {
+  show: { thing: 'ice' },
+  watch: { thing: 'butter', from: 'solid', to: 'melted' },
+  together: { thing: 'chocolate', from: 'melted', to: 'solid' },
+} as const satisfies { show: { thing: Substance }; watch: Request; together: Request };
+export const SORT_LESSON = {
+  guided: { back: 'ice', stuck: 'bread' },
+  explain: { back: 'chocolate', stuck: 'kernel' },
+} as const satisfies Record<'guided' | 'explain', { back: Substance; stuck: Substance }>;
+
 /** The spoken clue for a thing: what the snowflake test showed, and so where it belongs. */
 export const sortLine = (s: Substance): LineId =>
   goesBack(s) ? 'meltfreeze.sort.back' : 'meltfreeze.sort.stuck';

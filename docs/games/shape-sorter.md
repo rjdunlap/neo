@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/shape-sorter; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `shape-sorter` · **Land:** Rainbow Meadow · **Ages:** lap–pre-K · **Challenge:** space · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `shape-sorter` · **Land:** Rainbow Meadow · **Ages:** lap–pre-K · **Challenge:** space · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** shapes, fine-motor, spatial
 

@@ -18,16 +18,27 @@ import {
   LEVELS,
   ANIMAL_TRIOS,
   buildTrain,
+  countOn,
+  LESSONS,
+  lessonCars,
+  opensBand,
   patternPlan,
+  pieceName,
   patternSaid,
   pieceColor,
   pieceShape,
   TUNNEL_SIZE,
   wantedChoice,
+  type AddRule,
   type PairLook,
   type PatternPlan,
+  trainLayout,
 } from './logic';
 import { rangeFor } from '../../progress/difficulty';
+import { lessonStyle } from '../../app/lesson';
+
+/** Seconds of quiet in the lesson's together step before the next car glows and the pet asks for it. */
+const LESSON_NUDGE = 6;
 
 function trainSymbol(
   kind: PatternPlan['kind'],
@@ -46,6 +57,19 @@ function trainSymbol(
   }
   if (kind === 'pair') return label('?', 40, swatch.purple.line);
   return pieceArt(kind, family, value, size);
+}
+
+/** A level-21 jump chip: "+3" under a small hop arc, the same label style as the numbers. */
+function chipArt(step: number): Container {
+  const chip = new Container();
+  const arc = new Graphics()
+    .moveTo(-30, -14)
+    .quadraticCurveTo(0, -48, 30, -14)
+    .stroke({ width: 5, color: swatch.orange.line });
+  const text = label(`+${step}`, 42, swatch.purple.line);
+  text.y = 14;
+  chip.addChild(arc, text);
+  return chip;
 }
 
 /** `buildTrain`, with `shown` always set: what the cars show is the train unless a car shows a wrong piece. */
@@ -67,8 +91,15 @@ class PatternTrain implements Game {
   readonly family?: number;
   /** What the cars show, when a car shows the wrong piece (the swap level); otherwise the same as `sequence`. */
   readonly shown: number[];
-  /** The spot-the-mistake levels first ask her to find the wrong car; then, on the swap level, which piece belongs. */
-  private phase: 'find' | 'fill';
+  /** Level 21: the step the cars add and the jump chips on offer; she names it before the number. */
+  readonly rule?: AddRule;
+  /** The spot-the-mistake levels first ask her to find the wrong car; then, on the swap level, which piece belongs. Level 21 first asks for the rule. */
+  private phase: 'find' | 'rule' | 'fill';
+  /** Level 21's hop arcs between the cars, marked with the rule: the first gap after the rule hint, every gap once the rule is found. */
+  private readonly hops = new Graphics();
+  private readonly hopLabels = new Container();
+  private ruleFound = false;
+  private ruleHinted = false;
   private view: View | null = null;
   private readonly tunnel = new Container();
   private target = 0;
@@ -98,6 +129,16 @@ class PatternTrain implements Game {
   private couchOn = false;
   private readonly ring = new Graphics();
   private botWait = 1.5;
+  /**
+   * The pet's lesson (levels 1 and 3): `played` once it has opened the round, `on` while it plays, and her step in it: the
+   * cars she reads with the pet, in order, and the quiet time before the next one glows.
+   */
+  readonly lesson: {
+    on: boolean;
+    played: boolean;
+    step: { cars: number[]; idle: number; done: () => void } | null;
+  } = { on: false, played: false, step: null };
+  private readonly lessonGlow = new Graphics();
 
   constructor(private readonly ctx: GameContext) {
     this.plan = patternPlan(ctx.level);
@@ -109,10 +150,18 @@ class PatternTrain implements Game {
       hidden: this.hidden,
       family: this.family,
       shown: this.shown,
+      rule: this.rule,
     } = buildTrainShown(this.plan, ctx.rng));
-    this.phase = this.plan.odd ? 'find' : 'fill';
+    this.phase = this.plan.odd ? 'find' : this.rule ? 'rule' : 'fill';
     ctx.stage.addChild(this.background, this.tracks, this.scene);
-    this.scene.addChild(this.glow, this.hintsGlow, this.selection);
+    this.scene.addChild(
+      this.glow,
+      this.hintsGlow,
+      this.selection,
+      this.hops,
+      this.hopLabels,
+      this.lessonGlow,
+    );
     this.sequence.forEach((_value, i) => {
       const car = new Container();
       car.addChild(tile(100, 108, 'white'));
@@ -130,11 +179,14 @@ class PatternTrain implements Game {
       const choice = new Container();
       choice.addChild(
         tile(120, 120, 'white'),
-        trainSymbol(this.plan.kind, this.choiceValues[0][i], 36, this.look, this.family),
+        this.rule
+          ? chipArt(this.rule.choices[i])
+          : trainSymbol(this.plan.kind, this.choiceValues[0][i], 36, this.look, this.family),
       );
       onTap(choice, () => {
-        if (this.done) return;
-        if (this.plan.kind === 'bell') {
+        if (this.done || this.lesson.on) return;
+        if (this.phase === 'rule') this.chooseRule(i);
+        else if (this.plan.kind === 'bell') {
           this.selected = i;
           sfx.bell(4 + i * 3, 0.45);
           this.layoutGlow();
@@ -198,27 +250,132 @@ class PatternTrain implements Game {
   }
 
   start() {
+    void this.begin();
+  }
+
+  // ----- the pet's lesson (levels 1 and 3) -----
+
+  /** The lesson opens the round at the level her band starts on (preschool 1, pre-K 3), on this round's own train. */
+  private lessonDue(): boolean {
+    if (!LESSONS.includes(this.ctx.level) || lessonStyle(this.ctx.band) === 'none') return false;
+    return !!this.ctx.lesson && !this.lesson.played && opensBand(this.ctx.band, this.ctx.level);
+  }
+
+  /** The pause sheet's "Show me how": the lesson plays again on the train at once; the empty car waits. */
+  showLesson() {
+    if (this.done || this.lesson.on || !LESSONS.includes(this.ctx.level)) return;
+    void this.teach().then(() => {
+      if (!this.done) void this.ctx.instruct('pattern.start');
+    });
+  }
+
+  /**
+   * `guided` (preschool and pre-K, the only bands levels 1 and 3 reach). Watch: the pet reads the train out loud, car by
+   * car, naming each piece, then the repeating part hops together ("circle, square. That part comes again, over and
+   * over!"). Together: she taps the first two repeats in order while the pet names each one, so she hears the pattern
+   * come round. Her turn: the empty car, which the lesson never fills. Nothing in it is a miss or a hint.
+   */
+  private async teach() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.played = true;
+    const unit = this.plan.pattern.length;
+    const shown = lessonCars(this.sequence, this.targets);
+    await this.ctx.teach?.(true);
+    await this.ctx.say('patternlesson.watch');
+    for (const i of shown) await this.readCar(i);
+    const first = shown.slice(0, unit);
+    first.forEach((i) => this.cars[i].scale.set(1.15));
+    await this.ctx.say('patternlesson.repeat', {
+      list: first.map((i) => this.pieceWord(i)).join(', '),
+    });
+    first.forEach((i) => this.cars[i].scale.set(1));
+    await this.ctx.say('patternlesson.together');
+    await new Promise<void>((done) => {
+      lesson.step = { cars: shown.slice(0, unit * 2), idle: 0, done };
+      void this.ctx.instruct('patternlesson.tap');
+    });
+    lesson.step = null;
+    this.lessonGlow.clear();
+    this.ctx.pet.cheer();
+    sfx.sparkle();
+    await this.ctx.say('patternlesson.yes');
+    await this.ctx.say('patternlesson.you');
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+  }
+
+  /** A piece's spoken name: "circle", "cow", "red flower". */
+  private pieceWord(i: number) {
+    return pieceName(this.plan.kind, this.family, this.shown[i]);
+  }
+
+  /** One car read aloud: it hops, sounds and is named. */
+  private async readCar(i: number) {
+    const car = this.cars[i];
+    car.scale.set(1.12);
+    this.sound(this.shown[i], 0.3);
+    await this.ctx.say('patternlesson.piece', { piece: this.pieceWord(i) });
+    car.scale.set(1);
+  }
+
+  /** Her tap on a car in the lesson: the next car in order is read; any other just sounds. Never a miss. */
+  private lessonTapCar(i: number) {
+    const step = this.lesson.step;
+    if (!step) return;
+    step.idle = 0;
+    this.lessonGlow.clear();
+    if (i !== step.cars[0]) {
+      this.sound(this.shown[i], 0.3);
+      return;
+    }
+    step.cars.shift();
+    void this.readCar(i).then(() => {
+      if (step.cars.length === 0) step.done();
+    });
+  }
+
+  /** A quiet train in her step: the next car glows and the pet asks for it. Never a hint. */
+  private nudgeLesson(dt: number) {
+    const step = this.lesson.step;
+    if (!step || !step.cars.length) return;
+    step.idle += dt;
+    if (step.idle < LESSON_NUDGE) return;
+    step.idle = 0;
+    const car = this.cars[step.cars[0]];
+    this.lessonGlow
+      .clear()
+      .roundRect(car.x - 62, car.y - 66, 124, 134, 22)
+      .stroke({ width: 8, color: swatch.green.fill });
+    void this.ctx.say('patternlesson.nudge');
+  }
+
+  /** The lesson first when it is due, then the round's instruction. */
+  private async begin() {
+    if (this.lessonDue()) await this.teach();
     void this.ctx.instruct(
       this.plan.kind === 'bell'
         ? 'pattern.sound'
-        : this.plan.kind === 'number'
-          ? 'pattern.number'
-          : this.plan.kind === 'stack'
-            ? this.plan.stackSteps
-              ? 'pattern.steps'
-              : 'pattern.stairs'
-            : this.plan.kind === 'pair'
-              ? 'pattern.pair'
-              : this.hidden !== undefined
-                ? 'pattern.tunnel'
-                : this.plan.odd === 'extra'
-                  ? 'pattern.odd'
-                  : this.plan.odd === 'swap'
-                    ? 'pattern.swap'
-                    : 'pattern.start',
+        : this.rule
+          ? 'pattern.rule'
+          : this.plan.kind === 'number'
+            ? 'pattern.number'
+            : this.plan.kind === 'stack'
+              ? this.plan.stackSteps
+                ? 'pattern.steps'
+                : 'pattern.stairs'
+              : this.plan.kind === 'pair'
+                ? 'pattern.pair'
+                : this.hidden !== undefined
+                  ? 'pattern.tunnel'
+                  : this.plan.odd === 'extra'
+                    ? 'pattern.odd'
+                    : this.plan.odd === 'swap'
+                      ? 'pattern.swap'
+                      : 'pattern.start',
       this.hidden !== undefined
         ? { n: this.hidden }
-        : this.plan.stairs
+        : this.plan.stairs || this.rule
           ? { name: this.ctx.childName }
           : undefined,
     );
@@ -279,8 +436,9 @@ class PatternTrain implements Game {
   }
 
   private tapCar(i: number) {
+    if (this.lesson.on) return this.lessonTapCar(i);
     if (this.done) return;
-    if (this.phase === 'fill') {
+    if (this.phase !== 'find') {
       if (!this.openCars().includes(i)) this.sound(this.shown[i], 0.35);
       return;
     }
@@ -329,6 +487,83 @@ class PatternTrain implements Game {
     this.layoutGlow();
   }
 
+  /**
+   * Level 21's first question: which jump is each car? A wrong chip is a miss with a counting hint; after two, the right
+   * chip glows and the first hop arc counts on across the first gap. The right chip draws every hop and asks for the number.
+   */
+  private chooseRule(i: number) {
+    const rule = this.rule;
+    if (this.done || !rule) return;
+    if (rule.choices[i] !== rule.step) {
+      this.misses++;
+      this.wrong++;
+      sfx.boing();
+      void this.ctx.say('pattern.ruleWrong', { name: this.ctx.childName });
+      if (this.wrong === 2) {
+        this.hints++;
+        this.ruleHinted = true;
+        const from = this.sequence[0];
+        void this.ctx.say('pattern.ruleHint', {
+          from,
+          list: countOn(from, rule.step).join(', '),
+          step: rule.step,
+        });
+      }
+      this.layoutHops();
+      this.layoutGlow();
+      return;
+    }
+    sfx.bell(10, 0.4);
+    this.phase = 'fill';
+    this.ruleFound = true;
+    this.wrong = 0;
+    this.focus = 0;
+    this.choices.forEach((c, n) => {
+      c.removeChildAt(1).destroy({ children: true });
+      c.addChildAt(trainSymbol(this.plan.kind, this.choiceValues[0][n], 36, this.look, this.family), 1);
+      c.alpha = 0;
+      void this.ctx.tw.to(c, { alpha: 1 }, { duration: 0.35 });
+    });
+    void this.ctx.instruct('pattern.ruleRight', { step: rule.step });
+    this.layoutHops();
+    this.layoutGlow();
+  }
+
+  /** Level 21's hop arcs above the cars, each marked "+step"; the arc onto the empty car is dashed. */
+  private layoutHops() {
+    this.hops.clear();
+    for (const old of this.hopLabels.removeChildren()) old.destroy();
+    const rule = this.rule;
+    if (!rule) return;
+    const gaps = this.ruleFound ? this.cars.length - 1 : this.ruleHinted ? 1 : 0;
+    for (let g = 0; g < gaps; g++) {
+      const a = this.cars[g],
+        b = this.cars[g + 1];
+      const y = a.y - 62,
+        mid = (a.x + b.x) / 2,
+        top = y - 46;
+      const dashed = g === this.cars.length - 2;
+      const color = swatch.orange.line;
+      if (!dashed) this.hops.moveTo(a.x + 8, y).quadraticCurveTo(mid, top, b.x - 8, y);
+      else {
+        // A dashed arc: every other short piece of the same curve.
+        const at = (t: number) => ({
+          x: (1 - t) ** 2 * (a.x + 8) + 2 * (1 - t) * t * mid + t ** 2 * (b.x - 8),
+          y: (1 - t) ** 2 * y + 2 * (1 - t) * t * top + t ** 2 * y,
+        });
+        for (let k = 0; k < 10; k += 2) {
+          const p = at(k / 10),
+            q = at((k + 1) / 10);
+          this.hops.moveTo(p.x, p.y).lineTo(q.x, q.y);
+        }
+      }
+      this.hops.stroke({ width: 5, color });
+      const text = label(`+${rule.step}`, 26, swatch.orange.line);
+      text.position.set(mid, top - 4);
+      this.hopLabels.addChild(text);
+    }
+  }
+
   /** The answer that ends the round says the rule back (TotoLogic P7): once, here, never after every car. */
   private async sayWhy() {
     const { key, vars } = patternSaid(this.plan, this);
@@ -359,14 +594,17 @@ class PatternTrain implements Game {
       sfx.boing();
       const picked = this.choiceValues[this.target][value],
         answer = this.sequence[index];
-      // A color-and-shape train says which part was right.
-      void this.ctx.say(
-        this.look && pieceColor(picked) === pieceColor(answer)
-          ? 'pattern.colorRight'
-          : this.look && pieceShape(picked) === pieceShape(answer)
-            ? 'pattern.shapeRight'
-            : 'pattern.wrong',
-      );
+      // A color-and-shape train says which part was right; level 21 says to add her rule to the last car.
+      if (this.rule)
+        void this.ctx.say('pattern.addWrong', { step: this.rule.step, last: this.sequence[index - 1] });
+      else
+        void this.ctx.say(
+          this.look && pieceColor(picked) === pieceColor(answer)
+            ? 'pattern.colorRight'
+            : this.look && pieceShape(picked) === pieceShape(answer)
+              ? 'pattern.shapeRight'
+              : 'pattern.wrong',
+        );
       if (this.wrong === 2) {
         this.hints++;
         void this.ctx.say('pattern.hint');
@@ -405,29 +643,31 @@ class PatternTrain implements Game {
       .fill(swatch.blue.light)
       .rect(0, v.h * 0.58, v.w, v.h * 0.42)
       .fill(cream);
-    const y = v.h * 0.4;
-    this.tracks
-      .clear()
-      .moveTo(35, y + 80)
-      .lineTo(v.w - 35, y + 80)
-      .stroke({ width: 8, color: swatch.brown.line });
-    for (let x = 35; x < v.w; x += 32)
-      this.tracks
-        .moveTo(x, y + 70)
-        .lineTo(x + 8, y + 94)
-        .stroke({ width: 5, color: swatch.brown.fill });
     // The tunnel takes a place of its own before the last car.
-    const slots = this.cars.length + (this.hidden !== undefined ? 1 : 0),
-      slot = (i: number) => 55 + ((i + 0.5) * (v.w - 110)) / slots;
-    this.cars.forEach((c, i) =>
-      c.position.set(slot(this.hidden !== undefined && i === this.cars.length - 1 ? i + 1 : i), y),
-    );
-    if (this.hidden !== undefined) this.tunnel.position.set(slot(this.cars.length - 1), y + 4);
-    this.choices.forEach((c, i) =>
-      c.position.set(v.w / 2 + (i - (this.choices.length - 1) / 2) * 170, v.h * 0.76),
-    );
-    this.replay.position.set(v.w - 70, 70);
-    this.confirm.position.set(v.w - 90, v.h * 0.76);
+    const slots = this.cars.length + (this.hidden !== undefined ? 1 : 0);
+    const L = trainLayout(v, slots, this.choices.length, !this.rule);
+    this.tracks.clear();
+    for (const t of L.tracks) {
+      this.tracks.moveTo(t.x0, t.y).lineTo(t.x1, t.y).stroke({ width: 8, color: swatch.brown.line });
+      for (let x = t.x0; x < t.x1; x += 32)
+        this.tracks
+          .moveTo(x, t.y - 10)
+          .lineTo(x + 8, t.y + 14)
+          .stroke({ width: 5, color: swatch.brown.fill });
+    }
+    const slot = (i: number) => L.slots[i];
+    this.cars.forEach((c, i) => {
+      const p = slot(this.hidden !== undefined && i === this.cars.length - 1 ? i + 1 : i);
+      c.position.set(p.x, p.y);
+    });
+    if (this.hidden !== undefined) {
+      const p = slot(this.cars.length - 1);
+      this.tunnel.position.set(p.x, p.y + 4);
+    }
+    this.choices.forEach((c, i) => c.position.set(L.choices[i].x, L.choices[i].y));
+    this.replay.position.set(L.replay.x, L.replay.y);
+    this.confirm.position.set(L.confirm.x, L.confirm.y);
+    this.layoutHops();
     this.layoutGlow();
   }
 
@@ -447,7 +687,7 @@ class PatternTrain implements Game {
     }
     this.glow.roundRect(car.x - 60, car.y - 64, 120, 130, 22).stroke({ width: 7, color: swatch.yellow.line });
     if (this.wrong >= 2) {
-      const c = this.choices[wantedChoice(this.sequence, this.targets, this.choiceValues, this.target)];
+      const c = this.choices[this.wantedTile()];
       this.hintsGlow
         .roundRect(c.x - 68, c.y - 68, 136, 136, 24)
         .stroke({ width: 8, color: swatch.green.fill });
@@ -459,11 +699,18 @@ class PatternTrain implements Game {
         .stroke({ width: 5, color: swatch.purple.fill });
     }
   }
+  /** The tile that answers the question being asked: the rule chip in the rule phase, else the choice that fits. */
+  private wantedTile(): number {
+    if (this.phase === 'rule' && this.rule) return this.rule.choices.indexOf(this.rule.step);
+    return wantedChoice(this.sequence, this.targets, this.choiceValues, this.target);
+  }
+
   update(dt: number) {
     this.clock += dt;
+    this.nudgeLesson(dt);
     this.glow.alpha = 0.65 + 0.35 * Math.sin(this.clock * 3);
     const ring = this.ring.clear();
-    const choice = this.couchOn && !this.done && this.phase === 'fill' ? this.choices[this.focus] : undefined;
+    const choice = this.couchOn && !this.done && this.phase !== 'find' ? this.choices[this.focus] : undefined;
     if (choice)
       ring
         .roundRect(choice.x - 76, choice.y - 76, 152, 152, 28)
@@ -475,12 +722,17 @@ class PatternTrain implements Game {
    * The ghost finger on the how-to card: tap the choice that fits the empty car, then on the bell levels press the green
    * button to confirm it; on the bell levels it first waits for the notes to be played.
    */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
-    if (this.done) return null;
+    if (this.done || this.lesson.on) return null;
     if (this.phase === 'find') return { tap: { on: this.cars[this.targets[0]] } };
     const bell = this.plan.kind === 'bell';
     if (bell && (!this.played || this.playing)) return null;
-    const want = wantedChoice(this.sequence, this.targets, this.choiceValues, this.target);
+    const want = this.wantedTile();
     if (bell && this.selected === want) return { tap: { on: this.confirm } };
     return { tap: { on: this.choices[want] } };
   }
@@ -499,7 +751,10 @@ class PatternTrain implements Game {
       if (p.direction === 0) this.focus = Math.min(this.choices.length - 1, this.focus + 1);
       else if (p.direction === 2) this.focus = Math.max(0, this.focus - 1);
       if (this.focus !== was && this.plan.kind === 'bell') sfx.bell(4 + this.focus * 3, 0.45);
-      if (p.action) this.choose(this.focus);
+      if (p.action) {
+        if (this.phase === 'rule') this.chooseRule(this.focus);
+        else this.choose(this.focus);
+      }
     }
   }
 
@@ -509,7 +764,7 @@ class PatternTrain implements Game {
     out.players[0].active = true;
     this.botWait -= dt;
     if (this.done || this.phase === 'find' || this.botWait > 0) return out;
-    const want = wantedChoice(this.sequence, this.targets, this.choiceValues, this.target);
+    const want = this.wantedTile();
     if (want === this.focus) {
       out.players[0].action = true;
       this.botWait = 1;
@@ -533,10 +788,12 @@ export const patternTrain: GameModule = {
   levels: (b) => rangeFor(LEVELS, b),
   describeLevel: (l) => patternPlan(l).name,
   music: STYLES.jelly,
-  uprightLevels: [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+  upright: true,
   offScreen: 'Make a clap–tap pattern together, then leave a beat for your child to fill.',
   hubIcon: () => new WigglyIcon(trainArt()),
   touchDemo: true,
+  // Where preschool (1) and pre-K (3) start, the pet reads the train aloud and she reads it with the pet.
+  lessons: LESSONS,
   sticker: () => trainArt(),
   create: (ctx) => {
     const plan = patternPlan(ctx.level);

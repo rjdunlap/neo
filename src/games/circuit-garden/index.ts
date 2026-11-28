@@ -15,6 +15,8 @@ import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { HALF, layoutFor, type Layout, type Pt } from './layout';
 import { rangeFor } from '../../progress/difficulty';
+import { lessonStyle } from '../../app/lesson';
+import { ease } from '../../engine/tween';
 import { RoundButton } from '../../ui/buttons';
 import { againIcon, checkIcon, magnifierIcon } from '../../ui/icons';
 import { WigglyIcon } from '../shared';
@@ -33,7 +35,10 @@ import {
 } from './art';
 import {
   LEVELS,
+  CIRCUIT_LESSONS,
   checkBoard,
+  joinedOf,
+  loopPath,
   doneReady,
   dressingFor,
   gaps,
@@ -64,6 +69,8 @@ interface Piece {
 }
 
 const SIDE: Record<SlotId, -1 | 1> = { supply: -1, return: 1 };
+/** Seconds of quiet while the pet waits for her piece before the gap glows and it asks again. */
+const LESSON_NUDGE = 7;
 
 class CircuitGarden implements Game {
   readonly plan: LevelPlan;
@@ -90,6 +97,18 @@ class CircuitGarden implements Game {
   private clock = 0;
   private glowAt: Pt | null = null;
   layout!: Layout;
+  /**
+   * The pet's lesson at level 1 (`CIRCUIT_LESSONS`): `played` once it has opened the level, `on` while it plays, and
+   * `hers` while the pet waits for her to fill the gap (with the quiet time before the gap glows).
+   */
+  readonly lesson: { played: boolean; on: boolean; hers: (() => void) | null; idle: number } = {
+    played: false,
+    on: false,
+    hers: null,
+    idle: 0,
+  };
+  /** The light that runs round the loop while the pet teaches. */
+  private readonly spark = new Graphics();
 
   private readonly background = new Graphics();
   private readonly wires = new Graphics();
@@ -144,7 +163,14 @@ class CircuitGarden implements Game {
       ctx.stage.addChild(this.undoButton, this.backButton);
       this.plan.slots.forEach((_, i) => this.pieces.push(this.makePiece(i)));
     }
-    ctx.stage.addChild(this.selection, this.glow);
+    this.spark.eventMode = 'none';
+    this.spark.visible = false;
+    this.spark
+      .circle(0, 0, 22)
+      .fill({ color: swatch.yellow.light, alpha: 0.6 })
+      .circle(0, 0, 12)
+      .fill(swatch.yellow.fill);
+    ctx.stage.addChild(this.selection, this.glow, this.spark);
     this.layout = this.layoutNow(ctx.view);
   }
 
@@ -189,6 +215,8 @@ class CircuitGarden implements Game {
   /** A drop: a still finger selects the piece; a carried one fills the nearest empty bridge, or goes back to the tray. */
   private drop(piece: Piece, x: number, y: number): boolean {
     if (this.finished) return false;
+    // While the pet teaches, a piece goes only into the gap it asked her to fill.
+    if (this.lesson.on && (!this.lesson.hers || piece.at)) return false;
     if (!piece.moved) {
       this.selected = this.selected === piece ? null : piece;
       this.drawSelection();
@@ -223,7 +251,7 @@ class CircuitGarden implements Game {
   }
 
   private tapBridge(slot: SlotId) {
-    if (this.finished || this.state.filled[slot]) return; // an occupied bridge is inert
+    if (this.finished || this.state.filled[slot] || (this.lesson.on && !this.lesson.hers)) return; // an occupied bridge is inert
     const piece = this.selected;
     if (!piece || piece.at) return;
     this.fill(piece, slot);
@@ -237,6 +265,11 @@ class CircuitGarden implements Game {
     this.selected = null;
     sfx.pop(7);
     this.changed();
+    const hers = this.lesson.hers;
+    if (hers) {
+      this.lesson.hers = null;
+      hers();
+    }
   }
 
   remove(piece: Piece) {
@@ -250,14 +283,14 @@ class CircuitGarden implements Game {
   }
 
   private putBack() {
-    if (this.finished) return;
+    if (this.finished || this.lesson.on) return;
     const fitted = this.pieces.filter((p) => p.at);
     const piece = this.selected?.at ? this.selected : fitted.length === 1 ? fitted[0] : null;
     if (piece) this.remove(piece);
   }
 
   private undo() {
-    if (this.finished || !this.undoState) return;
+    if (this.finished || this.lesson.on || !this.undoState) return;
     this.state = this.undoState;
     this.undoState = null;
     // Keep pieces that still have their bridge; pieces in emptied bridges go home; filled bridges take a tray piece.
@@ -273,7 +306,7 @@ class CircuitGarden implements Game {
   }
 
   private flip() {
-    if (this.finished || !this.plan.switch) return;
+    if (this.finished || this.lesson.on || !this.plan.switch) return;
     this.state.closed = !this.state.closed;
     sfx.clunk();
     this.changed();
@@ -303,7 +336,7 @@ class CircuitGarden implements Game {
   // ---- Help and finishing ----
 
   help() {
-    if (this.finished) return;
+    if (this.finished || this.lesson.on) return;
     const id = nextHelp(this.plan, this.state, this.seen);
     if (!id) {
       // Nothing left to show: point at Check (level 3, not yet checked) or Done. No new hint.
@@ -333,7 +366,7 @@ class CircuitGarden implements Game {
 
   /** Level 3's deliberate Check: does the lantern light now? A wrong Check is a miss with the break named and flashed. */
   check() {
-    if (this.finished || !this.plan.check) return;
+    if (this.finished || this.lesson.on || !this.plan.check) return;
     if (this.checked) {
       this.glowAt = { ...this.layout.done };
       void this.ctx.say('circuit.checked');
@@ -366,7 +399,7 @@ class CircuitGarden implements Game {
   }
 
   private done() {
-    if (this.finished) return;
+    if (this.finished || this.lesson.on) return;
     if (this.plan.check && !this.checked) {
       // Not checked yet: point at Check. Never a miss.
       this.glowAt = { ...this.layout.check };
@@ -397,7 +430,7 @@ class CircuitGarden implements Game {
   }
 
   restart() {
-    if (this.finished) return;
+    if (this.finished || this.lesson.on) return;
     this.state = initialState();
     this.seen = { on: false, off: false };
     this.undoState = null;
@@ -405,6 +438,127 @@ class CircuitGarden implements Game {
     for (const p of this.pieces) p.at = null;
     this.selected = null;
     this.changed();
+  }
+
+  // ---- The pet's lesson (level 1) ----
+
+  /** The pause sheet's "Show me how": the lesson plays now, and her board starts again after it (counts kept). */
+  showLesson() {
+    if (this.finished || this.lesson.on || this.plan.level !== 1 || !this.started) return;
+    if (this.pieces.some((p) => p.drag.dragging)) return;
+    void this.teach().then(() => {
+      if (!this.alive || this.finished) return;
+      this.started = true;
+      this.changed();
+    });
+  }
+
+  /**
+   * The pet steps forward and runs a light round the real board. It goes out of the battery, through the lantern and stops
+   * at the gap (off); the pet puts the connector in and the light goes all the way round and back (on); the pet takes it
+   * out (off again). Then she puts the connector in herself (`guided`: "give it a way back"; `explain`: the pet has named
+   * the rule, a loop with no break, and she finishes the loop), and the light runs round once more. Nothing is seen,
+   * counted or ticked: `started` is off while it plays, and the board goes back to empty for her turn.
+   */
+  private async teach() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.played = true;
+    this.started = false;
+    this.glowAt = null;
+    this.selected = null;
+    this.drawSelection();
+    this.resetBoard();
+    const explain = lessonStyle(this.ctx.band) === 'explain';
+    await this.ctx.teach?.(true);
+    if (!this.alive) return;
+    const said = this.ctx.say(explain ? 'circuitlesson.think' : 'circuitlesson.watch');
+    await this.runSpark();
+    await said;
+    await this.ctx.say('circuitlesson.stuck');
+    const piece = this.pieces[0];
+    const gap = gaps(this.plan, this.state)[0];
+    if (piece && gap) {
+      await this.carry(piece, gap);
+      await this.ctx.say('circuitlesson.mend');
+      await this.runSpark();
+      await this.ctx.say('circuitlesson.round');
+      this.remove(piece);
+      this.placePieces();
+      await this.ctx.say(explain ? 'circuitlesson.why' : 'circuitlesson.break');
+      // Her step: the connector into the gap.
+      void this.ctx.instruct(explain ? 'circuitlesson.finish' : 'circuitlesson.together');
+      await new Promise<void>((done) => {
+        lesson.idle = 0;
+        lesson.hers = done;
+      });
+      if (!this.alive) return;
+      this.glowAt = null;
+      await this.runSpark();
+      this.ctx.pet.cheer();
+      await this.ctx.say('circuitlesson.yes');
+    }
+    await this.ctx.say('circuitlesson.you');
+    if (!this.alive) return;
+    this.resetBoard();
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+  }
+
+  /** Empty bridges and every piece back in the tray; no Undo step. */
+  private resetBoard() {
+    this.state = initialState();
+    this.undoState = null;
+    this.checked = false;
+    for (const p of this.pieces) p.at = null;
+    this.changed();
+  }
+
+  /** The pet carries a connector from the tray into a bridge. */
+  private async carry(piece: Piece, slot: SlotId) {
+    const to = this.bridgeCentre(slot);
+    sfx.tick();
+    await this.ctx.tw.to(piece.node, { x: to.x, y: to.y }, { duration: 0.6, ease: ease.inOutSine });
+    if (this.alive) this.fill(piece, slot);
+  }
+
+  /** A light runs from the battery along the wires: all the way round when the loop is complete, else to the gap. */
+  private async runSpark() {
+    const L = this.layout;
+    const { points, complete } = loopPath(joinedOf(this.plan, this.state), L.du, L.dv);
+    const pts = points.map((p) => L.map(p.u, p.v));
+    const s = this.spark;
+    s.position.copyFrom(pts[0]);
+    s.scale.set(1);
+    s.alpha = 1;
+    s.visible = true;
+    for (const p of pts.slice(1)) {
+      const d = Math.hypot(p.x - s.x, p.y - s.y);
+      await this.ctx.tw.to(s, { x: p.x, y: p.y }, { duration: Math.max(0.12, d / 520) });
+      if (!this.alive) return;
+    }
+    if (complete) {
+      sfx.bell(9, 0.3);
+      await this.ctx.tw.to(s.scale, { x: 1.6, y: 1.6 }, { duration: 0.2 });
+    } else {
+      // Stuck at the gap: a little shake, then it fades.
+      sfx.tick();
+      await this.ctx.tw.to(s, { x: s.x + 8 }, { duration: 0.08 });
+      await this.ctx.tw.to(s, { x: s.x - 16 }, { duration: 0.12 });
+    }
+    await this.ctx.tw.to(s, { alpha: 0 }, { duration: 0.3 });
+    s.visible = false;
+  }
+
+  /** A quiet board while the pet waits for her piece: the gap glows and it asks again. Never counted. */
+  private nudgeLesson(dt: number) {
+    if (!this.lesson.hers || this.pieces.some((p) => p.drag.dragging)) return;
+    this.lesson.idle += dt;
+    if (this.lesson.idle < LESSON_NUDGE) return;
+    this.lesson.idle = 0;
+    const gap = gaps(this.plan, this.state)[0];
+    if (gap) this.glowAt = this.bridgeCentre(gap);
+    void this.ctx.say('circuitlesson.nudge');
   }
 
   // ---- Drawing ----
@@ -584,6 +738,10 @@ class CircuitGarden implements Game {
   // ---- Game ----
 
   start() {
+    if (this.plan.level === 1 && this.ctx.lesson && !this.lesson.played)
+      return void this.teach().then(() => {
+        if (this.alive && !this.finished) this.start();
+      });
     this.started = true;
     this.changed();
     void this.ctx.instruct(
@@ -593,6 +751,7 @@ class CircuitGarden implements Game {
 
   update(dt: number) {
     this.clock += dt;
+    this.nudgeLesson(dt);
     if (this.started && this.pendingLook) {
       // The state has now been on screen for a frame: it counts as seen.
       this.pendingLook = false;
@@ -683,6 +842,11 @@ class CircuitGarden implements Game {
   }
 
   /** The ghost finger: carry a connector to the next gap, or flip the switch to what she has not seen, Check, then Done. */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     if (this.finished || this.pendingLook || !this.started) return null;
     const move = nextMove(this.plan, this.state, this.seen, this.checked);
@@ -714,6 +878,8 @@ export const circuitGarden: GameModule = {
   music: STYLES.paint,
   touchDemo: true,
   upright: true,
+  // Level 1, the first for both bands, is where the loop idea starts: the pet runs a light round the real board.
+  lessons: [...CIRCUIT_LESSONS],
   coplayHint:
     'Take turns: one of you joins a wire or flips the switch, the other watches the lantern (or presses Check), then swap.',
   hubIcon: () => new WigglyIcon(lanternArt(true)),

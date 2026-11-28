@@ -10,6 +10,7 @@ import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import type { LineId } from '../../content/voice-script';
 import { rangeFor } from '../../progress/difficulty';
+import { lessonStyle } from '../../app/lesson';
 import { FONT } from '../../ui/text';
 import { WigglyIcon } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
@@ -34,6 +35,8 @@ import {
   HOOK_HIT,
   hooksOf,
   knotsCards,
+  LIFT_LESSON,
+  LIFT_LESSONS,
   ledgeSpots,
   ledgeY,
   liftLayout,
@@ -76,6 +79,8 @@ import {
 
 /** Each level's authored first lines lead its first round of a session. */
 const authoredShown = new Set<number>();
+/** Seconds of quiet while the pet waits for her to hang the wheel before the crate's hook glows and it asks again. */
+const LESSON_NUDGE = 7;
 
 const SPECS: Record<Friend, CritterSpec> = {
   bunny: CRITTERS.bunny,
@@ -414,6 +419,17 @@ class LiftIt implements Game {
   private creakAt = -10;
   private helperLeft = 0;
   private destroyed = false;
+  /**
+   * The pet's lesson at level 3 (`LIFT_LESSONS`): `played` once it has opened the level, `queued` when "Show me how" asks
+   * for it, and `hang` while the pet waits for her to hang the wheel on the crate (with the quiet time before it glows).
+   */
+  readonly lesson: {
+    played: boolean;
+    queued: boolean;
+    on: boolean;
+    hang: (() => void) | null;
+    idle: number;
+  } = { played: false, queued: false, on: false, hang: null, idle: 0 };
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
@@ -541,6 +557,10 @@ class LiftIt implements Game {
   }
 
   start() {
+    if (this.plan.id === 3 && this.ctx.lesson && !this.lesson.played)
+      return void this.teach().then(() => {
+        if (!this.destroyed && !this.finished) this.start();
+      });
     const lines: Record<number, LineId> = {
       1: 'lift-it.instruct-pull',
       2: 'lift-it.instruct-push-or-pull',
@@ -814,6 +834,7 @@ class LiftIt implements Game {
 
   private dropWheel(w: WheelNode, x: number, y: number): boolean {
     this.hoverHook = null;
+    if (this.lesson.on) return this.lessonDrop(w, x, y);
     // Mid-haul nothing moves: it floats back where it was.
     if (!this.canHang()) return false;
     const before = this.rig;
@@ -1176,6 +1197,196 @@ class LiftIt implements Game {
     this.busy = false;
   }
 
+  /* The pet's lesson (level 3) -------------------------------------------------------------------- */
+
+  /**
+   * The pause sheet's "Show me how": at once when the board is still (her parcel and wheels come back as she left them),
+   * otherwise as soon as the haul or delivery in progress has finished. Never during a lesson.
+   */
+  showLesson() {
+    if (this.finished || this.lesson.on || this.lesson.queued || this.plan.id !== 3) return;
+    this.lesson.queued = true;
+    void (async () => {
+      while (!this.destroyed && (this.busy || this.grab || this.haul.rung > 0 || this.shown > 0.01))
+        await this.ctx.tw.wait(0.2);
+      if (!this.destroyed && !this.finished && this.lesson.queued) await this.teach();
+    })();
+  }
+
+  /**
+   * Two parcels of the pet's own on the real tree, the branch wheel already up and only ground friends. Watch: one rope
+   * cannot lift it (the crate rocks), the pet hangs the second wheel on the crate, and now two ropes share the pull and it
+   * goes up, the knots counted. Together (`guided`, pre-K): a heavier crate and more friends; she hangs the crate wheel.
+   * `explain` (school): the pet reasons in stones, ropes and paws, and in the second stops before the answer so she
+   * finishes by hanging the wheel. Her parcel and wheels come back after; nothing is a miss or a hint.
+   */
+  private async teach() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    this.busy = true;
+    const explain = lessonStyle(this.ctx.band) === 'explain';
+    const saved = {
+      hooks: { ...this.hooks },
+      tiedToCrate: this.tiedToCrate,
+      ons: this.wheels.map((w) => w.on),
+    };
+    const counter = this.counter.visible;
+    await this.ctx.teach?.(true);
+    if (this.destroyed) return;
+
+    // Watch: one rope is too heavy; a wheel on the crate makes two, and one friend lifts it.
+    this.lessonParcel(LIFT_LESSON.watch);
+    await this.ctx.say(explain ? 'liftlesson.think' : 'liftlesson.watch');
+    if (this.destroyed) return;
+    this.rockCrate();
+    await this.ctx.say('liftlesson.heavy');
+    await this.moveWheel(this.wheels[1], 'crate');
+    await this.ctx.say('liftlesson.hang');
+    await this.lessonHaul();
+    await this.ctx.say(explain ? 'liftlesson.why' : 'liftlesson.half');
+    await this.lessonDown();
+    if (this.destroyed) return;
+
+    // Together, or the faded example: she hangs the crate wheel herself.
+    this.lessonParcel(LIFT_LESSON.together);
+    this.rockCrate();
+    void this.ctx.instruct(explain ? 'liftlesson.finish' : 'liftlesson.together');
+    await new Promise<void>((done) => {
+      lesson.idle = 0;
+      lesson.hang = done;
+    });
+    if (this.destroyed) return;
+    this.glowRig = null;
+    this.ctx.pet.cheer();
+    await this.ctx.say('liftlesson.yes');
+    await this.lessonHaul();
+    await this.lessonDown();
+    await this.ctx.say('liftlesson.you');
+    if (this.destroyed) return;
+
+    // Back to her own parcel, with her wheels where she left them.
+    this.replayLine = null;
+    this.putWheels(saved.hooks, saved.tiedToCrate, saved.ons);
+    this.dress(this.cur);
+    this.shown = 0;
+    this.lastTick = 0;
+    this.counterText.text = '0';
+    this.counter.visible = counter;
+    this.layoutAll();
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+    this.busy = false;
+  }
+
+  /** A lesson parcel on the crate, the branch wheel up and the other wheel in the tray. */
+  private lessonParcel(line: Line) {
+    this.replayLine = { ...line };
+    this.putWheels({ branch: true, crate: false }, false, [
+      'branch',
+      ...this.wheels.slice(1).map(() => null),
+    ]);
+    this.dress(line);
+    this.haul = { rung: 0, knots: 0 };
+    this.shown = 0;
+    this.lastTick = 0;
+    this.counterText.text = '0';
+    this.counter.visible = true;
+    this.layoutAll();
+  }
+
+  private putWheels(hooks: Hooks, tiedToCrate: boolean, ons: (HookId | null)[]) {
+    this.hooks = { ...hooks };
+    this.tiedToCrate = tiedToCrate;
+    this.wheels.forEach((w, i) => {
+      w.on = ons[i] ?? null;
+      w.drag.home = w.on ? this.hookPos(w.on) : { ...this.layout.tray[w.slot] };
+      w.node.position.copyFrom(w.drag.home);
+    });
+  }
+
+  /** One rope and too few friends: the crate rocks, as for her own tug. Never a miss. */
+  private rockCrate() {
+    this.ctx.tw.kill(this.rock);
+    this.rock.a = 1;
+    void this.ctx.tw.to(this.rock, { a: 0 }, { duration: 0.8 });
+  }
+
+  /** The pet carries a wheel from the tray to a hook. */
+  private async moveWheel(w: WheelNode, hook: HookId) {
+    const to = this.hookPos(hook);
+    sfx.pop(5);
+    await this.ctx.tw.to(w.node, { x: to.x, y: to.y }, { duration: 0.6, ease: ease.inOutSine });
+    if (this.destroyed) return;
+    this.hang(w, hook);
+  }
+
+  private hang(w: WheelNode, hook: HookId) {
+    w.on = hook;
+    this.hooks = { ...this.hooks, [hook]: true };
+    w.drag.home = this.hookPos(hook);
+    w.node.position.copyFrom(w.drag.home);
+    sfx.clunk();
+    this.rigChanged();
+  }
+
+  /** Her wheel in the lesson: the crate's hook hangs it and the pet goes on; anywhere else it floats back with a clue. */
+  private lessonDrop(w: WheelNode, x: number, y: number): boolean {
+    const done = this.lesson.hang;
+    if (!done || w.on) return false;
+    this.lesson.idle = 0;
+    if (this.hookNear(x, y, w) !== 'crate') {
+      this.glowRig = 'both';
+      void this.ctx.say('liftlesson.not-there');
+      return false;
+    }
+    this.hang(w, 'crate');
+    this.lesson.hang = null;
+    done();
+    return true;
+  }
+
+  /** A quiet tree while the pet waits for her wheel: the crate's hook glows and it asks again. Never counted. */
+  private nudgeLesson(dt: number) {
+    if (!this.lesson.hang || this.wheels.some((w) => w.drag.dragging)) return;
+    this.lesson.idle += dt;
+    if (this.lesson.idle < LESSON_NUDGE) return;
+    this.lesson.idle = 0;
+    this.glowRig = 'both';
+    void this.ctx.say('liftlesson.nudge');
+  }
+
+  /** The pet pulls the lesson parcel up a knot at a time, counting the knots (twice the rope for two ropes). */
+  private async lessonHaul() {
+    const l = this.cur;
+    const rig = this.rig;
+    const total = travel(rig, l);
+    this.replaying = true;
+    for (let k = 1; k <= total; k++) {
+      void this.ctx.tw.to(this.offset, { d: 50 }, { duration: 0.4, ease: ease.outQuad });
+      await this.ctx.tw.to(
+        this.haul,
+        { knots: k, rung: (l.h * k) / total },
+        { duration: 0.5, ease: ease.inOutSine },
+      );
+      if (this.destroyed) return;
+      void this.ctx.tw.to(this.offset, { d: 0 }, { duration: 0.2 });
+      await this.ctx.say('lift-it.knot-n', { n: k });
+      if (this.destroyed) return;
+    }
+    this.friends.find((f) => f.at === 'waiting')?.c.hop(1);
+  }
+
+  /** The lesson crate comes back down. */
+  private async lessonDown() {
+    this.haul = { rung: 0, knots: 0 };
+    this.fall = { r: this.shown };
+    await this.ctx.tw.to(this.fall, { r: 0 }, { duration: 0.8, ease: ease.inOutSine });
+    this.fall = null;
+    this.replaying = false;
+  }
+
   /* Help ------------------------------------------------------------------------------------------ */
 
   private showGlow() {
@@ -1192,7 +1403,7 @@ class LiftIt implements Game {
   }
 
   askForHint() {
-    if (this.finished) return;
+    if (this.finished || this.lesson.on) return;
     if (this.busy) {
       void this.ctx.say('lift-it.hint');
       return;
@@ -1269,8 +1480,10 @@ class LiftIt implements Game {
       if (w.drag.dragging) continue;
       if (w.on === 'crate') w.node.position.copyFrom(crateHook(L, this.shown));
       else if (w.on === 'branch') w.node.position.copyFrom(L.branchHook);
-      w.drag.enabled = this.canHang();
+      // While the pet waits for her, only the wheel still in the tray can be carried.
+      w.drag.enabled = this.lesson.hang ? w.on === null : this.canHang();
     }
+    this.nudgeLesson(dt);
     this.fixedWheel.visible = this.plan.prebuilt === 'fixed';
     this.drawRope();
     this.drawHandle();
@@ -1475,6 +1688,11 @@ class LiftIt implements Game {
 
   /* Bot ------------------------------------------------------------------------------------------- */
 
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     if (this.busy || this.finished || this.grab || this.pullWaits) return null;
     const q = this.question;
@@ -1641,6 +1859,8 @@ export const liftIt: GameModule = {
   offScreen:
     'Look for a pulley on a walk (a flagpole, a crane, window blinds, a well) and say which way the rope is pulled and which way the load goes.',
   touchDemo: true,
+  // Level 3 is where a crate is first too heavy: the pet shows how a wheel on the crate shares the pull.
+  lessons: [...LIFT_LESSONS],
   hubIcon: () => new LiftIcon(),
   sticker,
   create: (ctx) => new LiftIt(ctx),

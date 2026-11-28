@@ -31,7 +31,7 @@ import {
   isMiss,
   nearestWorking,
   NET_X,
-  padLayout,
+  padSpots,
   planFor,
   positionAt,
   tipLine,
@@ -160,6 +160,7 @@ class BlockTopple implements Game {
   private readonly trayG = new Graphics();
   private readonly trayFruit = new Container();
   private readonly padLayer = new Container();
+  private view: View;
   /** Level 5's count question: the tray's running total, the pads shown (empty while there is no question), and its help. */
   total = 0;
   pads: CountPad[] = [];
@@ -189,6 +190,7 @@ class BlockTopple implements Game {
   private clock = 0;
 
   constructor(private readonly ctx: GameContext) {
+    this.view = ctx.view;
     this.plan = planFor(ctx.level);
     this.lines = roundLines(ctx.level, ctx.rng);
     if (ctx.demo) this.lines = this.lines.slice(0, 1);
@@ -259,9 +261,14 @@ class BlockTopple implements Game {
   }
 
   resize(v: View) {
+    this.view = v;
     this.back.resize(v);
     const o = boardLayout(v);
     this.board.position.set(o.x, o.y);
+    this.board.scale.set(o.scale);
+    const pads = padSpots(v);
+    this.padLayer.scale.set(pads.scale);
+    this.pads.forEach((p, i) => p.position.set(pads.spots[i].x, pads.spots[i].y));
   }
 
   update(dt: number) {
@@ -302,6 +309,11 @@ class BlockTopple implements Game {
   }
 
   /** The ghost finger: put a finger on the ball, pull back along the reverse of the solver's shot, and let go. */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     // Level 5: tap the pad with the running total (never a wrong count).
     if (this.pads.length && !this.counting && !this.finished) {
@@ -311,11 +323,10 @@ class BlockTopple implements Game {
     if (this.busy || this.finished || this.grab) return null;
     const pull = this.solution();
     if (!pull) return null;
-    const from = { x: this.board.x + SLING.x, y: this.board.y + SLING.y };
     const to = pulledBall(pull);
     return {
-      trace: { on: this.ctx.stage, ...from },
-      via: [{ on: this.ctx.stage, x: this.board.x + to.x, y: this.board.y + to.y }],
+      trace: { on: this.board, ...SLING },
+      via: [{ on: this.board, x: to.x, y: to.y }],
       receiver: this.grabber,
     };
   }
@@ -583,7 +594,8 @@ class BlockTopple implements Game {
     const restY = foot.y0;
     void this.ctx.tw.to(n.bell, { x: foot.x1 - 20, y: restY - 30 }, { duration: 0.4, ease: ease.outBack });
     await this.ctx.tw.to(n.friend, { x: foot.x1 - 60, y: restY }, { duration: 0.4, ease: ease.outBack });
-    this.ctx.particles.burst(this.board.x + foot.x1 - 60, this.board.y + restY - 50, {
+    const burst = this.ctx.stage.toLocal(this.board.toGlobal({ x: foot.x1 - 60, y: restY - 50 }));
+    this.ctx.particles.burst(burst.x, burst.y, {
       kind: 'star',
       colors: [0xffffff, 0xfff3a0, swatch.yellow.fill],
       count: 14,
@@ -669,9 +681,10 @@ class BlockTopple implements Game {
 
   private showPads() {
     const values = countPads(this.total, this.ctx.rng);
-    this.pads = padLayout().map((box, i) => {
+    const { spots } = padSpots(this.view);
+    this.pads = spots.map((at, i) => {
       const pad = new CountPad(values[i]);
-      pad.position.set((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2);
+      pad.position.set(at.x, at.y);
       onTap(pad, () => void this.tapPad(pad));
       pad.scale.set(0);
       void this.ctx.tw.to(pad.scale, { x: 1, y: 1 }, { duration: 0.3, delay: i * 0.06, ease: ease.outBack });
@@ -884,6 +897,7 @@ export const blockTopple: GameModule = {
   skills: ['estimation', 'cause-and-effect', 'prediction'],
   bands: ['preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
+  upright: true,
   describeLevel: (level) => planFor(level).name,
   music: STYLES.bubbles,
   coplayHint: 'One of you pulls; the other says "higher" or "harder" from the last dotted path.',

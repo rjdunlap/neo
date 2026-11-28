@@ -9,12 +9,15 @@ import { onTap } from '../../engine/input';
 import { Rng } from '../../engine/random';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
+import { lessonStyle } from '../../app/lesson';
 import { rangeFor } from '../../progress/difficulty';
 import { RoundButton } from '../../ui/buttons';
 import { WigglyIcon } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
   LEVELS,
+  LESSONS,
+  LESSON_BOARDS,
   rhymeLayout,
   type RhymeLayout,
   andList,
@@ -28,6 +31,7 @@ import {
   makeTap,
   makeTrays,
   oddRhymes,
+  opensBand,
   planFor,
   rhymes,
   sceneFor,
@@ -88,6 +92,8 @@ interface Basket {
 
 /** Level 10: a picture dropped this close to a basket's middle goes to the nearest basket. */
 const DROP_RADIUS = 180;
+/** Seconds of quiet in the lesson's together step before the rhyme glows and the pet says it. */
+const LESSON_NUDGE = 6;
 /** A basket's middle sits this far below its node (the handle rises above, the body hangs below). */
 const BASKET_MID = 20;
 
@@ -155,6 +161,16 @@ class RhymeTime implements Game {
   private wrongs = 0;
   private glowing: Card | null = null;
   private clock = 0;
+  /**
+   * The pet's lesson (levels 9, 1 and 2): `played` once it has opened the round, `queued` when "Show me how" asks for it
+   * again, `on` while it plays, and her step in it: the picture that rhymes, and the quiet time before it glows.
+   */
+  readonly lesson: {
+    on: boolean;
+    queued: boolean;
+    played: boolean;
+    step: { prompt: string; rider: string; idle: number; done: () => void } | null;
+  } = { on: false, queued: false, played: false, step: null };
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
@@ -221,6 +237,7 @@ class RhymeTime implements Game {
 
   update(dt: number) {
     this.clock += dt;
+    this.nudgeLesson(dt);
     const g = this.glow.clear();
     if (this.glowing && !this.busy)
       g.roundRect(this.glowing.node.x - 92, this.glowing.node.y - 92, 184, 184, 34).stroke({
@@ -249,8 +266,13 @@ class RhymeTime implements Game {
   }
 
   /** The ghost finger on the how-to card: the rhyming picture, the odd one out, or the pair, one card and then the other. */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
-    if (this.busy || this.finished || this.unasked) return null;
+    if (this.busy || this.finished || this.unasked || this.lesson.on) return null;
     const t = this.tray;
     if (t) {
       const card = this.cards.find((c) => c.placed === undefined);
@@ -319,6 +341,11 @@ class RhymeTime implements Game {
   private async next(said?: Promise<unknown>) {
     this.busy = true;
     this.dropAsk();
+    if (this.lessonDue() && this.index + 1 < this.total) {
+      await said;
+      said = undefined;
+      await this.teach();
+    }
     this.index++;
     this.wrongs = 0;
     this.glowing = null;
@@ -330,6 +357,29 @@ class RhymeTime implements Game {
     this.basketGlow = null;
     this.basketMisses.clear();
     if (this.index >= this.total) return void this.finale();
+    this.clearBoard();
+    const q = this.q;
+    const tray = this.tray;
+    if (tray) this.makeBaskets(tray);
+    const words = tray?.words ?? this.riddle?.words ?? q.words;
+    if (q?.prompt) this.drawPrompt(q.prompt);
+    for (const word of words) this.addCard(word, !!tray);
+    if (this.plan.mode === 'make') this.makeChips(this.riddle!);
+    this.resize(this.view);
+    await this.ctx.tw.wait(0.4);
+    this.setBusy(false);
+    if (!said) return void (await this.ask());
+    // The instruction waits for the last answer's line, or is said at her first tap or by the guide.
+    this.unasked = true;
+    const gen = this.askGen;
+    void said.then(() => {
+      if (gen === this.askGen) this.askNow();
+    });
+  }
+
+  /** Takes the last question's baskets, pictures, chips and place off the board. */
+  private clearBoard() {
+    this.glowing = null;
     for (const b of this.baskets.splice(0)) {
       this.ctx.tw.kill(b.node.scale);
       b.node.destroy({ children: true });
@@ -350,53 +400,42 @@ class RhymeTime implements Game {
     }
     this.place = null;
     this.prompt.removeChildren().forEach((c) => c.destroy({ children: true }));
-    const q = this.q;
-    const tray = this.tray;
-    if (tray) this.makeBaskets(tray);
-    const words = tray?.words ?? this.riddle?.words ?? q.words;
-    if (q?.prompt && this.plan.mode === 'scene') this.drawPlace(q.prompt);
-    else if (q?.prompt) {
-      const bubble = new Graphics()
-        .roundRect(-95, -95, 190, 190, 40)
-        .fill(0xffffff)
-        .stroke({ width: 6, color: swatch.pink.line });
-      const art = picture(q.prompt);
-      this.prompt.addChild(bubble, art);
-    }
-    for (const word of words) {
-      const node = new Container();
-      const bg = new Graphics();
-      node.addChild(bg, picture(word));
-      node.hitArea = new Rectangle(-85, -85, 170, 170);
-      const card: Card = { word, node, bg };
-      this.drawCard(card, false);
-      if (tray) {
-        card.drag = draggable(node, this.ctx.tw, {
-          onPick: () => this.pickUp(card),
-          onDrop: (x, y) => this.dropOn(card, x, y),
-        });
-        card.drag.enabled = false;
-      } else onTap(node, () => void this.tap(card), { cooldown: 350 });
-      node.scale.set(0);
-      void this.ctx.tw.to(
-        node.scale,
-        { x: 1, y: 1 },
-        { duration: 0.3, delay: this.cards.length * 0.07, ease: ease.outBack },
-      );
-      this.cards.push(card);
-      this.ctx.stage.addChild(node);
-    }
-    if (this.plan.mode === 'make') this.makeChips(this.riddle!);
-    this.resize(this.view);
-    await this.ctx.tw.wait(0.4);
-    this.setBusy(false);
-    if (!said) return void (await this.ask());
-    // The instruction waits for the last answer's line, or is said at her first tap or by the guide.
-    this.unasked = true;
-    const gen = this.askGen;
-    void said.then(() => {
-      if (gen === this.askGen) this.askNow();
-    });
+  }
+
+  /** The word to rhyme with: the place, scaled up (silly pairs), or a picture in a bubble. */
+  private drawPrompt(word: string) {
+    if (this.plan.mode === 'scene') return this.drawPlace(word);
+    const bubble = new Graphics()
+      .roundRect(-95, -95, 190, 190, 40)
+      .fill(0xffffff)
+      .stroke({ width: 6, color: swatch.pink.line });
+    this.prompt.addChild(bubble, picture(word));
+  }
+
+  /** A picture card that pops in: tapped, or dragged at the baskets level. */
+  private addCard(word: string, drag: boolean): Card {
+    const node = new Container();
+    const bg = new Graphics();
+    node.addChild(bg, picture(word));
+    node.hitArea = new Rectangle(-85, -85, 170, 170);
+    const card: Card = { word, node, bg };
+    this.drawCard(card, false);
+    if (drag) {
+      card.drag = draggable(node, this.ctx.tw, {
+        onPick: () => this.pickUp(card),
+        onDrop: (x, y) => this.dropOn(card, x, y),
+      });
+      card.drag.enabled = false;
+    } else onTap(node, () => void this.tap(card), { cooldown: 350 });
+    node.scale.set(0);
+    void this.ctx.tw.to(
+      node.scale,
+      { x: 1, y: 1 },
+      { duration: 0.3, delay: this.cards.length * 0.07, ease: ease.outBack },
+    );
+    this.cards.push(card);
+    this.ctx.stage.addChild(node);
+    return card;
   }
 
   /** Busy holds the pictures still too, so nothing is picked up while the pet is speaking feedback. */
@@ -440,6 +479,7 @@ class RhymeTime implements Game {
   }
 
   private async tap(c: Card) {
+    if (this.lesson.on) return this.lessonTap(c);
     if (this.busy || this.finished) return;
     const q = this.q;
     sfx.pop(5);
@@ -925,6 +965,140 @@ class RhymeTime implements Game {
     this.busy = false;
   }
 
+  // The pet's lesson (levels 9, 1 and 2) ----------------------------------------
+
+  /**
+   * The lesson opens the round's first question at the level her band starts on (pre-K, who start at 1, do not hear it again
+   * at 2), and the next question after "Show me how" at any lesson level.
+   */
+  private lessonDue(): boolean {
+    if (!LESSONS.includes(this.ctx.level) || lessonStyle(this.ctx.band) === 'none') return false;
+    if (this.lesson.queued) return true;
+    return (
+      this.index < 0 && !!this.ctx.lesson && !this.lesson.played && opensBand(this.ctx.band, this.ctx.level)
+    );
+  }
+
+  /**
+   * The pause sheet's "Show me how": at once if the board is waiting for her (the question in play comes back after the
+   * lesson), otherwise before the next question. Never during a lesson.
+   */
+  showLesson() {
+    if (this.finished || this.lesson.on || !LESSONS.includes(this.ctx.level)) return;
+    this.lesson.queued = true;
+    if (this.busy) return;
+    this.index--;
+    void this.next();
+  }
+
+  /**
+   * The pet shows what makes two words rhyme on the game's own board (the place and riders at level 9, the bubble and
+   * cards at levels 1 and 2), with the same two small boards every time: truck with cat and duck, then log with bee and
+   * frog. `guided` (preschool, pre-K): the pet tries both pictures out loud, then she finds the one for log. `explain`
+   * (school): the pet says its test (say both words, listen to the end) and why each passes or fails, then tests bee for
+   * log and she finishes by finding frog. Nothing in it is a miss or a hint.
+   */
+  private async teach() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    this.busy = true;
+    const explain = lessonStyle(this.ctx.band) === 'explain';
+    const [watch, yours] = LESSON_BOARDS;
+    await this.ctx.teach?.(true);
+    await this.ctx.say(explain ? 'rhymelesson.think' : 'rhymelesson.watch');
+    await this.lessonBoard(watch.prompt, watch.words);
+    for (const word of watch.words) await this.tryWord(watch.prompt, word, explain);
+    await this.ctx.tw.wait(0.6);
+
+    await this.ctx.say(explain ? 'rhymelesson.start' : 'rhymelesson.together');
+    await this.lessonBoard(yours.prompt, yours.words);
+    const rider = yours.words.find((w) => rhymes(w, yours.prompt))!;
+    // Explain: the pet tests the picture that does not rhyme, and she finishes.
+    if (explain)
+      await this.tryWord(
+        yours.prompt,
+        yours.words.find((w) => w !== rider)!,
+        true,
+      );
+    await new Promise<void>((done) => {
+      lesson.step = { prompt: yours.prompt, rider, idle: 0, done };
+      this.busy = false;
+      void this.ctx.instruct(explain ? 'rhymelesson.finish' : 'rhymelesson.find', {
+        prompt: yours.prompt,
+        list: spokenList(yours.words),
+      });
+    });
+    lesson.step = null;
+    this.busy = true;
+    this.glowing = null;
+    await this.ctx.tw.wait(0.6);
+    this.clearBoard();
+    await this.ctx.say(explain ? 'rhymelesson.yourTurn' : 'rhymelesson.you');
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+  }
+
+  /** A lesson board: the word to rhyme with and its pictures. */
+  private async lessonBoard(prompt: string, words: readonly string[]) {
+    this.clearBoard();
+    this.drawPrompt(prompt);
+    for (const word of words) this.addCard(word, false);
+    this.resize(this.view);
+    await this.ctx.tw.wait(0.5);
+  }
+
+  /** The pet tries a picture against the word out loud: it bounces, and a rhyme hops in (or lights up). */
+  private async tryWord(prompt: string, word: string, explain: boolean) {
+    const c = this.cards.find((x) => x.word === word)!;
+    void this.bounce(c.node);
+    sfx.pop(5);
+    if (!rhymes(word, prompt))
+      return this.ctx.say(explain ? 'rhymelesson.thinkNo' : 'rhymelesson.no', { prompt, word });
+    await this.rhymeIn(c, prompt);
+    await this.ctx.say(explain ? 'rhymelesson.thinkYes' : 'rhymelesson.yes', { prompt, word });
+  }
+
+  /** A rhyme in the lesson: it hops into the place (silly pairs) or lights up, with a sparkle. */
+  private async rhymeIn(c: Card, prompt: string) {
+    sfx.sparkle();
+    this.ctx.pet.cheer();
+    if (this.plan.mode === 'scene') return this.hopIn(c, prompt);
+    this.drawCard(c, true);
+    void this.bounce(c.node);
+  }
+
+  /** Her tap in the lesson: the rhyme hops in; another picture is tried out loud and the rhyme glows. Never a miss. */
+  private async lessonTap(c: Card) {
+    const step = this.lesson.step;
+    if (!step || this.busy) return;
+    step.idle = 0;
+    this.busy = true;
+    if (c.word === step.rider) {
+      this.glowing = null;
+      await this.rhymeIn(c, step.prompt);
+      await this.ctx.say('rhymelesson.yes', { prompt: step.prompt, word: c.word });
+      return step.done();
+    }
+    sfx.pop(5);
+    void this.bounce(c.node);
+    await this.ctx.say('rhymelesson.no', { prompt: step.prompt, word: c.word });
+    this.glowing = this.cards.find((x) => x.word === step.rider) ?? null;
+    this.busy = false;
+  }
+
+  /** A quiet board in her step: the rhyme glows and the pet says the two words. Never a hint. */
+  private nudgeLesson(dt: number) {
+    const step = this.lesson.step;
+    if (!step || this.busy) return;
+    step.idle += dt;
+    if (step.idle < LESSON_NUDGE) return;
+    step.idle = 0;
+    this.glowing = this.cards.find((x) => x.word === step.rider) ?? null;
+    void this.ctx.say('rhymelesson.nudge', { prompt: step.prompt, word: step.rider });
+  }
+
   private async finale() {
     if (this.finished) return;
     this.finished = true;
@@ -978,6 +1152,8 @@ export const rhymeTime: GameModule = {
   offScreen: 'Play "I spy something that rhymes with..." around the house or on a walk.',
   hubIcon: () => new RhymeIcon(),
   touchDemo: true,
+  // Where each band starts (9 preschool, 1 pre-K, 2 school), the pet shows what makes two words rhyme.
+  lessons: LESSONS,
   sticker,
   create: (ctx) => new RhymeTime(ctx),
 };

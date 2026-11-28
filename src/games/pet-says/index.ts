@@ -34,7 +34,6 @@ import {
   shouldNudge,
   stickerRecipe,
   planFor,
-  PET_FEET,
   SCENE_EXTRAS,
   pickScene,
   SCENES,
@@ -46,6 +45,7 @@ import {
   CHANT_STEPS,
   CHANT_WORDS,
   petGrow,
+  saysLayout,
   wrongName,
   ONCE_MORE_MODES,
   ruleAnswer,
@@ -152,8 +152,10 @@ class PetSays implements Game {
   readonly sign = new Graphics();
   /** Holds the sign at its size above the pet; the sign inside it flips. */
   private readonly signBox = new Container();
-  /** The friend's height in its own units, to hang the sign above its head. */
-  private readonly tall: number;
+  /** The friend's own drawn size, which `saysLayout` scales to the view. */
+  private readonly size: { width: number; height: number };
+  /** Where the pet's feet stand on the current view. */
+  private feet = 0;
   /** The arrow first reveals the opposite on a moon or named opposite turn, then goes on. */
   revealDue = false;
   /** Turns replayed with "once more", each counted once. */
@@ -208,7 +210,7 @@ class PetSays implements Game {
     const b = star.getLocalBounds();
     this.grow = petGrow(b);
     this.middle = b.x + b.width / 2;
-    this.tall = b.height;
+    this.size = { width: b.width, height: b.height };
     this.frame = saysFrame((p) => star.partPoints(p), star.bodyBounds());
     this.mover = new Mover(star, swatch[star.color as ColorName], this.frame.rest);
     // The mittens stay the pip's size however large the friend stands.
@@ -255,18 +257,18 @@ class PetSays implements Game {
   }
 
   resize(v: View) {
+    const l = saysLayout(v, this.size, this.grow);
+    const s = l.s;
+    this.feet = l.feet;
     this.backdrop.resize(v);
     this.drawExtras(v);
-    const s = Math.min(1.15, (v.h - 200) / 330) * this.grow;
     this.mover.scale.set(Math.sign(this.mover.scale.x || 1) * s, s);
-    this.mover.position.set(v.w / 2 - this.middle * s, v.h - PET_FEET);
-    this.next.position.set(v.w - 110, v.h - 110);
-    // Above the arrow, so the bottom row stays clear of the pet on a phone held upright.
-    this.onceMore?.position.set(v.w - 110, v.h - 260);
+    this.mover.position.set(v.w / 2 - this.middle * s, l.feet);
+    this.next.position.set(l.next.x, l.next.y);
+    this.onceMore?.position.set(l.onceMore.x, l.onceMore.y);
     // Big, just above the pet's head (clear of its raised mittens), so it reads as the pet's sign and not the sky's sun.
-    const k = Math.min(1.8, Math.max(1.2, v.w / 600));
-    this.signBox.scale.set(k);
-    this.signBox.position.set(v.w / 2, Math.max(70 * k + 20, v.h - PET_FEET - this.tall * s - 70 - 70 * k));
+    this.signBox.scale.set(l.sign.k);
+    this.signBox.position.set(l.sign.x, l.sign.y);
   }
 
   update(dt: number) {
@@ -449,8 +451,8 @@ class PetSays implements Game {
           break;
         }
         case 'rug':
-          g.ellipse(v.w / 2, v.h - PET_FEET + 6, Math.min(360, v.w * 0.42), 34).fill(swatch.red.light);
-          g.ellipse(v.w / 2, v.h - PET_FEET + 6, Math.min(300, v.w * 0.34), 22).fill(swatch.pink.light);
+          g.ellipse(v.w / 2, this.feet + 6, Math.min(360, v.w * 0.42), 34).fill(swatch.red.light);
+          g.ellipse(v.w / 2, this.feet + 6, Math.min(300, v.w * 0.34), 22).fill(swatch.pink.light);
           break;
         case 'flakes':
           for (let i = 0; i < 26; i++)
@@ -474,6 +476,11 @@ class PetSays implements Game {
   }
 
   /** The ghost finger on the how-to card: the grown-up's green arrow, tapped once the pet has finished its move (or its dance and freeze). */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     if (this.plan.mode === 'pat')
       return this.busy || this.finished
@@ -1204,6 +1211,7 @@ export const petSays: GameModule = {
   levels: (band) => rangeFor(LEVELS, band),
   entryLevels: [13],
   describeLevel: (level) => planFor(level).name,
+  upright: true,
   music: STYLES.quiet,
   coplayHint: 'Stand up and copy the pet with {name}, then tap the green arrow for the next move.',
   // Lap opens on level 13, where her touch anywhere is the pat and there is no arrow; levels 1 and 2 keep the grown-up's arrow.

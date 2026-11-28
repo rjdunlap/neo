@@ -111,7 +111,7 @@ Each is sized for one session. A slice that adds a level is built in level order
 5. **Level 5, *Write how many*** (built 2026-11-10, PR #1482). Tier: typecheck, unit tests, one scripted play (a ring of three, one wrong card, the glow, zero), one portrait screenshot.
 6. **Level 6, *Less help each time*** (built 2026-11-10, PR #1490; its guide helpers are shared with Letter Trails level 9). Tier: rule tests, one play of three tries with one wander, `fingerdemo` at 6, one screenshot of the dotted try.
 7. **Level 7, *Ten, and some more*** (built 2026-11-21, PR #1945; the layout probe passed, so school opens at 5–7). Tier: typecheck, rule tests (the school ladder, draws 10–19, digits left to right, the slid 1 and the frames inside the room at seven views), one upright-phone play, `fingerdemo` at 7.
-8. **Journal entries** (decision 2).
+8. **Journal entries:** not built; decision 2 was settled 2026-11-17 as no journal entries ([record](../archive/DECISIONS-2026-11-17.md#games)).
 
 ## What was built in this session
 

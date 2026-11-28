@@ -19,13 +19,15 @@ import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { store } from '../../progress/store';
 import { RoundButton } from '../../ui/buttons';
-import { arrowIcon, checkIcon, playIcon, tilesIcon } from '../../ui/icons';
+import { arrowIcon, checkIcon, houseIcon, playIcon, tilesIcon } from '../../ui/icons';
 import { openPlaytestSheet, type PlaytestSheet } from '../../ui/playtest-sheet';
 import { fitArt } from '../../ui/origin-art';
-import { FONT } from '../../ui/text';
+import { FONT, namePill } from '../../ui/text';
 import { lantern, shellTag } from '../../ui/shells';
 import { openStampsSheet, type StampsSheet } from '../../ui/stamps-sheet';
+import { resultOn } from '../../content/sixes';
 import { earnsShells } from '../../content/shells';
+import { sellsLooks } from '../../content/shop';
 import type { App } from '../App';
 import { Scene } from '../Scene';
 import { WayOut } from '../leave';
@@ -62,11 +64,11 @@ export class DailyScene extends Scene {
   upright = true;
   uprightArea = true;
   private readonly backdrop = homeBackdrop();
-  /** Back goes Home; on a phone, where the six are the whole app (`App.phoneOnly`), and for a guest, to "Who's playing?". */
+  /** Back goes Home; for a guest, who has only the six, to "Who's playing?". */
   readonly back = new RoundButton(arrowIcon(-1), swatch.white, CORNER_RADIUS, () =>
     this.leave(
       this.back,
-      () => (this.app.phoneOnly || store.entry.guest ? this.app.go.start() : this.app.go.hub()),
+      () => (store.entry.guest ? this.app.go.start() : this.app.go.hub()),
       () => voice.say('nav.back'),
     ),
   ).means('back');
@@ -79,6 +81,8 @@ export class DailyScene extends Scene {
   private notesSheet: PlaytestSheet | null = null;
   /** A grown-up's stamps (the progression loop): a lantern button beside the notes; null for a band that does not earn. */
   readonly stamps: RoundButton | null;
+  /** Lantern Lodge, for a band that earns shells (the progression loop, slice 7). */
+  readonly lodge: RoundButton | null;
   private stampsSheet: StampsSheet | null = null;
   readonly all = new RoundButton(fitArt(tilesIcon(), 56), swatch.white, CORNER_RADIUS, () =>
     this.leave(
@@ -97,11 +101,13 @@ export class DailyScene extends Scene {
   });
   private readonly plate = new Graphics();
   /** A grown-up's shells (the progression loop), beside the date; null for a band that does not earn them. */
-  readonly purse = earnsShells(store.data.profile.band)
-    ? shellTag(String(store.data.shells.balance), 20)
-    : null;
+  purse = earnsShells(store.data.profile.band) ? shellTag(String(store.data.shells.balance), 20) : null;
   /** The pet in the bottom-left corner the cards keep clear of: a poke repeats the page's line, and it cheers when all six are done. */
   readonly pip = makeCompanion();
+  /** Over the friend for a band whose friend's looks are sold (grown-ups): a tap on either opens its page and shop. */
+  readonly shopTag = sellsLooks(store.data.profile.band)
+    ? namePill(store.companion ? `${store.companion.name}'s shop` : 'Choose a friend')
+    : null;
   readonly day = dayKey(new Date());
   picks: DailyPick[];
   cards: DailyCard[] = [];
@@ -124,6 +130,9 @@ export class DailyScene extends Scene {
     this.stamps = earnsShells(store.data.profile.band)
       ? new RoundButton(lanternIcon(), swatch.white, CORNER_RADIUS, () => this.openStamps())
       : null;
+    this.lodge = earnsShells(store.data.profile.band)
+      ? new RoundButton(houseIcon(), swatch.white, CORNER_RADIUS, () => this.openLodge())
+      : null;
     this.date.text = new Date().toLocaleDateString(undefined, {
       weekday: 'long',
       month: 'long',
@@ -132,7 +141,7 @@ export class DailyScene extends Scene {
   }
 
   private pickSix(): DailyPick[] {
-    return todaysSix(this.day, this.uprightPhone, this.app.phoneOnly);
+    return todaysSix(this.day, this.uprightPhone, this.app.onPhone);
   }
 
   private played(id: string): boolean {
@@ -166,10 +175,24 @@ export class DailyScene extends Scene {
     return this.out.leaving;
   }
 
+  private openLodge() {
+    if (this.stampsSheet || this.notesSheet || this.sheet || this.leaving) return;
+    this.app.go.lodge();
+  }
+
+  private openFriendPage() {
+    if (this.stampsSheet || this.notesSheet || this.sheet || this.leaving) return;
+    this.app.go.friendPage();
+  }
+
   private openStamps() {
     if (this.stampsSheet || this.notesSheet || this.sheet || this.leaving) return;
     voice.stop();
-    this.stampsSheet = openStampsSheet(() => (this.stampsSheet = null));
+    this.stampsSheet = openStampsSheet(() => (this.stampsSheet = null), {
+      day: this.day,
+      dateWords: new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+      results: this.picks.map((p) => resultOn(store.data.games[p.mod.id]?.history, this.day)),
+    });
   }
 
   private openNotes() {
@@ -191,8 +214,11 @@ export class DailyScene extends Scene {
     this.pip.hitArea = new Circle(0, -120, 155);
     onTap(this.pip, () => {
       this.pip.poke();
-      void voice.say(this.allPlayed ? 'daily.done' : 'daily.open');
+      // A grown-up's friend opens its own page and shop (the progression loop, slice 4).
+      if (this.shopTag) this.openFriendPage();
+      else void voice.say(this.allPlayed ? 'daily.done' : 'daily.open');
     });
+    if (this.shopTag) onTap(this.shopTag, () => this.openFriendPage(), { cooldown: 400 });
     this.ui.addChild(
       this.plate,
       this.title,
@@ -202,12 +228,13 @@ export class DailyScene extends Scene {
       this.all,
       this.playAll,
       this.track(this.pip),
+      ...(this.shopTag ? [this.shopTag] : []),
     );
     if (this.notes) this.ui.addChild(this.notes);
     if (this.stamps) this.ui.addChild(this.stamps);
-    // On a phone the six are the whole app: there is no All games to open.
+    if (this.lodge) this.ui.addChild(this.lodge);
     // A guest (play-first slice 2) has the six and their rounds only: no Arcade until Add me.
-    this.all.visible = !this.app.phoneOnly && !store.entry.guest;
+    this.all.visible = !store.entry.guest;
     this.buildCards();
     this.place();
   }
@@ -304,7 +331,7 @@ export class DailyScene extends Scene {
     const upright = this.app.uprightPhone();
     if (upright !== this.uprightPhone && !this.leaving) {
       this.uprightPhone = upright;
-      if (!this.app.phoneOnly) this.picks = this.pickSix();
+      if (!this.app.onPhone) this.picks = this.pickSix();
       this.buildCards();
     }
     this.place();
@@ -324,6 +351,10 @@ export class DailyScene extends Scene {
     this.back.position.set(BACK.x, BACK.y);
     this.all.position.set(HOME_BUTTON.x, HOME_BUTTON.y);
     this.pip.position.set(92, v.h - 12);
+    // Beside the friend, not over it: a long friend (River) would hide behind the pill.
+    // A wide view keeps cards out of the left corner, so the pill goes above the friend there.
+    if (v.w >= v.h) this.shopTag?.position.set(12 + this.shopTag.width / 2, v.h - 170);
+    else this.shopTag?.position.set(170 + this.shopTag.width / 2, v.h - 40);
     const wide = v.w >= v.h;
     // The title sits in the top bar when there is room beside the corner buttons, else under them.
     const titleY = v.w >= 760 ? BACK.y - 8 : BACK.y + CORNER_RADIUS + 40;
@@ -355,8 +386,16 @@ export class DailyScene extends Scene {
     // Stamps sit above the notes in a wide view (the right margin is clear of cards), beside them in a tall one (the strip
     // under the cards is clear).
     const step = CORNER_RADIUS * 2 + 20;
-    if (wide) this.stamps?.position.set(v.w - BACK.x, v.h - BACK.y - step);
-    else this.stamps?.position.set(v.w - BACK.x - step, v.h - BACK.y);
+    // The lodge goes one further along: above the stamps when wide, left of them when tall.
+    // Without the notes (a school-age six), the stamps take the corner and the lodge moves up beside them.
+    const n = this.notes ? 1 : 0;
+    if (wide) {
+      this.stamps?.position.set(v.w - BACK.x, v.h - BACK.y - n * step);
+      this.lodge?.position.set(v.w - BACK.x, v.h - BACK.y - (n + 1) * step);
+    } else {
+      this.stamps?.position.set(v.w - BACK.x - n * step, v.h - BACK.y);
+      this.lodge?.position.set(v.w - BACK.x - (n + 1) * step, v.h - BACK.y);
+    }
     this.cards.forEach((c, i) => {
       const col = i % cols;
       const row = Math.floor(i / cols);
@@ -555,12 +594,13 @@ export class DailyScene extends Scene {
   }
 
   enter() {
-    const link = document.querySelector<HTMLElement>('.classic-link');
-    if (link) link.hidden = true;
     music.play(STYLES.hub);
     voice.stop();
     if (this.live()) return this.resumeMix();
     mixMemory.live(store.data)?.stops && mixMemory.end();
+    // A grown-up's gift for the day arrives by itself the first time the six open that day (the progression loop, slice 8).
+    const gift = this.purse ? store.claimGift(this.day) : 0;
+    if (gift > 0) this.showBonus(`+${gift} shells · today's gift`);
     if (this.allPlayed) void this.flourish();
     else void voice.say('daily.open');
   }
@@ -571,6 +611,9 @@ export class DailyScene extends Scene {
    */
   private async flourish() {
     void voice.say('daily.done');
+    // A grown-up's day gets its lantern, and the first time today a small bonus (the progression loop, slice 5).
+    const bonus = this.purse ? store.recordAllSix(this.day) : 0;
+    if (bonus > 0 && this.purse) this.showBonus(`+${bonus} shells · all six`);
     await this.tw.wait(0.4);
     sfx.sparkle();
     this.pip.cheer();
@@ -586,9 +629,32 @@ export class DailyScene extends Scene {
       });
     }
   }
+
+  /** Pills showing now, so a second one (the gift, then all six) sits under the first. */
+  private pills = 0;
+
+  /** The new balance beside the date, and the words ("+25 shells · all six") on a pill under the title for a moment. */
+  private showBonus(words: string) {
+    const old = this.purse!;
+    this.purse = shellTag(String(store.data.shells.balance), 20);
+    this.ui.addChildAt(this.purse, this.ui.getChildIndex(old));
+    old.destroy({ children: true });
+    this.place();
+    const pill = shellTag(words, 24, true);
+    pill.position.set(this.view.w / 2, this.date.y + 72 + 50 * this.pills++);
+    pill.alpha = 0;
+    this.ui.addChild(pill);
+    void (async () => {
+      await this.tw.to(pill, { alpha: 1 }, { duration: 0.3 });
+      await this.tw.wait(2.6);
+      if (pill.destroyed) return;
+      await this.tw.to(pill, { alpha: 0 }, { duration: 0.5 });
+      pill.destroy({ children: true });
+      this.pills--;
+    })();
+  }
 }
 
-/** A pencil, for the grown-up's notes button. */
 /** The stamps button: a lit paper lantern. */
 function lanternIcon(): Graphics {
   const g = new Graphics();
@@ -596,6 +662,7 @@ function lanternIcon(): Graphics {
   return g;
 }
 
+/** A pencil, for the grown-up's notes button. */
 function pencilIcon(): Graphics {
   const g = new Graphics()
     .poly([-20, 20, -14, 2, 10, -22, 22, -10, -2, 14])

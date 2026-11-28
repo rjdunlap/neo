@@ -164,6 +164,11 @@ export interface GameModule {
    * the controller implements `touchReturned()` to come back.
    */
   liveController?: true;
+  /**
+   * The game reads the keyboard itself in a round (its own arrow, number or letter keys), so the island's pad pointer
+   * (`src/app/pad-pointer.ts`) takes only a pad there, never the arrows and Enter.
+   */
+  ownKeys?: true;
   /** A keyboard typing game (Pond Typing): couch play hands it the letter keys pressed (`CouchControls.typed`) while its round is on screen. */
   typing?: true;
   /**
@@ -173,6 +178,12 @@ export interface GameModule {
   daily?: false;
   /** The game's `create()` returns a game with `autotouch()`, so its how-to card shows the ghost finger at her level. */
   touchDemo?: true;
+  /**
+   * Levels that bring a new idea and open with the pet's lesson (`src/app/lesson.ts`): the pet steps forward and shows the
+   * idea on the real board with the game's own pieces (watch), does one more with her (together), then hands over (her turn).
+   * The game plays it when `GameContext.lesson` is set, and again from the pause sheet's "Show me how" (`Game.showLesson`).
+   */
+  lessons?: readonly number[];
   /** The sticker for finishing a round, rebuilt from its seed. */
   sticker(seed: number): Container;
   create(ctx: GameContext): Game;
@@ -277,6 +288,13 @@ export interface GameContext extends LifetimeContext {
   request?: string;
   /** Set while the how-to card's demonstration plays the game, so a long round can show a short one (a bed with most squares already filled). */
   demo?: true;
+  /** This round opens with the level's lesson (`GameModule.lessons`): she has not played this level lately. */
+  lesson?: true;
+  /**
+   * The pet steps out of its corner to teach (true), larger, and goes back when the lesson hands over (false). Resolves once
+   * it has moved. Only the island's rounds have it; a lesson plays the same without it.
+   */
+  teach?(on: boolean): Promise<void>;
   /** End the round. The shell celebrates, saves the result and offers "again". */
   finish(result: RoundResult): void;
 }
@@ -291,6 +309,13 @@ export interface Game {
    */
   touchReturned?(): void;
   /**
+   * Things a finger would touch that the pad pointer cannot find by their listeners, because the game hears touches on a
+   * layer or the stage and picks the nearest thing itself (Bubble Pop's bubbles). The hand jumps to them and follows them as
+   * they move (`src/app/pad-pointer.ts`). A place with nothing drawn to name it (a landing, a square of a board) is a point
+   * in `ctx.stage` units. Never a hint: list every candidate, right or wrong.
+   */
+  pointerSpots?(): readonly (Container | { x: number; y: number })[];
+  /**
    * What a capable player would press this frame, for the couch intro's "watch me" demo. The demo
    * hands it straight to `control()`, so it can only do what a real controller can.
    */
@@ -302,6 +327,20 @@ export interface Game {
    * game chooses targets and a test can check its rule. A game that has this sets `touchDemo` on its module.
    */
   autotouch?(dt: number): TouchIntent | null;
+  /**
+   * A move to show a player on the real board (guided first play, `src/app/round-guide.ts`): on her first round of the game,
+   * and when nothing has been touched for a while. The shell points at it with a drawn hand that touches nothing, so this
+   * must have no side effects; it may be called at any time. Aim at a right answer where there is one, and show the action
+   * the round asks for (the first card to flip, not the hidden pair). Return null while there is nothing to do yet, or for
+   * a move that only makes sense at a moment. `autotouch` is often the same rule, but a bot may plan, err on purpose or
+   * keep timers, so a game opts in here explicitly.
+   */
+  showMove?(): TouchIntent | null;
+  /**
+   * The pause sheet's "Show me how", for a level in `GameModule.lessons`: the level's lesson plays again on the board, now if
+   * the board is waiting for her and otherwise as soon as it is. Tries already made keep counting; the lesson itself counts none.
+   */
+  showLesson?(): void;
   /**
    * The couch pause menu's "start this again", and the island pause sheet's (`GameScene.pauseActions`, labelled the
    * couch's way, or plainly for a game made only for grown-ups): put the board in the round's current part back to its first

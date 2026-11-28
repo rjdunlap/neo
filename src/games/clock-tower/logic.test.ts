@@ -5,6 +5,8 @@ import { levelsInOrder, rangeFor } from '../../progress/difficulty';
 import { howToFor } from '../../content/howto';
 import { SCRIPT } from '../../content/voice-script';
 import {
+  LESSON_HALF,
+  planFor,
   appointmentFor,
   demoAction,
   fiveExample,
@@ -33,6 +35,19 @@ import {
 } from './logic';
 
 describe('Clock Tower', () => {
+  it("opens half past (level 3) with the pet's lesson: o'clock times that become level 3's half past", () => {
+    expect(clockTower.lessons).toEqual([3]);
+    expect(planFor(3).mode).toBe('half');
+    for (const band of clockTower.bands) expect(levelsInOrder(clockTower.levels(band))).toContain(3);
+    for (const t of [LESSON_HALF.watch, LESSON_HALF.yours]) {
+      expect(t % 60).toBe(0);
+      expect(minuteChoices('half')).toContain(30);
+      expect(spoken(t)).toBe(`${hourOf(t)} o'clock`);
+      expect(spoken(t + 30)).toBe(`half past ${hourOf(t)}`);
+    }
+    expect(hourOf(LESSON_HALF.watch)).not.toBe(hourOf(LESSON_HALF.yours));
+  });
+
   it('says times the way people do, and places the hour hand between numbers after the hour', () => {
     expect(spoken(timeOf(3, 0))).toBe("3 o'clock");
     expect(spoken(timeOf(12, 0))).toBe("12 o'clock");

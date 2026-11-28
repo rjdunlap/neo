@@ -35,6 +35,12 @@ import {
   type Answer,
   type Gap,
   type GardenPlan,
+  BUSH_R,
+  DRUM_R,
+  gardenSpots,
+  SINGER_R,
+  TILE_R,
+  WOODPECKER_R,
   type Note,
   type Question,
   type Sound,
@@ -186,7 +192,7 @@ class Tile extends Container {
       .fill({ color: 0xffffff, alpha: 0.9 })
       .stroke({ width: 6, color: 0xb9c6d1 });
     this.addChild(this.glow, card, this.picture);
-    onTap(this, onPick, { radius: 130, cooldown: 400 });
+    onTap(this, onPick, { radius: TILE_R, cooldown: 400 });
   }
   show(answer: Answer, kind: Kind) {
     this.answer = answer;
@@ -302,7 +308,7 @@ class SoundGarden implements Game {
       f.position.set(x, y);
       this.bush.addChild(f);
     }
-    onTap(this.bush, () => void this.replay(), { radius: 130, cooldown: 600 });
+    onTap(this.bush, () => void this.replay(), { radius: BUSH_R, cooldown: 600 });
     this.bush.visible = this.plan.mode !== 'play' && this.plan.mode !== 'echo';
     ctx.stage.addChild(this.bush);
 
@@ -324,9 +330,9 @@ class SoundGarden implements Game {
     bird.scale.set(-0.8, 0.8);
     this.woodpecker.addChild(trunk, bird, this.treeFace);
     this.drawTree(false);
-    onTap(this.woodpecker, () => void this.replay(), { radius: 140, cooldown: 600 });
+    onTap(this.woodpecker, () => void this.replay(), { radius: WOODPECKER_R, cooldown: 600 });
     this.drum = art('drum');
-    this.drum.hitArea = new Circle(0, -10, 150);
+    this.drum.hitArea = new Circle(0, -10, DRUM_R);
     onTap(this.drum, () => this.drumTap(), { cooldown: 80 });
     this.drumGlow.ellipse(0, -15, 135, 95).fill({ color: swatch.yellow.fill, alpha: 0.65 });
     this.drumGlow.eventMode = 'none';
@@ -351,7 +357,7 @@ class SoundGarden implements Game {
       for (const kind of this.cast) {
         const node = art(kind);
         const s = { kind, node, taps: 0 };
-        node.hitArea = new Circle(0, 0, 100);
+        node.hitArea = new Circle(0, 0, SINGER_R);
         if (this.plan.big) node.eventMode = 'none';
         else onTap(node, () => this.sing(s), { cooldown: 250 });
         this.singers.push(s);
@@ -376,17 +382,18 @@ class SoundGarden implements Game {
   resize(v: View) {
     this.view = v;
     this.backdrop.resize(v);
-    this.bush.position.set(v.w / 2, v.h * 0.27);
+    const at = gardenSpots(v.w, v.h, !!v.upright);
+    this.bush.position.set(at.bush.x, at.bush.y);
     this.placeTiles();
-    this.woodpecker.position.set(v.w * 0.3, v.h - 90);
-    this.drum.position.set(v.w * 0.68, v.h - 200);
+    this.woodpecker.position.set(at.woodpecker.x, at.woodpecker.y);
+    this.drum.position.set(at.drum.x, at.drum.y);
     this.drumGlow.position.copyFrom(this.drum.position);
     this.drawDots();
     if (this.plan.big) this.placeBig();
-    else
-      this.singers.forEach((s, i) =>
-        s.node.position.set(200 + ((v.w - 300) * i) / (this.singers.length - 1), v.h * (i % 2 ? 0.72 : 0.5)),
-      );
+    else {
+      const spots = at.singers(this.singers.length);
+      this.singers.forEach((s, i) => s.node.position.set(spots[i].x, spots[i].y));
+    }
   }
 
   private placeBig() {
@@ -410,12 +417,8 @@ class SoundGarden implements Game {
     const v = this.view;
     const high = this.question?.ask === 'highlow';
     // High things sit higher and low things lower, so place matches pitch.
-    if (this.tiles.length === 3) {
-      this.tiles.forEach((t, i) => t.position.set(v.w * (0.24 + i * 0.26), v.h * 0.65));
-      return;
-    }
-    this.tiles[0].position.set(v.w * 0.33, v.h * 0.68 - (high ? 40 : 0));
-    this.tiles[1].position.set(v.w * 0.67, v.h * 0.68 + (high ? 40 : 0));
+    const spots = gardenSpots(v.w, v.h, !!v.upright).tiles(this.tiles.length, high);
+    this.tiles.forEach((t, i) => t.position.set(spots[i].x, spots[i].y));
   }
 
   update(dt: number) {
@@ -449,6 +452,11 @@ class SoundGarden implements Game {
    * The ghost finger: tap each singer in turn in free play; in the listening levels wait for the sound and tap the tile that shows its
    * answer; on the echo level tap the drum with the woodpecker's rhythm, as long and short gaps made with the hand's rest between taps.
    */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     if (this.finished) return null;
     if (this.plan.big)
@@ -811,6 +819,7 @@ export const soundGarden: GameModule = {
   challenge: 'music',
   skills: ['listening', 'pitch', 'tempo', 'rhythm'],
   bands: ['lap', 'toddler', 'preschool', 'prek'],
+  upright: true,
   levels: (band) => rangeFor(LEVELS, band),
   entryLevels: [8],
   describeLevel: (level) => planFor(level).name,

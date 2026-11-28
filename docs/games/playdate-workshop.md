@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/playdate-workshop; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `playdate-workshop` · **Land:** Story Grove · **Ages:** preschool–school · **Challenge:** logic · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `playdate-workshop` · **Land:** Story Grove · **Ages:** preschool–school · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** taking turns, listening, planning, shared goals, repair
 

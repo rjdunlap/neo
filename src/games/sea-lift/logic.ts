@@ -476,7 +476,37 @@ const MARGIN = 20;
 export const HOME_BOX: Box = { x: 0, y: 0, w: 130, h: 210 };
 export const PET_CORNER = 240;
 
+/** Upright, the request card (and level 4's number cards below it) stand on the sand under the shaft: this tall a strip. */
+export const UPRIGHT_CARD_ZONE = 170 + 16 + 110;
+const UPRIGHT_PITCH = 110;
+
+/**
+ * Upright (taller than wide), the shaft runs down the middle of the tall screen and the request card stands on the sand below
+ * it, centred, instead of squeezing into the narrow strip left of the shaft. Null when the shaft would need a pitch under
+ * `MIN_PITCH`, so the sideways plan is used instead.
+ */
+function uprightShaft(v: { w: number; h: number }): ShaftLayout | null {
+  const top = 200;
+  const zoneTop = v.h - MARGIN - UPRIGHT_CARD_ZONE;
+  const pitch = Math.min(UPRIGHT_PITCH, (zoneTop - 70 - top) / (2 * TOP));
+  if (pitch < MIN_PITCH) return null;
+  const shaftX = Math.round(v.w / 2 + 20);
+  const stopY = (stop: number) => top + (TOP - stop) * pitch;
+  const landings = new Map<number, Box>();
+  for (const stop of STOPS) {
+    const left = stop % 2 === 0;
+    const cx = shaftX + (left ? -1 : 1) * (60 + LANDING.w / 2);
+    landings.set(stop, { x: cx - LANDING.w / 2, y: stopY(stop) - LANDING.h / 2, w: LANDING.w, h: LANDING.h });
+  }
+  const card: Box = { x: shaftX - 150, y: zoneTop, w: 300, h: 220 };
+  return { pitch, shaftX, stopY, landings, car: { w: 92, h: Math.min(96, pitch * 1.45) }, card };
+}
+
 export function shaftLayout(v: { w: number; h: number }): ShaftLayout | null {
+  if (v.h > v.w) {
+    const up = uprightShaft(v);
+    if (up) return up;
+  }
   const pitch = Math.min(MAX_PITCH, (v.h - 2 * MARGIN - LANDING.h) / (2 * TOP));
   if (pitch < MIN_PITCH) return null;
   const shaftX = Math.round(Math.max(v.w * 0.62, 470));
@@ -505,6 +535,19 @@ export function cardLayout(v: { w: number; h: number }): { card: Box; cards: [Bo
   const L = shaftLayout(v);
   if (!L) return null;
   const card: Box = { ...L.card, h: HOWFAR_CARD_H };
+  if (v.h > v.w && L.card.y > L.stopY(-TOP)) {
+    // Upright: the three cards in a row under the request card, centred on the shaft.
+    const row = 3 * NUMBER_CARD.w + 2 * NUMBER_CARD.gap;
+    const x0 = Math.max(PET_CORNER + 10, Math.round(L.shaftX - row / 2));
+    const y = card.y + card.h + NUMBER_CARD.gap;
+    const cards = [0, 1, 2].map((i) => ({
+      x: x0 + i * (NUMBER_CARD.w + NUMBER_CARD.gap),
+      y,
+      w: NUMBER_CARD.w,
+      h: NUMBER_CARD.h,
+    })) as [Box, Box, Box];
+    return { card, cards };
+  }
   const x = Math.max(PET_CORNER + 10, card.x + Math.round((card.w - NUMBER_CARD.w) / 2));
   const leftmost = Math.min(...[...L.landings.values()].map((b) => b.x));
   if (x + NUMBER_CARD.w > leftmost - 10) return null;

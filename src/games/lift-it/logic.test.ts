@@ -3,8 +3,12 @@ import { Rng } from '../../engine/random';
 import { computeView } from '../../engine/view';
 import { UPRIGHT_VIEWS } from '../upright-check';
 import { levelsInOrder, rangeFor } from '../../progress/difficulty';
+import { lessonStyle } from '../../app/lesson';
+import { liftIt } from './index';
 import {
   applyPull,
+  LIFT_LESSON,
+  LIFT_LESSONS,
   authored,
   bestRig,
   cardSpots,
@@ -81,6 +85,33 @@ const line = (w: number, h: number, g: number, l: number, ask?: Line['ask']): Li
   waiting: 'bunny',
   puller: 'bear',
   ask,
+});
+
+describe("the pet's lesson", () => {
+  it('opens level 3 (pre-K guided, school explain) with parcels one rope cannot lift and two ropes can', () => {
+    expect(liftIt.lessons).toEqual([...LIFT_LESSONS]);
+    expect(planFor(3).hooks).toEqual(['branch', 'crate']);
+    expect(planFor(3).tray).toBeGreaterThanOrEqual(2);
+    const styles = (['lap', 'toddler', 'preschool', 'prek', 'school'] as const)
+      .filter((b) => b in LEVELS && levelsInOrder(rangeFor(LEVELS, b)).includes(3))
+      .map(lessonStyle);
+    expect(styles).toEqual(['guided', 'explain']);
+    for (const line of [LIFT_LESSON.watch, LIFT_LESSON.together]) {
+      // The branch wheel alone: one rope, too heavy for the ground friends there.
+      expect(works('fixed', line)).toBe(false);
+      // Both wheels: two ropes, half the paws, and the ground friends lift it, with twice the rope going by.
+      expect(works('both', line)).toBe(true);
+      expect(paws('both', line)).toBe(line.w / 2);
+      expect(travel('both', line)).toBe(2 * line.h);
+    }
+    // What the pet says: two stones and one friend, then four stones and two friends.
+    expect([
+      LIFT_LESSON.watch.w,
+      LIFT_LESSON.watch.g,
+      LIFT_LESSON.together.w,
+      LIFT_LESSON.together.g,
+    ]).toEqual([2, 1, 4, 2]);
+  });
 });
 
 describe('the rule', () => {

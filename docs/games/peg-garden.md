@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/peg-garden; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `peg-garden` · **Land:** Bubble Beach · **Ages:** lap–pre-K · **Challenge:** hands · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `peg-garden` · **Land:** Bubble Beach · **Ages:** lap–pre-K · **Challenge:** hands · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** cause-and-effect, tracking, counting, aiming
 

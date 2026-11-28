@@ -60,4 +60,22 @@ export const VOICE = {
   'clock.appointment': ['In this pretend plan, {event} is at {time}.'],
   'clock.yay': ['Ding dong! Right on time!', 'Tick tock, you did it!'],
   'clock.done': ['The clock tower is right on time. Thank you!'],
+  // The pet's lesson at level 3 and its "see why" (docs/definitions/pet-lessons.md): device speech until `clocklesson` is rendered.
+  'clocklesson.watch': ['Watch the clock! It is {time}: the long hand points straight up, at 12.'],
+  'clocklesson.half': ['The long hand goes halfway round, down to 6. Now it is {time}!'],
+  'clocklesson.together': ['Now you! It is {time}. Turn the long hand halfway round, down to 6.'],
+  'clocklesson.again': ['Halfway round is the 6, at the bottom. Turn the long hand there.'],
+  'clocklesson.nudge': ['Turn the long hand to the yellow one, at 6!'],
+  'clocklesson.yes': ['{time}! See? The short hand moved halfway, between {h} and {next}.'],
+  'clocklesson.think': [
+    'It is {time}. The long hand counts the minutes: one whole turn around the clock is one hour, 60 minutes. So half a turn is 30 minutes.',
+  ],
+  'clocklesson.why': [
+    'Watch: half a turn, down to 6. Now it is {time}. The short hand goes halfway to the next number too, because half the hour has gone by.',
+  ],
+  'clocklesson.faded': ['I set {time}. You finish it: make it {half}!'],
+  'clocklesson.done': ['{time}: 30 minutes, half a turn. The short hand is halfway between {h} and {next}.'],
+  'clocklesson.you': ['Now you try! For half past, the long hand goes to 6.'],
+  'clocklesson.whyLong': ['Half past means the long hand has gone halfway round, from 12 down to 6.'],
+  'clocklesson.whyShort': ['At half past {h}, the short hand is halfway from {h} to {next}.'],
 } satisfies Record<string, string[]>;

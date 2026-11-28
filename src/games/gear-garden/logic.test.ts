@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { computeView } from '../../engine/view';
+import { lessonStyle } from '../../app/lesson';
+import { levelsInOrder, rangeFor } from '../../progress/difficulty';
+import { gearGarden } from './index';
 import {
   BLOOM_TURNS,
+  GEAR_LESSON,
+  GEAR_LESSONS,
   GearTally,
+  lessonSpec,
   LEVELS,
   PLANS,
   planFor,
@@ -47,6 +53,29 @@ const dist = (b: Board, i: number, j: number) =>
   Math.hypot(b.sockets[i].x - b.sockets[j].x, b.sockets[i].y - b.sockets[j].y);
 const mk = (roles: Role[], tilt = 0, mirror = false) =>
   new Machine({ board: lineBoard(roles, tilt, mirror), flower: 'tulip', color: 'pink', visitor: 'duck' });
+
+describe("the pet's lesson", () => {
+  it('opens level 3 for pre-K (guided) and school (explain) with whole machines that turn the flower as it says', () => {
+    expect(gearGarden.lessons).toEqual([...GEAR_LESSONS]);
+    const styles = (['lap', 'toddler', 'preschool', 'prek', 'school'] as const)
+      .filter((b) => levelsInOrder(rangeFor(LEVELS, b)).includes(3))
+      .map(lessonStyle);
+    expect(styles).toEqual(['guided', 'explain']);
+    const same = { two: false, three: true, four: false } as const;
+    for (const [k, roles] of Object.entries(GEAR_LESSON) as [keyof typeof GEAR_LESSON, readonly Role[]][]) {
+      const s = lessonSpec(roles);
+      expect(validate(s.board)).toBe(true);
+      expect(gapOf(s.board)).toBe(-1);
+      const m = new Machine(s);
+      expect(m.connected).toBe(true);
+      expect(m.sameWay).toBe(same[k]);
+      // Every touching gear turns the next the other way.
+      const { delta } = m.turn(1);
+      delta.forEach((d, i) => expect(d).toBe(i % 2 ? -1 : 1));
+      for (const v of Object.values(views)) expect(gearLayout(v, s.board)).not.toBeNull();
+    }
+  });
+});
 
 describe('boards and contacts', () => {
   it('validate passes and contacts are exactly the adjacent filled pairs', () => {

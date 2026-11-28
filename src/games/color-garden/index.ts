@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle } from 'pixi.js';
+import { Circle, Container, Graphics, Rectangle } from 'pixi.js';
 import { prop, FRUIT_FOR } from '../../art/props';
 import { RAINBOW, swatch, type ColorName } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
@@ -9,7 +9,7 @@ import { draggable, type DragHandle } from '../../engine/drag';
 import { onTap } from '../../engine/input';
 import { Rng } from '../../engine/random';
 import { ease } from '../../engine/tween';
-import { spread, type View } from '../../engine/view';
+import type { View } from '../../engine/view';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
   LEVELS,
@@ -18,7 +18,8 @@ import {
   basketWidth,
   bothOf,
   gridBasketAt,
-  gridSpots,
+  FRUIT_HIT,
+  gardenLayout,
   mismatch,
   deal,
   DROP_ABOVE,
@@ -162,6 +163,8 @@ class ColorGarden implements Game {
   private hints = 0;
   private clock = 0;
   private lastNag = -10;
+  /** The baskets stand in two rows (level 12's grid, or an upright phone's): a drop goes to the nearest mouth. */
+  private rows = false;
   private finished = false;
   private readonly rule?: Rule;
   private sign?: Container;
@@ -218,9 +221,11 @@ class ColorGarden implements Game {
             void ctx.say(`color.${color as ColorName}`);
             void this.place(item, basket);
           },
-          { radius: 60 / ITEM_SCALE },
+          { radius: FRUIT_HIT / ITEM_SCALE },
         );
-      } else
+      } else {
+        // A finger-sized circle to pick it up by, however small the fruit or flower is drawn.
+        view.hitArea = new Circle(0, 0, FRUIT_HIT / ITEM_SCALE);
         item.drag = draggable(view, ctx.tw, {
           onPick: () => {
             sfx.tick();
@@ -243,6 +248,7 @@ class ColorGarden implements Game {
           },
           onDrop: (x, y) => this.drop(item, x, y),
         });
+      }
       this.layer.addChild(view);
       return item;
     });
@@ -299,24 +305,23 @@ class ColorGarden implements Game {
     this.view = v;
     this.backdrop.resize(v);
     const cx = v.w / 2;
-    const rows = this.plan.items > 6 ? 2 : 1;
-    const perRow = Math.ceil(this.plan.items / rows);
-    const canopyW = this.plan.big ? 420 : Math.max(360, perRow * 118 + 100);
+    const waiting = this.plan.big ? [] : this.items.filter((i) => !i.drag?.dragging);
+    const L = gardenLayout(v.w, v.h, this.plan, !!v.upright, waiting.length);
     const t = this.tree.clear();
-    t.roundRect(cx - 34, 200, 68, v.h * 0.62 - 180, 20)
+    t.roundRect(cx - 34, 200 + L.drop, 68, v.h * 0.62 - 180 - L.drop, 20)
       .fill(0x9c6b3c)
       .stroke({ width: 6, color: 0x7a5230 });
     const n = 7;
     const canopy: [number, number, number][] = Array.from({ length: n }, (_, i) => [
-      cx + (i - (n - 1) / 2) * (canopyW / n),
-      150 + (i % 2) * 40,
-      canopyW / n + 30,
+      cx + (i - (n - 1) / 2) * (L.canopyW / n),
+      150 + L.drop + (i % 2) * 40,
+      L.canopyW / n + 30,
     ]);
     puffs(t, canopy, 0x7cc463, 0x4e9e3a);
 
     if (this.plan.big) {
       // One big fruit in the middle of the canopy; the next grows in the same spot.
-      const home = { x: cx, y: 185 };
+      const home = { x: cx, y: 185 + L.drop };
       for (const item of this.items) {
         item.home = home;
         item.view.position.set(home.x, home.y);
@@ -326,31 +331,18 @@ class ColorGarden implements Game {
     }
 
     // Fruit waiting on the tree.
-    const waiting = this.plan.big ? [] : this.items.filter((i) => !i.drag?.dragging);
     waiting.forEach((item, i) => {
-      const row = Math.floor(i / perRow);
-      const xs = spread(
-        Math.min(perRow, waiting.length - row * perRow),
-        cx - canopyW / 2 + 60,
-        cx + canopyW / 2 - 60,
-        118,
-      );
-      item.home = { x: xs[i % perRow], y: rows === 1 ? 170 : 120 + row * 110 };
+      item.home = L.fruit[i];
       if (item.drag) item.drag.home = item.home;
       item.view.position.set(item.home.x, item.home.y);
       // A pale patch behind each spot, so a green pear or flower still stands out from the leaves.
       t.circle(item.home.x, item.home.y, 50).fill({ color: 0xfffbe8, alpha: 0.8 });
     });
 
-    if (this.plan.both) {
-      // Level 12: a 2×2 grid, the fruit row behind the balloon row and each color a column.
-      const spots = gridSpots(v.w, v.h);
-      this.baskets.forEach((b, i) => b.position.set(spots[i].x, spots[i].y));
-    } else {
-      const xs = spread(this.baskets.length, 150, v.w - 40, this.baskets[0].w + 30);
-      this.baskets.forEach((b, i) => b.position.set(xs[i], v.h - 26));
-    }
-    this.sign?.position.set(v.w - 110, 90);
+    // Level 12's grid, and more than three baskets on an upright phone, stand in two rows: the nearest mouth takes a drop.
+    this.rows = L.rows;
+    this.baskets.forEach((b, i) => b.position.set(L.baskets[i].x, L.baskets[i].y));
+    this.sign?.position.set(v.w - 110, 90 + L.drop);
   }
 
   update(dt: number) {
@@ -387,6 +379,11 @@ class ColorGarden implements Game {
   }
 
   /** The ghost finger uses the round's own action: tap to hop, or drag to sort. */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     if (this.finished) return null;
     // Level 10: a touch on the grass, off the fruit, to show that anywhere works.
@@ -409,7 +406,7 @@ class ColorGarden implements Game {
   private drop(item: Item, x: number, y: number): boolean {
     if (this.finished) return false;
     // Anywhere over a basket (or just above it) counts.
-    const basket = (this.plan.both ? gridBasketAt : basketAt)(this.baskets, x, y);
+    const basket = (this.rows ? gridBasketAt : basketAt)(this.baskets, x, y);
     if (!basket) return false;
     if (basket.key === item.key) {
       void this.place(item, basket);
@@ -578,6 +575,7 @@ export const colorGarden: GameModule = {
   challenge: 'noticing',
   skills: ['colors', 'sorting', 'fine-motor'],
   bands: ['lap', 'toddler', 'preschool', 'prek'],
+  upright: true,
   entryLevels: [9, BIG_LEVEL],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => {

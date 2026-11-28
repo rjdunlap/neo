@@ -37,5 +37,20 @@ export const VOICE = {
   'rhyme.basketNo': ['{word} does not rhyme with {key}. Listen to the ends of the words.'],
   'rhyme.basketHint': ['{word} goes in the glowing basket. Listen: {word}, {key}.'],
   'rhyme.basketSong': ['{a}, {b}, {c}!'],
+  // The pet's lesson at levels 9, 1 and 2 (docs/definitions/pet-lessons.md). A prefix outside the rendered clip list, so
+  // these stay on device speech until rendered.
+  'rhymelesson.watch': ['Watch me! Words that rhyme sound the same at the end.'],
+  'rhymelesson.no': ['{prompt}, {word}. Those sound different at the end.'],
+  'rhymelesson.yes': ['{prompt}, {word}! They sound the same at the end. They rhyme!'],
+  'rhymelesson.together': ['Now you help me!'],
+  'rhymelesson.find': ['{prompt}. Which one sounds like {prompt} at the end? {list}?'],
+  'rhymelesson.nudge': ['Listen: {prompt}, {word}.'],
+  'rhymelesson.you': ['Now you try!'],
+  'rhymelesson.think': ['Here is how I find a rhyme. I say both words, and I listen to the very end.'],
+  'rhymelesson.thinkNo': ['{prompt}, {word}. The ends sound different, so they do not rhyme.'],
+  'rhymelesson.thinkYes': ['{prompt}, {word}. The ends sound the same, so they rhyme!'],
+  'rhymelesson.start': ['Now I start, and you finish.'],
+  'rhymelesson.finish': ['Which one ends like {prompt}? You find it!'],
+  'rhymelesson.yourTurn': ['Now you. Say both words, and listen to the end.'],
   'rhyme.done': ['What a rhyme time! Fine and dandy, sweet as candy!'],
 } satisfies Record<string, string[]>;

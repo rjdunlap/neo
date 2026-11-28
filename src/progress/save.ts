@@ -24,6 +24,11 @@ import { isLandId, type LandId } from '../content/lands';
 import { cleanPlaytest, type PlaytestNote } from '../content/playtest';
 import { cleanShells, emptyShells, type ShellsSave } from '../content/shells';
 import { cleanStamps, type Stamp } from '../content/stamps';
+import { cleanShop, emptyShop, type ShopSave } from '../content/shop';
+import { cleanSixes, emptySixes, type SixesSave } from '../content/sixes';
+import { cleanSeasons, emptySeasons, type SeasonsSave } from '../content/seasons';
+import { cleanLodge, emptyLodge, type LodgeSave } from '../content/lodge';
+import { cleanGift, emptyGift, type GiftSave } from '../content/gift';
 
 /** The second languages the pet can add a word in (WL2); only European Portuguese so far. */
 export type Language2 = 'none' | 'pt-PT';
@@ -119,7 +124,8 @@ export interface SaveData {
    * old default of a few minutes, and never starts a goodnight scene.
    */
   settings: {
-    placeLayout: 'path' | 'subjects';
+    /** Where tapping this player's card on "Who's playing?" opens (D8): Explore is Home at the root and the map at classic/. */
+    startView: StartView;
     volume: number;
     music: boolean;
     sessionMinutes: 0;
@@ -163,10 +169,23 @@ export interface SaveData {
   shells: ShellsSave;
   /** The progression loop's stamps (`src/content/stamps.ts`): named goals a grown-up has met, each once, oldest first. */
   stamps: Stamp[];
+  /** The progression loop's shop (`src/content/shop.ts`): the looks a grown-up has bought for their friend with shells. */
+  shop: ShopSave;
+  /** The progression loop's six extras (`src/content/sixes.ts`): the days a grown-up finished all of Today's six. */
+  sixes: SixesSave;
+  /** The progression loop's seasons (`src/content/seasons.ts`): this season's counts, goals paid and keepsakes. */
+  seasons: SeasonsSave;
+  /** The progression loop's Lantern Lodge (`src/content/lodge.ts`): the pieces a grown-up has built with shells. */
+  lodge: LodgeSave;
+  /** The progression loop's daily gift (`src/content/gift.ts`): the last day a grown-up's gift arrived. */
+  gift: GiftSave;
 }
 
 export const HISTORY_LENGTH = 10;
 const BAND_IDS: Band[] = ['lap', 'toddler', 'preschool', 'prek', 'school', 'grownup'];
+
+/** The starting view (D8, docs/definitions/starting-view.md): Explore-first, or straight to Today's six. */
+export type StartView = 'explore' | 'six';
 
 export function defaults(): SaveData {
   return {
@@ -175,7 +194,7 @@ export function defaults(): SaveData {
     creatures: { owned: [], companion: null, forms: [] },
     world: { band: null },
     settings: {
-      placeLayout: 'path',
+      startView: 'explore',
       volume: 0.8,
       music: true,
       sessionMinutes: 0,
@@ -204,6 +223,11 @@ export function defaults(): SaveData {
     playtest: [],
     shells: emptyShells(),
     stamps: [],
+    shop: emptyShop(),
+    sixes: emptySixes(),
+    seasons: emptySeasons(),
+    lodge: emptyLodge(),
+    gift: emptyGift(),
   };
 }
 
@@ -389,7 +413,8 @@ export function migrate(raw: unknown): SaveData {
       band: BAND_IDS.find((b) => b === world.band) ?? null,
     },
     settings: {
-      placeLayout: settings.placeLayout === 'subjects' ? 'subjects' : 'path',
+      // Version 3 still: a save without it, or with an unknown target, opens as it always did.
+      startView: settings.startView === 'six' ? 'six' : 'explore',
       volume: Math.min(1, Math.max(0, num(settings.volume, d.settings.volume))),
       music: bool(settings.music, d.settings.music),
       sessionMinutes: 0,
@@ -419,6 +444,11 @@ export function migrate(raw: unknown): SaveData {
     playtest: cleanPlaytest(raw.playtest),
     shells: cleanShells(raw.shells),
     stamps: cleanStamps(raw.stamps),
+    shop: cleanShop(raw.shop),
+    sixes: cleanSixes(raw.sixes),
+    seasons: cleanSeasons(raw.seasons),
+    lodge: cleanLodge(raw.lodge),
+    gift: cleanGift(raw.gift),
   };
 }
 

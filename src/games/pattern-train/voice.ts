@@ -43,6 +43,23 @@ export const VOICE = {
   'pattern.whyStack': ['Yes! One more each time: {list}!'],
   'pattern.whyStep': ['Yes! {how} each time: {list}!'],
   'pattern.whyNumber': ['Yes! They count by {step}: {list}!'],
+  // Level 21: find the rule, then the next number (slotted, so device speech).
+  'pattern.rule': ['Each car adds the same amount, {name}. How much more is each car? Tap it.'],
+  'pattern.ruleWrong': ['Count on from one car to the next, {name}. How many more?'],
+  'pattern.ruleHint': ['From {from}: {list}. That is {step} more!'],
+  'pattern.ruleRight': ['Yes! Add {step} each time. What number goes in the glowing car?'],
+  'pattern.addWrong': ['Add {step} to {last}. Count on {step}!'],
+  'pattern.whyAdd': ['Yes! Add {step} each time: {list}!'],
   'pattern.whyPair': ['Yes! The colors go {colors}, and the shapes go {shapes}!'],
   'pattern.oddWhy': ['The {piece} did not belong! Now it goes {list}, over and over.'],
+  // The pet's lesson at levels 1 and 3 (docs/definitions/pet-lessons.md). A prefix outside the rendered clip list, so these
+  // stay on device speech until rendered.
+  'patternlesson.watch': ['Watch me! I say each car out loud.'],
+  'patternlesson.piece': ['{piece}'],
+  'patternlesson.repeat': ['{list}. That part comes again, over and over!'],
+  'patternlesson.together': ['Now you say it with me!'],
+  'patternlesson.tap': ['Tap the cars one by one, from the start.'],
+  'patternlesson.nudge': ['Tap this car!', 'This one next!'],
+  'patternlesson.yes': ['You heard it go round!'],
+  'patternlesson.you': ['Now you try! What comes in the empty car?'],
 } satisfies Record<string, string[]>;

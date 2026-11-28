@@ -525,3 +525,9 @@ export function visitWords(visit: Visit, start?: number) {
     finish: start === undefined ? '' : spoken((start + visit.length) % 720),
   };
 }
+
+/**
+ * The pet's lesson at level 3, half past (docs/definitions/pet-lessons.md): the pet turns 3 o'clock into half past 3 on the
+ * tower's face, then sets 5 o'clock and she turns the long hand halfway round. Fixed, so it is the same every time.
+ */
+export const LESSON_HALF = { watch: 3 * 60, yours: 5 * 60 } as const;

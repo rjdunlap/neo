@@ -12,6 +12,14 @@ import {
   CAUSE_IDS,
   causePuzzle,
   LEVEL_PLANS,
+  GROW_LEVEL,
+  GROW_PLAN,
+  LEVELS,
+  WATCH_LEVEL,
+  WATCH_PLAN,
+  nextWatchSlot,
+  watchPuzzle,
+  stripPlan,
   isCause,
   pictureText,
   nextPicture,
@@ -263,5 +271,64 @@ describe('Story Steps untangle', () => {
       expect(botPlaced.map((s) => s.size)).toEqual([3, 3]);
     }
     expect(seen.size).toBe(11);
+  });
+});
+
+describe('One picture grows (level 15)', () => {
+  it('is the lap top level and the toddler entry, played first in toddler without renumbering', () => {
+    expect(LEVELS.lap).toEqual({ min: GROW_LEVEL, max: WATCH_LEVEL, order: [WATCH_LEVEL, GROW_LEVEL] });
+    expect(LEVELS.toddler!.order).toEqual([GROW_LEVEL, 1, 2]);
+    expect(LEVELS.school!.max).toBeLessThan(GROW_LEVEL);
+    expect(stripPlan(GROW_LEVEL)).toBe(GROW_PLAN);
+    expect(stripPlan(1)).toBe(LEVEL_PLANS[0]);
+  });
+
+  it('shows the first picture and offers only the one that grows from it: no choice but the right card', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const p = storyPuzzle(GROW_PLAN, new Rng(seed));
+      expect(['tower', 'flower']).toContain(p.story);
+      expect(p.sequence.map((c) => c.stage)).toEqual([0, 1]);
+      expect(p.fixed).toEqual([0]);
+      expect(p.choices).toHaveLength(1);
+      expect(sameCard(p.choices[0], p.sequence[1])).toBe(true);
+      // The space to fill is the second one, and the bot (and ghost finger) carries the only card there.
+      const placed = new Set(p.fixed);
+      const next = nextPicture(p.sequence, placed, [{ card: p.choices[0], placed: false }]);
+      expect(next?.slot).toBe(1);
+    }
+  });
+
+  it('tells a tiny growing story: a block lands, a sprout comes up', () => {
+    expect(pictureText({ story: 'tower', stage: 1 })).toContain('second block');
+    expect(pictureText({ story: 'flower', stage: 1 })).toContain('sprout');
+  });
+});
+
+describe('Press the picture to watch (level 16)', () => {
+  it('opens lap before One picture grows, without changing toddler through school', () => {
+    expect(LEVELS.lap!.order).toEqual([WATCH_LEVEL, GROW_LEVEL]);
+    expect(LEVELS.toddler!.order).toEqual([GROW_LEVEL, 1, 2]);
+    expect(LEVELS.preschool).toEqual({ min: 2, max: 5 });
+    expect(LEVELS.prek).toEqual({ min: 4, max: 8 });
+    expect(LEVELS.school).toEqual({ min: 6, max: 14 });
+    expect(WATCH_LEVEL).toBe(16);
+  });
+
+  it('draws a seeded three-card story that plays in order from 0 to 2 with no choices or wrong steps', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 80; seed++) {
+      const p = watchPuzzle(new Rng(seed));
+      expect(watchPuzzle(new Rng(seed))).toEqual(p);
+      expect(WATCH_PLAN.stories).toContain(p.story);
+      seen.add(p.story);
+      expect(p.sequence).toHaveLength(3);
+      expect(p.sequence.map((c) => c.stage)).toEqual([0, 1, 3]);
+      for (const card of p.sequence) expect(pictureText(card)).toMatch(/^[A-Z].*[.!?]$/);
+    }
+    expect(seen.size).toBe(WATCH_PLAN.stories.length);
+    expect(nextWatchSlot(0)).toBe(0);
+    expect(nextWatchSlot(1)).toBe(1);
+    expect(nextWatchSlot(2)).toBe(2);
+    expect(nextWatchSlot(3)).toBeNull();
   });
 });

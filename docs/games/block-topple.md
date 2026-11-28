@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/block-topple; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `block-topple` · **Land:** Tinker Lab · **Ages:** preschool–school · **Challenge:** hands · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `block-topple` · **Land:** Tinker Lab · **Ages:** preschool–school · **Challenge:** hands · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** estimation, cause-and-effect, prediction
 

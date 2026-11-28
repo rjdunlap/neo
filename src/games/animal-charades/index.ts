@@ -132,6 +132,8 @@ class Round implements Game {
         this.seat(two),
       ).named(two ? 'Two of us' : 'Me and the pet');
       b.name = two ? 'seat-two' : 'seat-pet';
+      // The two choices are alone on the screen: bigger, so their names read on a phone held sideways (about 13 px).
+      b.scale.set(1.25);
       return b;
     });
     const mk = (icon: Container, sw: typeof swatch.blue, name: string, fn: () => void) =>
@@ -541,6 +543,13 @@ class Round implements Game {
   }
 
   /** The ghost finger: pick the pet, tap a wrong card then the right one, then finish. */
+  /** Guided first play: the bot tries a wrong animal first to show a guess costs nothing; the hand points at the right one. */
+  showMove(): TouchIntent | null {
+    if (this.screen === 'guess' && !this.two && !this.busy && this.ctx.alive && !this.perf)
+      return { tap: { on: this.cards[this.deal.target].root } };
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     if (this.busy || !this.ctx.alive || this.perf) return null;
     switch (this.screen) {
@@ -573,6 +582,7 @@ export const game: GameModule = {
   skills: ['animal words', 'movement words', 'watching'],
   bands: ['preschool', 'prek'],
   levels: (band) => rangeFor(LEVELS, band),
+  upright: true,
   describeLevel,
   music: STYLES.quiet,
   touchDemo: true,
