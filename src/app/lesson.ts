@@ -1,3 +1,4 @@
+import type { Band } from '../progress/bands';
 import type { RoundRecord } from '../progress/save';
 
 /**
@@ -35,3 +36,25 @@ export function opensWithLesson(a: LessonAsk): boolean {
 
 /** How much larger the pet stands while it teaches than in its corner (`GUIDE_SCALE`), and how far it steps in. */
 export const TEACH = { grow: 1.9, step: 60, seconds: 0.45 };
+
+/**
+ * How a lesson teaches at each age (Robert, 2026-11-28: what works for one band needs a different strategy for another).
+ *
+ * - `show` (lap, toddler): screens teach the youngest little on their own, so the lesson is one short, playful
+ *   demonstration (the pet does the action once, with a sound and a big reaction, at most three short lines), then straight
+ *   to play. Its co-play tip asks the grown-up to do it with her. No "together" step, no numerals or symbols.
+ * - `guided` (preschool, pre-K): watch, together, her turn, with real things before symbols: the pet does one worked
+ *   example out loud, then a second where she does the key step (any order, a glow nudge when the board is quiet).
+ * - `explain` (school): a worked example where the pet thinks aloud about the strategy (why it works, not only what to
+ *   tap) and writes it in symbols; then a second where the pet starts and she finishes the last step (a faded example).
+ *   "See why" names the strategy.
+ * - Grown-ups get no lesson (their levels stay a puzzle); `none`.
+ */
+export type LessonStyle = 'show' | 'guided' | 'explain' | 'none';
+
+export function lessonStyle(band: Band): LessonStyle {
+  if (band === 'lap' || band === 'toddler') return 'show';
+  if (band === 'preschool' || band === 'prek') return 'guided';
+  if (band === 'school') return 'explain';
+  return 'none';
+}
