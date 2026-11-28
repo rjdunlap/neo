@@ -15,7 +15,8 @@ import { TheaterStoryGame } from './theater';
 import { THEATER_PLANS, VIEWPOINTS_NAME } from './theater-logic';
 import { ViewpointsGame } from './viewpoints';
 import { PREDICTION_PLAN } from './predictions';
-import { GROW_LEVEL, LEVELS, UNTANGLE_PLAN, REPAIR_PLAN, stripPlan } from './logic';
+import { GROW_LEVEL, LEVELS, UNTANGLE_PLAN, REPAIR_PLAN, WATCH_LEVEL, WATCH_PLAN, stripPlan } from './logic';
+import { WatchStory } from './watch';
 import { storyCard, storySticker } from './art';
 import { stripLayout } from './layout';
 import {
@@ -243,27 +244,29 @@ export const storySteps: GameModule = {
   skills: ['sequencing', 'cause-and-effect', 'storytelling', 'prediction'],
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
   levels: (b) => rangeFor(LEVELS, b),
-  entryLevels: [GROW_LEVEL],
+  entryLevels: [GROW_LEVEL, WATCH_LEVEL],
   describeLevel: (l) =>
-    l === GROW_LEVEL
-      ? stripPlan(l).name
-      : l >= 14
-        ? VIEWPOINTS_NAME
-        : l >= 12
-          ? THEATER_PLANS[l >= 13 ? 1 : 0].name
-          : l >= 11
-            ? PREDICTION_PLAN.name
-            : l === 10
-              ? UNTANGLE_PLAN.name
-              : l === 9
-                ? REPAIR_PLAN.name
-                : stripPlan(l).name,
+    l === WATCH_LEVEL
+      ? WATCH_PLAN.name
+      : l === GROW_LEVEL
+        ? stripPlan(l).name
+        : l >= 14
+          ? VIEWPOINTS_NAME
+          : l >= 12
+            ? THEATER_PLANS[l >= 13 ? 1 : 0].name
+            : l >= 11
+              ? PREDICTION_PLAN.name
+              : l === 10
+                ? UNTANGLE_PLAN.name
+                : l === 9
+                  ? REPAIR_PLAN.name
+                  : stripPlan(l).name,
   music: STYLES.paint,
   touchDemo: true,
   upright: true,
   coplayHint: 'Talk with {name} about the pictures: what happened first, and what changed?',
   coplayHintLap:
-    'Help {name} tap or slide the picture into the space, then say what grew: "One block, two blocks!"',
+    'Tap each glowing picture together to watch the story, or help {name} slide a picture into the space and say what grew!',
   offScreen: {
     all: 'Talk through photos of a familiar activity, or draw the steps for planting a seed together.',
     // Under 3 (lap and toddler): no seed (small parts).
@@ -273,17 +276,19 @@ export const storySteps: GameModule = {
   hubIcon: () => new WigglyIcon(storySticker()),
   sticker: () => storySticker(),
   create: (ctx) =>
-    ctx.level === GROW_LEVEL
-      ? new StorySteps(ctx)
-      : ctx.level >= 14
-        ? new ViewpointsGame(ctx)
-        : ctx.level >= 12
-          ? new TheaterStoryGame(ctx)
-          : ctx.level >= 11
-            ? new PredictStory(ctx)
-            : ctx.level === 10
-              ? new UntangleStory(ctx)
-              : ctx.level === 9
-                ? new RepairStory(ctx)
-                : new StorySteps(ctx),
+    ctx.level === WATCH_LEVEL
+      ? new WatchStory(ctx)
+      : ctx.level === GROW_LEVEL
+        ? new StorySteps(ctx)
+        : ctx.level >= 14
+          ? new ViewpointsGame(ctx)
+          : ctx.level >= 12
+            ? new TheaterStoryGame(ctx)
+            : ctx.level >= 11
+              ? new PredictStory(ctx)
+              : ctx.level === 10
+                ? new UntangleStory(ctx)
+                : ctx.level === 9
+                  ? new RepairStory(ctx)
+                  : new StorySteps(ctx),
 };
