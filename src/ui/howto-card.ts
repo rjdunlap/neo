@@ -2,7 +2,7 @@ import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import { ink, swatch } from '../art/palette';
 import { voice } from '../audio/voice';
 import { onTap } from '../engine/input';
-import type { View } from '../engine/view';
+import { textBoost, type View } from '../engine/view';
 import type { Demo } from '../couch/demo';
 import type { HowToCard } from '../content/howto';
 import type { LevelCard } from '../games/types';
@@ -176,8 +176,12 @@ export class HowToPanel extends Container {
     super.destroy(options);
   }
 
+  /** On a phone the card's text is set larger, so it reads at about the size it does on a tablet (`textBoost`). */
+  private boost = 1;
+
   layout(view: View) {
     this.shown = view;
+    this.boost = textBoost(view.scale);
     this.veil.clear().rect(0, 0, view.w, view.h);
     if (this.intro) this.veil.fill(0xfff4e3);
     else this.veil.fill({ color: 0x2b2440, alpha: 0.5 });
@@ -231,21 +235,27 @@ export class HowToPanel extends Container {
         ? Math.round(DEMO_WIDE * Math.max(scale, DEMO_MIN_SCALE))
         : Math.min(width - 64, DEMO_TALL);
     const dh = Math.round(dw * 0.75);
-    const noteH = demo ? 40 : 0;
+    const noteH = demo ? Math.round(40 * this.boost) : 0;
     const inner = wide ? width - 64 - dw - 28 : width - 64;
-    const text = (value: string, size: number, fill: number, weight: '500' | '600' = '500', wrap = inner) =>
-      new Text({
+    const boost = this.boost;
+    /** The small grey labels, which hug the line under them. */
+    const labels = new Set<Container>();
+    const text = (value: string, size: number, fill: number, weight: '500' | '600' = '500', wrap = inner) => {
+      const t = new Text({
         text: value,
         style: {
           fontFamily: FONT,
-          fontSize: size,
+          fontSize: Math.round(size * boost),
           fill,
           fontWeight: weight,
           wordWrap: true,
           wordWrapWidth: wrap,
-          lineHeight: size * 1.25,
+          lineHeight: Math.round(size * boost * 1.25),
         },
       });
+      if (size === 13) labels.add(t);
+      return t;
+    };
     const BODY = Math.round(22 * scale);
 
     const rows: Container[] = [];
@@ -316,7 +326,7 @@ export class HowToPanel extends Container {
     const below = !underWindow ? Infinity : ladder ? ladderTop + 24 + ladder.size + 14 : 22 + dh + noteH + 8;
     const arrowsBeside = pictureRow ?? levelText;
     for (const r of rows) {
-      const small = r instanceof Text && r.style.fontSize === 13;
+      const small = labels.has(r);
       if (small && placed.length) y += 14;
       if (r instanceof Text && !small && r !== levelText && y >= below) r.style.wordWrapWidth = width - 64;
       const own = fixed.get(r) ?? r.height;
@@ -347,12 +357,12 @@ export class HowToPanel extends Container {
         text: { finger: NOTE_FINGER, mouse: NOTE_MOUSE, none: NOTE_CONTROLLER }[demo!.pointer ?? 'none'],
         style: {
           fontFamily: FONT,
-          fontSize: 13,
+          fontSize: Math.round(13 * boost),
           fill: MUTED,
           fontWeight: '500',
           wordWrap: true,
           wordWrapWidth: dw,
-          lineHeight: 16,
+          lineHeight: Math.round(16 * boost),
         },
       });
       note.position.set(slot.x, slot.y + dh + 12);
@@ -538,13 +548,13 @@ export class HowToPanel extends Container {
     }
     const label = new Text({
       text: 'HOW TO PLAY',
-      style: { fontFamily: FONT, fontSize: 13, fill: MUTED, fontWeight: '600' },
+      style: { fontFamily: FONT, fontSize: Math.round(13 * this.boost), fill: MUTED, fontWeight: '600' },
     });
     const title = new Text({
       text: this.info.title,
       style: {
         fontFamily: FONT,
-        fontSize: Math.round(34 * scale),
+        fontSize: Math.round(34 * scale * this.boost),
         fill: ink,
         fontWeight: '600',
         wordWrap: true,
@@ -552,7 +562,7 @@ export class HowToPanel extends Container {
       },
     });
     const x = 32 + ICON_BOX + 20;
-    label.position.set(x, 20 + ICON_BOX / 2 - title.height / 2 - 20);
+    label.position.set(x, 20 + ICON_BOX / 2 - title.height / 2 - label.height - 4);
     title.position.set(x, 20 + ICON_BOX / 2 - title.height / 2);
     return { nodes: [...nodes, label, title], bottom: 20 + ICON_BOX + 10 };
   }

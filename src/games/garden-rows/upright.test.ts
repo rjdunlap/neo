@@ -3,7 +3,7 @@ import { computeView, NO_INSETS } from '../../engine/view';
 import type { Band } from '../../progress/bands';
 import { levelsInOrder, rangeFor } from '../../progress/difficulty';
 import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
-import { CELL, gardenLayout, LEVELS, PACKET, planFor, rowsOf } from './logic';
+import { CELL, gardenLayout, kindsOf, LEVELS, PACKET, planFor, rowsOf } from './logic';
 
 /**
  * Garden Rows held upright (chunk 31, docs/definitions/phone-portrait.md): every level of every band it lists, on the
@@ -38,9 +38,9 @@ function targets(v: { w: number; h: number }, level: number): Target[] {
 }
 
 describe.each(Object.entries(views))('Garden Rows upright on %s', (_, v) => {
-  it('covers levels 1 to 10', () => {
+  it('covers levels 1 to 10 and 12 (the bee has its own layout)', () => {
     expect([...new Set(cases.map(([, level]) => level))].sort((a, b) => a - b)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12,
     ]);
   });
 
@@ -49,7 +49,7 @@ describe.each(Object.entries(views))('Garden Rows upright on %s', (_, v) => {
     (_band, level) => {
       const plan = planFor(level);
       const t = targets(v, level);
-      expect(t).toHaveLength(plan.size * rowsOf(plan) + plan.size);
+      expect(t).toHaveLength(plan.size * rowsOf(plan) + kindsOf(plan));
       expect(uprightProblems(v, t), `${Math.round(v.w)} x ${Math.round(v.h)}`).toEqual([]);
       // The soil is drawn 14 units past the bed on every side: still in view and off Home.
       const { board } = gardenLayout(v, plan);

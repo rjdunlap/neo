@@ -1,6 +1,6 @@
 # Block Tower level 7: Mend the leaning tower (definition)
 
-**Built:** level 7 (PR #1991); to build level 8, read “Decisions for the developer” in the [dive](../deep-dives/block-tower.md#decisions-for-the-developer) (levels 8 and 9 are not defined here). One departure: task T3 is `[0,3,9]` (window 0 to 4, hint 2), not `[0,4,5]`, whose base `[0,4]` falls on its own (a middle exactly on the edge) and so broke this page's own rule test; only bases `[0,2]` and `[0,3]` meet every constraint.
+**Built:** level 7 (PR #1991). Level 8 is defined in [its own page](block-tower-counterweight.md); level 9 is not defined yet. One departure: task T3 is `[0,3,9]` (window 0 to 4, hint 2), not `[0,4,5]`, whose base `[0,4]` falls on its own (a middle exactly on the edge) and so broke this page's own rule test; only bases `[0,2]` and `[0,3]` meet every constraint.
 
 *Game `block-tower` · school band · defined 2026-11-21 from [dive slice 6](../deep-dives/block-tower.md#build-slices-in-order) and the level 7 row of the dive's [new levels table](../deep-dives/block-tower.md#new-levels-on-top), under the decisions the developer delegated on 2026-10-23 (the dive's [decided paragraph](../deep-dives/block-tower.md#decisions-for-the-developer)). Docs only; nothing here is built. Levels 8 (counterweight) and 9 (safe removal) stay as the dive records them.*
 

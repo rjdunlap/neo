@@ -33,11 +33,13 @@ export interface DownLayout {
 /**
  * Where Down We Go puts things, pure so a test can read it at every view (docs/definitions/down-we-go.md#screen-and-controls):
  * the boat strip on top, the rope down the left-centre with a knot per stop, a rock wall down the right with a ledge at each knot.
- * Returns null rather than squeeze a knot's band under 112 units.
+ * Upright, a band grows to 210 units so the rope fills the tall screen. Returns null rather than squeeze a band under 112 units.
  */
 export function downLayout(v: { w: number; h: number }, knots: number): DownLayout | null {
   const seaTop = 150;
-  const band = Math.min(150, Math.floor((v.h - seaTop - 24) / knots));
+  // Upright, the knots share the tall sea down to the guide's corner instead of leaving its lower half empty.
+  const upright = v.h > v.w;
+  const band = Math.min(upright ? 210 : 150, Math.floor((v.h - seaTop - (upright ? 180 : 24)) / knots));
   if (band < 112) return null;
   const ropeX = v.w > v.h ? 330 : 300;
   const ys = Array.from({ length: knots }, (_, k) => seaTop + band * (k + 0.5));

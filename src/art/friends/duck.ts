@@ -34,7 +34,8 @@ export class IllustratedDuck extends Container {
       const sprite = new Sprite(texture);
       sprite.anchor.set(0.5, 1);
       sprite.scale.set(250 / texture.height);
-      this.craft.addChild(sprite);
+      // Under anything already worn (Duck Pond's bow), which was added to the fallback drawing's layer.
+      this.craft.addChildAt(sprite, 0);
       this.fallback.destroy({ children: true });
     };
     // In the paper look the drawn duck is the duck: the painted still is only for `?paintedpets`.
@@ -45,6 +46,11 @@ export class IllustratedDuck extends Container {
       void loadDuck()
         .then(show)
         .catch((error) => console.warn('Could not load the Duck Pond duck', error));
+  }
+
+  /** Something the duck wears (Duck Pond level 20's bow): it bobs, hops and squashes with the body. */
+  wear(item: Container) {
+    this.craft.addChild(item);
   }
 
   hop(power = 1) {

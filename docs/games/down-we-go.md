@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/down-we-go; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `down-we-go` · **Land:** Bubble Beach · **Ages:** pre-K–school · **Challenge:** noticing · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `down-we-go` · **Land:** Bubble Beach · **Ages:** pre-K–school · **Challenge:** noticing · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** ocean, light, measuring, evidence
 

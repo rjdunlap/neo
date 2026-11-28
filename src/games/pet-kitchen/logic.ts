@@ -407,3 +407,30 @@ export function cupWords(pours: readonly Scoop[]): string {
     `${NUMBER_WORDS[n - 1] ?? n} ${n === 1 ? one : many}`;
   return [h && part(h, 'half', 'halves'), q && part(q, 'quarter', 'quarters')].filter(Boolean).join(' and ');
 }
+
+/**
+ * The levels that open with the pet's lesson (docs/definitions/pet-lessons.md): dealing one for you, one for me (10, lap
+ * and toddler), the first fair cut (1, toddler and preschool) and a named fraction (7, school).
+ */
+export const FIRST_SHARE_LEVEL = 1;
+export const FRACTION_LEVEL = 7;
+export const LESSON_LEVELS = [DEAL_LEVEL, FIRST_SHARE_LEVEL, FRACTION_LEVEL] as const;
+/**
+ * Level 7's lesson, in quarters of one sandwich: the pet serves two quarters and shows they are one half (watch), then
+ * starts three quarters, serving two, and she puts on the last one (a faded example).
+ */
+export const FRACTION_LESSON = { cut: 4, watch: 2, faded: 3, petServes: 2 } as const;
+
+const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+/**
+ * The sign the level-7 lesson writes: `served` unit fractions added up ("1/4 + 1/4 = 2/4 = 1/2"), with the simpler name
+ * when there is one. `open` leaves a gap for the piece still to come ("1/4 + 1/4 + ?").
+ */
+export function fractionSentence(served: number, cut: number, open = false): string {
+  const terms = Array.from({ length: served }, () => `1/${cut}`);
+  if (open) return [...terms, '?'].join(' + ');
+  const g = gcd(served, cut);
+  const sum = `${served}/${cut}`;
+  const simpler = g === 1 ? '' : g === cut ? ` = ${served / g}` : ` = ${served / g}/${cut / g}`;
+  return `${terms.join(' + ')} = ${sum}${simpler}`;
+}

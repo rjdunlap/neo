@@ -3,6 +3,7 @@ import { Critter, CRITTERS } from '../../art/critter';
 import { ink, swatch, wood, type ColorName } from '../../art/palette';
 import { prop, type PropKind } from '../../art/props';
 import { Backdrop } from '../../art/scenery';
+import { lessonStyle } from '../../app/lesson';
 import { STYLES } from '../../audio/music';
 import { sfx } from '../../audio/sfx';
 import { onTap } from '../../engine/input';
@@ -32,7 +33,10 @@ import {
   goodPlacement,
   type StallId,
   PLANS,
-  PIP_LEVELS,
+  hasPips,
+  coinWord,
+  pipCount,
+  ENTRY_LEVELS,
   PIP_NUMERAL,
   pips,
   teachLine,
@@ -68,9 +72,18 @@ import {
   shelfX,
   spendBell,
   spendHint,
+  compareDots,
+  dearer,
+  moreShelfX,
+  moreTap,
+  pairArticles,
   type AffordOrder,
   type Order,
   type ShopPlan,
+  coinSentence,
+  coinThatFits,
+  LESSON_LEVELS,
+  MONEY_LESSONS,
 } from './logic';
 import { TradeCounter } from './trade-counter';
 import { tradeButtons, tradeLayout, TRADE_MAT } from './trade-logic';
@@ -107,6 +120,16 @@ export const STALLS = {
       { kind: 'balloon', color: 'pink', name: 'pink balloon' },
     ],
   },
+  bakery: {
+    awning: 'orange',
+    keeper: 'dog',
+    goods: [
+      { kind: 'loaf', color: 'orange', name: 'loaf of bread' },
+      { kind: 'bun', color: 'yellow', name: 'bun' },
+      { kind: 'cupcake', color: 'pink', name: 'cupcake' },
+      { kind: 'cookie', color: 'orange', name: 'cookie' },
+    ],
+  },
 } satisfies Record<StallId, { awning: ColorName; keeper: keyof typeof CRITTERS; goods: typeof GOODS }>;
 
 const COIN_COLOR: Record<number, ColorName> = { 1: 'yellow', 2: 'teal', 3: 'green', 5: 'pink', 10: 'purple' };
@@ -134,7 +157,7 @@ export function coinArt(value: number): Container {
 /** A coin for the stall: at the first levels it also shows its value as pips, on a layer of its own (fresh 2). */
 function shopCoin(value: number, level: number): Container {
   const c = coinArt(value);
-  if (level > PIP_LEVELS) return c;
+  if (!hasPips(level)) return c;
   const r = COIN_R[value];
   // Shrink and lift the numeral so the pips sit clear of it.
   c.children[1].scale.set(PIP_NUMERAL.scale);
@@ -190,6 +213,11 @@ function pouchArt(): Graphics {
   return g;
 }
 
+/** Seconds of quiet in her step of a lesson before the coin that fits glows and the pet asks for it. */
+const LESSON_NUDGE = 5;
+/** How far the purse rises while the pet teaches, clear of the larger teaching pet. */
+const LESSON_PURSE_LIFT = 170;
+
 class MarketStall implements Game {
   readonly stallId: StallId;
   readonly plan: ShopPlan;
@@ -216,6 +244,8 @@ class MarketStall implements Game {
   /** On purse levels: the three number cards along the foot, and the glow the hint puts behind the right one. */
   readonly cards: { n: number; node: Container }[] = [];
   readonly glow = new Graphics();
+  /** On the Which coin? level: the glow two misses put behind the asked coin in the purse. */
+  readonly coinGlow = new Graphics();
   /** On change levels: the ten strip under the tag, redrawn as change lands (fresh 4). */
   private strip: Graphics | null = null;
   /** The running total on the counter, where the game also says it; null when nothing is shown. */
@@ -237,6 +267,19 @@ class MarketStall implements Game {
   private dear = 0;
   /** On the afford level: the glow behind the goods a hint lights. */
   shelfGlow: Graphics | null = null;
+  /**
+   * The pet's lesson (docs/definitions/pet-lessons.md): `played` once it has opened the level, `queued` when "Show me how"
+   * asked for it during a move, `on` while it plays, and in her step the price she pays (`target`) and the quiet time
+   * before the coin that fits glows.
+   */
+  readonly lesson = {
+    played: false,
+    queued: false,
+    on: false,
+    target: null as number | null,
+    idle: 0,
+    done: null as (() => void) | null,
+  };
   /** Coin values already named this game start (fresh 1). */
   private readonly named = new Set<number>();
 
@@ -288,16 +331,24 @@ class MarketStall implements Game {
     this.glow.visible = false;
     this.glow.eventMode = 'none';
     ctx.stage.addChild(this.glow);
-    // A purse level asks how much is already on the counter, so there is no purse to pay from and no bell.
+    this.coinGlow.circle(0, 0, 66).fill({ color: swatch.yellow.fill, alpha: 0.85 });
+    this.coinGlow.visible = false;
+    this.coinGlow.eventMode = 'none';
+    ctx.stage.addChild(this.coinGlow);
+    // A purse level asks how much is already on the counter, so there is no purse to pay from and no bell; Which coin?
+    // hands over one coin with one tap, so it has no bell either.
     const counting = this.plan.mode === 'purse';
-    this.bell.visible = !counting;
-    if (counting) this.bell.eventMode = 'none';
+    const bell = !counting && this.plan.mode !== 'which' && this.plan.mode !== 'more';
+    this.bell.visible = bell;
+    if (!bell) this.bell.eventMode = 'none';
     // Afford and trade orders also begin with their own coins on the counter.
     for (const value of counting || this.plan.mode === 'afford' || this.tradeCounter ? [] : this.plan.coins) {
       const node = shopCoin(value, ctx.level);
       node.scale.set(1.25);
       node.hitArea = new Circle(0, 0, 46);
-      onTap(node, () => this.add(value), { cooldown: 140 });
+      onTap(node, () => (this.plan.mode === 'which' ? void this.give(value) : this.add(value)), {
+        cooldown: 140,
+      });
       this.purse.push({ value, node });
       ctx.stage.addChild(node);
     }
@@ -370,7 +421,10 @@ class MarketStall implements Game {
       this.bell.position.set(cx + mw / 2 + 30, cy + 140);
     }
     const homes = purseFor(v, this.purse.length);
-    this.purse.forEach((p, i) => p.node.position.set(homes[i].x, homes[i].y));
+    // Held upright the teaching pet stands over the purse's first coin, so in a lesson the purse rises clear of it.
+    const lift = this.lesson.on && v.upright ? LESSON_PURSE_LIFT : 0;
+    this.purse.forEach((p, i) => p.node.position.set(homes[i].x, homes[i].y - lift));
+    this.placeCoinGlow();
     this.ghost.position.set(this.mat.x, this.mat.y);
     this.placeCards();
   }
@@ -402,12 +456,29 @@ class MarketStall implements Game {
     });
   }
 
-  update() {}
+  update(dt: number) {
+    const lesson = this.lesson;
+    if (lesson.target !== null && (lesson.idle += dt) >= LESSON_NUDGE) {
+      lesson.idle = 0;
+      this.glowCoin(lesson.target - sum(this.onMat.map((c) => c.value)));
+      void this.ctx.say('shoplesson.nudge');
+    }
+  }
 
   /** The ghost finger: put the coins of the payment on the counter one at a time, then ring the bell. */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     if (this.busy || this.finished || !this.order) return null;
     if (this.tradeCounter) return this.tradeCounter.touch(this.bell);
+    if (this.order.ask !== undefined) {
+      const coin = this.purse.find((p) => p.value === this.order.ask);
+      return coin ? { tap: { on: coin.node } } : null;
+    }
+    if (this.plan.mode === 'more') return { tap: { on: this.shelf[dearer(this.order)].node } };
     if (this.order.afford) {
       const o = this.order as AffordOrder;
       if (o.afford.kind === 'choose') return { tap: { on: this.shelf[affordHint(o)].node } };
@@ -435,6 +506,7 @@ class MarketStall implements Game {
 
   private async next() {
     this.busy = true;
+    if (this.lessonDue()) await this.teach();
     this.index++;
     this.wrongs = 0;
     this.hinted = false;
@@ -443,6 +515,7 @@ class MarketStall implements Game {
     this.firstWay = null;
     this.clearGhost();
     this.glow.visible = false;
+    this.coinGlow.visible = false;
     this.cards.splice(0).forEach((c) => c.node.destroy({ children: true }));
     if (this.index >= this.orders.length) return void this.finale();
     const o = this.order;
@@ -460,7 +533,9 @@ class MarketStall implements Game {
     this.picked.length = 0;
     this.dear = 0;
     this.shelfGlow = null;
+    this.clearCompare();
     if (o.afford) return this.startAfford(o as AffordOrder);
+    if (this.plan.mode === 'more') return this.startMore(o);
     o.prices.forEach((price, i) => {
       const good = this.ctx.rng.pick(STALLS[this.stallId].goods.filter((g) => !this.names.includes(g.name)));
       this.names.push(good.name);
@@ -493,19 +568,33 @@ class MarketStall implements Game {
     this.busy = false;
     const n = o.prices[0];
     if (this.plan.mode === 'pair')
-      return this.ctx.instruct('shop.pair', { a: this.names[0], n, b: this.names[1], m: o.prices[1] });
+      return this.ctx.instruct('shop.pair', {
+        ...pairArticles(this.names[0], this.names[1]),
+        a: this.names[0],
+        n,
+        b: this.names[1],
+        m: o.prices[1],
+      });
     if (this.plan.mode === 'change')
       return this.ctx.instruct(paidFor(this.plan) > 10 ? 'shop.change20' : 'shop.change', {
         fruit: this.names[0],
         n,
       });
     if (this.plan.mode === 'fewest') return this.ctx.instruct('shop.fewest', { fruit: this.names[0], n });
+    if (o.ask !== undefined)
+      return this.ctx.instruct('shop.which', { fruit: this.names[0], n, word: coinWord(o.ask) });
     if (o.purse) return this.ctx.instruct('shop.purse');
     return this.ctx.instruct('shop.pay', { fruit: this.names[0], n });
   }
 
   private add(value: number) {
+    if (this.lesson.on) return this.lessonCoin(value);
     if (this.busy || this.finished) return;
+    this.put(value);
+  }
+
+  /** A coin from the purse onto the counter, said aloud unless `speak` is off (the pet's lesson says its own count). */
+  private put(value: number, speak = true) {
     if (this.onMat.length >= 12) {
       sfx.boing();
       void this.ctx.say('shop.full');
@@ -525,8 +614,10 @@ class MarketStall implements Game {
     // A coin that is new at this level is named the first time it lands; otherwise count on aloud,
     // except where adding up is the puzzle.
     const total = sum(this.onMat.map((c) => c.value));
-    const word = coinToName(this.ctx.level, value, this.named);
-    if (word) {
+    const word = speak ? coinToName(this.ctx.level, value, this.named) : null;
+    if (!speak) {
+      // The pet's coin: its own lines count it.
+    } else if (word) {
       this.named.add(value);
       const purse = this.purse.find((p) => p.value === value)!.node;
       const big = purse.scale.x;
@@ -542,6 +633,59 @@ class MarketStall implements Game {
     } else if (showsTotal(this.plan)) void this.ctx.say('count', { n: total });
     else void this.ctx.say('count', { n: value });
     this.drawTotal();
+  }
+
+  /** The Which coin? hint glow sits behind the asked coin, wherever the purse is laid out. */
+  private placeCoinGlow() {
+    const right = this.purse.find((p) => p.value === this.order?.ask);
+    if (right) this.coinGlow.position.set(right.node.x, right.node.y);
+  }
+
+  /**
+   * Which coin? (level 14): the asked coin goes onto the counter and the shopkeeper counts its pips, then takes it. Another
+   * coin is a miss that says what that coin is worth and stays in the purse; the second miss on an order glows the asked coin
+   * (one hint per order).
+   */
+  private async give(value: number) {
+    const ask = this.order?.ask;
+    if (this.busy || this.finished || ask === undefined) return;
+    this.busy = true;
+    const purse = this.purse.find((p) => p.value === value)!.node;
+    if (value !== ask) {
+      this.misses++;
+      this.wrongs++;
+      sfx.boing();
+      this.hop(purse, 1.25);
+      await this.ctx.say('shop.which.wrong', { word: coinWord(value), n: value });
+      if (this.wrongs >= 2 && !this.hinted) {
+        this.hints += hintCharge(this.wrongs, this.hinted, this.hintCharged);
+        this.hintCharged = true;
+        this.hinted = true;
+        this.coinGlow.visible = true;
+        this.placeCoinGlow();
+        await this.ctx.say('shop.which.hint', { word: coinWord(ask) });
+      }
+      this.busy = false;
+      return;
+    }
+    this.coinGlow.visible = false;
+    sfx.pop(4 + value);
+    const node = shopCoin(value, this.ctx.level);
+    node.eventMode = 'none';
+    node.scale.set(1.25);
+    this.mat.addChild(node);
+    this.onMat.push({ value, node });
+    this.layoutMat();
+    const end = { x: node.x, y: node.y };
+    const from = this.mat.toLocal(purse.getGlobalPosition());
+    node.position.set(from.x, from.y);
+    await this.ctx.tw.to(node, end, { duration: 0.25, ease: ease.outQuad });
+    this.hop(node, 1.25);
+    await this.ctx.say('shop.which.count', { n: pipCount(value), word: coinWord(value) });
+    await this.slideOver();
+    await this.ctx.say('shop.thanks');
+    await this.ctx.tw.to(this.goods, { alpha: 0 }, { duration: 0.3 });
+    await this.next();
   }
 
   /**
@@ -618,13 +762,115 @@ class MarketStall implements Game {
     return this.ctx.instruct(spend ? 'shop.spend.ask' : 'shop.afford.ask', { n: o.afford.purse });
   }
 
+  /**
+   * A Which costs more? order (level 15): two fruits stand on the shelf, each with its tag (numeral and one dot per shell)
+   * as one tap target. Nothing is bought and there are no coins or bell: she taps the fruit that costs more.
+   */
+  private async startMore(o: Order) {
+    this.shelfGlow = new Graphics();
+    this.shelfGlow.eventMode = 'none';
+    this.goods.addChild(this.shelfGlow);
+    o.prices.forEach((price, i) => {
+      const good = this.ctx.rng.pick(STALLS[this.stallId].goods.filter((g) => !this.names.includes(g.name)));
+      this.names.push(good.name);
+      const node = new Container();
+      node.x = moreShelfX(i);
+      const place = goodPlacement(good.kind, 2, i);
+      const ring = new Graphics();
+      const art = prop(good.kind, good.color);
+      art.scale.set(place.scale);
+      art.y = place.y;
+      const tag = tagArt(price);
+      tag.y = -150;
+      node.addChild(ring, art, tag);
+      node.hitArea = new Rectangle(-GOOD_HIT.w / 2, GOOD_HIT.y - GOOD_HIT.h / 2, GOOD_HIT.w, GOOD_HIT.h);
+      onTap(node, () => void this.tapMore(i), { cooldown: 250 });
+      this.shelf.push({ price, node, ring });
+      this.goods.addChild(node);
+    });
+    this.goods.alpha = 0;
+    await this.ctx.tw.to(this.goods, { alpha: 1 }, { duration: 0.3 });
+    this.busy = false;
+    return this.ctx.instruct('shop.more', { a: this.names[0], b: this.names[1] });
+  }
+
+  /**
+   * A tap on a fruit at Which costs more?: the dearer one cheers and the next pair comes. The cheaper one is a miss that
+   * lays both prices' dots side by side on the counter, one row each, so the dearer row's extra dots stand out; the second
+   * miss of an order also glows the dearer fruit (one hint per order).
+   */
+  private async tapMore(i: number) {
+    const o = this.order;
+    if (this.busy || this.finished || !o || this.plan.mode !== 'more') return;
+    this.busy = true;
+    const { price, node } = this.shelf[i];
+    const other = o.prices[1 - i];
+    const result = moreTap(o, i, this.wrongs);
+    if (result === 'yes') {
+      this.lightShelf([]);
+      sfx.bell(7, 0.3);
+      this.hop(node);
+      this.keeper.cheer();
+      this.ctx.pet.cheer();
+      await this.ctx.say('shop.more.yes', { a: this.names[i], p: price, q: other });
+      await this.ctx.tw.to(this.goods, { alpha: 0 }, { duration: 0.3 });
+      await this.next();
+      return;
+    }
+    this.misses++;
+    this.wrongs++;
+    sfx.boing();
+    const tag = node.children[2];
+    void this.ctx.tw
+      .to(tag, { rotation: 0.15 }, { duration: 0.08 })
+      .then(() => this.ctx.tw.to(tag, { rotation: -0.12 }, { duration: 0.1 }))
+      .then(() => this.ctx.tw.to(tag, { rotation: 0 }, { duration: 0.08 }));
+    this.showCompare(o.prices);
+    await this.ctx.say('shop.more.less', { p: price, q: other });
+    if (result === 'hint' && !this.hinted) {
+      this.hints += hintCharge(this.wrongs, this.hinted, this.hintCharged);
+      this.hintCharged = true;
+      this.hinted = true;
+      this.lightShelf([dearer(o)], moreShelfX);
+      await this.ctx.say('shop.more.hint', { p: o.prices[dearer(o)] });
+    }
+    this.busy = false;
+  }
+
+  /** The two prices' dots side by side on the counter mat, drawn after a wrong tap at Which costs more?. */
+  private compare: Container | null = null;
+
+  private showCompare(prices: readonly number[]) {
+    if (this.compare) return;
+    const c = new Container();
+    c.eventMode = 'none';
+    const g = new Graphics();
+    for (const row of compareDots(prices)) {
+      for (const d of row.dots)
+        g.circle(d.x, d.y, 14).fill(swatch.green.fill).stroke({ width: 3, color: swatch.green.line });
+      const n = label(String(row.dots.length), 34, ink);
+      n.position.set(row.numeral.x, row.numeral.y);
+      c.addChild(n);
+    }
+    c.addChildAt(g, 0);
+    c.alpha = 0;
+    this.mat.addChild(c);
+    this.compare = c;
+    void this.ctx.tw.to(c, { alpha: 1 }, { duration: 0.25 });
+  }
+
+  private clearCompare() {
+    this.compare?.destroy({ children: true });
+    this.compare = null;
+  }
+
   /** The hint's glow behind the given goods (none clears it). */
-  private lightShelf(indices: readonly number[]) {
+  private lightShelf(indices: readonly number[], xFor: (i: number) => number = shelfX) {
     const g = this.shelfGlow?.clear();
     if (!g) return;
     for (const i of indices)
       g.roundRect(
-        shelfX(i) - GOOD_HIT.w / 2 - 12,
+        xFor(i) - GOOD_HIT.w / 2 - 12,
         GOOD_HIT.y - GOOD_HIT.h / 2 - 12,
         GOOD_HIT.w + 24,
         GOOD_HIT.h + 24,
@@ -988,6 +1234,170 @@ class MarketStall implements Game {
     if (this.shownTotal !== null) this.slateNumber.text = String(this.shownTotal);
   }
 
+  // ----- the pet's lesson (docs/definitions/pet-lessons.md) -----
+
+  /** The lesson opens the level's first order, and any order "Show me how" asked for. */
+  private lessonDue(): boolean {
+    if (!(LESSON_LEVELS as readonly number[]).includes(this.ctx.level)) return false;
+    return this.lesson.queued || (this.index === -1 && !!this.ctx.lesson && !this.lesson.played);
+  }
+
+  /**
+   * The pause sheet's "Show me how": at once when the stall waits for her coins (the counter is cleared, the lesson plays
+   * and the same order comes back), otherwise before the next order. Never during a lesson.
+   */
+  showLesson() {
+    if (this.finished || this.lesson.on || !(LESSON_LEVELS as readonly number[]).includes(this.ctx.level))
+      return;
+    this.lesson.queued = true;
+    if (this.busy) return;
+    this.busy = true;
+    this.clearMat();
+    this.index--;
+    void this.next();
+  }
+
+  /**
+   * Paying with coins worth more than one, by counting on. Guided (preschool, pre-K): the pet pays the first price with
+   * the biggest coin first, saying its value and then counting on shell by shell ("five… six, seven"); then she pays the
+   * second, tapping each coin while the total is said. Explain (school, level 3): the pet thinks aloud (start with the
+   * biggest coin that fits, count on from it, not from one) and writes "5 + 2 = 7"; then it puts down the first coins of
+   * the second price and she finishes it. Nothing in it is a miss or a hint.
+   */
+  private async teach() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    const explain = lessonStyle(this.ctx.band) === 'explain';
+    const { watch, turn } = MONEY_LESSONS[this.ctx.level];
+    this.resize(this.view);
+    await this.ctx.teach?.(true);
+
+    await this.lessonGood(watch.price);
+    await this.ctx.say(explain ? 'shoplesson.think' : 'shoplesson.watch', { n: watch.price });
+    await this.petCoins(watch.coins);
+    if (explain) this.lessonSign(coinSentence(watch.coins));
+    await this.ctx.say(explain ? 'shoplesson.why' : 'shoplesson.paid', { n: watch.price });
+    await this.slideOver();
+    await this.lessonGoodsAway();
+
+    await this.lessonGood(turn.price);
+    if (explain) {
+      await this.ctx.say('shoplesson.faded', { n: turn.price });
+      await this.petCoins(turn.petCoins);
+      await this.herCoins(turn.price, 'shoplesson.fadedYou');
+    } else {
+      await this.ctx.say('shoplesson.together', { n: turn.price });
+      await this.herCoins(turn.price, 'shoplesson.tapCoins');
+    }
+    const paid = this.onMat.map((c) => c.value);
+    if (explain) this.lessonSign(coinSentence(paid));
+    await this.ctx.tw.wait(0.4);
+    await this.slideOver();
+    await this.ctx.say(explain ? 'shoplesson.fadedYes' : 'shoplesson.yes', { n: turn.price });
+    await this.lessonGoodsAway();
+    await this.ctx.say(explain ? 'shoplesson.explainYou' : 'shoplesson.you');
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+    this.resize(this.view);
+  }
+
+  /** One good with its price tag on the stall, for a lesson's example. */
+  private async lessonGood(price: number) {
+    this.goods.removeChildren().forEach((c) => c.destroy({ children: true }));
+    const good = STALLS[this.stallId].goods[0];
+    const art = prop(good.kind, good.color);
+    const place = goodPlacement(good.kind, 1, 0);
+    art.scale.set(place.scale);
+    art.position.set(place.x, place.y);
+    const tag = tagArt(price);
+    tag.position.set(art.x, -150);
+    this.goods.addChild(art, tag);
+    this.goods.alpha = 0;
+    await this.ctx.tw.to(this.goods, { alpha: 1 }, { duration: 0.3 });
+  }
+
+  private async lessonGoodsAway() {
+    await this.ctx.tw.to(this.goods, { alpha: 0 }, { duration: 0.3 });
+    this.clearGhost();
+  }
+
+  /** The explain lesson's sum, written above the counter where a hint's faint coins would sit. */
+  private lessonSign(text: string) {
+    this.clearGhost();
+    const t = label(text, 40, ink);
+    t.position.set(0, -110);
+    this.ghost.addChild(t);
+  }
+
+  /** The pet taps coins onto the counter, saying the first coin's value and then counting on shell by shell. */
+  private async petCoins(coins: readonly number[]) {
+    for (const value of coins) {
+      const before = sum(this.onMat.map((c) => c.value));
+      this.put(value, false);
+      if (!before) await this.ctx.say('count', { n: value });
+      else for (let k = 1; k <= value; k++) await this.ctx.say('count', { n: before + k });
+      await this.ctx.tw.wait(0.25);
+    }
+  }
+
+  /** Her step: she taps coins onto the counter until it holds `price` (`lessonCoin`). Never counted. */
+  private herCoins(price: number, line: Parameters<GameContext['instruct']>[0]): Promise<void> {
+    return new Promise<void>((done) => {
+      const lesson = this.lesson;
+      lesson.target = price;
+      lesson.idle = 0;
+      lesson.done = done;
+      void this.ctx.instruct(line, { n: price });
+    });
+  }
+
+  /**
+   * A purse coin tapped in a lesson: in her step a coin that fits goes on with the total said aloud, and the step ends
+   * when the counter holds the price; a coin that would be too much hops in the purse and the coin that fits glows.
+   */
+  private lessonCoin(value: number) {
+    const lesson = this.lesson,
+      price = lesson.target;
+    if (price === null) return;
+    lesson.idle = 0;
+    const total = sum(this.onMat.map((c) => c.value));
+    if (total + value > price) {
+      sfx.squeak();
+      const coin = this.purse.find((p) => p.value === value);
+      if (coin) this.hop(coin.node, 1.25);
+      this.glowCoin(price - total);
+      void this.ctx.say('shoplesson.tooMuch');
+      return;
+    }
+    this.coinGlow.visible = false;
+    this.put(value);
+    if (total + value < price) return;
+    lesson.target = null;
+    const done = lesson.done;
+    lesson.done = null;
+    done?.();
+  }
+
+  /** The purse coin that fits what is still to pay glows. */
+  private glowCoin(rest: number) {
+    const fits = coinThatFits(rest, this.plan.coins);
+    const coin = this.purse.find((p) => p.value === fits);
+    if (!coin) return;
+    this.coinGlow.position.set(coin.node.x, coin.node.y);
+    this.coinGlow.visible = true;
+  }
+
+  /** Every coin on the counter goes back to the purse. */
+  private clearMat() {
+    this.onMat.splice(0).forEach((c) => c.node.destroy({ children: true }));
+    this.layoutMat();
+    this.drawStrip();
+    this.drawTotal();
+    this.clearGhost();
+  }
+
   private clearGhost() {
     this.ghost.removeChildren().forEach((c) => c.destroy({ children: true }));
   }
@@ -1046,6 +1456,7 @@ export const marketStall: GameModule = {
   skills: ['counting', 'money', 'adding', 'counting-on'],
   bands: ['preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
+  entryLevels: ENTRY_LEVELS,
   describeLevel: (level) => PLANS[level - 1]?.name,
   music: STYLES.stickers,
   coplayHint: 'Take turns being the shopkeeper: "That will be 4, please!" and count the coins together.',
@@ -1054,5 +1465,7 @@ export const marketStall: GameModule = {
   touchDemo: true,
   upright: true,
   sticker,
+  // Twos (2) and fives (3) open with the pet's lesson: paying by counting on (docs/definitions/pet-lessons.md).
+  lessons: LESSON_LEVELS,
   create: (ctx) => new MarketStall(ctx),
 };

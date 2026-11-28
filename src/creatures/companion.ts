@@ -9,7 +9,7 @@ import {
   type Texture,
 } from 'pixi.js';
 import type { Mood } from '../art/critter';
-import { ink, swatch, type ColorName } from '../art/palette';
+import { ink, petSage, swatch, type ColorName } from '../art/palette';
 import { makeCreature } from '../art/creatures';
 import type { Creature } from '../art/creatures/creature';
 import {
@@ -22,7 +22,7 @@ import { GLIDER_WEAR, IllustratedGlider } from '../art/creatures/glider-illustra
 import { IllustratedRiver, RIVER_WEAR } from '../art/creatures/river-illustrated';
 import { formFits, wearForm } from '../art/creatures/forms';
 import { IllustratedSprout, SPROUT_WEAR } from '../art/creatures/sprout-illustrated';
-import { PAPER_CREATURES, paperArt } from '../art/creatures/paper';
+import { PAPER_CREATURES, lazyPaper, paperDrawn } from '../art/creatures/paper';
 import { paperCircle, paperLine, paperPoly } from '../art/paper';
 import { changeWorn, SLOT, type WearSlot } from '../art/creatures/wear-slots';
 import {
@@ -109,7 +109,7 @@ const EGG_FILE: Record<EggStage, string> = {
   open: 'egg-sprout-open',
 };
 
-/** Loads every species' rig art, the portraits, the card paper, the sprout's egg and the wearables. Never throws: what fails falls back (an item that failed is not drawn). */
+/** Loads every painted species' rig art (a paper one is drawn when first shown), the portraits, the card paper, the sprout's egg and the wearables. Never throws: what fails falls back (an item that failed is not drawn). */
 export async function loadCollectionArt(): Promise<void> {
   // The paper look draws the egg, the cards and their portraits in code (`paperEgg`, `makePortrait`'s frozen rig).
   const pictures = PAPER_CREATURES
@@ -122,7 +122,8 @@ export async function loadCollectionArt(): Promise<void> {
     ),
     ...SPECIES_IDS.map(async (s) => {
       try {
-        loaded.sets[s] = paperArt(s) ?? (await loadArt(s));
+        // A paper species is drawn when it is first shown (`lazyPaper`).
+        if (!paperDrawn(s)) loaded.sets[s] = await loadArt(s);
       } catch (e) {
         console.warn(`Could not load the ${s} art`, e);
       }
@@ -364,7 +365,7 @@ export class Companion extends Container implements CompanionRig {
       look: { color: PetColor; worn?: readonly WearableId[]; form?: FormId | null };
       id?: string | null;
     },
-    art: ArtSet | undefined = loaded.sets[who.species],
+    art: ArtSet | undefined = lazyPaper(loaded.sets, who.species),
     leaveOff: readonly WearSlot[] = [],
   ) {
     super();
@@ -719,8 +720,8 @@ export const EGG = {
 };
 
 const EGG_SHELL = 0xfdf3dc;
-const EGG_SPOT = 0x5ccbbf;
-const EGG_CRACK = 0x3d7f78;
+const EGG_SPOT = petSage.fill;
+const EGG_CRACK = petSage.line;
 
 /** A point on the egg's edge, `a` from the top round clockwise: 100 wide at the waist, narrower on top, 130 tall. */
 const eggAt = (a: number): [number, number] => [

@@ -406,3 +406,36 @@ export function throughGate(
   const pad = (r.h * (1 - gate)) / 2;
   return y > r.y + pad && y < r.y + r.h - pad;
 }
+
+/** The bell's radius (a round button). */
+export const BELL_R = 56;
+
+export interface Field {
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+}
+
+/**
+ * The grass the animals roam (chunk 31, docs/definitions/phone-portrait.md): clear of the corner guide and the screen
+ * edges, so there is always room to get a finger behind an animal. On an upright phone it starts a little further left,
+ * so the strip left of the pen where the animals start is wider than a hand.
+ */
+export function roundupField(vw: number, vh: number, sequential: boolean, upright = false): Field {
+  const x0 = upright ? 170 : 230;
+  return { x0: sequential ? Math.max(x0, vw - 640) : x0, x1: vw - 40, y0: vh * 0.34, y1: vh - 90 };
+}
+
+/** The pens, against the right edge: one in the middle of the field's height, or two stacked (taller upright, where the field is). */
+export function penRects(f: Field, vw: number, pens: number, upright = false) {
+  const two = pens === 2;
+  const w = two ? 270 : 300;
+  const h = two ? Math.min(upright ? 260 : 200, (f.y1 - f.y0 - 40) / 2) : Math.min(300, f.y1 - f.y0 - 40);
+  return Array.from({ length: pens }, (_, i) => ({
+    x: vw - 60 - w,
+    y: two ? f.y0 + 10 + i * (h + 30) : (f.y0 + f.y1) / 2 - h / 2,
+    w,
+    h,
+  }));
+}

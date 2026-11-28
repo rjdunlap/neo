@@ -33,6 +33,14 @@ export const VOICE = {
   'sort.not': [
     'This hoop is for critters not {a}. The picture has a red line through it! Critters that fit the picture go on the leaf mat!',
   ],
+  'sortpick.choose': ['You choose the rules! Tap two signs to put on the hoops.'],
+  'sortpick.go': [
+    'Your hoops! One is for critters {a}, the other for critters {b}. Critters that fit both go in the middle. Critters that fit neither go on the leaf mat.',
+  ],
+  'sortpick.nomiddle': [
+    'No critter fits both of your signs, so the middle stays empty. That is a real answer!',
+  ],
+  'sortpick.yay': ['You made your own sort! Your hoops were critters {a} and critters {b}.'],
   'sort.mat.yes': ['The {who} fits neither hoop. It belongs on the leaf mat!'],
   'sort.mat.not': ['The {who} is {rule}, so it belongs on the leaf mat outside the not hoop!'],
   'sort.mat.hoop': ['The {who} is {rule}. It belongs in that hoop, away from the leaf mat.'],
@@ -69,4 +77,24 @@ export const VOICE = {
   'sort.plant.family': ['They all grew from the same big plant. Some look like it, and some look different!'],
   'sort.plant.example': ['Look, this little plant is already in its place.'],
   'sort.done': ['Super sorting!'],
+
+  // The pet's lessons at levels 6 and 2 (docs/definitions/pet-lessons.md): check every critter against the sign.
+  'sortlesson.sign-one': ['Watch me! The sign shows critters {a}. I check each critter.'],
+  'sortlesson.in': ['Is the {who} {rule}? Yes! In the hoop.'],
+  'sortlesson.out': ['Is the {who} {rule}? No. It stays out.'],
+  'sortlesson.your-one': ['Now you! Is the {who} {rule}? If it is, put it in the hoop.'],
+  'sortlesson.sign-two': [
+    'Watch me! One hoop is for critters {a}, the other for critters {b}. I check each critter with both signs.',
+  ],
+  'sortlesson.think-two': [
+    'Each hoop has its own sign. For every critter I ask two questions: is it {a}? Is it {b}? If it is neither, it goes on the leaf mat.',
+  ],
+  'sortlesson.left': ['The {who} is {a}. This hoop!'],
+  'sortlesson.right': ['The {who} is {b}. That hoop!'],
+  'sortlesson.neither': ['The {who} is not {a}, and not {b}. The leaf mat!'],
+  'sortlesson.your-two': ['Now you! Where does the {who} go? Check both signs.'],
+  'sortlesson.finish-two': ['Is the {who} {a}? Is it {b}? You finish it! Put it where it goes.'],
+  'sortlesson.nudge': ['Drag it here!'],
+  'sortlesson.yes': ['Yes! You checked the sign.'],
+  'sortlesson.you': ['Now you try! Check the sign for every critter.'],
 } satisfies Record<string, string[]>;

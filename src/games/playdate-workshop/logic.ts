@@ -705,6 +705,7 @@ export interface LayoutAsk {
  * the middle, the buttons along the bottom right of the guide. Null rather than a smaller target.
  */
 export function workshopLayout(v: View, ask: LayoutAsk): WorkshopLayout | null {
+  if (v.w < BOX.w && v.h >= UPRIGHT_H) return uprightWorkshop(v, ask);
   if (v.w < BOX.w || v.h < BOX.h) return null;
   const ox = (v.w - BOX.w) / 2;
   const oy = (v.h - BOX.h) / 2;
@@ -776,6 +777,88 @@ export function workshopLayout(v: View, ask: LayoutAsk): WorkshopLayout | null {
     finish: r((BOX.w - 200) / 2, 445, 200, 150),
     again,
     other,
+    ask: null,
+  };
+}
+
+/** The shortest upright view (the small phone less its caption strip) the upright plan is drawn for. */
+const UPRIGHT_H = 1200;
+/** The upright plan's own height above the button row, centred in taller views. */
+const UPRIGHT_BLOCK = 1206;
+
+/**
+ * On a phone held upright (768 wide, at least 1,200 tall) the 1024-wide box does not fit, so the workshop stacks: the two
+ * bubbles along the top, the friends down the sides under them with their held tools below, and between them the chosen
+ * card, the strip and the tray (or Finish, with level 4's Try the other way beside it); under that the banner and the two
+ * pages side by side; the buttons along the bottom right of the guide. Plan phase puts the cards in rows of two under the
+ * friends and level 6's Ask button between the bubbles' friends. Every target keeps its size and a 30-unit gap.
+ */
+function uprightWorkshop(v: View, ask: LayoutAsk): WorkshopLayout {
+  const oy = Math.max(0, (v.h - UPRIGHT_BLOCK) / 2);
+  const r = (x: number, y: number, w: number, h: number): Rect => ({ x, y: oy + y, w, h });
+  const mid = { x0: 20 + FRIEND.w + GAP, x1: v.w - 20 - FRIEND.w - GAP };
+  const row = (n: number, w: number, h: number, y: number, x0 = 0, x1 = v.w): Rect[] => {
+    const total = n * w + (n - 1) * GAP;
+    const left = x0 + (x1 - x0 - total) / 2;
+    return Array.from({ length: n }, (_, i) => r(left + i * (w + GAP), y, w, h));
+  };
+  const bubbles = { A: r(140, 20, BUBBLE.w, BUBBLE.h), B: r(v.w - 20 - BUBBLE.w, 20, BUBBLE.w, BUBBLE.h) };
+  const friends = { A: r(20, 220, FRIEND.w, FRIEND.h), B: r(v.w - 20 - FRIEND.w, 220, FRIEND.w, FRIEND.h) };
+  const hands = { A: r(35, 440, HAND, HAND), B: r(v.w - 35 - HAND, 440, HAND, HAND) };
+  // The buttons stay on the bottom edge whatever the view's height, right of the guide.
+  const buttonRow = (n: number) => row(n, BUTTON.w, BUTTON.h, v.h - 40 - BUTTON.h - oy, 170, v.w);
+  if (ask.phase === 'plan') {
+    const n = ask.cards ?? 2;
+    const cards =
+      n <= 2
+        ? row(n, CARD.w, CARD.h, 440)
+        : [...row(2, CARD.w, CARD.h, 440), ...row(n - 2, CARD.w, CARD.h, 650)];
+    return {
+      bubbles,
+      friends,
+      cards,
+      hands,
+      chosen: null,
+      strip: null,
+      banner: [],
+      pages: null,
+      tray: [],
+      buttons: buttonRow(4),
+      finish: null,
+      again: null,
+      other: null,
+      ask: ask.unspoken
+        ? ask.unspoken === 'A'
+          ? r(mid.x0, 200, BUTTON.w, BUTTON.h)
+          : r(mid.x1 - BUTTON.w, 200, BUTTON.w, BUTTON.h)
+        : null,
+    };
+  }
+  const surfaces = ask.surfaces ?? [];
+  const cells = ask.level === 3 || ask.level === 6 ? 2 : ask.level >= 2 ? 4 : 0;
+  const banner = surfaces.includes('banner') ? row(cells, CELL, CELL, 590) : [];
+  const pages = row(2, PAGE, PAGE, 740);
+  const tools = ask.tools ?? 1;
+  const tray =
+    tools === 1 ? row(1, TOOL, TOOL, 422, mid.x0, mid.x1) : banner.length ? [] : row(tools, TOOL, TOOL, 590);
+  const chosen = ask.level === 1 ? null : r((v.w - SMALL_CARD.w) / 2, 220, SMALL_CARD.w, SMALL_CARD.h);
+  const strip = r(mid.x0, 336, mid.x1 - mid.x0, CHIP);
+  const [again, ...buttons] = buttonRow(4);
+  const four = ask.level === 4;
+  return {
+    bubbles,
+    friends,
+    cards: [],
+    hands,
+    chosen,
+    strip,
+    banner,
+    pages: { A: pages[0], B: pages[1] },
+    tray,
+    buttons,
+    finish: four ? r(mid.x0, 412, 200, 150) : r((v.w - 200) / 2, 412, 200, 150),
+    again,
+    other: four ? r(mid.x0 + 200 + GAP, 432, BUTTON.w, BUTTON.h) : null,
     ask: null,
   };
 }

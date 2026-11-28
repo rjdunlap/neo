@@ -1,5 +1,6 @@
 import type { ColorName } from '../../art/palette';
 import type { Rng } from '../../engine/random';
+import type { View } from '../../engine/view';
 import type { BandLevels } from '../../progress/difficulty';
 
 /**
@@ -7,6 +8,8 @@ import type { BandLevels } from '../../progress/difficulty';
  * ducklings fall in behind her. Nothing is ever lost; the ladder changes which ducklings
  * may join and how many belong in the pond.
  */
+export type PatternUnit = 'ab' | 'aab' | 'abb';
+
 export type ParadeMode = 'tap' | 'walk' | 'count' | 'color' | 'colorCount' | 'pattern';
 
 export interface ParadePlan {
@@ -24,6 +27,10 @@ export interface ParadePlan {
   repeatedPair?: 'aab' | 'abb';
   /** Add one duckling that does not fit the shown pattern. */
   oddDuckling?: boolean;
+  /** Level 12, *Keep it going*: the card shows two units of `reference`; she brings the next `continuation` ducklings. */
+  continuation?: number;
+  /** The units a continuation round picks from. */
+  units?: PatternUnit[];
   name: string;
 }
 
@@ -79,6 +86,14 @@ export const PLANS: ParadePlan[] = [
     repeatedPair: 'abb',
     name: 'Make the pattern: one of a color, then two of another',
   },
+  {
+    mode: 'pattern',
+    ducklings: 6,
+    colors: 2,
+    continuation: 4,
+    units: ['ab', 'aab', 'abb'],
+    name: 'Keep the pattern going: bring the next four ducklings',
+  },
 ];
 
 export const LEVELS: BandLevels = {
@@ -86,7 +101,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 3 },
   preschool: { min: 2, max: 6 },
   prek: { min: 4, max: 8 },
-  school: { min: 9, max: 11 },
+  school: { min: 9, max: 12 },
 };
 
 export const planFor = (level: number) => PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
@@ -101,14 +116,28 @@ export interface Round {
   want?: ColorName;
   /** count/colorCount: how many belong in the pond. */
   target?: number;
-  /** pattern: the order the line should make. */
+  /** pattern: the order the line should make. On a continuation round, only the ducklings she brings. */
   pattern?: ColorName[];
+  /** Continuation: the two units the card shows at full color. Card art only, never meadow ducklings. */
+  reference?: ColorName[];
 }
 
 export function makeRound(plan: ParadePlan, rng: Rng): Round {
   const palette =
     plan.colors === 1 ? ['yellow' as ColorName] : rng.shuffle([...DUCK_COLORS]).slice(0, plan.colors);
   const target = plan.min !== undefined ? rng.int(plan.min, plan.max ?? plan.min) : undefined;
+  if (plan.mode === 'pattern' && plan.continuation) {
+    const kind = rng.pick(plan.units ?? ['ab']);
+    const [a, b] = palette;
+    const unit = kind === 'aab' ? [a, a, b] : kind === 'abb' ? [a, b, b] : [a, b];
+    const reference = [...unit, ...unit];
+    const pattern = Array.from(
+      { length: plan.continuation },
+      (_, i) => unit[(reference.length + i) % unit.length],
+    );
+    // One spare of each color, so both are still waiting at every step and the last duckling is a real choice.
+    return { ducklings: rng.shuffle([...pattern, a, b]), pattern, reference };
+  }
   if (plan.mode === 'pattern') {
     const unit =
       plan.repeatedPair === 'aab'
@@ -133,6 +162,29 @@ export function makeRound(plan: ParadePlan, rng: Rng): Round {
     return { ducklings: rng.shuffle(ducklings), want, target };
   }
   return { ducklings: Array(plan.ducklings).fill('yellow'), target };
+}
+
+/**
+ * What the card's pattern slots show: the reference (continuation rounds) at full color, then one slot per duckling of
+ * `pattern`. On a continuation round a slot has a color only once filled, or the next slot while a hint reveals it; on the
+ * other pattern levels every slot shows its color (faint until filled). Null is an empty, colorless ring.
+ */
+export interface CardSlot {
+  color: ColorName | null;
+  filled: boolean;
+  next: boolean;
+  reference: boolean;
+}
+
+export function cardSlots(round: Round, line: number, revealed: boolean): CardSlot[] {
+  const ref = (round.reference ?? []).map((color) => ({ color, filled: true, next: false, reference: true }));
+  const slots = (round.pattern ?? []).map((c, i) => {
+    const filled = i < line;
+    const next = i === line;
+    const shown = !round.reference || filled || (next && revealed);
+    return { color: shown ? c : null, filled, next, reference: false };
+  });
+  return [...ref, ...slots];
 }
 
 export type JoinResult = 'join' | 'wrong-color' | 'wrong-next';
@@ -354,4 +406,65 @@ export function nextToShow(
 ): number | undefined {
   const far = (i: number) => Math.hypot(spots[i].x - mama.x, spots[i].y - mama.y);
   return waiting.find((i) => far(i) > clear) ?? [...waiting].sort((a, b) => far(b) - far(a))[0];
+}
+
+// Layout -------------------------------------------------------------------------------------------------------------
+
+/** An upright phone: the view is much taller than wide. */
+export const isTall = (v: Pick<View, 'w' | 'h'>) => v.h > v.w * 1.3;
+
+/** The meadow under the sky, in stage units. */
+export const paradeField = (v: Pick<View, 'w' | 'h'>) => ({
+  x0: 60,
+  x1: v.w - 60,
+  y0: v.h * 0.36,
+  y1: v.h - 40,
+});
+
+/**
+ * The pond's ellipse. Sideways it sits at the meadow's right, beside the ducklings; upright it sits at the bottom right,
+ * under them (clear of the corner guide at the bottom left), so the ducklings have the whole width above it.
+ */
+export function paradePond(v: Pick<View, 'w' | 'h'>) {
+  const f = paradeField(v);
+  const rx = 165;
+  const ry = 95;
+  return isTall(v)
+    ? { x: v.w - 210, y: f.y1 - ry - 90, rx, ry }
+    : { x: v.w - 210, y: f.y0 + (f.y1 - f.y0) * 0.55, rx, ry };
+}
+
+/**
+ * A waiting duckling's place for its home (fractions drawn once per round: `fx` 0.06–0.54 across the meadow's left half,
+ * `fy` 0.08–0.92 down it). Upright the same home is turned a quarter: `fy` runs across the full width and `fx` down the
+ * meadow above the pond, so the ducklings spread over the tall screen and never stand in the water.
+ */
+export function homeSpot(v: Pick<View, 'w' | 'h'>, home: { fx: number; fy: number }) {
+  const f = paradeField(v);
+  if (!isTall(v)) return { x: f.x0 + (f.x1 - f.x0) * home.fx, y: f.y0 + (f.y1 - f.y0) * home.fy };
+  const p = paradePond(v);
+  const top = f.y0 + 40;
+  const low = p.y - p.ry - 110;
+  return { x: f.x0 + 40 + (f.x1 - f.x0 - 80) * home.fy, y: top + (low - top) * ((home.fx - 0.06) / 0.48) };
+}
+
+/** Where Mama stands at the start. */
+export function mamaStart(v: Pick<View, 'w' | 'h'>) {
+  const f = paradeField(v);
+  return { x: f.x0 + 160, y: f.y0 + (f.y1 - f.y0) * 0.35 };
+}
+
+/** The card of colors to bring: at the top sideways; upright, below the Home and "?" column, which a long card would cover. */
+export const cardSpot = (v: Pick<View, 'w' | 'h'>) => ({ x: v.w / 2, y: isTall(v) ? 260 : 60 });
+
+/** Spread-out waiting spots (homes) on the meadow, clear of the pond and the corner guide; `homeSpot` places them. */
+export function duckHomes(n: number, rng: Rng) {
+  const out: { fx: number; fy: number }[] = [];
+  for (let tries = 0; out.length < n && tries < 4000; tries++) {
+    const p = { fx: rng.range(0.06, 0.54), fy: rng.range(0.08, 0.92) };
+    if (p.fx < 0.2 && p.fy > 0.6) continue;
+    const gap = tries < 3000 ? 0.15 : 0.09;
+    if (out.every((q) => Math.hypot((q.fx - p.fx) * 1.4, q.fy - p.fy) > gap)) out.push(p);
+  }
+  return out;
 }

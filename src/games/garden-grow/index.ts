@@ -7,7 +7,7 @@ import { sfx } from '../../audio/sfx';
 import { onTap } from '../../engine/input';
 import { Rng } from '../../engine/random';
 import { ease } from '../../engine/tween';
-import { spread, type View } from '../../engine/view';
+import type { View } from '../../engine/view';
 import { rangeFor } from '../../progress/difficulty';
 import { WigglyIcon } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
@@ -37,6 +37,9 @@ import {
   type FlowerKind,
   type GardenPlan,
   type Request,
+  gardenLayout,
+  GRID_BED,
+  ROW_BED,
 } from './logic';
 
 interface Bed {
@@ -148,7 +151,8 @@ class GardenGrow implements Game {
         new Graphics().ellipse(0, 6, 56, 22).fill(wood.line).ellipse(0, 0, 50, 18).fill(0x8a5a36),
         wet,
       );
-      node.hitArea = this.grid ? new Rectangle(-62, -80, 124, 150) : new Rectangle(-62, -200, 124, 240);
+      const hit = this.grid ? GRID_BED : ROW_BED;
+      node.hitArea = new Rectangle(hit.x, hit.y, hit.w, hit.h);
       const bed: Bed = { node, seed: null, kind: 'blossom', bloom: null, seedArt: null, wet, wetFor: 0 };
       onTap(node, () => void this.tapBed(bed), { cooldown: 250 });
       this.beds.push(bed);
@@ -175,19 +179,14 @@ class GardenGrow implements Game {
       this.bigBloom?.scale.set(this.bigScale);
       this.vase.position.set(v.w - 150, v.h * 0.78);
       this.tapLayer.hitArea = new Rectangle(0, 0, v.w, v.h);
-    } else if (this.grid) {
-      const xs = spread(3, 210, v.w - 210, 220);
-      this.beds.forEach((b, i) => b.node.position.set(xs[i % 3], v.h * (i < 3 ? 0.44 : 0.68)));
-      this.cloud.position.set(v.w - 140, 150);
-      this.sign.position.set(v.w / 2, 150);
     } else {
-      const xs = spread(BEDS, 170, v.w - 60, 140);
-      this.beds.forEach((b, i) => b.node.position.set(xs[i], v.h * 0.7));
-      this.cloud.position.set(v.w / 2 + 60, 150);
-      this.sign.position.set(v.w - 190, 300);
+      const L = gardenLayout(v, this.grid, 0);
+      this.beds.forEach((b, i) => b.node.position.set(L.beds[i].x, L.beds[i].y));
+      this.cloud.position.set(L.cloud.x, L.cloud.y);
+      this.sign.position.set(L.sign.x, L.sign.y);
     }
-    const ps = spread(this.packets.length, 220, v.w - 120, 160);
-    this.packets.forEach((p, i) => p.node.position.set(ps[i], v.h - 75));
+    const ps = gardenLayout(v, this.grid, this.packets.length).packets;
+    this.packets.forEach((p, i) => p.node.position.set(ps[i].x, ps[i].y));
   }
 
   update(dt: number) {
@@ -253,6 +252,11 @@ class GardenGrow implements Game {
   }
 
   /** The ghost finger: plant the beds, take the packet asked for, and make it rain when the seeds are right. */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     if (this.busy || this.finished) return null;
     if (this.big) return { tap: { on: this.bigBed }, receiver: this.tapLayer };
@@ -827,7 +831,7 @@ export const gardenGrow: GameModule = {
   challenge: 'noticing',
   skills: ['cause-and-effect', 'colors', 'counting', 'living-things'],
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
-  uprightLevels: [12, 13, 14, 15],
+  upright: true,
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
   music: STYLES.paint,

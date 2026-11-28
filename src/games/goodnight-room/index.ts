@@ -25,7 +25,8 @@ import {
   noteFor,
   planFor,
   ROOM_NAMES,
-  SLOTS,
+  arrowSpot,
+  nightLayout,
   thingToTap,
   isLight,
   YAWN,
@@ -246,6 +247,8 @@ class GoodnightRoom implements Game {
   private readonly tally = label('', 38, ink);
   private readonly dots = new Graphics();
   private view: View;
+  /** The friends' scale on this view (larger upright). */
+  private k = 1;
   private wrongs = 0;
   private glowing: Sleeper | null = null;
   private clock = 0;
@@ -349,13 +352,13 @@ class GoodnightRoom implements Game {
   private spot(thing: Thing) {
     const v = this.view;
     const slot = this.setting.friends.findIndex((t) => t === thing);
-    const [x, y] = SLOTS[slot];
-    return { x: v.w * x, y: v.h * y };
+    return nightLayout(v).spots[slot];
   }
 
   resize(v: View) {
     this.view = v;
-    const floor = v.h * 0.7;
+    const { k, spots, floor } = nightLayout(v);
+    this.k = k;
     this.room
       .clear()
       .rect(0, 0, v.w, floor)
@@ -368,9 +371,11 @@ class GoodnightRoom implements Game {
     if (this.setting.id === 'barn') {
       for (let x = 0; x < v.w; x += 110)
         this.room.moveTo(x, 0).lineTo(x, floor).stroke({ width: 4, color: wood.fill });
-      this.room.roundRect(v.w * 0.55, v.h * 0.47, v.w * 0.22, 20, 6).fill(wood.line);
-      for (const [x, y] of SLOTS.filter((_, i) => i !== 3))
-        this.room.ellipse(v.w * x, v.h * y + 4, 70, 18).fill(swatch.yellow.light);
+      this.room
+        .roundRect(spots[5].x - v.w * 0.11, spots[5].y + v.h * 0.01, v.w * 0.22, 20, 6)
+        .fill(wood.line);
+      for (const p of spots.filter((_, i) => i !== 3))
+        this.room.ellipse(p.x, p.y + 4, 70 * k, 18 * k).fill(swatch.yellow.light);
     }
     if (this.setting.id === 'tent') {
       this.room.rect(0, 0, v.w, floor).fill(swatch.green.light);
@@ -382,27 +387,33 @@ class GoodnightRoom implements Game {
         .moveTo(v.w * 0.5, 0)
         .lineTo(v.w * 0.5, floor)
         .stroke({ width: 4, color: wood.fill });
-      this.room.roundRect(v.w * 0.55, v.h * 0.46 + 44, v.w * 0.22, 16, 6).fill(wood.line);
+      this.room.roundRect(spots[5].x - v.w * 0.11, spots[5].y + 44, v.w * 0.22, 16, 6).fill(wood.line);
       for (const i of [0, 1, 2]) {
-        const [x, y] = SLOTS[i];
-        this.room.roundRect(v.w * x - 65, v.h * y - 15, 130, 40, 18).fill(swatch.green.fill);
+        const p = spots[i];
+        this.room.roundRect(p.x - 65 * k, p.y - 15, 130 * k, 40, 18).fill(swatch.green.fill);
       }
     } else if (this.setting.id === 'boat') {
       this.room.rect(0, 0, v.w, floor).fill(wood.light);
       for (let y = 20; y < floor; y += 65)
         this.room.moveTo(0, y).lineTo(v.w, y).stroke({ width: 3, color: wood.fill });
-      this.room.roundRect(v.w * 0.14, v.h * 0.87, v.w * 0.34, 30, 12).fill(swatch.blue.fill);
+      // The bench under the first two floor friends.
+      const [a, b] = [spots[0], spots[1]];
+      this.room
+        .roundRect(a.x - v.w * 0.08, a.y + v.h * 0.01, b.x - a.x + v.w * 0.16, 30, 12)
+        .fill(swatch.blue.fill);
     }
     this.drawSky();
     for (const s of this.sleepers) {
       const p = this.spot(s.thing);
       s.position.set(p.x, p.y);
+      if (this.plan.mode !== 'big') s.scale.set(k);
     }
     if (this.plan.mode === 'big') this.placeBig();
     this.catcher.hitArea = new Rectangle(0, 0, v.w, v.h);
     this.drawDark();
     this.curtain.clear().rect(0, 0, v.w, v.h).fill(NIGHT);
-    this.arrow.position.set(v.w * 0.5, v.h * 0.56);
+    const a = arrowSpot(v);
+    this.arrow.position.set(a.x, a.y);
     this.tally.position.set(v.w / 2, 65);
     this.dots.position.set(v.w / 2, 110);
   }
@@ -420,7 +431,7 @@ class GoodnightRoom implements Game {
   /** Level 11: friends tucked in sleep small in their spots, the big one stands in the middle, the rest wait. */
   private placeBig() {
     this.sleepers.forEach((s, i) => {
-      if (i < this.bigAt) return s.scale.set(1);
+      if (i < this.bigAt) return s.scale.set(this.k);
       const p = this.bigSpot(s);
       s.scale.set(this.bigScale(s));
       s.position.set(i === this.bigAt ? p.x : this.view.w + 200, p.y);
@@ -445,7 +456,7 @@ class GoodnightRoom implements Game {
     const home = this.spot(s.thing);
     const settle = Promise.all([
       this.ctx.tw.to(s, { x: home.x, y: home.y }, { duration: 0.6 }),
-      this.ctx.tw.to(s.scale, { x: 1, y: 1 }, { duration: 0.6 }),
+      this.ctx.tw.to(s.scale, { x: this.k, y: this.k }, { duration: 0.6 }),
     ]);
     const next = this.sleepers[this.bigAt];
     if (!next) {
@@ -545,6 +556,11 @@ class GoodnightRoom implements Game {
   }
 
   /** The ghost finger on the how-to card: say goodnight to each friend, or to the one named and then the next. */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     if (this.busy || this.finished || this.unasked) return null;
     // Level 11: a touch on the floor, off the friend, to show that anywhere works.
@@ -880,6 +896,7 @@ export const goodnightRoom: GameModule = {
   entryLevels: [BIG_LEVEL],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
+  upright: true,
   music: STYLES.lullaby,
   coplayHint: 'Whisper "goodnight" together as each one falls asleep. It makes a calm last game before bed.',
   offScreen:

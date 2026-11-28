@@ -312,14 +312,20 @@ const LATER = 160;
 const CARD = 220;
 const RIBBON = 120;
 const RIBBON_GAP = 15;
+const UPRIGHT_RIBBON_GAP = 10;
 
 /** Where everything goes for a view; null if it cannot fit without shrinking (the test fails rather than the layout). */
 export function windowLayout(view: View, level: number): WindowLayout | null {
   const portrait = view.h > view.w;
   const cardMoonR = moonPlan(level).mode === 'compare' ? MOON_R : 70;
-  const ribbonY = view.h - 10 - RIBBON;
+  // Upright, a little higher, so a slot's thumbnail card (drawn a few units past its slot) stays on screen.
+  const ribbonY = view.h - (view.upright ? 16 : 10) - RIBBON;
+  // An upright phone's 768 width fits the four slots right of the guide's corner only a little closer together.
+  const gap = view.upright ? UPRIGHT_RIBBON_GAP : RIBBON_GAP;
+  // Upright, the window and what goes with it come down off the top, toward the middle of the tall view.
+  const down = view.upright ? Math.max(0, (view.h - 1024) * 0.4) : 0;
   const ribbon = Array.from({ length: LOOK_PRESSES + 1 }, (_, i) => ({
-    x: PET.w + 20 + i * (RIBBON + RIBBON_GAP),
+    x: PET.w + 20 + i * (RIBBON + gap),
     y: ribbonY,
     w: RIBBON,
     h: RIBBON,
@@ -328,7 +334,9 @@ export function windowLayout(view: View, level: number): WindowLayout | null {
   if (isBig(level)) {
     // The window stands alone in the middle of the space above the row; no Later button, no cards.
     const cx = view.w / 2;
-    const cy = portrait ? CORNER + BIG_WINDOW / 2 : Math.min(ribbonY - 20 - BIG_WINDOW / 2, view.h / 2 - 40);
+    const cy = portrait
+      ? CORNER + BIG_WINDOW / 2 + down
+      : Math.min(ribbonY - 20 - BIG_WINDOW / 2, view.h / 2 - 40);
     const window = { x: cx - BIG_WINDOW / 2, y: cy - BIG_WINDOW / 2, w: BIG_WINDOW, h: BIG_WINDOW };
     const off = { x: -1000, y: -1000, w: 0, h: 0 };
     L = {
@@ -342,7 +350,7 @@ export function windowLayout(view: View, level: number): WindowLayout | null {
     };
   } else if (portrait) {
     const cx = view.w / 2;
-    const window = { x: cx - WINDOW / 2, y: CORNER - 60, w: WINDOW, h: WINDOW };
+    const window = { x: cx - WINDOW / 2, y: CORNER - 60 + down, w: WINDOW, h: WINDOW };
     const cardY = window.y + WINDOW + 190;
     L = {
       window,

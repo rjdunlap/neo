@@ -1,4 +1,5 @@
 import { Rng } from '../../engine/random';
+import { spread, type View } from '../../engine/view';
 import type { BandLevels } from '../../progress/difficulty';
 
 /**
@@ -667,3 +668,121 @@ export function predictionComparison(guess: number, answer: number): 'exact' | '
         ? 'more'
         : 'less';
 }
+
+// Layout -------------------------------------------------------------------------------------------------------------
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** An upright phone: the view is much taller than wide. */
+export const isTall = (v: Pick<View, 'w' | 'h'>) => v.h > v.w * 1.3;
+
+/**
+ * The seesaw's size and where it stands: `arm` from the middle to each tray's post, the trays `trayW` wide, the pivot.
+ * Sideways it is drawn for a 1024 width; upright its arms shorten so both trays, tipped, stay inside the 768-wide view.
+ */
+export function seesawGeo(v: Pick<View, 'w' | 'h'>) {
+  const tall = isTall(v);
+  return {
+    arm: tall ? 255 : 290,
+    trayW: tall ? 230 : 250,
+    pivot: { x: v.w / 2, y: v.h * (tall ? 0.55 : 0.6) },
+  };
+}
+
+/** A thing's touch box about its foot (the middle of its bottom edge): every one at least 100 units. */
+export function thingHit(thing: Thing): Rect {
+  switch (thing.kind) {
+    case 'friend': {
+      const h = Math.max(100, 240 * friendScale(thing.weight));
+      return { x: -70, y: -h - 10, w: 140, h: h + 25 };
+    }
+    case 'block':
+      return { x: -50, y: -80, w: 100, h: 100 };
+    case 'weight': {
+      const bw = 46 + 14 * thing.weight;
+      const bh = 40 + 9 * thing.weight;
+      return {
+        x: -Math.max(50, bw / 2 + 8),
+        y: -Math.max(100, bh + 30),
+        w: Math.max(100, bw + 16),
+        h: Math.max(100, bh + 30) + 10,
+      };
+    }
+    case 'present':
+      return { x: -55, y: -100, w: 110, h: 110 };
+    case 'box':
+      return thing.look === 'pumpkin'
+        ? { x: -60, y: -110, w: 120, h: 120 }
+        : { x: -55, y: -105, w: 110, h: 115 };
+  }
+}
+
+/**
+ * Where the things waiting on the grass stand (their feet). Sideways, one row along the bottom, right of the guide.
+ * Upright the row is too short for six things a finger can tell apart, so a long line breaks into two rows, each thing
+ * at least its own touch box from the next.
+ */
+export function groundSpots(v: Pick<View, 'w' | 'h'>, mode: SeesawMode, things: readonly Thing[]) {
+  const n = things.length;
+  const friends = things.some((t) => t.kind === 'friend');
+  const right = mode === 'heaviest' ? v.w - 300 : v.w - 40;
+  const y = v.h - (mode === 'sort' ? 210 : 34);
+  if (!isTall(v)) {
+    const xs = spread(n, 150, right, friends ? 190 : 130);
+    return xs.map((x) => ({ x, y }));
+  }
+  const pitch = Math.max(...things.map((t) => thingHit(t).w), 100) + 10;
+  const perRow = Math.max(1, Math.floor((right - 150) / pitch));
+  const rows = Math.ceil(n / perRow);
+  const across = Math.ceil(n / rows);
+  const rowH = Math.max(...things.map((t) => thingHit(t).h), 100) + 10;
+  return things.map((_, i) => {
+    const row = Math.floor(i / across);
+    const inRow = Math.min(across, n - row * across);
+    const xs = spread(inRow, 150, right, friends ? 190 : 130);
+    return { x: xs[i - row * across], y: y - (rows - 1 - row) * rowH };
+  });
+}
+
+/** The three number pads, right of the guide's corner on an upright phone. */
+export const padSpots = (v: Pick<View, 'w' | 'h'>) =>
+  [0, 1, 2].map((i) => ({ x: v.w / 2 + (isTall(v) ? 30 : 0) + (i - 1) * 170, y: v.h - 90 }));
+/** A number pad's touch circle. */
+export const PAD_R = 70;
+
+/**
+ * The levels that open with the pet's lesson (docs/definitions/pet-lessons.md): Wheee! (12, lap and toddler), where the
+ * heavier friend goes down; making it level with blocks (3, preschool and pre-K), where the same weight is level; and
+ * weighing a mystery box (6, pre-K and school), where the blocks that level it are its weight.
+ */
+export const BOUNCE_LEVEL = 12;
+export const LEVEL_LESSON_LEVEL = 3;
+export const MYSTERY_LESSON_LEVEL = 6;
+export const LESSON_LEVELS = [BOUNCE_LEVEL, LEVEL_LESSON_LEVEL, MYSTERY_LESSON_LEVEL] as const;
+
+/**
+ * The two fixed boards of the level-3 and level-6 lessons: the pet's worked example, then the one she finishes. A friend
+ * (level 3) or a parcel (level 6) on the left, and exactly the blocks that level it on the grass, so no block can tip it
+ * too far.
+ */
+export function lessonRounds(level: number): [SeesawRound, SeesawRound] {
+  const board = (weight: number): SeesawRound => ({
+    fixed: [
+      level === MYSTERY_LESSON_LEVEL
+        ? { kind: 'box', weight, look: 'parcel' }
+        : { kind: 'friend', weight, face: FACES_FOR[weight as FriendWeight][0] },
+    ],
+    fixedSide: 'left',
+    offered: blocks(weight),
+    answer: weight,
+  });
+  return [board(3), board(2)];
+}
+
+/** What the explain lesson writes once a box is level: "box = 1 + 1 + 1 = 3". */
+export const boxSentence = (n: number) => `box = ${Array.from({ length: n }, () => '1').join(' + ')} = ${n}`;

@@ -11,6 +11,12 @@ import type { View } from '../../engine/view';
 import { WigglyIcon } from '../shared';
 import type { Game, GameContext, GameModule, Spot, TouchIntent } from '../types';
 import {
+  cardSpot,
+  duckHomes,
+  homeSpot,
+  mamaStart,
+  paradeField,
+  paradePond,
   LEVELS,
   arrive,
   canJoin,
@@ -28,6 +34,7 @@ import {
   type Meadow,
   type ParadePlan,
   type Round,
+  cardSlots,
 } from './logic';
 import { rangeFor } from '../../progress/difficulty';
 
@@ -39,6 +46,8 @@ const REACH = 90;
 const GAP = 58;
 const WATER = 0x7cc4f2;
 const WATER_EDGE = 0x5aa9e0;
+/** The card's border, also the empty slots and arrow of a Keep it going card. */
+const CARD_EDGE = 0xb9c6d1;
 
 interface Duckling {
   color: ColorName;
@@ -138,7 +147,7 @@ class DucklingParade implements Game {
     this.plan = planFor(ctx.level);
     this.lap = ctx.band === 'lap' && this.plan.mode === 'tap';
     this.round = makeRound(this.plan, ctx.rng);
-    const spots = this.spots(this.round.ducklings.length, ctx.rng);
+    const spots = duckHomes(this.round.ducklings.length, ctx.rng);
     const phases = this.round.ducklings.map(() => ctx.rng.range(0, 6));
     // Drawn after the ducklings' colors, places and wiggles, so those come out as they always have.
     this.meadow = makeMeadow(new Rng(ctx.rng.int(1, 1e9)));
@@ -223,6 +232,10 @@ class DucklingParade implements Game {
         void this.ctx.instruct('parade.colorcount', { n: target!, color: want! });
         break;
       case 'pattern':
+        if (this.round.reference) {
+          void this.ctx.instruct('parade.keepgoing', { pattern: this.round.reference.join(', ') });
+          break;
+        }
         void this.ctx.instruct(this.plan.oddDuckling ? 'parade.spare' : 'parade.pattern', {
           pattern: pattern!.join(', '),
         });
@@ -230,26 +243,13 @@ class DucklingParade implements Game {
     }
   }
 
-  /** Spread-out waiting spots on the meadow, clear of the pond and the corner guide. */
-  private spots(n: number, rng: Rng) {
-    const out: { fx: number; fy: number }[] = [];
-    for (let tries = 0; out.length < n && tries < 4000; tries++) {
-      const p = { fx: rng.range(0.06, 0.54), fy: rng.range(0.08, 0.92) };
-      if (p.fx < 0.2 && p.fy > 0.6) continue;
-      const gap = tries < 3000 ? 0.15 : 0.09;
-      if (out.every((q) => Math.hypot((q.fx - p.fx) * 1.4, q.fy - p.fy) > gap)) out.push(p);
-    }
-    return out;
-  }
-
   /** The meadow under the sky, in stage units. */
   private field(v: View) {
-    return { x0: 60, x1: v.w - 60, y0: v.h * 0.36, y1: v.h - 40 };
+    return paradeField(v);
   }
 
   private spotAt(home: { fx: number; fy: number }) {
-    const f = this.field(this.view);
-    return { x: f.x0 + (f.x1 - f.x0) * home.fx, y: f.y0 + (f.y1 - f.y0) * home.fy };
+    return homeSpot(this.view, home);
   }
 
   resize(v: View) {
@@ -257,8 +257,7 @@ class DucklingParade implements Game {
     this.view = v;
     this.backdrop.resize(v);
     this.ground.hitArea = new Rectangle(0, 0, v.w, v.h);
-    const f = this.field(v);
-    this.pondAt = { x: v.w - 210, y: f.y0 + (f.y1 - f.y0) * 0.55, rx: 165, ry: 95 };
+    this.pondAt = paradePond(v);
     const p = this.pondAt;
     this.pond
       .clear()
@@ -281,12 +280,14 @@ class DucklingParade implements Game {
     for (const d of this.ducklings) if (d.state === 'loose') d.critter.position.copyFrom(this.spotAt(d.home));
     if (!this.placed) {
       this.placed = true;
-      this.mama.position.set(f.x0 + 160, f.y0 + (f.y1 - f.y0) * 0.35);
+      const m = mamaStart(v);
+      this.mama.position.set(m.x, m.y);
       this.target.x = this.mama.x;
       this.target.y = this.mama.y;
       if (this.lap) this.showNext(false);
     }
-    this.card.position.set(v.w / 2, 60);
+    const c = cardSpot(v);
+    this.card.position.set(c.x, c.y);
     this.drawCard();
   }
 
@@ -294,6 +295,11 @@ class DucklingParade implements Game {
    * The ghost finger on the how-to card: tap where Mama should go on the first level, and lead her with a dragged finger
    * after that, to the next duckling the line may take and then to the pond. It waits while she is still walking.
    */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     // Ducklings beside Mama's start join at once; let them settle before choosing where to lead her.
     if (
@@ -348,6 +354,11 @@ class DucklingParade implements Game {
     this.destination.visible = false;
     this.destinationAge = 1;
   };
+
+  /** For the pad pointer: the loose ducklings to steer Mama to (the meadow hears every touch as a place to go). */
+  pointerSpots() {
+    return this.ducklings.filter((d) => d.state === 'loose').map((d) => d.critter);
+  }
 
   private steer(e: FederatedPointerEvent, down: boolean) {
     if (down && this.lap && !this.destroyed && !this.finished && !palmOnGlass()) this.quack();
@@ -525,6 +536,8 @@ class DucklingParade implements Game {
     this.line.push(d);
     this.sinceProgress = 0;
     this.hinting = false;
+    // Two misses toward a hint are two on the same slot, not one each on two.
+    this.wrongs = 0;
     if (this.lap && this.ducklings.some((x) => x.state === 'waiting')) this.showAt = this.clock + 0.6;
     d.critter.hop(0.7);
     sfx.animal('quack');
@@ -553,7 +566,10 @@ class DucklingParade implements Game {
     // A tap between two ducklings counts for whichever one is nearer the finger.
     const near = (x: Duckling) => Math.hypot(this.target.x - x.critter.x, this.target.y - x.critter.y);
     const line = this.line.map((x) => x.color);
+    // A finished pattern line has no next color to get wrong: a spare she reaches now just stays in the meadow.
+    const lineDone = this.plan.mode === 'pattern' && this.line.length === this.round.pattern!.length;
     const aimed =
+      !lineDone &&
       this.aimedAt > this.joinedAt &&
       near(d) < REACH * 1.2 &&
       !this.ducklings.some(
@@ -574,9 +590,17 @@ class DucklingParade implements Game {
     this.lastMiss = this.clock;
     this.misses++;
     this.wrongs++;
-    const want = why === 'wrong-next' ? nextInPattern(this.round, this.line.length)! : this.round.want!;
-    void this.ctx.say(why === 'wrong-next' ? 'parade.next' : 'parade.notme', { color: d.color, want });
-    if (this.wrongs >= 2 && !this.hinting) this.showHint();
+    const hint = this.wrongs >= 2 && !this.hinting;
+    const { reference, pattern } = this.round;
+    if (reference) {
+      // Keep it going: send her back to the card without naming the answer; the hint, when it comes, names it instead.
+      const last = this.line.length ? pattern![this.line.length - 1] : reference[reference.length - 1];
+      if (!hint) void this.ctx.say('parade.keepnext', { color: d.color, last });
+    } else {
+      const want = why === 'wrong-next' ? nextInPattern(this.round, this.line.length)! : this.round.want!;
+      void this.ctx.say(why === 'wrong-next' ? 'parade.next' : 'parade.notme', { color: d.color, want });
+    }
+    if (hint) this.showHint();
   }
 
   private showHint() {
@@ -584,6 +608,11 @@ class DucklingParade implements Game {
     if (!this.lap) this.hints++;
     this.wrongs = 0;
     this.hinting = true;
+    if (this.round.reference && this.line.length < this.round.pattern!.length) {
+      // Keep it going: the hint shows the next slot's color (only that one) and names it. A full line's hint is the pond glow.
+      this.drawCard();
+      void this.ctx.say('parade.next', { want: nextInPattern(this.round, this.line.length)! });
+    }
   }
 
   /** Daisies and clover, or reeds and cattails, along the back of the meadow and round the far side of the pond. */
@@ -630,15 +659,10 @@ class DucklingParade implements Game {
   /** The card up top: the color asked for, the pattern so far, or how many to bring. */
   private drawCard() {
     const g = this.cardSlots.clear();
-    const { want, target, pattern } = this.round;
-    let dots: { color: number; filled: boolean; next?: boolean }[] = [];
-    if (pattern)
-      dots = pattern.map((c, i) => ({
-        color: swatch[c].fill,
-        filled: i < this.line.length,
-        next: i === this.line.length,
-      }));
-    else if (target !== undefined)
+    const { want, target, pattern, reference } = this.round;
+    if (pattern) return this.drawPatternCard(g, reference);
+    let dots: { color: number; filled: boolean }[] = [];
+    if (target !== undefined)
       dots = Array.from({ length: target }, (_, i) => ({
         color: swatch[want ?? 'yellow'].fill,
         filled: i < this.homeCount,
@@ -649,14 +673,55 @@ class DucklingParade implements Game {
     const w = dots.length * 54 + 26;
     g.roundRect(-w / 2, -34, w, 68, 26)
       .fill({ color: 0xffffff, alpha: 0.92 })
-      .stroke({ width: 4, color: 0xb9c6d1 });
+      .stroke({ width: 4, color: CARD_EDGE });
     dots.forEach((d, i) => {
       const x = -w / 2 + 40 + i * 54;
-      // Pattern dots show their color; filled ones are done, the next one is ringed.
-      if (pattern) g.circle(x, 0, 18).fill({ color: d.color, alpha: d.filled ? 1 : 0.3 });
-      else if (d.filled) g.circle(x, 0, 18).fill(d.color);
+      if (d.filled) g.circle(x, 0, 18).fill(d.color);
       else g.circle(x, 0, 18).stroke({ width: 5, color: d.color });
-      if (d.next) g.circle(x, 0, 24).stroke({ width: 4, color: 0x5a4a3c });
+    });
+  }
+
+  /**
+   * A pattern card. Levels 7–11: every slot shows its color, faint until filled, the next one ringed. Keep it going: the
+   * two reference units at full color (a small gap between them), an arrow, then colorless rings that fill as she brings
+   * ducklings; a hint shows only the next ring's color.
+   */
+  private drawPatternCard(g: Graphics, reference?: ColorName[]) {
+    const slots = cardSlots(this.round, this.line.length, this.hinting);
+    const half = reference ? reference.length / 2 : 0;
+    const UNIT_GAP = 14;
+    const ARROW_GAP = 40;
+    const xs: number[] = [];
+    let x = 0;
+    slots.forEach((_, i) => {
+      if (reference && i === half) x += UNIT_GAP;
+      if (reference && i === reference.length) x += ARROW_GAP;
+      xs.push(x);
+      x += 54;
+    });
+    const w = x + 26;
+    this.card.visible = true;
+    g.roundRect(-w / 2, -34, w, 68, 26)
+      .fill({ color: 0xffffff, alpha: 0.92 })
+      .stroke({ width: 4, color: CARD_EDGE });
+    const left = -w / 2 + 40;
+    if (reference) {
+      const ax = left + xs[reference.length] - 27 - ARROW_GAP / 2;
+      g.moveTo(ax - 12, 0)
+        .lineTo(ax + 8, 0)
+        .stroke({ width: 5, color: CARD_EDGE, cap: 'round' })
+        .poly([ax + 6, -9, ax + 18, 0, ax + 6, 9])
+        .fill(CARD_EDGE);
+    }
+    slots.forEach((s, i) => {
+      const cx = left + xs[i];
+      if (s.color === null) g.circle(cx, 0, 16).stroke({ width: 5, color: CARD_EDGE });
+      else
+        g.circle(cx, 0, 18).fill({
+          color: swatch[s.color].fill,
+          alpha: s.reference || s.filled ? 1 : 0.3,
+        });
+      if (s.next) g.circle(cx, 0, 24).stroke({ width: 4, color: 0x5a4a3c });
     });
   }
 
@@ -740,6 +805,9 @@ class DucklingParade implements Game {
       gravity: 0,
       life: [0.8, 1.3],
     });
+    const { reference, pattern } = this.round;
+    if (reference)
+      await this.ctx.say('parade.kept', { pattern: reference.join(', '), more: pattern!.join(', ') });
     await this.ctx.say('parade.done');
     await this.ctx.tw.wait(1);
     this.ctx.finish({ misses: this.misses, hints: this.hints });
@@ -817,6 +885,7 @@ export const ducklingParade: GameModule = {
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
+  upright: true,
   music: STYLES.hub,
   coplayHint: 'Count the ducklings out loud as they line up behind Mama Duck.',
   offScreen: 'Play follow-the-leader around the room, then count everyone in the line.',

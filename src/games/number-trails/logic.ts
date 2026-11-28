@@ -319,7 +319,10 @@ export const trailTolerance = (level: number): number => planFor(level).toleranc
  * lays the canvas out from it, and the tens mark's test reads it.
  */
 export function writingBox(view: { w: number; h: number }): { x: number; y: number; size: number } {
-  const size = Math.min(view.h - 260, view.w - 360, 520);
+  // Upright (a phone held upright), the corner buttons sit above and below the box rather than beside it, so the box grows
+  // to the width of the screen; sideways it keeps 180 clear on each side.
+  const size =
+    view.h > view.w ? Math.min(view.w - 200, view.h - 520, 560) : Math.min(view.h - 260, view.w - 360, 520);
   return { x: view.w / 2 - size / 2 + 35, y: (view.h - size) / 2 + 55, size };
 }
 

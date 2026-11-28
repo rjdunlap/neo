@@ -69,9 +69,11 @@ import {
 import { FONT } from '../../ui/text';
 import { shellTag, stampTag } from '../../ui/shells';
 import { STAMP_SHORT, type StampKind } from '../../content/stamps';
+import { SEASON_SHORT, type SeasonGoal } from '../../content/seasons';
 import { backArt, backToArt, originArt } from '../../ui/origin-art';
 import type { App, Origin, StoryRound } from '../App';
 import { controllerPlays, InputInUse, pressed } from '../input-in-use';
+import { PAD_POINTER, PadPointer } from '../pad-pointer';
 import { goToOrigin } from '../origin';
 import { ResultBackdrop, resultPlace } from './result-backdrop';
 import { isParentPanelOpen } from '../../parent/panel';
@@ -80,12 +82,17 @@ import { HeldLines } from '../held-line';
 import { LEAVE_BEAT } from '../leave';
 import { CaptionBand, speakerIcon } from '../../ui/caption-band';
 import { captionPlace, captionShows, type CaptionPlace } from '../../ui/caption-layout';
+import { MovePointer } from '../../ui/move-pointer';
+import { RoundGuide } from '../round-guide';
+import { hasLesson, opensWithLesson, TEACH } from '../lesson';
 
 /**
  * Hosts one round of a minigame and owns everything around it:
  * the pet guide, the round's Back and help buttons, co-play tips, and the celebration at the end.
  */
 export class GameScene extends Scene {
+  /** Takes keys itself: `control()` where the game has controller play, its own pad pointer elsewhere. */
+  override padPointer = false;
   /** Built when the round is about to start: after the intro, for a game that is opened for the first time. */
   private game: Game | null = null;
   private readonly lifetime = new Lifetime();
@@ -101,6 +108,10 @@ export class GameScene extends Scene {
    */
   private readonly hearAgain = new RoundButton(speakerIcon(), swatch.white, 38, () => this.repeat());
   private helpCard: HowToPanel | null = null;
+  /** Guided first play: when to show the round's next move, and the hand that shows it (null for a game with no `showMove`). */
+  private guide: { when: RoundGuide; hand: MovePointer } | null = null;
+  /** The pet is out of its corner teaching the level's lesson (`ctx.teach`, `src/app/lesson.ts`). */
+  private teaching = false;
   private tip: Container | null = null;
   private instruction: { id: LineId; vars?: LineVars } | null = null;
   /** The question written out for a reader (TotoLogic P3): `grownup` rounds, and `school` ones with the sound off. */
@@ -156,6 +167,8 @@ export class GameScene extends Scene {
   private resultPill: Container | null = null;
   /** Shells this round earned (the progression loop): 0 for a band that does not earn them, or at the day's cap. */
   private shellsEarned = 0;
+  /** Season goals this round met (the progression loop); their bonus is already in `shellsEarned`. */
+  private seasonGoals: SeasonGoal[] = [];
   /** Stamps this round earned (the progression loop), in goal order; their bonus is already in `shellsEarned`. */
   private stampsEarned: StampKind[] = [];
   private resultReady = false;
@@ -175,13 +188,24 @@ export class GameScene extends Scene {
   private gone = false;
   /** Keys and pads: sampled from the start so a press that opened the round is not read again as the round's first move. */
   private keys!: CouchInput;
+  /** Keys and a pad in a game with no controller play of its own at this level: a hand that taps and drags (`pad-pointer.ts`). */
+  private pointer?: PadPointer;
   private readonly inputInUse = new InputInUse();
   /** A key or button has been pressed since the round began (or since the last touch): the Enter that pressed Play does not count. */
   private keyed = false;
   private readonly touchDown = (e: PointerEvent) => {
+    // Any touch takes the shown move away; one on the board (a pad pointer's press included) starts the quiet over.
+    if (this.guide) {
+      this.guide.hand.stop();
+      if (!this.onShellButton(e)) this.guide.when.touched();
+    }
+    const pad = e.pointerId === PAD_POINTER;
     if (this.game && !this.finished && !this.helpCard && !this.navigating && !this.onShellButton(e))
       this.held.down(soundCount.n);
     else this.held.cancel();
+    // The pad pointer's own press is the keys at work, not a finger coming back.
+    if (pad) return;
+    this.pointer?.lift();
     if (this.inputInUse.kind === 'controller') this.returningTouch = true;
     this.inputInUse.touched();
     if (this.keyed && !this.finished) {
@@ -271,6 +295,12 @@ export class GameScene extends Scene {
       { listening: () => !this.app.paused && !isParentPanelOpen() },
     );
 
+    this.pointer = new PadPointer(this.app.renderer.canvas, this.root, () => this.app.renderer.screen);
+    // A game's own places are in its stage's units; things are found where they are drawn.
+    this.pointer.extra = () =>
+      (this.game?.pointerSpots?.() ?? []).map((s) => (s instanceof Container ? s : this.stage.toGlobal(s)));
+    this.root.addChild(this.pointer.layer);
+
     this.keys.peekEnabled = () => !!this.game?.togglePeek && !this.finished && !this.helpCard;
 
     // Every time a game is opened it explains itself on a card (with a demonstration where there is a bot), and the round waits for Play.
@@ -327,6 +357,16 @@ export class GameScene extends Scene {
       tw: this.tw,
       particles: this.particles,
       renderer: this.app.renderer,
+      lesson: opensWithLesson({
+        lessons: this.mod.lessons,
+        level: this.level,
+        history: store.data.games[this.mod.id]?.history ?? [],
+        explaining: store.data.settings.howToCards,
+        elsewhere: !!this.story,
+      })
+        ? true
+        : undefined,
+      teach: (on) => this.whileHere(this.teach(on)),
       pet: this.pet,
       companion: makeStar,
       childName: store.data.profile.name,
@@ -378,9 +418,75 @@ export class GameScene extends Scene {
   private begin() {
     music.play(this.mod.music);
     this.game?.start();
+    this.startGuide();
     const early = this.band === 'lap' || this.band === 'toddler';
     const tip = early ? tipFor(this.mod, this.band) : undefined;
     if (store.data.settings.coplayHints && tip) this.showTip(tip);
+  }
+
+  /**
+   * Where the teaching pet stands: bottom left, with its whole drawing (tail and ears too) right of the hear-again
+   * button, so the larger pet never covers it. Measured from the pet as drawn, since species differ in width.
+   */
+  private teachX(): number {
+    const clear = this.place.dx + 62 + 38 + 12;
+    const left = this.pet.getLocalBounds().minX * GUIDE_SCALE * TEACH.grow;
+    return Math.max(this.place.dx + 112 + TEACH.step, clear - left);
+  }
+
+  /**
+   * The pet's lesson (`src/app/lesson.ts`): it walks in from the left, larger than the corner guide, and teaches while the
+   * lesson's lines play (it bobs as it talks, like the guide did); then it walks off again. The guide otherwise stays off
+   * game scenes (Robert, 2026-11-27), so it is here only while it teaches.
+   */
+  private async teach(on: boolean): Promise<void> {
+    if (on === this.teaching) return;
+    this.teaching = on;
+    const pet = this.pet;
+    const off = this.place.dx - 160;
+    if (on) {
+      if (pet.parent !== this.ui) this.ui.addChild(pet);
+      pet.scale.set(GUIDE_SCALE * TEACH.grow);
+      pet.position.set(off, this.place.game.h - 18);
+      pet.visible = true;
+      await this.tw.to(pet, { x: this.teachX() }, { duration: TEACH.seconds, ease: ease.outBack });
+      return;
+    }
+    pet.cheer();
+    await this.tw.to(pet, { x: off }, { duration: TEACH.seconds, ease: ease.inQuad });
+    // A lesson started again while this one walked off keeps the pet on screen.
+    if (this.teaching) return;
+    pet.visible = false;
+    pet.scale.set(GUIDE_SCALE);
+  }
+
+  /**
+   * Guided first play (`src/app/round-guide.ts`): a game that can name its next move has it shown on the board on her first
+   * round, and when the board has sat untouched. Off with the how-to cards, as both are a grown-up's choice about explaining.
+   */
+  private startGuide() {
+    const game = this.game;
+    if (!game?.showMove || !store.data.settings.howToCards || this.guide) return;
+    const firstPlay = (store.data.games[this.mod.id]?.plays ?? 0) === 0;
+    const hand = new MovePointer(pointerKind());
+    this.ui.addChildAt(hand, 0);
+    this.guide = { when: new RoundGuide(this.band, firstPlay), hand };
+  }
+
+  /** One frame of guided first play: the hand moves on, and a new showing starts when one is due and the game has a move. */
+  private stepGuide(dt: number) {
+    const guide = this.guide;
+    const game = this.game;
+    if (!guide || !game?.showMove) return;
+    // A controller player is not shown a finger.
+    if (this.inputInUse.kind === 'controller') {
+      guide.hand.stop();
+      return;
+    }
+    guide.hand.update(dt);
+    if (!guide.when.due({ dt, talking: this.held.talking, showing: guide.hand.showing })) return;
+    const move = game.showMove();
+    if (move && guide.hand.show(move)) guide.when.showed();
   }
 
   /** The guide, or the caption, was tapped: the waiting ask if the game has one, otherwise the instruction again. */
@@ -407,7 +513,7 @@ export class GameScene extends Scene {
     this.caption.layout(place);
     this.stage.x = this.particles.x = place.dx;
     this.game?.resize(place.game);
-    this.pet.position.set(place.dx + 74, place.game.h - 18);
+    this.pet.position.set(this.teaching ? this.teachX() : place.dx + 74, place.game.h - 18);
     this.hearAgain.position.set(place.dx + 62, place.game.h - 62);
     this.home.position.set(place.dx + 62, 62);
     this.help.position.set(place.dx + 62, 172);
@@ -482,6 +588,7 @@ export class GameScene extends Scene {
     if (this.finished) return;
     this.seconds += dt;
     this.game?.update(dt);
+    this.stepGuide(dt);
   }
 
   /**
@@ -492,10 +599,12 @@ export class GameScene extends Scene {
   private drive(keys: CouchControls, dt: number, wasController: boolean) {
     const lead = keys.players[0];
     if (this.finished) {
+      this.pointer?.lift();
       this.driveCelebration(keys, dt, wasController);
       return;
     }
     if (this.helpCard) {
+      this.pointer?.lift();
       const intro = !this.game;
       if (!keys.players.some((p) => p.action || p.back || p.undo || p.direction >= 0)) return;
       if (intro && keys.players.some((p) => p.action)) this.playFromIntro();
@@ -510,8 +619,14 @@ export class GameScene extends Scene {
       return;
     }
     if (pressed(keys)) this.keyed = true;
-    if (this.keyed && this.game?.control && controllerPlays(this.mod, this.level))
-      this.game.control(keys, dt);
+    const controlled = !!this.game?.control && controllerPlays(this.mod, this.level);
+    if (this.keyed && controlled) this.game!.control!(keys, dt);
+    // Any other round takes keys and a pad through the hand, which presses the game's own touch handling.
+    this.pointer?.update(
+      this.mod.ownKeys ? this.keys.pads : keys,
+      dt,
+      !!this.game && !controlled && !this.navigating && !isParentPanelOpen(),
+    );
   }
 
   /** The buttons after a round: arrows move the ring, the bottom button presses. The first press only shows where the ring is. */
@@ -559,6 +674,7 @@ export class GameScene extends Scene {
     window.removeEventListener('pointercancel', this.touchUp);
     window.removeEventListener('blur', this.touchUp);
     this.keys?.destroy();
+    this.pointer?.destroy();
     this.dailySheet?.close();
     this.closeHelp();
     this.lifetime.destroy();
@@ -603,6 +719,8 @@ export class GameScene extends Scene {
     const actions: PauseAction[] = [];
     if (labels.restart) actions.push({ label: labels.restart, run: () => game.restart?.() });
     if (labels.hint) actions.push({ label: labels.hint, run: () => game.askForHint?.() });
+    if (game.showLesson && hasLesson(this.mod.lessons, this.level))
+      actions.push({ label: 'Show me how', run: () => game.showLesson?.() });
     if (this.inMix()) actions.push({ label: 'Skip this game', run: () => this.skipFromPause() });
     actions.push(leave);
     return actions;
@@ -613,8 +731,9 @@ export class GameScene extends Scene {
     if (this.helpCard || this.finished) return;
     const info = howToFor(this.mod, this.level);
     if (!info) return;
-    // The card covers the round: a piece held by a tap goes back first.
+    // The card covers the round: a piece held by a tap goes back first, and a move being shown goes.
     cancelHeld();
+    this.guide?.hand.stop();
     const card = new HowToPanel(info, () => this.closeHelp());
     card.layout(this.view);
     this.helpCard = card;
@@ -770,16 +889,14 @@ export class GameScene extends Scene {
     const home = new RoundButton(icon, swatch.blue, 66, () =>
       this.leaveSaying(this.backLine(), () => this.goHome()),
     );
-    // On a phone Home is Today's six, where Back from a daily round already goes: one way out, no house.
-    const house =
-      from && !(this.app.phoneOnly && this.origin && 'daily' in this.origin)
-        ? new RoundButton(houseIcon(), swatch.white, 50, () =>
-            this.leaveSaying(
-              () => voice.say('nav.home'),
-              () => this.app.go.hub(),
-            ),
-          ).means('home')
-        : null;
+    const house = from
+      ? new RoundButton(houseIcon(), swatch.white, 50, () =>
+          this.leaveSaying(
+            () => voice.say('nav.home'),
+            () => this.app.go.hub(),
+          ),
+        ).means('home')
+      : null;
     if (root) home.means('back');
     return { home, house };
   }
@@ -838,6 +955,9 @@ export class GameScene extends Scene {
   private finish(result: RoundResult) {
     if (this.finished || !this.liveResult() || this.navigating) return;
     this.finished = true;
+    this.guide?.hand.stop();
+    // A move shown on a quiet board is a hint (at most one a round); the shown first play is not (`round-guide.ts`).
+    const hints = result.hints + (this.guide?.when.hints ?? 0);
     this.made = cleanCreation(result.creation);
     this.discovered = store
       .discover(result.discoveries)
@@ -855,7 +975,7 @@ export class GameScene extends Scene {
       {
         level: this.level,
         misses: result.misses,
-        hints: result.hints,
+        hints,
         seconds: Math.round(this.seconds),
         at: Date.now(),
       },
@@ -870,23 +990,28 @@ export class GameScene extends Scene {
     if (this.story && 'project' in this.story)
       store.completeWelcomeStep(this.story.step, this.made, {
         misses: result.misses,
-        hints: result.hints,
+        hints,
         level: this.level,
       });
     else if (this.story) store.completeStep(this.story.step, this.story.story ?? 'picnic');
     const seed = randomSeed();
     store.addSticker(this.mod.id, seed);
     this.shellsEarned = store.earnShells(this.mod.id, dayKey(new Date()));
-    // Stamps belong to the grown-up games, read from their grown-up ladder whatever level this round played.
-    if (this.mod.bands.includes('grownup')) {
-      const won = store.earnStamps(this.mod.id, this.mod.levels('grownup'), {
+    // Stamps belong to the games of the player's own band, read from that band's ladder whatever level this round played.
+    const own = store.data.profile.band;
+    if (this.mod.bands.includes(own)) {
+      const won = store.earnStamps(this.mod.id, this.mod.levels(own), {
         level: this.level,
         misses: result.misses,
-        hints: result.hints,
+        hints,
       });
       this.stampsEarned = won.kinds;
       this.shellsEarned += won.bonus;
     }
+    // The round counts toward the season (the progression loop, slice 6); a goal met pays here too.
+    const season = store.countSeasonRound(this.mod.id, dayKey(new Date()));
+    this.shellsEarned += season.bonus;
+    this.seasonGoals = season.goals;
     // A mix stop is settled once, by its first completed round; the round itself is settled above, as always.
     if (this.mixRound) mixMemory.finish(this.mixRound, store.data, seed);
     // Save the round and its sticker now: a write that only starts as the page closes can be lost.
@@ -902,7 +1027,8 @@ export class GameScene extends Scene {
   private addShellTag(sticker: Container) {
     if (this.shellsEarned <= 0) return;
     const tag = shellTag(`+${this.shellsEarned} shells`, 26, true);
-    const short = this.view.h * (0.555 - 0.33) < 220 + (this.stampsEarned.length ? 46 : 0);
+    const lines = (this.stampsEarned.length ? 1 : 0) + (this.seasonGoals.length ? 1 : 0);
+    const short = this.view.h * (0.555 - 0.33) < 220 + lines * 46;
     if (this.discovered.length && short) tag.x = 110 + 24 + tag.width / 2;
     else tag.y = 142;
     tag.rotation = 0.08; // level, against the sticker's tilt
@@ -919,6 +1045,14 @@ export class GameScene extends Scene {
       // Under the shells, or (beside the sticker) under them there.
       stamp.position.set(tag.x + (tag.x ? (stamp.width - tag.width) / 2 : 0), tag.y + 46);
       sticker.addChild(stamp);
+    }
+    if (this.seasonGoals.length) {
+      const n = this.seasonGoals.length;
+      const words = n > 1 ? `${n} season goals met` : `Season goal: ${SEASON_SHORT[this.seasonGoals[0]]}`;
+      const goal = stampTag(words, 22);
+      goal.rotation = 0.08;
+      goal.position.set(tag.x + (tag.x ? (goal.width - tag.width) / 2 : 0), tag.y + 46 * lines);
+      sticker.addChild(goal);
     }
   }
 
@@ -1008,7 +1142,7 @@ export class GameScene extends Scene {
       confetti.burst(v.w, v.h, { ...cannon, angle: (-Math.PI * 2) / 3 });
       sfx.tada();
       void voice.say('praise');
-      await this.tw.wait(0.5);
+      await this.tw.wait(0.35);
       // The species' own move and chirp (the sprout's hop, the river's rear, the glider's loop), then a cheer.
       star.poke();
       star.cheer();
@@ -1020,7 +1154,7 @@ export class GameScene extends Scene {
       };
       void hopLoop();
 
-      await this.tw.wait(0.6);
+      await this.tw.wait(0.4);
       const sticker = (this.resultSticker = stickerize(this.mod.sticker(seed), 110));
       sticker.position.set(this.view.w / 2, this.view.h * 0.33);
       sticker.scale.set(0);
@@ -1037,11 +1171,15 @@ export class GameScene extends Scene {
         gravity: 0,
         life: [0.6, 1],
       });
-      await this.tw.wait(0.5);
-      void voice.say('sticker');
-      await this.tw.wait(1.8);
+      await this.tw.wait(0.45);
+      // The buttons arrive as the sticker settles (the quality pass: they used to wait almost four seconds); "again?" waits
+      // for this line below, so nothing is cut off.
+      stickerLine = this.whileHere(voice.say('sticker'));
+      await this.tw.wait(0.35);
     }
 
+    // A journal card or a blossom speaks its own line, so the sticker's finishes first.
+    if (this.discovered.length || this.grewForm) await stickerLine;
     // A first look at something for her journal: a little card with what she found, then on to the buttons.
     if (this.discovered.length) {
       const pill = (this.resultPill = discoveryPill(this.discovered));
@@ -1195,8 +1333,8 @@ export class GameScene extends Scene {
     }
     layer.addChild(this.ring);
     this.layoutResult(this.view);
-    // The full result asks "again?" at once. The short one lets its single sticker line finish first.
-    let speech = brief ? Promise.resolve() : this.resultVoice(keep ? 'keep.offer' : 'again');
+    // The result asks "again?" (or offers Keep) once its sticker line has finished.
+    let speech: Promise<void> = Promise.resolve();
     let serial = this.speechSerial;
     // Wait out the buttons' arrival. A finger already held over the new tile has never armed it.
     await this.tw.wait(0.45);
@@ -1205,13 +1343,11 @@ export class GameScene extends Scene {
     this.syncDiscovery(false);
     this.syncMix();
     const nextDaily = this.showDailyNext();
-    if (brief) {
-      await stickerLine;
-      // A button pressed meanwhile (the heart's own line) has already spoken: ask nothing over it.
-      if (this.speechSerial !== serial || !this.liveResult() || this.navigating) return;
-      speech = this.resultVoice('again');
-      serial = this.speechSerial;
-    }
+    await stickerLine;
+    // A button pressed meanwhile (the heart's own line) has already spoken: ask nothing over it.
+    if (this.speechSerial !== serial || !this.liveResult() || this.navigating) return;
+    speech = this.resultVoice(!brief && keep ? 'keep.offer' : 'again');
+    serial = this.speechSerial;
     await speech;
     if (this.speechSerial === serial && nextDaily && this.liveResult() && !this.navigating)
       void voice.say('mix.next', { title: titleOf(nextDaily.mod) });
@@ -1246,7 +1382,7 @@ export class GameScene extends Scene {
     if (!this.dailyRound || this.mixRound || !this.resultLayer) return null;
     const day = dayKey(new Date());
     const played = (id: string) => playedOn(store.data.games[id]?.history, day);
-    const picks = todaysSix(day, this.app.uprightPhone(), this.app.phoneOnly);
+    const picks = todaysSix(day, this.app.uprightPhone(), this.app.onPhone);
     const live = () => this.liveResult() && !this.navigating && this.resultReady && !this.dailySheet;
     const next = nextOfSix(picks, this.mod.id, played);
     if (next) {
@@ -1613,7 +1749,7 @@ export class GameScene extends Scene {
     this.resultPlace?.resize(view);
     this.resultVeil?.clear().rect(0, 0, view.w, view.h).fill({ color: 0xfff4e3, alpha: this.veilAlpha() });
     this.resultStar?.position.set(view.w / 2, view.h - 20 + this.resultPetOffset.y);
-    const at = resultSpots(view, !!this.after?.house);
+    const at = resultSpots(view, !!this.after?.house, !!this.after?.next);
     this.resultSticker?.position.set(at.sticker.x, at.sticker.y);
     this.resultPill?.position.set(at.pill.x, at.pill.y);
     const a = this.after;
@@ -1640,7 +1776,9 @@ export class GameScene extends Scene {
    */
   private placeTip(card: Container) {
     const v = this.view;
-    card.scale.set(textBoost(v.scale)); // small text stays readable on a phone
+    // Small text stays readable on a phone, and the card never runs off the sides of an upright one.
+    card.scale.set(1);
+    card.scale.set(Math.min(textBoost(v.scale), (v.w - 24) / card.width));
     card.position.set(v.w / 2, v.w / 2 - card.width / 2 < 124 ? 220 : 16);
   }
 
@@ -1655,22 +1793,24 @@ export class GameScene extends Scene {
         fontWeight: '500',
         align: 'center',
         wordWrap: true,
-        wordWrapWidth: 520,
+        // Narrower on an upright phone, so the boosted card still fits across it.
+        wordWrapWidth: Math.max(260, Math.min(520, (this.view.w - 24) / textBoost(this.view.scale) - 40)),
       },
     });
     const head = new Text({
       text: 'GROWN-UP TIP',
-      style: { fontFamily: FONT, fontSize: 12, fill: 0x6b6b7b, fontWeight: '600', letterSpacing: 1.5 },
+      // 16 so the label still reads at about 11 px once a phone scales the card down.
+      style: { fontFamily: FONT, fontSize: 16, fill: 0x6b6b7b, fontWeight: '600', letterSpacing: 1.5 },
     });
     head.anchor.set(0.5, 0);
     body.anchor.set(0.5, 0);
     head.y = 12;
-    body.y = 32;
+    body.y = 35;
     const w = Math.max(body.width, head.width) + 40;
     const card = new Container();
     card.addChild(
       new Graphics()
-        .roundRect(-w / 2, 0, w, body.height + 46, 18)
+        .roundRect(-w / 2, 0, w, body.height + 49, 18)
         .fill({ color: 0xffffff, alpha: 0.94 })
         .stroke({ width: 2, color: 0xeadfcd }),
       head,

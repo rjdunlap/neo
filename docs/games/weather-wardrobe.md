@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/weather-wardrobe; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `weather-wardrobe` · **Land:** Cozy Village · **Ages:** lap–school · **Challenge:** logic · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `weather-wardrobe` · **Land:** Cozy Village · **Ages:** lap–school · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** reasoning, vocabulary, everyday-life
 

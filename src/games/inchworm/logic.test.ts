@@ -8,6 +8,7 @@ import {
   hopTicks,
   isRuler,
   isWide,
+  LESSON_MEASURES,
   longerShorter,
   makeMeasures,
   measureTouch,
@@ -26,6 +27,23 @@ import { SCRIPT } from '../../content/voice-script';
 import { levelsInOrder } from '../../progress/difficulty';
 
 describe('Inchworm Measure', () => {
+  it("opens level 1 with the pet's lesson: small things within the level, a thing different from the one before", () => {
+    expect(inchworm.lessons).toEqual([1]);
+    const plan = planFor(1);
+    expect(plan.mode).toBe('lay');
+    // Level 1 is in every band's range, so the lesson is scripted for each style those bands reach.
+    for (const band of inchworm.bands) expect(levelsInOrder(inchworm.levels(band))).toContain(1);
+    const { watch, together, faded } = LESSON_MEASURES;
+    for (const m of [watch, together, faded]) {
+      expect(m.length).toBeGreaterThanOrEqual(2);
+      expect(m.length).toBeLessThanOrEqual(plan.max);
+      expect(THINGS).toContain(m.thing);
+    }
+    expect(new Set([watch.thing, together.thing, faded.thing]).size).toBe(3);
+    // The faded example leaves her at least the last worm after the pet's start.
+    expect(faded.length).toBeGreaterThan(1);
+  });
+
   it('demonstrates every mode by filling each row and then choosing the exact reading', () => {
     for (const plan of PLANS)
       for (let seed = 1; seed <= 50; seed++) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
-import { computeView, NO_INSETS } from '../../engine/view';
+import { computeView, NO_INSETS, type View } from '../../engine/view';
 import { cardRowLayout } from './every';
 import { uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
 import {
@@ -13,6 +13,7 @@ import {
   HIDING_SLOTS,
   PAD_HIT_R,
   PAD_R,
+  PAIR_BUTTON_R,
   PLANS,
   POND_RX,
   POND_RY,
@@ -31,13 +32,24 @@ import {
   pondDrawRx,
   everySeats,
   everyTotals,
+  PEEK_HIT_R,
+  PEEK_POND_RY,
+  PEEK_SPOTS,
+  PEEK_JITTER,
   signSpot,
   splitSeats,
+  COMPARE_JITTER,
+  COMPARE_POND_RY,
+  COMPARE_SCALE,
+  SPLIT_BRIDGE_HALF,
+  compareSide,
+  pairsBankSpot,
+  pairSeat,
   type Seating,
 } from './logic';
 
 /**
- * Duck Pond held upright (chunk 31, docs/definitions/phone-portrait.md): all sixteen levels at the upright phone views.
+ * Duck Pond held upright (chunk 31, docs/definitions/phone-portrait.md): every level at the upright phone views.
  * The tap targets are the waiting ducks (levels 1–5), the check and the ducks sent back from the pond (levels 4–5), the five
  * ducks that wave bye-bye (level 12) and the answer pads; level 13 takes a touch anywhere. Every other duck on the pond is
  * counted, never tapped, but must stay on the water and on screen.
@@ -149,7 +161,7 @@ describe.each(Object.entries(views))('Duck Pond upright on %s', (_, v) => {
       });
     }
 
-    if (plan.mode === 'hide') {
+    if (plan.mode === 'hide' || plan.mode === 'first') {
       it('seats the ducks in two rows and keeps the bridge inside the view', () => {
         ripple({ slots: [...HIDING_SLOTS], scale: 1 }, 'hide');
         expect(c.x - 220).toBeGreaterThanOrEqual(0);
@@ -165,6 +177,84 @@ describe.each(Object.entries(views))('Duck Pond upright on %s', (_, v) => {
           ripple(seats, `${l}+${r}`);
         },
       );
+    }
+
+    if (plan.mode === 'pairs') pairsLayoutChecks(v);
+
+    if (plan.mode === 'compare') {
+      it('seats up to ten a side on the taller pond, lined up or jittered, and the three answers apart', () => {
+        const j = COMPARE_JITTER;
+        for (const sign of [-1, 1] as const) {
+          const seats = compareSide(plan.max, sign);
+          ripple({ slots: seats, scale: COMPARE_SCALE, pondRy: COMPARE_POND_RY }, `side ${sign}`);
+          // A scattered duck strays at most the jitter from any of the side's twelve seats.
+          const all = compareSide(12, sign).flatMap(([x, y]): [number, number][] => [
+            [x - j, y - j],
+            [x + j, y + j],
+            [x - j, y + j],
+            [x + j, y - j],
+          ]);
+          ripple({ slots: all, scale: COMPARE_SCALE, pondRy: COMPARE_POND_RY }, `scattered side ${sign}`);
+        }
+        const w = pondDrawRx(v, POND_RX) - SPLIT_BRIDGE_HALF;
+        const sides: Target[] = [-1, 1].map((sign) => ({
+          what: sign < 0 ? 'left side' : 'right side',
+          x: c.x + sign * (SPLIT_BRIDGE_HALF + w / 2),
+          y: c.y,
+          w,
+          h: 2 * COMPARE_POND_RY,
+        }));
+        const at = padSpot(v, 0, 1);
+        const same: Target = {
+          what: 'the same',
+          x: at.x,
+          y: at.y,
+          w: 2 * (PAD_R + 14),
+          h: 2 * (PAD_R + 14),
+        };
+        expect(uprightProblems(v, [...sides, same])).toEqual([]);
+        // The pond's lower rim stays above "the same".
+        expect(c.y + COMPARE_POND_RY).toBeLessThan(at.y - PAD_R - 14);
+      });
+    }
+
+    if (plan.mode === 'peek') {
+      it('seats the peekers on the taller pond, each tap area its own and above the pads, and the two guesses apart', () => {
+        const j = PEEK_JITTER;
+        const corners = PEEK_SPOTS.flatMap(([x, y]): [number, number][] => [
+          [x - j, y - j],
+          [x + j, y + j],
+          [x - j, y + j],
+          [x + j, y - j],
+        ]);
+        ripple({ slots: corners, scale: 1, pondRy: PEEK_POND_RY }, 'peek');
+        const taps: Target[] = PEEK_SPOTS.map(([x, y], i) => ({
+          what: `peeker ${i + 1}`,
+          x: c.x + x,
+          y: c.y + y - 60,
+          w: 2 * PEEK_HIT_R,
+          h: 2 * PEEK_HIT_R,
+        }));
+        // Tap areas are circles: each is on screen and clear of the pet, and no two circles meet (their boxes may, diagonally).
+        for (const t of taps) expect(uprightProblems(v, [t])).toEqual([]);
+        for (const [i, t] of taps.entries())
+          for (const u of taps.slice(i + 1))
+            expect(
+              Math.hypot(t.x - u.x, t.y - u.y) - 2 * Math.SQRT2 * j,
+              `${t.what} and ${u.what}`,
+            ).toBeGreaterThanOrEqual(2 * PEEK_HIT_R);
+        for (const t of taps) expect(t.y + PEEK_HIT_R + j).toBeLessThan(padRowY(v) - PAD_HIT_R);
+        const guesses: Target[] = [0, 1].map((i) => ({
+          what: `guess ${i + 1}`,
+          x: padSpot(v, i, 2).x,
+          y: padSpot(v, i, 2).y,
+          w: 2 * PAD_HIT_R,
+          h: 2 * PAD_HIT_R,
+        }));
+        expect(uprightProblems(v, guesses)).toEqual([]);
+        // The pond's lower rim stays above the pads.
+        expect(c.y + PEEK_POND_RY).toBeLessThan(padRowY(v) - PAD_R);
+      });
     }
 
     if (plan.mode === 'every') {
@@ -246,8 +336,10 @@ describe.each(Object.entries(views))('Duck Pond upright on %s', (_, v) => {
       plan.mode === 'add' ||
       plan.mode === 'ten' ||
       plan.mode === 'hide' ||
+      plan.mode === 'first' ||
       plan.mode === 'double' ||
-      plan.mode === 'teen'
+      plan.mode === 'teen' ||
+      plan.mode === 'peek'
     ) {
       it('keeps the three pads apart, clear of the pet and inside the view', () => {
         const targets: Target[] = [0, 1, 2].map((i) => ({
@@ -264,3 +356,46 @@ describe.each(Object.entries(views))('Duck Pond upright on %s', (_, v) => {
     }
   });
 });
+
+const pairsViews = {
+  landscape: computeView(1024, 768),
+  phoneSideways: computeView(844, 390),
+  notchSideways: computeView(844, 390, { top: 0, right: 47, bottom: 21, left: 47 }),
+};
+
+function pairsLayoutChecks(v: View) {
+  it('keeps the bank and answer targets clear of the chrome and the pond in their respective stages', () => {
+    const pondBottom = pondCenter(v).y + POND_RY;
+    for (let n = 2; n <= 10; n++) {
+      const bank = Array.from({ length: n }, (_, i) => {
+        const { x, y } = pairsBankSpot(v, i, n);
+        return { what: `duck ${i + 1}`, x, y: y - BANK_HIT_UP, w: 2 * POND_HIT_R, h: 2 * POND_HIT_R };
+      });
+      expect(uprightProblems(v, bank)).toEqual([]);
+      for (const duck of bank) expect(duck.y - duck.h / 2).toBeGreaterThanOrEqual(pondBottom);
+    }
+    const answerSize = 2 * (PAIR_BUTTON_R + 14);
+    const answers = ['a pair', 'one duck'].map((what, i) => ({
+      what,
+      ...padSpot(v, i, 2),
+      w: answerSize,
+      h: answerSize,
+    }));
+    expect(2 * PAIR_BUTTON_R).toBeGreaterThanOrEqual(140);
+    expect(uprightProblems(v, answers)).toEqual([]);
+    for (const answer of answers) expect(answer.y - answer.h / 2).toBeGreaterThanOrEqual(pondBottom);
+  });
+
+  it('shows all ten line seats inside the pond and clear of the answer row', () => {
+    const center = pondCenter(v);
+    for (let i = 0; i < 10; i++) {
+      const [x, y] = pairSeat(i);
+      expect((x / pondDrawRx(v, POND_RX)) ** 2 + (y / POND_RY) ** 2).toBeLessThan(1);
+      expect(center.x + x - DUCK_HALF).toBeGreaterThanOrEqual(0);
+      expect(center.x + x + DUCK_HALF).toBeLessThanOrEqual(v.w);
+      expect(center.y + y).toBeLessThan(padRowY(v) - PAIR_BUTTON_R - 14);
+    }
+  });
+}
+
+describe.each(Object.entries(pairsViews))('Pairs layout on %s', (_, v) => pairsLayoutChecks(v));

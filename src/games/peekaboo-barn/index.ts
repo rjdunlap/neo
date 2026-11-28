@@ -45,7 +45,12 @@ import {
   PARTS,
   dealSwaps,
   dealWent,
-  dropHouse,
+  dropHouseAt,
+  HOUSE_DOWN,
+  HOUSE_HALF_W,
+  HOUSE_UP,
+  peekSlots,
+  UPRIGHT_COL,
   seekOrder,
   SELF_OPEN_SECONDS,
   ENTRY_LEVELS,
@@ -657,32 +662,28 @@ class PeekabooBarn implements Game {
     this.view = v;
     this.backdrop.resize(v);
     const cx = v.w / 2;
-    const clueGrid = this.plan.mode === 'pair' && v.h > v.w;
-    const scale = clueGrid ? 1.15 : this.plan.door ? 1.5 : this.plan.spots === 4 ? 0.82 : 1;
-    const left = 150 + 130 * scale;
-    const right = v.w - 30 - 130 * scale;
-    this.slots = this.spots.map((_, i) => ({
-      x: this.spots.length === 1 ? cx : left + (i * (right - left)) / (this.spots.length - 1),
-      y: v.h - 40,
-    }));
-    if (clueGrid) {
-      const bottom = v.h - 80;
-      const top = bottom - 420;
-      const xs = [Math.max(left, cx - 180), Math.min(right, cx + 180)];
-      this.slots = [top, bottom].flatMap((y) => xs.map((x) => ({ x, y })));
-    }
+    const { scale, slots } = peekSlots(v.w, v.h, { ...this.plan, spots: this.spots.length }, !!v.upright);
+    this.slots = slots;
     this.spots.forEach((s) => s.scale.set(scale));
     this.place();
     this.placeWalker();
     this.placeHider(scale);
     this.input.hitArea = this.plan.door
       ? new Rectangle(0, 0, v.w, v.h)
-      : new Rectangle(
-          150,
-          this.slots[0].y - 340 * scale,
-          v.w - 180,
-          this.slots.at(-1)!.y - this.slots[0].y + 350 * scale,
-        );
+      : v.upright
+        ? // Around the houses, two by two: from the top row's roofs to the bottom row's bases.
+          new Rectangle(
+            cx - UPRIGHT_COL - HOUSE_HALF_W * scale,
+            this.slots[0].y - HOUSE_UP * scale,
+            2 * (UPRIGHT_COL + HOUSE_HALF_W * scale),
+            this.slots.at(-1)!.y - this.slots[0].y + (HOUSE_UP + HOUSE_DOWN) * scale,
+          )
+        : new Rectangle(
+            150,
+            this.slots[0].y - 340 * scale,
+            v.w - 180,
+            this.slots.at(-1)!.y - this.slots[0].y + 350 * scale,
+          );
     this.drawBarn(cx, this.backdrop.groundY + 30);
   }
 
@@ -783,6 +784,14 @@ class PeekabooBarn implements Game {
   }
 
   /** The ghost finger on the how-to card: tap the place that hides who was asked for, or in free play each place in turn. */
+  /** Guided first play points at the bot's next spot; the bot's own place in its round of the houses is left as it was. */
+  showMove(): TouchIntent | null {
+    const keep = this.lastTouched;
+    const move = this.autotouch();
+    this.lastTouched = keep;
+    return move;
+  }
+
   autotouch(): TouchIntent | null {
     if (this.busy || this.finished || this.unasked || this.asking > 0) return null;
     if (this.plan.mode === 'hide') {
@@ -1265,16 +1274,9 @@ class PeekabooBarn implements Game {
       this.hiderDrag = draggable(this.hider, this.ctx.tw, {
         tapToPlace: true,
         onPick: () => this.target && this.say(this.target),
-        onDrop: (x) => {
+        onDrop: (x, y) => {
           if (this.busy || this.finished || !this.target) return false;
-          void this.hideAt(
-            this.spots[
-              dropHouse(
-                x,
-                this.slots.map((p) => p.x),
-              )
-            ],
-          );
+          void this.hideAt(this.spots[dropHouseAt(x, y, this.slots, this.spots[0].scale.x)]);
           return true;
         },
       });
@@ -1505,6 +1507,7 @@ export const peekabooBarn: GameModule = {
   challenge: 'noticing',
   skills: ['object-permanence', 'animal-words', 'memory'],
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
+  upright: true,
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => {
     const p = planFor(level);

@@ -12,6 +12,7 @@ import { onTap } from '../../engine/input';
 import { Rng } from '../../engine/random';
 import type { View } from '../../engine/view';
 import { rangeFor } from '../../progress/difficulty';
+import { lessonStyle } from '../../app/lesson';
 import { label } from '../../ui/text';
 import { WigglyIcon } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
@@ -19,6 +20,8 @@ import { PlantNode, PETAL_COLORS, drawPlant } from '../../art/sort-plants';
 import {
   LEVELS,
   COUNT_PARTS,
+  CRITTER_LESSONS,
+  SORT_LESSONS,
   makePlantRound,
   countParts,
   countSpot,
@@ -30,8 +33,12 @@ import {
   hintFor,
   MAT_RX,
   MAT_RY,
+  makePickRound,
   makeRound,
   nextToSort,
+  offerKey,
+  overlaps,
+  pickOrder,
   sortPlaceAt,
   placeOf,
   planFor,
@@ -51,6 +58,9 @@ import {
 } from '../../learning/sorting/rules';
 
 import { CRITTER_HIT, CRITTER_SCALE, PLANT_HIT, sortLayout } from './layout';
+/** A chosen Pick the signs tile at this scale covers its 104 x 92 board and keeps a 118 x 102 touch area. */
+const BOARD_SCALE = 0.8;
+
 interface Sorter {
   c: SortCritter;
   node: Critter | PlantNode;
@@ -75,6 +85,15 @@ class CritterSort implements Game {
   readonly comparisons: { place: CountPart; node: Container }[] = [];
   private readonly badges = new Container();
   private comparisonHint = false;
+  /** Pick the signs: choosing until both boards hold a sign, then sorting by them. */
+  phase: 'choose' | 'sort' = 'sort';
+  /** The signs on the left and right boards, in board order (Pick the signs). */
+  readonly chosen: (Rule | null)[] = [null, null];
+  private offer?: string;
+  private botPick: [Rule, Rule] | null = null;
+  /** Set by the first drop on a part of the diagram: from then on her signs stay. */
+  locked = false;
+  private choosingSaid = -Infinity;
 
   private readonly backdrop: Backdrop;
   private readonly hoops = new Graphics();
@@ -87,6 +106,16 @@ class CritterSort implements Game {
   private wrongs = 0;
   private hinting: Sorter | null = null;
   private clock = 0;
+  /**
+   * The pet's lesson at levels 6 and 2 (`CRITTER_LESSONS`): `played` once it has opened the level, `on` while it plays,
+   * and `hers`, the critter the pet waits for her to place (with the quiet time before it and its place glow).
+   */
+  readonly lesson: {
+    played: boolean;
+    on: boolean;
+    hers: { s: Sorter; done: () => void } | null;
+    idle: number;
+  } = { played: false, on: false, hers: null, idle: 0 };
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
@@ -120,7 +149,141 @@ class CritterSort implements Game {
   }
 
   start() {
+    if (this.lessonLevel && this.ctx.lesson && !this.lesson.played) return void this.playLesson();
     void this.next();
+  }
+
+  private get lessonLevel(): (typeof CRITTER_LESSONS)[number] | null {
+    return (CRITTER_LESSONS as readonly number[]).includes(this.ctx.level)
+      ? (this.ctx.level as (typeof CRITTER_LESSONS)[number])
+      : null;
+  }
+
+  // ----- levels 6 and 2: the pet's lesson -----
+
+  /** The pause sheet's "Show me how": the lesson plays now and the round is dealt afresh after it (counts kept). */
+  showLesson() {
+    if (this.finished || this.lesson.on || this.busy || !this.lessonLevel) return;
+    if (this.sorters.some((s) => s.drag?.dragging)) return;
+    this.index--;
+    void this.playLesson();
+  }
+
+  private async playLesson() {
+    await this.teach();
+    if (!this.finished) void this.next();
+  }
+
+  /**
+   * The pet steps forward and sorts critters of its own on the real hoops, checking each one against the sign out loud
+   * ("Is the duck wearing a hat? Yes! In the hoop."); the last critter is hers. Level 6 (`guided`): one sign, one hoop,
+   * and she asks the pet's question about the cat. Level 2: two signs and the leaf mat; `guided` (pre-K) hands her the
+   * dog, `explain` (school) first names the strategy (ask both questions; neither means the leaf mat) and stops before the
+   * last answer so she finishes it. A wrong place is explained and never counted.
+   */
+  private async teach() {
+    const level = this.lessonLevel!;
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.played = true;
+    const data = SORT_LESSONS[level];
+    await this.next({ rules: [...data.rules], critters: data.critters.map((c) => ({ ...c })) });
+    await this.ctx.teach?.(true);
+    if (this.finished) return;
+    const explain = lessonStyle(this.ctx.band) === 'explain';
+    const [a, b] = this.round.rules.map((r) => RULE_WORDS[r]);
+    const two = this.round.rules.length > 1;
+    if (two) await this.ctx.say(explain ? 'sortlesson.think-two' : 'sortlesson.sign-two', { a, b });
+    else await this.ctx.say('sortlesson.sign-one', { a });
+    const pets = this.sorters.slice(0, -1);
+    for (const s of pets) {
+      const place = placeOf(s.c, this.round.rules);
+      const who = KIND_WORDS[s.c.kind];
+      if (two)
+        await this.ctx.say(
+          place === 'left'
+            ? 'sortlesson.left'
+            : place === 'right'
+              ? 'sortlesson.right'
+              : 'sortlesson.neither',
+          { who, a, b },
+        );
+      else await this.ctx.say(place === 'out' ? 'sortlesson.out' : 'sortlesson.in', { who, rule: a });
+      await this.petPlace(s, place);
+    }
+    const hers = this.sorters[this.sorters.length - 1];
+    const who = KIND_WORDS[hers.c.kind];
+    void this.ctx.instruct(
+      two ? (explain ? 'sortlesson.finish-two' : 'sortlesson.your-two') : 'sortlesson.your-one',
+      { who, a, b, rule: a },
+    );
+    await new Promise<void>((done) => {
+      lesson.idle = 0;
+      lesson.hers = { s: hers, done };
+    });
+    if (this.finished) return;
+    this.hinting = null;
+    this.ctx.pet.cheer();
+    await this.ctx.say('sortlesson.yes');
+    await this.ctx.say('sortlesson.you');
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+  }
+
+  /** The pet carries a critter to its place, or, in a one-hoop lesson, shakes its head over one that stays out. */
+  private async petPlace(s: Sorter, place: Place) {
+    if (place === 'out' && !hasNeitherMat(this.plan.mode)) {
+      s.node.setMood('surprised', 0.8);
+      await this.ctx.tw.to(s.node, { rotation: 0.12 }, { duration: 0.12 });
+      await this.ctx.tw.to(s.node, { rotation: -0.12 }, { duration: 0.18 });
+      await this.ctx.tw.to(s.node, { rotation: 0 }, { duration: 0.12 });
+      return;
+    }
+    const k = this.sorters.filter((x) => x.placed === place).length;
+    const to = this.spotFor(place, k);
+    sfx.tick();
+    await this.ctx.tw.to(s.node, { x: to.x, y: to.y }, { duration: 0.6 });
+    s.placed = place;
+    if (s.drag) s.drag.enabled = false;
+    sfx.pop(6 + this.sorters.filter((x) => x.placed).length);
+    s.node.cheer();
+    this.resize(this.view);
+  }
+
+  /** Her critter in the lesson: its right place keeps it; anywhere else it is explained and goes back, never counted. */
+  private lessonDrop(s: Sorter, x: number, y: number): boolean {
+    const hers = this.lesson.hers;
+    if (!hers || hers.s !== s) return false;
+    const at = sortPlaceAt(this.layout.centers, this.plan.mode, x, y);
+    if (at === null) return false;
+    this.lesson.idle = 0;
+    const right = placeOf(s.c, this.round.rules);
+    if (at !== right) {
+      sfx.boing();
+      s.node.setMood('surprised', 1);
+      this.hinting = s;
+      void this.explain(s, at);
+      return false;
+    }
+    s.placed = at;
+    if (s.drag) s.drag.enabled = false;
+    sfx.pop(9);
+    s.node.cheer();
+    this.resize(this.view);
+    this.lesson.hers = null;
+    hers.done();
+    return true;
+  }
+
+  /** A quiet board while the pet waits for her: her critter and its place glow and it asks again. Never counted. */
+  private nudgeLesson(dt: number) {
+    const hers = this.lesson.hers;
+    if (!hers || hers.s.drag?.dragging) return;
+    this.lesson.idle += dt;
+    if (this.lesson.idle < 7) return;
+    this.lesson.idle = 0;
+    this.hinting = hers.s;
+    void this.ctx.say('sortlesson.nudge');
   }
 
   private get ruleMode(): boolean | 'butnot' {
@@ -136,7 +299,7 @@ class CritterSort implements Game {
     const layout = (this.layout = sortLayout(
       v,
       this.plan.mode,
-      this.plan.mode === 'butnot' ? 1 : this.round.rules.length,
+      this.plan.mode === 'butnot' ? 1 : this.plan.mode === 'pick' ? 2 : this.round.rules.length,
       loose.length,
       outside,
     ));
@@ -175,7 +338,9 @@ class CritterSort implements Game {
           .stroke({ width: 6, color: colors[i].fill }),
       );
       if (this.plan.mode === 'guess') sign.addChild(label('?', 64, ink));
-      else {
+      else if (this.plan.mode === 'pick') {
+        // A blank board: the sign she picks sits on it as its own tappable tile.
+      } else {
         sign.addChild(ruleIcon(this.round.rules[i]));
         if (this.plan.mode === 'not')
           sign.addChild(
@@ -235,7 +400,70 @@ class CritterSort implements Game {
       this.comparisons.forEach((o, i) => o.node.position.copyFrom(layout.compares[i]));
       this.drawBadges();
     }
-    this.options.forEach((o, i) => o.node.position.copyFrom(layout.guesses[i]));
+    if (this.plan.mode === 'pick') this.options.forEach((o, i) => this.placeSign(o, i));
+    else this.options.forEach((o, i) => o.node.position.copyFrom(layout.guesses[i]));
+  }
+
+  /** A Pick the signs tile sits on its board once chosen, or in its tray place across the empty hoops. */
+  private placeSign(o: { rule: Rule; node: Container }, i: number, glide = false) {
+    const slot = this.chosen.indexOf(o.rule);
+    const to = slot >= 0 ? this.layout.signs[slot] : this.layout.picks[i];
+    const scale = slot >= 0 ? BOARD_SCALE : 1;
+    this.ctx.tw.kill(o.node);
+    this.ctx.tw.kill(o.node.scale);
+    if (!glide) {
+      o.node.position.copyFrom(to);
+      o.node.scale.set(scale);
+      return;
+    }
+    void this.ctx.tw.to(o.node, { x: to.x, y: to.y }, { duration: 0.22 });
+    void this.ctx.tw.to(o.node.scale, { x: scale, y: scale }, { duration: 0.22 });
+  }
+
+  /** Tap an offered sign onto the next empty board, or tap a board's sign to take it back before sorting starts. */
+  private pickSign(rule: Rule) {
+    if (this.busy || this.finished || this.plan.mode !== 'pick') return;
+    // The signs lock at the first drop.
+    if (this.locked) return;
+    const index = this.index;
+    sfx.tick();
+    const slot = this.chosen.indexOf(rule);
+    if (slot >= 0) {
+      this.chosen[slot] = null;
+      if (this.phase === 'sort') {
+        this.phase = 'choose';
+        this.round.rules = [];
+        for (const s of this.sorters) if (s.drag) s.drag.enabled = false;
+        // Bring back only the faded tile; a chosen tile may still be gliding to its board.
+        for (const o of this.options) {
+          if (this.chosen.includes(o.rule) || o.rule === rule) continue;
+          this.ctx.tw.kill(o.node);
+          o.node.visible = true;
+          o.node.alpha = 1;
+          o.node.eventMode = 'static';
+        }
+      }
+      this.options.forEach((o, i) => o.rule === rule && this.placeSign(o, i, true));
+      return;
+    }
+    const free = this.chosen.indexOf(null);
+    if (free < 0) return;
+    this.chosen[free] = rule;
+    this.options.forEach((o, i) => o.rule === rule && this.placeSign(o, i, true));
+    if (this.chosen.includes(null)) return;
+    this.phase = 'sort';
+    this.round.rules = [...(this.chosen as Rule[])];
+    this.hinting = null;
+    this.wrongs = 0;
+    for (const o of this.options) {
+      if (this.chosen.includes(o.rule)) continue;
+      o.node.eventMode = 'none';
+      void this.ctx.tw.to(o.node, { alpha: 0 }, { duration: 0.25 }).then(() => {
+        if (this.index === index && !this.chosen.includes(o.rule)) o.node.visible = false;
+      });
+    }
+    for (const s of this.sorters) if (s.drag) s.drag.enabled = true;
+    void this.instruct();
   }
 
   update(dt: number) {
@@ -248,7 +476,8 @@ class CritterSort implements Game {
         color: swatch.yellow.fill,
       });
     }
-    if (!this.hinting || this.busy) return;
+    this.nudgeLesson(dt);
+    if (!this.hinting || (this.busy && !this.lesson.hers)) return;
     const pulse = 6 + 2 * Math.sin(this.clock * 5);
     const target = this.spotFor(placeOf(this.hinting.c, this.round.rules, this.ruleMode));
     g.circle(target.x, target.y - 50, 60).stroke({ width: pulse, color: swatch.yellow.fill });
@@ -259,6 +488,11 @@ class CritterSort implements Game {
   }
 
   /** The ghost finger carries critters to hoops and the leaf mat, or taps the picture of the rule. */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     if (this.busy || this.finished || !this.round) return null;
     if (this.counting) {
@@ -269,6 +503,11 @@ class CritterSort implements Game {
     }
     if (this.plan.mode === 'guess') {
       const option = this.options.find((o) => o.rule === ruleToTap(this.round));
+      return option ? { tap: { on: option.node } } : null;
+    }
+    if (this.phase === 'choose') {
+      const want = this.botPick?.find((r) => !this.chosen.includes(r));
+      const option = this.options.find((o) => o.rule === want);
       return option ? { tap: { on: option.node } } : null;
     }
     const next = nextToSort(
@@ -293,9 +532,9 @@ class CritterSort implements Game {
     return spotFor(this.layout.centers, this.plan.mode, place, k);
   }
 
-  private async next() {
+  private async next(lessonRound?: SortRound) {
     this.busy = true;
-    this.index++;
+    if (!lessonRound) this.index++;
     this.wrongs = 0;
     this.hinting = null;
     this.counting = false;
@@ -303,16 +542,28 @@ class CritterSort implements Game {
     this.comparisonHint = false;
     this.badges.removeChildren().forEach((c) => c.destroy({ children: true }));
     for (const o of this.comparisons.splice(0)) o.node.destroy({ children: true });
-    if (this.index >= this.plan.rounds) return void this.finale();
+    if (!lessonRound && this.index >= this.plan.rounds) return void this.finale();
     for (const s of this.sorters.splice(0)) {
       s.drag?.destroy();
       this.ctx.untrack(s.node);
       s.node.destroy({ children: true });
     }
     for (const o of this.options.splice(0)) o.node.destroy({ children: true });
-    this.round = this.plan.cast
-      ? makePlantRound(this.plan, this.ctx.rng, this.round?.rules.join())
-      : makeRound(this.plan, this.ctx.rng, this.round?.rules.join());
+    this.phase = 'sort';
+    this.chosen.fill(null);
+    this.botPick = null;
+    this.locked = false;
+    if (lessonRound) this.round = lessonRound;
+    else if (this.plan.mode === 'pick') {
+      this.round = makePickRound(this.plan, this.ctx.rng, this.offer);
+      this.offer = offerKey(this.round.options!);
+      this.phase = 'choose';
+      // Its own seeded stream, so the ghost finger's choice never shifts the game's dealing.
+      this.botPick = pickOrder(this.round, new Rng(1000 + this.index));
+    } else
+      this.round = this.plan.cast
+        ? makePlantRound(this.plan, this.ctx.rng, this.round?.rules.join())
+        : makeRound(this.plan, this.ctx.rng, this.round?.rules.join());
     this.bigPlant.removeChildren().forEach((c) => c.destroy({ children: true }));
     if (this.round.parent) {
       const { parent, petalColor } = this.round;
@@ -322,7 +573,7 @@ class CritterSort implements Game {
         pot: 5,
         big: true,
       });
-      big.scale.set(this.plan.mode === 'venn' ? 0.95 : 1.15);
+      big.scale.set(overlaps(this.plan.mode) ? 0.95 : 1.15);
       this.bigPlant.addChild(big);
     }
     for (const [i, c] of this.round.critters.entries()) {
@@ -343,20 +594,32 @@ class CritterSort implements Game {
         // The sorted diagram is a reference, leaving only the newcomer movable.
         node.eventMode = 'none';
         s.placed = placeOf(c, this.round.rules);
-      } else
+      } else {
         s.drag = draggable(node, this.ctx.tw, {
           onPick: () => sfx.tick(),
           onDrop: (x, y) => this.drop(s, x, y),
         });
+        if (this.phase === 'choose') {
+          // Critters wait while she chooses; touching one repeats the choosing line.
+          s.drag.enabled = false;
+          node.on('pointerdown', () => {
+            if (this.phase !== 'choose' || this.busy || this.finished) return;
+            // A drumming finger hears the choosing line once, not restarted on every touch.
+            if (this.clock - this.choosingSaid < 3) return;
+            this.choosingSaid = this.clock;
+            void this.instruct();
+          });
+        }
+      }
       this.sorters.push(s);
     }
     // A worked example: one critter already sits in its place in each hoop (the middle when they overlap).
-    const examples = exampleIndices(this.plan, this.round).map((i) => this.sorters[i]);
+    const examples = (lessonRound ? [] : exampleIndices(this.plan, this.round)).map((i) => this.sorters[i]);
     for (const done of examples) {
       done.placed = placeOf(done.c, this.round.rules, this.ruleMode);
       if (done.drag) done.drag.enabled = false;
     }
-    if (this.plan.mode === 'guess') {
+    if (this.plan.mode === 'guess' || this.plan.mode === 'pick') {
       for (const rule of this.round.options!) {
         const node = new Container();
         node.addChild(
@@ -367,12 +630,15 @@ class CritterSort implements Game {
           ruleIcon(rule),
         );
         node.hitArea = new Rectangle(-74, -64, 148, 128);
-        onTap(node, () => void this.guess(rule), { cooldown: 350 });
+        onTap(node, () => (this.plan.mode === 'pick' ? this.pickSign(rule) : void this.guess(rule)), {
+          cooldown: 350,
+        });
         this.options.push({ rule, node });
         this.ctx.stage.addChild(node);
       }
     }
     this.resize(this.view);
+    if (lessonRound) return;
     this.busy = false;
     const index = this.index;
     await this.instruct();
@@ -389,6 +655,10 @@ class CritterSort implements Game {
     if (this.plan.cast)
       return this.ctx.instruct(this.plan.mode === 'venn' ? 'sort.plant.venn' : 'sort.plant.one', { a, b });
     if (this.plan.count) return this.ctx.instruct('sort.howmany.sort', { a, b });
+    if (this.plan.mode === 'pick')
+      return this.phase === 'choose'
+        ? this.ctx.instruct('sortpick.choose')
+        : this.ctx.instruct('sortpick.go', { a, b });
     if (this.plan.mode === 'butnot') return this.ctx.instruct('sort.butnot', { a, b });
     if (this.plan.newcomer) return this.ctx.instruct('sort.newcomer', { a, b });
     if (this.plan.mode === 'resort') return this.ctx.instruct(this.pass ? 'sort.again' : 'sort.first', { a });
@@ -400,10 +670,15 @@ class CritterSort implements Game {
   }
 
   private drop(s: Sorter, x: number, y: number): boolean {
-    if (this.busy || this.finished) return false;
+    if (this.lesson.on) return this.lessonDrop(s, x, y);
+    if (this.busy || this.finished || this.phase === 'choose') return false;
     const at = sortPlaceAt(this.layout.centers, this.plan.mode, x, y);
     // Back on the grass: just put down again, never a mistake.
     if (at === null) return false;
+    if (!this.locked && this.plan.mode === 'pick')
+      // Her signs stay from the first drop on, so they no longer look tappable.
+      for (const o of this.options) o.node.eventMode = 'none';
+    this.locked = true;
     const right = placeOf(s.c, this.round.rules, this.ruleMode);
     if (at === right) {
       s.placed = at;
@@ -622,6 +897,15 @@ class CritterSort implements Game {
     sfx.sparkle();
     this.ctx.pet.cheer();
     for (const s of this.sorters) if (s.placed && s.placed !== 'out') s.node.cheer();
+    if (this.plan.mode === 'pick') {
+      const index = this.index;
+      const [a, b] = this.round.rules.map((r) => RULE_WORDS[r]);
+      if (!this.sorters.some((s) => s.placed === 'both')) await this.ctx.say('sortpick.nomiddle');
+      if (this.index !== index || this.finished) return;
+      await this.ctx.say('sortpick.yay', { a, b });
+      await this.ctx.tw.wait(0.5);
+      return this.next();
+    }
     await this.ctx.say(
       this.plan.cast ? 'sort.plant.family' : this.plan.mode === 'guess' ? 'sort.guessyay' : 'sort.yay',
       { rule: RULE_WORDS[this.round.rules[0]] },
@@ -707,6 +991,7 @@ export const critterSort: GameModule = {
   describeLevel: (level) => planFor(level).name,
   music: STYLES.hub,
   touchDemo: true,
+  lessons: [...CRITTER_LESSONS],
   upright: true,
   coplayHint: 'Ask why each critter goes where it does: "Why is the dog in the middle?"',
   offScreen:

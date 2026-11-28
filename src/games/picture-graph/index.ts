@@ -7,6 +7,7 @@ import { sfx } from '../../audio/sfx';
 import { onTap } from '../../engine/input';
 import { Rng } from '../../engine/random';
 import type { View } from '../../engine/view';
+import { lessonStyle } from '../../app/lesson';
 import { rangeFor } from '../../progress/difficulty';
 import { RoundButton } from '../../ui/buttons';
 import { crossIcon } from '../../ui/icons';
@@ -20,6 +21,8 @@ import {
   COL_W,
   columnX,
   graphBase,
+  LESSON_GRAPH,
+  LESSON_SEED,
   LEVELS,
   claimBars,
   claimLayout,
@@ -64,6 +67,8 @@ const NAMES: Partial<Record<CritterName, string>> = {
   dog: 'dogs',
   bear: 'bears',
 };
+/** Seconds of a quiet board in the lesson before the critters still to add glow and the pet asks for them. */
+const LESSON_NUDGE = 6;
 /** How far a bar lifts when it is the first pick of "which two are the same?". */
 const LIFT = 14;
 
@@ -196,6 +201,16 @@ class PictureGraph implements Game {
   private readonly claimCard = new Container();
   lit: number[] = [];
   stampHint: Stamp | null = null;
+  /**
+   * Level 1's lesson (docs/definitions/pet-lessons.md): `on` while it plays (no move is shown, nothing is counted), `queued` by
+   * "Show me how", `wait` while she adds the lesson bar's blocks (a quiet board makes that bar's critters glow).
+   */
+  private readonly lesson = {
+    on: false,
+    queued: false,
+    played: false,
+    wait: null as { col: number; done: () => void; idle: number } | null,
+  };
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
@@ -265,6 +280,7 @@ class PictureGraph implements Game {
 
   update(dt: number) {
     this.clock += dt;
+    this.nudgeLesson(dt);
     const g = this.glow.clear();
     const pulse = 6 + 2 * Math.sin(this.clock * 5);
     const cq = this.questions[this.q];
@@ -321,9 +337,14 @@ class PictureGraph implements Game {
    * The ghost finger: add a block above a short bar (quick taps, they belong together), press the check, then answer
    * each question by its column or its number.
    */
+  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
   autotouch(): TouchIntent | null {
     // The finger answers after hearing the question, as she would.
-    if (this.busy || this.finished || !this.graph || this.unasked) return null;
+    if (this.busy || this.finished || !this.graph || this.unasked || this.lesson.on) return null;
     const move =
       this.phase === 'tally'
         ? tallyMove(this.graph, this.tallies)
@@ -387,6 +408,14 @@ class PictureGraph implements Game {
   private async next() {
     this.busy = true;
     this.unasked = null;
+    if (
+      this.index === -1 &&
+      this.ctx.lesson &&
+      !this.ctx.demo &&
+      !this.lesson.played &&
+      this.plan.mode === 'build'
+    )
+      await this.teachGraph();
     this.index++;
     this.wrongs = 0;
     this.hint = null;
@@ -447,8 +476,8 @@ class PictureGraph implements Game {
     });
   }
 
-  /** The critters, scattered in the meadow above the graph. */
-  private buildMeadow(show: boolean) {
+  /** The critters, scattered in the meadow above the graph (the lesson's with its own seed). */
+  private buildMeadow(show: boolean, rng = this.ctx.rng) {
     for (const c of this.critters) {
       this.ctx.untrack(c.node);
       c.node.destroy({ children: true });
@@ -475,7 +504,7 @@ class PictureGraph implements Game {
       return;
     }
     // One critter to a slot, so none hides another or stands on the graph.
-    for (const p of meadowSpots(this.graph, v.w, v.h, this.ctx.rng)) add(p.kind, p.x, p.y);
+    for (const p of meadowSpots(this.graph, v.w, v.h, rng)) add(p.kind, p.x, p.y);
   }
 
   /** One column per kind, with a face underneath; tap above the bar to add, on it to take away. */
@@ -571,6 +600,7 @@ class PictureGraph implements Game {
 
   private tapColumn(i: number, e: FederatedPointerEvent) {
     if (this.busy || this.finished) return;
+    if (this.lesson.on) return this.lessonTap(i);
     if (this.askNow()) return;
     // Answering "which one?" questions: tap a column.
     const q = this.questions[this.q];
@@ -601,7 +631,7 @@ class PictureGraph implements Game {
   }
 
   private async checkGraph() {
-    if (this.busy || this.finished || prebuilt(this.plan) || this.questions.length) return;
+    if (this.busy || this.finished || this.lesson.on || prebuilt(this.plan) || this.questions.length) return;
     if (this.phase === 'tally') {
       const wrongTally = this.tallies.findIndex((n, i) => n !== this.graph.counts[i]);
       if (wrongTally < 0) {
@@ -656,9 +686,12 @@ class PictureGraph implements Game {
     this.misses++;
     this.wrongs++;
     sfx.boing();
-    await this.ctx.say(this.plan.per > 1 ? `graph.recount${keyed(this.plan.per)}` : 'graph.recount', {
-      kind: NAMES[this.graph.kinds[wrong]]!,
-    });
+    // See why (level 1): one block for each critter, so the kind's critters hop and are counted, one by one.
+    if (this.plan.mode === 'build') await this.showWhy(wrong);
+    else
+      await this.ctx.say(this.plan.per > 1 ? `graph.recount${keyed(this.plan.per)}` : 'graph.recount', {
+        kind: NAMES[this.graph.kinds[wrong]]!,
+      });
     if (this.wrongs >= 2 && this.hint === null) {
       this.hints++;
       this.hint = wrong;
@@ -906,6 +939,127 @@ class PictureGraph implements Game {
     return this.askNext(line);
   }
 
+  // ----- level 1: the pet's lesson, and "see why" for a wrong bar -----
+
+  /**
+   * The pause sheet's "Show me how": as soon as the board is waiting for her. The lesson plays on its own meadow, then a
+   * fresh meadow comes for her (the blocks she had laid go with the old one).
+   */
+  showLesson() {
+    if (this.finished || this.lesson.on || this.lesson.queued || this.plan.mode !== 'build') return;
+    this.lesson.queued = true;
+    void this.whenFree().then(async () => {
+      if (this.finished || !this.lesson.queued) return;
+      this.busy = true;
+      this.unasked = null;
+      this.hint = null;
+      await this.teachGraph();
+      this.index--;
+      void this.next();
+    });
+  }
+
+  private async whenFree() {
+    while (this.busy) await this.ctx.tw.wait(0.2);
+  }
+
+  /**
+   * One block for each critter, taught on a small meadow of three ducks and two pigs. Pre-K (guided): the pet builds the
+   * ducks' bar, each duck hopping as its block goes on, then she builds the pigs' bar with it, and the pet says the taller
+   * bar shows more. School (explain): the pet says why a bar shows how many (one block for each, no more, no less), builds the
+   * ducks' bar and reads it, starts the pigs' bar, and she adds the last block; then it compares them. Nothing is counted.
+   */
+  private async teachGraph() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    this.busy = true;
+    const explain = lessonStyle(this.ctx.band) === 'explain';
+    this.graph = LESSON_GRAPH;
+    this.bars = this.graph.kinds.map(() => 0);
+    this.questions = [];
+    this.clearPads();
+    this.buildMeadow(true, new Rng(LESSON_SEED));
+    this.buildColumns();
+    this.check.visible = false;
+    this.resize(this.view);
+    const name = (i: number) => NAMES[this.graph.kinds[i]]!;
+    const [a, b] = this.graph.counts;
+    await this.ctx.teach?.(true);
+    await this.ctx.say(explain ? 'graphlesson.think' : 'graphlesson.watch', { kind: name(0) });
+    for (let k = 0; k < a; k++) await this.lessonBlock(0);
+    await this.ctx.say(explain ? 'graphlesson.read' : 'graphlesson.built', { n: a, kind: name(0) });
+    if (explain) {
+      await this.ctx.say('graphlesson.start', { kind: name(1) });
+      for (let k = 0; k < b - 1; k++) await this.lessonBlock(1);
+    }
+    await new Promise<void>((done) => {
+      lesson.wait = { col: 1, done, idle: 0 };
+      this.busy = false;
+      void this.ctx.instruct(explain ? 'graphlesson.last' : 'graphlesson.together', { kind: name(1) });
+    });
+    lesson.wait = null;
+    this.busy = true;
+    this.hint = null;
+    this.ctx.pet.cheer();
+    sfx.sparkle();
+    await this.ctx.say('graphlesson.yes', { n: b, kind: name(1) });
+    await this.ctx.say(explain ? 'graphlesson.why' : 'graphlesson.taller', {
+      a,
+      b,
+      ka: name(0),
+      kb: name(1),
+    });
+    await this.ctx.tw.wait(0.3);
+    await this.ctx.say('graphlesson.you');
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+  }
+
+  /** One lesson block on column `i`, for the next critter of its kind: the critter hops, the block goes on, it is counted. */
+  private async lessonBlock(i: number) {
+    const n = ++this.bars[i];
+    this.critters.filter((c) => c.kind === i)[n - 1]?.node.hop(0.6);
+    sfx.pop(3 + n);
+    this.draw();
+    await this.ctx.say('count', { n });
+  }
+
+  /** Her tap in the lesson: a block on the bar she is building, up to one for each critter; other taps do nothing. */
+  private lessonTap(i: number) {
+    const w = this.lesson.wait;
+    if (!w || i !== w.col || this.bars[i] >= this.graph.counts[i]) return;
+    w.idle = 0;
+    this.hint = null;
+    this.busy = true;
+    void this.lessonBlock(i).then(() => {
+      if (this.bars[i] >= this.graph.counts[i]) return w.done();
+      this.busy = false;
+    });
+  }
+
+  /** A quiet board while she builds the lesson bar: its critters glow and the pet asks for a block for each. Never counted. */
+  private nudgeLesson(dt: number) {
+    const w = this.lesson.wait;
+    if (!w || this.busy) return;
+    w.idle += dt;
+    if (w.idle < LESSON_NUDGE) return;
+    w.idle = 0;
+    this.hint = w.col;
+    void this.ctx.say('graphlesson.nudge', { kind: NAMES[this.graph.kinds[w.col]]! });
+  }
+
+  /** See why, for a wrong bar at level 1: the kind's critters hop one by one and are counted, one block for each. */
+  private async showWhy(i: number) {
+    await this.ctx.say('graphlesson.whyCount', { kind: NAMES[this.graph.kinds[i]]! });
+    const mine = this.critters.filter((c) => c.kind === i);
+    for (const [k, c] of mine.entries()) {
+      c.node.hop(0.6);
+      await this.ctx.say('count', { n: k + 1 });
+    }
+  }
+
   private async finale() {
     if (this.finished) return;
     this.finished = true;
@@ -957,6 +1111,8 @@ export const pictureGraph: GameModule = {
   challenge: 'numbers',
   skills: ['counting', 'data', 'graphs', 'comparing'],
   bands: ['prek', 'school'],
+  // Level 1 is where a bar starts to show how many: the pet builds one, a block for each critter (docs/definitions/pet-lessons.md).
+  lessons: [1],
   levels: (band) => rangeFor(LEVELS, band),
   entryLevels: [8],
   describeLevel: (level) => planFor(level).name,

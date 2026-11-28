@@ -5,6 +5,8 @@ import { computeView } from '../../engine/view';
 import { coinArt, marketStall, STALLS } from './index';
 import {
   STALL_IDS,
+  article,
+  pairArticles,
   stallFor,
   stallLayout,
   goodPlacement,
@@ -66,7 +68,9 @@ import {
 } from './logic';
 
 /** Every level where she pays; the purse level asks for a total instead, and the afford level asks what a purse can buy. */
-const PAYING = PLANS.filter((p) => p.mode !== 'purse' && p.mode !== 'afford' && p.mode !== 'trade');
+const PAYING = PLANS.filter(
+  (p) => p.mode !== 'purse' && p.mode !== 'afford' && p.mode !== 'trade' && p.mode !== 'more',
+);
 
 describe('Market Stall', () => {
   it('seeds every stall reproducibly, with distinct awnings, keepers and enough named goods for paired orders', () => {
@@ -77,14 +81,34 @@ describe('Market Stall', () => {
       seen.add(stall);
     }
     expect([...seen].sort()).toEqual([...STALL_IDS].sort());
-    expect(new Set(STALL_IDS.map((id) => STALLS[id].awning)).size).toBe(3);
-    expect(new Set(STALL_IDS.map((id) => STALLS[id].keeper)).size).toBe(3);
+    expect(new Set(STALL_IDS.map((id) => STALLS[id].awning)).size).toBe(STALL_IDS.length);
+    expect(new Set(STALL_IDS.map((id) => STALLS[id].keeper)).size).toBe(STALL_IDS.length);
     for (const id of STALL_IDS) {
       const goods = STALLS[id].goods;
       expect(new Set(goods.map((g) => g.name)).size).toBe(goods.length);
       expect(goods.length).toBeGreaterThanOrEqual(2);
-      if (id !== 'fruit') expect(goods.every((g) => g.kind === id)).toBe(true);
+      if (id === 'flower' || id === 'balloon') expect(goods.every((g) => g.kind === id)).toBe(true);
     }
+    expect(new Set(STALLS.bakery.goods.map((g) => g.kind))).toEqual(
+      new Set(['loaf', 'bun', 'cupcake', 'cookie']),
+    );
+  });
+
+  it('says "an" before a vowel and "a" otherwise, in both slots of the pair line, for every stall', () => {
+    expect(pairArticles('orange', 'apple')).toEqual({ art1: 'An', art2: 'an' });
+    expect(pairArticles('pear', 'orange')).toEqual({ art1: 'A', art2: 'an' });
+    expect(pairArticles('loaf of bread', 'bun')).toEqual({ art1: 'A', art2: 'a' });
+    for (const id of STALL_IDS)
+      for (const first of STALLS[id].goods)
+        for (const second of STALLS[id].goods) {
+          if (first === second) continue;
+          const { art1, art2 } = pairArticles(first.name, second.name);
+          const vowel = (name: string) => /^[aeiou]/.test(name);
+          expect(art1).toBe(vowel(first.name) ? 'An' : 'A');
+          expect(art2).toBe(vowel(second.name) ? 'an' : 'a');
+        }
+    // The bakery's names all start with a consonant, so its lines never need "an".
+    expect(STALLS.bakery.goods.every((g) => article(g.name) === 'a')).toBe(true);
   });
 
   it('keeps every stock drawing and price tag on screen, clear of the pet, payment mat and each other at four views', () => {
@@ -343,8 +367,10 @@ describe('Market Stall', () => {
   });
 
   describe('a total she can see (TotoLogic P8)', () => {
-    it('stays hidden on pair, change and purse levels', () => {
-      expect(PLANS.filter((p) => !showsTotal(p)).map((p) => PLANS.indexOf(p) + 1)).toEqual([4, 6, 8, 10, 11]);
+    it('stays hidden on pair, change, purse and Which coin? levels', () => {
+      expect(PLANS.filter((p) => !showsTotal(p)).map((p) => PLANS.indexOf(p) + 1)).toEqual([
+        4, 6, 8, 10, 11, 14, 15,
+      ]);
       expect(PLANS.filter(showsTotal).map((p) => PLANS.indexOf(p) + 1)).toEqual([1, 2, 3, 5, 7, 9, 12, 13]);
     });
 
@@ -590,7 +616,8 @@ describe('Market Stall', () => {
       expect(matSlot(6).y - matSlot(0).y + 1e-9).toBeGreaterThan(r * 1.4);
       // Bigger coins stay bigger on the mat.
       expect(COIN_R[10] * matCoinScale(plan)).toBeGreaterThan(COIN_R[5] * matCoinScale(plan));
-      for (const p of PLANS.filter((q) => !q.coins.includes(10))) expect(matCoinScale(p)).toBe(1);
+      for (const p of PLANS.filter((q) => q.coins.length > 0 && !q.coins.includes(10)))
+        expect(matCoinScale(p)).toBe(1);
       // Twelve coins stay on the mat's box.
       for (let i = 0; i < 12; i++) {
         const at = matSlot(i);
@@ -933,5 +960,36 @@ describe('Market Stall', () => {
           expect(at.y - COIN_R[10] * 1.25).toBeGreaterThan(TOTAL_SLATE.y + TOTAL_SLATE.h / 2);
         }
     });
+  });
+});
+
+describe("the pet's lessons", () => {
+  it('open twos and fives with examples that fit those levels', async () => {
+    const { LESSON_LEVELS, MONEY_LESSONS, countOnSaid, coinThatFits, coinSentence, planFor, sum } =
+      await import('./logic');
+    const { levelsInOrder } = await import('../../progress/difficulty');
+    expect(marketStall.lessons).toEqual(LESSON_LEVELS);
+    const bandsWith = (l: number) =>
+      marketStall.bands.filter((b) => levelsInOrder(marketStall.levels(b)).includes(l));
+    expect(bandsWith(2)).toEqual(['preschool', 'prek']);
+    expect(bandsWith(3)).toEqual(['prek', 'school']);
+    for (const level of LESSON_LEVELS) {
+      const plan = planFor(level);
+      const { watch, turn } = MONEY_LESSONS[level];
+      for (const price of [watch.price, turn.price]) {
+        expect(price).toBeGreaterThanOrEqual(plan.price[0]);
+        expect(price).toBeLessThanOrEqual(plan.price[1]);
+      }
+      // The pet pays exactly, biggest coin first, with the level's coins, and leaves her the last coin of her turn.
+      expect(sum(watch.coins)).toBe(watch.price);
+      expect([...watch.coins].sort((a, b) => b - a)).toEqual(watch.coins);
+      for (const c of [...watch.coins, ...turn.petCoins]) expect(plan.coins).toContain(c);
+      expect(sum(turn.petCoins)).toBeLessThan(turn.price);
+      expect(coinThatFits(turn.price - sum(turn.petCoins), plan.coins)).toBeGreaterThan(0);
+    }
+    expect(countOnSaid([5, 2])).toEqual([5, 6, 7]);
+    expect(countOnSaid([2, 1, 1])).toEqual([2, 3, 4]);
+    expect(coinThatFits(3, [1, 2, 5])).toBe(2);
+    expect(coinSentence([5, 2, 1])).toBe('5 + 2 + 1 = 8');
   });
 });
