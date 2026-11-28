@@ -2,6 +2,7 @@ import { Circle, Container, Graphics, Rectangle } from 'pixi.js';
 import { Critter, CRITTERS } from '../../art/critter';
 import { ink, RAINBOW, swatch, wood, type ColorName } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
+import { lessonStyle } from '../../app/lesson';
 import { STYLES } from '../../audio/music';
 import { sfx } from '../../audio/sfx';
 import { entryId } from '../../content/journal';
@@ -42,6 +43,10 @@ import {
   type Side,
   type Thing,
   type ThingKind,
+  boxSentence,
+  LESSON_LEVELS,
+  lessonRounds,
+  MYSTERY_LESSON_LEVEL,
 } from './logic';
 import { rangeFor } from '../../progress/difficulty';
 
@@ -277,6 +282,9 @@ class Pad extends Container {
   }
 }
 
+/** Seconds of quiet in her step of a lesson before the next block glows and the pet asks for it. */
+const LESSON_NUDGE = 5;
+
 class SeesawBalance implements Game {
   readonly plan: SeesawPlan;
   readonly rounds: SeesawRound[];
@@ -309,6 +317,20 @@ class SeesawBalance implements Game {
   /** Level 11: changes so far, so a quick burst of moves is judged once, as one change. */
   private changes = 0;
   private spin = 0;
+  /**
+   * The pet's lesson (docs/definitions/pet-lessons.md): `played` once it has opened the level, `queued` when "Show me how"
+   * asked for it during a move, `on` while it plays, and in her step (`wait`) the quiet time before the next block glows.
+   * A lesson's board is `lessonRound`, which `round` reads while it is set.
+   */
+  readonly lesson = {
+    played: false,
+    queued: false,
+    on: false,
+    wait: false,
+    idle: 0,
+    done: null as (() => void) | null,
+  };
+  private lessonRound: SeesawRound | null = null;
   /** Presents already compared on a tray during the how-to demonstration. */
   private readonly demoTested = new Set<Item>();
 
@@ -443,7 +465,7 @@ class SeesawBalance implements Game {
   }
 
   get round(): SeesawRound {
-    return this.rounds[this.index];
+    return this.lessonRound ?? this.rounds[this.index];
   }
 
   start() {
@@ -610,6 +632,11 @@ class SeesawBalance implements Game {
         target.position.set(top.x, top.y + 70);
         target.visible = !this.released && !this.finished;
       }
+    if (this.lesson.wait && (this.lesson.idle += dt) >= LESSON_NUDGE) {
+      this.lesson.idle = 0;
+      this.hintItem = this.items.find((i) => !i.fixed && !i.side) ?? null;
+      void this.ctx.say('seesawlesson.nudge');
+    }
     this.drawGlow();
   }
 
@@ -765,33 +792,14 @@ class SeesawBalance implements Game {
     if (this.plan.mode === 'predict') this.angle = this.spin = 0;
     this.prop.visible = this.plan.mode === 'predict';
     this.continueButton.visible = false;
+    const due = this.lessonDue();
+    if (due && this.plan.mode !== 'bounce') await this.teach();
     const r = this.round;
-    const same = this.plan.mode === 'same' || this.plan.mode === 'share';
-    // On the take-the-same-off levels everything starts on the trays, and anything can come off. Level 11's
-    // reading only shows the square box against its blocks, and the round box never comes off.
+    await this.setOut(r);
     const reading = r.phase === 'read';
-    const held = (thing: Thing) => (this.plan.mode === 'pair' ? reading || stays(thing) : !same);
-    r.fixed.forEach((thing, i) => this.addItem(thing, i, held(thing), r.fixedSide));
-    r.across?.forEach((thing, i) =>
-      this.addItem(
-        thing,
-        i,
-        reading ||
-          this.plan.mode === 'predict' ||
-          this.plan.mode === 'compare' ||
-          this.plan.mode === 'difference',
-        other(r.fixedSide),
-      ),
-    );
-    r.offered.forEach((thing, i) => this.addItem(thing, i, false, null));
-    this.layoutGround();
-    for (const item of this.items) {
-      item.node.scale.set(0);
-      void this.ctx.tw.to(item.node.scale, { x: 1, y: 1 }, { duration: 0.35, ease: ease.outBack });
-    }
-    await this.ctx.tw.wait(0.4);
     const animal = this.animalOf(r);
     const mode = this.plan.mode;
+    if (due && mode === 'bounce') await this.showBounce();
     if (mode === 'predict') await this.instructLine('seesaw.predict');
     else if (mode === 'bounce') {
       // Input opens as the line starts, at every round: a touch before it finishes still lifts the rider.
@@ -824,6 +832,34 @@ class SeesawBalance implements Game {
       await this.instructLine('seesaw.pair', { n: square.weight });
     } else await this.instructLine(this.plan.boxes === 2 ? 'seesaw.twins' : 'seesaw.mystery');
     this.busy = false;
+  }
+
+  /** Sets out a round's things on the trays and the grass, popping in. */
+  private async setOut(r: SeesawRound) {
+    const same = this.plan.mode === 'same' || this.plan.mode === 'share';
+    // On the take-the-same-off levels everything starts on the trays, and anything can come off. Level 11's
+    // reading only shows the square box against its blocks, and the round box never comes off.
+    const reading = r.phase === 'read';
+    const held = (thing: Thing) => (this.plan.mode === 'pair' ? reading || stays(thing) : !same);
+    r.fixed.forEach((thing, i) => this.addItem(thing, i, held(thing), r.fixedSide));
+    r.across?.forEach((thing, i) =>
+      this.addItem(
+        thing,
+        i,
+        reading ||
+          this.plan.mode === 'predict' ||
+          this.plan.mode === 'compare' ||
+          this.plan.mode === 'difference',
+        other(r.fixedSide),
+      ),
+    );
+    r.offered.forEach((thing, i) => this.addItem(thing, i, false, null));
+    this.layoutGround();
+    for (const item of this.items) {
+      item.node.scale.set(0);
+      void this.ctx.tw.to(item.node.scale, { x: 1, y: 1 }, { duration: 0.35, ease: ease.outBack });
+    }
+    await this.ctx.tw.wait(0.4);
   }
 
   private addItem(thing: Thing, i: number, fixed: boolean, side: Side | null) {
@@ -964,6 +1000,7 @@ class SeesawBalance implements Game {
   }
 
   private drop(item: Item, x: number, y: number): boolean {
+    if (this.lesson.on) return this.lessonDrop(item, x, y);
     if (this.busy || this.finished) return false;
     const mode = this.plan.mode;
     if (mode === 'sort') {
@@ -1357,6 +1394,188 @@ class SeesawBalance implements Game {
     this.busy = false;
   }
 
+  // ----- the pet's lesson (docs/definitions/pet-lessons.md) -----
+
+  /** The lesson opens the level's first round, and any round "Show me how" asked for. */
+  private lessonDue(): boolean {
+    if (!(LESSON_LEVELS as readonly number[]).includes(this.ctx.level)) return false;
+    return this.lesson.queued || (this.index === 0 && !!this.ctx.lesson && !this.lesson.played);
+  }
+
+  /**
+   * The pause sheet's "Show me how": at once when the seesaw waits for her (this round's things go, the lesson plays, and
+   * the same round is set out again), otherwise at the start of the next round. Never during a lesson.
+   */
+  showLesson() {
+    if (this.finished || this.lesson.on || !(LESSON_LEVELS as readonly number[]).includes(this.ctx.level))
+      return;
+    this.lesson.queued = true;
+    if (this.busy) return;
+    this.busy = true;
+    this.index--;
+    void this.clear().then(() => this.nextRound());
+  }
+
+  /**
+   * Show (Wheee!, lap and toddler) on the round's own board: the pet touches the empty end, the big friend hops on and the
+   * little one goes up, then the big friend hops back to the grass. Three short lines.
+   */
+  private async showBounce() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    await this.ctx.teach?.(true);
+    await this.ctx.say('seesawlesson.bounceWatch');
+    const lifter = this.items.find((i) => !i.fixed);
+    if (lifter) {
+      lifter.critter?.poke();
+      sfx.pop();
+      lifter.side = other(this.round.fixedSide);
+      lifter.settling = true;
+      await this.ctx.tw.to(lifter.node, this.slotFor(lifter), { duration: 0.4, ease: ease.outBack });
+      lifter.settling = false;
+      sfx.giggle();
+      for (const item of this.items) item.critter?.cheer();
+      await this.ctx.say('seesawlesson.bounceUp');
+      await this.ctx.tw.wait(0.3);
+      lifter.side = null;
+      lifter.settling = true;
+      await this.ctx.tw.to(lifter.node, lifter.ground, { duration: 0.45, ease: ease.outBack });
+      lifter.settling = false;
+    }
+    await this.ctx.say('seesawlesson.bounceYou');
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+  }
+
+  /**
+   * Levels 3 and 6, on two fixed boards of their own (`lessonRounds`). Guided (preschool, pre-K): the pet puts blocks on
+   * one at a time, counting, until it is level (both sides weigh the same), then she levels the second board herself.
+   * Explain (school, level 6): the pet thinks aloud (the heavier side goes down; level means the same weight, so the
+   * blocks are the box's weight) and writes "box = 1 + 1 + 1 = 3"; on the second board it puts the first block on and
+   * she finishes. Nothing in it is a miss or a hint.
+   */
+  private async teach() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    const explain = lessonStyle(this.ctx.band) === 'explain';
+    const box = this.ctx.level === MYSTERY_LESSON_LEVEL;
+    const [watch, turn] = lessonRounds(this.ctx.level);
+    await this.ctx.teach?.(true);
+
+    this.lessonRound = watch;
+    await this.setOut(watch);
+    await this.ctx.say(explain ? 'seesawlesson.think' : box ? 'seesawlesson.watchBox' : 'seesawlesson.watch');
+    await this.petBlocks(watch.answer);
+    await this.ctx.tw.wait(0.5);
+    sfx.bell(8, 0.3);
+    if (box) this.markBox(watch.answer, explain);
+    await this.ctx.say(explain ? 'seesawlesson.why' : box ? 'seesawlesson.levelBox' : 'seesawlesson.level', {
+      n: watch.answer,
+    });
+    await this.ctx.tw.wait(0.5);
+    await this.clear();
+    this.guessSign.text = '';
+
+    this.lessonRound = turn;
+    await this.setOut(turn);
+    if (explain) {
+      await this.ctx.say('seesawlesson.faded');
+      await this.petBlocks(1);
+      await this.herBlocks('seesawlesson.fadedYou');
+    } else {
+      await this.ctx.say('seesawlesson.together');
+      await this.herBlocks('seesawlesson.addBlocks');
+    }
+    await this.ctx.tw.wait(0.4);
+    sfx.sparkle();
+    this.ctx.pet.cheer();
+    for (const item of this.items) item.critter?.cheer();
+    if (box) this.markBox(turn.answer, explain);
+    await this.ctx.say(
+      explain ? 'seesawlesson.fadedYes' : box ? 'seesawlesson.levelBox' : 'seesawlesson.yes',
+      {
+        n: turn.answer,
+      },
+    );
+    await this.ctx.tw.wait(0.5);
+    await this.clear();
+    this.guessSign.text = '';
+    this.lessonRound = null;
+    await this.ctx.say(explain ? 'seesawlesson.explainYou' : 'seesawlesson.you');
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+  }
+
+  /** The level box shows its weight; at school the sign writes it as blocks added up. */
+  private markBox(n: number, sentence: boolean) {
+    for (const item of this.items) if (item.thing.kind === 'box' && item.sign) item.sign.text = String(n);
+    if (sentence) this.guessSign.text = boxSentence(n);
+  }
+
+  /** The pet puts `n` blocks from the grass on the empty tray, one at a time, counting them. */
+  private async petBlocks(n: number) {
+    const side = other(this.round.fixedSide);
+    for (let k = 0; k < n; k++) {
+      const item = this.items.find((i) => !i.fixed && !i.side && i.thing.kind === 'block');
+      if (!item) return;
+      item.side = side;
+      item.settling = true;
+      await this.ctx.tw.to(item.node, this.slotFor(item), { duration: 0.45, ease: ease.outQuad });
+      item.settling = false;
+      sfx.clunk();
+      await this.ctx.say('count', { n: this.items.filter((i) => i.side === side).length });
+      await this.ctx.tw.wait(0.2);
+    }
+  }
+
+  /** Her step: she drags the blocks on until the seesaw is level (`lessonDrop`). Never counted. */
+  private herBlocks(line: Parameters<GameContext['instruct']>[0]): Promise<void> {
+    return new Promise<void>((done) => {
+      const lesson = this.lesson;
+      lesson.wait = true;
+      lesson.idle = 0;
+      lesson.done = done;
+      void this.ctx.instruct(line);
+    });
+  }
+
+  /**
+   * A drop during a lesson. In her step a block on the empty tray goes on and is counted, and the step ends when it is
+   * level; anywhere else it goes back to the grass. Outside her step nothing moves.
+   */
+  private lessonDrop(item: Item, x: number, y: number): boolean {
+    const lesson = this.lesson;
+    if (!lesson.wait) return false;
+    lesson.idle = 0;
+    const side = other(this.round.fixedSide);
+    if (this.trayAt(x, y) !== side) {
+      item.side = null;
+      if (item.drag) item.drag.home = item.ground;
+      return false;
+    }
+    if (item.side !== side) {
+      item.side = side;
+      sfx.clunk();
+      this.hintItem = null;
+      void this.ctx.say('count', { n: this.items.filter((i) => i.side === side).length });
+    }
+    this.settle(item);
+    const on = total(this.items.filter((i) => i.side === side).map((i) => i.thing));
+    if (weigh(total(this.round.fixed), on) === 'level') {
+      lesson.wait = false;
+      this.hintItem = null;
+      for (const i of this.items) if (i.drag) i.drag.enabled = false;
+      const done = lesson.done;
+      lesson.done = null;
+      done?.();
+    }
+    return true;
+  }
+
   private rank(item: Item) {
     return this.items.filter((i) => i.thing.weight < item.thing.weight).length;
   }
@@ -1559,5 +1778,7 @@ export const seesawBalance: GameModule = {
   },
   hubIcon: () => new SeesawIcon(),
   sticker,
+  // Wheee! (12), level with blocks (3) and the mystery box (6) open with the pet's lesson (docs/definitions/pet-lessons.md).
+  lessons: LESSON_LEVELS,
   create: (ctx) => new SeesawBalance(ctx),
 };
