@@ -6,6 +6,8 @@ export const VOICE = {
   ],
   // One picture grows (level 15): slotted, so it stays on device speech.
   'story.grow': ['Put the picture in the space, {name}, and watch it grow!'],
+  // Press the picture to watch (level 16): slotted, so it stays on device speech.
+  'story.watch.start': ['{story}! Tap each glowing picture to watch the story.'],
   'story.wrong': ['What happened before this picture? Let us try another one.'],
   'story.hint': ['Try this glowing picture next!'],
   'story.step': ['{step}'],
