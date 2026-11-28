@@ -1047,6 +1047,7 @@ export const seaLift: GameModule = {
   skills: ['negative-numbers', 'number-line', 'counting-back', 'ordering', 'distance', 'opposites'],
   bands: ['school'],
   levels: (band) => rangeFor(LEVELS, band),
+  upright: true,
   describeLevel: (level) => planFor(level).name,
   music: STYLES.bubbles,
   coplayHint:
