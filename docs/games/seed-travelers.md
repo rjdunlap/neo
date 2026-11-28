@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/seed-travelers; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `seed-travelers` · **Land:** Rainbow Meadow · **Ages:** toddler–pre-K · **Challenge:** noticing · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `seed-travelers` · **Land:** Rainbow Meadow · **Ages:** toddler–pre-K · **Challenge:** noticing · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** science, observation, cause and effect, living things
 

@@ -580,6 +580,7 @@ export const game: GameModule = {
   skills: ['animal words', 'movement words', 'watching'],
   bands: ['preschool', 'prek'],
   levels: (band) => rangeFor(LEVELS, band),
+  upright: true,
   describeLevel,
   music: STYLES.quiet,
   touchDemo: true,

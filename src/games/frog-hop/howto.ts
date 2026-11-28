@@ -78,6 +78,11 @@ export const HOW_TO: GameHowTo = {
       to: 18,
       text: 'A leaf hides one number on a short row of lily pads. Tap the number card for the hidden number, and the frog hops the whole row, saying each number.',
     },
+    {
+      from: 19,
+      to: 19,
+      text: 'Two frogs hopped from 0. Tap the frog that has hopped further, and both frogs hop their trips again side by side, counting.',
+    },
   ],
   finish: [
     { to: 14, text: 'Answer the questions to bring the frog home.' },
@@ -85,6 +90,7 @@ export const HOW_TO: GameHowTo = {
     { from: 16, to: 16, text: 'Six taps, then a big splash.' },
     { from: 17, to: 17, text: 'Five dot signs, then the frog is home.' },
     { from: 18, to: 18, text: 'Five hidden numbers, then the frog is home.' },
+    { from: 19, to: 19, text: 'Five pairs of frogs, then the frogs are home.' },
   ],
   note: [
     {
@@ -101,6 +107,11 @@ export const HOW_TO: GameHowTo = {
       from: 18,
       to: 18,
       text: 'Two misses lift the corner of the leaf and glow the right card. Help counts once per question; tapping a pad is free.',
+    },
+    {
+      from: 19,
+      to: 19,
+      text: 'The nearer frog hops its shorter trip again; two misses glow the further frog. Tapping an empty pad is free.',
     },
   ],
 };

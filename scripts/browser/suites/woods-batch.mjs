@@ -926,6 +926,57 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         );
       }
 
+    // Level 19, Who is further along? (pre-K): two frogs on the line; the nearer frog twice (its trip replayed, then the
+    // glow on the further pad), then the answers, each replayed from 0.
+    if ((!only || only === 'hop') && (process.env.HOP_LEVELS?.split(',').map(Number) ?? [19]).includes(19)) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('frog-hop', 19);
+      await page.waitForFunction(() => !neo.scene.game.busy, null, { timeout: 20000 });
+      await page.waitForTimeout(150);
+      assert.equal(await page.evaluate(() => neo.scene.instruction?.id), 'hop.further');
+      await page.evaluate(() => {
+        const g = neo.scene.game;
+        window.furtherSaid = [];
+        const say = g.ctx.say.bind(g.ctx);
+        g.ctx.say = (id, vars) => (window.furtherSaid.push([String(id), vars?.m ?? vars?.n]), say(id, vars));
+      });
+      const tapPad = async (n) => {
+        await page.evaluate((n) => kit.tapOn(neo.scene.game.pads.find((p) => p.n === n)), n);
+        await page.waitForTimeout(250);
+        await page.waitForFunction(() => !neo.scene.game.busy || neo.scene.finished, null, {
+          timeout: 30000,
+        });
+      };
+      const q = await page.evaluate(() => {
+        const { start, target } = neo.scene.game.q;
+        return { start, target };
+      });
+      assert.deepEqual(q, { start: 3, target: 7 }, 'the first question is 3 and 7');
+      await tapPad(q.start);
+      const said = await page.evaluate(() => furtherSaid.map(([id, v]) => `${id}:${v}`));
+      assert.ok(said.includes(`hop.wrong.further:${q.start}`), said.join(' '));
+      await tapPad(q.start);
+      assert.equal(
+        await page.evaluate(() => neo.scene.game.glowing?.n),
+        q.target,
+        'two misses glow the further pad',
+      );
+      await screenshot('frog-hop-19-phone-hint');
+      await page.evaluate(() => (window.furtherSaid = []));
+      await tapPad(q.target);
+      const counted = await page.evaluate(() =>
+        furtherSaid.filter(([id]) => id === 'count').map(([, n]) => n),
+      );
+      assert.deepEqual(counted, [1, 2, 3, 4, 5, 6, 7], 'both trips are replayed from 0');
+      for (let i = 1; i < 5; i++) await tapPad(await page.evaluate(() => neo.scene.game.q.target));
+      await finished('frog-hop');
+      assert.deepEqual(await score('frog-hop'), [2, 1]);
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Frog Hop 19: two frogs from 3 and 7, the nearer frog named and its trip replayed, two misses glow the further pad, the right tap replays both trips, 2 misses 1 hint saved, phone screenshot',
+      );
+    }
+
     // Level 18, Which pad lost its number? (pre-K): a leaf hides one numeral; a wrong card already on the run, a second for
     // the lifted leaf and the glowing card, then the answers.
     if ((!only || only === 'hop') && (process.env.HOP_LEVELS?.split(',').map(Number) ?? [18]).includes(18)) {

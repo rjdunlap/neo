@@ -551,6 +551,10 @@ export const TUMMY_Y = -86;
  * Where the rim's two toys sit, from the middle of the tub's top edge, and their tap circles (in stage units): the duck on the
  * right repeats the instruction, the second toy on the left squeaks and says its name. Each circle is over 100 units across.
  */
+/** The tub's rim, this far down the view (sideways or upright: an upright phone's tall wall just shows more tiles). */
+export const tubTopFor = (vh: number) => vh * 0.66;
+/** The tub's rim is this wide, centred. */
+export const RIM_W = 592;
 export const DUCK_AT = { x: 236, y: -18 };
 export const TOY_AT = { x: -236, y: -18 };
 export const DUCK_HIT = { x: DUCK_AT.x, y: DUCK_AT.y - 30, r: 55 };

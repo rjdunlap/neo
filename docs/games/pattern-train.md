@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/pattern-train; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `pattern-train` · **Land:** Puzzle Peaks · **Ages:** preschool–school · **Challenge:** logic · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `pattern-train` · **Land:** Puzzle Peaks · **Ages:** preschool–school · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** patterns, sequencing, listening
 

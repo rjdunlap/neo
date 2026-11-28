@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/fossil-dig; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `fossil-dig` · **Land:** Tinker Lab · **Ages:** pre-K · **Challenge:** noticing · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `fossil-dig` · **Land:** Tinker Lab · **Ages:** pre-K · **Challenge:** noticing · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** observation, comparing, evidence, recording
 

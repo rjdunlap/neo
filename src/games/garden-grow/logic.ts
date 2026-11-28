@@ -439,3 +439,48 @@ export function makeUnder(rng: Rng, avoid?: UnderAvoid, lastKind?: FlowerKind): 
 
 /** The bed with the longer roots, which is also the taller shoot in this toy garden. */
 export const answerUnder = (r: CompareRound): 'a' | 'b' => (rootDepth(r.a) > rootDepth(r.b) ? 'a' : 'b');
+
+/* Layout ------------------------------------------------------------------------------------------- */
+
+/** A bed's tap box around its centre: a tall one in the row (the flower grows above), a shorter one in the grid. */
+export const ROW_BED = { x: -62, y: -200, w: 124, h: 240 } as const;
+export const GRID_BED = { x: -62, y: -80, w: 124, h: 150 } as const;
+export const PACKET = { w: 120, h: 136 } as const;
+export const CLOUD = { w: 220, h: 140 } as const;
+
+type Pt = { x: number; y: number };
+
+/** Centres for `n` things in a row between `left` and `right`, at most `gap` apart (engine/view.ts `spread`). */
+function row(n: number, left: number, right: number, gap: number): number[] {
+  const step = Math.min(gap, (right - left) / Math.max(1, n));
+  const start = (left + right) / 2 - (step * (n - 1)) / 2;
+  return Array.from({ length: n }, (_, i) => start + i * step);
+}
+
+/**
+ * Where the planting levels put the beds, cloud, sign and seed packets (pure, so a test reads every view). Sideways the six
+ * beds share one row (or a three by two grid). On a phone held upright (768 wide) six beds in a row would be 90 apart, so they
+ * stand in two rows of three, and the grid's columns spread to the screen's width.
+ */
+export function gardenLayout(v: { w: number; h: number }, grid: boolean, packets: number) {
+  const narrow = v.h > v.w && v.w < 900;
+  let beds: Pt[];
+  let cloud: Pt, sign: Pt;
+  if (grid) {
+    const xs = narrow ? row(3, 150, v.w - 40, 200) : row(3, 210, v.w - 210, 220);
+    beds = Array.from({ length: BEDS }, (_, i) => ({ x: xs[i % 3], y: v.h * (i < 3 ? 0.44 : 0.68) }));
+    cloud = { x: v.w - 140, y: 150 };
+    sign = { x: v.w / 2, y: 150 };
+  } else if (narrow) {
+    const xs = row(3, 170, v.w - 60, 200);
+    beds = Array.from({ length: BEDS }, (_, i) => ({ x: xs[i % 3], y: v.h * (i < 3 ? 0.5 : 0.72) }));
+    cloud = { x: v.w / 2 + 60, y: 150 };
+    sign = { x: v.w - 190, y: 300 };
+  } else {
+    beds = row(BEDS, 170, v.w - 60, 140).map((x) => ({ x, y: v.h * 0.7 }));
+    cloud = { x: v.w / 2 + 60, y: 150 };
+    sign = { x: v.w - 190, y: 300 };
+  }
+  const packetsAt = row(packets, 220, v.w - 120, 160).map((x) => ({ x, y: v.h - 75 }));
+  return { beds, cloud, sign, packets: packetsAt };
+}

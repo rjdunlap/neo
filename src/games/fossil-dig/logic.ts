@@ -457,7 +457,9 @@ export function digLayout(v: View, _level: number): DigLayout {
     sqH = portrait ? 200 : 230,
     gap = portrait ? 10 : 16;
   const left = (v.w - (3 * sqW + 2 * gap)) / 2;
-  const flagY = portrait ? 200 : 150;
+  // On a tall phone the dig site, its cards and the magnifier sit lower, a fifth of the way down, rather than crowding the
+  // top and leaving the middle empty above the record card.
+  const flagY = portrait ? Math.max(270, Math.round(v.h * 0.2)) : 150;
   const top = flagY + FLAG / 2 + 10;
   const squares = [0, 1, 2].map((i) => ({ x: left + i * (sqW + gap), y: top, w: sqW, h: sqH }));
   const flags = squares.map((s) => ({ x: s.x + s.w / 2, y: flagY }));
