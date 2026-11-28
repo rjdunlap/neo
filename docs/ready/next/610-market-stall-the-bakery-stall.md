@@ -1,1 +1,3 @@
 **`market-stall`, the bakery stall** (shared-art tier): build its section of the [definition](../../definitions/market-stall-sell-and-bakery.md#the-bakery-stall-a-skin-every-level): a fourth stall skin (orange awning, dog keeper) with four code-drawn props in `src/art/props.ts` (loaf, bun, cupcake, cookie); the sticker snapshot unchanged; fixes "A orange" / "and a orange" on the pair levels with an article chosen for both `{a}` and `{b}`, tested. [Dive slice 12](../../deep-dives/market-stall.md#build-slices-in-order).
+
+Claimed 2026-11-28 on `claude/market-stall-bakery` (expected files: `src/art/props.ts`, `src/games/market-stall/{index,logic,logic.test}.ts`, `src/games/monster-munch/art.ts`, `docs/games/market-stall.md`).
