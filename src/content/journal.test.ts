@@ -22,7 +22,7 @@ import { SCRIPT } from './voice-script';
 import { JOURNAL_MIXES, RECIPES as BOWL_RECIPES } from '../games/rainbow-fingers/logic';
 
 describe('the entries', () => {
-  it('covers every promised observation from all eight source games, and no others', () => {
+  it('covers every promised observation from every source game, and no others', () => {
     expect(
       entriesOf('sink-float')
         .map((e) => e.key)
