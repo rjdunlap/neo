@@ -37,6 +37,12 @@ The `ducklesson.*` lines use device speech until they are rendered: add `duckles
 - Rhyme Time 9, 1 and 2, where preschool, pre-K and school start (same sound at the end).
 - Opposites 1 (show a flip) and 3 (the other way round); a miss turns the wrong card to its own opposite.
 - Pattern Train 1 and 3 (read the train, find the part that repeats).
+- Inchworm 1 (worms laid end to end, no gaps or overlaps).
+- Lasso Loops 3 (loop fives, count jars by fives, then count on).
+- Picture Graph 1 (one block for each critter, so the taller bar has more).
+- Size Parade 17, 5 and 7 (line up by taking the littlest one left).
+- Monster Munch 3 (one for each) and 7 (share round and round).
+- Clock Tower 3 (half past is half a turn, and the short hand goes halfway).
 - Skipped: Word Monsters (its letter sounds are device speech nobody has checked, so a lesson would claim a phonics skill), Letter Trails (its firefly and hint already show each stroke).
 
 A game whose bands start on different levels can open its lesson only where the player's band starts (Rhyme Time's and Pattern Train's `opensBand`).
