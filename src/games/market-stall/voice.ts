@@ -2,7 +2,7 @@
 export const VOICE = {
   'game.market-stall': ['Market stall!'],
   'shop.pay': ['The {fruit} costs {n}. Tap coins onto the counter, then ring the bell!'],
-  'shop.pair': ['A {a} for {n} and a {b} for {m}. How much for both? Pay, then ring the bell!'],
+  'shop.pair': ['{art1} {a} for {n} and {art2} {b} for {m}. How much for both? Pay, then ring the bell!'],
   'shop.change': [
     'You keep the stall! The {fruit} costs {n}, and they paid 10. Count up from {n} to 10 as you give the change, then ring the bell.',
   ],

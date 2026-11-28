@@ -82,6 +82,10 @@ const COLOR: Record<Kind, ColorName> = {
   flower: 'pink',
   beachball: 'red',
   shell: 'pink',
+  loaf: 'orange',
+  bun: 'yellow',
+  cupcake: 'pink',
+  cookie: 'orange',
 };
 /** Each mood's sky and hills; the picnic adds a blanket under the basket and the sunset a low half sun. */
 const MOOD_SKY: Record<Mood, BackdropStyle> = {

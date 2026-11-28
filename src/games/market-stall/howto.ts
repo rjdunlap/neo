@@ -67,7 +67,9 @@ export const HOW_TO: GameHowTo = {
     },
   ],
   note: [
-    { text: 'The stall sells fruit, flowers or balloons; the shell coins work the same at each stall.' },
+    {
+      text: 'The stall sells fruit, flowers, balloons or baked treats; the shell coins work the same at each stall.',
+    },
     {
       to: 2,
       text: 'Each coin shows its worth as dots, like the dots on the price tag. Tap a coin on the mat to put it back. Two misses show a payment; help counts once per order.',
