@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/egg-catch; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `egg-catch` · **Land:** Barnyard · **Ages:** lap–school · **Challenge:** hands · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `egg-catch` · **Land:** Barnyard · **Ages:** lap–school · **Challenge:** hands · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** tracking, hand-eye, colors, prediction
 

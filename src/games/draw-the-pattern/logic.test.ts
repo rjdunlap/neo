@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
-import { computeView } from '../../engine/view';
+import { computeView, NO_INSETS } from '../../engine/view';
+import { UPRIGHT_VIEWS } from '../upright-check';
 import { advanceTrace, traceWaypoints, type Point } from '../../learning/tracing/strokes';
 import { offTrail } from '../../learning/tracing/feedback';
 import {
@@ -53,6 +54,9 @@ const VIEWS = {
   portrait: computeView(768, 1024),
   phone: computeView(844, 390),
   notch: computeView(844, 390, { top: 0, right: 47, bottom: 21, left: 47 }),
+  // Held upright (chunk 31, docs/definitions/phone-portrait.md): the phone views and a short one.
+  ...Object.fromEntries(Object.entries(UPRIGHT_VIEWS).map(([k, v]) => [`upright ${k}`, v])),
+  'upright short': computeView(375, 601, NO_INSETS, true),
 };
 const SEEDS = Array.from({ length: 40 }, (_, i) => i * 7919 + 3);
 const overlaps = (a: Rect, b: Rect) =>

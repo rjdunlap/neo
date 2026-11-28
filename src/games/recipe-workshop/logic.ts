@@ -364,10 +364,16 @@ export const PET_CORNER = 240;
 const GAP = 40;
 
 /** Every target for the level, centred in the view; null rather than shrink a target. */
-export function workshopLayout(v: { w: number; h: number }, level: number): WorkshopLayout | null {
+export function workshopLayout(
+  v: { w: number; h: number; upright?: true },
+  level: number,
+): WorkshopLayout | null {
   const lv = planFor(level).id,
     cx = v.w / 2,
-    oy = Math.max(0, Math.min(300, (v.h - 768) / 2));
+    oy = v.upright
+      ? // Upright the workshop stacks taller (about 800): centred, its bottom row kept above the guide's corner.
+        Math.max(0, Math.min(400, (v.h - 820) / 2, v.h - 1040))
+      : Math.max(0, Math.min(300, (v.h - 768) / 2));
   const row = (sizes: number[], y: number): Box[] => {
     const total = sizes.reduce((a, b) => a + b, 0) + GAP * (sizes.length - 1);
     let x = cx - total / 2;
@@ -378,7 +384,54 @@ export function workshopLayout(v: { w: number; h: number }, level: number): Work
     });
   };
   let L: WorkshopLayout;
-  if (lv < 3) {
+  if (v.upright && lv < 3) {
+    // A phone held upright (768 wide): Undo, the spoon and Serve in a row under the bowl instead of beside it.
+    const card = lv === 2 ? { x: cx - 160, y: oy + 20, w: 320, h: 140 } : null;
+    const pots = row([130, 130], oy + 190);
+    const bowl = { x: cx - 150, y: oy + 400, w: 300, h: 200 };
+    const under = row(lv === 2 ? [110, 140, 130] : [140, 130], bowl.y + bowl.h + 40);
+    const undo = lv === 2 ? under[0] : null;
+    const [spoon, serve] = under.slice(lv === 2 ? 1 : 0);
+    L = {
+      card,
+      bubbles: [],
+      pots,
+      toppers: [],
+      bowls: [bowl],
+      spoon,
+      undo,
+      serves: [serve],
+      friends: [{ x: bowl.x + 70, y: bowl.y + bowl.h * 0.42 + 10 }],
+    };
+  } else if (v.upright) {
+    // Upright: each bowl's request bubble moves from beside the card to over its bowl, and the bowls come down to make room.
+    const card = { x: cx - 140, y: oy + 20, w: 280, h: 140 };
+    const items = row([130, 130, 110, 110], oy + 190);
+    const bowlW = 230,
+      bowlH = 160,
+      apart = 65 + GAP + bowlW / 2;
+    const bowls = [-1, 1].map((d) => ({ x: cx + d * apart - bowlW / 2, y: oy + 480, w: bowlW, h: bowlH }));
+    const spoon = { x: cx - 65, y: oy + 495, w: 130, h: 130 };
+    const bubbles = bowls.map((b) => ({ x: b.x + b.w / 2 - 55, y: oy + 350, w: 110, h: 110 }));
+    const undo = { x: cx - 55, y: spoon.y + spoon.h + 30, w: 110, h: 110 };
+    const serves = bowls.map((b, i) => ({
+      x: i === 0 ? b.x + b.w - 120 : b.x,
+      y: b.y + b.h + 30,
+      w: 120,
+      h: 120,
+    }));
+    L = {
+      card,
+      bubbles,
+      pots: items.slice(0, 2),
+      toppers: items.slice(2),
+      bowls,
+      spoon,
+      undo,
+      serves,
+      friends: bowls.map((b) => ({ x: b.x + b.w / 2, y: b.y + b.h * 0.42 + 10 })),
+    };
+  } else if (lv < 3) {
     const card = lv === 2 ? { x: cx - 160, y: oy + 20, w: 320, h: 140 } : null;
     const pots = row([130, 130], oy + 190);
     const bowl = { x: cx - 150, y: oy + 400, w: 300, h: 200 };

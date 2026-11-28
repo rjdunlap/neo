@@ -656,3 +656,79 @@ export const popcount = (m: number) => {
   for (; m; m &= m - 1) n++;
   return n;
 };
+
+/* Where the board stands, sideways and upright (chunk 31, docs/definitions/phone-portrait.md) --------------------------- */
+
+/** The space between dots at full size (a dot catches a finger within 0.45 of it). */
+export const GAP = 108;
+/** Two colors: the sign's width at the right of the board. */
+export const SIGN_W = 210;
+/** Pattern, make ten and the garden: the room the sign takes beside or above the board. */
+export const PAT_ROOM = 150;
+/** Clear the garden: the Undo button, and the lines card's height at the right and its width above the board. */
+export const UNDO_W = 136;
+export const UNDO_H = 100;
+export const CARD_H = 140;
+export const CARD_ABOVE_W = 200;
+
+export interface DotLayout {
+  /** The board's scale and where its top-left dot sits. */
+  fit: number;
+  board: { x: number; y: number };
+  /** Pattern, make ten and the garden: whether the sign stands above the board (on a tall view) rather than at its right. */
+  pattern: boolean;
+  above: boolean;
+  sign: { x: number; y: number };
+  /** Clear the garden: Undo's centre. */
+  undo: { x: number; y: number };
+}
+
+/**
+ * The board, its sign and Undo on a `w` × `h` view. Sideways the board keeps clear of the Home and help column by its
+ * left edge (190). Upright (768 wide) the column only reaches 210 down, so the board runs the whole width under it and
+ * above the guide corner, centred with its sign in the tall screen, and its dots grow from about 84 units apart to over
+ * 100.
+ */
+export function dotLayout(plan: DotPlan, w: number, h: number, upright = false): DotLayout {
+  const bw = (plan.cols - 1) * GAP;
+  const bh = (plan.rows - 1) * GAP;
+  // The small buddy board grows so each dot's catch area stays well over 100 units for a toddler.
+  const grow = plan.mode === 'buddy' || plan.mode === 'big' ? 1.4 : 1;
+  // Two colors: the sign stands at the right, and the board centers in the room left of it. Pattern: the sign goes along
+  // the long side, above the board in an upright view and at its right otherwise.
+  const pattern = plan.mode === 'pattern' || plan.mode === 'ten' || plan.mode === 'garden';
+  const above = pattern && h > w;
+  const side = plan.mode === 'two' ? SIGN_W : pattern && !above ? PAT_ROOM : 0;
+  const top = above ? PAT_ROOM : 0;
+  let fit: number;
+  let board: { x: number; y: number };
+  if (upright) {
+    // Two colors' sign takes 210 at the right: the board then runs nearer the edges so its dots stay over 100 apart.
+    const room = side
+      ? { x0: 12, x1: w - side - 14, y0: 220, y1: h - 190 }
+      : { x0: 24, x1: w - 24, y0: 220, y1: h - 190 };
+    fit = Math.min(grow, (room.x1 - room.x0) / (bw + GAP), (room.y1 - room.y0 - top) / (bh + GAP));
+    const tall = top + (bh + GAP) * fit;
+    board = {
+      x: room.x0 + (room.x1 - room.x0 - (bw + GAP) * fit) / 2 + (GAP * fit) / 2,
+      y: room.y0 + Math.max(0, (room.y1 - room.y0 - tall) / 2) + top + (GAP * fit) / 2,
+    };
+  } else {
+    const s = Math.min(grow, (h - 150) / (bh + GAP), (w - 260) / (bw + GAP));
+    fit = Math.min(s, (w - 260 - side) / (bw + GAP), (h - 150 - top) / (bh + GAP));
+    board = {
+      x: Math.max(190 + (GAP * fit) / 2, (w - side - bw * fit) / 2),
+      y: (h - bh * fit + top) / 2 + 20,
+    };
+  }
+  const middle = upright ? board.y + (bh * fit) / 2 : h / 2 + 20;
+  const sign = above
+    ? { x: board.x + (bw * fit) / 2, y: board.y - (GAP * fit) / 2 - PAT_ROOM / 2 }
+    : { x: w - (pattern ? PAT_ROOM : SIGN_W) / 2 - 10, y: middle };
+  // Clear the garden: Undo stands beside the lines card above the board, or under it at the right.
+  const undo = {
+    x: sign.x + (above ? (CARD_ABOVE_W + 12) / 2 : 0),
+    y: sign.y + (above ? 0 : (CARD_H + 12) / 2),
+  };
+  return { fit, board, pattern, above, sign, undo };
+}

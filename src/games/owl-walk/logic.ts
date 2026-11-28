@@ -499,3 +499,61 @@ export function judgeCheck(
   if (chosen === proposed) return { right: false, result: 'trusted-wrong' };
   return { right: false, result: best.includes(proposed) ? 'spoiled' : 'other-wrong' };
 }
+
+/* Upright (chunk 31, docs/definitions/phone-portrait.md) ------------------------------------------------------------- */
+
+/** The rows' height apart upright, more than either stone reach twice over (180 for the fat stepping stones). */
+export const UPRIGHT_ROW = 190;
+
+export interface OwlLayout {
+  stones: { x: number; y: number }[];
+  /** The middle of the nest basket (what a tap there means); the basket's art stands 120 below it. */
+  nestPoint: { x: number; y: number };
+  /** The card row along the top: the grown-up's seat, the deck, the card just shown, the green go button and level 7's pair. */
+  seat: { x: number; y: number };
+  deck: { x: number; y: number };
+  shown: { x: number; y: number };
+  go: { x: number; y: number };
+  pairRow: { x: number; y: number };
+}
+
+/**
+ * Where everything stands for `n` stones on a `w` × `h` view. Sideways: two rows (`stoneLayout`). Upright (768 wide) two
+ * rows would put 16 stones 41 apart, so the path snakes up in two or four rows of at most four (122 apart, 184 for the
+ * five stepping stones), always ending at the right where the nest waits beside and a little above it, and the whole path sits in the
+ * middle of a tall screen. The card row moves right so the grown-up's seat clears Home and help.
+ */
+export function owlLayout(n: number, w: number, h: number, upright = false): OwlLayout {
+  if (!upright)
+    return {
+      stones: stoneLayout(n, w, h),
+      nestPoint: nestPointIn(w, h),
+      seat: { x: Math.max(80, w * 0.36 - 190), y: 125 },
+      deck: { x: w * 0.36, y: 125 },
+      shown: { x: w * 0.36 + 150, y: 125 },
+      go: { x: w * 0.3 + 380, y: 135 },
+      pairRow: { x: w * 0.3, y: 125 },
+    };
+  const rows = n <= 8 ? 2 : 4;
+  const perRow = Math.ceil(n / rows);
+  // The right-hand column above the path's end is the nest's.
+  const left = 140;
+  const right = w - 260;
+  const step = (right - left) / Math.max(1, perRow - 1);
+  const bottom = Math.min(h - 270, Math.round((h + (rows - 1) * UPRIGHT_ROW) / 2 + 120));
+  const stones = Array.from({ length: n }, (_, i) => {
+    const row = Math.floor(i / perRow);
+    const k = i % perRow;
+    // Even rows walk right to left (the first from the woods at the bottom right), odd rows left to right.
+    return { x: row % 2 ? left + k * step : right - k * step, y: bottom - row * UPRIGHT_ROW };
+  });
+  return {
+    stones,
+    nestPoint: { x: w - 95, y: bottom - (rows - 1) * UPRIGHT_ROW - 60 },
+    seat: { x: 180, y: 125 },
+    deck: { x: 340, y: 125 },
+    shown: { x: 500, y: 125 },
+    go: { x: 660, y: 135 },
+    pairRow: { x: w * 0.3, y: 125 },
+  };
+}

@@ -4,7 +4,7 @@ import { cream, ink, RAINBOW, shadow, swatch, wood, type ColorName } from '../..
 import { sfx } from '../../audio/sfx';
 import { onTap, palmOnGlass } from '../../engine/input';
 import { ease } from '../../engine/tween';
-import { spread, type View } from '../../engine/view';
+import type { View } from '../../engine/view';
 import { RoundButton } from '../../ui/buttons';
 import { arrowIcon } from '../../ui/icons';
 import { demoLoop, nearestGroup, type Point } from '../lasso-loops/logic';
@@ -23,7 +23,6 @@ import {
   halfTurns,
   judgeLoop,
   meadow,
-  MEADOW,
   pourNeeded,
   releaseCup,
   startCrank,
@@ -32,6 +31,10 @@ import {
   thirdBand,
   type CrankState,
   type CupsState,
+  thirdPlaces,
+  JUG_HIT,
+  CUP_HIT,
+  TRAY_HIT,
 } from './third-logic';
 
 const stroke = (color: number = ink, width = 6) => ({
@@ -158,9 +161,9 @@ export class ThirdShow implements Game {
     this.jug.addChild(this.jugArt);
     this.cup.addChild(this.cupArt);
     this.tray.addChild(this.trayArt);
-    this.jug.hitArea = new Rectangle(-100, -110, 200, 220);
-    this.cup.hitArea = new Rectangle(-85, -220, 170, 240);
-    this.tray.hitArea = new Rectangle(-140, -40, 280, 100);
+    this.jug.hitArea = new Rectangle(JUG_HIT.dx, JUG_HIT.dy, JUG_HIT.w, JUG_HIT.h);
+    this.cup.hitArea = new Rectangle(CUP_HIT.dx, CUP_HIT.dy, CUP_HIT.w, CUP_HIT.h);
+    this.tray.hitArea = new Rectangle(TRAY_HIT.dx, TRAY_HIT.dy, TRAY_HIT.w, TRAY_HIT.h);
     onTap(this.jug, (e) => this.tip(e), { cooldown: 0 });
     onTap(this.cup, () => {
       if (this.waiting || this.pouring !== null || this.cups.cup <= 0) return;
@@ -751,7 +754,8 @@ export class ThirdShow implements Game {
 
   resize(v: View) {
     this.view = v;
-    this.next.position.set(v.w - 80, v.h - 80);
+    const P = thirdPlaces(v.w, v.h);
+    this.next.position.copyFrom(P.next);
     this.next.visible = this.waiting && !this.finished && (this.step !== 0 || this.popped);
     if (this.finished) return;
     const night = this.step === 2;
@@ -766,24 +770,22 @@ export class ThirdShow implements Game {
         .rect(v.w - 110, 0, 110, v.h)
         .fill(swatch.purple.light);
     if (this.step === 0) {
-      this.box.position.set(v.w * 0.38, v.h * 0.48);
-      this.handle.position.set(this.box.x + 215, this.box.y);
+      this.box.position.copyFrom(P.box);
+      this.handle.position.copyFrom(P.handle);
       this.drawCrank();
     } else if (this.step === 1) {
       const middle = v.h * 0.56;
-      this.jug.position.set(v.w * 0.29, middle - 20);
-      this.cup.position.set(v.w * 0.67, middle + 115);
-      this.tray.position.set(v.w * 0.67, middle + 200);
+      this.jug.position.copyFrom(P.jug);
+      this.cup.position.copyFrom(P.cup);
+      this.tray.position.copyFrom(P.tray);
       this.bg.roundRect(170, middle + 245, v.w - 210, 24, 12).fill(wood.fill);
-      const xs = spread(3, 180, v.w - 180, 200);
-      this.friends.forEach((f, i) => f.position.set(xs[i], middle - 300));
-      this.served.forEach((m, i) => m.position.set(xs[i] + 70, middle - 255));
+      this.friends.forEach((f, i) => f.position.copyFrom(P.friends[i]));
+      this.served.forEach((m, i) => m.position.set(P.friends[i].x + 70, middle - 255));
       this.drawCups();
     } else {
-      const ox = (v.w - MEADOW.w) / 2;
-      const oy = Math.max(100, v.h * 0.42 - MEADOW.h / 2 - 40);
+      const { x: ox, y: oy } = P.meadow;
       this.sky.hitArea = new Rectangle(0, 0, v.w, v.h);
-      this.jar.position.set(v.w * 0.55, v.h - 150);
+      this.jar.position.copyFrom(P.jar);
       this.flies.forEach((f, i) => {
         if (!f.caught) f.position.set(ox + this.spots[i].x, oy + this.spots[i].y);
       });

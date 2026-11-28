@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/draw-the-pattern; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `draw-the-pattern` · **Land:** Painted Canyon · **Ages:** lap–school · **Challenge:** hands · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `draw-the-pattern` · **Land:** Painted Canyon · **Ages:** lap–school · **Challenge:** hands · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** fine-motor, writing, patterns
 

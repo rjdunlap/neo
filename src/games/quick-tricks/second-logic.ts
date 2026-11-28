@@ -1,5 +1,6 @@
 import type { CritterName } from '../../art/critter';
 import type { Rng } from '../../engine/random';
+import { spread } from '../../engine/view';
 export type ParcelShape = 'rectangle' | 'triangle' | 'corner';
 export interface EncorePlan {
   shape: ParcelShape;
@@ -80,4 +81,42 @@ export function encoreMove(plan: EncorePlan, round: { turn: number }, s: EncoreS
   }
   if (s.berries < plan.total) return { do: 'berry' };
   return s.berries > plan.total ? { do: 'undo' } : { do: 'submit' };
+}
+
+/* Where things stand (also upright, chunk 31, docs/definitions/phone-portrait.md) ------------------------------------- */
+
+interface P {
+  x: number;
+  y: number;
+}
+export interface SecondPlaces {
+  next: P;
+  submit: P;
+  turn: P;
+  undo: P;
+  berry: P;
+  /** The parcel's mailbox slot (the parcel's drop target) and where the parcel waits. */
+  target: P;
+  parcel: P;
+  /** The friends' seats (the bowl's drop targets) and where the bowl waits. */
+  seats: P[];
+  bowl: P;
+  berryPicture: P;
+}
+
+/** The second show's places on a `w` × `h` view, sideways or upright: fractions of the view, so a tall one just spreads them. */
+export function secondPlaces(w: number, h: number, seats: number): SecondPlaces {
+  const xs = spread(seats, 130, w - 130, 190);
+  return {
+    next: { x: w - 80, y: h - 80 },
+    submit: { x: w - 80, y: 80 },
+    turn: { x: w * 0.3, y: h - 100 },
+    undo: { x: w * 0.65, y: h - 100 },
+    berry: { x: w * 0.4, y: h - 100 },
+    target: { x: w * 0.68, y: h * 0.45 },
+    parcel: { x: w * 0.3, y: h * 0.45 },
+    seats: xs.map((x) => ({ x, y: h * 0.45 })),
+    bowl: { x: w / 2, y: h - 100 },
+    berryPicture: { x: w / 2, y: h * 0.45 },
+  };
 }

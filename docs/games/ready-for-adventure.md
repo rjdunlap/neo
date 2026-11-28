@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/ready-for-adventure; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `ready-for-adventure` · **Land:** Barnyard · **Ages:** toddler–school · **Challenge:** logic · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `ready-for-adventure` · **Land:** Barnyard · **Ages:** toddler–school · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** planning, sequencing, prerequisites, everyday-life, revision
 

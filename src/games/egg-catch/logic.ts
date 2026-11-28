@@ -493,11 +493,16 @@ export function sorterHint(
 /* Layout shared with the scene, so the far barn can stay clear of it ----------------------------- */
 
 /** Where the four lanes sit across the view: the lane game's tap columns start at 150, the catching lanes leave room for the hens. */
-export const laneXs = (mode: EggMode, w: number): number[] =>
-  mode === 'lane' ? spread(LANES, 150, w - 40, 220) : spread(LANES, 230, w - 110, 190);
+export const laneXs = (mode: EggMode, w: number, upright = false): number[] =>
+  mode === 'lane'
+    ? spread(LANES, 150, w - 40, 220)
+    : // Upright the 768-wide view has no room for the far barn's strip: the hens spread over the whole shelf instead.
+      upright
+      ? spread(LANES, 130, w - 20, 190)
+      : spread(LANES, 230, w - 110, 190);
 
 /** The routing levels' run: the chute's centre line, and the exits' (and bins') offsets from it. */
-export const routeCx = (w: number) => w / 2 + 40;
+export const routeCx = (w: number, upright = false) => (upright ? w / 2 : w / 2 + 40);
 export const exitOffsets = (singleGate: boolean): number[] =>
   singleGate ? [-190, 190] : [-285, -95, 95, 285];
 
@@ -517,15 +522,108 @@ export function farBarnAt(
   plan: EggPlan,
   w: number,
   h: number,
+  upright = false,
 ): { x: number; base: number; height: number } | null {
   const routing =
     plan.mode !== 'tap' && plan.mode !== 'lane' && plan.mode !== 'catch' && plan.mode !== 'brown';
   const clear = routing
-    ? routeCx(w) + exitOffsets(!!plan.singleGate)[0] - CHUTE_HALF
-    : Math.min(laneXs(plan.mode, w)[0] - PILE_HALF, plan.mode === 'lane' ? LANE_TOUCH_LEFT : Infinity);
+    ? routeCx(w, upright) + exitOffsets(!!plan.singleGate)[0] - CHUTE_HALF
+    : Math.min(
+        laneXs(plan.mode, w, upright)[0] - PILE_HALF,
+        plan.mode === 'lane' ? LANE_TOUCH_LEFT : Infinity,
+      );
   const left = 12,
     right = clear - 10;
   const height = Math.min(80, Math.floor((right - left - 8) / BARN_ASPECT));
   if (height < 60) return null;
   return { x: (left + right) / 2, base: h * HORIZON, height };
+}
+
+/* Where things stand, sideways and upright (chunk 31, docs/definitions/phone-portrait.md) ------------------------------ */
+
+export interface Pt {
+  x: number;
+  y: number;
+}
+
+/** A routing board: the chute's entry, its gates, where each exit leaves the board and where each bin waits. */
+export interface RouteGeo {
+  entry: Pt;
+  gate: Pt[];
+  exit: Pt[];
+  bin: Pt[];
+}
+
+/** The hit radius of a gate and of the level 13 sorting gate, the green arrow's, and a predict bin's tap box (centred on the bin). */
+export const GATE_HIT = 80;
+export const GO_RADIUS = 55;
+export const BIN_HIT = { w: 160, h: 140 };
+
+export interface EggLayout {
+  /** Where the hens stand on their shelf (their feet), and where a laid egg starts falling. */
+  shelfY: number;
+  eggTop: number;
+  /** The ground line: the basket rides at `floor - 50`, the hay piles sit at `floor + 20`. */
+  floor: number;
+  /** The routing levels' board (also on the catching levels, unused there). */
+  route: RouteGeo;
+  /** The top of the routing board: the hen stands at `top - 60`, a pair's second hen at `top + 65`. */
+  top: number;
+  go: Pt;
+  /** Level 13: the sorting gate's peg beside the entry. */
+  peg: Pt;
+  /** The hens' lanes, and on the tap levels the radius of a hen's tap circle (centred `HEN_HIT_UP` above her feet). */
+  lanes: number[];
+  henHit: number;
+}
+
+/** A hen's tap circle sits this far above her feet (her body, at the shelf hens' scale). */
+export const HEN_HIT_UP = 50;
+
+/**
+ * The scene's places for a plan on a `w` × `h` view. Sideways the hens stand at the top and the ground is the bottom
+ * edge. Upright (768 wide and 1,200 to 1,700 tall) the ground rises clear of the guide corner and the hens come down
+ * with it so an egg's fall stays about as long as sideways, and a routing board sits in the middle of the screen,
+ * with its bins on the grass above the guide corner and its green arrow beside the hen, instead of at the top.
+ */
+export function eggLayout(plan: EggPlan, w: number, h: number, upright = false): EggLayout {
+  const floor = upright ? h - 230 : h - 70;
+  const lanes = laneXs(plan.mode, w, upright);
+  const shelfY = upright ? Math.max(152, floor - 880) : 152;
+  const cx = routeCx(w, upright);
+  const single = !!plan.singleGate;
+  // The board runs from the hen's shelf (top - 60) to the bins' hay (bin + 60): about 700 tall upright.
+  // Upright the bins stand on the grass just under the horizon, and the board hangs up from them.
+  const binY = upright ? Math.min(h - 230, Math.round(h * HORIZON) + 60) : h - 90;
+  const top = upright ? Math.max(260, binY - 580) : 210;
+  const route: RouteGeo = single
+    ? {
+        entry: { x: cx, y: top },
+        gate: [{ x: cx, y: top + 120 }],
+        exit: exitOffsets(true).map((dx) => ({ x: cx + dx, y: top + 280 })),
+        bin: exitOffsets(true).map((dx) => ({ x: cx + dx, y: binY })),
+      }
+    : {
+        entry: { x: cx, y: top },
+        gate: [
+          { x: cx, y: top + 90 },
+          { x: cx - 190, y: top + 220 },
+          { x: cx + 190, y: top + 220 },
+        ],
+        exit: exitOffsets(false).map((dx) => ({ x: cx + dx, y: top + 350 })),
+        bin: exitOffsets(false).map((dx) => ({ x: cx + dx, y: binY })),
+      };
+  return {
+    shelfY,
+    eggTop: shelfY + 48,
+    floor,
+    route,
+    top,
+    go: upright ? { x: w - 95, y: top - 95 } : { x: w - 95, y: 95 },
+    // Clear of Home and help (x 115) by its whole hit radius.
+    peg: { x: Math.max(cx - 250, 115 + GATE_HIT + 5), y: top + 20 },
+    lanes,
+    // 84 (a 200 circle on a hen drawn at 0.42), or half the lanes' pitch so neighbours never share a touch.
+    henHit: Math.min(84, (lanes[1] - lanes[0]) / 2),
+  };
 }

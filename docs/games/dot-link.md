@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/dot-link; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `dot-link` · **Land:** Rainbow Meadow · **Ages:** lap–school · **Challenge:** hands · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `dot-link` · **Land:** Rainbow Meadow · **Ages:** lap–school · **Challenge:** hands · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** colors, fine-motor, counting, planning
 

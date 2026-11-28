@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/bouncy-launch; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `bouncy-launch` · **Land:** Tinker Lab · **Ages:** lap–school · **Challenge:** hands · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `bouncy-launch` · **Land:** Tinker Lab · **Ages:** lap–school · **Challenge:** hands · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** cause-and-effect, measurement, numbers
 
