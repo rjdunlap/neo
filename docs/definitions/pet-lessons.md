@@ -30,6 +30,17 @@ Watch: three ducks swim in ("Look: 3 ducks swimming"), two more come, the pet co
 
 The `ducklesson.*` lines use device speech until they are rendered: add `ducklesson` to `PREFIXES` in `scripts/voice-clips/clips.mjs` and run `render.mjs` on the Mac.
 
+## Built lessons
+
+- Duck Pond 8 (adding makes more; guided for every band so far).
+- Clap the Syllables 2 (one clap per beat) and 5 (say it slowly, clap each part).
+- Rhyme Time 9, 1 and 2, where preschool, pre-K and school start (same sound at the end).
+- Opposites 1 (show a flip) and 3 (the other way round); a miss turns the wrong card to its own opposite.
+- Pattern Train 1 and 3 (read the train, find the part that repeats).
+- Skipped: Word Monsters (its letter sounds are device speech nobody has checked, so a lesson would claim a phonics skill), Letter Trails (its firefly and hint already show each stroke).
+
+A game whose bands start on different levels can open its lesson only where the player's band starts (Rhyme Time's and Pattern Train's `opensBand`).
+
 ## Adding a lesson to a game
 
 1. Pick the level where the idea changes (not every level, and one lesson per idea across the island).
@@ -38,4 +49,4 @@ The `ducklesson.*` lines use device speech until they are rendered: add `duckles
 4. Add a "see why" for that level's misses: show the reason with the pieces, not only the answer.
 5. Test that the lesson's examples fit the level, and play it once on a phone-sized screen.
 
-Next candidates, one per idea: Pet Kitchen (sharing fairly), Seesaw Balance (heavier and lighter), Frog Hop (jumps on a number line), Clap Syllables, Rhyme Time, Sink or Float, Market Stall (paying with coins), Duck Pond level 10 (make ten).
+New lines go under their own `<game>lesson` prefix, outside `PREFIXES`; add the prefixes there when rendering clips.
