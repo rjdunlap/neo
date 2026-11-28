@@ -4,6 +4,8 @@ import { firstLevel, landing, levelsInOrder } from '../../progress/difficulty';
 import { duckPond } from './index';
 import {
   lessonStory,
+  ALONG_LESSON_LEVEL,
+  LESSON_LEVELS,
   COMPARE_FIRST,
   COMPARE_PER_ROW,
   COMPARE_ROWS,
@@ -104,7 +106,14 @@ import { computeView } from '../../engine/view';
 
 describe('Duck Pond', () => {
   it("opens level 8 with the pet's lesson: two small adding stories that fit the level and seat every duck", () => {
-    expect(duckPond.lessons).toEqual([8]);
+    expect(duckPond.lessons).toEqual(LESSON_LEVELS);
+    expect(LESSON_LEVELS).toContain(8);
+    // Count along opens lap's and toddler's counting with the pet's show; level 8 is pre-K's (guided) and school's (explain).
+    const bandsWith = (l: number) =>
+      duckPond.bands.filter((b) => levelsInOrder(duckPond.levels(b)).includes(l));
+    expect(planFor(ALONG_LESSON_LEVEL).mode).toBe('along');
+    expect(bandsWith(ALONG_LESSON_LEVEL)).toEqual(['lap', 'toddler']);
+    expect(bandsWith(8)).toEqual(['prek', 'school']);
     const plan = planFor(8);
     expect(plan.mode).toBe('add');
     for (const [a, b] of [

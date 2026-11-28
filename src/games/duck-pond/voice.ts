@@ -61,6 +61,17 @@ export const VOICE = {
   'ducklesson.yes': ['You counted them all!', 'Yes! You counted every duck!'],
   'ducklesson.you': ['Now you try! When more ducks come, count them all.'],
   'ducklesson.whyStart': ['First, {ducks}. Then {b} more came. Count on!'],
+  'ducklesson.alongWatch': ['Watch me! I tap a duck.'],
+  'ducklesson.alongSplash': ['Splash! In it swims!'],
+  'ducklesson.think': ['Let me think out loud. {ducks} are swimming, and {b} more come.'],
+  'ducklesson.countOn': ['I do not count them all again. I start at {a}, and count on.'],
+  'ducklesson.explainWhy': [
+    '{a} plus {b} is {n}. Counting on from the first group is quicker than counting every duck.',
+  ],
+  'ducklesson.faded': ['Now {a} and {b} more. I start at {a}, and count on.'],
+  'ducklesson.fadedYou': ['You finish it! Tap the last duck and say the number.'],
+  'ducklesson.fadedYes': ['Yes! {a} plus {b} is {n}. You counted on!'],
+  'ducklesson.explainYou': ['Now you! Start with the ducks that were there, and count on.'],
   'ducklesson.whyAway': ['First, {ducks}. Then {b} swam away. Let’s count who is left.'],
   // Level 17, Count the peekers. A prefix outside the rendered clip list, so these stay on device speech (no clip to render).
   'duckpeek.guess': ['Ducks are peeking out! Are there a few, or lots?'],

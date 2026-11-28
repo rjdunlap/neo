@@ -1005,3 +1005,11 @@ export const dotRows = (n: number, gap: number): [number, number][] =>
 
 /** Historical sticker draw, kept apart from round content. */
 export const stickerDucks = (rng: Rng) => rng.int(1, 3);
+
+/**
+ * The levels that open with the pet's lesson (docs/definitions/pet-lessons.md): Count along (1), where lap and toddler
+ * first count ducks and the pet shows one swimming in, and level 8, where counting turns into adding.
+ */
+export const ALONG_LESSON_LEVEL = 1;
+export const ADD_LESSON_LEVEL = 8;
+export const LESSON_LEVELS = [ALONG_LESSON_LEVEL, ADD_LESSON_LEVEL] as const;
