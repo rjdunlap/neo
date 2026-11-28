@@ -29,4 +29,18 @@ export const VOICE = {
   'opp.pair': ['{a} and {b}!'],
   'opp.yay': ['Yes!', 'You got it!', 'That is right!'],
   'opp.done': ['Big hooray, not a small one!'],
+  // The pet's lessons at levels 1 and 3, and see why at levels 3 and 9 (docs/definitions/pet-lessons.md). A prefix outside
+  // the rendered clip list, so these stay on device speech until rendered.
+  'opplesson.show': ['Watch!'],
+  'opplesson.showPair': ['{a}, {b}! Opposites!'],
+  'opplesson.watch': ['Watch me! An opposite is the other way round.'],
+  'opplesson.this': ['This one is {word}.'],
+  'opplesson.flip': ['I turn {word} the other way, and it is {other}!'],
+  'opplesson.pair': ['{word} and {other}. They are opposites!'],
+  'opplesson.together': ["Now let's find one together!"],
+  'opplesson.find': ['This one is {word}. Which one is the other way?'],
+  'opplesson.no': ['That one is {what}. It is not {word} turned the other way.'],
+  'opplesson.nudge': ['Turn {word} the other way. Which one is it?'],
+  'opplesson.you': ['Now you try!'],
+  'opplesson.whyNot': ['{what} goes with {own}, not with {word}.'],
 } satisfies Record<string, string[]>;

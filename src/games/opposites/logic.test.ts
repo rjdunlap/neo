@@ -38,7 +38,43 @@ import {
   TWO_WORDS,
   unParts,
   word,
+  LESSONS,
+  LESSON_ROUNDS,
+  turned,
 } from './logic';
+import { lessonStyle } from '../../app/lesson';
+import { oppositesGame } from './index';
+
+describe("the pet's lessons", () => {
+  const styles = (level: number) =>
+    new Set(
+      oppositesGame.bands
+        .filter((b) => levelsInOrder(oppositesGame.levels(b)).includes(level))
+        .map(lessonStyle),
+    );
+
+  it('show at level 1 (lap, toddler) and guide at level 3 (preschool, pre-K)', () => {
+    expect(oppositesGame.lessons).toEqual(LESSONS);
+    expect(styles(1)).toEqual(new Set(['show']));
+    expect(styles(3)).toEqual(new Set(['guided']));
+    expect(planFor(1).mode).toBe('switch');
+    expect(planFor(3).mode).toBe('opposite');
+  });
+
+  it('use boards built like a level-3 round: one opposite, two pictures from other families', () => {
+    const pool = poolFor(1);
+    expect(pool).toContain(LESSON_ROUNDS.show.ask.concept);
+    for (const r of [LESSON_ROUNDS.watch, LESSON_ROUNDS.together]) {
+      expect(r.cards.filter((c) => opposites(c, r.ask))).toHaveLength(1);
+      const families = r.cards.map((c) => CONCEPTS[c.concept].family);
+      expect(new Set(families).size).toBe(3);
+      for (const c of [r.ask, ...r.cards]) expect(poolFor(3)).toContain(c.concept);
+      expect(r.cards.map(word)).not.toContain(word(r.ask));
+    }
+    expect(word(turned(LESSON_ROUNDS.watch.ask))).toBe('small');
+    expect(turned(turned(LESSON_ROUNDS.together.ask))).toEqual(LESSON_ROUNDS.together.ask);
+  });
+});
 
 describe('Opposites', () => {
   it('level 6 opens lap with one big card: each of the eight lap pairs once, one card per touch', () => {
