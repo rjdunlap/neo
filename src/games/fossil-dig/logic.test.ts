@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
-import { computeView } from '../../engine/view';
+import { computeView, NO_INSETS } from '../../engine/view';
+import { UPRIGHT_VIEWS } from '../upright-check';
 import {
   answer,
   authored,
@@ -59,6 +60,9 @@ const VIEWS = {
   portrait: computeView(768, 1024),
   phone: computeView(844, 390),
   notch: computeView(844, 390, { top: 0, right: 47, bottom: 21, left: 47 }),
+  // Upright on a phone (docs/definitions/phone-portrait.md).
+  ...Object.fromEntries(Object.entries(UPRIGHT_VIEWS).map(([k, v]) => [`upright ${k}`, v])),
+  'upright short': computeView(375, 601, NO_INSETS, true),
 };
 
 const circle = (p: Pt, r: number): Rect => ({ x: p.x - r, y: p.y - r, w: 2 * r, h: 2 * r });

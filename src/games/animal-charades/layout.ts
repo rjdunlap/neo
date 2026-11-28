@@ -12,12 +12,16 @@ export function charadesLayout(v: View) {
     ? Math.max(100, Math.min(190, (v.w - 60 - 2 * gap) / 3))
     : Math.max(100, Math.min(190, (v.w * 0.5 - 40 - 2 * gap) / 3));
   const stage = upright ? Math.min(340, v.w - 40) : 320;
-  const stageC = upright ? { x: v.w / 2, y: 80 + stage / 2 } : { x: v.w * 0.26, y: v.h * 0.4 };
+  const radius = 56;
+  const buttonY = v.h - 100;
+  // Upright, the stage and the cards under it stand a little above the middle of the room over the buttons, so a tall phone
+  // does not leave its lower half empty.
+  const group = stage + 40 + card;
+  const top = upright ? 80 + Math.max(0, (buttonY - radius - 40 - 80 - group) * 0.4) : 0;
+  const stageC = upright ? { x: v.w / 2, y: top + stage / 2 } : { x: v.w * 0.26, y: v.h * 0.4 };
   const cx = upright ? v.w / 2 : v.w * 0.7;
   const cardY = upright ? stageC.y + stage / 2 + 40 + card / 2 : v.h * 0.4;
   const cards = [-1, 0, 1].map((i) => ({ x: cx + i * (card + gap), y: cardY }));
-  const radius = 56;
-  const buttonY = v.h - 100;
   const buttons = [0, 1, 2].map((i) => ({ x: v.w - 110 - i * 160, y: buttonY }));
   const seats = [-1, 1].map((i) => ({ x: v.w / 2 + i * 150, y: v.h * 0.45 }));
   return { upright, card, stage, stageC, cx, cards, cardY, buttons, radius, seats };
