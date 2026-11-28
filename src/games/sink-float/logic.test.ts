@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { SCRIPT, type LineId } from '../../content/voice-script';
 import { levelsInOrder, rangeFor } from '../../progress/difficulty';
+import { lessonStyle } from '../../app/lesson';
+import { sinkFloat } from './index';
 import {
   ALL_PAIRS,
   ALL_SHAPES,
@@ -28,6 +30,9 @@ import {
   saltRoundFor,
   PAIRS,
   pairsFor,
+  GUESS_LESSON,
+  PAIR_LESSON,
+  SINK_LESSONS,
   rightBasket,
   shapesFor,
   SINK_IDS,
@@ -46,6 +51,35 @@ const THING_PLANS = Object.values(SINK_PLANS).filter(
 );
 
 describe('Sink or Float', () => {
+  it("opens levels 3 and 9 with the pet's lesson, on things that behave as it says and never spoil her own guesses", () => {
+    expect(sinkFloat.lessons).toEqual([...SINK_LESSONS]);
+    expect(sinkPlan(3).mode).toBe('guess');
+    expect(sinkPlan(9).mode).toBe('pair');
+    // Level 3 reaches the toddler (show) and preschool (guided) bands; level 9 pre-K (guided) and school (explain).
+    const styles = (level: number) =>
+      (['lap', 'toddler', 'preschool', 'prek', 'school'] as const)
+        .filter((b) => levelsInOrder(rangeFor(SINK_LEVELS, b)).includes(level))
+        .map(lessonStyle);
+    expect(styles(3)).toEqual(['show', 'guided']);
+    expect(styles(9)).toEqual(['guided', 'explain']);
+    // Show drops one floater, then one sinker; the pet guesses the rock sinks and says why the ball floats.
+    expect(GUESS_LESSON.show.map(floats)).toEqual([true, false]);
+    expect(floats(GUESS_LESSON.watch.thing)).toBe(false);
+    expect(floats(GUESS_LESSON.together.thing)).toBe(true);
+    for (const t of [...GUESS_LESSON.show, GUESS_LESSON.watch.thing, GUESS_LESSON.together.thing])
+      expect(THINGS[t].obvious).toBe(true);
+    // Level 9: a sinking stuff, then a floating one, at sizes as far apart as the round's pairs, none of them a round pair.
+    expect(floats(PAIR_LESSON.watch.thing)).toBe(false);
+    expect(floats(PAIR_LESSON.together.thing)).toBe(true);
+    const roundBig = ALL_PAIRS.map((k) => PAIRS[k].big.thing as Thing);
+    for (const p of [PAIR_LESSON.watch, PAIR_LESSON.together]) {
+      expect(roundBig).not.toContain(p.thing);
+      expect(p.big / p.small).toBeGreaterThanOrEqual(1.6);
+    }
+    for (const id of [GUESS_LESSON.watch.line, GUESS_LESSON.together.line, PAIR_LESSON.watch.line])
+      expect(SCRIPT[id]?.length).toBeGreaterThan(0);
+  });
+
   it('always mixes floaters and sinkers, with surprises only where the level asks for them', () => {
     for (const plan of THING_PLANS) {
       for (let seed = 1; seed <= 300; seed++) {

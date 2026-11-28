@@ -15,7 +15,7 @@ export const HOW_TO: GameHowTo = {
     { from: 6, to: 7, text: 'A number matches the card with that many dots.' },
     { from: 8, to: 8, text: 'A match needs the same shape and the same color.' },
     { from: 9, to: 9, text: 'A capital letter matches its small letter.' },
-    { from: 10, to: 10, text: 'A number word matches the numeral that names it.' },
+    { from: 10, to: 10, text: 'A number word matches its numeral. Find five pairs in this round.' },
     { from: 11, to: 11, text: 'A picture of equal parts matches the fraction that names the shaded parts.' },
     {
       from: 12,

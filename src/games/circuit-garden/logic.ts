@@ -64,6 +64,43 @@ export const LEVELS: BandLevels = {
 
 export const planFor = (level: number) => PLANS[Math.max(0, Math.min(PLANS.length - 1, level - 1))];
 
+/**
+ * The pet's lesson (docs/definitions/pet-lessons.md) opens level 1, the first level for both bands: a light runs out of the
+ * battery along the wire, through the lantern, and stops at the gap ("no way back"); with the connector in, it runs all
+ * the way round and back, and the lantern lights. `loopPath` is that run in board coordinates (`u` along the board from
+ * battery 0 to lamp 1, `v` across it: the supply side -1, the return side +1), cut at the first empty bridge.
+ */
+export const CIRCUIT_LESSONS = [1] as const;
+
+/** Whether each side's bridge conducts now: a drawn wire, or a bridge with a connector in it. */
+export const joinedOf = (plan: LevelPlan, s: BoardState): Record<SlotId, boolean> => ({
+  supply: s.filled.supply || plan.fixed.includes(SLOT_EDGES.supply),
+  return: s.filled.return || plan.fixed.includes(SLOT_EDGES.return),
+});
+export type LoopPoint = { u: number; v: number };
+
+export function loopPath(
+  joined: Record<SlotId, boolean>,
+  du: number,
+  dv: number,
+): { points: LoopPoint[]; complete: boolean } {
+  const side = (slot: SlotId, sign: -1 | 1, from: 0 | 1): LoopPoint[] => {
+    const near = from === 0 ? 0.5 - du : 0.5 + du;
+    const far = from === 0 ? 0.5 + du : 0.5 - du;
+    const head = [
+      { u: from, v: sign * dv },
+      { u: from, v: sign },
+      { u: near, v: sign },
+    ];
+    if (!joined[slot]) return head;
+    return [...head, { u: far, v: sign }, { u: 1 - from, v: sign }, { u: 1 - from, v: sign * dv }];
+  };
+  const out = side('supply', -1, 0);
+  if (!joined.supply) return { points: out, complete: false };
+  const back = side('return', 1, 1);
+  return { points: [...out, ...back], complete: joined.return };
+}
+
 /** What can change during a round: which bridges hold a connector, and whether the switch is closed. */
 export interface BoardState {
   filled: Record<SlotId, boolean>;

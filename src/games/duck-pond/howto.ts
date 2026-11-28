@@ -71,6 +71,11 @@ export const HOW_TO: GameHowTo = {
       to: 19,
       text: 'Tap each duck to line them up two by two. Tap the picture of two ducks if everyone has a partner, or one duck if a duck is left over.',
     },
+    {
+      from: 20,
+      to: 20,
+      text: 'Some ducks are already under the bridge, unseen. More come with red ribbons (or some swim away), and the sign says how many there are now, such as ? + 2 = 5. Tap the lily pad with how many were here first.',
+    },
   ],
   finish: [
     { from: 19, to: 19, text: 'The ducks take a swim when she finds whether every duck has a partner.' },
@@ -86,6 +91,7 @@ export const HOW_TO: GameHowTo = {
     { from: 6, to: 11, text: 'The round ends when the answer is right.' },
     { from: 14, to: 15, text: 'The round ends when the answer is right.' },
     { from: 17, to: 18, text: 'The round ends when the answer is right.' },
+    { from: 20, to: 20, text: 'The round ends when the answer is right.' },
     { from: 16, to: 16, text: 'The round ends when every way to share the ducks has a card.' },
   ],
   note: [
@@ -93,6 +99,11 @@ export const HOW_TO: GameHowTo = {
       from: 19,
       to: 19,
       text: 'A wrong answer shows the pairs again and highlights a duck left over. After two tries, the right picture glows. In the last two questions the ducks arrive in pairs.',
+    },
+    {
+      from: 20,
+      to: 20,
+      text: 'A wrong pad plays her guess forwards: the sign writes 4 + 3 = 7 and the pet says "We need 8", so she sees why it does not fit. After two tries the right pad glows. The last two stories are about ducks who swam away. After a right answer the ducks who were here first paddle out and the sign shows the whole story.',
     },
     {
       from: 18,

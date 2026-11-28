@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/seesaw-balance; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `seesaw-balance` · **Land:** Tinker Lab · **Ages:** lap–school · **Challenge:** numbers · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `seesaw-balance` · **Land:** Tinker Lab · **Ages:** lap–school · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** comparison, measurement, equality, counting
 
@@ -55,3 +55,5 @@ Level 16 *How much heavier?* (school): two fixed tagged weights (2–6) start ti
 Level 17 *Which way will it tip?* (school): two tagged weights on each tray stay flat on a visible prop. Tap either tray/down arrow or the middle equal sign to predict. The prop releases, the springy seesaw shows the result, and the pet adds both pairs aloud and explains the comparison. Totals are at most eight; each round has left-down, right-down and equal cases in seeded order. All predictions are unscored, including a different outcome. The green Continue arrow waits for the explanation and advances once; the third Continue completes through the ordinary sticker shell. No discovery entry is filed.
 
 **Her guess's echo never holds the blocks (U7 fix batch 24, 2026-11-12).** At level 15 `seesaw.guessed` starts and her blocks go on at once, the sign keeping the guess; `measure-pumpkin` waits for the line or the guide, or stops waiting at her first placed block (the guide still says it).
+
+**The pet's lessons (2026-11-28, [definition](../definitions/pet-lessons.md)).** Level 12 (lap, toddler; show) on the round's own board: the pet touches the empty end, the big friend hops on and the little one goes up ("Down goes the big one. Up goes the little one!"), then the big friend hops back. Levels 3 and 6 use two fixed boards of their own (`lessonRounds` in `logic.ts`, tested: a friend or a parcel of 3, then of 2, with exactly the blocks that level it, so no block tips it too far). Guided (level 3 for preschool and pre-K, level 6 for pre-K): the pet puts blocks on one at a time, counting, until it is level ("Both sides weigh the same", or "The box weighs the same as 3 blocks"), then she drags the blocks on the second board herself; five quiet seconds glow the next block. Explain (level 6, school): the pet thinks aloud (the heavier side goes down; level means the same weight, so the blocks are the box's weight), tags the box 3 and writes `box = 1 + 1 + 1 = 3`; on the second board it puts one block on and she adds the last. A block dropped anywhere but the empty tray goes back to the grass; nothing in a lesson is a miss or a hint. No new see-why: the levels already show tipping and count the blocks after a wrong number. The `seesawlesson.*` lines use device speech until rendered.

@@ -84,6 +84,7 @@ import { CaptionBand, speakerIcon } from '../../ui/caption-band';
 import { captionPlace, captionShows, type CaptionPlace } from '../../ui/caption-layout';
 import { MovePointer } from '../../ui/move-pointer';
 import { RoundGuide } from '../round-guide';
+import { hasLesson, opensWithLesson, TEACH } from '../lesson';
 
 /**
  * Hosts one round of a minigame and owns everything around it:
@@ -109,6 +110,8 @@ export class GameScene extends Scene {
   private helpCard: HowToPanel | null = null;
   /** Guided first play: when to show the round's next move, and the hand that shows it (null for a game with no `showMove`). */
   private guide: { when: RoundGuide; hand: MovePointer } | null = null;
+  /** The pet is out of its corner teaching the level's lesson (`ctx.teach`, `src/app/lesson.ts`). */
+  private teaching = false;
   private tip: Container | null = null;
   private instruction: { id: LineId; vars?: LineVars } | null = null;
   /** The question written out for a reader (TotoLogic P3): `grownup` rounds, and `school` ones with the sound off. */
@@ -354,6 +357,16 @@ export class GameScene extends Scene {
       tw: this.tw,
       particles: this.particles,
       renderer: this.app.renderer,
+      lesson: opensWithLesson({
+        lessons: this.mod.lessons,
+        level: this.level,
+        history: store.data.games[this.mod.id]?.history ?? [],
+        explaining: store.data.settings.howToCards,
+        elsewhere: !!this.story,
+      })
+        ? true
+        : undefined,
+      teach: (on) => this.whileHere(this.teach(on)),
       pet: this.pet,
       companion: makeStar,
       childName: store.data.profile.name,
@@ -412,6 +425,42 @@ export class GameScene extends Scene {
   }
 
   /**
+   * Where the teaching pet stands: bottom left, with its whole drawing (tail and ears too) right of the hear-again
+   * button, so the larger pet never covers it. Measured from the pet as drawn, since species differ in width.
+   */
+  private teachX(): number {
+    const clear = this.place.dx + 62 + 38 + 12;
+    const left = this.pet.getLocalBounds().minX * GUIDE_SCALE * TEACH.grow;
+    return Math.max(this.place.dx + 112 + TEACH.step, clear - left);
+  }
+
+  /**
+   * The pet's lesson (`src/app/lesson.ts`): it walks in from the left, larger than the corner guide, and teaches while the
+   * lesson's lines play (it bobs as it talks, like the guide did); then it walks off again. The guide otherwise stays off
+   * game scenes (Robert, 2026-11-27), so it is here only while it teaches.
+   */
+  private async teach(on: boolean): Promise<void> {
+    if (on === this.teaching) return;
+    this.teaching = on;
+    const pet = this.pet;
+    const off = this.place.dx - 160;
+    if (on) {
+      if (pet.parent !== this.ui) this.ui.addChild(pet);
+      pet.scale.set(GUIDE_SCALE * TEACH.grow);
+      pet.position.set(off, this.place.game.h - 18);
+      pet.visible = true;
+      await this.tw.to(pet, { x: this.teachX() }, { duration: TEACH.seconds, ease: ease.outBack });
+      return;
+    }
+    pet.cheer();
+    await this.tw.to(pet, { x: off }, { duration: TEACH.seconds, ease: ease.inQuad });
+    // A lesson started again while this one walked off keeps the pet on screen.
+    if (this.teaching) return;
+    pet.visible = false;
+    pet.scale.set(GUIDE_SCALE);
+  }
+
+  /**
    * Guided first play (`src/app/round-guide.ts`): a game that can name its next move has it shown on the board on her first
    * round, and when the board has sat untouched. Off with the how-to cards, as both are a grown-up's choice about explaining.
    */
@@ -464,7 +513,7 @@ export class GameScene extends Scene {
     this.caption.layout(place);
     this.stage.x = this.particles.x = place.dx;
     this.game?.resize(place.game);
-    this.pet.position.set(place.dx + 74, place.game.h - 18);
+    this.pet.position.set(this.teaching ? this.teachX() : place.dx + 74, place.game.h - 18);
     this.hearAgain.position.set(place.dx + 62, place.game.h - 62);
     this.home.position.set(place.dx + 62, 62);
     this.help.position.set(place.dx + 62, 172);
@@ -670,6 +719,8 @@ export class GameScene extends Scene {
     const actions: PauseAction[] = [];
     if (labels.restart) actions.push({ label: labels.restart, run: () => game.restart?.() });
     if (labels.hint) actions.push({ label: labels.hint, run: () => game.askForHint?.() });
+    if (game.showLesson && hasLesson(this.mod.lessons, this.level))
+      actions.push({ label: 'Show me how', run: () => game.showLesson?.() });
     if (this.inMix()) actions.push({ label: 'Skip this game', run: () => this.skipFromPause() });
     actions.push(leave);
     return actions;

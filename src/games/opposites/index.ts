@@ -10,6 +10,7 @@ import { Rng } from '../../engine/random';
 import { ease } from '../../engine/tween';
 import { spread, type View } from '../../engine/view';
 import { rangeFor } from '../../progress/difficulty';
+import { lessonStyle } from '../../app/lesson';
 import { FONT } from '../../ui/text';
 import { WigglyIcon } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
@@ -21,8 +22,12 @@ import {
   STICKER_CONCEPTS,
   cardToTap,
   inTurn,
+  LESSON_ROUNDS,
+  LESSONS,
   makeRounds,
+  turned,
   opposites,
+  oppLayout,
   planFor,
   word,
   type Card,
@@ -34,26 +39,10 @@ import {
   unParts,
 } from './logic';
 
-/** Level 6's one big card, about 290 units across. */
-const BIG_SCALE = 1.7;
 /** Level 6's flipped pictures, small in the row along the bottom (about 75 units across). */
 const ROW_SCALE = 0.44;
-/** Level 8's cards: as large as the two rows leave room for (about 1.1 sideways, 1.04 upright). */
-const ORDER_SCALE = 1.1;
-/** The corner guide's square at the bottom left, which level 8's line stays above. */
-const GUIDE_CLEAR = 210;
-
-/** Level 7's three cards, larger in the open middle of the screen: up to about 240 units across. */
-const BETWEEN_SCALE = 1.4;
-/** Level 10's two cards: larger, since there are only two (about 220 units across, 320 on an upright phone). */
-const UN_SCALE = 1.3;
-const UN_TALL_SCALE = 1.9;
-/** Level 10's printed word grows on an upright phone, where the view is tall and every unit is small on screen. */
-const UN_TALL_WORD = 1.5;
-
-/** Level 11's four cards: one row on a wide view, two by two on an upright phone (each as large as the room leaves). */
-const TWO_SCALE = 1.25;
-const TWO_TALL_SCALE = 1.5;
+/** Seconds of quiet in the lesson's together step before the opposite glows and the pet asks again. */
+const LESSON_NUDGE = 6;
 
 /** Level 7's middle pictures: the same cup, mug, sky and balloon as the two sides, with the in-between amount. */
 function middle(concept: Gradable): Container {
@@ -791,6 +780,16 @@ class Opposites implements Game {
   revealed = false;
   /** Level 9: the speaker is turning round to the picture. */
   private revealing = false;
+  /**
+   * The pet's lesson (levels 1 and 3): `played` once it has opened the round, `queued` when "Show me how" asks for it
+   * again, `on` while it plays, and her step in it: the picture whose opposite she finds.
+   */
+  readonly lesson: {
+    on: boolean;
+    queued: boolean;
+    played: boolean;
+    step: { ask: Card; idle: number; done: () => void } | null;
+  } = { on: false, queued: false, played: false, step: null };
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
@@ -842,49 +841,26 @@ class Opposites implements Game {
     this.view = v;
     this.backdrop.resize(v);
     const mode = this.plan.mode;
+    const l = oppLayout(v, this.plan, this.cards.length);
     if (this.plan.big) {
       this.catcher.hitArea = new Rectangle(0, 0, v.w, v.h);
-      this.cards.forEach((c) => c.node.position.copyFrom(this.bigSpot()));
+      this.cards.forEach((c) => c.node.position.set(l.spots[0].x, l.spots[0].y));
       this.layoutRow();
-    } else if (mode === 'switch') this.cards.forEach((c) => c.node.position.set(v.w / 2, v.h * 0.5));
-    else if (mode === 'spot') {
-      const top = spread(3, 200, v.w - 80, 230);
-      const low = spread(2, 200, v.w - 80, 230);
-      this.cards.forEach((c, i) =>
-        c.node.position.set(i < 3 ? top[i] : low[i - 3], i < 3 ? v.h * 0.36 : v.h * 0.72),
-      );
     } else if (mode === 'order') {
       // Unplaced cards wait in the top row; lined-up ones stay in their places on the line.
-      const { s, top, line } = this.orderLayout();
       this.cards.forEach((c, i) => {
         const k = this.lined.indexOf(c);
-        c.node.position.set(k < 0 ? top.xs[i] : line.xs[k], k < 0 ? top.y : line.y);
-        if (!this.busy) c.node.scale.set(s);
+        c.node.position.set(k < 0 ? l.spots[i].x : l.line!.xs[k], k < 0 ? l.spots[i].y : l.line!.y);
       });
       this.drawSlots();
-    } else if (mode === 'pairs') {
-      const xs = spread(3, 200, v.w - 80, 230);
-      this.cards.forEach((c, i) => c.node.position.set(xs[i % 3], i < 3 ? v.h * 0.36 : v.h * 0.72));
-    } else if (mode === 'two') {
-      const { xs, ys, s } = this.twoLayout();
-      this.cards.forEach((c, i) => {
-        c.node.position.set(xs[i], ys[i]);
-        if (!this.busy) c.node.scale.set(s);
-      });
-    } else {
-      const xs = this.rowXs();
-      this.cards.forEach((c, i) =>
-        c.node.position.set(xs[i], v.h * (mode === 'between' ? 0.56 : mode === 'un' ? 0.6 : 0.64)),
-      );
-      // Level 7's and 10's cards grow only as far as the row leaves room, so their tap areas never overlap (upright: about 1.06).
-      if ((mode === 'between' || mode === 'un') && !this.busy)
-        this.cards.forEach((c) => c.node.scale.set(this.wideScale()));
-    }
-    this.shown.position.set(v.w / 2, Math.max(150, v.h * 0.26));
+    } else this.cards.forEach((c, i) => c.node.position.set(l.spots[i].x, l.spots[i].y));
+    // Cards grow only as far as the row leaves room, so their tap areas never overlap.
+    if (!this.busy && mode !== 'switch') this.cards.forEach((c) => c.node.scale.set(l.s));
+    this.shown.position.set(l.shown.x, l.shown.y);
     if ((mode === 'un' || mode === 'two') && this.shown.children[0]) {
       // The printed word and its tap area grow together on an upright phone.
       const word = this.shown.children[0];
-      const k = this.tall() ? UN_TALL_WORD : 1;
+      const k = l.word;
       word.scale.set(k);
       const b = word.getLocalBounds();
       this.shown.hitArea = new Rectangle(b.x * k, b.y * k, b.width * k, b.height * k);
@@ -893,6 +869,7 @@ class Opposites implements Game {
 
   update(dt: number) {
     this.clock += dt;
+    this.nudgeLesson(dt);
     const g = this.glow.clear();
     if (this.glowing && !this.busy) {
       const r = 100 * this.glowing.node.scale.y;
@@ -913,7 +890,7 @@ class Opposites implements Game {
   }
 
   autotouch(): TouchIntent | null {
-    if (this.busy || this.finished || !this.round) return null;
+    if (this.busy || this.finished || this.lesson.on || !this.round) return null;
     if (this.plan.big)
       return {
         tap: { on: this.catcher, x: this.view.w * 0.82, y: this.view.h * 0.6 },
@@ -933,55 +910,10 @@ class Opposites implements Game {
     this.destroyed = true;
   }
 
-  /** The row of cards' centers; level 7's and 10's larger cards use the whole width (clear of the corner buttons). */
-  private rowXs(n = this.cards.length) {
-    const v = this.view;
-    const wide = this.plan.mode === 'between' || this.plan.mode === 'un';
-    return wide
-      ? spread(n, 80, v.w - 80, this.plan.mode === 'un' ? 420 : 330)
-      : spread(n, 200, v.w - 80, 240);
-  }
-
-  /** Level 7's and 10's card scale: as large as their own scale, but each 180-unit tap area keeps a gap to the next. */
-  private wideScale() {
-    const un = this.plan.mode === 'un';
-    const xs = this.rowXs(un ? 2 : 3);
-    const most = un ? (this.tall() ? UN_TALL_SCALE : UN_SCALE) : BETWEEN_SCALE;
-    return Math.min(most, (xs[1] - xs[0] - 16) / 180);
-  }
-
-  /**
-   * Level 11's four cards: one row on a wide view, two by two on an upright phone. The scale is as large as the gaps leave
-   * room for, so no two 180-unit tap areas touch; the grid's low row stays above the corner guide.
-   */
-  private twoLayout() {
-    const v = this.view;
-    if (!this.tall()) {
-      const xs = spread(4, 80, v.w - 80, 330);
-      return { xs, ys: xs.map(() => v.h * 0.62), s: Math.min(TWO_SCALE, (xs[1] - xs[0] - 16) / 180) };
-    }
-    const cols = spread(2, 60, v.w - 60, 400);
-    const top = v.h * 0.46;
-    const low = v.h * 0.7;
-    const s = Math.min(TWO_TALL_SCALE, (cols[1] - cols[0] - 16) / 180, (low - top - 16) / 180);
-    return { xs: [cols[0], cols[1], cols[0], cols[1]], ys: [top, top, low, low], s };
-  }
-
-  /** An upright phone: the view is much taller than wide. */
-  private tall() {
-    return this.view.h > this.view.w * 1.3;
-  }
-
-  /**
-   * Level 8's two rows: the shuffled three across the top, and the line below, its places left to right from the end named
-   * first. The line sits low but its cards stay above the corner guide; the rows share their columns.
-   */
+  /** Level 8's layout (its line of places and the cards' scale) on the current view. */
   private orderLayout() {
-    const v = this.view;
-    const xs = spread(3, 80, v.w - 80, 330);
-    const s = Math.min(ORDER_SCALE, (xs[1] - xs[0] - 16) / 180);
-    const y = Math.min(v.h * 0.72, v.h - GUIDE_CLEAR - 90 * s);
-    return { s, top: { xs, y: v.h * 0.32 }, line: { xs, y } };
+    const l = oppLayout(this.view, this.plan, 3);
+    return { s: l.s, line: l.line! };
   }
 
   /** Level 8's line: three pale places with an arrow between each, pointing from the end named first. */
@@ -1056,11 +988,6 @@ class Opposites implements Game {
   }
 
   // Level 6: one big card -------------------------------------------------------------------
-
-  /** Where the big card stands: a little above the middle, leaving the bottom for the row. */
-  private bigSpot() {
-    return { x: this.view.w / 2, y: this.view.h * 0.42 };
-  }
 
   /** Where the `i`th flipped picture sits in the row along the bottom, clear of the corner pet. */
   private rowSpot(i: number) {
@@ -1155,6 +1082,7 @@ class Opposites implements Game {
 
   private async next() {
     this.busy = true;
+    if (this.lessonDue() && this.index + 1 < this.rounds.length) await this.teach();
     this.index++;
     this.wrongs = 0;
     this.glowing = null;
@@ -1162,33 +1090,16 @@ class Opposites implements Game {
     this.lined = [];
     this.revealed = false;
     if (this.index >= this.rounds.length) return void this.finale();
-    for (const c of this.cards.splice(0)) c.node.destroy({ children: true });
-    this.shown.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.clearBoard();
     const r = this.round;
-    for (const card of r.cards)
-      this.cards.push(
-        this.makeCard(
-          card,
-          this.plan.big
-            ? BIG_SCALE
-            : this.plan.mode === 'switch'
-              ? 1.7
-              : this.plan.mode === 'two'
-                ? this.twoLayout().s
-                : this.plan.mode === 'between' || this.plan.mode === 'un'
-                  ? this.wideScale()
-                  : this.plan.mode === 'order'
-                    ? this.orderLayout().s
-                    : 1,
-        ),
-      );
+    for (const card of r.cards) this.cards.push(this.makeCard(card, this.cardScale(r.cards.length)));
     if (this.plan.mode === 'opposite') {
-      const bubble = new Graphics()
-        .roundRect(-95, -95, 190, 190, 40)
-        .fill(0xffffff)
-        .stroke({ width: 6, color: swatch.purple.line });
-      if (!this.plan.hidden) this.shown.addChild(bubble, picture(r.ask!));
+      if (!this.plan.hidden) this.showAsk(r.ask!);
       else {
+        const bubble = new Graphics()
+          .roundRect(-95, -95, 190, 190, 40)
+          .fill(0xffffff)
+          .stroke({ width: 6, color: swatch.purple.line });
         // Level 9: only the word; the picture waits behind a big speaker until the first miss.
         const glyph = speakerGlyph();
         glyph.scale.set(2.4);
@@ -1224,6 +1135,183 @@ class Opposites implements Game {
     return this.ctx.instruct(mode === 'spot' ? 'opp.spot' : 'opp.pairs');
   }
 
+  /** A card's size for the level's board. */
+  private cardScale(count: number) {
+    if (this.plan.mode === 'switch' && !this.plan.big) return 1.7;
+    return oppLayout(this.view, this.plan, count).s;
+  }
+
+  /** Takes the last round's pictures and its shown word off the board. */
+  private clearBoard() {
+    this.glowing = null;
+    for (const c of this.cards.splice(0)) c.node.destroy({ children: true });
+    this.shown.removeChildren().forEach((c) => c.destroy({ children: true }));
+  }
+
+  /** The picture whose opposite is wanted, in its bubble above the row. */
+  private showAsk(ask: Card) {
+    const bubble = new Graphics()
+      .roundRect(-95, -95, 190, 190, 40)
+      .fill(0xffffff)
+      .stroke({ width: 6, color: swatch.purple.line });
+    this.shown.addChild(bubble, picture(ask));
+  }
+
+  /** The bubble's picture turns the other way (and back): an opposite is the same thing turned round. */
+  private async turnAsk(to: Card) {
+    const s = this.shown.scale.x;
+    await this.ctx.tw.to(this.shown.scale, { x: 0 }, { duration: 0.14 });
+    this.shown.removeChildAt(1).destroy({ children: true });
+    this.shown.addChild(picture(to));
+    await this.ctx.tw.to(this.shown.scale, { x: s }, { duration: 0.2, ease: ease.outBack });
+  }
+
+  // ----- the pet's lesson: level 1 (show) and level 3 (guided) -----
+
+  /** The lesson opens the round's first card, and the next one after "Show me how". */
+  private lessonDue(): boolean {
+    if (!LESSONS.includes(this.ctx.level) || lessonStyle(this.ctx.band) === 'none') return false;
+    return this.lesson.queued || (this.index < 0 && !!this.ctx.lesson && !this.lesson.played);
+  }
+
+  /**
+   * The pause sheet's "Show me how": at once if the board is waiting for her (the round in play comes back after the
+   * lesson), otherwise before the next round. Never during a lesson.
+   */
+  showLesson() {
+    if (this.finished || this.lesson.on || !LESSONS.includes(this.ctx.level)) return;
+    this.lesson.queued = true;
+    if (this.busy) return;
+    this.busy = true;
+    this.index--;
+    void this.next();
+  }
+
+  /**
+   * Level 1 reaches lap and toddler, so it is `show`: the pet flips one big card (big bear, small bear) with its act and
+   * says the pair, then she plays. Level 3 reaches preschool and pre-K, so it is `guided`: the pet turns the bubble's big
+   * bear the other way and it becomes the small bear on a card (watch); then she finds cold for hot, and the bubble turns
+   * to match it (together). Nothing in it is a miss or a hint.
+   */
+  private async teach() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    this.busy = true;
+    this.clearBoard();
+    await this.ctx.teach?.(true);
+    if (this.plan.mode === 'switch') await this.showFlip();
+    else await this.guideOpposite();
+    this.clearBoard();
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+  }
+
+  /** Show: one big card flips to its opposite, with its act, and the pet says the two words. Three short lines. */
+  private async showFlip() {
+    const { ask } = LESSON_ROUNDS.show;
+    const c = this.makeCard(ask, this.cardScale(1));
+    this.cards.push(c);
+    this.resize(this.view);
+    c.node.scale.set(0);
+    await this.ctx.tw.to(c.node.scale, { x: 1.7, y: 1.7 }, { duration: 0.3, ease: ease.outBack });
+    await this.ctx.say('opplesson.show');
+    await Promise.all([this.ctx.say('opp.word', { word: word(ask) }), this.act(c)]);
+    const to = turned(ask);
+    await this.flip(c, to);
+    sfx.sparkle();
+    this.ctx.pet.cheer();
+    await Promise.all([this.ctx.say('opplesson.showPair', { a: word(ask), b: word(to) }), this.act(c)]);
+    await this.ctx.tw.wait(0.4);
+  }
+
+  /** Guided: watch the bubble turn into its opposite on a card, then she finds one with the pet. */
+  private async guideOpposite() {
+    const { watch, together } = LESSON_ROUNDS;
+    await this.ctx.say('opplesson.watch');
+    await this.lessonBoard(watch);
+    const right = this.cards.find((x) => opposites(x.card, watch.ask))!;
+    await this.ctx.say('opplesson.this', { word: word(watch.ask) });
+    await this.turnAsk(turned(watch.ask));
+    this.drawCard(right, true);
+    sfx.sparkle();
+    await this.ctx.say('opplesson.flip', { word: word(watch.ask), other: word(right.card) });
+    await this.ctx.say('opplesson.pair', { word: word(watch.ask), other: word(right.card) });
+    await this.ctx.tw.wait(0.4);
+
+    await this.ctx.say('opplesson.together');
+    await this.lessonBoard(together);
+    const ask = together.ask;
+    await new Promise<void>((done) => {
+      this.lesson.step = { ask, idle: 0, done };
+      this.busy = false;
+      void this.ctx.instruct('opplesson.find', { word: word(ask) });
+    });
+    this.lesson.step = null;
+    this.busy = true;
+    this.glowing = null;
+    await this.ctx.tw.wait(0.5);
+    await this.ctx.say('opplesson.you');
+  }
+
+  private async lessonBoard(r: OppRound & { ask: Card }) {
+    this.clearBoard();
+    for (const card of r.cards) this.cards.push(this.makeCard(card, this.cardScale(r.cards.length)));
+    this.showAsk(r.ask);
+    this.resize(this.view);
+    for (const c of this.cards) {
+      c.node.scale.set(0);
+      void this.ctx.tw.to(c.node.scale, { x: 1, y: 1 }, { duration: 0.3, ease: ease.outBack });
+    }
+    await this.ctx.tw.wait(0.4);
+  }
+
+  /** Her tap in the lesson: the opposite lights and the bubble turns to match it; another card is never a miss. */
+  private async lessonTap(c: CardView) {
+    const step = this.lesson.step;
+    if (!step || this.busy) return;
+    step.idle = 0;
+    this.busy = true;
+    sfx.pop(5);
+    if (opposites(c.card, step.ask)) {
+      this.glowing = null;
+      this.drawCard(c, true);
+      await this.turnAsk(turned(step.ask));
+      sfx.sparkle();
+      this.ctx.pet.cheer();
+      await this.ctx.say('opplesson.pair', { word: word(step.ask), other: word(c.card) });
+      return step.done();
+    }
+    await this.ctx.say('opplesson.no', { what: word(c.card), word: word(step.ask) });
+    this.glowing = this.cards.find((x) => opposites(x.card, step.ask)) ?? null;
+    this.busy = false;
+  }
+
+  /** A quiet board in her step: the opposite glows and the pet asks again. Never a hint. */
+  private nudgeLesson(dt: number) {
+    const step = this.lesson.step;
+    if (!step || this.busy) return;
+    step.idle += dt;
+    if (step.idle < LESSON_NUDGE) return;
+    step.idle = 0;
+    this.glowing = this.cards.find((x) => opposites(x.card, step.ask)) ?? null;
+    void this.ctx.say('opplesson.nudge', { word: word(step.ask) });
+  }
+
+  /**
+   * See why, at the find-the-opposite levels (3 and 9): the picture she tapped turns round to its own opposite and back,
+   * so she sees it belongs with something else ("night is the opposite of day, not of big").
+   */
+  private async whyNot(c: CardView) {
+    const own = c.card;
+    this.busy = true;
+    await this.flip(c, turned(own));
+    await this.ctx.tw.wait(1.4);
+    await this.flip(c, own);
+    if (!this.finished) this.busy = false;
+  }
+
   private async flip(c: CardView, to: Card) {
     const s = c.node.scale.x;
     await this.ctx.tw.to(c.node.scale, { x: 0 }, { duration: 0.12 });
@@ -1257,6 +1345,7 @@ class Opposites implements Game {
   }
 
   private async tap(c: CardView) {
+    if (this.lesson.on) return this.lessonTap(c);
     if (this.busy || this.finished || c.done) return;
     const mode = this.plan.mode;
     sfx.pop(5);
@@ -1295,10 +1384,16 @@ class Opposites implements Game {
         ? this.wrong('opp.notfirst', { a: word(r.ask!) })
         : this.wrong('opp.notnext', { prev: word(this.lined[placed - 1].card) }));
     }
-    if (mode === 'opposite')
-      return void (opposites(c.card, r.ask!)
-        ? this.right([c])
-        : this.wrong('opp.notopp', { what: word(c.card), word: word(r.ask!) }));
+    if (mode === 'opposite') {
+      if (opposites(c.card, r.ask!)) return void this.right([c]);
+      // See why: her picture turns round to its own opposite while the pet says whose opposite it is.
+      void this.whyNot(c);
+      return void this.wrong('opplesson.whyNot', {
+        what: word(c.card),
+        own: word(turned(c.card)),
+        word: word(r.ask!),
+      });
+    }
     // Pairs: the first tap picks, the second checks.
     if (!this.picked) {
       this.picked = c;
@@ -1372,7 +1467,8 @@ class Opposites implements Game {
       | 'opp.notbetween'
       | 'opp.notfirst'
       | 'opp.notnext'
-      | 'opp.notun',
+      | 'opp.notun'
+      | 'opplesson.whyNot',
     vars: Record<string, string>,
   ) {
     this.misses++;
@@ -1506,11 +1602,14 @@ export const oppositesGame: GameModule = {
   levels: (band) => rangeFor(LEVELS, band),
   entryLevels: [BIG_LEVEL, ONE_PAIR_LEVEL],
   describeLevel: (level) => planFor(level).name,
+  upright: true,
   music: STYLES.paint,
   coplayHint: 'Act them out together: stretch up big, curl up small, a happy face, a sad face.',
   offScreen: 'Play opposites with toys: put the teddy up high, then down low; open the box, close the box.',
   hubIcon: () => new OppIcon(),
   touchDemo: true,
+  // Level 1 (a toddler's first opposites, shown) and level 3 (finding an opposite, where pre-K starts).
+  lessons: LESSONS,
   sticker,
   create: (ctx) => new Opposites(ctx),
 };

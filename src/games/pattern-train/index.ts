@@ -19,7 +19,11 @@ import {
   ANIMAL_TRIOS,
   buildTrain,
   countOn,
+  LESSONS,
+  lessonCars,
+  opensBand,
   patternPlan,
+  pieceName,
   patternSaid,
   pieceColor,
   pieceShape,
@@ -31,6 +35,10 @@ import {
   trainLayout,
 } from './logic';
 import { rangeFor } from '../../progress/difficulty';
+import { lessonStyle } from '../../app/lesson';
+
+/** Seconds of quiet in the lesson's together step before the next car glows and the pet asks for it. */
+const LESSON_NUDGE = 6;
 
 function trainSymbol(
   kind: PatternPlan['kind'],
@@ -121,6 +129,16 @@ class PatternTrain implements Game {
   private couchOn = false;
   private readonly ring = new Graphics();
   private botWait = 1.5;
+  /**
+   * The pet's lesson (levels 1 and 3): `played` once it has opened the round, `on` while it plays, and her step in it: the
+   * cars she reads with the pet, in order, and the quiet time before the next one glows.
+   */
+  readonly lesson: {
+    on: boolean;
+    played: boolean;
+    step: { cars: number[]; idle: number; done: () => void } | null;
+  } = { on: false, played: false, step: null };
+  private readonly lessonGlow = new Graphics();
 
   constructor(private readonly ctx: GameContext) {
     this.plan = patternPlan(ctx.level);
@@ -136,7 +154,14 @@ class PatternTrain implements Game {
     } = buildTrainShown(this.plan, ctx.rng));
     this.phase = this.plan.odd ? 'find' : this.rule ? 'rule' : 'fill';
     ctx.stage.addChild(this.background, this.tracks, this.scene);
-    this.scene.addChild(this.glow, this.hintsGlow, this.selection, this.hops, this.hopLabels);
+    this.scene.addChild(
+      this.glow,
+      this.hintsGlow,
+      this.selection,
+      this.hops,
+      this.hopLabels,
+      this.lessonGlow,
+    );
     this.sequence.forEach((_value, i) => {
       const car = new Container();
       car.addChild(tile(100, 108, 'white'));
@@ -159,7 +184,7 @@ class PatternTrain implements Game {
           : trainSymbol(this.plan.kind, this.choiceValues[0][i], 36, this.look, this.family),
       );
       onTap(choice, () => {
-        if (this.done) return;
+        if (this.done || this.lesson.on) return;
         if (this.phase === 'rule') this.chooseRule(i);
         else if (this.plan.kind === 'bell') {
           this.selected = i;
@@ -225,6 +250,109 @@ class PatternTrain implements Game {
   }
 
   start() {
+    void this.begin();
+  }
+
+  // ----- the pet's lesson (levels 1 and 3) -----
+
+  /** The lesson opens the round at the level her band starts on (preschool 1, pre-K 3), on this round's own train. */
+  private lessonDue(): boolean {
+    if (!LESSONS.includes(this.ctx.level) || lessonStyle(this.ctx.band) === 'none') return false;
+    return !!this.ctx.lesson && !this.lesson.played && opensBand(this.ctx.band, this.ctx.level);
+  }
+
+  /** The pause sheet's "Show me how": the lesson plays again on the train at once; the empty car waits. */
+  showLesson() {
+    if (this.done || this.lesson.on || !LESSONS.includes(this.ctx.level)) return;
+    void this.teach().then(() => {
+      if (!this.done) void this.ctx.instruct('pattern.start');
+    });
+  }
+
+  /**
+   * `guided` (preschool and pre-K, the only bands levels 1 and 3 reach). Watch: the pet reads the train out loud, car by
+   * car, naming each piece, then the repeating part hops together ("circle, square. That part comes again, over and
+   * over!"). Together: she taps the first two repeats in order while the pet names each one, so she hears the pattern
+   * come round. Her turn: the empty car, which the lesson never fills. Nothing in it is a miss or a hint.
+   */
+  private async teach() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.played = true;
+    const unit = this.plan.pattern.length;
+    const shown = lessonCars(this.sequence, this.targets);
+    await this.ctx.teach?.(true);
+    await this.ctx.say('patternlesson.watch');
+    for (const i of shown) await this.readCar(i);
+    const first = shown.slice(0, unit);
+    first.forEach((i) => this.cars[i].scale.set(1.15));
+    await this.ctx.say('patternlesson.repeat', {
+      list: first.map((i) => this.pieceWord(i)).join(', '),
+    });
+    first.forEach((i) => this.cars[i].scale.set(1));
+    await this.ctx.say('patternlesson.together');
+    await new Promise<void>((done) => {
+      lesson.step = { cars: shown.slice(0, unit * 2), idle: 0, done };
+      void this.ctx.instruct('patternlesson.tap');
+    });
+    lesson.step = null;
+    this.lessonGlow.clear();
+    this.ctx.pet.cheer();
+    sfx.sparkle();
+    await this.ctx.say('patternlesson.yes');
+    await this.ctx.say('patternlesson.you');
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+  }
+
+  /** A piece's spoken name: "circle", "cow", "red flower". */
+  private pieceWord(i: number) {
+    return pieceName(this.plan.kind, this.family, this.shown[i]);
+  }
+
+  /** One car read aloud: it hops, sounds and is named. */
+  private async readCar(i: number) {
+    const car = this.cars[i];
+    car.scale.set(1.12);
+    this.sound(this.shown[i], 0.3);
+    await this.ctx.say('patternlesson.piece', { piece: this.pieceWord(i) });
+    car.scale.set(1);
+  }
+
+  /** Her tap on a car in the lesson: the next car in order is read; any other just sounds. Never a miss. */
+  private lessonTapCar(i: number) {
+    const step = this.lesson.step;
+    if (!step) return;
+    step.idle = 0;
+    this.lessonGlow.clear();
+    if (i !== step.cars[0]) {
+      this.sound(this.shown[i], 0.3);
+      return;
+    }
+    step.cars.shift();
+    void this.readCar(i).then(() => {
+      if (step.cars.length === 0) step.done();
+    });
+  }
+
+  /** A quiet train in her step: the next car glows and the pet asks for it. Never a hint. */
+  private nudgeLesson(dt: number) {
+    const step = this.lesson.step;
+    if (!step || !step.cars.length) return;
+    step.idle += dt;
+    if (step.idle < LESSON_NUDGE) return;
+    step.idle = 0;
+    const car = this.cars[step.cars[0]];
+    this.lessonGlow
+      .clear()
+      .roundRect(car.x - 62, car.y - 66, 124, 134, 22)
+      .stroke({ width: 8, color: swatch.green.fill });
+    void this.ctx.say('patternlesson.nudge');
+  }
+
+  /** The lesson first when it is due, then the round's instruction. */
+  private async begin() {
+    if (this.lessonDue()) await this.teach();
     void this.ctx.instruct(
       this.plan.kind === 'bell'
         ? 'pattern.sound'
@@ -308,6 +436,7 @@ class PatternTrain implements Game {
   }
 
   private tapCar(i: number) {
+    if (this.lesson.on) return this.lessonTapCar(i);
     if (this.done) return;
     if (this.phase !== 'find') {
       if (!this.openCars().includes(i)) this.sound(this.shown[i], 0.35);
@@ -578,6 +707,7 @@ class PatternTrain implements Game {
 
   update(dt: number) {
     this.clock += dt;
+    this.nudgeLesson(dt);
     this.glow.alpha = 0.65 + 0.35 * Math.sin(this.clock * 3);
     const ring = this.ring.clear();
     const choice = this.couchOn && !this.done && this.phase !== 'find' ? this.choices[this.focus] : undefined;
@@ -598,7 +728,7 @@ class PatternTrain implements Game {
   }
 
   autotouch(): TouchIntent | null {
-    if (this.done) return null;
+    if (this.done || this.lesson.on) return null;
     if (this.phase === 'find') return { tap: { on: this.cars[this.targets[0]] } };
     const bell = this.plan.kind === 'bell';
     if (bell && (!this.played || this.playing)) return null;
@@ -662,6 +792,8 @@ export const patternTrain: GameModule = {
   offScreen: 'Make a clap–tap pattern together, then leave a beat for your child to fill.',
   hubIcon: () => new WigglyIcon(trainArt()),
   touchDemo: true,
+  // Where preschool (1) and pre-K (3) start, the pet reads the train aloud and she reads it with the pet.
+  lessons: LESSONS,
   sticker: () => trainArt(),
   create: (ctx) => {
     const plan = patternPlan(ctx.level);

@@ -39,6 +39,8 @@ export function createSuite({ page, log, scene, screenshot, launch, finished }) 
       log('Memory Match toddler round: four cards, upright fit and reward passed');
     }
     for (const level of levels) {
+      const original = page.viewportSize();
+      if (level === 10) await page.setViewportSize({ width: 390, height: 844 });
       await launch('memory-match', level);
       await page.evaluate(async () => {
         const g = neo.scene.game;
@@ -68,7 +70,7 @@ export function createSuite({ page, log, scene, screenshot, launch, finished }) 
         g.ctx.say = say;
       });
       await launch('memory-match', level);
-      if (level === 1 || level === 8 || level === 12 || level === 13 || level === 14) {
+      if (level === 1 || level === 8 || level === 10 || level === 12 || level === 13 || level === 14) {
         await page.evaluate(async () => {
           const g = neo.scene.game;
           const first = g.views.findIndex((v) => !v.matched),
@@ -301,10 +303,48 @@ export function createSuite({ page, log, scene, screenshot, launch, finished }) 
         await page.setViewportSize(original);
         await page.waitForTimeout(150);
       }
-      if (level === 10) await screenshot('memory-match');
+      if (level === 10) {
+        await page.evaluate(async () => {
+          const { NUMBER_WORDS } = await import('/src/games/memory-match/logic.ts');
+          const g = neo.scene.game;
+          if (g.cards.length !== 10 || new Set(g.cards.map((card) => card.pair)).size !== 5)
+            throw new Error('Number words should deal five distinct pairs');
+          for (const [pair, word] of NUMBER_WORDS.entries()) {
+            for (const side of [0, 1]) {
+              const face = g.face({ pair, side });
+              const expected = side ? String(pair + 1) : word;
+              const bounds = face.getLocalBounds();
+              if (face.text !== expected || bounds.width > 116 || bounds.height > 116)
+                throw new Error(
+                  `Number word face did not fit: ${expected}, ${bounds.width}×${bounds.height}`,
+                );
+              face.destroy();
+            }
+          }
+          for (const [i, v] of g.views.entries()) {
+            const card = g.cards[i];
+            const word = NUMBER_WORDS[card.pair];
+            if (
+              g.labelOf(i) !== word ||
+              v.front.children[1].text !== (card.side ? String(card.pair + 1) : word)
+            )
+              throw new Error('Number word cards disagree with their spoken identity');
+            if (v.node.scale.x * 140 < 100) throw new Error('Number word card below 100 units');
+            v.front.visible = true;
+            v.back.visible = false;
+          }
+        });
+        await screenshot('memory-number-words-portrait');
+        await page.evaluate(() => {
+          for (const v of neo.scene.game.views) {
+            v.front.visible = v.matched;
+            v.back.visible = !v.matched;
+          }
+        });
+      }
       await page.evaluate(async () => {
         const g = neo.scene.game;
-        for (let pair = 0; pair < g.plan.pairs; pair++) {
+        for (const pair of new Set(g.cards.map((card) => card.pair))) {
           const ids = g.cards.map((c, i) => (c.pair === pair ? i : -1)).filter((i) => i >= 0);
           if (g.views[ids[0]].matched) continue;
           kit.tapOn(g.views[ids[0]].node);
@@ -327,6 +367,7 @@ export function createSuite({ page, log, scene, screenshot, launch, finished }) 
         await scene('HomeScene');
         await page.waitForTimeout(1500);
       }
+      if (level === 10) await page.setViewportSize(original);
       log(`Memory Match level ${level}: matching and reward passed`);
     }
   }

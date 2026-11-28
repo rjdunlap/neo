@@ -598,6 +598,7 @@ describe('game registry', () => {
       'brain-break',
       'bubble-pop',
       'bug-builder',
+      'bumper-garden',
       'bunny-patches',
       'campsite',
       'caravan-days',
@@ -624,12 +625,15 @@ describe('game registry', () => {
       'drift-cards',
       'drops-journey',
       'duck-pond',
+      'duckling-parade',
       'egg-catch',
       'example-express',
       'far-lights',
       'feelings-faces',
       'fence-the-field',
       'ferry-jam',
+      'fill-dump',
+      'fluffy-salon',
       'food-web-workshop',
       'forecast-detective',
       'fossil-dig',
@@ -639,7 +643,9 @@ describe('game registry', () => {
       'gadget-bench',
       'garden-grow',
       'garden-rows',
+      'gear-garden',
       'gem-swap',
+      'goodnight-room',
       'habitat-helpers',
       'harbor-orders',
       'hat-band',
@@ -672,23 +678,29 @@ describe('game registry', () => {
       'market-stall',
       'meadow-pens',
       'measuring-post',
+      'melt-freeze',
       'memory-desk',
       'memory-match',
       'monster-munch',
+      'moon-window',
       'mossy-path',
       'movie-night',
       'not-always',
       'notice-board',
       'number-nook',
       'number-trails',
+      'opposites',
       'orchard-rows',
       'outcrop-detective',
       'owl-walk',
       'paint-mixer',
       'pattern-train',
+      'peekaboo-barn',
       'peekaround-island',
+      'peg-garden',
       'penguin-slide',
       'pet-kitchen',
+      'pet-says',
       'photo-safari',
       'picnic-pantry',
       'picture-graph',
@@ -716,6 +728,7 @@ describe('game registry', () => {
       'ribbon-workshop',
       'river-tablets',
       'robot-path',
+      'roundup',
       'rule-machine',
       'sand-table',
       'scoop-shop',
@@ -723,6 +736,7 @@ describe('game registry', () => {
       'second-chance-shed',
       'secret-code',
       'seed-travelers',
+      'seesaw-balance',
       'sense-detective',
       'shadow-play',
       'shape-buddies',
@@ -741,6 +755,7 @@ describe('game registry', () => {
       'sprout-shuffle',
       'stamp-studio',
       'stir-see',
+      'stop-and-go',
       'story-steps',
       'story-weaver',
       'sudoku-garden',
@@ -750,6 +765,7 @@ describe('game registry', () => {
       'tangram-town',
       'teddy-doctor',
       'thought-bubbles',
+      'tide-line',
       'tide-tables',
       'tile-pairs',
       'timeline-trail',
@@ -760,8 +776,10 @@ describe('game registry', () => {
       'two-tablets',
       'village-planner',
       'village-vote',
+      'vine-snip',
       'water-road',
       'wave-ribbon',
+      'weather-wardrobe',
       'welcome-ways',
       'who-am-i',
       'word-code',
@@ -835,5 +853,14 @@ describe('grown-up tips held to her band (U5a)', () => {
     expect(tipFor(glue, 'lap')).toBe(glue.coplayHintLap);
     expect(tipFor({ coplayHint: 'a', coplayHintLap: false }, 'lap')).toBeUndefined();
     expect(tipFor({ coplayHint: 'a' }, 'lap')).toBe('a');
+  });
+});
+
+describe('pet lessons (src/app/lesson.ts)', () => {
+  it('names only levels a band plays, and every game with lessons can play them again from the pause sheet', () => {
+    for (const mod of GAMES.filter((m) => m.lessons?.length)) {
+      const played = new Set(mod.bands.flatMap((b) => levelsInOrder(mod.levels(b))));
+      for (const level of mod.lessons!) expect(played.has(level), `${mod.id} lesson at ${level}`).toBe(true);
+    }
   });
 });

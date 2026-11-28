@@ -575,6 +575,7 @@ export const moonWindow: GameModule = {
   challenge: 'noticing',
   skills: ['observing', 'moon-appearance', 'matching', 'comparing'],
   bands: ['lap', 'toddler', 'preschool', 'prek'],
+  upright: true,
   levels: (b) => rangeFor(LEVELS, b),
   entryLevels: [BIG_LEVEL],
   describeLevel: (l) => moonPlan(l).description,

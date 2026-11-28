@@ -15,7 +15,8 @@ export type DuckMode =
   | 'every'
   | 'peek'
   | 'compare'
-  | 'pairs';
+  | 'pairs'
+  | 'first';
 
 export interface DuckPlan {
   mode: DuckMode;
@@ -44,6 +45,8 @@ export interface DuckPlan {
   split?: boolean;
   /** double: how many of the level's last rounds are near doubles (one side has one more). */
   near?: number;
+  /** first: how many of the level's last rounds are take-away stories (some swam away). */
+  away?: number;
 }
 
 /** How a round's ducks sit on the pond: a dice face (1–6), two rows of five (top row first), or a scatter. */
@@ -107,6 +110,8 @@ export const PLANS: DuckPlan[] = [
   // has more, or are they the same? The ducks pair up across the bridge, one to one, and the spare ones stand out.
   { mode: 'compare', rounds: 5, min: 1, max: 10, split: true },
   { mode: 'pairs', rounds: 5, min: 2, max: 10 },
+  // School (dive slice 11, appended as 20, played after 11): some ducks were here first, under the bridge; the start is unknown.
+  { mode: 'first', rounds: 5, min: 1, max: 9, away: 2 },
 ];
 
 export const LEVELS: BandLevels = {
@@ -117,7 +122,8 @@ export const LEVELS: BandLevels = {
   // Which side has more? (18) plays between 7 and 8.
   prek: { min: 5, max: 18, order: [5, 6, 17, 7, 18, 8, 9] },
   // Doubles (14), Ten and some more (15) and Every way (16) go on top of school; 12 and 13 are lap's and toddler's openings, so the order skips them.
-  school: { min: 8, max: 19, order: [8, 9, 10, 11, 14, 19, 15, 16] },
+  // Who was here first? (20) plays after 11; Pairs (19) after 14.
+  school: { min: 8, max: 20, order: [8, 9, 10, 11, 20, 14, 19, 15, 16] },
 };
 
 export interface HidingPuzzle {
@@ -131,6 +137,67 @@ export function hidingPuzzle(rng: Rng, plan: DuckPlan): HidingPuzzle {
   const total = rng.int(plan.min, plan.max);
   const hidden = rng.int(1, Math.min(5, total - 1));
   return { total, visible: total - hidden, hidden };
+}
+
+/**
+ * Level 20, *Who was here first?*: `start` ducks were under the bridge before the story began; then `change` more came
+ * (with ribbons) or swam away, and `now` are left. The answer is always `start`.
+ */
+export interface FirstStory {
+  start: number;
+  change: number;
+  away: boolean;
+  now: number;
+}
+
+/** Came: start 1–6, change 1–4, now 3–10. Swam away: start 3–9, change 1–3, now at least 1. */
+export function firstStory(rng: Rng, away: boolean): FirstStory {
+  if (away) {
+    const start = rng.int(3, 9);
+    const change = rng.int(1, Math.min(3, start - 1));
+    return { start, change, away, now: start - change };
+  }
+  const start = rng.int(1, 6);
+  const change = rng.int(Math.max(1, 3 - start), Math.min(4, 10 - start));
+  return { start, change, away, now: start + change };
+}
+
+/** A level's stories: the last `plan.away` swam away, the others came; never the same start twice running. */
+export function firstStories(rng: Rng, plan: DuckPlan): FirstStory[] {
+  const out: FirstStory[] = [];
+  const awayFrom = plan.rounds - (plan.away ?? 0);
+  while (out.length < plan.rounds) {
+    const s = firstStory(rng, out.length >= awayFrom);
+    if (out.length && out[out.length - 1].start === s.start) continue;
+    out.push(s);
+  }
+  return out;
+}
+
+/** The guess played forwards: how many there would be now if `guess` were here first (0 or below: none left). */
+export const forwardCheck = (s: FirstStory, guess: number) => (s.away ? guess - s.change : guess + s.change);
+
+/** The sign for a guess played forwards: "4 + 3 = 7", or for a take-away guess that leaves none, no result to read. */
+export function forwardSentence(s: FirstStory, guess: number): string {
+  const m = forwardCheck(s, guess);
+  return m < 0 ? `${guess} − ${s.change}` : numberSentence(guess, s.change, s.away);
+}
+
+/** The sign before the answer: "? + 3" while the change happens, then "? + 3 = 8". */
+export const firstSign = (s: FirstStory, withNow: boolean) =>
+  `? ${s.away ? '−' : '+'} ${s.change}${withNow ? ` = ${s.now}` : ''}`;
+
+/**
+ * Where level 20's ducks sit (seats in `HIDING_SLOTS`). Came: the ribbon ducks take the first `change` seats and the ducks
+ * who were here first are revealed in the seats after them. Swam away: the `now` left ducks are revealed in the first seats
+ * and the leavers swim back for a moment into the seats after them.
+ */
+export function firstSeats(s: FirstStory): { shown: [number, number][]; revealed: [number, number][] } {
+  if (s.away) return { shown: HIDING_SLOTS.slice(s.now, s.start), revealed: HIDING_SLOTS.slice(0, s.now) };
+  return {
+    shown: HIDING_SLOTS.slice(0, s.change),
+    revealed: hidingRevealSlots({ visible: s.change, hidden: s.start, total: s.now }),
+  };
 }
 
 /** A doubles round: ducks on the left and on the right of the split bridge. */
@@ -571,6 +638,9 @@ export function story(rng: Rng, plan: DuckPlan, allSwimAway = false): PondStory 
   return { a, b, away, answer: a + b };
 }
 
+/** The pet's lesson's adding stories (level 8): fixed, small, and within the level's five, so the lesson is the same every time. */
+export const lessonStory = (a: number, b: number): PondStory => ({ a, b, away: false, answer: a + b });
+
 /**
  * Where a story's ducks sit. A taking-away story deals its layout for the `a` ducks that start (dice included); an adding
  * story deals one for all `a + b` that will be swimming, without dice (a dice face half filled is not a face), so the `a`
@@ -1002,3 +1072,11 @@ export const dotRows = (n: number, gap: number): [number, number][] =>
 
 /** Historical sticker draw, kept apart from round content. */
 export const stickerDucks = (rng: Rng) => rng.int(1, 3);
+
+/**
+ * The levels that open with the pet's lesson (docs/definitions/pet-lessons.md): Count along (1), where lap and toddler
+ * first count ducks and the pet shows one swimming in, and level 8, where counting turns into adding.
+ */
+export const ALONG_LESSON_LEVEL = 1;
+export const ADD_LESSON_LEVEL = 8;
+export const LESSON_LEVELS = [ALONG_LESSON_LEVEL, ADD_LESSON_LEVEL] as const;

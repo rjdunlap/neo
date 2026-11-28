@@ -8,6 +8,7 @@ import { onTap, palmOnGlass } from '../../engine/input';
 import { Rng } from '../../engine/random';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
+import { lessonStyle } from '../../app/lesson';
 import { rangeFor } from '../../progress/difficulty';
 import { RoundButton } from '../../ui/buttons';
 import { checkIcon } from '../../ui/icons';
@@ -20,6 +21,7 @@ import {
   JAR_H,
   JAR_W,
   LEAF_HIT,
+  LESSON_FIVES,
   LEVELS,
   RANGE_HIT,
   choices,
@@ -45,6 +47,7 @@ import {
   shiftHint,
   shiftMistake,
   shiftTargets,
+  skipCount,
   tallField,
   type LassoLayout,
   type LassoPlan,
@@ -95,6 +98,9 @@ class Firefly extends Container {
 }
 
 /** The jar's pale paper and its crayon edge. */
+/** Seconds of a quiet meadow in the lesson before a group of five is ringed and the pet asks for it. */
+const LESSON_NUDGE = 6;
+
 const JAR_GLASS = 0xe4f0f4;
 const JAR_EDGE = 0x8fb0c0;
 
@@ -259,6 +265,16 @@ class LassoLoops implements Game {
   private wrongs = 0;
   private hinted = false;
   private readonly grid: { cols: number; rows: number };
+  /**
+   * Level 3's lesson (docs/definitions/pet-lessons.md): `on` while it plays (no move is shown, nothing is counted), `queued` by
+   * "Show me how", `wait` while she loops the lesson's jar (a quiet meadow rings a group of five).
+   */
+  private readonly lesson = {
+    on: false,
+    queued: false,
+    played: false,
+    wait: null as { done: () => void; idle: number } | null,
+  };
 
   constructor(private readonly ctx: GameContext) {
     this.plan = planFor(ctx.level);
@@ -438,7 +454,9 @@ class LassoLoops implements Game {
     return { x: this.area.x + spot.x * this.area.w, y: this.area.y + spot.y * this.area.h };
   }
 
-  update() {}
+  update(dt: number) {
+    this.nudgeLesson(dt);
+  }
 
   /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
   showMove(): TouchIntent | null {
@@ -446,7 +464,7 @@ class LassoLoops implements Game {
   }
 
   autotouch(): TouchIntent | null {
-    if (this.busy || this.finished || this.touch) return null;
+    if (this.busy || this.finished || this.touch || this.lesson.on) return null;
     if (this.guessCards.length && this.guessPhase === 'range') {
       // Tap away the lowest number that cannot be right; never the one that could be.
       const card = this.guessCards.find((c) => rangeSide(c.value) !== 'possible');
@@ -561,6 +579,7 @@ class LassoLoops implements Game {
         await this.ctx.instruct('lasso.exact', { n: r.jars[0] });
         break;
       case 'fives':
+        if (this.ctx.lesson && !this.ctx.demo && !this.lesson.played) await this.teachFives();
         await this.ctx.instruct('lasso.fives');
         break;
       case 'tens':
@@ -832,6 +851,7 @@ class LassoLoops implements Game {
     const jar = this.jar;
     if (!jar) return;
     if (!got.length) return void this.ctx.say('lasso.empty');
+    if (this.lesson.wait) return this.lessonLoop(got, jar);
     // A judged loop answers the waiting ask.
     this.unasked = null;
     if (this.plan.mode !== 'free' && got.length !== jar.want) return this.wrongLoop(got, jar.want);
@@ -1177,6 +1197,9 @@ class LassoLoops implements Game {
     this.misses++;
     this.wrongs++;
     sfx.boing();
+    // See why, at school age: the strategy has a name before the jars are counted the way they show it.
+    if (this.plan.mode === 'fives' && lessonStyle(this.ctx.band) === 'explain')
+      await this.ctx.say('lassolesson.whyFives');
     await this.countAloud();
     if (this.wrongs >= 2 && !this.hinted) {
       this.hinted = true;
@@ -1209,6 +1232,163 @@ class LassoLoops implements Game {
       sfx.bell(6 + k, 0.2);
       await this.ctx.say('count', { n: total });
     }
+  }
+
+  // ----- level 3: the pet's lesson -----
+
+  /**
+   * The pause sheet's "Show me how": as soon as the meadow is waiting for her (never mid-loop or mid-flight). Jars she has
+   * filled stay full; the lesson borrows the next jar and lets its fireflies go again.
+   */
+  showLesson() {
+    if (this.finished || this.lesson.on || this.lesson.queued || this.plan.mode !== 'fives') return;
+    this.lesson.queued = true;
+    void this.whenFree().then(async () => {
+      if (this.finished || !this.lesson.queued) return;
+      this.busy = true;
+      this.unasked = null;
+      await this.teachFives();
+      if (this.finished) return;
+      this.markJar();
+      this.busy = false;
+      void this.ctx.instruct(this.pads.length ? 'lasso.total' : 'lasso.fives');
+    });
+  }
+
+  private async whenFree() {
+    while (this.busy || this.touch) await this.ctx.tw.wait(0.2);
+  }
+
+  /**
+   * Jars of five, taught on the round's own meadow. Pre-K and preschool (guided): the pet loops five into the jar (watch),
+   * they fly home, and she loops five with it (together). School (explain): the pet says why it loops fives (a full jar is
+   * always five, so jars count by fives), counts a worked example by fives and on through the ones, then she fills the jar.
+   * Once the jars are full (a "Show me how" at the question) it counts them by fives instead. Nothing counts as a miss.
+   */
+  private async teachFives() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    this.busy = true;
+    const explain = lessonStyle(this.ctx.band) === 'explain';
+    const jar = this.jar;
+    for (const f of this.flies) f.ring.visible = false;
+    await this.ctx.teach?.(true);
+    if (!jar || this.free.length < LESSON_FIVES.jar) {
+      await this.ctx.say('lassolesson.full');
+      await this.countAloud();
+    } else {
+      this.jars.forEach((j) => (j.glow.visible = j === jar));
+      await this.ctx.say(explain ? 'lassolesson.think' : 'lassolesson.watch');
+      await this.intoJar(await this.petLoop(LESSON_FIVES.jar), jar);
+      jar.setTag(String(jar.flies.length));
+      this.bounce(jar);
+      await this.ctx.say('lassolesson.five');
+      if (explain) {
+        const { jar: size, jars, ones } = LESSON_FIVES;
+        const seq = skipCount(size, jars, ones);
+        await this.ctx.say('lassolesson.why');
+        await this.ctx.say('lassolesson.skip', {
+          jars,
+          ones,
+          fives: seq.slice(0, jars).join(', '),
+          on: seq.slice(jars).join(', '),
+        });
+      }
+      await this.letGo(jar);
+      await new Promise<void>((done) => {
+        lesson.wait = { done, idle: 0 };
+        this.busy = false;
+        void this.ctx.instruct(explain ? 'lassolesson.yourloop' : 'lassolesson.together');
+      });
+      lesson.wait = null;
+      this.ctx.pet.cheer();
+      sfx.sparkle();
+      await this.ctx.say(explain ? 'lassolesson.yours' : 'lassolesson.yes');
+      await this.letGo(jar);
+    }
+    await this.ctx.say('lassolesson.you');
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+  }
+
+  /** The pet draws a loop around `n` free fireflies, a stroke at a time, and returns them. */
+  private async petLoop(n: number): Promise<Firefly[]> {
+    const free = this.free;
+    const move = demoLoop(
+      free.map((f) => ({ x: f.x, y: f.y })),
+      n,
+      34,
+    );
+    if (!move) return [];
+    const corners = move.loop;
+    const path: Point[] = [];
+    corners.forEach((a, i) => {
+      const b = corners[(i + 1) % corners.length];
+      for (let k = 0; k < 8; k++)
+        path.push({ x: a.x + ((b.x - a.x) * k) / 8, y: a.y + ((b.y - a.y) * k) / 8 });
+    });
+    path.push(corners[0]);
+    sfx.tick();
+    for (let i = 2; i <= path.length; i += 2) {
+      this.drawTrail(path.slice(0, i));
+      await this.ctx.tw.wait(0.03);
+    }
+    this.drawTrail(path, true);
+    void this.ctx.tw.wait(0.5).then(() => this.trail.clear());
+    return move.indices.map((i) => free[i]);
+  }
+
+  /** The lesson's jar lets its fireflies fly home, and wants five again. */
+  private async letGo(jar: Jar) {
+    await this.ctx.tw.wait(0.3);
+    for (const f of jar.flies.splice(0)) {
+      f.caught = false;
+      f.spot = f.home;
+      const to = this.place(f.home);
+      void this.ctx.tw.to(f.scale, { x: 1, y: 1 }, { duration: 0.45 });
+      void this.ctx.tw.to(f, { x: to.x, y: to.y }, { duration: 0.45, ease: ease.inOutSine });
+    }
+    jar.setTag(String(jar.want));
+    await this.ctx.tw.wait(0.5);
+    for (const f of this.free) f.position.copyFrom(this.place(f.spot!));
+  }
+
+  /** Her loop in the lesson: five fill the jar; any other number just flutters, with the reason. Never a miss. */
+  private async lessonLoop(got: Firefly[], jar: Jar) {
+    const wait = this.lesson.wait!;
+    wait.idle = 0;
+    this.busy = true;
+    if (got.length !== jar.want) {
+      for (const f of got) this.bounce(f);
+      await this.ctx.say('lassolesson.again', { got: got.length });
+      wait.idle = 0;
+      this.busy = false;
+      return;
+    }
+    for (const f of this.flies) f.ring.visible = false;
+    await this.intoJar(got, jar);
+    jar.setTag(String(got.length));
+    wait.done();
+  }
+
+  /** A quiet meadow while she loops the lesson's jar: a group of five is ringed and the pet asks for it. Never counted. */
+  private nudgeLesson(dt: number) {
+    const w = this.lesson.wait;
+    if (!w || this.busy || this.touch) return;
+    w.idle += dt;
+    if (w.idle < LESSON_NUDGE) return;
+    w.idle = 0;
+    const free = this.free;
+    const group = nearestGroup(
+      free.map((f) => ({ x: f.x, y: f.y })),
+      free.map((_, i) => i),
+      LESSON_FIVES.jar,
+    );
+    for (const f of this.flies) f.ring.visible = false;
+    for (const i of group) free[i].ring.visible = true;
+    void this.ctx.say('lassolesson.nudge');
   }
 
   private bounce(node: Container) {
@@ -1287,6 +1467,8 @@ export const lassoLoops: GameModule = {
   challenge: 'numbers',
   skills: ['grouping', 'counting by fives and tens', 'place value', 'equal groups', 'estimating'],
   bands: ['preschool', 'prek', 'school'],
+  // Level 3 is where grouping starts to count: loop fives, then count the jars by fives (docs/definitions/pet-lessons.md).
+  lessons: [3],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
   music: STYLES.lullaby,

@@ -19,9 +19,10 @@ import {
 import { WORDS } from '../learning/words/letter-words';
 import { HELPER, HELPERS } from '../games/mail-carrier/logic';
 import { SCRIPT } from './voice-script';
+import { JOURNAL_MIXES, RECIPES as BOWL_RECIPES } from '../games/rainbow-fingers/logic';
 
 describe('the entries', () => {
-  it('covers every promised observation from all eight source games, and no others', () => {
+  it('covers every promised observation from every source game, and no others', () => {
     expect(
       entriesOf('sink-float')
         .map((e) => e.key)
@@ -75,6 +76,13 @@ describe('the entries', () => {
     expect(entriesOf('swing-pals').map((e) => e.key)).toEqual(['longer-slower']);
     expect(entriesOf('jelly-drums').map((e) => e.key)).toEqual(['low-high', 'scale']);
     expect(entriesOf('stir-see').map((e) => e.key)).toEqual(['vanishes', 'settles', 'floats', 'still-there']);
+    expect(entriesOf('rainbow-fingers').map((e) => e.key)).toEqual([
+      'orange',
+      'green',
+      'purple',
+      'pink',
+      'brown',
+    ]);
     expect(JOURNAL).toHaveLength(
       ALL_THINGS.length +
         ANIMALS.length +
@@ -91,7 +99,8 @@ describe('the entries', () => {
         1 +
         1 +
         2 +
-        4,
+        4 +
+        5,
     );
   });
 
@@ -217,6 +226,14 @@ describe('the entries', () => {
               ]!,
             );
           break;
+        case 'rainbow-fingers': {
+          // Matches RECIPES in the game's rules: every pour of the recipe and the color it makes, said as paint mixing.
+          const pots = BOWL_RECIPES[e.key as (typeof JOURNAL_MIXES)[number]]!;
+          expect(said.toLowerCase(), e.id).toMatch(
+            new RegExp(`^${pots.join(',? (and )?')} (all )?mix to make ${e.key}\\.$`),
+          );
+          break;
+        }
         case 'jelly-drums':
           // Matches JELLY_NAMES in the game's rules: red is the biggest and lowest jelly, blue the littlest and highest.
           if (e.key === 'scale') {
@@ -309,6 +326,13 @@ describe('the entries', () => {
         expect(found).toContain(
           { vanishes: 'vanished', settles: 'sank', floats: 'floated', 'still-there': 'shimmer' }[e.key]!,
         );
+      } else if (e.game === 'rainbow-fingers') {
+        for (const pot of BOWL_RECIPES[e.key as (typeof JOURNAL_MIXES)[number]]!) {
+          expect(find).toContain(pot);
+          expect(found).toContain(pot);
+        }
+        expect(find).toContain('mixing bowl');
+        expect(found).toContain(`made ${e.key} in the mixing bowl`);
       } else if (e.game === 'letter-trails') {
         expect(find).toContain(`letter ${e.key}`);
         expect(found).toContain(`letter ${e.key}`);

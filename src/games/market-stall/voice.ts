@@ -2,7 +2,7 @@
 export const VOICE = {
   'game.market-stall': ['Market stall!'],
   'shop.pay': ['The {fruit} costs {n}. Tap coins onto the counter, then ring the bell!'],
-  'shop.pair': ['A {a} for {n} and a {b} for {m}. How much for both? Pay, then ring the bell!'],
+  'shop.pair': ['{art1} {a} for {n} and {art2} {b} for {m}. How much for both? Pay, then ring the bell!'],
   'shop.change': [
     'You keep the stall! The {fruit} costs {n}, and they paid 10. Count up from {n} to 10 as you give the change, then ring the bell.',
   ],
@@ -75,4 +75,22 @@ export const VOICE = {
   'shop.trade.yes': ['{n} shells in only {k} coins!'],
   'shop.thanks': ['Thank you!', 'Here you go! Enjoy!', 'Thanks for shopping!'],
   'shop.done': ['The stall is all sold out. Thank you!'],
+  'shoplesson.watch': ['Watch me pay {n}. I start with the biggest coin, then count on.'],
+  'shoplesson.paid': ['That is {n}! I counted on from the big coin.'],
+  'shoplesson.think': [
+    'Let me think out loud. I need {n}. I start with the biggest coin that fits, then count on from it, not from one.',
+  ],
+  'shoplesson.why': [
+    'Five and two more make seven: 5 plus 2 is 7. Counting on is quicker than counting every shell.',
+  ],
+  'shoplesson.together': ["Now let's pay {n} together! Start with the biggest coin."],
+  'shoplesson.tapCoins': ['Tap coins onto the counter, and count on to {n}.'],
+  'shoplesson.nudge': ['Try this coin!', 'This coin fits!'],
+  'shoplesson.tooMuch': ['That is too much. Try a smaller coin.'],
+  'shoplesson.yes': ['{n}! You counted on. Thank you!'],
+  'shoplesson.you': ['Now you try! Start with the biggest coin, and count on.'],
+  'shoplesson.faded': ['Now {n}. I start with the biggest coins, and count on.'],
+  'shoplesson.fadedYou': ['You finish it! Which coin makes {n}?'],
+  'shoplesson.fadedYes': ['Yes! That makes {n}.'],
+  'shoplesson.explainYou': ['Now you! Start with the biggest coin that fits, then count on to the price.'],
 } satisfies Record<string, string[]>;

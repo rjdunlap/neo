@@ -736,3 +736,41 @@ describe('level17 prediction cases', () => {
     }
   });
 });
+
+describe("the pet's lessons", () => {
+  it('open Wheee!, level with blocks and the mystery box, on boards that fit those levels', async () => {
+    const {
+      LESSON_LEVELS,
+      BOUNCE_LEVEL,
+      LEVEL_LESSON_LEVEL,
+      MYSTERY_LESSON_LEVEL,
+      lessonRounds,
+      boxSentence,
+      planFor,
+      weigh,
+      total,
+    } = await import('./logic');
+    expect(seesawBalance.lessons).toEqual(LESSON_LEVELS);
+    const bandsWith = (l: number) =>
+      seesawBalance.bands.filter((b) => levelsInOrder(seesawBalance.levels(b)).includes(l));
+    expect(bandsWith(BOUNCE_LEVEL)).toEqual(['lap', 'toddler']);
+    expect(bandsWith(LEVEL_LESSON_LEVEL)).toEqual(['preschool', 'prek']);
+    expect(bandsWith(MYSTERY_LESSON_LEVEL)).toEqual(['prek', 'school']);
+    expect(planFor(BOUNCE_LEVEL).mode).toBe('bounce');
+    expect(planFor(LEVEL_LESSON_LEVEL).mode).toBe('level');
+    expect(planFor(MYSTERY_LESSON_LEVEL).mode).toBe('mystery');
+    for (const level of [LEVEL_LESSON_LEVEL, MYSTERY_LESSON_LEVEL]) {
+      for (const r of lessonRounds(level)) {
+        // Weights the level itself deals (2 to 4 for a friend, 2 to 5 for a box), levelled by exactly the blocks offered.
+        expect(r.answer).toBeGreaterThanOrEqual(2);
+        expect(r.answer).toBeLessThanOrEqual(4);
+        expect(r.fixed[0].kind).toBe(level === MYSTERY_LESSON_LEVEL ? 'box' : 'friend');
+        expect(weigh(total(r.fixed), total(r.offered))).toBe('level');
+        expect(r.offered.every((t) => t.kind === 'block')).toBe(true);
+      }
+      // The faded example leaves her at least one block to put on.
+      expect(lessonRounds(level)[1].answer).toBeGreaterThanOrEqual(2);
+    }
+    expect(boxSentence(3)).toBe('box = 1 + 1 + 1 = 3');
+  });
+});

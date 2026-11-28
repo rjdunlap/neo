@@ -26,6 +26,7 @@ import {
   GROUP_GAP,
   groupSpots,
   KINDS,
+  LESSON_GRAPH,
   makeGraph,
   meadowArea,
   meadowSpots,
@@ -50,8 +51,23 @@ import {
   trayLayout,
   type Question,
 } from './logic';
+import { pictureGraph } from '.';
+import { levelsInOrder } from '../../progress/difficulty';
 
 describe('Picture Graph', () => {
+  it("opens level 1 with the pet's lesson: a small meadow that fits the level, with one bar taller", () => {
+    expect(pictureGraph.lessons).toEqual([1]);
+    const plan = planFor(1);
+    expect(plan.mode).toBe('build');
+    for (const band of pictureGraph.bands) expect(levelsInOrder(pictureGraph.levels(band))).toContain(1);
+    expect(LESSON_GRAPH.kinds).toHaveLength(plan.kinds);
+    for (const k of LESSON_GRAPH.kinds) expect(KINDS).toContain(k);
+    for (const n of LESSON_GRAPH.counts) expect(n >= 1 && n <= plan.max).toBe(true);
+    // The second bar is the one she builds, after the first: at least two blocks so school's faded example leaves her one.
+    expect(LESSON_GRAPH.counts[1]).toBeGreaterThanOrEqual(2);
+    expect(LESSON_GRAPH.counts[0]).toBeGreaterThan(LESSON_GRAPH.counts[1]);
+  });
+
   it('makes graphs whose questions have one clear answer', () => {
     for (const plan of PLANS.filter((p) => !ownScene(p))) {
       for (let seed = 1; seed <= 300; seed++) {

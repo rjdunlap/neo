@@ -237,3 +237,26 @@ export function nextForTrain<C extends { word: Word; loaded: boolean }>(
   const card = cards.find((c) => !c.loaded && fitsCar(words, cars, c.word, car));
   return card ? { card, car } : undefined;
 }
+
+/**
+ * The pet's lessons (docs/definitions/pet-lessons.md). Level 2 is where she first claps a word by herself, and where pre-K
+ * starts: the pet claps a word, one clap for each beat (watch), then claps a second with her, a bead lighting at each of
+ * her claps (together). Level 5 is where school starts, with long words in four bins: the pet thinks aloud about saying a
+ * word slowly and clapping each part, sorts it, then claps a second word and she sorts it (a faded example). Fixed words.
+ */
+export const LESSONS = [2, 5] as const;
+const LESSON_WORDS: Record<(typeof LESSONS)[number], { watch: string; together: string }> = {
+  2: { watch: 'butterfly', together: 'apple' },
+  5: { watch: 'watermelon', together: 'ladybug' },
+};
+
+export function lessonWords(level: number): { watch: Word; together: Word } | undefined {
+  const pick = (LESSON_WORDS as Partial<Record<number, { watch: string; together: string }>>)[level];
+  if (!pick) return undefined;
+  const find = (word: string) => WORDS.find((x) => x.word === word)!;
+  return { watch: find(pick.watch), together: find(pick.together) };
+}
+
+/** "one dot", "four dots": a sorting bin shows a dot for each clap. */
+export const dotsWord = (n: number) =>
+  `${['zero', 'one', 'two', 'three', 'four'][n] ?? n} ${n === 1 ? 'dot' : 'dots'}`;

@@ -36,8 +36,40 @@ import {
   wantedChoice,
   ADD_CARS,
   countOn,
+  LESSONS,
+  lessonCars,
+  opensBand,
 } from './logic';
 import { SCRIPT } from '../../content/voice-script';
+import { lessonStyle } from '../../app/lesson';
+import { patternTrain } from './index';
+
+describe("the pet's lesson", () => {
+  it('opens where preschool and pre-K start, guided, reading at least two whole repeats and never the empty car', () => {
+    expect(patternTrain.lessons).toEqual(LESSONS);
+    expect(opensBand('preschool', 1)).toBe(true);
+    expect(opensBand('prek', 3)).toBe(true);
+    expect(opensBand('preschool', 3)).toBe(false);
+    for (const level of LESSONS) {
+      const plan = patternPlan(level);
+      expect(plan.kind).toBe('shape');
+      const bands = patternTrain.bands.filter(
+        (b) => patternTrain.levels(b).min <= level && patternTrain.levels(b).max >= level,
+      );
+      expect(new Set(bands.map(lessonStyle))).toEqual(new Set(['guided']));
+      for (let seed = 1; seed <= 40; seed++) {
+        const { sequence, targets } = buildTrain(plan, new Rng(seed));
+        const cars = lessonCars(sequence, targets);
+        expect(cars.length).toBeGreaterThanOrEqual(plan.pattern.length * 2);
+        expect(cars.some((i) => targets.includes(i))).toBe(false);
+        // The cars she reads with the pet come round: the second repeat matches the first.
+        const unit = plan.pattern.length;
+        const read = cars.slice(0, unit * 2).map((i) => sequence[i]);
+        expect(read.slice(unit)).toEqual(read.slice(0, unit));
+      }
+    }
+  });
+});
 
 /** The plans that are a train to finish, mend or match: level 17 makes its own unit, so it has no train to build, and level 18's stacks have their own tests. */
 const TRAIN_PLANS = PATTERN_PLANS.filter((p) => !p.make && !p.stairs);

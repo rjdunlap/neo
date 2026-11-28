@@ -463,9 +463,17 @@ export function teachLine(plan: ShopPlan, firstWay: number[] | null): 'biggest' 
 }
 
 /** Choose the stall once for the round, after making its prices. Sticker draws use their own table. */
-export const STALL_IDS = ['fruit', 'flower', 'balloon'] as const;
+export const STALL_IDS = ['fruit', 'flower', 'balloon', 'bakery'] as const;
 export type StallId = (typeof STALL_IDS)[number];
 export const stallFor = (rng: Rng): StallId => rng.pick(STALL_IDS);
+
+/** "a" or "an" before a good's spoken name: an orange, a loaf of bread. */
+export const article = (name: string): 'a' | 'an' => (/^[aeiou]/i.test(name) ? 'an' : 'a');
+
+/** The articles for the pair line ("An orange for 4 and a pear for 3"): the first starts the sentence. */
+export function pairArticles(a: string, b: string): { art1: 'A' | 'An'; art2: 'a' | 'an' } {
+  return { art1: article(a) === 'an' ? 'An' : 'A', art2: article(b) };
+}
 
 /** The balloon's string stays above the payment mat; all price tags keep their original position. */
 export function goodPlacement(kind: PropKind, count: number, index: number) {
@@ -738,3 +746,37 @@ export const shelfX = (i: number) => (i - 1) * SHELF.step + SHELF.shift;
 
 /** Where the purse's coins lie on the mat at the afford level, in the mat's units: one row, 160 apart, centred. */
 export const affordSlot = (i: number, n: number) => ({ x: (i - (n - 1) / 2) * 160, y: 0 });
+
+/**
+ * The pet's lessons (docs/definitions/pet-lessons.md), at the levels where a coin first stands for more than one shell:
+ * twos (2, preschool and pre-K) and fives (3, pre-K and school). The pet pays `watch` with its coins, starting with the
+ * biggest and counting on shell by shell; then `turn` is paid together (she taps every coin) or, at school, the pet puts
+ * down `petCoins` and she finishes.
+ */
+export const MONEY_LESSONS: Record<
+  number,
+  { watch: { price: number; coins: number[] }; turn: { price: number; petCoins: number[] } }
+> = {
+  2: { watch: { price: 4, coins: [2, 1, 1] }, turn: { price: 5, petCoins: [2, 2] } },
+  3: { watch: { price: 7, coins: [5, 2] }, turn: { price: 8, petCoins: [5, 2] } },
+};
+export const LESSON_LEVELS = [2, 3] as const;
+
+/** The numbers said while counting on as coins land: the first coin's value, then each shell after it ("5, 6, 7"). */
+export function countOnSaid(coins: readonly number[]): number[] {
+  const out: number[] = [];
+  let total = 0;
+  coins.forEach((c, i) => {
+    if (i === 0) out.push(c);
+    else for (let k = 1; k <= c; k++) out.push(total + k);
+    total += c;
+  });
+  return out;
+}
+
+/** The biggest coin that still fits under `rest`, for the lesson's glow; 0 when none does. */
+export const coinThatFits = (rest: number, coins: readonly number[]) =>
+  Math.max(0, ...coins.filter((c) => c <= rest));
+
+/** The sum the explain lesson writes: "5 + 2 = 7". */
+export const coinSentence = (coins: readonly number[]) => `${coins.join(' + ')} = ${sum([...coins])}`;

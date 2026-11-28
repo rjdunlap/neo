@@ -1,0 +1,68 @@
+# Pet lessons: teaching a new idea, not just practising it
+
+**Built:** the shell's lesson hooks and Duck Pond level 8 (PR #2397); to add a lesson to another game, read "Adding a lesson to a game".
+
+Robert (2026-11-28): the games are good at practice but don't show how things work. The research behind this ([write-up](https://claude.ai/artifact/Xa7GLd85PGwfpmG1QTzfTY)) found that strong early-learning apps let a character model the skill on the game's own pieces (Khan Academy Kids' guides, Endless Alphabet's acted-out words, DragonBox's number creatures), and that the learning science favours a short worked example, one done together, then practice ("I do, we do, you do"), moving from things to dots to numbers. Passive video teaches toddlers little (Troseth and others 2018), so lessons play on the real board and wait for her. Robert asked that the teacher be the child's own pet, and to lean into what the strong apps do.
+
+## What a lesson is
+
+- **When.** A level that brings a new idea lists itself in `GameModule.lessons`. Its first round opens with the lesson when she has no round at that level in her recent history (`src/app/lesson.ts`), with the how-to cards setting on, outside stories, demos and couch play. The pause sheet's **Show me how** plays it again at any time (`Game.showLesson`).
+- **Who.** Her own pet walks in from the left, larger than the old corner guide (`ctx.teach(true)`), bobs as it talks, and walks off when it hands over (`ctx.teach(false)`). It is only on game scenes while it teaches.
+- **Shape.** Watch (the pet does one worked example out loud, thinking aloud), together (a second example where she does the key step and the pet says what it means), her turn (the normal round). About 30 to 45 seconds.
+- **Spoken, never read.** Every line is said; nothing needs reading.
+- **Never scored.** A lesson counts no miss and no hint. A quiet board during "together" makes the next piece glow and the pet asks for it.
+- **See why.** After a miss, the game acts the reason out with the pieces (counting on from the first group, telling a take-away story back) before the usual glow from the second miss.
+
+## Different ages, different lessons
+
+Robert (2026-11-28): what works for one age band needs a different strategy for another. `lessonStyle(ctx.band)` (`src/app/lesson.ts`) names it, and a game scripts each style its lesson levels reach:
+
+| Style | Bands | Shape |
+| --- | --- | --- |
+| `show` | lap, toddler | One short playful demonstration by the pet (at most three short lines, a big reaction), then play. No together step, no numerals. The co-play tip asks the grown-up to do it with her, because a person beside her is what makes screen learning work at this age. |
+| `guided` | preschool, pre-K | Watch, together, her turn, with real things before symbols. |
+| `explain` | school | The pet thinks aloud about the strategy and why it works, and writes it in symbols; in the second example the pet starts and she finishes the last step (a faded example). See why names the strategy. |
+| `none` | grown-up | No lesson. |
+
+## Duck Pond level 8 (built)
+
+Watch: three ducks swim in ("Look: 3 ducks swimming"), two more come, the pet counts them all, and the sign reads 3 + 2 = 5. Together: two and two more; she taps each duck, which is ringed and counted aloud, and the sign reads 2 + 2 = 4. Then "Now you try!" and the round's first story. See why (levels 8 and 9): on a wrong pad the first group bobs together, "First, 3 ducks. Then 2 more came. Count on!", and the pet counts on through the newcomers; a take-away story is told back, then the ducks left are counted.
+
+The `ducklesson.*` lines use device speech until they are rendered: add `ducklesson` to `PREFIXES` in `scripts/voice-clips/clips.mjs` and run `render.mjs` on the Mac.
+
+## Built lessons
+
+- Duck Pond 1 (show: a duck swims in when tapped) and 8 (guided: adding makes more; explain: count on from the first group, 3 + 2 = 5).
+- Pet Kitchen 10 and 1 (one for you, one for me; a fair cut) and 7 (quarters add up: 1/4 + 1/4 = 2/4 = 1/2).
+- Frog Hop 16 (hop along) and 3 (hopping on the line is adding; count the hops, not the start pad).
+- Seesaw Balance 12 (heavier goes down), 3 (level is the same weight) and 6 (the blocks that level a box are its weight).
+- Market Stall 2 and 3 (pay with the biggest coin that fits, and count on).
+- Sink or Float 3 and 9 (guess, test, say why; heavy for its size).
+- Melt and Freeze 3 and 7 (warm melts, cool hardens; can it go back?).
+- Gear Garden 3 (touching gears turn opposite ways).
+- Lift It 3 (a wheel on the crate shares the pull).
+- Circuit Garden 1 (a complete loop lights the lantern).
+- Critter Sort 6 and 2 (check each critter against the sign).
+- Clap the Syllables 2 (one clap per beat) and 5 (say it slowly, clap each part).
+- Rhyme Time 9, 1 and 2, where preschool, pre-K and school start (same sound at the end).
+- Opposites 1 (show a flip) and 3 (the other way round); a miss turns the wrong card to its own opposite.
+- Pattern Train 1 and 3 (read the train, find the part that repeats).
+- Inchworm 1 (worms laid end to end, no gaps or overlaps).
+- Lasso Loops 3 (loop fives, count jars by fives, then count on).
+- Picture Graph 1 (one block for each critter, so the taller bar has more).
+- Size Parade 17, 5 and 7 (line up by taking the littlest one left).
+- Monster Munch 3 (one for each) and 7 (share round and round).
+- Clock Tower 3 (half past is half a turn, and the short hand goes halfway).
+- Skipped: Word Monsters (its letter sounds are device speech nobody has checked, so a lesson would claim a phonics skill), Letter Trails (its firefly and hint already show each stroke).
+
+A game whose bands start on different levels can open its lesson only where the player's band starts (Rhyme Time's and Pattern Train's `opensBand`).
+
+## Adding a lesson to a game
+
+1. Pick the level where the idea changes (not every level, and one lesson per idea across the island).
+2. Add it to the module's `lessons`; play the lesson at the start of the round when `ctx.lesson` is set, and implement `showLesson()`.
+3. Script it with the game's own pieces and fixed small numbers: watch, together (her key step, any order, with a glow nudge), her turn. Keep the pet's lines first person and short.
+4. Add a "see why" for that level's misses: show the reason with the pieces, not only the answer.
+5. Test that the lesson's examples fit the level, and play it once on a phone-sized screen.
+
+New lines go under their own `<game>lesson` prefix, outside `PREFIXES`; add the prefixes there when rendering clips.

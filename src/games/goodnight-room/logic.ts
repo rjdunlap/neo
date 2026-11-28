@@ -1,4 +1,5 @@
 import type { Rng } from '../../engine/random';
+import { spread, type View } from '../../engine/view';
 import type { BandLevels } from '../../progress/difficulty';
 
 /**
@@ -363,3 +364,37 @@ export function yawner(
   const fresh = awake.filter((t) => t !== last);
   return rng.pick(fresh.length ? fresh : awake);
 }
+
+// Layout -------------------------------------------------------------------------------------------------------------
+
+/** A friend's tap circle at scale 1 (the lamp's is a 150 by 270 box, the clock's a circle of 80 above its middle). */
+export const SLEEPER_R = 75;
+/** On an upright phone the friends stand larger (each unit is small on screen there), as far as a row of four allows. */
+export const TALL_SLEEPER = 1.1;
+
+/** An upright phone: the view is much taller than wide. */
+export const isTall = (v: Pick<View, 'w' | 'h'>) => v.h > v.w * 1.3;
+
+/** The four slots on the floor, left to right (the others are the wall's and the shelf's). */
+export const FLOOR_SLOTS = [0, 1, 2, 4] as const;
+
+/**
+ * Where each slot is on view `v`, the friends' scale and the floor line. Sideways, the room's fractions (`SLOTS`). Upright
+ * the room is narrow, so the four floor slots spread over the whole width with their tap areas apart, just above the
+ * corner guide, and the shelf moves left, clear of a tall lamp at the right. The wall's slot keeps its place.
+ */
+export function nightLayout(v: Pick<View, 'w' | 'h'>) {
+  if (!isTall(v))
+    return { k: 1, floor: v.h * 0.7, spots: SLOTS.map(([x, y]) => ({ x: v.w * x, y: v.h * y })) };
+  const k = TALL_SLEEPER;
+  const xs = spread(4, 20, v.w - 20, 200);
+  const y = Math.min(v.h * 0.85, v.h - 170 - SLEEPER_R * k - 10);
+  const spots = SLOTS.map(([x, fy]) => ({ x: v.w * x, y: v.h * fy }));
+  FLOOR_SLOTS.forEach((slot, i) => (spots[slot] = { x: xs[i], y }));
+  spots[5] = { x: v.w * 0.45, y: v.h * 0.46 };
+  return { k, floor: Math.min(v.h * 0.7, y - 120), spots };
+}
+
+/** The tour's arrow to the next room: in the middle sideways; upright, at the right of the wall, clear of the shelf. */
+export const arrowSpot = (v: Pick<View, 'w' | 'h'>) =>
+  isTall(v) ? { x: v.w * 0.75, y: v.h * 0.42 } : { x: v.w * 0.5, y: v.h * 0.56 };

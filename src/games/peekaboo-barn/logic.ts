@@ -530,3 +530,85 @@ export function dealSwaps(
   const list: Swap[] = [[0, 1]];
   return { swaps: list, answer: animals[0], finalIndex: 1 };
 }
+
+/** A house's touch box at scale 1, by its base's middle: 130 each side, 340 up, 10 down (as `nearestSpot` reads it). */
+export const HOUSE_HALF_W = 130;
+export const HOUSE_UP = 340;
+export const HOUSE_DOWN = 10;
+/** Upright: the houses' bottom row stands this far up from the bottom, clear of the guide's corner. */
+export const UPRIGHT_BASE_UP = 180;
+/** Upright: rows of houses this far apart, base to base. */
+export const UPRIGHT_ROW_GAP = 400;
+/** Upright: the two columns' middles this far either side of the view's middle. */
+export const UPRIGHT_COL = 150;
+
+/**
+ * Where the houses stand and how big (chunk 31, docs/definitions/phone-portrait.md). Sideways, as always: one row along
+ * the bottom (a tall tablet's Who has both? two by two). On an upright phone a row holds two: three houses stand two
+ * over one and four two by two, the top row first, all lifted off the guide's corner and below Home's column.
+ */
+export function peekSlots(
+  vw: number,
+  vh: number,
+  plan: Pick<PeekPlan, 'spots' | 'door' | 'mode'>,
+  upright = false,
+): { scale: number; slots: { x: number; y: number }[] } {
+  const n = plan.spots;
+  const cx = vw / 2;
+  if (upright) {
+    const scale = plan.door ? 1.5 : 1;
+    const base = vh - UPRIGHT_BASE_UP;
+    if (n <= 2)
+      return {
+        scale,
+        slots: n === 1 ? [{ x: cx, y: base }] : [-1, 1].map((d) => ({ x: cx + d * UPRIGHT_COL, y: base })),
+      };
+    const top = Math.ceil(n / 2);
+    return {
+      scale,
+      slots: Array.from({ length: n }, (_, i) => {
+        const row = i < top ? 0 : 1;
+        const inRow = row === 0 ? top : n - top;
+        const col = row === 0 ? i : i - top;
+        const x = inRow === 1 ? cx : cx + (col === 0 ? -1 : 1) * UPRIGHT_COL;
+        return { x, y: row === 0 ? base - UPRIGHT_ROW_GAP : base };
+      }),
+    };
+  }
+  const clueGrid = plan.mode === 'pair' && vh > vw;
+  const scale = clueGrid ? 1.15 : plan.door ? 1.5 : n === 4 ? 0.82 : 1;
+  const left = 150 + HOUSE_HALF_W * scale;
+  const right = vw - 30 - HOUSE_HALF_W * scale;
+  if (clueGrid) {
+    const bottom = vh - 80;
+    const top = bottom - 420;
+    const xs = [Math.max(left, cx - 180), Math.min(right, cx + 180)];
+    return { scale, slots: [top, bottom].flatMap((y) => xs.map((x) => ({ x, y }))) };
+  }
+  return {
+    scale,
+    slots: Array.from({ length: n }, (_, i) => ({
+      x: n === 1 ? cx : left + (i * (right - left)) / (n - 1),
+      y: vh - 40,
+    })),
+  };
+}
+
+/** Hide it yourself, on any layout: the animal hides in the house whose middle is nearest where she lets go. */
+export function dropHouseAt(
+  x: number,
+  y: number,
+  slots: readonly { x: number; y: number }[],
+  scale: number,
+): number {
+  let best = 0;
+  let bestD = Infinity;
+  slots.forEach((s, i) => {
+    const d = Math.hypot(x - s.x, y - (s.y - (HOUSE_UP * scale) / 2));
+    if (d < bestD) {
+      best = i;
+      bestD = d;
+    }
+  });
+  return best;
+}

@@ -13,6 +13,7 @@ import { tile, WigglyIcon } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { drawClay, drawTank, floatIcon, sameWeightIcon, sinkIcon, smallArt, thingArt } from './art';
 import { rangeFor } from '../../progress/difficulty';
+import { lessonStyle, type LessonStyle } from '../../app/lesson';
 import { BoatLoad } from './boat';
 import { GardenRaft } from './raft';
 import { SaltTanks } from './salt';
@@ -20,7 +21,10 @@ import {
   ALL_SHAPES,
   CLAY_SHAPES,
   floats,
+  GUESS_LESSON,
   HOLD_LEVEL,
+  PAIR_LESSON,
+  SINK_LESSONS,
   PAIRS,
   pairsFor,
   shapesFor,
@@ -75,6 +79,8 @@ interface Wet {
 const GUESS_BEAT = 0.4;
 /** The lap level's held thing is drawn this big over the water; in the water it shrinks to the others' size. */
 const HELD_SIZE = 2.6;
+/** Seconds of quiet while the pet waits for her lesson guess before the buttons glow and it asks again. */
+const LESSON_NUDGE = 7;
 
 class SinkFloat implements Game {
   readonly plan: SinkPlan;
@@ -136,6 +142,19 @@ class SinkFloat implements Game {
   private falling = 0;
   private readonly catcher = new Container();
   private held = { x: 0, y: 0 };
+  /**
+   * The pet's lesson at levels 3 and 9 (`SINK_LESSONS`): `played` once it has opened the level, `queued` when "Show me how"
+   * asks for it again, `ask` while the pet waits for her guess (and the quiet time before the buttons glow), and the
+   * buttons glowing for it.
+   */
+  readonly lesson: {
+    played: boolean;
+    queued: boolean;
+    on: boolean;
+    ask: ((floatsGuess: boolean) => void) | null;
+    idle: number;
+    glow: Container[];
+  } = { played: false, queued: false, on: false, ask: null, idle: 0, glow: [] };
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
@@ -425,7 +444,7 @@ class SinkFloat implements Game {
 
   /** How far above the bottom a sinker rests: a Big and small member by its size, everything else as before. */
   private restGap(item: Item) {
-    return item.pair ? 32 * item.size : 38;
+    return item.pair || item.size !== 1.2 ? 32 * item.size : 38;
   }
 
   private slotX(slot: number) {
@@ -439,6 +458,7 @@ class SinkFloat implements Game {
   // Guessing --------------------------------------------------------------------------
 
   private async nextGuess() {
+    if (this.lessonDue()) await this.teach();
     const item = this.items[this.current];
     if (!item) return void this.end();
     if (item.pair?.big) return void this.showBig(item);
@@ -482,6 +502,7 @@ class SinkFloat implements Game {
   }
 
   private guess(floatsGuess: boolean) {
+    if (this.lesson.ask) return this.lesson.ask(floatsGuess);
     if (!this.guessing || this.finished) return;
     this.guessing = false;
     const item = this.items[this.current];
@@ -510,6 +531,199 @@ class SinkFloat implements Game {
       this.resize(this.view);
       void this.nextGuess();
     });
+  }
+
+  // The pet's lesson (levels 3 and 9) ----------------------------------------------------
+
+  /** The lesson opens the level's first guess, and any guess "Show me how" asked for. */
+  private lessonDue(): boolean {
+    if (!this.guessMode || this.lesson.on || this.finished) return false;
+    return this.lesson.queued || (this.current === 0 && !!this.ctx.lesson && !this.lesson.played);
+  }
+
+  /**
+   * The pause sheet's "Show me how": at once if a guess is waiting for her (the thing steps aside and comes back after),
+   * otherwise before the next guess. Never during a lesson.
+   */
+  showLesson() {
+    if (this.finished || this.lesson.on || !this.guessMode) return;
+    this.lesson.queued = true;
+    if (!this.guessing || this.busy) return;
+    this.guessing = false;
+    void this.nextGuess();
+  }
+
+  /**
+   * The pet steps forward and runs the experiment out loud on the real tank, with things of its own: the round's things
+   * step aside while it teaches and come back after. Nothing in it is a miss or a hint; `busy` keeps the ghost finger off.
+   */
+  private async teach() {
+    const lesson = this.lesson;
+    const tw = this.ctx.tw;
+    lesson.on = true;
+    lesson.queued = false;
+    lesson.played = true;
+    const wasBusy = this.busy;
+    this.busy = true;
+    const aside = [...this.items.map((i) => i.node), ...this.wet.map((w) => w.node)].filter(
+      (n) => !n.destroyed && n.alpha > 0,
+    );
+    for (const n of aside) void tw.to(n, { alpha: 0 }, { duration: 0.25 });
+    const roundWet = this.wet.splice(0);
+    const roundSlot = this.nextSlot;
+    this.nextSlot = 0;
+    await this.ctx.teach?.(true);
+    const style = lessonStyle(this.ctx.band);
+    if (this.plan.mode === 'pair') await this.teachPairs(style);
+    else await this.teachGuess(style);
+    await this.clearLessonWater();
+    this.wet.push(...roundWet);
+    this.nextSlot = roundSlot;
+    for (const n of aside) void tw.to(n, { alpha: 1 }, { duration: 0.25 });
+    await this.ctx.teach?.(false);
+    this.busy = wasBusy;
+    lesson.on = false;
+  }
+
+  /**
+   * Level 3. `show` (toddler): in goes a duck (it floats), in goes a rock (it sinks), then her turn. `guided` (preschool):
+   * the pet guesses the rock out loud with its reason, presses Sink and tests it; then she guesses the ball with the pet,
+   * which says why it floated.
+   */
+  private async teachGuess(style: LessonStyle) {
+    const at = this.L.guess;
+    if (style === 'show') {
+      const [a, b] = GUESS_LESSON.show;
+      const first = this.lessonThing(a, 1.2, at);
+      await this.ctx.say('sinklesson.show-in');
+      await this.splash(first);
+      this.ctx.pet.cheer();
+      await this.ctx.say('sinklesson.show-duck');
+      const second = this.lessonThing(b, 1.2, at);
+      await this.ctx.tw.wait(0.4);
+      await this.splash(second);
+      sfx.sparkle();
+      this.ctx.pet.cheer();
+      await this.ctx.say('sinklesson.show-rock');
+      return;
+    }
+    const { watch, together } = GUESS_LESSON;
+    await this.ctx.say('sinklesson.watch');
+    const rock = this.lessonThing(watch.thing, 1.2, at);
+    await this.ctx.say('sinklesson.guess-rock');
+    await this.petPress(floats(watch.thing));
+    await this.splash(rock);
+    this.ctx.pet.cheer();
+    await this.ctx.say(watch.line);
+    const ball = this.lessonThing(together.thing, 1.2, at);
+    void this.ctx.instruct('sinklesson.together');
+    const guess = await this.herGuess();
+    await this.splash(ball);
+    await this.react(guess === ball.floats);
+    await this.ctx.say(together.line);
+    await this.ctx.say('sinklesson.you');
+  }
+
+  /**
+   * Level 9. `guided` (pre-K): a big key sinks, the pet says the little one is metal too, guesses Sink and tests it; then a
+   * big apple floats and she guesses the little one. `explain` (school): the pet asks whether size decides, reasons from the
+   * stuff ("metal is heavier than water"), tests it and states the rule; then it starts the apple pair and she finishes it.
+   */
+  private async teachPairs(style: LessonStyle) {
+    const explain = style === 'explain';
+    const [left, right] = this.L.pair;
+    const w = PAIR_LESSON.watch;
+    const big = this.lessonThing(w.thing, w.big, left);
+    const little = this.lessonThing(w.thing, w.small, right);
+    await this.ctx.say(explain ? 'sinklesson.think' : 'sinklesson.pair-watch');
+    await this.splash(big);
+    await this.ctx.say('sinklesson.big-key');
+    await this.ctx.say(explain ? 'sinklesson.think-little' : 'sinklesson.guess-little');
+    await this.petPress(floats(w.thing));
+    await this.splash(little);
+    this.ctx.pet.cheer();
+    await this.ctx.say(w.line);
+    if (explain) await this.ctx.say('sinklesson.rule');
+    await this.clearLessonWater();
+    const t = PAIR_LESSON.together;
+    const bigApple = this.lessonThing(t.thing, t.big, left);
+    const littleApple = this.lessonThing(t.thing, t.small, right);
+    await this.ctx.tw.wait(0.4);
+    await this.splash(bigApple);
+    await this.ctx.say('sinklesson.big-apple');
+    void this.ctx.instruct(explain ? 'sinklesson.finish' : 'sinklesson.pair-ask');
+    const guess = await this.herGuess();
+    await this.splash(littleApple);
+    await this.react(guess === littleApple.floats);
+    await this.ctx.say(t.line);
+    await this.ctx.say('sinklesson.pair-you');
+  }
+
+  /** A thing of the pet's own for the lesson: never one of the round's, and it files nothing in the journal. */
+  private lessonThing(thing: Thing, size: number, at: { x: number; y: number }): Item {
+    const node = new Container();
+    node.addChild(thingArt(thing));
+    node.position.set(at.x, at.y);
+    node.scale.set(0);
+    node.eventMode = 'none';
+    this.ctx.stage.addChildAt(node, this.ctx.stage.getChildIndex(this.tankFront));
+    void this.ctx.tw.to(node.scale, { x: size, y: size }, { duration: 0.35, ease: ease.outBack });
+    return { thing: null, floats: floats(thing), word: thingWord(thing), size, node, drag: null, done: true };
+  }
+
+  /** The lesson's things leave the tank. */
+  private async clearLessonWater() {
+    const used = this.wet.splice(0);
+    for (const w of used) void this.ctx.tw.to(w.node, { alpha: 0 }, { duration: 0.3 });
+    await this.ctx.tw.wait(0.3);
+    for (const w of used) w.node.destroy({ children: true });
+    this.nextSlot = 0;
+  }
+
+  /** The pet makes its guess on the real button, so she sees where a guess goes. */
+  private async petPress(floatsGuess: boolean) {
+    const b = floatsGuess ? this.floatButton : this.sinkButton;
+    this.lesson.glow = [b];
+    this.drawGlow();
+    sfx.tick();
+    b.scale.set(0.88);
+    await this.ctx.tw.to(b.scale, { x: 1, y: 1 }, { duration: 0.35, ease: ease.outBack });
+    await this.ctx.tw.wait(0.3);
+    this.lesson.glow = [];
+    this.drawGlow();
+  }
+
+  /** Her guess in the lesson: either button, and never wrong. */
+  private herGuess(): Promise<boolean> {
+    return new Promise((done) => {
+      this.lesson.idle = 0;
+      this.lesson.ask = (floatsGuess) => {
+        this.lesson.ask = null;
+        this.lesson.glow = [];
+        this.drawGlow();
+        const b = floatsGuess ? this.floatButton : this.sinkButton;
+        b.scale.set(0.9);
+        void this.ctx.tw.to(b.scale, { x: 1, y: 1 }, { duration: 0.3, ease: ease.outBack });
+        done(floatsGuess);
+      };
+    });
+  }
+
+  private async react(right: boolean) {
+    if (right) this.ctx.pet.cheer();
+    else sfx.sparkle();
+    await this.ctx.say(right ? 'sink.right' : 'sink.surprise');
+  }
+
+  /** A quiet board while the pet waits for her guess: both buttons glow and it asks again. Never counted. */
+  private nudgeLesson(dt: number) {
+    if (!this.lesson.ask) return;
+    this.lesson.idle += dt;
+    if (this.lesson.idle < LESSON_NUDGE) return;
+    this.lesson.idle = 0;
+    this.lesson.glow = [this.floatButton, this.sinkButton];
+    this.drawGlow();
+    void this.ctx.say('sinklesson.nudge');
   }
 
   // Sorting ---------------------------------------------------------------------------
@@ -865,6 +1079,11 @@ class SinkFloat implements Game {
 
   private drawGlow() {
     const g = this.glow.clear();
+    if (this.lesson.glow.length) {
+      for (const b of this.lesson.glow)
+        g.roundRect(b.x - 92, b.y - 82, 184, 164, 30).stroke({ width: 8, color: swatch.yellow.line });
+      return;
+    }
     if (this.plan.mode === 'shape') {
       if (!this.glowOn || !this.choosing || this.finished) return;
       const b = this.tileFor('boat').node;
@@ -933,6 +1152,7 @@ class SinkFloat implements Game {
 
   update(dt: number) {
     this.clock += dt;
+    this.nudgeLesson(dt);
     this.glow.alpha = 0.6 + 0.4 * Math.sin(this.clock * 4);
     const ring = this.ring.clear();
     if (this.couchOn && this.choosing && !this.finished) {
@@ -1007,6 +1227,8 @@ export const sinkFloat: GameModule = {
   offScreen: 'At bath time, test a spoon, a cup, a toy and a sponge: which float and which sink?',
   hubIcon: () => new WigglyIcon(tankArt()),
   touchDemo: true,
+  // Level 3 is where she first guesses before a test, level 9 where size stops deciding: the pet runs the experiment first.
+  lessons: [...SINK_LESSONS],
   sticker: (seed) => tankArt(seed),
   create: (ctx) => {
     const mode = sinkPlan(ctx.level).mode;

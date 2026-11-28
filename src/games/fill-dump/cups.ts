@@ -123,7 +123,7 @@ export class CupsGame implements Game {
 
   resize(v: View) {
     this.view = v;
-    this.layout = cupsLayout(v.w, v.h);
+    this.layout = cupsLayout(v.w, v.h, !!v.upright);
     const l = this.layout;
     this.tub.position.set(l.tub.x, l.tub.y);
     this.bowls.forEach((b, side) => b.position.set(l.bowls[side].x, l.bowls[side].y));
@@ -132,8 +132,10 @@ export class CupsGame implements Game {
       .clear()
       .rect(0, 0, v.w, v.h)
       .fill(swatch.blue.light)
-      .roundRect(150, l.tub.y, v.w - 190, 24, 12)
+      .roundRect(150, l.bowls[0].y, v.w - 190, 24, 12)
       .fill(wood.fill);
+    // Upright, the tub stands on a shelf of its own above the bowls.
+    if (l.tub.y !== l.bowls[0].y) this.bg.roundRect(l.tub.x - 140, l.tub.y, 280, 24, 12).fill(wood.fill);
     this.draw();
   }
 
