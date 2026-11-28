@@ -522,6 +522,26 @@ export function mix(...poured: Pour[]): ColorName {
   return paints.length < set.length && paints.length > 0 ? mix(...paints) : set[0];
 }
 
+/** The five mixes the discovery journal files (decided 2026-10-23), in recipe order: the secondaries, then pink and brown. */
+export const JOURNAL_MIXES = [
+  'orange',
+  'green',
+  'purple',
+  'pink',
+  'brown',
+] as const satisfies readonly ColorName[];
+export type JournalMix = (typeof JOURNAL_MIXES)[number];
+
+/**
+ * The journal mix the bowl shows now, if any: at least two pours that make a recipe's color. One pour, a pour repeated, or white
+ * with yellow or blue shows no new mix, so nothing is filed for it.
+ */
+export function bowlShows(poured: readonly Pour[]): JournalMix | null {
+  if (poured.length < 2) return null;
+  const made = mix(...poured);
+  return (JOURNAL_MIXES as readonly ColorName[]).includes(made) ? (made as JournalMix) : null;
+}
+
 /** How many pours the bowl holds on a page: three at level 10 (brown), two everywhere else. */
 export function bowlHolds(plan: PaintPlan): number {
   return plan.three || plan.memory ? 3 : 2;
