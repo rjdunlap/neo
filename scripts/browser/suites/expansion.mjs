@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 export function createSuite({ page, log, ready, scene, tap, screenshot, launch, finished, next }) {
   async function expansion() {
     const only = process.env.EXPANSION_ONLY;
-    if (only !== undefined) selectValue(only, ['size', 'bug', 'story', 'storygrow'], 'EXPANSION_ONLY');
+    if (only !== undefined)
+      selectValue(only, ['size', 'bug', 'story', 'storygrow', 'storywatch'], 'EXPANSION_ONLY');
     // Both the smallest supported band and the upper ladder are exercised through real pointer events.
     const sizeLevels = (process.env.SIZE_LEVELS || '1,2,3,4,5,6,7,8,10,11,17').split(',').map(Number);
     for (const level of sizeLevels.filter(() => !only || only === 'size')) {
@@ -565,6 +566,38 @@ export function createSuite({ page, log, ready, scene, tap, screenshot, launch, 
         assert.deepEqual([r.level, r.misses, r.hints], [15, 0, 0]);
         log(`Story Steps 15 (${band}): a ${how} places the only picture, it grows, no miss, sticker`);
       }
+      await page.setViewportSize({ width: 1024, height: 768 });
+    }
+    if (only === 'storywatch') {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('story-steps', 16, 'Mia', 'lap');
+      await page.evaluate(async () => {
+        const g = neo.scene.game;
+        if (g.slots.length !== 3 || g.revealed !== 0)
+          throw new Error('Press the picture to watch did not open with three unplayed cards');
+        // Tapping a waiting picture still plays the first step in order (a story told, not asked).
+        kit.tapOn(g.slots[2]);
+        if (!(await kit.until(() => g.revealed === 1 && !g.busy, 3000)))
+          throw new Error('Tapping card 3 did not advance step 1');
+        // Re-tapping an already-told picture replays without breaking order or counting a miss.
+        kit.tapOn(g.slots[0]);
+        if (!(await kit.until(() => !g.busy && g.revealed === 1, 3000)))
+          throw new Error('Re-tapping card 1 did not stay at step 1');
+      });
+      await screenshot('story-steps-16-watch-portrait');
+      await page.evaluate(async () => {
+        const g = neo.scene.game;
+        kit.tapOn(g.slots[1]);
+        if (!(await kit.until(() => g.revealed === 2 && !g.busy, 3000)))
+          throw new Error('Tapping card 2 did not advance step 2');
+        kit.tapOn(g.slots[2]);
+        if (!(await kit.until(() => g.done, 3000)))
+          throw new Error('Tapping card 3 did not finish the story');
+      });
+      await finished('story-steps');
+      const r = await page.evaluate(() => kit.store.stats('story-steps').history.at(-1));
+      assert.deepEqual([r.level, r.misses, r.hints], [16, 0, 0]);
+      log('Story Steps 16 (lap): three cards play in order when tapped, replay is free, no miss, sticker');
       await page.setViewportSize({ width: 1024, height: 768 });
     }
     for (

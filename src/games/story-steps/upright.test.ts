@@ -8,6 +8,7 @@ import {
   theaterLayout,
   untangleLayout,
   viewpointsLayout,
+  watchLayout,
 } from './layout';
 import type { Point } from './layout';
 import { LEVEL_PLANS, storyPuzzle } from './logic';
@@ -35,6 +36,11 @@ describe.each(Object.entries(UPRIGHT_VIEWS))('Story Steps upright on %s', (_, v)
   it('level 9: repair', () => {
     const L = repairLayout(v);
     const t = [...slotsOf('slot', L.slots), square('replay', L.replay, 100), square('undo', L.undo, 100)];
+    expect(uprightProblems(v, t)).toEqual([]);
+  });
+  it('level 16: watch', () => {
+    const L = watchLayout(v);
+    const t = [...slotsOf('slot', L.slots), square('replay', L.replay, 100)];
     expect(uprightProblems(v, t)).toEqual([]);
   });
   it('level 10: untangle', () => {

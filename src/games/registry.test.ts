@@ -828,3 +828,12 @@ describe('grown-up tips held to her band (U5a)', () => {
     expect(tipFor({ coplayHint: 'a' }, 'lap')).toBe('a');
   });
 });
+
+describe('pet lessons (src/app/lesson.ts)', () => {
+  it('names only levels a band plays, and every game with lessons can play them again from the pause sheet', () => {
+    for (const mod of GAMES.filter((m) => m.lessons?.length)) {
+      const played = new Set(mod.bands.flatMap((b) => levelsInOrder(mod.levels(b))));
+      for (const level of mod.lessons!) expect(played.has(level), `${mod.id} lesson at ${level}`).toBe(true);
+    }
+  });
+});
