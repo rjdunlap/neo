@@ -22,6 +22,7 @@ import {
   countSign,
   contentFor,
   describeFill,
+  basketLayout,
   landingSpots,
   groundTap,
   kindFor,
@@ -309,20 +310,21 @@ class FillDump implements Game {
   private layout(v: View) {
     this.bg.width = v.w;
     this.bg.height = v.h;
-    const groundY = v.h * 0.5;
+    const L = basketLayout(v.w, v.h, this.state.target !== null, !!v.upright);
+    const groundY = L.groundY;
     this.floor
       .clear()
       .rect(0, groundY, v.w, v.h - groundY)
       .fill(0xbfe39a)
       .rect(0, groundY, v.w, 14)
       .fill(0xa8dc8f);
-    this.bx = this.state.target === null ? v.w / 2 : v.w / 2 - 70;
-    this.rimY = v.h * 0.27;
+    this.bx = L.bx;
+    this.rimY = L.rimY;
     this.basket.place(this.bx, this.rimY + BODY_H);
-    this.tick.position.set(this.bx + 240, this.rimY + BODY_H - 60);
+    this.tick.position.set(L.tick.x, L.tick.y);
     // The sign stands to the left of the basket, its dots level with the basket's middle and its extras hanging below.
-    this.sign?.position.set(this.bx - 240, this.rimY + BODY_H / 2 - 20);
-    this.rect = { x: 170, y: v.h * 0.52, w: v.w - 170 - 50, h: v.h * 0.48 - 100 };
+    this.sign?.position.set(L.sign.x, L.sign.y);
+    this.rect = L.rect;
     this.deal();
   }
 
@@ -634,6 +636,7 @@ export const fillDump: GameModule = {
   challenge: 'numbers',
   skills: ['containment', 'counting', 'cause-effect', 'capacity'],
   bands: ['lap', 'toddler', 'preschool', 'prek'],
+  upright: true,
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: describeFill,
   music: STYLES.stickers,

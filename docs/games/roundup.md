@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/roundup; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `roundup` · **Land:** Barnyard · **Ages:** lap–pre-K · **Challenge:** hands · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `roundup` · **Land:** Barnyard · **Ages:** lap–pre-K · **Challenge:** hands · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** motor-planning, sorting, counting
 

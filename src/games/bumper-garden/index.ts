@@ -45,6 +45,8 @@ import {
   swingFlippers,
   TABLE,
   wakeFlower,
+  SIDE_R,
+  tableLayout,
   type Bumper,
   type BumperPlan,
   type FlipperSide,
@@ -446,22 +448,18 @@ class BumperGarden implements Game {
 
   resize(v: View) {
     this.view = v;
-    // The lap opening shows no flipper buttons (a touch anywhere still flips), so its table can use the width a phone has.
-    const [margin, most] = this.plan.grow ? [40, 1.6] : [340, 1.15];
-    const s = Math.min((v.h - 40) / TABLE.h, (v.w - margin) / TABLE.w, most);
-    this.board.scale.set(s);
-    // The lap opening's table sits in the middle of a tall phone, clear of the home button above it.
-    const top = this.plan.grow ? Math.max(20, (v.h - TABLE.h * s) / 2) : 20;
-    this.board.position.set((v.w - TABLE.w * s) / 2, top);
+    const L = tableLayout(v.w, v.h, !!this.plan.grow, !!v.upright);
+    this.board.scale.set(L.s);
+    this.board.position.set(L.x, L.y);
     this.input.hitArea = new Rectangle(0, 0, v.w, v.h);
     for (const side of ['left', 'right'] as FlipperSide[]) {
       const g = this.sides[side].clear();
-      g.circle(0, 0, 70).fill({ color: 0xffffff, alpha: 0.5 }).stroke(line(swatch.green.line, 6));
+      g.circle(0, 0, SIDE_R).fill({ color: 0xffffff, alpha: 0.5 }).stroke(line(swatch.green.line, 6));
       g.moveTo(side === 'left' ? 22 : -22, -26)
         .lineTo(side === 'left' ? -18 : 18, 0)
         .lineTo(side === 'left' ? 22 : -22, 26)
         .stroke(line(swatch.green.line, 9));
-      g.position.set(side === 'left' ? 110 : v.w - 110, v.h * 0.48);
+      g.position.set(L[side].x, L[side].y);
       g.visible = !this.plan.grow;
     }
   }
@@ -968,6 +966,7 @@ export const bumperGarden: GameModule = {
   challenge: 'hands',
   skills: ['cause-effect', 'tracking', 'colors', 'counting'],
   bands: ['lap', 'toddler', 'preschool', 'prek'],
+  upright: true,
   levels: (band) => rangeFor(LEVELS, band),
   entryLevels: [GROW_LEVEL],
   describeLevel: (level) => planFor(level).name,
