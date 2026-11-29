@@ -13,6 +13,7 @@ import { TheaterStoryGame } from './theater';
 import { ViewpointsGame } from './viewpoints';
 import { GROW_LEVEL, WATCH_LEVEL, stripPlan } from './logic';
 import { WatchStory } from './watch';
+import { entryId } from '../../content/journal';
 import { storyCard } from './art';
 import { stripLayout } from './layout';
 import {
@@ -109,7 +110,14 @@ class StorySteps implements Game {
             // Leave a moment to inspect the completed strip, then narrate it in order.
             void ctx.tw.wait(1.6).then(async () => {
               await this.readPlaced();
-              if (this.alive) ctx.finish({ misses: this.misses, hints: this.hints });
+              if (!this.alive) return;
+              // Stories I know: a story strip she put in order files its story (not a cause pair or One picture grows).
+              const story = this.puzzle.cause || this.grow ? null : this.puzzle.story;
+              ctx.finish({
+                misses: this.misses,
+                hints: this.hints,
+                ...(story ? { discoveries: [entryId('story-steps', story)] } : {}),
+              });
             });
           }
           this.drawGlow();

@@ -1,0 +1,5 @@
+# 2026-11-29 — Story Steps journal Stories I know (PR #2472)
+
+**Changed:** one journal entry per story in `STORIES` (11, ids `story-steps:<storyId>`) in `src/content/journal.ts`, with the story's last picture and a spoken observation (name, then the four steps; new `storyjournal.*` lines, device speech); Story Steps files the dealt story when a picture-strip round finishes (levels 1-7, not 8, 15 or 9-14, 16). `JournalScene` steps a long observation's font down (24 to 16) so it clears the "Found in ..." line, which overlapped on a 390x844 phone.
+**Ran:** `tsc`, eslint on changed files, `vitest` on `src/content`, `src/games/story-steps`, `scripts/voice-clips` and `src/ui` (all pass after one test fix), game-reviewer (no bugs), and a Playwright play on a 390x844 touch phone: level 5 (bedtime) and level 1 (sandcastle) each filed their story, the journal showed both cards, the detail text matched, no page errors.
+**Not run:** any `npm run test:browser` suite, full vitest, build (left to PR CI).
