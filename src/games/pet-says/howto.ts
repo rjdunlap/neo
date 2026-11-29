@@ -80,6 +80,11 @@ export const HOW_TO: GameHowTo = {
       to: 13,
       text: 'Tap anywhere to pat the pet. Each pat makes it do its next move: wave, clap, jump, peekaboo, pat-a-cake. Do the move together if you like.',
     },
+    {
+      from: 14,
+      to: 14,
+      text: 'Your turn! Tap one of the three move cards. The pet does that move, then everyone does it together. Any card is fine; each pick shows three new cards.',
+    },
     { to: 9, text: 'A grown-up taps the arrow to go on.' },
     {
       from: 10,
@@ -94,7 +99,8 @@ export const HOW_TO: GameHowTo = {
   ],
   finish: [
     { to: 12, text: 'The round ends after the last move.' },
-    { from: 13, text: 'The round ends after the fifth move; the pet cheers by itself.' },
+    { from: 13, to: 13, text: 'The round ends after the fifth move; the pet cheers by itself.' },
+    { from: 14, to: 14, text: 'The round ends after the fourth pick; the pet cheers by itself.' },
   ],
   note: 'This is a body game; the screen is the guide.',
 };
