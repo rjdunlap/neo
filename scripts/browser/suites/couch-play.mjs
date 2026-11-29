@@ -458,9 +458,12 @@ export function createSuite({ page, errors, log, ready, scene, chooserEnter, scr
     assert.equal(await page.evaluate(() => localStorage.getItem('neo.couch.v1')), saved, 'backup round trip');
     await page.getByRole('button', { name: 'Back to start', exact: true }).click();
     await scene('ChooserScene');
+    await chooserEnter();
+    await scene('CouchScene');
+    await menu();
     assert.deepEqual(errors, []);
     log(
-      'Couch: six stops, two puzzle levels, launch misses/hints, two independent paddles, pause/blur/disconnect/reconnect, portrait, child isolation, seeded resume, backup and Back to start passed',
+      'Couch: six stops, two puzzle levels, launch misses/hints, two independent paddles, pause/blur/disconnect/reconnect, portrait, child isolation, seeded resume, backup, Back to start and back in passed',
     );
 
     // A face-off trip: each player plays their own board, a reload between turns changes nothing,
