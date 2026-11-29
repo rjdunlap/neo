@@ -262,6 +262,68 @@ export function createSuite({ page, log, screenshot, launch, finished }) {
       );
       await page.setViewportSize({ width: 1024, height: 768 });
     }
+
+    if (wants(5)) {
+      // Level 5, Song form (portrait, grown-up): four parts; a chorus that does not come back is a miss, the second
+      // Check glows part four's repair, then Play and the accepted Check.
+      await page.setViewportSize({ width: 768, height: 1024 });
+      await launch('hat-band', 5, 'Mia', 'grownup');
+      await page.waitForFunction(() => neo.scene.game.ready, null, { timeout: 20000 });
+      before = await page.evaluate(() => kit.store.data.stickers.length);
+      const song = () =>
+        page.evaluate(() => {
+          const g = neo.scene.game;
+          return {
+            song: [...g.arrange.song],
+            misses: g.misses,
+            hints: g.hints,
+            selected: g.arrange.selected,
+          };
+        });
+      const who = await page.evaluate(() => neo.scene.game.singers.map((x) => x.role));
+      const friend = async (role) => {
+        await page.evaluate((i) => kit.tapOn(neo.scene.game.spots[i], 50, 100), who.indexOf(role));
+        await page.waitForTimeout(250);
+      };
+      const part = (p) => tap(`neo.scene.game.parts[${p}]`);
+      const loop = () =>
+        page.waitForFunction(() => neo.scene.game.arrange.playing === 'loop', null, { timeout: 60000 });
+      assert.equal(await page.evaluate(() => neo.scene.game.parts.length), 4);
+      assert.deepEqual((await song()).song, [7, 7, 7, 7]);
+      // The drum alone first, the tune alone third, and a chorus of drum and tune: part four still has everybody.
+      await friend('tune');
+      await friend('bass');
+      await part(2);
+      await friend('drum');
+      await friend('bass');
+      await part(1);
+      await friend('bass');
+      assert.deepEqual((await song()).song, [1, 3, 2, 7]);
+      await tap('neo.scene.game.checkBtn');
+      await loop();
+      let t = await song();
+      assert.deepEqual([t.misses, t.hints, t.selected], [1, 0, 3]);
+      await tap('neo.scene.game.checkBtn');
+      await loop();
+      t = await song();
+      assert.deepEqual([t.misses, t.hints], [2, 1]);
+      assert.equal(await page.evaluate(() => neo.scene.game.hintPart), 3);
+      await friend('bass');
+      assert.deepEqual((await song()).song, [1, 3, 2, 3]);
+      await tap('neo.scene.game.play');
+      await screenshot('hat-band-5-portrait');
+      await page.waitForFunction(() => neo.scene.game.heardSong, null, { timeout: 60000 });
+      await tap('neo.scene.game.checkBtn');
+      await page.waitForFunction(() => neo.scene.game.performing, null, { timeout: 60000 });
+      // The encore plays all four parts again before the bow, slower than real time in a busy headless browser.
+      await page.waitForFunction(() => neo.scene.finished === true, null, { timeout: 90000 });
+      await finished('hat-band');
+      assert.deepEqual(await record(), [5, 2, 1, before + 1]);
+      log(
+        'Hat Band 5 (portrait): song form, a chorus that did not come back, the hint on part four, Play, the accepted Check and one sticker passed',
+      );
+      await page.setViewportSize({ width: 1024, height: 768 });
+    }
   }
 
   return { hatBandPlay };

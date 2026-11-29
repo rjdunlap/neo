@@ -824,6 +824,7 @@ export function createChecks(fixture) {
     'commonGroundPlay',
     'commonGroundChangePlay',
     'commonGroundTwoPlay',
+    'commonGroundThreePlay',
     'dreamCardsPlay',
     'animalCharadesPlay',
     'adventureWalkPlay',
@@ -1234,6 +1235,7 @@ export async function runSuite(suite, fixture) {
     commonGroundPlay,
     commonGroundChangePlay,
     commonGroundTwoPlay,
+    commonGroundThreePlay,
     dreamCardsPlay,
     animalCharadesPlay,
     adventureWalkPlay,
@@ -1636,9 +1638,12 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'dreamcards') await dreamCardsPlay();
   if (suite === 'all' || suite === 'animalcharades') await animalCharadesPlay();
   if (suite === 'all' || suite === 'commonground') {
-    await commonGroundPlay();
-    await commonGroundChangePlay();
-    await commonGroundTwoPlay();
+    // COMMON_LEVELS=4 plays only level 4 (grown-up, three residents).
+    const levels = (process.env.COMMON_LEVELS ?? '1,2,3,4').split(',');
+    if (levels.includes('1')) await commonGroundPlay();
+    if (levels.includes('2')) await commonGroundChangePlay();
+    if (levels.includes('3')) await commonGroundTwoPlay();
+    if (levels.includes('4')) await commonGroundThreePlay();
   }
   if (suite === 'all' || suite === 'fingerdemo') await fingerDemos();
   if (suite === 'all' || suite === 'room') await roomPlay();

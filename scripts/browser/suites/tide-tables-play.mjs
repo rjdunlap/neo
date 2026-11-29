@@ -37,14 +37,15 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     };
     const stickers = () =>
       page.evaluate((id) => kit.store.data.stickers.filter((s) => s.game === id).length, id);
-    const landOpen = async (level, variant) => {
+    const landOpen = async (level, variant, count = 2) => {
       // The classic map still asks for landscape. An upright round can then rotate into portrait.
       await page.setViewportSize(landscape);
       await page.evaluate(
-        async ({ id, level, variant }) => {
+        async ({ id, level, variant, count }) => {
           const { Rng } = await import('/src/engine/random.ts');
+          const boards = Array.from({ length: count }, (_, i) => i);
           let seed = 1;
-          while (new Rng(seed).int(0, 1) !== variant) seed++;
+          while (new Rng(seed).pick(boards) !== variant) seed++;
           const previous = Math.random;
           window.restoreTideRandom = () => {
             Math.random = previous;
@@ -56,7 +57,7 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
           kit.store.stats(id).pinned = level;
           neo.go.land('lantern-lake');
         },
-        { id, level, variant },
+        { id, level, variant, count },
       );
       try {
         await scene('LandScene');
@@ -162,8 +163,43 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     );
     assert.equal(await stickers(), before + 2);
     await back(secondPage);
+
+    // Level 3, board A: six rows and the shell walk. The highest water floats the boat but leaves no picnic time
+    // before the shells; the picnic after the shells is an order miss, then hints lead to the one fitting plan.
+    const thirdPage = await landOpen(3, 0, 3);
+    assert.equal(await page.evaluate(() => neo.scene.game.rows.length), 6);
+    assert.equal(await page.evaluate(() => neo.scene.game.jobs.length), 4);
+    await put(0, 4);
+    await put(1, 2);
+    await put(3, 3);
+    await put(2, 5);
+    await control('actions', 2);
+    assert.match(await page.evaluate(() => neo.scene.game.status.text), /before 13:00/);
+    assert.deepEqual((await state()).counts, { misses: 1, hints: 0 });
+    await put(3, 0);
+    await control('actions', 2);
+    assert.match(await page.evaluate(() => neo.scene.game.status.text), /falling tide/);
+    assert.deepEqual((await state()).counts, { misses: 2, hints: 1 });
+    await screenshot('tide-tables-level-3-portrait');
+    for (let step = 0; step < 4; step++) {
+      const next = (await state()).hint;
+      if (!next) break;
+      await put(next.job, next.row);
+      await control('actions', 1);
+    }
+    assert.deepEqual(await draft(), [4, 1, 2, 3]);
+    await page.setViewportSize(landscape);
+    await page.waitForFunction(() => !neo.view.upright);
+    await screenshot('tide-tables-level-3-landscape');
+    await page.setViewportSize(portrait);
+    await page.waitForFunction(() => neo.view.upright);
+    await control('actions', 2);
+    await finished(id);
+    assert.deepEqual((await state()).completed, [1, 2, 3, 4]);
+    assert.equal(await stickers(), before + 3);
+    await back(thirdPage);
     log(
-      'Tide Tables: both levels from Lantern Lake, occupied-row readout, order miss, hint glow, undo, rotation, one sticker per round and return passed',
+      'Tide Tables: all three levels from Lantern Lake, occupied-row readout, order and falling-tide misses, hint glow, undo, rotation, one sticker per round and return passed',
     );
   }
 

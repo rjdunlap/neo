@@ -38,8 +38,8 @@ function check(v: View, targets: Target[]) {
 }
 
 describe.each(Object.entries(views))('Grown-up upright batch 2 on %s', (_, v) => {
-  it('Hat Band: the level 4 brief, performers, song parts and playback fit', () => {
-    const l = songLayout(v);
+  it.each([3, 4])('Hat Band: the brief, performers, %i song parts and playback fit', (parts) => {
+    const l = songLayout(v, parts);
     check(v, [
       ...[...l.brief, ...l.spots, ...l.parts].map((r) => box('song card', r.x, r.y, r.w, r.h)),
       ...[l.undo, l.play, l.check].map((d) => square('song control', d, 2 * d.r)),

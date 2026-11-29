@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PENTATONIC, stepToMidi } from '../../audio/notes';
 import { Rng } from '../../engine/random';
 import { computeView } from '../../engine/view';
+import { UPRIGHT_VIEWS } from '../upright-check';
 import {
   advance,
   BEATS,
@@ -30,7 +31,11 @@ import {
   check,
   distance,
   EVERYBODY,
+  FORMS,
+  formFor,
   friendFor,
+  LEVELS,
+  planFor,
   makeSongRound,
   newArrange,
   playSong,
@@ -781,10 +786,144 @@ describe('Hat Band level 4 layout', () => {
 });
 
 describe('Hat Band level 4 registry', () => {
-  it('school runs 2 to 4 and grownup 4 to 4', async () => {
+  it('school runs 2 to 4 and grownup 4 to 5', async () => {
     const { hatBand } = await import('./index');
     expect(hatBand.levels('school')).toEqual({ min: 2, max: 4 });
-    expect(hatBand.levels('grownup')).toEqual({ min: 4, max: 4 });
+    expect(hatBand.levels('grownup')).toEqual({ min: 4, max: 5 });
     expect(hatBand.bands).toContain('grownup');
   });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Level 5, Song form
+
+describe('Hat Band level 5, song form', () => {
+  const FORM = formFor(5);
+  const SONGS4: Song[] = [];
+  for (let a = 0; a < 8; a++)
+    for (let b = 0; b < 8; b++)
+      for (let c = 0; c < 8; c++) for (let d = 0; d < 8; d++) SONGS4.push([a, b, c, d]);
+  const DRUM = ROLE_BIT.drum;
+
+  it('is grown-up only, four parts, starting from everybody everywhere', () => {
+    expect(LEVELS.school).toEqual({ min: 2, max: 4 });
+    expect(LEVELS.grownup).toEqual({ min: 4, max: 5 });
+    expect(planFor(5).mode).toBe('arrange');
+    expect(formFor(4)).toBe(FORMS[4]);
+    expect(FORM.parts).toBe(4);
+    expect(newArrange(FORM).song).toEqual([7, 7, 7, 7]);
+    expect(check(newArrange(FORM).song, FORM)).toBe('intro');
+  });
+
+  it('accepts exactly seven of the 4,096 songs: drum, her chorus, tune, the chorus again', () => {
+    expect(SONGS4).toHaveLength(4096);
+    const ok = SONGS4.filter((s) => check(s, FORM) === 'ok');
+    expect(ok).toHaveLength(7);
+    for (const s of ok) {
+      expect(s[0]).toBe(DRUM);
+      expect(s[2]).toBe(TUNE);
+      expect(s[1]).toBeGreaterThan(0);
+      expect(s[3]).toBe(s[1]);
+    }
+    expect(check([DRUM, 7, TUNE, 7], FORM)).toBe('ok');
+    expect(check([DRUM, 5, TUNE, 7], FORM)).toBe('again');
+    expect(check([TUNE, 5, TUNE, 5], FORM)).toBe('intro');
+    expect(check([DRUM, 5, 7, 5], FORM)).toBe('verse');
+  });
+
+  it('names a clause that is really false, with every earlier clause true', () => {
+    for (const s of SONGS4) {
+      const v = check(s, FORM);
+      if (v === 'ok') continue;
+      if (v === 'empty') {
+        expect(s.some((m) => m === 0)).toBe(true);
+        continue;
+      }
+      expect(s.every((m) => m !== 0)).toBe(true);
+      if (v === 'intro') expect(s[0]).not.toBe(DRUM);
+      else if (v === 'verse') expect([s[0], s[2] !== TUNE]).toEqual([DRUM, true]);
+      else {
+        expect(v).toBe('again');
+        expect([s[0], s[2], s[3] !== s[1]]).toEqual([DRUM, TUNE, true]);
+      }
+    }
+  });
+
+  it('repair reaches an accepted song from every song, one toggle in one part at a time, never touching her chorus once set', () => {
+    let worst = 0;
+    for (const start of SONGS4) {
+      let s = start;
+      let n = 0;
+      while (check(s, FORM) !== 'ok') {
+        const r = repair(s, FORM)!;
+        const before = distance(s, FORM);
+        const next = toggle(s, r.part, r.role);
+        expect(distance(next, FORM)).toBe(before - 1);
+        if (s[1] !== 0) expect(r.part).not.toBe(1);
+        for (let i = 0; i < 4; i++) if (i !== r.part) expect(next[i]).toBe(s[i]);
+        s = next;
+        n++;
+        expect(n).toBeLessThanOrEqual(10);
+      }
+      if (start[1] !== 0) expect(s[1]).toBe(start[1]);
+      expect(distance(s, FORM)).toBe(0);
+      worst = Math.max(worst, n);
+    }
+    expect(worst).toBeGreaterThanOrEqual(7);
+  });
+
+  it('plays all four parts through, a bar each, then ends', () => {
+    const round = makeSongRound(new Rng(3));
+    let a = playSong(newArrange(FORM), 'song');
+    const parts: number[] = [];
+    let ended = null;
+    for (let g = 0; g < 4000 && !ended; g++) {
+      const r = advanceSong(round, a, 1 / 60);
+      for (const e of r.events) if (parts.at(-1) !== e.part) parts.push(e.part);
+      a = r.arrange;
+      ended = r.ended;
+    }
+    expect(ended).toBe('song');
+    expect(parts.slice(0, 4)).toEqual([0, 1, 2, 3]);
+  });
+
+  it('the ghost finger reaches an accepted Check through the real moves', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const round = makeSongRound(new Rng(seed));
+      let a = newArrange(FORM);
+      let heard = false;
+      let verdict: string | null = null;
+      for (let g = 0; g < 80000 && verdict === null; g++) {
+        const m = songBotMove(round, a, heard, FORM);
+        if (m === 'check') a = playSong(a, 'check');
+        else if (m === 'play') a = playSong(a, 'song');
+        else if (m && 'part' in m) a = select(a, m.part);
+        else if (m && 'friend' in m) a = toggleRole(a, HATS[round.hats[m.friend]].role as Role);
+        const r = advanceSong(round, a, 1 / 30);
+        a = r.arrange;
+        if (r.ended === 'song') heard = true;
+        if (r.ended === 'check') verdict = check(a.song, FORM);
+      }
+      expect(verdict).toBe('ok');
+    }
+  });
+
+  it.each(Object.entries(UPRIGHT_VIEWS).concat([['sideways', computeView(1024, 768)]]))(
+    'lays four briefs and four parts out apart, on screen, at 100 units or more at %s',
+    (_, view) => {
+      const l = songLayout(view, 4);
+      expect(l.brief).toHaveLength(4);
+      expect(l.parts).toHaveLength(4);
+      const targets = [...l.brief, ...l.spots, ...l.parts];
+      const overlap = (a: (typeof targets)[number], b: (typeof targets)[number]) =>
+        a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+      for (const t of targets) {
+        expect(Math.min(t.w, t.h)).toBeGreaterThanOrEqual(100);
+        expect(t.x).toBeGreaterThanOrEqual(0);
+        expect(t.x + t.w).toBeLessThanOrEqual(view.w);
+      }
+      for (let i = 0; i < targets.length; i++)
+        for (let j = i + 1; j < targets.length; j++) expect(overlap(targets[i], targets[j])).toBe(false);
+    },
+  );
 });

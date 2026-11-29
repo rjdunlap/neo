@@ -25,13 +25,12 @@ import {
 import {
   advanceSong,
   check,
-  CLAUSES,
+  formFor,
   friendFor,
   has,
   HATS,
   makeSongRound,
   newArrange,
-  PARTS,
   playSong,
   repair,
   ROLE_ORDER,
@@ -43,6 +42,7 @@ import {
   PER_BEAT,
   type Arrange,
   type Clause,
+  type Form,
   type Part,
   type Role,
   type SongEvent,
@@ -147,7 +147,25 @@ const ROLE_LINE: Record<Role, LineId> = {
   tune: 'hat-band.tune',
   bass: 'hat-band.low',
 };
-const CLAUSE_LINE: Record<Clause, LineId> = { first: 'hat-band.clause-first', last: 'hat-band.clause-last' };
+const CLAUSE_LINE: Record<Clause, LineId> = {
+  first: 'hat-band.clause-first',
+  last: 'hat-band.clause-last',
+  intro: 'hatform.clause-intro',
+  verse: 'hatform.clause-verse',
+  again: 'hatform.clause-again',
+};
+
+/** Level 5's "same as part two" picture: two dots and a curved arrow coming back round. */
+const againArt = (): Graphics =>
+  new Graphics()
+    .arc(0, 4, 26, -Math.PI * 0.85, Math.PI * 0.6)
+    .stroke({ width: 6, color: swatch.purple.line, cap: 'round' })
+    .poly([-30, -16, -10, -22, -24, -2])
+    .fill(swatch.purple.line)
+    .circle(-8, 4, 6)
+    .fill(ink)
+    .circle(8, 4, 6)
+    .fill(ink);
 
 /**
  * Hat Band level 4, *Build a song*: three friends, three parts. She picks a part card and taps friends to put their hats
@@ -156,7 +174,9 @@ const CLAUSE_LINE: Record<Clause, LineId> = { first: 'hat-band.clause-first', la
  */
 export class SongBand implements Game {
   readonly round: SongRound;
-  arrange: Arrange = newArrange();
+  /** Level 4's three-part brief or level 5's four-part song form. */
+  readonly form: Form;
+  arrange: Arrange;
   misses = 0;
   hints = 0;
   /** A played song reached its end since the last edit: the ghost finger listens once before it checks. */
@@ -184,6 +204,9 @@ export class SongBand implements Game {
 
   constructor(private readonly ctx: GameContext) {
     this.round = makeSongRound(ctx.rng);
+    this.form = formFor(ctx.level);
+    this.arrange = newArrange(this.form);
+    const parts = Array.from({ length: this.form.parts }, (_, p) => p);
     this.backdrop = new Backdrop(
       {
         sky: [0xd9c8f2, 0xfff6e0],
@@ -204,19 +227,29 @@ export class SongBand implements Game {
       onTap(spot, () => this.tapFriend(i), { cooldown: 150 });
       return spot;
     });
-    this.brief = PARTS.map((p) => {
+    this.brief = parts.map((p) => {
       const card = new PartCard(120, 100, p + 1);
       onTap(card, () => this.tapBrief(p), { cooldown: 300 });
       return card;
     });
-    // The brief's pictures: the tune alone first, an open middle, everybody last.
-    this.brief[0].badges.forEach((b, i) => (b.visible = ROLE_ORDER[i] === 'tune'));
-    this.brief[1].badges.forEach((b) => (b.visible = false));
-    const sparkle = sparkleArt();
-    sparkle.y = 14;
-    this.brief[1].addChild(sparkle);
-    this.brief.forEach((c) => c.paint(0xfffaf0, ink, 4, false));
-    this.parts = PARTS.map((p) => {
+    // The brief's pictures: each clause's roles, a sparkle on her own part and (level 5) a come-back arrow on its repeat.
+    this.brief.forEach((card, p) => {
+      const rule = this.form.clauses.find((c) => c.part === p);
+      card.badges.forEach(
+        (b, i) => (b.visible = rule?.target !== undefined && has(rule.target, ROLE_ORDER[i])),
+      );
+      if (p === this.form.free) {
+        const sparkle = sparkleArt();
+        sparkle.y = 14;
+        card.addChild(sparkle);
+      } else if (rule?.same !== undefined) {
+        const again = againArt();
+        again.y = 14;
+        card.addChild(again);
+      }
+    });
+    this.paintBrief();
+    this.parts = parts.map((p) => {
       const card = new PartCard(150, 120, p + 1);
       onTap(card, () => this.tapPart(p), { cooldown: 150 });
       return card;
@@ -244,7 +277,7 @@ export class SongBand implements Game {
   }
 
   private async begin() {
-    await this.ctx.instruct('hat-band.instruct-4');
+    await this.ctx.instruct(this.form.parts > 3 ? 'hatform.instruct-5' : 'hat-band.instruct-4');
     if (this.finished) return;
     this.ready = true;
   }
@@ -260,7 +293,7 @@ export class SongBand implements Game {
 
   resize(v: View) {
     this.backdrop.resize(v);
-    const l = (this.layout = songLayout(v));
+    const l = (this.layout = songLayout(v, this.form.parts));
     const s = l.stage;
     this.stage
       .clear()
@@ -293,6 +326,24 @@ export class SongBand implements Game {
     this.checkBtn.position.set(l.check.x, l.check.y);
   }
 
+  /** The brief's cards; at level 5 her chorus and its repeat share a purple card. */
+  private paintBrief() {
+    const linked = new Set<number>();
+    for (const c of this.form.clauses)
+      if (c.same !== undefined) {
+        linked.add(c.part);
+        linked.add(c.same);
+      }
+    this.brief.forEach((c, p) =>
+      c.paint(
+        linked.has(p) ? swatch.purple.light : 0xfffaf0,
+        linked.has(p) ? swatch.purple.line : ink,
+        4,
+        false,
+      ),
+    );
+  }
+
   private get open() {
     return this.ready && !this.performing && !this.finished;
   }
@@ -319,14 +370,21 @@ export class SongBand implements Game {
     sfx.tick();
     const was = this.arrange.selected;
     this.arrange = select(this.arrange, p);
-    if (was !== p) void this.speak(`hat-band.part-${(p + 1) as 1 | 2 | 3}`);
+    if (was !== p) void this.speak(p === 3 ? 'hatform.part-4' : `hat-band.part-${(p + 1) as 1 | 2 | 3}`);
   }
 
   tapBrief(p: Part) {
     if (!this.ready || this.finished) return;
     sfx.tick();
     this.bounce(this.brief[p]);
-    void this.speak(p === 0 ? CLAUSE_LINE.first : p === 2 ? CLAUSE_LINE.last : 'hat-band.clause-middle');
+    const rule = this.form.clauses.find((c) => c.part === p);
+    void this.speak(
+      rule
+        ? CLAUSE_LINE[rule.clause]
+        : this.form.parts > 3
+          ? 'hatform.clause-chorus'
+          : 'hat-band.clause-middle',
+    );
   }
 
   tapUndo() {
@@ -343,10 +401,10 @@ export class SongBand implements Game {
 
   tapCheck() {
     if (!this.editing) return;
-    const v = check(this.arrange.song);
+    const v = check(this.arrange.song, this.form);
     if (v === 'empty') {
       // Never counted: the pet says a part needs somebody and that card glows.
-      const r = repair(this.arrange.song)!;
+      const r = repair(this.arrange.song, this.form)!;
       this.arrange = select(this.arrange, r.part);
       this.hintPart = r.part;
       this.hintFriend = null;
@@ -365,7 +423,7 @@ export class SongBand implements Game {
   }
 
   private verdict() {
-    const v = check(this.arrange.song);
+    const v = check(this.arrange.song, this.form);
     if (v === 'ok') {
       void this.speak('hat-band.check-ok');
       this.performing = true;
@@ -376,7 +434,7 @@ export class SongBand implements Game {
     if (v === 'empty') return;
     this.misses++;
     sfx.boing();
-    const c = CLAUSES.find((x) => x.clause === v)!;
+    const c = this.form.clauses.find((x) => x.clause === v)!;
     this.arrange = select(this.arrange, c.part);
     this.bounce(this.brief[c.part]);
     if (this.misses >= 2) this.showHint();
@@ -385,7 +443,7 @@ export class SongBand implements Game {
 
   /** The repair's part card and friend glow, and the clause is said again; counted once per clause. */
   private showHint() {
-    const r = repair(this.arrange.song);
+    const r = repair(this.arrange.song, this.form);
     if (!r) {
       void this.speak('hat-band.fits');
       return;
@@ -503,7 +561,7 @@ export class SongBand implements Game {
   /** The ghost finger: the repair's card, then its friend, Play to hear it whole, then Check. */
   autotouch(): TouchIntent | null {
     if (!this.editing) return null;
-    const move = songBotMove(this.round, this.arrange, this.heardSong);
+    const move = songBotMove(this.round, this.arrange, this.heardSong, this.form);
     if (!move) return null;
     if (move === 'play') return { tap: { on: this.play } };
     if (move === 'check') return { tap: { on: this.checkBtn } };

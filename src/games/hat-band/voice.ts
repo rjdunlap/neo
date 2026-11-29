@@ -50,5 +50,14 @@ export const VOICE = {
     'That song works! Listen to your band.',
   ],
   'hat-band.fits': ['Your song fits. Tap the green check.', 'That works! Tap the green check.'],
+  // Level 5 (song form): its own prefix, device speech until the clips are rendered.
+  'hatform.instruct-5': [
+    'Make a song in four parts. The drum alone first, the tune alone third, and part four plays part two again. Part two is yours.',
+  ],
+  'hatform.part-4': ['Part four.'],
+  'hatform.clause-intro': ['The song starts with the drum all alone.'],
+  'hatform.clause-verse': ['In part three, just the tune plays.'],
+  'hatform.clause-again': ['Part four plays part two again: the same friends.'],
+  'hatform.clause-chorus': ['Part two is yours to choose. It comes back in part four.'],
   'hat-band.bow': ['What a band! They take a bow for you.', 'Lovely band! The friends take a bow.'],
 } satisfies Record<string, string[]>;
