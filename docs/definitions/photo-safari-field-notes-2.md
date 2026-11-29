@@ -1,6 +1,6 @@
 # Photo Safari level 17: Field notes, both went in (definition)
 
-**Status:** defined 2026-11-29 (docs only); not built. The build is queued in [READY](../READY.md) (Next ten).
+**Status:** defined 2026-11-29; **built 2026-11-29** (level 17 in `logic.ts`, `field.ts`, `voice.ts`; tests in `field.test.ts` and `logic.test.ts`). Nothing further is queued from this definition; later cases join `FIELD_CASES` (see Left for later).
 
 *Game `photo-safari` · school only · the second Field notes case, taken from [level 16's *Left for later*](photo-safari-field-notes.md#left-for-later) ("one where the honest final answer stays *Can't tell*"). Same packet and sources as [level 16](photo-safari-field-notes.md) (the life-science study's slice 3, the ecosystems study's F6); no new source was opened and nothing waits on the developer. Everything level 16 states and this page does not change stays as level 16 states it.*
 

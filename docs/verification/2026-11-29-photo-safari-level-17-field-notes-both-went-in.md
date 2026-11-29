@@ -1,0 +1,5 @@
+# 2026-11-29 — Photo Safari level 17 Field notes, both went in
+
+**Changed:** Photo Safari level 17: `FIELD_CASES` with `pollen` and `both`, level 17 school only drawing either case a round, the general *Can't tell* finish rule, seven new `fieldnotes.*` lines, the how-to card widened to 17, and a browser case in `scripts/browser/suites/batch.mjs`.
+**Ran:** `npm run typecheck`; `npx vitest run src/games/photo-safari` (156 pass); `BROWSER_SUITE=batch BATCH_ONLY=safari SAFARI_LEVELS=17,16` passed (17 relaunches until the round draws `both`, then magnifier, free bee claim, sunplate and bee photos, free *Can't tell*, requested hint names the butterfly, last two photos, magnifier finishes, 0 misses 1 hint; 16 unchanged); `BROWSER_SUITE=fingerdemo FINGER_ONLY=photo-safari FINGER_LEVELS=17` passed (16.5 s); phone screenshots at 390x844 checked (purple pollen dots on the bee in meadow and close-up; six pages fit two rows); game-reviewer found no rule problems.
+**Not run:** full `npm test`, build (CI runs them), a real phone.

@@ -70,4 +70,15 @@ export const VOICE = {
   'fieldnotes.hint.cant': ["Tap the magnifier: we can't tell yet."],
   'fieldnotes.hint.photo': ['Look at the bee up close.'],
   'fieldnotes.hint.claim': ['Look at your new photo. Who has purple pollen?'],
+  'fieldnotes.both.ask': [
+    'The longbell made seed pods: its pollen helped! In this meadow, pollen stays on a friend all day. Who brought it, the bee or the butterfly?',
+  ],
+  'fieldnotes.look': ["Right! These photos fit both. Let's take more photos and look."],
+  'fieldnotes.photo.bee.both': ['The bee has yellow pollen and purple pollen! It went into a longbell too.'],
+  'fieldnotes.both.more': ["Still can't tell. Is there a spot we haven't photographed?"],
+  'fieldnotes.both.yes': [
+    "Right! Both friends went into a longbell. Either one could have brought the pollen. We can't tell which, and that's a real answer.",
+  ],
+  'fieldnotes.hint.spot': ["Look at a spot we haven't photographed."],
+  'fieldnotes.hint.done': ['We have every photo. Can we tell? Tap the magnifier.'],
 } satisfies Record<string, string[]>;

@@ -13,14 +13,18 @@ import { fieldLayout, fieldSpotAt, PAGE_H, PAGE_W, SPOT_R, type FieldLayout, typ
 import {
   claim,
   CLAIMS,
-  FIELD_PLAN,
+  FIELD_BOTH_LEVEL,
+  FIELD_CASES,
   fieldBotMove,
+  fieldCaseFor,
   hintAction,
+  planFor,
   requestHint,
   shoot,
   SHOTS,
   startField,
   type Claim,
+  type FieldCase,
   type FieldOutcome,
   type FieldPlay,
   type FieldTarget,
@@ -90,8 +94,11 @@ function longbell(): Container {
   return c;
 }
 
-/** The bee: round, striped and fuzzy, with a short tongue and yellow pollen on its legs. Centre at (0, 0). */
-function bee(pollenSize = 3): Container {
+/**
+ * The bee: round, striped and fuzzy, with a short tongue and yellow pollen on its legs; in level 17's `both` case, purple
+ * pollen on its back too (it went into a longbell). Centre at (0, 0).
+ */
+function bee(pollenSize = 3, purplePollen = false): Container {
   const g = new Graphics();
   for (const x of [-12, 12])
     g.ellipse(x, -30, 16, 22).fill({ color: 0xe6f5ff, alpha: 0.9 }).stroke({ width: 3, color: 0x8fb4cc });
@@ -102,6 +109,7 @@ function bee(pollenSize = 3): Container {
   for (const x of [-18, -4, 10]) pollen(g, x, 32, sunPollen, pollenSize, 3);
   g.ellipse(0, 0, 36, 26).fill(yellow.fill).stroke({ width: 4, color: ink });
   for (const x of [-6, 12]) g.roundRect(x - 5, -24, 10, 48, 5).fill(ink);
+  if (purplePollen) pollen(g, 22, -14, purple.fill, pollenSize, 4);
   g.circle(-38, -2, 17).fill(ink);
   g.circle(-44, -7, 5).fill(0xffffff);
   g.moveTo(-54, 4).lineTo(-62, 8).stroke({ width: 3, color: ink, cap: 'round' });
@@ -142,10 +150,10 @@ function butterfly(pollenSize = 2.5): Container {
 }
 
 /** A photo's picture, drawn fresh for its page: the two given photos show a friend on the sunplate. */
-function photoSubject(id: PhotoId): Container {
+function photoSubject(id: PhotoId, fc: FieldCase): Container {
   if (id === 'sunplate') return sunplate();
   if (id === 'pods') return longbell();
-  if (id === 'bee') return bee(5);
+  if (id === 'bee') return bee(5, fc.beePurple);
   if (id === 'butterfly') return butterfly(5);
   const c = sunplate();
   const friend = id === 'g1' ? bee() : butterfly();
@@ -248,12 +256,17 @@ class Page extends Container {
   }
 }
 
-const photoLine = (id: PhotoId): LineId =>
-  id === 'g1' || id === 'g2' ? 'fieldnotes.given' : `fieldnotes.photo.${id}`;
+const photoLine = (id: PhotoId, fc: FieldCase): LineId =>
+  id === 'g1' || id === 'g2'
+    ? 'fieldnotes.given'
+    : id === 'bee' && fc.beePurple
+      ? 'fieldnotes.photo.bee.both'
+      : `fieldnotes.photo.${id}`;
 
 export class FieldNotes implements Game {
-  readonly plan = FIELD_PLAN;
-  readonly play: FieldPlay = startField();
+  readonly plan;
+  readonly play: FieldPlay;
+  readonly fieldCase: FieldCase;
   busy = true;
   private destroyed = false;
   private at: FieldLayout;
@@ -276,11 +289,14 @@ export class FieldNotes implements Game {
   askForHint: () => void;
 
   constructor(private readonly ctx: GameContext) {
+    this.plan = planFor(ctx.level);
+    this.play = startField(fieldCaseFor(ctx.level, ctx.rng));
+    this.fieldCase = FIELD_CASES[this.play.case];
     this.at = fieldLayout(ctx.view);
     this.backdrop = new Backdrop(MEADOW_SKY, ctx.view);
     const flower = sunplate();
     const bell = longbell();
-    const b = bee();
+    const b = bee(3, this.fieldCase.beePurple);
     const f = butterfly();
     b.scale.set(1.2);
     f.scale.set(1.2);
@@ -323,13 +339,7 @@ export class FieldNotes implements Game {
       const r = requestHint(this.play);
       if (!r) return;
       this.showGlow();
-      void this.ctx.say(
-        'shot' in r.target
-          ? 'fieldnotes.hint.photo'
-          : r.target.claim === 'cant-tell'
-            ? 'fieldnotes.hint.cant'
-            : 'fieldnotes.hint.claim',
-      );
+      void this.ctx.say(this.hintLine(r.target));
     };
     this.resize(ctx.view);
   }
@@ -338,9 +348,17 @@ export class FieldNotes implements Game {
     void this.intro();
   }
 
+  /** A `both` round's help names a spot not yet photographed, then the magnifier once every photo is in. */
+  private hintLine(t: FieldTarget): LineId {
+    const both = this.fieldCase.truth === null;
+    if ('shot' in t) return both ? 'fieldnotes.hint.spot' : 'fieldnotes.hint.photo';
+    if (t.claim !== 'cant-tell') return 'fieldnotes.hint.claim';
+    return both && this.play.step === 'hunt' ? 'fieldnotes.hint.done' : 'fieldnotes.hint.cant';
+  }
+
   /** The premise, the two given pages, then the cards rise with "Can we tell yet?". */
   private async intro() {
-    await this.ctx.instruct('fieldnotes.ask');
+    await this.ctx.instruct(this.fieldCase.ask);
     if (this.destroyed) return;
     await this.ctx.say('fieldnotes.given');
     if (this.destroyed) return;
@@ -374,10 +392,14 @@ export class FieldNotes implements Game {
         break;
       case 'cant':
         sfx.sparkle();
-        void this.ctx.instruct('fieldnotes.cant');
+        // Level 17's neutral line never promises that a photo will decide, so it never gives the case away.
+        void this.ctx.instruct(this.ctx.level === FIELD_BOTH_LEVEL ? 'fieldnotes.look' : 'fieldnotes.cant');
         break;
       case 'still':
-        void this.ctx.say('fieldnotes.still');
+        void this.ctx.say(this.fieldCase.truth === null ? 'fieldnotes.both.more' : 'fieldnotes.still');
+        break;
+      case 'both':
+        void this.solvedBoth();
         break;
       case 'photo':
         this.photograph(out.shot, out.fresh);
@@ -407,7 +429,7 @@ export class FieldNotes implements Game {
       page.from = { ...this.at.spots[shot] };
       page.t = 0;
     } else this.pulse(shot);
-    void this.ctx.say(photoLine(shot));
+    void this.ctx.say(photoLine(shot, this.fieldCase));
   }
 
   private async solved(by: PhotoId) {
@@ -421,6 +443,22 @@ export class FieldNotes implements Game {
     this.ctx.finish({ misses: this.play.misses, hints: this.play.hints });
   }
 
+  /** Every page still fits both ideas: the six pages pulse in turn, then "we can't tell which, and that's a real answer". */
+  private async solvedBoth() {
+    this.busy = true;
+    sfx.tada();
+    for (const page of this.pages) {
+      page.pulse = 1;
+      await this.ctx.tw.wait(0.25);
+      if (this.destroyed) return;
+    }
+    await this.ctx.say('fieldnotes.both.yes');
+    if (this.destroyed) return;
+    await this.ctx.tw.wait(0.6);
+    if (this.destroyed) return;
+    this.ctx.finish({ misses: this.play.misses, hints: this.play.hints });
+  }
+
   private pulse(id: PhotoId) {
     const page = this.pages.find((p) => p.id === id);
     if (page) page.pulse = 1;
@@ -428,13 +466,13 @@ export class FieldNotes implements Game {
 
   /** A notebook page: a close-up drawn fresh and photographed at twice the size, freed with the round. */
   private addPage(id: PhotoId): Page {
-    const subject = photoSubject(id);
+    const subject = photoSubject(id, this.fieldCase);
     const tex = this.ctx.renderer.generateTexture({ target: subject, resolution: 2 });
     subject.destroy({ children: true });
     this.textures.push(tex);
     const page = new Page(id, tex, () => {
       page.pulse = 1;
-      void this.ctx.say(photoLine(id));
+      void this.ctx.say(photoLine(id, this.fieldCase));
     });
     this.pages.push(page);
     this.notebook.addChild(page);
@@ -463,7 +501,7 @@ export class FieldNotes implements Game {
     return { tap: { on: this.meadow, x: p.x, y: p.y }, receiver: this.meadow, pause: 1.4 };
   }
 
-  /** The ghost finger: the magnifier, the sunplate, the bee up close, the butterfly card. */
+  /** The ghost finger: the magnifier and the sunplate, then the pollen case's bee and butterfly card, or every spot and the magnifier. */
   autotouch(): TouchIntent | null {
     if (this.busy) return null;
     const t = fieldBotMove(this.play);
