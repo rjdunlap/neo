@@ -19,3 +19,23 @@ export function goToOrigin(go: Routes, origin: Origin | undefined, fallback: () 
  * game with no origin use, open Explore's entries, where the mix's picnic blanket stands first at lap and toddler (U6b).
  */
 export const placeAtRoot = (go: Routes) => go.explore();
+
+/**
+ * The day and layout mode a Today's six round was launched from (G1): keeps the playtest Notes pencil and Next-of-six
+ * pointing at the launched lineup even if the round finishes past midnight or after a viewport rotation.
+ */
+export function dailyOriginContext(
+  origin: Origin | undefined,
+  fallbackDay: string,
+  liveUpright: boolean,
+  liveOnPhone: boolean,
+): { day: string; upright: boolean; onPhone: boolean } {
+  if (origin && 'daily' in origin) {
+    return {
+      day: origin.day ?? fallbackDay,
+      upright: origin.upright ?? liveUpright,
+      onPhone: origin.onPhone ?? liveOnPhone,
+    };
+  }
+  return { day: fallbackDay, upright: liveUpright, onPhone: liveOnPhone };
+}

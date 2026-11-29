@@ -78,7 +78,7 @@ export type Origin =
   | { library: true }
   | BookOrigin
   | { explore: ExploreEntry; page: number }
-  | { daily: true }
+  | { daily: true; day?: string; upright?: boolean; onPhone?: boolean }
   /** Home's yard (the picnic blanket's family play): leaving comes back Home. */
   | { home: true };
 

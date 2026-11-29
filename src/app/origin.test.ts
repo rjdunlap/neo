@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Routes } from './App';
-import { goToOrigin, placeAtRoot } from './origin';
+import { dailyOriginContext, goToOrigin, placeAtRoot } from './origin';
 
 const routes = () =>
   ({
@@ -71,5 +71,31 @@ describe('goToOrigin', () => {
     placeAtRoot(go);
     expect(go.explore).toHaveBeenCalledWith();
     expect(go.place).not.toHaveBeenCalled();
+  });
+});
+
+describe('dailyOriginContext (G1)', () => {
+  it('preserves the launched day and layout mode across midnight rollover and rotation', () => {
+    expect(
+      dailyOriginContext(
+        { daily: true, day: '2026-11-28', upright: true, onPhone: true },
+        '2026-11-29',
+        false,
+        false,
+      ),
+    ).toEqual({ day: '2026-11-28', upright: true, onPhone: true });
+  });
+
+  it('falls back to live day and layout when a daily origin omits them or is absent', () => {
+    expect(dailyOriginContext({ daily: true }, '2026-11-29', true, true)).toEqual({
+      day: '2026-11-29',
+      upright: true,
+      onPhone: true,
+    });
+    expect(dailyOriginContext(undefined, '2026-11-29', false, false)).toEqual({
+      day: '2026-11-29',
+      upright: false,
+      onPhone: false,
+    });
   });
 });
