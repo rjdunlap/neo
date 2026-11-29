@@ -1,6 +1,6 @@
 # Photo Safari level 16: Field notes (definition)
 
-**Status:** defined 2026-11-29, docs only; not built. The build is one new-interaction slice (below).
+**Status:** defined 2026-11-29, docs only; build claimed 2026-11-29 on `claude/photo-safari-field-notes`. The build is one new-interaction slice (below).
 
 *Game `photo-safari` · school only · defined as slice 3 of the [life-science study](../deep-dives/subjects/life-science.md#build-slices-in-order) ("one Photo Safari evidence case") and F6 of the [ecosystems study](../deep-dives/subjects/ecosystems.md#build-slices-in-order) (*Meadow Mysteries* inside Photo Safari's Field Notes Detective), which are the same packet. The study's [Field Notes Detective row](../deep-dives/subjects/life-science.md#candidates-and-recommended-order) and the [Photo Safari dive](../deep-dives/photo-safari.md#build-slices-in-order) keep it inside this game while its action is taking evidence photos. Decisions below follow the delegation of 2026-10-23 (the study's decided paragraph); none waits on the developer.*
 
