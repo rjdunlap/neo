@@ -64,6 +64,14 @@ import {
   sparklePixel,
   sparkleSpots,
   sparkleTap,
+  nearestSlot,
+  patternLine,
+  patternNext,
+  type PatternRound,
+  patternWords,
+  type SlotItem,
+  SLOT_SIZE,
+  slotPixel,
   type Pt,
   type Stamp,
   type StampKind,
@@ -73,6 +81,8 @@ interface Mark {
   data: Stamp;
   node: Container;
   drag?: DragHandle;
+  /** Make a pattern: the row slot this stamp fills (it follows the slot when the paper resizes). */
+  slot?: number;
 }
 class StampStudio implements Game {
   readonly plan;
@@ -142,6 +152,9 @@ class StampStudio implements Game {
   /** Keeps the glow on the paper: a ring beside an animal near the edge would otherwise spill onto the teal. */
   private readonly placeGlowMask = new Graphics();
   private idleTime = 0;
+  /** Make a pattern (level 14): the round's row start, and the dotted rings of its empty slots. */
+  readonly pattern: PatternRound | undefined;
+  private readonly slotRings = new Graphics();
   private readonly tally = newRequestTally();
   get misses() {
     return this.tally.misses;
@@ -164,7 +177,8 @@ class StampStudio implements Game {
   /** What the pet said about the finished picture (for checks). */
   toldLine: ReturnType<typeof tellBack> = null;
   constructor(private readonly ctx: GameContext) {
-    const round = roundPlan(ctx.level, ctx.rng);
+    const round = roundPlan(ctx.level, ctx.rng, !!(ctx.lesson || ctx.demo));
+    this.pattern = round.pattern;
     this.plan = round.plan;
     this.color = round.color;
     this.scene = round.scene;
@@ -188,7 +202,18 @@ class StampStudio implements Game {
     this.placeGlow.visible = false;
     this.placeGlow.mask = this.placeGlowMask;
     this.anchorShadows.eventMode = 'none';
-    this.paper.addChild(this.anchorShadows);
+    this.slotRings.eventMode = 'none';
+    this.paper.addChild(this.anchorShadows, this.slotRings);
+    // Make a pattern: the row's printed start, kept first in the picture like the animals at level 13.
+    this.pattern?.printed.forEach((item, slot) => {
+      if (!item) return;
+      const data: Stamp = { ...item, x: 0.5, y: 0, size: SLOT_SIZE, turns: 0 };
+      const node = new Container();
+      node.addChild(stampArt(data.kind, data.color));
+      node.eventMode = 'none';
+      this.paper.addChild(node);
+      this.anchorMarks.push({ data, node, slot });
+    });
     for (const [i, a] of this.anchors.entries()) {
       // Printed in two fixed colors; a press on an animal passes through to the paper.
       const data: Stamp = { kind: a.kind, color: i ? 'blue' : 'orange', x: 0.5, y: 0.5, size: 1, turns: 0 };
@@ -236,6 +261,13 @@ class StampStudio implements Game {
         }
       }
       // `place` clamps, so a pat off the paper presses at the nearest place on it.
+      // Make a pattern: while the row has an empty slot, any press fills the nearest one.
+      const slot = this.pattern ? nearestSlot(p, this.openSlots(), this.width) : null;
+      if (slot !== null) {
+        const at = slotPixel(slot, this.width);
+        this.add(at.x, at.y, slot);
+        return;
+      }
       const spot = this.sparkle();
       const at = spot ? sparkleTap(p.x, p.y, spot, this.width, this.height) : p;
       this.add(at.x, at.y);
@@ -391,6 +423,8 @@ class StampStudio implements Game {
     this.placeGlow.visible = false;
     // Levels 12 and 13: each invitation not met when she finishes counts as one hint (never spoken as a failure).
     for (let i = this.inviteIndex; i < this.invites.length; i++) hinted(this.tally);
+    // Level 14: a row left with an empty slot is one hint; any full row, pattern or not, is hers and counts nothing.
+    if (this.pattern && this.openSlots().length) hinted(this.tally);
     this.play.visible = false;
     this.setsButton.visible = false;
     this.setTray.visible = false;
@@ -460,6 +494,7 @@ class StampStudio implements Game {
     const index = this.stamps.indexOf(mark);
     if (index < 0) return;
     this.stamps.splice(index, 1);
+    if (mark.slot !== undefined) this.slotChanged();
     mark.drag?.destroy();
     this.ctx.tw.kill(mark.node);
     this.ctx.tw.kill(mark.node.scale);
@@ -530,19 +565,19 @@ class StampStudio implements Game {
       button.addChildAt(stampArt(first, this.color, 26), 1);
     });
   }
-  private add(x: number, y: number) {
+  private add(x: number, y: number, slot?: number) {
     const data: Stamp = {
       kind: this.kind,
       color: this.color,
       ...place(x, y, this.width, this.height),
-      size: this.plan.pat?.size ?? 1,
+      size: slot !== undefined ? SLOT_SIZE : (this.plan.pat?.size ?? 1),
       turns: 0,
     };
     const node = new Container();
     node.addChild(stampArt(data.kind, data.color));
     node.hitArea = new Circle(0, 0, 55);
     this.paper.addChild(node);
-    const mark: Mark = { data, node };
+    const mark: Mark = { data, node, ...(slot !== undefined ? { slot } : {}) };
     if (this.plan.move)
       mark.drag = draggable(node, this.ctx.tw, {
         onPick: () => {
@@ -569,6 +604,7 @@ class StampStudio implements Game {
     }
     this.checkAsk(data.kind);
     this.checkInvite(data);
+    if (slot !== undefined) this.slotFilled();
     this.drawSelection();
     if (
       (this.ctx.level <= 2 && this.stamps.length === LIMIT) ||
@@ -576,6 +612,43 @@ class StampStudio implements Game {
       (this.plan.follow && this.stamps.length >= this.plan.follow.count)
     )
       this.complete();
+  }
+  /** Make a pattern: the row as it stands, slot by slot, printed start and her stamps together (null for an empty slot). */
+  strip(): (SlotItem | null)[] {
+    if (!this.pattern) return [];
+    const row: (SlotItem | null)[] = this.pattern.printed.map(() => null);
+    for (const m of [...this.anchorMarks, ...this.stamps])
+      if (m.slot !== undefined) row[m.slot] = { kind: m.data.kind, color: m.data.color };
+    return row;
+  }
+  private openSlots() {
+    return this.strip().flatMap((s, i) => (s ? [] : [i]));
+  }
+  /** A slot filled: when it was the last, the pet reads the row out, noticing a pattern or naming it as hers. */
+  private slotFilled() {
+    this.slotChanged();
+    const row = this.strip();
+    if (row.some((s) => !s)) return;
+    const { line, vars } = patternLine(row as SlotItem[]);
+    void this.ctx.instruct(line, vars);
+  }
+  private slotChanged() {
+    this.idleTime = 0;
+    this.placeGlow.visible = false;
+    this.drawSlots();
+    this.drawPlaceGlow();
+  }
+  /** The dotted rings of the row's empty slots. */
+  private drawSlots() {
+    const g = this.slotRings.clear();
+    for (const i of this.openSlots()) {
+      const c = slotPixel(i, this.width);
+      for (let k = 0; k < 14; k++) {
+        const a = (k / 14) * Math.PI * 2;
+        g.circle(c.x + Math.cos(a) * 38, c.y + Math.sin(a) * 38, 4);
+      }
+    }
+    g.fill({ color: swatch.brown.line, alpha: 0.55 });
   }
   /** The invitation still open (levels 12 and 13), or null once all are met. */
   private currentInvite() {
@@ -637,6 +710,15 @@ class StampStudio implements Game {
   /** The soft glow over the open invitation's place, drawn for this paper size (shown after `PLACE_GLOW_AFTER` idle). */
   private drawPlaceGlow() {
     const g = this.placeGlow.clear();
+    const next = this.pattern ? this.openSlots()[0] : undefined;
+    if (next !== undefined) {
+      // Make a pattern: the next empty slot from the left.
+      const c = slotPixel(next, this.width);
+      g.circle(c.x, c.y, 50)
+        .fill({ color: 0xfff3a0, alpha: 0.6 })
+        .stroke({ width: 5, color: swatch.yellow.line });
+      return;
+    }
     const invite = this.currentInvite();
     if (!invite) return;
     const w = this.width;
@@ -682,11 +764,14 @@ class StampStudio implements Game {
   /** Lay the printed animals and their soft shadows out on this paper. */
   private layoutAnchors() {
     const shadows = this.anchorShadows.clear();
-    this.anchorPixels().forEach((p, i) => {
-      const mark = this.anchorMarks[i];
+    const pts = this.anchorPixels();
+    this.anchorMarks.forEach((mark, i) => {
+      // A printed row stamp sits in its slot; an animal (level 13) at its offset, with a soft shadow.
+      const p = mark.slot !== undefined ? slotPixel(mark.slot, this.width) : pts[i];
       Object.assign(mark.data, place(p.x, p.y, this.width, this.height));
       this.layoutStamp(mark);
-      shadows.ellipse(p.x + 4, p.y + 44, 50, 14).fill({ color: 0x000000, alpha: 0.12 });
+      if (mark.slot === undefined)
+        shadows.ellipse(p.x + 4, p.y + 44, 50, 14).fill({ color: 0x000000, alpha: 0.12 });
     });
   }
   private checkAsk(stamped: StampKind) {
@@ -757,7 +842,12 @@ class StampStudio implements Game {
   }
   start() {
     const ask = this.currentAsk();
-    if (this.currentInvite()) this.sayInvite('stamp.places');
+    const printed = this.pattern?.printed.filter((s): s is SlotItem => !!s) ?? [];
+    if (this.pattern)
+      void (printed.length
+        ? this.ctx.instruct('stamp.pattern', { items: patternWords(printed) })
+        : this.ctx.instruct('stamp.patternown', { count: 'six' }));
+    else if (this.currentInvite()) this.sayInvite('stamp.places');
     else if (ask) void this.ctx.instruct('stamp.ask', { animal: animalWord(ask) });
     else void this.ctx.instruct(`stamp.${this.plan.prompt}`);
   }
@@ -789,6 +879,12 @@ class StampStudio implements Game {
       .fill(0xffffff);
     this.drawBackdrop();
     this.layoutAnchors();
+    for (const s of this.stamps)
+      if (s.slot !== undefined) {
+        const p = slotPixel(s.slot, this.width);
+        Object.assign(s.data, place(p.x, p.y, this.width, this.height));
+      }
+    this.drawSlots();
     this.drawPlaceGlow();
     this.choices.forEach((b, i) => b.position.set(l.choices[i].x, l.choices[i].y));
     this.colors.forEach((b, i) => b.position.set(l.colors[i].x, l.colors[i].y));
@@ -816,7 +912,7 @@ class StampStudio implements Game {
   }
   update(dt: number) {
     if (this.scan) this.stepScan(dt);
-    if (!this.done && this.currentInvite()) {
+    if (!this.done && (this.currentInvite() || (this.pattern && this.openSlots().length))) {
       // A free glow of the named place after a quiet spell; any stamp resets it. Not a hint.
       this.idleTime += dt;
       this.placeGlow.visible = this.idleTime >= PLACE_GLOW_AFTER;
@@ -873,6 +969,7 @@ class StampStudio implements Game {
       sparkle: at ? place(at.x, at.y, this.width, this.height) : undefined,
       ask: this.currentAsk() ?? undefined,
       invite: this.inviteFor(),
+      slot: this.slotFor(),
     });
     switch (move.do) {
       case 'kind':
@@ -893,6 +990,14 @@ class StampStudio implements Game {
       default:
         return { tap: { on: this.finish } };
     }
+  }
+  /** The ghost finger's next slot (Make a pattern): what goes on the round's unit there, and the slot's place. */
+  private slotFor() {
+    if (!this.pattern) return undefined;
+    const next = patternNext(this.strip(), this.pattern.start, this.plan.kinds, this.color);
+    if (!next) return undefined;
+    const at = slotPixel(next.slot, this.width);
+    return { ...next.item, at: place(at.x, at.y, this.width, this.height) };
   }
   /** The ghost finger's open invitation: its suggested stamp and a press well inside its place or relation. */
   private inviteFor() {

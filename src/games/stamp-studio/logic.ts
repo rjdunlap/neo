@@ -162,7 +162,8 @@ export interface StampPlan {
     | 'leaf'
     | 'feet'
     | 'ask'
-    | 'places';
+    | 'places'
+    | 'pattern';
   name: string;
   /** Every stamp is pressed at this size, and this many of them finish the picture (the lap level). */
   pat?: { size: number; count: number };
@@ -174,6 +175,8 @@ export interface StampPlan {
   invite?: { count: number };
   /** Next to, between, above (level 13): two animals fixed on plain paper, this many relation invitations in a row. */
   relate?: { count: number };
+  /** Make a pattern (level 14): a row of this many slots across the top; a press fills the nearest empty one. */
+  pattern?: { slots: number };
   /** After the green arrow the pet says what it sees in the picture, only what is true (dive slice 9, `tell.ts`). */
   tell?: boolean;
   /** A music-note button plays the picture back, left to right. */
@@ -319,6 +322,16 @@ export const PLANS = [
     name: 'Next to, between, above: put a stamp beside, between, above or below two animals',
     relate: { count: 3 },
     tell: true,
+  },
+  // Make a pattern: a row of six slots, sometimes started (AB, ABB or ABC), sometimes empty; any stamp fits any slot.
+  {
+    kinds: ['star', 'flower', 'fish'],
+    color: true,
+    move: false,
+    transform: false,
+    prompt: 'pattern',
+    name: 'Make a pattern: fill a row of six, going on from a start or making your own',
+    pattern: { slots: 6 },
   },
 ] as const satisfies readonly StampPlan[];
 export const planFor = (level: number): StampPlan =>
@@ -665,12 +678,132 @@ export function relationTarget(r: Relation, anchors: readonly Pt[]): Pt {
   return { x: a.x, y: a.y + (r.rel === 'above' ? -110 : 110) };
 }
 
+// ---- Make a pattern (level 14): a row of six slots across the top of the paper. ----
+export const PATTERN_SLOTS = 6;
+/** The slots' centres sit this far below the paper's top edge, inside `place`'s 70-unit margin. */
+export const SLOT_TOP = 90;
+/**
+ * The gap between slot centres: 100 on the sideways papers, and on the upright phone paper (578 wide, narrower than the
+ * dive's 674) as much as keeps all six inside `place`'s 70-unit margin, 87.
+ */
+export const slotGap = (w: number) => Math.min(100, Math.floor((w - 140) / (PATTERN_SLOTS - 1)));
+/** A slot's stamp is drawn at this size: 96 × 0.85, about 82 units across, so neighbours never touch even 87 apart. */
+export const SLOT_SIZE = 0.85;
+export function slotPixel(i: number, w: number): Pt {
+  return { x: w / 2 + (i - (PATTERN_SLOTS - 1) / 2) * slotGap(w), y: SLOT_TOP };
+}
+/** The empty slot nearest a press (any press on the paper fills one while one is open), or null when the row is full. */
+export function nearestSlot(p: Pt, open: readonly number[], w: number): number | null {
+  let best: number | null = null;
+  let bestD = Infinity;
+  for (const i of open) {
+    const s = slotPixel(i, w);
+    const d = Math.hypot(p.x - s.x, p.y - s.y);
+    if (d < bestD) [best, bestD] = [i, d];
+  }
+  return best;
+}
+/** One item of the row: the same kind in another color is another item. */
+export interface SlotItem {
+  kind: StampKind;
+  color: ColorName;
+}
+const sameItem = (a: SlotItem, b: SlotItem) => a.kind === b.kind && a.color === b.color;
+/** How a round's row starts: AB, ABB or ABC printed on the left, or empty ("Make your own pattern"). */
+export type PatternStart = 'ab' | 'abb' | 'abc' | 'own';
+export const PATTERN_STARTS: readonly PatternStart[] = ['ab', 'abb', 'abc', 'own'];
+/** Each start's unit, as indexes into the round's three stamps; an empty row's demonstration makes AB. */
+export const PATTERN_UNITS: Record<PatternStart, readonly number[]> = {
+  ab: [0, 1],
+  abb: [0, 1, 1],
+  abc: [0, 1, 2],
+  own: [0, 1],
+};
+/**
+ * The shortest unit of two or three items, not all the same, that repeats across the whole row; null while a slot is empty,
+ * for one item over and over, or for anything else (AABB is a unit of four, so six slots end it mid-unit: not found).
+ */
+export function unitOf(strip: readonly (SlotItem | null)[]): SlotItem[] | null {
+  if (!strip.length || strip.some((s) => !s)) return null;
+  const items = strip as SlotItem[];
+  for (const n of [2, 3]) {
+    const unit = items.slice(0, n);
+    if (unit.every((u) => sameItem(u, unit[0]))) continue;
+    if (items.every((it, i) => sameItem(it, unit[i % n]))) return unit;
+  }
+  return null;
+}
+/** The row read aloud: "star, flower, star". Colors are named whenever the row has more than one ("red star, blue star"). */
+export function patternWords(items: readonly SlotItem[]): string {
+  const colors = new Set(items.map((i) => i.color));
+  return items.map((i) => (colors.size > 1 ? `${i.color} ` : '') + animalWord(i.kind)).join(', ');
+}
+/** What the pet says when the sixth slot fills: a pattern is noticed; anything else is read out as hers. */
+export function patternLine(strip: readonly SlotItem[]): {
+  line: 'stamp.patternmade' | 'stamp.patternyours';
+  vars: { items: string };
+} {
+  return {
+    line: unitOf(strip) ? 'stamp.patternmade' : 'stamp.patternyours',
+    vars: { items: patternWords(strip) },
+  };
+}
+export interface PatternRound {
+  start: PatternStart;
+  /** The round's start printed in the row, slot by slot (null for an empty slot); fixed, not hers to remove. */
+  printed: (SlotItem | null)[];
+}
+/**
+ * A round's row: a seeded start, its printed items in the round's own starting color (so going on in that color is noticed),
+ * drawn from the three stamps on offer. A first look (a lesson or the how-to demonstration) starts star, flower.
+ */
+export function patternRound(
+  kinds: readonly StampKind[],
+  color: ColorName,
+  rng: Rng,
+  first = false,
+): PatternRound {
+  const start = first ? 'ab' : rng.pick(PATTERN_STARTS);
+  const printed: (SlotItem | null)[] = Array.from({ length: PATTERN_SLOTS }, () => null);
+  if (start !== 'own') PATTERN_UNITS[start].forEach((k, i) => (printed[i] = { kind: kinds[k], color }));
+  return { start, printed };
+}
+/**
+ * The ghost finger's next slot: the first empty one, filled to go on with the round's unit (an empty row makes AB). From any
+ * row, even one she changed, it fills every slot in turn, so it always reaches a full row; from the round's own start, a pattern.
+ */
+export function patternNext(
+  strip: readonly (SlotItem | null)[],
+  start: PatternStart,
+  kinds: readonly StampKind[],
+  color: ColorName,
+): { slot: number; item: SlotItem } | null {
+  const slot = strip.findIndex((s) => !s);
+  if (slot < 0) return null;
+  const unit = PATTERN_UNITS[start];
+  return { slot, item: { kind: kinds[unit[slot % unit.length]], color } };
+}
+
 /** Early rounds vary their existing tools without adding simultaneous choices. */
 export function roundPlan(
   level: number,
   rng: Rng,
-): { plan: StampPlan; color: ColorName; scene?: SceneId; invites?: Invite[]; anchors?: [Anchor, Anchor] } {
+  first = false,
+): {
+  plan: StampPlan;
+  color: ColorName;
+  scene?: SceneId;
+  invites?: Invite[];
+  anchors?: [Anchor, Anchor];
+  pattern?: PatternRound;
+} {
   const base = planFor(level);
+  if (base.pattern) {
+    // Plain paper and three of the plain stamps (star, flower first on a first look), in the order the unit uses them.
+    const kinds = first ? [...base.kinds] : rng.shuffle([...PLAIN_KINDS]).slice(0, 3);
+    const color = first ? 'purple' : rng.pick(STAMP_COLORS);
+    return { plan: { ...base, kinds }, color, pattern: patternRound(kinds, color, rng, first) };
+  }
   if (base.relate) {
     // Plain paper, two animals fixed on it, and one suggested stamp for each relation, shown in a seeded order.
     const anchors = relationAnchors(rng);
@@ -722,6 +855,8 @@ export interface StampState {
   ask?: StampKind;
   /** Where does it go? and Next to, between, above: the stamp suggested for the open invitation and where to press (0 to 1). */
   invite?: { kind: StampKind; at: Pt };
+  /** Make a pattern: what goes in the next empty slot and where it is (0 to 1); absent once the row is full. */
+  slot?: { kind: StampKind; color: ColorName; at: Pt };
 }
 
 export type StampMove =
@@ -763,6 +898,12 @@ export function stampDemo(plan: StampPlan, st: StampState): StampMove {
   if (plan.pat) return n < plan.pat.count ? { do: 'stamp', ...PAT_SPOTS[n] } : { do: 'finish' };
   if (plan.follow)
     return n < plan.follow.count && st.sparkle ? { do: 'stamp', ...st.sparkle } : { do: 'finish' };
+  if (plan.pattern) {
+    if (!st.slot) return { do: 'finish' };
+    if (st.kind !== st.slot.kind) return { do: 'kind', kind: st.slot.kind };
+    if (st.color !== st.slot.color) return { do: 'color', color: st.slot.color };
+    return { do: 'stamp', ...st.slot.at };
+  }
   if (plan.invite || plan.relate) {
     if (!st.invite) return { do: 'finish' };
     if (st.kind !== st.invite.kind) return { do: 'kind', kind: st.invite.kind };
@@ -976,8 +1117,9 @@ export const LEVELS: BandLevels = {
   // Where does it go? (12) closes the preschool 3–7, pre-K 4–9 and school 5–11 windows decided 2026-10-23 (old numbering).
   // Next to, between, above (13) starts at pre-K: a three-year-old's "between" is a person check.
   preschool: { min: 3, max: 12, order: [3, 4, 5, 6, 12] },
-  prek: { min: 4, max: 13, order: [4, 5, 6, 12, 13] },
-  school: { min: 5, max: 13, order: [5, 6, 12, 13] },
+  // Make a pattern (14) follows them from pre-K up.
+  prek: { min: 4, max: 14, order: [4, 5, 6, 12, 13, 14] },
+  school: { min: 5, max: 14, order: [5, 6, 12, 13, 14] },
 };
 
 /** A round button's touch radius (`RoundButton`: its 48 radius and 14 more). */
