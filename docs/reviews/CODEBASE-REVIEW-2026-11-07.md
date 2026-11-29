@@ -71,6 +71,8 @@ Each game writes the "boing, spoken hint, glow after two misses" rule itself: Fi
 
 **Duck Pond art split built 2026-11-29 ([PR #2499](https://github.com/rjdunlap/neo/pull/2499)).** The duck and frog, answer pads, pond, bridge, sign board, peek covers and button icons live in `src/games/duck-pond/art.ts`, imported only by `game.ts` so they stay in the lazy chunk; the entry point fell from 2,587 to 2,259 lines (94,521 to 83,547 bytes). Gameplay unchanged ([entry](../verification/2026-11-29-duck-pond-art-split.md)). Item 9 stays open for the other large files.
 
+**Swing Pals split by mode and art claimed 2026-11-29 (branch `claude/swing-pals-split`).** Drawing and the swing rig move to `src/games/swing-pals/art.ts`, and the row (levels 9–10) and painting modes to their own files beside `game.ts`; gameplay unchanged.
+
 Game files of 40–68 KB (Caravan Days, River Tablets, Logic Grid, Keep House, Light Lab and others) often hold several modes as separate classes. Fill and Dump has four game classes in one file, chosen in `create()`. Split by mode (`modes/<mode>.ts`) and art (`art.ts`, as Caravan Days and Measuring Post do). The shell scenes `GameScene.ts` (49 KB) and `CouchScene.ts` (63 KB) are next. Do it when each file next comes up for work, not as a sweep.
 
 ## 10. A formatter and a minimal lint
