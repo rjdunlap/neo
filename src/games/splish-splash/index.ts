@@ -69,6 +69,12 @@ import {
   TOYS,
   TUMMY_Y,
   pickRoom,
+  act,
+  SOAP_HIT,
+  SHOWER_AT,
+  SHOWER_HIT,
+  type Job,
+  type JobState,
   type Mess,
   type Part,
   type Room,
@@ -249,6 +255,13 @@ class SplishSplash implements Game {
   /** The picture card (level 12): one picture per step, in the card's order, along the top of the screen. */
   private readonly card = new Container();
   private readonly pictures: CardPicture[] = [];
+  /** Soap, scrub, rinse (level 13): the job due now, the soap bar on the left rim and the shower over the tub, each with a glow. */
+  private job: JobState = 'soap';
+  private readonly soap = new Container();
+  private readonly shower = new Container();
+  private readonly showerPipe = new Graphics();
+  private readonly soapGlow = new Graphics();
+  private readonly showerGlow = new Graphics();
   private readonly lift = (e: { pointerId: number }) => {
     this.last.delete(e.pointerId);
     this.scrubbed.delete(e.pointerId);
@@ -337,6 +350,19 @@ class SplishSplash implements Game {
     this.toy = bathToy(this.toyKind);
     this.toy.hitArea = new Circle(TOY_HIT.x - TOY_AT.x, TOY_HIT.y - TOY_AT.y, TOY_HIT.r);
     onTap(this.toy, () => this.squeakToy(), { cooldown: 400 });
+    if (this.plan.routine) {
+      // The soap takes the toy's place on the rim; the toy stays away this level.
+      this.toy.visible = false;
+      this.toy.eventMode = 'none';
+      drawSoap(this.soap, this.soapGlow);
+      this.soap.hitArea = new Circle(SOAP_HIT.x - TOY_AT.x, SOAP_HIT.y - TOY_AT.y, SOAP_HIT.r);
+      onTap(this.soap, () => this.tapSoap(), { cooldown: 400 });
+      drawShower(this.shower, this.showerPipe, this.showerGlow);
+      this.shower.hitArea = new Circle(SHOWER_HIT.x - SHOWER_AT.x, SHOWER_HIT.y - SHOWER_AT.y, SHOWER_HIT.r);
+      onTap(this.shower, () => this.tapShower(), { cooldown: 400 });
+    } else {
+      this.soap.visible = this.shower.visible = false;
+    }
     ctx.track(this.pip);
     ctx.track(this.rubberDuck);
 
@@ -364,6 +390,8 @@ class SplishSplash implements Game {
       this.scrubZone,
       this.rubberDuck,
       this.toy,
+      this.soap,
+      this.shower,
       this.card,
     );
     this.markCard();
@@ -371,7 +399,10 @@ class SplishSplash implements Game {
 
   start() {
     if (this.friend) void this.greetFriend();
-    else if (this.plan.mode === 'parts') void this.askForPart();
+    else if (this.plan.routine) {
+      this.help.ask();
+      void this.instruct('bath.soap', { messy: this.messy }).then(() => (this.opening = false));
+    } else if (this.plan.mode === 'parts') void this.askForPart();
     else
       void this.instruct(this.plan.mode === 'pat' ? 'bath.pat' : 'bath.free', { messy: this.messy }).then(
         () => (this.opening = false),
@@ -406,6 +437,14 @@ class SplishSplash implements Game {
     this.drawFoam(cx, tubTop);
     this.rubberDuck.position.set(cx + DUCK_AT.x, tubTop + DUCK_AT.y);
     this.toy.position.set(cx + TOY_AT.x, tubTop + TOY_AT.y);
+    this.soap.position.set(cx + TOY_AT.x, tubTop + TOY_AT.y);
+    // The shower hangs from the top of the screen on its pipe.
+    this.shower.position.set(cx + SHOWER_AT.x, tubTop + SHOWER_AT.y);
+    this.showerPipe
+      .clear()
+      .roundRect(-9, -(tubTop + SHOWER_AT.y) - 10, 18, tubTop + SHOWER_AT.y - 6, 9)
+      .fill(0xc9d3dc)
+      .stroke({ width: 4, color: 0x8a97a3 });
     // The card strip along the top, centred, clear of the home and help buttons in the top-left corner.
     // Upright there is sky to spare above the pet, so the pictures grow a third (still clear of the left-hand buttons).
     const k = v.h > v.w ? 1.35 : 1;
@@ -427,7 +466,8 @@ class SplishSplash implements Game {
       // Quiet for a while: light up the part we're asking for, free (a hint counts only after two misses).
       if (this.help.tick(dt)) this.glowAsked();
     }
-    if (this.plan.mode === 'free' && !this.finished && this.idle.tick(dt)) {
+    if (this.plan.routine && !this.finished && this.help.tick(dt)) this.glowJob();
+    if (this.plan.mode === 'free' && !this.plan.routine && !this.finished && this.idle.tick(dt)) {
       // Quiet for a while: the next muddy spot sparkles and the pet wiggles (an invitation, never a hint).
       const part = nextToScrub(this.plan, 0, (p) => this.partClean(p));
       const m = part && this.muds.find((x) => x.part === part && !x.clean);
@@ -444,6 +484,8 @@ class SplishSplash implements Game {
       }
     }
     for (const m of this.muds) if (m.glow.visible) m.glow.alpha = 0.5 + 0.4 * Math.sin(this.clock * 7);
+    for (const g of [this.soapGlow, this.showerGlow])
+      if (g.visible) g.alpha = 0.5 + 0.4 * Math.sin(this.clock * 7);
     if (this.showT >= 0) {
       this.showT += dt;
       const a = showAlpha(this.showT);
@@ -465,6 +507,10 @@ class SplishSplash implements Game {
 
   autotouch(): TouchIntent | null {
     if (this.finished) return null;
+    // Soap, scrub, rinse: the tool the job due now needs, or the next muddy splotch while scrubbing.
+    if (this.plan.routine && this.job === 'soap')
+      return { tap: { on: this.soap, x: SOAP_HIT.x - TOY_AT.x, y: SOAP_HIT.y - TOY_AT.y } };
+    if (this.plan.routine && this.job === 'rinse') return { tap: { on: this.shower, x: 0, y: 0 } };
     if (this.plan.mode === 'pat') {
       const m = this.muds.find((x) => !x.clean);
       return m ? { tap: { on: m.sprite, x: 0, y: 0 }, receiver: this.scrubZone } : null;
@@ -662,6 +708,11 @@ class SplishSplash implements Game {
       return m.near(l.x, l.y);
     });
     const parts = this.plan.mode === 'parts';
+    if (this.plan.routine && this.job !== 'scrub') {
+      // Before the soap the mud only wobbles: nothing comes off, and the pet says the soap comes first.
+      if (touched.length) this.wrongJob('scrub', touched);
+      return onPip;
+    }
     // Still within reach of a splotch this finger has scrubbed in this touch (even one that is clean now): it is rubbing on, not changing part.
     const forgiven = (this.scrubbed.get(pointerId) ?? []).some((m) => {
       const l = m.sprite.toLocal(global);
@@ -770,7 +821,14 @@ class SplishSplash implements Game {
     if (this.plan.card) this.markCard();
 
     if (this.muds.every((x) => x.clean)) {
-      void this.finale();
+      if (!this.plan.routine) void this.finale();
+      else if (this.job === 'scrub') {
+        // All scrubbed: the shower is the next job, and the round ends only once it rinses.
+        this.job = act(this.job, 'scrub', false).next;
+        this.help.ask();
+        sfx.sparkle();
+        void this.instruct('bath.rinse');
+      }
       return;
     }
     if (this.plan.mode === 'parts') {
@@ -794,12 +852,87 @@ class SplishSplash implements Game {
     }
   }
 
+  /** Soap, scrub, rinse: the soap bar. When the soap is due it lathers every splotch; later it only reminds her of the job due. */
+  private tapSoap() {
+    if (this.finished) return;
+    sfx.squeak(10);
+    void this.ctx.tw.to(this.soap.scale, { x: 1.12, y: 0.9 }, { duration: 0.08 }).then(() => {
+      if (!this.soap.destroyed) void this.ctx.tw.to(this.soap.scale, { x: 1, y: 1 }, { duration: 0.18 });
+    });
+    const r = act(this.job, 'soap');
+    if (!r.ok) {
+      this.repeatInstruction();
+      return;
+    }
+    this.job = r.next;
+    this.help.ask();
+    this.soapGlow.visible = false;
+    // The soap goes on: foam on every splotch, a burst of suds from the bar.
+    for (const m of this.muds) for (const [x, y] of SUDS) m.lather(x, y);
+    const p = this.ctx.stage.toLocal(this.soap.getGlobalPosition());
+    this.ctx.particles.burst(p.x, p.y - 30, {
+      colors: [0xffffff, 0xd6eefa, swatch.pink.light],
+      count: 14,
+      speed: [60, 180],
+      gravity: -160,
+      size: [0.3, 0.7],
+      life: [0.6, 1.1],
+    });
+    this.pip.poke(true);
+    sfx.giggle();
+    void this.instruct('bath.scrub');
+  }
+
+  /** Soap, scrub, rinse: the shower. It rinses only once the mess is all scrubbed off; before that it is a mistake. */
+  private tapShower() {
+    if (this.finished) return;
+    const r = act(
+      this.job,
+      'rinse',
+      this.muds.some((m) => !m.clean),
+    );
+    if (r.ok) {
+      this.job = r.next;
+      this.showerGlow.visible = false;
+      void this.finale();
+    } else if (r.miss) this.wrongJob('rinse');
+    else this.repeatInstruction();
+  }
+
+  /** A job before the one due: the voice says what comes first, a miss counts, and two on one job glow its tool (a hint). Nothing else changes. */
+  private wrongJob(job: Job, touched: Mud[] = []) {
+    if (!act(this.job, job).miss || this.clock - this.lastNag < 4) return;
+    this.lastNag = this.clock;
+    this.misses++;
+    if (this.help.miss()) {
+      this.hints++;
+      this.glowJob();
+    }
+    for (const m of touched)
+      void this.ctx.tw.to(m.sprite.scale, { x: m.size * 1.08 }, { duration: 0.1 }).then(() => {
+        if (!m.sprite.destroyed) void this.ctx.tw.to(m.sprite.scale, { x: m.size }, { duration: 0.15 });
+      });
+    this.pip.wiggle();
+    void this.ctx.say(this.job === 'soap' ? 'bath.soapfirst' : 'bath.scrubfirst');
+  }
+
+  /** Light the tool the job due now needs: the soap, the mud still left, or the shower. */
+  private glowJob() {
+    if (this.job === 'soap') this.soapGlow.visible = true;
+    else if (this.job === 'rinse') this.showerGlow.visible = true;
+    else if (this.job === 'scrub') for (const m of this.muds) if (!m.clean) m.glow.visible = true;
+  }
+
   /** A rinse from the shower, then sparkly clean. */
   private async finale() {
     this.finished = true;
     const v = this.view;
+    // On Soap, scrub, rinse the water comes from the shower she tapped.
+    const head = this.plan.routine
+      ? this.ctx.stage.toLocal(this.shower.toGlobal({ x: -20, y: 30 }))
+      : { x: v.w / 2 + 155, y: 175 };
     for (let i = 0; i < 6; i++) {
-      this.ctx.particles.burst(v.w / 2 + 155, 175, {
+      this.ctx.particles.burst(head.x, head.y, {
         colors: [swatch.blue.fill, swatch.blue.light, 0xffffff],
         count: 14,
         angle: Math.PI / 2 + 0.35,
@@ -938,6 +1071,49 @@ class CardPicture extends Container {
   }
 }
 
+/** Where the soap puts its foam on each splotch, in the splotch's own texture units. */
+const SUDS = [
+  [-30, -12],
+  [24, -8],
+  [0, 16],
+  [-10, -26],
+];
+
+/** The soap bar on the rim, base at (0, 0) like the toy it replaces, with its glow behind it. */
+function drawSoap(c: Container, glow: Graphics) {
+  glow.ellipse(0, -34, 70, 50).fill({ color: 0xfff3a0, alpha: 0.7 });
+  glow.visible = false;
+  const g = new Graphics()
+    .roundRect(-50, -52, 100, 46, 20)
+    .fill(swatch.pink.fill)
+    .stroke({ width: 4, color: swatch.pink.line })
+    .roundRect(-36, -44, 50, 12, 6)
+    .fill({ color: 0xffffff, alpha: 0.55 });
+  for (const [x, y, r] of [
+    [-30, -58, 12],
+    [-8, -64, 15],
+    [18, -58, 11],
+    [34, -66, 8],
+  ])
+    g.circle(x, y, r).fill(0xffffff).stroke({ width: 3, color: 0xd6eefa });
+  c.addChild(glow, g);
+}
+
+/** The shower head, its middle at (0, 0), on a pipe up to the top of the screen (drawn in `resize`), with its glow. */
+function drawShower(c: Container, pipe: Graphics, glow: Graphics) {
+  glow.circle(0, 0, 70).fill({ color: 0xfff3a0, alpha: 0.7 });
+  glow.visible = false;
+  const g = new Graphics()
+    .poly([-14, -40, 14, -40, 46, 10, -46, 10])
+    .fill(0xc9d3dc)
+    .stroke({ width: 5, color: 0x8a97a3 })
+    .roundRect(-54, 6, 108, 18, 9)
+    .fill(swatch.blue.light)
+    .stroke({ width: 4, color: 0x8a97a3 });
+  for (let i = -2; i <= 2; i++) g.circle(i * 18, 30, 4).fill(swatch.blue.fill);
+  c.addChild(glow, pipe, g);
+}
+
 /** How long the pet shakes itself dry, in seconds. */
 const SHAKE_FOR = 0.8;
 
@@ -1064,6 +1240,8 @@ export const splishSplash: GameModule = {
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => {
     const p = planFor(level);
+    if (p.routine)
+      return 'Three bath jobs in order: soap first, then scrub the mess off, then rinse with the shower';
     if (p.mode === 'pat') return 'Pat anywhere: each touch washes a bit of the mess off, nothing to aim';
     if (p.card)
       return `Three-step directions in order, with a picture card: "first your ears, then your nose, then your tummy"`;
