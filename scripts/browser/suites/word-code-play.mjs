@@ -126,6 +126,24 @@ export function createSuite({ page, screenshot, launch, finished }) {
     await submit(true);
     await finished('word-code');
     assert.deepEqual(await score(), [1, 1]);
+
+    // Grown-up, level 4: six letters on an upright phone; RETAIN, then the hidden word.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await launch('word-code', 4, 'Mia', 'grownup');
+    await settle();
+    await type('RETAIN');
+    await submit(true);
+    await settle();
+    assert.equal((await state()).tries, 1);
+    assert.equal((await state()).hidden.length, 6);
+    await screenshot('word-code-4-upright');
+    if ((await state()).hidden !== 'RETAIN') {
+      await type((await state()).hidden);
+      await submit(true);
+    }
+    await finished('word-code');
+    assert.deepEqual(await score(), [0, 0]);
+    await page.setViewportSize({ width: 1024, height: 768 });
   }
   return { wordCodePlay };
 }

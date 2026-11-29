@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import {
+  BIG_MEADOWS,
   LEVELS,
+  bigMeadow,
   answerCells,
   boardKey,
   clashes,
@@ -46,10 +48,10 @@ describe('Bunny Patches rules', () => {
   it('lists the ladder by band', () => {
     expect(LEVELS.prek).toEqual({ min: 1, max: 1 });
     expect(LEVELS.school).toEqual({ min: 2, max: 3 });
-    expect(LEVELS.grownup).toEqual({ min: 3, max: 3 });
+    expect(LEVELS.grownup).toEqual({ min: 3, max: 4 });
   });
 
-  describe.each([1, 2, 3])('level %i', (level) => {
+  describe.each([1, 2, 3, 4])('level %i', (level) => {
     const boards = SEEDS.map((s) => makeBoard(level, new Rng(s)));
     it('has exactly one answer, and at level 1 the given bunny decides', () => {
       for (const b of boards) {
@@ -132,5 +134,21 @@ describe('Bunny Patches rules', () => {
     expect(countsMiss(b, wrong, boardKey(wrong))).toBe(false);
     expect(countsMiss(b, [...wrong.slice(0, 4), 9], boardKey(wrong))).toBe(true);
     expect(countsMiss(b, answerCells(b), null)).toBe(false);
+  });
+});
+
+describe('Bunny Patches level 4 audited meadows', () => {
+  it('every one of the 192 turned meadows has one answer the rule solver finishes', () => {
+    for (let pick = 0; pick < BIG_MEADOWS.length * 8; pick++) {
+      const b = bigMeadow(pick);
+      expect(b.n).toBe(7);
+      expect(countSolutions(b.n, b.patch)).toBe(1);
+      expect(isSolved(b, answerCells(b))).toBe(true);
+      expect(humanSolve(b.n, b.patch, [], true).done).toBe(true);
+      for (let id = 0; id < 7; id++) expect(connected(b, id)).toBe(true);
+    }
+  });
+  it('are all different', () => {
+    expect(new Set(BIG_MEADOWS.map((m) => m.rows.join('/'))).size).toBe(BIG_MEADOWS.length);
   });
 });

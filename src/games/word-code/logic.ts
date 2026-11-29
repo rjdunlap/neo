@@ -1,6 +1,7 @@
 import { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
 import { ANSWERS, POOL3, POOL4 } from './words';
+import { ANSWERS6 } from './words6';
 
 /**
  * Word Code, after Wordle made gentle: a hidden word, and every try is marked letter by letter with Secret Code's marks (a
@@ -37,10 +38,16 @@ export const PLANS: Readonly<Record<number, WordPlan>> = {
     pool: ANSWERS,
     name: 'Five-letter words: find the hidden word from the marks',
   },
+  4: {
+    picture: false,
+    letters: 6,
+    pool: ANSWERS6,
+    name: 'Six-letter words: a longer hidden word from the marks',
+  },
 };
 
-/** School plays the picture words; the grown-up band has the one five-letter level, so adaptation has nowhere to move there. */
-export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 3, max: 3 } };
+/** School plays the picture words; the grown-up band plays five letters, then six. */
+export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 3, max: 4 } };
 export const planFor = (level: number): WordPlan => PLANS[level] ?? PLANS[1];
 export const describeLevel = (level: number): string => planFor(level).name;
 
@@ -176,8 +183,9 @@ export function schoolSet(plan: WordPlan, rng: Rng): SchoolSet {
 
 // ---- Grown-up: the reference solver and the par rule --------------------------------------------------------------------
 
-/** The recorded opener of the fixed reference solver. */
+/** The recorded opener of the fixed reference solver (five letters), and level 4's six-letter one. */
 export const OPENER = 'STARE';
+export const OPENER6 = 'RETAIN';
 
 /**
  * The fixed reference solver's count of tries for a hidden answer: the recorded opener, then each next try is the
@@ -186,7 +194,7 @@ export const OPENER = 'STARE';
  */
 export function solverTries(hidden: string, answers: readonly string[] = ANSWERS): number {
   const history: Try[] = [];
-  let guess = OPENER;
+  let guess = hidden.length === 6 ? OPENER6 : OPENER;
   for (let n = 1; n <= 40; n++) {
     history.push({ word: guess, marks: score(hidden, guess) });
     if (guess === hidden) return n;
@@ -202,7 +210,7 @@ export const SOLVER_BOUND = 6;
 export const pickAnswer = (rng: Rng, answers: readonly string[] = ANSWERS): string => rng.pick(answers);
 
 /** The spoken ordinal for a spot, for the hint. */
-export const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth'] as const;
+export const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth'] as const;
 
 /** Rows of past tries that fit above the entry row, for a view's height. */
 export const rowsThatFit = (usable: number, pitch: number): number => Math.max(1, Math.floor(usable / pitch));

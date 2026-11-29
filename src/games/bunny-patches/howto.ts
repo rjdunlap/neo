@@ -16,6 +16,10 @@ export const HOW_TO: GameHowTo = {
       from: 3,
       text: 'Tap a square once for a paw mark ("not here"), twice for a bunny, a third time to clear it. The Lamp button shows what each bunny covers.',
     },
+    {
+      from: 4,
+      text: 'In the 7×7 meadow, look for a patch that lies inside one row or column: every other square of that line can take a paw mark.',
+    },
     'Hint glows the next square that has to be right, or a bunny to take back.',
   ],
   finish: 'The round ends by itself when every row, column and patch has exactly one bunny and none touch.',

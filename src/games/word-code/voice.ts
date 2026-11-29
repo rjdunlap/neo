@@ -7,6 +7,10 @@ export const VOICE = {
   'wc.grownup': [
     'Find the hidden five-letter word. Type a word and send it: a check means the right place, a dot means another place, a cross means not in the word.',
   ],
+  // Level 4's instruction; its prefix is not rendered to clips yet, so it uses device speech.
+  'wordsix.instruct': [
+    'Find the hidden six-letter word. Type a word and send it: a check means the right place, a dot means another place, a cross means not in the word.',
+  ],
   'wc.word': ['{word}'],
   'wc.readout': ['{text}'],
   'wc.fill': ['Fill every box first, then tap the check.'],
