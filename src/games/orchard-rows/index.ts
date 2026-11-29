@@ -408,7 +408,7 @@ export const orchardRows: GameModule = {
     'factors',
     'distributive property',
   ],
-  bands: ['school'],
+  bands: ['school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
   music: STYLES.hub,

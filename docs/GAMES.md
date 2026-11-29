@@ -188,7 +188,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Orchard Rows
 
-*school* · [Orchard Rows](games/orchard-rows.md)
+*school–grown-up* · [Orchard Rows](games/orchard-rows.md)
 
 ### Bolt Boards
 

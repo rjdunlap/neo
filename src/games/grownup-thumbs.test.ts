@@ -124,6 +124,7 @@ import {
 } from './sprout-shuffle/layout';
 import { conservatorySetupFor } from './sprout-shuffle/logic';
 import { CELL as meadowCell, meadowLayout, targets as meadowTargets } from './meadow-pens/logic';
+import { basketLayout as orchardBaskets } from './orchard-rows/logic';
 import {
   BUTTON_H as paintButtonH,
   BUTTON_W as paintButtonW,
@@ -169,6 +170,14 @@ const side = (r: { w: number; h: number }) => Math.min(r.w, r.h);
 const grown = (levels: Parameters<typeof levelsInOrder>[0]) => levelsInOrder(levels);
 
 const MEASURE: Record<string, () => Size[]> = {
+  'orchard-rows': () => {
+    // Level 10: the three baskets, fewer, more and Most ways (the row card is a picture).
+    const l = orchardBaskets(v, 10)!;
+    return [
+      ...l.baskets.map((b): Size => ['basket', side(b)]),
+      ...[l.down, l.up, l.act].map((b): Size => ['button', side(b)]),
+    ];
+  },
   'paint-mixer': () => {
     // Level 9: the three pots (the pair and a stray), the jar, Undo and Check (no Tip out).
     const l = paintLayout(v, 3, 2);
@@ -649,6 +658,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'drift-cards': { px: 55.9, what: 'drift target' },
   'fruit-sums': { px: 55.9, what: 'fruit' },
   'meadow-pens': { px: 50.8, what: 'square' },
+  'orchard-rows': { px: 55.9, what: 'basket' },
   'paint-mixer': { px: 55.9, what: 'button' },
   'sprout-shuffle': { px: 65, what: 'close' },
   'forecast-detective': { px: 55.9, what: 'rule' },

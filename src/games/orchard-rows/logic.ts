@@ -6,7 +6,7 @@ export interface Orchard {
   columns: number;
 }
 export type Mode =
-  'plant' | 'turn' | 'missing' | 'equal' | 'every' | 'prime' | 'path' | 'choosepath' | 'pathten';
+  'plant' | 'turn' | 'missing' | 'equal' | 'every' | 'prime' | 'path' | 'choosepath' | 'pathten' | 'most';
 export const PLANS: readonly { name: string; mode: Mode; shapes: readonly Orchard[] }[] = [
   {
     name: 'Plant equal rows and count by rows',
@@ -54,9 +54,11 @@ export const PLANS: readonly { name: string; mode: Mode; shapes: readonly Orchar
     shapes: [],
   },
   { name: 'A path at ten: rows of ten and the rest, then the whole', mode: 'pathten', shapes: [] },
+  // Level 10 (grown-ups): level 6's three baskets, but which plants the most equal orchards (`MOST_SETS`).
+  { name: 'Most ways: find the basket that plants the most equal orchards', mode: 'most', shapes: [] },
 ];
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 9 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 9 }, grownup: { min: 10, max: 10 } };
 export const planFor = (level: number) => PLANS[Math.max(0, Math.min(PLANS.length - 1, level - 1))];
 export const total = (o: Orchard) => o.rows * o.columns;
 export const turn = (o: Orchard): Orchard => ({ rows: o.columns, columns: o.rows });
@@ -90,7 +92,9 @@ export function orchardLayout(w: number, h: number, o: Orchard) {
 // ---- Levels 4–6: a basket of saplings dealt into equal rows (number-structure NS1) ----
 
 /** The levels that deal a basket into rows rather than plant a given array. */
-export const isBasketLevel = (level: number) => level >= 4 && level <= 6;
+export const isBasketLevel = (level: number) => (level >= 4 && level <= 6) || level === 10;
+/** Levels 6 and 10: three baskets to choose among, then a claim (one long row, or the most ways). */
+export const choosing = (level: number) => level === 6 || level === 10;
 
 export interface Deal {
   rows: number;
@@ -102,6 +106,8 @@ export const deal = (n: number, rows: number): Deal => ({ rows, each: Math.floor
 
 /** The row counts the arrows reach: one row is only a try at level 5 (at 6 it is the answer button, at 4 never needed). */
 export const rowRange = (level: number, n: number) => ({ min: level === 5 ? 1 : 2, max: Math.floor(n / 2) });
+/** How many different equal orchards a basket plants, one long row included (3 × 4 and 4 × 3 are one). */
+export const waysOf = (n: number) => framesFor(n).length;
 
 /** Row counts in the range that leave nothing over. */
 export function equalRows(n: number, range: { min: number; max: number }): number[] {
@@ -148,6 +154,30 @@ export function primeSets(): number[][] {
 }
 export const PRIME_SETS = primeSets();
 
+/**
+ * Level 10's sets: three baskets from 24 to 48, every one with at least three ways (no prime or square of a prime to
+ * rule out at a glance), one basket with strictly the most ways and exactly one more than the next, and that basket
+ * never the biggest number, so "the most saplings" is never the cue.
+ */
+export function mostSets(): number[][] {
+  const ns: number[] = [];
+  for (let n = 24; n <= 48; n++) if (waysOf(n) >= 3) ns.push(n);
+  const sets: number[][] = [];
+  for (let i = 0; i < ns.length; i++)
+    for (let j = i + 1; j < ns.length; j++)
+      for (let k = j + 1; k < ns.length; k++) {
+        const set = [ns[i], ns[j], ns[k]];
+        const ways = set.map(waysOf).sort((a, b) => b - a);
+        if (ways[0] !== ways[1] + 1) continue;
+        if (mostOf(set) === Math.max(...set)) continue;
+        sets.push(set);
+      }
+  return sets;
+}
+/** The basket with the most ways (the sets keep it unique). */
+export const mostOf = (set: readonly number[]) => set.reduce((b, n) => (waysOf(n) > waysOf(b) ? n : b));
+export const MOST_SETS = mostSets();
+
 export const SAPLINGS = ['apple', 'pear', 'plum'] as const;
 export type Sapling = (typeof SAPLINGS)[number];
 
@@ -186,6 +216,15 @@ export function makeRound(level: number, rng: Rng): Round {
   if (level === 5) {
     const n = rng.pick([12, 16, 18, 20, 24]);
     return { level, sapling, tasks: [{ baskets: [n], open: leftoverOpen(5, n, rng) }] };
+  }
+  if (level === 10) {
+    const first = rng.pick(MOST_SETS);
+    const second = rng.pick(MOST_SETS.filter((s) => mostOf(s) !== mostOf(first)));
+    return {
+      level,
+      sapling,
+      tasks: [first, second].map((set) => ({ baskets: rng.shuffle([...set]), open: 2 })),
+    };
   }
   if (level !== 6) throw new Error(`makeRound has no baskets for level ${level}`);
   const second = rng.pick(PRIME_SETS.filter((s) => s[0] !== 13));
@@ -227,7 +266,7 @@ export function startPlay(round: Round): PlayState {
     level: round.level,
     tasks: round.tasks,
     index: 0,
-    loaded: round.level === 6 ? null : 0,
+    loaded: choosing(round.level) ? null : 0,
     rows: t.open,
     found: [],
     planted: [],
@@ -265,7 +304,7 @@ function advance(s: PlayState): PlayState {
   return {
     ...s,
     index,
-    loaded: s.level === 6 ? null : 0,
+    loaded: choosing(s.level) ? null : 0,
     rows: t.open,
     shown: [],
     wrongs: 0,
@@ -284,7 +323,7 @@ export function step(s: PlayState, a: Action): { state: PlayState; outcome: Outc
   if (s.done) return { state: s, outcome: 'ignored' };
   const n = basketOf(s);
   if (a.kind === 'load') {
-    if (s.level !== 6 || a.basket < 0 || a.basket > 2) return { state: s, outcome: 'ignored' };
+    if (!choosing(s.level) || a.basket < 0 || a.basket > 2) return { state: s, outcome: 'ignored' };
     return { state: { ...s, loaded: a.basket, rows: s.tasks[s.index].open }, outcome: 'loaded' };
   }
   if (n === null) return { state: s, outcome: 'ignored' };
@@ -295,7 +334,7 @@ export function step(s: PlayState, a: Action): { state: PlayState; outcome: Outc
     return { state: { ...s, rows }, outcome: 'moved' };
   }
   if (a.kind === 'plant') {
-    if (s.level === 6) return { state: s, outcome: 'ignored' };
+    if (choosing(s.level)) return { state: s, outcome: 'ignored' };
     if (n % s.rows !== 0) return { state: miss(s), outcome: 'leftover' };
     if (s.level === 4) return { state: advance(s), outcome: 'planted' };
     const key = frameKey(frameOf(n, s.rows));
@@ -307,8 +346,9 @@ export function step(s: PlayState, a: Action): { state: PlayState; outcome: Outc
     return { state, outcome: 'newshape' };
   }
   // claim
-  if (s.level !== 6 || s.loaded === null) return { state: s, outcome: 'ignored' };
-  if (isPrime(n)) return { state: advance(s), outcome: 'claimright' };
+  if (!choosing(s.level) || s.loaded === null) return { state: s, outcome: 'ignored' };
+  const right = s.level === 10 ? n === mostOf(s.tasks[s.index].baskets) : isPrime(n);
+  if (right) return { state: advance(s), outcome: 'claimright' };
   if (s.shown.includes(s.loaded)) return { state: s, outcome: 'claimagain' };
   return { state: { ...miss(s), shown: [...s.shown, s.loaded] }, outcome: 'claimwrong' };
 }
@@ -319,9 +359,9 @@ export type Hint = 'up' | 'down' | 'plant' | 'claim' | { basket: number };
 export function hintTarget(s: PlayState): Hint | null {
   if (s.done) return null;
   const task = s.tasks[s.index];
-  if (s.level === 6) {
-    const prime = task.baskets.findIndex(isPrime);
-    return s.loaded === prime ? 'claim' : { basket: prime };
+  if (choosing(s.level)) {
+    const answer = task.baskets.findIndex((n) => (s.level === 10 ? n === mostOf(task.baskets) : isPrime(n)));
+    return s.loaded === answer ? 'claim' : { basket: answer };
   }
   const n = task.baskets[0];
   const range = rowRange(s.level, n);
@@ -385,10 +425,9 @@ export function basketLayout(view: { w: number; h: number }, level: number, fram
   const { w, h } = view;
   const portrait = h > w;
   const top = TOP_CLEAR + 5;
-  const baskets: Box[] =
-    level === 6
-      ? [0, 1, 2].map((i) => ({ x: (portrait ? w / 2 - 230 : 230) + i * 160, y: top, w: 140, h: 110 }))
-      : [{ x: portrait ? w / 2 - 75 : 215, y: top + 10, w: 150, h: 90 }];
+  const baskets: Box[] = choosing(level)
+    ? [0, 1, 2].map((i) => ({ x: (portrait ? w / 2 - 230 : 230) + i * 160, y: top, w: 140, h: 110 }))
+    : [{ x: portrait ? w / 2 - 75 : 215, y: top + 10, w: 150, h: 90 }];
   let frameBoxes: Box[] = [];
   if (level === 5) {
     frameBoxes = portrait
@@ -421,7 +460,7 @@ export function basketLayout(view: { w: number; h: number }, level: number, fram
     bed = { x: 210, y: stripBottom + 10, w: w - 290 - 210 - 10, h: h - 30 - (stripBottom + 10) };
   }
   // The leftover basket and the frames are pictures; the level 6 baskets are buttons.
-  const all = [up, down, card, act, ...(level === 6 ? baskets : [])];
+  const all = [up, down, card, act, ...(choosing(level) ? baskets : [])];
   if (all.some((b) => b.w < 100 || b.h < 100)) return null;
   if ([act.y + act.h, down.y + down.h].some((y) => y > h - 10)) return null;
   return { portrait, baskets, frames: frameBoxes, bed, up, down, card, act };
@@ -434,7 +473,7 @@ export const cellSize = (bed: Box, d: { rows: number; each: number }) =>
 // ---- Levels 7–9: a path splits the orchard into two parts she knows (distributive property) ----
 
 /** The levels that split a grown orchard with a path. */
-export const isPathLevel = (level: number) => level >= 7;
+export const isPathLevel = (level: number) => level >= 7 && level <= 9;
 /** At 7 and 8 the path runs across, between rows; at 9 it runs down after ten trees in every row. */
 export const across = (level: number) => level !== 9;
 /** The path's width in logical units, in the gap it takes across or down the bed. */
