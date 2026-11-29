@@ -70,11 +70,90 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
     if (from <= 4) await levelFour();
     if (from <= 5) await levelFive();
     if (from <= 6) await levelSix();
-    await levelSeven();
+    if (from <= 7) await levelSeven();
+    await levelEight();
     assert.deepEqual(errors, []);
     log(
-      `Fruit Sums: ${from <= 3 ? 'levels 1 and 3, no-pick check, two misses and one hint that glows the start fruit, its partner and the check, the same sum the other way round, two ways to finish, a take away by leaf, portrait in the cove look; ' : ''}${from <= 4 ? 'level 4 with the sum on the sign, one wrong total, the sign\'s own pair as the same way when the tray holds it, two ways written "x + y = p + q", portrait; ' : ''}${from <= 5 ? 'level 5 portrait, one wrong pair as a miss, three pairs into the basket until the tree is empty; ' : ''}${from <= 6 ? 'level 6 portrait with three boxes, a two-fruit check as no miss, two wrong totals and one hint that glows a pair making ten, its third fruit and the check, the same three in another order as the same way, two ways; ' : ''}level 7 portrait with three leaves, one wrong product as a miss, a times way written with ×, then a way with another sign; one sticker per round passed`,
+      `Fruit Sums: ${from <= 3 ? 'levels 1 and 3, no-pick check, two misses and one hint that glows the start fruit, its partner and the check, the same sum the other way round, two ways to finish, a take away by leaf, portrait in the cove look; ' : ''}${from <= 4 ? 'level 4 with the sum on the sign, one wrong total, the sign\'s own pair as the same way when the tray holds it, two ways written "x + y = p + q", portrait; ' : ''}${from <= 5 ? 'level 5 portrait, one wrong pair as a miss, three pairs into the basket until the tree is empty; ' : ''}${from <= 6 ? 'level 6 portrait with three boxes, a two-fruit check as no miss, two wrong totals and one hint that glows a pair making ten, its third fruit and the check, the same three in another order as the same way, two ways; ' : ''}${from <= 7 ? 'level 7 portrait with three leaves, one wrong product as a miss, a times way written with ×, then a way with another sign; ' : ''}level 8 on a 390 × 844 phone with four leaves, a free regrow, two all-plus trees as misses and one hint, the glow's joins to the number on two trees; one sticker per round passed`,
     );
+
+    async function levelEight() {
+      // Level 8 (grown-ups): join all four fruit into the number. Adding them all is never it, so two all-plus trees are two
+      // misses and light the hint; the regrow button is free; the glow's joins then finish both trees.
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('fruit-sums', 8);
+      await landed();
+      await page.waitForTimeout(500);
+      assert.deepEqual(await page.evaluate(() => [...neo.scene.game.leaves.keys()]), [
+        'plus',
+        'minus',
+        'times',
+        'divide',
+      ]);
+      const left = () => page.evaluate(() => neo.scene.game.vals().filter((v) => v !== null).length);
+      // One join, then the tree button: every fruit is back, and nothing is a miss.
+      await build({ a: 0, b: 1, op: 'plus' });
+      await idle();
+      assert.equal(await left(), 3);
+      assert.match(await page.evaluate(() => neo.scene.game.foundText.text), /\+/);
+      await tap(`kit.tapOn(neo.scene.game.tiles[2])`);
+      await screenshot('fruit-sums-8-phone-join');
+      await tap(`kit.tapOn(neo.scene.game.tiles[2])`);
+      await tap('kit.tapOn(neo.scene.game.regrow)');
+      assert.deepEqual(
+        await page.evaluate(() => [
+          neo.scene.game.vals().length,
+          neo.scene.game.steps.length,
+          neo.scene.game.misses,
+        ]),
+        [4, 0, 0],
+      );
+      assert.equal(await left(), 4);
+      for (let miss = 1; miss <= 2; miss++) {
+        for (const b of [1, 2, 3]) {
+          await build({ a: 0, b, op: 'plus' });
+          await idle();
+        }
+        await page.waitForFunction(() => neo.scene.game.vals().every((v) => v !== null), null, {
+          timeout: 15000,
+        });
+        assert.equal(await page.evaluate(() => neo.scene.game.misses), miss);
+      }
+      assert.deepEqual(await page.evaluate(() => [neo.scene.game.hinted, neo.scene.game.hints]), [true, 1]);
+      await screenshot('fruit-sums-8-phone-hint');
+      const followGlow = async () => {
+        const tree = await page.evaluate(() => neo.scene.game.tree);
+        for (let guard = 0; guard < 30; guard++) {
+          await idle();
+          const at = await page.evaluate(() => {
+            const g = neo.scene.game;
+            return g.finished ? null : g.glowing();
+          });
+          if (await page.evaluate((tree) => neo.scene.game.finished || neo.scene.game.tree !== tree, tree))
+            return;
+          assert.ok(at, 'the glow shows a step');
+          if ('tile' in at) await tap(`kit.tapOn(neo.scene.game.tiles[${at.tile}])`);
+          else if ('leaf' in at) await tap(`kit.tapOn(neo.scene.game.leaves.get('${at.leaf}'))`);
+          else if ('regrow' in at) await tap('kit.tapOn(neo.scene.game.regrow)');
+          else await tap('kit.tapOn(neo.scene.game.check)');
+        }
+        throw new Error('the glow did not finish the tree');
+      };
+      await followGlow();
+      await page.waitForFunction(
+        () => neo.scene.game.treesDone === 1 && neo.scene.game.landed.every(Boolean),
+        null,
+        {
+          timeout: 15000,
+        },
+      );
+      assert.equal(await left(), 4);
+      await page.waitForTimeout(300);
+      await screenshot('fruit-sums-8-phone-second-tree');
+      await followGlow();
+      await finished('fruit-sums');
+      assert.deepEqual(await page.evaluate(() => [neo.scene.game.misses, neo.scene.game.treesDone]), [2, 2]);
+    }
 
     async function levelsOneToThree() {
       // Level 1: a check before anything is picked says so and is no miss; two wrong totals earn two misses and one hint with a glowing fruit;

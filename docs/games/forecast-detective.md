@@ -2,13 +2,14 @@
 
 <!-- generated: from src/games/forecast-detective; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `forecast-detective` · **Land:** Tinker Lab · **Ages:** school · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `forecast-detective` · **Land:** Tinker Lab · **Ages:** school–grown-up · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** weather, evidence, deduction, uncertainty
 
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–2 |
+| grown-up | 1–2 |
 
 | Level | Plays like |
 | --- | --- |
@@ -19,7 +20,7 @@
 
 **Starts as:** lift the flaps on a wind vane, two island postcards and a thermometer, then pick tomorrow's weather card and Check
 
-**Grows into:** levels 1–2 under a pretend rule the game says out loud (tomorrow's sky comes on the wind from the island it blows from; freezing turns rain to snow): opening clues, the rule card and a not-yet Check are free; a Check that a clue rules out, or that claims more than the open clues allow, is a miss with a spoken reason, and the same Check again counts nothing. Two misses cross out the ruled-out cards, glow the answer and bob a useful flap (one hint); Show a hint opens the most useful clue or crosses out cards. Level 2 hides one postcard: name the weather if the rest decide, or tap Can't tell yet. A right Check plays night, morning and the sky sliding to the town. Tinker Lab
+**Grows into:** levels 1–2 under a pretend rule the game says out loud (tomorrow's sky comes on the wind from the island it blows from; freezing turns rain to snow): opening clues, the rule card and a not-yet Check are free; a Check that a clue rules out, or that claims more than the open clues allow, is a miss with a spoken reason, and the same Check again counts nothing. Two misses cross out the ruled-out cards, glow the answer and bob a useful flap (one hint); Show a hint opens the most useful clue or crosses out cards. Level 2 hides one postcard: name the weather if the rest decide, or tap Can't tell yet. A right Check plays night, morning and the sky sliding to the town. Tinker Lab Grown-ups play levels 1–2 (band added 2026-11-29, with no new level).
 
 ## Design notes
 

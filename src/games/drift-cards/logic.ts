@@ -74,6 +74,7 @@ export const dcPlan = (level: number): Plan =>
 
 export const BAND_LEVELS: BandLevels = {
   school: { min: 1, max: 3 },
+  grownup: { min: 3, max: 3 },
 };
 
 /** The longest drift any cell may have, in cells (about 3.5 s at the drift's pace). */

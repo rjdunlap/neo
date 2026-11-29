@@ -1036,7 +1036,7 @@ export const lostLayers: GameModule = {
   upright: true,
   challenge: 'logic',
   skills: ['evidence', 'relative order', 'uncertainty', 'reasoning'],
-  bands: ['school'],
+  bands: ['school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
   music: STYLES.bubbles,

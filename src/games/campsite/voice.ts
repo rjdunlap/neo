@@ -26,4 +26,17 @@ export const VOICE = {
   'campsite.pack-no-tree': ['This tent is not beside any tree. Tap it to pack it up.'],
   'campsite.pack-in-the-way': ['This tent is in the way of another tree’s tent. Tap it to pack it up.'],
   'campsite.done': ['Every tree has its own tent. The campers are coming out!'],
+  // Level 2 (grown-up), big camps: its own prefix, device speech until the clips are rendered.
+  'campsite2.start': [
+    'A big camp: eight trees, the same rules. Pitch one tent beside each tree, match every count, and keep tents apart, even at the corners.',
+  ],
+  'campsite2.full': ['All eight tents are up. Pack up a tent to move it.'],
+  'campsite2.left-more': ['More tents to pitch, one beside each tree.'],
+  'campsite2.hint-row': [
+    'This row has just as many open squares as the tents it still needs, so a tent goes here.',
+  ],
+  'campsite2.hint-col': [
+    'This column has just as many open squares as the tents it still needs, so a tent goes here.',
+  ],
+  'campsite2.hint-tree': ['This tree has only one open square left beside it, so its tent goes here.'],
 } satisfies Record<string, string[]>;

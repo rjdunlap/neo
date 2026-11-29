@@ -1,18 +1,23 @@
 import type { BandLevels } from '../../progress/difficulty';
 
-/** School plays the one authored board; larger camps need their own definition (docs/definitions/campsite.md). */
-export const LEVELS: BandLevels = { school: { min: 1, max: 1 } };
+/** School plays the one authored board; grown-ups also get level 2's big camps (docs/definitions/campsite-2.md). */
+export const LEVELS: BandLevels = { school: { min: 1, max: 1 }, grownup: { min: 1, max: 2 } };
 
-export const describeLevel = (_level: number) =>
-  'Pitch the tents: 4×4 camp, three trees, a tent beside each tree, row and column counts, no tents touching';
+export const describeLevel = (level: number) =>
+  level >= 2
+    ? 'Big camp: 7×7, eight trees, the same rules; read the counts to find the tents one at a time'
+    : 'Pitch the tents: 4×4 camp, three trees, a tent beside each tree, row and column counts, no tents touching';
 
+/** Level 1's side. Every helper takes the camp's side `n`, 4 unless told. */
 export const N = 4;
 /** Square index from a row and column counted from 1, as the definition writes them (R1C2 is `at(1, 2)`). */
-export const at = (row: number, col: number) => (row - 1) * N + (col - 1);
-export const rowOf = (s: number) => Math.floor(s / N);
-export const colOf = (s: number) => s % N;
+export const at = (row: number, col: number, n = N) => (row - 1) * n + (col - 1);
+export const rowOf = (s: number, n = N) => Math.floor(s / n);
+export const colOf = (s: number, n = N) => s % n;
 
 export interface Camp {
+  /** The camp's side: 4 at level 1, 7 at level 2. */
+  n: number;
   /** Tree squares, fixed. */
   trees: number[];
   /** Tents wanted in each row, top first. */
@@ -25,6 +30,7 @@ export interface Camp {
 
 /** The authored opening board, used on every round and replay. */
 export const CAMP: Camp = {
+  n: 4,
   trees: [at(1, 1), at(2, 3), at(2, 4)],
   rows: [2, 0, 1, 0],
   cols: [0, 1, 1, 1],
@@ -38,42 +44,46 @@ export const TOUCHING_BOARD = [at(1, 2), at(1, 3), at(3, 4)];
 export const TENTS = CAMP.trees.length;
 
 /** The orthogonal neighbours of a square. */
-export function sides(s: number): number[] {
-  const r = rowOf(s);
-  const c = colOf(s);
+export function sides(s: number, n = N): number[] {
+  const r = rowOf(s, n);
+  const c = colOf(s, n);
   const out: number[] = [];
-  if (r > 0) out.push(s - N);
+  if (r > 0) out.push(s - n);
   if (c > 0) out.push(s - 1);
-  if (c < N - 1) out.push(s + 1);
-  if (r < N - 1) out.push(s + N);
+  if (c < n - 1) out.push(s + 1);
+  if (r < n - 1) out.push(s + n);
   return out;
 }
 
 /** Grass squares beside a tree: where its tent may go. */
-export const treeSides = (camp: Camp, tree: number) => sides(tree).filter((s) => !camp.trees.includes(s));
+export const treeSides = (camp: Camp, tree: number) =>
+  sides(tree, camp.n).filter((s) => !camp.trees.includes(s));
 
-export const touches = (a: number, b: number) =>
-  a !== b && Math.abs(rowOf(a) - rowOf(b)) <= 1 && Math.abs(colOf(a) - colOf(b)) <= 1;
+export const touches = (a: number, b: number, n = N) =>
+  a !== b && Math.abs(rowOf(a, n) - rowOf(b, n)) <= 1 && Math.abs(colOf(a, n) - colOf(b, n)) <= 1;
 
 /** Every pair of tents that meet along an edge or at a corner. */
-export function touchingPairs(tents: readonly number[]): [number, number][] {
+export function touchingPairs(tents: readonly number[], n = N): [number, number][] {
   const out: [number, number][] = [];
   for (let i = 0; i < tents.length; i++)
     for (let j = i + 1; j < tents.length; j++)
-      if (touches(tents[i], tents[j])) out.push([tents[i], tents[j]]);
+      if (touches(tents[i], tents[j], n)) out.push([tents[i], tents[j]]);
   return out;
 }
 
-export const countIn = (tents: readonly number[], axis: 'row' | 'col', line: number) =>
-  tents.filter((t) => (axis === 'row' ? rowOf(t) : colOf(t)) === line).length;
+export const countIn = (tents: readonly number[], axis: 'row' | 'col', line: number, n = N) =>
+  tents.filter((t) => (axis === 'row' ? rowOf(t, n) : colOf(t, n)) === line).length;
 
 /** The first row, then the first column, whose tent count differs from its sign. */
 export function countError(
   camp: Camp,
   tents: readonly number[],
 ): { axis: 'row' | 'col'; line: number } | null {
-  for (let r = 0; r < N; r++) if (countIn(tents, 'row', r) !== camp.rows[r]) return { axis: 'row', line: r };
-  for (let c = 0; c < N; c++) if (countIn(tents, 'col', c) !== camp.cols[c]) return { axis: 'col', line: c };
+  const n = camp.n;
+  for (let r = 0; r < n; r++)
+    if (countIn(tents, 'row', r, n) !== camp.rows[r]) return { axis: 'row', line: r };
+  for (let c = 0; c < n; c++)
+    if (countIn(tents, 'col', c, n) !== camp.cols[c]) return { axis: 'col', line: c };
   return null;
 }
 
@@ -87,7 +97,7 @@ export function pairTrees(
 ): { ok: true; tentOf: Map<number, number> } | { ok: false; trees: number[] } {
   const treeOfTent = new Map<number, number>();
   const tryTree = (tree: number, seen: Set<number>): boolean => {
-    for (const s of sides(tree)) {
+    for (const s of sides(tree, camp.n)) {
       if (!tents.includes(s) || seen.has(s)) continue;
       seen.add(s);
       const owner = treeOfTent.get(s);
@@ -105,12 +115,12 @@ export function pairTrees(
     return { ok: true, tentOf };
   }
   // A tree with no tent beside it at all is named alone; otherwise every tree reaching only the contested tents.
-  const lonely = left.find((tree) => !sides(tree).some((s) => tents.includes(s)));
+  const lonely = left.find((tree) => !sides(tree, camp.n).some((s) => tents.includes(s)));
   if (lonely !== undefined) return { ok: false, trees: [lonely] };
-  const contested = new Set(left.flatMap((tree) => sides(tree).filter((s) => tents.includes(s))));
+  const contested = new Set(left.flatMap((tree) => sides(tree, camp.n).filter((s) => tents.includes(s))));
   return {
     ok: false,
-    trees: camp.trees.filter((tree) => sides(tree).some((s) => contested.has(s))),
+    trees: camp.trees.filter((tree) => sides(tree, camp.n).some((s) => contested.has(s))),
   };
 }
 
@@ -125,7 +135,7 @@ export type Verdict =
 export function judge(camp: Camp, tents: readonly number[]): Verdict {
   const want = camp.trees.length;
   if (tents.length < want) return { kind: 'short', left: want - tents.length };
-  const pair = touchingPairs(tents)[0];
+  const pair = touchingPairs(tents, camp.n)[0];
   if (pair) return { kind: 'touch', pair };
   const count = countError(camp, tents);
   if (count) return { kind: 'count', ...count };
@@ -175,7 +185,7 @@ export function hintFor(camp: Camp, tents: readonly number[]): Hint | null {
 
 /** Every way to choose `k` of the grass squares, for the uniqueness test. */
 export function choices(camp: Camp, k = TENTS): number[][] {
-  const grass = Array.from({ length: N * N }, (_, s) => s).filter((s) => !camp.trees.includes(s));
+  const grass = Array.from({ length: camp.n * camp.n }, (_, s) => s).filter((s) => !camp.trees.includes(s));
   const out: number[][] = [];
   const pick = (from: number, chosen: number[]) => {
     if (chosen.length === k) {
@@ -192,8 +202,153 @@ export type PackWhy = 'zero-row' | 'zero-col' | 'no-tree' | 'in-the-way';
 
 /** Why a tent outside the answer comes down, from the board she can see: a zero sign, no tree beside it, or in another tree's way. */
 export function packWhy(camp: Camp, cell: number): PackWhy {
-  if (camp.rows[rowOf(cell)] === 0) return 'zero-row';
-  if (camp.cols[colOf(cell)] === 0) return 'zero-col';
-  if (!sides(cell).some((s) => camp.trees.includes(s))) return 'no-tree';
+  if (camp.rows[rowOf(cell, camp.n)] === 0) return 'zero-row';
+  if (camp.cols[colOf(cell, camp.n)] === 0) return 'zero-col';
+  if (!sides(cell, camp.n).some((s) => camp.trees.includes(s))) return 'no-tree';
   return 'in-the-way';
 }
+
+/* Level 2: big camps ------------------------------------------------------------------------------------------ */
+
+/** Why the rule solver pitches a tent: a row or column with exactly as many open squares as tents still wanted, or a tree
+ * with no tent beside it and one open square left. */
+export type BigWhy = 'row' | 'col' | 'tree';
+export interface BigStep {
+  cell: number;
+  why: BigWhy;
+  /** The row, column or tree the step leans on. */
+  line: number;
+}
+
+/**
+ * The rule solver: only what a person does on paper. A square is ruled out when it is beside no tree, in a line whose
+ * count is met (a zero line from the start), or touching a tent (corners too). A tent goes in when a line's open squares
+ * are exactly the tents it still wants, or when a tree with no tent beside it has one open square left.
+ */
+export function solveBig(camp: Camp): { steps: BigStep[]; tents: number[]; done: boolean } {
+  const n = camp.n;
+  const tents: number[] = [];
+  const steps: BigStep[] = [];
+  const all = Array.from({ length: n * n }, (_, s) => s);
+  const open = (s: number) => {
+    if (camp.trees.includes(s) || tents.includes(s)) return false;
+    if (!sides(s, n).some((t) => camp.trees.includes(t))) return false;
+    if (countIn(tents, 'row', rowOf(s, n), n) >= camp.rows[rowOf(s, n)]) return false;
+    if (countIn(tents, 'col', colOf(s, n), n) >= camp.cols[colOf(s, n)]) return false;
+    return !tents.some((t) => touches(t, s, n));
+  };
+  const pitch = (cell: number, why: BigWhy, line: number) => {
+    tents.push(cell);
+    steps.push({ cell, why, line });
+  };
+  for (let guard = 0; guard < n * n && tents.length < camp.trees.length; guard++) {
+    let moved = false;
+    for (const axis of ['row', 'col'] as const) {
+      for (let k = 0; k < n && !moved; k++) {
+        const want = (axis === 'row' ? camp.rows : camp.cols)[k] - countIn(tents, axis, k, n);
+        if (want <= 0) continue;
+        const free = all.filter((s) => (axis === 'row' ? rowOf(s, n) : colOf(s, n)) === k && open(s));
+        // Open squares that touch each other cannot both take a tent; only a line of apart squares is forced.
+        if (free.length === want && touchingPairs(free, n).length === 0) {
+          pitch(free[0], axis, k);
+          moved = true;
+        }
+      }
+      if (moved) break;
+    }
+    if (!moved)
+      for (const tree of camp.trees) {
+        if (sides(tree, n).some((t) => tents.includes(t))) continue;
+        const free = sides(tree, n).filter(open);
+        if (free.length === 1) {
+          pitch(free[0], 'tree', tree);
+          moved = true;
+          break;
+        }
+      }
+    if (!moved) break;
+  }
+  const done = tents.length === camp.trees.length && judge(camp, tents).kind === 'solved';
+  return { steps, tents, done };
+}
+
+/** Every tent set that solves the camp, up to `limit` (the uniqueness check): a tent per tree, in tree order. */
+export function solveAll(camp: Camp, limit = 2): number[][] {
+  const n = camp.n;
+  const found = new Map<string, number[]>();
+  const used: number[] = [];
+  const walk = (i: number) => {
+    if (found.size >= limit) return;
+    if (i === camp.trees.length) {
+      if (!countError(camp, used)) found.set(campKey(used), [...used]);
+      return;
+    }
+    for (const s of treeSides(camp, camp.trees[i])) {
+      if (used.includes(s) || used.some((t) => touches(t, s, n))) continue;
+      if (countIn(used, 'row', rowOf(s, n), n) >= camp.rows[rowOf(s, n)]) continue;
+      if (countIn(used, 'col', colOf(s, n), n) >= camp.cols[colOf(s, n)]) continue;
+      used.push(s);
+      walk(i + 1);
+      used.pop();
+    }
+  };
+  walk(0);
+  return [...found.values()];
+}
+
+/**
+ * Level 2's audited bank: 7 × 7 camps with eight trees, each with one answer that the rule solver reaches step by step.
+ * Rows are written top first; `T` is a tree, `^` its tent, `.` grass. A round draws one and turns or mirrors it.
+ */
+export const BIG_CAMPS: readonly string[][] = [
+  ['T..^..^', '^..T..T', '.T^...T', '^T....^', '.T.....', '.^..^T.', '.......'],
+  ['T^...T.', 'T..T.^.', '^..^..T', '......^', 'T^.....', 'T..T^..', '^......'],
+  ['T^.....', '..T.T^.', '..^....', '....^.T', '....T.^', 'T^....T', '..T^..^'],
+  ['..^T..^', '......T', '^T^....', '..T....', '.^..T..', '.T..^..', '..^T.T^'],
+  ['T^..^T.', '.......', '...T...', '^T.^...', '....T^.', '.^.^T.T', '.T....^'],
+  ['..T....', '..^....', 'T....^.', '^.T.TT.', '..^.^.^', 'T.....T', '^.^T...'],
+];
+
+/** A bank picture as a camp, its counts read off the tents. */
+export function campFrom(rows: readonly string[]): Camp {
+  const n = rows.length;
+  const trees: number[] = [];
+  const tents: number[] = [];
+  rows.forEach((line, r) =>
+    [...line].forEach((ch, c) => {
+      if (ch === 'T') trees.push(r * n + c);
+      if (ch === '^') tents.push(r * n + c);
+    }),
+  );
+  return {
+    n,
+    trees,
+    rows: rows.map((_, r) => countIn(tents, 'row', r, n)),
+    cols: rows.map((_, c) => countIn(tents, 'col', c, n)),
+    solution: tents,
+  };
+}
+
+/** The eight turns and mirrors of a square picture. */
+export function turned(rows: readonly string[], k: number): string[] {
+  let g = rows.map((r) => [...r]);
+  const n = g.length;
+  for (let t = 0; t < k % 4; t++) g = g.map((_, r) => g.map((row) => row[r]).reverse());
+  if (k >= 4) g = g.map((row) => [...row].reverse());
+  return g.slice(0, n).map((row) => row.join(''));
+}
+
+/** Level 2's camp for a round: a bank camp, turned or mirrored, its answer in the rule solver's order. */
+export function bigCamp(pick: number, turn: number): Camp {
+  const camp = campFrom(turned(BIG_CAMPS[pick % BIG_CAMPS.length], turn));
+  return { ...camp, solution: solveBig(camp).steps.map((s) => s.cell) };
+}
+
+/** Level 2's next help: a tent outside the answer comes down; otherwise the rule solver's next tent she lacks. */
+export function bigHint(camp: Camp, tents: readonly number[]): Hint | BigHint | null {
+  const wrong = [...tents].sort((a, b) => a - b).find((t) => !camp.solution.includes(t));
+  if (wrong !== undefined) return { kind: 'pack', cell: wrong };
+  const step = solveBig(camp).steps.find((st) => !tents.includes(st.cell));
+  return step ? { kind: 'big', cell: step.cell, why: step.why, line: step.line } : null;
+}
+export type BigHint = { kind: 'big'; cell: number; why: BigWhy; line: number };

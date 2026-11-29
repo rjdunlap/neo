@@ -833,7 +833,7 @@ export const sproutShuffle: GameModule = {
   region: 'rainbow-meadow',
   challenge: 'logic',
   skills: ['inheritance', 'modeling', 'possible outcomes'],
-  bands: ['school'],
+  bands: ['school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: levelName,
   music: STYLES.paint,

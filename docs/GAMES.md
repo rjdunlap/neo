@@ -46,7 +46,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Lost Layers
 
-*school* · [Lost Layers](games/lost-layers.md)
+*school–grown-up* · [Lost Layers](games/lost-layers.md)
 
 ### Sea Lift
 
@@ -66,7 +66,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Drift Cards
 
-*school* · [Drift Cards](games/drift-cards.md)
+*school–grown-up* · [Drift Cards](games/drift-cards.md)
 
 ### Down We Go
 
@@ -258,7 +258,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Fruit Sums
 
-*school* · [Fruit Sums](games/fruit-sums.md)
+*school–grown-up* · [Fruit Sums](games/fruit-sums.md)
 
 ### Pile Match
 
@@ -328,7 +328,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Picnic Pantry
 
-*school* · [Picnic Pantry](games/picnic-pantry.md)
+*school–grown-up* · [Picnic Pantry](games/picnic-pantry.md)
 
 ### Second Chance Shed
 
@@ -430,7 +430,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Sprout Shuffle
 
-*school* · [Sprout Shuffle](games/sprout-shuffle.md)
+*school–grown-up* · [Sprout Shuffle](games/sprout-shuffle.md)
 
 ### Seed Travelers
 
@@ -516,7 +516,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Campsite
 
-*school* · [Campsite](games/campsite.md)
+*school–grown-up* · [Campsite](games/campsite.md)
 
 ### Silly Scene
 
@@ -570,7 +570,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Trackway Tales
 
-*school* · [Trackway Tales](games/trackway-tales.md)
+*school–grown-up* · [Trackway Tales](games/trackway-tales.md)
 
 ### Pond Typing
 
@@ -708,7 +708,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Forecast Detective
 
-*school* · [Forecast Detective](games/forecast-detective.md)
+*school–grown-up* · [Forecast Detective](games/forecast-detective.md)
 
 ### Vine Snip
 

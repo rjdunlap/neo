@@ -83,6 +83,52 @@ import { LEVELS as tileLevels, makeBoard } from './tile-pairs/logic';
 import { waveLayout } from './wave-ribbon/layout';
 import { thumbPx, UPRIGHT_VIEWS } from './upright-check';
 import { BUTTON as bunnyButton, bunnyLayout } from './bunny-patches/layout';
+import { BUTTON as campButton, campLayout } from './campsite/layout';
+import {
+  CARD_H as trackCardH,
+  CARD_W as trackCardW,
+  CHECK_H as trackCheckH,
+  CHECK_W as trackCheckW,
+  PLAY_R as trackPlayR,
+  SLOT_H as trackSlotH,
+  SLOT_W as trackSlotW,
+  trackLayout,
+} from './trackway-tales/logic';
+import { CLUES as forecastClues, forecastLayout } from './forecast-detective/logic';
+import {
+  BTN_H as layersBtnH,
+  BTN_W as layersBtnW,
+  CARD_H as layersCardH,
+  CARD_W as layersCardW,
+  COL_W as layersColW,
+  LOOK_H as layersLookH,
+  LOOK_W as layersLookW,
+  SLOT_H as layersSlotH,
+  SLOT_W as layersSlotW,
+} from './lost-layers/logic';
+import { pantryLayout } from './picnic-pantry/logic';
+import { driftLayout, targetsOf as driftTargets } from './drift-cards/logic';
+import {
+  BRIEF_H as sproutBriefH,
+  BRIEF_W as sproutBriefW,
+  BUD_H as sproutBudH,
+  BUD_W as sproutBudW,
+  BUTTON_PAD as sproutPad,
+  CHECK_R as sproutCheckR,
+  CLOSE_R as sproutCloseR,
+  LENS_BIG_R as sproutLensR,
+  PLANT_H as sproutPlantH,
+  PLANT_W as sproutPlantW,
+  conservatoryFan,
+  conservatoryLayout,
+} from './sprout-shuffle/layout';
+import { conservatorySetupFor } from './sprout-shuffle/logic';
+import {
+  layoutFor as fruitLayout,
+  planFor as fruitPlan,
+  SLOT as fruitSlot,
+  TILE as fruitTile,
+} from './fruit-sums/logic';
 import { sizeOf as bunnySize } from './bunny-patches/logic';
 import { BUTTON as sumButton, crateLayout as sumLayout } from './sum-crates/layout';
 import { specOf as sumSpec } from './sum-crates/logic';
@@ -113,6 +159,96 @@ const side = (r: { w: number; h: number }) => Math.min(r.w, r.h);
 const grown = (levels: Parameters<typeof levelsInOrder>[0]) => levelsInOrder(levels);
 
 const MEASURE: Record<string, () => Size[]> = {
+  'fruit-sums': () => {
+    // Levels 7–8: the fruit, the boxes and the check, the sign leaves, and level 8's regrow button.
+    return [7, 8].flatMap((level) => {
+      const l = fruitLayout(v, fruitPlan(level));
+      return [
+        ...l.tiles.map((): Size => ['fruit', fruitTile]),
+        ['box', fruitSlot],
+        ...l.leaves.map((): Size => ['leaf', fruitTile]),
+        ...(level === 8 ? [['regrow', fruitTile] as Size] : []),
+      ] as Size[];
+    });
+  },
+  'drift-cards': () => {
+    // Level 3: the sea, the boats, the beach plates, the patch cards and Check.
+    return driftTargets(driftLayout(v, 3)!).map((b): Size => ['drift target', side(b)]);
+  },
+  'sprout-shuffle': () => {
+    // Levels 7–8, the conservatory: the brief, the pots, the bench plants, both lenses, the leaf and the star, and an open fan.
+    return [7, 8].flatMap((level) =>
+      [3, 31, 77].flatMap((seed) => {
+        const n = conservatorySetupFor(level, new Rng(seed)).bench.length;
+        const g = conservatoryLayout(v, n);
+        const fan = conservatoryFan(v, n);
+        const button = (r: number) => 2 * (r + sproutPad);
+        return [
+          ['brief', Math.min(sproutBriefW, sproutBriefH)],
+          ['pot', Math.min(sproutPlantW, sproutPlantH) * g.potScale],
+          ['bench plant', Math.min(sproutPlantW, sproutPlantH) * g.bs],
+          ['lens', button(sproutLensR)],
+          ['button', button(sproutCheckR)],
+          ['bud', Math.min(sproutBudW, sproutBudH) * fan.scale],
+          ['close', button(sproutCloseR)],
+        ] as Size[];
+      }),
+    );
+  },
+  'trackway-tales': () => {
+    // Levels 2–3: the replay and mud strips, the cards and their Play buttons, the study board and Check.
+    return [2, 3].flatMap((level) => {
+      const L = trackLayout(v, level);
+      return [
+        ['strip', Math.min(L.practice.h, L.mud.h, L.practice.w, L.mud.w)],
+        ['card', Math.min(trackCardW, trackCardH)],
+        ['play', 2 * trackPlayR],
+        ['study board', Math.min(trackSlotW, trackSlotH)],
+        ['button', Math.min(trackCheckW, trackCheckH)],
+      ] as Size[];
+    });
+  },
+  'forecast-detective': () => {
+    // Levels 1–2: the rule, the clue flaps, the weather cards and Check.
+    return [1, 2].flatMap((level) => {
+      const l = forecastLayout(v, level)!;
+      return [
+        ['rule', side(l.rule)],
+        ...forecastClues.map((k): Size => ['clue flap', side(l.flaps[k])]),
+        ...l.cards.map((c): Size => ['card', side(c)]),
+        ['button', side(l.checkBtn)],
+      ] as Size[];
+    });
+  },
+  'lost-layers': () => {
+    // Levels 1–2: the two layer columns, the buttons, the story cards, and level 2's looks and slot.
+    return [
+      ['column', layersColW],
+      ['button', Math.min(layersBtnW, layersBtnH)],
+      ['story card', Math.min(layersCardW, layersCardH)],
+      ['look', Math.min(layersLookW, layersLookH)],
+      ['slot', Math.min(layersSlotW, layersSlotH)],
+    ] as Size[];
+  },
+  'picnic-pantry': () => {
+    // Level 1: the jars, the dish places, the cards, the bell and the two buttons.
+    const l = pantryLayout(v.w, v.h, true);
+    return [
+      ...l.jars.map((b): Size => ['jar', side(b)]),
+      ...l.places.map((b): Size => ['place', side(b)]),
+      ...l.cards.map((b): Size => ['card', side(b)]),
+      ['bell', l.bell.w],
+      ['button', Math.min(side(l.next), side(l.another))],
+    ] as Size[];
+  },
+  campsite: () => {
+    // Levels 1–2: the 4 × 4 camp and level 2's 7 × 7 big camp, Check camp and Hint.
+    return [
+      ['camp square', campLayout(v, 4).cell],
+      ['big camp square', campLayout(v, 7).cell],
+      ['button', Math.min(campButton.w, campButton.h)],
+    ] as Size[];
+  },
   'bunny-patches': () => {
     // Level 3, the grown-up band's only level: the 6 × 6 meadow, Hint and Lamp. A board that fits never slides.
     const l = bunnyLayout(v, bunnySize(3));
@@ -485,6 +621,14 @@ const MEASURE: Record<string, () => Size[]> = {
  */
 const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'bunny-patches': { px: 50.8, what: 'button' },
+  campsite: { px: 47.2, what: 'big camp square' },
+  'drift-cards': { px: 55.9, what: 'drift target' },
+  'fruit-sums': { px: 55.9, what: 'fruit' },
+  'sprout-shuffle': { px: 65, what: 'close' },
+  'forecast-detective': { px: 55.9, what: 'rule' },
+  'lost-layers': { px: 50.8, what: 'button' },
+  'picnic-pantry': { px: 55.9, what: 'button' },
+  'trackway-tales': { px: 52.8, what: 'play' },
   'block-garden': { px: 45.7, what: 'bed square' },
   'brain-break': { px: 50.8, what: 'stone' },
   crossword: { px: 35, what: 'QWERTY key' },
