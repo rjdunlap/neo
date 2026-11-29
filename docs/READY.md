@@ -46,7 +46,7 @@ One game per session; each line's placement or band was settled by its dive's *D
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`); **G1**, **G2**, **G3a**, **G3b** and **G4** are built, and the remaining slices sit below in priority order, one item per session:
 
-The G3c pilot is in Next ten. Queue the catalog sweep after the pilot proves the loading seam.
+G3c is built for every game but `puzzle-pals` and `seed-travelers`, which had open PRs during the sweep; their split is in Next ten.
 
 ### Codebase structure (2026-11-07 review)
 
