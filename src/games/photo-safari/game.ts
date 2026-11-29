@@ -47,7 +47,8 @@ import {
   type Spot,
 } from './logic';
 import { groundLine, mysteryLayout, mysteryTwoRows, tellLayout } from './layout';
-import { Actor } from './common';
+import { Actor, MEADOW_SKY } from './common';
+import { FieldNotes } from './field';
 
 /** Level 13's one big friend, about three times a meadow animal. */
 const BIG_SCALE = 1.7;
@@ -247,17 +248,7 @@ class PhotoSafari implements Game {
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
     this.plan = planFor(ctx.level);
-    this.backdrop = new Backdrop(
-      {
-        sky: [0x8fd3f7, 0xe9f7ff],
-        hills: [0xc8ecb0, 0xa6de8e, 0x9edb86],
-        horizon: 0.45,
-        clouds: 3,
-        sun: true,
-        seed: 64,
-      },
-      ctx.view,
-    );
+    this.backdrop = new Backdrop(MEADOW_SKY, ctx.view);
     if (this.plan.big) {
       this.bigCast = bigFriends(ctx.rng, this.plan.photos);
       // The whole meadow is the camera button: any touch photographs the one big friend.
@@ -1374,4 +1365,5 @@ class PhotoSafari implements Game {
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => new PhotoSafari(ctx);
+export const create: GameModule['create'] = (ctx) =>
+  planFor(ctx.level).mode === 'field' ? new FieldNotes(ctx) : new PhotoSafari(ctx);
