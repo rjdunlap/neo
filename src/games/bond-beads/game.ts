@@ -45,11 +45,8 @@ const DOUBLE_HAND = 0.29;
 const PRESS_TRAVEL = 15;
 
 /** The last puzzle or set lines that already say "Nothing added, nothing lost", so the finale leaves it out. */
-const CLOSING: ReadonlySet<LineId> = new Set<LineId>([
-  'bondbeads.rebuilt',
-  'bondbeads.twoways',
-  'bondbeads.named.rearranged',
-]);
+const closes = (id: LineId) =>
+  id === 'bondbeads.rebuilt' || id === 'bondbeads.twoways' || id === 'bondbeads.named.rearranged';
 
 class BondBeads implements Game {
   readonly plan: Plan;
@@ -698,7 +695,7 @@ class BondBeads implements Game {
   /** `said` is the last one's line: when it already said "Nothing added, nothing lost", the finale doesn't again. */
   private async finale(said: LineId | null) {
     sfx.tada();
-    if (!said || !CLOSING.has(said)) await this.ctx.say('bondbeads.done');
+    if (!said || !closes(said)) await this.ctx.say('bondbeads.done');
     if (!this.alive) return;
     this.finished = true;
     this.ctx.finish({ misses: this.tally.misses, hints: this.tally.hints });
