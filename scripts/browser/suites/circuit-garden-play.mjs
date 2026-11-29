@@ -15,6 +15,8 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     if (process.env.CIRCUIT_LEVELS === '4') return contrastPlay(score, settle);
     // CIRCUIT_LEVELS=5 plays only the lantern workshop.
     if (process.env.CIRCUIT_LEVELS === '5') return workshopPlay(score, settle);
+    // CIRCUIT_LEVELS=6 plays only the covered box.
+    if (process.env.CIRCUIT_LEVELS === '6') return mysteryPlay(score, settle);
 
     // Level 1: an early tick is free; drag the piece in, see it light, put it back, Undo brings it back, then Done.
     await launch('circuit-garden', 1, 'Mia', 'school');
@@ -188,6 +190,92 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     assert.equal(await page.evaluate(() => kit.store.data.stickers.length), stickers + 1);
     log(
       'Circuit Garden 4: synchronized switches, all four tests, free early Check, counterexample and hint, revision after rotation and one sticker',
+    );
+  }
+
+  /** Level 6, Find a useful test, on a short upright phone: free tests and Checks, Help, one contradicting Check, the solve. */
+  async function mysteryPlay(score, settle) {
+    await page.setViewportSize({ width: 390, height: 625 });
+    await page.waitForTimeout(600);
+    await launch('circuit-garden', 6, 'Mia', 'grownup');
+    await page.waitForFunction(() => neo.scene.game?.evidence !== undefined, null, { timeout: 8000 });
+    const tap = async (control, index = 0) => {
+      const p = await page.evaluate(
+        ({ control, index }) => {
+          const game = neo.scene.game;
+          const target =
+            control === 'board'
+              ? game.boards[index].tile.node
+              : control === 'toggle'
+                ? game.toggles[index].node
+                : game[control];
+          const at = target.getGlobalPosition();
+          const canvas = document.querySelector('canvas').getBoundingClientRect();
+          return { x: canvas.left + at.x, y: canvas.top + at.y };
+        },
+        { control, index },
+      );
+      await page.touchscreen.tap(p.x, p.y);
+      await settle();
+    };
+    const read = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        return {
+          row: g.row,
+          evidence: [...g.evidence],
+          misses: g.misses,
+          hints: g.tally.count,
+          selected: g.selected,
+          checked: g.checked,
+          glow: g.glowBoard,
+        };
+      });
+    const { right, stickers } = await page.evaluate(() => {
+      const { round } = neo.scene.game;
+      return { right: round.candidates.indexOf(round.secret), stickers: kit.store.data.stickers.length };
+    });
+    const wrong = 1 - right;
+    await tap('checkButton');
+    assert.equal((await read()).misses, 0, 'a Check before any test is free');
+    // Both switches closed: both circuits light, so the test tells nothing.
+    await tap('toggle', 0);
+    await tap('toggle', 1);
+    assert.equal((await read()).row, 3);
+    assert.deepEqual((await read()).evidence, [null, null, null, null], 'flipping switches records nothing');
+    await tap('testButton');
+    assert.deepEqual((await read()).evidence, [null, null, null, true], 'Test records the box');
+    await tap('board', wrong);
+    await tap('checkButton');
+    assert.equal((await read()).misses, 0, 'a Check after an uninformative test is free');
+    await tap('helpButton');
+    let s = await read();
+    assert.deepEqual(
+      [s.row, s.hints, s.evidence[1]],
+      [1, 1, null],
+      'Help sets A alone but leaves Test to her',
+    );
+    await tap('testButton');
+    assert.notEqual((await read()).evidence[1], null);
+    await settle(); // RoundButton suppresses an immediate repeat press.
+    await tap('checkButton');
+    s = await read();
+    assert.deepEqual([s.misses, s.checked], [1, false], 'the circuit the log rules out is one miss');
+    await tap('helpButton');
+    await settle();
+    await tap('helpButton');
+    s = await read();
+    assert.deepEqual([s.glow, s.hints], [right, 2], 'Help glows the survivor, counted once');
+    await screenshot('circuit-garden-6-portrait');
+    await tap('board', right);
+    await tap('checkButton');
+    assert.equal((await read()).checked, true);
+    await tap('doneButton');
+    await finished('circuit-garden');
+    assert.deepEqual(await score(), [1, 2]);
+    assert.equal(await page.evaluate(() => kit.store.data.stickers.length), stickers + 1);
+    log(
+      'Circuit Garden 6: free early and uninformative Checks, Help sets a useful test, a ruled-out pick is one miss, the survivor glows, one sticker',
     );
   }
 
