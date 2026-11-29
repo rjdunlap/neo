@@ -52,6 +52,46 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
       await sticker(n);
     };
 
+    // SEALIFT_LEVELS=6 runs only the grown-up level, on an upright phone.
+    if (process.env.SEALIFT_LEVELS === '6') {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('sea-lift', 6, 'Mia', 'grownup');
+      await idle();
+      const n6 = await page.evaluate(() => kit.store.data.stickers.length);
+      // The authored log: the duck at two above rides down five, up six, down four, so ends one below the water.
+      let s6 = await state();
+      assert.equal(s6.car, 2, 'the lift waits where the duck gets on');
+      await tapStop(2);
+      await page.waitForTimeout(200);
+      assert.equal((await state()).misses, 0, 'the stop the lift is at is free');
+      await tapStop(4);
+      await idle();
+      s6 = await state();
+      assert.deepEqual(
+        [s6.misses, s6.car],
+        [1, 2],
+        'a wrong end is one miss, and the lift goes back to the start',
+      );
+      await tapStop(-3);
+      await idle();
+      s6 = await state();
+      assert.deepEqual([s6.misses, s6.hints, s6.hinted], [2, 1, true], 'a second wrong stop glows: one hint');
+      await screenshot('sea-lift-6-phone-glow');
+      await tapStop(-1);
+      await page.waitForFunction(() => neo.scene.game.state.index === 1, null, { timeout: 20000 });
+      // On to the first "where did I get on?" log, played by the bot, with a screenshot of its card.
+      for (let guard = 0; guard < 80 && (await state()).index < 3; guard++) await botStep();
+      await idle();
+      await screenshot('sea-lift-6-phone-got-on');
+      assert.equal((await state()).car, -2, 'the penguin waits where its ride ended');
+      await playOut(n6);
+      assert.deepEqual(errors, []);
+      log(
+        'Sea Lift 6: the own stop free, a wrong end (miss, back to the start), a second (glow), then the bot through both log kinds; passed',
+      );
+      return;
+    }
+
     // Level 1, the authored round: the duck wants three above the water. Two above is one miss (twice is still one), then a requested hint.
     await launch('sea-lift', 1);
     await idle();

@@ -38,4 +38,12 @@ export const VOICE = {
   'sealift.twin.right': ["There's my twin!"],
   'sealift.miss.twin': ['That is {where}. I live {mine}.'],
   'sealift.twin.here': ["I'm here already."],
+  'sealift6.instruct': [
+    'Read the ride log: each leg goes up or down so many stops. Tap the stop where the friend ends, or where they got on.',
+  ],
+  'sealift6.ask.end': ['I rode {legs}. Where do I end up?'],
+  'sealift6.ask.back': ['I rode {legs}, and here I am. Where did I get on?'],
+  'sealift6.miss.end': ['{where}? Follow the log from where I start: {legs}.'],
+  'sealift6.miss.back': ['{where}? If I got on there and rode {legs}, would I end up here?'],
+  'sealift6.got-on': ['{where}. That is where I got on!'],
 } satisfies Record<string, string[]>;

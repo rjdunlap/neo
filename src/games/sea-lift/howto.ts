@@ -25,6 +25,11 @@ export const HOW_TO: GameHowTo = {
       to: 5,
       text: "A friend in the lift has a twin just as far from the water on the other side; tap the twin's stop.",
     },
+    {
+      from: 6,
+      to: 6,
+      text: "The card shows a friend's ride log, legs up (orange) and down (blue). For the first three, tap where the friend ends up; for the last two, the friend is where the log ended, so tap where they got on.",
+    },
     'Tap the friend card to hear the friend again.',
   ],
   finish: 'Every friend is where they wanted to be.',
@@ -43,6 +48,11 @@ export const HOW_TO: GameHowTo = {
       from: 5,
       to: 5,
       text: "A friend at the water is their own twin. A wrong stop is one miss: the lift goes there and the friend says how far each is from the water; after two misses the twin's stop glows, which counts as a hint, and a third wrong stop sends the lift there by itself.",
+    },
+    {
+      from: 6,
+      to: 6,
+      text: 'Adding and taking away across zero: every log crosses the water at least twice and stays between five above and five below. A wrong stop is one miss and the lift goes back to where the friend is; after two misses the right stop glows (a hint), and a third sends the lift there by itself.',
     },
   ],
 };

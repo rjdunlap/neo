@@ -6,15 +6,16 @@ import type { BandLevels } from '../../progress/difficulty';
  * integers −5..5, counted from the water both ways (level 1), rides pass through it (level 2), and lower is less even when
  * the number looks bigger (level 3). Order is drawn as height, to scale, so a wrong stop is visibly wrong. Level 4 asks how many
  * stops apart two friends are (the distance across zero, on number cards) and level 5 asks for a friend's twin, the same
- * distance from the water on the other side (opposites; the dock is its own twin).
+ * distance from the water on the other side (opposites; the dock is its own twin). Level 6 (grown-ups) reads a ride log of
+ * three or four legs up and down: where a friend ends, then where a friend got on (signed sums and their reverse).
  */
 
 export const TOP = 5;
 export const STOPS = [5, 4, 3, 2, 1, 0, -1, -2, -3, -4, -5] as const;
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 5 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 5 }, grownup: { min: 6, max: 6 } };
 
-export type LevelId = 1 | 2 | 3 | 4 | 5;
+export type LevelId = 1 | 2 | 3 | 4 | 5 | 6;
 export interface Plan {
   id: LevelId;
   name: string;
@@ -25,6 +26,10 @@ export const PLANS: readonly Plan[] = [
   { id: 3, name: 'Deepest first: order heights across the water' },
   { id: 4, name: 'How far? Count the stops between two friends across the water' },
   { id: 5, name: 'Twin stops: the same distance from the water on the other side' },
+  {
+    id: 6,
+    name: 'The ride log: follow legs up and down to where a friend ends, or back to where one got on',
+  },
 ];
 export const planFor = (level: number): Plan =>
   PLANS[Math.max(0, Math.min(PLANS.length - 1, Math.round(level) - 1))];
@@ -41,6 +46,10 @@ export interface Ride {
   friend: Friend;
   from: number;
   to: number;
+  /** Level 6: the log's legs, signed (up is +); `to` is `from` plus their sum. */
+  legs?: readonly number[];
+  /** Level 6: the friend is at `to` and asks where they got on (the answer is `from`). */
+  back?: boolean;
 }
 /** Level 3: three friends at different stops, picked up deepest or highest first. */
 export interface PickCase {
@@ -168,6 +177,62 @@ export function level3(rng: Rng): PickCase[] {
   return modes.map((m, i) => pickCase(rng, m, i === withAbove || rng.chance(0.4)));
 }
 
+/* Level 6: the ride log ----------------------------------------------------------------------------- */
+
+/** Every stop the log visits after its start, leg by leg. */
+export const legStops = (from: number, legs: readonly number[]) =>
+  legs.reduce<number[]>((out, d) => [...out, (out.at(-1) ?? from) + d], []);
+/** How many times a log crosses the water (passing through zero to the other side). */
+export function crossings(from: number, legs: readonly number[]): number {
+  let n = 0,
+    side = Math.sign(from);
+  for (const stop of legStops(from, legs)) {
+    const sign = Math.sign(stop);
+    if (sign !== 0 && side !== 0 && sign !== side) n++;
+    if (sign !== 0) side = sign;
+  }
+  return n;
+}
+/** The log in words: "up three, down seven, up two". */
+export const legWords = (legs: readonly number[]) =>
+  legs.map((d) => `${d > 0 ? 'up' : 'down'} ${word(d)}`).join(', ');
+
+/**
+ * A fair log: legs that alternate up and down, every stop on the shaft (−5..5) and never the water mid-ride, at least two
+ * crossings of the water, and an end that is neither the start nor what adding the legs without their directions would give.
+ */
+export function fairLog(from: number, legs: readonly number[]): boolean {
+  const stops = legStops(from, legs);
+  const end = stops.at(-1)!;
+  if (stops.some((s) => Math.abs(s) > TOP)) return false;
+  if (stops.slice(0, -1).includes(0)) return false;
+  if (legs.some((d, i) => d === 0 || (i > 0 && Math.sign(d) === Math.sign(legs[i - 1])))) return false;
+  if (crossings(from, legs) < 2) return false;
+  const unsigned = from + legs.reduce((a, d) => a + Math.abs(d), 0);
+  return end !== from && end !== unsigned && end !== -unsigned;
+}
+
+/** Five logs: three "where do I end?" (three, three and four legs of 1 to 8), then two "where did I get on?" (four legs). */
+export function level6(rng: Rng): Ride[] {
+  const out: Ride[] = [];
+  const sizes = [3, 3, 4, 4, 4];
+  while (out.length < 5) {
+    const n = sizes[out.length];
+    const from = rng.int(1, 5) * (rng.chance(0.5) ? 1 : -1);
+    const first = rng.chance(0.5) ? 1 : -1;
+    const legs = Array.from({ length: n }, (_, i) => (i % 2 === 0 ? first : -first) * rng.int(1, 8));
+    if (!fairLog(from, legs)) continue;
+    const to = legStops(from, legs).at(-1)!;
+    const back = out.length >= 3;
+    const last = out.at(-1);
+    if (last && answerOf(last) === (back ? from : to)) continue;
+    out.push({ friend: friendFor(rng, back ? to : from), from, to, legs, back });
+  }
+  return out;
+}
+/** A ride's answer: where it ends, or for a ride asked backwards, where it began. */
+export const answerOf = (r: Ride) => (r.back ? r.from : r.to);
+
 /* Level 4: how far ---------------------------------------------------------------------------------- */
 
 export const howFarAnswer = (c: { from: { stop: number }; to: { stop: number } }) =>
@@ -290,6 +355,13 @@ export const AUTHORED: Record<LevelId, Item[]> = {
     { from: { friend: 'fish', stop: -5 }, to: { friend: 'penguin', stop: -2 }, cards: [4, 3, 7] },
     { from: { friend: 'pig', stop: 3 }, to: { friend: 'fish', stop: -2 }, cards: [5, 1, 6] },
   ].map((howfar) => ({ kind: 'howfar' as const, howfar: howfar as HowFar })),
+  6: [
+    { friend: 'duck', from: 2, to: -1, legs: [-5, 6, -4] },
+    { friend: 'bunny', from: 1, to: -4, legs: [-3, 6, -8] },
+    { friend: 'cat', from: 4, to: -2, legs: [-7, 5, -7, 3] },
+    { friend: 'penguin', from: -1, to: -2, legs: [5, -8, 6, -4], back: true },
+    { friend: 'duck', from: -2, to: 3, legs: [6, -7, 8, -2], back: true },
+  ].map((ride) => ({ kind: 'ride' as const, ride: ride as Ride })),
   5: [
     { friend: 'duck', stop: 4 },
     { friend: 'fish', stop: -2 },
@@ -305,6 +377,7 @@ export function makeRound(level: LevelId, rng: Rng, authored: boolean): Item[] {
   if (level === 2) return level2(rng).map((ride) => ({ kind: 'ride', ride }));
   if (level === 4) return level4(rng).map((howfar) => ({ kind: 'howfar', howfar }));
   if (level === 5) return level5(rng).map((twin) => ({ kind: 'twin', twin }));
+  if (level === 6) return level6(rng).map((ride) => ({ kind: 'ride', ride }));
   return level3(rng).map((pick) => ({ kind: 'pick', pick }));
 }
 
@@ -354,7 +427,9 @@ export function startStop(s: RoundState): number {
   const it = s.items[s.index];
   if (!it) return 0;
   return it.kind === 'ride'
-    ? it.ride.from
+    ? it.ride.back
+      ? it.ride.to
+      : it.ride.from
     : it.kind === 'howfar'
       ? it.howfar.from.stop
       : it.kind === 'twin'
@@ -366,7 +441,7 @@ export function startStop(s: RoundState): number {
 export function hintFor(s: RoundState): number {
   const it = s.items[s.index];
   if (!it) return s.car;
-  if (it.kind === 'ride') return it.ride.to;
+  if (it.kind === 'ride') return answerOf(it.ride);
   if (it.kind === 'howfar') return howFarAnswer(it.howfar);
   if (it.kind === 'twin') return it.twin.stop === 0 ? 0 : -it.twin.stop;
   return pickOrder(it.pick)[s.picked.length].stop;

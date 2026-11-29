@@ -19,6 +19,7 @@ import {
   countAloud,
   hintFor,
   howFarAnswer,
+  legWords,
   LAND_FRIENDS,
   LEVELS,
   makeRound,
@@ -247,6 +248,7 @@ class SeaLift implements Game {
       3: 'sealift.intro',
       4: 'sealift.instruct.howfar',
       5: 'sealift.instruct.twin',
+      6: 'sealift6.instruct',
     } as const;
     void this.ctx.say(opener[this.level]);
     this.present();
@@ -450,6 +452,36 @@ class SeaLift implements Game {
         g.moveTo(c.x + c.w / 2 - 40, c.y + 110)
           .lineTo(c.x + c.w / 2 + 40, c.y + 110)
           .stroke({ width: 10, color: swatch.blue.fill, cap: 'round' });
+    } else if (it.kind === 'ride' && it.ride.legs) {
+      // Level 6: the question, the friend, and the log as a column of legs (an arrow and its stops).
+      const q = new Text({
+        text: it.ride.back ? 'Where did I\nget on?' : 'Where do I\nend up?',
+        style: { fontFamily: FONT, fontSize: 24, fontWeight: '700', fill: swatch.teal.line, align: 'center' },
+      });
+      q.anchor.set(0.5, 0);
+      q.position.set(c.x + 72, c.y + 16);
+      this.cardFriend.addChild(q);
+      const f = friendArt(it.ride.friend, this.tint);
+      f.scale.set(1.1);
+      f.position.set(c.x + 72, c.y + 150);
+      this.cardFriend.addChild(f);
+      const legs = it.ride.legs,
+        pitch = Math.min(48, (c.h - 30) / legs.length),
+        x = c.x + c.w - 92;
+      legs.forEach((d, i) => {
+        const y = c.y + 15 + pitch * (i + 0.5);
+        const up = d > 0;
+        g.poly(up ? [x - 16, y + 12, x + 16, y + 12, x, y - 14] : [x - 16, y - 12, x + 16, y - 12, x, y + 14])
+          .fill(up ? swatch.orange.fill : swatch.blue.fill)
+          .stroke({ width: 3, color: up ? swatch.orange.line : swatch.blue.line, join: 'round' });
+        const t = new Text({
+          text: String(Math.abs(d)),
+          style: { fontFamily: FONT, fontSize: 34, fontWeight: '700', fill: 0x333333 },
+        });
+        t.anchor.set(0, 0.5);
+        t.position.set(x + 28, y);
+        this.cardFriend.addChild(t);
+      });
     } else if (it.kind === 'ride') {
       const r = request(this.level, it.ride);
       const f = friendArt(it.ride.friend, this.tint);
@@ -576,7 +608,7 @@ class SeaLift implements Game {
     this.tint++;
     if (it.kind === 'ride') {
       this.riders.addChild(friendArt(it.ride.friend, this.tint));
-      this.placeCar(it.ride.from);
+      this.placeCar(it.ride.back ? it.ride.to : it.ride.from);
       this.ask();
     } else if (it.kind === 'howfar') {
       // The first-named friend rides; the other waits at its stop.
@@ -607,7 +639,11 @@ class SeaLift implements Game {
   private ask() {
     const it = this.item;
     if (!it) return;
-    if (it.kind === 'ride') {
+    if (it.kind === 'ride' && it.ride.legs)
+      void this.ctx.instruct(it.ride.back ? 'sealift6.ask.back' : 'sealift6.ask.end', {
+        legs: legWords(it.ride.legs),
+      });
+    else if (it.kind === 'ride') {
       const r = request(this.level, it.ride);
       void this.ctx.instruct(r.line, { n: r.n });
     } else if (it.kind === 'howfar')
@@ -737,7 +773,19 @@ class SeaLift implements Game {
     sfx.boing();
     void this.ride(stop, gen).then(async () => {
       if (!this.live(gen)) return;
-      if (it.kind === 'ride') {
+      if (it.kind === 'ride' && it.ride.legs) {
+        const r = it.ride;
+        await this.ctx.say(r.back ? 'sealift6.miss.back' : 'sealift6.miss.end', {
+          where: stopName(stop, true),
+          legs: legWords(r.legs!),
+        });
+        if (!this.live(gen)) return;
+        if (c.support) {
+          await this.supported(it, c.right, gen);
+          return;
+        }
+        await this.ride(r.back ? r.to : r.from, gen, false);
+      } else if (it.kind === 'ride') {
         const r = it.ride,
           d = r.to - r.from;
         const want = this.level === 1 ? stopName(r.to) : `${word(d)} ${d > 0 ? 'up' : 'down'}`;
@@ -810,7 +858,9 @@ class SeaLift implements Game {
         rider.scale.set(1);
         this.hop(rider);
       }
-      await this.thanks(this.ctx.say('sealift.at', { where: stopName(stop, true) }));
+      await this.thanks(
+        this.ctx.say(it.ride.back ? 'sealift6.got-on' : 'sealift.at', { where: stopName(stop, true) }),
+      );
       if (!this.live(gen)) return;
       if (rider) await this.ctx.tw.to(rider, { alpha: 0 }, { duration: 0.4 });
       if (!this.live(gen)) return;
@@ -1045,7 +1095,7 @@ export const seaLift: GameModule = {
   region: 'counting-cove',
   challenge: 'numbers',
   skills: ['negative-numbers', 'number-line', 'counting-back', 'ordering', 'distance', 'opposites'],
-  bands: ['school'],
+  bands: ['school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   upright: true,
   describeLevel: (level) => planFor(level).name,
