@@ -1,0 +1,1 @@
+**`circuit-garden`, level 6 *Find a useful test*** (new-interaction tier): build E5c of the [lantern workshop definition](../../definitions/circuit-garden-lantern-workshop.md): `grownup` `4–6` covered-box mystery distinguishing series from parallel, with free uninformative tests, contradiction Check and distinguishing Help.

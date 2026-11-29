@@ -84,6 +84,17 @@ export const TALK_CARDS: Record<string, TalkCard> = {
     source:
       'Asking what counts as the whole and inviting different explanations follows Fraction Talks classroom practice.',
   },
+  'rainbow-fingers': {
+    title: 'Picture talk',
+    lines: [
+      'Pick a picture you can both see: a painting on a wall, a postcard, a drawing on the fridge. Look at it quietly together, then ask: "What\'s going on in this picture?"',
+      'Whatever {name} says, ask: "What do you see that makes you say that?" Then: "What more can we find?" Any answer that points at something in the picture counts.',
+      'Try it on a picture {name} painted, and add one more: "How did you make this part?" Say what you notice too.',
+    ],
+    under2: 'Hold up a picture where {name} can see it, point at one thing and name it: a dog, a blue boat.',
+    source:
+      'The three questions are borrowed from Visual Thinking Strategies, a way of talking about pictures in museums (Housen and Yenawine).',
+  },
 };
 
 const RIBBON_X = 8;
