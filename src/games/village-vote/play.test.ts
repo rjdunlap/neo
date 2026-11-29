@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Rng } from '../../engine/random';
 import { Tweener } from '../../engine/tween';
 import type { GameContext } from '../types';
-import { VillageVote } from './index';
+import { VillageVote } from './game';
 const { taps, listeners } = vi.hoisted(() => ({
   taps: new WeakMap<object, (e: unknown) => void>(),
   listeners: new Map<string, (e: Event) => void>(),

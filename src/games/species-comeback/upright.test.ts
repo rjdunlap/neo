@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { computeView, NO_INSETS } from '../../engine/view';
-import { comebackLayout } from './index';
+import { comebackLayout } from './game';
 import { extend, hatch, makeRound } from './logic';
 
 describe('Species Comeback’s upright family tree', () => {

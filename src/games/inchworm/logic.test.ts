@@ -22,7 +22,8 @@ import {
   UNIT_SIZE,
   type Measure,
 } from './logic';
-import { inchworm, THING_WORDS } from '.';
+import { inchworm } from '.';
+import { THING_WORDS } from './game';
 import { SCRIPT } from '../../content/voice-script';
 import { levelsInOrder } from '../../progress/difficulty';
 
