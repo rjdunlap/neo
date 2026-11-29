@@ -415,15 +415,15 @@ class MonsterMunch implements Game {
     if (this.lesson.wait) return this.lessonDrop(monster, snack);
     const r = this.current;
     if (this.plan.mode === 'each' && monster.count(this.kind) >= r.want[this.kind]) {
-      this.mistake(monster, 'munch.had');
+      void this.mistake(monster, 'munch.had');
       return false;
     }
     if (this.plan.mode === 'eachkind' && !wantsMore(r.want, this.have(monster), snack.food)) {
-      this.mistake(monster, 'munch.had-food');
+      void this.mistake(monster, 'munch.had-food');
       return false;
     }
     if (this.plan.mode === 'friends' && !wantsMore(r.want, this.have(monster), snack.food)) {
-      this.mistake(monster, 'munch.enough', { kind: foodWord(snack.food, 2) });
+      void this.mistake(monster, 'munch.enough', { kind: foodWord(snack.food, 2) });
       return false;
     }
     if (
@@ -431,7 +431,7 @@ class MonsterMunch implements Game {
       !this.plan.overfeed &&
       !wantsMore(r.want, this.have(monster), snack.food)
     ) {
-      this.mistake(monster, 'munch.enough', { kind: foodWord(snack.food, 2) });
+      void this.mistake(monster, 'munch.enough', { kind: foodWord(snack.food, 2) });
       return false;
     }
     this.feed(monster, snack);
@@ -576,7 +576,7 @@ class MonsterMunch implements Game {
     if (this.plan.overfeed && total(extra) > 0) return void this.handBack(extra);
     if (complete(r.want, have)) void this.roundWon('munch.right', { food: orderWords(r.want) });
     else
-      this.mistake(null, 'munch.need', {
+      void this.mistake(null, 'munch.need', {
         have: orderWords(have),
         food: orderWords(missing(r.want, have), true),
       });
@@ -613,7 +613,11 @@ class MonsterMunch implements Game {
       void this.askAfter(line, () => void this.instruct('munch.each-how', this.kindVars));
       return;
     }
-    this.mistake(null, this.plan.mode === 'sharekind' ? 'munch.unfair-kinds' : 'munch.unfair', this.kindVars);
+    void this.mistake(
+      null,
+      this.plan.mode === 'sharekind' ? 'munch.unfair-kinds' : 'munch.unfair',
+      this.kindVars,
+    );
     for (const [i, m] of this.monsters.entries()) {
       for (const f of FOODS) this.returnFood(m, f, back[i][f]);
     }
@@ -675,11 +679,11 @@ class MonsterMunch implements Game {
       return;
     }
     if (even) {
-      this.mistake(null, 'munch.more', this.kindVars);
+      void this.mistake(null, 'munch.more', this.kindVars);
       this.busy = false;
       return;
     }
-    this.mistake(null, 'munch.unfair', this.kindVars);
+    void this.mistake(null, 'munch.unfair', this.kindVars);
     const back = extras(counts, Math.min(...counts));
     this.monsters.forEach((m, i) => {
       for (let k = 0; k < back[i]; k++) {

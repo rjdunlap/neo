@@ -370,7 +370,7 @@ class ReadyForAdventure implements Game {
       { duration: 0.25, ease: ease.outQuad },
     );
     if (this.gone) return;
-    tw.to(partObj.node.scale, { x: 0.1, y: 0.1 }, { duration: 0.2 });
+    void tw.to(partObj.node.scale, { x: 0.1, y: 0.1 }, { duration: 0.2 });
     partObj.node.visible = false;
     this.drawObj(propObj);
     // The prop goes back to its slot (it may have been the dragged one).
