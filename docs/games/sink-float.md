@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/sink-float; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `sink-float` · **Land:** Bubble Beach · **Ages:** lap–school · **Challenge:** noticing · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `sink-float` · **Land:** Bubble Beach · **Ages:** lap–school · **Challenge:** noticing · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** science, prediction, sorting
 
@@ -36,6 +36,8 @@
 **Grows into:** guess and test, sort into baskets, fourteen things (a feather, a marble, a log, an ice cube, a paper clip among them) with surprises like a floating apple, (pre-K and school, level 9) guessing the small one after watching the big one, (school, level 7) squashing clay into a boat that floats, and (school, level 10) telling a salty tank from a fresh one by how high a duck and an egg sit
 
 ## Design notes
+
+**Upright play.** The clay choices sit below the tank, the raft slots use the width, the salt tanks sit above the tray and shaker, and the boat row fits the tank. Turning the phone redraws the boat hulls and keeps the raft weight marker and salt experiment pieces aligned with the current layout. Every level is upright-ready.
 
 Things arc into a water tank; floaters bob and sinkers drift down trailing bubbles. Lap drops things in; then the voice names the result; then the child guesses before each test, and guesses never count as misses; then sorting into float and sink baskets, first with familiar things and then with surprises such as a floating apple and a sinking coin. A wrong sort is tested in the water before the thing goes to its basket. Each thing that actually goes into the water files a discovery-journal entry (a thing only sorted correctly was never tested, so it is not found).
 
