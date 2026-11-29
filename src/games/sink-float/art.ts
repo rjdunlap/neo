@@ -3,7 +3,7 @@ import { cream, ink, swatch, wood } from '../../art/palette';
 import { lighten, paperRect, U } from '../../art/paper';
 import { prop } from '../../art/props';
 import { starPoints } from '../../art/shapes';
-import type { ClayColor, ClayShape, SmallArt, Thing } from './logic';
+import type { ClayColor, ClayShape, Sample, SmallArt, Thing } from './logic';
 
 const line = (color: number, width = 5) => ({ width, color, join: 'round' as const, cap: 'round' as const });
 
@@ -469,5 +469,109 @@ export function marbleBowlArt(count: number): Container {
     g.circle(-34 + col * 34 + 2, -2 + row * 26 - 4 - 6, 6).fill(swatch.purple.fill);
   }
   c.addChild(g);
+  return c;
+}
+
+/** Steel and aluminum share one silver, so only the magnet's test tells them apart (docs/definitions/magnet-fishing.md). */
+const SILVER = { fill: 0xc9cdd6, line: 0x7d8290, light: 0xf2f4f8 };
+const COPPER = { fill: 0xc8794a, line: 0x8f4f2a };
+
+/** One Magnet fishing sample, about 100 units across, centered on (0, 0). */
+export function sampleArt(sample: Sample): Container {
+  const c = new Container();
+  const g = new Graphics();
+  const s = SILVER;
+  switch (sample) {
+    case 'washer':
+      g.circle(0, 0, 36).fill(s.fill).stroke(line(s.line));
+      g.circle(0, 0, 13).fill(TANK_WATER).stroke(line(s.line, 4));
+      g.arc(0, 0, 26, -2.6, -1.4).stroke(line(s.light, 5));
+      break;
+    case 'nail':
+      g.roundRect(-44, -6, 80, 12, 4).fill(s.fill).stroke(line(s.line, 4));
+      g.poly([36, -6, 52, 0, 36, 6]).fill(s.fill).stroke(line(s.line, 4));
+      g.roundRect(-52, -18, 10, 36, 4).fill(s.fill).stroke(line(s.line, 4));
+      break;
+    case 'clip':
+      g.roundRect(-44, -18, 88, 36, 18).stroke(line(s.line, 9));
+      g.roundRect(-32, -9, 66, 18, 9).stroke(line(s.line, 9));
+      g.roundRect(-44, -18, 88, 36, 18).stroke(line(s.fill, 4));
+      g.roundRect(-32, -9, 66, 18, 9).stroke(line(s.fill, 4));
+      break;
+    case 'alspoon':
+      g.roundRect(-50, -6, 56, 12, 6).fill(s.fill).stroke(line(s.line, 4));
+      g.ellipse(26, 0, 24, 17).fill(s.fill).stroke(line(s.line, 4));
+      g.ellipse(22, -5, 10, 5).fill(s.light);
+      break;
+    case 'foil':
+      g.poly([-30, -24, -6, -34, 22, -28, 36, -6, 30, 22, 6, 34, -22, 28, -36, 6])
+        .fill(s.fill)
+        .stroke(line(s.line, 4));
+      g.moveTo(-14, -14).lineTo(8, -4).lineTo(-4, 14).stroke(line(s.line, 3));
+      g.moveTo(12, -20).lineTo(20, 4).stroke(line(s.light, 3));
+      break;
+    case 'wire':
+      g.moveTo(-48, 10)
+        .bezierCurveTo(-30, -30, -10, 30, 6, -6)
+        .bezierCurveTo(18, -30, 36, 24, 48, -8)
+        .stroke(line(COPPER.line, 12));
+      g.moveTo(-48, 10)
+        .bezierCurveTo(-30, -30, -10, 30, 6, -6)
+        .bezierCurveTo(18, -30, 36, 24, 48, -8)
+        .stroke(line(COPPER.fill, 6));
+      break;
+    case 'block':
+      g.roundRect(-36, -30, 72, 60, 8).fill(wood.fill).stroke(line(wood.line));
+      g.moveTo(-24, -12).quadraticCurveTo(0, -20, 24, -12).stroke(line(wood.line, 3));
+      g.moveTo(-24, 10).quadraticCurveTo(0, 2, 24, 10).stroke(line(wood.line, 3));
+      break;
+    case 'shell':
+      g.moveTo(-40, 24)
+        .quadraticCurveTo(-46, -30, 0, -34)
+        .quadraticCurveTo(46, -30, 40, 24)
+        .closePath()
+        .fill(swatch.pink.light)
+        .stroke(line(swatch.pink.line));
+      for (const x of [-22, -8, 8, 22])
+        g.moveTo(x * 0.3, 24)
+          .lineTo(x, -24)
+          .stroke(line(swatch.pink.line, 3));
+      g.roundRect(-14, 20, 28, 12, 5).fill(swatch.pink.fill).stroke(line(swatch.pink.line, 3));
+      break;
+  }
+  c.addChild(g);
+  return c;
+}
+
+/** The horseshoe magnet in the palette's red with grey tips (no N/S letters), opening downward, tips at y = 40. */
+export function magnetArt(): Graphics {
+  const g = new Graphics();
+  const r = swatch.red;
+  g.moveTo(-36, 24).lineTo(-36, -8).arc(0, -8, 36, Math.PI, 0).lineTo(36, 24).stroke(line(r.line, 30));
+  g.moveTo(-36, 24).lineTo(-36, -8).arc(0, -8, 36, Math.PI, 0).lineTo(36, 24).stroke(line(r.fill, 22));
+  for (const x of [-36, 36])
+    g.roundRect(x - 13, 22, 26, 18, 4)
+      .fill(SILVER.fill)
+      .stroke(line(SILVER.line, 4));
+  return g;
+}
+
+/** A guess button or tray picture: the magnet holding a washer ("picked up"), or a washer left on the sand ("stayed"). */
+export function magnetIcon(up: boolean): Container {
+  const c = new Container();
+  const sand = new Graphics().moveTo(-48, 40).lineTo(48, 40).stroke(line(wood.line, 5));
+  const m = magnetArt();
+  m.scale.set(0.7);
+  const w = sampleArt('washer');
+  w.scale.set(0.5);
+  if (up) {
+    m.position.set(0, -22);
+    w.position.set(0, 18);
+    c.addChild(m, w);
+  } else {
+    m.position.set(-18, -28);
+    w.position.set(18, 26);
+    c.addChild(sand, m, w);
+  }
   return c;
 }

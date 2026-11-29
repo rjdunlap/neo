@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { SCRIPT, type LineId } from '../../content/voice-script';
-import { levelsInOrder, rangeFor } from '../../progress/difficulty';
+import { levelsInOrder, rangeFor, stepLevel } from '../../progress/difficulty';
 import { lessonStyle } from '../../app/lesson';
 import { sinkFloat } from './index';
 import {
@@ -43,11 +43,22 @@ import {
   thingsFor,
   thingWord,
   type Thing,
+  ALL_SAMPLES,
+  MATERIALS,
+  SAMPLES,
+  magnetRoundsFor,
+  pickedUp,
+  sampleWord,
 } from './logic';
 
 const THING_PLANS = Object.values(SINK_PLANS).filter(
   (p) =>
-    p.mode !== 'shape' && p.mode !== 'pair' && p.mode !== 'salt' && p.mode !== 'raft' && p.mode !== 'boat',
+    p.mode !== 'shape' &&
+    p.mode !== 'pair' &&
+    p.mode !== 'salt' &&
+    p.mode !== 'raft' &&
+    p.mode !== 'boat' &&
+    p.mode !== 'magnet',
 );
 
 describe('Sink or Float', () => {
@@ -157,15 +168,16 @@ describe('Sink or Float', () => {
   });
 
   it('keys the plans by level ID: 7 is the shape experiment, 8 is Garden Raft, 9 is Big and small, and 11 is Build a Boat', () => {
-    expect(SINK_IDS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(SINK_IDS).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    expect(sinkPlan(13).mode).toBe('magnet');
     expect(sinkPlan(7).mode).toBe('shape');
     expect(sinkPlan(9).mode).toBe('pair');
     expect(sinkPlan(10).mode).toBe('salt');
-    for (let l = 1; l <= 6; l++) expect(sinkPlan(l).mode).not.toMatch(/shape|pair|salt|raft/);
+    for (let l = 1; l <= 6; l++) expect(sinkPlan(l).mode).not.toMatch(/shape|pair|salt|raft|magnet/);
     // An unbuilt or out-of-range ID falls to the nearest built one below it.
     expect(sinkPlan(8).mode).toBe('raft');
     expect(sinkPlan(11).mode).toBe('boat');
-    expect(sinkPlan(99)).toBe(sinkPlan(12));
+    expect(sinkPlan(99)).toBe(sinkPlan(13));
     expect(sinkPlan(0)).toBe(sinkPlan(1));
   });
 
@@ -195,8 +207,8 @@ describe('Sink or Float', () => {
   });
 
   it('places Big and small between 5 and 6 for pre-K and between 6 and 7 at school, and Garden Raft between 7 and 10, never at younger bands', () => {
-    expect(levelsInOrder(rangeFor(SINK_LEVELS, 'prek'))).toEqual([4, 5, 9, 6]);
-    expect(levelsInOrder(rangeFor(SINK_LEVELS, 'school'))).toEqual([5, 6, 9, 7, 8, 11, 10]);
+    expect(levelsInOrder(rangeFor(SINK_LEVELS, 'prek'))).toEqual([4, 5, 9, 6, 13]);
+    expect(levelsInOrder(rangeFor(SINK_LEVELS, 'school'))).toEqual([5, 6, 9, 13, 7, 8, 11, 10]);
     for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
       expect(levelsInOrder(rangeFor(SINK_LEVELS, band))).not.toContain(10);
     for (const band of ['lap', 'toddler', 'preschool'] as const)
@@ -205,6 +217,7 @@ describe('Sink or Float', () => {
       const order = levelsInOrder(rangeFor(SINK_LEVELS, band));
       if (band !== 'school') expect(order, band).not.toContain(8);
       if (band !== 'school') expect(order, band).not.toContain(11);
+      if (band !== 'prek' && band !== 'school') expect(order, band).not.toContain(13);
       for (const id of order) expect(SINK_IDS, band).toContain(id);
     }
   });
@@ -502,7 +515,7 @@ describe('Sink or Float', () => {
       expect(plan.count).toBe(3);
       expect(sinkPlan(12).mode).toBe('hold');
       expect(sinkPlan(10).mode).toBe('salt');
-      expect(SINK_LEVELS.school!.order).toEqual([5, 6, 9, 7, 8, 11, 10]);
+      expect(SINK_LEVELS.school!.order).toEqual([5, 6, 9, 13, 7, 8, 11, 10]);
       for (const id of SINK_LEVELS.school!.order!) expect(SINK_IDS).toContain(id);
     });
 
@@ -520,5 +533,82 @@ describe('Sink or Float', () => {
       ] as const)
         expect(SCRIPT[id as LineId], id).toBeDefined();
     });
+  });
+});
+
+describe('Sink or Float level 13, Magnet fishing', () => {
+  it('picks up exactly the three steel samples, decided by the material table alone', () => {
+    expect(ALL_SAMPLES.filter(pickedUp).sort()).toEqual(['clip', 'nail', 'washer']);
+    for (const s of ALL_SAMPLES) expect(pickedUp(s), s).toBe(MATERIALS[SAMPLES[s].material]);
+    expect(ALL_SAMPLES).toHaveLength(8);
+  });
+
+  it('names every sample by its material, and keeps them out of the floating things', () => {
+    for (const s of ALL_SAMPLES) {
+      expect(['key', 'spoon', 'coin', 'paperclip'], s).not.toContain(s);
+      expect(['key', 'spoon', 'coin', 'paper clip', 'paperclip'], s).not.toContain(sampleWord(s));
+      if (s !== 'shell' && s !== 'block') expect(sampleWord(s).startsWith(SAMPLES[s].material), s).toBe(true);
+      expect(Object.keys(THINGS), s).not.toContain(s);
+    }
+    expect(sampleWord('block')).toBe('wooden block');
+    expect(ALL_THINGS).toHaveLength(14);
+  });
+
+  it('deals three rounds where something is picked up, something stays, and the question pair holds exactly one picked-up sample', () => {
+    const shapes = new Set<string>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const rounds = magnetRoundsFor(new Rng(seed));
+      expect(rounds.map((r) => r.samples.length)).toEqual([3, 3, 4]);
+      for (const [i, r] of rounds.entries()) {
+        const at = `seed ${seed} round ${i + 1}`;
+        expect(new Set(r.samples).size, at).toBe(r.samples.length);
+        expect(r.samples.some(pickedUp), at).toBe(true);
+        expect(
+          r.samples.some((s) => !pickedUp(s)),
+          at,
+        ).toBe(true);
+        expect(r.pair.filter(pickedUp), at).toHaveLength(1);
+        for (const s of r.pair) expect(r.samples, at).toContain(s);
+        if (i > 0) {
+          const metalLeft = r.samples.some(
+            (s) => !pickedUp(s) && ['aluminum', 'copper'].includes(SAMPLES[s].material),
+          );
+          expect(metalLeft, at).toBe(true);
+        }
+      }
+      // Round 2 is two shiny metals: steel against aluminum; round 3 is all metal.
+      expect(rounds[1].pair.map((s) => SAMPLES[s].material).sort()).toEqual(['aluminum', 'steel']);
+      expect(rounds[1].shiny).toBe(true);
+      expect(rounds[2].samples.every((s) => SAMPLES[s].material !== 'wood' && s !== 'shell')).toBe(true);
+      expect(rounds[2].samples).toContain('wire');
+      shapes.add(rounds.map((r) => r.samples.join()).join('|'));
+    }
+    expect(shapes.size).toBeGreaterThan(10);
+  });
+
+  it('speaks with a slot in every magnet line and never claims every metal sticks', () => {
+    const ids = ['ask', 'up', 'stays', 'which', 'shiny', 'yes', 'wrong', 'hint', 'done'].map(
+      (k) => `sink.magnet-${k}` as LineId,
+    );
+    for (const id of ids) {
+      const lines = SCRIPT[id];
+      expect(lines, id).toBeDefined();
+      for (const l of lines) {
+        expect(/\{thing\}|\{name\}/.test(l), id).toBe(true);
+        expect(l.toLowerCase(), id).not.toMatch(/not magnetic|all metal|every metal sticks/);
+        if (l.includes('{thing}')) expect(l, id).toMatch(/the \{thing\}/);
+      }
+    }
+  });
+
+  it('places Magnet fishing at the top of pre-K and after Big and small at school, stepping down where it was inserted', () => {
+    const prek = rangeFor(SINK_LEVELS, 'prek');
+    const school = rangeFor(SINK_LEVELS, 'school');
+    expect(stepLevel(13, -1, prek)).toBe(6);
+    expect(stepLevel(7, -1, school)).toBe(13);
+    expect(stepLevel(13, -1, school)).toBe(9);
+    // Lap's 12 is never played by pre-K or school, even though it sits under their max.
+    expect(levelsInOrder(prek)).not.toContain(HOLD_LEVEL);
+    expect(levelsInOrder(school)).not.toContain(HOLD_LEVEL);
   });
 });

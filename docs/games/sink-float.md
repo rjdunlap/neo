@@ -11,8 +11,8 @@
 | lap | 12, 1, 2 |
 | toddler | 2–4 |
 | preschool | 3–5 |
-| pre-K | 4, 5, 9, 6 |
-| school | 5, 6, 9, 7, 8, 11, 10 |
+| pre-K | 4, 5, 9, 6, 13 |
+| school | 5, 6, 9, 13, 7, 8, 11, 10 |
 
 | Level | Plays like |
 | --- | --- |
@@ -28,6 +28,7 @@
 | 10 | Salty or fresh: compare two tanks, then test to find the salty one |
 | 11 | How much can it carry? Load the boats and pick one for the pile |
 | 12 | One big thing over the water: touch anywhere to drop it in |
+| 13 | Magnet fishing: guess whether the magnet picks it up, then try it |
 
 <!-- end generated -->
 
