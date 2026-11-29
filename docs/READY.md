@@ -104,6 +104,14 @@ One game per session; each line's placement or band was settled by its dive's *D
 
 
 
+### Project review (2026-11-28)
+
+From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`); **G1**, **G2** and **G3a** lead [Next ten](ready/next/), and the remaining slices sit below in priority order, one item per session:
+
+- **G3b: convert remaining production creature, wearable and portrait PNGs to WebP** (shell, assets and offline tier): run `scripts/creature-art/to-webp.mjs` on `src/art/creatures/illustrated/`, `src/art/creatures/wearables/` and `src/creatures/art/` (~6.7 MB to ~0.6 MB), switch `illustrated.ts`, `wearables.ts` and `companion.ts` to import `.webp` (keeping source PNGs out of the build like `cast.ts`), and verify home/hatch/dress plus offline. [Review](reviews/PROJECT-REVIEW-2026-11-28.md#g3b-convert-remaining-production-creature-wearable--portrait-pngs-to-webp)
+- **G3c: split game metadata from lazy gameplay chunks and lazy-load `CouchScene`** (shell, build and offline tier; pilot first, then sweep): dynamic-import `CouchScene` in `src/app/routes.ts` and pilot a lightweight game metadata + lazy `create()` seam on 2–3 games before sweeping the 206-game catalog out of the >10 MiB main bundle (`vite.config.ts`). [Review](reviews/PROJECT-REVIEW-2026-11-28.md#g3c-split-game-metadata-from-lazy-gameplay-chunks--lazy-load-couchscene)
+- **G4: docs, `Starts as` and lint suppression cleanup** (typecheck, lint, format, unit tests and links): fill the four broken **Starts as** lines (`seed-travelers`, `rain-garden`, `circuit-garden`, `measuring-post`) and run `npm run game-docs`, clear the 26 suppressions in `eslint-suppressions.json` (`npm run lint:prune`), and remove stale pre-cutover `classic/` / RW08 slice 3 text from `docs/ROADMAP.md` and `docs/READY.md`. [Review](reviews/PROJECT-REVIEW-2026-11-28.md#g4-docs-starts-as--lint-suppression-cleanup)
+
 ### Codebase structure (2026-11-07 review)
 
 Requested by the developer 2026-11-07 to make the code cheaper for AI to write and maintain; evidence and targets are in the [review](reviews/CODEBASE-REVIEW-2026-11-07.md). One item per session, in this order unless an item says otherwise. The sweeps (5, 6) touch every game folder, so each pilots on 2–3 games first and merges while no game PR is open on those files.
