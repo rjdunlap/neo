@@ -16,7 +16,7 @@ Queue reconciled with `origin/main` 2026-10-21; related game work is grouped in 
 
 ## Queued
 
-- **Claimed 2026-11-29** on `claude/project-thread-53xrdp`: grown-up levels and bands for the school-only games (Drift Cards, Paint Mixer, Sprout Shuffle, Lemonade Stand, Meadow Pens, Fruit Sums, Bond Beads, Orchard Rows, Sea Lift). A scheduled run skips these until that branch's PRs merge.
+- **Grown-up rungs for the last school-only games** (found 2026-11-29, after #2438 and #2440 gave Campsite, Fruit Sums and six others a grown-up band): Lemonade Stand, Meadow Pens, Paint Mixer, Orchard Rows, Sea Lift, Bond Beads and the 3-level games (Dream Cards, Example Express, Food Web Workshop, Measuring Post, Memory Desk, Pond Typing, Story Weaver) top out at school difficulty, so a band alone would be thin; each needs its own definition for a real grown-up level. Bond Beads' table fits at most seven beads (`beadLayout` returns null at eight), so a bigger reaction such as methane burning needs smaller grown-up beads first.
 
 
 
