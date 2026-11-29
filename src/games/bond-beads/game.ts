@@ -44,6 +44,10 @@ const DOUBLE_HAND = 0.29;
 /** Finger travel below this is a tap on a bead (select it, or link to the selected one), not a carry. */
 const PRESS_TRAVEL = 15;
 
+/** The last puzzle or set lines that already say "Nothing added, nothing lost", so the finale leaves it out. */
+const closes = (id: LineId) =>
+  id === 'bondbeads.rebuilt' || id === 'bondbeads.twoways' || id === 'bondbeads.named.rearranged';
+
 class BondBeads implements Game {
   readonly plan: Plan;
   readonly steps: Step[];
@@ -147,7 +151,8 @@ class BondBeads implements Game {
   private async sayNames() {
     if (this.plan.level < 5) return;
     const index = this.index;
-    for (const name of namesOf(cardShapes(this.steps[index]))) {
+    // Each name once: a card of two waters says "Water!" once, the card pictures both.
+    for (const name of new Set(namesOf(cardShapes(this.steps[index])))) {
       if (!this.alive || index !== this.index || this.finished) return;
       await this.ctx.say(`bondbeads.named.${name}` as LineId);
     }
@@ -628,9 +633,11 @@ class BondBeads implements Game {
       return;
     }
     // The beads finish their hop before the next tray replaces them, however short the line is (or with speech off).
-    await Promise.all([this.ctx.say(this.stepLine()), ...hops]);
+    const last = this.index + 1 >= this.steps.length;
+    const line = this.stepLine(last);
+    await Promise.all([line ? this.ctx.say(line) : null, ...hops]);
     if (!this.alive || epoch !== this.epoch) return;
-    if (this.index + 1 >= this.steps.length) return this.finale();
+    if (last) return this.finale(line);
     this.index++;
     this.busy = false;
     this.openStep();
@@ -640,22 +647,27 @@ class BondBeads implements Game {
     }
   }
 
-  /** What the pet says when a tray, card, puzzle or set is finished. */
-  private stepLine(): LineId {
+  /**
+   * What the pet says when a tray, card, puzzle or set is finished. "Nothing added, nothing lost" is said once a round,
+   * on the last one: earlier puzzles and sets get a line without it, and level 1's last tray leaves "Every hand is
+   * held" to the finale's line.
+   */
+  private stepLine(last: boolean): LineId | null {
     switch (this.plan.level) {
       case 2:
       case 5:
       case 6:
         return 'bondbeads.match';
       case 7:
+        return last ? 'bondbeads.named.rearranged' : 'bondbeads.newshapes';
       case 8:
-        return 'bondbeads.named.rearranged';
+        return last ? 'bondbeads.named.rearranged' : 'bondbeads8.rearranged';
       case 3:
-        return 'bondbeads.rebuilt';
+        return last ? 'bondbeads.rebuilt' : 'bondbeads.newshapes';
       case 4:
-        return 'bondbeads.twoways';
+        return last ? 'bondbeads.twoways' : 'bondbeads.newshapes';
       default:
-        return 'bondbeads.held';
+        return last ? null : 'bondbeads.held';
     }
   }
 
@@ -680,9 +692,10 @@ class BondBeads implements Game {
     if (this.alive && !n.destroyed) await this.ctx.tw.to(n, { y }, { duration: 0.22 });
   }
 
-  private async finale() {
+  /** `said` is the last one's line: when it already said "Nothing added, nothing lost", the finale doesn't again. */
+  private async finale(said: LineId | null) {
     sfx.tada();
-    await this.ctx.say('bondbeads.done');
+    if (!said || !closes(said)) await this.ctx.say('bondbeads.done');
     if (!this.alive) return;
     this.finished = true;
     this.ctx.finish({ misses: this.tally.misses, hints: this.tally.hints });
