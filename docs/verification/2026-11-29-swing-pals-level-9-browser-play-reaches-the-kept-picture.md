@@ -1,0 +1,5 @@
+# 2026-11-29 — Swing Pals level 9 browser play reaches the kept picture (PR #2506)
+
+**Changed:** `BROWSER_SUITE=swingpals SWING_LEVELS=9` did not fail in `launch('swing-pals', 9)` as the READY line said: the round opened, played and finished, and the 30-second timeout was the suite's last step, which sent her to `neo.go.room()` and waited for the island treehouse (`RoomScene`). Since RW08's cutover every suite drives the root, where `room` opens creature play (`PlayScene`), so the wait could never pass (the stuck state, `PlayScene` with no game, is that scene). The check now waits for `PlayScene`, its picture board drawn, and the kept picture unchanged in the save. No game code changed. Five other suites still wait for `RoomScene`; that is queued in READY.
+**Ran:** `npm run typecheck`, `npm run format:check`, `npm run lint`, `npx vitest run src/games/swing-pals` (167 passed), `BROWSER_SUITE=swingpals SWING_LEVELS=9` (pass; it failed the same way before the change).
+**Not run:** the default `swingpals` play and `SWING_LEVELS=10` (unchanged code paths, passing in PR #2501), `npm run build` and the full unit suite (no shared files changed; PR CI runs both).
