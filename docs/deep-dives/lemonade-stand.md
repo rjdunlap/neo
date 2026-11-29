@@ -107,6 +107,7 @@ Each level slice raises `LEVELS.school.max`, extends `describeLevel` (the plan n
 4. **Fresh: seeded awning and cup colours** (optional, any time; **built** 2026-11-14, [PR #1694](https://github.com/rjdunlap/neo/pull/1694)). Tier: typecheck, the sticker pin test, one screenshot.
 5. **Enough cups for the line** (waits on decision 1). Adds `prek`: audit lands, how-to, voice and the band tests together.
 6. **Market-week chart in the journal** (waits on decision 2).
+7. **Grown-up level 8, *Cheapest for what you need*** ([definition](../definitions/lemonade-stand-8.md), 2026-11-29; ready to build). Tier: new interaction. Boats sell whole lots; she chooses the batch first, then the boat cheapest for that many lemons.
 
 ## What was built in this session
 
