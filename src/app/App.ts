@@ -105,11 +105,9 @@ export interface Routes {
    */
   land(id: LandId, page?: number): void;
   /**
-   * Explore at the root (RW08, U6b): with no entry, its entries (Places, Favorites, Arcade, Family play, and Little
-   * surprises first at lap and toddler); with one, that entry at `page`. The Arcade opens on `filter` from its first page
-   * when one is given (Today's six's button and an empty Favorites), else on the filter she last chose. Family play has
-   * no page of its own (it goes straight to couch play), so it opens the entries. The island has no Explore and goes to
-   * the map.
+   * Explore at the root (RW08, U6b): with no entry, its entries (Places, Favorites, Arcade, and Little surprises
+   * first at lap and toddler); with one, that entry at `page`. The Arcade opens on `filter` from its first page
+   * when one is given (Today's six's button and an empty Favorites), else on the filter she last chose. The island has no Explore and goes to the map.
    */
   explore(entry?: ExploreEntry, page?: number, filter?: ArcadeFilter): void;
   /** The home spot for an age band: every game for that age and younger along one path. */

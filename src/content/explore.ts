@@ -10,11 +10,12 @@ import { forAgeOrYounger, olderIn, visibleIn, type Land } from './lands';
  */
 
 /**
- * Explore's four entries, in the order they stand (U6b, docs/definitions/one-way-to-browse.md#r1-the-arcade-is-the-one-place-to-browse-games):
- * the Arcade (its own scene) is the one place to browse every game, and Family play goes straight to couch play. At lap
+ * Explore's three entries, in the order they stand (U6b, docs/definitions/one-way-to-browse.md#r1-the-arcade-is-the-one-place-to-browse-games):
+ * the Arcade (its own scene) is the one place to browse every game. Family play is not one: its one way in is the picnic
+ * blanket in Home's yard (2026-11-29). At lap
  * and toddler Little surprises' picnic blanket stands first, as a card of its own rather than an entry.
  */
-export const EXPLORE_ENTRIES = ['places', 'favorites', 'arcade', 'family'] as const;
+export const EXPLORE_ENTRIES = ['places', 'favorites', 'arcade'] as const;
 export type ExploreEntry = (typeof EXPLORE_ENTRIES)[number];
 export const isExploreEntry = (v: unknown): v is ExploreEntry => EXPLORE_ENTRIES.includes(v as ExploreEntry);
 

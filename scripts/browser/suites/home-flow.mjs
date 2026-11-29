@@ -259,7 +259,6 @@ export function createSuite({
       'places',
       'favorites',
       'arcade',
-      'family',
     ]);
     await screenshot('explore');
     await page.setViewportSize({ width: 768, height: 1024 });
@@ -407,20 +406,22 @@ export function createSuite({
     await tap('neo.scene.cards[1].node');
     await scene('ArcadeScene');
     assert.equal(await page.evaluate(() => neo.scene.filter), 'mine');
-    // Family play (U6b R8) → straight to couch play → leave → back to Explore's entries, in both orientations.
+    // Family play's one way in is the yard's picnic blanket (2026-11-29) → couch play → leave → back Home, in both
+    // orientations.
     for (const size of [
       { width: 1024, height: 768 },
       { width: 768, height: 1024 },
     ]) {
       await page.setViewportSize(size);
-      await page.evaluate(() => neo.go.explore());
-      await explore(null);
-      await tap("neo.scene.cards.find((c) => c.entry === 'family').node");
+      await page.evaluate(() => neo.go.hub());
+      await scene('HomeScene');
+      await page.waitForTimeout(500);
+      await tap('neo.scene.blanket');
       await scene('CouchScene');
       await page.waitForTimeout(500);
-      if (size.width < size.height) await screenshot('explore-family-portrait');
+      if (size.width < size.height) await screenshot('yard-family-portrait');
       await page.evaluate(() => neo.scene.leave());
-      await explore(null);
+      await scene('HomeScene');
     }
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.waitForTimeout(300);
@@ -452,7 +453,6 @@ export function createSuite({
       'places',
       'favorites',
       'arcade',
-      'family',
     ]);
     await screenshot('explore-mix');
     await tap('neo.scene.cards[0].node');
@@ -500,7 +500,7 @@ export function createSuite({
     await scene('ChooserScene');
     assert.equal(errors.length, 0, errors.join('\n'));
     log(
-      'Home: chooser → Home by band, creature play ball ×3 unrecorded, tune, Friends/Dress chain, mid-bounce leave, Explore four entries → Places → Counting Cove → Back chain, Arcade on For me, Favorites page 2 → game → Back to Favorites (same page) → Home, Favorites older launch, empty Favorites heart + Arcade on For me both orientations, Family play → couch → Explore entries both orientations, second profile; RW08 slice 2: birthday once, the gear, books → library → journal → Back, a Windy blanket step at the root → Back → library, Little surprises first among the Explore entries → stop → Home → sheet → Back',
+      'Home: chooser → Home by band, creature play ball ×3 unrecorded, tune, Friends/Dress chain, mid-bounce leave, Explore three entries → Places → Counting Cove → Back chain, Arcade on For me, Favorites page 2 → game → Back to Favorites (same page) → Home, Favorites older launch, empty Favorites heart + Arcade on For me both orientations, yard blanket → couch → Home both orientations, second profile; RW08 slice 2: birthday once, the gear, books → library → journal → Back, a Windy blanket step at the root → Back → library, Little surprises first among the Explore entries → stop → Home → sheet → Back',
     );
   }
 

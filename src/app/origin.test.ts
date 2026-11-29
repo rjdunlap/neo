@@ -52,9 +52,6 @@ describe('goToOrigin', () => {
     const b = routes();
     goToOrigin(b, { explore: 'favorites', page: 0 }, fallback);
     expect(b.explore).toHaveBeenCalledWith('favorites', 0);
-    const c = routes();
-    goToOrigin(c, { explore: 'family', page: 0 }, fallback);
-    expect(c.explore).toHaveBeenCalledWith('family', 0);
     expect(fallback).not.toHaveBeenCalled();
   });
 

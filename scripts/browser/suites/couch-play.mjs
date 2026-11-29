@@ -9,7 +9,7 @@ export function createSuite({ page, errors, log, ready, scene, chooserEnter, scr
     await page.reload();
     await ready();
     const childBefore = await page.evaluate(() => JSON.stringify(kit.store.data));
-    // Full entry with keyboard; no developer route is needed.
+    // Into couch play from "Who's playing?" (the yard's blanket is the real way in; see home-flow).
     await chooserEnter();
     await scene('CouchScene');
     await page.waitForTimeout(400);
@@ -458,14 +458,12 @@ export function createSuite({ page, errors, log, ready, scene, chooserEnter, scr
     assert.equal(await page.evaluate(() => localStorage.getItem('neo.couch.v1')), saved, 'backup round trip');
     await page.getByRole('button', { name: 'Back to start', exact: true }).click();
     await scene('ChooserScene');
-    await makePads();
-    await page.waitForTimeout(150);
-    await press(0); // suppressed until release on first observation
-    if (await page.evaluate(() => neo.scene.constructor.name === 'ChooserScene')) await press(0);
+    await chooserEnter();
+    await scene('CouchScene');
     await menu();
     assert.deepEqual(errors, []);
     log(
-      'Couch: six stops, two puzzle levels, launch misses/hints, two independent paddles, pause/blur/disconnect/reconnect, portrait, child isolation, seeded resume, backup and controller entry from the chooser passed',
+      'Couch: six stops, two puzzle levels, launch misses/hints, two independent paddles, pause/blur/disconnect/reconnect, portrait, child isolation, seeded resume, backup, Back to start and back in passed',
     );
 
     // A face-off trip: each player plays their own board, a reload between turns changes nothing,

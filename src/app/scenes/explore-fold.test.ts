@@ -22,7 +22,7 @@ import { ExploreScene } from './ExploreScene';
 
 /**
  * U6b, the fold (docs/definitions/one-way-to-browse.md): Explore's entries lose All games, Little surprises stands first
- * at lap and toddler, Family play goes straight to couch play, and an empty Favorites shows the heart beside the Arcade.
+ * at lap and toddler, Family play is not an entry (the yard's blanket is its one way in), and an empty Favorites shows the heart beside the Arcade.
  */
 
 const keep = sceneFixture();
@@ -87,27 +87,19 @@ async function tapCard(entry: 'favorites' | null, pick: (s: ExploreScene) => Con
 const kinds = (s: ExploreScene) => s.cards.map((c) => (c.kind === 'entry' ? c.entry : c.kind));
 
 describe('the fold (U6b)', () => {
-  it('Explore holds Places, Favorites, Arcade and Family play, with Little surprises first only at lap and toddler', () => {
+  it('Explore holds Places, Favorites and Arcade, with Little surprises first only at lap and toddler', () => {
     const older = keep(new ExploreScene(fakeApp() as never));
     older.init();
-    expect(kinds(older)).toEqual(['places', 'favorites', 'arcade', 'family']);
+    expect(kinds(older)).toEqual(['places', 'favorites', 'arcade']);
     expect(older.upright).toBe(true);
     for (const band of ['lap', 'toddler'] as const) {
       store.data.profile.band = band;
       const s = keep(new ExploreScene(fakeApp() as never));
       s.init();
-      expect(kinds(s), band).toEqual(['mix', 'places', 'favorites', 'arcade', 'family']);
+      expect(kinds(s), band).toEqual(['mix', 'places', 'favorites', 'arcade']);
       // The mix's sheet and Make my mix's table have upright layouts too (chunk 31, shell slice 3).
       expect(s.upright && s.uprightArea, band).toBe(true);
     }
-  });
-
-  it('Family play goes straight to couch play, whose Back returns to the entries', async () => {
-    const r = await tapCard(
-      null,
-      (s) => s.cards.find((c) => c.kind === 'entry' && c.entry === 'family')?.node,
-    );
-    expect(r).toEqual({ route: 'couch', args: [false, { explore: 'family', page: 0 }] });
   });
 
   it('an empty Favorites shows the heart beside the Arcade, which opens on For me', async () => {
