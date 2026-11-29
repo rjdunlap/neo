@@ -37,7 +37,7 @@ Brain Age's daily training offers a handful of short exercises (calculation, mem
 
 - A game is eligible for a band when it is touch-playable (`playsByTouch`), **lists that band itself** (no younger top-up; every band has far more than six games today: lap 53, toddler 74, preschool 95, pre-K 118, early school 109, grown-up 16), and is not opted out.
 - **Opt-out:** a module may set `daily: false` for a round that does not suit a ready-made challenge (a free creation with no check, or a calendar-style round). The build lists the opt-outs; a registry test keeps the flag to real IDs and asserts every band still has at least six eligible games in at least five kinds.
-- Grown-ups: the games made for grown-ups plus early-school games at their hardest, as in the trial, with two grown-up games first in the island trial and a [four-and-two mix](#the-weekly-phone-deal) on the phone.
+- Grown-ups: the games made for grown-ups plus early-school games at their hardest, as in the trial, leaving out early-school games that start at `lap` (a bubble or stamp toy stretched up to school; [G8](../reviews/PROJECT-REVIEW-2026-11-28.md#g8-refine-grown-up-todays-six-filler-pool), 2026-11-29), with two grown-up games first in the island trial and a [four-and-two mix](#the-weekly-phone-deal) on the phone.
 - Story rounds, couch courses and controller-only games are never in the six.
 
 ### R4. The six and the mix

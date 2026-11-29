@@ -290,5 +290,6 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | Land visuals | 2026-10-16 · [Barnyard land identity V1](archive/VERIFICATION-2026-10-16.md#2026-10-16--barnyard-land-identity-v1) | Barnyard art and browser checks |
 | Upright root shell | 2026-11-10 · [Upright shell slice 3, the rest of the root's scenes (chunk 31, PR #1480)](archive/VERIFICATION-2026-11-10.md#2026-11-10--upright-shell-slice-3-the-rest-of-the-roots-scenes-chunk-31-pr-1480) | Root shell browser probe |
 | Lap touch probes | 2026-10-24 · [Taps-only lap levels (R2)](archive/VERIFICATION-2026-10-24.md#2026-10-24--taps-only-lap-levels-r2) | Taps-only lap probes |
+| Today's six grown-up pool | 2026-11-29 · [G8: no lap toys in a grown-up's Today's Six (PR #2495)](verification/2026-11-29-g8-no-lap-toys-in-a-grown-up-s-today-s-six.md) | Rules sweep over 30 days, island and phone |
 | Today's six first levels | 2026-11-10 · [U5a, a first six she can start](archive/VERIFICATION-2026-11-10.md#2026-11-10--u5a-a-first-six-she-can-start-pr-1467) | First-level set and return probe |
 | Full browser flow | 2026-10-06 · [Combined flow, and rules for the original games](archive/VERIFICATION-2026-10-05-06.md#combined-flow-and-rules-for-the-original-games-2026-10-06) | All suites available at the time |
