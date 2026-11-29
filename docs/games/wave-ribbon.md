@@ -9,19 +9,20 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–3 |
-| grown-up | 3 |
+| grown-up | 3–4 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Watch the pulse |
 | 2 | Tall and small |
 | 3 | Same speed, bigger wave |
+| 4 | Two pulses meet: what happens after they cross? |
 
 <!-- end generated -->
 
 **Starts as:** tap Send and a smooth pulse runs along a stretched ribbon to a little flag, while a beaded ring on a post rises and settles back in place: the wave travels, the bead only goes up and down. Replay and Step let her look closely, one quarter-second frame at a time, along a frozen time ruler.
 
-**Grows into:** level 2 sends a small and a tall pulse (the other height stays as a faint dashed ribbon), then matches the pictured bead trace for the height asked for, with a sideways-bead picture as the common mistaken idea; both heights reach the flag at the same time mark. Level 3 (*Same speed, bigger wave*, also the grown-up band's starting level) puts two stacked ribbons on an A/B bench with Lane A and Lane B toggles, lets her run a contrasting pair against a shared time ruler, and checks **Same mark** against **Tall sooner** ([definition](../definitions/wave-ribbon.md)).
+**Grows into:** level 2 sends a small and a tall pulse (the other height stays as a faint dashed ribbon), then matches the pictured bead trace for the height asked for, with a sideways-bead picture as the common mistaken idea; both heights reach the flag at the same time mark. Level 3 (*Same speed, bigger wave*, also the grown-up band's starting level) puts two stacked ribbons on an A/B bench with Lane A and Lane B toggles, lets her run a contrasting pair against a shared time ruler, and checks **Same mark** against **Tall sooner** ([definition](../definitions/wave-ribbon.md)). Level 4 (grown-up, *Two pulses meet*): a tall pulse from the left meets a right pulse she sets small or tall, up or down; the ribbon is their sum while they overlap, and she checks whether they carry on through each other, bounce back or wipe each other out ([definition](../definitions/wave-ribbon-4.md)).
 
 ## Design notes
 

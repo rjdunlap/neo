@@ -120,7 +120,7 @@ describe('the pulse model', () => {
 
 describe('levels and rounds', () => {
   it('has school 1–3 and grownup 3, each named', () => {
-    expect(LEVELS).toEqual({ school: { min: 1, max: 3 }, grownup: { min: 3, max: 3 } });
+    expect(LEVELS).toEqual({ school: { min: 1, max: 3 }, grownup: { min: 3, max: 4 } });
     expect(PLANS.map((p) => p.name)).toEqual([
       'Watch the pulse',
       'Tall and small',
