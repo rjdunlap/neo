@@ -426,7 +426,7 @@ export const game: GameModule = {
   region: 'tinker-lab',
   challenge: 'logic',
   skills: ['systems', 'logic', 'testing'],
-  bands: ['school'],
+  bands: ['school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel,
   music: STYLES.lullaby,

@@ -2,6 +2,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { cream, ink, shadow, swatch, wood } from '../../art/palette';
 import { starPoints } from '../../art/shapes';
+import { label } from '../../ui/text';
 import type { Slot, Token } from './logic';
 
 const line = (color: number, width = 5) => ({ width, color, join: 'round' as const, cap: 'round' as const });
@@ -313,6 +314,37 @@ export function signArt(token: Token, size: number): Container {
   const pin = new Graphics().poly(starPoints(15, 7)).fill(swatch.red.fill).stroke(line(swatch.red.line, 3));
   pin.position.set(s - 8, -s + 8);
   c.addChild(g, t, pin);
+  c.eventMode = 'none';
+  return c;
+}
+
+/**
+ * Level 4's sign row, one cell `w` wide and centred on (0, 0): a little window on the sign's yellow card with the
+ * picture the window must show after that step, or a question mark where the sign does not say. The first cell
+ * carries the sign's star pin.
+ */
+export function wantedArt(slot: Slot, w: number, h: number, pin = false): Container {
+  const c = new Container();
+  const g = new Graphics();
+  g.roundRect(-w / 2, -h / 2, w, h, 12)
+    .fill(swatch.yellow.light)
+    .stroke(line(ink, 4));
+  g.roundRect(-w / 2 + 20, -h / 2 + 6, w - 40, h - 12, 8)
+    .fill(cream)
+    .stroke(line(swatch.teal.line, 4));
+  c.addChild(g);
+  if (slot) c.addChild(slotArt(slot, 17));
+  else {
+    c.addChild(label('?', 28, swatch.teal.line));
+  }
+  if (pin) {
+    const star = new Graphics()
+      .poly(starPoints(12, 6))
+      .fill(swatch.red.fill)
+      .stroke(line(swatch.red.line, 3));
+    star.position.set(-w / 2 + 4, -h / 2 + 4);
+    c.addChild(star);
+  }
   c.eventMode = 'none';
   return c;
 }

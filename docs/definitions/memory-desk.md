@@ -85,4 +85,4 @@ Each has a default the build uses; none blocks batch 1.
 2. **Words.** Default: buttons are pictures, spoken "Keep" and "Show"; "store" and "recall" appear only in the grown-ups' description. The alternative is the technical pair on the card.
 3. **Level 1 and adaptation.** Default: the ordinary shell rule, described as exposure. No shell change is proposed.
 4. **Hatches start shut at level 2.** Default: yes, so the first thing she learns is that nothing is kept unless a hatch is open. The alternative (start open) makes the first brief pass untouched.
-5. **Older cases.** A `grownup` range (longer queues, a hatch driven by a condition on the arriving token) needs its own definition and the Parcel Programs line above checked again.
+5. **Older cases.** A `grownup` range (longer queues, a hatch driven by a condition on the arriving token) needs its own definition and the Parcel Programs line above checked again. **Built 2026-11-29 as [level 4, Picture hatches](memory-desk-4.md)** (one hatch per kind of picture; the Parcel Programs line holds).

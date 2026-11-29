@@ -61,6 +61,7 @@ export async function createFixture(browser, suite) {
     (suite === 'paintmixer' && process.env.PAINT_LEVELS === '9') ||
     (suite === 'orchard' && process.env.ORCHARD_LEVELS === '10') ||
     (suite === 'sealift' && process.env.SEALIFT_LEVELS === '6') ||
+    (suite === 'memorydesk' && process.env.MEMORY_DESK_LEVELS === '4') ||
     // A touch phone, so an upright-ready level lays out on the upright 768 × 1024 area.
     (suite === 'woods' && process.env.WOODS_TOUCH === '1')
       ? { hasTouch: true, isMobile: true }

@@ -27,6 +27,87 @@ export function createSuite({ page, launch, finished, screenshot }) {
       kit.store.data.settings.howToCards = false;
     });
 
+    // MEMORY_DESK_LEVELS=4 runs only the grown-up level, picture hatches, on an upright touch phone.
+    if (process.env.MEMORY_DESK_LEVELS === '4') {
+      await page.setViewportSize({ width: 390, height: 844 });
+      const idle = async () => {
+        await page.waitForFunction(
+          () =>
+            neo.scene.finished ||
+            neo.scene.game.finished ||
+            (!neo.scene.game.busy && neo.scene.game.playTo === null),
+          null,
+          { timeout: 15000 },
+        );
+        await page.waitForTimeout(450);
+      };
+      const desk = () =>
+        page.evaluate(async () => {
+          const g = neo.scene.game;
+          const { solutions } = await import('/src/games/memory-desk/logic.ts');
+          return {
+            bi: g.bi,
+            hatches: [...g.hatches],
+            kinds: [...(g.brief.kinds ?? [])],
+            answer: solutions(g.brief)[0],
+            pos: g.pos,
+            tally: [g.tally.misses, g.tally.hints],
+            glowing: g.glowing !== null,
+          };
+        });
+      const setTo = async (want) => {
+        const d = await desk();
+        for (const [i, v] of want.entries())
+          if (d.hatches[i] !== v) await tapOn(`neo.scene.game.hatchNodes[${i}]`);
+        await idle();
+      };
+      await launch('memory-desk', 4, 'Mia', 'grownup');
+      await idle();
+      let d = await desk();
+      assert.equal(d.kinds.length, 4, 'four picture hatches');
+      assert.deepEqual(d.hatches, [false, false, false, false], 'every hatch starts shut');
+      await tapOn('neo.scene.game.checkButton');
+      await idle();
+      assert.deepEqual((await desk()).tally, [0, 0], 'an untouched Check is a nudge');
+      // One hatch off the answer: a miss, and her row stops where it first parts from the sign.
+      const off = d.answer.map((v, i) => (i === 0 ? !v : v));
+      await setTo(off);
+      await tapOn('neo.scene.game.checkButton');
+      await idle();
+      d = await desk();
+      assert.deepEqual(d.tally, [1, 0], 'a wrong setting is one miss');
+      assert.ok(d.pos > 0 && d.pos % 3 === 0, 'her row stops after the first step that differs');
+      await tapOn('neo.scene.game.checkButton');
+      await idle();
+      assert.deepEqual((await desk()).tally, [1, 0], 'the same setting checked again is not a second miss');
+      // Another wrong setting: the second miss glows a hatch, one hint.
+      const off2 = d.answer.map((v, i) => (i === 0 || i === 1 ? !v : v));
+      await setTo(off2);
+      await tapOn('neo.scene.game.checkButton');
+      await idle();
+      d = await desk();
+      assert.deepEqual([d.tally, d.glowing], [[2, 1], true], 'a second miss glows a hatch: one hint');
+      await screenshot('memory-desk-4-phone-glow');
+      await setTo(d.answer);
+      await screenshot('memory-desk-4-phone-set');
+      await tapOn('neo.scene.game.checkButton');
+      await page.waitForFunction(() => neo.scene.game.bi === 1 && !neo.scene.game.busy, null, {
+        timeout: 20000,
+      });
+      await idle();
+      d = await desk();
+      assert.deepEqual(d.hatches, [false, false, false, false], 'the second brief starts shut again');
+      await setTo(d.answer);
+      await tapOn('neo.scene.game.checkButton');
+      await finished('memory-desk');
+      const r4 = await page.evaluate(() => {
+        const r = kit.store.stats('memory-desk').history.at(-1);
+        return [r.level, r.misses, r.hints];
+      });
+      assert.deepEqual(r4, [4, 2, 1], 'level 4: two misses and the one glow');
+      return;
+    }
+
     // Level 1: a dim Done and an empty Keep are free nudges; Keep and Show copy; the contrast lights Done; Help is one hint.
     await launch('memory-desk', 1);
     await settle();
