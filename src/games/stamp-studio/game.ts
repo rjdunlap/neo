@@ -75,6 +75,14 @@ import {
   type SlotItem,
   SLOT_SIZE,
   slotPixel,
+  TILE_CELLS,
+  TILE_COLS,
+  TILE_ROWS,
+  TILE_SPOTS,
+  tileCellPixel,
+  tileCopies,
+  tileHit,
+  tileOrigin,
   type Pt,
   type Stamp,
   type StampKind,
@@ -88,6 +96,9 @@ interface Mark {
   slot?: number;
   /** Butterfly paper: the mirrored copy printed by the same press; undo takes both. */
   twin?: Mark;
+  /** Wrapping paper: which cell (0..3) of the 2 by 2 tile printed this copy, and its (col, row) on the 6 by 4 sheet. */
+  tileCell?: number;
+  tilePos?: { col: number; row: number };
 }
 class StampStudio implements Game {
   readonly plan;
@@ -163,6 +174,9 @@ class StampStudio implements Game {
   /** Butterfly paper (level 15): the dashed fold down the paper's middle, and whether "the same on both sides" was said. */
   private readonly fold = new Graphics();
   private bothSaid = false;
+  /** Wrapping paper (level 16): the 2 by 2 tile and 3 by 2 sheet lines, and whether "Your tile repeats!" was said. */
+  private readonly tileGrid = new Graphics();
+  private repeatsSaid = false;
   private readonly tally = newRequestTally();
   get misses() {
     return this.tally.misses;
@@ -212,7 +226,8 @@ class StampStudio implements Game {
     this.anchorShadows.eventMode = 'none';
     this.slotRings.eventMode = 'none';
     this.fold.eventMode = 'none';
-    this.paper.addChild(this.anchorShadows, this.slotRings, this.fold);
+    this.tileGrid.eventMode = 'none';
+    this.paper.addChild(this.anchorShadows, this.slotRings, this.fold, this.tileGrid);
     // Make a pattern: the row's printed start, kept first in the picture like the animals at level 13.
     this.pattern?.printed.forEach((item, slot) => {
       if (!item) return;
@@ -256,6 +271,16 @@ class StampStudio implements Game {
         this.drawSelection();
       }
       const p = this.paper.toLocal(e.global);
+      if (this.plan.tile) {
+        const cell = tileHit(p, this.width, this.height);
+        if (!cell) {
+          this.idleTime = PLACE_GLOW_AFTER;
+          this.placeGlow.visible = true;
+          return;
+        }
+        this.addTile(cell.col, cell.row);
+        return;
+      }
       // The printed animals are kept with the picture, so they take their places in its limit; a mirrored press takes two.
       const copies = this.plan.mirror && !onFold(place(p.x, p.y, this.width, this.height).x) ? 2 : 1;
       if (this.stamps.length + copies > LIMIT - this.anchorMarks.length) {
@@ -503,6 +528,16 @@ class StampStudio implements Game {
     if (this.done || !mark) return;
     const index = this.stamps.indexOf(mark);
     if (index < 0) return;
+    // Wrapping paper: all six copies of one tile cell go together.
+    if (mark.tileCell !== undefined) {
+      const cell = mark.tileCell;
+      const group = this.stamps.filter((m) => m.tileCell === cell);
+      for (const m of group) m.tileCell = undefined;
+      for (let i = group.length - 1; i >= 0; i--) this.remove(group[i]);
+      this.idleTime = 0;
+      this.placeGlow.visible = false;
+      return;
+    }
     // Butterfly paper: a press's two copies go together.
     const twin = mark.twin;
     if (twin) mark.twin = twin.twin = undefined;
@@ -619,6 +654,29 @@ class StampStudio implements Game {
     )
       this.complete();
   }
+  /** Wrapping paper: stamp cell `(col, row)` of the 2 by 2 tile and repeat it across all six tiles. */
+  private addTile(col: number, row: number) {
+    this.idleTime = 0;
+    this.placeGlow.visible = false;
+    const cellId = row * TILE_CELLS + col;
+    const old = this.stamps.find((m) => m.tileCell === cellId);
+    if (old) this.remove(old);
+    const copies = tileCopies({ col, row }, { kind: this.kind, color: this.color }, this.width, this.height);
+    let first: Mark | null = null;
+    for (const c of copies) {
+      const m = this.mark(c.stamp);
+      m.tileCell = cellId;
+      m.tilePos = { col: c.col, row: c.row };
+      if (!first) first = m;
+    }
+    this.selected = first;
+    this.sound(this.kind, ++this.presses);
+    this.drawSelection();
+    if (this.stamps.length >= LIMIT && !this.repeatsSaid) {
+      this.repeatsSaid = true;
+      void this.ctx.say('stamp.repeats', { tile: 'tile' });
+    }
+  }
   /** One stamp on the paper: its node (drawing scaled by size inside, mirrored inside that) and, where stamps move, its drag. */
   private mark(data: Stamp, slot?: number): Mark {
     const node = new Container();
@@ -684,6 +742,27 @@ class StampStudio implements Game {
     for (let y = 14; y < this.height - 14; y += 36)
       g.roundRect(x - 3, y, 6, Math.min(20, this.height - 14 - y), 3);
     g.fill({ color: swatch.brown.line, alpha: 0.45 });
+  }
+  /** Wrapping paper: the 2 by 2 tile in the top-left corner and the 3 by 2 array across the sheet. */
+  private drawTileGrid() {
+    const g = this.tileGrid.clear();
+    if (!this.plan.tile) return;
+    const o = tileOrigin(this.width, this.height);
+    const tileW = TILE_CELLS * o.gap;
+    for (let ty = 0; ty < TILE_ROWS; ty++)
+      for (let tx = 0; tx < TILE_COLS; tx++)
+        if (tx || ty)
+          g.roundRect(o.x - o.gap / 2 + tx * tileW, o.y - o.gap / 2 + ty * tileW, tileW, tileW, 12);
+    g.stroke({ width: 3, color: swatch.brown.line, alpha: 0.2 });
+    const x0 = o.x - o.gap / 2;
+    const y0 = o.y - o.gap / 2;
+    g.roundRect(x0, y0, tileW, tileW, 14)
+      .stroke({ width: 5, color: swatch.brown.line, alpha: 0.7 })
+      .moveTo(x0 + o.gap, y0 + 10)
+      .lineTo(x0 + o.gap, y0 + tileW - 10)
+      .moveTo(x0 + 10, y0 + o.gap)
+      .lineTo(x0 + tileW - 10, y0 + o.gap)
+      .stroke({ width: 3, color: swatch.brown.line, alpha: 0.35 });
   }
   /** The dotted rings of the row's empty slots. */
   private drawSlots() {
@@ -757,6 +836,14 @@ class StampStudio implements Game {
   /** The soft glow over the open invitation's place, drawn for this paper size (shown after `PLACE_GLOW_AFTER` idle). */
   private drawPlaceGlow() {
     const g = this.placeGlow.clear();
+    if (this.plan.tile) {
+      const o = tileOrigin(this.width, this.height);
+      const tileW = TILE_CELLS * o.gap;
+      g.roundRect(o.x - o.gap / 2, o.y - o.gap / 2, tileW, tileW, 14)
+        .fill({ color: 0xfff3a0, alpha: 0.45 })
+        .stroke({ width: 5, color: swatch.yellow.line });
+      return;
+    }
     const next = this.pattern ? this.openSlots()[0] : undefined;
     if (next !== undefined) {
       // Make a pattern: the next empty slot from the left.
@@ -897,6 +984,7 @@ class StampStudio implements Game {
     else if (this.currentInvite()) this.sayInvite('stamp.places');
     else if (ask) void this.ctx.instruct('stamp.ask', { animal: animalWord(ask) });
     else if (this.plan.mirror) void this.ctx.instruct('stamp.butterfly', { side: 'other' });
+    else if (this.plan.tile) void this.ctx.instruct('stamp.wrapping', { present: 'present' });
     else void this.ctx.instruct(`stamp.${this.plan.prompt}`);
   }
   resize(v: View) {
@@ -931,8 +1019,12 @@ class StampStudio implements Game {
       if (s.slot !== undefined) {
         const p = slotPixel(s.slot, this.width);
         Object.assign(s.data, place(p.x, p.y, this.width, this.height));
+      } else if (s.tilePos) {
+        const p = tileCellPixel(s.tilePos.col, s.tilePos.row, this.width, this.height);
+        Object.assign(s.data, place(p.x, p.y, this.width, this.height));
       }
     this.drawSlots();
+    this.drawTileGrid();
     this.drawPlaceGlow();
     this.drawFold();
     this.choices.forEach((b, i) => b.position.set(l.choices[i].x, l.choices[i].y));
@@ -961,7 +1053,12 @@ class StampStudio implements Game {
   }
   update(dt: number) {
     if (this.scan) this.stepScan(dt);
-    if (!this.done && (this.currentInvite() || (this.pattern && this.openSlots().length))) {
+    if (
+      !this.done &&
+      (this.currentInvite() ||
+        (this.pattern && this.openSlots().length) ||
+        (this.plan.tile && this.stamps.length < LIMIT))
+    ) {
       // A free glow of the named place after a quiet spell; any stamp resets it. Not a hint.
       this.idleTime += dt;
       this.placeGlow.visible = this.idleTime >= PLACE_GLOW_AFTER;
@@ -1019,6 +1116,7 @@ class StampStudio implements Game {
       ask: this.currentAsk() ?? undefined,
       invite: this.inviteFor(),
       slot: this.slotFor(),
+      tile: this.tileFor(),
     });
     switch (move.do) {
       case 'kind':
@@ -1047,6 +1145,15 @@ class StampStudio implements Game {
     if (!next) return undefined;
     const at = slotPixel(next.slot, this.width);
     return { ...next.item, at: place(at.x, at.y, this.width, this.height) };
+  }
+  /** The ghost finger's next empty cell in Wrapping paper's 2 by 2 tile. */
+  private tileFor() {
+    if (!this.plan.tile) return undefined;
+    const filled = new Set(this.stamps.map((s) => s.tileCell).filter((c): c is number => c !== undefined));
+    const next = TILE_SPOTS.find((c) => !filled.has(c.row * TILE_CELLS + c.col));
+    if (!next) return undefined;
+    const p = tileCellPixel(next.col, next.row, this.width, this.height);
+    return { ...next, at: place(p.x, p.y, this.width, this.height) };
   }
   /** The ghost finger's open invitation: its suggested stamp and a press well inside its place or relation. */
   private inviteFor() {

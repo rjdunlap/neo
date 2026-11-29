@@ -166,7 +166,8 @@ export interface StampPlan {
     | 'ask'
     | 'places'
     | 'pattern'
-    | 'butterfly';
+    | 'butterfly'
+    | 'wrapping';
   name: string;
   /** Every stamp is pressed at this size, and this many of them finish the picture (the lap level). */
   pat?: { size: number; count: number };
@@ -182,6 +183,8 @@ export interface StampPlan {
   pattern?: { slots: number };
   /** Butterfly paper (level 15): a fold line down the middle, and every press prints twice, mirrored across it. */
   mirror?: boolean;
+  /** Wrapping paper (level 16): a 2 by 2 tile in the top-left corner repeated across the paper (3 by 2 tiles). */
+  tile?: { cols: number; rows: number };
   /** After the green arrow the pet says what it sees in the picture, only what is true (dive slice 9, `tell.ts`). */
   tell?: boolean;
   /** A music-note button plays the picture back, left to right. */
@@ -348,6 +351,16 @@ export const PLANS = [
     name: 'Butterfly paper: every stamp prints twice, mirrored across the fold',
     mirror: true,
   },
+  // Wrapping paper: a 2 by 2 tile in the top-left corner repeated 3 by 2 across the paper; nothing to meet (school only).
+  {
+    kinds: ['star', 'flower', 'fish', 'cat'],
+    color: true,
+    move: false,
+    transform: false,
+    prompt: 'wrapping',
+    name: 'Wrapping paper: stamp in the 2 by 2 tile and watch the whole sheet repeat it',
+    tile: { cols: 2, rows: 2 },
+  },
 ] as const satisfies readonly StampPlan[];
 export const planFor = (level: number): StampPlan =>
   PLANS[Math.max(0, Math.min(PLANS.length - 1, level - 1))];
@@ -389,6 +402,72 @@ export const onFold = (x: number) => Math.abs(x - FOLD.x) < FOLD.line;
 export function mirrorPress(s: Stamp, room: number): Stamp[] {
   if (onFold(s.x)) return room >= 1 ? [{ ...s, x: FOLD.x }] : [];
   return room >= 2 ? [s, mirror(s)] : [];
+}
+
+// ---- Wrapping paper (level 16): a 2 by 2 tile in the top-left corner, repeated 3 by 2 across the paper. ----
+export const TILE_CELLS = 2;
+export const TILE_COLS = 3;
+export const TILE_ROWS = 2;
+/** Wrapping-paper stamps share `SLOT_SIZE` (0.85, ~82 units across), so neighbours never touch even at `gap = 87` on upright phones. */
+export const TILE_SIZE = 0.85;
+/** Cell spacing: 100 sideways, and 87 on the 578-wide upright phone paper so all 6 columns fit inside `place`'s 70-unit margin. */
+export function tileGap(w: number, h: number): number {
+  return Math.min(
+    100,
+    Math.floor((w - 140) / (TILE_COLS * TILE_CELLS - 1)),
+    Math.floor((h - 140) / (TILE_ROWS * TILE_CELLS - 1)),
+  );
+}
+/** Top-left cell centre and spacing for the 3 by 2 tile grid on a paper of this size. */
+export function tileOrigin(w: number, h: number) {
+  const gap = tileGap(w, h);
+  return {
+    gap,
+    x: (w - (TILE_COLS * TILE_CELLS - 1) * gap) / 2,
+    y: (h - (TILE_ROWS * TILE_CELLS - 1) * gap) / 2,
+  };
+}
+/** Pixel centre of cell `(col, row)` (`col` 0..5, `row` 0..3) on a paper of this size. */
+export function tileCellPixel(col: number, row: number, w: number, h: number): Pt {
+  const o = tileOrigin(w, h);
+  return { x: o.x + col * o.gap, y: o.y + row * o.gap };
+}
+/** Which cell `(0..1, 0..1)` of the top-left 2 by 2 tile a press lands in, or null if outside (copies take no touch). */
+export function tileHit(p: Pt, w: number, h: number): { col: number; row: number } | null {
+  const o = tileOrigin(w, h);
+  if (
+    p.x < o.x - o.gap * 0.7 ||
+    p.x >= o.x + o.gap * 1.5 ||
+    p.y < o.y - o.gap * 0.7 ||
+    p.y >= o.y + o.gap * 1.5
+  )
+    return null;
+  return {
+    col: p.x < o.x + o.gap / 2 ? 0 : 1,
+    row: p.y < o.y + o.gap / 2 ? 0 : 1,
+  };
+}
+/** All six copies (one per tile across the 3 by 2 sheet) for one cell `(col, row)` of the 2 by 2 tile. */
+export function tileCopies(
+  cell: { col: number; row: number },
+  item: SlotItem,
+  w: number,
+  h: number,
+): { col: number; row: number; stamp: Stamp }[] {
+  const out: { col: number; row: number; stamp: Stamp }[] = [];
+  for (let ty = 0; ty < TILE_ROWS; ty++) {
+    for (let tx = 0; tx < TILE_COLS; tx++) {
+      const col = cell.col + tx * TILE_CELLS;
+      const row = cell.row + ty * TILE_CELLS;
+      const p = tileCellPixel(col, row, w, h);
+      out.push({
+        col,
+        row,
+        stamp: { kind: item.kind, color: item.color, ...place(p.x, p.y, w, h), size: TILE_SIZE, turns: 0 },
+      });
+    }
+  }
+  return out;
 }
 
 /** Playing the picture: the lowest and highest scale steps (C4 to E5), and the longest gap between two notes. */
@@ -900,6 +979,8 @@ export interface StampState {
   invite?: { kind: StampKind; at: Pt };
   /** Make a pattern: what goes in the next empty slot and where it is (0 to 1); absent once the row is full. */
   slot?: { kind: StampKind; color: ColorName; at: Pt };
+  /** Wrapping paper: the next empty cell in the 2 by 2 tile and its place (0 to 1); absent once all 4 cells are filled. */
+  tile?: { col: number; row: number; at: Pt };
 }
 
 export type StampMove =
@@ -935,6 +1016,13 @@ export const MIRROR_SPOTS = [
   { x: 0.3, y: 0.75 },
   { x: 0.05, y: 0.6 },
 ] as const;
+/** Wrapping paper's demonstration: fills all four cells of the 2 by 2 tile in order. */
+export const TILE_SPOTS: readonly { col: number; row: number }[] = [
+  { col: 0, row: 0 },
+  { col: 1, row: 0 },
+  { col: 0, row: 1 },
+  { col: 1, row: 1 },
+];
 /** On a level where stamps move, the first stamp is carried to the middle. */
 const DEMO_MOVE = { stamp: 0, x: 0.5, y: 0.55 } as const;
 
@@ -962,6 +1050,15 @@ export function stampDemo(plan: StampPlan, st: StampState): StampMove {
     if (st.kind !== kind) return { do: 'kind', kind };
     if (plan.color && st.color !== DEMO_COLORS[pressed]) return { do: 'color', color: DEMO_COLORS[pressed] };
     return { do: 'stamp', ...MIRROR_SPOTS[pressed] };
+  }
+  if (plan.tile) {
+    if (!st.tile) return { do: 'finish' };
+    const filled = Math.floor(st.stamps.length / (TILE_COLS * TILE_ROWS));
+    const kind = plan.kinds[filled % plan.kinds.length];
+    if (st.kind !== kind) return { do: 'kind', kind };
+    if (plan.color && st.color !== DEMO_COLORS[filled % DEMO_COLORS.length])
+      return { do: 'color', color: DEMO_COLORS[filled % DEMO_COLORS.length] };
+    return { do: 'stamp', ...st.tile.at };
   }
   if (plan.invite || plan.relate) {
     if (!st.invite) return { do: 'finish' };
@@ -1178,8 +1275,8 @@ export const LEVELS: BandLevels = {
   preschool: { min: 3, max: 12, order: [3, 4, 5, 6, 12] },
   // Make a pattern (14) follows them from pre-K up.
   prek: { min: 4, max: 14, order: [4, 5, 6, 12, 13, 14] },
-  // Butterfly paper (15) is school only: young children match mirrored pairs at chance (the deep dive's research row).
-  school: { min: 5, max: 15, order: [5, 6, 12, 13, 14, 15] },
+  // Butterfly paper (15) and Wrapping paper (16) are school only: young children match mirrored pairs at chance (the deep dive's research row).
+  school: { min: 5, max: 16, order: [5, 6, 12, 13, 14, 15, 16] },
 };
 
 /** A round button's touch radius (`RoundButton`: its 48 radius and 14 more). */
