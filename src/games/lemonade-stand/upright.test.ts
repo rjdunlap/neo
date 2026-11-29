@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS, type View } from '../../engine/view';
+import { captionPlace } from '../../ui/caption-layout';
 import { rangeFor } from '../../progress/difficulty';
 import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
 import {
+  BATCH_CHIP_H,
+  BATCH_CHIP_W,
   BOAT_HIT,
   BUTTON_HIT_R,
   CARD_PAD,
@@ -27,9 +30,13 @@ import {
  * box round a coin's, a button's and a tower grip's touch circle, a boat's box, a table row), placed by `standLayout` and
  * `towerLayout`, which the scene places from.
  */
-const views = { ...UPRIGHT_VIEWS, short: computeView(375, 601, NO_INSETS, true) };
+const views = {
+  ...UPRIGHT_VIEWS,
+  short: computeView(375, 601, NO_INSETS, true),
+  compact: computeView(390, 525, NO_INSETS, true),
+};
 const { min, max } = rangeFor(LEVELS, 'school');
-const levels = Array.from({ length: max - min + 1 }, (_, i) => min + i);
+const levels = [...Array.from({ length: max - min + 1 }, (_, i) => min + i), rangeFor(LEVELS, 'grownup').min];
 /** Tower heights a level-7 morning can show: the sunny crowds as they come, levelled, and lopsided after odd moves. */
 const TOWERS = [
   [6, 10, 14],
@@ -57,22 +64,32 @@ function always(v: View, plan: StandPlan): Target[] {
 /** Each moment of a level's day as its own set of targets: the boats or the towers stand in the controls' place. */
 function screens(v: View, plan: StandPlan): Target[][] {
   const L = standLayout(v, plan);
-  const base = always(v, plan);
-  const controls = [
-    ...base,
-    ...L.cards.map((p) => ({
-      what: 'batch card',
-      ...p,
-      w: CARD_W + 2 * CARD_PAD,
-      h: cardHeight(plan) + 2 * CARD_PAD,
-    })),
-    square('OPEN', L.open, 2 * BUTTON_HIT_R),
+  const tableBottom = L.panelY + HEAD_H + plan.days * ROW_H + 13;
+  const compactTable = L.compactLots && tableBottom > L.cards[0].y - cardHeight(plan) / 2 - CARD_PAD;
+  const base = compactTable ? always(v, plan).slice(0, 1) : always(v, plan);
+  const cards = L.cards.map((p) => ({
+    what: 'batch card',
+    ...p,
+    w: CARD_W + 2 * CARD_PAD,
+    h: cardHeight(plan) + 2 * CARD_PAD,
+  }));
+  const priceAndOpen = [
     ...L.coins.map((p) => square('price', p, 2 * COIN_HIT_R)),
+    square('OPEN', L.open, 2 * BUTTON_HIT_R),
   ];
-  const out = [controls];
+  const out =
+    plan.boats === 'lots'
+      ? [
+          [...base, ...cards],
+          [...base, ...priceAndOpen],
+        ]
+      : [[...base, ...cards, ...priceAndOpen]];
   if (plan.boats)
     out.push([
-      ...base,
+      ...(L.compactLots ? base.slice(0, 1) : base),
+      ...(plan.boats === 'lots'
+        ? [{ what: 'change batch', ...L.batchChip, w: BATCH_CHIP_W, h: BATCH_CHIP_H }]
+        : []),
       ...L.boats.map((p) => ({
         what: 'boat',
         x: p.x + BOAT_HIT.x + BOAT_HIT.w / 2,
@@ -99,14 +116,18 @@ function screens(v: View, plan: StandPlan): Target[][] {
 }
 
 describe.each(Object.entries(views))('Lemonade Stand upright on %s', (_, v) => {
-  it('covers levels 1 to 7', () => expect(levels).toEqual([1, 2, 3, 4, 5, 6, 7]));
+  it('covers school levels 1 to 7 and grown-up level 8', () =>
+    expect(levels).toEqual([1, 2, 3, 4, 5, 6, 7, 8]));
 
   it.each(levels)(
     'level %i: every target is big enough, apart, in view and clear of Home and the guide',
     (level) => {
+      if (v === views.compact && level !== 8) return;
       const plan = planFor(level);
       const all = screens(v, plan);
-      expect(all).toHaveLength(1 + (plan.boats ? 1 : 0) + (plan.typical ? TOWERS.length : 0));
+      expect(all).toHaveLength(
+        1 + (plan.boats ? 1 : 0) + (plan.boats === 'lots' ? 1 : 0) + (plan.typical ? TOWERS.length : 0),
+      );
       for (const targets of all) {
         expect(uprightProblems(v, targets), `${Math.round(v.w)} x ${Math.round(v.h)}`).toEqual([]);
         if (v === UPRIGHT_VIEWS.phone)
@@ -115,9 +136,23 @@ describe.each(Object.entries(views))('Lemonade Stand upright on %s', (_, v) => {
     },
   );
 
+  it('keeps the lot controls above a portrait caption bubble', () => {
+    const plan = planFor(8);
+    const L = standLayout(v, plan);
+    if (!L.compactLots) return;
+    const caption = captionPlace(v, true);
+    if (caption.mode !== 'bubble') return;
+    const controls = screens(v, plan)
+      .flat()
+      .filter((t) => !t.what.startsWith('row'));
+    for (const t of controls) expect(t.y + t.h / 2, t.what).toBeLessThanOrEqual(caption.band!.y);
+  });
+
   it.each(levels)('level %i: the picture stays on the screen and out from under the controls', (level) => {
+    if (v === views.compact && level !== 8) return;
     const plan = planFor(level);
     const L = standLayout(v, plan);
+    if (L.compactLots) return;
     // The counter (160 either side of the stand's middle) is on the screen and left of the table.
     expect(L.cx - 160).toBeGreaterThanOrEqual(0);
     expect(L.cx + 160).toBeLessThanOrEqual(L.panelX);

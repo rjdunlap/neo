@@ -221,7 +221,7 @@ export function signSpots(n: number, cy: number, rowGap: number): [number, numbe
   });
 }
 
-export function boatArt(offer: Offer, sail: number, sailLine: number): Container {
+export function boatArt(offer: Offer, sail: number, sailLine: number, lots = false): Container {
   const c = new Container();
   const g = new Graphics();
   g.moveTo(-104, 44)
@@ -235,18 +235,32 @@ export function boatArt(offer: Offer, sail: number, sailLine: number): Container
   c.addChild(g, boardArt(176, 128));
   const sign = c.children[1];
   sign.position.set(0, -78);
-  // The offer: lemons over shells, each a row of up to four, or two rows of three for five or six (Best buy).
-  for (const [x, y] of signSpots(offer.lemons, -110, 24)) {
-    const l = lemonArt();
-    if (offer.lemons > 4) l.scale.set(0.9);
-    l.position.set(x, y);
-    c.addChild(l);
-  }
-  for (const [x, y] of signSpots(offer.shells, -54, 26)) {
+  if (lots) {
+    const lemon = lemonArt();
+    lemon.scale.set(1.6);
+    lemon.position.set(45, -107);
     const coin = coinArt(1);
-    coin.scale.set(offer.shells > 4 ? 0.42 : 0.5);
-    coin.position.set(x, y);
-    c.addChild(coin);
+    coin.scale.set(0.65);
+    coin.position.set(45, -48);
+    const count = label(String(offer.lemons), 48, ink);
+    count.position.set(-25, -107);
+    const price = label(String(offer.shells), 48, ink);
+    price.position.set(-25, -48);
+    c.addChild(lemon, coin, count, price);
+  } else {
+    // The offer: lemons over shells, each a row of up to four, or two rows of three for five or six (Best buy).
+    for (const [x, y] of signSpots(offer.lemons, -110, 24)) {
+      const l = lemonArt();
+      if (offer.lemons > 4) l.scale.set(0.9);
+      l.position.set(x, y);
+      c.addChild(l);
+    }
+    for (const [x, y] of signSpots(offer.shells, -54, 26)) {
+      const coin = coinArt(1);
+      coin.scale.set(offer.shells > 4 ? 0.42 : 0.5);
+      coin.position.set(x, y);
+      c.addChild(coin);
+    }
   }
   const divider = new Graphics().moveTo(-70, -83).lineTo(70, -83).stroke(line(wood.line, 3));
   c.addChild(divider);

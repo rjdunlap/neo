@@ -99,7 +99,7 @@ None proposed. Level 1 is already the gentlest (one factor, two weathers, no she
 
 ## Build slices, in order
 
-Each level slice raises `LEVELS.school.max`, extends `describeLevel` (the plan names), adds a level-scoped how-to step (`{ from: 5 }` …), extends the `lemon` case in `scripts/browser/suites/woods-batch.mjs` and the touch-demo levels, and updates the README row and [GAMES.md](../GAMES.md#lemonade-stand).
+Each level slice extends the relevant band in `LEVELS` and the plan names read by `describeLevel`. It adds a level-scoped how-to step, extends the `lemon` browser case and touch demo, and refreshes the generated [game page](../games/lemonade-stand.md).
 
 1. **Level 5, Two lemon boats, with the co-play hint** (**built** 2026-11-02, [PR #1124](https://github.com/rjdunlap/neo/pull/1124); batch `lemonade-stand 1`). The boat pick, the lemon price in `batchCost`/`bestChoice`/`forecastChoice`, the boat help and insight, one counted miss per dearer boat and at most one hint per day. Tier: new interaction: typecheck, unit tests (the offer pool, no-loss and affordability with the cheaper boat, true comparisons, the savings insight), one scripted play `BROWSER_SUITE=woods WOODS_ONLY=lemon` at level 5 with one wrong boat, a second for the glow, then the right boat, and the lightbulb on a different day (the round pays 2 misses and 2 hints: one for the glowed morning, one for the lightbulb day), one portrait screenshot of the jetty, the touch demo at 5. Build only if shared files change.
 2. **Level 6, Best buy** (**built** 2026-11-14, [PR #1685](https://github.com/rjdunlap/neo/pull/1685); after slice 1). The unit-rate offer pool. Tier: new levels on an existing interaction: typecheck, rule tests, one play at 6, the touch demo at 6.
@@ -107,7 +107,7 @@ Each level slice raises `LEVELS.school.max`, extends `describeLevel` (the plan n
 4. **Fresh: seeded awning and cup colours** (optional, any time; **built** 2026-11-14, [PR #1694](https://github.com/rjdunlap/neo/pull/1694)). Tier: typecheck, the sticker pin test, one screenshot.
 5. **Enough cups for the line** (waits on decision 1). Adds `prek`: audit lands, how-to, voice and the band tests together.
 6. **Market-week chart in the journal** (waits on decision 2).
-7. **Grown-up level 8, *Cheapest for what you need*** ([definition](../definitions/lemonade-stand-8.md), 2026-11-29; ready to build). Tier: new interaction. Boats sell whole lots; she chooses the batch first, then the boat cheapest for that many lemons.
+7. **Grown-up level 8, *Cheapest for what you need*** (**built** 2026-11-29, [PR #2469](https://github.com/rjdunlap/neo/pull/2469); [definition](../definitions/lemonade-stand-8.md)). The player picks a batch, then compares what two boats charge for enough whole lots.
 
 ## What was built in this session
 

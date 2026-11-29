@@ -39,6 +39,15 @@ import {
 } from './jelly-drums/layout';
 import { pondLayout } from './lantern-lights/game';
 import { LEVELS as lanternLevels, planFor as lanternPlan } from './lantern-lights/logic';
+import {
+  BATCH_CHIP_H as LEMONADE_CHIP,
+  BOAT_HIT as LEMONADE_BOAT,
+  BUTTON_HIT_R as LEMONADE_BUTTON,
+  CARD_PAD as LEMONADE_CARD_PAD,
+  CARD_W as LEMONADE_CARD_W,
+  COIN_HIT_R as LEMONADE_COIN,
+  ROW_H as LEMONADE_ROW,
+} from './lemonade-stand/logic';
 import { BUTTON_SIZE, DIRECTION_SIZE, logRollLayout } from './log-roll/game';
 import { FLOORS } from './log-roll/floors';
 import { caseLayout, slidingLayout } from './logic-grid/game';
@@ -449,6 +458,14 @@ const MEASURE: Record<string, () => Size[]> = {
     ['button', 100],
   ],
   'last-pebble': () => [['stepping spot', LAST_PEBBLE_SPOT]],
+  'lemonade-stand': () => [
+    ['change batch', LEMONADE_CHIP],
+    ['table row', LEMONADE_ROW],
+    ['batch card', LEMONADE_CARD_W + 2 * LEMONADE_CARD_PAD],
+    ['boat', side(LEMONADE_BOAT)],
+    ['price', 2 * LEMONADE_COIN],
+    ['button', 2 * LEMONADE_BUTTON],
+  ],
   'log-roll': () =>
     // The log rolls by the direction buttons; the stones are not tapped.
     FLOORS.flat().flatMap((floor) => {
@@ -728,6 +745,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'jelly-drums': { px: 56.9, what: 'listen-again button' },
   'lantern-lights': { px: 50.8, what: 'button' },
   'last-pebble': { px: 65, what: 'stepping spot' },
+  'lemonade-stand': { px: 50.8, what: 'change batch' },
   'log-roll': { px: 50.8, what: 'direction button' },
   'logic-grid': { px: 44.7, what: 'case-file clue card', slides: 44.7 },
   'marble-jump': { px: 44.7, what: 'hole' },

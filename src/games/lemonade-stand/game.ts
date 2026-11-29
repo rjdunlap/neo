@@ -20,12 +20,15 @@ import {
   cupArt,
   eventIcon,
   forecastIcon,
+  lemonArt,
   standLook,
   type StandLook,
 } from './art';
 import {
   affordable,
   BATCHES,
+  BATCH_CHIP_H,
+  BATCH_CHIP_W,
   batchCost,
   BOAT_HIT,
   boatTalk,
@@ -35,6 +38,7 @@ import {
   cardHeight,
   COIN_HIT_R,
   COIN_SCALE,
+  CUPS_PER_LEMON,
   COL_W,
   DAY_W,
   HEAD_H,
@@ -45,10 +49,10 @@ import {
   TOWER_GRIP_UP,
   towerLayout,
   cheaperBoat,
-  dayPerTwo,
   forecastChoice,
   helps,
   insight,
+  lotTalk,
   makeWeek,
   moveFriend,
   planFor,
@@ -83,6 +87,8 @@ const line = (color: number, width = 4) => ({ width, color, join: 'round' as con
 const SAILS = [swatch.red, swatch.blue, swatch.green, swatch.purple, swatch.orange, swatch.teal];
 /** "2 lemons for 1 shell", for the spoken offer. */
 const shellWords = (n: number) => `${n} ${n === 1 ? 'shell' : 'shells'}`;
+const lemonWords = (n: number) => `${n} ${n === 1 ? 'lemon' : 'lemons'}`;
+const lotWords = (n: number) => `${n} ${n === 1 ? 'lot' : 'lots'}`;
 const offerWords = (o: Offer) => `${o.lemons} lemons for ${o.shells} ${o.shells === 1 ? 'shell' : 'shells'}`;
 
 class LemonadeStand implements Game {
@@ -112,6 +118,8 @@ class LemonadeStand implements Game {
   boatPhase = false;
   /** Wrong boats tapped this morning; the second glows the cheaper boat. */
   boatMisses = 0;
+  private lotBoatChosen = false;
+  private lotGlow = false;
   /** A typical sunny day: the three sunny crowds stand as towers and she is levelling them. */
   towerPhase = false;
   /** Friends in each tower, left to right, and who they are (bottom first). */
@@ -150,6 +158,9 @@ class LemonadeStand implements Game {
   private readonly glow = new Graphics();
   private readonly water = new Graphics();
   private readonly jetty = new Container();
+  private readonly batchChip = new Container();
+  private readonly batchLemons: Text | null;
+  private readonly lemonCrate = new Container();
   private readonly picnic: Critter[] = [];
   private readonly trayCups: Container[] = [];
   private readonly friends = new Set<Critter>();
@@ -194,6 +205,26 @@ class LemonadeStand implements Game {
     this.water.eventMode = 'none';
     this.jetty.addChild(this.water);
     this.jetty.visible = false;
+    this.lemonCrate.eventMode = 'none';
+    if (this.plan.boats === 'lots') {
+      const lemon = lemonArt();
+      lemon.scale.set(1.6);
+      lemon.position.set(-28, -8);
+      this.batchLemons = label('', 42, ink);
+      this.batchLemons.position.set(18, -8);
+      const edit = label('Change', 20, ink);
+      edit.y = 30;
+      this.batchChip.addChild(boardArt(BATCH_CHIP_W, BATCH_CHIP_H), lemon, this.batchLemons, edit);
+      this.batchChip.hitArea = new Rectangle(
+        -BATCH_CHIP_W / 2,
+        -BATCH_CHIP_H / 2,
+        BATCH_CHIP_W,
+        BATCH_CHIP_H,
+      );
+      this.batchChip.visible = false;
+      onTap(this.batchChip, () => this.reviseBatch(), { cooldown: 140 });
+      this.jetty.addChild(this.batchChip);
+    } else this.batchLemons = null;
     this.towerBoard.eventMode = 'none';
     this.towerFaces.eventMode = 'none';
     this.towerLayer.addChild(this.towerBoard, this.towerFaces);
@@ -305,12 +336,14 @@ class LemonadeStand implements Game {
       node.addChild(num);
       let cost: Text | null = null;
       if (this.plan.purse) {
-        const coin = coinArt(1);
-        coin.scale.set(0.4);
-        coin.position.set(-18, 66);
-        cost = label(String(batchCost(n)), 26, ink);
-        cost.position.set(10, 66);
-        node.addChild(coin, cost);
+        const lots = this.plan.boats === 'lots';
+        const symbol = lots ? lemonArt() : coinArt(1);
+        symbol.scale.set(lots ? 0.86 : 0.4);
+        symbol.position.set(-18, 66);
+        const value = label(String(lots ? n / CUPS_PER_LEMON : batchCost(n)), 26, ink);
+        value.position.set(10, 66);
+        node.addChild(symbol, value);
+        if (!lots) cost = value;
       }
       node.hitArea = new Rectangle(
         -CARD_W / 2 - CARD_PAD,
@@ -349,6 +382,7 @@ class LemonadeStand implements Game {
       this.standArt,
       this.signText,
       this.tray,
+      this.lemonCrate,
       this.soldOut,
       this.crowd,
       this.tally,
@@ -381,6 +415,7 @@ class LemonadeStand implements Game {
     this.drawStand();
     this.signText.position.set(m.cx, m.counterY + 70);
     this.tray.position.set(m.cx, m.counterY - 4);
+    this.lemonCrate.position.set(m.cx - 94, m.counterY + 33);
     this.soldOut.position.set(m.cx, m.counterY - 66);
     this.tally.position.copyFrom(m.tally);
     this.blanket.position.copyFrom(m.blanket);
@@ -423,6 +458,8 @@ class LemonadeStand implements Game {
       .fill({ color: swatch.blue.light, alpha: 0.85 })
       .stroke(line(swatch.blue.fill, 4));
     this.boats.forEach((b, i) => b.node.position.copyFrom(m.boats[i]));
+    this.batchChip.position.copyFrom(m.batchChip);
+    this.arrangeLotScene();
     if (this.towerPhase) this.buildTowers();
   }
 
@@ -531,7 +568,7 @@ class LemonadeStand implements Game {
   update(dt: number) {
     this.clock += dt;
     const g = this.glow.clear();
-    if (this.clock < this.litUntil) {
+    if (this.table.visible && this.clock < this.litUntil) {
       const pulse = 6 + 2 * Math.sin(this.clock * 6);
       for (const i of this.lit) {
         g.roundRect(
@@ -561,8 +598,8 @@ class LemonadeStand implements Game {
     if (this.boatPhase) {
       const wy = this.m.boats[0].y;
       this.boats.forEach((b, i) => (b.node.y = wy + 3 * Math.sin(this.clock * 2 + i * 1.7)));
-      if (this.boatMisses >= 2) {
-        const b = this.boats[cheaperBoat(this.week[this.index].boats!)].node;
+      if (this.plan.boats === 'lots' ? this.lotGlow : this.boatMisses >= 2) {
+        const b = this.boats[this.winningBoat(this.week[this.index].boats!)].node;
         g.roundRect(b.x - 116, b.y - 158, 232, 214, 28).stroke({
           width: 6 + 2 * Math.sin(this.clock * 6),
           color: swatch.yellow.fill,
@@ -582,7 +619,8 @@ class LemonadeStand implements Game {
 
   autotouch(): TouchIntent | null {
     if (this.busy || this.finished || this.index < 0 || this.index >= this.week.length) return null;
-    if (this.boatPhase) return { tap: { on: this.boats[cheaperBoat(this.week[this.index].boats!)].node } };
+    if (this.boatPhase)
+      return { tap: { on: this.boats[this.winningBoat(this.week[this.index].boats!)].node } };
     if (this.towerPhase) {
       if (this.towerTops.length !== 3) return null;
       // Level the towers the sure way: a friend from the tallest tower to the shortest.
@@ -593,7 +631,8 @@ class LemonadeStand implements Game {
         to: { on: this.towerLayer, x: xs[to], y: baseY - this.towers[to] * step },
       };
     }
-    const want = forecastChoice(this.plan, this.week[this.index], this.purse);
+    const batches = this.lotBoatChosen ? [this.made!] : BATCHES;
+    const want = forecastChoice(this.plan, this.week[this.index], this.purse, batches);
     if (this.made !== want.made) return { tap: { on: this.cards.find((c) => c.n === want.made)!.node } };
     if (this.price !== want.price)
       return { tap: { on: this.coins.find((c) => c.value === want.price)!.node } };
@@ -637,6 +676,8 @@ class LemonadeStand implements Game {
     this.helpAt = 0;
     this.helpedToday = false;
     this.boatMisses = 0;
+    this.lotBoatChosen = false;
+    this.lotGlow = false;
     this.made = null;
     this.price = priceChoice(this.plan) ? null : this.plan.prices[0];
     this.lit = [];
@@ -644,10 +685,12 @@ class LemonadeStand implements Game {
     const day = this.week[this.index];
     this.showForecast(day);
     this.clearTray();
+    this.clearLemons();
+    if (day.lots) this.showBatchCards();
     this.soldOut.visible = false;
     this.tally.visible = false;
     this.refreshControls();
-    if (day.boats) this.showBoats(day.boats);
+    if (day.boats && !day.lots) this.showBoats(day.boats);
     const typicalDay = !!this.plan.typical && this.index === this.week.length - 1;
     if (typicalDay) this.showTowers();
     if (this.restock > 0) {
@@ -659,7 +702,9 @@ class LemonadeStand implements Game {
     }
     this.busy = false;
     await this.ctx.say(this.forecastLine(day), { day: this.index + 1, weather: WEATHER_WORD[day.weather] });
-    if (this.boatPhase && day.boats)
+    if (day.lots) {
+      if (!this.busy && this.made === null) this.instructBatch();
+    } else if (this.boatPhase && day.boats)
       void this.ctx.instruct('lemon.boat.choose', {
         left: offerWords(day.boats[0]),
         right: offerWords(day.boats[1]),
@@ -677,14 +722,54 @@ class LemonadeStand implements Game {
       node.visible = on;
   }
 
+  private instructBatch() {
+    void this.ctx.instruct('lemon.lots.batch', { small: BATCHES[0], medium: BATCHES[1], large: BATCHES[2] });
+  }
+
+  private showBatchCards() {
+    this.setControls(false);
+    for (const card of this.cards) card.node.visible = true;
+    this.arrangeLotScene();
+  }
+
+  private arrangeLotScene() {
+    if (this.plan.boats !== 'lots') return;
+    const comparing = this.m.compactLots && this.jetty.visible;
+    this.standArt.visible = this.signText.visible = this.blanket.visible = !comparing;
+    const tableBottom = this.m.panelY + HEAD_H + this.plan.days * ROW_H + 13;
+    const rowTop = this.m.cards[0].y - this.cardH() / 2 - CARD_PAD;
+    const showResult = this.index >= this.week.length || (this.busy && this.lotBoatChosen);
+    this.table.visible = !comparing && (showResult || !this.m.compactLots || tableBottom <= rowTop);
+  }
+
+  private reviseBatch() {
+    if (this.busy || !this.boatPhase || this.plan.boats !== 'lots') return;
+    this.boatPhase = false;
+    this.lotGlow = false;
+    this.jetty.visible = false;
+    this.made = null;
+    this.showBatchCards();
+    this.refreshControls();
+    this.instructBatch();
+  }
+
+  private winningBoat(offers: readonly [Offer, Offer]) {
+    return this.plan.boats === 'lots' ? lotTalk(offers, this.made! / CUPS_PER_LEMON).i : cheaperBoat(offers);
+  }
+
   private showBoats(offers: readonly [Offer, Offer]) {
-    for (const b of this.boats.splice(0)) b.node.destroy({ children: true });
     this.boatPhase = true;
     this.setControls(false);
     this.jetty.visible = true;
+    this.arrangeLotScene();
+    const lots = this.plan.boats === 'lots';
+    this.batchChip.visible = lots;
+    if (this.batchLemons) this.batchLemons.text = String(this.made! / CUPS_PER_LEMON);
+    if (lots && this.boats.length) return;
+    for (const b of this.boats.splice(0)) b.node.destroy({ children: true });
     const sails = this.ctx.rng.shuffle([...SAILS]);
     offers.forEach((offer, i) => {
-      const node = boatArt(offer, sails[i].fill, sails[i].line);
+      const node = boatArt(offer, sails[i].fill, sails[i].line, lots);
       for (const child of node.children) child.eventMode = 'none';
       node.hitArea = new Rectangle(BOAT_HIT.x, BOAT_HIT.y, BOAT_HIT.w, BOAT_HIT.h);
       node.position.copyFrom(this.m.boats[i]);
@@ -705,8 +790,8 @@ class LemonadeStand implements Game {
     const boats = this.week[this.index]?.boats;
     if (this.busy || this.finished || !this.boatPhase || !boats) return;
     const node = this.boats[i].node;
-    const talk = boatTalk(boats);
-    if (i !== cheaperBoat(boats)) {
+    const lots = this.plan.boats === 'lots' ? lotTalk(boats, this.made! / CUPS_PER_LEMON) : null;
+    if (i !== (lots?.i ?? cheaperBoat(boats))) {
       sfx.boing();
       this.misses++;
       this.boatMisses++;
@@ -717,6 +802,21 @@ class LemonadeStand implements Game {
         this.helpedToday = true;
         this.hints++;
       }
+      if (lots) {
+        if (this.boatMisses >= 2) {
+          this.lotGlow = true;
+          await this.ctx.say('lemon.lots.help', this.lotHelpWords());
+        } else {
+          await this.ctx.say('lemon.lots.wrong', {
+            lemons: lemonWords(this.made! / CUPS_PER_LEMON),
+            lots: lotWords(lots.lots[i]),
+            size: boats[i].lemons,
+            cost: shellWords(lots.totals[i]),
+          });
+        }
+        return;
+      }
+      const talk = boatTalk(boats);
       const words = { dear: shellWords(talk.dear), cheap: shellWords(talk.cheap) };
       // Best buy: the signs share neither number, so the pet scales each one to 2 lemons out loud.
       if (this.plan.boats === 'rate')
@@ -738,12 +838,24 @@ class LemonadeStand implements Game {
       this.ctx.tw.to(other, { alpha: 0 }, { duration: 0.5 }),
     ]);
     this.jetty.visible = false;
+    this.arrangeLotScene();
     for (const b of this.boats.splice(0)) b.node.destroy({ children: true });
     this.setControls(true);
     this.refreshControls();
     this.busy = false;
-    await this.ctx.say('lemon.boat.good');
-    void this.ctx.instruct(this.chooseLine());
+    if (lots) {
+      this.lotBoatChosen = true;
+      for (const card of this.cards) card.node.visible = false;
+      this.fillTray(this.made!);
+      this.deliverLemons(lots.lots[i] * boats[i].lemons, lots.spare);
+      void this.ctx.instruct('lemon.lots.price', {
+        lots: lotWords(lots.lots[i]),
+        cost: shellWords(lots.totals[i]),
+      });
+    } else {
+      await this.ctx.say('lemon.boat.good');
+      void this.ctx.instruct(this.chooseLine());
+    }
   }
 
   // ---------------------------------------------------------------- a typical sunny day
@@ -922,7 +1034,7 @@ class LemonadeStand implements Game {
     const day = this.week[this.index] ?? {};
     for (const c of this.cards) {
       const ok = affordable(this.plan, this.purse, c.n, day);
-      if (c.cost) c.cost.text = String(batchCost(c.n, dayPerTwo(day)));
+      if (c.cost) c.cost.text = String(batchCost(c.n, day));
       this.paintCard(c.box, this.made === c.n, ok);
       c.node.alpha = ok ? 1 : 0.6;
       c.node.scale.set(1);
@@ -932,16 +1044,31 @@ class LemonadeStand implements Game {
   }
 
   private pickBatch(n: number) {
-    if (this.busy || this.finished) return;
+    if (this.busy || this.finished || this.boatPhase || this.lotBoatChosen) return;
     const day = this.week[this.index];
     if (!affordable(this.plan, this.purse, n, day)) {
       sfx.tick();
-      void this.ctx.say('lemon.toomuch', { n: batchCost(n, dayPerTwo(day)), purse: this.purse });
+      if (day.lots)
+        void this.ctx.say('lemon.lots.dim', {
+          cups: n,
+          lemons: n / CUPS_PER_LEMON,
+          purse: shellWords(this.purse),
+        });
+      else void this.ctx.say('lemon.toomuch', { n: batchCost(n, day), purse: this.purse });
       return;
     }
     this.made = n;
-    this.fillTray(n);
     sfx.pop(5 + (BATCHES as readonly number[]).indexOf(n) * 2);
+    if (day.lots && day.boats) {
+      this.showBoats(day.boats);
+      void this.ctx.instruct('lemon.lots.instruct', {
+        lemons: this.made / CUPS_PER_LEMON,
+        left: offerWords(day.boats[0]),
+        right: offerWords(day.boats[1]),
+      });
+      return;
+    }
+    this.fillTray(n);
     this.refreshControls();
     const c = this.cards.find((x) => x.n === n)!;
     c.node.scale.set(1.08);
@@ -1011,6 +1138,9 @@ class LemonadeStand implements Game {
     }
     this.busy = true;
     this.lit = [];
+    if (this.plan.boats === 'lots') this.setControls(false);
+    this.arrangeLotScene();
+    const openingPurse = this.purse;
     const row = sellDay(this.plan, this.week[this.index], this.index, this.made, this.price);
     void this.ctx.say('lemon.open');
     if (this.plan.purse) {
@@ -1025,7 +1155,7 @@ class LemonadeStand implements Game {
     await this.addRow(row);
     await this.remark(row);
     if (this.plan.purse) {
-      const s = settle(this.purse, row);
+      const s = settle(openingPurse, row);
       this.restock = s.restock;
     }
     await this.ctx.tw.wait(0.6);
@@ -1122,6 +1252,47 @@ class LemonadeStand implements Game {
     await Promise.all(leaving);
     // Whatever is left goes to the picnic.
     if (row.left > 0) await this.picnicRun();
+    if (row.spareLemons) await this.picnicLemons(row.spareLemons);
+  }
+
+  private clearLemons() {
+    this.lemonCrate.removeChildren().forEach((child) => child.destroy({ children: true }));
+  }
+
+  private deliverLemons(count: number, spare: number) {
+    this.lemonCrate.addChild(boardArt(112, 52));
+    for (let i = 0; i < count; i++) {
+      const lemon = lemonArt();
+      lemon.scale.set(0.75);
+      const x = ((i % 6) - 2.5) * 16;
+      const y = -7 - Math.floor(i / 6) * 14;
+      lemon.position.set(x, y - 38);
+      this.lemonCrate.addChild(lemon);
+      void this.ctx.tw.to(lemon, { y }, { duration: 0.3, delay: i * 0.03, ease: ease.outQuad }).then(() => {
+        if (i < count - spare) return this.ctx.tw.to(lemon, { alpha: 0 }, { duration: 0.3, delay: 0.32 });
+      });
+    }
+  }
+
+  private async picnicLemons(n: number) {
+    const lemons = this.lemonCrate.children.slice(-n);
+    const container = this.lemonCrate;
+    void this.ctx.say('lemon.lots.spare', { lemons: lemonWords(n), verb: n === 1 ? 'goes' : 'go' });
+    await Promise.all(
+      lemons.map(async (lemon, i) => {
+        await this.ctx.tw.to(
+          lemon,
+          {
+            x: this.blanket.x - container.x + ((i % 3) - 1) * 18,
+            y: this.blanket.y - container.y - Math.floor(i / 3) * 10,
+          },
+          { duration: 0.55, delay: i * 0.04, ease: ease.inOutSine },
+        );
+        await this.ctx.tw.to(lemon, { alpha: 0 }, { duration: 0.25 });
+      }),
+    );
+    this.clearLemons();
+    for (const friend of this.picnic) friend.cheer();
   }
 
   private showSoldOut() {
@@ -1253,6 +1424,8 @@ class LemonadeStand implements Game {
     switch (h.kind) {
       case 'typical':
         return 'lemon.help.typical';
+      case 'lots':
+        return 'lemon.lots.help';
       case 'boat':
         return this.plan.boats === 'rate' ? 'lemon.help.boat.rate' : 'lemon.help.boat';
       case 'out':
@@ -1272,6 +1445,16 @@ class LemonadeStand implements Game {
     }
   }
 
+  private lotHelpWords(vars = helps(this.plan, this.week[this.index], this.rows, false, this.made!)[0].vars) {
+    return {
+      ...vars,
+      leftLots: lotWords(Number(vars.leftLots)),
+      rightLots: lotWords(Number(vars.rightLots)),
+      leftCost: shellWords(Number(vars.leftCost)),
+      rightCost: shellWords(Number(vars.rightCost)),
+    };
+  }
+
   /** The Help button: the pet says one true thing about today, pointing at table rows it is about. Asking again says another. */
   private async askHelp() {
     if (this.busy || this.finished) return;
@@ -1282,7 +1465,7 @@ class LemonadeStand implements Game {
       await this.ctx.say('lemon.help.towers');
       return;
     }
-    const list = helps(this.plan, this.week[this.index], this.rows, !this.boatPhase);
+    const list = helps(this.plan, this.week[this.index], this.rows, !this.boatPhase, this.made ?? undefined);
     const h = list[this.helpAt % list.length];
     this.helpAt++;
     // Help is counted once for the day, however many times she asks.
@@ -1291,11 +1474,14 @@ class LemonadeStand implements Game {
       this.hints++;
     }
     this.highlight(h.rows);
+    if (h.kind === 'lots') this.lotGlow = true;
     this.ctx.pet.cheer();
     const vars =
       h.kind === 'boat'
         ? { ...h.vars, cheap: shellWords(Number(h.vars.cheap)), dear: shellWords(Number(h.vars.dear)) }
-        : h.vars;
+        : h.kind === 'lots'
+          ? this.lotHelpWords(h.vars)
+          : h.vars;
     await this.ctx.say(this.helpLine(h), vars);
   }
 
@@ -1305,6 +1491,8 @@ class LemonadeStand implements Game {
         return 'lemon.sum.typical';
       case 'typical-near':
         return 'lemon.sum.typical.near';
+      case 'lots':
+        return 'lemon.lots.sum';
       case 'boats':
         return 'lemon.sum.boats';
       case 'price':
@@ -1338,6 +1526,7 @@ class LemonadeStand implements Game {
     const found = insight(this.plan, this.rows);
     this.highlight(found.rows, 6);
     await this.ctx.say(this.insightLine(found), found.vars);
+    if (found.kind === 'lots' && found.vars.day) await this.ctx.say('lemon.lots.trap', found.vars);
     await this.ctx.tw.wait(0.5);
     this.finished = true;
     sfx.tada();

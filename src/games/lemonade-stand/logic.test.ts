@@ -17,6 +17,8 @@ import {
   helps,
   insight,
   LEVELS,
+  LOT_OFFERS,
+  lotTalk,
   makeWeek,
   MIN_PURSE,
   moveFriend,
@@ -78,13 +80,14 @@ const randomChooser = (plan: StandPlan, rng: Rng) => (d: Day, _i: number, purse:
 
 describe('Lemonade Stand plans', () => {
   it('climbs from the weather alone to a week with a purse, and clamps the level', () => {
-    expect(PLANS.map((p) => p.days)).toEqual([3, 3, 4, 5, 4, 4, 5]);
-    expect(PLANS.map((p) => p.events)).toEqual([false, true, true, true, true, true, false]);
-    expect(PLANS.map((p) => priceChoice(p))).toEqual([false, false, true, true, true, true, false]);
-    expect(PLANS.map((p) => p.purse)).toEqual([false, false, false, true, true, true, false]);
+    expect(PLANS.map((p) => p.days)).toEqual([3, 3, 4, 5, 4, 4, 5, 4]);
+    expect(PLANS.map((p) => p.events)).toEqual([false, true, true, true, true, true, false, true]);
+    expect(PLANS.map((p) => priceChoice(p))).toEqual([false, false, true, true, true, true, false, true]);
+    expect(PLANS.map((p) => p.purse)).toEqual([false, false, false, true, true, true, false, true]);
     expect(planFor(0)).toBe(PLANS[0]);
-    expect(planFor(99)).toBe(PLANS[6]);
-    expect(LEVELS.school?.max).toBe(PLANS.length);
+    expect(planFor(99)).toBe(PLANS[7]);
+    expect(LEVELS.school).toEqual({ min: 1, max: 7 });
+    expect(LEVELS.grownup).toEqual({ min: 8, max: 8 });
     expect(PLANS.map((p) => p.boats)).toEqual([
       undefined,
       undefined,
@@ -93,6 +96,7 @@ describe('Lemonade Stand plans', () => {
       'same',
       'rate',
       undefined,
+      'lots',
     ]);
     for (const p of PLANS) expect(p.name.length).toBeGreaterThan(10);
   });
@@ -221,7 +225,7 @@ describe('Lemonade Stand selling', () => {
           expect(r.sold + r.unserved, 'wanted').toBe(r.wanted);
           expect(r.sold).toBe(Math.min(r.made, r.wanted));
           expect(r.shells).toBe(r.sold * r.price);
-          expect(r.cost).toBe(plan.purse ? batchCost(r.made, dayPerTwo(week[r.day])) : 0);
+          expect(r.cost).toBe(plan.purse ? batchCost(r.made, week[r.day]) : 0);
           expect(r.profit).toBe(r.shells - r.cost);
           expect(r.left).toBeGreaterThanOrEqual(0);
           expect(r.unserved).toBeGreaterThanOrEqual(0);
@@ -844,5 +848,152 @@ describe('level 7, a typical sunny day', () => {
       const week = makeWeek(p, new Rng(42));
       for (const d of week) expect(d.noise).toBeLessThanOrEqual(2);
     }
+  });
+});
+
+describe('Lemonade Stand whole lots', () => {
+  const plan = planFor(8);
+  const day: Day = { weather: 'rainy', event: null, noise: 0, lots: true, boats: LOT_OFFERS[1] };
+
+  it('keeps all earlier seeded forecasts and boat offers intact', () => {
+    // Fingerprints of 200 complete weeks per level from origin/main before the level 8 change.
+    const before = [3583462649, 1290665729, 456158907, 3062456406, 1626166200, 4263881431, 1315462503];
+    for (const [i, fingerprint] of before.entries()) {
+      const weeks = SEEDS.map((seed) => makeWeek(planFor(i + 1), new Rng(seed)));
+      let hash = 2166136261;
+      for (const char of JSON.stringify(weeks)) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+      expect(hash, `level ${i + 1}`).toBe(fingerprint);
+    }
+  });
+
+  it('prices only whole lots and compares the batch exactly in either boat order', () => {
+    expect(LOT_OFFERS).toHaveLength(8);
+    for (const [a, b] of LOT_OFFERS) {
+      for (const boats of [
+        [a, b],
+        [b, a],
+      ] as const) {
+        const rate = cheaperBoat(boats);
+        const winners = new Set<number>();
+        for (const cups of BATCHES) {
+          const lemons = cups / 2;
+          const lots = boats.map((offer) => Math.ceil(lemons / offer.lemons));
+          const totals = boats.map((offer, i) => lots[i] * offer.shells);
+          const winner = totals[0] < totals[1] ? 0 : 1;
+          expect(totals[0]).not.toBe(totals[1]);
+          expect(totals[winner]).toBeLessThanOrEqual(lemons);
+          expect(lotTalk(boats, lemons)).toMatchObject({
+            i: winner,
+            lots,
+            totals,
+            spare: lots[winner] * boats[winner].lemons - lemons,
+          });
+          winners.add(winner);
+
+          const today = { ...day, boats };
+          expect(batchCost(cups, today)).toBe(totals[winner]);
+          expect(affordable(plan, totals[winner] - 1, cups, today)).toBe(false);
+          expect(affordable(plan, totals[winner], cups, today)).toBe(true);
+          expect(affordable(plan, START_PURSE, cups, today)).toBe(true);
+          expect(sellDay(plan, today, 0, cups, 1)).toMatchObject({
+            cost: totals[winner],
+            saved: totals[1 - winner] - totals[winner],
+            spareLemons: lots[winner] * boats[winner].lemons - lemons,
+            rateTrap: winner !== rate,
+          });
+        }
+        // The same day's cheaper option changes with the batch.
+        expect(winners).toEqual(new Set([0, 1]));
+      }
+    }
+  });
+
+  it('builds four fair mornings and leaves an affordable non-losing choice across the seeded weeks', () => {
+    const pairsSeen = new Set<string>();
+    for (const seed of SEEDS) {
+      const week = makeWeek(plan, new Rng(seed));
+      expect(week).toHaveLength(4);
+      let priorPair: string | undefined;
+      let rateTraps = 0;
+      let stickerPriceTraps = 0;
+      for (const [i, today] of week.entries()) {
+        expect(today.lots).toBe(true);
+        expect(today.boats).toBeDefined();
+        const boats = today.boats!;
+        const key = boats
+          .map(({ lemons, shells }) => `${lemons}/${shells}`)
+          .sort()
+          .join(' ');
+        expect(key).not.toBe(priorPair);
+        priorPair = key;
+        pairsSeen.add(key);
+
+        const reference = bestChoice(plan, today, i, START_PURSE);
+        const buy = lotTalk(boats, reference.made / 2);
+        if (buy.i !== cheaperBoat(boats)) rateTraps++;
+        if (boats[buy.i].shells > boats[1 - buy.i].shells) stickerPriceTraps++;
+        expect(bestChoice(plan, today, i, MIN_PURSE).row.profit).toBeGreaterThanOrEqual(0);
+        expect(affordable(plan, MIN_PURSE, BATCHES[0], today)).toBe(true);
+      }
+      expect(rateTraps, `seed ${seed}`).toBeGreaterThanOrEqual(2);
+      expect(stickerPriceTraps, `seed ${seed}`).toBeGreaterThanOrEqual(1);
+    }
+    expect(pairsSeen.size).toBe(LOT_OFFERS.length);
+  });
+
+  it('uses whole-lot costs for both the best choice and the sign-only forecast', () => {
+    const boats = [
+      { lemons: 2, shells: 2 },
+      { lemons: 10, shells: 5 },
+    ] as const;
+    const sunny = { ...day, weather: 'sunny' as const, noise: 1, boats };
+    expect(bestChoice(plan, sunny, 0, 2)).toMatchObject({ made: 4, price: 3, row: { cost: 2, profit: 10 } });
+    expect(bestChoice(plan, sunny, 0, 6)).toMatchObject({ made: 12, price: 2, row: { cost: 5, profit: 13 } });
+    for (const noise of [0, 1, 2]) {
+      expect(forecastChoice(plan, { ...sunny, noise } as Day, 2)).toEqual({ made: 4, price: 3 });
+      expect(forecastChoice(plan, { ...sunny, noise } as Day, 6)).toEqual({ made: 12, price: 2 });
+    }
+  });
+
+  it('speaks exact lot counts and totals when the player switches the batch before buying', () => {
+    const boats = [
+      { lemons: 2, shells: 2 },
+      { lemons: 10, shells: 5 },
+    ] as const;
+    const morning = { ...day, boats };
+    for (const [cups, leftLots, leftCost] of [
+      [4, 1, 2],
+      [8, 2, 4],
+      [12, 3, 6],
+    ]) {
+      expect(helps(plan, morning, [], false, cups)).toEqual([
+        {
+          kind: 'lots',
+          rows: [],
+          vars: { leftLots, leftLemons: 2, leftCost, rightLots: 1, rightLemons: 10, rightCost: 5 },
+        },
+      ]);
+    }
+    expect(helps(plan, morning, [], true, 12).map((h) => h.kind)).toEqual(['weather', 'price']);
+  });
+
+  it('accounts for picnic lemons, the purse and the week insight without carrying spares', () => {
+    const boats = [
+      { lemons: 2, shells: 2 },
+      { lemons: 10, shells: 5 },
+    ] as const;
+    const morning = { ...day, boats };
+    const first = sellDay(plan, morning, 0, 12, 1);
+    expect(first).toMatchObject({ made: 12, sold: 2, left: 10, cost: 5, spareLemons: 4, saved: 1 });
+    expect(settle(5, first)).toEqual({ purse: 2, restock: 0 });
+    const second = sellDay(plan, morning, 1, 4, 2);
+    expect(second).toMatchObject({ made: 4, sold: 1, left: 3, cost: 2, spareLemons: 0, saved: 3 });
+    expect(affordable(plan, 2, 8, morning)).toBe(false);
+    expect(insight(plan, [first])).toEqual({ kind: 'lots', rows: [0], vars: { n: 1 } });
+    expect(insight(plan, [first, second])).toEqual({
+      kind: 'lots',
+      rows: [0, 1],
+      vars: { n: 4, day: 2 },
+    });
   });
 });
