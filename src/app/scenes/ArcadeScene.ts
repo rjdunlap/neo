@@ -419,7 +419,7 @@ export class ArcadeScene extends Scene {
     if (!ready)
       void loadGame(mod).then(
         () => {
-          if (this.spotlit === mod && !this.ui.destroyed) this.spotlight(mod);
+          if (this.spotlit === mod && this.app.scene === this) this.spotlight(mod);
         },
         () => undefined,
       );
