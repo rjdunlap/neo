@@ -19,6 +19,8 @@ Several phone and navigation rough edges from earlier November builds are alread
 
 ### G1. Phone playtest & voice clip reliability
 
+**Built 2026-11-28:** `src/audio/voice.ts` now waits briefly (`RESUME_WAIT_MS = 250` ms) for a suspended `AudioContext.resume()` before falling back to device speech; `src/ui/playtest-sheet.ts` auto-saves notes on debounced `input` (`300` ms) and flushes on `visibilitychange`/`pagehide` via `bindNoteAutoSave`; and `DailyScene` / `GameScene` carry the launched `day`, `upright` and `onPhone` snapshot in the daily `Origin` (`dailyOriginContext` in `src/app/origin.ts`).
+
 **Why:** Three small reliability bugs affect daily phone play right now:
 
 1. **Async `AudioContext.resume()` race drops Kokoro clips for device speech.** `src/audio/engine.ts` (`unlock()` / `sleep(false)`) calls `void this.ctx.resume()` asynchronously, while `src/audio/voice.ts` (`speak()`, around line 108) checks `ctx && ctx.state === 'running'` synchronously. Right after a first tap or waking from background, `ctx.state` can still be `'suspended'`, silently falling back to robotic `speechSynthesis` even though a rendered `.m4a` clip exists.

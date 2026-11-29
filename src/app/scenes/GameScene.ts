@@ -74,7 +74,7 @@ import { backArt, backToArt, originArt } from '../../ui/origin-art';
 import type { App, Origin, StoryRound } from '../App';
 import { controllerPlays, InputInUse, pressed } from '../input-in-use';
 import { PAD_POINTER, PadPointer } from '../pad-pointer';
-import { goToOrigin } from '../origin';
+import { dailyOriginContext, goToOrigin } from '../origin';
 import { ResultBackdrop, resultPlace } from './result-backdrop';
 import { isParentPanelOpen } from '../../parent/panel';
 import { Scene } from '../Scene';
@@ -1382,19 +1382,25 @@ export class GameScene extends Scene {
    */
   private showDailyNext(): DailyPick | null {
     if (!this.dailyRound || this.mixRound || !this.resultLayer) return null;
-    const day = dayKey(new Date());
+    const { day, upright, onPhone } = dailyOriginContext(
+      this.origin,
+      dayKey(new Date()),
+      this.app.uprightPhone(),
+      this.app.onPhone,
+    );
     const played = (id: string) => playedOn(store.data.games[id]?.history, day);
-    const picks = todaysSix(day, this.app.uprightPhone(), this.app.onPhone);
+    const picks = todaysSix(day, upright, onPhone);
     const live = () => this.liveResult() && !this.navigating && this.resultReady && !this.dailySheet;
     const next = nextOfSix(picks, this.mod.id, played);
     if (next) {
+      const nextOrigin: Origin = { daily: true, day, upright, onPhone };
       const tile = new DiscoveryTile(
         DAILY_NEXT.w,
         DAILY_NEXT.h,
         nextGameArt(next.mod, titleOf(next.mod)),
         () =>
           this.navigateResult(() =>
-            this.app.go.game(next.mod.id, next.band, undefined, false, { daily: true }, next.level),
+            this.app.go.game(next.mod.id, next.band, undefined, false, nextOrigin, next.level),
           ),
         live,
       );
