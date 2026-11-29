@@ -19,11 +19,11 @@ This packet adds one conversation card, **Paper sprouts**, to `TALK_CARDS` (`src
 Copied verbatim into `TALK_CARDS` during the build. Lengths are with `{name}` unfilled; every string was checked against the talk-card rules (lengths, `EVERY_BAND`, `DEFERRED_CLASSES`, the no-claim words and the measuring words, whole-word and plural-aware as `wordPattern` matches them) on 2026-11-29 with a throwaway script that was then deleted.
 
 - **Title (13 characters, limit 40):** `Paper sprouts`
-- **Paragraph 1 (164, limit 240):** `On a big sheet of paper, draw two of the game's plants, each with two copy tiles under it: a spot or a plain circle. Ask {name}: "Which copy could each plant give?"`
+- **Paragraph 1 (169, limit 240):** `On a big sheet of paper, draw two of the game's plants, each with two copy tiles under it, each a spot or a plain circle. Ask {name}: "Which copy could each plant give?"`
 - **Paragraph 2 (164):** `Draw a sprout between them with one copy from each plant, then ask: "Could it grow another way?" Draw that one too, and trace with a finger the path each copy took.`
 - **Paragraph 3 (148):** `Line the sprouts up and ask: "Is spotted a could-be or an always?" A spotted sprout and a plain one are just different; neither is the better plant.`
-- **Paragraph 4 (124):** `The copies are the game's own pretend rule for plants, so keep the drawings to plants on paper, not to people in the family.`
-- **Source sentence (148; the panel puts "From Sprout Shuffle." before it):** `Drawing the path each copy takes is borrowed from Build-a-Bird, a paper activity from the Genetic Science Learning Center at the University of Utah.`
+- **Paragraph 4 (130):** `The plants and their copies are the game's own made-up ones, so keep the drawings to plants on paper, not to people in the family.`
+- **Source sentence (156; the panel puts "From Sprout Shuffle." before it):** `Showing which parent each copy came from is borrowed from Build-a-Bird, a paper activity from the Genetic Science Learning Center at the University of Utah.`
 
 How each line follows the game and the study:
 
@@ -34,7 +34,7 @@ How each line follows the game and the study:
 
 ## Source check (decision 1 of 2026-10-23)
 
-Decision 1 replaced an outside reviewer with a building-session check against reputable sources. The card makes no factual claim about real genetics: it describes the game's own pretend rule and says so. Its one borrowing is the activity shape, drawing the path each parent's contribution takes into an offspring, which the study took from **Build-a-Bird: The Pigeon Gene Shuffle**, a four-page learner activity of the University of Utah's Genetic Science Learning Center, opened by the study on 2026-10-16 ([physical equivalent](../deep-dives/subjects/genetics.md#similar-games-and-apps)). The card borrows that shape only, not its species, its traits table or its printable pieces, as the study required. **This definition did not reopen the activity;** the building session reopens it before copying the source line, as the talk-cards definition reopened NAMLE's questions, and if it can no longer be opened it drops the source line (the card stands without one, as Maker Lane's and Puppet Stage's do) and says so in its verification entry.
+Decision 1 replaced an outside reviewer with a building-session check against reputable sources. The card makes no factual claim about real genetics: it describes the game's own made-up plants and says so. Its one borrowing is showing which parent each copy in an offspring came from, which the study took from **Build-a-Bird: The Pigeon Gene Shuffle**, a four-page learner activity of the University of Utah's Genetic Science Learning Center, opened by the study on 2026-10-16 ([physical equivalent](../deep-dives/subjects/genetics.md#similar-games-and-apps)). The study describes it as assembling a bird with a visible trace of each parent's contribution; the card borrows that trace only, as drawing, not its species, its traits table or its printable pieces, as the study required. **This definition did not reopen the activity;** the building session reopens it before copying the source line, as the talk-cards definition reopened NAMLE's questions, rewords the line if the activity does not match it, and if it can no longer be opened drops the source line (the card stands without one, as Maker Lane's and Puppet Stage's do) and says so in its verification entry.
 
 The source names the centre, not its site's "Learn.Genetics" name, because the no-claim rule's whole-word "learn" matches "Learn.Genetics"; "Learning" does not match.
 
