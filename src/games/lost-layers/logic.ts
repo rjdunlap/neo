@@ -401,7 +401,7 @@ export const PLANS: readonly Plan[] = [
   },
 ];
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 2 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 1, max: 2 } };
 export const planFor = (level: number): Plan => PLANS[Math.max(0, Math.min(PLANS.length - 1, level - 1))];
 
 /* Layout ----------------------------------------------------------------------------------------- */

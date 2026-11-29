@@ -11,10 +11,11 @@ import { tile, WigglyIcon } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { BUTTON, SIGN, campLayout } from './layout';
 import {
+  BIG_CAMPS,
   CAMP,
   LEVELS,
-  N,
-  TENTS,
+  bigCamp,
+  bigHint,
   checkCounts,
   countIn,
   describeLevel,
@@ -23,6 +24,8 @@ import {
   packWhy,
   touchingPairs,
   treeSides,
+  type BigHint,
+  type Camp,
   type Hint,
   type Verdict,
 } from './logic';
@@ -31,6 +34,7 @@ type Line =
   | 'campsite.left-1'
   | 'campsite.left-2'
   | 'campsite.left-3'
+  | 'campsite2.left-more'
   | 'campsite.touch'
   | 'campsite.row'
   | 'campsite.col'
@@ -117,7 +121,10 @@ class Round implements Game {
   tents: number[] = [];
   /** Every full wrong camp checked this round: checking one again is free. */
   readonly checked = new Set<string>();
-  private glow: Hint | null = null;
+  private glow: Hint | BigHint | null = null;
+  /** The camp this round: level 1's authored board, or (level 2) a big bank camp turned by the seed. */
+  readonly camp: Camp;
+  private readonly big: boolean;
   /** The last checked camp's outlined trees (pairing), cleared on any edit. */
   private flagged: number[] = [];
   /** A tapped tree whose sides are lit, and for how long. */
@@ -138,7 +145,10 @@ class Round implements Game {
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
-    for (let s = 0; s < N * N; s++) {
+    this.big = ctx.level >= 2;
+    this.camp = this.big ? bigCamp(ctx.rng.int(0, BIG_CAMPS.length - 1), ctx.rng.int(0, 7)) : CAMP;
+    if (this.big) this.heading.text = 'A tent beside each tree: eight trees';
+    for (let s = 0; s < this.camp.n * this.camp.n; s++) {
       const node = new Container();
       onTap(node, () => this.tapSquare(s));
       this.cells.push(node);
@@ -176,14 +186,14 @@ class Round implements Game {
 
   start() {
     // The opening shows where a tree's tent may go.
-    this.lit = { tree: CAMP.trees[0], time: 3 };
+    this.lit = { tree: this.camp.trees[0], time: 3 };
     this.draw();
-    void this.ctx.instruct('campsite.start');
+    void this.ctx.instruct(this.big ? 'campsite2.start' : 'campsite.start');
   }
 
   private tapSquare(s: number) {
     if (this.finished || !this.ctx.alive) return;
-    if (CAMP.trees.includes(s)) {
+    if (this.camp.trees.includes(s)) {
       this.lit = { tree: s, time: 2.5 };
       sfx.tick();
       this.draw();
@@ -191,9 +201,9 @@ class Round implements Game {
       return;
     }
     const had = this.tents.includes(s);
-    if (!had && this.tents.length >= TENTS) {
+    if (!had && this.tents.length >= this.camp.trees.length) {
       sfx.tick();
-      void this.ctx.say('campsite.full');
+      void this.ctx.say(this.big ? 'campsite2.full' : 'campsite.full');
       return;
     }
     this.glow = null;
@@ -225,17 +235,17 @@ class Round implements Game {
   /** Check camp: free while short or already checked; a new full wrong camp is one miss, and every second one brings the hint. */
   checkCamp() {
     if (this.finished || !this.ctx.alive) return;
-    const v = judge(CAMP, this.tents);
+    const v = judge(this.camp, this.tents);
     if (v.kind === 'solved') {
       this.finish();
       return;
     }
-    const miss = checkCounts(this.checked, CAMP, this.tents);
+    const miss = checkCounts(this.checked, this.camp, this.tents);
     this.flagged = v.kind === 'pairing' ? v.trees : [];
     this.draw();
     if (v.kind === 'short') {
       sfx.tick();
-      void this.ctx.say(`campsite.left-${v.left}` as Line);
+      void this.ctx.say(v.left > 3 ? 'campsite2.left-more' : (`campsite.left-${v.left}` as Line));
       return;
     }
     sfx.boing();
@@ -276,13 +286,19 @@ class Round implements Game {
 
   /** The next help, glowing on the board and said aloud; counts one hint. */
   private showHint() {
-    const h = hintFor(CAMP, this.tents);
+    const h = this.nextHelp();
     if (!h) return;
     hinted(this.tallyCount);
     this.glow = h;
     this.draw();
-    if (h.kind === 'pack') void this.ctx.say(`campsite.pack-${packWhy(CAMP, h.cell)}`);
+    if (h.kind === 'pack') void this.ctx.say(`campsite.pack-${packWhy(this.camp, h.cell)}`);
+    else if (h.kind === 'big') void this.ctx.say(`campsite2.hint-${h.why}`);
     else void this.ctx.say(`campsite.hint-${h.step}`);
+  }
+
+  /** Level 1's authored deductions, or level 2's rule-solver steps. */
+  private nextHelp(): Hint | BigHint | null {
+    return this.big ? bigHint(this.camp, this.tents) : hintFor(this.camp, this.tents);
   }
 
   askForHint() {
@@ -290,23 +306,25 @@ class Round implements Game {
   }
 
   private center(s: number) {
-    const { first } = campLayout(this.view);
-    return { x: first.x + (s % N) * this.cell, y: first.y + Math.floor(s / N) * this.cell };
+    const { first } = campLayout(this.view, this.camp.n);
+    const n = this.camp.n;
+    return { x: first.x + (s % n) * this.cell, y: first.y + Math.floor(s / n) * this.cell };
   }
 
   private draw() {
     const c = this.cell;
-    const lay = campLayout(this.view);
+    const lay = campLayout(this.view, this.camp.n);
+    const n = this.camp.n;
     const o = this.over.clear();
     if (this.lit)
-      for (const s of treeSides(CAMP, this.lit.tree)) {
+      for (const s of treeSides(this.camp, this.lit.tree)) {
         const p = this.center(s);
         o.roundRect(p.x - c / 2 + 6, p.y - c / 2 + 6, c - 12, c - 12, 14).fill({
           color: swatch.yellow.light,
           alpha: 0.8,
         });
       }
-    for (const [a, b] of touchingPairs(this.tents))
+    for (const [a, b] of touchingPairs(this.tents, n))
       for (const s of [a, b]) {
         const p = this.center(s);
         o.circle(p.x, p.y, c * 0.46).stroke({ width: 6, color: swatch.red.line });
@@ -324,50 +342,61 @@ class Round implements Game {
       });
       if (this.glow.kind === 'pitch' && this.glow.also.tree !== undefined)
         ringTree(this.glow.also.tree, swatch.yellow.line);
+      if (this.glow.kind === 'big' && this.glow.why === 'tree') ringTree(this.glow.line, swatch.yellow.line);
     }
-    const glowRow = this.glow?.kind === 'pitch' ? this.glow.also.row : undefined;
+    const glow = this.glow;
+    const glowRow =
+      glow?.kind === 'pitch'
+        ? glow.also.row
+        : glow?.kind === 'big' && glow.why === 'row'
+          ? glow.line
+          : undefined;
+    const glowCol = glow?.kind === 'big' && glow.why === 'col' ? glow.line : undefined;
     const g = this.signs.clear();
-    for (let r = 0; r < N; r++)
+    for (let r = 0; r < n; r++)
       drawSign(
         g,
         lay.rowSignX,
         lay.first.y + r * c,
-        CAMP.rows[r],
-        countIn(this.tents, 'row', r),
+        this.camp.rows[r],
+        countIn(this.tents, 'row', r, n),
         glowRow === r,
       );
-    for (let col = 0; col < N; col++)
+    for (let col = 0; col < n; col++)
       drawSign(
         g,
         lay.first.x + col * c,
         lay.colSignY,
-        CAMP.cols[col],
-        countIn(this.tents, 'col', col),
-        false,
+        this.camp.cols[col],
+        countIn(this.tents, 'col', col, n),
+        glowCol === col,
       );
-    // The supply: unused tents filled, pitched ones as outlines.
+    // The supply: unused tents filled, pitched ones as outlines; a big camp's eight sit closer.
     this.supply.removeChildren().forEach((k) => k.destroy({ children: true }));
-    for (let i = 0; i < TENTS; i++) {
-      const t = tentShape(64, false);
-      t.position.set(lay.supply.x + (i - 1) * 90, lay.supply.y + 6);
-      t.alpha = i < TENTS - this.tents.length ? 1 : 0.25;
+    const total = this.camp.trees.length;
+    const gap = Math.min(90, (n * c) / total);
+    for (let i = 0; i < total; i++) {
+      const t = tentShape(Math.min(64, gap - 4), false);
+      t.position.set(lay.supply.x + (i - (total - 1) / 2) * gap, lay.supply.y + 6);
+      t.alpha = i < total - this.tents.length ? 1 : 0.25;
       this.supply.addChild(t);
     }
   }
 
   private drawGround() {
     const c = this.cell;
-    const lay = campLayout(this.view);
+    const n = this.camp.n;
+    const lay = campLayout(this.view, n);
     const g = this.ground.clear();
-    for (let s = 0; s < N * N; s++) {
+    for (let s = 0; s < n * n; s++) {
       const p = this.center(s);
       g.rect(p.x - c / 2, p.y - c / 2, c, c)
-        .fill((Math.floor(s / N) + s) % 2 ? swatch.green.light : 0xc9ecb6)
+        .fill((Math.floor(s / n) + (s % n)) % 2 ? swatch.green.light : 0xc9ecb6)
         .stroke({ width: 2, color: swatch.green.line, alpha: 0.5 });
     }
-    g.rect(lay.first.x - c / 2, lay.first.y - c / 2, N * c, N * c).stroke({ width: 5, color: ink });
+    g.rect(lay.first.x - c / 2, lay.first.y - c / 2, n * c, n * c).stroke({ width: 5, color: ink });
     this.treeLayer.removeChildren().forEach((k) => k.destroy());
-    for (const t of CAMP.trees) {
+    for (const t of this.camp.trees) {
       const tree = treeShape(c * 0.9);
       tree.position.copyFrom(this.center(t));
       this.treeLayer.addChild(tree);
@@ -378,8 +407,8 @@ class Round implements Game {
       t.position.set(x, y - 12);
       this.signLabels.addChild(t);
     };
-    for (let r = 0; r < N; r++) number(CAMP.rows[r], lay.rowSignX, lay.first.y + r * c);
-    for (let col = 0; col < N; col++) number(CAMP.cols[col], lay.first.x + col * c, lay.colSignY);
+    for (let r = 0; r < n; r++) number(this.camp.rows[r], lay.rowSignX, lay.first.y + r * c);
+    for (let col = 0; col < n; col++) number(this.camp.cols[col], lay.first.x + col * c, lay.colSignY);
   }
 
   update(dt: number) {
@@ -401,13 +430,13 @@ class Round implements Game {
       return;
     }
     // Touching tents wobble.
-    const bad = new Set(touchingPairs(this.tents).flat());
+    const bad = new Set(touchingPairs(this.tents, this.camp.n).flat());
     for (const [s, node] of this.tentNodes) node.rotation = bad.has(s) ? Math.sin(this.time * 18) * 0.1 : 0;
   }
 
   resize(view: View) {
     this.view = view;
-    const lay = campLayout(view);
+    const lay = campLayout(view, this.camp.n);
     this.cell = lay.cell;
     this.heading.position.set(lay.heading.x, lay.heading.y);
     this.checkButton.position.set(lay.check.x, lay.check.y);
@@ -433,7 +462,7 @@ class Round implements Game {
 
   autotouch(): TouchIntent | null {
     if (this.finished) return null;
-    const h = hintFor(CAMP, this.tents);
+    const h = this.nextHelp();
     if (!h) return { tap: { on: this.checkButton }, pause: 0.8 };
     return { tap: { on: this.cells[h.cell] }, pause: 0.7 };
   }
@@ -468,7 +497,7 @@ export const game: GameModule = {
   skills: [
     'Reasoning from constraints: row and column counts and the no-touching rule rule squares out until each tree has one place left for its tent',
   ],
-  bands: ['school'],
+  bands: ['school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel,
   upright: true,

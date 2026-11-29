@@ -2,13 +2,14 @@
 
 <!-- generated: from src/games/picnic-pantry; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `picnic-pantry` · **Land:** Cozy Village · **Ages:** school · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `picnic-pantry` · **Land:** Cozy Village · **Ages:** school–grown-up · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** planning, comparing, adding, everyday-life
 
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1 |
+| grown-up | 1 |
 
 | Level | Plays like |
 | --- | --- |
@@ -18,7 +19,7 @@
 
 **Starts as:** tap two of three dish cards and watch their tokens hop out of three pantry jars; ring the basket bell to lay a picnic for four friends when the pantry can cover both dishes
 
-**Grows into:** level 1 is the whole game so far: four frozen cases where exactly two of the three pairs fit, a round of two picnics, and an optional, unjudged Another way? after each that compares the leftovers of the two menus. Deeper rungs (batch counts, guest preferences, a changed pantry, making a case for a partner) each need their own definition
+**Grows into:** level 1 is the whole game so far: four frozen cases where exactly two of the three pairs fit, a round of two picnics, and an optional, unjudged Another way? after each that compares the leftovers of the two menus. Deeper rungs (batch counts, guest preferences, a changed pantry, making a case for a partner) each need their own definition Grown-ups play level 1 (band added 2026-11-29, with no new level).
 
 ## Design notes
 

@@ -668,7 +668,7 @@ export const game: GameModule = {
   region: 'cozy-village',
   challenge: 'logic',
   skills: ['planning', 'comparing', 'adding', 'everyday-life'],
-  bands: ['school'],
+  bands: ['school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel,
   music: STYLES.stickers,

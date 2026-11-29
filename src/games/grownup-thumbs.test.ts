@@ -83,6 +83,30 @@ import { LEVELS as tileLevels, makeBoard } from './tile-pairs/logic';
 import { waveLayout } from './wave-ribbon/layout';
 import { thumbPx, UPRIGHT_VIEWS } from './upright-check';
 import { BUTTON as bunnyButton, bunnyLayout } from './bunny-patches/layout';
+import { BUTTON as campButton, campLayout } from './campsite/layout';
+import {
+  CARD_H as trackCardH,
+  CARD_W as trackCardW,
+  CHECK_H as trackCheckH,
+  CHECK_W as trackCheckW,
+  PLAY_R as trackPlayR,
+  SLOT_H as trackSlotH,
+  SLOT_W as trackSlotW,
+  trackLayout,
+} from './trackway-tales/logic';
+import { CLUES as forecastClues, forecastLayout } from './forecast-detective/logic';
+import {
+  BTN_H as layersBtnH,
+  BTN_W as layersBtnW,
+  CARD_H as layersCardH,
+  CARD_W as layersCardW,
+  COL_W as layersColW,
+  LOOK_H as layersLookH,
+  LOOK_W as layersLookW,
+  SLOT_H as layersSlotH,
+  SLOT_W as layersSlotW,
+} from './lost-layers/logic';
+import { pantryLayout } from './picnic-pantry/logic';
 import { sizeOf as bunnySize } from './bunny-patches/logic';
 import { BUTTON as sumButton, crateLayout as sumLayout } from './sum-crates/layout';
 import { specOf as sumSpec } from './sum-crates/logic';
@@ -113,6 +137,60 @@ const side = (r: { w: number; h: number }) => Math.min(r.w, r.h);
 const grown = (levels: Parameters<typeof levelsInOrder>[0]) => levelsInOrder(levels);
 
 const MEASURE: Record<string, () => Size[]> = {
+  'trackway-tales': () => {
+    // Levels 2–3: the replay and mud strips, the cards and their Play buttons, the study board and Check.
+    return [2, 3].flatMap((level) => {
+      const L = trackLayout(v, level);
+      return [
+        ['strip', Math.min(L.practice.h, L.mud.h, L.practice.w, L.mud.w)],
+        ['card', Math.min(trackCardW, trackCardH)],
+        ['play', 2 * trackPlayR],
+        ['study board', Math.min(trackSlotW, trackSlotH)],
+        ['button', Math.min(trackCheckW, trackCheckH)],
+      ] as Size[];
+    });
+  },
+  'forecast-detective': () => {
+    // Levels 1–2: the rule, the clue flaps, the weather cards and Check.
+    return [1, 2].flatMap((level) => {
+      const l = forecastLayout(v, level)!;
+      return [
+        ['rule', side(l.rule)],
+        ...forecastClues.map((k): Size => ['clue flap', side(l.flaps[k])]),
+        ...l.cards.map((c): Size => ['card', side(c)]),
+        ['button', side(l.checkBtn)],
+      ] as Size[];
+    });
+  },
+  'lost-layers': () => {
+    // Levels 1–2: the two layer columns, the buttons, the story cards, and level 2's looks and slot.
+    return [
+      ['column', layersColW],
+      ['button', Math.min(layersBtnW, layersBtnH)],
+      ['story card', Math.min(layersCardW, layersCardH)],
+      ['look', Math.min(layersLookW, layersLookH)],
+      ['slot', Math.min(layersSlotW, layersSlotH)],
+    ] as Size[];
+  },
+  'picnic-pantry': () => {
+    // Level 1: the jars, the dish places, the cards, the bell and the two buttons.
+    const l = pantryLayout(v.w, v.h, true);
+    return [
+      ...l.jars.map((b): Size => ['jar', side(b)]),
+      ...l.places.map((b): Size => ['place', side(b)]),
+      ...l.cards.map((b): Size => ['card', side(b)]),
+      ['bell', l.bell.w],
+      ['button', Math.min(side(l.next), side(l.another))],
+    ] as Size[];
+  },
+  campsite: () => {
+    // Levels 1–2: the 4 × 4 camp and level 2's 7 × 7 big camp, Check camp and Hint.
+    return [
+      ['camp square', campLayout(v, 4).cell],
+      ['big camp square', campLayout(v, 7).cell],
+      ['button', Math.min(campButton.w, campButton.h)],
+    ] as Size[];
+  },
   'bunny-patches': () => {
     // Level 3, the grown-up band's only level: the 6 × 6 meadow, Hint and Lamp. A board that fits never slides.
     const l = bunnyLayout(v, bunnySize(3));
@@ -485,6 +563,11 @@ const MEASURE: Record<string, () => Size[]> = {
  */
 const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'bunny-patches': { px: 50.8, what: 'button' },
+  campsite: { px: 47.2, what: 'big camp square' },
+  'forecast-detective': { px: 55.9, what: 'rule' },
+  'lost-layers': { px: 50.8, what: 'button' },
+  'picnic-pantry': { px: 55.9, what: 'button' },
+  'trackway-tales': { px: 52.8, what: 'play' },
   'block-garden': { px: 45.7, what: 'bed square' },
   'brain-break': { px: 50.8, what: 'stone' },
   crossword: { px: 35, what: 'QWERTY key' },

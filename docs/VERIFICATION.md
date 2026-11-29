@@ -31,7 +31,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `briefintro` | 2026-11-27 · [D4b short reminder (PR #2273)](verification/2026-11-27-d4b-short-reminder.md) | One ad-hoc headless phone play; unit tests for the rules and memory; no input-flip play |
 | `buddies` | 2026-11-05 · [Shape Buddies level 8 Your friend, my friend (shape-buddies batch 6)](archive/VERIFICATION-2026-11-05.md#2026-11-05--shape-buddies-level-8-your-friend-my-friend-shape-buddies-batch-6) | Level 8 |
 | `bunnypatches` | 2026-11-29 · [Grown-up levels: Bunny Patches 4 and Word Code 4](verification/2026-11-29-grown-up-levels-bunny-patches-4-and-word-code-4.md) | `BUNNY_ONLY=upright` too |
-| `campsite` | 2026-11-21 · [Campsite level 1, Pitch the tents](verification/2026-11-21-campsite-level-1-pitch-the-tents.md) | — |
+| `campsite` | 2026-11-29 · [Campsite level 2, big camp](verification/2026-11-29-campsite-level-2-big-camp.md) | `CAMPSITE_LEVELS=2` for level 2 alone |
 | `caravandays` | 2026-11-01 · [Caravan Days levels 6–7 (china-india-silk-road CS4)](archive/VERIFICATION-2026-11-01.md#2026-11-01--caravan-days-levels-67-china-india-silk-road-cs4) | `CARAVAN_FROM=6` |
 | `circuitgarden` | 2026-11-06 · [Circuit Garden level 3, Mend the lantern (energy/waves E3)](archive/VERIFICATION-2026-11-06.md#2026-11-06--circuit-garden-level-3-mend-the-lantern-energywaves-e3) | — |
 | `clap` | 2026-10-15 · [Clap the Syllables solo wait ring](archive/VERIFICATION-2026-10-15.md#2026-10-15--clap-the-syllables-solo-wait-ring) | Level 2 solo wait ring |

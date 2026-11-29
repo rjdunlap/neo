@@ -2,13 +2,14 @@
 
 <!-- generated: from src/games/trackway-tales; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `trackway-tales` · **Land:** Story Grove · **Ages:** school · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `trackway-tales` · **Land:** Story Grove · **Ages:** school–grown-up · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** evidence, inference, comparing, uncertainty
 
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–3 |
+| grown-up | 2–3 |
 
 | Level | Plays like |
 | --- | --- |
@@ -20,7 +21,7 @@
 
 **Starts as:** tap a movement card's round Play to watch an invented gray mud walker replay it on a clear practice strip (drag the strip to scrub), tap the card onto the study board and Check: its prints slide onto the dried-mud strip and light green column by column until a mismatch flashes orange
 
-**Grows into:** level 1 walk or hop; level 2 which way the toes point (tap a mud mark to hear it); level 3 a puddle hides two columns, so two walkers can fit and Can't tell is right (or, when one is walk-then-hop, a miss)
+**Grows into:** level 1 walk or hop; level 2 which way the toes point (tap a mud mark to hear it); level 3 a puddle hides two columns, so two walkers can fit and Can't tell is right (or, when one is walk-then-hop, a miss) Grown-ups play levels 2–3 (band added 2026-11-29, with no new level: the hidden-middle *Can we tell?* case is the grown-up rung).
 
 ## Design notes
 

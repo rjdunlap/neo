@@ -137,7 +137,7 @@ export const PLANS: readonly Plan[] = [
   { level: 1, name: 'Which way is the wind? Open clues, pick the one weather they leave' },
   { level: 2, name: "A postcard didn't come: one weather, or Can't tell yet" },
 ];
-export const LEVELS: BandLevels = { school: { min: 1, max: 2 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 1, max: 2 } };
 export function planFor(level: number): Plan {
   return PLANS[Math.max(1, Math.min(2, Math.round(level))) - 1];
 }
