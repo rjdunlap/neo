@@ -1,0 +1,1 @@
+**Define Block Tower level 9, Safe removal** (docs only): specify a removable block, compression, support, reach and two fair rope trials with alternatives and helpful undo. Keep the October 23 trial accounting and establish clearance before queuing the build. [Block Tower dive](../../deep-dives/block-tower.md#build-slices-in-order).

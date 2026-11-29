@@ -3,6 +3,7 @@ import { defaults } from '../progress/save';
 import { store } from '../progress/store';
 import { gameById } from '../games/registry';
 import { GameScene } from './scenes/GameScene';
+import type { GameMix } from './scenes/game-mix';
 import { discoveryMemory, introMemory, mixMemory, type MixRound } from './discovery';
 import { introKey } from '../content/howto';
 import { keepMoving } from '../content/keep-moving';
@@ -32,21 +33,16 @@ function mixResult(p = 0, lead?: MixRound['lead']) {
     mixRound: mixMemory.claim(store.data),
     finished: true,
     resultSpeech: Promise.resolve(),
-    syncMix: vi.fn(),
-    stopRow: null,
     introToken: introMemory.token(store.data),
     fingers: new Set<number>(),
     keepPending: false,
-    handoffSerial: -1,
-    handoffPending: false,
-    mixPause: null,
   });
   scene.app = {
     scene,
     paused: false,
     go: { game: (...args: unknown[]) => launched.push(args), place: (band: unknown) => places.push(band) },
   };
-  return { scene, launched, places, round };
+  return { scene, mix: scene.mix as GameMix, launched, places, round };
 }
 beforeEach(() => {
   store.data = defaults();
@@ -65,24 +61,24 @@ describe('Little surprises result callbacks', () => {
     expect(scene.holdsMix()).toBe(false);
   });
   it('Next stop launches the next upcoming stop once at the home spot, resolving the band at the press', () => {
-    const { scene, launched, round } = mixResult(0);
+    const { mix, launched, round } = mixResult(0);
     mixMemory.finish(round, store.data, 5);
-    scene.chooseMixNext();
-    scene.chooseMixNext();
+    mix.chooseMixNext();
+    mix.chooseMixNext();
     expect(launched).toEqual([['sing-along-barn', 'lap', undefined, false, { place: 'lap' }]]);
     expect(mixMemory.claim(store.data)?.p).toBe(1);
   });
   it('Skip on the result hops over the shown next stop; All done goes to the ending on the home spot', () => {
-    const { scene, places, round } = mixResult(0);
+    const { mix, places, round } = mixResult(0);
     mixMemory.finish(round, store.data, 5);
-    scene.skipMixNext();
+    mix.skipMixNext();
     expect(mixMemory.at(store.data, 'lap')!.items.map((i) => i.state)).toEqual([
       'played',
       'skipped',
       'upcoming',
     ]);
-    scene.skipMixNext();
-    scene.chooseMixNext();
+    mix.skipMixNext();
+    mix.chooseMixNext();
     expect(places).toEqual(['lap']);
   });
   it('the pause sheet skip keeps a played stop played and opens the next stop', () => {
@@ -90,17 +86,17 @@ describe('Little surprises result callbacks', () => {
     mixMemory.finish(first.round, store.data, 5);
     const replay = mixResult(0); // Again, abandoned through the pause sheet
     replay.scene.finished = false;
-    replay.scene.skipFromPause();
+    replay.mix.skipFromPause();
     expect(mixMemory.at(store.data, 'lap')!.items[0]).toEqual({ state: 'played', seed: 5 });
     expect(replay.launched[0][0]).toBe('sing-along-barn');
   });
   it('ignores late presses after the save is replaced or the mix has ended', () => {
     const { scene, launched } = mixResult(0);
     mixMemory.end();
-    scene.chooseMixNext();
-    scene.skipMixNext();
+    scene.mix.chooseMixNext();
+    scene.mix.skipMixNext();
     store.data = defaults();
-    scene.skipFromPause();
+    scene.mix.skipFromPause();
     expect(launched).toEqual([]);
   });
 });
@@ -147,15 +143,15 @@ describe('Little surprises stop cards (D3)', () => {
     store.data.settings.howToCards = true;
     const first = mixResult(0);
     first.scene.finished = false;
-    first.scene.skipFromCard();
-    first.scene.skipFromCard();
+    first.mix.skipFromCard();
+    first.mix.skipFromCard();
     expect(states()).toEqual(['skipped', 'upcoming', 'upcoming']);
     expect(first.launched).toEqual([['sing-along-barn', 'lap', undefined, false, { place: 'lap' }]]);
     expect(mixMemory.claim(store.data)).toMatchObject({ p: 1, lead: 'mix.skip' });
     mixMemory.apply(store.data, { type: 'skip', p: 1 });
     const last = mixResult(2);
     last.scene.finished = false;
-    last.scene.skipFromCard();
+    last.mix.skipFromCard();
     expect([last.launched, last.places, states()]).toEqual([[], ['lap'], ['skipped', 'skipped', 'skipped']]);
   });
   it("a played stop's card (Again from a result) has no Skip to give", () => {
@@ -164,7 +160,7 @@ describe('Little surprises stop cards (D3)', () => {
     mixMemory.finish(first.round, store.data, 5);
     const again = mixResult(0);
     again.scene.finished = false;
-    again.scene.skipFromCard();
+    again.mix.skipFromCard();
     expect([again.launched, states()]).toEqual([[], ['played', 'upcoming', 'upcoming']]);
   });
   it("the mix spot launches stop 0's card with cards on, and the home spot opens only the ending", () => {
@@ -330,7 +326,7 @@ describe('Keep moving in a mix (D6)', () => {
   it('after the result speech, hands off to the next stop with a keep lead; the next card waits when it is new', () => {
     const { scene, launched } = finished();
     expect(keepMovingAnswer(scene)).toBe('card');
-    scene.endOfResultSpeech();
+    scene.mix.endOfResultSpeech();
     expect(launched).toEqual([['sing-along-barn', 'lap', undefined, false, { place: 'lap' }]]);
     expect(mixMemory.claim(store.data)?.lead).toBe('keep');
   });
@@ -340,7 +336,7 @@ describe('Keep moving in a mix (D6)', () => {
     // Sing-Along Barn's lap levels are 1 and 2: a pin on 2 resolves to a level she has not been shown.
     store.pin('sing-along-barn', 2);
     const { scene } = finished();
-    expect(scene.keepMovingCase().introduced).toBe(false);
+    expect(scene.mix.keepMovingCase().introduced).toBe(false);
     expect(keepMovingAnswer(scene)).toBe('card');
     introduce(1, 2);
     expect(keepMovingAnswer(scene)).toBe('go');
@@ -358,9 +354,9 @@ describe('Keep moving in a mix (D6)', () => {
       store.data.settings.howToCards = true;
       mixMemory.start(store.data, 'lap');
       const { scene, launched } = finished();
-      scene.handoffSerial = scene.speechSerial;
+      scene.mix.handoffSerial = scene.speechSerial;
       change(scene);
-      scene.askKeepMoving();
+      scene.mix.askKeepMoving();
       expect(launched).toEqual([]);
     }
   });
@@ -368,42 +364,41 @@ describe('Keep moving in a mix (D6)', () => {
     mixMemory.apply(store.data, { type: 'skip', p: 1 });
     mixMemory.apply(store.data, { type: 'skip', p: 2 });
     const { scene, launched, places } = finished();
-    scene.endOfResultSpeech();
+    scene.mix.endOfResultSpeech();
     expect([launched, places]).toEqual([[], []]);
   });
   it('waits for a finger to lift, then asks again', () => {
     const { scene, launched } = finished();
     scene.fingers.add(3);
-    scene.endOfResultSpeech();
-    expect([launched, scene.handoffPending]).toEqual([[], true]);
+    scene.mix.endOfResultSpeech();
+    expect([launched, scene.mix.handoffPending]).toEqual([[], true]);
     scene.fingers.delete(3); // the scene's pointerup; its next frame asks again
-    scene.askKeepMoving();
+    scene.mix.updateResult();
     expect(launched.map((a) => a[0])).toEqual(['sing-along-barn']);
   });
   it('a keep lead goes straight in only at the introduced level: a stepped-up level gets the card', () => {
     introduce(1);
     const go = mixResult(1, 'keep').scene;
     go.level = 1;
-    expect(go.keepMovingIn()).toBe(true);
+    expect(go.mix.keepMovingIn()).toBe(true);
     mixMemory.start(store.data, 'lap');
     store.data.games['sing-along-barn'] = { ...store.data.games['sing-along-barn'], level: 2 } as never;
     const stepped = mixResult(1, 'keep');
     stepped.scene.level = 2;
     expect(stepped.scene.introKeyFor('mouse')).toContain('|2|');
-    expect(stepped.scene.keepMovingIn()).toBe(false);
+    expect(stepped.mix.keepMovingIn()).toBe(false);
     // An ordinary lead never skips the card.
     mixMemory.start(store.data, 'lap');
     const plain = mixResult(1).scene;
     plain.level = 1;
-    expect(plain.keepMovingIn()).toBe(false);
+    expect(plain.mix.keepMovingIn()).toBe(false);
   });
 });
 
 function keepMovingAnswer(scene: {
-  keepMovingCase(): Parameters<typeof keepMoving>[0];
   speechSerial: number;
-  handoffSerial: number;
+  mix: { keepMovingCase(): Parameters<typeof keepMoving>[0]; handoffSerial: number };
 }) {
-  scene.handoffSerial = scene.speechSerial;
-  return keepMoving(scene.keepMovingCase());
+  scene.mix.handoffSerial = scene.speechSerial;
+  return keepMoving(scene.mix.keepMovingCase());
 }

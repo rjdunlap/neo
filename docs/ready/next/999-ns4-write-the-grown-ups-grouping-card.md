@@ -1,0 +1,1 @@
+**NS4: write the grown-ups’ grouping card** (shell tier, filtered `talkcards` browser check): use Orchard Rows’ shipped equal-row choices as the anchor for a plain-language co-play card about spotting two ways to count the same collection. [Number structure study](../../deep-dives/subjects/number-structure.md#build-slices-in-order).
