@@ -150,7 +150,7 @@ Definitions are docs-only, links and diff checks. Builds below are later session
 | Slice | Complete scope | Verification when selected |
 | --- | --- | --- |
 | **D3 — build level 3** | Choose a bounded training set using the same interaction | Typecheck, game rule tests, top-level browser play and fingerdemo; no broad suites |
-| **Grown-up level 4 — A request it cannot learn** | [Defined 2026-11-29](../../definitions/example-express.md#grown-up-level-4-a-request-it-cannot-learn); build the three-lesson comparison for an either/or request with the existing fitter | New interaction tier, filtered phone play and fingerdemo |
+| **Grown-up level 4 — A request it cannot learn** (built 2026-11-29, PR #2464) | [Defined 2026-11-29](../../definitions/example-express.md#grown-up-level-4-a-request-it-cannot-learn); build the three-lesson comparison for an either/or request with the existing fitter | New interaction tier, filtered phone play and fingerdemo |
 | **D4 — define Sorter Inspector** | One older case with informative test, explicit practice/fresh evaluation policy, contradiction and model-limit rules; choose range/destination | Docs links/diff |
 | **D5 — build one Inspector case** | Use the next free level; label contradiction and missing-sensor interactions separate sessions | New interaction tier, filtered to this mode; preserve existing levels |
 | **D6 — define Sample Safari** | Twelve-card case, scoped claims, complete consistent-population evaluator, free observation/Check distinction and help; compare Picture Graph ownership again | Docs links/diff; model review before probability or ecology claims |

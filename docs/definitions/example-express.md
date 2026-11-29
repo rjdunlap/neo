@@ -1,5 +1,7 @@
 # Example Express 1–3 (D1)
 
+**Built:** levels 1–4 (level 4 PR #2464, 2026-11-29); nothing is left to build in the packet that is defined. Level 4 is described under “Grown-up level 4: A request it cannot learn”; departures and build detail are in the [game page](../games/example-express.md#design-notes).
+
 Defined 2026-10-24 from the [data and AI literacy study](../deep-dives/subjects/data-ai-literacy.md#first-games-proposed-ladder-example-express), [recommendations](../deep-dives/subjects/RECOMMENDATIONS.md#data-and-ai-literacy-recommendations) and [October 23 decisions](../archive/DECISIONS-2026-10-23.md#decisions). Worker `01a171a1-fcdd-70b0-aeff-8baa24cddb58`, branch `codex/example-express-d1`, [PR #955](https://github.com/rjdunlap/neo/pull/955). **D1 packet. D2 school levels 1–2 are built in Tinker Lab** ([build note](../archive/COMPLETED-2026-10-09.md#example-express-levels-12-d2-2026-10-25)); **D3 school level 3 is built** (2026-11-18, [PR #1793](https://github.com/rjdunlap/neo/pull/1793)).
 
 Fun action: teach a toy parcel depot with pictured examples, pull Send to see its route, then change the examples to repair a surprising delivery. Learning purpose: distinguish the requested delivery policy, supplied labels, the rule fitted from those labels and its behavior on other parcels. Constructing sensors/gates belongs to Sorting Machine; guessing an unchanged hidden rule belongs to Critter Sort. This game earns its identity through changing training data and observing a refit.
