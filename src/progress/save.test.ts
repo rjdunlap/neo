@@ -709,6 +709,20 @@ describe('migrate', () => {
     expect(migrate(odd).creations.picture.current).toEqual({ kind: 'picture', stamps: [seaStamp] });
   });
 
+  it('keeps a mirrored Butterfly paper stamp through a backup and restore, and drops a damaged flip', () => {
+    const save = defaults();
+    const left = { kind: 'fish' as const, color: 'blue' as const, x: 0.2, y: 0.4, size: 1, turns: 0 };
+    const right = { ...left, x: 0.8, flip: true as const };
+    save.creations.picture.current = { kind: 'picture', stamps: [left, right] };
+    expect(migrate(JSON.parse(JSON.stringify(save)))).toEqual(save);
+    const odd = JSON.parse(JSON.stringify(save));
+    odd.creations.picture.current.stamps[1].flip = 'yes';
+    expect(migrate(odd).creations.picture.current).toEqual({
+      kind: 'picture',
+      stamps: [left, { ...left, x: 0.8 }],
+    });
+  });
+
   it('keeps a bounded finger painting through a backup and restore', () => {
     const save = defaults();
     save.creations.picture.current = {

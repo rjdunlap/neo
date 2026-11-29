@@ -399,6 +399,57 @@ export function createSuite({ page, log, ready, scene, tap, screenshot, launch, 
       assert.deepEqual(await score('stamp-studio'), [0, 0], 'a full row counts no miss and no hint');
       await page.setViewportSize({ width: 1024, height: 768 });
     }
+    if ((!only || only === 'stamps') && stampAt(15)) {
+      // Level 15, Butterfly paper (school): a fold down the middle; each press prints twice, mirrored, a press on the fold
+      // once, undo takes both copies, and the kept picture remembers which are mirrored.
+      await launch('stamp-studio', 15);
+      await page.evaluate(() => {
+        if (neo.scene.tip) kit.tapOn(neo.scene.tip, 0, 40);
+      });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(600);
+      await page.evaluate(async () => {
+        const g = neo.scene.game;
+        const tapPaper = async (fx, fy) => {
+          const p = g.paper.toGlobal({ x: 70 + fx * (g.width - 140), y: 70 + fy * (g.height - 140) });
+          kit.tap(p.x, p.y);
+          await kit.sleep(350);
+        };
+        await tapPaper(0.2, 0.3);
+        const [a, b] = g.stamps;
+        if (g.stamps.length !== 2 || !b.data.flip || Math.abs(a.data.x + b.data.x - 1) > 1e-6)
+          throw new Error(
+            `A press did not print a mirrored pair: ${JSON.stringify(g.stamps.map((s) => s.data))}`,
+          );
+        await tapPaper(0.51, 0.85);
+        if (g.stamps.length !== 3 || g.stamps[2].data.x !== 0.5)
+          throw new Error('A press on the fold did not print once');
+        // Round buttons ignore a second press within 400 ms.
+        kit.tapOn(g.undo);
+        await kit.sleep(500);
+        const afterOne = g.stamps.length;
+        kit.tapOn(g.undo);
+        await kit.sleep(500);
+        if (g.stamps.length !== 0)
+          throw new Error(`Undo did not take the pair: ${afterOne} then ${g.stamps.length}`);
+        // A small butterfly: a wing pair, a body on the fold, a lower pair in another color.
+        kit.tapOn(g.choices[g.activeKinds.indexOf('butterfly')]);
+        await kit.sleep(300);
+        await tapPaper(0.3, 0.35);
+        await tapPaper(0.5, 0.45);
+        kit.tapOn(g.colors[1]);
+        await kit.sleep(300);
+        kit.tapOn(g.choices[g.activeKinds.indexOf('flower')]);
+        await kit.sleep(300);
+        await tapPaper(0.25, 0.65);
+        if (g.stamps.length !== 5) throw new Error(`Expected five stamps, got ${g.stamps.length}`);
+      });
+      await screenshot('stamp-studio-15-portrait');
+      await page.evaluate(() => kit.tapOn(neo.scene.game.finish));
+      await finished('stamp-studio');
+      assert.deepEqual(await score('stamp-studio'), [0, 0], 'Butterfly paper counts no miss and no hint');
+      await page.setViewportSize({ width: 1024, height: 768 });
+    }
     if ((!only || only === 'stamps') && stampAt(7)) {
       // Level 7, Pat the paper (lap): eight quick pats are all kept and the eighth finishes the picture by itself.
       // The teal around the paper presses too, at the nearest place on it, and no star button or arrow is shown.

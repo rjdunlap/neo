@@ -74,6 +74,8 @@ export interface PictureStamp {
   y: number;
   size: number;
   turns: number;
+  /** Printed mirrored (Stamp Studio's Butterfly paper); absent on a stamp printed the usual way. */
+  flip?: true;
 }
 
 export interface StampPictureCreation {
@@ -185,7 +187,8 @@ function cleanStamp(raw: unknown): PictureStamp | null {
     typeof raw.size === 'number' && Number.isFinite(raw.size) ? Math.min(2, Math.max(0.5, raw.size)) : 1;
   const turns =
     typeof raw.turns === 'number' && Number.isFinite(raw.turns) ? ((Math.round(raw.turns) % 4) + 4) % 4 : 0;
-  return { kind, color, x, y, size, turns };
+  // Only a true `flip` is kept; anything else is a stamp printed the usual way.
+  return { kind, color, x, y, size, turns, ...(raw.flip === true ? { flip: true as const } : {}) };
 }
 
 function cleanMark(raw: unknown): PaintingMark | null {
