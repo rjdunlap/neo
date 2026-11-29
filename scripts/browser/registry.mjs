@@ -1619,10 +1619,11 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'waveribbon') await waveRibbonPlay();
   if (suite === 'all' || suite === 'sproutshuffle') await sproutShufflePlay();
   if (suite === 'all' || suite === 'wordglue') await wordGluePlay();
-  if (suite === 'all' || (suite === 'bondbeads' && !process.env.BOND_LEVELS)) await bondBeadsPlay();
-  if (suite === 'all' || (suite === 'bondbeads' && process.env.BOND_LEVELS !== '7'))
-    await bondBeadsNamedPlay();
-  if (suite === 'all' || (suite === 'bondbeads' && process.env.BOND_LEVELS !== '5-6'))
+  // BOND_LEVELS picks one part: 5-6, 7, or 8 (the grown-up level, inside bondBeadsPlay).
+  const bond = process.env.BOND_LEVELS;
+  if (suite === 'all' || (suite === 'bondbeads' && (!bond || bond === '8'))) await bondBeadsPlay();
+  if (suite === 'all' || (suite === 'bondbeads' && bond !== '7' && bond !== '8')) await bondBeadsNamedPlay();
+  if (suite === 'all' || (suite === 'bondbeads' && bond !== '5-6' && bond !== '8'))
     await bondBeadsRearrangePlay();
   if (suite === 'all' || suite === 'exampleexpress') await exampleExpressPlay();
   if (suite === 'all' || suite === 'relaywoods') await relayWoodsPlay();

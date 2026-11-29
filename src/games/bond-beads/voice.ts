@@ -43,4 +43,7 @@ export const VOICE = {
   ],
   'bondbeads.named.breakfirst': ['Every hand is held. Break a link to free some hands.'],
   'bondbeads.named.rearranged': ['The atoms rearranged. Nothing added, nothing lost!'],
+  'bondbeads8.instruct': [
+    'Bigger rearrangements! Break links, make new ones, and use every bead to build the ones on the card. Then tap Check.',
+  ],
 } satisfies Record<string, string[]>;

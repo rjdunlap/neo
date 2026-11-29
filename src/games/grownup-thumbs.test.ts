@@ -126,6 +126,7 @@ import { conservatorySetupFor } from './sprout-shuffle/logic';
 import { CELL as meadowCell, meadowLayout, targets as meadowTargets } from './meadow-pens/logic';
 import { shaftLayout as seaShaft } from './sea-lift/logic';
 import { MIXED_CARD, MIXED_PAD, mixedLayout } from './measuring-post/layout';
+import { BEAD_R as bondBeadR, beadLayout as bondLayout } from './bond-beads/layout';
 import { PICTURE as deskPicture, pictureLayout as deskPictures } from './memory-desk/logic';
 import { basketLayout as orchardBaskets } from './orchard-rows/logic';
 import {
@@ -173,6 +174,15 @@ const side = (r: { w: number; h: number }) => Math.min(r.w, r.h);
 const grown = (levels: Parameters<typeof levelsInOrder>[0]) => levelsInOrder(levels);
 
 const MEASURE: Record<string, () => Size[]> = {
+  'bond-beads': () => {
+    // Level 8: nine beads (their touch circle is the body's radius plus 14, at the bead scale), Check, Undo, Start again.
+    const l = bondLayout(v, 9, 3)!;
+    const bead = 2 * (bondBeadR * l.beadScale + 14);
+    return [
+      ...l.beads.map((): Size => ['bead', bead]),
+      ...[l.check!, l.undo, l.again].map((b): Size => ['button', side(b)]),
+    ];
+  },
   'measuring-post': () => {
     // Level 5: the three thing cards, the three difference pads, Help and Replay.
     const l = mixedLayout(v);
@@ -685,6 +695,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'sea-lift': { px: 55.9, what: 'landing' },
   'memory-desk': { px: 69.7, what: 'button' },
   'measuring-post': { px: 50.8, what: 'button' },
+  'bond-beads': { px: 56.9, what: 'button' },
   'orchard-rows': { px: 55.9, what: 'basket' },
   'paint-mixer': { px: 55.9, what: 'button' },
   'sprout-shuffle': { px: 65, what: 'close' },
