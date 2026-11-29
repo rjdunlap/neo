@@ -22,6 +22,8 @@ import {
   type Try,
 } from './logic';
 import { ANSWERS, BLOCKED5, GUESSES, POOL3, POOL4 } from './words';
+import { ANSWERS6 } from './words6';
+import { GUESSES6 } from './guesses6';
 
 const G: Mark = 'green';
 const Y: Mark = 'yellow';
@@ -32,7 +34,7 @@ const tried = (hidden: string, ...words: string[]): Try[] =>
 describe('the ladder', () => {
   it('school plays the picture levels and grown-up the five-letter level', () => {
     expect(rangeFor(LEVELS, 'school')).toEqual({ min: 1, max: 2 });
-    expect(rangeFor(LEVELS, 'grownup')).toEqual({ min: 3, max: 3 });
+    expect(rangeFor(LEVELS, 'grownup')).toEqual({ min: 3, max: 4 });
     expect(planFor(3).letters).toBe(5);
     expect(PLANS[1].letters).toBe(3);
   });
@@ -195,5 +197,24 @@ describe('the lists', () => {
   it('school pools are the built picture words', () => {
     expect(POOL3.every((w) => w.length === 3)).toBe(true);
     expect(POOL4.every((w) => w.length === 4)).toBe(true);
+  });
+});
+
+describe('Word Code level 4, six letters', () => {
+  it('has a plan of six free letters drawn from the six-letter answers', () => {
+    expect(planFor(4)).toMatchObject({ picture: false, letters: 6, pool: ANSWERS6 });
+  });
+  it('has about three hundred everyday answers, all on the guess list, none repeated', () => {
+    expect(ANSWERS6.length).toBeGreaterThanOrEqual(280);
+    expect(new Set(ANSWERS6).size).toBe(ANSWERS6.length);
+    for (const a of ANSWERS6) {
+      expect(a, a).toMatch(/^[A-Z]{6}$/);
+      expect(GUESSES6.has(a), a).toBe(true);
+    }
+    expect(GUESSES6.size).toBeGreaterThan(20000);
+    for (const w of ['FUCKED', 'SHITTY', 'RAPIST']) expect(GUESSES6.has(w), w).toBe(false);
+  });
+  it('the reference solver reaches every six-letter answer within the bound', () => {
+    expect(ANSWERS6.filter((a) => solverTries(a, ANSWERS6) > SOLVER_BOUND)).toEqual([]);
   });
 });

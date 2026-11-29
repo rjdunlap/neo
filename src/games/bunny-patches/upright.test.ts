@@ -21,22 +21,26 @@ function targets(view: ReturnType<typeof computeView>, level: number) {
 }
 
 describe.each(Object.entries(views))('Bunny Patches upright on %s', (_, view) => {
-  it.each([1, 2, 3])('fits level %i with squares of 100 units or more', (level) => {
-    const { t, cell, first, n, hint } = targets(view, level);
-    expect(uprightProblems(view, t)).toEqual([]);
-    expect(cell).toBeGreaterThanOrEqual(100);
-    const caption = captionPlace(view, true);
-    if (caption.mode === 'bubble' && caption.band) {
-      expect(first.y + (n - 0.5) * cell).toBeLessThan(caption.band.y);
-      expect(hint.y - BUTTON.h / 2).toBeGreaterThan(caption.band.y + caption.band.h);
-    }
-  });
+  it.each([1, 2, 3, 4])(
+    'fits level %i with squares of 100 units or more (level 4, grown-up: 64)',
+    (level) => {
+      const { t, cell, first, n, hint } = targets(view, level);
+      const floor = level === 4 ? 64 : 100;
+      expect(uprightProblems(view, t, floor)).toEqual([]);
+      expect(cell).toBeGreaterThanOrEqual(floor);
+      const caption = captionPlace(view, true);
+      if (caption.mode === 'bubble' && caption.band) {
+        expect(first.y + (n - 0.5) * cell).toBeLessThan(caption.band.y);
+        expect(hint.y - BUTTON.h / 2).toBeGreaterThan(caption.band.y + caption.band.h);
+      }
+    },
+  );
 });
 
 describe('Bunny Patches sideways', () => {
-  it.each([1, 2, 3])('fits level %i', (level) => {
+  it.each([1, 2, 3, 4])('fits level %i', (level) => {
     const { t, cell, first, n } = targets(sideways, level);
-    expect(cell).toBeGreaterThanOrEqual(100);
+    expect(cell).toBeGreaterThanOrEqual(level === 4 ? 64 : 100);
     expect(first.x - cell / 2).toBeGreaterThan(115);
     expect(first.y - cell / 2).toBeGreaterThan(70);
     expect(first.y + (n - 0.5) * cell).toBeLessThanOrEqual(sideways.h);

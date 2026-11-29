@@ -94,8 +94,9 @@ export function wordLayout(
       hint: buttons[2],
     };
   }
-  const tile = 88;
-  const pitch = 96;
+  // Six letters (level 4) step a little closer so the row clears the hint button upright; tiles stay above 64.
+  const tile = n >= 6 ? 80 : 88;
+  const pitch = n >= 6 ? 88 : 96;
   const cx = v.w / 2;
   const keyBottom = upright ? v.h - 176 : v.h - 16;
   const keyW = 96;

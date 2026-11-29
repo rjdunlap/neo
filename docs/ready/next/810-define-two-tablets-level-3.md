@@ -1,0 +1,1 @@
+**Define Two Tablets level 3** (docs only): grown-ups have two levels. One complete rung with new signs and words, its own enumeration test of every deal, and how hints lead back to the evidence. [Definition](../../definitions/two-tablets.md), [game page](../../games/two-tablets.md).

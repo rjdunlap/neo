@@ -1,11 +1,11 @@
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
 
-/** Pre-K plays level 1; school 2 then 3; grown-up 3. */
+/** Pre-K plays level 1; school 2 then 3; grown-up 3 then 4. */
 export const LEVELS: BandLevels = {
   prek: { min: 1, max: 1 },
   school: { min: 2, max: 3 },
-  grownup: { min: 3, max: 3 },
+  grownup: { min: 3, max: 4 },
 };
 
 export const describeLevel = (level: number) =>
@@ -13,9 +13,11 @@ export const describeLevel = (level: number) =>
     ? 'A bunny for every patch: 4×4 meadow, one bunny already sitting, reach shown'
     : level === 2
       ? 'Rule it out: 5×5 meadow, reach shown'
-      : 'Where is it forced?: 6×6 meadow, paw marks, reach lamp off until she turns it on';
+      : level === 3
+        ? 'Where is it forced?: 6×6 meadow, paw marks, reach lamp off until she turns it on'
+        : 'The big meadow: 7×7, seven patches, paw marks, reach lamp off';
 
-export const sizeOf = (level: number) => (level <= 1 ? 4 : level === 2 ? 5 : 6);
+export const sizeOf = (level: number) => (level <= 1 ? 4 : level === 2 ? 5 : level === 3 ? 6 : 7);
 
 export interface Board {
   n: number;
@@ -209,9 +211,130 @@ const FALLBACK: Record<number, Board> = {
   },
 };
 export const fallbackBoard = (level: number): Board => {
+  if (level >= 4) return bigMeadow(0);
   const b = FALLBACK[Math.min(3, Math.max(1, level))];
   return { ...b, patch: [...b.patch], solution: [...b.solution] };
 };
+
+/**
+ * Level 4's meadows: 24 audited 7×7 boards (found by a seeded search of `attempt(4)`, about one in 50,000 tries, too slow
+ * for a phone), each with one answer and finished by the rule solver. A round picks one and turns or mirrors it (8 ways).
+ */
+export const BIG_MEADOWS: readonly { rows: readonly string[]; solution: readonly number[] }[] = [
+  {
+    rows: ['AAAADDG', 'BBAADDG', 'CCCAADG', 'ECAADDG', 'EEADDDG', 'EEFFFGG', 'EEFFGGG'],
+    solution: [3, 0, 2, 5, 1, 4, 6],
+  },
+  {
+    rows: ['BBAAACC', 'BBBBCCC', 'BBBBCCC', 'BDDEECC', 'DDFEEEC', 'DDFGGEE', 'DDGGGEE'],
+    solution: [3, 0, 6, 1, 5, 2, 4],
+  },
+  {
+    rows: ['DCCCAAA', 'DCCCCBB', 'DDECCFF', 'DDEEEFF', 'DDEEEFF', 'GGGGEFF', 'GGGGGFF'],
+    solution: [4, 6, 3, 0, 2, 5, 1],
+  },
+  {
+    rows: ['CCCAABB', 'CCCAAAB', 'CCCCABB', 'DDDBBBB', 'DDDBBEE', 'FFFEEEE', 'GGFFEEE'],
+    solution: [4, 6, 3, 1, 5, 2, 0],
+  },
+  {
+    rows: ['AAABCCC', 'AAABBCC', 'ADDDCCC', 'ADDDCCC', 'DDFEEEC', 'GGFEEEE', 'GGGEEEE'],
+    solution: [1, 4, 6, 3, 5, 2, 0],
+  },
+  {
+    rows: ['CBBAAAA', 'CBBBBAA', 'CCCBBBA', 'DDCBBBE', 'DDDEEEE', 'FFFFEEE', 'GGFFEEE'],
+    solution: [6, 4, 2, 0, 5, 3, 1],
+  },
+  {
+    rows: ['AACCBBB', 'AACEBBB', 'CCCEBBB', 'CCCEDDD', 'FCEEEDD', 'FCEEDDD', 'GGGGDDD'],
+    solution: [1, 5, 2, 6, 4, 0, 3],
+  },
+  {
+    rows: ['DBBBBAA', 'DBBBBCC', 'DDBBEEC', 'DDBBEEE', 'DDFEEEE', 'FDFEEGG', 'FFFEGGG'],
+    solution: [5, 2, 6, 1, 3, 0, 4],
+  },
+  {
+    rows: ['BBBBAAA', 'BBBBAAA', 'BBBBAAC', 'DDEEACC', 'DFEEECC', 'DFFEECC', 'GGFEEEC'],
+    solution: [5, 3, 6, 1, 4, 2, 0],
+  },
+  {
+    rows: ['BAAACEE', 'BCCCCEE', 'CCCCDDE', 'CDDDDDE', 'CFFGGGE', 'FFFFGGG', 'FFFFGGG'],
+    solution: [3, 0, 2, 4, 6, 1, 5],
+  },
+  {
+    rows: ['DDDAAAB', 'DDDACBB', 'DDDDCCE', 'DGEEEEE', 'GGEEEFF', 'GGGGEFF', 'GGGGFFF'],
+    solution: [3, 6, 4, 0, 2, 5, 1],
+  },
+  {
+    rows: ['BAAAAAA', 'BBAAAAA', 'BBDCCCA', 'BBDDCCC', 'DDDDECC', 'FDDGECC', 'FDGGGCC'],
+    solution: [6, 1, 5, 2, 4, 0, 3],
+  },
+  {
+    rows: ['BBBBBAA', 'BBBBDAC', 'BEBBDDC', 'FEEEDDD', 'FFEEGGG', 'FFEEGGG', 'FFEGGGG'],
+    solution: [5, 1, 6, 4, 2, 0, 3],
+  },
+  {
+    rows: ['BBACEDD', 'BBACEDD', 'CCCCEDD', 'EEEEEDD', 'FFFEEGG', 'FFFGGGG', 'FFFFGGG'],
+    solution: [2, 0, 3, 6, 4, 1, 5],
+  },
+  {
+    rows: ['AAAABBB', 'AAABBBB', 'ACAAABB', 'CCCDBBB', 'CCCDFEE', 'DDDDFEE', 'DDGGGEE'],
+    solution: [0, 5, 1, 3, 6, 4, 2],
+  },
+  {
+    rows: ['BBBBAAC', 'DDBBBBC', 'DDBBBBC', 'FDDDDDE', 'FFDDGEE', 'FFFDGEE', 'FFFGGEE'],
+    solution: [4, 2, 6, 1, 5, 0, 3],
+  },
+  {
+    rows: ['AAABBCC', 'AABBBCC', 'AADBECC', 'ADDDECC', 'DDDEECC', 'EEEEGFF', 'EEEEGGF'],
+    solution: [0, 2, 5, 1, 3, 6, 4],
+  },
+  {
+    rows: ['AAAABBB', 'ACCBBBE', 'ACCCDDE', 'AACCDDE', 'AFFFFGE', 'AFFFFGG', 'AFFFFGG'],
+    solution: [0, 3, 1, 4, 6, 2, 5],
+  },
+  {
+    rows: ['BBAAAAA', 'CBBDAAA', 'CCDDDDD', 'EEDDGGG', 'EEDFGGG', 'EEFFFGG', 'EFFFGGG'],
+    solution: [5, 2, 0, 3, 1, 4, 6],
+  },
+  {
+    rows: ['BBBDDAA', 'BBBDDDC', 'BBBDDCC', 'FFEDDDD', 'FFEEEEE', 'FFFEGEE', 'FFFGGGG'],
+    solution: [5, 1, 6, 4, 2, 0, 3],
+  },
+  {
+    rows: ['CAAAAAA', 'CAAAAAB', 'CCCCBBB', 'DECCBBB', 'DEECBFF', 'DGFFFFF', 'GGFFFFF'],
+    solution: [4, 6, 3, 0, 2, 5, 1],
+  },
+  {
+    rows: ['AAAABBB', 'DAAABBB', 'DDCCCBB', 'DDDCCCB', 'EDDCCFF', 'EDDCCFF', 'GGDCCFF'],
+    solution: [3, 6, 4, 2, 0, 5, 1],
+  },
+  {
+    rows: ['BBBBAAC', 'BBBBBCC', 'BBEBDCC', 'EEEDDDC', 'EEFFFDD', 'EEFFGDD', 'EEEFGDD'],
+    solution: [5, 1, 6, 3, 0, 2, 4],
+  },
+  {
+    rows: ['BBBBCAA', 'BBBCCCC', 'EEDDDCD', 'EEDDDDD', 'EEEFFFF', 'GEEFFFF', 'GEEFFFF'],
+    solution: [6, 2, 5, 3, 1, 4, 0],
+  },
+];
+
+/** Meadow `pick` of the 192: board `pick >> 3`, turned by its low three bits (transpose, mirror, flip). */
+export function bigMeadow(pick: number): Board {
+  const m = BIG_MEADOWS[Math.floor(pick / 8) % BIG_MEADOWS.length];
+  const n = m.rows.length;
+  let grid = m.rows.map((row, r) =>
+    [...row].map((ch, c) => ({ p: ch.charCodeAt(0) - 65, bunny: m.solution[r] === c })),
+  );
+  if (pick & 1) grid = grid[0].map((_, c) => grid.map((row) => row[c]));
+  if (pick & 2) grid = grid.map((row) => [...row].reverse());
+  if (pick & 4) grid = [...grid].reverse();
+  return {
+    n,
+    patch: grid.flat().map((cell) => cell.p),
+    solution: grid.map((row) => row.findIndex((cell) => cell.bunny)),
+  };
+}
 
 /** A seeded meadow: one bunny per row and column, none touching, patches grown from them. */
 export function attempt(level: number, rng: Rng, gate = true): Board | null {
@@ -269,6 +392,7 @@ export function attempt(level: number, rng: Rng, gate = true): Board | null {
 
 /** The round's meadow, drawn from `rng`; a bounded search, then the audited board. */
 export function makeBoard(level: number, rng: Rng): Board {
+  if (level >= 4) return bigMeadow(rng.int(0, BIG_MEADOWS.length * 8 - 1));
   for (let i = 0; i < 12000; i++) {
     const b = attempt(level, rng);
     if (b) return b;
