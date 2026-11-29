@@ -21,15 +21,18 @@ export const HOW_TO: GameHowTo = {
       to: 3,
       text: "Put a hat on both friends, tap each friend's star to hear them alone, then hear them together and tap the green check.",
     },
-    { from: 4, to: 4, text: 'Tap a part, then tap friends to put their hats on or take them off.' },
+    { from: 4, text: 'Tap a part, then tap friends to put their hats on or take them off.' },
     {
       from: 4,
       to: 4,
       text: 'Make the song start with the tune alone and end with everybody; the middle is up to you.',
     },
     {
+      from: 5,
+      text: 'Four parts: the drum alone first, the tune alone third. Part two is yours, and part four must play it again.',
+    },
+    {
       from: 4,
-      to: 4,
       text: 'Tap Play to hear the whole song, Undo to go back a step, then the green check.',
     },
   ],
@@ -50,6 +53,10 @@ export const HOW_TO: GameHowTo = {
       from: 4,
       to: 4,
       text: 'This level asks her to shape when parts come in; finishing with the glow is not evidence she arranges on her own.',
+    },
+    {
+      from: 5,
+      text: 'Seven songs fit, one for each chorus. A check that does not fit counts as a miss; the pet says which part is wrong, and after two the part and friend to change glow.',
     },
     {
       text: 'Moving up a level here means she is ready for the next thing to try, not that she can tell parts apart.',

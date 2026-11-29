@@ -1,6 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
-import { BOARDS, EMPTY, JOBS, ROWS, boardFor, check, hintFor, place, solutions, type Draft } from './logic';
+import {
+  BOARDS,
+  EMPTY,
+  JOBS,
+  LEVELS,
+  ROWS,
+  boardFor,
+  check,
+  describeLevel,
+  emptyFor,
+  falling,
+  hintFor,
+  jobsOf,
+  place,
+  rowsOf,
+  solutions,
+  type Draft,
+  type Row,
+} from './logic';
 
 const values = [null, ...ROWS] as const;
 const drafts: Draft[] = values.flatMap((r) =>
@@ -72,5 +90,82 @@ describe('Tide Tables rules', () => {
       expect(check(board, current).kind).toBe('ready');
       expect(hintFor(plans, current)).toBeNull();
     }
+  });
+
+  describe('level 3, the falling tide', () => {
+    const level3 = BOARDS[2];
+    /** Every draft that puts the four jobs in different rows (or none), 1,045 of them on six rows. */
+    const drafts3: Draft[] = (() => {
+      const out: Draft[] = [];
+      const walk = (draft: (Row | null)[]) => {
+        if (draft.length === 4) return void out.push(draft);
+        walk([...draft, null]);
+        for (const row of rowsOf(level3[0])) if (!draft.includes(row)) walk([...draft, row]);
+      };
+      walk([]);
+      return out;
+    })();
+
+    it('is grown-up level 3 with its own description and four jobs on six rows', () => {
+      expect(LEVELS.grownup).toEqual({ min: 1, max: 3 });
+      expect(describeLevel(3)).toMatch(/falling tide/i);
+      for (const board of level3) {
+        expect(board.heights).toHaveLength(6);
+        expect(board.times).toHaveLength(6);
+        expect(jobsOf(board)).toEqual([0, 1, 2, 3]);
+        expect(emptyFor(board)).toEqual([null, null, null, null]);
+      }
+      const seen = new Set(Array.from({ length: 60 }, (_, i) => boardFor(3, new Rng(i + 1))));
+      expect(seen).toEqual(new Set(level3));
+    });
+
+    it('reads a falling tide only against the row before, never on the first row', () => {
+      const [a] = level3;
+      expect(rowsOf(a).filter((row) => falling(a, row))).toEqual([3, 4]);
+      expect(falling(a, 0)).toBe(false);
+      expect(rowsOf(level3[2]).filter((row) => falling(level3[2], row))).toEqual([1, 2, 5]);
+    });
+
+    it('checks the sketch, the boat, the shell walk, then the picnic between the boat and the shells', () => {
+      const [a] = level3;
+      expect(check(a, [4, 1, 2, null])).toEqual({ kind: 'missing', job: 3 });
+      expect(check(a, [0, 1, 2, 3])).toEqual({ kind: 'sketch', row: 0 });
+      expect(check(a, [4, 3, 2, 5])).toEqual({ kind: 'boat', row: 3 });
+      expect(check(a, [4, 1, 2, 5])).toEqual({ kind: 'shells', row: 5 });
+      expect(check(a, [4, 1, 2, 0])).toEqual({ kind: 'shells', row: 0 });
+      expect(check(a, [4, 2, 0, 3])).toEqual({ kind: 'after', row: 2 });
+      expect(check(a, [4, 1, 5, 3])).toEqual({ kind: 'until', row: 3 });
+      expect(check(a, [4, 1, 2, 3])).toEqual({ kind: 'ready', plan: [4, 1, 2, 3] });
+    });
+
+    it('has a known set of fitting plans on each board, and the tempting highest-tide boat fails on the first', () => {
+      expect(solutions(level3[0])).toEqual([[4, 1, 2, 3]]);
+      expect(solutions(level3[1])).toEqual([[0, 2, 3, 4]]);
+      expect(solutions(level3[2])).toEqual([
+        [2, 0, 1, 5],
+        [2, 0, 3, 5],
+        [2, 0, 4, 5],
+      ]);
+      // On board A the highest water (row 2) floats the boat but leaves no picnic time before the shells.
+      expect(solutions(level3[0]).some((plan) => plan[1] === 2)).toBe(false);
+    });
+
+    it.each(level3.map((board, i) => ({ board, i })))(
+      'reaches a fitting plan from every one of the 1,045 drafts by following hints on board $i',
+      ({ board }) => {
+        expect(drafts3).toHaveLength(1045);
+        const plans = solutions(board);
+        for (const draft of drafts3) {
+          let current = draft;
+          for (let step = 0; step < 4; step++) {
+            const hint = hintFor(plans, current);
+            if (!hint) break;
+            current = place(current, hint.job, hint.row);
+          }
+          expect(check(board, current).kind).toBe('ready');
+          expect(hintFor(plans, current)).toBeNull();
+        }
+      },
+    );
   });
 });

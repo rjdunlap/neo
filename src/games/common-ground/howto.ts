@@ -6,7 +6,12 @@ export const HOW_TO: GameHowTo = {
     { to: 2, text: 'Listen to the two request bubbles; tap a bubble to hear them again.' },
     {
       from: 3,
+      to: 3,
       text: 'Listen to the two friends; tap a card to hear one again. The solid row is a need, the star row is a wish.',
+    },
+    {
+      from: 4,
+      text: 'Listen to the three friends; tap a card to hear one again. The top row is a need, the star row is a wish.',
     },
     {
       to: 2,
@@ -14,12 +19,22 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 3,
+      to: 3,
       text: 'Drag the easel to the top row by the window, and the drum to a spot that is not right next to the easel.',
+    },
+    {
+      from: 4,
+      text: 'Easel by the window, drums not next to the easel, the chair not next to the drums, and a clear path of empty squares from the door to the window.',
     },
     { to: 2, text: 'Add the plant anywhere if you like. It is just an extra.' },
     {
       from: 3,
+      to: 3,
       text: 'Press Visit. Then keep the plan, or try another. Both friends cannot always get their wish.',
+    },
+    {
+      from: 4,
+      text: 'Press Visit. Then keep the plan, or try another. Two wishes can be kept together, never all three.',
     },
     { to: 1, text: 'Press Visit to let the friend in.' },
     {
@@ -29,6 +44,10 @@ export const HOW_TO: GameHowTo = {
     },
   ],
   finish: [
+    {
+      from: 4,
+      text: 'Press Keep this plan once every need is kept. A round gives one sticker, whichever wishes the plan serves.',
+    },
     {
       from: 3,
       text: 'Press Keep this plan once both needs are kept. A round gives one sticker, whichever wish the plan serves.',

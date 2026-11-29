@@ -1,0 +1,5 @@
+# 2026-11-29 — Common Ground level 4, three residents
+
+**Changed:** Common Ground level 4 (grown-up, `{3,4}`): three residents on a 3 × 3 floor, four needs (window, drums apart from the drawing, quiet reading, a walkway from the doorway), three wishes of which any two fit; `check4`, `walkway`, `served4`, `hintAction4`, `pickVisit4`; the new `Round4` scene, `roomLayout4`, chair, lamp and poster art and the level 4 voice lines.
+**Ran:** `npm run typecheck`; `logic4.test.ts` (all 504 placements judged against plain rules: 33 accepted, one clash; served wishes 19 none, 7, 1, 3 single and one of each pair; hints reach an accepted plan from all 748 partly placed rooms) and `layout4.test.ts` (64-unit floor, no overlaps, clear of the caption band at every upright view and sideways); `COMMON_LEVELS=4 BROWSER_SUITE=commonground` (portrait 768 × 1024: a window miss, the clash not counted a miss, Help, an accepted plan, Try another, Keep; both screenshots looked at); `FINGER_ONLY=common-ground FINGER_LEVELS=4 FINGER_BAND=grownup BROWSER_SUITE=fingerdemo`.
+**Not run:** `npm run build`; levels 1–3 of the browser suite (their scene is unchanged; rule tests cover them).

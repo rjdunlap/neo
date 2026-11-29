@@ -1,0 +1,5 @@
+# 2026-11-29 — Hat Band level 5, song form
+
+**Changed:** Hat Band level 5 (grown-up, `{4,5}`): four parts, the drum alone first, the tune alone third, part four the same as her part two; `FORMS`, `formFor`, clause targets that can name another part; the song scene, brief and part strip sized from the form; `songLayout(view, parts)`.
+**Ran:** `npm run typecheck`; Hat Band rule tests (all 4,096 songs judged, exactly seven fit, every named clause really false with earlier ones true, repair from every song lowers the distance by one and never touches a set chorus, four parts play through, the ghost finger reaches an accepted Check) and layout tests for four parts at every upright view and sideways; `upright-batch-2` and `grownup-thumbs` at four parts; `HAT_LEVELS=5 BROWSER_SUITE=hatband` (portrait 768 × 1024: a chorus that did not come back, the hint on part four, Play, the accepted Check and one sticker; screenshot looked at); `FINGER_ONLY=hat-band FINGER_LEVELS=5 BROWSER_SUITE=fingerdemo`.
+**Not run:** `npm run build`; levels 1–4 of the browser suite (unchanged scene code paths at those levels; rule tests cover level 4).

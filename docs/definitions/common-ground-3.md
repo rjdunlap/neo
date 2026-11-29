@@ -1,5 +1,7 @@
 # Common Ground, level 3: Two residents (definition)
 
+Level 4, *Three residents* (grown-up), has [its own definition](common-ground-4.md).
+
 Defined 2026-11-26 as slice **4** of the [social-emotional study](../deep-dives/subjects/social-emotional.md#build-slices-in-order): the study's [older-family case](../deep-dives/subjects/social-emotional.md#common-ground-first-older-family-case) written as the next level of [`common-ground`](common-ground.md), after [level 2](common-ground-2.md). Docs only: no code, ID, voice line, art or save field exists yet. Levels 1 and 2 are unchanged and every number below is separate from theirs.
 
 **Fun action and purpose:** two friends share a small room and each has said what they will do in it. One draws and needs the window; one plays drums. She drags a drawing easel and a drum onto the same 2×3 floor and presses *Visit*, and both friends start their activity. Each friend also has one *wish* (a nice extra, not a need). The learning purpose is **sharing one space between two people with different wants**: tell a *need* from a *wish*, keep both needs, see which wish a plan serves, and notice that the two wishes cannot both be kept in this room, so either choice is fair. Nobody is more deserving; the game never ranks a wish, scores a plan or asks whose turn it is to give way.

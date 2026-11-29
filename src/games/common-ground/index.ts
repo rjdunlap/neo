@@ -24,6 +24,7 @@ import {
 } from './art';
 import { cellAt, roomLayout } from './layout';
 import { Round3 } from './round3';
+import { Round4 } from './round4';
 import {
   LEVELS,
   PIECES,
@@ -416,5 +417,5 @@ export const game: GameModule = {
   offScreen: 'Arrange real cushions and a basket for a toy visitor who asks for two things.',
   hubIcon: () => new WigglyIcon(roomSticker(7)),
   sticker: (seed) => roomSticker(seed),
-  create: (ctx) => (ctx.level >= 3 ? new Round3(ctx) : new Round(ctx)),
+  create: (ctx) => (ctx.level >= 4 ? new Round4(ctx) : ctx.level >= 3 ? new Round3(ctx) : new Round(ctx)),
 };
