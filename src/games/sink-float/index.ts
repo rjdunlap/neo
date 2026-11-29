@@ -5,7 +5,7 @@ import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { drawTank, thingArt } from './art';
 import { rangeFor } from '../../progress/difficulty';
-import { HOLD_LEVEL, SINK_LESSONS, SINK_LEVELS, sinkPlan, UPRIGHT_LEVELS, type Thing } from './logic';
+import { HOLD_LEVEL, SINK_LESSONS, SINK_LEVELS, sinkPlan, type Thing } from './logic';
 import { lazyCreate } from '../lazy';
 
 function tankArt(seed = 1): Container {
@@ -33,7 +33,7 @@ export const sinkFloat: GameModule = {
   challenge: 'noticing',
   skills: ['science', 'prediction', 'sorting'],
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
-  uprightLevels: UPRIGHT_LEVELS,
+  upright: true,
   levels: (b) => rangeFor(SINK_LEVELS, b),
   entryLevels: [HOLD_LEVEL],
   describeLevel: (l) => sinkPlan(l).name,

@@ -5,7 +5,7 @@ import { puffs } from '../../art/shapes';
 import { sfx } from '../../audio/sfx';
 import { draggable, type DragHandle } from '../../engine/drag';
 import { ease } from '../../engine/tween';
-import type { View } from '../../engine/view';
+import { UPRIGHT_W, type View } from '../../engine/view';
 import { RoundButton } from '../../ui/buttons';
 import { arrowIcon } from '../../ui/icons';
 import { SecondShow } from './second-show';
@@ -52,6 +52,17 @@ import {
   type TricksPlan,
 } from './logic';
 import { line, leafArt, sockArt, plankArt } from './common';
+import {
+  BRIDGE_Y,
+  FIRST_CENTER,
+  firstShowOrigin,
+  leafHome,
+  plankHome,
+  RAIN_GROUND,
+  riverBanks,
+  sockHome,
+  SOCK_GROUND,
+} from './first-layout';
 
 /** The sock monster: a fuzzy ball with a big grin, in the round's colour. */
 function monsterArt(color: ColorName): Container {
@@ -220,6 +231,7 @@ class QuickTricks implements Game {
   springing = false;
   beetle: Container | null = null;
 
+  private readonly board = new Container();
   readonly layer = new Container();
   readonly next: RoundButton;
   private readonly back = new Graphics();
@@ -246,7 +258,9 @@ class QuickTricks implements Game {
     // Drawings over the scene must not catch touches meant for what is under them (a hint glow sits on the answer).
     for (const g of [this.rain, this.glow, this.bridge]) g.eventMode = 'none';
     // The bridge is drawn under the scene (so the beetle walks on it) and lives as long as the game.
-    ctx.stage.addChild(this.back, this.bridge, this.layer, this.rain, this.glow, this.next);
+    this.board.addChild(this.back, this.bridge, this.layer, this.rain, this.glow);
+    ctx.stage.addChild(this.board, this.next);
+    this.resize(ctx.view);
   }
 
   get trick(): Trick | 'finale' {
@@ -255,11 +269,13 @@ class QuickTricks implements Game {
 
   /** The middle of the stage, where friends stand. */
   private get cx() {
-    return this.view.w * 0.36;
+    return FIRST_CENTER;
   }
 
   private get groundY() {
-    return this.view.h - 110;
+    if (this.trick === 'umbrella') return RAIN_GROUND;
+    if (this.trick === 'socks') return SOCK_GROUND;
+    return 645;
   }
 
   start() {
@@ -268,6 +284,7 @@ class QuickTricks implements Game {
 
   resize(v: View) {
     this.view = v;
+    this.board.position.copyFrom(firstShowOrigin(v));
     this.next.position.set(v.w - 100, v.h - 100);
     this.drawBack();
   }
@@ -276,10 +293,13 @@ class QuickTricks implements Game {
     const v = this.view;
     const g = this.back.clear();
     const t = this.trick;
+    const x0 = -this.board.x;
+    const y0 = -this.board.y;
+    const bottom = y0 + v.h;
     if (t === 'umbrella') {
-      g.rect(0, 0, v.w, v.h)
+      g.rect(x0, y0, v.w, v.h)
         .fill(0xc9d9e8)
-        .rect(0, this.groundY, v.w, v.h - this.groundY)
+        .rect(x0, this.groundY, v.w, bottom - this.groundY)
         .fill(swatch.green.light);
       const c = this.cx;
       // Three friends stand wider: the cloud stretches over all of them.
@@ -298,42 +318,46 @@ class QuickTricks implements Game {
         0x9fb1c2,
       );
     } else if (t === 'socks') {
-      g.rect(0, 0, v.w, v.h)
+      g.rect(x0, y0, v.w, v.h)
         .fill(0xfff1d6)
-        .rect(0, this.groundY, v.w, v.h - this.groundY)
+        .rect(x0, this.groundY, v.w, bottom - this.groundY)
         .fill(wood.light);
-      g.moveTo(v.w * 0.52, 150)
-        .quadraticCurveTo(v.w * 0.76, 190, v.w - 40, 150)
+      g.moveTo(90, 228)
+        .quadraticCurveTo(UPRIGHT_W / 2, 284, UPRIGHT_W - 90, 228)
         .stroke(line(0x9c8a7a, 4));
     } else if (t === 'bridge') {
       const bankY = this.bankY;
       const [l, r] = this.banks;
-      g.rect(0, 0, v.w, v.h)
+      g.rect(x0, y0, v.w, v.h)
         .fill(0xbfe6ff)
-        .rect(0, bankY + 40, v.w, v.h)
+        .rect(x0, bankY + 40, v.w, bottom - bankY - 40)
         .fill(swatch.blue.fill);
-      g.roundRect(-20, bankY, l + 20, v.h - bankY + 20, 20)
+      g.roundRect(x0 - 20, bankY, l - x0 + 20, bottom - bankY + 20, 20)
         .fill(swatch.green.fill)
         .stroke(line(swatch.green.line));
-      g.roundRect(r, bankY, v.w - r + 20, v.h - bankY + 20, 20)
+      g.roundRect(r, bankY, x0 + v.w - r + 20, bottom - bankY + 20, 20)
         .fill(swatch.green.fill)
         .stroke(line(swatch.green.line));
       // Two at once: a little island splits the river into a narrow and a wide gap.
       if (this.plan.bridge === 'two')
-        g.roundRect(this.gap(0)[1], bankY, ISLAND, v.h * 0.2, 20)
+        g.roundRect(this.gap(0)[1], bankY, ISLAND, 154, 20)
           .fill(swatch.green.fill)
           .stroke(line(swatch.green.line));
+    } else {
+      g.rect(x0, y0, v.w, v.h)
+        .fill(0xffe3f1)
+        .rect(x0, this.groundY, v.w, bottom - this.groundY)
+        .fill(swatch.green.light);
     }
   }
 
   private get bankY() {
-    return this.view.h * 0.56;
+    return BRIDGE_Y;
   }
 
   /** The near and far edges of the river (with two gaps, the island between them). */
   private get banks(): [number, number] {
-    if (this.plan.bridge === 'two') return [this.cx - 220, this.cx - 220 + GAPS[0] + ISLAND + GAPS[1]];
-    return [this.cx - GAP / 2, this.cx + GAP / 2];
+    return riverBanks(this.plan.bridge === 'two');
   }
 
   /** Two at once: the near and far edges of gap g (0 the narrow one, 1 the wide one). */
@@ -431,7 +455,9 @@ class QuickTricks implements Game {
         sfx.tick();
         onPick?.();
       },
-      onDrop,
+      onDrop: (x, y) => !item.drag.tapped && onDrop(x, y),
+      // Returning a leaf to the tray is not an attempt to shelter a friend.
+      onCancel: () => {},
     });
     this.layer.addChild(node);
     this.items.push(item);
@@ -452,14 +478,13 @@ class QuickTricks implements Game {
     });
     const flower = umbrellaFlower();
     flower.label = 'flower';
-    flower.position.set(this.cx + ({ 1: 190, 2: 290, 3: 370 } as const)[this.plan.friends], this.groundY);
+    flower.position.set(this.cx + ({ 1: 190, 2: 280, 3: 340 } as const)[this.plan.friends], this.groundY);
     this.layer.addChild(flower);
     const leaves = leavesFor(this.plan);
     this.up = leaves.map(() => null);
     leaves.forEach((leaf, i) => {
-      // Leaves wait on the right, out of the rain.
-      const x = this.view.w - 40 - leaf.width / 2;
-      const y = 300 + i * 140;
+      // Leaves wait on the shelf below the friends, out of the rain.
+      const { x, y } = leafHome(i);
       const node = new Container();
       node.addChild(leafArt(leaf.width));
       // Two at once: a leaf already up can be lifted down again (revision is free).
@@ -629,7 +654,7 @@ class QuickTricks implements Game {
     this.heldTwo = two ? [...two.held] : [];
     this.paired = this.heldTwo.map(() => false);
     const m = monsterArt(this.cast.monster);
-    m.position.set(this.cx - 40, this.groundY);
+    m.position.set(UPRIGHT_W / 2, this.groundY);
     // The lost sock in one hand (two at once: one in each hand).
     (two ? two.held : [this.held]).forEach((sock, k) => {
       const holding = sockArt(sock, 1.6);
@@ -640,23 +665,15 @@ class QuickTricks implements Game {
     });
     this.layer.addChild(m);
     this.monster = m;
-    const v = this.view;
-    // Up to four socks in a row; five go in two rows (three over two) so each stays easy to grab.
-    const rows = choices.length > 4 ? [choices.slice(0, 3), choices.slice(3)] : [choices];
-    const across = rows[0].length;
-    const spots = rows.flatMap((row, r) =>
-      row.map((_, i) => ({
-        x: v.w * 0.56 + ((i + 0.5 + (r === 1 ? 0.5 : 0)) * (v.w * 0.42)) / across,
-        y: 260 + r * 190,
-      })),
-    );
+    // Up to four socks in a row; five go in two rows (three over two).
     choices.forEach((sock, i) => {
+      const { x, y } = sockHome(i, choices.length);
       const node = new Container();
       node.addChild(sockArt(sock));
       const item = this.addDrag(
         node,
-        spots[i].x,
-        spots[i].y,
+        x,
+        y,
         (x, y) => this.dropSock(item as DragItem & { sock: Sock }, x, y),
         new Rectangle(-60, -80, 140, 160),
       );
@@ -734,22 +751,21 @@ class QuickTricks implements Game {
   // ----- Bridge Stretch -----
 
   private async setBridge() {
-    const [l, r] = this.banks;
+    const [l] = this.banks;
     const y = this.bankY;
     const beetle = CROSSER_ART[this.cast.crosser]();
-    beetle.position.set(l - 90, y);
+    beetle.position.set(l - 64, y);
     this.layer.addChild(beetle);
     this.beetle = beetle;
     if (this.plan.bridge === 'two') {
       const lengths = twoPlankLengths(this.ctx.rng);
       this.onGaps = GAPS.map(() => null);
-      const v = this.view;
       lengths.forEach((length, i) => {
         const node = new Container();
         const art = plankArt(length);
         art.x = -length / 2;
         node.addChild(art);
-        const home = { x: Math.min(v.w - length / 2 - 30, r + 30 + length / 2), y: y + 70 + i * 112 };
+        const home = plankHome(i);
         // A plank lying across a gap can be lifted off again for free; picking it up frees its gap.
         const item = this.addDrag(
           node,
@@ -792,22 +808,16 @@ class QuickTricks implements Game {
         const art = plankArt(length);
         art.x = -length / 2;
         node.addChild(art);
+        const home = plankHome(i);
         const item = this.addDrag(
           node,
-          r + 60 + Math.max(length, 200) / 2,
-          y + 130 + i * 0,
+          home.x,
+          home.y,
           (x, py) => this.placePlank(item as DragItem & { length: number }, x, py),
           new Rectangle(-Math.max(60, length / 2), -55, Math.max(120, length), 110),
         );
         Object.assign(item, { length });
         this.planks.push(item as DragItem & { length: number });
-      });
-      // Spread the planks out on the far bank and below it, so each is easy to grab.
-      const v = this.view;
-      this.planks.forEach((p, i) => {
-        p.home = { x: Math.min(v.w - p.length / 2 - 30, r + 30 + p.length / 2), y: y + 80 + i * 95 };
-        p.drag.home = p.home;
-        p.node.position.set(p.home.x, p.home.y);
       });
       await this.ctx.instruct(`tricks.bridge-choose-${this.cast.crosser}`);
     }
@@ -887,7 +897,7 @@ class QuickTricks implements Game {
     sfx.clunk();
     const [, r] = this.banks;
     const b = this.beetle!;
-    await this.ctx.tw.to(b, { x: r + 110 }, { duration: 1.6, ease: ease.inOutSine });
+    await this.ctx.tw.to(b, { x: r + 62 }, { duration: 1.6, ease: ease.inOutSine });
     this.wiggle = 2;
     sfx.giggle();
     await this.done('tricks.across');
@@ -1021,12 +1031,7 @@ class QuickTricks implements Game {
   private async finale() {
     this.finished = true;
     const v = this.view;
-    this.back
-      .clear()
-      .rect(0, 0, v.w, v.h)
-      .fill(0xffe3f1)
-      .rect(0, this.groundY, v.w, v.h - this.groundY)
-      .fill(swatch.green.light);
+    this.drawBack();
     // Everyone from the show takes a bow together.
     const cast: Container[] = [];
     const friends = this.cast.friends.map((kind) => {
@@ -1042,7 +1047,10 @@ class QuickTricks implements Game {
     crosser.scale.set(1.4);
     cast.push(...friends, ...monster, crosser);
     cast.forEach((c, i) => {
-      c.position.set(v.w * (0.5 + (i - (cast.length - 1) / 2) * (0.66 / cast.length)), this.groundY + 20);
+      c.position.set(
+        UPRIGHT_W * (0.5 + (i - (cast.length - 1) / 2) * (0.66 / cast.length)),
+        this.groundY + 20,
+      );
       this.layer.addChild(c);
       void this.ctx.tw
         .wait(0.3 + i * 0.25)
