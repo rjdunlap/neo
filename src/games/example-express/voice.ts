@@ -25,6 +25,33 @@ export const VOICE = {
   'ee.helpLesson4': [
     'Watch. Try this lesson instead. Its three examples fit the color rule, which gets six of eight on this tray.',
   ],
+  'ee.instruction5': [
+    'Two rules fit these examples. Test a parcel to tell them apart, then add one example so the depot uses shape.',
+  ],
+  'ee.tie5': ['When two rules fit equally, the depot uses the first in its list: color.'],
+  'ee.fit5': ['The {name} rule fits {count} of the {total} examples.'],
+  'ee.uses5': ['The depot uses the {name} rule.'],
+  'ee.parcels5Test': ['Choose a parcel to test. Testing is free and does not change the examples.'],
+  'ee.parcels5Add': ['Choose a parcel for the third example. Then give it the tree dock or the house dock.'],
+  'ee.slotClosed5': ['The third slot opens after a test shows the two rules disagree.'],
+  'ee.same5': ['Both rules sent it to the {dock}. This parcel can’t tell them apart.'],
+  'ee.differ5': [
+    'The rules disagree. The blue rule sent it to the {blue}; the circle rule sent it to the {circle}. The circle rule followed the request.',
+  ],
+  'ee.opened5': ['A third example slot is open. Add one example so the depot uses shape.'],
+  'ee.failed5': [
+    'It followed the {feature} rule. The {color} {shape} with a {stamp} stamp went to the {actual}; the request says {required}.',
+  ],
+  'ee.passFresh5': [
+    'It sent all eight as asked, including {count} parcels not used this round. Tap All delivered when you are ready.',
+  ],
+  'ee.passUsed5': [
+    'All eight checked; every one was already used this round. Tap All delivered when you are ready.',
+  ],
+  'ee.helpTest5': ['Watch. Test the blue square with a leaf stamp. See where each rule sends it.'],
+  'ee.helpPlace5': [
+    'Watch. Add the blue square with a leaf stamp as an example for the house dock. Now the circle rule fits better.',
+  ],
   'ee.rule0': ['The sorter used color. Blue to the tree. Yellow to the house.'],
   'ee.rule1': ['The sorter used color. Yellow to the tree. Blue to the house.'],
   'ee.rule2': ['The sorter used shape. Circles to the tree. Squares to the house.'],
