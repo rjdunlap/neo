@@ -1,1 +1,1 @@
-**Define Visual Art: Picture Talk card** (docs only): define the plain-HTML *Picture Talk* conversation card for `TALK_CARDS` (`src/content/talk.ts`) and its copy check per [visual-art VA3](../../deep-dives/subjects/visual-art.md#build-slices-in-order).
+**Define Visual Art: Picture Talk card** (docs only; claimed on `claude/define-picture-talk-card`): define the plain-HTML *Picture Talk* conversation card for `TALK_CARDS` (`src/content/talk.ts`) and its copy check per [visual-art VA3](../../deep-dives/subjects/visual-art.md#build-slices-in-order).
