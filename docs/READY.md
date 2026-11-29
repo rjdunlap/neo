@@ -104,9 +104,8 @@ One game per session; each line's placement or band was settled by its dive's *D
 
 ### Project review (2026-11-28)
 
-From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`); **G1**, **G2** and **G3a** are built, and the remaining slices sit below in priority order, one item per session:
+From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`); **G1**, **G2**, **G3a** and **G3b** are built, and the remaining slices sit below in priority order, one item per session:
 
-- **G3c: split game metadata from lazy gameplay chunks and lazy-load `CouchScene`** (shell, build and offline tier; pilot first, then sweep): dynamic-import `CouchScene` in `src/app/routes.ts` and pilot a lightweight game metadata + lazy `create()` seam on 2–3 games before sweeping the 206-game catalog out of the >10 MiB main bundle (`vite.config.ts`). [Review](reviews/PROJECT-REVIEW-2026-11-28.md#g3c-split-game-metadata-from-lazy-gameplay-chunks--lazy-load-couchscene)
 
 ### Codebase structure (2026-11-07 review)
 

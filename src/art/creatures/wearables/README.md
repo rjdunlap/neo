@@ -50,3 +50,5 @@ Judged in the preview at rest and through touches (landscape and portrait), each
 So the review's expectation (sunglasses, raincoat, mittens and boots fail) was half right: the raincoat fails on both bodies that could wear one, the boots on the sitter only, and the sunglasses and mittens fit. Items on a moving part ride the mesh vertex nearest their point (`IllustratedCreature.pin`), so mittens follow the sprout's arms and the river's boots its legs; a fit can name a different point to ride (`ride`), which keeps the sprout's crown and sun hat on the pinned head while the leaves above them sway.
 
 **Not established:** how any of it reads on an iPad or to a two-year-old; occlusion beyond in front or behind the whole picture (the crown's back half is drawn over the head, not behind it); the umbrella in a closed paw.
+
+**Production copies (G3b, 2026-11-28).** `wearables.ts` loads WebP copies of these sprites, made with `node scripts/creature-art/to-webp.mjs src/art/creatures/wearables/*.png` (same pixel size, alpha kept); re-run it after re-cutting one. The PNGs stay as the source and for `wearables.test.ts`; none is in the build.
