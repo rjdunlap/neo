@@ -107,6 +107,28 @@ import {
   SLOT_W as layersSlotW,
 } from './lost-layers/logic';
 import { pantryLayout } from './picnic-pantry/logic';
+import { driftLayout, targetsOf as driftTargets } from './drift-cards/logic';
+import {
+  BRIEF_H as sproutBriefH,
+  BRIEF_W as sproutBriefW,
+  BUD_H as sproutBudH,
+  BUD_W as sproutBudW,
+  BUTTON_PAD as sproutPad,
+  CHECK_R as sproutCheckR,
+  CLOSE_R as sproutCloseR,
+  LENS_BIG_R as sproutLensR,
+  PLANT_H as sproutPlantH,
+  PLANT_W as sproutPlantW,
+  conservatoryFan,
+  conservatoryLayout,
+} from './sprout-shuffle/layout';
+import { conservatorySetupFor } from './sprout-shuffle/logic';
+import {
+  layoutFor as fruitLayout,
+  planFor as fruitPlan,
+  SLOT as fruitSlot,
+  TILE as fruitTile,
+} from './fruit-sums/logic';
 import { sizeOf as bunnySize } from './bunny-patches/logic';
 import { BUTTON as sumButton, crateLayout as sumLayout } from './sum-crates/layout';
 import { specOf as sumSpec } from './sum-crates/logic';
@@ -137,6 +159,42 @@ const side = (r: { w: number; h: number }) => Math.min(r.w, r.h);
 const grown = (levels: Parameters<typeof levelsInOrder>[0]) => levelsInOrder(levels);
 
 const MEASURE: Record<string, () => Size[]> = {
+  'fruit-sums': () => {
+    // Levels 7–8: the fruit, the boxes and the check, the sign leaves, and level 8's regrow button.
+    return [7, 8].flatMap((level) => {
+      const l = fruitLayout(v, fruitPlan(level));
+      return [
+        ...l.tiles.map((): Size => ['fruit', fruitTile]),
+        ['box', fruitSlot],
+        ...l.leaves.map((): Size => ['leaf', fruitTile]),
+        ...(level === 8 ? [['regrow', fruitTile] as Size] : []),
+      ] as Size[];
+    });
+  },
+  'drift-cards': () => {
+    // Level 3: the sea, the boats, the beach plates, the patch cards and Check.
+    return driftTargets(driftLayout(v, 3)!).map((b): Size => ['drift target', side(b)]);
+  },
+  'sprout-shuffle': () => {
+    // Levels 7–8, the conservatory: the brief, the pots, the bench plants, both lenses, the leaf and the star, and an open fan.
+    return [7, 8].flatMap((level) =>
+      [3, 31, 77].flatMap((seed) => {
+        const n = conservatorySetupFor(level, new Rng(seed)).bench.length;
+        const g = conservatoryLayout(v, n);
+        const fan = conservatoryFan(v, n);
+        const button = (r: number) => 2 * (r + sproutPad);
+        return [
+          ['brief', Math.min(sproutBriefW, sproutBriefH)],
+          ['pot', Math.min(sproutPlantW, sproutPlantH) * g.potScale],
+          ['bench plant', Math.min(sproutPlantW, sproutPlantH) * g.bs],
+          ['lens', button(sproutLensR)],
+          ['button', button(sproutCheckR)],
+          ['bud', Math.min(sproutBudW, sproutBudH) * fan.scale],
+          ['close', button(sproutCloseR)],
+        ] as Size[];
+      }),
+    );
+  },
   'trackway-tales': () => {
     // Levels 2–3: the replay and mud strips, the cards and their Play buttons, the study board and Check.
     return [2, 3].flatMap((level) => {
@@ -564,6 +622,9 @@ const MEASURE: Record<string, () => Size[]> = {
 const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'bunny-patches': { px: 50.8, what: 'button' },
   campsite: { px: 47.2, what: 'big camp square' },
+  'drift-cards': { px: 55.9, what: 'drift target' },
+  'fruit-sums': { px: 55.9, what: 'fruit' },
+  'sprout-shuffle': { px: 65, what: 'close' },
   'forecast-detective': { px: 55.9, what: 'rule' },
   'lost-layers': { px: 50.8, what: 'button' },
   'picnic-pantry': { px: 55.9, what: 'button' },

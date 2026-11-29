@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle } from 'pixi.js';
+import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import { cream, grass, ink, swatch, wood, type ColorName } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { STYLES } from '../../audio/music';
@@ -16,8 +16,11 @@ import {
   BASKET_W,
   DROP_GAP,
   DROP_TIME,
+  CHAIN_TREES,
   LEVELS,
   LOOKS,
+  chainGlow,
+  joinOf,
   PLUS3,
   SLOT,
   TILE,
@@ -40,8 +43,9 @@ import {
   takenWays,
   wayKey,
   waysNeeded,
+  type ChainGlow,
+  type ChainTree,
   type FruitShape,
-  type HintGlow,
   type Look,
   type Op,
   type TreeLayout,
@@ -50,19 +54,50 @@ import {
 
 const FRUIT: ColorName[] = ['red', 'orange', 'yellow', 'green', 'purple', 'pink'];
 
-/** A plus, a minus or a times drawn from bars, so it never depends on a font having the glyph; times is a plus turned. */
+/**
+ * A plus, a minus, a times or a divide drawn from bars and dots, so it never depends on a font having the glyph; times is a
+ * plus turned, and divide a minus with a dot above and below.
+ */
 function signArt(op: Op, size: number, color: number): Graphics {
   const t = size * 0.18,
     r = size / 2;
   const g = new Graphics().roundRect(-r, -t / 2, size, t, t / 2).fill(color);
-  if (op !== 'minus') g.roundRect(-t / 2, -r, t, size, t / 2).fill(color);
+  if (op === 'plus' || op === 'times') g.roundRect(-t / 2, -r, t, size, t / 2).fill(color);
+  if (op === 'divide')
+    g.circle(0, -r * 0.62, t * 0.75)
+      .circle(0, r * 0.62, t * 0.75)
+      .fill(color);
   if (op === 'times') g.rotation = Math.PI / 4;
   return g;
 }
 
 /** Each leaf rings its own pentatonic step and says its sign. */
-const LEAF_STEP: Record<Op, number> = { plus: 5, minus: 3, times: 7 };
-const LEAF_LINE = { plus: 'fsums.plus', minus: 'fsums.minus', times: 'fsums.times' } as const;
+const LEAF_STEP: Record<Op, number> = { plus: 5, minus: 3, times: 7, divide: 2 };
+const LEAF_LINE = {
+  plus: 'fsums.plus',
+  minus: 'fsums.minus',
+  times: 'fsums.times',
+  divide: 'fsums8.divide',
+} as const;
+
+/** Level 8's regrow button: a small tree on a yellow tile, which puts every fruit back as the tree first grew them. */
+function regrowArt(): Container {
+  const c = new Container();
+  c.addChild(
+    tile(TILE, TILE, 'yellow'),
+    new Graphics()
+      .roundRect(-7, -2, 14, 34, 4)
+      .fill(wood.fill)
+      .stroke({ width: 3, color: wood.line })
+      .circle(0, -16, 26)
+      .fill(swatch.green.fill)
+      .stroke({ width: 4, color: swatch.green.line })
+      .circle(-10, -20, 6)
+      .circle(10, -10, 6)
+      .fill(swatch.red.fill),
+  );
+  return c;
+}
 
 /** Each tree's sky and hills; the orchard morning is the game's first look. */
 const SCENES: Record<Look, { sky: [number, number]; hills: number[] }> = {
@@ -122,7 +157,7 @@ export function fruit(value: number, color: ColorName, shape: FruitShape = 'roun
     stem();
   }
   c.addChild(g);
-  const n = label(`${value}`, dots ? 44 : value >= 10 ? 50 : 60, ink);
+  const n = label(`${value}`, dots ? 44 : value >= 100 ? 38 : value >= 10 ? 50 : 60, ink);
   n.position.set(0, dots ? -8 : 6);
   c.addChild(n);
   if (dots) {
@@ -139,8 +174,18 @@ export function fruit(value: number, color: ColorName, shape: FruitShape = 'roun
 class FruitSums implements Game {
   readonly plan;
   readonly signs: boolean;
-  readonly target: number;
+  /** The sign's number (level 8 changes it with each tree). */
+  target: number;
+  /** Each fruit's number by tray place (level 8 changes a fruit's number when two join). */
   readonly tray: number[];
+  /** Level 8: two fruit and a sign join into one, until one fruit is left; two trees in turn. */
+  readonly chain: boolean;
+  private readonly trees: readonly ChainTree[];
+  /** Which of level 8's trees is up, how many are done, and the joins made on it so far (as "8 × 3 = 24"). */
+  tree = 0;
+  treesDone = 0;
+  steps: string[] = [];
+  readonly regrow = new Container();
   /** At level 4 the sign shows a sum, "6 + 4", rather than its total. */
   readonly signSum: readonly [number, number] | null;
   /** At level 5 each right pair drops into the basket and the round ends when the tree is empty. */
@@ -201,6 +246,8 @@ class FruitSums implements Game {
     this.signSum = round.sign ?? null;
     this.clear = !!round.clear;
     this.three = !!round.three;
+    this.chain = !!this.plan.chain;
+    this.trees = round.trees ?? [];
     this.op = this.signs ? null : 'plus';
     this.look = ctx.rng.pick(LOOKS);
     this.view = ctx.view;
@@ -254,6 +301,10 @@ class FruitSums implements Game {
     this.check.hitArea = new Rectangle(-SLOT / 2, -SLOT / 2, SLOT, SLOT);
     onTap(this.check, () => this.tapCheck());
 
+    this.regrow.visible = this.chain;
+    this.regrow.addChild(regrowArt());
+    this.regrow.hitArea = new Rectangle(-TILE / 2, -TILE / 2, TILE, TILE);
+    onTap(this.regrow, () => this.tapRegrow());
     this.tray.forEach((v, i) => {
       const c = fruit(v, FRUIT[i % FRUIT.length], shapeFor(this.look, i));
       c.hitArea = new Rectangle(-TILE / 2, -TILE / 2, TILE, TILE);
@@ -282,6 +333,7 @@ class FruitSums implements Game {
       this.fixedPlus2,
       this.opFace,
       this.check,
+      this.regrow,
       ...this.leaves.values(),
       this.pick,
       this.basketBack,
@@ -311,6 +363,7 @@ class FruitSums implements Game {
     if (this.signSum) void this.ctx.instruct('fsums.start4', this.signWords());
     else if (this.clear) void this.ctx.instruct('fsums.start5', { n: this.target });
     else if (this.three) void this.ctx.instruct('fsums.start6', { n: this.target });
+    else if (this.chain) void this.ctx.instruct('fsums8.start', { n: this.target });
     else if (this.plan.times) void this.ctx.instruct('fsums.start7', { n: this.target });
     else void this.ctx.instruct(this.signs ? 'fsums.start3' : 'fsums.start', { n: this.target });
   }
@@ -420,6 +473,7 @@ class FruitSums implements Game {
     if (this.busy || this.finished) return;
     this.askNow();
     if (this.three) return this.checkThree();
+    if (this.chain) return void this.checkJoin();
     if (this.slotA === null || this.slotB === null || this.op === null) {
       sfx.pop(3);
       void this.ctx.say(this.signs ? 'fsums.fillsign' : 'fsums.fill');
@@ -482,6 +536,156 @@ class FruitSums implements Game {
     void this.hearWrong(words, this.lightHint());
   }
 
+  // ---- level 8: joining ----
+
+  /** The fruit still on the tree, by tray place. */
+  vals(): (number | null)[] {
+    return this.tray.map((v, i) => (this.gone[i] ? null : v));
+  }
+
+  /** Level 8's check: the two fruit join into the first one's place, and the last fruit left is the tree's answer. */
+  private async checkJoin() {
+    if (this.slotA === null || this.slotB === null || this.op === null) {
+      sfx.pop(3);
+      void this.ctx.say('fsums.fillsign');
+      return;
+    }
+    const a = this.slotA,
+      b = this.slotB,
+      av = this.tray[a],
+      bv = this.tray[b],
+      op = this.op;
+    const r = joinOf(av, op, bv);
+    const words = { n: this.target, a: av, b: bv, op: opWord(op) };
+    if (!r.ok) {
+      sfx.pop(2);
+      void this.ctx.say(r.why === 'below' ? 'fsums.below' : 'fsums8.uneven', words);
+      return;
+    }
+    this.busy = true;
+    this.steps.push(`${av} ${opSign(op)} ${bv} = ${r.made}`);
+    this.showSteps();
+    this.tray[a] = r.made;
+    this.gone[b] = true;
+    this.slotA = this.slotB = null;
+    this.op = null;
+    this.paint(a);
+    const t = this.tiles[b];
+    t.eventMode = 'none';
+    void this.ctx.tw.to(t.scale, { x: 0, y: 0 }, { duration: 0.26, ease: ease.inQuad });
+    void this.ctx.tw.to(
+      t.position,
+      { x: this.layout.tiles[a].x, y: this.layout.tiles[a].y },
+      { duration: 0.26 },
+    );
+    sfx.pop(6);
+    this.afterChange();
+    this.hop(a);
+    await this.ctx.tw.wait(0.3);
+    if (this.finished) return;
+    t.visible = false;
+    const rest = this.vals().filter((v) => v !== null);
+    if (rest.length > 1) {
+      this.busy = false;
+      void this.ctx.say('fsums8.join', { ...words, m: r.made });
+      return;
+    }
+    if (r.made === this.target) return this.treeMade();
+    // The last fruit is not the number: a miss, and the tree grows its fruit back.
+    this.misses++;
+    this.sumMisses++;
+    this.checkMark.visible = false;
+    this.checkMade.text = `${r.made}`;
+    this.checkMade.visible = true;
+    sfx.boing();
+    await this.ctx.say('fsums8.wrong', { n: this.target, m: r.made });
+    if (this.finished) return;
+    this.regrowTree();
+    this.busy = false;
+    if (this.lightHint()) void this.ctx.say('fsums.hint');
+  }
+
+  /** A fruit's numeral, rewritten for its number now (smaller for two and three digits, as `fruit` draws it). */
+  private paint(i: number) {
+    const n = this.tiles[i].children.find((c): c is Text => c instanceof Text);
+    if (!n) return;
+    const v = this.tray[i];
+    n.text = `${v}`;
+    n.style.fontSize = v >= 100 ? 38 : v >= 10 ? 50 : 60;
+  }
+
+  private showSteps() {
+    this.foundText.text = this.steps.join('   ');
+    this.fitFound();
+  }
+
+  /** The regrow button: free, and the boxes empty. */
+  private tapRegrow() {
+    if (this.busy || this.finished || !this.chain) return;
+    if (this.steps.length === 0 && this.slotA === null && this.slotB === null) return void sfx.pop(3);
+    sfx.bell(4, 0.3);
+    void this.ctx.say('fsums8.regrow');
+    this.regrowTree();
+  }
+
+  /** Every fruit back as the tree first grew them, and its joins forgotten. */
+  private regrowTree() {
+    const tree = this.trees[this.tree];
+    tree.tray.forEach((v, i) => {
+      this.tray[i] = v;
+      this.gone[i] = false;
+      const t = this.tiles[i];
+      this.ctx.tw.kill(t.scale);
+      t.scale.set(1);
+      t.visible = true;
+      t.eventMode = 'static';
+      this.paint(i);
+    });
+    this.steps = [];
+    this.showSteps();
+    this.slotA = this.slotB = null;
+    this.op = null;
+    this.afterChange();
+  }
+
+  /** The last fruit is the number: the tree is done, then the next one drops its fruit, or the round ends. */
+  private async treeMade() {
+    this.treesDone++;
+    this.hinted = false;
+    this.sumMisses = 0;
+    sfx.sparkle();
+    this.ctx.particles.burst(this.layout.check.x, this.layout.check.y, {
+      kind: 'star',
+      colors: [swatch.yellow.fill, swatch.green.fill, swatch.pink.fill],
+      count: 18,
+      speed: [120, 260],
+      gravity: 300,
+      life: [0.5, 0.9],
+    });
+    await this.ctx.say('fsums8.right', { n: this.target });
+    if (this.finished) return;
+    if (this.treesDone >= CHAIN_TREES) {
+      this.finished = true;
+      await this.ctx.say('fsums8.done');
+      await this.ctx.tw.wait(0.6);
+      this.ctx.finish({ misses: this.misses, hints: this.hints });
+      return;
+    }
+    this.tree++;
+    const next = this.trees[this.tree];
+    this.target = next.target;
+    this.signNumber.text = `${this.target}`;
+    this.regrowTree();
+    this.place(false);
+    for (let i = 0; i < this.tiles.length; i++) {
+      this.landed[i] = false;
+      this.tiles[i].pivot.y = this.tiles[i].y + TILE;
+    }
+    this.drop();
+    this.busy = false;
+    void this.ctx.instruct('fsums8.next', { n: this.target });
+  }
+
   /** After two misses on a sum the first fruit of a way she has not found glows; that is one hint, counted when it appears. */
   private lightHint(): boolean {
     if (this.sumMisses < 2) return false;
@@ -494,7 +698,9 @@ class FruitSums implements Game {
   }
 
   /** What glows now: the next step of a way she has not found, from what is in the boxes. */
-  glowing(): HintGlow | null {
+  glowing(): ChainGlow | null {
+    if (this.chain)
+      return chainGlow(this.vals(), this.plan.ops, this.target, this.slotA, this.slotB, this.op);
     if (this.three)
       return hintGlow3(this.tray, this.target, this.found, [this.slotA, this.slotB, this.slotC]);
     return hintGlow(
@@ -654,6 +860,7 @@ class FruitSums implements Game {
       .roundRect(l.equals.x - 22, l.equals.y + 7, 44, 9, 4)
       .fill(swatch.brown.line);
     this.check.position.set(l.check.x, l.check.y);
+    this.regrow.position.set(l.regrow.x, l.regrow.y);
     let k = 0;
     for (const leaf of this.leaves.values()) {
       leaf.position.set(l.leaves[k].x, l.leaves[k].y);
@@ -690,7 +897,14 @@ class FruitSums implements Game {
     if (!this.hinted || this.busy || this.finished) return;
     const at = this.glowing();
     if (!at) return;
-    const on = 'tile' in at ? this.tiles[at.tile] : 'leaf' in at ? this.leaves.get(at.leaf)! : this.check;
+    const on =
+      'tile' in at
+        ? this.tiles[at.tile]
+        : 'leaf' in at
+          ? this.leaves.get(at.leaf)!
+          : 'regrow' in at
+            ? this.regrow
+            : this.check;
     this.glow
       .circle(on.x, on.y + ('tile' in at ? 4 : 0), 62 + 4 * Math.sin(this.clock * 5))
       .stroke({ width: 7, color: swatch.yellow.fill });
@@ -703,6 +917,17 @@ class FruitSums implements Game {
 
   autotouch(): TouchIntent | null {
     if (this.busy || this.finished || !this.landed.every(Boolean)) return null;
+    if (this.chain) {
+      // Joining: the bot follows the hint's own steps, and regrows the tree if the fruit left cannot make the number.
+      const at = this.glowing();
+      if (!at) return null;
+      if ('tile' in at) return { tap: { on: this.tiles[at.tile] }, pause: 0.35 };
+      if ('leaf' in at) {
+        const on = this.op !== null && this.op !== at.leaf ? this.op : at.leaf;
+        return { tap: { on: this.leaves.get(on)! }, pause: 0.35 };
+      }
+      return { tap: { on: 'regrow' in at ? this.regrow : this.check } };
+    }
     if (this.three) {
       // Three fruit: the bot follows the hint's own steps, a stray boxed fruit home, then the pair that makes ten.
       const at = hintGlow3(this.tray, this.target, this.found, [this.slotA, this.slotB, this.slotC]);
@@ -774,7 +999,7 @@ export const fruitSums: GameModule = {
   region: 'counting-cove',
   challenge: 'numbers',
   skills: ['adding', 'taking-away', 'number-sense', 'operations'],
-  bands: ['school'],
+  bands: ['school', 'grownup'],
   upright: true,
   levels: (b) => rangeFor(LEVELS, b),
   describeLevel: (l) => planFor(l).name,

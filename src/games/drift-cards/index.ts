@@ -971,7 +971,7 @@ export const driftCards: GameModule = {
   region: 'tinker-lab',
   challenge: 'noticing',
   skills: ['ocean', 'currents', 'maps', 'evidence'],
-  bands: ['school'],
+  bands: ['school', 'grownup'],
   levels: (b) => rangeFor(BAND_LEVELS, b),
   describeLevel: (l) => dcPlan(l).name,
   music: STYLES.quiet,

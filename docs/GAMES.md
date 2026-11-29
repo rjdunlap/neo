@@ -66,7 +66,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Drift Cards
 
-*school* · [Drift Cards](games/drift-cards.md)
+*school–grown-up* · [Drift Cards](games/drift-cards.md)
 
 ### Down We Go
 
@@ -258,7 +258,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Fruit Sums
 
-*school* · [Fruit Sums](games/fruit-sums.md)
+*school–grown-up* · [Fruit Sums](games/fruit-sums.md)
 
 ### Pile Match
 
@@ -430,7 +430,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Sprout Shuffle
 
-*school* · [Sprout Shuffle](games/sprout-shuffle.md)
+*school–grown-up* · [Sprout Shuffle](games/sprout-shuffle.md)
 
 ### Seed Travelers
 
