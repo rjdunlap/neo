@@ -2,25 +2,27 @@
 
 <!-- generated: from src/games/memory-desk; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `memory-desk` · **Land:** Tinker Lab · **Ages:** school · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `memory-desk` · **Land:** Tinker Lab · **Ages:** school–grown-up · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** systems, logic, testing
 
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–3 |
+| grown-up | 4 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Keep one |
 | 2 | Open or shut |
 | 3 | Fix the desk |
+| 4 | Picture hatches |
 
 <!-- end generated -->
 
 **Starts as:** put a pictured token on a toy desk's tray, Keep a copy in the drawer, change the tray, and Show what the drawer kept in the window
 
-**Grows into:** level 1 is a free try-out round (two pictures, Keep, Show, Undo and a tick that lights once the window has shown the kept token beside a different tray; nothing is counted as wrong); level 2 gives each step of a two-picture queue a hatch she opens or shuts so the desk ends on a named picture; level 3 starts with a kept token and hatches already set wrong, and she repairs them, seeing the failed run stay as a dim trace row above hers
+**Grows into:** level 1 is a free try-out round (two pictures, Keep, Show, Undo and a tick that lights once the window has shown the kept token beside a different tray; nothing is counted as wrong); level 2 gives each step of a two-picture queue a hatch she opens or shuts so the desk ends on a named picture; level 3 starts with a kept token and hatches already set wrong, and she repairs them, seeing the failed run stay as a dim trace row above hers; grown-ups (level 4, [definition](../definitions/memory-desk-4.md)) get one hatch per kind of picture and a sign row that shows the window after only some of six steps, and work out the one setting that fits
 
 ## Design notes
 

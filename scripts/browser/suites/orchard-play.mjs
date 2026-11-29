@@ -4,8 +4,9 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
   async function orchardPlay() {
     const all = (process.env.ORCHARD_LEVELS || '1,3').split(',').map(Number);
     const levels = all.filter((l) => l <= 3);
-    if (all.some((l) => l >= 4 && l <= 6)) await orchardBaskets(all.filter((l) => l >= 4 && l <= 6));
-    if (all.some((l) => l >= 7)) await orchardPath(all.filter((l) => l >= 7));
+    const basket = (l) => (l >= 4 && l <= 6) || l === 10;
+    if (all.some(basket)) await orchardBaskets(all.filter(basket));
+    if (all.some((l) => l >= 7 && l <= 9)) await orchardPath(all.filter((l) => l >= 7 && l <= 9));
     if (!levels.length) {
       assert.deepEqual(errors, []);
       return;
@@ -169,7 +170,12 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
         await page.setViewportSize({ width: 768, height: 1024 });
         await page.waitForTimeout(400);
       }
-      await launch('orchard-rows', level);
+      if (level === 10) {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.waitForTimeout(400);
+      }
+      if (level === 10) await launch('orchard-rows', 10, 'Mia', 'grownup');
+      else await launch('orchard-rows', level);
       await idle();
       let s = await st();
       if (level === 4) {
@@ -204,6 +210,42 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
         assert.deepEqual(await saved(), [0, 0]);
         await page.setViewportSize({ width: 1024, height: 768 });
         await page.waitForTimeout(400);
+      } else if (level === 10) {
+        // Most ways: try a basket in rows (free), claim a basket with fewer ways (one miss, again free), then a
+        // second wrong basket (the glow: one hint); the bot finishes both sets.
+        const ways = (n) => {
+          let k = 0;
+          for (let a = 1; a * a <= n; a++) if (n % a === 0) k++;
+          return k;
+        };
+        const set = await page.evaluate(() => neo.scene.game.state.tasks[0].baskets);
+        const best = set.indexOf(set.reduce((b, n) => (ways(n) > ways(b) ? n : b)));
+        const wrongs = [0, 1, 2].filter((i) => i !== best);
+        await press(wrongs[0]);
+        await press('up');
+        await press('up');
+        s = await st();
+        assert.deepEqual([s.rows, s.misses], [4, 0], 'trying a basket in rows is free');
+        await press('act');
+        s = await st();
+        assert.deepEqual([s.misses, s.hints], [1, 0], 'a basket with fewer ways is one miss');
+        await press('act');
+        assert.equal((await st()).misses, 1, 'claiming it again is free');
+        await press(wrongs[1]);
+        await press('act');
+        s = await st();
+        assert.deepEqual(
+          [s.misses, s.hints, s.glowing],
+          [2, 1, true],
+          'a second wrong basket glows: one hint',
+        );
+        await screenshot('orchard-rows-10-phone-glow');
+        await bot(() => neo.scene.finished || neo.scene.game.state.index === 1);
+        await bot(() => neo.scene.game.state.loaded !== null || neo.scene.finished);
+        await screenshot('orchard-rows-10-phone-second-set');
+        await bot(() => neo.scene.finished);
+        await finished('orchard-rows');
+        assert.deepEqual(await saved(), [2, 1]);
       } else {
         const wrong = await page.evaluate(() =>
           neo.scene.game.state.tasks[0].baskets.findIndex((n) => n !== 13),

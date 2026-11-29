@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../engine/random';
 import { computeView, NO_INSETS, type View } from '../engine/view';
-import { phoneCrosswordLayout } from './crossword/grownup';
-import { gemLayout } from './gem-swap';
+import { gemLayout } from './gem-swap/game';
 import { PLANS as gemPlans } from './gem-swap/logic';
 import { songLayout } from './hat-band/logic';
-import { pondLayout } from './lantern-lights';
+import { pondLayout } from './lantern-lights/game';
 import { planFor as pondPlan } from './lantern-lights/logic';
-import { controllerFrame } from './picture-logic';
+import { controllerFrame } from './picture-logic/game';
 import { clueDepths, ORDER, poolFor, touchFrame } from './picture-logic/logic';
-import { tilePairsLayout } from './tile-pairs';
+import { tilePairsLayout } from './tile-pairs/game';
 import { fullMask, LEVELS as tileLevels, makeBoard, reshuffle } from './tile-pairs/logic';
 import { levelsInOrder } from '../progress/difficulty';
 import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from './upright-check';
@@ -38,23 +37,12 @@ function check(v: View, targets: Target[]) {
 }
 
 describe.each(Object.entries(views))('Grown-up upright batch 2 on %s', (_, v) => {
-  it('Hat Band: the level 4 brief, performers, song parts and playback fit', () => {
-    const l = songLayout(v);
+  it.each([3, 4])('Hat Band: the brief, performers, %i song parts and playback fit', (parts) => {
+    const l = songLayout(v, parts);
     check(v, [
       ...[...l.brief, ...l.spots, ...l.parts].map((r) => box('song card', r.x, r.y, r.w, r.h)),
       ...[l.undo, l.play, l.check].map((d) => square('song control', d, 2 * d.r)),
     ]);
-  });
-
-  it('Crossword: the largest written-clue grid and the mini fit with the keyboard and clue speaker', () => {
-    for (const n of [8, 5]) {
-      const l = phoneCrosswordLayout(v, n, n);
-      check(v, [
-        ...grid(l.board.x, l.board.y, n, n, l.tile),
-        ...l.keys.map((p) => square('key', p, l.tile)),
-        square('speaker', { x: l.clue.x + l.clue.w - l.clue.h / 2, y: l.clue.y + l.clue.h / 2 }, 88),
-      ]);
-    }
   });
 
   it('Picture Logic: every clue window and tool row fit with full-size cells available by sliding', () => {

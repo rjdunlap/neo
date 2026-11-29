@@ -2,13 +2,14 @@
 
 <!-- generated: from src/games/meadow-pens; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `meadow-pens` · **Land:** Rainbow Meadow · **Ages:** school · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `meadow-pens` · **Land:** Rainbow Meadow · **Ages:** school–grown-up · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** area, perimeter, arrays, spatial-reasoning
 
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–7 |
+| grown-up | 8 |
 
 | Level | Plays like |
 | --- | --- |
@@ -19,12 +20,13 @@
 | 5 | Two parts: count all the grass in a bent field made of two rectangles |
 | 6 | How long is the side? Find a strip of grass's hidden length from its area and its rows |
 | 7 | Fill the loft: find the bales in a hay loft from one tray and the layers |
+| 8 | Most grass for the fence: around the rocks, the biggest pen whose fence uses the whole stack |
 
 <!-- end generated -->
 
 **Starts as:** a friend asks for a pen: paint squares of grass on a meadow grid and the fence builds itself around the biggest connected group (other squares are flowers, a ring of grass round a hole is a pond), then ring the bell to check
 
-**Grows into:** level 1 asks for 3 to 8 squares of grass; level 2 fills each field row by row and she picks the total from three cards (rows times columns, the fence count, or rows plus columns); level 3 gives a stack of 10, 12 or 14 fence pieces and asks for six squares of grass using every piece; level 4 compares two pens for more grass or more fence, including the same; level 5 counts an L-shaped field in two rectangular parts; level 6 hides most of a strip of grass under a blanket and asks how many squares long it is from the total and the rows (a wrong card lifts the blanket column by column, adding the rows each time); level 7 asks how many bales fill a hay loft from one tray and its layers (a wrong card stacks the trays, the count rising by the whole floor each time); a wrong ring is one gentle miss (the squares or the fence pieces are counted aloud), an empty ring is free, and two misses or Show a hint glow a pen that works; levels 4–7 have five questions, free count replays and one hint per question, after which any answer card supports completion
+**Grows into:** level 1 asks for 3 to 8 squares of grass; level 2 fills each field row by row and she picks the total from three cards (rows times columns, the fence count, or rows plus columns); level 3 gives a stack of 10, 12 or 14 fence pieces and asks for six squares of grass using every piece; level 4 compares two pens for more grass or more fence, including the same; level 5 counts an L-shaped field in two rectangular parts; level 6 hides most of a strip of grass under a blanket and asks how many squares long it is from the total and the rows (a wrong card lifts the blanket column by column, adding the rows each time); level 7 asks how many bales fill a hay loft from one tray and its layers (a wrong card stacks the trays, the count rising by the whole floor each time); a wrong ring is one gentle miss (the squares or the fence pieces are counted aloud), an empty ring is free, and two misses or Show a hint glow a pen that works; levels 4–7 have five questions, free count replays and one hint per question, after which any answer card supports completion Level 8 (grown-ups): rocks on the meadow, and the most grass a stack of 12, 14 or 16 fence pieces can hold around them ([definition](../definitions/meadow-pens-8.md)).
 
 ## Design notes
 

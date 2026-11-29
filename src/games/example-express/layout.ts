@@ -26,6 +26,11 @@ export function layout(v: View) {
     shelf8: [345, 490].flatMap((y) => [290, 460, 630, 800].map((x) => box(x, y, 136, 128))),
     shelfCaption: up ? box(625, 587, 560, 40) : box(550, 587, 600, 40),
     lesson: [box(300, 515, 140, 112), box(530, 515, 144, 112), box(740, 515, 144, 112)],
+    // Level 4: three fixed lesson cards stay in reach at the bottom of the stage, below the trace/training area.
+    lessons4: [350, 550, 750].map((x) => box(x, 520, 176, 112)),
+    cards4: [370, 550, 730].map((x) => box(x, 350, 152, 112)),
+    docks4: [box(330, 345, 144, 112), box(770, 345, 144, 112)],
+    parcel4: box(550, 325, 130, 110),
     // Upright the four sit at a 146 pitch from x 160, clear of the guide corner and inside 768.
     controls: (up ? [396, 542, 688, 834] : [300, 480, 660, 840]).map((x) => box(x, 670, 140, 100)),
     parcel: box(550, 385, 160, 140),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
-import { waveLayout } from './layout';
+import { meetLayout, waveLayout } from './layout';
 import { PLANS } from './logic';
 
 /**
@@ -64,6 +64,38 @@ describe('Wave Ribbon sideways', () => {
         L.cards.forEach((c, i) => t.push({ what: `card ${i}`, ...c, w: L.card.w, h: L.card.h }));
       }
       expect(uprightProblems(v, t)).toEqual([]);
+    },
+  );
+});
+
+describe('Wave Ribbon level 4 (two pulses meet)', () => {
+  it.each([...Object.entries(UPRIGHT_VIEWS), ['sideways', { w: 1024, h: 768, scale: 1 }] as const])(
+    'fits %s: targets whole, apart and clear; the ribbon, its tallest sum and the ruler inside the bench',
+    (_, v) => {
+      const L = meetLayout(v);
+      const t: Target[] = [
+        square('send', L.send, 100),
+        square('replay', L.replay, 100),
+        square('step', L.step, 100),
+        square('help', L.help, 100),
+        square('check', L.check, 100),
+        square('done', L.done, 100),
+        { what: 'size', ...L.size, ...L.toggle },
+        { what: 'way', ...L.way, ...L.toggle },
+        ...L.cards.map((c, i) => ({ what: `card ${i}`, ...c, ...L.card })),
+      ];
+      expect(uprightProblems(v, t)).toEqual([]);
+      const b = L.bench;
+      expect(b.x).toBeGreaterThan(0);
+      expect(b.x + b.w).toBeLessThan(v.w);
+      // Both drivers, the tallest sum (two tall pulses, 144 up or down) and the ruler sit inside the bench.
+      expect(L.ribbonX - 30).toBeGreaterThan(b.x);
+      expect(L.ribbonX + 560 + 30).toBeLessThan(b.x + b.w);
+      expect(L.restY - 150).toBeGreaterThan(b.y);
+      expect(L.restY + 150).toBeLessThan(L.rulerY - 10);
+      expect(L.rulerY + 12).toBeLessThan(b.y + b.h);
+      if (!L.landscape) expect(b.y).toBeGreaterThan(210);
+      expect(b.y + b.h).toBeLessThan(L.size.y - L.toggle.h / 2);
     },
   );
 });

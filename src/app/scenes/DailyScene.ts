@@ -166,8 +166,14 @@ export class DailyScene extends Scene {
 
   /** Opens a game; the tapped card (or Play all) shows it was chosen. The game says its own name as it opens. */
   private open(pick: DailyPick, from: Container) {
+    const origin = {
+      daily: true as const,
+      day: this.day,
+      upright: this.uprightPhone,
+      onPhone: this.app.onPhone,
+    };
     void this.leave(from, () =>
-      this.app.go.game(pick.mod.id, pick.band, undefined, false, { daily: true }, pick.level),
+      this.app.go.game(pick.mod.id, pick.band, undefined, false, origin, pick.level),
     );
   }
 

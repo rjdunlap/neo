@@ -35,6 +35,12 @@ import {
   picture,
   ratioTable,
   aimFor,
+  fewestMultiple,
+  rescueStarts,
+  rescueCounts,
+  rescueAdds,
+  RESCUE_CAP,
+  RESCUE_ADDS,
   limitFor,
   TRIPLES,
   RECIPES,
@@ -112,7 +118,8 @@ describe('colour', () => {
 });
 
 describe('pools, sizes and rounds', () => {
-  it('levels 1-6 are planned', () => expect(LEVELS).toEqual({ school: { min: 1, max: 6 } }));
+  it('levels 1-6 are school, level 9 grown-up', () =>
+    expect(LEVELS).toEqual({ school: { min: 1, max: 6 }, grownup: { min: 9, max: 9 } }));
   for (const level of [1, 2]) {
     it(`level ${level}: samples come from the pool, sizes are whole multiples within the cap`, () => {
       const plan = planFor(level);
@@ -949,5 +956,83 @@ describe('level 5: a requested recipe (the collection book)', () => {
     }
     expect(isShelfColour('peach')).toBe(true);
     expect(isShelfColour('teal')).toBe(false);
+  });
+});
+
+describe('level 9: rescue the bucket', () => {
+  const plan = planFor(9);
+  const rounds = SEEDS.map((seed) => makeRound(9, new Rng(seed)));
+  it('is a rescue plan of three buckets', () => {
+    expect(plan.kind).toBe('rescue');
+    expect(plan.buckets).toBe(3);
+    expect(rounds.every((r) => r.length === 3)).toBe(true);
+  });
+  it('same seed, same round', () => expect(makeRound(9, new Rng(5))).toEqual(makeRound(9, new Rng(5))));
+  it('each bucket is a fair wrong mix: the fix is the smallest whole multiple holding every poured drop', () => {
+    for (const round of rounds)
+      for (const [i, s] of round.entries()) {
+        if (i > 0) expect(s.pots).not.toEqual(round[i - 1].pots);
+        const start = s.start!;
+        const k = fewestMultiple(s);
+        expect(k).toBeGreaterThanOrEqual(2);
+        expect(k * total(s)).toBeLessThanOrEqual(RESCUE_CAP);
+        // Brute force: no smaller multiple holds the poured drops, and k does.
+        for (let j = 1; j < k; j++) expect(s.counts.some((c, p) => j * c < start[p])).toBe(true);
+        expect(s.counts.every((c, p) => k * c >= start[p])).toBe(true);
+        const adds = rescueAdds(s);
+        const added = adds.reduce((a, b) => a + b, 0);
+        expect(added).toBeGreaterThanOrEqual(2);
+        expect(added).toBeLessThanOrEqual(RESCUE_ADDS);
+        expect(check(plan, s, rescueCounts(s, [])).kind).toBe('wrong');
+        // Not just finishing a started row: some pot is short by more than one batch's share.
+        expect(adds.some((a, p) => a > s.counts[p])).toBe(true);
+        expect(s.stray && !s.pots.includes(s.stray)).toBe(true);
+        expect(sizeFor(plan, s)).toBe(k * total(s));
+      }
+  });
+  it('every listed start satisfies the rules', () => {
+    for (const c of plan.pool) {
+      const starts = rescueStarts(c);
+      expect(starts.length).toBeGreaterThan(20);
+      for (const [x, y] of starts) expect(x * c[1]).not.toBe(y * c[0]);
+    }
+  });
+  it('the fewest drops match; a bigger multiple is "fewer would do"; short and too-many name a pot', () => {
+    const s = rounds[0][0];
+    const [a, b] = rescueAdds(s);
+    const fix = [...Array<Pot>(a).fill(s.pots[0]), ...Array<Pot>(b).fill(s.pots[1])];
+    expect(check(plan, s, rescueCounts(s, fix)).kind).toBe('match');
+    const more = [
+      ...fix,
+      ...Array<Pot>(s.counts[0]).fill(s.pots[0]),
+      ...Array<Pot>(s.counts[1]).fill(s.pots[1]),
+    ];
+    expect(check(plan, s, rescueCounts(s, more)).kind).toBe('fewer');
+    const over = check(plan, s, rescueCounts(s, [...fix, s.pots[0]]));
+    expect(over).toEqual({ kind: 'wrong', pot: s.pots[0], direction: 'too-many' });
+    const stray = check(plan, s, rescueCounts(s, [...fix, s.stray!]));
+    expect(stray).toEqual({ kind: 'wrong', pot: s.stray, direction: 'stray' });
+  });
+  it('following the glow from any of her pours reaches the match, never undoing poured-before paint', () => {
+    for (const round of rounds.slice(0, 8))
+      for (const s of round) {
+        const pots = potsFor(s);
+        // Her pours: up to four drops of any pot on screen.
+        const pours: Pot[][] = [[]];
+        for (let d = 0; d < 4; d++)
+          for (const p of pours.filter((x) => x.length === d))
+            for (const pot of pots) pours.push([...p, pot]);
+        for (const start of pours) {
+          const steps = solveFrom(plan, s, start);
+          expect(steps.length).toBeLessThanOrEqual(SOLVE_STEPS);
+          let state = start.slice();
+          for (const g of steps) {
+            expect(g.at).not.toBe('tip');
+            if (g.at === 'undo') expect(state.length).toBeGreaterThan(0);
+            state = follow(g, state);
+          }
+          expect(check(plan, s, rescueCounts(s, state)).kind).toBe('match');
+        }
+      }
   });
 });

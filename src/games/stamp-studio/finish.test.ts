@@ -1,10 +1,13 @@
 import { Container, Point, type FederatedPointerEvent } from 'pixi.js';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { loadGame } from '../lazy';
 import type { GameContext, RoundResult } from '../types';
 import { stampStudio } from './index';
 import { Rng } from '../../engine/random';
 import { LIMIT, STAMP_NAMES, type StampPlan, type Stamp } from './logic';
 import * as artwork from './art';
+
+beforeAll(() => loadGame(stampStudio));
 
 const { press, pick } = vi.hoisted(() => ({
   press: new WeakMap<object, (event?: FederatedPointerEvent) => void>(),

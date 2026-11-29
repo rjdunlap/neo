@@ -11,7 +11,7 @@
 | preschool | 1–2 |
 | pre-K | 1–3 |
 | school | 2–4 |
-| grown-up | 4 |
+| grown-up | 4–5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -19,12 +19,13 @@
 | 2 | Swap a hat: four hats; swap, spotlight one friend, hear two different bands, then finish with the one she likes |
 | 3 | Alone, then together: both friends play; hear each one alone with the spotlight, then the two together |
 | 4 | Build a song: three friends (drum, tune and a low part) and a three-part song; start with the tune alone, end with everybody, the middle is hers; Check plays it through |
+| 5 | Song form: four parts; the drum alone first, the tune alone third, and part four plays part two again (her chorus) |
 
 <!-- end generated -->
 
 **Starts as:** put a drum hat or a tune hat on a friend and the friend starts playing that part, over and over; at level 4 (school and grown-up) three friends with a drum, a tune and a low hat arrange a three-part song
 
-**Grows into:** take a hat off or swap it for another, tap a star to hear one friend alone, then hear each hat alone and the two together before Done (no wrong mix, no misses); at level 4, Check the song against the picture of how it starts and ends (a complete song that does not fit is a miss, with a hint after the second)
+**Grows into:** take a hat off or swap it for another, tap a star to hear one friend alone, then hear each hat alone and the two together before Done (no wrong mix, no misses); at level 4, Check the song against the picture of how it starts and ends (a complete song that does not fit is a miss, with a hint after the second); at level 5 (grown-up), a four-part song form where part four plays her part two again ([definition](../definitions/hat-band-5.md))
 
 ## Design notes
 

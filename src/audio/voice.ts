@@ -27,6 +27,8 @@ const hasSpeech = typeof window !== 'undefined' && 'speechSynthesis' in window;
 const KEEP_DECODED = 40;
 /** How long a clip may take to load before the line falls back to device speech. */
 const CLIP_WAIT_MS = 2500;
+/** How long to wait for a suspended AudioContext to resume before falling back to device speech. */
+const RESUME_WAIT_MS = 250;
 
 /**
  * Speaks script lines: a rendered clip (`voice-clips.ts`) when one exists for the exact text,
@@ -105,11 +107,49 @@ class Voice {
     this.tail = null;
     const url = clipUrl(text);
     const ctx = audio.ctx;
-    if (url && !this.failed.has(url) && ctx && ctx.state === 'running') {
-      if (hasSpeech) speechSynthesis.cancel();
-      return this.playClip(text, url, ctx, turn);
+    if (url && !this.failed.has(url) && ctx) {
+      if (ctx.state === 'running') {
+        if (hasSpeech) speechSynthesis.cancel();
+        return this.playClip(text, url, ctx, turn);
+      }
+      if (ctx.state === 'suspended' && typeof ctx.resume === 'function')
+        return this.resumeAndPlay(text, url, ctx, turn);
     }
     return this.device(text);
+  }
+
+  /**
+   * Waits briefly for a waking AudioContext (`unlock()` or returning from background) so rendered clips are not silently
+   * dropped for device speech; falls back if resume rejects, stays suspended or times out.
+   */
+  private resumeAndPlay(text: string, url: string, ctx: AudioContext, turn: number): Promise<void> {
+    return new Promise((resolve) => {
+      let done = false;
+      let timer = 0;
+      const cancel = () => {
+        this.pending.delete(cancel);
+        if (done) return;
+        done = true;
+        window.clearTimeout(timer);
+        resolve();
+      };
+      const proceed = () => {
+        this.pending.delete(cancel);
+        if (done) return;
+        done = true;
+        window.clearTimeout(timer);
+        if (turn !== this.turn) return resolve();
+        if (ctx.state === 'running') {
+          if (hasSpeech) speechSynthesis.cancel();
+          void this.playClip(text, url, ctx, turn).then(resolve);
+        } else {
+          void this.device(text).then(resolve);
+        }
+      };
+      this.pending.add(cancel);
+      timer = window.setTimeout(proceed, RESUME_WAIT_MS);
+      void ctx.resume().then(proceed, proceed);
+    });
   }
 
   /** Silenced: stay quiet but keep a spoken line's pacing so games that await it don't rush; a cut ends it at once. */

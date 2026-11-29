@@ -53,7 +53,17 @@ export async function createFixture(browser, suite) {
     (suite === 'villagevote' && ['tie', 'access', 'funding'].includes(process.env.VILLAGE_VOTE_ONLY)) ||
     (suite === 'robot' && ['1', '17'].includes(process.env.DRIVE_ONLY)) ||
     (suite === 'memory' && process.env.MEMORY_LEVELS === '10') ||
+    (suite === 'crossword' && process.env.FROM_LEVEL === '6') ||
     (suite === 'expansion' && ['storygrow', 'storywatch'].includes(process.env.EXPANSION_ONLY)) ||
+    (suite === 'twotablets' && process.env.TABLETS_LEVELS === '3') ||
+    (suite === 'fruitsums' && process.env.FROM_LEVEL === '8') ||
+    (suite === 'meadow' && process.env.MEADOW_LEVELS === '8') ||
+    (suite === 'paintmixer' && process.env.PAINT_LEVELS === '9') ||
+    (suite === 'orchard' && process.env.ORCHARD_LEVELS === '10') ||
+    (suite === 'sealift' && process.env.SEALIFT_LEVELS === '6') ||
+    (suite === 'memorydesk' && process.env.MEMORY_DESK_LEVELS === '4') ||
+    (suite === 'measuringpost' && process.env.MEASURING_LEVELS === '5') ||
+    (suite === 'bondbeads' && process.env.BOND_LEVELS === '8') ||
     // A touch phone, so an upright-ready level lays out on the upright 768 × 1024 area.
     (suite === 'woods' && process.env.WOODS_TOUCH === '1')
       ? { hasTouch: true, isMobile: true }

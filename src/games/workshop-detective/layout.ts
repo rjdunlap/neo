@@ -68,3 +68,64 @@ export const targets = (l: BenchLayout) => [
   { ...l.help, what: 'Help', min: 64 },
   { ...l.check, what: 'Check', min: 64 },
 ];
+
+/**
+ * Level 2's bench (three levers, three notes, up to eight records). Upright, top to bottom: the lamp beside its three
+ * levers, Try it, a status line, the records in two rows of four, the three note cards each over its fits and
+ * ruled-out toggles, then Help and Check, all above the caption bubble on the captioned small phone. Sideways: lamp,
+ * levers and Try it on the left above the caption bubble; records, notes, toggles and buttons in a column on the right.
+ */
+export function benchLayout3({ w, h, upright }: Pick<View, 'w' | 'h' | 'upright'>) {
+  if (upright) {
+    const d = Math.min(220, Math.max(0, (h - 1240) / 2));
+    const cx = w / 2;
+    const grow = Math.min(18, d / 6);
+    const noteXs = [cx - 248, cx, cx + 248];
+    const recordY = [394 + d * 0.5, 471 + d * 0.5];
+    return {
+      lamp: box(cx - 174, 115 + d * 0.15, 150, 170),
+      levers: [0, 1, 2].map((i) => box(cx - 14 + i * 140, 125 + d * 0.15, 120, 150)),
+      tryIt: box(cx, 260 + d * 0.3, 260, 100),
+      status: { x: cx, y: 322 + d * 0.4, wrap: 720, size: 20 },
+      records: Array.from({ length: 8 }, (_, i) => box(cx + ((i % 4) - 1.5) * 172, recordY[i >> 2], 160, 72)),
+      notes: noteXs.map((x) => box(x, 560 + d * 0.75, 236, 84)),
+      toggles: noteXs.map((x) => [
+        box(x - 59, 640 + d * 0.85, 112, 66 + grow),
+        box(x + 59, 640 + d * 0.85, 112, 66 + grow),
+      ]),
+      help: box(cx - 150, 730 + d, 230, 72 + grow),
+      check: box(cx + 150, 730 + d, 290, 72 + grow),
+      text: 22,
+    };
+  }
+  const left = Math.max(0, (w - 1024) / 2);
+  const cx = left + 842;
+  const noteXs = [cx - 120, cx, cx + 120];
+  return {
+    lamp: box(left + 440, 135, 150, 200),
+    levers: [box(left + 180, 150, 110, 150), box(left + 300, 150, 110, 150), box(left + 580, 150, 110, 150)],
+    tryIt: box(left + 380, 290, 240, 100),
+    status: { x: cx, y: 660, wrap: 350, size: 20 },
+    records: Array.from({ length: 8 }, (_, i) => box(cx + ((i % 4) - 1.5) * 90, i < 4 ? 70 : 166, 84, 90)),
+    notes: noteXs.map((x) => box(x, 290, 112, 110)),
+    toggles: noteXs.map((x) => [box(x, 385, 112, 68), box(x, 460, 112, 68)]),
+    help: box(cx - 92, 565, 170, 90),
+    check: box(cx + 92, 565, 170, 90),
+    text: 18,
+  };
+}
+
+export type BenchLayout3 = ReturnType<typeof benchLayout3>;
+
+export const targets3 = (l: BenchLayout3) => [
+  { ...l.lamp, what: 'lamp', min: 64 },
+  ...l.levers.map((b, i) => ({ ...b, what: `lever ${i}`, min: 100 })),
+  { ...l.tryIt, what: 'Try it', min: 100 },
+  ...l.records.map((b, i) => ({ ...b, what: `record ${i + 1}`, min: 64 })),
+  ...l.notes.map((b, i) => ({ ...b, what: `note ${i}`, min: 64 })),
+  ...l.toggles.flatMap((pair, i) =>
+    pair.map((b, j) => ({ ...b, what: `note ${i} ${j ? 'ruled out' : 'fits'}`, min: 64 })),
+  ),
+  { ...l.help, what: 'Help', min: 64 },
+  { ...l.check, what: 'Check', min: 64 },
+];

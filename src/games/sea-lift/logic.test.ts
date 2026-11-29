@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import {
   AUTHORED,
+  answerOf,
+  crossings,
+  fairLog,
+  legWords,
+  level6,
+  LEVELS,
+  planFor,
+  SEA_FRIENDS,
+  type Ride,
   apply,
   cardAt,
   cardLayout,
@@ -514,4 +523,66 @@ describe('the card layout', () => {
     }
     expect(cardLayout({ w: 1024, h: 600 })).toBeNull();
   });
+});
+
+describe('level 6, the ride log (grown-ups)', () => {
+  const rounds = Array.from({ length: SEEDS }, (_, seed) => level6(new Rng(seed + 1)));
+  it('is the grown-up window', () => {
+    expect(LEVELS).toEqual({ school: { min: 1, max: 5 }, grownup: { min: 6, max: 6 } });
+    expect(planFor(6).id).toBe(6);
+  });
+  const fair = (r: Ride, i: number) => {
+    const legs = r.legs!;
+    expect(legs).toHaveLength([3, 3, 4, 4, 4][i]);
+    expect(Boolean(r.back)).toBe(i >= 3);
+    // The end is the start plus the signed legs, every stop on the shaft and off the water until the end.
+    let at = r.from;
+    for (const [k, d] of legs.entries()) {
+      expect(d).not.toBe(0);
+      if (k > 0) expect(Math.sign(d)).toBe(-Math.sign(legs[k - 1]));
+      at += d;
+      expect(Math.abs(at)).toBeLessThanOrEqual(5);
+      if (k < legs.length - 1) expect(at).not.toBe(0);
+    }
+    expect(at).toBe(r.to);
+    expect(fairLog(r.from, legs)).toBe(true);
+    expect(crossings(r.from, legs)).toBeGreaterThanOrEqual(2);
+    expect(r.to).not.toBe(r.from);
+    const unsigned = r.from + legs.reduce((a, d) => a + Math.abs(d), 0);
+    expect([unsigned, -unsigned]).not.toContain(r.to);
+    // A sea friend waits below the water, a land friend above, where the friend is first seen.
+    const seen = r.back ? r.to : r.from;
+    if (seen !== 0) expect((SEA_FRIENDS as readonly string[]).includes(r.friend)).toBe(seen < 0);
+  };
+  it('every seeded and authored log is fair, three ends then two starts, no answer twice in a row', () => {
+    for (const round of [...rounds, AUTHORED[6].map((i) => (i.kind === 'ride' ? i.ride : null)!)]) {
+      expect(round).toHaveLength(5);
+      round.forEach(fair);
+      for (let i = 1; i < 5; i++) expect(answerOf(round[i])).not.toBe(answerOf(round[i - 1]));
+    }
+  });
+  it('the lift starts where the friend is, and the right stop is the end or the start', () => {
+    const s = solve(6, makeRound(6, new Rng(9), false));
+    expect([s.done, s.misses, s.hints]).toEqual([true, 0, 0]);
+    const t = roundState(6, AUTHORED[6]);
+    expect(t.car).toBe(2);
+    expect(hintFor(t)).toBe(-1);
+    t.index = 3;
+    expect(startStop(t)).toBe(-2);
+    expect(hintFor(t)).toBe(-1);
+  });
+  it('two wrong stops glow the right one, a third finishes with support', () => {
+    const s = roundState(6, AUTHORED[6]);
+    const wrongs = [4, -5, 5];
+    let c = check(s, wrongs[0]);
+    apply(s, c);
+    c = check(s, wrongs[1]);
+    apply(s, c);
+    expect([s.misses, s.hints, s.hinted]).toEqual([2, 1, true]);
+    c = check(s, wrongs[2]);
+    expect(c.kind === 'wrong' && c.support).toBe(true);
+    apply(s, c);
+    expect(s.index).toBe(1);
+  });
+  it('says the log in words', () => expect(legWords([-5, 6, -4])).toBe('down five, up six, down four'));
 });

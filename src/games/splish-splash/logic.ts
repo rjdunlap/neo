@@ -24,6 +24,23 @@ export interface Plan {
    * ("Wash what we hear with!"); a wrong part names what it is for. Misses and hints count as on the naming levels.
    */
   clues?: boolean;
+  /**
+   * The picture card (dive level 10, built as level 12): one card of up to `CARD_STEPS` small pictures of the bather, each
+   * with a ring on a part and numbered, asked in one breath and washed in the card's order (`ordered`). Only the card's
+   * parts are muddy, so the round is the card. Each step is its own question for the glow and the hint.
+   */
+  card?: boolean;
+  /**
+   * Soap, scrub, rinse (dive level 11, built as level 13): three jobs in order, a tap on the soap bar, scrubbing all the
+   * mess off, a tap on the shower (`act`). A job out of order changes nothing but the voice ("Soap first!").
+   */
+  routine?: boolean;
+  /**
+   * Top to bottom (dive level 12, built as level 14): every part muddy, no order asked. Washing a part whose own mess
+   * comes off while a part below it is already washed lets a drip run down onto that clean part (`dripsOnto`); a drip is
+   * never a miss, and the second drip of a round glows the highest part still muddy as the round's one hint.
+   */
+  drips?: boolean;
   /** How much wider than `SCRUB_R` the brush is, so a palm-sized pat clears a palm-sized disc. */
   brush?: number;
 }
@@ -42,14 +59,134 @@ export const PLANS: Plan[] = [
   { mode: 'parts', parts: ['tummy', 'ears', 'head'], show: true },
   // What do we hear with? plays in pre-K between levels 6 and 7: every part asked by what it is for.
   { mode: 'parts', parts: ['tummy', 'ears', 'head', 'cheeks', 'nose'], shuffle: true, clues: true },
+  // The picture card plays last in pre-K, after level 8: three steps in order, with a card to keep them.
+  {
+    mode: 'parts',
+    parts: ['tummy', 'ears', 'head', 'cheeks', 'nose'],
+    shuffle: true,
+    ordered: true,
+    card: true,
+  },
+  // Soap, scrub, rinse plays after the picture card, last in pre-K: the order of three jobs, each with its own tool.
+  { mode: 'free', parts: ['tummy', 'head', 'cheeks', 'ears'], routine: true },
+  // Top to bottom plays after soap, scrub, rinse, last in pre-K: which order keeps the washed parts clean.
+  { mode: 'free', parts: ['tummy', 'head', 'cheeks', 'ears'], drips: true },
 ];
+
+/** Pictures on the card, and so steps in a picture-card round (fewer on a bather asked for fewer parts). */
+export const CARD_STEPS = 3;
+
+/** A round's parts once the plan is on its bather and shuffled: a card level keeps only the card's first `CARD_STEPS`. */
+export const dealCard = (plan: Plan): Plan =>
+  plan.card ? { ...plan, parts: plan.parts.slice(0, CARD_STEPS) } : plan;
 
 export const LEVELS: BandLevels = {
   lap: { min: 1, max: 9, order: [9, 1, 2] },
   toddler: { min: 1, max: 10, order: [1, 2, 10, 3, 4] },
   preschool: { min: 3, max: 7 },
-  prek: { min: 5, max: 11, order: [5, 6, 11, 7, 8] },
+  prek: { min: 5, max: 14, order: [5, 6, 11, 7, 8, 12, 13, 14] },
 };
+
+/** Soap, scrub, rinse: the three jobs of the bath, in the only order that works. */
+export const JOBS = ['soap', 'scrub', 'rinse'] as const;
+export type Job = (typeof JOBS)[number];
+/** Where a soap, scrub, rinse round is: the job to do now, or done once the shower has rinsed. */
+export type JobState = Job | 'done';
+
+/**
+ * What doing `job` does when `now` is due (`mudLeft`: some mess is still on the bather). The job that is due is the
+ * only one that moves the round on: the soap goes on, the scrubbing erases (and finishes the scrub once no mud is
+ * left), the shower rinses and ends the round. A later job reached too soon is a miss and says what comes first
+ * ("Soap first!", "Scrub first!"). An earlier job done again (more soap while scrubbing, rubbing a clean pet before
+ * the shower) is not a mistake: it only reminds her of the job that is due. Neither changes the state.
+ */
+export function act(
+  now: JobState,
+  job: Job,
+  mudLeft = true,
+): { next: JobState; ok: boolean; miss: boolean; remind: Job | null } {
+  if (now === 'done') return { next: now, ok: false, miss: false, remind: null };
+  if (job === now) {
+    const next: JobState = job === 'soap' ? 'scrub' : job === 'rinse' ? 'done' : mudLeft ? 'scrub' : 'rinse';
+    return { next, ok: true, miss: false, remind: null };
+  }
+  return { next: now, ok: false, miss: JOBS.indexOf(job) > JOBS.indexOf(now), remind: now };
+}
+
+/** The jobs that move a round on from `now`: exactly one until the round is done. */
+export const nextJobs = (now: JobState): Job[] => JOBS.filter((j) => act(now, j).ok);
+
+/**
+ * The soap bar sits where the second toy sits on the other levels (the left rim; the toy stays away), and the shower
+ * hangs over the right of the tub, both from the middle of the tub's top edge with tap circles over 100 units across.
+ */
+export const SOAP_HIT = { x: -236, y: -48, r: 56 };
+export const SHOWER_AT = { x: 250, y: -400 };
+export const SHOWER_HIT = { x: SHOWER_AT.x, y: SHOWER_AT.y, r: 62 };
+
+/** Two parts closer in height than this (body units) are side by side: neither drips onto the other. */
+export const LEVEL_WITHIN = 12;
+
+/** Each part's height on the bather: the mean `y` of its splotches (smaller is higher; feet are at 0). */
+export function partHeights(spots: readonly Spot[]): Partial<Record<Part, number>> {
+  const out: Partial<Record<Part, number>> = {};
+  for (const part of new Set(spots.map((s) => s.part))) {
+    const ys = spots.filter((s) => s.part === part).map((s) => s.y);
+    out[part] = ys.reduce((a, b) => a + b, 0) / ys.length;
+  }
+  return out;
+}
+
+/** The parts top first, so the ghost finger, the idle sparkle and the hint all start at the top. */
+export const topFirst = (parts: readonly Part[], heights: Partial<Record<Part, number>>): Part[] =>
+  [...parts].sort((a, b) => (heights[a] ?? 0) - (heights[b] ?? 0));
+
+/** Whether `low` sits clearly below `high` on the bather, so mess running down from `high` reaches it. */
+export const below = (low: Part, high: Part, heights: Partial<Record<Part, number>>) =>
+  (heights[low] ?? 0) - (heights[high] ?? 0) > LEVEL_WITHIN;
+
+/**
+ * The parts a drip lands on when `washed`'s own mess comes off: every part below it whose own mess is already washed
+ * (`done`). Drips only fall from a part's own mess, never from a drip, so every order of washing ends.
+ */
+export function dripsOnto(
+  washed: Part,
+  parts: readonly Part[],
+  done: (p: Part) => boolean,
+  heights: Partial<Record<Part, number>>,
+): Part[] {
+  return parts.filter((p) => p !== washed && done(p) && below(p, washed, heights));
+}
+
+/** The drips a whole round lets fall when the parts' own mess comes off in `order`: one per pair washed bottom-up. */
+export function dripsFor(order: readonly Part[], heights: Partial<Record<Part, number>>): number {
+  const done = new Set<Part>();
+  let drips = 0;
+  for (const p of order) {
+    drips += dripsOnto(p, order, (q) => done.has(q), heights).length;
+    done.add(p);
+  }
+  return drips;
+}
+
+/** Drips in a round before the highest muddy part glows as the round's one hint. */
+export const DRIPS_FOR_HINT = 2;
+
+/**
+ * A drip's size on a bather with brush `brush` (`brushOn`): small enough that one stroke of the brush clears it (one
+ * row of `scrubPath`), so on screen it is the same small drop on every species.
+ */
+export const dripSize = (brush: number) => 0.33 * brush;
+
+/**
+ * Where the drips on one splotch sit, from its middle in the bather's units: a part takes as many drips as there are
+ * parts above it (three at most on four parts), each on its own spot so none hides another.
+ */
+export const DRIP_SPOTS: readonly { x: number; y: number }[] = [
+  { x: -16, y: -10 },
+  { x: 16, y: 8 },
+  { x: -4, y: 18 },
+];
 
 /** Pats it takes to wash one patch of mud off in `pat` mode. */
 export const PATS_PER_PATCH = 3;
@@ -75,7 +212,22 @@ export function planFor(level: number): Plan {
 
 /** The parts asked for right now, starting at `index`: one, or a pair. */
 export function askedParts(plan: Plan, index: number): Part[] {
-  return plan.parts.slice(index, index + (plan.pairs ? 2 : 1));
+  return plan.parts.slice(index, index + (plan.card ? CARD_STEPS : plan.pairs ? 2 : 1));
+}
+
+/**
+ * On an ordered question, the step to wash now and the one after it, when `touched` is a later step reached too soon
+ * ("First my ears! Then my nose."); otherwise null.
+ */
+export function tooSoon(
+  plan: Plan,
+  index: number,
+  clean: (p: Part) => boolean,
+  touched: Part,
+): [Part, Part] | null {
+  if (!plan.ordered) return null;
+  const left = askedParts(plan, index).filter((p) => !clean(p));
+  return left.indexOf(touched) > 0 ? [left[0], left[1]] : null;
 }
 
 /** The asked-for parts that may be scrubbed now: in order, only the first one still muddy. */

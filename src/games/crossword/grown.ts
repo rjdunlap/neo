@@ -186,6 +186,20 @@ export function cursorFor(p: GrownPuzzle, fills: Fills, i: number): Cursor {
   return { key: (sq.find((s) => !fills.has(s.key)) ?? sq[0]).key, dir: p.words[i].dir };
 }
 
+/** Step through numbered Across clues, then Down clues, wrapping in either direction. */
+export function stepClue(p: GrownPuzzle, fills: Fills, cursor: Cursor, step: -1 | 1): Cursor {
+  const order = p.words
+    .map((_, i) => i)
+    .sort((a, b) => {
+      const first = p.words[a];
+      const second = p.words[b];
+      if (first.dir !== second.dir) return first.dir === 'across' ? -1 : 1;
+      return first.row - second.row || first.col - second.col;
+    });
+  const current = order.indexOf(activeWord(p, cursor));
+  return cursorFor(p, fills, order[(current + step + order.length) % order.length]);
+}
+
 /**
  * A letter typed at the cursor: it fills the square (unless Help revealed it) and the cursor moves to the next square of the
  * word that Help has not revealed, staying on the last.

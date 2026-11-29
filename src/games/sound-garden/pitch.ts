@@ -5,7 +5,7 @@ import { sfx } from '../../audio/sfx';
 import { onTap, palmOnGlass } from '../../engine/input';
 import type { View } from '../../engine/view';
 import type { Game, GameContext, TouchIntent } from '../types';
-import { art } from './index';
+import { art } from './common';
 import { planFor } from './logic';
 import {
   matchesShape,

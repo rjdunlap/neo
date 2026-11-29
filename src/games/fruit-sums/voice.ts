@@ -40,4 +40,15 @@ export const VOICE = {
   'fsums.wrong6': ['{a} plus {b} plus {c} makes {m}. We need {n}.'],
   'fsums.done6': ['Two ways to make {n} with three fruit! Great thinking!'],
   'fsums.start7': ['Make {n}! Tap two fruit and a sign: plus, take away or times. Then tap the check.'],
+  'fsums8.start': [
+    'Make {n} with all four fruit! Tap two fruit and a sign, then the check, and they join into one fruit. Keep joining until one fruit is left.',
+  ],
+  'fsums8.divide': ['Divided by!'],
+  'fsums8.join': ['{a} {op} {b} makes {m}.'],
+  'fsums8.uneven': ['{a} does not divide evenly by {b}. Try another pair.'],
+  'fsums8.wrong': ['The last fruit is {m}. We need {n}. The tree grows its fruit back.'],
+  'fsums8.regrow': ['The tree grows its fruit back.'],
+  'fsums8.right': ['Yes! All four fruit make {n}!'],
+  'fsums8.next': ['A new tree! Make {n} with all four fruit.'],
+  'fsums8.done': ['Two trees, and every fruit used! Great thinking!'],
 } satisfies Record<string, string[]>;

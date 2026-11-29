@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 export function createSuite({ page, log, scene, tap, screenshot, launch, finished, next }) {
   async function shortlistBatch() {
     const only = process.env.SHORTLIST_ONLY;
-    if (only !== undefined) selectValue(only, ['tower', 'lasso', 'says', 'pat', 'owls'], 'SHORTLIST_ONLY');
+    if (only !== undefined)
+      selectValue(only, ['tower', 'lasso', 'says', 'pat', 'pick', 'owls'], 'SHORTLIST_ONLY');
     const fromLevel = Number(process.env.FROM_LEVEL || 1);
     const score = (id) =>
       page.evaluate((id) => {
@@ -35,7 +36,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       );
 
     if (!only || only === 'tower')
-      for (let level = fromLevel; level <= Number(process.env.TO_LEVEL || 7); level++) {
+      for (let level = fromLevel; level <= Number(process.env.TO_LEVEL || 8); level++) {
         if (level === 6 && process.env.TOWER_SEED)
           await page.evaluate((seed) => {
             window.towerRandom = Math.random;
@@ -56,7 +57,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
           assert.deepEqual([...directions].sort(), [-1, 1]);
           log(`Block Tower reach order: ${directions.join(',')}`);
         }
-        if (level === 4 || level === 5 || level === 7)
+        if (level === 4 || level === 5 || level === 7 || level === 8)
           await page.setViewportSize({ width: 768, height: 1024 });
         const { rounds, mode } = await page.evaluate(() => ({
           rounds: neo.scene.game.rounds.length,
@@ -286,6 +287,81 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
             await slide(plan.hint);
             await release();
             assert.deepEqual(await counts(), [0, 1]);
+          } else if (mode === 'counterweight') {
+            // A block behind helps: a let go with the block in the tray, two tumbles (one off the table, one off the
+            // jutting block), the glowing place, then a stand; nothing is ever a miss.
+            const state = () =>
+              page.evaluate(() => {
+                const t = neo.scene.game.trial;
+                return { phase: t.phase, top: t.top, failed: t.failed };
+              });
+            const place = async (slot) => {
+              await page.waitForFunction(() => !neo.scene.game.busy && neo.scene.game.trial.phase === 'held');
+              const [x, y] = await page.evaluate((slot) => {
+                const g = neo.scene.game;
+                return [g.mendScreen(slot), g.heldY(g.trial.base.length)];
+              }, slot);
+              const target = await at(x, y);
+              await page.evaluate(async (target) => {
+                await kit.dragTo(neo.scene.game.mendBlocks.at(-1), { x: target[0], y: target[1] }, 12);
+              }, target);
+              await page.waitForTimeout(400);
+              assert.equal((await state()).top, slot, `the last block went to ${slot}`);
+            };
+            const release = async (want) => {
+              await tap('neo.scene.game.letGo');
+              await page.waitForFunction(
+                (n) => {
+                  const g = neo.scene.game;
+                  return neo.scene.finished || g.index > n || (g.trial.phase === 'result' && !g.busy);
+                },
+                n,
+                { timeout: 30000 },
+              );
+              if (want) assert.equal((await state()).phase, want);
+            };
+            const plan = await page.evaluate(async () => {
+              const g = neo.scene.game;
+              const { weightDomain, weightFinal, weightHint, topples } =
+                await import('/src/games/block-tower/logic.ts');
+              const t = g.trial.task;
+              const falls = (x) => topples(weightFinal(t, x), 0, t.direction);
+              const domain = weightDomain(t);
+              return {
+                out: domain.find((x) => falls(x) === 0 && x * t.direction >= 0),
+                back: domain.find((x) => falls(x) > 0),
+                hint: weightHint(t),
+              };
+            });
+            if (n === 0) {
+              await tap('neo.scene.game.letGo');
+              await page.waitForTimeout(400);
+              assert.deepEqual(
+                await state(),
+                { phase: 'held', top: null, failed: 0 },
+                'a let go with the block in the tray releases nothing',
+              );
+              await place(plan.out);
+              await release('result');
+              assert.equal((await state()).failed, 1);
+              await screenshot('block-tower-8-tumble-portrait');
+              await tap('neo.scene.game.tryAgain');
+              await page.waitForTimeout(300);
+              assert.deepEqual(await state(), { phase: 'held', top: plan.out, failed: 1 });
+              await place(plan.back);
+              await release('result');
+              assert.deepEqual(await counts(), [0, 1]);
+              await tap('neo.scene.game.tryAgain');
+              await page.waitForTimeout(300);
+              assert.ok(
+                await page.evaluate(() => neo.scene.game.hintGhost.visible),
+                'the place that works glows',
+              );
+              await screenshot(`block-tower-${level}`);
+            }
+            await place(plan.hint);
+            await release();
+            assert.deepEqual(await counts(), [0, 1]);
           } else {
             // Reach: a topple and a full short stack, top revision, then symmetric solutions on both edges.
             const drop = async (slot) => {
@@ -432,13 +508,13 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
           await score('block-tower'),
           mode === 'flag' || mode === 'match'
             ? [3, 1]
-            : mode === 'mend' || mode === 'reach'
+            : mode === 'mend' || mode === 'reach' || mode === 'counterweight'
               ? [0, 1]
               : [0, 0],
         );
         await page.setViewportSize({ width: 1024, height: 768 });
         log(
-          `Block Tower ${level} (${mode}): ${{ tumble: 'stack and tumble', friend: 'as tall as a friend', flag: 'up to the flag, too tall and too short explained, counted hint, top glow only after two misses', match: "compared with Duck's tower, explained misses, counted hint, top glow only after two misses", stand: 'both predictions unscored, frozen first/third replay and resize, explicit Continue, one sticker', reach: 'unscored topple and short stack explained, glowing hint place, star reached', mend: 'let go before a move, cancelled drag, two unscored tumbles with replay, Try again and undo, glowing place, both mended' }[mode]}, saved score and sticker passed`,
+          `Block Tower ${level} (${mode}): ${{ tumble: 'stack and tumble', friend: 'as tall as a friend', flag: 'up to the flag, too tall and too short explained, counted hint, top glow only after two misses', match: "compared with Duck's tower, explained misses, counted hint, top glow only after two misses", stand: 'both predictions unscored, frozen first/third replay and resize, explicit Continue, one sticker', reach: 'unscored topple and short stack explained, glowing hint place, star reached', mend: 'let go before a move, cancelled drag, two unscored tumbles with replay, Try again and undo, glowing place, both mended', counterweight: 'let go with the block in the tray, unscored tumbles off the table and off the jutting block, Try again, glowing place, both held towers stand' }[mode]}, saved score and sticker passed`,
         );
       }
 
@@ -1435,6 +1511,47 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       assert.deepEqual(await score('pet-says'), [0, 0]);
       await page.setViewportSize({ width: 1024, height: 768 });
       log('Pet Says 13 (pat): five pats (two on the meadow), no arrow, saved round and sticker passed');
+    }
+
+    if (!only || only === 'pick') {
+      // Level 14 Your turn! (toddler): she taps one of three cards and the pet does it; four picks, nothing is a miss.
+      for (const [w, h] of [
+        [768, 1024],
+        [1024, 768],
+        [844, 390],
+      ]) {
+        await page.setViewportSize({ width: w, height: h });
+        await launch('pet-says', 14, 'Mia', 'toddler');
+        const seen = [];
+        for (let n = 0; n < 4; n++) {
+          await page.waitForFunction(
+            (n) => !neo.scene.game.busy && neo.scene.game.picked === n && neo.scene.game.cards.length === 3,
+            n,
+            { timeout: 30000 },
+          );
+          const offer = await page.evaluate(() => neo.scene.game.cards.map((c) => c.move));
+          assert.equal(new Set(offer).size, 3, 'three different cards');
+          if (seen.length)
+            for (const m of offer) assert.ok(!seen.at(-1).includes(m), 'a fresh three each pick');
+          seen.push(offer);
+          if (n === 0) {
+            await screenshot(`pet-says-14-${w}x${h}`);
+            // A tap on the pet only squishes it here: nothing is picked.
+            await page.evaluate(() => kit.tapOn(neo.scene.game.mover.pet));
+            await page.waitForTimeout(300);
+            assert.equal(await page.evaluate(() => neo.scene.game.picked), 0);
+          }
+          // Pick a different card each time (the last, the first, the middle...).
+          await page.evaluate((k) => kit.tapOn(neo.scene.game.cards[k].card), [2, 0, 1, 2][n]);
+          await page.waitForFunction((n) => neo.scene.game.picked === n + 1, n, { timeout: 20000 });
+        }
+        await finished('pet-says');
+        assert.deepEqual(await score('pet-says'), [0, 0]);
+      }
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Pet Says 14 (Your turn!): four picks of three fresh cards, iPad upright and sideways and a sideways phone, no arrow, 0/0 saved',
+      );
     }
 
     const owlsTo = Number(process.env.TO_LEVEL || 8);

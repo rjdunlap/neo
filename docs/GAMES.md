@@ -46,11 +46,11 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Lost Layers
 
-*school* · [Lost Layers](games/lost-layers.md)
+*school–grown-up* · [Lost Layers](games/lost-layers.md)
 
 ### Sea Lift
 
-*school* · [Sea Lift](games/sea-lift.md)
+*school–grown-up* · [Sea Lift](games/sea-lift.md)
 
 ### Puddle Lens
 
@@ -66,7 +66,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Drift Cards
 
-*school* · [Drift Cards](games/drift-cards.md)
+*school–grown-up* · [Drift Cards](games/drift-cards.md)
 
 ### Down We Go
 
@@ -188,7 +188,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Orchard Rows
 
-*school* · [Orchard Rows](games/orchard-rows.md)
+*school–grown-up* · [Orchard Rows](games/orchard-rows.md)
 
 ### Bolt Boards
 
@@ -258,7 +258,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Fruit Sums
 
-*school* · [Fruit Sums](games/fruit-sums.md)
+*school–grown-up* · [Fruit Sums](games/fruit-sums.md)
 
 ### Pile Match
 
@@ -270,7 +270,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Paint Mixer
 
-*school* · [Paint Mixer](games/paint-mixer.md)
+*school–grown-up* · [Paint Mixer](games/paint-mixer.md)
 
 ### Spinner Fair
 
@@ -308,7 +308,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Clock Tower
 
-*pre-K–school* · [Clock Tower](games/clock-tower.md)
+*preschool–school* · [Clock Tower](games/clock-tower.md)
 
 ### Day by Day
 
@@ -328,7 +328,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Picnic Pantry
 
-*school* · [Picnic Pantry](games/picnic-pantry.md)
+*school–grown-up* · [Picnic Pantry](games/picnic-pantry.md)
 
 ### Second Chance Shed
 
@@ -426,11 +426,11 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Meadow Pens
 
-*school* · [Meadow Pens](games/meadow-pens.md)
+*school–grown-up* · [Meadow Pens](games/meadow-pens.md)
 
 ### Sprout Shuffle
 
-*school* · [Sprout Shuffle](games/sprout-shuffle.md)
+*school–grown-up* · [Sprout Shuffle](games/sprout-shuffle.md)
 
 ### Seed Travelers
 
@@ -516,7 +516,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Campsite
 
-*school* · [Campsite](games/campsite.md)
+*school–grown-up* · [Campsite](games/campsite.md)
 
 ### Silly Scene
 
@@ -570,7 +570,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Trackway Tales
 
-*school* · [Trackway Tales](games/trackway-tales.md)
+*school–grown-up* · [Trackway Tales](games/trackway-tales.md)
 
 ### Pond Typing
 
@@ -676,7 +676,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Bond Beads
 
-*school* · [Bond Beads](games/bond-beads.md)
+*school–grown-up* · [Bond Beads](games/bond-beads.md)
 
 ### Welcome Ways
 
@@ -684,7 +684,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Example Express
 
-*school* · [Example Express](games/example-express.md)
+*school–grown-up* · [Example Express](games/example-express.md)
 
 ### Moon Window
 
@@ -708,7 +708,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Forecast Detective
 
-*school* · [Forecast Detective](games/forecast-detective.md)
+*school–grown-up* · [Forecast Detective](games/forecast-detective.md)
 
 ### Vine Snip
 
@@ -724,11 +724,11 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Measuring Post
 
-*school* · [Measuring Post](games/measuring-post.md)
+*school–grown-up* · [Measuring Post](games/measuring-post.md)
 
 ### Memory Desk
 
-*school* · [Memory Desk](games/memory-desk.md)
+*school–grown-up* · [Memory Desk](games/memory-desk.md)
 
 ### Draw a Ramp
 

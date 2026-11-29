@@ -33,6 +33,7 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
           step: g.s.step,
           record: g.s.record,
           truth: g.s.round.truth,
+          cross: g.s.round.cross,
           looks: g.s.round.looks,
           misses: g.s.misses,
           hints: g.s.hints,
@@ -42,7 +43,7 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
         };
       });
     const swapTo = async (target) => {
-      for (let i = 0; i < 4; i++) {
+      for (let i = 0; i < target.length; i++) {
         const r = (await state()).ribbon;
         if (r[i] === target[i]) continue;
         await tap(`${game}.cards[${i}].node`);
@@ -103,66 +104,119 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     };
 
     const before = await stickers();
+    // OUTCROP_LEVELS=3 plays level 3 alone; the default plays levels 1, 2 and 3.
+    const levels = (process.env.OUTCROP_LEVELS ?? '1,2,3').split(',').map(Number);
+    let landPage;
+    let s;
+    if (levels.includes(1) || levels.includes(2)) {
+      // Level 1.
+      landPage = await launch(1);
+      s = await state();
+      assert.equal(s.step, 'order');
+      assert.notEqual(s.ribbon, 'ABXC');
+      await tap(`${game}.checkButton.node`);
+      await tap(`${game}.checkButton.node`); // the same wrong ribbon again: free
+      s = await state();
+      assert.deepEqual([s.misses, s.hints], [1, 0]);
+      // Show a hint (the pause sheet's action): one card moves, one hint.
+      const r0 = s.ribbon;
+      await page.evaluate(() => neo.scene.game.askForHint());
+      s = await state();
+      assert.notEqual(s.ribbon, r0);
+      assert.equal(s.hints, 1);
+      await swapTo('ABXC');
+      await tap(`${game}.play.node`);
+      await page.waitForFunction(() => neo.scene.game.built === 4 && !neo.scene.game.playing, null, {
+        timeout: 30000,
+      });
+      await tap(`${game}.checkButton.node`);
+      assert.equal((await state()).step, 'sure');
+      await tap(`${game}.answers[0].node`);
+      await done(landPage, { misses: 1, hints: 1, level: 1 });
 
-    // Level 1.
-    let landPage = await launch(1);
-    let s = await state();
-    assert.equal(s.step, 'order');
-    assert.notEqual(s.ribbon, 'ABXC');
-    await tap(`${game}.checkButton.node`);
-    await tap(`${game}.checkButton.node`); // the same wrong ribbon again: free
-    s = await state();
-    assert.deepEqual([s.misses, s.hints], [1, 0]);
-    // Show a hint (the pause sheet's action): one card moves, one hint.
-    const r0 = s.ribbon;
-    await page.evaluate(() => neo.scene.game.askForHint());
-    s = await state();
-    assert.notEqual(s.ribbon, r0);
-    assert.equal(s.hints, 1);
-    await swapTo('ABXC');
-    await tap(`${game}.play.node`);
-    await page.waitForFunction(() => neo.scene.game.built === 4 && !neo.scene.game.playing, null, {
-      timeout: 30000,
-    });
-    await tap(`${game}.checkButton.node`);
-    assert.equal((await state()).step, 'sure');
-    await tap(`${game}.answers[0].node`);
-    await done(landPage, { misses: 1, hints: 1, level: 1 });
+      // Level 2.
+      landPage = await launch(2);
+      s = await state();
+      assert.deepEqual([s.step, s.record], ['order', 'sand']);
+      await swapTo('ABXC');
+      await tap(`${game}.checkButton.node`);
+      assert.equal((await state()).step, 'sure');
+      await tap(`${game}.answers[0].node`); // Yes: a miss, and the ribbon becomes the other story that fits
+      s = await state();
+      assert.deepEqual([s.misses, s.ribbon], [1, 'AXBC']);
+      await tap(`${game}.answers[1].node`);
+      s = await state();
+      assert.equal(s.step, 'look');
+      const wrong = s.looks.findIndex((l) => l !== 'look-sand');
+      await tap(`${game}.lookCards[${wrong}].node`); // a preview: free
+      assert.equal((await state()).misses, 1);
+      await tap(`${game}.lookButton.node`);
+      s = await state();
+      assert.deepEqual([s.misses, s.hints, s.lens], [2, 0, true]);
+      await tap(`${game}.cards[0].node`); // any tap closes the lens
+      assert.equal((await state()).lens, false);
+      await tap(`${game}.lookCards[${s.looks.indexOf('look-sand')}].node`);
+      await tap(`${game}.lookButton.node`);
+      await tap(`${game}.cards[0].node`);
+      s = await state();
+      assert.deepEqual([s.step, s.record, s.lens], ['again', 'sand-off', false]);
+      await screenshot('outcrop-detective-portrait');
+      await swapTo(s.truth === 'cut' ? 'ABXC' : 'AXBC');
+      await tap(`${game}.checkButton.node`);
+      await done(landPage, { misses: 2, hints: 0, level: 2 });
+      assert.equal(await stickers(), before + 2);
+      log(
+        'outcrop detective: level 1 one miss one hint, level 2 two misses no hint, two stickers, same Lantern Lake page',
+      );
+    }
 
-    // Level 2.
-    landPage = await launch(2);
-    s = await state();
-    assert.deepEqual([s.step, s.record], ['order', 'sand']);
-    await swapTo('ABXC');
-    await tap(`${game}.checkButton.node`);
-    assert.equal((await state()).step, 'sure');
-    await tap(`${game}.answers[0].node`); // Yes: a miss, and the ribbon becomes the other story that fits
-    s = await state();
-    assert.deepEqual([s.misses, s.ribbon], [1, 'AXBC']);
-    await tap(`${game}.answers[1].node`);
-    s = await state();
-    assert.equal(s.step, 'look');
-    const wrong = s.looks.findIndex((l) => l !== 'look-sand');
-    await tap(`${game}.lookCards[${wrong}].node`); // a preview: free
-    assert.equal((await state()).misses, 1);
-    await tap(`${game}.lookButton.node`);
-    s = await state();
-    assert.deepEqual([s.misses, s.hints, s.lens], [2, 0, true]);
-    await tap(`${game}.cards[0].node`); // any tap closes the lens
-    assert.equal((await state()).lens, false);
-    await tap(`${game}.lookCards[${s.looks.indexOf('look-sand')}].node`);
-    await tap(`${game}.lookButton.node`);
-    await tap(`${game}.cards[0].node`);
-    s = await state();
-    assert.deepEqual([s.step, s.record, s.lens], ['again', 'sand-off', false]);
-    await screenshot('outcrop-detective-portrait');
-    await swapTo(s.truth === 'cut' ? 'ABXC' : 'AXBC');
-    await tap(`${game}.checkButton.node`);
-    await done(landPage, { misses: 2, hints: 0, level: 2 });
-    assert.equal(await stickers(), before + 2);
-    log(
-      'outcrop detective: level 1 one miss one hint, level 2 two misses no hint, two stickers, same Lantern Lake page',
-    );
+    if (levels.includes(3)) {
+      // Level 3 (grown-up): five cards, two rocks, sand on the crossing. A wrong Check, Show a hint, a wrong Yes, Not
+      // enough to tell, an uninformative look, the crossing look, the one fitting story and Check: one sticker.
+      const stickers0 = await stickers();
+      landPage = await launch(3);
+      s = await state();
+      assert.deepEqual([s.step, s.record, s.ribbon.length], ['order', 'sand', 5]);
+      await screenshot('outcrop-detective-3-portrait');
+      await tap(`${game}.checkButton.node`);
+      s = await state();
+      assert.deepEqual([s.misses, s.hints], [1, 0]);
+      await page.evaluate(() => neo.scene.game.askForHint());
+      assert.equal((await state()).hints, 1);
+      await swapTo('ABXYC');
+      await tap(`${game}.play.node`);
+      await page.waitForFunction(() => neo.scene.game.built === 5 && !neo.scene.game.playing, null, {
+        timeout: 40000,
+      });
+      await tap(`${game}.checkButton.node`);
+      assert.equal((await state()).step, 'sure');
+      await tap(`${game}.answers[0].node`); // Yes: a miss, and the ribbon becomes the other story that fits
+      s = await state();
+      assert.deepEqual([s.misses, s.ribbon], [2, 'ABYXC']);
+      await tap(`${game}.answers[1].node`);
+      s = await state();
+      assert.equal(s.step, 'look');
+      const wrong3 = s.looks.findIndex((l) => l !== 'look-cross');
+      await tap(`${game}.lookCards[${wrong3}].node`);
+      await tap(`${game}.lookButton.node`);
+      s = await state();
+      assert.deepEqual([s.misses, s.lens], [3, true]);
+      await tap(`${game}.cards[0].node`);
+      await tap(`${game}.lookCards[${s.looks.indexOf('look-cross')}].node`);
+      await tap(`${game}.lookButton.node`);
+      await screenshot('outcrop-detective-3-crossing');
+      await tap(`${game}.cards[0].node`);
+      s = await state();
+      assert.deepEqual([s.step, s.record], ['again', 'sand-off']);
+      await screenshot('outcrop-detective-3-sand-off');
+      await swapTo(s.cross === 'pale-cuts-dark' ? 'ABXYC' : 'ABYXC');
+      await tap(`${game}.checkButton.node`);
+      await done(landPage, { misses: 3, hints: 1, level: 3 });
+      assert.equal(await stickers(), stickers0 + 1);
+      log(
+        'outcrop detective level 3: five cards and two rocks at 390 × 625, a wrong Check, a hint, a wrong Yes, an uninformative look, the crossing look, three misses one hint, one sticker',
+      );
+    }
   }
   return { outcropDetectivePlay };
 }

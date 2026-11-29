@@ -8,7 +8,7 @@ import { WEARABLES, type WearableId } from './wear-slots';
 /**
  * RW06 prep (docs/rework/WORK-ITEMS.md#rw06-playable-home-and-customization): the nine generated
  * wearables (R04–R05) as prepared sprites, and how each sits on an illustrated species. An item is
- * one sprite (`wearables/<file>.png`, cut by `scripts/creature-art/prepare-sprite.mjs`; the commands
+ * one sprite (`wearables/<file>.png`, shipped as its `.webp` copy, cut by `scripts/creature-art/prepare-sprite.mjs`; the commands
  * are in `wearables/README.md`); boots and mittens are one picture used twice. Each species records
  * per item either where it goes (`fits`) or why it does not (`misfit`); a misfit `redraw` means the
  * item was drawn at the wrong angle for that species and is asked for again (queue R19), otherwise
@@ -55,7 +55,7 @@ export type WearTable = Readonly<Record<WearableId, Fitting>>;
 
 export const fits = (f: Fitting): f is Extract<Fitting, { fits: readonly Fit[] }> => 'fits' in f;
 
-const files = import.meta.glob<string>('./wearables/*.png', { query: '?url', import: 'default' });
+const files = import.meta.glob<string>('./wearables/*.webp', { query: '?url', import: 'default' });
 let loading: Promise<Record<File, Texture>> | null = null;
 
 /**
@@ -68,7 +68,7 @@ export function loadWearables(): Promise<Record<File, Texture>> {
     const names = [...new Set(WEARABLES.map((w) => ITEM_ART[w].file))];
     const entries = await Promise.all(
       names.map(async (n) => {
-        const load = files[`./wearables/${n}.png`];
+        const load = files[`./wearables/${n}.webp`];
         if (!load) throw new Error(`no prepared wearable ${n}`);
         const t = await Assets.load<Texture>(await load());
         t.source.autoGenerateMipmaps = true;

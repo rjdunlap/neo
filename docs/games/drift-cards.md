@@ -2,13 +2,14 @@
 
 <!-- generated: from src/games/drift-cards; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `drift-cards` · **Land:** Bubble Beach · **Ages:** school · **Challenge:** noticing · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `drift-cards` · **Land:** Bubble Beach · **Ages:** school–grown-up · **Challenge:** noticing · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** ocean, currents, maps, evidence
 
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–3 |
+| grown-up | 3 |
 
 | Level | Plays like |
 | --- | --- |
@@ -20,7 +21,7 @@
 
 **Starts as:** numbered wooden cards ride the arrows of a pretend sea from boats at the harbour wall; touch the sea and a dotted line shows two cells of the current ahead
 
-**Grows into:** level 1: predict which beach each of three cards washes up on (West, South or East); the first card of a round is a free guess, a later wrong beach is a miss that traces the first two steps, two misses glow the beach, Show me traces the whole drift (one hint per card). Level 2: four beaches and four friends; tap a boat so the card reaches the friend who asked (any boat that gets there is right; a wrong boat's card reaches someone else and floats back, one miss; two misses or Show me glow a right boat). Level 3 (6×4 sea, a fogged 2×2 patch, returned cards shown as numbered flags on boats and in the finders' hands): lay one of three patch cards into the fog (free), then press Check; a patch a card contradicts is one miss once per patch, and that card rides to the wrong beach while its finder shakes their head; two different wrong patches glow the right card, Show me names the card that rules out the patch; a right Check rides every card back through her patch. Bubble Beach
+**Grows into:** level 1: predict which beach each of three cards washes up on (West, South or East); the first card of a round is a free guess, a later wrong beach is a miss that traces the first two steps, two misses glow the beach, Show me traces the whole drift (one hint per card). Level 2: four beaches and four friends; tap a boat so the card reaches the friend who asked (any boat that gets there is right; a wrong boat's card reaches someone else and floats back, one miss; two misses or Show me glow a right boat). Level 3 (6×4 sea, a fogged 2×2 patch, returned cards shown as numbered flags on boats and in the finders' hands): lay one of three patch cards into the fog (free), then press Check; a patch a card contradicts is one miss once per patch, and that card rides to the wrong beach while its finder shakes their head; two different wrong patches glow the right card, Show me names the card that rules out the patch; a right Check rides every card back through her patch. Bubble Beach Grown-ups play level 3, the hidden current (band added 2026-11-29, with no new level).
 
 ## Design notes
 

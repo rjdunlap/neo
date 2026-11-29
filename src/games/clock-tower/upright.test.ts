@@ -43,7 +43,8 @@ describe.each(Object.entries(views))('Clock Tower upright on %s', (_, v) => {
         t.push({ what: 'request', x: l.request.x, y: l.request.y, w: REQUEST_BOX.w, h: REQUEST_BOX.h });
         t.push(square('bell', l.bell, BELL_HIT));
         boxes.push({ what: 'hand key', x: l.handKey.x + 12, y: l.handKey.y + 20, w: 210, h: 100 });
-        if (plan.mode === 'later')
+        // Preschool's model clock (level 1) rides in the comparison's place.
+        if (plan.mode === 'later' || plan.mode === 'hour')
           boxes.push({ what: 'comparison', x: l.comparison.x, y: l.comparison.y, w: 250, h: 160 });
       }
       expect(uprightProblems(v, [...t, ...boxes], 0)).toEqual([]);

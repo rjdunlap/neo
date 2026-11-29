@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { Rng } from '../../engine/random';
 import {
+  BIG_CAMPS,
   CAMP,
+  LEVELS,
+  bigCamp,
+  bigHint,
+  campKey,
+  solveAll,
+  solveBig,
+  turned,
   TOUCHING_BOARD,
   at,
   checkCounts,
@@ -48,7 +57,13 @@ describe('Campsite rules', () => {
 
   it('two trees competing for one tent are both named', () => {
     // A camp where two trees share one square between them and the third tent stands by neither.
-    const camp: Camp = { trees: [at(1, 1), at(1, 3)], rows: [1, 0, 0, 1], cols: [0, 1, 0, 1], solution: [] };
+    const camp: Camp = {
+      n: 4,
+      trees: [at(1, 1), at(1, 3)],
+      rows: [1, 0, 0, 1],
+      cols: [0, 1, 0, 1],
+      solution: [],
+    };
     expect(judge(camp, [at(1, 2), at(4, 4)])).toEqual({ kind: 'pairing', trees: [at(1, 1), at(1, 3)] });
     expect(pairTrees(camp, [at(1, 2), at(4, 4)])).toEqual({ ok: false, trees: [at(1, 1), at(1, 3)] });
   });
@@ -58,7 +73,13 @@ describe('Campsite rules', () => {
   });
 
   it('a tent beside two trees serves one of them, whatever order the tents went up', () => {
-    const camp: Camp = { trees: [at(1, 1), at(1, 3)], rows: [1, 1, 0, 0], cols: [0, 1, 1, 0], solution: [] };
+    const camp: Camp = {
+      n: 4,
+      trees: [at(1, 1), at(1, 3)],
+      rows: [1, 1, 0, 0],
+      cols: [0, 1, 1, 0],
+      solution: [],
+    };
     for (const tents of [
       [at(1, 2), at(2, 3)],
       [at(2, 3), at(1, 2)],
@@ -148,5 +169,62 @@ describe('Campsite pack-up reasons', () => {
     expect(packWhy(CAMP, at(3, 2))).toBe('no-tree');
     expect(packWhy(CAMP, at(1, 3))).toBe('in-the-way');
     expect(packWhy(CAMP, at(3, 4))).toBe('in-the-way');
+  });
+});
+
+describe('level 2: big camps', () => {
+  const all = BIG_CAMPS.flatMap((_, pick) => [0, 1, 2, 3, 4, 5, 6, 7].map((turn) => bigCamp(pick, turn)));
+
+  it('grown-ups play levels 1 and 2; school keeps level 1', () => {
+    expect(LEVELS).toEqual({ school: { min: 1, max: 1 }, grownup: { min: 1, max: 2 } });
+  });
+
+  it('every bank camp, in every turn, is 7 × 7 with eight trees and exactly one answer', () => {
+    expect(BIG_CAMPS.length).toBeGreaterThanOrEqual(6);
+    for (const camp of all) {
+      expect(camp.n).toBe(7);
+      expect(camp.trees).toHaveLength(8);
+      const answers = solveAll(camp, 3);
+      expect(answers).toHaveLength(1);
+      expect(campKey(answers[0])).toBe(campKey(camp.solution));
+      expect(judge(camp, camp.solution)).toEqual({ kind: 'solved' });
+    }
+  });
+
+  it('the rule solver finishes every camp without guessing, using both line and tree steps across the bank', () => {
+    const whys = new Set<string>();
+    for (const camp of all) {
+      const { steps, done } = solveBig(camp);
+      expect(done).toBe(true);
+      expect(steps).toHaveLength(8);
+      for (const st of steps) whys.add(st.why);
+    }
+    expect([...whys].sort()).toEqual(['col', 'row', 'tree']);
+  });
+
+  it('turns and mirrors give eight different camps', () => {
+    for (let pick = 0; pick < BIG_CAMPS.length; pick++)
+      expect(new Set([0, 1, 2, 3, 4, 5, 6, 7].map((t) => turned(BIG_CAMPS[pick], t).join('/'))).size).toBe(8);
+  });
+
+  it('help packs a wrong tent first, then pitches the solver’s next tent, and reaches the answer from any start', () => {
+    const rng = new Rng(11);
+    for (const camp of all.slice(0, 16)) {
+      const grass = Array.from({ length: 49 }, (_, s) => s).filter((s) => !camp.trees.includes(s));
+      let tents: number[] = rng.shuffle([...grass]).slice(0, 3);
+      for (let n = 0; n < 20 && judge(camp, tents).kind !== 'solved'; n++) {
+        const h = bigHint(camp, tents)!;
+        expect(h).not.toBeNull();
+        if (h.kind === 'pack') {
+          expect(camp.solution).not.toContain(h.cell);
+          tents = tents.filter((t) => t !== h.cell);
+        } else {
+          expect(camp.solution).toContain(h.cell);
+          tents = [...tents, h.cell];
+        }
+      }
+      expect(judge(camp, tents)).toEqual({ kind: 'solved' });
+      expect(bigHint(camp, tents)).toBeNull();
+    }
   });
 });

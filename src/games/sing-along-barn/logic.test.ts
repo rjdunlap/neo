@@ -472,7 +472,7 @@ describe('tunes with their own notes', () => {
       .filter(([, src]) => src.includes('marimbaMidi('))
       .map(([path]) => path)
       .sort();
-    expect(callers).toEqual(['/src/audio/sfx.ts', '/src/games/sing-along-barn/index.ts']);
+    expect(callers).toEqual(['/src/audio/sfx.ts', '/src/games/sing-along-barn/game.ts']);
   });
 
   it('sings one note per syllable, at most eight beads in a row', () => {

@@ -1,5 +1,6 @@
 import { Container, Rectangle, type FederatedPointerEvent } from 'pixi.js';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { loadGame } from '../lazy';
 import { GUIDE_CORNER } from '../../creatures/home-layout';
 import { SCRIPT } from '../../content/voice-script';
 import { Rng } from '../../engine/random';
@@ -18,6 +19,8 @@ import {
   PLANS,
   planFor,
 } from './logic';
+
+beforeAll(() => loadGame(frogHop));
 
 const { press } = vi.hoisted(() => ({ press: new Map<object, (e: FederatedPointerEvent) => void>() }));
 vi.mock('../../engine/input', async (importOriginal) => ({

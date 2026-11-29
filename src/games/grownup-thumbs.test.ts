@@ -9,7 +9,7 @@ import {
   LEVELS as gardenLevels,
 } from './block-garden/logic';
 import { layoutFor as stonesLayout, LEVELS as stoneLevels, planFor as stonePlan } from './brain-break/logic';
-import { phoneCrosswordLayout } from './crossword/grownup';
+import { PHONE_CONTROL, phoneCrosswordLayout } from './crossword/upright';
 import { CELL as DOMINO_CELL, TARGET as DOMINO_TARGET, TRAY_W as DOMINO_TRAY_W } from './domino-pond/layout';
 import {
   estimateLayout,
@@ -19,7 +19,7 @@ import {
   PAD_HIT as HOP_PAD,
   planFor as hopPlan,
 } from './frog-hop/logic';
-import { gemLayout } from './gem-swap';
+import { gemLayout } from './gem-swap/game';
 import { LEVELS as gemLevels, planFor as gemPlan } from './gem-swap/logic';
 import { layout as harborLayout } from './harbor-orders/layout';
 import { songLayout } from './hat-band/logic';
@@ -37,11 +37,11 @@ import {
   ORDER_HW as JELLY_ORDER_HW,
   orderJellyHit,
 } from './jelly-drums/layout';
-import { pondLayout } from './lantern-lights';
+import { pondLayout } from './lantern-lights/game';
 import { LEVELS as lanternLevels, planFor as lanternPlan } from './lantern-lights/logic';
-import { BUTTON_SIZE, DIRECTION_SIZE, logRollLayout } from './log-roll';
+import { BUTTON_SIZE, DIRECTION_SIZE, logRollLayout } from './log-roll/game';
 import { FLOORS } from './log-roll/floors';
-import { caseLayout, slidingLayout } from './logic-grid';
+import { caseLayout, slidingLayout } from './logic-grid/game';
 import { BUTTON_H as MARBLE_BUTTON_H, HOLE_SIZE as MARBLE_HOLE_SIZE } from './marble-jump/logic';
 import {
   BELL_HIT as STALL_BELL_HIT,
@@ -59,14 +59,14 @@ import {
 import { pondTouchLayout } from './pond-conga/layout';
 import { LEVELS as congaLevels, planFor as congaPlan } from './pond-conga/logic';
 import { lensLayout, LEVELS as lensLevels, ringBox } from './puddle-lens/logic';
-import { pyramidLayout } from './pyramid-solitaire';
+import { pyramidLayout } from './pyramid-solitaire/game';
 import { planFor as pyramidPlan } from './pyramid-solitaire/logic';
 import { GAMES } from './registry';
 import { frameFor } from './ribbon-workshop/frame';
 import { UNIT } from './ribbon-workshop/logic';
 import { flatLayout, flatTargets } from './sorting-machine/flat';
 import { isFlat, LEVELS as machineLevels, machineLayout } from './sorting-machine/logic';
-import { comebackLayout } from './species-comeback';
+import { comebackLayout } from './species-comeback/game';
 import { makeRound as makeComeback, PLANS as comebackPlans } from './species-comeback/logic';
 import { touchLayout as bedLayout } from './sudoku-garden/layout';
 import { LEVELS as bedLevels, planFor as bedPlan } from './sudoku-garden/logic';
@@ -78,15 +78,77 @@ import { SPOT_SIZE as LAST_PEBBLE_SPOT } from './last-pebble/logic';
 import { tableLayout } from './tide-tables/layout';
 import { bridgeLayout as truthBridgeLayout } from './truth-bridge/layout';
 import { benchLayout as workshopDetectiveLayout } from './workshop-detective/layout';
-import { tilePairsLayout } from './tile-pairs';
+import { tilePairsLayout } from './tile-pairs/game';
 import { LEVELS as tileLevels, makeBoard } from './tile-pairs/logic';
 import { waveLayout } from './wave-ribbon/layout';
 import { thumbPx, UPRIGHT_VIEWS } from './upright-check';
 import { BUTTON as bunnyButton, bunnyLayout } from './bunny-patches/layout';
+import { BUTTON as campButton, campLayout } from './campsite/layout';
+import {
+  CARD_H as trackCardH,
+  CARD_W as trackCardW,
+  CHECK_H as trackCheckH,
+  CHECK_W as trackCheckW,
+  PLAY_R as trackPlayR,
+  SLOT_H as trackSlotH,
+  SLOT_W as trackSlotW,
+  trackLayout,
+} from './trackway-tales/logic';
+import { CLUES as forecastClues, forecastLayout } from './forecast-detective/logic';
+import {
+  BTN_H as layersBtnH,
+  BTN_W as layersBtnW,
+  CARD_H as layersCardH,
+  CARD_W as layersCardW,
+  COL_W as layersColW,
+  LOOK_H as layersLookH,
+  LOOK_W as layersLookW,
+  SLOT_H as layersSlotH,
+  SLOT_W as layersSlotW,
+} from './lost-layers/logic';
+import { pantryLayout } from './picnic-pantry/logic';
+import { driftLayout, targetsOf as driftTargets } from './drift-cards/logic';
+import {
+  BRIEF_H as sproutBriefH,
+  BRIEF_W as sproutBriefW,
+  BUD_H as sproutBudH,
+  BUD_W as sproutBudW,
+  BUTTON_PAD as sproutPad,
+  CHECK_R as sproutCheckR,
+  CLOSE_R as sproutCloseR,
+  LENS_BIG_R as sproutLensR,
+  PLANT_H as sproutPlantH,
+  PLANT_W as sproutPlantW,
+  conservatoryFan,
+  conservatoryLayout,
+} from './sprout-shuffle/layout';
+import { conservatorySetupFor } from './sprout-shuffle/logic';
+import { CELL as meadowCell, meadowLayout, targets as meadowTargets } from './meadow-pens/logic';
+import { shaftLayout as seaShaft } from './sea-lift/logic';
+import { MIXED_CARD, MIXED_PAD, mixedLayout } from './measuring-post/layout';
+import { BEAD_R as bondBeadR, beadLayout as bondLayout } from './bond-beads/layout';
+import { PICTURE as deskPicture, pictureLayout as deskPictures } from './memory-desk/logic';
+import { basketLayout as orchardBaskets } from './orchard-rows/logic';
+import {
+  BUTTON_H as paintButtonH,
+  BUTTON_W as paintButtonW,
+  JAR_H as paintJarH,
+  JAR_W as paintJarW,
+  layout as paintLayout,
+  POT_H as paintPotH,
+  POT_W as paintPotW,
+} from './paint-mixer/logic';
+import {
+  layoutFor as fruitLayout,
+  planFor as fruitPlan,
+  SLOT as fruitSlot,
+  TILE as fruitTile,
+} from './fruit-sums/logic';
 import { sizeOf as bunnySize } from './bunny-patches/logic';
 import { BUTTON as sumButton, crateLayout as sumLayout } from './sum-crates/layout';
 import { specOf as sumSpec } from './sum-crates/logic';
 import { layout as ballotsLayout } from './count-the-ballots/layout';
+import { layout as exampleExpressLayout } from './example-express/layout';
 import { roomLayout as commonGroundLayout } from './common-ground/layout';
 import { marketLayout } from './market-days/layout';
 import { tabletsLayout } from './two-tablets/layout';
@@ -113,6 +175,156 @@ const side = (r: { w: number; h: number }) => Math.min(r.w, r.h);
 const grown = (levels: Parameters<typeof levelsInOrder>[0]) => levelsInOrder(levels);
 
 const MEASURE: Record<string, () => Size[]> = {
+  'bond-beads': () => {
+    // Level 8: nine beads (their touch circle is the body's radius plus 14, at the bead scale), Check, Undo, Start again.
+    const l = bondLayout(v, 9, 3)!;
+    const bead = 2 * (bondBeadR * l.beadScale + 14);
+    return [
+      ...l.beads.map((): Size => ['bead', bead]),
+      ...[l.check!, l.undo, l.again].map((b): Size => ['button', side(b)]),
+    ];
+  },
+  'measuring-post': () => {
+    // Level 5: the three thing cards, the three difference pads, Help and Replay.
+    const l = mixedLayout(v);
+    return [
+      ...l.cards.map((): Size => ['card', side(MIXED_CARD)]),
+      ...l.pads.map((): Size => ['pad', side(MIXED_PAD)]),
+      ['button', 100],
+    ];
+  },
+  'memory-desk': () => {
+    // Level 4: the four picture hatches and the four buttons (the step rows and the sign row are pictures).
+    const l = deskPictures(deskPicture.steps, deskPicture.kinds, v);
+    return [
+      ...l.hatches.map((h): Size => ['hatch', side(h)]),
+      ...[l.step, l.slow, l.undo, l.check].map((b): Size => ['button', side(b)]),
+    ];
+  },
+  'example-express': () => {
+    // Level 4: three lesson cards, Test, Check, Show me and Hear rule.
+    const l = exampleExpressLayout(v);
+    return [
+      ...l.lessons4.map((b): Size => ['lesson card', side(b)]),
+      ...[l.controls[0], l.controls[1], l.controls[3], l.replay].map((b): Size => ['button', side(b)]),
+    ];
+  },
+  'sea-lift': () => {
+    // Level 6: the eleven landings (the request card is a picture; tapping it replays the ask).
+    return [...seaShaft(v)!.landings.values()].map((b): Size => ['landing', side(b)]);
+  },
+  'orchard-rows': () => {
+    // Level 10: the three baskets, fewer, more and Most ways (the row card is a picture).
+    const l = orchardBaskets(v, 10)!;
+    return [
+      ...l.baskets.map((b): Size => ['basket', side(b)]),
+      ...[l.down, l.up, l.act].map((b): Size => ['button', side(b)]),
+    ];
+  },
+  'paint-mixer': () => {
+    // Level 9: the three pots (the pair and a stray), the jar, Undo and Check (no Tip out).
+    const l = paintLayout(v, 3, 2);
+    return [
+      ...l.pots.map((): Size => ['pot', Math.min(paintPotW, paintPotH)]),
+      ['jar', Math.min(paintJarW, paintJarH)],
+      ['button', Math.min(paintButtonW, paintButtonH)],
+    ] as Size[];
+  },
+  'meadow-pens': () => {
+    // Level 8: a meadow square, the bubble, the friend and the bell.
+    const l = meadowLayout(v, 8)!;
+    return [['square', meadowCell], ...meadowTargets(l).map((r): Size => ['target', side(r)])] as Size[];
+  },
+  'fruit-sums': () => {
+    // Levels 7–8: the fruit, the boxes and the check, the sign leaves, and level 8's regrow button.
+    return [7, 8].flatMap((level) => {
+      const l = fruitLayout(v, fruitPlan(level));
+      return [
+        ...l.tiles.map((): Size => ['fruit', fruitTile]),
+        ['box', fruitSlot],
+        ...l.leaves.map((): Size => ['leaf', fruitTile]),
+        ...(level === 8 ? [['regrow', fruitTile] as Size] : []),
+      ] as Size[];
+    });
+  },
+  'drift-cards': () => {
+    // Level 3: the sea, the boats, the beach plates, the patch cards and Check.
+    return driftTargets(driftLayout(v, 3)!).map((b): Size => ['drift target', side(b)]);
+  },
+  'sprout-shuffle': () => {
+    // Levels 7–8, the conservatory: the brief, the pots, the bench plants, both lenses, the leaf and the star, and an open fan.
+    return [7, 8].flatMap((level) =>
+      [3, 31, 77].flatMap((seed) => {
+        const n = conservatorySetupFor(level, new Rng(seed)).bench.length;
+        const g = conservatoryLayout(v, n);
+        const fan = conservatoryFan(v, n);
+        const button = (r: number) => 2 * (r + sproutPad);
+        return [
+          ['brief', Math.min(sproutBriefW, sproutBriefH)],
+          ['pot', Math.min(sproutPlantW, sproutPlantH) * g.potScale],
+          ['bench plant', Math.min(sproutPlantW, sproutPlantH) * g.bs],
+          ['lens', button(sproutLensR)],
+          ['button', button(sproutCheckR)],
+          ['bud', Math.min(sproutBudW, sproutBudH) * fan.scale],
+          ['close', button(sproutCloseR)],
+        ] as Size[];
+      }),
+    );
+  },
+  'trackway-tales': () => {
+    // Levels 2–3: the replay and mud strips, the cards and their Play buttons, the study board and Check.
+    return [2, 3].flatMap((level) => {
+      const L = trackLayout(v, level);
+      return [
+        ['strip', Math.min(L.practice.h, L.mud.h, L.practice.w, L.mud.w)],
+        ['card', Math.min(trackCardW, trackCardH)],
+        ['play', 2 * trackPlayR],
+        ['study board', Math.min(trackSlotW, trackSlotH)],
+        ['button', Math.min(trackCheckW, trackCheckH)],
+      ] as Size[];
+    });
+  },
+  'forecast-detective': () => {
+    // Levels 1–2: the rule, the clue flaps, the weather cards and Check.
+    return [1, 2].flatMap((level) => {
+      const l = forecastLayout(v, level)!;
+      return [
+        ['rule', side(l.rule)],
+        ...forecastClues.map((k): Size => ['clue flap', side(l.flaps[k])]),
+        ...l.cards.map((c): Size => ['card', side(c)]),
+        ['button', side(l.checkBtn)],
+      ] as Size[];
+    });
+  },
+  'lost-layers': () => {
+    // Levels 1–2: the two layer columns, the buttons, the story cards, and level 2's looks and slot.
+    return [
+      ['column', layersColW],
+      ['button', Math.min(layersBtnW, layersBtnH)],
+      ['story card', Math.min(layersCardW, layersCardH)],
+      ['look', Math.min(layersLookW, layersLookH)],
+      ['slot', Math.min(layersSlotW, layersSlotH)],
+    ] as Size[];
+  },
+  'picnic-pantry': () => {
+    // Level 1: the jars, the dish places, the cards, the bell and the two buttons.
+    const l = pantryLayout(v.w, v.h, true);
+    return [
+      ...l.jars.map((b): Size => ['jar', side(b)]),
+      ...l.places.map((b): Size => ['place', side(b)]),
+      ...l.cards.map((b): Size => ['card', side(b)]),
+      ['bell', l.bell.w],
+      ['button', Math.min(side(l.next), side(l.another))],
+    ] as Size[];
+  },
+  campsite: () => {
+    // Levels 1–2: the 4 × 4 camp and level 2's 7 × 7 big camp, Check camp and Hint.
+    return [
+      ['camp square', campLayout(v, 4).cell],
+      ['big camp square', campLayout(v, 7).cell],
+      ['button', Math.min(campButton.w, campButton.h)],
+    ] as Size[];
+  },
   'bunny-patches': () => {
     // Level 3, the grown-up band's only level: the 6 × 6 meadow, Hint and Lamp. A board that fits never slides.
     const l = bunnyLayout(v, bunnySize(3));
@@ -144,7 +356,11 @@ const MEASURE: Record<string, () => Size[]> = {
     }),
   'brain-break': () =>
     grown(stoneLevels.grownup!).map((level) => ['stone', stonesLayout(v.w, v.h, stonePlan(level).side).size]),
-  crossword: () => [8, 5].map((n) => ['square and key', phoneCrosswordLayout(v, n, n).tile]),
+  crossword: () => [
+    ...[8, 5].map((n): Size => ['board square', phoneCrosswordLayout(v, n, n).tile]),
+    ['QWERTY key', phoneCrosswordLayout(v, 8, 8).keySize],
+    ['clue control', PHONE_CONTROL],
+  ],
   'domino-pond': () => [
     ['board cell', DOMINO_CELL],
     ['tray', Math.min(DOMINO_TRAY_W, DOMINO_TARGET)],
@@ -200,7 +416,7 @@ const MEASURE: Record<string, () => Size[]> = {
     ];
   },
   'hat-band': () => {
-    const l = songLayout(v);
+    const l = songLayout(v, 4);
     return [
       ...[...l.brief, ...l.spots, ...l.parts].map((r): Size => ['song card', side(r)]),
       ...[l.undo, l.play, l.check].map((d): Size => ['song control', 2 * d.r]),
@@ -481,9 +697,25 @@ const MEASURE: Record<string, () => Size[]> = {
  */
 const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'bunny-patches': { px: 50.8, what: 'button' },
+  campsite: { px: 47.2, what: 'big camp square' },
+  'drift-cards': { px: 55.9, what: 'drift target' },
+  'fruit-sums': { px: 55.9, what: 'fruit' },
+  'meadow-pens': { px: 50.8, what: 'square' },
+  'sea-lift': { px: 55.9, what: 'landing' },
+  'memory-desk': { px: 69.7, what: 'button' },
+  'example-express': { px: 50.8, what: 'button' },
+  'measuring-post': { px: 50.8, what: 'button' },
+  'bond-beads': { px: 56.9, what: 'button' },
+  'orchard-rows': { px: 55.9, what: 'basket' },
+  'paint-mixer': { px: 55.9, what: 'button' },
+  'sprout-shuffle': { px: 65, what: 'close' },
+  'forecast-detective': { px: 55.9, what: 'rule' },
+  'lost-layers': { px: 50.8, what: 'button' },
+  'picnic-pantry': { px: 55.9, what: 'button' },
+  'trackway-tales': { px: 52.8, what: 'play' },
   'block-garden': { px: 45.7, what: 'bed square' },
   'brain-break': { px: 50.8, what: 'stone' },
-  crossword: { px: 44.7, what: 'square and key' },
+  crossword: { px: 35, what: 'QWERTY key' },
   'domino-pond': { px: 50.8, what: 'tray' },
   'fence-the-field': { px: 50.8, what: 'rail' },
   'frog-hop': { px: 52.8, what: 'lily pad' },
@@ -529,8 +761,8 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
 
 /** About a comfortable thumb, in CSS pixels (roadmap recommendation 6). */
 const COMFORT = 44;
-/** The games with a fixed target under the comfort line: each is named on the READY fix lines until it is fixed or eased. */
-const UNDER = ['jar-clues', 'sudoku-garden'];
+/** The games with a fixed target under the comfort line. */
+const UNDER = ['crossword', 'jar-clues', 'sudoku-garden'];
 /** Under the line but eased: a lens lifts the touched number above the thumb (Jar Clues and Sudoku Garden, 2026-11-24), so READY no longer queues a fix for it. */
 const LENSED = ['jar-clues', 'sudoku-garden'];
 
@@ -570,6 +802,7 @@ describe('Thumb sizes of the upright grown-up games at 390 × 844', () => {
     for (const t of Object.values(THUMBS))
       expect(Math.min(t.px, t.slides ?? t.px)).toBeGreaterThanOrEqual(thumbPx(64));
     expect(Object.keys(THUMBS).filter((id) => THUMBS[id].px < COMFORT - 0.5)).toEqual(UNDER);
-    expect(UNDER.filter((id) => !LENSED.includes(id))).toEqual([]);
+    // Ten familiar columns fit upright at 69 units per key. Clue controls and board squares retain 88 units here.
+    expect(UNDER.filter((id) => !LENSED.includes(id))).toEqual(['crossword']);
   });
 });

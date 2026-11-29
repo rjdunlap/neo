@@ -11,6 +11,7 @@ import {
   basketLayout,
   basketOf,
   botStep,
+  choosing,
   cellSize,
   deal,
   framesFor,
@@ -19,6 +20,7 @@ import {
   makeRound,
   shapeOf,
   startPlay,
+  waysOf,
   step,
   type Action,
   type BasketLayout,
@@ -220,10 +222,17 @@ export class BasketOrchard implements Game {
 
   private async begin() {
     this.resize(this.view);
-    const line = this.level === 4 ? 'orchard.equal' : this.level === 5 ? 'orchard.every' : 'orchard.onerow';
+    const line =
+      this.level === 4
+        ? 'orchard.equal'
+        : this.level === 5
+          ? 'orchard.every'
+          : this.level === 10
+            ? 'orchard10.instruct'
+            : 'orchard.onerow';
     await this.talk(this.ctx.instruct(line, { n: this.n ?? 0 }));
     this.busy = false;
-    if (this.level !== 6) this.redeal();
+    if (!choosing(this.level)) this.redeal();
   }
 
   private async talk(p: Promise<void>) {
@@ -344,6 +353,12 @@ export class BasketOrchard implements Game {
       case 'claimwrong':
       case 'claimagain': {
         sfx.boing();
+        if (this.level === 10) {
+          // The count of her basket's ways, and that another basket has more: the bed keeps her last deal.
+          await this.talk(this.ctx.say('orchard10.fewer', { n, ways: waysOf(n) }));
+          if (glowed) await this.talk(this.ctx.say('orchard.followglow'));
+          break;
+        }
         const shape = shapeOf(n)!;
         this.shown = { ...shape, grown: true };
         this.drawBed(false, true);
@@ -353,14 +368,22 @@ export class BasketOrchard implements Game {
       }
       case 'claimright': {
         sfx.sparkle();
-        this.shown = { rows: 1, each: n, left: 0, grown: true };
-        this.drawBed(false, true);
-        await this.talk(this.ctx.say('orchard.prime', { n }));
+        if (this.level === 10) {
+          // The squarest of its orchards grows, and the pet names every way.
+          const [a] = framesFor(n).at(-1)!;
+          this.shown = { ...deal(n, a), grown: true };
+          this.drawBed(false, true);
+          await this.talk(this.ctx.say('orchard10.most', { n, ways: waysOf(n), list: wayList(n) }));
+        } else {
+          this.shown = { rows: 1, each: n, left: 0, grown: true };
+          this.drawBed(false, true);
+          await this.talk(this.ctx.say('orchard.prime', { n }));
+        }
         if (state.done) return this.end();
         this.shown = null;
         this.drawBed(false);
         this.drawBaskets();
-        await this.talk(this.ctx.instruct('orchard.nextset'));
+        await this.talk(this.ctx.instruct(this.level === 10 ? 'orchard10.nextset' : 'orchard.nextset'));
         break;
       }
       default:
@@ -383,7 +406,15 @@ export class BasketOrchard implements Game {
   private async end() {
     this.finished = true;
     if (this.level !== 5)
-      await this.talk(this.ctx.say(this.level === 4 ? 'orchard.done.equal' : 'orchard.done.prime'));
+      await this.talk(
+        this.ctx.say(
+          this.level === 4
+            ? 'orchard.done.equal'
+            : this.level === 10
+              ? 'orchard10.done'
+              : 'orchard.done.prime',
+        ),
+      );
     this.ctx.finish({ misses: this.state.misses, hints: this.state.hints });
   }
 
@@ -393,9 +424,22 @@ export class BasketOrchard implements Game {
     onTap(this.up, () => this.press({ kind: 'up' }, this.up));
     onTap(this.down, () => this.press({ kind: 'down' }, this.down));
     this.card.eventMode = 'none';
-    onTap(this.act, () => this.press({ kind: this.level === 6 ? 'claim' : 'plant' }, this.act));
+    onTap(this.act, () => this.press({ kind: choosing(this.level) ? 'claim' : 'plant' }, this.act));
     this.act.addChild(tile(130, 110, 'yellow'));
-    if (this.level === 6) {
+    if (this.level === 10) {
+      // Most ways: three small orchards of different shapes, a picture of "many ways".
+      const g = new Graphics();
+      const grid = (x: number, y: number, rows: number, cols: number) => {
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) g.circle(x + c * 9, y + r * 9, 3.2);
+      };
+      grid(-50, -30, 2, 6);
+      grid(-50, 8, 3, 4);
+      grid(14, -24, 4, 3);
+      this.act.addChild(g.fill(ink));
+      const plus = label('+', 34);
+      plus.position.set(46, 26);
+      this.act.addChild(plus);
+    } else if (this.level === 6) {
       // One long row: a single row of dots.
       const g = new Graphics();
       for (let i = 0; i < 9; i++) g.circle(-48 + i * 12, 0, 5);
@@ -406,7 +450,7 @@ export class BasketOrchard implements Game {
       g.scale.set(1.4);
       this.act.addChild(g);
     }
-    if (this.level === 6)
+    if (choosing(this.level))
       for (let i = 0; i < 3; i++) {
         const b = new Container();
         onTap(b, () => this.press({ kind: 'load', basket: i }, b));
@@ -442,7 +486,7 @@ export class BasketOrchard implements Game {
     for (const c of this.card.removeChildren()) c.destroy({ children: true });
     this.card.addChild(tile(this.layout?.portrait ? 120 : 130, 120, 'white'));
     const s = this.shown;
-    const rows = this.n === null ? 0 : s?.grown && this.level === 6 ? s.rows : this.state.rows;
+    const rows = this.n === null ? 0 : s?.grown && choosing(this.level) ? s.rows : this.state.rows;
     const g = new Graphics();
     const gap = Math.min(16, 96 / Math.max(1, rows));
     for (let r = 0; r < rows; r++)
@@ -484,8 +528,8 @@ export class BasketOrchard implements Game {
       this.heading.text = '';
       return;
     }
-    const box = l.baskets[this.level === 6 ? (this.state.loaded ?? 0) : 0];
-    if (this.level !== 6) {
+    const box = l.baskets[choosing(this.level) ? (this.state.loaded ?? 0) : 0];
+    if (!choosing(this.level)) {
       const bg = new Graphics()
         .roundRect(box.x, box.y, box.w, box.h, 16)
         .fill(wood.light)
@@ -516,7 +560,7 @@ export class BasketOrchard implements Game {
         });
       }
     // The leftover waits in the basket (at level 6 the bed shows planted shapes, never a leftover).
-    if (this.level !== 6) {
+    if (!choosing(this.level)) {
       const cols = Math.max(1, Math.ceil(s.left / 2)),
         sp = Math.min(32, (box.w - 30) / cols);
       for (let i = 0; i < s.left; i++) {
@@ -598,4 +642,10 @@ function heap(n: number, w: number, h: number, y: number): Graphics {
     g.circle((c - (inRow - 1) / 2) * sp, y + (r - (rows - 1) / 2) * sp, sp * 0.36);
   }
   return g.fill(swatch.green.fill).stroke({ width: 2, color: swatch.green.line });
+}
+
+/** A basket's ways as words for the pet: "1 by 36, 2 by 18, 3 by 12, 4 by 9 and 6 by 6". */
+export function wayList(n: number): string {
+  const parts = framesFor(n).map(([a, b]) => `${a} by ${b}`);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
 }

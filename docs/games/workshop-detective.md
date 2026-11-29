@@ -8,17 +8,18 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| grown-up | 1 |
+| grown-up | 1–2 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Two notes, one bench lamp: find the test that tells them apart |
+| 2 | Three notes, three levers: one test rules a note out, a second tells the last two apart |
 
 <!-- end generated -->
 
 **Starts as:** mark two notes about a made-up bench lamp against two records, then try the lever setting that tells them apart.
 
-**Grows into:** One case today (level 1). Later proposals, each needing its own definition: a three-note case, a lever interaction, a scoped-claim step ("in this lamp" against "in every lamp") and a case no test can settle. See [the definition](../definitions/workshop-detective.md).
+**Grows into:** level 2 (grown-up), the three-note case: three levers, where one test can rule out one note and leave two, so a second test tells those apart ([definition](../definitions/workshop-detective-2.md)). Later proposals, each needing its own definition: a lever interaction, a scoped-claim step ("in this lamp" against "in every lamp") and a case no test can settle. See [the definition](../definitions/workshop-detective.md).
 
 ## Design notes
 

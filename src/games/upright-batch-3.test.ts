@@ -3,11 +3,11 @@ import { Rng } from '../engine/random';
 import { computeView, NO_INSETS, type View } from '../engine/view';
 import { captionPlace } from '../ui/caption-layout';
 import { gardenLayout, NEXT_H, PLANS as gardenPlans, SLOT, UNDO_R } from './block-garden/logic';
-import { caseLayout, slidingLayout } from './logic-grid';
+import { caseLayout, slidingLayout } from './logic-grid/game';
 import { makeRound as makeCases, planFor as casePlan } from './logic-grid/logic';
-import { COLUMN_STEP, pyramidLayout } from './pyramid-solitaire';
+import { COLUMN_STEP, pyramidLayout } from './pyramid-solitaire/game';
 import { planFor as pyramidPlan } from './pyramid-solitaire/logic';
-import { comebackLayout } from './species-comeback';
+import { comebackLayout } from './species-comeback/game';
 import { extend, hatch, makeRound as makeComeback, PLANS as comebackPlans } from './species-comeback/logic';
 import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from './upright-check';
 

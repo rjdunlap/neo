@@ -3,7 +3,7 @@ import { Container } from 'pixi.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Rng } from '../../engine/random';
 import type { GameContext } from '../types';
-import { WelcomeWays } from './index';
+import { WelcomeWays } from './game';
 const { taps, drags, listeners } = vi.hoisted(() => ({
   taps: new WeakMap<object, () => void>(),
   drags: new WeakMap<object, { onPick: () => void; onDrop: (x: number, y: number) => boolean }>(),

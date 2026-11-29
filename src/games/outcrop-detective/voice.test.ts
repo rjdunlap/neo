@@ -1,16 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import {
+  LEVEL3_OBS,
   LOOKS,
+  LOOKS3,
   RIBBONS,
+  RIBBONS5,
+  crossObs,
   SAND_OBS,
   LEVEL1_OBS,
   hintStep,
   sandOffObs,
   whyNot,
+  type Cross,
   type Obs,
   type RecordState,
 } from './logic';
-import { VOICE, cardLine, hintLine, playLines, previewLine, whyLine, type OutcropLine } from './voice';
+import {
+  VOICE,
+  cardLine,
+  hintLine,
+  hintLine3,
+  playLines,
+  previewLine,
+  whyLine,
+  type OutcropLine,
+} from './voice';
 
 const has = (id: OutcropLine) => expect(VOICE[id], id).toBeDefined();
 const states: [RecordState, Obs, 'cut' | 'covers'][] = [
@@ -64,5 +78,53 @@ describe('Outcrop Detective voice', () => {
       expect(text.length, id).toBeLessThanOrEqual(180);
       expect(text, id).not.toMatch(/\{\w+\}/);
     }
+  });
+});
+
+describe('Outcrop Detective voice, level 3', () => {
+  const states3: [Obs, Cross | null][] = [
+    [LEVEL3_OBS, null],
+    [crossObs('pale-cuts-dark'), 'pale-cuts-dark'],
+    [crossObs('dark-cuts-pale'), 'dark-cuts-pale'],
+  ];
+
+  it('narrates every five-card ribbon, a rock that comes second cutting the first', () => {
+    for (const r of RIBBONS5) {
+      const lines = playLines(r);
+      expect(lines).toHaveLength(5);
+      lines.forEach(has);
+    }
+    expect(playLines(['A', 'B', 'X', 'Y', 'C'])).toEqual([
+      'outcrop.lay.A.first',
+      'outcrop.lay.B.top',
+      'outcrop.dark.2',
+      'outcrop3.pale.cross.2',
+      'outcrop3.lay.C.over-both',
+    ]);
+    expect(playLines(['X', 'Y', 'A', 'B', 'C']).slice(0, 3)).toEqual([
+      'outcrop.dark.0',
+      'outcrop3.pale.cross.0',
+      'outcrop3.lay.A.over-both',
+    ]);
+    expect(playLines(['Y', 'A', 'B', 'C', 'X'])[4]).toBe('outcrop3.dark.cross.3');
+    expect(playLines(['A', 'Y', 'B', 'X', 'C'])[2]).toBe('outcrop3.lay.B.over-pale');
+  });
+
+  it('has a reason for every wrong ribbon and a hint line for every step, never claiming the only story with sand', () => {
+    for (const [obs, cross] of states3)
+      for (const r of RIBBONS5) {
+        const reason = whyNot(r, obs);
+        if (reason) has(whyLine(reason));
+        const step = hintStep(r, obs);
+        if (!step) continue;
+        const id = hintLine3(step, cross);
+        has(id);
+        if (!cross) expect(VOICE[id][0]).not.toMatch(/\bthe story\b|only/i);
+      }
+  });
+
+  it('has the pale card and level 3 previews', () => {
+    has(cardLine('Y'));
+    LOOKS3.forEach((l) => has(previewLine(l, 3)));
   });
 });

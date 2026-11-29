@@ -222,19 +222,19 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
     // BATH_SPECIES=river|glider bathes that species instead of the hatched sprout (RW05 slice 2b: its own parts, fewer on a side-on face).
     const bathSpecies = process.env.BATH_SPECIES;
     if (bathSpecies && (!only || only === 'bath')) await useCompanion(bathSpecies);
-    // BATH_FROM and BATH_TO play only those levels (default 1-11; 10 is This one!, 11 What do we hear with?). BATH_FRIEND=pig|duck|dog|cow|bear|bunny|cat puts that friend in the tub on each naming level (3-8 and 11).
+    // BATH_FROM and BATH_TO play only those levels (default 1-14; 10 is This one!, 11 What do we hear with?, 12 The picture card, 13 Soap, scrub, rinse and 14 Top to bottom, where no friend bathes). BATH_FRIEND=pig|duck|dog|cow|bear|bunny|cat puts that friend in the tub on each naming level (3-8, 11 and 12).
     const bathFriend = process.env.BATH_FRIEND;
     // The dev server's hook puts that friend in the tub on every naming level (each of the seven is only about 1 round in 28).
     if (bathFriend) await page.evaluate((f) => (window.bathFriend = f), bathFriend);
     for (
       let level = Number(process.env.BATH_FROM ?? 1);
-      level <= Number(process.env.BATH_TO ?? 11) && (!only || only === 'bath');
+      level <= Number(process.env.BATH_TO ?? 14) && (!only || only === 'bath');
       level++
     ) {
       await launch('splish-splash', level);
       // Without BATH_FRIEND, a friend that took the tub is relaunched away, so BATH_SPECIES checks that species' own parts.
       const wanted = bathFriend ?? null;
-      for (let tries = 0; (level >= 3 && level <= 8) || level === 11; tries++) {
+      for (let tries = 0; (level >= 3 && level <= 8) || level === 11 || level === 12; tries++) {
         if (await page.evaluate((f) => neo.scene.game.friend === f, wanted)) break;
         if (tries >= 40) throw new Error(`No ${wanted ?? 'pet'} in the tub at level ${level}`);
         await launch('splish-splash', level);
@@ -246,6 +246,94 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         await page.setViewportSize({ width: 390, height: 844 });
         await page.waitForTimeout(600);
         await screenshot(`splish-splash-${bathFriend}-phone`);
+        await page.setViewportSize(size);
+        await page.waitForTimeout(400);
+      }
+      if (level === 12) {
+        // The picture card: one picture per step in the card's order, at least 100 units, and the strip at phone portrait.
+        const card = await page.evaluate(() => {
+          const g = neo.scene.game;
+          return {
+            parts: g.pictures.map((p) => p.part),
+            asked: g.asked(),
+            side: Math.min(...g.pictures.map((p) => p.hitArea.width)),
+          };
+        });
+        assert.deepEqual(card.parts, card.asked, 'picture card order');
+        assert.ok(card.parts.length === 3 && card.side >= 100, `picture card: ${JSON.stringify(card)}`);
+        const size = page.viewportSize();
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.waitForTimeout(600);
+        await screenshot('splish-splash-12-card-phone');
+        await page.setViewportSize(size);
+        await page.waitForTimeout(400);
+      }
+      if (level === 13) {
+        // Soap, scrub, rinse: the soap bar and the shower, before any scrubbing, at phone portrait.
+        const size = page.viewportSize();
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.waitForTimeout(600);
+        await screenshot('splish-splash-13-phone');
+        await page.setViewportSize(size);
+        await page.waitForTimeout(400);
+        await page.evaluate(async () => {
+          const g = neo.scene.game;
+          // Scrubbing before the soap: one miss, nothing comes off.
+          const m0 = g.muds[0];
+          const p = m0.sprite.getGlobalPosition();
+          await kit.drag(kit.line([p.x - 12, p.y], [p.x + 12, p.y], 6), 1, 12);
+          if (g.misses !== 1 || g.job !== 'soap' || m0.points.length !== m0.total)
+            throw new Error(`Scrub before soap: ${g.misses} ${g.job} ${m0.points.length}/${m0.total}`);
+          // The shower before the soap, after the nag gap: the second miss on the job glows the soap as its one hint.
+          await kit.sleep(4200);
+          kit.tapOn(g.shower);
+          await kit.sleep(300);
+          if (g.misses !== 2 || g.hints !== 1 || !g.soapGlow.visible || g.finished)
+            throw new Error(`Second miss: ${g.misses} ${g.hints} ${g.soapGlow.visible} ${g.finished}`);
+          kit.tapOn(g.soap);
+          await kit.sleep(300);
+          if (g.job !== 'scrub' || g.soapGlow.visible || !g.muds.every((m) => m.puffs.length > 0))
+            throw new Error(`Soap: ${g.job} ${g.muds.map((m) => m.puffs.length)}`);
+          for (let guard = 0; guard < 40 && g.muds.some((m) => !m.clean); guard++) {
+            await scrubMud(g.muds.find((m) => !m.clean));
+            await kit.sleep(200);
+          }
+          await kit.sleep(400);
+          // All scrubbed and still waiting: the round ends only with the shower.
+          if (g.job !== 'rinse' || g.finished) throw new Error(`After scrubbing: ${g.job} ${g.finished}`);
+          kit.tapOn(g.shower);
+          await kit.sleep(200);
+          if (!g.finished) throw new Error('The shower did not rinse');
+        });
+      }
+      if (level === 14) {
+        await page.evaluate(async () => {
+          const g = neo.scene.game;
+          // Top to bottom: wash from the bottom up on purpose. Each part washed above a clean one drips onto it, never a
+          // miss; the second drip lights the highest part still muddy as the round's one hint.
+          for (const part of [...g.plan.parts].reverse()) {
+            for (const m of g.muds.filter((x) => x.part === part && !x.drip && !x.clean)) await scrubMud(m);
+            await kit.sleep(300);
+            if (g.drips >= 2) break;
+          }
+          const top = g.plan.parts.find((p) => g.muds.some((m) => m.part === p && !m.drip && !m.clean));
+          const lit = !top || g.muds.some((m) => m.part === top && !m.drip && m.glow.visible);
+          if (
+            g.drips < 2 ||
+            g.misses !== 0 ||
+            g.hints !== 1 ||
+            !lit ||
+            !g.muds.some((m) => m.drip && !m.clean)
+          )
+            throw new Error(
+              `Drips: ${g.drips} drips, ${g.misses} misses, ${g.hints} hints, top ${top} lit ${lit}`,
+            );
+        });
+        // The drips on the washed parts, at phone portrait.
+        const size = page.viewportSize();
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.waitForTimeout(600);
+        await screenshot('splish-splash-14-drips-phone');
         await page.setViewportSize(size);
         await page.waitForTimeout(400);
       }
@@ -307,9 +395,11 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
           if (next) await scrubMud(next);
           await kit.sleep(200);
         }
+        if (g.plan.card && !g.pictures.every((p) => p.tick.visible))
+          throw new Error('Picture card: a washed step did not tick');
         return !!wrongPart;
       }, level);
-      if ([1, 6, 8, 9, 10, 11].includes(level))
+      if ([1, 6, 8, 9, 10, 11, 12, 13, 14].includes(level))
         await screenshot(`splish-splash-${level}${bathFriend ? `-${bathFriend}` : ''}`);
       await finished('splish-splash');
       const r = await page.evaluate(() => {
@@ -318,10 +408,34 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       });
       assert.deepEqual(
         r,
-        level === 3 ? [2, 1] : parts && level !== 10 ? [1, 0] : [0, 0],
+        level === 3 || level === 13
+          ? [2, 1]
+          : level === 14
+            ? [0, 1]
+            : parts && level !== 10
+              ? [1, 0]
+              : [0, 0],
         `bath ${level} score (misses, hints): ${JSON.stringify(r)}`,
       );
       log(`Splish Splash ${level}: ${parts ? 'wrong part, ' : ''}every part washed, sticker passed`);
+      if (level === 13) {
+        // Leaving in the middle of the shower: its waits never resolve on a destroyed scene, so no round is saved and nothing throws.
+        await launch('splish-splash', 13);
+        const before = await page.evaluate(() => kit.store.stats('splish-splash').history.length);
+        await page.evaluate(async () => {
+          const g = neo.scene.game;
+          g.job = 'rinse';
+          for (const m of g.muds) m.clean = true;
+          kit.tapOn(g.shower);
+          await kit.sleep(350);
+          if (!g.finished) throw new Error('No shower to leave');
+          neo.go.hub();
+        });
+        await page.waitForTimeout(3000);
+        const after = await page.evaluate(() => kit.store.stats('splish-splash').history.length);
+        assert.equal(after, before, 'a round left mid-shower saved nothing');
+        log('Splish Splash 13: soap, scrub, rinse in order, left mid-shower with nothing saved');
+      }
     }
   }
 

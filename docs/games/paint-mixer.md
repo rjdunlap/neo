@@ -2,13 +2,14 @@
 
 <!-- generated: from src/games/paint-mixer; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `paint-mixer` · **Land:** Counting Cove · **Ages:** school · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `paint-mixer` · **Land:** Counting Cove · **Ages:** school–grown-up · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** counting, comparing, number-sense, operations
 
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–6 |
+| grown-up | 9 |
 
 | Level | Plays like |
 | --- | --- |
@@ -18,12 +19,13 @@
 | 4 | Any amount, two ways |
 | 5 | Three pots: keep three counts in step to the line |
 | 6 | Which jars match: compare ratios from their labels |
+| 9 | Rescue the bucket: the fewest drops to fix a wrong mix |
 
 <!-- end generated -->
 
 **Starts as:** tap a pot to pour a drop into the bucket until its colour is the sample jar's, the way a recipe scales
 
-**Grows into:** levels 1–6: copy the sample jar's row of drops (1:1, 1:2 or 2:1 of two paints), then make twice as much with two rows, then fill to a dashed line while a ratio table gains a column per complete batch (a stray pot stands with the pair; the pet says "for every 1 red, 2 yellow"), then any whole multiple of one sample and a second, different amount of the same colour, then (5) three pots to the line (red, yellow or blue with white in a three-row table), then (6) which of four lidded jars, labelled with two counts, match the sample; two buckets a round (level 4: two ways), each a different pair (orange, pink, sky blue, purple). Undo, Tip out and Check; tapping the jar says the recipe (free). Only a Check that does not match is a miss (it names the pot with too much or an empty bucket), and the second miss on a bucket glows the next useful control (one hint); one row at level 2 or 3 is "more, the same way" and the same amount again at level 4 is named (neither a miss), a stray drop on Check is a miss naming it; the pause sheet's Show me lights the glow, then pours the rest as a ghost. Level 6 reveals a jar by its lid (the first lid in a case is its one hint; an empty Check is free). A level-5 bucket that matched files one of six paint-shelf colours in the journal (six permanent entries). Levels 7–8, the palette unlock and the Mixing Room not built. Counting Cove
+**Grows into:** levels 1–6: copy the sample jar's row of drops (1:1, 1:2 or 2:1 of two paints), then make twice as much with two rows, then fill to a dashed line while a ratio table gains a column per complete batch (a stray pot stands with the pair; the pet says "for every 1 red, 2 yellow"), then any whole multiple of one sample and a second, different amount of the same colour, then (5) three pots to the line (red, yellow or blue with white in a three-row table), then (6) which of four lidded jars, labelled with two counts, match the sample; two buckets a round (level 4: two ways), each a different pair (orange, pink, sky blue, purple). Undo, Tip out and Check; tapping the jar says the recipe (free). Only a Check that does not match is a miss (it names the pot with too much or an empty bucket), and the second miss on a bucket glows the next useful control (one hint); one row at level 2 or 3 is "more, the same way" and the same amount again at level 4 is named (neither a miss), a stray drop on Check is a miss naming it; the pause sheet's Show me lights the glow, then pours the rest as a ghost. Level 6 reveals a jar by its lid (the first lid in a case is its one hint; an empty Check is free). A level-5 bucket that matched files one of six paint-shelf colours in the journal (six permanent entries). Level 9 (grown-ups, [definition](../definitions/paint-mixer-9.md)): a bucket arrives mixed wrong and nothing comes out; add the fewest drops that make the jar's colour (a card counts each pot, no Tip out; the colour with more drops than needed is a miss). Levels 7–8 (the study's school top) and the Mixing Room not built. Counting Cove
 
 ## Design notes
 

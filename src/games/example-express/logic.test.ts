@@ -17,6 +17,11 @@ import {
   consistent,
   requested,
   LEVELS,
+  LESSONS4,
+  scoreTray,
+  maxTrayScore,
+  bestLesson4,
+  acceptedLesson4,
   type Board,
   type Dock,
 } from './logic';
@@ -291,7 +296,7 @@ describe('level 3, Choose the lesson', () => {
     expect(shelfIds(3)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(shelfIds(2)).toEqual(SHELF);
     expect(new Round(3).surpriseSeen).toBe(true);
-    expect(new Round(7).level).toBe(3);
+    expect(new Round(7).level).toBe(4);
   });
   it('accepts exactly the 212 lessons that fit the shape rule, in any slots, noisy labels included', () => {
     const counts = [0, 0, 0, 0, 0],
@@ -394,6 +399,133 @@ describe('level 3, Choose the lesson', () => {
     r.begin('check');
     expect(r.complete()?.ok).toBe(true);
     expect(r.finish()).toEqual({ misses: 2, hints: steps });
+    expect(r.finish()).toBeNull();
+  });
+});
+
+describe('level 4, A request it cannot learn (grownup)', () => {
+  it('verifies all three fits, all six tray scores, and the two equal best lessons with different misses', () => {
+    expect(LEVELS).toEqual({ school: { min: 1, max: 3 }, grownup: { min: 4, max: 4 } });
+    expect(tray(4)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(tray(4).map((id) => requested(id, 4))).toEqual([
+      'tree',
+      'tree',
+      'tree',
+      'tree',
+      'tree',
+      'tree',
+      'house',
+      'house',
+    ]);
+    // All nine supplied labels agree with the either/or request.
+    for (const lesson of LESSONS4) {
+      expect(lesson.examples).toHaveLength(3);
+      for (const e of lesson.examples) expect(e.dock).toBe(requested(e.id, 4));
+    }
+    expect(LESSONS4.map((l) => fit(l.examples))).toEqual([4, 0, 2]);
+    // All six rules scored against the 8-parcel practice tray: max is 6 of 8.
+    expect(RULES.map((_, r) => scoreTray(r, 4))).toEqual([6, 2, 6, 2, 4, 4]);
+    expect(maxTrayScore(4)).toBe(6);
+    expect(bestLesson4()).toBe(1);
+    expect([acceptedLesson4(null), acceptedLesson4(0), acceptedLesson4(1), acceptedLesson4(2)]).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
+    // Divergent parcels per lesson: stamp misses 1,3,5,6; blue misses 4,5 (yellow circles); circle misses 2,3 (blue squares).
+    expect(
+      LESSONS4.map((l) => tray(4).filter((id) => predict(fit(l.examples)!, id) !== requested(id, 4))),
+    ).toEqual([
+      [1, 3, 5, 6],
+      [4, 5],
+      [2, 3],
+    ]);
+  });
+
+  it('tracks free Tests, cancelled traces, blank/4-of-8 Checks, active glow, Show me, and lesson switching', () => {
+    const r = new Round(4);
+    expect(r.selectedLesson).toBeNull();
+    expect(r.rule).toBeNull();
+    expect(r.edit({ slot: 0, example: { id: 0, dock: 'tree' } })).toBe(false);
+
+    // Blank Check counts one miss and prompts.
+    expect(r.begin('check')?.[0].actual).toBeNull();
+    expect(r.complete()).toEqual({ kind: 'check', ok: false, score: 0, rule: null, first: null });
+    expect([r.misses, r.failures]).toEqual([1, 1]);
+
+    // Select stamp lesson (0); cancelled Test discards unfinished count.
+    expect(r.selectLesson(0)).toBe(true);
+    expect(r.rule).toBe(4);
+    r.begin('test');
+    r.stop();
+    expect(r.testedCounts[0]).toBeNull();
+    expect(r.tests).toBe(0);
+
+    // Completed Test records 4 of 8 for free.
+    r.begin('test');
+    const testRes = r.complete();
+    expect(testRes).toEqual({
+      kind: 'test',
+      ok: false,
+      score: 4,
+      rule: 4,
+      first: { id: 1, actual: 'house', required: 'tree' },
+    });
+    expect(r.testedCounts[0]).toBe(4);
+    expect([r.misses, r.hints]).toEqual([1, 0]);
+
+    // Second failed Check (4 of 8) triggers two-miss glow on lesson 1.
+    r.begin('check');
+    expect(r.complete()).toEqual({
+      kind: 'check',
+      ok: false,
+      score: 4,
+      rule: 4,
+      first: { id: 1, actual: 'house', required: 'tree' },
+    });
+    expect([r.misses, r.failures]).toEqual([2, 2]);
+    expect(r.glow4).toEqual({ lesson: 1, check: false });
+
+    // Switching to a best lesson (lesson 2, index 2) moves glow to Check without charging a hint.
+    expect(r.selectLesson(2)).toBe(true);
+    expect(r.glow4).toEqual({ lesson: null, check: true });
+    // Show me at a best lesson is free and points to Check.
+    expect(r.help()).toBeNull();
+    expect(r.hints).toBe(0);
+
+    // Switching back to lesson 0 moves glow back to lesson 1; Show me selects lesson 1 for 1 hint.
+    expect(r.selectLesson(0)).toBe(true);
+    expect(r.glow4).toEqual({ lesson: 1, check: false });
+    expect(r.help()).not.toBeNull();
+    expect([r.selectedLesson, r.hints, r.rule]).toEqual([1, 1, 0]);
+
+    // Check passes with 6 of 8 (first missed parcel is 4: yellow circle sent to house).
+    r.begin('check');
+    expect(r.complete()).toEqual({
+      kind: 'check',
+      ok: true,
+      score: 6,
+      rule: 0,
+      first: { id: 4, actual: 'house', required: 'tree' },
+    });
+    expect(r.qualified).toBe(true);
+    // Tapping same lesson keeps pass; changing lesson invalidates it.
+    expect(r.selectLesson(1)).toBe(false);
+    expect(r.qualified).toBe(true);
+    expect(r.selectLesson(2)).toBe(true);
+    expect(r.qualified).toBe(false);
+
+    // Check lesson 2 (circle rule) passes with 6 of 8 (misses blue square 2).
+    r.begin('check');
+    expect(r.complete()).toEqual({
+      kind: 'check',
+      ok: true,
+      score: 6,
+      rule: 2,
+      first: { id: 2, actual: 'house', required: 'tree' },
+    });
+    expect(r.finish()).toEqual({ misses: 2, hints: 1 });
     expect(r.finish()).toBeNull();
   });
 });

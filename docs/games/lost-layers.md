@@ -2,13 +2,14 @@
 
 <!-- generated: from src/games/lost-layers; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `lost-layers` · **Land:** Bubble Beach · **Ages:** school · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `lost-layers` · **Land:** Bubble Beach · **Ages:** school–grown-up · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** evidence, relative order, uncertainty, reasoning
 
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–2 |
+| grown-up | 1–2 |
 
 | Level | Plays like |
 | --- | --- |
@@ -19,7 +20,7 @@
 
 **Starts as:** drag Shell Cove's broken rock pieces beside Gull Cliff's six layers until the fossil twins go green and no wavy line is squeezed, stamp each fit as a story card, then claim a story or Can't tell
 
-**Grows into:** level 2 starts with both stories stamped: preview three looks (free), put one in the slot and Look, then claim the story that survives; a look that cannot tell them apart or a claim the rock does not support is a gentle miss
+**Grows into:** level 2 starts with both stories stamped: preview three looks (free), put one in the slot and Look, then claim the story that survives; a look that cannot tell them apart or a claim the rock does not support is a gentle miss Grown-ups play levels 1–2 (band added 2026-11-29, with no new level; Outcrop Detective's level 3 is the harder grown-up case).
 
 ## Design notes
 

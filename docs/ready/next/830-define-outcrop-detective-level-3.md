@@ -1,1 +1,0 @@
-**Define Outcrop Detective level 3** (docs only): grown-ups have two levels. Pick one of the named proposals (a second dark rock, a wavy erosion surface or a fault) and define it as a complete rung with its enumeration and a hint that returns to the evidence. [Definition](../../definitions/outcrop-detective.md), [game page](../../games/outcrop-detective.md).

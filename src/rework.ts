@@ -53,8 +53,12 @@ async function boot() {
     // The paper cut-out style's swatch book (docs/ART-STYLE.md), on the dev server only.
     await (await import('./dev/paper-lab')).showPaperLab(app);
   } else {
-    // The residents' art (RW14 slice 2) and the location pictures (slice 4) load with the collection's, so a location never waits for them.
-    await Promise.all([loadCollectionArt(), loadHomeBackdrop(), loadCastArt(), loadLocationArt()]);
+    // "Who's playing?" waits only for what it and the first screen after it draw: the collection (the chooser's portraits
+    // and their wearables) and Home's backdrop (Home, and the six a phone opens first). The residents' art (RW14 slice 2)
+    // and the location pictures (slice 4) load behind the chooser (G3a); a location entered before they finish keeps its
+    // land's code-drawn host and scenery. In the paper look both are near no-ops: the cast is drawn on first use and
+    // the painted pictures are off (`PAINTED_LOCATIONS`); `?paintedpets` loads the cast's sprites.
+    await Promise.all([loadCollectionArt(), loadHomeBackdrop()]);
     app.creatureWorld = true;
     app.go = {
       ...island,
@@ -98,6 +102,7 @@ async function boot() {
       place: () => placeAtRoot(app.go),
     };
     app.go.start();
+    void Promise.all([loadCastArt(), loadLocationArt()]);
   }
   if (import.meta.env.DEV) {
     Object.assign(window, { neo: app });

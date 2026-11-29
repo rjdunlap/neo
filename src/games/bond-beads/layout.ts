@@ -46,6 +46,8 @@ const TALLY_H = 70;
 
 export interface BeadLayout {
   beads: Pt[];
+  /** How big the beads are drawn: 1, or smaller where eight or nine beads need it on a sideways tablet. */
+  beadScale: number;
   table: Rect;
   tally: Rect;
   card: Rect | null;
@@ -55,7 +57,16 @@ export interface BeadLayout {
 }
 
 /** Points around an ellipse at equal arc length from the top, each nudged along the arc by its jitter (in radians). */
-function ring(c: Pt, rx: number, ry: number, n: number, amount: number, nudge: number): Pt[] {
+function ring(
+  c: Pt,
+  rx: number,
+  ry: number,
+  n: number,
+  amount: number,
+  nudge: number,
+  jitter: readonly number[] = JITTER,
+  radial: readonly number[] = RADIAL,
+): Pt[] {
   const STEPS = 720;
   const pts: Pt[] = [];
   const cum: number[] = [0];
@@ -76,12 +87,33 @@ function ring(c: Pt, rx: number, ry: number, n: number, amount: number, nudge: n
   for (let i = 0; i < n; i++) {
     pts.push(
       at(
-        (total * i) / n + JITTER[i % JITTER.length] * amount * mean,
-        RADIAL[i % RADIAL.length] * nudge * NUDGE,
+        (total * i) / n + jitter[i % jitter.length] * amount * mean,
+        radial[i % radial.length] * nudge * NUDGE,
       ),
     );
   }
   return pts;
+}
+
+/** Whether every two beads are `BEAD_GAP` apart. */
+export function beadsApart(beads: readonly Pt[], gap = BEAD_GAP): boolean {
+  for (let i = 0; i < beads.length; i++)
+    for (let j = i + 1; j < beads.length; j++)
+      if (Math.hypot(beads[i].x - beads[j].x, beads[i].y - beads[j].y) < gap) return false;
+  return true;
+}
+
+/** How many pairs of possible links have midpoints closer than `MID_GAP`. */
+export function crowdedMidpoints(beads: readonly Pt[]): number {
+  const mids: Pt[] = [];
+  for (let i = 0; i < beads.length; i++)
+    for (let j = i + 1; j < beads.length; j++)
+      mids.push({ x: (beads[i].x + beads[j].x) / 2, y: (beads[i].y + beads[j].y) / 2 });
+  let out = 0;
+  for (let i = 0; i < mids.length; i++)
+    for (let j = i + 1; j < mids.length; j++)
+      if (Math.hypot(mids[i].x - mids[j].x, mids[i].y - mids[j].y) < MID_GAP) out++;
+  return out;
 }
 
 /** Whether beads are `BEAD_GAP` apart and every pair of possible links has its own midpoint. */
@@ -125,6 +157,25 @@ export const JITTER_AMOUNTS: [number, number][] = [
   [0.2, 1.3],
   [0, 1.6],
 ];
+/** The bead sizes tried for more than seven beads: full size, then smaller (a sideways tablet's narrow table). */
+export const BIG_SCALES = [1, 0.8] as const;
+
+/** How many seeded offset patterns `beadLayout` tries for more than seven beads. */
+export const BIG_TRIES = 400;
+
+/** The `k`th seeded offset pattern for `n` beads: jitters in [-0.5, 0.5] and radial nudges in [-0.7, 0.7]. */
+export function bigOffsets(n: number, k: number): { jitter: number[]; radial: number[] } {
+  let x = (k + 1) * 2654435761 + n * 40503;
+  const next = () => {
+    x = (Math.imul(x ^ (x >>> 15), 2246822507) + 0x9e3779b9) >>> 0;
+    return x / 2 ** 32;
+  };
+  return {
+    jitter: Array.from({ length: n }, () => next() - 0.5),
+    radial: Array.from({ length: n }, () => (next() - 0.5) * 1.4),
+  };
+}
+
 /** Link midpoints stay at least this far apart, so a tap on a link is unambiguous. */
 export const MID_GAP = 30;
 /** The card when it pictures two shapes (levels 3–4): taller in a landscape column, where the pictures stack. */
@@ -161,7 +212,8 @@ export function beadLayout(v: View, n: number, cardShapes: number | boolean): Be
   let again: Rect;
   let table: Rect;
   if (wide) {
-    const colW = 280;
+    // More than seven beads (the grown-up reactions) take a narrower column, so the ring has room to keep them apart.
+    const colW = n > 7 ? 210 : 280;
     const colX = v.w - M - colW;
     const top = tally.y + tally.h + M;
     if (withCard) card = { x: colX, y: top, w: colW, h: shapes >= 2 ? TWO_CARD_H : 220 };
@@ -215,10 +267,35 @@ export function beadLayout(v: View, n: number, cardShapes: number | boolean): Be
       break;
     }
   }
+  // Eight or nine beads (the grown-up reactions): 36 possible links cannot all keep their midpoints apart on a ring,
+  // so keep the beads `BEAD_GAP` apart and take the seeded pattern (the same every time) whose midpoints crowd least.
+  // A tap between beads breaks the nearest link (`linkAt`), so only two built links crossing at their middles could be
+  // mistaken for each other.
+  let beadScale = 1;
+  for (const scale of BIG_SCALES) {
+    if (beads || n <= JITTER.length) break;
+    beadScale = scale;
+    let fewest = Infinity;
+    for (let k = 0; k < BIG_TRIES; k++) {
+      const { jitter, radial } = bigOffsets(n, k);
+      const margin = NUDGE * Math.max(...radial.map(Math.abs));
+      const rx = table.w / 2 - (BEAD_REACH + 8) * scale - margin;
+      const ry = table.h / 2 - (BEAD_REACH + 8) * scale - margin;
+      if (rx <= 0 || ry <= 0) break;
+      const r = ring(c, rx, ry, n, 0.35, 1, jitter, radial);
+      if (!beadsApart(r, BEAD_GAP * scale)) continue;
+      const crowded = crowdedMidpoints(r);
+      if (crowded < fewest) {
+        fewest = crowded;
+        beads = r;
+        if (!crowded) break;
+      }
+    }
+  }
   if (!beads) return null;
   const parts = [tally, table, undo, again, ...(card ? [card] : []), ...(check ? [check] : [])];
   if (!parts.every((p) => inside(p, v))) return null;
   if (parts.some((p) => corners(v).some((q) => overlaps(p, q)))) return null;
   if (parts.some((p, i) => parts.some((q, j) => i < j && overlaps(p, q)))) return null;
-  return { beads, table, tally, card, check, undo, again };
+  return { beads, beadScale, table, tally, card, check, undo, again };
 }

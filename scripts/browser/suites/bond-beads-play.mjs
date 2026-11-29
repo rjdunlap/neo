@@ -62,6 +62,35 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await page.evaluate(() => {
       kit.store.data.settings.howToCards = false;
     });
+    // BOND_LEVELS=8 runs only the grown-up level, the bigger rearrangements, on an upright touch phone.
+    if (process.env.BOND_LEVELS === '8') {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('bond-beads', 8, 'Mia', 'grownup');
+      await settle();
+      const at = await page.evaluate(() => {
+        const g = neo.scene.game;
+        return { beads: g.bench.kinds.length, links: g.bench.links.length, scale: g.layoutNow.beadScale };
+      });
+      assert.deepEqual(
+        at,
+        { beads: 9, links: 8, scale: 1 },
+        'methane and two oxygens open built, full-size beads',
+      );
+      await screenshot('bond-beads-8-phone-open');
+      await page.evaluate(() => kit.tapOn(neo.scene.game.checkButton));
+      await settle();
+      assert.deepEqual(await tally(), [1, 0], 'a Check on the opening is one miss');
+      await page.evaluate(() => kit.tapOn(neo.scene.game.checkButton));
+      await settle();
+      assert.deepEqual(await tally(), [1, 0], 'the same build checked again is not a second miss');
+      await playOut();
+      await finished('bond-beads');
+      assert.deepEqual(await score(), [1, 0], 'level 8: the one miss, no hints');
+      log(
+        'Bond Beads 8: nine beads built as methane and oxygen on a phone, one wrong Check, then the ghost finger through both reactions; passed',
+      );
+      return;
+    }
     await launch('bond-beads', 1);
     await settle();
     let pair = await freePair();

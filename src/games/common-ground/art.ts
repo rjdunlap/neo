@@ -12,6 +12,7 @@ import {
   type Friend,
   type Piece,
   type Piece3,
+  type Piece4,
   type Room,
   type Side,
 } from './logic';
@@ -500,6 +501,172 @@ export function residentCardArt(
   const wishStar = new Container();
   wishStar.addChild(starArt(22, true));
   wishStar.position.set(w / 2 - 28, wishY);
+  wishStar.visible = false;
+  root.addChild(f, need, wishPic, star, needTick, wishStar);
+  return { root, needTick, wishStar };
+}
+
+// ---- Level 4, three residents ----
+
+/** A reading armchair with an open book on the seat, `size` wide, centred on (0, 0). */
+export function chairArt(size: number, tint = 0): Container {
+  const c = swatch[TINT_NAMES[(tint + 1) % TINT_NAMES.length]];
+  const s = size;
+  const g = new Graphics()
+    .roundRect(-s * 0.36, -s * 0.44, s * 0.72, s * 0.5, s * 0.14)
+    .fill(c.fill)
+    .stroke({ width: 5, color: c.line })
+    .roundRect(-s * 0.46, -s * 0.1, s * 0.2, s * 0.46, s * 0.08)
+    .fill(c.fill)
+    .stroke({ width: 5, color: c.line })
+    .roundRect(s * 0.26, -s * 0.1, s * 0.2, s * 0.46, s * 0.08)
+    .fill(c.fill)
+    .stroke({ width: 5, color: c.line })
+    .roundRect(-s * 0.28, s * 0.02, s * 0.56, s * 0.3, s * 0.08)
+    .fill(c.light)
+    .stroke({ width: 4, color: c.line })
+    // The open book on the seat.
+    .poly([
+      -s * 0.18,
+      s * 0.06,
+      0,
+      s * 0.12,
+      s * 0.18,
+      s * 0.06,
+      s * 0.18,
+      s * 0.22,
+      0,
+      s * 0.27,
+      -s * 0.18,
+      s * 0.22,
+    ])
+    .fill(0xffffff)
+    .stroke({ width: 3, color: ink })
+    .moveTo(0, s * 0.12)
+    .lineTo(0, s * 0.27)
+    .stroke({ width: 3, color: ink });
+  return new Container().addChild(g);
+}
+
+/** A standing lamp with a warm shade, `h` tall, feet on (0, h/2). */
+export function lampArt(h: number): Container {
+  const g = new Graphics()
+    .moveTo(0, -h * 0.2)
+    .lineTo(0, h * 0.45)
+    .stroke({ width: 5, color: wood.line, cap: 'round' })
+    .ellipse(0, h * 0.46, h * 0.16, h * 0.05)
+    .fill(wood.fill)
+    .stroke({ width: 4, color: wood.line })
+    .poly([-h * 0.2, -h * 0.18, h * 0.2, -h * 0.18, h * 0.12, -h * 0.48, -h * 0.12, -h * 0.48])
+    .fill(swatch.yellow.fill)
+    .stroke({ width: 4, color: swatch.yellow.line, join: 'round' });
+  return new Container().addChild(g);
+}
+
+/** A music poster on the wall: a frame with two notes, `w` wide. */
+export function posterArt(w: number): Container {
+  const h = w * 1.25;
+  const g = new Graphics()
+    .roundRect(-w / 2, -h / 2, w, h, 6)
+    .fill(swatch.purple.light)
+    .stroke({ width: 5, color: swatch.purple.line })
+    .circle(-w * 0.14, h * 0.18, w * 0.12)
+    .fill(ink)
+    .circle(w * 0.18, h * 0.1, w * 0.12)
+    .fill(ink)
+    .moveTo(-w * 0.03, h * 0.18)
+    .lineTo(-w * 0.03, -h * 0.28)
+    .lineTo(w * 0.29, -h * 0.34)
+    .lineTo(w * 0.29, h * 0.1)
+    .stroke({ width: 4, color: ink });
+  return new Container().addChild(g);
+}
+
+export const piece4Art = (piece: Piece4, size: number, tint = 0): Container =>
+  piece === 'drawing' ? easelArt(size, tint) : piece === 'drums' ? drumsArt(size) : chairArt(size, tint);
+
+/** Level 4's 3 × 3 floor. */
+export function floor4Art(cell: number): Graphics {
+  const w = cell * 3;
+  const g = new Graphics()
+    .roundRect(-w / 2, -w / 2, w, w, 16)
+    .fill(wood.light)
+    .stroke({ width: 6, color: wood.line });
+  for (let i = 0; i < 9; i++) {
+    const x = -w / 2 + (i % 3) * cell,
+      y = -w / 2 + Math.floor(i / 3) * cell;
+    g.roundRect(x + 6, y + 6, cell - 12, cell - 12, 12).fill((i + Math.floor(i / 3)) % 2 ? grass : cream);
+  }
+  return g;
+}
+
+/** The middle of the window: a window with a dot in its middle pane, for the drawer's wish. */
+function windowMiddle(s: number): Container {
+  const win = windowArt(s * 1.1, s * 0.8);
+  win.addChild(new Graphics().circle(0, 0, s * 0.12).fill(swatch.red.fill));
+  return win;
+}
+
+/**
+ * One level-4 friend's card, `w` × `h` centred on (0, 0), narrow enough for three in a row: the friend on the left, the
+ * need row (piece, arrow or bar, place) and the wish row (a dotted star, the piece, dots, the wished place). The need tick
+ * and the wish star are returned so the round can switch them.
+ */
+export function resident4CardArt(
+  piece: Piece4,
+  friend: Friend,
+  w: number,
+  h: number,
+  tint: number,
+): { root: Container; needTick: Container; wishStar: Container } {
+  const root = new Container();
+  root.addChild(
+    new Graphics()
+      .roundRect(-w / 2, -h / 2, w, h, 26)
+      .fill(cream)
+      .stroke({ width: 5, color: swatch.teal.line }),
+  );
+  const f = friendArt(friend, h * 0.34);
+  f.position.set(-w / 2 + 30, h * 0.14);
+  const s = h * 0.3;
+  const x0 = -w / 2 + 66;
+  const needY = -h / 4,
+    wishY = h / 4;
+  const own = () => piece4Art(piece, s, tint);
+  const main = own();
+  main.position.set(x0 + 12, needY);
+  const need = new Container().addChild(main);
+  if (piece === 'drawing') {
+    const a = arrow(s * 0.7);
+    a.position.set(x0 + 50, needY);
+    const win = windowArt(s * 1.1, s * 0.8);
+    win.position.set(x0 + 96, needY);
+    need.addChild(a, win);
+  } else {
+    // Not right beside: the drums keep off the easel, the chair keeps off the drums.
+    const other = piece === 'drums' ? easelArt(s * 0.8, tint) : drumsArt(s * 0.8);
+    other.position.set(x0 + 92, needY);
+    const bar = notBeside(s * 0.8);
+    bar.position.set(x0 + 52, needY);
+    need.addChild(other, bar);
+  }
+  const wishPic = new Container();
+  const star = starArt(12, false);
+  star.position.set(x0 - 2, wishY);
+  const small = piece4Art(piece, s * 0.7, tint);
+  small.position.set(x0 + 30, wishY);
+  const dots = new Graphics();
+  for (let i = 0; i < 3; i++) dots.circle(x0 + 54 + i * 8, wishY, 2.5).fill(swatch.teal.line);
+  const place =
+    piece === 'drawing' ? windowMiddle(s) : piece === 'drums' ? posterArt(s * 0.6) : lampArt(s * 1.1);
+  place.position.set(x0 + 98, wishY);
+  wishPic.addChild(small, dots, place);
+  const needTick = tickArt();
+  needTick.scale.set(0.5);
+  needTick.position.set(w / 2 - 20, needY);
+  needTick.visible = false;
+  const wishStar = new Container().addChild(starArt(18, true));
+  wishStar.position.set(w / 2 - 20, wishY);
   wishStar.visible = false;
   root.addChild(f, need, wishPic, star, needTick, wishStar);
   return { root, needTick, wishStar };

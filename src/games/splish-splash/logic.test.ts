@@ -5,6 +5,9 @@ import { PET_COLORS } from '../../content/world';
 import { Rng } from '../../engine/random';
 import {
   allowedParts,
+  CARD_STEPS,
+  dealCard,
+  tooSoon,
   CLUES,
   askedParts,
   askedPhrase,
@@ -61,11 +64,28 @@ import {
   countsMisses,
   ENTRY_LEVELS,
   LEVELS,
+  act,
+  JOBS,
+  nextJobs,
+  SHOWER_HIT,
+  SOAP_HIT,
+  tubTopFor,
+  type JobState,
+  below,
+  dripsFor,
+  dripsOnto,
+  dripSize,
+  DRIP_SPOTS,
+  DRIPS_FOR_HINT,
+  LEVEL_WITHIN,
+  partHeights,
+  topFirst,
   SHOW_FOR,
   showAlpha,
   friendPoints,
   roomsFor,
   type Part,
+  type Friend,
   type Plan,
   type Spot,
 } from './logic';
@@ -122,12 +142,12 @@ describe('Splish Splash', () => {
     });
   });
 
-  it('asks for every part exactly once, one or two at a time', () => {
-    for (const plan of PLANS.filter((p) => p.mode === 'parts')) {
+  it("asks for every part exactly once, one or two at a time, or a picture card's three", () => {
+    for (const plan of PLANS.filter((p) => p.mode === 'parts').map(dealCard)) {
       const seen = [];
       for (let i = 0; i < plan.parts.length; i += askedParts(plan, i).length) {
         const asked = askedParts(plan, i);
-        expect(asked.length).toBe(plan.pairs ? 2 : 1);
+        expect(asked.length).toBe(plan.card ? CARD_STEPS : plan.pairs ? 2 : 1);
         seen.push(...asked);
       }
       expect(seen).toEqual(plan.parts);
@@ -343,7 +363,7 @@ describe('Splish Splash', () => {
           const filled = text
             .replace('{touched}', PHRASES[p].word)
             .replace(
-              /\{(part|a|b)\}/g,
+              /\{(part|a|b|c)\}/g,
               id === 'bath.cleanpart' || id === 'bath.named' ? PHRASES[p].word : askedPhrase([p]),
             )
             .replace('{pet}', 'Pip')
@@ -446,8 +466,9 @@ describe('Splish Splash', () => {
     expect(hints).toBe(4);
   });
 
-  it('gives the free levels a palm-sized brush and keeps the asked-for levels precise', () => {
-    for (const plan of PLANS) expect(plan.brush ?? 1, plan.mode).toBe(plan.mode === 'free' ? 1.6 : 1);
+  it('gives the free levels a palm-sized brush and keeps the asked-for levels and the pre-K routine and drips precise', () => {
+    for (const plan of PLANS)
+      expect(plan.brush ?? 1, plan.mode).toBe(plan.mode === 'free' && !plan.routine && !plan.drips ? 1.6 : 1);
   });
 
   it('lays a foam trail where the brush goes: spaced, capped, and over every splotch a scrub covers (slice 3)', () => {
@@ -815,7 +836,7 @@ describe('Splish Splash', () => {
     });
 
     it('sits between levels 6 and 7 for pre-K, which still reaches 8', () => {
-      expect(LEVELS.prek?.order).toEqual([5, 6, 11, 7, 8]);
+      expect(LEVELS.prek?.order).toEqual([5, 6, 11, 7, 8, 12, 13, 14]);
     });
 
     it("its lines carry the clue and the touched part's job", () => {
@@ -826,6 +847,277 @@ describe('Splish Splash', () => {
             (l: string) => l.includes('{touched}') && l.includes('{job}') && l.includes('{clue}'),
           ),
         ).toBe(true);
+    });
+  });
+  describe('The picture card (level 12)', () => {
+    const plan = planFor(12);
+    const bathers = [
+      ...SPECIES_IDS.map((sp) => ({ who: sp, parts: STAR[sp].parts })),
+      ...FRIENDS.map((f) => ({ who: f, parts: FRIEND[f].parts })),
+    ];
+    const round = (own: readonly Part[], seed: number) => {
+      const on = planOn(plan, own);
+      return dealCard({ ...on, parts: new Rng(seed).shuffle([...on.parts]) });
+    };
+
+    it('is one ordered question of the whole card, counting misses', () => {
+      expect(plan.card && plan.ordered && plan.shuffle).toBe(true);
+      expect(plan.pairs || plan.clues || plan.show).toBeFalsy();
+      expect(countsMisses(plan)).toBe(true);
+      expect(PLANS.filter((p) => p.card)).toEqual([plan]);
+    });
+
+    it('the card is distinct parts, in plan order, as many as the bather allows up to three', () => {
+      for (const { who, parts } of bathers)
+        for (let seed = 1; seed <= 60; seed++) {
+          const r = round(parts, seed);
+          expect(r.parts.length, who).toBe(Math.min(CARD_STEPS, parts.length));
+          expect(new Set(r.parts).size).toBe(r.parts.length);
+          // The card is the round's one question, in the card's order: the asked parts are the card.
+          expect(askedParts(r, 0)).toEqual(r.parts);
+          let clean = new Set<Part>();
+          for (const step of r.parts) {
+            expect(allowedParts(r, 0, (p) => clean.has(p))).toEqual([step]);
+            expect(nextToScrub(r, 0, (p) => clean.has(p))).toBe(step);
+            clean = new Set([...clean, step]);
+          }
+        }
+    });
+
+    it('every card part has a point on every bather, so each ring sits on its part', () => {
+      for (const { who, parts } of bathers)
+        for (const part of round(parts, 7).parts) {
+          if (FRIENDS.includes(who as Friend))
+            expect(friendPoints(who as Friend, part).length, who).toBeGreaterThan(0);
+          else expect(STAR[who as keyof typeof STAR].parts, who).toContain(part);
+        }
+    });
+
+    it('a later step reached first names the step to wash now and the next one', () => {
+      const r = { ...plan, parts: ['ears', 'nose', 'tummy'] as Part[] };
+      const none = () => false;
+      expect(tooSoon(r, 0, none, 'nose')).toEqual(['ears', 'nose']);
+      expect(tooSoon(r, 0, none, 'tummy')).toEqual(['ears', 'nose']);
+      expect(tooSoon(r, 0, none, 'ears')).toBeNull();
+      expect(tooSoon(r, 0, (p) => p === 'ears', 'tummy')).toEqual(['nose', 'tummy']);
+      expect(tooSoon(r, 0, none, 'head')).toBeNull();
+      // Level 8 keeps its rule: the "then" part first.
+      const pair = { ...planFor(8), parts: ['tummy', 'ears', 'head', 'nose'] as Part[] };
+      expect(tooSoon(pair, 0, none, 'ears')).toEqual(['tummy', 'ears']);
+      expect(tooSoon(pair, 0, none, 'head')).toBeNull();
+    });
+
+    it('its line says all three steps', () => {
+      expect(
+        SCRIPT['bath.three'].every((l: string) => ['{a}', '{b}', '{c}'].every((v) => l.includes(v))),
+      ).toBe(true);
+    });
+  });
+
+  describe('Soap, scrub, rinse (level 13)', () => {
+    const plan = planFor(13);
+    const states: JobState[] = [...JOBS, 'done'];
+
+    it('is the routine level, after the picture card in pre-K, and no friend bathes there', () => {
+      expect(plan.routine).toBe(true);
+      expect(PLANS.filter((p) => p.routine)).toEqual([plan]);
+      expect(LEVELS.prek?.order?.indexOf(13)).toBe((LEVELS.prek?.order?.indexOf(12) ?? -2) + 1);
+      const rng = new Rng(3);
+      for (let i = 0; i < 200; i++) expect(pickBather(13, rng)).toBeNull();
+    });
+
+    it('always has exactly one next job until the rinse, and none after it', () => {
+      for (const now of JOBS) expect(nextJobs(now), now).toEqual([now]);
+      expect(nextJobs('done')).toEqual([]);
+    });
+
+    it('a job out of order changes nothing but the voice: the state stays, a later job is a miss', () => {
+      for (const now of states)
+        for (const job of JOBS) {
+          if (job === now) continue;
+          for (const mudLeft of [true, false]) {
+            const r = act(now, job, mudLeft);
+            expect(r.next, `${now} ${job}`).toBe(now);
+            expect(r.ok).toBe(false);
+            expect(r.miss, `${now} ${job}`).toBe(now !== 'done' && JOBS.indexOf(job) > JOBS.indexOf(now));
+            expect(r.remind).toBe(now === 'done' ? null : now);
+          }
+        }
+      // Scrubbing before the soap and the shower before the scrub are the two mistakes the round names.
+      expect(act('soap', 'scrub').miss).toBe(true);
+      expect(act('scrub', 'rinse').miss).toBe(true);
+      expect(act('soap', 'rinse').miss).toBe(true);
+      // More soap, or rubbing a clean pet, is never wrong.
+      expect(act('scrub', 'soap').miss).toBe(false);
+      expect(act('rinse', 'scrub', false).miss).toBe(false);
+    });
+
+    it('scrubbing finishes only once no mud is left, and the round ends only after the rinse', () => {
+      expect(act('soap', 'soap').next).toBe('scrub');
+      expect(act('scrub', 'scrub', true).next).toBe('scrub');
+      expect(act('scrub', 'scrub', false).next).toBe('rinse');
+      expect(act('rinse', 'rinse').next).toBe('done');
+      // Any run of jobs reaches done only by a rinse, and only after the soap and the scrub.
+      const rng = new Rng(11);
+      for (let run = 0; run < 500; run++) {
+        let now: JobState = 'soap';
+        let mud = 3;
+        const done: string[] = [];
+        for (let step = 0; step < 30 && now !== 'done'; step++) {
+          const job = rng.pick(JOBS);
+          const was: JobState = now;
+          if (job === 'scrub' && now === 'scrub') mud = Math.max(0, mud - 1);
+          now = act(now, job, mud > 0).next;
+          if (now !== was) done.push(job);
+          if (now === 'done') expect(job).toBe('rinse');
+        }
+        // Each change of job is the one that was due: the soap, the last scrub, the rinse.
+        expect(done).toEqual(['soap', 'scrub', 'rinse'].slice(0, done.length));
+      }
+    });
+
+    it('two misses on one job count its one hint', () => {
+      const help = new QuestionHelp();
+      help.ask();
+      expect(help.miss()).toBe(false);
+      expect(help.miss()).toBe(true);
+      expect(help.miss()).toBe(false);
+      // The next job is a fresh question.
+      help.ask();
+      expect(help.miss()).toBe(false);
+      expect(help.miss()).toBe(true);
+    });
+
+    it('puts the soap where the toy sits and the shower over the tub, both big, on screen, off the duck and every splotch', () => {
+      expect(SOAP_HIT).toEqual(TOY_HIT);
+      const overlap = (a: { x: number; y: number; r: number }, b: { x: number; y: number; r: number }) =>
+        Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r;
+      for (const hit of [SOAP_HIT, SHOWER_HIT]) {
+        expect(hit.r * 2).toBeGreaterThanOrEqual(100);
+        expect(overlap(hit, DUCK_HIT)).toBe(false);
+      }
+      // On the sideways 1024 x 768 area and the upright 768 x 1024 one the shower's circle stays on screen.
+      for (const [w, h] of [
+        [1024, 768],
+        [768, 1024],
+      ]) {
+        expect(tubTopFor(h) + SHOWER_HIT.y - SHOWER_HIT.r, `${w}x${h}`).toBeGreaterThanOrEqual(0);
+        expect(w / 2 + SHOWER_HIT.x + SHOWER_HIT.r, `${w}x${h}`).toBeLessThanOrEqual(w);
+      }
+      for (const species of SPECIES_IDS) {
+        const star = STAR[species];
+        const spots = spotsFor(species, plan);
+        expect(spots.length, species).toBeGreaterThan(0);
+        const rise = Math.max(...spots.map((m) => m.y)) * star.scale - TUMMY_Y;
+        const brush = brushOn(star.scale, plan.brush ?? 1);
+        for (const m of spots) {
+          const hx = ((MUD_W / 2) * m.size + SCRUB_R * brush) * star.scale;
+          const hy = ((MUD_H / 2) * m.size + SCRUB_R * brush) * star.scale;
+          const c = { x: m.x * star.scale, y: -4 - rise + m.y * star.scale };
+          for (const hit of [SOAP_HIT, SHOWER_HIT]) {
+            const nx = Math.max(c.x - hx, Math.min(hit.x, c.x + hx));
+            const ny = Math.max(c.y - hy, Math.min(hit.y, c.y + hy));
+            expect(Math.hypot(nx - hit.x, ny - hit.y), `${species} ${m.part}`).toBeGreaterThan(hit.r);
+          }
+        }
+      }
+    });
+
+    it('has a line for each job and each job out of order', () => {
+      for (const id of ['bath.soap', 'bath.scrub', 'bath.rinse', 'bath.soapfirst', 'bath.scrubfirst'])
+        expect(SCRIPT[id as keyof typeof SCRIPT]?.length, id).toBeGreaterThan(0);
+      expect(SCRIPT['bath.soap'].every((l: string) => l.includes('{messy}'))).toBe(true);
+    });
+  });
+
+  describe('Top to bottom (level 14)', () => {
+    const plan = planFor(14);
+    /** Every order of a list, for exhaustive checks on four parts (24 orders). */
+    const orders = <T>(xs: readonly T[]): T[][] =>
+      xs.length <= 1
+        ? [[...xs]]
+        : xs.flatMap((x, i) => orders([...xs.slice(0, i), ...xs.slice(i + 1)]).map((o) => [x, ...o]));
+    /** Pairs washed bottom-up in `order`: an earlier part clearly below a later one. */
+    const bottomUp = (order: readonly Part[], h: Partial<Record<Part, number>>) =>
+      order.reduce((n, p, i) => n + order.slice(0, i).filter((q) => below(q, p, h)).length, 0);
+
+    it('is the drip level, last in pre-K, and no friend bathes there', () => {
+      expect(plan.drips).toBe(true);
+      expect(plan.mode).toBe('free');
+      expect(PLANS.filter((p) => p.drips)).toEqual([plan]);
+      expect(LEVELS.prek?.order?.at(-1)).toBe(14);
+      expect(LEVELS.prek?.max).toBe(14);
+      const rng = new Rng(4);
+      for (let i = 0; i < 200; i++) expect(pickBather(14, rng)).toBeNull();
+    });
+
+    it('asks the sprout for four parts at clearly different heights, the others for two', () => {
+      for (const species of SPECIES_IDS) {
+        const h = partHeights(spotsFor(species, plan));
+        const order = topFirst(planOn(plan, STAR[species].parts).parts, h);
+        expect(order.length, species).toBe(species === 'sprout' ? 4 : 2);
+        // Each part is clearly below the one above it, so the top-down order is the only one with no drips.
+        for (let i = 1; i < order.length; i++)
+          expect(below(order[i], order[i - 1], h), `${species} ${order}`).toBe(true);
+      }
+    });
+
+    it('on every bather, every order ends; the drips are the pairs washed bottom-up; top to bottom makes none', () => {
+      for (const species of SPECIES_IDS) {
+        const h = partHeights(spotsFor(species, plan));
+        const top = topFirst(planOn(plan, STAR[species].parts).parts, h);
+        expect(dripsFor(top, h), species).toBe(0);
+        expect(dripsFor([...top].reverse(), h), species).toBe((top.length * (top.length - 1)) / 2);
+        for (const order of orders(top))
+          expect(dripsFor(order, h), `${species} ${order}`).toBe(bottomUp(order, h));
+      }
+    });
+
+    it('lands a drip only on washed parts clearly below the washed one, never on itself or a level neighbour', () => {
+      const h: Partial<Record<Part, number>> = {
+        ears: -240,
+        head: -200,
+        cheeks: -100,
+        nose: -100 + LEVEL_WITHIN,
+        tummy: -40,
+      };
+      const parts: Part[] = ['ears', 'head', 'cheeks', 'nose', 'tummy'];
+      expect(dripsOnto('head', parts, () => true, h)).toEqual(['cheeks', 'nose', 'tummy']);
+      expect(dripsOnto('head', parts, (p) => p === 'tummy', h)).toEqual(['tummy']);
+      // Cheeks and nose are side by side: neither drips onto the other.
+      expect(dripsOnto('cheeks', parts, () => true, h)).toEqual(['tummy']);
+      expect(dripsOnto('nose', parts, () => true, h)).toEqual(['tummy']);
+      expect(dripsOnto('tummy', parts, () => true, h)).toEqual([]);
+    });
+
+    it('a drip is one stroke of the brush on every species', () => {
+      for (const species of SPECIES_IDS) {
+        const brush = brushOn(STAR[species].scale, plan.brush ?? 1);
+        expect(scrubPath(dripSize(brush), brush).length, species).toBe(2);
+        // The same small drop on screen whatever the species' scale.
+        expect(dripSize(brush) * STAR[species].scale).toBeCloseTo(dripSize(1) * 1.2, 5);
+      }
+    });
+
+    it('gives every drip a part can take its own spot', () => {
+      // A part takes at most one drip from each part above it.
+      expect(DRIP_SPOTS.length).toBeGreaterThanOrEqual(STAR.sprout.parts.length - 1);
+      for (let i = 0; i < DRIP_SPOTS.length; i++)
+        for (let j = i + 1; j < DRIP_SPOTS.length; j++)
+          expect(
+            Math.hypot(DRIP_SPOTS[i].x - DRIP_SPOTS[j].x, DRIP_SPOTS[i].y - DRIP_SPOTS[j].y),
+          ).toBeGreaterThan(dripSize(1) * MUD_W * 0.25);
+    });
+
+    it('takes two drips for the hint, so a slip on a two-part bather never counts one', () => {
+      expect(DRIPS_FOR_HINT).toBe(2);
+    });
+
+    it('says a drip can fall, and what to do when one does', () => {
+      expect(SCRIPT['bath.drips'].every((l: string) => l.includes('{messy}') && l.includes('drip'))).toBe(
+        true,
+      );
+      expect(SCRIPT['bath.drip'].every((l: string) => l.includes('top'))).toBe(true);
     });
   });
 });

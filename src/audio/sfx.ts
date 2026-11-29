@@ -275,11 +275,20 @@ export const sfx = {
     voiced(o.ctx, o.dest, o.t + 0.45, 0.6, [stepHz(2), stepHz(0)], [650, 1000], 0.22, { vibrato: 4 });
   },
 
-  /** A wobbly low tummy rumble. */
-  rumble() {
+  /** A wobbly low tummy rumble; `lift` raises it (Outcrop Detective's second rock rumbles a step higher). */
+  rumble(lift = 1) {
     const o = out();
     if (!o) return;
-    voiced(o.ctx, o.dest, o.t, 0.9, [70, 90, 60, 80], [300, 600], 0.4, { vibrato: 9 });
+    voiced(
+      o.ctx,
+      o.dest,
+      o.t,
+      0.9,
+      [70, 90, 60, 80].map((hz) => hz * lift),
+      [300, 600],
+      0.4,
+      { vibrato: 9 },
+    );
   },
 
   /** One crunchy chomp. */

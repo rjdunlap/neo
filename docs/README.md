@@ -44,6 +44,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | --- | --- |
 | [`rework/`](rework/README.md) | The creature-world target, its work items (RW10 packet: [collection book](rework/COLLECTION-BOOK.md); RW11 packet: [forms and talents](rework/FORMS-AND-TALENTS.md)) and the concept art (proposed until delivered) |
 | [`definitions/`](definitions/) | One buildable definition per game or feature; read only the section for the level being built |
+| [Find a game](definitions/find-a-game.md) | Discovery D9: the favorites and recent-games shelf is already the Arcade's Favourites and Played before; D9b adds Find, a name search for the reading bands |
 | [One whole, many ways](definitions/one-whole-many-ways.md) | Fractions R8, grown-ups’ plain-HTML discussion card under At home → Something to talk about: two equal-length ribbon diagrams (`1/2` and `2/4`) and three open questions on equivalent parts and changing the whole; school profile after `ribbon-workshop` |
 | [Critter Crossing: Be the gate](definitions/critter-crossing-be-the-gate.md) | Critter Crossing level 9: pick one of four pictured rules and act as the gatekeeper (`Cross` or `Wait`), swapping seats in round 2 with **Two of us** or letting the pet deduce your rule in **Just me**; school |
 | [Pet lessons](definitions/pet-lessons.md) | The pet teaches a level's new idea on the real board (watch, together, her turn) and shows why after a miss; Duck Pond level 8 first |
@@ -53,6 +54,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Progression loop](definitions/progression-loop.md) | Neopets-style earn, spend and collect by age band: shells, a shop for her friend, stamps; grown-ups first, never lap or toddler |
 | [Playdate Workshop 4–6](definitions/playdate-workshop-4-6.md) | Social-emotional slice 6, Playdate Workshop levels 4–6: the smudged banner (two repairs), a new idea mid-round (revise the plan) and Ask first (an unspoken request); school 3–6, no misses |
 | [Wave Ribbon](definitions/wave-ribbon.md) | Energy and waves E6, levels 1–3: send a finite pulse along an elastic ribbon, watch a bead move locally while the wave travels, compare Small and Tall amplitudes, and test equal arrival times; analytic solver in `logic.ts`, `upright: true`, Tinker Lab |
+| [Wave Ribbon 4](definitions/wave-ribbon-4.md) | Level 4, two pulses meet: a tall pulse and one she sets add where they overlap, then pass through each other; grown-up |
 | [Pond Merge](definitions/pond-merge.md) | Physics chunk 27, levels 1–3: drop pond friends so two the same merge into the next size (egg to swan); a fixed-step circle-pile solver in `logic.ts`, no fail line (a full pond lifts), free take-back, `upright: true` |
 | [Draw a Ramp](definitions/draw-a-ramp.md) | Physics chunk 27, levels 1–3: draw ramps so a marble rolls and banks to the star balloon; deterministic circle-vs-capsule solver in `logic.ts`, `upright: true`, free experiments, Tinker Lab |
 | [Stir and See](definitions/stir-and-see.md) | Matter slice 6, levels 1–5: stir pretend powders, a leaf and oil into a clear cup and see what vanishes, settles or floats; unscored predictions and a tested sort; no reviewer needed below the saturation count |
@@ -63,6 +65,8 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Laundry Day](definitions/laundry-day.md) | Daily life long ago H7, Story Steps' eleventh story: scrub, hang and dry a picnic blanket in order; a fictional chore, no real history |
 | [Market Days](definitions/market-days.md) | Medieval life ML4, a map-colouring puzzle for Lantern Lake: give eight towns market days so towns a day apart differ, with the fewest days; grown-up, school levels 1–2 |
 | [Two Tablets](definitions/two-tablets.md) | River civilizations AR5, a decipherment puzzle for Lantern Lake: line up a message written as pictures and as island signs, learn which sign makes which sound, and read a new line; grown-up, two levels |
+| [Two Tablets 3](definitions/two-tablets-3.md) | Level 3, a new tablet: new sounds and words, four unknown signs, and a group that reads two ways until another is read; grown-up |
+| [Logic Grid 9](definitions/logic-grid-9.md) | Mystery Grid level 9, side by side: level 8's case file with "right after each other" and "between" clues; grown-up |
 | [Count the Ballots](definitions/count-the-ballots.md) | Community-civics CC3, a ranked-ballot puzzle for Lantern Lake: sort nine ballots by first choice, drop the smallest pile and move its ballots on, and see when that differs from most first choices; grown-up, school levels 1–2 |
 | [How Many Pieces Fit?](definitions/how-many-pieces-fit.md) | Fractions R7, Ribbon Workshop level 8: measure a ¾ ribbon with ½-spool pieces (snipping one in half) and answer 1½ pieces; school and grownup |
 | [Ready for Adventure 4](definitions/ready-for-adventure-4.md) | Routines RA4, Ready for Adventure level 4: the parade request changes, so repair the bag and Check again; school |
@@ -71,26 +75,41 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Common Ground, level 1: A Place for You](definitions/common-ground.md) | Social-emotional slice 4: place a cushion by a window and a basket beside it for a visiting friend, then press Visit; a new school-only game |
 | [Common Ground, level 2: A request changed](definitions/common-ground-2.md) | Level 2 of `common-ground`: after the preview the friend asks for the basket on a different side, so the room is revised with undo; school only |
 | [Common Ground, level 3: Two residents](definitions/common-ground-3.md) | Social-emotional slice 4: place a drawing and a drum on the 2×3 floor so both friends' needs are kept, then choose among plans that serve different wishes; school and grown-up |
+| [Common Ground, level 4: Three residents](definitions/common-ground-4.md) | Level 4: a drawer, a drummer and a reader on a 3 × 3 floor with a walkway from the doorway; any two wishes fit, never all three; grown-up |
 | [Two Viewpoints](definitions/two-viewpoints.md) | Social-emotional slice 3, Story Steps level 14: Bunny and Bear hear unexpected picnic music, state differing wishes, and she enacts a Story Theater ending that keeps both; school only |
 | [Word Code](definitions/word-code.md) | Puzzle-pages PP9, levels 1–3: guess the hidden word by letter marks, picture words at school and five letters at grown-up |
 | [Domino Pond](definitions/domino-pond.md) | Puzzle-pages PP2, levels 1–3, from dot matching to exact totals and comparisons |
 | [Tide Tables](definitions/tide-tables.md) | Assign three jobs to a fictional harbor day using tide heights and job order, with multiple working schedules; grown-up, Lantern Lake |
+| [Hat Band 5](definitions/hat-band-5.md) | Level 5, song form: four parts, the drum alone first, the tune alone third, part four plays her part two again; grown-up |
+| [Tide Tables 3](definitions/tide-tables-3.md) | Level 3: six times, a shell walk on a falling tide, and a picnic between the boat and the shells; grown-up |
 | [Truth Bridge](definitions/truth-bridge.md) | Mark each islander Straight or Topsy until every sentence fits its speaker, then cross; levels 1–4 (the top adds planks), in two batches; grown-up, Lantern Lake |
 | [Key It Out](definitions/key-it-out.md) | Name six or nine sketched invented creatures from a field guide's yes-or-no key (later with hidden parts, margin notes and a habits table); right names are stamped three at a time; levels 1–4, both batches built; grown-up, Lantern Lake |
 | [Jar Clues](definitions/jar-clues.md) | Guess how many pebbles a jar holds, cross off the numbers each clue rules out on a 1–60 board, and choose between the last two or three by eye before the jar is poured and counted; levels 1–4, both batches built; grown-up, Lantern Lake |
 | [Harbor Orders](definitions/harbor-orders.md) | Lay out what each of two or three workshops makes each morning (crates, boats and lanterns) on a planning board so the order is filled in the fewest mornings; levels 1–4, both batches built; grown-up, Lantern Lake |
 | [Workshop Detective](definitions/workshop-detective.md) | Inquiry Q6, one case: mark what two records of a made-up bench lamp can show, then try the lever setting that tells two notes apart; grown-up, Lantern Lake |
-| [Outcrop Detective](definitions/outcrop-detective.md) | Earth materials E6, levels 1–2: reorder four event cards to build a cliff's story, then say whether the rocks tell the order for sure and choose the look that decides; school and grownup, Lantern Lake |
+| [Workshop Detective 2](definitions/workshop-detective-2.md) | Level 2, the three-note case: three levers, one test can leave two notes, a second tells them apart; grown-up |
+| [Outcrop Detective](definitions/outcrop-detective.md) | Earth materials E6, levels 1–3 (3, two rocks, grown-up): reorder four event cards to build a cliff's story, then say whether the rocks tell the order for sure and choose the look that decides; school and grownup, Lantern Lake |
 | [Shadow Play](definitions/shadow-play.md) | Slide three flat cut-outs between a lamp and a screen (later turn them and swap rails) until the shadow fills a skyline outline; levels 1–4, both batches built; grown-up, Lantern Lake |
 | [Fence the Field](definitions/fence-the-field.md) | Dots and boxes on a small field against the pet: claim a safe rail, then runs and the leave-two answer; levels 1–4, both batches built; grown-up, Lantern Lake |
 | [Last Pebble 3–5](definitions/last-pebble-3-5.md) | Strategy-games SG3b: choose who goes first, bigger steps (take 3 or 4) and misère (last stone loses); two build batches |
 | [Last Pebble](definitions/last-pebble.md) | Strategy-games SG3, levels 1–2: lay one or two stones across a stream in turn to reach the far bank, finding stepping stones back from the end; school (about 10 and up) and grown-up, Puzzle Peaks |
 | [Sum Crates](definitions/sum-crates.md) | Puzzle-pages PP5, levels 1–3: crossing rows and columns of fruit crates that add to their signs, no repeat in a line; school 1–2, grown-up 3 |
+| [Fruit Sums 8](definitions/fruit-sums-8.md) | Level 8, join the fruit: the four-number puzzle with plus, take away, times and divide, two trees a round; grown-up |
+| [Meadow Pens 8](definitions/meadow-pens-8.md) | Level 8, most grass for the fence: rocks block the plain rectangle, so find the biggest pen the stack can fence; grown-up |
+| [Orchard Rows 10](definitions/orchard-rows-10.md) | Level 10, most ways: which of three baskets plants the most different equal orchards (factor pairs); grown-up |
+| [Paint Mixer 9](definitions/paint-mixer-9.md) | Level 9, rescue the bucket: add the fewest drops to fix a wrong mix when nothing comes out; grown-up |
+| [Bond Beads 8](definitions/bond-beads.md#level-8-built-for-grown-ups-2026-11-29) | Level 8, bigger rearrangements: methane burning (nine beads) and two H–O–O–H splitting; grown-up (a section of the Bond Beads definition) |
+| [Measuring Post 5](definitions/measuring-post-5.md) | Level 5, mixed units: the biggest of three things labelled in m and cm, kg and g or L and mL, then by how much; grown-up |
+| [Memory Desk 4](definitions/memory-desk-4.md) | Level 4, picture hatches: one hatch per kind of picture, set from a sign row that shows the window after some steps; grown-up |
+| [Sea Lift 6](definitions/sea-lift-6.md) | Level 6, the ride log: legs up and down across the water to where a friend ends, or back to where one got on; grown-up |
 | [Garden Rows level 11](definitions/garden-rows-bee.md) | Puzzle-pages PP4, The bee counts tall flowers: a 3×3 bed with visibility clues viewed from each gate |
 | [Garden Rows level 12](definitions/garden-rows-two-flower-beds.md) | Two-flower beds: a 4×4 bed with two packets, two of each flower in every row and column; school 11–12 |
 | [Campsite](definitions/campsite.md) | Puzzle-pages PP6, school level 1: pitch three tents using row and column counts and one shared-edge pairing per tree |
+| [Campsite 2](definitions/campsite-2.md) | Level 2, big camp: a 7 × 7 camp with eight trees for grown-ups, an audited bank and a rule solver for help |
 | [Bunny Patches](definitions/bunny-patches.md) | Puzzle-pages PP3, levels 1–3: one bunny in every row, column and patch, none touching; pre-K 4×4 to school 6×6 |
 | [Market Stall levels 12–13](definitions/market-stall-12-13.md) | Can I buy it? (does a purse cover a price, then spend it on two things) and Trade up (swap small coins for a bigger one); school, built after levels 8–11 |
+| [Market Stall G2: The shelf you cannot pay](definitions/market-stall-g2-shelf.md) | Grown-up exact-payment puzzle with 3- and 5-shell coins, fifteen prices and visible proof of gaps |
+| [Lemonade Stand level 8](definitions/lemonade-stand-8.md) | Grown-up *Cheapest for what you need*: boats sell whole lots, so the player chooses the batch, then the boat cheapest for that many lemons; an audited eight-pair pool |
 | [Market Stall sell stall and bakery](definitions/market-stall-sell-and-bakery.md) | *Is it enough?* (she keeps the stall, counts a customer's shells, then sells or asks for more; school, after level 8) and the bakery, a fourth stall skin with four new props |
 | [Bubble Pop Make 20](definitions/bubble-pop-make-20.md) | Level 20, *Make 20* (school, after 14): the bonds play of *Make 10* with the sign at 20; the hint glows her held bubble's partner and says how making 10 gets there |
 | [Animal Snack level 11](definitions/animal-snack-diet-sort.md) | *Plants, meat or both?* (school, after 10): one animal at a time, tap its mat; a cited diet table for all eleven animals, only the cat eats meat alone |
@@ -130,6 +149,7 @@ Each is dated and keeps its numbered proposals (P1…, U1…); what was adopted 
 | [CRITTER-DAILY.md](reviews/CRITTER-DAILY.md), [TYPING-LAND.md](reviews/TYPING-LAND.md), [SPARK-AI-GAMES.md](reviews/SPARK-AI-GAMES.md), [POK-POK.md](reviews/POK-POK.md), [TOTOLOGIC.md](reviews/TOTOLOGIC.md) | Other games and apps, played as references |
 | [UX-REVIEW-2026-11-09.md](reviews/UX-REVIEW-2026-11-09.md) | Our own screens and navigation |
 | [FIRST-PLAY-AUDIT-2026-11-28.md](reviews/FIRST-PLAY-AUDIT-2026-11-28.md) | Which games are hard to figure out without reading the how-to card, and guided first play (a hand showing the move on the real board) with its rollout order |
+| [PROJECT-REVIEW-2026-11-28.md](reviews/PROJECT-REVIEW-2026-11-28.md) | 2026-11-28 audit of phone playtest/voice reliability, Crossword mobile ergonomics, PWA precache/boot/bundle weight, and docs/lint hygiene (items G1–G4) |
 | [CODEBASE-REVIEW-2026-11-07.md](reviews/CODEBASE-REVIEW-2026-11-07.md) | Our own code structure |
 | [CLAUDE-3D-ANIMATION-2026-11-22.md](reviews/CLAUDE-3D-ANIMATION-2026-11-22.md) | Tools and practices for 3D models and animation made with Claude, with a verdict on each for our creature art |
 | [WORKFLOW-REVIEWS.md](reviews/WORKFLOW-REVIEWS.md) | How sessions work here: what was measured, what changed and why (the reasons behind the session guide) |

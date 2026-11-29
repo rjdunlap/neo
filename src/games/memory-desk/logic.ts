@@ -4,15 +4,22 @@
  * a copy never empties its source. Level 1, *Keep one*, is a free round that ends once the window has shown a kept
  * token while the tray holds a different one. Levels 2–3 add a hatch per step: tokens arrive in a fixed queue, an open
  * hatch lets the new one into the drawer and a shut hatch keeps the old one, and the window reads the drawer after each
- * write. Level 2, *Open or shut*, sets two hatches for a sign; level 3, *Fix the desk*, repairs a wrong preset.
+ * write. Level 2, *Open or shut*, sets two hatches for a sign; level 3, *Fix the desk*, repairs a wrong preset. Level
+ * 4, *Picture hatches* (grown-up), has one hatch per kind of picture rather than per step: a six-step queue, and a
+ * wanted window row with only some cells shown, which exactly one setting of the four hatches meets.
  */
 import type { Rng } from '../../engine/random';
 import type { View } from '../../engine/view';
 import type { BandLevels } from '../../progress/difficulty';
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 4, max: 4 } };
 
-const NAMES: Record<number, string> = { 1: 'Keep one', 2: 'Open or shut', 3: 'Fix the desk' };
+const NAMES: Record<number, string> = {
+  1: 'Keep one',
+  2: 'Open or shut',
+  3: 'Fix the desk',
+  4: 'Picture hatches',
+};
 export const describeLevel = (level: number) => NAMES[level] ?? NAMES[1];
 
 /** Six pictured things with distinct outlines, so a token is never told by colour alone. */
@@ -125,8 +132,25 @@ export interface HatchBrief {
   queue: readonly Token[];
   /** What the sign asks the window to end on. */
   target: Token;
-  /** How the hatches start: all shut at level 2, set and wrong at level 3. */
+  /** How the hatches start: all shut at level 2, set and wrong at level 3, all shut at level 4. */
   preset: Hatches;
+  /**
+   * Level 4: one hatch per kind of picture, in this order, instead of one per step. A step goes through the hatch of
+   * the kind that arrives.
+   */
+  kinds?: readonly Token[];
+  /** Level 4: the wanted window after each step, or null where the row does not say. `target` is its last cell. */
+  wanted?: readonly Slot[];
+}
+
+/** How many hatches she sets: one per step, or one per kind at level 4. */
+export const controlCount = (brief: HatchBrief): number => brief.kinds?.length ?? brief.queue.length;
+
+/** Whether each step's hatch is open: her own per-step hatches, or at level 4 the hatch of the arriving kind. */
+export function stepHatches(brief: HatchBrief, hatches: Hatches): boolean[] {
+  const kinds = brief.kinds;
+  if (!kinds) return brief.queue.map((_, i) => hatches[i] === true);
+  return brief.queue.map((t) => hatches[kinds.indexOf(t)] === true);
 }
 
 /** One step: the token arrives, then the write (only through an open hatch), then the read. Write before read, always. */
@@ -149,16 +173,28 @@ export function run(brief: HatchBrief, hatches: Hatches): { trace: StepTrace[]; 
   const trace: StepTrace[] = [];
   let stored = brief.initialStored;
   let output: Slot = null;
+  const opens = stepHatches(brief, hatches);
   brief.queue.forEach((input, i) => {
-    const open = hatches[i] === true;
+    const open = opens[i];
     ({ stored, output } = step(stored, input, open));
     trace.push({ input, open, stored, output });
   });
   return { trace, output };
 }
 
-export const passes = (brief: HatchBrief, hatches: Hatches): boolean =>
-  run(brief, hatches).output === brief.target;
+/** Whether a window row meets the wanted row wherever it says something. */
+export const meetsRow = (outputs: readonly Slot[], wanted: readonly Slot[]): boolean =>
+  wanted.every((w, i) => w === null || outputs[i] === w);
+
+export function passes(brief: HatchBrief, hatches: Hatches): boolean {
+  const r = run(brief, hatches);
+  if (brief.wanted)
+    return meetsRow(
+      r.trace.map((t) => t.output),
+      brief.wanted,
+    );
+  return r.output === brief.target;
+}
 
 /** Every setting of `n` hatches, all shut first, counting up with the first hatch as the lowest bit. */
 export function allSettings(n: number): boolean[][] {
@@ -167,7 +203,7 @@ export function allSettings(n: number): boolean[][] {
 
 /** Every hatch setting whose window ends on the sign's token. Check accepts all of them. */
 export const solutions = (brief: HatchBrief): boolean[][] =>
-  allSettings(brief.queue.length).filter((h) => passes(brief, h));
+  allSettings(controlCount(brief)).filter((h) => passes(brief, h));
 
 /** How many hatches differ. */
 export const distance = (a: Hatches, b: Hatches): number => a.filter((v, i) => v !== b[i]).length;
@@ -192,9 +228,10 @@ export function deskAt(brief: HatchBrief, hatches: Hatches, pos: number): State 
   let input: Slot = null;
   let stored = brief.initialStored;
   let output: Slot = null;
+  const opens = stepHatches(brief, hatches);
   brief.queue.forEach((token, i) => {
     if (pos >= 3 * i + 1) input = token;
-    if (pos >= 3 * i + 2 && hatches[i]) stored = token;
+    if (pos >= 3 * i + 2 && opens[i]) stored = token;
     if (pos >= 3 * i + 3) output = stored;
   });
   return { input, stored, output };
@@ -217,8 +254,80 @@ function repairBrief(kind: Repair, kinds: readonly Token[], rng: Rng): HatchBrie
   return { ...open, preset: rng.pick(wrong) };
 }
 
+/** Level 4's queue length, kinds and how many window cells the wanted row may show at most. */
+export const PICTURE = { steps: 6, kinds: 4, maxShown: 4 };
+
+/** Every way of choosing `k` of `n` positions, in increasing order. */
+function choose(n: number, k: number): number[][] {
+  if (k === 0) return [[]];
+  if (n < k) return [];
+  return [...choose(n - 1, k - 1).map((c) => [...c, n - 1]), ...choose(n - 1, k)];
+}
+
+/**
+ * One level 4 brief, or null when this draw has no fair row. The drawer starts with a fifth picture; six arrivals use
+ * all four kinds; the hidden setting opens one to three kinds; and the wanted row shows the fewest cells (two to four,
+ * always including the last) that leave exactly that setting. A row that a single cell already settles, or that the
+ * all-shut start or the all-open desk meets, is drawn again.
+ */
+export function pictureBrief(rng: Rng): HatchBrief | null {
+  const pool = rng.shuffle([...TOKENS]);
+  const drawn = pool.slice(0, PICTURE.kinds);
+  const initialStored = pool[PICTURE.kinds];
+  const queue = [...drawn, ...Array.from({ length: PICTURE.steps - PICTURE.kinds }, () => rng.pick(drawn))];
+  const order = rng.shuffle(queue);
+  // No picture arrives twice in a row: the second could never change the window, so that step says nothing.
+  if (order.some((t, i) => i > 0 && order[i - 1] === t)) return null;
+  // The hatches read left to right in the order their pictures first arrive.
+  const kinds = order.filter((t, i) => order.indexOf(t) === i);
+  const settings = allSettings(PICTURE.kinds).filter((h) => {
+    const n = h.filter(Boolean).length;
+    return n >= 1 && n <= 3;
+  });
+  const secret = rng.pick(settings);
+  const base: HatchBrief = {
+    level: 4,
+    initialStored,
+    queue: order,
+    target: initialStored,
+    preset: kinds.map(() => false),
+    kinds,
+  };
+  const outputs = run(base, secret).trace.map((t) => t.output);
+  const rows = allSettings(PICTURE.kinds).map((h) => run(base, h).trace.map((t) => t.output));
+  const last = PICTURE.steps - 1;
+  for (let k = 2; k <= PICTURE.maxShown; k++) {
+    const picks = rng.shuffle(choose(last, k - 1).map((c) => [...c, last]));
+    for (const shown of picks) {
+      const wanted = outputs.map((o, i) => (shown.includes(i) ? o : null));
+      const meeting = rows.filter((r) => meetsRow(r, wanted)).length;
+      if (meeting !== 1) continue;
+      if (shown.some((i) => rows.filter((r) => r[i] === outputs[i]).length === 1)) continue;
+      const brief: HatchBrief = { ...base, target: outputs[last] as Token, wanted };
+      if (
+        passes(brief, base.preset) ||
+        passes(
+          brief,
+          kinds.map(() => true),
+        )
+      )
+        return null;
+      return brief;
+    }
+  }
+  return null;
+}
+
 /** A round's briefs: at level 2 the same queue [X, Y] asked to end on Y and then on X; at level 3 two different repairs. */
 export function hatchBriefs(level: number, rng: Rng): HatchBrief[] {
+  if (level >= 4) {
+    const out: HatchBrief[] = [];
+    while (out.length < 2) {
+      const b = pictureBrief(rng);
+      if (b && !out.some((o) => o.initialStored === b.initialStored)) out.push(b);
+    }
+    return out;
+  }
   const kinds = rng.shuffle([...TOKENS]);
   if (level <= 2) {
     const [x, y] = kinds;
@@ -332,7 +441,87 @@ export interface HatchLayout {
   slow: Rect;
   undo: Rect;
   check: Rect;
+  /** How big the step rows (cards and trace cells) are drawn; `scale` when absent. Level 4's six steps stay narrower. */
+  rowScale?: number;
+  /** Level 4: the picture over each kind's hatch. */
+  kindCards?: Rect[];
 }
+
+export const KIND_CARD = 76;
+const ROW = { gap: 118, cell: 104 };
+
+/**
+ * Where level 4 sits: six step columns (each arrival, the sign's cell for it and her trace cell under it), then the four
+ * picture hatches, then the desk. An upright view stacks the panels beside the buttons and grows, keeping the top
+ * left (the pause button and the pet) clear; nothing shrinks.
+ */
+export function pictureLayout(steps: number, kinds: number, v: Pick<View, 'w' | 'h'>): HatchLayout {
+  const cx = v.w / 2;
+  const col = (i: number, n: number, gap: number) => (i - (n - 1) / 2) * gap;
+  const cell = { w: ROW.cell, h: 56 };
+  if (v.h > v.w) {
+    const k = Math.max(1, Math.min(1.27, (v.h - 240) / 936));
+    const rk = Math.min(k, (v.w - 48) / ((steps - 1) * ROW.gap + ROW.cell));
+    const top = Math.max(200, (v.h - 936 * k) / 2);
+    const y = (dy: number) => top + dy * k;
+    const row = (dy: number, w: number, h = w) =>
+      Array.from({ length: steps }, (_, i) => box(cx + col(i, steps, ROW.gap) * rk, y(dy), w * rk, h * rk));
+    const kindRow = (dy: number, w: number) =>
+      Array.from({ length: kinds }, (_, i) => box(cx + col(i, kinds, 140) * k, y(dy), w * k));
+    const r = HATCH_BUTTON_R * 2 * k;
+    const px = cx - 80 * k;
+    const bx = cx + 140 * k;
+    const presetTrace = row(156, cell.w, cell.h);
+    return {
+      stacked: true,
+      scale: k,
+      rowScale: rk,
+      sign: presetTrace[steps - 1],
+      cards: row(60, STEP_CARD),
+      presetTrace,
+      trace: row(216, cell.w, cell.h),
+      kindCards: kindRow(312, KIND_CARD),
+      hatches: kindRow(416, HATCH),
+      tray: box(px, y(560), HATCH_PANEL * k),
+      drawer: box(px, y(712), HATCH_PANEL * k),
+      window: box(px, y(864), HATCH_PANEL * k),
+      step: box(bx, y(544), r),
+      slow: box(bx, y(656), r),
+      undo: box(bx, y(768), r),
+      check: box(bx, y(880), r),
+    };
+  }
+  const cy = v.h / 2;
+  const x0 = cx - 40;
+  const row = (dy: number, w: number, h = w) =>
+    Array.from({ length: steps }, (_, i) => box(x0 + col(i, steps, 112), cy + dy, w, h));
+  const kindRow = (dy: number, w: number) =>
+    Array.from({ length: kinds }, (_, i) => box(x0 + col(i, kinds, 140), cy + dy, w));
+  const r = HATCH_BUTTON_R * 2;
+  const presetTrace = row(-226, cell.w, cell.h);
+  return {
+    stacked: false,
+    scale: 1,
+    rowScale: 1,
+    sign: presetTrace[steps - 1],
+    cards: row(-306, STEP_CARD),
+    presetTrace,
+    trace: row(-166, cell.w, cell.h),
+    kindCards: kindRow(-92, KIND_CARD),
+    hatches: kindRow(12, HATCH),
+    tray: box(x0 - 160, cy + 200, HATCH_PANEL),
+    drawer: box(x0, cy + 200, HATCH_PANEL),
+    window: box(x0 + 160, cy + 200, HATCH_PANEL),
+    step: box(cx + 380, cy - 150, r),
+    slow: box(cx + 380, cy - 34, r),
+    undo: box(cx + 380, cy + 82, r),
+    check: box(cx + 380, cy + 198, r),
+  };
+}
+
+/** The layout for a brief: level 4's picture hatches, or one hatch per step. */
+export const layoutFor = (brief: HatchBrief, v: Pick<View, 'w' | 'h'>): HatchLayout =>
+  brief.kinds ? pictureLayout(brief.queue.length, brief.kinds.length, v) : hatchLayout(brief.queue.length, v);
 
 /** Where levels 2–3 sit: `steps` columns over the desk. A tall view stacks the panels and grows; nothing shrinks. */
 export function hatchLayout(steps: number, v: Pick<View, 'w' | 'h'>): HatchLayout {

@@ -5,14 +5,16 @@ import type { BandLevels } from '../../progress/difficulty';
  * Common Ground, levels 1–3 (level 3 is at the end of this file): a friend states two requests and she arranges a 2 × 3 room to keep both
  * (docs/definitions/common-ground.md). Everything is integers on cells numbered row-major `0 1 2 / 3 4 5`.
  */
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 3, max: 3 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 3, max: 4 } };
 
 export const describeLevel = (level: number) =>
-  level >= 3
-    ? 'Two residents: place a drawing and a drum so both friends’ needs are kept, then choose a plan'
-    : level >= 2
-      ? 'A request changed: the friend asks for the basket on a different side, so revise the room'
-      : 'A place for you: arrange two things so a friend’s two requests are kept';
+  level >= 4
+    ? 'Three residents: a drawing, drums and a reading chair on a bigger floor, a clear way from the door, and three wishes that cannot all be kept'
+    : level >= 3
+      ? 'Two residents: place a drawing and a drum so both friends’ needs are kept, then choose a plan'
+      : level >= 2
+        ? 'A request changed: the friend asks for the basket on a different side, so revise the room'
+        : 'A place for you: arrange two things so a friend’s two requests are kept';
 
 export const COLS = 3;
 export const ROWS = 2;
@@ -287,6 +289,143 @@ export function pickVisit3(rng: Rng, previousDrawer?: Friend): Visit3 {
     drawer,
     drummer: others[rng.int(0, others.length - 1)],
     drawerFirst: rng.chance(0.5),
+    tint: rng.int(0, TINTS - 1),
+  };
+}
+
+// ---- Level 4, three residents (docs/definitions/common-ground-4.md) ----
+
+/** Level 4's floor is 3 × 3, cells `0 1 2 / 3 4 5 / 6 7 8`; the door is cell 6 and the window the top row. */
+export const CELLS4 = 9;
+export const DOOR4 = 6;
+export type Piece4 = 'drawing' | 'drums' | 'reading';
+export const PIECES4: readonly Piece4[] = ['drawing', 'drums', 'reading'];
+export type Room4 = readonly (Piece4 | null)[];
+export const emptyRoom4 = (): Room4 => Array.from({ length: CELLS4 }, () => null);
+/** The wished places: the middle of the window, the poster on the left wall, the lamp on the right wall. */
+export const WISH4: Record<Piece4, number> = { drawing: 1, drums: 3, reading: 5 };
+
+const beside4 = (a: number, b: number) =>
+  Math.abs(Math.floor(a / 3) - Math.floor(b / 3)) + Math.abs((a % 3) - (b % 3)) === 1;
+const at4 = (room: Room4, piece: Piece4) => room.indexOf(piece);
+
+/** Put a level-4 piece on a cell; an occupied cell swaps exactly as in `place`, and a drop is never refused. */
+export function place4(room: Room4, piece: Piece4, cell: number): Room4 {
+  const from = at4(room, piece);
+  const next = [...room];
+  const other = next[cell];
+  if (from >= 0) next[from] = null;
+  next[cell] = piece;
+  if (other && other !== piece && from >= 0) next[from] = other;
+  return next;
+}
+export const lift4 = (room: Room4, piece: Piece4): Room4 => room.map((p) => (p === piece ? null : p));
+
+/** The empty cells a friend walks through from the door to the window row (orthogonal steps), or null when blocked. */
+export function walkway(room: Room4): number[] | null {
+  if (room[DOOR4] !== null) return null;
+  const from = new Map<number, number>([[DOOR4, -1]]);
+  const queue = [DOOR4];
+  while (queue.length) {
+    const x = queue.shift()!;
+    if (x < 3) {
+      const path: number[] = [];
+      for (let c = x; c !== -1; c = from.get(c)!) path.unshift(c);
+      return path;
+    }
+    for (let y = 0; y < CELLS4; y++)
+      if (!from.has(y) && room[y] === null && beside4(x, y)) {
+        from.set(y, x);
+        queue.push(y);
+      }
+  }
+  return null;
+}
+
+/**
+ * `unplaced`, then `ok`; otherwise the first unmet need: `window` (the drawing is not in the top row), `beside` (the drums
+ * are orthogonally beside the drawing), `quiet` (the reading chair is orthogonally beside the drums) or `path` (no clear way
+ * from the door to the window). `clash` is the one plan that keeps all three wishes: it blocks the way, and it is shown,
+ * never scored. Wishes never change whether a plan is accepted.
+ */
+export type Verdict4 = 'unplaced' | 'ok' | 'window' | 'beside' | 'quiet' | 'path' | 'clash';
+
+export function check4(room: Room4): Verdict4 {
+  const a = at4(room, 'drawing'),
+    d = at4(room, 'drums'),
+    r = at4(room, 'reading');
+  if (a < 0 || d < 0 || r < 0) return 'unplaced';
+  if (a >= 3) return 'window';
+  if (beside4(a, d)) return 'beside';
+  if (beside4(r, d)) return 'quiet';
+  if (walkway(room)) return 'ok';
+  return a === WISH4.drawing && d === WISH4.drums && r === WISH4.reading ? 'clash' : 'path';
+}
+
+/** Which wishes an accepted plan serves (neutral information, never a score). */
+export const served4 = (room: Room4): Record<Piece4, boolean> => ({
+  drawing: at4(room, 'drawing') === WISH4.drawing,
+  drums: at4(room, 'drums') === WISH4.drums,
+  reading: at4(room, 'reading') === WISH4.reading,
+});
+
+/** Each friend's own need, kept right now (the way from the door is the room's, shown on the door). */
+export function needsKept4(room: Room4): Record<Piece4, boolean> {
+  const a = at4(room, 'drawing'),
+    d = at4(room, 'drums'),
+    r = at4(room, 'reading');
+  return {
+    drawing: a >= 0 && a < 3,
+    drums: a >= 0 && d >= 0 && !beside4(a, d),
+    reading: d >= 0 && r >= 0 && !beside4(r, d),
+  };
+}
+
+/** Every accepted plan as [drawing, drums, reading], in reading order. */
+export const ACCEPTED4: readonly (readonly [number, number, number])[] = (() => {
+  const out: [number, number, number][] = [];
+  for (let a = 0; a < CELLS4; a++)
+    for (let d = 0; d < CELLS4; d++)
+      for (let r = 0; r < CELLS4; r++) {
+        if (a === d || a === r || d === r) continue;
+        const room = place4(place4(place4(emptyRoom4(), 'drawing', a), 'drums', d), 'reading', r);
+        if (check4(room) === 'ok') out.push([a, d, r]);
+      }
+  return out;
+})();
+
+export const pickDemoPlan4 = (rng: Rng): readonly [number, number, number] =>
+  ACCEPTED4[rng.int(0, ACCEPTED4.length - 1)];
+
+export interface Move4 {
+  piece: Piece4;
+  cell: number;
+}
+
+/**
+ * One legal move toward `ok` that never reads the wishes: the accepted plan that keeps the most pieces where they are (the
+ * first in reading order on a tie), and its first piece that differs. Each move adds a kept piece, so at most three moves.
+ */
+export function hintAction4(room: Room4): Move4 | null {
+  if (check4(room) === 'ok') return null;
+  const kept = (plan: readonly number[]) => PIECES4.filter((p, i) => at4(room, p) === plan[i]).length;
+  const plan = ACCEPTED4.reduce((best, p) => (kept(p) > kept(best) ? p : best));
+  const i = PIECES4.findIndex((p, k) => at4(room, p) !== plan[k]);
+  return { piece: PIECES4[i], cell: plan[i] };
+}
+
+/** The seeded look of one level-4 visit: which friend has which piece, who speaks first, and the colour. */
+export interface Visit4 {
+  friends: Record<Piece4, Friend>;
+  order: Piece4[];
+  tint: number;
+}
+
+export function pickVisit4(rng: Rng): Visit4 {
+  const cast = rng.shuffle([...FRIENDS]);
+  return {
+    friends: { drawing: cast[0], drums: cast[1], reading: cast[2] },
+    order: rng.shuffle([...PIECES4]),
     tint: rng.int(0, TINTS - 1),
   };
 }

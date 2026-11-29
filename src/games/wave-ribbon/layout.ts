@@ -106,3 +106,67 @@ export function waveLayout(v: View, checking: boolean, twoLane = false): WaveLay
 }
 
 export const RIBBON_SPAN = L_RIBBON;
+
+/** Level 4's layout: one ribbon with a driver at each end, the right pulse's size and way toggles, three claim cards. */
+export interface MeetLayout {
+  landscape: boolean;
+  ribbonX: number;
+  restY: number;
+  rulerY: number;
+  bench: { x: number; y: number; w: number; h: number };
+  send: Pt;
+  replay: Pt;
+  step: Pt;
+  help: Pt;
+  check: Pt;
+  done: Pt;
+  size: Pt;
+  way: Pt;
+  toggle: { w: number; h: number };
+  cards: Pt[];
+  card: { w: number; h: number };
+}
+
+export function meetLayout(v: View): MeetLayout {
+  const base = waveLayout(v, true);
+  if (base.landscape) {
+    const ox = (v.w - 1024) / 2,
+      oy = Math.max(0, (v.h - 768) / 2);
+    return {
+      ...pick(base),
+      landscape: true,
+      ribbonX: 232 + ox,
+      restY: 172 + oy,
+      rulerY: 336 + oy,
+      bench: { x: 150 + ox, y: 14 + oy, w: 726 + 104, h: 342 },
+      size: { x: 420 + ox, y: 426 + oy },
+      way: { x: 620 + ox, y: 426 + oy },
+      toggle: { w: 160, h: 100 },
+      cards: [270, 520, 770].map((x) => ({ x: x + ox, y: 555 + oy })),
+      card: { w: 220, h: 120 },
+    };
+  }
+  const ox = (v.w - 768) / 2;
+  return {
+    ...pick(base),
+    landscape: false,
+    ribbonX: 104 + ox,
+    restY: 370,
+    rulerY: 540,
+    bench: { x: 34 + ox, y: 215, w: 700, h: 345 },
+    size: { x: 260 + ox, y: 625 },
+    way: { x: 508 + ox, y: 625 },
+    toggle: { w: 160, h: 100 },
+    cards: [144, 384, 624].map((x) => ({ x: x + ox, y: 760 })),
+    card: { w: 220, h: 120 },
+  };
+}
+
+const pick = (l: WaveLayout) => ({
+  send: l.send,
+  replay: l.replay,
+  step: l.step,
+  help: l.help,
+  check: l.check,
+  done: l.done,
+});

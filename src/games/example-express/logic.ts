@@ -31,7 +31,14 @@ export interface Action {
   example: Example | null;
 }
 export const SHELF = [4, 3, 5, 2] as const;
-export const requested = (id: number): Dock => (PARCELS[id].shape === 'circle' ? 'tree' : 'house');
+export const requested = (id: number, level = 1): Dock =>
+  level >= 4
+    ? PARCELS[id].color === 'blue' || PARCELS[id].shape === 'circle'
+      ? 'tree'
+      : 'house'
+    : PARCELS[id].shape === 'circle'
+      ? 'tree'
+      : 'house';
 export function predict(rule: number, id: number): Dock {
   const [feature, value] = RULES[rule];
   return PARCELS[id][feature] === value ? 'tree' : 'house';
@@ -67,9 +74,59 @@ const TRAYS: readonly (readonly number[])[] = [
   [1, 3],
   [4, 3, 1, 6],
   [0, 3, 5, 6],
+  [0, 1, 2, 3, 4, 5, 6, 7],
 ];
 /** The parcels a Check sends, and the ones Test offers. Level 3's tray is practice: it may overlap the lesson. */
-export const tray = (level: number): readonly number[] => TRAYS[Math.min(3, Math.max(1, level)) - 1];
+export const tray = (level: number): readonly number[] => TRAYS[Math.min(4, Math.max(1, level)) - 1];
+
+export interface LessonChoice {
+  readonly examples: readonly (Example & { dock: Dock })[];
+  readonly missedKind: string;
+}
+export const LESSONS4: readonly LessonChoice[] = [
+  {
+    examples: [
+      { id: 2, dock: 'tree' },
+      { id: 4, dock: 'tree' },
+      { id: 7, dock: 'house' },
+    ],
+    missedKind: 'half the tray',
+  },
+  {
+    examples: [
+      { id: 0, dock: 'tree' },
+      { id: 2, dock: 'tree' },
+      { id: 6, dock: 'house' },
+    ],
+    missedKind: 'yellow circles',
+  },
+  {
+    examples: [
+      { id: 0, dock: 'tree' },
+      { id: 4, dock: 'tree' },
+      { id: 6, dock: 'house' },
+    ],
+    missedKind: 'blue squares',
+  },
+];
+export function scoreTray(rule: number, level = 4): number {
+  return tray(level).filter((id) => predict(rule, id) === requested(id, level)).length;
+}
+export function maxTrayScore(level = 4): number {
+  return Math.max(...RULES.map((_, r) => scoreTray(r, level)));
+}
+export function bestLesson4(): number {
+  const best = maxTrayScore(4);
+  return LESSONS4.findIndex((l) => {
+    const r = fit(l.examples);
+    return r !== null && scoreTray(r, 4) === best;
+  });
+}
+export function acceptedLesson4(lesson: number | null): boolean {
+  if (lesson === null || !LESSONS4[lesson]) return false;
+  const r = fit(LESSONS4[lesson].examples);
+  return r !== null && scoreTray(r, 4) === maxTrayScore(4);
+}
 /** The cards the Examples panel offers: level 2's four prelabelled repairs, level 3's whole parcel set. */
 export const shelfIds = (level: number): readonly number[] => (level >= 3 ? PARCELS.map((p) => p.id) : SHELF);
 export function valid(level: number, b: Board): boolean {
@@ -186,7 +243,7 @@ export interface Trace {
   required: Dock;
 }
 export class Round {
-  readonly level: 1 | 2 | 3;
+  readonly level: 1 | 2 | 3 | 4;
   board: Board;
   history: Board[] = [];
   misses = 0;
@@ -197,10 +254,17 @@ export class Round {
   destroyed = false;
   surpriseSeen = false;
   tests = 0;
-  private run: { kind: 'test' | 'check' | 'intro'; board: Board; ids: readonly number[] } | null = null;
+  selectedLesson: number | null = null;
+  testedCounts: (number | null)[] = [null, null, null];
+  private run: {
+    kind: 'test' | 'check' | 'intro';
+    board: Board;
+    ids: readonly number[];
+    lesson?: number | null;
+  } | null = null;
   constructor(level: number) {
-    this.level = level <= 1 ? 1 : level === 2 ? 2 : 3;
-    this.board = seed(this.level);
+    this.level = level <= 1 ? 1 : level === 2 ? 2 : level === 3 ? 3 : 4;
+    this.board = this.level === 4 ? [null, null, null, null] : seed(this.level);
     this.surpriseSeen = this.level !== 2;
   }
   get rule() {
@@ -210,10 +274,24 @@ export class Round {
     return this.run !== null;
   }
   get glow() {
-    return this.failures >= 2 ? solution(this.level, this.board)[0] : undefined;
+    return this.level < 4 && this.failures >= 2 ? solution(this.level, this.board)[0] : undefined;
+  }
+  get glow4(): { lesson: number | null; check: boolean } | null {
+    if (this.level !== 4 || this.failures < 2 || this.qualified) return null;
+    return acceptedLesson4(this.selectedLesson)
+      ? { lesson: null, check: true }
+      : { lesson: bestLesson4(), check: false };
+  }
+  selectLesson(index: number) {
+    if (this.level !== 4 || this.busy || this.finished || this.destroyed || !LESSONS4[index]) return false;
+    if (this.selectedLesson === index) return false;
+    this.selectedLesson = index;
+    this.board = LESSONS4[index].examples.map((e) => ({ ...e }));
+    this.qualified = false;
+    return true;
   }
   edit(a: Action) {
-    if (this.busy || this.finished || this.destroyed || !this.surpriseSeen) return false;
+    if (this.level === 4 || this.busy || this.finished || this.destroyed || !this.surpriseSeen) return false;
     const next = apply(this.board, a);
     if (!valid(this.level, next) || JSON.stringify(next) === JSON.stringify(this.board)) return false;
     this.history.push(clone(this.board));
@@ -222,13 +300,14 @@ export class Round {
     return true;
   }
   undo() {
-    if (this.busy || this.finished || this.destroyed || !this.history.length) return false;
+    if (this.level === 4 || this.busy || this.finished || this.destroyed || !this.history.length)
+      return false;
     this.board = this.history.pop()!;
     this.qualified = false;
     return true;
   }
   reset() {
-    if (this.busy || this.finished || this.destroyed) return false;
+    if (this.level === 4 || this.busy || this.finished || this.destroyed) return false;
     this.history.push(clone(this.board));
     this.board = seed(this.level);
     this.qualified = false;
@@ -236,6 +315,13 @@ export class Round {
   }
   help() {
     if (this.busy || this.finished || this.destroyed || !this.surpriseSeen) return null;
+    if (this.level === 4) {
+      if (acceptedLesson4(this.selectedLesson)) return null;
+      const target = bestLesson4();
+      this.selectLesson(target);
+      this.hints++;
+      return { slot: target, example: { ...LESSONS4[target].examples[0] } };
+    }
     const a = solution(this.level, this.board)[0];
     if (a && this.edit(a)) {
       this.hints++;
@@ -245,6 +331,18 @@ export class Round {
   }
   begin(kind: 'test' | 'check' | 'intro', id = 4) {
     if (this.busy || this.finished || this.destroyed || (kind !== 'intro' && !this.surpriseSeen)) return null;
+    if (this.level === 4) {
+      if (kind === 'intro') return null;
+      const ids = tray(4),
+        board = clone(this.board),
+        r = fit(board);
+      this.run = { kind, board, ids, lesson: this.selectedLesson };
+      return ids.map((pid) => ({
+        id: pid,
+        actual: r === null ? null : predict(r, pid),
+        required: requested(pid, 4),
+      }));
+    }
     const ids = kind === 'check' ? tray(this.level) : [id];
     if (ids.some((i) => !PARCELS[i])) return null;
     const board = clone(this.board),
@@ -262,6 +360,29 @@ export class Round {
     const run = this.run;
     if (!run || this.destroyed) return null;
     this.run = null;
+    if (this.level === 4) {
+      const r = fit(run.board),
+        score = r === null ? 0 : scoreTray(r, 4),
+        firstId = r === null ? undefined : run.ids.find((id) => predict(r, id) !== requested(id, 4)),
+        first =
+          firstId === undefined || r === null
+            ? null
+            : { id: firstId, actual: predict(r, firstId), required: requested(firstId, 4) };
+      if (run.kind === 'test') {
+        this.tests++;
+        if (r !== null && run.lesson !== null && run.lesson !== undefined) {
+          this.testedCounts[run.lesson] = score;
+        }
+        return { kind: run.kind, ok: r !== null && score === maxTrayScore(4), score, rule: r, first };
+      }
+      const ok = r !== null && score === maxTrayScore(4);
+      this.qualified = ok;
+      if (!ok) {
+        this.misses++;
+        this.failures++;
+      }
+      return { kind: run.kind, ok, score, rule: r, first };
+    }
     if (run.kind === 'intro') {
       this.surpriseSeen = true;
       return { kind: run.kind, ok: false, first: null };
@@ -303,4 +424,7 @@ export class Round {
   }
 }
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 } };
+export const LEVELS: BandLevels = {
+  school: { min: 1, max: 3 },
+  grownup: { min: 4, max: 4 },
+};

@@ -1,6 +1,75 @@
 import assert from 'node:assert/strict';
 
 export function createSuite({ page, launch, finished, screenshot, log }) {
+  async function grownupPlay() {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await launch('crossword', 6, 'Mia', 'grownup');
+    await page.waitForFunction(() => !neo.scene.game.busy && neo.view.upright);
+    const tap = async (part, key) => {
+      const { x, y } = await page.evaluate(
+        ({ part, key }) => {
+          const g = neo.scene.game;
+          if (part === 'square') return g.squares.get(key).box.toGlobal({ x: 32, y: 32 });
+          const target = part === 'key' ? g.keyMap.get(key) : g[part];
+          return target.getGlobalPosition();
+        },
+        { part, key },
+      );
+      await page.touchscreen.tap(x, y);
+    };
+    const selection = () =>
+      page.evaluate(() => ({ ...neo.scene.game.cursor, clue: neo.scene.game.clueText.text }));
+    const before = await selection();
+    await tap('nextClue');
+    assert.notEqual((await selection()).clue, before.clue);
+    await tap('previousClue');
+    assert.deepEqual(await selection(), before);
+    await tap('key', 'Q');
+    assert.equal(await page.evaluate((key) => neo.scene.game.fills.get(key), before.key), 'q');
+    await tap('key', '⌫');
+    assert.equal(await page.evaluate(() => neo.scene.game.fills.size), 0);
+
+    // Rotate with a selected clue, then use the same keyboard and arrows when upright again.
+    await page.setViewportSize({ width: 667, height: 375 });
+    await page.waitForFunction(() => !neo.view.upright && !neo.scene.game.view.upright);
+    await tap('nextClue');
+    const next = await selection();
+    assert.notEqual(next.clue, before.clue);
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.waitForFunction(() => neo.view.upright && neo.scene.game.view.upright);
+    assert.deepEqual(await selection(), next);
+    await tap('key', '?');
+    assert.equal(await page.evaluate(() => neo.scene.game.hints), 1);
+    const layout = await page.evaluate(() => {
+      const game = neo.scene.game;
+      const bounds = game.clueText.getBounds();
+      const bar = game.clueBg.getBounds();
+      return {
+        clueFits:
+          bounds.maxX < game.previousClue.getBounds().minX &&
+          bounds.minY >= bar.minY &&
+          bounds.maxY <= bar.maxY,
+        stickers: kit.store.data.stickers.length,
+      };
+    });
+    assert.ok(layout.clueFits);
+    await screenshot('crossword-6-qwerty');
+    for (let i = 0; i < 25; i++) {
+      const next = await page.evaluate(() => neo.scene.game.nextWrong());
+      if (!next) break;
+      if ((await selection()).key !== next.key) await tap('square', next.key);
+      await tap('key', next.letter.toUpperCase());
+      await page.waitForTimeout(65);
+    }
+    await finished('crossword');
+    const result = await page.evaluate(() => {
+      const round = kit.store.stats('crossword').history.at(-1);
+      return [round.misses, round.hints, kit.store.data.stickers.length];
+    });
+    assert.deepEqual(result, [0, 1, layout.stickers + 1]);
+    log('Crossword 6: portrait QWERTY, clue stepping, rotation, Backspace, Help and one sticker');
+  }
+
   async function crosswordPlay() {
     const score = () =>
       page.evaluate(() => {
@@ -43,6 +112,7 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     });
     // FROM_LEVEL=4 plays only the newest level.
     const from = Number(process.env.FROM_LEVEL || 1);
+    if (from === 6) return grownupPlay();
     const geom = () =>
       page.evaluate(() => {
         const g = neo.scene.game,

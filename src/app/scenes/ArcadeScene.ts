@@ -25,6 +25,7 @@ import { ageOf, exploreMemory } from '../../content/explore';
 import { LANDS } from '../../content/lands';
 import type { LineId } from '../../content/voice-script';
 import { Demo } from '../../couch/demo';
+import { gameLoaded, loadGame } from '../../games/lazy';
 import {
   ARCADE_CARD,
   ARCADE_PLAY_RADIUS,
@@ -413,7 +414,16 @@ export class ArcadeScene extends Scene {
     const level = store.data.games[mod.id]
       ? store.levelFor(mod.id, range, mod.entryLevels)
       : levelsInOrder(range)[0];
-    const spec = islandDemo(mod, level, band);
+    // A game whose gameplay is not loaded yet shows its picture, and its demonstration once the chunk arrives.
+    const ready = gameLoaded(mod);
+    if (!ready)
+      void loadGame(mod).then(
+        () => {
+          if (this.spotlit === mod && this.app.scene === this) this.spotlight(mod);
+        },
+        () => undefined,
+      );
+    const spec = ready ? islandDemo(mod, level, band) : undefined;
     if (spec) {
       this.demo = new Demo(mod, { ...spec, renderer: this.app.renderer });
       this.demo.root.eventMode = 'none';

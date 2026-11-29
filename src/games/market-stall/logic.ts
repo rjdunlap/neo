@@ -27,7 +27,8 @@ export type ShopMode =
   | 'trade'
   | 'which'
   | 'more'
-  | 'sell';
+  | 'sell'
+  | 'shelf';
 
 export interface ShopPlan {
   mode: ShopMode;
@@ -156,6 +157,15 @@ export const PLANS: ShopPlan[] = [
     orders: 3,
     name: 'Odd coins: pay with ones, threes and fours and look for the fewest coins',
   },
+  {
+    // Level 18, The shelf you cannot pay (G2, docs/definitions/market-stall-g2-shelf.md): judge prices 1–15 with threes
+    // and fives (shelf-logic.ts). Nothing is bought, so there are no orders.
+    mode: 'shelf',
+    coins: [3, 5],
+    price: [1, 15],
+    orders: 0,
+    name: 'The shelf you cannot pay: which prices 1 to 15 can threes and fives pay exactly?',
+  },
 ];
 
 /** Which coin? (level 14): coin recognition between levels 2 and 3, an entry level placed by `order`. */
@@ -170,11 +180,14 @@ export const SELL_LEVEL = 16;
 /** Odd coins (G1, level 17) opens the grown-up window. */
 export const ODD_LEVEL = 17;
 
+/** The shelf you cannot pay (G2, level 18): the grown-up window's second level. */
+export const SHELF_LEVEL = 18;
+
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: WHICH_LEVEL, order: [1, 2, WHICH_LEVEL] },
   prek: { min: 2, max: MORE_LEVEL, order: [2, WHICH_LEVEL, MORE_LEVEL, 3, 4] },
   school: { min: 3, max: SELL_LEVEL, order: [3, 4, 5, 6, 7, 8, SELL_LEVEL, 9, 10, 11, 13, 12] },
-  grownup: { min: ODD_LEVEL, max: ODD_LEVEL },
+  grownup: { min: ODD_LEVEL, max: SHELF_LEVEL },
 };
 
 /** Levels below the school ladder that an older band does not list; carried there, they start at its easiest level. */
@@ -298,6 +311,7 @@ export const moreShelfX = (i: number) => (i - 0.5) * SHELF.step + SHELF.shift;
 
 export function makeOrders(plan: ShopPlan, rng: Rng): Order[] {
   // All three prices need fewer coins than taking the biggest coin first. Start with the smallest example.
+  if (plan.mode === 'shelf') return [];
   if (plan.mode === 'odd') return [6, ...rng.shuffle([10, 14])].map((price) => ({ prices: [price] }));
   if (plan.mode === 'sell') return makeSellOrders(plan, rng);
   if (plan.mode === 'more') return makeMoreOrders(plan, rng);
@@ -632,7 +646,8 @@ export const showsTotal = (plan: ShopPlan) =>
   plan.mode !== 'purse' &&
   plan.mode !== 'which' &&
   plan.mode !== 'more' &&
-  plan.mode !== 'sell';
+  plan.mode !== 'sell' &&
+  plan.mode !== 'shelf';
 
 /** The number on the counter's slate: the coins' sum, or null when the level keeps it back or the counter is empty. */
 export const totalShown = (plan: ShopPlan, coins: number[]): number | null =>

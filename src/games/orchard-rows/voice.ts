@@ -70,4 +70,11 @@ export const VOICE = {
   ],
   'orchard.pathjoin': ['{a} and {b} make {total}. {rows} rows of {each} make {total} trees!'],
   'orchard.done.path': ['Two orchards split by a path! Two parts you know make the whole.'],
+  'orchard10.instruct': [
+    'Three baskets of saplings. Tap a basket to try it in rows. Which basket plants the most different equal orchards? Tap the most ways button for it.',
+  ],
+  'orchard10.fewer': ['{n} plants {ways} equal orchards. Another basket plants more.'],
+  'orchard10.most': ['{n} plants the most: {ways} ways. {list}.'],
+  'orchard10.nextset': ['Three new baskets. Which one plants the most equal orchards?'],
+  'orchard10.done': ['You found the baskets with the most ways!'],
 } satisfies Record<string, string[]>;

@@ -27,4 +27,23 @@ export const VOICE = {
   'tides.hint.done': ['Every job fits. Tap Check to run your plan.'],
   'tides.replay': ['{time}. Time for {job}.'],
   'tides.done': ['Every job had a time that worked!'],
+  // Level 3 (the shell walk): its own prefix, device speech until the clips are rendered.
+  'tideshells.start': [
+    'Six times, four jobs. The shell walk needs a falling tide: lower water than at the time before. The picnic goes after the boat and before the shell walk.',
+  ],
+  'tideshells.job': ['Shell walk. The water must be lower than at the time before.'],
+  'tideshells.picnic': [
+    'Picnic on the upper terrace. Set up after the toy-boat float and before the shell walk.',
+  ],
+  'tideshells.miss.shells': [
+    'At {time} the water is {height} metres. It was {before} metres before, so the tide is not falling.',
+  ],
+  'tideshells.miss.first': [
+    '{time} is the first time, with no earlier height. The shell walk needs a falling tide.',
+  ],
+  'tideshells.miss.until': ['The shell walk is at {time}. Give the picnic an earlier time.'],
+  'tideshells.hint.shells': [
+    'Try the shell walk at {time}. The water drops from {before} to {height} metres.',
+  ],
+  'tideshells.hint.picnic': ['Try the terrace at {time}. It sits after the boat and before the shell walk.'],
 } satisfies Record<string, string[]>;

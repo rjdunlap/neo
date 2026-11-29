@@ -17,6 +17,63 @@ export interface PlaytestSheet {
   close(): void;
 }
 
+/** How long after the last keystroke a note auto-saves, so a suspended phone tab never drops typed text. */
+export const INPUT_SAVE_MS = 300;
+
+export interface AutoSave {
+  /** Schedules a debounced save (call on `input`). */
+  schedule(): void;
+  /** Cancels any pending debounce timer and saves right away. */
+  flush(): void;
+  /** Cancels timers and detaches page-hide listeners (call on `close`). */
+  dispose(): void;
+}
+
+/**
+ * Debounced input persistence plus immediate flush when a mobile browser hides or discards the tab (G1).
+ * Exported so unit tests can exercise the timer and listener lifecycle without a DOM.
+ */
+export function bindNoteAutoSave(
+  save: () => void,
+  delayMs = INPUT_SAVE_MS,
+  doc: Pick<Document, 'addEventListener' | 'removeEventListener' | 'hidden'> = document,
+  win: Pick<Window, 'addEventListener' | 'removeEventListener'> = window,
+): AutoSave {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const clear = () => {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+      timer = undefined;
+    }
+  };
+  const flush = () => {
+    clear();
+    save();
+  };
+  const schedule = () => {
+    clear();
+    timer = setTimeout(() => {
+      timer = undefined;
+      save();
+    }, delayMs);
+  };
+  const onVisibility = () => {
+    if (doc.hidden) flush();
+  };
+  const onPageHide = () => flush();
+  doc.addEventListener('visibilitychange', onVisibility);
+  win.addEventListener('pagehide', onPageHide);
+  return {
+    schedule,
+    flush,
+    dispose: () => {
+      clear();
+      doc.removeEventListener('visibilitychange', onVisibility);
+      win.removeEventListener('pagehide', onPageHide);
+    },
+  };
+}
+
 const esc = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
 
@@ -73,6 +130,10 @@ export function openPlaytestSheet({
       at: Date.now(),
     });
   };
+  const saveAll = () => {
+    for (const section of root.querySelectorAll<HTMLElement>('.playtest__game')) save(section);
+  };
+  const autoSave = bindNoteAutoSave(saveAll);
   for (const section of root.querySelectorAll<HTMLElement>('.playtest__game')) {
     for (const button of section.querySelectorAll<HTMLButtonElement>('.playtest__rate'))
       button.addEventListener('click', () => {
@@ -82,12 +143,14 @@ export function openPlaytestSheet({
         button.setAttribute('aria-pressed', String(on));
         save(section);
       });
-    section.querySelector('textarea')!.addEventListener('change', () => save(section));
+    const area = section.querySelector('textarea')!;
+    area.addEventListener('input', () => autoSave.schedule());
+    area.addEventListener('change', () => save(section));
   }
 
   const status = root.querySelector<HTMLElement>('.playtest__status')!;
   root.querySelector('[data-copy]')!.addEventListener('click', () => {
-    for (const section of root.querySelectorAll<HTMLElement>('.playtest__game')) save(section);
+    autoSave.flush();
     const text = notesText(store.data.playtest, store.data.profile.name, (id) => gameById(id)?.name ?? id);
     if (!text) {
       status.textContent = 'No notes yet.';
@@ -103,7 +166,8 @@ export function openPlaytestSheet({
   const close = () => {
     if (closed) return;
     closed = true;
-    for (const section of root.querySelectorAll<HTMLElement>('.playtest__game')) save(section);
+    autoSave.flush();
+    autoSave.dispose();
     window.removeEventListener('keydown', onKey, true);
     root.remove();
     onClose();

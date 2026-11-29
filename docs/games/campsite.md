@@ -2,23 +2,25 @@
 
 <!-- generated: from src/games/campsite; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `campsite` · **Land:** Puzzle Peaks · **Ages:** school · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `campsite` · **Land:** Puzzle Peaks · **Ages:** school–grown-up · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** Reasoning from constraints: row and column counts and the no-touching rule rule squares out until each tree has one place left for its tent
 
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1 |
+| grown-up | 1–2 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Pitch the tents: 4×4 camp, three trees, a tent beside each tree, row and column counts, no tents touching |
+| 2 | Big camp: 7×7, eight trees, the same rules; read the counts to find the tents one at a time |
 
 <!-- end generated -->
 
 **Starts as:** one authored 4×4 camp with three trees: she pitches a tent beside each tree so every row and column matches its count sign and no two tents touch, even at a corner, then taps Check camp. The counts and the corner rule rule squares out until each tree has one place left.
 
-**Grows into:** nothing yet. Larger camps, a school ladder and a grown-up band need their own definition ([definition](../definitions/campsite.md)).
+**Grows into:** level 2, *Big camp* (grown-up): a 7 × 7 camp with eight trees and the same rules, from an audited bank turned by the seed; Hint follows a rule solver that reads full lines and one-square trees ([definition](../definitions/campsite-2.md)). A school ladder still needs its own definition ([level 1 definition](../definitions/campsite.md)).
 
 ## Design notes
 

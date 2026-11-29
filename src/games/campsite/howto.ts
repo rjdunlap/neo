@@ -12,8 +12,16 @@ export const HOW_TO: GameHowTo = {
       to: 1,
       text: 'Two tents meeting at a corner still touch: they wobble in a red ring. The signs fill in as tents go up; a zero sign means none in that line.',
     },
+    {
+      from: 2,
+      to: 2,
+      text: 'Big camp (grown-ups): 7 × 7 with eight trees, the same rules. Read the signs line by line: a line with just as many open squares as tents it needs fills them; a tree with one open square left gets its tent there.',
+    },
     'Check camp judges the camp. Show a hint glows the next tent to pitch, or one to pack up, and says why.',
   ],
-  finish: 'Check camp with three tents in the right places and the campers come out.',
-  note: 'Tents can move freely. Checking with fewer than three tents, or a camp already checked, is free; each new full wrong camp counts once, and the second brings the hint by itself.',
+  finish: [
+    { to: 1, text: 'Check camp with three tents in the right places and the campers come out.' },
+    { from: 2, text: 'Check camp with all eight tents in the right places and the campers come out.' },
+  ],
+  note: 'Tents can move freely. Checking with tents still to pitch, or a camp already checked, is free; each new full wrong camp counts once, and the second brings the hint by itself.',
 };

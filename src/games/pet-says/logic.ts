@@ -1,6 +1,6 @@
 import type { LineId } from '../../content/voice-script';
 import type { Rng } from '../../engine/random';
-import type { View } from '../../engine/view';
+import { textBoost, type View } from '../../engine/view';
 import type { BandLevels } from '../../progress/difficulty';
 import { cream, grass, swatch, wood } from '../../art/palette';
 import type { BackdropStyle } from '../../art/scenery';
@@ -57,6 +57,7 @@ export type SaysMode =
   | 'quiet'
   | 'walk'
   | 'pat'
+  | 'pick'
   | 'hand';
 
 /**
@@ -438,7 +439,8 @@ export function handTurns(turns: number, rng: Rng): Turn[] {
 export const LEVELS: BandLevels = {
   // Level 13, Pat the pet, is the easiest, so lap plays it first, then 1 and 2 (see `order`).
   lap: { min: 1, max: 13, order: [13, 1, 2] },
-  toddler: { min: 1, max: 3 },
+  // Level 14, Your turn!, sits between 2 and 3: she picks the move, so it asks less than two moves in order.
+  toddler: { min: 1, max: 14, order: [1, 2, 14, 3] },
   preschool: { min: 2, max: 4 },
   prek: { min: 3, max: Math.min(10, PLANS.length) },
   // The school window opens at Opposite day (decision 1, 2026-10-23) and grows to 12 as the rule levels are built; a
@@ -456,7 +458,148 @@ export const ENTRY_PLANS: Record<number, SaysPlan> = {
     turns: 5,
     name: 'Pat the pet: a touch anywhere makes the pet do its next move (no arrow)',
   },
+  14: {
+    mode: 'pick',
+    turns: 4,
+    name: 'Your turn!: she taps one of three move cards and the pet does it, then everyone does it too (four picks)',
+  },
 };
+
+/**
+ * Your turn! (level 14, toddler): the moves a card can offer. Each has a mitten pictogram a toddler can read without
+ * words (`CARD_PICTURES`), and each is one she already copies at levels 1 and 2.
+ */
+export const CARD_MOVES = [
+  'clap',
+  'stomp',
+  'wave',
+  'jump',
+  'spin',
+  'wiggle',
+  'up',
+  'down',
+  'peekaboo',
+  'patacake',
+  'head',
+  'tummy',
+] as const satisfies readonly Move[];
+export type CardMove = (typeof CARD_MOVES)[number];
+/** Cards on offer at each pick. */
+export const CARD_OFFER = 3;
+
+/** What a card's small picture adds to the mittens, for a move whose pose alone is the rest pose or a clap. */
+export type CardMark = 'none' | 'clap' | 'pat' | 'stomp' | 'hop' | 'spin' | 'wiggle';
+
+/** The card's tiny body, in its own units: a round friend 110 across, its feet at 0. */
+const CARD_BOX = { x: -55, y: -120, width: 110, height: 120 };
+const CARD_FRAME = saysFrame(
+  (part) =>
+    ({
+      nose: [{ x: 0, y: -74 }],
+      tummy: [{ x: 0, y: -36 }],
+      head: [{ x: 0, y: -115 }],
+      eyes: [
+        { x: -17, y: -84 },
+        { x: 17, y: -84 },
+      ],
+      ears: [
+        { x: -44, y: -104 },
+        { x: 44, y: -104 },
+      ],
+      cheeks: [
+        { x: -29, y: -67 },
+        { x: 29, y: -67 },
+      ],
+      feet: [
+        { x: -24, y: 0 },
+        { x: 24, y: 0 },
+      ],
+      neck: [{ x: 0, y: -53 }],
+    })[part],
+  CARD_BOX,
+);
+
+/** Where a card's two mittens sit and which mark it adds. The card's body is `cardBody()`. */
+export interface CardPicture {
+  left: { x: number; y: number };
+  right: { x: number; y: number };
+  mark: CardMark;
+}
+
+const picture = (pair: { left: Pt; right: Pt }, mark: CardMark = 'none'): CardPicture => ({
+  left: { ...pair.left },
+  right: { ...pair.right },
+  mark,
+});
+
+export const CARD_PICTURES: Record<CardMove, CardPicture> = {
+  clap: picture(CARD_FRAME.clap, 'clap'),
+  patacake: picture(CARD_FRAME.clap, 'pat'),
+  stomp: picture(CARD_FRAME.rest, 'stomp'),
+  jump: picture(CARD_FRAME.up, 'hop'),
+  spin: picture(CARD_FRAME.rest, 'spin'),
+  wiggle: picture(CARD_FRAME.rest, 'wiggle'),
+  wave: picture({ left: CARD_FRAME.rest.left, right: CARD_FRAME.wave }),
+  up: picture(CARD_FRAME.up),
+  down: picture(CARD_FRAME.down),
+  peekaboo: picture(CARD_FRAME.eyes),
+  head: picture(CARD_FRAME.targets.head),
+  tummy: picture(CARD_FRAME.targets.tummy),
+};
+
+/** The card picture's body box (in the picture's units), which the card scales to fit. */
+export const cardBody = () => ({ ...CARD_BOX });
+
+/**
+ * The offers of a Your turn! round: `picks` sets of three different cards, no card on offer twice running, so each pick
+ * shows a fresh three.
+ */
+export function cardOffers(picks: number, rng: Rng): CardMove[][] {
+  const offers: CardMove[][] = [];
+  for (let i = 0; i < picks; i++) {
+    const last = offers[i - 1] ?? [];
+    offers.push(rng.shuffle(CARD_MOVES.filter((m) => !last.includes(m))).slice(0, CARD_OFFER));
+  }
+  return offers;
+}
+
+/**
+ * Sideways, the top of the cards' row: below the grown-up tip that shows at the top centre as a round starts
+ * (`GameScene.placeTip`: 16 down, a 49-unit frame and up to three lines of 25, all grown by `textBoost` on a phone), so
+ * her first tap meets a card and not the tip.
+ */
+export const cardTop = (v: Pick<View, 'scale'>) => 16 + (49 + 3 * 25) * textBoost(v.scale) + 8;
+
+/** The card's side, in units: large for a toddler's finger, and never under 110. */
+export const CARD_MIN = 110;
+
+/**
+ * Where Your turn!'s three cards stand on view `v`, given the pet's layout `l` and its drawing `b`. Sideways they make a
+ * row above the pet's head; upright they take the row under its feet, where the arrow and the repeat button stand on
+ * other levels (this level has neither). Left of the row stays clear of Home and of the corner guide's place.
+ */
+export function cardLayout(
+  v: Pick<View, 'w' | 'h' | 'scale'>,
+  l: Pick<SaysLayout, 's' | 'feet'>,
+  b: { width: number; height: number },
+): { size: number; at: { x: number; y: number }[] } {
+  const tall = v.h > v.w * 1.3;
+  const gap = 24;
+  if (tall) {
+    // Under the feet, the row's left edge clear of the guide's corner (150 wide).
+    const size = Math.max(CARD_MIN, Math.min(150, v.h - l.feet - 50, (v.w - 150 - 20 - 4 * gap) / 3));
+    const total = 3 * size + 2 * gap;
+    const x0 = Math.max((v.w - total) / 2, 150 + gap);
+    const y = l.feet + (v.h - l.feet) / 2;
+    return { size, at: [0, 1, 2].map((k) => ({ x: x0 + size / 2 + k * (size + gap), y })) };
+  }
+  // Sideways the row sits under the grown-up tip's place at the top centre (about 120 units deep), above the pet's head.
+  const top = l.feet - b.height * l.s;
+  const y0 = cardTop(v);
+  const size = Math.max(CARD_MIN, Math.min(150, top - y0 - 16));
+  const y = y0 + size / 2;
+  return { size, at: [-1, 0, 1].map((k) => ({ x: v.w / 2 + k * (size + gap), y })) };
+}
 
 /** The moves a pat brings out: the easiest to watch, and the two social games she already plays. */
 export const PAT_MOVES: Move[] = ['wave', 'clap', 'jump', 'wiggle', 'spin', 'peekaboo', 'patacake'];
@@ -487,6 +630,8 @@ export interface Turn {
   /** This hand: which hand the turn asks for, and whether the pet only names it (left and right) instead of lighting its mitten. */
   hand?: Hand;
   named?: boolean;
+  /** Your turn!: the three cards she picks from. */
+  offer?: CardMove[];
 }
 
 export type WalkPlace = 'woods' | 'beach' | 'farm';
@@ -710,6 +855,8 @@ export function makeTurns(plan: SaysPlan, rng: Rng): Turn[] {
     }
     case 'hand':
       return handTurns(plan.turns, rng);
+    case 'pick':
+      return cardOffers(plan.turns, rng).map((offer) => ({ moves: [], offer }));
     case 'pat':
       return rng
         .shuffle([...PAT_MOVES])

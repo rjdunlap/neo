@@ -117,7 +117,7 @@ IDs are appended, never inserted, and a new level is easier or harder than the o
 
 ### Levels below level 1
 
-> **Pat the pet built 2026-10-13** as level 13 (`ENTRY_PLANS`, lap `order: [13, 1, 2]`; [PR #236](https://github.com/rjdunlap/neo/pull/236)): five different moves from the existing set (wave, clap, jump, wiggle, turn around; pat-a-cake and peekaboo wait for the tiered moves), a pat starts exactly one move and a pat during one only squishes the pet, no arrow (a touch anywhere in the meadow pats, built 2026-11-13), a poke and a spoken nudge after ten quiet seconds. *Your turn!* is still to build.
+> **Pat the pet built 2026-10-13** as level 13 (`ENTRY_PLANS`, lap `order: [13, 1, 2]`; [PR #236](https://github.com/rjdunlap/neo/pull/236)): five different moves from the existing set (wave, clap, jump, wiggle, turn around; pat-a-cake and peekaboo wait for the tiered moves), a pat starts exactly one move and a pat during one only squishes the pet, no arrow (a touch anywhere in the meadow pats, built 2026-11-13), a poke and a spoken nudge after ten quiet seconds. *Your turn!* is built as level 14 (2026-11-28, [PR #2439](https://github.com/rjdunlap/neo/pull/2439)).
 
 These are easier than level 1 or fall between levels, so they are placed by [`order`, which may skip IDs](../DESIGN.md) (built). IDs are assigned when built (13 and up).
 
@@ -167,7 +167,7 @@ Each is sized for one session. Slices that add a level are built in level order 
 9. **Level 10, Sun or moon** (built 2026-11-14, [PR #1671](https://github.com/rjdunlap/neo/pull/1671), [build note](../archive/COMPLETED-2026-10-09.md#pet-says-slice-9-level-10-sun-or-moon-2026-11-14)). Four seeded sign patterns start with two suns and switch several times in eight turns. The sign and spoken rule precede the move. Three of level 8’s pairs appear in each round. Pre-K and school reach 10. Same tier.
 10. **Level 11, Pet says, opposite** (built 2026-11-14, [PR #1689](https://github.com/rjdunlap/neo/pull/1689), [build note](../archive/COMPLETED-2026-10-09.md#pet-says-slice-10-level-11-pet-says-opposite-2026-11-14)). Eight turns draw from three of level 8’s pairs. The two or three tricks use plain cues, and the named cues use the arrow reveal. School reaches 11. Same tier.
 11. **Level 12, This hand** (built 2026-11-23, PR 2089: a new `hand` mode, lit blue and red mittens, then left and right by the mirror convention; decision 3 settled 2026-10-23: the mirror convention, the pet's screen-right mitten is her right, said "like a mirror", shared with Splish Splash; ID 12 is still free). Same tier.
-12. **Entries below level 1** (placed with `order`, which is built). *Pat the pet* is built as level 13 (2026-10-13, [PR #236](https://github.com/rjdunlap/neo/pull/236)); *Your turn!* is not built and takes the next free stable level ID (currently 14).
+12. **Entries below level 1** (built: placed with `order`). *Pat the pet* is built as level 13 (2026-10-13, [PR #236](https://github.com/rjdunlap/neo/pull/236)); *Your turn!* is built as level 14 (2026-11-28, [PR #2439](https://github.com/rjdunlap/neo/pull/2439)), toddler order 1, 2, 14, 3. Read "a different three each round" as each of the four picks offering three cards, none from the pick before; the cards sit below the grown-up tip sideways and under the pet's feet upright.
 13. **Sketches:** Make a dance (needs decision 8), dance styles with friends, slow and fast.
 
 ## What was built in this session

@@ -364,3 +364,33 @@ export function paintJournalPicture(name: ShelfColour): Container {
   });
   return c;
 }
+
+/**
+ * Level 9's bucket card, in place of the drop rows: one line per pot in the bucket, its drop, the drops in it now, and her
+ * added drops as a green "+n" (the poured-before drops can't come out). The rows stay hidden: the ratio is hers to work out.
+ */
+export function tally(lines: readonly { pot: Pot; now: number; added: number }[]): Container {
+  const c = new Container();
+  const pitch = 66;
+  c.addChild(
+    new Graphics()
+      .roundRect(-118, 20 - (lines.length * pitch) / 2 - 10, 236, lines.length * pitch + 20, 22)
+      .fill({ color: 0xffffff, alpha: 0.82 })
+      .stroke({ width: 3, color: TIN_LINE, alpha: 0.6 }),
+  );
+  lines.forEach((l, i) => {
+    const y = 20 + (i - (lines.length - 1) / 2) * pitch;
+    const d = drop(l.pot);
+    d.scale.set(1.3);
+    d.position.set(-72, y);
+    const n = label(String(l.now), 44, ink);
+    n.position.set(4, y);
+    c.addChild(d, n);
+    if (l.added > 0) {
+      const plus = label(`+${l.added}`, 30, swatch.green.line);
+      plus.position.set(76, y);
+      c.addChild(plus);
+    }
+  });
+  return c;
+}

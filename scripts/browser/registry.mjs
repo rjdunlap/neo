@@ -824,6 +824,7 @@ export function createChecks(fixture) {
     'commonGroundPlay',
     'commonGroundChangePlay',
     'commonGroundTwoPlay',
+    'commonGroundThreePlay',
     'dreamCardsPlay',
     'animalCharadesPlay',
     'adventureWalkPlay',
@@ -1234,6 +1235,7 @@ export async function runSuite(suite, fixture) {
     commonGroundPlay,
     commonGroundChangePlay,
     commonGroundTwoPlay,
+    commonGroundThreePlay,
     dreamCardsPlay,
     animalCharadesPlay,
     adventureWalkPlay,
@@ -1329,6 +1331,7 @@ export async function runSuite(suite, fixture) {
     tideTablesPlay,
     truthBridgePlay,
     workshopDetectivePlay,
+    workshopDetectiveThreePlay,
     outcropDetectivePlay,
     shadowPlayPlay,
     fenceTheFieldPlay,
@@ -1584,7 +1587,12 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'tideline6') await tideLine6Play();
   if (suite === 'all' || suite === 'tidetables') await tideTablesPlay();
   if (suite === 'all' || suite === 'truthbridge') await truthBridgePlay();
-  if (suite === 'all' || suite === 'workshopdetective') await workshopDetectivePlay();
+  if (suite === 'all' || suite === 'workshopdetective') {
+    // WORKSHOP_LEVELS=2 plays only level 2 (three notes).
+    const levels = (process.env.WORKSHOP_LEVELS ?? '1,2').split(',');
+    if (levels.includes('1')) await workshopDetectivePlay();
+    if (levels.includes('2')) await workshopDetectiveThreePlay();
+  }
   if (suite === 'all' || suite === 'outcropdetective') await outcropDetectivePlay();
   if (suite === 'all' || suite === 'shadowplay') await shadowPlayPlay();
   if (suite === 'all' || suite === 'fencethefield') await fenceTheFieldPlay();
@@ -1611,10 +1619,11 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'waveribbon') await waveRibbonPlay();
   if (suite === 'all' || suite === 'sproutshuffle') await sproutShufflePlay();
   if (suite === 'all' || suite === 'wordglue') await wordGluePlay();
-  if (suite === 'all' || (suite === 'bondbeads' && !process.env.BOND_LEVELS)) await bondBeadsPlay();
-  if (suite === 'all' || (suite === 'bondbeads' && process.env.BOND_LEVELS !== '7'))
-    await bondBeadsNamedPlay();
-  if (suite === 'all' || (suite === 'bondbeads' && process.env.BOND_LEVELS !== '5-6'))
+  // BOND_LEVELS picks one part: 5-6, 7, or 8 (the grown-up level, inside bondBeadsPlay).
+  const bond = process.env.BOND_LEVELS;
+  if (suite === 'all' || (suite === 'bondbeads' && (!bond || bond === '8'))) await bondBeadsPlay();
+  if (suite === 'all' || (suite === 'bondbeads' && bond !== '7' && bond !== '8')) await bondBeadsNamedPlay();
+  if (suite === 'all' || (suite === 'bondbeads' && bond !== '5-6' && bond !== '8'))
     await bondBeadsRearrangePlay();
   if (suite === 'all' || suite === 'exampleexpress') await exampleExpressPlay();
   if (suite === 'all' || suite === 'relaywoods') await relayWoodsPlay();
@@ -1636,9 +1645,12 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'dreamcards') await dreamCardsPlay();
   if (suite === 'all' || suite === 'animalcharades') await animalCharadesPlay();
   if (suite === 'all' || suite === 'commonground') {
-    await commonGroundPlay();
-    await commonGroundChangePlay();
-    await commonGroundTwoPlay();
+    // COMMON_LEVELS=4 plays only level 4 (grown-up, three residents).
+    const levels = (process.env.COMMON_LEVELS ?? '1,2,3,4').split(',');
+    if (levels.includes('1')) await commonGroundPlay();
+    if (levels.includes('2')) await commonGroundChangePlay();
+    if (levels.includes('3')) await commonGroundTwoPlay();
+    if (levels.includes('4')) await commonGroundThreePlay();
   }
   if (suite === 'all' || suite === 'fingerdemo') await fingerDemos();
   if (suite === 'all' || suite === 'room') await roomPlay();

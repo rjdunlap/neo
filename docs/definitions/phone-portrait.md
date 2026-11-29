@@ -151,8 +151,23 @@ The upright `grownup` games below are measured from its own layout function at t
 | `block-garden` | 45.7 | bed square, 90 units | The 8 × 8 beds of levels 7, 8 and 12, a drop place for a dragged piece rather than a tap. Fixed 2026-11-18 (was 72 units, 36.6), on an upright phone only; sideways and on the iPad the square stays 72. 6 × 6 beds are still 100 units (50.8). |
 | `brain-break` | 50.8 | stone | |
 | `bunny-patches` | 50.8 | button | Level 3 meadow controls. |
+| `campsite` | 47.2 | big camp square | Level 2's 7 × 7 camp (added 2026-11-29); level 1's squares are 124 units. |
+| `drift-cards` | 55.9 | boat, beach plate or patch card | Level 3 (grown-up band added 2026-11-29). |
+| `forecast-detective` | 55.9 | rule | Levels 1–2 (grown-up band added 2026-11-29). |
+| `fruit-sums` | 55.9 | fruit | Levels 7–8; level 8 (join all four fruit, added 2026-11-29) adds a fourth leaf and the regrow button at the same size. |
+| `meadow-pens` | 50.8 | meadow square | Level 8 (most grass for the fence, added 2026-11-29); the bell is 120 units. |
+| `orchard-rows` | 55.9 | basket, 110 units high | Level 10 (most ways, added 2026-11-29); fewer, more and Most ways are 110 high too. |
+| `paint-mixer` | 55.9 | Undo and Check, 110 units high | Level 9 (rescue the bucket, added 2026-11-29); pots are 120 units, the jar 150. |
+| `sea-lift` | 55.9 | landing, 110 units high | Level 6 (the ride log, added 2026-11-29); the request card is 300 × 220. |
+| `bond-beads` | 56.9 | Check, Undo and Start again, 112 units | Level 8 (bigger rearrangements, added 2026-11-29); nine beads at full size, a 128-unit touch circle. |
+| `measuring-post` | 50.8 | Help and Replay, 100 units | Level 5 (mixed units, added 2026-11-29); the thing cards are 220 × 250 and the difference pads 200 × 110. |
+| `memory-desk` | 69.7 | Step, Slow, Undo and Check, 137 units | Level 4 (picture hatches, added 2026-11-29); the four picture hatches are 147 units. |
+| `lost-layers` | 50.8 | button | Levels 1–2 (grown-up band added 2026-11-29). |
+| `picnic-pantry` | 55.9 | button | Level 1 (grown-up band added 2026-11-29). |
+| `trackway-tales` | 52.8 | play | Levels 2–3 (grown-up band added 2026-11-29). |
+| `sprout-shuffle` | 65.0 | lens close button | Levels 7–8, the conservatory (grown-up band added 2026-11-29). |
 | `common-ground` | 55.9 | piece, 110 units | Level 3 easel and drum (floor cells 160, request cards 140, buttons 112 units). |
-| `crossword` | 44.7 | square and key, 88 units | |
+| `crossword` | 35.0 | QWERTY key, 69 units | Ten keys fit across the upright phone. Board squares and clue controls at this viewport are 88 units (44.7 px). |
 | `domino-pond` | 50.8 | tray and buttons, 100 units | Board cells are 108 units (54.8). |
 | `frog-hop` | 52.8 | lily pad, 104 units | Grown-up levels 13, 14, 15 and 20 (from 2026-11-28): the pads of 13 and 20 (level 20's tap box takes in the offset marker under the numeral), level 14's hop buttons (110 units or more) and level 15's 190-unit placing band. |
 | `gem-swap` | 44.7 | button, 88 units high | Gems are 49.8 at the largest tray. |

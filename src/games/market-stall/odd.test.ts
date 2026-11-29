@@ -74,14 +74,14 @@ describe('Market Stall minimum payments', () => {
 describe('Market Stall Odd coins', () => {
   const plan = planFor(ODD_LEVEL);
 
-  it('opens only at grown-up level 17 and preserves the previous band orders', () => {
+  it('opens the grown-up window at level 17 (with the shelf at 18) and preserves the previous band orders', () => {
     expect(ODD_LEVEL).toBe(17);
     expect(plan.mode).toBe('odd');
     expect(marketStall.bands).toEqual(['preschool', 'prek', 'school', 'grownup']);
     expect(levelsInOrder(marketStall.levels('preschool'))).toEqual([1, 2, 14]);
     expect(levelsInOrder(marketStall.levels('prek'))).toEqual([2, 14, 15, 3, 4]);
     expect(levelsInOrder(marketStall.levels('school'))).toEqual([3, 4, 5, 6, 7, 8, 16, 9, 10, 11, 13, 12]);
-    expect(levelsInOrder(marketStall.levels('grownup'))).toEqual([ODD_LEVEL]);
+    expect(levelsInOrder(marketStall.levels('grownup'))).toEqual([ODD_LEVEL, ODD_LEVEL + 1]);
   });
 
   it('starts at six and gives three distinct, reproducible prices where biggest first uses extra coins', () => {

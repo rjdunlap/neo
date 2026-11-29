@@ -12,19 +12,27 @@ const SUPPLY_H = 84;
  * the camp with its row signs on the right, and the buttons at the bottom beside the guide, clear of the caption bubble on
  * a short phone. Sideways: the camp left of centre and the buttons in a column on the right.
  */
-export function campLayout(view: View) {
+export function campLayout(view: View, n = N) {
   const { w, h, upright } = view;
   const caption = upright ? captionPlace(view, true) : null;
   const top = upright ? 160 : 76;
   const bottom = caption?.mode === 'bubble' && caption.band ? caption.band.y - 12 : h - (upright ? 160 : 30);
+  // A big camp (level 2) starts below the Home and help column, so upright it may use the full width.
+  const margin = upright && n > N ? 32 : 140;
   const cell = Math.floor(
-    Math.min(124, upright ? (w - 140 - SIGN.w) / N : (w - 470) / N, (bottom - top - SUPPLY_H - SIGN.h) / N),
+    Math.min(
+      124,
+      upright ? (w - margin - SIGN.w) / n : (w - 470) / n,
+      (bottom - top - SUPPLY_H - SIGN.h) / n,
+    ),
   );
-  const boardW = N * cell;
+  const boardW = n * cell;
   const groupW = boardW + SIGN.w;
-  const groupH = SUPPLY_H + SIGN.h + N * cell;
+  const groupH = SUPPLY_H + SIGN.h + n * cell;
   // Upright, the camp starts below the Home and help column; spare height is shared above and below.
-  const left = upright ? Math.max(126, (w - groupW) / 2) : Math.max(130, (w - 230 - groupW) / 2 + 20);
+  const left = upright
+    ? Math.max(n > N ? 16 : 126, (w - groupW) / 2)
+    : Math.max(130, (w - 230 - groupW) / 2 + 20);
   const start = top + Math.max(0, (bottom - top - groupH) / 2) * (upright ? 0.2 : 1);
   const supplyY = start + SUPPLY_H / 2;
   const signY = start + SUPPLY_H + SIGN.h / 2;

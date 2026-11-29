@@ -4,7 +4,7 @@ import { computeView, NO_INSETS } from '../../engine/view';
 import { rangeFor } from '../../progress/difficulty';
 import { BANDS } from '../../progress/bands';
 import { POOLS } from './boards';
-import { gemButton, gemLayout } from './index';
+import { gemButton, gemLayout } from './game';
 import { VOICE } from './voice';
 import {
   botTarget,

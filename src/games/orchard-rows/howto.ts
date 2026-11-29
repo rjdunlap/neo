@@ -31,6 +31,11 @@ export const HOW_TO: GameHowTo = {
       text: 'Tap a basket to try it in rows. When one leaves saplings over for every number of rows, tap the one-long-row button.',
     },
     {
+      from: 10,
+      to: 10,
+      text: 'Tap a basket to try it in rows (the heading shows rows × each, plus any left over). Find the basket that plants the most different equal orchards, then tap the most-ways button.',
+    },
+    {
       from: 8,
       to: 8,
       text: 'First tap the up and down arrows to move the path between rows, then tap the path button to lay it there. Anywhere works.',
@@ -47,6 +52,7 @@ export const HOW_TO: GameHowTo = {
     { from: 5, to: 5, text: 'Every shape for one basket makes a round; one sticker.' },
     { from: 6, to: 6, text: 'Two sets of baskets make a round; one sticker.' },
     { from: 7, to: 9, text: 'Two orchards split and counted make a round; one sticker.' },
+    { from: 10, to: 10, text: 'Two sets of baskets make a round; one sticker.' },
   ],
   note: [
     {
@@ -62,6 +68,11 @@ export const HOW_TO: GameHowTo = {
       from: 7,
       to: 9,
       text: 'Each wrong number is a miss; a second on one question glows the answer. Moving and laying the path and sign taps are free. Two parts that make the whole is the distributive property: 7 × 4 = 5 × 4 + 2 × 4, or 3 × 14 = 3 × 10 + 3 × 4.',
+    },
+    {
+      from: 10,
+      to: 10,
+      text: "Arrows and trying baskets are free; claiming a basket that doesn't plant the most is a miss (the pet says how many it plants), and a second glows the way. Ways are factor pairs (3 × 4 and 4 × 3 are one); the biggest basket is never the answer, and each set's winner has exactly one way more than the next.",
     },
   ],
 };

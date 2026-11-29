@@ -6,6 +6,10 @@ export const HOW_TO: GameHowTo = {
   steps: [
     { to: 1, text: 'Touch the middle to turn the short hour hand to the time asked, then ring the bell.' },
     {
+      to: 1,
+      text: 'For preschoolers a little clock beside the big one shows the hour to copy, from the start; it is not counted as help.',
+    },
+    {
       from: 2,
       to: 4,
       text: 'Touch the middle to turn the short hour hand and the edge to turn the long minute hand, then ring the bell.',

@@ -3,7 +3,8 @@
  * shut; an open hatch writes the new one into the drawer, a shut one keeps what was there, and the window reads the
  * drawer after the write. Level 2, *Open or shut*: make the window end on the sign's picture, twice. Level 3, *Fix the
  * desk*: the hatches come set and wrong, and its failed run stays as a dim row above hers. Only a Check that fails
- * after a hatch change is a miss. Rules: ./logic.ts; definition: docs/definitions/memory-desk.md.
+ * after a hatch change is a miss. Level 4, *Picture hatches* (grown-up): one hatch per kind of picture, six steps, and a
+ * sign row that shows the window after some of the steps; set the four hatches so her window row meets it. Rules: ./logic.ts; definition: docs/definitions/memory-desk.md.
  */
 import { Container, Graphics } from 'pixi.js';
 import { cream, swatch } from '../../art/palette';
@@ -26,18 +27,22 @@ import {
   tokenArt,
   traceArt,
   turtleArt,
+  wantedArt,
   type PanelKind,
 } from './art';
 import {
   centre,
+  passes,
   deskAt,
   HATCH,
   HATCH_BUTTON_R,
   HATCH_PANEL,
   hatchBriefs,
-  hatchLayout,
   helpFor,
+  KIND_CARD,
+  layoutFor,
   run,
+  stepHatches,
   SIGN,
   STEP_CARD,
   TOKENS,
@@ -116,7 +121,7 @@ export class HatchDesk implements Game {
     this.view = ctx.view;
     this.briefs = hatchBriefs(ctx.level, ctx.rng);
     this.hatches = [...this.brief.preset];
-    this.layout = hatchLayout(this.brief.queue.length, ctx.view);
+    this.layout = layoutFor(this.brief, ctx.view);
     this.backdrop = new Backdrop(
       {
         sky: [0xd9ecff, 0xfff6e0],
@@ -182,6 +187,10 @@ export class HatchDesk implements Game {
   }
 
   private announce() {
+    if (this.brief.kinds) {
+      void this.sayAll([this.bi ? 'md4.next' : 'md4.instruct'], true);
+      return;
+    }
     const first: LineId =
       this.brief.level >= 3
         ? this.bi
@@ -199,11 +208,15 @@ export class HatchDesk implements Game {
     for (const h of Object.values(this.holders)) this.ctx.tw.kill(h.scale);
     if (this.signNode) this.ctx.tw.kill(this.signNode.scale);
     for (const c of this.board.removeChildren()) c.destroy({ children: true });
-    const l = (this.layout = hatchLayout(this.steps, this.view));
+    const l = (this.layout = layoutFor(this.brief, this.view));
     const brief = this.brief;
+    const rk = l.rowScale ?? l.scale;
 
-    this.signNode = signArt(brief.target, SIGN);
-    this.place(centre(l.sign), this.signNode);
+    this.signNode = null;
+    if (!brief.wanted) {
+      this.signNode = signArt(brief.target, SIGN);
+      this.place(centre(l.sign), l.scale, this.signNode);
+    }
 
     brief.queue.forEach((token, i) => {
       const card = new Container();
@@ -212,10 +225,23 @@ export class HatchDesk implements Game {
         tokenArt(token, 24),
       );
       card.eventMode = 'none';
-      this.place(centre(l.cards[i]), card);
+      this.place(centre(l.cards[i]), rk, card);
     });
 
-    this.hatchNodes = brief.queue.map((_, i) => {
+    // Level 4: each hatch is for one kind of picture, shown over it.
+    brief.kinds?.forEach((token, i) => {
+      const r = l.kindCards?.[i];
+      if (!r) return;
+      const card = new Container();
+      card.addChild(
+        finish({ w: KIND_CARD, h: KIND_CARD, corner: 18 }, swatch.white, cream),
+        tokenArt(token, 22),
+      );
+      card.eventMode = 'none';
+      this.place(centre(r), l.scale, card);
+    });
+
+    this.hatchNodes = Array.from({ length: this.hatches.length }, (_, i) => {
       const node = new Container();
       node.addChild(hatchArt(this.hatches[i], HATCH));
       onTap(
@@ -227,16 +253,22 @@ export class HatchDesk implements Game {
         },
         { cooldown: 200 },
       );
-      this.place(centre(l.hatches[i]), node);
+      this.place(centre(l.hatches[i]), l.scale, node);
       return node;
     });
 
-    if (brief.level >= 3) {
+    if (brief.wanted) {
+      // The sign row: what the window must show after each step, where it says.
+      brief.wanted.forEach((slot, i) => {
+        const r = l.presetTrace[i];
+        this.place(centre(r), rk, wantedArt(slot, r.w / rk, r.h / rk, i === 0));
+      });
+    } else if (brief.level >= 3) {
       // The wrong desk's own run, kept on screen so hers can be compared with it step by step.
       run(brief, brief.preset).trace.forEach((cell, i) => {
         const dim = traceArt(cell, TRACE.w, TRACE.h);
         dim.alpha = 0.5;
-        this.place(centre(l.presetTrace[i]), dim);
+        this.place(centre(l.presetTrace[i]), l.scale, dim);
       });
     }
     this.traceLayer = new Container();
@@ -249,7 +281,7 @@ export class HatchDesk implements Game {
       holder.eventMode = 'none';
       holder.y = SLOT_DY;
       this.holders[kind] = holder;
-      this.place(centre(l[kind]), panelArt(kind, HATCH_PANEL), holder);
+      this.place(centre(l[kind]), l.scale, panelArt(kind, HATCH_PANEL), holder);
     }
 
     this.stepButton = new RoundButton(stepArt(), swatch.blue, HATCH_BUTTON_R, () => this.step());
@@ -258,18 +290,18 @@ export class HatchDesk implements Game {
     );
     this.undoButton = new RoundButton(undoIcon(), swatch.yellow, HATCH_BUTTON_R, () => this.undo());
     this.checkButton = new RoundButton(checkIcon(), swatch.green, HATCH_BUTTON_R, () => this.check());
-    this.place(centre(l.step), this.stepButton);
-    this.place(centre(l.slow), this.slowButton);
-    this.place(centre(l.undo), this.undoButton);
-    this.place(centre(l.check), this.checkButton);
+    this.place(centre(l.step), l.scale, this.stepButton);
+    this.place(centre(l.slow), l.scale, this.slowButton);
+    this.place(centre(l.undo), l.scale, this.undoButton);
+    this.place(centre(l.check), l.scale, this.checkButton);
     this.refresh();
   }
 
-  /** Puts parts on the board at `at`, at the layout's scale (on a wrapper: a pressed button sets its own scale). */
-  private place(at: { x: number; y: number }, ...parts: Container[]) {
+  /** Puts parts on the board at `at`, at `scale` (on a wrapper: a pressed button sets its own scale). */
+  private place(at: { x: number; y: number }, scale: number, ...parts: Container[]) {
     const wrap = new Container();
     wrap.position.set(at.x, at.y);
-    wrap.scale.set(this.layout.scale);
+    wrap.scale.set(scale);
     wrap.addChild(...parts);
     this.board.addChild(wrap);
     return wrap;
@@ -287,9 +319,9 @@ export class HatchDesk implements Game {
     for (const c of this.traceLayer.removeChildren()) c.destroy({ children: true });
     const done = Math.floor(this.pos / 3);
     const trace = run(this.brief, this.hatches).trace;
-    const k = this.layout.scale;
+    const k = this.layout.rowScale ?? this.layout.scale;
     this.layout.trace.forEach((r, i) => {
-      const cell = traceArt(i < done ? trace[i] : null, TRACE.w, TRACE.h);
+      const cell = traceArt(i < done ? trace[i] : null, r.w / k, r.h / k);
       const at = centre(r);
       cell.position.set(at.x, at.y);
       cell.scale.set(k);
@@ -352,12 +384,12 @@ export class HatchDesk implements Game {
       this.popIn('tray');
       if (spoken) this.say(TOKEN_LINE[token]);
     } else if (part === 1) {
-      const open = this.hatches[i];
+      const open = stepHatches(this.brief, this.hatches)[i];
       if (open) {
         sfx.pluck(4);
         this.popIn('drawer');
       } else sfx.tick();
-      const node = this.hatchNodes[i];
+      const node = this.hatchNodes[this.controlOf(i)];
       if (node) spring(node);
       if (spoken) this.say(open ? 'md.step.open' : 'md.step.shut');
     } else {
@@ -411,8 +443,20 @@ export class HatchDesk implements Game {
     this.say(line ?? (this.hatches[i] ? 'md.open' : 'md.shut'));
   }
 
+  /** The hatch a step goes through: its own, or at level 4 its picture's. */
+  private controlOf(step: number): number {
+    const kinds = this.brief.kinds;
+    return kinds ? kinds.indexOf(this.brief.queue[step]) : step;
+  }
+
+  /** The first step that goes through hatch `i`. */
+  private firstStepOf(i: number): number {
+    const kinds = this.brief.kinds;
+    return kinds ? this.brief.queue.indexOf(kinds[i]) : i;
+  }
+
   private changed(i: number) {
-    this.pos = Math.min(this.pos, 3 * i);
+    this.pos = Math.min(this.pos, 3 * this.firstStepOf(i));
     this.glowing = null;
     this.redrawHatch(i);
     this.refresh();
@@ -453,7 +497,9 @@ export class HatchDesk implements Game {
       // Nothing has been tried yet: a nudge, not a miss.
       sfx.pluck(0);
       for (const [i, n] of this.hatchNodes.entries()) spring(n, i * 80);
-      this.say(this.brief.level >= 3 ? 'md.untouched.3' : 'md.untouched.2');
+      this.say(
+        this.brief.kinds ? 'md4.untouched' : this.brief.level >= 3 ? 'md.untouched.3' : 'md.untouched.2',
+      );
       return;
     }
     this.busy = true;
@@ -465,8 +511,9 @@ export class HatchDesk implements Game {
 
   private async judge() {
     const brief = this.brief;
-    const out = run(brief, this.hatches).output;
-    if (out !== brief.target) {
+    const ran = run(brief, this.hatches);
+    const out = ran.output;
+    if (!passes(brief, this.hatches)) {
       sfx.boing();
       // The same wrong hatches checked again play again, and are not a second miss.
       const counted = this.fresh;
@@ -482,6 +529,18 @@ export class HatchDesk implements Game {
         this.ring(at);
       }
       this.busy = false;
+      if (brief.wanted) {
+        // Where the window first parted from the sign row, never which hatch.
+        const wanted = brief.wanted;
+        const n = ran.trace.findIndex((t, j) => wanted[j] !== null && t.output !== wanted[j]) + 1;
+        this.pos = 3 * n;
+        this.refresh();
+        const mine = ++this.talk;
+        void this.ctx.say('md4.check-fail', { n }).then(() => {
+          if (at !== null && this.ctx.alive && mine === this.talk) void this.ctx.say('md.glow');
+        });
+        return;
+      }
       // What happened and what was wanted, never which hatch.
       const ended: LineId[] =
         out === null ? ['md.check-fail.nothing'] : ['md.check-fail.ended', TOKEN_LINE[out]];
@@ -510,14 +569,14 @@ export class HatchDesk implements Game {
     if (last) {
       sfx.tada();
       this.ctx.pet.cheer();
-      await this.ctx.say(brief.level >= 3 ? 'md.done.3' : 'md.done.2');
+      await this.ctx.say(brief.kinds ? 'md4.done' : brief.level >= 3 ? 'md.done.3' : 'md.done.2');
       if (!this.ctx.alive) return;
       this.finished = true;
       this.ctx.finish(tally(this.tally));
       return;
     }
     sfx.sparkle();
-    await this.ctx.say('md.check-pass');
+    await this.ctx.say(brief.kinds ? 'md4.check-pass' : 'md.check-pass');
     if (!this.ctx.alive) return;
     this.bi++;
     this.hatches = [...this.brief.preset];
@@ -552,9 +611,10 @@ export class HatchDesk implements Game {
       this.pos = 0;
       this.refresh();
       // The glow outlasts the slow run up to that hatch.
-      this.ring(at, (3 * at + 2) * PACE.help + GLOW);
+      const to = 3 * this.firstStepOf(at) + 2;
+      this.ring(at, to * PACE.help + GLOW);
       this.say('md.help.look');
-      this.play(3 * at + 2, PACE.help, () => this.popIn('drawer'));
+      this.play(to, PACE.help, () => this.popIn('drawer'));
       return;
     }
     this.helpAt = null;

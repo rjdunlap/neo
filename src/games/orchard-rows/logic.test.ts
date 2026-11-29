@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { wayList } from './baskets';
 import { Rng } from '../../engine/random';
 import { computeView } from '../../engine/view';
 import {
@@ -52,6 +53,11 @@ import {
   MIN_CELL,
   PET_CORNER,
   PRIME_SETS,
+  MOST_SETS,
+  mostOf,
+  waysOf,
+  choosing,
+  LEVELS,
   rowRange,
   shapeOf,
   startPlay,
@@ -924,4 +930,84 @@ describe('Orchard Rows levels 7-9: a path through the orchard', () => {
           expect(pathCell(L.bed, level, o), `${tag} ${o.rows}x${o.columns}`).toBeGreaterThanOrEqual(MIN_CELL);
       }
   });
+});
+
+describe('Orchard Rows level 10: most ways (grown-ups)', () => {
+  const SEEDS = Array.from({ length: 200 }, (_, i) => i * 7919 + 3);
+  it('is a grown-up basket level that chooses among three', () => {
+    expect(LEVELS).toEqual({ school: { min: 1, max: 9 }, grownup: { min: 10, max: 10 } });
+    expect(isBasketLevel(10) && choosing(10) && !isPathLevel(10)).toBe(true);
+    expect(planFor(10).mode).toBe('most');
+  });
+  it('every set has one basket with strictly the most ways, one more than the next, never the biggest number', () => {
+    expect(MOST_SETS.length).toBeGreaterThan(30);
+    for (const set of MOST_SETS) {
+      expect(set.every((n) => n >= 24 && n <= 48 && framesFor(n).length >= 3)).toBe(true);
+      const ways = set.map(waysOf);
+      const top = Math.max(...ways);
+      expect(ways.filter((w) => w === top)).toHaveLength(1);
+      expect(ways.filter((w) => w === top - 1).length).toBeGreaterThan(0);
+      expect(mostOf(set)).toBe(set[ways.indexOf(top)]);
+      expect(mostOf(set)).not.toBe(Math.max(...set));
+      // waysOf is the number of factor pairs, checked by brute force.
+      for (const n of set) {
+        let pairs = 0;
+        for (let a = 1; a <= n; a++) if (n % a === 0 && a <= n / a) pairs++;
+        expect(waysOf(n)).toBe(pairs);
+      }
+    }
+  });
+  it('a round is two sets from the bank with different answers, the same for a seed', () => {
+    for (const seed of SEEDS) {
+      const r = makeRound(10, new Rng(seed));
+      expect(r.tasks).toHaveLength(2);
+      for (const t of r.tasks)
+        expect(MOST_SETS.some((s) => [...s].sort().join() === [...t.baskets].sort().join())).toBe(true);
+      expect(mostOf(r.tasks[0].baskets)).not.toBe(mostOf(r.tasks[1].baskets));
+      expect(makeRound(10, new Rng(seed))).toEqual(r);
+    }
+  });
+  it('a wrong claim is one miss (again is free), the second glows; the bot never misses', () => {
+    const r = makeRound(10, new Rng(11));
+    let s = startPlay(r);
+    const wrong = r.tasks[0].baskets.findIndex((n) => n !== mostOf(r.tasks[0].baskets));
+    s = step(s, { kind: 'load', basket: wrong }).state;
+    expect(step(s, { kind: 'plant' }).outcome).toBe('ignored');
+    let o = step(s, { kind: 'claim' });
+    expect(o.outcome).toBe('claimwrong');
+    s = o.state;
+    o = step(s, { kind: 'claim' });
+    expect(o.outcome).toBe('claimagain');
+    expect(o.state.misses).toBe(1);
+    const other = r.tasks[0].baskets.findIndex((n, i) => i !== wrong && n !== mostOf(r.tasks[0].baskets));
+    s = step(s, { kind: 'load', basket: other }).state;
+    s = step(s, { kind: 'claim' }).state;
+    expect([s.misses, s.hints, s.glowing]).toEqual([2, 1, true]);
+    for (const seed of SEEDS.slice(0, 50)) {
+      let b = startPlay(makeRound(10, new Rng(seed)));
+      for (let i = 0; i < 10 && !b.done; i++) b = step(b, botStep(b)!).state;
+      expect([b.done, b.misses]).toEqual([true, 0]);
+    }
+  });
+  it('fits upright and sideways, with a cell of at least the minimum for every deal', () => {
+    for (const v of [
+      computeView(390, 844),
+      computeView(768, 1024),
+      computeView(1024, 768),
+      computeView(844, 390),
+    ]) {
+      const L = basketLayout(v, 10);
+      expect(L).not.toBeNull();
+      if (!L) continue;
+      expect(L.baskets).toHaveLength(3);
+      for (const b of [L.up, L.down, L.card, L.act, ...L.baskets])
+        expect(Math.min(b.w, b.h)).toBeGreaterThanOrEqual(100);
+      for (const n of new Set(MOST_SETS.flat())) {
+        const { min, max } = rowRange(10, n);
+        for (let r = min; r <= max; r++)
+          expect(cellSize(L.bed, deal(n, r)), `${v.w}x${v.h} n${n} r${r}`).toBeGreaterThanOrEqual(MIN_CELL);
+      }
+    }
+  });
+  it('names every way', () => expect(wayList(36)).toBe('1 by 36, 2 by 18, 3 by 12, 4 by 9 and 6 by 6'));
 });

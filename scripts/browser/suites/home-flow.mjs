@@ -173,7 +173,7 @@ export function createSuite({
     await tap('neo.scene.plaque');
     await page.waitForFunction(() => neo.scene.singing, null, { timeout: 3000 });
     await page.waitForFunction(() => !neo.scene.singing, null, { timeout: 8000 });
-    // RW08 slice 2: the books → the library (the journal and the Windy Picnic at preschool) → the journal → Back → the library.
+    // RW08 slice 2: the books → the library (the journal, the Windy Picnic and Missing Melody at preschool) → the journal → Back → the library.
     assert.equal(
       await page.evaluate(() => document.querySelector('.gear')),
       null,
@@ -184,6 +184,7 @@ export function createSuite({
     assert.deepEqual(await page.evaluate(() => neo.scene.cards.map((c) => c.book)), [
       'journal',
       'windy',
+      'melody',
       'collection',
     ]);
     await screenshot('library-landscape');
