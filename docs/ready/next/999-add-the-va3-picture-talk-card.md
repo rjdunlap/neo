@@ -1,1 +1,1 @@
-**Add the VA3 *Picture talk* card** (strings tier): add `rainbow-fingers` to `TALK_CARDS` with its three paragraphs, *under two* line and source, and the rule tests, per the [definition](../../definitions/picture-talk.md).
+**Add the VA3 *Picture talk* card** (strings tier; claimed on `agy/va3-picture-talk`): add `rainbow-fingers` to `TALK_CARDS` with its three paragraphs, *under two* line and source, and the rule tests, per the [definition](../../definitions/picture-talk.md).
