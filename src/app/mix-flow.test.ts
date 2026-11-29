@@ -334,9 +334,16 @@ describe('Keep moving in a mix (D6)', () => {
     expect(launched).toEqual([['sing-along-barn', 'lap', undefined, false, { place: 'lap' }]]);
     expect(mixMemory.claim(store.data)?.lead).toBe('keep');
   });
-  it('answers go for a stop introduced at the level it would build at', () => {
+  it('answers go for a stop introduced at the level it would build at, and card once a pin moves that level', () => {
     introduce(1);
     expect(keepMovingAnswer(finished().scene)).toBe('go');
+    // Sing-Along Barn's lap levels are 1 and 2: a pin on 2 resolves to a level she has not been shown.
+    store.pin('sing-along-barn', 2);
+    const { scene } = finished();
+    expect(scene.keepMovingCase().introduced).toBe(false);
+    expect(keepMovingAnswer(scene)).toBe('card');
+    introduce(1, 2);
+    expect(keepMovingAnswer(scene)).toBe('go');
   });
   it('waits with the switch off, with cards off, on a pending Keep, after a press, and after Pause', () => {
     const cases: ((scene: Record<string, unknown>) => void)[] = [

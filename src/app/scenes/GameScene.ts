@@ -1749,7 +1749,7 @@ export class GameScene extends Scene {
     if (!this.canDiscover() || !this.keepMovingShown()) return;
     mixMemory.pause(store.data);
     if (this.mixPause) this.mixPause.visible = false;
-    void this.resultVoice('mix.stay');
+    void this.resultVoice('handoff.stay');
   }
 
   private syncPause(visible: boolean) {
@@ -1759,16 +1759,19 @@ export class GameScene extends Scene {
         this.pauseKeepMoving(),
       ));
       b.label = 'keep-moving-pause';
-      if (this.app.creatureWorld) b.named('Stay here', 126);
+      if (this.app.creatureWorld) b.named(RESULT_NAMES.pause, RESULT_NAME_W.pause);
       this.resultLayer.addChild(b);
       this.layoutPause();
     }
-    if (this.mixPause) this.mixPause.visible = visible && shown;
+    // Nothing follows the last stop, so there is nothing to pause there.
+    const session = this.mixSession();
+    const last = !session || nextUp(session.state) === null;
+    if (this.mixPause) this.mixPause.visible = visible && shown && !last;
   }
 
-  /** Under the mix's Skip, in the left column beside the result's buttons. */
   private layoutPause() {
-    this.mixPause?.position.set(82, 346);
+    const at = resultSpots(this.view, !!this.after?.house, !!this.after?.next).pause;
+    this.mixPause?.position.set(at.x, at.y);
   }
 
   /** Next stop: a new round at the next stop, latched once; All done goes to the ending on her home spot. */
@@ -1895,6 +1898,7 @@ export class GameScene extends Scene {
     a.house?.position.set(at.house.x, at.house.y);
     a.heart.position.set(at.heart.x, at.heart.y);
     a.keep?.position.set(at.keep.x, at.keep.y);
+    this.mixPause?.position.set(at.pause.x, at.pause.y);
     this.layoutDaily(view);
   }
 
