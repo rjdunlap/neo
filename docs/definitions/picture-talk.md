@@ -12,7 +12,7 @@ This packet adds one conversation card, **Picture talk**, to `TALK_CARDS` (`src/
 
 - Rainbow Fingers is where the child makes a picture, so the card's third paragraph ("a picture {name} painted") has something real to point at, and its source line reads "From Rainbow Fingers."
 - **Not Little Loom**, the study's own built game: a woven cloth is a pattern, not a picture of something, and the first question ("What's going on in this picture?") would not fit it.
-- **Not Pixel Pictures or Stamp Studio:** Pixel Pictures starts at preschool and copies a given picture; Stamp Studio is the nearer second choice, but painting is the more general picture-making game and the one every band plays.
+- **Not Pixel Pictures or Stamp Studio:** Pixel Pictures starts at preschool and copies a given picture; Stamp Studio is the nearer second choice (it lists the same bands), but its marks are preset stamp shapes, while freehand painting gives "How did you make this part?" a real answer: a swirl, a mix, a dab.
 - Rainbow Fingers has no talk card today, so nothing is displaced. Because it lists lap and toddler, the card **must** carry an *under two* line (the table-shape test requires one).
 
 ## Where it sits beside Story talk
