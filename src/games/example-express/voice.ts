@@ -66,4 +66,22 @@ export const VOICE = {
   'ee.successNoisy': [
     'These checked parcels reached their requested docks. The sorter used shape. An example marked with arrows has a different dock, and the sorter still chose shape. Tap Back, then All delivered when you are ready.',
   ],
+  // Grown-up level 4. Its lines sit under `eegu`, which has no rendered clips (device speech).
+  'eegu.instruction': [
+    'Blue parcels or circles go to the tree. The rest go to the house. Choose a lesson and test it. Check the lesson that gets the most parcels right.',
+  ],
+  'eegu.needs': ['Choose a lesson card to see its examples and the rule the sorter fitted.'],
+  'eegu.lesson': ['Lesson {n}. The sorter fitted the {feature} rule: {rule}.'],
+  'eegu.count': ['It followed the {feature} rule. It got {count} of eight on this tray.'],
+  'eegu.low': [
+    'It followed the {feature} rule. It got {count} of eight on this tray. The {color} {shape} with a {stamp} stamp went to the {actual}. The request says {required}. Try another lesson.',
+  ],
+  'eegu.best': [
+    'It followed the {feature} rule. It got {count} of eight on this tray. That is the most one rule can get here: it still sends the {missed} to the other dock. The request uses color or shape, and the sorter uses one feature at a time. Tap All delivered.',
+  ],
+  'eegu.blank': ['Choose one of the {n} lessons first, then check.'],
+  'eegu.showme': [
+    'Watch. Lesson {n} gets {count} of eight right, more than the stamp lesson. Its rule matches more of the request. Test it or check it.',
+  ],
+  'eegu.showCheck': ['This lesson already gets {count} of eight, as many as the sorter can. Tap Check.'],
 } satisfies Record<string, string[]>;

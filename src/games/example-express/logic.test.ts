@@ -17,6 +17,16 @@ import {
   consistent,
   requested,
   LEVELS,
+  requested4,
+  LESSONS,
+  TRAY4,
+  ruleScore,
+  BEST,
+  lessonRule,
+  lessonScore,
+  lessonMisses,
+  firstBest,
+  PickRound,
   type Board,
   type Dock,
 } from './logic';
@@ -394,6 +404,114 @@ describe('level 3, Choose the lesson', () => {
     r.begin('check');
     expect(r.complete()?.ok).toBe(true);
     expect(r.finish()).toEqual({ misses: 2, hints: steps });
+    expect(r.finish()).toBeNull();
+  });
+});
+
+describe('grown-up level 4', () => {
+  it('requests tree for ids 0-5 and house for 6-7', () => {
+    expect(TRAY4.map(requested4)).toEqual(['tree', 'tree', 'tree', 'tree', 'tree', 'tree', 'house', 'house']);
+  });
+  it('lesson labels agree with the request and fit with zero disagreements', () => {
+    for (const lesson of LESSONS) {
+      expect(lesson).toHaveLength(3);
+      for (const e of lesson) expect(e.dock).toBe(requested4(e.id));
+    }
+    LESSONS.forEach((lesson, i) => {
+      const r = lessonRule(i);
+      expect(lesson.filter((e) => predict(r, e.id) !== e.dock)).toHaveLength(0);
+    });
+  });
+  it('scores, misses and best', () => {
+    expect([0, 1, 2].map(lessonScore)).toEqual([4, 6, 6]);
+    expect([0, 1, 2].map(lessonMisses)).toEqual([
+      [1, 3, 5, 6],
+      [4, 5],
+      [2, 3],
+    ]);
+    expect(RULES.map((_, r) => ruleScore(r))).toEqual([6, 2, 6, 2, 4, 4]);
+    expect(BEST).toBe(6);
+    expect(firstBest()).toBe(1);
+  });
+  it('level range', () => {
+    expect(LEVELS.grownup).toEqual({ min: 4, max: 4 });
+    expect(LEVELS.school).toEqual({ min: 1, max: 3 });
+  });
+  it('blank check adds a miss', () => {
+    const r = new PickRound();
+    expect(r.blank()).toBe(true);
+    expect([r.misses, r.failures, r.hints]).toEqual([1, 1, 0]);
+    expect(r.begin('check')).toBeNull();
+  });
+  it('failed check on lesson 0 adds a miss and shows parcel 1', () => {
+    const r = new PickRound();
+    r.select(0);
+    expect(r.begin('check')).toHaveLength(8);
+    const res = r.complete()!;
+    expect([res.kind, res.count, res.ok, res.first?.id]).toEqual(['check', 4, false, 1]);
+    expect(r.misses).toBe(1);
+    expect(r.qualified).toBe(false);
+  });
+  it('test is free and stores the count; stop discards', () => {
+    const r = new PickRound();
+    r.select(0);
+    r.begin('test');
+    r.stop();
+    expect(r.complete()).toBeNull();
+    expect(r.tested[0]).toBeNull();
+    expect(r.misses).toBe(0);
+    r.begin('test');
+    expect(r.complete()?.count).toBe(4);
+    expect(r.tested).toEqual([4, null, null]);
+    expect([r.misses, r.failures, r.hints]).toEqual([0, 0, 0]);
+  });
+  it('a 6-of-8 check qualifies, and selecting another lesson clears it', () => {
+    const r = new PickRound();
+    r.select(2);
+    r.begin('check');
+    const res = r.complete()!;
+    expect([res.count, res.ok, res.first?.id]).toEqual([6, true, 2]);
+    expect([r.qualified, r.misses]).toEqual([true, 0]);
+    r.select(1);
+    expect(r.qualified).toBe(false);
+    expect(r.finish()).toBeNull();
+  });
+  it('glow after two failures', () => {
+    const r = new PickRound();
+    expect(r.glow).toBeNull();
+    r.blank();
+    expect(r.glow).toBeNull();
+    r.select(0);
+    r.begin('check');
+    r.complete();
+    expect(r.failures).toBe(2);
+    expect(r.glow).toEqual({ lesson: 1 });
+    r.select(2);
+    expect(r.glow).toBe('check');
+    const n = new PickRound();
+    n.blank();
+    n.blank();
+    expect(n.glow).toEqual({ lesson: 1 });
+  });
+  it('help selects lesson 1 for a hint, then points to check free', () => {
+    const r = new PickRound();
+    expect(r.help()).toBe('select');
+    expect([r.selected, r.hints]).toEqual([1, 1]);
+    expect(r.help()).toBe('check');
+    expect(r.hints).toBe(1);
+    const s = new PickRound();
+    s.select(0);
+    expect(s.help()).toBe('select');
+    expect([s.selected, s.hints]).toEqual([1, 1]);
+  });
+  it('finish only after qualifying', () => {
+    const r = new PickRound();
+    r.blank();
+    r.help();
+    expect(r.finish()).toBeNull();
+    r.begin('check');
+    expect(r.complete()?.ok).toBe(true);
+    expect(r.finish()).toEqual({ misses: 1, hints: 1 });
     expect(r.finish()).toBeNull();
   });
 });

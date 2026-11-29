@@ -2,19 +2,21 @@
 
 <!-- generated: from src/games/example-express; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `example-express` · **Land:** Tinker Lab · **Ages:** school · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `example-express` · **Land:** Tinker Lab · **Ages:** school–grown-up · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** changing labelled examples, observing a fitted rule, testing and revising
 
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–3 |
+| grown-up | 4 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Show, then send: label two examples and check fresh parcels |
 | 2 | A surprising parcel: repair a color rule with examples |
 | 3 | Choose the lesson: pick up to four examples and their docks |
+| 4 | A request it cannot learn: compare three lessons on an either/or request |
 
 <!-- end generated -->
 

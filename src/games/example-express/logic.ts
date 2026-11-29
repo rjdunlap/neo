@@ -303,4 +303,136 @@ export class Round {
   }
 }
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 } };
+/* Grown-up level 4, A request it cannot learn (docs/definitions/example-express.md#grown-up-level-4-a-request-it-cannot-learn):
+ * an either/or request no single-feature rule fits, three fixed lessons, and the practice tray of all eight parcels. */
+/** Level 4's request: blue parcels or circles to the tree, the rest (yellow squares) to the house. */
+export const requested4 = (id: number): Dock =>
+  PARCELS[id].color === 'blue' || PARCELS[id].shape === 'circle' ? 'tree' : 'house';
+/** The three lessons, in card order; every label agrees with the request. */
+export const LESSONS: readonly (readonly (Example & { dock: Dock })[])[] = [
+  [
+    { id: 2, dock: 'tree' },
+    { id: 4, dock: 'tree' },
+    { id: 7, dock: 'house' },
+  ],
+  [
+    { id: 0, dock: 'tree' },
+    { id: 2, dock: 'tree' },
+    { id: 6, dock: 'house' },
+  ],
+  [
+    { id: 0, dock: 'tree' },
+    { id: 4, dock: 'tree' },
+    { id: 6, dock: 'house' },
+  ],
+];
+/** Level 4's practice tray: every parcel, in ID order. It includes the lessons' own parcels. */
+export const TRAY4: readonly number[] = PARCELS.map((p) => p.id);
+/** How many of the tray a rule sends to the requested dock. */
+export const ruleScore = (rule: number): number =>
+  TRAY4.filter((id) => predict(rule, id) === requested4(id)).length;
+/** The most any one-feature rule gets on this tray (six of eight). */
+export const BEST = Math.max(...RULES.map((_, r) => ruleScore(r)));
+export const lessonRule = (lesson: number): number => fit(LESSONS[lesson])!;
+export const lessonScore = (lesson: number): number => ruleScore(lessonRule(lesson));
+/** The tray parcels a lesson's rule sends to the other dock. */
+export const lessonMisses = (lesson: number): number[] =>
+  TRAY4.filter((id) => predict(lessonRule(lesson), id) !== requested4(id));
+/** The first lesson, in card order, whose rule reaches `BEST`. */
+export const firstBest = (): number => LESSONS.findIndex((_, i) => lessonScore(i) === BEST);
+export interface PickResult {
+  kind: 'test' | 'check';
+  count: number;
+  ok: boolean;
+  /** The first tray parcel sent to the other dock, or null when there is none. */
+  first: Trace | null;
+}
+/** Level 4's round: choose a lesson, Test it for free, Check it once per deliberate submission. */
+export class PickRound {
+  readonly level = 4;
+  selected: number | null = null;
+  /** The last completed Test count on each lesson card. */
+  readonly tested: (number | null)[] = LESSONS.map(() => null);
+  misses = 0;
+  hints = 0;
+  failures = 0;
+  qualified = false;
+  finished = false;
+  destroyed = false;
+  private run: { kind: 'test' | 'check'; lesson: number } | null = null;
+  get busy() {
+    return this.run !== null;
+  }
+  get rule() {
+    return this.selected === null ? null : lessonRule(this.selected);
+  }
+  /** After two unsuccessful Checks: the first best lesson when none or a lower one is chosen, else Check. Free. */
+  get glow(): { lesson: number } | 'check' | null {
+    if (this.failures < 2 || this.qualified) return null;
+    return this.selected !== null && lessonScore(this.selected) === BEST ? 'check' : { lesson: firstBest() };
+  }
+  select(lesson: number) {
+    if (this.busy || this.finished || this.destroyed || !LESSONS[lesson] || lesson === this.selected)
+      return false;
+    this.selected = lesson;
+    this.qualified = false;
+    return true;
+  }
+  /** A Check with no lesson chosen: one miss, and a prompt to pick one. */
+  blank() {
+    if (this.busy || this.finished || this.destroyed || this.selected !== null) return false;
+    this.misses++;
+    this.failures++;
+    return true;
+  }
+  begin(kind: 'test' | 'check'): Trace[] | null {
+    if (this.busy || this.finished || this.destroyed || this.selected === null) return null;
+    const lesson = this.selected,
+      r = lessonRule(lesson);
+    this.run = { kind, lesson };
+    return TRAY4.map((id) => ({ id, actual: predict(r, id), required: requested4(id) }));
+  }
+  complete(): PickResult | null {
+    const run = this.run;
+    if (!run || this.destroyed) return null;
+    this.run = null;
+    const count = lessonScore(run.lesson),
+      miss = lessonMisses(run.lesson)[0],
+      r = lessonRule(run.lesson),
+      first = miss === undefined ? null : { id: miss, actual: predict(r, miss), required: requested4(miss) };
+    if (run.kind === 'test') {
+      this.tested[run.lesson] = count;
+      return { kind: 'test', count, ok: false, first };
+    }
+    const ok = count === BEST;
+    this.qualified = ok;
+    if (!ok) {
+      this.misses++;
+      this.failures++;
+    }
+    return { kind: 'check', count, ok, first };
+  }
+  /** Cancels a trace: its unfinished result and count are discarded. */
+  stop() {
+    this.run = null;
+  }
+  /** Show me: chooses the first best lesson for one hint when that is a useful change; at a best lesson it costs nothing. */
+  help(): 'select' | 'check' | null {
+    if (this.busy || this.finished || this.destroyed) return null;
+    if (this.selected !== null && lessonScore(this.selected) === BEST) return 'check';
+    this.select(firstBest());
+    this.hints++;
+    return 'select';
+  }
+  finish() {
+    if (this.busy || !this.qualified || this.finished || this.destroyed) return null;
+    this.finished = true;
+    return { misses: this.misses, hints: this.hints };
+  }
+  destroy() {
+    this.destroyed = true;
+    this.stop();
+  }
+}
+
+export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 4, max: 4 } };

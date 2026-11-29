@@ -684,7 +684,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Example Express
 
-*school* · [Example Express](games/example-express.md)
+*school–grown-up* · [Example Express](games/example-express.md)
 
 ### Moon Window
 
