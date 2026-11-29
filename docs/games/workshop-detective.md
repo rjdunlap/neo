@@ -18,7 +18,7 @@
 
 **Starts as:** mark two notes about a made-up bench lamp against two records, then try the lever setting that tells them apart.
 
-**Grows into:** One case today (level 1). Later proposals, each needing its own definition: a three-note case, a lever interaction, a scoped-claim step ("in this lamp" against "in every lamp") and a case no test can settle. See [the definition](../definitions/workshop-detective.md).
+**Grows into:** One case today (level 1). Level 2, the three-note case (three levers lifted one at a time, so a dim result rules out one note and leaves two standing), is [defined](../definitions/workshop-detective-2.md) and queued. Later proposals, each needing its own definition: a lever interaction, a scoped-claim step ("in this lamp" against "in every lamp") and a case no test can settle. See [the definition](../definitions/workshop-detective.md).
 
 ## Design notes
 
