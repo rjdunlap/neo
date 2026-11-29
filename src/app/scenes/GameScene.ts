@@ -86,6 +86,7 @@ import { captionPlace, captionShows, type CaptionPlace } from '../../ui/caption-
 import { MovePointer } from '../../ui/move-pointer';
 import { RoundGuide } from '../round-guide';
 import { hasLesson, opensWithLesson, TEACH } from '../lesson';
+import { countGame } from '../../analytics';
 
 /**
  * Hosts one round of a minigame and owns everything around it:
@@ -201,6 +202,8 @@ export class GameScene extends Scene {
   private level = 1;
   private seconds = 0;
   private finished = false;
+  /** Play was pressed and the round started (for the anonymous quit count, `src/analytics.ts`). */
+  private begun = false;
   private gone = false;
   /** Keys and pads: sampled from the start so a press that opened the round is not read again as the round's first move. */
   private keys!: CouchInput;
@@ -440,6 +443,8 @@ export class GameScene extends Scene {
 
   /** Music, the first round, and the grown-up tip for the youngest bands. */
   private begin() {
+    this.begun = true;
+    countGame(this.mod.id, this.level, this.band, 'start');
     music.play(this.mod.music);
     this.game?.start();
     this.startGuide();
@@ -889,6 +894,8 @@ export class GameScene extends Scene {
   }
 
   private leave() {
+    if (this.begun && !this.finished && !this.navigating)
+      countGame(this.mod.id, this.level, this.band, 'quit');
     this.navigateResult(() => {
       void this.backLine()?.();
       this.goHome();
@@ -986,6 +993,7 @@ export class GameScene extends Scene {
   private finish(result: RoundResult) {
     if (this.finished || !this.liveResult() || this.navigating) return;
     this.finished = true;
+    countGame(this.mod.id, this.level, this.band, 'finish');
     this.guide?.hand.stop();
     // A move shown on a quiet board is a hint (at most one a round); the shown first play is not (`round-guide.ts`).
     const hints = result.hints + (this.guide?.when.hints ?? 0);
