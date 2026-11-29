@@ -52,7 +52,9 @@ export const VOICE = {
   'fieldnotes.given': ['The bee visits the sunplate. The butterfly visits the sunplate too.'],
   'fieldnotes.tell': ['Can we tell yet?'],
   'fieldnotes.first': ['First: can we tell yet?'],
-  'fieldnotes.cant': ['Right! Both friends visit flowers. These photos fit both. Find a photo that tells them apart.'],
+  'fieldnotes.cant': [
+    'Right! Both friends visit flowers. These photos fit both. Find a photo that tells them apart.',
+  ],
   'fieldnotes.still': ["Still can't tell. Which photo could tell us?"],
   'fieldnotes.might.bee': ['The bee might have. So might the butterfly. Can we tell yet?'],
   'fieldnotes.might.butterfly': ['The butterfly might have. So might the bee. Can we tell yet?'],

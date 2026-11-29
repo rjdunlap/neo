@@ -39,7 +39,10 @@ function hunting(shots: Shot[]): FieldPlay {
 describe('Field notes: the case', () => {
   it('every photo fits the true idea, and exactly the two close-ups of the friends decide', () => {
     for (const [p, fit] of Object.entries(FIELD_CASE.fits)) expect(fit, p).toContain(FIELD_CASE.truth);
-    expect((Object.keys(FIELD_CASE.fits) as PhotoId[]).filter(informative).sort()).toEqual(['bee', 'butterfly']);
+    expect((Object.keys(FIELD_CASE.fits) as PhotoId[]).filter(informative).sort()).toEqual([
+      'bee',
+      'butterfly',
+    ]);
   });
 
   it('any set holding the bee or butterfly close-up leaves only the butterfly; the others leave both', () => {
@@ -173,7 +176,12 @@ describe('Field notes: help', () => {
       path.push(t);
       expect(act(play, t).kind).not.toBe('miss');
     }
-    expect(path).toEqual([{ claim: 'cant-tell' }, { shot: 'sunplate' }, { shot: 'bee' }, { claim: 'butterfly' }]);
+    expect(path).toEqual([
+      { claim: 'cant-tell' },
+      { shot: 'sunplate' },
+      { shot: 'bee' },
+      { claim: 'butterfly' },
+    ]);
   });
 });
 

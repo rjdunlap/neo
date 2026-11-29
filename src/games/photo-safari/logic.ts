@@ -136,7 +136,12 @@ const PLANS_BY_ID: Record<number, SafariPlan> = {
   [BIG_LEVEL]: BIG_PLAN,
   [MYSTERY_LEVEL]: MYSTERY_PLAN,
   [BEST_LEVEL]: BEST_PLAN,
-  [16]: { mode: 'field', photos: 1, animals: 2, name: 'Field notes: find the photo that tells two ideas apart' },
+  [16]: {
+    mode: 'field',
+    photos: 1,
+    animals: 2,
+    name: 'Field notes: find the photo that tells two ideas apart',
+  },
 };
 export const planFor = (level: number) =>
   PLANS_BY_ID[level] ?? PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];

@@ -2,12 +2,23 @@ import { Circle, Container, Graphics } from 'pixi.js';
 import { Critter, CRITTERS } from '../../art/critter';
 import { swatch } from '../../art/palette';
 import { prop } from '../../art/props';
+import type { BackdropStyle } from '../../art/scenery';
 import { label } from '../../ui/text';
 import type { Sighting } from './logic';
 
 // What both the listing (`index.ts`) and the gameplay (`game.ts`) draw or read, so neither imports the other.
 
 export const SCALE = 0.5;
+
+/** The safari meadow's sky and hills, shared by every level's scene. */
+export const MEADOW_SKY: BackdropStyle = {
+  sky: [0x8fd3f7, 0xe9f7ff],
+  hills: [0xc8ecb0, 0xa6de8e, 0x9edb86],
+  horizon: 0.45,
+  clouds: 3,
+  sun: true,
+  seed: 64,
+};
 
 /** One animal on the safari, doing its thing. */
 export class Actor extends Container {

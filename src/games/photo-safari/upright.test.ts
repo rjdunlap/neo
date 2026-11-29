@@ -96,7 +96,9 @@ describe('Photo Safari field notes, wide', () => {
     ];
     expect(uprightProblems(v, t)).toEqual([]);
     const spots = Object.values(at.spots);
-    for (const a of spots) for (const b of spots) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(160);
+    for (const a of spots)
+      for (const b of spots)
+        if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(160);
   });
 });
 
