@@ -490,7 +490,7 @@ Little Loom1–3 built with bounded cloth Keep in VA2; [build note](../../archiv
 
 | Candidate | Next action | Complete slice / boundary |
 | --- | --- | --- |
-| **Picture Talk** card · family | define and build, plain HTML (VA3) | Three questions for any picture ("What's going on? What do you see that makes you say that? What more can we find?"); accept every answer that points at something |
+| **Picture Talk** card · family | defined 2026-11-29 ([packet](../../definitions/picture-talk.md)); build next, plain HTML (VA3) | Three questions for any picture ("What's going on? What do you see that makes you say that? What more can we find?"); accept every answer that points at something |
 | **Little Loom 4–5** · pre-K–school | define and build after 1–3 (VA4) | *Checks* (weft colors over a striped warp match a sample; wrong-colored row woven, one miss, Undo free); *Diagonal* (three pedals in order make a twill line) |
 | **Little Loom 6–7** · upper school | define after 4–5 (VA5, VA6) | Lift cards on six striped threads with a striped weft weave a motif under the float rule (on solid colors the card is the picture: Picture Bytes' rung); then fixed cards with chosen yarn orders |
 | **Gallery Walk** · K–M · develops the JumpStart seed | define after the art-sample decision (VA7) | The seed's genre rooms first; then tap the evidence for a claim (several accepted); sort original technique pictures where subject and technique disagree; choose works for a show by a criterion. No reproductions; traditions need review |
