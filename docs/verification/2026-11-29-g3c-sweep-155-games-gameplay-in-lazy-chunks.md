@@ -1,5 +1,9 @@
 # 2026-11-29 — G3c sweep: 155 games' gameplay in lazy chunks (PR #2459)
 
-**Changed:** 
-**Ran:** 
-**Not run:** 
+**Changed:** new `scripts/lazy-split.mjs` split 155 games' `index.ts` into listing metadata (`index.ts`), gameplay (`game.ts`, behind `lazyCreate`) and, for 81 of them, what the icon and the round both draw (`common.ts`). It skipped the 48 games any other branch or worktree had touched in the previous day, and `habitat-helpers`, whose top-level `export { … }` it does not read; READY line 970 lists them. Imports of moved names were rewritten (tests to `game.ts`, `sum-crates` to `fruit-sums/common`, `sound-garden/pitch.ts` to `song-maker/common`); two source-reading tests now read `song-maker/common.ts` and `sing-along-barn/game.ts`. Couch play's route loads every couch game's chunk with the scene (`src/couch/load.ts`), replacing the pilot's rule that couch games stay eager. `maximumFileSizeToCacheInBytes` fell from 12 MiB to 4 MiB.
+
+**Sizes (production build, same machine):** the JavaScript `index.html` loads at boot fell from 10,950,512 bytes (pilot entry) to 7,827,513. Rollup now splits boot into about 250 modulepreloaded files instead of one 9.5 MB shared chunk; the largest file is the `registry` chunk at 2,234,898 bytes. 237 `game-*`/`common-*` chunks; every built JavaScript file is in the `sw.js` precache except the online-only `artlab-*` ones.
+
+**Ran:** `npm run typecheck`, `npm run lint`, `npm run format:check`; full `npm test` (628 files: 2 failures, the `lemonade-stand` and `market-stall` sticker-art snapshot pins, which fail the same way on untouched `origin/main` on this Mac, as the pilot entry recorded); `src/games/lazy.test.ts` gains couch games loaded before the scene and no gameplay file importing its listing; `npm run build`; `BROWSER_SUITE=world` and `BROWSER_SUITE=couchgames` (both pass); `npm run test:offline` on the production preview (pass) and a probe that imported all 237 game and common chunks from the precache with the network off (0 failures).
+
+**Not run:** a per-game scripted play of the 155 moved games (the `world` suite launches games through the lazy route, and the unit tests build rounds), the hour-long flow.
