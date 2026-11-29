@@ -1,10 +1,12 @@
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
 
-/** Level 1 only, for the grown-up band (docs/definitions/workshop-detective.md). */
-export const LEVELS: BandLevels = { grownup: { min: 1, max: 1 } };
-export const describeLevel = (_level: number) =>
-  'Two notes, one bench lamp: find the test that tells them apart';
+/** Grown-up only: level 1 (docs/definitions/workshop-detective.md) and level 2, three notes (workshop-detective-2.md). */
+export const LEVELS: BandLevels = { grownup: { min: 1, max: 2 } };
+export const describeLevel = (level: number) =>
+  level >= 2
+    ? 'Three notes, three levers: one test rules a note out, a second tells the last two apart'
+    : 'Two notes, one bench lamp: find the test that tells them apart';
 
 /** The two carved lever pairs. A lamp's P lever is the pair's first, its Q lever the second. */
 export const PAIRS = {

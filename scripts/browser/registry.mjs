@@ -1331,6 +1331,7 @@ export async function runSuite(suite, fixture) {
     tideTablesPlay,
     truthBridgePlay,
     workshopDetectivePlay,
+    workshopDetectiveThreePlay,
     outcropDetectivePlay,
     shadowPlayPlay,
     fenceTheFieldPlay,
@@ -1586,7 +1587,12 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'tideline6') await tideLine6Play();
   if (suite === 'all' || suite === 'tidetables') await tideTablesPlay();
   if (suite === 'all' || suite === 'truthbridge') await truthBridgePlay();
-  if (suite === 'all' || suite === 'workshopdetective') await workshopDetectivePlay();
+  if (suite === 'all' || suite === 'workshopdetective') {
+    // WORKSHOP_LEVELS=2 plays only level 2 (three notes).
+    const levels = (process.env.WORKSHOP_LEVELS ?? '1,2').split(',');
+    if (levels.includes('1')) await workshopDetectivePlay();
+    if (levels.includes('2')) await workshopDetectiveThreePlay();
+  }
   if (suite === 'all' || suite === 'outcropdetective') await outcropDetectivePlay();
   if (suite === 'all' || suite === 'shadowplay') await shadowPlayPlay();
   if (suite === 'all' || suite === 'fencethefield') await fenceTheFieldPlay();

@@ -1,16 +1,17 @@
-import { Container, Graphics, Rectangle, type Text } from 'pixi.js';
+import { Container, Graphics, type Text } from 'pixi.js';
 import { cream, ink, swatch, wood } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { sfx } from '../../audio/sfx';
 import type { LineId } from '../../content/voice-script';
-import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { missOnRequest, hinted, newRequestTally, tally } from '../../progress/coach';
 import { rangeFor } from '../../progress/difficulty';
 import { label } from '../../ui/text';
 import { WigglyIcon } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
-import { benchLayout, type Box } from './layout';
+import { arrow, button, carve, drawLamp, frame, icon, place, type Button } from './art';
+import { benchLayout } from './layout';
+import { Round3 } from './round3';
 import {
   LEVELS,
   LINE,
@@ -43,124 +44,6 @@ import {
 
 /** Every line id the round speaks is in `voice.ts`; `voice.test.ts` checks each one the case can produce. */
 const line = (id: string) => id as LineId;
-
-type Symbol = (typeof PAIRS)[keyof typeof PAIRS][number];
-
-/** A carved lever picture about 40 units across at scale 1, centred on (x, y). */
-function carve(g: Graphics, kind: Symbol, x: number, y: number, s: number) {
-  const c = swatch.brown;
-  if (kind === 'shell') {
-    g.moveTo(x - 18 * s, y + 8 * s)
-      .arc(x, y + 8 * s, 18 * s, Math.PI, 0)
-      .closePath()
-      .fill(swatch.peach.fill)
-      .stroke({ color: c.line, width: 2.5 * s });
-    for (const a of [-0.6, -0.2, 0.2, 0.6])
-      g.moveTo(x, y + 12 * s)
-        .lineTo(x + Math.sin(a) * 16 * s, y + 8 * s - Math.cos(a) * 16 * s)
-        .stroke({ color: c.line, width: 2 * s });
-    g.roundRect(x - 5 * s, y + 8 * s, 10 * s, 7 * s, 2 * s).fill(c.line);
-  } else if (kind === 'feather') {
-    g.ellipse(x, y, 8 * s, 20 * s)
-      .fill(swatch.white.fill)
-      .stroke({ color: c.line, width: 2.5 * s });
-    g.moveTo(x, y + 24 * s)
-      .lineTo(x, y - 18 * s)
-      .stroke({ color: c.line, width: 2 * s });
-    for (const k of [-10, -2, 6]) {
-      g.moveTo(x, y + k * s)
-        .lineTo(x - 7 * s, y + (k - 5) * s)
-        .stroke({ color: c.line, width: 1.5 * s });
-      g.moveTo(x, y + k * s)
-        .lineTo(x + 7 * s, y + (k - 5) * s)
-        .stroke({ color: c.line, width: 1.5 * s });
-    }
-  } else if (kind === 'star') {
-    g.star(x, y, 5, 19 * s, 8 * s)
-      .fill(swatch.yellow.fill)
-      .stroke({ color: c.line, width: 2.5 * s });
-  } else {
-    g.circle(x, y, 17 * s)
-      .fill(swatch.lavender.fill)
-      .stroke({ color: c.line, width: 2.5 * s });
-    g.circle(x + 9 * s, y - 5 * s, 14 * s).fill(swatch.white.light);
-  }
-}
-
-/** A lamp of height about 120 × s, centred on (x, y): bright with rays, dim without, or a question mark before a try. */
-function drawLamp(g: Graphics, x: number, y: number, s: number, shade: number, light: boolean | null) {
-  if (light) {
-    g.circle(x, y + 6 * s, 52 * s).fill({ color: swatch.yellow.light, alpha: 0.9 });
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      g.moveTo(x + Math.cos(a) * 44 * s, y + 6 * s + Math.sin(a) * 44 * s)
-        .lineTo(x + Math.cos(a) * 60 * s, y + 6 * s + Math.sin(a) * 60 * s)
-        .stroke({ color: swatch.yellow.line, width: 5 * s, cap: 'round' });
-    }
-  }
-  const glass = light ? swatch.yellow : swatch.white;
-  g.circle(x, y + 8 * s, 24 * s)
-    .fill(light === false ? swatch.white.light : glass.fill)
-    .stroke({ color: light === false ? swatch.white.line : glass.line, width: 3 * s });
-  // The shade above the glass, in the round's colour.
-  g.poly([x - 38 * s, y - 6 * s, x + 38 * s, y - 6 * s, x + 18 * s, y - 40 * s, x - 18 * s, y - 40 * s])
-    .fill(shade)
-    .stroke({ color: wood.line, width: 3 * s });
-  g.roundRect(x - 22 * s, y + 34 * s, 44 * s, 12 * s, 4 * s).fill(wood.line);
-}
-
-function icon() {
-  const g = new Graphics();
-  g.roundRect(-54, 30, 108, 14, 6).fill(wood.fill);
-  drawLamp(g, 0, -6, 0.7, swatch.teal.fill, true);
-  for (const side of [-1, 1]) {
-    g.moveTo(side * 40, 30)
-      .lineTo(side * 48, 2)
-      .stroke({ color: wood.line, width: 5, cap: 'round' });
-    g.circle(side * 48, 0, 6).fill(swatch.brown.fill);
-  }
-  g.circle(30, -26, 13).stroke({ color: ink, width: 4 });
-  g.moveTo(39, -17).lineTo(50, -6).stroke({ color: ink, width: 5, cap: 'round' });
-  return new Container().addChild(g);
-}
-
-function button(root: Container, run: () => void, size = 26) {
-  const node = new Container();
-  const panel = new Graphics();
-  const text = label('', size);
-  panel.eventMode = text.eventMode = 'none';
-  node.addChild(panel, text);
-  onTap(node, run);
-  root.addChild(node);
-  return { node, panel, text };
-}
-
-type Button = ReturnType<typeof button>;
-
-function place({ node }: Button, { x, y, w, h }: Box) {
-  node.position.set(x, y);
-  node.hitArea = new Rectangle(-w / 2, -h / 2, w, h);
-}
-
-function frame(
-  b: Button,
-  { w, h }: Box,
-  color: { fill: number; line: number; light: number },
-  strong = false,
-) {
-  b.panel
-    .clear()
-    .roundRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, 18)
-    .fill(color.light)
-    .stroke({ color: color.line, width: strong ? 6 : 3 });
-}
-
-/** A small up or down arrow beside a lever picture. */
-function arrow(g: Graphics, x: number, y: number, s: number, up: boolean) {
-  const d = up ? -1 : 1;
-  g.poly([x - 8 * s, y + 2 * d * s, x + 8 * s, y + 2 * d * s, x, y + 12 * d * s]).fill(ink);
-  g.rect(x - 3 * s, Math.min(y - 10 * d * s, y + 2 * d * s), 6 * s, 12 * s).fill(ink);
-}
 
 class Round implements Game {
   private readonly root = new Container();
@@ -661,5 +544,5 @@ export const game: GameModule = {
   sticker: icon,
   upright: true,
   touchDemo: true,
-  create: (ctx) => new Round(ctx),
+  create: (ctx) => (ctx.level >= 2 ? new Round3(ctx) : new Round(ctx)),
 };

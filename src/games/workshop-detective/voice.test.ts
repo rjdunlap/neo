@@ -53,7 +53,10 @@ it('has a spoken line for every verdict, explanation, record and hint, for both 
     'lamp.marks-fit',
   ];
   const want = new Set([...produced(), ...fixed]);
-  const have = Object.keys(VOICE);
+  // Level 2's lines (lamp3., start3) are checked in logic3.test.ts.
+  const have = Object.keys(VOICE).filter(
+    (id) => !id.startsWith('lamp3.') && id !== 'workshop-detective.start3',
+  );
   expect([...want].filter((id) => !have.includes(id))).toEqual([]);
   expect(have.filter((id) => !want.has(id))).toEqual([]);
   // 17 lines a pair and 11 shared, the title and the instruction.
