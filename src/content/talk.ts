@@ -95,6 +95,17 @@ export const TALK_CARDS: Record<string, TalkCard> = {
     source:
       'The three questions are borrowed from Visual Thinking Strategies, a way of talking about pictures in museums (Housen and Yenawine).',
   },
+  'sprout-shuffle': {
+    title: 'Paper sprouts',
+    lines: [
+      'On a big sheet of paper, draw two of the game\'s plants, each with two copy tiles under it, each a spot or a plain circle. Ask {name}: "Which copy could each plant give?"',
+      'Draw a sprout between them with one copy from each plant, then ask: "Could it grow another way?" Draw that one too, and trace with a finger the path each copy took.',
+      'Line the sprouts up and ask: "Is spotted a could-be or an always?" A spotted sprout and a plain one are just different; neither is the better plant.',
+      "The plants and their copies are the game's own made-up ones, so keep the drawings to plants on paper, not to people in the family.",
+    ],
+    source:
+      'Showing which parent each copy came from is borrowed from Build-a-Bird, a paper activity from the Genetic Science Learning Center at the University of Utah.',
+  },
 };
 
 const RIBBON_X = 8;
