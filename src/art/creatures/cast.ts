@@ -532,7 +532,8 @@ export async function loadCast(species: CastId): Promise<ArtSet> {
 }
 
 /**
- * Loads every second-wave species' art at boot (RW14 slice 2), so a location builds its resident without waiting.
+ * Loads every second-wave species' art just after boot (RW14 slice 2; behind "Who's playing?" since G3a), so a location
+ * usually builds its resident without waiting.
  * Never throws: a species whose art failed has none, and its location keeps the land's code-drawn host.
  */
 export async function loadCastArt(): Promise<void> {
