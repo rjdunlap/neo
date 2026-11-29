@@ -124,7 +124,7 @@ New lines in `src/games/photo-safari/voice.ts` under **`fieldnotes.*`**, a prefi
 
 | ID | Line |
 | --- | --- |
-| `fieldnotes.ask` | Look! The longbell made seed pods. Longbell pollen helped. Only one friend went into a longbell today, and in this meadow pollen stays on a friend all day. Was it the bee or the butterfly? |
+| `fieldnotes.ask` | The longbell made seed pods: its pollen helped! Only one friend went into a longbell today, and pollen stays on a friend all day. Was it the bee or the butterfly? (shortened at build to fit the 180-character caption limit) |
 | `fieldnotes.given` | The bee visits the sunplate. The butterfly visits the sunplate too. |
 | `fieldnotes.tell` | Can we tell yet? |
 | `fieldnotes.first` | First: can we tell yet? |

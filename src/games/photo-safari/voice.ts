@@ -47,7 +47,7 @@ export const VOICE = {
   'safari.done': ['What a photo album!', 'Look at all your photos!'],
   // Level 16, Field notes: device speech only (no rendered clips for this prefix).
   'fieldnotes.ask': [
-    'Look! The longbell made seed pods. Longbell pollen helped. Only one friend went into a longbell today, and in this meadow pollen stays on a friend all day. Was it the bee or the butterfly?',
+    'The longbell made seed pods: its pollen helped! Only one friend went into a longbell today, and pollen stays on a friend all day. Was it the bee or the butterfly?',
   ],
   'fieldnotes.given': ['The bee visits the sunplate. The butterfly visits the sunplate too.'],
   'fieldnotes.tell': ['Can we tell yet?'],
