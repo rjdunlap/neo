@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import {
+  LEVELS,
   answerOf,
   applyStep,
   brokenClue,
@@ -1012,7 +1013,7 @@ describe('level 7: case file', () => {
       const s = shapeOf(b);
       const want = wantOf(b);
       b.clues.forEach((c, ci) => {
-        const k = c.kind === 'apart' || c.kind === 'order' || c.kind === 'pair' ? 0 : (c.block ?? 0);
+        const k = 'block' in c ? (c.block ?? 0) : 0;
         if (k === 1) seen1++;
         if (k === 2) seen2++;
         for (const d of decides(s, c)) {
@@ -1345,6 +1346,147 @@ describe('level 8: who came first?', () => {
       expect(makeRound(plan, new Rng(seed))).toEqual(makeRound(plan, new Rng(seed)));
     const t0 = performance.now();
     for (let i = 0; i < 10; i++) makeBoard(plan, new Rng(1000 + i));
+    expect((performance.now() - t0) / 10).toBeLessThan(500);
+  });
+});
+
+describe('level 9: side by side', () => {
+  const plan = planFor(9);
+  const seeds9 = SEEDS.slice(0, 30);
+  const boards = seeds9.map((seed) => makeBoard(plan, new Rng(seed)));
+  const each = (fn: (b: Board, seed: number) => void) => boards.forEach((b, i) => fn(b, seeds9[i]));
+  const marksOf = (b: Board, a: readonly number[], h: readonly number[]) =>
+    solutionMarks({ ...b, solution: [...a], having: [...h] });
+
+  it('the plan is level 8 with next and between in place of the pair; grown-ups reach it', () => {
+    expect(plan.level).toBe(9);
+    expect(PLANS).toHaveLength(9);
+    expect([plan.friends, plan.places, plan.clues, plan.maxClues, plan.hats, plan.case, plan.times]).toEqual([
+      5,
+      5,
+      7,
+      9,
+      'some',
+      true,
+      true,
+    ]);
+    expect([...plan.kinds].sort()).toEqual([
+      'between',
+      'direct',
+      'either',
+      'neither',
+      'next',
+      'not',
+      'order',
+    ]);
+    expect(LEVELS.grownup).toEqual({ min: 7, max: 9 });
+    for (const p of PLANS.filter((x) => x.level < 9)) {
+      expect(p.kinds).not.toContain('next');
+      expect(p.kinds).not.toContain('between');
+    }
+  });
+
+  it('one solution; true clues; rule solver finishes; no spare clue; 7-9 clues with a next and a between', () => {
+    each((b) => {
+      const s = shapeOf(b);
+      expect(s).toEqual({ rows: 5, cols: 5, blocks: 3 });
+      expect(b.items).toEqual(TIMES);
+      expect(countSolutions(s, b.clues, 3)).toBe(1);
+      expect(b.clues.every((c) => holds(c, b.solution, b.having))).toBe(true);
+      expect(solveSteps(s, b.clues).done).toBe(true);
+      b.clues.forEach((_, i) =>
+        expect(
+          solveSteps(
+            s,
+            b.clues.filter((__, j) => j !== i),
+          ).done,
+        ).toBe(false),
+      );
+      expect(b.clues.length).toBeGreaterThanOrEqual(7);
+      expect(b.clues.length).toBeLessThanOrEqual(9);
+      expect(b.clues.some((c) => c.kind === 'next')).toBe(true);
+      expect(b.clues.some((c) => c.kind === 'between')).toBe(true);
+      expect(b.clues.some(hatted)).toBe(true);
+    });
+    for (const b of boards.slice(0, 3))
+      expect(solutions(shapeOf(b), b.clues)).toEqual([[...b.solution, ...b.having!]]);
+  });
+
+  it('a next clue names two friends one time apart; a between clue has its friend strictly inside', () => {
+    each((b) => {
+      const h = b.having!;
+      for (const c of b.clues) {
+        if (c.kind === 'next') {
+          expect(c.friend).not.toBe(c.other);
+          expect(Math.abs(h[c.friend] - h[c.other])).toBe(1);
+        }
+        if (c.kind === 'between') {
+          expect(new Set([c.friend, c.a, c.b]).size).toBe(3);
+          expect(Math.min(h[c.a], h[c.b])).toBeLessThan(h[c.friend]);
+          expect(Math.max(h[c.a], h[c.b])).toBeGreaterThan(h[c.friend]);
+        }
+      }
+    });
+  });
+
+  it('decides is exactly what each new clue forces alone on an empty grid', () => {
+    const b = boards[0];
+    const s = shapeOf(b);
+    const clues: Clue[] = [
+      ...b.clues,
+      { kind: 'next', friend: 0, other: 1 },
+      { kind: 'between', friend: 2, a: 3, b: 4 },
+    ];
+    for (const c of clues) {
+      const all = solutions(s, [c]).map((x) => marksOf(b, x.slice(0, 5), x.slice(5)));
+      const forced = all[0].flatMap((m, i) => (all.every((y) => y[i] === m) ? [{ square: i, mark: m }] : []));
+      const key = (d: { square: number; mark: Mark }) => `${d.square}:${d.mark}`;
+      expect(decides(s, c).map(key).sort()).toEqual(forced.map(key).sort());
+    }
+  });
+
+  it('every rule-solver step agrees with the answer; next and between steps appear; Help finishes from any marks', () => {
+    let next = 0,
+      between = 0;
+    each((b, seed) => {
+      const s = shapeOf(b);
+      const want = solutionMarks(b);
+      want.forEach((m, i) => expect(contradicts(b, i, m)).toEqual([]));
+      const { steps } = solveSteps(s, b.clues);
+      for (const st of steps) expect(st.mark).toBe(want[st.square]);
+      if (steps.some((st) => st.why === 'next')) next++;
+      if (steps.some((st) => st.why === 'between')) between++;
+      const rng = new Rng(seed + 9);
+      const scramble = (): Mark[] =>
+        want.map((w) =>
+          rng.next() < 0.5
+            ? EMPTY
+            : rng.next() < 0.6
+              ? w
+              : ([EMPTY, FILLED, CROSSED] as Mark[])[rng.int(0, 2)],
+        );
+      for (const start of [emptyMarks(s), scramble()]) {
+        let marks: Mark[] = start;
+        let n = 0;
+        while (!solved(b, marks)) {
+          const st = nextStep(b, marks);
+          expect(st).not.toBeNull();
+          if (!st) break;
+          expect(st.mark).toBe(want[st.square]);
+          marks = applyStep(b, marks, st);
+          expect(++n).toBeLessThanOrEqual(sizeOf(s));
+        }
+      }
+    });
+    expect(next).toBeGreaterThan(0);
+    expect(between).toBeGreaterThan(0);
+  });
+
+  it('same seed, same puzzle; a board takes well under a second', () => {
+    for (const seed of seeds9.slice(0, 5))
+      expect(makeRound(plan, new Rng(seed))).toEqual(makeRound(plan, new Rng(seed)));
+    const t0 = performance.now();
+    for (let i = 0; i < 10; i++) makeBoard(plan, new Rng(2000 + i));
     expect((performance.now() - t0) / 10).toBeLessThan(500);
   });
 });

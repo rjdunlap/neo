@@ -195,3 +195,89 @@ export function ribbonPicture(): Container {
 }
 
 export const stickerArt = (_seed: number) => stickerize(ribbonPicture(), 90);
+
+/** Level 4's right-pulse toggles: a teal pill with the pulse's size (small or tall) or its way (up or down). */
+export function meetToggleArt(
+  kind: 'size' | 'way',
+  size: PulseSize,
+  up: boolean,
+  w: number,
+  h: number,
+): Container {
+  const c = new Container();
+  c.addChild(finish({ w, h, corner: 28 }, kind === 'size' ? swatch.teal : swatch.purple));
+  const pic = pulseIcon(kind === 'size' ? size : 'tall');
+  if (kind === 'way' && !up) pic.scale.y = -1;
+  pic.y = kind === 'way' && !up ? -4 : 0;
+  c.addChild(pic);
+  return c;
+}
+
+/** A hump on a mini ribbon, `amp` tall (negative is down), centred at `cx` on the line at `y`. */
+function miniHump(g: Graphics, cx: number, y: number, amp: number, half: number, color: number) {
+  g.moveTo(cx - half, y);
+  for (let i = 0; i <= 12; i++)
+    g.lineTo(cx - half + (2 * half * i) / 12, y - amp * 0.5 * (1 - Math.cos((2 * Math.PI * i) / 12)));
+  g.stroke({ width: 6, color, cap: 'round', join: 'round' });
+}
+
+function miniArrow(g: Graphics, x: number, y: number, right: boolean, color: number) {
+  const d = right ? 1 : -1;
+  g.moveTo(x - 10 * d, y)
+    .lineTo(x + 8 * d, y)
+    .stroke({ width: 4, color, cap: 'round' });
+  g.poly([x + 14 * d, y, x + 4 * d, y - 7, x + 4 * d, y + 7]).fill(color);
+}
+
+/**
+ * A level-4 claim card: the two pulses before they meet (top, the tall one left heading right, the small one right
+ * heading left) and after (bottom): `through` swaps their sides and keeps their headings; `bounce` keeps their sides and
+ * turns them round; `vanish` leaves the ribbon flat.
+ */
+export function meetCardArt(
+  id: 'through' | 'bounce' | 'vanish',
+  w: number,
+  h: number,
+  selected: boolean,
+): Container {
+  const c = new Container();
+  const g = new Graphics();
+  g.roundRect(-w / 2, -h / 2, w, h, 22)
+    .fill(cream)
+    .stroke({ width: selected ? 8 : 4, color: selected ? swatch.blue.line : swatch.brown.light });
+  const left = -w / 2 + 20,
+    right = w / 2 - 20,
+    yTop = -h / 2 + 46,
+    yBot = h / 2 - 16;
+  const tall = swatch.orange.line,
+    small = swatch.teal.line;
+  for (const y of [yTop, yBot])
+    g.moveTo(left, y).lineTo(right, y).stroke({ width: 3, color: swatch.brown.light, cap: 'round' });
+  const lx = left + 34,
+    rx = right - 34;
+  miniHump(g, lx, yTop, 30, 24, tall);
+  miniHump(g, rx, yTop, 14, 24, small);
+  miniArrow(g, lx + 40, yTop - 10, true, tall);
+  miniArrow(g, rx - 40, yTop - 10, false, small);
+  if (id === 'through') {
+    miniHump(g, rx, yBot, 30, 24, tall);
+    miniHump(g, lx, yBot, 14, 24, small);
+    miniArrow(g, rx + 4, yBot - 38, true, tall);
+    miniArrow(g, lx - 4, yBot - 22, false, small);
+  } else if (id === 'bounce') {
+    miniHump(g, lx, yBot, 30, 24, tall);
+    miniHump(g, rx, yBot, 14, 24, small);
+    miniArrow(g, lx - 4, yBot - 38, false, tall);
+    miniArrow(g, rx + 4, yBot - 22, true, small);
+  } else {
+    // Nothing left: a puff where they met.
+    for (const [dx, dy, r] of [
+      [-10, -14, 6],
+      [6, -20, 5],
+      [14, -10, 4],
+    ] as const)
+      g.circle(dx, yBot + dy, r).stroke({ width: 3, color: swatch.brown.light });
+  }
+  c.addChild(g);
+  return c;
+}

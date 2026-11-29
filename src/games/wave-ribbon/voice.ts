@@ -13,4 +13,20 @@ export const VOICE = {
   'wave-ribbon.wrong-sideways': ['The bead goes up and down in place. Only the wave travels.'],
   'wave-ribbon.equal-arrival': ['Look at the time marks. Both pulses reach the flag at the same mark.'],
   'wave-ribbon.ready-done': ['You got it! Tap the tick when you are done.'],
+  // Level 4 (grown-up), two pulses meet: its own prefix, device speech until the clips are rendered.
+  'ribbonmeet.instruct': [
+    'Set the right pulse, send both and watch them meet. Then pick what happens after they meet.',
+  ],
+  'ribbonmeet.send-first': ['Tap Send and watch the two pulses meet.'],
+  'ribbonmeet.look-alike': [
+    'Two tall pulses look the same passing or bouncing. Make the right one small, or turn it upside down.',
+  ],
+  'ribbonmeet.watch-through': ['Send them and watch until both reach the far ends.'],
+  'ribbonmeet.wrong-bounce': ['Watch which side the tall pulse ends on. It carries on through.'],
+  'ribbonmeet.wrong-vanish': [
+    'Watch after they meet. Even when the ribbon goes flat for a moment, both pulses come out the other side.',
+  ],
+  'ribbonmeet.right': ['Yes: they add while they overlap, then each carries on as before. Tap the tick.'],
+  'ribbonmeet.help-run': ['A tall pulse up and a tall pulse down. Watch the middle, then watch both ends.'],
+  'ribbonmeet.help-pick': ['This picture matches: each pulse carries on through the other.'],
 } satisfies Record<string, string[]>;

@@ -2,6 +2,86 @@ import assert from 'node:assert/strict';
 
 export function createSuite({ page, launch, finished, screenshot }) {
   async function waveRibbonPlay() {
+    // WAVE_LEVELS=4 plays only level 4 (grown-up, two pulses meet).
+    const levels = (process.env.WAVE_LEVELS ?? '1,2,3,4').split(',');
+    if (levels.some((l) => l !== '4')) await waveRibbonEarly();
+    if (levels.includes('4')) await waveRibbonMeet();
+  }
+
+  async function waveRibbonMeet() {
+    const score = () =>
+      page.evaluate(() => {
+        const r = kit.store.stats('wave-ribbon').history.at(-1);
+        return [r.misses, r.hints, r.level];
+      });
+    const settle = () => page.waitForTimeout(250);
+    const tap = (expr) =>
+      page.evaluate((e) => kit.tapOn(new Function('g', `return ${e}`)(neo.scene.game)), expr);
+    const game = () =>
+      page.evaluate(() => ({
+        ...neo.scene.game.seen,
+        misses: neo.scene.game.misses,
+        hints: neo.scene.game.hints,
+        playing: neo.scene.game.playing,
+        pulse: { ...neo.scene.game.pulse },
+        checked: neo.scene.game.checked,
+      }));
+    // Headless runs slowly: wait on the scene's own clock.
+    const runThrough = () =>
+      page.waitForFunction(() => !neo.scene.game.playing && neo.scene.game.t >= 2.9, null, {
+        timeout: 60000,
+      });
+    await page.evaluate(() => {
+      kit.store.data.settings.howToCards = false;
+    });
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.waitForTimeout(600);
+    await launch('wave-ribbon', 4, 'Alex', 'grownup');
+    await page.waitForFunction(() => neo.scene.game?.claims?.length === 3);
+    // Two tall up pulses: the run is free and does not unlock the cards; an early Check is free.
+    await tap('g.sendButton');
+    await runThrough();
+    await tap('g.checkButton');
+    await settle();
+    let s = await game();
+    assert.deepEqual(
+      [s.apart, s.misses],
+      [false, 0],
+      'two tall up pulses tell nothing apart, and that is free',
+    );
+    // Make the right pulse small and up: they pass through, the cards unlock.
+    await tap('g.sizeButton');
+    await tap('g.sendButton');
+    await page
+      .waitForFunction(() => neo.scene.game.t >= 1.6 && neo.scene.game.t < 1.9, null, { timeout: 60000 })
+      .catch(() => {});
+    await screenshot('wave-ribbon-meet-overlap');
+    await runThrough();
+    s = await game();
+    assert.equal(s.apart, true, 'a small pulse against the tall one tells passing from bouncing');
+    const idx = await page.evaluate(() => Object.fromEntries(neo.scene.game.claims.map((c, i) => [c, i])));
+    // Bounce: one miss, not two for the same choice; the run plays again.
+    await tap(`g.cardNodes[${idx.bounce}]`);
+    await tap('g.checkButton');
+    await settle();
+    await tap('g.checkButton');
+    await settle();
+    s = await game();
+    assert.equal(s.misses, 1, 'the same wrong picture counts once');
+    await tap('g.helpButton');
+    await settle();
+    assert.equal((await game()).hints, 1, 'Help once is one hint');
+    await tap(`g.cardNodes[${idx.through}]`);
+    await tap('g.checkButton');
+    await settle();
+    assert.equal((await game()).checked, true, 'passing through is the right picture');
+    await screenshot('wave-ribbon-meet-portrait');
+    await tap('g.doneButton');
+    await finished('wave-ribbon');
+    assert.deepEqual(await score(), [1, 1, 4], 'level 4 saved 1 miss, 1 hint');
+  }
+
+  async function waveRibbonEarly() {
     const score = () =>
       page.evaluate(() => {
         const r = kit.store.stats('wave-ribbon').history.at(-1);

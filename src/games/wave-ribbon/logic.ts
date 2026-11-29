@@ -88,10 +88,12 @@ export const PLANS: readonly LevelPlan[] = [
   { level: 3, name: 'Same speed, bigger wave', presets: ['small', 'tall'], check: true, twoLane: true },
 ];
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 3, max: 3 } };
+/** Level 4 (grown-up only, two pulses meet) has its own scene and rules: ./meet.ts and ./logic4.ts. */
+export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 3, max: 4 } };
 
 export const planFor = (level: number) => PLANS[Math.max(0, Math.min(PLANS.length - 1, level - 1))];
-export const describeLevel = (level: number) => planFor(level).name;
+export const describeLevel = (level: number) =>
+  level >= 4 ? 'Two pulses meet: what happens after they cross?' : planFor(level).name;
 
 export type RibbonColor = 'orange' | 'pink' | 'purple';
 export type BeadColor = 'blue' | 'green' | 'teal';

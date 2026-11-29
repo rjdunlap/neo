@@ -100,6 +100,12 @@ export const VOICE = {
   'lg.case.after1': ['{later} came right after {friend}.'],
   'lg.case.after2': ['{later} came two steps after {friend}.'],
   'lg.case.pair': ['Of {friend} and the friend at the {place}, one came {when} and one {or}.'],
+  // Level 9 (grown-up), side by side: its own prefix, device speech until the clips are rendered.
+  'lgnine.intro': [
+    'Some clues say who came right after each other, or between two friends. Mark the grid until one answer is left, then name who has the basket.',
+  ],
+  'lgnine.next': ['{friend} and {other} came one right after the other.'],
+  'lgnine.between': ['{friend} came between {a} and {b}.'],
   'lg.link.time': ['Look across the grids: where this friend was and when they came decide this square.'],
   'lg.last.time': ['Only one place is left for whoever came {when}.'],
   'lg.last.timeplace': ['Only one time is left for the {place}.'],
