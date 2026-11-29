@@ -44,6 +44,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | --- | --- |
 | [`rework/`](rework/README.md) | The creature-world target, its work items (RW10 packet: [collection book](rework/COLLECTION-BOOK.md); RW11 packet: [forms and talents](rework/FORMS-AND-TALENTS.md)) and the concept art (proposed until delivered) |
 | [`definitions/`](definitions/) | One buildable definition per game or feature; read only the section for the level being built |
+| [Find a game](definitions/find-a-game.md) | Discovery D9: the favorites and recent-games shelf is already the Arcade's Favourites and Played before; D9b adds Find, a name search for the reading bands |
 | [One whole, many ways](definitions/one-whole-many-ways.md) | Fractions R8, grown-ups’ plain-HTML discussion card under At home → Something to talk about: two equal-length ribbon diagrams (`1/2` and `2/4`) and three open questions on equivalent parts and changing the whole; school profile after `ribbon-workshop` |
 | [Critter Crossing: Be the gate](definitions/critter-crossing-be-the-gate.md) | Critter Crossing level 9: pick one of four pictured rules and act as the gatekeeper (`Cross` or `Wait`), swapping seats in round 2 with **Two of us** or letting the pet deduce your rule in **Just me**; school |
 | [Pet lessons](definitions/pet-lessons.md) | The pet teaches a level's new idea on the real board (watch, together, her turn) and shows why after a miss; Duck Pond level 8 first |
