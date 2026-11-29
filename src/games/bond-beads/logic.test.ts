@@ -57,6 +57,10 @@ import {
   NAMED_SHAPES,
   OXYGEN,
   REARRANGEMENTS,
+  GROWN_REARRANGEMENTS,
+  HOOH,
+  LEVELS,
+  linkSignature,
   WATER,
   enumerateBuilds,
   linkCount,
@@ -301,9 +305,9 @@ describe('roundFor', () => {
   });
 
   it('is the same for the same seed, and every level in the plans produces a round', () => {
-    for (const lv of [1, 2, 3, 4, 5, 6, 7])
+    for (const lv of [1, 2, 3, 4, 5, 6, 7, 8])
       expect(roundFor(lv, new Rng(42)), `level ${lv}`).toEqual(roundFor(lv, new Rng(42)));
-    expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     for (const p of PLANS) expect(roundFor(p.level, new Rng(5)), `level ${p.level}`).toHaveLength(p.rounds);
   });
 });
@@ -893,7 +897,7 @@ describe('levels 5-6: named shapes and double holds', () => {
       }
     }
     expect([...orders].sort()).toEqual(['water,ammonia,methane', 'water,methane,ammonia']);
-    expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   });
 
   const steps = [...roundFor(5, new Rng(1)), ...roundFor(6, new Rng(1))];
@@ -1122,5 +1126,52 @@ describe('level 7: the same atoms, rearranged', () => {
     expect(namesOf(REARRANGEMENTS[0].to)).toEqual(['water', 'water']);
     expect(namesOf(REARRANGEMENTS[1].to)).toEqual(['hydrogen', 'hydrogen', 'oxygen']);
     expect(namesOf(REARRANGEMENTS[0].from)).toEqual(['hydrogen', 'hydrogen', 'oxygen']);
+  });
+});
+
+describe('level 8 (grown-up): bigger rearrangements', () => {
+  const stepsFor = (seed: number) => roundFor(8, new Rng(seed));
+
+  it('is the grown-up band: methane burning first, then two H–O–O–H splitting', () => {
+    expect(LEVELS.grownup).toEqual({ min: 8, max: 8 });
+    expect(GROWN_REARRANGEMENTS.map((p) => p.id)).toEqual(['burn-methane', 'split-hooh']);
+    expect(NAMED.has(shapeKey(HOOH))).toBe(false);
+    for (const seed of SEEDS.slice(0, 20)) {
+      const r = stepsFor(seed);
+      expect(r.map((st) => st.kinds.length)).toEqual([9, 8]);
+      r.forEach((st, i) => {
+        const p = GROWN_REARRANGEMENTS[i];
+        expect(st.doubles).toBe(true);
+        expect(st.requests).toEqual([p.to]);
+        expect(buildKey(st.kinds, st.opening)).toBe(requestKey(p.from));
+        // Nothing added, nothing lost: the same beads on both sides.
+        expect(st.kinds.slice().sort()).toEqual(joinShapes(p.to).kinds.slice().sort());
+      });
+    }
+  });
+
+  it('every step is solvable, and the ghost finger’s moves reach the card from the opening', () => {
+    for (const seed of SEEDS.slice(0, 10))
+      for (const st of stepsFor(seed)) {
+        const b = new Bench(st.kinds, st.requests, st.opening, st.doubles);
+        expect(b.solutions.length).toBeGreaterThan(0);
+        expect(b.done).toBe(false);
+        for (let guard = 0; guard < 40 && !b.done; guard++) {
+          const m = nextMove(b);
+          expect(m).not.toBeNull();
+          if (m && 'make' in m) expect(b.link(m.make[0], m.make[1])).toBe(true);
+          else if (m && 'cut' in m) expect(b.unlink(m.cut[0], m.cut[1])).toBe(true);
+        }
+        expect(b.done).toBe(true);
+      }
+  });
+
+  it('checks a build’s links by bead kinds before its shape, which never turns a right build away', () => {
+    const st = stepsFor(3)[0];
+    const b = new Bench(st.kinds, st.requests, st.opening, st.doubles);
+    for (const sol of b.solutions)
+      expect(linkSignature(b.kinds, sol)).toBe(
+        linkSignature(joinShapes(st.requests![0]).kinds, joinShapes(st.requests![0]).links),
+      );
   });
 });

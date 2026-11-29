@@ -2,13 +2,14 @@
 
 <!-- generated: from src/games/bond-beads; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `bond-beads` · **Land:** Tinker Lab · **Ages:** school · **Challenge:** space · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `bond-beads` · **Land:** Tinker Lab · **Ages:** school–grown-up · **Challenge:** space · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** composition, conservation, rearrangement, spatial
 
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–7 |
+| grown-up | 8 |
 
 | Level | Plays like |
 | --- | --- |
@@ -19,12 +20,13 @@
 | 5 | Build named shapes: water, ammonia, methane (N joins) |
 | 6 | Double holds: oxygen and carbon dioxide |
 | 7 | Rearrange hydrogen and oxygen into water, and back |
+| 8 | Bigger rearrangements: methane and oxygen into carbon dioxide and water; H–O–O–H into water and oxygen |
 
 <!-- end generated -->
 
 **Starts as:** drag one bead onto another to link hands, tap a link to break it, and hold every hand (any shape) with Undo and Start again
 
-**Grows into:** level 1 three small trays to hold in one piece, ending itself when every hand is held (no misses, no hints; a stuck tray pulses a link to break); level 2 copy a pictured shape (a chain, cross, chain or loop) and Check, a wrong Check missing only if the build changed, two misses glowing the bead or link to change (one hint per card) and a further wrong Check ending in a supported finish; a tally strip shows what the beads are; level 3 two built shapes opened and the tray emptied into the two pictured (Start again returns to the opening shapes); level 4 one set of 6–7 beads built into either of two pictured shapes, then rearranged into the other (either order, the made shape fading on the card); level 5 named shapes with an N bead (water, ammonia, methane); level 6 double holds (oxygen, carbon dioxide, hydrogen and oxygen); level 7 two puzzles, hydrogen, hydrogen and oxygen rearranged into two waters and back, nothing added and nothing lost; before/now tally at levels 2–7; levels 1–4 name no substance, 5–7 only a short checked list; in Tinker Lab
+**Grows into:** level 1 three small trays to hold in one piece, ending itself when every hand is held (no misses, no hints; a stuck tray pulses a link to break); level 2 copy a pictured shape (a chain, cross, chain or loop) and Check, a wrong Check missing only if the build changed, two misses glowing the bead or link to change (one hint per card) and a further wrong Check ending in a supported finish; a tally strip shows what the beads are; level 3 two built shapes opened and the tray emptied into the two pictured (Start again returns to the opening shapes); level 4 one set of 6–7 beads built into either of two pictured shapes, then rearranged into the other (either order, the made shape fading on the card); level 5 named shapes with an N bead (water, ammonia, methane); level 6 double holds (oxygen, carbon dioxide, hydrogen and oxygen); level 7 two puzzles, hydrogen, hydrogen and oxygen rearranged into two waters and back, nothing added and nothing lost; grown-ups (level 8, [definition](../definitions/bond-beads.md#level-8-built-for-grown-ups-2026-11-29)) rearrange methane and two oxygens into carbon dioxide and two waters (nine beads), then two H–O–O–H into two waters and an oxygen; before/now tally at levels 2–7; levels 1–4 name no substance, 5–7 only a short checked list; in Tinker Lab
 
 ## Design notes
 
