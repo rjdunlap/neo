@@ -20,7 +20,7 @@
 
 **Starts as:** swap four rock-event cards until the story builds the same made-up cliff, then say whether the rocks tell that order for sure.
 
-**Grows into:** Level 2 hides one contact under sand: two stories fit, so the honest answer is *not enough to tell*, and she picks the one look that decides. Later proposals, each needing its own definition: a second dark rock, a wavy erosion surface, a fault, two hidden contacts, or a case no look can decide. See [the definition](../definitions/outcrop-detective.md).
+**Grows into:** Level 2 hides one contact under sand: two stories fit, so the honest answer is *not enough to tell*, and she picks the one look that decides. Level 3, *Which rock came first?*, is [defined](../definitions/outcrop-detective.md#level-3-which-rock-came-first) but not built: for grown-ups, a second rock and a five-card ribbon, with sand over the place where the two rocks cross, so only the look at the crossing tells which pushed in first. Later proposals, each needing its own definition: a wavy erosion surface, a fault, two hidden contacts, or a case no look can decide. See [the definition](../definitions/outcrop-detective.md).
 
 ## Design notes
 
