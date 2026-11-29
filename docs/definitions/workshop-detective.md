@@ -1,6 +1,6 @@
 # Workshop Detective, one case (definition)
 
-**Built:** level 1 (PR #2065); a later case needs its own definition (see “Build batch”, later proposals).
+**Built:** level 1 (PR #2065); a later case needs its own definition (see “Build batch”, later proposals). **Level 2**, the three-note case, is [defined](workshop-detective-2.md) (2026-11-28, docs only).
 
 Documentation packet, 2026-11-23, branch `claude/define-workshop-detective`, [PR #2060](https://github.com/rjdunlap/neo/pull/2060). Inquiry slice Q6 from the [study](../deep-dives/subjects/inquiry.md#build-slices-in-order), under its decision 3 (a labelled invented mechanism with its own `grownup` entry for 13+). Game `workshop-detective`. **Docs only** packet; the build batch below is built.
 
@@ -148,7 +148,7 @@ A miss or a hint plays its lines in sequence (for example the record's setup, it
 
    **Browser and build:** one filtered `workshopdetective` play at 390 × 625 with captions, reaching Lantern Lake through the normal grown-up route and its page. Check once with one note ruled out (one miss), follow Help, pass the opening Check, try a repeat of an opening setup (no miss, no new card), try a separating setup, Check with both fit (a second miss and the assisted hint), then mark correctly, rotate, and finish with one sticker. Take one upright screenshot of the bench with three record cards, run `fingerdemo` at level 1, and build with the generated voice assets.
 
-Later proposals, not in this batch: a three-note case (where one test can rule out one note but not decide between the other two); a case with an interaction between the levers, checked against Sorting Machine first; a scoped-claim step ("in this lamp" against "in every lamp"); a case where no available test separates the notes, so "we cannot tell" is the final answer. Each needs its own definition.
+Later proposals, not in this batch: a three-note case (where one test can rule out one note but not decide between the other two; now [level 2's definition](workshop-detective-2.md)); a case with an interaction between the levers, checked against Sorting Machine first; a scoped-claim step ("in this lamp" against "in every lamp"); a case where no available test separates the notes, so "we cannot tell" is the final answer. Each needs its own definition.
 
 ## Source check
 
