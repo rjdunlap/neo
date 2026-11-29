@@ -462,6 +462,27 @@ describe('migrate', () => {
     expect(save.room.items).toHaveLength(ROOM_ITEMS.length);
   });
 
+  it("keeps a grown-up's Words that matter bounded and repaired, and through a backup's round trip", () => {
+    expect(defaults().myWords).toEqual([]);
+    expect(migrate({}).myWords).toEqual([]);
+    expect(migrate({ myWords: 'Mum' }).myWords).toEqual([]);
+    expect(migrate({ myWords: [1, null, 'mum', 'MUM', 'Zoë', 'Grandmother', '!!'] }).myWords).toEqual([
+      'Mum',
+      'Zoe',
+      'Grandmot',
+    ]);
+    const long = migrate({
+      myWords: Array.from(
+        { length: 40 },
+        (_, i) => 'w' + 'abcdefghijklmnopqrstuvwxyzabcdefghijklmn'[i].repeat((i % 3) + 1),
+      ),
+    });
+    expect(long.myWords.length).toBeLessThanOrEqual(10);
+    const kept = migrate({ profile: { name: 'Mia', band: 'school' }, myWords: ['Nana', 'Biscuit'] });
+    expect(migrate(JSON.parse(JSON.stringify(kept)))).toEqual(kept);
+    expect(kept.myWords).toEqual(['Nana', 'Biscuit']);
+  });
+
   it('starts with no hearts, and repairs a damaged favorites list without touching anything else', () => {
     expect(defaults().favorites).toEqual([]);
     expect(migrate({}).favorites).toEqual([]);

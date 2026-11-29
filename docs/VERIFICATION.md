@@ -102,7 +102,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `grovecutlines` | 2026-11-13 · [photo-safari level 13, One big friend at lap](verification/2026-11-13-photo-safari-level-13-one-big-friend-at-lap.md) | Photo Safari 13 (`GROVE_ONLY=safaribig`) |
 | `grovecutlines20` | 2026-11-12 · [U7d fix batch 20: photo-safari, clap-syllables and rhyme-time never hold a tap on a cut line](verification/2026-11-12-u7d-fix-batch-20-photo-safari-clap-syllables-and-rhyme-time.md) | Clap the Syllables 1, Rhyme Time 5 and Photo Safari 2 |
 | `grovecutlines22` | 2026-11-12 · [U7d fix batch 22: read-do, not-always and story-weaver never hold a tap on a cut line](verification/2026-11-12-u7d-fix-batch-22-read-do-not-always-and-story-weaver-never.md) | — |
-| `grownups` | 2026-11-18 · [Grown-ups page conversation cards](verification/2026-11-18-grown-ups-page-conversation-cards.md) | `talkcards` case on root |
+| `grownups` | 2026-11-28 · [Letter Trails level 18, Words that matter](verification/2026-11-28-letter-trails-level-18-words-that-matter.md) | `talkcards` case on root; the Words that matter box |
 | `habitat` | 2026-11-03 · [Habitat Helpers level 7 Something changed (habitat-helpers batch 2)](archive/VERIFICATION-2026-11-03.md#2026-11-03--habitat-helpers-level-7-something-changed-habitat-helpers-batch-2) | `HABITAT_LEVELS=7` |
 | `harbororders` | 2026-11-23 · [Harbor Orders levels 3–4](verification/2026-11-23-harbor-orders-levels-3-4.md) | — |
 | `hatband` | 2026-11-11 · [Pok Pok P3a, the tap-then-place engine path, Hat Band moved onto it](archive/VERIFICATION-2026-11-11.md#2026-11-11--pok-pok-p3a-the-tap-then-place-engine-path-hat-band-moved-onto-it) | `HAT_LEVELS=1,3` |
@@ -124,7 +124,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `lens` | 2026-11-17 · [Puddle Lens plays upright on a phone](verification/2026-11-17-puddle-lens-plays-upright-on-a-phone.md) | `LENS_LEVELS=upright` |
 | `letters` | 2026-11-24 · [Letter Trails level 13 Down, up and over](verification/2026-11-24-letter-trails-level-13-down-up-and-over.md) | — |
 | `letters10` | 2026-11-27 · [Letter Trails level 15 Big and little](verification/2026-11-27-letter-trails-level-15-big-and-little.md) | Level 15 k and y on a phone viewport; stroke forms unchecked against HWT |
-| `letters16` | 2026-11-28 · [Letter Trails levels 16 and 17](verification/2026-11-28-letter-trails-levels-16-and-17.md) | Level 16 with a wander and level 17 as Zoë-Rose on a phone viewport |
+| `letters16` | 2026-11-28 · [Letter Trails level 18, Words that matter](verification/2026-11-28-letter-trails-level-18-words-that-matter.md) | Level 16 with a wander, level 17 as Zoë-Rose and level 18 with a grown-up's word on a phone viewport |
 | `liftit` | 2026-11-20 · [Lift It level 10, One big pull (toddler entry)](verification/2026-11-20-lift-it-level-10-one-big-pull-toddler-entry.md) | `FROM_LEVEL=10` |
 | `littleloom` | 2026-11-24 · [Little Loom levels 4–5 (PR #2146)](verification/2026-11-24-little-loom-levels-4-5.md) | Levels 4–5: wrong row, Undo, hint, float slip, portrait |
 | `livekeys` | 2026-10-15 · [Lands stage C1b group 3, three games switch live](archive/VERIFICATION-2026-10-15.md#2026-10-15--lands-stage-c1b-group-3-three-games-switch-live) | `LIVE_ONLY=bouncy-launch,ferry-jam,penguin-slide` |
