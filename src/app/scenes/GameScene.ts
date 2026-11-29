@@ -48,7 +48,8 @@ import { RESULT_NAMES } from '../../content/button-names';
 import { textBoost, type View } from '../../engine/view';
 import { pauseLabels, type PauseAction } from '../pause';
 import { tipFor, type Game, type GameContext, type GameModule, type RoundResult } from '../../games/types';
-import type { Band } from '../../progress/bands';
+import { playBand, type Band } from '../../progress/bands';
+import { keepMoving, type KeepMovingCase } from '../../content/keep-moving';
 import { nextLevelOffer, stepLevel } from '../../progress/difficulty';
 import { store } from '../../progress/store';
 import { RoundButton } from '../../ui/buttons';
@@ -153,6 +154,18 @@ export class GameScene extends Scene {
   } | null = null;
   /** The Little surprises round this scene plays, claimed as it is built; a game opened any other way is never in a mix. */
   readonly mixRound: MixRound | undefined = mixMemory.claim(store.data);
+  /** Keep moving (D6): Pause on a mix's result, shown while the grown-up's switch is on and this mix is not paused. */
+  private mixPause: RoundButton | null = null;
+  /** Keep moving (D6): the speech serial when the result's queue ended; any press since moves it on, and the result waits. */
+  private handoffSerial = -1;
+  /** Keep moving (D6): a finger was down when the queue ended; the rule is asked again once every finger has lifted. */
+  private handoffPending = false;
+  /** Keep is shown on this result and not yet pressed (D6 waits for it). */
+  private keepPending = false;
+  /** This round was started by Keep moving with no card: its stop's title is said before the round begins. */
+  private keptMoving = false;
+  /** Fingers down now (never the pad's pointer), so a handoff never carries a press into the next scene. */
+  private readonly fingers = new Set<number>();
   /** Next stop (or All done) and Skip on a mix's result, in D1b's rectangles. */
   private mixControls: { tile: DiscoveryTile; skip: DiscoveryTile | null; next: number | null } | null = null;
   /** Whether a stop card's row was last laid out (null: this intro has no row). */
@@ -176,7 +189,10 @@ export class GameScene extends Scene {
   private returningTouch = false;
   private speechSerial = 0;
   private resultSpeech: Promise<void> = Promise.resolve();
-  private readonly touchUp = () => {
+  private readonly touchUp = (e?: Event) => {
+    const id = (e as PointerEvent | undefined)?.pointerId;
+    if (typeof id === 'number') this.fingers.delete(id);
+    else this.fingers.clear();
     this.returningTouch = false;
     this.held.up();
   };
@@ -205,6 +221,7 @@ export class GameScene extends Scene {
     else this.held.cancel();
     // The pad pointer's own press is the keys at work, not a finger coming back.
     if (pad) return;
+    this.fingers.add(e.pointerId);
     this.pointer?.lift();
     if (this.inputInUse.kind === 'controller') this.returningTouch = true;
     this.inputInUse.touched();
@@ -311,7 +328,12 @@ export class GameScene extends Scene {
       again: this.again,
     });
     const card = explained ? howToFor(this.mod, this.level) : null;
-    if (card) {
+    if (card && this.keepMovingIn()) {
+      // Keep moving (D6): this game, band, level and input were introduced this visit, so the round starts with no card.
+      // It writes no introduction: only Play on a full card does.
+      this.keptMoving = true;
+      this.build();
+    } else if (card) {
       // Only an exact game, band, level and input that she pressed Play on this visit gets the short reminder (D4b).
       const input = this.introInput();
       const introduced =
@@ -525,7 +547,11 @@ export class GameScene extends Scene {
   }
 
   enter() {
-    if (this.game) this.begin();
+    if (this.keptMoving) {
+      void voice
+        .say('mix.next', { title: titleOf(this.mod) })
+        .then(() => !this.gone && this.app.scene === this && this.begin());
+    } else if (this.game) this.begin();
     else if (this.inMix()) void this.sayStop();
     else void voice.say(this.mod.titleLine);
   }
@@ -537,7 +563,7 @@ export class GameScene extends Scene {
   private async sayStop() {
     const round = this.mixRound!;
     const still = () => !this.game && !this.gone && this.app.scene === this;
-    if (round.lead) {
+    if (round.lead === 'mix.skip') {
       await voice.say(round.lead);
       if (!still()) return;
     }
@@ -556,6 +582,8 @@ export class GameScene extends Scene {
     if (this.resultReady) {
       this.syncDiscovery();
       this.syncMix();
+      // After this frame's events, so a lift that pressed a result button has already moved the serial on.
+      if (this.handoffPending && this.fingers.size === 0) this.askKeepMoving();
     }
     // A short reminder was made for one input: a different one gets the full card with its demonstration.
     if (this.briefOpen && this.introInput() !== this.briefOpen) this.showFullIntro?.();
@@ -724,6 +752,7 @@ export class GameScene extends Scene {
     if (game.showLesson && hasLesson(this.mod.lessons, this.level))
       actions.push({ label: 'Show me how', run: () => game.showLesson?.() });
     if (this.inMix()) actions.push({ label: 'Skip this game', run: () => this.skipFromPause() });
+    if (this.keepMovingShown()) actions.push({ label: 'Stay here', run: () => mixMemory.pause(store.data) });
     actions.push(leave);
     return actions;
   }
@@ -1296,10 +1325,12 @@ export class GameScene extends Scene {
       const icons = new Container();
       icons.addChild(house, check);
       let kept = false;
+      this.keepPending = true;
       keep = new RoundButton(icons, swatch.white, 56, () => {
         if (kept || !this.liveResult() || this.navigating) return;
         this.speechSerial++;
         kept = true;
+        this.keepPending = false;
         store.keepCreation(made);
         house.visible = false;
         check.visible = true;
@@ -1354,7 +1385,8 @@ export class GameScene extends Scene {
     if (this.speechSerial === serial && nextDaily && this.liveResult() && !this.navigating)
       void voice.say('mix.next', { title: titleOf(nextDaily.mod) });
     if (this.speechSerial === serial && this.discovery?.tile.visible) this.sayDiscovery('discovery.offer');
-    if (this.speechSerial === serial && this.mixControls?.tile.visible) this.sayMix();
+    if (this.speechSerial === serial && this.mixControls?.tile.visible && (await this.sayMix()))
+      this.endOfResultSpeech();
   }
 
   /** Save identity plus epoch rejects reset/restore and switching away then back, even to the same profile ID. */
@@ -1583,6 +1615,7 @@ export class GameScene extends Scene {
     const next = session ? nextUp(session.state) : null;
     if (session && session.mods && (!this.mixControls || this.mixControls.next !== next))
       this.buildMix(session.mods, next);
+    this.syncPause(visible);
     const c = this.mixControls;
     if (!c) return;
     c.tile.visible = visible;
@@ -1627,25 +1660,122 @@ export class GameScene extends Scene {
     this.mixControls = { tile, skip, next };
   }
 
-  private sayMix() {
+  /** Says the next stop (or All done); true when the line was said through with no press or newer line over it. */
+  private sayMix(): Promise<boolean> {
     const session = this.mixSession();
-    if (!session?.mods || !this.canDiscover()) return;
+    if (!session?.mods || !this.canDiscover()) return Promise.resolve(false);
     const next = nextUp(session.state);
-    void this.queueMix(
+    return this.queueMix(
       next === null ? 'mix.last' : 'mix.next',
       next === null ? undefined : titleOf(session.mods[next]),
     );
   }
 
-  private async queueMix(line: LineId, title?: string) {
+  private async queueMix(line: LineId, title?: string): Promise<boolean> {
     const serial = ++this.speechSerial;
     await this.resultSpeech;
-    if (serial !== this.speechSerial || !this.canDiscover()) return;
+    if (serial !== this.speechSerial || !this.canDiscover()) return false;
     await voice.say(line, title ? { title } : undefined);
+    return serial === this.speechSerial;
+  }
+
+  // Keep moving (D6) ------------------------------------------------------------------------
+
+  /** The switch is on, cards are on, and this is a live home-spot mix (never Today's six Play all). */
+  private keepMovingOn(): boolean {
+    const s = store.data.settings;
+    const session = this.mixSession();
+    return s.keepMoving && s.howToCards && !!session && !session.live.stops;
+  }
+
+  /** Pause is offered: Keep moving is on in this mix and has not been paused. */
+  private keepMovingShown(): boolean {
+    return this.keepMovingOn() && !mixMemory.paused(store.data);
+  }
+
+  /** This scene was opened by a handoff into a stop introduced at its resolved level and input. */
+  private keepMovingIn(): boolean {
+    if (this.mixRound?.lead !== 'keep' || !this.keepMovingShown()) return false;
+    const input = this.introInput();
+    return input !== null && introMemory.has(this.introToken, store.data, this.introKeyFor(input));
+  }
+
+  /** Whether stop `mod` would open at a level and input she pressed Play on this visit, as its own scene will check. */
+  private stopIntroduced(mod: GameModule): boolean {
+    const input = this.introInput();
+    if (input === null) return false;
+    const band = playBand(mod.bands, store.data.profile.band);
+    const level = store.levelFor(mod.id, mod.levels(band), mod.entryLevels);
+    return introMemory.has(this.introToken, store.data, introKey({ id: mod.id, band, level, input }));
+  }
+
+  keepMovingCase(): KeepMovingCase {
+    const session = this.mixSession();
+    const next = session ? nextUp(session.state) : null;
+    const mod = next === null ? null : this.mixStopAt(next);
+    return {
+      on: store.data.settings.keepMoving,
+      cards: store.data.settings.howToCards,
+      homeMix: !!session && !session.live.stops,
+      paused: mixMemory.paused(store.data),
+      handled: this.handoffSerial !== this.speechSerial,
+      pendingKeep: this.keepPending,
+      discoverable: this.canDiscover(),
+      hidden: typeof document !== 'undefined' && document.hidden,
+      next,
+      introduced: !!mod && this.stopIntroduced(mod),
+    };
+  }
+
+  /** The result's own speech queue has ended with no press: the moment Keep moving is asked, once (no timer). */
+  private endOfResultSpeech() {
+    this.handoffSerial = this.speechSerial;
+    this.askKeepMoving();
+  }
+
+  private askKeepMoving() {
+    this.handoffPending = false;
+    if (this.handoffSerial !== this.speechSerial) return;
+    if (this.fingers.size) {
+      this.handoffPending = true;
+      return;
+    }
+    // `go` and `card` launch alike: the next scene checks its own resolved level and input before it skips its card.
+    if (keepMoving(this.keepMovingCase()) !== 'wait') this.chooseMixNext('keep');
+  }
+
+  /** Pause: Keep moving stops for the rest of this mix, and this result waits as an ordinary one. */
+  private pauseKeepMoving() {
+    if (!this.canDiscover() || !this.keepMovingShown()) return;
+    mixMemory.pause(store.data);
+    if (this.mixPause) this.mixPause.visible = false;
+    void this.resultVoice('handoff.stay');
+  }
+
+  private syncPause(visible: boolean) {
+    const shown = this.keepMovingShown();
+    if (!this.mixPause && shown && this.resultLayer) {
+      const b = (this.mixPause = new RoundButton(pauseBars(), swatch.yellow, 50, () =>
+        this.pauseKeepMoving(),
+      ));
+      b.label = 'keep-moving-pause';
+      if (this.app.creatureWorld) b.named(RESULT_NAMES.pause, RESULT_NAME_W.pause);
+      this.resultLayer.addChild(b);
+      this.layoutPause();
+    }
+    // Nothing follows the last stop, so there is nothing to pause there.
+    const session = this.mixSession();
+    const last = !session || nextUp(session.state) === null;
+    if (this.mixPause) this.mixPause.visible = visible && shown && !last;
+  }
+
+  private layoutPause() {
+    const at = resultSpots(this.view, !!this.after?.house, !!this.after?.next).pause;
+    this.mixPause?.position.set(at.x, at.y);
   }
 
   /** Next stop: a new round at the next stop, latched once; All done goes to the ending on her home spot. */
-  private chooseMixNext() {
+  private chooseMixNext(lead?: MixRound['lead']) {
     const session = this.mixSession();
     if (!session || !this.canDiscover()) return;
     const next = nextUp(session.state);
@@ -1653,11 +1783,11 @@ export class GameScene extends Scene {
       this.navigateResult(() => leaveMix(this.app.go, session.live));
       return;
     }
-    this.launchMixStop(next);
+    this.launchMixStop(next, lead);
   }
 
   /** Checked again at the press: never a different game behind its picture. */
-  private launchMixStop(p: number) {
+  private launchMixStop(p: number, lead?: MixRound['lead']) {
     const session = this.mixSession();
     const mod = this.mixStopAt(p);
     if (!session || !mod) {
@@ -1666,7 +1796,7 @@ export class GameScene extends Scene {
       void this.queueMix('mix.changed');
       return;
     }
-    this.navigateResult(() => this.openStop(p));
+    this.navigateResult(() => this.openStop(p, lead));
   }
 
   /** A new round at stop `p`, opened on its card (with cards on): already checked, and inside a latched navigation. */
@@ -1768,6 +1898,7 @@ export class GameScene extends Scene {
     a.house?.position.set(at.house.x, at.house.y);
     a.heart.position.set(at.heart.x, at.heart.y);
     a.keep?.position.set(at.keep.x, at.keep.y);
+    this.mixPause?.position.set(at.pause.x, at.pause.y);
     this.layoutDaily(view);
   }
 
@@ -1838,6 +1969,15 @@ export class GameScene extends Scene {
     void this.tw.to(card, { alpha: 1 }, { duration: 0.4, delay: 0.6 });
     void this.tw.wait(9).then(dismiss);
   }
+}
+
+/** Two bars: Keep moving's Pause on a mix's result (D6). */
+function pauseBars(): Graphics {
+  return new Graphics()
+    .roundRect(-16, -20, 11, 40, 4)
+    .roundRect(5, -20, 11, 40, 4)
+    .fill(0xffffff)
+    .stroke({ color: swatch.yellow.line, width: 3 });
 }
 
 /** A pencil, for a grown-up's playtest note on a daily round's result. */

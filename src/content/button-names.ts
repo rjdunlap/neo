@@ -31,6 +31,8 @@ export const RESULT_NAMES = {
   house: 'Home',
   heart: 'Favorite',
   keep: 'Keep',
+  /** Keep moving's Pause on a mix result (D6). */
+  pause: 'Stay here',
   /** A guest's result, in the heart's place (play-first slice 2). */
   addMe: 'Add me',
 } as const;

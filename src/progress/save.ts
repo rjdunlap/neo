@@ -137,6 +137,8 @@ export interface SaveData {
     briefResults: boolean;
     /** "Short reminders" (D4b): a shorter how-to card for a game, level and input she has just been shown this visit. Off unless a grown-up turns it on. */
     briefIntros: boolean;
+    /** "Keep moving in a mix" (D6): a Little surprises mix goes on by itself after each result. Off unless a grown-up turns it on. */
+    keepMoving: boolean;
     speech: boolean;
     /** "Show the words": a `school` player sees the guide's question written out, for a phone on silent (a `grownup` always does). */
     showWords: boolean;
@@ -214,6 +216,7 @@ export function defaults(): SaveData {
       howToCards: true,
       briefResults: false,
       briefIntros: false,
+      keepMoving: false,
       showWords: false,
       speech: true,
       language2: 'none',
@@ -436,6 +439,7 @@ export function migrate(raw: unknown): SaveData {
       howToCards: bool(settings.howToCards, d.settings.howToCards),
       briefResults: bool(settings.briefResults, d.settings.briefResults),
       briefIntros: bool(settings.briefIntros, d.settings.briefIntros),
+      keepMoving: bool(settings.keepMoving, d.settings.keepMoving),
       speech: bool(settings.speech, d.settings.speech),
       showWords: bool(settings.showWords, d.settings.showWords),
       // Exactly one of the two values; `pt`, `pt-BR` or anything else is off, never a guessed variety.

@@ -39,6 +39,7 @@ describe('migrate', () => {
       howToCards: true,
       briefResults: false,
       briefIntros: false,
+      keepMoving: false,
       speech: true,
       showWords: false,
       language2: 'none',
@@ -598,6 +599,16 @@ describe('migrate', () => {
     expect(migrate({ settings: { briefIntros: true } }).settings.briefIntros).toBe(true);
     const save = defaults();
     save.settings.briefIntros = true;
+    expect(migrate(JSON.parse(JSON.stringify(save)))).toEqual(save);
+  });
+
+  it('starts with Keep moving off, repairs the switch and keeps it through a backup (D6)', () => {
+    expect(defaults().settings.keepMoving).toBe(false);
+    expect(migrate({ settings: { volume: 0.5 } }).settings.keepMoving).toBe(false);
+    expect(migrate({ settings: { keepMoving: 'yes' } }).settings.keepMoving).toBe(false);
+    expect(migrate({ settings: { keepMoving: true } }).settings.keepMoving).toBe(true);
+    const save = defaults();
+    save.settings.keepMoving = true;
     expect(migrate(JSON.parse(JSON.stringify(save)))).toEqual(save);
   });
 
