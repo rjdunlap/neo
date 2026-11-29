@@ -86,16 +86,18 @@ const glowRing = () => {
   return g;
 };
 
+/** The size a move card is drawn at; the scene scales it to the layout's size. */
+const CARD_ART = 150;
+
 /**
  * Your turn!'s move card: a tiny round friend in the pet's color with its two mittens in the move's pose, and a mark for
  * a move the pose alone does not show (a clap's burst, a hop's arc, a spin's loop, a wiggle's lines, a stomp's ground).
  */
-function moveCard(move: CardMove, sw: { fill: number; line: number }, size: number): Container {
+function moveCard(move: CardMove, sw: { fill: number; line: number }): Container {
+  const size = CARD_ART;
   const c = new Container();
   const g = new Graphics();
   const r = size / 2;
-  // The whole card answers a touch, its shadow and corners too.
-  c.hitArea = new Rectangle(-r, -r, size + 4, size + 8);
   g.roundRect(-r + 4, -r + 8, size, size, 26).fill({ color: shadow, alpha: 0.18 });
   g.roundRect(-r, -r, size, size, 26).fill(cream).stroke({ width: 6, color: sw.line });
   c.addChild(g);
@@ -284,7 +286,7 @@ class PetSays implements Game {
   /** Pat the pet: moves she has brought out so far. */
   patted = 0;
   /** Your turn!: the cards on offer now, and the box that holds them. */
-  cards: { move: CardMove; card: Container }[] = [];
+  cards: { move: CardMove; card: Container; art: Container }[] = [];
   private readonly cardBox = new Container();
   /** The friend's colors, which the cards' small pictures share. */
   private readonly sw: { fill: number; line: number };
@@ -386,15 +388,10 @@ class PetSays implements Game {
     this.signBox.position.set(l.sign.x, l.sign.y);
     if (this.plan.mode === 'pick') {
       const cards = cardLayout(v, l, this.size);
-      const rebuild = cards.size !== this.cardSize;
       this.cardSize = cards.size;
       this.cardAt = cards.at;
-      if (rebuild && this.cards.length)
-        void this.dealCards(
-          this.cards.map((c) => c.move),
-          false,
-        );
-      this.cards.forEach(({ card }, i) => card.position.copyFrom(this.cardAt[i]));
+      // Only sized and moved: a card's pop or step-back tween keeps running, so a turn never waits on a lost tween.
+      this.cards.forEach((c, i) => this.placeCard(c, i));
     }
   }
 
@@ -1304,39 +1301,42 @@ class PetSays implements Game {
     await this.rest();
   }
 
-  /** Your turn!: lays out this pick's three cards (popping in when `pop`), and waits for her. */
-  private async dealCards(moves: CardMove[], pop = true) {
-    // A redraw keeps each card as faded as it was (the picked card and the others step back during a move).
-    const alphas = this.cards.map(({ card }) => card.alpha);
+  /** Your turn!: a card at its place and size; the drawing inside scales, the card's own scale is left to its pop. */
+  private placeCard({ card, art }: { card: Container; art: Container }, i: number) {
+    const size = this.cardSize;
+    art.scale.set(size / CARD_ART);
+    // The whole card answers a touch, its shadow and corners too.
+    card.hitArea = new Rectangle(-size / 2, -size / 2, size + 4, size + 8);
+    card.position.copyFrom(this.cardAt[i] ?? { x: 0, y: 0 });
+  }
+
+  /** Your turn!: pops in this pick's three cards, and waits for her once they are in and drawn. */
+  private async dealCards(moves: CardMove[]) {
     for (const { card } of this.cards) {
       this.ctx.tw.kill(card);
       this.ctx.tw.kill(card.scale);
       card.destroy({ children: true });
     }
-    const sw = this.sw;
-    const pops: Promise<unknown>[] = [];
-    this.cards = moves.map((move, i) => {
-      const card = moveCard(move, sw, this.cardSize);
-      card.position.copyFrom(this.cardAt[i] ?? { x: 0, y: 0 });
-      if (!pop) card.alpha = alphas[i] ?? 1;
+    this.busy = true;
+    const pops = moves.map((move, i) => {
+      const card = new Container();
+      const art = moveCard(move, this.sw);
+      card.addChild(art);
+      const entry = { move, card, art };
+      this.placeCard(entry, i);
       onTap(card, () => void this.pickCard(move, card), { cooldown: 400 });
       this.cardBox.addChild(card);
-      if (pop) {
-        card.scale.set(0.6);
-        void this.ctx.tw.to(
-          card.scale,
-          { x: 1, y: 1 },
-          { duration: 0.3, delay: 0.08 * i, ease: ease.outBack },
-        );
-      }
-      return { move, card };
+      card.scale.set(0.6);
+      this.cards[i] = entry;
+      return this.ctx.tw.to(
+        card.scale,
+        { x: 1, y: 1 },
+        { duration: 0.3, delay: 0.08 * i, ease: ease.outBack },
+      );
     });
-    // A resize only redraws the cards at their new size, and leaves the turn as it is.
-    if (!pop) return;
-    // Ready once every card has popped in, so a quick tap never lands on a card still growing from nothing.
-    this.busy = true;
+    this.cards.length = moves.length;
+    // A tap counts only once every card has popped in and been drawn at full size (hit tests use the last frame).
     await Promise.all(pops);
-    // And drawn once at full size, so a tap's hit test meets the card where it now stands.
     await this.ctx.tw.wait(0.05);
     this.busy = false;
     this.idle = 0;

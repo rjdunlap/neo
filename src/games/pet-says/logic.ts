@@ -1,6 +1,6 @@
 import type { LineId } from '../../content/voice-script';
 import type { Rng } from '../../engine/random';
-import type { View } from '../../engine/view';
+import { textBoost, type View } from '../../engine/view';
 import type { BandLevels } from '../../progress/difficulty';
 import { cream, grass, swatch, wood } from '../../art/palette';
 import type { BackdropStyle } from '../../art/scenery';
@@ -563,8 +563,12 @@ export function cardOffers(picks: number, rng: Rng): CardMove[][] {
   return offers;
 }
 
-/** Sideways, the top of the cards' row: below the grown-up tip that shows at the top centre as a round starts. */
-export const CARD_TOP = 136;
+/**
+ * Sideways, the top of the cards' row: below the grown-up tip that shows at the top centre as a round starts
+ * (`GameScene.placeTip`: 16 down, a 49-unit frame and up to three lines of 25, all grown by `textBoost` on a phone), so
+ * her first tap meets a card and not the tip.
+ */
+export const cardTop = (v: Pick<View, 'scale'>) => 16 + (49 + 3 * 25) * textBoost(v.scale) + 8;
 
 /** The card's side, in units: large for a toddler's finger, and never under 110. */
 export const CARD_MIN = 110;
@@ -575,7 +579,7 @@ export const CARD_MIN = 110;
  * other levels (this level has neither). Left of the row stays clear of Home and of the corner guide's place.
  */
 export function cardLayout(
-  v: Pick<View, 'w' | 'h'>,
+  v: Pick<View, 'w' | 'h' | 'scale'>,
   l: Pick<SaysLayout, 's' | 'feet'>,
   b: { width: number; height: number },
 ): { size: number; at: { x: number; y: number }[] } {
@@ -591,8 +595,9 @@ export function cardLayout(
   }
   // Sideways the row sits under the grown-up tip's place at the top centre (about 120 units deep), above the pet's head.
   const top = l.feet - b.height * l.s;
-  const size = Math.max(CARD_MIN, Math.min(150, top - CARD_TOP - 16));
-  const y = CARD_TOP + size / 2;
+  const y0 = cardTop(v);
+  const size = Math.max(CARD_MIN, Math.min(150, top - y0 - 16));
+  const y = y0 + size / 2;
   return { size, at: [-1, 0, 1].map((k) => ({ x: v.w / 2 + k * (size + gap), y })) };
 }
 

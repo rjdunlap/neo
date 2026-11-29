@@ -11,7 +11,7 @@ import {
   CARD_MOVES,
   CARD_OFFER,
   CARD_PICTURES,
-  CARD_TOP,
+  cardTop,
   cardLayout,
   ENTRY_PLANS,
   FIRST_POOL,
@@ -100,7 +100,8 @@ describe('Your turn! (level 14)', () => {
         h: b.height * l.s,
       };
       // Sideways, the row stays under the grown-up tip at the top centre, so her first tap meets a card.
-      if (!v.upright) for (const p of cards.at) expect(p.y - cards.size / 2).toBeGreaterThanOrEqual(CARD_TOP);
+      if (!v.upright)
+        for (const p of cards.at) expect(p.y - cards.size / 2).toBeGreaterThanOrEqual(cardTop(v) - 1e-6);
       const targets = cards.at.map((p, i): Target => ({
         what: `card ${i + 1}`,
         ...p,

@@ -1518,6 +1518,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       for (const [w, h] of [
         [768, 1024],
         [1024, 768],
+        [844, 390],
       ]) {
         await page.setViewportSize({ width: w, height: h });
         await launch('pet-says', 14, 'Mia', 'toddler');
@@ -1534,7 +1535,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
             for (const m of offer) assert.ok(!seen.at(-1).includes(m), 'a fresh three each pick');
           seen.push(offer);
           if (n === 0) {
-            await screenshot(`pet-says-14-${w > h ? 'landscape' : 'portrait'}`);
+            await screenshot(`pet-says-14-${w}x${h}`);
             // A tap on the pet only squishes it here: nothing is picked.
             await page.evaluate(() => kit.tapOn(neo.scene.game.mover.pet));
             await page.waitForTimeout(300);
@@ -1549,7 +1550,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       }
       await page.setViewportSize({ width: 1024, height: 768 });
       log(
-        'Pet Says 14 (Your turn!): four picks of three fresh cards, upright and sideways, no arrow, 0/0 saved',
+        'Pet Says 14 (Your turn!): four picks of three fresh cards, iPad upright and sideways and a sideways phone, no arrow, 0/0 saved',
       );
     }
 
