@@ -111,7 +111,7 @@ Suite names, filters and durations are in the [README](../README.md#browser-chec
 
 When a browser check fails, probe with a small logging script before changing the test: many failures here were real bugs, such as a hint glow swallowing touches, a destroyed drawing freezing a show, and overlapping tap targets. Prove a fix by briefly restoring the old rule and watching the check fail.
 
-Put one-off Playwright probes in `test-results/` so `import 'playwright'` resolves. Vite listens on IPv6 `localhost`, so use `GAME_URL=http://localhost:5173`. The island game is served at `classic/` and the site root is the creature-world rework (2026-10-19); the browser and offline harnesses add `classic/` to a bare origin. Before an offline run, confirm the preview serves the current build by comparing the `assets/index-*.js` name in the served page with `dist/index.html`.
+Put one-off Playwright probes in `test-results/` so `import 'playwright'` resolves. Vite listens on IPv6 `localhost`, so use `GAME_URL=http://localhost:5173`. Puddle Island is one page at the site root since `classic/` retired (2026-11-28); the browser and offline harnesses drive the root. Before an offline run, confirm the preview serves the current build by comparing the `assets/index-*.js` name in the served page with `dist/index.html`.
 
 ## Scripted play
 

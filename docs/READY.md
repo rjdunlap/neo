@@ -22,8 +22,6 @@ Queue reconciled with `origin/main` 2026-10-21; related game work is grouped in 
 
 A playtest fix goes in Next ten under the phone lines.
 
-### Puzzle-page follow-ups
-
 ### Unblocked by the decisions of 2026-11-17
 
 Each was skipped as gated by the refill and is settled in the [record](archive/DECISIONS-2026-11-17.md). A slice that names a probe runs it first, in the same session, and stops with a note in the dive if it fails.
@@ -75,8 +73,6 @@ From the [Pok Pok review](reviews/POK-POK.md#proposals), queued at the developer
 Each line is selected for routine dispatch; claim one packet, then enqueue its unblocked builds. [Scope and cadence](STUDY-BACKLOG.md#dispatch-and-closeout).
 
 Refilled 2026-11-17 from the [study backlog](STUDY-BACKLOG.md#completed-studies-next-definition-or-existing-build) rows and dive slices whose next action is a definition with no person or device gate (refilled into Next ten 2026-11-26).
-
-### Subject research (docs only)
 
 ### Game research (docs only)
 
