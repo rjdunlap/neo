@@ -18,7 +18,8 @@ export type SafariMode =
   | 'act'
   | 'changed'
   | 'true'
-  | 'mystery';
+  | 'mystery'
+  | 'field';
 export type Animal = 'cat' | 'dog' | 'bunny' | 'pig' | 'duck' | 'bear';
 export type Action = 'jumping' | 'sleeping' | 'eating' | 'dancing' | 'waving' | 'swimming';
 export type Spot = 'tree' | 'bush' | 'rock' | 'pond';
@@ -84,7 +85,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 12, order: [1, 2, 12] },
   preschool: { min: 2, max: 4 },
   prek: { min: 3, max: 5 },
-  school: { min: 4, max: 15, order: [4, 5, 6, 7, 8, 9, 10, 11, MYSTERY_LEVEL, BEST_LEVEL] },
+  school: { min: 4, max: 16, order: [4, 5, 6, 7, 8, 9, 10, 11, MYSTERY_LEVEL, BEST_LEVEL, 16] },
 };
 
 export const TELL_WHICH_LEVEL = 10;
@@ -135,6 +136,7 @@ const PLANS_BY_ID: Record<number, SafariPlan> = {
   [BIG_LEVEL]: BIG_PLAN,
   [MYSTERY_LEVEL]: MYSTERY_PLAN,
   [BEST_LEVEL]: BEST_PLAN,
+  [16]: { mode: 'field', photos: 1, animals: 2, name: 'Field notes: find the photo that tells two ideas apart' },
 };
 export const planFor = (level: number) =>
   PLANS_BY_ID[level] ?? PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
@@ -219,6 +221,8 @@ export function matches(mode: SafariMode, s: Sighting, target: Sighting): boolea
  */
 export function makeScene(plan: SafariPlan, rng: Rng, round = 0, truthy = true): Scene {
   if (plan.mode === 'mystery') return makeMysteryScene(plan, rng);
+  // Field notes (16) is one authored case with no friends to pick between: see FIELD_CASE.
+  if (plan.mode === 'field') return { sightings: [], target: -1 };
   // One big friend and nothing to choose between: any touch photographs it.
   if (plan.big) return { sightings: [bigFriends(rng, round + 1)[round]], target: -1 };
   if (plan.mode === 'act') {
@@ -670,3 +674,170 @@ export function botMove(play: MysteryPlay): { chip: Chip } | { friend: number } 
   );
   return best.length ? { chip: best[0] } : { friend: play.scene.target };
 }
+
+/*
+ * Field notes (level 16, docs/definitions/photo-safari-field-notes.md): the longbell has new seed pods, and the bee or the
+ * butterfly brought its pollen. The notebook's two given photos fit both ideas; she says "Can't tell", then photographs the
+ * meadow until a photo rules one out, and claims again. The accounting is Trackway Tales 3's: an idea that still fits is
+ * free, claiming against the evidence is a miss.
+ */
+
+export const FIELD_LEVEL = 16;
+export const FIELD_PLAN: SafariPlan = PLANS_BY_ID[FIELD_LEVEL];
+export type Idea = 'bee' | 'butterfly';
+export type Shot = 'sunplate' | 'pods' | 'bee' | 'butterfly';
+export type Claim = Idea | 'cant-tell';
+export type PhotoId = 'g1' | 'g2' | Shot;
+export const IDEAS: Idea[] = ['bee', 'butterfly'];
+export const SHOTS: Shot[] = ['sunplate', 'pods', 'bee', 'butterfly'];
+/** The cards left to right: the bee, the butterfly, then the magnifier for Can't tell. */
+export const CLAIMS: Claim[] = ['bee', 'butterfly', 'cant-tell'];
+
+/** The one authored case: which ideas each photo fits (the evidence table in the definition). */
+export const FIELD_CASE: { given: PhotoId[]; fits: Record<PhotoId, Idea[]>; truth: Idea } = {
+  given: ['g1', 'g2'],
+  fits: {
+    g1: ['bee', 'butterfly'],
+    g2: ['bee', 'butterfly'],
+    sunplate: ['bee', 'butterfly'],
+    pods: ['bee', 'butterfly'],
+    // Pollen stays on a friend all day: a bee with no purple never went into a longbell.
+    bee: ['butterfly'],
+    // Only one friend went into a longbell: purple pollen on the butterfly rules the bee out.
+    butterfly: ['butterfly'],
+  },
+  truth: 'butterfly',
+};
+
+/** A photo that rules an idea out. */
+export const informative = (p: PhotoId): boolean => FIELD_CASE.fits[p].length < IDEAS.length;
+
+/** The ideas every photo in the notebook fits. */
+export const stillFits = (photos: readonly PhotoId[]): Idea[] =>
+  IDEAS.filter((idea) => photos.every((p) => FIELD_CASE.fits[p].includes(idea)));
+
+export type FieldTarget = { claim: Claim } | { shot: Shot };
+
+export interface FieldPlay {
+  step: 'first' | 'hunt' | 'done';
+  /** The notebook's pages in order: the two given photos, then hers, never twice. */
+  photos: PhotoId[];
+  misses: number;
+  hints: number;
+  /** A requested hint has been counted this round. */
+  hinted: boolean;
+  /** What glows, if anything: a requested hint's target, or the butterfly card after two misses. */
+  glow: FieldTarget | null;
+}
+
+export type FieldOutcome =
+  | { kind: 'cant' }
+  | { kind: 'still' }
+  | { kind: 'might'; idea: Idea }
+  | { kind: 'first' }
+  | { kind: 'photo'; shot: Shot; fresh: boolean }
+  | { kind: 'yes'; by: PhotoId }
+  | { kind: 'miss'; claim: Exclude<Claim, 'butterfly'>; by: PhotoId; glow: boolean }
+  | { kind: 'ignored' };
+
+export const startField = (): FieldPlay => ({
+  step: 'first',
+  photos: [...FIELD_CASE.given],
+  misses: 0,
+  hints: 0,
+  hinted: false,
+  glow: null,
+});
+
+const sameTarget = (a: FieldTarget | null, b: FieldTarget): boolean =>
+  !!a && ('claim' in a ? 'claim' in b && a.claim === b.claim : 'shot' in b && a.shot === b.shot);
+
+/** The first page in the notebook that rules an idea out (the deciding page that pulses). */
+export const decidingPhoto = (play: FieldPlay): PhotoId | undefined => play.photos.find(informative);
+
+/** A close-up photo: only while hunting, and never a miss. A repeat re-reads its page. */
+export function shoot(play: FieldPlay, shot: Shot): FieldOutcome {
+  if (play.step === 'first') return { kind: 'first' };
+  if (play.step !== 'hunt') return { kind: 'ignored' };
+  const fresh = !play.photos.includes(shot);
+  if (fresh) play.photos.push(shot);
+  // The glowing spot was taken, or another photo already decided it: the old help no longer points the way.
+  if (play.glow && 'shot' in play.glow && (play.glow.shot === shot || informative(shot))) play.glow = null;
+  return { kind: 'photo', shot, fresh };
+}
+
+/** Answering "Can we tell yet?" with an idea card or the magnifier. */
+export function claim(play: FieldPlay, c: Claim): FieldOutcome {
+  if (play.step === 'done') return { kind: 'ignored' };
+  const fit = stillFits(play.photos);
+  if (fit.length > 1) {
+    if (c !== 'cant-tell') return { kind: 'might', idea: c };
+    if (sameTarget(play.glow, { claim: c })) play.glow = null;
+    if (play.step === 'first') {
+      play.step = 'hunt';
+      return { kind: 'cant' };
+    }
+    return { kind: 'still' };
+  }
+  const by = decidingPhoto(play)!;
+  if (c === FIELD_CASE.truth) {
+    play.step = 'done';
+    play.glow = null;
+    return { kind: 'yes', by };
+  }
+  play.misses++;
+  const glow = play.misses === 2 && !play.glow;
+  if (glow) {
+    play.glow = { claim: FIELD_CASE.truth };
+    play.hints++;
+  }
+  return { kind: 'miss', claim: c as Exclude<Claim, 'butterfly'>, by, glow };
+}
+
+/** The next right move: the magnifier first, then the bee up close, then the butterfly card. */
+export function hintAction(play: FieldPlay): FieldTarget | null {
+  if (play.step === 'done') return null;
+  if (play.step === 'first') return { claim: 'cant-tell' };
+  return stillFits(play.photos).length > 1 ? { shot: 'bee' } : { claim: FIELD_CASE.truth };
+}
+
+/** The pause sheet's "show a hint": glows the next right move; one counted hint a round, none while a glow is up. */
+export function requestHint(play: FieldPlay): { target: FieldTarget; counted: boolean } | null {
+  if (play.glow) return { target: play.glow, counted: false };
+  const target = hintAction(play);
+  if (!target) return null;
+  play.glow = target;
+  const counted = !play.hinted;
+  if (counted) {
+    play.hinted = true;
+    play.hints++;
+  }
+  return { target, counted };
+}
+
+/** The ghost finger's demonstration: the magnifier, the sunplate (a photo that does not decide), the bee, the butterfly. */
+export function fieldBotMove(play: FieldPlay): FieldTarget | null {
+  if (play.step === 'done') return null;
+  if (play.step === 'first') return { claim: 'cant-tell' };
+  if (!play.photos.includes('sunplate')) return { shot: 'sunplate' };
+  return hintAction(play);
+}
+
+/** The spoken lines level 16 uses, all under `fieldnotes.*` (device speech: no rendered clips). */
+export const FIELD_LINES = [
+  'fieldnotes.ask',
+  'fieldnotes.given',
+  'fieldnotes.tell',
+  'fieldnotes.first',
+  'fieldnotes.cant',
+  'fieldnotes.still',
+  'fieldnotes.might.bee',
+  'fieldnotes.might.butterfly',
+  ...SHOTS.map((s) => `fieldnotes.photo.${s}` as const),
+  'fieldnotes.yes',
+  'fieldnotes.not.bee',
+  'fieldnotes.not.cant',
+  'fieldnotes.hint.cant',
+  'fieldnotes.hint.photo',
+  'fieldnotes.hint.claim',
+] as const;

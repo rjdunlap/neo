@@ -45,4 +45,27 @@ export const VOICE = {
   'safari.repeat': ['We asked that one: {answer}.'],
   'safari.glow': ['Try one of the shiny questions.'],
   'safari.done': ['What a photo album!', 'Look at all your photos!'],
+  // Level 16, Field notes: device speech only (no rendered clips for this prefix).
+  'fieldnotes.ask': [
+    'Look! The longbell made seed pods. Longbell pollen helped. Only one friend went into a longbell today, and in this meadow pollen stays on a friend all day. Was it the bee or the butterfly?',
+  ],
+  'fieldnotes.given': ['The bee visits the sunplate. The butterfly visits the sunplate too.'],
+  'fieldnotes.tell': ['Can we tell yet?'],
+  'fieldnotes.first': ['First: can we tell yet?'],
+  'fieldnotes.cant': ['Right! Both friends visit flowers. These photos fit both. Find a photo that tells them apart.'],
+  'fieldnotes.still': ["Still can't tell. Which photo could tell us?"],
+  'fieldnotes.might.bee': ['The bee might have. So might the butterfly. Can we tell yet?'],
+  'fieldnotes.might.butterfly': ['The butterfly might have. So might the bee. Can we tell yet?'],
+  'fieldnotes.photo.sunplate': ['The sunplate has yellow pollen.'],
+  'fieldnotes.photo.pods': ['The longbell has seed pods.'],
+  'fieldnotes.photo.bee': ['The bee has only yellow pollen. No purple.'],
+  'fieldnotes.photo.butterfly': ['The butterfly has purple pollen on its head!'],
+  'fieldnotes.yes': [
+    'Yes! The purple pollen tells us. In this meadow, the butterfly brought the longbell pollen. Its long tongue reaches inside.',
+  ],
+  'fieldnotes.not.bee': ['The bee has no purple pollen, so it never went into a longbell.'],
+  'fieldnotes.not.cant': ['This photo tells us. Look at the pollen.'],
+  'fieldnotes.hint.cant': ["Tap the magnifier: we can't tell yet."],
+  'fieldnotes.hint.photo': ['Look at the bee up close.'],
+  'fieldnotes.hint.claim': ['Look at your new photo. Who has purple pollen?'],
 } satisfies Record<string, string[]>;
