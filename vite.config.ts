@@ -1,12 +1,15 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { CLOUDFLARE_ANALYTICS_TOKEN } from './analytics.config.ts';
 
-export default defineConfig({
+const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
+/** `CF_ANALYTICS_TOKEN` in the environment overrides `analytics.config.ts` (handy for a one-off build). */
+const analyticsToken = (env.CF_ANALYTICS_TOKEN ?? CLOUDFLARE_ANALYTICS_TOKEN).trim();
+
+export default defineConfig(({ command }) => ({
   // `scripts/snapshot-serve.sh` serves a copy of the tree beside the real dev server; it needs its own dep cache.
-  cacheDir:
-    (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.VITE_CACHE_DIR ||
-    'node_modules/.vite',
+  cacheDir: env.VITE_CACHE_DIR || 'node_modules/.vite',
   // Relative paths so the build works from any static host or sub-folder (e.g. GitHub Pages).
   base: './',
   // One page: Puddle Island (`src/rework.ts`); the island game at `classic/` retired at RW08's cutover (2026-11-28).
@@ -20,6 +23,19 @@ export default defineConfig({
     },
   },
   plugins: [
+    // Cloudflare Web Analytics beacon (see `analytics.config.ts`): built pages only, and only once a token is set.
+    // `spa: false` because the app never changes its URL; offline the script just fails to load, which is harmless.
+    {
+      name: 'cloudflare-web-analytics',
+      transformIndexHtml(html: string, ctx: { path: string }) {
+        if (command !== 'build' || !analyticsToken || ctx.path.includes('art-lab')) return html;
+        const config = JSON.stringify({ token: analyticsToken, spa: false });
+        return html.replace(
+          '</body>',
+          `  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${config}'></script>\n  </body>`,
+        );
+      },
+    },
     VitePWA({
       // Let a new build take over after the current play session closes. Auto-update
       // reloads every open client as soon as its cache is ready, which can send a child
@@ -81,4 +97,4 @@ export default defineConfig({
   // full parallel run, and slower on the CI runner, where vitest's 5 s default failed deploys
   // (Peg Garden, Draw the Pattern). They are deterministic, so the limit only has to catch a hang.
   test: { include: ['src/**/*.test.ts', 'scripts/**/*.test.mjs'], testTimeout: 60_000 },
-});
+}));
