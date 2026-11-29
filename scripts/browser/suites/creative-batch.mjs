@@ -349,6 +349,56 @@ export function createSuite({ page, log, ready, scene, tap, screenshot, launch, 
       );
       await page.setViewportSize({ width: 1024, height: 768 });
     }
+    if ((!only || only === 'stamps') && stampAt(14)) {
+      // Level 14, Make a pattern (pre-K and up): a row of six slots across the top; any press fills the nearest empty slot,
+      // undo frees it, the next slot glows after a quiet spell, and a full row (pattern or her own) counts nothing.
+      await launch('stamp-studio', 14);
+      await page.evaluate(() => {
+        if (neo.scene.tip) kit.tapOn(neo.scene.tip, 0, 40);
+      });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(600);
+      await page.evaluate(async () => {
+        const { patternNext, slotPixel, unitOf } = await import('/src/games/stamp-studio/logic.ts');
+        const g = neo.scene.game;
+        const open = () => g.strip().filter((s) => !s).length;
+        if (g.strip().length !== 6 || g.scene) throw new Error(`Expected a six-slot row on plain paper`);
+        const printed = 6 - open();
+        if (printed !== g.anchorMarks.length) throw new Error('The printed start is not in the row');
+        const tapPaper = async (x, y) => {
+          const p = g.paper.toGlobal({ x, y });
+          kit.tap(p.x, p.y);
+          await kit.sleep(350);
+        };
+        // A press low on the paper still fills a top slot; undo frees it again, and the printed start stays.
+        await tapPaper(g.width / 2, g.height - 90);
+        if (open() !== 6 - printed - 1 || g.stamps[0].slot === undefined)
+          throw new Error(`A press did not fill a slot: open=${open()}`);
+        kit.tapOn(g.undo);
+        await kit.sleep(300);
+        kit.tapOn(g.undo);
+        await kit.sleep(300);
+        if (open() !== 6 - printed || g.anchorMarks.length !== printed)
+          throw new Error('Undo did not free the slot, or removed the printed start');
+        g.idleTime = 12.5;
+        await kit.sleep(200);
+        if (!g.placeGlow.visible || g.hints !== 0)
+          throw new Error('No idle glow of the next slot, or it counted');
+        // Fill the row as the round's unit goes on, choosing each stamp by its button and pressing at the slot.
+        for (let next; (next = patternNext(g.strip(), g.pattern.start, g.plan.kinds, g.color));) {
+          kit.tapOn(g.choices[g.activeKinds.indexOf(next.item.kind)]);
+          await kit.sleep(300);
+          await tapPaper(slotPixel(next.slot, g.width).x, slotPixel(next.slot, g.width).y);
+        }
+        if (open() !== 0 || !unitOf(g.strip()))
+          throw new Error(`The row is not a pattern: ${JSON.stringify(g.strip())}`);
+      });
+      await screenshot('stamp-studio-14-portrait');
+      await page.evaluate(() => kit.tapOn(neo.scene.game.finish));
+      await finished('stamp-studio');
+      assert.deepEqual(await score('stamp-studio'), [0, 0], 'a full row counts no miss and no hint');
+      await page.setViewportSize({ width: 1024, height: 768 });
+    }
     if ((!only || only === 'stamps') && stampAt(7)) {
       // Level 7, Pat the paper (lap): eight quick pats are all kept and the eighth finishes the picture by itself.
       // The teal around the paper presses too, at the nearest place on it, and no star button or arrow is shown.
