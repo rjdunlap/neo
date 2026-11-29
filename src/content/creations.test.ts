@@ -302,6 +302,27 @@ describe('what a tune sounds like', () => {
   });
 });
 
+describe('a picture made on Butterfly paper', () => {
+  const pair = {
+    kind: 'picture',
+    stamps: [
+      { kind: 'cat', color: 'orange', x: 0.2, y: 0.5, size: 1, turns: 1 },
+      { kind: 'cat', color: 'orange', x: 0.8, y: 0.5, size: 1, turns: 3, flip: true },
+    ],
+  } as const;
+  it('keeps a mirrored stamp, and an older stamp has no flip at all', () => {
+    expect(cleanPicture(JSON.parse(JSON.stringify(pair)))).toEqual(pair);
+    const old = cleanPicture(picture(0.3));
+    expect(old && 'stamps' in old && old.stamps.some((s) => 'flip' in s)).toBe(false);
+  });
+  it('drops a damaged flip but keeps the stamp, printed the usual way', () => {
+    for (const flip of [1, 'yes', {}, false, null]) {
+      const c = cleanPicture({ ...pair, stamps: [{ ...pair.stamps[1], flip }] });
+      expect(c).toEqual({ kind: 'picture', stamps: [{ ...pair.stamps[0], x: 0.8, turns: 3 }] });
+    }
+  });
+});
+
 describe('a picture made on a scene', () => {
   const sea = {
     kind: 'picture',

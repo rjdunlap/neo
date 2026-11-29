@@ -59,7 +59,8 @@ export function pictureBoard(picture: PictureCreation | null): Container {
     }
     for (const s of picture.stamps) {
       const art = stampArt(s.kind, s.color, 48);
-      art.scale.set(0.46 * s.size);
+      // A mirrored stamp flips across before it turns, as on the paper.
+      art.scale.set(0.46 * s.size * (s.flip ? -1 : 1), 0.46 * s.size);
       art.rotation = (s.turns * Math.PI) / 2;
       art.position.set(
         -paperW / 2 + margin + s.x * (paperW - 2 * margin),

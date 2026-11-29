@@ -29,6 +29,11 @@ export const VOICE = {
   'stamp.patternyours': [
     "That's your own pattern: {items}! Add anything you like, then tap the green arrow.",
   ],
+  // Butterfly paper (level 15): slotted, so device speech says them until clips are rendered (as stamp.patternown).
+  'stamp.butterfly': [
+    'Make a butterfly, or anything you like! Tap one side of the fold, and the {side} side gets one too.',
+  ],
+  'stamp.bothsides': ['The same on {both} sides!'],
   'stamp.full': [
     'Your paper has lots of stamps! Undo a stamp with the back arrow, or finish with the green arrow.',
   ],

@@ -143,6 +143,8 @@ export interface Stamp {
   y: number;
   size: number;
   turns: number;
+  /** Printed mirrored, the other half of a Butterfly paper press (level 15). */
+  flip?: true;
 }
 export const LIMIT = 24;
 export interface StampPlan {
@@ -163,7 +165,8 @@ export interface StampPlan {
     | 'feet'
     | 'ask'
     | 'places'
-    | 'pattern';
+    | 'pattern'
+    | 'butterfly';
   name: string;
   /** Every stamp is pressed at this size, and this many of them finish the picture (the lap level). */
   pat?: { size: number; count: number };
@@ -177,6 +180,8 @@ export interface StampPlan {
   relate?: { count: number };
   /** Make a pattern (level 14): a row of this many slots across the top; a press fills the nearest empty one. */
   pattern?: { slots: number };
+  /** Butterfly paper (level 15): a fold line down the middle, and every press prints twice, mirrored across it. */
+  mirror?: boolean;
   /** After the green arrow the pet says what it sees in the picture, only what is true (dive slice 9, `tell.ts`). */
   tell?: boolean;
   /** A music-note button plays the picture back, left to right. */
@@ -333,6 +338,16 @@ export const PLANS = [
     name: 'Make a pattern: fill a row of six, going on from a start or making your own',
     pattern: { slots: 6 },
   },
+  // Butterfly paper: a fold down the middle, every press printed twice, mirrored; a toy with nothing to meet (school only).
+  {
+    kinds: ['butterfly', 'flower', 'cat', 'fish'],
+    color: true,
+    move: false,
+    transform: false,
+    prompt: 'butterfly',
+    name: 'Butterfly paper: every stamp prints twice, mirrored across the fold',
+    mirror: true,
+  },
 ] as const satisfies readonly StampPlan[];
 export const planFor = (level: number): StampPlan =>
   PLANS[Math.max(0, Math.min(PLANS.length - 1, level - 1))];
@@ -347,6 +362,34 @@ export const pixel = (s: Pick<Stamp, 'x' | 'y'>, width: number, height: number, 
   x: margin + s.x * (width - 2 * margin),
   y: margin + s.y * (height - 2 * margin),
 });
+
+/**
+ * Butterfly paper's fold is the paper's middle (x 0.5, since `place` keeps an equal margin each side). A press within `line`
+ * of it prints once, on the fold, since its mirror would land on top of it.
+ */
+export const FOLD = { x: 0.5, line: 0.04 } as const;
+/**
+ * A stamp's mirror across the fold: the same stamp at the other side, the quarter turn reversed, and flipped. It is its own
+ * inverse, and a stamp on the paper (x 0 to 1) mirrors onto the paper.
+ */
+export function mirror(s: Stamp): Stamp {
+  const { flip, ...rest } = s;
+  return {
+    ...rest,
+    x: 2 * FOLD.x - s.x,
+    turns: (4 - s.turns) % 4,
+    ...(flip ? {} : { flip: true as const }),
+  };
+}
+export const onFold = (x: number) => Math.abs(x - FOLD.x) < FOLD.line;
+/**
+ * What one press prints on Butterfly paper: the stamp and its mirror, or a single stamp set on the fold when pressed near it.
+ * `room` is how many more stamps the paper holds; a pair needs two, so a press with room for one only is refused (empty).
+ */
+export function mirrorPress(s: Stamp, room: number): Stamp[] {
+  if (onFold(s.x)) return room >= 1 ? [{ ...s, x: FOLD.x }] : [];
+  return room >= 2 ? [s, mirror(s)] : [];
+}
 
 /** Playing the picture: the lowest and highest scale steps (C4 to E5), and the longest gap between two notes. */
 export const PLAY = { from: 0, count: 8, gap: 0.4, longest: 5.5 } as const;
@@ -885,6 +928,13 @@ export const DEMO_SPOTS = [
   { x: 0.7, y: 0.8 },
 ] as const;
 const DEMO_COLORS: ColorName[] = ['red', 'yellow', 'blue', 'pink', 'orange'];
+/** Butterfly paper's demonstration: three presses on the left half and one on the fold, each far from the others' mirrors. */
+export const MIRROR_SPOTS = [
+  { x: 0.2, y: 0.3 },
+  { x: 0.5, y: 0.15 },
+  { x: 0.3, y: 0.75 },
+  { x: 0.05, y: 0.6 },
+] as const;
 /** On a level where stamps move, the first stamp is carried to the middle. */
 const DEMO_MOVE = { stamp: 0, x: 0.5, y: 0.55 } as const;
 
@@ -903,6 +953,15 @@ export function stampDemo(plan: StampPlan, st: StampState): StampMove {
     if (st.kind !== st.slot.kind) return { do: 'kind', kind: st.slot.kind };
     if (st.color !== st.slot.color) return { do: 'color', color: st.slot.color };
     return { do: 'stamp', ...st.slot.at };
+  }
+  if (plan.mirror) {
+    // Each press prints one stamp on the left half or the fold, so the stamps there count the presses made.
+    const pressed = st.stamps.filter((s) => s.x <= FOLD.x + 1e-9).length;
+    if (pressed >= MIRROR_SPOTS.length) return { do: 'finish' };
+    const kind = plan.kinds[pressed % plan.kinds.length];
+    if (st.kind !== kind) return { do: 'kind', kind };
+    if (plan.color && st.color !== DEMO_COLORS[pressed]) return { do: 'color', color: DEMO_COLORS[pressed] };
+    return { do: 'stamp', ...MIRROR_SPOTS[pressed] };
   }
   if (plan.invite || plan.relate) {
     if (!st.invite) return { do: 'finish' };
@@ -1119,7 +1178,8 @@ export const LEVELS: BandLevels = {
   preschool: { min: 3, max: 12, order: [3, 4, 5, 6, 12] },
   // Make a pattern (14) follows them from pre-K up.
   prek: { min: 4, max: 14, order: [4, 5, 6, 12, 13, 14] },
-  school: { min: 5, max: 14, order: [5, 6, 12, 13, 14] },
+  // Butterfly paper (15) is school only: young children match mirrored pairs at chance (the deep dive's research row).
+  school: { min: 5, max: 15, order: [5, 6, 12, 13, 14, 15] },
 };
 
 /** A round button's touch radius (`RoundButton`: its 48 radius and 14 more). */

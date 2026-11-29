@@ -39,6 +39,9 @@ import {
   SCENES,
   stampLine,
   LIMIT,
+  FOLD,
+  mirrorPress,
+  onFold,
   pixel,
   place,
   planFor,
@@ -83,6 +86,8 @@ interface Mark {
   drag?: DragHandle;
   /** Make a pattern: the row slot this stamp fills (it follows the slot when the paper resizes). */
   slot?: number;
+  /** Butterfly paper: the mirrored copy printed by the same press; undo takes both. */
+  twin?: Mark;
 }
 class StampStudio implements Game {
   readonly plan;
@@ -155,6 +160,9 @@ class StampStudio implements Game {
   /** Make a pattern (level 14): the round's row start, and the dotted rings of its empty slots. */
   readonly pattern: PatternRound | undefined;
   private readonly slotRings = new Graphics();
+  /** Butterfly paper (level 15): the dashed fold down the paper's middle, and whether "the same on both sides" was said. */
+  private readonly fold = new Graphics();
+  private bothSaid = false;
   private readonly tally = newRequestTally();
   get misses() {
     return this.tally.misses;
@@ -203,7 +211,8 @@ class StampStudio implements Game {
     this.placeGlow.mask = this.placeGlowMask;
     this.anchorShadows.eventMode = 'none';
     this.slotRings.eventMode = 'none';
-    this.paper.addChild(this.anchorShadows, this.slotRings);
+    this.fold.eventMode = 'none';
+    this.paper.addChild(this.anchorShadows, this.slotRings, this.fold);
     // Make a pattern: the row's printed start, kept first in the picture like the animals at level 13.
     this.pattern?.printed.forEach((item, slot) => {
       if (!item) return;
@@ -247,8 +256,9 @@ class StampStudio implements Game {
         this.drawSelection();
       }
       const p = this.paper.toLocal(e.global);
-      // The printed animals are kept with the picture, so they take their places in its limit.
-      if (this.stamps.length >= LIMIT - this.anchorMarks.length) {
+      // The printed animals are kept with the picture, so they take their places in its limit; a mirrored press takes two.
+      const copies = this.plan.mirror && !onFold(place(p.x, p.y, this.width, this.height).x) ? 2 : 1;
+      if (this.stamps.length + copies > LIMIT - this.anchorMarks.length) {
         if (this.currentAsk() !== null) {
           // Keep the paper within the limit without locking out remaining asks.
           this.remove(this.stamps[0]);
@@ -493,6 +503,9 @@ class StampStudio implements Game {
     if (this.done || !mark) return;
     const index = this.stamps.indexOf(mark);
     if (index < 0) return;
+    // Butterfly paper: a press's two copies go together.
+    const twin = mark.twin;
+    if (twin) mark.twin = twin.twin = undefined;
     this.stamps.splice(index, 1);
     if (mark.slot !== undefined) this.slotChanged();
     mark.drag?.destroy();
@@ -501,6 +514,7 @@ class StampStudio implements Game {
     this.ctx.tw.kill(mark.node.children[0].scale);
     mark.node.destroy({ children: true });
     if (this.selected === mark) this.selected = this.stamps.at(-1) ?? null;
+    if (twin) this.remove(twin);
     this.drawSelection();
   }
   private choiceArtSize(radius: number) {
@@ -566,15 +580,54 @@ class StampStudio implements Game {
     });
   }
   private add(x: number, y: number, slot?: number) {
-    const data: Stamp = {
+    const pressed: Stamp = {
       kind: this.kind,
       color: this.color,
       ...place(x, y, this.width, this.height),
       size: slot !== undefined ? SLOT_SIZE : (this.plan.pat?.size ?? 1),
       turns: 0,
     };
+    // Butterfly paper: the press and its mirror across the fold (one stamp on the fold itself); `press` kept room for both.
+    const [data, mirrored] = this.plan.mirror
+      ? mirrorPress(pressed, LIMIT - this.anchorMarks.length - this.stamps.length)
+      : [pressed];
+    if (!data) return;
+    const mark = this.mark(data, slot);
+    if (mirrored) {
+      const twin = this.mark(mirrored);
+      mark.twin = twin;
+      twin.twin = mark;
+      if (!this.bothSaid) {
+        this.bothSaid = true;
+        void this.ctx.say('stamp.bothsides', { both: 'both' });
+      }
+    }
+    this.selected = mark;
+    this.sound(data.kind, ++this.presses);
+    if (this.plan.count) {
+      const n = countAloud(this.stamps.length, this.counted);
+      if (n) void this.ctx.say('stamp.count', { n });
+    }
+    this.checkAsk(data.kind);
+    this.checkInvite(data);
+    if (slot !== undefined) this.slotFilled();
+    this.drawSelection();
+    if (
+      (this.ctx.level <= 2 && this.stamps.length === LIMIT) ||
+      (this.plan.pat && this.stamps.length >= this.plan.pat.count) ||
+      (this.plan.follow && this.stamps.length >= this.plan.follow.count)
+    )
+      this.complete();
+  }
+  /** One stamp on the paper: its node (drawing scaled by size inside, mirrored inside that) and, where stamps move, its drag. */
+  private mark(data: Stamp, slot?: number): Mark {
     const node = new Container();
-    node.addChild(stampArt(data.kind, data.color));
+    const sized = new Container();
+    const art = stampArt(data.kind, data.color);
+    // The mirror lives on its own layer, so the size tweens on `sized` and the drag's lift on `node` never undo it.
+    if (data.flip) art.scale.x = -Math.abs(art.scale.x);
+    sized.addChild(art);
+    node.addChild(sized);
     node.hitArea = new Circle(0, 0, 55);
     this.paper.addChild(node);
     const mark: Mark = { data, node, ...(slot !== undefined ? { slot } : {}) };
@@ -595,23 +648,8 @@ class StampStudio implements Game {
       });
     else node.eventMode = 'none';
     this.stamps.push(mark);
-    this.selected = mark;
     this.layoutStamp(mark);
-    this.sound(data.kind, ++this.presses);
-    if (this.plan.count) {
-      const n = countAloud(this.stamps.length, this.counted);
-      if (n) void this.ctx.say('stamp.count', { n });
-    }
-    this.checkAsk(data.kind);
-    this.checkInvite(data);
-    if (slot !== undefined) this.slotFilled();
-    this.drawSelection();
-    if (
-      (this.ctx.level <= 2 && this.stamps.length === LIMIT) ||
-      (this.plan.pat && this.stamps.length >= this.plan.pat.count) ||
-      (this.plan.follow && this.stamps.length >= this.plan.follow.count)
-    )
-      this.complete();
+    return mark;
   }
   /** Make a pattern: the row as it stands, slot by slot, printed start and her stamps together (null for an empty slot). */
   strip(): (SlotItem | null)[] {
@@ -637,6 +675,15 @@ class StampStudio implements Game {
     this.placeGlow.visible = false;
     this.drawSlots();
     this.drawPlaceGlow();
+  }
+  /** Butterfly paper: a dashed fold line down the middle of the paper. */
+  private drawFold() {
+    const g = this.fold.clear();
+    if (!this.plan.mirror) return;
+    const x = pixel({ x: FOLD.x, y: 0 }, this.width, this.height).x;
+    for (let y = 14; y < this.height - 14; y += 36)
+      g.roundRect(x - 3, y, 6, Math.min(20, this.height - 14 - y), 3);
+    g.fill({ color: swatch.brown.line, alpha: 0.45 });
   }
   /** The dotted rings of the row's empty slots. */
   private drawSlots() {
@@ -849,6 +896,7 @@ class StampStudio implements Game {
         : this.ctx.instruct('stamp.patternown', { count: 'six' }));
     else if (this.currentInvite()) this.sayInvite('stamp.places');
     else if (ask) void this.ctx.instruct('stamp.ask', { animal: animalWord(ask) });
+    else if (this.plan.mirror) void this.ctx.instruct('stamp.butterfly', { side: 'other' });
     else void this.ctx.instruct(`stamp.${this.plan.prompt}`);
   }
   resize(v: View) {
@@ -886,6 +934,7 @@ class StampStudio implements Game {
       }
     this.drawSlots();
     this.drawPlaceGlow();
+    this.drawFold();
     this.choices.forEach((b, i) => b.position.set(l.choices[i].x, l.choices[i].y));
     this.colors.forEach((b, i) => b.position.set(l.colors[i].x, l.colors[i].y));
     for (const k of ['finish', 'undo', 'bin', 'turn', 'grow', 'play', 'sets'] as const)

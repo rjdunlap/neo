@@ -83,7 +83,7 @@ describe('Make a pattern (level 14)', () => {
     expect(plan.name).toMatch(/^Make a pattern/);
     expect(plan.pattern).toEqual({ slots: 6 });
     expect(levelsInOrder(stampStudio.levels('prek'))).toEqual([4, 5, 6, 12, 13, 14]);
-    expect(levelsInOrder(stampStudio.levels('school'))).toEqual([5, 6, 12, 13, 14]);
+    expect(levelsInOrder(stampStudio.levels('school'))).toEqual([5, 6, 12, 13, 14, 15]);
     expect(levelsInOrder(stampStudio.levels('preschool'))).toEqual([3, 4, 5, 6, 12]);
     expect(levelsInOrder(stampStudio.levels('toddler'))).toEqual([9, 10, 2, 11, 3]);
     expect(stampStudio.describeLevel!(14)).toBe(plan.name);
