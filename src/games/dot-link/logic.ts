@@ -25,8 +25,35 @@ export interface DotPlan {
   exactLength?: boolean;
   /** pattern: the sign's colors as places in the round's palette (0, 1, 0, 1 is red, blue, red, blue). */
   pattern?: readonly number[];
+  /** Levels 3–6: the board shapes a round picks from, each the size of the board (a heart, a ring). */
+  shapes?: readonly BoardShape[];
   name: string;
 }
+
+/**
+ * A board shape: rows from the top, `#` a place for a dot and `.` an empty cell. An empty cell is a wall: no dot ever
+ * stands in it, a line cannot cross it, and falling dots pass over it to the next place below.
+ */
+export interface BoardShape {
+  name: string;
+  rows: string;
+}
+
+/** Five by five (level 3): a heart, and a ring with its corners rounded and a hole in the middle. */
+export const SHAPES_5X5: readonly BoardShape[] = [
+  { name: 'heart', rows: '##.##/#####/#####/.###./..#..' },
+  { name: 'ring', rows: '.###./#####/##.##/#####/.###.' },
+];
+
+/** Five by six (levels 4–6): the same two, a little wider. Each keeps a row of six and 2×2 blocks for squares. */
+export const SHAPES_5X6: readonly BoardShape[] = [
+  { name: 'heart', rows: '##..##/######/######/.####./..##..' },
+  { name: 'ring', rows: '.####./######/##..##/######/.####.' },
+];
+
+/** Whether each place of a shape is an empty cell, row by row. */
+export const shapeHoles = (shape: BoardShape): boolean[][] =>
+  shape.rows.split('/').map((row) => [...row].map((k) => k === '.'));
 
 export const PLANS: DotPlan[] = [
   { mode: 'tap', rows: 4, cols: 5, colors: 3, goal: 12, name: 'Tap dots to pop them' },
@@ -38,14 +65,32 @@ export const PLANS: DotPlan[] = [
     goal: 6,
     name: 'Draw a line between two dots of the same color',
   },
-  { mode: 'color', rows: 5, cols: 5, colors: 4, goal: 8, name: 'Pop 8 dots of one color' },
-  { mode: 'chain', rows: 5, cols: 6, colors: 4, goal: 3, length: 4, name: 'Make three chains of 4 dots' },
+  {
+    mode: 'color',
+    rows: 5,
+    cols: 5,
+    colors: 4,
+    goal: 8,
+    shapes: SHAPES_5X5,
+    name: 'Pop 8 dots of one color',
+  },
+  {
+    mode: 'chain',
+    rows: 5,
+    cols: 6,
+    colors: 4,
+    goal: 3,
+    length: 4,
+    shapes: SHAPES_5X6,
+    name: 'Make three chains of 4 dots',
+  },
   {
     mode: 'square',
     rows: 5,
     cols: 6,
     colors: 4,
     goal: 2,
+    shapes: SHAPES_5X6,
     name: 'Close a square to clear a whole color, twice',
   },
   {
@@ -56,6 +101,7 @@ export const PLANS: DotPlan[] = [
     goal: 3,
     length: 5,
     exactLength: true,
+    shapes: SHAPES_5X6,
     name: 'Make three chains of exactly 5 dots',
   },
 ];
@@ -261,7 +307,8 @@ export const DOT_MARKS: Partial<Record<ColorName, DotMark>> = {
   purple: 'moon',
 };
 
-export type Grid = ColorName[][];
+/** The board, row by row from the top; null is an empty cell (a shape's hole, or a garden's popped gap). */
+export type Grid = (ColorName | null)[][];
 export interface Cell {
   r: number;
   c: number;
@@ -270,8 +317,12 @@ export interface Cell {
 export const same = (a: Cell, b: Cell) => a.r === b.r && a.c === b.c;
 export const adjacent = (a: Cell, b: Cell) => Math.abs(a.r - b.r) + Math.abs(a.c - b.c) === 1;
 
-export function makeGrid(plan: DotPlan, rng: Rng, palette: ColorName[]): Grid {
-  return Array.from({ length: plan.rows }, () => Array.from({ length: plan.cols }, () => rng.pick(palette)));
+/** A fresh board: a dot of a random color in every place, and none in a shape's empty cells. */
+export function makeGrid(plan: DotPlan, rng: Rng, palette: ColorName[], shape?: BoardShape): Grid {
+  const holes = shape ? shapeHoles(shape) : null;
+  return Array.from({ length: plan.rows }, (_, r) =>
+    Array.from({ length: plan.cols }, (_, c) => (holes?.[r]?.[c] ? null : rng.pick(palette))),
+  );
 }
 
 export type StepResult = 'extend' | 'back' | 'loop' | 'no';
@@ -282,7 +333,7 @@ export type StepResult = 'extend' | 'back' | 'loop' | 'no';
  */
 export function step(grid: Grid, path: Cell[], next: Cell, anyColor = false): StepResult {
   const last = path[path.length - 1];
-  if (!last || same(last, next) || !adjacent(last, next)) return 'no';
+  if (!last || same(last, next) || !adjacent(last, next) || grid[next.r][next.c] === null) return 'no';
   // A pattern line crosses colors, so any neighbor extends it; it is judged when she lets go.
   if (!anyColor && grid[next.r][next.c] !== grid[last.r][last.c]) return 'no';
   if (path.length >= 2 && same(path[path.length - 2], next)) return 'back';
@@ -296,11 +347,15 @@ export function popped(grid: Grid, path: Cell[], loop: boolean): Cell[] {
   if (!loop) return path;
   const color = grid[path[0].r][path[0].c];
   const out: Cell[] = [];
+  if (color === null) return out;
   grid.forEach((row, r) => row.forEach((c, ci) => c === color && out.push({ r, c: ci })));
   return out;
 }
 
-/** Popped dots leave gaps; dots above fall down and new ones drop in at the top. */
+/**
+ * Popped dots leave gaps; dots above fall down and new ones drop in at the top. An empty cell (null) is a wall that
+ * stays empty: a dot falls over it to the next place below, so every place refills.
+ */
 export function collapse(
   grid: Grid,
   gone: Cell[],
@@ -312,20 +367,27 @@ export function collapse(
   const out: Grid = Array.from({ length: rows }, () => Array(cols));
   const falls: { from: number; to: number; c: number }[] = [];
   for (let c = 0; c < cols; c++) {
+    // The column's places from the bottom up; its empty cells stay empty.
+    const places: number[] = [];
+    for (let r = rows - 1; r >= 0; r--) {
+      if (grid[r][c] === null) out[r][c] = null;
+      else places.push(r);
+    }
     const keep: { color: ColorName; r: number }[] = [];
-    for (let r = rows - 1; r >= 0; r--)
-      if (!gone.some((g) => g.r === r && g.c === c)) keep.push({ color: grid[r][c], r });
-    let r = rows - 1;
-    for (const k of keep) {
+    for (const r of places) {
+      const color = grid[r][c];
+      if (color !== null && !gone.some((g) => g.r === r && g.c === c)) keep.push({ color, r });
+    }
+    keep.forEach((k, i) => {
+      const r = places[i];
       out[r][c] = k.color;
       if (k.r !== r) falls.push({ from: k.r, to: r, c });
-      r--;
-    }
+    });
     // New dots come from above the grid.
     let above = -1;
-    for (; r >= 0; r--) {
-      out[r][c] = rng.pick(palette);
-      falls.push({ from: above--, to: r, c });
+    for (let i = keep.length; i < places.length; i++) {
+      out[places[i]][c] = rng.pick(palette);
+      falls.push({ from: above--, to: places[i], c });
     }
   }
   return { grid: out, falls };
@@ -354,7 +416,7 @@ export function findLine(grid: Grid, min: number, color?: ColorName): Cell[] | n
   };
   for (let r = 0; r < rows; r++)
     for (let c = 0; c < cols; c++)
-      if (!color || grid[r][c] === color) {
+      if (grid[r][c] !== null && (!color || grid[r][c] === color)) {
         const found = dfs([{ r, c }]);
         if (found) return found;
       }
@@ -398,7 +460,7 @@ export function findSquare(grid: Grid): Cell[] | null {
   for (let r = 0; r + 1 < grid.length; r++) {
     for (let c = 0; c + 1 < grid[0].length; c++) {
       const k = grid[r][c];
-      if (grid[r][c + 1] === k && grid[r + 1][c] === k && grid[r + 1][c + 1] === k)
+      if (k !== null && grid[r][c + 1] === k && grid[r + 1][c] === k && grid[r + 1][c + 1] === k)
         return [
           { r, c },
           { r, c: c + 1 },
@@ -415,6 +477,7 @@ export function pairs(grid: Grid): [Cell, Cell][] {
   const out: [Cell, Cell][] = [];
   grid.forEach((row, r) =>
     row.forEach((k, c) => {
+      if (k === null) return;
       if (c + 1 < row.length && row[c + 1] === k)
         out.push([
           { r, c },
@@ -479,21 +542,39 @@ export function ensureMove(
   const g = grid.map((row) => [...row]);
   const has = () => demoMove(plan, g, target, undefined, pattern);
   if (has()) return g;
-  const r = rng.int(0, g.length - 2);
-  const c = rng.int(0, g[0].length - 2);
-  const color = target ?? g[r][c];
-  // Pattern: paint the sign's colors along a row, from its left end.
-  if (plan.mode === 'pattern' && pattern?.length)
-    for (let i = 0; i < Math.min(g[0].length, pattern.length); i++) g[r][i] = pattern[i];
-  else if (plan.mode === 'square')
-    for (const [dr, dc] of [
-      [0, 0],
-      [0, 1],
-      [1, 0],
-      [1, 1],
-    ])
-      g[r + dr][c + dc] = color;
-  else for (let i = 0; i < Math.min(g[0].length, plan.length ?? 2); i++) g[r][i] = color;
+  const rows = g.length;
+  const cols = g[0].length;
+  const r0 = rng.int(0, rows - 2);
+  const c0 = rng.int(0, cols - 2);
+  const open = (cells: Cell[]) => cells.every((p) => g[p.r][p.c] !== null);
+  // Where to paint: a 2×2 block at (r0, c0) for a square, else a row from its left end; on a shaped board, the first
+  // such place after it (going round) that has no empty cell. A board with no holes paints exactly as before.
+  const square = plan.mode === 'square';
+  const n = Math.min(cols, plan.mode === 'pattern' && pattern?.length ? pattern.length : (plan.length ?? 2));
+  let cells: Cell[] | null = null;
+  for (let i = 0; i < rows * cols && !cells; i++) {
+    const at = (r0 * cols + (square ? c0 : 0) + i) % (rows * cols);
+    const r = Math.floor(at / cols);
+    const c = at % cols;
+    const try_: Cell[] = square
+      ? r + 1 < rows && c + 1 < cols
+        ? [
+            { r, c },
+            { r, c: c + 1 },
+            { r: r + 1, c },
+            { r: r + 1, c: c + 1 },
+          ]
+        : []
+      : c + n <= cols
+        ? Array.from({ length: n }, (_, k) => ({ r, c: c + k }))
+        : [];
+    if (try_.length && open(try_)) cells = try_;
+  }
+  if (!cells) return g;
+  // The color of the dot at (r0, c0), as before; on a shaped board that place may be empty, and any color will do.
+  const color = target ?? g[r0][c0] ?? g[cells[0].r][cells[0].c]!;
+  // Pattern: paint the sign's colors along the row, in order.
+  cells.forEach((p, i) => (g[p.r][p.c] = plan.mode === 'pattern' && pattern?.length ? pattern[i] : color));
   return g;
 }
 

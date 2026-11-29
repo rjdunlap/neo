@@ -1,1 +1,1 @@
-**`clock-tower`, preschool 1–1** (younger-band opening tier): after level 11's pull request merges; copy a visible model with one hand (decided 2026-10-23), band and inventory counts, a scoped card, registry and lands rules. [Dive slice 8](../../deep-dives/clock-tower.md#build-slices-in-order).
+**`clock-tower`, preschool 1–1** (younger-band opening tier; level 11 is built): copy a visible model with one hand (decided 2026-10-23), band and inventory counts, a scoped card, registry and lands rules. [Dive slice 8](../../deep-dives/clock-tower.md#build-slices-in-order).
