@@ -1,1 +1,0 @@
-**Define Movie Night levels 6–8, MM5** (docs only): specify viewfinder sizes and the grid, which facts a frame can show or hide, and two different factual audience briefs. Check overlap with Photo Safari before setting the rules. [Making media study](../../deep-dives/subjects/making-media.md#build-slices-in-order).

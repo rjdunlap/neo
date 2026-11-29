@@ -1,0 +1,5 @@
+# 2026-11-29 — Define Movie Night levels 6–8 (MM5, PR #2505)
+
+**Changed:** Defined Movie Night levels 6–8 (MM5) in `docs/definitions/movie-night-6-8.md` (coarse 6×4 viewfinder grid, `wide` 4×3 vs `close` 2×2 fact filtering, hide-before-last at level 7, two disjoint factual audience briefs from one 5-card `PICNIC` set at level 8, and Photo Safari overlap assertions), updated `docs/definitions/movie-night.md`, `docs/README.md`, `docs/deep-dives/subjects/making-media.md`, `docs/deep-dives/subjects/RECOMMENDATIONS.md`, `docs/STUDY-BACKLOG.md`, `docs/ROADMAP.md`, removed `docs/ready/next/999-define-movie-night-levels-6-8-mm5.md`, queued `movie-night 3` (levels 6–7) in `docs/ready/next/`, and queued `movie-night 4` (level 8, after `movie-night 3`) in `docs/READY.md`.
+**Ran:** Enumeration script verifying 21 frames, 32/441 accepted strips (level 6), 480/9,261 accepted strips (level 7), and 3/60 + 4/60 disjoint strips (level 8); `node scripts/check-links.mjs` and `git diff --check` (docs-only tier).
+**Not run:** Typecheck, unit tests, build, and browser suites (docs-only session; no code changed; PR CI runs format, lint, unit tests, and build).
