@@ -4,7 +4,7 @@ Defined 2026-11-29 as slice E8 of the [energy and waves study](../deep-dives/sub
 
 **Fun action and purpose:** three or four samples lie on the sand at the bottom of the tank. For each one she guesses whether the magnet will pick it up, then lowers the magnet onto it: a steel washer clicks onto the magnet and rides up to the "picked up" tray; an aluminum spoon, a copper wire, a wooden block or a shell stays where it lies. At the end of each round she answers one question from what she saw: two shiny metal things, which one did the magnet pick up? The learning goal is that a magnet test sorts things by what they are made of, that not every metal is picked up, and that the answer comes from the test, not from how a thing looks. Anchors (opened in the study):
 - Head Start P-SCI 1–6: observe, compare, predict, investigate and use results.
-- NGSS 3-PS2-3, the magnet–material half only: a magnet acts on some materials without touching them. Poles, distance and magnet–magnet tests are not in this level.
+- NGSS 3-PS2-3, the magnet–material half only: a magnet attracts some materials and not others. Here the magnet touches each sample on purpose so the result is plain; acting without contact, distance, poles and magnet–magnet tests are the later horizon, not this level.
 - The American Chemical Society's *Metals and Magnetism* activity: steel is picked up by an ordinary magnet and aluminum is not, so samples must be named by material, not by object.
 
 ## Who owns it, and why Sink or Float
@@ -48,18 +48,36 @@ Pre-K and school, as **level 13** (the next free ID; 12 is lap's *One big thing*
 
 ## First round
 
-1. **Meet the sample.** The first sample glows on the sand. "A steel washer. Will the magnet pick it up?" (`sink.magnet-ask`, instructed, with the sample's word in the `{thing}` slot). Two guess buttons, the existing size, show a magnet holding a washer shape and a washer left on the sand. The guess is free: no boing, no cost, either answer just says what she expects.
-2. **Fish.** The magnet hangs from a short rod over the tank. After the guess she taps the glowing sample (or the magnet) and the magnet lowers on its line to touch it. Picked up: a click, the sample snaps to the magnet and rides up to the "picked up" tray on the bank ("The magnet picked up the steel washer!", `sink.magnet-up`). Not picked up: the magnet touches, lifts away alone, a small puff of sand, and the sample slides to the "stayed" tray ("This magnet did not pick up the wooden block.", `sink.magnet-stays`). Then `sink.right` or `sink.surprise` as at levels 3 and 6.
+1. **Meet the sample.** The first sample glows on the sand. "Here is the steel washer. Will the magnet pick it up?" (`sink.magnet-ask`, instructed; the exact lines are in *Voice lines* below). Two guess buttons, the existing size, show a magnet holding a washer shape and a washer left on the sand. The guess is free: no boing, no cost, either answer just says what she expects.
+2. **Fish.** The magnet hangs from a short rod over the tank. After the guess she taps the glowing sample (or the magnet) and the magnet lowers on its line to touch it. Picked up: a click, the sample snaps to the magnet and rides up to the "picked up" tray on the bank (`sink.magnet-up`). Not picked up: the magnet touches, lifts away alone, a small puff of sand, and the sample slides to the "stayed" tray (`sink.magnet-stays`). Then `sink.right` or `sink.surprise` as at levels 3 and 6.
 3. **The next sample** glows, until all three are tested. Both trays stay in view as the round's record.
-4. **The evidence question.** The two samples of the evidence pair hop back to the middle of the bank, side by side. "Which one did the magnet pick up?" (`sink.magnet-which`). The right tap: "Yes! The magnet picked up steel." (`sink.magnet-yes`), both return to their trays.
+4. **The evidence question.** The two samples of the evidence pair hop back to the middle of the bank, side by side. "Which one did the magnet pick up?" (`sink.magnet-which`). The right tap gets `sink.magnet-yes`, both return to their trays.
 
-Rounds 2 and 3 run the same way; round 2's question line adds "They are both shiny metal." (`sink.magnet-shiny`). After round 3: "This magnet picks up steel. Not every metal!" (`sink.magnet-done`). The level finishes through `ctx.finish` after the third question: one sticker, help or no help.
+Rounds 2 and 3 run the same way; round 2's question opens with `sink.magnet-shiny`. After round 3, `sink.magnet-done`. The level finishes through `ctx.finish` after the third question: one sticker, help or no help.
+
+## Voice lines
+
+Each line carries a `{thing}` slot (the sample's word: "steel washer", "aluminum spoon", "copper wire", "wooden block", "shell") or the `{name}` slot, as Sink or Float's newer lines do, so none needs a rendered clip of its own and the build does not run the voice-clip renderer.
+
+| ID | Line |
+| --- | --- |
+| `sink.magnet-ask` (instructed) | `Here is the {thing}. Will the magnet pick it up?` |
+| `sink.magnet-up` | `The magnet picked up the {thing}!` |
+| `sink.magnet-stays` | `This magnet did not pick up the {thing}.` |
+| `sink.magnet-which` | `Which one did the magnet pick up, {name}?` |
+| `sink.magnet-shiny` | `They are both shiny metal, {name}.` |
+| `sink.magnet-yes` | `Yes, {name}! The magnet picked up the {thing}.` |
+| `sink.magnet-wrong` | `The magnet did not pick up the {thing}. Look at the other one, {name}.` |
+| `sink.magnet-hint` | `Look for the one that went up, {name}.` |
+| `sink.magnet-done` | `This magnet picks up steel, {name}. Not every metal!` |
+
+Before copying them the build checks that one line may carry both slots (or splits `sink.magnet-yes` and `sink.magnet-wrong` into a `{name}` line and a `{thing}` line). Every `{thing}` line puts "the" before the word, so no line needs "a" or "an".
 
 ## Mistakes, hints and accounting
 
 - **Guesses and tests are never misses.** A surprise is an observation.
-- **The evidence question is the only scored step**, as at level 10. A wrong tap gets the boing and a re-test: the magnet lowers onto the tapped sample again and lifts away alone, with "The magnet did not pick this one up. Look at the other one." (`sink.magnet-wrong`). One miss per look; taps during the re-test count nothing.
-- **The glow comes after two misses on one question:** the right sample glows and "Look for the one that went up." (`sink.magnet-hint`) counts **one hint**, at most one per question. The pause sheet's Show a hint does the same during a question without double counting, and during testing replays the instruction and counts nothing.
+- **The evidence question is the only scored step**, as at level 10. A wrong tap gets the boing and a re-test: the magnet lowers onto the tapped sample again and lifts away alone, with `sink.magnet-wrong`. One miss per look; taps during the re-test count nothing.
+- **The glow comes after two misses on one question:** the right sample glows and `sink.magnet-hint` counts **one hint**, at most one per question. The pause sheet's Show a hint does the same during a question without double counting, and during testing replays the instruction and counts nothing.
 - **Adaptation** is the ordinary rule: three questions per level, so a smooth round has at most one miss and no hints. Help-assisted completion is not mastery.
 
 ## Layout and targets
@@ -84,11 +102,11 @@ Logical width never below 1024; landscape about 1024×768, portrait about 1024×
 
 ## What the build adds
 
-- Voice lines in `voice.ts`, each carrying a `{thing}` or `{name}` slot as the other new Sink or Float lines do (CI requires a rendered clip for slot-free lines): `sink.magnet-ask` (instructed), `sink.magnet-up`, `sink.magnet-stays`, `sink.magnet-which`, `sink.magnet-shiny`, `sink.magnet-yes`, `sink.magnet-wrong`, `sink.magnet-hint`, `sink.magnet-done`. Then `node scripts/content-barrels.mjs`.
+- The nine voice lines below in `voice.ts`, then `node scripts/content-barrels.mjs`.
 - `describeLevel(13)` from the plan name.
 - How-to card lines scoped `{ from: 13, to: 13 }`: steps "Guess whether the magnet will pick it up. Tap it to try." and "Then show which one the magnet picked up."; finish "The round ends after three questions."; note "In this test the magnet picks up steel, not aluminum, copper, wood or shell. Not every metal is picked up." The card suggests **no** real-magnet activity (see below) and stays within its length limit.
 - The ghost finger's `autotouch()` at level 13: a guess, a test, and a right answer to the question.
-- Art in `art.ts`, drawn with `Graphics` and `palette.ts`: the eight samples (steel a blue grey, aluminum a lighter silver, copper an orange-brown, so the two shiny metals look alike but not identical), the magnet (a horseshoe in the palette's red with grey tips, no N/S letters), the rod and line, and the two picture trays.
+- Art in `art.ts`, drawn with `Graphics` and `palette.ts`: the eight samples (steel and aluminum the same silver, so only the test tells them apart; copper its own orange-brown, wood and shell their own colours), the magnet (a horseshoe in the palette's red with grey tips, no N/S letters), the rod and line, and the two picture trays.
 - Sounds from the existing `sfx` set (a click for pickup, the soft thunk for a sample left behind); music stays `STYLES.bubbles`.
 - Sink or Float's game page, the README and GAMES.md rows (`npm run game-docs`), and a verification entry.
 
@@ -97,7 +115,7 @@ Logical width never below 1024; landscape about 1024×768, portrait about 1024×
 - `pickedUp` is true exactly for the three steel samples, and `MATERIALS` is the only table that decides it.
 - No sample key or word is a bare `key`, `spoon`, `coin` or `paperclip`, and every sample word names its material (except the shell and the wooden block, whose words already do).
 - For many seeds: every round has a picked-up sample and one left behind; rounds 2 and 3 hold a metal that is not picked up; each evidence pair holds exactly one picked-up sample, and both are in that round.
-- Every `sink.magnet-*` line the level names exists, carries its slot, and none contains "not magnetic", "all metal" or "every metal sticks".
+- Every `sink.magnet-*` line the level names exists, carries a `{thing}` or `{name}` slot, and none contains "not magnetic", "all metal" or "every metal sticks".
 - `sinkPlan(13).mode === 'magnet'`; pre-K's and school's `order` lists are as above and list only built IDs; levels 1–6 still draw only from `THINGS`, and `ALL_THINGS` has fourteen entries. The registry, lands, how-to and voice tests pass.
 
 ## Check tier for the build
