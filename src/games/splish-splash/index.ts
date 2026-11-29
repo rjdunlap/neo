@@ -75,6 +75,12 @@ import {
   SHOWER_HIT,
   type Job,
   type JobState,
+  dripsOnto,
+  dripSize,
+  DRIP_SPOTS,
+  DRIPS_FOR_HINT,
+  partHeights,
+  topFirst,
   type Mess,
   type Part,
   type Room,
@@ -94,6 +100,8 @@ class Mud {
   /** The white foam the brush leaves behind (slice 3): it stays until the shower pops it. */
   readonly foam = new Graphics();
   clean = false;
+  /** Top to bottom (level 14): a drip that ran down onto a washed part, not the part's own mess. */
+  drip = false;
   /** Pats taken in `pat` mode. */
   pats = 0;
   private readonly rt: RenderTexture;
@@ -262,6 +270,10 @@ class SplishSplash implements Game {
   private readonly showerPipe = new Graphics();
   private readonly soapGlow = new Graphics();
   private readonly showerGlow = new Graphics();
+  /** Top to bottom (level 14): the round's mess, each part's height on the bather, and the drips that have fallen. */
+  private readonly mess: Mess;
+  private heights: Partial<Record<Part, number>> = {};
+  private drips = 0;
   private readonly lift = (e: { pointerId: number }) => {
     this.last.delete(e.pointerId);
     this.scrubbed.delete(e.pointerId);
@@ -298,8 +310,14 @@ class SplishSplash implements Game {
     this.plan = planOn(planFor(ctx.level), star.parts);
     if (this.plan.shuffle) this.plan = { ...this.plan, parts: ctx.rng.shuffle([...this.plan.parts]) };
     this.plan = dealCard(this.plan);
+    if (this.plan.drips) {
+      // Top to bottom: the parts top first on this bather, so the ghost finger and the idle sparkle start at the top.
+      this.heights = partHeights(spotsOn(this.plan.parts, points, star));
+      this.plan = { ...this.plan, parts: topFirst(this.plan.parts, this.heights) };
+    }
     this.view = ctx.view;
     const where = pickRoom(ctx.rng, color);
+    this.mess = where.mess;
     this.room = where.room;
     this.messy = where.messy;
     this.wall = new Sprite(gradientTexture(...WALLS[this.room]));
@@ -399,6 +417,8 @@ class SplishSplash implements Game {
 
   start() {
     if (this.friend) void this.greetFriend();
+    else if (this.plan.drips)
+      void this.instruct('bath.drips', { messy: this.messy }).then(() => (this.opening = false));
     else if (this.plan.routine) {
       this.help.ask();
       void this.instruct('bath.soap', { messy: this.messy }).then(() => (this.opening = false));
@@ -819,6 +839,8 @@ class SplishSplash implements Game {
     this.pip.cheer();
     // Each washed step's picture ticks, the last one too, before the shower.
     if (this.plan.card) this.markCard();
+    // Top to bottom: a part's own mess just came off; any washed part below it gets a drip, said instead of its name.
+    const dripped = this.plan.drips && !m.drip && this.ownClean(m.part) && this.dripFrom(m);
 
     if (this.muds.every((x) => x.clean)) {
       if (!this.plan.routine) void this.finale();
@@ -845,11 +867,64 @@ class SplishSplash implements Game {
       sfx.sparkle();
       await this.ctx.say('bath.cleanpart', { part: cleanPhrase(done, this.words) });
       await this.askForPart();
-    } else if (this.partClean(m.part)) {
+    } else if (!dripped && this.partClean(m.part)) {
       // Named as it goes clean; the next first-touch name waits a moment so this one is heard.
       this.namer.spoke(this.clock);
       void this.ctx.say('bath.cleanpart', { part: phraseOf(m.part, this.words).word });
     }
+  }
+
+  /** Whether a part's own mess is washed off (a drip on it since does not count). */
+  private ownClean(part: Part): boolean {
+    return this.muds.filter((m) => m.part === part && !m.drip).every((m) => m.clean);
+  }
+
+  /**
+   * Top to bottom: `from`'s part has just been washed. A drip runs down onto every washed part below it (none when she
+   * starts at the top); the pet says so, and the second drip of the round glows the highest part still muddy (one hint).
+   * True when any drip fell.
+   */
+  private dripFrom(from: Mud): boolean {
+    const onto = dripsOnto(from.part, this.plan.parts, (p) => this.ownClean(p), this.heights);
+    if (!onto.length) return false;
+    const start = this.ctx.stage.toLocal(from.sprite.getGlobalPosition());
+    for (const part of onto) {
+      // Each drip on a part takes its next splotch, then the next spot on it, so two drips never land as one.
+      const nodes = this.pip.part(part);
+      const k = this.muds.filter((m) => m.drip && m.part === part).length;
+      const at = DRIP_SPOTS[Math.floor(k / nodes.length) % DRIP_SPOTS.length];
+      const node = nodes[k % nodes.length];
+      const size = dripSize(this.brush);
+      const drip = new Mud(part, at.x, at.y, size, this.brush, this.mess, this.ctx.rng, this.ctx.renderer);
+      drip.drip = true;
+      node.addChild(drip.glow, drip.sprite, drip.foam);
+      this.muds.push(drip);
+      // The drop runs down from the washed part and lands with a little plop.
+      const end = this.ctx.stage.toLocal(drip.sprite.getGlobalPosition());
+      this.ctx.particles.burst(start.x, start.y, {
+        colors: [this.mess.fill, this.mess.dark],
+        count: 5,
+        angle: Math.atan2(end.y - start.y, end.x - start.x),
+        spread: 0.25,
+        speed: [160, 240],
+        gravity: 300,
+        size: [0.25, 0.45],
+        life: [0.35, 0.5],
+      });
+      drip.sprite.scale.set(0);
+      void this.ctx.tw.to(drip.sprite.scale, { x: size, y: size }, { duration: 0.3, delay: 0.25 });
+      this.drips++;
+      if (this.drips === DRIPS_FOR_HINT) this.hints++;
+    }
+    sfx.squish();
+    this.namer.spoke(this.clock);
+    void this.ctx.say('bath.drip');
+    // From the second drip on, the highest part with its own mess still on glows (counted once, as the round's hint).
+    if (this.drips >= DRIPS_FOR_HINT) {
+      const top = this.plan.parts.find((p) => !this.ownClean(p));
+      for (const m of this.muds) if (m.part === top && !m.drip && !m.clean) m.glow.visible = true;
+    }
+    return true;
   }
 
   /** Soap, scrub, rinse: the soap bar. When the soap is due it lathers every splotch; later it only reminds her of the job due. */
@@ -1240,6 +1315,8 @@ export const splishSplash: GameModule = {
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => {
     const p = planFor(level);
+    if (p.drips)
+      return 'Scrub all the mess off, best from the top down: washing a lower part first lets a drip run onto it';
     if (p.routine)
       return 'Three bath jobs in order: soap first, then scrub the mess off, then rinse with the shower';
     if (p.mode === 'pat') return 'Pat anywhere: each touch washes a bit of the mess off, nothing to aim';
