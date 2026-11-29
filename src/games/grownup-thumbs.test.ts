@@ -183,6 +183,12 @@ const MEASURE: Record<string, () => Size[]> = {
       ...[l.check!, l.undo, l.again].map((b): Size => ['button', side(b)]),
     ];
   },
+  'example-express': () => [
+    // Level 4: the three lesson cards (160 by 128), Test, Check and Show me (140 by 100), Hear rule (100 by 100).
+    ...[0, 1, 2].map((): Size => ['lesson card', 128]),
+    ...[0, 1, 2].map((): Size => ['button', 100]),
+    ['button', 100],
+  ],
   'measuring-post': () => {
     // Level 5: the three thing cards, the three difference pads, Help and Replay.
     const l = mixedLayout(v);
@@ -696,6 +702,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'memory-desk': { px: 69.7, what: 'button' },
   'measuring-post': { px: 50.8, what: 'button' },
   'bond-beads': { px: 56.9, what: 'button' },
+  'example-express': { px: 50.8, what: 'button' },
   'orchard-rows': { px: 55.9, what: 'basket' },
   'paint-mixer': { px: 55.9, what: 'button' },
   'sprout-shuffle': { px: 65, what: 'close' },
