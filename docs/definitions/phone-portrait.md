@@ -151,6 +151,7 @@ The upright `grownup` games below are measured from its own layout function at t
 | `block-garden` | 45.7 | bed square, 90 units | The 8 × 8 beds of levels 7, 8 and 12, a drop place for a dragged piece rather than a tap. Fixed 2026-11-18 (was 72 units, 36.6), on an upright phone only; sideways and on the iPad the square stays 72. 6 × 6 beds are still 100 units (50.8). |
 | `brain-break` | 50.8 | stone | |
 | `bunny-patches` | 50.8 | button | Level 3 meadow controls. |
+| `campsite` | 47.2 | big camp square | Level 2's 7 × 7 camp (added 2026-11-29); level 1's squares are 124 units. |
 | `common-ground` | 55.9 | piece, 110 units | Level 3 easel and drum (floor cells 160, request cards 140, buttons 112 units). |
 | `crossword` | 35.0 | QWERTY key, 69 units | Ten keys fit across the upright phone. Board squares and clue controls at this viewport are 88 units (44.7 px). |
 | `domino-pond` | 50.8 | tray and buttons, 100 units | Board cells are 108 units (54.8). |

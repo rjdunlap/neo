@@ -83,6 +83,7 @@ import { LEVELS as tileLevels, makeBoard } from './tile-pairs/logic';
 import { waveLayout } from './wave-ribbon/layout';
 import { thumbPx, UPRIGHT_VIEWS } from './upright-check';
 import { BUTTON as bunnyButton, bunnyLayout } from './bunny-patches/layout';
+import { BUTTON as campButton, campLayout } from './campsite/layout';
 import { sizeOf as bunnySize } from './bunny-patches/logic';
 import { BUTTON as sumButton, crateLayout as sumLayout } from './sum-crates/layout';
 import { specOf as sumSpec } from './sum-crates/logic';
@@ -113,6 +114,14 @@ const side = (r: { w: number; h: number }) => Math.min(r.w, r.h);
 const grown = (levels: Parameters<typeof levelsInOrder>[0]) => levelsInOrder(levels);
 
 const MEASURE: Record<string, () => Size[]> = {
+  campsite: () => {
+    // Levels 1–2: the 4 × 4 camp and level 2's 7 × 7 big camp, Check camp and Hint.
+    return [
+      ['camp square', campLayout(v, 4).cell],
+      ['big camp square', campLayout(v, 7).cell],
+      ['button', Math.min(campButton.w, campButton.h)],
+    ] as Size[];
+  },
   'bunny-patches': () => {
     // Level 3, the grown-up band's only level: the 6 × 6 meadow, Hint and Lamp. A board that fits never slides.
     const l = bunnyLayout(v, bunnySize(3));
@@ -485,6 +494,7 @@ const MEASURE: Record<string, () => Size[]> = {
  */
 const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'bunny-patches': { px: 50.8, what: 'button' },
+  campsite: { px: 47.2, what: 'big camp square' },
   'block-garden': { px: 45.7, what: 'bed square' },
   'brain-break': { px: 50.8, what: 'stone' },
   crossword: { px: 35, what: 'QWERTY key' },

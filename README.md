@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 206 games; the 176 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 171 games, and "grown-up" (13 and up) is played by 45 games: the 30 grown-up puzzles and 15 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 206 games; the 176 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 171 games, and "grown-up" (13 and up) is played by 46 games: the 30 grown-up puzzles and 16 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -196,7 +196,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Last Pebble](docs/games/last-pebble.md) | school–grown-up | Puzzle Peaks | 5 | she and the pet take turns laying one or two stones forward along a stream of numbered stepping-stone spots (`1..T`); whoever lands on the far-bank stone `T` finishes the crossing. |
 | [Domino Pond](docs/games/domino-pond.md) | pre-K–grown-up | Puzzle Peaks | 4 | Turn and lay two stepping stones to match the dots on both ends. |
 | [Bunny Patches](docs/games/bunny-patches.md) | pre-K–grown-up | Puzzle Peaks | 4 | a 4×4 meadow of coloured patches with one bunny already sitting: she taps squares to put one bunny in every row, column and patch, and the shaded reach of each bunny shows what it rules out. |
-| [Campsite](docs/games/campsite.md) | school | Puzzle Peaks | 1 | one authored 4×4 camp with three trees: she pitches a tent beside each tree so every row and column matches its count sign and no two tents touch, even at a corner, then taps Check camp. The counts and the corner rule rule squares out until each tree has one place left. |
+| [Campsite](docs/games/campsite.md) | school–grown-up | Puzzle Peaks | 2 | one authored 4×4 camp with three trees: she pitches a tent beside each tree so every row and column matches its count sign and no two tents touch, even at a corner, then taps Check camp. The counts and the corner rule rule squares out until each tree has one place left. |
 | [Silly Scene](docs/games/silly-scene.md) | preschool–school | Puzzle Peaks | 3 | Tap the fish in the tree to hear why it belongs in the pond and watch it splash back into the water. |
 | [Letter Trails](docs/games/letter-trails.md) | preschool–school | Story Grove | 18 | follow a firefly along capital strokes |
 | [Story Steps](docs/games/story-steps.md) | lap–school | Story Grove | 16 | lap opens with three pictures that play in order when tapped, then one picture that grows in when it is put in the space; toddlers meet that growing card first, then finish a two-picture story |

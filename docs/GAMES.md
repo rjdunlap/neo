@@ -516,7 +516,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Campsite
 
-*school* · [Campsite](games/campsite.md)
+*school–grown-up* · [Campsite](games/campsite.md)
 
 ### Silly Scene
 
