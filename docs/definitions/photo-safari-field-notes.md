@@ -8,7 +8,7 @@
 
 ## Overlap and identity
 
-Checked against `origin/main` at `97614243f` (GAMES.md, IDEAS.md, the definitions folder and the two studies).
+Checked against `origin/main` at `aa0e5df00` (GAMES.md, IDEAS.md, the definitions folder and the two studies).
 
 | Neighbour | What it asks | How this differs |
 | --- | --- | --- |
@@ -25,10 +25,10 @@ Checked against `origin/main` at `97614243f` (GAMES.md, IDEAS.md, the definition
 
 One authored case. Everything is fictional and said as this meadow's story ("in this meadow"), never as a rule about real species.
 
-- **The change (the premise, shown at the start):** a longbell plant has new seed pods. The pet says: "Look! The longbell made seed pods. Longbell pollen helped. One friend brought it. Was it the bee or the butterfly?"
+- **The change (the premise, shown at the start):** a longbell plant has new seed pods. The pet says: "Look! The longbell made seed pods. Longbell pollen helped. Only one friend went into a longbell today, and in this meadow pollen stays on a friend all day. Was it the bee or the butterfly?"
 - **Two plants:** the **sunplate**, a flat, open yellow flower with yellow pollen; the **longbell**, a long, narrow purple tube flower with purple pollen. The colours are this game's markers.
 - **Two visitors:** the bee (round, fuzzy, short tongue) and the butterfly (big wings, a long curled tongue). They are island characters drawn like the other friends, not species to identify.
-- **Two explanations (the claim cards):** **B** "the bee brought it" and **F** "the butterfly brought it". In this case **F is true**. The story premise "one friend brought it" makes them exclusive.
+- **Two explanations (the claim cards):** **B** "the bee brought it" and **F** "the butterfly brought it". In this case **F is true**. Two story premises, both spoken at the start, make the case decidable: **only one friend went into a longbell today** (so the explanations exclude each other, and purple pollen on one friend rules the other out), and **pollen stays on a friend all day** (so a friend with no purple pollen never went into a longbell).
 
 Each photo, given or taken, keeps the explanations it fits:
 
@@ -38,8 +38,8 @@ Each photo, given or taken, keeps the explanations it fits:
 | G2 (given) | The butterfly on a sunplate, sipping | yes | yes | no |
 | S, the sunplate up close | Yellow pollen on the flower | yes | yes | no |
 | P, the longbell pods up close | The new seed pods | yes | yes | no |
-| E, the bee up close | Only yellow pollen on it; no purple | **no** | yes | yes |
-| Y, the butterfly up close | Purple pollen on its head | **no** (one friend brought it, and this one carries it) | yes | yes |
+| E, the bee up close | Only yellow pollen on it; no purple | **no** (pollen stays on, so it never went into a longbell) | yes | yes |
+| Y, the butterfly up close | Purple pollen on its head | **no** (the butterfly went into a longbell, and only one friend did) | yes | yes |
 
 **What still fits** after a set of photos is the explanations every photo in it fits. With G1 and G2 alone it is {B, F}; any set holding E or Y gives {F}; sets of S and P only stay at {B, F}. No set is empty, so the case never contradicts itself. Two different photos decide it, so there are two routes to the answer.
 
@@ -83,7 +83,7 @@ Additions only; levels 1–15 and their tests are unchanged.
 3. **Can't tell** in `first`: a soft pentatonic rise, "Right! Both friends visit flowers. These photos fit both. Find a photo that tells them apart." The spots brighten, each with a dashed magnifier ring.
 4. **A photo:** tapping a spot flashes the camera, a polaroid of the close-up flies to the notebook and the pet reads it ("The sunplate has yellow pollen." / "The longbell has seed pods." / "The bee has only yellow pollen. No purple." / "The butterfly has purple pollen on its head!"). Ruled-out ideas get no mark on the cards; the evidence is in the pages and the words.
 5. **The claim, again:** any time in `hunt`. The butterfly card, once E or Y is in the notebook: the deciding page pulses, then "Yes! The purple pollen tells us. In this meadow, the butterfly brought the longbell pollen. Its long tongue reaches inside." and `ctx.finish({ misses, hints })`.
-6. **A miss:** a gentle boing, the deciding page pulses, and the reason: "The bee has no purple pollen, so it didn't bring it." / "This photo tells us. Look at the pollen."
+6. **A miss:** a gentle boing, the deciding page pulses, and the reason: "The bee has no purple pollen, so it never went into a longbell." / "This photo tells us. Look at the pollen."
 7. There is no album and no extra round in the case: one case is one round and one sticker.
 
 ## Misses and hints
@@ -102,7 +102,7 @@ The Trackway Tales rule: checking an explanation that fits while the other also 
 Both layouts come from `view` in `resize()` through a pure `fieldLayout(view)` in `layout.ts`; the build's upright test (`upright.test.ts`) checks every rectangle, the 100-unit minimum, no overlap and the guide's corner at 1024×768, 1366×768, a wide phone landscape and 768×1662 upright (the game is `upright: true` at every level).
 
 - **Notebook strip:** pages are 120×140 polaroids, hit area the whole page (tap re-reads), 132 apart, starting right of the home button at x 170. Landscape: one row at y 20–160, up to six pages (to x 950 at width 1024). Upright: three per row, rows at y 150–290 and 302–442.
-- **Plants:** landscape the sunplate centre at (0.25w, ground − 90) and the longbell at (0.75w, ground − 90), ground at `groundLine(v, 'mystery')`; upright at (0.27w, 1020) and (0.73w, 1020). The flower heads are the S and P spots.
+- **Plants:** landscape the sunplate centre at (0.25w, ground − 90) and the longbell at (0.75w, ground − 90), ground at `groundLine(v, 'mystery')`; upright at (0.27w, 1020) and (0.73w, 1020). The sunplate's flower head is the sunplate spot; the pods just below the longbell's flower are the pods spot, its circle centred on the pods.
 - **Visitors:** the bee at (0.42w, ground − 260) and the butterfly at (0.58w, ground − 260) in landscape (164 apart at width 1024); upright at (0.3w, 720) and (0.7w, 720). They bob at most 12 units, so a spot never wanders off its target.
 - **Photo spots:** 160-unit circles around the four subjects, resolved by `nearestSighting`; any two centres at least 160 apart at every view (tested).
 - **Claim cards:** three 150×150 cards on `mysteryLayout`'s one-row rule: centred at `(GUIDE_X + v.w − 40) / 2`, pitch 170, at `v.h − TRAY_FOOT`. The magnifier card is on the right. Touch-down lifts a card at once.
@@ -110,7 +110,7 @@ Both layouts come from `view` in `resize()` through a pure `fieldLayout(view)` i
 
 ## Art
 
-New `Graphics` drawings in the game's style, colours from `palette.ts`: the sunplate (a flat five-petal disc on a stem), the longbell (a long narrow tube on a curved stem, with two green seed pods at its base after the change), the bee (round, striped, fuzzy edge, short tongue), the butterfly (four wings, a curled tongue that uncurls into the longbell in the close-up), and pollen as small dots of yellow or purple. Each close-up is a 2× crop render of the same drawing, so the notebook page and the meadow agree. Nothing is imported.
+New `Graphics` drawings in the game's style, colours from `palette.ts`: the sunplate (a flat five-petal disc on a stem), the longbell (a long narrow purple tube flower on a curved stem, with two green seed pods hanging just below the flower after the change), the bee (round, striped, fuzzy edge, short tongue), the butterfly (four wings, a curled tongue that uncurls into the longbell in the close-up), and pollen as small dots of yellow or purple. Each close-up is a 2× crop render of the same drawing, so the notebook page and the meadow agree. Nothing is imported.
 
 ## Ghost finger, how-to card and voice
 
@@ -124,7 +124,7 @@ New lines in `src/games/photo-safari/voice.ts` under **`fieldnotes.*`**, a prefi
 
 | ID | Line |
 | --- | --- |
-| `fieldnotes.ask` | Look! The longbell made seed pods. Longbell pollen helped. One friend brought it. Was it the bee or the butterfly? |
+| `fieldnotes.ask` | Look! The longbell made seed pods. Longbell pollen helped. Only one friend went into a longbell today, and in this meadow pollen stays on a friend all day. Was it the bee or the butterfly? |
 | `fieldnotes.given` | The bee visits the sunplate. The butterfly visits the sunplate too. |
 | `fieldnotes.tell` | Can we tell yet? |
 | `fieldnotes.first` | First: can we tell yet? |
@@ -137,7 +137,7 @@ New lines in `src/games/photo-safari/voice.ts` under **`fieldnotes.*`**, a prefi
 | `fieldnotes.photo.bee` | The bee has only yellow pollen. No purple. |
 | `fieldnotes.photo.butterfly` | The butterfly has purple pollen on its head! |
 | `fieldnotes.yes` | Yes! The purple pollen tells us. In this meadow, the butterfly brought the longbell pollen. Its long tongue reaches inside. |
-| `fieldnotes.not.bee` | The bee has no purple pollen, so it didn't bring it. |
+| `fieldnotes.not.bee` | The bee has no purple pollen, so it never went into a longbell. |
 | `fieldnotes.not.cant` | This photo tells us. Look at the pollen. |
 | `fieldnotes.hint.cant` | Tap the magnifier: we can't tell yet. |
 | `fieldnotes.hint.photo` | Look at the bee up close. |
@@ -148,7 +148,7 @@ New lines in `src/games/photo-safari/voice.ts` under **`fieldnotes.*`**, a prefi
 Reviewed by the assistant on the delegation (no outside reviewer is named in either study). What the case says, and what it deliberately does not:
 
 - **Said, as this meadow's story:** flowers make seeds after pollen of their own kind reaches them; visitors carry pollen on their bodies from flower to flower; each kind of flower has its own pollen; a butterfly drinks with a long tongue that reaches into a narrow tube flower; bees visit open flowers. Each is true of many real flowering plants and visitors, and none is stated as universal.
-- **Fictional on purpose:** the two plants, the pollen colours as markers, and the premise that exactly one friend brought the pollen (it is what makes the bee photo decisive; real flowers often have several visitors, which a later case can show with *Can't tell* as the final answer).
+- **Fictional on purpose:** the two plants, the pollen colours as markers, and the two premises: *only one friend went into a longbell today* makes the butterfly photo decisive (real flowers often have several visitors, which a later case can show with *Can't tell* as the final answer), and *pollen stays on a friend all day* makes the bee photo decisive (real visitors groom pollen off and lose it, so in real field work a clean visitor is weak evidence).
 - **Not said:** that bees cannot pollinate tube flowers, that butterflies are better pollinators, that pollen is food, that flowers want or choose visitors, or any species name. Nothing invites touching real insects; the off-screen line says look, don't touch.
 
 ## Left for later
