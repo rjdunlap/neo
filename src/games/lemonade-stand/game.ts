@@ -12,7 +12,7 @@ import type { View } from '../../engine/view';
 import { RoundButton } from '../../ui/buttons';
 import { label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
-import { coinArt } from '../market-stall';
+import { coinArt } from '../market-stall/common';
 import {
   boardArt,
   boatArt,

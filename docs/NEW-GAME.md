@@ -12,7 +12,8 @@ This example is a proposed ID, not a game or a ready definition. Remove `--dry-r
 
 The command creates:
 
-- `src/games/<id>/index.ts`: typed module, round lifecycle, placeholder art and demonstration method.
+- `src/games/<id>/index.ts`: the typed module the island lists at boot (names, ladder, placeholder icon and sticker), with `create` handed to `lazyCreate`.
+- `game.ts`: the round lifecycle and demonstration method, a chunk of its own that loads when a round opens; it never imports `index.ts`, and a test that calls `create` directly first awaits `loadGame` (`src/games/lazy.ts`).
 - `logic.ts` and `logic.test.ts`: ladder and pending rule tests, with rules kept independent of Pixi.
 - `voice.ts` and `howto.ts`: spoken title/instruction and the grown-ups' card, gathered into the content barrels automatically.
 - `scripts/browser/suites/<id>-play.mjs`: a harness-compatible test stub.
