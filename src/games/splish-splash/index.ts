@@ -389,7 +389,7 @@ class SplishSplash implements Game {
     // The card sits above the bather's head and never over it (a scrub there would land on the card), shrinking on a
     // short landscape screen; the duck still repeats the steps.
     const top = this.pip.y + this.pip.getLocalBounds().y * this.pip.scale.y;
-    const fit = Math.min(1, (top - 32) / CARD_H);
+    const fit = Math.min(1, Math.max(0.6, (top - 32) / CARD_H));
     this.card.scale.set(fit);
     const half = (CARD_H * fit) / 2;
     this.card.position.set(cx, Math.min(Math.max(half + 16, tubTop * 0.3), top - 16 - half));
@@ -539,7 +539,7 @@ class SplishSplash implements Game {
     if (this.plan.card) {
       // The whole card is said once; after that the card keeps the order, and the duck or the card says it again.
       if (this.partIndex > 0) return;
-      const [a, b, c] = this.plan.parts.map((p) => askedPhrase([p], this.words).replace(/^my /, 'the '));
+      const [a, b, c] = this.plan.parts.map((p) => this.cardPhrase(p));
       await this.instruct(c ? 'bath.card' : 'bath.order', { a, b, c });
       return;
     }
@@ -733,6 +733,11 @@ class SplishSplash implements Game {
     onTap(this.card, () => this.repeatInstruction(), { cooldown: 500 });
   }
 
+  /** A card step as said: "the ears" (the friend's own word where it has one). */
+  private cardPhrase(part: Part): string {
+    return `the ${phraseOf(part, this.words).word}`;
+  }
+
   /** A step's picture ticks, with a pop, when its part is clean. */
   private tickCard(part: Part) {
     const tick = this.cardTicks.get(part);
@@ -756,7 +761,8 @@ class SplishSplash implements Game {
       this.glowAsked();
     }
     const [a, b] = this.asked();
-    if (this.plan.card) void this.ctx.say('bath.cardfirst', { a: askedPhrase([a], this.words) });
+    if (this.plan.card)
+      void this.ctx.say(this.partIndex ? 'bath.cardnext' : 'bath.cardfirst', { a: this.cardPhrase(a) });
     else if (this.plan.clues)
       void this.ctx.say(phraseOf(touched, this.words).plural ? 'bath.cluenos' : 'bath.clueno', {
         touched: phraseOf(touched, this.words).word,

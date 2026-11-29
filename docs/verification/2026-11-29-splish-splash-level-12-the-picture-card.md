@@ -1,0 +1,5 @@
+# 2026-11-29 — Splish Splash level 12, The picture card
+
+**Changed:** Splish Splash level 12 (pre-K `order` [5, 6, 11, 7, 8, 12], max 12): a card of numbered pictures of the bather, a tick per clean part, a later-step touch is a miss and two misses glow the current step; friends bathe at 11 and 12. The `early` bath loop now runs levels 1–12 and takes a 390×844 screenshot of the card (`splish-splash-12-card-phone`; images are in project files, not here).
+**Ran (all passed):** `npm run typecheck`; vitest `src/games/splish-splash` (8 new rule tests, "The picture card (level 12)"), `src/content/howto.test.ts`, `scripts/voice-clips`; `BROWSER_SUITE=early EARLY_ONLY=bath BATH_FROM=12 BATH_TO=12` with the sprout, `BATH_SPECIES=river`, `BATH_SPECIES=glider` and `BATH_FRIEND=cow` (a wrong later step is 1 miss, every step ticked, sticker); `BROWSER_SUITE=fingerdemo FINGER_ONLY=splish-splash FINGER_LEVELS=12 FINGER_BAND=prek`.
+**Not run:** full `npm test`; build (no shared files changed); the level 1–11 bath loop; the two-miss hint at level 12 in the browser (rule-tested only).
