@@ -642,7 +642,7 @@ export class ArcadeScene extends Scene {
     const none = this.list.length === 0;
     if (none && !this.foundNone) {
       voice.stop();
-      void voice.say('arcade.find.none');
+      void voice.say('find.none');
     }
     this.foundNone = none;
   }

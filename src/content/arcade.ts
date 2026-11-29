@@ -92,7 +92,7 @@ export function filterLine(f: ArcadeFilter): LineId {
         : f === 'hearts'
           ? 'explore.favorites'
           : f === 'find'
-            ? 'arcade.find'
+            ? 'find.open'
             : SUBJECTS.find((s) => s.id === f)!.line;
 }
 

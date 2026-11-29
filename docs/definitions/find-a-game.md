@@ -28,11 +28,11 @@ The **school** and **grownup** bands only, the two bands whose players read. You
 
 ### What the player does
 
-1. **The Find tile.** The Topics sheet gains one tile, **Find**, after Favourites and before the subjects: a magnifying-glass picture (a new `findIcon()` in `src/ui/icons.ts`, Pixi `Graphics` in palette colours) with the name under it. Its spoken line is `arcade.find` ("Find a game by its name!").
+1. **The Find tile.** The Topics sheet gains one tile, **Find**, after Favourites and before the subjects: a magnifying-glass picture (a new `findIcon()` in `src/ui/icons.ts`, Pixi `Graphics` in palette colours) with the name under it. Its spoken line is `find.open` ("Find a game by its name!").
 2. **The field.** Tapping Find closes the sheet and opens a plain HTML search field fixed along the top of the screen, over the canvas, with the phone's own keyboard. This is the same approach as the chooser's HTML page (`ChooserScene`): `<input type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30">`, labelled "Find a game", with a clear (×) button and a Done button, each at least 64 CSS pixels (grown-up and school readers). The field takes focus at once so the keyboard rises.
 3. **The grid follows the typing.** On each input, the Arcade's own grid shows the matching games from page one, with the spotlight moving to the first match (no demonstration starts while the field has focus, so the ghost finger never runs under the keyboard). Done, Enter or a tap on the grid blurs the field and drops the keyboard; the field stays, showing the query, so the result is visible and the query can be edited. Tapping a card then spotlights it and a second tap or Play starts it, exactly as on every other filter.
 4. **The Topics pill** shows the filter as `Find: "rib"` (the query cut to 12 characters). Choosing another tile on the Topics sheet closes the field and keeps no query.
-5. **No match.** The grid's empty text reads "No game is called that. Try fewer letters." and the pet says `arcade.find.none` once per query that newly becomes empty (not on every keystroke). An empty query shows All games' order, so clearing the field is never a dead end.
+5. **No match.** The grid's empty text reads "No game is called that. Try fewer letters." and the pet says `find.none` once per query that newly becomes empty (not on every keystroke). An empty query shows All games' order, so clearing the field is never a dead end.
 
 ### The rule (pure, in `src/content/arcade.ts`)
 
@@ -51,8 +51,8 @@ The **school** and **grownup** bands only, the two bands whose players read. You
 
 ### Words and wiring
 
-- Voice lines in `src/content/voice-script.ts`: `arcade.find` and `arcade.find.none`; run `node scripts/content-barrels.mjs`. Device speech until clips are rendered.
-- `filterName('find')` is "Find"; `filterLine('find')` is `arcade.find`.
+- Voice lines in `src/content/voice-script.ts`: `find.open` and `find.none` (a `find.` prefix, not `arcade.`, because every `arcade.` line must have a rendered clip; `find.` is not among the rendered prefixes in `scripts/voice-clips/clips.mjs`, so these stay on device speech until a voice slice adds the prefix and renders them); run `node scripts/content-barrels.mjs`. Device speech until clips are rendered.
+- `filterName('find')` is "Find"; `filterLine('find')` is `find.open`.
 - `src/app/scenes/ArcadeScene.ts`: the HTML field (created in the scene, appended to `document.body`, removed in `destroy()` and on leaving Find), the input handler that recomputes `list`, `page = 0` and the spotlight, and the Topics pill text. `src/creatures/arcade-layout.ts` is unchanged except that the upright area must fit fifteen tiles; the existing `topicsLayout` test, which counts `arcadeFilters`, is run with the school band so it counts Find.
 - No keyboard shortcut in this slice (typing a letter on the Arcade to open Find is a later idea), no change to Explore, the six, the mix, couch play or any game.
 

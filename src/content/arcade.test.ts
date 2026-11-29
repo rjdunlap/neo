@@ -170,8 +170,8 @@ describe("the Arcade's Find (D9b, docs/definitions/find-a-game.md)", () => {
       expect(isArcadeFilter('find', GAMES, band)).toBe(reads);
     }
     expect(filterName('find')).toBe('Find');
-    expect(filterLine('find')).toBe('arcade.find');
-    expect((LINES as Record<string, unknown>)['arcade.find.none']).toBeDefined();
+    expect(filterLine('find')).toBe('find.open');
+    expect((LINES as Record<string, unknown>)['find.none']).toBeDefined();
   });
 
   it('finds every game by its full displayed name, on the first page, at every band', () => {
