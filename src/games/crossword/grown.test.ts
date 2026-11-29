@@ -3,9 +3,12 @@ import { Rng } from '../../engine/random';
 import { BLOCKED } from '../../learning/words/blocked';
 import { CLUES_5, MINIS } from './clues';
 import {
+  activeWord,
   allFilled,
   backspace,
   check,
+  clueName,
+  cursorFor,
   grownHelp,
   grownSolved,
   makeFree,
@@ -15,6 +18,7 @@ import {
   miniWords,
   numbers,
   readyToCheck,
+  stepClue,
   tapSquare,
   typeLetter,
   wordIn,
@@ -434,5 +438,37 @@ describe('grownHelp', () => {
         expect(steps).toBeLessThanOrEqual(total);
         expect(grownSolved(p, f)).toBe(true);
       }
+  });
+});
+
+describe('clue stepping', () => {
+  it('cycles in numbered Across then Down order on shuffled free grids and on minis', () => {
+    for (const puzzle of allPuzzles()) {
+      const fills = new Map<string, string>();
+      const names = puzzle.words.map((_, i) => clueName(puzzle, i));
+      const order = names
+        .filter((name) => name.endsWith('Across'))
+        .sort((a, b) => parseInt(a) - parseInt(b))
+        .concat(names.filter((name) => name.endsWith('Down')).sort((a, b) => parseInt(a) - parseInt(b)));
+      let cursor = cursorFor(puzzle, fills, names.indexOf(order[0]));
+      for (const next of [...order.slice(1), order[0]]) {
+        const previous = cursor;
+        cursor = stepClue(puzzle, fills, cursor, 1);
+        expect(names[activeWord(puzzle, cursor)]).toBe(next);
+        expect(stepClue(puzzle, fills, cursor, -1)).toEqual(previous);
+      }
+    }
+  });
+
+  it('keeps the fills and selects the first blank, or the start of a full clue', () => {
+    const puzzle = makeMini(MINIS[0]);
+    const fills = new Map<string, string>();
+    const start = { ...cursorFor(puzzle, fills, 0), tapped: true } as const;
+    const next = stepClue(puzzle, fills, start, 1);
+    const squares = squaresOf(puzzle.words[activeWord(puzzle, next)]);
+    fills.set(squares[0].key, 'x');
+    expect(stepClue(puzzle, fills, start, 1)).toEqual({ dir: next.dir, key: squares[1].key });
+    expect([...fills]).toEqual([[squares[0].key, 'x']]);
+    expect(stepClue(puzzle, fillRight(puzzle), start, 1)).toEqual(next);
   });
 });
