@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
-import type { View } from '../../engine/view';
-import { HALF, layoutFor, workshopLayout } from './layout';
+import { computeView, NO_INSETS, type View } from '../../engine/view';
+import { captionPlace } from '../../ui/caption-layout';
+import { contrastLayout, HALF, layoutFor, workshopLayout } from './layout';
 import { PLANS } from './logic';
 
 /**
@@ -82,3 +83,40 @@ describe.each([...Object.entries(UPRIGHT_VIEWS), ['sideways', { w: 1024, h: 768 
     });
   },
 );
+
+describe.each([
+  ...Object.entries(UPRIGHT_VIEWS),
+  ['minimum upright area', computeView(768, 1024, NO_INSETS, true)] as const,
+  ['short upright phone', computeView(390, 625, NO_INSETS, true)] as const,
+  ['sideways', computeView(1024, 768)] as const,
+  ['sideways with caption rail', captionPlace(computeView(1440, 768), true).game] as const,
+])('Circuit Garden contrast on %s', (name, view) => {
+  it('keeps both boards and all nine other targets whole, apart and clear', () => {
+    const layout = contrastLayout(view);
+    expect(layout.boards).toHaveLength(2);
+    expect(layout.toggles).toHaveLength(2);
+    expect(layout.rows).toHaveLength(4);
+    const targets: Target[] = [
+      ...layout.boards.map((p, i) => ({ what: `board ${i}`, ...p, w: layout.boardW, h: layout.boardH })),
+      ...layout.toggles.map((p, i) => ({ what: `switch ${i}`, ...p, w: 144, h: 100 })),
+      ...layout.rows.map((p, i) => ({ what: `test ${i}`, ...p, w: layout.rowW, h: 100 })),
+      square('help', layout.help, 100),
+      square('check', layout.check, 100),
+      square('done', layout.done, 100),
+    ];
+    expect(uprightProblems(view, targets)).toEqual([]);
+    // In an upright phone bubble, the game keeps the full view and must clear the caption itself.
+    if (name === 'short upright phone') {
+      const caption = captionPlace(view, true);
+      expect(caption.mode).toBe('bubble');
+      const captionTop = caption.band!.y;
+      for (const target of targets) expect(target.y + target.h / 2, target.what).toBeLessThan(captionTop);
+    }
+    for (const [index, target] of targets.entries())
+      for (const other of targets.slice(index + 1)) {
+        const dx = Math.max(0, Math.abs(target.x - other.x) - (target.w + other.w) / 2);
+        const dy = Math.max(0, Math.abs(target.y - other.y) - (target.h + other.h) / 2);
+        expect(Math.hypot(dx, dy), `${target.what} and ${other.what}`).toBeGreaterThanOrEqual(16);
+      }
+  });
+});

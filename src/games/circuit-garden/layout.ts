@@ -203,3 +203,27 @@ export function workshopLayout(v: View): WorkshopLayout {
     done: { x: 600, y: v.h - 84 },
   };
 }
+
+/** Keep the comparison above the short phone's caption bubble, with both circuits in view together. */
+export function contrastLayout(v: View) {
+  const upright = v.w < v.h;
+  const center = v.w / 2;
+  const boardW = Math.min(440, v.w / 2 - 32);
+  const boardY = upright ? 439 : 364;
+  const controlsY = upright ? 717 : 649;
+  return {
+    boardW,
+    boardH: 180,
+    boards: [-1, 1].map((side) => ({ x: center + side * (boardW / 2 + 10), y: boardY })),
+    brief: { x: center, y: upright ? 218 : 134 },
+    toggles: [-84, 84].map((x) => ({ x: center + x, y: upright ? 283 : 204 })),
+    rows: (upright ? [-213, -71, 71, 213] : [-312, -196, -80, 36]).map((x) => ({
+      x: center + x,
+      y: upright ? 597 : controlsY,
+    })),
+    rowW: upright ? 124 : 100,
+    help: { x: center + (upright ? -144 : 160), y: controlsY },
+    check: { x: center + (upright ? 0 : 296), y: controlsY },
+    done: { x: center + (upright ? 144 : 432), y: controlsY },
+  };
+}

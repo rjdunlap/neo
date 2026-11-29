@@ -289,14 +289,14 @@ describe('level 3, Choose the lesson', () => {
     }
   }
   it('opens school level 3 with four empty slots, the whole shelf and the practice tray', () => {
-    expect(LEVELS.school).toEqual({ min: 1, max: 3 });
+    expect(LEVELS.school).toEqual({ min: 1, max: 5, order: [1, 2, 3, 5] });
     expect(seed(3)).toEqual([null, null, null, null]);
     expect(tray(3)).toEqual([0, 3, 5, 6]);
     expect(tray(3).map(requested)).toEqual(['tree', 'house', 'tree', 'house']);
     expect(shelfIds(3)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(shelfIds(2)).toEqual(SHELF);
     expect(new Round(3).surpriseSeen).toBe(true);
-    expect(new Round(7).level).toBe(4);
+    expect(new Round(7).level).toBe(5);
   });
   it('accepts exactly the 212 lessons that fit the shape rule, in any slots, noisy labels included', () => {
     const counts = [0, 0, 0, 0, 0],
@@ -405,7 +405,7 @@ describe('level 3, Choose the lesson', () => {
 
 describe('level 4, A request it cannot learn (grownup)', () => {
   it('verifies all three fits, all six tray scores, and the two equal best lessons with different misses', () => {
-    expect(LEVELS).toEqual({ school: { min: 1, max: 3 }, grownup: { min: 4, max: 4 } });
+    expect(LEVELS).toEqual({ school: { min: 1, max: 5, order: [1, 2, 3, 5] }, grownup: { min: 4, max: 5 } });
     expect(tray(4)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(tray(4).map((id) => requested(id, 4))).toEqual([
       'tree',

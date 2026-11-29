@@ -255,7 +255,66 @@ export function createSuite({
         'Example Express 4: blank Check, cancelled/completed free Test, 4-of-8 Check, two-miss glow, free/charged Show me, both 6-of-8 lessons and sticker passed on 390x844 phone',
       );
     }
+    async function exampleExpressInspector() {
+      log('Example Express level 5 (Sorter Inspector)');
+      await page.setViewportSize({ width: 360, height: 640 });
+      await launch('example-express', 5);
+      await settle();
+      await layout();
+      const r5 = () =>
+        page.evaluate(() => {
+          const r = neo.scene.game.round;
+          return {
+            board: r.board,
+            rule: r.rule,
+            misses: r.misses,
+            hints: r.hints,
+            stepTwo: r.stepTwo,
+            tested: r.tested.map((t) => t.id),
+            practice: [...r.practice].sort(),
+            qualified: r.qualified,
+          };
+        });
+      assert.deepEqual((await r5()).board, [{ id: 0, dock: 'tree' }, { id: 6, dock: 'house' }, null]);
+      assert.equal((await r5()).rule, 0);
+      // An uninformative Test: both cards send the blue circle with a star to the tree; the third slot stays closed.
+      await tap('testButton');
+      await layout();
+      await tap('shelf', 0);
+      await settle();
+      assert.deepEqual((await r5()).tested, [1]);
+      assert.equal((await r5()).stepTwo, false);
+      // Show me tests the blue square with a leaf for one hint; the rules disagree, so the third slot opens.
+      await tap('helpButton');
+      await settle();
+      assert.deepEqual((await r5()).tested, [1, 2]);
+      assert.equal((await r5()).stepTwo, true);
+      assert.equal((await r5()).hints, 1);
+      // A parcel still waiting for its dock fails the Check once, shows no routes and keeps the tray fresh.
+      await tap('slots', 2);
+      await layout();
+      await tap('shelf', 3);
+      assert.deepEqual((await r5()).board[2], { id: 4, dock: null });
+      await check();
+      assert.equal((await r5()).misses, 1);
+      assert.deepEqual((await r5()).practice, [0, 1, 2, 4, 6]);
+      await tap('docks', 0);
+      assert.equal((await r5()).rule, 2);
+      await layout();
+      await screenshot('example-express-5-portrait');
+      await check();
+      assert.equal((await r5()).qualified, true);
+      assert.deepEqual((await r5()).practice, [0, 1, 2, 3, 4, 5, 6, 7]);
+      await tap('checkButton');
+      await finished('example-express');
+      assert.deepEqual(await history(), [1, 1]);
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Example Express 5: uninformative Test, Show me Test opening the third slot, waiting-dock failed Check, fresh-worded pass and one sticker passed on 360x640 phone',
+      );
+    }
     const only = process.env.EXAMPLE_ONLY;
+    if (only === 'inspector') return exampleExpressInspector();
     if (only === 'limit') return exampleExpressLimit();
     if (only === 'lesson') return exampleExpressLesson();
     if (only !== 'repair') {
@@ -456,6 +515,7 @@ export function createSuite({
     );
     await exampleExpressLesson();
     await exampleExpressLimit();
+    await exampleExpressInspector();
   }
   return { exampleExpressPlay };
 }

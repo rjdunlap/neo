@@ -32,7 +32,23 @@ export const VOICE = {
   'circuitlesson.nudge': ['Put the piece here!'],
   'circuitlesson.yes': ['You made a complete loop!'],
   'circuitlesson.you': ['Now it is your turn. Make the loop, then press the tick.'],
-  // The lantern workshop, level 5 (docs/definitions/circuit-garden-lantern-workshop.md): either switch lights it.
+  // The lantern workshop (docs/definitions/circuit-garden-lantern-workshop.md).
+  'circuitws.instruct.4': [
+    'Try the two switches. Which lantern lights when either switch is closed on its own?',
+  ],
+  'circuitws.instruct.4-both': [
+    'Try the two switches. Which lantern lights only when both switches are closed?',
+  ],
+  'circuitws.need-diff': ['Try closing just one switch to see how the two lanterns differ.'],
+  'circuitws.see-diff': ['Only A is closed now. See which lantern lights.'],
+  'circuitws.either-fail': [
+    'This lantern stays off with only A closed. The path stops at the open switch B.',
+  ],
+  'circuitws.both-fail': ['This lantern lights with only A closed. It has its own path through switch A.'],
+  'circuitws.choose-board': ['Tap the board that fits the question, then check.'],
+  'circuitws.pick-board': ['Try the board with the bright outline, then check.'],
+  'circuitws.check-board': ['Pick a board and check with the magnifier before you finish.'],
+  'circuitws.solved.4': ['You found the lantern that fits! Press the tick when you are done.'],
   'circuitws.instruct.5': [
     'Build it so switch A or switch B lights the lantern, but both open keeps it off. Try the four tests, then check.',
   ],
