@@ -20,10 +20,10 @@ import { contrastLayout, type Pt } from './layout';
 import { GLOW_AFTER, HelpTally } from './logic';
 import { kindOf, STATES, WS_SLOTS, wsLit, type SwitchState } from './workshop';
 
-const SWITCHES = ['A', 'B'] as const;
-const CARD_COLORS = [swatch.blue, swatch.pink];
+export const SWITCHES = ['A', 'B'] as const;
+export const CARD_COLORS = [swatch.blue, swatch.pink];
 
-function touchTile(tap: () => void) {
+export function touchTile(tap: () => void) {
   const node = new Container();
   const face = new Graphics();
   face.eventMode = 'none';
@@ -32,12 +32,12 @@ function touchTile(tap: () => void) {
   return { node, face };
 }
 
-function setTile(tile: ReturnType<typeof touchTile>, at: Pt, width: number, height: number) {
+export function setTile(tile: ReturnType<typeof touchTile>, at: Pt, width: number, height: number) {
   tile.node.position.copyFrom(at);
   tile.node.hitArea = new Rectangle(-width / 2, -height / 2, width, height);
 }
 
-function frame(face: Graphics, width: number, height: number, border: number, fill = cream) {
+export function frame(face: Graphics, width: number, height: number, border: number, fill = cream) {
   face
     .clear()
     .roundRect(-width / 2, -height / 2, width, height, 23)
@@ -45,7 +45,7 @@ function frame(face: Graphics, width: number, height: number, border: number, fi
     .stroke({ width: 5, color: border });
 }
 
-class ContrastBoard {
+export class ContrastBoard {
   readonly tile;
   private readonly wires = new Graphics();
   private readonly number;

@@ -161,7 +161,7 @@ No full release, couch course or offline suite is justified by this research. An
 
 ## What was built
 
-E4 defined the [Circuit Garden lantern workshop](../../definitions/circuit-garden-lantern-workshop.md) on 2026-11-29 (PR #2471), and E5a and E5b built its first two [workshop levels](../../games/circuit-garden.md#design-notes). E5c is ready for the [level 6 mystery box](../../definitions/circuit-garden-lantern-workshop.md#level-6-find-a-useful-test).
+E4 defined the [Circuit Garden lantern workshop](../../definitions/circuit-garden-lantern-workshop.md) on 2026-11-29 (PR #2471), and E5a, E5b and E5c built all three [workshop levels](../../games/circuit-garden.md#design-notes), ending with the [level 6 mystery box](../../definitions/circuit-garden-lantern-workshop.md#level-6-find-a-useful-test) on 2026-11-29.
 
 E6 is documentation only: [Wave Ribbon 1–3](../../definitions/wave-ribbon.md) defined 2026-11-27 (PR #2277); E7 (levels 1–2) built 2026-11-27 (PR #2284); E7b (level 3 and the grown-up band) built 2026-11-27 (PR #2290).
 

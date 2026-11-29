@@ -1,6 +1,6 @@
 # Circuit Garden 4–6: lantern workshop (definition)
 
-**Built:** levels 4 and 5 (see [game page](../games/circuit-garden.md)). To build level 6, read [Find a useful test](#level-6-find-a-useful-test).
+**Built:** levels 4, 5 and 6, all on 2026-11-29 (see [game page](../games/circuit-garden.md)).
 
 The [energy-and-waves study](../deep-dives/subjects/energy-waves.md#build-slices-in-order) defined this workshop as E4 on 2026-11-29 (PR #2471), extending [Circuit Garden 1–3](circuit-garden.md) in Tinker Lab.
 
@@ -114,4 +114,4 @@ Extend `src/games/circuit-garden/layout.ts` with pure layout functions (`worksho
 
 1. **E5a — Level 5 (*Build for either friend*, built):** supply-side 2×2 board, `order: [1, 2, 3, 5]` for `school`, `grownup` `5–5`, `nextWorkshopEdit`, `upright.test.ts` and filtered scripted play (one series wrong Check, one always-on wrong Check, two-miss glow, Help, valid solve) + `fingerdemo` at 5.
 2. **E5b — Level 4 (*Two ways to switch*, built):** prebuilt contrast boards (`series` vs. `parallel`), `school` `1–5` (dropping `order`), `grownup` `4–5`, filtered scripted play + `fingerdemo` at 4.
-3. **E5c — Level 6 (*Find a useful test*):** covered-box mystery for `grownup` `4–6`, uninformative test + contradiction Check + distinguishing Help, filtered scripted play + `fingerdemo` at 6.
+3. **E5c — Level 6 (*Find a useful test*, built):** covered-box mystery for `grownup` `4–6`, uninformative test + contradiction Check + distinguishing Help, filtered scripted play + `fingerdemo` at 6.

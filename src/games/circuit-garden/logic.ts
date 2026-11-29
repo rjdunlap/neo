@@ -64,12 +64,13 @@ export const PLANS: readonly LevelPlan[] = [
 export const WORKSHOP_PLANS: readonly { level: number; name: string }[] = [
   { level: 4, name: 'Two ways to switch: compare which lantern lights' },
   { level: 5, name: 'Build for either friend: switch A or B lights the lantern' },
+  { level: 6, name: 'Find a useful test: which circuit is in the covered box' },
 ];
 
 export const LEVELS: BandLevels = {
   prek: { min: 1, max: 3 },
   school: { min: 1, max: 5 },
-  grownup: { min: 4, max: 5 },
+  grownup: { min: 4, max: 6 },
 };
 
 /** Levels 1–3's board plan (a workshop level is never looked up here; out-of-range levels clamp). */
