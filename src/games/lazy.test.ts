@@ -48,6 +48,12 @@ describe('lazy game gameplay (G3c)', () => {
   it('pilots Silly Scene and Story Steps as lazy games, and loads every lazy game', async () => {
     const lazy = GAMES.filter(isLazyGame).map((g) => g.id);
     expect(lazy).toEqual(expect.arrayContaining(['silly-scene', 'story-steps']));
+    // The G3c sweep left only the games another branch had open; a new game is scaffolded lazy, so this list only shrinks.
+    expect(
+      GAMES.filter((g) => !isLazyGame(g))
+        .map((g) => g.id)
+        .sort(),
+    ).toEqual(['puzzle-pals', 'seed-travelers']);
     await loadAllGames(GAMES);
     expect(GAMES.every(gameLoaded)).toBe(true);
     expect(typeof gameById('story-steps')!.create).toBe('function');

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { prop } from '../../art/props';
 import { computeView } from '../../engine/view';
-import { coinArt, marketStall, STALLS } from './index';
+import { marketStall } from './index';
+import { coinArt } from './common';
+import { STALLS } from './game';
 import {
   STALL_IDS,
   article,

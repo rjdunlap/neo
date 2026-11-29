@@ -3,8 +3,8 @@ import { ink, swatch, wood, type Swatch } from '../../art/palette';
 import type { Rng } from '../../engine/random';
 import { puffs } from '../../art/shapes';
 import { label } from '../../ui/text';
-import { coinArt } from '../market-stall';
-import { weatherIcon } from '../weather-wardrobe';
+import { coinArt } from '../market-stall/common';
+import { weatherIcon } from '../weather-wardrobe/common';
 import type { Offer, StandEvent, Weather } from './logic';
 
 const line = (color: number, width = 4) => ({ width, color, join: 'round' as const, cap: 'round' as const });

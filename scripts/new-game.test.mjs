@@ -68,7 +68,11 @@ describe('new-game scaffold', () => {
     const module = readFileSync(join(root, 'src/games/test-starter/index.ts'), 'utf8');
     expect(module).toContain(`name: ${JSON.stringify(options.name)}`);
     expect(module).toContain('region: "tinker-lab"');
-    expect(module).toContain('Scaffold: implement test-starter');
+    // G3c: the listing hands create to its own gameplay chunk, which never imports the listing back.
+    expect(module).toContain(`lazyCreate("test-starter", () => import('./game'))`);
+    const gameplay = readFileSync(join(root, 'src/games/test-starter/game.ts'), 'utf8');
+    expect(gameplay).toContain('Scaffold: implement test-starter');
+    expect(gameplay).not.toMatch(/from '\.(\/index)?'/);
     expect(readFileSync(join(root, 'src/games/test-starter/logic.ts'), 'utf8')).toContain(
       '"preschool": { min: 1, max: 1 }',
     );
@@ -84,7 +88,7 @@ describe('new-game scaffold', () => {
     expect(readFileSync(suite, 'utf8')).toContain('assert.fail(');
     expect(
       tree(root).filter(([path]) => path.endsWith('.ts') && path.includes('test-starter/')),
-    ).toHaveLength(5);
+    ).toHaveLength(6);
   });
 
   it.each([
