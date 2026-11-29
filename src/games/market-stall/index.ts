@@ -92,6 +92,7 @@ import {
   sellJudge,
   type SellOrder,
 } from './logic';
+import { ShelfRound } from './shelf';
 import { TradeCounter } from './trade-counter';
 import { tradeButtons, tradeLayout, TRADE_MAT } from './trade-logic';
 
@@ -1666,5 +1667,6 @@ export const marketStall: GameModule = {
   sticker,
   // Twos (2) and fives (3) open with the pet's lesson: paying by counting on (docs/definitions/pet-lessons.md).
   lessons: LESSON_LEVELS,
-  create: (ctx) => new MarketStall(ctx),
+  create: (ctx) =>
+    planFor(ctx.level).mode === 'shelf' ? new ShelfRound(ctx, { coinArt, tagArt }) : new MarketStall(ctx),
 };
