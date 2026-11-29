@@ -280,7 +280,11 @@ export function createSuite({ page, errors, log, ready, scene, pickFirst, tap, s
     // Mia is a lap player, whose yard has no blanket, so Robert's Home has it.
     await page.locator('.chooser__play').nth(1).click();
     await scene('HomeScene');
-    assert.equal(await page.evaluate(() => neo.scene.blanket === null), false, 'a grown-up yard has the blanket');
+    assert.equal(
+      await page.evaluate(() => neo.scene.blanket === null),
+      false,
+      'a grown-up yard has the blanket',
+    );
     await page.waitForTimeout(500);
     await page.evaluate(() => kit.tapOn(neo.scene.blanket));
     await scene('CouchScene');
