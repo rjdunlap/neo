@@ -210,7 +210,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `sudokutouch` | 2026-11-24 · [Sudoku Garden lens above the thumb (PR #2134)](verification/2026-11-24-sudoku-garden-lens-above-the-thumb.md) | — |
 | `sumcrates` | 2026-11-28 · [Grown-up levels: Sum Crates 4 and Domino Pond 4](verification/2026-11-28-grown-up-levels-sum-crates-4-and-domino-pond-4.md) | — |
 | `swapmeet` | 2026-11-22 · [Swap Meet levels 5–6](verification/2026-11-22-swap-meet-levels-5-6.md) | `SWAPMEET_LEVELS=5,6` |
-| `swingpals` | 2026-11-22 · [Swing Pals level 10 A row of three](verification/2026-11-22-swing-pals-level-10-a-row-of-three.md) | `SWING_LEVELS=10` |
+| `swingpals` | 2026-11-29 · [Swing Pals split by mode and art (PR #2501)](verification/2026-11-29-swing-pals-split-by-mode-and-art.md) | Default play and `SWING_LEVELS=10` pass; `SWING_LEVELS=9` fails before the round opens (pre-existing) |
 | `talkcards` | 2026-11-28 · [Add R8 One whole, many ways talk card (PR #2422)](verification/2026-11-28-add-r8-one-whole-many-ways-talk-card.md) | 390-wide pre-K Notice Board + school Ribbon Workshop SVG diagram card |
 | `third` | 2026-11-24 · [Monster Munch level 13 Even it out (PR #2121)](verification/2026-11-24-monster-munch-level-13-even-it-out.md) | Level 13 played once (headless browser, `MUNCH_LEVELS=13`, one 1024x768 screenshot); upright phone screenshot and `fingerdemo` not run |
 | `thoughtbubbles` | 2026-11-23 · [Thought Bubbles level 5, Who is telling?](verification/2026-11-23-thought-bubbles-level-5-who-is-telling.md) | `THOUGHT_BUBBLES_ONLY=tell` |
