@@ -40,4 +40,14 @@ export const VOICE = {
   'pm.jars.match': ['Those are the ones! The same way as the sample.', 'Just right: every jar that matches.'],
   'pm.jars.next': ['Here comes a new sample, with new jars.'],
   'pm.jars.done': ['Two shelves, every matching jar found!'],
+  'pm9.instruct': [
+    "Someone mixed this bucket wrong, and paint can't come out. Add the fewest drops to make the jar's colour, then tap Check.",
+  ],
+  'pm9.has': ['The bucket has {a} {potA} and {b} {potB} already.'],
+  'pm9.short': ['Not yet. It needs more {pot}.'],
+  'pm9.too-many': ['Too much {pot} now. Undo some.'],
+  'pm9.stray': ['No {pot} in this one. Undo it.'],
+  'pm9.fewer': ["That's the colour, but fewer drops would do it. Undo some."],
+  'pm9.full': ["It's full. Undo some."],
+  'pm9.done': ['Three buckets rescued, and no paint wasted!'],
 } satisfies Record<string, string[]>;

@@ -125,6 +125,15 @@ import {
 import { conservatorySetupFor } from './sprout-shuffle/logic';
 import { CELL as meadowCell, meadowLayout, targets as meadowTargets } from './meadow-pens/logic';
 import {
+  BUTTON_H as paintButtonH,
+  BUTTON_W as paintButtonW,
+  JAR_H as paintJarH,
+  JAR_W as paintJarW,
+  layout as paintLayout,
+  POT_H as paintPotH,
+  POT_W as paintPotW,
+} from './paint-mixer/logic';
+import {
   layoutFor as fruitLayout,
   planFor as fruitPlan,
   SLOT as fruitSlot,
@@ -160,6 +169,15 @@ const side = (r: { w: number; h: number }) => Math.min(r.w, r.h);
 const grown = (levels: Parameters<typeof levelsInOrder>[0]) => levelsInOrder(levels);
 
 const MEASURE: Record<string, () => Size[]> = {
+  'paint-mixer': () => {
+    // Level 9: the three pots (the pair and a stray), the jar, Undo and Check (no Tip out).
+    const l = paintLayout(v, 3, 2);
+    return [
+      ...l.pots.map((): Size => ['pot', Math.min(paintPotW, paintPotH)]),
+      ['jar', Math.min(paintJarW, paintJarH)],
+      ['button', Math.min(paintButtonW, paintButtonH)],
+    ] as Size[];
+  },
   'meadow-pens': () => {
     // Level 8: a meadow square, the bubble, the friend and the bell.
     const l = meadowLayout(v, 8)!;
@@ -631,6 +649,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'drift-cards': { px: 55.9, what: 'drift target' },
   'fruit-sums': { px: 55.9, what: 'fruit' },
   'meadow-pens': { px: 50.8, what: 'square' },
+  'paint-mixer': { px: 55.9, what: 'button' },
   'sprout-shuffle': { px: 65, what: 'close' },
   'forecast-detective': { px: 55.9, what: 'rule' },
   'lost-layers': { px: 50.8, what: 'button' },
