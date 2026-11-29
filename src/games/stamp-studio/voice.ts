@@ -34,6 +34,11 @@ export const VOICE = {
     'Make a butterfly, or anything you like! Tap one side of the fold, and the {side} side gets one too.',
   ],
   'stamp.bothsides': ['The same on {both} sides!'],
+  // Wrapping paper (level 16): slotted, so device speech says them until clips are rendered (as stamp.butterfly).
+  'stamp.wrapping': [
+    'Make wrapping paper for a {present}! Stamp in the top-left square, and the whole paper repeats it.',
+  ],
+  'stamp.repeats': ['Your {tile} repeats!'],
   'stamp.full': [
     'Your paper has lots of stamps! Undo a stamp with the back arrow, or finish with the green arrow.',
   ],

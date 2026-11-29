@@ -126,7 +126,7 @@ describe('Butterfly paper rules', () => {
     const plan = planFor(15);
     expect(plan.mirror).toBe(true);
     expect([plan.move, plan.transform, plan.color]).toEqual([false, false, true]);
-    expect(levelsInOrder(stampStudio.levels('school'))).toEqual([5, 6, 12, 13, 14, 15]);
+    expect(levelsInOrder(stampStudio.levels('school'))).toEqual([5, 6, 12, 13, 14, 15, 16]);
     for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
       expect(levelsInOrder(stampStudio.levels(band))).not.toContain(15);
     expect(stampStudio.describeLevel!(15)).toBe(plan.name);

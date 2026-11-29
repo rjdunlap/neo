@@ -1,1 +1,0 @@
-**`stamp-studio`, level 16 *Wrapping paper*** (after *Butterfly paper*): school only: she stamps in a 2 by 2 tile and the rest of the paper repeats it; a toy with nothing unmet. Same tier. [Dive](../../deep-dives/stamp-studio.md#build-slices-in-order), slice 14.
