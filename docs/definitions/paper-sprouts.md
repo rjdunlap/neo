@@ -2,7 +2,7 @@
 
 *Defined 2026-11-29 · docs only · genetics study slice **G8**, its second half ([build slices](../deep-dives/subjects/genetics.md#build-slices-in-order)); the first half, Growing Conditions, is [built](growing-conditions.md).*
 
-**Status:** defined; the build is one strings-tier session, queued in [Next ten](../READY.md#next-ten).
+**Status:** defined; the build is claimed by branch `claude/sprout-shuffle-paper-sprouts` (2026-11-29).
 
 This packet adds one conversation card, **Paper sprouts**, to `TALK_CARDS` (`src/content/talk.ts`), shown in the existing **At home → Something to talk about** block on the grown-ups' page under the rules of the [talk-cards definition](talk-cards.md). It changes no rule of that block: the two-card cap, the order (most recent round first) and the source line stay as they are. The genetics study proposed Paper Sprouts as a later plain-HTML page tool in which "people draw possible toy offspring and explain their tile paths" ([candidates](../deep-dives/subjects/genetics.md#candidates-and-overlap-decisions)), and its decision 6 of 2026-10-23 held it until the screen game shipped, with no family or genetic data ([decisions](../deep-dives/subjects/genetics.md#decisions-for-the-developer)). Sprout Shuffle has shipped levels 1 to 8, so the card is defined here.
 
