@@ -167,7 +167,19 @@ describe('Conversation cards', () => {
     expect(prek[0].source).toContain('Visual Thinking Strategies');
   });
 
-  it('holds all eight defined cards', () => {
+  it('shows the Paper sprouts card only on school profiles, with its four paragraphs and source', () => {
+    const played = { 'sprout-shuffle': NOW };
+    const school = cards('school', played);
+    expect(ids(school)).toEqual(['sprout-shuffle']);
+    expect(school[0].title).toBe('Paper sprouts');
+    expect(school[0].lines).toHaveLength(4);
+    expect(school[0].lines[0]).toContain(`Ask ${NAME}:`);
+    expect(school[0].lines.join(' ')).not.toContain('{name}');
+    expect(school[0].source).toContain('Build-a-Bird');
+    expect(cards('grownup', played)).toEqual([]);
+  });
+
+  it('holds all nine defined cards', () => {
     expect(Object.keys(TALK_CARDS).sort()).toEqual([
       'maker-lane',
       'not-always',
@@ -176,6 +188,7 @@ describe('Conversation cards', () => {
       'rainbow-fingers',
       'ribbon-workshop',
       'shell-rows',
+      'sprout-shuffle',
       'thought-bubbles',
     ]);
   });
