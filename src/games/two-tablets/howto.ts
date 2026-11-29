@@ -11,6 +11,11 @@ export const HOW_TO: GameHowTo = {
     {
       text: 'Two signs are new. Read the group you can, and it tells you a sound for the next one.',
       from: 2,
+      to: 2,
+    },
+    {
+      text: 'A new tablet with new words: four signs are new. Two groups read from the first tablet; the third can be read two ways until another group tells you a sign.',
+      from: 3,
     },
     'Choose a picture under each new group, then press Read it.',
   ],

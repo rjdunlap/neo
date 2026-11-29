@@ -248,7 +248,8 @@ function caseLine(c: Clue, b: Board): [LineId, Record<string, string>] {
   const friend = (f: number, hat?: true): Record<string, string> =>
     hat && b.hats ? { hat: HAT_NAME[HATS[b.hats[f]].color] } : { friend: nameOf(b.friends[f]) };
   if (c.kind === 'apart') return ['lg.case.without', { place: b.places[c.place], item: b.items![c.item] }];
-  if (b.times || c.kind === 'order' || c.kind === 'pair') return timeLine(c, b, friend);
+  if (b.times || c.kind === 'order' || c.kind === 'pair' || c.kind === 'next' || c.kind === 'between')
+    return timeLine(c, b, friend);
   const has = c.block === 1;
   const what = (i: number) => (has ? b.items![i] : b.places[i]);
   const by = (hat?: true) => (hat && b.hats ? 'hat.' : '');
@@ -298,6 +299,8 @@ function timeLine(
       { friend: name(c.friend), later: name(c.later) },
     ];
   }
+  if (c.kind === 'next') return ['lgnine.next', { friend: name(c.friend), other: name(c.other) }];
+  if (c.kind === 'between') return ['lgnine.between', { friend: name(c.friend), a: name(c.a), b: name(c.b) }];
   if (c.kind === 'pair')
     return [
       'lg.case.pair',
@@ -466,8 +469,9 @@ class ClueCard extends Container {
       this.drawThisOrThat(clue, b, k);
       return;
     }
-    // Level 8's order and pair clues are only ever written (its cards take the text path above).
-    if (clue.kind === 'order' || clue.kind === 'pair') return;
+    // Level 8's order and pair clues and level 9's next and between are only ever written (the text path above).
+    if (clue.kind === 'order' || clue.kind === 'pair' || clue.kind === 'next' || clue.kind === 'between')
+      return;
     let who: Container;
     if (clue.kind === 'apart') {
       who = placeArt(b.places[clue.place]);
@@ -706,7 +710,17 @@ class MysteryGrid implements Game {
   /** The level's instruction: what the guide repeats, and the caption shows, while the grid is being marked. */
   private levelLine() {
     return (
-      ['lg.one', 'lg.two', 'lg.three', 'lg.four', 'lg.five', 'lg.six', 'lg.seven', 'lg.eight'] as const
+      [
+        'lg.one',
+        'lg.two',
+        'lg.three',
+        'lg.four',
+        'lg.five',
+        'lg.six',
+        'lg.seven',
+        'lg.eight',
+        'lgnine.intro',
+      ] as const
     )[this.plan.level - 1];
   }
 
@@ -741,7 +755,8 @@ class MysteryGrid implements Game {
 
   /** A clue's line and its slots: `lg.clue.not`, `lg.clue.hat.has`, `lg.clue.apart` and so on (`remind` for the miss reminder). */
   private clueLine(c: Clue, b: Board, id: 'clue' | 'remind'): [LineId, Record<string, string>] {
-    if (b.case || c.kind === 'order' || c.kind === 'pair') return caseLine(c, b);
+    if (b.case || c.kind === 'order' || c.kind === 'pair' || c.kind === 'next' || c.kind === 'between')
+      return caseLine(c, b);
     if (c.kind === 'apart') return [`lg.${id}.apart`, { place: b.places[c.place], item: b.items![c.item] }];
     if (c.kind === 'neither')
       return [
@@ -1625,7 +1640,7 @@ class MysteryGrid implements Game {
       void this.ctx.say('lg.last.when', { friend: nameOf(b.friends[rowOf(s, st.square)]) });
     else if (b.times && st.why === 'col' && item)
       void this.ctx.say('lg.last.whenfriend', { when: when(colOf(s, st.square)) });
-    else if (st.why === 'order' || st.why === 'pair')
+    else if (st.why === 'order' || st.why === 'pair' || st.why === 'next' || st.why === 'between')
       void this.sayClue(b.clues[st.clues.find((i) => b.clues[i].kind === st.why)!], b);
     else if (st.why === 'link') void this.ctx.say('lg.link');
     else if (st.why === 'last' && snack)

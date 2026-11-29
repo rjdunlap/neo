@@ -28,6 +28,7 @@ import {
   stickerArt,
 } from './art';
 import { waveLayout, type Pt, type WaveLayout } from './layout';
+import { Meet } from './meet';
 import {
   AMPLITUDES,
   ARRIVAL_STEP,
@@ -768,5 +769,5 @@ export const waveRibbon: GameModule = {
     'Before tapping Send, one of you points to where the bead will be when the wave reaches the flag, then watch together and swap.',
   hubIcon: () => new WigglyIcon(ribbonPicture()),
   sticker: (seed) => stickerArt(seed),
-  create: (ctx) => new WaveRibbon(ctx),
+  create: (ctx) => (ctx.level >= 4 ? new Meet(ctx) : new WaveRibbon(ctx)),
 };
