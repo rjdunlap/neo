@@ -15,7 +15,6 @@ import { tabletsLayout, type TabletsLayout } from './layout';
 import {
   LEVELS,
   SIGNS,
-  SOUNDS,
   WORDS,
   cribMap,
   describeLevel,
@@ -243,7 +242,7 @@ class TwoTablets implements Game {
       const cell = keyCellArt(
         j,
         L.keyCell,
-        this.stamped.has(sign) || this.right.size === def.groups.length ? SOUNDS[sign] : null,
+        this.stamped.has(sign) || this.right.size === def.groups.length ? def.sounds[sign] : null,
       );
       cell.position.set(p.x, p.y);
       this.keyLayer.addChild(cell);
@@ -348,7 +347,7 @@ class TwoTablets implements Game {
     void this.ctx.say(`two-tablets.w.${word}` as LineId);
   }
   private saySound(snd: number) {
-    void this.ctx.say(`two-tablets.s.${SOUNDS[snd]}` as LineId);
+    void this.ctx.say(`two-tablets.s.${this.round.def.sounds[snd]}` as LineId);
   }
 
   private tapPicture(w: number) {
@@ -465,7 +464,7 @@ class TwoTablets implements Game {
       this.glow = { cand: [g, h.candidate] };
       if (h.entry >= 0) this.glow.crib = [h.entry, h.pos];
       else if (h.pos >= 0) this.glow.keySign = def.groups[g].signs[h.pos];
-      void this.ctx.say('two-tablets.hint.crib');
+      void this.ctx.say(h.entry < 0 && h.pos < 0 ? 'two-tablets.hint.fits' : 'two-tablets.hint.crib');
     }
     sfx.pop(6);
     this.paint();

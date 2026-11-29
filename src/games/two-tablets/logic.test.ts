@@ -17,7 +17,9 @@ import {
   makeRound,
   readingHint,
   readings,
+  TRUE_KEY,
   type CaseDef,
+  type WordId,
 } from './logic';
 
 /** Every bijection of the eight signs onto the eight sounds, by brute force: 8! = 40,320. */
@@ -118,9 +120,10 @@ describe('the cases', () => {
     );
   });
 
-  it('the ladder is two levels for grown-ups with descriptions', () => {
-    expect(rangeFor(LEVELS, 'grownup')).toEqual({ min: 1, max: 2 });
+  it('the ladder is three levels for grown-ups with descriptions', () => {
+    expect(rangeFor(LEVELS, 'grownup')).toEqual({ min: 1, max: 3 });
     expect(describeLevel(1)).not.toBe(describeLevel(2));
+    expect(describeLevel(2)).not.toBe(describeLevel(3));
   });
 });
 
@@ -206,5 +209,77 @@ describe('hints', () => {
     const after = readingHint(r.def, 1, 1, new Set([0]), new Set([0, 1, 2]));
     expect(after.kind).toBe('crib');
     if (after.kind === 'crib') expect(after.entry).toBe(-1);
+  });
+});
+
+describe('level 3, a new tablet', () => {
+  const def = CASES[3];
+  /** All 8! bijections, filtered by the crib and by any groups read: independent of `keys()`. */
+  const agree = (read: number[]) =>
+    ALL.filter(
+      (k) =>
+        def.crib.every((e) => e.signs.every((s, i) => k[s] === WORDS[e.word][i])) &&
+        read.every((g) => def.groups[g].signs.every((s, i) => k[s] === WORDS[def.groups[g].answer][i])),
+    );
+  const fits = (ks: number[][], g: number, w: WordId) =>
+    ks.some((k) => def.groups[g].signs.every((s, i) => k[s] === WORDS[w][i]));
+
+  it('is grown-up level 3 with new sounds and words, eight sounds distinct', () => {
+    expect(LEVELS).toEqual({ grownup: { min: 1, max: 3 } });
+    expect(describeLevel(3)).toMatch(/new tablet/i);
+    expect(new Set(def.sounds).size).toBe(8);
+    expect(def.sounds.some((s) => (SOUNDS as readonly string[]).includes(s))).toBe(false);
+    for (const g of def.groups)
+      for (const c of g.candidates) expect(['ladder', 'table', 'baby', 'rider', 'river']).not.toContain(c);
+  });
+
+  it('leaves 24 keys after the crib (four unknown signs), matching the brute-force filter', () => {
+    expect(agree([])).toHaveLength(24);
+    expect(keys(def).sort()).toEqual(agree([]).sort());
+    // Every sign is on a tablet: the crib or a group.
+    const seen = new Set([...def.crib.flatMap((e) => e.signs), ...def.groups.flatMap((g) => g.signs)]);
+    expect(seen.size).toBe(8);
+  });
+
+  it('reads groups 1 and 2 one way from the crib, group 3 two ways until group 1 is read, then one way', () => {
+    const ks = agree([]);
+    expect(def.groups[0].candidates.filter((c) => fits(ks, 0, c))).toEqual(['starfish']);
+    expect(def.groups[1].candidates.filter((c) => fits(ks, 1, c))).toEqual(['pancake']);
+    expect(def.groups[2].candidates.filter((c) => fits(ks, 2, c)).sort()).toEqual(['starfish', 'starlight']);
+    expect(def.groups[2].candidates.filter((c) => fits(agree([0]), 2, c))).toEqual(['starlight']);
+    expect(def.groups[2].candidates.filter((c) => fits(agree([1]), 2, c)).sort()).toEqual([
+      'starfish',
+      'starlight',
+    ]);
+    // readings() agrees with the brute force, with and without group 1 read.
+    expect(readings(def, def.groups[2])).toEqual(def.groups[2].candidates.filter((c) => fits(ks, 2, c)));
+    expect(readings(def, def.groups[2], new Set([0]))).toEqual(['starlight']);
+    // Reading all three leaves exactly the true key.
+    expect(agree([0, 1, 2])).toEqual([TRUE_KEY]);
+  });
+
+  it('hints: the third group points to the first; following hints reads every group', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const r = makeRound(3, new Rng(seed));
+      const h = readingHint(r.def, 2, 1, new Set(), new Set([0, 1, 2]));
+      expect(h).toEqual({ kind: 'other', group: 2, first: 0 });
+      const right = new Set<number>();
+      for (let guard = 0; guard < 10 && right.size < 3; guard++) {
+        const g = hintGroup(r.def, right);
+        const dimmed = new Set<number>();
+        let step = 0;
+        let last = readingHint(r.def, g, step, right, dimmed);
+        while (last.kind === 'dim') {
+          expect(r.def.groups[g].candidates[last.candidate]).not.toBe(r.def.groups[g].answer);
+          dimmed.add(last.candidate);
+          last = readingHint(r.def, g, ++step, right, dimmed);
+        }
+        if (last.kind === 'crib')
+          expect(r.def.groups[g].candidates[last.candidate]).toBe(r.def.groups[g].answer);
+        if (last.kind === 'other') expect(last.first).not.toBe(g);
+        right.add(last.kind === 'other' ? last.first : g);
+      }
+      expect(right.size).toBe(3);
+    }
   });
 });

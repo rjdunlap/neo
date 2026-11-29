@@ -22,16 +22,22 @@ export function targets(level: number, v: Parameters<typeof tabletsLayout>[0]): 
 }
 
 describe.each(Object.entries(views))('Two Tablets upright on %s', (_, v) => {
-  [1, 2].forEach((level) => {
+  [1, 2, 3].forEach((level) => {
     it(`level ${level}: pictures, signs, cards and buttons fit, stand apart and clear the corners`, () => {
       expect(uprightProblems(v, targets(level, v), 100)).toEqual([]);
+      // The key strip (display only) sits below the last group and above the buttons.
+      const def = caseFor(level);
+      const L = tabletsLayout(v, def.crib.length, def.groups.length);
+      const lastGroup = L.groups[L.groups.length - 1].signs[0].y + L.cell / 2;
+      expect(L.keyCells[0].y - L.keyCell / 2).toBeGreaterThanOrEqual(lastGroup);
+      expect(L.keyCells[0].y + L.keyCell / 2).toBeLessThanOrEqual(L.buttons[0].y - L.button / 2);
       expect(thumbPx(tabletsLayout(v, 4, 1).cell)).toBeGreaterThanOrEqual(44);
     });
   });
 });
 
 describe('Two Tablets sideways (1024 × 768)', () => {
-  [1, 2].forEach((level) => {
+  [1, 2, 3].forEach((level) => {
     it(`level ${level} fits and stands apart`, () => {
       expect(uprightProblems(sideways, targets(level, sideways), 100)).toEqual([]);
     });

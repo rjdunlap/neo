@@ -1,0 +1,5 @@
+# 2026-11-29 — Mystery Grid level 9, side by side
+
+**Changed:** Logic Grid (Mystery Grid) level 9 (grown-up, `{7,9}`): level 8's 5 × 5 case file with two new written clue kinds, `next` ("came one right after the other") and `between`, at least one of each; a rule-solver step for them, their `told` marks, generation that keeps one of each, `lgnine.` voice lines, a level 9 how-to step, and a level 9 block in the browser suite (`LOGICGRID_FROM=9`).
+**Ran:** `npm run typecheck`; eslint and prettier on the game; `logic.test.ts` (100 tests, the level 9 block included: one answer, solver finishes, no spare clue, `decides` by enumeration, Help from empty and scrambled marks, timing); `LOGICGRID_FROM=8 BROWSER_SUITE=logicgrid` (level 8 unchanged; level 9 at 1024 × 768 and 390 × 844, targets at 64 clear of the pet, played out to the sticker; the upright screenshot looked at, both new clues readable on their cards); `FINGER_ONLY=logic-grid FINGER_LEVELS=9 FINGER_BAND=grownup BROWSER_SUITE=fingerdemo` (27.9 s).
+**Not run:** `npm run build` (no shared files or assets changed); levels 1–7 of the browser suite (their code paths are unchanged).
