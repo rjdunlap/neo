@@ -11,7 +11,6 @@ import {
   heartIcon,
   libraryIcon,
   meadowIcon,
-  padIcon,
   sixIcon,
 } from './icons';
 
@@ -20,7 +19,6 @@ export const ENTRY_NAMES: Record<ExploreEntry, string> = {
   places: 'Places',
   favorites: 'Favorites',
   arcade: 'Arcade',
-  family: 'Family play',
 };
 
 export function entryArt(entry: ExploreEntry): Container {
@@ -31,8 +29,6 @@ export function entryArt(entry: ExploreEntry): Container {
       return heartIcon(swatch.pink.fill, true);
     case 'arcade':
       return arcadeIcon();
-    case 'family':
-      return padIcon();
   }
 }
 

@@ -273,17 +273,31 @@ export function createSuite({ page, errors, log, ready, scene, pickFirst, tap, s
     await page.evaluate(() => neo.go.start());
     await cards(2);
 
-    // Couch play is not on anyone's card: Family play, below the cards, opens it and leaves its names as they were.
+    // Couch play is not on anyone's card, nor on "Who's playing?": the yard's picnic blanket opens it and leaves its
+    // names as they were.
     assert.equal(await page.locator('.chooser__card button').count(), 2, 'a card is one button');
-    await page.locator('.chooser__family').click();
+    assert.equal(await page.locator('.chooser__family').count(), 0, 'no Family play tile on Who’s playing?');
+    // Mia is a lap player, whose yard has no blanket, so Robert's Home has it.
+    await page.locator('.chooser__play').nth(1).click();
+    await scene('HomeScene');
+    assert.equal(
+      await page.evaluate(() => neo.scene.blanket === null),
+      false,
+      'a grown-up yard has the blanket',
+    );
+    await page.waitForTimeout(500);
+    await page.evaluate(() => kit.tapOn(neo.scene.blanket));
     await scene('CouchScene');
     assert.notEqual(
       await page.evaluate(() => JSON.parse(localStorage.getItem('neo.couch.v1') ?? 'null')?.names[0]),
       'Mia',
       'no card fills Player 1',
     );
-    assert.equal((await storeNow()).id, firstId, 'the island player stays who it was');
-    await backToStart();
+    assert.equal((await storeNow()).id, robertId, 'the island player stays who it was');
+    await page.waitForFunction(() => neo.scene.constructor.name === 'CouchScene' && neo.scene.age >= 0.35);
+    await page.getByRole('button', { name: 'Back home', exact: true }).click();
+    await scene('HomeScene');
+    await page.evaluate(() => neo.go.start());
     await cards(2);
 
     // The grown-ups' page edits whoever is picked at the top, and puts back whoever was playing.

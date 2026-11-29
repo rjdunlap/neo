@@ -85,8 +85,7 @@ async function boot() {
       library: () => void app.show(new LibraryScene(app)),
       book: (at) => void app.show(new BookScene(app, at)),
       project: (from, origin) => void app.show(new ProjectScene(app, from, origin)),
-      // The Arcade is an Explore entry with its own scene (docs/rework/ARCADE.md); Family play has no page of its own
-      // (U6b), so couch play's Back to it opens the entries.
+      // The Arcade is an Explore entry with its own scene (docs/rework/ARCADE.md).
       // Places is the island map (2026-11-28): the yard's signpost, a location's Back and a `{ explore: 'places' }`
       // origin all land on it.
       explore: (entry, page, filter) =>
@@ -95,7 +94,7 @@ async function boot() {
             ? new ArcadeScene(app, page ?? 0, filter)
             : entry === 'places'
               ? new MapScene(app, true)
-              : new ExploreScene(app, entry === 'family' ? null : (entry ?? null), page ?? 0),
+              : new ExploreScene(app, entry ?? null, page ?? 0),
         ),
       land: atRoot,
       // No age places at the root (RW08 slice 2): Little surprises' stops, its Explore and a game with no origin come back to Explore's entries (U6b).

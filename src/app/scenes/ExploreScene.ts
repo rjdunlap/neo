@@ -74,15 +74,15 @@ export type ExploreCard =
   | { kind: 'heart'; node: Container }
   | { kind: 'mix'; node: Container };
 
-/** The pages Explore draws itself: the Arcade is its own scene, and Family play goes straight to couch play (U6b). */
+/** The pages Explore draws itself: the Arcade is its own scene (U6b). */
 export type ExplorePage = 'places' | 'favorites';
 
 /**
  * Explore at the root (RW08 slice 1, docs/rework/RW08-CUTOVER.md#slice-1-explores-four-entries; folded by U6b,
- * docs/definitions/one-way-to-browse.md). With no entry it shows four pictures: Places, Favorites, Arcade and Family play.
+ * docs/definitions/one-way-to-browse.md). With no entry it shows three pictures: Places, Favorites and Arcade.
  * Places is RW13's picker of the eleven locations; Favorites her hearted games, newest first, four to a page with arrows
  * that move only when pressed (empty, the result's heart shows how to fill it, beside the Arcade); the Arcade is the one
- * place to browse every game (its own scene); Family play goes straight to couch play (a controller or keyboard). A game
+ * place to browse every game (its own scene). Family play lives on the yard's picnic blanket, not here. A game
  * keeps an `{ explore }` origin, so the result's Back returns to the same page. Back goes up one level, Home goes Home.
  * Looking changes nothing; nothing here gates or is a round. At lap and toddler, Little surprises' picnic blanket stands
  * first among the entries (RW08 slice 2, U6b R5): a tap starts the mix, a grown-up's hold opens Make my mix, and the
@@ -331,14 +331,9 @@ export class ExploreScene extends Scene {
   }
 
   /**
-   * An entry says its name, then opens where she last was in it this visit. Family play has no page of its own (U6b R8):
-   * it says what it needs on the way straight to couch play, whose own menu shows the keys when no controller is there.
+   * An entry says its name, then opens where she last was in it this visit.
    */
   private open(entry: ExploreEntry, node: Container) {
-    if (entry === 'family') {
-      this.leave(node, () => this.app.go.couch(false, { explore: 'family', page: 0 }), 'explore.family-pads');
-      return;
-    }
     const page = exploreMemory.pages[entry] ?? 0;
     this.leave(
       node,

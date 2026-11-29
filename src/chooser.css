@@ -97,49 +97,6 @@
   white-space: nowrap;
 }
 
-.chooser__family {
-  box-sizing: border-box;
-  width: 100%;
-  max-width: calc(704px * var(--u));
-  /* `.chooser button` clears margins; this one keeps its gap below the cards. */
-  margin-top: calc(22px * var(--u)) !important;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: calc(16px * var(--u));
-  min-height: calc(100px * var(--u));
-  padding: calc(10px * var(--u)) calc(22px * var(--u));
-  background: #ffe9b8 !important;
-  border: calc(4px * var(--u)) solid #c9963a !important;
-  border-radius: calc(28px * var(--u));
-  box-shadow: 0 calc(8px * var(--u)) calc(18px * var(--u)) rgb(0 0 0 / 0.14);
-  text-align: left;
-  transition: opacity 0.3s;
-}
-
-.chooser__family svg {
-  width: calc(66px * var(--u));
-  height: calc(44px * var(--u));
-  flex: none;
-}
-
-.chooser__family-words {
-  display: flex;
-  flex-direction: column;
-  gap: calc(2px * var(--u));
-}
-
-.chooser__family strong {
-  font-size: calc(26px * var(--u));
-  font-weight: 600;
-}
-
-.chooser__family small {
-  font-size: calc(17px * var(--u));
-  font-weight: 500;
-  color: #6b4f1d;
-}
-
 .chooser__add {
   min-height: calc(260px * var(--u));
   display: flex;
@@ -200,7 +157,6 @@
 
 .chooser--leaving .chooser__card:not(.is-chosen),
 .chooser--leaving .chooser__add,
-.chooser--leaving .chooser__family,
 .chooser--leaving .chooser__note {
   opacity: 0.25;
   pointer-events: none;
@@ -382,22 +338,6 @@
     aspect-ratio: 1;
   }
 
-  .chooser__family {
-    max-width: 394px;
-    margin-top: 14px !important;
-    min-height: 88px;
-    gap: 12px;
-    padding: 8px 14px;
-  }
-
-  .chooser__family strong {
-    font-size: 22px;
-  }
-
-  .chooser__family small {
-    font-size: 15px;
-  }
-
   .chooser__add {
     grid-column: 1 / -1;
     flex-direction: row;
@@ -482,17 +422,6 @@
   .chooser__play canvas {
     width: 104px;
     height: 104px;
-  }
-
-  .chooser__family {
-    max-width: 580px;
-    margin-top: 14px !important;
-    min-height: 64px;
-    padding: 6px 14px;
-  }
-
-  .chooser__family strong {
-    font-size: 21px;
   }
 
   .chooser__add {

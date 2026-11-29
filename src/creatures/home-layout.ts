@@ -220,7 +220,7 @@ export const EXPLORE_CARD = 150;
 export const EXPLORE_MAX = 11;
 /** Cards to a row, and the distance from one row's centre to the next (a card, its name and a gap). */
 const EXPLORE_ROW = 4;
-/** Explore's own entries (Places, Favorites, All games, Arcade, Family play); a page of games holds at most `EXPLORE_ROW`. */
+/** Explore's own entries (Places, Favorites, Arcade, and Little surprises at lap and toddler); a page of games holds at most `EXPLORE_ROW`. */
 const EXPLORE_ENTRY_MAX = 5;
 const EXPLORE_PITCH = 220;
 
@@ -276,7 +276,7 @@ export interface ExploreGridLayout {
 export const EXPLORE_POSTCARD = { w: 320, h: 200 };
 
 /**
- * Explore's five entries (three over two), a page of up to four games, or Family play's one card (RW08 slice 1,
+ * Explore's entries, a page of up to four games (RW08 slice 1,
  * docs/rework/RW08-CUTOVER.md#slice-1-explores-four-entries): 150-unit cards with their names under them, in one row
  * when the view is wider than tall and two by two when it is taller; Back and Home top left as in creature play, and
  * the page arrows centred under the cards, clear of the guide corner.
