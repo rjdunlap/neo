@@ -69,6 +69,11 @@ const PLANS: Plan[] = [
     name: 'Build a song: three friends (drum, tune and a low part) and a three-part song; start with the tune alone, end with everybody, the middle is hers; Check plays it through',
     mode: 'arrange',
   },
+  {
+    level: 5,
+    name: 'Song form: four parts; the drum alone first, the tune alone third, and part four plays part two again (her chorus)',
+    mode: 'arrange',
+  },
 ];
 
 // Lap and toddler stay with Jelly Drums and Little Conductor; school starts at swapping (decision 2's default). Building a
@@ -77,7 +82,7 @@ export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 2 },
   prek: { min: 1, max: 3 },
   school: { min: 2, max: 4 },
-  grownup: { min: 4, max: 4 },
+  grownup: { min: 4, max: 5 },
 };
 export const planFor = (level: number): Plan => PLANS[Math.max(0, Math.min(PLANS.length - 1, level - 1))];
 
@@ -407,14 +412,15 @@ export function hatBandLayout(view: { w: number; h: number }, level: number, hat
 // friends, each with one hat (a drum, a tune and a low part), and a song of three parts. Each part is the set of roles
 // playing in it, kept as a bit mask. The brief asks for the tune alone first and everybody last; the middle is hers.
 
-export type Part = 0 | 1 | 2;
+/** A part's index in the song: 0–2 at level 4, 0–3 at level 5. */
+export type Part = number;
 export const PARTS: Part[] = [0, 1, 2];
 export const ROLE_BIT: Record<Role, number> = { drum: 1, tune: 2, bass: 4 };
 /** The order roles are tried in when a repair picks one: drum, tune, low. */
 export const ROLE_ORDER: Role[] = ['drum', 'tune', 'bass'];
 export const EVERYBODY = 7;
-/** A song: which roles play in each of its three parts. */
-export type Song = readonly [number, number, number];
+/** A song: which roles play in each of its parts (three at level 4, four at level 5). */
+export type Song = readonly number[];
 /** The song she starts from: everybody in every part, so the first move is making space. */
 export const START_SONG: Song = [EVERYBODY, EVERYBODY, EVERYBODY];
 export const UNDO_LIMIT = 20;
@@ -422,25 +428,73 @@ export const UNDO_LIMIT = 20;
 export const has = (mask: number, role: Role): boolean => (mask & ROLE_BIT[role]) !== 0;
 export const rolesIn = (mask: number): Role[] => ROLE_ORDER.filter((r) => has(mask, r));
 
-/** The brief's two pictured clauses, judged in this order. "Every part has somebody" is a precondition, not a clause. */
-export type Clause = 'first' | 'last';
-export const CLAUSES: { clause: Clause; part: Part; target: number }[] = [
-  { clause: 'first', part: 0, target: ROLE_BIT.tune },
-  { clause: 'last', part: 2, target: EVERYBODY },
-];
+/**
+ * The brief's pictured clauses, judged in this order. "Every part has somebody" is a precondition, not a clause. Level 4:
+ * the tune alone first, everybody last. Level 5 (song form): the drum alone first, the tune alone third, and part four the
+ * same as part two (`same`): her chorus comes back.
+ */
+export type Clause = 'first' | 'last' | 'intro' | 'verse' | 'again';
+export interface ClauseRule {
+  clause: Clause;
+  part: Part;
+  /** The roles the part must have, or (`same`) the part it must match. */
+  target?: number;
+  same?: Part;
+}
+export interface Form {
+  parts: number;
+  clauses: ClauseRule[];
+  /** The part that is hers: any nonempty set of friends. */
+  free: Part;
+}
+export const FORMS: Record<4 | 5, Form> = {
+  4: {
+    parts: 3,
+    clauses: [
+      { clause: 'first', part: 0, target: ROLE_BIT.tune },
+      { clause: 'last', part: 2, target: EVERYBODY },
+    ],
+    free: 1,
+  },
+  5: {
+    parts: 4,
+    clauses: [
+      { clause: 'intro', part: 0, target: ROLE_BIT.drum },
+      { clause: 'verse', part: 2, target: ROLE_BIT.tune },
+      { clause: 'again', part: 3, same: 1 },
+    ],
+    free: 1,
+  },
+};
+export const formFor = (level: number): Form => FORMS[level >= 5 ? 5 : 4];
+/** Level 4's clauses, kept for its callers. */
+export const CLAUSES = FORMS[4].clauses;
+export const startSong = (form: Form): Song => Array.from({ length: form.parts }, () => EVERYBODY);
+/** What a clause asks of its part in this song: a fixed set of roles, or the part it repeats. */
+export const targetOf = (c: ClauseRule, song: Song): number =>
+  c.same === undefined ? c.target! : song[c.same];
 
 export type Verdict = 'empty' | 'ok' | Clause;
 /** Judge a song: a part with nobody in it, accepted, or the first clause it breaks. */
-export function check(song: Song): Verdict {
+export function check(song: Song, form: Form = FORMS[4]): Verdict {
   if (song.some((m) => m === 0)) return 'empty';
-  for (const c of CLAUSES) if (song[c.part] !== c.target) return c.clause;
+  for (const c of form.clauses) if (song[c.part] !== targetOf(c, song)) return c.clause;
   return 'ok';
 }
 
 const bits = (m: number) => (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1);
-/** How many hat toggles the song is from the nearest accepted one (any nonempty middle is accepted). */
-export const distance = (song: Song): number =>
-  bits(song[0] ^ ROLE_BIT.tune) + (song[1] === 0 ? 1 : 0) + bits(song[2] ^ EVERYBODY);
+/**
+ * How many hat toggles the song is from the nearest accepted one that keeps her free part (or, when it is empty, gives
+ * it the tune). A repeated part counts its differences from the part it repeats.
+ */
+export const distance = (song: Song, form: Form = FORMS[4]): number => {
+  const free = song[form.free] === 0 ? ROLE_BIT.tune : song[form.free];
+  const filled = song.map((m, i) => (i === form.free ? free : m));
+  return (
+    (song[form.free] === 0 ? 1 : 0) +
+    form.clauses.reduce((n, c) => n + bits(filled[c.part] ^ targetOf(c, filled)), 0)
+  );
+};
 
 export interface Repair {
   clause: 'empty' | Clause;
@@ -452,25 +506,30 @@ export interface Repair {
  * tune), else the first broken clause's part, the first role (drum, tune, low) that differs from its target. Never
  * touches another part, so her middle is never discarded. Null for an accepted song.
  */
-export function repair(song: Song): Repair | null {
-  const v = check(song);
+export function repair(song: Song, form: Form = FORMS[4]): Repair | null {
+  const v = check(song, form);
   if (v === 'ok') return null;
   if (v === 'empty') {
-    const part = song.findIndex((m) => m === 0) as Part;
-    if (part === 1) return { clause: v, part, role: 'tune' };
-    const target = CLAUSES.find((c) => c.part === part)!.target;
+    // Her free part first (it gets the tune), so a repeat of it has something to copy.
+    const part = song[form.free] === 0 ? form.free : song.findIndex((m) => m === 0);
+    if (part === form.free) return { clause: v, part, role: 'tune' };
+    const target = targetOf(
+      form.clauses.find((c) => c.part === part)!,
+      song,
+    );
     return { clause: v, part, role: ROLE_ORDER.find((r) => has(target, r))! };
   }
-  const c = CLAUSES.find((x) => x.clause === v)!;
+  const c = form.clauses.find((x) => x.clause === v)!;
+  const target = targetOf(c, song);
   return {
     clause: v,
     part: c.part,
-    role: ROLE_ORDER.find((r) => has(song[c.part], r) !== has(c.target, r))!,
+    role: ROLE_ORDER.find((r) => has(song[c.part], r) !== has(target, r))!,
   };
 }
 
 export const toggle = (song: Song, part: Part, role: Role): Song =>
-  song.map((m, i) => (i === part ? m ^ ROLE_BIT[role] : m)) as unknown as Song;
+  song.map((m, i) => (i === part ? m ^ ROLE_BIT[role] : m));
 
 export interface SongRound {
   cast: [CritterName, CritterName, CritterName];
@@ -510,10 +569,10 @@ export interface Arrange {
   mask: number;
 }
 
-export const newArrange = (): Arrange => ({
+export const newArrange = (form: Form = FORMS[4]): Arrange => ({
   beat: 0,
   played: 0,
-  song: START_SONG,
+  song: startSong(form),
   selected: 0,
   playing: 'loop',
   origin: 0,
@@ -584,13 +643,13 @@ export function advanceSong(
     at += Math.max(0, toNext);
     a.beat = a.played;
     let k = a.played - a.origin;
-    if (a.playing !== 'loop' && k >= BEATS * PARTS.length) {
+    if (a.playing !== 'loop' && k >= BEATS * a.song.length) {
       ended = a.playing;
       a.playing = 'loop';
       a.origin = a.played;
       k = 0;
     }
-    const part: Part = a.playing === 'loop' ? a.selected : (Math.floor(k / BEATS) as Part);
+    const part: Part = a.playing === 'loop' ? a.selected : Math.floor(k / BEATS);
     const step = ((k % BEATS) + BEATS) % BEATS;
     a.now = part;
     a.mask = a.song[part];
@@ -610,9 +669,14 @@ export type SongMove = { part: Part } | { friend: number } | 'play' | 'check';
  * The ghost finger's next tap at level 4, reading the brief and part strip: the repair's part card, then the friend
  * whose hat it toggles; once the song fits, Play to hear it whole, then Check. Waits (null) while a song is playing.
  */
-export function songBotMove(round: SongRound, a: Arrange, heardSong: boolean): SongMove | null {
+export function songBotMove(
+  round: SongRound,
+  a: Arrange,
+  heardSong: boolean,
+  form: Form = FORMS[4],
+): SongMove | null {
   if (a.playing !== 'loop') return null;
-  const r = repair(a.song);
+  const r = repair(a.song, form);
   if (r) return a.selected === r.part ? { friend: friendFor(round, r.role) } : { part: r.part };
   return heardSong ? 'check' : 'play';
 }
@@ -636,13 +700,21 @@ export const PART_W = 150;
 export const PART_H = 120;
 export const SONG_SPOT = 150;
 
-/** Level 4's screen from the view: brief strip, stage of three, part strip, then Undo, Play and Check, clear of the pet. */
-export function songLayout(view: { w: number; h: number }): SongLayout {
+/**
+ * Levels 4–5's screen from the view: brief strip, stage of three, part strip, then Undo, Play and Check, clear of the pet.
+ * Level 5's four parts sit a little closer.
+ */
+export function songLayout(view: { w: number; h: number }, parts = 3): SongLayout {
   const portrait = view.h > view.w;
   const cx = view.w / 2;
   const top = portrait ? Math.max(110, view.h * 0.1) : 14;
-  const brief = [-1, 0, 1].map((i) => ({
-    x: cx + i * (BRIEF_W + 40) - BRIEF_W / 2,
+  const slots = Array.from({ length: parts }, (_, i) => i - (parts - 1) / 2);
+  const briefGap = parts > 3 ? 32 : 40;
+  const partGap = parts > 3 ? 22 : 30;
+  // Four brief cards reach the top-left Home and help buttons upright, so their row sits a little right of centre.
+  const briefX = parts > 3 && portrait ? cx + 44 : cx;
+  const brief = slots.map((i) => ({
+    x: briefX + i * (BRIEF_W + briefGap) - BRIEF_W / 2,
     y: top,
     w: BRIEF_W,
     h: BRIEF_H,
@@ -654,8 +726,8 @@ export function songLayout(view: { w: number; h: number }): SongLayout {
   const spotH = 210;
   const spots = friends.map((f) => ({ x: f.x - SONG_SPOT / 2, y: f.y - spotH + 20, w: SONG_SPOT, h: spotH }));
   const partsY = stage.y + stage.h + (portrait ? 40 : 18);
-  const parts = [-1, 0, 1].map((i) => ({
-    x: cx + i * (PART_W + 30) - PART_W / 2,
+  const partRects = slots.map((i) => ({
+    x: cx + i * (PART_W + partGap) - PART_W / 2,
     y: partsY,
     w: PART_W,
     h: PART_H,
@@ -664,5 +736,5 @@ export function songLayout(view: { w: number; h: number }): SongLayout {
   const undo: Disc = { x: cx - 200, y: rowY, r: 50 };
   const play: Disc = { x: cx, y: rowY, r: 60 };
   const check: Disc = { x: view.w - 100, y: rowY, r: 60 };
-  return { brief, stage, friends, spots, parts, undo, play, check };
+  return { brief, stage, friends, spots, parts: partRects, undo, play, check };
 }

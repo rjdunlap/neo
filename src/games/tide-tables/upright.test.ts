@@ -8,16 +8,23 @@ const shortPhone = captionPlace(computeView(390, 625, NO_INSETS, true), true);
 const sideways = captionPlace(computeView(625, 390, NO_INSETS), true);
 const views = { ...UPRIGHT_VIEWS, shortPhone: shortPhone.game, sideways: sideways.game };
 
-it.each(Object.entries(views))(
-  'keeps all ten touch targets clear of each other and the shell at %s',
-  (_, view) => {
-    const layout = tableLayout(view);
+const cases = Object.entries(views).flatMap(([name, view]) => [
+  { name, view, rows: 4, jobs: 3 },
+  { name, view, rows: 6, jobs: 4 },
+]);
+
+it.each(cases)(
+  'keeps every touch target clear of each other and the shell at $name ($rows rows, $jobs jobs)',
+  ({ view, rows, jobs }) => {
+    const layout = tableLayout(view, rows, jobs);
     const targets = [...layout.rows, ...layout.jobs, ...layout.actions].map((b, i) => ({
       ...b,
       what: `target ${i}`,
     }));
     expect(uprightProblems(view, targets, 64)).toEqual([]);
-    expect(thumbPx(Math.min(...targets.map(({ w, h }) => Math.min(w, h))))).toBe(48.8);
+    const smallest = Math.min(...targets.map(({ w, h }) => Math.min(w, h)));
+    if (rows === 4) expect(thumbPx(smallest)).toBe(48.8);
+    else expect(smallest).toBeGreaterThanOrEqual(66);
     const caption = captionPlace(view, true);
     if (caption.mode === 'bubble' && caption.band) {
       const { x, y, w } = caption.band;

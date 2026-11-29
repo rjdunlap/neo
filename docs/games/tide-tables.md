@@ -8,18 +8,19 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| grown-up | 1–2 |
+| grown-up | 1–3 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Find a time: fit three jobs to the tide heights. |
 | 2 | Make room: fit the heights and the order of jobs. |
+| 3 | Falling tide: six times, four jobs; a shell walk on a falling tide and a picnic between two jobs. |
 
 <!-- end generated -->
 
 **Starts as:** read four tide heights and tap a time for each of three harbor jobs.
 
-**Grows into:** make room for a picnic that needs to happen before the sketch or after the boat float.
+**Grows into:** make room for a picnic that needs to happen before the sketch or after the boat float; at level 3, six times and a shell walk on a falling tide, with the picnic between the boat and the shells ([level 3 definition](../definitions/tide-tables-3.md)).
 
 ## Design notes
 

@@ -1,1 +1,0 @@
-**Define Hat Band level 5 for grown-ups** (docs only): grown-ups have one level (4). One harder song-building rung (for example four parts and a song form to match), with the Check rule and an upright layout. [Definition](../../definitions/hat-band.md), [game page](../../games/hat-band.md).

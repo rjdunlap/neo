@@ -1,31 +1,46 @@
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
 
-export const LEVELS: BandLevels = { grownup: { min: 1, max: 2 } };
+export const LEVELS: BandLevels = { grownup: { min: 1, max: 3 } };
 export const describeLevel = (level: number) =>
   level === 1
     ? 'Find a time: fit three jobs to the tide heights.'
-    : 'Make room: fit the heights and the order of jobs.';
+    : level === 2
+      ? 'Make room: fit the heights and the order of jobs.'
+      : 'Falling tide: six times, four jobs; a shell walk on a falling tide and a picnic between two jobs.';
 
+/** Levels 1–2's three jobs and four rows; level 3 adds the shell walk (job 3) and six rows (docs/definitions/tide-tables-3.md). */
 export const JOBS = [0, 1, 2] as const;
 export const ROWS = [0, 1, 2, 3] as const;
-export type Job = (typeof JOBS)[number];
-export type Row = (typeof ROWS)[number];
-export type Draft = readonly [Row | null, Row | null, Row | null];
-type Schedule = readonly [Row, Row, Row];
+/** The jobs: 0 rock-pool sketch, 1 toy-boat float, 2 terrace picnic, 3 shell walk (level 3). */
+export type Job = number;
+export type Row = number;
+export type Draft = readonly (Row | null)[];
+type Schedule = readonly Row[];
 export const EMPTY: Draft = [null, null, null];
+export const SHELLS = 3;
 
 const HOURS = [
   ['07:00', '11:00', '15:00', '19:00'],
   ['07:30', '11:30', '15:30', '19:30'],
+  ['07:00', '09:00', '11:00', '13:00', '15:00', '17:00'],
+  ['07:30', '09:30', '11:30', '13:30', '15:30', '17:30'],
 ] as const;
 
-interface Board {
-  readonly times: (typeof HOURS)[number];
-  readonly heights: readonly [number, number, number, number];
+export interface Board {
+  readonly times: readonly string[];
+  readonly heights: readonly number[];
   readonly sketchMax: number;
-  readonly order: 'any' | 'before' | 'after';
+  /** The picnic's order rule; `between` (level 3) is after the toy boat and before the shell walk. */
+  readonly order: 'any' | 'before' | 'after' | 'between';
 }
+
+/** The board's jobs and rows, in order. */
+export const jobsOf = (board: Board): Job[] => (board.order === 'between' ? [0, 1, 2, SHELLS] : [...JOBS]);
+export const rowsOf = (board: Board): Row[] => board.heights.map((_, i) => i);
+export const emptyFor = (board: Board): Draft => jobsOf(board).map(() => null);
+/** A row on a falling tide: lower than the row before it. The first row has no earlier height. */
+export const falling = (board: Board, row: Row) => row > 0 && board.heights[row] < board.heights[row - 1];
 
 // Heights are in tenths of a metre, so comparisons at a boundary are exact.
 export const BOAT_MIN = 30;
@@ -40,6 +55,11 @@ export const BOARDS: readonly (readonly Board[])[] = [
     { times: HOURS[0], heights: [20, 40, 10, 30], sketchMax: 10, order: 'before' },
     { times: HOURS[1], heights: [10, 30, 20, 40], sketchMax: 10, order: 'after' },
   ],
+  [
+    { times: HOURS[2], heights: [18, 34, 40, 26, 12, 22], sketchMax: 15, order: 'between' },
+    { times: HOURS[3], heights: [12, 24, 38, 30, 16, 26], sketchMax: 15, order: 'between' },
+    { times: HOURS[2], heights: [36, 28, 14, 20, 32, 24], sketchMax: 15, order: 'between' },
+  ],
 ];
 
 export function boardFor(level: number, rng: Rng): Board {
@@ -49,48 +69,60 @@ export function boardFor(level: number, rng: Rng): Board {
 /** Placing a job frees its old row and lifts any occupant of the new row in a single edit. */
 export function place(draft: Draft, job: Job, row: Row): Draft {
   if (draft[job] === row) return draft;
-  const next: [Row | null, Row | null, Row | null] = [...draft];
-  const occupant = JOBS.find((j) => draft[j] === row);
-  if (occupant !== undefined) next[occupant] = null;
+  const next = [...draft];
+  const occupant = draft.findIndex((r) => r === row);
+  if (occupant >= 0) next[occupant] = null;
   next[job] = row;
   return next;
 }
 
 export type Verdict =
   | { kind: 'missing'; job: Job }
-  | { kind: 'sketch' | 'boat' | 'before' | 'after'; row: Row }
+  | { kind: 'sketch' | 'boat' | 'shells' | 'before' | 'after' | 'until'; row: Row }
   | { kind: 'ready'; plan: Schedule };
 
-export function check(board: Board, [sketch, boat, picnic]: Draft): Verdict {
-  if (sketch === null) return { kind: 'missing', job: 0 };
-  if (boat === null) return { kind: 'missing', job: 1 };
-  if (picnic === null) return { kind: 'missing', job: 2 };
+/**
+ * Tests a draft in a fixed order: every job placed, the sketch's height, the boat's height, (level 3) the shell walk's
+ * falling tide, then the picnic's order. `until` is level 3's picnic at or after the shell walk.
+ */
+export function check(board: Board, draft: Draft): Verdict {
+  const missing = jobsOf(board).find((job) => draft[job] === null || draft[job] === undefined);
+  if (missing !== undefined) return { kind: 'missing', job: missing };
+  const [sketch, boat, picnic, shells] = draft as Schedule;
   if (board.heights[sketch] > board.sketchMax) return { kind: 'sketch', row: sketch };
   if (board.heights[boat] < BOAT_MIN) return { kind: 'boat', row: boat };
+  if (board.order === 'between' && !falling(board, shells)) return { kind: 'shells', row: shells };
   if (board.order === 'before' && picnic >= sketch) return { kind: 'before', row: sketch };
-  if (board.order === 'after' && picnic <= boat) return { kind: 'after', row: boat };
-  return { kind: 'ready', plan: [sketch, boat, picnic] };
+  if ((board.order === 'after' || board.order === 'between') && picnic <= boat)
+    return { kind: 'after', row: boat };
+  if (board.order === 'between' && picnic >= shells) return { kind: 'until', row: shells };
+  return { kind: 'ready', plan: [...(draft as Schedule)] };
 }
 
+/** Every fitting schedule, in row order of the jobs (the sketch's row first). */
 export function solutions(board: Board): Schedule[] {
   const plans: Schedule[] = [];
-  for (const sketch of ROWS)
-    for (const boat of ROWS)
-      for (const picnic of ROWS) {
-        if (new Set([sketch, boat, picnic]).size < JOBS.length) continue;
-        const verdict = check(board, [sketch, boat, picnic]);
-        if (verdict.kind === 'ready') plans.push(verdict.plan);
-      }
+  const rows = rowsOf(board);
+  const jobs = jobsOf(board);
+  const walk = (draft: Row[]) => {
+    if (draft.length === jobs.length) {
+      const verdict = check(board, draft);
+      if (verdict.kind === 'ready') plans.push(verdict.plan);
+      return;
+    }
+    for (const row of rows) if (!draft.includes(row)) walk([...draft, row]);
+  };
+  walk([]);
   return plans;
 }
 
-const matches = (plan: Schedule, draft: Draft) => JOBS.filter((job) => draft[job] === plan[job]).length;
+const matches = (plan: Schedule, draft: Draft) => plan.filter((row, job) => draft[job] === row).length;
 
 export function hintFor(plans: readonly Schedule[], draft: Draft): { job: Job; row: Row } | null {
   // The first tied plan in row order stays preferred. A move towards it always adds a matching job.
   const plan = plans.reduce((best, candidate) =>
     matches(candidate, draft) > matches(best, draft) ? candidate : best,
   );
-  const job = JOBS.find((id) => plan[id] !== draft[id]);
-  return job === undefined ? null : { job, row: plan[job] };
+  const job = plan.findIndex((row, id) => row !== draft[id]);
+  return job < 0 ? null : { job, row: plan[job] };
 }

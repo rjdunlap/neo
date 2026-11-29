@@ -200,7 +200,7 @@ const MEASURE: Record<string, () => Size[]> = {
     ];
   },
   'hat-band': () => {
-    const l = songLayout(v);
+    const l = songLayout(v, 4);
     return [
       ...[...l.brief, ...l.spots, ...l.parts].map((r): Size => ['song card', side(r)]),
       ...[l.undo, l.play, l.check].map((d): Size => ['song control', 2 * d.r]),
