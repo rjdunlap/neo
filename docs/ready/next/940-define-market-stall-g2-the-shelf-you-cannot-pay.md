@@ -1,1 +1,0 @@
-**Define Market Stall G2, *The shelf you cannot pay*** (docs only): a shelf of prices to check with only 3- and 5-shell coins, with a bounded first round, a visible explanation for an unpayable price, an upright target layout and a supported finish. [Dive slice 11](../../deep-dives/market-stall.md#build-slices-in-order).
