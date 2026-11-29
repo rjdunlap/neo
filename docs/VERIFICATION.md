@@ -258,7 +258,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | Area | Latest recorded pass | Scope |
 | --- | --- | --- |
 | Classic offline | 2026-11-28 · [Mix and offline checks wait on scene time](verification/2026-11-28-mix-and-offline-checks-wait-on-scene-time.md) | Production Classic shell, waits on scene time |
-| Root offline | 2026-11-28 · [G3a: voice clips cached on first play (PR #2433)](verification/2026-11-28-g3a-voice-clips-cached-on-first-play-boot-art-deferred.md) | Production root reload with voice clips no longer precached (earlier: scene-time waits, 2026-11-28) |
+| Root offline | 2026-11-28 · [G3b: creature, wearable and portrait art as WebP (PR #2450)](verification/2026-11-28-g3b-creature-wearable-and-portrait-art-as-webp.md) | Production root reload with the creature art as WebP (earlier: G3a voice clips no longer precached, scene-time waits, 2026-11-28) |
 | Unit and type checks | 2026-11-24 · [Word Monsters level 8 and sticker guards](verification/2026-11-24-word-monsters-level-8-and-sticker-guards.md) | Typecheck and 161 focused Word Monsters, how-to and registry tests |
 | Unit and type checks | 2026-11-24 · [Word Monsters Told, then asked](verification/2026-11-24-word-monsters-told-then-asked.md) | Typecheck, 110 focused tests, batch play and `fingerdemo` at levels 7 and 8 |
 | Unit and type checks | 2026-11-26 · [Word Monsters level 16 Blend it](verification/2026-11-26-word-monsters-level-16-blend-it.md) | Typecheck, focused tests, batch play and `fingerdemo` at level 16 |
@@ -284,7 +284,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | Rework planning | 2026-11-22 · [Define RW10, the collection book and chosen unlock goals (docs only, PR #1982)](verification/2026-11-22-define-rw10-the-collection-book-and-chosen-unlock-goals-docs.md) | Collection book packet |
 | Sprout art lab | 2026-11-16 · [Art lab: live 3D hardening, crash notes and eye styles (PR 1723)](verification/2026-11-16-art-lab-live-3d-hardening-crash-notes-and-eye-styles.md) | 3D export, render and browser checks |
 | Generated source art | 2026-10-23 · [R23 Rainbow Meadow source art](archive/VERIFICATION-2026-10-23.md#2026-10-23--r23-rainbow-meadow-source-art) | Rainbow Meadow sizes and source art |
-| Illustrated creature rigs and wearables | 2026-10-20 · [Deterministic creature animation CI fixes](archive/VERIFICATION-2026-10-20.md#2026-10-20--deterministic-creature-animation-ci-fixes) | Mesh sweep and animation determinism |
+| Illustrated creature rigs and wearables | 2026-11-28 · [G3b: creature, wearable and portrait art as WebP (PR #2450)](verification/2026-11-28-g3b-creature-wearable-and-portrait-art-as-webp.md) | WebP copies load and dress at `?paintedpets`, build and offline (earlier: mesh sweep and animation determinism, 2026-10-20) |
 | Land visuals | 2026-10-16 · [Barnyard land identity V1](archive/VERIFICATION-2026-10-16.md#2026-10-16--barnyard-land-identity-v1) | Barnyard art and browser checks |
 | Upright root shell | 2026-11-10 · [Upright shell slice 3, the rest of the root's scenes (chunk 31, PR #1480)](archive/VERIFICATION-2026-11-10.md#2026-11-10--upright-shell-slice-3-the-rest-of-the-roots-scenes-chunk-31-pr-1480) | Root shell browser probe |
 | Lap touch probes | 2026-10-24 · [Taps-only lap levels (R2)](archive/VERIFICATION-2026-10-24.md#2026-10-24--taps-only-lap-levels-r2) | Taps-only lap probes |
