@@ -8,10 +8,9 @@ export const VOICE = {
     'Make one of these shapes and tap Check. Then make the other one with the same beads!',
   ],
   'bondbeads.other': ['Now make the other shape with the same beads!'],
-  'bondbeads.rebuilt': [
-    'Two new shapes from the same beads!',
-    'The same beads, two new shapes. Nothing added, nothing lost!',
-  ],
+  // A finished puzzle or set before the round's last (levels 3, 4 and 7); the last one's line says "Nothing added, nothing lost".
+  'bondbeads.newshapes': ['Two new shapes from the same beads!'],
+  'bondbeads.rebuilt': ['The same beads, two new shapes. Nothing added, nothing lost!'],
   'bondbeads.twoways': ['The same beads, two ways! Nothing added, nothing lost.'],
   'bondbeads.held': ['Every hand is held!', 'All the hands are held, all in one piece!'],
   'bondbeads.match': ["That's the shape on the card!", 'You made the same shape!'],
@@ -43,6 +42,8 @@ export const VOICE = {
   ],
   'bondbeads.named.breakfirst': ['Every hand is held. Break a link to free some hands.'],
   'bondbeads.named.rearranged': ['The atoms rearranged. Nothing added, nothing lost!'],
+  // Level 8's first puzzle (device speech, like its instruction); the last one says level 7's `named.rearranged`.
+  'bondbeads8.rearranged': ['The atoms rearranged!'],
   'bondbeads8.instruct': [
     'Bigger rearrangements! Break links, make new ones, and use every bead to build the ones on the card. Then tap Check.',
   ],
