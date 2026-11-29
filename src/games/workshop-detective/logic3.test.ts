@@ -196,7 +196,7 @@ describe('Workshop Detective level 2, three notes', () => {
   });
 
   it('scripts every trio line it can speak, and has no level 2 line it never speaks', () => {
-    const said = new Set<string>(['lamp3.new', 'workshop-detective.start3']);
+    const said = new Set<string>(['lamp3.new', 'lamp3.start']);
     for (const look of LOOKS3)
       for (const records of recordSets())
         for (const m of MARKS) {
@@ -210,9 +210,7 @@ describe('Workshop Detective level 2, three notes', () => {
       for (const s of SETUPS3) recordLines3(look, s).forEach((id) => said.add(id));
       for (const n of NOTES3) said.add(LINE3.note(look.trio, n));
     }
-    const level2 = Object.keys(VOICE).filter(
-      (id) => id.startsWith('lamp3.') || id === 'workshop-detective.start3',
-    );
+    const level2 = Object.keys(VOICE).filter((id) => id.startsWith('lamp3.'));
     expect(level2.filter((id) => !said.has(id))).toEqual([]);
     expect([...said].filter((id) => !level2.includes(id))).toEqual([]);
     for (const look of LOOKS3) {

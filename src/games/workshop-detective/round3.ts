@@ -110,7 +110,7 @@ export class Round3 implements Game {
       if (!this.ctx.alive || turn !== this.turn) return;
       await this.ctx.say('lamp.tag');
       if (!this.ctx.alive || turn !== this.turn) return;
-      await this.ctx.instruct(line('workshop-detective.start3'));
+      await this.ctx.instruct(line('lamp3.start'));
     })();
   }
 

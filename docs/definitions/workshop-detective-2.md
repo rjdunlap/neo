@@ -20,4 +20,4 @@ Hints, each counted once per step and state: (1) before the opening Check, every
 
 Upright: the lamp beside its three levers (each 120 × 150), Try it, the records in two rows of four (160 × 72), three note cards (236 × 84) over their toggles (112 × 66), then Help and Check, all above the caption bubble on the captioned small phone. Sideways: lamp, levers and Try it left; records, notes, toggles and buttons in a right column. Levers and Try it keep 100 units, everything else 64.
 
-The new lines are whole lines under the `lamp3.` prefix (per trio: note readings, setups, forecasts, fits, so far, rules out, the alone-up hints and the two-left lines), plus `workshop-detective.start3`. They use device speech until the Kokoro clips are rendered.
+The new lines are whole lines under the `lamp3.` prefix (per trio: note readings, setups, forecasts, fits, so far, rules out, the alone-up hints and the two-left lines), plus `lamp3.start`. They use device speech until the Kokoro clips are rendered.

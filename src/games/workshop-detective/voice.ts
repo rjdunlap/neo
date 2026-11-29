@@ -21,7 +21,7 @@ export const VOICE = {
   'workshop-detective.start': ['One note is right. Mark what the records show, then test.'],
   ...shared,
   ...perPair,
-  'workshop-detective.start3': ['Three notes this time. One test can leave two that fit, so test again.'],
+  'lamp3.start': ['Three notes this time. One test can leave two that fit, so test again.'],
   ...shared3,
   ...perTrio,
 };
