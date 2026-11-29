@@ -32,12 +32,18 @@ export const HOW_TO: GameHowTo = {
       text: 'Watch four 250-gram weights balance one kilogram, then fill the table: tap a number of grams.',
     },
     { from: 4, to: 4, text: 'Press the tick to check it, then the paper plane to send.' },
+    {
+      from: 5,
+      to: 5,
+      text: 'Three things are labelled in two units (m and cm, kg and g, L and mL): tap the biggest, then how much bigger it is than the smallest.',
+    },
     'The speaker says it again. The hand points at what to do next; pressed again, it does it.',
   ],
   finish: [
     { from: 1, to: 1, text: 'The round ends when the third answer is sent.' },
     { from: 2, to: 3, text: 'The round ends when the third friend’s question is answered.' },
     { from: 4, to: 4, text: 'The round ends when the second row is sent.' },
+    { from: 5, to: 5, text: 'The round ends when the third friend’s difference is found.' },
   ],
   note: 'A wrong tool, friend, comparison or checked row is a miss and says why; a unit that does not fit both is no miss. Two misses make the useful choice glow; the hand is one hint per step. The measurements are made up.',
 };
