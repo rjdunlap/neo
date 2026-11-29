@@ -227,7 +227,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `waveribbon` | 2026-11-29 · [Wave Ribbon level 4, two pulses meet](verification/2026-11-29-wave-ribbon-level-4-two-pulses-meet.md), 2026-11-27 · [Wave Ribbon level 3 and grown-up band (PR #2290)](verification/2026-11-27-wave-ribbon-level-3-and-grown-up-band.md), 2026-11-27 · [Wave Ribbon levels 1-2 (PR #2284)](verification/2026-11-27-wave-ribbon-levels-1-2.md) | levels 1, 2 and 3 (school and grown-up); level 4 with `WAVE_LEVELS=4` |
 | `trackwaytales` | 2026-10-21 · [Trackway Tales levels 1–3](archive/VERIFICATION-2026-10-21.md#2026-10-21--trackway-tales-levels-13) | Levels 1–3 |
 | `truthbridge` | 2026-11-23 · [Truth Bridge levels 3–4](verification/2026-11-23-truth-bridge-levels-3-4.md) | `TRUTH_BRIDGE_BATCH=2` |
-| `uprightgames` | 2026-11-20 · [Word Code levels 1-3](verification/2026-11-20-word-code-levels-1-3.md) | `PHONE_ONLY=word-code` |
+| `uprightgames` | 2026-11-29 · [Quick Tricks and Sink or Float upright](verification/2026-11-29-quick-tricks-and-sink-or-float-upright.md) | School touch play at 390 × 844. Quick Tricks 7 and Sink or Float 7, 8, 10 and 11 each saved one sticker. |
 | `uprightsweep` | 2026-11-19 · [Critter Sort upright on phones](verification/2026-11-19-critter-sort-upright-on-phones.md) | — |
 | `villagevote` | 2026-11-22 · [Village Vote level 6 Chip in](verification/2026-11-22-village-vote-level-6-chip-in.md) | `VILLAGE_VOTE_ONLY=funding` |
 | `vinesnip` | 2026-11-22 · [Vine Snip level 6, Where will it land?](verification/2026-11-22-vine-snip-level-6-where-will-it-land.md) | `VINE_LEVELS=6` |

@@ -1,14 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS } from '../../engine/view';
+import { captionPlace } from '../../ui/caption-layout';
 import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
+import {
+  firstShowOrigin,
+  FIRST_CENTER,
+  BRIDGE_Y,
+  leafHome,
+  plankHome,
+  riverBanks,
+  sockHome,
+} from './first-layout';
+import { friendsFor, leavesFor, planFor } from './logic';
 import { secondPlaces } from './second-logic';
 import { CRANK_RING, CUP_HIT, JUG_HIT, MEADOW, thirdPlaces, TRAY_HIT } from './third-logic';
 
 /**
  * Quick Tricks held upright (chunk 31, docs/definitions/phone-portrait.md): the second show (levels 4–6) and the third
  * (level 9), on the upright phone views and a short one, with each act's targets as the scene shows them together. The
- * places come from `secondPlaces` and `thirdPlaces`. Round buttons are 100 across. The first show (levels 1–3, 7 and 8)
- * stays sideways: its rain, sock line and river are drawn for a wide stage.
+ * places come from `secondPlaces`, `thirdPlaces` and the first show's shared board. Round buttons are 100 across.
  */
 const views = { ...UPRIGHT_VIEWS, short: computeView(375, 601, NO_INSETS, true) };
 const B = 100;
@@ -78,5 +88,54 @@ describe.each(Object.entries(views))('Quick Tricks upright on %s', (_, v) => {
       h: MEADOW.h,
     };
     expect(uprightProblems(v, [meadow, square('jar', P.jar, 120), square('next', P.next, B)])).toEqual([]);
+  });
+});
+
+describe.each(Object.entries(views))('Quick Tricks first show upright on %s', (_, v) => {
+  const origin = firstShowOrigin(v);
+  const at = (what: string, { x, y }: { x: number; y: number }, w: number, h = w): Target => ({
+    what,
+    x: x + origin.x,
+    y: y + origin.y,
+    w,
+    h,
+  });
+
+  it.each([1, 2, 3, 7, 8])('level %i leaves and shelter fit the board', (level) => {
+    const plan = planFor(level);
+    const leaves = leavesFor(plan).map((leaf, i) => {
+      const home = leafHome(i);
+      return at('leaf', { x: home.x, y: home.y - 5 }, leaf.width, 110);
+    });
+    const shelters = friendsFor(plan).map((dx) => at('shelter', { x: FIRST_CENTER + dx, y: 340 }, 120, 110));
+    expect(uprightProblems(v, [...leaves, ...shelters])).toEqual([]);
+  });
+
+  it.each([2, 3, 4, 5])('all %i socks have separate homes', (count) => {
+    const socks = Array.from({ length: count }, (_, i) => {
+      const home = sockHome(i, count);
+      return at('sock', { x: home.x + 10, y: home.y }, 140, 160);
+    });
+    expect(uprightProblems(v, socks)).toEqual([]);
+  });
+
+  it('the stretch handle and both gaps are reachable; planks fit beneath the river', () => {
+    const caption = captionPlace(v, true);
+    if (caption.mode === 'bubble') expect(plankHome(2).y + origin.y + 55).toBeLessThan(caption.band!.y);
+    const [left, right] = riverBanks(false);
+    expect(
+      uprightProblems(v, [
+        at('handle', { x: left + 80, y: BRIDGE_Y }, 110),
+        at('far bank', { x: right + 45, y: BRIDGE_Y }, 100),
+      ]),
+    ).toEqual([]);
+    const [start] = riverBanks(true);
+    expect(
+      uprightProblems(v, [
+        at('near gap', { x: start + 80, y: BRIDGE_Y }, 160, 100),
+        at('far gap', { x: start + 390, y: BRIDGE_Y }, 260, 100),
+        ...[0, 1, 2].map((i) => at('plank', plankHome(i), 370, 110)),
+      ]),
+    ).toEqual([]);
   });
 });

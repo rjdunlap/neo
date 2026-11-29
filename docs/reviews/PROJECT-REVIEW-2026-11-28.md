@@ -151,6 +151,8 @@ Converting these to WebP using the repository's existing `scripts/creature-art/t
 
 ### G6. Finish the last two non-upright touch games (`quick-tricks`, `sink-float`)
 
+**Built 2026-11-29.** Both games now lay out upright at every level. [Verification](../verification/2026-11-29-quick-tricks-and-sink-or-float-upright.md).
+
 **Why:** 204 of 206 games are already `upright: true`, leaving only **`quick-tricks`** and **`sink-float`**. Converting those last two finishes 100% upright phone coverage across the touch catalog so the turn-the-phone badge and prompt no longer interrupt phone sittings.
 
 **Bounded scope:**

@@ -6,6 +6,7 @@ import { idle, type CouchControls } from '../../engine/controller';
 import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
+import { boatPlaces } from './experiment-layout';
 import type { Game, GameContext, TouchIntent } from '../types';
 import { boatArt, marbleBowlArt, marbleDots, thingArt } from './art';
 import {
@@ -24,11 +25,6 @@ const STEP = 36;
 const WALL = 60;
 const DRAFT = 20;
 const MARBLE = 0.5;
-/** The largest a cell is drawn, and the smallest a boat's tap target is. */
-const CELL_MAX = 96;
-const MIN_W = 200;
-const GAP = 16;
-
 type Phase = 'guess' | 'pick' | 'load' | 'wait';
 
 /**
@@ -71,6 +67,7 @@ export class BoatLoad implements Game {
   private readonly marbleNodes: Container[][] = [];
   private view: View;
   private clock = 0;
+  private places: ReturnType<typeof boatPlaces>;
   private lastLine: LineId = 'sink.boat-ask';
   private hinted = false;
   private couchOn = false;
@@ -84,6 +81,7 @@ export class BoatLoad implements Game {
     this.view = ctx.view;
     this.plan = sinkPlan(ctx.level);
     this.rounds = boatRoundFor(this.plan, ctx.rng);
+    this.places = boatPlaces(this.view, this.current.boats);
     ctx.stage.addChild(this.background, this.bank, this.water);
     this.bowl.hitArea = new Rectangle(-85, -75, 170, 150);
     this.bowl.addChild(this.bowlArt);
@@ -115,6 +113,7 @@ export class BoatLoad implements Game {
 
   private async begin(i: number) {
     this.round = i;
+    this.places = boatPlaces(this.view, this.current.boats);
     this.busy = true;
     this.phase = 'wait';
     this.spills = 0;
@@ -159,7 +158,7 @@ export class BoatLoad implements Game {
       const b = new Container();
       onTap(b, () => void this.tapBoat(i));
       b.eventMode = 'none';
-      b.addChild(boatArt(cells, this.cellW(), WALL));
+      b.addChild(boatArt(cells, this.places.cell, WALL));
       this.boats.push(b);
       this.marbleNodes.push([]);
       this.dip.push(0);
@@ -247,7 +246,7 @@ export class BoatLoad implements Game {
 
   private slotPos(i: number, k: number) {
     const cap = hullCapacity(this.current.boats[i]);
-    const w = this.current.boats[i] * this.cellW();
+    const w = this.current.boats[i] * this.places.cell;
     return { x: -w / 2 + ((k + 0.5) * w) / cap, y: -26 };
   }
 
@@ -387,9 +386,9 @@ export class BoatLoad implements Game {
     if (this.finished || this.busy) return null;
     if (this.phase === 'guess' || this.phase === 'pick') {
       const i = this.wanted();
-      return { tap: { on: this.boats[i], x: this.boats[i].x, y: this.boats[i].y } };
+      return { tap: { on: this.boats[i] } };
     }
-    if (this.phase === 'load') return { tap: { on: this.bowl, x: this.bowl.x, y: this.bowl.y } };
+    if (this.phase === 'load') return { tap: { on: this.bowl } };
     return null;
   }
 
@@ -425,46 +424,33 @@ export class BoatLoad implements Game {
 
   // Layout -----------------------------------------------------------------------------
 
-  /** The boats' row spans from clear of the pet to the right margin. */
-  private get left0() {
-    return 170;
-  }
-
-  /** The widest cell, up to 96, at which this round's whole row still fits. */
-  private cellW(): number {
-    const avail = this.view.w - 20 - this.left0;
-    const boats = this.current?.boats ?? [];
-    for (let c = CELL_MAX; c >= 40; c -= 2) {
-      const total = boats.reduce((n, b) => n + Math.max(MIN_W, b * c), 0) + GAP * (boats.length - 1);
-      if (total <= avail) return c;
-    }
-    return 40;
-  }
-
   private boatWidth(i: number) {
-    return Math.max(MIN_W, this.current.boats[i] * this.cellW());
+    return this.places.boats[i].width;
   }
 
   private surface() {
-    return this.view.h * 0.46;
+    return this.places.surface;
   }
 
   private layoutBoats() {
-    const boats = this.current?.boats ?? [];
-    const total = boats.reduce((n, _, i) => n + this.boatWidth(i), 0) + GAP * (boats.length - 1);
-    let x = this.left0 + (this.view.w - 20 - this.left0 - total) / 2;
-    boats.forEach((_, i) => {
-      const w = this.boatWidth(i);
-      const b = this.boats[i];
-      if (!b) return;
-      b.x = x + w / 2;
-      b.hitArea = new Rectangle(-w / 2, -WALL - 80, w, WALL + 80 + 150);
-      x += w + GAP;
+    this.places.boats.forEach(({ x, width }, i) => {
+      const boat = this.boats[i];
+      if (!boat) return;
+      boat.x = x;
+      boat.hitArea = new Rectangle(-width / 2, -WALL - 80, width, WALL + 80 + 150);
     });
   }
 
   resize(v: View) {
     this.view = v;
+    const previousCell = this.places.cell;
+    this.places = boatPlaces(v, this.current.boats);
+    if (this.places.cell !== previousCell) {
+      this.boats.forEach((boat, i) => {
+        boat.removeChildAt(0).destroy({ children: true });
+        boat.addChildAt(boatArt(this.current.boats[i], this.places.cell, WALL), 0);
+      });
+    }
     const s = this.surface();
     this.background.clear().rect(0, 0, v.w, v.h).fill(swatch.teal.light);
     this.water
@@ -480,7 +466,7 @@ export class BoatLoad implements Game {
       .fill(wood.light)
       .rect(0, v.h * 0.78 - 8, v.w, 12)
       .fill(wood.fill);
-    this.bowl.position.set(v.w - 125, v.h - 85);
+    this.bowl.position.copyFrom(this.places.bowl);
     this.drawAll();
   }
 

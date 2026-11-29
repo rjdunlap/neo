@@ -46,7 +46,7 @@ export const quickTricks: GameModule = {
   challenge: 'space',
   skills: ['spatial-words', 'matching', 'length', 'problem-solving'],
   // The second and third shows (chunk 31): the first show's rain, sock line and river are drawn for a wide stage.
-  uprightLevels: [4, 5, 6, 9],
+  upright: true,
   bands: ['toddler', 'preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
   entryLevels: [8],
