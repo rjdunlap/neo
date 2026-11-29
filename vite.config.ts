@@ -1,12 +1,19 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { CLOUDFLARE_ANALYTICS_TOKEN, GOATCOUNTER_CODE } from './analytics.config.ts';
 
-export default defineConfig({
+const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
+/** `CF_ANALYTICS_TOKEN` in the environment overrides `analytics.config.ts` (handy for a one-off build). */
+const analyticsToken = (env.CF_ANALYTICS_TOKEN ?? CLOUDFLARE_ANALYTICS_TOKEN).trim();
+/** `GOATCOUNTER_CODE` in the environment overrides `analytics.config.ts`; letters, digits and dashes only. */
+const goatCode = (env.GOATCOUNTER_CODE ?? GOATCOUNTER_CODE).trim();
+if (goatCode && !/^[a-z0-9-]+$/i.test(goatCode))
+  throw new Error(`GoatCounter code "${goatCode}" is not a site code`);
+
+export default defineConfig(({ command }) => ({
   // `scripts/snapshot-serve.sh` serves a copy of the tree beside the real dev server; it needs its own dep cache.
-  cacheDir:
-    (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.VITE_CACHE_DIR ||
-    'node_modules/.vite',
+  cacheDir: env.VITE_CACHE_DIR || 'node_modules/.vite',
   // Relative paths so the build works from any static host or sub-folder (e.g. GitHub Pages).
   base: './',
   // One page: Puddle Island (`src/rework.ts`); the island game at `classic/` retired at RW08's cutover (2026-11-28).
@@ -20,6 +27,26 @@ export default defineConfig({
     },
   },
   plugins: [
+    // Anonymous analytics (see `analytics.config.ts`): built main page only, and each only once its value is set.
+    // Cloudflare's `spa: false` because the app never changes its URL; offline the scripts just fail to load, which is harmless.
+    {
+      name: 'analytics',
+      transformIndexHtml(html: string, ctx: { path: string }) {
+        if (command !== 'build' || ctx.path.includes('art-lab')) return html;
+        const tags: string[] = [];
+        if (analyticsToken) {
+          const config = JSON.stringify({ token: analyticsToken, spa: false });
+          tags.push(
+            `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${config}'></script>`,
+          );
+        }
+        if (goatCode)
+          tags.push(
+            `<script async src="https://gc.zgo.at/count.js" data-goatcounter="https://${goatCode}.goatcounter.com/count"></script>`,
+          );
+        return tags.length ? html.replace('</body>', `  ${tags.join('\n    ')}\n  </body>`) : html;
+      },
+    },
     VitePWA({
       // Let a new build take over after the current play session closes. Auto-update
       // reloads every open client as soon as its cache is ready, which can send a child
@@ -81,4 +108,4 @@ export default defineConfig({
   // full parallel run, and slower on the CI runner, where vitest's 5 s default failed deploys
   // (Peg Garden, Draw the Pattern). They are deterministic, so the limit only has to catch a hang.
   test: { include: ['src/**/*.test.ts', 'scripts/**/*.test.mjs'], testTimeout: 60_000 },
-});
+}));
