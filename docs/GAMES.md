@@ -720,7 +720,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Circuit Garden
 
-*pre-K–school* · [Circuit Garden](games/circuit-garden.md)
+*pre-K–grown-up* · [Circuit Garden](games/circuit-garden.md)
 
 ### Measuring Post
 

@@ -2,7 +2,7 @@
 
 *Defined 2026-11-29 (`agy/docs-circuit-garden-workshop`, PR #2471) as slice **E4** of the [energy-and-waves study](../deep-dives/subjects/energy-waves.md#build-slices-in-order), extending [Circuit Garden 1–3](circuit-garden.md) (`circuit-garden` in Tinker Lab). **Docs only:** no code, voice lines or levels added yet.*
 
-*Build slices: **E5a** (level 5, Build for either friend) first, then **E5b** (level 4, Two ways to switch) and **E5c** (level 6, Find a useful test*), keeping stable level IDs 1–6 without renumbering.*
+*Build slices: **E5a** (level 5, Build for either friend) first (**built 2026-11-29**, [game page](../games/circuit-garden.md)), then **E5b** (level 4, Two ways to switch) and **E5c** (level 6, Find a useful test*), keeping stable level IDs 1–6 without renumbering.*
 
 ## Experience, scope and bands
 
