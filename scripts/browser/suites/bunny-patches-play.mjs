@@ -31,7 +31,7 @@ export function createSuite({ page, finished, screenshot, launch }) {
       await page.waitForTimeout(400);
       const [up, cell] = await page.evaluate(() => [neo.view.upright, neo.scene.game.cell]);
       assert.equal(up, true);
-      assert.ok(cell >= 100, `squares are ${cell} units`);
+      assert.ok(cell >= (level >= 4 ? 64 : 100), `squares are ${cell} units`);
       await screenshot(`bunny-patches-portrait-${level}`);
       await page.setViewportSize({ width: 1024, height: 768 });
     };
@@ -39,6 +39,7 @@ export function createSuite({ page, finished, screenshot, launch }) {
     if (process.env.BUNNY_ONLY === 'upright') {
       await upright(1);
       await upright(3);
+      await upright(4);
       return;
     }
 
@@ -94,6 +95,21 @@ export function createSuite({ page, finished, screenshot, launch }) {
     await tapCell(0);
     assert.deepEqual((await state()).bunnies, [], 'a third tap clears the square');
     for (const at of ans3) {
+      await tapCell(at);
+      await tapCell(at);
+    }
+    await page.waitForTimeout(300);
+    s = await state();
+    assert.equal(s.finished, true);
+    assert.equal(s.misses, 0);
+    await finished('bunny-patches');
+
+    // Level 4: the 7×7 grown-up meadow from the audited list, the answer in two taps a square.
+    await launch('bunny-patches', 4);
+    await page.waitForTimeout(400);
+    assert.equal((await state()).n, 7);
+    const ans4 = await answer();
+    for (const at of ans4) {
       await tapCell(at);
       await tapCell(at);
     }

@@ -17,6 +17,7 @@ import { wordLayout, type WordLayout } from './layout';
 import {
   LEVELS,
   OPENER,
+  OPENER6,
   ORDINALS,
   absentLetters,
   bestMarks,
@@ -35,6 +36,7 @@ import {
   type WordPlan,
 } from './logic';
 import { ANSWERS, GUESSES } from './words';
+import { ANSWERS6 } from './words6';
 
 const FILL: Record<Mark, number> = { green: swatch.green.fill, yellow: swatch.yellow.fill, gray: 0xc9ccd6 };
 const LINE: Record<Mark, number> = { green: swatch.green.line, yellow: swatch.yellow.line, gray: 0x9ea2b3 };
@@ -129,9 +131,13 @@ class WordCode implements Game {
   private readonly checkBtn: RoundButton;
   private readonly hintBtn: RoundButton;
 
+  private guesses6: Promise<ReadonlySet<string>> | null = null;
+
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
     this.plan = planFor(ctx.level);
+    // Level 4's guess list is its own chunk, fetched as the round opens (it is too big for the main bundle).
+    if (this.plan.letters === 6) this.guesses6 = import('./guesses6').then((m) => m.GUESSES6);
     if (this.plan.picture) {
       const set = schoolSet(this.plan, ctx.rng);
       this.words = set.words;
@@ -139,8 +145,10 @@ class WordCode implements Game {
       this.tray = set.tray;
     } else {
       // The how-to card's demonstration plays a hidden word the reference solver reaches quickly, so the demo stays short.
-      let h = pickAnswer(ctx.rng);
-      if (ctx.demo) for (let i = 0; i < 80 && solverTries(h) > 3; i++) h = pickAnswer(ctx.rng);
+      const answers = this.answers;
+      let h = pickAnswer(ctx.rng, answers);
+      if (ctx.demo)
+        for (let i = 0; i < 80 && solverTries(h, answers) > 3; i++) h = pickAnswer(ctx.rng, answers);
       this.hidden = h;
     }
     this.backBtn = new RoundButton(backArt(), swatch.white, 56, () => this.erase());
@@ -163,7 +171,9 @@ class WordCode implements Game {
     if (!this.plan.picture && !this.ctx.demo) this.ctx.listen(window, 'keydown', this.onKey);
     this.resize(this.view);
     this.busy = false;
-    void this.ctx.instruct(this.plan.picture ? 'wc.school' : 'wc.grownup');
+    void this.ctx.instruct(
+      this.plan.picture ? 'wc.school' : this.plan.letters === 6 ? 'wordsix.instruct' : 'wc.grownup',
+    );
   }
 
   update() {
@@ -364,11 +374,13 @@ class WordCode implements Game {
       return void this.ctx.say('wc.fill');
     }
     // A word that is not on the guess list is turned down with no cost.
-    if (!this.plan.picture && !GUESSES.has(word)) {
+    this.busy = true;
+    const guesses = this.guesses6 ? await this.guesses6 : GUESSES;
+    if (!this.plan.picture && !guesses.has(word)) {
+      this.busy = false;
       this.shake();
       return void this.ctx.say('wc.notword');
     }
-    this.busy = true;
     // Only the tries still on screen count: a mark that has scrolled away is never a miss.
     const ignored = ignoredMarks(visibleTries(this.history, this.lay().rows), word);
     const marks = score(this.hidden, word);
@@ -437,8 +449,13 @@ class WordCode implements Game {
   }
 
   private nextDemoTry(): string {
-    if (!this.history.length) return OPENER;
-    return ANSWERS.find((w) => consistent(w, this.history)) ?? this.hidden;
+    if (!this.history.length) return this.plan.letters === 6 ? OPENER6 : OPENER;
+    return this.answers.find((w) => consistent(w, this.history)) ?? this.hidden;
+  }
+
+  /** The grown-up answer list for this level's word length. */
+  private get answers(): readonly string[] {
+    return this.plan.letters === 6 ? ANSWERS6 : ANSWERS;
   }
 }
 

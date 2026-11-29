@@ -1,0 +1,1 @@
+**Define Wave Ribbon level 4 for grown-ups** (docs only): grown-ups have one level (3). One complete rung that builds on the A/B bench (for example two pulses meeting), with the claim it checks, what a miss is and an upright layout. [Definition](../../definitions/wave-ribbon.md), [game page](../../games/wave-ribbon.md).
