@@ -1,7 +1,7 @@
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Rectangle } from 'pixi.js';
 import { Critter, CRITTERS, type CritterSpec } from '../../art/critter';
 import type { CompanionRig } from '../../creatures/companion';
-import { RAINBOW, swatch, wood, type ColorName } from '../../art/palette';
+import { cream, ink, RAINBOW, shadow, swatch, wood, type ColorName } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { musicNote } from '../../art/shapes';
 import { STYLES } from '../../audio/music';
@@ -60,6 +60,10 @@ import {
   type Move,
   type SaysPlan,
   type Turn,
+  CARD_PICTURES,
+  cardBody,
+  cardLayout,
+  type CardMove,
 } from './logic';
 
 /** The pip's mittens at rest, for the hub icon and the stickers, which keep the original drawing. */
@@ -81,6 +85,106 @@ const glowRing = () => {
   g.visible = false;
   return g;
 };
+
+/**
+ * Your turn!'s move card: a tiny round friend in the pet's color with its two mittens in the move's pose, and a mark for
+ * a move the pose alone does not show (a clap's burst, a hop's arc, a spin's loop, a wiggle's lines, a stomp's ground).
+ */
+function moveCard(move: CardMove, sw: { fill: number; line: number }, size: number): Container {
+  const c = new Container();
+  const g = new Graphics();
+  const r = size / 2;
+  // The whole card answers a touch, its shadow and corners too.
+  c.hitArea = new Rectangle(-r, -r, size + 4, size + 8);
+  g.roundRect(-r + 4, -r + 8, size, size, 26).fill({ color: shadow, alpha: 0.18 });
+  g.roundRect(-r, -r, size, size, 26).fill(cream).stroke({ width: 6, color: sw.line });
+  c.addChild(g);
+  const pic = new Graphics();
+  const p = CARD_PICTURES[move];
+  const box = cardBody();
+  const cx = box.x + box.width / 2;
+  const cy = box.y + box.height / 2;
+  const line = { width: 6, color: ink, alpha: 0.75, cap: 'round' as const };
+  // An arc on its own stroke, from its start (`arc` would otherwise join the previous point).
+  const arc = (x: number, y: number, r: number, a0: number, a1: number) =>
+    pic
+      .moveTo(x + r * Math.cos(a0), y + r * Math.sin(a0))
+      .arc(x, y, r, a0, a1)
+      .stroke(line);
+  // The mark behind the body.
+  switch (p.mark) {
+    case 'stomp':
+      pic.moveTo(-72, 12).lineTo(72, 12).stroke(line);
+      for (const x of [-58, 58])
+        pic
+          .moveTo(x, 4)
+          .lineTo(x + Math.sign(x) * 14, -10)
+          .stroke(line);
+      break;
+    case 'hop':
+      pic.moveTo(-40, 22).lineTo(40, 22).stroke(line);
+      pic.moveTo(-22, 34).lineTo(22, 34).stroke(line);
+      break;
+    case 'spin': {
+      // A loop round the body with an arrowhead at its end.
+      const r = 76;
+      const end = { x: cx + r * Math.cos(1.9), y: cy + r * Math.sin(1.9) };
+      arc(cx, cy, r, -2.6, 1.9);
+      pic
+        .poly([end.x - 12, end.y - 2, end.x + 8, end.y - 14, end.x + 6, end.y + 10])
+        .fill({ color: ink, alpha: 0.75 });
+      break;
+    }
+    case 'wiggle':
+      for (const k of [-1, 1]) {
+        const x = cx + k * 72;
+        pic
+          .moveTo(x, cy - 30)
+          .lineTo(x + 10 * k, cy - 15)
+          .lineTo(x, cy)
+          .lineTo(x + 10 * k, cy + 15)
+          .lineTo(x, cy + 30)
+          .stroke(line);
+      }
+      break;
+  }
+  pic
+    .ellipse(cx, cy, box.width / 2, box.height / 2)
+    .fill(sw.fill)
+    .stroke({ width: 5, color: sw.line });
+  // Eyes, open unless the mittens cover them, and a nose.
+  if (move !== 'peekaboo') for (const x of [-17, 17]) pic.circle(x, -84, 6).fill(ink);
+  pic.circle(0, -74, 5).fill({ color: ink, alpha: 0.6 });
+  for (const m of [p.left, p.right])
+    pic.circle(m.x, m.y, 18).fill(sw.fill).stroke({ width: 5, color: sw.line });
+  // The mark over the mittens.
+  const clapAt = { x: (p.left.x + p.right.x) / 2, y: (p.left.y + p.right.y) / 2 };
+  if (p.mark === 'clap' || p.mark === 'pat') {
+    for (let k = 0; k < 5; k++) {
+      const a = -Math.PI / 2 + ((k - 2) * Math.PI) / 7;
+      const r0 = 28;
+      const r1 = p.mark === 'clap' ? 46 : 38;
+      pic
+        .moveTo(clapAt.x + r0 * Math.cos(a), clapAt.y + r0 * Math.sin(a))
+        .lineTo(clapAt.x + r1 * Math.cos(a), clapAt.y + r1 * Math.sin(a))
+        .stroke(line);
+    }
+    // Pat-a-cake adds a little cake under the hands.
+    if (p.mark === 'pat')
+      pic
+        .roundRect(clapAt.x - 20, cy + 30, 40, 20, 6)
+        .fill(swatch.pink.fill)
+        .stroke({ width: 4, color: swatch.pink.line });
+  }
+  if (move === 'wave') arc(p.right.x, p.right.y, 32, -2.2, -0.9);
+  // Fit the picture (about 200 units across and 225 tall) into the card.
+  const k = (size * 0.86) / 225;
+  pic.scale.set(k);
+  // The picture runs from about 190 above the feet (hands up) to 35 below (a stomp's ground): centre that span.
+  pic.position.set(0, 78 * k);
+  c.addChild(pic);
+  return c;
+}
 
 /** The big pet with two mitten hands riding on its body, so they hop and squash with it. */
 class Mover<P extends Container & { attach(child: Container): void }> extends Container {
@@ -179,6 +283,15 @@ class PetSays implements Game {
   private nudged = false;
   /** Pat the pet: moves she has brought out so far. */
   patted = 0;
+  /** Your turn!: the cards on offer now, and the box that holds them. */
+  cards: { move: CardMove; card: Container }[] = [];
+  private readonly cardBox = new Container();
+  /** The friend's colors, which the cards' small pictures share. */
+  private readonly sw: { fill: number; line: number };
+  private cardSize = 140;
+  private cardAt: { x: number; y: number }[] = [];
+  /** Your turn!: picks she has made this round. */
+  picked = 0;
   private lastDance = 0;
   private beat = 0;
   private beatIn = 0;
@@ -212,7 +325,8 @@ class PetSays implements Game {
     this.middle = b.x + b.width / 2;
     this.size = { width: b.width, height: b.height };
     this.frame = saysFrame((p) => star.partPoints(p), star.bodyBounds());
-    this.mover = new Mover(star, swatch[star.color as ColorName], this.frame.rest);
+    this.sw = swatch[star.color as ColorName];
+    this.mover = new Mover(star, this.sw, this.frame.rest);
     // The mittens stay the pip's size however large the friend stands.
     for (const m of [this.mover.left, this.mover.right]) m.scale.set(1 / this.grow);
     if (this.plan.mode === 'hand') {
@@ -244,6 +358,7 @@ class PetSays implements Game {
     if (this.signBox.visible) drawSign(this.sign, 'sun');
     ctx.stage.addChild(this.backdrop, this.notes, this.mover, this.signBox, this.next);
     if (this.onceMore) ctx.stage.addChild(this.onceMore);
+    if (this.plan.mode === 'pick') ctx.stage.addChild(this.cardBox);
     // The big pet is the star, so the corner guide steps out; tapping the big pet shows the move again.
     ctx.pet.visible = false;
   }
@@ -269,12 +384,32 @@ class PetSays implements Game {
     // Big, just above the pet's head (clear of its raised mittens), so it reads as the pet's sign and not the sky's sun.
     this.signBox.scale.set(l.sign.k);
     this.signBox.position.set(l.sign.x, l.sign.y);
+    if (this.plan.mode === 'pick') {
+      const cards = cardLayout(v, l, this.size);
+      const rebuild = cards.size !== this.cardSize;
+      this.cardSize = cards.size;
+      this.cardAt = cards.at;
+      if (rebuild && this.cards.length)
+        void this.dealCards(
+          this.cards.map((c) => c.move),
+          false,
+        );
+      this.cards.forEach(({ card }, i) => card.position.copyFrom(this.cardAt[i]));
+    }
   }
 
   update(dt: number) {
     if (!this.busy && !this.finished) this.idle += dt;
     if (!this.nudged && shouldNudge(this.idle, this.busy, this.finished)) {
       this.nudged = true;
+      if (this.plan.mode === 'pick') {
+        void this.ctx.say('says.pick-again');
+        for (const { card } of this.cards)
+          void this.ctx.tw
+            .to(card, { rotation: 0.1 }, { duration: 0.25 })
+            .then(() => this.ctx.tw.to(card, { rotation: 0 }, { duration: 0.25 }));
+        return;
+      }
       if (this.plan.mode === 'pat') {
         // No arrow here: the pet itself asks for a pat.
         this.mover.pet.poke(true);
@@ -482,6 +617,10 @@ class PetSays implements Game {
   }
 
   autotouch(): TouchIntent | null {
+    if (this.plan.mode === 'pick') {
+      const first = this.cards[0];
+      return this.busy || this.finished || !first ? null : { tap: { on: first.card } };
+    }
     if (this.plan.mode === 'pat')
       return this.busy || this.finished
         ? null
@@ -508,8 +647,16 @@ class PetSays implements Game {
       quiet: 'says.quiet',
       walk: 'says.walk.intro',
       pat: 'says.pat',
+      pick: 'says.pick',
       hand: 'says.hand',
     };
+    if (this.plan.mode === 'pick') {
+      // She leads: the cards come with the instruction, and the pet waits for her pick.
+      this.index = 0;
+      void this.dealCards(this.turn?.offer ?? []);
+      await this.ctx.instruct(lines.pick);
+      return;
+    }
     if (this.plan.mode === 'pat') {
       // The pet waits to be patted; the first move comes with her first touch.
       this.busy = false;
@@ -545,6 +692,11 @@ class PetSays implements Game {
 
   /** Tapping the pet shows the move again (not in a dance level, where the arrow starts the next dance). */
   private async again() {
+    if (this.plan.mode === 'pick') {
+      // The cards choose the move here; a tap on the pet just squishes it.
+      this.mover.pet.poke(true);
+      return;
+    }
     if (this.plan.mode === 'pat') {
       // A pat brings the next move; a pat during a move only squishes the pet, and is not saved up for later.
       if (this.busy || this.finished) this.mover.pet.poke(true);
@@ -1152,6 +1304,67 @@ class PetSays implements Game {
     await this.rest();
   }
 
+  /** Your turn!: lays out this pick's three cards (popping in when `pop`), and waits for her. */
+  private async dealCards(moves: CardMove[], pop = true) {
+    // A redraw keeps each card as faded as it was (the picked card and the others step back during a move).
+    const alphas = this.cards.map(({ card }) => card.alpha);
+    for (const { card } of this.cards) {
+      this.ctx.tw.kill(card);
+      this.ctx.tw.kill(card.scale);
+      card.destroy({ children: true });
+    }
+    const sw = this.sw;
+    const pops: Promise<unknown>[] = [];
+    this.cards = moves.map((move, i) => {
+      const card = moveCard(move, sw, this.cardSize);
+      card.position.copyFrom(this.cardAt[i] ?? { x: 0, y: 0 });
+      if (!pop) card.alpha = alphas[i] ?? 1;
+      onTap(card, () => void this.pickCard(move, card), { cooldown: 400 });
+      this.cardBox.addChild(card);
+      if (pop) {
+        card.scale.set(0.6);
+        void this.ctx.tw.to(
+          card.scale,
+          { x: 1, y: 1 },
+          { duration: 0.3, delay: 0.08 * i, ease: ease.outBack },
+        );
+      }
+      return { move, card };
+    });
+    // A resize only redraws the cards at their new size, and leaves the turn as it is.
+    if (!pop) return;
+    // Ready once every card has popped in, so a quick tap never lands on a card still growing from nothing.
+    this.busy = true;
+    await Promise.all(pops);
+    // And drawn once at full size, so a tap's hit test meets the card where it now stands.
+    await this.ctx.tw.wait(0.05);
+    this.busy = false;
+    this.idle = 0;
+    this.nudged = false;
+  }
+
+  /** Your turn!: her pick. The pet does it, says it, and asks everyone to do it too; then three new cards, or the cheer. */
+  private async pickCard(move: CardMove, card: Container) {
+    if (this.busy || this.finished) return;
+    this.busy = true;
+    this.idle = 0;
+    sfx.pop();
+    // The picked card stays a moment while the others step back.
+    for (const c of this.cards)
+      if (c.card !== card) void this.ctx.tw.to(c.card, { alpha: 0 }, { duration: 0.2 });
+    await this.ctx.tw.to(card.scale, { x: 1.12, y: 1.12 }, { duration: 0.15, ease: ease.outBack });
+    void this.ctx.tw.to(card, { alpha: 0 }, { duration: 0.25, delay: 0.25 });
+    void this.ctx.say(MOVE_CUES[move].line);
+    await this.perform(move);
+    await this.ctx.say('says.pick.you');
+    await this.perform(move);
+    await this.rest();
+    this.picked++;
+    this.index++;
+    if (!this.turn) return this.finale();
+    await this.dealCards(this.turn.offer ?? []);
+  }
+
   private async finale() {
     if (this.finished) return;
     this.finished = true;
@@ -1209,11 +1422,13 @@ export const petSays: GameModule = {
   skills: ['copying actions', 'body words', 'following directions', 'self-control'],
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
-  entryLevels: [13],
+  entryLevels: [13, 14],
   describeLevel: (level) => planFor(level).name,
   upright: true,
   music: STYLES.quiet,
-  coplayHint: 'Stand up and copy the pet with {name}, then tap the green arrow for the next move.',
+  // Every level but Pat the pet and Your turn! has the arrow, so the tip names it only for when it shows.
+  coplayHint:
+    'Stand up and copy the pet with {name}. When a green arrow shows, you tap it for the next move.',
   // Lap opens on level 13, where her touch anywhere is the pat and there is no arrow; levels 1 and 2 keep the grown-up's arrow.
   coplayHintLap: "Copy the pet's moves with {name}. When a green arrow shows, you tap it for the next move.",
   offScreen:

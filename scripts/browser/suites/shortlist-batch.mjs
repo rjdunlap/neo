@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 export function createSuite({ page, log, scene, tap, screenshot, launch, finished, next }) {
   async function shortlistBatch() {
     const only = process.env.SHORTLIST_ONLY;
-    if (only !== undefined) selectValue(only, ['tower', 'lasso', 'says', 'pat', 'owls'], 'SHORTLIST_ONLY');
+    if (only !== undefined)
+      selectValue(only, ['tower', 'lasso', 'says', 'pat', 'pick', 'owls'], 'SHORTLIST_ONLY');
     const fromLevel = Number(process.env.FROM_LEVEL || 1);
     const score = (id) =>
       page.evaluate((id) => {
@@ -1510,6 +1511,46 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       assert.deepEqual(await score('pet-says'), [0, 0]);
       await page.setViewportSize({ width: 1024, height: 768 });
       log('Pet Says 13 (pat): five pats (two on the meadow), no arrow, saved round and sticker passed');
+    }
+
+    if (!only || only === 'pick') {
+      // Level 14 Your turn! (toddler): she taps one of three cards and the pet does it; four picks, nothing is a miss.
+      for (const [w, h] of [
+        [768, 1024],
+        [1024, 768],
+      ]) {
+        await page.setViewportSize({ width: w, height: h });
+        await launch('pet-says', 14, 'Mia', 'toddler');
+        const seen = [];
+        for (let n = 0; n < 4; n++) {
+          await page.waitForFunction(
+            (n) => !neo.scene.game.busy && neo.scene.game.picked === n && neo.scene.game.cards.length === 3,
+            n,
+            { timeout: 30000 },
+          );
+          const offer = await page.evaluate(() => neo.scene.game.cards.map((c) => c.move));
+          assert.equal(new Set(offer).size, 3, 'three different cards');
+          if (seen.length)
+            for (const m of offer) assert.ok(!seen.at(-1).includes(m), 'a fresh three each pick');
+          seen.push(offer);
+          if (n === 0) {
+            await screenshot(`pet-says-14-${w > h ? 'landscape' : 'portrait'}`);
+            // A tap on the pet only squishes it here: nothing is picked.
+            await page.evaluate(() => kit.tapOn(neo.scene.game.mover.pet));
+            await page.waitForTimeout(300);
+            assert.equal(await page.evaluate(() => neo.scene.game.picked), 0);
+          }
+          // Pick a different card each time (the last, the first, the middle...).
+          await page.evaluate((k) => kit.tapOn(neo.scene.game.cards[k].card), [2, 0, 1, 2][n]);
+          await page.waitForFunction((n) => neo.scene.game.picked === n + 1, n, { timeout: 20000 });
+        }
+        await finished('pet-says');
+        assert.deepEqual(await score('pet-says'), [0, 0]);
+      }
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Pet Says 14 (Your turn!): four picks of three fresh cards, upright and sideways, no arrow, 0/0 saved',
+      );
     }
 
     const owlsTo = Number(process.env.TO_LEVEL || 8);

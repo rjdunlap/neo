@@ -110,6 +110,9 @@ export const VOICE = {
   'says.hand.ear': ['Touch your {side} ear!'],
   'says.pat': ['Pat {pet}! Give {pet} a pat, and see what {pet} does.'],
   'says.pat-again': ['Pat {pet}!'],
+  'says.pick': ['Your turn! Tap a card, and {pet} will do that move. Then we all do it!'],
+  'says.pick-again': ['Pick a card for {pet}!'],
+  'says.pick.you': ['Now you do it too!'],
   'says.next': ['A grown-up can tap the green arrow for the next one.'],
   'says.done': ['Great moving!'],
 } satisfies Record<string, string[]>;
