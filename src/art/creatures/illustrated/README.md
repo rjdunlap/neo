@@ -57,8 +57,10 @@ Tote, Trill, Dapple, Bramble, Mossback and Lumen (queue rows R09-R14) were cut w
 | Mossback | 683 x 413 | 549 x 361 |
 | Lumen | 623 x 457 | 467 x 474 |
 
-**Why a separate folder.** `illustrated.ts` loads `./illustrated/*-*.png` with a glob, so anything here ships in the production build and the precache. The six now ship as the residents of six locations, but only their WebP copies (`cast/*.webp`, loaded by `loadCastArt()` at boot); the PNGs stay out of the build. The rigs are in `../cast.ts`; the result and its limits are in [the pilot document](../../../../docs/rework/GENERATED-CREATURE-PILOT.md#step-3-result-2026-10-20).
+**Why a separate folder.** `illustrated.ts` loads `./illustrated/*-*.webp` with a glob, so every WebP here ships in the production build and the precache. The six now ship as the residents of six locations, but only their WebP copies (`cast/*.webp`, loaded by `loadCastArt()` at boot); the PNGs stay out of the build. The rigs are in `../cast.ts`; the result and its limits are in [the pilot document](../../../../docs/rework/GENERATED-CREATURE-PILOT.md#step-3-result-2026-10-20).
 
 ## Usage terms
 
 The concept sheet was generated inside the developer's own design session for this project and is committed in the repository; no third-party stock art or traced character is used. The generating service's output terms apply to it as they did when it was committed; they were not re-checked here.
+
+**Production copies (G3b, 2026-11-28).** The build loads WebP copies of these sprites, not the PNGs: the 19 PNGs (about 4.5 MB) became 19 WebPs of the same pixel size, made with `node scripts/creature-art/to-webp.mjs src/art/creatures/illustrated/*.png`. Re-run it after re-cutting a sprite. The PNGs stay as the source and for the pixel tests (`*-illustrated.test.ts` imports them `?inline`); none is in the build.

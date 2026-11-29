@@ -2,13 +2,14 @@
 
 <!-- generated: from src/games/measuring-post; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `measuring-post` · **Land:** Tinker Lab · **Ages:** school · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `measuring-post` · **Land:** Tinker Lab · **Ages:** school–grown-up · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** measurement, choose-a-tool, unit-size
 
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–4 |
+| grown-up | 5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -16,12 +17,13 @@
 | 2 | Whose unit was smaller? The same thing measured in big and little units |
 | 3 | Measure them the same way: remeasure two things in one unit, then compare |
 | 4 | How many little ones? One kilogram balances 1000 grams; fill the table |
+| 5 | Mixed units: the biggest, and by how much |
 
 <!-- end generated -->
 
 **Starts as:** school
 
-**Grows into:** pick the tool a friend's question needs (rope for how long, balance for how heavy, cup for how much), watch it measure in four little units and send the answer; then measure with a big and a little unit and tap who used the smaller; measure two objects in one common unit and compare; fill a kilograms-to-grams table from what the balance showed
+**Grows into:** pick the tool a friend's question needs (rope for how long, balance for how heavy, cup for how much), watch it measure in four little units and send the answer; then measure with a big and a little unit and tap who used the smaller; measure two objects in one common unit and compare; fill a kilograms-to-grams table from what the balance showed; grown-ups (level 5, [definition](../definitions/measuring-post-5.md)) tap the biggest of three things labelled in two metric units, then how much bigger it is than the smallest
 
 ## Design notes
 

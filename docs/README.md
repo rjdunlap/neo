@@ -97,6 +97,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Meadow Pens 8](definitions/meadow-pens-8.md) | Level 8, most grass for the fence: rocks block the plain rectangle, so find the biggest pen the stack can fence; grown-up |
 | [Orchard Rows 10](definitions/orchard-rows-10.md) | Level 10, most ways: which of three baskets plants the most different equal orchards (factor pairs); grown-up |
 | [Paint Mixer 9](definitions/paint-mixer-9.md) | Level 9, rescue the bucket: add the fewest drops to fix a wrong mix when nothing comes out; grown-up |
+| [Measuring Post 5](definitions/measuring-post-5.md) | Level 5, mixed units: the biggest of three things labelled in m and cm, kg and g or L and mL, then by how much; grown-up |
 | [Memory Desk 4](definitions/memory-desk-4.md) | Level 4, picture hatches: one hatch per kind of picture, set from a sign row that shows the window after some steps; grown-up |
 | [Sea Lift 6](definitions/sea-lift-6.md) | Level 6, the ride log: legs up and down across the water to where a friend ends, or back to where one got on; grown-up |
 | [Garden Rows level 11](definitions/garden-rows-bee.md) | Puzzle-pages PP4, The bee counts tall flowers: a 3×3 bed with visibility clues viewed from each gate |

@@ -3,7 +3,7 @@ import { Creature, type SpeciesId } from './creature';
 
 /**
  * RW02b step 2 (docs/rework/GENERATED-CREATURE-PILOT.md): what the three illustrated rigs share.
- * A species is one prepared sprite set (`illustrated/<species>-<expression>.png`, all six the same
+ * A species is one prepared sprite set (`illustrated/<species>-<expression>.png`, shipped as its `.webp` copy, all six the same
  * size, cut with one box by `scripts/creature-art/prepare-sprite.mjs --set`) on one deformable
  * mesh. The body and face stay pinned; the species' moving parts (leaves and arms, the back wave
  * and tail, the wing and ribbons) bend by per-vertex weights that grow from each part's root to
@@ -54,7 +54,7 @@ export interface ArtBase {
 }
 
 /** The sprite files, by species and expression, loaded once per species (at boot, by `loadCollectionArt()`). */
-const files = import.meta.glob<string>('./illustrated/*-*.png', { query: '?url', import: 'default' });
+const files = import.meta.glob<string>('./illustrated/*-*.webp', { query: '?url', import: 'default' });
 
 const sets = new Map<SpeciesId, Promise<ArtSet>>();
 
@@ -71,12 +71,12 @@ export function loadArt(species: SpeciesId): Promise<ArtSet> {
       };
       const entries = await Promise.all(
         EXPRESSIONS.map(async (e) => {
-          const load = files[`./illustrated/${species}-${e}.png`];
+          const load = files[`./illustrated/${species}-${e}.webp`];
           if (!load) throw new Error(`no prepared sprite for ${species} ${e}`);
           return [e, await one(load)] as const;
         }),
       );
-      const plate = files[`./illustrated/${species}-nohead.png`];
+      const plate = files[`./illustrated/${species}-nohead.webp`];
       return {
         ...(Object.fromEntries(entries) as Record<Expression, Texture>),
         ...(plate ? { nohead: await one(plate) } : {}),

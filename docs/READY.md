@@ -16,7 +16,7 @@ Queue reconciled with `origin/main` 2026-10-21; related game work is grouped in 
 
 ## Queued
 
-- **Grown-up rungs for the last school-only games** (found 2026-11-29, after #2438, #2440, Meadow Pens level 8, Paint Mixer level 9 Orchard Rows level 10 and Sea Lift level 6 gave Campsite, Fruit Sums, Meadow Pens, Paint Mixer, Orchard Rows, Sea Lift and six others a grown-up band): Lemonade Stand, Bond Beads and the 3-level games (Dream Cards, Example Express, Food Web Workshop, Measuring Post, Pond Typing, Story Weaver; Memory Desk level 4 built 2026-11-29) top out at school difficulty, so a band alone would be thin; each needs its own definition for a real grown-up level. Bond Beads' table fits at most seven beads (`beadLayout` returns null at eight), so a bigger reaction such as methane burning needs smaller grown-up beads first.
+- **Grown-up rungs for the last school-only games** (found 2026-11-29, after #2438, #2440, Meadow Pens level 8, Paint Mixer level 9 Orchard Rows level 10 and Sea Lift level 6 gave Campsite, Fruit Sums, Meadow Pens, Paint Mixer, Orchard Rows, Sea Lift and six others a grown-up band): Lemonade Stand, Bond Beads and the 3-level games (Dream Cards, Example Express, Food Web Workshop, Pond Typing, Story Weaver; Memory Desk level 4 and Measuring Post level 5 built 2026-11-29) top out at school difficulty, so a band alone would be thin; each needs its own definition for a real grown-up level. Bond Beads' table fits at most seven beads (`beadLayout` returns null at eight), so a bigger reaction such as methane burning needs smaller grown-up beads first.
 
 
 
@@ -104,7 +104,7 @@ One game per session; each line's placement or band was settled by its dive's *D
 
 ### Project review (2026-11-28)
 
-From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`); **G1**, **G2** and **G3a** are built, and the remaining slices sit below in priority order, one item per session:
+From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`); **G1**, **G2**, **G3a** and **G3b** are built, and the remaining slices sit below in priority order, one item per session:
 
 The G3c pilot is in Next ten. Queue the catalog sweep after the pilot proves the loading seam.
 

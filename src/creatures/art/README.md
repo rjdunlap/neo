@@ -34,3 +34,5 @@ node $P --in $G/card-paper-2.png       --out $O/card-paper.png       --shrink 4 
 **Colour.** The art is drawn in each species' own colour (sprout teal, river caramel, glider lavender). A child's other colour turns the picture round the colour wheel (`recolor()`, a hue rotation from the species' swatch to hers), because a multiply tint cannot make a teal picture pink. No filter is applied for the species' own colour.
 
 Only the sprout's egg is prepared: the hatch meets only a sprout in this slice (the river and the glider are met through RW07's adventures). The R08/R18 river and glider eggs stay in the manifest.
+
+**Production copies (G3b, 2026-11-28).** `companion.ts` loads WebP copies of these pictures (`./art/*.webp`), made with `node scripts/creature-art/to-webp.mjs src/creatures/art/*.png` (same pixel size, alpha kept); re-run it after re-cutting one. The PNGs stay as the source; none is in the build.
