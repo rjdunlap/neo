@@ -13,6 +13,7 @@ import { fieldLayout, fieldSpotAt, PAGE_H, PAGE_W, SPOT_R, type FieldLayout, typ
 import {
   claim,
   CLAIMS,
+  FIELD_PLAN,
   fieldBotMove,
   hintAction,
   requestHint,
@@ -251,6 +252,7 @@ const photoLine = (id: PhotoId): LineId =>
   id === 'g1' || id === 'g2' ? 'fieldnotes.given' : `fieldnotes.photo.${id}`;
 
 export class FieldNotes implements Game {
+  readonly plan = FIELD_PLAN;
   readonly play: FieldPlay = startField();
   busy = true;
   private destroyed = false;
