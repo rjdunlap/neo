@@ -42,9 +42,8 @@ Refilled 2026-11-28 from the dives' slice lists, each checked against the game's
 
 One game per session; each line's placement or band was settled by its dive's *Decided 2026-10-23* note, so a "decision" label on the slice line is stale and is corrected at closeout. A new level takes the next free ID where the dive's number has since been used.
 
-Refilled 2026-11-29 from the dives' slice lists, checked against `LEVELS` on `origin/main` and the open pull requests (*Make a pattern* went to Next ten; *Butterfly paper* and *Stories I know* went there 2026-11-29 when D9b landed):
+Refilled 2026-11-29 from the dives' slice lists, checked against `LEVELS` on `origin/main` and the open pull requests (*Make a pattern* went to Next ten; *Butterfly paper* and *Stories I know* went there 2026-11-29 when D9b landed, and *Wrapping paper* when D6 landed the same day).
 
-- **`stamp-studio`, level 16 *Wrapping paper*** (after *Butterfly paper*): school only: she stamps in a 2 by 2 tile and the rest of the paper repeats it; a toy with nothing unmet. Same tier. [Dive](deep-dives/stamp-studio.md#build-slices-in-order), slice 14.
 
 ### Project review (2026-11-28)
 

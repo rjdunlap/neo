@@ -86,8 +86,11 @@ export interface MixRound {
   session: number;
   p: number;
   round: number;
-  /** What the stop card says before the stop's title: a hop over the stop before it (D3). */
-  lead?: 'mix.skip';
+  /**
+   * How the stop was reached: `mix.skip`, a hop over the stop before it (D3), which its card says before the title; `keep`,
+   * Keep moving's handoff (D6), which goes straight into the round when this game, band, level and input were introduced.
+   */
+  lead?: 'mix.skip' | 'keep';
 }
 export interface MixSession {
   owner: object;
@@ -99,6 +102,8 @@ export interface MixSession {
   readonly stops?: readonly DailyStop[];
   /** The day those stops were dealt for: a later day ends the session. */
   readonly day?: string;
+  /** Pause on a result (D6): Keep moving stops for the rest of this session. In memory only; a new session starts without it. */
+  paused?: boolean;
 }
 /** Opens stop `p` exactly as its own entry would: a daily stop as its card does, a place stop on its home spot (D2b). */
 export function launchStop(go: Pick<Routes, 'game'>, s: Readonly<MixSession>, p: number, profileBand: Band) {
@@ -268,6 +273,14 @@ export class MixMemory {
   current(r: MixRound, owner: object): boolean {
     const s = this.live(owner);
     return !!s && s.id === r.session && s.state.round === r.round;
+  }
+  /** Pause (D6): Keep moving stops for the rest of this live session; never saved. */
+  pause(owner: object) {
+    const s = this.own(owner);
+    if (s) s.paused = true;
+  }
+  paused(owner: object): boolean {
+    return !!this.own(owner)?.paused;
   }
   /** Settles the round's stop once, on its first completed round. */
   finish(r: MixRound, owner: object, seed: number): void {

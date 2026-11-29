@@ -131,6 +131,21 @@ describe('Little surprises session', () => {
     expect(mix.at(store.data, 'lap')).toBeDefined();
     expect(mix.at(store.data, 'toddler')).toBeUndefined();
   });
+  it("Keep moving's Pause lasts for this session only: Again mix, a new start and a hydrated session clear it, and it is never saved (D6)", () => {
+    const owner = store.data;
+    mix.start(owner, 'lap');
+    expect(mix.paused(owner)).toBe(false);
+    mix.pause(owner);
+    expect(mix.paused(owner)).toBe(true);
+    expect(mix.paused(defaults())).toBe(false);
+    expect(JSON.stringify(owner.mix)).not.toContain('paused');
+    mix.start(owner, 'lap'); // Again mix, or a new start from the mix spot
+    expect(mix.paused(owner)).toBe(false);
+    mix.pause(owner);
+    mix.forget(); // a reload forgets the live session; the saved one comes back without the flag
+    expect(mix.hydrate(owner, 'lap', GAMES, 'lap')).toBe(true);
+    expect(mix.paused(owner)).toBe(false);
+  });
   it('changes no saved progress', () => {
     const before = JSON.stringify(store.data);
     const owner = store.data;

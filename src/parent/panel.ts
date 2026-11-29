@@ -150,6 +150,10 @@ export function openParentPanel(
         <input id="p-intro" type="checkbox" />
       </div>
       <div class="parent__row">
+        <label for="p-keep">Keep moving in a mix: after each result in a mix, go on to the next game by itself; it stops for anything new and at the end of the mix (needs the how-to cards)</label>
+        <input id="p-keep" type="checkbox" />
+      </div>
+      <div class="parent__row">
         <label for="p-brief">Show a shorter result after a round (Bubble Pop and Jar Sort)</label>
         <input id="p-brief" type="checkbox" />
       </div>
@@ -233,6 +237,7 @@ export function openParentPanel(
   const howto = $<HTMLInputElement>('#p-howto');
   const brief = $<HTMLInputElement>('#p-brief');
   const intro = $<HTMLInputElement>('#p-intro');
+  const keepMoving = $<HTMLInputElement>('#p-keep');
   const words = $<HTMLInputElement>('#p-words');
   const startView = $<HTMLSelectElement>('#p-start');
   const volume = $<HTMLInputElement>('#p-volume');
@@ -290,6 +295,7 @@ export function openParentPanel(
     howto.checked = d.settings.howToCards;
     brief.checked = d.settings.briefResults;
     intro.checked = d.settings.briefIntros;
+    keepMoving.checked = d.settings.keepMoving;
     words.checked = d.settings.showWords;
     volume.value = String(d.settings.volume);
     speechBox.checked = d.settings.speech;
@@ -422,6 +428,10 @@ export function openParentPanel(
   });
   intro.addEventListener('change', () => {
     store.data.settings.briefIntros = intro.checked;
+    store.save();
+  });
+  keepMoving.addEventListener('change', () => {
+    store.data.settings.keepMoving = keepMoving.checked;
     store.save();
   });
   brief.addEventListener('change', () => {
