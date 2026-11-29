@@ -1,5 +1,6 @@
 # Market Stall G2: The shelf you cannot pay
 
+**Built:** level 18 ([PR #2454](https://github.com/rjdunlap/neo/pull/2454)); nothing left to build here. See the [game notes](../games/market-stall.md#design-notes).
 *Definition for `market-stall`, [dive slice 11](../deep-dives/market-stall.md#build-slices-in-order). Grown-up only, immediately after [Odd coins](../games/market-stall.md#design-notes). Append the next free stable ID (18 at definition time); extend the grown-up window and keep its entry at 17.*
 
 ## What the player does

@@ -11,7 +11,7 @@
 | preschool | 1, 2, 14 |
 | pre-K | 2, 14, 15, 3, 4 |
 | school | 3, 4, 5, 6, 7, 8, 16, 9, 10, 11, 13, 12 |
-| grown-up | 17 |
+| grown-up | 17–18 |
 
 | Level | Plays like |
 | --- | --- |
@@ -32,6 +32,7 @@
 | 15 | Which costs more? Tap the one of two things whose tag says the bigger number |
 | 16 | Is it enough? Count what the customer paid, then sell or ask for more |
 | 17 | Odd coins: pay with ones, threes and fours and look for the fewest coins |
+| 18 | The shelf you cannot pay: which prices 1 to 15 can threes and fives pay exactly? |
 
 <!-- end generated -->
 
@@ -72,3 +73,5 @@ Level 6 counts up the change: each change coin says its value, then the shopkeep
 **The pet's lessons (2026-11-28, [definition](../definitions/pet-lessons.md)).** Level 2 (twos; preschool and pre-K, guided) and level 3 (fives; pre-K guided, school explain) open with the pet paying on the real stall with one good and its tag (`MONEY_LESSONS` in `logic.ts`, tested). The pet puts the biggest coin down first and says its value, then counts on shell by shell ("two… three, four"; "five… six, seven"), and the coins slide to the shopkeeper. Guided: she then pays the second price (5 or 8) herself, the total said with each coin. Explain (school, level 3): the pet thinks aloud first (start with the biggest coin that fits, count on from it, not from one) and `5 + 2 = 7` is written above the counter; on 8 it puts down the five and the two and she adds the coin that makes 8 (`5 + 2 + 1 = 8`). In her step a coin that would be too much hops in the purse and the one that fits glows ("That is too much. Try a smaller coin."), as do five quiet seconds; never a miss or a hint. No new see-why: the level's wrong payments already name their reason and the two-miss hint says the biggest-coin strategy. The `shoplesson.*` lines use device speech until rendered.
 
 **Level 17, Odd coins (2026-11-28).** The grown-up ladder opens with three orders using fictional 1-, 3- and 4-shell coins. The first price is 6, then 10 and 14 appear in seeded order. Two threes pay 6 with fewer coins than a four and two ones. Every exact payment buys. When a shorter payment exists, the shopkeeper says it without charging a miss or a hint. Two wrong totals show and name the fewest coins, with one hint per order. The guide rings the bell on any exact total. With a partial payment it takes back a coin outside the minimum set before adding a missing coin. The shared `fewest` finds a minimum exact payment with dynamic programming, keeping the largest-first ordering when minimum payments tie.
+
+**Level 18, The shelf you cannot pay (2026-11-29).** Only 3- and 5-shell coins; prices 1 to 15 sit as tags in three trays of five. The player taps a tag, then "Can pay" or "Can't pay". A right answer stamps the tag and shows one exact payment, counted aloud, or for a gap a row per number of fives adding threes until the next passes the tag (7: 0, 3, 6, outline 9; 5: outline 8). A wrong answer boings and shows one nearby attempt. Two misses on a tag, or Show me, reveal the full proof and glow the right answer; one miss is charged per wrong judgement and one hint per tag's first reveal. A checked tag replays its proof without changing the score, and switching tags keeps each tag's miss count. The next shelf opens after each tray; after the last, a recap names the gaps 1, 2, 4 and 7, and Finish gives one sticker. Rotation keeps the chosen tag. Voice lines use the `shelf.` prefix as device speech, so no clips are needed. Rules live in `shelf-logic.ts`, drawing in `shelf.ts`. Grown-up levels are now 17 to 18.
