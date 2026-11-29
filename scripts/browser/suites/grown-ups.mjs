@@ -476,8 +476,36 @@ export function createSuite({
       }
       await block.scrollIntoViewIfNeeded();
       await phone.screenshot({ path: `${output}/parent-talk-cards.png` });
+
+      await phone.locator('.parent [data-band="school"]').click();
+      await phone.waitForFunction(() => kit.store.data.profile.band === 'school');
+      await phone.locator('[data-done]').click();
+      await phone.evaluate(() =>
+        kit.store.recordRound(
+          'ribbon-workshop',
+          { at: Date.now() + 1000, level: 1, misses: 0, hints: 0, seconds: 15 },
+          { min: 1, max: 5 },
+        ),
+      );
+      await open();
+      const ribbonCard = block.locator('[data-talk-card="ribbon-workshop"]');
+      assert.equal(await ribbonCard.count(), 1, 'Ribbon Workshop talk card shown on school profile');
+      assert.match(await ribbonCard.innerText(), /One whole, many ways/);
+      assert.match(await ribbonCard.innerText(), /Look at the two ribbons together/);
+      assert.match(await ribbonCard.innerText(), /Then point to one small piece/);
+      assert.match(await ribbonCard.innerText(), /Let .* explain it their way first/);
+      assert.match(await ribbonCard.innerText(), /From Ribbon Workshop\. Asking what counts as the whole/);
+      assert.equal(await ribbonCard.locator('svg.parent__diagram').count(), 1);
+      assert.equal(await section.locator('input, button, a, details, select').count(), 0);
+      for (const locator of [phone.locator('html'), phone.locator('.parent'), block]) {
+        assert.ok(await locator.evaluate((element) => element.scrollWidth <= element.clientWidth));
+      }
+      await ribbonCard.scrollIntoViewIfNeeded();
+      await phone.screenshot({ path: `${output}/parent-talk-cards-ribbon.png` });
       assert.deepEqual(errors, []);
-      log('Conversation cards passed at 390 wide: fresh pre-K profile and one saved Notice Board round');
+      log(
+        'Conversation cards passed at 390 wide: fresh pre-K profile, Notice Board round, and Ribbon Workshop diagram card on school profile',
+      );
     } finally {
       await context.close();
     }

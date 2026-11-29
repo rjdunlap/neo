@@ -582,6 +582,14 @@ html.turning .playtest {
   border-left: 3px solid var(--rule);
 }
 
+.parent__diagram {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  height: auto;
+  margin: 8px 0;
+}
+
 /* This week's fold (U8a): every game for her age, closed, with a search at its top. */
 .parent__every {
   margin-top: 12px;
