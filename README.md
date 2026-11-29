@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 206 games; the 176 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 171 games, and "grown-up" (13 and up) is played by 55 games: the 30 grown-up puzzles and 25 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 206 games; the 176 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 171 games, and "grown-up" (13 and up) is played by 56 games: the 30 grown-up puzzles and 26 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -117,7 +117,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Animal Snack](docs/games/animal-snack.md) | lap–school | Barnyard | 11 | one big animal; a touch anywhere gives it a snack, and two friends walk in |
 | [Critter Sort](docs/games/critter-sort.md) | preschool–school | Barnyard | 13 | drag critters into a hoop: "wearing a hat" |
 | [Sing-Along Barn](docs/games/sing-along-barn.md) | lap–pre-K | Barnyard | 8 | tap anywhere to sing the next note of Old MacDonald, Hot Cross Buns, Mary Had a Little Lamb, Au Clair de la Lune, Rain, Rain, Go Away, The Itsy Bitsy Spider, Bounce High, Bounce Low or Ring Around the Rosie, Twinkle, Twinkle, Little Star or The Wheels on the Bus (one per round); a friend comes out for the verse and answers |
-| [Orchard Rows](docs/games/orchard-rows.md) | school | Barnyard | 9 | plant equal rows and count by groups |
+| [Orchard Rows](docs/games/orchard-rows.md) | school–grown-up | Barnyard | 10 | plant equal rows and count by groups |
 | [Bolt Boards](docs/games/bolt-boards.md) | lap–school | Barnyard | 10 | tap anywhere in the play area to turn one big bolt, drop the board and send the fruit into the basket |
 | [Look It Up](docs/games/look-it-up.md) | toddler–school | Barnyard | 6 | touch a picture label to hear it, or tap an animal's face on the guide's tabs and give it the food its page shows |
 | [Adventure Walk](docs/games/adventure-walk.md) | toddler–school | Barnyard | 5 | tap one of two glowing ways (over or under, through, across, around) past each landmark on the companion's walk to a friend's picnic, then follow the friend's call |

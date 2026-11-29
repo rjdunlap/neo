@@ -2,13 +2,14 @@
 
 <!-- generated: from src/games/orchard-rows; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `orchard-rows` · **Land:** Barnyard · **Ages:** school · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `orchard-rows` · **Land:** Barnyard · **Ages:** school–grown-up · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** equal groups, arrays, skip counting, multiplication, division, factors, distributive property
 
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–9 |
+| grown-up | 10 |
 
 | Level | Plays like |
 | --- | --- |
@@ -21,12 +22,13 @@
 | 7 | A path at five: count each part, then the whole |
 | 8 | Choose the path: split the orchard, count each part and the whole |
 | 9 | A path at ten: rows of ten and the rest, then the whole |
+| 10 | Most ways: find the basket that plants the most equal orchards |
 
 <!-- end generated -->
 
 **Starts as:** plant equal rows and count by groups
 
-**Grows into:** turn the same orchard to count by columns, find and plant a missing row, then choose how many rows a basket of saplings deals into with none left over, plant every way, and find the basket that only makes one long row, then split a grown orchard with a path, count each part and the whole, choose where the path goes, and count with ten in each row
+**Grows into:** turn the same orchard to count by columns, find and plant a missing row, then choose how many rows a basket of saplings deals into with none left over, plant every way, and find the basket that only makes one long row, then split a grown orchard with a path, count each part and the whole, choose where the path goes, and count with ten in each row; grown-ups (level 10, [definition](../definitions/orchard-rows-10.md)) find which of three baskets plants the most different equal orchards
 
 ## Design notes
 
