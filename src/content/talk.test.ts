@@ -4,7 +4,7 @@ import { BANDS, type Band } from '../progress/bands';
 import { visibleGames } from './lands';
 import { NO_NAME } from './offscreen';
 import { DEFERRED_CLASSES, EVERY_BAND, UNDER_3, wordPattern } from './offscreen-rules';
-import { TALK_CARDS, talkCards } from './talk';
+import { ribbonDiagramSvg, TALK_CARDS, talkCards } from './talk';
 
 const NAME = 'Mira';
 const NOW = Date.UTC(2026, 10, 18);
@@ -119,12 +119,48 @@ describe('Conversation cards', () => {
     expect(shells.source).toContain('Nim');
   });
 
-  it('holds all six defined cards', () => {
+  it('shows the Ribbon Workshop card only on school profiles and passes valid ribbon diagrams', () => {
+    const played = { 'ribbon-workshop': NOW };
+    for (const band of ['lap', 'toddler', 'preschool', 'prek', 'grownup'] as const) {
+      expect(cards(band, played), band).toEqual([]);
+    }
+    const schoolCards = cards('school', played);
+    expect(ids(schoolCards)).toEqual(['ribbon-workshop']);
+    const [card] = schoolCards;
+    expect(card.title).toBe('One whole, many ways');
+    expect(card.lines).toHaveLength(3);
+    expect(card.source).toContain('Fraction Talks');
+
+    const diagrams = card.diagrams ?? [];
+    expect(diagrams.length).toBe(2);
+    const [first] = diagrams;
+    for (const strip of diagrams) {
+      expect(strip.shaded).toBeGreaterThan(0);
+      expect(strip.shaded).toBeLessThan(strip.parts);
+      expect(strip.shaded * first.parts).toBe(first.shaded * strip.parts);
+    }
+
+    const svg = ribbonDiagramSvg(diagrams);
+    expect(svg).toContain('class="parent__diagram"');
+    expect(svg).toContain('viewBox="0 0 280 72"');
+    expect(svg).toContain('x="8"');
+    expect(svg).toContain('width="264"');
+    expect(svg).toContain('x1="140" y1="4" x2="140" y2="68"');
+    expect(svg).toContain('stroke-dasharray=');
+    for (const cutX of [74, 140, 206]) expect(svg).toContain(`x1="${cutX}"`);
+    for (const tag of ['<input', '<button', '<a', '<details', '<select']) {
+      expect(svg).not.toContain(tag);
+    }
+    expect(cards('school', { 'notice-board': NOW })[0].diagrams).toBeUndefined();
+  });
+
+  it('holds all seven defined cards', () => {
     expect(Object.keys(TALK_CARDS).sort()).toEqual([
       'maker-lane',
       'not-always',
       'notice-board',
       'puppet-stage',
+      'ribbon-workshop',
       'shell-rows',
       'thought-bubbles',
     ]);

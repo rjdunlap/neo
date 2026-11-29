@@ -2,7 +2,7 @@
 
 *Defined 2026-11-28 · docs only · fractions study slice **R8** ([build slices](../deep-dives/subjects/fractions.md#build-slices-in-order)).*
 
-**Status:** ready to build; **Built:** not yet (build slice queued in READY).
+**Status:** built 2026-11-28 ([PR #2422](https://github.com/rjdunlap/neo/pull/2422)); matches this definition, with an extra 390-wide school-band check and screenshot (`parent-talk-cards-ribbon.png`) in `talkCards()`.
 
 This packet scopes the plain-HTML grown-ups’ discussion card **One whole, many ways** on the grown-ups’ page (`src/parent/panel.ts`). In the [fractions study](../deep-dives/subjects/fractions.md#build-slices-in-order), slice **R8** names three existing-surface follow-ups:
 

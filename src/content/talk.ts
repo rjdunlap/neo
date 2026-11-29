@@ -2,7 +2,15 @@ import type { GameModule } from '../games/types';
 import type { Band } from '../progress/bands';
 import { NO_NAME } from './offscreen';
 
-type TalkCard = { title: string; lines: string[]; under2?: string; source?: string };
+export type RibbonStrip = { parts: number; shaded: number };
+
+type TalkCard = {
+  title: string;
+  lines: string[];
+  diagrams?: readonly RibbonStrip[];
+  under2?: string;
+  source?: string;
+};
 
 export const TALK_CARDS: Record<string, TalkCard> = {
   'not-always': {
@@ -62,7 +70,56 @@ export const TALK_CARDS: Record<string, TalkCard> = {
     under2:
       'A sock over your hand is a puppet. Let it peek over the sofa, say hello to {name} and hide again.',
   },
+  'ribbon-workshop': {
+    title: 'One whole, many ways',
+    lines: [
+      'Look at the two ribbons together with {name}. Ask: "Do both shaded parts reach the same spot? What makes two quarters match one half?"',
+      'Then point to one small piece on the bottom ribbon and ask: "If that piece were one whole, how many wholes would the whole ribbon be?"',
+      'Let {name} explain it their way first, then share how you see it. Different cuts and different wholes change the name, not the ribbon.',
+    ],
+    diagrams: [
+      { parts: 2, shaded: 1 },
+      { parts: 4, shaded: 2 },
+    ],
+    source:
+      'Asking what counts as the whole and inviting different explanations follows Fraction Talks classroom practice.',
+  },
 };
+
+const RIBBON_X = 8;
+const RIBBON_W = 264;
+const RIBBON_H = 22;
+const RIBBON_GAP = 12;
+
+function fmt(n: number): string {
+  return String(Math.round(n * 100) / 100);
+}
+
+/** Render equal-length partitioned ribbon strips as a plain, non-interactive inline SVG. */
+export function ribbonDiagramSvg(strips: readonly RibbonStrip[]): string {
+  if (!strips.length) return '';
+  const height = RIBBON_X + strips.length * RIBBON_H + (strips.length - 1) * RIBBON_GAP + RIBBON_X;
+  const rows = strips
+    .map((strip, index) => {
+      const y = RIBBON_X + index * (RIBBON_H + RIBBON_GAP);
+      const cellW = RIBBON_W / strip.parts;
+      const shadedW = strip.shaded * cellW;
+      const cuts = Array.from({ length: Math.max(0, strip.parts - 1) }, (_, c) => {
+        const x = fmt(RIBBON_X + (c + 1) * cellW);
+        return `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + RIBBON_H}" stroke="#2b2b3a" stroke-width="1.5"/>`;
+      }).join('');
+      return (
+        `<rect x="${RIBBON_X}" y="${y}" width="${RIBBON_W}" height="${RIBBON_H}" fill="#ffffff"/>` +
+        `<rect x="${RIBBON_X}" y="${y}" width="${fmt(shadedW)}" height="${RIBBON_H}" fill="#6fcfd0"/>` +
+        cuts +
+        `<rect x="${RIBBON_X}" y="${y}" width="${RIBBON_W}" height="${RIBBON_H}" fill="none" stroke="#2b2b3a" stroke-width="1.75"/>`
+      );
+    })
+    .join('');
+  const guideX = fmt(RIBBON_X + (strips[0].shaded / strips[0].parts) * RIBBON_W);
+  const guide = `<line x1="${guideX}" y1="4" x2="${guideX}" y2="${height - 4}" stroke="#3a9a9b" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  return `<svg class="parent__diagram" viewBox="0 0 ${RIBBON_W + RIBBON_X * 2} ${height}" aria-hidden="true">${rows}${guide}</svg>`;
+}
 
 /** Pick up to two conversations from visible games with a saved round, most recent first. */
 export function talkCards<T extends Pick<GameModule, 'id'>>({
@@ -75,7 +132,7 @@ export function talkCards<T extends Pick<GameModule, 'id'>>({
   band: Band;
   childName: string;
   lastPlayed: (game: T) => number | undefined;
-}): { game: T; title: string; lines: string[]; source?: string }[] {
+}): { game: T; title: string; lines: string[]; diagrams?: readonly RibbonStrip[]; source?: string }[] {
   if (band === 'grownup') return [];
   const name = childName.trim() || NO_NAME;
   const young = band === 'lap' || band === 'toddler';
@@ -94,6 +151,7 @@ export function talkCards<T extends Pick<GameModule, 'id'>>({
       lines: (young && card.under2 ? [card.under2] : card.lines).map((line) =>
         line.replaceAll('{name}', () => name),
       ),
+      diagrams: card.diagrams,
       source: card.source,
     }));
 }
