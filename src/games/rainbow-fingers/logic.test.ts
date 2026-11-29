@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import {
+  BIG_POT,
   blankSpot,
+  TWO_POT_PAIRS,
+  twoPots,
   BRUSH_RADIUS,
   capMarks,
   FOLD_AFTER,
@@ -94,6 +97,7 @@ describe('Rainbow Fingers', () => {
       true,
       true,
       true,
+      false,
     ]);
   });
 
@@ -403,6 +407,7 @@ describe('Rainbow Fingers', () => {
       false,
       false,
       false,
+      true,
     ]);
     expect(NUDGE_AFTER).toBe(8);
     const spots = [
@@ -685,7 +690,7 @@ describe('Rainbow Fingers', () => {
     });
 
     it('only the free levels echo a color, and not every stroke', () => {
-      expect(PLANS.filter((p) => echoes(p.mode)).map((p) => p.mode)).toEqual(['free', 'pots']);
+      expect(PLANS.filter((p) => echoes(p.mode)).map((p) => p.mode)).toEqual(['free', 'pots', 'pots']);
       expect(ECHO_EVERY).toBeGreaterThanOrEqual(6);
     });
   });
@@ -1167,5 +1172,81 @@ describe('the journal mixes', () => {
     expect(bowlShows(['yellow', 'white'])).toBeNull();
     expect(bowlShows(['blue', 'white'])).toBeNull();
     expect(bowlShows(['white', 'white', 'white'])).toBeNull();
+  });
+});
+
+describe('Two pots (level 13)', () => {
+  const plan = planFor(13);
+
+  it('is a pick-a-color page with two pots, placed between levels 1 and 2 for the lap and toddler bands', () => {
+    expect(plan).toEqual({ mode: 'pots', count: 0, pots: 2 });
+    expect(LEVELS.lap!.order).toEqual([1, 13, 2]);
+    expect(LEVELS.toddler!.order).toEqual([1, 13, 2, 3]);
+    for (const band of ['preschool', 'prek', 'school'] as const) expect(LEVELS[band]!.max).toBeLessThan(13);
+    expect(pageKind(13, new Rng(1))).toBe('plain');
+  });
+
+  it('draws a distinct pair of rainbow colors that are not neighbors, and every pair comes up', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const [a, b] = twoPots(new Rng(seed));
+      expect(a).not.toBe(b);
+      expect(RAINBOW).toContain(a);
+      expect(RAINBOW).toContain(b);
+      // Never neighbors on the rainbow, so the two are easy to tell apart.
+      expect(Math.abs(RAINBOW.indexOf(a) - RAINBOW.indexOf(b))).toBeGreaterThan(1);
+      seen.add([a, b].sort().join('+'));
+    }
+    expect(seen.size).toBe(TWO_POT_PAIRS.length);
+  });
+
+  it('lays out three big pots in one row, each well over 104 across, clear of the pet and inside every view', () => {
+    const r = POT_RADIUS * BIG_POT;
+    expect(r * 2).toBeGreaterThanOrEqual(130);
+    for (const [w, h] of [
+      [1024, 768],
+      [1024, 1365],
+      [1366, 768],
+      [1180, 820],
+    ]) {
+      const at = potLayout(3, w, h, false, BIG_POT);
+      expect(new Set(at.pots.map((p) => p.y)).size, `${w}x${h}`).toBe(1);
+      for (let i = 1; i < at.pots.length; i++)
+        expect(at.pots[i].x - at.pots[i - 1].x).toBeGreaterThanOrEqual(2 * r);
+      for (const p of at.pots) {
+        expect(p.x - r).toBeGreaterThanOrEqual(PET_CLEAR);
+        expect(p.x + r).toBeLessThanOrEqual(w - MARGIN);
+        expect(p.y + r).toBeLessThanOrEqual(h);
+        // Raised when picked, the pot stays below the strokes the ghost finger paints.
+        expect(p.y - 6 * BIG_POT - r - 14).toBeGreaterThan(scribbleArea(w, h).y + scribbleArea(w, h).h);
+      }
+    }
+    // The six-pot layout is unchanged by the scale parameter's default.
+    expect(potLayout(7, 1024, 768)).toEqual(potLayout(7, 1024, 768, false, 1));
+  });
+
+  it('has the ghost finger alternate the two pots it has, never a pot that is not there', () => {
+    const pots = twoPots(new Rng(7));
+    let st: PaintState = {
+      mode: 'pots',
+      strokes: 0,
+      brush: null,
+      poured: [],
+      picture: null,
+      frame: false,
+      pots,
+    };
+    const picked: ColorName[] = [];
+    for (let k = 0; k < 30; k++) {
+      const m = paintStep(st)!;
+      if (m.do === 'frame') break;
+      if (m.do === 'pot') {
+        picked.push(m.pot);
+        st = { ...st, brush: m.pot };
+      } else if (m.do === 'stroke') st = { ...st, strokes: st.strokes + 1, frame: st.strokes + 1 >= 5 };
+    }
+    expect(st.strokes).toBe(5);
+    expect(new Set(picked)).toEqual(new Set(pots));
+    expect(picked.every((c) => pots.includes(c))).toBe(true);
   });
 });

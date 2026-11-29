@@ -134,7 +134,7 @@ These are easier than levels that exist, or fall between them, so they are place
 
 | Entry | Band and place | First round | What she decides | Mistakes and hints | A rule test asserts | Cost and couplings |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Two pots** | toddler, between 1 and 2 | The rainbow pot and two big pots, red and blue. "Pick a color and paint!" | which of two | None: any pot paints. Each pick says its name | the two pots are a distinct pair from the six; each pot is at least 104 units | S. A plan field `pots: 2`; the same game with fewer pots |
+| **Two pots** (built, level 13) | lap and toddler, between 1 and 2 | The rainbow pot and two big pots, red and blue. "Pick a color and paint!" | which of two | None: any pot paints. Each pick says its name | the two pots are a distinct pair from the six; each pot is at least 104 units | S. A plan field `pots: 2`; the same game with fewer pots |
 | **Copy the picture** | preschool, between 4 and 5 | A small model (a house with a red roof, a blue door, a yellow sun) beside a blank copy. "Make mine look like this!" No color word is spoken. | which pot for each part, by matching | A part painted in a wrong color boings, and the model part pulses (a miss); two misses glow the right pot (a hint) | the model's parts are distinct colors; the copy is solvable with the pots shown; no color word in the prompt | M. Two pictures, one a model; a model pool; the bot copies |
 
 ### Left out on purpose
@@ -185,7 +185,7 @@ Each is sized for one session. Slices that add a level are built in level order 
 11. **Level 10, Brown from all three.** (Built 2026-11-15, [build note](../archive/COMPLETED-2026-10-09.md#rainbow-fingers-level-10-brown-from-all-three-dive-slice-11-2026-11-15).) Same tier.
 12. **Level 11, Mix it from memory.** (Built 2026-11-15, [build note](../archive/COMPLETED-2026-10-09.md#rainbow-fingers-level-11-mix-it-from-memory-dive-slice-12-2026-11-15).) Same tier.
 13. **Level 12, Match the sample.** Built 2026-11-15. [Build note](../archive/COMPLETED-2026-10-09.md#rainbow-fingers-level-12-match-the-sample-dive-slice-13-2026-11-15) and [color model](../definitions/rainbow-fingers-match-the-sample.md).
-14. **The between-levels entries** (decision 2 settled 2026-10-23: placed with `order` at the next free stable level IDs, currently 13 onward; *Two pots* first).
+14. **The between-levels entries** (decision 2 settled 2026-10-23: placed with `order` at the next free stable level IDs, currently 13 onward; *Two pots* first). *Two pots* built 2026-11-28 as level 13 ([game page](../games/rainbow-fingers.md)); *Copy the picture* is next, at ID 14.
 15. **Sketches:** tints and shades, warm and cool, Fold!, Name your painting, Paint like Mondrian, color words to read, Paint a day.
 
 ## What was built in this session

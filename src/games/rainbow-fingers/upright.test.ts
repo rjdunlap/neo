@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
 import {
+  BIG_POT,
   FOLD_RADIUS,
   foldButtonPlace,
   PLANS,
@@ -14,8 +15,8 @@ import {
 } from './logic';
 
 /**
- * Rainbow Fingers held upright (chunk 31, docs/definitions/phone-portrait.md): levels 1–11 on every upright phone view
- * (level 12, the paint-card match, centres its own board and was already upright). The touch targets are the paint pots
+ * Rainbow Fingers held upright (chunk 31, docs/definitions/phone-portrait.md): levels 1–11 and 13 on every upright phone
+ * view (level 12, the paint-card match, centres its own board and was already upright). The touch targets are the paint pots
  * (104 across, a ring of radius 52), the bowl the mixing levels pour into, the hang-it-up button and the fold button; the
  * paper itself takes any touch. The pictures must sit in the paper clear of the pots, and the wheel above them.
  */
@@ -57,6 +58,16 @@ describe.each(Object.entries(views))('Rainbow Fingers upright on %s', (_, v) => 
     const top = Math.min(...pots.map((p) => p.y)) - POT_RADIUS;
     expect(fold.y + FOLD_RADIUS).toBeLessThan(top);
     expect(fold.y - FOLD_RADIUS).toBeGreaterThan(210);
+  });
+
+  it('level 13 (two pots): three big pots, one row, fit clear of Home and the guide', () => {
+    const r = POT_RADIUS * BIG_POT;
+    const at = potLayout(3, v.w, v.h, false, BIG_POT);
+    expect(new Set(at.pots.map((p) => p.y)).size).toBe(1);
+    const targets: Target[] = at.pots.map((p, k) => square(`pot ${k}`, p, r * 2));
+    targets.push(square('hang it up', { x: v.w - 80, y: 80 }, 104));
+    expect(uprightProblems(v, targets)).toEqual([]);
+    expect(Math.max(...at.pots.map((p) => p.y)) + r).toBeLessThanOrEqual(v.h);
   });
 
   it('level 12 (match): the 632 × 516 card, centred, stays inside the view and clear of Home and the guide', () => {

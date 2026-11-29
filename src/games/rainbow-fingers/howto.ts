@@ -57,7 +57,12 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 12,
+      to: 12,
       text: 'Match the paint card. Try two drops from one pot and one from the other, then tap the check mark. There’s room for six drops. Tap the tipping bowl to empty it and try a new mix.',
+    },
+    {
+      from: 13,
+      text: 'Two big paint pots and the rainbow pot. Tap a pot to pick its color and hear its name, then drag, pat or hold a finger on the page to paint. Any pot paints; each has its own mark as well as its color.',
     },
   ],
   finish: [
@@ -66,7 +71,11 @@ export const HOW_TO: GameHowTo = {
       text: 'A frame appears after five touches of any kind (or one touch and about 25 seconds); tap it to hang the painting up.',
     },
     { from: 3, to: 11, text: 'The round ends when every asked-for part is colored.' },
-    { from: 12, text: 'Match three paint cards to finish the round.' },
+    { from: 12, to: 12, text: 'Match three paint cards to finish the round.' },
+    {
+      from: 13,
+      text: 'A frame appears after five touches of any kind (or one touch and about 25 seconds); tap it to hang the painting up.',
+    },
   ],
   note: [
     {
@@ -77,6 +86,10 @@ export const HOW_TO: GameHowTo = {
       from: 2,
       to: 2,
       text: 'Folding is never needed: any painting can be hung up, a fold counts as one of the five touches, and folding again only prints the new paint.',
+    },
+    {
+      from: 13,
+      text: 'Two pots comes between the rainbow page and all six pots: the choice is only which of two, and nothing is wrong. After eight quiet seconds a blank spot sparkles, an invitation only.',
     },
   ],
 };
