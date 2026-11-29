@@ -16,4 +16,4 @@ export const CLOUDFLARE_ANALYTICS_TOKEN = '';
  * titled by band. No cookies, no profile or name. The site code is the part before `.goatcounter.com` in the dashboard's
  * address (e.g. `puddle-island`). `GOATCOUNTER_CODE` in the environment overrides it.
  */
-export const GOATCOUNTER_CODE = '';
+export const GOATCOUNTER_CODE = 'puddle-island';
