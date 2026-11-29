@@ -329,7 +329,7 @@ describe('Make a pattern round', () => {
       seen.add(r.game.pattern.start);
       if (r.game.pattern.start === 'own') {
         expect(r.game.anchorMarks).toHaveLength(0);
-        expect(r.instruct).toHaveBeenCalledWith('stamp.patternown');
+        expect(r.instruct).toHaveBeenCalledWith('stamp.patternown', { count: 'six' });
       }
     }
     expect(seen.size).toBe(4);

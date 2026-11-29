@@ -846,7 +846,7 @@ class StampStudio implements Game {
     if (this.pattern)
       void (printed.length
         ? this.ctx.instruct('stamp.pattern', { items: patternWords(printed) })
-        : this.ctx.instruct('stamp.patternown'));
+        : this.ctx.instruct('stamp.patternown', { count: 'six' }));
     else if (this.currentInvite()) this.sayInvite('stamp.places');
     else if (ask) void this.ctx.instruct('stamp.ask', { animal: animalWord(ask) });
     else void this.ctx.instruct(`stamp.${this.plan.prompt}`);

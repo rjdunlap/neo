@@ -24,7 +24,7 @@ export const VOICE = {
   'stamp.placesdone': ['You found all {count} places! Add anything you like, then tap the green arrow.'],
   'stamp.relationsdone': ['You did all {count}! Add anything you like, then tap the green arrow.'],
   'stamp.pattern': ['Look: {items}! Make it go on! Tap the paper to fill the row.'],
-  'stamp.patternown': ['Make your own pattern! Tap the paper to fill the row.'],
+  'stamp.patternown': ['Make your own pattern! Tap the paper to fill the row of {count}.'],
   'stamp.patternmade': ['{items}: a pattern! Add anything you like, then tap the green arrow.'],
   'stamp.patternyours': [
     "That's your own pattern: {items}! Add anything you like, then tap the green arrow.",
