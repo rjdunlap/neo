@@ -19,6 +19,9 @@ import {
   solution,
   tray,
   shelfIds,
+  CARDS5,
+  telling5,
+  type Glow5,
   type Dock,
   type Trace,
   type Action,
@@ -91,6 +94,8 @@ export class ExampleExpress implements Game {
   readonly shelf: Button[] = [];
   readonly docks: Button[] = [];
   readonly lessonButtons: Button[] = [];
+  /** Level 5: the two tied sorter cards; a tap reads out how many examples each fits. */
+  readonly cardButtons: Button[] = [];
   readonly all: Button[] = [];
   readonly testButton: Button;
   readonly checkButton: Button;
@@ -114,7 +119,9 @@ export class ExampleExpress implements Game {
   selectedParcel: number | null = null;
   testIndex = 0;
   run: Run | null = null;
-  helpRun: { action: Action; time: number; speaking: boolean } | null = null;
+  helpRun: { action: Action; time: number; speaking: boolean; kind5?: 'test' | 'place' } | null = null;
+  /** Level 5: what the Parcels panel is open for. */
+  parcels5: 'test' | 'add' = 'test';
   opening = false;
   destroyed = false;
   finished = false;
@@ -157,12 +164,20 @@ export class ExampleExpress implements Game {
     for (const id of this.cards) this.shelf.push(button('', () => this.pick(id), 136, 128));
     for (const dock of ['tree', 'house'] as const)
       this.docks.push(button(dock === 'tree' ? 'Tree dock' : 'House dock', () => this.label(dock), 144, 112));
+    if (this.round.level === 5)
+      CARDS5.forEach((r, i) =>
+        this.cardButtons.push(button(this.cardName(r), () => this.readCard(i), 250, 120)),
+      );
     if (this.round.level === 4) {
       for (let i = 0; i < LESSONS4.length; i++)
         this.lessonButtons.push(button(`Lesson ${i + 1}`, () => this.chooseLesson(i), 176, 112));
     }
     this.testButton = button('Test', () => {
       if (!this.busy) {
+        if (this.round.level === 5) {
+          this.openParcels5('test');
+          return;
+        }
         if (this.round.level === 4) {
           if (this.round.selectedLesson === null) void ctx.say('ee.chooseLessonTest');
           else this.play('test');
@@ -208,12 +223,8 @@ export class ExampleExpress implements Game {
       if (!this.busy && this.round.reset()) this.edited('ee.reset');
     });
     this.removeButton = button('Remove', () => {
-      if (
-        !this.busy &&
-        this.selectedSlot !== null &&
-        this.round.level !== 1 &&
-        this.round.edit({ slot: this.selectedSlot, example: null })
-      )
+      const slot = this.round.level === 5 ? 2 : this.selectedSlot;
+      if (!this.busy && slot !== null && this.round.level !== 1 && this.round.edit({ slot, example: null }))
         this.edited('ee.remove');
     });
     this.backButton = button('Back', () => {
@@ -263,6 +274,21 @@ export class ExampleExpress implements Game {
    * parcel takes the tapped slot (or the first open one) and waits there for its dock. */
   private pick(id: number) {
     if (this.busy) return;
+    if (this.round.level === 5) {
+      this.panel = 'main';
+      if (this.parcels5 === 'test') {
+        this.play('test', id);
+        return;
+      }
+      if (!this.round.edit({ slot: 2, example: { id, dock: null } })) {
+        this.draw();
+        return;
+      }
+      this.reaction = null;
+      this.draw();
+      void this.ctx.say('ee.chooseDock');
+      return;
+    }
     if (this.round.level < 3) {
       this.selectedParcel = id;
       this.panel = 'main';
@@ -286,6 +312,12 @@ export class ExampleExpress implements Game {
   }
   private slot(i: number) {
     if (this.busy || !this.round.surpriseSeen) return;
+    if (this.round.level === 5) {
+      if (i < 2) void this.ctx.say('ee.locked');
+      else if (!this.round.stepTwo) void this.ctx.say('ee.slotClosed5');
+      else this.openParcels5('add');
+      return;
+    }
     if (this.round.level < 3 && i < 2) {
       void this.ctx.say('ee.locked');
       return;
@@ -313,7 +345,12 @@ export class ExampleExpress implements Game {
   }
   private label(dock: Dock) {
     if (this.busy) return;
-    const slot = this.panel === 'main' && this.round.level !== 2 ? this.selectedSlot : null,
+    const slot =
+        this.panel !== 'main' || this.round.level === 2
+          ? null
+          : this.round.level === 5
+            ? 2
+            : this.selectedSlot,
       e = slot === null ? null : this.round.board[slot];
     // With no example chosen (or its dock unchanged) a dock only says its name.
     if (slot !== null && e && this.round.edit({ slot, example: { id: e.id, dock } })) this.edited();
@@ -342,9 +379,9 @@ export class ExampleExpress implements Game {
   get testTray() {
     return tray(this.round.level);
   }
-  private play(kind: Run['kind']) {
+  private play(kind: Run['kind'], id = kind === 'intro' ? 4 : this.testTray[this.testIndex]) {
     if (this.busy) return;
-    let traces = this.round.begin(kind, kind === 'intro' ? 4 : this.testTray[this.testIndex]);
+    let traces = this.round.begin(kind, id);
     if (!traces) return;
     // A Check with no lesson, or an example still waiting for its dock, has no routes: say so once.
     if (kind === 'check' && traces[0].actual === null) traces = traces.slice(0, 1);
@@ -352,6 +389,7 @@ export class ExampleExpress implements Game {
     this.reaction = null;
     this.traceResult4 = null;
     if (this.round.level < 4) this.panel = 'tray';
+    else if (this.round.level === 5) this.panel = 'main';
     this.run = { kind, traces, index: 0, time: 0, speaking: false };
     this.draw();
   }
@@ -367,6 +405,10 @@ export class ExampleExpress implements Game {
   }
   private help() {
     if (this.busy || this.finished) return;
+    if (this.round.level === 5) {
+      this.help5();
+      return;
+    }
     if (this.round.level === 4) {
       if (acceptedLesson4(this.round.selectedLesson)) {
         this.helpRun = { action: { slot: -1, example: null }, time: 0, speaking: true };
@@ -511,6 +553,10 @@ export class ExampleExpress implements Game {
     };
     if (this.round.level === 4) {
       this.draw4(l, show);
+      return;
+    }
+    if (this.round.level === 5) {
+      this.draw5(l, show);
       return;
     }
     const req = text('Request: circles to the tree • squares to the house', 25);
@@ -898,6 +944,10 @@ export class ExampleExpress implements Game {
   update(dt: number) {
     if (this.destroyed) return;
     for (const b of this.all) b.face.y = Math.max(0, b.face.y - dt * 25);
+    if (this.round.level === 5) {
+      this.update5(dt);
+      return;
+    }
     if (this.helpRun) {
       const h = this.helpRun;
       h.time += dt;
@@ -1106,6 +1156,7 @@ export class ExampleExpress implements Game {
       if (this.panel !== 'main') return { tap: { on: this.backButton } };
       return { tap: { on: this.checkButton } };
     }
+    if (this.round.level === 5) return this.inspectorTouch();
     if (this.round.level === 4) {
       if (!this.demoReplayed) {
         if (this.round.testedCounts[0] === null) {
@@ -1179,6 +1230,445 @@ export class ExampleExpress implements Game {
     }
     if (this.panel !== 'main') return back;
     return { tap: { on: this.checkButton } };
+  }
+  // ——— Level 5, Sorter Inspector ———
+  private cardName(rule: number) {
+    return `${RULES[rule][1][0].toUpperCase()}${RULES[rule][1].slice(1)} rule`;
+  }
+  private readCard(i: number) {
+    if (this.busy) return;
+    const rule = CARDS5[i],
+      labelled = this.round.board.filter((e) => e && e.dock !== null);
+    void this.ctx
+      .say('ee.fit5', {
+        name: RULES[rule][1],
+        count: String(labelled.filter((e) => predict(rule, e!.id) === e!.dock).length),
+        total: String(labelled.length),
+      })
+      .then(() => {
+        if (!this.destroyed && !this.busy && this.round.rule === rule && i === 0)
+          void this.ctx.say('ee.tie5');
+      });
+  }
+  private openParcels5(mode: 'test' | 'add') {
+    if (this.busy) return;
+    this.parcels5 = mode;
+    this.panel = 'shelf';
+    this.reaction = null;
+    this.draw();
+    void this.ctx.say(mode === 'test' ? 'ee.parcels5Test' : 'ee.parcels5Add');
+  }
+  private help5() {
+    const next = this.round.next5;
+    if (!next || next.kind === 'check') {
+      this.panel = 'main';
+      this.helpRun = { action: { slot: -1, example: null }, time: 0, speaking: true };
+      const help = this.helpRun;
+      this.draw();
+      void this.ctx.say('ee.checkNow').then(() => {
+        if (!this.destroyed && this.helpRun === help) help.speaking = false;
+      });
+      return;
+    }
+    const kind5 = this.round.stepTwo ? 'place' : 'test';
+    this.panel = 'main';
+    this.helpRun = { action: Round.HELP5, time: 0, speaking: true, kind5 };
+    const help = this.helpRun;
+    this.draw();
+    void this.ctx.say(kind5 === 'test' ? 'ee.helpTest5' : 'ee.helpPlace5').then(() => {
+      if (!this.destroyed && this.helpRun === help) help.speaking = false;
+    });
+  }
+  /** Which target the level 5 glow lights on the panel now showing. */
+  private glowOn5(g: Glow5 | null): Button | null {
+    if (!g) return null;
+    const shelf = this.panel === 'shelf';
+    if (g.kind === 'check') return shelf ? this.backButton : this.checkButton;
+    if (g.kind === 'test')
+      return shelf && this.parcels5 === 'test'
+        ? this.shelf[this.cards.indexOf(g.id)]
+        : shelf
+          ? this.backButton
+          : this.testButton;
+    if (g.kind === 'card')
+      return shelf && this.parcels5 === 'add'
+        ? this.shelf[this.cards.indexOf(g.id)]
+        : shelf
+          ? this.backButton
+          : this.slots[2];
+    if (shelf) return this.backButton;
+    return g.kind === 'slot' ? this.slots[2] : this.docks[g.dock === 'tree' ? 0 : 1];
+  }
+  private miniRule(rule: number) {
+    const c = new Container(),
+      [feature, first] = RULES[rule],
+      other = RULES[rule ^ 1][1];
+    for (const [i, value] of [first, other].entries()) {
+      const x = i ? 58 : -58,
+        f = featureArt(feature, value, 15),
+        d = dockArt(i ? 'house' : 'tree', 15);
+      f.x = x - 30;
+      d.x = x + 28;
+      c.addChild(
+        f,
+        d,
+        new Graphics()
+          .moveTo(x - 10, 0)
+          .lineTo(x + 8, 0)
+          .stroke({ color: ink, width: 3 }),
+      );
+    }
+    c.eventMode = 'none';
+    return c;
+  }
+  private draw5(l: ReturnType<typeof layout>, show: (b: Button, box: Box, enabled?: boolean) => void) {
+    const req = text('Request: circles to the tree • squares to the house', 25);
+    req.position.set(l.request.x, l.request.y - 47);
+    this.pictures.addChild(req);
+    for (const [i, shape] of ['circle', 'square'].entries()) {
+      const x = l.request.x + (i ? 140 : -140),
+        f = featureArt('shape', shape, 18),
+        d = dockArt(i ? 'house' : 'tree', 20);
+      f.position.set(x - 45, l.request.y);
+      d.position.set(x + 45, l.request.y);
+      this.pictures.addChild(
+        f,
+        d,
+        new Graphics()
+          .moveTo(x - 15, l.request.y)
+          .lineTo(x + 15, l.request.y)
+          .stroke({ color: ink, width: 3 }),
+      );
+    }
+    const r = this.round.rule,
+      glow = this.glowOn5(this.round.glow5),
+      run = this.run,
+      trace = run ? (run.traces[run.index] ?? null) : null,
+      landed = !!run && this.reaction === trace;
+    if (this.panel === 'shelf') {
+      const caption = text(
+        this.parcels5 === 'test' ? 'Test a parcel: both rules send it' : 'Choose the third example',
+        25,
+      );
+      caption.position.set(l.request.x, l.cards5[0].y);
+      this.pictures.addChild(caption);
+      this.shelf.forEach((b, i) => {
+        const id = this.cards[i],
+          used = this.parcels5 === 'add' && this.round.board[2]?.id === id;
+        show(b, l.shelf5[i], !this.busy && !used);
+        clear(b.pic);
+        const p = parcelArt(id, 28);
+        b.pic.addChild(p);
+        const tested = this.round.tested.find((t) => t.id === id);
+        if (tested)
+          tested.routes.forEach((dock, j) => {
+            const d = dockArt(dock, 11);
+            d.position.set(j ? 46 : -46, -30);
+            b.pic.addChild(d);
+          });
+        b.caption.text = used
+          ? 'In lesson'
+          : tested
+            ? 'Tested'
+            : this.parcels5 === 'test'
+              ? 'Test'
+              : 'Choose';
+        b.outline(b === glow);
+      });
+      show(this.backButton, l.controls[2], !this.busy);
+      this.icon(this.backButton, 'back');
+      this.backButton.outline(this.backButton === glow);
+    } else if (this.panel === 'tools') {
+      [this.undoButton, this.resetButton, this.removeButton, this.backButton].forEach((b, i) =>
+        show(b, l.tools[i], !this.busy),
+      );
+      const removable = !this.busy && !!this.round.board[2];
+      this.removeButton.eventMode = removable ? 'static' : 'none';
+      this.removeButton.alpha = removable ? 1 : 0.4;
+      this.icon(this.undoButton, 'undo');
+      this.icon(this.resetButton, 'reset');
+      this.icon(this.removeButton, 'remove');
+      this.icon(this.backButton, 'back');
+    } else {
+      // The two tied cards, each with a tick or cross per labelled example; the depot's card is marked.
+      const labelled = this.round.board.filter((e) => e && e.dock !== null);
+      this.cardButtons.forEach((b, i) => {
+        const rule = CARDS5[i];
+        show(b, l.cards5[i], !this.busy);
+        clear(b.pic);
+        const art = this.miniRule(rule);
+        art.y = -12;
+        b.pic.addChild(art);
+        labelled.forEach((e, j) => {
+          const ok = predict(rule, e!.id) === e!.dock,
+            x = (j - (labelled.length - 1) / 2) * 34,
+            g = new Graphics();
+          if (ok)
+            g.moveTo(x - 9, 24)
+              .lineTo(x - 2, 31)
+              .lineTo(x + 10, 17)
+              .stroke({ color: swatch.green.line, width: 5 });
+          else
+            g.moveTo(x - 8, 17)
+              .lineTo(x + 8, 33)
+              .moveTo(x + 8, 17)
+              .lineTo(x - 8, 33)
+              .stroke({ color: swatch.orange.line, width: 5 });
+          b.pic.addChild(g);
+        });
+        b.caption.text = r === rule ? `${this.cardName(rule)} • depot uses` : this.cardName(rule);
+        b.outline(r === rule);
+      });
+      const status = text(
+        run && landed && trace
+          ? trace.routes
+            ? `Blue → ${trace.routes[0]} • Circle → ${trace.routes[1]} • Request → ${trace.required}`
+            : trace.actual === null
+              ? 'An example needs a dock'
+              : `${run.index + 1}/8 ${trace.fresh ? 'fresh' : 'practice'}: Sorter → ${trace.actual} • Request → ${trace.required}`
+          : this.reaction
+            ? `Sorter → ${this.reaction.actual} • Request → ${this.reaction.required}`
+            : 'Two rules tie: the depot uses the first in its list, color',
+        21,
+      );
+      status.position.set(l.request.x, l.cards5[0].y + 80);
+      this.pictures.addChild(status);
+      this.slots.forEach((b, i) => {
+        if (i > 2) return;
+        const e = this.round.board[i];
+        show(b, l.slots5[i], !this.busy);
+        clear(b.pic);
+        if (i === 2 && !this.round.stepTwo) b.alpha = 0.5;
+        b.caption.text =
+          i < 2
+            ? 'Fixed'
+            : !e
+              ? this.round.stepTwo
+                ? 'Add example'
+                : 'Opens later'
+              : e.dock === null
+                ? 'Choose dock'
+                : 'Example';
+        if (e) {
+          const p = parcelArt(e.id, 27);
+          p.x = -23;
+          b.pic.addChild(p);
+          if (e.dock) {
+            const d = dockArt(e.dock, 19);
+            d.position.set(35, 8);
+            b.pic.addChild(d);
+          } else {
+            const q = text('?', 29);
+            q.x = 37;
+            b.pic.addChild(q);
+          }
+        }
+        b.outline(b === glow);
+      });
+      (['tree', 'house'] as const).forEach((dock, i) => {
+        const b = this.docks[i];
+        show(b, l.docks5[i], !this.busy);
+        clear(b.pic);
+        b.pic.addChild(dockArt(dock));
+        if (!run && this.round.board[2] === null) b.alpha = 0.5;
+        const routed =
+          landed && trace && (trace.routes ? trace.routes.includes(dock) : trace.actual === dock);
+        b.outline(b === glow || !!routed || (!run && this.reaction?.required === dock));
+      });
+      if (!run && this.reaction) {
+        const p = parcelArt(this.reaction.id, 34);
+        p.position.set(l.parcel5.x, l.parcel5.y);
+        this.pictures.addChild(p);
+      }
+      if (run && run.kind === 'check')
+        run.traces.forEach((t, i) => {
+          const done = i < run.index || (i === run.index && landed),
+            x = l.parcel5.x + (i - 3.5) * 24,
+            y = l.docks5[0].y + 72;
+          const dot = new Graphics()
+            .circle(x, y, i === run.index ? 8 : 6)
+            .fill(
+              !done ? swatch.blue.fill : t.actual === t.required ? swatch.green.line : swatch.orange.line,
+            );
+          // A fresh parcel's mark is hollow-ringed so practice and fresh read apart.
+          if (t.fresh) dot.circle(x, y, 11).stroke({ color: ink, width: 2 });
+          this.pictures.addChild(dot);
+        });
+      else if (!run)
+        this.round.tested.forEach((t, i) => {
+          const x = l.parcel5.x + (i - (this.round.tested.length - 1) / 2) * 64,
+            y = l.docks5[0].y + 75,
+            p = parcelArt(t.id, 10);
+          p.position.set(x - 14, y);
+          this.pictures.addChild(p);
+          t.routes.forEach((dock, j) => {
+            const d = dockArt(dock, 8);
+            d.position.set(x + 6 + j * 16, y);
+            this.pictures.addChild(d);
+          });
+        });
+      if (run) {
+        show(this.sendButton, l.controls[1], !this.opening);
+        this.sendButton.caption.text = 'Stop';
+        this.icon(this.sendButton, 'stop');
+      } else {
+        [this.testButton, this.checkButton, this.toolsButton, this.helpButton].forEach((b, i) =>
+          show(b, l.controls[i], !this.busy),
+        );
+        this.checkButton.caption.text = this.round.qualified ? 'All delivered' : 'Check';
+        this.icon(this.testButton, 'test');
+        this.icon(this.checkButton, this.round.qualified ? 'finish' : 'check');
+        this.icon(this.toolsButton, 'tools');
+        this.icon(this.helpButton, 'help');
+        for (const b of [this.testButton, this.checkButton]) b.outline(b === glow);
+      }
+    }
+    this.mover.visible = !!run;
+    this.finger.visible = !!this.helpRun;
+    if (this.helpRun) {
+      this.checkButton.visible = false;
+      show(this.sendButton, l.controls[1]);
+      this.sendButton.caption.text = 'Stop';
+      this.icon(this.sendButton, 'stop');
+    }
+  }
+  private update5(dt: number) {
+    const l = this.boxes;
+    if (this.helpRun) {
+      const h = this.helpRun;
+      h.time += dt;
+      const from = l.controls[3],
+        mid = h.kind5 === 'test' ? l.controls[0] : h.kind5 === 'place' ? l.slots5[2] : l.controls[1],
+        to = h.kind5 === 'place' ? l.docks5[1] : mid,
+        t1 = Math.min(1, Math.max(0, (h.time - 0.3) / 0.8)),
+        t2 = Math.min(1, Math.max(0, (h.time - 1.3) / 0.8)),
+        x = t2 > 0 ? mid.x + (to.x - mid.x) * t2 : from.x + (mid.x - from.x) * t1,
+        y = t2 > 0 ? mid.y + (to.y - mid.y) * t2 : from.y + (mid.y - from.y) * t1;
+      this.finger
+        .clear()
+        .circle(x, y, 17)
+        .fill({ color: cream, alpha: 0.9 })
+        .stroke({ color: ink, width: 4 });
+      if (h.time < 2.3 || h.speaking) return;
+      this.helpRun = null;
+      this.finger.visible = false;
+      if (h.kind5 === 'test') {
+        this.round.helped();
+        this.play('test', h.action.example!.id);
+      } else if (h.kind5 === 'place') {
+        if (this.round.help()) this.edited();
+        else this.draw();
+      } else this.draw();
+      return;
+    }
+    const run = this.run;
+    if (!run) return;
+    run.time += dt;
+    const trace = run.traces[run.index],
+      test = !!trace.routes,
+      fly = trace.actual === null && !test ? 0.25 : test ? 1.0 : 0.55,
+      step = test ? 2 : trace.actual === null ? 0.5 : 0.9,
+      origin = l.parcel5,
+      t = Math.min(1, run.time / fly);
+    clear(this.mover);
+    // A Test sends one copy down each card's chute; a Check sends the parcel through the depot's rule.
+    const ends = test
+      ? trace.routes!.map((d, i) => ({ box: l.docks5[d === 'tree' ? 0 : 1], dx: i ? 26 : -26 }))
+      : [{ box: trace.actual === null ? origin : l.docks5[trace.actual === 'tree' ? 0 : 1], dx: 0 }];
+    for (const end of ends) {
+      const p = parcelArt(trace.id, test ? 26 : 36);
+      p.position.set(
+        origin.x + (end.box.x + end.dx - origin.x) * t,
+        origin.y - 40 * Math.sin(Math.PI * t) + (end.box.y - 20 - origin.y) * t,
+      );
+      this.mover.addChild(p);
+    }
+    this.mover.position.set(0, 0);
+    if (run.time - dt < fly && run.time >= fly) {
+      this.reaction = trace;
+      this.round.shown(trace.id);
+      this.draw();
+      if (test) {
+        run.speaking = true;
+        const [blue, circle] = trace.routes!;
+        void (
+          blue === circle
+            ? this.ctx.say('ee.same5', { dock: blue })
+            : this.ctx.say('ee.differ5', { blue, circle })
+        ).then(() => {
+          if (!this.destroyed && this.run === run) run.speaking = false;
+        });
+      }
+    }
+    if (run.time < step || run.speaking) return;
+    if (run.index < run.traces.length - 1) {
+      run.index++;
+      run.time = 0;
+      this.draw();
+      return;
+    }
+    this.run = null;
+    this.mover.visible = false;
+    const result = this.round.complete();
+    if (!result) return this.draw();
+    if (result.kind === 'test') {
+      this.reaction = null;
+      this.draw();
+      if (result.opened) void this.ctx.say('ee.opened5');
+      return;
+    }
+    if (result.ok) {
+      this.reaction = null;
+      this.draw();
+      void (result.fresh
+        ? this.ctx.say('ee.passFresh5', { count: String(result.fresh) })
+        : this.ctx.say('ee.passUsed5'));
+      return;
+    }
+    sfx.boing();
+    this.reaction = result.first;
+    this.draw();
+    if (!result.first) {
+      void this.missingSpeech();
+      return;
+    }
+    const fp = PARCELS[result.first.id];
+    void this.ctx.say('ee.failed5', {
+      feature: RULES[result.rule ?? 0][0],
+      color: fp.color,
+      shape: fp.shape,
+      stamp: fp.stamp,
+      actual: result.first.actual!,
+      required: result.first.required,
+    });
+  }
+  /** Level 5's demonstration: test the blue circle with a star (they agree), the yellow circle with a leaf (they
+   * disagree), add that yellow circle for the tree through the Parcels panel and its dock, then Check. */
+  private inspectorTouch(): TouchIntent {
+    const r = this.round,
+      back = { tap: { on: this.backButton } };
+    const testIt = (id: number): TouchIntent => {
+      if (this.panel === 'shelf' && this.parcels5 === 'test')
+        return { tap: { on: this.shelf[this.cards.indexOf(id)] } };
+      if (this.panel !== 'main') return back;
+      return { tap: { on: this.testButton } };
+    };
+    if (r.qualified || r.next5?.kind === 'check')
+      return this.panel !== 'main' ? back : { tap: { on: this.checkButton } };
+    const tested = (id: number) => r.tested.some((t) => t.id === id);
+    if (!r.stepTwo && !tested(1)) return testIt(1);
+    if (!tested(4) && !r.board[2]) return testIt(4);
+    if (!r.stepTwo) return testIt(4);
+    const e = r.board[2],
+      target = e && telling5(e.id) ? e.id : 4;
+    if (e?.id === target)
+      return this.panel !== 'main'
+        ? back
+        : { tap: { on: this.docks[requested(target, 5) === 'tree' ? 0 : 1] } };
+    if (this.panel === 'shelf' && this.parcels5 === 'add')
+      return { tap: { on: this.shelf[this.cards.indexOf(target)] } };
+    if (this.panel !== 'main') return back;
+    return { tap: { on: this.slots[2] } };
   }
   destroy() {
     this.destroyed = true;

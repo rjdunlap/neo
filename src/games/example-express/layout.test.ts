@@ -25,6 +25,9 @@ it('keeps every active panel target full size, apart and clear of pet and shell 
       [...l.lessons4, l.controls[0], l.controls[1], l.controls[3], l.replay],
       [...l.cards4, ...l.lessons4, l.controls[0], l.controls[1], l.controls[3], l.replay],
       [...l.docks4, l.parcel4, ...l.lessons4, l.controls[1], l.replay],
+      // Level 5: cards, slots, docks and controls; the parcels panel over Back; the tools panel.
+      [...l.cards5, ...l.slots5, ...l.docks5, ...l.controls],
+      [...l.shelf5, l.controls[2]],
     ]) {
       const rect = (b: Box) => ({ x: b.x - b.w / 2, y: b.y - b.h / 2, w: b.w, h: b.h });
       for (const [i, b] of boxes.entries()) {
@@ -50,7 +53,10 @@ describe.each(Object.entries(UPRIGHT_VIEWS))('Example Express upright on %s', (_
       'level 3 shelf': [...l.shelf8, l.controls[2], l.replay],
       tray: [...l.tools, l.replay],
       'check strip': [...l.docks, l.prev, l.next, l.controls[1], l.controls[2], l.replay],
-      parcel: [l.parcel],
+      'level 5 main': [...l.cards5, ...l.slots5, ...l.docks5, ...l.controls],
+      'level 5 parcels': [...l.shelf5, l.controls[2]],
+      'level 5 tools': [...l.tools],
+      parcel: [l.parcel, l.parcel5],
       caption: [l.shelfCaption],
     };
     for (const [name, boxes] of Object.entries(panels)) {
@@ -83,6 +89,18 @@ describe.each(Object.entries(level4Views))('Example Express level 4 upright on %
       'level 4 idle': [...l.cards4, ...l.lessons4, l.controls[0], l.controls[1], l.controls[3], l.replay],
       'level 4 trace': [...l.docks4, l.parcel4, ...l.lessons4, l.controls[1], l.replay],
     };
+    // Level 5 is also school's top level, so it keeps 100 units on the 360 × 640 phone too.
+    for (const [name, boxes] of Object.entries({
+      'level 5 main': [...l.cards5, ...l.slots5, ...l.docks5, ...l.controls],
+      'level 5 parcels': [...l.shelf5, l.controls[2]],
+    }))
+      expect(
+        uprightProblems(
+          view,
+          boxes.map((b, i) => ({ what: `${name} ${i}`, ...b })),
+          100,
+        ),
+      ).toEqual([]);
     for (const [name, boxes] of Object.entries(panels)) {
       const targets: Target[] = boxes.map((b, i) => ({
         what: `${name} ${i}`,
