@@ -158,7 +158,7 @@ describe('Market Stall', () => {
         orders.forEach((o, i) => {
           const t = target(plan, o);
           expect(t).toBeGreaterThanOrEqual(1);
-          expect(t).toBeLessThanOrEqual(plan.coins.includes(10) ? TARGET_MAX : 10);
+          expect(t).toBeLessThanOrEqual(TARGET_MAX);
           expect(sum(fewest(t, plan.coins))).toBe(t);
           for (const p of o.prices)
             (expect(p).toBeGreaterThanOrEqual(plan.price[0]), expect(p).toBeLessThanOrEqual(plan.price[1]));
@@ -372,7 +372,9 @@ describe('Market Stall', () => {
       expect(PLANS.filter((p) => !showsTotal(p)).map((p) => PLANS.indexOf(p) + 1)).toEqual([
         4, 6, 8, 10, 11, 14, 15, 16,
       ]);
-      expect(PLANS.filter(showsTotal).map((p) => PLANS.indexOf(p) + 1)).toEqual([1, 2, 3, 5, 7, 9, 12, 13]);
+      expect(PLANS.filter(showsTotal).map((p) => PLANS.indexOf(p) + 1)).toEqual([
+        1, 2, 3, 5, 7, 9, 12, 13, 17,
+      ]);
     });
 
     it('is the sum of the coins on the counter, and nothing while the counter is empty', () => {

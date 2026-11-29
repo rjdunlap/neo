@@ -98,9 +98,12 @@ describe('level 5 grids', () => {
 });
 
 describe('minis', () => {
-  it('are six with distinct ids', () => {
-    expect(MINIS.length).toBe(6);
-    expect(new Set(MINIS.map((m) => m.id)).size).toBe(6);
+  it('are eighteen with distinct ids, and no answer turns up in more than two', () => {
+    expect(MINIS.length).toBe(18);
+    expect(new Set(MINIS.map((m) => m.id)).size).toBe(18);
+    const uses = new Map<string, number>();
+    for (const w of MINIS.flatMap((m) => Object.keys(m.clues))) uses.set(w, (uses.get(w) ?? 0) + 1);
+    expect([...uses.values()].every((n) => n <= 2)).toBe(true);
   });
   for (const m of MINIS) {
     describe(m.id, () => {
@@ -144,8 +147,8 @@ describe('minis', () => {
   }
   it('level 6 picks every mini over seeds', () => {
     const seen = new Set<string>();
-    for (let s = 0; s < SEEDS; s++) seen.add(makeGrown(planFor(6), new Rng(s)).id);
-    expect(seen.size).toBe(6);
+    for (let s = 0; s < SEEDS * 4; s++) seen.add(makeGrown(planFor(6), new Rng(s)).id);
+    expect(seen.size).toBe(18);
   });
 });
 

@@ -21,6 +21,10 @@ export const VOICE = {
   'shop.fewer': [
     'That pays {n}, but can you use fewer shells? Tap a shell on the mat to put it back, then try again.',
   ],
+  'shop.odd.fewer': ['You can pay {n} with just {coins}.'],
+  'shop.odd.values': [
+    'Add the values on the coins to make {n}. A three is worth three and a four is worth four.',
+  ],
   'shop.price': ['That is the price. They paid 10. Give back what is left after paying for the fruit.'],
   'shop.price20': ['That is the price. They paid 20. Give back what is left after paying.'],
   'shop.oneprice': ['That pays for one thing. Add both prices to pay for both.'],

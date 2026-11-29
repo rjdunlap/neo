@@ -6,7 +6,7 @@ import type { BandLevels } from '../../progress/difficulty';
  * A deal says how many of the nine hold each of the six possible rankings. Nobody holds five first choices, so the
  * smallest pile is out and its ballots move to their next choice that is still in.
  */
-export const LEVELS: BandLevels = { grownup: { min: 1, max: 2 }, school: { min: 1, max: 2 } };
+export const LEVELS: BandLevels = { grownup: { min: 1, max: 3 }, school: { min: 1, max: 2 } };
 
 export const VOTERS = 9;
 export const MAJORITY = Math.floor(VOTERS / 2) + 1;
@@ -22,8 +22,8 @@ export const RIDES = [
   'balloon ride',
 ] as const;
 
-/** A ballot: the three candidates, best first. */
-export type Ballot = readonly [number, number, number];
+/** A ballot: the candidates, best first (three at levels 1–2, four at level 3). */
+export type Ballot = readonly number[];
 
 /** The six rankings, in a fixed order; a deal is a count for each. */
 export const PERMS: readonly Ballot[] = [
@@ -103,32 +103,43 @@ export const LEVEL_DEALS: Record<1 | 2, readonly Deal[]> = (() => {
 })();
 
 export interface Round {
-  level: 1 | 2;
-  /** Which ride (index into RIDES) is candidate 0, 1, 2. */
-  rides: [number, number, number];
-  /** The nine ballots in the order they lie in the hand. */
+  level: 1 | 2 | 3;
+  /** Which ride (index into RIDES) is candidate 0, 1, 2 (and 3 at level 3). */
+  rides: number[];
+  /** The ballots (nine, or twelve at level 3) in the order they lie in the hand. */
   hand: Ballot[];
+  /** How many rides stand (three, or four at level 3). */
+  candidates: number;
+  /** The first ride out (`outs[0]`). */
   out: number;
+  /** Every ride put out, in order: one at levels 1–2, two at level 3. */
+  outs: number[];
+  /** The count after each elimination, from the first count to the winning one. */
+  counts: number[][];
   plurality: number;
   winner: number;
   first: number[];
   second: number[];
 }
 
-export const levelOf = (level: number): 1 | 2 => (level >= 2 ? 2 : 1);
+export const levelOf = (level: number): 1 | 2 | 3 => (level >= 3 ? 3 : level >= 2 ? 2 : 1);
 
 /** A seeded round: a deal of the level's class, a ride trio, and the hand's order. */
 export function makeRound(level: number, rng: Rng): Round {
   const lv = levelOf(level);
+  if (lv === 3) return bigRound(rng);
   const deal = rng.pick(LEVEL_DEALS[lv]);
-  const rides = rng.shuffle(RIDES.map((_, i) => i)).slice(0, CANDIDATES) as [number, number, number];
+  const rides = rng.shuffle(RIDES.map((_, i) => i)).slice(0, CANDIDATES);
   const hand = rng.shuffle(ballotsOf(deal));
   const r = runoff(deal);
   return {
     level: lv,
     rides,
     hand,
+    candidates: CANDIDATES,
     out: r.out,
+    outs: [r.out],
+    counts: [r.first, r.second],
     plurality: plurality(deal),
     winner: r.winner,
     first: r.first,
@@ -136,8 +147,90 @@ export function makeRound(level: number, rng: Rng): Round {
   };
 }
 
+/** Level 3: twelve villagers, four rides, a majority of seven. */
+export const VOTERS_3 = 12;
+export const MAJORITY_3 = Math.floor(VOTERS_3 / 2) + 1;
+export const CANDIDATES_3 = 4;
+
+/** Every ranking of `n` candidates (24 for four). */
+export function perms(n: number): number[][] {
+  if (n === 1) return [[0]];
+  return perms(n - 1).flatMap((p) =>
+    Array.from({ length: n }, (_, at) => [...p.slice(0, at), n - 1, ...p.slice(at)]),
+  );
+}
+const PERMS_4 = perms(CANDIDATES_3);
+
+/** First-choice counts of a hand among `n` candidates, with `out` put out. */
+export function tally(hand: readonly Ballot[], n: number, out: readonly number[] = []): number[] {
+  const piles = new Array<number>(n).fill(0);
+  for (const b of hand) piles[choiceOf(b, out)]++;
+  return piles;
+}
+
+/**
+ * Level 3's count: put out the smallest pile until one ride holds a majority. Null when a step is unclear (a tie for the
+ * smallest pile, an empty pile at the first count, or a tie at the end), so a dealt hand never needs a tie rule.
+ */
+export function runoffs(hand: readonly Ballot[], n: number): { outs: number[]; counts: number[][] } | null {
+  const majority = Math.floor(hand.length / 2) + 1;
+  const outs: number[] = [];
+  const counts: number[][] = [];
+  for (;;) {
+    const c = tally(hand, n, outs);
+    counts.push(c);
+    const top = Math.max(...c);
+    if (top >= majority) return unique(c, top) ? { outs, counts } : null;
+    const standing = c.filter((_, i) => !outs.includes(i));
+    if (outs.length === 0 && standing.some((v) => v === 0)) return null;
+    const low = Math.min(...standing);
+    if (standing.filter((v) => v === low).length !== 1) return null;
+    outs.push(c.findIndex((v, i) => v === low && !outs.includes(i)));
+  }
+}
+
+/** Ballots of the first ride out whose next choice is the second ride out: they move twice. */
+export const twiceMoved = (hand: readonly Ballot[], outs: readonly number[]): number =>
+  hand.filter((b) => b[0] === outs[0] && choiceOf(b, [outs[0]]) === outs[1]).length;
+
+/**
+ * A level 3 hand: twelve random rankings of four rides, kept when the count needs exactly two eliminations with a single
+ * smallest pile at each, the first count's biggest pile is alone, and at least one ballot moves twice.
+ */
+export function bigHand(rng: Rng): Ballot[] {
+  for (;;) {
+    const hand = Array.from({ length: VOTERS_3 }, () => rng.pick(PERMS_4));
+    const r = runoffs(hand, CANDIDATES_3);
+    if (!r || r.outs.length !== 2) continue;
+    if (!unique(r.counts[0], Math.max(...r.counts[0]))) continue;
+    if (twiceMoved(hand, r.outs) === 0) continue;
+    return hand;
+  }
+}
+
+function bigRound(rng: Rng): Round {
+  const hand = bigHand(rng);
+  const rides = rng.shuffle(RIDES.map((_, i) => i)).slice(0, CANDIDATES_3);
+  const r = runoffs(hand, CANDIDATES_3)!;
+  const last = r.counts[r.counts.length - 1];
+  return {
+    level: 3,
+    rides,
+    hand,
+    candidates: CANDIDATES_3,
+    out: r.outs[0],
+    outs: r.outs,
+    counts: r.counts,
+    plurality: argmax(r.counts[0]),
+    winner: argmax(last),
+    first: r.counts[0],
+    second: last,
+  };
+}
+
 /** The pile a ballot belongs in: its first choice before the run-off, its next choice still in after it. */
-export const pileFor = (b: Ballot, out: number | null): number => choiceOf(b, out === null ? [] : [out]);
+export const pileFor = (b: Ballot, out: number | null | readonly number[]): number =>
+  choiceOf(b, out === null ? [] : typeof out === 'number' ? [out] : out);
 
 /** The ballots that move at the run-off: those of the eliminated pile, by hand index. */
 export const movers = (round: Round): number[] =>
@@ -149,6 +242,8 @@ export const questionHint = (round: Round): number => round.plurality;
 export const rideName = (round: Round, candidate: number): string => RIDES[round.rides[candidate]];
 
 export function describeLevel(level: number): string {
+  if (level >= 3)
+    return 'Twelve ballots, four rides and two run-offs: some ballots move twice before one ride has seven';
   return level >= 2
     ? 'Sort the ballots, then say whether the most first choices found the ride most villagers can live with'
     : 'Sort nine ballots by first choice, then move the smallest pile on to its next choice';

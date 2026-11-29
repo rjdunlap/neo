@@ -59,6 +59,7 @@ import {
   fewest,
   makeOrders,
   paymentFor,
+  oddPayTouch,
   payTouch,
   planFor,
   sameWay,
@@ -138,7 +139,14 @@ export const STALLS = {
   },
 } satisfies Record<StallId, { awning: ColorName; keeper: keyof typeof CRITTERS; goods: typeof GOODS }>;
 
-const COIN_COLOR: Record<number, ColorName> = { 1: 'yellow', 2: 'teal', 3: 'green', 5: 'pink', 10: 'purple' };
+const COIN_COLOR: Record<number, ColorName> = {
+  1: 'yellow',
+  2: 'teal',
+  3: 'green',
+  4: 'orange',
+  5: 'pink',
+  10: 'purple',
+};
 const COIN_LOOK = (value: number) => ({ color: COIN_COLOR[value], r: COIN_R[value] });
 
 /** A shell coin: bigger coins are worth more, and each shows its number. */
@@ -545,11 +553,11 @@ class MarketStall implements Game {
       const card = this.cards.find((c) => c.n === want);
       return card ? { tap: { on: card.node } } : null;
     }
-    const touch = payTouch(
-      paymentFor(this.plan, this.order, this.firstWay),
-      this.onMat.map((c) => c.value),
-    );
+    const payment = paymentFor(this.plan, this.order, this.firstWay);
+    const onMat = this.onMat.map((c) => c.value);
+    const touch = this.plan.mode === 'odd' ? oddPayTouch(payment, onMat) : payTouch(payment, onMat);
     if (touch === 'bell') return { tap: { on: this.bell } };
+    if ('remove' in touch) return { tap: { on: this.onMat[touch.remove].node } };
     const coin = this.purse.find((p) => p.value === touch.coin);
     return coin ? { tap: { on: coin.node } } : null;
   }
@@ -635,7 +643,8 @@ class MarketStall implements Game {
         fruit: this.names[0],
         n,
       });
-    if (this.plan.mode === 'fewest') return this.ctx.instruct('shop.fewest', { fruit: this.names[0], n });
+    if (this.plan.mode === 'fewest' || this.plan.mode === 'odd')
+      return this.ctx.instruct('shop.fewest', { fruit: this.names[0], n });
     if (o.ask !== undefined)
       return this.ctx.instruct('shop.which', { fruit: this.names[0], n, word: coinWord(o.ask) });
     if (o.purse) return this.ctx.instruct('shop.purse');
@@ -1229,7 +1238,12 @@ class MarketStall implements Game {
       const lines = {
         price: twenty ? 'shop.price20' : 'shop.price',
         'one-price': 'shop.oneprice',
-        'counted-coins': this.plan.coins.includes(10) ? 'shop.values.ten' : 'shop.values',
+        'counted-coins':
+          this.plan.mode === 'odd'
+            ? 'shop.odd.values'
+            : this.plan.coins.includes(10)
+              ? 'shop.values.ten'
+              : 'shop.values',
         'one-more': 'shop.one.more',
         'one-less': 'shop.one.less',
         'big-coin': 'shop.big',
@@ -1251,6 +1265,10 @@ class MarketStall implements Game {
         this.busy = false;
       }
       return;
+    }
+    if (this.plan.mode === 'odd' && !usesFewestCoins(want, this.plan.coins, coins)) {
+      const best = fewest(want, this.plan.coins);
+      await this.ctx.say('shop.odd.fewer', { n: want, coins: best.join(' plus ') });
     }
     await this.slideOver();
     if (this.plan.mode === 'ways' && !this.firstWay) {
@@ -1341,6 +1359,7 @@ class MarketStall implements Game {
       | 'shop.oneprice'
       | 'shop.values'
       | 'shop.values.ten'
+      | 'shop.odd.values'
       | 'shop.one.more'
       | 'shop.one.less'
       | 'shop.big',
@@ -1376,6 +1395,8 @@ class MarketStall implements Game {
       });
       if (up)
         void this.ctx.say('shop.hint.countup', { n: `${this.order.prices[0]}… ${up.stops.join(', ')}` });
+      else if (this.plan.mode === 'odd')
+        void this.ctx.say('shop.odd.fewer', { n: want, coins: idea.join(' plus ') });
       else void this.ctx.say('shop.hint');
     }
     this.busy = false;
@@ -1632,7 +1653,7 @@ export const marketStall: GameModule = {
   region: 'cozy-village',
   challenge: 'numbers',
   skills: ['counting', 'money', 'adding', 'counting-on'],
-  bands: ['preschool', 'prek', 'school'],
+  bands: ['preschool', 'prek', 'school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   entryLevels: ENTRY_LEVELS,
   describeLevel: (level) => PLANS[level - 1]?.name,
