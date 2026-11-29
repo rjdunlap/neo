@@ -39,6 +39,16 @@ export function createSuite({
     await page.locator('#p-name').pressSequentially('Cleo');
     assert.equal(await sceneName(), 'ChooserScene', 'typing in the name field does not leave the chooser');
     assert.equal(await page.evaluate(() => kit.store.data.profile.name), 'Cleo');
+    // Words that matter (Letter Trails level 18): kept as the level writes them, and the box shows what was kept.
+    await page.locator('#p-my-words').fill('mum, NANA biscuit; Grandmother mum 7');
+    await page.locator('#p-my-words').blur();
+    assert.deepEqual(await page.evaluate(() => kit.store.data.myWords), [
+      'Mum',
+      'Nana',
+      'Biscuit',
+      'Grandmot',
+    ]);
+    assert.equal(await page.locator('#p-my-words').inputValue(), 'Mum, Nana, Biscuit, Grandmot');
     await page.keyboard.press('Escape');
     await scene('ChooserScene');
     assert.equal(await page.locator('.parent').count(), 0, 'Esc closes the page');
