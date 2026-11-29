@@ -2613,8 +2613,15 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       for (const level of process.env.CLOCK_LEVELS
         ? process.env.CLOCK_LEVELS.split(',').map(Number)
         : Array.from({ length: 12 - fromLevel }, (_, i) => i + fromLevel)) {
-        await launch('clock-tower', level);
+        // CLOCK_BAND=preschool plays level 1 at preschool: the little model clock shows each target hour from the start.
+        await launch('clock-tower', level, 'Mia', process.env.CLOCK_BAND);
         const mode = await page.evaluate(() => neo.scene.game.plan.mode);
+        const copying = await page.evaluate(() => neo.scene.game.copying);
+        assert.equal(
+          copying,
+          process.env.CLOCK_BAND === 'preschool' && level === 1,
+          'the model only at preschool 1',
+        );
         // U7 R4: a right answer's line (`clock.yay`, `clock.itis`, level 6's example) never holds the tower. Each is
         // stretched to at least 6 s of game time (the chime and sweep run on game time too, so a slow headless frame rate
         // cannot blur them), and the next task must open before the line ends; its instruction is still said (at the
@@ -2903,6 +2910,25 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
             }
             await tap('neo.scene.game.choices.find((c) => neo.scene.game.isRight(c.id)).node');
             continue;
+          }
+          if (copying) {
+            const model = await page.evaluate(() => {
+              const g = neo.scene.game;
+              return {
+                on: g.model.visible,
+                faces: g.modelFace.children.length,
+                asked: neo.scene.instruction?.id,
+              };
+            });
+            assert.deepEqual(model, { on: true, faces: 1, asked: 'clock.copy' }, 'the model shows this task');
+            if (n === 0) {
+              assert.deepEqual(await counts(), [0, 0], 'the model is not counted as help');
+              await page.setViewportSize({ width: 768, height: 1024 });
+              await page.waitForTimeout(200);
+              await screenshot('clock-tower-1-preschool-model-portrait');
+              await page.setViewportSize({ width: 1024, height: 768 });
+              await page.waitForTimeout(200);
+            }
           }
           if (n === 0) {
             await ring();

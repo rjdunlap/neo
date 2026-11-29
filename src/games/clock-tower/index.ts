@@ -36,6 +36,7 @@ import {
   MAX_HOURS,
   minuteChoices,
   planFor,
+  copiesModel,
   requestFor,
   spoken,
   timeOf,
@@ -147,6 +148,10 @@ class ClockTower implements Game {
   readonly bell: RoundButton;
   readonly choices: { id: string; node: Container; replay: Container; card: Container }[] = [];
   private readonly appointmentHeading = label("A friend's pretend plan", 28, ink);
+  /** Preschool at level 1: a small clock showing the hour to copy, there from the start (`copiesModel`). */
+  private readonly copying: boolean;
+  private readonly model = new Container();
+  private readonly modelFace = new Container();
   /** Level 11: the free-time sign, the time strip and the three start cards; she chooses a start, then sets it. */
   private readonly visitSign = new Container();
   private readonly visitTimes = label('', 34, ink);
@@ -192,6 +197,7 @@ class ClockTower implements Game {
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
     this.plan = planFor(ctx.level);
+    this.copying = copiesModel(ctx.band, ctx.level);
     this.tasks = makeTasks(this.plan, ctx.rng);
     this.backdrop = new Backdrop(
       {
@@ -284,6 +290,17 @@ class ClockTower implements Game {
     this.oldTime.position.set(-65, 55);
     this.newTime.position.set(65, 55);
     this.comparison.addChild(before, after, this.oldClock, this.newClock, this.oldTime, this.newTime);
+    // The model sits where the comparison does on the later levels; it takes no touch.
+    this.model.eventMode = 'none';
+    this.model.visible = this.copying;
+    const copy = label('Copy this clock', 22, ink);
+    copy.y = -58;
+    this.modelFace.y = 14;
+    this.model.addChild(
+      new Graphics().roundRect(-125, -80, 250, 160, 20).fill(cream).stroke({ width: 3, color: wood.line }),
+      copy,
+      this.modelFace,
+    );
     this.bell = new RoundButton(this.bellArt(), swatch.white, 60, () => void this.check());
     this.bell.visible = this.plan.mode !== 'read';
     this.minusButton = new RoundButton(stepArt(false), swatch.white, 55, () => this.step(-1));
@@ -300,6 +317,7 @@ class ClockTower implements Game {
       this.handKey,
       this.appointmentHeading,
       this.comparison,
+      this.model,
       this.interval,
       this.visitSign,
       this.strip,
@@ -596,6 +614,7 @@ class ClockTower implements Game {
     this.request.position.set(l.request.x, l.request.y);
     this.handKey.position.set(l.handKey.x, l.handKey.y);
     this.comparison.position.set(l.comparison.x, l.comparison.y);
+    this.model.position.set(l.comparison.x, l.comparison.y);
     this.appointmentHeading.position.set(l.heading.x, l.heading.y);
     this.choices.forEach((c, i) => c.card.position.set(l.cards[i].x, l.cards[i].y));
     this.starts.forEach((c, i) => c.card.position.set(l.cards[i].x, l.cards[i].y));
@@ -876,6 +895,10 @@ class ClockTower implements Game {
       // Start somewhere else, with the long hand at 12.
       this.hour = (hourOf(t.time) + 4) % 12 || 12;
       this.minute = 0;
+      if (this.copying) {
+        this.modelFace.removeChildren().forEach((n) => n.destroy({ children: true }));
+        this.modelFace.addChild(miniClock(hourOf(t.time), 0, 50));
+      }
     }
     this.busy = false;
     const request = requestFor(this.plan.mode, t);
@@ -919,6 +942,7 @@ class ClockTower implements Game {
       return this.ctx.instruct('clock.how-long', { from: spoken(t.from!), time: spoken(t.time) });
     if (hasFrom(this.plan.mode))
       return this.ctx.instruct(`clock.${this.plan.mode}`, { time: spoken(t.from!) });
+    if (this.copying) return this.ctx.instruct('clock.copy', { time: spoken(t.time) });
     return this.ctx.instruct(this.plan.mode === 'hour' ? 'clock.hour' : 'clock.set', {
       time: spoken(t.time),
     });
@@ -1021,7 +1045,10 @@ class ClockTower implements Game {
         time: e.toSpeech,
       });
     }
-    await this.wrong('clock.shows', { now: spoken(this.shown), time: spoken(this.task.time) });
+    await this.wrong(this.copying ? 'clock.copy.wrong' : 'clock.shows', {
+      now: spoken(this.shown),
+      time: spoken(this.task.time),
+    });
   }
 
   private async wrong(
@@ -1036,7 +1063,8 @@ class ClockTower implements Game {
       | 'clock.visit.early'
       | 'clock.visit.late'
       | 'clock.visit.set.wrong'
-      | 'clock.shows',
+      | 'clock.shows'
+      | 'clock.copy.wrong',
     vars: Record<string, string>,
   ) {
     this.busy = true;
@@ -1388,7 +1416,7 @@ export const clockTower: GameModule = {
   region: 'cozy-village',
   challenge: 'numbers',
   skills: ['telling-time', 'daily-routines', 'number-sense'],
-  bands: ['prek', 'school'],
+  bands: ['preschool', 'prek', 'school'],
   // Level 3 is where the long hand leaves 12: the pet shows half past (docs/definitions/pet-lessons.md).
   lessons: [3],
   levels: (band) => rangeFor(LEVELS, band),
