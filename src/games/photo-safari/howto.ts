@@ -72,7 +72,27 @@ export const HOW_TO: GameHowTo = {
       to: 15,
       text: 'Ask the question that sends the most away: a doing word splits six friends three and three, a place only two and four. Tapping a friend among three or more is a guess.',
     },
+    {
+      from: 16,
+      to: 16,
+      text: 'The longbell has new seed pods: did the bee or the butterfly bring its pollen? Can we tell yet? Tap the magnifier if the photos fit both.',
+    },
+    {
+      from: 16,
+      to: 16,
+      text: 'Find the photo that tells them apart: tap a ringed flower or friend for a close-up, then tap who it was.',
+    },
   ],
-  finish: 'The round ends when the photos asked for are taken.',
-  note: 'Each action she successfully photographs is added to her discovery journal in the treehouse.',
+  finish: [
+    { from: 16, to: 16, text: 'The round ends when she taps the friend the photos show brought the pollen.' },
+    { text: 'The round ends when the photos asked for are taken.' },
+  ],
+  note: [
+    {
+      from: 16,
+      to: 16,
+      text: "Can't tell is a good answer: an idea can fit the photos without being shown by them. Checking an idea while both still fit is free; only claiming against a deciding photo counts as a miss. These photos file nothing in the journal.",
+    },
+    { text: 'Each action she successfully photographs is added to her discovery journal in the treehouse.' },
+  ],
 };

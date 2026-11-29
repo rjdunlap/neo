@@ -1935,6 +1935,67 @@ export function createSuite({ page, context, log, ready, scene, tap, screenshot,
       await launch('photo-safari', level);
       await page.waitForTimeout(600);
       const mode = await page.evaluate(() => neo.scene.game.plan.mode);
+      if (mode === 'field') {
+        // Field notes (16): a free idea first, Can't tell, a photo that does not decide, Can't tell again, the deciding
+        // photo, the bee as the one miss, a requested hint, then the butterfly card.
+        const step = (js) =>
+          page.evaluate(async (js) => {
+            const g = neo.scene.game;
+            await kit.until(() => !g.busy, 30000);
+            const card = (c) => g.cards.find((k) => k.claim === c);
+            const spot = (s) => {
+              const p = g.meadow.toGlobal(g.at.spots[s]);
+              kit.tap(p.x, p.y);
+            };
+            const out = new Function('g', 'card', 'spot', 'kit', js)(g, card, spot, kit);
+            await kit.sleep(300);
+            return out ?? [g.play.step, g.play.photos.length, g.play.misses, g.play.hints];
+          }, js);
+        assert.deepEqual(
+          await step(`spot('bee')`),
+          ['first', 2, 0, 0],
+          'safari 16 spots wait for the first answer',
+        );
+        assert.deepEqual(await step(`kit.tapOn(card('bee'))`), ['first', 2, 0, 0], 'safari 16 free idea');
+        assert.deepEqual(
+          await step(`kit.tapOn(card('cant-tell'))`),
+          ['hunt', 2, 0, 0],
+          "safari 16 can't tell",
+        );
+        assert.deepEqual(await step(`spot('sunplate')`), ['hunt', 3, 0, 0], 'safari 16 sunplate photo');
+        await page.waitForTimeout(700);
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.waitForTimeout(600);
+        await screenshot(`photo-safari-${level}-portrait`);
+        await page.setViewportSize({ width: 1024, height: 768 });
+        await page.waitForTimeout(500);
+        assert.deepEqual(
+          await step(`kit.tapOn(card('cant-tell'))`),
+          ['hunt', 3, 0, 0],
+          'safari 16 still free',
+        );
+        assert.deepEqual(await step(`spot('bee')`), ['hunt', 4, 0, 0], 'safari 16 deciding photo');
+        assert.deepEqual(await step(`kit.tapOn(card('bee'))`), ['hunt', 4, 1, 0], 'safari 16 miss');
+        assert.deepEqual(
+          await step(
+            `g.askForHint(); return [g.play.glow?.claim, card('butterfly').glow.visible, g.play.hints]`,
+          ),
+          ['butterfly', true, 1],
+          'safari 16 hint',
+        );
+        await screenshot(`photo-safari-${level}`);
+        await step(`kit.tapOn(card('butterfly'))`);
+        await finished('photo-safari');
+        const r = await page.evaluate(() => {
+          const r = kit.store.stats('photo-safari').history.at(-1);
+          return [r.misses, r.hints];
+        });
+        assert.deepEqual(r, [1, 1], 'safari 16 score');
+        log(
+          "Photo Safari 16 (field): free idea, Can't tell, photos, a miss, a hint, the butterfly, saved score passed",
+        );
+        continue;
+      }
       if (mode === 'tell') {
         await page.setViewportSize({ width: 768, height: 1024 });
         await page.waitForTimeout(400);

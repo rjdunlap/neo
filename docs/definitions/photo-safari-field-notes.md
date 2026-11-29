@@ -1,6 +1,6 @@
 # Photo Safari level 16: Field notes (definition)
 
-**Status:** defined 2026-11-29, docs only; not built. The build is one new-interaction slice (below).
+**Status:** defined 2026-11-29; **built 2026-11-29** ([PR #2480](https://github.com/rjdunlap/neo/pull/2480)): rules in `logic.ts` (`field.test.ts`), the scene in `field.ts`, the layout in `layout.ts`. Two departures: the ground line is the plain `min(0.78h, h − 200)` (the tray is one row at every view, so the Mystery lift is not used), and the upright plant and visitor heights follow the view rather than fixed y values, so the 768 × 1,206 captioned view fits. The level's co-play and off-screen lines are not shown separately (the game's lines are global).
 
 *Game `photo-safari` · school only · defined as slice 3 of the [life-science study](../deep-dives/subjects/life-science.md#build-slices-in-order) ("one Photo Safari evidence case") and F6 of the [ecosystems study](../deep-dives/subjects/ecosystems.md#build-slices-in-order) (*Meadow Mysteries* inside Photo Safari's Field Notes Detective), which are the same packet. The study's [Field Notes Detective row](../deep-dives/subjects/life-science.md#candidates-and-recommended-order) and the [Photo Safari dive](../deep-dives/photo-safari.md#build-slices-in-order) keep it inside this game while its action is taking evidence photos. Decisions below follow the delegation of 2026-10-23 (the study's decided paragraph); none waits on the developer.*
 
@@ -124,7 +124,7 @@ New lines in `src/games/photo-safari/voice.ts` under **`fieldnotes.*`**, a prefi
 
 | ID | Line |
 | --- | --- |
-| `fieldnotes.ask` | Look! The longbell made seed pods. Longbell pollen helped. Only one friend went into a longbell today, and in this meadow pollen stays on a friend all day. Was it the bee or the butterfly? |
+| `fieldnotes.ask` | The longbell made seed pods: its pollen helped! Only one friend went into a longbell today, and pollen stays on a friend all day. Was it the bee or the butterfly? (shortened at build to fit the 180-character caption limit) |
 | `fieldnotes.given` | The bee visits the sunplate. The butterfly visits the sunplate too. |
 | `fieldnotes.tell` | Can we tell yet? |
 | `fieldnotes.first` | First: can we tell yet? |
