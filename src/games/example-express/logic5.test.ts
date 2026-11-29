@@ -27,7 +27,8 @@ import {
 /** Run a whole Test or Check, showing each parcel as the screen does. */
 function run(r: Round, kind: 'test' | 'check', id?: number) {
   const traces = r.begin(kind, id)!;
-  for (const t of traces) r.shown(t.id);
+  // As on screen, a Check with no routes shows only its first parcel.
+  for (const t of kind === 'check' && traces[0].actual === null ? traces.slice(0, 1) : traces) r.shown(t.id);
   return { traces, result: r.complete()! };
 }
 const add = (r: Round, id: number, dock: Dock) => r.edit({ slot: 2, example: { id, dock } });
@@ -229,6 +230,9 @@ describe('Example Express level 5, Sorter Inspector', () => {
     expect(traces.every((t) => t.actual === null)).toBe(true);
     expect(result).toMatchObject({ ok: false, first: null });
     expect(r.misses).toBe(1);
+    // The screen shows only the waiting example's line, so the tray stays fresh for the next Check.
+    r.edit({ slot: 2, example: { id: 3, dock: 'house' } });
+    expect(run(r, 'check').result).toMatchObject({ ok: true, fresh: 5 });
   });
 
   it('ladders school 1, 2, 3, 5 and grown-up 4–5; a saved school 4 lands on 3', () => {

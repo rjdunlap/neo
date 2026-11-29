@@ -484,7 +484,8 @@ export class Round {
         return { kind: run.kind, ok: false, first: null, opened, telling: telling5(id) };
       }
       const fresh = run.fresh ?? 0;
-      for (const id of [...run.ids, ...run.board.filter((e) => e).map((e) => e!.id)]) this.practice.add(id);
+      // Parcels became practice as the screen showed them (`shown`); a Check stopped by a waiting dock shows none.
+      for (const e of run.board) if (e) this.practice.add(e.id);
       const ok = accepted(5, run.board),
         r = fit(run.board),
         incomplete = run.board[2]?.dock === null || r === null,

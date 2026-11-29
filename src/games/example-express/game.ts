@@ -20,6 +20,7 @@ import {
   tray,
   shelfIds,
   CARDS5,
+  tiedRules,
   telling5,
   type Glow5,
   type Dock,
@@ -1428,7 +1429,9 @@ export class ExampleExpress implements Game {
               : `${run.index + 1}/8 ${trace.fresh ? 'fresh' : 'practice'}: Sorter → ${trace.actual} • Request → ${trace.required}`
           : this.reaction
             ? `Sorter → ${this.reaction.actual} • Request → ${this.reaction.required}`
-            : 'Two rules tie: the depot uses the first in its list, color',
+            : CARDS5.every((c) => tiedRules(this.round.board).includes(c))
+              ? 'Two rules tie: the depot uses the first in its list, color'
+              : `The ${RULES[r ?? 0][1]} rule fits more examples: the depot uses it`,
         21,
       );
       status.position.set(l.request.x, l.cards5[0].y + 80);
@@ -1496,14 +1499,14 @@ export class ExampleExpress implements Game {
         });
       else if (!run)
         this.round.tested.forEach((t, i) => {
-          const x = l.parcel5.x + (i - (this.round.tested.length - 1) / 2) * 64,
-            y = l.docks5[0].y + 75,
-            p = parcelArt(t.id, 10);
-          p.position.set(x - 14, y);
+          const x = l.parcel5.x + (i - (this.round.tested.length - 1) / 2) * 76,
+            y = l.docks5[0].y + 72,
+            p = parcelArt(t.id, 13);
+          p.position.set(x - 20, y);
           this.pictures.addChild(p);
           t.routes.forEach((dock, j) => {
-            const d = dockArt(dock, 8);
-            d.position.set(x + 6 + j * 16, y);
+            const d = dockArt(dock, 10);
+            d.position.set(x + 6 + j * 20, y);
             this.pictures.addChild(d);
           });
         });
