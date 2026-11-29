@@ -17,6 +17,7 @@ import {
   lanternArt,
   lanternMini,
   socketArt,
+  switchGlyph,
   WIRE,
   WIRE_LIT,
 } from './art';
@@ -638,18 +639,6 @@ export function faultLine(f: WsFault, row: number): LineId {
   if (f.kind === 'always-on') return 'circuitws.always-on';
   const ab = row === 1 ? 'a' : 'b';
   return `circuitws.${f.kind === 'missing' ? 'missing' : f.kind === 'series' ? 'series' : 'gap'}-${ab}`;
-}
-
-/** Two clips and a lever: flat across them when closed, tilted up and away when open. */
-function switchGlyph(g: Graphics, x: number, y: number, closed: boolean, len: number, color: number) {
-  const a = { x: x - len / 2, y },
-    tilt = closed ? 0 : 0.6;
-  const end = { x: a.x + Math.cos(tilt) * len, y: a.y - Math.sin(tilt) * len };
-  g.moveTo(a.x, a.y)
-    .lineTo(end.x, end.y)
-    .stroke({ width: Math.max(6, len / 6), color, cap: 'round' });
-  g.circle(a.x, a.y, len / 8).fill(WIRE);
-  g.circle(x + len / 2, y, len / 8).fill(WIRE);
 }
 
 function dashedBox(g: Graphics, c: Pt) {

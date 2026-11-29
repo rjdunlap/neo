@@ -12,6 +12,7 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await page.evaluate(() => {
       kit.store.data.settings.howToCards = false;
     });
+    if (process.env.CIRCUIT_LEVELS === '4') return contrastPlay(score, settle);
     // CIRCUIT_LEVELS=5 plays only the lantern workshop.
     if (process.env.CIRCUIT_LEVELS === '5') return workshopPlay(score, settle);
 
@@ -98,6 +99,96 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       'Circuit Garden 1 and 2: level 1 early tick free, drag lights, put back, Undo, Done 0/0; Show me twice 0/1; level 2 portrait switch shows both, Show me only points, Done 0/0; Show me then Done 0/1; passed',
     );
     await workshopPlay(score, settle);
+  }
+
+  async function contrastPlay(score, settle) {
+    await page.setViewportSize({ width: 390, height: 625 });
+    await launch('circuit-garden', 4, 'Mia', 'grownup');
+    const tap = async (control, index = 0) => {
+      const p = await page.evaluate(
+        ({ control, index }) => {
+          const game = neo.scene.game;
+          const target =
+            control === 'board'
+              ? game.boards[index].tile.node
+              : control === 'toggle'
+                ? game.toggles[index].node
+                : control === 'row'
+                  ? game.rowNodes[index].node
+                  : game[control];
+          const at = target.getGlobalPosition();
+          const canvas = document.querySelector('canvas').getBoundingClientRect();
+          return { x: canvas.left + at.x, y: canvas.top + at.y };
+        },
+        { control, index },
+      );
+      await page.touchscreen.tap(p.x, p.y);
+      await settle();
+    };
+    const read = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        return {
+          row: g.row,
+          seen: [...g.seen],
+          lights: g.boards.map((b) => b.bright.visible),
+          misses: g.misses,
+          hints: g.tally.count,
+          selected: g.selected,
+          checked: g.checked,
+          glow: g.glowBoard,
+        };
+      });
+    const { right, parallel, stickers } = await page.evaluate(() => {
+      const { round } = neo.scene.game;
+      return {
+        right: round.boards.indexOf(round.brief === 'either' ? 'parallel' : 'series'),
+        parallel: round.boards.indexOf('parallel'),
+        stickers: kit.store.data.stickers.length,
+      };
+    });
+    const wrong = 1 - right;
+    const oneLit = [parallel === 0, parallel === 1];
+    assert.deepEqual((await read()).lights, [false, false]);
+    await tap('doneButton');
+    await tap('board', wrong);
+    await tap('checkButton');
+    assert.equal((await read()).misses, 0, 'an early Check with no distinguishing test is free');
+    await tap('helpButton');
+    assert.deepEqual((await read()).lights, oneLit, 'Help shows the difference with only A closed');
+    await tap('toggle', 1);
+    assert.deepEqual((await read()).lights, [true, true], 'with both closed both boards light');
+    await tap('toggle', 0);
+    assert.deepEqual((await read()).lights, oneLit, 'with only B closed the same board lights');
+    await tap('row', 0);
+    assert.deepEqual((await read()).seen, [true, true, true, true]);
+    assert.deepEqual((await read()).lights, [false, false], 'an evidence card replays its switch state');
+    await tap('checkButton');
+    assert.equal((await read()).row, 1, 'wrong Check sets both boards to the counterexample');
+    await settle(); // RoundButton suppresses an immediate repeat press.
+    await tap('checkButton');
+    assert.equal((await read()).glow, right, 'two misses glow the matching board');
+    await tap('helpButton');
+    assert.equal((await read()).hints, 2, 'repeating the board hint adds nothing');
+    await screenshot('circuit-garden-4-portrait');
+
+    await page.setViewportSize({ width: 625, height: 390 });
+    await settle();
+    assert.equal((await read()).glow, right, 'the hint survives rotation');
+    await tap('board', right);
+    await tap('checkButton');
+    assert.equal((await read()).checked, true);
+    await tap('board', wrong);
+    assert.equal((await read()).checked, false, 'changing the board requires another Check');
+    await tap('board', right);
+    await tap('checkButton');
+    await tap('doneButton');
+    await finished('circuit-garden');
+    assert.deepEqual(await score(), [2, 2]);
+    assert.equal(await page.evaluate(() => kit.store.data.stickers.length), stickers + 1);
+    log(
+      'Circuit Garden 4: synchronized switches, all four tests, free early Check, counterexample and hint, revision after rotation and one sticker',
+    );
   }
 
   /** Level 5, Build for either friend, held upright: series and always-on wrong Checks, the glow, Help, a valid build. */

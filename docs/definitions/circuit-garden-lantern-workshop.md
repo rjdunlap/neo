@@ -1,8 +1,8 @@
 # Circuit Garden 4–6: lantern workshop (definition)
 
-*Defined 2026-11-29 (`agy/docs-circuit-garden-workshop`, PR #2471) as slice **E4** of the [energy-and-waves study](../deep-dives/subjects/energy-waves.md#build-slices-in-order), extending [Circuit Garden 1–3](circuit-garden.md) (`circuit-garden` in Tinker Lab). **Docs only:** no code, voice lines or levels added yet.*
+**Built:** levels 4 and 5 (see [game page](../games/circuit-garden.md)). To build level 6, read [Find a useful test](#level-6-find-a-useful-test).
 
-*Build slices: **E5a** (level 5, Build for either friend) first (**built 2026-11-29**, [game page](../games/circuit-garden.md)), then **E5b** (level 4, Two ways to switch) and **E5c** (level 6, Find a useful test*), keeping stable level IDs 1–6 without renumbering.*
+The [energy-and-waves study](../deep-dives/subjects/energy-waves.md#build-slices-in-order) defined this workshop as E4 on 2026-11-29 (PR #2471), extending [Circuit Garden 1–3](circuit-garden.md) in Tinker Lab.
 
 ## Experience, scope and bands
 
@@ -13,7 +13,7 @@ Circuit Garden stays one game (`circuit-garden`) in Tinker Lab (`region: 'tinker
 - **Level 5 (*Build for either friend*, `school` and `grownup`)**: place switches `A`, `B` and two plain connectors on a four-slot supply board so both switches open keep the lantern off, while `A` alone closed, `B` alone closed, or both closed light it.
 - **Level 6 (*Find a useful test*, `grownup` only)**: given two disclosed candidate boards (series vs. parallel) and a covered box with switches `A` and `B`, run tests to tell which circuit is inside without contradicting recorded evidence.
 
-**Build-order range rule (`BandLevels`):** preserve stable level IDs matching the study ladder (4 = contrast, 5 = build workshop, 6 = mystery box). When **E5a** (level 5) ships first, `planFor(level)` looks up by `p.level` (`PLANS.find((p) => p.level === level) ?? PLANS[0]`), `school` sets `{ min: 1, max: 5, order: [1, 2, 3, 5] }`, and `grownup` sets `{ min: 5, max: 5 }`. When **E5b** (level 4) lands, `school` becomes `{ min: 1, max: 5 }` (dropping `order`) and `grownup` becomes `{ min: 4, max: 5 }`. When **E5c** (level 6) lands, `school` stays `{ min: 1, max: 5 }` and `grownup` becomes `{ min: 4, max: 6 }`. Tinker Lab capacity already accommodates `circuit-garden`; adding `grownup` matches `wave-ribbon`, `measuring-post` and `example-express` without moving lands or introducing a new band.
+**Level ranges (`BandLevels`).** Level 5 (E5a) shipped first with school order `[1, 2, 3, 5]` and grown-up level 5. With level 4 (E5b), school plays 1–5 and grown-ups play 4–5. When level 6 (E5c) lands, school stays 1–5 and grown-ups play 4–6. The level IDs stay the same. Tinker Lab already has room for Circuit Garden in these bands.
 
 **Model boundaries (inherited from [E1](circuit-garden.md#terminal-graph-and-admissible-boards)):** Boolean terminal-graph connectivity only—one ideal source (`P`, `N`), one nonpolar lamp (`L`–`R`), fixed return wire `R`–`N`, and authored supply-side socket slots between `P` and `L`. No brightness comparison, numerical voltage/current, shorts, battery depletion or practical household-wiring cards (real electrical cards retain their named-reviewer rule). Series/parallel switch behavior here makes no claim about two-lamp brightness or load sharing.
 
@@ -38,12 +38,12 @@ A fixed return edge `['R', 'N']` is always present. The truth-table evaluation o
 
 ### Level 4: Two ways to switch
 
-Two prebuilt boards are shown (`board0`, `board1`, seeded order `seriesFirst: boolean`):
+Two prebuilt boards are shown in seeded order:
 
 - **Series board:** `A` in `['P', 'T']`, `B` in `['T', 'L']`, `['R', 'N']` fixed (bottom branch absent). Conducts iff `A && B` (`[off, off, off, on]`).
 - **Parallel board:** `A` in `['P', 'T']`, `W1` in `['T', 'L']`, `B` in `['P', 'B']`, `W2` in `['B', 'L']`, `['R', 'N']` fixed (split at `P`, rejoin at `L` visibly marked with junction dots). Conducts iff `A || B` (`[off, on, on, on]`).
 
-Synchronized switches `A` and `B` toggle on both boards together so each `(A, B)` tap updates both lamps and marks that row in `seenStates: [boolean, boolean, boolean, boolean]`. Brief is seeded (`target: 'either' | 'both'`, defaulting `'either'` on the first round or seeded 50/50): *"Which lantern lights when either A or B is closed?"* (or *"only when both A and B are closed?"*).
+Synchronized switches `A` and `B` toggle on both boards together. Each switch state updates both lamps and records the results on its replay card. Either brief can be drawn on any round: *“Which lantern lights when either switch is closed on its own?”* or *“Which lantern lights only when both switches are closed?”*
 
 ### Level 5: Build for either friend
 
@@ -75,11 +75,11 @@ Free exploration never counts as a miss at any level: placing, moving or removin
 
 | Level | Check before evidence | Wrong Check (1 miss) | Automatic glow (`GLOW_AFTER = 2`) | Help (`Show me`, counted once per `HelpId` in `HelpTally`) |
 | --- | --- | --- | --- | --- |
-| **4** | If neither `(true, false)` nor `(false, true)` was seen: gentle nudge (*"Try closing just one switch to see how the two boards differ."*), 0 misses | Wrong board selected: boing, switches both boards to a distinguishing `(A, B)` state, highlights the mismatching board and explains locally | Glows the matching board | If no distinguishing state seen: sets `(true, false)` (`'see-diff'`); else glows the matching board (`'pick-board'`) |
+| **4** | If neither `(true, false)` nor `(false, true)` was seen: gentle nudge (*"Try closing just one switch to see how the two boards differ."*), 0 misses | Wrong board selected: boing, switches both boards to the `(true, false)` state, highlights the mismatching board and explains locally | Glows the matching board | If no distinguishing state seen: sets `(true, false)` (`'see-diff'`); else glows the matching board (`'pick-board'`) |
 | **5** | — | Evaluates all 4 rows in `STATES` order; switches the board to the first failing `(A, B)`, highlights that row, pulses the break (or always-on wire branch) and speaks the exact local reason | Computes `nextWorkshopEdit(placement)` toward a closest valid parallel routing and glows that piece/slot | Performs/glows one `nextWorkshopEdit(placement)` step (`'edit-1'`, `'edit-2'`, … without wiping valid pieces); if all 4 rows pass, points at Check or Done (`null`) |
 | **6** | If no candidate chosen or `consistentCandidates.length === 2`: gentle nudge (*"Both circuits match your tests so far. Test one switch closed and one open."*), 0 misses | Chosen candidate contradicts `observations`: boing, highlights the contradicting row in the evidence log and explains why | Glows the surviving candidate | If `!isDistinguished`: sets `(true, false)` and glows Test (`'run-diff'`); else glows surviving candidate (`'pick-candidate'`) |
 
-`Done` unlocks only after a passing Check (cleared by any edit at levels 4–6, as at level 3). Completion calls `ctx.finish({ misses, hints })` for one sticker with or without help.
+`Done` unlocks after a passing Check. Changing the board choice at level 4, editing the circuit at level 5 or changing the candidate at level 6 calls for another Check. A preview leaves a passing Check in place. Completion calls `ctx.finish({ misses, hints })` for one sticker with or without help.
 
 ## Layout and non-color cues (`layout.ts`)
 
@@ -112,6 +112,6 @@ Extend `src/games/circuit-garden/layout.ts` with pure layout functions (`worksho
 
 **Build slices (follow `circuit-garden` new-interaction tier each):**
 
-1. **E5a — Level 5 (*Build for either friend*):** supply-side 2×2 board, `PLANS.find`, `order: [1, 2, 3, 5]` for `school`, `grownup` `5–5`, `nextWorkshopEdit`, `upright.test.ts` and filtered scripted play (one series wrong Check, one always-on wrong Check, two-miss glow, Help, valid solve) + `fingerdemo` at 5.
-2. **E5b — Level 4 (*Two ways to switch*):** prebuilt contrast boards (`series` vs. `parallel`), `school` `1–5` (dropping `order`), `grownup` `4–5`, filtered scripted play + `fingerdemo` at 4.
+1. **E5a — Level 5 (*Build for either friend*, built):** supply-side 2×2 board, `order: [1, 2, 3, 5]` for `school`, `grownup` `5–5`, `nextWorkshopEdit`, `upright.test.ts` and filtered scripted play (one series wrong Check, one always-on wrong Check, two-miss glow, Help, valid solve) + `fingerdemo` at 5.
+2. **E5b — Level 4 (*Two ways to switch*, built):** prebuilt contrast boards (`series` vs. `parallel`), `school` `1–5` (dropping `order`), `grownup` `4–5`, filtered scripted play + `fingerdemo` at 4.
 3. **E5c — Level 6 (*Find a useful test*):** covered-box mystery for `grownup` `4–6`, uninformative test + contradiction Check + distinguishing Help, filtered scripted play + `fingerdemo` at 6.

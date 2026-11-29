@@ -204,12 +204,13 @@ describe('level 5: moving pieces', () => {
 });
 
 describe('level 5 on the ladder', () => {
-  it('school plays 1, 2, 3, 5; grown-ups play 5; pre-K is unchanged', () => {
-    expect(levelsInOrder(rangeFor(LEVELS, 'school'))).toEqual([1, 2, 3, 5]);
-    expect(levelsInOrder(rangeFor(LEVELS, 'grownup'))).toEqual([5]);
+  it('school plays 1–5; grown-ups play 4–5; pre-K is unchanged', () => {
+    expect(levelsInOrder(rangeFor(LEVELS, 'school'))).toEqual([1, 2, 3, 4, 5]);
+    expect(levelsInOrder(rangeFor(LEVELS, 'grownup'))).toEqual([4, 5]);
     expect(levelsInOrder(rangeFor(LEVELS, 'prek'))).toEqual([1, 2, 3]);
     expect(circuitGarden.bands).toContain('grownup');
     expect(circuitGarden.describeLevel(5)).toBe(levelName(5));
+    expect(levelName(4)).toMatch(/Two ways to switch/);
     expect(levelName(5)).toMatch(/either friend/);
     expect(levelName(3)).toBe(planFor(3).name);
   });
