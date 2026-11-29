@@ -250,7 +250,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `marketdays` | 2026-11-26 · [Market Days keys (PR #2239)](verification/2026-11-26-market-days-keys-and-history-line.md), 2026-11-26 · [Market Days levels 1-3 (PR #2235)](verification/2026-11-26-market-days-levels-1-3.md) | `FINGER_ONLY=market-days` |
 | `wordglue` | 2026-11-23 · [Word Glue level 9: full of or without](verification/2026-11-23-word-glue-level-9-full-of-or-without.md) | `WORDGLUE_ONLY=ending`, level 9 |
 | `wordsearchtouch` | 2026-11-25 · [Shared sliding-board helper](verification/2026-11-25-shared-sliding-board-helper.md) | Level 8, portrait and landscape |
-| `workshopdetective` | 2026-11-23 · [Workshop Detective level 1](verification/2026-11-23-workshop-detective-level-1.md) | — |
+| `workshopdetective` | 2026-11-29 · [Workshop Detective level 2, three notes](verification/2026-11-29-workshop-detective-level-2-three-notes.md) | `WORKSHOP_LEVELS=2`: level 2 portrait play and `fingerdemo` at level 2; earlier: [level 1](verification/2026-11-23-workshop-detective-level-1.md) |
 | `world` | 2026-11-22 · [Paint Mixer 4: her mixed colours join the pet's palette](verification/2026-11-22-paint-mixer-4-her-mixed-colours-join-the-pet-s-palette.md) | — |
 
 ### Other verification areas
