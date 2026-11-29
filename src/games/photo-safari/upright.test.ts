@@ -2,7 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
-import { groundLine, MAX_TELL_CHIPS, mysteryLayout, tellLayout, tellRowsReserved } from './layout';
+import {
+  fieldLayout,
+  FIELD_CARD,
+  groundLine,
+  MAX_TELL_CHIPS,
+  mysteryLayout,
+  PAGE_H,
+  PAGE_W,
+  SPOT_R,
+  tellLayout,
+  tellRowsReserved,
+} from './layout';
 import { chipsFor, LEVELS, makeScene, mysteryChips, planFor, sightingPositions } from './logic';
 
 /**
@@ -15,6 +26,16 @@ const views = { ...UPRIGHT_VIEWS, short: computeView(375, 601, NO_INSETS, true) 
 describe.each(Object.entries(views))('Photo Safari upright on %s', (_, v) => {
   it.each(Array.from({ length: LEVELS.school!.max }, (_l, i) => i + 1))('level %s', (level) => {
     const plan = planFor(level);
+    if (plan.mode === 'field') {
+      // Field notes: the six notebook pages, the four photo spots and the three claim cards, all at once.
+      const at = fieldLayout(v);
+      const t: Target[] = [
+        ...at.pages.map((p, i) => ({ what: `page ${i}`, ...p, w: PAGE_W, h: PAGE_H })),
+        ...Object.entries(at.spots).map(([k, p]) => ({ what: k, ...p, w: 2 * SPOT_R, h: 2 * SPOT_R })),
+        ...at.cards.map((p, i) => ({ what: `card ${i}`, ...p, w: FIELD_CARD, h: FIELD_CARD })),
+      ];
+      return void expect(uprightProblems(v, t)).toEqual([]);
+    }
     for (let seed = 1; seed <= 12; seed++) {
       const rng = new Rng(seed);
       const kind = plan.mode === 'tell' ? 'tell' : plan.mode === 'mystery' ? 'mystery' : 'plain';
@@ -58,6 +79,24 @@ describe.each(Object.entries(views))('Photo Safari upright on %s', (_, v) => {
       h: 120,
     }));
     expect(uprightProblems(v, t)).toEqual([]);
+  });
+});
+
+describe('Photo Safari field notes, wide', () => {
+  it.each([
+    ['1024 × 768', { w: 1024, h: 768 }],
+    ['1366 × 768', { w: 1366, h: 768 }],
+    ['a phone sideways', computeView(844, 390, NO_INSETS, true)],
+  ])('fits on %s', (_, v) => {
+    const at = fieldLayout(v);
+    const t: Target[] = [
+      ...at.pages.map((p, i) => ({ what: `page ${i}`, ...p, w: PAGE_W, h: PAGE_H })),
+      ...Object.entries(at.spots).map(([k, p]) => ({ what: k, ...p, w: 2 * SPOT_R, h: 2 * SPOT_R })),
+      ...at.cards.map((p, i) => ({ what: `card ${i}`, ...p, w: FIELD_CARD, h: FIELD_CARD })),
+    ];
+    expect(uprightProblems(v, t)).toEqual([]);
+    const spots = Object.values(at.spots);
+    for (const a of spots) for (const b of spots) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(160);
   });
 });
 

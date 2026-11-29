@@ -93,3 +93,76 @@ export function groundLine(
   const lift = kind === 'tell' ? tellRowsReserved(v) * ROW_PITCH : mysteryTwoRows(v, best) ? ROW_PITCH : 0;
   return Math.min(v.h * 0.78, v.h - 200) - lift;
 }
+
+/* Field notes (level 16): the notebook strip, two plants, two visitors and three claim cards. */
+
+/** A notebook page (a polaroid) and the gap between pages. */
+export const PAGE_W = 120;
+export const PAGE_H = 140;
+export const PAGE_PITCH = 132;
+/** Pages start right of the Home and help column. */
+export const PAGE_LEFT = 170;
+/** A photo spot's forgiving circle, and the claim cards (150 square, 170 apart). */
+export const SPOT_R = 80;
+export const FIELD_CARD = 150;
+export const FIELD_CARD_PITCH = 170;
+
+export type FieldSpot = 'sunplate' | 'pods' | 'bee' | 'butterfly';
+
+export interface FieldLayout {
+  upright: boolean;
+  ground: number;
+  /** Page centres for the most pages a round can hold (the two given and four close-ups). */
+  pages: Point[];
+  /** Where each subject stands: the plants' flower heads (the longbell's pods hang there) and the visitors' bodies. */
+  spots: Record<FieldSpot, Point>;
+  /** The cards left to right: bee, butterfly, Can't tell. */
+  cards: Point[];
+}
+
+export const MAX_PAGES = 6;
+
+/** Field notes' screen, from the view alone: one notebook row when wide, three pages to a row upright. */
+export function fieldLayout(v: Pick<View, 'w' | 'h'>): FieldLayout {
+  const upright = v.h > v.w;
+  const ground = Math.min(v.h * 0.78, v.h - 200);
+  const perRow = upright ? 3 : MAX_PAGES;
+  const pages = Array.from({ length: MAX_PAGES }, (_, i) => ({
+    x: PAGE_LEFT + PAGE_W / 2 + (i % perRow) * PAGE_PITCH,
+    y: (upright ? 220 : 90) + Math.floor(i / perRow) * (PAGE_H + 12),
+  }));
+  const notebookFoot = pages[MAX_PAGES - 1].y + PAGE_H / 2;
+  const plantY = ground - 90;
+  // Upright, the visitors fly halfway between the notebook and the flowers; wide, they hover above the flowers.
+  const visitorY = upright ? (notebookFoot + plantY) / 2 : ground - 260;
+  const spots: Record<FieldSpot, Point> = upright
+    ? {
+        sunplate: { x: v.w * 0.27, y: plantY },
+        pods: { x: v.w * 0.73, y: plantY },
+        bee: { x: v.w * 0.3, y: visitorY },
+        butterfly: { x: v.w * 0.7, y: visitorY },
+      }
+    : {
+        sunplate: { x: v.w * 0.25, y: plantY },
+        pods: { x: v.w * 0.75, y: plantY },
+        bee: { x: v.w * 0.42, y: visitorY },
+        butterfly: { x: v.w * 0.58, y: visitorY },
+      };
+  const mid = (GUIDE_X + v.w - 40) / 2;
+  const cards = [-1, 0, 1].map((i) => ({ x: mid + i * FIELD_CARD_PITCH, y: v.h - TRAY_FOOT }));
+  return { upright, ground, pages, spots, cards };
+}
+
+/** The photo spot a touch is on: the nearest centre within its circle, or null. */
+export function fieldSpotAt(at: FieldLayout, p: Point): FieldSpot | null {
+  let best: FieldSpot | null = null;
+  let distance = SPOT_R;
+  for (const [k, c] of Object.entries(at.spots) as [FieldSpot, Point][]) {
+    const d = Math.hypot(c.x - p.x, c.y - p.y);
+    if (d <= distance) {
+      best = k;
+      distance = d;
+    }
+  }
+  return best;
+}
