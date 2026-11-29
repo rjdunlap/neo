@@ -50,7 +50,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Sea Lift
 
-*school* · [Sea Lift](games/sea-lift.md)
+*school–grown-up* · [Sea Lift](games/sea-lift.md)
 
 ### Puddle Lens
 

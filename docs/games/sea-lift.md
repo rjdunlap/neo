@@ -2,13 +2,14 @@
 
 <!-- generated: from src/games/sea-lift; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `sea-lift` · **Land:** Bubble Beach · **Ages:** school · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `sea-lift` · **Land:** Bubble Beach · **Ages:** school–grown-up · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** negative-numbers, number-line, counting-back, ordering, distance, opposites
 
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–5 |
+| grown-up | 6 |
 
 | Level | Plays like |
 | --- | --- |
@@ -17,12 +18,13 @@
 | 3 | Deepest first: order heights across the water |
 | 4 | How far? Count the stops between two friends across the water |
 | 5 | Twin stops: the same distance from the water on the other side |
+| 6 | The ride log: follow legs up and down to where a friend ends, or back to where one got on |
 
 <!-- end generated -->
 
 **Starts as:** tap the stop a friend asks for on a glass lift whose zero is the water line: three up, two below the water; the lift rides there and the friend counts it out
 
-**Grows into:** rides that cross the water, picking up friends deepest or highest first, number cards for how many stops between two friends across the water (the magnitude and both-ends mistakes as distractors), and the twin stop the same distance on the other side (landings zig-zag either side of the shaft at an even pitch, to scale); a wrong stop is a miss with the lift riding there, two misses glow the right stop, and a third sends the lift there by itself
+**Grows into:** rides that cross the water, picking up friends deepest or highest first, number cards for how many stops between two friends across the water (the magnitude and both-ends mistakes as distractors), and the twin stop the same distance on the other side (landings zig-zag either side of the shaft at an even pitch, to scale); a wrong stop is a miss with the lift riding there, two misses glow the right stop, and a third sends the lift there by itself; grown-ups (level 6, [definition](../definitions/sea-lift-6.md)) follow a ride log of legs up and down to where a friend ends, or back to where one got on
 
 ## Design notes
 

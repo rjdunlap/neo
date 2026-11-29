@@ -124,6 +124,7 @@ import {
 } from './sprout-shuffle/layout';
 import { conservatorySetupFor } from './sprout-shuffle/logic';
 import { CELL as meadowCell, meadowLayout, targets as meadowTargets } from './meadow-pens/logic';
+import { shaftLayout as seaShaft } from './sea-lift/logic';
 import { basketLayout as orchardBaskets } from './orchard-rows/logic';
 import {
   BUTTON_H as paintButtonH,
@@ -170,6 +171,10 @@ const side = (r: { w: number; h: number }) => Math.min(r.w, r.h);
 const grown = (levels: Parameters<typeof levelsInOrder>[0]) => levelsInOrder(levels);
 
 const MEASURE: Record<string, () => Size[]> = {
+  'sea-lift': () => {
+    // Level 6: the eleven landings (the request card is a picture; tapping it replays the ask).
+    return [...seaShaft(v)!.landings.values()].map((b): Size => ['landing', side(b)]);
+  },
   'orchard-rows': () => {
     // Level 10: the three baskets, fewer, more and Most ways (the row card is a picture).
     const l = orchardBaskets(v, 10)!;
@@ -658,6 +663,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'drift-cards': { px: 55.9, what: 'drift target' },
   'fruit-sums': { px: 55.9, what: 'fruit' },
   'meadow-pens': { px: 50.8, what: 'square' },
+  'sea-lift': { px: 55.9, what: 'landing' },
   'orchard-rows': { px: 55.9, what: 'basket' },
   'paint-mixer': { px: 55.9, what: 'button' },
   'sprout-shuffle': { px: 65, what: 'close' },
