@@ -143,7 +143,7 @@ Round variety changes request feature, parcel decorations, contrastive evidence 
 
 ## Build slices in order
 
-D1 is defined in the [Example Express 1–3 packet](../../definitions/example-express.md) ([PR #955](https://github.com/rjdunlap/neo/pull/955)); the precise seeds, accepted sets, accounting and initial selected-rule presentation there supersede the proposed ladder above for levels 1–3. D2 school levels 1–2 and D3 level 3 are built in Tinker Lab (D3 2026-11-18).
+D1 is defined in the [Example Express 1–3 packet](../../definitions/example-express.md) ([PR #955](https://github.com/rjdunlap/neo/pull/955)); the precise seeds, accepted sets, accounting and initial selected-rule presentation there supersede the proposed ladder above for levels 1–3. D2 school levels 1–2 and D3 level 3 are built in Tinker Lab (D3 2026-11-18); grown-up level 4 and D5's level 5 *Sorter Inspector* were built 2026-11-29.
 
 Definitions are docs-only, links and diff checks. Builds below are later sessions explicitly selected by the developer, not a dispatch queue.
 
@@ -152,7 +152,7 @@ Definitions are docs-only, links and diff checks. Builds below are later session
 | **D3 — build level 3** | Choose a bounded training set using the same interaction | Typecheck, game rule tests, top-level browser play and fingerdemo; no broad suites |
 | **Grown-up level 4 — A request it cannot learn** | [Defined 2026-11-29](../../definitions/example-express.md#grown-up-level-4-a-request-it-cannot-learn); build the three-lesson comparison for an either/or request with the existing fitter | New interaction tier, filtered phone play and fingerdemo |
 | **D4 — define Sorter Inspector** | [Defined 2026-11-29](../../definitions/example-express.md#level-5-sorter-inspector) as level 5 (top of `school`, second `grownup` level, Tinker Lab): two tied rules, one telling test, one repairing example, practice/fresh Check wording; contradiction and missing-feature rules recorded for later levels | Docs links/diff |
-| **D5 — build one Inspector case** | Build [level 5](../../definitions/example-express.md#level-5-sorter-inspector); later cases use the next free level; label contradiction and missing-sensor interactions separate sessions | New interaction tier, filtered to this mode; preserve existing levels |
+| **D5 — build one Inspector case** | Built 2026-11-29 ([PR #2477](https://github.com/rjdunlap/neo/pull/2477)). Build [level 5](../../definitions/example-express.md#level-5-sorter-inspector); later cases use the next free level; label contradiction and missing-sensor interactions separate sessions | New interaction tier, filtered to this mode; preserve existing levels |
 | **D6 — define Sample Safari** | Twelve-card case, scoped claims, complete consistent-population evaluator, free observation/Check distinction and help; compare Picture Graph ownership again | Docs links/diff; model review before probability or ecology claims |
 | **D7 — define existing-game modes** | One Picture Graph representation comparison, then one Critter Sort informative-example case, each through its own deep dive; the Picture Graph part is designed as level 10 in [its dive](../picture-graph.md) (2026-11-01) | Docs links/diff; eventual change tier per mode |
 | **D8 — define Paper Sorter** | One plain-HTML original family card and role swap; no learner analytics or uploads | Docs links/diff; content/readability review before release |

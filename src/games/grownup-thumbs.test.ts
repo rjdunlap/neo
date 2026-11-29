@@ -227,6 +227,8 @@ const MEASURE: Record<string, () => Size[]> = {
     return [
       ...l.lessons4.map((b): Size => ['lesson card', side(b)]),
       ...[l.controls[0], l.controls[1], l.controls[3], l.replay].map((b): Size => ['button', side(b)]),
+      // Level 5: two sorter cards, three slots, two docks and the six-parcel panel.
+      ...[...l.cards5, ...l.slots5, ...l.docks5, ...l.shelf5].map((b): Size => ['button', side(b)]),
     ];
   },
   'sea-lift': () => {
