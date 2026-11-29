@@ -7,6 +7,7 @@ import { SCRIPT } from '../../content/voice-script';
 import {
   LESSON_HALF,
   planFor,
+  copiesModel,
   appointmentFor,
   demoAction,
   fiveExample,
@@ -38,7 +39,9 @@ describe('Clock Tower', () => {
   it("opens half past (level 3) with the pet's lesson: o'clock times that become level 3's half past", () => {
     expect(clockTower.lessons).toEqual([3]);
     expect(planFor(3).mode).toBe('half');
-    for (const band of clockTower.bands) expect(levelsInOrder(clockTower.levels(band))).toContain(3);
+    // Preschool copies at level 1 only; every band that sets the long hand reaches the lesson.
+    for (const band of clockTower.bands)
+      if (band !== 'preschool') expect(levelsInOrder(clockTower.levels(band))).toContain(3);
     for (const t of [LESSON_HALF.watch, LESSON_HALF.yours]) {
       expect(t % 60).toBe(0);
       expect(minuteChoices('half')).toContain(30);
@@ -245,6 +248,33 @@ describe('Clock Tower', () => {
       }
       expect(new Set(tasks.map((task) => task.time)).size).toBe(tasks.length);
     }
+  });
+
+  it("opens preschool at level 1 with a model to copy: twelve o'clock hours, the long hand fixed, pre-K unchanged", () => {
+    expect(clockTower.bands).toContain('preschool');
+    expect(clockTower.levels('preschool')).toEqual({ min: 1, max: 1 });
+    expect(copiesModel('preschool', 1)).toBe(true);
+    // Pre-K and school keep level 1 and the rest as they were: no model.
+    for (const band of ['prek', 'school'] as const)
+      for (let level = 1; level <= PLANS.length; level++) expect(copiesModel(band, level)).toBe(false);
+    expect(minuteChoices('hour')).toEqual([0]);
+    const hours = new Set<number>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const tasks = makeTasks(planFor(1), new Rng(seed));
+      expect(tasks).toHaveLength(4);
+      for (const task of tasks) {
+        // The model shows exactly the target, and the big clock's short hand can reach it.
+        expect(task.time % 60).toBe(0);
+        expect(hourOf(task.time)).toBeGreaterThanOrEqual(1);
+        expect(hourOf(task.time)).toBeLessThanOrEqual(12);
+        hours.add(hourOf(task.time));
+      }
+    }
+    expect(hours.size).toBe(12);
+    const card = howToFor(clockTower, 1)!;
+    expect(card.steps.join(' ')).toContain('little clock');
+    expect(card.steps.length).toBeLessThanOrEqual(4);
+    expect(howToFor(clockTower, 2)!.steps.join(' ')).not.toContain('little clock');
   });
 
   it('plays level 8 before level 7 for school, and keeps every level reachable', () => {
