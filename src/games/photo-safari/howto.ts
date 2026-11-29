@@ -74,23 +74,33 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 16,
-      to: 16,
+      to: 17,
       text: 'The longbell has new seed pods: did the bee or the butterfly bring its pollen? Can we tell yet? Tap the magnifier if the photos fit both.',
     },
     {
       from: 16,
-      to: 16,
+      to: 17,
       text: 'Find the photo that tells them apart: tap a ringed flower or friend for a close-up, then tap who it was.',
     },
   ],
   finish: [
     { from: 16, to: 16, text: 'The round ends when she taps the friend the photos show brought the pollen.' },
+    {
+      from: 17,
+      to: 17,
+      text: "The round ends when she taps the friend a photo shows brought the pollen, or taps Can't tell with every photo taken when none decides.",
+    },
     { text: 'The round ends when the photos asked for are taken.' },
   ],
   note: [
     {
+      from: 17,
+      to: 17,
+      text: "Sometimes every photo still can't tell: then Can't tell, after looking everywhere, is the answer.",
+    },
+    {
       from: 16,
-      to: 16,
+      to: 17,
       text: "Can't tell is a good answer: an idea can fit the photos without being shown by them. Checking an idea while both still fit is free; only claiming against a deciding photo counts as a miss. These photos file nothing in the journal.",
     },
     { text: 'Each action she successfully photographs is added to her discovery journal in the treehouse.' },
