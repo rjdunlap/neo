@@ -36,8 +36,11 @@ export const HOW_TO: GameHowTo = {
     { from: 11, to: 11, text: 'If water comes over, pick a wider boat.' },
     {
       from: 12,
+      to: 12,
       text: 'Touch anywhere: the big thing over the water drops in. A touch on the water splashes.',
     },
+    { from: 13, to: 13, text: 'Guess whether the magnet will pick it up. Tap it to try.' },
+    { from: 13, to: 13, text: 'Then show which one the magnet picked up.' },
   ],
   finish: [
     { to: 6, text: 'The round ends when every thing has been dropped (or sorted).' },
@@ -48,12 +51,20 @@ export const HOW_TO: GameHowTo = {
     { from: 10, to: 10, text: 'The round ends when she has found the salty tank four times.' },
     {
       from: 12,
+      to: 12,
       text: 'The round ends when five things have gone in. The next one comes only after her touch drops the last.',
     },
+    { from: 13, to: 13, text: 'The round ends after three questions.' },
   ],
   note: [
     {
+      from: 13,
+      to: 13,
+      text: 'In this test the magnet picks up steel, not aluminum, copper, wood or shell. Not every metal is picked up. A guess is never wrong; only the question at the end of each round counts, and after two misses the right one glows (one hint). Nothing goes in the journal.',
+    },
+    {
       from: 12,
+      to: 12,
       text: 'Nothing here can be wrong and nothing is counted. Each thing she watches go into the water is added to her discovery journal in the treehouse.',
     },
     {

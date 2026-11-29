@@ -50,6 +50,16 @@ export const HOW_TO: GameHowTo = {
       text: 'A fold runs down the middle. Choose a stamp and a color, then tap the paper: it prints there and again on the other side, mirrored. A tap on the fold prints once.',
     },
     { from: 15, to: 15, text: 'The back arrow removes the latest press, both sides together.' },
+    {
+      from: 16,
+      to: 16,
+      text: 'A 2 by 2 square sits at the top-left. Choose a stamp and a color, then tap inside it: the rest of the paper repeats your tile.',
+    },
+    {
+      from: 16,
+      to: 16,
+      text: 'Tapping outside the square does not stamp; the back arrow removes the latest cell and its copies.',
+    },
     { from: 1, to: 3, text: 'Each stamp has its own sound, and the stamps are counted aloud up to ten.' },
     { from: 4, to: 6, text: 'Turn a stamp; the size button makes it big, then small, then middle again.' },
     { from: 8, to: 8, text: 'Pat the mud: the leaf presses its shape there. Pat as often as you like.' },
@@ -111,7 +121,7 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 15,
-      to: 15,
+      to: 16,
       text: 'Tap the green arrow whenever you are ready: the stamps wake up one by one. Nothing here can be wrong.',
     },
     { from: 8, to: 8, text: 'Tap the green arrow to finish; the eighth pat finishes by itself.' },

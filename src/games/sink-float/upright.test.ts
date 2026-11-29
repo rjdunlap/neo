@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
-import { boatPlaces, clayPlaces, raftPlaces, saltPlaces } from './experiment-layout';
+import {
+  boatPlaces,
+  clayPlaces,
+  magnetPlaces,
+  MAGNET_TRAY_H,
+  MAGNET_TRAY_W,
+  raftPlaces,
+  saltPlaces,
+} from './experiment-layout';
 import { boatRoundFor, RAFT_SLOTS, sinkPlan } from './logic';
 import { Rng } from '../../engine/random';
 
@@ -59,5 +67,27 @@ describe.each(Object.entries(views))('Sink or Float experiments upright on %s', 
         expect(uprightProblems(v, [...targets, button('bowl', bowl)])).toEqual([]);
       }
     }
+  });
+
+  it('keeps four magnet samples, the trays and the guess buttons apart, and the question pair full size', () => {
+    const P = magnetPlaces(v, 4);
+    const samples = P.sand.map((p) => ({ what: 'sample', ...p, w: 170, h: 130 }));
+    const trays = [P.trays.up, P.trays.stayed].map((p) => ({
+      what: 'tray',
+      ...p,
+      w: MAGNET_TRAY_W,
+      h: MAGNET_TRAY_H,
+    }));
+    expect(
+      uprightProblems(v, [
+        ...samples,
+        ...trays,
+        button('up', P.buttons.up),
+        button('stays', P.buttons.stayed),
+      ]),
+    ).toEqual([]);
+    const ask = P.ask.map((p) => ({ what: 'question', ...p, w: 225, h: 162 }));
+    expect(uprightProblems(v, [...ask, ...trays])).toEqual([]);
+    expect(P.ask[1].x - P.ask[0].x - 225).toBeGreaterThanOrEqual(60);
   });
 });

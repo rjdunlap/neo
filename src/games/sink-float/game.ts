@@ -14,6 +14,7 @@ import { drawClay, drawTank, floatIcon, sameWeightIcon, sinkIcon, smallArt, thin
 import { lessonStyle, type LessonStyle } from '../../app/lesson';
 import { BoatLoad } from './boat';
 import { GardenRaft } from './raft';
+import { MagnetFishing } from './magnet';
 import { SaltTanks } from './salt';
 import {
   ALL_SHAPES,
@@ -1190,5 +1191,6 @@ export const create: GameModule['create'] = (ctx) => {
   const mode = sinkPlan(ctx.level).mode;
   if (mode === 'raft') return new GardenRaft(ctx);
   if (mode === 'boat') return new BoatLoad(ctx);
+  if (mode === 'magnet') return new MagnetFishing(ctx);
   return mode === 'salt' ? new SaltTanks(ctx) : new SinkFloat(ctx);
 };
