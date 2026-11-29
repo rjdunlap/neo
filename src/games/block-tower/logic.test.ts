@@ -30,6 +30,18 @@ import {
   makeMendRounds,
   MendTrial,
   nextMend,
+  WEIGHT_TASKS,
+  weightTask,
+  weightDomain,
+  weightSlot,
+  weightFinal,
+  weightStands,
+  weightSlots,
+  weightHint,
+  bestReach,
+  makeWeightRounds,
+  WeightTrial,
+  nextWeight,
   REACH,
   reached,
   reachSlot,
@@ -413,7 +425,7 @@ describe('Block Tower level 7, Mend the leaning tower', () => {
   it('is level 7, after prediction and before the open build in school play order', () => {
     expect(planFor(7).mode).toBe('mend');
     expect(planFor(7).rounds).toBe(2);
-    expect(LEVELS.school).toEqual({ min: 5, max: 7, order: [5, 7, 6] });
+    expect(LEVELS.school!.order!.slice(0, 3)).toEqual([5, 7, 6]);
     for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
       expect(LEVELS[band]!.max).toBeLessThan(7);
   });
@@ -531,6 +543,146 @@ describe('Block Tower level 7, Mend the leaning tower', () => {
       for (const d of both) {
         const trial = new MendTrial(mendTask(task, d));
         expect(trial.move(nextMend(trial.task))).toBe(true);
+        expect(trial.letGo()).toBe(true);
+        expect(trial.stands).toBe(true);
+      }
+  });
+});
+
+describe('Block Tower level 8, A block behind helps', () => {
+  const both = [1, -1] as const;
+  // The definition's table (canonical, reaching right): standing slots, the hint, and the block each failing slot falls from.
+  const TABLE = {
+    W4: {
+      stand: [-4, -3, -2],
+      hint: -3,
+      falls: { '-8': 1, '-7': 1, '-6': 1, '-5': 1 } as Record<string, number>,
+    },
+    W3: {
+      stand: [-3, -2],
+      hint: -2,
+      falls: { '-7': 1, '-6': 1, '-5': 2, '-4': 2 } as Record<string, number>,
+    },
+  };
+
+  it('is level 8, two rounds, last in school play order, and no other band lists it', () => {
+    expect(planFor(8).mode).toBe('counterweight');
+    expect(planFor(8).rounds).toBe(2);
+    expect(PLANS).toHaveLength(8);
+    expect(LEVELS.school).toEqual({ min: 5, max: 8, order: [5, 7, 6, 8] });
+    for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
+      expect(LEVELS[band]!.max).toBeLessThan(8);
+    expect(blockTower.describeLevel(8)).toMatch(/^A block behind helps/);
+  });
+
+  it('finds how far equal blocks reach by final-arrangement search: 3, 5, 6 and 7 eighths', () => {
+    expect([1, 2, 3, 4].map((n) => bestReach(n))).toEqual([3, 5, 6, 7]);
+    expect(bestReach(3, 1000)).toBeNull();
+  });
+
+  it.each(WEIGHT_TASKS.map((t) => [t.id, t] as const))(
+    'task %s, both ways, matches the definition',
+    (id, task) => {
+      const want = TABLE[id as keyof typeof TABLE];
+      for (const d of both) {
+        const t = weightTask(task, d);
+        // The held blocks fall alone, from the table, and already touch the star.
+        expect(topples(t.held, 0, d)).toBe(0);
+        expect(reached(task.held, task.star)).toBe(true);
+        const stand = weightSlots(t);
+        expect(stand).toEqual(want.stand.map((x) => x * d).sort((a, b) => a - b));
+        expect(stand.length).toBeGreaterThanOrEqual(2);
+        // Every standing slot is behind the edge; nothing at or past it stands, and that side tips off the table.
+        for (const x of weightDomain(t)) {
+          const u = x * d;
+          if (u >= -1) {
+            expect(weightStands(t, x)).toBe(false);
+            expect(topples(weightFinal(t, x), 0, d), `${id} ${d} at ${x}`).toBe(0);
+          }
+          if (stand.includes(x)) expect(u).toBeLessThanOrEqual(-2);
+          if (u < want.stand[0]) expect(topples(weightFinal(t, x), 0, d)).toBe(want.falls[String(u)]);
+        }
+        // Failing slots on both sides of the window.
+        expect(weightDomain(t).some((x) => x * d < want.stand[0])).toBe(true);
+        expect(weightDomain(t).some((x) => x * d > want.stand[want.stand.length - 1])).toBe(true);
+        expect(weightHint(t)).toBe(want.hint * d);
+        expect(weightStands(t, weightHint(t))).toBe(true);
+        // Mirrored results equal the canonical ones slot for slot.
+        const right = weightTask(task, 1);
+        for (const x of weightDomain(right))
+          expect(weightStands(weightTask(task, -1), -x || 0)).toBe(weightStands(right, x));
+      }
+    },
+  );
+
+  it("is beyond level 6's prefix search, which needs every stable prefix", () => {
+    for (const task of WEIGHT_TASKS) {
+      expect(finish(task.held, { blocks: task.held.length + 1, star: task.star })).toBeNull();
+      expect(weightSlots(weightTask(task, 1))).not.toEqual([]);
+    }
+  });
+
+  it('keeps the final-arrangement search inside its budget', () => {
+    expect(() => weightSlots(weightTask(WEIGHT_TASKS[0], 1), 14)).toThrow(/budget/);
+  });
+
+  it('snaps drops into the domain', () => {
+    const t = weightTask(WEIGHT_TASKS[0], 1);
+    expect([-20, -3.4, -2.6, 30].map((x) => weightSlot(t, x))).toEqual([-8, -3, -3, 6]);
+  });
+
+  it('deals W4 then W3, one each way, frozen, over 200 seeds', () => {
+    for (let seed = 0; seed < 200; seed++) {
+      const rounds = makeWeightRounds(new Rng(seed));
+      expect(rounds).toEqual(makeWeightRounds(new Rng(seed)));
+      expect(rounds.map((r) => r.id)).toEqual(['W4', 'W3']);
+      expect(rounds.map((r) => r.direction).sort()).toEqual([-1, 1]);
+      expect(Object.isFrozen(rounds) && Object.isFrozen(rounds[0])).toBe(true);
+    }
+  });
+
+  it('lets go only once the block is on, undoes back to the tray, and never counts a miss', () => {
+    const t = weightTask(WEIGHT_TASKS[1], 1);
+    const trial = new WeightTrial(t);
+    expect(trial.top).toBeNull();
+    expect(trial.tower).toEqual([1, 0]);
+    expect(trial.letGo()).toBe(false);
+    expect([trial.phase, trial.failed]).toEqual(['held', 0]);
+    expect(trial.move(99)).toBe(false);
+    expect(trial.move(2)).toBe(true);
+    expect(trial.move(2)).toBe(false);
+    expect(trial.move(-2)).toBe(true);
+    expect(trial.moves).toEqual([null, 2]);
+    expect(trial.undo()).toBe(true);
+    expect(trial.undo()).toBe(true);
+    expect(trial.top).toBeNull();
+    expect(trial.canUndo).toBe(false);
+    // Two tumbles (one replayed), Try again keeps her slot, then the hint is due once.
+    trial.move(3);
+    expect(trial.letGo()).toBe(true);
+    trial.settle();
+    expect([trial.phase, trial.failed]).toEqual(['result', 1]);
+    trial.watchAgain();
+    trial.settle();
+    expect(trial.failed).toBe(1);
+    trial.tryAgain();
+    expect([trial.phase, trial.top]).toEqual(['held', 3]);
+    trial.move(-6);
+    trial.letGo();
+    trial.settle();
+    expect(trial.hintDue).toBe(true);
+    trial.tryAgain();
+    trial.move(weightHint(t));
+    trial.letGo();
+    trial.settle();
+    expect([trial.phase, trial.failed]).toEqual(['stood', 2]);
+  });
+
+  it("the ghost finger's plan stands for both tasks both ways", () => {
+    for (const task of WEIGHT_TASKS)
+      for (const d of both) {
+        const trial = new WeightTrial(weightTask(task, d));
+        expect(trial.move(nextWeight(trial.task))).toBe(true);
         expect(trial.letGo()).toBe(true);
         expect(trial.stands).toBe(true);
       }
