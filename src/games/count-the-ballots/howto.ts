@@ -2,7 +2,7 @@ import type { GameHowTo } from '../types';
 
 /** The grown-ups' how-to card for this game; src/content/howto.ts gathers every card into HOW_TO. */
 export const HOW_TO: GameHowTo = {
-  goal: 'Nine villagers ranked three rides. Count their first choices, and keep counting until one ride has five.',
+  goal: 'Villagers ranked the rides. Count their first choices, and keep counting until one ride has a majority (five of nine, or seven of twelve).',
   steps: [
     {
       from: 1,
@@ -14,7 +14,11 @@ export const HOW_TO: GameHowTo = {
       to: 2,
       text: 'Do the same, then count only the first choices and tap the ride that wins. Is it the same ride?',
     },
+    {
+      from: 3,
+      text: 'Twelve villagers, four rides, seven to win. Two piles go out in turn; a ballot whose next choice is out moves on to the one after.',
+    },
   ],
   finish: 'The round ends when one ride has five ballots and the last question is answered; one sticker.',
-  note: 'Drag a ballot to a pile or tap it and the pile; arrow keys, 1 to 3 and Enter also work. Undo takes the last move back and Restart deals the same hand again; neither counts. A ballot in the wrong pile goes back with a spoken hint; after two misses on one ballot the right pile glows (one hint), and Help glows it at any time. The words never say one way of counting is fairer.',
+  note: 'Drag or tap a ballot, then its pile; arrows, numbers and Enter work too. Undo takes the last move back and Restart deals the same hand again; neither counts. A ballot in the wrong pile goes back with a spoken hint; after two misses on one ballot the right pile glows (one hint), and Help glows it at any time. The words never say one way of counting is fairer.',
 };

@@ -148,6 +148,29 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await pile(s.plurality);
     await finished(id);
     assert.equal(await stickers(), before + 2, 'a second sticker for the second round');
+
+    // Level 3 (grown-up), upright at 390 x 844: twelve ballots, four rides, two run-offs, some ballots move twice.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await launch(id, 3, 'Mia', 'grownup');
+    s = await state();
+    assert.equal(s.level, 3);
+    assert.equal(s.hand.length, 12);
+    await screenshot('count-the-ballots-3-upright');
+    await sortHand();
+    await stage('runoff');
+    await sortHand();
+    await page.waitForFunction(
+      () => neo.scene.game.state.stage === 'runoff' && neo.scene.game.state.placed.some((p) => p === null),
+      null,
+      { timeout: 20000 },
+    );
+    assert.equal(await page.evaluate(() => neo.scene.game.elims), 2, 'the second ride is out');
+    await screenshot('count-the-ballots-3-second-runoff');
+    await sortHand();
+    await finished(id);
+    s = await state();
+    assert.deepEqual([s.misses, s.hints], [0, 0]);
+    assert.equal(await stickers(), before + 3);
   }
   return { countTheBallotsPlay };
 }
