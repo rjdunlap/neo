@@ -68,27 +68,32 @@ export function tabletsLayout(
     const gx = (v.w - rowW) / 2 + CELL / 2;
     const crib = cribTop + Math.floor((words - 1) / 2) * (CELL + 20);
     const gTop = crib + CELL + 95 + extra * 0.15;
+    // Three groups sit a little closer, so the key strip still fits above the buttons on the shortest upright view.
+    const pitch = groups > 2 ? CELL + 14 : CELL + 24;
     const grp = Array.from({ length: groups }, (_, g) => {
-      const y = gTop + g * (CELL + 24);
+      const y = gTop + g * pitch;
       return {
         signs: [0, 1].map((k) => ({ x: gx + k * (CELL + GAP), y })),
         cands: [0, 1, 2].map((k) => ({ x: gx + 2 * CELL + GAP + 30 + k * (CELL + GAP), y })),
       };
     });
     const bY = v.h - 94;
+    // The key strip sits midway between the last group and the buttons.
+    const lastBottom = gTop + (groups - 1) * pitch + CELL / 2;
+    const keyY = Math.max(bY - 130, (lastBottom + bY - CELL / 2) / 2);
     return {
       upright,
       cell: CELL,
       cribPic,
       cribSigns,
       groups: grp,
-      keyCells: keyAt(bY - 130, (v.w - keyWidth) / 2 + keyCell / 2),
+      keyCells: keyAt(Math.min(keyY, bY - CELL / 2 - keyCell / 2 - 4), (v.w - keyWidth) / 2 + keyCell / 2),
       keyCell,
       buttons: [0, 1, 2, 3].map((i) => ({ x: 215 + i * 112, y: bY })),
       button: CELL,
       panels: [
         { x: 30, y: cribTop - CELL / 2 - 14, w: v.w - 60, h: crib - cribTop + CELL + 28 },
-        { x: 30, y: gTop - CELL / 2 - 14, w: v.w - 60, h: groups * (CELL + 24) + 4 },
+        { x: 30, y: gTop - CELL / 2 - 14, w: v.w - 60, h: groups * pitch + 4 },
       ],
     };
   }
@@ -104,7 +109,8 @@ export function tabletsLayout(
     cribSigns.push([0, 1].map((k) => ({ x: left + CELL / 2 + k * (CELL + GAP), y: 262 })));
   }
   const gw = 3 * CELL + 2 * GAP;
-  const slot = groups > 1 ? gw + 70 : 0;
+  // Three groups only just fit side by side: they stand closer and the new tablet widens to hold them.
+  const slot = groups > 2 ? gw + 18 : groups > 1 ? gw + 70 : 0;
   const gx0 = v.w / 2 - ((groups - 1) * slot) / 2;
   const grp = Array.from({ length: groups }, (_, g) => {
     const cx = gx0 + g * slot;
@@ -125,7 +131,7 @@ export function tabletsLayout(
     button: CELL,
     panels: [
       { x: 30, y: 82, w: v.w - 60, h: 240 },
-      { x: 30, y: 334, w: v.w - 60, h: 226 },
+      groups > 2 ? { x: 8, y: 334, w: v.w - 16, h: 226 } : { x: 30, y: 334, w: v.w - 60, h: 226 },
     ],
   };
 }

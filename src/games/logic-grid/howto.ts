@@ -37,6 +37,11 @@ export const HOW_TO: GameHowTo = {
       to: 8,
       text: 'Five friends, places and times of day; *before* clues rule out times. Drag the names to slide the big grid.',
     },
+    {
+      from: 9,
+      to: 9,
+      text: '*Right after each other*: one time apart, either way round. *Between*: after one friend and before the other, so never first or last.',
+    },
     'When all are placed, the missing thing appears by its place or thing: tap who has it. Help (?) points at the next clue to use; again marks it.',
   ],
   finish: [

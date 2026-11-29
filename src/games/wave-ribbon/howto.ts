@@ -24,11 +24,19 @@ export const HOW_TO: GameHowTo = {
       to: 3,
       text: 'Set the two lanes to different pulse sizes and tap Send. Pick which time-mark picture matches both arrivals, then press the magnifier to check.',
     },
+    {
+      from: 4,
+      text: 'A tall pulse leaves the left end. Set the right pulse small or tall, up or down, tap Send and watch them meet in the middle.',
+    },
+    {
+      from: 4,
+      text: 'Pick the picture of what happens after they meet, then press the magnifier to check.',
+    },
     'The hand button shows one next step.',
   ],
   finish: [
     { from: 1, to: 1, text: 'Press the tick once she has watched a pulse reach the flag.' },
-    { from: 2, to: 3, text: 'Press the tick after a check that found the matching picture.' },
+    { from: 2, text: 'Press the tick after a check that found the matching picture.' },
   ],
   note: [
     {
@@ -47,7 +55,16 @@ export const HOW_TO: GameHowTo = {
       text: 'Sending, stepping, switching lanes and testing two equal pulses never count; a check of the wrong picture is a miss, replays both lanes, and the right picture glows after two.',
     },
     {
+      from: 4,
+      text: 'Sending, stepping and changing the right pulse never count; a check of the wrong picture is a miss and runs the pulses again, and the right picture glows after two.',
+    },
+    {
+      to: 3,
       text: 'The hand button counts as a hint once for each thing it shows. A toy model: one pulse on a ribbon, with nothing else in the way.',
+    },
+    {
+      from: 4,
+      text: 'The hand button counts as a hint once for each thing it shows. A toy model: the two pulses add where they overlap, and the ends let them go.',
     },
   ],
 };

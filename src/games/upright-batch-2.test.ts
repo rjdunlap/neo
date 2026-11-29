@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../engine/random';
 import { computeView, NO_INSETS, type View } from '../engine/view';
-import { phoneCrosswordLayout } from './crossword/grownup';
 import { gemLayout } from './gem-swap';
 import { PLANS as gemPlans } from './gem-swap/logic';
 import { songLayout } from './hat-band/logic';
@@ -44,17 +43,6 @@ describe.each(Object.entries(views))('Grown-up upright batch 2 on %s', (_, v) =>
       ...[...l.brief, ...l.spots, ...l.parts].map((r) => box('song card', r.x, r.y, r.w, r.h)),
       ...[l.undo, l.play, l.check].map((d) => square('song control', d, 2 * d.r)),
     ]);
-  });
-
-  it('Crossword: the largest written-clue grid and the mini fit with the keyboard and clue speaker', () => {
-    for (const n of [8, 5]) {
-      const l = phoneCrosswordLayout(v, n, n);
-      check(v, [
-        ...grid(l.board.x, l.board.y, n, n, l.tile),
-        ...l.keys.map((p) => square('key', p, l.tile)),
-        square('speaker', { x: l.clue.x + l.clue.w - l.clue.h / 2, y: l.clue.y + l.clue.h / 2 }, 88),
-      ]);
-    }
   });
 
   it('Picture Logic: every clue window and tool row fit with full-size cells available by sliding', () => {

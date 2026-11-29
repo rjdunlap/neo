@@ -1,6 +1,6 @@
-# Outcrop Detective, levels 1–2 (definition)
+# Outcrop Detective, levels 1–3 (definition)
 
-**Built:** levels 1–2 (branch `claude/outcrop-detective-1`, [PR #2067](https://github.com/rjdunlap/neo/pull/2067)); nothing in this definition is unbuilt. Deviations and decisions are under “Build batch”. Later cases (a second dark rock, an erosion surface, a fault, two hidden contacts) need their own definitions.
+**Built:** levels 1–2 (branch `claude/outcrop-detective-1`, [PR #2067](https://github.com/rjdunlap/neo/pull/2067)). Deviations and decisions are under “Build batch”. **Level 3, *Which rock came first?*,** is [defined below](#level-3-which-rock-came-first) (2026-11-28, branch `claude/define-outcrop-detective-3`) and not built. Later cases (an erosion surface, a fault, two hidden contacts, a hidden contact that changes nothing) need their own definitions.
 
 Documentation packet, 2026-11-23, branch `claude/define-outcrop-detective`, [PR #2064](https://github.com/rjdunlap/neo/pull/2064). Earth-materials slice **E6** from the [study](../deep-dives/subjects/earth-materials.md#build-slices-in-order) and its [older and parent case](../deep-dives/subjects/earth-materials.md#outcrop-detective-one-older-and-parent-case). Proposed game `outcrop-detective`; nothing is registered or implemented. **Docs only.** One build batch follows below.
 
@@ -121,7 +121,85 @@ So the hidden contact decides between the two stories either way, and the seed d
 
    **Browser and build:** one filtered `outcropdetective` play at 390 × 625 with captions, reaching Lantern Lake through the grown-up route and its page: level 1 with one wrong Check and one Show a hint, then level 2 with *Yes* (a miss), *Not enough to tell*, one uninformative look and the sand look, finishing with one sticker. One upright screenshot of the cliff, the story frame and the ribbon at level 2, `fingerdemo` at level 2, and a build with the generated voice assets.
 
-Later proposals, not in this batch: a second dark rock (which intruded first?), a wavy erosion surface, a fault, a case where two hidden contacts need two looks, or a case where no look can decide. Each needs its own definition; faults and erosion need the study's model reviewer first.
+Later proposals, not in this batch: a wavy erosion surface, a fault, a case where two hidden contacts need two looks, a case where the hidden contact changes nothing (the honest answer is *yes* even with sand on the cliff), or a case where no look can decide. Each needs its own definition; faults and erosion need the study's model reviewer first. The second dark rock is level 3, below.
+
+## Level 3, *Which rock came first?*
+
+Defined 2026-11-28 (branch `claude/define-outcrop-detective-3`, docs only). This is the proposal for a second dark rock, picked over the erosion surface and the fault because it needs only the cutting rule the island already states, so the study's model reviewer is not needed first. The fault and the erosion surface stay later proposals.
+
+**What you do.** The cliff has the same three layers, A, B and C, and **two** rocks that pushed up through A and B: the **dark rock** and a **pale rock**. Both stop flat under C, and C lies across both of their tops. Partway up, in layer B, the two rocks cross, and whichever pushed in second cut through the other. A drift of sand covers that crossing. The ribbon has five cards: *lay A*, *lay B*, *lay C*, *dark rock pushes in* and *pale rock pushes in*. Everything she can see fits two stories, so the honest answer is *not enough to tell*. She then picks the one look that decides, brushes the sand off the crossing, and fixes the ribbon if it no longer fits.
+
+The new reading is that **a rock that cuts another rock came after it**: the cutting rule from levels 1 and 2, applied between two rocks instead of between a rock and a layer. The step flow is level 2's, unchanged: order, for sure?, look, then order again. Stable level ID 3, **grown-up band only**: `LEVELS` becomes school 1–2 and grownup 1–3 (no `order`), and school stays 1–2 because five cards and two rocks are the step up. Two smooth grown-up rounds at level 2 step up to 3 by `src/progress/difficulty.ts`.
+
+`describeLevel(3)`: "Two dark rocks: find which one pushed in first". The instruction: "Two rocks pushed into this cliff. The one that cuts the other came later. Make a story that fits what we can see."
+
+**The island's rules at level 3.** The sign, the how-to line and the pet say: **"Layers were laid flat, lower first. Nothing has been flipped. A rock that pushes in cuts whatever was already there, even another rock."** Levels 1 and 2 keep their sign. The how-to line about real cliffs ("Real cliffs can be bent or broken; this one is not.") stays.
+
+### The model at level 3
+
+- **Cards:** `A`, `B`, `C`, `X` (the dark rock) and `Y` (the pale rock). A ribbon orders all five, so there are 120.
+- **Preview rule**, card by card: a deposit lays a flat layer over everything there, including the tops of any rocks already there. A rock cuts every layer **and every rock** that exists at that moment, up to the surface at that moment. So `predict(ribbon)` gives the stack; for each deposit and each rock, **cut** (the deposit came first) or **covers** (the rock came first); and for the two rocks, which one cuts the other (the later one).
+- **Edge previews** the renderer and the voice must handle, beyond level 2's: both rocks first (two lumps on the floor, and the later lump cuts the earlier one); one rock first and the other last (the last one cuts all three layers and the first rock); both rocks last (both reach the top, and the later one cuts the earlier).
+- **The real cliff:** stack A, B, C. The dark rock cuts A and B, and C covers it. The pale rock cuts A and B, and C covers it. The crossing is under a sand drift. The seed sets the hidden truth, half the seeds each: **pale cuts dark** (the dark rock came first, so the story is A→B→X→Y→C) or **dark cuts pale** (A→B→Y→X→C).
+- **`fits(ribbon, obs)`** works as at levels 1–2: the stack matches and every visible contact matches, the crossing included once it is visible. A hidden contact is never checked.
+
+**Every accepted history** (the rule tests assert these counts over all 120 ribbons):
+
+| Observations | Ribbons that fit |
+| --- | --- |
+| Level 3, sand in place | A→B→X→Y→C and A→B→Y→X→C (2 of 120) |
+| Level 3, sand brushed off, pale cuts dark | A→B→X→Y→C only |
+| Level 3, sand brushed off, dark cuts pale | A→B→Y→X→C only |
+
+The crossing is the only evidence for which rock came first. Every other contact is the same in both stories, so the look decides, and the seed decides which story is true.
+
+**The first broken rule** (fixed order): the stack (A under B, then B under C); then each visible cut, the dark rock's (A, B, C) before the pale rock's; then each visible cover in the same order; then the crossing. Of the 119 wrong ribbons in a sand-off state, 100 break the stack first, 14 a cut, 4 a cover and exactly one, the other story, the crossing. With the sand in place, 118 wrong ribbons get a reason and none is the crossing. New wordings (keyed to the rule, as at levels 1–2): "In this story the pale rock comes before B, so it couldn't cut B. Here it cuts B." / "In this story the pale rock comes last, so it would cut C too. Here C lies over it." / for the crossing, "In this story the pale rock pushed in first, so the dark rock would cut it. Here the pale rock cuts the dark rock." (and the same with the rocks swapped). The rule test asserts that every wrong ribbon in every level 3 state gets a reason and names the first broken rule in this order.
+
+**Looks at level 3:** three look cards. `look-cross` (brush the sand off where the rocks cross) is the only informative one. `look-low` (look closely where the dark rock meets A) shows a cut that is already visible. `look-top` (look where C lies over the two rocks) shows that C covers both, which is already visible. `informative(obs, look)` is generalized to try every possible value of whatever the look would reveal: it is true exactly when some value changes the set of fitting ribbons. At level 3 that is only `look-cross`, and each of its two outcomes leaves exactly one fitting ribbon.
+
+**The seeded round** adds to level 2's draw: which side the dark rock rises on (the pale rock slants up from the other side, so the two cross inside B), the pale rock's look (a light speckled band from the palette, never one of the three layer colours), the opening ribbon, the order of the three look cards, and the hidden truth. **Opening ribbon:** one of the **46** ribbons that need exactly two hints to reach a fitting one with the sand in place, so the round never opens solved or nearly solved. The sand drift is drawn wide enough to hide both rocks for a short length on each side of the crossing, so nothing at its edges gives the answer away.
+
+### Hints that lead back to the evidence
+
+- **The hint walk** works as at levels 1–2. The target is the fitting ribbon that shares the longest opening run of cards with hers; ties go to A→B→X→Y→C. The first card that differs swaps into place, and the pet gives that card's reason from the cliff ("The pale rock cuts B and C lies over it, so the pale rock came after B and before C."). With five cards, **at most four hints** reach a fitting ribbon from any of the 120 (sand in place: 2, 17, 46, 43 and 12 ribbons need 0, 1, 2, 3 and 4; each sand-off state: 1, 10, 35, 50, 24). Before the look, the target is only one of the two stories that fit, and the pet says "a story that fits", never "the story".
+- **for sure?** The pet asks "Is there a place we can't see that would tell which rock came first?" and *Not enough to tell* glows.
+- **look:** the pet points at the sand ("What is under the sand where the two rocks cross?") and `look-cross` glows.
+- **order again:** if her ribbon no longer fits, the crossing, now visible, pulses on the cliff and in the story frame, and a hint swaps the two rock cards.
+
+Accounting is level 2's, unchanged: one miss per distinct wrong ribbon per record state; a wrong *Yes* swaps the ribbon to the other story that fits, plays it and says "This story fits too! The sand hides where the two rocks cross." (one miss; a second wrong *Yes* swaps back, free); one miss for each uninformative look, once; a glow after two misses on a step; nothing is filed or saved, and one ordinary sticker comes from `ctx.finish({ misses, hints })`.
+
+### What the build changes in `logic.ts`
+
+- `Card` gains `Y`, and `Rock = 'X' | 'Y'`. `RIBBONS` becomes `ribbons(level)`: the 24 four-card ribbons for levels 1–2, unchanged, and the 120 five-card ones for level 3, with A→B→X→Y→C first.
+- Contacts are keyed by deposit and rock (`AX`, `BY` and so on), and `Obs` gains an optional `cross` (`'pale-cuts-dark' | 'dark-cuts-pale'`). Levels 1–2 observations only use the `X` keys and never set `cross`, so their counts, reasons and hint walk are unchanged; the existing tests stay as they are.
+- `Reason` gains the rock on `cut` and `cover`, and a `cross` rule naming which rock came later. `whyNot` checks the rules in the order above.
+- `Truth` at level 3 is the crossing; `afterLook` for `look-cross` sets `cross`; `LookId` gains `look-cross`, and level 3's look set is `look-cross`, `look-low` and `look-top`.
+- `Round.level` becomes `1 | 2 | 3`, and `openingSet(3)` is the 46 two-hint ribbons. `brokenNeighbour` is not used at level 3, since a wrong *Not enough to tell* cannot happen there.
+
+### Screen, voice and how-to
+
+- **Five cards, upright:** the ribbon row becomes five cards of 136 × 144 with 12 between, centred at −296, −148, 0, 148 and 296 from the middle (728 wide, inside 768). Everything else is level 2's upright layout. **Sideways:** the right column's ribbon becomes a row of three cards (112 × 120, at −124, 0 and 124 from the column's centre, y 80) and a row of two (at −62 and 62, y 215), still numbered 1–5 and still clear of the caption bubble, which covers the left 640 units below y 343. Every target stays at least 100 units at level 3, more than the grown-up minimum of 64. `outcropLayout` takes the card count, and the layout test runs it at five cards in the four landscape views and in `UPRIGHT_VIEWS`.
+- **The cliff and the story frame** draw both rocks: the dark rock nearly upright, the pale rock slanting across it, both stopping under C. At the crossing, the later rock runs through unbroken and the earlier one is cut, with a thin gap on each side. Play's narration adds lines for the pale rock and for one rock cutting the other ("The pale rock pushes up through A, B and the dark rock."). Play adds a second low rumble, a step higher than the first.
+- **The lens** shows the crossing when `look-cross` is committed: the pale rock running through a broken dark rock, or the reverse.
+- **Voice:** the level 3 instruction and sign line; the new `whyNot` wordings above; the Play lines for the pale rock and for each crossing; the for-sure, look and hint lines above; three look previews and their results (two for `look-cross`); and the close ("The pale rock cuts the dark rock, so the dark rock came first." and the same reversed).
+- **How-to card for level 3:** the ghost finger swaps the two rock cards, presses Play and Check, taps *Not enough to tell* and commits the crossing look. `autotouch()` at level 3 plays one wrong Check, one hint, a fitting ribbon, *Not enough to tell*, the crossing look and, if the ribbon no longer fits, the swap of the two rock cards.
+- **Grown-ups' wording** gains nothing new; the game's sentence already covers "put events in order from what cuts what, and say when the rocks can't tell".
+
+### Rule tests to add (`logic.test.ts`)
+
+- `predict` over all 120 ribbons: the stack, each deposit's contact with each rock, and which rock cuts the other, including the three edge previews above.
+- The accepted-history table above, exactly, in all three level 3 record states.
+- `whyNot` gives a reason for every wrong ribbon in every level 3 state, in the fixed order, with exactly one crossing reason in each sand-off state and none with the sand in place.
+- `informative` at level 3: only `look-cross`, and each of its outcomes leaves one fitting ribbon.
+- The hint walk: from every ribbon in every level 3 state at most four hints reach a fitting ribbon, with the counts above; before the look no hint's words claim its target is the only story.
+- The seeded draw at level 3: the opening is always in the 46-ribbon set, both truths occur across seeds, the pale rock's colour is never a layer's, and both sides occur.
+- The levels 1–2 tests stay green and unchanged.
+
+### Check tier for the build
+
+New interaction (a fifth card, the crossing drawing and a new look): typecheck, unit tests, one filtered `outcropdetective` play at level 3 at 390 × 625 with captions (one wrong Check, one Show a hint, a wrong *Yes*, *Not enough to tell*, one uninformative look, the crossing look and the finish with one sticker), `fingerdemo` at level 3, and one upright screenshot showing the five-card ribbon and the sand on the crossing. `npm run build` only if shared files or assets change.
+
+**Source check.** Nothing new was opened. The study recorded on 2026-11-24 that the USGS *Geologic Time, Then and Now* page states cross-cutting in general terms, and that covers one rock cutting another. The rule stays labelled as the island's. The counts in this section were enumerated over all 120 ribbons with the rules exactly as written here.
 
 ## Source check
 
