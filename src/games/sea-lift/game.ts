@@ -330,6 +330,18 @@ class SeaLift implements Game {
     l.node.addChild(label);
   }
 
+  /**
+   * Adds a friend to the card, scaled (up to `max`) and centred to fit `box` by its drawn size: critters stand taller and
+   * wider than the 64 units `friendArt` promises, so a fixed scale and position let them cover the card's words and arrows.
+   */
+  private fitFriend(f: Container, box: Box, max: number) {
+    const b = f.getLocalBounds(),
+      k = Math.min(max, box.w / b.width, box.h / b.height);
+    f.scale.set(k);
+    f.position.set(box.x + box.w / 2 - (b.x + b.width / 2) * k, box.y + box.h / 2 - (b.y + b.height / 2) * k);
+    this.cardFriend.addChild(f);
+  }
+
   private drawCard() {
     const c = this.cardBox,
       g = this.cardArt.clear(),
@@ -345,17 +357,20 @@ class SeaLift implements Game {
       ay = c.y + 80;
     if (it.kind === 'howfar') {
       // Two faces with a double-headed arrow between them: how many stops apart?
-      const a = friendArt(it.howfar.from.friend, this.tint);
-      a.scale.set(1.1);
-      a.position.set(c.x + 56, c.y + 118);
-      this.cardFriend.addChild(a);
-      const b = friendArt(it.howfar.to.friend, this.tint + 1);
-      b.scale.set(1.1);
-      b.position.set(c.x + c.w - 56, c.y + 118);
-      this.cardFriend.addChild(b);
+      // Each face fits its end of the card, clear of the arrow's heads.
       const y = c.y + 70,
         x0 = c.x + 92,
         x1 = c.x + c.w - 92;
+      this.fitFriend(
+        friendArt(it.howfar.from.friend, this.tint),
+        { x: c.x + 8, y: c.y + 30, w: x0 - 16 - c.x, h: c.h - 44 },
+        1.1,
+      );
+      this.fitFriend(
+        friendArt(it.howfar.to.friend, this.tint + 1),
+        { x: x1 + 8, y: c.y + 30, w: c.x + c.w - 8 - x1 - 8, h: c.h - 44 },
+        1.1,
+      );
       g.moveTo(x0 + 18, y)
         .lineTo(x1 - 18, y)
         .stroke({ width: 12, color: swatch.orange.fill, cap: 'round' });
@@ -404,10 +419,13 @@ class SeaLift implements Game {
       q.anchor.set(0.5, 0);
       q.position.set(c.x + 72, c.y + 16);
       this.cardFriend.addChild(q);
-      const f = friendArt(it.ride.friend, this.tint);
-      f.scale.set(1.1);
-      f.position.set(c.x + 72, c.y + 150);
-      this.cardFriend.addChild(f);
+      // The friend fills the space under the question, never over it.
+      const top = q.y + q.height + 8;
+      this.fitFriend(
+        friendArt(it.ride.friend, this.tint),
+        { x: c.x + 10, y: top, w: 124, h: c.y + c.h - 12 - top },
+        1.1,
+      );
       const legs = it.ride.legs,
         pitch = Math.min(48, (c.h - 30) / legs.length),
         x = c.x + c.w - 92;
@@ -427,10 +445,8 @@ class SeaLift implements Game {
       });
     } else if (it.kind === 'ride') {
       const r = request(this.level, it.ride);
-      const f = friendArt(it.ride.friend, this.tint);
-      f.scale.set(1.3);
-      f.position.set(c.x + 64, c.y + 130);
-      this.cardFriend.addChild(f);
+      // Inside the card, left of the arrow and above the dots (a tall bunny's ears stayed outside at a fixed scale).
+      this.fitFriend(friendArt(it.ride.friend, this.tint), { x: c.x + 12, y: c.y + 14, w: 116, h: 136 }, 1.3);
       this.arrow(g, ax, ay, r.up);
       // One dot per stop, so the count can be seen as well as heard.
       const dots = r.count,
