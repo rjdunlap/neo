@@ -106,7 +106,7 @@ One game per session; each line's placement or band was settled by its dive's *D
 
 ### Project review (2026-11-28)
 
-From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`); **G1** and **G2** lead [Next ten](ready/next/) (**G3a** landed), and the remaining slices sit below in priority order, one item per session:
+From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`); **G1** leads [Next ten](ready/next/) (**G2** and **G3a** landed), and the remaining slices sit below in priority order, one item per session:
 
 - **G3b: convert remaining production creature, wearable and portrait PNGs to WebP** (shell, assets and offline tier): run `scripts/creature-art/to-webp.mjs` on `src/art/creatures/illustrated/`, `src/art/creatures/wearables/` and `src/creatures/art/` (~6.7 MB to ~0.6 MB), switch `illustrated.ts`, `wearables.ts` and `companion.ts` to import `.webp` (keeping source PNGs out of the build like `cast.ts`), and verify home/hatch/dress plus offline. [Review](reviews/PROJECT-REVIEW-2026-11-28.md#g3b-convert-remaining-production-creature-wearable--portrait-pngs-to-webp)
 - **G3c: split game metadata from lazy gameplay chunks and lazy-load `CouchScene`** (shell, build and offline tier; pilot first, then sweep): dynamic-import `CouchScene` in `src/app/routes.ts` and pilot a lightweight game metadata + lazy `create()` seam on 2–3 games before sweeping the 206-game catalog out of the >10 MiB main bundle (`vite.config.ts`). [Review](reviews/PROJECT-REVIEW-2026-11-28.md#g3c-split-game-metadata-from-lazy-gameplay-chunks--lazy-load-couchscene)
