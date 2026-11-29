@@ -56,7 +56,7 @@ const loaded = new Map<string, Texture>();
  */
 export const PAINTED_LOCATIONS = false;
 
-/** Loads every location picture and card, at the root's boot. Never throws: a file that fails leaves its location code-drawn. */
+/** Loads every location picture and card, just after the root's boot (behind "Who's playing?"). Never throws: a file that fails leaves its location code-drawn. */
 export async function loadLocationArt(): Promise<void> {
   if (!PAINTED_LOCATIONS) return;
   await Promise.all(

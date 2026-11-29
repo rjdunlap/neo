@@ -258,7 +258,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | Area | Latest recorded pass | Scope |
 | --- | --- | --- |
 | Classic offline | 2026-11-28 · [Mix and offline checks wait on scene time](verification/2026-11-28-mix-and-offline-checks-wait-on-scene-time.md) | Production Classic shell, waits on scene time |
-| Root offline | 2026-11-28 · [Mix and offline checks wait on scene time](verification/2026-11-28-mix-and-offline-checks-wait-on-scene-time.md) | Production root reload, waits on scene time |
+| Root offline | 2026-11-28 · [G3a: voice clips cached on first play (PR #2433)](verification/2026-11-28-g3a-voice-clips-cached-on-first-play-boot-art-deferred.md) | Production root reload with voice clips no longer precached (earlier: scene-time waits, 2026-11-28) |
 | Unit and type checks | 2026-11-24 · [Word Monsters level 8 and sticker guards](verification/2026-11-24-word-monsters-level-8-and-sticker-guards.md) | Typecheck and 161 focused Word Monsters, how-to and registry tests |
 | Unit and type checks | 2026-11-24 · [Word Monsters Told, then asked](verification/2026-11-24-word-monsters-told-then-asked.md) | Typecheck, 110 focused tests, batch play and `fingerdemo` at levels 7 and 8 |
 | Unit and type checks | 2026-11-26 · [Word Monsters level 16 Blend it](verification/2026-11-26-word-monsters-level-16-blend-it.md) | Typecheck, focused tests, batch play and `fingerdemo` at level 16 |

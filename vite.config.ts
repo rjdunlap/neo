@@ -13,7 +13,7 @@ export default defineConfig({
   // `art-lab/` is an unlinked art comparison (docs/rework/LOW-POLY-PILOT.md): built so a phone can open it, never precached.
   build: {
     chunkSizeWarningLimit: 1500,
-    // Voice clips stay files (precached below) rather than base64 inside the bundle.
+    // Voice clips stay files (cached as they are first played, below) rather than base64 inside the bundle.
     assetsInlineLimit: (file: string) => (file.endsWith('.m4a') ? false : undefined),
     rollupOptions: {
       input: { main: 'index.html', artlab: 'art-lab/index.html' },
@@ -48,10 +48,25 @@ export default defineConfig({
       // The first worker still takes control at once, so the very first visit already works offline;
       // an update waits (no skipWaiting) until every open copy of the app has closed.
       // The code-drawn game catalog's routes bundle passed 5 MiB with Attic Finds level 9 (2026-11-03) and 6 MiB with Cut Along level 11
-      // (2026-11-07), 8 MiB with Swap Meet levels 5–6 (2026-11-22), and 10 MiB with the grown-up rungs (2026-11-29; Word Code's six-letter guess list is its own chunk, `guesses6`); cache it offline with an explicit 12 MiB per-file bound. `webp` holds the root Home's backdrop (src/art/home/, kept under 1 MiB); `m4a` the rendered voice clips (src/audio/clips/).
+      // (2026-11-07), 8 MiB with Swap Meet levels 5–6 (2026-11-22), and 10 MiB with the grown-up rungs (2026-11-29; Word Code's six-letter guess list is its own chunk, `guesses6`); cache it offline with an explicit 12 MiB per-file bound. `webp` holds the root Home's backdrop (src/art/home/, kept under 1 MiB).
+      // The rendered voice clips (src/audio/clips/, about 7,200 files and 147 MB by 2026-11-28) are not precached (G3a): an
+      // install fetched every one before it settled, which strains a phone's storage. Each clip is cached the first time it
+      // plays (`CacheFirst` is safe: Vite hashes the file names); offline, a line whose clip was never played falls back to
+      // device speech, as `voice.ts` already does for a failed load.
       workbox: {
         maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
-        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff,woff2,m4a}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff,woff2}'],
+        runtimeCaching: [
+          {
+            urlPattern: /\.m4a$/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'voice-clips',
+              // About 40 MB at ~20 KB a clip; the least recently played go first, and come back from the network.
+              expiration: { maxEntries: 2000, purgeOnQuotaError: true },
+            },
+          },
+        ],
         clientsClaim: true,
         // The art lab stays online-only: its page, chunks and stills are named `artlab-*` or live under `art-lab/`.
         globIgnores: ['art-lab/**', '**/artlab-*'],
