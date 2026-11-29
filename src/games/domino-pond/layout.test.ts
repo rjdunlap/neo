@@ -14,7 +14,7 @@ describe('Domino Pond touch layout', () => {
   };
   for (const [name, screen] of Object.entries(screens)) {
     it(`fits all levels on ${name} with room for captions`, () => {
-      for (const level of [1, 2, 3] as const) {
+      for (const level of [1, 2, 3, 4] as const) {
         const caption = captionPlace(screen, level > 1);
         const view = caption.game;
         const L = pondLayout(view, level);

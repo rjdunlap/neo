@@ -25,10 +25,10 @@ function targets(view: ReturnType<typeof computeView>, level: number) {
 }
 
 describe.each(Object.entries(views))('Sum Crates upright on %s', (_, view) => {
-  it.each([1, 2, 3])('fits level %i', (level) => {
+  it.each([1, 2, 3, 4])('fits level %i', (level) => {
     const { t, lay, s } = targets(view, level);
-    // Level 3 is the grown-up band's own: its floor is 64, and the stack and tray only shrink on a short view.
-    expect(uprightProblems(view, t, level === 3 ? 64 : 100)).toEqual([]);
+    // Levels 3 and 4 are the grown-up band's own: its floor is 64, and the stack and tray only shrink on a short view.
+    expect(uprightProblems(view, t, level >= 3 ? 64 : 100)).toEqual([]);
     if (level < 3) expect(lay.cell).toBeGreaterThanOrEqual(100);
     expect(lay.tray.size).toBeGreaterThanOrEqual(level < 3 ? 100 : 64);
     const caption = captionPlace(view, true);
@@ -42,9 +42,10 @@ describe.each(Object.entries(views))('Sum Crates upright on %s', (_, view) => {
 });
 
 describe('Sum Crates sideways', () => {
-  it.each([1, 2, 3])('fits level %i', (level) => {
+  it.each([1, 2, 3, 4])('fits level %i', (level) => {
     const { t, lay, s } = targets(sideways, level);
-    expect(lay.cell).toBeGreaterThanOrEqual(100);
+    // Level 4's six-row stack is a grown-up board: its floor is 64.
+    expect(lay.cell).toBeGreaterThanOrEqual(level === 4 ? 64 : 100);
     expect(lay.first.x - lay.cell / 2 - 50).toBeGreaterThan(115);
     expect(lay.first.y + (s.rows - 0.5) * lay.cell).toBeLessThanOrEqual(sideways.h);
     for (const x of t) {

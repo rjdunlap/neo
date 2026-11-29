@@ -9,6 +9,7 @@ import {
   LEVELS,
   makeBoard,
   sampleBoard,
+  solve,
   tilings,
   unmetClues,
   type Board,
@@ -77,7 +78,8 @@ describe('the Domino Pond ladder', () => {
   it.each(LADDER)(
     'generates reproducible and varied playable boards for $band',
     ({ band, level, cells, patches }) => {
-      expect(LEVELS[band]).toMatchObject({ min: level, max: level });
+      const range = LEVELS[band]!;
+      expect(range.min <= level && level <= range.max).toBe(true);
       const arrangements = new Set<string>();
       for (let seed = 1; seed <= 48; seed++) {
         const board = makeBoard(level, new Rng(seed));
@@ -161,6 +163,83 @@ describe('the Domino Pond ladder', () => {
       expect(new Set(moves.map((placed) => placed.map(moveKey).sort().join('/'))).size).toBe(geometric);
     },
   );
+});
+
+describe('Domino Pond level 4, rows and columns', () => {
+  it("is the grown-up band's second level", () => {
+    expect(LEVELS.grownup).toEqual({ min: 3, max: 4 });
+  });
+
+  it('agrees with the plain tilings on the smaller ponds', () => {
+    for (const level of [1, 2, 3] as const)
+      for (let seed = 1; seed <= 12; seed++) {
+        const board = makeBoard(level, new Rng(seed));
+        const plain = tilings(board)
+          .filter((moves) => isSolved(board, moves))
+          .map((moves) => moves.map(moveKey).sort().join('/'))
+          .sort();
+        const solved = solve(board)
+          .map((moves) => moves.map(moveKey).sort().join('/'))
+          .sort();
+        expect(solved, `level ${level}, seed ${seed}`).toEqual(plain);
+      }
+  });
+
+  it('deals reproducible, varied 3×4 ponds of six different stones with exactly one way to lay them', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const board = makeBoard(4, new Rng(seed));
+      const context = `seed ${seed}`;
+      expect(makeBoard(4, new Rng(seed)), context).toEqual(board);
+      expect(board.columns).toBe(4);
+      expect(board.cells).toHaveLength(12);
+      expect(board.stones).toHaveLength(6);
+      expect(new Set(board.stones.map(({ dots }) => [...dots].sort().join(''))).size, context).toBe(6);
+      expect(board.clues).toHaveLength(7);
+      expect(
+        board.clues.slice(0, 3).every((clue) => clue.relation === 'equal'),
+        context,
+      ).toBe(true);
+      expect(
+        board.clues
+          .slice(3)
+          .map((clue) => clue.relation)
+          .sort(),
+        context,
+      ).toEqual(['equal', 'equal', 'less', 'more']);
+      const solutions = solve(board);
+      expect(solutions, context).toHaveLength(1);
+      expect(isSolved(board, solutions[0]), context).toBe(true);
+      expect(expectedUnmet(board, solutions[0]), context).toEqual([]);
+      seen.add(JSON.stringify(board.clues.map((clue) => clue.target)));
+    }
+    expect(seen.size).toBeGreaterThan(30);
+  });
+
+  it('has an audited fallback with one answer', () => {
+    const board = sampleBoard(4);
+    expect(solve(board)).toHaveLength(1);
+    const fallback = makeBoard(4, new Rng(9), 0);
+    expect({ ...fallback, stones: [...fallback.stones].sort((a, b) => a.id - b.id) }).toEqual(board);
+  });
+
+  it('hints lead from an empty pond, and from a wrong stone, to the answer', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const board = makeBoard(4, new Rng(seed));
+      const solutions = solve(board);
+      let placed: Placement[] = [];
+      for (let step = 0; step < 6; step++) {
+        const hint = hintFor(board, placed, solutions)!;
+        expect(hint.kind).toBe('place');
+        expect(fits(board, placed, hint.move)).toBe(true);
+        placed = [...placed, hint.move];
+      }
+      expect(isSolved(board, placed)).toBe(true);
+      const wrong = solve({ ...board, clues: [] }, 400).find((moves) => !isSolved(board, moves))!;
+      const lift = hintFor(board, wrong, solutions)!;
+      expect(lift.kind).toBe('remove');
+    }
+  });
 });
 
 describe('placements and checks', () => {
