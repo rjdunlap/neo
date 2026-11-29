@@ -8,8 +8,8 @@
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
 
-/** Battery `P`/`N`, lamp `L`/`R`, and the switch's two ends `U`/`V`. */
-export type Terminal = 'P' | 'N' | 'L' | 'R' | 'U' | 'V';
+/** Battery `P`/`N`, lamp `L`/`R`, the switch's two ends `U`/`V`, and the workshop's branch midpoints `T`/`B` (`workshop.ts`). */
+export type Terminal = 'P' | 'N' | 'L' | 'R' | 'U' | 'V' | 'T' | 'B';
 export type Edge = readonly [Terminal, Terminal];
 /** The two bridges a connector can fill: battery to lamp (`supply`) and lamp back to the battery (`return`). */
 export type SlotId = 'supply' | 'return';
@@ -57,12 +57,27 @@ export const PLANS: readonly LevelPlan[] = [
   },
 ];
 
+/**
+ * The lantern workshop's levels (`workshop.ts`, docs/definitions/circuit-garden-lantern-workshop.md), on stable IDs 4–6
+ * however they ship: level 5 first, so school plays 1, 2, 3, 5 until level 4 lands.
+ */
+export const WORKSHOP_PLANS: readonly { level: number; name: string }[] = [
+  { level: 5, name: 'Build for either friend: switch A or B lights the lantern' },
+];
+export const isWorkshop = (level: number) => WORKSHOP_PLANS.some((p) => p.level === level);
+
 export const LEVELS: BandLevels = {
   prek: { min: 1, max: 3 },
-  school: { min: 1, max: 3 },
+  school: { min: 1, max: 5, order: [1, 2, 3, 5] },
+  grownup: { min: 5, max: 5 },
 };
 
+/** Levels 1–3's board plan (a workshop level is never looked up here; out-of-range levels clamp). */
 export const planFor = (level: number) => PLANS[Math.max(0, Math.min(PLANS.length - 1, level - 1))];
+
+/** Any level's grown-up name: a workshop level by its ID, otherwise its board plan. */
+export const levelName = (level: number) =>
+  (WORKSHOP_PLANS.find((p) => p.level === level) ?? planFor(level)).name;
 
 /**
  * The pet's lesson (docs/definitions/pet-lessons.md) opens level 1, the first level for both bands: a light runs out of the
@@ -203,15 +218,15 @@ export function nextHelp(plan: LevelPlan, s: BoardState, seen: Seen): HelpId | n
  * Counts each help identity once a round, requested or automatic: repeating a help, or helping again after Undo or a
  * restart, adds nothing.
  */
-export class HelpTally {
-  private readonly given = new Set<HelpId>();
+export class HelpTally<Id extends string = HelpId> {
+  private readonly given = new Set<Id>();
   get count() {
     return this.given.size;
   }
-  give(id: HelpId) {
+  give(id: Id) {
     this.given.add(id);
   }
-  has(id: HelpId) {
+  has(id: Id) {
     return this.given.has(id);
   }
 }
