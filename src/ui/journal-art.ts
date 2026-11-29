@@ -29,6 +29,8 @@ import { thingArt } from '../games/sink-float/art';
 import type { Thing } from '../games/sink-float/logic';
 import { stirJournalPicture } from '../games/stir-see/art';
 import type { Discovery as StirDiscovery } from '../games/stir-see/logic';
+import { storyPicture } from '../games/story-steps/art';
+import type { StoryId } from '../games/story-steps/logic';
 import { magnifierIcon } from './icons';
 
 /** The picture for a journal entry, drawn from the game that shows it, centered on (0, 0)-ish; fit it with `fit`. */
@@ -72,6 +74,9 @@ export function entryPicture(entry: JournalEntry): Container {
       return stirJournalPicture(entry.key as StirDiscovery);
     case 'rainbow-fingers':
       return mixJournalPicture(entry.key as JournalMix);
+    case 'story-steps':
+      // The story's last picture: how it ends once every step is in order.
+      return storyPicture({ story: entry.key as StoryId, stage: 3 });
   }
 }
 

@@ -221,7 +221,6 @@ export class JournalScene extends Scene {
       },
     });
     text.anchor.set(0, 0.5);
-    text.position.set(x - w / 2 + 28, y - 8);
     const where = new Text({
       text: sourceText(entry, mod?.name ?? 'its game', found),
       style: {
@@ -236,6 +235,14 @@ export class JournalScene extends Scene {
     });
     where.anchor.set(0, 0.5);
     where.position.set(x - w / 2 + 28, y + 40);
+    // A long observation (a whole story told back) steps its type down until it sits above where it was found.
+    const top = y - 56,
+      room = y + 40 - where.height / 2 - 4 - top;
+    while (text.height > room && text.style.fontSize > 16) {
+      text.style.fontSize -= 2;
+      text.style.lineHeight = Math.round(text.style.fontSize * 1.22);
+    }
+    text.position.set(x - w / 2 + 28, Math.min(y - 8, top + room / 2));
     text.eventMode = where.eventMode = 'none';
     this.detail.addChild(strip, text, where);
     const { play } = journalLayout(v);

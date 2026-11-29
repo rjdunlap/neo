@@ -143,4 +143,38 @@ export const VOICE = {
   ],
   'story.repair.done': ['The story is in order! Let us hear what happens.'],
   'story.cause.because': ['{explanation}'],
+  // Journal "Stories I know": a whole story she has put in order, told back from STORIES (new prefix: device speech).
+  'storyjournal.flower': [
+    'A flower grows. A seed rests in the soil. A little sprout grows. A bud grows on the stem. The flower opens!',
+  ],
+  'storyjournal.tower': [
+    'Build a tower. One block sits on the ground. We add a second block. We add a third block. A fourth block goes on top!',
+  ],
+  'storyjournal.snow': [
+    'Make a snow friend. We roll a big snowball. We put another snowball on top. We add a small snowball for the head. A hat, a face, and a scarf. Hello, snow friend!',
+  ],
+  'storyjournal.butterfly': [
+    'A butterfly grows. A tiny egg rests on a leaf. A caterpillar hatches and eats leaves. The caterpillar changes inside a chrysalis. A butterfly comes out and opens its wings!',
+  ],
+  'storyjournal.sandcastle': [
+    'Build a sandcastle. We fill a bucket with sand. We tip the bucket over and make a tower. We make more sand towers. We put a flag on top!',
+  ],
+  'storyjournal.sandwich': [
+    'Make a sandwich. We start with a slice of bread. We spread jam on the bread. We add a slice of cheese. We put the top slice on. Yum!',
+  ],
+  'storyjournal.apple': [
+    'An apple tree grows. An apple seed rests in the soil. A little tree sprout grows. The tree grows tall and green. A red apple grows on the tree!',
+  ],
+  'storyjournal.dog': [
+    'Wash the dog. The dog is muddy. We scrub the dog with soap. We rinse the soap away. The dog is clean and fluffy!',
+  ],
+  'storyjournal.laundry': [
+    'Wash the picnic blanket. The picnic blanket has a jam spot. We scrub the blanket in the tub. We hang the wet blanket on the line. The blanket is dry and ready for a picnic!',
+  ],
+  'storyjournal.rain': [
+    'A rainy day. The sun is shining. Gray clouds come. Rain falls down. A rainbow shines over the puddles!',
+  ],
+  'storyjournal.bedtime': [
+    'Get ready for bed. We play with our toys. We take a bubble bath. We put on our pajamas. We get tucked in. Goodnight!',
+  ],
 } satisfies Record<string, string[]>;

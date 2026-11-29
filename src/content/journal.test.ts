@@ -20,6 +20,7 @@ import { WORDS } from '../learning/words/letter-words';
 import { HELPER, HELPERS } from '../games/mail-carrier/logic';
 import { SCRIPT } from './voice-script';
 import { JOURNAL_MIXES, RECIPES as BOWL_RECIPES } from '../games/rainbow-fingers/logic';
+import { STORIES, STORY_IDS, STORY_PLANS, type StoryId } from '../games/story-steps/logic';
 
 describe('the entries', () => {
   it('covers every promised observation from every source game, and no others', () => {
@@ -76,6 +77,7 @@ describe('the entries', () => {
     expect(entriesOf('swing-pals').map((e) => e.key)).toEqual(['longer-slower']);
     expect(entriesOf('jelly-drums').map((e) => e.key)).toEqual(['low-high', 'scale']);
     expect(entriesOf('stir-see').map((e) => e.key)).toEqual(['vanishes', 'settles', 'floats', 'still-there']);
+    expect(entriesOf('story-steps').map((e) => e.key)).toEqual(STORY_IDS);
     expect(entriesOf('rainbow-fingers').map((e) => e.key)).toEqual([
       'orange',
       'green',
@@ -100,7 +102,8 @@ describe('the entries', () => {
         1 +
         2 +
         4 +
-        5,
+        5 +
+        STORY_IDS.length,
     );
   });
 
@@ -234,6 +237,12 @@ describe('the entries', () => {
           );
           break;
         }
+        case 'story-steps': {
+          // Tells the whole story back: its name, then all four steps in order, exactly as the strip says them.
+          const story = STORIES[e.key as StoryId];
+          expect(lines, e.id).toEqual([`${story.name}. ${story.steps.join(' ')}`]);
+          break;
+        }
         case 'jelly-drums':
           // Matches JELLY_NAMES in the game's rules: red is the biggest and lowest jelly, blue the littlest and highest.
           if (e.key === 'scale') {
@@ -333,6 +342,12 @@ describe('the entries', () => {
         }
         expect(find).toContain('mixing bowl');
         expect(found).toContain(`made ${e.key} in the mixing bowl`);
+      } else if (e.game === 'story-steps') {
+        const name = STORIES[e.key as StoryId].name;
+        expect(find).toBe(`In Story Steps, Put the pictures of the story \u201c${name}\u201d in order.`);
+        expect(found).toBe(
+          `Found in Story Steps when the pictures of the story \u201c${name}\u201d were put in order.`,
+        );
       } else if (e.game === 'letter-trails') {
         expect(find).toContain(`letter ${e.key}`);
         expect(found).toContain(`letter ${e.key}`);
@@ -345,6 +360,13 @@ describe('the entries', () => {
         expect(find).toContain('shelter');
       }
     }
+  });
+});
+
+describe('Stories I know', () => {
+  it('can find every story on a strip level, so no card waits on a story no level deals', () => {
+    const dealt = new Set<string>(STORY_PLANS.flatMap((p) => [...p.stories]));
+    expect([...dealt].sort()).toEqual([...STORY_IDS].sort());
   });
 });
 
