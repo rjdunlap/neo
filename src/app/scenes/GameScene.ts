@@ -18,32 +18,21 @@ import { briefIntro, howToFor, introKey, shouldExplain, type IntroInput } from '
 import { islandDemo } from '../../content/demos';
 import { COUCH_INFO, type CouchInfo } from '../../couch/catalog';
 import { Demo } from '../../couch/demo';
-import { SCRIPT, type LineId } from '../../content/voice-script';
-import { discoveryCandidates, suggestDiscovery } from '../../content/discovery';
+import type { LineId } from '../../content/voice-script';
 import { GAMES } from '../../games/registry';
-import {
-  discoveryMemory,
-  introMemory,
-  launchDiscovery,
-  launchStop,
-  leaveMix,
-  mixMemory,
-  type MixRound,
-} from '../discovery';
+import { discoveryMemory, introMemory, launchStop, leaveMix, mixMemory, type MixRound } from '../discovery';
 import { dailyStop, mixReturn, mixStop, nextUp } from '../../content/mix';
 import { titleOf } from '../mix';
-import { dayKey, nextOfSix, playedOn, type DailyPick } from '../../content/daily';
-import { todaysSix } from '../daily-six';
-import { openPlaytestSheet, type PlaytestSheet } from '../../ui/playtest-sheet';
+import { dayKey } from '../../content/daily';
 import { allDoneArt, hopIcon, nextStopArt, StopTile } from '../../ui/mix';
-import { DiscoveryTile, nextGameArt, anotherGameArt } from '../../ui/discovery';
+import { DiscoveryTile } from '../../ui/discovery';
 import { CouchInput, type CouchControls } from '../../engine/controller';
 import { nextSpot } from '../../couch/focus';
 import { cancelHeld } from '../../engine/drag';
 import { onTap, pointerKind } from '../../engine/input';
 import { randomSeed, Rng } from '../../engine/random';
 import { ease } from '../../engine/tween';
-import { DAILY_NEXT, RESULT_NAME_W, dailySpots, resultSpots } from '../result-layout';
+import { RESULT_NAME_W, resultSpots } from '../result-layout';
 import { RESULT_NAMES } from '../../content/button-names';
 import { textBoost, type View } from '../../engine/view';
 import { pauseLabels, type PauseAction } from '../pause';
@@ -68,15 +57,16 @@ import {
   treehouseIcon,
 } from '../../ui/icons';
 import { FONT } from '../../ui/text';
-import { shellTag, stampTag } from '../../ui/shells';
-import { STAMP_SHORT, type StampKind } from '../../content/stamps';
-import { SEASON_SHORT, type SeasonGoal } from '../../content/seasons';
+import type { StampKind } from '../../content/stamps';
+import type { SeasonGoal } from '../../content/seasons';
 import { backArt, backToArt, originArt } from '../../ui/origin-art';
 import type { App, Origin, StoryRound } from '../App';
 import { controllerPlays, InputInUse, pressed } from '../input-in-use';
 import { PAD_POINTER, PadPointer } from '../pad-pointer';
-import { dailyOriginContext, goToOrigin } from '../origin';
+import { goToOrigin } from '../origin';
 import { ResultBackdrop, resultPlace } from './result-backdrop';
+import { ResultOffers } from './game-offers';
+import { addEarningTags } from './game-result';
 import { isParentPanelOpen } from '../../parent/panel';
 import { Scene } from '../Scene';
 import { HeldLines } from '../held-line';
@@ -130,10 +120,6 @@ export class GameScene extends Scene {
     house: RoundButton | null;
     keep: RoundButton | null;
   } | null = null;
-  /** A daily round's result: the next-of-six tile, the grown-up's note pencil and its open sheet. */
-  dailyNext: DiscoveryTile | null = null;
-  dailyNote: RoundButton | null = null;
-  private dailySheet: PlaytestSheet | null = null;
   /** What she made this round, offered for the treehouse (null when the game made nothing or it was empty). */
   private made: Creation | null = null;
   /** Journal entries this round showed her for the first time. */
@@ -147,12 +133,46 @@ export class GameScene extends Scene {
   /** The short reminder (D4b) is the card now open, and the input it opened for; Show me, or a different input, swaps in the full card. */
   private briefOpen: IntroInput | null = null;
   private showFullIntro: (() => void) | null = null;
-  private discovery: {
-    id: string;
-    tile: DiscoveryTile;
-    another: DiscoveryTile | null;
-    anotherId?: string;
-  } | null = null;
+  /** The discovery offer, or a daily round's next of six and playtest pencil (`game-offers.ts`). */
+  private madeOffers?: ResultOffers;
+  /** Made on first use, so a scene the unit tests build without its constructor still has one. */
+  private get offers(): ResultOffers {
+    return (this.madeOffers ??= new ResultOffers({
+      round: () => ({
+        app: this.app,
+        mod: this.mod,
+        band: this.band,
+        story: this.story,
+        origin: this.origin,
+        discoveryToken: this.discoveryToken,
+      }),
+      view: () => this.view,
+      layer: () => this.resultLayer,
+      live: () => this.liveResult(),
+      navigating: () => this.navigating,
+      ready: () => this.resultReady,
+      canDiscover: () => this.canDiscover(),
+      mixed: () => !!this.mixRound,
+      daily: () => this.dailyRound,
+      navigate: (run) => this.navigateResult(run),
+      nextSerial: () => ++this.speechSerial,
+      serial: () => this.speechSerial,
+      speech: () => this.resultSpeech,
+    }));
+  }
+  /** The offers' state, where the browser checks read it. */
+  get discovery() {
+    return this.offers.discovery;
+  }
+  set discovery(offer: ResultOffers['discovery']) {
+    this.offers.discovery = offer;
+  }
+  get dailyNext() {
+    return this.offers.dailyNext;
+  }
+  get dailyNote() {
+    return this.offers.dailyNote;
+  }
   /** The Little surprises round this scene plays, claimed as it is built; a game opened any other way is never in a mix. */
   readonly mixRound: MixRound | undefined = mixMemory.claim(store.data);
   /** Keep moving (D6): Pause on a mix's result, shown while the grown-up's switch is on and this mix is not paused. */
@@ -306,8 +326,7 @@ export class GameScene extends Scene {
         audio.unlock();
         voice.unlock();
         // A key arriving between frames cancels a held discovery choice before its pointer can release.
-        this.discovery?.tile.cancel();
-        this.discovery?.another?.cancel();
+        this.offers.cancel();
         this.mixControls?.tile.cancel();
         this.mixControls?.skip?.cancel();
       },
@@ -585,7 +604,7 @@ export class GameScene extends Scene {
     this.inputInUse.sample(keys);
     this.drive(keys, dt, wasController);
     if (this.resultReady) {
-      this.syncDiscovery();
+      this.offers.sync();
       this.syncMix();
       // After this frame's events, so a lift that pressed a result button has already moved the serial on.
       if (this.handoffPending && this.fingers.size === 0) this.askKeepMoving();
@@ -710,7 +729,7 @@ export class GameScene extends Scene {
     window.removeEventListener('blur', this.touchUp);
     this.keys?.destroy();
     this.pointer?.destroy();
-    this.dailySheet?.close();
+    this.offers.destroy();
     this.closeHelp();
     this.lifetime.destroy();
     this.game?.destroy();
@@ -1058,41 +1077,13 @@ export class GameScene extends Scene {
     void this.celebrate(seed);
   }
 
-  /**
-   * A grown-up's shells ride under the result's sticker (the progression loop), so they move with it; nothing is drawn at
-   * the day's cap or for a band that does not earn. Under it, unless a journal card will need that room (a short, wide
-   * view): then beside it.
-   */
+  /** Shells, stamps and season goals under the sticker (`game-result.ts`). */
   private addShellTag(sticker: Container) {
-    if (this.shellsEarned <= 0) return;
-    const tag = shellTag(`+${this.shellsEarned} shells`, 26, true);
-    const lines = (this.stampsEarned.length ? 1 : 0) + (this.seasonGoals.length ? 1 : 0);
-    const short = this.view.h * (0.555 - 0.33) < 220 + lines * 46;
-    if (this.discovered.length && short) tag.x = 110 + 24 + tag.width / 2;
-    else tag.y = 142;
-    tag.rotation = 0.08; // level, against the sticker's tilt
-    sticker.addChild(tag);
-    if (this.stampsEarned.length) {
-      // One or two are named; more (a first round straight at a clean top level) are counted, to fit an upright phone.
-      const n = this.stampsEarned.length;
-      const words =
-        n > 2
-          ? `${n} new stamps`
-          : `New stamp${n > 1 ? 's' : ''}: ${this.stampsEarned.map((k) => STAMP_SHORT[k]).join(', ')}`;
-      const stamp = stampTag(words, 22);
-      stamp.rotation = 0.08;
-      // Under the shells, or (beside the sticker) under them there.
-      stamp.position.set(tag.x + (tag.x ? (stamp.width - tag.width) / 2 : 0), tag.y + 46);
-      sticker.addChild(stamp);
-    }
-    if (this.seasonGoals.length) {
-      const n = this.seasonGoals.length;
-      const words = n > 1 ? `${n} season goals met` : `Season goal: ${SEASON_SHORT[this.seasonGoals[0]]}`;
-      const goal = stampTag(words, 22);
-      goal.rotation = 0.08;
-      goal.position.set(tag.x + (tag.x ? (goal.width - tag.width) / 2 : 0), tag.y + 46 * lines);
-      sticker.addChild(goal);
-    }
+    addEarningTags(
+      sticker,
+      { shells: this.shellsEarned, stamps: this.stampsEarned, goals: this.seasonGoals },
+      { viewH: this.view.h, journalCard: this.discovered.length > 0 },
+    );
   }
 
   /** Happy pet, confetti, a sticker, then "again?". */
@@ -1384,9 +1375,9 @@ export class GameScene extends Scene {
     await this.tw.wait(0.45);
     if (!this.liveResult() || this.navigating) return;
     this.resultReady = true;
-    this.syncDiscovery(false);
+    this.offers.sync(false);
     this.syncMix();
-    const nextDaily = this.showDailyNext();
+    const nextDaily = this.offers.showDailyNext();
     await stickerLine;
     // A button pressed meanwhile (the heart's own line) has already spoken: ask nothing over it.
     if (this.speechSerial !== serial || !this.liveResult() || this.navigating) return;
@@ -1395,7 +1386,8 @@ export class GameScene extends Scene {
     await speech;
     if (this.speechSerial === serial && nextDaily && this.liveResult() && !this.navigating)
       void voice.say('mix.next', { title: titleOf(nextDaily.mod) });
-    if (this.speechSerial === serial && this.discovery?.tile.visible) this.sayDiscovery('discovery.offer');
+    if (this.speechSerial === serial && this.offers.discovery?.tile.visible)
+      this.offers.say('discovery.offer');
     if (this.speechSerial === serial && this.mixControls?.tile.visible && (await this.sayMix()))
       this.endOfResultSpeech();
   }
@@ -1418,65 +1410,14 @@ export class GameScene extends Scene {
     return !!this.origin && 'daily' in this.origin && this.startLevel !== undefined && !this.story;
   }
 
-  /**
-   * On a daily round's result: the next of today's six not yet played, in D1b's rectangle (so "Play all" is one tap per
-   * game), and for a grown-up a pencil that opens the playtest note for this game. Nothing when the six are done: the way
-   * out goes back to the page and its flourish.
-   */
-  private showDailyNext(): DailyPick | null {
-    if (!this.dailyRound || this.mixRound || !this.resultLayer) return null;
-    const { day, upright, onPhone } = dailyOriginContext(
-      this.origin,
-      dayKey(new Date()),
-      this.app.uprightPhone(),
-      this.app.onPhone,
-    );
-    const played = (id: string) => playedOn(store.data.games[id]?.history, day);
-    const picks = todaysSix(day, upright, onPhone);
-    const live = () => this.liveResult() && !this.navigating && this.resultReady && !this.dailySheet;
-    const next = nextOfSix(picks, this.mod.id, played);
-    if (next) {
-      const nextOrigin: Origin = { daily: true, day, upright, onPhone };
-      const tile = new DiscoveryTile(
-        DAILY_NEXT.w,
-        DAILY_NEXT.h,
-        nextGameArt(next.mod, titleOf(next.mod)),
-        () =>
-          this.navigateResult(() =>
-            this.app.go.game(next.mod.id, next.band, undefined, false, nextOrigin, next.level),
-          ),
-        live,
-      );
-      this.resultLayer.addChild(tile);
-      this.dailyNext = tile;
-    }
-    if (store.data.profile.band === 'grownup' && picks.some((p) => p.mod.id === this.mod.id)) {
-      const pencil = new RoundButton(noteIcon(), swatch.white, 50, () => {
-        if (!live()) return;
-        this.speechSerial++;
-        voice.stop();
-        this.dailySheet = openPlaytestSheet({
-          day,
-          picks,
-          played,
-          only: this.mod.id,
-          onClose: () => (this.dailySheet = null),
-        });
-      });
-      this.resultLayer.addChild(pencil);
-      this.dailyNote = pencil;
-    }
-    this.layoutDaily(this.view);
-    return next;
+  /** The discovery offer's games (none in a mix or on a daily round). */
+  candidates() {
+    return this.offers.candidates();
   }
 
-  private candidates() {
-    // Inside a mix the mix's own controls take D1b's rectangles, so two "next" pictures never compete; so does a daily round's next of six.
-    if (this.mixRound || this.dailyRound) return [];
-    return discoveryCandidates(
-      { current: this.mod.id, band: store.data.profile.band, playedBand: this.band, story: !!this.story },
-      GAMES,
-    );
+  /** Pressing the offer's picture (the browser checks press it this way, mid-task). */
+  chooseDiscovery(id: string) {
+    this.offers.choose(id);
   }
 
   private canDiscover(): boolean {
@@ -1491,98 +1432,9 @@ export class GameScene extends Scene {
     );
   }
 
-  /** Only eligibility changes can replace a displayed offer. Frames/resize/Heart/Keep retain it. */
-  private syncDiscovery(speak = true) {
-    if (!this.resultReady) return;
-    const candidates = this.liveResult() ? this.candidates() : [];
-    if (this.discovery && !candidates.some((m) => m.id === this.discovery!.id))
-      this.replaceDiscovery(candidates, speak);
-    else if (!this.discovery && candidates.length && this.canDiscover())
-      this.replaceDiscovery(candidates, speak);
-    const offer = this.discovery;
-    if (!offer) return;
-    const visible = this.canDiscover();
-    const other = candidates.find((m) => m.id !== offer.id);
-    const mod = candidates.find((m) => m.id === offer.id);
-    if (visible && mod && other?.id !== offer.anotherId) {
-      offer.another?.destroy({ children: true });
-      offer.another = other ? this.makeAnother(mod, other) : null;
-      offer.anotherId = other?.id;
-    }
-    offer.tile.visible = visible;
-    if (!visible) offer.tile.cancel();
-    if (offer.another) {
-      offer.another.visible = visible && candidates.length > 1;
-      if (!offer.another.visible) offer.another.cancel();
-    }
-  }
-
-  private replaceDiscovery(candidates = this.candidates(), speak = true, another = false) {
-    this.discovery?.tile.destroy({ children: true });
-    this.discovery?.another?.destroy({ children: true });
-    this.discovery = null;
-    const mod = suggestDiscovery(candidates, store.data.games, discoveryMemory.last);
-    if (!mod || !this.canDiscover()) {
-      if (!mod && speak && this.canDiscover()) void this.queueDiscovery('discovery.empty');
-      return;
-    }
-    const tile = new DiscoveryTile(
-      288,
-      112,
-      nextGameArt(mod, SCRIPT[mod.titleLine][0].replace(/!$/, '')),
-      () => this.chooseDiscovery(mod.id),
-      () => this.canDiscover(),
-    );
-    tile.position.set(32, 24);
-    const other = candidates.find((m) => m.id !== mod.id);
-    this.resultLayer!.addChild(tile);
-    const cycle = other ? this.makeAnother(mod, other) : null;
-    this.discovery = { id: mod.id, tile, another: cycle, anotherId: other?.id };
-    discoveryMemory.displayed(this.discoveryToken, store.data, mod.id);
-    if (speak) this.sayDiscovery(another ? 'discovery.another' : 'discovery.offer');
-  }
-
-  private makeAnother(mod: GameModule, other: GameModule): DiscoveryTile {
-    const tile = new DiscoveryTile(
-      112,
-      112,
-      anotherGameArt(mod, other),
-      () => {
-        if (this.canDiscover()) this.replaceDiscovery(this.candidates(), true, true);
-      },
-      () => this.canDiscover(),
-    );
-    tile.position.set(32, 160);
-    this.resultLayer!.addChild(tile);
-    return tile;
-  }
-
-  private sayDiscovery(line: 'discovery.offer' | 'discovery.another') {
-    const mod = this.candidates().find((m) => m.id === this.discovery?.id);
-    if (!mod || !this.canDiscover()) return;
-    void this.queueDiscovery(line, SCRIPT[mod.titleLine][0].replace(/!$/, ''), mod.id);
-  }
-
   private resultVoice(line: LineId): Promise<void> {
     this.speechSerial++;
     return (this.resultSpeech = this.whileHere(voice.say(line)));
-  }
-
-  /** An offer restored or deliberately changed mid-speech waits for the ordinary result/Keep line. */
-  private async queueDiscovery(line: LineId, title?: string, id = this.discovery?.id) {
-    const serial = ++this.speechSerial;
-    await this.resultSpeech;
-    if (serial !== this.speechSerial || this.discovery?.id !== id || !this.canDiscover()) return;
-    await voice.say(line, title ? { title } : undefined);
-  }
-
-  private chooseDiscovery(id: string) {
-    if (!this.canDiscover() || id !== this.discovery?.id) return;
-    if (!this.candidates().some((m) => m.id === id)) {
-      this.replaceDiscovery(); // Never launch a replacement behind the old picture.
-      return;
-    }
-    this.navigateResult(() => launchDiscovery(this.app.go, id, store.data.profile.band, this.origin));
   }
 
   // Little surprises (D2b) ------------------------------------------------------------------
@@ -1910,13 +1762,7 @@ export class GameScene extends Scene {
     a.heart.position.set(at.heart.x, at.heart.y);
     a.keep?.position.set(at.keep.x, at.keep.y);
     this.mixPause?.position.set(at.pause.x, at.pause.y);
-    this.layoutDaily(view);
-  }
-
-  private layoutDaily(view: View) {
-    const at = dailySpots(view);
-    this.dailyNext?.position.set(at.next.x, at.next.y);
-    this.dailyNote?.position.set(at.note.x, at.note.y);
+    this.offers.layoutDaily(view);
   }
 
   /** A small card for the grown-up, which fades after a few seconds or when tapped. */
@@ -1989,15 +1835,4 @@ function pauseBars(): Graphics {
     .roundRect(5, -20, 11, 40, 4)
     .fill(0xffffff)
     .stroke({ color: swatch.yellow.line, width: 3 });
-}
-
-/** A pencil, for a grown-up's playtest note on a daily round's result. */
-function noteIcon(): Graphics {
-  return new Graphics()
-    .poly([-18, 18, -13, 2, 9, -20, 20, -9, -2, 13])
-    .fill(swatch.yellow.fill)
-    .stroke({ color: ink, width: 4, join: 'round' })
-    .poly([-18, 18, -13, 2, -2, 13])
-    .fill(0xfff4e3)
-    .stroke({ color: ink, width: 4, join: 'round' });
 }

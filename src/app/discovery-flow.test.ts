@@ -8,7 +8,7 @@ import { discoveryMemory } from './discovery';
 import { voice } from '../audio/voice';
 vi.mock('../audio/voice', () => ({ voice: { stop: vi.fn(), say: vi.fn(async () => {}) } }));
 
-// Exercise the real scene callbacks without constructing a renderer or celebrating a synthetic round.
+// Exercise the real scene callbacks (the offer itself in `scenes/game-offers.ts`) without constructing a renderer or celebrating a synthetic round.
 function result() {
   const launched: { id: string; band: string; level: number; args: unknown[] }[] = [];
   const scene = Object.assign(Object.create(GameScene.prototype), {
@@ -53,8 +53,8 @@ describe('direct-next result callbacks', () => {
     const { scene, launched } = result();
     store.stats('sing-along-barn').pinned = 2;
     const before = JSON.stringify(store.data);
-    scene.chooseDiscovery('sing-along-barn');
-    scene.chooseDiscovery('sing-along-barn');
+    scene.offers.choose('sing-along-barn');
+    scene.offers.choose('sing-along-barn');
     expect(launched).toEqual([
       {
         id: 'sing-along-barn',
@@ -69,7 +69,7 @@ describe('direct-next result callbacks', () => {
     const { scene, launched } = result();
     scene.mod = gameById('sing-along-barn');
     scene.discovery.id = 'bubble-pop';
-    scene.chooseDiscovery('bubble-pop');
+    scene.offers.choose('bubble-pop');
     expect(launched[0].level).toBe(15);
     const second = result();
     second.scene.mod = gameById('sing-along-barn');
@@ -77,18 +77,18 @@ describe('direct-next result callbacks', () => {
     second.scene.band = 'toddler';
     store.data.profile.band = 'toddler';
     store.stats('bubble-pop').pinned = 5;
-    second.scene.chooseDiscovery('bubble-pop');
+    second.scene.offers.choose('bubble-pop');
     expect(second.launched[0]).toMatchObject({ band: 'toddler', level: 5 });
   });
   it('recovers without launching a different target when the band or picture becomes invalid', () => {
     const { scene, launched } = result();
-    scene.replaceDiscovery = vi.fn();
+    scene.offers.replace = vi.fn();
     store.data.profile.band = 'toddler';
-    scene.chooseDiscovery('sing-along-barn');
-    expect(scene.replaceDiscovery).toHaveBeenCalledOnce();
+    scene.offers.choose('sing-along-barn');
+    expect(scene.offers.replace).toHaveBeenCalledOnce();
     expect(launched).toEqual([]);
     expect(scene.navigating).toBe(false);
-    scene.chooseDiscovery('fill-dump');
+    scene.offers.choose('fill-dump');
     expect(launched).toEqual([]);
   });
   it.each(['controller', 'returning', 'paused', 'gone', 'left', 'replaced', 'epoch'])(
@@ -105,7 +105,7 @@ describe('direct-next result callbacks', () => {
         discoveryMemory.clear();
         discoveryMemory.token(store.data);
       }
-      scene.chooseDiscovery('sing-along-barn');
+      scene.offers.choose('sing-along-barn');
       expect(launched).toEqual([]);
       if (['gone', 'left', 'replaced', 'epoch'].includes(condition)) {
         const before = JSON.stringify(store.data);
@@ -124,7 +124,7 @@ describe('discovery speech after ordinary result speech', () => {
       finish = resolve;
     });
     vi.mocked(voice.say).mockClear();
-    const pending = scene.queueDiscovery('discovery.offer', 'Barn', 'sing-along-barn');
+    const pending = scene.offers.queue('discovery.offer', 'Barn', 'sing-along-barn');
     expect(voice.say).not.toHaveBeenCalled();
     finish();
     await pending;
@@ -138,7 +138,7 @@ describe('discovery speech after ordinary result speech', () => {
         finish = resolve;
       });
       vi.mocked(voice.say).mockClear();
-      const pending = scene.queueDiscovery('discovery.offer', 'Barn', 'sing-along-barn');
+      const pending = scene.offers.queue('discovery.offer', 'Barn', 'sing-along-barn');
       if (change === 'choice') scene.speechSerial++;
       else store.data = defaults();
       finish();

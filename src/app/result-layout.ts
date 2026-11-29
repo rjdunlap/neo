@@ -98,7 +98,7 @@ function uprightSpots(v: Pick<View, 'w' | 'h'>, withHouse: boolean, withNext: bo
   };
 }
 
-/** A daily round's "next game" tile (`GameScene.showDailyNext`). */
+/** A daily round's "next game" tile (`ResultOffers.showDailyNext` in `scenes/game-offers.ts`). */
 export const DAILY_NEXT = { w: 288, h: 112 } as const;
 
 /**
