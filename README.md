@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 206 games; the 176 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 171 games, and "grown-up" (13 and up) is played by 46 games: the 30 grown-up puzzles and 16 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 206 games; the 176 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 171 games, and "grown-up" (13 and up) is played by 50 games: the 30 grown-up puzzles and 20 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -83,7 +83,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Domino Run](docs/games/domino-run.md) | toddler–school | Bubble Beach | 11 | stand dominoes from a tray in a lane's gaps and tap the green starter; the line clacks down to the bell |
 | [Fruit Slice](docs/games/fruit-slice.md) | toddler–school | Bubble Beach | 11 | touch a fruit hanging at the top of its slow arc and it splits |
 | [Puddle Gobble](docs/games/puddle-gobble.md) | lap–school | Bubble Beach | 13 | lead a smiling rain puddle with a finger (or taps) and it soaks up the beach things that fit inside it, growing every few |
-| [Lost Layers](docs/games/lost-layers.md) | school | Bubble Beach | 2 | drag Shell Cove's broken rock pieces beside Gull Cliff's six layers until the fossil twins go green and no wavy line is squeezed, stamp each fit as a story card, then claim a story or Can't tell |
+| [Lost Layers](docs/games/lost-layers.md) | school–grown-up | Bubble Beach | 2 | drag Shell Cove's broken rock pieces beside Gull Cliff's six layers until the fossil twins go green and no wavy line is squeezed, stamp each fit as a story card, then claim a story or Can't tell |
 | [Sea Lift](docs/games/sea-lift.md) | school | Bubble Beach | 5 | tap the stop a friend asks for on a glass lift whose zero is the water line: three up, two below the water; the lift rides there and the friend counts it out |
 | [Puddle Lens](docs/games/puddle-lens.md) | lap–grown-up | Bubble Beach | 11 | tap the big lens and a leaf, a drop and a pinch of sand each swell into view; slide a hand lens over three things beside a same-size paw; turn a four-stop dial on a drop until swimmers appear; then set the dial to just the view a question needs |
 | [Melt and Freeze](docs/games/melt-freeze.md) | lap–school | Bubble Beach | 7 | one big ice cube at lap. Three touches anywhere on the playfield shrink it into a puddle, then the snowflake appears to freeze it again. |
@@ -151,7 +151,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Stop and Go](docs/games/stop-and-go.md) | lap–school | Cozy Village | 9 | lap entry: one big lamp, a touch anywhere turns it, green drives a looping car and red stops it; then tap the traffic light: red stops the car, green makes it go (the car toots and hops when tapped too) |
 | [Pet Says](docs/games/pet-says.md) | lap–school | Cozy Village | 13 | the pet claps, stomps and waves; copy it, and a grown-up taps the arrow (lap starts with Pat the pet: each pat on the pet brings its next move) |
 | [Lemonade Stand](docs/games/lemonade-stand.md) | school | Cozy Village | 7 | read the weather sign, choose how many cups to make, and watch friends buy; each day adds a row to a picture table |
-| [Picnic Pantry](docs/games/picnic-pantry.md) | school | Cozy Village | 1 | tap two of three dish cards and watch their tokens hop out of three pantry jars; ring the basket bell to lay a picnic for four friends when the pantry can cover both dishes |
+| [Picnic Pantry](docs/games/picnic-pantry.md) | school–grown-up | Cozy Village | 1 | tap two of three dish cards and watch their tokens hop out of three pantry jars; ring the basket bell to lay a picnic for four friends when the pantry can cover both dishes |
 | [Second Chance Shed](docs/games/second-chance-shed.md) | toddler–school | Cozy Village | 8 | drag each used thing from the cart to the place that gives it a second life, and watch that place make something |
 | [Swap Meet](docs/games/swap-meet.md) | toddler–school | Cozy Village | 6 | trade pictured toys, with both objects crossing |
 | [Village Vote](docs/games/village-vote.md) | preschool–school | Cozy Village | 6 | count pictured toy preferences, then everyone plays |
@@ -209,7 +209,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Read & Do](docs/games/read-do.md) | pre-K–school | Story Grove | 9 | read a color word (five colours) and choose a hat; tap words or the speaker for free spoken support |
 | [Owl Walk Home](docs/games/owl-walk.md) | lap–school | Story Grove | 8 | lap: tap a fat stone ahead and the owl hops there, then the nest to fly home, with no cards; toddler and up: turn over a color card and tap the next stone of that color; the owl hops there, or home when none is left |
 | [Attic Finds](docs/games/attic-finds.md) | lap–school | Story Grove | 9 | tap an invented attic thing (a bird box, a fish churn) to open its parts in a magnifier, turn it over, crank it and pick the picture of what it did |
-| [Trackway Tales](docs/games/trackway-tales.md) | school | Story Grove | 3 | tap a movement card's round Play to watch an invented gray mud walker replay it on a clear practice strip (drag the strip to scrub), tap the card onto the study board and Check: its prints slide onto the dried-mud strip and light green column by column until a mismatch flashes orange |
+| [Trackway Tales](docs/games/trackway-tales.md) | school–grown-up | Story Grove | 3 | tap a movement card's round Play to watch an invented gray mud walker replay it on a clear practice strip (drag the strip to scrub), tap the card onto the study board and Check: its prints slide onto the dried-mud strip and light green column by column until a mismatch flashes orange |
 | [Pond Typing](docs/games/pond-typing.md) | school | Story Grove | 6 | a keyboard-only couch game (a real or laptop keyboard): press the key on the bubble that waits |
 | [Crossword](docs/games/crossword.md) | pre-K–grown-up | Story Grove | 6 | drag letters into a little crossword of picture words; one letter can serve two words |
 | [Word Glue](docs/games/word-glue.md) | lap–school | Story Grove | 9 | tap or drag one picture onto another and they join into a third thing that comes alive (sun and flower, dog and house), the pet saying "sun… flower… sunflower!" (lap opens one step earlier, on one big picture) |
@@ -242,7 +242,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Water Road](docs/games/water-road.md) | toddler–school | Tinker Lab | 5 | tap and stones lift onto a wooden frame until the keystone chimes, then pull the frame and the pet walks through, the way builders once made arches; later, set piers so water runs downhill and raise arches over a valley |
 | [Drop's Journey](docs/games/drops-journey.md) | preschool–school | Tinker Lab | 3 | tap a picture card to send a water drop between the sea, a cloud, a river, snow on the mountain top and the ground |
 | [Rain Garden](docs/games/rain-garden.md) | toddler–school | Tinker Lab | 8 | toddler–school |
-| [Forecast Detective](docs/games/forecast-detective.md) | school | Tinker Lab | 2 | lift the flaps on a wind vane, two island postcards and a thermometer, then pick tomorrow's weather card and Check |
+| [Forecast Detective](docs/games/forecast-detective.md) | school–grown-up | Tinker Lab | 2 | lift the flaps on a wind vane, two island postcards and a thermometer, then pick tomorrow's weather card and Check |
 | [Vine Snip](docs/games/vine-snip.md) | lap–school | Tinker Lab | 6 | tap a vine and the fruit falls or swings into a friend's mouth |
 | [Far Lights](docs/games/far-lights.md) | lap–school | Tinker Lab | 9 | lap opens on one big light, a touch anywhere floats it close (level 9); then tap a light on a night lake and watch it glow in the window |
 | [Circuit Garden](docs/games/circuit-garden.md) | pre-K–school | Tinker Lab | 3 | pre-K–school |

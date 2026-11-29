@@ -152,6 +152,10 @@ The upright `grownup` games below are measured from its own layout function at t
 | `brain-break` | 50.8 | stone | |
 | `bunny-patches` | 50.8 | button | Level 3 meadow controls. |
 | `campsite` | 47.2 | big camp square | Level 2's 7 × 7 camp (added 2026-11-29); level 1's squares are 124 units. |
+| `forecast-detective` | 55.9 | rule | Levels 1–2 (grown-up band added 2026-11-29). |
+| `lost-layers` | 50.8 | button | Levels 1–2 (grown-up band added 2026-11-29). |
+| `picnic-pantry` | 55.9 | button | Level 1 (grown-up band added 2026-11-29). |
+| `trackway-tales` | 52.8 | play | Levels 2–3 (grown-up band added 2026-11-29). |
 | `common-ground` | 55.9 | piece, 110 units | Level 3 easel and drum (floor cells 160, request cards 140, buttons 112 units). |
 | `crossword` | 35.0 | QWERTY key, 69 units | Ten keys fit across the upright phone. Board squares and clue controls at this viewport are 88 units (44.7 px). |
 | `domino-pond` | 50.8 | tray and buttons, 100 units | Board cells are 108 units (54.8). |

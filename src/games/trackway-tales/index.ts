@@ -1000,7 +1000,7 @@ export const trackwayTales: GameModule = {
   region: 'tinker-lab',
   challenge: 'logic',
   skills: ['evidence', 'inference', 'comparing', 'uncertainty'],
-  bands: ['school'],
+  bands: ['school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
   music: STYLES.bubbles,

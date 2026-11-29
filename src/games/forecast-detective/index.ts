@@ -600,7 +600,7 @@ export const forecastDetective: GameModule = {
   region: 'tinker-lab',
   challenge: 'logic',
   skills: ['weather', 'evidence', 'deduction', 'uncertainty'],
-  bands: ['school'],
+  bands: ['school', 'grownup'],
   upright: true,
   levels: (b) => rangeFor(LEVELS, b),
   describeLevel: (l) => planFor(l).name,

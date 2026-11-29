@@ -5,7 +5,7 @@ import type { BandLevels } from '../../progress/difficulty';
  * Picnic Pantry's rules (docs/definitions/picnic-pantry.md): three dish cards draw on one pantry of three jars, a plan is two
  * different dishes, and every pair the pantry can cover is accepted. Every dish and count is invented puzzle data, not a recipe.
  */
-export const LEVELS: BandLevels = { school: { min: 1, max: 1 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 1 }, grownup: { min: 1, max: 1 } };
 export const describeLevel = (_level: number) =>
   'Two dishes, one pantry: pick two of three dishes that three jars can cover (about 9 and up)';
 
