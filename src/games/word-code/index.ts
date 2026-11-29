@@ -36,7 +36,7 @@ import {
   type WordPlan,
 } from './logic';
 import { ANSWERS, GUESSES } from './words';
-import { ANSWERS6, GUESSES6 } from './words6';
+import { ANSWERS6 } from './words6';
 
 const FILL: Record<Mark, number> = { green: swatch.green.fill, yellow: swatch.yellow.fill, gray: 0xc9ccd6 };
 const LINE: Record<Mark, number> = { green: swatch.green.line, yellow: swatch.yellow.line, gray: 0x9ea2b3 };
@@ -131,9 +131,13 @@ class WordCode implements Game {
   private readonly checkBtn: RoundButton;
   private readonly hintBtn: RoundButton;
 
+  private guesses6: Promise<ReadonlySet<string>> | null = null;
+
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
     this.plan = planFor(ctx.level);
+    // Level 4's guess list is its own chunk, fetched as the round opens (it is too big for the main bundle).
+    if (this.plan.letters === 6) this.guesses6 = import('./guesses6').then((m) => m.GUESSES6);
     if (this.plan.picture) {
       const set = schoolSet(this.plan, ctx.rng);
       this.words = set.words;
@@ -370,11 +374,13 @@ class WordCode implements Game {
       return void this.ctx.say('wc.fill');
     }
     // A word that is not on the guess list is turned down with no cost.
-    if (!this.plan.picture && !(this.plan.letters === 6 ? GUESSES6 : GUESSES).has(word)) {
+    this.busy = true;
+    const guesses = this.guesses6 ? await this.guesses6 : GUESSES;
+    if (!this.plan.picture && !guesses.has(word)) {
+      this.busy = false;
       this.shake();
       return void this.ctx.say('wc.notword');
     }
-    this.busy = true;
     // Only the tries still on screen count: a mark that has scrolled away is never a miss.
     const ignored = ignoredMarks(visibleTries(this.history, this.lay().rows), word);
     const marks = score(this.hidden, word);

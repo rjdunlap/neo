@@ -22,7 +22,8 @@ import {
   type Try,
 } from './logic';
 import { ANSWERS, BLOCKED5, GUESSES, POOL3, POOL4 } from './words';
-import { ANSWERS6, GUESSES6 } from './words6';
+import { ANSWERS6 } from './words6';
+import { GUESSES6 } from './guesses6';
 
 const G: Mark = 'green';
 const Y: Mark = 'yellow';
