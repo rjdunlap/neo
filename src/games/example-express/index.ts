@@ -13,7 +13,12 @@ export const exampleExpress: GameModule = {
   region: 'tinker-lab',
   upright: true,
   challenge: 'logic',
-  skills: ['changing labelled examples', 'observing a fitted rule', 'testing and revising'],
+  skills: [
+    'changing labelled examples',
+    'observing a fitted rule',
+    'testing and revising',
+    'choosing a telling test',
+  ],
   bands: ['school', 'grownup'],
   levels: (b) => rangeFor(LEVELS, b),
   describeLevel: (l) =>
@@ -23,7 +28,9 @@ export const exampleExpress: GameModule = {
         ? 'A surprising parcel: repair a color rule with examples'
         : l === 3
           ? 'Choose the lesson: pick up to four examples and their docks'
-          : 'A request it cannot learn: compare three lessons on an either/or rule',
+          : l === 4
+            ? 'A request it cannot learn: compare three lessons on an either/or rule'
+            : 'Sorter Inspector (about 10 and up): two rules tie; test a parcel that tells them apart, then add one example',
   music: STYLES.quiet,
   touchDemo: true,
   coplayHint:

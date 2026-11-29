@@ -32,7 +32,7 @@ export interface Action {
 }
 export const SHELF = [4, 3, 5, 2] as const;
 export const requested = (id: number, level = 1): Dock =>
-  level >= 4
+  level === 4
     ? PARCELS[id].color === 'blue' || PARCELS[id].shape === 'circle'
       ? 'tree'
       : 'house'
@@ -43,19 +43,16 @@ export function predict(rule: number, id: number): Dock {
   const [feature, value] = RULES[rule];
   return PARCELS[id][feature] === value ? 'tree' : 'house';
 }
-export function fit(board: readonly (Example | null)[]): number | null {
+/** How many labelled examples each of the six rules sends to a different dock. */
+export function disagreements(board: readonly (Example | null)[]): number[] {
   const labelled = board.filter((e): e is Example & { dock: Dock } => e !== null && e.dock !== null);
-  if (!labelled.length) return null;
-  let best = 0,
-    errors = Infinity;
-  RULES.forEach((_, r) => {
-    const n = labelled.filter((e) => predict(r, e.id) !== e.dock).length;
-    if (n < errors) {
-      best = r;
-      errors = n;
-    }
-  });
-  return best;
+  return RULES.map((_, r) => labelled.filter((e) => predict(r, e.id) !== e.dock).length);
+}
+/** The fewest-disagreement rule, the first in `RULES` order on a tie; none without a labelled example. */
+export function fit(board: readonly (Example | null)[]): number | null {
+  if (!board.some((e) => e !== null && e.dock !== null)) return null;
+  const counts = disagreements(board);
+  return counts.indexOf(Math.min(...counts));
 }
 export const clone = (b: Board): Board => b.map((e) => (e ? { ...e } : null));
 export function seed(level: number): Board {
@@ -68,16 +65,37 @@ export function seed(level: number): Board {
       ]
     : level === 2
       ? [{ id: 0, dock: 'tree' }, { id: 7, dock: 'house' }, null, null]
-      : [null, null, null, null];
+      : level === 5
+        ? [{ ...LOCKED5[0] }, { ...LOCKED5[1] }, null]
+        : [null, null, null, null];
 }
-const TRAYS: readonly (readonly number[])[] = [
-  [1, 3],
-  [4, 3, 1, 6],
-  [0, 3, 5, 6],
-  [0, 1, 2, 3, 4, 5, 6, 7],
-];
+const ALL8 = [0, 1, 2, 3, 4, 5, 6, 7] as const;
+const TRAYS: readonly (readonly number[])[] = [[1, 3], [4, 3, 1, 6], [0, 3, 5, 6], ALL8, ALL8];
 /** The parcels a Check sends, and the ones Test offers. Level 3's tray is practice: it may overlap the lesson. */
-export const tray = (level: number): readonly number[] => TRAYS[Math.min(4, Math.max(1, level)) - 1];
+export const tray = (level: number): readonly number[] => TRAYS[Math.min(5, Math.max(1, level)) - 1];
+
+/** Level 5, Sorter Inspector: two locked examples that the blue rule and the circle rule fit equally. */
+export const LOCKED5: readonly (Example & { dock: Dock })[] = [
+  { id: 0, dock: 'tree' },
+  { id: 6, dock: 'house' },
+];
+/** The parcels she may test or add at level 5, in shelf order. */
+export const SHELF5 = [1, 2, 3, 4, 5, 7] as const;
+/** Every rule tied at the fewest disagreements, in `RULES` order. */
+export function tiedRules(board: readonly (Example | null)[]): number[] {
+  if (!board.some((e) => e !== null && e.dock !== null)) return [];
+  const counts = disagreements(board),
+    least = Math.min(...counts);
+  return counts.flatMap((n, r) => (n === least ? [r] : []));
+}
+/** The two sorter cards: exactly the rules tied on the locked examples (blue, then circle), for the whole round. */
+export const CARDS5: readonly number[] = tiedRules(LOCKED5);
+/** Where each sorter card sends a parcel, in card order. */
+export const routes5 = (id: number): Dock[] => CARDS5.map((r) => predict(r, id));
+/** A parcel the two cards send to different docks. */
+export const telling5 = (id: number): boolean => new Set(routes5(id)).size > 1;
+/** The rule the request needs at level 5 (circles to the tree), which is the second card. */
+export const TARGET5 = 2;
 
 export interface LessonChoice {
   readonly examples: readonly (Example & { dock: Dock })[];
@@ -128,8 +146,17 @@ export function acceptedLesson4(lesson: number | null): boolean {
   return r !== null && scoreTray(r, 4) === maxTrayScore(4);
 }
 /** The cards the Examples panel offers: level 2's four prelabelled repairs, level 3's whole parcel set. */
-export const shelfIds = (level: number): readonly number[] => (level >= 3 ? PARCELS.map((p) => p.id) : SHELF);
+export const shelfIds = (level: number): readonly number[] =>
+  level === 5 ? SHELF5 : level >= 3 ? PARCELS.map((p) => p.id) : SHELF;
 export function valid(level: number, b: Board): boolean {
+  if (level === 5)
+    return (
+      b.length === 3 &&
+      b.slice(0, 2).every((e, i) => e?.id === LOCKED5[i].id && e?.dock === LOCKED5[i].dock) &&
+      (b[2] === null ||
+        (SHELF5.includes(b[2].id as (typeof SHELF5)[number]) &&
+          (b[2].dock === null || b[2].dock === 'tree' || b[2].dock === 'house')))
+    );
   if (
     b.length !== 4 ||
     b.some(
@@ -160,11 +187,25 @@ export function accepted(level: number, b: Board): boolean {
     valid(level, b) &&
     !b.some((e) => e?.dock === null) &&
     r !== null &&
-    tray(level).every((id) => predict(r, id) === requested(id))
+    (level !== 5 || r === TARGET5) &&
+    tray(level).every((id) => predict(r, id) === requested(id, level))
   );
 }
 export function actions(level: number, b: Board): Action[] {
   const result: Action[] = [];
+  if (level === 5) {
+    // Only the third slot changes: remove, relabel, then a shelf parcel for the tree before the house.
+    const e = b[2];
+    if (e) {
+      result.push({ slot: 2, example: null });
+      for (const dock of ['tree', 'house'] as const)
+        if (e.dock !== dock) result.push({ slot: 2, example: { id: e.id, dock } });
+    }
+    for (const id of SHELF5)
+      if (e?.id !== id)
+        for (const dock of ['tree', 'house'] as const) result.push({ slot: 2, example: { id, dock } });
+    return result;
+  }
   if (level >= 3) {
     // Slot, then remove, relabel tree, relabel house, then inserts by parcel with the tree before the house.
     for (let slot = 0; slot < 4; slot++) {
@@ -241,9 +282,20 @@ export interface Trace {
   id: number;
   actual: Dock | null;
   required: Dock;
+  /** Level 5 Test: where each sorter card sends the parcel, in card order. */
+  routes?: Dock[];
+  /** Level 5 Check: not used this round before this Check began. */
+  fresh?: boolean;
 }
+/** What the level 5 glow and Show me point at: a parcel to test, the third slot, a parcel card, a dock, or Check. */
+export type Glow5 =
+  | { kind: 'test'; id: number }
+  | { kind: 'slot' }
+  | { kind: 'card'; id: number }
+  | { kind: 'dock'; dock: Dock }
+  | { kind: 'check' };
 export class Round {
-  readonly level: 1 | 2 | 3 | 4;
+  readonly level: 1 | 2 | 3 | 4 | 5;
   board: Board;
   history: Board[] = [];
   misses = 0;
@@ -256,14 +308,21 @@ export class Round {
   tests = 0;
   selectedLesson: number | null = null;
   testedCounts: (number | null)[] = [null, null, null];
+  /** Level 5: each tested parcel with its two card routes, in test order; step 2 opens on a telling one. */
+  tested: { id: number; routes: Dock[] }[] = [];
+  stepTwo = false;
+  /** Level 5: parcels used this round to choose or check the lesson. */
+  practice = new Set<number>(LOCKED5.map((e) => e.id));
   private run: {
     kind: 'test' | 'check' | 'intro';
     board: Board;
     ids: readonly number[];
     lesson?: number | null;
+    /** Level 5 Check: how many parcels were fresh when it began. */
+    fresh?: number;
   } | null = null;
   constructor(level: number) {
-    this.level = level <= 1 ? 1 : level === 2 ? 2 : level === 3 ? 3 : 4;
+    this.level = level <= 1 ? 1 : level === 2 ? 2 : level === 3 ? 3 : level === 4 ? 4 : 5;
     this.board = this.level === 4 ? [null, null, null, null] : seed(this.level);
     this.surpriseSeen = this.level !== 2;
   }
@@ -276,6 +335,22 @@ export class Round {
   get glow() {
     return this.level < 4 && this.failures >= 2 ? solution(this.level, this.board)[0] : undefined;
   }
+  /** Level 5: the solver's next step, whether or not it glows yet. */
+  get next5(): Glow5 | null {
+    if (this.level !== 5 || this.finished) return null;
+    if (accepted(5, this.board)) return { kind: 'check' };
+    if (!this.stepTwo) return { kind: 'test', id: SHELF5.find(telling5)! };
+    const e = this.board[2];
+    // A telling parcel that waits for its dock, or carries the other one, needs only the requested dock.
+    if (e && telling5(e.id)) return { kind: 'dock', dock: requested(e.id, 5) };
+    return e ? { kind: 'slot' } : { kind: 'card', id: SHELF5.find(telling5)! };
+  }
+  /** Level 5 glow after two failed Checks; it carries no hint. */
+  get glow5(): Glow5 | null {
+    return this.failures >= 2 && !this.qualified ? this.next5 : null;
+  }
+  /** Level 5 Show me: place the first accepted addition (the blue square with a leaf to the house). */
+  static readonly HELP5: Action = { slot: 2, example: { id: SHELF5.find(telling5)!, dock: 'house' } };
   get glow4(): { lesson: number | null; check: boolean } | null {
     if (this.level !== 4 || this.failures < 2 || this.qualified) return null;
     return acceptedLesson4(this.selectedLesson)
@@ -292,6 +367,7 @@ export class Round {
   }
   edit(a: Action) {
     if (this.level === 4 || this.busy || this.finished || this.destroyed || !this.surpriseSeen) return false;
+    if (this.level === 5 && !this.stepTwo) return false;
     const next = apply(this.board, a);
     if (!valid(this.level, next) || JSON.stringify(next) === JSON.stringify(this.board)) return false;
     this.history.push(clone(this.board));
@@ -315,6 +391,15 @@ export class Round {
   }
   help() {
     if (this.busy || this.finished || this.destroyed || !this.surpriseSeen) return null;
+    if (this.level === 5) {
+      const next = this.next5;
+      if (!next || next.kind === 'check') return null;
+      if (!this.stepTwo) return null; // Step 1's help is a Test, which the screen runs and then calls `helped`.
+      // One help transaction: any third example is replaced by the accepted addition.
+      if (!this.edit(Round.HELP5)) return null;
+      this.hints++;
+      return Round.HELP5;
+    }
     if (this.level === 4) {
       if (acceptedLesson4(this.selectedLesson)) return null;
       const target = bestLesson4();
@@ -329,8 +414,36 @@ export class Round {
     }
     return null;
   }
-  begin(kind: 'test' | 'check' | 'intro', id = 4) {
+  /** Level 5: a Test that Show me ran counts one hint. */
+  helped() {
+    if (this.level === 5) this.hints++;
+  }
+  /** Level 5: a parcel reached its dock on screen, so it is now practice. */
+  shown(id: number) {
+    if (this.level === 5 && this.run) this.practice.add(id);
+  }
+  begin(kind: 'test' | 'check' | 'intro', id = 4): Trace[] | null {
     if (this.busy || this.finished || this.destroyed || (kind !== 'intro' && !this.surpriseSeen)) return null;
+    if (this.level === 5) {
+      if (kind === 'intro') return null;
+      const board = clone(this.board);
+      if (kind === 'test') {
+        if (!SHELF5.includes(id as (typeof SHELF5)[number])) return null;
+        this.run = { kind, board, ids: [id] };
+        return [{ id, actual: null, required: requested(id, 5), routes: routes5(id) }];
+      }
+      const r = fit(board),
+        used = new Set([...this.practice, ...board.filter((e) => e).map((e) => e!.id)]);
+      this.run = { kind, board, ids: tray(5), fresh: tray(5).filter((pid) => !used.has(pid)).length };
+      // An example still waiting for its dock has no fabricated routes, as at level 3.
+      const incomplete = board[2]?.dock === null;
+      return tray(5).map((pid) => ({
+        id: pid,
+        actual: incomplete || r === null ? null : predict(r, pid),
+        required: requested(pid, 5),
+        fresh: !used.has(pid),
+      }));
+    }
     if (this.level === 4) {
       if (kind === 'intro') return null;
       const ids = tray(4),
@@ -360,6 +473,36 @@ export class Round {
     const run = this.run;
     if (!run || this.destroyed) return null;
     this.run = null;
+    if (this.level === 5) {
+      if (run.kind === 'test') {
+        const id = run.ids[0];
+        this.tests++;
+        this.practice.add(id);
+        if (!this.tested.some((t) => t.id === id)) this.tested.push({ id, routes: routes5(id) });
+        const opened = !this.stepTwo && telling5(id);
+        if (telling5(id)) this.stepTwo = true;
+        return { kind: run.kind, ok: false, first: null, opened, telling: telling5(id) };
+      }
+      const fresh = run.fresh ?? 0;
+      // Parcels became practice as the screen showed them (`shown`); a Check stopped by a waiting dock shows none.
+      for (const e of run.board) if (e) this.practice.add(e.id);
+      const ok = accepted(5, run.board),
+        r = fit(run.board),
+        incomplete = run.board[2]?.dock === null || r === null,
+        id = incomplete ? undefined : run.ids.find((id) => predict(r!, id) !== requested(id, 5));
+      this.qualified = ok;
+      if (!ok) {
+        this.misses++;
+        this.failures++;
+      }
+      return {
+        kind: run.kind,
+        ok,
+        fresh,
+        rule: r,
+        first: id === undefined ? null : { id, actual: predict(r!, id), required: requested(id, 5) },
+      };
+    }
     if (this.level === 4) {
       const r = fit(run.board),
         score = r === null ? 0 : scoreTray(r, 4),
@@ -424,7 +567,8 @@ export class Round {
   }
 }
 
+/** School never steps onto grown-up level 4: a saved 4 lands on 3. */
 export const LEVELS: BandLevels = {
-  school: { min: 1, max: 3 },
-  grownup: { min: 4, max: 4 },
+  school: { min: 1, max: 5, order: [1, 2, 3, 5] },
+  grownup: { min: 4, max: 5 },
 };

@@ -31,6 +31,13 @@ export function layout(v: View) {
     cards4: [370, 550, 730].map((x) => box(x, 350, 152, 112)),
     docks4: [box(330, 345, 144, 112), box(770, 345, 144, 112)],
     parcel4: box(550, 325, 130, 110),
+    // Level 5: the two sorter cards, three training slots, then the trace area's docks and parcel; the six-parcel
+    // panel replaces cards and slots. Docks stay above plan y 590 so the guide's corner stays clear upright.
+    cards5: [400, 700].map((x) => box(x, 235, 250, 120)),
+    slots5: [360, 550, 740].map((x) => box(x, 400, 136, 128)),
+    docks5: [box(345, 530, 144, 112), box(755, 530, 144, 112)],
+    parcel5: box(550, 530, 120, 100),
+    shelf5: [330, 480].flatMap((y) => [360, 550, 740].map((x) => box(x, y, 136, 128))),
     // Upright the four sit at a 146 pitch from x 160, clear of the guide corner and inside 768.
     controls: (up ? [396, 542, 688, 834] : [300, 480, 660, 840]).map((x) => box(x, 670, 140, 100)),
     parcel: box(550, 385, 160, 140),

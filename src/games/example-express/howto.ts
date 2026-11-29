@@ -28,15 +28,30 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 4,
+      to: 4,
       text: 'Tap any of the three lessons to see its three examples and fitted rule.',
     },
     {
       from: 4,
+      to: 4,
       text: 'Test sends all eight practice parcels for free and keeps the count on the card. Check submits.',
     },
     {
       from: 4,
+      to: 4,
       text: 'Show me picks the first six-delivery lesson for one hint (free once one is chosen). Stop cancels.',
+    },
+    {
+      from: 5,
+      text: 'Test, then a parcel: it goes down both rules’ chutes side by side, free. A parcel they send apart opens the third slot.',
+    },
+    {
+      from: 5,
+      text: 'Tap the third slot, choose a parcel, then its dock. Check sends all eight through the depot’s rule, each marked practice or fresh.',
+    },
+    {
+      from: 5,
+      text: 'Show me tests the blue square, then adds it for the house, one hint each. Change opens Undo, Reset and Remove.',
     },
   ],
   finish: [
@@ -46,7 +61,12 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 4,
+      to: 4,
       text: 'Either six-of-eight lesson passes Check; tap All delivered to finish. Switching lessons clears that pass.',
+    },
+    {
+      from: 5,
+      text: 'When Check sends all eight as asked, tap All delivered. Any edit needs another Check.',
     },
   ],
   note: [
@@ -56,7 +76,12 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 4,
+      to: 4,
       text: 'Blank or four-of-eight Checks count one miss; Test and switching lessons are free. One-feature rules cannot match an either-or request on all eight parcels. Two failed Checks glow a best lesson or Check.',
+    },
+    {
+      from: 5,
+      text: 'About 10 and up. Tests and edits are free; a failed Check counts one miss. Practice means used this round.',
     },
   ],
 };
