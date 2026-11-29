@@ -42,11 +42,83 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await page.evaluate(() => {
       kit.store.data.settings.howToCards = false;
     });
-    // PAINT_LEVELS=5,6 runs only those levels (default 1–6).
-    const levels = process.env.PAINT_LEVELS?.split(',').map(Number) ?? [1, 2, 3, 4, 5, 6];
+    // PAINT_LEVELS=5,6 runs only those levels (default 1–6 and 9).
+    const levels = process.env.PAINT_LEVELS?.split(',').map(Number) ?? [1, 2, 3, 4, 5, 6, 9];
     if (levels.some((n) => n >= 1 && n <= 4)) await levelsOneToFour();
     if (levels.includes(5)) await levelFive();
     if (levels.includes(6)) await levelSix();
+    if (levels.includes(9)) await levelNine();
+
+    // Level 9 (grown-ups): the bucket arrives mixed wrong. An empty Check is short (a miss); the fix plus a whole extra batch is
+    // the colour with paint wasted (a second miss, lights Undo: one hint); following the glow matches. Buckets 2–3 straight.
+    async function levelNine() {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('paint-mixer', 9, 'Mia', 'grownup');
+      await settle();
+      const rescue = () =>
+        page.evaluate(() => {
+          const g = neo.scene.game,
+            s = g.state;
+          return {
+            bucket: s.bucket,
+            pots: s.sample.pots,
+            counts: s.sample.counts,
+            start: s.start,
+            drops: s.drops,
+            size: s.size,
+            misses: s.misses,
+            hints: s.hints,
+            glow: s.glow,
+            tip: g.buttons.get('tip').visible,
+          };
+        });
+      const fixOf = (r) => {
+        const k = r.size / (r.counts[0] + r.counts[1]);
+        return r.pots.flatMap((pot, i) => Array(k * r.counts[i] - r.start[i]).fill(pot));
+      };
+      let r = await rescue();
+      assert.equal(r.tip, false, 'no Tip out: poured paint stays');
+      assert.ok(r.start && r.start.length === 2, 'the bucket arrives with paint in it');
+      assert.ok(r.size / (r.counts[0] + r.counts[1]) >= 2, 'the fix is two batches or more');
+      await page.waitForTimeout(1500);
+      await button('check');
+      r = await rescue();
+      assert.deepEqual([r.misses, r.hints], [1, 0], 'an empty Check is one miss');
+      for (const pot of fixOf(r)) await pour(pot);
+      for (let p = 0; p < 2; p++) for (let i = 0; i < r.counts[p]; i++) await pour(r.pots[p]);
+      await page.waitForTimeout(2500);
+      await button('check');
+      await page.waitForFunction(() => neo.scene.game.state.hints === 1, null, { timeout: 15000 });
+      r = await rescue();
+      assert.deepEqual(
+        [r.misses, r.hints],
+        [2, 1],
+        'the colour with wasted paint is the second miss: one hint',
+      );
+      assert.equal(r.glow?.at, 'undo', 'the glow is on Undo');
+      await screenshot('paint-mixer-9-phone-fewer');
+      for (let i = 0; i < 20 && r.glow?.at !== 'check'; i++) {
+        if (r.glow.at === 'undo') await button('undo');
+        else await pour(r.glow.pot);
+        r = await rescue();
+      }
+      assert.equal(r.glow?.at, 'check', 'following the glow reaches the fix');
+      await button('check');
+      await settle();
+      for (const b of [1, 2]) {
+        r = await rescue();
+        assert.equal(r.bucket, b);
+        for (const pot of fixOf(r)) await pour(pot);
+        if (b === 2) await screenshot('paint-mixer-9-phone-fixed');
+        await button('check');
+        if (b === 1) await settle();
+      }
+      await finished('paint-mixer');
+      assert.deepEqual(await score(), [2, 1], 'level 9 saved 2 misses, 1 hint');
+      log(
+        'Paint Mixer 9: empty Check (miss), the colour with an extra batch (miss, Undo glows: 1 hint), followed the glow; buckets 2–3 straight; passed',
+      );
+    }
 
     async function levelsOneToFour() {
       let s, f;

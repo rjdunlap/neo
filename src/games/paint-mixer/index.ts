@@ -18,12 +18,13 @@ import {
   jar as jarArt,
   pot as potArt,
   ratioTable,
+  tally,
 } from './art';
 import { entryId } from '../../content/journal';
 import {
   BUTTON_H,
   BUTTON_W,
-  CAP,
+  capFor,
   JAR_H,
   JAR_W,
   LEVELS,
@@ -45,6 +46,7 @@ import {
   potsFor,
   ratioTable as tableFor,
   recipeOf,
+  rescueCounts,
   rowOf,
   sizeFor,
   solveFrom,
@@ -161,19 +163,24 @@ class PaintMixer implements Game {
   get sample(): Sample {
     return this.samples[this.bucketIndex];
   }
+  /** The bucket's whole contents: her drops, and at level 9 the drops poured before. */
   get counts() {
-    return countsOf(this.drops);
+    return this.rescue ? rescueCounts(this.sample, this.drops) : countsOf(this.drops);
+  }
+  get rescue() {
+    return this.plan.kind === 'rescue';
   }
   /** What a scripted play reads. */
   get state() {
     const size = sizeFor(this.plan, this.sample);
-    const table = this.plan.level >= 3 ? tableFor(this.plan, this.sample, this.counts) : null;
+    const table = this.plan.level >= 3 && !this.rescue ? tableFor(this.plan, this.sample, this.counts) : null;
     return {
       level: this.plan.level,
       bucket: this.bucketIndex,
       sample: this.sample,
       pots: this.pots.slice(),
       drops: this.drops.slice(),
+      start: this.sample.start ?? null,
       misses: this.misses,
       hints: this.hints,
       glow: this.glow,
@@ -192,10 +199,25 @@ class PaintMixer implements Game {
   /** The level's one ask, and from level 3 the recipe as "for every". */
   private async instruct() {
     const turn = this.turn;
+    if (this.rescue) {
+      // The ask once a round; each later bucket names only its jar and what is already in it.
+      if (this.bucketIndex === 0) await this.ctx.instruct('pm9.instruct');
+      if (this.finished || this.busy || turn !== this.turn) return;
+      await this.forEvery();
+      if (this.finished || this.busy || turn !== this.turn) return;
+      await this.sayStart();
+      return;
+    }
     await this.ctx.instruct(`pm.instruct.${this.plan.level}` as 'pm.instruct.1');
     // A match cuts the instruction short: its recipe line then waits for another time rather than cut `pm.one-way`.
     if (this.finished || this.busy || turn !== this.turn || this.plan.level < 3) return;
     await this.forEvery();
+  }
+
+  /** Level 9: what was poured before. */
+  private sayStart() {
+    const s = this.sample;
+    return this.ctx.say('pm9.has', { ...recipeWords(s), a: s.start![0], b: s.start![1] });
   }
 
   private forEvery() {
@@ -242,7 +264,17 @@ class PaintMixer implements Game {
   private refresh() {
     const counts = this.counts;
     fillInside(this.inside, mix(counts));
-    this.rowsNode.removeChildren().forEach((c) => c.destroy());
+    this.rowsNode.removeChildren().forEach((c) => c.destroy({ children: true }));
+    if (this.rescue) {
+      const s = this.sample,
+        mine = countsOf(this.drops);
+      const lines = this.pots
+        .filter((pot) => s.pots.includes(pot) || counts[pot] > 0)
+        .map((pot) => ({ pot, now: counts[pot], added: mine[pot] }));
+      this.rowsNode.addChild(tally(lines));
+      if (this.glow) this.glow = glowFor(this.plan, this.sample, this.drops, this.done);
+      return;
+    }
     const pic = picture(this.plan, this.sample, counts);
     if (pic.line !== null) this.rowsNode.addChild(fillLine(pic.line));
     let j = 0;
@@ -270,10 +302,11 @@ class PaintMixer implements Game {
     this.ctx.tw.kill(node.scale);
     node.scale.set(1.08, 0.9);
     void this.ctx.tw.to(node.scale, { x: 1, y: 1 }, { duration: 0.25, ease: ease.outBack });
-    if (this.drops.length >= CAP) {
+    const held = Object.values(this.counts).reduce((a, b) => a + b, 0);
+    if (held >= capFor(this.plan)) {
       sfx.pop(2);
       this.slosh();
-      void this.ctx.say('pm.full');
+      void this.ctx.say(this.rescue ? 'pm9.full' : 'pm.full');
       return;
     }
     this.drops.push(pot);
@@ -318,6 +351,7 @@ class PaintMixer implements Game {
     this.ctx.tw.kill(n.scale);
     n.scale.set(0.92);
     void this.ctx.tw.to(n.scale, { x: 1, y: 1 }, { duration: 0.2, ease: ease.outBack });
+    if (kind === 'tip' && this.rescue) return;
     if (kind === 'undo') this.undo();
     else if (kind === 'tip') this.tipOut();
     else this.checkBucket();
@@ -380,11 +414,20 @@ class PaintMixer implements Game {
       void this.ctx.say('pm.same-way');
       return;
     }
-    const words = { pot: verdict.pot, ...recipeWords(s) };
     this.misses++;
     this.bucketMisses++;
     sfx.boing();
     this.slosh();
+    if (verdict.kind === 'fewer') {
+      void this.hearWrong('pm9.fewer', {});
+      return;
+    }
+    const words = { pot: verdict.pot, ...recipeWords(s) };
+    if (this.rescue) {
+      const said = { stray: 'pm9.stray', 'too-many': 'pm9.too-many', short: 'pm9.short' } as const;
+      void this.hearWrong(said[verdict.direction], words);
+      return;
+    }
     const line =
       verdict.direction === 'stray'
         ? 'pm.stray'
@@ -397,7 +440,15 @@ class PaintMixer implements Game {
   }
 
   private async hearWrong(
-    line: 'pm.stray' | 'pm.too-many' | 'pm.start' | 'pm.short',
+    line:
+      | 'pm.stray'
+      | 'pm.too-many'
+      | 'pm.start'
+      | 'pm.short'
+      | 'pm9.fewer'
+      | 'pm9.stray'
+      | 'pm9.too-many'
+      | 'pm9.short',
     words: Record<string, string | number>,
   ) {
     const turn = this.turn;
@@ -469,7 +520,8 @@ class PaintMixer implements Game {
     if (this.finished) return;
     sfx.bell(7, 0.2);
     const s = this.sample;
-    if (this.plan.level >= 3) void this.forEvery();
+    if (this.rescue) void this.forEvery().then(() => (this.finished ? undefined : this.sayStart()));
+    else if (this.plan.level >= 3) void this.forEvery();
     else void this.ctx.say('pm.recipe', recipeWords(s));
   }
 
@@ -521,7 +573,7 @@ class PaintMixer implements Game {
     if (this.finished) return;
     if (this.bucketIndex + 1 >= this.samples.length) {
       this.finished = true;
-      await this.ctx.say(this.plan.kind === 'any' ? 'pm.two-ways' : 'pm.done');
+      await this.ctx.say(this.plan.kind === 'any' ? 'pm.two-ways' : this.rescue ? 'pm9.done' : 'pm.done');
       await this.ctx.tw.wait(0.5);
       this.ctx.finish({
         misses: this.misses,
@@ -566,6 +618,8 @@ class PaintMixer implements Game {
     this.bucketNode.position.set(l.bucket.x, l.bucket.y);
     this.buttons.get('undo')!.position.set(l.undo.x, l.undo.y);
     this.buttons.get('tip')!.position.set(l.tip.x, l.tip.y);
+    // Level 9's paint can't come out: no Tip out.
+    this.buttons.get('tip')!.visible = !this.rescue;
     this.buttons.get('check')!.position.set(l.check.x, l.check.y);
     this.pots.forEach((pot, i) => this.potNodes.get(pot)!.position.set(l.pots[i].x, l.pots[i].y + POT_H / 2));
   }
@@ -656,7 +710,7 @@ export const paintMixer: GameModule = {
   region: 'counting-cove',
   challenge: 'numbers',
   skills: ['counting', 'comparing', 'number-sense', 'operations'],
-  bands: ['school'],
+  bands: ['school', 'grownup'],
   upright: true,
   levels: (b) => rangeFor(LEVELS, b),
   describeLevel: (l) => planFor(l).name,

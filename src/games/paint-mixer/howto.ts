@@ -31,6 +31,16 @@ export const HOW_TO: GameHowTo = {
       text: "Read each jar's label against the sample's table, tap every jar that matches, then Check; a lifted lid shows how its label fits the table.",
     },
     {
+      from: 9,
+      to: 9,
+      text: "The bucket arrives mixed wrong, and its paint can't come out. Add the fewest drops that make the jar's colour, then tap Check; the card on the bucket counts each pot, with your drops in green.",
+    },
+    {
+      from: 9,
+      to: 9,
+      text: 'Undo takes back one of your drops; tapping the jar says its recipe and what is in the bucket.',
+    },
+    {
       from: 1,
       to: 5,
       text: 'Undo takes the last drop back and Tip out empties the bucket; tapping the jar says its recipe.',
@@ -52,6 +62,7 @@ export const HOW_TO: GameHowTo = {
       to: 6,
       text: 'Check compares the chosen jars with the sample; the round ends after two shelves are matched.',
     },
+    { from: 9, to: 9, text: 'A match chimes, and the round ends after three buckets are rescued.' },
   ],
   note: [
     {
@@ -68,6 +79,11 @@ export const HOW_TO: GameHowTo = {
       from: 6,
       to: 6,
       text: "Choosing jars is free; a Check with the wrong set is one miss. The first lid opened in a shelf is its one hint; after two misses the named jar's lid opens itself, and asking again chooses the right jars (a supported finish, not evidence she compares ratios). Some different labels look the same colour, so the labels and the table decide.",
+    },
+    {
+      from: 9,
+      to: 9,
+      text: "The fix is the smallest whole number of sample batches that holds every pot already poured. A Check that isn't the colour, or is the colour with more drops than needed, is a miss; after two misses the next pot or Undo glows (one hint), and asking again pours the rest.",
     },
   ],
 };
