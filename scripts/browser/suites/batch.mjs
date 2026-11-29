@@ -2336,6 +2336,7 @@ export function createSuite({ page, context, log, ready, scene, tap, screenshot,
     }
 
     // Dot Link: drag real lines through dots; wrong colors, short/long chains and open lines are gentle misses.
+    // Levels 3–6 deal a heart or a ring: its empty cells stay empty through every pop and refill.
     // Level 11 (Find my buddy): a line that is not the wiggling pair shakes and stays (one miss); `DOTS_LEVELS=11` plays only it.
     // Level 12 (One big dot, lap): touches on the empty meadow pop the nearest dot and each pop brings one more.
     // Level 7 (Two colors): lines of a color the sign does not name are the misses; both named counts fill and stop.
@@ -2379,6 +2380,12 @@ export function createSuite({ page, context, log, ready, scene, tap, screenshot,
           await ready();
         };
         const p = g.plan;
+        // Levels 3–6: a heart or a ring; its empty cells hold no dot from the deal to the last pop.
+        const holes = g.shape ? g.shape.rows.split('/').map((row) => [...row].map((k) => k === '.')) : null;
+        const shaped = () =>
+          !holes || JSON.stringify(g.grid.map((row) => row.map((k) => k === null))) === JSON.stringify(holes);
+        if (p.shapes && !holes) throw new Error(`Level ${p.name}: no board shape`);
+        if (!shaped()) throw new Error(`Shape at the deal: ${g.shape.name}`);
         if (p.mode === 'garden') {
           const { solveGarden, gardenLeft } = await import('/src/games/dot-link/logic.ts');
           const sign = g.sign.getBounds();
@@ -2537,6 +2544,7 @@ export function createSuite({ page, context, log, ready, scene, tap, screenshot,
             line.slice(0, Math.max(want, p.mode === 'color' || p.mode === 'two' ? line.length : want)),
           );
         }
+        if (!shaped()) throw new Error(`Shape after play: ${g.shape.name}`);
         if (p.mode === 'two' && JSON.stringify(g.have) !== JSON.stringify(p.goals))
           throw new Error(`Two colors counts: ${g.have} of ${p.goals}`);
       });

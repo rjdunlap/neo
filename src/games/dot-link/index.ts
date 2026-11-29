@@ -36,6 +36,7 @@ import {
   makeGrid,
   parseGarden,
   solveGarden,
+  type BoardShape,
   type Garden,
   nearestCell,
   patternColors,
@@ -134,6 +135,8 @@ class DotLink implements Game {
   /** Make ten: how many places of the ten-frame show the line being drawn. */
   private tenShown = 0;
   grid: Grid;
+  /** Levels 3–6: the board's shape (a heart, a ring), or null for a full rectangle. */
+  readonly shape: BoardShape | null;
   /** Clear the garden: the board as color places (null is a gap), the boards before each line for Undo, the lines
    * drawn so far and the fewest that clear it (found once, from the exact solver). */
   garden: Garden | null = null;
@@ -182,9 +185,18 @@ class DotLink implements Game {
       this.garden = parseGarden(board);
       this.fewest = lines;
     }
+    // Levels 3–6: a heart or a ring, whose empty cells stay empty all round. Only these levels make the draw, so the
+    // others deal exactly as before.
+    this.shape = this.plan.shapes ? ctx.rng.pick(this.plan.shapes) : null;
     this.grid = this.garden
       ? this.gardenGrid()
-      : ensureMove(this.plan, makeGrid(this.plan, ctx.rng, this.palette), ctx.rng, this.target, this.pattern);
+      : ensureMove(
+          this.plan,
+          makeGrid(this.plan, ctx.rng, this.palette, this.shape ?? undefined),
+          ctx.rng,
+          this.target,
+          this.pattern,
+        );
     this.backdrop = new Backdrop(
       { sky: [0xfde2f0, 0xfff4e3], hills: [0xc8ecb0, 0xa6de8e], horizon: 0.82, clouds: 2, seed: 81 },
       ctx.view,
@@ -365,7 +377,7 @@ class DotLink implements Game {
 
   /** Clear the garden: the board in the round's colors, a gap as null. */
   private gardenGrid(): Grid {
-    return this.garden!.map((row) => row.map((k) => (k === null ? null : this.palette[k]))) as Grid;
+    return this.garden!.map((row) => row.map((k) => (k === null ? null : this.palette[k])));
   }
 
   /** Clear the garden: take back the last line. Free, never a miss; the glow goes and the next wait finds a new one. */
@@ -552,6 +564,11 @@ class DotLink implements Game {
     return tenLeft(this.plan, this.progress);
   }
 
+  /** The color of a dot on the board: a line, a pop and a burst only ever touch places that hold one. */
+  private at(cell: Cell): ColorName {
+    return this.grid[cell.r][cell.c]!;
+  }
+
   private isStanding(cell: Cell) {
     return this.standing.some((s) => same(s, cell));
   }
@@ -611,7 +628,7 @@ class DotLink implements Game {
   private drawLine(e?: FederatedPointerEvent) {
     const g = this.lines.clear();
     if (!this.path.length) return;
-    const sw = swatch[this.grid[this.path[0].r][this.path[0].c]];
+    const sw = swatch[this.at(this.path[0])];
     const pts = this.path.map((c) => this.pos(c));
     if (this.loop) pts.push(pts[0]);
     else if (e) pts.push(this.board.toLocal(e.global));
@@ -621,7 +638,7 @@ class DotLink implements Game {
         const from = this.path[i - 1];
         g.moveTo(pts[i - 1].x, pts[i - 1].y)
           .lineTo(pts[i].x, pts[i].y)
-          .stroke({ width: 16, color: swatch[this.grid[from.r][from.c]].line, cap: 'round' });
+          .stroke({ width: 16, color: swatch[this.at(from)].line, cap: 'round' });
       }
       return;
     }
@@ -671,7 +688,7 @@ class DotLink implements Game {
     const g = this.dots[cell.r][cell.c];
     const at = this.ctx.stage.toLocal(this.board.toGlobal(g.position));
     this.ctx.particles.burst(at.x, at.y, {
-      colors: [swatch[this.grid[cell.r][cell.c]].fill, 0xffffff],
+      colors: [swatch[this.at(cell)].fill, 0xffffff],
       count: 8,
       speed: [80, 200],
       gravity: 200,
@@ -731,7 +748,7 @@ class DotLink implements Game {
   /** A finished line: pop it, then see if it counts toward the goal. */
   private async judge(path: Cell[], loop: boolean) {
     if (this.plan.mode === 'buddy') return this.judgeBuddy(path);
-    const color = this.grid[path[0].r][path[0].c];
+    const color = this.at(path[0]);
     const p = this.plan;
     let counts = 0;
     let line:
@@ -755,7 +772,7 @@ class DotLink implements Game {
       else line = 'dots.around';
     } else if (p.mode === 'pattern') {
       // Any line pops; one that follows the sign from its first color counts.
-      const colors = path.map((c) => this.grid[c.r][c.c]);
+      const colors = path.map((c) => this.at(c));
       if (patternCounts(colors, this.pattern)) counts = 1;
       else line = 'dots.follow';
     } else if (p.mode === 'ten') {
@@ -794,7 +811,7 @@ class DotLink implements Game {
       const g = this.dots[c.r][c.c];
       const at = this.ctx.stage.toLocal(this.board.toGlobal(g.position));
       this.ctx.particles.burst(at.x, at.y, {
-        colors: [swatch[this.grid[c.r][c.c]].fill, 0xffffff],
+        colors: [swatch[this.at(c)].fill, 0xffffff],
         count: 5,
         speed: [60, 160],
         gravity: 200,
