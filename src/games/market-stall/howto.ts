@@ -1,5 +1,5 @@
 import type { GameHowTo } from '../types';
-import { ODD_LEVEL } from './logic';
+import { ODD_LEVEL, SHELF_LEVEL } from './logic';
 
 /** The grown-ups' how-to card for this game; src/content/howto.ts gathers every card into HOW_TO. */
 export const HOW_TO: GameHowTo = {
@@ -75,6 +75,11 @@ export const HOW_TO: GameHowTo = {
       from: ODD_LEVEL,
       to: ODD_LEVEL,
       text: 'Pay with coins worth 1, 3 and 4. Tap coins onto the counter, or tap one on the mat to put it back. Ring the bell to buy.',
+    },
+    {
+      from: SHELF_LEVEL,
+      to: SHELF_LEVEL,
+      text: "Only 3- and 5-shell coins. Tap a price tag, then Can pay or Can't pay exactly. Show me lays out the proof; tap Next shelf when all five are checked.",
     },
   ],
   note: [
@@ -160,6 +165,11 @@ export const HOW_TO: GameHowTo = {
       to: ODD_LEVEL,
       text: 'Any exact payment buys the item. Look for a way to use fewer coins: two threes pay 6 with fewer coins than a four and two ones. Two misses show a payment with the fewest coins.',
     },
+    {
+      from: SHELF_LEVEL,
+      to: SHELF_LEVEL,
+      text: 'A payable price shows one exact payment, counted aloud. A gap shows a row for every number of fives, adding threes until the next one passes the tag: at 7, threes reach 6 then 9, and one five reaches 8. Two misses on a tag show the proof and light the right answer. Co-play: one predicts, the other proves it with counters marked 3 and 5, then swap.',
+    },
   ],
   finish: [
     { to: 5, text: 'The round ends when the right amount has been paid.' },
@@ -175,5 +185,10 @@ export const HOW_TO: GameHowTo = {
     { from: 15, to: 15, text: 'The round ends after four pairs.' },
     { from: 16, to: 16, text: 'The round ends after four customers have been served.' },
     { from: ODD_LEVEL, to: ODD_LEVEL, text: 'The round ends after three exact payments.' },
+    {
+      from: SHELF_LEVEL,
+      to: SHELF_LEVEL,
+      text: 'The round ends after all fifteen prices, in three shelves of five, and Finish: 1, 2, 4 and 7 are the gaps.',
+    },
   ],
 };

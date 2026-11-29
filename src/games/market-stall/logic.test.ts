@@ -368,9 +368,9 @@ describe('Market Stall', () => {
   });
 
   describe('a total she can see (TotoLogic P8)', () => {
-    it('stays hidden on pair, change, purse, Which coin?, Which costs more? and Is it enough? levels', () => {
+    it('stays hidden on pair, change, purse, Which coin?, Which costs more?, Is it enough? and the shelf levels', () => {
       expect(PLANS.filter((p) => !showsTotal(p)).map((p) => PLANS.indexOf(p) + 1)).toEqual([
-        4, 6, 8, 10, 11, 14, 15, 16,
+        4, 6, 8, 10, 11, 14, 15, 16, 18,
       ]);
       expect(PLANS.filter(showsTotal).map((p) => PLANS.indexOf(p) + 1)).toEqual([
         1, 2, 3, 5, 7, 9, 12, 13, 17,

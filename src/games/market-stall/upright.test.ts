@@ -15,6 +15,7 @@ import {
   shelfX,
   stallLayout,
 } from './logic';
+import { ANSWER, SHELF_TAG, SHOW_ME, EVIDENCE, shelfLayout } from './shelf-logic';
 import { TRADE_CELL, TRADE_MAT, tradeButtons, tradeLayout, tradeSlot } from './trade-logic';
 
 /**
@@ -32,6 +33,21 @@ describe.each(Object.entries(views))('Market Stall upright on %s', (_, v) => {
   it.each(PLANS.map((p, i) => [i + 1, p] as const))(
     'level %i: coins, mat and bell are whole, apart and clear',
     (_l, plan) => {
+      if (plan.mode === 'shelf') {
+        // The shelf you cannot pay (level 18): five tags, the two answers, Show me and Next shelf, clear of the evidence.
+        const l = shelfLayout(v);
+        const t: Target[] = [
+          ...l.tags.map((p, i) => square(`tag ${i + 1}`, p, SHELF_TAG)),
+          { what: 'Can pay', ...l.can, ...ANSWER },
+          { what: "Can't pay", ...l.cannot, ...ANSWER },
+          square('Show me', l.show, SHOW_ME),
+          { what: 'Next shelf', ...l.next, ...ANSWER },
+          { what: 'evidence', ...l.evidence, ...EVIDENCE },
+        ];
+        expect(uprightProblems(v, t)).toEqual([]);
+        expect(l.tags[0].y - SHELF_TAG / 2).toBeGreaterThanOrEqual(210);
+        return;
+      }
       if (plan.mode === 'trade') {
         const { cx, cy, awningTop } = tradeLayout(v);
         expect(awningTop).toBeGreaterThanOrEqual(210);
@@ -75,6 +91,19 @@ describe.each(Object.entries(views))('Market Stall upright on %s', (_, v) => {
       expect(uprightProblems(v, t)).toEqual([]);
     },
   );
+
+  it('lays the shelf out sideways too, on the 1024 × 768 design area', () => {
+    const l = shelfLayout({ w: 1024, h: 768 });
+    const t: Target[] = [
+      ...l.tags.map((p, i) => square(`tag ${i + 1}`, p, SHELF_TAG)),
+      { what: 'Can pay', ...l.can, ...ANSWER },
+      { what: "Can't pay", ...l.cannot, ...ANSWER },
+      square('Show me', l.show, SHOW_ME),
+      { what: 'Next shelf', ...l.next, ...ANSWER },
+      { what: 'evidence', ...l.evidence, ...EVIDENCE },
+    ];
+    expect(uprightProblems({ w: 1024, h: 768 }, t)).toEqual([]);
+  });
 
   it('puts the awning below Home and the counter front above the purse', () => {
     const { cy, awningTop } = stallLayout(v);
