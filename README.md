@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 206 games; the 176 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 171 games, and "grown-up" (13 and up) is played by 44 games: the 30 grown-up puzzles and 14 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 206 games; the 176 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 171 games, and "grown-up" (13 and up) is played by 45 games: the 30 grown-up puzzles and 15 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -145,7 +145,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Scoop Shop](docs/games/scoop-shop.md) | lap–school | Cozy Village | 13 | one tap serves one scoop at lap entry 10, then pile scoops for a customer |
 | [Mail Carrier](docs/games/mail-carrier.md) | lap–school | Cozy Village | 15 | tap any mailbox to post a letter |
 | [Teddy Doctor](docs/games/teddy-doctor.md) | lap–school | Cozy Village | 8 | touch the patient to put bandages on boo-boos |
-| [Market Stall](docs/games/market-stall.md) | preschool–school | Cozy Village | 16 | count out shell coins at fruit, flower, balloon or bakery stalls |
+| [Market Stall](docs/games/market-stall.md) | preschool–grown-up | Cozy Village | 17 | count out shell coins at fruit, flower, balloon or bakery stalls |
 | [Clock Tower](docs/games/clock-tower.md) | pre-K–school | Cozy Village | 11 | turn the short hand to an o'clock time |
 | [Day by Day](docs/games/day-by-day.md) | preschool–school | Cozy Village | 10 | place spoken weekday cards and stamp a pretend week of weather into a seeded flower garden; preschool starts at level 9, matching three pictured skies |
 | [Stop and Go](docs/games/stop-and-go.md) | lap–school | Cozy Village | 9 | lap entry: one big lamp, a touch anywhere turns it, green drives a looping car and red stops it; then tap the traffic light: red stops the car, green makes it go (the car toots and hops when tapped too) |

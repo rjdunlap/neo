@@ -1718,13 +1718,14 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         level++
       ) {
         const twoBaskets = level === 10;
+        const oddCoins = level === 17;
         const stickerCount = await page.evaluate(() => kit.store.data.stickers.length);
         if (level === 13) {
           await page.setViewportSize({ width: 390, height: 625 });
           if (only === 'shop' && fromLevel === 13)
             await page.evaluate(() => (kit.store.data.settings.showWords = true));
         }
-        if (twoBaskets) await page.setViewportSize({ width: 390, height: 844 });
+        if (twoBaskets || oddCoins) await page.setViewportSize({ width: 390, height: 844 });
         await launch('market-stall', level);
         const plan = await page.evaluate(() => ({
           mode: neo.scene.game.plan.mode,
@@ -2184,7 +2185,26 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
             return S.fewest(want, neo.scene.game.plan.coins);
           }, want);
           if (n === 0) {
-            if (plan.mode === 'fewest') {
+            if (oddCoins) {
+              assert.equal(want, 6);
+              assert.deepEqual(plan.coins, [1, 3, 4]);
+              await putDown([4]);
+              assert.ok(
+                await page.evaluate(() => {
+                  const game = neo.scene.game;
+                  return game.showMove()?.tap.on === game.onMat[0].node;
+                }),
+                'guided first play asks to remove the four before adding threes',
+              );
+              await ring();
+              await ring();
+              assert.deepEqual(await counts(), [2, 1]);
+              assert.deepEqual(
+                await page.evaluate(() => neo.scene.game.ghost.children.map((coin) => coin.children[1].text)),
+                ['3', '3'],
+              );
+              await screenshot('market-stall-17-odd-coins-hint');
+            } else if (plan.mode === 'fewest') {
               await putDown(Array(want).fill(1));
               await ring();
               assert.deepEqual(await counts(), [0, 0]);
@@ -2312,7 +2332,12 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
             }
           }
           // The first fewest-mode order was already paid after its supported retry.
-          if (twoBaskets && n === 0) {
+          if (oddCoins && n === 0) {
+            // A largest-first payment buys the good even though two threes would use fewer coins.
+            await putDown([4, 1, 1]);
+            await ring();
+            assert.deepEqual(await counts(), [2, 1]);
+          } else if (twoBaskets && n === 0) {
             // The hint starts with a ten; an exact payment with smaller shells buys both goods too.
             await putDown([5, 5, ...first.slice(1)]);
             await ring();
@@ -2341,12 +2366,13 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         }
         await finished('market-stall');
         assert.deepEqual(await score('market-stall'), [plan.mode === 'ways' ? 4 : 2, 1]);
-        if (twoBaskets) {
+        if (twoBaskets || oddCoins) {
           assert.equal(await page.evaluate(() => kit.store.data.stickers.length), stickerCount + 1);
           await page.setViewportSize({ width: 1024, height: 768 });
         }
+        const wrongPayment = oddCoins ? 'too little' : twoBaskets ? 'one price paid' : 'too much';
         log(
-          `Market Stall ${level} (${plan.mode}): coins tapped down and back, ${twoBaskets ? 'one price paid' : 'too much'}, hint coins, ${plan.mode === 'ways' || twoBaskets ? 'a second way, ' : ''}saved score and sticker passed`,
+          `Market Stall ${level} (${plan.mode}): coins tapped down and back, ${wrongPayment}, hint coins, ${plan.mode === 'ways' || twoBaskets ? 'a second way, ' : ''}saved score and sticker passed`,
         );
       }
 
