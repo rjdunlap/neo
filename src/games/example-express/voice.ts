@@ -10,6 +10,21 @@ export const VOICE = {
   'ee.instruction3': [
     'Choose examples for circles to the tree and squares to the house. Test your lesson, then check.',
   ],
+  'ee.instruction4': [
+    'Blue parcels or circles go to the tree; both blue and round go there too. The rest go to the house. Pick a lesson and check.',
+  ],
+  'ee.chooseLesson': ['Choose one of the three lessons, then check.'],
+  'ee.chooseLessonTest': ['Choose one of the three lessons first, then test.'],
+  'ee.testResult4': ['It followed the {feature} rule. It got {count} of eight on this tray.'],
+  'ee.checkLow4': [
+    'It followed the {feature} rule. It got {count} of eight on this tray. The {color} {shape} with a {stamp} stamp went to the {actual}, not the {required}.',
+  ],
+  'ee.checkBest4': [
+    'It followed the {feature} rule. It got {count} of eight on this tray. A single-feature rule cannot follow an either-or request for all eight, so this rule misses {missedKind}. Tap All delivered when you are ready.',
+  ],
+  'ee.helpLesson4': [
+    'Watch. Try this lesson instead. Its three examples fit the color rule, which gets six of eight on this tray.',
+  ],
   'ee.rule0': ['The sorter used color. Blue to the tree. Yellow to the house.'],
   'ee.rule1': ['The sorter used color. Yellow to the tree. Blue to the house.'],
   'ee.rule2': ['The sorter used shape. Circles to the tree. Squares to the house.'],

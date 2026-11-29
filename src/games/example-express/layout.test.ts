@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
-import { computeView } from '../../engine/view';
+import { computeView, NO_INSETS } from '../../engine/view';
+import { captionPlace } from '../../ui/caption-layout';
 import { overlaps, petCorner, landButtons } from '../../content/lands';
 import { layout, type Box } from './layout';
 it('keeps every active panel target full size, apart and clear of pet and shell in both safe orientations', () => {
@@ -20,6 +21,10 @@ it('keeps every active panel target full size, apart and clear of pet and shell 
       [...l.shelf8, l.controls[2], l.replay],
       [...l.tools, l.replay],
       [...l.docks, l.prev, l.next, l.controls[1], l.controls[2], l.replay],
+      // Level 4: fixed lesson picker with staged training cards or trace docks/parcel.
+      [...l.lessons4, l.controls[0], l.controls[1], l.controls[3], l.replay],
+      [...l.cards4, ...l.lessons4, l.controls[0], l.controls[1], l.controls[3], l.replay],
+      [...l.docks4, l.parcel4, ...l.lessons4, l.controls[1], l.replay],
     ]) {
       const rect = (b: Box) => ({ x: b.x - b.w / 2, y: b.y - b.h / 2, w: b.w, h: b.h });
       for (const [i, b] of boxes.entries()) {
@@ -62,5 +67,31 @@ describe.each(Object.entries(UPRIGHT_VIEWS))('Example Express upright on %s', (_
     }
     const lowest = Math.max(...l.controls.map((b) => b.y + b.h / 2));
     expect(view.h - lowest).toBeLessThanOrEqual(45);
+  });
+});
+
+const level4Views = {
+  ...UPRIGHT_VIEWS,
+  compact360: computeView(360, 640, NO_INSETS, true),
+  compact360Captioned: captionPlace(computeView(360, 640, NO_INSETS, true), true).game,
+};
+
+describe.each(Object.entries(level4Views))('Example Express level 4 upright on %s', (_, view) => {
+  it('fits level 4 targets, stage cards, trace docks and controls clear of guide, Home and caption', () => {
+    const l = layout(view);
+    const panels: Record<string, Box[]> = {
+      'level 4 idle': [...l.cards4, ...l.lessons4, l.controls[0], l.controls[1], l.controls[3], l.replay],
+      'level 4 trace': [...l.docks4, l.parcel4, ...l.lessons4, l.controls[1], l.replay],
+    };
+    for (const [name, boxes] of Object.entries(panels)) {
+      const targets: Target[] = boxes.map((b, i) => ({
+        what: `${name} ${i}`,
+        x: b.x,
+        y: b.y,
+        w: b.w,
+        h: b.h,
+      }));
+      expect(uprightProblems(view, targets, 64)).toEqual([]);
+    }
   });
 });

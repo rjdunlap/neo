@@ -14,14 +14,16 @@ export const exampleExpress: GameModule = {
   upright: true,
   challenge: 'logic',
   skills: ['changing labelled examples', 'observing a fitted rule', 'testing and revising'],
-  bands: ['school'],
+  bands: ['school', 'grownup'],
   levels: (b) => rangeFor(LEVELS, b),
   describeLevel: (l) =>
     l <= 1
       ? 'Show, then send: label two examples and check fresh parcels'
       : l === 2
         ? 'A surprising parcel: repair a color rule with examples'
-        : 'Choose the lesson: pick up to four examples and their docks',
+        : l === 3
+          ? 'Choose the lesson: pick up to four examples and their docks'
+          : 'A request it cannot learn: compare three lessons on an either/or rule',
   music: STYLES.quiet,
   touchDemo: true,
   coplayHint:

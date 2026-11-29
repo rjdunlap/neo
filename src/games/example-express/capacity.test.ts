@@ -17,7 +17,7 @@ import {
 it('fits the actual 32-entry Tinker Lab, every band, side, page and safe view without shrinking', () => {
   const land = LANDS.find((l) => l.id === 'tinker-lab')!;
   const games = GAMES;
-  expect(GAMES.find((g) => g.id === 'example-express')?.bands).toEqual(['school']);
+  expect(GAMES.find((g) => g.id === 'example-express')?.bands).toEqual(['school', 'grownup']);
   expect(land.games.filter((id) => id === 'example-express')).toHaveLength(1);
   expect(land.games).toHaveLength(32);
   for (const view of [
