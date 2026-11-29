@@ -450,6 +450,52 @@ export function createSuite({ page, log, ready, scene, tap, screenshot, launch, 
       assert.deepEqual(await score('stamp-studio'), [0, 0], 'Butterfly paper counts no miss and no hint');
       await page.setViewportSize({ width: 1024, height: 768 });
     }
+    if ((!only || only === 'stamps') && stampAt(16)) {
+      // Level 16, Wrapping paper (school): a 2 by 2 tile in the top-left corner repeated 3 by 2 across the sheet;
+      // taps outside the tile print nothing, undo removes all six copies of a cell, and all four cells fill 24.
+      await launch('stamp-studio', 16);
+      await page.evaluate(() => {
+        if (neo.scene.tip) kit.tapOn(neo.scene.tip, 0, 40);
+      });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(600);
+      await page.evaluate(async () => {
+        const { tileCellPixel } = await import('/src/games/stamp-studio/logic.ts');
+        const g = neo.scene.game;
+        const tapCell = async (col, row) => {
+          const p = g.paper.toGlobal(tileCellPixel(col, row, g.width, g.height));
+          kit.tap(p.x, p.y);
+          await kit.sleep(350);
+        };
+        await tapCell(2, 0);
+        if (g.stamps.length !== 0)
+          throw new Error(`Tapping outside the 2 by 2 tile printed ${g.stamps.length} stamps`);
+        await tapCell(0, 0);
+        if (g.stamps.length !== 6) throw new Error(`Expected 6 copies for one cell, got ${g.stamps.length}`);
+        kit.tapOn(g.undo);
+        await kit.sleep(500);
+        if (g.stamps.length !== 0) throw new Error(`Undo did not remove all 6 copies: ${g.stamps.length}`);
+        const picks = [
+          { col: 0, row: 0, kind: 'star', color: 0 },
+          { col: 1, row: 0, kind: 'flower', color: 2 },
+          { col: 0, row: 1, kind: 'fish', color: 4 },
+          { col: 1, row: 1, kind: 'cat', color: 6 },
+        ];
+        for (const pick of picks) {
+          kit.tapOn(g.choices[g.activeKinds.indexOf(pick.kind)]);
+          await kit.sleep(250);
+          kit.tapOn(g.colors[pick.color]);
+          await kit.sleep(250);
+          await tapCell(pick.col, pick.row);
+        }
+        if (g.stamps.length !== 24) throw new Error(`Expected 24 stamps, got ${g.stamps.length}`);
+      });
+      await screenshot('stamp-studio-16-portrait');
+      await page.evaluate(() => kit.tapOn(neo.scene.game.finish));
+      await finished('stamp-studio');
+      assert.deepEqual(await score('stamp-studio'), [0, 0], 'Wrapping paper counts no miss and no hint');
+      await page.setViewportSize({ width: 1024, height: 768 });
+    }
     if ((!only || only === 'stamps') && stampAt(7)) {
       // Level 7, Pat the paper (lap): eight quick pats are all kept and the eighth finishes the picture by itself.
       // The teal around the paper presses too, at the nearest place on it, and no star button or arrow is shown.
