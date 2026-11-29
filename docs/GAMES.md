@@ -308,7 +308,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Clock Tower
 
-*pre-K–school* · [Clock Tower](games/clock-tower.md)
+*preschool–school* · [Clock Tower](games/clock-tower.md)
 
 ### Day by Day
 

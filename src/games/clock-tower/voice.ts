@@ -2,6 +2,12 @@
 export const VOICE = {
   'game.clock-tower': ['Clock tower!'],
   'clock.hour': ['Turn the short hand to make it {time}. Then ring the bell!'],
+  'clock.copy': [
+    'Look at the little clock: {time}. Turn the short hand on the big clock to match it. Then ring the bell!',
+  ],
+  'clock.copy.wrong': [
+    'The big clock says {now}. The little clock says {time}. Turn the short hand to match.',
+  ],
   'clock.set': ['Make the clock say {time}. Turn the hands, then ring the bell!'],
   'clock.control.hour': ['Touch the middle of the clock to turn the short hour hand.'],
   'clock.controls': [

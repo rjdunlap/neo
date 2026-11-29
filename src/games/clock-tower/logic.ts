@@ -1,4 +1,5 @@
 import type { Rng } from '../../engine/random';
+import type { Band } from '../../progress/bands';
 import type { BandLevels } from '../../progress/difficulty';
 
 /**
@@ -97,12 +98,22 @@ export const isInterval = (mode: ClockMode): mode is 'how-long' => mode === 'how
 export const MAX_HOURS = 3;
 
 export const LEVELS: BandLevels = {
+  // Preschool copies a visible model at level 1 (decided 2026-10-23): same level and pins, a small clock shows the hour.
+  preschool: { min: 1, max: 1 },
   prek: { min: 1, max: 4 },
   // Level 8 (an hour earlier) is easier than 7's five-minute times, so it plays before it; level 9 follows 7.
   school: { min: 2, max: PLANS.length, order: [2, 3, 4, 5, 6, 8, 7, 9, 10, 11] },
 };
 
 export const planFor = (level: number) => PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
+
+/**
+ * Preschool's opening (docs/deep-dives/clock-tower.md#younger-band-openings): at level 1 a small model clock shows the hour
+ * to copy from the start. The skill is copying an hour position, not telling time, so the model is not a hint; a wrong
+ * bell still counts a miss and two misses still show the yellow hands. Pre-K keeps level 1 as it was.
+ */
+export const copiesModel = (band: Band, level: number) =>
+  band === 'preschool' && planFor(level).mode === 'hour';
 
 /** Minutes the long hand can point to on each level. */
 export function minuteChoices(mode: ClockMode): number[] {
