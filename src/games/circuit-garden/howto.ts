@@ -22,6 +22,16 @@ export const HOW_TO: GameHowTo = {
       text: 'Press the magnifier to check that the lantern lights. Changing a piece means checking again.',
     },
     {
+      from: 4,
+      to: 4,
+      text: 'Tap A or B to change the same switch on both boards. The four cards replay each test.',
+    },
+    {
+      from: 4,
+      to: 4,
+      text: 'Try one closed switch. Tap the board that fits the question, then press the magnifier.',
+    },
+    {
       from: 5,
       to: 5,
       text: 'Drag switch A, switch B and the two plain wires into the four sockets; a piece dropped on another swaps them.',
@@ -45,6 +55,7 @@ export const HOW_TO: GameHowTo = {
       text: 'Press the tick once she has seen the lantern both on and off; either final state is fine.',
     },
     { from: 3, to: 3, text: 'Press the tick after a check that found the lantern lit.' },
+    { from: 4, to: 4, text: 'Press the tick once your board passes the check.' },
     { from: 5, to: 5, text: 'Press the tick after a check where all four tests match.' },
   ],
   note: [
@@ -58,6 +69,7 @@ export const HOW_TO: GameHowTo = {
       to: 3,
       text: 'Trying pieces and pressing the tick early never count; a check while the lantern is off is a miss and names the open gap, which glows after two.',
     },
+    { from: 4, to: 4, text: 'Testing is free. A wrong check shows what happens with only A closed.' },
     {
       from: 5,
       to: 5,

@@ -59,17 +59,17 @@ export const PLANS: readonly LevelPlan[] = [
 
 /**
  * The lantern workshop's levels (`workshop.ts`, docs/definitions/circuit-garden-lantern-workshop.md), on stable IDs 4–6
- * however they ship: level 5 first, so school plays 1, 2, 3, 5 until level 4 lands.
+ * however they ship.
  */
 export const WORKSHOP_PLANS: readonly { level: number; name: string }[] = [
+  { level: 4, name: 'Two ways to switch: compare which lantern lights' },
   { level: 5, name: 'Build for either friend: switch A or B lights the lantern' },
 ];
-export const isWorkshop = (level: number) => WORKSHOP_PLANS.some((p) => p.level === level);
 
 export const LEVELS: BandLevels = {
   prek: { min: 1, max: 3 },
-  school: { min: 1, max: 5, order: [1, 2, 3, 5] },
-  grownup: { min: 5, max: 5 },
+  school: { min: 1, max: 5 },
+  grownup: { min: 4, max: 5 },
 };
 
 /** Levels 1–3's board plan (a workshop level is never looked up here; out-of-range levels clamp). */
