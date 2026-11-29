@@ -117,6 +117,27 @@ describe("today's six", () => {
     }
   });
 
+  it("keeps lap toys out of a grown-up's six on the island and the phone, with kinds and lands still mixed, for a month", () => {
+    const lapToy = (m: { bands: readonly string[] }) =>
+      m.bands.includes('lap') && !m.bands.includes('grownup');
+    expect(GAMES.some((m) => lapToy(m) && m.bands.includes('school'))).toBe(true);
+    expect(dailyPool('grownup', GAMES).filter(lapToy)).toEqual([]);
+    for (const day of days) {
+      for (const phone of [false, true]) {
+        const six = dailySix(day, 'grownup', GAMES, undefined, phone, undefined, phone);
+        expect(
+          six.filter((p) => lapToy(p.mod)).map((p) => p.mod.id),
+          `${day} phone ${phone}`,
+        ).toEqual([]);
+        expect(new Set(six.map((p) => p.mod.id)).size).toBe(DAILY_COUNT);
+        expect(new Set(six.map((p) => p.mod.challenge)).size, `${day} phone ${phone}`).toBeGreaterThanOrEqual(
+          5,
+        );
+        expect(new Set(six.map((p) => p.mod.region)).size, `${day} phone ${phone}`).toBeGreaterThanOrEqual(4);
+      }
+    }
+  });
+
   it('gives every band a preset level from its own ladder, an entry level only where the ladder has nothing else', () => {
     for (const { id: band } of BANDS) {
       for (const day of days) {
@@ -158,14 +179,14 @@ describe("today's six", () => {
     }
   });
 
-  it('takes only games that list the band (grown-ups: grown-up or early school), never an opted-out one', () => {
+  it('takes only games that list the band (grown-ups: grown-up or early school past lap), never an opted-out one', () => {
     for (const { id: band } of BANDS) {
       for (const m of dailyPool(band, GAMES)) {
         expect(m.daily, m.id).not.toBe(false);
         expect(playsByTouch(m)).toBe(true);
         expect(
           band === 'grownup'
-            ? m.bands.includes('grownup') || m.bands.includes('school')
+            ? m.bands.includes('grownup') || (m.bands.includes('school') && !m.bands.includes('lap'))
             : m.bands.includes(band),
           `${m.id} at ${band}`,
         ).toBe(true);

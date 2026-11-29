@@ -43,13 +43,18 @@ export function daySeed(day: string, band: Band): number {
 /** Touch-playable and not opted out (`daily: false`): the games any band's six can come from. */
 export const dailyEligible = (m: GameModule) => playsByTouch(m) && m.daily !== false;
 
+/** A grown-up's pool: games made for grown-ups, and early-school games that do not start at `lap`. */
+const grownupDaily = (m: GameModule) =>
+  m.bands.includes('grownup') || (m.bands.includes('school') && !m.bands.includes('lap'));
+
 /**
  * The games a band's six come from: eligible games that list the band itself (no younger top-up; every band has far more
- * than six). A grown-up gets the games made for grown-ups and for early school (played at their hardest levels).
+ * than six). A grown-up gets the games made for grown-ups and for early school (played at their hardest levels), leaving
+ * out toys that start at `lap`: a bubble or stamp toy stretched up to school is still a baby's toy in a grown-up's six.
  */
 export function dailyPool(band: Band, games: readonly GameModule[]): GameModule[] {
   const ok = games.filter(dailyEligible);
-  if (band === 'grownup') return ok.filter((m) => m.bands.includes('grownup') || m.bands.includes('school'));
+  if (band === 'grownup') return ok.filter(grownupDaily);
   return ok.filter((m) => m.bands.includes(band));
 }
 
