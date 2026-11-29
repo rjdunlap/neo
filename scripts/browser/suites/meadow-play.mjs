@@ -37,7 +37,11 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
   async function meadowPlay() {
     if (process.env.MEADOW_LEVELS) {
       const levels = process.env.MEADOW_LEVELS.split(',').map(Number);
-      assert.ok(levels.length && levels.every((n) => n >= 4 && n <= 7), 'MEADOW_LEVELS supports 4,5,6,7');
+      if (levels.length === 1 && levels[0] === 8) return mostPlay();
+      assert.ok(
+        levels.length && levels.every((n) => n >= 4 && n <= 7),
+        'MEADOW_LEVELS supports 4,5,6,7 or 8 alone',
+      );
       if (levels.every((n) => n >= 6)) return factorPlay(levels);
       return fixedPlay(levels);
     }
@@ -162,6 +166,93 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
     await fixedPlay([4, 5]);
     log(
       'Meadow Pens 1-3: empty ring free, short pen miss, requested glow and supported finish, wrong card fill, wrong fence miss, portrait, saved scores passed',
+    );
+  }
+
+  /**
+   * Level 8 (grown-ups) on a 390 × 844 touch phone: a rock takes no grass; a smaller pen that uses the whole stack is a
+   * miss that asks for more grass; a second miss lights the glow and the bell finishes the glowing pen; the other two
+   * meadows by the ghost finger's path.
+   */
+  async function mostPlay() {
+    const settle = async () => {
+      await page.waitForTimeout(300);
+      await page.waitForFunction(
+        () => neo.scene.finished || neo.scene.game.finished || !neo.scene.game.busy,
+        null,
+        { timeout: 30000 },
+      );
+      await page.waitForTimeout(250);
+    };
+    const tally = () => page.evaluate(() => [neo.scene.game.tally.misses, neo.scene.game.tally.hints]);
+    const tapCellId = (c) =>
+      page.evaluate(async (c) => {
+        const L = await import('/src/games/meadow-pens/logic.ts');
+        const g = neo.scene.game;
+        const p = g.board.toGlobal(L.centre(L.cellRect(g.lay, c)));
+        kit.tap(p.x, p.y);
+      }, c);
+    const ring = async () => {
+      await page.evaluate(() => kit.tapOn(neo.scene.game.bell));
+      await settle();
+    };
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => {
+      kit.store.data.settings.howToCards = false;
+    });
+    await launch('meadow-pens', 8);
+    await settle();
+    const r = await page.evaluate(() => neo.scene.game.task.request);
+    assert.equal(r.most, true);
+    assert.equal(r.fence, 12);
+    await tapCellId(r.rocks[0]);
+    await page.waitForTimeout(300);
+    assert.equal(await page.evaluate(() => neo.scene.game.painted.length), 0, 'a rock takes no grass');
+    // A smaller pen clear of the rocks whose fence uses all 12 pieces.
+    const small = await page.evaluate(async (r) => {
+      const L = await import('/src/games/meadow-pens/logic.ts');
+      for (let n = r.squares - 1; n >= 5; n--)
+        for (const m of L.connectedSets(n)) {
+          const cells = L.cellsOfMask(m);
+          if (cells.some((c) => r.rocks.includes(c))) continue;
+          if (L.fenceCount(new Set(cells)) === r.fence) return cells;
+        }
+      return null;
+    }, r);
+    assert.ok(small, 'a smaller pen with the same fence exists');
+    for (const c of small) {
+      await tapCellId(c);
+      await page.waitForTimeout(110);
+    }
+    await page.waitForTimeout(300);
+    await screenshot('meadow-pens-8-phone-smaller-pen');
+    await ring();
+    assert.deepEqual(await tally(), [1, 0], 'a smaller pen with the whole stack is one miss');
+    await ring();
+    assert.deepEqual(await tally(), [2, 1], 'the second miss lights the glow');
+    assert.equal(await page.evaluate(() => neo.scene.game.tally.glowing), true);
+    await page.evaluate(() => kit.tapOn(neo.scene.game.bell));
+    await page.waitForFunction(() => neo.scene.game.index === 1, null, { timeout: 20000 });
+    for (let i = 0; i < 200; i++) {
+      await settle();
+      if (await page.evaluate(() => neo.scene.finished || neo.scene.game.finished)) break;
+      if (await page.evaluate(() => neo.scene.game.index === 2 && neo.scene.game.painted.length === 6))
+        await screenshot('meadow-pens-8-phone-sixteen');
+      await page.evaluate(() => {
+        const g = neo.scene.game;
+        const t = g.autotouch();
+        if (!t) return;
+        if (t.tap.on === g.board) {
+          const p = g.board.toGlobal({ x: t.tap.x, y: t.tap.y });
+          kit.tap(p.x, p.y);
+        } else kit.tapOn(t.tap.on);
+      });
+      await page.waitForTimeout(150);
+    }
+    await finished('meadow-pens');
+    assert.deepEqual(await tally(), [2, 1]);
+    log(
+      'Meadow Pens 8: a rock takes no grass, a smaller pen with the whole stack is a miss, the glow and the bell finish it, three meadows on a phone',
     );
   }
 

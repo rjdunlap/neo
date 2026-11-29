@@ -55,6 +55,20 @@ export function pondCell(g: Graphics, r: Rect) {
     .stroke({ width: 3, color: POND.line });
 }
 
+/** Level 8: a rock no grass can cover, a grey stone on the meadow. */
+export function rockCell(g: Graphics, r: Rect) {
+  meadowCell(g, r);
+  const cx = r.x + r.w / 2,
+    cy = r.y + r.h / 2 + 6;
+  g.ellipse(cx, cy + 22, r.w / 2 - 18, 9).fill({ color: ink, alpha: 0.12 });
+  g.roundRect(cx - 34, cy - 26, 68, 50, 22)
+    .fill(0xc9c4bd)
+    .stroke({ width: 4, color: 0x8a847c });
+  g.roundRect(cx - 14, cy - 40, 40, 30, 14)
+    .fill(0xc9c4bd)
+    .stroke({ width: 4, color: 0x8a847c });
+}
+
 /** The two ends of an edge of a cell rectangle, pushed out by half the gap so neighbouring pieces meet. */
 export function edgeLine(r: Rect, side: Edge['side'], gap: number): [number, number, number, number] {
   const p = gap / 2;
@@ -177,6 +191,31 @@ export function requestPicture(squares: number, fence?: number): Container {
     }
   }
   c.addChild(g);
+  return c;
+}
+
+/** Level 8's bubble: a big square of grass with a question mark over it, and the fence stack under it. */
+export function mostPicture(fence: number): Container {
+  const c = new Container();
+  const g = new Graphics()
+    .roundRect(-110, -54, 60, 60, 10)
+    .fill(TURF.fill)
+    .stroke({ width: 3, color: TURF.line })
+    .moveTo(-38, -24)
+    .lineTo(-22, -36)
+    .lineTo(-22, -12)
+    .closePath()
+    .fill(TURF.line);
+  const step = Math.min(14, 200 / fence);
+  const fx0 = -((fence - 1) * step) / 2 + 30;
+  for (let i = 0; i < fence; i++) {
+    const x = fx0 + i * step;
+    g.moveTo(x, 18).lineTo(x, 44).stroke({ width: 5, color: wood.line, cap: 'round' });
+  }
+  c.addChild(g);
+  const q = label('?', 60, swatch.purple.line);
+  q.position.set(30, -24);
+  c.addChild(q);
   return c;
 }
 

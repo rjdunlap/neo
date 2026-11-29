@@ -11,7 +11,7 @@ const views = {
 };
 
 describe.each(Object.entries(views))('Meadow Pens upright: %s', (_, view) => {
-  it.each([1, 2, 3, 4, 5])('fits every level %i target and keeps the caption clear', (level) => {
+  it.each([1, 2, 3, 4, 5, 8])('fits every level %i target and keeps the caption clear', (level) => {
     const layout = meadowLayout(view, level);
     expect(layout).not.toBeNull();
     if (!layout) return;

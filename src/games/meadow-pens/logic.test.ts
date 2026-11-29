@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { computeView } from '../../engine/view';
 import {
+  LEVELS,
+  MOST_MEADOWS,
+  mirrored,
+  mostTasks,
   CELLS,
   cellAt,
   cellOf,
@@ -401,7 +405,7 @@ describe('rounds', () => {
     for (const p of PLANS.filter((p) => p.level <= 3))
       expect(makeTasks(p, new Rng(7))).toEqual(makeTasks(p, new Rng(7)));
     expect(planFor(0).level).toBe(1);
-    expect(planFor(9).level).toBe(7);
+    expect(planFor(9).level).toBe(8);
   });
   it('every task is solvable on the grid', () => {
     for (const p of PLANS.filter((p) => p.level <= 3)) {
@@ -417,7 +421,7 @@ describe('rounds', () => {
 describe('layout', () => {
   const overlaps = (a: { x: number; y: number; w: number; h: number }, b: typeof a) =>
     a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-  for (const level of [1, 2, 3]) {
+  for (const level of [1, 2, 3, 8]) {
     VIEWS.forEach((view, i) => {
       it(`level ${level} fits view ${i} with full-size targets`, () => {
         const l = meadowLayout(view, level);
@@ -488,5 +492,99 @@ describe('meadow pens drawing', () => {
       const beyond = cellAt(l, probe[0], probe[1]);
       expect(beyond === null || !pen.has(beyond)).toBe(true);
     }
+  });
+});
+
+describe('level 8, most grass for the fence', () => {
+  /** The most grass any connected pen clear of `rocks` holds with exactly `fence` pieces, and how many pens hold it. */
+  function most(fence: number, rocks: readonly number[]) {
+    const mask = rocks.reduce((m, c) => m | (1 << c), 0);
+    for (let n = CELLS; n >= 1; n--) {
+      let ways = 0;
+      for (const m of connectedSets(n))
+        if (!(m & mask) && fenceCount(new Set(cellsOfMask(m))) === fence) ways++;
+      if (ways) return { n, ways };
+    }
+    return { n: 0, ways: 0 };
+  }
+  const FREE: Record<number, number> = { 12: 9, 14: 12, 16: 16 };
+
+  it('grown-ups play level 8 only, three meadows a round', () => {
+    expect(LEVELS.grownup).toEqual({ min: 8, max: 8 });
+    expect(planFor(8).count).toBe(3);
+  });
+
+  it('every banked meadow: its best is the most grass the fence holds around the rocks, below the rock-free best, and its answer holds it', () => {
+    for (const m of MOST_MEADOWS) {
+      const found = most(m.fence, m.rocks);
+      expect(found.n, `fence ${m.fence} rocks ${m.rocks}`).toBe(m.best);
+      expect(found.ways).toBeLessThanOrEqual(3);
+      expect(m.best).toBeLessThan(FREE[m.fence]);
+      const answer = new Set(m.answer);
+      expect(m.rocks.some((r) => answer.has(r))).toBe(false);
+      expect(connected([...answer])).toBe(true);
+      expect(answer.size).toBe(m.best);
+      expect(fenceCount(answer)).toBe(m.fence);
+      expect(new Set(m.rocks).size).toBe(m.rocks.length);
+    }
+  }, 60000);
+
+  it('mirroring keeps every count, and the answer still clears the rocks', () => {
+    for (const m of MOST_MEADOWS)
+      for (const [fx, fy] of [
+        [true, false],
+        [false, true],
+        [true, true],
+      ] as const) {
+        const t = mirrored(m, fx, fy);
+        const answer = new Set(t.answer);
+        expect(answer.size).toBe(m.best);
+        expect(fenceCount(answer)).toBe(m.fence);
+        expect(t.rocks.some((r) => answer.has(r))).toBe(false);
+      }
+  });
+
+  it('a round is 12, 14, then 16 pieces, each asking for the most grass with its answer as the hint', () => {
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const ts = mostTasks(new Rng(seed));
+      expect(ts.map((t) => t.request.fence)).toEqual([12, 14, 16]);
+      for (const t of ts) {
+        const r = t.request;
+        expect(r.most).toBe(true);
+        expect(check(new Set(r.answer), r)).toEqual({ kind: 'ok' });
+        expect(targetFor(new Set(), r)).toEqual(new Set(r.answer));
+      }
+      expect(makeTasks(planFor(8), new Rng(seed))).toEqual(mostTasks(new Rng(seed)));
+    }
+  });
+
+  it('checks the fence first, then asks for more grass when a smaller pen uses the whole stack', () => {
+    const r = mostTasks(new Rng(3))[0].request;
+    expect(check(new Set(), r)).toEqual({ kind: 'empty' });
+    // A 2 by 2 square somewhere clear of the rocks: 8 pieces, not the stack.
+    const rocks = new Set(r.rocks);
+    let square: Set<number> | null = null;
+    for (let x = 0; x < COLS - 1 && !square; x++)
+      for (let y = 0; y < 3 && !square; y++) {
+        const s = new Set([cellOf(x, y), cellOf(x + 1, y), cellOf(x, y + 1), cellOf(x + 1, y + 1)]);
+        if (![...s].some((c) => rocks.has(c))) square = s;
+      }
+    expect(check(square!, r)).toEqual({ kind: 'fence', have: 8, want: 12 });
+    // A straight pen of five uses 12 pieces but holds less than the most.
+    const line = connectedSets(5)
+      .map((m) => new Set(cellsOfMask(m)))
+      .find((s) => fenceCount(s) === 12 && ![...s].some((c) => rocks.has(c)))!;
+    expect(check(line, r)).toEqual({ kind: 'more', have: 5, want: r.squares });
+  });
+
+  it('the ghost finger paints the answer a cell at a time and never a rock', () => {
+    const r = mostTasks(new Rng(9))[2].request;
+    const painted: number[] = [];
+    const target = targetFor(new Set(), r);
+    for (let next = nextCell(painted, target); next !== null; next = nextCell(painted, target)) {
+      expect(r.rocks).not.toContain(next);
+      painted.push(next);
+    }
+    expect(check(new Set(painted), r).kind).toBe('ok');
   });
 });
