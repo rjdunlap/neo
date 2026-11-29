@@ -163,6 +163,7 @@ The upright `grownup` games below are measured from its own layout function at t
 | `log-roll` | 50.8 | direction button | Stones are not tapped. |
 | `logic-grid` | 44.7 | case-file clue card, 88 units high | Levels 7 and 8 both slide on an upright phone under pinned headers, with 88-unit squares and 88-unit written clue cards (level 8's were 64 units, 32.5 px, until 2026-11-20). `phoneLayout` in `src/games/logic-grid/index.ts` serves both. |
 | `marble-jump` | 44.7 | hole, 88 units | Both boards fit without sliding. Undo, Hint and Start over are also 88 units high. |
+| `market-stall` | 56.9 | bell, 112 units | At grown-up level 17, purse coins have 115-unit targets. The shared 500 × 160 mat picks the nearest coin, with centers 80 units across and 64 units between rows. |
 | `number-nook` | 43.7 | tile, 86 units | The four-column boards (levels 4, 6 and 7). Counted as about 44, so no fix is queued. |
 | `picture-logic` | 44.7 | tool button | Squares are 44.7 on a board that slides. |
 | `pond-conga` | 44.7 | Hint and Start over, 88 units high | The pond is one swipe surface, so only the buttons are targets. Fixed 2026-11-18 (was 76 units, 38.6). |

@@ -6,6 +6,9 @@ import {
   LEVEL_DEALS,
   LastMove,
   MAJORITY,
+  MAJORITY_3,
+  VOTERS_3,
+  LEVELS,
   PERMS,
   VOTERS,
   ballotsOf,
@@ -15,6 +18,10 @@ import {
   countBallots,
   gridStep,
   makeRound,
+  perms,
+  runoffs,
+  tally,
+  twiceMoved,
   movers,
   pileFor,
   plurality,
@@ -197,5 +204,79 @@ describe('arrow keys over the hand', () => {
         0,
       ),
     ).toBeNull();
+  });
+});
+
+describe('Count the Ballots level 3: four rides, twelve ballots, two run-offs', () => {
+  it('is a grown-up level only', () => {
+    expect(LEVELS.grownup).toEqual({ min: 1, max: 3 });
+    expect(LEVELS.school).toEqual({ min: 1, max: 2 });
+  });
+
+  it('knows the 24 rankings of four rides', () => {
+    const all = perms(4);
+    expect(all).toHaveLength(24);
+    expect(new Set(all.map((p) => p.join(''))).size).toBe(24);
+  });
+
+  it('deals twelve four-ride ballots that need exactly two eliminations, each with one smallest pile', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const r = makeRound(3, new Rng(seed));
+      expect(r.level).toBe(3);
+      expect(r.candidates).toBe(4);
+      expect(r.hand).toHaveLength(VOTERS_3);
+      expect(new Set(r.rides).size).toBe(4);
+      for (const b of r.hand) expect([...b].sort()).toEqual([0, 1, 2, 3]);
+      expect(r.outs).toHaveLength(2);
+      expect(r.counts).toHaveLength(3);
+      expect(r.out).toBe(r.outs[0]);
+      // Each count is the hand's tally with the rides out so far.
+      r.counts.forEach((c, k) => expect(c).toEqual(tally(r.hand, 4, r.outs.slice(0, k))));
+      // No majority until the last count; then exactly one ride holds seven or more.
+      expect(Math.max(...r.counts[0])).toBeLessThan(MAJORITY_3);
+      expect(Math.max(...r.counts[1])).toBeLessThan(MAJORITY_3);
+      expect(r.counts[2][r.winner]).toBeGreaterThanOrEqual(MAJORITY_3);
+      // Every ride starts with a ballot; the ride put out is the one smallest pile still standing, every time.
+      expect(Math.min(...r.counts[0])).toBeGreaterThan(0);
+      for (let k = 0; k < 2; k++) {
+        const standing = r.counts[k].filter((_, i) => !r.outs.slice(0, k).includes(i));
+        const low = Math.min(...standing);
+        expect(standing.filter((v) => v === low)).toHaveLength(1);
+        expect(r.counts[k][r.outs[k]]).toBe(low);
+      }
+      // The first count's biggest pile is alone, and at least one ballot moves twice.
+      expect(r.counts[0].filter((v) => v === r.counts[0][r.plurality])).toHaveLength(1);
+      expect(twiceMoved(r.hand, r.outs)).toBeGreaterThan(0);
+      expect(runoffs(r.hand, 4)).toEqual({ outs: r.outs, counts: r.counts });
+    }
+  });
+
+  it('sends a ballot to its highest choice still standing, skipping both rides out', () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const r = makeRound(3, new Rng(seed));
+      for (const b of r.hand) {
+        const to = pileFor(b, r.outs);
+        expect(r.outs).not.toContain(to);
+        expect(b.indexOf(to)).toBe(
+          Math.min(...b.filter((c) => !r.outs.includes(c)).map((c) => b.indexOf(c))),
+        );
+      }
+    }
+  });
+
+  it('deals quickly and varies with the seed', () => {
+    const t0 = performance.now();
+    const seen = new Set(
+      Array.from({ length: 50 }, (_, s) => JSON.stringify(makeRound(3, new Rng(s + 1)).hand)),
+    );
+    expect(performance.now() - t0).toBeLessThan(2000);
+    expect(seen.size).toBe(50);
+  });
+
+  it('sometimes finds a different ride than the first count would', () => {
+    const differ = Array.from({ length: 200 }, (_, s) => makeRound(3, new Rng(s + 1))).filter(
+      (r) => r.winner !== r.plurality,
+    );
+    expect(differ.length).toBeGreaterThan(10);
   });
 });

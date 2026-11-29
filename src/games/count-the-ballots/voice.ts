@@ -10,6 +10,9 @@ export const VOICE = {
   'ballots.instruct.2': [
     'Nine villagers ranked the rides. Sort the ballots, move the smallest pile on, then say what the first count found.',
   ],
+  'ballots.instruct.3': [
+    'Twelve villagers ranked four rides. Sort the ballots by first choice. Until a ride has seven, the smallest pile is out and its ballots move on, and some will move twice.',
+  ],
   'ballots.pick': ['Tap a ballot first.'],
   'ballots.wrong': ['That one likes the {ride} best.'],
   'ballots.wrong-next': ["That one's next choice is the {ride}."],

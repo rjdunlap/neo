@@ -16,7 +16,7 @@ import {
 
 /**
  * Crossword levels 5–6, the grown-ups' grids (docs/definitions/crossword.md): written clues, no clue squares, an A–Z keyboard.
- * Level 5 lays a theme's words in a free criss-cross; level 6 is one of six frozen, fully checked 5 by 5 minis. Nothing is
+ * Level 5 lays a theme's words in a free criss-cross; level 6 is one of eighteen frozen, fully checked 5 by 5 minis. Nothing is
  * judged until every square is filled.
  */
 
