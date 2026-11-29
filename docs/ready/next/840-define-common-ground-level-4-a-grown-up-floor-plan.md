@@ -1,0 +1,1 @@
+**Define Common Ground level 4, a grown-up floor plan** (docs only): grown-ups have one level (3). One harder rung (for example three residents with wishes that pull against each other), its solver check and an upright layout at 64-unit targets. [Level 3 definition](../../definitions/common-ground-3.md), [game page](../../games/common-ground.md).

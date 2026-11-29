@@ -9,21 +9,24 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–2 |
-| grown-up | 3 |
+| grown-up | 3–4 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Which picture word? Three letters, four pictures, one hidden |
 | 2 | Four-letter picture words: four pictures, one hidden |
 | 3 | Five-letter words: find the hidden word from the marks |
+| 4 | Six-letter words: a longer hidden word from the marks |
 
 <!-- end generated -->
 
 **Starts as:** a hidden picture word. Four pictured words (three letters at level 1, four at level 2) sit in a row and one is hiding; she taps letters from a small tray to try a word and every try comes back marked letter by letter with Secret Code's shapes (a green check in the right spot, a yellow dot elsewhere in the word, a gray cross not in it). The marks are the evidence for the next try.
 
-**Grows into:** level 3 (grown-up), a hidden five-letter word from about 400 everyday answers, tried with any word on a guess list of several thousand, on an on-screen keyboard or a hardware one; a word not on the list is turned down free. Unlimited tries, no daily word, no streak, and the number of tries is never counted.
+**Grows into:** level 3 (grown-up), a hidden five-letter word from about 400 everyday answers, tried with any word on a guess list of several thousand, on an on-screen keyboard or a hardware one; a word not on the list is turned down free. Unlimited tries, no daily word, no streak, and the number of tries is never counted, then level 4 (grown-up), a hidden six-letter word from about 290 everyday answers.
 
 ## Design notes
+
+- **Level 4, *Six-letter words* (grown-up, added 2026-11-28):** the same play as level 3 with six letters. The answers (`ANSWERS6` in `words6.ts`, about 290) are everyday words chosen by hand, with no S plurals, names or obscure words. The guess list is every six-letter word of the `word-list` package 4.1.0 (MIT, about 22,000), less words with a strong block-list stem. Rebuild it with `node scripts/word-code-guesses6.mjs <words.txt>`; the script's header says how to fetch the list. The reference solver opens with RETAIN and reaches every answer within five tries. Six tiles step 88 apart (tiles 80 units) so the row clears the hint button upright. The instruction `wordsix.instruct` uses device speech until Kokoro renders it on the Mac.
 
 - **The one miss** is ignoring a mark still on screen: a letter the marks ruled out used again, a dot or cross spot used again for the same letter, or a visible check dropped. The try still plays and she gets its marks; it counts one miss (never more than one a try), the boing sounds and a spoken hint names the letter. Tries that have scrolled off cost nothing. After two misses the letters the marks rule out dim and the light bulb glows. The bulb is the hint: one letter of the hidden word in its place (the first spot no try has checked), counted once a press.
 - **School sets** are four distinct words from the level's pool, one hidden, redrawn until the tray holds at most 12 letters and a solver that only tries candidates (the first still allowed) needs at most three tries. A test enumerates every combination, and finds that a candidate-only solver can need four on an unlucky set, which is why the generator redraws rather than the rule promising three for all.

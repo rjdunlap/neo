@@ -27,15 +27,19 @@ import {
 } from './logic';
 
 /** Six patch looks: a colour and a pattern together, so no patch rests on hue alone. */
-const LOOKS: { color: ColorName; pattern: 'dots' | 'stripes' | 'checks' | 'clover' | 'slants' | 'rings' }[] =
-  [
-    { color: 'green', pattern: 'dots' },
-    { color: 'yellow', pattern: 'stripes' },
-    { color: 'pink', pattern: 'checks' },
-    { color: 'blue', pattern: 'clover' },
-    { color: 'orange', pattern: 'slants' },
-    { color: 'purple', pattern: 'rings' },
-  ];
+const LOOKS: {
+  color: ColorName;
+  pattern: 'dots' | 'stripes' | 'checks' | 'clover' | 'slants' | 'rings' | 'posts';
+}[] = [
+  { color: 'green', pattern: 'dots' },
+  { color: 'yellow', pattern: 'stripes' },
+  { color: 'pink', pattern: 'checks' },
+  { color: 'blue', pattern: 'clover' },
+  { color: 'orange', pattern: 'slants' },
+  { color: 'purple', pattern: 'rings' },
+  // Level 4's seventh patch.
+  { color: 'teal', pattern: 'posts' },
+];
 
 const CLASH_LINE: Record<
   ClashKind,
@@ -116,6 +120,8 @@ function pattern(g: Graphics, kind: (typeof LOOKS)[number]['pattern'], size: num
       g.moveTo(lo + i * step, hi)
         .lineTo(Math.min(hi, lo + i * step + 24), hi - 24)
         .stroke({ width: 6, color, alpha: a });
+  } else if (kind === 'posts') {
+    for (let i = 0; i <= 3; i++) g.rect(lo + i * step - 3, lo, 6, hi - lo).fill({ color, alpha: a });
   } else {
     g.circle(0, 0, size / 3).stroke({ width: 6, color, alpha: a });
     g.circle(0, 0, size / 6).stroke({ width: 6, color, alpha: a });

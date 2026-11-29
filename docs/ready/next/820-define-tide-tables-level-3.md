@@ -1,0 +1,1 @@
+**Define Tide Tables level 3** (docs only): grown-ups have two levels. One complete rung (for example a third errand that must fit between two tide windows), with its solver check, miss and hint rules and an upright layout. [Definition](../../definitions/tide-tables.md), [game page](../../games/tide-tables.md).
