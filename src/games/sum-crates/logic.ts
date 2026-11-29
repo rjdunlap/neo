@@ -1,10 +1,10 @@
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
 
-/** School plays 1 then 2; level 3 is the one grown-up level. */
+/** School plays 1 then 2; the grown-up band plays 3 then 4. */
 export const LEVELS: BandLevels = {
   school: { min: 1, max: 2 },
-  grownup: { min: 3, max: 3 },
+  grownup: { min: 3, max: 4 },
 };
 
 export const describeLevel = (level: number) =>
@@ -12,7 +12,9 @@ export const describeLevel = (level: number) =>
     ? 'Two lines cross: four or five crates, every line two crates long, fruit 1 to 5'
     : level === 2
       ? 'A longer line: six or seven crates, lines of two or three, fruit 1 to 6'
-      : 'Nine and no repeats: ten crates in a 5×5 stack, lines of two to four, fruit 1 to 9';
+      : level === 3
+        ? 'Nine and no repeats: ten crates in a 5×5 stack, lines of two to four, fruit 1 to 9'
+        : 'The big stack: thirteen or fourteen crates in up to a 6×6 stack, lines of up to five, fruit 1 to 9';
 
 interface Spec {
   rows: number;
@@ -34,8 +36,9 @@ export const SPECS: Record<number, Spec> = {
   1: { rows: 3, cols: 3, crates: [4, 5], maxLine: 2, fruit: 5, cap: 12 },
   2: { rows: 3, cols: 4, crates: [6, 7], maxLine: 3, fruit: 6, cap: 24 },
   3: { rows: 5, cols: 5, crates: [10, 10], maxLine: 4, fruit: 9, cap: 40 },
+  4: { rows: 6, cols: 6, crates: [13, 14], maxLine: 5, fruit: 9, cap: 36 },
 };
-export const specOf = (level: number): Spec => SPECS[Math.min(3, Math.max(1, level))];
+export const specOf = (level: number): Spec => SPECS[Math.min(4, Math.max(1, level))];
 
 export interface Line {
   dir: 'across' | 'down';
@@ -298,23 +301,26 @@ export function attempt(level: number, rng: Rng, gate = true): Board | null {
   }
   const t = trim(s.rows, s.cols, fruit);
   const lines = linesFrom(t.rows, t.cols, t.fruit);
-  if (countSolutions(t.rows, t.cols, (at) => t.fruit[at] > 0, lines, s.fruit) !== 1) return null;
   const board: Board = { rows: t.rows, cols: t.cols, solution: t.fruit, lines, maxFruit: s.fruit };
-  if (!gate) return board;
-  const h = humanSolve(board);
-  return h.done && h.eliminations <= s.cap ? board : null;
+  // A board the rule-only solver finishes has one answer (it only ever rules fruit out), so the gated path skips the
+  // exhaustive count, which is slow on the grown-up stacks.
+  if (gate) {
+    const h = humanSolve(board);
+    return h.done && h.eliminations <= s.cap ? board : null;
+  }
+  return countSolutions(t.rows, t.cols, (at) => t.fruit[at] > 0, lines, s.fruit) === 1 ? board : null;
 }
 
 /** The audited stacks (found by a seeded search, unique and solvable by rule): used if the seeded search runs dry. */
-const grid = (rows: string[]) => [...rows.join('')].map((ch) => (ch === '#' ? 0 : Number(ch)));
+const grid = (rows: readonly string[]) => [...rows.join('')].map((ch) => (ch === '#' ? 0 : Number(ch)));
 const FALLBACK: Record<number, { rows: number; cols: number; fruit: number[] }> = {
   1: { rows: 2, cols: 2, fruit: grid(['51', '23']) },
   2: { rows: 3, cols: 4, fruit: grid(['#23#', '615#', '5#1#']) },
   3: { rows: 5, cols: 5, fruit: grid(['#14##', '##32#', '###61', '###35', '###12']) },
 };
 export const fallbackBoard = (level: number): Board => {
-  const l = Math.min(3, Math.max(1, level));
-  const f = FALLBACK[l];
+  const l = Math.min(4, Math.max(1, level));
+  const f = l === 4 ? turned(BIG_STACKS[0], 0) : FALLBACK[l];
   return {
     rows: f.rows,
     cols: f.cols,
@@ -324,8 +330,58 @@ export const fallbackBoard = (level: number): Board => {
   };
 };
 
+/**
+ * Level 4's stacks: twenty audited boards (13 or 14 crates, found by a seeded search of `attempt(4)`, each unique and
+ * finished by the rule-only solver in 17 to 28 eliminations). A random search finds one in tens of thousands of tries,
+ * too slow for a phone, so a round picks one and turns or mirrors it by seed: eighty stacks with the same answers.
+ */
+export const BIG_STACKS: readonly (readonly string[])[] = [
+  ['##59', '#946', '5612', '983#', '#5##'],
+  ['#981', '#87#', '6521', '9768'],
+  ['###94', '#694#', '#18##', '1249#', '##17#'],
+  ['95##', '8192', '##85', '#17#', '#967'],
+  ['###83', '##13#', '895##', '382##', '#53##', '#6###'],
+  ['#13##', '82###', '#6321', '#5798', '##1##'],
+  ['97##', '2153', '#97#', '#539', '##85'],
+  ['#79##', '12#31', '4695#', '2#87#'],
+  ['#978#', '3715#', '#8275', '##69#'],
+  ['3###', '12##', '#589', '#371', '319#', '1###'],
+  ['18####', '5968#9', '#51764', '####95'],
+  ['###18', '###25', '#6#39', '#9347', '489##'],
+  ['#31#', '41##', '7413', '#759', '597#'],
+  ['##4##', '##58#', '#5261', '173##', '#813#', '###9#'],
+  ['4#####', '16489#', '#23641', '##79##', '##9###'],
+  ['379##', '132#9', '#9873', '#862#'],
+  ['##97#', '1#42#', '21739', '4231#'],
+  ['###21', '1##95', '26#6#', '#4179', '##48#'],
+  ['##68', '4215', '86##', '71##', '531#', '9###'],
+  ['#124#', '95#87', '1253#', '248##'],
+];
+
+/** A stack's grid turned by `turn` (bit 1 transpose, bit 2 mirror left to right, bit 4 flip top to bottom). */
+export function turned(rows: readonly string[], turn: number) {
+  let g = rows.map((r) => [...r]);
+  if (turn & 1) g = g[0].map((_, c) => g.map((row) => row[c]));
+  if (turn & 2) g = g.map((row) => [...row].reverse());
+  if (turn & 4) g = [...g].reverse();
+  return { rows: g.length, cols: g[0].length, fruit: grid(g.map((row) => row.join(''))) };
+}
+
+/** A level 4 stack drawn from the audited list. */
+export function bigStack(rng: Rng): Board {
+  const t = turned(rng.pick(BIG_STACKS), rng.int(0, 7));
+  return {
+    rows: t.rows,
+    cols: t.cols,
+    solution: t.fruit,
+    lines: linesFrom(t.rows, t.cols, t.fruit),
+    maxFruit: 9,
+  };
+}
+
 /** The round's stack, drawn from `rng`; a bounded search, then an audited one. */
 export function makeBoard(level: number, rng: Rng): Board {
+  if (level >= 4) return bigStack(rng);
   for (let i = 0; i < 6000; i++) {
     const b = attempt(level, rng);
     if (b) return b;

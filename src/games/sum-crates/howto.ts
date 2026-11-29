@@ -13,6 +13,10 @@ export const HOW_TO: GameHowTo = {
       from: 3,
       text: 'A crate where a row and a column cross has to suit both signs.',
     },
+    {
+      from: 4,
+      text: 'In the big stack, start where a sign is very small or very large for its length: three crates making 6 can only be 1, 2 and 3.',
+    },
     'Hint glows the next crate the rules settle, or a fruit to take back.',
   ],
   finish: 'It ends by itself when every line adds up to its sign with no repeat.',

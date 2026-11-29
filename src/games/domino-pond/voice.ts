@@ -5,6 +5,9 @@ export const VOICE = {
   'domino-pond.columns': [
     'Count the dots in each column. The left needs fewer than {left}, the middle exactly {middle}, and the right more than {right}.',
   ],
+  'dominogrid.instruct': [
+    'Every row and every column has a sign. Lay all six stones so the dots meet every one.',
+  ],
   'domino-pond.mismatch': ['This end needs {n} dots.'],
   'domino-pond.need-equal': ['The {patch} needs exactly {n} dots.'],
   'domino-pond.need-less': ['The {patch} needs fewer than {n} dots.'],

@@ -68,7 +68,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `cuestudio` | 2026-11-16 · [Cue Studio level 6, Pass the cue (P4c, PR #1726)](verification/2026-11-16-cue-studio-level-6-pass-the-cue-p4c-pr-1726.md) | `CUE_LEVELS=5,6` |
 | `cutalong` | 2026-11-18 · [Younger-band games' questions on ctx.instruct, second session](verification/2026-11-18-younger-band-games-questions-on-ctx-instruct-second-session.md) | `CUT_LEVELS=11` |
 | `discovery` | 2026-11-28 · [Saved mix D5b](verification/2026-11-28-saved-mix-d5b.md) and [Mix and offline checks wait on scene time](verification/2026-11-28-mix-and-offline-checks-wait-on-scene-time.md) | `DISCOVERY_ONLY=saved-mix`, `mix`, and `my-mix` passed; `pick` passed 2026-11-27, `daily` 2026-11-25 |
-| `dominopond` | 2026-11-21 · [Campsite level 1, Pitch the tents](verification/2026-11-21-campsite-level-1-pitch-the-tents.md) | — |
+| `dominopond` | 2026-11-28 · [Grown-up levels: Sum Crates 4 and Domino Pond 4](verification/2026-11-28-grown-up-levels-sum-crates-4-and-domino-pond-4.md) | — |
 | `dominorun` | 2026-11-25 · [U7d fix batch 2, first part: domino-run and fruit-slice never hold the next board on a praise line](verification/2026-11-25-u7d-fix-batch-2-first-part-domino-run-and-fruit-slice-never.md) | Level 11, portrait |
 | `downwego` | 2026-11-20 · [Down We Go levels 3-4](verification/2026-11-20-down-we-go-levels-3-4.md) | — |
 | `drawpattern` | 2026-11-22 · [Draw the Pattern level 12 Your pattern](verification/2026-11-22-draw-the-pattern-level-12-your-pattern.md) | `DRAW_LEVELS=12` |
@@ -208,7 +208,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `storytheater` | 2026-11-26 · [Story Steps level 14 Two Viewpoints](verification/2026-11-26-story-steps-level-14-two-viewpoints.md) | School levels 12–14 |
 | `storyweaver` | 2026-11-17 · [The school games' questions on ctx.instruct, first session](verification/2026-11-17-the-school-games-questions-on-ctx-instruct-first-session.md) | Filtered story play, repeat instruction |
 | `sudokutouch` | 2026-11-24 · [Sudoku Garden lens above the thumb (PR #2134)](verification/2026-11-24-sudoku-garden-lens-above-the-thumb.md) | — |
-| `sumcrates` | 2026-11-20 · [Sum Crates levels 1-3](verification/2026-11-20-sum-crates-levels-1-3.md) | — |
+| `sumcrates` | 2026-11-28 · [Grown-up levels: Sum Crates 4 and Domino Pond 4](verification/2026-11-28-grown-up-levels-sum-crates-4-and-domino-pond-4.md) | — |
 | `swapmeet` | 2026-11-22 · [Swap Meet levels 5–6](verification/2026-11-22-swap-meet-levels-5-6.md) | `SWAPMEET_LEVELS=5,6` |
 | `swingpals` | 2026-11-22 · [Swing Pals level 10 A row of three](verification/2026-11-22-swing-pals-level-10-a-row-of-three.md) | `SWING_LEVELS=10` |
 | `talkcards` | 2026-11-18 · [Grown-ups page conversation cards](verification/2026-11-18-grown-ups-page-conversation-cards.md) | — |

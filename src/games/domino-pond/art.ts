@@ -2,7 +2,15 @@ import { Container, Graphics } from 'pixi.js';
 import { cream, ink, swatch } from '../../art/palette';
 
 export const PATCH_COLORS = [swatch.teal, swatch.purple, swatch.blue];
-export const STONE_COLORS = [swatch.yellow, swatch.pink, swatch.green];
+/** One colour per stone; level 4 lays six. */
+export const STONE_COLORS = [
+  swatch.yellow,
+  swatch.pink,
+  swatch.green,
+  swatch.orange,
+  swatch.lavender,
+  swatch.peach,
+];
 const DOTS = [
   [[0, 0]],
   [

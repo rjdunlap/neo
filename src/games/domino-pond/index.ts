@@ -27,11 +27,17 @@ import {
   hintFor,
   isSolved,
   makeBoard,
+  solve,
   tilings,
   unmetClues,
 } from './logic';
 
-const INSTRUCTIONS = ['domino-pond.match', 'domino-pond.rows', 'domino-pond.columns'] as const;
+const INSTRUCTIONS = [
+  'domino-pond.match',
+  'domino-pond.rows',
+  'domino-pond.columns',
+  'dominogrid.instruct',
+] as const;
 const HINT_LINES = [
   'domino-pond.hint-east',
   'domino-pond.hint-south',
@@ -44,6 +50,15 @@ const CLUE_LINES = {
   more: 'domino-pond.need-more',
 } as const;
 const SIGNS = { equal: '=', less: '<', more: '>' };
+const GRID_NAMES = [
+  'top row',
+  'middle row',
+  'bottom row',
+  'first column',
+  'second column',
+  'third column',
+  'fourth column',
+];
 const DRAWN_CELL = 94;
 const CONTROL_RADIUS = TARGET / 2;
 const ARRIVAL = 1.8;
@@ -74,9 +89,11 @@ class Round implements Game {
   private layout: ReturnType<typeof pondLayout>;
 
   constructor(private readonly ctx: GameContext) {
-    const level = ctx.level === 2 || ctx.level === 3 ? ctx.level : 1;
+    const level = ctx.level === 2 || ctx.level === 3 || ctx.level === 4 ? ctx.level : 1;
     this.board = makeBoard(level, ctx.rng);
-    this.solutions = tilings(this.board).filter((moves) => isSolved(this.board, moves));
+    // Level 4's pond has too many plain tilings to list; the pruned search finds its one answer directly.
+    this.solutions =
+      level === 4 ? solve(this.board) : tilings(this.board).filter((moves) => isSolved(this.board, moves));
     this.layout = pondLayout(ctx.view, level);
     ctx.stage.addChild(this.root);
     this.root.addChild(this.scenery, this.boardArt, this.clueLayer);
@@ -209,7 +226,11 @@ class Round implements Game {
       return;
     }
     const names =
-      this.board.level === 2 ? ['top row', 'bottom row'] : ['left column', 'middle column', 'right column'];
+      this.board.level === 2
+        ? ['top row', 'bottom row']
+        : this.board.level === 4
+          ? GRID_NAMES
+          : ['left column', 'middle column', 'right column'];
     void this.ctx.say(CLUE_LINES[clue.relation], {
       patch: names[this.board.clues.indexOf(clue)],
       n: clue.target,
@@ -250,7 +271,9 @@ class Round implements Game {
     const start = L.x - 43;
     const end = L.x + CELL * L.columns + 43;
     const t = this.travel / ARRIVAL;
-    const across = L.y + 52 - Math.sin(Math.PI * t) * 8 + Math.sin(t * 9 * Math.PI) * 5;
+    // On level 4 the rows' signs sit left of the pond, so the duck waits and crosses along the column signs' line.
+    const lane = this.board.level === 4 ? L.y - 29 : L.y + 52;
+    const across = lane - Math.sin(Math.PI * t) * 8 + Math.sin(t * 9 * Math.PI) * 5;
     this.bird.position.set(start + (end - start) * t, across);
   }
 
@@ -312,14 +335,15 @@ class Round implements Game {
     this.board.clues.forEach((clue, i) => {
       const first = L.cell(clue.cells[0]);
       const last = L.cell(clue.cells[clue.cells.length - 1]);
-      const sw = PATCH_COLORS[clue.relation === 'match' ? Math.floor(i / 2) : i];
+      const sw = PATCH_COLORS[(clue.relation === 'match' ? Math.floor(i / 2) : i) % PATCH_COLORS.length];
       const edge = clue === this.missed ? swatch.red.line : sw.line;
       if (clue.relation === 'match') {
         if (!values.has(clue.cells[0])) pips(g, first.x, first.y, clue.target, 17, ink);
       } else {
         const sum = clue.cells.reduce((n, cell) => n + (values.get(cell) ?? 0), 0);
         const missing = clue.cells.some((cell) => !values.has(cell));
-        const horizontal = this.board.level === 2;
+        // A row's sign sits to its left, a column's above it.
+        const horizontal = clue.cells[1] === clue.cells[0] + 1;
         const x = horizontal ? first.x - 126 : first.x;
         const y = horizontal ? first.y : first.y - 83;
         g.roundRect(x - 51, y - 23, 102, 46, 20)
@@ -332,6 +356,8 @@ class Round implements Game {
         text.position.set(x, y);
         this.clueLayer.addChild(text);
       }
+      // Level 4's rows and columns cross, so only a missed line is outlined there.
+      if (this.board.level === 4 && clue !== this.missed) return;
       g.roundRect(first.x - 51, first.y - 51, last.x - first.x + 102, last.y - first.y + 102, 15).stroke({
         color: edge,
         width: clue === this.missed ? 6 : 3,

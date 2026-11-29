@@ -109,7 +109,36 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await finished(id);
     assert.deepEqual(await saved(), { level: 3, misses: 1, hints: 1 });
     assert.equal(await stickers(), 2);
-    log('Domino Pond: levels 1 and 3 finished after a miss and help, one sticker each');
+
+    // Level 4: the 3×4 pond, upright. A full wrong pond checked is one miss; then the one answer.
+    await launch(id, 4);
+    const grid = await page.evaluate(async () => {
+      const { solve, isSolved } = await import('/src/games/domino-pond/logic.ts');
+      const { board } = neo.scene.game;
+      return {
+        right: solve(board)[0],
+        wrong: solve({ ...board, clues: [] }, 400).find((moves) => !isSolved(board, moves)),
+      };
+    });
+    assert.equal(grid.right.length, 6);
+    await screenshot('domino-pond-4-upright');
+    for (const move of grid.wrong) await lay(move);
+    await tap('controls', 3);
+    assert.equal((await current()).score.misses, 1);
+    await screenshot('domino-pond-4-missed');
+    for (const move of grid.wrong) {
+      if (!grid.right.some((right) => same(right, move))) {
+        const at = (await current()).placed.find((p) => same(p, move));
+        if (at) await tap('cells', move.anchor);
+      }
+    }
+    for (const move of grid.right) {
+      if (!(await current()).placed.some((placed) => same(placed, move))) await lay(move);
+    }
+    await tap('controls', 3);
+    await finished(id);
+    assert.deepEqual(await saved(), { level: 4, misses: 1, hints: 0 });
+    log('Domino Pond: levels 1, 3 and 4 finished after a miss, one sticker each');
   }
   return { dominoPondPlay };
 }
