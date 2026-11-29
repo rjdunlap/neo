@@ -1,0 +1,5 @@
+# 2026-11-29 — Measuring Post level 5: mixed units
+
+**Changed:** Measuring Post gains a grown-up band (level 5, [definition](../definitions/measuring-post-5.md)), with its own scene (`mixed.ts`): three friends bring ribbons, parcels and jugs labelled in two metric units; she taps the biggest, then how much bigger it is than the smallest, from three amounts in the little unit whose wrong ones are decimal and subtraction slips. The fixture opens `measuringpost` as a touch phone when `MEASURING_LEVELS=5`.
+**Ran:** `npm run typecheck`; `src/games/measuring-post` (97 tests: 400 seeded rounds of level 5, its layout at five upright views); `grownup-thumbs` (50.8 px); `MEASURING_LEVELS=5 BROWSER_SUITE=measuringpost` at 390 × 844 (two wrong cards are two misses and glow the biggest, Help on a difference is one hint, two clean friends to the sticker; screenshots `measuring-post-5-phone-glow` and `-diff`); `FINGER_ONLY=measuring-post FINGER_LEVELS=5 FINGER_BAND=grownup BROWSER_SUITE=fingerdemo` (10.6 s).
+**Not run:** levels 1–4 of the browser suite (their scene is unchanged); `npm run build`.

@@ -724,7 +724,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Measuring Post
 
-*school* · [Measuring Post](games/measuring-post.md)
+*school–grown-up* · [Measuring Post](games/measuring-post.md)
 
 ### Memory Desk
 

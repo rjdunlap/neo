@@ -3,7 +3,18 @@ import { computeView, NO_INSETS } from '../../engine/view';
 import type { Band } from '../../progress/bands';
 import { levelsInOrder, rangeFor } from '../../progress/difficulty';
 import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
-import { BOARD_TALL, BUTTON, postLayout, TOOL_PAD, type Box, type Layout, type Pt } from './layout';
+import {
+  BOARD_TALL,
+  BUTTON,
+  MIXED_CARD,
+  MIXED_PAD,
+  mixedLayout,
+  postLayout,
+  TOOL_PAD,
+  type Box,
+  type Layout,
+  type Pt,
+} from './layout';
 import { LEVELS, planFor, type Mode } from './logic';
 
 /**
@@ -13,7 +24,10 @@ import { LEVELS, planFor, type Mode } from './logic';
 const views = { ...UPRIGHT_VIEWS, short: computeView(375, 601, NO_INSETS, true) };
 const levels = [
   ...new Set((Object.keys(LEVELS) as Band[]).flatMap((band) => levelsInOrder(rangeFor(LEVELS, band)))),
-].sort((a, b) => a - b);
+]
+  .sort((a, b) => a - b)
+  // Level 5 has its own scene and layout, checked at the end of this file.
+  .filter((l) => l <= 4);
 
 const pad = (what: string, p: Pt, size: { w: number; h: number } = TOOL_PAD): Target => ({
   what,
@@ -128,5 +142,27 @@ describe('Measuring Post on other views', () => {
       expect([l.help, l.replay, l.send]).toEqual([260, 440, 620].map((x) => P(x, 930)));
       expect(l.answerSize).toEqual({ w: 540, h: 110 });
     }
+  });
+});
+
+describe.each(Object.entries(views))('Measuring Post level 5 upright on %s', (_, v) => {
+  it('the cards, the pads, Help and Replay are whole, apart, in view and in a thumb’s reach', () => {
+    const l = mixedLayout(v);
+    const always = [square('Help', l.help, BUTTON), square('Replay', l.replay, BUTTON)];
+    const cards = l.cards.map((b, i): Target => ({
+      what: `card ${i + 1}`,
+      x: b.x + b.w / 2,
+      y: b.y + b.h / 2,
+      w: b.w,
+      h: b.h,
+    }));
+    const pads = l.pads.map((p, i) => pad(`pad ${i + 1}`, p, MIXED_PAD));
+    expect(uprightProblems(v, [...always, ...cards])).toEqual([]);
+    expect(uprightProblems(v, [...always, ...cards, ...pads])).toEqual([]);
+    for (const c of l.cards) expect([c.w, c.h]).toEqual([MIXED_CARD.w, MIXED_CARD.h]);
+    // Everything she touches is within 600 units of the bottom edge; the question sits over the cards.
+    for (const t of [...cards, ...pads]) expect(v.h - (t.y - t.h / 2)).toBeLessThanOrEqual(600);
+    expect(l.question.y).toBeLessThan(l.cards[0].y);
+    expect(l.question.y).toBeGreaterThan(60);
   });
 });

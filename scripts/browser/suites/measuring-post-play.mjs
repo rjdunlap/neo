@@ -27,6 +27,64 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       kit.store.data.settings.howToCards = false;
     });
 
+    // MEASURING_LEVELS=5 runs only the grown-up level, mixed units, on an upright touch phone.
+    if (process.env.MEASURING_LEVELS === '5') {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('measuring-post', 5, 'Mia', 'grownup');
+      const at = (phase, task) =>
+        page.waitForFunction(
+          ({ phase, task }) => {
+            const g = neo.scene.game;
+            return g && g.phase === phase && g.task === task && !g.busy;
+          },
+          { phase, task },
+          { timeout: 15000 },
+        );
+      const answers = () =>
+        page.evaluate(async () => {
+          const g = neo.scene.game;
+          const m = await import('/src/games/measuring-post/mixed-logic.ts');
+          return {
+            big: m.biggest(g.current),
+            pad: m.differencePad(g.current),
+            misses: g.misses,
+            hints: g.tally.count,
+          };
+        });
+      await at('pick', 0);
+      let a = await answers();
+      // A wrong card, then another: one miss each, and the second glows the biggest (one hint).
+      const others = [0, 1, 2].filter((i) => i !== a.big);
+      await page.evaluate((i) => kit.tapOn(neo.scene.game.cards[i]), others[0]);
+      await page.waitForTimeout(300);
+      await page.evaluate((i) => kit.tapOn(neo.scene.game.cards[i]), others[1]);
+      await page.waitForTimeout(300);
+      a = await answers();
+      assert.deepEqual([a.misses, a.hints], [2, 1], 'two wrong cards: two misses and the glow');
+      assert.equal(await page.evaluate(() => neo.scene.game.glowing), true, 'the biggest glows');
+      await screenshot('measuring-post-5-phone-glow');
+      await page.evaluate((i) => kit.tapOn(neo.scene.game.cards[i]), a.big);
+      await at('diff', 0);
+      await screenshot('measuring-post-5-phone-diff');
+      // Help says the amounts in one unit (one hint for this step); pressed again it picks the pad.
+      await page.evaluate(() => neo.scene.game.askForHint());
+      a = await answers();
+      assert.equal(a.hints, 2, 'Help is one more hint');
+      await page.evaluate((i) => kit.tapOn(neo.scene.game.pads[i]), a.pad);
+      for (const task of [1, 2]) {
+        await at('pick', task);
+        a = await answers();
+        await page.evaluate((i) => kit.tapOn(neo.scene.game.cards[i]), a.big);
+        await at('diff', task);
+        a = await answers();
+        await page.evaluate((i) => kit.tapOn(neo.scene.game.pads[i]), a.pad);
+      }
+      await finished('measuring-post');
+      assert.deepEqual(await score(), [2, 2], 'level 5: two misses, two hints');
+      log('Measuring Post 5: two wrong cards (glow), Help on a difference, then two clean friends; passed');
+      return;
+    }
+
     // Level 1: the first question is the ribbon. One wrong tool (a miss), a tap during measuring does nothing, Send, then the rest.
     await launch('measuring-post', 1, 'Mia', 'school');
     await phase('tool');

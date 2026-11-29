@@ -94,4 +94,16 @@ export const VOICE = {
   'measure.kg.g.3000': ['Three thousand grams.'],
   'measure.kg.g.4000': ['Four thousand grams.'],
   'measure.kg.g.5000': ['Five thousand grams.'],
+  'mp5.instruct': [
+    'Three friends bring things measured in two different units. Tap the biggest, then say how much bigger it is than the smallest.',
+  ],
+  'mp5.ask.pick': ['Three {things}. Which is the {most}?'],
+  'mp5.ask.diff': ['How much {more} is it than the {least}?'],
+  'mp5.wrong.pick': ['{that} is {little}. Is that the most?'],
+  'mp5.right.pick': ['Yes! It is {big}.'],
+  'mp5.wrong.diff': ['Put both in {unit} first: {big} and {small}.'],
+  'mp5.right.diff': ['Yes! {big} take away {small} is {diff}.'],
+  'mp5.help.pick': ['In {unit} they are {all}.'],
+  'mp5.help.diff': ['In {unit}: {big} take away {small}.'],
+  'mp5.done': ['Every friend has an answer, all in one unit at last!'],
 } satisfies Record<string, string[]>;
