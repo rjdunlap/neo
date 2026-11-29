@@ -434,7 +434,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Seed Travelers
 
-*toddler–pre-K* · [Seed Travelers](games/seed-travelers.md)
+*toddler–school* · [Seed Travelers](games/seed-travelers.md)
 
 ## Puzzle Peaks
 

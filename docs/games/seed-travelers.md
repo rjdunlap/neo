@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/seed-travelers; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `seed-travelers` · **Land:** Rainbow Meadow · **Ages:** toddler–pre-K · **Challenge:** noticing · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `seed-travelers` · **Land:** Rainbow Meadow · **Ages:** toddler–school · **Challenge:** noticing · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** science, observation, cause and effect, living things
 
@@ -10,13 +10,15 @@
 | --- | --- |
 | toddler | 1–2 |
 | preschool | 1–3 |
-| pre-K | 2–3 |
+| pre-K | 2–4 |
+| school | 3–4 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | A seed rides the breeze |
 | 2 | A hitchhiker |
 | 3 | Try both |
+| 4 | Change one thing |
 
 <!-- end generated -->
 

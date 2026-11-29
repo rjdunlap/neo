@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 206 games; the 176 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 171 games, and "grown-up" (13 and up) is played by 44 games: the 30 grown-up puzzles and 14 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 206 games; the 176 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 172 games, and "grown-up" (13 and up) is played by 44 games: the 30 grown-up puzzles and 14 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -177,7 +177,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Food Web Workshop](docs/games/food-web-workshop.md) | school | Rainbow Meadow | 3 | watch two picture cards replay what was seen eating what (a food symbol floats into the eater's mouth), drag a food's badge onto its eater to draw an arrow from food to eater, then press Show our web |
 | [Meadow Pens](docs/games/meadow-pens.md) | school | Rainbow Meadow | 7 | a friend asks for a pen: paint squares of grass on a meadow grid and the fence builds itself around the biggest connected group (other squares are flowers, a ring of grass round a hole is a pond), then ring the bell to check |
 | [Sprout Shuffle](docs/games/sprout-shuffle.md) | school | Rainbow Meadow | 8 | tap or drag one copy tile from each parent plant into a possible sprout, then open every bud |
-| [Seed Travelers](docs/games/seed-travelers.md) | toddler–pre-K | Rainbow Meadow | 3 | toddler–pre-K |
+| [Seed Travelers](docs/games/seed-travelers.md) | toddler–school | Rainbow Meadow | 4 | toddler–pre-K |
 | [Pattern Train](docs/games/pattern-train.md) | preschool–school | Puzzle Peaks | 21 | AB patterns |
 | [Memory Match](docs/games/memory-match.md) | toddler–school | Puzzle Peaks | 14 | four named picture cards, shape/friend/fruit decks and free replay |
 | [Size Parade](docs/games/size-parade.md) | lap–school | Puzzle Peaks | 17 | tap the bigger or smaller friend; tap one friend to make it grow and shrink; drag friends into a line |

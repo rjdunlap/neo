@@ -47,8 +47,14 @@ import {
   type Trip,
   type Unit,
 } from './logic';
+import { ChangeOneThing } from './test-scene';
 
-const ASK: Record<number, LineId> = { 1: 'seeds.ask.breeze', 2: 'seeds.ask.fur', 3: 'seeds.ask.both' };
+const ASK: Record<number, LineId> = {
+  4: 'seedtest.ask.breeze',
+  1: 'seeds.ask.breeze',
+  2: 'seeds.ask.fur',
+  3: 'seeds.ask.both',
+};
 /** How far up the critter's body its centre (and a seed riding its fur) sits, in its own units. */
 const BODY_Y = -125;
 const BACK = { x: -20, y: -205 };
@@ -593,7 +599,7 @@ export const seedTravelers: GameModule = {
   region: 'tinker-lab',
   challenge: 'noticing',
   skills: ['science', 'observation', 'cause and effect', 'living things'],
-  bands: ['toddler', 'preschool', 'prek'],
+  bands: ['toddler', 'preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
   upright: true,
   describeLevel: (level) => planFor(level).name,
@@ -608,5 +614,5 @@ export const seedTravelers: GameModule = {
   },
   hubIcon: () => new SeedIcon(),
   sticker,
-  create: (ctx) => new SeedTravelers(ctx),
+  create: (ctx) => (planFor(ctx.level).level === 4 ? new ChangeOneThing(ctx) : new SeedTravelers(ctx)),
 };
