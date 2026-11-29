@@ -24,5 +24,8 @@ export const VOICE = {
   'bath.rinse': ['{pet} is all scrubbed! Now the shower!', 'Now rinse {pet} with the shower!'],
   'bath.soapfirst': ['Oops, no soap on {pet} yet! Soap first!'],
   'bath.scrubfirst': ['{pet} is still messy! Scrub first!'],
+  // Both drip lines name the pet too, so they stay on device speech.
+  'bath.drips': ['{pet} is {messy}! Scrub scrub! Careful, it can drip down.'],
+  'bath.drip': ['Drip! It ran down on {pet}. Start at the top!'],
   'bath.clean': ['Squeaky clean!', 'All clean! Thank you!'],
 } satisfies Record<string, string[]>;

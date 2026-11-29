@@ -101,4 +101,22 @@ export const VOICE = {
   'shoplesson.fadedYou': ['You finish it! Which coin makes {n}?'],
   'shoplesson.fadedYes': ['Yes! That makes {n}.'],
   'shoplesson.explainYou': ['Now you! Start with the biggest coin that fits, then count on to the price.'],
+  // The shelf you cannot pay (level 18): its own `shelf.` prefix, so the lines stay on device speech in a cloud build.
+  'shelf.ask': [
+    "We only have threes and fives. Which prices can we pay exactly? Tap a tag, then Can pay or Can't pay.",
+  ],
+  'shelf.price': ['This tag says {n}.'],
+  'shelf.coin': ['This coin is worth {n} shells.'],
+  'shelf.can': ['{counts}. Yes, {n} can be paid exactly.'],
+  'shelf.cannot': ["{n} can't be paid exactly. {why}"],
+  'shelf.wrong.can': ['Look: {coins} make {n} exactly.'],
+  'shelf.wrong.cannot': ['{near} is close, but no threes and fives make {n}.'],
+  'shelf.show.can': ['Here is a way: {counts}. {n} can be paid exactly.'],
+  'shelf.show.cannot': ['Here is every number of fives. {why}'],
+  'shelf.choose': ['Choose a tag that is not checked yet, then answer. {n} is waiting.'],
+  'shelf.tray': ['Next shelf: {a} to {b}.'],
+  'shelf.recap': [
+    "{gaps} can't be paid with threes and fives. From {from} on, every price can: 8, 9 and 10 come in a row, and one more three reaches each of the next three.",
+  ],
+  'shelf.done': ['The shelf is all checked, {name}. Thank you!'],
 } satisfies Record<string, string[]>;

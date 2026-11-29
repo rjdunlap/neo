@@ -139,13 +139,13 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Ribbon Workshop](docs/games/ribbon-workshop.md) | school–grown-up | Counting Cove | 6 | tap ribbon pieces (halves and quarters of one whole) onto a bench to match a gift tag's length, then bow it |
 | [Paint Mixer](docs/games/paint-mixer.md) | school–grown-up | Counting Cove | 7 | tap a pot to pour a drop into the bucket until its colour is the sample jar's, the way a recipe scales |
 | [Spinner Fair](docs/games/spinner-fair.md) | preschool–school | Counting Cove | 11 | tap a spinner and a critter's block drops onto its bar |
-| [Splish Splash](docs/games/splish-splash.md) | lap–pre-K | Cozy Village | 13 | scrub mud off the pet |
+| [Splish Splash](docs/games/splish-splash.md) | lap–pre-K | Cozy Village | 14 | scrub mud off the pet |
 | [Feelings Faces](docs/games/feelings-faces.md) | lap–school | Cozy Village | 13 | tap bubbles or poke the pet, choose a helper, compare two friends’ reactions, use a leftover clue, or ask a friend what they want |
 | [Weather Wardrobe](docs/games/weather-wardrobe.md) | lap–school | Cozy Village | 13 | tap the sky to change the weather (four weathers) |
 | [Scoop Shop](docs/games/scoop-shop.md) | lap–school | Cozy Village | 13 | one tap serves one scoop at lap entry 10, then pile scoops for a customer |
 | [Mail Carrier](docs/games/mail-carrier.md) | lap–school | Cozy Village | 15 | tap any mailbox to post a letter |
 | [Teddy Doctor](docs/games/teddy-doctor.md) | lap–school | Cozy Village | 8 | touch the patient to put bandages on boo-boos |
-| [Market Stall](docs/games/market-stall.md) | preschool–grown-up | Cozy Village | 17 | count out shell coins at fruit, flower, balloon or bakery stalls |
+| [Market Stall](docs/games/market-stall.md) | preschool–grown-up | Cozy Village | 18 | count out shell coins at fruit, flower, balloon or bakery stalls |
 | [Clock Tower](docs/games/clock-tower.md) | preschool–school | Cozy Village | 11 | turn the short hand to an o'clock time (preschool: copy the hour on a little model clock beside the tower) |
 | [Day by Day](docs/games/day-by-day.md) | preschool–school | Cozy Village | 10 | place spoken weekday cards and stamp a pretend week of weather into a seeded flower garden; preschool starts at level 9, matching three pictured skies |
 | [Stop and Go](docs/games/stop-and-go.md) | lap–school | Cozy Village | 9 | lap entry: one big lamp, a touch anywhere turns it, green drives a looping car and red stops it; then tap the traffic light: red stops the car, green makes it go (the car toots and hops when tapped too) |
