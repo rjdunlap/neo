@@ -19,7 +19,7 @@
 
 **Starts as:** A scribe left two tablets: a line of picture-words with the island signs written under each, and a new line of signs nobody has read. She taps the first tablet's signs to drop their sounds into the key strip, finds the one sound the first tablet has not used, and reads one group of new signs by choosing the picture it spells. The learning is cross-referencing and elimination: a sign carries one sound and a sound sits in one sign.
 
-**Grows into:** Level 2 leaves two signs unknown on both lines; reading the first group teaches a sign the second group needs. More cases (new sounds and words) are later slices, each needing its own enumeration test.
+**Grows into:** Level 2 leaves two signs unknown on both lines; reading the first group teaches a sign the second group needs. Level 3, *Which cake?*, is [defined](../definitions/two-tablets.md#level-3-which-cake) but not built: a new case with new sounds and pictures, where the second group has two pictures that fit the first tablet and only the first group's reading rules one out.
 
 ## Design notes
 
