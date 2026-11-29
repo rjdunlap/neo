@@ -81,6 +81,21 @@ export const VOICE = {
     'Put the lemons on each sign in twos, and share out the shells. The {side} boat wants {cheap} for every 2 lemons, and the other boat wants {dear}.',
   ],
   'lemon.sum.boats': ['Picking the cheaper boat saved you {n} shells this week!'],
+  'lemon.lots.batch': ['Choose a batch of {small}, {medium}, or {large} cups. Two cups use one lemon.'],
+  'lemon.lots.instruct': [
+    'We need {lemons} lemons. Each lot: left, {left}. Right, {right}. Which boat sells what we need for fewer shells?',
+  ],
+  'lemon.lots.wrong': ['For {lemons} this boat needs {lots} of {size}. That costs {cost}.'],
+  'lemon.lots.help': [
+    'The left boat needs {leftLots} of {leftLemons} for {leftCost}. The right boat needs {rightLots} of {rightLemons} for {rightCost}.',
+  ],
+  'lemon.lots.dim': [
+    'The purse has {purse}. {cups} cups need {lemons} lemons. Neither boat can sell that many for what you have.',
+  ],
+  'lemon.lots.price': ['Toot toot! Your {lots} cost {cost}. Tap a price per cup, then tap the open sign.'],
+  'lemon.lots.spare': ['{lemons} left from the lots {verb} to the picnic too.'],
+  'lemon.lots.sum': ['Pricing what you needed saved {n} shells this week.'],
+  'lemon.lots.trap': ['On day {day}, the boat with cheaper lemons cost more for what you needed.'],
   // A typical sunny day (level 7): level the three sunny towers, then make cups for one more sunny day.
   'lemon.typical.level': [
     'Here are the friends who came on the sunny days. Move friends from a tall tower to a short one until the towers are even!',

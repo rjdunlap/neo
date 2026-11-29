@@ -44,14 +44,14 @@ export const lemonadeStand: GameModule = {
   region: 'cozy-village',
   challenge: 'numbers',
   skills: ['forecasting', 'comparing', 'money', 'data'],
-  bands: ['school'],
+  bands: ['school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
   music: STYLES.stickers,
   touchDemo: true,
   upright: true,
   coplayHint:
-    'A grown-up reads the forecast aloud like a weather reporter and plays the first friend in line; she decides the cups.',
+    'A grown-up reads the forecast aloud like a weather reporter and plays the first friend in line; she decides the cups. On level 8, one person picks the batch and the other prices both boats aloud.',
   offScreen:
     'Run a real juice stand at a picnic: guess how many cups to pour from the weather, then count what is left and write it in a table.',
   hubIcon: () => new StandIcon(),

@@ -324,7 +324,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Lemonade Stand
 
-*school* · [Lemonade Stand](games/lemonade-stand.md)
+*school–grown-up* · [Lemonade Stand](games/lemonade-stand.md)
 
 ### Picnic Pantry
 

@@ -7150,7 +7150,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
 
     // Lemonade Stand: a forecast, a batch (and a price), one table row a day, help once a day, never a miss.
     if (!only || only === 'lemon')
-      for (let level = fromLevel; level <= 7; level++) {
+      for (let level = fromLevel; level <= Math.min(7, Number(process.env.TO_LEVEL || 7)); level++) {
         await launch('lemonade-stand', level);
         if (level === 4 || level === 5) await page.setViewportSize({ width: 768, height: 1024 });
         // Best buy is checked on a phone held upright, where the two six-lemon signs must still fit and count.
@@ -7326,6 +7326,137 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
           `Lemonade Stand ${level} (${['weather', 'forecast event', 'price', 'market week', 'two lemon boats', 'best buy', 'typical sunny day'][level - 1]}): early open nudged, help counted once, ${level === 7 ? "two taller-tower moves with the glow as the day's one hint, the towers levelled to the typical crowd, " : ''}${level >= 5 && level <= 6 ? "dearer boats missed with the glow as the day's one hint, " : ''}${plan.price ? 'a price chosen, ' : ''}${plan.purse ? 'the purse tracked, ' : ''}a row a day read aloud, saved score and sticker passed`,
         );
       }
+    if (!only || only === 'lemon') {
+      const to = Number(process.env.TO_LEVEL || 8);
+      if (fromLevel <= 8 && to >= 8) {
+        const nativeTouch = process.env.WOODS_TOUCH === '1';
+        const press = async (expression, x = 0, y = 0) => {
+          if (nativeTouch) {
+            const point = await page.evaluate(
+              ({ expression, x, y }) => {
+                const node = Function(`return (${expression})`)();
+                const p = node.toGlobal({ x, y });
+                const canvas = document.querySelector('canvas').getBoundingClientRect();
+                return { x: p.x + canvas.left, y: p.y + canvas.top };
+              },
+              { expression, x, y },
+            );
+            await page.touchscreen.tap(point.x, point.y);
+            await page.waitForTimeout(240);
+          } else await tap(expression);
+        };
+
+        await page.setViewportSize({ width: 390, height: 625 });
+        await page.evaluate(() => {
+          kit.store.data.settings.showWords = true;
+        });
+        await launch('lemonade-stand', 8, 'Mia', 'grownup');
+        const stickers = await page.evaluate(() => kit.store.data.stickers.length);
+        const chooseLots = (batch) => press(`neo.scene.game.cards.find((c) => c.n === ${batch}).node`);
+        const boat = (i) => press(`neo.scene.game.boats[${i}].node`, 0, -65);
+        const boatsReady = () =>
+          page.waitForFunction(() => {
+            const g = neo.scene.game;
+            return g.boatPhase && g.boats.every((b) => Math.abs(b.node.scale.x - 1) < 0.02);
+          });
+        const waitForPrice = () =>
+          page.waitForFunction(() => !neo.scene.game.boatPhase && !neo.scene.game.busy);
+        for (let day = 0; day < 4; day++) {
+          await idle(day);
+          const visible = await page.evaluate(() => {
+            const g = neo.scene.game;
+            return [g.boatPhase, g.cards.every((c) => c.node.visible), g.open.visible];
+          });
+          assert.deepEqual(visible, [false, true, false], 'choose a batch before the boats and prices');
+          if (day === 0) {
+            // This pair switches winners: six lemons cost 6 or 5 shells, but two cost 2 or 5.
+            await page.evaluate(() => {
+              neo.scene.game.week[0].boats = [
+                { lemons: 2, shells: 2 },
+                { lemons: 10, shells: 5 },
+              ];
+            });
+          }
+          const choice = await page.evaluate(async (day) => {
+            const L = await import('/src/games/lemonade-stand/logic.ts');
+            const g = neo.scene.game;
+            if (day === 0) return { made: 12, price: 2 };
+            const { made, price } = L.bestChoice(g.plan, g.week[g.index], day, g.purse);
+            return { made, price };
+          }, day);
+          await chooseLots(choice.made);
+          await boatsReady();
+          if (day === 0) {
+            await boat(0);
+            assert.deepEqual(await counts(), [1, 0]);
+            await press('neo.scene.game.batchChip');
+            assert.deepEqual(await counts(), [1, 0], 'changing the batch keeps the morning score');
+            await chooseLots(4);
+            await boatsReady();
+            await boat(1);
+            assert.deepEqual(await counts(), [2, 1]);
+            assert.equal(await page.evaluate(() => neo.scene.game.lotGlow), true);
+            await page.setViewportSize({ width: 844, height: 390 });
+            await page.waitForFunction(() => !neo.view.upright && neo.scene.game.made === 4);
+            await page.setViewportSize({ width: 390, height: 625 });
+            if (nativeTouch) await page.waitForFunction(() => neo.view.upright);
+            assert.equal(await page.evaluate(() => neo.scene.game.boatPhase), true);
+            if (nativeTouch) {
+              const clear = await page.evaluate(() => {
+                const { game, place } = neo.scene;
+                return (
+                  place.mode === 'bubble' &&
+                  game.boats.every(({ node }) => node.y + 50 <= place.band.y) &&
+                  game.batchChip.y + 50 <= place.band.y
+                );
+              });
+              assert.equal(clear, true, 'the jetty and Change fit above the caption');
+            }
+            await screenshot('lemonade-stand-8-jetty');
+            // Restore the original batch and buy a lot with four spare lemons.
+            await press('neo.scene.game.batchChip');
+            await chooseLots(choice.made);
+            await boatsReady();
+          }
+          if (day === 1) {
+            await press('neo.scene.game.help');
+            assert.deepEqual(await counts(), [2, 2]);
+            assert.equal(await page.evaluate(() => neo.scene.game.lotGlow), true);
+          }
+          const buy = await page.evaluate(async () => {
+            const L = await import('/src/games/lemonade-stand/logic.ts');
+            const g = neo.scene.game;
+            return L.lotTalk(g.week[g.index].boats, g.made / L.CUPS_PER_LEMON);
+          });
+          await boat(buy.i);
+          await waitForPrice();
+          await press(`neo.scene.game.coins.find((c) => c.value === ${choice.price}).node`);
+          await press('neo.scene.game.open');
+          await page.waitForFunction((day) => neo.scene.game.rows.length === day + 1, day, {
+            timeout: 40000,
+          });
+          const row = await page.evaluate(() => neo.scene.game.rows.at(-1));
+          assert.deepEqual(
+            [row.made, row.cost, row.spareLemons],
+            [choice.made, buy.totals[buy.i], buy.spare],
+          );
+        }
+        await finished('lemonade-stand');
+        assert.deepEqual(await score('lemonade-stand'), [2, 2]);
+        assert.equal(await page.evaluate(() => kit.store.data.stickers.length), stickers + 1);
+        await page.setViewportSize({ width: 844, height: 390 });
+        if (nativeTouch) await page.waitForFunction(() => !neo.view.upright);
+        assert.equal(
+          await page.evaluate(() => neo.scene.game.table.visible),
+          true,
+          'the result table survives rotation',
+        );
+        await page.setViewportSize({ width: 1024, height: 768 });
+        log(
+          'Lemonade Stand 8: batch changes, both lot winners, rotation, two misses, two hints and one sticker passed',
+        );
+      }
+    }
   }
 
   return { woodsBatch };

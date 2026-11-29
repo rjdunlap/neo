@@ -1,5 +1,13 @@
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
+import {
+  BUBBLE,
+  BUBBLE_FOOT,
+  BUBBLE_TEXT_H,
+  RAIL_MIN_VIEW_W,
+  STRIP_MIN_VIEW_H,
+  STRIP_H,
+} from '../../ui/caption-layout';
 
 /**
  * Lemonade Stand: a short market week. Each day shows a forecast, the child chooses how many cups to make (and,
@@ -26,7 +34,16 @@ export const PER_TWO = 2 * LEMON_COST;
  * What a batch costs, from the shells two lemons cost. Two lemons make the smallest batch (4 cups), so the price is
  * kept per two lemons and every batch costs whole shells, at the usual price and at either boat's.
  */
-export const batchCost = (cups: number, perTwo = PER_TWO) => (cups / (2 * CUPS_PER_LEMON)) * perTwo;
+export type LemonMarket = Pick<Day, 'boats' | 'lots'>;
+
+export function batchCost(cups: number, market: number | LemonMarket = PER_TWO): number {
+  if (typeof market === 'number') return (cups / (2 * CUPS_PER_LEMON)) * market;
+  if (market.lots && market.boats) {
+    const talk = lotTalk(market.boats, cups / CUPS_PER_LEMON);
+    return talk.totals[talk.i];
+  }
+  return batchCost(cups, dayPerTwo(market));
+}
 /** The purse a market week starts with: enough for any batch on the first day. */
 export const START_PURSE = batchCost(BATCHES.at(-1)!);
 /** The smallest batch's cost. A purse never starts a day below this: the host tops it up. */
@@ -50,9 +67,9 @@ export interface StandPlan {
   /**
    * Each morning two lemon boats offer lemons and she taps the cheaper one before choosing a batch. `same`: the two
    * offers share the number of lemons or the number of shells. `rate`: they share neither, so she compares the shells
-   * for every 2 lemons (a unit rate).
+   * for every 2 lemons (a unit rate). With `lots`, she chooses a batch first and compares whole-lot totals.
    */
-  boats?: 'same' | 'rate';
+  boats?: 'same' | 'rate' | 'lots';
   /**
    * A typical sunny day: days 1 to 4 hold three sunny days, and before the last day (sunny too) the friends who came on
    * those three stand as towers she levels to find the typical crowd. The table gains a column of friends who came.
@@ -117,10 +134,19 @@ export const PLANS: StandPlan[] = [
     sunnyNoise: 4,
     name: 'A typical sunny day: level the three sunny crowds into even towers, then make cups for one more sunny day',
   },
+  {
+    days: 4,
+    events: true,
+    prices: [1, 2, 3],
+    purse: true,
+    boats: 'lots',
+    name: 'Cheapest for what you need: boats sell whole lots, so price the lemons the batch needs',
+  },
 ];
 
 export const LEVELS: BandLevels = {
   school: { min: 1, max: 7 },
+  grownup: { min: 8, max: 8 },
 };
 
 export const planFor = (level: number) => PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
@@ -172,6 +198,7 @@ export interface Day {
   noise: number;
   /** The morning's two boats, left then right (boat levels only). */
   boats?: readonly [Offer, Offer];
+  lots?: boolean;
 }
 
 /**
@@ -239,6 +266,66 @@ export function boatTalk(boats: readonly [Offer, Offer]): {
   return { cheap: perTwo(boats[i]), dear: perTwo(boats[1 - i]), side: i === 0 ? 'left' : 'right' };
 }
 
+/** Whole-lot offers, in ascending order of lot size. */
+export const LOT_OFFERS: readonly (readonly [Offer, Offer])[] = [
+  [
+    { lemons: 2, shells: 2 },
+    { lemons: 6, shells: 3 },
+  ],
+  [
+    { lemons: 2, shells: 2 },
+    { lemons: 10, shells: 5 },
+  ],
+  [
+    { lemons: 3, shells: 2 },
+    { lemons: 4, shells: 3 },
+  ],
+  [
+    { lemons: 3, shells: 2 },
+    { lemons: 5, shells: 3 },
+  ],
+  [
+    { lemons: 4, shells: 2 },
+    { lemons: 10, shells: 3 },
+  ],
+  [
+    { lemons: 5, shells: 2 },
+    { lemons: 6, shells: 3 },
+  ],
+  [
+    { lemons: 3, shells: 2 },
+    { lemons: 8, shells: 3 },
+  ],
+  [
+    { lemons: 4, shells: 2 },
+    { lemons: 12, shells: 3 },
+  ],
+];
+
+export function lotTalk(boats: readonly [Offer, Offer], lemons: number) {
+  const lots = [Math.ceil(lemons / boats[0].lemons), Math.ceil(lemons / boats[1].lemons)] as const;
+  const totals = [lots[0] * boats[0].shells, lots[1] * boats[1].shells] as const;
+  const i = totals[0] < totals[1] ? 0 : 1;
+  return { i, totals, lots, spare: lots[i] * boats[i].lemons - lemons } as const;
+}
+
+function lotWeek(plan: StandPlan, week: Day[], rng: Rng): boolean {
+  let last: (typeof LOT_OFFERS)[number] | undefined;
+  let rateTraps = 0;
+  let lotPriceTrap = false;
+  for (const [index, day] of week.entries()) {
+    const pair = (last = rng.pick(LOT_OFFERS.filter((p) => p !== last)));
+    const boats = rng.chance(0.5) ? pair : ([pair[1], pair[0]] as const);
+    day.boats = boats;
+    day.lots = true;
+    const { made } = bestChoice(plan, day, index);
+    const { i } = lotTalk(boats, made / CUPS_PER_LEMON);
+    rateTraps += Number(i !== cheaperBoat(boats));
+    lotPriceTrap ||= boats[i].shells > boats[1 - i].shells;
+  }
+  return rateTraps >= 2 && lotPriceTrap;
+}
+
 export const priceChoice = (plan: StandPlan) => plan.prices.length > 1;
 
 const clean = (day: Day) => !(day.weather === 'rainy' && day.event === 'quiet');
@@ -290,6 +377,7 @@ export function makeWeek(plan: StandPlan, rng: Rng): Day[] {
         }
       }
     }
+    if (plan.boats === 'lots' && !lotWeek(plan, week, rng)) continue;
     return week;
   }
 }
@@ -376,6 +464,9 @@ export interface Row {
   profit: number;
   /** Shells the cheaper boat saved against the dearer one on this batch (boat levels only). */
   saved: number;
+  /** Lemons left from buying whole lots and whether the better-rate boat cost more on this batch. */
+  spareLemons?: number;
+  rateTrap?: boolean;
 }
 
 /** Open the stand: what happens on a day for a chosen batch and price. */
@@ -383,8 +474,13 @@ export function sellDay(plan: StandPlan, day: Day, index: number, made: number, 
   const wanted = demand(day, price);
   const sold = Math.min(made, wanted);
   const shells = sold * price;
-  const cost = plan.purse ? batchCost(made, dayPerTwo(day)) : 0;
-  const saved = plan.purse && day.boats ? batchCost(made, boatTalk(day.boats).dear) - cost : 0;
+  const cost = plan.purse ? batchCost(made, day) : 0;
+  const lots = day.lots && day.boats ? lotTalk(day.boats, made / CUPS_PER_LEMON) : null;
+  const saved = lots
+    ? lots.totals[1 - lots.i] - cost
+    : plan.purse && day.boats
+      ? batchCost(made, boatTalk(day.boats).dear) - cost
+      : 0;
   return {
     day: index,
     weather: day.weather,
@@ -399,12 +495,13 @@ export function sellDay(plan: StandPlan, day: Day, index: number, made: number, 
     cost,
     profit: shells - cost,
     saved,
+    ...(lots && day.boats ? { spareLemons: lots.spare, rateTrap: lots.i !== cheaperBoat(day.boats) } : {}),
   };
 }
 
 /** Can the purse pay for this batch (at the day's lemon price)? Always true away from the purse level. */
-export const affordable = (plan: StandPlan, purse: number, cups: number, day: Pick<Day, 'boats'> = {}) =>
-  !plan.purse || batchCost(cups, dayPerTwo(day)) <= purse;
+export const affordable = (plan: StandPlan, purse: number, cups: number, day: LemonMarket = {}) =>
+  !plan.purse || batchCost(cups, day) <= purse;
 
 /**
  * Carry the purse to the next morning. A purse that cannot pay for the smallest batch is topped up by the host
@@ -436,9 +533,10 @@ export function bestChoice(
   day: Day,
   index: number,
   purse = START_PURSE,
+  batches: readonly number[] = BATCHES,
 ): { made: number; price: number; row: Row } {
   let best: { made: number; price: number; row: Row } | null = null;
-  for (const made of BATCHES) {
+  for (const made of batches) {
     if (!affordable(plan, purse, made, day)) continue;
     for (const price of plan.prices) {
       const row = sellDay(plan, day, index, made, price);
@@ -454,7 +552,8 @@ const heat = (w: Weather) => WEATHERS.indexOf(w);
 /** Rows she can fairly set side by side: the same event (or none), and the same price. */
 const sameKind = (a: Row, b: Row) => a.event === b.event && a.price === b.price;
 
-export type HelpKind = 'typical' | 'boat' | 'out' | 'left' | 'good' | 'other' | 'event' | 'weather' | 'price';
+export type HelpKind =
+  'typical' | 'boat' | 'lots' | 'out' | 'left' | 'good' | 'other' | 'event' | 'weather' | 'price';
 
 export interface Help {
   kind: HelpKind;
@@ -468,8 +567,28 @@ export interface Help {
  * through the list. It only looks at rows already in the table, so the first day has no row to point at and says how
  * the forecast works instead. Before the morning's boat is chosen, the only help is how to compare the two boats.
  */
-export function helps(plan: StandPlan, today: Day, rows: Row[], boatChosen = true): Help[] {
-  if (today.boats && !boatChosen) return [{ kind: 'boat', rows: [], vars: boatTalk(today.boats) }];
+export function helps(plan: StandPlan, today: Day, rows: Row[], boatChosen = true, made?: number): Help[] {
+  if (today.boats && !boatChosen) {
+    const [left, right] = today.boats;
+    if (!today.lots) return [{ kind: 'boat', rows: [], vars: boatTalk(today.boats) }];
+    if (made !== undefined) {
+      const { lots, totals } = lotTalk(today.boats, made / CUPS_PER_LEMON);
+      return [
+        {
+          kind: 'lots',
+          rows: [],
+          vars: {
+            leftLots: lots[0],
+            leftLemons: left.lemons,
+            leftCost: totals[0],
+            rightLots: lots[1],
+            rightLemons: right.lemons,
+            rightCost: totals[1],
+          },
+        },
+      ];
+    }
+  }
   const out: Help[] = [];
   const sunny = plan.typical ? towerRows(plan, rows) : [];
   if (plan.typical && today.weather === 'sunny' && sunny.length === 3)
@@ -517,7 +636,7 @@ export function helps(plan: StandPlan, today: Day, rows: Row[], boatChosen = tru
 }
 
 export type InsightKind =
-  'typical' | 'typical-near' | 'boats' | 'price' | 'weather' | 'best' | 'right' | 'plain';
+  'typical' | 'typical-near' | 'boats' | 'lots' | 'price' | 'weather' | 'best' | 'right' | 'plain';
 
 export interface Insight {
   kind: InsightKind;
@@ -544,6 +663,14 @@ export function insight(plan: StandPlan, rows: Row[]): Insight {
     };
   }
   const saved = rows.reduce((n, r) => n + r.saved, 0);
+  if (plan.boats === 'lots' && saved > 0) {
+    const trap = rows.find((r) => r.rateTrap);
+    return {
+      kind: 'lots',
+      rows: rows.map((r) => r.day),
+      vars: trap ? { n: saved, day: trap.day + 1 } : { n: saved },
+    };
+  }
   if (plan.boats && saved > 0) return { kind: 'boats', rows: rows.map((r) => r.day), vars: { n: saved } };
   if (priceChoice(plan)) {
     for (const a of rows) {
@@ -602,7 +729,7 @@ export function insight(plan: StandPlan, rows: Row[]): Insight {
 }
 
 /** What the sign shows before the stand opens: the weather and the event (and the morning's boats), never the day's noise. */
-export type Forecast = Pick<Day, 'weather' | 'event' | 'boats'>;
+export type Forecast = Pick<Day, 'weather' | 'event' | 'boats' | 'lots'>;
 
 /**
  * The batch and price a sensible child picks from the sign alone (the demonstration's choice). It takes the middle of
@@ -613,8 +740,9 @@ export function forecastChoice(
   plan: StandPlan,
   forecast: Forecast,
   purse = START_PURSE,
+  batches: readonly number[] = BATCHES,
 ): { made: number; price: number } {
-  const { made, price } = bestChoice(plan, { ...forecast, noise: 1 }, 0, purse);
+  const { made, price } = bestChoice(plan, { ...forecast, noise: 1 }, 0, purse, batches);
   return { made, price };
 }
 
@@ -636,6 +764,8 @@ export const COIN_SCALE = 1.65;
 export const BUTTON_R = 56;
 export const BUTTON_HIT_R = BUTTON_R + 14;
 /** A lemon boat's touch box, from its place on the waterline. */
+export const BATCH_CHIP_W = 120;
+export const BATCH_CHIP_H = 100;
 export const BOAT_HIT = { x: -110, y: -150, w: 220, h: 200 };
 /** The touch circle on a tower's top friend, `TOWER_GRIP_UP` steps above the friend's feet. */
 export const TOWER_GRIP_R = 55;
@@ -679,6 +809,8 @@ export interface StandLayout {
   help: Spot;
   /** The two lemon boats on the waterline. */
   boats: Spot[];
+  batchChip: Spot;
+  compactLots: boolean;
 }
 
 /**
@@ -700,13 +832,20 @@ export function standLayout(v: { w: number; h: number; upright?: boolean }, plan
   const top = 138 + extra * 0.5;
   const counterY = top + 150;
   const ground = counterY + 108;
-  const cardsY = v.h - 150;
+  // Grown-up captions always show. Leave the bubble clear when there is no room for a separate strip or rail.
+  const compactLots =
+    plan.boats === 'lots' && (up ? v.h < STRIP_MIN_VIEW_H + STRIP_H - 0.5 : v.w < RAIL_MIN_VIEW_W - 0.5);
+  const bubbleTop = v.h - BUBBLE_FOOT - BUBBLE_TEXT_H - 2 * BUBBLE.railPadY - BUBBLE.tail;
+  const compactRowY = up ? bubbleTop - 96 : v.h - 92;
+  const cardsY = compactLots ? compactRowY : v.h - 150;
   // Upright the prices sit a little higher, so a coin's touch circle stays off the taller purse cards.
-  const priceY = v.h - (up ? 320 : 300);
+  const priceY = compactLots ? compactRowY : v.h - (up ? 320 : 300);
   const pitch = CARD_W + 14;
-  const x0 = (up ? 162 : 150) + CARD_W / 2;
+  const x0 = compactLots && up ? 148 : (up ? 162 : 150) + CARD_W / 2;
   const lastCard = x0 + (BATCHES.length - 1) * pitch;
   const twoChips = priceChoice(plan);
+  const boatY = compactLots ? bubbleTop - 68 : v.h - 170;
+  const boatXs = compactLots ? (up ? [142, 388] : [380, 620]) : [280, 540];
   return {
     panelX,
     panelY: up ? 134 : 40,
@@ -720,12 +859,18 @@ export function standLayout(v: { w: number; h: number; upright?: boolean }, plan
     blanket: up ? { x: cx, y: ground + 120 } : { x: 170, y: ground + 14 },
     cards: BATCHES.map((_, i) => ({ x: x0 + i * pitch, y: cardsY })),
     open: {
-      x: up ? lastCard + CARD_W / 2 + CARD_PAD + 4 + BUTTON_HIT_R : lastCard + CARD_W / 2 + 14 + BUTTON_R,
+      x: compactLots
+        ? 628
+        : up
+          ? lastCard + CARD_W / 2 + CARD_PAD + 4 + BUTTON_HIT_R
+          : lastCard + CARD_W / 2 + 14 + BUTTON_R,
       y: cardsY,
     },
-    coins: twoChips ? plan.prices.map((_, i) => ({ x: 280 + i * 140, y: priceY })) : [],
+    coins: twoChips ? plan.prices.map((_, i) => ({ x: (compactLots ? 196 : 280) + i * 140, y: priceY })) : [],
     help: up ? { x: 215, y: top - 142 } : { x: 190, y: top + 84 },
-    boats: [280, 540].map((x) => ({ x, y: v.h - 170 })),
+    boats: boatXs.map((x) => ({ x, y: boatY })),
+    batchChip: compactLots ? { x: up ? 620 : 865, y: boatY - 62 } : { x: 280, y: v.h - 384 },
+    compactLots,
   };
 }
 

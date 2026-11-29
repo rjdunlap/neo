@@ -1,6 +1,8 @@
 # Lemonade Stand, level 8: Cheapest for what you need (definition)
 
-*Definition for `lemonade-stand`, [dive slice 7](../deep-dives/lemonade-stand.md#build-slices-in-order). Grown-up only. Append the next free stable ID (8 at definition time), give the game a `grownup` window of 8–8 and leave school at 1–7. Not built yet.*
+**Built:** grown-up level 8 ([PR #2469](https://github.com/rjdunlap/neo/pull/2469)).
+
+*Definition for `lemonade-stand`, [dive slice 7](../deep-dives/lemonade-stand.md#build-slices-in-order). School plays levels 1–7.*
 
 ## Why this rung
 

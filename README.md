@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 206 games; the 176 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 172 games, and "grown-up" (13 and up) is played by 61 games: the 30 grown-up puzzles and 31 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 206 games; the 176 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 172 games, and "grown-up" (13 and up) is played by 62 games: the 30 grown-up puzzles and 32 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -150,7 +150,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Day by Day](docs/games/day-by-day.md) | preschool–school | Cozy Village | 10 | place spoken weekday cards and stamp a pretend week of weather into a seeded flower garden; preschool starts at level 9, matching three pictured skies |
 | [Stop and Go](docs/games/stop-and-go.md) | lap–school | Cozy Village | 9 | lap entry: one big lamp, a touch anywhere turns it, green drives a looping car and red stops it; then tap the traffic light: red stops the car, green makes it go (the car toots and hops when tapped too) |
 | [Pet Says](docs/games/pet-says.md) | lap–school | Cozy Village | 14 | the pet claps, stomps and waves; copy it, and a grown-up taps the arrow (lap starts with Pat the pet: each pat on the pet brings its next move) |
-| [Lemonade Stand](docs/games/lemonade-stand.md) | school | Cozy Village | 7 | read the weather sign, choose how many cups to make, and watch friends buy; each day adds a row to a picture table |
+| [Lemonade Stand](docs/games/lemonade-stand.md) | school–grown-up | Cozy Village | 8 | read the weather sign, choose how many cups to make, and watch friends buy; each day adds a row to a picture table |
 | [Picnic Pantry](docs/games/picnic-pantry.md) | school–grown-up | Cozy Village | 1 | tap two of three dish cards and watch their tokens hop out of three pantry jars; ring the basket bell to lay a picnic for four friends when the pantry can cover both dishes |
 | [Second Chance Shed](docs/games/second-chance-shed.md) | toddler–school | Cozy Village | 8 | drag each used thing from the cart to the place that gives it a second life, and watch that place make something |
 | [Swap Meet](docs/games/swap-meet.md) | toddler–school | Cozy Village | 6 | trade pictured toys, with both objects crossing |
