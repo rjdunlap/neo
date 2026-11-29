@@ -1,1 +1,0 @@
-**Define Example Express: Sorter Inspector** (docs only): define level 5 in `example-express` (competing models, one informative test, contradictory labels and a missing-feature case, `grownup` / upper `school`) per [data-ai-literacy D4](../../deep-dives/subjects/data-ai-literacy.md#build-slices-in-order).
