@@ -8,6 +8,8 @@ import {
   COIN_HIT,
   GOOD_HIT,
   MAT_BOX,
+  MORE_BUTTON,
+  moreButtonAt,
   PLANS,
   purseFor,
   shelfX,
@@ -43,6 +45,16 @@ describe.each(Object.entries(views))('Market Stall upright on %s', (_, v) => {
         return;
       }
       const { cx, cy, stockX } = stallLayout(v);
+      if (plan.mode === 'sell') {
+        // Is it enough? (level 16): one good with its tag, the mat of the customer's coins and More, please; no bell.
+        const sell: Target[] = [
+          { what: 'good', x: stockX, y: cy + GOOD_HIT.y, w: GOOD_HIT.w, h: GOOD_HIT.h },
+          { what: 'mat', x: cx - 50, y: cy + 140, w: MAT_BOX.w, h: MAT_BOX.h },
+          square('More, please', moreButtonAt(v), MORE_BUTTON),
+        ];
+        expect(uprightProblems(v, sell)).toEqual([]);
+        return;
+      }
       // A purse level has three number cards where the coins stand, and no bell; the afford level has no foot row, and its
       // three goods on the shelf (each with its tag) are the targets, with the bell on spend orders.
       const t: Target[] =

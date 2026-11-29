@@ -84,6 +84,12 @@ import {
   coinThatFits,
   LESSON_LEVELS,
   MONEY_LESSONS,
+  countUpText,
+  countUpWords,
+  MORE_BUTTON,
+  moreButtonAt,
+  sellJudge,
+  type SellOrder,
 } from './logic';
 import { TradeCounter } from './trade-counter';
 import { tradeButtons, tradeLayout, TRADE_MAT } from './trade-logic';
@@ -213,6 +219,24 @@ function pouchArt(): Graphics {
   return g;
 }
 
+/** The More, please button's drawing: an open shell purse with a plus beside it. */
+function morePurseArt(): Container {
+  const c = new Container();
+  const purse = pouchArt();
+  purse.scale.set(0.8);
+  purse.position.set(-14, 22);
+  const plus = new Graphics()
+    .circle(0, 0, 24)
+    .fill(swatch.green.fill)
+    .stroke({ width: 4, color: swatch.green.line })
+    .rect(-12, -4, 24, 8)
+    .rect(-4, -12, 8, 24)
+    .fill(0xffffff);
+  plus.position.set(38, -34);
+  c.addChild(purse, plus);
+  return c;
+}
+
 /** Seconds of quiet in her step of a lesson before the coin that fits glows and the pet asks for it. */
 const LESSON_NUDGE = 5;
 /** How far the purse rises while the pet teaches, clear of the larger teaching pet. */
@@ -282,6 +306,10 @@ class MarketStall implements Game {
   };
   /** Coin values already named this game start (fresh 1). */
   private readonly named = new Set<number>();
+  /** On the sell level: the More, please button at the foot, its hint glow, and whether this order's customer has added more. */
+  readonly moreButton: Container | null = null;
+  readonly moreGlow = new Graphics();
+  toppedUp = false;
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
@@ -338,11 +366,14 @@ class MarketStall implements Game {
     // A purse level asks how much is already on the counter, so there is no purse to pay from and no bell; Which coin?
     // hands over one coin with one tap, so it has no bell either.
     const counting = this.plan.mode === 'purse';
-    const bell = !counting && this.plan.mode !== 'which' && this.plan.mode !== 'more';
+    const selling = this.plan.mode === 'sell';
+    const bell = !counting && !selling && this.plan.mode !== 'which' && this.plan.mode !== 'more';
     this.bell.visible = bell;
     if (!bell) this.bell.eventMode = 'none';
     // Afford and trade orders also begin with their own coins on the counter.
-    for (const value of counting || this.plan.mode === 'afford' || this.tradeCounter ? [] : this.plan.coins) {
+    for (const value of counting || selling || this.plan.mode === 'afford' || this.tradeCounter
+      ? []
+      : this.plan.coins) {
       const node = shopCoin(value, ctx.level);
       node.scale.set(1.25);
       node.hitArea = new Circle(0, 0, 46);
@@ -351,6 +382,19 @@ class MarketStall implements Game {
       });
       this.purse.push({ value, node });
       ctx.stage.addChild(node);
+    }
+    // The sell level has one button at the foot instead of a purse: an open purse with a plus, to ask for more.
+    if (selling) {
+      const b = new Container();
+      this.moreGlow
+        .roundRect(-MORE_BUTTON / 2 - 14, -MORE_BUTTON / 2 - 14, MORE_BUTTON + 28, MORE_BUTTON + 28, 32)
+        .fill({ color: swatch.yellow.fill, alpha: 0.85 });
+      this.moreGlow.visible = false;
+      b.addChild(this.moreGlow, tile(MORE_BUTTON - 8, MORE_BUTTON - 8, 'white'), morePurseArt());
+      b.hitArea = new Rectangle(-MORE_BUTTON / 2, -MORE_BUTTON / 2, MORE_BUTTON, MORE_BUTTON);
+      onTap(b, () => void this.sellTap('more'), { cooldown: 300 });
+      this.moreButton = b;
+      ctx.stage.addChild(b);
     }
   }
 
@@ -424,6 +468,10 @@ class MarketStall implements Game {
     // Held upright the teaching pet stands over the purse's first coin, so in a lesson the purse rises clear of it.
     const lift = this.lesson.on && v.upright ? LESSON_PURSE_LIFT : 0;
     this.purse.forEach((p, i) => p.node.position.set(homes[i].x, homes[i].y - lift));
+    if (this.moreButton) {
+      const at = moreButtonAt(v);
+      this.moreButton.position.set(at.x, at.y);
+    }
     this.placeCoinGlow();
     this.ghost.position.set(this.mat.x, this.mat.y);
     this.placeCards();
@@ -479,6 +527,10 @@ class MarketStall implements Game {
       return coin ? { tap: { on: coin.node } } : null;
     }
     if (this.plan.mode === 'more') return { tap: { on: this.shelf[dearer(this.order)].node } };
+    if (this.order.sell) {
+      const ask = sellJudge(this.order as SellOrder, this.toppedUp, 'more') === 'count-on';
+      return { tap: { on: ask && this.moreButton ? this.moreButton : this.shelf[0].node } };
+    }
     if (this.order.afford) {
       const o = this.order as AffordOrder;
       if (o.afford.kind === 'choose') return { tap: { on: this.shelf[affordHint(o)].node } };
@@ -513,6 +565,8 @@ class MarketStall implements Game {
     this.hintCharged = false;
     this.fewestOffers = 0;
     this.firstWay = null;
+    this.toppedUp = false;
+    this.moreGlow.visible = false;
     this.clearGhost();
     this.glow.visible = false;
     this.coinGlow.visible = false;
@@ -536,6 +590,7 @@ class MarketStall implements Game {
     this.clearCompare();
     if (o.afford) return this.startAfford(o as AffordOrder);
     if (this.plan.mode === 'more') return this.startMore(o);
+    if (o.sell) return this.startSell(o as SellOrder);
     o.prices.forEach((price, i) => {
       const good = this.ctx.rng.pick(STALLS[this.stallId].goods.filter((g) => !this.names.includes(g.name)));
       this.names.push(good.name);
@@ -837,6 +892,128 @@ class MarketStall implements Game {
     this.busy = false;
   }
 
+  /**
+   * An Is it enough? order (level 16): the customer's payment lies on the mat at once, largest first, and one good stands
+   * with its tag as one tap target. There is no total: counting the coins is the puzzle. A coin tap only says its worth.
+   */
+  private async startSell(o: SellOrder) {
+    this.onMat.splice(0).forEach((c) => c.node.destroy({ children: true }));
+    for (const value of o.sell.paid) {
+      const node = shopCoin(value, this.ctx.level);
+      node.eventMode = 'none';
+      this.mat.addChild(node);
+      this.onMat.push({ value, node });
+    }
+    this.layoutMat();
+    this.drawTotal();
+    this.shelfGlow = new Graphics();
+    this.shelfGlow.eventMode = 'none';
+    this.goods.addChild(this.shelfGlow);
+    const good = this.ctx.rng.pick(STALLS[this.stallId].goods);
+    this.names.push(good.name);
+    const node = new Container();
+    const place = goodPlacement(good.kind, 1, 0);
+    const art = prop(good.kind, good.color);
+    art.scale.set(place.scale);
+    art.y = place.y;
+    const tag = tagArt(o.prices[0]);
+    tag.y = -150;
+    node.addChild(new Graphics(), art, tag);
+    node.hitArea = new Rectangle(-GOOD_HIT.w / 2, GOOD_HIT.y - GOOD_HIT.h / 2, GOOD_HIT.w, GOOD_HIT.h);
+    onTap(node, () => void this.sellTap('sell'), { cooldown: 300 });
+    this.shelf.push({ price: o.prices[0], node, ring: node.children[0] as Graphics });
+    this.goods.addChild(node);
+    this.goods.alpha = 0;
+    await this.ctx.tw.to(this.goods, { alpha: 1 }, { duration: 0.3 });
+    this.busy = false;
+    return this.ctx.instruct('shop.sell.ask', { fruit: good.name });
+  }
+
+  /**
+   * A tap at Is it enough?: the good sells it, More, please asks the customer for more. Selling an enough payment drops the
+   * coins in the till; asking on a short one has the customer add the missing coins, counting on aloud to the price. Selling
+   * short and asking when it is enough are misses; the second miss of an order counts the coins aloud, shows their total on
+   * the slate and lights the right target (one hint per order).
+   */
+  private async sellTap(action: 'sell' | 'more') {
+    const o = this.order as SellOrder | undefined;
+    if (this.busy || this.finished || !o?.sell) return;
+    this.busy = true;
+    const price = o.prices[0];
+    const fruit = this.names[0];
+    const good = this.shelf[0].node;
+    if (action === 'more' && this.moreButton) {
+      this.hop(this.moreButton);
+      sfx.pop(5);
+      await this.ctx.say('shop.sell.more', { fruit });
+    }
+    const result = sellJudge(o, this.toppedUp, action);
+    if (result === 'sold') {
+      this.lightShelf([]);
+      this.moreGlow.visible = false;
+      this.slate.visible = false;
+      const to = this.goods.toLocal(this.keeper.getGlobalPosition());
+      await Promise.all([
+        this.ctx.tw.to(good, { x: to.x, y: to.y + 60, alpha: 0 }, { duration: 0.45, ease: ease.inQuad }),
+        this.slideOver(true),
+      ]);
+      await this.ctx.say('shop.thanks');
+      await this.ctx.tw.to(this.goods, { alpha: 0 }, { duration: 0.3 });
+      await this.next();
+      return;
+    }
+    if (result === 'count-on') {
+      // The customer adds the fewest coins for the gap, one at a time, counting on from the payment to the price.
+      this.moreGlow.visible = false;
+      const from = sum(o.sell.paid);
+      const start = this.mat.toLocal(this.keeper.getGlobalPosition());
+      let before = 0;
+      for (const value of o.sell.more) {
+        const node = shopCoin(value, this.ctx.level);
+        node.eventMode = 'none';
+        this.mat.addChild(node);
+        this.onMat.push({ value, node });
+        this.layoutMat();
+        const end = { x: node.x, y: node.y };
+        node.position.set(start.x, start.y);
+        sfx.pop(4 + value);
+        await this.ctx.tw.to(node, end, { duration: 0.3, ease: ease.outQuad });
+        await this.ctx.say('shop.countup', { n: countUpText(countUpWords(from, before, value), from) });
+        before += value;
+      }
+      this.toppedUp = true;
+      if (this.hinted) this.slateNumber.text = String(price);
+      await this.ctx.say('shop.sell.again', { fruit });
+      this.busy = false;
+      return;
+    }
+    this.misses++;
+    this.wrongs++;
+    sfx.boing();
+    if (result === 'short') {
+      const tag = good.children[2];
+      void this.ctx.tw
+        .to(tag, { rotation: 0.15 }, { duration: 0.08 })
+        .then(() => this.ctx.tw.to(tag, { rotation: -0.12 }, { duration: 0.1 }))
+        .then(() => this.ctx.tw.to(tag, { rotation: 0 }, { duration: 0.08 }));
+      await this.ctx.say('shop.sell.short', { t: sum(this.onMat.map((c) => c.value)), fruit, n: price });
+    } else await this.ctx.say('shop.purse.other');
+    if (this.wrongs >= 2 && !this.hinted) {
+      this.hints += hintCharge(this.wrongs, this.hinted, this.hintCharged);
+      this.hintCharged = true;
+      this.hinted = true;
+      const coins = this.onMat.map((c) => c.value);
+      this.slateNumber.text = String(sum(coins));
+      this.slate.visible = true;
+      if (sellJudge(o, this.toppedUp, 'more') === 'count-on') this.moreGlow.visible = true;
+      else this.lightShelf([0], () => 0);
+      const order = [...this.onMat].sort((a, b) => b.value - a.value);
+      order.forEach((c, i) => void this.ctx.tw.wait(0.6 * i).then(() => this.hop(c.node)));
+      await this.ctx.say('shop.purse.hint', { n: countOn(coins).join(', ') });
+    }
+    this.busy = false;
+  }
+
   /** The two prices' dots side by side on the counter mat, drawn after a wrong tap at Which costs more?. */
   private compare: Container | null = null;
 
@@ -1003,7 +1180,7 @@ class MarketStall implements Game {
   private takeBack(e: FederatedPointerEvent) {
     if (this.busy || this.finished || !this.onMat.length) return;
     const best = this.nearest(e);
-    if (this.order?.purse || this.order?.afford) {
+    if (this.order?.purse || this.order?.afford || this.order?.sell) {
       const coin = this.onMat[best];
       sfx.pop(4 + coin.value);
       this.hop(coin.node, this.order.afford ? 1.25 : 1);
@@ -1091,11 +1268,12 @@ class MarketStall implements Game {
   }
 
   /** Paid, or the purse counted: the coins slide over the counter to the shopkeeper, who cheers. */
-  private async slideOver() {
+  private async slideOver(till = false) {
     sfx.bell(7, 0.3);
     sfx.bell(9, 0.3);
     this.clearGhost();
-    const to = this.mat.toLocal(this.keeper.getGlobalPosition());
+    // A sale drops the customer's coins into the till under the counter; otherwise they go to the shopkeeper.
+    const to = till ? { x: 0, y: 150 } : this.mat.toLocal(this.keeper.getGlobalPosition());
     await Promise.all(
       this.onMat.map((c) =>
         this.ctx.tw.to(c.node, { x: to.x, y: to.y - 60, alpha: 0 }, { duration: 0.4, ease: ease.inQuad }),

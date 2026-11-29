@@ -1,0 +1,5 @@
+# 2026-11-28 — Market Stall level 16, Is it enough? (PR #2412)
+
+**Changed:** Market Stall's sell level (`sell` plan, school order after level 8), the More, please button, voice lines, how-to card, `coinToName` reading every lower level, the `woods` shop loop's level-16 branch.
+**Ran:** `npm run typecheck`, `npm run format:check`, `npm run lint`; vitest on `src/games/market-stall` (new `sell.test.ts`: fair orders over 200 seeds, the judge, the count-on, the order and entry landing, upright targets), barrels, game docs, registry and lands tests: all pass except the sticker-art snapshot, which fails the same way on unchanged `origin/main` on this Mac (main's CI passes it), recorded as a local flake. `BROWSER_SUITE=woods WOODS_ONLY=shop FROM_LEVEL=16`: a coin heard for free, a wrong sell and a wrong ask, the counted hint with the slate and glow, the count-on, score [3, 1] and the sticker saved, upright screenshots. `BROWSER_SUITE=fingerdemo FINGER_ONLY=market-stall FINGER_LEVELS=16 FINGER_BAND=school`: finished in 14.9 s.
+**Not run:** `npm run build` and the full `npm test` locally (no shared files changed; left to PR CI); the `woods` shop loop below level 16.
