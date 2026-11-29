@@ -126,7 +126,7 @@ An optional **Keep moving** setting could start the next preapproved game after 
 
 If pursued: a grown-up/player explicitly opts in for that mix; the lineup and modes are inspectable; only eligible introduced interactions use automatic handoff; a new mode, pending Keep choice, new instruction, changed input or interrupted page stops at a waiting preview. Always expose Pause/Explore, stop when the mix ends, and never start another mix automatically. Suppress the input that completed the old game until release and require a fresh input for a confirmation or navigation button. No countdown, expiring choice or hidden transition timer is needed; do not turn automatic handoff into an endless feed.
 
-This needs an explicit introduction/result-flow decision and a lifecycle/accessibility definition before implementation. The user’s openness to multiple modes authorizes this research, not a silent change to the current every-game intro or stopping behavior.
+The decision is above, and the lifecycle and accessibility definition is [Keep moving](definitions/keep-moving.md) (D6, defined 2026-11-29); its build is queued in READY. The user’s openness to multiple modes authorizes this research, not a silent change to the current every-game intro or stopping behavior.
 
 ## Choosing games that suit the moment
 
