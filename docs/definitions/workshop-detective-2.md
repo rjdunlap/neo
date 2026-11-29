@@ -2,6 +2,8 @@
 
 **Built:** level 2 (grown-up only), on top of [level 1](workshop-detective.md). Grown-ups now run 1–2. The rules are `src/games/workshop-detective/logic3.ts`, the scene `round3.ts`, the layout `benchLayout3` in `layout.ts`; level 1 is unchanged.
 
+A docs-only definition of a different three-note design (one lever lifted at a time, acorn/leaf/snail and key/button/kite trios) landed the same day in PR #2425. This build supersedes it: here levers move freely, so a player chooses which settings to test, and its queued build line was removed.
+
 ## What changes
 
 The bench lamp has **three levers** (shell, feather and leaf, or star, moon and sun) and three notes, each saying its own lever sets the light. The opening records are again all down (dim) and all up (bright), which all three notes fit, and the levers stay latched until that Check passes.
