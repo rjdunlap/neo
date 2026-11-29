@@ -17,19 +17,7 @@ import { WigglyIcon, tile } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { ballotBox, ride, rideColor, slip } from './art';
 import { layout, type Layout } from './layout';
-import {
-  LEVELS,
-  LastMove,
-  MAJORITY,
-  VOTERS,
-  describeLevel,
-  gridStep,
-  makeRound,
-  movers,
-  pileFor,
-  rideName,
-  type Round,
-} from './logic';
+import { LEVELS, LastMove, describeLevel, gridStep, makeRound, pileFor, rideName, type Round } from './logic';
 
 const line = (id: string) => id as LineId;
 
@@ -40,16 +28,19 @@ class CountTheBallots implements Game {
   readonly round: Round;
   stage: Stage = 'sort';
   /** The pile each ballot sits in, or null while it is in the hand. */
-  placed: (number | null)[] = Array.from({ length: VOTERS }, () => null);
+  placed: (number | null)[];
+  /** How many rides are out so far (level 3 puts out two, one after the other). */
+  elims = 0;
   selected: number | null = null;
   finished = false;
   private readonly score = newTally();
   private readonly missesBy = new Map<number, number>();
   private readonly hintedFor = new Set<number>();
   private questionHinted = false;
-  private outShown = false;
+  /** How many of the rides put out are drawn dimmed with their "Out" badge. */
+  private outsShown = 0;
   /** Piles' numbers are shown once they have been counted aloud. */
-  private counted: (number | null)[] = [null, null, null];
+  private counted: (number | null)[];
   private glow: number | null = null;
   /** The pile a 1–3 key picked, waiting for Enter. */
   private pilePick: number | null = null;
@@ -77,6 +68,8 @@ class CountTheBallots implements Game {
 
   constructor(private readonly ctx: GameContext) {
     this.round = makeRound(ctx.level, ctx.rng);
+    this.placed = this.round.hand.map(() => null);
+    this.counted = this.blankCounts();
     this.backdrop = new Backdrop(
       {
         sky: [0xd9c8f2, 0xffe9c4],
@@ -88,9 +81,9 @@ class CountTheBallots implements Game {
       },
       ctx.view,
     );
-    this.L = layout(ctx.view);
+    this.L = layout(ctx.view, this.round.candidates, this.round.hand.length);
     ctx.stage.addChild(this.backdrop);
-    for (let c = 0; c < 3; c++) {
+    for (let c = 0; c < this.round.candidates; c++) {
       const t = new Container();
       const art = new Graphics();
       art.eventMode = 'none';
@@ -105,12 +98,12 @@ class CountTheBallots implements Game {
       this.trayOut.push(out);
       ctx.stage.addChild(t);
     }
-    for (let i = 0; i < VOTERS; i++) {
+    for (let i = 0; i < this.round.hand.length; i++) {
       const k = new Container();
       const art = new Graphics();
       art.eventMode = 'none';
-      const nums = [1, 2, 3].map((n) => {
-        const t = label(String(n), 24, ink);
+      const nums = this.round.hand[i].map((_, n) => {
+        const t = label(String(n + 1), 24, ink);
         t.eventMode = 'none';
         return t;
       });
@@ -163,9 +156,16 @@ class CountTheBallots implements Game {
     };
   }
 
+  private blankCounts(): (number | null)[] {
+    return Array.from({ length: this.round.candidates }, () => null);
+  }
+  /** The rides out so far. */
+  private outNow(): number[] {
+    return this.round.outs.slice(0, this.elims);
+  }
   /** The pile ballot `i` belongs in right now. */
   private target(i: number): number {
-    return pileFor(this.round.hand[i], this.stage === 'runoff' ? this.round.out : null);
+    return pileFor(this.round.hand[i], this.stage === 'runoff' ? this.outNow() : null);
   }
   private remaining(): number[] {
     return this.round.hand.flatMap((_, i) => (this.placed[i] === null ? [i] : []));
@@ -221,10 +221,11 @@ class CountTheBallots implements Game {
     if (this.finished) return;
     this.gen++;
     this.stage = 'sort';
-    this.placed = Array.from({ length: VOTERS }, () => null);
+    this.elims = 0;
+    this.placed = this.round.hand.map(() => null);
     this.selected = this.glow = this.pilePick = null;
-    this.counted = [null, null, null];
-    this.outShown = false;
+    this.counted = this.blankCounts();
+    this.outsShown = 0;
     this.last.clear();
     this.draw();
   }
@@ -243,7 +244,7 @@ class CountTheBallots implements Game {
       this.glow = null;
       sfx.tick();
       this.draw();
-    } else if (digit >= 1 && digit <= 3 && (sorting || this.stage === 'question')) {
+    } else if (digit >= 1 && digit <= this.round.candidates && (sorting || this.stage === 'question')) {
       e.preventDefault();
       this.pilePick = digit - 1;
       sfx.tick();
@@ -340,8 +341,8 @@ class CountTheBallots implements Game {
   // ---- the counts ----
 
   private async countAloud(g: number, from: number[]) {
-    for (let c = 0; c < 3; c++) {
-      if (this.stage === 'runoff' && c === this.round.out) continue;
+    for (let c = 0; c < this.round.candidates; c++) {
+      if (this.outNow().includes(c)) continue;
       this.counted[c] = from[c];
       this.draw();
       sfx.bell(c * 2, 0.3);
@@ -353,7 +354,7 @@ class CountTheBallots implements Game {
 
   private async advance() {
     const g = ++this.gen;
-    const second = this.stage === 'runoff';
+    const r = this.round;
     this.stage = 'counting';
     this.selected = null;
     this.glow = null;
@@ -361,39 +362,40 @@ class CountTheBallots implements Game {
     this.last.clear();
     await this.ctx.tw.wait(0.4);
     if (g !== this.gen) return;
-    if (!second) {
-      this.stage = 'sort';
-      if (!(await this.countAloud(g, this.round.first))) return;
-      this.stage = 'counting';
-      this.outShown = true;
+    const now = r.counts[this.elims];
+    if (this.elims < r.outs.length) {
+      // No ride has a majority: count aloud, put out the smallest pile, and send its ballots on.
+      if (!(await this.countAloud(g, now))) return;
+      const out = r.outs[this.elims];
+      this.outsShown = this.elims + 1;
       this.draw();
       sfx.rumble();
       await this.ctx.say(line('ballots.none'), {
-        need: MAJORITY,
-        ride: rideName(this.round, this.round.out),
+        need: Math.floor(r.hand.length / 2) + 1,
+        ride: rideName(r, out),
       });
       if (g !== this.gen) return;
       // The smallest pile's ballots come back to their hand slots, each now looking for its next choice.
-      for (const i of movers(this.round)) this.placed[i] = null;
-      this.counted = [null, null, null];
+      for (let i = 0; i < r.hand.length; i++) if (this.placed[i] === out) this.placed[i] = null;
+      this.elims++;
+      this.counted = this.blankCounts();
       this.stage = 'runoff';
       sfx.whoosh();
       this.draw();
       void this.ctx.say(line('ballots.runoff'));
       return;
     }
-    this.stage = 'runoff';
-    if (!(await this.countAloud(g, this.round.second))) return;
+    if (!(await this.countAloud(g, now))) return;
     this.stage = 'counting';
-    const w = this.round.winner;
+    const w = r.winner;
     this.celebrate(w);
-    await this.ctx.say(line('ballots.five'), { ride: rideName(this.round, w), n: this.round.second[w] });
+    await this.ctx.say(line('ballots.five'), { ride: rideName(r, w), n: now[w] });
     if (g !== this.gen) return;
-    if (this.round.level === 1) return void this.end(g, false);
+    if (r.level !== 2) return void this.end(g, false);
     // Level 2: what did the first count alone say?
     this.stage = 'question';
-    this.counted = [...this.round.first];
-    this.outShown = false;
+    this.counted = [...r.first];
+    this.outsShown = 0;
     this.draw();
     void this.ctx.instruct(line('ballots.ask'));
   }
@@ -436,7 +438,7 @@ class CountTheBallots implements Game {
     this.draw();
     this.ctx.pet.cheer();
     const r = this.round;
-    if (asked)
+    if (asked || (r.level === 3 && r.plurality !== r.winner))
       await this.ctx.say(line('ballots.found'), {
         first: rideName(r, r.plurality),
         second: rideName(r, r.winner),
@@ -479,13 +481,15 @@ class CountTheBallots implements Game {
       g.roundRect(-cw / 2, -ch / 2, cw, ch, 12)
         .fill(cream)
         .stroke(lifted ? { width: 8, color: swatch.yellow.fill } : { width: 4, color: wood.fill });
-      const pick = second ? pileFor(b, r.out) : b[0];
+      const outs = second ? this.outNow() : [];
+      const pick = pileFor(b, outs);
+      const n = b.length;
       b.forEach((cand, rank) => {
-        const x = L.across ? (rank - 1) * (cw / 3) : -cw / 4;
-        const y = L.across ? 8 : (rank - 1) * (ch / 3);
-        const rad = L.across ? cw / 8.5 : ch / 8;
+        const x = L.across ? (rank - (n - 1) / 2) * (cw / n) : -cw / 4;
+        const y = L.across ? 8 : (rank - (n - 1) / 2) * (ch / n);
+        const rad = L.across ? cw / (n * 2.85) : ch / (n * 2.7);
         ride(g, r.rides[cand], x, y, rad);
-        const gone = second && cand === r.out;
+        const gone = outs.includes(cand);
         if (gone)
           g.moveTo(x - rad, y - rad)
             .lineTo(x + rad, y + rad)
@@ -493,17 +497,17 @@ class CountTheBallots implements Game {
             .lineTo(x - rad, y + rad)
             .stroke({ width: 5, color: swatch.red.fill });
         if (cand === pick) g.circle(x, y, rad * 1.15).stroke({ width: 4, color: swatch.green.fill });
-        const n = this.cardNums[i][rank];
-        n.visible = true;
-        n.alpha = gone ? 0.35 : 1;
-        n.position.set(L.across ? x : cw / 4, L.across ? -ch / 2 + 18 : y);
+        const num = this.cardNums[i][rank];
+        num.visible = true;
+        num.alpha = gone ? 0.35 : 1;
+        num.position.set(L.across ? x : cw / 4, L.across ? -ch / 2 + 18 : y);
       });
     });
-    for (let c = 0; c < 3; c++) {
+    for (let c = 0; c < r.candidates; c++) {
       const { w: tw, h: th } = L.tray;
       const g = this.trayArt[c];
       const col = rideColor(r.rides[c]);
-      const out = this.outShown && c === r.out;
+      const out = r.outs.slice(0, this.outsShown).includes(c);
       g.clear();
       g.roundRect(-tw / 2, -th / 2, tw, th, 18)
         .fill({ color: cream, alpha: out ? 0.55 : 0.95 })
@@ -513,7 +517,7 @@ class CountTheBallots implements Game {
       const n = out ? 0 : this.slipsIn(c);
       const sw = Math.min(46, (tw - 30) / 3 - 6),
         sh = sw * 0.9,
-        pitch = Math.min(sh + 6, (th - 112 - 12) / 3);
+        pitch = Math.min(sh + 6, (th - 112 - 12) / Math.max(3, Math.ceil(n / 3)));
       for (let k = 0; k < n; k++)
         slip(
           g,
@@ -541,7 +545,7 @@ class CountTheBallots implements Game {
   }
 
   resize(view: View) {
-    this.L = layout(view);
+    this.L = layout(view, this.round.candidates, this.round.hand.length);
     const L = this.L;
     this.backdrop.resize(view);
     L.slots.forEach((s, i) => {
@@ -599,7 +603,7 @@ class CountTheBallots implements Game {
     // Once at level 1, a deliberate wrong pile for the wobble, then Help for its hint.
     if (this.round.level === 1 && this.stage === 'sort' && !this.botWrong) {
       this.botWrong = true;
-      return { tap: pile((right + 1) % 3), pause: 0.5 };
+      return { tap: pile((right + 1) % this.round.candidates), pause: 0.5 };
     }
     if (this.round.level === 1 && this.botWrong && !this.botHelped) {
       this.botHelped = true;
