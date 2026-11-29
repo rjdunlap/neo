@@ -278,10 +278,10 @@ export class ShelfRound implements Game {
     this.can.glow.visible = glowOn && rightJudgement(s.selected) === 'can';
     this.cannot.glow.visible = glowOn && rightJudgement(s.selected) === 'cannot';
     this.next.node.visible = s.trayDone;
-    this.activePrice.text = String(s.selected);
   }
 
   private clearEvidence() {
+    this.activePrice.text = '';
     this.evidenceBody.removeChildren().forEach((c) => c.destroy({ children: true }));
   }
 
@@ -330,6 +330,7 @@ export class ShelfRound implements Game {
   /** One exact payment, coin by coin with its running count, and the tag at the end. */
   private drawPayment(coins: number[], price: number, y = 20) {
     const totals = runningTotals(coins);
+    this.activePrice.text = String(price);
     this.row(y, [
       ...coins.map((c, i) => (row: Container, x: number) => this.slot(row, x, c, totals[i])),
       (row: Container, x: number) => this.marker(row, x, price),
@@ -339,6 +340,7 @@ export class ShelfRound implements Game {
   /** The proof of a gap: a row for every feasible number of fives, past the tag in outline. */
   private drawGap(price: number) {
     const rows = gapRows(price);
+    this.activePrice.text = String(price);
     const top = rows.length === 1 ? 20 : -40;
     rows.forEach((r, k) => {
       const items: (number | 'mat')[] = r.fives === 0 ? ['mat', ...r.coins] : r.coins;
@@ -370,6 +372,7 @@ export class ShelfRound implements Game {
       await this.sayEvidence(tag.price, false);
     } else {
       this.clearEvidence();
+      this.activePrice.text = String(tag.price);
       await this.ctx.say('shelf.price', { n: tag.price });
     }
     this.busy = false;
