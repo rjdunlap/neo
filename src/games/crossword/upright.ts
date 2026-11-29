@@ -10,8 +10,8 @@ export function phoneCrosswordLayout(v: View, w: number, h: number) {
   const columns = KEY_ROWS[0].length;
   const keySize = Math.min(PHONE_CONTROL, Math.floor((v.w - 2 * MARGIN - (columns - 1) * GAP) / columns));
   const pitch = keySize + GAP;
-  // The round’s hear-again button occupies the lower left, down to y = v.h - 100.
-  const keysY = v.h - 110 - (KEY_ROWS.length - 1) * pitch - keySize;
+  // The round’s hear-again button occupies the lower left, with its hit area starting at v.h - 114.
+  const keysY = v.h - 118 - (KEY_ROWS.length - 1) * pitch - keySize;
   // The bar stays right of the round buttons and moves up if the full-size board needs the room.
   const clueH = 100;
   const boardGap = 32;
