@@ -153,7 +153,7 @@ Reviewed by the assistant on the delegation (no outside reviewer is named in eit
 
 ## Left for later
 
-A pool of further cases (one where the honest final answer stays *Can't tell*, as the content review notes; a mirrored case where the bee is right), a grown-up placement, and any kept field-notes page are separate proposals. Seed Travelers rung 7 should be defined to agree with this accounting.
+A pool of further cases (one where the honest final answer stays *Can't tell*, as the content review notes, is now [level 17's definition](photo-safari-field-notes-2.md); a mirrored case where the bee is right), a grown-up placement, and any kept field-notes page are separate proposals. Seed Travelers rung 7 should be defined to agree with this accounting.
 
 ## Build checks
 
