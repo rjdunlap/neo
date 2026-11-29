@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../engine/random';
 import { computeView, NO_INSETS, type View } from '../engine/view';
-import { gemLayout } from './gem-swap';
+import { gemLayout } from './gem-swap/game';
 import { PLANS as gemPlans } from './gem-swap/logic';
 import { songLayout } from './hat-band/logic';
-import { pondLayout } from './lantern-lights';
+import { pondLayout } from './lantern-lights/game';
 import { planFor as pondPlan } from './lantern-lights/logic';
-import { controllerFrame } from './picture-logic';
+import { controllerFrame } from './picture-logic/game';
 import { clueDepths, ORDER, poolFor, touchFrame } from './picture-logic/logic';
-import { tilePairsLayout } from './tile-pairs';
+import { tilePairsLayout } from './tile-pairs/game';
 import { fullMask, LEVELS as tileLevels, makeBoard, reshuffle } from './tile-pairs/logic';
 import { levelsInOrder } from '../progress/difficulty';
 import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from './upright-check';

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { COUCH_INFO } from '../couch/catalog';
+import { couchGames, loadCouchGames } from '../couch/load';
 import { FIRST_COURSE } from '../couch/courses';
 import { gameLoaded, isLazyGame, lazyCreate, loadAllGames, loadGame } from './lazy';
 import { GAMES, gameById } from './registry';
@@ -52,9 +53,29 @@ describe('lazy game gameplay (G3c)', () => {
     expect(typeof gameById('story-steps')!.create).toBe('function');
   });
 
-  it('keeps every couch game eager, since couch play builds its rounds without waiting for a chunk', () => {
-    const couch = new Set([...Object.keys(COUCH_INFO), ...Object.keys(FIRST_COURSE)]);
-    const lazyCouch = GAMES.filter((g) => couch.has(g.id) && isLazyGame(g)).map((g) => g.id);
-    expect(lazyCouch).toEqual([]);
+  it('has couch play load every couch game before its scene opens, since it builds rounds without waiting', async () => {
+    const couch = couchGames();
+    expect(couch.length).toBe(new Set([...Object.keys(COUCH_INFO), ...Object.keys(FIRST_COURSE)]).size);
+    await loadCouchGames();
+    expect(couch.every(gameLoaded)).toBe(true);
+  });
+
+  it('keeps each gameplay file from importing its own listing, which would fold the chunk back into boot', () => {
+    const gameplay = import.meta.glob<string>(['./*/game.ts', './*/common.ts'], {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    });
+    expect(Object.keys(gameplay).length).toBeGreaterThan(100);
+    for (const [path, source] of Object.entries(gameplay))
+      expect(source, path).not.toMatch(/from '\.(\/index)?(\.ts)?'/);
+    // And each listing imports gameplay only lazily.
+    const listings = import.meta.glob<string>('./*/index.ts', {
+      query: '?raw',
+      import: 'default',
+      eager: true,
+    });
+    for (const [path, source] of Object.entries(listings))
+      expect(source, path).not.toMatch(/^import (?!type)[^;]*from '\.\/game'/m);
   });
 });

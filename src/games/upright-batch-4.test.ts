@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS, type View } from '../engine/view';
-import { BUTTON_SIZE, DIRECTION_SIZE, logRollLayout } from './log-roll';
+import { BUTTON_SIZE, DIRECTION_SIZE, logRollLayout } from './log-roll/game';
 import { FLOORS } from './log-roll/floors';
 import { mirror } from './log-roll/logic';
 import { boardLayout, BIG, BUTTON_H, HOLE_SIZE, SMALL } from './marble-jump/logic';
-import { snowballLayout } from './snowball-merge';
+import { snowballLayout } from './snowball-merge/game';
 import { SIZE } from './snowball-merge/logic';
 import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from './upright-check';
 
