@@ -131,3 +131,63 @@ Converting these to WebP using the repository's existing `scripts/creature-art/t
 **Expected files:** `docs/games/{seed-travelers,rain-garden,circuit-garden,measuring-post}.md`, `README.md`, `docs/GAMES.md`, `docs/ROADMAP.md`, `docs/READY.md`, `eslint-suppressions.json`, and the source files listed in `eslint-suppressions.json`.
 
 **Check tier:** Typecheck, `npm run lint`, `npm run format:check`, `npm test` (or affected unit tests + `game-docs.test.ts` + `ready.test.mjs`), `node scripts/check-links.mjs`, `git diff --check`.
+
+---
+
+### G5. Tap-to-skip or brief celebrations on Today's Six
+
+**Why:** `src/content/brief-result.ts` (D4a) currently limits short celebrations to two pilot games (`BRIEF_RESULT_GAMES = ['bubble-pop', 'jar-sort']`) and explicitly excludes Today's Six (`!c.daily`). As a result, every Today's Six round on a phone still plays the full ~4 s non-skippable celebration before the result buttons, *Next of six* tile, and playtest Notes pencil appear (`src/app/scenes/GameScene.ts`).
+
+**Bounded scope:**
+
+- Add a gentle tap-to-skip on the full celebration veil in `src/app/scenes/GameScene.ts` (after the sticker appears or on first tap on the veil, fast-forwarding straight to the settled sticker and result buttons without skipping round saving, sticker award, or discovery pills), **and/or** widen `briefResult()` in `src/content/brief-result.ts` so grown-up / Today's Six rounds with `settings.briefResults` on can use the compact celebration while preserving first-round / creation / discovery full results.
+- Add unit tests in `src/content/brief-result.test.ts` (and a small state test if a pure skip helper is extracted) plus one filtered daily browser check verifying the sticker, *Next of six* tile, and Notes pencil all appear cleanly.
+
+**Expected files:** `src/content/brief-result.ts`, `src/content/brief-result.test.ts`, `src/app/scenes/GameScene.ts`.
+
+**Check tier:** Shell and navigation (typecheck, unit tests, build, one filtered daily/result browser check).
+
+---
+
+### G6. Finish the last two non-upright touch games (`quick-tricks`, `sink-float`)
+
+**Why:** 204 of 206 games are already `upright: true`, leaving only **`quick-tricks`** and **`sink-float`**. Converting those last two finishes 100% upright phone coverage across the touch catalog so the turn-the-phone badge and prompt no longer interrupt phone sittings.
+
+**Bounded scope:**
+
+- Lay out `src/games/quick-tricks/` and `src/games/sink-float/` cleanly on the 768 × 1024 upright area (every target ≥ 100 units, inside the view, clear of corners), set `upright: true` in each game's `meta.ts` / `index.ts`, and add `upright.test.ts` for each game covering first and top levels at `UPRIGHT_VIEWS`.
+- Verify one upright phone screenshot (390 × 844) and filtered play for each game.
+
+**Expected files:** `src/games/quick-tricks/` (`index.ts`, `meta.ts`, `upright.test.ts`), `src/games/sink-float/` (`index.ts`, `meta.ts`, `upright.test.ts`), `src/games/registry.test.ts` (if upright lists are asserted).
+
+**Check tier:** Existing-game layout batch (typecheck, rule and upright unit tests, one filtered upright play and portrait screenshot per game).
+
+---
+
+### G7. Split `GameScene.ts` into focused modules
+
+**Why:** `src/app/scenes/GameScene.ts` has grown to **1,992 lines**, mixing round hosting, intro/how-to presentation, celebration/result rendering, Today's Six next-of-six + notes chrome, discovery offers, Little Surprises mix orchestration, and guided first play. Splitting its self-contained subsystems into helper modules (advancing item 9 of [CODEBASE-REVIEW-2026-11-07.md](CODEBASE-REVIEW-2026-11-07.md#9-split-the-largest-files)) makes shell work much cheaper and less conflict-prone.
+
+**Bounded scope:**
+
+- Extract one or two cohesive, well-bounded collaborators out of `src/app/scenes/GameScene.ts` (for example, result/celebration + daily-next layout/UI into `src/app/scenes/game-result.ts`, and/or Little Surprises mix orchestration into `src/app/scenes/game-mix.ts`) with no behavior change.
+- Keep `GameScene`'s public/testkit properties (`after`, `dailyNext`, `dailyNote`, `mixRound`, `resultWayOut()`, etc.) intact so existing tests and browser harnesses work unchanged.
+
+**Expected files:** `src/app/scenes/GameScene.ts`, new collaborator module(s) under `src/app/scenes/`.
+
+**Check tier:** Shell (typecheck, unit tests, build, one filtered touch + daily + discovery/mix browser smoke check).
+
+---
+
+### G8. Refine grown-up Today's Six filler pool
+
+**Why:** Grown-ups now have **48 grown-up games** (`GROWNUP_FIRST = 4` in `src/content/daily.ts`), plus two early-school filler slots drawn from `m.bands.includes('school')`. Because `dailyPool('grownup')` includes every game that lists `school`, `lap`-origin toys that happen to span `lap–school` (such as `bubble-pop`, `size-parade`, `stamp-studio`) still appear in a grown-up's daily six.
+
+**Bounded scope:**
+
+- In `src/content/daily.ts`, exclude `lap`-band games from the grown-up daily filler pool (or raise `GROWNUP_FIRST` to 5 or 6 now that 48 grown-up games span the challenge kinds), keeping every band's eligibility, kind spread, and weekly rotation guarantees intact.
+- Update and add assertions in `src/content/daily.test.ts` confirming grown-up sixes stay free of `lap`-origin toys and still maintain distinct kinds and lands across a 30-day sweep.
+
+**Expected files:** `src/content/daily.ts`, `src/content/daily.test.ts`, `docs/definitions/todays-six.md` (update the grown-up blend note if `GROWNUP_FIRST` changes).
+
+**Check tier:** Pure rules (typecheck, `src/content/daily.test.ts` and `src/games/registry.test.ts`).
