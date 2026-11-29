@@ -1,6 +1,6 @@
 # Find a game: favorites, recent games and a name search (D9, definition)
 
-*Definition for discovery action [D9](../ROADMAP.md#discovery-actions), written 2026-11-29. D9a is a reconciliation of what is already built; D9b is the one build slice; D9c stays a proposal. Not built yet.*
+*Definition for discovery action [D9](../ROADMAP.md#discovery-actions), written 2026-11-29. D9a is a reconciliation of what is already built; D9b is the one build slice; D9c stays a proposal. D9b built 2026-11-29 ([PR #2466](https://github.com/rjdunlap/neo/pull/2466)): the Topics sheet stands its tiles closer, never smaller, when fifteen would run off the bottom; the field rests right of the Topics button after Done, so Back, Home and Topics stay reachable; an exact name ranks first.*
 
 ## What D9 asked, and what already exists
 

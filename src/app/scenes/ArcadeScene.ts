@@ -14,6 +14,7 @@ import {
   arcadePages,
   clampArcadePage,
   DEFAULT_FILTER,
+  FIND_MAX,
   filterLine,
   filterName,
   pageLabel,
@@ -37,6 +38,7 @@ import {
   type ArcadeLayout,
 } from '../../creatures/arcade-layout';
 import { makeCompanion } from '../../creatures/companion';
+import { BACK } from '../../creatures/friends-layout';
 import { CORNER_RADIUS, PAGE_ARROW_RADIUS } from '../../creatures/home-layout';
 import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
@@ -46,12 +48,22 @@ import { playBand } from '../../progress/bands';
 import { levelsInOrder } from '../../progress/difficulty';
 import { store } from '../../progress/store';
 import { RoundButton, spring, squash } from '../../ui/buttons';
-import { againIcon, arcadeIcon, arrowIcon, heartIcon, houseIcon, playIcon, tilesIcon } from '../../ui/icons';
+import {
+  againIcon,
+  arcadeIcon,
+  arrowIcon,
+  findIcon,
+  heartIcon,
+  houseIcon,
+  playIcon,
+  tilesIcon,
+} from '../../ui/icons';
 import { fitArt } from '../../ui/origin-art';
 import { FONT, label } from '../../ui/text';
 import type { App } from '../App';
 import { Scene } from '../Scene';
 import { WayOut } from '../leave';
+import '../../arcade-find.css';
 
 const MUTED = 0x6b6b7b;
 /** Until she taps, the spotlight moves on after the demonstration finishes a round, or after this long. */
@@ -68,9 +80,10 @@ export interface ArcadeCard {
  * spotlight window where the chosen game's own bot plays it (one at a time: the ghost fingers share a pointer and the drag
  * lock). Until she taps, the spotlight moves along the page like an arcade's attract mode. A first tap on a card spotlights
  * it and says its name; a second tap, or the green Play button, starts it. The Topics button opens picture tiles: For
- * me (her own age's games, where it opens), All games, Played before and each subject; a page count sits between the
+ * me (her own age's games, where it opens), All games, Played before, Favourites, Find (a name search for the reading
+ * bands, in a plain HTML field: docs/definitions/find-a-game.md, D9b) and each subject; a page count sits between the
  * arrows (docs/definitions/one-way-to-browse.md, U6a). A game keeps the origin `{ explore: 'arcade', page }`; the filter
- * and the spotlit game are remembered for the visit. Looking changes nothing; nothing here gates or is a round. Laid out
+ * the spotlit game and the Find query are remembered for the visit. Looking changes nothing; nothing here gates or is a round. Laid out
  * on the upright area too, for a narrow tablet or a phone held upright.
  */
 export class ArcadeScene extends Scene {
@@ -138,6 +151,10 @@ export class ArcadeScene extends Scene {
   /** The Topics sheet while it is open, with its tiles. */
   sheet: { node: Container; tiles: { filter: ArcadeFilter; node: Container }[] } | null = null;
   filter: ArcadeFilter;
+  /** What she typed into Find (empty on every other filter). */
+  query: string;
+  /** The Find field while Find is the filter. */
+  find: FindField | null = null;
   list: GameModule[] = [];
   page: number;
   spotlit: GameModule | null = null;
@@ -156,6 +173,8 @@ export class ArcadeScene extends Scene {
     this.root,
   );
   private readonly youngest = store.data.profile.band === 'lap' || store.data.profile.band === 'toddler';
+  /** The last query found nothing, so the pet does not say so again on every keystroke. */
+  private foundNone = false;
 
   /** `filter`: open on that filter from its first page (Today's six's button, an empty Favorites; U6b), remembered as hers. */
   constructor(app: App, page = 0, filter?: ArcadeFilter) {
@@ -164,9 +183,14 @@ export class ArcadeScene extends Scene {
     if (filter) {
       arcadeMemory.filter = filter;
       arcadeMemory.spotlight = null;
+      arcadeMemory.query = '';
       page = 0;
     }
-    this.filter = arcadeFilters(GAMES).includes(arcadeMemory.filter) ? arcadeMemory.filter : DEFAULT_FILTER;
+    // A remembered Find falls back to For me at a band that does not read.
+    this.filter = arcadeFilters(GAMES, store.data.profile.band).includes(arcadeMemory.filter)
+      ? arcadeMemory.filter
+      : DEFAULT_FILTER;
+    this.query = this.filter === 'find' ? arcadeMemory.query.slice(0, FIND_MAX) : '';
     this.layout = arcadeLayout(this.view);
     this.perPage = this.layout.cards.length;
     this.list = this.listFor(this.filter);
@@ -181,7 +205,15 @@ export class ArcadeScene extends Scene {
   }
 
   private listFor(filter: ArcadeFilter) {
-    return arcadeList(filter, store.data.profile.band, GAMES, LANDS, store.data.games, store.favorites);
+    return arcadeList(
+      filter,
+      store.data.profile.band,
+      GAMES,
+      LANDS,
+      store.data.games,
+      store.favorites,
+      this.query,
+    );
   }
 
   init() {
@@ -214,6 +246,7 @@ export class ArcadeScene extends Scene {
       this.topics,
       () => {
         if (this.out.leaving) return;
+        this.find?.input.blur();
         sfx.tick();
         this.topics.scale.set(0.94);
         window.setTimeout(() => !this.topics.destroyed && this.topics.scale.set(1), 110);
@@ -226,6 +259,8 @@ export class ArcadeScene extends Scene {
     this.build();
     if (!this.spotlit) this.spotlight(this.cards[0]?.mod ?? null);
     else this.spotlight(this.spotlit);
+    // Back from a game found by name: the field shows her query again, without bringing the keyboard up.
+    if (this.filter === 'find') this.openFind(false);
   }
 
   /** The Topics button: a cream pill with the chosen filter's picture and name. */
@@ -233,7 +268,7 @@ export class ArcadeScene extends Scene {
     for (const c of this.topics.removeChildren()) c.destroy({ children: true });
     const art = fitArt(this.filterArt(this.filter), 62);
     art.x -= TOPICS.w / 2 - 50;
-    const name = label(filterName(this.filter), 22, ink);
+    const name = label(this.pillName(), 22, ink);
     name.x = 30;
     this.topics.addChild(
       new Graphics()
@@ -247,10 +282,17 @@ export class ArcadeScene extends Scene {
     this.topics.hitArea = new Rectangle(-TOPICS.w / 2, -TOPICS.h / 2, TOPICS.w, TOPICS.h);
   }
 
+  /** The Topics button's words: the filter's name, or Find with what she typed. */
+  private pillName() {
+    const q = this.query.trim();
+    return this.filter === 'find' && q ? `Find: "${q.slice(0, 12)}"` : filterName(this.filter);
+  }
+
   private filterArt(f: ArcadeFilter): Container {
     // For me: her own companion, dressed as Home draws it, small and still (a picture no other control uses).
     if (f === 'mine') return makeCompanion();
     if (f === 'hearts') return heartIcon(swatch.pink.fill);
+    if (f === 'find') return findIcon();
     return f === 'all' ? tilesIcon() : f === 'played' ? againIcon(swatch.blue.line) : landmarkFor(f);
   }
 
@@ -268,7 +310,11 @@ export class ArcadeScene extends Scene {
     this.prev.visible = this.page > 0;
     this.next.visible = this.page < pages - 1;
     this.empty.visible = this.list.length === 0;
-    this.empty.text = this.list.length ? '' : 'Nothing here yet';
+    this.empty.text = this.list.length
+      ? ''
+      : this.filter === 'find'
+        ? 'No game is called that. Try fewer letters.'
+        : 'Nothing here yet';
     const count = pageLabel(this.page, this.list.length, this.perPage);
     this.count.visible = !!count;
     this.countText.text = count ?? '';
@@ -351,6 +397,7 @@ export class ArcadeScene extends Scene {
       node,
       () => {
         if (this.out.leaving || this.sheet) return;
+        this.find?.input.blur();
         sfx.tick();
         squash(node);
         if (this.spotlit !== mod) spring(node, 110);
@@ -423,7 +470,8 @@ export class ArcadeScene extends Scene {
         },
         () => undefined,
       );
-    const spec = ready ? islandDemo(mod, level, band) : undefined;
+    // No demonstration while the keyboard is up: the ghost finger never runs under it.
+    const spec = ready && !this.find?.typing ? islandDemo(mod, level, band) : undefined;
     if (spec) {
       this.demo = new Demo(mod, { ...spec, renderer: this.app.renderer });
       this.demo.root.eventMode = 'none';
@@ -469,6 +517,7 @@ export class ArcadeScene extends Scene {
   /** The arrows: a page back or on. Before she has chosen, the spotlight follows to the new page's first card. */
   private turn(d: -1 | 1) {
     if (this.out.leaving || this.sheet) return;
+    this.find?.input.blur();
     const page = this.page + d;
     if (page < 0 || page >= arcadePages(this.list.length, this.perPage)) return;
     this.page = page;
@@ -485,7 +534,7 @@ export class ArcadeScene extends Scene {
     const cover = new Graphics().rect(0, 0, this.view.w, this.view.h).fill({ color: cream, alpha: 0.94 });
     onTap(cover, () => this.closeTopics(), { cooldown: 300 });
     node.addChild(cover);
-    const filters = arcadeFilters(GAMES);
+    const filters = arcadeFilters(GAMES, store.data.profile.band);
     const spots = topicsLayout(this.view, filters.length);
     const tiles = filters.map((filter, i) => {
       const tile = new Container();
@@ -520,6 +569,7 @@ export class ArcadeScene extends Scene {
     // Over everything but the top bar: Back closes the sheet, and the Topics button shows what is chosen.
     this.ui.addChild(node, this.topics, this.back, this.home);
     this.sheet = { node, tiles };
+    if (this.find) this.find.wrap.hidden = true;
     if (this.demo) this.demo.root.visible = false;
     voice.stop();
     void voice.say('arcade.topics');
@@ -530,6 +580,7 @@ export class ArcadeScene extends Scene {
     this.sheet.node.destroy({ children: true });
     this.sheet = null;
     if (this.demo) this.demo.root.visible = true;
+    if (this.find) this.find.wrap.hidden = false;
   }
 
   /** A filter from the sheet: its list from the first page, the spotlight on its first game. */
@@ -537,19 +588,92 @@ export class ArcadeScene extends Scene {
     this.filter = filter;
     arcadeMemory.filter = filter;
     arcadeMemory.spotlight = null;
+    // Every choice of a tile, Find included, starts with no query.
+    this.query = arcadeMemory.query = '';
+    this.foundNone = false;
     this.chosen = false;
+    if (filter !== 'find') this.closeFind();
     this.closeTopics();
     this.drawTopics();
     this.list = this.listFor(filter);
     this.page = 0;
     exploreMemory.pages.arcade = 0;
+    // Find's field takes focus inside the tap, so a phone raises its keyboard; then the spotlight has no demonstration.
+    if (filter === 'find') this.openFind(true);
     this.build();
     this.spotlight(this.cards[0]?.mod ?? null);
     voice.stop();
     void voice.say(this.list.length ? filterLine(filter) : 'arcade.empty');
   }
 
+  /** Find's field: made once while Find is the filter, focused when she chose the tile, at rest when she came back. */
+  private openFind(focus: boolean) {
+    if (!this.find) {
+      this.find = new FindField({
+        query: this.query,
+        onInput: (q) => this.typed(q),
+        onTyping: () => {
+          // The keyboard came up or went down: the demonstration stops under it, or starts again in the spotlight.
+          this.spotlight(this.spotlit);
+          this.placeFind();
+        },
+      });
+      this.placeFind();
+    }
+    if (focus) this.find.focus();
+  }
+
+  private closeFind() {
+    this.find?.destroy();
+    this.find = null;
+  }
+
+  /** A keystroke in Find: the matches from the first page, the spotlight on the first of them. */
+  private typed(q: string) {
+    this.query = arcadeMemory.query = q.slice(0, FIND_MAX);
+    arcadeMemory.spotlight = null;
+    this.chosen = false;
+    this.list = this.listFor('find');
+    this.page = 0;
+    exploreMemory.pages.arcade = 0;
+    this.drawTopics();
+    this.build();
+    this.spotlight(this.cards[0]?.mod ?? null);
+    const none = this.list.length === 0;
+    if (none && !this.foundNone) {
+      voice.stop();
+      void voice.say('arcade.find.none');
+    }
+    this.foundNone = none;
+  }
+
+  /**
+   * Where the field sits, in CSS pixels from the view: across the top while she types (over Back, Home and Topics, which
+   * Done gives back), and right of the Topics button at rest, as tall as it.
+   */
+  private placeFind() {
+    if (!this.find) return;
+    const v = this.view;
+    const s = v.scale;
+    const inset = this.app.insets ?? { top: 0, left: 0 };
+    if (this.find.typing) {
+      this.find.place({ left: inset.left + 8, top: inset.top + 8, width: v.w * s - 16, height: 80 });
+      return;
+    }
+    const l = this.layout;
+    const x0 = l.topics.x + TOPICS.w / 2 + 16;
+    const h = Math.max(48, TOPICS.h * s);
+    this.find.place({
+      left: inset.left + x0 * s,
+      top: inset.top + BACK.y * s - h / 2,
+      width: Math.max(96, (v.w - 24 - x0) * s),
+      height: h,
+    });
+  }
+
   private leave(node: Container, go: () => void, say: () => Promise<void>) {
+    // The field goes at once, so the keyboard drops while the scene turns; the query is remembered for Back.
+    this.closeFind();
     const choices = [
       this.back,
       this.home,
@@ -582,6 +706,8 @@ export class ArcadeScene extends Scene {
       this.openTopics();
     }
     this.place();
+    // A keyboard rising can resize the window: the field moves, and keeps its focus.
+    this.placeFind();
   }
 
   private place() {
@@ -633,7 +759,15 @@ export class ArcadeScene extends Scene {
     super.update(dt);
     if (this.sheet) return;
     this.demo?.update(dt);
-    if (this.chosen || this.out.leaving || !this.spotlit || this.cards.length < 2 || this.youngest) return;
+    if (
+      this.chosen ||
+      this.out.leaving ||
+      !this.spotlit ||
+      this.cards.length < 2 ||
+      this.youngest ||
+      this.find?.typing
+    )
+      return;
     // Attract mode: after a finished round, or a while, the spotlight moves to the next card on the page. Not at lap and
     // toddler, where RW03 asks for nothing that changes by itself (docs/rework/ARCADE.md#design; the developer's call).
     this.attract += dt;
@@ -656,9 +790,117 @@ export class ArcadeScene extends Scene {
   }
 
   destroy() {
+    this.closeFind();
     audio.hush(false);
     this.demo?.destroy();
     this.demo = undefined;
     super.destroy();
+  }
+}
+
+/**
+ * Find's plain HTML field over the canvas (D9b): a search input with the phone's own keyboard, a clear (×) and a Done
+ * button. Enter, Esc, Done or a tap anywhere else drops the keyboard; the field stays, showing the query. Its listeners
+ * share one AbortController, and `destroy()` removes the element.
+ */
+class FindField {
+  readonly wrap = document.createElement('div');
+  readonly input = document.createElement('input');
+  private readonly off = new AbortController();
+  typing = false;
+
+  constructor(opts: { query: string; onInput: (q: string) => void; onTyping: () => void }) {
+    const signal = this.off.signal;
+    this.wrap.className = 'arcade-find';
+    this.wrap.setAttribute('role', 'search');
+    const input = this.input;
+    input.type = 'search';
+    input.className = 'arcade-find__input';
+    input.value = opts.query;
+    input.maxLength = FIND_MAX;
+    input.placeholder = 'Find a game';
+    input.setAttribute('aria-label', 'Find a game');
+    input.setAttribute('enterkeyhint', 'search');
+    input.setAttribute('autocomplete', 'off');
+    input.setAttribute('autocapitalize', 'off');
+    input.setAttribute('autocorrect', 'off');
+    input.spellcheck = false;
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'arcade-find__clear';
+    clear.textContent = '×';
+    clear.setAttribute('aria-label', 'Clear');
+    const done = document.createElement('button');
+    done.type = 'button';
+    done.className = 'arcade-find__done';
+    done.textContent = 'Done';
+    this.wrap.append(input, clear, done);
+    document.body.append(this.wrap);
+    input.addEventListener('input', () => opts.onInput(input.value), { signal });
+    const typing = (on: boolean) => {
+      if (this.typing === on) return;
+      this.typing = on;
+      this.wrap.classList.toggle('arcade-find--typing', on);
+      opts.onTyping();
+    };
+    input.addEventListener('focus', () => typing(true), { signal });
+    input.addEventListener('blur', () => typing(false), { signal });
+    // The page's own keys (Esc pauses, a pad's keys) never see her typing; Enter and Esc put the keyboard away.
+    input.addEventListener(
+      'keydown',
+      (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter' || e.key === 'Escape') {
+          e.preventDefault();
+          input.blur();
+        }
+      },
+      { signal },
+    );
+    // Pressing a button keeps the caret in the field until the button acts.
+    for (const b of [clear, done]) b.addEventListener('pointerdown', (e) => e.preventDefault(), { signal });
+    clear.addEventListener(
+      'click',
+      () => {
+        input.value = '';
+        opts.onInput('');
+        input.focus();
+      },
+      { signal },
+    );
+    done.addEventListener('click', () => input.blur(), { signal });
+    // A tap anywhere else (the grid, the window, the arrows) puts the keyboard away; a phone does not always do it.
+    window.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (this.typing && !this.wrap.contains(e.target as Node)) input.blur();
+      },
+      { signal, capture: true },
+    );
+  }
+
+  /** Focus now, inside the tap; a phone that wants the end of the touch for its keyboard gets a second try then. */
+  focus() {
+    this.input.focus();
+    const again = () => {
+      if (!this.typing && this.wrap.isConnected) this.input.focus();
+    };
+    window.addEventListener('touchend', again, { once: true, signal: this.off.signal });
+    window.addEventListener('pointerup', again, { once: true, signal: this.off.signal });
+  }
+
+  place(r: { left: number; top: number; width: number; height: number }) {
+    Object.assign(this.wrap.style, {
+      left: `${Math.round(r.left)}px`,
+      top: `${Math.round(r.top)}px`,
+      width: `${Math.round(r.width)}px`,
+      height: `${Math.round(r.height)}px`,
+    });
+  }
+
+  destroy() {
+    this.off.abort();
+    if (this.typing) this.input.blur();
+    this.wrap.remove();
   }
 }

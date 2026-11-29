@@ -48,7 +48,7 @@ Kongregate, the Poki and CrazyGames developer pages, Coolmath and Apple's Games-
 | 2 | Shelves: horizontal rows (Played before, each subject) on one scrolling page, with tap-versus-scroll handling and a "see all" tile per row | Proposal |
 | 3 | Still poster frames: render each game's demo once after a few seconds into a small `RenderTexture` (released on leave) so a card shows real play, not only the hub picture | Proposal; measure memory on the iPad first |
 | 4 | Grown-up filters (band, controller/two-player, short/long) and a "Surprise me" button that only picks a card for the spotlight | Proposal |
-| — | Find: a name search for the reading bands (school, grownup), a Topics tile opening a plain HTML field over the grid | Defined 2026-11-29 as [D9b](../definitions/find-a-game.md#d9b-find-a-name-search-in-the-arcade-the-build-slice); D7 built the "Surprise me" idea as One pick |
+| — | Find: a name search for the reading bands (school, grownup), a Topics tile opening a plain HTML field over the grid | Built 2026-11-29 as [D9b](../definitions/find-a-game.md#d9b-find-a-name-search-in-the-arcade-the-build-slice) ([PR #2466](https://github.com/rjdunlap/neo/pull/2466)); D7 built the "Surprise me" idea as One pick |
 | — | Ratings, play counts, charts, daily badges, timers | Not planned (house rules) |
 
 ## Files (slice 1)

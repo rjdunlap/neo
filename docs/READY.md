@@ -42,11 +42,9 @@ Refilled 2026-11-28 from the dives' slice lists, each checked against the game's
 
 One game per session; each line's placement or band was settled by its dive's *Decided 2026-10-23* note, so a "decision" label on the slice line is stale and is corrected at closeout. A new level takes the next free ID where the dive's number has since been used.
 
-Refilled 2026-11-29 from the dives' slice lists, checked against `LEVELS` on `origin/main` and the open pull requests (*Make a pattern* went to Next ten):
+Refilled 2026-11-29 from the dives' slice lists, checked against `LEVELS` on `origin/main` and the open pull requests (*Make a pattern* went to Next ten; *Butterfly paper* and *Stories I know* went there 2026-11-29 when D9b landed):
 
-- **`stamp-studio`, level 15 *Butterfly paper*** (after level 14 *Make a pattern*; decision 8 settled 2026-10-23; adds `flip` to a kept picture): school only: a fold line down the middle and every stamp printed twice, mirrored; a toy with nothing unmet. Tier: the stamp levels' tier plus `creations` tests for the new field. [Dive](deep-dives/stamp-studio.md#build-slices-in-order), slice 13.
 - **`stamp-studio`, level 16 *Wrapping paper*** (after *Butterfly paper*): school only: she stamps in a 2 by 2 tile and the rest of the paper repeats it; a toy with nothing unmet. Same tier. [Dive](deep-dives/stamp-studio.md#build-slices-in-order), slice 14.
-- **`story-steps`, journal *Stories I know*** (no decision waiting): a journal source for the stories she has put in order. Tier: a journal source test and one screenshot. [Dive](deep-dives/story-steps.md#build-slices-in-order), slice 6.
 
 ### Project review (2026-11-28)
 

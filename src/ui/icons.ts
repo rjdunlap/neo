@@ -338,6 +338,30 @@ export function magnifierIcon(color = ink): Graphics {
   return g;
 }
 
+/**
+ * A name card with a magnifying glass over its writing: Find, the Arcade's name search (D9b). Unlike the journal's
+ * magnifier it has no star and looks at lines of writing, the thing being searched.
+ */
+export function findIcon(): Graphics {
+  return new Graphics()
+    .roundRect(-30, -26, 46, 40, 8)
+    .fill(0xffffff)
+    .stroke(line(4, swatch.purple.line))
+    .moveTo(-22, -14)
+    .lineTo(8, -14)
+    .moveTo(-22, -3)
+    .lineTo(2, -3)
+    .moveTo(-22, 8)
+    .lineTo(-4, 8)
+    .stroke(line(4, ink))
+    .moveTo(16, 16)
+    .lineTo(30, 30)
+    .stroke(line(10, swatch.red.line))
+    .circle(6, 6, 16)
+    .fill({ color: swatch.blue.light, alpha: 0.75 })
+    .stroke(line(6, ink));
+}
+
 /** Two friends side by side: "who's playing?". */
 export function peopleIcon(): Graphics {
   return new Graphics()

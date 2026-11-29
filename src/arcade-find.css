@@ -1,0 +1,75 @@
+/* The Arcade's Find field (docs/definitions/find-a-game.md, D9b): plain HTML over the canvas, placed by ArcadeScene.
+   While typing it is a bar across the top with a clear (×) and a Done button; at rest it sits right of the Topics button
+   showing the query, so Back, Home and Topics stay reachable. */
+.arcade-find {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  border: 4px solid #6d4fb0;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 4px 14px rgb(43 43 58 / 18%);
+  font-family: 'Fredoka', ui-rounded, system-ui, sans-serif;
+}
+
+.arcade-find[hidden] {
+  display: none;
+}
+
+.arcade-find__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  /* 16px at least: iOS zooms the whole page into a smaller field. */
+  font: inherit;
+  font-size: max(16px, 1.2rem);
+  font-weight: 600;
+  /* The page turns selection off for small hands; a text field needs it to place the caret. */
+  -webkit-user-select: text;
+  user-select: text;
+  touch-action: manipulation;
+}
+
+.arcade-find__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.arcade-find__clear,
+.arcade-find__done {
+  flex: none;
+  min-width: 64px;
+  height: 64px;
+  border: 0;
+  border-radius: 32px;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ink);
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.arcade-find__clear {
+  background: var(--cream);
+  font-size: 30px;
+  line-height: 1;
+}
+
+.arcade-find__done {
+  padding: 0 18px;
+  background: #8fd694;
+}
+
+/* At rest only the query shows; the buttons come back with the keyboard. */
+.arcade-find:not(.arcade-find--typing) .arcade-find__clear,
+.arcade-find:not(.arcade-find--typing) .arcade-find__done {
+  display: none;
+}

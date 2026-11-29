@@ -11,7 +11,11 @@ import {
   DEFAULT_FILTER,
   filterLine,
   filterName,
+  findGames,
+  FIND_MAX,
   forgetArcade,
+  isArcadeFilter,
+  normalName,
   arcadeMemory,
   lastPlayed,
   pageLabel,
@@ -59,15 +63,15 @@ describe('the Arcade lists (docs/rework/ARCADE.md)', () => {
   });
 
   it('offers For me first and opens on it', () => {
-    expect(arcadeFilters(GAMES).slice(0, 3)).toEqual(['mine', 'all', 'played']);
+    expect(arcadeFilters(GAMES, 'preschool').slice(0, 3)).toEqual(['mine', 'all', 'played']);
     expect(DEFAULT_FILTER).toBe('mine');
     expect(filterName('mine')).toBe('For me');
     expect(filterLine('mine')).toBe('arcade.mine');
   });
 
   it('splits All games into the subjects with nothing lost or doubled', () => {
-    const subjects = arcadeFilters(GAMES).filter(
-      (f) => f !== 'mine' && f !== 'all' && f !== 'played' && f !== 'hearts',
+    const subjects = arcadeFilters(GAMES, 'grownup').filter(
+      (f) => f !== 'mine' && f !== 'all' && f !== 'played' && f !== 'hearts' && f !== 'find',
     );
     expect(subjects.length).toBeGreaterThan(0);
     for (const band of BANDS.map((b) => b.id)) {
@@ -95,7 +99,7 @@ describe('the Arcade lists (docs/rework/ARCADE.md)', () => {
   });
 
   it('names and speaks every filter with a line that exists', () => {
-    for (const f of arcadeFilters(GAMES)) {
+    for (const f of arcadeFilters(GAMES, 'grownup')) {
       expect(filterName(f).length).toBeGreaterThan(0);
       expect((LINES as Record<string, unknown>)[filterLine(f)], f).toBeDefined();
     }
@@ -134,11 +138,12 @@ describe('the Arcade lists (docs/rework/ARCADE.md)', () => {
     expect(pageLabel(0, 0, 6)).toBeNull();
   });
 
-  it('forgets the filter and spotlight for a different player', () => {
-    arcadeMemory.filter = 'played';
+  it('forgets the filter, spotlight and Find query for a different player', () => {
+    arcadeMemory.filter = 'find';
     arcadeMemory.spotlight = GAMES[0].id;
+    arcadeMemory.query = 'bub';
     forgetArcade();
-    expect(arcadeMemory).toEqual({ filter: 'mine', spotlight: null });
+    expect(arcadeMemory).toEqual({ filter: 'mine', spotlight: null, query: '' });
   });
 });
 
@@ -147,6 +152,92 @@ describe("the Arcade's Favourites filter (Home's yard, 2026-11-28)", () => {
     const [a, b] = [GAMES[0].id, GAMES[5].id];
     expect(arcadeList('hearts', 'toddler', GAMES, LANDS, {}, [a, b]).map((g) => g.id)).toEqual([b, a]);
     expect(arcadeList('hearts', 'toddler', GAMES, LANDS, {}, ['no-such-game'])).toEqual([]);
-    expect(arcadeFilters(GAMES)).toContain('hearts');
+    expect(arcadeFilters(GAMES, 'toddler')).toContain('hearts');
+  });
+});
+
+describe("the Arcade's Find (D9b, docs/definitions/find-a-game.md)", () => {
+  const byName = (name: string) => GAMES.find((g) => g.name === name)!;
+  const names = (q: string, band: (typeof BANDS)[number]['id'] = 'school') =>
+    findGames(q, band, GAMES, LANDS).map((g) => g.name);
+
+  it('is offered at school and grownup only, after Favourites, and a remembered Find falls back below them', () => {
+    for (const band of BANDS.map((b) => b.id)) {
+      const reads = band === 'school' || band === 'grownup';
+      const filters = arcadeFilters(GAMES, band);
+      expect(filters.includes('find'), band).toBe(reads);
+      if (reads) expect(filters.indexOf('find')).toBe(filters.indexOf('hearts') + 1);
+      expect(isArcadeFilter('find', GAMES, band)).toBe(reads);
+    }
+    expect(filterName('find')).toBe('Find');
+    expect(filterLine('find')).toBe('arcade.find');
+    expect((LINES as Record<string, unknown>)['arcade.find.none']).toBeDefined();
+  });
+
+  it('finds every game by its full displayed name, on the first page, at every band', () => {
+    for (const band of BANDS.map((b) => b.id))
+      for (const g of GAMES) {
+        const found = findGames(g.name, band, GAMES, LANDS);
+        expect(found[0]?.id, `${band} ${g.name}`).toBe(
+          // Two games may share a displayed name; then either leads, and both are on the first page.
+          found.find((x) => x.name === g.name)?.id,
+        );
+        expect(
+          found.slice(0, 4).map((x) => x.id),
+          `${band} ${g.name}`,
+        ).toContain(g.id);
+      }
+  });
+
+  it('matches word prefixes in any order, with accents, & and punctuation normalised', () => {
+    expect(normalName('Read & Do!')).toBe('read and do');
+    expect(normalName('  Café—Crème ')).toBe('cafe creme');
+    const bubble = GAMES.find((g) => /bubble pop/i.test(g.name));
+    if (bubble) {
+      expect(names('pop bub')).toContain(bubble.name);
+      expect(names('BUB')).toContain(bubble.name);
+      expect(names('ubble')).not.toContain(bubble.name);
+    }
+    const amp = GAMES.find((g) => g.name.includes('&'));
+    if (amp) {
+      const [first, second] = amp.name.split('&').map((w) => w.trim().split(' ')[0]);
+      expect(names(`${first} & ${second}`)).toContain(amp.name);
+      expect(names(`${first} and ${second}`)).toContain(amp.name);
+    }
+  });
+
+  it('puts names that start with the query first, then the rest in All games order', () => {
+    for (const q of ['s', 'pa', 'b', 'mo']) {
+      const found = findGames(q, 'school', GAMES, LANDS);
+      const starts = found.map((g) => normalName(g.name).startsWith(normalName(q)));
+      // Every "starts with" name comes before every other match.
+      expect(starts.indexOf(false) === -1 || !starts.slice(starts.indexOf(false)).includes(true), q).toBe(
+        true,
+      );
+      const all = arcadeList('all', 'school', GAMES, LANDS, {}).map((g) => g.id);
+      const rest = found.filter((_, i) => !starts[i]).map((g) => g.id);
+      expect(rest, q).toEqual(all.filter((id) => rest.includes(id)));
+    }
+  });
+
+  it('gives All games for an empty query, nothing for no match, and never hides a game by band', () => {
+    const all = arcadeList('all', 'school', GAMES, LANDS, {}).map((g) => g.id);
+    expect(findGames('', 'school', GAMES, LANDS).map((g) => g.id)).toEqual(all);
+    expect(findGames('  ', 'school', GAMES, LANDS).map((g) => g.id)).toEqual(all);
+    expect(findGames('zzqqx', 'school', GAMES, LANDS)).toEqual([]);
+    expect(arcadeList('find', 'school', GAMES, LANDS, {}, [], 'zzqqx')).toEqual([]);
+    const little = GAMES.find((g) => ageOf(g, 'grownup') === 'little')!;
+    expect(findGames(little.name, 'grownup', GAMES, LANDS)).toContain(little);
+    expect(byName(little.name)).toBeDefined();
+  });
+
+  it('matches at most the first thirty characters of a query', () => {
+    const g = GAMES[0];
+    const long = `${normalName(g.name)} ${'x'.repeat(40)}`;
+    if (normalName(g.name).length < FIND_MAX - 1)
+      expect(findGames(long, 'school', GAMES, LANDS)).not.toContain(g);
+    expect(findGames('a'.repeat(FIND_MAX) + ' zzqqx', 'school', GAMES, LANDS)).toEqual(
+      findGames('a'.repeat(FIND_MAX), 'school', GAMES, LANDS),
+    );
   });
 });
