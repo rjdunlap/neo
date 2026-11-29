@@ -71,7 +71,15 @@ export type OrderClue = { kind: 'order'; friend: number; later: number; by?: 1 |
  * the pond, Cat came at one of the two times, and whoever was at the pond came at the other.
  */
 export type PairClue = { kind: 'pair'; friend: number; place: number; time: number; or: number };
-export type Clue = GridClue | ApartClue | EitherClue | NeitherClue | OrderClue | PairClue;
+/** Level 9: `friend` and `other` came one right after the other, in either order. */
+export type NextClue = { kind: 'next'; friend: number; other: number };
+/** Level 9: `friend` came between `a` and `b` (after one of them and before the other, either way round). */
+export type BetweenClue = { kind: 'between'; friend: number; a: number; b: number };
+export type Clue =
+  GridClue | ApartClue | EitherClue | NeitherClue | OrderClue | PairClue | NextClue | BetweenClue;
+/** The clues about times alone that name two or three friends (level 8's order, level 9's next and between). */
+export const timed = (c: Clue): c is OrderClue | NextClue | BetweenClue =>
+  c.kind === 'order' || c.kind === 'next' || c.kind === 'between';
 export type Kind = Clue['kind'];
 /** A clue on one square (direct or not). */
 export const onGrid = (c: Clue): c is GridClue => c.kind === 'direct' || c.kind === 'not';
@@ -253,14 +261,32 @@ export const PLANS: readonly Plan[] = [
     thing: 'basket',
     boards: 1,
   },
+  {
+    level: 9,
+    name: 'Side by side (grown-up: 5 friends, 5 places, 5 times of day; "right after each other" and "between" clues)',
+    cast: ['cat', 'duck', 'bear', 'dog', 'bunny', 'pig'],
+    friends: 5,
+    placePool: PLACES5,
+    places: 5,
+    items: TIMES,
+    case: true,
+    times: true,
+    kinds: ['direct', 'not', 'either', 'neither', 'order', 'next', 'between'],
+    clues: 7,
+    maxClues: 9,
+    hats: 'some',
+    atLeast: { next: 1, between: 1 },
+    thing: 'basket',
+    boards: 1,
+  },
 ];
 
-/** Preschool's, pre-K's and school's whole ranges, and grown-up's levels 7–8. */
+/** Preschool's, pre-K's and school's whole ranges, and grown-up's levels 7–9. */
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 2 },
   prek: { min: 2, max: 3 },
   school: { min: 3, max: 6 },
-  grownup: { min: 7, max: 8 },
+  grownup: { min: 7, max: 9 },
 };
 
 export const planFor = (level: number): Plan => PLANS[Math.max(0, Math.min(PLANS.length - 1, level - 1))];
@@ -301,6 +327,8 @@ export const truthOf = (k: number, a: readonly number[], h: readonly number[]): 
 export function holds(c: Clue, a: readonly number[], h: readonly number[] = []): boolean {
   if (c.kind === 'apart') return a.indexOf(c.place) !== h.indexOf(c.item);
   if (c.kind === 'order') return c.by ? h[c.later] - h[c.friend] === c.by : h[c.later] > h[c.friend];
+  if (c.kind === 'next') return Math.abs(h[c.friend] - h[c.other]) === 1;
+  if (c.kind === 'between') return (h[c.a] - h[c.friend]) * (h[c.b] - h[c.friend]) < 0;
   if (c.kind === 'pair') {
     const g = a.indexOf(c.place);
     return (
@@ -344,7 +372,7 @@ const perms = (n: number, of: number) => {
 };
 /** Which half of an answer a clue reads: the places alone (0), the items alone (1), or both (2). */
 const reads = (c: Clue) =>
-  c.kind === 'apart' || c.kind === 'pair' ? 2 : c.kind === 'order' ? 1 : c.block === 2 ? 2 : (c.block ?? 0);
+  c.kind === 'apart' || c.kind === 'pair' ? 2 : timed(c) ? 1 : c.block === 2 ? 2 : (c.block ?? 0);
 
 /**
  * How many answers the clues allow, stopping at `limit`: the exact solver's count, fast enough for level 8's 120 × 120
@@ -377,6 +405,9 @@ export function told(s: Shape, c: Clue): { square: number; mark: Mark }[] {
       ...times.filter((t) => t < gap).map((t) => x(sq(s, c.later, t, 1))),
     ];
   }
+  // Right after each other rules out no time by itself; whoever came between two others was neither first nor last.
+  if (c.kind === 'next') return [];
+  if (c.kind === 'between') return [0, s.cols - 1].map((t) => x(sq(s, c.friend, t, 1)));
   if (c.kind === 'pair') {
     const two = (t: number) => t === c.time || t === c.or;
     return [
@@ -434,9 +465,10 @@ export interface Step {
    * someone); `apart`: a different-person clue crosses the item of the friend at its place, or the place of the friend with
    * its item; `link` (level 7): two squares of one friend, place and snack decide the third (two yeses make a yes, a yes and a
    * no make a no); `order` (level 8): an ordering clue leaves no time for the other friend; `pair`: one of an unaligned pair
-   * came at one of its two times, so the other came at the other.
+   * came at one of its two times, so the other came at the other; `next` and `between` (level 9): with this friend at this
+   * time, the clue's other friends have no open times left that make it true.
    */
-  why: 'clue' | 'cross' | 'last' | 'col' | 'apart' | 'link' | 'order' | 'pair';
+  why: 'clue' | 'cross' | 'last' | 'col' | 'apart' | 'link' | 'order' | 'pair' | 'next' | 'between';
 }
 
 /**
@@ -536,6 +568,41 @@ export function solveSteps(s: Shape, clues: readonly Clue[]): { steps: Step[]; d
           found = true;
         }
         if (found) break;
+      }
+    }
+    // Then (level 9) a next or between clue: a time is crossed when, with this friend there, the clue's other friends have no
+    // open times left (each at a time not crossed for them, all different) that make it true.
+    for (let ci = 0; ci < clues.length && !found; ci++) {
+      const c = clues[ci];
+      if (c.kind !== 'next' && c.kind !== 'between') continue;
+      const who = c.kind === 'next' ? [c.friend, c.other] : [c.friend, c.a, c.b];
+      const open = (f: number) => {
+        const yes = keys(s.cols).find((u) => known.get(sq(s, f, u, 1))?.mark === FILLED);
+        return yes !== undefined
+          ? [yes]
+          : keys(s.cols).filter((u) => known.get(sq(s, f, u, 1))?.mark !== CROSSED);
+      };
+      for (let m = 0; m < who.length && !found; m++) {
+        const others = who.filter((_, j) => j !== m);
+        for (let t = 0; t < s.cols && !found; t++) {
+          const at = sq(s, who[m], t, 1);
+          if (known.has(at)) continue;
+          const h: number[] = [];
+          h[who[m]] = t;
+          const walk = (j: number, used: number[]): boolean => {
+            if (j === others.length) return holds(c, [], h);
+            return open(others[j]).some(
+              (u) => !used.includes(u) && ((h[others[j]] = u), walk(j + 1, [...used, u])),
+            );
+          };
+          if (walk(0, [t])) continue;
+          const from = new Set([ci]);
+          for (const f of others)
+            for (let u = 0; u < s.cols; u++)
+              for (const y of known.get(sq(s, f, u, 1))?.from ?? []) from.add(y);
+          put(at, CROSSED, from, c.kind);
+          found = true;
+        }
       }
     }
     // Then an unaligned pair: the named friend at one of its times puts the place at the other, and the other way round.
@@ -714,6 +781,27 @@ export function makeBoard(plan: Plan, rng: Rng): Board {
         }
       }
     }
+    if (plan.kinds.includes('next')) {
+      // Level 9: every two friends who came one right after the other, named in either order.
+      for (let f = 0; f < s.rows; f++)
+        for (let g = f + 1; g < s.rows; g++)
+          if (Math.abs(having![f] - having![g]) === 1)
+            clues.push(
+              rng.chance(0.5) ? { kind: 'next', friend: f, other: g } : { kind: 'next', friend: g, other: f },
+            );
+    }
+    if (plan.kinds.includes('between')) {
+      // Level 9: every friend who came after one friend and before another, the two named in either order.
+      for (let f = 0; f < s.rows; f++)
+        for (let a = 0; a < s.rows; a++)
+          for (let b = a + 1; b < s.rows; b++)
+            if (a !== f && b !== f && (having![a] - having![f]) * (having![b] - having![f]) < 0)
+              clues.push(
+                rng.chance(0.5)
+                  ? { kind: 'between', friend: f, a, b }
+                  : { kind: 'between', friend: f, a: b, b: a },
+              );
+    }
     if (plan.kinds.includes('pair')) {
       // Of a friend and the friend at another place, one came at each of their two times (said in either order).
       for (let f = 0; f < s.rows; f++) {
@@ -735,7 +823,11 @@ export function makeBoard(plan: Plan, rng: Rng): Board {
       // left, then each one dropped that the answer no longer needs.
       const fresh = (c: Clue) => c.kind === 'order' || c.kind === 'pair';
       const pool = rng.shuffle([...clues]);
-      const first: Clue[] = pool.filter(fresh).slice(0, 3);
+      // Level 9 starts from one clue of each new kind, then the rest of the pool.
+      const first: Clue[] =
+        plan.level >= 9
+          ? Object.keys(plan.atLeast ?? {}).map((k) => pool.find((c) => c.kind === k)!)
+          : pool.filter(fresh).slice(0, 3);
       const kept: Clue[] = [];
       let left = countSolutions(s, kept, Infinity);
       for (const c of [...first, ...pool.filter((c) => !first.includes(c))]) {
@@ -745,6 +837,8 @@ export function makeBoard(plan: Plan, rng: Rng): Board {
       }
       clues = kept;
       for (const c of rng.shuffle([...clues])) {
+        if (plan.level >= 9 && plan.atLeast?.[c.kind] && clues.filter((x) => x.kind === c.kind).length <= 1)
+          continue;
         const rest = clues.filter((x) => x !== c);
         if (countSolutions(s, rest) === 1) clues = rest;
       }
@@ -762,6 +856,8 @@ export function makeBoard(plan: Plan, rng: Rng): Board {
       neither: 4,
       order: 5,
       pair: 6,
+      next: 7,
+      between: 8,
     };
     clues.sort((a, b) => order[a.kind] - order[b.kind]);
     const eventItem = !!having && rng.chance(0.5);
