@@ -222,13 +222,13 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
     // BATH_SPECIES=river|glider bathes that species instead of the hatched sprout (RW05 slice 2b: its own parts, fewer on a side-on face).
     const bathSpecies = process.env.BATH_SPECIES;
     if (bathSpecies && (!only || only === 'bath')) await useCompanion(bathSpecies);
-    // BATH_FROM and BATH_TO play only those levels (default 1-13; 10 is This one!, 11 What do we hear with?, 12 The picture card, 13 Soap, scrub, rinse, where no friend bathes). BATH_FRIEND=pig|duck|dog|cow|bear|bunny|cat puts that friend in the tub on each naming level (3-8, 11 and 12).
+    // BATH_FROM and BATH_TO play only those levels (default 1-14; 10 is This one!, 11 What do we hear with?, 12 The picture card, 13 Soap, scrub, rinse and 14 Top to bottom, where no friend bathes). BATH_FRIEND=pig|duck|dog|cow|bear|bunny|cat puts that friend in the tub on each naming level (3-8, 11 and 12).
     const bathFriend = process.env.BATH_FRIEND;
     // The dev server's hook puts that friend in the tub on every naming level (each of the seven is only about 1 round in 28).
     if (bathFriend) await page.evaluate((f) => (window.bathFriend = f), bathFriend);
     for (
       let level = Number(process.env.BATH_FROM ?? 1);
-      level <= Number(process.env.BATH_TO ?? 13) && (!only || only === 'bath');
+      level <= Number(process.env.BATH_TO ?? 14) && (!only || only === 'bath');
       level++
     ) {
       await launch('splish-splash', level);
@@ -306,6 +306,37 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
           if (!g.finished) throw new Error('The shower did not rinse');
         });
       }
+      if (level === 14) {
+        await page.evaluate(async () => {
+          const g = neo.scene.game;
+          // Top to bottom: wash from the bottom up on purpose. Each part washed above a clean one drips onto it, never a
+          // miss; the second drip lights the highest part still muddy as the round's one hint.
+          for (const part of [...g.plan.parts].reverse()) {
+            for (const m of g.muds.filter((x) => x.part === part && !x.drip && !x.clean)) await scrubMud(m);
+            await kit.sleep(300);
+            if (g.drips >= 2) break;
+          }
+          const top = g.plan.parts.find((p) => g.muds.some((m) => m.part === p && !m.drip && !m.clean));
+          const lit = !top || g.muds.some((m) => m.part === top && !m.drip && m.glow.visible);
+          if (
+            g.drips < 2 ||
+            g.misses !== 0 ||
+            g.hints !== 1 ||
+            !lit ||
+            !g.muds.some((m) => m.drip && !m.clean)
+          )
+            throw new Error(
+              `Drips: ${g.drips} drips, ${g.misses} misses, ${g.hints} hints, top ${top} lit ${lit}`,
+            );
+        });
+        // The drips on the washed parts, at phone portrait.
+        const size = page.viewportSize();
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.waitForTimeout(600);
+        await screenshot('splish-splash-14-drips-phone');
+        await page.setViewportSize(size);
+        await page.waitForTimeout(400);
+      }
       const parts = await page.evaluate(async (level) => {
         const g = neo.scene.game;
         if (g.plan.mode === 'pat') {
@@ -368,7 +399,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
           throw new Error('Picture card: a washed step did not tick');
         return !!wrongPart;
       }, level);
-      if ([1, 6, 8, 9, 10, 11, 12, 13].includes(level))
+      if ([1, 6, 8, 9, 10, 11, 12, 13, 14].includes(level))
         await screenshot(`splish-splash-${level}${bathFriend ? `-${bathFriend}` : ''}`);
       await finished('splish-splash');
       const r = await page.evaluate(() => {
@@ -377,7 +408,13 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       });
       assert.deepEqual(
         r,
-        level === 3 || level === 13 ? [2, 1] : parts && level !== 10 ? [1, 0] : [0, 0],
+        level === 3 || level === 13
+          ? [2, 1]
+          : level === 14
+            ? [0, 1]
+            : parts && level !== 10
+              ? [1, 0]
+              : [0, 0],
         `bath ${level} score (misses, hints): ${JSON.stringify(r)}`,
       );
       log(`Splish Splash ${level}: ${parts ? 'wrong part, ' : ''}every part washed, sticker passed`);

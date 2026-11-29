@@ -37,6 +37,11 @@ export const HOW_TO: GameHowTo = {
       to: 13,
       text: 'Three bath jobs in order: tap the soap bar on the left rim, rub a finger over the mess to scrub it all off, then tap the shower.',
     },
+    {
+      from: 14,
+      to: 14,
+      text: 'Rub a finger over the mess to scrub it all off, in any order: starting at the top keeps the washed parts clean.',
+    },
   ],
   finish: [
     {
@@ -62,6 +67,11 @@ export const HOW_TO: GameHowTo = {
       from: 13,
       to: 13,
       text: 'The round ends only when she taps the shower after scrubbing: it pops the foam and the pet shakes dry.',
+    },
+    {
+      from: 14,
+      to: 14,
+      text: 'The round ends when the mess and every drip are gone: the shower pops the foam and the pet shakes dry.',
     },
   ],
   note: [
@@ -89,6 +99,11 @@ export const HOW_TO: GameHowTo = {
       to: 13,
       text: 'Scrubbing before the soap leaves the mess on and the pet says "Soap first!"; the shower before the scrubbing says "Scrub first!". Both are mistakes; two on one job make its tool glow. Tapping the soap again is never wrong. The duck repeats the job.',
     },
+    {
+      from: 14,
+      to: 14,
+      text: 'Washing a part while a part below it is already clean lets a small drip run down onto it ("Drip! Start at the top!"). A drip is never a mistake, only one more quick rub; the second drip of a round makes the highest messy part glow, which counts as help. The duck repeats the opening line.',
+    },
     { from: 9, to: 9, text: 'The pet names each part at its first pat and again when it is clean.' },
     {
       from: 10,
@@ -97,7 +112,7 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 1,
-      to: 13,
+      to: 14,
       text: 'Each round picks a room: the bathroom (mud), the garden (mud and grass), the beach (sand), the art room (paint in a colour that shows on the pet) or the kitchen (jam).',
     },
   ],
