@@ -69,9 +69,11 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
     await page.waitForFunction(() => !!kit.store.creations.picture.current);
     assert.deepEqual(await page.evaluate(() => kit.store.creations.picture.current), expected);
     assert.equal(new Set(expected.marks.map((mark) => mark.color)).size, 2);
+    // Since RW08's cutover the root's `room` is creature play (`PlayScene`), whose board draws her kept picture.
     await page.evaluate(() => neo.go.room());
-    await scene('RoomScene');
-    await page.waitForFunction(() => neo.scene.takePicture?.visible);
+    await scene('PlayScene');
+    await page.waitForFunction(() => neo.scene.board.visible && neo.scene.board.children.length > 0);
+    assert.deepEqual(await page.evaluate(() => kit.store.creations.picture.current), expected);
     assert.deepEqual(errors, [], 'page errors');
     log(
       'Swing Pals 9: push, requested help, rope change, rotation, picture reveal, comparison, one sticker and optional Keep',

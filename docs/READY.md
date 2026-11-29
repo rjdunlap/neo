@@ -58,6 +58,7 @@ G3c is built for every game but `puzzle-pals` and `seed-travelers`, which had op
 Requested by the developer 2026-11-07 to make the code cheaper for AI to write and maintain; evidence and targets are in the [review](reviews/CODEBASE-REVIEW-2026-11-07.md). One item per session, in this order unless an item says otherwise. The sweeps (5, 6) touch every game folder, so each pilots on 2–3 games first and merges while no game PR is open on those files.
 
 - **Split the largest game and shell files by mode and art** (one file per session, when it next comes up for work; that game's tier): [item 9](reviews/CODEBASE-REVIEW-2026-11-07.md#9-split-the-largest-files).
+- **Point the treehouse suites at the root's `room`** (browser-check tier: run each changed suite once, filtered): since RW08's cutover every suite drives the root, where `neo.go.room()` opens creature play (`PlayScene`) rather than the island treehouse (`RoomScene`). `creations-room`, `room-play`, `journal-play`, `dress-flow` and `friends-flow` still wait for `RoomScene`, so they likely time out the way Swing Pals level 9 did ([entry](verification/2026-11-29-swing-pals-level-9-browser-play-reaches-the-kept-picture.md)); for each, check what the root now offers in its place (the play board, the journal, dressing) and either move the checks there or retire those that only tested the island treehouse.
 
 ### Docs structure (2026-11-18 review)
 
