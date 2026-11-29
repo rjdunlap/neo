@@ -17,6 +17,7 @@ import {
   planFor,
   showsTotal,
   target,
+  SELL_LEVEL,
 } from './logic';
 
 const plan = planFor(MORE_LEVEL);
@@ -29,7 +30,7 @@ describe('Market Stall 15: Which costs more?', () => {
     expect(levelsInOrder(rangeFor(LEVELS, 'preschool'))).toEqual([1, 2, 14]);
     expect(levelsInOrder(rangeFor(LEVELS, 'prek'))).toEqual([2, 14, 15, 3, 4]);
     expect(levelsInOrder(rangeFor(LEVELS, 'school'))).not.toContain(15);
-    expect(rangeFor(LEVELS, 'school').max).toBe(13);
+    expect(rangeFor(LEVELS, 'school').max).toBe(SELL_LEVEL);
     expect(marketStall.entryLevels).toEqual([14, 15]);
     expect(marketStall.describeLevel(15)).toMatch(/^Which costs more\?/);
   });

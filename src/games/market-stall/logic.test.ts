@@ -69,7 +69,8 @@ import {
 
 /** Every level where she pays; the purse level asks for a total instead, and the afford level asks what a purse can buy. */
 const PAYING = PLANS.filter(
-  (p) => p.mode !== 'purse' && p.mode !== 'afford' && p.mode !== 'trade' && p.mode !== 'more',
+  (p) =>
+    p.mode !== 'purse' && p.mode !== 'afford' && p.mode !== 'trade' && p.mode !== 'more' && p.mode !== 'sell',
 );
 
 describe('Market Stall', () => {
@@ -367,9 +368,9 @@ describe('Market Stall', () => {
   });
 
   describe('a total she can see (TotoLogic P8)', () => {
-    it('stays hidden on pair, change, purse and Which coin? levels', () => {
+    it('stays hidden on pair, change, purse, Which coin?, Which costs more? and Is it enough? levels', () => {
       expect(PLANS.filter((p) => !showsTotal(p)).map((p) => PLANS.indexOf(p) + 1)).toEqual([
-        4, 6, 8, 10, 11, 14, 15,
+        4, 6, 8, 10, 11, 14, 15, 16,
       ]);
       expect(PLANS.filter(showsTotal).map((p) => PLANS.indexOf(p) + 1)).toEqual([1, 2, 3, 5, 7, 9, 12, 13]);
     });
