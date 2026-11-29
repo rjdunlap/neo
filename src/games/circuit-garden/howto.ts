@@ -41,6 +41,16 @@ export const HOW_TO: GameHowTo = {
       to: 5,
       text: 'Tap a test row to set the switches and watch the lantern, then press the magnifier to check all four tests.',
     },
+    {
+      from: 6,
+      to: 6,
+      text: 'Set A and B, then press the play button to test the covered box. Each test fills a row of the log.',
+    },
+    {
+      from: 6,
+      to: 6,
+      text: 'Find a test where the two circuits differ, tap the one that fits the log, then press the magnifier.',
+    },
     'The hand button shows one next step.',
   ],
   finish: [
@@ -57,6 +67,7 @@ export const HOW_TO: GameHowTo = {
     { from: 3, to: 3, text: 'Press the tick after a check that found the lantern lit.' },
     { from: 4, to: 4, text: 'Press the tick once your board passes the check.' },
     { from: 5, to: 5, text: 'Press the tick after a check where all four tests match.' },
+    { from: 6, to: 6, text: 'Press the tick after a check that named the circuit in the box.' },
   ],
   note: [
     {
@@ -74,6 +85,11 @@ export const HOW_TO: GameHowTo = {
       from: 5,
       to: 5,
       text: 'Trying tests and moving pieces never count; a check that fails is a miss and shows the first failing test and where its path breaks.',
+    },
+    {
+      from: 6,
+      to: 6,
+      text: 'Tests are free, even ones that tell nothing. A check before a useful test only nudges; a pick the log rules out is a miss.',
     },
     {
       text: 'The hand button counts as a hint once for each thing it shows. A toy model: the flower is a made lamp, and the battery gives energy; nothing is used up.',

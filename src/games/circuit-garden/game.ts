@@ -43,6 +43,7 @@ import {
   type SlotId,
 } from './logic';
 import { Contrast } from './contrast-game';
+import { Mystery } from './mystery-game';
 import { Workshop } from './workshop-game';
 
 /** A drop lands in a bridge whose centre is within this many units. */
@@ -856,4 +857,10 @@ class CircuitGarden implements Game {
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
 export const create: GameModule['create'] = (ctx) =>
-  ctx.level === 4 ? new Contrast(ctx) : ctx.level === 5 ? new Workshop(ctx) : new CircuitGarden(ctx);
+  ctx.level === 4
+    ? new Contrast(ctx)
+    : ctx.level === 5
+      ? new Workshop(ctx)
+      : ctx.level === 6
+        ? new Mystery(ctx)
+        : new CircuitGarden(ctx);

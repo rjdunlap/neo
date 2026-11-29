@@ -68,4 +68,22 @@ export const VOICE = {
   'circuitws.edit': ['Try this piece here.'],
   'circuitws.check-first': ['Check all four tests. Press the magnifier.'],
   'circuitws.solved.5': ['All four tests pass. Switch A or switch B lights the lantern. You can finish.'],
+  'circuitws.instruct.6': [
+    'One of these two circuits is hidden in the box. Set the switches and press Test, then pick the one that fits.',
+  ],
+  'circuitws.uninformative': ['Both circuits would do the same here, so this test cannot tell them apart.'],
+  'circuitws.test-lit': ['The box lantern lit. Which circuit lights like that?'],
+  'circuitws.test-dark': ['The box lantern stayed off. Which circuit stays off like that?'],
+  'circuitws.need-test': ['Both circuits match your tests so far. Test one switch closed and one open.'],
+  'circuitws.choose-circuit': ['Tap the circuit you think is in the box, then check.'],
+  'circuitws.contradicts-series': [
+    'With one switch closed, the box lit. This circuit would stay off: its path stops at the open switch.',
+  ],
+  'circuitws.contradicts-parallel': [
+    'With one switch closed, the box stayed off. This circuit would light: the closed switch has its own path.',
+  ],
+  'circuitws.run-diff': ['Now A is closed and B is open. Press Test to see what the box does.'],
+  'circuitws.pick-candidate': ['Try the circuit with the bright outline, then check.'],
+  'circuitws.check-circuit': ['Pick a circuit and check with the magnifier before you finish.'],
+  'circuitws.solved.6': ['Your tests found the circuit in the box! Press the tick when you are done.'],
 } satisfies Record<string, string[]>;

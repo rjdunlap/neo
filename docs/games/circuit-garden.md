@@ -10,7 +10,7 @@
 | --- | --- |
 | pre-K | 1–3 |
 | school | 1–5 |
-| grown-up | 4–5 |
+| grown-up | 4–6 |
 
 | Level | Plays like |
 | --- | --- |
@@ -19,6 +19,7 @@
 | 3 | Mend the lantern: fill both gaps, then check it lights |
 | 4 | Two ways to switch: compare which lantern lights |
 | 5 | Build for either friend: switch A or B lights the lantern |
+| 6 | Find a useful test: which circuit is in the covered box |
 
 <!-- end generated -->
 

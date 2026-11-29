@@ -227,3 +227,19 @@ export function contrastLayout(v: View) {
     done: { x: center + (upright ? 144 : 432), y: controlsY },
   };
 }
+
+/**
+ * Level 6: level 4's two diagrams and four rows (here the evidence log, display only), with the switches, Test and the
+ * covered box in one row above the diagrams.
+ */
+export function mysteryLayout(v: View) {
+  const base = contrastLayout(v);
+  const center = v.w / 2;
+  const y = base.toggles[0].y;
+  return {
+    ...base,
+    toggles: [-250, -90].map((x) => ({ x: center + x, y })),
+    test: { x: center + 50, y },
+    box: { x: center + 200, y },
+  };
+}
