@@ -6,7 +6,8 @@ import { draggable, type DragHandle } from '../../engine/drag';
 import { onTap } from '../../engine/input';
 import { entryId } from '../../content/journal';
 import { ease } from '../../engine/tween';
-import { spread, type View } from '../../engine/view';
+import type { View } from '../../engine/view';
+import { clayPlaces } from './experiment-layout';
 import { tile } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { drawClay, drawTank, floatIcon, sameWeightIcon, sinkIcon, smallArt, thingArt } from './art';
@@ -960,7 +961,7 @@ class SinkFloat implements Game {
   }
 
   private shelf() {
-    return { x: this.view.w * 0.86, y: this.view.h * 0.42 };
+    return clayPlaces(this.view).shelf;
   }
 
   // Layout -----------------------------------------------------------------------------
@@ -1043,15 +1044,15 @@ class SinkFloat implements Game {
   private layoutClay(v: View) {
     const t = this.tank;
     const e = this.experiments[Math.min(this.experiment, this.experiments.length - 1)];
-    const xs = spread(3, 150, v.w - 40, 200);
+    const { tiles } = clayPlaces(v);
     for (const tl of this.tiles) {
-      tl.node.position.set(xs[e.order.indexOf(tl.shape)], v.h - 85);
+      tl.node.position.copyFrom(tiles[e.order.indexOf(tl.shape)]);
       tl.node.visible = this.choosing || this.sunk > 0 || this.clayShape !== 'ball';
       tl.node.alpha = this.choosing ? 1 : 0.5;
     }
     const x = (t.l + t.r) / 2;
     if (this.clayAt === 'shelf') this.clay.position.copyFrom(this.shelf());
-    else if (this.clayAt === 'float') this.clay.x = x;
+    else if (this.clayAt === 'float') this.clay.position.set(x, t.surface - 8);
     else if (this.clayAt === 'bottom') this.clay.position.set(x, t.bottom - 30);
     this.sameWeight?.position.copyFrom(this.shelf());
   }

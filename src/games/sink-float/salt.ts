@@ -6,6 +6,7 @@ import { idle, type CouchControls } from '../../engine/controller';
 import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
+import { saltPlaces } from './experiment-layout';
 import type { Game, GameContext, TouchIntent } from '../types';
 import { drawTank, eggArt, shakerArt, thingArt, waterlineMark } from './art';
 import {
@@ -165,6 +166,7 @@ export class SaltTanks implements Game {
     this.shakes++;
     await tw.to(this.shaker, { ...this.shakerHome(), rotation: 0 }, { duration: 0.3, ease: ease.inOutSine });
     this.shakerAt = 'home';
+    this.shaker.position.copyFrom(this.shakerHome());
     this.busy = false;
     if (this.shakes < 3) return;
     this.phase = 'duck';
@@ -266,6 +268,8 @@ export class SaltTanks implements Game {
       await tw.to(node, { y: this.restY(wet) }, { duration: 1.1, ease: ease.inOutSine });
       sfx.clunk();
     }
+    const settledTank = this.tanks[tank];
+    node.position.set((settledTank.l + settledTank.r) / 2, this.restY(wet));
     wet.settled = true;
   }
 
@@ -396,20 +400,14 @@ export class SaltTanks implements Game {
 
   // Bots and the controller ------------------------------------------------------------
 
-  /** The live target: the shaker, then the duck or egg on the tray, then the salty tank once both things have settled. */
-  private target(): { node: Container; x: number; y: number } | null {
+  /** Tap the live shaker or sample, then the salty tank once both things have settled. */
+  autotouch(): TouchIntent | null {
     if (this.finished || this.busy) return null;
-    if (this.phase === 'shake') return { node: this.shaker, x: this.shaker.x, y: this.shaker.y };
-    if (this.phase !== 'answer')
-      return this.tray.visible ? { node: this.tray, x: this.tray.x, y: this.tray.y } : null;
+    if (this.phase === 'shake') return { tap: { on: this.shaker } };
+    if (this.phase !== 'answer') return this.tray.visible ? { tap: { on: this.tray } } : null;
     const i = SIDES.indexOf(this.round.questions[this.question].salty);
     const t = this.tanks[i];
-    return { node: this.areas[i], x: (t.l + t.r) / 2, y: (t.surface + t.bottom) / 2 };
-  }
-
-  autotouch(): TouchIntent | null {
-    const t = this.target();
-    return t ? { tap: { on: t.node, x: t.x, y: t.y } } : null;
+    return { tap: { on: this.areas[i], x: (t.l + t.r) / 2, y: (t.surface + t.bottom) / 2 } };
   }
 
   /** Before the test the action button presses the live target; answering, left and right ring a tank and the action picks it. */
@@ -449,10 +447,7 @@ export class SaltTanks implements Game {
   // Layout -----------------------------------------------------------------------------
 
   private shakerHome() {
-    const v = this.view;
-    const l = 190;
-    const r = v.w - 40;
-    return { x: this.shakerSide === 'left' ? l + 90 : r - 90, y: v.h - 85 };
+    return saltPlaces(this.view).shaker[this.shakerSide];
   }
 
   private shakerAway() {
@@ -461,7 +456,8 @@ export class SaltTanks implements Game {
 
   resize(v: View) {
     this.view = v;
-    const counter = v.h * 0.74;
+    const { tanks, tray } = saltPlaces(v);
+    const counter = tanks[0].bottom;
     this.background
       .clear()
       .rect(0, 0, v.w, v.h)
@@ -470,17 +466,7 @@ export class SaltTanks implements Game {
       .fill(wood.light)
       .rect(0, counter - 8, v.w, 12)
       .fill(wood.fill);
-    // Two tanks share the span right of the pet, with a gap between them.
-    const l = 190;
-    const span = v.w - 40 - l;
-    const w = (span - 30) / 2;
-    this.tanks = [0, 1].map((i) => ({
-      l: l + i * (w + 30),
-      r: l + i * (w + 30) + w,
-      top: 150,
-      surface: 230,
-      bottom: counter,
-    }));
+    this.tanks = tanks;
     const back = this.tankBack.clear();
     const front = this.tankFront.clear();
     for (const [i, t] of this.tanks.entries()) {
@@ -488,12 +474,11 @@ export class SaltTanks implements Game {
       drawTank(back, front, t, true);
       this.areas[i].hitArea = new Rectangle(t.l, t.top, t.r - t.l, t.bottom - t.top);
     }
-    const trayX = l + span / 2;
     this.trayPad
       .clear()
-      .roundRect(trayX - 95, v.h - 150, 190, 130, 30)
+      .roundRect(tray.x - 95, tray.y - 65, 190, 130, 30)
       .fill({ color: swatch.white.fill, alpha: 0.6 });
-    this.tray.position.set(trayX, v.h - 85);
+    this.tray.position.copyFrom(tray);
     if (this.shakerAt === 'home') this.shaker.position.copyFrom(this.shakerHome());
     else if (this.shakerAt === 'away') this.shaker.position.copyFrom(this.shakerAway());
     for (const wet of this.wet) {

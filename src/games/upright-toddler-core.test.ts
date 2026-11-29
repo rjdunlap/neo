@@ -28,12 +28,12 @@ import {
   BASKET_W,
   BUTTON_H,
   BUTTON_W,
+  SINK_IDS,
   sinkBasketAt,
   sinkLayout,
   sinkPlan,
   THING_HIT,
   trayHomes,
-  UPRIGHT_LEVELS as sinkUpright,
 } from './sink-float/logic';
 import { DUCK_HIT, RIM_W, TOY_HIT, tubTopFor } from './splish-splash/logic';
 import { BUSH_R, DRUM_R, gardenSpots, SINGER_R, TILE_R, WOODPECKER_R } from './sound-garden/logic';
@@ -137,7 +137,11 @@ describe.each(Object.entries(views))('Lap and toddler core upright on %s', (_, v
     },
   );
 
-  it.each(sinkUpright.map((l) => [l, sinkPlan(l).mode] as const))(
+  it.each(
+    SINK_IDS.map((l) => [l, sinkPlan(l).mode] as const).filter(([, mode]) =>
+      ['hold', 'drop', 'say', 'guess', 'sort', 'pair'].includes(mode),
+    ),
+  )(
     'Sink or Float level %i (%s): the things on the tray, the baskets and the guess buttons stand apart under the tank',
     (level) => {
       const plan = sinkPlan(level);
