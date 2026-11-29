@@ -19,7 +19,7 @@ import {
   PAD_HIT as HOP_PAD,
   planFor as hopPlan,
 } from './frog-hop/logic';
-import { gemLayout } from './gem-swap';
+import { gemLayout } from './gem-swap/game';
 import { LEVELS as gemLevels, planFor as gemPlan } from './gem-swap/logic';
 import { layout as harborLayout } from './harbor-orders/layout';
 import { songLayout } from './hat-band/logic';
@@ -37,11 +37,11 @@ import {
   ORDER_HW as JELLY_ORDER_HW,
   orderJellyHit,
 } from './jelly-drums/layout';
-import { pondLayout } from './lantern-lights';
+import { pondLayout } from './lantern-lights/game';
 import { LEVELS as lanternLevels, planFor as lanternPlan } from './lantern-lights/logic';
-import { BUTTON_SIZE, DIRECTION_SIZE, logRollLayout } from './log-roll';
+import { BUTTON_SIZE, DIRECTION_SIZE, logRollLayout } from './log-roll/game';
 import { FLOORS } from './log-roll/floors';
-import { caseLayout, slidingLayout } from './logic-grid';
+import { caseLayout, slidingLayout } from './logic-grid/game';
 import { BUTTON_H as MARBLE_BUTTON_H, HOLE_SIZE as MARBLE_HOLE_SIZE } from './marble-jump/logic';
 import {
   BELL_HIT as STALL_BELL_HIT,
@@ -59,14 +59,14 @@ import {
 import { pondTouchLayout } from './pond-conga/layout';
 import { LEVELS as congaLevels, planFor as congaPlan } from './pond-conga/logic';
 import { lensLayout, LEVELS as lensLevels, ringBox } from './puddle-lens/logic';
-import { pyramidLayout } from './pyramid-solitaire';
+import { pyramidLayout } from './pyramid-solitaire/game';
 import { planFor as pyramidPlan } from './pyramid-solitaire/logic';
 import { GAMES } from './registry';
 import { frameFor } from './ribbon-workshop/frame';
 import { UNIT } from './ribbon-workshop/logic';
 import { flatLayout, flatTargets } from './sorting-machine/flat';
 import { isFlat, LEVELS as machineLevels, machineLayout } from './sorting-machine/logic';
-import { comebackLayout } from './species-comeback';
+import { comebackLayout } from './species-comeback/game';
 import { makeRound as makeComeback, PLANS as comebackPlans } from './species-comeback/logic';
 import { touchLayout as bedLayout } from './sudoku-garden/layout';
 import { LEVELS as bedLevels, planFor as bedPlan } from './sudoku-garden/logic';
@@ -78,7 +78,7 @@ import { SPOT_SIZE as LAST_PEBBLE_SPOT } from './last-pebble/logic';
 import { tableLayout } from './tide-tables/layout';
 import { bridgeLayout as truthBridgeLayout } from './truth-bridge/layout';
 import { benchLayout as workshopDetectiveLayout } from './workshop-detective/layout';
-import { tilePairsLayout } from './tile-pairs';
+import { tilePairsLayout } from './tile-pairs/game';
 import { LEVELS as tileLevels, makeBoard } from './tile-pairs/logic';
 import { waveLayout } from './wave-ribbon/layout';
 import { thumbPx, UPRIGHT_VIEWS } from './upright-check';

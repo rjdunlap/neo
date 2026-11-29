@@ -47,14 +47,16 @@ export default defineConfig({
       },
       // The first worker still takes control at once, so the very first visit already works offline;
       // an update waits (no skipWaiting) until every open copy of the app has closed.
-      // The code-drawn game catalog's routes bundle passed 5 MiB with Attic Finds level 9 (2026-11-03) and 6 MiB with Cut Along level 11
-      // (2026-11-07), 8 MiB with Swap Meet levels 5–6 (2026-11-22), and 10 MiB with the grown-up rungs (2026-11-29; Word Code's six-letter guess list is its own chunk, `guesses6`); cache it offline with an explicit 12 MiB per-file bound. `webp` holds the root Home's backdrop (src/art/home/, kept under 1 MiB).
+      // Every file the app runs offline is precached, each under a per-file bound. The code-drawn catalog once shipped as
+      // one bundle that passed 10 MiB (2026-11-29) and needed a 12 MiB bound; since the G3c sweep each game's gameplay is
+      // a chunk of its own (`src/games/lazy.ts`) and the largest file is the game listing's `registry` chunk, about 2.2 MB,
+      // so 4 MiB leaves room to grow. A file over the bound is left out of the precache with a build warning: heed it. `webp` holds the root Home's backdrop (src/art/home/, kept under 1 MiB).
       // The rendered voice clips (src/audio/clips/, about 7,200 files and 147 MB by 2026-11-28) are not precached (G3a): an
       // install fetched every one before it settled, which strains a phone's storage. Each clip is cached the first time it
       // plays (`CacheFirst` is safe: Vite hashes the file names); offline, a line whose clip was never played falls back to
       // device speech, as `voice.ts` already does for a failed load.
       workbox: {
-        maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,svg,png,webp,ico,woff,woff2}'],
         runtimeCaching: [
           {

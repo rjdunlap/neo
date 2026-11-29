@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { midiToHz, PITCH_COLORS, pitchColor, stepFromUnit, stepToMidi } from './notes';
 
 const READERS = import.meta.glob<string>(
-  ['../games/jelly-drums/index.ts', '../games/song-maker/index.ts', '../ui/creation-art.ts'],
+  ['../games/jelly-drums/index.ts', '../games/song-maker/common.ts', '../ui/creation-art.ts'],
   { query: '?raw', import: 'default', eager: true },
 );
 

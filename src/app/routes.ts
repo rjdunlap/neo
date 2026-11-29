@@ -24,10 +24,14 @@ import { FriendPageScene } from './scenes/FriendPageScene';
 import { LodgeScene } from './scenes/LodgeScene';
 
 /**
- * Couch play is a chunk of its own (G3c): it loads when a grown-up first opens it, not with the island. The scene class
- * is imported only here, so nothing else pulls it back into the boot chunk.
+ * Couch play is a chunk of its own (G3c): it loads when a grown-up first opens it, not with the island, together with
+ * its games' gameplay chunks, since the scene builds rounds without waiting. The scene class is imported only here, so
+ * nothing else pulls it back into the boot chunk.
  */
-const couchScene = () => import('./scenes/CouchScene').then((m) => m.CouchScene);
+const couchScene = () =>
+  Promise.all([import('./scenes/CouchScene'), import('../couch/load').then((m) => m.loadCouchGames())]).then(
+    ([m]) => m.CouchScene,
+  );
 
 export function createRoutes(app: App): Routes {
   // A scene that waits on a chunk opens only if she is still where she asked for it and asked for nothing else that
