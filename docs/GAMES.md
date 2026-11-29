@@ -258,7 +258,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Fruit Sums
 
-*school* · [Fruit Sums](games/fruit-sums.md)
+*school–grown-up* · [Fruit Sums](games/fruit-sums.md)
 
 ### Pile Match
 

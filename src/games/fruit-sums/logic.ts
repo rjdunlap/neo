@@ -8,7 +8,7 @@ import type { BandLevels } from '../../progress/difficulty';
  * number from two of them and a sign. Every way that works is accepted; a round asks for two different ways. The rules a test
  * can hold the screen to live here: which trays a level builds, which ways count, what a try makes, and where things sit.
  */
-export type Op = 'plus' | 'minus' | 'times';
+export type Op = 'plus' | 'minus' | 'times' | 'divide';
 
 export interface TreePlan {
   /** The signs she may use. One sign is shown fixed; two or three are leaves she chooses between. */
@@ -29,6 +29,8 @@ export interface TreePlan {
   times?: true;
   /** At a times level, the numbers the sign may show (each has two factors of at least 2 up to `maxTile`). */
   targets?: readonly number[];
+  /** Level 8: two fruit and a sign join into one fruit, again and again, until one fruit is left; all four make the number. */
+  chain?: true;
   name: string;
 }
 
@@ -88,10 +90,23 @@ export const PLANS: readonly TreePlan[] = [
     times: true,
     name: 'Make a number up to 24 by adding, taking away or multiplying, two different ways',
   },
+  {
+    // Grown-ups: the four-number puzzle. Every tree needs times or divide, and every fruit is used.
+    ops: ['plus', 'minus', 'times', 'divide'],
+    target: [18, 36],
+    targets: [24, 24, 24, 18, 20, 28, 30, 36],
+    tiles: 4,
+    maxTile: 12,
+    chain: true,
+    name: 'Join all four fruit into the number with plus, take away, times or divide, on two trees',
+  },
 ];
 
 /** Clearing the tree (to 10) is easier than making numbers up to 20, so level 5 comes after level 1; three fruit, then times, come last. */
-export const LEVELS: BandLevels = { school: { min: 1, max: 7, order: [1, 5, 2, 4, 3, 6, 7] } };
+export const LEVELS: BandLevels = {
+  school: { min: 1, max: 7, order: [1, 5, 2, 4, 3, 6, 7] },
+  grownup: { min: 7, max: 8 },
+};
 
 export const planFor = (level: number): TreePlan =>
   PLANS[Math.min(PLANS.length, Math.max(1, Math.floor(level))) - 1];
@@ -108,19 +123,30 @@ export interface Way {
   b: number;
 }
 
+/** A divide that does not come out whole makes NaN, which never matches a number. */
 export const made = (a: number, op: Op, b: number) =>
-  op === 'plus' ? a + b : op === 'times' ? a * b : a - b;
-export const opWord = (op: Op) => (op === 'plus' ? 'plus' : op === 'times' ? 'times' : 'take away');
-export const opSign = (op: Op) => (op === 'plus' ? '+' : op === 'times' ? '×' : '−');
-/** Adding and multiplying are the same either way round; taking away is not. */
-export const commutes = (op: Op) => op !== 'minus';
+  op === 'plus'
+    ? a + b
+    : op === 'times'
+      ? a * b
+      : op === 'divide'
+        ? b !== 0 && a % b === 0
+          ? a / b
+          : NaN
+        : a - b;
+export const opWord = (op: Op) =>
+  op === 'plus' ? 'plus' : op === 'times' ? 'times' : op === 'divide' ? 'divided by' : 'take away';
+export const opSign = (op: Op) => (op === 'plus' ? '+' : op === 'times' ? '×' : op === 'divide' ? '÷' : '−');
+/** Adding and multiplying are the same either way round; taking away and dividing are not. */
+export const commutes = (op: Op) => op === 'plus' || op === 'times';
 /** The first character of a way's key names its sign. */
-const KEY_SIGN: Record<string, Op> = { '+': 'plus', '-': 'minus', '*': 'times' };
+const KEY_SIGN: Record<string, Op> = { '+': 'plus', '-': 'minus', '*': 'times', '/': 'divide' };
 export const keyOp = (key: string): Op => KEY_SIGN[key[0]];
 
 /** Two tries with the same key are the same way: 3 × 4 and 4 × 3 share one, and 2 + 2 and 2 × 2 do not. */
 export function wayKey(a: number, op: Op, b: number): string {
   if (op === 'minus') return `-${a},${b}`;
+  if (op === 'divide') return `/${a},${b}`;
   return `${op === 'plus' ? '+' : '*'}${Math.min(a, b)},${Math.max(a, b)}`;
 }
 
@@ -242,6 +268,8 @@ export interface TreeRound {
   clear?: true;
   /** At a three-fruit level: three boxes, and a way is three fruit. */
   three?: true;
+  /** Level 8: the trees in turn (the first is `target` and `tray`), each joined down to one fruit. */
+  trees?: readonly ChainTree[];
 }
 
 /** The ways already taken before she makes one: the sign's own sum at a sign-pair level, then the ways she found. */
@@ -424,6 +452,7 @@ export function makeRound(level: number, rng: Rng): TreeRound {
   if (plan.signPair) return pairRound(plan, rng);
   if (plan.clearTree) return clearRound(plan, rng);
   if (plan.three) return threeRound(plan, rng);
+  if (plan.chain) return chainRound(plan, rng);
   if (plan.times) return timesRound(plan, rng);
   for (let attempt = 0; attempt < 200; attempt++) {
     const target = rng.int(lo, hi);
@@ -449,6 +478,151 @@ export function makeRound(level: number, rng: Rng): TreeRound {
   }
   throw new Error(`Fruit Sums: no tray for level ${level}`);
 }
+
+// ---- level 8: join the fruit, two at a time, until one is left ----
+
+export interface ChainTree {
+  target: number;
+  tray: readonly number[];
+}
+
+/** One join: fruit `b` goes into fruit `a`, which takes the number they make; tray places stay put. */
+export interface Step {
+  a: number;
+  op: Op;
+  b: number;
+}
+
+/** The fruit still on the tree, by tray place; a joined-away fruit is null. */
+export type Vals = readonly (number | null)[];
+
+/** What a join makes, or why it cannot: a take-away below nothing, or a divide that does not come out whole. */
+export function joinOf(
+  a: number,
+  op: Op,
+  b: number,
+): { ok: true; made: number } | { ok: false; why: 'below' | 'uneven' } {
+  if (op === 'minus' && b > a) return { ok: false, why: 'below' };
+  const m = made(a, op, b);
+  if (Number.isNaN(m)) return { ok: false, why: 'uneven' };
+  return { ok: true, made: m };
+}
+
+export function joined(vals: Vals, s: Step): (number | null)[] {
+  const r = joinOf(vals[s.a]!, s.op, vals[s.b]!);
+  if (!r.ok) throw new Error('Fruit Sums: not a join');
+  const out = [...vals];
+  out[s.a] = r.made;
+  out[s.b] = null;
+  return out;
+}
+
+const left = (vals: Vals) => vals.filter((v): v is number => v !== null);
+
+/** Every join the fruit on the tree allow, a sum or product once per pair (from its earlier fruit). */
+export function joins(vals: Vals, ops: readonly Op[]): Step[] {
+  const out: Step[] = [];
+  for (let a = 0; a < vals.length; a++) {
+    if (vals[a] === null) continue;
+    for (let b = 0; b < vals.length; b++) {
+      if (a === b || vals[b] === null) continue;
+      for (const op of ops) {
+        if (commutes(op) && b < a) continue;
+        if (joinOf(vals[a]!, op, vals[b]!).ok) out.push({ a, op, b });
+      }
+    }
+  }
+  return out;
+}
+
+/** Can the fruit on the tree still be joined into the target? */
+export function canMake(
+  vals: Vals,
+  ops: readonly Op[],
+  target: number,
+  memo = new Map<string, boolean>(),
+): boolean {
+  const rest = left(vals);
+  if (rest.length === 1) return rest[0] === target;
+  const key = [...rest].sort((x, y) => x - y).join(',');
+  const known = memo.get(key);
+  if (known !== undefined) return known;
+  const yes = joins(vals, ops).some((s) => canMake(joined(vals, s), ops, target, memo));
+  memo.set(key, yes);
+  return yes;
+}
+
+/** The joins that keep the tree makeable, with the fruit in the first box (if any) as the start where one can be. */
+export function chainStep(
+  vals: Vals,
+  ops: readonly Op[],
+  target: number,
+  first: number | null = null,
+): Step | null {
+  const memo = new Map<string, boolean>();
+  const good = joins(vals, ops).filter((s) => canMake(joined(vals, s), ops, target, memo));
+  // Times and divide first: the puzzle turns on them, so the hint leads with one.
+  const rank = (o: Op) => (o === 'times' || o === 'divide' ? 0 : 1);
+  good.sort((x, y) => rank(x.op) - rank(y.op));
+  if (first !== null)
+    for (const s of good) {
+      if (s.a === first) return s;
+      if (commutes(s.op) && s.b === first) return { a: s.b, op: s.op, b: s.a };
+    }
+  return good[0] ?? null;
+}
+
+export type ChainGlow = HintGlow | { regrow: true };
+
+/**
+ * The next step of a join that keeps the tree makeable, from what is in the boxes (as `hintGlow`); when the fruit left can no
+ * longer make the number, the regrow button glows.
+ */
+export function chainGlow(
+  vals: Vals,
+  ops: readonly Op[],
+  target: number,
+  slotA: number | null,
+  slotB: number | null,
+  op: Op | null,
+): ChainGlow | null {
+  if (left(vals).length < 2) return null;
+  const step = chainStep(vals, ops, target, slotA);
+  if (!step) return { regrow: true };
+  if (slotA === null) return { tile: step.a === slotB && commutes(step.op) ? step.b : step.a };
+  if (step.a !== slotA) return { tile: slotA };
+  if (slotB !== step.b) return { tile: step.b };
+  if (op !== step.op) return { leaf: step.op };
+  return { check: true };
+}
+
+/** A tree is fair for grown-ups when all four fruit can make the number, and never with plus and take away alone. */
+export function fairTree(tray: readonly number[], target: number, ops: readonly Op[]): boolean {
+  if (!canMake(tray, ops, target)) return false;
+  return !canMake(tray, ['plus', 'minus'], target);
+}
+
+function chainTree(plan: TreePlan, rng: Rng, avoid?: ChainTree): ChainTree {
+  for (let attempt = 0; attempt < 500; attempt++) {
+    const target = rng.pick(plan.targets ?? [24]);
+    const tray = Array.from({ length: plan.tiles }, () => rng.int(1, plan.maxTile));
+    if (new Set(tray).size < 3) continue;
+    if (avoid && [...tray].sort().join() === [...avoid.tray].sort().join()) continue;
+    if (!fairTree(tray, target, plan.ops)) continue;
+    return { target, tray };
+  }
+  throw new Error('Fruit Sums: no tree to join');
+}
+
+/** Two trees in turn, each four fruit that join into its number. */
+function chainRound(plan: TreePlan, rng: Rng): TreeRound {
+  const first = chainTree(plan, rng);
+  const second = chainTree(plan, rng, first);
+  return { target: first.target, tray: [...first.tray], trees: [first, second] };
+}
+
+/** Level 8 plays this many trees in a round. */
+export const CHAIN_TREES = 2;
 
 // ---- looks: the tree and the light change with the round; the rules never do ----
 
@@ -494,6 +668,8 @@ export interface TreeLayout {
   tiles: Pt[];
   /** Where right pairs go at a clear-the-tree level: below the tray, never a touch target. */
   basket: Pt;
+  /** Level 8's regrow button, in the place after the last fruit. */
+  regrow: Pt;
 }
 
 export const BASKET_W = 260;
@@ -509,7 +685,9 @@ export const LEAF_PITCH3 = 140;
 
 /** The sign, equation and fruit form one group above the guide and any short-phone caption. */
 export function layoutFor({ w, h, upright }: View, plan: TreePlan): TreeLayout {
-  const { tiles: count, three, clearTree } = plan;
+  const { three, clearTree, chain } = plan;
+  // Level 8 lays out a fifth place after the four fruit, for the regrow button.
+  const count = plan.tiles + (chain ? 1 : 0);
   const leaves = plan.ops.length > 1 ? plan.ops.length : 0;
   const cx = w / 2;
   const pitch = TILE + (upright ? 14 : GAP);
@@ -546,10 +724,11 @@ export function layoutFor({ w, h, upright }: View, plan: TreePlan): TreeLayout {
       : { a: at(60), op: at(194), b: at(328), op2: at(328), c: at(328), equals: at(417), check: at(526) }),
     // Two leaves 170 apart; three (plus, take away, times) at a 140 pitch, still 30 units between them.
     leaves: Array.from({ length: leaves }, (_, k) => ({
-      x: cx + (leaves === 3 ? (k - 1) * LEAF_PITCH3 : k === 0 ? -85 : 85),
+      x: cx + (leaves >= 3 ? (k - (leaves - 1) / 2) * LEAF_PITCH3 : k === 0 ? -85 : 85),
       y: top - 150,
     })),
-    tiles,
+    tiles: chain ? tiles.slice(0, -1) : tiles,
+    regrow: tiles[tiles.length - 1],
     basket: {
       x: upright ? cx : cx + 20,
       y: upright ? basketY : Math.min(h - 70, tiles[count - 1].y + TILE / 2 + 95),

@@ -9,8 +9,16 @@ import {
   BASKET_W,
   DROP_GAP,
   DROP_TIME,
+  CHAIN_TREES,
   LEVELS,
   LOOKS,
+  canMake,
+  chainGlow,
+  chainStep,
+  fairTree,
+  joinOf,
+  joined,
+  joins,
   PLANS,
   PLUS3,
   SLOT,
@@ -57,7 +65,7 @@ describe('Fruit Sums rounds', () => {
           expect(v).toBeGreaterThanOrEqual(1);
           expect(v).toBeLessThanOrEqual(plan.maxTile);
         }
-        if (plan.three) continue; // three-fruit ways have their own tests below
+        if (plan.three || plan.chain) continue; // three-fruit and joining trees have their own tests below
         const ways = solutions(tray, plan.ops, target);
         expect(ways.length).toBeGreaterThanOrEqual(WAYS_PER_ROUND);
         expect(new Set(ways.map((w) => wayKey(tray[w.a], w.op, tray[w.b]))).size).toBe(ways.length);
@@ -123,11 +131,12 @@ describe('Fruit Sums rounds', () => {
     expect(makeRound(2, new Rng(9))).toEqual(makeRound(2, new Rng(9)));
   });
 
-  it('is a school ladder of seven levels with Clear the tree after level 1, then Three fruit and A times leaf last, and a level beyond the plans reads as the last', () => {
+  it('is a school ladder of seven levels with Clear the tree after level 1, then Three fruit and A times leaf last; grown-ups go on to level 8, and a level beyond the plans reads as the last', () => {
     expect(LEVELS.school).toEqual({ min: 1, max: 7, order: [1, 5, 2, 4, 3, 6, 7] });
-    expect([...levelsInOrder(LEVELS.school!)].sort()).toEqual(PLANS.map((_, i) => i + 1));
+    expect([...levelsInOrder(LEVELS.school!)].sort()).toEqual(PLANS.slice(0, 7).map((_, i) => i + 1));
     expect(planFor(0)).toBe(PLANS[0]);
-    expect(planFor(9)).toBe(PLANS[6]);
+    expect(planFor(9)).toBe(PLANS[7]);
+    expect(LEVELS.grownup).toEqual({ min: 7, max: 8 });
     expect(waysNeeded(planFor(1))).toBe(WAYS_PER_ROUND);
     expect(waysNeeded(planFor(5))).toBe(3);
     expect(waysNeeded(planFor(6))).toBe(WAYS_PER_ROUND);
@@ -320,7 +329,7 @@ describe('Fruit Sums layout', () => {
   for (const view of views) {
     const { game, mode, band } = captionPlace(view, !!view.upright && view.scale < 1);
     const { w, h } = game;
-    for (const level of levelsInOrder(LEVELS.school!)) {
+    for (const level of [...levelsInOrder(LEVELS.school!), 8]) {
       it(`${w.toFixed(0)}x${h.toFixed(0)} ${mode} level ${level}: keeps targets on screen, apart and clear of chrome`, () => {
         const plan = planFor(level);
         const signs = choosesSign(level);
@@ -331,6 +340,7 @@ describe('Fruit Sums layout', () => {
           { ...l.check, s: SLOT },
           ...(signs ? [{ ...l.op, s: SLOT }] : []),
           ...l.leaves.map((p) => ({ ...p, s: TILE })),
+          ...(plan.chain ? [{ ...l.regrow, s: TILE }] : []),
         ];
         for (const b of boxes) {
           expect(b.s).toBeGreaterThanOrEqual(100);
@@ -667,5 +677,115 @@ describe('Fruit Sums level 7, A times leaf', () => {
       }
       expect(new Set(found.map(keyOp)).size).toBe(2);
     }
+  });
+});
+
+describe('Fruit Sums level 8, Join the fruit', () => {
+  const plan = planFor(8);
+  const ops = plan.ops;
+
+  it('has four leaves, four fruit and two trees, and grown-ups play levels 7 and 8', () => {
+    expect(ops).toEqual(['plus', 'minus', 'times', 'divide']);
+    expect(choosesSign(8)).toBe(true);
+    expect(plan.tiles).toBe(4);
+    expect(CHAIN_TREES).toBe(2);
+    expect(levelsInOrder(LEVELS.grownup!)).toEqual([7, 8]);
+    for (let level = 1; level <= 7; level++) expect(planFor(level).ops).not.toContain('divide');
+  });
+
+  it('a divide must come out whole and a take-away may not go below nothing; neither is a join', () => {
+    expect(joinOf(12, 'divide', 4)).toEqual({ ok: true, made: 3 });
+    expect(joinOf(12, 'divide', 5)).toEqual({ ok: false, why: 'uneven' });
+    expect(joinOf(3, 'minus', 5)).toEqual({ ok: false, why: 'below' });
+    expect(joinOf(5, 'minus', 5)).toEqual({ ok: true, made: 0 });
+    expect(joinOf(4, 'divide', 0)).toEqual({ ok: false, why: 'uneven' });
+    expect(wayKey(12, 'divide', 4)).not.toBe(wayKey(4, 'divide', 12));
+    expect(keyOp(wayKey(12, 'divide', 4))).toBe('divide');
+    expect(joined([8, 3, null, 2], { a: 0, op: 'times', b: 1 })).toEqual([24, null, null, 2]);
+    // A sum or product is listed once per pair; a take-away or divide each way it works.
+    expect(joins([6, 2], ops)).toEqual([
+      { a: 0, op: 'plus', b: 1 },
+      { a: 0, op: 'minus', b: 1 },
+      { a: 0, op: 'times', b: 1 },
+      { a: 0, op: 'divide', b: 1 },
+    ]);
+  });
+
+  it('knows when the fruit left can still make the number', () => {
+    expect(canMake([8, 3], ops, 24)).toBe(true);
+    expect(canMake([8, 4], ops, 24)).toBe(false);
+    expect(canMake([4, 7, 8, 8], ops, 24)).toBe(true); // (7 − 8 ÷ 8) × 4
+    expect(canMake([1, 1, 1, 1], ops, 24)).toBe(false);
+    // 3 + 3 + 9 + 9 = 24 by adding, so it is not a grown-up tree.
+    expect(fairTree([3, 3, 9, 9], 24, ops)).toBe(false);
+    expect(fairTree([8, 3, 1, 1], 24, ops)).toBe(true);
+  });
+
+  it('every round is two different fair trees of four fruit up to 12, in the plan’s numbers', () => {
+    const targets = new Set<number>();
+    for (const seed of SEEDS) {
+      const round = makeRound(8, new Rng(seed));
+      expect(round.trees).toHaveLength(CHAIN_TREES);
+      expect(round.target).toBe(round.trees![0].target);
+      expect(round.tray).toEqual(round.trees![0].tray);
+      const [one, two] = round.trees!;
+      expect([...one.tray].sort().join()).not.toBe([...two.tray].sort().join());
+      for (const t of round.trees!) {
+        expect(plan.targets).toContain(t.target);
+        targets.add(t.target);
+        expect(t.tray).toHaveLength(4);
+        for (const v of t.tray) {
+          expect(v).toBeGreaterThanOrEqual(1);
+          expect(v).toBeLessThanOrEqual(12);
+        }
+        expect(new Set(t.tray).size).toBeGreaterThanOrEqual(3);
+        expect(fairTree(t.tray, t.target, ops)).toBe(true);
+      }
+    }
+    expect(targets).toEqual(new Set(plan.targets));
+  });
+
+  it('following the glow step by step joins every tree into its number, from a fresh tree or a stuck one', () => {
+    for (const seed of SEEDS) {
+      for (const tree of makeRound(8, new Rng(seed)).trees!) {
+        let vals: (number | null)[] = [...tree.tray];
+        // A stuck start for half the trees: one join that leaves the number out of reach, if there is one.
+        if (seed % 2) {
+          const dead = joins(vals, ops).find((s) => !canMake(joined(vals, s), ops, tree.target));
+          if (dead) {
+            vals = joined(vals, dead);
+            expect(chainGlow(vals, ops, tree.target, null, null, null)).toEqual({ regrow: true });
+            expect(chainStep(vals, ops, tree.target)).toBeNull();
+            vals = [...tree.tray];
+          }
+        }
+        let a: number | null = null,
+          b: number | null = null,
+          op: Op | null = null;
+        for (let guard = 0; guard < 40 && vals.filter((v) => v !== null).length > 1; guard++) {
+          const g = chainGlow(vals, ops, tree.target, a, b, op);
+          expect(g).not.toBeNull();
+          if ('regrow' in g!) throw new Error('a fresh tree is never stuck');
+          if ('check' in g!) {
+            const r = joinOf(vals[a!]!, op!, vals[b!]!);
+            expect(r.ok).toBe(true);
+            vals = joined(vals, { a: a!, op: op!, b: b! });
+            a = b = op = null;
+          } else if ('leaf' in g!) op = g.leaf;
+          else if (a === g!.tile) a = null;
+          else if (b === g!.tile) b = null;
+          else if (a === null) a = g!.tile;
+          else b = g!.tile;
+        }
+        expect(vals.filter((v) => v !== null)).toEqual([tree.target]);
+      }
+    }
+  });
+
+  it('the glow starts from the fruit in the first box when a join from it still works', () => {
+    // 8, 3, 1, 1 make 24 as 8 × 3 × 1 × 1: with 3 in the first box the hint joins from 3.
+    expect(chainStep([8, 3, 1, 1], ops, 24, 1)!.a).toBe(1);
+    // Times and divide lead.
+    expect(['times', 'divide']).toContain(chainStep([8, 3, 1, 1], ops, 24)!.op);
   });
 });

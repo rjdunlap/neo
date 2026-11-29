@@ -123,6 +123,12 @@ import {
   conservatoryLayout,
 } from './sprout-shuffle/layout';
 import { conservatorySetupFor } from './sprout-shuffle/logic';
+import {
+  layoutFor as fruitLayout,
+  planFor as fruitPlan,
+  SLOT as fruitSlot,
+  TILE as fruitTile,
+} from './fruit-sums/logic';
 import { sizeOf as bunnySize } from './bunny-patches/logic';
 import { BUTTON as sumButton, crateLayout as sumLayout } from './sum-crates/layout';
 import { specOf as sumSpec } from './sum-crates/logic';
@@ -153,6 +159,18 @@ const side = (r: { w: number; h: number }) => Math.min(r.w, r.h);
 const grown = (levels: Parameters<typeof levelsInOrder>[0]) => levelsInOrder(levels);
 
 const MEASURE: Record<string, () => Size[]> = {
+  'fruit-sums': () => {
+    // Levels 7–8: the fruit, the boxes and the check, the sign leaves, and level 8's regrow button.
+    return [7, 8].flatMap((level) => {
+      const l = fruitLayout(v, fruitPlan(level));
+      return [
+        ...l.tiles.map((): Size => ['fruit', fruitTile]),
+        ['box', fruitSlot],
+        ...l.leaves.map((): Size => ['leaf', fruitTile]),
+        ...(level === 8 ? [['regrow', fruitTile] as Size] : []),
+      ] as Size[];
+    });
+  },
   'drift-cards': () => {
     // Level 3: the sea, the boats, the beach plates, the patch cards and Check.
     return driftTargets(driftLayout(v, 3)!).map((b): Size => ['drift target', side(b)]);
@@ -605,6 +623,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'bunny-patches': { px: 50.8, what: 'button' },
   campsite: { px: 47.2, what: 'big camp square' },
   'drift-cards': { px: 55.9, what: 'drift target' },
+  'fruit-sums': { px: 55.9, what: 'fruit' },
   'sprout-shuffle': { px: 65, what: 'close' },
   'forecast-detective': { px: 55.9, what: 'rule' },
   'lost-layers': { px: 50.8, what: 'button' },

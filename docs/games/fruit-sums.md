@@ -2,13 +2,14 @@
 
 <!-- generated: from src/games/fruit-sums; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `fruit-sums` · **Land:** Counting Cove · **Ages:** school · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `fruit-sums` · **Land:** Counting Cove · **Ages:** school–grown-up · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** adding, taking-away, number-sense, operations
 
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1, 5, 2, 4, 3, 6, 7 |
+| grown-up | 7–8 |
 
 | Level | Plays like |
 | --- | --- |
@@ -19,12 +20,13 @@
 | 5 | Clear the tree: pair up all six fruit so each pair adds to a number up to 10 |
 | 6 | Make a number from 11 to 18 by adding three fruit, two different ways |
 | 7 | Make a number up to 24 by adding, taking away or multiplying, two different ways |
+| 8 | Join all four fruit into the number with plus, take away, times or divide, on two trees |
 
 <!-- end generated -->
 
 **Starts as:** tap two numbered fruit (and, later, a plus or take-away leaf) and the check to make the number on the sign; any way that works counts, and the round asks for two different ways
 
-**Grows into:** add to 10, add to 20, plus or take away to 15, then make the same as a sum on the sign, then clear a tree of six fruit pair by pair into a basket, then add three fruit in three boxes to make a number up to 18, then choose a plus, take-away or times leaf to reach a number up to 24; three looks (orchard, cove, autumn), fruit that drop in, and a hint that glows step by step
+**Grows into:** add to 10, add to 20, plus or take away to 15, then make the same as a sum on the sign, then clear a tree of six fruit pair by pair into a basket, then add three fruit in three boxes to make a number up to 18, then choose a plus, take-away or times leaf to reach a number up to 24; then (grown-ups, level 8) join all four fruit into the number with plus, take away, times or divide, two trees a round ([definition](../definitions/fruit-sums-8.md)); three looks (orchard, cove, autumn), fruit that drop in, and a hint that glows step by step
 
 ## Design notes
 
