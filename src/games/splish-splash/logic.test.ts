@@ -5,6 +5,9 @@ import { PET_COLORS } from '../../content/world';
 import { Rng } from '../../engine/random';
 import {
   allowedParts,
+  CARD_STEPS,
+  dealCard,
+  tooSoon,
   CLUES,
   askedParts,
   askedPhrase,
@@ -66,6 +69,7 @@ import {
   friendPoints,
   roomsFor,
   type Part,
+  type Friend,
   type Plan,
   type Spot,
 } from './logic';
@@ -122,12 +126,12 @@ describe('Splish Splash', () => {
     });
   });
 
-  it('asks for every part exactly once, one or two at a time', () => {
-    for (const plan of PLANS.filter((p) => p.mode === 'parts')) {
+  it("asks for every part exactly once, one or two at a time, or a picture card's three", () => {
+    for (const plan of PLANS.filter((p) => p.mode === 'parts').map(dealCard)) {
       const seen = [];
       for (let i = 0; i < plan.parts.length; i += askedParts(plan, i).length) {
         const asked = askedParts(plan, i);
-        expect(asked.length).toBe(plan.pairs ? 2 : 1);
+        expect(asked.length).toBe(plan.card ? CARD_STEPS : plan.pairs ? 2 : 1);
         seen.push(...asked);
       }
       expect(seen).toEqual(plan.parts);
@@ -343,7 +347,7 @@ describe('Splish Splash', () => {
           const filled = text
             .replace('{touched}', PHRASES[p].word)
             .replace(
-              /\{(part|a|b)\}/g,
+              /\{(part|a|b|c)\}/g,
               id === 'bath.cleanpart' || id === 'bath.named' ? PHRASES[p].word : askedPhrase([p]),
             )
             .replace('{pet}', 'Pip')
@@ -815,7 +819,7 @@ describe('Splish Splash', () => {
     });
 
     it('sits between levels 6 and 7 for pre-K, which still reaches 8', () => {
-      expect(LEVELS.prek?.order).toEqual([5, 6, 11, 7, 8]);
+      expect(LEVELS.prek?.order).toEqual([5, 6, 11, 7, 8, 12]);
     });
 
     it("its lines carry the clue and the touched part's job", () => {
@@ -826,6 +830,70 @@ describe('Splish Splash', () => {
             (l: string) => l.includes('{touched}') && l.includes('{job}') && l.includes('{clue}'),
           ),
         ).toBe(true);
+    });
+  });
+  describe('The picture card (level 12)', () => {
+    const plan = planFor(12);
+    const bathers = [
+      ...SPECIES_IDS.map((sp) => ({ who: sp, parts: STAR[sp].parts })),
+      ...FRIENDS.map((f) => ({ who: f, parts: FRIEND[f].parts })),
+    ];
+    const round = (own: readonly Part[], seed: number) => {
+      const on = planOn(plan, own);
+      return dealCard({ ...on, parts: new Rng(seed).shuffle([...on.parts]) });
+    };
+
+    it('is one ordered question of the whole card, counting misses', () => {
+      expect(plan.card && plan.ordered && plan.shuffle).toBe(true);
+      expect(plan.pairs || plan.clues || plan.show).toBeFalsy();
+      expect(countsMisses(plan)).toBe(true);
+      expect(PLANS.filter((p) => p.card)).toEqual([plan]);
+    });
+
+    it('the card is distinct parts, in plan order, as many as the bather allows up to three', () => {
+      for (const { who, parts } of bathers)
+        for (let seed = 1; seed <= 60; seed++) {
+          const r = round(parts, seed);
+          expect(r.parts.length, who).toBe(Math.min(CARD_STEPS, parts.length));
+          expect(new Set(r.parts).size).toBe(r.parts.length);
+          // The card is the round's one question, in the card's order: the asked parts are the card.
+          expect(askedParts(r, 0)).toEqual(r.parts);
+          let clean = new Set<Part>();
+          for (const step of r.parts) {
+            expect(allowedParts(r, 0, (p) => clean.has(p))).toEqual([step]);
+            expect(nextToScrub(r, 0, (p) => clean.has(p))).toBe(step);
+            clean = new Set([...clean, step]);
+          }
+        }
+    });
+
+    it('every card part has a point on every bather, so each ring sits on its part', () => {
+      for (const { who, parts } of bathers)
+        for (const part of round(parts, 7).parts) {
+          if (FRIENDS.includes(who as Friend))
+            expect(friendPoints(who as Friend, part).length, who).toBeGreaterThan(0);
+          else expect(STAR[who as keyof typeof STAR].parts, who).toContain(part);
+        }
+    });
+
+    it('a later step reached first names the step to wash now and the next one', () => {
+      const r = { ...plan, parts: ['ears', 'nose', 'tummy'] as Part[] };
+      const none = () => false;
+      expect(tooSoon(r, 0, none, 'nose')).toEqual(['ears', 'nose']);
+      expect(tooSoon(r, 0, none, 'tummy')).toEqual(['ears', 'nose']);
+      expect(tooSoon(r, 0, none, 'ears')).toBeNull();
+      expect(tooSoon(r, 0, (p) => p === 'ears', 'tummy')).toEqual(['nose', 'tummy']);
+      expect(tooSoon(r, 0, none, 'head')).toBeNull();
+      // Level 8 keeps its rule: the "then" part first.
+      const pair = { ...planFor(8), parts: ['tummy', 'ears', 'head', 'nose'] as Part[] };
+      expect(tooSoon(pair, 0, none, 'ears')).toEqual(['tummy', 'ears']);
+      expect(tooSoon(pair, 0, none, 'head')).toBeNull();
+    });
+
+    it('its line says all three steps', () => {
+      expect(
+        SCRIPT['bath.three'].every((l: string) => ['{a}', '{b}', '{c}'].every((v) => l.includes(v))),
+      ).toBe(true);
     });
   });
 });

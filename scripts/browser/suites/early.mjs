@@ -222,19 +222,19 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
     // BATH_SPECIES=river|glider bathes that species instead of the hatched sprout (RW05 slice 2b: its own parts, fewer on a side-on face).
     const bathSpecies = process.env.BATH_SPECIES;
     if (bathSpecies && (!only || only === 'bath')) await useCompanion(bathSpecies);
-    // BATH_FROM and BATH_TO play only those levels (default 1-11; 10 is This one!, 11 What do we hear with?). BATH_FRIEND=pig|duck|dog|cow|bear|bunny|cat puts that friend in the tub on each naming level (3-8 and 11).
+    // BATH_FROM and BATH_TO play only those levels (default 1-12; 10 is This one!, 11 What do we hear with?, 12 The picture card). BATH_FRIEND=pig|duck|dog|cow|bear|bunny|cat puts that friend in the tub on each naming level (3-8, 11 and 12).
     const bathFriend = process.env.BATH_FRIEND;
     // The dev server's hook puts that friend in the tub on every naming level (each of the seven is only about 1 round in 28).
     if (bathFriend) await page.evaluate((f) => (window.bathFriend = f), bathFriend);
     for (
       let level = Number(process.env.BATH_FROM ?? 1);
-      level <= Number(process.env.BATH_TO ?? 11) && (!only || only === 'bath');
+      level <= Number(process.env.BATH_TO ?? 12) && (!only || only === 'bath');
       level++
     ) {
       await launch('splish-splash', level);
       // Without BATH_FRIEND, a friend that took the tub is relaunched away, so BATH_SPECIES checks that species' own parts.
       const wanted = bathFriend ?? null;
-      for (let tries = 0; (level >= 3 && level <= 8) || level === 11; tries++) {
+      for (let tries = 0; (level >= 3 && level <= 8) || level >= 11; tries++) {
         if (await page.evaluate((f) => neo.scene.game.friend === f, wanted)) break;
         if (tries >= 40) throw new Error(`No ${wanted ?? 'pet'} in the tub at level ${level}`);
         await launch('splish-splash', level);
@@ -246,6 +246,25 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         await page.setViewportSize({ width: 390, height: 844 });
         await page.waitForTimeout(600);
         await screenshot(`splish-splash-${bathFriend}-phone`);
+        await page.setViewportSize(size);
+        await page.waitForTimeout(400);
+      }
+      if (level === 12) {
+        // The picture card: one picture per step in the card's order, at least 100 units, and the strip at phone portrait.
+        const card = await page.evaluate(() => {
+          const g = neo.scene.game;
+          return {
+            parts: g.pictures.map((p) => p.part),
+            asked: g.asked(),
+            side: Math.min(...g.pictures.map((p) => p.hitArea.width)),
+          };
+        });
+        assert.deepEqual(card.parts, card.asked, 'picture card order');
+        assert.ok(card.parts.length === 3 && card.side >= 100, `picture card: ${JSON.stringify(card)}`);
+        const size = page.viewportSize();
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.waitForTimeout(600);
+        await screenshot('splish-splash-12-card-phone');
         await page.setViewportSize(size);
         await page.waitForTimeout(400);
       }
@@ -307,9 +326,11 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
           if (next) await scrubMud(next);
           await kit.sleep(200);
         }
+        if (g.plan.card && !g.pictures.every((p) => p.tick.visible))
+          throw new Error('Picture card: a washed step did not tick');
         return !!wrongPart;
       }, level);
-      if ([1, 6, 8, 9, 10, 11].includes(level))
+      if ([1, 6, 8, 9, 10, 11, 12].includes(level))
         await screenshot(`splish-splash-${level}${bathFriend ? `-${bathFriend}` : ''}`);
       await finished('splish-splash');
       const r = await page.evaluate(() => {
