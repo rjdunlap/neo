@@ -2,8 +2,31 @@ import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { Rng } from '../../engine/random';
 import { uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
-import { BH, BIN_HIT, BUTTON_R, BW, bearX, edgeX, standX, towerLayout, towerX, TRAY_HIT } from './layout';
-import { MEND_TASKS, mendDomain, mendTask, makeReachRounds, makeStandRounds, planFor, reachX } from './logic';
+import {
+  BH,
+  BIN_HIT,
+  BUTTON_R,
+  BW,
+  bearX,
+  edgeX,
+  standX,
+  towerLayout,
+  towerX,
+  TRAY_HIT,
+  weightButtons,
+} from './layout';
+import {
+  MEND_TASKS,
+  mendDomain,
+  mendTask,
+  makeReachRounds,
+  makeStandRounds,
+  planFor,
+  reachX,
+  WEIGHT_TASKS,
+  weightDomain,
+  weightTask,
+} from './logic';
 
 /**
  * Block Tower held upright (chunk 31, docs/definitions/phone-portrait.md): every level on the upright phone views.
@@ -137,6 +160,50 @@ describe.each(Object.entries(views))('Block Tower upright on %s', (_, v) => {
           expect(tx + (x * BW) / 8 + BW / 2).toBeLessThanOrEqual(v.w);
         }
         expect(L.watchAgain.y + BUTTON_R).toBeLessThan(L.floor - (n + 1) * BH - 30);
+      },
+    );
+  });
+
+  describe.each(WEIGHT_TASKS.map((t) => t.id))('level 8, task %s', (id) => {
+    it.each([1, -1] as const)(
+      'reaching %s: the tray block, the domain on the held tower, the star and both buttons',
+      (d) => {
+        const task = weightTask(
+          WEIGHT_TASKS.find((t) => t.id === id)!,
+          d,
+        );
+        const e = edgeX(v, d);
+        const B = weightButtons(v);
+        const n = task.held.length;
+        const buttons = [circle('undo', B.watchAgain), circle('let go', B.continueStand)];
+        const tray: Target = {
+          what: 'tray block',
+          ...L.tray(0),
+          y: L.tray(0).y - 30,
+          w: TRAY_HIT.w,
+          h: TRAY_HIT.h,
+        };
+        expect(uprightProblems(v, [tray, ...buttons]), `${id} ${d} tray`).toEqual([]);
+        for (const x of [weightDomain(task)[0], weightDomain(task).at(-1)!]) {
+          const top: Target = {
+            what: `last block at ${x}`,
+            x: e + (x * BW) / 8,
+            y: L.tableTop - n * BH - (BH + 30) + TRAY_HIT.h / 2,
+            w: TRAY_HIT.w,
+            h: TRAY_HIT.h,
+          };
+          expect(uprightProblems(v, [top, ...buttons]), `${id} ${d} at ${x}`).toEqual([]);
+        }
+        // The held blocks and the star stay in view, and the buttons sit above the four-block tower.
+        for (const x of task.held) {
+          expect(e + (x * BW) / 8 - BW / 2).toBeGreaterThanOrEqual(0);
+          expect(e + (x * BW) / 8 + BW / 2).toBeLessThanOrEqual(v.w);
+        }
+        const star = reachX(task.star, e, BW, d);
+        expect(star - 30).toBeGreaterThanOrEqual(0);
+        expect(star + 30).toBeLessThanOrEqual(v.w);
+        expect(L.tableTop - (n + 1.6) * BH - 40).toBeGreaterThanOrEqual(210);
+        expect(B.watchAgain.y + BUTTON_R).toBeLessThan(L.tableTop - (n + 1) * BH - 30);
       },
     );
   });

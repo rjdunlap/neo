@@ -12,7 +12,7 @@
 | toddler | 2–3 |
 | preschool | 3–4 |
 | pre-K | 4–5 |
-| school | 5, 7, 6 |
+| school | 5, 7, 6, 8 |
 
 | Level | Plays like |
 | --- | --- |
@@ -23,12 +23,13 @@
 | 5 | Which tower will stand? Guess, then let go and see (a guess is never wrong) |
 | 6 | Stack blocks out past the table edge to touch the star without tipping |
 | 7 | Mend the leaning tower: move the top block so it stands, then let the ropes go |
+| 8 | A block behind helps: put the last block on top so the tower touching the star stands, then let the ropes go |
 
 <!-- end generated -->
 
 **Starts as:** tap anywhere to stack six blocks, then knock down two towers
 
-**Grows into:** tap anywhere for three friend-height towers, up to the numbered kite flag, three distinct reference heights, as tall as Duck's (or one taller or shorter), three unscored predictions of which leaning tower will stand, freely replayable observations and explicit Continue, then two standing stacks reaching a star past opposite table edges in seeded order, one settled block at a time, then two leaning towers held by ropes that she mends by moving only the top block
+**Grows into:** tap anywhere for three friend-height towers, up to the numbered kite flag, three distinct reference heights, as tall as Duck's (or one taller or shorter), three unscored predictions of which leaning tower will stand, freely replayable observations and explicit Continue, then two standing stacks reaching a star past opposite table edges in seeded order, one settled block at a time, then two leaning towers held by ropes that she mends by moving only the top block, then two towers on the table that touch the star but would tip off, held by ropes, which she holds down with one more block put behind the edge
 
 ## Design notes
 
@@ -38,3 +39,5 @@
 **The friend's cheer never holds the knock (U7 fix batch 23, 2026-11-12).** Level 2's `tower.as-tall` starts as the friend cheers and the knock opens at once; `tower.knock` waits for it or the guide, or is dropped when she knocks (its crash cuts the cheer). Level 1 is unchanged.
 
 **Level 7, Mend the leaning tower (2026-11-22).** School order is `[5, 7, 6]`. Two authored tasks (one three-block, one four-block, leaning opposite ways, seeded) hang from a beam by ropes; she drags only the top block along the one below (`mendDomain`), then taps let go. A tumble or a stand is an experiment: misses are always 0, undo and watch again are free, Try again keeps her slot, and the hint glows one valid slot (`mendHint`) after two tumbles, counted once per task. Departure from the definition: T3 is `[0,3,9]` (window 0 to 4, hint 2), because `[0,4,5]` has a base that falls on its own. A repeat let go at the same failed slot after Try again counts as another trial, and moving back to the dealt slot clears the undo history. Level 6 follows the same experiment rule since 2026-11-23.
+
+**Level 8, A block behind helps (2026-11-28).** School order is `[5, 7, 6, 8]`. Two authored held towers on level 6's table, always W4 (`[2,0,-1]`, star 6) then W3 (`[1,0]`, star 5), one reaching each way in seeded order; the bottom block alone touches the star, and the held blocks tip off the table on their own. She drags the last block from the tray onto the top (a drop outside level 6's forgiving region, or a cancelled drag, returns it), slides it, and lets go. Only places behind the edge stand (W4 −4 to −2, W3 −3 to −2); farther out tips the tower off the table, too far back slides blocks off the jutting block. Level 7's trial, buttons and accounting carry over through a shared `RopeTrial` (no misses; one counted hint after two tumbles, glowing `weightHint`); `weightSlots` searches final arrangements within a budget and throws past it. The buttons sit 530 above the floor for this mode (`weightButtons`). The three new lines use the unrendered `towerweight` prefix, so they play with device speech until a session renders them under `tower`.
