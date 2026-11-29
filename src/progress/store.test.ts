@@ -908,6 +908,19 @@ describe('her friends (RW05)', () => {
     expect(JSON.stringify(store.data.creatures)).toBe(before);
   });
 
+  it("keeps each profile's Keep moving switch to itself (D6)", async () => {
+    const store = make();
+    await store.load();
+    const a = store.activeId;
+    store.data.settings.keepMoving = true;
+    store.save();
+    const b = store.addProfile()!;
+    await store.switchTo(b);
+    expect(store.data.settings.keepMoving).toBe(false);
+    await store.switchTo(a);
+    expect(store.data.settings.keepMoving).toBe(true);
+  });
+
   it("keeps each profile's friends to itself", async () => {
     const store = make();
     await store.load();

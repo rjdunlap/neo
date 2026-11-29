@@ -3,7 +3,9 @@ import { defaults } from '../progress/save';
 import { store } from '../progress/store';
 import { gameById } from '../games/registry';
 import { GameScene } from './scenes/GameScene';
-import { discoveryMemory, mixMemory } from './discovery';
+import { discoveryMemory, introMemory, mixMemory, type MixRound } from './discovery';
+import { introKey } from '../content/howto';
+import { keepMoving } from '../content/keep-moving';
 import { MixHost } from './mix';
 import { Container } from 'pixi.js';
 import { Tweener } from '../engine/tween';
@@ -12,8 +14,8 @@ vi.mock('../audio/voice', () => ({ voice: { stop: vi.fn(), say: vi.fn(async () =
 vi.mock('idb-keyval', () => ({ get: async () => undefined, set: async () => {}, del: async () => {} }));
 
 // The real result callbacks of a mix round, without a renderer: a scene that has claimed stop `p`'s round.
-function mixResult(p = 0) {
-  const round = mixMemory.launch(store.data, p)!;
+function mixResult(p = 0, lead?: MixRound['lead']) {
+  const round = mixMemory.launch(store.data, p, lead)!;
   const launched: unknown[][] = [];
   const places: unknown[] = [];
   const scene = Object.assign(Object.create(GameScene.prototype), {
@@ -32,6 +34,12 @@ function mixResult(p = 0) {
     resultSpeech: Promise.resolve(),
     syncMix: vi.fn(),
     stopRow: null,
+    introToken: introMemory.token(store.data),
+    fingers: new Set<number>(),
+    keepPending: false,
+    handoffSerial: -1,
+    handoffPending: false,
+    mixPause: null,
   });
   scene.app = {
     scene,
@@ -298,3 +306,97 @@ describe('Make my mix (D5a) on the home spot', () => {
     expect(mixMemory.live(store.data)!.ids).toEqual(['fill-dump']);
   });
 });
+
+describe('Keep moving in a mix (D6)', () => {
+  const MODS = ['bubble-pop', 'sing-along-barn', 'fill-dump'];
+  /** Play pressed on a stop's full card this visit, at the level its scene would build. */
+  const introduce = (p: number, level = 1) =>
+    introMemory.introduced(
+      introMemory.token(store.data),
+      store.data,
+      introKey({ id: MODS[p], band: 'lap', level, input: 'mouse' }),
+    );
+  beforeEach(() => {
+    introMemory.clear();
+    store.data.settings.howToCards = true;
+    store.data.settings.keepMoving = true;
+  });
+  const finished = () => {
+    const r = mixResult(0);
+    mixMemory.finish(r.round, store.data, 5);
+    return r;
+  };
+
+  it('after the result speech, hands off to the next stop with a keep lead; the next card waits when it is new', () => {
+    const { scene, launched } = finished();
+    expect(keepMovingAnswer(scene)).toBe('card');
+    scene.endOfResultSpeech();
+    expect(launched).toEqual([['sing-along-barn', 'lap', undefined, false, { place: 'lap' }]]);
+    expect(mixMemory.claim(store.data)?.lead).toBe('keep');
+  });
+  it('answers go for a stop introduced at the level it would build at', () => {
+    introduce(1);
+    expect(keepMovingAnswer(finished().scene)).toBe('go');
+  });
+  it('waits with the switch off, with cards off, on a pending Keep, after a press, and after Pause', () => {
+    const cases: ((scene: Record<string, unknown>) => void)[] = [
+      () => (store.data.settings.keepMoving = false),
+      () => (store.data.settings.howToCards = false),
+      (scene) => (scene.keepPending = true),
+      (scene) => (scene.speechSerial = 7), // pressed after the queue ended
+      () => mixMemory.pause(store.data),
+    ];
+    for (const change of cases) {
+      store.data.settings.keepMoving = true;
+      store.data.settings.howToCards = true;
+      mixMemory.start(store.data, 'lap');
+      const { scene, launched } = finished();
+      scene.handoffSerial = scene.speechSerial;
+      change(scene);
+      scene.askKeepMoving();
+      expect(launched).toEqual([]);
+    }
+  });
+  it('waits on All done after the last stop', () => {
+    mixMemory.apply(store.data, { type: 'skip', p: 1 });
+    mixMemory.apply(store.data, { type: 'skip', p: 2 });
+    const { scene, launched, places } = finished();
+    scene.endOfResultSpeech();
+    expect([launched, places]).toEqual([[], []]);
+  });
+  it('waits for a finger to lift, then asks again', () => {
+    const { scene, launched } = finished();
+    scene.fingers.add(3);
+    scene.endOfResultSpeech();
+    expect([launched, scene.handoffPending]).toEqual([[], true]);
+    scene.fingers.delete(3); // the scene's pointerup; its next frame asks again
+    scene.askKeepMoving();
+    expect(launched.map((a) => a[0])).toEqual(['sing-along-barn']);
+  });
+  it('a keep lead goes straight in only at the introduced level: a stepped-up level gets the card', () => {
+    introduce(1);
+    const go = mixResult(1, 'keep').scene;
+    go.level = 1;
+    expect(go.keepMovingIn()).toBe(true);
+    mixMemory.start(store.data, 'lap');
+    store.data.games['sing-along-barn'] = { ...store.data.games['sing-along-barn'], level: 2 } as never;
+    const stepped = mixResult(1, 'keep');
+    stepped.scene.level = 2;
+    expect(stepped.scene.introKeyFor('mouse')).toContain('|2|');
+    expect(stepped.scene.keepMovingIn()).toBe(false);
+    // An ordinary lead never skips the card.
+    mixMemory.start(store.data, 'lap');
+    const plain = mixResult(1).scene;
+    plain.level = 1;
+    expect(plain.keepMovingIn()).toBe(false);
+  });
+});
+
+function keepMovingAnswer(scene: {
+  keepMovingCase(): Parameters<typeof keepMoving>[0];
+  speechSerial: number;
+  handoffSerial: number;
+}) {
+  scene.handoffSerial = scene.speechSerial;
+  return keepMoving(scene.keepMovingCase());
+}

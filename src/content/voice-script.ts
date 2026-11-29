@@ -230,6 +230,7 @@ export const SHARED = {
   'mix.last': ["All done! Let's see."],
   'mix.end': ['That was Little surprises!'],
   'mix.end.quiet': ['We can play these another time.'],
+  'mix.stay': ['Stay here.'],
   'mix.changed': ["That one can't come today. Here's the next."],
   'mix.in': ['{title} is in.'],
   'mix.out': ['{title} can rest.'],
