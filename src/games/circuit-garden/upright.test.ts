@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
-import { HALF, layoutFor } from './layout';
+import type { View } from '../../engine/view';
+import { HALF, layoutFor, workshopLayout } from './layout';
 import { PLANS } from './logic';
 
 /**
@@ -46,3 +47,38 @@ describe.each(Object.entries(UPRIGHT_VIEWS))('Circuit Garden upright on %s', (_,
     },
   );
 });
+
+/**
+ * The lantern workshop (level 5) held upright and sideways, school and grown-up alike at 100 units: the four sockets,
+ * the four tests, the four kit pieces in the tray, and Undo, Put back, Help, Check and Done; the battery and lamp inside
+ * the view, and the board between the tests and the tray.
+ */
+describe.each([...Object.entries(UPRIGHT_VIEWS), ['sideways', { w: 1024, h: 768 } as View] as const])(
+  'Circuit Garden workshop on %s',
+  (_, v) => {
+    it('targets are whole, apart and clear', () => {
+      const L = workshopLayout(v);
+      expect(L.landscape).toBe(v.w >= v.h);
+      const t: Target[] = [
+        ...L.slots.map((p, i) => ({ what: `socket ${i}`, ...p, w: L.slotW, h: L.slotH })),
+        ...L.rows.map((p, i) => ({ what: `test ${i}`, ...p, w: L.rowW, h: L.rowH })),
+        ...L.tray.map((p, i) => ({ what: `piece ${i}`, ...p, w: 124, h: 100 })),
+        square('undo', L.undo, 100),
+        square('put back', L.back, 100),
+        square('help', L.help, 100),
+        square('check', L.check, 100),
+        square('done', L.done, 100),
+      ];
+      expect(uprightProblems(v, t)).toEqual([]);
+      for (const p of [L.battery, L.lamp]) {
+        expect(p.x - 60).toBeGreaterThan(0);
+        expect(p.x + 90).toBeLessThanOrEqual(v.w);
+      }
+      // The board's wires stay between the tests and the tray, and the split and join sit outside the sockets.
+      expect(L.returnY + 30).toBeLessThan(L.tray[0].y - 50);
+      expect(L.splitX).toBeLessThan(L.slots[0].x - L.slotW / 2);
+      expect(L.joinX).toBeGreaterThan(L.slots[1].x + L.slotW / 2);
+      if (!L.landscape) expect(L.topY - L.slotH / 2).toBeGreaterThan(L.rows[0].y + L.rowH / 2);
+    });
+  },
+);
