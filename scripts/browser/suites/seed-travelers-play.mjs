@@ -126,10 +126,64 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     }
     await finished('seed-travelers');
     assert.deepEqual(await score(), [0, 1], 'level 3 saved 0 misses, 1 hint');
+
+    // Level 4, Change one thing: the card that changes both, an unsupported claim, a requested hint, then the fair test.
+    await launch('seed-travelers', 4, 'Mia', 'prek');
+    await idle();
+    const runCard = async (pick) => {
+      await page.evaluate((pick) => {
+        const g = neo.scene.game;
+        const s = g.state;
+        const i = s.cards.findIndex((c) =>
+          pick === 'fair' ? c.unit === s.known.unit : c.unit !== s.known.unit && c.helper === 'none',
+        );
+        kit.tapOn(g.cards[i]);
+      }, pick);
+      await page.waitForFunction(() => neo.scene.game.busy, null, { timeout: 4000 });
+      await idle();
+    };
+    assert.equal(
+      await page.evaluate(() => neo.scene.game.glass.visible),
+      false,
+      'no looking glass before a comparison',
+    );
+    await runCard('both');
+    assert.deepEqual(
+      await page.evaluate(() => {
+        const g = neo.scene.game;
+        return [g.glass.visible, g.bottom.seedRing.visible, g.bottom.helperRing.visible, g.state.misses];
+      }),
+      [true, true, true, 0],
+      'after the both-changed test lands: glass out, both changes ringed, nothing counted',
+    );
+    await screenshot('seed-travelers-4-rings');
+    await page.evaluate(() => kit.tapOn(neo.scene.game.glass));
+    await page.waitForTimeout(300);
+    assert.deepEqual(
+      await page.evaluate(() => [neo.scene.game.state.misses, neo.scene.game.state.finished]),
+      [1, false],
+      'an unsupported claim is one miss',
+    );
+    await page.evaluate(() => neo.scene.game.askForHint());
+    await page.evaluate(() => neo.scene.game.askForHint());
+    assert.equal(await page.evaluate(() => neo.scene.game.state.hints), 1, 'a requested hint counts once');
+    await runCard('fair');
+    assert.deepEqual(
+      await page.evaluate(() => {
+        const g = neo.scene.game;
+        return [g.bottom.seedRing.visible, g.bottom.helperRing.visible, g.glow.visible];
+      }),
+      [false, true, true],
+      'the fair test rings only the helper and the glow moves to the looking glass',
+    );
+    await screenshot('seed-travelers-4-fair');
+    await page.evaluate(() => kit.tapOn(neo.scene.game.glass));
+    await finished('seed-travelers');
+    assert.deepEqual(await score(), [1, 1], 'level 4 saved 1 miss, 1 hint');
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.waitForTimeout(400);
     log(
-      'Seed Travelers 1 and 3: level 1 bellows, one Replay, basket 0/0; level 3 portrait a plume-and-critter stay, Show a hint twice (counted once), both seeds delivered 0/1; passed',
+      'Seed Travelers 1 and 3: level 1 bellows, one Replay, basket 0/0; level 3 portrait a plume-and-critter stay, Show a hint twice (counted once), both seeds delivered 0/1; level 4 both-changed test, one unsupported claim, a hint, the fair test 1/1; passed',
     );
   }
   return { seedTravelersPlay };

@@ -25,24 +25,32 @@ export const carrierFor = (unit: Unit): Carrier => (unit === 'plume' ? 'breeze' 
 export const unitFor = (carrier: Carrier): Unit => (carrier === 'breeze' ? 'plume' : 'burr');
 
 export interface Plan {
-  level: 1 | 2 | 3;
+  level: 1 | 2 | 3 | 4;
   name: string;
   units: readonly Unit[];
   carriers: readonly Carrier[];
-  /** `button`: a Finish basket after the first arrival (level 1). `all`: the round ends when every unit is in the tray. */
-  finish: 'button' | 'all';
+  /** `button`: a Finish basket after the first arrival (level 1). `all`: the round ends when every unit is in the tray. `claim`: level 4 ends on a looking-glass claim. */
+  finish: 'button' | 'all' | 'claim';
 }
 
 export const PLANS: readonly Plan[] = [
   { level: 1, name: 'A seed rides the breeze', units: ['plume'], carriers: ['breeze'], finish: 'button' },
   { level: 2, name: 'A hitchhiker', units: ['burr'], carriers: ['fur'], finish: 'all' },
   { level: 3, name: 'Try both', units: ['plume', 'burr'], carriers: ['breeze', 'fur'], finish: 'all' },
+  {
+    level: 4,
+    name: 'Change one thing',
+    units: ['plume', 'burr'],
+    carriers: ['breeze', 'fur'],
+    finish: 'claim',
+  },
 ];
 
 export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 2 },
   preschool: { min: 1, max: 3 },
-  prek: { min: 2, max: 3 },
+  prek: { min: 2, max: 4 },
+  school: { min: 3, max: 4 },
 };
 
 export function planFor(level: number): Plan {
@@ -56,10 +64,18 @@ export interface Round {
   /** The units on the patch, left to right (the seeded order at level 3). */
   order: Unit[];
   critter: Furry;
+  /** Level 4: the question (the known trip's helper) and its three test cards, left to right. */
+  question?: Carrier;
+  cards?: Test[];
 }
 
 export function roundFor(rng: Rng, level: number): Round {
   const plan = planFor(level);
+  if (plan.level === 4) {
+    const question = rng.pick(CARRIERS);
+    const cards = rng.shuffle(testCards(question));
+    return { order: [...plan.units], question, cards, critter: rng.pick(FURRY) };
+  }
   const order = rng.shuffle([...plan.units]);
   return { order, critter: rng.pick(FURRY) };
 }
@@ -265,6 +281,193 @@ export class SeedState {
     this.staysInRow = 0;
     this.glow = false;
   }
+}
+
+// ----- level 4: Change one thing (docs/definitions/seed-travelers-change-one-thing.md) -----
+
+/** A helper, or none at all (drawn as the helper's dashed empty outline). */
+export type Helper = Carrier | 'none';
+export interface Test {
+  unit: Unit;
+  helper: Helper;
+}
+export type Thing = 'seed' | 'helper';
+
+export const otherUnit = (u: Unit): Unit => (u === 'plume' ? 'burr' : 'plume');
+/** The known trip a question asks about: the seed with the helper that carries it. It always arrives. */
+export const knownTrip = (q: Carrier): Test => ({ unit: unitFor(q), helper: q });
+export const arrives = (t: Test): boolean => t.helper !== 'none' && travels(t.unit, t.helper);
+export const sameTest = (a: Test, b: Test) => a.unit === b.unit && a.helper === b.helper;
+
+/** The three tests that differ from the known trip: same seed with no helper, other seed with the helper, other seed with none. */
+export function testCards(q: Carrier): Test[] {
+  const k = knownTrip(q);
+  const o = otherUnit(k.unit);
+  return [
+    { unit: k.unit, helper: 'none' },
+    { unit: o, helper: q },
+    { unit: o, helper: 'none' },
+  ];
+}
+
+/** What differs between two tests (metadata, never read from the animation). */
+export function changed(a: Test, b: Test): Thing[] {
+  const out: Thing[] = [];
+  if (a.unit !== b.unit) out.push('seed');
+  if (a.helper !== b.helper) out.push('helper');
+  return out;
+}
+
+/** A fair test of the question changes only the helper. */
+export function isFair(q: Carrier, t: Test): boolean {
+  const c = changed(knownTrip(q), t);
+  return c.length === 1 && c[0] === 'helper';
+}
+
+export type TestTarget = { card: number } | { glass: true };
+export type Claim = { kind: 'none' } | { kind: 'yes' } | { kind: 'not'; changed: Thing[] };
+
+export class TestState {
+  readonly known: Test;
+  readonly cards: Test[];
+  /** The test in the bottom table, or none. */
+  bottom: Test | null = null;
+  /** A comparison is running; every action but Restart waits for `land()`. */
+  running = false;
+  /** The comparison in the bottom table has landed, so the looking glass is out. */
+  landed = false;
+  /** Every card run, at most once each. */
+  readonly ran: Test[] = [];
+  misses = 0;
+  hints = 0;
+  /** A hint was counted this round (the two-miss glow or a requested one): at most one per round. */
+  hintCounted = false;
+  glow = false;
+  finished = false;
+
+  constructor(
+    readonly question: Carrier,
+    cards?: Test[],
+  ) {
+    this.known = knownTrip(question);
+    this.cards = cards ? cards.map((c) => ({ ...c })) : testCards(question);
+  }
+
+  get fairCard(): number {
+    return this.cards.findIndex((c) => isFair(this.question, c));
+  }
+
+  /** Put a card in the bottom table and start both trips. Ignored while one runs or once finished. */
+  pick(i: number): Test | null {
+    const t = this.cards[i];
+    if (this.running || this.finished || !t) return null;
+    this.bottom = t;
+    this.running = true;
+    this.landed = false;
+    return t;
+  }
+
+  /** Both trips have ended: the known seed in the top tray, the test seed back on its hill. */
+  land(): { test: Test; changed: Thing[]; arrived: boolean } | null {
+    const t = this.bottom;
+    if (!this.running || !t) return null;
+    this.running = false;
+    this.landed = true;
+    if (!this.ran.some((r) => sameTest(r, t))) this.ran.push(t);
+    return { test: t, changed: changed(this.known, t), arrived: arrives(t) };
+  }
+
+  get canClaim() {
+    return this.landed && !this.running && !this.finished && !!this.bottom;
+  }
+
+  /** The looking glass: the round ends on the fair test; any other test is one miss, and the second starts the glow. */
+  claim(): Claim {
+    const t = this.bottom;
+    if (!this.canClaim || !t) return { kind: 'none' };
+    if (isFair(this.question, t)) {
+      this.finished = true;
+      this.glow = false;
+      return { kind: 'yes' };
+    }
+    if (++this.misses >= 2 && !this.glow) {
+      if (!this.hintCounted) this.hints++;
+      this.hintCounted = true;
+      this.glow = true;
+    }
+    return { kind: 'not', changed: changed(this.known, t) };
+  }
+
+  /** The fair card, or the looking glass once the fair test has landed. */
+  hintAction(): TestTarget | null {
+    if (this.finished || this.running) return null;
+    if (this.landed && this.bottom && isFair(this.question, this.bottom)) return { glass: true };
+    return { card: this.fairCard };
+  }
+
+  /** Show a hint: glow `hintAction`'s target; counts one hint at most once a round and nothing while a glow is up. */
+  askHint(): TestTarget | null {
+    const target = this.hintAction();
+    if (!target) return null;
+    if (!this.glow && !this.hintCounted) {
+      this.hints++;
+      this.hintCounted = true;
+    }
+    this.glow = true;
+    return target;
+  }
+
+  /** Start again: the bottom table empty; misses and hints already counted stay. */
+  restart() {
+    this.bottom = null;
+    this.running = false;
+    this.landed = false;
+    this.ran.length = 0;
+    this.glow = false;
+  }
+}
+
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export interface TestLayout {
+  top: Box;
+  bottom: Box;
+  /** The three cards' centres, left to right. */
+  cards: Pt[];
+  glass: Pt;
+}
+
+export const CARD = 170;
+export const CARD_GAP = 30;
+export const GLASS = 150;
+export const TABLE_H = 200;
+
+/**
+ * Level 4's two tables, three cards and the looking glass (the definition's numbers). Upright, the whole stack moves down
+ * to the middle of a tall phone instead of hugging the top.
+ */
+export function testLayout(v: View): TestLayout {
+  const row = (cx: number, y: number): Pt[] => [-1, 0, 1].map((k) => ({ x: cx + k * (CARD + CARD_GAP), y }));
+  if (v.h > v.w) {
+    const oy = Math.max(0, Math.round((v.h - 1024) / 2));
+    return {
+      top: { x: 40, y: 130 + oy, w: v.w - 80, h: TABLE_H },
+      bottom: { x: 40, y: 350 + oy, w: v.w - 240, h: TABLE_H },
+      cards: row(v.w / 2, 690 + oy),
+      glass: { x: v.w - 100, y: 450 + oy },
+    };
+  }
+  return {
+    top: { x: 200, y: 120, w: v.w - 390, h: TABLE_H },
+    bottom: { x: 200, y: 340, w: v.w - 390, h: TABLE_H },
+    cards: row(v.w / 2 + 60, 650),
+    glass: { x: v.w - 95, y: 440 },
+  };
 }
 
 // ----- layout -----

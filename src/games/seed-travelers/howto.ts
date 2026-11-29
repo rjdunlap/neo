@@ -9,7 +9,9 @@ export const HOW_TO: GameHowTo = {
     { from: 2, to: 2, text: 'Tap the hooky seed, then tap the critter.' },
     { from: 3, to: 3, text: 'Choose a seed and a helper, in either order.' },
     { from: 3, to: 3, text: 'If it stays, try another helper.' },
+    { from: 4, to: 4, text: 'Tap a test card to run it beside the known trip.' },
+    { from: 4, to: 4, text: 'Tap the looking glass when only the asked-about thing changed.' },
   ],
   finish: 'Every seed in the tray earns a sticker.',
-  note: 'A seed that stays is a good test, not a mistake. This is a toy model: real seeds travel in many ways.',
+  note: 'A seed that stays is a good test, not a mistake. A fair test changes one thing. This is a toy model: real seeds travel in many ways.',
 };

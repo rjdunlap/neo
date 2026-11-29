@@ -18,4 +18,21 @@ export const VOICE = {
   'seeds.again': ['Again! Tap the bellows.'],
   'seeds.hint': ['Try this.'],
   'seeds.done': ['Both seeds made it!'],
+  // Level 4, Change one thing. Their own prefix, not a rendered one, so they stay on device speech until clips are made.
+  'seedtest.ask.breeze': ['Is it the wind that carries the fluffy seed? Pick a test.'],
+  'seedtest.ask.fur': ['Is it the fur that carries the hooky seed? Pick a test.'],
+  'seedtest.none': ['No helper.'],
+  'seedtest.changed.helper': ['Only the helper changed. Without it, the seed stayed.'],
+  'seedtest.changed.seed': ['Only the seed changed. The other seed stayed.'],
+  'seedtest.changed.both': ['The seed and the helper both changed.'],
+  'seedtest.glass': ['Does this test answer it? Tap the looking glass.'],
+  'seedtest.yes.breeze': [
+    'Yes! Without the wind, it stayed. In this game, the wind carries the fluffy seed.',
+  ],
+  'seedtest.yes.fur': ['Yes! Without the fur, it stayed. In this game, the fur carries the hooky seed.'],
+  'seedtest.not.both': ["Two things changed, so we can't tell which one did it."],
+  'seedtest.not.seed': ['This test changed the seed, but we asked about the helper.'],
+  'seedtest.try': ['Try a test that changes only the helper.'],
+  'seedtest.look': ['Look at what changed.'],
+  'seedtest.hint': ['Try this one. Only the helper is different.'],
 } satisfies Record<string, string[]>;

@@ -236,3 +236,113 @@ export function iconArt(size: number, sky = SKY): Container {
   c.addChild(p);
   return c;
 }
+
+// ----- level 4: Change one thing -----
+
+const DASH = 0x7b7b8a;
+
+/** Strokes a dashed line along the points (closed back to the first when `closed`). */
+function dashed(g: Graphics, pts: readonly [number, number][], closed: boolean, dash = 12, gap = 9) {
+  const all = closed ? [...pts, pts[0]] : pts;
+  let on = true;
+  let left = dash;
+  for (let i = 1; i < all.length; i++) {
+    let [x0, y0] = all[i - 1];
+    const [x1, y1] = all[i];
+    let len = Math.hypot(x1 - x0, y1 - y0);
+    while (len > 1e-6) {
+      const step = Math.min(left, len);
+      const k = step / len;
+      const nx = x0 + (x1 - x0) * k;
+      const ny = y0 + (y1 - y0) * k;
+      if (on) g.moveTo(x0, y0).lineTo(nx, ny).stroke({ width: 5, color: DASH, cap: 'round' });
+      x0 = nx;
+      y0 = ny;
+      len -= step;
+      left -= step;
+      if (left <= 1e-6) {
+        on = !on;
+        left = on ? dash : gap;
+      }
+    }
+  }
+}
+
+const ellipsePts = (cx: number, cy: number, rx: number, ry: number, n = 28): [number, number][] =>
+  Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    return [cx + Math.cos(a) * rx, cy + Math.sin(a) * ry] as [number, number];
+  });
+
+/**
+ * No helper: the helper's dashed empty outline, read by shape. `breeze` is a bellows-shaped outline (centred like
+ * `BellowsArt`); `fur` a critter-shaped one standing on its feet at y 0 (like a `Critter`), at critter scale 1.
+ */
+export function emptyHelperArt(kind: 'breeze' | 'fur'): Graphics {
+  const g = new Graphics();
+  if (kind === 'breeze') {
+    dashed(
+      g,
+      [
+        [-70, -46],
+        [20, -26],
+        [20, 26],
+        [-70, 46],
+      ],
+      true,
+    );
+    dashed(
+      g,
+      [
+        [20, -12],
+        [66, -5],
+        [66, 5],
+        [20, 12],
+      ],
+      false,
+      10,
+      8,
+    );
+  } else {
+    dashed(g, ellipsePts(0, -110, 120, 90), true, 22, 16);
+    dashed(g, ellipsePts(110, -230, 70, 64), true, 22, 16);
+  }
+  return g;
+}
+
+/** The looking glass, about 150 across: a round lens on a wooden handle. */
+export function glassArt(): Container {
+  const c = new Container();
+  const g = new Graphics();
+  g.moveTo(26, 26).lineTo(62, 62).stroke({ width: 22, color: wood.line, cap: 'round' });
+  g.moveTo(26, 26).lineTo(60, 60).stroke({ width: 14, color: wood.fill, cap: 'round' });
+  g.circle(-12, -12, 50).fill({ color: 0xe4f4ff, alpha: 0.95 }).stroke({ width: 10, color: 0x7b7b8a });
+  g.circle(-12, -12, 50).stroke({ width: 4, color: 0xb7b7c2 });
+  g.arc(-12, -12, 34, Math.PI * 1.05, Math.PI * 1.45).stroke({ width: 7, color: 0xffffff, cap: 'round' });
+  c.addChild(g);
+  return c;
+}
+
+/** A test card's paper, `size` across. */
+export function cardArt(size: number): Graphics {
+  return new Graphics()
+    .roundRect(-size / 2, -size / 2, size, size, 22)
+    .fill(0xfff4e3)
+    .stroke({ width: 5, color: 0xc9a878 });
+}
+
+/** A test table: a soft paper strip with a ground line, `w` × `h` from its top-left. */
+export function tableArt(w: number, h: number, ground: number): Graphics {
+  const g = new Graphics();
+  g.roundRect(0, 0, w, h, 22).fill({ color: SKY_LOW, alpha: 0.9 }).stroke({ width: 5, color: 0x9cc4dc });
+  g.roundRect(4, ground, w - 8, h - ground - 4, 18).fill(MEADOW);
+  g.moveTo(14, ground)
+    .lineTo(w - 14, ground)
+    .stroke({ width: 4, color: MEADOW_LINE });
+  return g;
+}
+
+/** A small hill under a seed's patch on a table. */
+export function smallHillArt(): Graphics {
+  return new Graphics().ellipse(0, 0, 70, 22).fill(MEADOW).stroke({ width: 4, color: MEADOW_LINE });
+}

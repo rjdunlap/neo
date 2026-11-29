@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/seed-travelers; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `seed-travelers` · **Land:** Rainbow Meadow · **Ages:** toddler–pre-K · **Challenge:** noticing · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `seed-travelers` · **Land:** Rainbow Meadow · **Ages:** toddler–school · **Challenge:** noticing · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** science, observation, cause and effect, living things
 
@@ -10,13 +10,15 @@
 | --- | --- |
 | toddler | 1–2 |
 | preschool | 1–3 |
-| pre-K | 2–3 |
+| pre-K | 2–4 |
+| school | 3–4 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | A seed rides the breeze |
 | 2 | A hitchhiker |
 | 3 | Try both |
+| 4 | Change one thing |
 
 <!-- end generated -->
 
@@ -30,6 +32,8 @@
 
 **Misses and help.** No misses at any level: a seed that stays is a result, not a mistake. Show a hint counts once per support task; after two stays in a row the right helper glows for free. Replay is always free. The help glow does not take taps (it is `eventMode: 'none'`; found when a glow over the carrier swallowed taps).
 
-**Registration.** Home land Rainbow Meadow (its 16th game; the lands test passes, so the Barnyard fallback is not used); region `tinker-lab`; challenge `noticing`; bands toddler 1–2, preschool 1–3, pre-K 2–3 (a school child plays the pre-K window). Voice lines `seeds.*` and `game.seed-travelers` (its title clip is rendered with Kokoro). Deviations from the definition: the toddler band has its own off-screen line ("Blow gently together like the wind...") because the off-screen test forbids "seed" under 3; `seeds.done` ("Both seeds made it!") is said only at level 3. The ghost finger plays levels 1 and 3. Rule tests: [`logic.test.ts`](../../src/games/seed-travelers/logic.test.ts) (58 tests across the plans, the compatibility table, hints and layout). Not built: levels 4 and up (the floating case and the two-destination graph are later study rungs). Known gaps: device speech and a child's reaction are unchecked.
+**Registration.** Home land Rainbow Meadow (its 16th game; the lands test passes, so the Barnyard fallback is not used); region `tinker-lab`; challenge `noticing`; bands toddler 1–2, preschool 1–3, pre-K 2–4, school 3–4 (school added with level 4). Voice lines `seeds.*` and `game.seed-travelers` (its title clip is rendered with Kokoro). Deviations from the definition: the toddler band has its own off-screen line ("Blow gently together like the wind...") because the off-screen test forbids "seed" under 3; `seeds.done` ("Both seeds made it!") is said only at level 3. The ghost finger plays levels 1 and 3. Rule tests: [`logic.test.ts`](../../src/games/seed-travelers/logic.test.ts) (58 tests across the plans, the compatibility table, hints and layout). Not built: levels 5 and up (the floating case and the two-destination graph are later study rungs). Known gaps: device speech and a child's reaction are unchecked.
 
 **An arrival never holds the next seed (U7 fix batch 16, 2026-11-12).** `seeds.arrived.breeze` or `fur` starts as the seed lands and level 1's bellows and basket and level 3's next pairing open at once; `seeds.stayed.*` and the round's last arrival are still heard out. Level 1's "Tap the basket" waits for a line heard out, or is said by the guide, and is dropped once she taps the basket.
+
+**Level 4 *Change one thing* (slice 6, rung 4; [definition](../definitions/seed-travelers-change-one-thing.md)).** Logic in `logic.ts`, the two-table scene in `test-scene.ts`. One miss per unsupported claim (tapping the looking glass when the test did not change only the helper); a glow after two misses counts one hint, and at most one hint is counted per round in total, including a requested one. Departures from the definition: voice ids are `seedtest.*`, not `seeds.test.*` (cloud sessions cannot render Kokoro clips and `seeds` is a rendered prefix, so these stay on device speech); upright, the stack moves down to the middle of tall phone views.
