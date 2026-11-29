@@ -1,11 +1,15 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
-import { CLOUDFLARE_ANALYTICS_TOKEN } from './analytics.config.ts';
+import { CLOUDFLARE_ANALYTICS_TOKEN, GOATCOUNTER_CODE } from './analytics.config.ts';
 
 const env = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 /** `CF_ANALYTICS_TOKEN` in the environment overrides `analytics.config.ts` (handy for a one-off build). */
 const analyticsToken = (env.CF_ANALYTICS_TOKEN ?? CLOUDFLARE_ANALYTICS_TOKEN).trim();
+/** `GOATCOUNTER_CODE` in the environment overrides `analytics.config.ts`; letters, digits and dashes only. */
+const goatCode = (env.GOATCOUNTER_CODE ?? GOATCOUNTER_CODE).trim();
+if (goatCode && !/^[a-z0-9-]+$/i.test(goatCode))
+  throw new Error(`GoatCounter code "${goatCode}" is not a site code`);
 
 export default defineConfig(({ command }) => ({
   // `scripts/snapshot-serve.sh` serves a copy of the tree beside the real dev server; it needs its own dep cache.
@@ -23,17 +27,24 @@ export default defineConfig(({ command }) => ({
     },
   },
   plugins: [
-    // Cloudflare Web Analytics beacon (see `analytics.config.ts`): built pages only, and only once a token is set.
-    // `spa: false` because the app never changes its URL; offline the script just fails to load, which is harmless.
+    // Anonymous analytics (see `analytics.config.ts`): built main page only, and each only once its value is set.
+    // Cloudflare's `spa: false` because the app never changes its URL; offline the scripts just fail to load, which is harmless.
     {
-      name: 'cloudflare-web-analytics',
+      name: 'analytics',
       transformIndexHtml(html: string, ctx: { path: string }) {
-        if (command !== 'build' || !analyticsToken || ctx.path.includes('art-lab')) return html;
-        const config = JSON.stringify({ token: analyticsToken, spa: false });
-        return html.replace(
-          '</body>',
-          `  <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${config}'></script>\n  </body>`,
-        );
+        if (command !== 'build' || ctx.path.includes('art-lab')) return html;
+        const tags: string[] = [];
+        if (analyticsToken) {
+          const config = JSON.stringify({ token: analyticsToken, spa: false });
+          tags.push(
+            `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='${config}'></script>`,
+          );
+        }
+        if (goatCode)
+          tags.push(
+            `<script async src="https://gc.zgo.at/count.js" data-goatcounter="https://${goatCode}.goatcounter.com/count"></script>`,
+          );
+        return tags.length ? html.replace('</body>', `  ${tags.join('\n    ')}\n  </body>`) : html;
       },
     },
     VitePWA({
