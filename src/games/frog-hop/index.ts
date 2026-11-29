@@ -972,7 +972,7 @@ class FrogHop implements Game {
       return void sfx.squeak();
     }
     if (n === this.q.target) return void (this.plan.mode === 'frac-match' ? this.landFlag() : this.right());
-    this.miss(n);
+    void this.miss(n);
   }
 
   /** Over ten, your way: she chose to stop at 10. The frog counts the hops there and the sign shows the split so far. */
@@ -999,7 +999,7 @@ class FrogHop implements Game {
       return void this.bridgeTen();
     if (this.plan.mode === 'frac-match' && n === this.q.answer2) return void this.right();
     if (this.plan.mode === 'missing' && n === this.q.target) return void this.right();
-    this.miss(n);
+    void this.miss(n);
   }
 
   private async bridgeTen() {

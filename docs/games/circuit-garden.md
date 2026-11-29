@@ -19,9 +19,9 @@
 
 <!-- end generated -->
 
-**Starts as:** pre-K–school
+**Starts as:** drag a broad connector into the gap in a toy flower lantern's wire and watch the lantern light
 
-**Grows into:** drag a broad connector into the gap in a toy flower lantern's wire and watch the lantern light
+**Grows into:** a switch that turns the lantern on and off (level 2); a lantern with both gaps to fill and then check (level 3)
 
 ## Design notes
 

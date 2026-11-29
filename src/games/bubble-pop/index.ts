@@ -452,7 +452,7 @@ class BubblePop implements Game {
   private tapped(tapped: Bubble, at?: { x: number; y: number }) {
     if (tapped.popped || this.phase === 'done') return;
     if (tapped.rainbow) {
-      if (this.phase === 'finale') this.popRainbow(tapped);
+      if (this.phase === 'finale') void this.popRainbow(tapped);
       return;
     }
     const p = this.plan;

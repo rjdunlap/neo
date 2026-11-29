@@ -21,9 +21,9 @@
 
 <!-- end generated -->
 
-**Starts as:** school
+**Starts as:** pick the tool a friend's question needs (rope for how long, balance for how heavy, cup for how much), watch it measure in four little units and send the answer
 
-**Grows into:** pick the tool a friend's question needs (rope for how long, balance for how heavy, cup for how much), watch it measure in four little units and send the answer; then measure with a big and a little unit and tap who used the smaller; measure two objects in one common unit and compare; fill a kilograms-to-grams table from what the balance showed; grown-ups (level 5, [definition](../definitions/measuring-post-5.md)) tap the biggest of three things labelled in two metric units, then how much bigger it is than the smallest
+**Grows into:** measure with a big and a little unit and tap who used the smaller; measure two objects in one common unit and compare; fill a kilograms-to-grams table from what the balance showed; grown-ups (level 5, [definition](../definitions/measuring-post-5.md)) tap the biggest of three things labelled in two metric units, then how much bigger it is than the smallest
 
 ## Design notes
 

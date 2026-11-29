@@ -177,7 +177,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Food Web Workshop](docs/games/food-web-workshop.md) | school | Rainbow Meadow | 3 | watch two picture cards replay what was seen eating what (a food symbol floats into the eater's mouth), drag a food's badge onto its eater to draw an arrow from food to eater, then press Show our web |
 | [Meadow Pens](docs/games/meadow-pens.md) | school–grown-up | Rainbow Meadow | 8 | a friend asks for a pen: paint squares of grass on a meadow grid and the fence builds itself around the biggest connected group (other squares are flowers, a ring of grass round a hole is a pond), then ring the bell to check |
 | [Sprout Shuffle](docs/games/sprout-shuffle.md) | school–grown-up | Rainbow Meadow | 8 | tap or drag one copy tile from each parent plant into a possible sprout, then open every bud |
-| [Seed Travelers](docs/games/seed-travelers.md) | toddler–pre-K | Rainbow Meadow | 3 | toddler–pre-K |
+| [Seed Travelers](docs/games/seed-travelers.md) | toddler–pre-K | Rainbow Meadow | 3 | tap the bellows and a fluffy seed drifts to the tray |
 | [Pattern Train](docs/games/pattern-train.md) | preschool–school | Puzzle Peaks | 21 | AB patterns |
 | [Memory Match](docs/games/memory-match.md) | toddler–school | Puzzle Peaks | 14 | four named picture cards, shape/friend/fruit decks and free replay |
 | [Size Parade](docs/games/size-parade.md) | lap–school | Puzzle Peaks | 17 | tap the bigger or smaller friend; tap one friend to make it grow and shrink; drag friends into a line |
@@ -241,12 +241,12 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Sorting Machine](docs/games/sorting-machine.md) | school–grown-up | Tinker Lab | 5 | send pictured critters through a toy machine and watch its door, then pick the sensor a sign asks for and Check it on all four critters; at the grown-up band, build or repair a four-part festival lantern machine |
 | [Water Road](docs/games/water-road.md) | toddler–school | Tinker Lab | 5 | tap and stones lift onto a wooden frame until the keystone chimes, then pull the frame and the pet walks through, the way builders once made arches; later, set piers so water runs downhill and raise arches over a valley |
 | [Drop's Journey](docs/games/drops-journey.md) | preschool–school | Tinker Lab | 3 | tap a picture card to send a water drop between the sea, a cloud, a river, snow on the mountain top and the ground |
-| [Rain Garden](docs/games/rain-garden.md) | toddler–school | Tinker Lab | 8 | toddler–school |
+| [Rain Garden](docs/games/rain-garden.md) | toddler–school | Tinker Lab | 8 | tap a cloud over a little garden and watch the four drops soak into the ground or roll down into a pond |
 | [Forecast Detective](docs/games/forecast-detective.md) | school–grown-up | Tinker Lab | 2 | lift the flaps on a wind vane, two island postcards and a thermometer, then pick tomorrow's weather card and Check |
 | [Vine Snip](docs/games/vine-snip.md) | lap–school | Tinker Lab | 6 | tap a vine and the fruit falls or swings into a friend's mouth |
 | [Far Lights](docs/games/far-lights.md) | lap–school | Tinker Lab | 9 | lap opens on one big light, a touch anywhere floats it close (level 9); then tap a light on a night lake and watch it glow in the window |
-| [Circuit Garden](docs/games/circuit-garden.md) | pre-K–school | Tinker Lab | 3 | pre-K–school |
-| [Measuring Post](docs/games/measuring-post.md) | school–grown-up | Tinker Lab | 5 | school |
+| [Circuit Garden](docs/games/circuit-garden.md) | pre-K–school | Tinker Lab | 3 | drag a broad connector into the gap in a toy flower lantern's wire and watch the lantern light |
+| [Measuring Post](docs/games/measuring-post.md) | school–grown-up | Tinker Lab | 5 | pick the tool a friend's question needs (rope for how long, balance for how heavy, cup for how much), watch it measure in four little units and send the answer |
 | [Memory Desk](docs/games/memory-desk.md) | school–grown-up | Tinker Lab | 4 | put a pictured token on a toy desk's tray, Keep a copy in the drawer, change the tray, and Show what the drawer kept in the window |
 | [Draw a Ramp](docs/games/draw-a-ramp.md) | preschool–school | Tinker Lab | 3 | draw a rainbow ramp with a finger, tap Go, and a marble rolls down it to pop a star balloon |
 | [Wave Ribbon](docs/games/wave-ribbon.md) | school–grown-up | Tinker Lab | 4 | tap Send and a smooth pulse runs along a stretched ribbon to a little flag, while a beaded ring on a post rises and settles back in place: the wave travels, the bead only goes up and down. Replay and Step let her look closely, one quarter-second frame at a time, along a frozen time ruler. |

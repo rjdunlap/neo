@@ -207,8 +207,8 @@ class FeelingsFaces implements Game {
   }
 
   start() {
-    if (this.plan.mode === 'play') this.instruct('feel.play');
-    else if (this.plan.mode === 'poke') this.instruct('feel.poke');
+    if (this.plan.mode === 'play') void this.instruct('feel.play');
+    else if (this.plan.mode === 'poke') void this.instruct('feel.poke');
     else void this.ask();
   }
 
@@ -359,30 +359,30 @@ class FeelingsFaces implements Game {
           f.critter.visible = i === this.q;
         });
         this.friends[this.q % 4].critter.setMood(this.q % 2 === 0 ? 'sad' : 'sleepy');
-        this.instruct('feel.ask', { friend: this.friendName() });
+        void this.instruct('feel.ask', { friend: this.friendName() });
         break;
       case 'mirror':
         pet!.setMood(q.answer as Feeling);
         feelingSound(q.answer as Feeling);
         this.dealFaces(q.options as Feeling[]);
-        this.instruct('feel.mirror');
+        void this.instruct('feel.mirror');
         break;
       case 'name':
         pet!.setMood('happy');
         this.dealFaces(q.options as Feeling[]);
-        this.instruct('feel.find', { feeling: q.answer });
+        void this.instruct('feel.find', { feeling: q.answer });
         break;
       case 'help':
         this.showNeed(q.prompt as Need);
         this.dealHelpers(q.options as Helper[]);
-        this.instruct(`feel.need-${q.prompt as Need}`);
+        void this.instruct(`feel.need-${q.prompt as Need}`);
         break;
       case 'why':
         pet!.setMood('calm');
         await this.playEvent(q.prompt as FeelingEvent);
         if (this.done) return;
         this.dealFaces(q.options as Feeling[]);
-        this.instruct('feel.how');
+        void this.instruct('feel.how');
         break;
       case 'perspective': {
         const event = q.event!;
@@ -413,7 +413,7 @@ class FeelingsFaces implements Game {
           this.front.addChild(note);
         }
         this.dealFaces(q.options as Feeling[]);
-        this.instruct('feel.how-friend', { friend: q.friend === 0 ? 'Cat' : 'Bunny' });
+        void this.instruct('feel.how-friend', { friend: q.friend === 0 ? 'Cat' : 'Bunny' });
         break;
       }
       case 'clue': {
@@ -431,7 +431,7 @@ class FeelingsFaces implements Game {
           node.addChild(tile, eventPicture(option));
           this.addOption({ value: option, node });
         }
-        this.instruct('feel.what');
+        void this.instruct('feel.what');
         break;
       }
       case 'care': {
@@ -442,7 +442,7 @@ class FeelingsFaces implements Game {
         if (this.done) return;
         this.showNeed(scenario.need, event !== 'basket');
         this.dealHelpers(q.options as Helper[]);
-        this.instruct('feel.care');
+        void this.instruct('feel.care');
         break;
       }
       case 'friends':
@@ -450,7 +450,7 @@ class FeelingsFaces implements Game {
           this.friends[i].feeling = f as Feeling;
           this.friends[i].critter.setMood(f as Feeling);
         });
-        this.instruct('feel.friend', { feeling: q.answer });
+        void this.instruct('feel.friend', { feeling: q.answer });
         break;
     }
     this.holdAsk = null;
@@ -472,7 +472,7 @@ class FeelingsFaces implements Game {
     if (!this.options.length)
       for (const wish of this.question.options as Wish[])
         this.addOption({ value: wish, node: wishCard(wish) });
-    this.instruct(`feel.wish-${this.question.answer as Wish}`, { friend: this.friendName() });
+    void this.instruct(`feel.wish-${this.question.answer as Wish}`, { friend: this.friendName() });
     this.resize(this.view);
   }
 

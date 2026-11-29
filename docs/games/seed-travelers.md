@@ -20,9 +20,9 @@
 
 <!-- end generated -->
 
-**Starts as:** toddler–pre-K
+**Starts as:** tap the bellows and a fluffy seed drifts to the tray
 
-**Grows into:** tap the bellows and a fluffy seed drifts to the tray; later load a hooky seed on a furry critter, then try both seeds with either helper
+**Grows into:** load a hooky seed on a furry critter, then try both seeds with either helper
 
 ## Design notes
 
