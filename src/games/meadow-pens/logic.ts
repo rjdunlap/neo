@@ -154,17 +154,31 @@ export interface Request {
   squares: number;
   /** Level 3: the fence pieces on the counted stack, all to be used. */
   fence?: number;
+  /** Level 8: rocks no grass can cover. */
+  rocks?: readonly Cell[];
+  /** Level 8: the most grass this fence can hold around the rocks is asked for, and `squares` is that most (unsaid). */
+  most?: true;
+  /** Level 8: one pen with the most grass, which the hint glows. */
+  answer?: readonly Cell[];
 }
 
 export type Verdict =
   | { kind: 'ok' }
   | { kind: 'empty' }
   | { kind: 'squares'; have: number; want: number }
-  | { kind: 'fence'; have: number; want: number };
+  | { kind: 'fence'; have: number; want: number }
+  /** Level 8: the whole stack is used, but a pen with more grass can use it too. */
+  | { kind: 'more'; have: number; want: number };
 
 /** The first failing reason, or ok. Flowers never matter: only the pen is checked. */
 export function check(pen: ReadonlySet<Cell>, request: Request): Verdict {
   if (!pen.size) return { kind: 'empty' };
+  if (request.most) {
+    const have = fenceCount(pen);
+    if (have !== request.fence) return { kind: 'fence', have, want: request.fence! };
+    if (pen.size < request.squares) return { kind: 'more', have: pen.size, want: request.squares };
+    return { kind: 'ok' };
+  }
   if (pen.size !== request.squares) return { kind: 'squares', have: pen.size, want: request.squares };
   if (request.fence !== undefined) {
     const have = fenceCount(pen);
@@ -215,6 +229,7 @@ function nonCut(cells: Cell[]): Cell {
  * fence count: the best-overlap set among every connected set of that size with that fence (first in order on a tie).
  */
 export function targetFor(pen: ReadonlySet<Cell>, request: Request): Set<Cell> {
+  if (request.answer) return new Set(request.answer);
   if (request.fence !== undefined) {
     let best = 0;
     let bestOverlap = -1;
@@ -298,7 +313,7 @@ export function drawnRows(f: Field, tall: boolean): Cell[][] {
 // ----- plans and rounds -----
 
 export interface Plan {
-  level: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  level: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
   name: string;
   count: number;
 }
@@ -327,11 +342,65 @@ export const PLANS: readonly Plan[] = [
     count: 5,
   },
   { level: 7, name: 'Fill the loft: find the bales in a hay loft from one tray and the layers', count: 5 },
+  {
+    level: 8,
+    name: 'Most grass for the fence: around the rocks, the biggest pen whose fence uses the whole stack',
+    count: 3,
+  },
 ];
 
 export const LEVELS: BandLevels = {
   school: { min: 1, max: 7 },
+  grownup: { min: 8, max: 8 },
 };
+
+/**
+ * Level 8's meadows: a stack of 12, 14 or 16 pieces and two or three rocks, so the rock-free best (3 × 3, 3 × 4,
+ * 4 × 4) does not fit. `best` is the most grass any connected pen around the rocks holds with exactly that fence, and
+ * `answer` one such pen; at most three pens tie. Found by a seeded search over every connected set (seed 4242) and
+ * checked in `logic.test.ts`. A seed mirrors each meadow left to right and top to bottom.
+ */
+export interface MostMeadow {
+  fence: number;
+  rocks: readonly Cell[];
+  best: number;
+  answer: readonly Cell[];
+}
+export const MOST_MEADOWS: readonly MostMeadow[] = [
+  { fence: 12, rocks: [7, 16, 20], best: 8, answer: [2, 3, 4, 5, 8, 9, 10, 11] },
+  { fence: 12, rocks: [2, 11, 14], best: 8, answer: [0, 1, 6, 7, 12, 13, 18, 19] },
+  { fence: 12, rocks: [10, 14], best: 8, answer: [0, 1, 2, 3, 6, 7, 8, 9] },
+  { fence: 14, rocks: [2, 3, 21], best: 11, answer: [0, 1, 6, 7, 8, 12, 13, 14, 18, 19, 20] },
+  { fence: 14, rocks: [7, 13, 15], best: 10, answer: [2, 3, 4, 5, 8, 9, 10, 11, 16, 17] },
+  { fence: 14, rocks: [8, 9, 13], best: 10, answer: [4, 5, 10, 11, 15, 16, 17, 21, 22, 23] },
+  { fence: 14, rocks: [6, 7, 15], best: 10, answer: [2, 3, 4, 5, 8, 9, 10, 11, 16, 17] },
+  { fence: 16, rocks: [18, 20], best: 15, answer: [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16] },
+  { fence: 16, rocks: [2, 20], best: 14, answer: [3, 4, 5, 8, 9, 10, 11, 14, 15, 16, 17, 21, 22, 23] },
+  { fence: 16, rocks: [4, 15, 19], best: 12, answer: [0, 1, 2, 3, 6, 7, 8, 9, 10, 12, 13, 14] },
+  { fence: 16, rocks: [2, 17, 18], best: 14, answer: [3, 4, 7, 8, 9, 10, 13, 14, 15, 16, 19, 20, 21, 22] },
+];
+
+/** A meadow mirrored left to right (`flipX`) and top to bottom (`flipY`): the counts never change. */
+export function mirrored(m: MostMeadow, flipX: boolean, flipY: boolean): MostMeadow {
+  const to = (c: Cell) => cellOf(flipX ? COLS - 1 - xOf(c) : xOf(c), flipY ? ROWS - 1 - yOf(c) : yOf(c));
+  const sort = (cs: readonly Cell[]) => cs.map(to).sort((a, b) => a - b);
+  return { ...m, rocks: sort(m.rocks), answer: sort(m.answer) };
+}
+
+/** Level 8's round: a meadow for each stack, 12, then 14, then 16, each mirrored by the seed. */
+export function mostTasks(rng: Rng, count = 3): PenTask[] {
+  return [12, 14, 16].slice(0, count).map((fence) => {
+    const m = mirrored(
+      rng.pick(MOST_MEADOWS.filter((x) => x.fence === fence)),
+      rng.chance(0.5),
+      rng.chance(0.5),
+    );
+    return {
+      kind: 'pen',
+      request: { squares: m.best, fence, rocks: m.rocks, most: true, answer: m.answer },
+    };
+  });
+}
 
 export const planFor = (level: number): Plan =>
   PLANS[Math.min(PLANS.length, Math.max(1, Math.round(level))) - 1];
@@ -352,6 +421,7 @@ export const cardsFor = (f: Field, rng: Rng) => rng.shuffle([f.right, f.fence, f
 
 /** A round's pens or fields: the first authored (4 squares; the 2 by 3 field; ten fence pieces), the rest seeded. */
 export function makeTasks(plan: Plan, rng: Rng, count = plan.count): Task[] {
+  if (plan.level === 8) return mostTasks(rng, count);
   if (plan.level >= 4) throw new Error('Fixed fields use fixedTasks');
   if (plan.level === 2) {
     const rest = rng.shuffle(FIELDS.slice(1));
@@ -589,7 +659,7 @@ export function meadowLayout(view: View, level: number): MeadowLayout | null {
   const gh = rows * PITCH - GAP;
   const cardsRow = (x: number, y: number) =>
     [0, 1, 2].map((i) => ({ x: x + i * (CARD + CARD_GAP), y, w: CARD, h: CARD }));
-  const hasCards = level === 2 || level >= 4;
+  const hasCards = level === 2 || (level >= 4 && level < 8);
   let out: MeadowLayout;
   if (view.upright) {
     const rowY = h - 160;

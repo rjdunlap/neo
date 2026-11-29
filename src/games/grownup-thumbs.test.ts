@@ -123,6 +123,7 @@ import {
   conservatoryLayout,
 } from './sprout-shuffle/layout';
 import { conservatorySetupFor } from './sprout-shuffle/logic';
+import { CELL as meadowCell, meadowLayout, targets as meadowTargets } from './meadow-pens/logic';
 import {
   layoutFor as fruitLayout,
   planFor as fruitPlan,
@@ -159,6 +160,11 @@ const side = (r: { w: number; h: number }) => Math.min(r.w, r.h);
 const grown = (levels: Parameters<typeof levelsInOrder>[0]) => levelsInOrder(levels);
 
 const MEASURE: Record<string, () => Size[]> = {
+  'meadow-pens': () => {
+    // Level 8: a meadow square, the bubble, the friend and the bell.
+    const l = meadowLayout(v, 8)!;
+    return [['square', meadowCell], ...meadowTargets(l).map((r): Size => ['target', side(r)])] as Size[];
+  },
   'fruit-sums': () => {
     // Levels 7–8: the fruit, the boxes and the check, the sign leaves, and level 8's regrow button.
     return [7, 8].flatMap((level) => {
@@ -624,6 +630,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   campsite: { px: 47.2, what: 'big camp square' },
   'drift-cards': { px: 55.9, what: 'drift target' },
   'fruit-sums': { px: 55.9, what: 'fruit' },
+  'meadow-pens': { px: 50.8, what: 'square' },
   'sprout-shuffle': { px: 65, what: 'close' },
   'forecast-detective': { px: 55.9, what: 'rule' },
   'lost-layers': { px: 50.8, what: 'button' },

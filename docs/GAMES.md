@@ -426,7 +426,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Meadow Pens
 
-*school* · [Meadow Pens](games/meadow-pens.md)
+*school–grown-up* · [Meadow Pens](games/meadow-pens.md)
 
 ### Sprout Shuffle
 

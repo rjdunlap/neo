@@ -69,4 +69,12 @@ export const VOICE = {
   'meadow.in': ['Thank you! What a lovely pen!', 'A lovely pen! Thank you!'],
   'meadow.field-in': ['The whole field is grass! Thank you!'],
   'meadow.all': ['Everyone has a pen!'],
+  'meadow8.instruct': [
+    'Use every fence piece on the stack, and fit in as much grass as you can. Grass cannot grow on the rocks. Then ring the bell.',
+  ],
+  'meadow8.ask': ['The most grass you can, with all {n} fence pieces!'],
+  'meadow8.rock': ['That is a rock. Grass cannot grow there.'],
+  'meadow8.more': [
+    'Every piece is used, and the pen holds {have} squares. Another pen with the same fence holds more grass.',
+  ],
 } satisfies Record<string, string[]>;

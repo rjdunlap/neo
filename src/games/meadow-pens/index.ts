@@ -26,9 +26,11 @@ import {
   flowerCell,
   loosePiece,
   meadowCell,
+  mostPicture,
   penArt,
   pondCell,
   requestPicture,
+  rockCell,
   turfCell,
 } from './art';
 import {
@@ -184,6 +186,11 @@ class MeadowPens implements Game {
     return (this.task as PenTask).request;
   }
 
+  /** Level 8's rocks on this meadow: never painted, and drawn as stones. */
+  private get rocks(): ReadonlySet<Cell> {
+    return new Set(this.task?.kind === 'pen' ? (this.request.rocks ?? []) : []);
+  }
+
   private get field() {
     return (this.task as FieldTask).field;
   }
@@ -253,7 +260,8 @@ class MeadowPens implements Game {
     if (!this.alive) return;
     if (!this.told) {
       this.told = true;
-      await this.ctx.instruct(`meadow.instruct.${this.plan.level}` as 'meadow.instruct.1');
+      if (this.plan.level === 8) await this.ctx.instruct('meadow8.instruct');
+      else await this.ctx.instruct(`meadow.instruct.${this.plan.level}` as 'meadow.instruct.1');
       if (!this.alive) return;
     }
     if (this.task.kind === 'field') {
@@ -293,6 +301,7 @@ class MeadowPens implements Game {
     // Each friend's request is the line the guide repeats and the caption keeps until the next friend asks.
     if (this.task.kind === 'field') return this.ctx.instruct('meadow.field-ask');
     const r = this.request;
+    if (r.most) return this.ctx.instruct('meadow8.ask', { n: r.fence! });
     return r.fence === undefined
       ? this.ctx.instruct('meadow.ask', { n: r.squares })
       : this.ctx.instruct('meadow.ask3', { n: r.fence });
@@ -312,7 +321,11 @@ class MeadowPens implements Game {
     const c = new Container();
     c.addChild(bubbleFrame(l.w, l.h));
     c.addChild(
-      this.task.kind === 'field' ? fieldPicture() : requestPicture(this.request.squares, this.request.fence),
+      this.task.kind === 'field'
+        ? fieldPicture()
+        : this.request.most
+          ? mostPicture(this.request.fence!)
+          : requestPicture(this.request.squares, this.request.fence),
     );
     c.eventMode = 'none';
     this.bubbleArt = c;
@@ -399,6 +412,14 @@ class MeadowPens implements Game {
 
   /** Paint or lift one cell, as the stroke began. */
   private apply(cell: Cell) {
+    if (this.rocks.has(cell)) {
+      if (this.stroke === 'paint' && this.clock - this.lastFlowerLine > 3) {
+        this.lastFlowerLine = this.clock;
+        sfx.pop(2);
+        void this.ctx.say('meadow8.rock');
+      }
+      return;
+    }
     const on = this.painted.includes(cell);
     if (this.stroke === 'paint' && !on) {
       this.painted.push(cell);
@@ -449,7 +470,8 @@ class MeadowPens implements Game {
     const ponds = new Set(field ? [] : holes(pen));
     for (let c = 0; c < CELLS; c++) {
       const r = cellRect(l, c);
-      if (pen.has(c)) turfCell(g, r, c);
+      if (this.rocks.has(c)) rockCell(g, r);
+      else if (pen.has(c)) turfCell(g, r, c);
       else if (flowers.has(c)) flowerCell(g, r, c);
       else if (ponds.has(c)) pondCell(g, r);
       else meadowCell(g, r);
@@ -548,6 +570,8 @@ class MeadowPens implements Game {
         have: verdict.have,
         k,
       });
+    } else if (verdict.kind === 'more') {
+      await this.ctx.say('meadow8.more', { have: verdict.have });
     }
     if (!this.alive) return;
     if (result === 'glow') {
@@ -863,7 +887,7 @@ export const meadowPens: GameModule = {
   region: 'rainbow-meadow',
   challenge: 'numbers',
   skills: ['area', 'perimeter', 'arrays', 'spatial-reasoning'],
-  bands: ['school'],
+  bands: ['school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
   music: STYLES.stickers,
@@ -877,6 +901,7 @@ export const meadowPens: GameModule = {
   sticker,
   create: (ctx) => {
     const first = !store.stats('meadow-pens').history.some((r) => r.level === ctx.level);
+    if (ctx.level >= 8) return new MeadowPens(ctx);
     if (ctx.level >= 6) return new FactorMeadow(ctx, first);
     return ctx.level >= 4 ? new FixedMeadow(ctx, first) : new MeadowPens(ctx);
   },
