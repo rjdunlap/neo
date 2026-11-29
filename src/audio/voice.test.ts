@@ -154,4 +154,78 @@ describe('voice.sayIn', () => {
       expect(audio.duck).toHaveBeenLastCalledWith(false);
     });
   });
+
+  describe('waking a suspended AudioContext before clip playback (G1)', () => {
+    it('plays the rendered clip when a suspended context resumes in time', async () => {
+      const { voice } = await import('./voice');
+      const { audio } = await import('./engine');
+      let resolveResume!: () => void;
+      const ctx = {
+        state: 'suspended',
+        resume: vi.fn(
+          () =>
+            new Promise<void>((r) => {
+              resolveResume = () => {
+                ctx.state = 'running';
+                r();
+              };
+            }),
+        ),
+      };
+      (audio as { ctx: unknown }).ctx = ctx;
+      void voice.say('nav.home');
+      expect(ctx.resume).toHaveBeenCalledTimes(1);
+      expect(fetch).not.toHaveBeenCalled();
+      expect(synth.speak).not.toHaveBeenCalled();
+
+      resolveResume();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(synth.speak).not.toHaveBeenCalled();
+      voice.stop();
+    });
+
+    it('falls back to device speech if resume stalls past the timeout', async () => {
+      const { voice } = await import('./voice');
+      const { audio } = await import('./engine');
+      const ctx = {
+        state: 'suspended',
+        resume: vi.fn(() => new Promise<void>(() => {})),
+      };
+      (audio as { ctx: unknown }).ctx = ctx;
+      const said = voice.say('nav.home');
+      await vi.advanceTimersByTimeAsync(260);
+      await said;
+      expect(fetch).not.toHaveBeenCalled();
+      expect(synth.speak).toHaveBeenCalledTimes(1);
+    });
+
+    it('stop() cancels a pending resume so neither clip nor device speech starts later', async () => {
+      const { voice } = await import('./voice');
+      const { audio } = await import('./engine');
+      let resolveResume!: () => void;
+      const ctx = {
+        state: 'suspended',
+        resume: vi.fn(
+          () =>
+            new Promise<void>((r) => {
+              resolveResume = () => {
+                ctx.state = 'running';
+                r();
+              };
+            }),
+        ),
+      };
+      (audio as { ctx: unknown }).ctx = ctx;
+      let done = false;
+      void voice.say('nav.home').then(() => (done = true));
+      voice.stop();
+      await vi.advanceTimersByTimeAsync(0);
+      expect(done).toBe(true);
+      resolveResume();
+      await vi.advanceTimersByTimeAsync(300);
+      expect(fetch).not.toHaveBeenCalled();
+      expect(synth.speak).not.toHaveBeenCalled();
+    });
+  });
 });
