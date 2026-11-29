@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/market-stall; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `market-stall` · **Land:** Cozy Village · **Ages:** preschool–school · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `market-stall` · **Land:** Cozy Village · **Ages:** preschool–grown-up · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** counting, money, adding, counting-on
 
@@ -11,6 +11,7 @@
 | preschool | 1, 2, 14 |
 | pre-K | 2, 14, 15, 3, 4 |
 | school | 3, 4, 5, 6, 7, 8, 16, 9, 10, 11, 13, 12 |
+| grown-up | 17 |
 
 | Level | Plays like |
 | --- | --- |
@@ -30,12 +31,13 @@
 | 14 | Which coin? Give the shopkeeper the one, two or five-shell coin asked for |
 | 15 | Which costs more? Tap the one of two things whose tag says the bigger number |
 | 16 | Is it enough? Count what the customer paid, then sell or ask for more |
+| 17 | Odd coins: pay with ones, threes and fours and look for the fewest coins |
 
 <!-- end generated -->
 
 **Starts as:** count out shell coins at fruit, flower, balloon or bakery stalls
 
-**Grows into:** naming the one, two and five-shell coins (level 14, between levels 2 and 3), telling which of two prices costs more (level 15, between levels 14 and 3), ones and twos, fives, adding two prices, paying two different ways, giving change from 10 by counting up, paying with the fewest shells, telling how much is in a purse (level 8), judging whether a customer's payment is enough to sell, or asking for more (level 16, after level 8), paying 11 to 20 with a ten-shell coin (level 9), adding two prices past ten (level 10), making change from 20, deciding what a purse can buy and trading small coins for larger ones without changing their total
+**Grows into:** naming the one, two and five-shell coins (level 14, between levels 2 and 3), telling which of two prices costs more (level 15, between levels 14 and 3), ones and twos, fives, adding two prices, paying two different ways, giving change from 10 by counting up, paying with the fewest shells, telling how much is in a purse (level 8), judging whether a customer's payment is enough to sell, or asking for more (level 16, after level 8), paying 11 to 20 with a ten-shell coin (level 9), adding two prices past ten (level 10), making change from 20, deciding what a purse can buy and trading small coins for larger ones without changing their total, and comparing exact payments with 1-, 3- and 4-shell coins in grown-up play
 
 ## Design notes
 
@@ -68,3 +70,5 @@ Level 6 counts up the change: each change coin says its value, then the shopkeep
 **Level 16, Is it enough? (2026-11-28, [definition](../definitions/market-stall-sell-and-bakery.md#level-is-it-enough-a-round-step-by-step)).** A `sell` plan (`SELL_LEVEL`), school only, placed after level 8 by `order` [3, 4, 5, 6, 7, 8, 16, 9, 10, 11, 13, 12]; the saved entry levels 14 and 15 still land a school player on level 3. She keeps the stall and the keeper speaks as the customer: `makeSellOrders` deals four orders, two exact and two 1 to 5 shells short in a seeded shuffle, prices 4 to 12 never twice running, each payment two to six coins with one worth more than 1 (so counting coins as ones always undercounts). The payment lies on the mat with no total; a coin tap says its worth. One good with its tag is a tap target (sell), and a 140-unit More, please button (an open purse with a plus) stands where the purse would. `sellJudge` decides: selling an enough payment drops the coins in the till, asking on a short one has the customer add the fewest coins one at a time, counting on aloud to the price, and then asks again; selling short and asking when it is enough are the misses, and the second miss of an order counts the coins aloud biggest first, shows their total on the slate and lights the right choice (one hint per order). The bot asks for more exactly when the payment is short, waits for the count-on, then sells. `coinToName` now asks whether any lower-numbered level uses a coin, not only the one before, so its rule (only a coin no earlier level used is named) stays true after a level with no coins such as 15; the sell level itself lays its coins without naming them. `upright.test.ts` checks the good, the mat and More, please at every upright view.
 
 **The pet's lessons (2026-11-28, [definition](../definitions/pet-lessons.md)).** Level 2 (twos; preschool and pre-K, guided) and level 3 (fives; pre-K guided, school explain) open with the pet paying on the real stall with one good and its tag (`MONEY_LESSONS` in `logic.ts`, tested). The pet puts the biggest coin down first and says its value, then counts on shell by shell ("two… three, four"; "five… six, seven"), and the coins slide to the shopkeeper. Guided: she then pays the second price (5 or 8) herself, the total said with each coin. Explain (school, level 3): the pet thinks aloud first (start with the biggest coin that fits, count on from it, not from one) and `5 + 2 = 7` is written above the counter; on 8 it puts down the five and the two and she adds the coin that makes 8 (`5 + 2 + 1 = 8`). In her step a coin that would be too much hops in the purse and the one that fits glows ("That is too much. Try a smaller coin."), as do five quiet seconds; never a miss or a hint. No new see-why: the level's wrong payments already name their reason and the two-miss hint says the biggest-coin strategy. The `shoplesson.*` lines use device speech until rendered.
+
+**Level 17, Odd coins (2026-11-28).** The grown-up ladder opens with three orders using fictional 1-, 3- and 4-shell coins. The first price is 6, then 10 and 14 appear in seeded order. Two threes pay 6 with fewer coins than a four and two ones. Every exact payment buys. When a shorter payment exists, the shopkeeper says it without charging a miss or a hint. Two wrong totals show and name the fewest coins, with one hint per order. The guide rings the bell on any exact total. With a partial payment it takes back a coin outside the minimum set before adding a missing coin. The shared `fewest` finds a minimum exact payment with dynamic programming, keeping the largest-first ordering when minimum payments tie.

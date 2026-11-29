@@ -13,8 +13,8 @@ const sideways = captionPlace(computeView(625, 390, NO_INSETS), true).game;
 const tablet = captionPlace(computeView(1024, 768, NO_INSETS), true).game;
 const views = { ...UPRIGHT_VIEWS, shortPhone, sideways, tablet };
 
-const targets = (v: (typeof views)[keyof typeof views]): Target[] => {
-  const l = layout(v);
+const targets = (v: (typeof views)[keyof typeof views], candidates = 3, voters = 9): Target[] => {
+  const l = layout(v, candidates, voters);
   return [
     ...l.slots.map((s, i) => ({ what: `card ${i}`, x: s.x, y: s.y, w: l.card.w, h: l.card.h })),
     ...l.piles.map((p, i) => ({ what: `pile ${i}`, x: p.x, y: p.y, w: l.tray.w, h: l.tray.h })),
@@ -27,6 +27,9 @@ const targets = (v: (typeof views)[keyof typeof views]): Target[] => {
 describe.each(Object.entries(views))('Count the Ballots on %s', (_name, v) => {
   it('lays out nine cards, three piles, Help, Undo and Restart: at least 100 units, apart, in view, clear of Home and the guide', () => {
     expect(uprightProblems(v, targets(v), 100), `${Math.round(v.w)} x ${Math.round(v.h)}`).toEqual([]);
+  });
+  it('lays out level 3 (grown-up): twelve cards and four piles, at least 64 units, apart, in view, clear of Home and the guide', () => {
+    expect(uprightProblems(v, targets(v, 4, 12), 64), `${Math.round(v.w)} x ${Math.round(v.h)}`).toEqual([]);
   });
 });
 

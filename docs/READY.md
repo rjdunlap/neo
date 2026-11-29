@@ -70,6 +70,8 @@ Refilled 2026-11-28 from the dives' slice lists, each checked against the game's
 
 - **`clock-tower`, preschool 1–1** (younger-band opening tier): after level 11's pull request merges; copy a visible model with one hand (decided 2026-10-23), band and inventory counts, a scoped card, registry and lands rules. [Dive slice 8](deep-dives/clock-tower.md#build-slices-in-order).
 
+- **Define Market Stall G2, *The shelf you cannot pay*** (docs only): a shelf of prices to check with only 3- and 5-shell coins, with a bounded first round, a visible explanation for an unpayable price, an upright target layout and a supported finish. [Dive slice 11](deep-dives/market-stall.md#build-slices-in-order).
+
 
 
 
