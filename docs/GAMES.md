@@ -270,7 +270,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Paint Mixer
 
-*school* · [Paint Mixer](games/paint-mixer.md)
+*school–grown-up* · [Paint Mixer](games/paint-mixer.md)
 
 ### Spinner Fair
 

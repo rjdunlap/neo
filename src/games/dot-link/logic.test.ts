@@ -352,7 +352,7 @@ describe('Dot Link', () => {
         expect(new Set(move!.map((c) => `${c.r},${c.c}`)).size).toBe(move!.length);
         expect(
           patternCounts(
-            move!.map((c) => grid[c.r][c.c]),
+            move!.map((c) => grid[c.r][c.c]!),
             sign,
           ),
         ).toBe(true);

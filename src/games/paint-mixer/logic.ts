@@ -5,8 +5,9 @@ import { channels, oklabDistance as distance, toLinear, toSrgb } from '../../art
  * drop rows inside the bucket are the proof (every row a copy of the sample's row, with its gaps and loose drops).
  * Levels 1–2 copy and double the row; level 3 fills to a line with a stray pot and the ratio table; level 4 takes any amount,
  * then the same colour at a different amount; level 5 keeps three pots in step to the line; level 6 picks the lidded jars whose
- * labels match the sample (`jars.ts`).
- * Definitions: docs/definitions/paint-mixer.md (levels 1–4), docs/definitions/paint-mixer-5-6.md (levels 5–6).
+ * labels match the sample (`jars.ts`); level 9 (grown-ups) rescues a bucket someone mixed wrong, adding the fewest drops.
+ * Definitions: docs/definitions/paint-mixer.md (levels 1–4), docs/definitions/paint-mixer-5-6.md (levels 5–6),
+ * docs/definitions/paint-mixer-9.md (level 9; 7–8 stay the study's school top).
  */
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
@@ -62,9 +63,11 @@ export interface Sample {
   strayAt?: number;
   /** Level 5: the line's depth in batches, drawn 2 or 3. */
   batches?: number;
+  /** Level 9: the drops already in the bucket, in `pots` order; they can't come out. */
+  start?: readonly number[];
 }
 export type Counts = Record<Pot, number>;
-export type Kind = 'copy' | 'double' | 'line' | 'any' | 'jars';
+export type Kind = 'copy' | 'double' | 'line' | 'any' | 'jars' | 'rescue';
 
 export interface Plan {
   level: number;
@@ -158,9 +161,23 @@ const PLANS: readonly Plan[] = [
     buckets: 2,
     moreSameWay: false,
   },
+  // Grown-ups: a bucket arrives poured wrong; add the fewest drops (nothing comes out) to reach the sample's colour.
+  {
+    level: 9,
+    kind: 'rescue',
+    name: 'Rescue the bucket: the fewest drops to fix a wrong mix',
+    pool: [...WIDE_POOL, [2, 5], [5, 2], [3, 4], [4, 3], [3, 5], [5, 3]],
+    batches: 0,
+    buckets: 3,
+    moreSameWay: false,
+  },
 ];
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 6 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 6 }, grownup: { min: 9, max: 9 } };
+/** Level 9's bucket holds more: its matches run to 24 drops. */
+export const RESCUE_CAP = 24;
+/** The bucket's cap for a plan. */
+export const capFor = (plan: Plan) => (plan.kind === 'rescue' ? RESCUE_CAP : CAP);
 
 export function planFor(level: number): Plan {
   return PLANS.find((p) => p.level === level) ?? PLANS[0];
@@ -177,6 +194,7 @@ export const maxMultiple = (s: Sample) => Math.floor(CAP / total(s));
  * for total 5 (9, 12 or 10 drops); level 4 has no line (Infinity: any whole multiple matches).
  */
 export function batchesFor(plan: Plan, s: Sample): number {
+  if (plan.kind === 'rescue') return fewestMultiple(s);
   if (plan.kind === 'line') return s.batches ?? (total(s) >= 5 ? 2 : 3);
   if (plan.kind === 'any') return Infinity;
   return plan.batches;
@@ -231,6 +249,18 @@ export function makeSample(level: number, rng: Rng, avoid?: Sample): Sample {
   const pairs = PAIRS.filter((p) => !avoid || !samePots(p.pair, avoid.pots));
   const { pair } = pairs[rng.int(0, pairs.length - 1)];
   const counts = plan.pool[rng.int(0, plan.pool.length - 1)];
+  if (plan.kind === 'rescue') {
+    const starts = rescueStarts(counts);
+    const start = starts[rng.int(0, starts.length - 1)];
+    const unused = POTS.filter((p) => p !== pair[0] && p !== pair[1]);
+    return {
+      pots: pair,
+      counts: [counts[0], counts[1]],
+      start,
+      stray: unused[rng.int(0, unused.length - 1)],
+      strayAt: rng.int(0, 2),
+    };
+  }
   if (plan.level < 3) return { pots: pair, counts: [counts[0], counts[1]] };
   // Levels 3–4: one of the two pots the pair doesn't use stands beside it (cosmetic draws after the counts, so 1–2 are unchanged).
   const unused = POTS.filter((p) => p !== pair[0] && p !== pair[1]);
@@ -255,6 +285,46 @@ export function makeRound(level: number, rng: Rng, recipe?: ShelfColour): Sample
   for (let i = out.length; i < plan.buckets; i++) out.push(makeSample(level, rng, out[i - 1]));
   return out;
 }
+
+// ---- level 9: rescue the bucket ----
+
+/** The fewest whole copies of the sample that hold every drop already in the bucket: max over pots of ⌈start ÷ share⌉. */
+export function fewestMultiple(s: Sample): number {
+  const start = s.start ?? s.counts.map(() => 0);
+  return Math.max(1, ...s.counts.map((c, i) => Math.ceil(start[i] / c)));
+}
+
+/**
+ * Level 9's fair wrong buckets for a two-pot ratio: the fix is k copies (k ≥ 2, k copies within the cap), the poured drops are
+ * not already a match, at least a whole copy is poured, the fix adds 2 to `RESCUE_ADDS` drops, and some pot is short by more than one
+ * copy's share (so finishing a started row is never the answer). Listed in a fixed order, so a seed picks the same one.
+ */
+export const RESCUE_ADDS = 10;
+export function rescueStarts(counts: readonly number[]): number[][] {
+  const [a, b] = counts,
+    n = a + b;
+  const out: number[][] = [];
+  for (let k = 2; k * n <= RESCUE_CAP; k++)
+    for (let x = 1; x <= k * a; x++)
+      for (let y = 1; y <= k * b; y++) {
+        if (Math.max(Math.ceil(x / a), Math.ceil(y / b)) !== k) continue;
+        if (x + y < n || k * n - (x + y) < 2 || k * n - (x + y) > RESCUE_ADDS) continue;
+        if (x * b === y * a) continue;
+        if (x >= (k - 1) * a && y >= (k - 1) * b) continue;
+        out.push([x, y]);
+      }
+  return out;
+}
+
+/** The bucket's whole contents: what was poured before, plus her drops. */
+export function rescueCounts(s: Sample, drops: readonly Pot[]): Counts {
+  const c = countsOf(drops);
+  s.pots.forEach((pot, i) => (c[pot] += s.start?.[i] ?? 0));
+  return c;
+}
+
+/** The drops the fix adds, per pot in the sample's order. */
+export const rescueAdds = (s: Sample) => s.counts.map((c, i) => fewestMultiple(s) * c - (s.start?.[i] ?? 0));
 
 export const isShelfColour = (c: unknown): c is ShelfColour => RECIPES.some((r) => r.name === c);
 
@@ -423,6 +493,7 @@ export function ratioTable(plan: Plan, s: Sample, counts: Counts): Table {
 
 export type Verdict =
   | { kind: 'match' }
+  | { kind: 'fewer' }
   | { kind: 'moreSameWay' }
   | { kind: 'sameWay' }
   | { kind: 'wrong'; pot: Pot; direction: 'too-many' | 'short' | 'stray' };
@@ -457,7 +528,11 @@ export function nearestMultiple(s: Sample, counts: Counts, done: number | null =
 /** The one commit. Only a `wrong` verdict counts a miss. `done` is level 4's first way (its multiple), null before it. */
 export function check(plan: Plan, s: Sample, counts: Counts, done: number | null = null): Verdict {
   const k = multipleOf(s, counts);
-  if (plan.kind === 'any') {
+  if (plan.kind === 'rescue') {
+    // `counts` is the whole bucket (rescueCounts). A bigger whole multiple is the colour, but it wastes paint: a miss.
+    if (k !== null && k === fewestMultiple(s)) return { kind: 'match' };
+    if (k !== null && k > fewestMultiple(s)) return { kind: 'fewer' };
+  } else if (plan.kind === 'any') {
     if (k !== null) return k === done ? { kind: 'sameWay' } : { kind: 'match' };
   } else {
     const n = batchesFor(plan, s);
@@ -512,6 +587,7 @@ export function limitFor(plan: Plan, s: Sample, counts: Counts, done: number | n
  * otherwise the pot of the first missing place. Following it from any state reaches `match` (a test walks every state).
  */
 export function glowFor(plan: Plan, s: Sample, drops: readonly Pot[], done: number | null = null): Glow {
+  if (plan.kind === 'rescue') return rescueGlow(plan, s, drops);
   const counts = countsOf(drops);
   if (check(plan, s, counts, done).kind === 'match') return { at: 'check' };
   const limit = limitFor(plan, s, counts, done);
@@ -520,6 +596,16 @@ export function glowFor(plan: Plan, s: Sample, drops: readonly Pot[], done: numb
   for (const row of r.rows) for (const place of row) if (!place.filled) return { at: 'pot', pot: place.pot };
   // Every drawn row is full but the bucket is short of its size: the next row starts with the first pot.
   return { at: 'pot', pot: s.pots[0] };
+}
+
+/** Level 9: Check at the match; Undo while any pot is past the fix (only her drops can be); else the first pot still short. */
+function rescueGlow(plan: Plan, s: Sample, drops: readonly Pot[]): Glow {
+  const counts = rescueCounts(s, drops);
+  if (check(plan, s, counts).kind === 'match') return { at: 'check' };
+  const k = fewestMultiple(s);
+  const want = (pot: Pot) => (uses(s, pot) ? k * s.counts[s.pots.indexOf(pot)] : 0);
+  if (POTS.some((pot) => counts[pot] > want(pot))) return { at: 'undo' };
+  return { at: 'pot', pot: s.pots.find((pot) => counts[pot] < want(pot))! };
 }
 
 /** Apply one glow step to the drops (what a finger following the glow does). */
@@ -531,7 +617,7 @@ export function follow(glow: Glow, drops: readonly Pot[]): Pot[] {
 }
 
 /** The most glow steps from any bucket to a match: every drop out one Undo at a time, a full bucket poured back, then Check. */
-export const SOLVE_STEPS = 2 * CAP + 1;
+export const SOLVE_STEPS = 2 * RESCUE_CAP + 1;
 
 /** The taps from this state to a match, following the glow: the ghost pour's list (at most `SOLVE_STEPS`). */
 export function solveFrom(plan: Plan, s: Sample, drops: readonly Pot[], done: number | null = null): Glow[] {
