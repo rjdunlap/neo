@@ -55,7 +55,7 @@ export const HOW_TO: GameHowTo = {
     {
       from: 18,
       to: 18,
-      text: "A word that is hers, a capital then little letters: her friend's name or a word from Words that matter on the grown-ups' page. With none, her own name.",
+      text: "Her friend's name or a word from Words that matter (grown-ups' page): a capital, then little letters.",
     },
   ],
   finish: [
@@ -93,7 +93,7 @@ export const HOW_TO: GameHowTo = {
     {
       from: 18,
       to: 18,
-      text: "The round ends when the word is traced and a sign shows it. The words are her friend's name and the ones typed under Words that matter on the grown-ups' page.",
+      text: 'The round ends when the word is traced and a sign shows it.',
     },
   ],
   note: [
