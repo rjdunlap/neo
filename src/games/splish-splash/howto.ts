@@ -27,6 +27,11 @@ export const HOW_TO: GameHowTo = {
     },
     { from: 7, to: 7, text: 'Rub a finger over each of the two body parts the pet names.' },
     { from: 8, to: 8, text: 'Wash the two body parts in the order the pet says: first one, then the other.' },
+    {
+      from: 12,
+      to: 12,
+      text: "A card along the top shows three numbered pictures of the pet, each with a ring on a body part: wash the parts in the card's order, 1, 2, 3.",
+    },
   ],
   finish: [
     {
@@ -40,7 +45,7 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 10,
-      to: 11,
+      to: 12,
       text: 'The round ends when everything asked for is clean: the shower pops the foam and the pet shakes dry.',
     },
     {
@@ -64,6 +69,11 @@ export const HOW_TO: GameHowTo = {
       to: 11,
       text: 'Washing the wrong part makes the pet giggle and say what that part is for, then repeat the clue. The duck repeats the clue.',
     },
+    {
+      from: 12,
+      to: 12,
+      text: 'Washing a part further along the card first is a mistake the pet names ("First my ears!"); each picture ticks when its part is clean. A tap on the card or the duck repeats the request.',
+    },
     { from: 9, to: 9, text: 'The pet names each part at its first pat and again when it is clean.' },
     {
       from: 10,
@@ -72,7 +82,7 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 1,
-      to: 11,
+      to: 12,
       text: 'Each round picks a room: the bathroom (mud), the garden (mud and grass), the beach (sand), the art room (paint in a colour that shows on the pet) or the kitchen (jam).',
     },
   ],

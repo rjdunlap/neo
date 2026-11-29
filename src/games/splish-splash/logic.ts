@@ -24,6 +24,12 @@ export interface Plan {
    * ("Wash what we hear with!"); a wrong part names what it is for. Misses and hints count as on the naming levels.
    */
   clues?: boolean;
+  /**
+   * The picture card (dive level 10, built as level 12): one card of up to `CARD_STEPS` small pictures of the bather, each
+   * with a ring on a part and numbered, asked in one breath and washed in the card's order (`ordered`). Only the card's
+   * parts are muddy, so the round is the card. Each step is its own question for the glow and the hint.
+   */
+  card?: boolean;
   /** How much wider than `SCRUB_R` the brush is, so a palm-sized pat clears a palm-sized disc. */
   brush?: number;
 }
@@ -42,13 +48,28 @@ export const PLANS: Plan[] = [
   { mode: 'parts', parts: ['tummy', 'ears', 'head'], show: true },
   // What do we hear with? plays in pre-K between levels 6 and 7: every part asked by what it is for.
   { mode: 'parts', parts: ['tummy', 'ears', 'head', 'cheeks', 'nose'], shuffle: true, clues: true },
+  // The picture card plays last in pre-K, after level 8: three steps in order, with a card to keep them.
+  {
+    mode: 'parts',
+    parts: ['tummy', 'ears', 'head', 'cheeks', 'nose'],
+    shuffle: true,
+    ordered: true,
+    card: true,
+  },
 ];
+
+/** Pictures on the card, and so steps in a picture-card round (fewer on a bather asked for fewer parts). */
+export const CARD_STEPS = 3;
+
+/** A round's parts once the plan is on its bather and shuffled: a card level keeps only the card's first `CARD_STEPS`. */
+export const dealCard = (plan: Plan): Plan =>
+  plan.card ? { ...plan, parts: plan.parts.slice(0, CARD_STEPS) } : plan;
 
 export const LEVELS: BandLevels = {
   lap: { min: 1, max: 9, order: [9, 1, 2] },
   toddler: { min: 1, max: 10, order: [1, 2, 10, 3, 4] },
   preschool: { min: 3, max: 7 },
-  prek: { min: 5, max: 11, order: [5, 6, 11, 7, 8] },
+  prek: { min: 5, max: 12, order: [5, 6, 11, 7, 8, 12] },
 };
 
 /** Pats it takes to wash one patch of mud off in `pat` mode. */
@@ -75,7 +96,22 @@ export function planFor(level: number): Plan {
 
 /** The parts asked for right now, starting at `index`: one, or a pair. */
 export function askedParts(plan: Plan, index: number): Part[] {
-  return plan.parts.slice(index, index + (plan.pairs ? 2 : 1));
+  return plan.parts.slice(index, index + (plan.card ? CARD_STEPS : plan.pairs ? 2 : 1));
+}
+
+/**
+ * On an ordered question, the step to wash now and the one after it, when `touched` is a later step reached too soon
+ * ("First my ears! Then my nose."); otherwise null.
+ */
+export function tooSoon(
+  plan: Plan,
+  index: number,
+  clean: (p: Part) => boolean,
+  touched: Part,
+): [Part, Part] | null {
+  if (!plan.ordered) return null;
+  const left = askedParts(plan, index).filter((p) => !clean(p));
+  return left.indexOf(touched) > 0 ? [left[0], left[1]] : null;
 }
 
 /** The asked-for parts that may be scrubbed now: in order, only the first one still muddy. */

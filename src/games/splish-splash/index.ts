@@ -5,6 +5,7 @@ import {
   Rectangle,
   RenderTexture,
   Sprite,
+  Text,
   type FederatedPointerEvent,
   type Renderer,
 } from 'pixi.js';
@@ -18,8 +19,9 @@ import { sfx } from '../../audio/sfx';
 import type { LineVars } from '../../audio/voice';
 import type { LineId } from '../../content/voice-script';
 import { onTap } from '../../engine/input';
+import { FONT } from '../../ui/text';
 import { Rng } from '../../engine/random';
-import type { View } from '../../engine/view';
+import { spread, type View } from '../../engine/view';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
   LEVELS,
@@ -29,6 +31,8 @@ import {
   ENTRY_LEVELS,
   showAlpha,
   CLUES,
+  dealCard,
+  tooSoon,
   askedPhrase,
   cleanPhrase,
   IdleNudge,
@@ -242,6 +246,9 @@ class SplishSplash implements Game {
   /** This one!: the asked splotches sparkling once as they are named, and how far into that one pass (-1 when none). */
   private shown: Mud[] = [];
   private showT = -1;
+  /** The picture card (level 12): one picture per step, in the card's order, along the top of the screen. */
+  private readonly card = new Container();
+  private readonly pictures: CardPicture[] = [];
   private readonly lift = (e: { pointerId: number }) => {
     this.last.delete(e.pointerId);
     this.scrubbed.delete(e.pointerId);
@@ -277,6 +284,7 @@ class SplishSplash implements Game {
     // Only the parts this bather is asked for (decided 2026-10-23): on a side-on face, the tummy and the head.
     this.plan = planOn(planFor(ctx.level), star.parts);
     if (this.plan.shuffle) this.plan = { ...this.plan, parts: ctx.rng.shuffle([...this.plan.parts]) };
+    this.plan = dealCard(this.plan);
     this.view = ctx.view;
     const where = pickRoom(ctx.rng, color);
     this.room = where.room;
@@ -300,6 +308,24 @@ class SplishSplash implements Game {
         this.muds.push(mud);
       });
     }
+    if (this.plan.card)
+      this.plan.parts.forEach((part, i) => {
+        // A still copy of whoever is in the tub, so each ring rides its part on that bather's own drawing.
+        let rig: Bather;
+        if (this.friend) {
+          const friend = new FriendBather(this.friend);
+          friend.critter.alive = false;
+          rig = friend;
+        } else {
+          const pet = ctx.companion();
+          pet.alive = false;
+          rig = pet;
+        }
+        const pic = new CardPicture(i + 1, part, rig, spotsOn([part], points, star)[0]?.size ?? 0.5);
+        onTap(pic, () => this.repeatInstruction(), { cooldown: 500 });
+        this.pictures.push(pic);
+        this.card.addChild(pic);
+      });
     const lowest = Math.max(...spotsOn(this.plan.parts, points, star).map((m) => m.y));
     this.rise = lowest * star.scale - TUMMY_Y;
     this.rubberDuck.scale.set(0.24);
@@ -338,7 +364,9 @@ class SplishSplash implements Game {
       this.scrubZone,
       this.rubberDuck,
       this.toy,
+      this.card,
     );
+    this.markCard();
   }
 
   start() {
@@ -378,6 +406,15 @@ class SplishSplash implements Game {
     this.drawFoam(cx, tubTop);
     this.rubberDuck.position.set(cx + DUCK_AT.x, tubTop + DUCK_AT.y);
     this.toy.position.set(cx + TOY_AT.x, tubTop + TOY_AT.y);
+    // The card strip along the top, centred, clear of the home and help buttons in the top-left corner.
+    // Upright there is sky to spare above the pet, so the pictures grow a third (still clear of the left-hand buttons).
+    const k = v.h > v.w ? 1.35 : 1;
+    const side = CARD_PICTURE * k;
+    const xs = spread(this.pictures.length, cx - 1.5 * side - 16, cx + 1.5 * side + 16, side + 16);
+    this.pictures.forEach((pic, i) => {
+      pic.scale.set(k);
+      pic.position.set(xs[i], 24 + side / 2);
+    });
   }
 
   update(dt: number) {
@@ -440,6 +477,7 @@ class SplishSplash implements Game {
   }
 
   destroy() {
+    this.card.destroy({ children: true });
     for (const m of this.muds) m.destroy();
     this.eraser.destroy();
   }
@@ -521,8 +559,14 @@ class SplishSplash implements Game {
   private async askForPart(fresh = true) {
     if (fresh) this.help.ask();
     this.showAsked();
-    const [a, b] = this.asked();
+    const [a, b, c] = this.asked();
     if (this.plan.clues) await this.instruct('bath.clue', { clue: CLUES[a].clue });
+    else if (c)
+      await this.instruct('bath.three', {
+        a: askedPhrase([a], this.words),
+        b: askedPhrase([b], this.words),
+        c: askedPhrase([c], this.words),
+      });
     else if (!b) await this.instruct('bath.part', { part: askedPhrase([a], this.words) });
     else
       await this.instruct(this.plan.ordered ? 'bath.order' : 'bath.two', {
@@ -661,6 +705,12 @@ class SplishSplash implements Game {
     }
   }
 
+  /** Tick each washed step's picture and frame the one to wash now. */
+  private markCard() {
+    const now = this.allowed()[0];
+    for (const pic of this.pictures) pic.mark(this.partClean(pic.part), pic.part === now);
+  }
+
   private glowAsked() {
     for (const m of this.muds) if (this.allowed().includes(m.part) && !m.clean) m.glow.visible = true;
   }
@@ -674,19 +724,24 @@ class SplishSplash implements Game {
       this.hints++;
       this.glowAsked();
     }
-    const [a, b] = this.asked();
+    const [a] = this.asked();
+    const early = tooSoon(this.plan, this.partIndex, (p) => this.partClean(p), touched);
     if (this.plan.clues)
       void this.ctx.say(phraseOf(touched, this.words).plural ? 'bath.cluenos' : 'bath.clueno', {
         touched: phraseOf(touched, this.words).word,
         job: CLUES[touched].job,
         clue: CLUES[a].clue,
       });
-    else if (this.plan.ordered && touched === b)
-      void this.ctx.say('bath.first', { a: askedPhrase([a], this.words), b: askedPhrase([b], this.words) });
+    else if (early)
+      void this.ctx.say('bath.first', {
+        a: askedPhrase([early[0]], this.words),
+        b: askedPhrase([early[1]], this.words),
+      });
     else
       void this.ctx.say(phraseOf(touched, this.words).plural ? 'bath.notthose' : 'bath.notthat', {
         touched: phraseOf(touched, this.words).word,
-        part: askedPhrase(this.asked(), this.words),
+        // On the card, the step to wash now ("Wash my ears!"), not the whole card.
+        part: askedPhrase(this.plan.card ? this.allowed() : this.asked(), this.words),
       });
   }
 
@@ -711,12 +766,21 @@ class SplishSplash implements Game {
     });
     sfx.squeak(12);
     this.pip.cheer();
+    // Each washed step's picture ticks, the last one too, before the shower.
+    if (this.plan.card) this.markCard();
 
     if (this.muds.every((x) => x.clean)) {
       void this.finale();
       return;
     }
     if (this.plan.mode === 'parts') {
+      if (this.plan.card && this.partClean(m.part)) {
+        // A step of the card is done (its picture ticked above): the next step is a fresh question for the glow and the hint.
+        sfx.sparkle();
+        this.help.ask();
+        void this.ctx.say('bath.cleanpart', { part: phraseOf(m.part, this.words).word });
+        return;
+      }
       if (!this.asked().every((p) => this.partClean(p))) return;
       const done = this.asked();
       this.partIndex += done.length;
@@ -803,6 +867,74 @@ class SplishSplash implements Game {
       f.circle(x, tubTop - 24 + rng.range(-8, 6), rng.range(14, 24));
     }
     f.fill(0xffffff).stroke({ width: 3, color: 0xd6eefa });
+  }
+}
+
+/** A picture on the card's side, in units: above the 100-unit tap minimum. */
+const CARD_PICTURE = 120;
+
+/**
+ * One step of the picture card (level 12): a small, still copy of the bather with a ring on the step's part (riding the
+ * part, as the mud does, so it sits where that part is), its number, and a tick once that part is clean. A tap on it
+ * repeats the instruction.
+ */
+class CardPicture extends Container {
+  private readonly frame = new Graphics();
+  /** A yellow card behind the picture, showing round its edge on the step to wash now (the paper pass redraws outlines). */
+  private readonly now = new Graphics();
+  private readonly tick = new Graphics();
+
+  constructor(
+    n: number,
+    readonly part: Part,
+    rig: Bather,
+    size: number,
+  ) {
+    super();
+    const half = CARD_PICTURE / 2;
+    const s = (half * 0.78) / rig.touch.r;
+    rig.scale.set(s);
+    rig.position.set(-rig.touch.x * s, -rig.touch.y * s + 6);
+    rig.update(0);
+    for (const node of rig.part(part))
+      node.addChild(
+        // At least 16 units across on screen, so the ring reads on a phone.
+        new Graphics()
+          .circle(0, 0, Math.max(MUD_W * 0.42 * size, 16 / s))
+          .stroke({ width: 7 / s, color: swatch.red.fill }),
+      );
+    const mask = new Graphics().roundRect(-half, -half, CARD_PICTURE, CARD_PICTURE, 18).fill(0xffffff);
+    rig.mask = mask;
+    const badge = new Graphics().circle(-half + 18, -half + 18, 17).fill(swatch.blue.fill);
+    const number = new Text({
+      text: String(n),
+      style: { fontFamily: FONT, fontSize: 26, fontWeight: '700', fill: 0xffffff },
+    });
+    number.anchor.set(0.5);
+    number.position.set(-half + 18, -half + 18);
+    this.tick
+      .circle(half - 20, half - 20, 18)
+      .fill(swatch.green.fill)
+      .moveTo(half - 29, half - 20)
+      .lineTo(half - 22, half - 13)
+      .lineTo(half - 10, half - 28)
+      .stroke({ width: 5, color: 0xffffff, cap: 'round', join: 'round' });
+    this.tick.visible = false;
+    this.now
+      .roundRect(-half - 10, -half - 10, CARD_PICTURE + 20, CARD_PICTURE + 20, 24)
+      .fill(swatch.yellow.fill);
+    this.frame.roundRect(-half, -half, CARD_PICTURE, CARD_PICTURE, 18).fill(0xffffff);
+    this.addChild(this.now, this.frame, rig, mask, badge, number, this.tick);
+    this.eventMode = 'static';
+    this.hitArea = new Rectangle(-half, -half, CARD_PICTURE, CARD_PICTURE);
+    this.mark(false, false);
+  }
+
+  /** Clean: the tick shows and the picture fades a little. Now: the step to wash, on its yellow card. */
+  mark(clean: boolean, now: boolean) {
+    this.now.visible = now;
+    this.tick.visible = clean;
+    this.alpha = clean ? 0.75 : 1;
   }
 }
 
@@ -933,6 +1065,8 @@ export const splishSplash: GameModule = {
   describeLevel: (level) => {
     const p = planFor(level);
     if (p.mode === 'pat') return 'Pat anywhere: each touch washes a bit of the mess off, nothing to aim';
+    if (p.card)
+      return `Three-step directions in order, with a picture card: "first your ears, then your nose, then your tummy"`;
     if (p.ordered) return 'Two-step directions in order: "first your nose, then your ears"';
     if (p.pairs) return 'Two body parts at once: "wash my ears and my nose"';
     if (p.clues) return 'Find the body part by what it does: "wash what we hear with"';

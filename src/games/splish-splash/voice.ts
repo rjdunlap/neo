@@ -13,6 +13,7 @@ export const VOICE = {
   'bath.notthose': ['Hee hee! Those are my {touched}! Wash {part}!'],
   'bath.two': ['Wash {a} and {b}!'],
   'bath.order': ['First wash {a}, then {b}!'],
+  'bath.three': ['First wash {a}, then {b}, then {c}!'],
   'bath.first': ['First {a}! Then {b}.'],
   'bath.named': ['My {part}!'],
   'bath.cleanpart': ['Clean {part}!', 'Shiny clean {part}!'],
