@@ -155,6 +155,7 @@ The upright `grownup` games below are measured from its own layout function at t
 | `drift-cards` | 55.9 | boat, beach plate or patch card | Level 3 (grown-up band added 2026-11-29). |
 | `forecast-detective` | 55.9 | rule | Levels 1–2 (grown-up band added 2026-11-29). |
 | `fruit-sums` | 55.9 | fruit | Levels 7–8; level 8 (join all four fruit, added 2026-11-29) adds a fourth leaf and the regrow button at the same size. |
+| `meadow-pens` | 50.8 | meadow square | Level 8 (most grass for the fence, added 2026-11-29); the bell is 120 units. |
 | `lost-layers` | 50.8 | button | Levels 1–2 (grown-up band added 2026-11-29). |
 | `picnic-pantry` | 55.9 | button | Level 1 (grown-up band added 2026-11-29). |
 | `trackway-tales` | 52.8 | play | Levels 2–3 (grown-up band added 2026-11-29). |
