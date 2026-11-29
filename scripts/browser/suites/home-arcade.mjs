@@ -80,7 +80,7 @@ export function createSuite({ page, browser, errors, output, log, ready, scene, 
     await page.evaluate(() => kit.tapOn(neo.scene.topics));
     await page.waitForTimeout(400);
     assert.equal(await page.evaluate(() => neo.scene.sheet?.tiles[0].filter), 'mine');
-    assert.equal(await page.evaluate(() => neo.scene.sheet?.tiles.length), 13);
+    assert.equal(await page.evaluate(() => neo.scene.sheet?.tiles.length), 14);
     await screenshot('arcade-topics');
     await page.evaluate(() =>
       kit.tapOn(neo.scene.sheet.tiles.find((t) => t.filter === 'music-mountain').node),
@@ -138,14 +138,140 @@ export function createSuite({ page, browser, errors, output, log, ready, scene, 
       await p.screenshot({ path: `${output}/arcade-upright-phone.png` });
       await p.evaluate(() => kit.tapOn(neo.scene.topics));
       await p.waitForTimeout(400);
-      assert.equal(await p.evaluate(() => neo.scene.sheet?.tiles.length), 13);
+      assert.equal(await p.evaluate(() => neo.scene.sheet?.tiles.length), 14);
       await p.screenshot({ path: `${output}/arcade-upright-topics.png` });
+      await p.evaluate(() => kit.tapOn(neo.scene.back));
+      await p.waitForTimeout(300);
+      await arcadeFind(p);
     } finally {
       await phone.close();
     }
     assert.deepEqual(errors, []);
     log(
       `Arcade: ${a.n} Music games, spotlight bot, pick, page turn, launch with the arcade origin, return, Topics filter, For me first with the page count, both orientations and the upright phone passed`,
+    );
+  }
+
+  /**
+   * Find (D9b, docs/definitions/find-a-game.md) on the upright phone at the school band: the tile, a focused field with
+   * no demonstration under the keyboard, a partial name, Done (Back reachable again), a launch, Back to the same query,
+   * page and spotlight with the field at rest, no match, and clearing the query. Preschool is never offered Find.
+   */
+  async function arcadeFind(p) {
+    assert.equal(
+      await p.evaluate(
+        () => neo.scene.sheet === null && neo.scene.find === null && !document.querySelector('.arcade-find'),
+      ),
+      true,
+      'no Find at preschool',
+    );
+    await p.evaluate(async () => {
+      kit.store.data.profile.band = 'school';
+      kit.store.save();
+      const { forgetArcade } = await import('/src/content/arcade.ts');
+      forgetArcade();
+      neo.go.explore('arcade');
+    });
+    await p.waitForFunction(() => neo.scene.constructor.name === 'ArcadeScene' && !neo.switching);
+    await p.evaluate(() => kit.tapOn(neo.scene.topics));
+    await p.waitForTimeout(400);
+    const tiles = await p.evaluate(() => neo.scene.sheet.tiles.map((t) => t.filter));
+    assert.equal(tiles[tiles.indexOf('hearts') + 1], 'find', tiles.join());
+    await p.evaluate(() => kit.tapOn(neo.scene.sheet.tiles.find((t) => t.filter === 'find').node));
+    await p.waitForTimeout(300);
+    const f = () =>
+      p.evaluate(() => {
+        const s = neo.scene;
+        const input = document.querySelector('.arcade-find__input');
+        return {
+          filter: s.filter,
+          query: s.query,
+          value: input?.value ?? null,
+          focused: document.activeElement === input,
+          typing: !!s.find?.typing,
+          demo: !!s.demo,
+          n: s.list.length,
+          page: s.page,
+          spot: s.spotlit?.id ?? null,
+          first: s.cards[0]?.mod.name ?? null,
+          pill: s.topics.children[2]?.text,
+          empty: s.empty.visible ? s.empty.text : null,
+        };
+      });
+    let x = await f();
+    assert.ok(x.filter === 'find' && x.focused && x.typing && !x.demo, JSON.stringify(x));
+    await p.locator('.arcade-find__input').pressSequentially('bub', { delay: 40 });
+    await p.waitForTimeout(300);
+    x = await f();
+    assert.ok(x.query === 'bub' && x.n > 0 && x.n < 20 && !x.demo, JSON.stringify(x));
+    assert.match(x.first.toLowerCase(), /(^|[^a-z])bub/);
+    assert.equal(x.pill, 'Find: "bub"');
+    await p.screenshot({ path: `${output}/arcade-find-typing.png` });
+    await p.locator('.arcade-find__done').click();
+    await p.waitForTimeout(2500);
+    x = await f();
+    assert.ok(!x.focused && !x.typing && x.value === 'bub', JSON.stringify(x));
+    // At rest the field leaves Back, Home and Topics uncovered.
+    const free = await p.evaluate(() => {
+      return ['back', 'home', 'topics'].every((k) => {
+        const g = neo.scene[k].getGlobalPosition();
+        return document.elementFromPoint(g.x, g.y)?.tagName === 'CANVAS';
+      });
+    });
+    assert.ok(free, 'Back, Home and Topics are reachable after Done');
+    await p.screenshot({ path: `${output}/arcade-find-results.png` });
+    const picked = x.spot;
+    await p.evaluate(() => kit.tapOn(neo.scene.play));
+    await p.waitForFunction(() => neo.scene.constructor.name === 'GameScene' && !neo.switching, null, {
+      timeout: 20000,
+    });
+    assert.equal(
+      await p.evaluate(() => document.querySelector('.arcade-find')),
+      null,
+      'the field leaves with the Arcade',
+    );
+    const origin = await p.evaluate(() => [neo.scene.mod.id, neo.scene.origin]);
+    assert.deepEqual(origin, [picked, { explore: 'arcade', page: 0 }]);
+    await p.evaluate((o) => neo.go.explore(o.explore, o.page), origin[1]);
+    await p.waitForFunction(() => neo.scene.constructor.name === 'ArcadeScene' && !neo.switching);
+    await p.waitForTimeout(300);
+    x = await f();
+    assert.ok(
+      x.filter === 'find' &&
+        x.query === 'bub' &&
+        x.value === 'bub' &&
+        !x.focused &&
+        x.spot === picked &&
+        x.page === 0,
+      `Back comes to the same query, page and spotlight, the keyboard down: ${JSON.stringify(x)}`,
+    );
+    await p.locator('.arcade-find__input').click();
+    await p.locator('.arcade-find__input').pressSequentially('zzq');
+    await p.waitForTimeout(200);
+    x = await f();
+    assert.ok(x.n === 0 && x.empty?.startsWith('No game is called that'), JSON.stringify(x));
+    await p.locator('.arcade-find__clear').click();
+    await p.waitForTimeout(200);
+    x = await f();
+    const all = await p.evaluate(async () => {
+      const { arcadeList } = await import('/src/content/arcade.ts');
+      const { GAMES } = await import('/src/games/registry.ts');
+      const { LANDS } = await import('/src/content/lands.ts');
+      return arcadeList('all', 'school', GAMES, LANDS, {}).length;
+    });
+    assert.ok(x.query === '' && x.n === all && x.focused, JSON.stringify(x));
+    // Another tile closes the field and keeps no query.
+    await p.locator('.arcade-find__done').click();
+    await p.evaluate(() => kit.tapOn(neo.scene.topics));
+    await p.waitForTimeout(300);
+    await p.evaluate(() => kit.tapOn(neo.scene.sheet.tiles.find((t) => t.filter === 'all').node));
+    await p.waitForTimeout(300);
+    assert.deepEqual(
+      await p.evaluate(() => [neo.scene.filter, neo.scene.query, !!document.querySelector('.arcade-find')]),
+      ['all', '', false],
+    );
+    log(
+      'Arcade Find: tile at school only, focused field, partial name, Done, launch, Back to the query, no match, clear passed',
     );
   }
 

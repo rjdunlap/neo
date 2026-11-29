@@ -15,9 +15,16 @@ import { SUBJECTS, type RegionId } from './world';
 
 /**
  * What the Topics sheet offers: her own age's games (For me, the default), every game, the ones she has played (last
- * played first), her hearted favourites (newest first; Explore's Favorites moved here when Home became a yard), or one subject.
+ * played first), her hearted favourites (newest first; Explore's Favorites moved here when Home became a yard), a name
+ * search (Find, for the reading bands only: docs/definitions/find-a-game.md, D9b), or one subject.
  */
-export type ArcadeFilter = 'mine' | 'all' | 'played' | 'hearts' | RegionId;
+export type ArcadeFilter = 'mine' | 'all' | 'played' | 'hearts' | 'find' | RegionId;
+
+/** The bands whose players read, and so the only ones offered Find: navigation never requires reading. */
+export const findsByName = (band: Band) => band === 'school' || band === 'grownup';
+
+/** The longest query Find matches (the field's `maxlength`). */
+export const FIND_MAX = 30;
 
 /** The filter the Arcade opens on: a first visit, a different player, or a remembered filter no longer offered. */
 export const DEFAULT_FILTER: ArcadeFilter = 'mine';
@@ -41,19 +48,23 @@ export function topicWord(region: RegionId): string {
   return s ? (TOPIC_WORDS[s.line.slice('subject.'.length)] ?? s.name) : region;
 }
 
-/** The filters in the order the Topics sheet shows them: For me, All, Played before, then each subject that has a game. */
-export function arcadeFilters(games: readonly GameModule[]): ArcadeFilter[] {
+/**
+ * The filters in the order the Topics sheet shows them: For me, All, Played before, Favourites, Find (school and grownup
+ * only), then each subject that has a game.
+ */
+export function arcadeFilters(games: readonly GameModule[], band: Band): ArcadeFilter[] {
   return [
     'mine',
     'all',
     'played',
     'hearts',
+    ...(findsByName(band) ? (['find'] as const) : []),
     ...SUBJECTS.filter((s) => games.some((g) => g.region === s.id)).map((s) => s.id),
   ];
 }
 
-export const isArcadeFilter = (v: unknown, games: readonly GameModule[]): v is ArcadeFilter =>
-  arcadeFilters(games).includes(v as ArcadeFilter);
+export const isArcadeFilter = (v: unknown, games: readonly GameModule[], band: Band): v is ArcadeFilter =>
+  arcadeFilters(games, band).includes(v as ArcadeFilter);
 
 /** A filter's name on its tile and on the Topics button. */
 export function filterName(f: ArcadeFilter): string {
@@ -65,7 +76,9 @@ export function filterName(f: ArcadeFilter): string {
         ? 'Played before'
         : f === 'hearts'
           ? 'Favourites'
-          : topicWord(f);
+          : f === 'find'
+            ? 'Find'
+            : topicWord(f);
 }
 
 /** What a filter's tile says when it is chosen. */
@@ -78,7 +91,9 @@ export function filterLine(f: ArcadeFilter): LineId {
         ? 'arcade.played'
         : f === 'hearts'
           ? 'explore.favorites'
-          : SUBJECTS.find((s) => s.id === f)!.line;
+          : f === 'find'
+            ? 'find.open'
+            : SUBJECTS.find((s) => s.id === f)!.line;
 }
 
 /** When she last finished a round of a game, or 0. */
@@ -99,7 +114,10 @@ export function arcadeList(
   stats: Readonly<Record<string, GameStats | undefined>>,
   /** Her hearted game IDs, newest last (`store.favorites`), for Favourites. */
   hearts: readonly string[] = [],
+  /** What she typed, for Find. */
+  query = '',
 ): GameModule[] {
+  if (filter === 'find') return findGames(query, band, games, lands);
   if (filter === 'mine') return allGames(band, games, lands).filter((g) => ageOf(g, band) === 'hers');
   const ordered = [...allGames(band, games, lands), ...allGames(band, games, lands, true)];
   if (filter === 'played') {
@@ -111,6 +129,47 @@ export function arcadeList(
   }
   if (filter === 'hearts') return favoriteGames(hearts, games);
   return filter === 'all' ? ordered : ordered.filter((g) => g.region === filter);
+}
+
+/**
+ * A name for matching: lower case, accents removed, `&` read as `and`, every other run of non-letters and non-digits one
+ * space, trimmed.
+ */
+export function normalName(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+/**
+ * Find (D9b): the games whose displayed name (`mod.name`, the card's own title) has, for every word of the query, a word
+ * starting with it, in any order. A name that is the whole query comes first, then names starting with it, then the other
+ * matches; inside each group, All games' order (hers and younger land by land, then the other ages). Nothing is hidden by
+ * band. An empty query is All games.
+ */
+export function findGames(
+  query: string,
+  band: Band,
+  games: readonly GameModule[],
+  lands: readonly Land[],
+): GameModule[] {
+  const ordered = [...allGames(band, games, lands), ...allGames(band, games, lands, true)];
+  const q = normalName(query.slice(0, FIND_MAX));
+  if (!q) return ordered;
+  const words = q.split(' ');
+  const rank = (name: string) => (name === q ? 0 : name.startsWith(q) ? 1 : 2);
+  return ordered
+    .map((g, i) => ({ g, i, name: normalName(g.name) }))
+    .filter(({ name }) => {
+      const own = name.split(' ');
+      return words.every((w) => own.some((n) => n.startsWith(w)));
+    })
+    .sort((a, b) => rank(a.name) - rank(b.name) || a.i - b.i)
+    .map((x) => x.g);
 }
 
 /** A card's tags: its subject, who it is for when that is not her, and Pads for a game played only with a controller. */
@@ -137,15 +196,20 @@ export function arcadePage<T>(items: readonly T[], page: number, perPage: number
   return items.slice(p * perPage, (p + 1) * perPage);
 }
 
-/** Where she was in the Arcade this visit: the filter and the spotlit game, kept so Back from a game lands where she was. */
+/**
+ * Where she was in the Arcade this visit: the filter, the spotlit game and what she typed into Find, kept so Back from a
+ * game lands where she was. Never saved; a player change forgets it, so one person's search never reaches another.
+ */
 export interface ArcadeMemory {
   filter: ArcadeFilter;
   spotlight: string | null;
+  query: string;
 }
 
-export const arcadeMemory: ArcadeMemory = { filter: DEFAULT_FILTER, spotlight: null };
+export const arcadeMemory: ArcadeMemory = { filter: DEFAULT_FILTER, spotlight: null, query: '' };
 
 export function forgetArcade() {
   arcadeMemory.filter = DEFAULT_FILTER;
   arcadeMemory.spotlight = null;
+  arcadeMemory.query = '';
 }

@@ -1,0 +1,1 @@
+**`story-steps`, journal *Stories I know*** (no decision waiting): a journal source for the stories she has put in order. Tier: a journal source test and one screenshot. [Dive](../../deep-dives/story-steps.md#build-slices-in-order), slice 6.

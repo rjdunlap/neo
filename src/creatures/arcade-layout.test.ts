@@ -139,7 +139,7 @@ describe('the Arcade layout', () => {
   it('fits the Topics sheet every tile with their names on screen, apart and clear of the guide corner and the top bar', () => {
     for (const v of VIEWS) {
       const where = `${Math.round(v.w)}×${Math.round(v.h)}`;
-      const tiles = topicsLayout(v, arcadeFilters(GAMES).length).map((t, i): Box => ({
+      const tiles = topicsLayout(v, arcadeFilters(GAMES, 'school').length).map((t, i): Box => ({
         x0: t.x - TOPIC_TILE / 2,
         y0: t.y - TOPIC_TILE / 2,
         x1: t.x + TOPIC_TILE / 2,

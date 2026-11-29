@@ -469,6 +469,8 @@ export const SHARED = {
   'arcade.played': ['Games you played before!'],
   'arcade.topics': ['What kind of game? Tap a picture!'],
   'arcade.empty': ['Nothing here yet. Play a game, and it waits here!'],
+  'find.open': ['Find a game by its name!'],
+  'find.none': ['No game is called that. Try fewer letters.'],
   'result.back': ['Back to {place}!'],
   'nav.home': ['Home!'],
   'nav.back': ['Back!'],

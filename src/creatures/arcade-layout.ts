@@ -118,26 +118,47 @@ export function arcadeLayout(v: { w: number; h: number }): ArcadeLayout {
 /** The Topics sheet's tiles: 150-unit pictures with their names, a row's pitch apart. */
 export const TOPIC_TILE = 150;
 const TOPIC_PITCH = { x: 184, y: 200 };
+/** When the usual spacing runs off the bottom (fifteen tiles at a reading band, with Find): closer, never smaller. */
+const TOPIC_TIGHT = { x: 168, y: 196 };
 /** A tile's name under it. */
 const TOPIC_NAME = 44;
 
 /**
  * The Topics sheet (docs/rework/ARCADE.md#design): `n` picture tiles in rows under the top bar, as many to a row as fit.
  * A row that ends above the guide corner uses the whole width; a lower one keeps right of the guide corner's column, so
- * no tile sits under the guide (docs/definitions/one-way-to-browse.md R4: thirteen tiles on the upright area too).
+ * no tile sits under the guide (docs/definitions/one-way-to-browse.md R4: thirteen tiles on the upright area too). When
+ * the tiles would run off the bottom, they stand closer together and nearer the sides; the tiles keep their size.
  */
 export function topicsLayout(v: { w: number; h: number }, n: number): Spot[] {
+  const usual = topicRows(v, n, TOPIC_PITCH, 40, false);
+  const last = usual[usual.length - 1];
+  if (!last || last.y + TOPIC_TILE / 2 + TOPIC_NAME <= v.h) return usual;
+  return topicRows(v, n, TOPIC_TIGHT, 16, true);
+}
+
+function topicRows(
+  v: { w: number; h: number },
+  n: number,
+  pitch: { x: number; y: number },
+  margin: number,
+  exact: boolean,
+): Spot[] {
   const top = TOP + 8 + TOPIC_TILE / 2;
-  const x1 = v.w - 40;
+  const x1 = v.w - margin;
   const spots: Spot[] = [];
   for (let r = 0; spots.length < n; r++) {
-    const y = Math.round(top + r * TOPIC_PITCH.y);
+    const y = Math.round(top + r * pitch.y);
     const clear = y + TOPIC_TILE / 2 + TOPIC_NAME <= v.h - GUIDE_CORNER.h;
-    const x0 = clear ? 40 : GUIDE_CORNER.w + 20;
-    const cols = Math.max(1, Math.floor((x1 - x0) / TOPIC_PITCH.x));
+    const x0 = clear ? margin : GUIDE_CORNER.w + 20;
+    // `exact` counts the tiles that really fit (the last one needs only its own width, not a whole pitch).
+    const room = x1 - x0;
+    const cols = Math.max(
+      1,
+      exact ? Math.floor((room - TOPIC_TILE) / pitch.x) + 1 : Math.floor(room / pitch.x),
+    );
     const inRow = Math.min(cols, n - spots.length);
-    const left = (x0 + x1) / 2 - ((inRow - 1) * TOPIC_PITCH.x) / 2;
-    for (let c = 0; c < inRow; c++) spots.push({ x: Math.round(left + c * TOPIC_PITCH.x), y });
+    const left = (x0 + x1) / 2 - ((inRow - 1) * pitch.x) / 2;
+    for (let c = 0; c < inRow; c++) spots.push({ x: Math.round(left + c * pitch.x), y });
   }
   return spots;
 }
