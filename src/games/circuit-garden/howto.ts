@@ -21,6 +21,16 @@ export const HOW_TO: GameHowTo = {
       to: 3,
       text: 'Press the magnifier to check that the lantern lights. Changing a piece means checking again.',
     },
+    {
+      from: 5,
+      to: 5,
+      text: 'Drag switch A, switch B and the two plain wires into the four sockets; a piece dropped on another swaps them.',
+    },
+    {
+      from: 5,
+      to: 5,
+      text: 'Tap a test row to set the switches and watch the lantern, then press the magnifier to check all four tests.',
+    },
     'The hand button shows one next step.',
   ],
   finish: [
@@ -35,6 +45,7 @@ export const HOW_TO: GameHowTo = {
       text: 'Press the tick once she has seen the lantern both on and off; either final state is fine.',
     },
     { from: 3, to: 3, text: 'Press the tick after a check that found the lantern lit.' },
+    { from: 5, to: 5, text: 'Press the tick after a check where all four tests match.' },
   ],
   note: [
     {
@@ -46,6 +57,11 @@ export const HOW_TO: GameHowTo = {
       from: 3,
       to: 3,
       text: 'Trying pieces and pressing the tick early never count; a check while the lantern is off is a miss and names the open gap, which glows after two.',
+    },
+    {
+      from: 5,
+      to: 5,
+      text: 'Trying tests and moving pieces never count; a check that fails is a miss and shows the first failing test and where its path breaks.',
     },
     {
       text: 'The hand button counts as a hint once for each thing it shows. A toy model: the flower is a made lamp, and the battery gives energy; nothing is used up.',

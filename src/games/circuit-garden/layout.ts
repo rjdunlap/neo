@@ -89,3 +89,117 @@ export function layoutFor(v: View, mirror: boolean, pieces: number, checking: bo
         }),
   };
 }
+
+/**
+ * The lantern workshop's board at level 5 (docs/definitions/circuit-garden-lantern-workshop.md): the battery on the left
+ * (`P` above, `N` below), the lamp on the right (`L` above, `R` below), two supply branches between them (top through `T`,
+ * bottom through `B`) with two sockets each, and the return wire along the bottom. The four tests sit in a row above the
+ * board when held upright, in a column at the right when sideways. Pure, so `upright.test.ts` checks every view.
+ */
+export interface WorkshopLayout {
+  landscape: boolean;
+  /** Socket centres, in `WS_SLOTS` order: top left, top right, bottom left, bottom right. */
+  slots: Pt[];
+  /** Socket size: a piece lies along its branch. */
+  slotW: number;
+  slotH: number;
+  battery: Pt;
+  lamp: Pt;
+  /** The split at `P` and the join at `L`, as x; the branches' and the return wire's y. */
+  splitX: number;
+  joinX: number;
+  topY: number;
+  botY: number;
+  returnY: number;
+  /** The four tests (`STATES` order). */
+  rows: Pt[];
+  rowW: number;
+  rowH: number;
+  /** The tray's four places: switch A, switch B, wire 1, wire 2. */
+  tray: Pt[];
+  undo: Pt;
+  back: Pt;
+  help: Pt;
+  check: Pt;
+  done: Pt;
+}
+
+export function workshopLayout(v: View): WorkshopLayout {
+  const landscape = v.w >= v.h;
+  const slotW = 130,
+    slotH = 110;
+  if (landscape) {
+    const sx = v.w / 1024,
+      oy = Math.max(0, (v.h - 768) / 2);
+    const X = (x: number) => x * sx;
+    const topY = oy + 230,
+      botY = oy + 370,
+      returnY = oy + 470;
+    return {
+      landscape,
+      slots: [
+        { x: X(340), y: topY },
+        { x: X(510), y: topY },
+        { x: X(340), y: botY },
+        { x: X(510), y: botY },
+      ],
+      slotW,
+      slotH,
+      battery: { x: X(165), y: (topY + returnY) / 2 },
+      lamp: { x: X(720), y: (topY + returnY) / 2 },
+      splitX: X(235),
+      joinX: X(620),
+      topY,
+      botY,
+      returnY,
+      rows: [0, 1, 2, 3].map((i) => ({ x: X(950), y: oy + 220 + i * 116 })),
+      rowW: 120,
+      rowH: 100,
+      tray: [230, 380, 530, 680].map((x) => ({ x: X(x), y: oy + 568 })),
+      undo: { x: X(380), y: v.h - 68 },
+      back: { x: X(510), y: v.h - 68 },
+      help: { x: X(640), y: v.h - 68 },
+      check: { x: X(770), y: v.h - 68 },
+      done: { x: X(900), y: v.h - 68 },
+    };
+  }
+  // Upright: the tests and the board as one block, centred in the space between the shell's top and the tray.
+  // On a tall phone the spare height opens the gaps a little (tests to board, branch to branch), then the rest is shared.
+  const spare = Math.max(0, v.h - 414 - 215 - (110 + 50 + 380));
+  const gap = 50 + Math.min(70, spare * 0.15),
+    rungs = 140 + Math.min(80, spare * 0.2),
+    back = 115 + Math.min(40, spare * 0.1);
+  const block = 110 + gap + 70 + rungs + back + 55;
+  const top = Math.max(215, 215 + (v.h - 414 - 215 - block) / 2);
+  const rowY = top + 55,
+    topY = rowY + 55 + gap + 70,
+    botY = topY + rungs,
+    returnY = botY + back;
+  return {
+    landscape,
+    slots: [
+      { x: 300, y: topY },
+      { x: 470, y: topY },
+      { x: 300, y: botY },
+      { x: 470, y: botY },
+    ],
+    slotW,
+    slotH,
+    battery: { x: 112, y: (topY + returnY) / 2 },
+    lamp: { x: 672, y: (topY + returnY) / 2 },
+    splitX: 185,
+    joinX: 590,
+    topY,
+    botY,
+    returnY,
+    rows: [0, 1, 2, 3].map((i) => ({ x: 384 + (i - 1.5) * 176, y: rowY })),
+    rowW: 160,
+    rowH: 110,
+    tray: [200, 340, 480, 620].map((x) => ({ x, y: v.h - 364 })),
+    undo: { x: 300, y: v.h - 224 },
+    back: { x: 470, y: v.h - 224 },
+    help: { x: 250, y: v.h - 84 },
+    check: { x: 420, y: v.h - 84 },
+    done: { x: 600, y: v.h - 84 },
+  };
+}
