@@ -1,5 +1,7 @@
 # Movie Night 1–3 (MM1)
 
+**Built:** levels 1–5 ([PR #2144](https://github.com/rjdunlap/neo/pull/2144)); to build levels 6–8, read [Movie Night 6–8](movie-night-6-8.md).
+
 Defined 2026-10-24 from the [making-media study](../deep-dives/subjects/making-media.md#a-first-games-ladder-movie-night), [recommendations](../deep-dives/subjects/RECOMMENDATIONS.md#making-media-recommendations) and [2026-10-23 decisions](../archive/DECISIONS-2026-10-23.md#decisions). Worker `01a170f9-90ac-7bb1-9218-fab3c1fbf5b0`, branch `codex/movie-night-mm1`, [PR #953](https://github.com/rjdunlap/neo/pull/953). **Definition only; nothing playable, registered or saved by this packet.** MM2 remains a separate new-game build with the gates below.
 
 Fun action: give a tiny filmed scene its sounds, watch it on the big screen, then premiere it to three creature friends. Learning purpose: combine picture and sound and revise a sound's placement so the audience hears it at the event pictured. Level 1 welcomes any combination; levels 2–3 ask for one then two explicit event matches. No chronology puzzle, inferred feeling, music preference or film-literacy attainment is scored.
