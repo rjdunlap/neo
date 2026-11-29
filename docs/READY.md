@@ -47,7 +47,7 @@ Refilled 2026-11-29 from the dives' slice lists, checked against `LEVELS` on `or
 
 ### Project review (2026-11-28)
 
-From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b** and **G4** are built, G3c's last two games plus **G5** and **G6** are in [Next ten](ready/next/), and **G7–G8** sit below in priority order, one item per session:
+From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G4** and **G5** are built, G3c's last two games and **G6** are in [Next ten](ready/next/), and **G7–G8** sit below in priority order, one item per session:
 
 - **G7: split `GameScene.ts` into focused modules** (shell tier: typecheck, unit tests, build, one filtered touch + daily + mix smoke check): extract self-contained collaborators (e.g. celebration/result + daily-next chrome, and/or Little Surprises mix orchestration) out of the 1,992-line `src/app/scenes/GameScene.ts` without changing behavior or testkit hooks. [Review](reviews/PROJECT-REVIEW-2026-11-28.md#g7-split-gamescenets-into-focused-modules)
 - **G8: refine grown-up Today's Six filler pool** (pure rules tier: typecheck, `src/content/daily.test.ts`, `src/games/registry.test.ts`): exclude `lap`-band games from `dailyPool('grownup')` filler (or raise `GROWNUP_FIRST` now that 48 grown-up games exist), keeping kind spread and 30-day variety intact. [Review](reviews/PROJECT-REVIEW-2026-11-28.md#g8-refine-grown-up-todays-six-filler-pool)

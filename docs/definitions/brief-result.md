@@ -82,6 +82,10 @@ Shell tier with the affected flows, as the ROADMAP row says.
 - No new reward, streak, score or praise tied to using the option.
 - No rule inferred from a child's play: the switch is set by a grown-up.
 
+## Tap to skip (G5, built)
+
+Separate from the switch: on a Today's six round, and on any grown-up-band round, a tap on the full celebration's veil skips its pauses, so the sticker, the buttons, the *Next of six* tile and the note pencil arrive at once (`celebrationSkippable` and `celebrationSkip` in `src/content/brief-result.ts`, wired in `GameScene.celebrate`). The round, its sticker and its accounting are settled before the celebration starts, so nothing is skipped but the wait; the sticker still pops, a journal card or blossom still shows, and the buttons still wait out their 0.45 s arrival before a press counts. Other rounds keep their whole celebration. From the [2026-11-28 project review](../reviews/PROJECT-REVIEW-2026-11-28.md#g5-tap-to-skip-or-brief-celebrations-on-todays-six).
+
 ## Couplings
 
 - [Combined preview (D3)](combined-preview.md) and [Little surprises (D2a)](little-surprises.md) own the mix's stop card and result; the short result does not apply to mix stops until a later slice reviews their tiles.

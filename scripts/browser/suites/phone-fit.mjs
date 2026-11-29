@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 
 /**
- * A lap game not yet upright-ready, read from the source so the check does not go stale as games turn upright (it named
- * Bubble Pop until that game turned upright).
+ * A game not yet upright-ready (for a band, if one is given), read from the source so the check does not go stale as games
+ * turn upright (it named Bubble Pop, then Block Topple, until each turned upright).
  */
-function sidewaysLapGame() {
+function sidewaysGame(band) {
   const root = new URL('../../../src/games/', import.meta.url);
   for (const id of readdirSync(root).sort()) {
     let src;
@@ -15,7 +15,8 @@ function sidewaysLapGame() {
     } catch {
       continue;
     }
-    if (!/\bupright:\s*true/.test(src) && /bands:\s*\[[^\]]*'lap'/.test(src)) return id;
+    if (/\bupright:\s*true/.test(src)) continue;
+    if (!band || new RegExp(`bands:\\s*\\[[^\\]]*'${band}'`).test(src)) return id;
   }
   return null;
 }
@@ -248,10 +249,12 @@ export function createSuite({ page, browser, errors, output, islandUrl, log, sce
         'the six suit an upright phone: no prompt',
       );
       // A game that still plays sideways asks an upright phone to turn.
-      await p.evaluate(() => {
+      const turnFor = sidewaysGame();
+      assert.ok(turnFor, 'some game still plays sideways');
+      await p.evaluate((g) => {
         kit.store.data.settings.howToCards = false;
-        neo.go.game('block-topple');
-      });
+        neo.go.game(g);
+      }, turnFor);
       await p.waitForFunction(() => neo.scene.constructor.name === 'GameScene' && !neo.switching);
       await p.waitForTimeout(500);
       assert.deepEqual(
@@ -415,6 +418,20 @@ export function createSuite({ page, browser, errors, output, islandUrl, log, sce
       );
       await p.screenshot({ path: `${output}/upright-${id}.png` });
       await p.evaluate(() => neo.scene.finish({ misses: 0, hints: 0 }));
+      // G5: a tap on a daily round's celebration veil skips its pauses, so the buttons, next game and pencil come at once.
+      await p.waitForFunction(() => neo.scene.resultVeil && neo.scene.resultSticker, null, {
+        timeout: 15000,
+      });
+      const skipFrom = await p.evaluate(() => {
+        kit.tap(innerWidth / 2, innerHeight * 0.6);
+        return { t: performance.now(), ready: neo.scene.resultReady };
+      });
+      await p.waitForFunction(() => neo.scene.resultReady, null, { timeout: 15000 });
+      const skipMs = (await p.evaluate(() => performance.now())) - skipFrom.t;
+      assert.ok(
+        !skipFrom.ready && skipMs < 1200,
+        `a tap skips to the daily result (${Math.round(skipMs)} ms)`,
+      );
       await p.waitForFunction(() => neo.scene.after?.home && !neo.scene.navigating, null, { timeout: 30000 });
       await p.waitForTimeout(900);
       const off = await p.evaluate(() =>
@@ -439,7 +456,7 @@ export function createSuite({ page, browser, errors, output, islandUrl, log, sce
         { next: true, note: true, house: true },
         'a phone result: the next game, the note pencil, Back to the six and Home',
       );
-      // Upright with the house in the row, the next game stands just above it, centred and clear of Again and Back.
+      // Upright, the next game stands between Again and the way out (`dailySpots`), centred and clear of both.
       const row = await p.evaluate(() => {
         const box = (o) => {
           const r = o.getBounds();
@@ -454,9 +471,10 @@ export function createSuite({ page, browser, errors, output, islandUrl, log, sce
         };
       });
       assert.ok(
-        row.next.y1 < Math.min(row.again.y0, row.home.y0) &&
+        row.next.y0 > row.again.y1 &&
+          row.next.y1 < row.home.y0 &&
           Math.abs((row.next.x0 + row.next.x1) / 2 - row.w / 2) < 20,
-        `the next game stands above Again and Back (${JSON.stringify(row)})`,
+        `the next game stands between Again and Back (${JSON.stringify(row)})`,
       );
       await p.evaluate(() => neo.scene.dailyNote.press());
       await p.locator('.playtest [data-rate="good"]').tap();
@@ -485,9 +503,10 @@ export function createSuite({ page, browser, errors, output, islandUrl, log, sce
         'back on the six, the card has its tick',
       );
       // A game that is not upright-ready yet keeps the prompt, and the view stays on the wide area.
-      const sideways = sidewaysLapGame();
-      assert.ok(sideways, 'some lap game is not yet upright-ready');
-      await p.evaluate((g) => neo.go.game(g, 'lap'), sideways);
+      // (Toddler: by now every lap game is upright at its lap levels, `sink-float` through `uprightLevels`.)
+      const sideways = sidewaysGame('toddler');
+      assert.ok(sideways, 'some toddler game is not yet upright-ready');
+      await p.evaluate((g) => neo.go.game(g, 'toddler'), sideways);
       await at('GameScene');
       await p.waitForTimeout(400);
       assert.deepEqual(

@@ -157,7 +157,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `pantry` | 2026-11-17 · [Picnic Pantry level 1, Two dishes, one pantry](verification/2026-11-17-picnic-pantry-level-1-two-dishes-one-pantry.md) | — |
 | `pattern` | 2026-11-28 · [Pattern Train level 21: Add three, add four (PR #2377)](verification/2026-11-28-pattern-train-level-21-add-three-add-four.md) | `PATTERN_LEVELS=20,21` |
 | `phone` | 2026-11-17 · [Beside a sound, and no room to spare](verification/2026-11-17-beside-a-sound-and-no-room-to-spare.md) | `PHONE_ONLY=gem-swap,pattern-train` |
-| `phonefit` | 2026-11-21 · [The first-visit screen and the guest's round](verification/2026-11-21-the-first-visit-screen-and-the-guest-s-round.md) | First visit and Today's six, passed after the Lift It icon fix |
+| `phonefit` | 2026-11-29 · [Tap to skip the celebration on Today's six (PR #2487)](verification/2026-11-29-tap-to-skip-the-celebration-on-today-s-six.md) | Today's six result after a tap on the veil, and the sideways and upright-result checks brought up to date |
 | `picnic` | 2026-10-21 · [RW07 slice 1: Welcome a New Friend (record, page, Continue, pretty and yummy)](archive/VERIFICATION-2026-10-21.md#2026-10-21--rw07-slice-1-welcome-a-new-friend-record-page-continue-pretty-and-yummy) | — |
 | `picturetouch` | 2026-11-25 · [Shared sliding-board helper](verification/2026-11-25-shared-sliding-board-helper.md) | `PICTURE_LEVELS=6` |
 | `pilematch` | 2026-11-09 · [Pile Match slice 4, level 10 Look closely](archive/VERIFICATION-2026-11-09.md#2026-11-09--pile-match-slice-4-level-10-look-closely-pr-1444) | Level 10 upright |
