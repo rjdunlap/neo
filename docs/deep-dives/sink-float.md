@@ -50,7 +50,7 @@ The arc: lap and toddler drop and hear (1–2), toddler to pre-K guess and sort 
 - **Salty or Fresh** ([oceans](subjects/oceans.md), [recommendation](subjects/RECOMMENDATIONS.md)): **in**, as level 10, defined in its own docs-only session (below). The stated model extends Make it float's: the same cupful of salty water weighs more than fresh, so it holds a thing up higher. The egg that sinks in fresh water and floats in very salty water is the classic, true demonstration.
 - **Garden Raft** ([engineering design](subjects/engineering-design.md), decided 2026-10-23 as level 8 after a float-model check): **in, unchanged**. Level ID 8 stays reserved for it; its definition stays engineering's slice 3. Nothing in this dive takes ID 8.
 - **Build a Boat** ([PHYSICS-GAMES](../PHYSICS-GAMES.md), [IDEAS](../IDEAS.md)): **in**, as level 11, defined after the Garden Raft definition so both share one load-and-waterline model.
-- **Magnet Fishing** ([IDEAS](../IDEAS.md)): **out** of this game. Magnetism is a different property with a different action (pull, not drop); it stays an IDEAS candidate.
+- **Magnet Fishing** ([IDEAS](../IDEAS.md), energy and waves E8): **in**, as level 13, [defined 2026-11-29](../definitions/magnet-fishing.md). This reverses the earlier "out" (a different property, pull not drop): the two properties stay apart, since at level 13 nothing is dropped and every sample already lies on the bottom, and the loop (a named thing, a free guess, a one-tap test, one evidence question) is this game's. No fishing game exists to own it instead.
 - **Repeat a test, a picture table** ([roadmap rows](../ROADMAP.md)): **in** through level 9's two-trial row and level 11's marble counts; no general results table.
 - **Bath-time card, grown-up within reach** ([off-screen study](subjects/off-screen-companions.md)): **deferred** to that study's `offScreenFor` work; noted under known gaps.
 
@@ -98,7 +98,7 @@ Level 9 sits between 5 and 6 for pre-K and between 6 and 7 for school through `o
 
 - Density numbers, sliders or Archimedes' name below the `grownup` band.
 - Sinking things on a timer, "how fast" scores, or counting a prediction as wrong.
-- Magnet Fishing (a different property), and melting or dissolving (the matter study's Melt and Freeze and Stir and See own those).
+- Mixing the magnet with floating in one round (level 13 keeps them apart), and melting or dissolving (the matter study's Melt and Freeze and Stir and See own those).
 
 ## Decisions for the developer
 
@@ -113,6 +113,7 @@ None new. Garden Raft keeps level ID 8 as decided 2026-10-23; this dive builds l
 4. **Define Sink or Float 11 *How much can it carry?*** **Built (on `origin/main` as level 11, checked 2026-11-28 against the game's level table)**; (**defined 2026-11-25**, [definition](../definitions/build-a-boat.md), docs only): one load and waterline model shared with level 8 through an extracted `holdsLoad`.
 4b. **Level 11 *How much can it carry?*** (**built 2026-11-26**, PR #2209; new-interaction tier, after Garden Raft which is built; see the definition's check tier).
 4a. **Level 12 *One big thing*** (**built 2026-11-12**, branch `claude/sink-float-lap`, PR #1572; new-level tier, lap entry level from the toy-test lap audit).
+6. **Level 13 *Magnet fishing*** (pre-K and school; [defined 2026-11-29](../definitions/magnet-fishing.md), energy and waves E8; new-interaction tier as the definition states). Build queued in READY.
 5. **Define Garden Raft** (level 8; **defined 2026-11-25**, [definition](../definitions/garden-raft.md)); **built 2026-11-25**, branch `claude/sink-float-8`, PR #2204 (new-interaction tier).
 
 ## What was built in this session
