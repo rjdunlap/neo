@@ -149,3 +149,57 @@ function boardParts(board: Box, stripH: number): Pick<Layout, 'board' | 'strip' 
     ],
   };
 }
+
+/** Level 5's thing cards and difference pads. */
+export const MIXED_CARD = { w: 220, h: 250 };
+export const MIXED_PAD = { w: 200, h: 110 };
+
+export interface MixedLayout {
+  /** Where the question sits, over the cards. */
+  question: Pt;
+  questionW: number;
+  cards: Box[];
+  pads: Pt[];
+  help: Pt;
+  replay: Pt;
+}
+
+/**
+ * Level 5 (mixed units): three thing cards in a row, three difference pads under them, Help and Replay in the bottom
+ * row. Held upright, everything is placed up from the bottom edge, so the cards sit just over the pads within a thumb's
+ * reach and the room above is left empty.
+ */
+export function mixedLayout(v: { w: number; h: number }): MixedLayout {
+  const cardsAt = (mid: number, cy: number): Box[] =>
+    [-240, 0, 240].map((dx) => ({
+      x: mid + dx - MIXED_CARD.w / 2,
+      y: cy - MIXED_CARD.h / 2,
+      w: MIXED_CARD.w,
+      h: MIXED_CARD.h,
+    }));
+  if (v.w >= v.h) {
+    const ox = (v.w - 1024) / 2,
+      oy = (v.h - 768) / 2;
+    const mid = ox + 512;
+    return {
+      question: { x: mid, y: oy + 120 },
+      questionW: 760,
+      cards: cardsAt(mid, oy + 320),
+      pads: [-230, 0, 230].map((dx) => ({ x: mid + dx, y: oy + 555 })),
+      help: { x: ox + 400, y: oy + 700 },
+      replay: { x: ox + 624, y: oy + 700 },
+    };
+  }
+  const mid = v.w / 2;
+  const rowY = v.h - ROW_UP;
+  const padY = rowY - BUTTON / 2 - ROW_GAP - MIXED_PAD.h / 2;
+  const cardY = padY - MIXED_PAD.h / 2 - 40 - MIXED_CARD.h / 2;
+  return {
+    question: { x: mid, y: cardY - MIXED_CARD.h / 2 - 70 },
+    questionW: v.w - 80,
+    cards: cardsAt(mid, cardY),
+    pads: [-230, 0, 230].map((dx) => ({ x: mid + dx, y: padY })),
+    help: { x: mid - 120, y: rowY },
+    replay: { x: mid + 120, y: rowY },
+  };
+}

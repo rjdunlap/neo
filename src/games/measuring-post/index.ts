@@ -2,7 +2,7 @@
  * Measuring Post: friends bring questions to a measuring counter. Level 1 picks the tool that answers how long, how heavy
  * or how much (the rope, the balance, the cup), watches it measure, and sends the answer; level 2 sees one thing measured
  * by two friends, in big and in little units, after one big unit is shown to match two little ones, and taps whose units
- * were smaller (the last friend asks whose were bigger). Rules: ./logic.ts; definition: docs/definitions/measuring-post.md.
+ * were smaller (the last friend asks whose were bigger); level 5 (grown-up, mixed metric units) is ./mixed.ts. Rules: ./logic.ts; definition: docs/definitions/measuring-post.md.
  */
 import { Container, Graphics, Rectangle, Text } from 'pixi.js';
 import { Critter, CRITTERS, type CritterName } from '../../art/critter';
@@ -17,6 +17,7 @@ import { RoundButton } from '../../ui/buttons';
 import { FONT } from '../../ui/text';
 import { WigglyIcon } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
+import { MixedUnits } from './mixed';
 import {
   cupArt,
   drawBalance,
@@ -62,6 +63,7 @@ import {
   type Task,
   type Tool,
   type UnitSize,
+  describeLevel,
 } from './logic';
 
 const SIZES: readonly UnitSize[] = ['big', 'little'];
@@ -1181,9 +1183,9 @@ export const measuringPost: GameModule = {
   region: 'tinker-lab',
   challenge: 'numbers',
   skills: ['measurement', 'choose-a-tool', 'unit-size'],
-  bands: ['school'],
+  bands: ['school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
-  describeLevel: (level) => planFor(level).name,
+  describeLevel,
   music: STYLES.quiet,
   touchDemo: true,
   upright: true,
@@ -1191,5 +1193,5 @@ export const measuringPost: GameModule = {
     "Take turns: one of you asks a friend's question, the other runs the counter and picks the tool, then swap.",
   hubIcon: () => new WigglyIcon(hubArt()),
   sticker: (seed) => stickerArt(seed),
-  create: (ctx) => new MeasuringPost(ctx),
+  create: (ctx) => (ctx.level >= 5 ? new MixedUnits(ctx) : new MeasuringPost(ctx)),
 };

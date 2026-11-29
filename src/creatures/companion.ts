@@ -55,8 +55,8 @@ import { SPECIES, SPECIES_IDS, type SpeciesId } from './species';
  */
 
 /** The prepared collection pictures (`./art/`, see its README), loaded with the species' expression sets. */
-const files = import.meta.glob<string>('./art/*.png', { query: '?url', import: 'default', eager: true });
-const fileUrl = (name: string) => files[`./art/${name}.png`];
+const files = import.meta.glob<string>('./art/*.webp', { query: '?url', import: 'default', eager: true });
+const fileUrl = (name: string) => files[`./art/${name}.webp`];
 
 const loaded: {
   sets: Partial<Record<SpeciesId, ArtSet>>;
