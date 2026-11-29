@@ -43,6 +43,12 @@ import { BUTTON_SIZE, DIRECTION_SIZE, logRollLayout } from './log-roll';
 import { FLOORS } from './log-roll/floors';
 import { caseLayout, slidingLayout } from './logic-grid';
 import { BUTTON_H as MARBLE_BUTTON_H, HOLE_SIZE as MARBLE_HOLE_SIZE } from './marble-jump/logic';
+import {
+  BELL_HIT as STALL_BELL_HIT,
+  COIN_HIT as STALL_COIN_HIT,
+  MAT_BOX as STALL_MAT_BOX,
+  matSlot as stallMatSlot,
+} from './market-stall/logic';
 import { nookLayout, LEVELS as nookLevels, planFor as nookPlan } from './number-nook/logic';
 import {
   clueDepths,
@@ -258,6 +264,11 @@ const MEASURE: Record<string, () => Size[]> = {
       ['button', Math.min(l.help.w, l.help.h)],
     ];
   },
+  'market-stall': () => [
+    ['bell', STALL_BELL_HIT],
+    ['purse coin', STALL_COIN_HIT],
+    ['payment mat', side(STALL_MAT_BOX)],
+  ],
   'market-days': () => {
     const l = marketLayout(v, 4);
     return [
@@ -491,6 +502,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'number-nook': { px: 43.7, what: 'tile' },
   'count-the-ballots': { px: 50.8, what: 'button' },
   'market-days': { px: 50.8, what: 'banner' },
+  'market-stall': { px: 56.9, what: 'bell' },
   'two-tablets': { px: 50.8, what: 'sign' },
   'village-planner': { px: 50.8, what: 'button' },
   'common-ground': { px: 55.9, what: 'piece' },
@@ -543,6 +555,15 @@ describe('Thumb sizes of the upright grown-up games at 390 × 844', () => {
     for (const id of ['island-bridges', 'marble-jump', 'word-search'])
       for (const [what, units] of MEASURE[id]().filter((s) => s[0] === 'button'))
         expect(thumbPx(units), `${id} ${what}`).toBeGreaterThanOrEqual(COMFORT);
+  });
+
+  it('keeps Market Stall’s shared payment mat coin centers at least 64 units apart', () => {
+    const slots = Array.from({ length: 12 }, (_, i) => stallMatSlot(i));
+    for (const [i, at] of slots.entries()) {
+      for (const other of slots.slice(i + 1)) {
+        expect(Math.hypot(at.x - other.x, at.y - other.y)).toBeGreaterThanOrEqual(64);
+      }
+    }
   });
 
   it('keeps every target at the grown-up minimum of 64 units, and names each game under a comfortable thumb', () => {
