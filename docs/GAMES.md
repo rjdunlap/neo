@@ -676,7 +676,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Bond Beads
 
-*school* · [Bond Beads](games/bond-beads.md)
+*school–grown-up* · [Bond Beads](games/bond-beads.md)
 
 ### Welcome Ways
 
