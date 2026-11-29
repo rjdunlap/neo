@@ -26,9 +26,9 @@
 
 <!-- end generated -->
 
-**Starts as:** toddler–school
+**Starts as:** tap a cloud over a little garden and watch the four drops soak into the ground or roll down into a pond
 
-**Grows into:** tap a cloud over a little garden and watch the four drops soak into the ground or roll down into a pond; change the ground and rain again to compare; two beds downhill with a Check (level 4); three beds sharing a budget of drops, on six authored boards (level 5); the same rain twice, on dry and then wet ground (level 6); one garden for both a light shower and a big storm, each rain on dry ground (level 7); a covered patch that either empties between rains or stays full, found out by choosing a test of one or two rains (level 8)
+**Grows into:** change the ground and rain again to compare; two beds downhill with a Check (level 4); three beds sharing a budget of drops, on six authored boards (level 5); the same rain twice, on dry and then wet ground (level 6); one garden for both a light shower and a big storm, each rain on dry ground (level 7); a covered patch that either empties between rains or stays full, found out by choosing a test of one or two rains (level 8)
 
 ## Design notes
 

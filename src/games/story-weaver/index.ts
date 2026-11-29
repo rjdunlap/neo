@@ -562,7 +562,7 @@ class StoryWeaver implements Game {
     await this.ctx.say('weaver.thatsmine');
     this.owlHop();
     await this.ctx.say('weaver.owl.love');
-    this.finale();
+    void this.finale();
   }
 
   private async skip() {

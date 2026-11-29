@@ -2,7 +2,7 @@
 
 The pick list for one bounded session each (a game item may batch several related levels and content subtasks): **Next ten** is in priority order (eligible creature-world explorations first, then content slices), and **Queued** holds the other eligible build, definition and research slices grouped by game or study, in the order its dive gives. Take the first line of Next ten that no open PR, branch or worktree claims (`scripts/overlap.sh <game-id> <path>…`), read its dive or definition before claiming, and at closeout remove the landed line (`git rm` its file in `docs/ready/next/`, or delete its Queued line here), add a line for any slice the landing unblocks (the next level of a definition or dive) if it has none, and, when Next ten now holds fewer than five lines that a routine could take (unclaimed and not waiting on a playtest, a reviewer or the developer), refill it in the same closeout from Queued (move the line into a file with `node scripts/ready.mjs add "…"` and delete it from Queued) (eligible RW items first), reserving at least three places for study definitions and one for research when available, and when Queued runs low, refill it from the dives' `## Build slices, in order` sections after checking each against `git log origin/main`.
 
-Decisions made 2026-11-17: the developer delegated the calls the refill had skipped as gated, and the [record](archive/DECISIONS-2026-11-17.md) settles them; the lines they unblock are in Next ten and under *Unblocked by the decisions of 2026-11-17* below. Only the RW08 cutover still waits on the developer; the Portuguese review became the assistant's the same day.
+Decisions made 2026-11-17: the developer delegated the calls the refill had skipped as gated, and the [record](archive/DECISIONS-2026-11-17.md) settles them; the lines they unblock are in Next ten and under *Unblocked by the decisions of 2026-11-17* below. The RW08 cutover, the last call waiting on the developer, went ahead on 2026-11-28 ([slice 3](rework/RW08-CUTOVER.md#slice-3-the-cutover-approved-starts-when-the-developer-has-played-slices-12)); the Portuguese review became the assistant's the same day.
 
 Refilled 2026-11-17 after the queue ran nearly dry: every candidate was checked against `origin/main` (level tables, code and `git log`), because the [batch rules](SESSION-GUIDE.md#same-game-batches) turned out to be fully built and many dive slice lines still carry a "decision" label that each dive's own *Decided 2026-10-23* note settled. The [entry](verification/2026-11-17-ready-refill.md) lists what was skipped as gated.
 
@@ -16,46 +16,15 @@ Queue reconciled with `origin/main` 2026-10-21; related game work is grouped in 
 
 ## Queued
 
-- **Grown-up rungs for the last school-only games** (found 2026-11-29; Memory Desk level 4, Measuring Post level 5 and Bond Beads level 8 built 2026-11-29, after Campsite, Fruit Sums, Meadow Pens, Paint Mixer, Orchard Rows, Sea Lift and six others). Six games still top out at school; each needs a definition first, and three are better left: **Lemonade Stand**, *Cheapest for what you need* (boats sell whole lots, such as 4 lemons for 3 shells or 10 for 5, and the cheaper boat is the one cheapest for the batch's lemons, not the better rate; it needs the batch chosen before the boat, a flow change, and keeps batches and prices ungraded). **Food Web Workshop**, the study's Meadow Plans (F7): needs reviewed feeding records beyond the six approved ones before any bigger web. **Example Express**, *A request it cannot learn*: an either/or request (blue or circle to the tree) that none of the six one-feature rules fits, so she picks the lesson whose fitted rule gets most of the practice tray right. Left at school on purpose: **Pond Typing** (a couch keyboard game, not a phone one, and a grown-up typing rung leans on speed, which the rules exclude), **Dream Cards** and **Story Weaver** (picture interpretation and storytelling with no wrong answer; a grown-up plays them with the child, not alone).
-
-
-
-
-
-
-
-
-
+- **Grown-up rungs for the last school-only games** (found 2026-11-29; Memory Desk level 4, Measuring Post level 5 and Bond Beads level 8 built 2026-11-29, after Campsite, Fruit Sums, Meadow Pens, Paint Mixer, Orchard Rows, Sea Lift and six others). Six games still top out at school; each needs a definition first, and three are better left: **Lemonade Stand**, *Cheapest for what you need* (boats sell whole lots, such as 4 lemons for 3 shells or 10 for 5, and the cheaper boat is the one cheapest for the batch's lemons, not the better rate; it needs the batch chosen before the boat, a flow change, and keeps batches and prices ungraded). **Food Web Workshop**, the study's Meadow Plans (F7): needs reviewed feeding records beyond the six approved ones before any bigger web. **Example Express**, *A request it cannot learn*: an either/or request (blue or circle to the tree) that none of the six one-feature rules fits, so she picks the lesson whose fitted rule gets most of the practice tray right. Left at school on purpose: **Pond Typing** (a couch keyboard game, not a phone one, and a grown-up typing rung leans on speed, which the rules exclude), **Dream Cards** and **Story Weaver** (picture interpretation and storytelling with no wrong answer; a grown-up plays them with the child, not alone). The Lemonade Stand and Example Express definitions moved to Next ten 2026-11-28.
 
 ### Phone play
 
 A playtest fix goes in Next ten under the phone lines.
 
-
-### Puzzle-page follow-ups
-
-
 ### Unblocked by the decisions of 2026-11-17
 
 Each was skipped as gated by the refill and is settled in the [record](archive/DECISIONS-2026-11-17.md). A slice that names a probe runs it first, in the same session, and stops with a note in the dive if it fails.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 ### Game slices from the dives (refilled 2026-11-17)
 
@@ -69,42 +38,13 @@ Refilled a third time 2026-11-28 (880–920) because the grown-up definition lin
 
 Refilled 2026-11-27 from the dives' slice lists, each checked against the game's `LEVELS` table on `origin/main` and the open PRs (`day-by-day` level 8 moved to Next ten 2026-11-27; `clock-tower` level 11 and `letter-trails` level 16 moved there the same day):
 
-
 Refilled 2026-11-28 from the dives' slice lists, each checked against the game's level table in `docs/games/` and `LEVELS` on `origin/main` and the open pull requests (stale slice lines in the dives were marked built the same day). A line that follows another of the same game waits for that one to merge, since both take the next free ID:
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 One game per session; each line's placement or band was settled by its dive's *Decided 2026-10-23* note, so a "decision" label on the slice line is stale and is corrected at closeout. A new level takes the next free ID where the dive's number has since been used.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 ### Project review (2026-11-28)
 
-From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`); **G1**, **G2**, **G3a** and **G3b** are built, and the remaining slices sit below in priority order, one item per session:
+From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`); **G1**, **G2**, **G3a**, **G3b** and **G4** are built, and the remaining slices sit below in priority order, one item per session:
 
 The G3c pilot is in Next ten. Queue the catalog sweep after the pilot proves the loading seam.
 
@@ -118,13 +58,9 @@ Requested by the developer 2026-11-07 to make the code cheaper for AI to write a
 
 Left over from the [docs review](reviews/WORKFLOW-REVIEWS.md#docs-review-2026-11-18), which reorganized the session documents; each is docs only and touches a file many links point into, so it runs alone and merges quickly.
 
-
 ### UX review (2026-11-09)
 
 From the [adversarial UX review](reviews/UX-REVIEW-2026-11-09.md#recommendations-in-priority-order); U1 to U5 are built ([definition](definitions/todays-six.md#u5-a-first-six-she-can-start-status-built-2026-11-10)); U6a and U6b are built ([one way to browse](definitions/one-way-to-browse.md)), U7 is defined ([never swallow a tap](definitions/never-swallow-a-tap.md); U7a–U7c are built, and U7d's [classification](definitions/never-swallow-a-tap-lines.md) of the upright-ready games is done, and its fix batch 1, `animal-snack` and `far-lights`, is built) and U8 is built ([the grown-ups' page](definitions/grownups-page.md)) (one item per session); shell tier (typecheck, unit tests, build, the one or two suites that lean on it, `world` if navigation changed).
-
-
-
 
 ### Pok Pok review (2026-11-10)
 
@@ -132,25 +68,16 @@ From the [Pok Pok review](reviews/POK-POK.md#proposals), queued at the developer
 
 **Lap openings from the toy test (P4).** All of P4's lines are built; see the [definition](definitions/toy-test-lap-openings.md).
 
-
-
 ### Study follow-ups (docs-only definitions)
 
 Each line is selected for routine dispatch; claim one packet, then enqueue its unblocked builds. [Scope and cadence](STUDY-BACKLOG.md#dispatch-and-closeout).
 
 Refilled 2026-11-17 from the [study backlog](STUDY-BACKLOG.md#completed-studies-next-definition-or-existing-build) rows and dive slices whose next action is a definition with no person or device gate (refilled into Next ten 2026-11-26).
 
-
-### Subject research (docs only)
-
 ### Game research (docs only)
 
 Added 2026-11-05: 21 games built from definitions have no dive and no study row that plans their next levels ([tracker waves 5–7](deep-dives/README.md#suggested-order-non-binding), [backlog](STUDY-BACKLOG.md#unstarted-game-deep-dives)). Her own band first; one game per docs-only session, queuing its first build slice at closeout. No unstarted subject research remains. Every game has a dive or a study row (Pyramid Solitaire's dive, 2026-11-11, was the last of the tracker's waves), but a game built from a definition can still have no plan for its next levels; those found 2026-11-17 are below; Brain Break's dive is done (2026-11-18, [dive](deep-dives/brain-break.md)):
 
-
-
-## Blocked work (not routine picks)
-
-- **Rework RW08 slice 3, the cutover** (approved by the developer 2026-10-23; starts only when they say go ([waiting](WAITING-ON-DEVELOPER.md#still-waiting)), so no routine picks it up; shell, save and navigation tier): delete `classic/`, the map, age places and `?preview`. [Slice 3](rework/RW08-CUTOVER.md#slice-3-the-cutover-approved-starts-when-the-developer-has-played-slices-12)
+## Not routine picks
 
 Ordinary factual content uses the session source check under the [October 23 standing rules](archive/DECISIONS-2026-10-23.md#standing-rules). The [deferred research scopes](STUDY-BACKLOG.md#research-waiting-on-a-reviewer-decision) are not routine picks. Translations are reviewed by the assistant ([how](definitions/additional-languages.md#assistant-review-of-the-portuguese-2026-11-17)), since the developer has no family reviewer to name (2026-11-17).

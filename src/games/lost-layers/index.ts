@@ -529,7 +529,7 @@ class LostLayers implements Game {
     this.cantTellBtn.visible = this.cards.length > 0;
     this.slotNode.position.set(L.slot.x, L.slot.y);
     this.cards.forEach((c, i) => c.node.position.set(L.cards[i].x, L.cards[i].y));
-    for (const p of this.pieces) this.placePiece(p, false);
+    for (const p of this.pieces) void this.placePiece(p, false);
     this.looks.forEach((lc, i) => {
       lc.drag.home = this.slot === lc.look ? { ...L.slot } : { ...L.looks[i] };
       lc.node.position.set(lc.drag.home.x, lc.drag.home.y);
