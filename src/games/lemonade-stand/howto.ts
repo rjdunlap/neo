@@ -27,7 +27,12 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 7,
+      to: 7,
       text: "Look at the weather sign and tap how many cups. Before the last day, the three sunny days' friends stand as towers: drag friends from tall to short towers until they are even, then make cups for that typical day.",
+    },
+    {
+      from: 8,
+      text: 'Pick a batch first. For 6 lemons, 2 for 2 takes three lots (6 shells) and 10 for 5 takes one lot (5 shells). Tap the boat that costs fewer shells for your batch. Tap Change to pick a different batch before buying. Then choose a price.',
     },
     'Tap OPEN and watch the friends buy, then look at the new row of the table. Tap a row to hear it.',
     'The lightbulb asks the pet for help, based on the table so far.',
@@ -35,7 +40,12 @@ export const HOW_TO: GameHowTo = {
   finish: 'The round ends after the last day, when the pet points out one comparison.',
   note: [
     {
+      from: 8,
+      text: 'The dearer boat is a miss. Two misses or the lightbulb glow the cheaper boat and count one hint that day. Extra lemons and spare cups go to the picnic.',
+    },
+    {
       from: 7,
+      to: 7,
       text: "Running out or having cups left is never a mistake: spare cups go to a picnic. Making a tower taller is not a miss; a second time, the tallest tower glows and counts the day's one hint.",
     },
     {

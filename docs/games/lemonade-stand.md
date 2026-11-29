@@ -2,13 +2,14 @@
 
 <!-- generated: from src/games/lemonade-stand; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `lemonade-stand` · **Land:** Cozy Village · **Ages:** school · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `lemonade-stand` · **Land:** Cozy Village · **Ages:** school–grown-up · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** forecasting, comparing, money, data
 
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–7 |
+| grown-up | 8 |
 
 | Level | Plays like |
 | --- | --- |
@@ -19,12 +20,13 @@
 | 5 | Two lemon boats: tap the boat that sells lemons cheaper, then run the stand |
 | 6 | Best buy: the boats differ in lemons and shells, so find the shells for every 2 lemons |
 | 7 | A typical sunny day: level the three sunny crowds into even towers, then make cups for one more sunny day |
+| 8 | Cheapest for what you need: boats sell whole lots, so price the lemons the batch needs |
 
 <!-- end generated -->
 
 **Starts as:** read the weather sign, choose how many cups to make, and watch friends buy; each day adds a row to a picture table
 
-**Grows into:** an event on the forecast (a ferry, a quiet day), a price in shells, then a five-day market week where a lemon (one shell, two cups) is a cost and the purse carries from day to day, then (level 5) two lemon boats each morning offer lemons at different prices and she taps the cheaper one, then (level 6) boats whose lemons and shells both differ, so she finds the shells for every 2 lemons, then (level 7) five days with a CAME column where she levels three sunny days' crowds into even towers to find a typical sunny day before choosing cups for the next; running out or having cups left is a result, never a mistake, while a dearer boat is a gentle miss
+**Grows into:** an event on the forecast (a ferry, a quiet day), a price in shells, then a five-day market week where a lemon (one shell, two cups) is a cost and the purse carries from day to day, then (level 5) two lemon boats each morning offer lemons at different prices and she taps the cheaper one, then (level 6) boats whose lemons and shells both differ, so she finds the shells for every 2 lemons, then (level 7) five days with a CAME column where she levels three sunny days' crowds into even towers to find a typical sunny day before choosing cups for the next. At grown-up level 8, choose a batch and compare what two boats charge for enough whole lots. A dearer boat is a gentle miss. Running out and having cups left are results to learn from.
 
 ## Design notes
 
@@ -41,6 +43,10 @@ Co-play (`coplayHint`): a grown-up reads the forecast aloud like a weather repor
 Level 6 *Best buy*: the same four-day week, but each morning's two boats differ in both lemons and shells (eight pairs, up to six of each, whole shells for every 2 lemons, the cheaper boat at no more than a shell a lemon). Every week has a morning where the boat with fewer shells is dearer per lemon and one where the boat with more lemons is dearer, and never the same pair two mornings running, so neither shortcut works. Five or six lemons or shells are drawn in two rows of three on the sign so they can be counted.
 
 Level 7 *A typical sunny day*: five days at price 1 with no events, purse or boats; days 1–4 hold three sunny days and one rainy or cloudy day, day 5 is sunny, and sunny noise is 0–4 on this level only. A CAME column (a friend face) shows the friends who came, never the cups sold. Before day 5 the three sunny rows' crowds stand as towers of friend faces; she drags the top friend from a tall tower to a short one until they are even (the mean is a whole number, at least two moves, at most 12), then a dotted line and "A typical sunny day: N friends" return her to the batch cards. A move onto a tower at least as tall as the one it left says "That tower got taller" and is not a miss; a second such move, or the lightbulb, glows the tallest tower and counts the day's one hint. The closing comparison sets day 5's crowd against the typical crowd. Levels 1–6 weeks are unchanged.
+
+Level 8 *Cheapest for what you need* is four mornings at the stand. The batch card says how many lemons the cups need. The two signs show lemons and shells per lot, and Change brings the batch cards back while the boats are waiting. Count enough whole lots to cover the batch, then pick the lower total. A dearer boat costs a miss and the pet explains its total. Two wrong picks or the lightbulb compare both totals, glow the cheaper boat and count at most one hint per morning. The day's miss count carries through a batch change. Spare lemons join any spare cups at the picnic, and the pet totals the week's savings. If the boat with the lower rate cost more for one of the chosen batches, the pet names that day. On compact phones the comparison and its controls sit clear of the caption.
+
+The ferry captain calculates any top-up from the morning purse and the day's final profit. This keeps a day's earnings or losses from counting twice when the next day's purse is set.
 
 Fresh look: each round draws an awning colour (eight) and a cup trim (never yellow, never the awning's colour) from the seed, after the week is made so no seed's days change; the trim colours the straw and a thin rim on every in-round cup. The sticker and hub icon stay as they were.
 

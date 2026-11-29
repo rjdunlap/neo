@@ -16,7 +16,7 @@ Queue reconciled with `origin/main` 2026-10-21; related game work is grouped in 
 
 ## Queued
 
-- **Grown-up rungs for the last school-only games** (found 2026-11-29; Memory Desk level 4, Measuring Post level 5, Bond Beads level 8 and Example Express level 4 built 2026-11-29, after Campsite, Fruit Sums, Meadow Pens, Paint Mixer, Orchard Rows, Sea Lift and six others). Five games still top out at school; each needs a definition first, and three are better left: **Lemonade Stand**, *Cheapest for what you need* (boats sell whole lots, such as 4 lemons for 3 shells or 10 for 5, and the cheaper boat is the one cheapest for the batch's lemons, not the better rate; it needs the batch chosen before the boat, a flow change, and keeps batches and prices ungraded). **Food Web Workshop**, the study's Meadow Plans (F7): needs reviewed feeding records beyond the six approved ones before any bigger web. Left at school on purpose: **Pond Typing** (a couch keyboard game, not a phone one, and a grown-up typing rung leans on speed, which the rules exclude), **Dream Cards** and **Story Weaver** (picture interpretation and storytelling with no wrong answer; a grown-up plays them with the child, not alone). The Lemonade Stand definition is written ([level 8](definitions/lemonade-stand-8.md), 2026-11-29) and its build is in Next ten.
+- **Grown-up rung for Food Web Workshop** (study F7, Meadow Plans) waits for reviewed feeding records beyond the six approved ones. Pond Typing stays at school as a couch keyboard game. Dream Cards and Story Weaver stay at school for picture interpretation and storytelling with a grown-up.
 
 ### Phone play
 
