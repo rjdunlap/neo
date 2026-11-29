@@ -835,6 +835,7 @@ export const recipeWorkshop: GameModule = {
   region: 'cozy-village',
   challenge: 'logic',
   skills: ['sequencing', 'following-directions', 'cause-and-effect', 'everyday-life'],
+  upright: true,
   bands: ['toddler', 'preschool', 'prek'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,

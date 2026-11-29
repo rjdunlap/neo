@@ -261,3 +261,47 @@ export function crankCircle(from: number, dir: 1 | -1 = 1): Point[] {
     return { x: CRANK_ARM * Math.cos(a), y: CRANK_ARM * Math.sin(a) };
   });
 }
+
+/* Where things stand (also upright, chunk 31, docs/definitions/phone-portrait.md) ------------------------------------- */
+
+interface P {
+  x: number;
+  y: number;
+}
+export interface ThirdPlaces {
+  next: P;
+  /** Act one: the music box and its crank's handle, whose ring (`CRANK_RING`) takes the turning finger. */
+  box: P;
+  handle: P;
+  /** Act two: the jug, the cup and its tray, and the three friends waiting for a cup. */
+  jug: P;
+  cup: P;
+  tray: P;
+  friends: P[];
+  /** Act three: the meadow's top-left corner (fireflies sit at their spots in it) and the jar. */
+  meadow: P;
+  jar: P;
+}
+
+/** The third show's places on a `w` × `h` view, sideways or upright: fractions of the view, so a tall one just spreads them. */
+export function thirdPlaces(w: number, h: number): ThirdPlaces {
+  const box = { x: w * 0.38, y: h * 0.48 };
+  const middle = h * 0.56;
+  const step = Math.min(200, (w - 360) / 3);
+  return {
+    next: { x: w - 80, y: h - 80 },
+    box,
+    handle: { x: box.x + 215, y: box.y },
+    jug: { x: w * 0.29, y: middle - 20 },
+    cup: { x: w * 0.67, y: middle + 115 },
+    tray: { x: w * 0.67, y: middle + 200 },
+    friends: [0, 1, 2].map((i) => ({ x: w / 2 + (i - 1) * step, y: middle - 300 })),
+    meadow: { x: (w - MEADOW.w) / 2, y: Math.max(100, h * 0.42 - MEADOW.h / 2 - 40) },
+    jar: { x: w * 0.55, y: h - 150 },
+  };
+}
+
+/** The third show's tap boxes around their places: the jug, the cup and the tray (as the scene's hit areas). */
+export const JUG_HIT = { dx: -100, dy: -110, w: 200, h: 220 };
+export const CUP_HIT = { dx: -85, dy: -220, w: 170, h: 240 };
+export const TRAY_HIT = { dx: -140, dy: -40, w: 280, h: 100 };

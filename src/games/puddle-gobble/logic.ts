@@ -853,14 +853,16 @@ export const PET_CORNER = 240;
 export const PAIL_BOX = 170;
 
 /** Where things may sit: the view less 40-unit margins and the top band (taller where the sum strip lives). */
-export function fieldFor(plan: Plan, v: View2): Rect {
-  const top = plan.mode === 'add' || plan.mode === 'pail' ? 150 : 130;
+export function fieldFor(plan: Plan, v: View2, upright = false): Rect {
+  const strip = plan.mode === 'add' || plan.mode === 'pail';
+  // Upright (chunk 31) the field starts under Home and help, and under the sum strip, which moves down below them.
+  const top = upright ? (strip ? UPRIGHT_STRIP_Y + 70 : 220) : strip ? 150 : 130;
   return { x0: 40, y0: top, x1: v.w - 40, y1: v.h - 40 };
 }
 
 /** The puddle's first spot: the field's lower middle, as a fraction of the design field so bigger views only spread it. */
-export function puddleStart(plan: Plan, f: Rect) {
-  const d = fieldFor(plan, DESIGN);
+export function puddleStart(plan: Plan, f: Rect, design: View2 = DESIGN, upright = false) {
+  const d = fieldFor(plan, design, upright);
   return placeOn(f, { fx: 0.5, fy: (d.y1 - MAX_PUDDLE_D / 2 - 10 - d.y0) / (d.y1 - d.y0) });
 }
 
@@ -882,12 +884,17 @@ export function pailSpots(plan: Plan, f: Rect): { x: number; y: number }[] {
 
 /** The sum strip along the top (levels 7, 8 and 11): a start chip, then a + and a token per soak, then = and the total. */
 export const STRIP = { chip: 74, gap: 26, tail: 90, y: 75, left: 150 };
+/** Upright the strip runs under Home and help, from near the left edge with tighter gaps, so five tokens fit 768 wide. */
+export const UPRIGHT_STRIP_Y = 270;
+export const UPRIGHT_STRIP = { ...STRIP, gap: 12, y: UPRIGHT_STRIP_Y, left: 24 };
+export const stripLook = (upright = false) => (upright ? UPRIGHT_STRIP : STRIP);
 export const stripToken = (plan: Plan) => (plan.mode === 'pail' ? 100 : 86);
 
 /** The strip's left and right edges with n soaked tokens on a view w wide, centred where there is room. */
-export function stripSpan(plan: Plan, n: number, w: number) {
-  const total = STRIP.chip + n * (stripToken(plan) + STRIP.gap) + STRIP.tail;
-  const x0 = Math.max(STRIP.left, w / 2 - total / 2);
+export function stripSpan(plan: Plan, n: number, w: number, upright = false) {
+  const S = stripLook(upright);
+  const total = S.chip + n * (stripToken(plan) + S.gap) + S.tail;
+  const x0 = Math.max(S.left, w / 2 - total / 2);
   return { x0, x1: x0 + total };
 }
 
@@ -900,9 +907,13 @@ export interface Placed {
 
 const DESIGN: View2 = { w: 1024, h: 768 };
 
-export function beachLayout(board: Board, rng: Rng): Placed[] {
-  const f = fieldFor(board.plan, DESIGN);
-  const start = puddleStart(board.plan, f);
+/**
+ * Sideways the beach is laid out on the 1024 × 768 design view; upright (`design` the round's own tall view) it is laid
+ * out on that, so things spread over a tall beach instead of a wide one stretched.
+ */
+export function beachLayout(board: Board, rng: Rng, design: View2 = DESIGN, upright = false): Placed[] {
+  const f = fieldFor(board.plan, design, upright);
+  const start = puddleStart(board.plan, f, design, upright);
   const out: { id: number; x: number; y: number; r: number }[] = [];
   // Biggest first, so the hardest to fit find room.
   const order = [...board.things].sort((a, b) => thingDiameter(board.plan, b) - thingDiameter(board.plan, a));
@@ -913,7 +924,7 @@ export function beachLayout(board: Board, rng: Rng): Placed[] {
       for (let tries = 0; tries < 400; tries++) {
         const x = rng.range(f.x0 + r, f.x1 - r);
         const y = rng.range(f.y0 + r, f.y1 - r);
-        if (inPetCorner(DESIGN, x, y, r) || inPailBox(board.plan, f, x, y, r)) continue;
+        if (inPetCorner(design, x, y, r) || inPailBox(board.plan, f, x, y, r)) continue;
         if (Math.hypot(x - start.x, y - start.y) < MAX_PUDDLE_D / 2 + r) continue;
         if (out.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + r + 30)) continue;
         out.push({ id: t.id, x, y, r });

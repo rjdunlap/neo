@@ -571,6 +571,7 @@ export const readyForAdventure: GameModule = {
   region: 'cozy-village',
   challenge: 'logic',
   skills: ['planning', 'sequencing', 'prerequisites', 'everyday-life', 'revision'],
+  upright: true,
   bands: ['toddler', 'preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: describeReady,

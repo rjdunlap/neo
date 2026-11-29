@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/recipe-workshop; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `recipe-workshop` · **Land:** Painted Canyon · **Ages:** toddler–pre-K · **Challenge:** logic · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `recipe-workshop` · **Land:** Painted Canyon · **Ages:** toddler–pre-K · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** sequencing, following-directions, cause-and-effect, everyday-life
 

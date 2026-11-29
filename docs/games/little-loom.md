@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/little-loom; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `little-loom` · **Land:** Painted Canyon · **Ages:** toddler–school · **Challenge:** hands · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `little-loom` · **Land:** Painted Canyon · **Ages:** toddler–school · **Challenge:** hands · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** over and under, free stripe choices, alternating lifts, weaving from a sample
 

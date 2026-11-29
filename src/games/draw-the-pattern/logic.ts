@@ -116,7 +116,10 @@ export function layoutFor(v: { w: number; h: number }): Layout {
   const picture = { x: v.w - PAD - P, y: PAD, w: P, h: P };
   const top = Math.max(picture.y + P, homeCorner().h) + 16 + EDGE,
     bottom = v.h - 230 - EDGE;
-  const s = Math.min(MAX_S, bottom - top, (v.w - 2 * PAD) / STRIP_W);
+  // On a narrow view (768 wide, a phone held upright) the side margin grows so a ring at either end of the strip, a tenth
+  // of its height in, stays whole on the screen.
+  const side = Math.max(PAD, (RING_R - 0.1 * ((v.w - 2 * PAD) / STRIP_W)) / (1 - 0.2 / STRIP_W));
+  const s = Math.min(MAX_S, bottom - top, (v.w - 2 * side) / STRIP_W);
   const w = s * STRIP_W;
   return { strip: { x: (v.w - w) / 2, y: (top + bottom) / 2 - s / 2, w, h: s, s }, picture };
 }

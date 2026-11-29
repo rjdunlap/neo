@@ -55,30 +55,28 @@ import {
   type DotMark,
   type DotPlan,
   type Grid,
+  CARD_ABOVE_W,
+  CARD_H,
+  dotLayout,
+  GAP,
+  UNDO_H,
+  UNDO_W,
 } from './logic';
 import { rangeFor } from '../../progress/difficulty';
 import { GARDENS } from './gardens';
 
-const GAP = 108;
 const DOT_R = 34;
 const MARK_R = 16;
-/** Two colors: the sign's width at the right of the board, and one color's chip on it. */
-const SIGN_W = 210;
+/** Two colors: one color's chip on the sign. */
 const CHIP_W = 190;
 const CHIP_H = 126;
-/** Pattern: the space between the sign's dots, and the room the sign takes beside or above the board. */
+/** Pattern: the space between the sign's dots. */
 const PAT_STEP = 88;
-const PAT_ROOM = 150;
 /** Make ten: the space between the ten-frame's places, and the big 10's room on the sign. */
 const TEN_STEP = 42;
 const TEN_HEAD = 96;
-/** Clear the garden: the lines card and the Undo button, side by side above the board or stacked at its right. */
-const UNDO_W = 136;
-const UNDO_H = 100;
 /** Clear the garden: the lines card's size at the right of the board (it is wider and lower above it). */
 const CARD_W = 120;
-const CARD_H = 140;
-const CARD_ABOVE_W = 200;
 const CARD_ABOVE_H = 124;
 
 /** The mark inside a dot, about 2r across and centered. Call fill/stroke after. */
@@ -460,40 +458,16 @@ class DotLink implements Game {
 
   resize(v: View) {
     this.backdrop.resize(v);
-    const w = (this.plan.cols - 1) * GAP;
-    const h = (this.plan.rows - 1) * GAP;
-    // The small buddy board grows so each dot's catch area stays well over 100 units for a toddler.
-    const s = Math.min(
-      this.plan.mode === 'buddy' || this.plan.mode === 'big' ? 1.4 : 1,
-      (v.h - 150) / (h + GAP),
-      (v.w - 260) / (w + GAP),
-    );
-    // Two colors: the sign stands at the right, and the board centers in the room left of it. Pattern: the sign
-    // goes along the long side, above the board in an upright view and at its right otherwise.
-    const pattern = this.plan.mode === 'pattern' || this.plan.mode === 'ten' || this.plan.mode === 'garden';
-    const above = pattern && v.h > v.w;
-    const sign = this.plan.mode === 'two' ? SIGN_W : pattern && !above ? PAT_ROOM : 0;
-    const top = above ? PAT_ROOM : 0;
-    const fit = Math.min(s, (v.w - 260 - sign) / (w + GAP), (v.h - 150 - top) / (h + GAP));
+    const L = dotLayout(this.plan, v.w, v.h, !!v.upright);
+    const fit = L.fit;
     this.board.scale.set(fit);
-    this.board.position.set(
-      Math.max(190 + (GAP * fit) / 2, (v.w - sign - w * fit) / 2),
-      (v.h - h * fit + top) / 2 + 20,
-    );
-    if (pattern && above !== this.signAbove) {
-      this.signAbove = above;
+    this.board.position.copyFrom(L.board);
+    if (L.pattern && L.above !== this.signAbove) {
+      this.signAbove = L.above;
       this.drawSign();
     }
-    if (above)
-      this.sign.position.set(this.board.x + (w * fit) / 2, this.board.y - (GAP * fit) / 2 - PAT_ROOM / 2);
-    else if (pattern) this.sign.position.set(v.w - PAT_ROOM / 2 - 10, v.h / 2 + 20);
-    else this.sign.position.set(v.w - SIGN_W / 2 - 10, v.h / 2 + 20);
-    // Clear the garden: Undo stands beside the lines card above the board, or under it at the right.
-    if (this.garden)
-      this.undoButton.position.set(
-        this.sign.x + (above ? (CARD_ABOVE_W + 12) / 2 : 0),
-        this.sign.y + (above ? 0 : (CARD_H + 12) / 2),
-      );
+    this.sign.position.copyFrom(L.sign);
+    if (this.garden) this.undoButton.position.copyFrom(L.undo);
     // Big mode: the whole view is the touch, in board units.
     if (this.plan.mode === 'big')
       this.touch.hitArea = new Rectangle(-this.board.x / fit, -this.board.y / fit, v.w / fit, v.h / fit);
@@ -999,6 +973,7 @@ export const dotLink: GameModule = {
   region: 'rainbow-meadow',
   challenge: 'hands',
   skills: ['colors', 'fine-motor', 'counting', 'planning'],
+  upright: true,
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,

@@ -38,13 +38,12 @@ import {
   nextProposalBest,
   owlOf,
   owlToHop,
-  nestPointIn,
   pairCards,
   planFor,
   proposalFor,
   seatStep,
   stepTo,
-  stoneLayout,
+  owlLayout,
   stoneReach,
   stoneScale,
   walkers,
@@ -369,13 +368,20 @@ class OwlWalk implements Game {
 
   /** Two rows: right to left along the bottom, a turn, then left to right up to the nest (`stoneLayout`). */
   stoneAt(i: number) {
-    return stoneLayout(this.path.length, this.view.w, this.view.h)[i];
+    return this.L.stones[i];
+  }
+
+  /** Where everything stands on this view (`owlLayout`, tested upright). */
+  private get L() {
+    return owlLayout(this.path.length, this.view.w, this.view.h, !!this.view.upright);
   }
 
   /** Where an owl stands: in the woods by the first stone, on a stone, or in the nest. */
   spotAt(spot: Spot, i: number) {
     const v = this.view;
-    if (spot < 0) return { x: v.w - 140 + (i - 1) * 62, y: v.h - 30 - (i % 2) * 22 };
+    // In the woods under the first stone (upright, just under it rather than at the bottom edge far below).
+    const woods = v.upright ? this.stoneAt(0).y + 150 : v.h - 30;
+    if (spot < 0) return { x: v.w - 140 + (i - 1) * 62, y: woods - (i % 2) * 22 };
     if (spot >= this.path.length) return { x: this.nest.x + (i - 1) * 56, y: this.nest.y - 112 };
     const s = this.stoneAt(spot);
     return { x: s.x, y: s.y + 4 };
@@ -383,7 +389,7 @@ class OwlWalk implements Game {
 
   /** The middle of the nest basket, which is what she taps when no stone of the color is left. */
   private nestPoint() {
-    return nestPointIn(this.view.w, this.view.h);
+    return this.L.nestPoint;
   }
 
   /** A stone's middle, or the nest's. */
@@ -397,8 +403,9 @@ class OwlWalk implements Game {
 
   resize(v: View) {
     this.view = v;
-    this.pairRow.position.set(v.w * 0.3, 125);
-    this.go.position.set(v.w * 0.3 + 380, 135);
+    const L = this.L;
+    this.pairRow.position.copyFrom(L.pairRow);
+    this.go.position.copyFrom(L.go);
     this.backdrop.resize(v);
     this.moon.position.set(v.w * 0.75, 120);
     this.sun.position.set(v.w * 0.75, v.h * 0.42);
@@ -406,7 +413,7 @@ class OwlWalk implements Game {
       .clear()
       .rect(0, 0, v.w, v.h * 0.45)
       .fill(swatch.orange.light);
-    this.nest.position.set(v.w - 120, v.h - 330 + 10);
+    this.nest.position.set(L.nestPoint.x, L.nestPoint.y + 120);
     this.stones.forEach((s, i) => s.position.copyFrom(this.stoneAt(i)));
     const t = this.trail.clear();
     const pts = this.path.map((_, i) => this.stoneAt(i));
@@ -417,9 +424,9 @@ class OwlWalk implements Game {
     this.owls.forEach((o, i) => {
       if (!this.ctx.tw.busy(o.critter)) o.critter.position.copyFrom(this.spotAt(o.spot, i));
     });
-    this.deck.position.set(v.w * 0.36, 125);
-    this.seat.position.set(Math.max(80, v.w * 0.36 - 190), 125);
-    this.shown.position.set(v.w * 0.36 + 150, 125);
+    this.deck.position.copyFrom(L.deck);
+    this.seat.position.copyFrom(L.seat);
+    this.shown.position.copyFrom(L.shown);
     this.touch.hitArea = new Rectangle(0, 0, v.w, v.h);
     if (this.hintAt !== null) this.hintGlow.position.copyFrom(this.targetPoint(this.hintAt));
     this.drawPreviews();
@@ -1467,6 +1474,7 @@ export const owlWalk: GameModule = {
   region: 'rainbow-meadow',
   challenge: 'logic',
   skills: ['colors', 'shapes', 'taking turns', 'shared goals', 'comparing distances', 'adding'],
+  upright: true,
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
   entryLevels: ENTRY_LEVELS,

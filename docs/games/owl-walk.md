@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/owl-walk; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `owl-walk` · **Land:** Story Grove · **Ages:** lap–school · **Challenge:** logic · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `owl-walk` · **Land:** Story Grove · **Ages:** lap–school · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** colors, shapes, taking turns, shared goals, comparing distances, adding
 

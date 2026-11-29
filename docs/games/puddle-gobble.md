@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/puddle-gobble; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `puddle-gobble` · **Land:** Bubble Beach · **Ages:** lap–school · **Challenge:** numbers · **Plays by:** touch · **Ghost finger:** yes
+**ID:** `puddle-gobble` · **Land:** Bubble Beach · **Ages:** lap–school · **Challenge:** numbers · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** comparison, measurement, ordering, addition, planning
 

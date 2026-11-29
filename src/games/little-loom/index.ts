@@ -486,6 +486,7 @@ export const littleLoom: GameModule = {
   region: 'treehouse',
   challenge: 'hands',
   skills: ['over and under', 'free stripe choices', 'alternating lifts', 'weaving from a sample'],
+  upright: true,
   bands: ['toddler', 'preschool', 'prek', 'school'],
   levels: (b) => rangeFor(LEVELS, b),
   describeLevel: (l) =>

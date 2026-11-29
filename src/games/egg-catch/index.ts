@@ -29,11 +29,13 @@ import {
   pairGateToFlip,
   type PairBoard,
   basketMove,
-  exitOffsets,
+  eggLayout,
+  HEN_HIT_UP,
+  BIN_HIT,
+  GATE_HIT,
+  GO_RADIUS,
   farBarnAt,
   HORIZON,
-  laneXs,
-  routeCx,
   caught,
   glowLane,
   HenPace,
@@ -246,6 +248,7 @@ class EggCatch implements Game {
       if (this.plan.oneHen) h.visible = i < shelfHens(0);
       else if (this.plan.mode === 'tap') {
         onTap(h, () => this.lay(i), { cooldown: 900 });
+        // Set in `resize`, from the lanes' pitch.
         h.hitArea = new Circle(0, -120, 200);
       }
       ctx.track(h);
@@ -291,7 +294,7 @@ class EggCatch implements Game {
       );
     if (this.arrowed) {
       this.goButton
-        .circle(0, 0, 55)
+        .circle(0, 0, GO_RADIUS)
         .fill(swatch.green.fill)
         .stroke({ width: 5, color: swatch.green.line })
         .poly([-14, -25, 25, 0, -14, 25])
@@ -314,7 +317,7 @@ class EggCatch implements Game {
       // Each gate is a big tap target at its junction.
       for (let i = 0; i < (this.plan.singleGate ? 1 : 3); i++) {
         const hit = new Container();
-        hit.hitArea = new Circle(0, 0, 80);
+        hit.hitArea = new Circle(0, 0, GATE_HIT);
         // Level 13: a junction is also a place for the sorting gate held by a tap.
         onTap(hit, () => this.flip(i), { cooldown: 250, place: this.plan.mode === 'sorter' });
         this.gateHits.push(hit);
@@ -370,11 +373,16 @@ class EggCatch implements Game {
   }
 
   private laneX(i: number) {
-    return laneXs(this.plan.mode, this.view.w)[i];
+    return this.L.lanes[i];
   }
 
   private get floor() {
-    return this.view.h - 70;
+    return this.L.floor;
+  }
+
+  /** Where everything stands on this view (`eggLayout`, tested upright). */
+  private get L() {
+    return eggLayout(this.plan, this.view.w, this.view.h, !!this.view.upright);
   }
 
   /** Where a hen's egg falls: under her lane, or at level 12 under the big hen in the middle. */
@@ -398,7 +406,7 @@ class EggCatch implements Game {
     this.backdrop.resize(v);
     // The Barnyard's far barn on the horizon, in the strip at the left that no lane, chute or bin reaches.
     this.farBarn.clear();
-    const barn = farBarnAt(this.plan, v.w, v.h);
+    const barn = farBarnAt(this.plan, v.w, v.h, !!v.upright);
     if (barn) drawFarBarn(this.farBarn, barn.x, barn.base, barn.height);
     this.touch.hitArea = this.plan.oneHen
       ? new Rectangle(0, 0, v.w, v.h)
@@ -407,21 +415,22 @@ class EggCatch implements Game {
         : new Rectangle(0, v.h * 0.4, v.w, v.h * 0.6);
     const s = this.shelf.clear();
     if (this.routing) {
-      this.hens[0].position.set(v.w / 2, 150);
-      s.roundRect(v.w / 2 - 110, 150, 220, 24, 10)
+      const L = this.L;
+      this.hens[0].position.set(v.w / 2, L.top - 60);
+      s.roundRect(v.w / 2 - 110, L.top - 60, 220, 24, 10)
         .fill(wood.fill)
         .stroke({ width: 5, color: wood.line });
       this.drawChutes();
-      if (this.arrowed) this.goButton.position.set(v.w - 95, 95);
+      if (this.arrowed) this.goButton.position.copyFrom(L.go);
       if (this.paired) {
         const o = this.geo();
         const b = this.pairBoards[this.routed]?.whiteBranch ?? 2;
-        this.hens[1]?.position.set(o.gate[b].x + (b === 1 ? -100 : 100), 275);
+        this.hens[1]?.position.set(o.gate[b].x + (b === 1 ? -100 : 100), L.top + 65);
         if (this.pairReady) this.placePair();
       }
       if (this.plan.mode === 'sorter') this.layoutSorter();
     } else if (this.plan.oneHen) {
-      s.roundRect(150, 150, v.w - 190, 24, 10)
+      s.roundRect(150, this.L.shelfY - 2, v.w - 190, 24, 10)
         .fill(wood.fill)
         .stroke({ width: 5, color: wood.line });
       // Her nest, a round of straw she stands in.
@@ -429,7 +438,7 @@ class EggCatch implements Game {
         .fill(HAY.fill)
         .stroke({ width: 5, color: HAY.line });
       this.hens[0].position.set(v.w / 2, this.bigHenY);
-      for (let i = 1; i < LANES; i++) this.hens[i].position.set(this.shelfX(i), 152);
+      for (let i = 1; i < LANES; i++) this.hens[i].position.set(this.shelfX(i), this.L.shelfY);
       this.hay.removeChildren().forEach((c) => c.destroy());
       const pile = hayArt(170);
       pile.position.set(v.w / 2, this.floor + 20);
@@ -437,10 +446,14 @@ class EggCatch implements Game {
       this.basketTarget = v.w / 2;
       this.basket.position.set(v.w / 2, this.floor - 50);
     } else {
-      s.roundRect(150, 150, v.w - 190, 24, 10)
+      s.roundRect(150, this.L.shelfY - 2, v.w - 190, 24, 10)
         .fill(wood.fill)
         .stroke({ width: 5, color: wood.line });
-      this.hens.forEach((h, i) => h.position.set(this.laneX(i), 152));
+      const L = this.L;
+      this.hens.forEach((h, i) => {
+        h.position.set(this.laneX(i), L.shelfY);
+        if (this.plan.mode === 'tap') h.hitArea = new Circle(0, -HEN_HIT_UP / 0.42, L.henHit / 0.42);
+      });
       this.hay.removeChildren().forEach((c) => c.destroy());
       for (let i = 0; i < LANES; i++) {
         const pile = hayArt(170);
@@ -690,8 +703,9 @@ class EggCatch implements Game {
     if (!h || h.visible) return;
     h.visible = true;
     h.alpha = 0;
-    h.position.set(this.shelfX(i), 152 - 120);
-    void this.ctx.tw.to(h, { y: 152, alpha: 1 }, { duration: 0.45, ease: ease.outBack }).then(() => {
+    const shelfY = this.L.shelfY;
+    h.position.set(this.shelfX(i), shelfY - 120);
+    void this.ctx.tw.to(h, { y: shelfY, alpha: 1 }, { duration: 0.45, ease: ease.outBack }).then(() => {
       if (h.destroyed) return;
       h.cheer();
       sfx.animal('cluck');
@@ -715,7 +729,7 @@ class EggCatch implements Game {
     // Brown eggs glow while a hint is on.
     if (this.hinting && egg.shell === 'brown' && this.plan.mode === 'brown')
       node.circle(0, 0, 40).stroke({ width: 6, color: 0xfff3a0 });
-    const top = this.plan.oneHen ? this.bigHenY - 60 : 200;
+    const top = this.plan.oneHen ? this.bigHenY - 60 : this.L.eggTop;
     node.position.set(this.eggX(egg.lane), top);
     this.ctx.stage.addChildAt(node, this.ctx.stage.getChildIndex(this.basket));
     this.falling.push({
@@ -831,26 +845,7 @@ class EggCatch implements Game {
 
   /** Junction and exit positions for the chutes. */
   private geo() {
-    const v = this.view;
-    const cx = routeCx(v.w);
-    const top = 210;
-    if (this.plan.singleGate)
-      return {
-        entry: { x: cx, y: top },
-        gate: [{ x: cx, y: top + 120 }],
-        exit: exitOffsets(true).map((dx) => ({ x: cx + dx, y: top + 280 })),
-        bin: exitOffsets(true).map((dx) => ({ x: cx + dx, y: v.h - 90 })),
-      };
-    return {
-      entry: { x: cx, y: top },
-      gate: [
-        { x: cx, y: top + 90 },
-        { x: cx - 190, y: top + 220 },
-        { x: cx + 190, y: top + 220 },
-      ],
-      exit: exitOffsets(false).map((dx) => ({ x: cx + dx, y: top + 350 })),
-      bin: exitOffsets(false).map((dx) => ({ x: cx + dx, y: v.h - 90 })),
-    };
+    return this.L.route;
   }
 
   private drawChutes() {
@@ -901,7 +896,7 @@ class EggCatch implements Game {
       node.position.set(o.bin[i].x, o.bin[i].y + 20);
       // Predict levels: tap a bin to say where the egg will land.
       if (this.plan.mode === 'predict') {
-        node.hitArea = new Rectangle(-80, -90, 160, 140);
+        node.hitArea = new Rectangle(-BIN_HIT.w / 2, -20 - BIN_HIT.h / 2, BIN_HIT.w, BIN_HIT.h);
         onTap(node, () => void this.predict(i), { cooldown: 400 });
       }
       this.exits.addChild(node);
@@ -1194,7 +1189,7 @@ class EggCatch implements Game {
     const b = this.pairBoards[this.routed].whiteBranch;
     this.pairNodes[0]?.position.set(o.entry.x, o.entry.y - 30);
     this.pairNodes[1]?.position.set(o.gate[b].x + (b === 1 ? -100 : 100), o.gate[b].y - 110);
-    this.hens[1].position.set(o.gate[b].x + (b === 1 ? -100 : 100), 275);
+    this.hens[1].position.set(o.gate[b].x + (b === 1 ? -100 : 100), this.L.top + 65);
   }
 
   private preparePair(retry = false) {
@@ -1325,8 +1320,7 @@ class EggCatch implements Game {
 
   /** Where the sorting gate rests while it is not on the run: left of the entry, clear of gate 1. */
   private pegAt() {
-    const o = this.geo();
-    return { x: o.entry.x - 250, y: o.entry.y + 20 };
+    return this.L.peg;
   }
 
   setup(): SorterSetup {
@@ -1359,7 +1353,7 @@ class EggCatch implements Game {
     this.sorterArt.addChild(this.sorterGlow);
     this.sorterGlow.eventMode = 'none';
     this.sorter.addChild(this.sorterArt);
-    this.sorter.hitArea = new Circle(0, 0, 80);
+    this.sorter.hitArea = new Circle(0, 0, GATE_HIT);
     this.ctx.stage.addChild(this.sorter);
     this.sorterDrag = draggable(this.sorter, this.ctx.tw, {
       tapToPlace: () => this.sorterAt === null && !this.rolling && this.sorterReady,
@@ -1652,6 +1646,7 @@ export const eggCatch: GameModule = {
   region: 'barnyard',
   challenge: 'hands',
   skills: ['tracking', 'hand-eye', 'colors', 'prediction'],
+  upright: true,
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
   entryLevels: [8, 9, 12],
