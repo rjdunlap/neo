@@ -6,6 +6,7 @@ import { idle, type CouchControls } from '../../engine/controller';
 import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
+import { raftPlaces } from './experiment-layout';
 import type { Game, GameContext, TouchIntent } from '../types';
 import { barrelArt, plumbArt, potArt } from './art';
 import {
@@ -67,8 +68,9 @@ export class GardenRaft implements Game {
   private readonly plank = new Graphics();
   private readonly potNodes = new Map<RaftPot, Container>();
   private readonly floatNodes = new Map<number, Container>();
-  private plumb: Container | null = null;
+  private plumb: { node: Container; slot: number } | null = null;
   private view: View;
+  private places: ReturnType<typeof raftPlaces>;
   private clock = 0;
   private lastLine: LineId = 'sink.raft-ask';
   pick = 0;
@@ -81,6 +83,7 @@ export class GardenRaft implements Game {
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
+    this.places = raftPlaces(this.view);
     this.plan = sinkPlan(ctx.level);
     this.rounds = raftRoundFor(this.plan, ctx.rng);
     ctx.stage.addChild(this.background, this.bank, this.water);
@@ -413,10 +416,7 @@ export class GardenRaft implements Game {
   autotouch(): TouchIntent | null {
     if (this.finished || this.busy) return null;
     const stop = this.wanted();
-    if (stop === LAUNCH_STOP)
-      return this.placed.size > 0
-        ? { tap: { on: this.launchButton, x: this.launchButton.x, y: this.launchButton.y } }
-        : null;
+    if (stop === LAUNCH_STOP) return this.placed.size > 0 ? { tap: { on: this.launchButton } } : null;
     return { tap: { on: this.areas[stop], x: this.slotX(stop), y: this.surface() } };
   }
 
@@ -452,11 +452,11 @@ export class GardenRaft implements Game {
 
   /** The slots span from clear of the pet to the right margin. */
   private get slotLeft() {
-    return 190;
+    return this.places.left;
   }
 
   private get slotWidth() {
-    return (this.view.w - 40 - this.slotLeft) / RAFT_SLOTS;
+    return this.places.width;
   }
 
   private slotX(slot: number) {
@@ -465,11 +465,12 @@ export class GardenRaft implements Game {
 
   /** The water's surface, where the pallet floats. */
   private surface() {
-    return this.view.h * 0.46;
+    return this.places.surface;
   }
 
   resize(v: View) {
     this.view = v;
+    this.places = raftPlaces(v);
     const s = this.surface();
     this.background.clear().rect(0, 0, v.w, v.h).fill(swatch.teal.light);
     // The pond, with the garden bank on the far side and the shelf on the near one.
@@ -492,9 +493,9 @@ export class GardenRaft implements Game {
     for (const [i, a] of this.areas.entries()) {
       a.hitArea = new Rectangle(this.slotLeft + i * this.slotWidth, top, this.slotWidth, 220);
     }
-    const y = v.h - 85;
-    this.launchButton.position.set(v.w - 125, y);
-    this.tray.position.set(v.w - 335, y);
+    const { launch, tray } = this.places;
+    this.launchButton.position.copyFrom(launch);
+    this.tray.position.copyFrom(tray);
     this.drawButtons();
     this.drawAll();
   }
@@ -520,6 +521,7 @@ export class GardenRaft implements Game {
       .roundRect(this.slotLeft, -30, w * RAFT_SLOTS, 30, 8)
       .fill(wood.fill)
       .stroke({ width: 4, color: wood.line });
+    if (this.plumb) this.plumb.node.x = this.slotX(this.plumb.slot);
     for (const [pot, node] of this.potNodes) node.position.set(this.slotX(pot.slot), -30);
     for (const [slot, node] of this.floatNodes) node.position.set(this.slotX(slot), 40);
     const t = this.trayArt.clear();
@@ -543,13 +545,13 @@ export class GardenRaft implements Game {
     const slot = moment / weight;
     const node = new Container();
     node.addChild(plumbArt(50));
-    node.position.set(this.slotLeft + (slot + 0.5) * this.slotWidth, 0);
+    node.x = this.slotX(slot);
     this.raft.addChild(node);
-    this.plumb = node;
+    this.plumb = { node, slot };
   }
 
   private removePlumb() {
-    this.plumb?.destroy({ children: true });
+    this.plumb?.node.destroy({ children: true });
     this.plumb = null;
   }
 

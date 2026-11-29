@@ -475,14 +475,6 @@ export function boatAccepted(round: BoatRound): number | null {
   return best;
 }
 
-/**
- * The levels laid out for an upright phone: the ones the main scene plays (drop, say, guess, sort, Big and small, and the
- * lap's hold). Make it float, Garden Raft, Salty or fresh and Build a Boat keep their sideways rooms.
- */
-export const UPRIGHT_LEVELS = SINK_IDS.filter(
-  (id) => !['shape', 'raft', 'salt', 'boat'].includes(SINK_PLANS[id].mode),
-);
-
 /** A float or sink basket's box, by its center. */
 export const BASKET_W = 200;
 export const BASKET_H = 140;
