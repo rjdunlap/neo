@@ -32,4 +32,24 @@ export const VOICE = {
   'circuitlesson.nudge': ['Put the piece here!'],
   'circuitlesson.yes': ['You made a complete loop!'],
   'circuitlesson.you': ['Now it is your turn. Make the loop, then press the tick.'],
+  // The lantern workshop, level 5 (docs/definitions/circuit-garden-lantern-workshop.md): either switch lights it.
+  'circuitws.instruct.5': [
+    'Build it so switch A or switch B lights the lantern, but both open keeps it off. Try the four tests, then check.',
+  ],
+  'circuitws.always-on': [
+    'With both switches open, the lantern still lights. Two plain wires make a path with no switch on it.',
+  ],
+  'circuitws.missing-a': ['With only A closed, the lantern stays off. Switch A is not on the board yet.'],
+  'circuitws.missing-b': ['With only B closed, the lantern stays off. Switch B is not on the board yet.'],
+  'circuitws.series-a': [
+    'With only A closed, the lantern stays off. The path stops at switch B, which is open. Give each switch its own path.',
+  ],
+  'circuitws.series-b': [
+    'With only B closed, the lantern stays off. The path stops at switch A, which is open. Give each switch its own path.',
+  ],
+  'circuitws.gap-a': ["With only A closed, the lantern stays off. There is a gap on switch A's path."],
+  'circuitws.gap-b': ["With only B closed, the lantern stays off. There is a gap on switch B's path."],
+  'circuitws.edit': ['Try this piece here.'],
+  'circuitws.check-first': ['Check all four tests. Press the magnifier.'],
+  'circuitws.solved.5': ['All four tests pass. Switch A or switch B lights the lantern. You can finish.'],
 } satisfies Record<string, string[]>;

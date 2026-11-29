@@ -8,6 +8,7 @@ import {
   UNDO_R,
   LEVELS as gardenLevels,
 } from './block-garden/logic';
+import { workshopLayout as circuitWorkshop } from './circuit-garden/layout';
 import { layoutFor as stonesLayout, LEVELS as stoneLevels, planFor as stonePlan } from './brain-break/logic';
 import { PHONE_CONTROL, phoneCrosswordLayout } from './crossword/upright';
 import { CELL as DOMINO_CELL, TARGET as DOMINO_TARGET, TRAY_W as DOMINO_TRAY_W } from './domino-pond/layout';
@@ -209,6 +210,16 @@ const MEASURE: Record<string, () => Size[]> = {
       ...l.hatches.map((h): Size => ['hatch', side(h)]),
       ...[l.step, l.slow, l.undo, l.check].map((b): Size => ['button', side(b)]),
     ];
+  },
+  'circuit-garden': () => {
+    // Level 5, the lantern workshop: buttons, kit pieces, sockets and the four test rows.
+    const l = circuitWorkshop(v);
+    return [
+      ['button', 100],
+      ['kit piece', 100],
+      ['socket', Math.min(l.slotW, l.slotH)],
+      ['test row', Math.min(l.rowW, l.rowH)],
+    ] as Size[];
   },
   'example-express': () => {
     // Level 4: three lesson cards, Test, Check, Show me and Hear rule.
@@ -720,6 +731,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'meadow-pens': { px: 50.8, what: 'square' },
   'sea-lift': { px: 55.9, what: 'landing' },
   'memory-desk': { px: 69.7, what: 'button' },
+  'circuit-garden': { px: 50.8, what: 'button' },
   'example-express': { px: 50.8, what: 'button' },
   'measuring-post': { px: 50.8, what: 'button' },
   'bond-beads': { px: 56.9, what: 'button' },
