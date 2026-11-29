@@ -116,15 +116,15 @@ export async function createFixture(browser, suite) {
       await page.fill('#add-year', String(new Date().getFullYear() - 1));
       await page.locator('.parent button[type=submit]').click();
     };
-    /** Into couch play from "Who's playing?": Enter on the Family play tile. A new scene ignores input for 0.35 s, so wait that out first. */
+    /**
+     * Into couch play from "Who's playing?", leaving the child's save untouched. Family play's one way in is the yard's
+     * picnic blanket (2026-11-29; home-flow and profiles tap it); the couch suites open the same route with no origin, so
+     * its Back still returns to "Who's playing?". A new scene ignores input for 0.35 s, so wait that out first.
+     */
     const chooserEnter = async () => {
       await scene('ChooserScene');
-      await page.locator('.chooser__family').waitFor();
       await page.waitForTimeout(500);
-      await page.locator('.chooser__family').focus();
-      await page.keyboard.down('Enter');
-      await page.waitForTimeout(150);
-      await page.keyboard.up('Enter');
+      await page.evaluate(() => neo.go.couch());
     };
     const tap = async (expression) => {
       await page.evaluate((expression) => {

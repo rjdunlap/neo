@@ -18,7 +18,7 @@ This is a shell and save change, not a game. It adds no game, level, how-to card
 | A guest (play-first) | A first round, then the six | Unchanged |
 | The root on a tablet or computer | `HomeScene` | `DailyScene`, once |
 | `classic/` | `MapScene` | `DailyScene`, once |
-| A card chosen with keys or a pad | The same as a tap (since 2026-11-28; couch play is the separate Family play tile) | The same as a tap |
+| A card chosen with keys or a pad | The same as a tap (since 2026-11-28; couch play is the yard's picnic blanket) | The same as a tap |
 | A new player (`create`) or a player with no friend yet | The hatch, which ends at `hub` | Unchanged: the hatch, then Home or the map |
 
 So the setting is read in exactly one place: the end of `ChooserScene.begin`, where today it calls `go.hub()` for a player who owns a friend.

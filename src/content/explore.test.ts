@@ -16,9 +16,10 @@ import {
 import { LANDS } from './lands';
 
 describe('Explore entries (U6b)', () => {
-  it('are Places, Favorites, Arcade and Family play: the Arcade is the one place to browse every game', () => {
-    expect([...EXPLORE_ENTRIES]).toEqual(['places', 'favorites', 'arcade', 'family']);
+  it('are Places, Favorites and Arcade: the Arcade is the one place to browse every game, and Family play is only on the yard’s blanket', () => {
+    expect([...EXPLORE_ENTRIES]).toEqual(['places', 'favorites', 'arcade']);
     expect(EXPLORE_ENTRIES).not.toContain('all' as never);
+    expect(EXPLORE_ENTRIES).not.toContain('family' as never);
   });
 });
 

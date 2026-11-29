@@ -507,22 +507,6 @@ export function nestIcon(): Graphics {
   return g.stroke(line(3, wood.line)).ellipse(0, -2, 32, 5).fill(wood.line);
 }
 
-/** A game controller: Explore's Family play, which needs one (or a keyboard). */
-export function padIcon(): Graphics {
-  return new Graphics()
-    .roundRect(-30, -16, 60, 32, 16)
-    .fill(swatch.blue.fill)
-    .stroke(line(4, swatch.blue.line))
-    .rect(-21, -3, 14, 6)
-    .fill(0xffffff)
-    .rect(-17, -7, 6, 14)
-    .fill(0xffffff)
-    .circle(13, -4, 4)
-    .fill(swatch.yellow.fill)
-    .circle(21, 4, 4)
-    .fill(swatch.red.fill);
-}
-
 /** A little arcade cabinet with a star on its screen: Explore's Arcade (docs/rework/ARCADE.md). */
 export function arcadeIcon(): Graphics {
   return new Graphics()
