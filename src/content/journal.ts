@@ -12,6 +12,7 @@ import {
 } from '../games/stir-see/logic';
 import { KITCHEN_DISCOVERIES, type KitchenDiscovery } from '../games/pet-kitchen/logic';
 import { RECIPES } from '../games/paint-mixer/logic';
+import { STORIES, STORY_IDS } from '../games/story-steps/logic';
 import { JOURNAL_MIXES, RECIPES as BOWL_RECIPES } from '../games/rainbow-fingers/logic';
 import type { LineId } from './voice-script';
 import { MIXED_COLORS, type MixedColor } from './world';
@@ -41,7 +42,8 @@ export type JournalGame =
   | 'swing-pals'
   | 'jelly-drums'
   | 'stir-see'
-  | 'rainbow-fingers';
+  | 'rainbow-fingers'
+  | 'story-steps';
 
 export interface JournalEntry {
   /** Stable forever: `game:key`. Saves keep these, so never rename one. */
@@ -475,6 +477,19 @@ export const JOURNAL: readonly JournalEntry[] = [
     name: STIR_NAMES[k],
     line: `stirsee.journal.${k}` as LineId,
     source: STIR_SOURCES[k],
+  })),
+  // Story Steps, "Stories I know": each story she has put in order on a picture strip (levels 1-7), told back whole.
+  // A round files only the story it dealt, never one it used for distractors (dive slice 6).
+  ...STORY_IDS.map((s): JournalEntry => ({
+    id: entryId('story-steps', s),
+    game: 'story-steps',
+    key: s,
+    name: STORIES[s].name,
+    line: `storyjournal.${s}` as LineId,
+    source: {
+      find: `put the pictures of the story “${STORIES[s].name}” in order`,
+      found: `the pictures of the story “${STORIES[s].name}” were put in order`,
+    },
   })),
 ];
 
