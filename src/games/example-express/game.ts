@@ -11,6 +11,9 @@ import {
   Round,
   PARCELS,
   RULES,
+  LESSONS4,
+  acceptedLesson4,
+  bestLesson4,
   requested,
   predict,
   solution,
@@ -87,6 +90,7 @@ export class ExampleExpress implements Game {
   readonly slots: Button[] = [];
   readonly shelf: Button[] = [];
   readonly docks: Button[] = [];
+  readonly lessonButtons: Button[] = [];
   readonly all: Button[] = [];
   readonly testButton: Button;
   readonly checkButton: Button;
@@ -115,6 +119,14 @@ export class ExampleExpress implements Game {
   destroyed = false;
   finished = false;
   reaction: Trace | null = null;
+  traceResult4: {
+    kind: 'test' | 'check';
+    score: number;
+    rule: number | null;
+    ok: boolean;
+    first: Trace | null;
+    traces: Trace[];
+  } | null = null;
   private boxes;
   private demoReplayed = false;
   /** The parcels on the Examples panel, one button each. */
@@ -145,8 +157,17 @@ export class ExampleExpress implements Game {
     for (const id of this.cards) this.shelf.push(button('', () => this.pick(id), 136, 128));
     for (const dock of ['tree', 'house'] as const)
       this.docks.push(button(dock === 'tree' ? 'Tree dock' : 'House dock', () => this.label(dock), 144, 112));
+    if (this.round.level === 4) {
+      for (let i = 0; i < LESSONS4.length; i++)
+        this.lessonButtons.push(button(`Lesson ${i + 1}`, () => this.chooseLesson(i), 176, 112));
+    }
     this.testButton = button('Test', () => {
       if (!this.busy) {
+        if (this.round.level === 4) {
+          if (this.round.selectedLesson === null) void ctx.say('ee.chooseLessonTest');
+          else this.play('test');
+          return;
+        }
         if (!this.round.surpriseSeen) this.play('intro');
         else {
           this.panel = 'tray';
@@ -229,6 +250,14 @@ export class ExampleExpress implements Game {
   private speakRule() {
     const r = this.round.rule;
     void this.ctx.say(r === null ? 'ee.needs' : (`ee.rule${r}` as LineId));
+  }
+  private chooseLesson(index: number) {
+    if (this.busy || this.round.level !== 4) return;
+    this.traceResult4 = null;
+    this.reaction = null;
+    this.round.selectLesson(index);
+    this.draw();
+    this.speakRule();
   }
   /** A card on the Examples panel. Level 2's cards carry their dock and wait for a slot; a level 3
    * parcel takes the tapped slot (or the first open one) and waits there for its dock. */
@@ -321,7 +350,8 @@ export class ExampleExpress implements Game {
     if (kind === 'check' && traces[0].actual === null) traces = traces.slice(0, 1);
     voice.stop();
     this.reaction = null;
-    this.panel = 'tray';
+    this.traceResult4 = null;
+    if (this.round.level < 4) this.panel = 'tray';
     this.run = { kind, traces, index: 0, time: 0, speaking: false };
     this.draw();
   }
@@ -330,12 +360,32 @@ export class ExampleExpress implements Game {
     this.run = null;
     this.helpRun = null;
     this.round.stop();
+    if (this.round.level === 4) this.reaction = null;
     this.mover.visible = false;
     this.finger.visible = false;
     if (!this.destroyed) this.draw();
   }
   private help() {
     if (this.busy || this.finished) return;
+    if (this.round.level === 4) {
+      if (acceptedLesson4(this.round.selectedLesson)) {
+        this.helpRun = { action: { slot: -1, example: null }, time: 0, speaking: true };
+        const help = this.helpRun;
+        this.draw();
+        void this.ctx.say('ee.checkNow').then(() => {
+          if (!this.destroyed && this.helpRun === help) help.speaking = false;
+        });
+        return;
+      }
+      const target = bestLesson4();
+      this.helpRun = { action: { slot: target, example: null }, time: 0, speaking: true };
+      const help = this.helpRun;
+      this.draw();
+      void this.ctx.say('ee.helpLesson4').then(() => {
+        if (!this.destroyed && this.helpRun === help) help.speaking = false;
+      });
+      return;
+    }
     if (!this.round.surpriseSeen) {
       this.play('intro');
       return;
@@ -459,6 +509,10 @@ export class ExampleExpress implements Game {
       b.eventMode = enabled ? 'static' : 'none';
       b.alpha = enabled ? 1 : 0.5;
     };
+    if (this.round.level === 4) {
+      this.draw4(l, show);
+      return;
+    }
     const req = text('Request: circles to the tree • squares to the house', 25);
     req.position.set(l.request.x, l.request.y - 47);
     this.pictures.addChild(req);
@@ -655,6 +709,192 @@ export class ExampleExpress implements Game {
       this.icon(this.sendButton, 'stop');
     }
   }
+  private draw4(l: ReturnType<typeof layout>, show: (b: Button, box: Box, enabled?: boolean) => void) {
+    const req = text('Request: blue or circle → tree • rest → house', 24);
+    req.position.set(l.request.x, l.request.y - 47);
+    this.pictures.addChild(req);
+    const reqPairs: readonly {
+      color: 'blue' | 'yellow';
+      shape: 'circle' | 'square';
+      dock: Dock;
+      dx: number;
+    }[] = [
+      { color: 'blue', shape: 'square', dock: 'tree', dx: -185 },
+      { color: 'yellow', shape: 'circle', dock: 'tree', dx: 0 },
+      { color: 'yellow', shape: 'square', dock: 'house', dx: 185 },
+    ];
+    for (const item of reqPairs) {
+      const x = l.request.x + item.dx,
+        col = swatch[item.color],
+        g = new Graphics();
+      if (item.shape === 'circle')
+        g.circle(x - 42, l.request.y, 16)
+          .fill(col.fill)
+          .stroke({ color: col.line, width: 3 });
+      else
+        g.roundRect(x - 58, l.request.y - 16, 32, 32, 4)
+          .fill(col.fill)
+          .stroke({ color: col.line, width: 3 });
+      g.moveTo(x - 16, l.request.y)
+        .lineTo(x + 12, l.request.y)
+        .stroke({ color: ink, width: 3 });
+      const d = dockArt(item.dock, 19);
+      d.position.set(x + 42, l.request.y);
+      this.pictures.addChild(g, d);
+    }
+    const r = this.round.rule,
+      cap = text(r === null ? 'Choose a lesson below' : `Sorter used ${RULES[r][0]}`, 22);
+    cap.position.set(l.rule.x, l.rule.y - 45);
+    this.pictures.addChild(cap);
+    if (r !== null) {
+      const art = ruleArt(r);
+      art.position.set(l.rule.x, l.rule.y);
+      this.pictures.addChild(art);
+    }
+    show(this.replayButton, l.replay, !this.busy && r !== null);
+    this.icon(this.replayButton, 'sound');
+
+    // Stage area: live trace, finished trace summary, or the chosen lesson's three training cards.
+    const activeTrace = this.run ? (this.run.traces[this.run.index] ?? null) : null;
+    const shownResult = !this.run ? this.traceResult4 : null;
+    const stageTrace = activeTrace ? this.reaction : shownResult ? shownResult.first : null;
+    if (this.run || shownResult) {
+      const traces = this.run ? this.run.traces : shownResult!.traces;
+      if (!this.run && stageTrace) {
+        const p = parcelArt(stageTrace.id, 38);
+        p.position.set(l.parcel4.x, l.parcel4.y);
+        this.pictures.addChild(p);
+      }
+      (['tree', 'house'] as const).forEach((dock, i) => {
+        const box = l.docks4[i],
+          frame = new Container();
+        frame.position.set(box.x, box.y);
+        frame.addChild(finish({ w: box.w, h: box.h, corner: 18 }, swatch.blue, cream));
+        const d = dockArt(dock, 28);
+        d.y = -13;
+        const lbl = text(dock === 'tree' ? 'Tree dock' : 'House dock', 20);
+        lbl.y = box.h / 2 - 22;
+        frame.addChild(d, lbl);
+        if (stageTrace?.actual === dock) {
+          frame.addChild(
+            new Graphics()
+              .roundRect(-box.w / 2 + 3, -box.h / 2 + 3, box.w - 6, box.h - 6, 16)
+              .stroke({ color: swatch.orange.line, width: 6 }),
+          );
+        } else if (!this.run && stageTrace?.required === dock && stageTrace.actual !== stageTrace.required) {
+          frame.addChild(
+            new Graphics()
+              .roundRect(-box.w / 2 + 3, -box.h / 2 + 3, box.w - 6, box.h - 6, 16)
+              .stroke({ color: swatch.green.line, width: 4 }),
+          );
+        }
+        frame.eventMode = 'none';
+        this.pictures.addChild(frame);
+      });
+      traces.forEach((tr, i) => {
+        const current = this.run && i === this.run.index;
+        const visited = this.run ? i < this.run.index || (i === this.run.index && !!this.reaction) : true;
+        const fill = !visited
+          ? swatch.blue.fill
+          : tr.actual === tr.required
+            ? swatch.green.line
+            : swatch.orange.line;
+        const dot = new Graphics()
+          .circle(l.parcel4.x + (i - (traces.length - 1) / 2) * 24, l.docks4[0].y + 72, current ? 8 : 6)
+          .fill(fill);
+        if (current) dot.stroke({ color: ink, width: 2 });
+        this.pictures.addChild(dot);
+      });
+      if (this.run && this.reaction) {
+        const msg =
+          this.reaction.actual === null
+            ? 'Choose a lesson first'
+            : `${this.run.index + 1}/8: Sorter → ${this.reaction.actual} • Request → ${this.reaction.required}`;
+        const status = text(msg, 21);
+        status.position.set(l.parcel4.x, l.docks4[0].y + 98);
+        this.pictures.addChild(status);
+      } else if (shownResult) {
+        const missed =
+          this.round.selectedLesson !== null
+            ? LESSONS4[this.round.selectedLesson].missedKind
+            : 'some parcels';
+        const msg =
+          shownResult.kind === 'test'
+            ? `Test: ${shownResult.score} of 8 on this tray (misses ${missed})`
+            : shownResult.ok
+              ? `6 of 8 (best for 1 feature) • Misses ${missed}`
+              : `${shownResult.score} of 8 • Sorter → ${stageTrace?.actual ?? 'none'} • Request → ${stageTrace?.required ?? 'tree'}`;
+        const status = text(msg, 21);
+        status.position.set(l.parcel4.x, l.docks4[0].y + 98);
+        this.pictures.addChild(status);
+      }
+    } else if (this.round.selectedLesson !== null) {
+      const examples = LESSONS4[this.round.selectedLesson].examples;
+      examples.forEach((e, i) => {
+        const box = l.cards4[i],
+          card = new Container();
+        card.position.set(box.x, box.y);
+        card.addChild(finish({ w: box.w, h: box.h, corner: 16 }, swatch.blue, cream));
+        const p = parcelArt(e.id, 26);
+        p.position.set(-28, -10);
+        const arrow = new Graphics().moveTo(-2, -10).lineTo(14, -10).stroke({ color: ink, width: 3 });
+        const d = dockArt(e.dock, 19);
+        d.position.set(36, -6);
+        const lbl = text(e.dock === 'tree' ? 'Tree' : 'House', 19);
+        lbl.y = box.h / 2 - 20;
+        card.addChild(p, arrow, d, lbl);
+        card.eventMode = 'none';
+        this.pictures.addChild(card);
+      });
+    } else {
+      const prompt = text('Choose one of the three lessons below', 23);
+      prompt.position.set(l.parcel4.x, l.parcel4.y + 15);
+      this.pictures.addChild(prompt);
+    }
+
+    const glow4 = this.round.glow4;
+    this.lessonButtons.forEach((b, i) => {
+      show(b, l.lessons4[i], !this.busy);
+      clear(b.pic);
+      LESSONS4[i].examples.forEach((e, j) => {
+        const ox = (j - 1) * 52,
+          p = parcelArt(e.id, 13),
+          d = dockArt(e.dock, 8);
+        p.position.set(ox - 8, -2);
+        d.position.set(ox + 12, 5);
+        b.pic.addChild(p, d);
+      });
+      const count = this.round.testedCounts[i];
+      b.caption.style.fontSize = 19;
+      b.caption.text = count !== null ? `Lesson ${i + 1} • ${count}/8` : `Lesson ${i + 1}`;
+      b.outline(this.round.selectedLesson === i || glow4?.lesson === i);
+    });
+
+    if (this.run) {
+      show(this.sendButton, l.controls[1], !this.opening);
+      this.sendButton.caption.text = 'Stop';
+      this.icon(this.sendButton, 'stop');
+    } else {
+      show(this.testButton, l.controls[0], !this.busy);
+      if (this.round.selectedLesson === null) this.testButton.alpha = 0.65;
+      show(this.checkButton, l.controls[1], !this.busy);
+      show(this.helpButton, l.controls[3], !this.busy);
+      this.checkButton.caption.text = this.round.qualified ? 'All delivered' : 'Check';
+      this.checkButton.outline(!!glow4?.check || (!!this.helpRun && this.helpRun.action.slot === -1));
+      this.icon(this.testButton, 'test');
+      this.icon(this.checkButton, this.round.qualified ? 'finish' : 'check');
+      this.icon(this.helpButton, 'help');
+    }
+
+    this.mover.visible = !!this.run;
+    this.finger.visible = !!this.helpRun;
+    if (this.helpRun && this.helpRun.action.slot >= 0) {
+      this.checkButton.visible = false;
+      show(this.sendButton, l.controls[1]);
+      this.sendButton.caption.text = 'Stop';
+      this.icon(this.sendButton, 'stop');
+    }
+  }
   update(dt: number) {
     if (this.destroyed) return;
     for (const b of this.all) b.face.y = Math.max(0, b.face.y - dt * 25);
@@ -663,8 +903,29 @@ export class ExampleExpress implements Game {
       h.time += dt;
       const a = h.action,
         e = a.example,
-        l = this.boxes,
-        insert = this.inserts(a),
+        l = this.boxes;
+      if (this.round.level === 4) {
+        const start = l.controls[3],
+          end = a.slot < 0 ? l.controls[1] : l.lessons4[a.slot],
+          t = Math.min(1, Math.max(0, (h.time - 0.3) / 0.9));
+        this.finger
+          .clear()
+          .circle(start.x + (end.x - start.x) * t, start.y + (end.y - start.y) * t, 17)
+          .fill({ color: cream, alpha: 0.9 })
+          .stroke({ color: ink, width: 4 });
+        const limit = a.slot < 0 ? 1.4 : 1.7;
+        if (h.time >= limit && !h.speaking) {
+          this.helpRun = null;
+          if (a.slot >= 0) {
+            this.round.help();
+            this.traceResult4 = null;
+            this.reaction = null;
+          }
+          this.draw();
+        }
+        return;
+      }
+      const insert = this.inserts(a),
         lesson = this.round.level === 3;
       if (insert && h.time >= 0.8 && this.panel === 'shelf') {
         this.panel = 'main';
@@ -697,30 +958,108 @@ export class ExampleExpress implements Game {
     if (!run) return;
     run.time += dt;
     const trace = run.traces[run.index],
-      l = this.boxes;
+      l = this.boxes,
+      is4 = this.round.level === 4,
+      fly = is4 ? (trace.actual === null ? 0.25 : 0.45) : 1.1,
+      step = is4 ? (trace.actual === null ? 0.5 : 1.0) : 3,
+      origin = is4 ? l.parcel4 : l.parcel,
+      docks = is4 ? l.docks4 : l.docks;
     clear(this.mover);
     const p = parcelArt(trace.id, 40);
     this.mover.addChild(p);
-    const end = trace.actual === null ? l.parcel : l.docks[trace.actual === 'tree' ? 0 : 1],
-      t = Math.min(1, run.time / 1.1);
-    this.mover.position.set(l.parcel.x + (end.x - l.parcel.x) * t, l.parcel.y + (end.y - l.parcel.y) * t);
-    if (run.time - dt < 1.1 && run.time >= 1.1) {
+    const end = trace.actual === null ? origin : docks[trace.actual === 'tree' ? 0 : 1],
+      t = Math.min(1, run.time / fly);
+    this.mover.position.set(origin.x + (end.x - origin.x) * t, origin.y + (end.y - origin.y) * t);
+    if (run.time - dt < fly && run.time >= fly) {
       this.reaction = trace;
       this.draw();
-      run.speaking = true;
-      void this.routeSpeech(trace).then(() => {
-        if (!this.destroyed && this.run === run) run.speaking = false;
-      });
+      if (!is4 || trace.actual !== null) {
+        run.speaking = true;
+        void this.routeSpeech(trace).then(() => {
+          if (!this.destroyed && this.run === run) run.speaking = false;
+        });
+      }
     }
-    if (run.time < 3 || run.speaking) return;
+    if (run.time < step || run.speaking) return;
     if (run.index < run.traces.length - 1) {
       run.index++;
       run.time = 0;
       this.draw();
       return;
     }
+    const traces = run.traces;
     this.run = null;
     const result = this.round.complete();
+    if (is4 && result) {
+      if (result.kind === 'test') {
+        this.traceResult4 = {
+          kind: 'test',
+          score: result.score ?? 0,
+          rule: result.rule ?? null,
+          ok: result.ok,
+          first: result.first,
+          traces,
+        };
+        this.draw();
+        if (result.rule !== null && result.rule !== undefined)
+          void this.ctx.say('ee.testResult4', {
+            feature: RULES[result.rule][0],
+            count: String(result.score ?? 0),
+          });
+      } else if (result.kind === 'check') {
+        if (result.rule === null || result.rule === undefined) {
+          this.reaction = null;
+          this.traceResult4 = null;
+          sfx.boing();
+          this.draw();
+          void this.ctx.say('ee.chooseLesson');
+        } else if (!result.ok) {
+          this.reaction = result.first;
+          this.traceResult4 = {
+            kind: 'check',
+            score: result.score ?? 0,
+            rule: result.rule,
+            ok: false,
+            first: result.first,
+            traces,
+          };
+          sfx.boing();
+          this.draw();
+          const first = result.first!;
+          const fp = PARCELS[first.id];
+          void this.ctx.say('ee.checkLow4', {
+            feature: RULES[result.rule][0],
+            count: String(result.score ?? 0),
+            color: fp.color,
+            shape: fp.shape,
+            stamp: fp.stamp,
+            actual: first.actual!,
+            required: first.required,
+          });
+        } else {
+          this.reaction = result.first;
+          this.traceResult4 = {
+            kind: 'check',
+            score: result.score ?? 0,
+            rule: result.rule,
+            ok: true,
+            first: result.first,
+            traces,
+          };
+          this.draw();
+          const missedKind =
+            this.round.selectedLesson !== null
+              ? LESSONS4[this.round.selectedLesson].missedKind
+              : 'some parcels';
+          void this.ctx.say('ee.checkBest4', {
+            feature: RULES[result.rule][0],
+            count: String(result.score ?? 0),
+            missedKind,
+          });
+        }
+      }
+      return;
+    }
     this.draw();
     if (result?.kind === 'check') {
       if (result.ok) {
@@ -765,6 +1104,18 @@ export class ExampleExpress implements Game {
     if (!this.round.surpriseSeen) return { tap: { on: this.testButton } };
     if (this.round.qualified) {
       if (this.panel !== 'main') return { tap: { on: this.backButton } };
+      return { tap: { on: this.checkButton } };
+    }
+    if (this.round.level === 4) {
+      if (!this.demoReplayed) {
+        if (this.round.testedCounts[0] === null) {
+          if (this.round.selectedLesson !== 0) return { tap: { on: this.lessonButtons[0] } };
+          return { tap: { on: this.testButton } };
+        }
+        this.demoReplayed = true;
+      }
+      if (!acceptedLesson4(this.round.selectedLesson))
+        return { tap: { on: this.lessonButtons[bestLesson4()] } };
       return { tap: { on: this.checkButton } };
     }
     if (this.round.level === 3) return this.lessonTouch();

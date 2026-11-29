@@ -38,7 +38,11 @@ export function createSuite({
           qualified: r.qualified,
           seen: r.surpriseSeen,
           glow: r.glow,
+          glow4: r.glow4,
+          selectedLesson: r.selectedLesson,
+          testedCounts: r.testedCounts,
           reaction: g.reaction,
+          traceResult4: g.traceResult4,
           panel: g.panel,
         };
       });
@@ -47,8 +51,9 @@ export function createSuite({
       await settle();
     };
     const layout = async () => {
-      const rects = await page.evaluate(() =>
-        neo.scene.game.all
+      const { rects, min } = await page.evaluate(() => ({
+        min: neo.scene.game.round.level === 4 ? 64 : 100,
+        rects: neo.scene.game.all
           .filter((b) => b.visible && b.eventMode === 'static')
           .map((b) => {
             const a = b.hitArea,
@@ -63,9 +68,9 @@ export function createSuite({
               h: (q.y - p.y) / scale,
             };
           }),
-      );
+      }));
       for (const [i, r] of rects.entries()) {
-        assert.ok(r.w >= 100 && r.h >= 100, JSON.stringify(r));
+        assert.ok(r.w >= min && r.h >= min, JSON.stringify(r));
         for (const s of rects.slice(i + 1))
           assert.ok(
             r.x + r.w <= s.x || s.x + s.w <= r.x || r.y + r.h <= s.y || s.y + s.h <= r.y,
@@ -178,7 +183,80 @@ export function createSuite({
         'Example Express 3: empty and waiting Checks, a taught color rule failing on the practice tray, relabel/swap/remove/Undo, Show me to a passing lesson, free Test and once-only finish passed in portrait',
       );
     }
+    async function exampleExpressLimit() {
+      log('Example Express level 4 (grownup)');
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('example-express', 4);
+      await settle();
+      await layout();
+      assert.equal((await state()).selectedLesson, null);
+      assert.equal((await state()).rule, null);
+      // Blank Check adds one miss.
+      await check();
+      assert.equal((await state()).misses, 1);
+      // Select Lesson 1 (stamp rule), cancel one Test, then run a full free Test.
+      await tap('lessonButtons', 0);
+      assert.equal((await state()).rule, 4);
+      await layout();
+      await tap('testButton');
+      await page.waitForTimeout(350);
+      await tap('sendButton'); // Stop cancels unfinished trace and count.
+      assert.deepEqual((await state()).testedCounts, [null, null, null]);
+      await tap('testButton');
+      await settle();
+      assert.equal((await state()).testedCounts[0], 4);
+      assert.equal((await state()).misses, 1);
+      assert.equal((await state()).hints, 0);
+      // Second failed Check (4 of 8) triggers active glow on Lesson 2.
+      await check();
+      assert.equal((await state()).misses, 2);
+      assert.deepEqual((await state()).reaction, { id: 1, actual: 'house', required: 'tree' });
+      assert.deepEqual((await state()).glow4, { lesson: 1, check: false });
+      // Selecting Lesson 3 (6 of 8) moves glow to Check; Show me at a best lesson is free.
+      await tap('lessonButtons', 2);
+      assert.equal((await state()).rule, 2);
+      assert.deepEqual((await state()).glow4, { lesson: null, check: true });
+      await tap('helpButton');
+      await settle();
+      assert.equal((await state()).hints, 0);
+      // Back to Lesson 1: Show me selects Lesson 2 for one hint.
+      await tap('lessonButtons', 0);
+      assert.deepEqual((await state()).glow4, { lesson: 1, check: false });
+      await tap('helpButton');
+      await settle();
+      assert.equal((await state()).selectedLesson, 1);
+      assert.equal((await state()).rule, 0);
+      assert.equal((await state()).hints, 1);
+      await layout();
+      await screenshot('example-express-4-portrait');
+      // Lesson 2 passes Check (6 of 8, misses yellow circles); switching to Lesson 3 clears pass; Lesson 3 passes (misses blue squares).
+      await check();
+      assert.equal((await state()).qualified, true);
+      assert.deepEqual((await state()).reaction, { id: 4, actual: 'house', required: 'tree' });
+      await tap('lessonButtons', 2);
+      assert.equal((await state()).qualified, false);
+      await check();
+      assert.equal((await state()).qualified, true);
+      assert.deepEqual((await state()).reaction, { id: 2, actual: 'house', required: 'tree' });
+      await tap('checkButton');
+      await finished('example-express');
+      assert.deepEqual(await history(), [2, 1]);
+      assert.ok(
+        await page.evaluate(async () => {
+          const { allGames } = await import('/src/content/explore.ts');
+          const { GAMES } = await import('/src/games/registry.ts');
+          const { LANDS } = await import('/src/content/lands.ts');
+          return allGames('grownup', GAMES, LANDS).some((g) => g.id === 'example-express');
+        }),
+        'example-express is in grownup Explore',
+      );
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Example Express 4: blank Check, cancelled/completed free Test, 4-of-8 Check, two-miss glow, free/charged Show me, both 6-of-8 lessons and sticker passed on 390x844 phone',
+      );
+    }
     const only = process.env.EXAMPLE_ONLY;
+    if (only === 'limit') return exampleExpressLimit();
     if (only === 'lesson') return exampleExpressLesson();
     if (only !== 'repair') {
       log('Example Express level 1');
@@ -377,6 +455,7 @@ export function createSuite({
       'Example Express 1–2: exact fitted traces, free Test, failed Check/glow/help, cancellation, Undo/reset/removal, once-only reward, portrait targets and classic/root launch-return passed',
     );
     await exampleExpressLesson();
+    await exampleExpressLimit();
   }
   return { exampleExpressPlay };
 }

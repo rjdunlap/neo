@@ -1,1 +1,0 @@
-**`example-express`, grown-up level 4 *A request it cannot learn*** (new interaction): build the [definition](../../definitions/example-express.md#grown-up-level-4-a-request-it-cannot-learn). Compare three labeled lessons on an either/or request, accept either lesson that gets six of eight deliveries right, and show which kind of parcel each rule misses.
