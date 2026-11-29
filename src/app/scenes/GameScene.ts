@@ -894,7 +894,8 @@ export class GameScene extends Scene {
   }
 
   private leave() {
-    if (this.begun && !this.finished && !this.navigating) countGame(this.mod.id, this.level, this.band, 'quit');
+    if (this.begun && !this.finished && !this.navigating)
+      countGame(this.mod.id, this.level, this.band, 'quit');
     this.navigateResult(() => {
       void this.backLine()?.();
       this.goHome();
