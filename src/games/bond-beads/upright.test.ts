@@ -38,10 +38,11 @@ const box = (what: string, r: Rect): Target => ({
   h: r.h,
 });
 
-it('covers levels 1 to 7, and every tray they deal', () => {
-  expect(levels).toEqual([1, 2, 3, 4, 5, 6, 7]);
+it('covers levels 1 to 8, and every tray they deal', () => {
+  expect(levels).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   const all = levels.flatMap((level) => trays(level));
-  expect(Math.max(...all.map((t) => t[0]))).toBe(7);
+  // Level 8's reactions have eight and nine beads.
+  expect(Math.max(...all.map((t) => t[0]))).toBe(9);
   expect(Math.max(...all.map((t) => t[1]))).toBe(3);
   expect(trays(1).every((t) => t[1] === 0)).toBe(true);
 });
@@ -60,6 +61,8 @@ describe.each(Object.entries(views))('Bond Beads upright on %s', (_, v) => {
           box('Start again', l.again),
         ];
         expect(!!l.check, at).toBe(level >= 2);
+        // Upright, every tray keeps full-size beads.
+        expect(l.beadScale, at).toBe(1);
         expect(uprightProblems(v, buttons), at).toEqual([]);
         l.beads.forEach((b, i) => {
           // A bead is a circle: against the buttons its box is checked, against another bead its middle's distance.
@@ -121,6 +124,21 @@ describe('Bond Beads sideways', () => {
     expect(l.check).toEqual({ x: 808, y: 500, w: 112, h: 112 });
     expect(l.undo).toEqual({ x: 740, y: 636, w: 112, h: 112 });
     expect(l.again).toEqual({ x: 876, y: 636, w: 112, h: 112 });
+  });
+
+  it('takes a narrower column and smaller beads for eight or nine beads, and still keeps them apart', () => {
+    const v = computeView(1024, 768, NO_INSETS);
+    for (const n of [8, 9]) {
+      const l = beadLayout(v, n, 3)!;
+      expect(l, `${n} beads`).not.toBeNull();
+      expect(l.card!.w).toBe(210);
+      expect(l.beadScale).toBe(0.8);
+      // A small bead's touch circle is 2 × (0.8 × 50 + 14) = 108 units, over the grown-up floor of 64.
+      for (const [i, b] of l.beads.entries())
+        for (const c of l.beads.slice(i + 1))
+          expect(Math.hypot(b.x - c.x, b.y - c.y)).toBeGreaterThanOrEqual(0.8 * BEAD_GAP);
+    }
+    expect(beadLayout(v, 7, 3)!.beadScale).toBe(1);
   });
 
   it('a screen as short as the upright area itself still deals every tray, the card giving up height first', () => {

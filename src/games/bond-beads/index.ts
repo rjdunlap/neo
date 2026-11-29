@@ -128,6 +128,8 @@ class BondBeads implements Game {
         return 'bondbeads.named.instruct.double';
       case 7:
         return 'bondbeads.named.instruct.rearrange';
+      case 8:
+        return 'bondbeads8.instruct';
       default:
         return 'bondbeads.instruct.hold';
     }
@@ -219,7 +221,7 @@ class BondBeads implements Game {
     this.board.addChild(layer);
     this.linkLayer = layer;
 
-    s.kinds.forEach((kind, i) => this.buildBead(kind, i, l.beads[i]));
+    s.kinds.forEach((kind, i) => this.buildBead(kind, i, l.beads[i], l.beadScale));
     this.board.addChild(this.glow);
 
     this.buildTally(l, s.kinds);
@@ -288,7 +290,7 @@ class BondBeads implements Game {
     return c;
   }
 
-  private buildBead(kind: Kind, i: number, at: Pt) {
+  private buildBead(kind: Kind, i: number, at: Pt, scale: number) {
     const node = new Container();
     const hands = new Graphics();
     hands.eventMode = 'none';
@@ -297,6 +299,7 @@ class BondBeads implements Game {
     node.addChild(hands, body);
     node.hitArea = new Circle(0, 0, BEAD_R + 14);
     node.position.set(at.x, at.y);
+    node.scale.set(scale);
     this.board.addChild(node);
     node.on('pointerdown', (e: FederatedPointerEvent) => {
       this.press = { bead: i, x: e.global.x, y: e.global.y, travel: 0 };
@@ -650,6 +653,7 @@ class BondBeads implements Game {
       case 6:
         return 'bondbeads.match';
       case 7:
+      case 8:
         return 'bondbeads.named.rearranged';
       case 3:
         return 'bondbeads.rebuilt';
@@ -771,7 +775,7 @@ export const bondBeads: GameModule = {
   region: 'tinker-lab',
   challenge: 'space',
   skills: ['composition', 'conservation', 'rearrangement', 'spatial'],
-  bands: ['school'],
+  bands: ['school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
   music: STYLES.stickers,

@@ -183,11 +183,22 @@ Brute-forced the same way as the table above (connected pieces, every hand held)
 - **Level 6** cards picture a double as two parallel bars. The third card is the level's real decision: `O2 H2` also makes the single-link H–O–O–H, which gets the neutral line, and the card's hydrogen and oxygen need a double.
 - **Level 7** opens with the starting pieces built (level 3's flow), the card picturing every product piece, and the before/now tally; the second puzzle is the reverse, so she sees the same atoms go both ways. Either order of identical pieces matches (canonical keys).
 - **Level 8 (cut 2026-11-06, not built)** was the study's 9-bead case, **gated on layout** (below). If the build's layout audit fails, level 8 is **cut and recorded**, the `school` range stops at 7, and no substitute reaction is used (within 7 beads and no triple holds, the only listed reaction is level 7's pair).
-- **Bands:** built as `school` `{ min: 1, max: 7 }` (level 8 cut). `describeLevel` for grown-ups: 5 "Build named shapes: water, ammonia, methane (N joins)", 6 "Double holds: oxygen and carbon dioxide", 7 "Rearrange hydrogen and oxygen into water, and back", 8 "Rearrange methane and oxygen into carbon dioxide and water (9 beads)".
+- **Bands:** built as `school` `{ min: 1, max: 7 }` (level 8 cut; built 2026-11-29 as the `grownup` band, [below](#level-8-built-for-grown-ups-2026-11-29)). `describeLevel` for grown-ups: 5 "Build named shapes: water, ammonia, methane (N joins)", 6 "Double holds: oxygen and carbon dioxide", 7 "Rearrange hydrogen and oxygen into water, and back", 8 "Rearrange methane and oxygen into carbon dioxide and water (9 beads)".
 
 ### Level 8 cut (2026-11-06)
 
 The build's layout audit failed, so by the rule above level 8 is cut, the `school` range stops at 7 and no substitute reaction is used. Numbers: every iPad collapses to the 1024×768 logical view; in landscape the table is 524×638, a bead ring of rx 190 × ry 247 whose perimeter (about 1380) is below the 1440 nine beads 160 apart (`BEAD_GAP`) need. Narrowing the card column to 248 (two buttons side by side) gives about 1426; 200 or 180 (stacked buttons, a card about 200×250 for three pictures) passes the bead gap only barely, and a random search of jitter and nudge found no 9-bead ring keeping link midpoints `MID_GAP` 30 apart (best 26.6 at 200, 28.4 at 180). Portrait 1024×1366 fits 9. Eight beads fails everywhere because the 7-entry `JITTER` and `RADIAL` tables wrap; not needed with 8 cut. A future level 8 would need a non-ring layout with a link-midpoint-clear-of-beads check; that is an idea in [IDEAS.md](../IDEAS.md), not a ready slice.
+
+### Level 8 built for grown-ups (2026-11-29)
+
+Level 8 is now the `grownup` band (`LEVELS.grownup = { min: 8, max: 8 }`; school stays 1–7), with two puzzles in the level 7 flow (`GROWN_REARRANGEMENTS`): methane and two oxygens into carbon dioxide and two waters (nine beads, authored first), then two H–O–O–H into two waters and an oxygen (eight beads; H–O–O–H stays unnamed). The layout cut above is met this way:
+
+- **Upright phones** (the current focus) fit eight and nine full-size beads `BEAD_GAP` apart: the table is 728 wide.
+- **Midpoints.** Thirty-six possible links cannot all keep their midpoints `MID_GAP` apart on a ring, so for more than seven beads `beadLayout` keeps the beads apart and takes, from 400 fixed seeded offset patterns (`bigOffsets`), the one whose midpoints crowd least (0–2 crowded pairs on the phone views). A tap between beads breaks the nearest built link (`linkAt`, by distance to the segment), so only two built links crossing at their middles could be confused; the possible-link midpoint rule stays for seven beads or fewer.
+- **Sideways tablet** (1024 × 768, parked): more than seven beads take a 210-wide card column, and the beads are drawn at 0.8 (`beadScale`), a 108-unit touch circle, over the grown-up floor of 64.
+- **Speed.** Nine beads have 3,661 finished builds; `Bench` now tests a build's links counted by bead kinds (`linkSignature`) before its shape key, so the opening takes about a tenth of a second.
+
+The instruction is `bondbeads8.instruct` (device speech); a finished puzzle says level 7's "The atoms rearranged" line. Checks: `logic.test.ts` (level 8: both puzzles solvable, the ghost finger's moves reach the card), `upright.test.ts` (eight and nine beads at five upright views, full size; the sideways 0.8 case), `grownup-thumbs` (56.9 px, the buttons), `BOND_LEVELS=8 BROWSER_SUITE=bondbeads` on a 390 × 844 touch phone, and `fingerdemo` at 8.
 
 ### Screen, controls and the 9-bead layout
 

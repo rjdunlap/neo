@@ -53,6 +53,11 @@ export const HOW_TO: GameHowTo = {
     { from: 5, to: 5, text: 'Three named shapes match their cards: water, then ammonia and methane.' },
     { from: 6, to: 6, text: 'Three cards: oxygen, carbon dioxide, then hydrogen and oxygen.' },
     { from: 7, to: 7, text: 'Two cards: hydrogen and oxygen become two waters, then back again.' },
+    {
+      from: 8,
+      to: 8,
+      text: 'Two bigger cards: methane and two oxygens become carbon dioxide and two waters, then two H–O–O–H become two waters and an oxygen.',
+    },
   ],
   note: [
     {
@@ -72,7 +77,7 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 5,
-      to: 7,
+      to: 8,
       text: "A wrong Check is one miss; two light the glow (one hint). Beads are a flat toy model: real atoms aren't coloured balls, hands aren't electrons, and the game leaves out 3D shape, charges, energy and what makes a change happen.",
     },
   ],

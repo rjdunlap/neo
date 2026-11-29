@@ -474,6 +474,17 @@ export const REARRANGEMENTS: Puzzle[] = [
   { id: 'water-h2o2', from: [WATER, WATER], to: [HYDROGEN, HYDROGEN, OXYGEN] },
 ];
 
+/**
+ * Level 8 (grown-up): two bigger rearrangements, on smaller beads where a sideways tablet needs them. Methane and two
+ * oxygens become carbon dioxide and two waters (nine beads, authored first: methane burning); two H–O–O–H become two
+ * waters and an oxygen (eight beads). H–O–O–H stays an unnamed puzzle shape, as at levels 2 and 6.
+ */
+export const HOOH: Shape = { ...CARDS[0], id: 'hooh' };
+export const GROWN_REARRANGEMENTS: Puzzle[] = [
+  { id: 'burn-methane', from: [METHANE, OXYGEN, OXYGEN], to: [CARBON_DIOXIDE, WATER, WATER] },
+  { id: 'split-hooh', from: [HOOH, HOOH], to: [WATER, WATER, OXYGEN] },
+];
+
 export interface Plan {
   level: number;
   name: string;
@@ -496,10 +507,16 @@ export const PLANS: Plan[] = [
   { level: 5, name: 'Build named shapes: water, ammonia, methane (N joins)', rounds: 3 },
   { level: 6, name: 'Double holds: oxygen and carbon dioxide', rounds: 3 },
   { level: 7, name: 'Rearrange hydrogen and oxygen into water, and back', rounds: 2 },
+  {
+    level: 8,
+    name: 'Bigger rearrangements: methane and oxygen into carbon dioxide and water; H–O–O–H into water and oxygen',
+    rounds: 2,
+  },
 ];
 
 export const LEVELS: BandLevels = {
   school: { min: 1, max: 7 },
+  grownup: { min: 8, max: 8 },
 };
 
 export function planFor(level: number): Plan {
@@ -549,12 +566,13 @@ export function rotateTray(
  * A round: level 1 three distinct trays, level 2 two distinct cards, level 3 the authored puzzle then the other pair in
  * either direction, level 4 both sets with the seven-bead set first, level 5 water then ammonia and methane in either
  * order, level 6 oxygen, carbon dioxide, then hydrogen and oxygen from the same four beads that also make H–O–O–H,
- * level 7 hydrogen and oxygen into two waters and back, each tray turned; each level opens with its authored first.
+ * level 7 hydrogen and oxygen into two waters and back, level 8 methane burning then two H–O–O–H splitting, each tray
+ * turned; each level opens with its authored first.
  */
 export function roundFor(level: number, rng: Rng): Step[] {
   const lv = planFor(level).level;
-  if (lv === 7) {
-    return REARRANGEMENTS.map((p) => {
+  if (lv === 7 || lv === 8) {
+    return (lv === 8 ? GROWN_REARRANGEMENTS : REARRANGEMENTS).map((p) => {
       const tray = joinShapes(p.from);
       const turned = rotateTray(tray.kinds, tray.links, rng.int(0, tray.kinds.length - 1), rng.chance(0.5));
       return { kinds: turned.kinds, opening: turned.links, requests: [p.to], twoWays: false, doubles: true };
@@ -613,6 +631,8 @@ export class Bench {
   private history: Link[][] = [];
   readonly solutions: Link[][];
   private readonly targets: string[] | null;
+  /** Each request's links counted by bead kinds, a quick test before the full shape key (nine beads have 3,661 builds). */
+  private readonly sigs: Set<string> | null;
 
   /**
    * `requests` null takes any build holding every hand in one piece (level 1); otherwise a build must be exactly one of
@@ -628,6 +648,14 @@ export class Bench {
   ) {
     this.links = opening.slice();
     this.targets = requests ? requests.map(requestKey) : null;
+    this.sigs = requests
+      ? new Set(
+          requests.map((r) => {
+            const j = joinShapes(r);
+            return linkSignature(j.kinds, j.links);
+          }),
+        )
+      : null;
     this.solutions = labelledBuilds(kinds, (links) => this.accepts(links), doubles);
   }
 
@@ -641,7 +669,10 @@ export class Bench {
 
   accepts(links: readonly Link[]): boolean {
     if (!allHeld(this.kinds, links)) return false;
-    if (this.targets !== null) return this.targets.includes(buildKey(this.kinds, links));
+    if (this.targets !== null)
+      return (
+        this.sigs!.has(linkSignature(this.kinds, links)) && this.targets.includes(buildKey(this.kinds, links))
+      );
     return pieces(this.kinds.length, links).length === 1;
   }
 
@@ -706,6 +737,14 @@ export class Bench {
     }
     return best;
   }
+}
+
+/** The links counted by the kinds of bead they join (a double counted twice), in a fixed order. */
+export function linkSignature(kinds: readonly Kind[], links: readonly Link[]): string {
+  return links
+    .map(([a, b]) => [kinds[a], kinds[b]].sort().join(''))
+    .sort()
+    .join(',');
 }
 
 export const linkState = (links: readonly Link[]) => links.map(linkId).sort().join(',');
