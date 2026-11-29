@@ -16,7 +16,7 @@ import {
 import { store } from '../progress/store';
 import { LANDS, visibleGames } from '../content/lands';
 import { atHomeCard } from '../content/athome';
-import { talkCards } from '../content/talk';
+import { ribbonDiagramSvg, talkCards } from '../content/talk';
 import { puzzlePageCard } from '../content/puzzle-page';
 import { projectRecap } from './recap';
 import { colorChoices, isMixedColor, type PetColor } from '../content/world';
@@ -659,8 +659,9 @@ function atHomeSection(): string {
     </div>`,
   );
   const talk = conversations.map(
-    ({ game, title, lines, source }) => `<div class="parent__idea" data-talk-card="${esc(game.id)}">
+    ({ game, title, lines, diagrams, source }) => `<div class="parent__idea" data-talk-card="${esc(game.id)}">
       <p><strong>${esc(title)}</strong></p>
+      ${diagrams?.length ? ribbonDiagramSvg(diagrams) : ''}
       ${lines.map((line) => `<p>${esc(line)}</p>`).join('')}
       <p class="muted">From ${esc(game.name)}.${source ? ` ${esc(source)}` : ''}</p>
     </div>`,
