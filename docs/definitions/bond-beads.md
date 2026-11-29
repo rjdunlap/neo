@@ -198,7 +198,7 @@ Level 8 is now the `grownup` band (`LEVELS.grownup = { min: 8, max: 8 }`; school
 - **Sideways tablet** (1024 × 768, parked): more than seven beads take a 210-wide card column, and the beads are drawn at 0.8 (`beadScale`), a 108-unit touch circle, over the grown-up floor of 64.
 - **Speed.** Nine beads have 3,661 finished builds; `Bench` now tests a build's links counted by bead kinds (`linkSignature`) before its shape key, so the opening takes about a tenth of a second.
 
-The instruction is `bondbeads8.instruct` (device speech); a finished puzzle says level 7's "The atoms rearranged" line. Checks: `logic.test.ts` (level 8: both puzzles solvable, the ghost finger's moves reach the card), `upright.test.ts` (eight and nine beads at five upright views, full size; the sideways 0.8 case), `grownup-thumbs` (56.9 px, the buttons), `BOND_LEVELS=8 BROWSER_SUITE=bondbeads` on a 390 × 844 touch phone, and `fingerdemo` at 8.
+The instruction is `bondbeads8.instruct` (device speech); the first finished puzzle says `bondbeads8.rearranged` ("The atoms rearranged!", device speech) and the last says level 7's "The atoms rearranged. Nothing added, nothing lost!" line. Checks: `logic.test.ts` (level 8: both puzzles solvable, the ghost finger's moves reach the card), `upright.test.ts` (eight and nine beads at five upright views, full size; the sideways 0.8 case), `grownup-thumbs` (56.9 px, the buttons), `BOND_LEVELS=8 BROWSER_SUITE=bondbeads` on a 390 × 844 touch phone, and `fingerdemo` at 8.
 
 ### Screen, controls and the 9-bead layout
 
@@ -252,3 +252,5 @@ Decisions 1 and 3 block the build; the rest have defaults the build uses.
 4. **Reviewer.** Answered 2026-10-23: no educator gate; the defining session checked the molecule list and reactions against cited sources ([source check](#source-check-this-session-2026-11-06), 2026-11-06).
 5. **Journal.** Default: nothing filed. Alternative: a page of shapes she has built, after the rework decides how made things relate to collecting.
 6. **Levels 1–2 framing.** Levels 1–2 are a puzzle that claims no chemistry; confirm they earn their place on a `school` ladder (the study asks this). Lean yes: they teach the gestures and the tally before level 3.
+
+**Each line once (2026-11-29).** "Nothing added, nothing lost" is said once a round, on the last puzzle or set (levels 3, 4, 7 and 8 say `rebuilt`, `twoways` or `named.rearranged` there, and the finale then skips `done`); earlier ones say `newshapes` ("Two new shapes from the same beads!") or, at level 8, `bondbeads8.rearranged`. Level 1's last tray leaves "Every hand is held" to `done`. A card's names are said once each, so two waters say "Water!" once.
