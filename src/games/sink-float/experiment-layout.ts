@@ -67,3 +67,44 @@ export function boatPlaces(v: View, cells: readonly number[]) {
   });
   return { boats, cell, surface: v.h * 0.46, bowl: { x: v.w - 125, y: v.h - 85 } };
 }
+
+/**
+ * Magnet fishing (level 13): the tank across the scene with the samples on its sand, the magnet hanging from a rod over it,
+ * the "picked up" and "stayed" picture trays at either end of the counter (side by side on the shelf upright) and the two
+ * guess buttons between them. The evidence question's two samples hop up into the middle of the tank, side by side.
+ */
+export const MAGNET_TRAY_W = 190;
+export const MAGNET_TRAY_H = 150;
+export function magnetPlaces(v: View, n: number) {
+  const upright = v.upright;
+  const top = upright ? Math.max(250, v.h * 0.16) : 150;
+  const l = upright ? 24 : 190;
+  const r = v.w - (upright ? 24 : 40);
+  const bottom = upright ? v.h * 0.58 : v.h - 185;
+  const tank = { l, r, top, surface: top + 120, bottom };
+  const sandY = bottom - 62;
+  const mid = (l + r) / 2;
+  const row = v.h - 85;
+  const shelf = (bottom + row - 75) / 2;
+  const left = 200;
+  const right = v.w - 40;
+  const centre = (left + MAGNET_TRAY_W + right - MAGNET_TRAY_W) / 2;
+  return {
+    tank,
+    sand: spread(n, l + 12, r - 12, 220).map((x) => ({ x, y: sandY })),
+    rest: { x: mid, y: top + 52 },
+    ask: [
+      { x: mid - 145, y: (tank.surface + sandY) / 2 },
+      { x: mid + 145, y: (tank.surface + sandY) / 2 },
+    ],
+    trays: upright
+      ? { up: { x: v.w * 0.28, y: shelf }, stayed: { x: v.w * 0.72, y: shelf } }
+      : {
+          up: { x: left + MAGNET_TRAY_W / 2, y: row },
+          stayed: { x: right - MAGNET_TRAY_W / 2, y: row },
+        },
+    buttons: upright
+      ? { up: { x: v.w * 0.36, y: row }, stayed: { x: v.w * 0.66, y: row } }
+      : { up: { x: centre - 100, y: row }, stayed: { x: centre + 100, y: row } },
+  };
+}

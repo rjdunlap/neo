@@ -23,6 +23,7 @@ export function createSuite({ page, log, ready, scene, tap, screenshot, launch, 
           'sink8',
           'sink10',
           'sink11',
+          'sink13',
         ],
         'FOURTH_ONLY',
       );
@@ -1162,6 +1163,133 @@ export function createSuite({ page, log, ready, scene, tap, screenshot, launch, 
       assert.deepEqual(score, [2, 1], 'sink 10 score');
       log(
         'Sink or Float 10: part 1, an ignored early tap, two misses and the glow, the ring on the duck question, to the sticker passed',
+      );
+      return;
+    }
+
+    // Sink or Float 13, Magnet fishing (FOURTH_ONLY=sink13 alone): round 1 guesses both ways (never scored), round 2 taps
+    // the aluminum sample twice (two misses, the glow, one hint), a portrait during a test, round 3 by the controller rings
+    // to the sticker. The upright phone layout is checked by a one-off probe, since this page is not a touch phone.
+    if (only === 'sink13') {
+      await launch('sink-float', 13);
+      await page.waitForTimeout(700);
+      const playRound = async (round, { wrong = 0, guessAll, pad = false } = {}) =>
+        page.evaluate(
+          async ({ round, wrong, guessAll, pad }) => {
+            const g = neo.scene.game;
+            const { idle } = await import('/src/engine/controller.ts');
+            const press = (f) => {
+              const c = idle();
+              f(c.players[0]);
+              g.control(c, 0.016);
+            };
+            await kit.until(() => g.round === round && g.phase === 'guess' && !g.busy, 40000);
+            const base = { misses: g.misses, hints: g.hints };
+            for (let i = 0; i < g.items.length; i++) {
+              await kit.until(() => g.phase === 'guess' && !g.busy && g.current === i, 40000);
+              const up =
+                guessAll === 'rule'
+                  ? g.items[i].sample === 'washer' ||
+                    g.items[i].sample === 'nail' ||
+                    g.items[i].sample === 'clip'
+                  : i % 2 === 0;
+              if (pad) {
+                press((p) => (p.direction = up ? 2 : 0));
+                press((p) => (p.action = true));
+              } else kit.tapOn(up ? g.upButton : g.stayButton);
+              await kit.until(() => g.phase === 'test', 5000);
+              if (g.misses !== base.misses || g.hints !== base.hints) throw new Error('a guess was scored');
+              if (pad) press((p) => (p.action = true));
+              else kit.tapOn(g.items[i].node);
+              await kit.sleep(300);
+            }
+            await kit.until(() => g.phase === 'question' && !g.busy, 40000);
+            const asked = g.items.filter((i) => i.where === 'ask');
+            if (asked.length !== 2) throw new Error(`question shows ${asked.length} samples`);
+            const right = asked.find((i) => ['washer', 'nail', 'clip'].includes(i.sample));
+            const other = asked.find((i) => i !== right);
+            for (let k = 0; k < wrong; k++) {
+              kit.tapOn(other.node);
+              await kit.sleep(200);
+              // A tap during the re-test counts nothing.
+              kit.tapOn(other.node);
+              await kit.until(() => !g.explaining, 20000);
+              await kit.sleep(200);
+            }
+            const after = { misses: g.misses, hints: g.hints };
+            if (pad) {
+              const side = g.roundNow.pair.indexOf(right.sample);
+              press((p) => (p.direction = side === 1 ? 0 : 2));
+              press((p) => (p.action = true));
+            } else kit.tapOn(right.node);
+            await kit.sleep(400);
+            return after;
+          },
+          { round, wrong, guessAll, pad },
+        );
+      assert.deepEqual(
+        await playRound(0),
+        { misses: 0, hints: 0 },
+        'round 1: guesses and tests are never scored',
+      );
+      // Round 2: start a test, then a portrait screenshot while the magnet is down.
+      await page.evaluate(async () => {
+        const g = neo.scene.game;
+        await kit.until(() => g.round === 1 && g.phase === 'guess' && !g.busy && g.current === 0, 40000);
+      });
+      await page.setViewportSize({ width: 768, height: 1024 });
+      await page.waitForTimeout(700);
+      await page.evaluate(() => {
+        const g = neo.scene.game;
+        kit.tapOn(g.upButton);
+        kit.tapOn(g.items[0].node);
+      });
+      await page.waitForTimeout(900);
+      await screenshot('sink-float-13-portrait-test');
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await page.waitForTimeout(600);
+      const r2 = await page.evaluate(async () => {
+        const g = neo.scene.game;
+        for (let i = 1; i < g.items.length; i++) {
+          await kit.until(() => g.phase === 'guess' && !g.busy && g.current === i, 40000);
+          kit.tapOn(g.stayButton);
+          await kit.until(() => g.phase === 'test', 5000);
+          kit.tapOn(g.items[i].node);
+          await kit.sleep(300);
+        }
+        await kit.until(() => g.phase === 'question' && !g.busy, 40000);
+        const asked = g.items.filter((i) => i.where === 'ask');
+        const right = asked.find((i) => ['washer', 'nail', 'clip'].includes(i.sample));
+        const other = asked.find((i) => i !== right);
+        for (let k = 0; k < 2; k++) {
+          kit.tapOn(other.node);
+          await kit.sleep(200);
+          kit.tapOn(other.node);
+          await kit.until(() => !g.explaining, 20000);
+          await kit.sleep(200);
+        }
+        const after = { misses: g.misses, hints: g.hints, shiny: g.roundNow.shiny, other: other.sample };
+        kit.tapOn(right.node);
+        await kit.sleep(400);
+        return after;
+      });
+      assert.equal(r2.shiny, true, 'round 2 is the two shiny metals');
+      assert.match(r2.other, /alspoon|foil/, 'round 2 asks steel against aluminum');
+      assert.deepEqual([r2.misses, r2.hints], [2, 1], 'two wrong taps: two misses and one hint');
+      // Round 3 by the controller rings.
+      assert.deepEqual(
+        await playRound(2, { guessAll: 'rule', pad: true }),
+        { misses: 2, hints: 1 },
+        'round 3 by pad',
+      );
+      await finished('sink-float');
+      const score = await page.evaluate(() => {
+        const r = kit.store.stats('sink-float').history.at(-1);
+        return [r.level, r.misses, r.hints];
+      });
+      assert.deepEqual(score, [13, 2, 1], 'sink 13 score');
+      log(
+        'Sink or Float 13: free guesses, two misses and the glow, a portrait test, the controller rings, to the sticker passed',
       );
       return;
     }

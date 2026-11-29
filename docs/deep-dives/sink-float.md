@@ -113,7 +113,7 @@ None new. Garden Raft keeps level ID 8 as decided 2026-10-23; this dive builds l
 4. **Define Sink or Float 11 *How much can it carry?*** **Built (on `origin/main` as level 11, checked 2026-11-28 against the game's level table)**; (**defined 2026-11-25**, [definition](../definitions/build-a-boat.md), docs only): one load and waterline model shared with level 8 through an extracted `holdsLoad`.
 4b. **Level 11 *How much can it carry?*** (**built 2026-11-26**, PR #2209; new-interaction tier, after Garden Raft which is built; see the definition's check tier).
 4a. **Level 12 *One big thing*** (**built 2026-11-12**, branch `claude/sink-float-lap`, PR #1572; new-level tier, lap entry level from the toy-test lap audit).
-6. **Level 13 *Magnet fishing*** (pre-K and school; [defined 2026-11-29](../definitions/magnet-fishing.md), energy and waves E8; new-interaction tier as the definition states). Build queued in READY.
+6. **Level 13 *Magnet fishing*** (pre-K and school; [defined 2026-11-29](../definitions/magnet-fishing.md), energy and waves E8; new-interaction tier as the definition states). Built 2026-11-29.
 5. **Define Garden Raft** (level 8; **defined 2026-11-25**, [definition](../definitions/garden-raft.md)); **built 2026-11-25**, branch `claude/sink-float-8`, PR #2204 (new-interaction tier).
 
 ## What was built in this session

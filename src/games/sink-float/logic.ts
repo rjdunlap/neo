@@ -38,7 +38,7 @@ export const thingWord = (t: Thing) => WORDS[t] ?? t;
 export const rightBasket = (t: Thing): 'float' | 'sink' => (floats(t) ? 'float' : 'sink');
 
 export type SinkMode =
-  'hold' | 'drop' | 'say' | 'guess' | 'sort' | 'shape' | 'pair' | 'salt' | 'raft' | 'boat';
+  'hold' | 'drop' | 'say' | 'guess' | 'sort' | 'shape' | 'pair' | 'salt' | 'raft' | 'boat' | 'magnet';
 
 export interface SinkPlan {
   mode: SinkMode;
@@ -101,6 +101,12 @@ export const SINK_PLANS: Record<number, SinkPlan> = {
     surprises: false,
     name: 'One big thing over the water: touch anywhere to drop it in',
   },
+  13: {
+    mode: 'magnet',
+    count: 3,
+    surprises: false,
+    name: 'Magnet fishing: guess whether the magnet picks it up, then try it',
+  },
 };
 
 /**
@@ -114,8 +120,8 @@ export const SINK_LEVELS: BandLevels = {
   lap: { min: 1, max: HOLD_LEVEL, order: [HOLD_LEVEL, 1, 2] },
   toddler: { min: 2, max: 4 },
   preschool: { min: 3, max: 5 },
-  prek: { min: 4, max: 9, order: [4, 5, 9, 6] },
-  school: { min: 5, max: 11, order: [5, 6, 9, 7, 8, 11, 10] },
+  prek: { min: 4, max: 13, order: [4, 5, 9, 6, 13] },
+  school: { min: 5, max: 13, order: [5, 6, 9, 13, 7, 8, 11, 10] },
 };
 
 /** A built level's plan; an unbuilt ID or one above the top falls to the nearest built ID below it. */
@@ -474,6 +480,79 @@ export function boatAccepted(round: BoatRound): number | null {
   });
   return best;
 }
+
+/**
+ * Magnet fishing (level 13, docs/definitions/magnet-fishing.md): samples named by material lie on the bottom of the tank,
+ * and a magnet on a line is lowered onto each. `MATERIALS` is the only place pickup is decided: this magnet picks up steel,
+ * and does not pick up aluminum, copper, wood or shell. Samples are kept out of `THINGS` so the pools of levels 1 to 6 and
+ * the journal stay as they were (Sink or Float's `spoon` keeps its key; the aluminum one is `alspoon`).
+ */
+export const MATERIALS = { steel: true, aluminum: false, copper: false, wood: false, shell: false } as const;
+export type Material = keyof typeof MATERIALS;
+
+export const SAMPLES = {
+  washer: { material: 'steel', word: 'steel washer' },
+  nail: { material: 'steel', word: 'steel nail' },
+  clip: { material: 'steel', word: 'steel paper clip' },
+  alspoon: { material: 'aluminum', word: 'aluminum spoon' },
+  foil: { material: 'aluminum', word: 'aluminum foil ball' },
+  wire: { material: 'copper', word: 'copper wire' },
+  block: { material: 'wood', word: 'wooden block' },
+  shell: { material: 'shell', word: 'shell' },
+} as const satisfies Record<string, { material: Material; word: string }>;
+export type Sample = keyof typeof SAMPLES;
+export const ALL_SAMPLES = Object.keys(SAMPLES) as Sample[];
+export const pickedUp = (s: Sample): boolean => MATERIALS[SAMPLES[s].material];
+export const sampleWord = (s: Sample): string => SAMPLES[s].word;
+
+const ofMaterial = (...m: Material[]) => ALL_SAMPLES.filter((s) => m.includes(SAMPLES[s].material));
+
+export interface MagnetRound {
+  name: string;
+  /** The samples on the sand, left to right, tested in that order. */
+  samples: Sample[];
+  /** The evidence question's two samples: exactly one was picked up, and both were tested this round. */
+  pair: [Sample, Sample];
+  /** Round 2 opens its question with "They are both shiny metal". */
+  shiny: boolean;
+}
+
+/**
+ * The three rounds, a fixed shape (the seed picks which sample fills each slot and the order on the sand): steel and not;
+ * two shiny metals; three metals. Every round from the second holds a metal the magnet does not pick up.
+ */
+export function magnetRoundsFor(rng: Rng): MagnetRound[] {
+  const steel = rng.shuffle(ofMaterial('steel'));
+  const aluminum = rng.shuffle(ofMaterial('aluminum'));
+  const plain = rng.shuffle(ofMaterial('wood', 'shell'));
+  const r1Other = rng.pick(plain);
+  const r2Steel = steel[1];
+  const r2Al = aluminum[0];
+  const r3Odd = rng.pick<Sample>(['wire', aluminum[1]]);
+  return [
+    {
+      name: 'steel and not',
+      samples: rng.shuffle([steel[0], ...plain]),
+      pair: pairOf(steel[0], r1Other, rng),
+      shiny: false,
+    },
+    {
+      name: 'two shiny metals',
+      samples: rng.shuffle([r2Steel, r2Al, rng.pick(plain)]),
+      pair: pairOf(r2Steel, r2Al, rng),
+      shiny: true,
+    },
+    {
+      name: 'three metals',
+      samples: rng.shuffle([steel[0], steel[2], 'wire', aluminum[1]]),
+      pair: pairOf(rng.pick([steel[0], steel[2]]), r3Odd, rng),
+      shiny: false,
+    },
+  ];
+}
+
+/** The pair in a seeded left-right order, so the picked-up one is not always on the same side. */
+const pairOf = (a: Sample, b: Sample, rng: Rng): [Sample, Sample] => (rng.chance(0.5) ? [a, b] : [b, a]);
 
 /** A float or sink basket's box, by its center. */
 export const BASKET_W = 200;

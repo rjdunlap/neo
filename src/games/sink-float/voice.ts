@@ -56,6 +56,16 @@ export const VOICE = {
     'The water came over, {name}! Each part of the boat holds up two marbles. Try a wider boat.',
   ],
   'sink.boat-hint': ['Try this one, {name}.'],
+  // Magnet fishing (level 13, docs/definitions/magnet-fishing.md): the magnet picks up steel, and not every metal.
+  'sink.magnet-ask': ['Here is the {thing}. Will the magnet pick it up?'],
+  'sink.magnet-up': ['The magnet picked up the {thing}!'],
+  'sink.magnet-stays': ['This magnet did not pick up the {thing}.'],
+  'sink.magnet-which': ['Which one did the magnet pick up, {name}?'],
+  'sink.magnet-shiny': ['They are both shiny metal, {name}.'],
+  'sink.magnet-yes': ['Yes, {name}! The magnet picked up the {thing}.'],
+  'sink.magnet-wrong': ['The magnet did not pick up the {thing}. Look at the other one, {name}.'],
+  'sink.magnet-hint': ['Look for the one that went up, {name}.'],
+  'sink.magnet-done': ['This magnet picks up steel, {name}. Not every metal!'],
 
   // The pet's lessons at levels 3 and 9 (docs/definitions/pet-lessons.md): it guesses, tests, and says what happened and why.
   'sinklesson.show-in': ['Watch me! Splash!'],
