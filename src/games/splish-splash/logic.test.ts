@@ -64,6 +64,13 @@ import {
   countsMisses,
   ENTRY_LEVELS,
   LEVELS,
+  act,
+  JOBS,
+  nextJobs,
+  SHOWER_HIT,
+  SOAP_HIT,
+  tubTopFor,
+  type JobState,
   SHOW_FOR,
   showAlpha,
   friendPoints,
@@ -450,8 +457,9 @@ describe('Splish Splash', () => {
     expect(hints).toBe(4);
   });
 
-  it('gives the free levels a palm-sized brush and keeps the asked-for levels precise', () => {
-    for (const plan of PLANS) expect(plan.brush ?? 1, plan.mode).toBe(plan.mode === 'free' ? 1.6 : 1);
+  it('gives the free levels a palm-sized brush and keeps the asked-for levels and the pre-K routine precise', () => {
+    for (const plan of PLANS)
+      expect(plan.brush ?? 1, plan.mode).toBe(plan.mode === 'free' && !plan.routine ? 1.6 : 1);
   });
 
   it('lays a foam trail where the brush goes: spaced, capped, and over every splotch a scrub covers (slice 3)', () => {
@@ -819,7 +827,7 @@ describe('Splish Splash', () => {
     });
 
     it('sits between levels 6 and 7 for pre-K, which still reaches 8', () => {
-      expect(LEVELS.prek?.order).toEqual([5, 6, 11, 7, 8, 12]);
+      expect(LEVELS.prek?.order).toEqual([5, 6, 11, 7, 8, 12, 13]);
     });
 
     it("its lines carry the clue and the touched part's job", () => {
@@ -894,6 +902,123 @@ describe('Splish Splash', () => {
       expect(
         SCRIPT['bath.three'].every((l: string) => ['{a}', '{b}', '{c}'].every((v) => l.includes(v))),
       ).toBe(true);
+    });
+  });
+
+  describe('Soap, scrub, rinse (level 13)', () => {
+    const plan = planFor(13);
+    const states: JobState[] = [...JOBS, 'done'];
+
+    it('is the routine level, last in pre-K, and no friend bathes there', () => {
+      expect(plan.routine).toBe(true);
+      expect(PLANS.filter((p) => p.routine)).toEqual([plan]);
+      expect(LEVELS.prek?.order?.at(-1)).toBe(13);
+      expect(LEVELS.prek?.max).toBe(13);
+      const rng = new Rng(3);
+      for (let i = 0; i < 200; i++) expect(pickBather(13, rng)).toBeNull();
+    });
+
+    it('always has exactly one next job until the rinse, and none after it', () => {
+      for (const now of JOBS) expect(nextJobs(now), now).toEqual([now]);
+      expect(nextJobs('done')).toEqual([]);
+    });
+
+    it('a job out of order changes nothing but the voice: the state stays, a later job is a miss', () => {
+      for (const now of states)
+        for (const job of JOBS) {
+          if (job === now) continue;
+          for (const mudLeft of [true, false]) {
+            const r = act(now, job, mudLeft);
+            expect(r.next, `${now} ${job}`).toBe(now);
+            expect(r.ok).toBe(false);
+            expect(r.miss, `${now} ${job}`).toBe(now !== 'done' && JOBS.indexOf(job) > JOBS.indexOf(now));
+            expect(r.remind).toBe(now === 'done' ? null : now);
+          }
+        }
+      // Scrubbing before the soap and the shower before the scrub are the two mistakes the round names.
+      expect(act('soap', 'scrub').miss).toBe(true);
+      expect(act('scrub', 'rinse').miss).toBe(true);
+      expect(act('soap', 'rinse').miss).toBe(true);
+      // More soap, or rubbing a clean pet, is never wrong.
+      expect(act('scrub', 'soap').miss).toBe(false);
+      expect(act('rinse', 'scrub', false).miss).toBe(false);
+    });
+
+    it('scrubbing finishes only once no mud is left, and the round ends only after the rinse', () => {
+      expect(act('soap', 'soap').next).toBe('scrub');
+      expect(act('scrub', 'scrub', true).next).toBe('scrub');
+      expect(act('scrub', 'scrub', false).next).toBe('rinse');
+      expect(act('rinse', 'rinse').next).toBe('done');
+      // Any run of jobs reaches done only by a rinse, and only after the soap and the scrub.
+      const rng = new Rng(11);
+      for (let run = 0; run < 500; run++) {
+        let now: JobState = 'soap';
+        let mud = 3;
+        const done: string[] = [];
+        for (let step = 0; step < 30 && now !== 'done'; step++) {
+          const job = rng.pick(JOBS);
+          const was: JobState = now;
+          if (job === 'scrub' && now === 'scrub') mud = Math.max(0, mud - 1);
+          now = act(now, job, mud > 0).next;
+          if (now !== was) done.push(job);
+          if (now === 'done') expect(job).toBe('rinse');
+        }
+        // Each change of job is the one that was due: the soap, the last scrub, the rinse.
+        expect(done).toEqual(['soap', 'scrub', 'rinse'].slice(0, done.length));
+      }
+    });
+
+    it('two misses on one job count its one hint', () => {
+      const help = new QuestionHelp();
+      help.ask();
+      expect(help.miss()).toBe(false);
+      expect(help.miss()).toBe(true);
+      expect(help.miss()).toBe(false);
+      // The next job is a fresh question.
+      help.ask();
+      expect(help.miss()).toBe(false);
+      expect(help.miss()).toBe(true);
+    });
+
+    it('puts the soap where the toy sits and the shower over the tub, both big, on screen, off the duck and every splotch', () => {
+      expect(SOAP_HIT).toEqual(TOY_HIT);
+      const overlap = (a: { x: number; y: number; r: number }, b: { x: number; y: number; r: number }) =>
+        Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r;
+      for (const hit of [SOAP_HIT, SHOWER_HIT]) {
+        expect(hit.r * 2).toBeGreaterThanOrEqual(100);
+        expect(overlap(hit, DUCK_HIT)).toBe(false);
+      }
+      // On the sideways 1024 x 768 area and the upright 768 x 1024 one the shower's circle stays on screen.
+      for (const [w, h] of [
+        [1024, 768],
+        [768, 1024],
+      ]) {
+        expect(tubTopFor(h) + SHOWER_HIT.y - SHOWER_HIT.r, `${w}x${h}`).toBeGreaterThanOrEqual(0);
+        expect(w / 2 + SHOWER_HIT.x + SHOWER_HIT.r, `${w}x${h}`).toBeLessThanOrEqual(w);
+      }
+      for (const species of SPECIES_IDS) {
+        const star = STAR[species];
+        const spots = spotsFor(species, plan);
+        expect(spots.length, species).toBeGreaterThan(0);
+        const rise = Math.max(...spots.map((m) => m.y)) * star.scale - TUMMY_Y;
+        const brush = brushOn(star.scale, plan.brush ?? 1);
+        for (const m of spots) {
+          const hx = ((MUD_W / 2) * m.size + SCRUB_R * brush) * star.scale;
+          const hy = ((MUD_H / 2) * m.size + SCRUB_R * brush) * star.scale;
+          const c = { x: m.x * star.scale, y: -4 - rise + m.y * star.scale };
+          for (const hit of [SOAP_HIT, SHOWER_HIT]) {
+            const nx = Math.max(c.x - hx, Math.min(hit.x, c.x + hx));
+            const ny = Math.max(c.y - hy, Math.min(hit.y, c.y + hy));
+            expect(Math.hypot(nx - hit.x, ny - hit.y), `${species} ${m.part}`).toBeGreaterThan(hit.r);
+          }
+        }
+      }
+    });
+
+    it('has a line for each job and each job out of order', () => {
+      for (const id of ['bath.soap', 'bath.scrub', 'bath.rinse', 'bath.soapfirst', 'bath.scrubfirst'])
+        expect(SCRIPT[id as keyof typeof SCRIPT]?.length, id).toBeGreaterThan(0);
+      expect(SCRIPT['bath.soap'].every((l: string) => l.includes('{messy}'))).toBe(true);
     });
   });
 });

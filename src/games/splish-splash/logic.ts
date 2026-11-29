@@ -30,6 +30,11 @@ export interface Plan {
    * parts are muddy, so the round is the card. Each step is its own question for the glow and the hint.
    */
   card?: boolean;
+  /**
+   * Soap, scrub, rinse (dive level 11, built as level 13): three jobs in order, a tap on the soap bar, scrubbing all the
+   * mess off, a tap on the shower (`act`). A job out of order changes nothing but the voice ("Soap first!").
+   */
+  routine?: boolean;
   /** How much wider than `SCRUB_R` the brush is, so a palm-sized pat clears a palm-sized disc. */
   brush?: number;
 }
@@ -56,6 +61,8 @@ export const PLANS: Plan[] = [
     ordered: true,
     card: true,
   },
+  // Soap, scrub, rinse plays after the picture card, last in pre-K: the order of three jobs, each with its own tool.
+  { mode: 'free', parts: ['tummy', 'head', 'cheeks', 'ears'], routine: true },
 ];
 
 /** Pictures on the card, and so steps in a picture-card round (fewer on a bather asked for fewer parts). */
@@ -69,8 +76,45 @@ export const LEVELS: BandLevels = {
   lap: { min: 1, max: 9, order: [9, 1, 2] },
   toddler: { min: 1, max: 10, order: [1, 2, 10, 3, 4] },
   preschool: { min: 3, max: 7 },
-  prek: { min: 5, max: 12, order: [5, 6, 11, 7, 8, 12] },
+  prek: { min: 5, max: 13, order: [5, 6, 11, 7, 8, 12, 13] },
 };
+
+/** Soap, scrub, rinse: the three jobs of the bath, in the only order that works. */
+export const JOBS = ['soap', 'scrub', 'rinse'] as const;
+export type Job = (typeof JOBS)[number];
+/** Where a soap, scrub, rinse round is: the job to do now, or done once the shower has rinsed. */
+export type JobState = Job | 'done';
+
+/**
+ * What doing `job` does when `now` is due (`mudLeft`: some mess is still on the bather). The job that is due is the
+ * only one that moves the round on: the soap goes on, the scrubbing erases (and finishes the scrub once no mud is
+ * left), the shower rinses and ends the round. A later job reached too soon is a miss and says what comes first
+ * ("Soap first!", "Scrub first!"). An earlier job done again (more soap while scrubbing, rubbing a clean pet before
+ * the shower) is not a mistake: it only reminds her of the job that is due. Neither changes the state.
+ */
+export function act(
+  now: JobState,
+  job: Job,
+  mudLeft = true,
+): { next: JobState; ok: boolean; miss: boolean; remind: Job | null } {
+  if (now === 'done') return { next: now, ok: false, miss: false, remind: null };
+  if (job === now) {
+    const next: JobState = job === 'soap' ? 'scrub' : job === 'rinse' ? 'done' : mudLeft ? 'scrub' : 'rinse';
+    return { next, ok: true, miss: false, remind: null };
+  }
+  return { next: now, ok: false, miss: JOBS.indexOf(job) > JOBS.indexOf(now), remind: now };
+}
+
+/** The jobs that move a round on from `now`: exactly one until the round is done. */
+export const nextJobs = (now: JobState): Job[] => JOBS.filter((j) => act(now, j).ok);
+
+/**
+ * The soap bar sits where the second toy sits on the other levels (the left rim; the toy stays away), and the shower
+ * hangs over the right of the tub, both from the middle of the tub's top edge with tap circles over 100 units across.
+ */
+export const SOAP_HIT = { x: -236, y: -48, r: 56 };
+export const SHOWER_AT = { x: 250, y: -400 };
+export const SHOWER_HIT = { x: SHOWER_AT.x, y: SHOWER_AT.y, r: 62 };
 
 /** Pats it takes to wash one patch of mud off in `pat` mode. */
 export const PATS_PER_PATCH = 3;

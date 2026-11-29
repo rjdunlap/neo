@@ -18,5 +18,10 @@ export const VOICE = {
   'bath.named': ['My {part}!'],
   'bath.cleanpart': ['Clean {part}!', 'Shiny clean {part}!'],
   'bath.toy': ['A {toy}!', 'My {toy}! Squeak!'],
+  'bath.soap': ['{pet} is {messy}! First the soap!'],
+  'bath.scrub': ['Now scrub scrub!', 'Soapy! Now scrub it all off!'],
+  'bath.rinse': ['All scrubbed! Now the shower!', 'Now rinse with the shower!'],
+  'bath.soapfirst': ['Oops, no soap yet! Soap first!'],
+  'bath.scrubfirst': ['Still messy! Scrub first!'],
   'bath.clean': ['Squeaky clean!', 'All clean! Thank you!'],
 } satisfies Record<string, string[]>;
