@@ -35,6 +35,8 @@ interface Item {
 
 /** How far under the magnet's centre a picked-up sample hangs, and how far above a sample the magnet stops to touch it. */
 const GRIP = 62;
+/** The samples are drawn this much bigger than their art, inside the same touch box. */
+const ART_SCALE = 1.3;
 /** A sample's scale in a tray. */
 const TRAY_SCALE = 0.5;
 
@@ -146,7 +148,9 @@ export class MagnetFishing implements Game {
     this.places = magnetPlaces(this.view, this.roundNow.samples.length);
     this.items = this.roundNow.samples.map((sample, slot) => {
       const node = new Container();
-      node.addChild(sampleArt(sample));
+      const art = sampleArt(sample);
+      art.scale.set(ART_SCALE);
+      node.addChild(art);
       node.hitArea = new Rectangle(-85, -65, 170, 130);
       const item: Item = { sample, node, where: 'sand', slot };
       onTap(node, () => this.tapItem(item));
