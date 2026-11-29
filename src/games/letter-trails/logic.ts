@@ -1,4 +1,5 @@
 import { nameLetters } from '../../learning/words/name-letters';
+import { cleanMyWords } from '../../learning/words/my-words';
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
 import type { Tally } from '../../progress/coach';
@@ -32,11 +33,15 @@ export const PLANS = [
     letters: '',
     name: 'My name, the way it is written: a capital first, then little letters (up to eight)',
   },
+  {
+    letters: '',
+    name: 'Words that matter: her friend’s name or a word you typed on this page, a capital first, then little letters',
+  },
 ];
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 6 },
   prek: { min: 3, max: 10 },
-  school: { min: 7, max: 17 },
+  school: { min: 7, max: 18 },
 };
 
 /** The levels that trace several letters (a word, a name): their misses and hints count once per letter. */
@@ -68,6 +73,25 @@ export const LITTLE_WORD_LEVEL = 16;
 /** Level 17 traces her name as it is written: a capital standing in the frame, then little letters. */
 export const MY_NAME_LEVEL = 17;
 
+/**
+ * Level 18 traces a word that is hers: her friend's name or one a grown-up typed on the grown-ups' page (`myWords` in the
+ * save), as it is written, and ends on a sign with it. With neither, it traces her name as level 17 does.
+ */
+export const MATTER_LEVEL = 18;
+
+/**
+ * Level 18's pool: her friend's name and the grown-ups' words, each once; her name (as level 17 writes it) only when
+ * there is neither, so the pool is never empty.
+ */
+export function matterWords(
+  petName: string | null | undefined,
+  words: readonly string[] | undefined,
+  name: string,
+): string[] {
+  const pool = cleanMyWords([petName ?? '', ...(words ?? [])]);
+  return pool.length ? pool : [writtenName(name).slice(0, NAME_CAP)];
+}
+
 /** Whether the round is traced in the four-line frame: every level from 10 (little letters, and level 17's capital). */
 export const inFrame = (level: number): boolean => trailLevel(level) >= LITTLE_LEVEL;
 
@@ -80,8 +104,11 @@ export const nameLevel = (level: number): boolean => {
 /** A word or a name: several letters, each a short flourish, counted at most once per letter. Level 9 is one letter. */
 export const severalLetters = (level: number): boolean => {
   const l = trailLevel(level);
-  return l === WORD_LEVEL || l === LITTLE_WORD_LEVEL || nameLevel(l);
+  return l === WORD_LEVEL || l === LITTLE_WORD_LEVEL || l === MATTER_LEVEL || nameLevel(l);
 };
+
+/** A level that ends on a wooden sign (a name, or level 18's word) rather than on a word's own picture. */
+export const signLevel = (level: number): boolean => nameLevel(level) || trailLevel(level) === MATTER_LEVEL;
 
 /** The guide each try of a round shows: one solid try, or level 9's three with less help each time. */
 const ONE_TRY = ['solid'] as const;
@@ -118,10 +145,16 @@ export function trailLevel(level: number): number {
 
 /**
  * What the round traces: one capital, a short word in capitals (7) or little letters (16), the first eight letters of
- * her name in capitals (8) or as it is written (17), or one little letter.
+ * her name in capitals (8) or as it is written (17), a word that is hers (18), or one little letter.
  */
-export function trailWord(level: number, name: string, rng: Rng): string {
+export function trailWord(
+  level: number,
+  name: string,
+  rng: Rng,
+  mine?: { petName?: string | null; myWords?: readonly string[] },
+): string {
   const l = trailLevel(level);
+  if (l === MATTER_LEVEL) return rng.pick(matterWords(mine?.petName, mine?.myWords, name));
   if (l === NAME_LEVEL) return fullName(name).slice(0, NAME_CAP);
   if (l === MY_NAME_LEVEL) return writtenName(name).slice(0, NAME_CAP);
   if (l === WORD_LEVEL) return rng.pick(SHORT_WORDS).toUpperCase();

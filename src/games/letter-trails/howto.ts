@@ -52,6 +52,11 @@ export const HOW_TO: GameHowTo = {
       to: 17,
       text: 'The name as it is written: a capital from the top line to the base line, then little letters, one at a time.',
     },
+    {
+      from: 18,
+      to: 18,
+      text: "A word that is hers, a capital then little letters: her friend's name or a word from Words that matter on the grown-ups' page. With none, her own name.",
+    },
   ],
   finish: [
     { to: 6, text: 'The round ends when the whole letter has been traced.' },
@@ -85,6 +90,11 @@ export const HOW_TO: GameHowTo = {
       to: 17,
       text: 'The round ends when the name (up to eight letters) is traced and a sign shows all of it.',
     },
+    {
+      from: 18,
+      to: 18,
+      text: "The round ends when the word is traced and a sign shows it. The words are her friend's name and the ones typed under Words that matter on the grown-ups' page.",
+    },
   ],
   note: [
     {
@@ -108,7 +118,7 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 16,
-      to: 17,
+      to: 18,
       text: 'Leaving the trail is a miss; on the second miss on one stroke the firefly shows the next stretch (a hint). Each letter counts at most one miss and one hint, so a long name is judged like a short word.',
     },
   ],

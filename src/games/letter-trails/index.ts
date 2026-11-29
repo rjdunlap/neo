@@ -20,7 +20,9 @@ import {
   inFrame,
   trailLayout,
   LEVELS,
+  MATTER_LEVEL,
   nameLevel,
+  signLevel,
   PLANS,
   roundTally,
   severalLetters,
@@ -91,7 +93,7 @@ class LetterTrails implements Game {
   private tryHints = 0;
 
   constructor(private readonly ctx: GameContext) {
-    this.word = trailWord(ctx.level, ctx.childName, ctx.rng);
+    this.word = trailWord(ctx.level, ctx.childName, ctx.rng, ctx);
     this.perLetter = this.word.split('').map(() => ({ misses: 0, hints: 0 }));
     this.tolerance = trailTolerance(ctx.level);
     this.guides = guidesFor(ctx.level);
@@ -308,6 +310,8 @@ class LetterTrails implements Game {
   }
   /** What she hears: the word in lower case (so device speech says it, not its letters), or her name as it is written. */
   private get spoken() {
+    // Level 18's word is kept as it is written ("Nana", "Biscuit"), so device speech says it as a word.
+    if (trailLevel(this.ctx.level) === MATTER_LEVEL) return this.word;
     return nameLevel(this.ctx.level)
       ? // A name with no Latin letter is traced and signed as PIP (`nameLetters`), so she hears Pip too.
         /[a-z]/i.test(this.ctx.childName.normalize('NFD'))
@@ -331,9 +335,10 @@ class LetterTrails implements Game {
     this.picture = null;
   }
 
-  /** The end of a word or a name: the word's own picture (the dog, the sun), or a sign with her whole name in print. */
+  /** The end of a word or a name: the word's own picture (the dog, the sun), or a sign with her whole name or level 18's word. */
   private async closing() {
-    const name = nameLevel(this.ctx.level);
+    const name = signLevel(this.ctx.level);
+    const mine = trailLevel(this.ctx.level) === MATTER_LEVEL;
     const p = name ? this.nameSign() : wordPicture(this.word.toLowerCase() as ShortWord);
     p.position.set(this.size / 2, this.size / 2);
     p.scale.set(0);
@@ -344,17 +349,20 @@ class LetterTrails implements Game {
     void this.ctx.tw.to(p.scale, { x: scale, y: scale }, { duration: 0.4, ease: ease.outBack });
     for (const c of p.children) if (c instanceof Critter) c.cheer();
     sfx.sparkle();
-    void this.ctx.say(
-      name ? 'trails.name' : 'trails.made',
-      name ? { name: this.spoken } : { word: this.spoken },
-    );
+    if (mine) void this.ctx.say('trails.wrote', { word: this.spoken });
+    else
+      void this.ctx.say(
+        name ? 'trails.name' : 'trails.made',
+        name ? { name: this.spoken } : { word: this.spoken },
+      );
     await this.ctx.tw.wait(2.8);
   }
 
-  /** A wooden sign as wide as the canvas with her whole name, even past the eight letters she traced (as she traced it). */
+  /** A wooden sign as wide as the canvas with her whole name, even past the eight letters she traced (as she traced it), or level 18's word. */
   private nameSign(): Container {
     const c = new Container();
-    const text = signName(this.ctx.level, this.ctx.childName);
+    const text =
+      trailLevel(this.ctx.level) === MATTER_LEVEL ? this.word : signName(this.ctx.level, this.ctx.childName);
     const w = this.size,
       h = Math.max(120, this.size * 0.36);
     c.addChild(

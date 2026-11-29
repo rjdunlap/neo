@@ -32,6 +32,7 @@ import {
   type PanelApp,
 } from './copy';
 import { matchesSearch, weekKinds, weekRows, type WeekRow } from './week';
+import { parseMyWords } from '../learning/words/my-words';
 
 const MONTHS = [
   'January',
@@ -127,6 +128,13 @@ export function openParentPanel(
       </div>
       <p class="muted" data-no-friend hidden>No friend yet: they meet one when their egg hatches.</p>
 
+      <h2>Words that matter</h2>
+      <p class="muted">Letter Trails (level 18, ages 6 and up) has them trace a word that is theirs: their friend's name, or one of these. Up to ten words of up to eight letters, with commas or spaces between them; each is written with a capital first. They stay on this device.</p>
+      <div class="parent__row">
+        <label for="p-my-words">Words to trace</label>
+        <input id="p-my-words" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="120" placeholder="e.g. Mum, Nana, Biscuit" />
+      </div>
+
       <h2>Playing</h2>
       ${playing.before.map((line) => `<p class="muted">${esc(line)}</p>`).join('')}
       <div class="parent__row">
@@ -220,6 +228,7 @@ export function openParentPanel(
   const year = $<HTMLInputElement>('#p-year');
   const petName = $<HTMLInputElement>('#p-pet-name');
   const petColor = $<HTMLSelectElement>('#p-pet-color');
+  const myWords = $<HTMLInputElement>('#p-my-words');
   const tips = $<HTMLInputElement>('#p-tips');
   const howto = $<HTMLInputElement>('#p-howto');
   const brief = $<HTMLInputElement>('#p-brief');
@@ -271,6 +280,7 @@ export function openParentPanel(
     petName.disabled = petColor.disabled = !friend;
     $('[data-no-friend]').toggleAttribute('hidden', !!friend);
     name.value = d.profile.name;
+    myWords.value = d.myWords.join(', ');
     month.value = birth ? String(birth.month) : '';
     year.value = birth ? String(birth.year) : '';
     $('[data-age]').textContent = ageNote();
@@ -398,6 +408,12 @@ export function openParentPanel(
   });
   tips.addEventListener('change', () => {
     store.data.settings.coplayHints = tips.checked;
+    store.save();
+  });
+  // Kept as Letter Trails traces them; the box then shows what was kept (a long word cut, a symbol dropped).
+  myWords.addEventListener('change', () => {
+    store.data.myWords = parseMyWords(myWords.value);
+    myWords.value = store.data.myWords.join(', ');
     store.save();
   });
   howto.addEventListener('change', () => {

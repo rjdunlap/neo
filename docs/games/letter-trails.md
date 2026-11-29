@@ -10,7 +10,7 @@
 | --- | --- |
 | preschool | 1–6 |
 | pre-K | 3–10 |
-| school | 7–17 |
+| school | 7–18 |
 
 | Level | Plays like |
 | --- | --- |
@@ -31,6 +31,7 @@
 | 15 | Big and little: trace any little letter, with its capital shown beside it |
 | 16 | Little words: trace a short word in little letters, then see its picture |
 | 17 | My name, the way it is written: a capital first, then little letters (up to eight) |
+| 18 | Words that matter: her friend’s name or a word you typed on this page, a capital first, then little letters |
 
 <!-- end generated -->
 

@@ -370,6 +370,8 @@ export class GameScene extends Scene {
       pet: this.pet,
       companion: makeStar,
       childName: store.data.profile.name,
+      petName: store.companion?.name ?? null,
+      myWords: store.data.myWords,
       track: (o) => this.track(o),
       untrack: (o) => this.untrack(o),
       instruct: (id, vars) => {
