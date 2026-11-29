@@ -46,5 +46,13 @@ export const VOICE = {
   'tower.mend-move': ['Move the top block first, then let go.'],
   'tower.mend-stands': ['It stands! The middle of the blocks on top is over the block below.'],
   'tower.mend-try': ['Round arrow: watch again. Rope: hold the tower again and try a new place.'],
+  // Level 8. `towerweight` is not a rendered clip prefix (scripts/voice-clips/clips.mjs), so these play with device speech.
+  'towerweight.task': [
+    'This block touches the star, but the tower would tip off the table, so the ropes hold it. Put the last block on top to hold it down, then tap the green button to let go.',
+  ],
+  'towerweight.place-first': ['Put the last block on top first, then let go.'],
+  'towerweight.stands': [
+    'It stands, and it still touches the star! The block at the back keeps the middle of all the blocks over the table.',
+  ],
   'tower.done': ['What a block builder!'],
 } satisfies Record<string, string[]>;

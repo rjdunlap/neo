@@ -76,3 +76,15 @@ export function towerLayout(v: Pick<View, 'w' | 'h'>): TowerLayout {
     tray: (i) => ({ x: v.w - 330 + i * TRAY_PITCH, y: floor + 30 }),
   };
 }
+
+/**
+ * Level 8's Undo / Let go and Watch again / Try again: level 7's two x places, raised to 530 above the floor, since a
+ * four-block tower on the table reaches about 420 above it and its top block's tap area about 440.
+ */
+export function weightButtons(v: Pick<View, 'w' | 'h'>): Pick<TowerLayout, 'watchAgain' | 'continueStand'> {
+  const L = towerLayout(v);
+  return {
+    watchAgain: { x: L.watchAgain.x, y: L.floor - 530 },
+    continueStand: { x: L.continueStand.x, y: L.floor - 530 },
+  };
+}

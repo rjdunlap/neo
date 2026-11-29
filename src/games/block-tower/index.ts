@@ -13,7 +13,18 @@ import { RoundButton } from '../../ui/buttons';
 import { label } from '../../ui/text';
 import { symbol, WigglyIcon } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
-import { BH, BW, towerLayout, towerX, bearX, standX, edgeX, floorY, tableTopY } from './layout';
+import {
+  BH,
+  BW,
+  towerLayout,
+  towerX,
+  bearX,
+  standX,
+  edgeX,
+  floorY,
+  tableTopY,
+  weightButtons,
+} from './layout';
 import {
   LEVELS,
   compare,
@@ -26,10 +37,15 @@ import {
   planFor,
   makeReachRounds,
   makeMendRounds,
+  makeWeightRounds,
   MendTrial,
   mendHint,
   mendSlot,
   nextMend,
+  nextWeight,
+  weightHint,
+  weightSlot,
+  WeightTrial,
   reachX,
   reachDrop,
   reached,
@@ -38,6 +54,7 @@ import {
   topples,
   W,
   type DirectedMend,
+  type DirectedWeight,
   type DirectedReachRound,
   type StandRound,
   type TowerPlan,
@@ -137,9 +154,10 @@ class BlockTower implements Game {
   readonly hintGhost = new Graphics();
   private aimSlot: number | null = null;
   private hintSlot: number | null = null;
-  // Mend the leaning tower.
+  // Mend the leaning tower (level 7) and a block behind helps (level 8) share the ropes, the trial and the buttons.
   readonly mendRounds: readonly DirectedMend[];
-  trial: MendTrial | null = null;
+  readonly weightRounds: readonly DirectedWeight[];
+  trial: MendTrial | WeightTrial | null = null;
   mendBlocks: Container[] = [];
   private topDrag: DragHandle | null = null;
   private topPointer: number | null = null;
@@ -163,8 +181,7 @@ class BlockTower implements Game {
   private clock = 0;
   // The shared drag helper reports window cancellation as a release. Mark it before that listener runs.
   private readonly cancelReach = (e: PointerEvent) => {
-    if (this.plan.mode === 'mend' && this.topDrag?.dragging && this.topPointer === e.pointerId)
-      this.topCancelled = true;
+    if (this.roped && this.topDrag?.dragging && this.topPointer === e.pointerId) this.topCancelled = true;
     if (this.plan.mode !== 'reach') return;
     for (const t of this.tray) if (t.drag.dragging && t.pointerId === e.pointerId) t.cancelled = true;
   };
@@ -175,12 +192,15 @@ class BlockTower implements Game {
     this.plan = planFor(ctx.level);
     this.reachRounds = this.plan.mode === 'reach' ? makeReachRounds(ctx.rng) : [];
     this.mendRounds = this.plan.mode === 'mend' ? makeMendRounds(ctx.rng) : [];
+    this.weightRounds = this.plan.mode === 'counterweight' ? makeWeightRounds(ctx.rng) : [];
     this.rounds =
       this.plan.mode === 'reach'
         ? this.reachRounds.map(() => ({ target: 0 }))
         : this.plan.mode === 'mend'
           ? this.mendRounds.map(() => ({ target: 0 }))
-          : makeRounds(this.plan, ctx.rng);
+          : this.plan.mode === 'counterweight'
+            ? this.weightRounds.map(() => ({ target: 0 }))
+            : makeRounds(this.plan, ctx.rng);
     this.standRounds = this.plan.mode === 'stand' ? makeStandRounds(ctx.rng, ctx.band === 'school') : [];
     const replayIcon = new Graphics()
       .arc(0, 0, 24, 0.5, 5.7)
@@ -189,7 +209,7 @@ class BlockTower implements Game {
       .fill(ink);
     const nextIcon = new Graphics().poly([-16, -25, 20, 0, -16, 25]).stroke(line(ink, 7));
     this.watchAgain = new RoundButton(replayIcon, swatch.blue, 54, () =>
-      this.plan.mode === 'mend' ? void this.replayMend() : void this.replayStand(),
+      this.roped ? void this.replayMend() : void this.replayStand(),
     );
     this.continueStand = new RoundButton(nextIcon, swatch.green, 54, () => this.advanceStand());
     // Level 7: a back arrow, two rope ends parting, and a rope loop.
@@ -303,7 +323,17 @@ class BlockTower implements Game {
   }
 
   private get edge() {
-    return edgeX(this.view, this.reachRound?.direction === -1 ? -1 : 1);
+    return edgeX(this.view, (this.reachRound?.direction ?? this.weightTask?.direction) === -1 ? -1 : 1);
+  }
+
+  /** Levels 7 and 8: ropes hold the tower until she lets go. */
+  private get roped() {
+    return this.plan.mode === 'mend' || this.plan.mode === 'counterweight';
+  }
+
+  /** Level 8's dealt task, while one is in play. */
+  private get weightTask(): DirectedWeight | null {
+    return this.trial instanceof WeightTrial ? this.trial.task : null;
   }
 
   private reachScreen(u: number) {
@@ -350,10 +380,16 @@ class BlockTower implements Game {
     this.watchAgain.position.set(L.watchAgain.x, L.watchAgain.y);
     this.continueStand.position.set(L.continueStand.x, L.continueStand.y);
     // The two places hold Undo and Let go while the ropes hold, and Watch again and Try again after a tumble.
-    this.undo.position.set(L.watchAgain.x, L.watchAgain.y);
-    this.letGo.position.set(L.continueStand.x, L.continueStand.y);
-    this.tryAgain.position.set(L.continueStand.x, L.continueStand.y);
-    if (this.plan.mode === 'mend') {
+    // Level 8's four-block tower stands on the table, so its buttons sit higher.
+    const B = this.plan.mode === 'counterweight' ? weightButtons(v) : L;
+    if (this.plan.mode === 'counterweight') {
+      this.watchAgain.position.set(B.watchAgain.x, B.watchAgain.y);
+      this.drawWeightTable();
+    }
+    this.undo.position.set(B.watchAgain.x, B.watchAgain.y);
+    this.letGo.position.set(B.continueStand.x, B.continueStand.y);
+    this.tryAgain.position.set(B.continueStand.x, B.continueStand.y);
+    if (this.roped) {
       this.layoutMend();
       if (this.trial?.phase === 'result') this.drawMendExplanation();
     }
@@ -410,13 +446,27 @@ class BlockTower implements Game {
       }
       case 'mend': {
         const trial = this.trial;
-        if (!trial) return null;
+        if (!(trial instanceof MendTrial)) return null;
         if (trial.phase === 'result') return { tap: { on: this.tryAgain } };
         if (trial.phase !== 'held') return null;
         const top = this.mendBlocks[this.mendBlocks.length - 1];
         const want = nextMend(trial.task);
         if (trial.top !== want && top && !this.topDrag?.dragging)
           return { drag: { on: top }, to: { on: this.ctx.stage, x: this.mendScreen(want), y: top.y } };
+        return trial.top === want ? { tap: { on: this.letGo } } : null;
+      }
+      case 'counterweight': {
+        const trial = this.trial;
+        if (!(trial instanceof WeightTrial)) return null;
+        if (trial.phase === 'result') return { tap: { on: this.tryAgain } };
+        if (trial.phase !== 'held') return null;
+        const block = this.mendBlocks[this.mendBlocks.length - 1];
+        const want = nextWeight(trial.task);
+        if (trial.top !== want && block && !this.topDrag?.dragging)
+          return {
+            drag: { on: block },
+            to: { on: this.ctx.stage, x: this.mendScreen(want), y: this.heldY(trial.base.length) },
+          };
         return trial.top === want ? { tap: { on: this.letGo } } : null;
       }
       case 'reach': {
@@ -522,11 +572,11 @@ class BlockTower implements Game {
           .stroke(line(swatch.white.line, 4));
       });
     }
-    if (mode === 'mend' && this.trial?.phase === 'held') {
-      // Ropes from the beam hold every block until she lets go.
+    if (this.roped && this.trial?.phase === 'held') {
+      // Ropes from the beam hold every block until she lets go (level 8: the held ones, not the block she places).
       const beam = towerLayout(this.view).beamY;
       g.rect(0, beam, this.view.w, 22).fill(wood.fill);
-      for (const b of this.mendBlocks)
+      for (const b of this.mendBlocks.slice(0, this.trial.base.length + (mode === 'mend' ? 1 : 0)))
         g.moveTo(b.x, beam + 22)
           .lineTo(b.x, b.y - BH)
           .stroke(line(swatch.white.line, 4));
@@ -603,6 +653,12 @@ class BlockTower implements Game {
         this.trial = new MendTrial(this.mendRounds[this.index]);
         this.restoreMend();
         await this.ctx.instruct('tower.mend');
+        break;
+      case 'counterweight':
+        this.trial = new WeightTrial(this.weightRounds[this.index]);
+        this.drawWeightTable();
+        this.restoreMend();
+        await this.ctx.instruct('towerweight.task');
         break;
     }
     if (this.dead) return;
@@ -933,14 +989,46 @@ class BlockTower implements Game {
 
   // Mend the leaning tower -------------------------------------------------------------------------
 
-  /** Eighths from the tower's base to screen x. */
+  /** Eighths from the tower's base (level 8: the table edge) to screen x. */
   mendScreen(u: number) {
-    return this.towerX + px(u);
+    return (this.weightTask ? this.edge : this.towerX) + px(u);
   }
 
-  /** Screen x back to eighths, snapped into the top block's domain. */
-  mendDrop(x: number) {
-    return mendSlot(this.trial!.task, ((x - this.towerX) * W) / BW);
+  /** Where the `k`th block up stands: on the floor, or on the table at level 8. */
+  heldY(k: number) {
+    return (this.weightTask ? this.tableTop : this.floor) - k * BH;
+  }
+
+  /** Screen x back to eighths, snapped into the moving block's domain; null outside level 8's drop region. */
+  mendDrop(x: number, y = 0): number | null {
+    const trial = this.trial!;
+    const u = ((x - this.mendScreen(0)) * W) / BW;
+    if (!(trial instanceof WeightTrial)) return mendSlot(trial.task, u);
+    // Level 6's forgiving region: up to two blocks behind the edge and a block and a half past it, above the table.
+    const out = trial.task.direction * u;
+    if (y > this.tableTop + 40 || out < -2 * W || out > 1.6 * W) return null;
+    return weightSlot(trial.task, u);
+  }
+
+  /** Where the moving block rests now: on the tower, or (level 8, before it is placed) in the tray's first place. */
+  private moverHome() {
+    const trial = this.trial!;
+    if (trial.top === null) return towerLayout(this.view).tray(0);
+    return { x: this.mendScreen(trial.top), y: this.heldY(trial.base.length) };
+  }
+
+  /** The hint's slot for the task in play. */
+  private ropeHint() {
+    const trial = this.trial!;
+    return trial instanceof WeightTrial ? weightHint(trial.task) : mendHint(trial.task);
+  }
+
+  /** Level 8's table and star line, level 6's, for the task in play. */
+  private drawWeightTable() {
+    const task = this.weightTask;
+    if (!task) return;
+    // The star stands just above the held blocks, clear of the raised buttons' captions.
+    this.drawTable(task.direction, task.star, task.held.length);
   }
 
   /** The tower as the trial holds it, ropes on, with a fresh drag on the top block. */
@@ -950,7 +1038,8 @@ class BlockTower implements Game {
     this.topDrag = null;
     for (const b of [...this.mendBlocks, ...this.flying.map((f) => f.node)]) if (!b.destroyed) b.destroy();
     this.flying = [];
-    this.mendBlocks = trial.tower.map((_, k) => {
+    const blocks = trial.base.length + 1;
+    this.mendBlocks = Array.from({ length: blocks }, (_, k) => {
       const b = blockArt(colorFor(trial.task.color + k));
       b.eventMode = 'none';
       this.layer.addChild(b);
@@ -964,8 +1053,8 @@ class BlockTower implements Game {
         this.topPointer = null;
         this.topCancelled = false;
       },
-      onMove: (x) => this.aimMend(x),
-      onDrop: (x) => this.dropMend(x),
+      onMove: (x, y) => this.aimMend(x, y),
+      onDrop: (x, y) => this.dropMend(x, y),
     });
     // After the drag's own handler, so the pointer is known by the time a window cancel arrives.
     top.on('pointerdown', (e) => {
@@ -977,14 +1066,16 @@ class BlockTower implements Game {
   private layoutMend() {
     const trial = this.trial;
     if (!trial) return;
-    const xs = trial.tower;
+    const n = trial.base.length;
+    const home = this.moverHome();
     this.mendBlocks.forEach((b, k) => {
-      const busy = this.ctx.tw.busy(b) || (k === xs.length - 1 && this.topDrag?.dragging);
-      if (!busy) b.position.set(this.mendScreen(xs[k]), this.floor - k * BH);
+      const busy = this.ctx.tw.busy(b) || (k === n && this.topDrag?.dragging);
+      if (busy) return;
+      if (k === n) b.position.set(home.x, home.y);
+      else b.position.set(this.mendScreen(trial.base[k]), this.heldY(k));
     });
     if (this.topDrag) {
-      const n = xs.length - 1;
-      this.topDrag.home = { x: this.mendScreen(xs[n]), y: this.floor - n * BH };
+      this.topDrag.home = home;
       this.topDrag.enabled = !this.busy && !this.finished && trial.phase === 'held';
     }
     this.drawMendHint();
@@ -1002,44 +1093,38 @@ class BlockTower implements Game {
     if (this.topDrag) this.topDrag.enabled = held;
   }
 
-  private aimMend(x: number) {
+  private aimMend(x: number, y: number) {
     if (!this.trial) return;
-    const s = this.mendDrop(x);
-    const n = this.trial.tower.length - 1;
+    const s = this.mendDrop(x, y);
+    this.ghost.visible = s !== null;
+    if (s === null) return;
     this.ghost
       .clear()
       .roundRect(-BW / 2, -BH, BW, BH, 10)
       .stroke({ width: 4, color: ink, alpha: 0.5 });
-    this.ghost.position.set(this.mendScreen(s), this.floor - n * BH);
-    this.ghost.visible = true;
+    this.ghost.position.set(this.mendScreen(s), this.heldY(this.trial.base.length));
   }
 
   /** A drop slides the top block to the snapped slot; a cancel or the same slot records nothing. */
-  private dropMend(x: number): boolean {
+  private dropMend(x: number, y: number): boolean {
     this.ghost.visible = false;
     const trial = this.trial;
     if (!trial || this.busy || this.finished || this.topCancelled) {
       this.topCancelled = false;
       return false;
     }
-    if (!trial.move(this.mendDrop(x))) return false;
+    const s = this.mendDrop(x, y);
+    if (s === null || !trial.move(s)) return false;
     sfx.clunk();
     this.slideTop();
     return true;
   }
 
   private slideTop() {
-    const trial = this.trial!;
     const top = this.mendBlocks[this.mendBlocks.length - 1];
-    const n = trial.tower.length - 1;
-    this.topDrag!.home = { x: this.mendScreen(trial.top), y: this.floor - n * BH };
-    void this.ctx.tw
-      .to(
-        top,
-        { x: this.mendScreen(trial.top), y: this.floor - n * BH },
-        { duration: 0.15, ease: ease.outQuad },
-      )
-      .then(() => this.drawMarks());
+    const home = this.moverHome();
+    this.topDrag!.home = home;
+    void this.ctx.tw.to(top, home, { duration: 0.15, ease: ease.outQuad }).then(() => this.drawMarks());
     this.mendButtons();
     this.drawMarks();
   }
@@ -1056,7 +1141,7 @@ class BlockTower implements Game {
     if (!trial.letGo()) {
       // Not a trial and not a mistake: just the reminder.
       sfx.tick();
-      void this.ctx.say('tower.mend-move');
+      void this.ctx.say(trial instanceof WeightTrial ? 'towerweight.place-first' : 'tower.mend-move');
       return;
     }
     this.busy = true;
@@ -1076,15 +1161,20 @@ class BlockTower implements Game {
     await this.ctx.tw.wait(0.5);
     if (this.dead) return;
     const xs = trial.tower;
-    const k = topples(xs, null);
-    if (k === -1) {
+    const weight = trial instanceof WeightTrial ? trial.task : null;
+    const k = weight ? topples(xs, 0, weight.direction) : topples(xs, null);
+    if (trial.stands) {
       trial.settle();
       const g = this.explain.clear();
-      const mid = this.mendScreen(middleFrom(xs, 1));
-      dashed(g, mid, this.floor - (xs.length + 0.5) * BH, mid, this.floor - BH, swatch.green.fill, 5);
+      // Level 7: the middle of the blocks on top, over the block below; level 8: the middle of all of them, over the table.
+      const from = weight ? 0 : 1;
+      const mid = this.mendScreen(middleFrom(xs, from));
+      dashed(g, mid, this.heldY(xs.length + 0.5), mid, this.heldY(from), swatch.green.fill, 5);
       sfx.sparkle();
       sfx.tada();
-      this.ctx.particles.burst(mid, this.floor - xs.length * BH - 20, {
+      const sx = weight ? this.mendScreen(weight.star * weight.direction) : mid;
+      const sy = weight ? this.heldY(weight.held.length + 0.6) - 10 : this.heldY(xs.length) - 20;
+      this.ctx.particles.burst(sx, sy, {
         kind: 'star',
         colors: [0xffd54a, 0xffffff],
         count: 18,
@@ -1092,27 +1182,28 @@ class BlockTower implements Game {
         gravity: 0,
         life: [0.6, 1],
       });
-      await this.ctx.say('tower.mend-stands');
+      await this.ctx.say(weight ? 'towerweight.stands' : 'tower.mend-stands');
       await this.ctx.tw.wait(0.6);
       if (this.dead) return;
       return void this.next();
     }
     this.drawMendExplanation();
     sfx.rumble();
-    const lean = Math.sign(middleFrom(xs, k) - xs[k - 1]) || trial.task.direction;
+    const lean =
+      k === 0 ? trial.task.direction : Math.sign(middleFrom(xs, k) - xs[k - 1]) || trial.task.direction;
     this.topDrag?.destroy();
     this.topDrag = null;
-    this.tumble(this.mendBlocks.slice(k), this.mendScreen(xs[k - 1]), lean);
+    this.tumble(this.mendBlocks.slice(k), k === 0 ? this.edge : this.mendScreen(xs[k - 1]), lean);
     this.mendBlocks = this.mendBlocks.slice(0, k);
     await this.ctx.tw.wait(1);
     if (this.dead) return;
-    await this.ctx.say('tower.fell-block');
+    await this.ctx.say(k === 0 ? 'tower.fell-table' : 'tower.fell-block');
     if (this.dead) return;
     trial.settle();
     if (trial.hintDue && !trial.hinted) {
       trial.hinted = true;
       this.hints++;
-      this.hintSlot = mendHint(trial.task);
+      this.hintSlot = this.ropeHint();
       // The glow is the cue she needs: say it before the controls line, never over it.
       await this.ctx.say('tower.reach-hint');
       if (this.dead) return;
@@ -1128,21 +1219,31 @@ class BlockTower implements Game {
     const trial = this.trial;
     if (!trial) return;
     const xs = trial.tower;
-    const k = topples(xs, null);
-    if (k < 1) return;
+    const k = trial instanceof WeightTrial ? topples(xs, 0, trial.task.direction) : topples(xs, null);
+    if (k < 0 || (k === 0 && !(trial instanceof WeightTrial))) return;
     const g = this.explain.clear();
     for (let j = k; j < xs.length; j++)
-      g.roundRect(this.mendScreen(xs[j]) - BW / 2, this.floor - (j + 1) * BH, BW, BH, 10).stroke({
+      g.roundRect(this.mendScreen(xs[j]) - BW / 2, this.heldY(j + 1), BW, BH, 10).stroke({
         width: 3,
         color: ink,
         alpha: 0.35,
       });
     const mid = this.mendScreen(middleFrom(xs, k));
-    const lean = Math.sign(middleFrom(xs, k) - xs[k - 1]) || trial.task.direction;
-    const edge = this.mendScreen(xs[k - 1]) + (lean * BW) / 2;
-    dashed(g, mid, this.floor - (xs.length + 0.5) * BH, mid, this.floor - (k - 1) * BH, swatch.red.fill, 5);
-    g.moveTo(edge, this.floor - k * BH - 10)
-      .lineTo(edge, this.floor - k * BH + 18)
+    // The red line marks the edge that failed: the table's (level 8), or the block below's.
+    const lean =
+      k === 0 ? trial.task.direction : Math.sign(middleFrom(xs, k) - xs[k - 1]) || trial.task.direction;
+    const edge = k === 0 ? this.edge : this.mendScreen(xs[k - 1]) + (lean * BW) / 2;
+    dashed(
+      g,
+      mid,
+      this.heldY(xs.length + 0.5),
+      mid,
+      k === 0 ? this.heldY(0) + 30 : this.heldY(k - 1),
+      swatch.red.fill,
+      5,
+    );
+    g.moveTo(edge, this.heldY(k) - 10)
+      .lineTo(edge, this.heldY(k) + 18)
       .stroke(line(swatch.red.line, 6));
   }
 
@@ -1177,7 +1278,7 @@ class BlockTower implements Game {
       .roundRect(-BW / 2, -BH, BW, BH, 10)
       .fill({ color: 0xfff3a0, alpha: 0.7 })
       .stroke({ width: 4, color: swatch.yellow.line });
-    this.hintGhost.position.set(this.mendScreen(this.hintSlot!), this.floor - (trial.tower.length - 1) * BH);
+    this.hintGhost.position.set(this.mendScreen(this.hintSlot!), this.heldY(trial.base.length));
   }
 
   // Reach the star ----------------------------------------------------------------------------------
@@ -1217,27 +1318,8 @@ class BlockTower implements Game {
     const round = this.reachRound;
     if (!round) return;
     const v = this.view;
-    const e = this.edge;
     const top = this.tableTop;
-    const g = this.table.clear();
-    const left = round.direction === 1 ? -20 : e;
-    const right = round.direction === 1 ? e : v.w + 20;
-    g.rect(left, top, right - left, 26)
-      .fill(wood.fill)
-      .stroke(line(wood.line, 5));
-    g.rect(round.direction === 1 ? 40 : v.w - 62, top + 26, 22, this.floor - top - 26)
-      .rect(e - round.direction * 59 - 11, top + 26, 22, this.floor - top - 26)
-      .fill(wood.line);
-    const sx = this.reachScreen(round.star);
-    const highest = top - (round.blocks + 0.6) * BH;
-    dashed(g, sx, top + 20, sx, highest, swatch.yellow.line, 5);
-    g.poly(
-      [0, -30, 9, -10, 30, -9, 13, 5, 19, 27, 0, 15, -19, 27, -13, 5, -30, -9, -9, -10].map(
-        (n, i) => n + (i % 2 ? highest - 10 : sx),
-      ),
-    )
-      .fill(swatch.yellow.fill)
-      .stroke(line(swatch.yellow.line, 4));
+    this.drawTable(round.direction, round.star, round.blocks);
     const loose = this.tray.filter((t) => t.x === null);
     loose.forEach((t, i) => {
       const home = towerLayout(v).tray(i);
@@ -1257,6 +1339,32 @@ class BlockTower implements Game {
     for (const t of this.tray)
       if (!t.drag.dragging)
         t.drag.enabled = !this.busy && !this.finished && (t.x === null || t === placed[placed.length - 1]);
+  }
+
+  /** The table reaching toward `direction`, and the star line `star` eighths past its edge, above `blocks` blocks. */
+  private drawTable(direction: 1 | -1, star: number, blocks: number) {
+    const v = this.view;
+    const e = edgeX(v, direction);
+    const top = this.tableTop;
+    const g = this.table.clear();
+    const left = direction === 1 ? -20 : e;
+    const right = direction === 1 ? e : v.w + 20;
+    g.rect(left, top, right - left, 26)
+      .fill(wood.fill)
+      .stroke(line(wood.line, 5));
+    g.rect(direction === 1 ? 40 : v.w - 62, top + 26, 22, this.floor - top - 26)
+      .rect(e - direction * 59 - 11, top + 26, 22, this.floor - top - 26)
+      .fill(wood.line);
+    const sx = reachX(star, e, BW, direction);
+    const highest = top - (blocks + 0.6) * BH;
+    dashed(g, sx, top + 20, sx, highest, swatch.yellow.line, 5);
+    g.poly(
+      [0, -30, 9, -10, 30, -9, 13, 5, 19, 27, 0, 15, -19, 27, -13, 5, -30, -9, -9, -10].map(
+        (n, i) => n + (i % 2 ? highest - 10 : sx),
+      ),
+    )
+      .fill(swatch.yellow.fill)
+      .stroke(line(swatch.yellow.line, 4));
   }
 
   /** The slot a block over (x, y) would drop into: the next level up, snapped to eighths. */
@@ -1436,11 +1544,7 @@ class BlockTower implements Game {
     const g = this.glow.clear();
     if (!this.glowTop || this.finished) return;
     const stack =
-      this.plan.mode === 'reach'
-        ? this.placed.map((t) => t.node)
-        : this.plan.mode === 'mend'
-          ? this.mendBlocks
-          : this.stack;
+      this.plan.mode === 'reach' ? this.placed.map((t) => t.node) : this.roped ? this.mendBlocks : this.stack;
     const top = stack[stack.length - 1];
     if (!top) return;
     const a = 0.55 + 0.3 * Math.sin(this.clock * 6);

@@ -12,7 +12,7 @@ import type { BandLevels } from '../../progress/difficulty';
  *
  * Horizontal positions are in eighths of a block width, so every check is exact.
  */
-export type TowerMode = 'tumble' | 'friend' | 'flag' | 'match' | 'stand' | 'reach' | 'mend';
+export type TowerMode = 'tumble' | 'friend' | 'flag' | 'match' | 'stand' | 'reach' | 'mend' | 'counterweight';
 
 export interface TowerPlan {
   mode: TowerMode;
@@ -44,6 +44,11 @@ export const PLANS: TowerPlan[] = [
     rounds: 2,
     name: 'Mend the leaning tower: move the top block so it stands, then let the ropes go',
   },
+  {
+    mode: 'counterweight',
+    rounds: 2,
+    name: 'A block behind helps: put the last block on top so the tower touching the star stands, then let the ropes go',
+  },
 ];
 
 export const LEVELS: BandLevels = {
@@ -51,8 +56,9 @@ export const LEVELS: BandLevels = {
   toddler: { min: 2, max: 3 },
   preschool: { min: 3, max: 4 },
   prek: { min: 4, max: 5 },
-  // Mending one block is easier than level 6's open build, so school plays predict, mend, then reach.
-  school: { min: 5, max: 7, order: [5, 7, 6] },
+  // Mending one block is easier than level 6's open build, so school plays predict, mend, then reach; a counterweight
+  // on a held tower (a table, a star and a block from the tray) asks more than either, so it comes last.
+  school: { min: 5, max: 8, order: [5, 7, 6, 8] },
 };
 
 export const planFor = (level: number) => PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
@@ -382,23 +388,29 @@ export function makeMendRounds(rng: Rng): readonly DirectedMend[] {
 }
 
 /**
- * One task's state. Moves and undo work while `held`; Let go at the dealt slot releases nothing; a tumble is one
- * unsuccessful trial (never a miss), and two of them make the hint due. Watch again replays without counting.
+ * One held task's state, for the rope levels (7 and 8). Moves and undo work while `held`; Let go at the dealt place
+ * releases nothing; a tumble is one unsuccessful trial (never a miss), and two of them make the hint due. Watch again
+ * replays without counting. `start` null means the moving block starts in the tray (level 8).
  */
-export class MendTrial {
+export class RopeTrial {
   phase: 'held' | 'releasing' | 'result' | 'stood' = 'held';
-  readonly start: number;
-  top: number;
-  moves: number[] = [];
+  top: number | null;
+  moves: (number | null)[] = [];
   failed = 0;
   hinted = false;
   private replaying = false;
-  constructor(readonly task: DirectedMend) {
-    this.start = this.top = mendStart(task);
+  constructor(
+    readonly start: number | null,
+    /** The blocks that never move, bottom up. */
+    readonly base: readonly number[],
+    private readonly domain: readonly number[],
+    private readonly standing: (tower: readonly number[]) => boolean,
+  ) {
+    this.top = start;
   }
   /** Records a move to `x` (already snapped); false for a move outside the domain, to the same slot, or while not held. */
   move(x: number): boolean {
-    if (this.phase !== 'held' || x === this.top || !mendDomain(this.task).includes(x)) return false;
+    if (this.phase !== 'held' || x === this.top || !this.domain.includes(x)) return false;
     // Back at the dealt slot is a fresh start: nothing left to undo.
     if (x === this.start) this.moves = [];
     else this.moves.push(this.top);
@@ -413,14 +425,14 @@ export class MendTrial {
   get canUndo() {
     return this.phase === 'held' && this.moves.length > 0;
   }
-  /** The tower as it stands now. */
+  /** The tower as it stands now (without the moving block while it is in the tray). */
   get tower(): number[] {
-    return [...mendBase(this.task), this.top];
+    return this.top === null ? [...this.base] : [...this.base, this.top];
   }
   get stands() {
-    return topples(this.tower, null) === -1;
+    return this.top !== null && this.standing(this.tower);
   }
-  /** False (and nothing released) at the dealt slot. */
+  /** False (and nothing released) at the dealt place. */
   letGo(): boolean {
     if (this.phase !== 'held' || this.top === this.start) return false;
     this.phase = 'releasing';
@@ -442,7 +454,7 @@ export class MendTrial {
     this.replaying = true;
     return true;
   }
-  /** Ropes back on, top block where she left it. */
+  /** Ropes back on, the moving block where she left it. */
   tryAgain(): boolean {
     if (this.phase !== 'result') return false;
     this.phase = 'held';
@@ -450,5 +462,138 @@ export class MendTrial {
   }
   get hintDue() {
     return this.failed >= 2;
+  }
+}
+
+/** Level 7: the top block starts where it was dealt, on the floor's tower. */
+export class MendTrial extends RopeTrial {
+  declare readonly start: number;
+  declare top: number;
+  constructor(readonly task: DirectedMend) {
+    super(mendStart(task), mendBase(task), mendDomain(task), (xs) => topples(xs, null) === -1);
+  }
+}
+
+// A block behind helps ------------------------------------------------------------------------------
+
+/**
+ * Level 8: ropes hold a tower on the table that already touches the star but would tip off; she puts the last block
+ * on top, behind the edge, then lets go (docs/definitions/block-tower-counterweight.md). Canonical towers reach right,
+ * eighths from the table edge, bottom up. In both the held blocks fall alone, from the table; no place at or past the
+ * edge stands, and every standing place is behind it.
+ */
+export interface WeightTask {
+  id: string;
+  held: readonly number[];
+  /** As in level 6: how far past the edge the star stands; the bottom block alone touches it. */
+  star: number;
+}
+
+export const WEIGHT_TASKS: readonly WeightTask[] = Object.freeze([
+  { id: 'W4', held: [2, 0, -1], star: 6 },
+  { id: 'W3', held: [1, 0], star: 5 },
+]);
+
+/** A dealt task: the held blocks in screen-direction eighths (canonical times `direction`), and a block colour start. */
+export interface DirectedWeight {
+  id: string;
+  direction: ReachDirection;
+  held: readonly number[];
+  star: number;
+  color: number;
+}
+
+export const weightTask = (task: WeightTask, direction: ReachDirection, color = 0): DirectedWeight =>
+  Object.freeze({
+    id: task.id,
+    direction,
+    color,
+    star: task.star,
+    held: Object.freeze(task.held.map((x) => x * direction || 0)),
+  });
+
+/** The last block's slots: within seven eighths of the held top block (level 7's rule). */
+export function weightDomain(task: Pick<DirectedWeight, 'held'>): number[] {
+  const top = task.held[task.held.length - 1];
+  return Array.from({ length: 2 * (W - 1) + 1 }, (_, i) => top - (W - 1) + i);
+}
+
+/** Snap a drop (in eighths) into the domain: the nearest whole slot, clamped to its ends. */
+export function weightSlot(task: Pick<DirectedWeight, 'held'>, x: number): number {
+  const d = weightDomain(task);
+  return Math.max(d[0], Math.min(d[d.length - 1], Math.round(x))) || 0;
+}
+
+export const weightFinal = (task: Pick<DirectedWeight, 'held'>, x: number) => [...task.held, x];
+
+/** The whole final tower stands on the table and still touches the star. */
+export function weightStands(task: DirectedWeight, x: number): boolean {
+  const xs = weightFinal(task, x);
+  return (
+    topples(xs, 0, task.direction) === -1 &&
+    reached(
+      xs.map((u) => u * task.direction),
+      task.star,
+    )
+  );
+}
+
+/**
+ * The final-arrangement search: whole towers (held blocks plus the last block), never stable prefixes, at most
+ * `budget` of them. It throws past the budget, so a later task with more free blocks cannot silently grow it.
+ */
+export function weightSlots(task: DirectedWeight, budget = 15): number[] {
+  const domain = weightDomain(task);
+  if (domain.length > budget)
+    throw new Error(`weightSlots: ${domain.length} arrangements over budget ${budget}`);
+  return domain.filter((x) => weightStands(task, x));
+}
+
+/** The middle of the standing slots; with an even count the one nearer the table edge (the least weight needed). */
+export function weightHint(task: DirectedWeight): number {
+  const s = weightSlots(task);
+  const lower = s[(s.length - 1) >> 1];
+  const upper = s[s.length >> 1];
+  return task.direction * lower > task.direction * upper ? lower : upper;
+}
+
+/** On the counterweight level: where the last block goes (the hint's slot, which always stands). */
+export const nextWeight = (task: DirectedWeight): number => weightHint(task);
+
+/**
+ * How far past the table edge `blocks` equal blocks can reach (outer side, eighths), searching every final
+ * arrangement on `SLOTS` with each block within seven eighths of the one below; null past `budget` arrangements.
+ * Rule tests only: it is the proof that one fewer block cannot reach the stars above.
+ */
+export function bestReach(blocks: number, budget = 50_000): number | null {
+  let seen = 0;
+  let best = -Infinity;
+  const lo = SLOTS[0];
+  const hi = SLOTS[SLOTS.length - 1];
+  const walk = (xs: number[]): boolean => {
+    if (xs.length === blocks) {
+      if (++seen > budget) return false;
+      if (topples(xs, 0) === -1) best = Math.max(best, ...xs.map(rightSide));
+      return true;
+    }
+    const below = xs[xs.length - 1];
+    const from = xs.length ? Math.max(lo, below - (W - 1)) : lo;
+    const to = xs.length ? Math.min(hi, below + (W - 1)) : hi;
+    for (let x = from; x <= to; x++) if (!walk([...xs, x])) return false;
+    return true;
+  };
+  return walk([]) ? best : null;
+}
+
+/** W4 then W3 (the wider standing window first), one reaching each way, with a seeded colour start. */
+export function makeWeightRounds(rng: Rng): readonly DirectedWeight[] {
+  const directions = rng.shuffle<ReachDirection>([1, -1]);
+  return Object.freeze(WEIGHT_TASKS.map((t, i) => weightTask(t, directions[i], rng.int(0, 6))));
+}
+
+/** Level 8's trial: the last block starts in the tray (`top` null), and the first move is tray to slot. */
+export class WeightTrial extends RopeTrial {
+  constructor(readonly task: DirectedWeight) {
+    super(null, task.held, weightDomain(task), (xs) => weightStands(task, xs[xs.length - 1]));
   }
 }
