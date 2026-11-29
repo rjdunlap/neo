@@ -1,0 +1,1 @@
+**Define Moon Window levels 4–5, Linked views** (docs only, starts with the astronomy source check): settle sampling, the two views’ orientation conventions, what counts as a match, and how to replay the same observation before defining its build. [Space study](../../deep-dives/subjects/space.md#build-slices-in-order).
