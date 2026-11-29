@@ -9,7 +9,7 @@ import {
   LEVELS as gardenLevels,
 } from './block-garden/logic';
 import { layoutFor as stonesLayout, LEVELS as stoneLevels, planFor as stonePlan } from './brain-break/logic';
-import { phoneCrosswordLayout } from './crossword/grownup';
+import { PHONE_CONTROL, phoneCrosswordLayout } from './crossword/upright';
 import { CELL as DOMINO_CELL, TARGET as DOMINO_TARGET, TRAY_W as DOMINO_TRAY_W } from './domino-pond/layout';
 import {
   estimateLayout,
@@ -144,7 +144,11 @@ const MEASURE: Record<string, () => Size[]> = {
     }),
   'brain-break': () =>
     grown(stoneLevels.grownup!).map((level) => ['stone', stonesLayout(v.w, v.h, stonePlan(level).side).size]),
-  crossword: () => [8, 5].map((n) => ['square and key', phoneCrosswordLayout(v, n, n).tile]),
+  crossword: () => [
+    ...[8, 5].map((n): Size => ['board square', phoneCrosswordLayout(v, n, n).tile]),
+    ['QWERTY key', phoneCrosswordLayout(v, 8, 8).keySize],
+    ['clue control', PHONE_CONTROL],
+  ],
   'domino-pond': () => [
     ['board cell', DOMINO_CELL],
     ['tray', Math.min(DOMINO_TRAY_W, DOMINO_TARGET)],
@@ -483,7 +487,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'bunny-patches': { px: 50.8, what: 'button' },
   'block-garden': { px: 45.7, what: 'bed square' },
   'brain-break': { px: 50.8, what: 'stone' },
-  crossword: { px: 44.7, what: 'square and key' },
+  crossword: { px: 35, what: 'QWERTY key' },
   'domino-pond': { px: 50.8, what: 'tray' },
   'fence-the-field': { px: 50.8, what: 'rail' },
   'frog-hop': { px: 52.8, what: 'lily pad' },
@@ -529,8 +533,8 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
 
 /** About a comfortable thumb, in CSS pixels (roadmap recommendation 6). */
 const COMFORT = 44;
-/** The games with a fixed target under the comfort line: each is named on the READY fix lines until it is fixed or eased. */
-const UNDER = ['jar-clues', 'sudoku-garden'];
+/** The games with a fixed target under the comfort line. */
+const UNDER = ['crossword', 'jar-clues', 'sudoku-garden'];
 /** Under the line but eased: a lens lifts the touched number above the thumb (Jar Clues and Sudoku Garden, 2026-11-24), so READY no longer queues a fix for it. */
 const LENSED = ['jar-clues', 'sudoku-garden'];
 
@@ -570,6 +574,7 @@ describe('Thumb sizes of the upright grown-up games at 390 × 844', () => {
     for (const t of Object.values(THUMBS))
       expect(Math.min(t.px, t.slides ?? t.px)).toBeGreaterThanOrEqual(thumbPx(64));
     expect(Object.keys(THUMBS).filter((id) => THUMBS[id].px < COMFORT - 0.5)).toEqual(UNDER);
-    expect(UNDER.filter((id) => !LENSED.includes(id))).toEqual([]);
+    // Ten familiar columns fit upright at 69 units per key. Clue controls and board squares retain 88 units here.
+    expect(UNDER.filter((id) => !LENSED.includes(id))).toEqual(['crossword']);
   });
 });

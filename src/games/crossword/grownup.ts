@@ -19,6 +19,7 @@ import {
   makeGrown,
   numbers,
   readyToCheck,
+  stepClue,
   stillCircled,
   tapSquare,
   typeLetter,
@@ -27,37 +28,13 @@ import {
   type GrownPuzzle,
 } from './grown';
 import { lettersOf, planFor, squaresOf, type Plan } from './logic';
+import { PHONE_CONTROL, TARGET, clueBarLayout, phoneCrosswordLayout } from './upright';
 
-/** Grown-up squares and keys: 64 units, the grown-up band's smallest target. */
-const SQ = 64;
-const KEY = 64;
+/** Desktop keys stay in a compact block beside the grid. */
+const SQ = TARGET;
+const KEY = TARGET;
 const KEY_PITCH = 72;
-/** The 26 letters, then backspace and Help: four columns of seven beside the grid, or seven columns of four under it. */
 const KEYS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '⌫', '?'];
-
-const PHONE_TILE = 88;
-const PHONE_KEY_PITCH = 94;
-const PHONE_COLUMNS = 7;
-
-export function phoneCrosswordLayout(v: View, w: number, h: number) {
-  const clue = { x: 150, y: 110, w: v.w - 174, h: 100 };
-  const rows = Math.ceil(KEYS.length / PHONE_COLUMNS);
-  const clueEnd = clue.y + clue.h;
-  // On a short view an eight-row grid and four rows of keys share the available height.
-  const tile = Math.min(PHONE_TILE, Math.floor((v.h - clueEnd - 70) / (h + rows)));
-  const pitchX = Math.min(PHONE_KEY_PITCH, (v.w - 150 - 2 - tile) / (PHONE_COLUMNS - 1));
-  const pitchY = tile + 6;
-  const keysY = v.h - 24 - (rows - 1) * pitchY - tile;
-  const keys = KEYS.map((_, i) => ({
-    x: 150 + tile / 2 + (i % PHONE_COLUMNS) * pitchX,
-    y: keysY + tile / 2 + Math.floor(i / PHONE_COLUMNS) * pitchY,
-  }));
-  const board = {
-    x: (v.w - w * tile) / 2,
-    y: (clueEnd + keysY - h * tile) / 2,
-  };
-  return { board, clue, keys, tile };
-}
 
 /**
  * Crossword levels 5–6 for grown-ups: tap a square to select it in the current direction (again to switch), type on the
@@ -88,6 +65,8 @@ export class GrownCrossword implements Game {
   private readonly clueBg = new Graphics();
   private readonly clueText: Text;
   private readonly speaker = new Container();
+  private readonly previousClue: Container;
+  private readonly nextClue: Container;
   private readonly title: Text;
   private readonly letters: Map<string, string>;
   private view: View;
@@ -132,7 +111,9 @@ export class GrownCrossword implements Game {
     this.speaker.addChild(sp);
     this.speaker.hitArea = new Rectangle(-32, -32, 64, 64);
     onTap(this.speaker, () => this.readClue(), { cooldown: 400 });
-    this.clueBar.addChild(this.clueBg, this.clueText, this.speaker);
+    this.previousClue = this.clueArrow(-1);
+    this.nextClue = this.clueArrow(1);
+    this.clueBar.addChild(this.clueBg, this.clueText, this.previousClue, this.nextClue, this.speaker);
     this.buildGrid();
     this.buildKeys();
     this.marks.eventMode = 'none';
@@ -162,6 +143,27 @@ export class GrownCrossword implements Game {
   destroy() {}
 
   // Building -----------------------------------------------------------------------------
+
+  private clueArrow(step: -1 | 1) {
+    const button = new Container();
+    const icon = new Graphics()
+      .roundRect(-32, -32, 64, 64, 16)
+      .fill(cream)
+      .stroke({ width: 4, color: swatch.purple.line })
+      .moveTo(-8 * step, 14)
+      .lineTo(8 * step, 0)
+      .lineTo(-8 * step, -14)
+      .stroke({ width: 5, color: ink, cap: 'round', join: 'round' });
+    button.addChild(icon);
+    button.hitArea = new Rectangle(-32, -32, 64, 64);
+    onTap(button, () => {
+      if (this.busy || this.finished) return;
+      this.press(button);
+      this.cursor = stepClue(this.puzzle, this.fills, this.cursor, step);
+      this.draw();
+    });
+    return button;
+  }
 
   private buildGrid() {
     const nums = numbers(this.puzzle);
@@ -227,11 +229,11 @@ export class GrownCrossword implements Game {
     }
   }
 
-  /** Touch-down feedback: the key dips. */
+  /** Touch-down feedback without shrinking the hit area. */
   private press(c: Container) {
     sfx.pop(5);
-    c.scale.set(0.9);
-    void this.ctx.tw.to(c.scale, { x: 1, y: 1 }, { duration: 0.15 });
+    c.alpha = 0.72;
+    void this.ctx.tw.to(c, { alpha: 1 }, { duration: 0.15 });
   }
 
   // Layout -------------------------------------------------------------------------------
@@ -249,18 +251,16 @@ export class GrownCrossword implements Game {
     const safe = safeArea(v);
     const phone = v.upright ? phoneCrosswordLayout(v, p.w, p.h) : null;
     this.board.scale.set(phone ? phone.tile / SQ : 1);
-    this.keys.scale.set(phone ? phone.tile / KEY : 1);
-    this.speaker.scale.set(v.upright ? PHONE_TILE / KEY : 1);
+    this.keys.scale.set(phone ? phone.keySize / KEY : 1);
     if (phone) {
       const f = phone;
-      this.layoutBar(f.clue.x, f.clue.y, f.clue.w, f.clue.h);
+      this.layoutBar(f.clue.x, f.clue.y, f.clue.w, f.clue.h, PHONE_CONTROL);
       this.board.position.copyFrom(f.board);
       this.title.position.set(v.w / 2, f.clue.y - 30);
-      KEYS.forEach((k, i) =>
-        this.keyMap.get(k)!.position.set(f.keys[i].x / this.keys.scale.x, f.keys[i].y / this.keys.scale.y),
-      );
+      for (const { key, x, y } of f.keys)
+        this.keyMap.get(key)!.position.set(x / this.keys.scale.x, y / this.keys.scale.y);
     } else if (this.upright) {
-      // Clue bar under the top buttons, keys along the bottom right of the pet, the grid centred between them.
+      // Clue bar under the top buttons, keys along the bottom right, the grid centred between them.
       // An upright iPad view is taller than the design area; the corner buttons stay at its top, so the bar follows them.
       const top = 170;
       // The bar starts right of the corner buttons (Home and the how-to "?").
@@ -290,16 +290,22 @@ export class GrownCrossword implements Game {
     }
   }
 
-  private layoutBar(x: number, y: number, w: number, h = 84) {
+  private layoutBar(x: number, y: number, w: number, h = 84, controlSize = KEY) {
     this.clueBar.position.set(x, y);
     this.clueBg
       .clear()
       .roundRect(0, 0, w, h, 18)
       .fill({ color: 0xffffff, alpha: 0.95 })
       .stroke({ width: 4, color: swatch.blue.line });
-    this.speaker.position.set(w - h / 2, h / 2);
-    this.clueText.position.set(18, h / 2);
-    this.clueText.style.wordWrapWidth = w - h - 16;
+    const bar = clueBarLayout(w, h, controlSize);
+    this.speaker.scale.set(controlSize / KEY);
+    this.previousClue.scale.set(controlSize / KEY);
+    this.nextClue.scale.set(controlSize / KEY);
+    this.speaker.position.set(bar.speaker, bar.y);
+    this.nextClue.position.set(bar.next, bar.y);
+    this.previousClue.position.set(bar.previous, bar.y);
+    this.clueText.position.set(bar.textX, bar.y);
+    this.clueText.style.wordWrapWidth = bar.textW;
   }
 
   /** Keys from the top-left corner (x, y), `cols` to a row. */
