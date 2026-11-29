@@ -159,6 +159,7 @@ The upright `grownup` games below are measured from its own layout function at t
 | `orchard-rows` | 55.9 | basket, 110 units high | Level 10 (most ways, added 2026-11-29); fewer, more and Most ways are 110 high too. |
 | `paint-mixer` | 55.9 | Undo and Check, 110 units high | Level 9 (rescue the bucket, added 2026-11-29); pots are 120 units, the jar 150. |
 | `sea-lift` | 55.9 | landing, 110 units high | Level 6 (the ride log, added 2026-11-29); the request card is 300 × 220. |
+| `memory-desk` | 69.7 | Step, Slow, Undo and Check, 137 units | Level 4 (picture hatches, added 2026-11-29); the four picture hatches are 147 units. |
 | `lost-layers` | 50.8 | button | Levels 1–2 (grown-up band added 2026-11-29). |
 | `picnic-pantry` | 55.9 | button | Level 1 (grown-up band added 2026-11-29). |
 | `trackway-tales` | 52.8 | play | Levels 2–3 (grown-up band added 2026-11-29). |

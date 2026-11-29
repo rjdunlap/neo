@@ -17,6 +17,11 @@ import {
   hatchLayout,
   helpFor,
   keep,
+  layoutFor,
+  meetsRow,
+  pictureLayout,
+  PICTURE,
+  stepHatches,
   LEVELS,
   nearestSolution,
   nextMove,
@@ -430,9 +435,14 @@ describe('Memory Desk levels 2–3: layout', () => {
 });
 
 describe('Memory Desk ladder', () => {
-  it('is three school levels, each with a name', () => {
-    expect(LEVELS).toEqual({ school: { min: 1, max: 3 } });
-    expect([1, 2, 3].map(describeLevel)).toEqual(['Keep one', 'Open or shut', 'Fix the desk']);
+  it('is three school levels and a grown-up one, each with a name', () => {
+    expect(LEVELS).toEqual({ school: { min: 1, max: 3 }, grownup: { min: 4, max: 4 } });
+    expect([1, 2, 3, 4].map(describeLevel)).toEqual([
+      'Keep one',
+      'Open or shut',
+      'Fix the desk',
+      'Picture hatches',
+    ]);
   });
 });
 
@@ -507,4 +517,129 @@ describe('Memory Desk layout', () => {
     expect(tall.drawer.y).toBeLessThan(tall.show.y);
     expect(tall.show.y).toBeLessThan(tall.window.y);
   });
+});
+
+describe('Memory Desk level 4, picture hatches', () => {
+  const briefs = Array.from({ length: 300 }, (_, seed) => hatchBriefs(4, new Rng(seed))).flat();
+
+  it('deals two briefs a round, each a six-step queue of four kinds through four hatches that start shut', () => {
+    expect(hatchBriefs(4, new Rng(1))).toHaveLength(2);
+    for (const b of briefs) {
+      expect(b.level).toBe(4);
+      expect(b.queue).toHaveLength(PICTURE.steps);
+      expect(b.kinds).toHaveLength(PICTURE.kinds);
+      expect(new Set(b.queue)).toEqual(new Set(b.kinds));
+      // The hatches read in the order their pictures first arrive.
+      expect(b.kinds).toEqual(b.queue.filter((t, i) => b.queue.indexOf(t) === i));
+      expect(b.kinds).not.toContain(b.initialStored);
+      expect(b.preset).toEqual([false, false, false, false]);
+      b.queue.forEach((t, i) => i && expect(t).not.toBe(b.queue[i - 1]));
+    }
+  });
+
+  it('has exactly one answer, which neither the start nor an all-open desk meets', () => {
+    for (const b of briefs) {
+      const sols = solutions(b);
+      expect(sols).toHaveLength(1);
+      expect(passes(b, b.preset)).toBe(false);
+      expect(passes(b, [true, true, true, true])).toBe(false);
+      const open = sols[0].filter(Boolean).length;
+      expect(open).toBeGreaterThanOrEqual(1);
+      expect(open).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('shows two to four cells, always the last, and no single cell settles the row', () => {
+    for (const b of briefs) {
+      const wanted = b.wanted!;
+      const shown = wanted.flatMap((w, i) => (w === null ? [] : [i]));
+      expect(shown.length).toBeGreaterThanOrEqual(2);
+      expect(shown.length).toBeLessThanOrEqual(PICTURE.maxShown);
+      expect(shown).toContain(PICTURE.steps - 1);
+      expect(b.target).toBe(wanted[PICTURE.steps - 1]);
+      for (const i of shown) {
+        const one = wanted.map((w, j) => (j === i ? w : null));
+        expect(solutions({ ...b, wanted: one }).length).toBeGreaterThan(1);
+      }
+    }
+  });
+
+  it('sends each step through the hatch of the picture that arrives', () => {
+    const b = briefs[0];
+    const h = [true, false, true, false];
+    expect(stepHatches(b, h)).toEqual(b.queue.map((t) => h[b.kinds!.indexOf(t)]));
+    const r = run(b, h);
+    expect(passes(b, h)).toBe(
+      meetsRow(
+        r.trace.map((t) => t.output),
+        b.wanted!,
+      ),
+    );
+    // The desk at the end of a run is the run's last step.
+    expect(deskAt(b, h, 3 * PICTURE.steps).output).toBe(r.output);
+  });
+
+  it('helps toward the one answer: each hatch Help names brings the setting one closer', () => {
+    for (const b of briefs.slice(0, 100)) {
+      let h = [...b.preset];
+      for (let n = 0; n < 5; n++) {
+        const at = helpFor(h, b);
+        if (at === null) break;
+        h = h.map((v, i) => (i === at ? !v : v));
+      }
+      expect(passes(b, h)).toBe(true);
+    }
+  });
+
+  const hit = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const target = (what: string, r: Rect): Target => ({
+    what,
+    x: r.x + r.w / 2,
+    y: r.y + r.h / 2,
+    w: r.w,
+    h: r.h,
+  });
+  const views = {
+    landscape: computeView(1024, 768),
+    portrait: computeView(768, 1024),
+    'wide phone': computeView(844, 390),
+    ...UPRIGHT_VIEWS,
+  };
+
+  it.each(Object.entries(views))(
+    'on %s every part is full size, in view, apart and clear of the corners',
+    (_, v) => {
+      const l = pictureLayout(PICTURE.steps, PICTURE.kinds, v);
+      expect(layoutFor(briefs[0], v)).toEqual(l);
+      expect(l.stacked).toBe(v.h > v.w);
+      for (const p of [l.tray, l.drawer, l.window]) expect(Math.min(p.w, p.h)).toBeGreaterThanOrEqual(140);
+      for (const h of l.hatches) expect(Math.min(h.w, h.h)).toBeGreaterThanOrEqual(116);
+      for (const row of [l.cards, l.presetTrace, l.trace]) expect(row).toHaveLength(PICTURE.steps);
+      expect(l.hatches).toHaveLength(PICTURE.kinds);
+      expect(l.kindCards).toHaveLength(PICTURE.kinds);
+      const pictures = [
+        ...[l.tray, l.drawer, l.window].map((p, i) => target(['tray', 'drawer', 'window'][i], p)),
+        ...l.cards.map((r, i) => target(`card ${i + 1}`, r)),
+        ...l.presetTrace.map((r, i) => target(`sign ${i + 1}`, r)),
+        ...l.trace.map((r, i) => target(`trace ${i + 1}`, r)),
+        ...l.kindCards!.map((r, i) => target(`kind ${i + 1}`, r)),
+      ];
+      const targets = [
+        ...l.hatches.map((r, i) => target(`hatch ${i + 1}`, r)),
+        target('Step', l.step),
+        target('Slow', l.slow),
+        target('Undo', l.undo),
+        target('Check', l.check),
+      ];
+      expect(uprightProblems(v, targets)).toEqual([]);
+      expect(uprightProblems(v, [...targets, ...pictures], 0)).toEqual([]);
+      const corners: Rect[] = [
+        { x: 0, y: 0, w: 130, h: 215 },
+        { x: 0, y: v.h - 170, w: 160, h: 170 },
+      ];
+      for (const t of [...targets, ...pictures])
+        for (const c of corners)
+          expect(hit({ x: t.x - t.w / 2, y: t.y - t.h / 2, w: t.w, h: t.h }, c), t.what).toBe(false);
+    },
+  );
 });

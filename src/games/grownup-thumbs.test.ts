@@ -125,6 +125,7 @@ import {
 import { conservatorySetupFor } from './sprout-shuffle/logic';
 import { CELL as meadowCell, meadowLayout, targets as meadowTargets } from './meadow-pens/logic';
 import { shaftLayout as seaShaft } from './sea-lift/logic';
+import { PICTURE as deskPicture, pictureLayout as deskPictures } from './memory-desk/logic';
 import { basketLayout as orchardBaskets } from './orchard-rows/logic';
 import {
   BUTTON_H as paintButtonH,
@@ -171,6 +172,14 @@ const side = (r: { w: number; h: number }) => Math.min(r.w, r.h);
 const grown = (levels: Parameters<typeof levelsInOrder>[0]) => levelsInOrder(levels);
 
 const MEASURE: Record<string, () => Size[]> = {
+  'memory-desk': () => {
+    // Level 4: the four picture hatches and the four buttons (the step rows and the sign row are pictures).
+    const l = deskPictures(deskPicture.steps, deskPicture.kinds, v);
+    return [
+      ...l.hatches.map((h): Size => ['hatch', side(h)]),
+      ...[l.step, l.slow, l.undo, l.check].map((b): Size => ['button', side(b)]),
+    ];
+  },
   'sea-lift': () => {
     // Level 6: the eleven landings (the request card is a picture; tapping it replays the ask).
     return [...seaShaft(v)!.landings.values()].map((b): Size => ['landing', side(b)]);
@@ -664,6 +673,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'fruit-sums': { px: 55.9, what: 'fruit' },
   'meadow-pens': { px: 50.8, what: 'square' },
   'sea-lift': { px: 55.9, what: 'landing' },
+  'memory-desk': { px: 69.7, what: 'button' },
   'orchard-rows': { px: 55.9, what: 'basket' },
   'paint-mixer': { px: 55.9, what: 'button' },
   'sprout-shuffle': { px: 65, what: 'close' },

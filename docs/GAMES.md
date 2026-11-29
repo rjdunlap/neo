@@ -728,7 +728,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Memory Desk
 
-*school* · [Memory Desk](games/memory-desk.md)
+*school–grown-up* · [Memory Desk](games/memory-desk.md)
 
 ### Draw a Ramp
 

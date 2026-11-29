@@ -52,4 +52,12 @@ export const VOICE = {
   'md.help.check': ['These hatches look right. Tap Check!'],
   'md.done.2': ['You set the hatches, and the toy desk kept the right one both times!'],
   'md.done.3': ['You fixed the toy desk, twice!'],
+  'md4.instruct': [
+    'Now each kind of picture has its own hatch. Set the hatches so the window shows what the sign row shows after every step it marks.',
+  ],
+  'md4.next': ['A new queue and a new sign row. Set the picture hatches again.'],
+  'md4.untouched': ['Every hatch is shut. Open the hatches for the pictures that should go in.'],
+  'md4.check-fail': ['After step {n}, the window shows something different from the sign row.'],
+  'md4.check-pass': ['Every marked step matches the sign row!'],
+  'md4.done': ['You worked out each picture hatch from the window alone, twice!'],
 };
