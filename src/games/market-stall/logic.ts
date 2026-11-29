@@ -21,6 +21,7 @@ export type ShopMode =
   | 'ways'
   | 'change'
   | 'fewest'
+  | 'odd'
   | 'purse'
   | 'afford'
   | 'trade'
@@ -148,6 +149,13 @@ export const PLANS: ShopPlan[] = [
     orders: 4,
     name: 'Is it enough? Count what the customer paid, then sell or ask for more',
   },
+  {
+    mode: 'odd',
+    coins: [1, 3, 4],
+    price: [6, 14],
+    orders: 3,
+    name: 'Odd coins: pay with ones, threes and fours and look for the fewest coins',
+  },
 ];
 
 /** Which coin? (level 14): coin recognition between levels 2 and 3, an entry level placed by `order`. */
@@ -159,10 +167,14 @@ export const MORE_LEVEL = 15;
 /** Is it enough? (level 16): she sells, judging a customer's payment against the price; school, after level 8. */
 export const SELL_LEVEL = 16;
 
+/** Odd coins (G1, level 17) opens the grown-up window. */
+export const ODD_LEVEL = 17;
+
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: WHICH_LEVEL, order: [1, 2, WHICH_LEVEL] },
   prek: { min: 2, max: MORE_LEVEL, order: [2, WHICH_LEVEL, MORE_LEVEL, 3, 4] },
   school: { min: 3, max: SELL_LEVEL, order: [3, 4, 5, 6, 7, 8, SELL_LEVEL, 9, 10, 11, 13, 12] },
+  grownup: { min: ODD_LEVEL, max: ODD_LEVEL },
 };
 
 /** Levels below the school ladder that an older band does not list; carried there, they start at its easiest level. */
@@ -285,6 +297,8 @@ export function compareDots(
 export const moreShelfX = (i: number) => (i - 0.5) * SHELF.step + SHELF.shift;
 
 export function makeOrders(plan: ShopPlan, rng: Rng): Order[] {
+  // All three prices need fewer coins than taking the biggest coin first. Start with the smallest example.
+  if (plan.mode === 'odd') return [6, ...rng.shuffle([10, 14])].map((price) => ({ prices: [price] }));
   if (plan.mode === 'sell') return makeSellOrders(plan, rng);
   if (plan.mode === 'more') return makeMoreOrders(plan, rng);
   if (plan.mode === 'afford') return makeAffordOrders(plan, rng);
@@ -359,12 +373,23 @@ export function countOn(purse: number[]): number[] {
   return out;
 }
 
-/** The fewest coins that make an amount (greedy works for 1, 2, 5 and 10): the hint's suggestion. */
+/** A minimum exact payment, largest first, or an empty array when the amount cannot be made. */
 export function fewest(amount: number, coins: number[]): number[] {
-  const out: number[] = [];
-  let left = amount;
-  for (const c of [...coins].sort((a, b) => b - a)) while (left >= c) (out.push(c), (left -= c));
-  return out;
+  const descending = [...coins].sort((a, b) => b - a);
+  const counts = Array<number>(amount + 1).fill(Infinity);
+  const firstCoin = Array<number>(amount + 1).fill(0);
+  counts[0] = 0;
+  for (let price = 1; price <= amount; price++) {
+    for (const coin of descending) {
+      if (coin > price || counts[price - coin] + 1 >= counts[price]) continue;
+      counts[price] = counts[price - coin] + 1;
+      firstCoin[price] = coin;
+    }
+  }
+  if (!firstCoin[amount]) return [];
+  const payment: number[] = [];
+  for (let left = amount; left > 0; left -= firstCoin[left]) payment.push(firstCoin[left]);
+  return payment;
 }
 
 /** An exact payment is efficient when it uses no more coins than the best available payment. */
@@ -401,6 +426,21 @@ export function payTouch(payment: number[], onMat: number[]): { coin: number } |
   return onMat.length < payment.length ? { coin: payment[onMat.length] } : 'bell';
 }
 
+/** Ring on any exact Odd coins payment. Otherwise take stray coins back before building a minimum payment. */
+export function oddPayTouch(
+  payment: number[],
+  onMat: number[],
+): { remove: number } | { coin: number } | 'bell' {
+  if (sum(payment) === sum(onMat)) return 'bell';
+  const missing = [...payment];
+  for (const [index, coin] of onMat.entries()) {
+    const match = missing.indexOf(coin);
+    if (match === -1) return { remove: index };
+    missing.splice(match, 1);
+  }
+  return { coin: missing[0] };
+}
+
 /** Explain a wrong amount; specific misconceptions take precedence over its size. */
 export type MissKind =
   'price' | 'one-price' | 'counted-coins' | 'one-more' | 'one-less' | 'big-coin' | 'short' | 'over';
@@ -424,7 +464,7 @@ export const hintCharge = (wrongs: number, shown: boolean, charged: boolean): nu
 /** Original six-fruit sticker draw; adding stall goods must never reinterpret saved seeds. */
 export const stickerGood = (rng: Rng) => rng.int(0, 5);
 
-const COIN_WORDS: Record<number, string> = { 2: 'two', 5: 'five', 10: 'ten' };
+const COIN_WORDS: Record<number, string> = { 2: 'two', 3: 'three', 4: 'four', 5: 'five', 10: 'ten' };
 
 /**
  * The word to name a coin the first time it is tapped, or null. Only a coin that no lower-numbered level uses (the 2 at
@@ -504,7 +544,7 @@ export function goodPlacement(kind: PropKind, count: number, index: number) {
 }
 
 /** Each coin's radius before scaling: bigger coins are worth more. */
-export const COIN_R: Record<number, number> = { 1: 30, 2: 35, 3: 38, 5: 40, 10: 44 };
+export const COIN_R: Record<number, number> = { 1: 30, 2: 35, 3: 38, 4: 39, 5: 40, 10: 44 };
 
 /** Coins on the mat stand this far apart, six to a row. */
 export const MAT_STEP = 80;

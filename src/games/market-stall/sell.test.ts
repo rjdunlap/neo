@@ -8,7 +8,6 @@ import {
   LEVELS,
   makeOrders,
   MORE_BUTTON,
-  PLANS,
   planFor,
   PURSE_MAX,
   sellAnswer,
@@ -25,7 +24,7 @@ const orders = (seed: number) => makeOrders(plan, new Rng(seed)) as SellOrder[];
 
 describe('Market Stall 16: Is it enough?', () => {
   it('is level 16, school only, after level 8 and before level 9', () => {
-    expect(SELL_LEVEL).toBe(PLANS.length);
+    expect(SELL_LEVEL).toBe(16);
     expect(plan.mode).toBe('sell');
     const school = levelsInOrder(rangeFor(LEVELS, 'school'));
     expect(school).toEqual([3, 4, 5, 6, 7, 8, 16, 9, 10, 11, 13, 12]);

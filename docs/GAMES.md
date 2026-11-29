@@ -304,7 +304,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Market Stall
 
-*preschool–school* · [Market Stall](games/market-stall.md)
+*preschool–grown-up* · [Market Stall](games/market-stall.md)
 
 ### Clock Tower
 

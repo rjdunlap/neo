@@ -1,0 +1,1 @@
+**`clock-tower`, preschool 1–1** (younger-band opening tier): copy a visible model with one hand (decided 2026-10-23), band and inventory counts, a scoped card, registry and lands rules. [Dive slice 8](../../deep-dives/clock-tower.md#build-slices-in-order).

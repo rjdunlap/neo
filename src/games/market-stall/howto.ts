@@ -1,4 +1,5 @@
 import type { GameHowTo } from '../types';
+import { ODD_LEVEL } from './logic';
 
 /** The grown-ups' how-to card for this game; src/content/howto.ts gathers every card into HOW_TO. */
 export const HOW_TO: GameHowTo = {
@@ -69,6 +70,11 @@ export const HOW_TO: GameHowTo = {
       from: 16,
       to: 16,
       text: "Count the customer's shells. Enough? Tap the good. Not enough? Tap the purse for more.",
+    },
+    {
+      from: ODD_LEVEL,
+      to: ODD_LEVEL,
+      text: 'Pay with coins worth 1, 3 and 4. Tap coins onto the counter, or tap one on the mat to put it back. Ring the bell to buy.',
     },
   ],
   note: [
@@ -149,6 +155,11 @@ export const HOW_TO: GameHowTo = {
       to: 16,
       text: 'Played after level 8, for school. The customer pays and she keeps the stall; the total is not shown, because counting the coins is the puzzle, and nobody ever pays too much. Tap a coin to hear its worth. Asking for more when the shells are short is right: the customer adds coins and counts on to the price. Selling short, or asking when it is already enough, is a miss; two misses count the coins aloud, show their total and light the right choice. Help counts once per order. Co-play: be the customer and pay with real coins or buttons, sometimes too few, and let her tell you.',
     },
+    {
+      from: ODD_LEVEL,
+      to: ODD_LEVEL,
+      text: 'Any exact payment buys the item. Look for a way to use fewer coins: two threes pay 6 with fewer coins than a four and two ones. Two misses show a payment with the fewest coins.',
+    },
   ],
   finish: [
     { to: 5, text: 'The round ends when the right amount has been paid.' },
@@ -163,5 +174,6 @@ export const HOW_TO: GameHowTo = {
     { from: 14, to: 14, text: 'The round ends when four coins have been handed over.' },
     { from: 15, to: 15, text: 'The round ends after four pairs.' },
     { from: 16, to: 16, text: 'The round ends after four customers have been served.' },
+    { from: ODD_LEVEL, to: ODD_LEVEL, text: 'The round ends after three exact payments.' },
   ],
 };
