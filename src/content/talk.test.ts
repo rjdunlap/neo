@@ -154,12 +154,26 @@ describe('Conversation cards', () => {
     expect(cards('school', { 'notice-board': NOW })[0].diagrams).toBeUndefined();
   });
 
-  it('holds all seven defined cards', () => {
+  it('shows the Picture talk card under two and for older children', () => {
+    const played = { 'rainbow-fingers': NOW };
+    const card = TALK_CARDS['rainbow-fingers'];
+    const lap = cards('lap', played);
+    expect(ids(lap)).toEqual(['rainbow-fingers']);
+    expect(lap[0].lines).toEqual([card.under2?.replaceAll('{name}', NAME)]);
+    const prek = cards('prek', played);
+    expect(ids(prek)).toEqual(['rainbow-fingers']);
+    expect(prek[0].lines).toHaveLength(3);
+    expect(prek[0].lines[2]).toContain(`picture ${NAME} painted`);
+    expect(prek[0].source).toContain('Visual Thinking Strategies');
+  });
+
+  it('holds all eight defined cards', () => {
     expect(Object.keys(TALK_CARDS).sort()).toEqual([
       'maker-lane',
       'not-always',
       'notice-board',
       'puppet-stage',
+      'rainbow-fingers',
       'ribbon-workshop',
       'shell-rows',
       'thought-bubbles',
