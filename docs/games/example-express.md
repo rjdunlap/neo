@@ -4,12 +4,12 @@
 
 **ID:** `example-express` · **Land:** Tinker Lab · **Ages:** school–grown-up · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
-**Skills:** changing labelled examples, observing a fitted rule, testing and revising
+**Skills:** changing labelled examples, observing a fitted rule, testing and revising, choosing a telling test
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1–3 |
-| grown-up | 4 |
+| school | 1, 2, 3, 5 |
+| grown-up | 4–5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -17,12 +17,13 @@
 | 2 | A surprising parcel: repair a color rule with examples |
 | 3 | Choose the lesson: pick up to four examples and their docks |
 | 4 | A request it cannot learn: compare three lessons on an either/or rule |
+| 5 | Sorter Inspector (about 10 and up): two rules tie; test a parcel that tells them apart, then add one example |
 
 <!-- end generated -->
 
 **Starts as:** label parcel examples, test the fitted sorter and repair a surprising route
 
-**Grows into:** levels 1–2: label two examples; add any of ten accepted repairs. Level 3: choose up to four examples from all eight parcels and their docks, and teach any shape lesson. Level 4 (grownup): compare three labeled lessons on an either/or request (blue or circle to tree) that no single-feature rule can match on all eight parcels. Six-rule local fitting, free Test, deliberate Check, Undo/Reset, finite Show me and All delivered. Tinker Lab
+**Grows into:** levels 1–2: label two examples; add any of ten accepted repairs. Level 3: choose up to four examples from all eight parcels and their docks, and teach any shape lesson. Level 4 (grownup): compare three labeled lessons on an either/or request (blue or circle to tree) that no single-feature rule can match on all eight parcels. Level 5, Sorter Inspector (top of school, about 10 and up, and grownup): two tied rules fit two locked examples; test a parcel that tells them apart, add one example so the depot uses shape, then Check all eight marked practice or fresh. Six-rule local fitting, free Test, deliberate Check, Undo/Reset, finite Show me and All delivered. Tinker Lab
 
 ## Design notes
 
@@ -39,3 +40,5 @@ A successful Check offers Back → All delivered, which alone finishes once thro
 **What the guide repeats.** Level 2's `ee.surprise`, said after the opening yellow circle goes to the wrong dock ("Choose an example to help it use shape."), is an instruction (`ctx.instruct`), so the guide repeats it and the caption keeps it instead of the opening "Watch this yellow circle" line. `ee.success` stays `say` because an edit after a passed check withdraws the pass; the panel prompts, rule read-outs and route results are replies.
 
 **4 A request it cannot learn (grownup):** compares three fixed three-example lessons on the either/or request "blue parcels or circles go to the tree; the rest go to the house" (IDs 0–5 request Tree, 6–7 request House). Entry opens with no lesson selected; tapping a lesson reveals its three training cards and fitted rule (Lesson 1 fits stamp `4/8`, Lesson 2 fits blue `6/8`, Lesson 3 fits circle `6/8`) and hides example editing. Test runs all eight parcels `0..7` in order for free and keeps the last completed count on the lesson card; Stop/cancellation discards any unfinished trace and count. Blank or four-of-eight Checks count one miss, play a gentle boing and show the first divergent parcel with both docks. Two failed Checks glow the first best lesson (Lesson 2) when none or Lesson 1 is chosen, or Check when Lesson 2 or 3 is chosen. Show me selects Lesson 2 for one hint when none or Lesson 1 is selected, and points to Check for free at Lesson 2 or 3. Both 6-of-8 Checks explain the single-feature limit and name the missed parcel kind (`yellow circles` for blue, `blue squares` for circle), enabling All delivered; switching lessons invalidates the pass. Ghost finger tries Lesson 1 with a free Test, switches to Lesson 2, checks and finishes.
+
+**5 Sorter Inspector (top of `school`, about 10 and up; second `grownup` level):** [definition](../definitions/example-express.md#level-5-sorter-inspector). School steps 1, 2, 3, 5 (a saved or pinned 4 lands on 3); grown-ups play 4–5. The level 1–3 shape request returns. Locked examples blue circle leaf → Tree and yellow square leaf → House fit the blue and circle rules equally (disagreements 0, 2, 0, 2, 1, 1), and the tie order picks blue. Two sorter cards show exactly those two rules for the whole round, each with a tick or cross per labelled example, the depot's card outlined; a tap reads out how many examples it fits (and the tie-order line while blue leads). **Test** opens the six-parcel panel (1, 2, 3, 4, 5, 7); a parcel goes down both cards' chutes at once, free, and 1 or 7 says the two rules can't be told apart. The first telling test (2–5) opens the third slot; tested parcels stay on a strip with both routes. Tap the third slot, choose a parcel, then its dock; relabel, Remove, Undo and Reset are free, and Reset keeps the opened slot, counters and practice marks. Exactly four additions (2 or 3 → House, 4 or 5 → Tree) make the depot use circle. **Check** sends all eight in ID order through the depot's rule, each mark ringed when fresh; a pass says "including k parcels not used this round", or "every one was already used this round" once a Check has shown them all. Practice means a locked or added example, a tested parcel, or one a Check showed; a Check stopped by a waiting dock shows none. A failed Check counts one miss and names the first failing parcel (the blue square with a leaf while blue is selected). Two failures glow Test then the blue square with a leaf, the third slot or the house dock, or Check. Show me tests the blue square with a leaf (one hint), then places it for the house (one hint, replacing any other third example); at a passing state it points to Check for free. All delivered finishes once. The ghost finger tests the blue circle with a star, the yellow circle with a leaf, adds that yellow circle for the tree and checks, leaving 2, 3, 5 and 7 fresh. One layout serves both orientations at 100 units: cards and slots above the trace area in landscape too, rather than side by side (the definition's landscape arrangement was not needed for the targets to fit).

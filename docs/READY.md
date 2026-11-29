@@ -77,7 +77,6 @@ Each line is selected for routine dispatch; claim one packet, then enqueue its u
 
 Refilled 2026-11-17 from the [study backlog](STUDY-BACKLOG.md#completed-studies-next-definition-or-existing-build) rows and dive slices whose next action is a definition with no person or device gate (refilled into Next ten 2026-11-26 and 2026-11-29).
 
-- **`circuit-garden`, level 4 *Two ways to switch*** (after level 5 *Build for either friend*; new-interaction tier): build E5b of the [lantern workshop definition](definitions/circuit-garden-lantern-workshop.md): two prebuilt two-switch boards (series vs. parallel) sharing toggles A and B across the 4-state table, selecting the matching board, `school` `1–5` (dropping `order`) and `grownup` `4–5`.
 - **`circuit-garden`, level 6 *Find a useful test*** (after level 5 *Build for either friend*; new-interaction tier): build E5c of the [lantern workshop definition](definitions/circuit-garden-lantern-workshop.md): `grownup` `4–6` covered-box mystery distinguishing series from parallel, with free uninformative tests, contradiction Check and distinguishing Help.
 
 ### Game research (docs only)

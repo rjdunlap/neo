@@ -20,6 +20,7 @@ import {
   tray,
   shelfIds,
   CARDS5,
+  TARGET5,
   tiedRules,
   telling5,
   type Glow5,
@@ -252,7 +253,8 @@ export class ExampleExpress implements Game {
   start() {
     this.opening = true;
     this.draw();
-    void this.ctx.instruct(`ee.instruction${this.round.level}`).then(() => {
+    // Level 5's instruction names the feature the request needs (a slot, so device speech says it).
+    void this.ctx.instruct(`ee.instruction${this.round.level}`, { feature: RULES[TARGET5][0] }).then(() => {
       if (this.destroyed) return;
       this.opening = false;
       if (!this.round.surpriseSeen) this.play('intro');
@@ -315,7 +317,7 @@ export class ExampleExpress implements Game {
     if (this.busy || !this.round.surpriseSeen) return;
     if (this.round.level === 5) {
       if (i < 2) void this.ctx.say('ee.locked');
-      else if (!this.round.stepTwo) void this.ctx.say('ee.slotClosed5');
+      else if (!this.round.stepTwo) void this.ctx.say('ee.slotClosed5', this.cardNames());
       else this.openParcels5('add');
       return;
     }
@@ -1236,6 +1238,9 @@ export class ExampleExpress implements Game {
   private cardName(rule: number) {
     return `${RULES[rule][1][0].toUpperCase()}${RULES[rule][1].slice(1)} rule`;
   }
+  private cardNames() {
+    return { first: RULES[CARDS5[0]][1], second: RULES[CARDS5[1]][1] };
+  }
   private readCard(i: number) {
     if (this.busy) return;
     const rule = CARDS5[i],
@@ -1248,7 +1253,7 @@ export class ExampleExpress implements Game {
       })
       .then(() => {
         if (!this.destroyed && !this.busy && this.round.rule === rule && i === 0)
-          void this.ctx.say('ee.tie5');
+          void this.ctx.say('ee.tie5', { feature: RULES[CARDS5[0]][0] });
       });
   }
   private openParcels5(mode: 'test' | 'add') {
@@ -1257,7 +1262,7 @@ export class ExampleExpress implements Game {
     this.panel = 'shelf';
     this.reaction = null;
     this.draw();
-    void this.ctx.say(mode === 'test' ? 'ee.parcels5Test' : 'ee.parcels5Add');
+    void (mode === 'test' ? this.ctx.say('ee.parcels5Test', this.cardNames()) : this.ctx.say('ee.shelf3'));
   }
   private help5() {
     const next = this.round.next5;
@@ -1276,7 +1281,13 @@ export class ExampleExpress implements Game {
     this.helpRun = { action: Round.HELP5, time: 0, speaking: true, kind5 };
     const help = this.helpRun;
     this.draw();
-    void this.ctx.say(kind5 === 'test' ? 'ee.helpTest5' : 'ee.helpPlace5').then(() => {
+    const p = PARCELS[Round.HELP5.example!.id],
+      parcel = { color: p.color, shape: p.shape, stamp: p.stamp };
+    void (
+      kind5 === 'test'
+        ? this.ctx.say('ee.helpTest5', parcel)
+        : this.ctx.say('ee.helpPlace5', { ...parcel, dock: Round.HELP5.example!.dock! })
+    ).then(() => {
       if (!this.destroyed && this.helpRun === help) help.speaking = false;
     });
   }
@@ -1617,7 +1628,7 @@ export class ExampleExpress implements Game {
     if (result.kind === 'test') {
       this.reaction = null;
       this.draw();
-      if (result.opened) void this.ctx.say('ee.opened5');
+      if (result.opened) void this.ctx.say('ee.opened5', { feature: RULES[TARGET5][0] });
       return;
     }
     if (result.ok) {
@@ -1625,7 +1636,7 @@ export class ExampleExpress implements Game {
       this.draw();
       void (result.fresh
         ? this.ctx.say('ee.passFresh5', { count: String(result.fresh) })
-        : this.ctx.say('ee.passUsed5'));
+        : this.ctx.say('ee.passUsed5', { count: String(tray(5).length) }));
       return;
     }
     sfx.boing();
