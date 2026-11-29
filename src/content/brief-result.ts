@@ -40,3 +40,37 @@ export function briefResult(c: BriefResultCase): boolean {
     !c.book
   );
 }
+
+/**
+ * G5: a tap on the full celebration's veil skips its pauses, for rounds a grown-up plays many times: Today's six (where the
+ * *Next of six* tile waits for the buttons) and the grown-up band. The round, sticker and accounting are settled before the
+ * celebration starts, so skipping changes only how long the wait is: the sticker still pops, and the buttons still wait
+ * out their arrival before a press counts. Any other round keeps its whole celebration.
+ */
+export function celebrationSkippable(c: { daily: boolean; band: string }): boolean {
+  return c.daily || c.band === 'grownup';
+}
+
+/** A one-way switch: once `skip()` is called, every pause passed through `pass()` (now or later) ends at once. */
+export interface CelebrationSkip {
+  readonly skipped: boolean;
+  skip(): void;
+  pass(pause: Promise<unknown>): Promise<unknown>;
+}
+
+export function celebrationSkip(): CelebrationSkip {
+  let skipped = false;
+  let release: () => void = () => {};
+  const gate = new Promise<void>((r) => (release = r));
+  return {
+    get skipped() {
+      return skipped;
+    },
+    skip() {
+      if (skipped) return;
+      skipped = true;
+      release();
+    },
+    pass: (pause) => (skipped ? Promise.resolve() : Promise.race([pause, gate])),
+  };
+}

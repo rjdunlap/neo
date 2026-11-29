@@ -13,7 +13,7 @@ import { soundCount } from '../../audio/sound-count';
 import { voice, type LineVars } from '../../audio/voice';
 import { cleanCreation, type Creation } from '../../content/creations';
 import { entryById, type JournalEntry } from '../../content/journal';
-import { briefResult } from '../../content/brief-result';
+import { briefResult, celebrationSkip, celebrationSkippable } from '../../content/brief-result';
 import { briefIntro, howToFor, introKey, shouldExplain, type IntroInput } from '../../content/howto';
 import { islandDemo } from '../../content/demos';
 import { COUCH_INFO, type CouchInfo } from '../../couch/catalog';
@@ -1110,6 +1110,9 @@ export class GameScene extends Scene {
     const veil = new Graphics().rect(0, 0, v.w, v.h).fill({ color: 0xfff4e3, alpha: this.veilAlpha() });
     this.resultVeil = veil;
     veil.eventMode = 'static'; // nothing underneath can be tapped now
+    // G5: on Today's six and grown-up rounds a tap on the veil skips the pauses straight to the buttons; the round is already saved.
+    const skip = celebrationSkip();
+    if (celebrationSkippable({ daily: this.dailyRound, band: this.band })) onTap(veil, () => skip.skip());
     veil.alpha = 0;
     if (backdrop) backdrop.alpha = 0;
     const confetti = this.track(new Particles());
@@ -1128,7 +1131,7 @@ export class GameScene extends Scene {
 
     const fade = brief ? 0.2 : 0.3;
     if (backdrop) void this.tw.to(backdrop, { alpha: 1 }, { duration: fade });
-    await this.tw.to(veil, { alpha: 1 }, { duration: fade });
+    await skip.pass(this.tw.to(veil, { alpha: 1 }, { duration: fade }));
     void this.tw.to(this.resultPetOffset, { y: 0 }, { duration: 0.6, ease: ease.outBack });
     const colors = RAINBOW.map((c) => swatch[c].fill);
     const cannon = {
@@ -1167,25 +1170,25 @@ export class GameScene extends Scene {
       });
       for (const o of [sticker, confetti, star]) o.eventMode = 'none';
       stickerLine = this.whileHere(voice.say('sticker'));
-      await this.tw.wait(0.2);
+      await skip.pass(this.tw.wait(0.2));
     } else {
       confetti.burst(0, v.h, { ...cannon, angle: -Math.PI / 3 });
       confetti.burst(v.w, v.h, { ...cannon, angle: (-Math.PI * 2) / 3 });
       sfx.tada();
       void voice.say('praise');
-      await this.tw.wait(0.35);
+      await skip.pass(this.tw.wait(0.35));
       // The species' own move and chirp (the sprout's hop, the river's rear, the glider's loop), then a cheer.
       star.poke();
       star.cheer();
       const hopLoop = async () => {
         for (;;) {
-          await this.tw.wait(1.3);
+          await this.tw.wait(1.3); // never skipped: a skipped pause resolves at once, so this loop would spin
           star.hop(0.7);
         }
       };
       void hopLoop();
 
-      await this.tw.wait(0.4);
+      await skip.pass(this.tw.wait(0.4));
       const sticker = (this.resultSticker = stickerize(this.mod.sticker(seed), 110));
       sticker.position.set(this.view.w / 2, this.view.h * 0.33);
       sticker.scale.set(0);
@@ -1202,15 +1205,15 @@ export class GameScene extends Scene {
         gravity: 0,
         life: [0.6, 1],
       });
-      await this.tw.wait(0.45);
+      await skip.pass(this.tw.wait(0.45));
       // The buttons arrive as the sticker settles (the quality pass: they used to wait almost four seconds); "again?" waits
       // for this line below, so nothing is cut off.
       stickerLine = this.whileHere(voice.say('sticker'));
-      await this.tw.wait(0.35);
+      await skip.pass(this.tw.wait(0.35));
     }
 
     // A journal card or a blossom speaks its own line, so the sticker's finishes first.
-    if (this.discovered.length || this.grewForm) await stickerLine;
+    if (this.discovered.length || this.grewForm) await skip.pass(stickerLine ?? Promise.resolve());
     // A first look at something for her journal: a little card with what she found, then on to the buttons.
     if (this.discovered.length) {
       const pill = (this.resultPill = discoveryPill(this.discovered));
@@ -1228,7 +1231,7 @@ export class GameScene extends Scene {
         life: [0.5, 0.9],
       });
       void voice.say('journal.new');
-      await this.tw.wait(1.8);
+      await skip.pass(this.tw.wait(1.8));
     }
 
     // A blossom opening on her friend: the flower she grew, with her sprout's name and a sparkle.
@@ -1250,7 +1253,7 @@ export class GameScene extends Scene {
       void voice.say('form.grown', {
         pet: store.data.creatures.owned.find((w) => w.species === 'sprout')?.name ?? '',
       });
-      await this.tw.wait(1.8);
+      await skip.pass(this.tw.wait(1.8));
     }
 
     // "Again" plays the level she just finished (a story round plays its own), so it means what it looks like; the map applies the step up or down.
