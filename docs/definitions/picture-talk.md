@@ -2,7 +2,7 @@
 
 *Defined 2026-11-29 · docs only · visual-art study slice **VA3** ([build slices](../deep-dives/subjects/visual-art.md#build-slices-in-order)).*
 
-**Status:** defined; not built. The build is one strings-tier slice, queued in READY's Next ten.
+**Status:** built 2026-11-29 ([PR #2478](https://github.com/rjdunlap/neo/pull/2478)); [checks](../verification/2026-11-29-add-va3-picture-talk-card.md).
 
 This packet adds one conversation card, **Picture talk**, to `TALK_CARDS` (`src/content/talk.ts`), shown in the existing **At home → Something to talk about** block on the grown-ups' page under the rules of the [talk-cards definition](talk-cards.md). It changes no rule of that block: the two-card cap, the order (most recent round first), the source line and the *under two* swap all stay as they are. The visual-art study proposed the card as "three questions for any picture" with "accept every answer that points at something" ([every audience](../deep-dives/subjects/visual-art.md#an-answer-for-every-audience), [recommendations](../deep-dives/subjects/RECOMMENDATIONS.md#visual-art-recommendations)). It is the island's first piece of the study's second gap, responding to art; [Gallery Walk](../deep-dives/subjects/visual-art.md#build-slices-in-order) (VA7) is the later game for it.
 
