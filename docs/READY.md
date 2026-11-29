@@ -63,6 +63,8 @@ From the 2026-11-23 reconciliation of the dives' slice lists (each checked again
 
 Refilled into Next ten again 2026-11-28 (710–750) when every Queued slice shared a game with an open pull request: `memory-match` level 10's five-pair board, `rainbow-fingers`' journal source and then *Two pots*, the `block-tower` level 8 definition and `letter-trails` level 18, each checked against `LEVELS` on `origin/main`, the open pull requests and its dive's *Decided 2026-10-23* note ([entry](verification/2026-11-28-refill-next-ten-from-the-dives-second-pass.md)).
 
+Refilled a third time 2026-11-28 (880–920) because the grown-up definition lines that filled Next ten are not build slices: `splish-splash` levels 12 and 13, `puzzle-pals` level 13, `pet-says` level 14 and `dot-link`'s boards with empty cells, checked the same way ([entry](verification/2026-11-28-refill-next-ten-from-the-dives-third-pass.md)).
+
 Refilled 2026-11-27 from the dives' slice lists, each checked against the game's `LEVELS` table on `origin/main` and the open PRs (`day-by-day` level 8 moved to Next ten 2026-11-27; `clock-tower` level 11 and `letter-trails` level 16 moved there the same day):
 
 
