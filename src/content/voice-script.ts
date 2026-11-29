@@ -471,6 +471,8 @@ export const SHARED = {
   'arcade.empty': ['Nothing here yet. Play a game, and it waits here!'],
   'find.open': ['Find a game by its name!'],
   'find.none': ['No game is called that. Try fewer letters.'],
+  // Keep moving's Pause (D6): a prefix the clip renderer does not take, so it is spoken by the device's speech.
+  'handoff.stay': ['Stay here.'],
   'result.back': ['Back to {place}!'],
   'nav.home': ['Home!'],
   'nav.back': ['Back!'],

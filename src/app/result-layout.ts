@@ -1,10 +1,29 @@
 import type { View } from '../engine/view';
 
-/** The result's buttons (`GameScene.showResult`): Again, Next level and the way out are 132 units, the heart and Keep 112, the house 100. */
-export const RESULT_RADIUS = { again: 66, next: 66, home: 66, heart: 56, keep: 56, house: 50 } as const;
+/**
+ * The result's buttons (`GameScene.showResult`): Again, Next level and the way out are 132 units, the heart and Keep 112, the
+ * house and Keep moving's Pause (D6, a mix result only) 100.
+ */
+export const RESULT_RADIUS = {
+  again: 66,
+  next: 66,
+  home: 66,
+  heart: 56,
+  keep: 56,
+  house: 50,
+  pause: 50,
+} as const;
 
 /** How wide each button's name may be at the root (U1): the way out and the house stand 136 to 140 apart. */
-export const RESULT_NAME_W = { again: 160, next: 160, home: 126, heart: 140, keep: 140, house: 126 } as const;
+export const RESULT_NAME_W = {
+  again: 160,
+  next: 160,
+  home: 126,
+  heart: 140,
+  keep: 140,
+  house: 126,
+  pause: 126,
+} as const;
 
 export interface Spot {
   x: number;
@@ -20,6 +39,8 @@ export interface ResultSpots {
   house: Spot;
   heart: Spot;
   keep: Spot;
+  /** Keep moving's Pause (D6): the left column, under the mix's Skip tile (32, 160, 112 square). */
+  pause: Spot;
 }
 
 /**
@@ -46,6 +67,7 @@ export function resultSpots(v: Pick<View, 'w' | 'h'>, withHouse = true, withNext
     house,
     heart: { x: cx + 195, y: v.h * 0.33 },
     keep: { x: cx - 195, y: v.h * 0.33 },
+    pause: { x: 82, y: 346 },
   };
 }
 
@@ -72,6 +94,7 @@ function uprightSpots(v: Pick<View, 'w' | 'h'>, withHouse: boolean, withNext: bo
     house: { x: cx + 90, y: row },
     heart: { x: cx + 190, y: top },
     keep: { x: cx - 190, y: top },
+    pause: { x: 82, y: Math.max(pair, 346) },
   };
 }
 

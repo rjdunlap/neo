@@ -214,6 +214,7 @@ import { createSuite as create132 } from './suites/discovery-mix.mjs';
 import { createSuite as create133 } from './suites/picnic-pantry-play.mjs';
 import { createSuite as createDailyMix } from './suites/discovery-daily-mix.mjs';
 import { createSuite as createSavedMix } from './suites/discovery-saved-mix.mjs';
+import { createSuite as createKeepMoving } from './suites/discovery-keep-moving.mjs';
 import { createSuite as create134 } from './suites/word-code-play.mjs';
 import { createSuite as createMarketDays } from './suites/market-days-play.mjs';
 import { createSuite as createTwoTablets } from './suites/two-tablets-play.mjs';
@@ -998,6 +999,7 @@ export function createChecks(fixture) {
   install(create133(shared));
   install(createDailyMix(shared));
   install(createSavedMix(shared));
+  install(createKeepMoving(shared));
   install(create134(shared));
   install(createMarketDays(shared));
   install(createTwoTablets(shared));
@@ -1094,7 +1096,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'discovery' && process.env.DISCOVERY_ONLY !== undefined)
     selectValue(
       process.env.DISCOVERY_ONLY,
-      ['direct-next', 'mix', 'my-mix', 'daily', 'saved-mix'],
+      ['direct-next', 'mix', 'my-mix', 'daily', 'saved-mix', 'keep-moving'],
       'DISCOVERY_ONLY',
     );
   const completed = [];
@@ -1284,6 +1286,7 @@ export async function runSuite(suite, fixture) {
     discoveryMix,
     discoveryDailyMix,
     discoverySavedMix,
+    discoveryKeepMoving,
     storyWeaverPlay,
     meltFreezePlay,
     stirSeePlay,
@@ -1390,6 +1393,7 @@ export async function runSuite(suite, fixture) {
         'my-mix': discoveryMyMix,
         daily: discoveryDailyMix,
         'saved-mix': discoverySavedMix,
+        'keep-moving': discoveryKeepMoving,
       }[process.env.DISCOVERY_ONLY] ?? discoveryDirectNext
     )();
   if (suite === 'all' || suite === 'buddies') await buddiesPlay();
