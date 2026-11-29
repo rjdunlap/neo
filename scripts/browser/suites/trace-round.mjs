@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 
 export function createSuite({ page, log, scene, screenshot, launch, finished }) {
-  async function traceRound(level, name, wrong = false, want = '') {
+  async function traceRound(level, name, wrong = false, want = '', words = []) {
     // Level 7 and levels 9 and up play on a phone held upright, so the word picture, the fading guides and the little
     // letters in their frame are checked where the playtests happen.
     const phone = level === 7 || level >= 9;
     const landscape = page.viewportSize();
     if (phone) await page.setViewportSize({ width: 390, height: 844 });
     try {
+      // Level 18's words, as a grown-up would type them on the grown-ups' page.
+      await page.evaluate((words) => (kit.store.data.myWords = words), words);
       await playRound(level, name, wrong, want);
     } finally {
       if (phone) await page.setViewportSize(landscape);
@@ -45,7 +47,7 @@ export function createSuite({ page, log, scene, screenshot, launch, finished }) 
       );
     }
     if (level === 9) await threeTries();
-    if (level === 16 || level === 17) await wordInFrame(level);
+    if (level >= 16) await wordInFrame(level);
     if (level >= 10 && level <= 14)
       await littleLetter(
         level === 10
@@ -74,7 +76,7 @@ export function createSuite({ page, log, scene, screenshot, launch, finished }) 
       }
       if (g.letterIndex < g.word.length) throw new Error('Tracing did not complete');
     });
-    if (level === 7 || level === 8 || level === 16 || level === 17) {
+    if (level === 7 || level === 8 || level >= 16) {
       // A word ends on its own picture, a name on a sign with the whole name; a name is traced up to eight letters.
       const shown = await page.evaluate(async () => {
         const g = neo.scene.game;
@@ -82,8 +84,14 @@ export function createSuite({ page, log, scene, screenshot, launch, finished }) 
         return { word: g.word, traced: g.traced.size, picture: !!g.picture };
       });
       assert.ok(shown.picture, 'the word or name is shown at the end');
-      if (level === 8 || level === 17)
-        assert.ok(shown.word.length <= 8, `a name is traced up to eight letters (${shown.word})`);
+      if (level === 8 || level >= 17)
+        assert.ok(shown.word.length <= 8, `a name or word is traced up to eight letters (${shown.word})`);
+      if (level === 18)
+        assert.equal(
+          await page.evaluate(() => neo.scene.game.picture.children.find((c) => c.text)?.text),
+          shown.word,
+          'the closing sign shows the word she traced',
+        );
       await page.waitForTimeout(400);
       await screenshot(`letter-trails-${level}-${shown.word}`);
     }

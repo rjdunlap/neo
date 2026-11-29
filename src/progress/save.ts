@@ -30,6 +30,7 @@ import { cleanSixes, emptySixes, type SixesSave } from '../content/sixes';
 import { cleanSeasons, emptySeasons, type SeasonsSave } from '../content/seasons';
 import { cleanLodge, emptyLodge, type LodgeSave } from '../content/lodge';
 import { cleanGift, emptyGift, type GiftSave } from '../content/gift';
+import { cleanMyWords } from '../learning/words/my-words';
 
 /** The second languages the pet can add a word in (WL2); only European Portuguese so far. */
 export type Language2 = 'none' | 'pt-PT';
@@ -169,6 +170,11 @@ export interface SaveData {
    * shortcut, kept per profile; null before her first visit. Never a gate or a reminder.
    */
   explore: { last: LandId | null };
+  /**
+   * "Words that matter" (Letter Trails level 18): at most ten words of up to eight Latin letters a grown-up typed on the
+   * grown-ups' page, each written as the level traces it (`cleanMyWords`). Kept on this device; never sent anywhere.
+   */
+  myWords: string[];
   /** A grown-up's playtest notes on Today's six rounds (`src/content/playtest.ts`): one per game and day, bounded. */
   playtest: PlaytestNote[];
   /** The progression loop's shells (`src/content/shells.ts`): earned by grown-ups' finished rounds, capped per game per day. */
@@ -227,6 +233,7 @@ export function defaults(): SaveData {
     creations: emptyCreations(),
     journal: emptyJournal(),
     explore: { last: null },
+    myWords: [],
     playtest: [],
     shells: emptyShells(),
     stamps: [],
@@ -449,6 +456,7 @@ export function migrate(raw: unknown): SaveData {
     creations: cleanCreations(raw.creations),
     journal: cleanJournal(raw.journal),
     explore: { last: isObj(raw.explore) && isLandId(raw.explore.last) ? raw.explore.last : null },
+    myWords: cleanMyWords(raw.myWords),
     playtest: cleanPlaytest(raw.playtest),
     shells: cleanShells(raw.shells),
     stamps: cleanStamps(raw.stamps),

@@ -43,7 +43,17 @@ import {
   nameLevel,
   signName,
   writtenName,
+  MATTER_LEVEL,
+  matterWords,
+  signLevel,
 } from './logic';
+import {
+  cleanMyWords,
+  MY_WORD_LETTERS,
+  MY_WORDS_MAX,
+  parseMyWords,
+  writtenWord,
+} from '../../learning/words/my-words';
 import { PICTURE_WORDS } from '../word-monsters/logic';
 import {
   CAPITAL_IN_FRAME,
@@ -789,8 +799,6 @@ describe('Level 16, Little words', () => {
 describe('Level 17, My name, the way it is written', () => {
   it('traces a capital first, then little letters, capped at eight, for school only', () => {
     expect(MY_NAME_LEVEL).toBe(17);
-    expect(LEVELS.school!.max).toBe(MY_NAME_LEVEL);
-    expect(PLANS).toHaveLength(MY_NAME_LEVEL);
     expect(inFrame(MY_NAME_LEVEL)).toBe(true);
     expect(nameLevel(MY_NAME_LEVEL)).toBe(true);
     expect(nameLevel(8)).toBe(true);
@@ -847,5 +855,78 @@ describe('Level 17, My name, the way it is written', () => {
         }
         expect(at).toBe(points.length - 1);
       }
+  });
+});
+
+describe('Level 18, Words that matter', () => {
+  it('is the top of the school ladder: in the frame, counted per letter, ending on a sign', () => {
+    expect(MATTER_LEVEL).toBe(18);
+    expect(LEVELS.school!.max).toBe(MATTER_LEVEL);
+    expect(LEVELS.prek!.max).toBe(LITTLE_LEVEL);
+    expect(PLANS).toHaveLength(MATTER_LEVEL);
+    expect(inFrame(MATTER_LEVEL)).toBe(true);
+    expect(severalLetters(MATTER_LEVEL)).toBe(true);
+    expect(signLevel(MATTER_LEVEL)).toBe(true);
+    expect(signLevel(MY_NAME_LEVEL) && signLevel(8)).toBe(true);
+    expect(signLevel(LITTLE_WORD_LEVEL) || signLevel(7)).toBe(false);
+    // Not a name level: the closing line and the sign use the word, not her name.
+    expect(nameLevel(MATTER_LEVEL)).toBe(false);
+    expect(trailTolerance(MATTER_LEVEL)).toBe(LITTLE_TOLERANCE);
+  });
+
+  it('keeps the grown-ups list bounded: Latin letters, a capital first, eight letters, each once, ten at most', () => {
+    expect(writtenWord('nana')).toBe('Nana');
+    expect(writtenWord('MUM')).toBe('Mum');
+    expect(writtenWord('Zoë')).toBe('Zoe');
+    expect(writtenWord('Grandmother')).toBe('Grandmot');
+    expect(writtenWord("O'Brien-2")).toBe('Obrien');
+    expect(writtenWord('李')).toBe('');
+    expect(cleanMyWords(['Mum', 'mum', 'MUM', '', '  ', '李', 7, null, 'Nana'])).toEqual(['Mum', 'Nana']);
+    expect(cleanMyWords('Mum')).toEqual([]);
+    expect(cleanMyWords({ 0: 'Mum' })).toEqual([]);
+    expect(cleanMyWords(undefined)).toEqual([]);
+    const many = Array.from({ length: 30 }, (_, i) => 'word' + 'abcdefghijklmnopqrstuvwxyzab'[i]);
+    const kept = cleanMyWords(many);
+    expect(kept).toHaveLength(MY_WORDS_MAX);
+    expect(MY_WORDS_MAX).toBe(10);
+    for (const w of cleanMyWords([...many, 'Supercalifragilistic', 'ÉLODIE'])) {
+      expect(w.length).toBeLessThanOrEqual(MY_WORD_LETTERS);
+      expect(w).toMatch(/^[A-Z][a-z]*$/);
+    }
+    // Cleaning what was kept changes nothing, so a reload never shifts the list.
+    expect(cleanMyWords(kept)).toEqual(kept);
+    expect(parseMyWords('Mum, Nana  Biscuit;grandad,,')).toEqual(['Mum', 'Nana', 'Biscuit', 'Grandad']);
+    expect(parseMyWords('')).toEqual([]);
+  });
+
+  it('traces her friend or a word a grown-up typed; her name only when there is neither', () => {
+    expect(matterWords('Biscuit', ['Mum', 'Nana'], 'Dana')).toEqual(['Biscuit', 'Mum', 'Nana']);
+    expect(matterWords('Mum', ['mum', 'Nana'], 'Dana')).toEqual(['Mum', 'Nana']);
+    expect(matterWords(null, ['Mum'], 'Dana')).toEqual(['Mum']);
+    expect(matterWords('Biscuit', [], 'Dana')).toEqual(['Biscuit']);
+    expect(matterWords('李', undefined, 'Dana')).toEqual(['Dana']);
+    expect(matterWords(undefined, undefined, 'Maximiliana')).toEqual(['Maximili']);
+    expect(matterWords(null, [], '')).toEqual(['Pip']);
+    const mine = { petName: 'Biscuit', myWords: ['Mum', 'Nana'] };
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 60; seed++) {
+      const w = trailWord(MATTER_LEVEL, 'Dana', new Rng(seed), mine);
+      expect(w).toBe(trailWord(MATTER_LEVEL, 'Dana', new Rng(seed), mine));
+      expect(['Biscuit', 'Mum', 'Nana']).toContain(w);
+      seen.add(w);
+      for (const l of w) expect(frameStrokesOf(l).length).toBeGreaterThan(0);
+    }
+    expect(seen.size).toBe(3);
+    // A round of several letters counts at most one miss and one hint per letter.
+    expect(
+      roundTally(MATTER_LEVEL, [
+        { misses: 3, hints: 2 },
+        { misses: 0, hints: 0 },
+        { misses: 1, hints: 0 },
+      ]),
+    ).toEqual({
+      misses: 2,
+      hints: 1,
+    });
   });
 });

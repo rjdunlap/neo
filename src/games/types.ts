@@ -262,6 +262,10 @@ export interface GameContext extends LifetimeContext {
   /** A large-pet game's star: the companion's own species rig, undressed, with named parts (`CompanionRig`). The game adds, tracks and destroys it. */
   companion(): CompanionRig;
   childName: string;
+  /** Her friend's name (the companion), or null before she has met one. Absent in couch play. */
+  petName?: string | null;
+  /** "Words that matter": the words a grown-up typed on the grown-ups' page (`SaveData.myWords`, Letter Trails level 18). Absent in couch play. */
+  myWords?: readonly string[];
   track<T extends Updatable>(obj: T): T;
   untrack(obj: Updatable): void;
   /** Speak an instruction; the pet repeats the latest one when tapped. */

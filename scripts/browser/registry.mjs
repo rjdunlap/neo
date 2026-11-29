@@ -1474,6 +1474,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'letters' || suite === 'letters16') {
     await traceRound(16, '', true);
     await traceRound(17, 'Zoë-Rose');
+    await traceRound(18, 'Dana', true, 'Nana', ['Nana', 'Biscuit']);
   }
   if (suite === 'all' || suite === 'robot') await robots();
   if (suite === 'all' || suite === 'wardrobe7') await wardrobe7();
