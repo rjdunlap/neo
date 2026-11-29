@@ -14,6 +14,8 @@ export const VOICE = {
   'bath.two': ['Wash {a} and {b}!'],
   'bath.order': ['First wash {a}, then {b}!'],
   'bath.first': ['First {a}! Then {b}.'],
+  'bath.card': ['First {a}, then {b}, then {c}!'],
+  'bath.cardfirst': ['First {a}! Look at the card.'],
   'bath.named': ['My {part}!'],
   'bath.cleanpart': ['Clean {part}!', 'Shiny clean {part}!'],
   'bath.toy': ['A {toy}!', 'My {toy}! Squeak!'],

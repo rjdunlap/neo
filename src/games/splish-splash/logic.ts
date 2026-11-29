@@ -24,6 +24,12 @@ export interface Plan {
    * ("Wash what we hear with!"); a wrong part names what it is for. Misses and hints count as on the naming levels.
    */
   clues?: boolean;
+  /**
+   * The picture card (dive level 10, built as level 12): the round's first `card` parts are shown on a card of numbered
+   * pictures and said once, in order ("First the ears, then the nose, then the tummy"). Reaching a later step first is a
+   * miss, as on the ordered pairs; each picture ticks when its part is clean.
+   */
+  card?: number;
   /** How much wider than `SCRUB_R` the brush is, so a palm-sized pat clears a palm-sized disc. */
   brush?: number;
 }
@@ -42,13 +48,15 @@ export const PLANS: Plan[] = [
   { mode: 'parts', parts: ['tummy', 'ears', 'head'], show: true },
   // What do we hear with? plays in pre-K between levels 6 and 7: every part asked by what it is for.
   { mode: 'parts', parts: ['tummy', 'ears', 'head', 'cheeks', 'nose'], shuffle: true, clues: true },
+  // The picture card plays in pre-K after level 8: three parts in a shuffled order, kept on a card of numbered pictures.
+  { mode: 'parts', parts: ['tummy', 'ears', 'head', 'cheeks', 'nose'], shuffle: true, card: 3 },
 ];
 
 export const LEVELS: BandLevels = {
   lap: { min: 1, max: 9, order: [9, 1, 2] },
   toddler: { min: 1, max: 10, order: [1, 2, 10, 3, 4] },
   preschool: { min: 3, max: 7 },
-  prek: { min: 5, max: 11, order: [5, 6, 11, 7, 8] },
+  prek: { min: 5, max: 12, order: [5, 6, 11, 7, 8, 12] },
 };
 
 /** Pats it takes to wash one patch of mud off in `pat` mode. */
@@ -71,6 +79,14 @@ export function showAlpha(t: number): number | null {
 
 export function planFor(level: number): Plan {
   return PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
+}
+
+/**
+ * A round's plan on the card level: its first `card` parts once shuffled (fewer on a species asked for fewer parts), so
+ * the card's order is the plan's order and every muddy part is a step on the card. Other plans are unchanged.
+ */
+export function cardOn(plan: Plan): Plan {
+  return plan.card ? { ...plan, parts: plan.parts.slice(0, plan.card) } : plan;
 }
 
 /** The parts asked for right now, starting at `index`: one, or a pair. */

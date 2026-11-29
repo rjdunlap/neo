@@ -29,6 +29,7 @@ import {
   wrongTouches,
   brushOn,
   crowded,
+  cardOn,
   planOn,
   spotsOn,
   STAR,
@@ -343,7 +344,7 @@ describe('Splish Splash', () => {
           const filled = text
             .replace('{touched}', PHRASES[p].word)
             .replace(
-              /\{(part|a|b)\}/g,
+              /\{(part|a|b|c)\}/g,
               id === 'bath.cleanpart' || id === 'bath.named' ? PHRASES[p].word : askedPhrase([p]),
             )
             .replace('{pet}', 'Pip')
@@ -815,7 +816,7 @@ describe('Splish Splash', () => {
     });
 
     it('sits between levels 6 and 7 for pre-K, which still reaches 8', () => {
-      expect(LEVELS.prek?.order).toEqual([5, 6, 11, 7, 8]);
+      expect(LEVELS.prek?.order?.slice(0, 5)).toEqual([5, 6, 11, 7, 8]);
     });
 
     it("its lines carry the clue and the touched part's job", () => {
@@ -826,6 +827,146 @@ describe('Splish Splash', () => {
             (l: string) => l.includes('{touched}') && l.includes('{job}') && l.includes('{clue}'),
           ),
         ).toBe(true);
+    });
+  });
+
+  describe('The picture card (level 12)', () => {
+    const plan = planFor(12);
+    const bathers: {
+      name: string;
+      parts: readonly Part[];
+      points: (p: Part) => readonly { x: number; y: number }[];
+      spec: (typeof STAR)[SpeciesId];
+    }[] = [
+      ...SPECIES_IDS.map((sp) => ({
+        name: sp,
+        parts: STAR[sp].parts,
+        points: (q: Part) => restPoints(sp, q),
+        spec: STAR[sp],
+      })),
+      ...FRIENDS.map((f) => ({
+        name: f,
+        parts: FRIEND[f].parts,
+        points: (q: Part) => friendPoints(f, q),
+        spec: FRIEND[f],
+      })),
+    ];
+    // The game's own steps: planOn, then shuffle, then cardOn.
+    const cardFor = (parts: readonly Part[], seed: number): Plan => {
+      let p = planOn(plan, parts);
+      if (p.shuffle) p = { ...p, parts: new Rng(seed).shuffle([...p.parts]) };
+      return cardOn(p);
+    };
+
+    it('is the only card plan, a counted, one-at-a-time, shuffled parts level of three', () => {
+      expect(plan.card).toBe(3);
+      expect(PLANS.filter((p) => p.card)).toEqual([plan]);
+      expect(PLANS.indexOf(plan)).toBe(11);
+      expect(plan.mode).toBe('parts');
+      expect(plan.shuffle).toBe(true);
+      expect(plan.pairs).toBeFalsy();
+      expect(plan.show).toBeFalsy();
+      expect(plan.clues).toBeFalsy();
+      expect(countsMisses(plan)).toBe(true);
+      expect([...plan.parts].sort()).toEqual([...ALL].sort());
+      // Other plans are untouched by cardOn.
+      for (const p of PLANS.filter((q) => !q.card)) expect(cardOn(p)).toBe(p);
+    });
+
+    it('on every species and friend, the card has min(3, available) distinct parts, all asked for on that bather', () => {
+      for (const b of bathers) {
+        const available = ALL.filter((p) => b.parts.includes(p)).length;
+        for (let seed = 1; seed <= 60; seed++) {
+          const card = cardFor(b.parts, seed);
+          expect(card.parts.length, b.name).toBe(Math.min(3, available));
+          expect(card.parts.length, b.name).toBeGreaterThanOrEqual(2);
+          expect(new Set(card.parts).size, b.name).toBe(card.parts.length);
+          for (const p of card.parts) expect(b.parts, `${b.name} ${p}`).toContain(p);
+        }
+      }
+    });
+
+    it('the shuffle varies the card and every available part can lead it', () => {
+      for (const b of bathers) {
+        const available = ALL.filter((p) => b.parts.includes(p));
+        if (available.length < 3) continue;
+        const firsts = new Set<Part>();
+        const cards = new Set<string>();
+        for (let seed = 1; seed <= 200; seed++) {
+          const card = cardFor(b.parts, seed);
+          firsts.add(card.parts[0]);
+          cards.add(card.parts.join());
+        }
+        expect(firsts.size, b.name).toBe(available.length);
+        expect(cards.size, b.name).toBeGreaterThan(3);
+      }
+    });
+
+    it('the same seed gives the same card', () => {
+      for (const b of bathers)
+        for (let seed = 1; seed <= 20; seed++) expect(cardFor(b.parts, seed)).toEqual(cardFor(b.parts, seed));
+    });
+
+    it("the card's order is the order the game walks: step i is the only allowed part, and every other card part is a wrong touch", () => {
+      for (const b of bathers)
+        for (let seed = 1; seed <= 40; seed++) {
+          const card = cardFor(b.parts, seed);
+          const done = new Set<Part>();
+          for (let i = 0; i < card.parts.length; i++) {
+            const clean = (p: Part) => done.has(p);
+            expect(askedParts(card, i), b.name).toEqual([card.parts[i]]);
+            expect(allowedParts(card, i, clean), b.name).toEqual([card.parts[i]]);
+            expect(nextToScrub(card, i, clean), b.name).toBe(card.parts[i]);
+            // Every other muddy part on the card, earlier or later, is a miss when touched now.
+            for (const other of card.parts)
+              if (other !== card.parts[i])
+                expect(
+                  wrongTouches(allowedParts(card, i, clean), [other], false),
+                  `${b.name} ${other}`,
+                ).toEqual([other]);
+            done.add(card.parts[i]);
+          }
+          expect(
+            nextToScrub(card, card.parts.length, (p) => done.has(p)),
+            b.name,
+          ).toBeNull();
+        }
+    });
+
+    it('a step already clean is not asked again, and a wrong touch on the right step is not one', () => {
+      const card = cardFor(ALL, 7);
+      expect(allowedParts(card, 0, (p) => p === card.parts[0])).toEqual([]);
+      expect(wrongTouches([card.parts[0]], [card.parts[0]], false)).toEqual([]);
+    });
+
+    it("no two of the card's splotches sit in each other's reach, on any bather", () => {
+      // The generic level tests above already cover level 12 through PLANS (the full five parts, a superset of the card);
+      // this checks the card's own subset on the game's own shuffles.
+      for (const b of bathers)
+        for (let seed = 1; seed <= 30; seed++) {
+          const card = cardFor(b.parts, seed);
+          const spots = spotsOn(card.parts, b.points, b.spec);
+          expect(crowded(spots, brushOn(b.spec.scale)), `${b.name} ${card.parts.join()}`).toEqual([]);
+        }
+    });
+
+    it('a friend can bathe on it, and it counts as a naming level', () => {
+      expect(planFor(12).mode).toBe('parts');
+      for (const friend of FRIENDS) expect(pickBather(12, new Rng(1), friend)).toBe(friend);
+      const seen = new Set<string | null>();
+      for (let seed = 1; seed <= 300; seed++) seen.add(pickBather(12, new Rng(seed)));
+      expect(seen.has(null)).toBe(true);
+      expect([...seen].filter(Boolean).length).toBeGreaterThan(0);
+    });
+
+    it('pre-K reaches it last; toddler and preschool never do', () => {
+      expect(LEVELS.prek?.order).toEqual([5, 6, 11, 7, 8, 12]);
+      expect(LEVELS.prek?.order?.at(-1)).toBe(12);
+      expect(LEVELS.prek?.max).toBe(12);
+      for (const band of ['lap', 'toddler', 'preschool'] as const) {
+        expect(LEVELS[band]?.max, band).toBeLessThan(12);
+        expect(LEVELS[band]?.order ?? [], band).not.toContain(12);
+      }
     });
   });
 });
