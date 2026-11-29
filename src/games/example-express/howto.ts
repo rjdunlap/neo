@@ -2,7 +2,7 @@ import type { GameHowTo } from '../types';
 
 /** The grown-ups' how-to card for this game; src/content/howto.ts gathers every card into HOW_TO. */
 export const HOW_TO: GameHowTo = {
-  goal: 'Pick or change examples so a one-feature sorter follows the request as well as it can.',
+  goal: 'Pick or change examples so a one-feature sorter fits the request as closely as it can.',
   steps: [
     {
       to: 1,
@@ -16,7 +16,7 @@ export const HOW_TO: GameHowTo = {
     {
       from: 3,
       to: 3,
-      text: 'Examples: choose a parcel, then its dock; up to four. Any lesson that makes the sorter use shape passes. Tap an example to relabel, swap or remove it.',
+      text: 'Examples: choose a parcel, then its dock; up to four. Any shape-fitting lesson passes. Tap an example to relabel, swap or remove it.',
     },
     {
       to: 3,
@@ -28,15 +28,15 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 4,
-      text: 'Tap any of the three lessons to inspect its three labeled examples and the single-feature rule it fits.',
+      text: 'Tap any of the three lessons to see its three examples and fitted rule.',
     },
     {
       from: 4,
-      text: 'Test sends all eight practice parcels for free and keeps the count on the lesson card. Check submits the chosen lesson.',
+      text: 'Test sends all eight practice parcels for free and keeps the count on the card. Check submits.',
     },
     {
       from: 4,
-      text: 'Show me selects the first six-delivery lesson for one hint (free once a six-delivery lesson is chosen). Stop cancels a run.',
+      text: 'Show me picks the first six-delivery lesson for one hint (free once one is chosen). Stop cancels.',
     },
   ],
   finish: [
@@ -52,11 +52,11 @@ export const HOW_TO: GameHowTo = {
   note: [
     {
       to: 3,
-      text: 'Each failed Check counts one miss; Test and edits are free. This toy fits six fixed rules by fewest disagreements, breaking ties in color/shape/stamp order. Practice may overlap training. Swap choosing examples and tests.',
+      text: 'Failed Checks count one miss; Test and edits are free. Fits six fixed rules by fewest disagreements in color/shape/stamp order. Practice may overlap training.',
     },
     {
       from: 4,
-      text: 'Blank or four-of-eight Checks count one miss; Test and switching lessons are free. The sorter uses only one feature at a time, so no single rule can follow an either-or request on all eight parcels. Two failed Checks glow a best lesson or Check.',
+      text: 'Blank or four-of-eight Checks count one miss; Test and switching lessons are free. One-feature rules cannot match an either-or request on all eight parcels. Two failed Checks glow a best lesson or Check.',
     },
   ],
 };

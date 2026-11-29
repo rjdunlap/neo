@@ -148,6 +148,7 @@ import { sizeOf as bunnySize } from './bunny-patches/logic';
 import { BUTTON as sumButton, crateLayout as sumLayout } from './sum-crates/layout';
 import { specOf as sumSpec } from './sum-crates/logic';
 import { layout as ballotsLayout } from './count-the-ballots/layout';
+import { layout as exampleExpressLayout } from './example-express/layout';
 import { roomLayout as commonGroundLayout } from './common-ground/layout';
 import { marketLayout } from './market-days/layout';
 import { tabletsLayout } from './two-tablets/layout';
@@ -198,6 +199,14 @@ const MEASURE: Record<string, () => Size[]> = {
     return [
       ...l.hatches.map((h): Size => ['hatch', side(h)]),
       ...[l.step, l.slow, l.undo, l.check].map((b): Size => ['button', side(b)]),
+    ];
+  },
+  'example-express': () => {
+    // Level 4: three lesson cards, Test, Check, Show me and Hear rule.
+    const l = exampleExpressLayout(v);
+    return [
+      ...l.lessons4.map((b): Size => ['lesson card', side(b)]),
+      ...[l.controls[0], l.controls[1], l.controls[3], l.replay].map((b): Size => ['button', side(b)]),
     ];
   },
   'sea-lift': () => {
@@ -694,6 +703,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'meadow-pens': { px: 50.8, what: 'square' },
   'sea-lift': { px: 55.9, what: 'landing' },
   'memory-desk': { px: 69.7, what: 'button' },
+  'example-express': { px: 50.8, what: 'button' },
   'measuring-post': { px: 50.8, what: 'button' },
   'bond-beads': { px: 56.9, what: 'button' },
   'orchard-rows': { px: 55.9, what: 'basket' },
