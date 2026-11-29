@@ -186,6 +186,10 @@ export interface GameModule {
   lessons?: readonly number[];
   /** The sticker for finishing a round, rebuilt from its seed. */
   sticker(seed: number): Container;
+  /**
+   * Builds a round. A game whose gameplay is its own chunk hands this to `lazyCreate` (`src/games/lazy.ts`); then it
+   * works once `loadGame(mod)` has resolved, which `go.game` awaits.
+   */
   create(ctx: GameContext): Game;
 }
 
