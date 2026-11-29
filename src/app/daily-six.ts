@@ -5,7 +5,7 @@ import { store } from '../progress/store';
 
 /**
  * Today's six for the active player (U5a): the one place the page (`DailyScene`) and a daily round's next-of-six tile
- * (`GameScene.showDailyNext`) build the six from the store, so the two never disagree. Reads her band, her pins and which
+ * (`ResultOffers.showDailyNext` in `scenes/game-offers.ts`) build the six from the store, so the two never disagree. Reads her band, her pins and which
  * games are new to her today; reads `store.data.games` directly so the pick never creates an empty entry per game.
  */
 export function todaysSix(day: string, upright: boolean, phone: boolean): DailyPick[] {

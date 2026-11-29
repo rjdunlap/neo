@@ -167,7 +167,7 @@ From the [adversarial UX review](../reviews/UX-REVIEW-2026-11-09.md#4-todays-six
 - **Children's bands only.** A grown-up's six keep `hardLevels` (two grown-up games, four early-school games at their hardest); the review found Crossword at level 6 clear, and a hard grown-up day is the point.
 - **A pin still wins**, over a first level as over a preset.
 - **The seed is untouched.** `dailySix` still draws the seeded `rng.pick` for every pick, new or not, as it already does for pins. So the six games, their order and every played game's level are the same for everyone at a band on a day; only a new game's level differs by profile.
-- **Shape.** `daily.ts` stays pure: `dailySix` takes one more callback, `fresh(id)`, beside `pinned`, defaulting to "never new" so existing tests and callers keep their meaning. A pure `newToday(stats, day)` in `daily.ts` does the history arithmetic. The page (`DailyScene`) and the result's next tile (`GameScene.showDailyNext`) both build their six through **one shared helper** that reads the store (day, band, pins, freshness, upright), so the two can never disagree; the playtest sheet takes the picks it is given.
+- **Shape.** `daily.ts` stays pure: `dailySix` takes one more callback, `fresh(id)`, beside `pinned`, defaulting to "never new" so existing tests and callers keep their meaning. A pure `newToday(stats, day)` in `daily.ts` does the history arithmetic. The page (`DailyScene`) and the result's next tile (`ResultOffers.showDailyNext` (`src/app/scenes/game-offers.ts`)) both build their six through **one shared helper** that reads the store (day, band, pins, freshness, upright), so the two can never disagree; the playtest sheet takes the picks it is given.
 
 ### Tips held to her band (U5a mechanism, U5b audit)
 
