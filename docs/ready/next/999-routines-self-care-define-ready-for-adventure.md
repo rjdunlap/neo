@@ -1,1 +1,0 @@
-**`routines-self-care`: define `ready-for-adventure` level 5** (docs only): separate docs packet after [level 4](../../definitions/ready-for-adventure-4.md), preserving IDs and checking whether the new decision earns a school window, per the [routines-self-care study](../../deep-dives/subjects/routines-self-care.md#build-slices-in-order).
