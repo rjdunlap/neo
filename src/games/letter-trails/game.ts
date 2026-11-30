@@ -9,6 +9,7 @@ import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { letterPicture } from '../../art/letter-pictures';
 import { WORDS } from '../../learning/words/letter-words';
 import { FRAME, FRAME_X, frameStrokesOf, isLower, strokesOf } from '../../learning/tracing/lowercase';
+import { SHAPES, type ShapeGlyph } from '../../learning/tracing/shapes';
 import { advanceTrace, sampleStroke, traceWaypoints, type Point } from '../../learning/tracing/strokes';
 import {
   BIG_LEVEL,
@@ -21,6 +22,9 @@ import {
   signLevel,
   roundTally,
   severalLetters,
+  shapeLevel,
+  shapePictures,
+  type ShapePicture,
   signName,
   trailLevel,
   trailTolerance,
@@ -85,6 +89,9 @@ class LetterTrails implements Game {
   private readonly guides: readonly Guide[];
   private attempt = 0;
   private tryHints = 0;
+  /** Level 19: tracing shapes, not letters (no boing, no misses), and what each shape becomes. */
+  private readonly shapes: boolean;
+  private readonly becomes: ShapePicture[] = [];
 
   constructor(private readonly ctx: GameContext) {
     this.word = trailWord(ctx.level, ctx.childName, ctx.rng, ctx);
@@ -93,6 +100,8 @@ class LetterTrails implements Game {
     this.guides = guidesFor(ctx.level);
     // Drawn after the word, so a look never changes which letter or word a seed gives.
     this.look = pickLook(ctx.rng);
+    this.shapes = shapeLevel(ctx.level);
+    if (this.shapes) this.becomes = shapePictures(ctx.rng);
     ctx.stage.addChild(this.background, this.ghost, this.canvas, this.heading, this.pips);
     this.canvas.addChild(this.frame, this.outline, this.ink, this.beacon, this.firefly);
     this.firefly.addChild(
@@ -130,10 +139,12 @@ class LetterTrails implements Game {
   }
   /** The letter's strokes: in the frame from level 10 (a little letter, or level 17's capital standing in it). */
   private get strokes() {
+    if (this.shapes) return SHAPES[this.letter as ShapeGlyph];
     return inFrame(this.ctx.level) ? frameStrokesOf(this.letter) : strokesOf(this.letter);
   }
   /** The instruction for the letter she is about to trace: a little letter, level 15's pair, or a capital. */
   private get startLine() {
+    if (this.shapes) return 'trails.shape';
     return trailLevel(this.ctx.level) === BIG_LEVEL
       ? 'trails.big'
       : isLower(this.letter)
@@ -173,15 +184,8 @@ class LetterTrails implements Game {
     const checkpoint = this.points[this.progress];
     if (next === this.progress && offTrail(to, checkpoint, this.tolerance) && !this.missedDrag) {
       this.missedDrag = true;
-      this.perLetter[this.letterIndex].misses++;
-      this.wrong++;
-      sfx.boing();
-      void this.ctx.say('trails.wrong');
-      if (hintCounts(this.ctx.level, this.wrong, this.tryHints)) {
-        this.perLetter[this.letterIndex].hints++;
-        this.tryHints++;
-      }
-      if (hintDue(this.wrong)) this.showPending = true;
+      if (this.shapes) this.wander();
+      else this.miss();
     }
     this.progress = next;
     const fifth = tuneStep(next, this.points.length);
@@ -193,6 +197,31 @@ class LetterTrails implements Game {
     this.placeFirefly();
     this.draw();
     if (this.progress === this.points.length - 1) void this.completeStroke();
+  }
+
+  /** Off the trail on a letter: a miss, a boing and a spoken hint; the second on one stroke has the firefly show the way. */
+  private miss() {
+    this.perLetter[this.letterIndex].misses++;
+    this.wrong++;
+    sfx.boing();
+    void this.ctx.say('trails.wrong');
+    if (hintCounts(this.ctx.level, this.wrong, this.tryHints)) {
+      this.perLetter[this.letterIndex].hints++;
+      this.tryHints++;
+    }
+    if (hintDue(this.wrong)) this.showPending = true;
+  }
+
+  /**
+   * Off the trail on a shape (level 19): no boing and no miss, the firefly just waits. The second time on one shape it
+   * says to come back and shows the way, which counts one hint, so a round that needed help can still step her down.
+   */
+  private wander() {
+    this.wrong++;
+    if (!hintDue(this.wrong)) return;
+    void this.ctx.say('trails.wrong');
+    this.perLetter[this.letterIndex].hints++;
+    this.showPending = true;
   }
 
   /** The hint: the firefly flies the next stretch of trail by itself, leaving dots where it went, then comes back to her. */
@@ -258,9 +287,12 @@ class LetterTrails implements Game {
     this.firefly.visible = false;
     this.frame.clear();
     this.ghost.clear();
-    this.traced.add(this.capital);
-    if (this.several) await this.flourish();
-    else {
+    if (this.shapes) await this.becomePicture();
+    else if (this.several) {
+      this.traced.add(this.capital);
+      await this.flourish();
+    } else {
+      this.traced.add(this.capital);
       this.picture = letterPicture(this.capital);
       this.picture.position.set(this.size / 2, this.size / 2);
       this.picture.scale.set(this.pictureScale);
@@ -285,6 +317,24 @@ class LetterTrails implements Game {
     this.busy = false;
     this.prepareStroke();
     void this.ctx.instruct(this.startLine, { letter: this.capital });
+  }
+
+  /** Level 19: the shape she traced turns into its picture (a tree, a log, a ball or a sun), named aloud. */
+  private async becomePicture() {
+    const word = this.becomes[this.letterIndex];
+    const p = shapeArt(word);
+    p.position.set(this.size / 2, this.size / 2);
+    p.scale.set(0);
+    this.picture = p;
+    this.canvas.addChild(p);
+    const scale = this.pictureScale;
+    sfx.sparkle();
+    void this.ctx.tw.to(p.scale, { x: scale, y: scale }, { duration: 0.4, ease: ease.outBack });
+    this.heading.text = word;
+    void this.ctx.say('trails.became', { word });
+    await this.ctx.tw.wait(2.4);
+    p.destroy({ children: true });
+    this.picture = null;
   }
 
   /** Every miss and hint as it came (the browser suites read these); `ctx.finish` gets `roundTally`'s count. */
@@ -436,7 +486,8 @@ class LetterTrails implements Game {
     this.strokes.forEach((stroke, i) => {
       const color = i === this.stroke ? swatch.purple.light : swatch.white.line;
       const guide = i === this.stroke ? this.guideNow() : this.guides[this.attempt];
-      if (guide === 'solid') this.drawPath(this.outline, stroke, color, 28);
+      // Shape Trails draws its wider trail wider, so a toddler sees how much room she has.
+      if (guide === 'solid') this.drawPath(this.outline, stroke, color, this.shapes ? 48 : 28);
       else if (guide === 'dotted')
         for (const p of guideDots(sampleStroke(stroke)))
           this.outline
@@ -452,8 +503,9 @@ class LetterTrails implements Game {
     }
     this.drawArrow();
     this.drawPips();
-    this.heading.text =
-      this.word.length > 1
+    this.heading.text = this.shapes
+      ? ''
+      : this.word.length > 1
         ? this.word
             .split('')
             .map((c, i) => (i === this.letterIndex ? `[ ${c} ]` : c))
@@ -520,7 +572,7 @@ class LetterTrails implements Game {
     this.heading.position.set(v.w / 2, 65);
     // Enlarged on a phone (where the view is drawn small), as big as fits between the corner buttons: a word's heading
     // is about three characters a letter ("c  [ a ]  t").
-    const chars = this.word.length > 1 ? this.word.length * 3 + 2 : 4;
+    const chars = this.word.length > 1 && !this.shapes ? this.word.length * 3 + 2 : 4;
     this.heading.style.fontSize = Math.min(38 * textBoost(v.scale), (v.w - 240) / (chars * 0.6));
     this.drawFrame();
     this.drawGhost(v);
@@ -569,6 +621,12 @@ class LetterTrails implements Game {
   destroy() {
     this.handle.destroy();
   }
+}
+
+/** What a traced shape becomes: pictures the game already draws for T (tree), B (ball) and S (sun), and the word log. */
+function shapeArt(word: ShapePicture): Container {
+  if (word === 'log') return wordPicture('log');
+  return letterPicture(word === 'tree' ? 'T' : word === 'ball' ? 'B' : 'S');
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */

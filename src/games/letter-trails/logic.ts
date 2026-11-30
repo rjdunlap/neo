@@ -5,6 +5,7 @@ import type { BandLevels } from '../../progress/difficulty';
 import type { Tally } from '../../progress/coach';
 import type { PictureWord } from '../word-monsters/logic';
 import { GUIDES, hintDue, type Guide } from '../../learning/tracing/feedback';
+import { SHAPE_GLYPHS } from '../../learning/tracing/shapes';
 
 export const PLANS = [
   { letters: 'ILT', name: 'Follow straight strokes: I, L, T' },
@@ -37,9 +38,19 @@ export const PLANS = [
     letters: '',
     name: 'Words that matter: her friend’s name or a word you typed on this page, a capital first, then little letters',
   },
+  {
+    letters: '',
+    name: 'Shape Trails: a long line down, a line across and a big circle, on a wide trail (the first level for toddlers)',
+  },
 ];
+/**
+ * Level 19, Shape Trails, is the easiest level, though its ID is the highest (IDs are stable, so it was appended): toddler
+ * plays only it, and preschool starts there before level 1 (`order`). Older bands do not list it (`entryLevels`).
+ */
+export const SHAPE_LEVEL = 19;
 export const LEVELS: BandLevels = {
-  preschool: { min: 1, max: 6 },
+  toddler: { min: SHAPE_LEVEL, max: SHAPE_LEVEL },
+  preschool: { min: 1, max: SHAPE_LEVEL, order: [SHAPE_LEVEL, 1, 2, 3, 4, 5, 6] },
   prek: { min: 3, max: 10 },
   school: { min: 7, max: 18 },
 };
@@ -92,8 +103,24 @@ export function matterWords(
   return pool.length ? pool : [writtenName(name).slice(0, NAME_CAP)];
 }
 
-/** Whether the round is traced in the four-line frame: every level from 10 (little letters, and level 17's capital). */
-export const inFrame = (level: number): boolean => trailLevel(level) >= LITTLE_LEVEL;
+/** Level 19 traces shapes, not letters: a line down, a line across and a circle, each becoming a picture. */
+export const shapeLevel = (level: number): boolean => trailLevel(level) === SHAPE_LEVEL;
+
+/**
+ * What each shape becomes once traced: the line down a tree's trunk, the line across a log, the circle a ball or a sun
+ * (the round's draw). Pictures the game already has; a shape never files a letter in her journal.
+ */
+export const SHAPE_PICTURES = { '|': ['tree'], '-': ['log'], o: ['ball', 'sun'] } as const;
+export type ShapePicture = (typeof SHAPE_PICTURES)[keyof typeof SHAPE_PICTURES][number];
+export function shapePictures(rng: Rng): ShapePicture[] {
+  return SHAPE_GLYPHS.split('').map((g) => rng.pick([...SHAPE_PICTURES[g as keyof typeof SHAPE_PICTURES]]));
+}
+
+/** Whether the round is traced in the four-line frame: levels 10–18 (little letters, and level 17's capital). */
+export const inFrame = (level: number): boolean => {
+  const l = trailLevel(level);
+  return l >= LITTLE_LEVEL && l <= MATTER_LEVEL;
+};
 
 /** A level that traces her name and ends on a sign with the whole of it: in capitals (8) or as it is written (17). */
 export const nameLevel = (level: number): boolean => {
@@ -154,6 +181,7 @@ export function trailWord(
   mine?: { petName?: string | null; myWords?: readonly string[] },
 ): string {
   const l = trailLevel(level);
+  if (l === SHAPE_LEVEL) return SHAPE_GLYPHS;
   if (l === MATTER_LEVEL) return rng.pick(matterWords(mine?.petName, mine?.myWords, name));
   if (l === NAME_LEVEL) return fullName(name).slice(0, NAME_CAP);
   if (l === MY_NAME_LEVEL) return writtenName(name).slice(0, NAME_CAP);
@@ -184,7 +212,10 @@ export function signName(level: number, name: string): string {
  * an o or a c is a wander and not a place to scribble.
  */
 export const LITTLE_TOLERANCE = 0.06;
+/** Shape Trails' wide trail for toddlers: twice it (the wander distance) is still under the circle's radius (0.42). */
+export const SHAPE_TOLERANCE = 0.14;
 export function trailTolerance(level: number): number {
+  if (shapeLevel(level)) return SHAPE_TOLERANCE;
   return inFrame(level) ? LITTLE_TOLERANCE : trailLevel(level) <= 2 ? 0.095 : 0.075;
 }
 

@@ -46,7 +46,18 @@ import {
   MATTER_LEVEL,
   matterWords,
   signLevel,
+  SHAPE_LEVEL,
+  SHAPE_PICTURES,
+  SHAPE_TOLERANCE,
+  shapeLevel,
+  shapePictures,
+  trailLayout,
 } from './logic';
+import { SHAPES, SHAPE_GLYPHS, isShape } from '../../learning/tracing/shapes';
+import { computeView, NO_INSETS } from '../../engine/view';
+import { UPRIGHT_VIEWS } from '../upright-check';
+import { firstLevel, levelsInOrder, landing } from '../../progress/difficulty';
+import { letterTrails } from './index';
 import {
   cleanMyWords,
   MY_WORD_LETTERS,
@@ -77,6 +88,10 @@ describe('Letter Trails plans', () => {
       for (let seed = 0; seed < 100; seed++) {
         const word = trailWord(level, 'Zoë-Rose', new Rng(seed));
         expect(word.length).toBeGreaterThan(0);
+        if (level === SHAPE_LEVEL) {
+          expect(word).toBe(SHAPE_GLYPHS);
+          continue;
+        }
         for (const letter of word) {
           expect(strokesOf(letter)).toBeTruthy();
           expect(WORDS[letter.toUpperCase()]).toBeTruthy();
@@ -95,7 +110,9 @@ describe('Letter Trails plans', () => {
     expect(trailWord(8, 'Mia', new Rng(2))).toBe('MIA');
     expect(trailWord(100, 'Mia', new Rng(2))).toBe(trailWord(PLANS.length, 'Mia', new Rng(2)));
     for (let level = 1; level <= PLANS.length; level++)
-      expect(trailTolerance(level)).toBe(inFrame(level) ? LITTLE_TOLERANCE : level <= 2 ? 0.095 : 0.075);
+      expect(trailTolerance(level)).toBe(
+        shapeLevel(level) ? SHAPE_TOLERANCE : inFrame(level) ? LITTLE_TOLERANCE : level <= 2 ? 0.095 : 0.075,
+      );
   });
   it('accepts a retraced upright at the exact corridor boundary after transform round-off', () => {
     expect(offTrail([0.15000000000000008, 1], [0.15, 0.85], 0.075)).toBe(false);
@@ -863,7 +880,7 @@ describe('Level 18, Words that matter', () => {
     expect(MATTER_LEVEL).toBe(18);
     expect(LEVELS.school!.max).toBe(MATTER_LEVEL);
     expect(LEVELS.prek!.max).toBe(LITTLE_LEVEL);
-    expect(PLANS).toHaveLength(MATTER_LEVEL);
+    expect(PLANS).toHaveLength(SHAPE_LEVEL);
     expect(inFrame(MATTER_LEVEL)).toBe(true);
     expect(severalLetters(MATTER_LEVEL)).toBe(true);
     expect(signLevel(MATTER_LEVEL)).toBe(true);
@@ -928,5 +945,104 @@ describe('Level 18, Words that matter', () => {
       misses: 2,
       hints: 1,
     });
+  });
+});
+
+describe('Level 19, Shape Trails: lines and a circle', () => {
+  const pick = (seed: number) => shapePictures(new Rng(seed));
+
+  it('is toddler’s only level and preschool’s first, before level 1; older bands never list it', () => {
+    expect(SHAPE_LEVEL).toBe(PLANS.length);
+    expect(levelsInOrder(LEVELS.toddler!)).toEqual([SHAPE_LEVEL]);
+    expect(levelsInOrder(LEVELS.preschool!)).toEqual([SHAPE_LEVEL, 1, 2, 3, 4, 5, 6]);
+    expect(firstLevel(LEVELS.preschool!, letterTrails.entryLevels)).toBe(SHAPE_LEVEL);
+    expect(letterTrails.bands).toContain('toddler');
+    expect(letterTrails.entryLevels).toEqual([SHAPE_LEVEL]);
+    for (const band of ['prek', 'school'] as const) {
+      expect(levelsInOrder(LEVELS[band]!)).not.toContain(SHAPE_LEVEL);
+      // Carried up by a birthday, the entry starts the band at its easiest level, not its hardest.
+      expect(landing(SHAPE_LEVEL, LEVELS[band]!, letterTrails.entryLevels)).toBe(LEVELS[band]!.min);
+    }
+  });
+
+  it('traces a line down, a line across and a circle, in that order, never in the frame or counted per letter', () => {
+    for (let seed = 0; seed < 20; seed++) expect(trailWord(SHAPE_LEVEL, 'Mia', new Rng(seed))).toBe('|-o');
+    expect(inFrame(SHAPE_LEVEL)).toBe(false);
+    expect(severalLetters(SHAPE_LEVEL) || nameLevel(SHAPE_LEVEL) || signLevel(SHAPE_LEVEL)).toBe(false);
+    expect(guidesFor(SHAPE_LEVEL)).toEqual(['solid']);
+    expect(SHAPE_GLYPHS.split('').every(isShape)).toBe(true);
+  });
+
+  it('makes every shape one stroke; the lines are long and straight, the circle closes where it began', () => {
+    for (const glyph of SHAPE_GLYPHS) expect(SHAPES[glyph as keyof typeof SHAPES]).toHaveLength(1);
+    const [down] = SHAPES['|'];
+    expect(down[0][0]).toBe(down.at(-1)![0]);
+    expect(down.at(-1)![1] - down[0][1]).toBeGreaterThanOrEqual(0.8);
+    const [across] = SHAPES['-'];
+    expect(across[0][1]).toBe(across.at(-1)![1]);
+    expect(across.at(-1)![0] - across[0][0]).toBeGreaterThanOrEqual(0.8);
+    const [circle] = SHAPES.o;
+    expect(circle[0]).toEqual(circle.at(-1));
+    // It starts at the top and sets off to the left (anticlockwise, as c and o do).
+    expect(circle[0][1]).toBe(Math.min(...circle.map((p) => p[1])));
+    expect(circle[1][0]).toBeLessThan(circle[0][0]);
+    for (const glyph of SHAPE_GLYPHS)
+      for (const [x, y] of SHAPES[glyph as keyof typeof SHAPES][0]) {
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x).toBeLessThanOrEqual(1);
+        expect(y).toBeGreaterThanOrEqual(0);
+        expect(y).toBeLessThanOrEqual(1);
+      }
+  });
+
+  it('keeps the wide trail at least 100 units across on screen, upright and sideways', () => {
+    const views = {
+      ...UPRIGHT_VIEWS,
+      short: computeView(375, 601, NO_INSETS, true),
+      sideways: computeView(844, 390),
+      smallSideways: computeView(568, 320),
+      ipad: computeView(1024, 768),
+    };
+    for (const [name, v] of Object.entries(views)) {
+      // The corridor is the band either side of the trail a finger may stray into (tolerance each side).
+      const across = 2 * trailTolerance(SHAPE_LEVEL) * trailLayout(v, SHAPE_LEVEL).size;
+      expect(across, name).toBeGreaterThanOrEqual(100);
+    }
+  });
+
+  it('keeps the middle of the circle a wander: twice the trail width is under its radius', () => {
+    const [circle] = SHAPES.o;
+    const r = Math.hypot(circle[0][0] - 0.5, circle[0][1] - 0.5);
+    expect(2 * SHAPE_TOLERANCE).toBeLessThan(r);
+    const points = sampleStroke(circle);
+    // A straight swipe from the top through the middle and out of the bottom does not finish the circle.
+    expect(advanceTrace(points, 0, points[0], [0.5, 0.92], SHAPE_TOLERANCE)).toBeLessThan(points.length / 4);
+  });
+
+  it('accepts each shape at the wide trail, and the bot route completes it', () => {
+    for (const glyph of SHAPE_GLYPHS) {
+      const points = sampleStroke(SHAPES[glyph as keyof typeof SHAPES][0]);
+      const route = traceWaypoints(points);
+      let at = 0;
+      let from = route[0];
+      for (const p of route.slice(1)) {
+        at = advanceTrace(points, at, from, p, SHAPE_TOLERANCE);
+        from = p;
+      }
+      expect(at, glyph).toBe(points.length - 1);
+    }
+  });
+
+  it('turns each shape into a picture: a tree, a log, then a ball or a sun, both across seeds', () => {
+    const circles = new Set<string>();
+    for (let seed = 0; seed < 40; seed++) {
+      const [down, across, round] = pick(seed);
+      expect(down).toBe('tree');
+      expect(across).toBe('log');
+      expect(SHAPE_PICTURES.o).toContain(round);
+      circles.add(round);
+      expect(pick(seed)).toEqual(pick(seed));
+    }
+    expect([...circles].sort()).toEqual(['ball', 'sun']);
   });
 });
