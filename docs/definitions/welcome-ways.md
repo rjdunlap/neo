@@ -1,6 +1,6 @@
-# Welcome Ways 1–7
+# Welcome Ways 1–9
 
-Defined 2026-10-24 from the [engineering-design study](../deep-dives/subjects/engineering-design.md#a-first-games-ladder-welcome-ways) and its [recommendations](../deep-dives/subjects/RECOMMENDATIONS.md#engineering-design-recommendations), under the [2026-10-23 decisions](../archive/DECISIONS-2026-10-23.md#decisions). **Levels 1–4 built in [PR #951](https://github.com/rjdunlap/neo/pull/951).** **Levels 5–7 [defined](#levels-57-definition) 2026-11-06 ([PR #1315](https://github.com/rjdunlap/neo/pull/1315)) and built ([PR #1318](https://github.com/rjdunlap/neo/pull/1318); see the build record).** This remains the scope/rules contract; browser proof is in [VERIFICATION](../archive/VERIFICATION-2026-10-24.md#2026-10-24--welcome-ways-levels-14). Device fit and learning outcomes remain unobserved. [PR #944](https://github.com/rjdunlap/neo/pull/944).
+Defined 2026-10-24 from the [engineering-design study](../deep-dives/subjects/engineering-design.md#a-first-games-ladder-welcome-ways) and its [recommendations](../deep-dives/subjects/RECOMMENDATIONS.md#engineering-design-recommendations), under the [2026-10-23 decisions](../archive/DECISIONS-2026-10-23.md#decisions). **Levels 1–4 built in [PR #951](https://github.com/rjdunlap/neo/pull/951).** **Levels 5–7 [defined](#levels-57-definition) 2026-11-06 ([PR #1315](https://github.com/rjdunlap/neo/pull/1315)) and built ([PR #1318](https://github.com/rjdunlap/neo/pull/1318); see the build record).** **Levels 8–9, Plaza Cases, [defined](#levels-89-plaza-cases-definition) 2026-11-29; not built.** This remains the scope/rules contract; browser proof is in [VERIFICATION](../archive/VERIFICATION-2026-10-24.md#2026-10-24--welcome-ways-levels-14). Device fit and learning outcomes remain unobserved. [PR #944](https://github.com/rjdunlap/neo/pull/944).
 
 Fun action: put big wooden parts into an entrance, tap Try and watch friends hop or roll into the house. Learning purpose: test a design against the stated needs of everyone who will use it, notice the first blocking part and revise it. The parade, door chimes and friends waving from the window supply the payoff. No timer or minimum-parts score.
 
@@ -12,7 +12,7 @@ Worker `01a170c0-46c1-7561-ac1d-b39bb265291b`, branch `codex/welcome-ways-1-4`, 
 
 ## Scope, bands and overlap
 
-New touch game `welcome-ways`, subject `tinker-lab` (the existing reasoning/engineering subject); proposed ranges: toddler 1–2, preschool 1–3, prek 2–4, school 3–4, defaults at each range's minimum. No lap or grownup registration in this build. School 5–7 and Plaza Cases 8–9 remain later definitions. The existing shell owns difficulty, stickers, guide, how-to, celebration and saving. No new profile field, construction collection, visitor unlock or home visit is implemented; a successful entrance lives only for its round. Use `ctx.companion()` for the guide.
+New touch game `welcome-ways`, subject `tinker-lab` (the existing reasoning/engineering subject); proposed ranges: toddler 1–2, preschool 1–3, prek 2–4, school 3–4, defaults at each range's minimum. No lap or grownup registration in this build. School 5–7 and Plaza Cases 8–9 were defined later (below), and Plaza Cases add the `grownup` registration. The existing shell owns difficulty, stickers, guide, how-to, celebration and saving. No new profile field, construction collection, visitor unlock or home visit is implemented; a successful entrance lives only for its round. Use `ctx.companion()` for the guide.
 
 Habitat Helpers matches pieces to needs. Here a placed part changes the traversable path and the **same entrance** must carry every visitor, in order. Level 3's step admits Bunny but stops Roly; level 4's ramps admit Roly but a narrow door stops Bear. Tests must preserve these examples. Gadget Bench remains one neighbor's portable gadget and its Give action; Welcome Ways has no Give or scored submission. Chain Reaction owns moving marbles and mechanisms; this game uses authored fictional traversal rules, not physics. Real access needs, building codes, human characters with disabilities and the proposed Who can use it? card remain outside scope.
 
@@ -248,3 +248,126 @@ The 1–4 code finds the door by `socket === p.rises` (in `evaluate`, `compatibl
 New-interaction tier (new boards and part kinds on the existing drag/tap interaction), one build session in three substeps: (1) widened logic and rule tests; (2) the level 5 corner board; (3) the level 6–7 side strips with Teeter, Duck, voice, how-to and demo. If the session cannot finish, split after (2): level 5 lands alone and 6–7 follow. Checks: typecheck and the rule tests; layout tests for both new boards at the four standard views; one scripted play of the `welcomeways` case filtered to levels 5 and 7 (a stopped Bear at the small landing, a stopped Teeter, one hint, the supported finish); `fingerdemo` at 5, 6 and 7; one portrait screenshot of level 6 and a landscape look at 5 and 6. `npm run build`, since voice and how-to content change. Levels 1–4 evidence is reused if their tests pass unchanged.
 
 Not established by any of this: whether a six-year-old reads the rail/perch conflict from the pictures, iPad speech for "Teeter" and "perch", and drag comfort on the wider strips. Definition proof: Markdown links and `git diff --check` only.
+
+## Levels 8–9, Plaza Cases (definition)
+
+Defined 2026-11-29 from the engineering-design study's [ladder](../deep-dives/subjects/engineering-design.md#proposed-levels-and-bands), build slice 5, under the [2026-10-23 decisions](../archive/DECISIONS-2026-10-23.md#decisions) (fictional creature bodies only; Plaza Cases register as `grownup` cases). Docs only; nothing here is built. The levels 1–7 rules above stay the contract for 1–7 and must not change.
+
+Fun action, unchanged: fill the entrance, tap Try, watch the parade, now to two doors. New learning: a **material budget** is a constraint like the space was at level 5, so a design that works for everyone can still be too costly; the cheaper part goes wherever nobody needs the dearer one; and several designs that meet every need can be compared by what they cost.
+
+### Departures from the study
+
+- **Two doors, not three.** The study's level 8 has a house, a slide and a dock. A third branch with 100-unit sockets does not fit the 768-wide upright area beside a tray, so the plaza has a **house** and a **bandstand**. Both are fixed, pictured doors, never chosen.
+- **The shared landing is fixed, not chosen.** Every route climbs a shared two-rise **trunk** to one **plaza landing** (the hub), then one branch rise to its door. Parallel direct routes would double the sockets on a phone. So the study's rule test (6), "a design that ignores the shared landing is over budget", becomes: **the naive design (ramps everywhere, a big landing, a part in every side) is over budget**, and only spending the dearer parts where a friend needs them fits. The plank pile carries the lesson the shared landing was meant to carry.
+- **No steep ramp, still.** Every rise socket remains a two-cell slot, as in 5–7.
+- **Level 9 is three authored cases**, not a generated plaza. Each case is frozen, with its guest list, doors, plank pile and the fewest planks a design can use. Tests check every case by enumeration.
+- **The fewer-planks check is spoken, not a second task.** After the parade, one line says whether the case could use fewer planks. There is no score, star, par or retry prompt.
+
+### The model, levels 8–9
+
+**Board.** Socket order: trunk rise 1, trunk rise 2, the plaza landing (`turn`), the house branch rise, the bandstand branch rise, the house door, the bandstand door, then (level 9 only) the near and far sides. The sides **flank the trunk only**: Teeter's rule reads only the two trunk rises, and the plaza landing ends the run, so a branch ramp never needs a rail. The doors are fixed per round and not editable, as at 5–7. The plan gains `to`, a door for each visitor (Duck's is cosmetic: Duck flies), and `budget`, the plank pile.
+
+**Routes.** A walking visitor uses the trunk, the landing and its own door's branch, in that order. It stops at the first socket on that route that blocks it, with the 1–7 reasons: `gap`, `needsRamp` (Roly), `needsBig` (Bear at a small landing), `needsWide` (Bear at a narrow door). Teeter's `needsRail` applies when both trunk rises are `gentle` and neither side holds a rail. Its stop socket is the first empty side, else the near side, as at 6–7. Duck is as at 6–7: it passes if either side holds a perch, and its `needsPerch` stop is the first empty side, else the far side. Bunny passes any filled route.
+
+**Planks.** Every part costs planks, which is the wood it needs: a gentle ramp **3** (a long sloped board on supports), a step block **2**, a small landing **1**, a big landing **2**, a rail **1**, a perch **1**. Doors are free. The cost is the sum of the placed parts. The step is the cheaper climb wherever nobody rolls. That trade is the level's whole lesson, so these numbers are the contract.
+
+**The plank pile.** The pile is pictured: a stack of plank shapes beside the board, one per plank of the budget, never only a number. Placing a part moves its planks onto it; removing it puts them back. If the design needs more than the pile, the missing planks show as dashed outlines on top of the empty pile. Parts stay unlimited socket choices, and **placing past the budget is never refused**: exploration stays free.
+
+**Try.** The planks are counted first. A design over budget stops before anyone walks, with reason `overBudget` at the pile (socket index −1, which the layout pulses). The repeat key is `{ visitor: null, socket: −1 }`, so `Stop.visitor` widens to `Visitor | null`. Otherwise the parade runs as at 1–7, one visitor at a time in plan order, each to its own door. A design is **accepted** when every visitor arrives and the cost is within the pile.
+
+### Levels and cases
+
+`ctx.rng` varies house colours, tray order and decorations. At level 9 it also picks the case. The 1–7 rule stands: visitors, doors and the pile are fixed per plan or case.
+
+| Level / case | Doors (house, bandstand) | Visitors → door, in order | Tray | Pile | Enumeration (designs / everyone in / accepted) | Fewest planks: the authored witnesses |
+| --- | --- | --- | --- | --- | --- | --- |
+| 8, *Two doors, one pile* | wide, narrow | Roly → house, Bear → house, Bunny → bandstand | gentle, step, small, big | 13 | 243 / 2 / 1 | 13: trunk `gentle gentle`, `big` landing, house `gentle`, bandstand `step` (the only accepted design) |
+| 9a, *Picnic* | narrow, narrow | Roly → house, Teeter → house, Bunny → bandstand | gentle, step, small, big, rail | 14 | 972 / 12 / 7 | 13: `gentle gentle`, `small`, house `gentle`, bandstand `step`, a rail on either side (2 designs) |
+| 9b, *Bear's birthday* | wide, narrow | Bear → house, Roly → bandstand, Duck | gentle, step, small, big, perch | 15 | 972 / 6 / 5 | 14: `gentle gentle`, `big`, house `step`, bandstand `gentle`, a perch on either side (2 designs) |
+| 9c, *Rainy day* | narrow, wide | Teeter → house, Duck, Bunny → bandstand, Bear → bandstand | gentle, step, small, big, rail, perch | 12 | 2,187 / 68 / 13 | 11: steps on all four rises, `big`, a perch on either side (2 designs) |
+
+The counts come from a brute-force enumeration over each tray's parts (an empty socket is a choice). Level 8 has one answer: Bunny's branch is the place to save a plank, since ramps everywhere cost 14. In *Picnic*, Teeter's rail is needed because Roly forces trunk ramps, and the big landing is an affordable extra nobody needs. In *Bear's birthday*, Bear's house branch is where the step saves wood, because Roly goes to the bandstand. In *Rainy day*, Roly is not coming, so steps carry everyone and Teeter needs no rail. The ramps-and-rail way for Teeter (14 with the big landing and a perch) is over the pile, and the small landing stops Bear. Every tray part is in some accepted design or is a named distractor: small stops Bear at 8, 9b and 9c; the rail is 9c's over-budget trap.
+
+Bands: `school` becomes `{ min: 3, max: 8 }`, and a new `grownup` range is `{ min: 6, max: 9 }` (defaults at the minimum, so a grown-up starts at the rail-and-perch conflict and steps up to the cases; 3–5 stay available by pin). No other band, saved level or pin changes.
+
+### Accounting, help and finishing
+
+These are unchanged from 1–7. `misses` is always 0. An `overBudget` Try is an observation, like any stop. Two identical stops since the last edit trigger one suggestion, and two over-budget Tries in a row count. Show me gives the same suggestion. Each distinct `{socket, part}` counts one hint per round. The round finishes once, after a fully successful parade.
+
+**Hint selection** stays the 5–7 rule: take the nearest accepted design by differing sockets, accepted meaning within the pile. Ties are broken by the stop-need preference from the 5–7 build, then by enumeration order. Suggest the stop socket if it differs, else the first differing socket. An `overBudget` stop has no board socket, so it takes the first differing socket. A suggestion can now be **take this part out** (the nearest design leaves that socket empty). The socket glows with an empty outline and the line is `ww.hintTakeOut`. Every suggestion stays legal and within the pile once applied, and it moves one socket closer to an accepted design.
+
+**After success (level 9 only).** After the parade and before `ctx.finish`, the guide speaks once: `ww.fewest` if the cost equals the case's fewest, else `ww.fewer`. Nothing waits on it, nothing is recorded, and the sticker and celebration are the usual ones.
+
+### Speech (`voice.ts`)
+
+Proposed lines: instructions through `ctx.instruct`, the rest through `ctx.say`. Numbers are never spoken (the pile shows them), so every line can be a generated clip.
+
+| ID | Text |
+| --- | --- |
+| `ww.eight` | Two doors and one pile of planks. Make a way for every friend to their door. |
+| `ww.nine` | Here is today's guest list. Make a way for every guest with the planks in the pile. |
+| `ww.planks` | Every part uses planks. A ramp uses three, a step uses two. |
+| `ww.over` | This way needs more planks than the pile has. Which part could use fewer? |
+| `ww.hintCheaper` | Put a step here. Nobody here needs a ramp, and a step uses fewer planks. |
+| `ww.hintTakeOut` | Nobody needs this part. Take it out to save planks. |
+| `ww.fewest` | Everyone is in, and no way uses fewer planks. |
+| `ww.fewer` | Everyone is in. There is a way with fewer planks, too. |
+| `ww.house`, `ww.bandstand` | To the house. / To the bandstand. (said on a visitor card's tap after its body fact) |
+| `ww.partPile` | The plank pile. |
+
+`ww.rail`, `ww.perch`, `ww.big`, `ww.ramp`, `ww.gap`, `ww.done` and the visitor body facts are reused. `showSuggestion` picks `ww.hintCheaper` for a step replacing a ramp after an over-budget stop, `ww.hintTakeOut` for a removal, and the 5–7 lines otherwise.
+
+### Input, layout and presentation
+
+The input is unchanged: drag, or tap a part and then a socket. Remove, Undo, Try, Show me and visitor replay work as before. Each visitor card carries a small picture of its door (house or bandstand), and the friends walk to their own door in the parade. Each tray part shows its cost as plank marks. The pile is scenery, not a target, and is never a drop target or a hit area. Every target stays at least **100** units, as in 1–7, although the `grownup` band would allow 64. There is no board scaling.
+
+Proposed geometry, **not verified fit**:
+
+- **Landscape (1024-wide safe area):** the trunk climbs left to right on the lower row (rises at x≈380 and x≈540, y≈560) to the plaza landing (x≈700, y≈470). The house branch continues right and up to the house (x≈860). The bandstand branch turns back left on the upper row (x≈540, y≈360) to the bandstand (x≈330, y≈300). The side strips sit above and below the trunk (y≈460 and y≈660). The pile is a column left of the trunk (x≈150), clear of the guide corner. The tray is a right-hand column of 120-unit choices, two columns when there are six.
+- **Upright (768-wide area):** the same board shifted to fit, with visitor cards in one row (four at 120 on a 140 gap is 540 wide), and the tray in **two rows of three** above the buttons when it has five or six parts. The pile sits between the cards and the bandstand.
+
+If this does not pass the harness's four standard views and the upright views with safe insets and pet clearance, reflow first (stack the tray, move the pile, shorten the bandstand branch's art). Never shrink targets. Code-drawn art comes from `palette.ts`: the bandstand is a round roof on posts with a wide or narrow gate, and the planks are warm wood bars. Silhouettes and motion carry every rule without colour or sound.
+
+### Rule tests (`logic.test.ts`)
+
+1. **1–7 unchanged:** the existing enumeration counts, accepted sets, walker and hint tests pass untouched.
+2. **Enumeration:** each row of the table above, with exactly those design, everyone-in and accepted counts, and exactly the listed fewest-plank witnesses. The naive design is over the pile at 8 and in every case. Every tray part is in an accepted design or is the named distractor.
+3. **Walker and budget:** an over-budget design stops at −1 with `overBudget` before any visitor walks, even when it would welcome everyone. A visitor stops only on its own route, so a gap in the bandstand branch never stops a house visitor. Teeter's rail rule reads only the trunk, and a ramp after the landing never needs a rail. Bear stops at a small landing, and at a narrow door only at his own door.
+4. **Hints:** for every non-accepted design at 8 and in each case, the suggestion is legal, and lowers the distance to the nearest accepted design by one. When the stop is a board socket, the suggestion is at the stop socket. Repeated suggestions reach success from every design. A removal suggestion appears for at least one design (an unneeded perch over the pile in *Bear's birthday*, for example).
+5. **Accounting:** misses stay 0. Two over-budget Tries in a row give one suggestion and one hint. The level 9 closing line is `ww.fewest` exactly when the cost equals the case's fewest.
+6. **Bot:** `autotouch()` reaches success at 8 and in each case from the empty start, with any tray order.
+
+### Code the builder must widen
+
+- **Board and plan:** a two-door board with destination routes, so `Plan` gains `to` and `budget`, and the cases go in a small `CASES` table in `logic.ts`. Sockets of a second `door` kind, two branch rises, and a turn after the second rise, so `parts()` and `withPart()` can no longer assume that the turn follows the first rise.
+- **Logic:** a plank cost function, the `overBudget` stop, `Stop.visitor` widened to `Visitor | null`, and removal suggestions in `repair()`.
+- **Screen and speech:** the pile drawing, the bandstand, visitor door badges, the two-row tray, and the speech choice above.
+- **Ladder:** `planFor` clamps to 9. `describeLevel` gains 8 *Two doors, one pile: spend ramps where a friend needs them* and 9 *Plaza Cases: a guest list and a plank pile*.
+
+### Registration (capacity checked 2026-11-29)
+
+Welcome Ways is already in Tinker Lab's list, and a land shows a game to everyone at or above its lowest band (`toddler`). So grown-ups already see it, and adding `grownup` adds no land spot, page or signpost. The land layout test needs no new capacity. What registration does change, and the build must cover:
+
+- **Bands and launches:** `bands` gains `grownup`, and a grown-up launch's `playBand` moves from `school` (3–7 today) to `grownup` (6–9, above).
+- **Thumb sizes:** `src/games/grownup-thumbs.test.ts` measures every `upright` game with a `grownup` band, so Welcome Ways enters it at every level 6–9 view. It records the 100-unit minimum.
+- **Today's Six:** the game joins the grown-up daily pool (`src/content/daily.test.ts`), which favours `grownup`-registered games.
+- **Registry test:** `src/games/registry.test.ts` gains a `school`+`grownup` check like its neighbours: bands, the `grownup` range and descriptions at 6–9.
+- **How-to card:** level-scoped steps for 8 ("Every part uses planks from the pile. Roly needs ramps to the house, Bear a big landing and the wide door; Bunny can hop a step to the bandstand. Tap Try.") and 9 ("Read the guest list in the pictures: who goes to which door, and what each friend needs. Build within the pile, tap Try, then compare: could it use fewer planks?").
+- **Off-screen card:** wording stays as it is, and the `athome` entry is unchanged.
+- **Browser case:** add `WELCOME_ONLY=plaza` (levels 8 and 9) to the `welcomeways` case, `FINGER_LEVELS=8,9`, and its README row.
+
+### Levels 8–9 check tier
+
+New-interaction tier. The budget pile, destination routes and the two-door board are new, on the existing drag and tap interaction. One build session in three substeps: (1) the widened logic, cases and rule tests; (2) the level 8 two-door board with the pile; (3) the level 9 sides, cases, voice, how-to, demo and the `grownup` registration. If the session cannot finish, split after (2): level 8 lands alone (school 3–8), and 9 with the registration follows.
+
+Checks:
+
+- Typecheck and the rule tests.
+- Layout and upright tests for the plaza board at the four standard views and the upright views, and the grown-up thumb test.
+- One scripted play of `welcomeways` filtered to `plaza`: an over-budget stop, a stopped Bear at the small landing, one hint, and the supported finish.
+- `fingerdemo` at 8 and 9, one portrait screenshot of 9c, and a landscape look at 8.
+- `npm run build`, since voice and how-to content change.
+
+Evidence for levels 1–7 is reused if their tests pass unchanged.
+
+Not established by any of this: whether a seven- or eight-year-old counts the pictured pile, whether grown-ups find the cases worth comparing, and iPad or phone speech for "bandstand". Definition proof: the brute-force enumeration behind the table (re-derived by the build's tests), Markdown links and `git diff --check`.
