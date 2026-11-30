@@ -8,7 +8,7 @@ Level 3 teaches that some clues decide and some do not, and there the thermomete
 
 What changes from level 3, in short:
 
-| | Level 3 (two flaps) | Level 4 (three flaps) |
+| By role, not by island | Level 3 (two flaps) | Level 4 (three flaps) |
 | --- | --- | --- |
 | Worlds | 24: the upwind sky is sun or cloud | 12: rain upwind |
 | Thermometer first can be completed | 0 of 24 | **12 of 12** |
@@ -136,7 +136,7 @@ Slotted lines play with device speech, as level 3's build notes describe; the tw
 
 ## Rule tests (`logic.test.ts`)
 
-1. **Triple table:** over the 36 worlds, `decidingSets(w, 3)` is non-empty for all; `LEVEL4_WORLDS` is the 12 rain-upwind worlds, exactly those with no deciding pair; 8 have only the route triple and 4 (both rain) also west + east + temp; the thermometer is in every deciding triple and wind + west + east decides none.
+1. **Triple table:** over the 36 worlds, `decidingSets(w, 3)` is non-empty for all; `LEVEL4_WORLDS` is the 12 rain-upwind worlds, exactly those with no deciding pair; 8 have only the route triple and 4 (both rain) also west + east + temp; and over `LEVEL4_WORLDS`, the thermometer is in every deciding triple and wind + west + east decides none (in the other 24 worlds both can differ).
 2. **The sure route:** in every level 4 world, wind + upwind postcard + thermometer decides. First-pick and pair counts match the table above (wind + downwind postcard: 0 of 12).
 3. **The authored table**, row for row, and the both-rain example's triples.
 4. **`check3` at three:** with a deciding three, the one weather left is `right` and every other is `ruled-out` with `ruledOutBy` naming an open clue; with one or two open, a possible weather is `not-yet`. `pairOutcome` is the dead end exactly when three open flaps leave more than one weather.
@@ -148,7 +148,7 @@ Slotted lines play with device speech, as level 3's build notes describe; the tw
 ## Ghost finger and how-to card
 
 - **`autotouch()`** already opens the wind, the upwind postcard and the thermometer whenever rain is upwind, then picks the one weather left and Checks, so it plays level 4 unchanged; `fingerdemo` at level 4 proves the finish.
-- **How-to card** (`howto.ts`), level-scoped entries for level 4, inside the card's 840-character limit:
+- **How-to card** (`howto.ts`), level-scoped entries for level 4, which must fit the card's 840-character limit (the how-to test checks it; shorten as level 3's build did if needed):
   - step `{ from: 4, to: 4 }`: "Three flaps come: open one, look, then choose the next. Three that can't decide close again. Pick the weather and press Check."
   - note `{ from: 4, to: 4 }`: "Rain is coming every time, so the thermometer matters: open a postcard only after the wind. Three clues that can't decide, or a ruled-out weather, is a miss; two misses or Show a hint light the flaps to open (one hint). Moving up means she chose clues with the valley's pretend rule, not that she can forecast real weather."
   - The goal line is unchanged.
