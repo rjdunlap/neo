@@ -33,6 +33,14 @@ export const GEAR_CORNER = { w: 300, h: 150 };
 export const HOME_NAME_W = { who: 2 * BACK.x - 8, pair: 150, alone: 216 } as const;
 /** The tune plaque's height (`PLAQUE` in `src/ui/creation-art.ts`, which this Pixi-free module does not import). */
 const PLAQUE_H = 130;
+/** The picture board's height (`BOARD` in `src/ui/creation-art.ts`), mirrored the same way. */
+const BOARD_H = 200;
+/**
+ * Each kept creation's two buttons in creature play: bring back the earlier one (which swaps back if asked again) and
+ * take this one down (still restorable). 100-unit buttons side by side, centred `apart` either side of their spot, which
+ * sits over the board or plaque with `gap` units to spare.
+ */
+export const CREATION_BUTTON = { r: 50, apart: 56, gap: 12 } as const;
 
 export interface Floor {
   x0: number;
@@ -129,6 +137,9 @@ export interface PlayLayout {
   /** The kept picture's board and the tune plaque (`src/ui/creation-art.ts`), on the wall above the grass. */
   board: Spot;
   plaque: Spot;
+  /** Where the picture's and the tune's bring-back and take-down pair centre: over the board and over the plaque. */
+  pictureButtons: Spot;
+  tuneButtons: Spot;
   basket: Spot;
   /** The books on their shelf, to the library (RW08 slice 2): under Back and Home, on the wall. */
   books: Spot;
@@ -183,6 +194,8 @@ export function playLayout(v: { w: number; h: number }): PlayLayout {
     ball: { x: Math.round(v.w * 0.62), y: v.h - 100 },
     board,
     plaque,
+    pictureButtons: { x: board.x, y: board.y - BOARD_H / 2 - CREATION_BUTTON.gap - CREATION_BUTTON.r },
+    tuneButtons: { x: plaque.x, y: board.y - BOARD_H / 2 - CREATION_BUTTON.gap - CREATION_BUTTON.r },
     basket,
     books,
     bed,
