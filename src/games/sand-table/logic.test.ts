@@ -39,6 +39,16 @@ import {
   layMat,
   matCols,
   mirrorMat,
+  DUNE_SUCCESSES,
+  duneCheck,
+  duneHint,
+  duneMarks,
+  nearestSuccess,
+  pieceCols,
+  planKey,
+  runDune,
+  spotQuarter,
+  toggleSpot,
   type FairPad,
   type Rect,
   type SandAction,
@@ -259,7 +269,7 @@ describe('Sand Table: help and the ghost finger', () => {
         for (; taken < 30; taken++) {
           const step = botStep(s, taken);
           if ('flag' in step) break;
-          if ('breeze' in step || 'answer' in step || 'mat' in step || 'fair' in step)
+          if ('breeze' in step || 'answer' in step || 'mat' in step || 'fair' in step || 'spot' in step)
             throw new Error('breeze step below level 4');
           apply(s, step);
           invariants(s);
@@ -772,6 +782,227 @@ describe('Sand Table level 5: same breeze, one change', () => {
         } else throw new Error('unexpected step');
       }
       expect(steps).toEqual(['breeze', 'top', 'breeze', 'mat']);
+    }
+  });
+});
+
+describe('Sand Table level 6: keep a path, build a dune', () => {
+  const setup = (wind: Wind) => {
+    for (const seed of SEEDS) {
+      const s = startState(6, new Rng(seed));
+      if (s.wind === wind) return s;
+    }
+    throw new Error(`no seed for ${wind}`);
+  };
+  const A = 0;
+  const B = 1;
+  const C = 2;
+  const D = 3;
+  // The definition's eleven plans, breeze from the left.
+  const PLANS6: { plan: number[]; after: number[]; outcome: string }[] = [
+    { plan: [], after: [1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2], outcome: 'both' },
+    { plan: [A], after: [1, 2, 3, 2, 2, 2, 2, 2, 1, 1, 1, 2], outcome: 'both' },
+    { plan: [B], after: [1, 1, 1, 2, 3, 3, 3, 2, 1, 1, 1, 2], outcome: 'path' },
+    { plan: [C], after: [1, 1, 1, 2, 2, 3, 3, 2, 2, 1, 1, 2], outcome: 'path' },
+    { plan: [D], after: [1, 1, 1, 2, 2, 2, 2, 2, 3, 2, 2, 1], outcome: 'both' },
+    { plan: [A, B], after: [1, 2, 3, 2, 3, 2, 2, 1, 1, 1, 1, 2], outcome: 'both' },
+    { plan: [A, C], after: [1, 2, 3, 2, 2, 2, 2, 2, 1, 1, 1, 2], outcome: 'both' },
+    { plan: [A, D], after: [1, 2, 3, 2, 2, 2, 2, 2, 1, 2, 1, 1], outcome: 'dune' },
+    { plan: [B, C], after: [1, 1, 1, 2, 3, 3, 3, 2, 1, 1, 1, 2], outcome: 'path' },
+    { plan: [B, D], after: [1, 1, 1, 2, 3, 3, 3, 2, 1, 2, 1, 1], outcome: 'met' },
+    { plan: [C, D], after: [1, 1, 1, 2, 2, 3, 3, 2, 2, 2, 1, 1], outcome: 'met' },
+  ];
+
+  it('plays the one hill from either wall, with the spots, path and flag mirrored', () => {
+    const l = setup('left');
+    const r = setup('right');
+    expect(l.h).toEqual([1, 2, 3, 4, 3, 2, 1, 1, 1, 1, 1, 1]);
+    expect(r.h).toEqual([...l.h].reverse());
+    expect(duneMarks(l.plan.dune!, 'left')).toEqual({ path: [10, 11], flag: 6 });
+    expect(duneMarks(r.plan.dune!, 'right')).toEqual({ path: [0, 1], flag: 5 });
+    expect(l.plan.dune!.spots.map((p) => pieceCols(p, 'right'))).toEqual([[9, 10], [6, 7], [5], [2]]);
+    // each spot sits in its own quarter, none on the path
+    for (const wind of ['left', 'right'] as const)
+      l.plan.dune!.spots.forEach((p, k) => {
+        const q = spotQuarter(wind, k);
+        for (const c of pieceCols(p, wind)) {
+          expect(Math.floor(c / 3), `${wind} spot ${k}`).toBe(q);
+          expect(duneMarks(l.plan.dune!, wind).path).not.toContain(c);
+        }
+      });
+  });
+
+  it('the plain test buries the path and gives the flag one grain', () => {
+    const s = setup('left');
+    const t = runDune(s, []);
+    const hopsOf = t.events.filter((e) => e.kind === 'hop').map((e) => `${e.from}→${e.to}`);
+    expect(hopsOf).toEqual(['3→5', '2→6', '1→6', '7→11', '5→7', '4→8', '3→9', '2→10']);
+    expect(t.after).toEqual(PLANS6[0].after);
+    expect(t.pathKept).toBe(false);
+    expect(t.gained).toBe(1);
+  });
+
+  it('reproduces all eleven plans from the left, and their mirrors from the right', () => {
+    for (const wind of ['left', 'right'] as const)
+      for (const p of PLANS6) {
+        const s = setup(wind);
+        const t = runDune(s, p.plan);
+        const want = wind === 'left' ? p.after : [...p.after].reverse();
+        expect(t.after, `${wind} ${planKey(p.plan)}`).toEqual(want);
+        expect(t.outcome, `${wind} ${planKey(p.plan)}`).toBe(p.outcome);
+        invariants(s);
+        expect(s.pail).toBe(0);
+      }
+  });
+
+  it('exactly B + D and C + D succeed; no single piece does; every failing pair has a one-change repair', () => {
+    const s = setup('left');
+    const met: string[] = [];
+    for (let a = 0; a < 4; a++) {
+      expect(runDune(s, [a]).outcome).not.toBe('met');
+      for (let b = a + 1; b < 4; b++) {
+        if (runDune(s, [a, b]).outcome === 'met') met.push(planKey([a, b]));
+        else {
+          const fix = nearestSuccess([a, b])!;
+          expect(fix, planKey([a, b])).not.toBeNull();
+          const swapped = [a, b].filter((k) => k !== fix.out).concat(fix.in);
+          expect(runDune(s, swapped).outcome).toBe('met');
+        }
+      }
+    }
+    expect(met.sort()).toEqual(DUNE_SUCCESSES.map((p) => planKey(p)).sort());
+  });
+
+  it('the nearest success keeps one of her pieces, C + D first on a tie', () => {
+    expect(nearestSuccess([A, B])).toEqual({ success: [B, D], out: A, in: D });
+    expect(nearestSuccess([A, C])).toEqual({ success: [C, D], out: A, in: D });
+    expect(nearestSuccess([A, D])).toEqual({ success: [C, D], out: A, in: C });
+    expect(nearestSuccess([B, C])).toEqual({ success: [C, D], out: B, in: D });
+    expect(nearestSuccess([C, D])).toBeNull();
+    expect(nearestSuccess([C])).toBeNull();
+  });
+
+  it('a fence catches hops that would cross it, and every hop stays strictly downwind', () => {
+    const rng = new Rng(7);
+    for (let n = 0; n < 2000; n++) {
+      const s = startState(4, rng);
+      for (let k = 0; k < 40; k++) apply(s, random(s, rng));
+      for (const wind of ['left', 'right'] as const)
+        for (let f = 1; f < COLS - 1; f++) {
+          const c = structuredClone({ h: s.h, bucket: s.bucket, pail: s.pail });
+          const t = { ...s, h: [...c.h] } as SandState;
+          const free = blow({ ...s, h: [...c.h] } as SandState, wind, []);
+          const fenced = blow(t, wind, [], [f]);
+          const hopsF = fenced.events.filter((e) => e.kind === 'hop');
+          const hopsP = free.events.filter((e) => e.kind === 'hop');
+          expect(hopsF.length).toBe(hopsP.length);
+          for (const e of hopsF) {
+            if (e.kind !== 'hop') continue;
+            const down = wind === 'left' ? e.to > e.from : e.to < e.from;
+            expect(down).toBe(true);
+            const pastF = wind === 'left' ? e.from < f && e.to > f : e.from > f && e.to < f;
+            expect(pastF, `fence ${f} ${wind}`).toBe(false);
+          }
+          expect(t.bucket + sum(t.h) + t.pail).toBe(GRAINS);
+        }
+    }
+  });
+
+  it('placing: two pieces at most, a tap takes one off, and nothing is a miss', () => {
+    const s = setup('left');
+    expect(toggleSpot(s, C)).toBe('placed');
+    expect(toggleSpot(s, A)).toBe('placed');
+    expect(s.dune!.placed).toEqual([A, C]);
+    expect(toggleSpot(s, D)).toBe('full');
+    expect(toggleSpot(s, A)).toBe('removed');
+    expect(toggleSpot(s, D)).toBe('placed');
+    expect(s.quiz).toMatchObject({ misses: 0, hints: 0 });
+  });
+
+  it('accounting: free experiments and replays; a distinct failed pair is one miss; two give the glow', () => {
+    const s = setup('left');
+    // the plain test and a one-piece test are free
+    expect(duneCheck(s).miss).toBe(false);
+    toggleSpot(s, A);
+    expect(duneCheck(s).miss).toBe(false);
+    toggleSpot(s, C);
+    const first = duneCheck(s);
+    expect(first).toMatchObject({ miss: true, replay: false, glow: false });
+    // the same plan again (placed in another order) is a free replay
+    toggleSpot(s, A);
+    toggleSpot(s, A);
+    expect(duneCheck(s)).toMatchObject({ miss: false, replay: true });
+    expect(s.quiz.misses).toBe(1);
+    toggleSpot(s, A);
+    toggleSpot(s, B);
+    const second = duneCheck(s);
+    expect(second).toMatchObject({ miss: true, glow: true });
+    expect(s.quiz).toMatchObject({ misses: 2, hints: 1 });
+    expect(nearestSuccess(s.dune!.lastFailed!)).toMatchObject({ out: B, in: D });
+    toggleSpot(s, B);
+    toggleSpot(s, D);
+    const done = duneCheck(s);
+    expect(done.result.outcome).toBe('met');
+    expect(done.miss).toBe(false);
+    expect(s.quiz).toMatchObject({ misses: 2, hints: 1 });
+  });
+
+  it('hints: Test breeze free first, then the dotted path (one), then the swap (one, once); at most two', () => {
+    const s = setup('left');
+    expect(duneHint(s)).toBe('test');
+    expect(s.quiz.hints).toBe(0);
+    toggleSpot(s, A);
+    toggleSpot(s, C);
+    const t = duneCheck(s);
+    expect(t.result.broke).toBeGreaterThanOrEqual(0);
+    const e = t.result.events[t.result.broke];
+    expect(e.kind === 'hop' || e.kind === 'slide').toBe(true);
+    if (e.kind === 'hop' || e.kind === 'slide') expect([10, 11]).toContain(e.to);
+    expect(duneHint(s)).toBe('path');
+    expect(duneHint(s)).toBe('swap');
+    expect(duneHint(s)).toBe('swap');
+    expect(s.quiz).toMatchObject({ misses: 1, hints: 2 });
+  });
+
+  it('Start again lifts the pieces and restores the hill; counted misses and tested plans stay', () => {
+    const s = setup('right');
+    toggleSpot(s, A);
+    toggleSpot(s, C);
+    duneCheck(s);
+    restart(s);
+    expect(s.h).toEqual(s.start);
+    expect(s.dune!.placed).toEqual([]);
+    expect(s.quiz.misses).toBe(1);
+    toggleSpot(s, C);
+    toggleSpot(s, A);
+    expect(duneCheck(s).replay).toBe(true);
+  });
+
+  it('the ghost finger places C and D and tests, from any start', () => {
+    for (const wind of ['left', 'right'] as const) {
+      const s = setup(wind);
+      toggleSpot(s, A);
+      toggleSpot(s, B);
+      const steps: string[] = [];
+      for (let k = 0; k < 8; k++) {
+        const step = botStep(s, k);
+        if ('breeze' in step) break;
+        if (!('spot' in step)) throw new Error('unexpected step');
+        steps.push(String(step.spot));
+        toggleSpot(s, step.spot);
+      }
+      expect(s.dune!.placed).toEqual([C, D]);
+      expect(duneCheck(s).result.outcome).toBe('met');
+      expect(steps).toEqual(['0', '1', '2', '3']);
+    }
+  });
+
+  it('determinism: the same seed gives the same setup and traces', () => {
+    for (const seed of SEEDS.slice(0, 40)) {
+      const a = startState(6, new Rng(seed));
+      const b = startState(6, new Rng(seed));
+      expect(a.wind).toBe(b.wind);
+      expect(runDune(a, [A, D])).toEqual(runDune(b, [A, D]));
     }
   });
 });
