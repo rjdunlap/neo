@@ -90,18 +90,20 @@ export class MeadowPlans implements Game {
   finished = false;
 
   private readonly backdrop: Backdrop;
-  private readonly slots = new Graphics();
+  readonly slots = new Graphics();
   private readonly dryMark: Container;
   private readonly arrows = new Graphics();
   private readonly glow = new Graphics();
   private readonly cardLayer = new Container();
   private readonly ghostLayer = new Container();
   private view: View;
-  private L: PlanLayout;
+  L: PlanLayout;
   private clock = 0;
   /** The week on show, while a Try plays. */
   private trial: WeekTry | null = null;
   private trialRun = 0;
+  /** Weeks playing now (a Try, a failed plan's week or the finish). */
+  private playing = 0;
   private showPulse = 0;
   private glowHint = false;
   private dead = false;
@@ -234,7 +236,7 @@ export class MeadowPlans implements Game {
 
   /** The ghost finger: try the failing week, make the hint's swaps as drags, then Show our plan. */
   autotouch(): TouchIntent | null {
-    if (this.busy || this.finished || this.trial || this.cards.some((c) => c.handle.dragging)) return null;
+    if (this.busy || this.finished || this.playing || this.cards.some((c) => c.handle.dragging)) return null;
     const next = planDemoNext(this.s, this.tried);
     if (!next) return null;
     if (next === 'show') return { tap: { on: this.showButton }, pause: 1 };
@@ -245,10 +247,10 @@ export class MeadowPlans implements Game {
   }
 
   restart() {
-    if (this.finished) return;
+    if (this.busy || this.finished) return;
     startAgain(this.s);
     this.endTrial();
-    this.glowHint = false;
+    this.glowHint = this.s.misses >= 2;
     sfx.whoosh();
     this.settle(true);
   }
@@ -343,11 +345,26 @@ export class MeadowPlans implements Game {
     this.trialRun++;
     this.trial = null;
     this.ghostLayer.removeChildren().forEach((c) => c.destroy({ children: true }));
-    for (const c of this.cards) c.node.alpha = 1;
+    for (const c of this.cards) {
+      if (c.handle.dragging) continue;
+      // A fade (or glide) still running from the last week must not land after this.
+      this.ctx.tw.kill(c.node);
+      c.node.alpha = 1;
+      c.node.position.set(c.handle.home.x, c.handle.home.y);
+    }
   }
 
   /** One week plays on the board: what is gone fades, the arrows draw among what is left, the eaters fed bounce. */
   private async playWeek(week: Week, speak: boolean): Promise<WeekTry> {
+    this.playing++;
+    try {
+      return await this.playOneWeek(week, speak);
+    } finally {
+      this.playing = Math.max(0, this.playing - 1);
+    }
+  }
+
+  private async playOneWeek(week: Week, speak: boolean): Promise<WeekTry> {
     this.endTrial();
     const run = this.trialRun;
     const t = tryWeek(this.s.spaces, this.s.round.drySpace, week);
@@ -385,7 +402,9 @@ export class MeadowPlans implements Game {
     shown.slice(0, 2).forEach((o, i) => {
       const ghost = iconArt(o, 54);
       ghost.alpha = 0.4;
-      ghost.position.set(bird.x - 120 + i * 0, bird.y - 30 + i * 60);
+      // Upright, beside the bird on the open side; sideways, to its right, clear of the tray column.
+      const dx = this.view.upright ? -120 : 110;
+      ghost.position.set(bird.x + dx, bird.y - 30 + i * 60);
       this.ghostLayer.addChild(ghost);
     });
   }
