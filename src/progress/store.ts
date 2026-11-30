@@ -20,7 +20,6 @@ import {
   type ProfileEntry,
   type ProfileIndex,
 } from './profiles';
-import { flipItem, moveItem, tidy } from '../content/room';
 import { SPECIES, type SpeciesId } from '../creatures/species';
 import type { LandId } from '../content/lands';
 import { setNote, type PlaytestNote } from '../content/playtest';
@@ -54,7 +53,6 @@ import {
   PET_COLORS,
   STORY_STEPS,
   type PetColor,
-  type RoomItemId,
   type StoryId,
   type StoryStep,
   colorChoices,
@@ -532,36 +530,6 @@ export class Store {
     this.save();
     this.flush();
     return met;
-  }
-
-  get room() {
-    return this.data.room;
-  }
-
-  /** Move a furnishing (to the nearest spot on the floor). */
-  moveRoomItem(id: RoomItemId, x: number, y: number) {
-    this.data.room = moveItem(this.data.room, id, x, y);
-    this.save();
-  }
-
-  flipRoomItem(id: RoomItemId) {
-    this.data.room = flipItem(this.data.room, id);
-    this.save();
-  }
-
-  /** Every furnishing back where it started. The picture in the frame stays. */
-  tidyRoom() {
-    this.data.room = tidy(this.data.room);
-    this.save();
-  }
-
-  /** Hang one sticker in the frame, or empty it. The sticker stays in the book either way. */
-  hangSticker(sticker: { game: string; seed: number } | null) {
-    this.data.room = {
-      ...this.data.room,
-      frame: sticker ? { game: sticker.game, seed: sticker.seed } : null,
-    };
-    this.save();
   }
 
   addSticker(game: string, seed: number) {
