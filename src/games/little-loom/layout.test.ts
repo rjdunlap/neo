@@ -119,3 +119,59 @@ it('levels 4–5: every control is at least 100 square, separated by 16, clear o
     expect(l.pedals4[1].x - l.pedals4[0].x - 140).toBeGreaterThanOrEqual(100);
   }
 });
+
+it('levels 6–7: holes, tiles, Undo, Check, shuttle and rack are 100 square, 16 apart, clear of the guide, the loom and the target', () => {
+  for (const [w, h] of [
+    [1024, 768],
+    [768, 1024],
+    [1180, 820],
+    [820, 1180],
+    [844, 390],
+    [390, 844],
+    [1366, 1024],
+  ]) {
+    const v = computeView(w, h),
+      l = layout(v);
+    const rect = (b: { x: number; y: number; w: number; h: number }) => ({
+      l: b.x - b.w / 2,
+      r: b.x + b.w / 2,
+      t: b.y - b.h / 2,
+      b: b.y + b.h / 2,
+    });
+    const gap = (a: ReturnType<typeof rect>, b: ReturnType<typeof rect>) =>
+      Math.max(b.l - a.r, a.l - b.r, b.t - a.b, a.t - b.b);
+    const frame = (loom: { x: number; y: number; cell: number }) => ({
+      l: loom.x - 30,
+      r: loom.x + 6 * loom.cell + 30,
+      t: loom.y - 35,
+      b: loom.y + 8 * loom.cell + 30,
+    });
+    const target = {
+      l: l.sample.x - 5,
+      r: l.sample.x + 6 * l.sample.cell + 5,
+      t: l.sample.y - 5,
+      b: l.sample.y + 8 * l.sample.cell + 5,
+    };
+    const guide = { l: 0, r: 260, t: v.h - 270, b: v.h };
+    for (const [loom, set] of [
+      [l.loom, [l.shuttle67, l.undo6, l.check, ...l.holes]],
+      [l.loom7, [l.shuttle67, l.check, ...l.holes, ...l.rack]],
+    ] as const) {
+      for (const b of set) {
+        const r = rect(b);
+        expect(b.w).toBeGreaterThanOrEqual(100);
+        expect(b.h).toBeGreaterThanOrEqual(100);
+        expect(r.l).toBeGreaterThanOrEqual(0);
+        expect(r.r).toBeLessThanOrEqual(v.w);
+        expect(r.t, `${w}×${h} top`).toBeGreaterThanOrEqual(120); // the definition's reserved top
+        expect(r.b).toBeLessThanOrEqual(v.h - 60);
+        expect(gap(r, guide), `${w}×${h} guide`).toBeGreaterThan(0);
+        expect(gap(r, frame(loom)), `${w}×${h} loom`).toBeGreaterThanOrEqual(16);
+        expect(gap(r, target), `${w}×${h} target`).toBeGreaterThanOrEqual(16);
+      }
+      set.forEach((a, i) =>
+        set.slice(i + 1).forEach((b) => expect(gap(rect(a), rect(b))).toBeGreaterThanOrEqual(16)),
+      );
+    }
+  }
+});

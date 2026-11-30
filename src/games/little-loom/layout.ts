@@ -26,6 +26,24 @@ function sideLayout(v: Pick<View, 'w' | 'h'>) {
     pots4: at(tall ? [420, 610] : [824, 960], tall ? 1190 : 360, 120, 120),
     pedals4: at(tall ? [380, 620] : [400, 640], tall ? 1010 : v.h - 130, 140, 120),
     pedals5: at(tall ? [340, 580, 820] : [360, 600, 840], tall ? 1170 : v.h - 130, 140, 120),
+    // Levels 6–7 (docs/definitions/little-loom.md#layout-and-touch): six card holes or warp tiles 116 apart, Undo
+    // (level 6), Check and the shuttle, and level 7's weft rack. The loom and the target stay where 4–5 put them.
+    holes: at(
+      [0, 1, 2, 3, 4, 5].map((i) => (tall ? 222 : 352) + 116 * i),
+      tall ? 840 : v.h - 125,
+      100,
+      100,
+    ),
+    undo6: at([tall ? 380 : 880], tall ? 1000 : 500, 120, 120)[0],
+    check: at([tall ? 560 : 880], tall ? 1000 : 360, 120, 120)[0],
+    shuttle67: at([tall ? 800 : 880], tall ? 1000 : 220, 180, 120)[0],
+    rack: [0, 1, 2, 3].map((i) => ({
+      x: dx + (tall ? 750 : 640),
+      y: (tall ? 300 : 175) + 116 * i,
+      w: 100,
+      h: 100,
+    })),
+    loom7: { x: dx + 300, y: tall ? 240 : 160, cell: tall ? 58 : 38 },
   };
 }
 
@@ -60,5 +78,12 @@ export function uprightLayout(v: Pick<View, 'w' | 'h'>): LoomLayout {
     pots4: [340, 480].map((x) => box(x, rowA, 120, 120)),
     pedals4: [230, 470].map((x) => box(x, rowB, 140, 120)),
     pedals5: [150, 390, 630].map((x) => box(x, rowB, 140, 120)),
+    holes: [0, 1, 2, 3, 4, 5].map((i) => box(94 + 116 * i, rowA, 100, 100)),
+    undo6: box(200, rowB, 120, 120),
+    check: box(380, rowB, 120, 120),
+    shuttle67: box(600, rowB, 180, 120),
+    // Level 7's weft rack stands right of the loom, so the loom moves 10 left.
+    rack: [0, 1, 2, 3].map((i) => box(704, loom.y + 60 + 116 * i, 100, 100)),
+    loom7: { ...loom, x: 260 },
   };
 }

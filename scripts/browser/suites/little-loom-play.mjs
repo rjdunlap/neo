@@ -272,5 +272,120 @@ export function createSuite({
       'Little Loom 1–3: real inputs, free yarn, cancel/outside, repeat retry, capped help, explicit Keep, portrait, destroy and classic/root routes passed',
     );
   }
-  return { littleLoomPlay };
+  /** Levels 6–7 (VA6): a slipped card is free, only Check misses, two wrong Checks bring one hint, then a clean finish. */
+  async function littleLoom67Play() {
+    const state = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game,
+          r = g.round;
+        return { rows: r.rows, misses: r.misses, hints: r.hints, busy: g.busy, glow: r.glow, diff: !!r.diff };
+      });
+    const idle = () => page.waitForFunction(() => !neo.scene.game.busy, null, { timeout: 15000 });
+    const tap = async (expr) => {
+      await page.evaluate((e) => kit.tapOn(new Function('g', `return ${e}`)(neo.scene.game)), expr);
+      await page.waitForTimeout(160);
+      await idle();
+    };
+    /** One step of the ghost finger's plan, through the real buttons. */
+    const bot = async () => {
+      await page.evaluate(() => kit.tapOn(neo.scene.game.autotouch().tap.on));
+      await page.waitForTimeout(160);
+      await idle();
+    };
+    await page.evaluate(() => (kit.store.data.settings.howToCards = false));
+    await launch('little-loom', 6);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(600);
+    // A card with every hole down slips back, free.
+    await page.evaluate(() => {
+      const g = neo.scene.game;
+      g.round.card.forEach((up, i) => up && kit.tapOn(g.holes[i]));
+    });
+    await page.waitForTimeout(200);
+    await tap('g.shuttle');
+    assert.deepEqual([(await state()).rows, (await state()).misses], [0, 0]);
+    // Weave a cloth with one forced hole wrong at row 2, the rest finished by the rule.
+    const bad = await page.evaluate(async () => {
+      const { completion } = await import('/src/games/little-loom/cards.ts');
+      const { rejection } = await import('/src/games/little-loom/logic.ts');
+      const t = neo.scene.game.round.target,
+        sol = completion(t, []);
+      for (let c = 0; c < 6; c++) {
+        if (t.warp[c] === t.weft[2]) continue;
+        const flip = sol[2].map((v, i) => (i === c ? !v : v));
+        const head = [...sol.slice(0, 2), flip];
+        const rest = !rejection(sol.slice(0, 2), flip) && completion(t, head);
+        if (rest) return [...head, ...rest];
+      }
+      return null;
+    });
+    assert.ok(bad, 'a legal wrong card set exists');
+    for (const card of bad) {
+      await page.evaluate((card) => {
+        const g = neo.scene.game;
+        card.forEach((v, i) => v !== g.round.card[i] && kit.tapOn(g.holes[i]));
+      }, card);
+      await page.waitForTimeout(200);
+      await tap('g.shuttle');
+    }
+    assert.equal((await state()).rows, 8);
+    assert.equal(await page.evaluate(() => neo.scene.game.checkPad.visible), true);
+    await screenshot('little-loom-6-upright');
+    await tap('g.checkPad');
+    assert.deepEqual([(await state()).misses, (await state()).hints, (await state()).diff], [1, 0, true]);
+    assert.equal(
+      await page.evaluate(() => neo.scene.game.checkPad.visible),
+      false,
+      'Check waits for a change',
+    );
+    // Undo one row and weave it again from its kept card: the second wrong Check brings help.
+    await tap('g.undoPad');
+    assert.equal((await state()).rows, 7);
+    await tap('g.shuttle');
+    await tap('g.checkPad');
+    assert.deepEqual([(await state()).misses, (await state()).glow], [2, 'undo']);
+    assert.equal((await state()).hints, 0);
+    while ((await state()).rows > 2) await tap('g.undoPad');
+    const s = await state();
+    assert.ok(Array.isArray(s.glow) && s.glow.length > 0, 'the holes to change glow at the row to fix');
+    assert.equal(s.hints, 1);
+    for (let i = 0; i < 40 && !(await page.evaluate(() => neo.scene.game.finished)); i++) await bot();
+    await finished('little-loom');
+    assert.deepEqual([(await state()).misses, (await state()).hints], [2, 1]);
+    // Level 7: tiles start light, a wrong Check twice glows one tile, then the order finishes.
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await launch('little-loom', 7);
+    await page.waitForTimeout(400);
+    await tap('g.shuttle');
+    await page.waitForFunction(() => neo.scene.game.checkPad.visible, null, { timeout: 8000 });
+    await tap('g.checkPad');
+    assert.equal((await state()).misses, 1);
+    // Change a tile and back, weave again, and compare: the second wrong Check.
+    await tap('g.rack[1]');
+    await tap('g.rack[1]');
+    await tap('g.shuttle');
+    await page.waitForFunction(() => neo.scene.game.checkPad.visible, null, { timeout: 8000 });
+    await tap('g.checkPad');
+    const s7 = await state();
+    assert.deepEqual([s7.misses, s7.hints], [2, 1]);
+    assert.ok(s7.glow && s7.glow.set, 'one tile glows');
+    await screenshot('little-loom-7-landscape');
+    // A phone held sideways: the weft rack's top tile against the shell's top row.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(500);
+    await screenshot('little-loom-7-phone-sideways');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(300);
+    for (let i = 0; i < 20 && !(await page.evaluate(() => neo.scene.game.finished)); i++) {
+      await bot();
+      if (await page.evaluate(() => neo.scene.game.pass >= 0))
+        await page.waitForFunction(() => neo.scene.game.pass < 0, null, { timeout: 8000 });
+    }
+    await finished('little-loom');
+    assert.deepEqual([(await state()).misses, (await state()).hints], [2, 1]);
+    log(
+      'Little Loom 6–7: free slip, Check-only misses, Undo keeps cards, one hint per row and per tile, upright and sideways, finished',
+    );
+  }
+  return { littleLoomPlay, littleLoom67Play };
 }

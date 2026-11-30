@@ -1,35 +1,15 @@
-import { Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
-import { cream, ink, swatch, wood } from '../../art/palette';
+import { Container, Graphics, Rectangle } from 'pixi.js';
+import { ink, swatch, wood } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { CLOTH_PALETTE, CLOTH_COLORS } from '../../content/creations';
-import { onTap, palmOnGlass } from '../../engine/input';
 import type { View } from '../../engine/view';
-import { finish } from '../../ui/buttons';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { clothArt, yarnMark } from './art';
 import { Round, drawdown, sampleRows, YARN4, PEDALS5, PEDALS, type Pedal } from './logic';
 import { layout } from './layout';
+import { Pad, Presser, glyph, shuttleFace, undoArrow } from './pads';
+import { LoomPlans } from './plans';
 
-class Pad extends Container {
-  readonly face = new Container();
-  readonly rim = new Graphics();
-  constructor(w: number, h: number) {
-    super();
-    this.hitArea = new Rectangle(-w / 2, -h / 2, w, h);
-    this.addChild(finish({ w, h, corner: 20 }, swatch.brown, cream), this.face, this.rim);
-    this.face.eventMode = this.rim.eventMode = 'none';
-  }
-}
-const glyph = (lift: readonly boolean[]) => {
-  const g = new Graphics();
-  lift.forEach((up, c) =>
-    g
-      .moveTo(-48 + c * 19, up ? -29 : 0)
-      .lineTo(-48 + c * 19, up ? 0 : 29)
-      .stroke({ color: ink, width: up ? 8 : 3 }),
-  );
-  return g;
-};
 export class LittleLoom implements Game {
   readonly root = new Container();
   readonly sceneArt = new Container();
@@ -60,30 +40,24 @@ export class LittleLoom implements Game {
   hintLabel = 'Show a hint';
   askForHint?: () => void;
   private preview: Pedal | null = null;
-  private held: { node: Container; id: number; action: () => void } | null = null;
+  private readonly press: Presser;
   get misses() {
     return this.round.misses;
   }
   get hints() {
     return this.round.hints;
   }
-  private cancel = () => {
-    if (this.held) this.held.node.alpha = 1;
-    this.held = null;
-    const had = this.preview !== null;
-    this.preview = null;
-    if (had && !this.destroyed) this.draw();
-  };
-  private outside = (e: PointerEvent) => {
-    if (!(e.target instanceof HTMLCanvasElement)) {
-      this.cancel();
-      return;
-    }
-    const b = e.target.getBoundingClientRect();
-    if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) this.cancel();
-  };
   constructor(private ctx: GameContext) {
     this.round = new Round(ctx.level, ctx.rng.int(0, 5));
+    this.press = new Presser(
+      ctx,
+      () => !this.destroyed && !this.finished && !this.round.busy,
+      () => {
+        const had = this.preview !== null;
+        this.preview = null;
+        if (had && !this.destroyed) this.draw();
+      },
+    );
     this.boxes = layout(ctx.view);
     ctx.stage.addChild(this.root);
     this.root.addChild(
@@ -157,26 +131,14 @@ export class LittleLoom implements Game {
         this.draw();
       });
     });
-    this.undoPad.face.addChild(
-      new Graphics()
-        .moveTo(26, 14)
-        .arc(0, 0, 30, 0.5, -Math.PI * 1.1, true)
-        .stroke({ color: ink, width: 8 })
-        .poly([-34, -34, -34, -2, -2, -18])
-        .fill(ink),
-    );
+    this.undoPad.face.addChild(undoArrow());
     this.bind(this.undoPad, () => {
       if (this.round.undo()) sfx.pop();
       this.pulseRow = -1;
       this.noteHelp();
       this.draw();
     });
-    this.shuttle.face.addChild(
-      new Graphics()
-        .poly([-55, 0, -25, -22, 27, -22, 55, 0, 27, 22, -25, 22])
-        .fill(wood.fill)
-        .stroke({ color: wood.line, width: 4 }),
-    );
+    this.shuttle.face.addChild(shuttleFace());
     if (this.round.level >= 3)
       this.askForHint = () => {
         if (this.destroyed || this.finished || this.round.busy) return;
@@ -185,36 +147,19 @@ export class LittleLoom implements Game {
         if (this.round.level === 3) void ctx.say('loom.help');
         else this.noteHelp(true);
       };
-    this.ctx.listen(window, 'pointercancel', this.cancel, true);
-    this.ctx.listen(window, 'pointerup', this.outside, true);
-    this.ctx.listen(window, 'blur', this.cancel);
     this.resize(ctx.view);
   }
   private bind(node: Container, action: () => void, preview?: Pedal) {
-    onTap(
+    this.press.bind(
       node,
-      (e) => {
-        if (this.destroyed || this.finished || this.round.busy || this.held) return;
-        node.alpha = 0.65;
-        this.held = { node, id: e.pointerId, action };
-        if (preview !== undefined) {
-          this.preview = preview;
-          this.draw();
-        }
-      },
-      { cooldown: 0 },
+      action,
+      preview === undefined
+        ? undefined
+        : () => {
+            this.preview = preview;
+            this.draw();
+          },
     );
-    const up = (e: FederatedPointerEvent) => {
-      const h = this.held;
-      if (!h || h.node !== node || h.id !== e.pointerId) return;
-      const p = node.toLocal(e.global);
-      const inside = node.hitArea?.contains(p.x, p.y);
-      this.cancel();
-      if (inside && !palmOnGlass() && !this.round.busy && !this.destroyed && !this.finished) h.action();
-    };
-    node.on('pointerup', up);
-    node.on('pointerupoutside', () => this.cancel());
-    node.on('pointerout', () => this.cancel());
   }
   start() {
     void this.ctx.instruct(
@@ -410,7 +355,7 @@ export class LittleLoom implements Game {
     }
   }
   resize(v: View) {
-    this.cancel();
+    this.press.cancel();
     this.boxes = layout(v);
     const l = this.boxes;
     const put = (n: Container, b: { x: number; y: number }) => n.position.set(b.x, b.y);
@@ -471,7 +416,7 @@ export class LittleLoom implements Game {
     return { tap: { on: this.shuttle } };
   }
   destroy() {
-    this.cancel();
+    this.press.cancel();
     this.destroyed = true;
     this.round.destroy();
     this.ctx.untrack(this.companion);
@@ -479,4 +424,5 @@ export class LittleLoom implements Game {
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => new LittleLoom(ctx);
+export const create: GameModule['create'] = (ctx) =>
+  ctx.level >= 6 ? new LoomPlans(ctx) : new LittleLoom(ctx);
