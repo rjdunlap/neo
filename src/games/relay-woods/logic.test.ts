@@ -234,12 +234,13 @@ describe('five arrived mosaics and full-size graph layout', () => {
   });
 });
 
+/** Hops a loaded piece along the hint path to the receiver; returns the last settle result. */
+function fly(r: Relay) {
+  let last = '';
+  for (let i = 0; i < 8 && r.phase === 'ready' && r.holder !== 'R'; i++) last = hop(r, r.next);
+  return last;
+}
 describe('level 5, in pieces', () => {
-  const fly = (r: Relay) => {
-    let last = '';
-    for (let i = 0; i < 8 && r.phase === 'ready' && r.holder !== 'R'; i++) last = hop(r, r.next);
-    return last;
-  };
   const arrived = (variant = 0) => {
     const r = new Relay(fixture(5, variant));
     expect(fly(r)).toBe('piece');
@@ -387,8 +388,92 @@ describe('level 5, in pieces', () => {
     expect(LEVELS).toEqual({
       toddler: { min: 1, max: 2 },
       preschool: { min: 1, max: 4 },
-      prek: { min: 2, max: 5 },
-      school: { min: 4, max: 5 },
+      prek: { min: 2, max: 6 },
+      school: { min: 4, max: 6 },
     });
+  });
+});
+
+describe('Relay Woods level 6, Lost piece', () => {
+  const auto = (r: Relay) => {
+    const out: string[] = [];
+    while (r.autoPiece !== null) out.push(r.autoArrive());
+    return out;
+  };
+  it('loses exactly the second piece sent, fixed at round start, and admits only that plan', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const p = roundFor(6, new Rng(seed), 'teal');
+      expect(p).toEqual(roundFor(6, new Rng(seed), 'teal'));
+      expect(valid(p)).toBe(true);
+      expect(p.lost).toBe(p.order[1]);
+      expect(p.lost).not.toBe(p.order[0]);
+      const r = new Relay(p);
+      expect([r.phase, r.piece]).toEqual(['auto', null]);
+      expect(auto(r)).toEqual(['placed', 'lost', 'placed']);
+      expect([...r.placed].sort()).toEqual([p.order[0], p.order[2]].sort());
+      expect([r.phase, r.misses, r.hints, r.splashed]).toEqual(['choosing', 0, 0, true]);
+    }
+    for (const v of [0, 1]) expect(valid(fixture(6, v))).toBe(true);
+    const bad = fixture(6);
+    bad.lost = bad.order[0];
+    expect(valid(bad)).toBe(false);
+    const none = fixture(6);
+    none.lost = null;
+    expect(valid(none)).toBe(false);
+    const five = fixture(5);
+    five.lost = 1;
+    expect(valid(five)).toBe(false);
+    expect(fixture(5).lost).toBeNull();
+    expect(fixture(4).lost).toBeNull();
+  });
+  it('alternates the arms for the pieces that travel by themselves', () => {
+    const r = new Relay(fixture(6, 1));
+    expect([0, 1, 2].map((k) => r.autoRoute(k))).toEqual([r.plan.paths[0], r.plan.paths[1], r.plan.paths[0]]);
+    for (const path of r.plan.paths) expect(path.length - 1).toBe(r.optimum);
+  });
+  it('ignores every tap, drop and choice while the pieces travel by themselves', () => {
+    const r = new Relay(fixture(6));
+    expect(r.tap('A')).toBe('ignored');
+    expect(r.place(2, 2)).toBe('ignored');
+    expect(r.choose(3)).toBe('ignored');
+    expect(r.reset()).toBe(false);
+    r.autoArrive();
+    expect(r.choose(2)).toBe('ignored');
+    expect([r.misses, r.errors, r.hints]).toEqual([0, 0, 0]);
+  });
+  it('counts one miss for a copy the receiver has, then sends and places the missing one', () => {
+    const r = new Relay(fixture(6)),
+      [a, lost, c] = r.plan.order;
+    auto(r);
+    expect(r.choose(a)).toBe('have');
+    expect(r.choose(c)).toBe('have');
+    expect([r.misses, r.hints, r.phase]).toEqual([2, 1, 'choosing']);
+    expect(r.choose(9)).toBe('ignored');
+    expect(r.choose(lost)).toBe('load');
+    expect([r.phase, r.piece, r.holder]).toEqual(['ready', lost, 'S']);
+    expect(r.choose(lost)).toBe('ignored');
+    expect(fly(r)).toBe('piece');
+    expect(r.place(lost, a)).toBe('wrong');
+    expect(r.place(lost, lost)).toBe('whole');
+    expect(r.phase).toBe('done');
+    const made = r.complete()!;
+    expect([made.misses, made.hints]).toEqual([3, 1]);
+    expect(made.creation).toEqual(r.plan.creation);
+    expect(r.complete()).toBeNull();
+  });
+  it('a helped round over many seeds finishes with one hint, and the hint always leads toward the receiver', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const r = new Relay(roundFor(6, new Rng(seed), 'teal'));
+      auto(r);
+      r.help();
+      r.choose(r.plan.lost!);
+      for (let i = 0; i < 2; i++) {
+        r.help();
+        if (r.holder !== 'R') expect(r.distance[r.next]).toBe(r.distance[r.holder] - 1);
+      }
+      fly(r);
+      expect(r.place(r.piece!, r.piece!)).toBe('whole');
+      expect(r.complete()).toMatchObject({ misses: 0, hints: 1 });
+    }
   });
 });
