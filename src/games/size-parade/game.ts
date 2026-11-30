@@ -1,5 +1,4 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
-import { Critter, CRITTERS } from '../../art/critter';
 import { cream, swatch, type Swatch } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { draggable, type DragHandle } from '../../engine/drag';
@@ -12,7 +11,6 @@ import {
   askRank,
   BIG_LITTLE_ASKS,
   BOOT_COLORS,
-  CRITTER_H,
   CYCLE_SCALE,
   CYCLE_TAPS,
   cycleAt,
@@ -23,7 +21,6 @@ import {
   fitTry,
   FLAG_COLORS,
   type Friend,
-  FRIEND_SCALE,
   FRIENDS,
   gapMids,
   HIDDEN_LINES,
@@ -57,7 +54,6 @@ import {
   stepScale,
   TARGET,
   RIBBON_MIN,
-  type RibbonFriend,
   ribbonLaneAt,
   ribbonLayout,
   type RibbonPair,
@@ -67,49 +63,28 @@ import {
 } from './logic';
 import { fitPose, fitProp } from './props';
 import { friend } from './common';
+import {
+  askedCue,
+  bodyOf,
+  booted,
+  drawBackground,
+  drawBanks,
+  drawFence,
+  drawRibbonMark,
+  drawScenery,
+  friendHeight,
+  gateCard,
+  lineSlot,
+  littleFirstCue,
+  orderCue,
+  progressDots,
+  ribbonFriend,
+  ribbonKnob,
+  shadeStrip,
+  slotArrows,
+  unbooted,
+} from './art';
 
-const bodyOf = (node: Container): Container => node.children[0] as Container;
-/** Level 13: a friend behind the fence shows only its boots, one size for everyone; its shadow and body wait for the gate. */
-function booted(node: Container, color: (typeof BOOT_COLORS)[number]) {
-  const body = bodyOf(node),
-    c = swatch[color];
-  for (const child of body.children) child.visible = false;
-  const boots = new Graphics();
-  for (const side of [-1, 1]) {
-    const x = side * 22;
-    boots
-      .roundRect(x - 11, -40, 22, 32, 6)
-      .fill(c.fill)
-      .stroke({ width: 3, color: c.line });
-    boots
-      .roundRect(x - 11 + side * 3 - (side < 0 ? 8 : 0), -16, 30, 16, 8)
-      .fill(c.fill)
-      .stroke({ width: 3, color: c.line });
-  }
-  body.addChild(boots);
-}
-/** Level 13: the fence comes down and the friends stand revealed, still in their boots. */
-const unbooted = (node: Container) => {
-  for (const child of bodyOf(node).children) child.visible = true;
-};
-const friendHeight = (step: number, extra = 1): number => stepScale(step) * FRIEND_SCALE * extra * CRITTER_H;
-/** How tall a critter shows at scale 1, feet to the top of its head (ears and horns included): what the ribbon measures. */
-const tops = new Map<Friend, number>();
-function unitTop(animal: Friend): number {
-  let t = tops.get(animal);
-  if (t === undefined) {
-    const c = new Critter(CRITTERS[animal]);
-    c.alive = false;
-    t = -c.getLocalBounds().minY;
-    c.destroy({ children: true });
-    tops.set(animal, t);
-  }
-  return t;
-}
-/** Level 14: a friend drawn exactly `height` tall to the top of its head. */
-const ribbonFriend = (animal: RibbonFriend, height: number): Container =>
-  friend(STEPS_TOP, animal, height / unitTop(animal) / (stepScale(STEPS_TOP) * FRIEND_SCALE));
-const STEPS_TOP = 4;
 /** Level 14's friends' tap rectangles: narrower than a row friend's, so a ribbon beside one is never under the same touch. */
 const RIBBON_TARGET_W = 130;
 interface Choice {
@@ -240,25 +215,7 @@ class SizeParade implements Game {
     // A tap on the sky or the ground is answered: every friend hops and the ask repeats (at level 16 the one friend grows). Drawings above it let taps through.
     onTap(this.background, () => this.groundTap());
     if (this.plan.mode === 'hidden') {
-      // The gate: a picture of a little gate on a card, tapped when she thinks the line is in order.
-      const card = new Graphics()
-        .roundRect(-75, -60, 150, 120, 24)
-        .fill(swatch.white.fill)
-        .stroke({ width: 5, color: swatch.brown.line });
-      card.rect(-46, -34, 10, 70).rect(36, -34, 10, 70).fill(swatch.brown.fill);
-      for (const x of [-26, -10, 6, 22])
-        card
-          .roundRect(x - 1, -24, 12, 54, 4)
-          .fill(swatch.orange.light)
-          .stroke({ width: 2, color: swatch.brown.line });
-      card
-        .rect(-36, -12, 72, 8)
-        .rect(-36, 14, 72, 8)
-        .fill(swatch.brown.fill)
-        .circle(0, 1, 6)
-        .fill(swatch.yellow.fill)
-        .stroke({ width: 2, color: swatch.yellow.line });
-      this.gate.addChild(card);
+      this.gate.addChild(gateCard());
       this.gate.hitArea = new Rectangle(-75, -60, 150, 120);
       onTap(this.gate, () => this.openGate());
       ctx.stage.addChild(this.gate);
@@ -279,12 +236,7 @@ class SizeParade implements Game {
     if (this.plan.mode === 'line')
       for (let i = 0; i < this.plan.count; i++) {
         const slot = new Container();
-        slot.addChild(
-          new Graphics()
-            .ellipse(0, 0, 66, 24)
-            .fill(swatch.white.fill)
-            .stroke({ width: 4, color: swatch.teal.line }),
-        );
+        slot.addChild(lineSlot());
         this.slots.push(slot);
         this.shelf.addChild(slot);
       }
@@ -644,18 +596,7 @@ class SizeParade implements Game {
    * under the fingertip). Beside the bank friend it only pulls up and down; once marked it carries anywhere at its marked length.
    */
   private makeRibbon() {
-    const knob = new Graphics()
-      .roundRect(-34, -78, 68, 52, 18)
-      .fill(swatch.white.fill)
-      .stroke({ width: 5, color: swatch.red.line });
-    knob
-      .moveTo(0, -40)
-      .lineTo(0, -66)
-      .moveTo(-11, -55)
-      .lineTo(0, -66)
-      .lineTo(11, -55)
-      .stroke({ width: 5, color: swatch.red.line, cap: 'round', join: 'round' });
-    this.ribbon.addChild(this.strip, this.mark, knob);
+    this.ribbon.addChild(this.strip, this.mark, ribbonKnob());
     this.ribbon.hitArea = new Rectangle(-55, -95, 110, 112);
     this.ribbon.interactiveChildren = false;
     this.ctx.stage.addChild(this.ribbon);
@@ -753,9 +694,7 @@ class SizeParade implements Game {
     return true;
   }
   private drawMark() {
-    this.mark.clear();
-    if (this.phase !== 'pull')
-      this.mark.moveTo(-30, 0).lineTo(30, 0).stroke({ width: 7, color: swatch.red.line, cap: 'round' });
+    drawRibbonMark(this.mark, this.phase !== 'pull');
   }
   /** Level 14: before the ribbon stands by the stump a tap is a guess, never a miss; after, the taller friend is the answer. */
   private tapRibbonFriend(c: Choice) {
@@ -1253,51 +1192,20 @@ class SizeParade implements Game {
   }
   resize(v: View) {
     this.view = v;
-    this.background
-      .clear()
-      .rect(0, 0, v.w, v.h)
-      .fill(swatch.blue.light)
-      .rect(0, v.h * 0.5, v.w, v.h * 0.5)
-      .fill(swatch.green.light);
+    drawBackground(this.background, v);
     const top = v.h - 265;
     this.ground.clear();
     if (this.plan.mode !== 'ribbon') this.ground.roundRect(165, top, v.w - 210, 230, 45).fill(cream);
     // A flag on a pole where the parade heads, and bunting along the back of the ground, in this round's colours.
-    const flag = swatch[this.flag],
-      bunting = swatch[this.bunting],
-      pole = this.direction > 0 ? v.w - 100 : 225;
-    const sc = this.scenery.clear();
-    sc.moveTo(pole, top + 12)
-      .lineTo(pole, top - 180)
-      .stroke({ width: 8, color: swatch.brown.line, cap: 'round' });
-    sc.moveTo(pole, top - 180)
-      .lineTo(pole + this.direction * 92, top - 152)
-      .lineTo(pole, top - 124)
-      .closePath()
-      .fill(flag.fill)
-      .stroke({ width: 4, color: flag.line, join: 'round' });
-    sc.circle(pole, top - 186, 9)
-      .fill(swatch.yellow.fill)
-      .stroke({ width: 3, color: swatch.yellow.line });
-    const left = 205,
-      right = v.w - 80,
-      sag = 22;
-    // Level 14 has no bunting: it would cross the ribbon at head height.
-    if (this.plan.mode !== 'ribbon')
-      sc.moveTo(left, top - 60)
-        .quadraticCurveTo((left + right) / 2, top - 60 + sag * 2, right, top - 60)
-        .stroke({ width: 4, color: swatch.brown.line });
-    for (let x = left + 35, i = 0; this.plan.mode !== 'ribbon' && x < right - 20; x += 70, i++) {
-      const t = (x - left) / (right - left),
-        y = top - 60 + 2 * sag * 2 * t * (1 - t) + 2,
-        c = i % 2 ? bunting : flag;
-      sc.moveTo(x - 20, y)
-        .lineTo(x + 20, y)
-        .lineTo(x, y + 34)
-        .closePath()
-        .fill(c.fill)
-        .stroke({ width: 3, color: c.line, join: 'round' });
-    }
+    drawScenery(
+      this.scenery,
+      v,
+      top,
+      this.direction,
+      swatch[this.flag],
+      swatch[this.bunting],
+      this.plan.mode !== 'ribbon',
+    );
     if (this.plan.mode === 'ribbon') {
       this.resizeRibbon(v);
       return;
@@ -1330,136 +1238,41 @@ class SizeParade implements Game {
         c.node.hitArea = new Rectangle(-TARGET.w / 2, -175, TARGET.w, TARGET.h);
       });
     }
-    const fence = this.fence.clear();
-    if (this.plan.mode === 'hidden' && xs.length) {
-      // A picket fence as tall as the biggest friend hides them all; only the boots show under its bottom rail.
-      const x0 = xs[0] - 95,
-        x1 = xs[xs.length - 1] + 95,
-        y1 = v.h - 128,
-        y0 = y1 - 200;
-      for (let x = x0; x < x1 - 10; x += 34)
-        fence
-          .moveTo(x, y1)
-          .lineTo(x, y0 + 14)
-          .lineTo(x + 14, y0)
-          .lineTo(x + 28, y0 + 14)
-          .lineTo(x + 28, y1)
-          .closePath();
-      fence.fill(swatch.orange.light).stroke({ width: 3, color: swatch.brown.line, join: 'round' });
-      fence
-        .rect(x0 - 6, y0 + 40, x1 - x0 + 12, 16)
-        .rect(x0 - 6, y1 - 46, x1 - x0 + 12, 16)
-        .fill(swatch.brown.fill)
-        .stroke({ width: 3, color: swatch.brown.line });
-    }
+    this.fence.clear();
+    if (this.plan.mode === 'hidden' && xs.length) drawFence(this.fence, xs, v);
     this.gate.position.set(v.w / 2, v.h - 400);
     const spots = layout.spots;
     this.slots.forEach((s, i) => s.position.set(spots[i], v.h * 0.44));
     // The prop stands above the row, clear of the tallest friend's head.
     this.fitLayer.position.set(v.w / 2, v.h - 330);
-    const g = this.progress.clear();
+    const g = this.progress.clear(),
+      cx = v.w / 2;
     if (this.plan.mode === 'cycle') {
       // One circle per cycle of growing and shrinking, filled as each finishes.
-      for (let i = 0; i < 3; i++)
-        g.circle(v.w / 2 + (i - 1) * 40, 125, 11).fill(
-          i < Math.floor(this.taps / 4) ? swatch.teal.fill : swatch.white.fill,
-        );
+      progressDots(g, cx, 3, Math.floor(this.taps / 4));
     } else if (this.plan.mode === 'hidden') {
       // One circle per line (four friends, then five), and a little circle then a big one with an arrow: littlest first.
-      for (let i = 0; i < HIDDEN_LINES.length; i++)
-        g.circle(v.w / 2 + (i - 0.5) * 40, 125, 11).fill(
-          i < this.lines ? swatch.teal.fill : swatch.white.fill,
-        );
-      g.circle(v.w / 2 - 60, 205, 18)
-        .circle(v.w / 2 + 60, 205, 36)
-        .fill(swatch.teal.fill)
-        .stroke({ width: 4, color: swatch.teal.line });
-      g.moveTo(v.w / 2 - 22, 205)
-        .lineTo(v.w / 2 + 6, 205)
-        .lineTo(v.w / 2 - 6, 193)
-        .moveTo(v.w / 2 + 6, 205)
-        .lineTo(v.w / 2 - 6, 217)
-        .stroke({ width: 6, color: swatch.teal.line });
+      progressDots(g, cx, HIDDEN_LINES.length, this.lines);
+      littleFirstCue(g, cx);
     } else if (insert) {
       // One circle per question; the line itself shows its order.
-      for (let i = 0; i < 4; i++)
-        g.circle(v.w / 2 + (i - 1.5) * 40, 125, 11).fill(
-          i < this.rounds ? swatch.teal.fill : swatch.white.fill,
-        );
+      progressDots(g, cx, 4, this.rounds);
     } else if (this.plan.mode === 'pick' || this.plan.mode === 'fit') {
       // A visual size cue reinforces the spoken comparison without identifying an answer's position.
-      const n = pickRounds(this.plan);
-      for (let i = 0; i < n; i++)
-        g.circle(v.w / 2 + (i - (n - 1) / 2) * 40, 125, 11).fill(
-          i < this.rounds ? swatch.teal.fill : swatch.white.fill,
-        );
+      progressDots(g, cx, pickRounds(this.plan), this.rounds);
       const ask = this.ask();
       if (this.plan.mode === 'fit') {
         // The prop is the cue.
       } else if (this.plan.bigLittle) {
         // Two circles, the asked one ringed.
-        [22, 50].forEach((r, i) =>
-          g
-            .circle(v.w / 2 + (i - 0.5) * 130, 290, r)
-            .fill(swatch.teal.fill)
-            .stroke({ width: 4, color: swatch.teal.line }),
-        );
-        const i = ask === 'small' ? 0 : 1;
-        g.circle(v.w / 2 + (i - 0.5) * 130, 290, [22, 50][i] + 12).stroke({
-          width: 7,
-          color: swatch.yellow.line,
-        });
+        askedCue(g, cx, [22, 50], 130, ask === 'small' ? 0 : 1);
       } else if (ask) {
         // Three circles, the asked one ringed: the middle one has a bigger and a smaller beside it.
-        [22, 36, 50].forEach((r, i) =>
-          g
-            .circle(v.w / 2 + (i - 1) * 120, 290, r)
-            .fill(swatch.teal.fill)
-            .stroke({ width: 4, color: swatch.teal.line }),
-        );
-        g.circle(v.w / 2 + (askRank(ask) - 1) * 120, 290, [22, 36, 50][askRank(ask)] + 12).stroke({
-          width: 7,
-          color: swatch.yellow.line,
-        });
-      } else {
-        const big = this.plan.order === 'big';
-        g.circle(v.w / 2 - 65, 290, big ? 24 : 50)
-          .circle(v.w / 2 + 65, 290, big ? 50 : 24)
-          .fill(swatch.teal.fill)
-          .stroke({ width: 4, color: swatch.teal.line });
-        g.moveTo(v.w / 2 - 10, 290)
-          .lineTo(v.w / 2 + 15, 290)
-          .lineTo(v.w / 2 + 4, 278)
-          .moveTo(v.w / 2 + 15, 290)
-          .lineTo(v.w / 2 + 4, 302)
-          .stroke({ width: 6, color: swatch.teal.line });
-      }
+        askedCue(g, cx, [22, 36, 50], 120, askRank(ask));
+      } else orderCue(g, cx, this.plan.order === 'big');
     } else {
-      if (this.shadeSet) {
-        // The shade strip: five swatches from the first in the line to the last, an arrow after them.
-        const strip = this.lines === 0 ? this.shadeSet : [...this.shadeSet].reverse();
-        strip.forEach((c, i) =>
-          g
-            .roundRect(v.w / 2 + (i - 2.5) * 52, 128, 44, 44, 10)
-            .fill(c.fill)
-            .stroke({ width: 3, color: c.line }),
-        );
-        const ax = v.w / 2 + 2.5 * 52 + 6;
-        g.moveTo(ax, 150)
-          .lineTo(ax + 30, 150)
-          .lineTo(ax + 18, 138)
-          .moveTo(ax + 30, 150)
-          .lineTo(ax + 18, 162)
-          .stroke({ width: 6, color: swatch.teal.line });
-      }
-      for (let i = 0; i < this.slots.length - 1; i++) {
-        const x = (spots[i] + spots[i + 1]) / 2,
-          y = v.h * 0.44;
-        g.moveTo(x - 8, y - 10)
-          .lineTo(x + 4, y)
-          .lineTo(x - 8, y + 10)
-          .stroke({ width: 4, color: swatch.teal.line });
-      }
+      if (this.shadeSet) shadeStrip(g, cx, this.lines === 0 ? this.shadeSet : [...this.shadeSet].reverse());
+      slotArrows(g, spots, this.slots.length, v.h * 0.44);
     }
     this.drawGlow();
   }
@@ -1467,32 +1280,9 @@ class SizeParade implements Game {
   private resizeRibbon(v: View) {
     const p = this.pair(),
       { xs, lanes } = ribbonLayout(v.w),
-      base = v.h - 90,
-      b = this.banks.clear();
-    const bankR = lanes[0] + 62,
-      stumpL = xs[1] - 95,
-      stumpR = lanes[1] + 62;
-    b.rect(bankR - 10, base - 22, stumpL - bankR + 20, v.h - base + 22).fill(swatch.blue.fill);
-    for (let y = base; y < v.h - 10; y += 34)
-      b.moveTo(bankR + 6, y)
-        .quadraticCurveTo((bankR + stumpL) / 2, y - 10, stumpL - 6, y)
-        .stroke({ width: 4, color: swatch.blue.light });
+      base = v.h - 90;
+    drawBanks(this.banks, v, xs, lanes, base, p);
     if (p) {
-      const [a, s] = p.friends;
-      // The bank: a grassy rise from the left under the first friend and its ribbon.
-      b.roundRect(xs[0] - 125, base - a.foot, bankR - xs[0] + 125, v.h - base + a.foot + 30, 26)
-        .fill(swatch.green.fill)
-        .stroke({ width: 5, color: swatch.green.line });
-      // The stump across the stream: cut rings on top.
-      const sy = base - s.foot,
-        cx = (stumpL + stumpR) / 2,
-        rx = (stumpR - stumpL) / 2;
-      b.rect(stumpL, sy, stumpR - stumpL, v.h - sy)
-        .fill(swatch.brown.fill)
-        .stroke({ width: 5, color: swatch.brown.line });
-      b.ellipse(cx, sy, rx, 16).fill(swatch.orange.light).stroke({ width: 4, color: swatch.brown.line });
-      for (const k of [0.65, 0.35])
-        b.ellipse(cx, sy, rx * k, 16 * k).stroke({ width: 3, color: swatch.brown.line });
       this.choices.forEach((c) => {
         const side = c.rank as 0 | 1;
         c.node.hitArea = new Rectangle(-RIBBON_TARGET_W / 2, -175, RIBBON_TARGET_W, 190);
@@ -1510,11 +1300,7 @@ class SizeParade implements Game {
       this.drawMark();
     }
     this.gate.position.set(v.w / 2, v.h - 400);
-    const g = this.progress.clear();
-    for (let i = 0; i < 4; i++)
-      g.circle(v.w / 2 + (i - 1.5) * 40, 125, 11).fill(
-        i < this.rounds ? swatch.teal.fill : swatch.white.fill,
-      );
+    progressDots(this.progress.clear(), v.w / 2, 4, this.rounds);
     this.drawGlow();
   }
   private drawGlow() {
