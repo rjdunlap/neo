@@ -22,7 +22,8 @@ import type { BackdropStyle } from '../../art/scenery';
 import type { View } from '../../engine/view';
 import type { App } from '../App';
 import { PathSign } from '../../art/path-sign';
-import { neighbours, type PathStop } from '../../content/paths';
+import { neighbours, wayTo, type PathStop } from '../../content/paths';
+import { nextSixPlace } from '../daily-six';
 import { pathBoxes, pathFoot, pathScale, shopBox, shopScale } from '../../content/path-layout';
 import { GameShop } from '../../art/game-shop';
 import { onTap } from '../../engine/input';
@@ -292,7 +293,11 @@ export class LocationScene extends LandScene {
       onTap(this.shop, () => this.openShop(), { cooldown: 400 });
       this.content.addChildAt(this.shop, this.content.getChildIndex(this.field) + 1);
     }
+    // The path toward the next of today's six carries its card.
+    const next = this.paths.length ? nextSixPlace(this.app.uprightPhone(), this.app.onPhone) : null;
+    const way = next ? wayTo(this.id, next.place) : 0;
     for (const p of this.paths) {
+      p.markToday(way === p.dir ? next!.pick.mod : null);
       onTap(p, () => void this.walkOff(p), { cooldown: 400 });
       // Over the field: its games keep clear of the paths (`pathKeepOut`), but a resident's touch circle can reach them.
       this.content.addChildAt(p, this.content.getChildIndex(this.field) + 1);
