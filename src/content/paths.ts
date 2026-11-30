@@ -55,3 +55,14 @@ export const STOP_COLOR: Record<PathStop, ColorName> = {
   barnyard: 'green',
   'cozy-village': 'orange',
 };
+
+/**
+ * Which way to walk from `from` to reach `to` the shorter way round the ring: -1 left, 1 right (right when both ways
+ * are as long), 0 when she is already there.
+ */
+export function wayTo(from: PathStop, to: PathStop): -1 | 0 | 1 {
+  const n = RING.length;
+  const right = (RING.indexOf(to) - RING.indexOf(from) + n) % n;
+  if (right === 0) return 0;
+  return right <= n - right ? 1 : -1;
+}

@@ -134,6 +134,41 @@ export function createSuite({
       log(
         'Relay Woods 5: shuffled pieces, hand route, Start over, wrong space miss, own space, one hint, bot drags finish',
       );
+      // Level 6, Lost piece: the pieces travel by themselves (taps then count nothing), the second one sent splashes into
+      // the pond, a copy the receiver already has is one miss, Help glows the missing copy and the bot resends it.
+      for (const variant of [0, 1]) {
+        await seeded(6, variant);
+        const early = await page.evaluate(() => {
+          const g = neo.scene.game;
+          kit.tapOn(g.friends.get('R'));
+          kit.tapOn(g.copies.get(g.relay.plan.order[0]));
+          return g.relay.phase;
+        });
+        assert.equal(early, 'auto');
+        await page.waitForFunction(() => neo.scene.game.relay.phase === 'choosing', null, { timeout: 15000 });
+        await idle();
+        // Let a frame render after the last redraw, so hit testing sees the new board.
+        await page.waitForTimeout(200);
+        await geometry();
+        const plan = await page.evaluate(() => {
+          const r = neo.scene.game.relay;
+          return { order: r.plan.order, lost: r.plan.lost, placed: [...r.placed].sort(), misses: r.misses };
+        });
+        assert.equal(plan.lost, plan.order[1], 'the second piece sent is the lost one');
+        assert.deepEqual(plan.placed, [plan.order[0], plan.order[2]].sort());
+        assert.equal(plan.misses, 0, 'nothing counts while the pieces travel by themselves');
+        if (!variant) await screenshot('relay-woods-6-lost-piece');
+        await page.evaluate((n) => kit.tapOn(neo.scene.game.copies.get(n)), plan.order[0]);
+        await page.waitForTimeout(200);
+        await idle();
+        assert.deepEqual([(await state()).misses, (await state()).phase], [1, 'choosing']);
+        await tap('help');
+        await solve();
+        assert.deepEqual([(await state()).misses, (await state()).hints], [1, 1]);
+      }
+      log(
+        'Relay Woods 6: pieces travel by themselves, one splashes, a held copy is one miss, one hint, bot resends',
+      );
     };
     if (process.env.RELAY_PART === 'pieces') return pieces();
     if (process.env.RELAY_PART !== 'routes') {

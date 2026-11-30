@@ -21,6 +21,11 @@ export const HOW_TO: GameHowTo = {
       to: 5,
       text: 'Send each piece along a path, then drag it to the space with its number. The pieces leave in a mixed-up order.',
     },
+    {
+      from: 6,
+      to: 6,
+      text: 'The pieces go by themselves. One falls in the pond: tap its copy, send it, and put it in the gap.',
+    },
     'The blue arrow starts this picture again. The yellow light shows a next step; ask again to watch the finger carry it through.',
   ],
   finish: [
@@ -28,5 +33,5 @@ export const HOW_TO: GameHowTo = {
     { from: 4, to: 4, text: 'Reach the receiver using exactly the fewest hops.' },
     { from: 5, text: 'Every space holds its own piece.' },
   ],
-  note: 'A fictional chain of friends. Retracing and restarting are free. Help stays recorded through retries. You may optionally Keep the delivered mosaic in the shared picture slot.',
+  note: 'A fictional chain of friends. Retracing and restarting are free. Help stays recorded through retries. A lost piece is never her mistake. You may optionally Keep the delivered mosaic in the shared picture slot.',
 };
