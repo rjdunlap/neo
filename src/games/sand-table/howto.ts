@@ -13,6 +13,9 @@ export const HOW_TO: GameHowTo = {
     { from: 4, to: 4, text: 'Tap the breeze and watch the shimmering grains.' },
     { from: 4, to: 4, text: 'Tap Replay to watch again.' },
     { from: 4, to: 4, text: 'Tap under the part where the sand landed.' },
+    { from: 5, to: 5, text: 'Tap the breeze to blow the bare hill.' },
+    { from: 5, to: 5, text: 'Lay a grass mat and blow again.' },
+    { from: 5, to: 5, text: 'Tap the run that blew fewer grains, or the same.' },
   ],
   finish: [
     {
@@ -23,6 +26,11 @@ export const HOW_TO: GameHowTo = {
     { from: 2, to: 2, text: 'Tap the flag whenever you like the sand.' },
     { from: 3, to: 3, text: 'Tap the flag (Show) whenever you like the sand.' },
     { from: 4, to: 4, text: 'The round ends when she finds where it landed.' },
+    {
+      from: 5,
+      to: 5,
+      text: 'The round ends when she picks the run that blew fewer, or the same. Trying the other mat is free.',
+    },
   ],
   note: [
     {
@@ -39,6 +47,11 @@ export const HOW_TO: GameHowTo = {
       from: 4,
       to: 4,
       text: 'The breeze is a made-up toy rule. Real wind also carries sand downwind and drops it where it is sheltered, but not like this.',
+    },
+    {
+      from: 5,
+      to: 5,
+      text: 'Grass that stops all sand is a made-up toy rule; real grass slows blowing sand. Same hill, same breeze, one change: a fair test.',
     },
   ],
 };

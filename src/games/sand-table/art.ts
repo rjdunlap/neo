@@ -245,3 +245,119 @@ export function drawBreezeLines(g: Graphics, x: number, y: number, dir: number, 
       .stroke({ width: 5, color: swatch.teal.line, alpha, cap: 'round' });
   }
 }
+
+// ---- Level 5: the grass mat and the two cups ---------------------------------------------------------------------------
+
+const GRASS = swatch.green;
+
+/** A strip of grass mat lying on the sand from `x0` to `x1` at `y` (the sand's top), with tufts standing up. */
+export function drawGrassMat(g: Graphics, x0: number, x1: number, y: number) {
+  g.roundRect(x0 + 2, y - 8, x1 - x0 - 4, 16, 7)
+    .fill(GRASS.fill)
+    .stroke(stroke(GRASS.line, 3));
+  const n = Math.max(2, Math.round((x1 - x0) / 22));
+  for (let k = 0; k < n; k++) {
+    const x = x0 + ((k + 0.5) * (x1 - x0)) / n;
+    g.moveTo(x - 6, y - 6)
+      .lineTo(x - 9, y - 20)
+      .moveTo(x, y - 6)
+      .lineTo(x, y - 24)
+      .moveTo(x + 6, y - 6)
+      .lineTo(x + 9, y - 20);
+  }
+  g.stroke(stroke(GRASS.line, 4));
+}
+
+/**
+ * A mat card (level 5, under the tray): the authored hill in miniature with the card's mat lying on its columns. Built at
+ * 180 × 100 like a paddle, so the scene scales it the same way.
+ */
+export function matCardArt(heights: readonly number[], mat: readonly [number, number]): Container {
+  const c = new Container();
+  const w = 180;
+  const h = 100;
+  const g = new Graphics()
+    .roundRect(-w / 2, -h / 2, w, h, 22)
+    .fill(wood.light)
+    .stroke(stroke(wood.line));
+  const cw = 150 / heights.length;
+  const x = (i: number) => -75 + (i + 0.5) * cw;
+  const base = h / 2 - 16;
+  const top = (v: number) => base - v * 12;
+  const pts: number[] = [-75, base, -75, top(heights[0])];
+  heights.forEach((v, i) => pts.push(x(i), top(v)));
+  pts.push(75, top(heights[heights.length - 1]), 75, base);
+  g.poly(pts).fill(SAND).stroke(stroke(SAND_LINE, 3));
+  c.addChild(g);
+  const grass = new Graphics();
+  for (let i = mat[0]; i <= mat[1]; i++) drawGrassMat(grass, x(i) - cw / 2, x(i) + cw / 2, top(heights[i]));
+  grass.scale.set(1, 0.8);
+  c.addChild(grass);
+  return c;
+}
+
+/** One cup of blown grains (level 5): a clear jar with `n` tinted grains stacked in it; the first `lit` glow while counted. */
+export function drawCup(g: Graphics, x: number, y: number, n: number, mat: boolean, lit: number) {
+  const w = 84;
+  const h = 96;
+  g.roundRect(x - w / 2, y - h / 2, w, h, 16)
+    .fill({ color: 0xffffff, alpha: 0.75 })
+    .stroke(stroke(mat ? GRASS.line : SAND_LINE, 5));
+  for (let k = 0; k < n; k++) {
+    const gx = x - 22 + (k % 3) * 22;
+    const gy = y + h / 2 - 16 - Math.floor(k / 3) * 20;
+    if (k < lit) g.circle(gx, gy, 14).fill({ color: 0xfff3a0, alpha: 0.9 });
+    g.circle(gx, gy, 9)
+      .fill(mat ? GRASS.light : MOVED)
+      .stroke(stroke(mat ? GRASS.line : MOVED_LINE, 3));
+  }
+  // the label on the rim: bare sand, or a grass tuft
+  if (mat) drawGrassMat(g, x - 30, x + 30, y - h / 2);
+  else
+    g.roundRect(x - 28, y - h / 2 - 8, 56, 16, 7)
+      .fill(SAND)
+      .stroke(stroke(SAND_LINE, 3));
+}
+
+/** A level-5 answer pad: the plain cup, the mat cup, or two equal cups (same). 180 × 100 like a paddle. */
+export function cupPad(kind: 'plain' | 'mat' | 'same'): Container {
+  const c = new Container();
+  const g = new Graphics().roundRect(-90, -50, 180, 100, 22).fill(wood.light).stroke(stroke(wood.line));
+  const cup = (x: number, mat: boolean, n: number) => {
+    const s = new Graphics();
+    drawCup(s, 0, 0, n, mat, 0);
+    s.scale.set(0.62);
+    s.position.set(x, 6);
+    c.addChild(s);
+  };
+  c.addChild(g);
+  if (kind === 'same') {
+    cup(-44, false, 3);
+    cup(44, true, 3);
+    const eq = new Graphics()
+      .moveTo(-12, -2)
+      .lineTo(12, -2)
+      .moveTo(-12, 12)
+      .lineTo(12, 12)
+      .stroke(stroke(wood.line, 6));
+    c.addChild(eq);
+  } else cup(0, kind === 'mat', kind === 'mat' ? 1 : 3);
+  return c;
+}
+
+/** Try the other mat (level 5, in the flag's place once a mat run has blown): a round button with a grass mat and an arrow. */
+export function otherMatButton(size: number): Container {
+  const c = new Container();
+  const r = size / 2;
+  c.addChild(new Graphics().circle(0, 0, r).fill(0xffffff).stroke(stroke(GRASS.line, 7)));
+  const g = new Graphics();
+  drawGrassMat(g, -r * 0.55, r * 0.55, r * 0.3);
+  g.moveTo(-r * 0.4, -r * 0.2)
+    .quadraticCurveTo(0, -r * 0.65, r * 0.4, -r * 0.2)
+    .stroke(stroke(swatch.blue.fill, 9));
+  g.poly([r * 0.4 + 14, -r * 0.3, r * 0.4 - 12, -r * 0.34, r * 0.38, -r * 0.02])
+    .fill(swatch.blue.fill)
+    .stroke(stroke(swatch.blue.line, 3));
+  c.addChild(g);
+  return c;
+}

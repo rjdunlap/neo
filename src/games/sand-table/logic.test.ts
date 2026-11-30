@@ -29,9 +29,21 @@ import {
   lapDone,
   startState,
   sum,
+  fairAccepted,
+  fairAnswer,
+  fairBreeze,
+  fairHint,
+  fairPhase,
+  fewerRun,
+  hops,
+  layMat,
+  matCols,
+  mirrorMat,
+  type FairPad,
   type Rect,
   type SandAction,
   type SandState,
+  type Wind,
 } from './logic';
 
 const SEEDS = Array.from({ length: 300 }, (_, i) => i + 1);
@@ -247,7 +259,8 @@ describe('Sand Table: help and the ghost finger', () => {
         for (; taken < 30; taken++) {
           const step = botStep(s, taken);
           if ('flag' in step) break;
-          if ('breeze' in step || 'answer' in step) throw new Error('breeze step below level 4');
+          if ('breeze' in step || 'answer' in step || 'mat' in step || 'fair' in step)
+            throw new Error('breeze step below level 4');
           apply(s, step);
           invariants(s);
         }
@@ -557,5 +570,208 @@ describe('lap: a touch anywhere pours, and the round finishes after her pours', 
     expect(s.bucket).toBe(GRAINS - sum(s.start));
     for (let k = 0; k < LAP_POURS - 5; k++) expect(pour(s, 0).kind).toBe('ok');
     expect(lapDone(s)).toBe(true);
+  });
+});
+
+describe('Sand Table level 5: same breeze, one change', () => {
+  /** The first seed giving this hill and breeze (and, when asked, this card order). */
+  const setup = (hill: number, wind: Wind, top?: 0 | 1) => {
+    for (const seed of SEEDS) {
+      const s = startState(5, new Rng(seed));
+      if (s.hill === hill && s.wind === wind && (top === undefined || s.fair!.top === top)) return s;
+    }
+    throw new Error(`no seed for hill ${hill} ${wind}`);
+  };
+  const hopList = (r: { events: { kind: string; from?: number; to?: number }[] }) =>
+    r.events.filter((e) => e.kind === 'hop').map((e) => `${e.from}→${e.to}`);
+  const m = (c: number) => 11 - c;
+  const flip = (hop: string) =>
+    hop
+      .split('→')
+      .map((c) => m(Number(c)))
+      .join('→');
+
+  // The definition's frozen table, breeze from the left: the top mat's hop and tray after, the lee mat ties the plain run.
+  const TABLE = [
+    { hill: 0, top: [2, 3], topHop: '1→4', after: [1, 2, 3, 3, 3, 2, 2, 1, 1, 1, 1, 1], lee: [6, 7] },
+    { hill: 1, top: [2, 3], topHop: '1→4', after: [1, 2, 2, 3, 2, 1, 1, 0, 1, 1, 1, 1], lee: [8, 9] },
+    { hill: 2, top: [5, 6], topHop: '4→7', after: [1, 1, 1, 1, 2, 3, 3, 3, 2, 2, 1, 1], lee: [9, 10] },
+  ];
+
+  it('level 5 is school only, three bays, and a grown-up line', () => {
+    expect(planFor(5).level).toBe(5);
+    expect(planFor(5).breeze && !!planFor(5).mats).toBe(true);
+    expect(planFor(4).mats).toBeUndefined();
+    for (const seed of SEEDS.slice(0, 20)) expect(startState(4, new Rng(seed)).fair).toBeNull();
+  });
+
+  it.each(TABLE)(
+    'hill $hill: the plain run, the top mat and the lee mat match the frozen table, both breezes',
+    (row) => {
+      for (const wind of ['left', 'right'] as const) {
+        const s = setup(row.hill, wind);
+        const f = s.fair!;
+        const on = (c: readonly number[]) =>
+          wind === 'left' ? [...c] : [...mirrorMat(c as [number, number])];
+        expect([...f.cards[f.top]]).toEqual(on(row.top));
+        expect([...f.cards[1 - f.top]]).toEqual(on(row.lee));
+        expect(fairPhase(f)).toBe('plain');
+        expect(layMat(s, 0), 'no mat before the plain run').toBe('wait');
+        const plain = fairBreeze(s)!;
+        expect(hops(plain)).toBe(3);
+        expect(s.h, 'the tray smooths back to the authored hill').toEqual([...s.start]);
+        expect(plain.after.some((v, i) => v !== s.start[i])).toBe(true);
+        // the top mat
+        expect(layMat(s, f.top)).toBe('laid');
+        const topRun = fairBreeze(s)!;
+        expect(hopList(topRun)).toEqual([wind === 'left' ? row.topHop : flip(row.topHop)]);
+        expect(topRun.after).toEqual(wind === 'left' ? row.after : [...row.after].reverse());
+        expect(fairAccepted(f)).toBe('mat');
+        // trying the other mat is free: back to the authored hill with the lee mat laid
+        expect(layMat(s, (1 - f.top) as 0 | 1)).toBe('retry');
+        expect(s.h).toEqual([...s.start]);
+        expect(fairPhase(f)).toBe('blow');
+        const leeRun = fairBreeze(s)!;
+        expect(hopList(leeRun)).toEqual(hopList(plain));
+        expect(leeRun.after).toEqual(plain.after);
+        expect(fairAccepted(f)).toBe('same');
+        expect(s.bucket + sum(s.h) + s.pail).toBe(48);
+        expect(s.pail, 'no setup spills').toBe(0);
+      }
+    },
+  );
+
+  it('each mat lies within one level-3 bay, and the card order varies with the seed', () => {
+    const tops = new Set<number>();
+    for (const seed of SEEDS) {
+      const s = startState(5, new Rng(seed));
+      tops.add(s.fair!.top);
+      for (const card of s.fair!.cards) expect(bayOf(s.plan, card[0])).toBe(bayOf(s.plan, card[1]));
+    }
+    expect([...tops].sort()).toEqual([0, 1]);
+  });
+
+  it('a mat never blows more: its lifted set is a subset of the plain run on 2,000 random settled trays', () => {
+    const rng = new Rng(55);
+    for (let t = 0; t < 2000; t++) {
+      // a random settled tray: random pours and scoops at level 3
+      const base = startState(3, rng);
+      for (let k = 0; k < 14; k++) apply(base, random(base, rng));
+      for (const wind of ['left', 'right'] as const)
+        for (let a = 0; a < COLS - 1; a++) {
+          const plain = { ...base, h: [...base.h] };
+          const p = blow(plain, wind);
+          const mat = { ...base, h: [...base.h] };
+          const r = blow(mat, wind, matCols([a, a + 1]));
+          expect(r.lifted.every((c) => p.lifted.includes(c))).toBe(true);
+          expect(r.lifted.some((c) => c === a || c === a + 1)).toBe(false);
+          expect(hops(r)).toBeLessThanOrEqual(hops(p));
+          expect(fewerRun(hops(p), hops(r))).not.toBe('plain');
+          invariants(mat);
+        }
+    }
+  });
+
+  it('a breeze from the right is the mirror of the left-hand rule, mat mirrored', () => {
+    const rng = new Rng(9);
+    for (let t = 0; t < 300; t++) {
+      const base = startState(3, rng);
+      for (let k = 0; k < 10; k++) apply(base, random(base, rng));
+      const a = rng.int(0, COLS - 2);
+      const right = { ...base, h: [...base.h] };
+      const r = blow(right, 'right', matCols([a, a + 1]));
+      const left = { ...base, h: [...base.h].reverse() };
+      const l = blow(left, 'left', matCols(mirrorMat([a, a + 1])));
+      expect(r.after).toEqual([...l.after].reverse());
+      expect(hops(r)).toBe(hops(l));
+      expect(liftedColumns(base.h, 'right', matCols([a, a + 1])).sort()).toEqual([...r.lifted].sort());
+    }
+  });
+
+  it('answers: the accepted pad for every setup and mat; each wrong pad its line; the plain cup is never accepted', () => {
+    for (const seed of SEEDS.slice(0, 60)) {
+      for (const which of ['top', 'lee'] as const) {
+        const s = startState(5, new Rng(seed));
+        const f = s.fair!;
+        expect(fairAnswer(s, 'mat').wrong, 'no answer before a mat run').toBeNull();
+        fairBreeze(s);
+        layMat(s, which === 'top' ? f.top : ((1 - f.top) as 0 | 1));
+        fairBreeze(s);
+        const accepted: FairPad = which === 'top' ? 'mat' : 'same';
+        expect(fairAccepted(f)).toBe(accepted);
+        const wrongs = (['plain', 'mat', 'same'] as const).filter((p) => p !== accepted);
+        expect(fairAnswer(s, 'plain').wrong).toBe('plain');
+        expect(fairAnswer(s, wrongs[1]).wrong).toBe(which === 'top' ? 'same' : 'tie');
+        expect(fairAnswer(s, accepted).right).toBe(true);
+      }
+    }
+  });
+
+  it('accounting: two wrong pads give the glow, the counting hint is the second hint, a further request counts nothing', () => {
+    const s = startState(5, new Rng(3));
+    const f = s.fair!;
+    // running the experiment through the hint is free
+    expect(fairHint(s)).toBe('breeze');
+    fairBreeze(s);
+    expect(fairHint(s)).toBe('lay');
+    layMat(s, (1 - f.top) as 0 | 1);
+    expect(fairHint(s), 'the lee mat laid: the hint lays the top mat').toBe('lay');
+    layMat(s, f.top);
+    expect(fairHint(s)).toBe('breeze');
+    fairBreeze(s);
+    expect(s.quiz).toMatchObject({ misses: 0, hints: 0 });
+    expect(fairAnswer(s, 'plain').glow).toBe(false);
+    expect(fairAnswer(s, 'same').glow).toBe(true);
+    expect(s.quiz).toMatchObject({ misses: 2, hints: 1 });
+    expect(fairHint(s)).toBe('count');
+    expect(fairHint(s)).toBe('glow');
+    expect(fairHint(s)).toBe('glow');
+    expect(s.quiz).toMatchObject({ misses: 2, hints: 2 });
+  });
+
+  it('determinism: the same seed gives the same setup, cards and runs, including after Start again', () => {
+    for (const seed of SEEDS.slice(0, 40)) {
+      const a = startState(5, new Rng(seed));
+      const b = startState(5, new Rng(seed));
+      expect([a.hill, a.wind, a.fair!.cards, a.fair!.top]).toEqual([
+        b.hill,
+        b.wind,
+        b.fair!.cards,
+        b.fair!.top,
+      ]);
+      const run = (s: SandState) => {
+        fairBreeze(s);
+        layMat(s, s.fair!.top);
+        return hopList(fairBreeze(s)!);
+      };
+      const first = run(a);
+      expect(run(b)).toEqual(first);
+      restart(a);
+      expect(fairPhase(a.fair!)).toBe('plain');
+      expect(a.h).toEqual([...a.start]);
+      expect(run(a)).toEqual(first);
+    }
+  });
+
+  it('the ghost finger: Breeze, the top mat, Breeze, the accepted pad', () => {
+    for (const seed of SEEDS.slice(0, 60)) {
+      const s = startState(5, new Rng(seed));
+      const steps: string[] = [];
+      for (let k = 0; k < 6; k++) {
+        const st = botStep(s, k);
+        if ('breeze' in st) {
+          steps.push('breeze');
+          fairBreeze(s);
+        } else if ('mat' in st) {
+          steps.push(st.mat === s.fair!.top ? 'top' : 'lee');
+          layMat(s, st.mat);
+        } else if ('fair' in st) {
+          steps.push(st.fair);
+          expect(fairAnswer(s, st.fair).right).toBe(true);
+          break;
+        } else throw new Error('unexpected step');
+      }
+      expect(steps).toEqual(['breeze', 'top', 'breeze', 'mat']);
+    }
   });
 });

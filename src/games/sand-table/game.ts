@@ -13,7 +13,12 @@ import {
   SAND_LINE,
   answerPad,
   breezeButton,
+  cupPad,
   drawBreezeLines,
+  drawCup,
+  drawGrassMat,
+  matCardArt,
+  otherMatButton,
   replayButton,
   windmill,
   drawBucket,
@@ -31,7 +36,14 @@ import {
   apply,
   botStep,
   breezeHint,
+  fairAccepted,
+  fairAnswer,
+  fairBreeze,
+  fairHint,
+  fairPhase,
   gainedBays,
+  laidCols,
+  layMat,
   liftedColumns,
   puff,
   describeLandscape,
@@ -40,6 +52,8 @@ import {
   restart,
   sandLayout,
   startState,
+  type BreezeResult,
+  type FairPad,
   type SandAction,
   type SandEvent,
   type SandLayout,
@@ -104,6 +118,20 @@ class SandTable implements Game {
   private shimmer = 0;
   private glowPad: number | null = null;
   private path: { x: number; y: number }[] = [];
+  // ---- Level 5 (same breeze, one change) ----
+  /** The two mat cards under the tray (paddles 1 and 3) until the mat run. */
+  readonly matCards: Container[] = [];
+  /** The three answer pads after the mat run, left to right; `fairKinds` says which is which. */
+  readonly fairPads: Container[] = [];
+  readonly fairKinds: FairPad[] = [];
+  /** Try the other mat, in the flag's place once a mat run has blown. */
+  readonly otherNode = otherMatButton(130);
+  private readonly cups = new Graphics();
+  /** Grains drawn in each cup, and how many are lit while the pet counts. */
+  readonly cupCount = { plain: 0, mat: 0 };
+  private cupLit = { plain: 0, mat: 0 };
+  /** The run the tray shows (its outline and tint) at level 5; null while the authored hill waits for a run. */
+  private shown: BreezeResult | null = null;
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
@@ -145,13 +173,13 @@ class SandTable implements Game {
       onTap(bay, () => this.touchBay(b), { cooldown: 60 });
       this.bayNodes.push(bay);
       ctx.stage.addChild(bay);
-      if (breezy) {
+      if (breezy && !this.state.fair) {
         const pad = answerPad(180, 100);
         onTap(pad, () => this.touchPad(b), { cooldown: 200 });
         pad.visible = false;
         this.padNodes.push(pad);
         ctx.stage.addChild(pad);
-      } else {
+      } else if (!breezy) {
         const paddle = paddleArt(180, 100);
         onTap(paddle, () => this.touchPaddle(b), { cooldown: 60 });
         // lap has no scoop: every touch pours
@@ -166,6 +194,33 @@ class SandTable implements Game {
       onTap(this.breezeNode, () => this.touchBreeze(), { cooldown: 300 });
       onTap(this.replayNode, () => this.touchReplay(), { cooldown: 300 });
       this.replayNode.visible = false;
+    }
+    const fair = this.state.fair;
+    if (fair) {
+      this.bucket.visible = false;
+      this.cups.eventMode = 'none';
+      ctx.stage.addChild(this.cups);
+      fair.cards.forEach((mat, k) => {
+        const card = matCardArt(this.state.start, mat);
+        onTap(card, () => this.touchMatCard(k as 0 | 1), { cooldown: 250 });
+        card.visible = false;
+        this.matCards.push(card);
+        ctx.stage.addChild(card);
+      });
+      // the plain cup sits on the upwind side, the mat cup downwind, and the pads under them in the same order
+      const kinds: FairPad[] =
+        this.state.wind === 'right' ? ['mat', 'same', 'plain'] : ['plain', 'same', 'mat'];
+      kinds.forEach((kind, i) => {
+        const pad = cupPad(kind);
+        onTap(pad, () => this.touchFairPad(i), { cooldown: 200 });
+        pad.visible = false;
+        this.fairKinds.push(kind);
+        this.fairPads.push(pad);
+        ctx.stage.addChild(pad);
+      });
+      onTap(this.otherNode, () => this.touchOther(), { cooldown: 300 });
+      this.otherNode.visible = false;
+      ctx.stage.addChild(this.otherNode);
     }
     onTap(this.pailNode, () => this.touchPail(), { cooldown: 120 });
     onTap(this.flagNode, () => this.touchFlag(), { cooldown: 300 });
@@ -186,7 +241,7 @@ class SandTable implements Game {
     );
     if (this.state.wind)
       void this.ctx.tw.wait(3.6).then(() => {
-        if (!this.gone && !this.finished && !this.state.puff)
+        if (!this.gone && !this.finished && !this.state.puff && !this.state.fair?.plain)
           void this.ctx.say(`sand.breeze.from-${this.state.wind}` as 'sand.breeze.from-left');
       });
     if (this.state.invite)
@@ -228,7 +283,12 @@ class SandTable implements Game {
       bay.position.set(r.x + r.w / 2, r.y + r.h / 2);
       bay.hitArea = new Rectangle(-r.w / 2, -r.h / 2, r.w, r.h);
       const p = l.paddles[b];
-      for (const n of [this.paddleNodes[b], this.padNodes[b]]) {
+      for (const n of [
+        this.paddleNodes[b],
+        this.padNodes[b],
+        this.fairPads[b],
+        this.matCards[b === 2 ? 1 : b === 0 ? 0 : -1],
+      ]) {
         if (!n) continue;
         n.position.set(p.x + p.w / 2, p.y + p.h / 2);
         n.scale.set(p.w / 180);
@@ -237,6 +297,8 @@ class SandTable implements Game {
     });
     this.breezeNode.position.set(l.flag.x + l.flag.w / 2, l.flag.y + l.flag.h / 2);
     this.breezeNode.hitArea = new Rectangle(-l.flag.w / 2, -l.flag.h / 2, l.flag.w, l.flag.h);
+    this.otherNode.position.set(l.flag.x + l.flag.w / 2, l.flag.y + l.flag.h / 2);
+    this.otherNode.hitArea = new Rectangle(-l.flag.w / 2, -l.flag.h / 2, l.flag.w, l.flag.h);
     this.replayNode.position.set(l.pail.x + l.pail.w / 2, l.pail.y + l.pail.h / 2);
     this.replayNode.hitArea = new Rectangle(-l.pail.w / 2, -l.pail.h / 2, l.pail.w, l.pail.h);
     if (this.state.wind) {
@@ -251,6 +313,21 @@ class SandTable implements Game {
     this.lastDrawnBucket = -1;
     this.lastDrawnPail = -1;
     this.drawSurface();
+    this.drawCups();
+  }
+
+  /** Level 5's two cups beside where the bucket hangs: the plain cup upwind, the mat cup downwind. Not targets. */
+  private cupX(kind: 'plain' | 'mat') {
+    const upwind = this.state.wind === 'right' ? 1 : -1;
+    return this.lay.bucket.x + (kind === 'plain' ? upwind : -upwind) * 130;
+  }
+
+  private drawCups() {
+    if (!this.state.fair) return;
+    const g = this.cups.clear();
+    const y = this.lay.bucket.y;
+    drawCup(g, this.cupX('plain'), y, this.cupCount.plain, false, this.cupLit.plain);
+    drawCup(g, this.cupX('mat'), y, this.cupCount.mat, true, this.cupLit.mat);
   }
 
   /** x of a column's centre, and y of the sand's top over it at `h` grains. */
@@ -298,10 +375,15 @@ class SandTable implements Game {
   private drawMarks() {
     const g = this.marks.clear();
     const l = this.lay;
-    const p = this.state.puff;
+    const fair = this.state.fair;
+    const p = fair ? this.shown : this.state.puff;
+    // level 5: the grass mat lies on its columns, on the sand as drawn
+    const mat = fair ? laidCols(fair) : [];
+    for (const c of mat)
+      drawGrassMat(g, this.colX(c) - l.colW / 2, this.colX(c) + l.colW / 2, this.topY(this.disp[c]) + 4);
     if (!p) {
       const a = 0.55 + 0.45 * Math.sin(this.shimmer * 6);
-      for (const c of liftedColumns(this.state.h, this.state.wind ?? 'left')) {
+      for (const c of liftedColumns(this.state.h, this.state.wind ?? 'left', mat)) {
         const x = this.colX(c);
         const y = this.topY(this.disp[c]) + l.rowH * 0.45;
         g.circle(x, y, 11).fill({ color: 0xfff3a0, alpha: a * 0.8 });
@@ -595,11 +677,12 @@ class SandTable implements Game {
       this.glow.roundRect(p.x - 14, p.y - 14, p.w + 28, p.h + 28, 30).fill({ color: 0xfff3a0, alpha: a });
     }
     this.shimmer += dt;
-    return !this.state.puff;
+    return this.state.fair ? !this.shown : !this.state.puff;
   }
 
   private touchTray4(b: number) {
     this.idle = 0;
+    if (this.state.fair) return this.touchTray5();
     if (!this.state.puff) {
       this.wiggle([this.breezeNode]);
       sfx.tick();
@@ -625,6 +708,7 @@ class SandTable implements Game {
   }
 
   private touchBreeze() {
+    if (this.state.fair) return this.touchBreeze5();
     if (this.finished || this.state.puff || this.playing) return;
     this.idle = 0;
     this.taken++;
@@ -652,10 +736,12 @@ class SandTable implements Game {
   }
 
   private touchReplay() {
-    if (this.finished || !this.state.puff) return;
+    // level 5 replays the latest mat run, its cup already full
+    const p = this.state.fair ? this.state.fair.matRun : this.state.puff;
+    if (this.finished || !p) return;
     if (this.playing) return void sfx.tick();
     this.idle = 0;
-    void this.playPuff(this.state.puff.before, false);
+    void this.playPuff(p.before, false, p);
   }
 
   /**
@@ -663,9 +749,15 @@ class SandTable implements Game {
    * first) and land with a pluck, then the settle slides. The model already holds the result; this only shows it.
    * Resolves true when it played to the end.
    */
-  private async playPuff(before: readonly number[], withPath: boolean): Promise<boolean> {
-    const p = this.state.puff;
+  private async playPuff(
+    before: readonly number[],
+    withPath: boolean,
+    run: BreezeResult | null = this.state.puff,
+    cup: 'plain' | 'mat' | null = null,
+  ): Promise<boolean> {
+    const p = run;
     if (!p) return false;
+    if (this.state.fair) this.shown = p;
     const token = ++this.run4;
     const { tw } = this.ctx;
     const live = () => !this.gone && token === this.run4;
@@ -696,6 +788,12 @@ class SandTable implements Game {
       if (!live()) return false;
       this.target[e.to]++;
       sfx.pluck(2 + this.target[e.to], 0.22);
+      if (cup) {
+        // its tinted twin drops into this run's cup
+        this.cupCount[cup]++;
+        void this.grain(x1, y1, this.cupX(cup), this.lay.bucket.y + 20, 0, 0.4, true);
+        this.drawCups();
+      }
       await tw.wait(0.12);
       if (!live()) return false;
     }
@@ -703,6 +801,13 @@ class SandTable implements Game {
       await tw.wait(0.25);
       if (!live()) return false;
       sfx.tick();
+    }
+    if (this.state.fair && this.state.fair.matRun !== p) {
+      // the plain run: hold the blown tray a moment, then smooth back to the same hill
+      this.target = [...p.after];
+      await tw.wait(1.1);
+      if (!live()) return false;
+      this.shown = null;
     }
     this.target = null;
     await tw.wait(0.6);
@@ -788,6 +893,221 @@ class SandTable implements Game {
     this.ctx.finish({ misses, hints });
   }
 
+  // ---- Level 5: same breeze, one change ---------------------------------------------------------------------
+
+  private touchTray5() {
+    const f = this.state.fair!;
+    if (this.playing) return void sfx.tick();
+    const phase = fairPhase(f);
+    sfx.tick();
+    if (phase === 'plain' || phase === 'blow') {
+      this.wiggle([this.breezeNode]);
+      void this.ctx.say(phase === 'plain' ? 'sand.breeze.ready' : 'sand.fair.blow');
+    } else if (phase === 'lay') {
+      this.wiggle(this.matCards);
+      void this.ctx.say('sand.fair.lay');
+    } else {
+      this.wiggle(this.fairPads);
+      void this.ctx.say('sand.fair.ask');
+    }
+  }
+
+  private touchBreeze5() {
+    const f = this.state.fair!;
+    if (this.finished || this.playing) return;
+    this.idle = 0;
+    const phase = fairPhase(f);
+    if (phase === 'lay') {
+      // Breeze waits until a mat lies on the tray
+      sfx.tick();
+      this.wiggle(this.matCards);
+      void this.ctx.say('sand.fair.lay');
+      return;
+    }
+    if (phase === 'ask') return;
+    this.taken++;
+    const r = fairBreeze(this.state)!;
+    this.breezeNode.visible = false;
+    for (const c of this.matCards) c.visible = false;
+    const cup = phase === 'plain' ? 'plain' : 'mat';
+    void this.ctx.say(phase === 'plain' ? 'sand.breeze.first' : 'sand.fair.mat-blow');
+    void this.playPuff(r.before, false, r, cup).then((done) => {
+      if (!done || this.gone || this.finished) return;
+      if (cup === 'plain') {
+        // same hill again: the cards come up and Breeze waits for a mat
+        this.breezeNode.visible = true;
+        this.popIn(this.matCards);
+        void this.ctx.say('sand.fair.again');
+        return;
+      }
+      this.replayNode.visible = true;
+      this.otherNode.visible = true;
+      this.popIn(this.fairPads);
+      void this.ctx.instruct('sand.fair.ask');
+    });
+  }
+
+  private popIn(nodes: Container[]) {
+    const s = this.lay.paddles[0].w / 180;
+    for (const n of nodes) {
+      n.visible = true;
+      n.scale.set(0.2);
+      void this.ctx.tw.to(n.scale, { x: s, y: s }, { duration: 0.4, ease: ease.outBack });
+    }
+  }
+
+  private touchMatCard(card: 0 | 1) {
+    if (this.finished) return;
+    if (this.playing) return void sfx.tick();
+    this.idle = 0;
+    this.taken++;
+    const r = layMat(this.state, card);
+    if (r === 'wait') {
+      this.wiggle([this.breezeNode]);
+      void this.ctx.say('sand.fair.plain-first');
+      return;
+    }
+    if (r === 'retry') this.resetFair(false);
+    sfx.brush();
+    const node = this.matCards[card];
+    this.ctx.tw.kill(node.scale);
+    const s = this.lay.paddles[0].w / 180;
+    node.scale.set(s * 0.9);
+    void this.ctx.tw.to(node.scale, { x: s, y: s }, { duration: 0.25, ease: ease.outBack });
+    this.drawSurface();
+  }
+
+  /** After a mat run, the other mat: the free retry with the card the last run did not use. */
+  private touchOther() {
+    const f = this.state.fair!;
+    if (this.finished || fairPhase(f) !== 'ask') return;
+    if (this.playing) return void sfx.tick();
+    this.touchMatCard(f.ran === 0 ? 1 : 0);
+  }
+
+  /**
+   * Back to the authored hill for another mat run (or, with `all`, for Start again): the mat cup empties, the pads, Replay and
+   * the other-mat button go, the cards and Breeze come back. The glow followed the old comparison, so it goes too.
+   */
+  private resetFair(all: boolean) {
+    this.run4++;
+    this.playing = false;
+    this.target = null;
+    this.shown = null;
+    this.glowPad = null;
+    this.cupCount.mat = 0;
+    if (all) this.cupCount.plain = 0;
+    this.cupLit = { plain: 0, mat: 0 };
+    for (const pad of this.fairPads) pad.visible = false;
+    this.replayNode.visible = false;
+    this.otherNode.visible = false;
+    this.breezeNode.visible = true;
+    const cardsUp = !all;
+    for (const c of this.matCards) {
+      c.visible = cardsUp;
+      c.scale.set(this.lay.paddles[0].w / 180);
+    }
+    for (let c = 0; c < COLS; c++) this.disp[c] = this.state.h[c];
+    this.drawCups();
+  }
+
+  private touchFairPad(i: number) {
+    if (this.finished || !this.state.fair?.matRun) return;
+    if (this.playing) return void sfx.tick();
+    this.idle = 0;
+    this.taken++;
+    const r = fairAnswer(this.state, this.fairKinds[i]);
+    if (r.right) return void this.finale5();
+    sfx.boing();
+    this.wiggle([this.fairPads[i]]);
+    if (r.wrong === 'plain') this.wiggleCups();
+    const line =
+      r.wrong === 'plain'
+        ? 'sand.fair.wrong-plain'
+        : r.wrong === 'same'
+          ? 'sand.fair.wrong-same'
+          : 'sand.fair.wrong-tie';
+    void this.ctx.say(line).then(() => {
+      if (r.glow && !this.gone && !this.finished) void this.ctx.say('sand.fair.hint-glow');
+    });
+    if (r.glow) this.glowFair();
+  }
+
+  private wiggleCups() {
+    this.ctx.tw.kill(this.cups);
+    this.cups.pivot.set(0, 0);
+    this.cups.position.set(0, 0);
+    this.cups.x = 6;
+    void this.ctx.tw.to(this.cups, { x: 0 }, { duration: 0.4, ease: ease.outBack });
+  }
+
+  private glowFair() {
+    const accepted = fairAccepted(this.state.fair!);
+    if (!accepted) return;
+    this.glowPad = this.fairKinds.indexOf(accepted);
+    const p = this.lay.paddles[this.glowPad];
+    this.ctx.particles.burst(p.x + p.w / 2, p.y, {
+      kind: 'dot',
+      colors: [0xfff3a0, 0xffffff],
+      count: 14,
+      speed: [60, 160],
+      gravity: 0,
+      life: [0.5, 0.9],
+    });
+  }
+
+  /** The counting hint: the pet counts each cup aloud, one grain lighting at a time. Pads wait (a tick) while it counts. */
+  private async countCups() {
+    const { tw } = this.ctx;
+    const token = this.run4;
+    const live = () => !this.gone && !this.finished && token === this.run4;
+    this.playing = true;
+    await this.ctx.say('sand.fair.count');
+    for (const cup of ['plain', 'mat'] as const) {
+      if (!live()) return;
+      this.cupLit[cup] = 0;
+      for (let k = 1; k <= this.cupCount[cup]; k++) {
+        this.cupLit[cup] = k;
+        this.drawCups();
+        sfx.marimba((k - 1) % 5);
+        void this.ctx.say('count', { n: k });
+        await tw.wait(0.8);
+        if (!live()) return;
+      }
+      await tw.wait(0.5);
+      if (!live()) return;
+    }
+    this.cupLit = { plain: 0, mat: 0 };
+    this.drawCups();
+    this.playing = false;
+  }
+
+  private async finale5() {
+    if (this.finished) return;
+    this.finished = true;
+    const f = this.state.fair!;
+    const accepted = fairAccepted(f)!;
+    const { tw } = this.ctx;
+    [5, 6, 8].forEach((n, i) => void tw.wait(i * 0.1).then(() => !this.gone && sfx.pluck(n, 0.25)));
+    const p = this.lay.paddles[this.fairKinds.indexOf(accepted)];
+    this.ctx.particles.burst(p.x + p.w / 2, p.y, {
+      kind: 'dot',
+      colors: [0xfff3a0, 0xffffff, MOVED],
+      count: 30,
+      speed: [120, 320],
+      gravity: 200,
+      life: [0.6, 1],
+    });
+    await this.ctx.say(accepted === 'mat' ? 'sand.fair.right-mat' : 'sand.fair.right-same');
+    if (this.gone) return;
+    this.ctx.pet.cheer();
+    sfx.tada();
+    await tw.wait(1.2);
+    if (this.gone) return;
+    const { misses, hints } = this.state.quiz;
+    this.ctx.finish({ misses, hints });
+  }
+
   // ---- Finish ---------------------------------------------------------------------------------------------------
 
   /** `settle`: seconds to let the last pour land first (lap's own finish). */
@@ -846,6 +1166,18 @@ class SandTable implements Game {
   /** The pause sheet's Show a hint: one useful action, really made, counting nothing. */
   askForHint() {
     if (this.finished) return;
+    if (this.state.fair) {
+      if (this.playing) return;
+      const h = fairHint(this.state);
+      if (h === 'breeze') this.touchBreeze5();
+      else if (h === 'lay') this.touchMatCard(this.state.fair.top);
+      else if (h === 'count') void this.countCups();
+      else {
+        this.glowFair();
+        void this.ctx.say('sand.fair.hint-glow');
+      }
+      return;
+    }
     if (this.state.plan.breeze) {
       if (this.playing) return;
       const h = breezeHint(this.state);
@@ -887,6 +1219,7 @@ class SandTable implements Game {
       this.breezeNode.visible = true;
       this.replayNode.visible = false;
       for (const pad of this.padNodes) pad.visible = false;
+      if (this.state.fair) this.resetFair(true);
     }
     for (let c = 0; c < COLS; c++) this.disp[c] = this.state.h[c];
     this.fx.removeChildren().forEach((c) => c.destroy());
@@ -902,6 +1235,13 @@ class SandTable implements Game {
   autotouch(): TouchIntent | null {
     if (this.finished) return null;
     const step = botStep(this.state, this.taken);
+    if (this.state.fair) {
+      if (this.playing) return null;
+      if ('breeze' in step) return { tap: { on: this.breezeNode } };
+      if ('mat' in step) return { tap: { on: this.matCards[step.mat] } };
+      if ('fair' in step) return { tap: { on: this.fairPads[this.fairKinds.indexOf(step.fair)] } };
+      return null;
+    }
     if ('breeze' in step) return { tap: { on: this.breezeNode } };
     if ('answer' in step) return this.playing ? null : { tap: { on: this.padNodes[step.answer] } };
     if (this.state.lap) {

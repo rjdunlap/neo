@@ -28,7 +28,22 @@ export interface Plan {
   show: boolean;
   /** Level 4: an authored hill, one breeze puff and a question; no pours or scoops. */
   breeze?: boolean;
+  /**
+   * Level 5 (also `breeze`): a plain run, then a run with one of two grass mats, and which blew fewer. One pair per hill, as a
+   * breeze from the left meets it: the top mat over the top and the column below it on the breeze side, the lee mat behind.
+   */
+  mats?: readonly { top: Mat; lee: Mat }[];
 }
+
+/** A grass mat's columns, `[from, to]` inclusive. */
+export type Mat = readonly [number, number];
+
+// The three authored hills as a breeze from the left meets them; a breeze from the right meets each one reversed.
+const HILLS = [
+  [1, 2, 3, 4, 3, 2, 1, 1, 1, 1, 1, 1],
+  [1, 2, 3, 3, 2, 1, 0, 0, 1, 1, 1, 1],
+  [1, 1, 1, 1, 2, 3, 4, 3, 2, 1, 1, 1],
+] as const;
 
 const flat = Array.from({ length: COLS }, () => 1);
 /** Level 3's pour columns for bay `b`: `4b+1, 4b+2, 4b+1`. */
@@ -76,14 +91,27 @@ export const PLANS: readonly Plan[] = [
       [8, 11],
     ],
     pours: bayPours(3),
-    // The three authored hills as a breeze from the left meets them; a breeze from the right meets each one reversed.
-    starts: [
-      [1, 2, 3, 4, 3, 2, 1, 1, 1, 1, 1, 1],
-      [1, 2, 3, 3, 2, 1, 0, 0, 1, 1, 1, 1],
-      [1, 1, 1, 1, 2, 3, 4, 3, 2, 1, 1, 1],
-    ],
+    starts: HILLS,
     show: false,
     breeze: true,
+  },
+  {
+    level: 5,
+    name: 'Same breeze, one change',
+    bays: [
+      [0, 3],
+      [4, 7],
+      [8, 11],
+    ],
+    pours: bayPours(3),
+    starts: HILLS,
+    show: false,
+    breeze: true,
+    mats: [
+      { top: [2, 3], lee: [6, 7] },
+      { top: [2, 3], lee: [8, 9] },
+      { top: [5, 6], lee: [9, 10] },
+    ],
   },
 ];
 
@@ -102,7 +130,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 2 },
   preschool: { min: 2, max: 3 },
   prek: { min: 3, max: 3 },
-  school: { min: 3, max: 4 },
+  school: { min: 3, max: 5 },
 };
 
 export function planFor(level: number): Plan {
@@ -138,6 +166,8 @@ export interface SandState {
   quiz: Quiz;
   /** Lap's level 1: a touch anywhere pours, no scoop, and the round finishes after `LAP_POURS` pours. */
   lap: boolean;
+  /** Level 5's fair test; null at every other level. */
+  fair: FairTest | null;
   /** Pours that moved sand this round, kept through Start again (tries keep counting). */
   pours: number;
 }
@@ -155,6 +185,15 @@ export function startState(level: number, rng: Rng, lap = false): SandState {
     wind = k < plan.starts.length ? 'left' : 'right';
     start = wind === 'left' ? plan.starts[hill] : [...plan.starts[hill]].reverse();
   } else start = plan.starts.length === 1 ? plan.starts[0] : rng.pick([...plan.starts]);
+  let fair: FairTest | null = null;
+  if (plan.mats && wind) {
+    const pair = plan.mats[hill];
+    const on = (m: Mat): Mat => (wind === 'left' ? m : mirrorMat(m));
+    // which card is on the left is the seed's, so the top mat is not always in the same place
+    const top = rng.int(0, 1) as 0 | 1;
+    const cards: [Mat, Mat] = top === 0 ? [on(pair.top), on(pair.lee)] : [on(pair.lee), on(pair.top)];
+    fair = { cards, top, laid: null, plain: null, matRun: null, ran: null, countCounted: false };
+  }
   let invite: Invitation | null = null;
   if (plan.show) {
     const options = (['tall', 'hills', 'flat'] as const).filter((k) => k !== describeLandscape([...start]));
@@ -175,6 +214,7 @@ export function startState(level: number, rng: Rng, lap = false): SandState {
     quiz: { misses: 0, hints: 0, glowCounted: false, pathCounted: false },
     lap: lap && plan.level === 1,
     pours: 0,
+    fair,
   };
 }
 
@@ -186,6 +226,7 @@ export function restart(s: SandState) {
   s.bucket = GRAINS - sum(s.start);
   s.pail = 0;
   s.puff = null;
+  if (s.fair) Object.assign(s.fair, { laid: null, plain: null, matRun: null, ran: null });
 }
 
 export type SandEvent =
@@ -313,11 +354,21 @@ export interface BreezeResult {
   events: SandEvent[];
 }
 
-/** The left-hand rule on `h` in place: which columns lift, the hops and the settle, as a breeze from the left meets them. */
-function puffLeft(s: SandState, events: SandEvent[]): number[] {
+/** Which columns a breeze from the left lifts: `h[i] ≥ 2` and `h[i] ≥ h[i−1]`, never one under a grass mat. */
+function liftLeft(h: readonly number[], grass: readonly number[]): number[] {
+  const out: number[] = [];
+  for (let i = 0; i < COLS - 1; i++)
+    if (h[i] >= 2 && h[i] >= (i === 0 ? 0 : h[i - 1]) && !grass.includes(i)) out.push(i);
+  return out;
+}
+
+/**
+ * The left-hand rule on `h` in place: which columns lift, the hops and the settle, as a breeze from the left meets them.
+ * Level 5's grass mat (`grass`, its columns) only removes columns from the lifted set; landing and settling are unchanged.
+ */
+function puffLeft(s: SandState, events: SandEvent[], grass: readonly number[] = []): number[] {
   const h = s.h;
-  const lifted: number[] = [];
-  for (let i = 0; i < COLS - 1; i++) if (h[i] >= 2 && h[i] >= (i === 0 ? 0 : h[i - 1])) lifted.push(i);
+  const lifted = liftLeft(h, grass);
   for (const i of lifted) h[i]--;
   for (const i of [...lifted].reverse()) {
     let j = i + 1;
@@ -330,6 +381,10 @@ function puffLeft(s: SandState, events: SandEvent[]): number[] {
 }
 
 const mirrorCol = (c: number) => COLS - 1 - c;
+/** A mat on columns `a…b` meets a breeze from the other side on `11−b…11−a`. */
+export const mirrorMat = (m: Mat): Mat => [mirrorCol(m[1]), mirrorCol(m[0])];
+/** Every column a mat covers. */
+export const matCols = (m: Mat) => Array.from({ length: m[1] - m[0] + 1 }, (_, k) => m[0] + k);
 function mirrorEvent(e: SandEvent): SandEvent {
   if (e.kind === 'hop' || e.kind === 'slide') return { ...e, from: mirrorCol(e.from), to: mirrorCol(e.to) };
   if (e.kind === 'drop' || e.kind === 'spill' || e.kind === 'lift') return { ...e, col: mirrorCol(e.col) };
@@ -337,22 +392,23 @@ function mirrorEvent(e: SandEvent): SandEvent {
 }
 
 /** The columns a breeze would lift from this tray, without moving anything (they shimmer before the puff). */
-export function liftedColumns(h: readonly number[], wind: Wind): number[] {
-  const t = wind === 'left' ? [...h] : [...h].reverse();
-  const out: number[] = [];
-  for (let i = 0; i < COLS - 1; i++) if (t[i] >= 2 && t[i] >= (i === 0 ? 0 : t[i - 1])) out.push(i);
-  return wind === 'left' ? out : out.map(mirrorCol);
+export function liftedColumns(h: readonly number[], wind: Wind, grass: readonly number[] = []): number[] {
+  if (wind === 'left') return liftLeft(h, grass);
+  return liftLeft([...h].reverse(), grass.map(mirrorCol)).map(mirrorCol);
 }
 
-/** Blow once. A breeze from the right is the left-hand rule on the reversed tray, reversed back, events mirrored. */
-export function blow(s: SandState, wind: Wind): BreezeResult {
+/**
+ * Blow once, with an optional grass mat's columns. A breeze from the right is the left-hand rule on the reversed tray with the
+ * mat mirrored, reversed back, events mirrored.
+ */
+export function blow(s: SandState, wind: Wind, grass: readonly number[] = []): BreezeResult {
   const before = [...s.h];
   const events: SandEvent[] = [];
   let lifted: number[];
-  if (wind === 'left') lifted = puffLeft(s, events);
+  if (wind === 'left') lifted = puffLeft(s, events, grass);
   else {
     s.h.reverse();
-    lifted = puffLeft(s, events).map(mirrorCol);
+    lifted = puffLeft(s, events, grass.map(mirrorCol)).map(mirrorCol);
     s.h.reverse();
     for (let k = 0; k < events.length; k++) events[k] = mirrorEvent(events[k]);
   }
@@ -434,6 +490,151 @@ export function breezeHint(s: SandState): BreezeHint {
   return 'glow';
 }
 
+// ---- Level 5: same breeze, one change -----------------------------------------------------------------------------------
+
+/**
+ * Level 5's experiment. The plain run blows the authored hill bare; the tray then smooths back to the same hill, she lays one of
+ * two mat cards and blows again. Each run's hops (never its settle slides) drop into its own cup.
+ */
+export interface FairTest {
+  /** The two mat cards, left card first: the columns each covers on this tray (mirrored already for a breeze from the right). */
+  cards: readonly [Mat, Mat];
+  /** Which card is the top mat (the other lies in the lee, where nothing lifts). */
+  top: 0 | 1;
+  /** The card whose mat lies on the tray now. */
+  laid: 0 | 1 | null;
+  plain: BreezeResult | null;
+  /** The latest mat run; trying the other mat clears it. */
+  matRun: BreezeResult | null;
+  /** The card the latest mat run used. */
+  ran: 0 | 1 | null;
+  /** The counting hint has been counted (once a round). */
+  countCounted: boolean;
+}
+
+export type FairPhase = 'plain' | 'lay' | 'blow' | 'ask';
+/** The three answer pads: the plain cup, the mat cup, two equal cups. */
+export type FairPad = 'plain' | 'mat' | 'same';
+
+export function fairPhase(f: FairTest): FairPhase {
+  if (!f.plain) return 'plain';
+  if (f.matRun) return 'ask';
+  return f.laid === null ? 'lay' : 'blow';
+}
+
+/** Grains a run blew away: its hops. Settle slides are the sand shifting where it fell, never counted. */
+export const hops = (r: BreezeResult) => r.events.filter((e) => e.kind === 'hop').length;
+
+/** The accepted answer: the mat cup when the mat run hopped fewer, the same pad when they tie (a mat never blows more). */
+export function fewerRun(plainHops: number, matHops: number): FairPad {
+  return matHops < plainHops ? 'mat' : matHops === plainHops ? 'same' : 'plain';
+}
+
+/** The mat on the tray now, as columns (none when no card is laid). */
+export function laidCols(f: FairTest): number[] {
+  return f.laid === null ? [] : matCols(f.cards[f.laid]);
+}
+
+/**
+ * The Breeze button at level 5. The plain run blows the bare hill, records it and smooths the tray back to the authored hill
+ * (`h` returns to the start; the scene shows the run from its trace). With a mat laid it blows the mat run, which stays on the
+ * tray. Anything else (no mat yet, a mat run already made) moves nothing and returns null.
+ */
+export function fairBreeze(s: SandState): BreezeResult | null {
+  const f = s.fair;
+  if (!f) return null;
+  const phase = fairPhase(f);
+  if (phase === 'plain') {
+    f.plain = blow(s, s.wind ?? 'left');
+    s.h = [...s.start];
+    return f.plain;
+  }
+  if (phase !== 'blow') return null;
+  f.matRun = blow(s, s.wind ?? 'left', laidCols(f));
+  f.ran = f.laid;
+  return f.matRun;
+}
+
+export type LayResult = 'laid' | 'moved' | 'lifted' | 'retry' | 'wait';
+
+/**
+ * A mat card tap. Before the plain run it waits. Then a card lays its mat, moves the mat there from the other card, or lifts it
+ * off again. After a mat run it is the free retry: the tray smooths back to the authored hill, the mat cup empties and that
+ * card's mat lies ready for another run. Nothing here is ever a miss.
+ */
+export function layMat(s: SandState, card: 0 | 1): LayResult {
+  const f = s.fair;
+  if (!f) return 'wait';
+  const phase = fairPhase(f);
+  if (phase === 'plain') return 'wait';
+  if (phase === 'ask') {
+    s.h = [...s.start];
+    f.matRun = null;
+    f.ran = null;
+    f.laid = card;
+    return 'retry';
+  }
+  if (f.laid === card) {
+    f.laid = null;
+    return 'lifted';
+  }
+  const was = f.laid;
+  f.laid = card;
+  return was === null ? 'laid' : 'moved';
+}
+
+/** The pad the latest comparison accepts; null before a mat run. */
+export function fairAccepted(f: FairTest): FairPad | null {
+  if (!f.plain || !f.matRun) return null;
+  return fewerRun(hops(f.plain), hops(f.matRun));
+}
+
+export interface FairAnswerResult {
+  right: boolean;
+  /** Which line explains a wrong pad: the plain cup, same when the mat blew fewer, the mat cup on a tie. */
+  wrong: 'plain' | 'same' | 'tie' | null;
+  /** The second miss lights the accepted pad (one hint, once per round). */
+  glow: boolean;
+}
+
+/** An answer pad tap after the mat run. A wrong pad is one miss and keeps the pads. */
+export function fairAnswer(s: SandState, pad: FairPad): FairAnswerResult {
+  const accepted = s.fair ? fairAccepted(s.fair) : null;
+  if (!accepted) return { right: false, wrong: null, glow: false };
+  if (pad === accepted) return { right: true, wrong: null, glow: false };
+  s.quiz.misses++;
+  let glow = false;
+  if (s.quiz.misses >= 2 && !s.quiz.glowCounted) {
+    s.quiz.glowCounted = true;
+    s.quiz.hints++;
+    glow = true;
+  }
+  return { right: false, wrong: pad === 'plain' ? 'plain' : pad === 'same' ? 'same' : 'tie', glow };
+}
+
+export type FairHint = 'breeze' | 'lay' | 'count' | 'glow';
+
+/**
+ * Show a hint at level 5. Running the experiment is free: before the plain run, the breeze; before the mat run, the top mat (or,
+ * with it laid, the breeze). After the mat run, counting the cups aloud is one hint, then the glow, counted once. At most two.
+ */
+export function fairHint(s: SandState): FairHint {
+  const f = s.fair!;
+  const phase = fairPhase(f);
+  if (phase === 'plain') return 'breeze';
+  if (phase !== 'ask') return f.laid === f.top ? 'breeze' : 'lay';
+  if (!f.countCounted) {
+    f.countCounted = true;
+    s.quiz.hints++;
+    return 'count';
+  }
+  if (!s.quiz.glowCounted) {
+    s.quiz.glowCounted = true;
+    s.quiz.hints++;
+  }
+  return 'glow';
+}
+
 // ---- Show -------------------------------------------------------------------------------------------------------------
 
 /** What the pet says at Show: the first of these that holds. Every landscape gets a kind line. */
@@ -473,7 +674,8 @@ export function apply(s: SandState, a: SandAction): SandResult {
   return 'pour' in a ? pour(s, a.pour) : 'scoop' in a ? scoop(s, a.scoop) : emptyPail(s);
 }
 
-export type BotStep = SandAction | { flag: true } | { breeze: true } | { answer: number };
+export type BotStep =
+  SandAction | { flag: true } | { breeze: true } | { answer: number } | { mat: 0 | 1 } | { fair: FairPad };
 
 /**
  * The ghost finger's short round, step by step from `taken` actions so far. Level 1: four pours, one scoop. Level 2: three on the
@@ -482,6 +684,14 @@ export type BotStep = SandAction | { flag: true } | { breeze: true } | { answer:
  */
 export function botStep(s: SandState, taken: number): BotStep {
   const lvl = s.plan.level;
+  if (s.fair) {
+    // level 5: Breeze, the top mat, Breeze, the accepted pad
+    const f = s.fair;
+    const phase = fairPhase(f);
+    if (phase === 'plain') return { breeze: true };
+    if (phase !== 'ask') return f.laid === f.top ? { breeze: true } : { mat: f.top };
+    return { fair: fairAccepted(f)! };
+  }
   if (s.plan.breeze) {
     if (!s.puff) return { breeze: true };
     return { answer: gainedBays(s.plan, s.puff.before, s.puff.after)[0] };
@@ -582,5 +792,7 @@ export function describeSand(level: number): string {
       ? 'Build or lower two hills'
       : level === 3
         ? 'Shape a landscape and show it'
-        : 'Watch the breeze and find where the sand landed';
+        : level === 4
+          ? 'Watch the breeze and find where the sand landed'
+          : 'Blow the hill bare, then with a grass mat, and compare';
 }
