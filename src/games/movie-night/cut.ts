@@ -36,7 +36,7 @@ export const PARCEL: readonly Card[] = [
   { id: 'B4', facts: ['where:door', 'event:flutters'], event: 'flutters', cue: 0.8 },
 ];
 export const CUT_LEVELS = [4, 5] as const;
-export const isCutLevel = (level: number) => Math.floor(level) >= 4;
+export const isCutLevel = (level: number) => Math.floor(level) === 4 || Math.floor(level) === 5;
 
 /** A strip is one card id (or null) per slot, a card used at most once. */
 export type CutStrip = (string | null)[];
