@@ -11,7 +11,7 @@
 | toddler | 1–2 |
 | preschool | 1–4 |
 | pre-K | 2–6 |
-| school | 4–6 |
+| school | 4–7 |
 
 | Level | Plays like |
 | --- | --- |
@@ -21,12 +21,13 @@
 | 4 | The short way — deliver with the fewest hops |
 | 5 | In pieces — send three numbered pieces and put each in its numbered space |
 | 6 | Lost piece — send the missing piece again |
+| 7 | Did it get there? — a tick comes back for each piece; send the one without a tick |
 
 <!-- end generated -->
 
 **Starts as:** pass a picture along three connected friends
 
-**Grows into:** either route, a visible log with retracing, then fewest hops; then a picture sent as three numbered pieces dragged into numbered spaces, then resending the piece a bird bumped into the pond; optional picture Keep
+**Grows into:** either route, a visible log with retracing, then fewest hops; then a picture sent as three numbered pieces dragged into numbered spaces, then resending the piece a bird bumped into the pond, then resending the one piece whose tick never came back from behind a hill; optional picture Keep
 
 **Upright on a phone (2026-11-19).** `layout()` in `logic.ts` was already pure; held upright (under 900 wide) the receiver's stump now sits at the view's centre plus 24 (it was 4 units off the right edge), and on views under 1,100 tall the two sides of a reflected graph squeeze (`cy = (h + 130) / 2`, `ry = (h - 510) / 2`) so no friend sits under Home, the request or the ribbon; taller views centre at `max(620, min(0.55h, 800))`. `upright.test.ts` covers levels 1–4, both graph shapes, both reflections and five-plus views. Sideways keeps its layout.
 
@@ -40,4 +41,6 @@ Flower, cake, kite, a captured-color toy-face portrait and a musical-note pictur
 
 **Level 5 *In pieces* (2026-11-30).** The round's 6×6 mosaic is cut into three row-strip pieces numbered 1–3 (`pieces`), which leave the pet in a seeded shuffled order that is never 1-2-3. She routes each piece by the level-2 hop rule (revisits allowed, no fewest-hops rule, no log), then drags it from the receiver's stump into the space with its number in a three-space frame (`Relay.place`, `piecesLayout`; each space is 300×100 units). A wrong space is one miss and the card floats back; dropping off the frame is free and counts nothing. Help is one per round and glows the correct space. Start over returns the loaded piece to the pet. Bands now pre-K 2–5 and school 4–5. `upright.test.ts` covers level 5 on upright and sideways views.
 
-**Level 6 *Lost piece* (2026-11-30).** The three pieces travel by themselves, one after another along alternating arms (`Relay.autoArrive`, `autoRoute`); the receiver puts each in its space. The second piece sent (`plan.lost`, fixed at round start) is bumped by a friendly passing bird into a pond between the arms, leaving a gap in the frame. Taps while the pieces travel count nothing. Then the pet's three copies become tap targets: a copy the receiver already has is one miss ("{friend} has that one already"); the missing one is routed by hand and dragged into the gap (`Relay.choose`, then the level 5 route and place). Help glows the missing copy while she chooses. A resize restarts the piece in flight from the pet. Bands now pre-K 2–6 and school 4–6. Level 7 (*Did it get there?*) is not built ([definition](../definitions/relay-woods-5-7.md)).
+**Level 6 *Lost piece* (2026-11-30).** The three pieces travel by themselves, one after another along alternating arms (`Relay.autoArrive`, `autoRoute`); the receiver puts each in its space. The second piece sent (`plan.lost`, fixed at round start) is bumped by a friendly passing bird into a pond between the arms, leaving a gap in the frame. Taps while the pieces travel count nothing. Then the pet's three copies become tap targets: a copy the receiver already has is one miss ("{friend} has that one already"); the missing one is routed by hand and dragged into the gap (`Relay.choose`, then the level 5 route and place). Help glows the missing copy while she chooses. A resize restarts the piece in flight from the pet. Bands then pre-K 2–6 and school 4–6.
+
+**Level 7 *Did it get there?* (2026-11-30).** The receiver's frame is behind a hill; only the receiver's stump stays in view. A picture that cuts into four eligible quarters (cake, kite or portrait; `QUARTERED`) travels over the diamond only. The four pieces travel by themselves along alternating arms and go behind the hill; for each one the receiver gets, a tick flies back along its route to the pet's copy. The third piece sent (`plan.lost`, fixed at round start) goes behind the hill too, but no tick comes back. After the last tick, a quiet 1.5 s pause (the `waiting` phase; nothing ends and input counts nothing) opens choosing: a ticked copy is one miss, the unticked one is routed by hand, and its arrival (`settle` returns `ticked`; no drag at 7) sends its tick back and slides the hill aside on the whole picture. Help glows the unticked copy while she chooses. A resize drops ticks in flight and redraws every received piece's tick. Copies sit in a 2 × 2 grid in send order. Bands now pre-K 2–6 and school 4–7. Levels 8–10 stay defined but unbuilt ([definition](../definitions/relay-woods-5-7.md)).

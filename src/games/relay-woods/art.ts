@@ -73,7 +73,8 @@ export function pieceCard(p: Piece, size = 110): Container {
       .fill(0xffffff)
       .stroke({ width: 4, color: wood.line }),
   );
-  const cells = pieceCells(p, (size * 0.8) / p.w);
+  // Below the number there is about half the card's height: a 3 × 3 quarter is limited by height, a strip by width.
+  const cells = pieceCells(p, Math.min((size * 0.8) / p.w, (size * 0.48) / p.h));
   cells.y = size * 0.2;
   const num = label(String(p.n), size * 0.4);
   num.y = -size * 0.22;
@@ -134,6 +135,59 @@ export function splash(): Graphics {
     const a = -Math.PI + (i * Math.PI) / 5;
     g.circle(Math.cos(a) * 34, Math.sin(a) * 22 - 8, 6).fill(swatch.blue.line);
   }
+  g.eventMode = 'none';
+  return g;
+}
+/** Level 7's frame behind the hill, 210 units square: the quarters the receiver has, each in its own corner. */
+export function quarterFrame(all: Piece[], have: ReadonlySet<number>): Container {
+  const c = new Container();
+  c.addChild(new Graphics().rect(-105, -105, 210, 210).fill(cream).stroke({ width: 4, color: wood.line }));
+  for (const p of all) {
+    if (!have.has(p.n)) continue;
+    const g = pieceCells(p, 35);
+    g.position.set(((p.n - 1) % 2) * 105 - 52.5, Math.floor((p.n - 1) / 2) * 105 - 52.5);
+    c.addChild(g);
+  }
+  c.eventMode = 'none';
+  return c;
+}
+/** Level 7's hill, a 330-wide dome 320 tall, hiding the receiver's frame. Takes no input. */
+export function hill(): Graphics {
+  const g = new Graphics()
+    .moveTo(-165, 160)
+    .lineTo(-165, 0)
+    .bezierCurveTo(-165, -110, -90, -160, 0, -160)
+    .bezierCurveTo(90, -160, 165, -110, 165, 0)
+    .lineTo(165, 160)
+    .closePath()
+    .fill(swatch.green.fill)
+    .stroke({ width: 4, color: swatch.green.line });
+  for (const [x, y] of [
+    [-80, -60],
+    [40, -100],
+    [90, 20],
+    [-30, 60],
+  ])
+    g.moveTo(x - 10, y + 6)
+      .lineTo(x - 4, y - 8)
+      .moveTo(x, y + 6)
+      .lineTo(x + 2, y - 12)
+      .moveTo(x + 10, y + 6)
+      .lineTo(x + 7, y - 8)
+      .stroke({ width: 3, color: swatch.green.line });
+  g.eventMode = 'none';
+  return g;
+}
+/** The tick that comes back when a piece reaches the receiver at level 7: a green disc with a white check. */
+export function tickMark(r = 20): Graphics {
+  const g = new Graphics()
+    .circle(0, 0, r)
+    .fill(swatch.green.line)
+    .stroke({ width: 3, color: 0xffffff })
+    .moveTo(-r * 0.45, 0)
+    .lineTo(-r * 0.1, r * 0.35)
+    .lineTo(r * 0.5, -r * 0.35)
+    .stroke({ width: r * 0.22, color: 0xffffff, cap: 'round', join: 'round' });
   g.eventMode = 'none';
   return g;
 }

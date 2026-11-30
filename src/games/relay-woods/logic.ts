@@ -255,15 +255,7 @@ export function valid(p: Plan): boolean {
  * after the last tick, which also counts nothing; `choosing` (6–7): she taps the pet's copy of the missing piece.
  */
 export type Phase =
-  | 'ready'
-  | 'flying'
-  | 'feedback'
-  | 'retry'
-  | 'placing'
-  | 'auto'
-  | 'waiting'
-  | 'choosing'
-  | 'done';
+  'ready' | 'flying' | 'feedback' | 'retry' | 'placing' | 'auto' | 'waiting' | 'choosing' | 'done';
 export class Relay {
   holder = 'S';
   route = ['S'];

@@ -512,7 +512,13 @@ describe('Relay Woods level 7, Did it get there?', () => {
     expect(valid(fixture(7))).toBe(true);
     expect(fixture(7, 1).nodes).toHaveLength(4);
     const ring = fixture(7);
-    Object.assign(ring, { ...fixture(6, 1), level: 7, pieces: ring.pieces, order: ring.order, lost: ring.lost });
+    Object.assign(ring, {
+      ...fixture(6, 1),
+      level: 7,
+      pieces: ring.pieces,
+      order: ring.order,
+      lost: ring.lost,
+    });
     expect(valid(ring)).toBe(false);
     const three = fixture(7);
     three.pieces = pieces(three.creation, 3);
