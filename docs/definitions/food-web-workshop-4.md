@@ -43,14 +43,14 @@ The design area and buttons are the level 1–3 ones ([screen and controls](food
 
 ## Voice and how-to
 
-Two new lines. `web` is not a rendered clip prefix (`PREFIXES` in `scripts/voice-clips/clips.mjs`), so unslotted lines stay on device speech and need no clip.
+Two new lines. `web` **is** a rendered clip prefix (`PREFIXES` in `scripts/voice-clips/clips.mjs`), and a cloud session cannot render clips, so both new lines carry the `{eater}` slot and stay on device speech ([clips test](../../scripts/voice-clips/clips.test.mjs)).
 
 | ID | Line |
 | --- | --- |
-| `web.ask.two-foods` | One eater, two foods. Make an arrow for every card. |
+| `web.ask.two-foods` | The {eater} ate two foods. Make an arrow for every card. |
 | `web.two-foods` | Two arrows come in: the {eater} ate two foods. |
 
-`web.ask.two-foods` is level 4's instruction (`ASK[4]`). `web.two-foods` is said once per round, the first time she has made both arrows into the two-foods eater (her own drag or a hint), with `{eater}` filled with the eater's kind ("bird", "bunny"); it is praise for the idea, never a check. Every other line (cards, names, `web.arrow`, misses, `web.hint`, `web.ready`, `web.done`) is reused.
+`web.ask.two-foods` is level 4's instruction (`ASK[4]`), with `{eater}` filled from the round's case. `web.two-foods` is said once per round, the first time she has made both arrows into the two-foods eater (her own drag or a hint), with `{eater}` filled the same way ("bird", "bunny"); it is praise for the idea, never a check. Every other line (cards, names, `web.arrow`, misses, `web.hint`, `web.ready`, `web.done`) is reused.
 
 How-to card (`howto.ts`): one new step, `{ from: 4, to: 4, text: 'One eater can have two foods: two arrows come in.' }`. The goal, finish and note stand; the note's "a pair with no card isn't wrong in nature" covers the new pairs too. Co-play and off-screen stand; the off-screen line gains nothing.
 
@@ -63,7 +63,7 @@ How-to card (`howto.ts`): one new step, `{ from: 4, to: 4, text: 'One eater can 
 5. Faults, accounting and Undo hold with three arrows: the first fault follows the stated order, one failed check is one miss however many faults, Undo restores the exact previous arrows, and duplicate `ok` checks cannot finish twice.
 6. `demoNext` finishes every level 4 case in three replays, three drags and one Show our web.
 7. Layout, upright on every upright view and the short one, and sideways on the standard views: with four stations and three cards every target (cards, station pictures, badges, Show our web, Undo) is at least 100 units, apart, in view and clear of Home and the guide; three cards clear Undo; `dropTarget` at each station's centre returns that station. The three-station sideways layout stays exactly as pinned today.
-8. Every new line exists in `voice.ts`, and the how-to step's range is inside the school window.
+8. Every new line exists in `voice.ts` and carries `{eater}` (so `clips.test.mjs` needs no new clip), and the how-to step's range is inside the school window.
 
 ## Check tier
 
