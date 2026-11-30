@@ -53,6 +53,7 @@ export async function createFixture(browser, suite) {
     (suite === 'fourth' && process.env.FOURTH_ONLY === 'song14') ||
     (suite === 'villagevote' && ['tie', 'access', 'funding'].includes(process.env.VILLAGE_VOTE_ONLY)) ||
     (suite === 'robot' && ['1', '17'].includes(process.env.DRIVE_ONLY)) ||
+    (suite === 'shortlist' && process.env.SHORTLIST_ONLY === 'tower' && process.env.FROM_LEVEL === '9') ||
     (suite === 'memory' && process.env.MEMORY_LEVELS === '10') ||
     (suite === 'crossword' && process.env.FROM_LEVEL === '6') ||
     (suite === 'expansion' && ['storygrow', 'storywatch'].includes(process.env.EXPANSION_ONLY)) ||

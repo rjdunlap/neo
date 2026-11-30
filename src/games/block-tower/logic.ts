@@ -12,7 +12,8 @@ import type { BandLevels } from '../../progress/difficulty';
  *
  * Horizontal positions are in eighths of a block width, so every check is exact.
  */
-export type TowerMode = 'tumble' | 'friend' | 'flag' | 'match' | 'stand' | 'reach' | 'mend' | 'counterweight';
+export type TowerMode =
+  'tumble' | 'friend' | 'flag' | 'match' | 'stand' | 'reach' | 'mend' | 'counterweight' | 'spare';
 
 export interface TowerPlan {
   mode: TowerMode;
@@ -49,6 +50,11 @@ export const PLANS: TowerPlan[] = [
     rounds: 2,
     name: 'A block behind helps: put the last block on top so the tower touching the star stands, then let the ropes go',
   },
+  {
+    mode: 'spare',
+    rounds: 2,
+    name: 'Take one away: pull out a spare block so the tower still stands and still touches the star, then let the ropes go',
+  },
 ];
 
 export const LEVELS: BandLevels = {
@@ -57,8 +63,8 @@ export const LEVELS: BandLevels = {
   preschool: { min: 3, max: 4 },
   prek: { min: 4, max: 5 },
   // Mending one block is easier than level 6's open build, so school plays predict, mend, then reach; a counterweight
-  // on a held tower (a table, a star and a block from the tray) asks more than either, so it comes last.
-  school: { min: 5, max: 8, order: [5, 7, 6, 8] },
+  // on a held tower comes next, then removing a spare block from anywhere in the tower.
+  school: { min: 5, max: 9, order: [5, 7, 6, 8, 9] },
 };
 
 export const planFor = (level: number) => PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
@@ -388,7 +394,7 @@ export function makeMendRounds(rng: Rng): readonly DirectedMend[] {
 }
 
 /**
- * One held task's state, for the rope levels (7 and 8). Moves and undo work while `held`; Let go at the dealt place
+ * One held task's state, for the rope levels (7–9). Moves and undo work while `held`; Let go at the dealt place
  * releases nothing; a tumble is one unsuccessful trial (never a miss), and two of them make the hint due. Watch again
  * replays without counting. `start` null means the moving block starts in the tray (level 8).
  */
@@ -405,6 +411,8 @@ export class RopeTrial {
     readonly base: readonly number[],
     private readonly domain: readonly number[],
     private readonly standing: (tower: readonly number[]) => boolean,
+    private readonly finalTower = (top: number | null): number[] =>
+      top === null ? [...this.base] : [...this.base, top],
   ) {
     this.top = start;
   }
@@ -427,7 +435,7 @@ export class RopeTrial {
   }
   /** The tower as it stands now (without the moving block while it is in the tray). */
   get tower(): number[] {
-    return this.top === null ? [...this.base] : [...this.base, this.top];
+    return this.finalTower(this.top);
   }
   get stands() {
     return this.top !== null && this.standing(this.tower);
@@ -485,7 +493,7 @@ export class MendTrial extends RopeTrial {
 export interface WeightTask {
   id: string;
   held: readonly number[];
-  /** As in level 6: how far past the edge the star stands; the bottom block alone touches it. */
+  /** As in level 6: how far past the edge the star stands. */
   star: number;
 }
 
@@ -595,5 +603,62 @@ export function makeWeightRounds(rng: Rng): readonly DirectedWeight[] {
 export class WeightTrial extends RopeTrial {
   constructor(readonly task: DirectedWeight) {
     super(null, task.held, weightDomain(task), (xs) => weightStands(task, xs[xs.length - 1]));
+  }
+}
+
+/** Level 9 starts with a standing tower and removes a block by its original row index. */
+export type SpareTask = WeightTask;
+export type DirectedSpare = DirectedWeight;
+
+export const SPARE_TASKS: readonly SpareTask[] = Object.freeze([
+  { id: 'S3', held: [1, 0, -2], star: 4 },
+  { id: 'S4', held: [0, -2, 0, 1], star: 5 },
+]);
+
+export const spareTask = weightTask;
+
+export const spareFinal = (task: Pick<DirectedSpare, 'held'>, removed: number | null): number[] =>
+  task.held.filter((_, index) => index !== removed);
+
+export function spareOutcome(task: DirectedSpare, removed: number): 'stands' | 'table' | 'block' | 'short' {
+  const tower = spareFinal(task, removed);
+  const fallen = topples(tower, 0, task.direction);
+  if (fallen === 0) return 'table';
+  if (fallen > 0) return 'block';
+  return reached(
+    tower.map((x) => x * task.direction),
+    task.star,
+  )
+    ? 'stands'
+    : 'short';
+}
+
+export const spareStands = (task: DirectedSpare, removed: number): boolean =>
+  spareOutcome(task, removed) === 'stands';
+
+export const spareChoices = (task: DirectedSpare): number[] =>
+  task.held.map((_, index) => index).filter((index) => spareStands(task, index));
+
+export const spareHint = (task: DirectedSpare): number => spareChoices(task)[0];
+
+export function makeSpareRounds(rng: Rng): readonly DirectedSpare[] {
+  const directions = rng.shuffle<ReachDirection>([1, -1]);
+  return Object.freeze(SPARE_TASKS.map((task, index) => spareTask(task, directions[index], rng.int(0, 6))));
+}
+
+export class SpareTrial extends RopeTrial {
+  constructor(readonly task: DirectedSpare) {
+    super(
+      null,
+      task.held,
+      task.held.map((_, index) => index),
+      (xs) =>
+        topples(xs, 0, task.direction) === -1 &&
+        reached(
+          xs.map((x) => x * task.direction),
+          task.star,
+        ),
+      (removed) => spareFinal(task, removed),
+    );
   }
 }

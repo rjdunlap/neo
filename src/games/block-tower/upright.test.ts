@@ -14,6 +14,10 @@ import {
   towerX,
   TRAY_HIT,
   weightButtons,
+  spareTab,
+  spareButtons,
+  spareTableTop,
+  SPARE_TAB_R,
 } from './layout';
 import {
   MEND_TASKS,
@@ -24,6 +28,10 @@ import {
   planFor,
   reachX,
   WEIGHT_TASKS,
+  SPARE_TASKS,
+  spareFinal,
+  spareTask,
+  W,
   weightDomain,
   weightTask,
 } from './logic';
@@ -206,5 +214,60 @@ describe.each(Object.entries(views))('Block Tower upright on %s', (_, v) => {
         expect(B.watchAgain.y + BUTTON_R).toBeLessThan(L.tableTop - (n + 1) * BH - 30);
       },
     );
+  });
+});
+
+describe.each(
+  Object.entries({
+    ...views,
+    landscape: computeView(1024, 768, NO_INSETS, true),
+    sidewaysPhone: computeView(844, 390, NO_INSETS, true),
+  }),
+)('Block Tower level 9 on %s', (_, v) => {
+  it.each(SPARE_TASKS)('keeps every removal of $id in reach', (authored) => {
+    const L = towerLayout(v);
+    const B = spareButtons(v);
+    const table = spareTableTop(v);
+    const control = (what: string, p: { x: number; y: number }, radius: number): Target => ({
+      what,
+      ...p,
+      w: radius * 2,
+      h: radius * 2,
+    });
+    for (const direction of [1, -1] as const) {
+      const task = spareTask(authored, direction);
+      const edge = edgeX(v, direction);
+      const star = reachX(task.star, edge, BW, direction);
+      expect(star - 30).toBeGreaterThanOrEqual(0);
+      expect(star + 30).toBeLessThanOrEqual(v.w);
+      expect(table - (task.held.length + 0.6) * BH - 40).toBeGreaterThanOrEqual(0);
+      for (const removed of [null, ...task.held.map((_, index) => index)]) {
+        const tower = spareFinal(task, removed);
+        const tabs = tower.map((offset, row) => {
+          const x = edge + (offset * BW) / W;
+          expect(x - BW / 2).toBeGreaterThanOrEqual(0);
+          expect(x + BW / 2).toBeLessThanOrEqual(v.w);
+          expect(table - (row + 1) * BH).toBeGreaterThanOrEqual(0);
+          const tab = spareTab(v, task.held, direction, row);
+          if (v.upright) expect(tab.y + SPARE_TAB_R).toBeLessThanOrEqual(v.h - 425);
+          return control(`tab ${row}`, tab, SPARE_TAB_R);
+        });
+        const buttons = [control('let go', B.continueStand, BUTTON_R + 14)];
+        if (removed !== null) buttons.push(control('undo', B.watchAgain, BUTTON_R + 14));
+        expect(uprightProblems(v, [...tabs, ...buttons]), `${direction}, removed ${removed}`).toEqual([]);
+        expect(
+          uprightProblems(v, [
+            control('watch again', B.watchAgain, BUTTON_R + 14),
+            control('try again', B.continueStand, BUTTON_R + 14),
+          ]),
+        ).toEqual([]);
+        if (removed !== null) {
+          const tray = L.tray(0);
+          expect(tray.x - BW / 2).toBeGreaterThanOrEqual(0);
+          expect(tray.x + BW / 2).toBeLessThanOrEqual(v.w);
+          expect(tray.y).toBeLessThanOrEqual(v.h);
+        }
+      }
+    }
   });
 });

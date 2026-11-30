@@ -21,6 +21,10 @@ import {
   floorY,
   tableTopY,
   weightButtons,
+  spareTab,
+  spareTableTop,
+  spareButtons,
+  SPARE_TAB_R,
 } from './layout';
 import {
   compare,
@@ -34,6 +38,10 @@ import {
   makeReachRounds,
   makeMendRounds,
   makeWeightRounds,
+  makeSpareRounds,
+  SpareTrial,
+  spareHint,
+  spareOutcome,
   MendTrial,
   mendHint,
   mendSlot,
@@ -50,6 +58,7 @@ import {
   topples,
   W,
   type DirectedMend,
+  type DirectedSpare,
   type DirectedWeight,
   type DirectedReachRound,
   type StandRound,
@@ -140,10 +149,17 @@ class BlockTower implements Game {
   readonly hintGhost = new Graphics();
   private aimSlot: number | null = null;
   private hintSlot: number | null = null;
-  // Mend the leaning tower (level 7) and a block behind helps (level 8) share the ropes, the trial and the buttons.
+  // The rope levels share the trial, buttons, and release.
   readonly mendRounds: readonly DirectedMend[];
   readonly weightRounds: readonly DirectedWeight[];
-  trial: MendTrial | WeightTrial | null = null;
+  readonly spareRounds: readonly DirectedSpare[];
+  trial: MendTrial | WeightTrial | SpareTrial | null = null;
+  private sparePieces: Container[] = [];
+  private spareTabs: Graphics[] = [];
+  private spareOut: Container | null = null;
+  private shiftingSpare = false;
+  private showingSpareOutcome = false;
+  private spareHintPending = false;
   mendBlocks: Container[] = [];
   private topDrag: DragHandle | null = null;
   private topPointer: number | null = null;
@@ -179,6 +195,7 @@ class BlockTower implements Game {
     this.reachRounds = this.plan.mode === 'reach' ? makeReachRounds(ctx.rng) : [];
     this.mendRounds = this.plan.mode === 'mend' ? makeMendRounds(ctx.rng) : [];
     this.weightRounds = this.plan.mode === 'counterweight' ? makeWeightRounds(ctx.rng) : [];
+    this.spareRounds = this.plan.mode === 'spare' ? makeSpareRounds(ctx.rng) : [];
     this.rounds =
       this.plan.mode === 'reach'
         ? this.reachRounds.map(() => ({ target: 0 }))
@@ -186,7 +203,9 @@ class BlockTower implements Game {
           ? this.mendRounds.map(() => ({ target: 0 }))
           : this.plan.mode === 'counterweight'
             ? this.weightRounds.map(() => ({ target: 0 }))
-            : makeRounds(this.plan, ctx.rng);
+            : this.plan.mode === 'spare'
+              ? this.spareRounds.map(() => ({ target: 0 }))
+              : makeRounds(this.plan, ctx.rng);
     this.standRounds = this.plan.mode === 'stand' ? makeStandRounds(ctx.rng, ctx.band === 'school') : [];
     const replayIcon = new Graphics()
       .arc(0, 0, 24, 0.5, 5.7)
@@ -309,17 +328,20 @@ class BlockTower implements Game {
   }
 
   private get edge() {
-    return edgeX(this.view, (this.reachRound?.direction ?? this.weightTask?.direction) === -1 ? -1 : 1);
+    return edgeX(this.view, (this.reachRound?.direction ?? this.tableTrialTask?.direction) === -1 ? -1 : 1);
   }
 
-  /** Levels 7 and 8: ropes hold the tower until she lets go. */
+  /** Levels 7–9: ropes hold the tower until she lets go. */
   private get roped() {
-    return this.plan.mode === 'mend' || this.plan.mode === 'counterweight';
+    return this.plan.mode === 'mend' || this.tableTrial;
   }
 
-  /** Level 8's dealt task, while one is in play. */
-  private get weightTask(): DirectedWeight | null {
-    return this.trial instanceof WeightTrial ? this.trial.task : null;
+  private get tableTrial() {
+    return this.plan.mode === 'counterweight' || this.plan.mode === 'spare';
+  }
+
+  private get tableTrialTask() {
+    return this.trial instanceof WeightTrial || this.trial instanceof SpareTrial ? this.trial.task : null;
   }
 
   private reachScreen(u: number) {
@@ -327,7 +349,7 @@ class BlockTower implements Game {
   }
 
   private get tableTop() {
-    return tableTopY(this.view);
+    return this.plan.mode === 'spare' ? spareTableTop(this.view) : tableTopY(this.view);
   }
 
   start() {
@@ -366,18 +388,24 @@ class BlockTower implements Game {
     this.watchAgain.position.set(L.watchAgain.x, L.watchAgain.y);
     this.continueStand.position.set(L.continueStand.x, L.continueStand.y);
     // The two places hold Undo and Let go while the ropes hold, and Watch again and Try again after a tumble.
-    // Level 8's four-block tower stands on the table, so its buttons sit higher.
-    const B = this.plan.mode === 'counterweight' ? weightButtons(v) : L;
-    if (this.plan.mode === 'counterweight') {
+    // The four-block towers on the table need higher buttons.
+    const B = this.plan.mode === 'spare' ? spareButtons(v) : this.tableTrial ? weightButtons(v) : L;
+    if (this.tableTrial) {
       this.watchAgain.position.set(B.watchAgain.x, B.watchAgain.y);
-      this.drawWeightTable();
+      this.drawRopeTable();
     }
     this.undo.position.set(B.watchAgain.x, B.watchAgain.y);
     this.letGo.position.set(B.continueStand.x, B.continueStand.y);
     this.tryAgain.position.set(B.continueStand.x, B.continueStand.y);
     if (this.roped) {
-      this.layoutMend();
-      if (this.trial?.phase === 'result') this.drawMendExplanation();
+      if (this.trial instanceof SpareTrial) {
+        for (const piece of this.sparePieces) if (!piece.destroyed) this.ctx.tw.kill(piece);
+        this.layoutSpare(this.trial);
+      } else this.layoutMend();
+      if (this.showingSpareOutcome && this.trial instanceof SpareTrial) {
+        if (this.trial.stands) this.drawMendStanding(this.trial.tower);
+        else this.drawMendExplanation();
+      } else if (this.trial?.phase === 'result') this.drawMendExplanation();
     }
     if (this.observation.phase === 'result' || this.observation.phase === 'releasing')
       this.drawStandExplanation();
@@ -402,6 +430,7 @@ class BlockTower implements Game {
     }
     for (const f of this.flying.filter((x) => x.node.alpha <= 0)) f.node.destroy();
     this.flying = this.flying.filter((x) => !x.node.destroyed);
+    if (this.shiftingSpare) this.drawMarks();
     this.drawGlow();
   }
 
@@ -454,6 +483,14 @@ class BlockTower implements Game {
             to: { on: this.ctx.stage, x: this.mendScreen(want), y: this.heldY(trial.base.length) },
           };
         return trial.top === want ? { tap: { on: this.letGo } } : null;
+      }
+      case 'spare': {
+        const trial = this.trial;
+        if (!(trial instanceof SpareTrial)) return null;
+        if (trial.phase === 'result') return { tap: { on: this.tryAgain } };
+        if (trial.phase !== 'held') return null;
+        const want = spareHint(trial.task);
+        return { tap: { on: trial.top === want ? this.letGo : this.spareTabs[want] } };
       }
       case 'reach': {
         const round = this.reachRound;
@@ -562,7 +599,9 @@ class BlockTower implements Game {
       // Ropes from the beam hold every block until she lets go (level 8: the held ones, not the block she places).
       const beam = towerLayout(this.view).beamY;
       g.rect(0, beam, this.view.w, 22).fill(wood.fill);
-      for (const b of this.mendBlocks.slice(0, this.trial.base.length + (mode === 'mend' ? 1 : 0)))
+      const held =
+        mode === 'counterweight' ? this.mendBlocks.slice(0, this.trial.base.length) : this.mendBlocks;
+      for (const b of held)
         g.moveTo(b.x, beam + 22)
           .lineTo(b.x, b.y - BH)
           .stroke(line(swatch.white.line, 4));
@@ -642,9 +681,15 @@ class BlockTower implements Game {
         break;
       case 'counterweight':
         this.trial = new WeightTrial(this.weightRounds[this.index]);
-        this.drawWeightTable();
+        this.drawRopeTable();
         this.restoreMend();
         await this.ctx.instruct('towerweight.task');
+        break;
+      case 'spare':
+        this.trial = new SpareTrial(this.spareRounds[this.index]);
+        this.drawRopeTable();
+        this.restoreMend();
+        await this.ctx.instruct('towerspare.task');
         break;
     }
     if (this.dead) return;
@@ -660,6 +705,7 @@ class BlockTower implements Game {
     this.topDrag = null;
     const gone = [
       ...this.mendBlocks,
+      ...(this.spareOut ? [this.spareOut] : []),
       ...this.stack,
       ...this.bearStack,
       ...this.standTowers.flat(),
@@ -671,6 +717,10 @@ class BlockTower implements Game {
     }
     this.stack = [];
     this.mendBlocks = [];
+    this.sparePieces = [];
+    this.spareOut = null;
+    this.showingSpareOutcome = this.spareHintPending = false;
+    this.clearSpareTabs();
     this.trial = null;
     this.hintSlot = null;
     this.undo.visible = this.letGo.visible = this.tryAgain.visible = false;
@@ -977,17 +1027,18 @@ class BlockTower implements Game {
 
   /** Eighths from the tower's base (level 8: the table edge) to screen x. */
   mendScreen(u: number) {
-    return (this.weightTask ? this.edge : this.towerX) + px(u);
+    return (this.tableTrialTask ? this.edge : this.towerX) + px(u);
   }
 
   /** Where the `k`th block up stands: on the floor, or on the table at level 8. */
   heldY(k: number) {
-    return (this.weightTask ? this.tableTop : this.floor) - k * BH;
+    return (this.tableTrialTask ? this.tableTop : this.floor) - k * BH;
   }
 
   /** Screen x back to eighths, snapped into the moving block's domain; null outside level 8's drop region. */
   mendDrop(x: number, y = 0): number | null {
-    const trial = this.trial!;
+    const trial = this.trial;
+    if (!(trial instanceof MendTrial || trial instanceof WeightTrial)) return null;
     const u = ((x - this.mendScreen(0)) * W) / BW;
     if (!(trial instanceof WeightTrial)) return mendSlot(trial.task, u);
     // Level 6's forgiving region: up to two blocks behind the edge and a block and a half past it, above the table.
@@ -1006,15 +1057,22 @@ class BlockTower implements Game {
   /** The hint's slot for the task in play. */
   private ropeHint() {
     const trial = this.trial!;
+    if (trial instanceof SpareTrial) return spareHint(trial.task);
     return trial instanceof WeightTrial ? weightHint(trial.task) : mendHint(trial.task);
   }
 
-  /** Level 8's table and star line, level 6's, for the task in play. */
-  private drawWeightTable() {
-    const task = this.weightTask;
+  /** The table and star line for the rope task. */
+  private drawRopeTable() {
+    const task = this.tableTrialTask;
     if (!task) return;
     // The star stands just above the held blocks, clear of the raised buttons' captions.
-    this.drawTable(task.direction, task.star, task.held.length);
+    const trial = this.trial;
+    const short =
+      trial instanceof SpareTrial &&
+      trial.top !== null &&
+      (trial.phase === 'result' || trial.phase === 'releasing') &&
+      spareOutcome(trial.task, trial.top) === 'short';
+    this.drawTable(task.direction, task.star, task.held.length, short);
   }
 
   /** The tower as the trial holds it, ropes on, with a fresh drag on the top block. */
@@ -1024,6 +1082,13 @@ class BlockTower implements Game {
     this.topDrag = null;
     for (const b of [...this.mendBlocks, ...this.flying.map((f) => f.node)]) if (!b.destroyed) b.destroy();
     this.flying = [];
+    this.spareOut?.destroy();
+    this.spareOut = null;
+    this.clearSpareTabs();
+    if (trial instanceof SpareTrial) {
+      this.restoreSpare(trial);
+      return;
+    }
     const blocks = trial.base.length + 1;
     this.mendBlocks = Array.from({ length: blocks }, (_, k) => {
       const b = blockArt(colorFor(trial.task.color + k));
@@ -1047,6 +1112,111 @@ class BlockTower implements Game {
       if (this.topDrag?.dragging && this.topPointer === null) this.topPointer = e.pointerId;
     });
     this.layoutMend();
+  }
+
+  private clearSpareTabs() {
+    for (const tab of this.spareTabs) tab.destroy();
+    this.spareTabs = [];
+  }
+
+  private restoreSpare(trial: SpareTrial) {
+    this.sparePieces = trial.base.map((_, index) => {
+      const piece = blockArt(colorFor(trial.task.color + index));
+      piece.eventMode = 'none';
+      this.layer.addChild(piece);
+      return piece;
+    });
+    this.spareTabs = trial.base.map((_, index) => {
+      const tab = new Graphics();
+      onTap(
+        tab,
+        () => {
+          if (this.busy || this.finished || !trial.move(index)) return;
+          sfx.clunk();
+          void this.shiftSpare(trial, index);
+        },
+        { radius: SPARE_TAB_R },
+      );
+      this.layer.addChild(tab);
+      return tab;
+    });
+    this.orderSparePieces(trial);
+    this.layoutSpare(trial);
+  }
+
+  private orderSparePieces(trial: SpareTrial) {
+    this.mendBlocks = this.sparePieces.filter((_, index) => index !== trial.top);
+    this.spareOut = trial.top === null ? null : this.sparePieces[trial.top];
+  }
+
+  private layoutSpare(trial: SpareTrial, duration = 0) {
+    const tower = trial.tower;
+    const position = (piece: Container, x: number, y: number) => {
+      if (duration) void this.ctx.tw.to(piece, { x, y }, { duration, ease: ease.outQuad });
+      else piece.position.set(x, y);
+    };
+    this.mendBlocks.forEach((piece, row) => position(piece, this.mendScreen(tower[row]), this.heldY(row)));
+    if (this.spareOut) {
+      const { x, y } = towerLayout(this.view).tray(0);
+      position(this.spareOut, x, y);
+    }
+    this.drawSpareTabs(trial);
+    this.drawMarks();
+  }
+
+  private drawSpareTabs(trial: SpareTrial) {
+    const show = trial.phase === 'held' && !this.busy && !this.finished;
+    const { color, held, direction } = trial.task;
+    let row = 0;
+    this.spareTabs.forEach((tab, index) => {
+      tab.visible = show && trial.top !== index;
+      if (trial.top === index) return;
+      const { x, y } = spareTab(this.view, held, direction, row++);
+      if (!tab.visible) return;
+      const block = this.sparePieces[index];
+      const finishX = block.x - (direction * BW) / 2 - x;
+      const sw = swatch[colorFor(color + index)];
+      tab.position.set(x, y);
+      tab.clear();
+      if (index === this.hintSlot) {
+        this.hintGhost
+          .clear()
+          .roundRect(-BW / 2, -BH, BW, BH, 10)
+          .fill({ color: 0xfff3a0, alpha: 0.55 })
+          .stroke(line(swatch.yellow.line, 5));
+        this.hintGhost.position.copyFrom(block.position);
+        this.hintGhost.visible = true;
+      }
+      tab
+        .moveTo(direction * (SPARE_TAB_R - 8), 0)
+        .lineTo(finishX, 0)
+        .stroke(line(sw.line, 10))
+        .circle(0, 0, SPARE_TAB_R - 5)
+        .fill(sw.fill)
+        .stroke(line(index === this.hintSlot ? swatch.yellow.line : sw.line, index === this.hintSlot ? 8 : 4))
+        .circle(0, 0, 13)
+        .fill(sw.light);
+    });
+    if (!show || this.hintSlot === trial.top) this.hintGhost.visible = false;
+  }
+
+  private async shiftSpare(trial: SpareTrial, selected?: number) {
+    this.busy = this.shiftingSpare = true;
+    this.mendButtons();
+    this.orderSparePieces(trial);
+    this.layoutSpare(trial, 0.2);
+    const tab = selected === undefined ? undefined : this.spareTabs[selected];
+    if (tab && this.spareOut) {
+      tab.visible = true;
+      tab.tint = this.spareOut.tint = swatch.yellow.light;
+    }
+    // A resize can snap the blocks into place and cancel their tweens. Keep the control lock on the scene clock.
+    await this.ctx.tw.wait(0.21);
+    if (this.dead) return;
+    if (tab && this.spareOut) tab.tint = this.spareOut.tint = 0xffffff;
+    this.busy = this.shiftingSpare = false;
+    this.layoutSpare(trial);
+    this.mendButtons();
   }
 
   private layoutMend() {
@@ -1077,6 +1247,7 @@ class BlockTower implements Game {
     this.letGo.visible = held;
     this.watchAgain.visible = this.tryAgain.visible = result;
     if (this.topDrag) this.topDrag.enabled = held;
+    if (t instanceof SpareTrial) this.drawSpareTabs(t);
   }
 
   private aimMend(x: number, y: number) {
@@ -1118,7 +1289,8 @@ class BlockTower implements Game {
   private undoMend() {
     if (this.busy || this.finished || !this.trial?.undo()) return;
     sfx.whoosh();
-    this.slideTop();
+    if (this.trial instanceof SpareTrial) void this.shiftSpare(this.trial);
+    else this.slideTop();
   }
 
   async letGoMend() {
@@ -1127,7 +1299,13 @@ class BlockTower implements Game {
     if (!trial.letGo()) {
       // Not a trial and not a mistake: just the reminder.
       sfx.tick();
-      void this.ctx.say(trial instanceof WeightTrial ? 'towerweight.place-first' : 'tower.mend-move');
+      void this.ctx.say(
+        trial instanceof SpareTrial
+          ? 'towerspare.take-first'
+          : trial instanceof WeightTrial
+            ? 'towerweight.place-first'
+            : 'tower.mend-move',
+      );
       return;
     }
     this.busy = true;
@@ -1147,19 +1325,17 @@ class BlockTower implements Game {
     await this.ctx.tw.wait(0.5);
     if (this.dead) return;
     const xs = trial.tower;
-    const weight = trial instanceof WeightTrial ? trial.task : null;
-    const k = weight ? topples(xs, 0, weight.direction) : topples(xs, null);
+    const table = this.tableTrialTask;
+    const spare = trial instanceof SpareTrial;
+    const k = table ? topples(xs, 0, table.direction) : topples(xs, null);
+    this.showingSpareOutcome = spare;
     if (trial.stands) {
       trial.settle();
-      const g = this.explain.clear();
-      // Level 7: the middle of the blocks on top, over the block below; level 8: the middle of all of them, over the table.
-      const from = weight ? 0 : 1;
-      const mid = this.mendScreen(middleFrom(xs, from));
-      dashed(g, mid, this.heldY(xs.length + 0.5), mid, this.heldY(from), swatch.green.fill, 5);
+      const mid = this.drawMendStanding(xs);
       sfx.sparkle();
       sfx.tada();
-      const sx = weight ? this.mendScreen(weight.star * weight.direction) : mid;
-      const sy = weight ? this.heldY(weight.held.length + 0.6) - 10 : this.heldY(xs.length) - 20;
+      const sx = table ? this.mendScreen(table.star * table.direction) : mid;
+      const sy = table ? this.heldY(table.held.length + 0.6) - 10 : this.heldY(xs.length) - 20;
       this.ctx.particles.burst(sx, sy, {
         kind: 'star',
         colors: [0xffd54a, 0xffffff],
@@ -1168,36 +1344,60 @@ class BlockTower implements Game {
         gravity: 0,
         life: [0.6, 1],
       });
-      await this.ctx.say(weight ? 'towerweight.stands' : 'tower.mend-stands');
+      await this.ctx.say(spare ? 'towerspare.stands' : table ? 'towerweight.stands' : 'tower.mend-stands');
       await this.ctx.tw.wait(0.6);
       if (this.dead) return;
       return void this.next();
     }
     this.drawMendExplanation();
-    sfx.rumble();
-    const lean =
-      k === 0 ? trial.task.direction : Math.sign(middleFrom(xs, k) - xs[k - 1]) || trial.task.direction;
-    this.topDrag?.destroy();
-    this.topDrag = null;
-    this.tumble(this.mendBlocks.slice(k), k === 0 ? this.edge : this.mendScreen(xs[k - 1]), lean);
-    this.mendBlocks = this.mendBlocks.slice(0, k);
-    await this.ctx.tw.wait(1);
-    if (this.dead) return;
-    await this.ctx.say(k === 0 ? 'tower.fell-table' : 'tower.fell-block');
+    if (k < 0) {
+      this.drawRopeTable();
+      sfx.tick();
+      await this.ctx.say('towerspare.short');
+    } else {
+      sfx.rumble();
+      const lean =
+        k === 0 ? trial.task.direction : Math.sign(middleFrom(xs, k) - xs[k - 1]) || trial.task.direction;
+      this.topDrag?.destroy();
+      this.topDrag = null;
+      this.tumble(this.mendBlocks.slice(k), k === 0 ? this.edge : this.mendScreen(xs[k - 1]), lean);
+      this.mendBlocks = this.mendBlocks.slice(0, k);
+      await this.ctx.tw.wait(1);
+      if (this.dead) return;
+      await this.ctx.say(k === 0 ? 'tower.fell-table' : 'tower.fell-block');
+    }
     if (this.dead) return;
     trial.settle();
     if (trial.hintDue && !trial.hinted) {
       trial.hinted = true;
       this.hints++;
       this.hintSlot = this.ropeHint();
-      // The glow is the cue she needs: say it before the controls line, never over it.
-      await this.ctx.say('tower.reach-hint');
-      if (this.dead) return;
+      if (spare) this.spareHintPending = true;
+      else {
+        await this.ctx.say('tower.reach-hint');
+        if (this.dead) return;
+      }
     }
-    await this.ctx.say('tower.mend-try');
+    await this.ctx.say(spare ? 'towerspare.try' : 'tower.mend-try');
     if (this.dead) return;
     this.busy = false;
     this.mendButtons();
+  }
+
+  private drawMendStanding(xs: readonly number[]) {
+    // The table supports all blocks. On the floor show the upper group's middle over its bottom support.
+    const from = this.tableTrialTask ? 0 : 1;
+    const mid = this.mendScreen(middleFrom(xs, from));
+    dashed(
+      this.explain.clear(),
+      mid,
+      this.heldY(xs.length + 0.5),
+      mid,
+      this.heldY(from),
+      swatch.green.fill,
+      5,
+    );
+    return mid;
   }
 
   /** Why it fell: the outlines of the tower as she let it go, the middle of the falling blocks, the edge it passed. */
@@ -1205,9 +1405,22 @@ class BlockTower implements Game {
     const trial = this.trial;
     if (!trial) return;
     const xs = trial.tower;
-    const k = trial instanceof WeightTrial ? topples(xs, 0, trial.task.direction) : topples(xs, null);
-    if (k < 0 || (k === 0 && !(trial instanceof WeightTrial))) return;
+    const table = this.tableTrialTask;
+    const k = table ? topples(xs, 0, table.direction) : topples(xs, null);
     const g = this.explain.clear();
+    if (k < 0) {
+      if (trial instanceof SpareTrial && !trial.stands) {
+        const { direction, star } = trial.task;
+        const outward = xs.map((x) => x * direction);
+        const closest = Math.max(...outward);
+        const y = this.heldY(outward.indexOf(closest) + 0.5);
+        const x = this.mendScreen(closest * direction) + (direction * BW) / 2;
+        const goal = this.mendScreen(star * direction);
+        g.moveTo(x, y).lineTo(goal, y).stroke(line(swatch.yellow.line, 5));
+        g.circle(goal, y, 6).fill(swatch.yellow.fill);
+      }
+      return;
+    }
     for (let j = k; j < xs.length; j++)
       g.roundRect(this.mendScreen(xs[j]) - BW / 2, this.heldY(j + 1), BW, BH, 10).stroke({
         width: 3,
@@ -1236,6 +1449,7 @@ class BlockTower implements Game {
   private async replayMend() {
     if (this.busy || this.dead || !this.trial?.watchAgain()) return;
     this.busy = true;
+    this.showingSpareOutcome = false;
     this.mendButtons();
     this.explain.clear();
     this.restoreMend();
@@ -1248,15 +1462,22 @@ class BlockTower implements Game {
   private tryMendAgain() {
     if (this.busy || this.dead || !this.trial?.tryAgain()) return;
     sfx.tick();
+    this.showingSpareOutcome = false;
     this.explain.clear();
+    this.drawRopeTable();
     this.restoreMend();
     this.mendButtons();
+    if (this.spareHintPending) {
+      this.spareHintPending = false;
+      void this.ctx.say('towerspare.hint');
+    }
   }
 
   /** After two tumbles, the place that works glows where the top block would rest. */
   private drawMendHint() {
     const trial = this.trial;
-    const show = !!trial && this.hintSlot !== null && trial.phase === 'held';
+    const show =
+      !!trial && !(trial instanceof SpareTrial) && this.hintSlot !== null && trial.phase === 'held';
     this.hintGhost.visible = show;
     if (!show) return;
     this.hintGhost
@@ -1328,7 +1549,7 @@ class BlockTower implements Game {
   }
 
   /** The table reaching toward `direction`, and the star line `star` eighths past its edge, above `blocks` blocks. */
-  private drawTable(direction: 1 | -1, star: number, blocks: number) {
+  private drawTable(direction: 1 | -1, star: number, blocks: number, dimStar = false) {
     const v = this.view;
     const e = edgeX(v, direction);
     const top = this.tableTop;
@@ -1343,14 +1564,15 @@ class BlockTower implements Game {
       .fill(wood.line);
     const sx = reachX(star, e, BW, direction);
     const highest = top - (blocks + 0.6) * BH;
-    dashed(g, sx, top + 20, sx, highest, swatch.yellow.line, 5);
+    const starLine = dimStar ? wood.line : swatch.yellow.line;
+    dashed(g, sx, top + 20, sx, highest, starLine, 5);
     g.poly(
       [0, -30, 9, -10, 30, -9, 13, 5, 19, 27, 0, 15, -19, 27, -13, 5, -30, -9, -9, -10].map(
         (n, i) => n + (i % 2 ? highest - 10 : sx),
       ),
     )
-      .fill(swatch.yellow.fill)
-      .stroke(line(swatch.yellow.line, 4));
+      .fill(dimStar ? wood.light : swatch.yellow.fill)
+      .stroke(line(starLine, 4));
   }
 
   /** The slot a block over (x, y) would drop into: the next level up, snapped to eighths. */

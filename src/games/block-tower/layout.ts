@@ -1,4 +1,5 @@
 import type { View } from '../../engine/view';
+import { W } from './logic';
 
 /**
  * Where Block Tower puts its room, controls and towers, as pure functions of the view so a test can check every mode
@@ -86,5 +87,33 @@ export function weightButtons(v: Pick<View, 'w' | 'h'>): Pick<TowerLayout, 'watc
   return {
     watchAgain: { x: L.watchAgain.x, y: L.floor - 530 },
     continueStand: { x: L.continueStand.x, y: L.floor - 530 },
+  };
+}
+
+export const SPARE_TAB_R = 50;
+
+// On an upright phone the lowest tab clears even a full caption bubble above the guide.
+const spareLift = (v: Pick<View, 'upright'>) => (v.upright ? 205 : 0);
+
+export const spareTableTop = (v: Pick<View, 'h' | 'upright'>) => tableTopY(v) - spareLift(v);
+
+export function spareButtons(v: Pick<View, 'w' | 'h' | 'upright'>) {
+  const { watchAgain, continueStand } = weightButtons(v);
+  watchAgain.y -= spareLift(v);
+  continueStand.y -= spareLift(v);
+  return { watchAgain, continueStand };
+}
+
+/** Keep the two tab columns fixed when the rows close up around a removed block. */
+export function spareTab(
+  v: Pick<View, 'w' | 'h' | 'upright'>,
+  held: readonly number[],
+  direction: 1 | -1,
+  row: number,
+): Point {
+  const innerSide = Math.min(...held.map((x) => x * direction)) * (BW / W) - BW / 2;
+  return {
+    x: edgeX(v, direction) + direction * (innerSide - (row % 2 === 0 ? 60 : 170)),
+    y: spareTableTop(v) - (row + 0.5) * BH,
   };
 }

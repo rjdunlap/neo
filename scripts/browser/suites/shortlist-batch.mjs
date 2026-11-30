@@ -42,6 +42,12 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
             window.towerRandom = Math.random;
             Math.random = () => seed / 2 ** 31;
           }, Number(process.env.TOWER_SEED));
+        if (level === 9) {
+          await page.setViewportSize({ width: 390, height: 625 });
+          await page.evaluate(() => {
+            kit.store.data.settings.showWords = true;
+          });
+        }
         await launch('block-tower', level);
         if (level === 6 && process.env.TOWER_SEED)
           await page.evaluate(() => {
@@ -362,6 +368,83 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
             await place(plan.hint);
             await release();
             assert.deepEqual(await counts(), [0, 1]);
+          } else if (mode === 'spare') {
+            assert.equal(await page.evaluate(() => neo.view.upright), true);
+            const press = async (control, index) => {
+              const point = await page.evaluate(
+                ({ control, index }) => {
+                  const g = neo.scene.game;
+                  const node = index === undefined ? g[control] : g[control][index];
+                  const p = node.getGlobalPosition();
+                  const canvas = document.querySelector('canvas').getBoundingClientRect();
+                  return { x: canvas.left + p.x, y: canvas.top + p.y };
+                },
+                { control, index },
+              );
+              await page.touchscreen.tap(point.x, point.y);
+            };
+            const state = () =>
+              page.evaluate(() => {
+                const t = neo.scene.game.trial;
+                return [t.top, t.tower.length, t.failed];
+              });
+            const remove = async (index) => {
+              await press('spareTabs', index);
+              await idle(n);
+              assert.equal((await state())[0], index);
+            };
+            const result = () =>
+              page.waitForFunction(
+                () => neo.scene.game.trial.phase === 'result' && !neo.scene.game.busy,
+                null,
+                { timeout: 30_000 },
+              );
+            if (n === 0) {
+              await screenshot('block-tower-9-instruction-portrait');
+              await press('letGo');
+              assert.deepEqual(await state(), [null, 3, 0], 'letting go before removal is free');
+              await remove(0);
+              await remove(1);
+              await press('undo');
+              await idle(n);
+              assert.deepEqual(await state(), [0, 2, 0], 'undo restores the previous removal');
+              await page.waitForTimeout(400);
+              await press('undo');
+              await idle(n);
+              assert.deepEqual(await state(), [null, 3, 0], 'undo restores the full tower');
+              await remove(1); // Accept the alternative spare rather than the hinted block.
+            } else {
+              await remove(3);
+              await press('letGo');
+              await page.waitForFunction(() => neo.scene.game.showingSpareOutcome);
+              await page.setViewportSize({ width: 625, height: 390 });
+              await result();
+              await page.setViewportSize({ width: 390, height: 625 });
+              await idle(n);
+              assert.deepEqual(await state(), [3, 3, 1], 'removing the top stands but loses star reach');
+              assert.equal(await page.evaluate(() => neo.scene.game.mendBlocks.length), 3);
+              await press('watchAgain');
+              await result();
+              assert.deepEqual(await state(), [3, 3, 1], 'replay keeps the removal and trial count');
+              await press('tryAgain');
+              await idle(n);
+              await remove(1);
+              await press('letGo');
+              await result();
+              assert.deepEqual(await state(), [1, 3, 2], 'the second release tips off the table');
+              assert.deepEqual(await counts(), [0, 1]);
+              await press('tryAgain');
+              await idle(n);
+              await page.setViewportSize({ width: 625, height: 390 });
+              await page.waitForTimeout(300);
+              assert.deepEqual(await state(), [1, 3, 2], 'rotation preserves the held revision');
+              await page.setViewportSize({ width: 390, height: 625 });
+              await page.waitForTimeout(300);
+              assert.ok(await page.evaluate(() => neo.scene.game.hintGhost.visible));
+              await screenshot('block-tower-9-hint-portrait');
+              await remove(0);
+            }
+            await press('letGo');
           } else {
             // Reach: a topple and a full short stack, top revision, then symmetric solutions on both edges.
             const drop = async (slot) => {
@@ -508,13 +591,13 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
           await score('block-tower'),
           mode === 'flag' || mode === 'match'
             ? [3, 1]
-            : mode === 'mend' || mode === 'reach' || mode === 'counterweight'
+            : mode === 'mend' || mode === 'reach' || mode === 'counterweight' || mode === 'spare'
               ? [0, 1]
               : [0, 0],
         );
         await page.setViewportSize({ width: 1024, height: 768 });
         log(
-          `Block Tower ${level} (${mode}): ${{ tumble: 'stack and tumble', friend: 'as tall as a friend', flag: 'up to the flag, too tall and too short explained, counted hint, top glow only after two misses', match: "compared with Duck's tower, explained misses, counted hint, top glow only after two misses", stand: 'both predictions unscored, frozen first/third replay and resize, explicit Continue, one sticker', reach: 'unscored topple and short stack explained, glowing hint place, star reached', mend: 'let go before a move, cancelled drag, two unscored tumbles with replay, Try again and undo, glowing place, both mended', counterweight: 'let go with the block in the tray, unscored tumbles off the table and off the jutting block, Try again, glowing place, both held towers stand' }[mode]}, saved score and sticker passed`,
+          `Block Tower ${level} (${mode}): ${{ tumble: 'stack and tumble', friend: 'as tall as a friend', flag: 'up to the flag, too tall and too short explained, counted hint, top glow only after two misses', match: "compared with Duck's tower, explained misses, counted hint, top glow only after two misses", stand: 'both predictions unscored, frozen first/third replay and resize, explicit Continue, one sticker', reach: 'unscored topple and short stack explained, glowing hint place, star reached', mend: 'let go before a move, cancelled drag, two unscored tumbles with replay, Try again and undo, glowing place, both mended', counterweight: 'let go with the block in the tray, unscored tumbles off the table and off the jutting block, Try again, glowing place, both held towers stand', spare: 'early release, swaps, undo, a short result, replay, tumble, rotation, hint and both towers stand' }[mode]}, saved score and sticker passed`,
         );
       }
 

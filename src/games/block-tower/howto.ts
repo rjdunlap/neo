@@ -2,7 +2,7 @@ import type { GameHowTo } from '../types';
 
 /** The grown-ups' how-to card for this game; src/content/howto.ts gathers every card into HOW_TO. */
 export const HOW_TO: GameHowTo = {
-  goal: 'Explore tower height and balance by stacking, comparing, predicting, mending and adding a counterweight.',
+  goal: 'Explore tower height and balance by stacking, comparing, predicting, mending towers, adding a counterweight and taking out spare blocks.',
   steps: [
     { from: 1, to: 1, text: 'Tap anywhere to stack six blocks, then tap again to knock the tower down.' },
     {
@@ -57,6 +57,11 @@ export const HOW_TO: GameHowTo = {
       to: 8,
       text: 'Drag the last block from the tray onto the held tower, behind the table edge, then tap the green button to let the ropes go. Two towers that stand and touch the star finish.',
     },
+    {
+      from: 9,
+      to: 9,
+      text: 'Tap a block’s round tab to pull it out of the held tower, then tap the green button to let the ropes go. Two towers that still stand and still touch the star finish.',
+    },
   ],
   finish: [
     { from: 1, to: 1, text: 'The round ends after two towers are knocked down.' },
@@ -87,6 +92,11 @@ export const HOW_TO: GameHowTo = {
       to: 8,
       text: 'The round ends after two held towers stand without their ropes and still touch the star.',
     },
+    {
+      from: 9,
+      to: 9,
+      text: 'The round ends after two towers stand without their ropes, one block lighter, and still touch the star.',
+    },
   ],
   note: [
     {
@@ -98,6 +108,11 @@ export const HOW_TO: GameHowTo = {
       from: 7,
       to: 8,
       text: 'A tumble is an experiment, never a miss: the round arrow watches it again, the rope holds the tower again where she left it, and the back arrow undoes a move. After two tumbles a place that works glows.',
+    },
+    {
+      from: 9,
+      to: 9,
+      text: 'A tumble or a tower that falls short is an experiment, never a miss. The round arrow watches it again, the rope holds the tower again with the same block out, and the back arrow puts a block back. After two tries a spare block glows.',
     },
   ],
 };
