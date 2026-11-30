@@ -436,6 +436,8 @@ export interface YardSpot {
 export interface YardLayout {
   backdrop: Backdrop;
   who: Spot;
+  /** The folded island map beside Players (`YARD_MAP`). */
+  map: Spot;
   stage: Spot & { scale: number };
   treehouse: YardSpot;
   board: YardSpot;
@@ -460,6 +462,9 @@ export interface YardLayout {
   ball: Spot | null;
   floor: Floor;
 }
+
+/** The folded island map's button in the yard: beside Players, its name pill clear of Players' ("Next door", 2026-11-30). */
+export const YARD_MAP = { x: BACK.x + HOME_NAME_W.who + 12, y: BACK.y };
 
 /** Roughly how big each yard thing is at scale 1, its foot at the bottom centre (for clearance tests and hit boxes). */
 export const YARD_SIZE = {
@@ -498,6 +503,7 @@ export function yardLayout(v: { w: number; h: number }, young: boolean, project 
     return {
       backdrop,
       who: { x: BACK.x, y: BACK.y },
+      map: YARD_MAP,
       stage,
       treehouse: { x: 170, y: Math.round(g + 70 * k), scale: 0.62 * k },
       board: { x: 630, y: Math.round(g + 10 * k), scale: 0.85 * k },
@@ -520,7 +526,7 @@ export function yardLayout(v: { w: number; h: number }, young: boolean, project 
           ? { x: 322, y: Math.round(Math.min(g + 72 * k, stage.y - 270 * stage.scale - 72)), scale: 0.85 }
           : null,
       // High enough that its name pill stays over the sky, clear of the treehouse's canopy.
-      kite: { x: 300, y: Math.round(Math.max(330, g - 560 * k)), scale: 0.9 * k },
+      kite: { x: 360, y: Math.round(Math.max(330, g - 560 * k)), scale: 0.9 * k },
       bush: { x: 40, y: Math.round(g + 215 * k), scale: 0.7 * k },
       // With the basket out, the flowers step down beside her friend.
       flowers:
@@ -544,6 +550,7 @@ export function yardLayout(v: { w: number; h: number }, young: boolean, project 
   return {
     backdrop,
     who: { x: BACK.x, y: BACK.y },
+    map: YARD_MAP,
     stage,
     treehouse: { x: Math.round(Math.max(250, v.w * 0.17)), y: g + 50, scale: 0.6 },
     board: { x: Math.round(v.w * 0.5), y: g + 10, scale: 0.9 * s },

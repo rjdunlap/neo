@@ -7,6 +7,7 @@
 /** Home's buttons (`HomeScene`). Play with {pet} is `playName`. */
 export const HOME_NAMES = {
   who: 'Players',
+  map: 'Map',
   continue: 'New friend',
   explore: 'Explore',
   daily: 'Today’s six',

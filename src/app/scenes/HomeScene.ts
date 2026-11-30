@@ -46,6 +46,8 @@ import { WayOut } from '../leave';
 import { PickHost } from '../pick';
 import { BallPlay } from './ball-play';
 import { PathSign } from '../../art/path-sign';
+import { foldedMap } from '../../art/folded-map';
+import { fitArt } from '../../ui/origin-art';
 import { neighbours } from '../../content/paths';
 
 /** Lap and toddler get the ball right here; preschool and older get Play with {pet}, which opens creature play. */
@@ -101,6 +103,10 @@ export class HomeScene extends Scene {
   readonly who = new RoundButton(peopleIcon(), swatch.white, CORNER_RADIUS, () =>
     this.leave(this.who, 'home.who', () => this.app.go.start()),
   ).named(HOME_NAMES.who, HOME_NAME_W.who);
+  /** The island map, folded in the corner beside Players ("Next door", 2026-11-30): a pin in Home, and a tap opens it. */
+  readonly map = new RoundButton(fitArt(foldedMap('home'), 88), swatch.white, CORNER_RADIUS, () =>
+    this.leave(this.map, 'yard.island', () => this.app.go.explore('places')),
+  ).named(HOME_NAMES.map, HOME_NAME_W.who);
   readonly treehouse = new Thing(
     yardTreehouse(),
     YARD_SIZE.treehouse,
@@ -247,14 +253,14 @@ export class HomeScene extends Scene {
     this.sun.hitArea = new Rectangle(-80, -80, 160, 160);
     onTap(this.sun, () => this.shine(), { cooldown: 700 });
     this.buildZones();
-    this.ui.addChild(this.who);
+    this.ui.addChild(this.who, this.map);
     settleWorldBand(store.data.world, store.data.profile.band);
     store.save();
     document.body.appendChild(this.gear.el);
   }
 
   private get choices(): Container[] {
-    return [this.who, ...this.ways().map((w) => w.thing), ...this.paths];
+    return [this.who, this.map, ...this.ways().map((w) => w.thing), ...this.paths];
   }
 
   /** Off along a path: the arm nudges, her friend walks off that side, and the place next door slides in. */
@@ -454,6 +460,7 @@ export class HomeScene extends Scene {
     this.zones.position.set(l.backdrop.x, l.backdrop.y);
     this.zones.scale.set(l.backdrop.scale);
     this.who.position.set(l.who.x, l.who.y);
+    this.map.position.set(l.map.x, l.map.y);
     const put = (t: Container | null, at: YardSpot | null) => {
       if (!t || !at) return;
       t.position.set(at.x, at.y);

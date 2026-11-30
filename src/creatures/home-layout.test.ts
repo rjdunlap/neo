@@ -523,6 +523,25 @@ describe("Home's yard (2026-11-28)", () => {
       }
   });
 
+  it("stands the folded map beside Players, its name clear of Players' name and both below the kite", () => {
+    expect(nameWidth(HOME_NAMES.map)).toBeLessThanOrEqual(HOME_NAME_W.who);
+    for (const v of WITH_UPRIGHT)
+      for (const young of [true, false]) {
+        const l = yardLayout(v, young, false);
+        const pill = (x: number) => ({ x0: x - HOME_NAME_W.who / 2, x1: x + HOME_NAME_W.who / 2 });
+        expect(pill(l.map.x).x0, `${v.w}x${v.h}`).toBeGreaterThan(pill(l.who.x).x1);
+        expect(l.map.x - l.who.x, `${v.w}x${v.h}`).toBeGreaterThanOrEqual(2 * CORNER_RADIUS);
+        // The kite's box (its string and name hang under it) starts below the corner buttons' names.
+        const kiteTop = l.kite.y - YARD_SIZE.kite.h * l.kite.scale;
+        const kiteLeft = l.kite.x - (YARD_SIZE.kite.w * l.kite.scale) / 2;
+        expect(
+          kiteTop > l.map.y + nameBelow(CORNER_RADIUS) + PILL.h / 2 ||
+            kiteLeft > l.map.x + HOME_NAME_W.who / 2,
+          `${v.w}x${v.h}`,
+        ).toBe(true);
+      }
+  });
+
   it('stands every way out on screen, at least 100 units to touch, clear of the corners and mostly clear of each other', () => {
     for (const v of [
       ...WITH_UPRIGHT,
