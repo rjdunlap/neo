@@ -1,4 +1,5 @@
 import { landFor, type LandId } from './lands';
+import type { ColorName } from '../art/palette';
 
 /**
  * "Next door" (the developer, 2026-11-29): the island is never one screen. She is always somewhere, Home or one of the
@@ -34,3 +35,23 @@ export function neighbours(stop: PathStop): { left: PathStop; right: PathStop } 
 
 /** The name a sign carries: the place's name, or Home. */
 export const stopName = (stop: PathStop): string => (stop === 'home' ? 'Home' : landFor(stop).name);
+
+/**
+ * Each stop's own colour, painted on the board that points to it, so the two paths out of a place never look alike
+ * and a child can learn "the blue one goes to the beach". Neighbours, and the two stops either side of any place,
+ * always differ (a test checks).
+ */
+export const STOP_COLOR: Record<PathStop, ColorName> = {
+  home: 'red',
+  'rainbow-meadow': 'pink',
+  'bubble-beach': 'blue',
+  'counting-cove': 'teal',
+  'lantern-lake': 'purple',
+  'story-grove': 'green',
+  'tinker-lab': 'orange',
+  'puzzle-peaks': 'lavender',
+  'music-mountain': 'yellow',
+  treehouse: 'coral',
+  barnyard: 'green',
+  'cozy-village': 'orange',
+};

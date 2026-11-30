@@ -1,4 +1,5 @@
 import { nameBelow } from '../content/button-names';
+import { pathExtent } from '../content/path-layout';
 import { BACK, type Spot } from './friends-layout';
 
 /**
@@ -454,7 +455,7 @@ export const YARD_SIZE = {
   board: { w: 210, h: 250 },
   arcade: { w: 130, h: 230 },
   /** A path sign (`PathSign`): its post, arm and the picture on top. */
-  path: { w: 280, h: 400 },
+  path: { w: pathExtent(1).w, h: -pathExtent(1).y },
   blanket: { w: 220, h: 100 },
   basket: { w: 140, h: 120 },
   kite: { w: 150, h: 240 },
@@ -490,13 +491,13 @@ export function yardLayout(v: { w: number; h: number }, young: boolean, project 
       arcade: { x: 425, y: Math.round(g - 25 * k), scale: 0.85 * k },
       // The youngest have no blanket: the signpost stands in its place, and the ball has the bottom right.
       // The paths leave from the bottom corners, each arm's point just in from its edge.
-      pathLeft: { x: Math.round(140 * ps) + 4, y: v.h - 46, scale: ps },
-      pathRight: { x: 768 - Math.round(140 * ps) - 4, y: v.h - 46, scale: ps },
+      pathLeft: { x: Math.round((YARD_SIZE.path.w / 2) * ps) + 4, y: v.h - 46, scale: ps },
+      pathRight: { x: 768 - Math.round((YARD_SIZE.path.w / 2) * ps) - 4, y: v.h - 46, scale: ps },
       // On a short upright screen (a tablet held upright) the grass is shallow: the blanket steps left of the signpost.
       blanket: young
         ? null
         : {
-            x: k < 1.2 ? 540 : short ? 590 : 640,
+            x: k < 1.2 ? 540 : short ? 590 : 610,
             y: Math.round(g + (short ? 95 : 105) * k),
             scale: 0.85 * k,
           },
@@ -534,8 +535,8 @@ export function yardLayout(v: { w: number; h: number }, young: boolean, project 
     treehouse: { x: Math.round(Math.max(250, v.w * 0.17)), y: g + 50, scale: 0.6 },
     board: { x: Math.round(v.w * 0.5), y: g + 10, scale: 0.9 * s },
     arcade: { x: Math.round(v.w * 0.63), y: g + 15, scale: 0.95 * s },
-    pathLeft: { x: Math.round(140 * 0.75) + 4, y: v.h - 46, scale: 0.75 },
-    pathRight: { x: Math.round(v.w - 140 * 0.75) - 4, y: v.h - 46, scale: 0.75 },
+    pathLeft: { x: Math.round((YARD_SIZE.path.w / 2) * 0.68) + 4, y: v.h - 46, scale: 0.68 },
+    pathRight: { x: Math.round(v.w - (YARD_SIZE.path.w / 2) * 0.68) - 4, y: v.h - 46, scale: 0.68 },
     blanket: young ? null : { x: Math.round(v.w * 0.58), y: v.h - 60, scale: s },
     basket: project && !young ? { x: Math.round(v.w * 0.72), y: g + 30, scale: 0.9 * s } : null,
     // Up in the sky between the treehouse and the board, over her friend's head.
