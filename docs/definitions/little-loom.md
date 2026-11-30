@@ -281,4 +281,4 @@ Build tier: a new interaction (lift cards, tiles, Check) on the existing game, w
 
 ### VA6 build claim
 
-Branch `claude/little-loom-6-7` (Claude routine A, 2026-11-30) claims the whole levels 6–7 build: `src/games/little-loom/` (logic, layout, game, index, voice, howto, tests), the school range 4–7, `docs/games/little-loom.md`, a browser play case, READY and verification closeout. No save, creation or palette change.
+**Built 2026-11-30** ([PR #2547](https://github.com/rjdunlap/neo/pull/2547); [verification](../verification/2026-11-30-little-loom-levels-6-7-va6.md)); every count and one-order result above reproduced in `cards.test.ts`. Branch `claude/little-loom-6-7` (Claude routine A, 2026-11-30) claimed the whole levels 6–7 build: `src/games/little-loom/` (logic, layout, game, index, voice, howto, tests), the school range 4–7, `docs/games/little-loom.md`, a browser play case, READY and verification closeout. No save, creation or palette change.
