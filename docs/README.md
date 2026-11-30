@@ -88,7 +88,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Tide Tables](definitions/tide-tables.md) | Assign three jobs to a fictional harbor day using tide heights and job order, with multiple working schedules; grown-up, Lantern Lake |
 | [Hat Band 5](definitions/hat-band-5.md) | Level 5, song form: four parts, the drum alone first, the tune alone third, part four plays her part two again; grown-up |
 | [Tide Tables 3](definitions/tide-tables-3.md) | Level 3: six times, a shell walk on a falling tide, and a picnic between the boat and the shells; grown-up |
-| [Forecast Detective 3](definitions/forecast-detective-3.md) | Level 3, fewest clues: a friend sends only two flaps, picked one at a time; a pair that cannot decide is a miss and the friend sends two more; school and grown-up |
+| [Forecast Detective 3](definitions/forecast-detective-3.md) | Level 3, fewest clues: a friend sends only two flaps, picked one at a time; a pair that cannot decide is a miss and the friend sends two more; school and grown-up; built |
 | [Relay Woods 5–7](definitions/relay-woods-5-7.md) | Levels 5–7, pieces and reassembly: three numbered pieces dragged into numbered spaces, a lost piece sent again from the pet's copies, and four pieces with ticks; pre-K and school |
 | [Sand Table 5–6](definitions/sand-table-5-6.md) | Levels 5–6: blow the same hill bare and with a grass mat and compare the blown grains; then place two of four grass mats and sand fences so a path stays clear and a dune grows at the flag; school |
 | [Truth Bridge](definitions/truth-bridge.md) | Mark each islander Straight or Topsy until every sentence fits its speaker, then cross; levels 1–4 (the top adds planks), in two batches; grown-up, Lantern Lake |

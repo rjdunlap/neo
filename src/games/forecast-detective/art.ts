@@ -485,3 +485,46 @@ export function stickerArt(w: Weather): Container {
   c.addChild(v, sky);
   return c;
 }
+
+/** Level 3: one of the friend's two stamps, a little perforated square with a heart, about `s` across. */
+export function stampArt(s: number): Graphics {
+  const g = new Graphics();
+  const h = s / 2;
+  g.roundRect(-h, -h, s, s, 3).fill(0xffffff).stroke({ width: 2, color: wood.line });
+  for (let i = 0; i < 4; i++) {
+    const t = -h + (s * (i + 0.5)) / 4;
+    for (const [x, y] of [
+      [t, -h],
+      [t, h],
+      [-h, t],
+      [h, t],
+    ])
+      g.circle(x, y, s * 0.06).fill(cream);
+  }
+  g.roundRect(-h * 0.7, -h * 0.7, s * 0.7, s * 0.7, 2).fill(swatch.red.light);
+  g.circle(-s * 0.09, -s * 0.04, s * 0.11).fill(swatch.red.fill);
+  g.circle(s * 0.09, -s * 0.04, s * 0.11).fill(swatch.red.fill);
+  g.poly([-s * 0.2, 0, s * 0.2, 0, 0, s * 0.22]).fill(swatch.red.fill);
+  return g;
+}
+
+/** Level 3: an empty mailbag over a flap the friend can no longer send. */
+export function mailbagArt(s: number): Graphics {
+  const g = new Graphics();
+  g.roundRect(-s / 2, -s / 2, s, s, 20)
+    .fill({ color: 0xe4e0ea, alpha: 0.92 })
+    .stroke({ width: 4, color: wood.line });
+  // The sack, flat and empty, tied at the neck.
+  g.poly([-s * 0.26, s * 0.3, s * 0.26, s * 0.3, s * 0.2, -s * 0.06, -s * 0.2, -s * 0.06])
+    .fill(STONE)
+    .stroke({ width: 3, color: STONE_LINE });
+  g.poly([-s * 0.2, -s * 0.06, s * 0.2, -s * 0.06, s * 0.1, -s * 0.18, -s * 0.1, -s * 0.18])
+    .fill(STONE)
+    .stroke({ width: 3, color: STONE_LINE });
+  g.moveTo(-s * 0.13, -s * 0.11)
+    .lineTo(s * 0.13, -s * 0.11)
+    .stroke({ width: 4, color: wood.line, cap: 'round' });
+  // An open top: nothing inside.
+  g.ellipse(0, -s * 0.2, s * 0.11, s * 0.04).fill(ink);
+  return g;
+}

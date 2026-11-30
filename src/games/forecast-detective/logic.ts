@@ -130,21 +130,24 @@ export function usefulClue(c: Case, open: readonly ClueId[]): ClueId | null {
 // ---- levels and rounds ----
 
 export interface Plan {
-  level: 1 | 2;
+  level: 1 | 2 | 3;
   name: string;
 }
 export const PLANS: readonly Plan[] = [
   { level: 1, name: 'Which way is the wind? Open clues, pick the one weather they leave' },
   { level: 2, name: "A postcard didn't come: one weather, or Can't tell yet" },
+  { level: 3, name: 'Fewest clues: your friend sends only two flaps, so pick the two that tell' },
 ];
-export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 1, max: 2 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 1, max: 3 } };
 export function planFor(level: number): Plan {
-  return PLANS[Math.max(1, Math.min(2, Math.round(level))) - 1];
+  return PLANS[Math.max(1, Math.min(3, Math.round(level))) - 1];
 }
 
-export const AUTHORED: Record<1 | 2, Case> = {
+export const AUTHORED: Record<1 | 2 | 3, Case> = {
   1: { wind: 'west', west: 'rain', east: 'sun', temp: 'warm' },
   2: { wind: 'east', west: 'sun', east: 'cloud', temp: 'warm', missing: 'east' },
+  // The rain postcard and the freezing thermometer look like snow together; only wind + Lighthouse Isle decides.
+  3: { wind: 'east', west: 'rain', east: 'sun', temp: 'freezing' },
 };
 
 /** Rain upwind: the thermometer matters. */
@@ -152,19 +155,72 @@ export const rainUpwind = (w: World): boolean => w[w.wind] === 'rain';
 /** Level 1 draws from worlds whose postcards differ, so the wind always matters. */
 export const LEVEL1_WORLDS: readonly World[] = WORLDS.filter((w) => w.west !== w.east);
 
+// ---- level 3: a friend sends only two flaps ----
+
+/** How many flaps the friend can send at level 3. */
+export const BUDGET = 2;
+export type Pair = readonly [ClueId, ClueId];
+/** The six unordered pairs of clues, in noticeboard order. */
+export const PAIRS: readonly Pair[] = CLUES.flatMap((a, i) => CLUES.slice(i + 1).map((b): Pair => [a, b]));
+
+/** The pairs of flaps that leave one weather for this world. */
+export function decidingPairs(w: World): Pair[] {
+  return PAIRS.filter((p) => decided(w, p));
+}
+/** Level 3 draws from worlds two flaps can decide: never rain upwind, which needs the thermometer as a third. */
+export const LEVEL3_WORLDS: readonly World[] = WORLDS.filter((w) => decidingPairs(w).length > 0);
+export const postcardsMatch = (w: World): boolean => w.west === w.east;
+
+/** Two open flaps either decide or are a dead end (the friend sends two more). */
+export function pairOutcome(c: World, open: readonly ClueId[]): 'decides' | 'dead-end' {
+  return decided(c, open) ? 'decides' : 'dead-end';
+}
+
+/**
+ * The level 3 Check. One flap open: a ruled-out weather is a miss, one still possible is a free not-yet. Two open
+ * and deciding: the one weather left is right. A non-deciding pair never reaches Check (the flaps close first).
+ */
+export function check3(c: World, open: readonly ClueId[], answer: Weather): Verdict {
+  const left = possible(c, open);
+  if (!left.has(answer)) return { kind: 'ruled-out', by: ruledOutBy(c, open, answer)! };
+  return left.size === 1 ? { kind: 'right' } : { kind: 'not-yet' };
+}
+
+/**
+ * The level 3 hint: the wind with nothing open; the partner of a flap that is in a deciding pair; 'restart' (close it
+ * and open the wind) for a flap that can decide with nothing; null once a deciding pair is open.
+ */
+export function pairClue(c: World, open: readonly ClueId[]): ClueId | 'restart' | null {
+  if (open.length === 0) return 'wind';
+  if (open.length >= BUDGET) return null;
+  const [k] = open;
+  // The wind's partner is always its upwind postcard when that decides; otherwise the other postcard.
+  const partners = decidingPairs(c)
+    .filter((p) => p.includes(k))
+    .map((p) => (p[0] === k ? p[1] : p[0]));
+  if (partners.length === 0) return 'restart';
+  return partners.includes(c.wind) ? c.wind : partners.includes('wind') ? 'wind' : partners[0];
+}
+
 /** What the next round needs to know about the ones before it (kept by index.ts across rounds). */
 export interface History {
   sinceRain: number;
   lastCanTell: boolean | null;
+  /** Level 3: rounds since one with matching postcards (the second accepted pair). */
+  sinceMatch: number;
 }
-export const freshHistory = (): History => ({ sinceRain: 0, lastCanTell: null });
+export const freshHistory = (): History => ({ sinceRain: 0, lastCanTell: null, sinceMatch: 0 });
 
 /** One round's case, and the history after it. The authored case leads; a demo always gets it. */
 export function makeCase(level: number, rng: Rng, authored: boolean, h: History): { c: Case; next: History } {
   const lv = planFor(level).level;
   let c: Case;
   if (authored) c = { ...AUTHORED[lv] };
-  else if (lv === 1) {
+  else if (lv === 3) {
+    // At least one round in three has matching postcards: after two without, the third must.
+    const pool = h.sinceMatch >= 2 ? LEVEL3_WORLDS.filter(postcardsMatch) : LEVEL3_WORLDS;
+    c = { ...rng.pick(pool) };
+  } else if (lv === 1) {
     // At least one round in three has rain upwind: after two without, the third must.
     const pool = h.sinceRain >= 2 ? LEVEL1_WORLDS.filter(rainUpwind) : LEVEL1_WORLDS;
     c = { ...rng.pick(pool) };
@@ -181,12 +237,14 @@ export function makeCase(level: number, rng: Rng, authored: boolean, h: History)
   }
   const next: History =
     lv === 1
-      ? { sinceRain: rainUpwind(c) ? 0 : h.sinceRain + 1, lastCanTell: h.lastCanTell }
-      : { sinceRain: h.sinceRain, lastCanTell: canTell(c) };
+      ? { ...h, sinceRain: rainUpwind(c) ? 0 : h.sinceRain + 1 }
+      : lv === 2
+        ? { ...h, lastCanTell: canTell(c) }
+        : { ...h, sinceMatch: postcardsMatch(c) ? 0 : h.sinceMatch + 1 };
   return { c, next };
 }
 
-/** The answer cards on the board: Can't tell yet only at level 2. */
+/** The answer cards on the board: Can't tell yet only at level 2 (level 3's two clues always decide). */
 export function answersFor(level: number): Answer[] {
   return planFor(level).level === 2 ? [...WEATHERS, 'cant-tell'] : [...WEATHERS];
 }

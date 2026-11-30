@@ -7,7 +7,7 @@ const views = { ...UPRIGHT_VIEWS, minimum: computeView(768, 1024, NO_INSETS, tru
 const box = (what: string, b: Box): Target => ({ what, ...b });
 
 describe.each(Object.entries(views))('Forecast Detective upright on %s', (_, v) => {
-  it.each([1, 2])(
+  it.each([1, 2, 3])(
     'level %i: lays out, targets fit, apart, clear of Home and the guide, hung from the bottom',
     (level) => {
       const l = forecastLayout(v, level);
