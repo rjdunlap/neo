@@ -153,6 +153,7 @@ import { createSuite as create70 } from './suites/third.mjs';
 import { createSuite as create71 } from './suites/feelings-batch.mjs';
 import { createSuite as create72 } from './suites/feelings-ask.mjs';
 import { createSuite as create73 } from './suites/feelings8.mjs';
+import { createSuite as createFeelingsPost } from './suites/feelings-post.mjs';
 import { createSuite as create74 } from './suites/fourth.mjs';
 import { createSuite as create75 } from './suites/early.mjs';
 import { createSuite as create76 } from './suites/arcade.mjs';
@@ -322,6 +323,7 @@ export const SUITES = [
   'ribbon',
   'feelingsbatch',
   'feelings8',
+  'feelingspost',
   'fourth',
   'early',
   'arcade',
@@ -788,6 +790,7 @@ export function createChecks(fixture) {
     'feelingsBatch',
     'feelingsAsk',
     'feelings8',
+    'feelingsPost',
     'fourth',
     'early',
     'arcade',
@@ -939,6 +942,7 @@ export function createChecks(fixture) {
   install(create71(shared));
   install(create72(shared));
   install(create73(shared));
+  install(createFeelingsPost(shared));
   install(create74(shared));
   install(create75(shared));
   install(create76(shared));
@@ -1202,6 +1206,7 @@ export async function runSuite(suite, fixture) {
     feelingsBatch,
     feelingsAsk,
     feelings8,
+    feelingsPost,
     fourth,
     early,
     arcade,
@@ -1503,6 +1508,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'ribbon') await ribbonPlay();
   if (suite === 'feelingsbatch') await feelingsBatch();
   if (suite === 'feelings8') await feelings8();
+  if (suite === 'feelingspost') await feelingsPost();
   if (suite === 'all' || suite === 'fourth') await fourth();
   if (suite === 'all' || suite === 'early') await early();
   if (suite === 'all' || suite === 'arcade') await arcade();

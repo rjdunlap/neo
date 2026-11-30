@@ -581,10 +581,10 @@ export function postMessageArt(card: PostCard): Container {
     g.moveTo(-30, -16).lineTo(-36, 0).moveTo(-8, -18).lineTo(-14, -2).moveTo(14, -16).lineTo(8, 0);
     g.stroke(line(swatch.blue.fill, 4));
     g.ellipse(-28, 52, 40, 9).fill(swatch.blue.light).stroke(line(swatch.blue.fill, 3));
-    const bunny = feelingCritter(CRITTERS.bunny, 'sad', 0.2);
+    const bunny = feelingCritter(CRITTERS.bunny, 'sad', 0.26);
     bunny.alive = false;
     bunny.update(0);
-    bunny.position.set(32, 58);
+    bunny.position.set(34, 60);
     node.addChild(bunny);
   }
   node.eventMode = 'none';
