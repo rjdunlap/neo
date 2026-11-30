@@ -136,7 +136,7 @@ None of these blocks the WC1 definition: the lean in each is the default, and de
 2. **WC1 build** (**built 2026-10-24**, [PR #939](https://github.com/rjdunlap/neo/pull/939): Story Weaver levels 1–3 in Story Grove; the scripted play covered the owl's question and "That's my story", plus a portrait screenshot).
 3. **WC9 and WC12 cards, WC10 and WC11** handed to the off-screen-companions at-home card (their slice 4) after an ordinary content review.
 4. **WC3 Make the sign** noted for the Read & Do dive (placed as level 7; defined, [definition](../../definitions/read-do-make-the-sign.md), build after Read & Do levels 4–6: [dive](../read-do.md)).
-5. **WC5 Write a guide page** defined after Look It Up is built.
+5. **WC5 Write a guide page** defined after Look It Up is built. Look It Up is built through level 6, so the definition (as its level 7) moved to [Next ten](../../ready/next/) 2026-11-30.
 6. **WC4 My favorite** and **WC6 Same news, two readers** defined after a child has played WC1.
 7. **WC7 Claim, reason, example** after `keyboarding-editing` and the `philosophy-reasoning`/`media-literacy` studies; **WC8 Cut to What Matters** after Fewest Clues' decision (speaking-listening decision 3) and the Lantern Lake capacity test.
 
