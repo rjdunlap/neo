@@ -1,0 +1,1 @@
+**`visual-art` VA5: define `little-loom` levels 6–7** (docs only): lift cards and color-and-weave, with the Picture Bytes overlap test restated, per the [visual-art study](../../deep-dives/subjects/visual-art.md#build-slices-in-order).
