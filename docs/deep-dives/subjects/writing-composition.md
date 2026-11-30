@@ -53,7 +53,7 @@ I read the [Story Steps](../story-steps.md), [Mail Carrier](../mail-carrier.md) 
 | `spelling-sentences`, `keyboarding-editing` (unstarted) | Encoding words, capitals, punctuation; typing, delete, cursor | **Not pre-empted.** This study decides *what to say and for whom*; those decide how the letters get onto a page. Tile text uses no typed or spelled word |
 | Letter Trails | Handwriting (letters, name) | Out of scope |
 | Read & Do (levels 1–3 built; its game dive is queued) | Reading a sign and acting it out | Its reverse, *Make the sign* (WC3), is **handed to that dive** rather than levelled here (the dive placed it as level 7; defined, [definition](../../definitions/read-do-make-the-sign.md), build after Read & Do levels 4–6: [Read & Do dive](../read-do.md)) |
-| Look It Up (IR1, [defined](../../definitions/look-it-up.md)) | Finding a fact in a book page | Its reverse, *Write a guide page* (WC5), is defined after Look It Up is built |
+| Look It Up (IR1, [defined](../../definitions/look-it-up.md)) | Finding a fact in a book page | Its reverse, *Write a guide page* (WC5), is [defined](../../definitions/look-it-up-7.md) as its level 7 |
 | Mail Carrier (four queued batches, levels to 15) | Reading envelopes and maps; *Make the key* (15) | A note or address a neighbour acts on would be a level after those batches; not proposed here |
 
 **What no game covers:** a reader who needs the words, a story part she chose to leave out, a question that sends her back to add it, and a reason joined to a feeling by *because*. The notebook already lists Story Weaver ("a three-page picture story from scenes, characters and stamps; the pet narrates it") as a proposal that depends on bounded creation storage; this study makes its first slice need no new storage.
@@ -136,7 +136,7 @@ None of these blocks the WC1 definition: the lean in each is the default, and de
 2. **WC1 build** (**built 2026-10-24**, [PR #939](https://github.com/rjdunlap/neo/pull/939): Story Weaver levels 1–3 in Story Grove; the scripted play covered the owl's question and "That's my story", plus a portrait screenshot).
 3. **WC9 and WC12 cards, WC10 and WC11** handed to the off-screen-companions at-home card (their slice 4) after an ordinary content review.
 4. **WC3 Make the sign** noted for the Read & Do dive (placed as level 7; defined, [definition](../../definitions/read-do-make-the-sign.md), build after Read & Do levels 4–6: [dive](../read-do.md)).
-5. **WC5 Write a guide page** defined after Look It Up is built. Look It Up is built through level 6, so the definition (as its level 7) moved to [Next ten](../../ready/next/) 2026-11-30.
+5. **WC5 Write a guide page** defined after Look It Up is built. Look It Up is built through level 6, so the definition (as its level 7) moved to [Next ten](../../ready/next/) 2026-11-30. **Defined 2026-11-30** ([definition](../../definitions/look-it-up-7.md)): Duckling uses her page, cow, rabbit, frog and African penguin as page animals (pig, duck and bear eat something on every other *Eats* line); the build is in [Next ten](../../ready/next/).
 6. **WC4 My favorite** and **WC6 Same news, two readers** defined after a child has played WC1.
 7. **WC7 Claim, reason, example** after `keyboarding-editing` and the `philosophy-reasoning`/`media-literacy` studies; **WC8 Cut to What Matters** after Fewest Clues' decision (speaking-listening decision 3) and the Lantern Lake capacity test.
 
