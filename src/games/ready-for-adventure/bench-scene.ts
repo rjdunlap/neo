@@ -90,6 +90,7 @@ export class BenchScene implements Game {
   readonly bagNode = new Container();
   private readonly bag = new Graphics();
   readonly cardNode = new Container();
+  private readonly stripNode = new Container();
   private readonly strip: { part: BenchPart; node: Container }[] = [];
   private readonly glow = new Graphics();
   readonly objs: Obj[] = [];
@@ -154,7 +155,7 @@ export class BenchScene implements Game {
       { cooldown: 400 },
     );
     ctx.track(this.rig);
-    ctx.stage.addChild(this.bg, this.world, this.cardNode, this.glow, this.rig);
+    ctx.stage.addChild(this.bg, this.world, this.stripNode, this.cardNode, this.glow, this.rig);
     drawBag(this.bag, false);
     this.layout(this.view);
   }
@@ -227,12 +228,13 @@ export class BenchScene implements Game {
       const node = new Container();
       node.addChild(railTick(false));
       const pic = this.partPicture(part);
-      pic.scale.set(0.5);
+      pic.scale.set(0.62);
       pic.eventMode = 'none';
       node.addChild(pic);
       node.eventMode = 'static';
       node.hitArea = new Rectangle(-50, -50, 100, 100);
       onTap(node, () => this.tapStrip(part), { cooldown: 300 });
+      this.stripNode.addChild(node);
       this.strip.push({ part, node });
     }
   }
@@ -651,7 +653,7 @@ export class BenchScene implements Game {
       packed: ['flag', 'drum'],
       look: this.look,
       world: this.world,
-      hide: [this.cardNode],
+      hide: [this.cardNode, this.stripNode],
       isGone: () => this.gone,
       markFinished: () => {
         if (this.finishedCalled) return false;

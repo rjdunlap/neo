@@ -6,7 +6,7 @@ export function createSuite({ page, log, scene, screenshot, launch, finished }) 
    * a round"): at the game's first and last level, within the time a demonstration gets before it replays (75 seconds for a finger), with no page error.
    * `FINGER_ONLY=bubble-pop,shape-sorter` picks games.
    */
-  /** Ready for Adventure: level 1 (pack the requested prop, parade); level 3 in portrait (an early pack, a requested hint with its assisted tap, the rest by drags). */
+  /** Ready for Adventure: level 1 (pack the requested prop, parade); level 5 on an upright phone (below); level 3 in portrait (an early pack, a requested hint with its assisted tap, the rest by drags). */
   async function readyForAdventurePlay() {
     const score = () =>
       page.evaluate(() => {
@@ -138,7 +138,81 @@ export function createSuite({ page, log, scene, screenshot, launch, finished }) 
     await checkTap();
     await finished('ready-for-adventure');
     assert.deepEqual(await score(), [2, 1]);
+    // Level 5, One workbench, on an upright phone: place, the busy-bench nudge, a part on a shelf prop, park and return,
+    // a loose part and an unready pack on one job (a glow and a hint), the assisted place and attach, finish.
+    await launch('ready-for-adventure', 5);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(800);
+    await screenshot('ready-for-adventure-5-phone-start');
+    const s5 = () =>
+      page.evaluate(() => {
+        const s = neo.scene.game.state;
+        return {
+          misses: s.misses,
+          hints: s.hints,
+          glow: s.glow,
+          where: { ...s.where },
+          on: [...s.on].sort(),
+        };
+      });
+    const drag5 = (id, to) =>
+      page.evaluate(
+        async ([id, to]) => {
+          const g = neo.scene.game;
+          const find = (k) => g.objs.find((o) => o.prop === k || o.part === k);
+          let p;
+          if (to === 'bench') p = g.benchNode.toGlobal({ x: g.l.bench.w / 2, y: g.l.bench.h * 0.4 });
+          else if (to === 'bag') p = g.bagNode.getGlobalPosition();
+          else if (to === 'shelf') {
+            const i = g.state.round.shelf.indexOf(id);
+            p = g.shelfSpots[i].toGlobal({ x: 75, y: 75 });
+          } else p = find(to).node.getGlobalPosition();
+          await kit.dragTo(find(id).node, { x: p.x, y: p.y + 40 * neo.view.scale }, 18);
+        },
+        [id, to],
+      );
+    const step5 = async (id, to) => {
+      await drag5(id, to);
+      await page.waitForTimeout(650);
+      return s5();
+    };
+    let c = await step5('flag', 'bench');
+    assert.equal(c.where.flag, 'bench');
+    c = await step5('drum', 'bench');
+    assert.deepEqual([c.where.drum, c.misses, c.hints], ['shelf', 0, 0]);
+    c = await step5('strap', 'drum');
+    assert.deepEqual([c.on, c.misses], [[], 0]);
+    c = await step5('ribbon', 'flag');
+    assert.deepEqual(c.on, ['ribbon']);
+    c = await step5('flag', 'shelf');
+    assert.deepEqual([c.where.flag, c.on], ['shelf', ['ribbon']]);
+    await screenshot('ready-for-adventure-5-phone-parked');
+    await step5('drum', 'bench');
+    await step5('beater', 'drum');
+    await step5('strap', 'bench');
+    c = await step5('drum', 'bag');
+    assert.deepEqual([c.where.drum, c.misses], ['bag', 0]);
+    c = await step5('star', 'bag');
+    assert.deepEqual([c.misses, c.hints], [1, 0]);
+    c = await step5('flag', 'bag');
+    assert.deepEqual([c.misses, c.hints, c.glow], [2, 1, 'flag']);
+    // The lit flag: a tap lets the companion place it, a tap on the lit star fits it.
+    await page.evaluate(() => kit.tapOn(neo.scene.game.objs.find((o) => o.prop === 'flag').node));
+    await page.waitForTimeout(700);
+    assert.equal((await s5()).where.flag, 'bench');
+    await page.evaluate(() => kit.tapOn(neo.scene.game.objs.find((o) => o.part === 'star').node));
+    await page.waitForTimeout(800);
+    c = await s5();
+    assert.deepEqual([c.on.length, c.glow], [4, null]);
+    await drag5('flag', 'bag');
+    await page.waitForTimeout(450);
+    await screenshot('ready-for-adventure-5-phone-zipped');
+    await finished('ready-for-adventure');
+    assert.deepEqual(await score(), [2, 1]);
     await page.setViewportSize({ width: 1024, height: 768 });
+    log(
+      'Ready for Adventure 5: place, busy-bench and part-first nudges free, park keeps parts, loose part and unready pack glow the flag, assisted place and attach, parade, upright phone, saved score [2, 1] passed',
+    );
     log(
       'Ready for Adventure 1, 3 and 4: pack, early pack, requested hint with assist, drags, level 4 empty Check, bad Check twice with a glow, change and repair, parade, portrait, saved score passed',
     );

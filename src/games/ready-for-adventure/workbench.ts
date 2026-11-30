@@ -329,7 +329,9 @@ export function benchLayout(view: View): BenchLayout | null {
   if (view.h > view.w) {
     const card: Rect = { x: view.w / 2 - CARD_W / 2, y: 20, w: CARD_W, h: CARD_H };
     const strip = stripAt((view.w - STRIP_W) / 2, card.y + card.h + 16);
-    const shelfY = strip[0].y + STRIP_PIC + GAP5;
+    // A tall phone spreads the rows below the strip rather than leaving the bottom half empty.
+    const drop = Math.max(0, Math.min(220, (view.h - 1100) / 2));
+    const shelfY = strip[0].y + STRIP_PIC + GAP5 + drop;
     const shelfX = (view.w - (SHELF_SPOT * 2 + GAP5)) / 2;
     const shelf = [0, 1].map((i) => ({
       x: shelfX + i * (SHELF_SPOT + GAP5),
