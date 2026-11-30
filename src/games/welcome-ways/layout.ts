@@ -189,7 +189,7 @@ function plazaLayout(view: View, choices: number, visitors: number) {
   const slack = Math.max(0, view.h - 1206);
   const x0 = (view.w - 1024) / 2;
   const ox = sideways ? x0 + 140 : (view.w - 768) / 2;
-  const ground = sideways ? 690 : 780 + Math.round(slack * 0.75);
+  const ground = sideways ? 690 : Math.min(780 + Math.round(slack * 0.75), view.h - 340);
   const sockets = PLAZA_FRAME.sockets.map((s): Box => ({ x: ox + s.x, y: ground - s.h, w: s.w, h: s.hh }));
   const sq = (x: number, y: number, w = 120): Box => ({ x, y, w, h: w });
   const centred = (n: number, i: number, gap: number, mid: number) => mid + (i - (n - 1) / 2) * gap;
