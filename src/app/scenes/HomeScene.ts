@@ -8,7 +8,6 @@ import {
   yardKite,
   noticeBoard,
   projectBasket,
-  signpost,
   yardBush,
   yardLodge,
   yardSun,
@@ -46,11 +45,13 @@ import { Scene } from '../Scene';
 import { WayOut } from '../leave';
 import { PickHost } from '../pick';
 import { BallPlay } from './ball-play';
+import { PathSign } from '../../art/path-sign';
+import { neighbours } from '../../content/paths';
 
 /** Lap and toddler get the ball right here; preschool and older get Play with {pet}, which opens creature play. */
 export const youngHome = () => store.data.profile.band === 'lap' || store.data.profile.band === 'toddler';
 
-type YardThing = 'treehouse' | 'board' | 'arcade' | 'signpost' | 'blanket' | 'basket' | 'lodge';
+type YardThing = 'treehouse' | 'board' | 'arcade' | 'blanket' | 'basket' | 'lodge';
 
 /** A way out of the yard: the thing, the line it says, where it goes. */
 interface Way {
@@ -107,7 +108,9 @@ export class HomeScene extends Scene {
   );
   readonly board = new Thing(noticeBoard(), YARD_SIZE.board, YARD_NAMES.board);
   readonly arcade = new Thing(arcadeCabinet(), YARD_SIZE.arcade, YARD_NAMES.arcade);
-  readonly signpost = new Thing(signpost(), YARD_SIZE.signpost, YARD_NAMES.signpost);
+  /** "Next door" (2026-11-29): the paths out of the yard, one in each bottom corner, to Home's neighbours on the ring (`RING`). */
+  readonly pathLeft = new PathSign(neighbours('home').left, -1);
+  readonly pathRight = new PathSign(neighbours('home').right, 1);
   /** Family play: grown-up couch play, so not for lap and toddler. */
   readonly blanket: Thing | null = this.young
     ? null
@@ -150,9 +153,9 @@ export class HomeScene extends Scene {
   get daily(): Thing {
     return this.board;
   }
-  /** The signpost, out to the island's places. */
-  get explore(): Thing {
-    return this.signpost;
+  /** The paths out to the island's places next door. */
+  get paths(): PathSign[] {
+    return [this.pathLeft, this.pathRight];
   }
   readonly toy: BallPlay | null = this.young
     ? this.track(new BallPlay(this.pet, new Rng(), () => void voice.say('play.fetch')))
@@ -191,7 +194,6 @@ export class HomeScene extends Scene {
       this.young ? null : { id: 'treehouse', thing: this.treehouse, line: 'home.play', go: () => go.room() },
       { id: 'board', thing: this.board, line: 'daily.go', go: () => go.daily() },
       { id: 'arcade', thing: this.arcade, line: 'explore.all', go: () => go.explore('arcade') },
-      { id: 'signpost', thing: this.signpost, line: 'yard.island', go: () => go.explore('places') },
       this.blanket
         ? {
             id: 'blanket',
@@ -214,11 +216,12 @@ export class HomeScene extends Scene {
     this.content.sortableChildren = true;
     this.backdrop.zIndex = -1e6;
     this.zones.zIndex = -1e6 + 1;
-    const things = [
+    const things: (Container | null)[] = [
       this.treehouse,
       this.board,
       this.arcade,
-      this.signpost,
+      this.pathLeft,
+      this.pathRight,
       this.blanket,
       this.basket,
       this.lodge,
@@ -227,7 +230,8 @@ export class HomeScene extends Scene {
       this.flowers,
       this.sun,
     ];
-    this.content.addChild(this.backdrop, this.zones, this.pet, ...things.filter((t): t is Thing => !!t));
+    this.content.addChild(this.backdrop, this.zones, this.pet, ...things.filter((t): t is Container => !!t));
+    for (const arm of this.paths) onTap(arm, () => void this.walkOff(arm), { cooldown: 400 });
     if (this.toy) this.content.addChild(this.toy.shadow, this.toy.ball);
     this.pet.hitArea = this.pet.touchArea(20);
     onTap(this.pet, () => this.pet.poke(), { cooldown: 300 });
@@ -250,7 +254,28 @@ export class HomeScene extends Scene {
   }
 
   private get choices(): Container[] {
-    return [this.who, ...this.ways().map((w) => w.thing)];
+    return [this.who, ...this.ways().map((w) => w.thing), ...this.paths];
+  }
+
+  /** Off along a path: the arm nudges, her friend walks off that side, and the place next door slides in. */
+  private async walkOff(arm: PathSign) {
+    if (this.out.leaving || this.pick.covering) return;
+    this.out.leaving = true;
+    this.gear.hide(true);
+    voice.stop();
+    sfx.tick();
+    void this.tw.to(arm.arm, { x: arm.dir * 12 }, { duration: 0.12, ease: ease.outBack });
+    const pet = this.pet;
+    pet.scale.x = Math.abs(pet.scale.x) * arm.dir;
+    sfx.whoosh();
+    await this.tw.to(
+      pet,
+      { x: arm.dir > 0 ? this.view.w + 200 : -200 },
+      { duration: 0.6, ease: ease.inQuad },
+    );
+    if (this.app.scene !== this) return;
+    const to = arm.to;
+    if (to !== 'home') this.app.walk(arm.dir, () => this.app.go.land(to));
   }
 
   private leave(node: Container, line: LineId, go: () => void, id?: YardThing) {
@@ -292,9 +317,6 @@ export class HomeScene extends Scene {
     } else if (id === 'arcade') {
       const screen = part('screen');
       if (screen) void this.blink(screen);
-    } else if (id === 'signpost') {
-      const boards = part('boards');
-      if (boards) void this.tw.to(boards, { x: 14 }, { duration: 0.2, ease: ease.outBack });
     } else {
       squash(node);
       spring(node, 90);
@@ -432,7 +454,7 @@ export class HomeScene extends Scene {
     this.zones.position.set(l.backdrop.x, l.backdrop.y);
     this.zones.scale.set(l.backdrop.scale);
     this.who.position.set(l.who.x, l.who.y);
-    const put = (t: Thing | null, at: YardSpot | null) => {
+    const put = (t: Container | null, at: YardSpot | null) => {
       if (!t || !at) return;
       t.position.set(at.x, at.y);
       t.scale.set(at.scale);
@@ -441,7 +463,14 @@ export class HomeScene extends Scene {
     put(this.treehouse, l.treehouse);
     put(this.board, l.board);
     put(this.arcade, l.arcade);
-    put(this.signpost, l.signpost);
+    // A path's spot is the middle of its box; its post stands toward the screen's middle from there.
+    for (const [p, at] of [
+      [this.pathLeft, l.pathLeft],
+      [this.pathRight, l.pathRight],
+    ] as const) {
+      const e = PathSign.extent(p.dir);
+      put(p, { ...at, x: at.x - (e.x + e.w / 2) * at.scale });
+    }
     put(this.blanket, l.blanket);
     put(this.basket, l.basket);
     put(this.lodge, l.lodge);
@@ -455,7 +484,6 @@ export class HomeScene extends Scene {
       this.treehouse,
       this.board,
       this.arcade,
-      this.signpost,
       this.blanket,
       this.basket,
       this.lodge,
@@ -491,6 +519,17 @@ export class HomeScene extends Scene {
 
   enter() {
     music.play(STYLES.hub);
+    // Walking home along a path, her friend walks in from that side.
+    const dir = this.app.arrived();
+    if (dir) {
+      const pet = this.pet;
+      const at = pet.x;
+      pet.x = dir > 0 ? this.view.w + 200 : -200;
+      pet.scale.x = -Math.abs(pet.scale.x) * dir;
+      void this.tw.to(pet, { x: at }, { duration: 0.8, ease: ease.outQuad }).then(() => {
+        pet.scale.x = Math.abs(pet.scale.x);
+      });
+    }
     if (this.birthday) void this.party();
     else void voice.say('home.hello');
   }

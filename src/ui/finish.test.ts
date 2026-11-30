@@ -91,7 +91,7 @@ describe('buttons and cards with a finish (RW14 slice 7)', () => {
         s.treehouse,
         s.board,
         s.arcade,
-        s.signpost,
+        ...s.paths,
         s.bush,
         s.flowers,
         ...(s.blanket ? [s.blanket] : []),
@@ -101,7 +101,7 @@ describe('buttons and cards with a finish (RW14 slice 7)', () => {
         expect(Math.min(h.width, h.height)).toBeGreaterThanOrEqual(100);
       }
       // A way out carries a name pill after its picture; the youngest's treehouse is only a toy.
-      for (const t of [s.board, s.arcade, s.signpost]) expect(t.children.length).toBe(2);
+      for (const t of [s.board, s.arcade]) expect(t.children.length).toBe(2);
       // Family play is grown-up couch play: the youngest have no blanket.
       expect(!!s.blanket).toBe(band !== 'toddler');
       expect(s.treehouse.children.length).toBe(band === 'toddler' ? 1 : 2);

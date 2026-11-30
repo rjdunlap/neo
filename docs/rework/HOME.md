@@ -89,7 +89,7 @@ Both RW05 slice 2 and RW06 slice 1 edit `companion.ts`. **Do not build them in p
 | The treehouse | Creature play (Play with {pet}), preschool and older; for lap and toddler its window lights up | `home.play` |
 | The notice board of six cards | Today's six | `daily.go` |
 | The arcade cabinet | The Arcade (every game; its Favourites filter holds her hearted games) | `explore.all` |
-| The signpost | Out to the island map (`MapScene` with `atRoot`: Places at the root is the map, upright and sideways; its home spot is this yard, the sea splashes and a fish jumps, the grass sprouts hearts, a boat toots) | `yard.island` |
+| The two paths, one in each bottom corner | Walk to the places next door (see [Next door](#next-door)): Cozy Village on the left, Rainbow Meadow on the right | — |
 | Lantern Lodge, on the hill | The grown-ups' lodge (`go.lodge()`, progression slice 7), only for bands that earn shells | `yard.lodge` |
 | The picnic blanket | Family play (couch play), with a `{ home: true }` origin so leaving comes back here; not for lap and toddler | `explore.family` |
 | Welcome a New Friend's basket | Continue, while the project is open (RW07) | `home.continue` |
@@ -97,6 +97,17 @@ Both RW05 slice 2 and RW06 slice 1 edit `companion.ts`. **Do not build them in p
 | A bush, a patch of flowers, the sun, the clouds, the pond | Only do something: a bird pops out and flies off, the flowers spin, sparkles, a puff, a splash | — |
 
 Who's playing (top left) and the grown-ups' gear (top right) stay buttons. The ball stays for lap and toddler. Every way-out box is at least 100 units, stands on screen and keeps out of the two corners (`home-layout.test.ts`). The Explore entries page is still a route but no longer reached from Home.
+
+### Next door
+
+**Built 2026-11-29 (the developer chose "Next door" from four sketched designs: "the island itself is more abstracted away, not a screen in and of itself, and you can travel a bit more").** She is always somewhere, Home or one of the eleven places, and walks between them. The stops stand in one ring (`RING` in `src/content/paths.ts`): Home, Rainbow Meadow, Bubble Beach, Counting Cove, Lantern Lake, Story Grove, Tinker Lab, Puzzle Peaks, Music Mountain, Painted Canyon, Barnyard, Cozy Village, and round to Home. Each stop has a path at each edge to its two neighbours.
+
+- **The sign (`PathSign`, `src/art/path-sign.ts`).** A wooden post with an arrow-shaped board pointing off the screen, the next stop's name on it (two words on two lines), and a round picture of that stop on top (its map landmark, or a cottage for Home), so a child who can't read still knows where it goes. The whole sign takes the tap.
+- **Where the signs stand.** In a place, on the horizon at the left and right edges (`LocationScene.pathFoot`); `landLayout` takes the two boxes as `keepOut`, so the games keep clear of them. They draw over the field, since a resident's touch circle can reach them. A wide screen's short sky stands them smaller, never under 100 units to touch. At Home, in the two bottom corners (`yardLayout`'s `pathLeft` and `pathRight`), where the old signpost to the map stood.
+- **The walk.** A tap nudges the board, her friend walks off that side, and the place next door slides in from that side as the old screen slides away (`App.walk`, the `slide` transition, 0.38 s); her friend walks in from the side she came from (`App.arrived`). Keys and a pad reach the signs in a place's focus ring.
+- **The island map** is still a place's Back (Places, with its picture), for jumping anywhere at once. Home has no way to it of its own any more.
+
+Next slices, not built: the corner map drawn as a folded paper map; All games as a shop in Cozy Village; the paths pointing toward the next of Today's six.
 
 ### Creature play (`PlayScene`)
 

@@ -505,7 +505,7 @@ describe("Home's yard (2026-11-28)", () => {
         [false, true],
       ]) {
         const l = yardLayout(v, young, project);
-        const named = [l.treehouse, l.signpost, l.blanket, l.basket].filter((s): s is YardSpot => !!s);
+        const named = [l.treehouse, l.blanket, l.basket].filter((s): s is YardSpot => !!s);
         const covers: [YardSpot | null, Rect][] = [
           [null, friend(l.stage)],
           [l.flowers, art(l.flowers, YARD_SIZE.flowers)],
@@ -538,7 +538,8 @@ describe("Home's yard (2026-11-28)", () => {
           [
             ['board', l.board],
             ['arcade', l.arcade],
-            ['signpost', l.signpost],
+            ['pathLeft', l.pathLeft],
+            ['pathRight', l.pathRight],
             ['blanket', l.blanket],
             ['basket', l.basket],
             ['lodge', l.lodge],
@@ -546,7 +547,10 @@ describe("Home's yard (2026-11-28)", () => {
           ] as const
         )
           .filter((w): w is [(typeof w)[0], YardSpot] => !!w[1])
-          .map(([k, at]) => ({ k, box: boxOf(at, YARD_SIZE[k]) }));
+          .map(([k, at]) => ({
+            k,
+            box: boxOf(at, YARD_SIZE[k === 'pathLeft' || k === 'pathRight' ? 'path' : k]),
+          }));
         const tree = boxOf(l.treehouse, YARD_SIZE.treehouse);
         expect(tree.x0 + (tree.x1 - tree.x0) / 2, 'treehouse centre').toBeGreaterThan(0);
         if (young) expect(l.blanket).toBeNull();

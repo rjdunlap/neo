@@ -28,6 +28,7 @@ import {
   visibleIn,
 } from './lands';
 import { SCRIPT } from './voice-script';
+import { pathBoxes } from './path-layout';
 
 const bands = BANDS.map((b) => b.id);
 /** An iPad sideways and upright, a phone sideways, and a phone with a notch and home indicator. */
@@ -195,6 +196,15 @@ describe("a land's layout", () => {
                 for (const b of landButtons(view.w)) expect(overlaps(r, b), where).toBe(false);
                 for (const other of all.slice(i + 1)) expect(overlaps(r, other), where).toBe(false);
               }
+              // "Next door": at the root the same page keeps clear of the paths at the ground's two ends.
+              const paths = pathBoxes(view, groundOf(view.h));
+              const walled = landLayout(page.length, older.length > 0, view, groundOf(view.h), arrows, paths);
+              expect(walled, `${land.id} ${band} ${name} page ${p} with paths`).not.toBeNull();
+              for (const s of layoutSpots(walled!))
+                for (const k of paths)
+                  expect(overlaps(spotRect(s, walled!.box), k), `${land.id} ${band} ${name} path`).toBe(
+                    false,
+                  );
             }
           }
         }
