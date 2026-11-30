@@ -7,6 +7,8 @@ import { layout, SCREEN_RATIO, type Box } from './layout';
 import { LEVELS, planFor } from './logic';
 import { cutLayout } from './layout';
 import { cutPlan, isCutLevel } from './cut';
+import { framePlan, isFrameLevel } from './frame';
+import { frameLayout } from './layout';
 
 /**
  * Movie Night held upright (chunk 31, docs/definitions/phone-portrait.md): every level, on the three upright phone views,
@@ -20,13 +22,19 @@ const levels = [
 
 const target = (what: string, b: Box): Target => ({ what, ...b });
 
-const slotCount = (level: number) => (isCutLevel(level) ? cutPlan(level).slots : planFor(level).shots.length);
+const slotCount = (level: number) =>
+  isFrameLevel(level)
+    ? framePlan(level).slots
+    : isCutLevel(level)
+      ? cutPlan(level).slots
+      : planFor(level).shots.length;
 const lay = (v: View, level: number) =>
   isCutLevel(level)
     ? cutLayout(v, cutPlan(level).slots, cutPlan(level).cards.length)
     : layout(v, planFor(level).shots.length);
 
 function targets(v: View, level: number): Target[] {
+  if (isFrameLevel(level)) return frameTargets(v, level);
   const l = lay(v, level);
   return [
     ...l.slots.map((b, i) => target(`shot ${i + 1}`, b)),
@@ -38,9 +46,22 @@ const rect = (b: Box) => ({ x0: b.x - b.w / 2, y0: b.y - b.h / 2, x1: b.x + b.w 
 const hit = (a: ReturnType<typeof rect>, b: ReturnType<typeof rect>) =>
   a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
-it('covers levels 1 to 5: the sounds, then picking the shots and keeping the surprise', () => {
-  expect(levels).toEqual([1, 2, 3, 4, 5]);
-  expect(levels.map(slotCount)).toEqual([3, 3, 4, 3, 4]);
+/** Levels 6–7: the scene is one target (its cells abut, each 100 square), then the slots and the camera buttons. */
+function frameTargets(v: View, level: number): Target[] {
+  const l = frameLayout(v, framePlan(level).slots);
+  return [
+    target('scene', l.scene),
+    ...l.slots.map((b, i) => target(`shot ${i + 1}`, b)),
+    target('Wide or Close', l.size),
+    target('Take shot', l.shoot),
+    ...l.controls.map((b, i) => target(`button ${i + 1}`, b)),
+  ];
+}
+const sceneLevels = (ls: number[]) => ls.filter((l) => !isFrameLevel(l));
+
+it('covers levels 1 to 7: the sounds, picking the shots, keeping the surprise, then the viewfinder', () => {
+  expect(levels).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  expect(levels.map(slotCount)).toEqual([3, 3, 4, 3, 4, 2, 3]);
 });
 
 describe.each(Object.entries(views))('Movie Night upright on %s', (_, v) => {
@@ -51,7 +72,7 @@ describe.each(Object.entries(views))('Movie Night upright on %s', (_, v) => {
     },
   );
 
-  it.each(levels)(
+  it.each(sceneLevels(levels))(
     'level %i: the pads and buttons stand up from the bottom edge, the strip above',
     (level) => {
       const l = lay(v, level);
@@ -126,4 +147,62 @@ describe('Movie Night keeps its sideways layout', () => {
     expect(new Set(l.slots.map((b) => b.y))).toEqual(new Set([300]));
     expect(l.slots[0]).toMatchObject({ w: 160, h: 120 });
   });
+});
+
+describe.each(Object.entries(views))('Movie Night viewfinder upright on %s', (_, v) => {
+  it.each([6, 7])(
+    'level %i: the request, the slots, the scene and the buttons stack without touching',
+    (level) => {
+      const l = frameLayout(v, framePlan(level).slots);
+      const req = {
+        x0: l.request.x - 335,
+        y0: l.request.y - 45,
+        x1: l.request.x + 235,
+        y1: l.request.y + 75,
+      };
+      expect(req.x0).toBeGreaterThanOrEqual(0);
+      expect(req.x1).toBeLessThanOrEqual(v.w);
+      expect(req.y0).toBeGreaterThanOrEqual(210);
+      for (const b of [...l.slots, l.scene, l.size, l.shoot]) expect(hit(req, rect(b))).toBe(false);
+      expect(l.scene).toMatchObject({ w: 600, h: 400 });
+      expect(l.screen).toEqual(l.scene);
+      for (const b of l.controls) expect(v.h - b.y).toBeLessThanOrEqual(100);
+      const ys = [
+        Math.max(...l.slots.map((b) => rect(b).y1)),
+        rect(l.scene).y0,
+        rect(l.scene).y1,
+        rect(l.size).y0,
+      ];
+      expect(ys[0]).toBeLessThan(ys[1]);
+      expect(ys[2]).toBeLessThan(ys[3]);
+    },
+  );
+});
+
+describe('Movie Night viewfinder at other shapes', () => {
+  it.each([6, 7])(
+    'level %i fits sideways and on an upright tablet, every target apart and whole',
+    (level) => {
+      for (const v of [
+        computeView(1024, 768),
+        computeView(768, 1024),
+        computeView(844, 390, { top: 0, right: 47, bottom: 21, left: 47 }),
+      ]) {
+        const l = frameLayout(v, framePlan(level).slots);
+        const all = [l.scene, ...l.slots, l.size, l.shoot, ...l.controls];
+        for (const b of all) {
+          expect(rect(b).x0, `${v.w}x${v.h}`).toBeGreaterThanOrEqual(-1e-6);
+          expect(rect(b).x1).toBeLessThanOrEqual(v.w + 1e-6);
+          expect(rect(b).y1).toBeLessThanOrEqual(v.h + 1e-6);
+          expect(Math.min(b.w, b.h)).toBeGreaterThanOrEqual(100);
+        }
+        const rs = all.map(rect);
+        rs.forEach((a, i) =>
+          rs.slice(i + 1).forEach((b) => expect(hit(a, b), `${v.w}x${v.h} ${i}`).toBe(false)),
+        );
+        // Clear of the guide in the bottom-left corner.
+        expect(hit(rect(l.scene), { x0: 0, y0: v.h - 170, x1: 150, y1: v.h })).toBe(false);
+      }
+    },
+  );
 });

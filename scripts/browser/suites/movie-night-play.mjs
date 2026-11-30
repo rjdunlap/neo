@@ -50,6 +50,147 @@ export function createSuite({
         const r = kit.store.stats('movie-night').history.at(-1);
         return [r.misses, r.hints];
       });
+    // Levels 6–7, the viewfinder: aim a Wide or Close frame (tap a cell or drag it), take shots, premiere.
+    const cell = async (cx, cy) => {
+      await page.evaluate(
+        ({ cx, cy }) => {
+          const p = neo.scene.game.sceneLayer.toGlobal({ x: cx * 100 + 50, y: cy * 100 + 50 });
+          kit.tap(p.x, p.y);
+        },
+        { cx, cy },
+      );
+      await page.waitForTimeout(250);
+    };
+    const frame = () => page.evaluate(() => ({ ...neo.scene.game.frame }));
+    const size = async (want) => {
+      if ((await frame()).size !== want) await tap('sizeButton');
+      assert.equal((await frame()).size, want);
+    };
+    async function viewfinderPlay() {
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await launch('movie-night', 6);
+      await settle();
+      assert.equal((await frame()).size, 'wide');
+      await tap('premiereButton');
+      assert.equal((await state()).failures, 0, 'Premiere waits for a full strip');
+      // Drag the frame: it follows the finger and snaps to whole cells.
+      await page.evaluate(async () => {
+        const g = neo.scene.game;
+        const from = g.handle.toGlobal({ x: 150, y: 150 });
+        const to = g.sceneLayer.toGlobal({ x: 150, y: 150 });
+        await kit.drag(kit.line([from.x, from.y], [to.x, to.y], 10));
+      });
+      await page.waitForTimeout(400);
+      assert.deepEqual(await frame(), { size: 'wide', x: 0, y: 0 });
+      // A drag the system cancels (an edge gesture) leaves the frame, its handle and its brackets where they were.
+      await page.evaluate(async () => {
+        const g = neo.scene.game;
+        const c = document.querySelector('canvas');
+        const at = (p) => ({ clientX: p.x, clientY: p.y, pointerId: 3, pointerType: 'touch', bubbles: true });
+        const from = g.handle.toGlobal({ x: 150, y: 150 });
+        const to = g.sceneLayer.toGlobal({ x: 450, y: 250 });
+        c.dispatchEvent(new PointerEvent('pointerdown', at(from)));
+        for (let i = 1; i <= 8; i++) {
+          c.dispatchEvent(
+            new PointerEvent(
+              'pointermove',
+              at({ x: from.x + ((to.x - from.x) * i) / 8, y: from.y + ((to.y - from.y) * i) / 8 }),
+            ),
+          );
+          await new Promise((r) => setTimeout(r, 16));
+        }
+        c.dispatchEvent(new PointerEvent('pointercancel', at(to)));
+        window.dispatchEvent(new PointerEvent('pointercancel', at(to)));
+      });
+      await page.waitForTimeout(700);
+      assert.deepEqual(await frame(), { size: 'wide', x: 0, y: 0 });
+      assert.deepEqual(
+        await page.evaluate(() => [
+          neo.scene.game.handle.x,
+          neo.scene.game.handle.y,
+          neo.scene.game.drag.dragging,
+        ]),
+        [0, 0, false],
+      );
+      // Two close shots of the key: the friend still asks where we are.
+      await size('close');
+      await cell(4, 2);
+      assert.deepEqual(await frame(), { size: 'close', x: 4, y: 2 });
+      await tap('shootButton');
+      await tap('shootButton');
+      assert.deepEqual((await state()).strip, [
+        { size: 'close', x: 4, y: 2 },
+        { size: 'close', x: 4, y: 2 },
+      ]);
+      await screenshot('movie-night-6-landscape');
+      await tap('premiereButton');
+      await settle();
+      await tap('premiereButton');
+      await settle();
+      assert.deepEqual([(await state()).misses, (await state()).hints, (await state()).failures], [1, 1, 2]);
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await settle();
+      assert.equal(
+        await page.evaluate(async () => {
+          const { frameAccepted } = await import('/src/games/movie-night/frame.ts');
+          return frameAccepted(6, neo.scene.game.round.strip);
+        }),
+        true,
+        'one repair finishes a show with one good shot',
+      );
+      assert.equal((await state()).hints, 2);
+      await tap('premiereButton');
+      await settle();
+      assert.equal((await state()).qualified, true);
+      await tap('premiereButton');
+      await finished('movie-night');
+      assert.deepEqual(await history(), [1, 2]);
+      // Level 7 held upright: Bunny wide, the log close, Duck close at the end.
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('movie-night', 7);
+      await settle();
+      await size('wide');
+      await cell(0, 1);
+      await tap('shootButton');
+      // A wide shot of the log leaks Duck into shot 2: re-aim close and re-shoot it.
+      await cell(4, 2);
+      await tap('shootButton');
+      await cell(5, 2);
+      await tap('shootButton');
+      await tap('premiereButton');
+      await settle();
+      assert.equal((await state()).failures, 1);
+      assert.equal(await page.evaluate(() => neo.scene.game.reaction?.line), 'mn.hideEarlyRequest');
+      await page.evaluate(() => kit.tapOn(neo.scene.game.slots[1]));
+      await page.waitForTimeout(250);
+      assert.equal(await page.evaluate(() => neo.scene.game.selectedSlot), 1);
+      await size('close');
+      await cell(2, 2);
+      await page.evaluate(() => kit.tapOn(neo.scene.game.slots[1]));
+      await page.waitForTimeout(250);
+      await tap('undoButton');
+      assert.deepEqual((await state()).strip[1], { size: 'wide', x: 2, y: 1 });
+      await page.evaluate(() => kit.tapOn(neo.scene.game.slots[1]));
+      await page.waitForTimeout(250);
+      // Selecting the wide shot brings its wide frame back.
+      await size('close');
+      await cell(2, 2);
+      await tap('shootButton');
+      assert.deepEqual((await state()).strip[1], { size: 'close', x: 2, y: 2 });
+      await screenshot('movie-night-7-portrait');
+      await tap('premiereButton');
+      await settle();
+      assert.equal((await state()).qualified, true);
+      assert.deepEqual([(await state()).misses, (await state()).hints], [0, 0]);
+      await tap('premiereButton');
+      await finished('movie-night');
+      assert.deepEqual(await history(), [0, 0]);
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Movie Night 6–7: drag and tap aiming, Wide/Close, shots, 0/0 then 1/1, Help, re-shoot, Undo, portrait passed',
+      );
+    }
+    if (process.env.MOVIE_ONLY === 'viewfinder') return viewfinderPlay();
     await launch('movie-night', 1);
     await settle();
     await tap('watchButton');
@@ -270,7 +411,7 @@ export function createSuite({
     await tap('premiereButton');
     await finished('movie-night');
     assert.deepEqual(await history(), [0, helped]);
-    await page.setViewportSize({ width: 1024, height: 768 });
+    await viewfinderPlay();
     // Actual catalog launch/return checks are scoped to the newly registered title.
     await page.evaluate(() => {
       kit.store.entry.birth = null;
