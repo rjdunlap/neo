@@ -1,6 +1,6 @@
 # Movie Night 6–8 (MM5)
 
-**Built:** levels 1–5 ([PR #2144](https://github.com/rjdunlap/neo/pull/2144)); levels 6–7 ([PR #2519](https://github.com/rjdunlap/neo/pull/2519)); level 8 defined here (not yet built).
+**Built:** levels 1–5 ([PR #2144](https://github.com/rjdunlap/neo/pull/2144)); levels 6–7 ([PR #2519](https://github.com/rjdunlap/neo/pull/2519)); level 8 ([PR #2526](https://github.com/rjdunlap/neo/pull/2526)).
 
 Defined 2026-11-29 from the [making-media study](../deep-dives/subjects/making-media.md#a-first-games-ladder-movie-night), [recommendations](../deep-dives/subjects/RECOMMENDATIONS.md#making-media-recommendations), and [October 23 decisions](../archive/DECISIONS-2026-10-23.md#decisions), continuing [Movie Night 1–5](movie-night.md). Branch `agy/docs-define-movie-night-6-8`. **Definition only; nothing playable, registered, or saved by this packet.** Builds run in two bounded batches: `movie-night 3` (levels 6–7, the viewfinder) and `movie-night 4` (level 8, two-audience remix).
 

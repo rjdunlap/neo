@@ -6,7 +6,7 @@ import { uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
 import { layout, SCREEN_RATIO, type Box } from './layout';
 import { LEVELS, planFor } from './logic';
 import { cutLayout } from './layout';
-import { cutPlan, isCutLevel } from './cut';
+import { cutPlan, cutPlans, isCutLevel } from './cut';
 import { framePlan, isFrameLevel } from './frame';
 import { frameLayout } from './layout';
 
@@ -30,7 +30,7 @@ const slotCount = (level: number) =>
       : planFor(level).shots.length;
 const lay = (v: View, level: number) =>
   isCutLevel(level)
-    ? cutLayout(v, cutPlan(level).slots, cutPlan(level).cards.length)
+    ? cutLayout(v, cutPlan(level).slots, cutPlan(level).cards.length, cutPlans(level).length)
     : layout(v, planFor(level).shots.length);
 
 function targets(v: View, level: number): Target[] {
@@ -40,6 +40,9 @@ function targets(v: View, level: number): Target[] {
     ...l.slots.map((b, i) => target(`shot ${i + 1}`, b)),
     ...l.tray.map((b, i) => target(`pad ${i + 1}`, b)),
     ...l.controls.map((b, i) => target(`button ${i + 1}`, b)),
+    ...(isCutLevel(level) ? (l as ReturnType<typeof cutLayout>).tabs : []).map((b, i) =>
+      target(`tab ${i + 1}`, b),
+    ),
   ];
 }
 const rect = (b: Box) => ({ x0: b.x - b.w / 2, y0: b.y - b.h / 2, x1: b.x + b.w / 2, y1: b.y + b.h / 2 });
@@ -59,9 +62,9 @@ function frameTargets(v: View, level: number): Target[] {
 }
 const sceneLevels = (ls: number[]) => ls.filter((l) => !isFrameLevel(l));
 
-it('covers levels 1 to 7: the sounds, picking the shots, keeping the surprise, then the viewfinder', () => {
-  expect(levels).toEqual([1, 2, 3, 4, 5, 6, 7]);
-  expect(levels.map(slotCount)).toEqual([3, 3, 4, 3, 4, 2, 3]);
+it('covers levels 1 to 8: the sounds, picking the shots, keeping the surprise, the viewfinder, then two movies', () => {
+  expect(levels).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+  expect(levels.map(slotCount)).toEqual([3, 3, 4, 3, 4, 2, 3, 3]);
 });
 
 describe.each(Object.entries(views))('Movie Night upright on %s', (_, v) => {
@@ -102,15 +105,18 @@ describe.each(Object.entries(views))('Movie Night upright on %s', (_, v) => {
 });
 
 describe.each(Object.entries(views))('Movie Night picture cards upright on %s', (_, v) => {
-  it.each([4, 5])('level %i: the preview, the request and the strip stay clear of each other', (level) => {
+  it.each([4, 5, 8])('level %i: the preview, the request and the strip stay clear of each other', (level) => {
     const l = lay(v, level) as ReturnType<typeof cutLayout>;
     const preview = rect(l.preview);
     const frame = { x0: preview.x0 - 8, y0: preview.y0 - 8, x1: preview.x1 + 8, y1: preview.y1 + 8 };
     expect(frame.x0).toBeGreaterThanOrEqual(0);
     expect(frame.x1).toBeLessThanOrEqual(v.w);
     expect(l.preview.h).toBeGreaterThanOrEqual(220);
-    for (const b of [...l.slots, ...l.tray, ...l.controls]) expect(hit(frame, rect(b))).toBe(false);
-    expect(l.tray).toHaveLength(level === 5 ? 5 : 4);
+    for (const b of [...l.slots, ...l.tray, ...l.controls, ...l.tabs])
+      expect(hit(frame, rect(b))).toBe(false);
+    expect(l.tray).toHaveLength(level === 4 ? 4 : 5);
+    expect(l.tabs).toHaveLength(level === 8 ? 2 : 0);
+    for (const b of l.tabs) expect(Math.min(b.w - 160, b.h - 100)).toBeGreaterThanOrEqual(0);
     // Every tray card keeps 16 units from the next and stays in the view.
     l.tray
       .slice(1)
@@ -119,22 +125,36 @@ describe.each(Object.entries(views))('Movie Night picture cards upright on %s', 
 });
 
 describe('Movie Night picture cards at other shapes', () => {
-  it.each([4, 5])('level %i fits sideways and on an upright tablet with the preview clear', (level) => {
+  it.each([4, 5, 8])('level %i fits sideways and on an upright tablet with the preview clear', (level) => {
     for (const v of [
       computeView(1024, 768),
       computeView(768, 1024),
       computeView(844, 390, { top: 0, right: 47, bottom: 21, left: 47 }),
     ]) {
       const p = cutPlan(level);
-      const l = cutLayout(v, p.slots, p.cards.length);
+      const l = cutLayout(v, p.slots, p.cards.length, cutPlans(level).length);
       const preview = rect(l.preview);
-      for (const b of [...l.slots, ...l.tray, ...l.controls]) {
+      // The request row: from its first glyph to its tick, which the tabs must leave clear.
+      const req = {
+        x0: l.request.x - 150,
+        y0: l.request.y - 40,
+        x1: l.request.x + 235,
+        y1: l.request.y + 40,
+      };
+      for (const b of l.tabs) {
+        expect(hit(req, rect(b))).toBe(false);
+        // Clear of Home and "?" in the top-left column and of the guide in the bottom-left corner.
+        expect(hit(rect(b), { x0: 0, y0: 0, x1: 115, y1: 210 })).toBe(false);
+        expect(hit(rect(b), { x0: 0, y0: v.h - 170, x1: 150, y1: v.h })).toBe(false);
+        expect(Math.min(b.w - 160, b.h - 100)).toBeGreaterThanOrEqual(0);
+      }
+      for (const b of [...l.slots, ...l.tray, ...l.controls, ...l.tabs]) {
         expect(hit(preview, rect(b)), `${v.w}x${v.h} ${b.x},${b.y}`).toBe(false);
         expect(rect(b).x0).toBeGreaterThanOrEqual(-1e-6);
         expect(rect(b).x1).toBeLessThanOrEqual(v.w + 1e-6);
         expect(Math.min(b.w, b.h)).toBeGreaterThanOrEqual(100);
       }
-      const all = [...l.slots, ...l.tray, ...l.controls].map(rect);
+      const all = [...l.slots, ...l.tray, ...l.controls, ...l.tabs].map(rect);
       all.forEach((a, i) => all.slice(i + 1).forEach((b) => expect(hit(a, b)).toBe(false)));
     }
   });

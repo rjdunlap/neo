@@ -4,10 +4,12 @@ import {
   cutAccepted,
   CutRound,
   cutPlan,
+  cutPlans,
   distance,
   GARDEN,
   nextRepair,
   PARCEL,
+  PICNIC,
   unmetRequirement,
   type CutStrip,
 } from './cut';
@@ -241,5 +243,146 @@ describe('Movie Night levels 4–5: placing, Watch, Premiere and accounting', ()
     expect([r.failures, r.qualified]).toEqual([0, false]);
     r.destroy();
     expect(r.begin('watch')).toBe(false);
+  });
+});
+
+describe('Movie Night level 8: same footage, two movies', () => {
+  const [A, B] = cutPlans(8);
+  it('cuts both movies from the one shared PICNIC set, three slots each', () => {
+    expect(PICNIC.map((c) => c.id)).toEqual(['N0', 'N1', 'N2', 'N3', 'N4']);
+    expect([A.friend, B.friend]).toEqual(['frog', 'bear']);
+    expect(A.cards).toBe(PICNIC);
+    expect(B.cards).toBe(PICNIC);
+    expect([A.slots, B.slots]).toEqual([3, 3]);
+    expect(cutPlan(8)).toBe(A);
+  });
+  it('Frog accepts exactly 3 of the 60 full strips and Bear exactly 4, in the definition’s order', () => {
+    expect([...strips(8)]).toHaveLength(60);
+    expect(acceptedStrips(A).map(ids)).toEqual(['N1 N2 N3', 'N1 N3 N2', 'N3 N1 N2']);
+    expect(acceptedStrips(B).map(ids)).toEqual(['N0 N1 N4', 'N0 N3 N4', 'N1 N0 N4', 'N3 N0 N4']);
+  });
+  it('the two briefs are disjoint: no single strip satisfies both audiences', () => {
+    const a = new Set(acceptedStrips(A).map(ids));
+    expect(acceptedStrips(B).filter((s) => a.has(ids(s)))).toEqual([]);
+    // Both movies still share footage: N1 and N3 appear in accepted cuts of each.
+    for (const id of ['N1', 'N3']) {
+      expect(acceptedStrips(A).some((s) => s.includes(id))).toBe(true);
+      expect(acceptedStrips(B).some((s) => s.includes(id))).toBe(true);
+    }
+  });
+  it('passes the Story Steps and Photo Safari overlap test: two strips, each with several answers', () => {
+    // Several accepted answers per movie, and Bear's differ by shot set, not only order.
+    expect(new Set(acceptedStrips(B).map((s) => [...s].sort().join(' '))).size).toBeGreaterThan(1);
+    expect(acceptedStrips(A).length).toBeGreaterThan(1);
+  });
+  it('asks Frog’s and Bear’s requests in order, each pointing at a card that shows it', () => {
+    expect(unmetRequirement(A, [null, null, null])?.line).toBe('mn.stormRequest');
+    expect(unmetRequirement(A, ['N1', null, null])?.line).toBe('mn.insideRequest');
+    expect(unmetRequirement(A, ['N2', 'N1', null])?.line).toBe('mn.stormFirstRequest');
+    expect(unmetRequirement(A, ['N1', 'N2', 'N0'])?.line).toBe('mn.watchRainRequest');
+    expect(unmetRequirement(B, ['N1', 'N2', 'N3'])?.line).toBe('mn.picnicRequest');
+    expect(unmetRequirement(B, ['N0', 'N2', 'N4'])?.line).toBe('mn.wetRequest');
+    expect(unmetRequirement(B, ['N0', 'N4', 'N3'])?.line).toBe('mn.sunLastRequest');
+    for (const p of [A, B])
+      for (const r of p.requirements) {
+        const strip: CutStrip = [r.point, null, null];
+        expect(PICNIC.find((c) => c.id === r.point)).toBeDefined();
+        // Every line carries a slot, so it stays on device speech.
+        expect(Object.keys(r.vars).length).toBeGreaterThan(0);
+        expect(strip[0]).toBe(r.point);
+      }
+  });
+  it('repairs each movie by exactly one step at a time from any state, within three steps', () => {
+    for (const p of [A, B]) {
+      const walk = (prefix: (string | null)[]): CutStrip[] =>
+        prefix.length === 3
+          ? [prefix]
+          : [null, ...PICNIC.map((c) => c.id)]
+              .filter((c) => c === null || !prefix.includes(c))
+              .flatMap((c) => walk([...prefix, c]));
+      for (const start of walk([])) {
+        const strip = [...start];
+        const dist = (s: CutStrip) => Math.min(...acceptedStrips(p).map((t) => distance(s, t)));
+        let steps = 0;
+        while (!cutAccepted(p, strip)) {
+          const before = dist(strip);
+          const r = nextRepair(p, strip)!;
+          const from = strip.indexOf(r.card);
+          if (from >= 0) strip[from] = null;
+          strip[r.slot] = r.card;
+          expect(dist(strip)).toBe(before - 1);
+          expect(++steps).toBeLessThanOrEqual(3);
+        }
+      }
+    }
+  });
+  it('keeps each card scarce within a movie while both movies use it', () => {
+    const r = new CutRound(8);
+    expect(r.strips).toEqual([
+      [null, null, null],
+      [null, null, null],
+    ]);
+    expect(r.place('N1', 0)).toBe(true);
+    expect(r.select(1)).toBe(true);
+    expect(r.slotOf('N1')).toBe(-1);
+    expect(r.place('N1', 1)).toBe(true);
+    expect(r.strips).toEqual([
+      ['N1', null, null],
+      [null, 'N1', null],
+    ]);
+    // Undo shows the movie the edit was made in.
+    r.select(0);
+    expect(r.undo()).toBe(true);
+    expect(r.active).toBe(1);
+    expect(r.strip).toEqual([null, null, null]);
+  });
+  it('offers a Premiere only when all six slots are full, and judges Frog’s movie first', () => {
+    const r = new CutRound(8);
+    ['N1', 'N2', 'N3'].forEach((c, i) => r.place(c, i));
+    expect(r.begin('premiere')).toBe(false);
+    r.select(1);
+    ['N1', 'N2', 'N4'].forEach((c, i) => r.place(c, i));
+    r.select(0);
+    const first = premiere(r)!;
+    expect(first).toMatchObject({ ok: false, movie: 1 });
+    expect(first.request?.line).toBe('mn.picnicRequest');
+    expect(r.active).toBe(1);
+    expect([r.misses, r.hints]).toEqual([0, 0]);
+    r.place('N0', 0);
+    r.select(0);
+    r.place('N2', 0);
+    const second = premiere(r)!;
+    expect(second).toMatchObject({ ok: false, movie: 0 });
+    expect([r.misses, r.hints, r.automaticHint]).toEqual([1, 1, true]);
+    r.place('N1', 0);
+    r.select(1);
+    r.place('N3', 1);
+    expect(r.strips.map(ids)).toEqual(['N1 N2 N3', 'N0 N3 N4']);
+    expect(premiere(r)).toMatchObject({ ok: true });
+    expect(r.bow()).toEqual({ misses: 1, hints: 1 });
+  });
+  it('Help repairs Frog’s movie before Bear’s, one hint and one step each, six at most from empty', () => {
+    const r = new CutRound(8);
+    r.select(1);
+    const seen: number[] = [];
+    let steps = 0;
+    while (r.help()) {
+      seen.push(r.active);
+      expect(++steps).toBeLessThanOrEqual(6);
+    }
+    expect(seen).toEqual([0, 0, 0, 1, 1, 1]);
+    expect(r.strips.map(ids)).toEqual(['N1 N2 N3', 'N0 N1 N4']);
+    expect(r.hints).toBe(6);
+    expect(r.firstUnaccepted()).toBe(-1);
+    expect(premiere(r)).toMatchObject({ ok: true });
+    expect(r.bow()).toEqual({ misses: 0, hints: 6 });
+  });
+  it('nothing switches movies mid-run or after Bow', () => {
+    const r = new CutRound(8);
+    r.place('N1', 0);
+    expect(r.begin('watch')).toBe(true);
+    expect(r.select(1)).toBe(false);
+    r.complete();
+    expect(r.select(1)).toBe(true);
   });
 });
