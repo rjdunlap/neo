@@ -12,17 +12,22 @@ import {
   copy,
   doorAt,
   evaluate,
+  isPlaza,
   parts,
+  planks,
+  PLANKS,
   planFor,
   presentation,
   repair,
   Round,
+  type Destination,
   type Part,
+  type Reason,
   type Repair,
   type Result,
   type Visitor,
 } from './logic';
-import { layout, type Box } from './layout';
+import { layout, PLAZA_FRAME, type Box, type PlazaFrame } from './layout';
 
 const names: Record<Part, string> = {
   gentle: 'Ramp',
@@ -124,6 +129,43 @@ function partArt(part: Part, width = 112, rise = 44): Graphics {
   }
   return g;
 }
+/** The two plaza doors as small pictures: the house (a roof on a box) and the bandstand (a round roof on posts). */
+function doorBadge(to: Destination, s = 1): Graphics {
+  const g = new Graphics();
+  g.eventMode = 'none';
+  if (to === 'house')
+    g.rect(-14 * s, -6 * s, 28 * s, 22 * s)
+      .fill(swatch.yellow.light)
+      .stroke({ width: 3, color: wood.line })
+      .poly([-18 * s, -6 * s, 0, -20 * s, 18 * s, -6 * s])
+      .fill(swatch.orange.fill)
+      .stroke({ width: 3, color: wood.line, join: 'round' });
+  else
+    g.moveTo(-14 * s, -4 * s)
+      .lineTo(-14 * s, 16 * s)
+      .moveTo(14 * s, -4 * s)
+      .lineTo(14 * s, 16 * s)
+      .stroke({ width: 4, color: wood.line, cap: 'round' })
+      .arc(0, -4 * s, 18 * s, Math.PI, 0)
+      .closePath()
+      .fill(swatch.red.fill)
+      .stroke({ width: 3, color: swatch.red.line });
+  return g;
+}
+/** One warm wood bar of the plank pile, or a dashed outline for a plank the pile does not have. */
+function plank(g: Graphics, x: number, y: number, w: number, h: number, missing = false) {
+  if (!missing) {
+    g.roundRect(x, y, w, h, 3).fill(wood.fill).stroke({ width: 3, color: wood.line });
+    return;
+  }
+  for (let d = 0; d < w; d += 14) g.moveTo(x + d, y).lineTo(x + Math.min(w, d + 8), y);
+  for (let d = 0; d < w; d += 14) g.moveTo(x + d, y + h).lineTo(x + Math.min(w, d + 8), y + h);
+  g.moveTo(x, y)
+    .lineTo(x, y + h)
+    .moveTo(x + w, y)
+    .lineTo(x + w, y + h)
+    .stroke({ width: 3, color: wood.line, alpha: 0.8 });
+}
 function visitor(kind: Visitor): Critter {
   const c = new Critter(
     kind === 'roly'
@@ -179,6 +221,9 @@ export class WelcomeWays implements Game {
   readonly root = new Container();
   readonly scenery = new Graphics();
   readonly boardArt = new Graphics();
+  /** Plaza only: the plank pile under the bandstand deck, and its pulse when a Try is over the pile. */
+  readonly pile = new Graphics();
+  readonly pileRim = new Graphics();
   readonly slots: Pad[] = [];
   readonly trays = new Map<Part, Pad>();
   readonly handles: DragHandle[] = [];
@@ -217,7 +262,9 @@ export class WelcomeWays implements Game {
     this.choices = presentation(this.plan, ctx.rng);
     this.boxes = this.layoutFor(ctx.view);
     ctx.stage.addChild(this.root);
-    this.root.addChild(this.scenery, this.boardArt);
+    this.root.addChild(this.scenery, this.boardArt, this.pile, this.pileRim);
+    this.pile.eventMode = 'none';
+    this.pileRim.eventMode = 'none';
     this.scenery.eventMode = 'static';
     this.scenery.hitArea = new Rectangle(0, 0, ctx.view.w, ctx.view.h);
     onTap(this.scenery, () => {
@@ -239,6 +286,13 @@ export class WelcomeWays implements Game {
       const art = partArt(part, size - 32, size * 0.3);
       art.y = -12;
       pad.face.addChild(art, label(names[part], size * 0.354, 21));
+      // Plaza: each part's cost as plank marks in its top-left corner.
+      if (isPlaza(this.plan)) {
+        const marks = new Graphics();
+        marks.eventMode = 'none';
+        for (let n = 0; n < PLANKS[part]; n++) plank(marks, -size / 2 + 10, -size / 2 + 10 + n * 9, 22, 6);
+        pad.face.addChild(marks);
+      }
       this.root.addChild(pad);
       this.trays.set(part, pad);
       const handle = draggable(pad, ctx.tw, {
@@ -269,10 +323,16 @@ export class WelcomeWays implements Game {
       });
       this.handles.push(handle);
     }
-    this.plan.visitors.forEach((kind) => {
+    const plaza = isPlaza(this.plan);
+    this.plan.visitors.forEach((kind, n) => {
+      const to = kind === 'duck' ? undefined : this.plan.to?.[n];
       const size = this.boxes.visitors[0].w,
         card = new Pad(size, size, '', () => {
-          if (!this.busy) void ctx.say(kind === 'bear' && this.plan.level === 5 ? 'ww.bear5' : `ww.${kind}`);
+          if (this.busy) return;
+          const body = ctx.say(
+            kind === 'bear' && (this.plan.level === 5 || plaza) ? 'ww.bear5' : `ww.${kind}`,
+          );
+          if (to) void body.then(() => (this.destroyed ? undefined : ctx.say(`wwplaza.${to}`)));
         });
       const toy = visitor(kind);
       toy.position.set(0, size * 0.23);
@@ -280,7 +340,7 @@ export class WelcomeWays implements Game {
       // Need pictograms remain visible without reading or colour: ramp, step+ramp, wide aperture, big landing, rail, perch.
       const needs: Part[] =
         kind === 'bear'
-          ? this.plan.level === 5
+          ? this.plan.level === 5 || plaza
             ? ['big', 'wide']
             : ['wide']
           : kind === 'bunny'
@@ -296,6 +356,12 @@ export class WelcomeWays implements Game {
         need.position.set(size * 0.31 - (needs.length - 1 - n) * (p === 'big' ? 40 : 23), -size * 0.3);
         card.face.addChild(need);
       });
+      // Plaza: a picture of the friend's own door, over the card's top-left corner.
+      if (to) {
+        const badge = doorBadge(to, 1.25);
+        badge.position.set(-size * 0.3, -size * 0.27);
+        card.face.addChild(badge);
+      }
       this.visitors.push(card);
       this.root.addChild(card);
       const actor = ctx.track(visitor(kind));
@@ -344,6 +410,12 @@ export class WelcomeWays implements Game {
     this.cancelled = true;
   };
   start() {
+    if (isPlaza(this.plan)) {
+      void this.ctx
+        .instruct('wwplaza.eight')
+        .then(() => (this.destroyed ? undefined : this.ctx.say('wwplaza.planks')));
+      return;
+    }
     void this.ctx.instruct(
       (['ww.one', 'ww.two', 'ww.three', 'ww.four', 'ww.five', 'ww.six', 'ww.seven'] as const)[
         this.plan.level - 1
@@ -391,6 +463,20 @@ export class WelcomeWays implements Game {
   private showSuggestion(r: Repair | null) {
     this.suggestion = r;
     this.draw();
+    if (r && isPlaza(this.plan)) {
+      // The line is chosen by the change itself: a step anywhere on the plaza is the cheaper climb where nobody rolls.
+      const was = parts(this.round.design)[r.socket];
+      void this.ctx.say(
+        r.part === 'step'
+          ? 'wwplaza.hintCheaper'
+          : r.part === 'big'
+            ? 'ww.hintBig'
+            : r.part === 'gentle' && was === 'step'
+              ? 'ww.hintSwap'
+              : 'ww.hintRamp',
+      );
+      return;
+    }
     const swap =
       r?.part === 'gentle' && this.plan.level >= 5 && parts(this.round.design)[r.socket] === 'step';
     void this.ctx.say(
@@ -420,8 +506,20 @@ export class WelcomeWays implements Game {
     const snapshot = copy(this.round.design),
       result = evaluate(this.plan, snapshot);
     this.lastTried = parts(snapshot).join();
-    const count = result.stop ? result.arrived.length + 1 : this.plan.visitors.length;
-    this.run = { snapshot, result, elapsed: 0, duration: 1.6 * count, end: count, phase: 'walk' };
+    // Over the pile, the planks are counted first and nobody walks.
+    const count = !result.stop
+      ? this.plan.visitors.length
+      : result.stop.reason === 'overBudget'
+        ? 0
+        : result.arrived.length + 1;
+    this.run = {
+      snapshot,
+      result,
+      elapsed: 0,
+      duration: Math.max(0.5, 1.6 * count),
+      end: count,
+      phase: 'walk',
+    };
     this.draw();
     this.positionActors();
   }
@@ -436,7 +534,13 @@ export class WelcomeWays implements Game {
       actor.visible = i < run.end && run.elapsed >= i * 1.6;
       const stopped = !!stop && i === run.result.arrived.length;
       const kind = this.plan.visitors[i];
-      const home = { x: l.left + (n > 2 ? 845 + i * 55 : 875 + i * 75), y: l.doorBase - 62 };
+      const to = this.plan.to?.[i];
+      const home = l.plaza
+        ? {
+            x: l.plaza.ox + PLAZA_FRAME.sockets[to === 'bandstand' ? 6 : 5].x + (i % 2 ? 22 : -22),
+            y: l.doorBase - 30,
+          }
+        : { x: l.left + (n > 2 ? 845 + i * 55 : 875 + i * 75), y: l.doorBase - 62 };
       let x: number, y: number;
       if (kind === 'duck') {
         // Duck flies over the run; with no perch it circles above the side that needs one.
@@ -448,7 +552,8 @@ export class WelcomeWays implements Game {
           x += Math.cos(this.clock * 3) * 40;
           y += Math.sin(this.clock * 3) * 16;
         }
-      } else if (this.plan.level === 5) ({ x, y } = this.switchback(t, stopped ? stop! : null));
+      } else if (l.plaza) ({ x, y } = this.plazaWalk(l.plaza, i, t, stopped ? stop!.socket : null));
+      else if (this.plan.level === 5) ({ x, y } = this.switchback(t, stopped ? stop! : null));
       else {
         const start = l.sockets[0].x - 155;
         // Teeter climbs the first ramp and wobbles where the second begins.
@@ -485,6 +590,49 @@ export class WelcomeWays implements Game {
       wave.position.set(actor.x + 28, actor.y - 30);
       wave.rotation = Math.sin(this.clock * 7) * 0.3;
     });
+  }
+  /**
+   * The plaza: in under the bandstand deck, up the trunk, across the landing, then right up the house branch or back
+   * left over the bridge and up the bandstand branch. A stopped friend walks only to where the blocking socket begins.
+   */
+  private plazaWalk(f: PlazaFrame, i: number, t: number, stopSocket: number | null) {
+    const R = PLAZA_FRAME.R,
+      at = (x: number, h: number) => ({ x: f.ox + x, y: f.ground - h });
+    const to = this.plan.to?.[i] ?? 'house';
+    // Each point, with the socket that begins there.
+    const pts: { p: { x: number; y: number }; begins?: number }[] = [
+      { p: at(40, 0) },
+      { p: at(144, 0), begins: 0 },
+      { p: at(264, R), begins: 1 },
+      { p: at(384, 2 * R), begins: 2 },
+      { p: at(444, 2 * R) },
+      ...(to === 'house'
+        ? [{ p: at(504, 2 * R), begins: 3 }, { p: at(624, 3 * R), begins: 5 }, { p: at(670, 3 * R) }]
+        : [{ p: at(264, 2 * R), begins: 4 }, { p: at(144, 3 * R), begins: 6 }, { p: at(98, 3 * R) }]),
+    ];
+    const last =
+      stopSocket === null
+        ? pts.length - 1
+        : Math.max(
+            1,
+            pts.findIndex((q) => q.begins === stopSocket),
+          );
+    const legs = pts.slice(0, last + 1).map((q) => q.p);
+    let total = 0;
+    for (let k = 1; k < legs.length; k++)
+      total += Math.hypot(legs[k].x - legs[k - 1].x, legs[k].y - legs[k - 1].y);
+    let left = t * total;
+    for (let k = 1; k < legs.length; k++) {
+      const a = legs[k - 1],
+        b = legs[k],
+        d = Math.hypot(b.x - a.x, b.y - a.y);
+      if (left <= d || k === legs.length - 1) {
+        const q = d ? Math.min(1, left / d) : 1;
+        return { x: a.x + (b.x - a.x) * q, y: a.y + (b.y - a.y) * q };
+      }
+      left -= d;
+    }
+    return legs[legs.length - 1];
   }
   /** Level 5: up the lower ramp, onto the landing, turn, up the upper ramp to the door. */
   private switchback(t: number, stop: { socket: number; reason: string } | null) {
@@ -543,7 +691,8 @@ export class WelcomeWays implements Game {
       this.slots[this.suggestion.socket].rim.alpha = pulse;
       this.trays.get(this.suggestion.part)!.rim.alpha = pulse;
     }
-    if (this.stopSocket !== null) this.slots[this.stopSocket].rim.alpha = pulse;
+    if (this.stopSocket !== null && this.stopSocket >= 0) this.slots[this.stopSocket].rim.alpha = pulse;
+    this.pileRim.alpha = pulse;
     const run = this.run;
     if (!run) return;
     if (run.phase === 'walk') {
@@ -559,21 +708,23 @@ export class WelcomeWays implements Game {
           const sides = run.snapshot.sides ?? [],
             turn = this.plan.sockets[run.result.stop.socket] === 'turn';
           const line: LineId =
-            reason === 'gap' && turn
-              ? 'ww.corner'
-              : reason === 'needsPerch' && sides.every((x) => x === 'rail')
-                ? 'ww.perchRail'
-                : (
-                    {
-                      gap: 'ww.gap',
-                      needsRamp: 'ww.ramp',
-                      needsDoor: 'ww.door',
-                      needsWide: 'ww.wide',
-                      needsBig: 'ww.big',
-                      needsRail: 'ww.rail',
-                      needsPerch: 'ww.perch',
-                    } as const
-                  )[reason];
+            reason === 'overBudget'
+              ? 'wwplaza.over'
+              : reason === 'gap' && turn
+                ? 'ww.corner'
+                : reason === 'needsPerch' && sides.every((x) => x === 'rail')
+                  ? 'ww.perchRail'
+                  : (
+                      {
+                        gap: 'ww.gap',
+                        needsRamp: 'ww.ramp',
+                        needsDoor: 'ww.door',
+                        needsWide: 'ww.wide',
+                        needsBig: 'ww.big',
+                        needsRail: 'ww.rail',
+                        needsPerch: 'ww.perch',
+                      } as const satisfies Record<Exclude<Reason, 'overBudget'>, LineId>
+                    )[reason];
           void this.ctx.say(line).then(() => {
             if (!this.destroyed && this.run === run) run.phase = 'finish';
           });
@@ -609,6 +760,10 @@ export class WelcomeWays implements Game {
   }
   private draw() {
     const l = this.boxes;
+    if (l.plaza) {
+      this.drawPlaza(l.plaza);
+      return;
+    }
     this.boardArt.clear();
     this.boardArt.eventMode = 'none';
     const ground = l.ground,
@@ -738,6 +893,133 @@ export class WelcomeWays implements Game {
       this.selectedSocket !== null &&
       !!parts(this.round.design)[this.selectedSocket] &&
       this.editable(this.selectedSocket);
+    this.undoButton.visible = !!this.round.previous;
+  }
+  /** Level 8: the plaza's fixed decks and buildings, its sockets, and the plank pile. */
+  private drawPlaza(f: PlazaFrame) {
+    const R = PLAZA_FRAME.R,
+      X = (x: number) => f.ox + x,
+      Y = (h: number) => f.ground - h,
+      line = { width: 5, color: wood.line, join: 'round' as const };
+    const g = this.boardArt.clear();
+    g.eventMode = 'none';
+    // Supports under the second trunk rise, the landing and the house branch; the house on its deck.
+    g.rect(X(264), Y(R), 120, R).fill(wood.light).stroke({ width: 4, color: wood.line });
+    g.rect(X(504), Y(2 * R), 120, 2 * R)
+      .fill(wood.light)
+      .stroke({ width: 4, color: wood.line });
+    for (const x of [396, 492]) g.moveTo(X(x), Y(2 * R)).lineTo(X(x), Y(0));
+    g.stroke({ width: 8, color: wood.line, cap: 'round' });
+    g.rect(X(624), Y(3 * R), 136, 3 * R)
+      .fill(wood.light)
+      .stroke({ width: 4, color: wood.line });
+    g.rect(X(616), Y(360), 144, 150).fill(swatch.yellow.light).stroke(line);
+    g.poly([X(608), Y(360), X(688), Y(430), X(766), Y(360)])
+      .fill(swatch.orange.fill)
+      .stroke(line);
+    // The bridge back over the second trunk rise, and the bandstand branch's posts.
+    g.rect(X(264), Y(2 * R), 120, 12)
+      .fill(wood.fill)
+      .stroke({ width: 4, color: wood.line });
+    for (const [x, h] of [
+      [274, 2 * R],
+      [156, 3 * R],
+      [250, 2 * R],
+    ])
+      g.moveTo(X(x), Y(h)).lineTo(X(x), Y(x < 264 ? 0 : R));
+    g.stroke({ width: 6, color: wood.line, cap: 'round' });
+    // The bandstand on its deck: posts and a round roof, raised over the plank pile.
+    g.rect(X(18), Y(3 * R), 132, 14)
+      .fill(wood.fill)
+      .stroke({ width: 4, color: wood.line });
+    for (const x of [24, 144]) g.moveTo(X(x), Y(3 * R) + 14).lineTo(X(x), Y(0));
+    for (const x of [24, 144]) g.moveTo(X(x), Y(3 * R)).lineTo(X(x), Y(360));
+    g.stroke({ width: 7, color: wood.line, cap: 'round' });
+    g.arc(X(84), Y(360), 78, Math.PI, 0)
+      .closePath()
+      .fill(swatch.red.fill)
+      .stroke({ width: 5, color: swatch.red.line });
+    // The pile: what is left stands as warm planks; planks a design needs beyond it show as dashed outlines.
+    const p = this.pile.clear(),
+      budget = this.plan.budget ?? 0,
+      cost = planks(this.round.design),
+      left = Math.max(0, budget - cost),
+      missing = Math.max(0, cost - budget);
+    for (let n = 0; n < left + missing; n++) plank(p, X(36), Y(13 * (n + 1)), 96, 10, n >= left);
+    this.pileRim.clear();
+    if (this.stopSocket === -1)
+      this.pileRim
+        .roundRect(X(26), Y(Math.max(budget, cost) * 13 + 14), 116, Math.max(budget, cost) * 13 + 18, 10)
+        .stroke({ width: 7, color: swatch.orange.fill });
+    const values = parts(this.round.design);
+    const rises: Record<number, { base: number; dir: 1 | -1 }> = {
+      0: { base: 0, dir: 1 },
+      1: { base: R, dir: 1 },
+      3: { base: 2 * R, dir: 1 },
+      4: { base: 2 * R, dir: -1 },
+    };
+    this.slots.forEach((slot, i) => {
+      for (const c of slot.face.removeChildren()) c.destroy();
+      const part = values[i],
+        kind = this.plan.sockets[i],
+        hy = (h: number) => Y(h) - slot.y,
+        art = new Graphics();
+      art.eventMode = 'none';
+      slot.face.addChild(art);
+      if (kind !== 'door')
+        art
+          .rect(-slot.w / 2 + 4, -slot.h / 2 + 4, slot.w - 8, slot.h - 8)
+          .fill({ color: swatch.blue.light, alpha: 0.3 })
+          .stroke({ width: 2, color: swatch.blue.line });
+      if (kind === 'rise') {
+        const { base, dir } = rises[i];
+        if (part === 'gentle')
+          art
+            .poly([-60 * dir, hy(base), 60 * dir, hy(base + R), 60 * dir, hy(base)])
+            .fill(wood.fill)
+            .stroke(line);
+        else if (part === 'step')
+          art
+            .rect(-60, hy(base + R), 120, R)
+            .fill(wood.fill)
+            .stroke(line);
+        else slot.face.addChild(label('+', hy(base + R / 2) - 4, 38));
+      } else if (kind === 'turn') {
+        if (part === 'big')
+          art
+            .rect(-70, hy(2 * R), 140, 28)
+            .fill(wood.fill)
+            .stroke(line)
+            .moveTo(0, hy(2 * R))
+            .lineTo(0, hy(2 * R) + 28)
+            .stroke({ width: 3, color: wood.line });
+        else if (part === 'small')
+          art
+            .rect(-60, hy(2 * R), 120, 10)
+            .fill(wood.fill)
+            .stroke(line);
+        else slot.face.addChild(label('+', hy(2 * R) - 26, 38));
+      } else {
+        const y = hy(3 * R);
+        art
+          .roundRect(-56, y - 128, 112, 128, 10)
+          .fill(wood.light)
+          .stroke({ width: 4, color: wood.line });
+        const w = part === 'wide' ? 96 : 46;
+        art.rect(-w / 2, y - 118, w, 118).fill(ink);
+      }
+      slot.outline(
+        this.selectedSocket === i || this.suggestion?.socket === i || this.stopSocket === i,
+        this.stopSocket === i ? swatch.orange.fill : swatch.yellow.fill,
+      );
+      const fits = !!this.selectedPart && compatible(this.plan, i, this.selectedPart);
+      slot.alpha = this.selectedPart && !fits ? 0.5 : 1;
+      if (fits) slot.outline(true, swatch.teal.line);
+    });
+    for (const [part, pad] of this.trays)
+      pad.outline(this.selectedPart === part || this.suggestion?.part === part);
+    this.removeButton.visible =
+      this.selectedSocket !== null && !!values[this.selectedSocket] && this.editable(this.selectedSocket);
     this.undoButton.visible = !!this.round.previous;
   }
   resize(view: View) {

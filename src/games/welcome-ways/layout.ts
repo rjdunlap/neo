@@ -7,6 +7,10 @@ export interface Box {
 }
 /** No board scaling: input boxes stay large inside the safe view. Levels 5–7 pass `level` for their own boards. */
 export function layout(view: View, rises: number, choices: number, visitors: number, level = 1) {
+  if (level >= 8) return plazaLayout(view, choices, visitors);
+  return { ...classicLayout(view, rises, choices, visitors, level), plaza: null as PlazaFrame | null };
+}
+function classicLayout(view: View, rises: number, choices: number, visitors: number, level: number) {
   if (view.upright) return uprightLayout(view, rises, choices, visitors, level);
   const x = (view.w - 1024) / 2;
   const tall = view.h > view.w;
@@ -153,5 +157,72 @@ function uprightLayout(view: View, rises: number, choices: number, visitors: num
     boardY,
     ground: boardY + 70,
     doorBase: boardY + 70 - 44 * rises,
+  };
+}
+
+/**
+ * The plaza's board (level 8), in a 768-wide frame with heights measured up from the ground. Each rise climbs `R`. The
+ * trunk climbs right to the plaza landing; the house branch climbs on right to the house; a fixed bridge runs back left
+ * over the second trunk rise to the bandstand branch, which climbs left above the first trunk rise to the bandstand on
+ * its deck. The plank pile stands on the grass under that deck. Sockets: trunk 1, trunk 2, landing, house rise,
+ * bandstand rise, house door, bandstand door.
+ */
+export const PLAZA_FRAME = {
+  R: 70,
+  sockets: [
+    { x: 204, h: 35, w: 120, hh: 100 },
+    { x: 324, h: 105, w: 120, hh: 100 },
+    { x: 444, h: 130, w: 120, hh: 100 },
+    { x: 564, h: 175, w: 120, hh: 100 },
+    { x: 204, h: 175, w: 120, hh: 100 },
+    { x: 684, h: 280, w: 120, hh: 140 },
+    { x: 84, h: 280, w: 120, hh: 140 },
+  ],
+} as const;
+export interface PlazaFrame {
+  /** The frame's left edge and ground line in view units. */
+  ox: number;
+  ground: number;
+}
+function plazaLayout(view: View, choices: number, visitors: number) {
+  const sideways = !view.upright && view.w >= view.h;
+  const slack = Math.max(0, view.h - 1206);
+  const x0 = (view.w - 1024) / 2;
+  const ox = sideways ? x0 + 140 : (view.w - 768) / 2;
+  const ground = sideways ? 690 : Math.min(780 + Math.round(slack * 0.75), view.h - 340);
+  const sockets = PLAZA_FRAME.sockets.map((s): Box => ({ x: ox + s.x, y: ground - s.h, w: s.w, h: s.hh }));
+  const sq = (x: number, y: number, w = 120): Box => ({ x, y, w, h: w });
+  const centred = (n: number, i: number, gap: number, mid: number) => mid + (i - (n - 1) / 2) * gap;
+  const frame: PlazaFrame | null = { ox, ground };
+  const common = {
+    sockets,
+    boardY: ground - 70,
+    ground,
+    doorBase: ground - 3 * PLAZA_FRAME.R,
+    left: ox,
+    tall: !sideways,
+    plaza: frame,
+  };
+  if (sideways)
+    return {
+      ...common,
+      visitors: Array.from({ length: visitors }, (_, i) => sq(centred(visitors, i, 140, ox + 384), 205)),
+      tray: Array.from({ length: choices }, (_, i) => sq(x0 + 962, 270 + i * 140)),
+      try: sq(x0 + 950, 125, 144),
+      help: sq(x0 + 75, 275),
+      undo: sq(x0 + 75, 405),
+      remove: sq(x0 + 75, 535),
+    };
+  const bottom = view.h;
+  return {
+    ...common,
+    visitors: Array.from({ length: visitors }, (_, i) =>
+      sq(centred(visitors, i, 140, view.w / 2), 240 + Math.round(slack * 0.15)),
+    ),
+    tray: Array.from({ length: choices }, (_, i) => sq(centred(choices, i, 140, view.w / 2), bottom - 250)),
+    undo: sq(230, bottom - 90),
+    remove: sq(370, bottom - 90),
+    help: sq(510, bottom - 90),
+    try: sq(650, bottom - 90, 144),
   };
 }

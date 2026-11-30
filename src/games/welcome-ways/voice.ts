@@ -43,4 +43,11 @@ export const VOICE = {
   'ww.partBig': ['Big landing.'],
   'ww.partRail': ['Rail.'],
   'ww.partPerch': ['Perch.'],
+  // Plaza (level 8): a prefix with no generated clips yet, so these stay on device speech until a clip render.
+  'wwplaza.eight': ['Two doors and one pile of planks. Make a way for every friend to their door.'],
+  'wwplaza.planks': ['Every part uses planks. A ramp uses three, a step uses two.'],
+  'wwplaza.over': ['This way needs more planks than the pile has. Which part could use fewer?'],
+  'wwplaza.hintCheaper': ['Put a step here. Nobody here needs a ramp, and a step uses fewer planks.'],
+  'wwplaza.house': ['To the house.'],
+  'wwplaza.bandstand': ['To the bandstand.'],
 } satisfies Record<string, string[]>;

@@ -28,7 +28,12 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 7,
+      to: 7,
       text: 'Teeter and Duck can already come in. Change the entrance so Roly can come in too, keeping any part that still works. Tap Try after each change.',
+    },
+    {
+      from: 8,
+      text: 'Every part uses planks from the pile. Roly needs ramps to the house, Bear a big landing and the wide door; Bunny can hop a step to the bandstand. Tap Try.',
     },
     'Drag a part, or tap a part then a gap. Tap an installed part to select it, then Out to remove it. Undo restores the last edit.',
     'Show me outlines a useful part and its destination; you still place it.',
