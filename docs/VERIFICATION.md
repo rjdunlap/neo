@@ -114,7 +114,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `jarclues` | 2026-11-28 · [Jar Clues level 3 play and readable earlier clues](verification/2026-11-24-jar-clues-level-3-play-and-readable-earlier-clues.md) | — |
 | `countballots` | 2026-11-29 · [Count the Ballots level 3 and twelve Crossword minis](verification/2026-11-29-count-the-ballots-level-3-and-crossword-minis.md) | levels 1–3; level 3 at 390×844 |
 | `jarsort` | 2026-11-09 · [Jar Sort slices 4–5: levels 11 and 12](archive/VERIFICATION-2026-11-09.md#2026-11-09--jar-sort-slices-45-levels-11-and-12-pr-1433) | `JAR_SORT_LEVELS=11,12` |
-| `journal` | 2026-11-29 · [Retire the island RoomScene (PR #2531)](verification/2026-11-29-retire-the-island-roomscene.md) | Creature play → library → journal, five discovery sources, replay return, reload and portrait |
+| `journal` | 2026-11-30 · [The journal's new-find twinkle at the root (PR #2543)](verification/2026-11-30-the-journal-s-new-find-twinkle-at-the-root.md) | Creature play → library → journal, books and Journal card twinkle while unseen and clear once seen, five discovery sources, replay return, reload and portrait |
 | `keephouse` | 2026-11-18 · [Younger-band games' questions on ctx.instruct, fourth session](verification/2026-11-18-younger-band-games-questions-on-ctx-instruct-fourth-session.md) | — |
 | `keyitout` | 2026-11-23 · [Key It Out levels 3–4](verification/2026-11-23-key-it-out-levels-3-4.md) | — |
 | `landkeys` | 2026-10-13 · [Focus rings on the map and the lands (Lands stage C2)](archive/VERIFICATION-2026-10-13.md#2026-10-13--focus-rings-on-the-map-and-the-lands-lands-stage-c2) | — |

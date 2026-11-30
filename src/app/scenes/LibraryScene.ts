@@ -16,6 +16,7 @@ import { store } from '../../progress/store';
 import { RoundButton, squash } from '../../ui/buttons';
 import { arrowIcon, collectionBookIcon, houseIcon, journalIcon } from '../../ui/icons';
 import { fitArt } from '../../ui/origin-art';
+import { Sparkle } from '../../ui/sparkle';
 import { label } from '../../ui/text';
 import { Scene } from '../Scene';
 import { WayOut } from '../leave';
@@ -54,7 +55,7 @@ export class LibraryScene extends Scene {
     this.leave(this.home, () => this.app.go.hub(), 'nav.home'),
   ).means('home');
   /** The cards on screen, in order, so a script can find and press one. */
-  readonly cards: { book: LibraryBook; node: Container }[] = [];
+  readonly cards: { book: LibraryBook; node: Container; sparkle: Sparkle | null }[] = [];
   private readonly out = new WayOut(
     (seconds) => this.tw.wait(seconds),
     () => this.app.scene === this,
@@ -63,7 +64,16 @@ export class LibraryScene extends Scene {
 
   init() {
     this.content.addChild(this.backdrop);
-    for (const book of this.books) this.cards.push({ book, node: this.card(book) });
+    for (const book of this.books) {
+      const node = this.card(book);
+      let sparkle: Sparkle | null = null;
+      if (book === 'journal' && store.journalHasNew) {
+        sparkle = this.track(new Sparkle(24));
+        sparkle.position.set(EXPLORE_CARD / 2 - 18, -EXPLORE_CARD / 2 + 18);
+        node.addChild(sparkle);
+      }
+      this.cards.push({ book, node, sparkle });
+    }
     this.ui.addChild(this.back, this.home, ...this.cards.map((c) => c.node));
   }
 

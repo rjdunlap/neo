@@ -25,12 +25,21 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot, 
     );
     await screenshot('journal-new');
     assert.equal(await page.evaluate(() => kit.store.data.stickers.length), 1, 'one sticker as always');
-    // At the root the journal is a card in the library, reached from creature play's books; opening it marks
-    // everything as looked at. (The island treehouse's twinkling journal button retired with RW08's cutover.)
+    // At the root the journal is a card in the library, reached from creature play's books; both twinkle while
+    // `journal.seen` is behind the finds, and opening the journal marks everything as looked at.
     await page.evaluate(() => neo.go.room());
     await scene('PlayScene');
+    assert.ok(
+      await page.evaluate(() => !!neo.scene.booksSparkle),
+      'creature play books twinkle when there are unseen journal finds',
+    );
     await tap('neo.scene.books');
     await scene('LibraryScene');
+    assert.deepEqual(
+      await page.evaluate(() => neo.scene.cards.filter((c) => c.sparkle).map((c) => c.book)),
+      ['journal'],
+      'only the Journal card in the library twinkles when there are unseen journal finds',
+    );
     await tap("neo.scene.cards.find((c) => c.book === 'journal').node");
     await scene('JournalScene');
     await page.waitForTimeout(500);
@@ -237,12 +246,22 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot, 
     await openCard('bouncy-launch:bigger-pull');
     await page.waitForTimeout(300);
     assert.match((await detail()).source, /bigger pull sent the pet farther/);
-    // A reload keeps everything and nothing twinkles any more.
+    // A reload keeps everything and nothing twinkles any more (books, library Journal card, or journal cards).
     await page.evaluate(() => kit.store.flush());
     await page.waitForTimeout(400);
     await page.reload();
     await ready();
-    await page.evaluate(() => neo.go.journal());
+    await page.evaluate(() => neo.go.room());
+    await scene('PlayScene');
+    assert.equal(await page.evaluate(() => neo.scene.booksSparkle), null, 'books stop twinkling once seen');
+    await tap('neo.scene.books');
+    await scene('LibraryScene');
+    assert.equal(
+      await page.evaluate(() => neo.scene.cards.some((c) => c.sparkle)),
+      false,
+      'library Journal card stops twinkling once seen',
+    );
+    await tap("neo.scene.cards.find((c) => c.book === 'journal').node");
     await scene('JournalScene');
     await page.waitForTimeout(500);
     assert.deepEqual(await found(), expanded);
