@@ -55,7 +55,7 @@ Pure data and functions, zero Pixi dependencies. Existing exports (`FEELINGS`, `
 | 1–13 | Unchanged | `lap: [9, 1, 2]`, `toddler: [2, 10, 3, 4]`, `preschool: 3–6`, `prek: [5, 6, 7, 8, 11]`, `school: [11, 12, 13]` |
 | **14** | *Picture post: choose a kind reply, a hug or showing a grown-up* | **`prek` top (`order: [5, 6, 7, 8, 11, 14]`, `min: 5, max: 14`)** |
 
-Saved levels 1–13 and all grown-up pins (`store.pin`) stay untouched: `landing(14, LEVELS.school, [9])` clamps to `13` (school top), and `landing(11, LEVELS.prek, [9])` stays `11`. Two smooth rounds at level 11 in `prek` step up to level 14 via `difficulty.ts`; two struggling rounds at level 14 step down to level 11.
+Saved levels 1–13 and all grown-up pins (`store.pin`) stay untouched: a level-14 save played in `school` clamps to `13` (school top, `nextLevel(14, [], LEVELS.school)`; `landing` only remaps entry levels), and `landing(11, LEVELS.prek, [9])` stays `11`. Two smooth rounds at level 11 in `prek` step up to level 14 via `difficulty.ts`; two struggling rounds at level 14 step down to level 11.
 
 ### First round
 
@@ -125,7 +125,7 @@ Lines live in `src/games/feelings-faces/voice.ts` (run `node scripts/content-bar
   2. Every card has at least one choice where `postOutcome(card, c) === 'miss'` (hint/glow recovery reachable on every card), and `postOutcome(card, 'grownup') !== 'miss'` for **all** cards (showing a grown-up is never a miss).
   3. Across 200 seeds, `feelingRound(feelingPlan(14), rng)` deals 4 questions with all 4 `POST_CARDS` once, 3 distinct shuffled choices from `POST_CHOICES` per question, `q.answer` in `q.options` once, and every `PostChoice` (`reply`, `hug`, `grownup`) appears as `q.answer` at least once per round.
   4. `feelingPlan(14).mode === 'post'` (regression check for the former `Math.min(12, level - 1)` clamp!).
-  5. `levelsInOrder(LEVELS.prek!)` is `[5, 6, 7, 8, 11, 14]`, `levelsInOrder(LEVELS.school!)` stays `[11, 12, 13]`, `landing(14, LEVELS.school!, [9]) === 13`, and saved pins 1–13 stay unchanged.
+  5. `levelsInOrder(LEVELS.prek!)` is `[5, 6, 7, 8, 11, 14]`, `levelsInOrder(LEVELS.school!)` stays `[11, 12, 13]`, `nextLevel(14, [], LEVELS.school!) === 13`, and saved pins 1–13 stay unchanged.
   6. `upright.test.ts` passes `FEELING_PLANS` level 14 (`mode: 'post'`) across all four `UPRIGHT_VIEWS` plus `short` (`375 × 601`).
 - **Build slice & check tier (queued in Next ten):**
   - New interaction on an existing game (`feelings-faces`): `npm run typecheck`, `npx vitest run src/games/feelings-faces/` plus `howto`/`game-docs`/`voice` tests, **one** filtered scripted play at level 14 (first-question miss twice -> 2-miss hint glow, `'grownup'` zero-miss redirect on `flower` or `rainy-friend`, accepted `'reply'`/`'hug'`/`'grownup'` completion, portrait `390 × 844`), one portrait screenshot, and `fingerdemo` at level 14 (`FINGER_ONLY=feelings-faces FINGER_LEVELS=14 FINGER_BAND=prek`); `npm run build` only if shared files change.
