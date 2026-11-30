@@ -1,8 +1,8 @@
 # Pollinator Post, levels 1–3 (definition)
 
-Defined 2026-11-30 as slice **F4** of the [ecosystems study](../deep-dives/subjects/ecosystems.md#build-slices-in-order), from its [bounded follow-up](../deep-dives/subjects/ecosystems.md#bounded-follow-ups), [candidate row](../deep-dives/subjects/ecosystems.md#candidates-and-priority) and [recommendation row](../deep-dives/subjects/RECOMMENDATIONS.md#ecosystems-recommendations). Docs only: no game, ID registration, voice line, art or save field exists yet.
+**Built:** levels 1–3 in Rainbow Meadow ([PR #2540](https://github.com/rjdunlap/neo/pull/2540), [game page](../games/pollinator-post.md), [source check](../verification/2026-11-30-pollinator-post-levels-1-3.md)). Later rungs need their own packet.
 
-**Status: defined; the build is a ready new-game slice (queued in [READY](../READY.md)).** The study asked for botanical review of the pollen rules. Under the 2026-11-17 delegation ([record](../archive/DECISIONS-2026-11-17.md): a gate a session can meet is not a gate) and the Food Web Workshop precedent, that review is the **building session's source check** of the [claims table](#the-claims-source-check-at-build), recorded in the build's verification entry. A claim that fails the check changes its spoken line and table row, never the model's shape. No row is added to WAITING-ON-DEVELOPER.
+Defined 2026-11-30 as slice **F4** of the [ecosystems study](../deep-dives/subjects/ecosystems.md#build-slices-in-order), from its [bounded follow-up](../deep-dives/subjects/ecosystems.md#bounded-follow-ups), [candidate row](../deep-dives/subjects/ecosystems.md#candidates-and-priority) and [recommendation row](../deep-dives/subjects/RECOMMENDATIONS.md#ecosystems-recommendations).
 
 **Fun action and purpose:** a fuzzy bee hovers over a little patch of big flowers. Tap a flower and the bee flies to it, dips in and **sips nectar** (a clear drop in the flower's middle shrinks with a slurp), and **pollen dots stick to its fuzz** (small coloured dots shaped like that flower appear on the bee). Fly to another flower of the same kind and some dots **rub off onto its middle**: a ring of dots and a soft sparkle mark it as helped. At level 2 the bee already carries pollen and she chooses, with a picture key, the flower it can help; at level 3 she watches two bees fly two different plans and says which one helped more flowers. The learning goal is **plants and animals can help each other**: the bee comes for food, and while it eats it carries pollen between flowers of the same kind, which later lets them make seeds (NGSS 2-LS2-2's pollination model through a toy; the [life-science anchors](../deep-dives/subjects/life-science.md#anchors-and-evidence-limits), including Kew's KS3 plant-reproduction session for the flower, pollination, seed sequence). It is a model of this patch, never a claim about every plant or every bee.
 
@@ -37,7 +37,7 @@ These are the only biology the game states. The building session opens a museum,
 | `c4` | Pollen from a different kind of flower does not help | Level 2's wrong choice | Said as "fits star flowers", never as harm to the flower |
 | `c5` | Seeds come later, not straight away | The later picture | Shown after a sun-and-moon passage, not judged, and helped flowers are not promised fruit |
 | `c6` | Not every plant needs bees: some use wind or other animals, and some can use their own pollen | How-to note and grown-up description only | Tapping the flower the pollen came from is neutral and free; the game never says own pollen "can't work" |
-| `c7` | This bee helped more flowers by staying with one kind | Level 3's finish line | About *this bee in this patch*; no "bees always" claim (flower constancy is real but not universal) |
+| `c7` | This bee helped more flowers because more of its visits carried compatible pollen | Level 3's finish line | About *this bee in this patch*; no "bees always" claim (flower constancy is real but not universal) |
 
 ## The model (`logic.ts`)
 
@@ -48,7 +48,7 @@ These are the only biology the game states. The building session opens a museum,
   2. `f` is **helped** if the load holds some other flower `g ≠ f` with `kind(g) = kind(f)`. Once helped, it stays helped for the round.
   3. `f` joins the load.
 
-  Consequences the tests prove: own pollen never helps (`g ≠ f`), a different kind never helps, and on a trip through distinct flowers the number helped is *stops − distinct kinds visited*. A return to a flower already visited changes nothing new about that flower.
+  Consequences the tests prove: own pollen never helps (`g ≠ f`), a different kind never helps, and on a trip through distinct flowers the number helped is *stops − distinct kinds visited*. Revisiting adds no second load entry. A previously unhelped flower can gain a ring when the bee returns with compatible pollen from another flower.
 - **No randomness after the round is dealt.** The seeded RNG picks kinds, positions and (level 3) the two plans; every visit's result is then fixed by the rule.
 
 ## Levels
@@ -72,9 +72,9 @@ The design area is 1024×768 and the view expands the spare dimension. The phone
 - **Flowers:** a stem and a head; the head's tap circle has radius 90 (180 units across). Level 1: two at (`w/2 ± 220`, `0.55h`). Level 2: four in a row at `w/2 + {−345, −115, 115, 345}`, `0.58h` in landscape; a 2×2 grid at `w/2 ± 150`, `0.45h` and `0.68h` upright. Level 3: two rows of three in the left part of the view; upright, the same rows across the top half. Level 3's exact coordinates are set by the build under test 8 (at 1024×768 the patch and the card column must share the width, so the flower radius or spacing there is what the layout test settles, never below the 100-unit floor). Flower centres stay at least 200 apart, right of x = 150 and above the pet's corner.
 - **The bee:** about 120 units, reusing and enlarging the meadow backdrop's `bee` drawing in `src/app/scenes/meadow.ts` (exported to a shared art file rather than copied). It flies on a scene-owned tween (`ctx.tw`) in a soft arc, about 0.7 s a hop. Taps on flowers while it flies queue at most one next stop; more are ignored. **Pollen dots** sit on its fuzz, at most six drawn, newest kinds in front.
 - **Nectar and pollen look different:** nectar is a clear, pale-blue drop in the flower's middle that shrinks when sipped and slowly fills again; pollen is the kind-shaped dots, which go from the flower's middle onto the bee, and from the bee onto a helped flower's middle as a ring.
-- **Key card (level 2):** 560×130 at top centre (`y = 100`, clear of home and `?`), three rows side by side, each a dot and its flower. Display only; tapping it speaks the key.
-- **Plan cards (level 3):** two cards about 320×170, stacked in a right-hand column in landscape; upright, stacked below the patch, following the [phone-portrait framing](phone-portrait.md). Each card shows its bee and its four stop pictures with a dotted line between them. **Tapping the card runs its plan**: the field resets to fresh flowers, the card's bee flies the stops, helped flowers get their ring, and the card keeps one pollen mark per helped flower under its stops. Free and repeatable. Once both have run, a 120×120 **choose** button with the card's bee appears inside each card, below its stops, and the question is spoken.
-- **Hive button (level 1):** 150×150 at (`w − 120`, `h − 120`), shown once a flower is helped. **Free taps:** a flower when the bee is already there sips again; the bee itself buzzes.
+- **Key card (level 2):** 480×116 near the top center, clear of Home, help and Start again. Each of its three entries pairs a pollen shape with a flower. Tap the card to hear the key.
+- **Plan cards (level 3):** two cards about 320×170, stacked in a right-hand column in landscape; upright, below the patch, with the cards side by side on short screens to clear the caption bubble (see [phone-portrait framing](phone-portrait.md)). Each card shows its bee and its four stop pictures with a dotted line between them. **Tapping the card runs its plan**: the field resets to fresh flowers, the card's bee flies the stops, helped flowers get their ring, and the card keeps one pollen mark per helped flower under its stops. Free and repeatable. Once both have run, a 120×120 **choose** button with the card's bee appears beside the stops on each card, and the question is spoken.
+- **Hive button (level 1):** 142 units across, in the lower right, shown once a flower is helped. **Free taps:** a flower when the bee is already there sips again; tapping the bee at its waiting spot makes it buzz.
 
 **Input:** `onTap` everywhere (touch-down feedback: a flower's head bobs, a card dips). No drags and no custom pointer handling. All motion is scene-owned tweens, guarded against the destroyed scene; there are no game-owned timers or render textures.
 
@@ -86,9 +86,9 @@ The design area is 1024×768 and the view expands the spare dimension. The phone
 - **Glow after two misses:** level 2 glows `P` and its key row; level 3 glows the right choose button.
 - **Show a hint** (`askForHint`, the pause sheet): level 1 glows a flower the bee has not visited (or, with one flower helped, the hive button); level 2 first glows the key row for the bee's kind and then `P`; level 3 runs a plan that has not run yet, or, with both run, replays both and counts their marks aloud, then glows the right choose button. Each request counts **one hint**. Repeated hints always reach the end, so supported completion is always available.
 - **The later picture:** after the round's success, a short compressed-time scene: a sun arcs over and a moon follows, every helped flower's petals fall away to show a small green seed pod, and the other flowers simply keep blooming. "Later, a flower that got pollen from its own kind can start to make seeds." It is not judged, a tap skips it, and nothing wilts or is lost. Then `ctx.finish({ misses, hints })` once; one sticker, also with help. No score, no saved patch, no journal entry.
-- **Level 3's finish line:** "This bee stayed with the same kind of flower, so its pollen fit more flowers." (`c7`).
+- **Level 3's finish line:** "This bee made more visits with pollen that fit. It helped more flowers." (`c7`).
 - **Adaptation:** the shell's rule. Preschool's window is level 1 alone, so it never changes there; level 1 can never count a miss.
-- **Restart (`restart`):** a fresh patch of the same plan; counts already made stay.
+- **Restart (`restart`):** the circular arrow shows a fresh patch of the same plan and keeps counts already made.
 
 ## Rule tests (`logic.test.ts`)
 
@@ -110,7 +110,7 @@ These prove the model is consistent and fair; the claims table is what makes it 
 - **Ghost finger (`autotouch`, `touchDemo`):** level 1 taps one flower, the other, then the hive. Level 2 taps `P`. Level 3 taps each card, then the steady bee's choose button.
 - **How-to card (`src/content/howto.ts`):** goal: "Help the bee carry pollen to flowers of the same kind." Steps: every level, "Tap a flower and the bee flies there for a sip."; level 1, "Then tap the other flower."; level 2, "Look at the key: the dots fit flowers of the same shape."; level 3, "Tap each card to watch its bee, then choose the bee that helped more." Note for grown-ups: "The bee comes for nectar, its food; pollen sticks to it by the way. Real bees carry many kinds of pollen at once, and not every plant needs bees: some use the wind. Only a wrong flower at level 2 or a wrong choice at level 3 counts a miss."
 - **Co-play:** one person is the bee and says what it carries; the other picks the next flower. **Off-screen:** draw two flowers of one shape and one of another, then dot a fingertip of "pollen" from one to its twin. No catching, holding or feeding real bees (the study's boundary; no practical wildlife card is authorized).
-- **Registration:** ID `pollinator-post`, name "Pollinator Post", spoken title `game.pollinator-post`, region `tinker-lab` (the science subject, as Seed Travelers and Food Web Workshop), `challenge: 'noticing'`, skills `['science', 'living things', 'cause and effect', 'observation']`, bands `['preschool', 'prek', 'school']` with the table above and `describeLevel` from the level table. Ordinary island music. Hub icon: a bee between two star flowers with a dotted trail. Sticker art: the round's flower kind with a ring of pollen dots and the bee.
+- **Registration:** ID `pollinator-post`, name "Pollinator Post", spoken title `game.pollinator-post`, region `tinker-lab` (the science subject, as Seed Travelers and Food Web Workshop), `challenge: 'noticing'`, skills `['science', 'living things', 'cause and effect', 'observation']`, bands `['preschool', 'prek', 'school']` with the table above and `describeLevel` from the level table. Ordinary island music. Hub icon: a bee between two star flowers with a dotted trail. Sticker art: the reward seed picks a flower motif with a ring of pollen dots and the bee.
 - **Land:** **Rainbow Meadow**, beside Seed Travelers and Food Web Workshop, if `lands.test.ts` passes at every band and view (it holds 16 games today, so the page count grows rather than any target shrinking). If its layout returns null, the build picks the next science land that passes and records it in this status line.
 
 ### Voice
@@ -121,19 +121,21 @@ Lines in `src/content/voice-script.ts` under `pollen.*`, with `{kind}` filled fr
 | --- | --- |
 | `game.pollinator-post` | Pollinator Post |
 | `pollen.ask.visit` | Tap a flower. The bee will fly there for a sip. |
-| `pollen.ask.other` | Now tap the other flower. |
+| `pollen.ask.other` | Pollen sticks to the bee’s fuzz. Now tap the other flower. |
 | `pollen.ask.choose` | This bee has {kind} pollen. Which flower can it help? |
 | `pollen.ask.plans` | Two bees, two plans. Tap each card to watch. |
+| `pollen.ask.second` | Now tap the other card to watch that bee. |
 | `pollen.ask.which` | Which bee helped more flowers? |
 | `pollen.sip` | A sip of nectar. Yum! |
-| `pollen.stick` | Pollen sticks to the bee's fuzz. |
 | `pollen.helped` | The pollen rubbed off on a {kind} flower! |
 | `pollen.miss.kind` | A sip of nectar! But {kind} pollen fits {kind} flowers. |
 | `pollen.own` | That's where this pollen came from. Let's find another {kind} flower. |
 | `pollen.miss.count` | Count the pollen marks on each card. |
+| `pollen.count.one` | This bee helped one flower. |
+| `pollen.count.two` | This bee helped two flowers. |
 | `pollen.key` | Star dots fit star flowers, bell dots fit bell flowers, cup dots fit cup flowers. |
 | `pollen.later` | Later, a flower that got pollen from its own kind can start to make seeds. |
-| `pollen.done.steady` | This bee stayed with the same kind of flower, so its pollen fit more flowers. |
+| `pollen.done.steady` | This bee made more visits with pollen that fit. It helped more flowers. |
 | `pollen.hive` | Tap the hive when you're done. |
 
 ## Check tier

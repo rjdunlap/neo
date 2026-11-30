@@ -270,6 +270,7 @@ export const LANDS: readonly Land[] = [
       'meadow-pens',
       'sprout-shuffle',
       'seed-travelers',
+      'pollinator-post',
     ],
   },
   {

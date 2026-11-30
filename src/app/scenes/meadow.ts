@@ -1,3 +1,4 @@
+import { drawBee } from '../../art/bee';
 import { Graphics } from 'pixi.js';
 import { ink, swatch } from '../../art/palette';
 import {
@@ -127,7 +128,7 @@ export function drawMeadow(g: Graphics, layout: LandLayout, view: View, ground: 
     else if (kind === 'daisy') daisy(g, x, y);
     else if (kind === 'poppy') poppy(g, x, y);
     else if (kind === 'butterfly') butterfly(g, x, y - 26, wing++);
-    else if (kind === 'bee') bee(g, x, y - 20);
+    else if (kind === 'bee') drawBee(g, x, y - 20);
     else rabbit(g, x, y, x > view.w / 2 ? -1 : 1);
   }
 }
@@ -192,16 +193,6 @@ function butterfly(g: Graphics, x: number, y: number, i: number) {
     .moveTo(x, y - 14)
     .lineTo(x + 6, y - 22)
     .stroke({ color: ink, width: 1.5 });
-}
-
-function bee(g: Graphics, x: number, y: number) {
-  g.ellipse(x - 4, y - 12, 7, 9)
-    .ellipse(x + 5, y - 12, 7, 9)
-    .fill({ color: 0xffffff, alpha: 0.85 });
-  g.ellipse(x, y, 13, 9).fill(swatch.yellow.fill).stroke({ color: ink, width: 2 });
-  g.rect(x - 3, y - 8, 4, 16)
-    .rect(x + 5, y - 7, 3, 14)
-    .fill(ink);
 }
 
 function rabbit(g: Graphics, x: number, y: number, face: 1 | -1) {

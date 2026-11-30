@@ -2,6 +2,7 @@ import { createSuite as createMeadowHome } from './suites/home-meadow.mjs';
 import { createSuite as createSeesawMeasure } from './suites/seesaw-measure.mjs';
 import { createSuite as createSeesawEntry } from './suites/seesaw-entry.mjs';
 import { createSuite as createWardrobe10 } from './suites/wardrobe10.mjs';
+import { createSuite as createPollinatorPost } from './suites/pollinator-post-play.mjs';
 import { createSuite as createRelayWoods } from './suites/relay-woods-play.mjs';
 import { createSuite as createVillageVote } from './suites/village-vote-play.mjs';
 import { createSuite as createSwapMeet } from './suites/swap-meet-play.mjs';
@@ -228,6 +229,7 @@ import { createSuite as createDreamCards } from './suites/dream-cards-play.mjs';
 import { createSuite as createAnimalCharades } from './suites/animal-charades-play.mjs';
 
 export const SUITES = [
+  'pollinator',
   'relaywoods',
   'villagevote',
   'swapmeet',
@@ -464,6 +466,7 @@ export const SUITES = [
   'stickers',
 ];
 export const ALL_SUITES = [
+  'pollinator',
   'relaywoods',
   'villagevote',
   'swapmeet',
@@ -1068,6 +1071,7 @@ export function createChecks(fixture) {
   install(createWordGlue(shared));
   install(createBondBeads(shared));
   install(createExampleExpress(shared));
+  install(createPollinatorPost(shared));
   install(createRelayWoods(shared));
   install(createVillageVote(shared));
   install(createSwapMeet(shared));
@@ -1102,6 +1106,7 @@ export async function runSuite(suite, fixture) {
     seesawMeasure,
     makerLanePlay,
     seesawEntry,
+    pollinatorPostPlay,
     relayWoodsPlay,
     ribbonPlay,
     feelingsPoke,
@@ -1627,6 +1632,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || (suite === 'bondbeads' && bond !== '5-6' && bond !== '8'))
     await bondBeadsRearrangePlay();
   if (suite === 'all' || suite === 'exampleexpress') await exampleExpressPlay();
+  if (suite === 'all' || suite === 'pollinator') await pollinatorPostPlay();
   if (suite === 'all' || suite === 'relaywoods') await relayWoodsPlay();
   if (suite === 'all' || suite === 'villagevote') await villageVotePlay();
   if (suite === 'all' || suite === 'swapmeet') await swapMeetPlay();

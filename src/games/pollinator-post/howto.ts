@@ -1,0 +1,18 @@
+import type { GameHowTo } from '../types';
+
+export const HOW_TO: GameHowTo = {
+  goal: 'Help bees carry pollen to flowers of the same kind.',
+  steps: [
+    { text: 'Tap a flower and the bee flies there for a sip.', to: 2 },
+    { text: 'Then tap the other flower and watch the pollen move.', to: 1 },
+    { text: 'Look at the key. The dots fit flowers of the same shape.', from: 2, to: 2 },
+    { text: 'Tap each card’s flower trail to watch its bee fly.', from: 3 },
+    { text: 'Compare the pollen marks that appear under each trail.', from: 3 },
+  ],
+  finish: [
+    { text: 'Tap the hive when it appears.', to: 1 },
+    { text: 'Find another flower that matches the pollen the bee started with.', from: 2, to: 2 },
+    { text: 'Tap the bee that helped more flowers.', from: 3 },
+  ],
+  note: 'Bees come for nectar and pollen. Some pollen sticks to them along the way. Real bees can carry mixed loads, while some plants use wind, other animals or their own pollen.',
+};

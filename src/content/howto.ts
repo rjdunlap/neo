@@ -125,6 +125,7 @@ import { HOW_TO as pictureLogicHowTo } from '../games/picture-logic/howto.ts';
 import { HOW_TO as pileMatchHowTo } from '../games/pile-match/howto.ts';
 import { HOW_TO as pixelPicturesHowTo } from '../games/pixel-pictures/howto.ts';
 import { HOW_TO as playdateWorkshopHowTo } from '../games/playdate-workshop/howto.ts';
+import { HOW_TO as pollinatorPostHowTo } from '../games/pollinator-post/howto.ts';
 import { HOW_TO as pondCongaHowTo } from '../games/pond-conga/howto.ts';
 import { HOW_TO as pondMergeHowTo } from '../games/pond-merge/howto.ts';
 import { HOW_TO as pondTypingHowTo } from '../games/pond-typing/howto.ts';
@@ -348,6 +349,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'pile-match': pileMatchHowTo,
   'pixel-pictures': pixelPicturesHowTo,
   'playdate-workshop': playdateWorkshopHowTo,
+  'pollinator-post': pollinatorPostHowTo,
   'pond-conga': pondCongaHowTo,
   'pond-merge': pondMergeHowTo,
   'pond-typing': pondTypingHowTo,
