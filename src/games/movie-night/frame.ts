@@ -1,4 +1,5 @@
 import type { LineVars } from '../../audio/voice';
+import { StripRound } from './strip';
 /**
  * Movie Night levels 6–7, the viewfinder (docs/definitions/movie-night-6-8.md#levels-67-the-viewfinder-framets--frame-artts):
  * point a two-size camera frame over a busy scene and stamp it into each shot of a short show. What a shot teaches is read
@@ -251,50 +252,40 @@ export function nextFrameRepair(level: number, strip: FrameStrip): FrameRepair |
   return slot < 0 ? undefined : { slot, frame: best[slot] };
 }
 
-/** Accounting as in levels 1–5: only a completed, judged Premiere counts; Watch, framing and edits never miss. */
-export class FrameRound {
+/** Accounting as in levels 1–5 (`StripRound`): only a completed, judged Premiere counts; Watch, framing and edits never miss. */
+export class FrameRound extends StripRound<FrameStrip> {
   readonly plan: FramePlan;
   strip: FrameStrip;
-  readonly history: FrameStrip[] = [];
-  misses = 0;
-  hints = 0;
-  failures = 0;
-  automaticHint = false;
-  qualified = false;
-  finished = false;
-  destroyed = false;
-  private run: { kind: 'watch' | 'premiere' | 'audition'; strip: FrameStrip } | null = null;
   constructor(level: number) {
+    super();
     this.plan = framePlan(level);
     this.strip = Array.from({ length: this.plan.slots }, () => null);
   }
-  get busy() {
-    return this.run !== null;
+  protected snapshot() {
+    return [...this.strip];
   }
-  private get locked() {
-    return this.busy || this.finished || this.destroyed;
+  protected restore(s: FrameStrip) {
+    this.strip = s;
+  }
+  protected canPremiere() {
+    return isFullStrip(this.strip);
+  }
+  protected canWatch() {
+    return this.strip.some(Boolean);
   }
   /** Stamp a frame into a slot. One history entry; nothing when nothing changes. */
   shoot(slot: number, frame: Frame) {
     if (this.locked || slot < 0 || slot >= this.strip.length || !valid(frame)) return false;
     if (sameFrame(this.strip[slot], frame)) return false;
-    this.history.push([...this.strip]);
+    this.save();
     this.strip[slot] = { ...frame };
-    this.qualified = false;
     return true;
   }
   /** Clear a slot. */
   remove(slot: number) {
     if (this.locked || slot < 0 || slot >= this.strip.length || this.strip[slot] === null) return false;
-    this.history.push([...this.strip]);
+    this.save();
     this.strip[slot] = null;
-    this.qualified = false;
-    return true;
-  }
-  undo() {
-    if (this.locked || !this.history.length) return false;
-    this.strip = this.history.pop()!;
-    this.qualified = false;
     return true;
   }
   /** Help: one repairing shot for one hint, then the caller auditions it. Nothing on an accepted strip. */
@@ -302,48 +293,17 @@ export class FrameRound {
     if (this.locked) return undefined;
     const r = nextFrameRepair(this.plan.level, this.strip);
     if (!r) return undefined;
-    this.history.push([...this.strip]);
+    this.save();
     this.strip[r.slot] = { ...r.frame };
-    this.qualified = false;
     this.hints++;
     return r;
   }
-  /** Watch is free for any nonempty strip; Premiere is offered only when every slot is full. */
-  begin(kind: 'watch' | 'premiere' | 'audition') {
-    if (this.locked) return false;
-    if (kind === 'premiere' && !isFullStrip(this.strip)) return false;
-    if (kind === 'watch' && !this.strip.some(Boolean)) return false;
-    this.run = { kind, strip: [...this.strip] };
-    return true;
-  }
   complete() {
-    const run = this.run;
-    if (!run || this.destroyed) return null;
-    this.run = null;
+    const run = this.endRun();
+    if (!run) return null;
     if (run.kind !== 'premiere') return { kind: run.kind, ok: false, request: undefined };
-    const ok = frameAccepted(this.plan.level, run.strip);
-    this.qualified = ok;
-    const request = unmetFrameRequirement(this.plan.level, run.strip);
-    if (!ok) {
-      this.failures++;
-      if (this.failures >= 2) this.misses++;
-      if (this.failures === 2) {
-        this.hints++;
-        this.automaticHint = true;
-      }
-    }
-    return { kind: run.kind, ok, request };
-  }
-  stop() {
-    this.run = null;
-  }
-  bow() {
-    if (this.busy || !this.qualified || this.finished || this.destroyed) return null;
-    this.finished = true;
-    return { misses: this.misses, hints: this.hints };
-  }
-  destroy() {
-    this.destroyed = true;
-    this.stop();
+    const ok = frameAccepted(this.plan.level, run.snapshot);
+    this.judged(ok);
+    return { kind: run.kind, ok, request: unmetFrameRequirement(this.plan.level, run.snapshot) };
   }
 }

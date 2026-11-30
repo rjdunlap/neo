@@ -11,6 +11,7 @@ import type { Game, GameContext, TouchIntent } from '../types';
 import { cutFootage, factGlyph, glyphKey, type FactKey } from './cut-art';
 import { CutRound, nextRepair, type Card, type CutPlan, type Requirement } from './cut';
 import { cutLayout, type Box } from './layout';
+import { clear, ShowControls } from './show';
 import { Button } from './ui';
 
 /** What the audience asks to learn, as glyphs in the order they learn it. */
@@ -52,7 +53,6 @@ export class ShotShow implements Game {
   readonly trays = new Map<string, Button>();
   readonly handles: DragHandle[] = [];
   readonly request = new Container();
-  readonly audience: Container[] = [];
   readonly screen = new Container();
   readonly screenFrame = new Graphics();
   readonly preview = new Container();
@@ -61,6 +61,7 @@ export class ShotShow implements Game {
   readonly premiereButton: Button;
   readonly undoButton: Button;
   readonly removeButton: Button;
+  readonly show: ShowControls;
   selectedCard: string | null = null;
   selectedSlot: number | null = null;
   hover: number | null = null;
@@ -102,15 +103,6 @@ export class ShotShow implements Game {
     this.handles.forEach((h) => {
       if (h.dragging) void h.floatHome();
     });
-  };
-  private readonly outsideUp = (e: PointerEvent) => {
-    if (!(e.target instanceof HTMLCanvasElement)) {
-      this.cancelDrag();
-      return;
-    }
-    const r = e.target.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
-      this.cancelDrag();
   };
 
   constructor(private readonly ctx: GameContext) {
@@ -189,28 +181,35 @@ export class ShotShow implements Game {
         }),
       );
     });
-    this.watchButton = new Button(120, 100, 'Watch', () => {
-      if (this.run) this.stop();
-      else this.play('watch');
+    this.show = new ShowControls(ctx, this.root, {
+      watch: () => {
+        if (this.run) this.stop();
+        else this.play('watch');
+      },
+      premiere: () => {
+        if (this.round.qualified) this.bow();
+        else this.play('premiere');
+      },
+      undo: () => {
+        if (!this.busy && this.round.undo()) {
+          this.reaction = undefined;
+          void ctx.say('mn.undo');
+          this.draw();
+        }
+      },
+      remove: () => {
+        if (!this.busy && this.selectedSlot !== null) {
+          this.edit(() => this.round.remove(this.selectedSlot!));
+          void ctx.say('mn.return');
+        }
+      },
     });
-    this.premiereButton = new Button(120, 100, 'Premiere', () => {
-      if (this.round.qualified) this.bow();
-      else this.play('premiere');
-    });
-    this.undoButton = new Button(120, 100, 'Undo', () => {
-      if (!this.busy && this.round.undo()) {
-        this.reaction = undefined;
-        void ctx.say('mn.undo');
-        this.draw();
-      }
-    });
-    this.removeButton = new Button(120, 100, 'Return', () => {
-      if (!this.busy && this.selectedSlot !== null) {
-        this.edit(() => this.round.remove(this.selectedSlot!));
-        void ctx.say('mn.return');
-      }
-    });
-    this.root.addChild(this.watchButton, this.premiereButton, this.undoButton, this.removeButton);
+    this.watchButton = this.show.watch;
+    this.premiereButton = this.show.premiere;
+    this.undoButton = this.show.undo;
+    this.removeButton = this.show.remove;
+    // Level 8 has no audience row: the tabs carry each friend.
+    for (const a of this.show.audience) a.visible = this.round.plans.length === 1;
     if (this.round.plans.length > 1)
       this.round.plans.forEach((p, movie) => {
         const tab = new Button(230, 110, FRIEND_NAME[p.friend], () => this.selectMovie(movie));
@@ -227,40 +226,9 @@ export class ShotShow implements Game {
         this.tabs.push(tab);
         this.root.addChild(tab);
       });
-    this.undoButton.face.addChild(
-      new Graphics()
-        .moveTo(25, -8)
-        .bezierCurveTo(20, -40, -22, -40, -23, -12)
-        .lineTo(-34, -23)
-        .moveTo(-23, -12)
-        .lineTo(-9, -23)
-        .stroke({ color: ink, width: 5 }),
-    );
-    this.removeButton.face.addChild(
-      new Graphics()
-        .roundRect(-32, -13, 64, 19, 4)
-        .stroke({ color: ink, width: 4 })
-        .moveTo(0, -40)
-        .lineTo(0, -13)
-        .lineTo(-9, -23)
-        .moveTo(0, -13)
-        .lineTo(9, -23)
-        .stroke({ color: ink, width: 4 }),
-    );
-    for (const kind of ['frog', 'bear', 'bunny'] as const) {
-      const c = kind === 'frog' ? frogArt() : new Critter(CRITTERS[kind]);
-      c.scale.set(kind === 'frog' ? 0.6 : 0.25);
-      c.eventMode = 'none';
-      this.audience.push(c);
-      c.visible = this.round.plans.length === 1;
-      this.root.addChild(c);
-      if (c instanceof Critter) ctx.track(c);
-    }
     this.root.addChild(this.screenFrame, this.screen, this.previewFrame, this.preview);
     for (const o of [this.screen, this.screenFrame, this.preview, this.previewFrame]) o.eventMode = 'none';
-    this.ctx.listen(window, 'pointercancel', this.cancelDrag, true);
-    this.ctx.listen(window, 'pointerup', this.outsideUp, true);
-    this.ctx.listen(window, 'blur', this.cancelDrag);
+    this.show.listenOutside(this.cancelDrag);
     this.resize(ctx.view);
   }
 
@@ -371,19 +339,15 @@ export class ShotShow implements Game {
     this.trays.forEach((s, id) => (s.eventMode = locked || this.round.slotOf(id) >= 0 ? 'none' : 'static'));
     const full = this.round.strips.every((s) => s.every(Boolean));
     this.tabs.forEach((t) => (t.eventMode = locked ? 'none' : 'static'));
-    const empty = !this.round.strip.some(Boolean);
-    this.watchButton.eventMode = empty && !this.run ? 'none' : 'static';
-    this.watchButton.alpha = empty && !this.run ? 0.4 : 1;
-    const premiereOn = !locked && (full || this.round.qualified);
-    this.premiereButton.eventMode = premiereOn ? 'static' : 'none';
-    this.premiereButton.alpha = premiereOn ? 1 : 0.4;
-    this.undoButton.eventMode = locked ? 'none' : 'static';
-    this.removeButton.eventMode = locked ? 'none' : 'static';
-    this.undoButton.alpha = locked || !this.round.history.length ? 0.4 : 1;
-    this.removeButton.alpha = locked || this.selectedSlot === null ? 0.4 : 1;
-  }
-  private clear(c: Container) {
-    for (const child of c.removeChildren()) child.destroy({ children: true });
+    this.show.refresh({
+      locked,
+      running: !!this.run,
+      empty: !this.round.strip.some(Boolean),
+      full,
+      qualified: this.round.qualified,
+      canUndo: this.round.history.length > 0,
+      selected: this.selectedSlot !== null,
+    });
   }
   private picture(card: Card, b: Box, t = 1.3) {
     const art = cutFootage(card, t);
@@ -393,7 +357,7 @@ export class ShotShow implements Game {
   }
   private draw() {
     this.slots.forEach((s, i) => {
-      this.clear(s.face);
+      clear(s.face);
       const b = this.boxes.slots[i];
       for (let dot = 0; dot <= i; dot++)
         s.face.addChild(new Graphics().circle((dot - i / 2) * 11, -b.h / 2 + 10, 3).fill(ink));
@@ -401,12 +365,12 @@ export class ShotShow implements Game {
       if (id) s.face.addChild(this.picture(this.cardOf(id), b));
     });
     this.trays.forEach((t, id) => {
-      this.clear(t.face);
+      clear(t.face);
       t.face.addChild(this.picture(this.cardOf(id), this.boxes.tray[0]));
       t.visible = this.round.slotOf(id) < 0 && !this.run;
     });
     this.tabs.forEach((t, movie) => {
-      this.clear(t.face);
+      clear(t.face);
       const strip = this.round.strips[movie];
       strip.forEach((id, i) =>
         t.face.addChild(
@@ -420,38 +384,7 @@ export class ShotShow implements Game {
     });
     this.drawOutlines();
     this.drawRequest();
-    this.watchButton.caption.text = this.run ? 'Stop' : 'Watch';
-    this.clear(this.watchButton.face);
-    this.watchButton.face.addChild(
-      this.run
-        ? new Graphics().rect(-17, -31, 34, 34).fill(ink)
-        : new Graphics().poly([-17, -32, 19, -13, -17, 6]).fill(ink),
-    );
-    this.premiereButton.caption.text = this.round.qualified ? 'Bow' : 'Premiere';
-    this.clear(this.premiereButton.face);
-    if (this.round.qualified)
-      this.premiereButton.face.addChild(
-        new Graphics()
-          .circle(0, -34, 7)
-          .fill(ink)
-          .moveTo(0, -27)
-          .lineTo(13, -10)
-          .lineTo(30, -21)
-          .moveTo(13, -10)
-          .lineTo(-18, -4)
-          .moveTo(13, -10)
-          .lineTo(8, 6)
-          .stroke({ color: ink, width: 5 }),
-      );
-    else
-      for (const x of [-25, 0, 25])
-        this.premiereButton.face.addChild(
-          new Graphics()
-            .circle(x, -30, 8)
-            .fill(ink)
-            .roundRect(x - 10, -20, 20, 23, 5)
-            .fill(ink),
-        );
+    this.show.drawFaces(!!this.run, this.round.qualified);
     this.background.tint = this.run ? 0xbba8c4 : 0xffffff;
     this.screen.visible = this.screenFrame.visible = !!this.run;
     this.slots.forEach((s) => (s.visible = !this.run));
@@ -479,7 +412,7 @@ export class ShotShow implements Game {
     this.trays.forEach((b, id) => b.outline(this.selectedCard === id || glowCards.has(id)));
   }
   private drawRequest() {
-    this.clear(this.request);
+    clear(this.request);
     const x = this.boxes.request.x,
       y = this.boxes.request.y;
     asked(this.plan).forEach((key, i, all) => {
@@ -505,24 +438,12 @@ export class ShotShow implements Game {
       pic.position.set(x + 135, y + 8);
       this.request.addChild(pic);
     }
-    if (this.round.qualified) {
-      const check = new Graphics()
-        .moveTo(-14, 0)
-        .lineTo(-4, 12)
-        .lineTo(16, -14)
-        .stroke({ color: swatch.green.line, width: 8, cap: 'round', join: 'round' });
-      check.position.set(x + 215, y);
-      this.request.addChild(check);
-    }
-    this.audience.forEach((a, i) => {
-      a.position.set(x - 310 + i * 62, y + 45);
-      if (a instanceof Critter) a.setMood(this.round.qualified ? 'happy' : 'calm');
-    });
+    this.show.drawAudience(this.request, x, y, this.round.qualified);
   }
   private drawScreen() {
     const run = this.run;
     if (!run) return;
-    this.clear(this.screen);
+    clear(this.screen);
     const id = this.round.strip[run.slot];
     if (!id) return;
     const art = cutFootage(this.cardOf(id), Math.max(0, run.elapsed));
@@ -556,7 +477,7 @@ export class ShotShow implements Game {
   private drawPreview() {
     const id = this.previewShown;
     if (!id) return;
-    this.clear(this.preview);
+    clear(this.preview);
     const b = this.boxes.preview;
     const card = this.cardOf(id);
     const art = cutFootage(card, this.previewT);
@@ -675,9 +596,7 @@ export class ShotShow implements Game {
       put(b, l.tray[i]);
       Object.assign(this.handles[this.slots.length + i].home, { x: b.x, y: b.y });
     });
-    [this.watchButton, this.premiereButton, this.undoButton, this.removeButton].forEach((b, i) =>
-      put(b, l.controls[i]),
-    );
+    this.show.place(l.controls);
     this.tabs.forEach((t, i) => {
       t.size(l.tabs[i].w, l.tabs[i].h);
       put(t, l.tabs[i]);
@@ -713,9 +632,7 @@ export class ShotShow implements Game {
     this.run = null;
     this.round.destroy();
     this.handles.forEach((h) => h.destroy());
-    this.audience.forEach((a) => {
-      if (a instanceof Critter) this.ctx.untrack(a);
-    });
+    this.show.destroy();
     this.portraits.forEach((p) => this.ctx.untrack(p));
   }
 }

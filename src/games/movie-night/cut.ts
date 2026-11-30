@@ -1,4 +1,5 @@
 import type { LineVars } from '../../audio/voice';
+import { StripRound } from './strip';
 /**
  * Movie Night levels 4–5 (docs/definitions/movie-night.md#movie-night-45-mm3): choose which filmed pictures go in a short
  * show, and in what order, so the audience learns what they asked about. Cards are scarce: each sits in the tray or in
@@ -293,25 +294,17 @@ interface Snapshot {
   strips: CutStrip[];
 }
 /**
- * All accounting is round-wide, as in levels 1–3: only a completed, judged Premiere counts. At level 8 the round holds
- * two movies; `strip` and `plan` are the one on screen, a Premiere plays and judges both (Frog's first), and Help repairs
+ * All accounting is round-wide (`StripRound`): only a completed, judged Premiere counts. At level 8 the round holds two
+ * movies; `strip` and `plan` are the one on screen, a Premiere plays and judges both (Frog's first), and Help repairs
  * Frog's movie before Bear's.
  */
-export class CutRound {
+export class CutRound extends StripRound<Snapshot> {
   readonly plans: readonly CutPlan[];
   readonly strips: CutStrip[];
   /** The movie on screen. */
   active = 0;
-  readonly history: Snapshot[] = [];
-  misses = 0;
-  hints = 0;
-  failures = 0;
-  automaticHint = false;
-  qualified = false;
-  finished = false;
-  destroyed = false;
-  private run: { kind: 'watch' | 'premiere' | 'audition'; strips: CutStrip[] } | null = null;
   constructor(level: number) {
+    super();
     this.plans = cutPlans(level);
     this.strips = this.plans.map((p) => Array.from({ length: p.slots }, () => null));
   }
@@ -324,14 +317,19 @@ export class CutRound {
   set strip(s: CutStrip) {
     this.strips[this.active] = s;
   }
-  get busy() {
-    return this.run !== null;
+  protected snapshot(): Snapshot {
+    return { active: this.active, strips: this.strips.map((s) => [...s]) };
   }
-  private get locked() {
-    return this.busy || this.finished || this.destroyed;
+  /** Undo shows the movie the edit was made in. */
+  protected restore(last: Snapshot) {
+    last.strips.forEach((s, i) => (this.strips[i] = s));
+    this.active = last.active;
   }
-  private save() {
-    this.history.push({ active: this.active, strips: this.strips.map((s) => [...s]) });
+  protected canPremiere() {
+    return this.strips.every(isFull);
+  }
+  protected canWatch() {
+    return this.strip.some(Boolean);
   }
   /** Switch the movie on screen (level 8's tabs): no edit, no history. */
   select(movie: number) {
@@ -359,7 +357,6 @@ export class CutRound {
       occupant = this.strip[slot];
     this.strip[slot] = card;
     if (from >= 0) this.strip[from] = occupant;
-    this.qualified = false;
     return true;
   }
   /** Send the card in a slot back to the tray. */
@@ -367,16 +364,6 @@ export class CutRound {
     if (this.locked || slot < 0 || slot >= this.strip.length || this.strip[slot] === null) return false;
     this.save();
     this.strip[slot] = null;
-    this.qualified = false;
-    return true;
-  }
-  /** Undo the last edit, showing the movie it was made in. */
-  undo() {
-    if (this.locked || !this.history.length) return false;
-    const last = this.history.pop()!;
-    last.strips.forEach((s, i) => (this.strips[i] = s));
-    this.active = last.active;
-    this.qualified = false;
     return true;
   }
   /**
@@ -394,53 +381,28 @@ export class CutRound {
     const from = this.slotOf(r.card);
     if (from >= 0) this.strip[from] = null;
     this.strip[r.slot] = r.card;
-    this.qualified = false;
     this.hints++;
     return r;
-  }
-  /** Watch is free for any nonempty strip; Premiere is offered only when every slot of every movie is full. */
-  begin(kind: 'watch' | 'premiere' | 'audition') {
-    if (this.locked) return false;
-    if (kind === 'premiere' && !this.strips.every(isFull)) return false;
-    if (kind === 'watch' && !this.strip.some(Boolean)) return false;
-    this.run = { kind, strips: this.strips.map((s) => [...s]) };
-    return true;
   }
   /**
    * Judge a finished run. A Premiere judges each movie in order and stops at the first its audience would not accept:
    * `movie` is that one, and `request` the first thing its audience still asks.
    */
   complete() {
-    const run = this.run;
-    if (!run || this.destroyed) return null;
-    this.run = null;
+    const run = this.endRun();
+    if (!run) return null;
     if (run.kind !== 'premiere') return { kind: run.kind, ok: false, request: undefined, movie: this.active };
-    const failing = this.plans.findIndex((p, i) => !cutAccepted(p, run.strips[i]));
+    const strips = run.snapshot.strips;
+    const failing = this.plans.findIndex((p, i) => !cutAccepted(p, strips[i]));
     const ok = failing < 0;
-    this.qualified = ok;
-    const movie = ok ? this.active : failing;
-    const request = ok ? undefined : unmetRequirement(this.plans[failing], run.strips[failing]);
-    if (!ok) {
-      this.active = failing;
-      this.failures++;
-      if (this.failures >= 2) this.misses++;
-      if (this.failures === 2) {
-        this.hints++;
-        this.automaticHint = true;
-      }
-    }
-    return { kind: run.kind, ok, request, movie };
-  }
-  stop() {
-    this.run = null;
-  }
-  bow() {
-    if (this.busy || !this.qualified || this.finished || this.destroyed) return null;
-    this.finished = true;
-    return { misses: this.misses, hints: this.hints };
-  }
-  destroy() {
-    this.destroyed = true;
-    this.stop();
+    this.judged(ok);
+    if (ok) return { kind: run.kind, ok, request: undefined, movie: this.active };
+    this.active = failing;
+    return {
+      kind: run.kind,
+      ok,
+      request: unmetRequirement(this.plans[failing], strips[failing]),
+      movie: failing,
+    };
   }
 }
