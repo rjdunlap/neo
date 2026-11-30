@@ -361,3 +361,78 @@ export function otherMatButton(size: number): Container {
   c.addChild(g);
   return c;
 }
+
+// ---- Level 6: the fence, the path, the dune flag and the spot pads -----------------------------------------------------
+
+/** A sand fence standing on the sand at `x` from `y` (the sand's top): three slatted posts and two wires, `h` tall. */
+export function drawSandFence(g: Graphics, x: number, y: number, h: number) {
+  for (const dx of [-12, 0, 12])
+    g.roundRect(x + dx - 4, y - h, 8, h + 6, 3)
+      .fill(wood.light)
+      .stroke(stroke(wood.line, 3));
+  g.moveTo(x - 18, y - h * 0.7)
+    .lineTo(x + 18, y - h * 0.7)
+    .moveTo(x - 18, y - h * 0.3)
+    .lineTo(x + 18, y - h * 0.3)
+    .stroke(stroke(wood.line, 3));
+}
+
+/** The path's stepping stones on the sand from `x0` to `x1` at `y`: grey stones, sandy once sand has buried them. */
+export function drawPathStones(g: Graphics, x0: number, x1: number, y: number, buried: boolean) {
+  const n = Math.max(2, Math.round((x1 - x0) / 34));
+  for (let k = 0; k < n; k++) {
+    const x = x0 + ((k + 0.5) * (x1 - x0)) / n;
+    g.ellipse(x, y + 2, 14, 7)
+      .fill(buried ? SAND : swatch.white.light)
+      .stroke(stroke(buried ? SAND_LINE : swatch.white.line, 3));
+  }
+}
+
+/** The dune flag at `x` standing on `y`, and its dashed line at `lineY` across `x0…x1`: green once the dune reaches it. */
+export function drawDuneFlag(
+  g: Graphics,
+  x: number,
+  y: number,
+  lineY: number,
+  x0: number,
+  x1: number,
+  met: boolean,
+) {
+  const color = met ? swatch.green : swatch.red;
+  for (let px = x0; px < x1; px += 18) g.moveTo(px, lineY).lineTo(Math.min(x1, px + 10), lineY);
+  g.stroke(stroke(color.line, 4));
+  const top = Math.min(y, lineY) - 58;
+  g.moveTo(x, y).lineTo(x, top).stroke(stroke(wood.line, 4));
+  g.poly([x, top, x + 34, top + 12, x, top + 24])
+    .fill(color.fill)
+    .stroke(stroke(color.line, 3));
+}
+
+/**
+ * A level-6 spot pad: a board with the piece it places (a grass mat or a sand fence) and an arrow up to its spot. 180 × 100 like
+ * a paddle. `set(true)` shows the piece placed: a yellow board with a tick.
+ */
+export function spotPad(kind: 'mat' | 'fence'): { node: Container; set: (on: boolean) => void } {
+  const c = new Container();
+  const board = new Graphics();
+  const icon = new Graphics();
+  if (kind === 'mat') drawGrassMat(icon, -40, 40, 22);
+  else drawSandFence(icon, 0, 30, 46);
+  icon.poly([-58, -26, -74, -8, -42, -8]).fill(swatch.green.fill).stroke(stroke(swatch.green.line, 3));
+  const tick = new Graphics()
+    .moveTo(48, 0)
+    .lineTo(58, 12)
+    .lineTo(76, -14)
+    .stroke(stroke(swatch.green.line, 8));
+  const set = (on: boolean) => {
+    board
+      .clear()
+      .roundRect(-90, -50, 180, 100, 22)
+      .fill(on ? swatch.yellow.light : wood.light)
+      .stroke(stroke(on ? swatch.yellow.line : wood.line, on ? 7 : 5));
+    tick.visible = on;
+  };
+  set(false);
+  c.addChild(board, icon, tick);
+  return { node: c, set };
+}

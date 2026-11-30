@@ -33,6 +33,23 @@ export interface Plan {
    * breeze from the left meets it: the top mat over the top and the column below it on the breeze side, the lee mat behind.
    */
   mats?: readonly { top: Mat; lee: Mat }[];
+  /** Level 6 (also `breeze`): four piece spots, a path to keep clear and a flag to build a dune at. */
+  dune?: DuneSetup;
+}
+
+/** A level 6 piece: a grass mat over two columns, or a sand fence at one column (as a breeze from the left meets it). */
+export type Piece = { kind: 'mat'; cols: Mat } | { kind: 'fence'; col: number };
+
+export interface DuneSetup {
+  /** The four spots A–D, one in each quarter of the tray, upwind first. */
+  spots: readonly Piece[];
+  /** The path's columns against the downwind wall. Kept: none is higher after the test. */
+  path: readonly number[];
+  /** The dune flag's column, and the grains it must gain. */
+  flag: number;
+  gain: number;
+  /** Puffs per test, played back to back. */
+  puffs: number;
 }
 
 /** A grass mat's columns, `[from, to]` inclusive. */
@@ -113,6 +130,34 @@ export const PLANS: readonly Plan[] = [
       { top: [5, 6], lee: [9, 10] },
     ],
   },
+  {
+    level: 6,
+    name: 'Keep a path, build a dune',
+    // four quarters, so a tray tap lights the spot pad of its quarter
+    bays: [
+      [0, 2],
+      [3, 5],
+      [6, 8],
+      [9, 11],
+    ],
+    // never poured at level 6 (no paddles); kept so every plan answers a pour
+    pours: Array.from({ length: 4 }, (_, b) => [3 * b + 1, 3 * b + 2, 3 * b + 1]),
+    starts: [HILLS[0]],
+    show: false,
+    breeze: true,
+    dune: {
+      spots: [
+        { kind: 'mat', cols: [1, 2] },
+        { kind: 'mat', cols: [4, 5] },
+        { kind: 'fence', col: 6 },
+        { kind: 'fence', col: 9 },
+      ],
+      path: [10, 11],
+      flag: 6,
+      gain: 2,
+      puffs: 2,
+    },
+  },
 ];
 
 export type Wind = 'left' | 'right';
@@ -130,7 +175,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 2 },
   preschool: { min: 2, max: 3 },
   prek: { min: 3, max: 3 },
-  school: { min: 3, max: 5 },
+  school: { min: 3, max: 6 },
 };
 
 export function planFor(level: number): Plan {
@@ -170,6 +215,8 @@ export interface SandState {
   fair: FairTest | null;
   /** Pours that moved sand this round, kept through Start again (tries keep counting). */
   pours: number;
+  /** Level 6's design round; null at every other level. */
+  dune: DuneRound | null;
 }
 
 /** `lap` (the band) applies at level 1 only, the one level lap plays; toddler's level 1 is unchanged. */
@@ -215,6 +262,7 @@ export function startState(level: number, rng: Rng, lap = false): SandState {
     lap: lap && plan.level === 1,
     pours: 0,
     fair,
+    dune: plan.dune ? { placed: [], tests: new Map(), last: null, lastFailed: null, pathShown: false } : null,
   };
 }
 
@@ -227,6 +275,8 @@ export function restart(s: SandState) {
   s.pail = 0;
   s.puff = null;
   if (s.fair) Object.assign(s.fair, { laid: null, plain: null, matRun: null, ran: null });
+  // level 6: the pieces lift off; the plans already tested (and counted) stay known
+  if (s.dune) Object.assign(s.dune, { placed: [], last: null });
 }
 
 export type SandEvent =
@@ -366,13 +416,24 @@ function liftLeft(h: readonly number[], grass: readonly number[]): number[] {
  * The left-hand rule on `h` in place: which columns lift, the hops and the settle, as a breeze from the left meets them.
  * Level 5's grass mat (`grass`, its columns) only removes columns from the lifted set; landing and settling are unchanged.
  */
-function puffLeft(s: SandState, events: SandEvent[], grass: readonly number[] = []): number[] {
+function puffLeft(
+  s: SandState,
+  events: SandEvent[],
+  grass: readonly number[] = [],
+  fences: readonly number[] = [],
+): number[] {
   const h = s.h;
   const lifted = liftLeft(h, grass);
   for (const i of lifted) h[i]--;
   for (const i of [...lifted].reverse()) {
     let j = i + 1;
     while (j < COLS - 1 && !(h[j] < h[j - 1])) j++;
+    // level 6: the first fence strictly between the source and the landing catches the hop
+    for (const f of [...fences].sort((a, b) => a - b))
+      if (f > i && f < j) {
+        j = f;
+        break;
+      }
     h[j]++;
     events.push({ kind: 'hop', from: i, to: j });
   }
@@ -398,17 +459,22 @@ export function liftedColumns(h: readonly number[], wind: Wind, grass: readonly 
 }
 
 /**
- * Blow once, with an optional grass mat's columns. A breeze from the right is the left-hand rule on the reversed tray with the
- * mat mirrored, reversed back, events mirrored.
+ * Blow once, with an optional grass mat's columns and sand fences' columns. A breeze from the right is the left-hand rule on the
+ * reversed tray with the mat and fences mirrored, reversed back, events mirrored.
  */
-export function blow(s: SandState, wind: Wind, grass: readonly number[] = []): BreezeResult {
+export function blow(
+  s: SandState,
+  wind: Wind,
+  grass: readonly number[] = [],
+  fences: readonly number[] = [],
+): BreezeResult {
   const before = [...s.h];
   const events: SandEvent[] = [];
   let lifted: number[];
-  if (wind === 'left') lifted = puffLeft(s, events, grass);
+  if (wind === 'left') lifted = puffLeft(s, events, grass, fences);
   else {
     s.h.reverse();
-    lifted = puffLeft(s, events, grass.map(mirrorCol)).map(mirrorCol);
+    lifted = puffLeft(s, events, grass.map(mirrorCol), fences.map(mirrorCol)).map(mirrorCol);
     s.h.reverse();
     for (let k = 0; k < events.length; k++) events[k] = mirrorEvent(events[k]);
   }
@@ -635,6 +701,205 @@ export function fairHint(s: SandState): FairHint {
   return 'glow';
 }
 
+// ---- Level 6: keep a path, build a dune ---------------------------------------------------------------------------------
+
+/** Level 6's round: the placed spots (at most two, ascending), every plan tested so far by key, and the latest test. */
+export interface DuneRound {
+  placed: number[];
+  /** Each plan tested this round, by `planKey`: a second test of one is a free replay. */
+  tests: Map<string, DuneResult>;
+  last: DuneResult | null;
+  /** The latest two-piece plan that failed, for the glow and the swap hint. */
+  lastFailed: number[] | null;
+  /** The dotted-path hint has been counted (once a round). */
+  pathShown: boolean;
+}
+
+export type DuneOutcome = 'met' | 'path' | 'dune' | 'both';
+
+export interface DuneResult {
+  /** The spots tested, ascending. */
+  plan: number[];
+  before: number[];
+  after: number[];
+  /** Both puffs' hops, slides and any spill, in order. */
+  events: SandEvent[];
+  /** Each puff on its own, for playback: `events` is their events joined in order. */
+  puffs: BreezeResult[];
+  /** Index in `events` of the first hop or slide that landed on a path column; -1 when none did. */
+  broke: number;
+  pathKept: boolean;
+  /** Grains the flag's column gained. */
+  gained: number;
+  outcome: DuneOutcome;
+}
+
+/** The spots' letters, for keys and names. */
+export const SPOT_NAMES = ['A', 'B', 'C', 'D'] as const;
+export const planKey = (plan: readonly number[]) =>
+  [...plan]
+    .sort((a, b) => a - b)
+    .map((k) => SPOT_NAMES[k])
+    .join('+') || 'none';
+
+/** The two plans that keep the path and build the dune, in the glow's tie order (C + D first). */
+export const DUNE_SUCCESSES: readonly (readonly [number, number])[] = [
+  [2, 3],
+  [1, 3],
+];
+
+/** Which quarter of the tray (left to right) holds spot `k`: a breeze from the right mirrors the spots. */
+export const spotQuarter = (wind: Wind, k: number) => (wind === 'left' ? k : 3 - k);
+
+/** A piece's columns on this tray (mirrored already for a breeze from the right). */
+export function pieceCols(p: Piece, wind: Wind): number[] {
+  const cols = p.kind === 'mat' ? matCols(p.cols) : [p.col];
+  return wind === 'left' ? cols : cols.map(mirrorCol).sort((a, b) => a - b);
+}
+
+/** The path's columns and the flag's column on this tray. */
+export function duneMarks(d: DuneSetup, wind: Wind): { path: number[]; flag: number } {
+  return wind === 'left'
+    ? { path: [...d.path], flag: d.flag }
+    : { path: d.path.map(mirrorCol).sort((a, b) => a - b), flag: mirrorCol(d.flag) };
+}
+
+/**
+ * Run a plan's test from the authored hill: the puffs back to back with the pieces in place. The tray is left as the test left it.
+ * Pure of the round's accounting (`duneCheck` does that).
+ */
+export function runDune(s: SandState, plan: readonly number[]): DuneResult {
+  const d = s.plan.dune!;
+  const wind = s.wind ?? 'left';
+  const grass: number[] = [];
+  const fences: number[] = [];
+  for (const k of plan) {
+    const p = d.spots[k];
+    // the pieces are given in the tray's own columns; blow mirrors them back for a breeze from the right
+    if (p.kind === 'mat') grass.push(...pieceCols(p, wind));
+    else fences.push(...pieceCols(p, wind));
+  }
+  s.h = [...s.start];
+  const before = [...s.h];
+  const puffs = Array.from({ length: d.puffs }, () => blow(s, wind, grass, fences));
+  const events = puffs.flatMap((p) => p.events);
+  const after = [...s.h];
+  const { path, flag } = duneMarks(d, wind);
+  const broke = events.findIndex((e) => (e.kind === 'hop' || e.kind === 'slide') && path.includes(e.to));
+  const pathKept = path.every((c) => after[c] <= before[c]);
+  const gained = after[flag] - before[flag];
+  const duneMet = gained >= d.gain;
+  const outcome: DuneOutcome = pathKept ? (duneMet ? 'met' : 'dune') : duneMet ? 'path' : 'both';
+  return {
+    plan: [...plan].sort((a, b) => a - b),
+    before,
+    after,
+    events,
+    puffs,
+    broke,
+    pathKept,
+    gained,
+    outcome,
+  };
+}
+
+export type SpotResult = 'placed' | 'removed' | 'full';
+
+/** A spot pad tap: place its piece, or take it off again. A third piece is refused (`full`), never a miss. */
+export function toggleSpot(s: SandState, spot: number): SpotResult {
+  const r = s.dune!;
+  const at = r.placed.indexOf(spot);
+  if (at >= 0) {
+    r.placed.splice(at, 1);
+    return 'removed';
+  }
+  if (r.placed.length >= 2) return 'full';
+  r.placed.push(spot);
+  r.placed.sort((a, b) => a - b);
+  return 'placed';
+}
+
+/**
+ * The success nearest a two-piece plan: the first success (C + D, then B + D) that keeps one of its pieces. Every failing pair
+ * has one. `out` is the piece to take off and `in` the one to place; null for a success, a smaller plan or no repair.
+ */
+export function nearestSuccess(
+  plan: readonly number[],
+): { success: readonly number[]; out: number; in: number } | null {
+  if (plan.length !== 2) return null;
+  const key = planKey(plan);
+  if (DUNE_SUCCESSES.some((p) => planKey(p) === key)) return null;
+  for (const success of DUNE_SUCCESSES) {
+    const kept = plan.filter((k) => success.includes(k));
+    if (kept.length !== 1) continue;
+    return {
+      success,
+      out: plan.find((k) => !success.includes(k))!,
+      in: success.find((k) => !plan.includes(k))!,
+    };
+  }
+  return null;
+}
+
+export interface DuneCheck {
+  result: DuneResult;
+  /** This test counted one miss: the first failed test of a distinct two-piece plan. */
+  miss: boolean;
+  /** A plan already tested: a free replay. */
+  replay: boolean;
+  /** The second miss lights the nearest success's swap (one hint, once per round). */
+  glow: boolean;
+}
+
+/**
+ * Test breeze. A test with two pieces is the Check: its first failure is one miss. A test with fewer pieces is a free experiment,
+ * and a plan already tested is a free replay.
+ */
+export function duneCheck(s: SandState): DuneCheck {
+  const r = s.dune!;
+  const key = planKey(r.placed);
+  const replay = r.tests.has(key);
+  const result = runDune(s, r.placed);
+  r.last = result;
+  if (result.plan.length === 2 && result.outcome !== 'met') r.lastFailed = result.plan;
+  let miss = false;
+  let glow = false;
+  if (!replay) {
+    r.tests.set(key, result);
+    if (r.placed.length === 2 && result.outcome !== 'met') {
+      miss = true;
+      s.quiz.misses++;
+      if (s.quiz.misses >= 2 && !s.quiz.glowCounted) {
+        s.quiz.glowCounted = true;
+        s.quiz.hints++;
+        glow = true;
+      }
+    }
+  }
+  return { result, miss, replay, glow };
+}
+
+export type DuneHint = 'test' | 'path' | 'swap';
+
+/**
+ * Show a hint at level 6. Before any failed test: the ghost finger taps Test breeze (free). After one: the replay with the dotted
+ * path of the grain that broke a goal (one hint, once); then the swap toward the nearest success (the glow's help, counted once).
+ */
+export function duneHint(s: SandState): DuneHint {
+  const r = s.dune!;
+  if (!r.last || r.last.outcome === 'met') return 'test';
+  if (!r.pathShown) {
+    r.pathShown = true;
+    s.quiz.hints++;
+    return 'path';
+  }
+  if (!s.quiz.glowCounted) {
+    s.quiz.glowCounted = true;
+    s.quiz.hints++;
+  }
+  return 'swap';
+}
+
 // ---- Show -------------------------------------------------------------------------------------------------------------
 
 /** What the pet says at Show: the first of these that holds. Every landscape gets a kind line. */
@@ -675,7 +940,13 @@ export function apply(s: SandState, a: SandAction): SandResult {
 }
 
 export type BotStep =
-  SandAction | { flag: true } | { breeze: true } | { answer: number } | { mat: 0 | 1 } | { fair: FairPad };
+  | SandAction
+  | { flag: true }
+  | { breeze: true }
+  | { answer: number }
+  | { mat: 0 | 1 }
+  | { fair: FairPad }
+  | { spot: number };
 
 /**
  * The ghost finger's short round, step by step from `taken` actions so far. Level 1: four pours, one scoop. Level 2: three on the
@@ -684,6 +955,15 @@ export type BotStep =
  */
 export function botStep(s: SandState, taken: number): BotStep {
   const lvl = s.plan.level;
+  if (s.dune) {
+    // level 6: spot C, spot D, Test breeze (taking off anything else first)
+    const r = s.dune;
+    const extra = r.placed.find((k) => k !== 2 && k !== 3);
+    if (extra !== undefined) return { spot: extra };
+    if (!r.placed.includes(2)) return { spot: 2 };
+    if (!r.placed.includes(3)) return { spot: 3 };
+    return { breeze: true };
+  }
   if (s.fair) {
     // level 5: Breeze, the top mat, Breeze, the accepted pad
     const f = s.fair;
@@ -794,5 +1074,7 @@ export function describeSand(level: number): string {
         ? 'Shape a landscape and show it'
         : level === 4
           ? 'Watch the breeze and find where the sand landed'
-          : 'Blow the hill bare, then with a grass mat, and compare';
+          : level === 5
+            ? 'Blow the hill bare, then with a grass mat, and compare'
+            : 'Place two pieces to keep the path clear and build a dune';
 }
