@@ -17,6 +17,7 @@ export const VOICE = {
   'trails.alone': [
     'One more {letter}, all by yourself! Start at the firefly and go the way the arrow points.',
   ],
-  'trails.shape': ['Follow the firefly to make a picture! Start at the glowing dot.'],
+  // Slotted, so device speech says it (no rendered clip): her name, then the first step.
+  'trails.shape': ['{name}, follow the firefly to make a picture! Start at the glowing dot.'],
   'trails.became': ['It is a {word}!'],
 } satisfies Record<string, string[]>;

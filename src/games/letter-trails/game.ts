@@ -316,7 +316,7 @@ class LetterTrails implements Game {
     this.stroke = 0;
     this.busy = false;
     this.prepareStroke();
-    void this.ctx.instruct(this.startLine, { letter: this.capital });
+    void this.ctx.instruct(this.startLine, { letter: this.capital, name: this.ctx.childName });
   }
 
   /** Level 19: the shape she traced turns into its picture (a tree, a log, a ball or a sun), named aloud. */
@@ -582,7 +582,7 @@ class LetterTrails implements Game {
   }
   async start() {
     if (this.several) await this.ctx.say('trails.word', { word: this.spoken });
-    void this.ctx.instruct(this.startLine, { letter: this.capital });
+    void this.ctx.instruct(this.startLine, { letter: this.capital, name: this.ctx.childName });
   }
   update(dt: number) {
     this.clock += dt;
