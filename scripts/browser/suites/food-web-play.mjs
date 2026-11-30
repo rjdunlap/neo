@@ -86,6 +86,59 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
     };
     if (process.env.FOOD_WEB_LEVELS === '4') return anotherFood();
 
+    /** Level 6, Meadow Plans: one Try of each week, one failed Show our plan, one hint, then every food patch placed. */
+    const meadowPlans = async () => {
+      const id = 'food-web-workshop';
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch(id, 6);
+      await idle();
+      const stickers = await page.evaluate(() => kit.store.data.stickers.length);
+      const state = () =>
+        page.evaluate(() => [neo.scene.game.s.misses, neo.scene.game.s.hints, neo.scene.finished]);
+      await tap('neo.scene.game.tryDry');
+      await page.waitForTimeout(1200);
+      await tap('neo.scene.game.tryMowing');
+      await page.waitForTimeout(1200);
+      await screenshot('food-web-workshop-6-portrait');
+      assert.deepEqual(await state(), [0, 0, false], 'Try is free');
+      await tap('neo.scene.game.showButton');
+      await idle();
+      assert.deepEqual(await state(), [1, 0, false], 'a start that passes one week is one miss');
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await page.waitForTimeout(700);
+      assert.deepEqual(await state(), [1, 1, false]);
+      const food = ['clover-lawn', 'dandelion-bank', 'long-grass', 'log-pile'];
+      for (let i = 0; i < 4; i++) {
+        const move = await page.evaluate((food) => {
+          const g = neo.scene.game;
+          const card = food.find((f) => !g.s.spaces.includes(f));
+          const space = g.s.spaces.findIndex((f) => !food.includes(f));
+          return card ? [card, space] : null;
+        }, food);
+        if (!move) break;
+        await page.evaluate(async ([card, space]) => {
+          const g = neo.scene.game;
+          const node = g.cards.find((c) => c.id === card).node;
+          const p = g.L.spaces[space];
+          await kit.dragTo(node, g.slots.toGlobal(p), 12);
+          await kit.sleep(650);
+        }, move);
+      }
+      assert.deepEqual(
+        await page.evaluate((food) => food.every((f) => neo.scene.game.s.spaces.includes(f)), food),
+        true,
+        'every food patch is on the meadow',
+      );
+      await tap('neo.scene.game.showButton');
+      await finished(id);
+      assert.deepEqual(await result(), [1, 1]);
+      assert.equal(await page.evaluate(() => kit.store.data.stickers.length), stickers + 1);
+      log(
+        'Food Web Workshop 6: Try both weeks, one failed plan, one hint, every food patch, one sticker passed',
+      );
+    };
+    if (process.env.FOOD_WEB_LEVELS === '6') return meadowPlans();
+
     await launch('food-web-workshop', 1);
     await idle();
     const [r1, r2] = await records();

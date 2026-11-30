@@ -5,7 +5,7 @@ import { rangeFor } from '../../progress/difficulty';
 import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { webIcon } from './art';
-import { LEVELS, caseRecords, makeRound, planFor, type Organism } from './logic';
+import { LEVELS, MEADOW_LEVEL, MEADOW_NAME, caseRecords, makeRound, planFor, type Organism } from './logic';
 import { lazyCreate } from '../lazy';
 
 function sticker(seed: number): Container {
@@ -27,7 +27,7 @@ export const foodWebWorkshop: GameModule = {
   skills: ['science', 'models', 'reasoning'],
   bands: ['school'],
   levels: (band) => rangeFor(LEVELS, band),
-  describeLevel: (level) => planFor(level).name,
+  describeLevel: (level) => (level === MEADOW_LEVEL ? MEADOW_NAME : planFor(level).name),
   music: STYLES.paint,
   coplayHint:
     'One of you taps a card and tells what you saw; the other makes the arrow. Swap for the next card.',

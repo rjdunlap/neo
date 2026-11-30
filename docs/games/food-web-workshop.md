@@ -8,7 +8,7 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1–4 |
+| school | 1, 2, 3, 4, 6 |
 
 | Level | Plays like |
 | --- | --- |
@@ -16,6 +16,7 @@
 | 2 | Turn the arrow: one arrow arrives pointing the wrong way |
 | 3 | One food, two eaters: the arrows branch |
 | 4 | Another food: one eater with two foods, four on the board |
+| 6 | Plan four meadow patches so the bird keeps a food path in a dry week and a mowing week |
 
 <!-- end generated -->
 
@@ -34,3 +35,5 @@
 **What the guide repeats.** Pressing Show our web with no arrows repeats the level's ask through the guide (same words), so the caption shows it again.
 
 **Board layout.** Levels 1–3 retain their triangle. Level 4 places the stations on a diamond and brings the three cards closer together. Upright, the cards sit below the top controls and the bottom station sits above the short-phone caption. Seeded placement keeps the vertical diagonal free of required arrows so the top station's badge cannot cover an arrowhead. This also prevents the completed web's arrows from crossing.
+
+**Level 6, Meadow Plans.** Four always-full patch spaces (one seeded dry patch) and a two-card tray on its own shelf under the grid; dragging any card onto a space swaps the two, so Try, Show our plan and the hint are always defined. Try both weeks is free; only a failed Show our plan counts a miss. All 14 of 60 plans that keep the bird fed in both weeks are accepted (the bunny never decides a week); seeded starts pass exactly one week. The hint swaps at most two cards, and its swaps go on the undo stack as in levels 1–4. One extra slotted voice line, `web.plan.ready`. The how-to has two level-6 steps (drag or swap, try both weeks) and a level-ranged finish and note. Level 5 stays reserved; school order is `[1, 2, 3, 4, 6]`. See the [definition](../definitions/meadow-plans.md).

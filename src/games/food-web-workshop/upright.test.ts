@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { computeView, NO_INSETS } from '../../engine/view';
 import type { Band } from '../../progress/bands';
-import { rangeFor } from '../../progress/difficulty';
+import { levelsInOrder, rangeFor } from '../../progress/difficulty';
 import { uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
+import { BUTTON, planDropTarget, planLayout, PLAN_UNDO_R, SPACE, TRAY } from './plans';
 import {
   BADGE,
   CARD,
@@ -12,6 +13,8 @@ import {
   layout,
   LEVELS,
   makeRound,
+  MEADOW_LEVEL,
+  WEB_LEVELS,
   SHOW,
   STATION_DOWN,
   STATION_R,
@@ -43,10 +46,11 @@ const box = (what: string, p: Pt, w: number, h: number): Target => ({
   h: h - 1e-7,
 });
 
-const cases = (Object.keys(LEVELS) as Band[]).flatMap((band) => {
-  const { min, max } = rangeFor(LEVELS, band);
-  return Array.from({ length: max - min + 1 }, (_, i) => [band, min + i] as const);
-});
+const cases = (Object.keys(LEVELS) as Band[]).flatMap((band) =>
+  levelsInOrder(rangeFor(LEVELS, band))
+    .filter((level) => WEB_LEVELS.includes(level))
+    .map((level) => [band, level] as const),
+);
 
 describe.each(Object.entries(views))('Food Web Workshop on %s', (_, v) => {
   it('covers levels 1 to 4', () => {
@@ -114,4 +118,37 @@ describe('Food Web Workshop sideways', () => {
     expect(L.show).toEqual({ x: 884, y: 668 });
     expect(L.undo).toEqual({ x: 944, y: 80 });
   });
+});
+
+describe('Meadow Plans (level 6)', () => {
+  it('is the only other level the school window lists', () => {
+    expect(levelsInOrder(rangeFor(LEVELS, 'school'))).toEqual([...WEB_LEVELS, MEADOW_LEVEL]);
+  });
+
+  it.each(Object.entries(views))(
+    '%s: every space, tray card and button is big enough, apart, in view and clear of Home, Undo and the guide',
+    (_, v) => {
+      const L = planLayout(v);
+      const targets = [
+        ...L.spaces.map((p) => box('space', p, SPACE.w, SPACE.h)),
+        ...L.tray.map((p) => box('tray card', p, TRAY.w, TRAY.h)),
+        box('Try dry week', L.tryDry, BUTTON.w, BUTTON.h),
+        box('Try mowing week', L.tryMowing, BUTTON.w, BUTTON.h),
+        box('Show our plan', L.show, BUTTON.w, BUTTON.h),
+        box('Undo', L.undo, PLAN_UNDO_R * 2, PLAN_UNDO_R * 2),
+      ];
+      expect(uprightProblems(v, targets)).toEqual([]);
+      // The bird and bunny stand in view and clear of every target.
+      for (const p of L.visitors) {
+        expect(uprightProblems(v, [...targets, box('visitor', p, 124, 124)].slice(-1))).toEqual([]);
+        for (const t of targets)
+          expect(Math.abs(t.x - p.x) >= t.w / 2 + 62 || Math.abs(t.y - p.y) >= t.h / 2 + 62).toBe(true);
+      }
+      // A card let go on any slot's centre lands there.
+      L.spaces.forEach((p, i) => expect(planDropTarget(L, p.x, p.y)).toEqual({ space: i }));
+      L.tray.forEach((p, i) => expect(planDropTarget(L, p.x, p.y)).toEqual({ tray: i }));
+      if (v === UPRIGHT_VIEWS.phone)
+        expect(Math.min(...targets.map((t) => Math.min(t.w, t.h))) * v.scale).toBeGreaterThanOrEqual(44);
+    },
+  );
 });

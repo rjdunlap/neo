@@ -10,6 +10,7 @@ import type { View } from '../../engine/view';
 import { finish as finishArt, RoundButton, spring, squash } from '../../ui/buttons';
 import { againIcon } from '../../ui/icons';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
+import { MeadowPlans } from './meadow';
 import { arrowShape, badgeArt, cardArt, iconArt, stationArt, webPicture } from './art';
 import {
   applyHint,
@@ -24,6 +25,7 @@ import {
   faults,
   layout,
   makeRound,
+  MEADOW_LEVEL,
   newState,
   restartState,
   SHOW,
@@ -475,4 +477,5 @@ class FoodWebWorkshop implements Game {
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => new FoodWebWorkshop(ctx);
+export const create: GameModule['create'] = (ctx) =>
+  ctx.level === MEADOW_LEVEL ? new MeadowPlans(ctx) : new FoodWebWorkshop(ctx);
