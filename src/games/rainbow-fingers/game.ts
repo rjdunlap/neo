@@ -79,7 +79,12 @@ import {
   WHEEL_HUB,
   wheelLayout,
   wheelNeighbors,
-  type Petal,
+  copyLayout,
+  COPY_MODELS,
+  isThing,
+  type CopyModelId,
+  type CopyPart,
+  type Shape,
   glowCounts,
   IDLE_GLOW_AFTER,
 } from './logic';
@@ -117,7 +122,7 @@ class Picture {
   done = false;
 
   constructor(
-    readonly thing: Thing | Petal,
+    readonly thing: Shape,
     readonly x: number,
     readonly y: number,
     readonly scale: number,
@@ -146,9 +151,15 @@ class Picture {
     const outline = new Sprite(rt);
     outline.position.set(x0, y0);
     this.node.addChild(outline);
-    if (thing.id !== 'petal') this.node.addChild(decor(thing));
+    if (isThing(thing)) this.node.addChild(decor(thing));
     this.node.position.set(x, y);
     this.node.scale.set(scale);
+    if (thing.id === 'part') {
+      // A copy page's part swells in place when it is asked for, not away from the middle of the whole picture.
+      const [cx, cy] = partCentre(thing);
+      this.node.pivot.set(cx, cy);
+      this.node.position.set(x + cx * scale, y + cy * scale);
+    }
   }
 
   /** Paper coordinates to picture coordinates. */
@@ -171,6 +182,32 @@ class Picture {
     g.scale.set(this.scale);
     return g;
   }
+}
+
+/** The middle of a copy-page part's circles, which it swells around. */
+function partCentre(part: CopyPart): [number, number] {
+  const n = part.circles.length;
+  return [part.circles.reduce((a, [x]) => a + x, 0) / n, part.circles.reduce((a, [, y]) => a + y, 0) / n];
+}
+
+/** The outline-only pieces of a Copy the picture model (walls, mast, waves, stem), drawn on the model and on her copy alike. */
+function modelDecor(model: CopyModelId): Graphics {
+  const g = new Graphics();
+  const line = { width: 8, color: LINE, cap: 'round' as const, join: 'round' as const };
+  if (model === 'house') g.roundRect(-150, 25, 300, 196, 8).stroke(line);
+  else if (model === 'boat') {
+    g.moveTo(0, -215)
+      .lineTo(0, 40)
+      .stroke({ ...line, color: wood.line, width: 10 });
+    g.moveTo(-210, 196);
+    for (let x = -210; x < 210; x += 60)
+      g.quadraticCurveTo(x + 15, 180, x + 30, 196).quadraticCurveTo(x + 45, 212, x + 60, 196);
+    g.stroke({ ...line, color: swatch.blue.line, width: 6 });
+  } else
+    g.moveTo(0, 141)
+      .quadraticCurveTo(-14, 186, 0, 228)
+      .stroke({ ...line, color: swatch.green.line, width: 10 });
+  return g;
 }
 
 /** Stems, rays and veins drawn on top of a picture. */
@@ -639,7 +676,10 @@ class RainbowFingers implements Game {
   /** The journal mixes the bowl has shown this round, filed when the round finishes (only what she poured). */
   private readonly mixesShown = new Set<JournalMix>();
   private readonly plan: PaintPlan;
-  private readonly things: (Thing | Petal)[];
+  private readonly things: Shape[];
+  /** Copy the picture: the small painted model's part fills (by part name), which pulse when she is told to look at it, and their outlines. */
+  private readonly modelFills = new Map<string, Graphics>();
+  private readonly modelParts: Picture[] = [];
   /** The color wheel's painted red, yellow and blue petals, which pulse when she is told to look at an empty petal's neighbours. */
   private readonly wheelFills = new Map<ColorName, Graphics>();
   /** Their outlines, kept so `destroy` frees the outline textures with the pictures'. */
@@ -888,6 +928,10 @@ class RainbowFingers implements Game {
       this.layoutWheel(v);
       return;
     }
+    if (this.plan.mode === 'copy') {
+      this.layoutCopy(v);
+      return;
+    }
     const n = this.things.length;
     const top = MARGIN + 30;
     const bottom = v.h - 130;
@@ -931,6 +975,48 @@ class RainbowFingers implements Game {
     });
   }
 
+  /** Copy the picture: the small painted model, and her blank copy of it (the pictures, one part at a time, in their asked order). */
+  private layoutCopy(v: View) {
+    const at = copyLayout(v.w, v.h);
+    const parts = this.things as CopyPart[];
+    const model = parts[0].model;
+    for (const where of [at.model, at.copy]) {
+      const decor = modelDecor(model);
+      decor.position.set(where.x, where.y);
+      decor.scale.set(where.scale);
+      this.pictureLayer.addChild(decor);
+    }
+    for (const part of COPY_MODELS[model]) {
+      const pic = new Picture(part, at.model.x, at.model.y, at.model.scale, this.ctx.renderer);
+      const fill = pic.fill(part.color);
+      const [cx, cy] = partCentre(part);
+      fill.pivot.set(cx, cy);
+      fill.position.set(at.model.x + cx * at.model.scale, at.model.y + cy * at.model.scale);
+      this.modelFills.set(part.name, fill);
+      this.modelParts.push(pic);
+      this.pictureLayer.addChild(fill, pic.node);
+    }
+    this.pictures = parts.map((part) => {
+      const pic = new Picture(part, at.copy.x, at.copy.y, at.copy.scale, this.ctx.renderer);
+      this.pictureLayer.addChild(pic.node);
+      return pic;
+    });
+  }
+
+  /** The model's part matching the one she is painting swells out and back twice: look here. */
+  private pulseModel() {
+    const thing = this.picture?.thing;
+    const fill = thing?.id === 'part' ? this.modelFills.get(thing.name) : undefined;
+    if (!fill) return;
+    const s = fill.scale.x;
+    const big = { x: s * 1.15, y: s * 1.15 };
+    void this.ctx.tw
+      .to(fill.scale, big, { duration: 0.18 })
+      .then(() => this.ctx.tw.to(fill.scale, { x: s, y: s }, { duration: 0.18 }))
+      .then(() => this.ctx.tw.to(fill.scale, big, { duration: 0.18 }))
+      .then(() => this.ctx.tw.to(fill.scale, { x: s, y: s }, { duration: 0.22 }));
+  }
+
   /** The two painted petals beside the empty one swell out and back twice: look here. */
   private pulseNeighbors() {
     const color = this.picture?.thing.color;
@@ -960,6 +1046,14 @@ class RainbowFingers implements Game {
     if (pic.thing.id === 'petal') {
       // The recipe is shown by the neighbours, never said.
       await this.ctx.instruct(this.current === 0 ? 'paint.wheel' : 'paint.wheel.next');
+      return;
+    }
+    if (pic.thing.id === 'part') {
+      // The color is shown by the model, never said.
+      this.pulseModel();
+      await this.ctx.instruct(this.current === 0 ? 'paint.copy' : 'paint.copy.next', {
+        name: this.ctx.childName,
+      });
       return;
     }
     const { color } = pic.thing;
@@ -1008,6 +1102,10 @@ class RainbowFingers implements Game {
       this.wheelNag();
       return;
     }
+    if (pic.thing.id === 'part') {
+      this.copyNag();
+      return;
+    }
     const { color } = pic.thing;
     const thing = THING_NAMES[pic.thing.id];
     if (!this.brushName && this.plan.memory) {
@@ -1048,6 +1146,22 @@ class RainbowFingers implements Game {
     if (due) this.showHint();
   }
 
+  /**
+   * A dab on the asked-for part of her copy that does not paint it. With no color yet (the rainbow): look at the model. In a wrong
+   * color, a miss: a boing and "look at mine", and two misses glow the right pot. The model's part pulses either way; no color is said.
+   */
+  private copyNag() {
+    this.pulseModel();
+    if (!this.brushName) {
+      void this.ctx.say('paint.copy.look', { name: this.ctx.childName });
+      return;
+    }
+    const due = missOnRequest(this.tally);
+    sfx.boing();
+    void this.ctx.say('paint.copy.wrong', { name: this.ctx.childName });
+    if (due) this.showHint();
+  }
+
   private recipeVars(): Record<string, string> {
     const r = this.picture && RECIPES[this.picture.thing.color];
     return r ? { a: r[0], b: r[1], ...(r[2] ? { c: r[2] } : {}) } : {};
@@ -1083,7 +1197,8 @@ class RainbowFingers implements Game {
       this.drawBowl();
       const [a, b] = wheelNeighbors(as);
       await this.ctx.say('paint.wheel.made', { a, b, color: as });
-    } else if (as !== pic.thing.color) await this.ctx.say(alsoLine(pic.thing, as) as LineId);
+    } else if (!isThing(pic.thing)) await this.ctx.say('paint.copy.same', { color: as });
+    else if (as !== pic.thing.color) await this.ctx.say(alsoLine(pic.thing, as) as LineId);
     else await this.ctx.say('paint.praise', { color: as, thing: THING_NAMES[pic.thing.id] });
     if (this.picture) await this.ask();
     else await this.ctx.say(this.plan.mode === 'wheel' ? 'paint.wheel.done' : 'paint.finished');
@@ -1268,7 +1383,7 @@ class RainbowFingers implements Game {
   destroy() {
     this.pool.forEach((s) => s.destroy());
     this.stamps.destroy({ children: true });
-    for (const pic of [...this.pictures, ...this.wheelPrimaries])
+    for (const pic of [...this.pictures, ...this.wheelPrimaries, ...this.modelParts])
       pic.node.destroy({ children: true, texture: true, textureSource: true });
     this.done = true; // nothing prints into textures about to go
     this.endFold();

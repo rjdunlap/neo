@@ -118,6 +118,9 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         await playPaintMatch();
         continue;
       }
+      // Level 14 (Copy the picture) is played on an upright phone, where the model sits above the copy.
+      const landscape = page.viewportSize();
+      if (level === 14) await page.setViewportSize({ width: 390, height: 844 });
       await launch('rainbow-fingers', level);
       await page.waitForTimeout(500);
       const coloring = await page.evaluate(() => neo.scene.game.pictures.length > 0);
@@ -193,7 +196,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         });
       }
       await page.waitForFunction(() => neo.scene.game.frameButton.visible, null, { timeout: 30000 });
-      await screenshot(`rainbow-fingers-${level}`);
+      await screenshot(`rainbow-fingers-${level}${level === 14 ? '-portrait' : ''}`);
       await page.waitForTimeout(600);
       await tap('neo.scene.game.frameButton');
       await finished('rainbow-fingers');
@@ -202,6 +205,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         return [r.misses, r.hints];
       });
       assert.deepEqual(r, coloring ? [2, 1] : [0, 0], `paint ${level} score`);
+      if (level === 14) await page.setViewportSize(landscape);
       log(
         `Rainbow Fingers ${level}: painting${coloring ? ', wrong colors, hint, every picture' : ''} and sticker passed`,
       );

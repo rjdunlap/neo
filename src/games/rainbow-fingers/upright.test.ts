@@ -12,6 +12,9 @@ import {
   whitePot,
   WHEEL_REACH,
   wheelLayout,
+  copyLayout,
+  COPY_BOX,
+  COPY_POTS,
 } from './logic';
 
 /**
@@ -58,6 +61,22 @@ describe.each(Object.entries(views))('Rainbow Fingers upright on %s', (_, v) => 
     const top = Math.min(...pots.map((p) => p.y)) - POT_RADIUS;
     expect(fold.y + FOLD_RADIUS).toBeLessThan(top);
     expect(fold.y - FOLD_RADIUS).toBeGreaterThan(210);
+  });
+
+  it('level 14 (copy the picture): seven pots, the model and the copy fit clear of Home and the guide', () => {
+    const at = potLayout(COPY_POTS, v.w, v.h);
+    const targets: Target[] = at.pots.map((p, k) => square(`pot ${k}`, p, POT_RADIUS * 2));
+    targets.push(square('hang it up', { x: v.w - 80, y: 80 }, 104));
+    expect(uprightProblems(v, targets)).toEqual([]);
+    const top = Math.min(...at.pots.map((p) => p.y)) - POT_RADIUS;
+    const lay = copyLayout(v.w, v.h);
+    for (const p of [lay.copy, lay.model]) {
+      const r = (COPY_BOX / 2) * p.scale;
+      expect(p.x - r).toBeGreaterThanOrEqual(18);
+      expect(p.x + r).toBeLessThanOrEqual(v.w - 18);
+      expect(p.y - r).toBeGreaterThanOrEqual(18);
+      expect(p.y + r).toBeLessThan(top);
+    }
   });
 
   it('level 13 (two pots): three big pots, one row, fit clear of Home and the guide', () => {

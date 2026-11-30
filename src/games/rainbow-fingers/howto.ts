@@ -62,7 +62,12 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 13,
+      to: 13,
       text: 'Two big paint pots and the rainbow pot. Tap a pot to pick its color and hear its name, then drag, pat or hold a finger on the page to paint. Any pot paints; each has its own mark as well as its color.',
+    },
+    {
+      from: 14,
+      text: 'A small painted picture sits beside a blank copy. Look at which color each part is on the small one, tap that paint pot, then drag a finger across the part of the copy that wiggles. No color word is said: the small picture shows it.',
     },
   ],
   finish: [
@@ -71,9 +76,11 @@ export const HOW_TO: GameHowTo = {
       text: 'A frame appears after five touches of any kind (or one touch and about 25 seconds); tap it to hang the painting up.',
     },
     { from: 3, to: 11, text: 'The round ends when every asked-for part is colored.' },
+    { from: 14, text: 'The round ends when every part of the copy matches the small picture.' },
     { from: 12, to: 12, text: 'Match three paint cards to finish the round.' },
     {
       from: 13,
+      to: 13,
       text: 'A frame appears after five touches of any kind (or one touch and about 25 seconds); tap it to hang the painting up.',
     },
   ],
@@ -89,7 +96,12 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 13,
+      to: 13,
       text: 'Two pots comes between the rainbow page and all six pots: the choice is only which of two, and nothing is wrong. After eight quiet seconds a blank spot sparkles, an invitation only.',
+    },
+    {
+      from: 14,
+      text: 'Copy the picture comes between remembering colors and mixing them: she matches by looking, not by a word. A wrong pot gets a boing and the small picture pulses; after two wrong tries the right pot glows.',
     },
   ],
 };

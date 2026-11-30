@@ -75,7 +75,18 @@ import {
   whitePot,
   glowCounts,
   IDLE_GLOW_AFTER,
+  COPY_BOX,
+  COPY_MODEL_IDS,
+  COPY_MODELS,
+  COPY_POTS,
+  copyLayout,
+  isThing,
+  MODEL_SCALE,
+  PET_BELOW,
+  type CopyPart,
 } from './logic';
+import { levelsInOrder, rangeFor } from '../../progress/difficulty';
+import { UPRIGHT_VIEWS } from '../upright-check';
 import { RAINBOW } from '../../art/palette';
 import type { ColorName } from '../../art/palette';
 import { PAINTING_MAX_MARKS, type PaintingMark } from '../../content/creations';
@@ -97,6 +108,7 @@ describe('Rainbow Fingers', () => {
       true,
       true,
       true,
+      false,
       false,
     ]);
   });
@@ -147,7 +159,7 @@ describe('Rainbow Fingers', () => {
     const colors = new Set<ColorName>();
     for (let seed = 1; seed <= 300; seed++)
       for (const t of pickThings(recall, new Rng(seed))) {
-        expect(t.id !== 'petal' && NAMED_ONLY.has(t.id), t.id).toBe(false);
+        expect(isThing(t) && NAMED_ONLY.has(t.id), t.id).toBe(false);
         colors.add(t.color);
       }
     expect(colors.size).toBe(RAINBOW.length);
@@ -297,8 +309,8 @@ describe('Rainbow Fingers', () => {
   });
 
   it('fills every picture past the painted line at every size it can be drawn', () => {
-    for (const scale of [0.55, 0.8, 1.1, 1.25]) {
-      for (const thing of THINGS) {
+    for (const scale of [0.55, 0.8, 1.1, 1.25, 1.3]) {
+      for (const thing of [...THINGS, ...Object.values(COPY_MODELS).flat()]) {
         const path = fillPath(thing.circles, scale);
         expect(path.length, thing.id).toBeGreaterThanOrEqual(4);
         const cov = new Coverage(thing.circles);
@@ -408,6 +420,7 @@ describe('Rainbow Fingers', () => {
       false,
       false,
       true,
+      false,
     ]);
     expect(NUDGE_AFTER).toBe(8);
     const spots = [
@@ -1182,7 +1195,8 @@ describe('Two pots (level 13)', () => {
     expect(plan).toEqual({ mode: 'pots', count: 0, pots: 2 });
     expect(LEVELS.lap!.order).toEqual([1, 13, 2]);
     expect(LEVELS.toddler!.order).toEqual([1, 13, 2, 3]);
-    for (const band of ['preschool', 'prek', 'school'] as const) expect(LEVELS[band]!.max).toBeLessThan(13);
+    for (const band of ['prek', 'school'] as const) expect(LEVELS[band]!.max).toBeLessThan(13);
+    expect(LEVELS.preschool!.order).not.toContain(13);
     expect(pageKind(13, new Rng(1))).toBe('plain');
   });
 
@@ -1248,5 +1262,147 @@ describe('Two pots (level 13)', () => {
     expect(st.strokes).toBe(5);
     expect(new Set(picked)).toEqual(new Set(pots));
     expect(picked.every((c) => pots.includes(c))).toBe(true);
+  });
+});
+
+describe('Copy the picture (level 14)', () => {
+  const plan = planFor(14);
+  const parts = Object.values(COPY_MODELS).flat();
+
+  it('is a three-part copy page placed between levels 4 and 5 for preschool only, never a fold page', () => {
+    expect(plan).toEqual({ mode: 'copy', count: 3 });
+    expect(pours('copy')).toBe(false);
+    expect(levelsInOrder(rangeFor(LEVELS, 'preschool'))).toEqual([2, 3, 4, 14, 5]);
+    for (const band of ['lap', 'toddler', 'prek', 'school'] as const)
+      expect(levelsInOrder(rangeFor(LEVELS, band)), band).not.toContain(14);
+    expect(pageKind(14, new Rng(1))).toBe('plain');
+  });
+
+  it("gives each model's parts three different rainbow colors, each one pot away", () => {
+    for (const id of COPY_MODEL_IDS) {
+      const model = COPY_MODELS[id];
+      expect(model.length, id).toBe(plan.count);
+      expect(new Set(model.map((p) => p.color)).size, id).toBe(model.length);
+      expect(new Set(model.map((p) => p.name)).size, id).toBe(model.length);
+      for (const part of model) {
+        expect(part.model).toBe(id);
+        // The copy page picks pots directly from the rainbow pot and the six colors, so every part is solvable.
+        expect(RAINBOW, `${id} ${part.name}`).toContain(part.color);
+        expect(accepts(part, 'copy', part.color)).toBe(true);
+        for (const other of RAINBOW)
+          if (other !== part.color) expect(accepts(part, 'copy', other)).toBe(false);
+        expect(accepts(part, 'copy', null)).toBe(false);
+      }
+    }
+  });
+
+  it("keeps a model's parts apart and inside its box, so a dab belongs to one part", () => {
+    for (const id of COPY_MODEL_IDS) {
+      const model = COPY_MODELS[id];
+      for (const part of model)
+        for (const [x, y, r] of part.circles) {
+          expect(Math.abs(x) + r, `${id} ${part.name}`).toBeLessThanOrEqual(COPY_BOX / 2);
+          expect(Math.abs(y) + r, `${id} ${part.name}`).toBeLessThanOrEqual(COPY_BOX / 2);
+        }
+      for (let i = 0; i < model.length; i++)
+        for (let j = i + 1; j < model.length; j++)
+          for (const [ax, ay, ar] of model[i].circles)
+            for (const [bx, by, br] of model[j].circles)
+              expect(
+                Math.hypot(ax - bx, ay - by) - ar - br,
+                `${model[i].name} ${model[j].name}`,
+              ).toBeGreaterThan(8);
+    }
+  });
+
+  it('deals one whole model in a seeded order, every model and every first part coming up', () => {
+    const models = new Set<string>();
+    const firsts = new Set<string>();
+    for (let seed = 1; seed <= 120; seed++) {
+      const page = pickThings(plan, new Rng(seed)) as CopyPart[];
+      expect(page.every((p) => p.id === 'part' && !isThing(p))).toBe(true);
+      expect(new Set(page.map((p) => p.model)).size).toBe(1);
+      expect(new Set(page.map((p) => p.name))).toEqual(
+        new Set(COPY_MODELS[page[0].model].map((p) => p.name)),
+      );
+      expect(pickThings(plan, new Rng(seed))).toEqual(page);
+      models.add(page[0].model);
+      firsts.add(`${page[0].model} ${page[0].name}`);
+    }
+    expect(models.size).toBe(COPY_MODEL_IDS.length);
+    expect(firsts.size).toBe(parts.length);
+  });
+
+  it('says no color word when it asks, reminds or corrects; the model shows the color', () => {
+    for (const id of ['paint.copy', 'paint.copy.next', 'paint.copy.look', 'paint.copy.wrong'] as const)
+      for (const line of VOICE[id])
+        for (const color of [...RAINBOW, 'pink', 'brown', 'white', '{color}'])
+          expect(line.toLowerCase(), id).not.toContain(color);
+  });
+
+  it('fits the model and the copy above the pots, clear of the pet and the frame, with every part circle at least 100 across', () => {
+    const smallest = 2 * Math.min(...parts.flatMap((p) => p.circles.map(([, , r]) => r)));
+    const views = [
+      ...Object.values(UPRIGHT_VIEWS),
+      ...[
+        [1024, 768],
+        [768, 1024],
+        [844, 390],
+        [390, 844],
+        [1366, 1024],
+        [1024, 1366],
+      ].flatMap(([pw, ph]) => [computeView(pw, ph), computeView(pw, ph, undefined, true)]),
+    ];
+    for (const v of views) {
+      const at = copyLayout(v.w, v.h);
+      const label = `${Math.round(v.w)}x${Math.round(v.h)}`;
+      expect(smallest * at.copy.scale, label).toBeGreaterThanOrEqual(100);
+      expect(at.model.scale).toBeCloseTo(at.copy.scale * MODEL_SCALE);
+      const box = (p: { x: number; y: number; scale: number }) => {
+        const r = (COPY_BOX / 2) * p.scale;
+        return { x0: p.x - r, x1: p.x + r, y0: p.y - r, y1: p.y + r };
+      };
+      const [copy, model] = [box(at.copy), box(at.model)];
+      // The model and the copy do not overlap.
+      expect(copy.x1 <= model.x0 || model.y1 <= copy.y0, label).toBe(true);
+      const potTop = Math.min(...potLayout(COPY_POTS, v.w, v.h).pots.map((p) => p.y)) - POT_RADIUS - 14;
+      for (const b of [copy, model]) {
+        // Right of the pet's corner, or well above it.
+        expect(b.x0 >= PET_CLEAR - 1e-6 || b.y1 < v.h - PET_BELOW, label).toBe(true);
+        expect(b.x0, label).toBeGreaterThanOrEqual(MARGIN);
+        expect(b.x1, label).toBeLessThanOrEqual(v.w - MARGIN);
+        expect(b.y0, label).toBeGreaterThanOrEqual(MARGIN);
+        // Above the raised pots.
+        expect(b.y1, label).toBeLessThan(potTop);
+        // Clear of the hang-it-up button (104 across at w - 80, 80).
+        expect(b.x1 <= v.w - 132 || b.y0 >= 132, label).toBe(true);
+      }
+    }
+  });
+
+  it("has the ghost finger pick each part's own pot and paint it, never a wrong color", () => {
+    const page = pickThings(plan, new Rng(5)) as CopyPart[];
+    let st: PaintState = {
+      mode: 'copy',
+      strokes: 0,
+      brush: null,
+      poured: [],
+      picture: page[0].color,
+      frame: false,
+    };
+    let done = 0;
+    for (let k = 0; k < 20 && st.picture; k++) {
+      const m = paintStep(st)!;
+      if (m.do === 'pot') {
+        expect(m.pot).toBe(page[done].color);
+        st = { ...st, brush: m.pot };
+      } else {
+        expect(m.do).toBe('stroke');
+        expect(accepts(page[done], 'copy', st.brush)).toBe(true);
+        done++;
+        st = { ...st, strokes: st.strokes + 1, picture: page[done]?.color ?? null };
+      }
+    }
+    expect(done).toBe(page.length);
   });
 });

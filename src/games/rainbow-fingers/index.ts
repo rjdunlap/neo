@@ -100,6 +100,7 @@ export const rainbowFingers: GameModule = {
       return `Brown from all three: pour red, yellow and blue, ${p.count} pictures`;
     if (p.mode === 'mix' && p.white) return `Make it pink: mix red and white, ${p.count} pictures`;
     if (p.mode === 'mix') return 'Mixing colors: red and yellow make orange';
+    if (p.mode === 'copy') return 'Copy the picture: paint each part to match a small model, no color words';
     if (p.mode === 'match') return 'Match a paint card by how many drops of each';
     if (p.mode === 'wheel') return 'Color wheel: mix each empty petal from the two colors beside it';
     return 'Paint the pumpkin: remember orange, then mix red and yellow';
