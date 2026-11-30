@@ -1,8 +1,8 @@
-# Forecast Detective, levels 1–2 (definition)
+# Forecast Detective, levels 1–3 (definition)
 
 Defined 2026-10-31 as slice 9 of the [weather-and-water study](../deep-dives/subjects/weather-water.md#build-slices-in-order) (one Forecast Detective case), from its [candidate row](../deep-dives/subjects/weather-water.md#candidates-and-recommended-order) and the [recommendation row](../deep-dives/subjects/RECOMMENDATIONS.md#weather-and-water-recommendations). Docs only: no game, ID registration, voice line, art or save field exists yet.
 
-**Status: built 2026-10-31** ([PR #1069](https://github.com/rjdunlap/neo/pull/1069); levels 1–2, batch forecast-detective 1; deviations are listed in [GAMES](../GAMES.md#forecast-detective)). Originally ready to build as one same-game batch (levels 1–2, new-game tier). Registration, bands and land take the defaults below under standing rule S8, and the explanation lines take the building session's source check under S1 ([decision record](../archive/DECISIONS-2026-10-23.md#standing-rules)); neither waits on the developer. It depends on no other unbuilt game. The tween and parent appeal the study asks about is a person check, not a build gate.
+**Status: built 2026-10-31** ([PR #1069](https://github.com/rjdunlap/neo/pull/1069); levels 1–2, batch forecast-detective 1; deviations are listed in [GAMES](../GAMES.md#forecast-detective)). **Level 3, *Fewest clues*, defined 2026-11-30** ([below](#level-3-fewest-clues-definition); build queued in READY). Levels 1–2 were originally ready to build as one same-game batch (levels 1–2, new-game tier). Registration, bands and land take the defaults below under standing rule S8, and the explanation lines take the building session's source check under S1 ([decision record](../archive/DECISIONS-2026-10-23.md#standing-rules)); neither waits on the developer. It depends on no other unbuilt game. The tween and parent appeal the study asks about is a person check, not a build gate.
 
 **Fun action and purpose:** a little harbour town sits between two neighbour islands, Hill Isle to the west and Lighthouse Isle to the east. A friend asks what the sky will bring tomorrow. Four covered clues wait on a noticeboard: the town's wind vane, a postcard from each island showing its sky today, and the town thermometer. She lifts a flap to see a clue (the pet says it aloud), works out which weathers are still possible, and answers with one weather card, or with *Can't tell yet* when the clues she has cannot decide. Then night falls and tomorrow's sky arrives on the wind. The learning purpose is **evidence narrows the possibilities; some clues matter and some do not; and when the clues cannot decide, saying so is the right answer** (NGSS [MS-ESS2-5](https://www.nextgenscience.org/pe/ms-ess2-5-earths-systems), weather changes and predictions with uncertainty, as the far horizon; [3-ESS2-1](https://www.nextgenscience.org/pe/3-ess2-1-earths-systems) uses weather data to describe what is expected). It is a deduction inside a **disclosed pretend rule**, never a claim that one clue guarantees real weather.
 
@@ -197,9 +197,127 @@ One same-game batch: levels 1–2 share the model, scene, flaps and cards. New-g
 
 Person and device checks stay open: whether a school-age child opens clues on purpose or all of them every time; whether *Can't tell yet* feels like a win or a dodge; whether iPad speech says "Lighthouse Isle" clearly; and the study's tween and parent appeal of the case. Browser automation establishes none of these.
 
+## Level 3, Fewest clues (definition)
+
+Defined 2026-11-30 from [What comes next](#what-comes-next) (docs only; nothing in `src/` changes until the build). It is new levels on the existing scene, flaps, cards and Check, plus one new control (the boat that brings clues). It reuses the valley's two rules unchanged and adds no likelihoods.
+
+**Fun action and purpose:** the friend on the harbour wall holds up two weather pictures: "Tomorrow will be sunny or snowy. Which one?" The friend's little boat can fetch only **two** clues from the noticeboard. She picks a flap, sees it, picks a second, and answers with one of the two weathers. The learning purpose is **which clue matters depends on the question**: for *rainy or snowy?* only the thermometer helps and the wind vane is useless; for *sunny or cloudy?* the thermometer never helps; and with a limited budget, the clue that always helps (the wind) is a better first pick than one that only sometimes does. This is choosing a discriminating test, the "M" row of the [weather study's audience table](../deep-dives/subjects/weather-water.md) ("choose a discriminating test and recognize insufficient evidence").
+
+### The model (additions to `logic.ts`)
+
+- **A question** is an unordered pair of two different weathers, `Question = [Weather, Weather]`; there are six (`QUESTIONS`, in the order of `WEATHERS`). A level-3 case is `{ ...World, question }`, and the truth `tomorrow(case)` is always one of the two. The friend's pair is a **disclosed pretend fact** of the round ("the lighthouse keeper says it will be one of these two"), not something she must work out.
+- `possibleIn(case, open) = possible(case, open) ∩ question`: the two-way version of `possible`. Still a set only, never a count or chance. `decidedIn(case, open)` is `possibleIn(...).size === 1`.
+- **Budget:** at most two open flaps (`PAIR_BUDGET = 2`). No flap is missing at level 3. There is no *Can't tell yet* card: every case has a deciding pair (below), and the honest "these two can't tell" is sending the boat back.
+- **Deciding pairs** for a case are the two-flap sets whose true values decide; a **deciding single** is one flap that decides alone (she can Check after one flap; the second stamp is never required). Computed from the 36 worlds for every question and every world whose tomorrow is in it:
+
+| Question | Worlds | Wind + upwind postcard decides | One flap can decide | Safe first flap (some second flap always decides) |
+| --- | --- | --- | --- | --- |
+| sunny or cloudy | 24 | always | never | the wind only |
+| sunny or rainy | 18 | always | thermometer, in the 6 freezing worlds (no rain can fall) | the wind only |
+| sunny or snowy | 18 | always | thermometer, in the 6 warm worlds (no snow) | the wind only |
+| cloudy or rainy | 18 | always | thermometer, in the 6 freezing worlds | the wind only |
+| cloudy or snowy | 18 | always | thermometer, in the 6 warm worlds | the wind only |
+| rainy or snowy | 12 | never (both rain and snow come from a rain postcard) | thermometer, in all 12 | any (the thermometer is always the partner) |
+
+Every one of the 108 (question, world) pairs has at least one deciding pair; a rule test checks all 108. The two-postcards pair (west + east) also decides whenever both postcards show the same sky the question can tell apart. So the thermometer first is a gamble for four of the questions: warm settles *sunny or snowy* at once, but freezing leaves one stamp and still needs both the wind and the upwind postcard.
+
+- **Check at level 3** (`checkIn(case, open, answer)`, `answer` one of the two question weathers):
+  - `right`: `possibleIn` is exactly the answer.
+  - `ruled-out` (a miss): the answer is not in `possibleIn`; `ruledOutBy` names the clue as at levels 1–2 (an answer in the question that `possibleIn` excludes is also excluded by `possible`, so `ruledOutBy` always finds one).
+  - `not-yet` (free): both weathers still possible and a stamp is left.
+  - `overclaim` (a miss): both weathers still possible and both stamps are used (she claims what her two clues cannot hold).
+- **The boat** (`sendBack`): closes the open flaps and returns both stamps; the case stays. Always free. What she saw stays in her head, which is fine: the round still needs two open flaps that decide before a right Check.
+- **The hint** (`pairHint(case, open)`) returns a flap to open or `'send-back'`:
+  - nothing open: a flap that decides alone in the true case if there is one, else the wind (the safe first flap of every question);
+  - one open: the first closed flap, in teaching order (`clueOrder`), that makes a deciding pair with it; `'send-back'` if none does (the thermometer read freezing for *sunny or snowy*);
+  - two open, not decided: `'send-back'`; decided: `null`, and Show a hint crosses out the ruled-out card instead.
+
+  Following `pairHint` from any state reaches a decided pair in at most three hints (send back, then two flaps); a test runs it from every reachable state of all 108 cases.
+
+### The authored cases
+
+Level 3 opens with two authored rounds, in order, then seeded ones. The demo (`fingerdemo`) gets case A.
+
+**Case A, *rainy or snowy?*** Wind from the west, Hill Isle rain, Lighthouse Isle sun, freezing. Tomorrow: snowy. Habits from levels 1–2 (open the wind first) do not help here:
+
+| Open flaps | Still possible (of rainy, snowy) |
+| --- | --- |
+| none, wind, west, east, or any two of those three | rainy, snowy |
+| temp alone, or temp with any one other | **snowy** |
+
+Deciding singles: temp. Deciding pairs: wind + temp, west + temp, east + temp.
+
+**Case B, *sunny or snowy?*** Wind from the east, Hill Isle sun, Lighthouse Isle rain, freezing. Tomorrow: snowy. After case A the thermometer looks like the answer; here it reads freezing and settles nothing:
+
+| Open flaps | Still possible (of sunny, snowy) |
+| --- | --- |
+| none, or any one flap | sunny, snowy |
+| wind + west, wind + temp, west + east, west + temp, east + temp | sunny, snowy |
+| wind + east | **snowy** |
+
+Deciding singles: none. Deciding pairs: wind + east only. Both tables are rule tests verbatim.
+
+**Seeded rounds:** a question from the six, never the same as the previous round's, with *rainy or snowy?* at least one round in four; then a world from those whose tomorrow is in it, uniformly. A test over 300 seeds checks the spacing, that all six questions occur, and that the same seed gives the same round.
+
+### Screen and controls
+
+- The level-1 scene and noticeboard, with **the friend** on the harbour wall holding a speech bubble with the two weather pictures and an "or" between them (not a target). The rule card works as before.
+- **The boat**, a target at least 130×130 at the harbour edge of the scene, with two stamp slots on its sail. Opening a flap moves a stamp from the boat onto the flap. With both stamps used, tapping a closed flap wiggles it and the pet says the boat is full (free). Tapping the boat with any flap open sends it back: it sails off and returns, the open flaps close, both stamps come home (about 1.5 s; taps ignored meanwhile). With no flap open, tapping it says what it does.
+- **Answer cards:** only the question's two weathers, each at least 150×170, with Check after them, on one row in both orientations. Selecting, changing and Check work as at levels 1–2.
+- **No automatic crossing-out**; help crosses out the ruled-out card.
+- **Tomorrow** reveal as at level 1, then the shell's finish.
+- `forecastLayout(view, 3)` adds `boat` (and `friend`, a drawing box) to the returned rectangles; the existing layout and upright tests run at level 3 too: every target (four flaps, rule card, two cards, Check, boat) at least 100 units each way and its stated minimum, no overlaps, Home and the guide's corner clear, everything inside `view`, upright views via `upright-check`.
+
+### Accounting, help and finishing
+
+- **Free:** opening a flap, a full-boat tap, sending the boat back, the rule card, selecting a card, a `not-yet` Check, repeating an unchanged Check.
+- **A miss:** a `ruled-out` Check (the level-1 lines), or an `overclaim` Check (both stamps used and both weathers still possible; the boat bobs).
+- **Glow help, at most once per round, one hint:** after two misses, *or* the second send-back in a round. It glows the first flap `pairHint` names from an empty board (closing nothing she has open), crosses out any card the open flaps rule out, and the pet says why that flap helps.
+- **Show a hint** follows `pairHint` (a flap opens, or the boat bobs and the pet says these clues can't tell this time); one hint each.
+- **Assisted ending:** hints always reach a deciding pair, the glow then marks the answer, and a right Check finishes with the ordinary one sticker.
+- **Finishing:** `ctx.finish({ misses, hints })` once, after the reveal.
+
+### Speech
+
+New lines use the unrendered prefix `forecastpair.*` (not in `PREFIXES` in `scripts/voice-clips/clips.mjs`; the build confirms), so a cloud build needs no Kokoro clip; levels 1–2's `forecast.*` lines are reused unchanged for clues, rules, ruled-out reasons, hints for single flaps, the reveal and `forecast.real`.
+
+- `forecastpair.instruct`: "Tomorrow will be {a} or {b}. The boat can bring two clues. Pick the clues that tell."
+- `forecastpair.full`: "The boat can only bring two clues. Tap the boat to send it back and choose again."
+- `forecastpair.back`: "Off goes the boat. Pick your clues again."
+- `forecastpair.boat`: "The boat brings two clues. Tap it to send clues back."
+- `forecastpair.notyet`: "It could be {a} or {b}. The boat can bring one more clue."
+- `forecastpair.overclaim`: "It could be {a} or {b}. These two clues can't tell. Send the boat back for other clues."
+- `forecastpair.hint.back`: "These clues can't tell {a} from {b}. Send the boat back."
+- `forecastpair.right`: "Yes! Only {weather} fits these clues." and `forecastpair.right.one`: "Yes! One clue was enough: only {weather} fits."
+
+None claims real weather comes from a direction, that one clue guarantees real weather, or any chance. The source check from levels 1–2 covers the reused lines; the build records that the new lines make no new weather claim.
+
+### Registration, how-to and ghost finger
+
+- `PLANS` gains `{ level: 3, name: 'Fewest clues: two clues from the boat tell which of two weathers' }`; `planFor` clamps to 3; `LEVELS` becomes school 1–3 and grownup 1–3. No new land spot, save field or journal entry.
+- **How-to card:** step `{ from: 3, to: 3 }` "The friend says tomorrow is one of two weathers; the boat brings only two clues, so pick the ones that tell, and tap the boat to choose again"; note `{ from: 3, to: 3 }` "About 10 and up. Which clue matters depends on the question: the thermometer settles rain or snow, the wind and its island settle the rest. Sending the boat back is never wrong; claiming a weather two clues can't decide is a miss. A pretend valley rule, not a real forecast."
+- **Ghost finger:** for *rainy or snowy?* it opens the thermometer; otherwise the wind, then the upwind postcard; then it selects the only weather left and presses Check.
+- **Co-play:** one player picks the two clues, the other says before they open what each could show; swap.
+
+### Rule tests
+
+1. All 108 (question, world) pairs have a deciding pair; the summary table above, row for row; wind + upwind decides exactly when the question is not *rainy or snowy*.
+2. Cases A and B: both tables verbatim.
+3. `checkIn` over every case, every open set of at most two flaps and both answers follows the four rules; `possibleIn` always holds the truth and never grows when a flap opens.
+4. `pairHint` reaches a decided pair within three hints from every reachable state; it never names an open or a third flap.
+5. Accounting: `not-yet`, send-back and full-boat taps never count; the glow fires once per round on two misses or the second send-back.
+6. Seeded rounds: A then B lead; 300-seed spacing and determinism.
+7. Layout and upright at level 3.
+
+### Check tier
+
+New levels plus one new control: typecheck, rule tests, layout and upright tests, one filtered scripted play at level 3 (case A: open the wind and a postcard, an overclaim Check, send the boat back, then the thermometer and the right card; case B: the thermometer first, a full-boat tap, send back, then wind + east), `fingerdemo` at 3, one portrait screenshot (390×844) at case B, `npm run build` (voice and how-to files change). If the session runs short, stop after the model and its tests with a draft-PR checkpoint.
+
+Open decisions, each with the default the build uses: (1) **a second send-back counts as help** rather than staying free forever, so a round finished by trying pairs until one decides is not read as independent mastery; (2) **no *Can't tell yet* card**, since every case has a deciding pair and the boat is the honest "these can't tell"; (3) **the question is given**, not deduced, so the level stays about choosing clues.
+
 ## What comes next
 
-Later levels, each needing its own definition: **fewest clues** (a friend can only send two flaps; choose which to open, with any deciding pair accepted), (claimed 2026-11-30 on branch `claude/nightly-define-forecast-3`, docs only) **a third island** (the wind can blow from three directions, so two postcards may be missing and still decide), and a **grown-up Lantern Lake case** with three rules and several days, at the 64-unit minimum. Any step toward real forecast language (fronts, pressure, chances of rain) needs its own sourced definition and must still avoid numbers without a reviewed model. Substance Mystery (the Lantern Lake deduction in the study packets) waited on this first case and can now be considered for its own definition.
+Later levels, each needing its own definition: **fewest clues** (a friend can only send two flaps; choose which to open, with any deciding pair accepted), ([defined 2026-11-30 as level 3](#level-3-fewest-clues-definition)) **a third island** (the wind can blow from three directions, so two postcards may be missing and still decide), and a **grown-up Lantern Lake case** with three rules and several days, at the 64-unit minimum. Any step toward real forecast language (fronts, pressure, chances of rain) needs its own sourced definition and must still avoid numbers without a reviewed model. Substance Mystery (the Lantern Lake deduction in the study packets) waited on this first case and can now be considered for its own definition.
 
 ## Open decisions
 
