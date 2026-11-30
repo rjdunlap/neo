@@ -10,6 +10,7 @@ import {
   connect,
   demoNext,
   dropTarget,
+  faults,
   firstFault,
   hintAction,
   layout,
@@ -24,14 +25,16 @@ import {
   SHOW,
   startArrows,
   STATION_R,
+  twoFoodsEater,
   undo,
   UNDO_R,
   type Arrow,
   type RecordId,
+  type WebCase,
   type WebState,
 } from './logic';
 
-const LEVELS = [1, 2, 3];
+const LEVELS = [1, 2, 3, 4];
 const SEEDS = Array.from({ length: 200 }, (_, i) => i);
 const stateFor = (level: number, seed: number): WebState => newState(makeRound(level, new Rng(seed)));
 const sortedKey = (arrows: readonly Arrow[]) =>
@@ -43,7 +46,7 @@ const recordKey = (s: WebState) => sortedKey(caseRecords(s.round.webCase));
 const matchesRecord = (s: WebState, a: Arrow) =>
   caseRecords(s.round.webCase).some((r) => r.from === a.from && r.to === a.to);
 
-/** Random connect/undo walk over the round's three organisms. */
+/** Random connect/undo walk over the round's organisms. */
 function wander(s: WebState, rng: Rng, steps: number) {
   const orgs = s.round.webCase.organisms;
   for (let i = 0; i < steps; i++) {
@@ -72,7 +75,7 @@ describe('records and cases', () => {
   });
 
   it('every case is acyclic, chains at levels 1-2 and a shared-plant branch at level 3', () => {
-    for (const plan of PLANS) {
+    for (const plan of PLANS.slice(0, 3)) {
       for (const c of plan.cases) {
         const [a, b] = caseRecords(c);
         expect(new Set(c.organisms).size).toBe(3);
@@ -95,8 +98,139 @@ describe('records and cases', () => {
 
   it('planFor clamps and matches levels', () => {
     expect(planFor(0).level).toBe(1);
-    expect(planFor(9).level).toBe(3);
+    expect(planFor(9).level).toBe(4);
     expect(LEVELS.map((l) => planFor(l).level)).toEqual(LEVELS);
+  });
+});
+
+describe('level 4, Another food', () => {
+  const plan = () => planFor(4);
+  const roundFor = (webCase: WebCase) =>
+    newState({ plan: plan(), webCase, stations: [...webCase.organisms], reversed: null });
+
+  it('offers four connected, acyclic cases using only the reviewed records', () => {
+    expect(plan().cases.map((webCase) => webCase.records)).toEqual([
+      ['r2', 'r4', 'r1'],
+      ['r4', 'r2', 'r3'],
+      ['r5', 'r6', 'r1'],
+      ['r5', 'r6', 'r3'],
+    ]);
+    for (const webCase of plan().cases) {
+      const records = caseRecords(webCase);
+      expect(new Set(webCase.organisms).size).toBe(4);
+      expect(records).toHaveLength(3);
+      for (const record of records) expect(RECORDS).toContain(record);
+      const covered = new Set([records[0].from, records[0].to]);
+      for (let i = 0; i < records.length; i++) {
+        for (const { from, to } of records) {
+          if (covered.has(from) || covered.has(to)) {
+            covered.add(from);
+            covered.add(to);
+          }
+        }
+      }
+      // Three links can cover four connected stations only when there is no cycle.
+      expect(covered).toEqual(new Set(webCase.organisms));
+      const eaters = webCase.organisms.filter(
+        (o) => records.filter((record) => record.to === o).length === 2,
+      );
+      expect(eaters).toEqual([records[0].to]);
+      expect(records[1].to).toBe(eaters[0]);
+      expect(twoFoodsEater(webCase)).toBe(eaters[0]);
+    }
+    for (const level of [1, 2, 3])
+      for (const webCase of planFor(level).cases) expect(twoFoodsEater(webCase)).toBeUndefined();
+  });
+
+  it('accepts all six possible orders of the three links and finishes only once', () => {
+    for (const webCase of plan().cases) {
+      const records = caseRecords(webCase);
+      for (const first of records) {
+        const other = records.filter((record) => record !== first);
+        for (const [second, third] of [other, [...other].reverse()]) {
+          const s = roundFor(webCase);
+          for (const { from, to } of [first, second, third]) expect(connect(s, from, to)).toBe('added');
+          expect(check(s)).toEqual({ ok: true });
+          expect(check(s)).toBeNull();
+          expect([s.checks, s.misses, s.hints]).toEqual([1, 0, 0]);
+        }
+      }
+    }
+  });
+
+  it('repairs every reachable arrow arrangement within six hints, preserving matching arrows', () => {
+    for (const webCase of plan().cases) {
+      const pairs = webCase.organisms.flatMap((from, i) =>
+        webCase.organisms.slice(i + 1).map((to) => ({ from, to })),
+      );
+      // Each pair may have no arrow, one forward arrow, or one backward arrow.
+      for (let arrangement = 0; arrangement < 3 ** pairs.length; arrangement++) {
+        const s = roundFor(webCase);
+        pairs.forEach(({ from, to }, i) => {
+          const direction = Math.floor(arrangement / 3 ** i) % 3;
+          if (direction === 1) connect(s, from, to);
+          if (direction === 2) connect(s, to, from);
+        });
+        const matching = s.arrows.filter((arrow) => matchesRecord(s, arrow));
+        let remaining = faults(s.arrows, webCase).length;
+        expect(remaining).toBeLessThanOrEqual(6);
+        for (let step = 0; remaining > 0 && step < 6; step++) {
+          expect(applyHint(s)?.kind).not.toBe('check');
+          expect(s.hints).toBe(step + 1);
+          for (const arrow of matching) expect(s.arrows).toContainEqual(arrow);
+          remaining--;
+          expect(faults(s.arrows, webCase)).toHaveLength(remaining);
+        }
+        expect(remaining).toBe(0);
+        expect(applyHint(s)).toEqual({ kind: 'check' });
+        expect(check(s)).toEqual({ ok: true });
+        expect(s.misses).toBe(0);
+      }
+    }
+  });
+
+  it('counts one miss per failed check and lets Undo restore the exact link set', () => {
+    for (const webCase of plan().cases) {
+      const s = roundFor(webCase);
+      const [a, b, c] = caseRecords(webCase);
+      const extra = webCase.organisms
+        .flatMap((from) => webCase.organisms.filter((to) => to !== from).map((to) => ({ from, to })))
+        .find((arrow) => !matchesRecord(s, arrow) && !matchesRecord(s, { from: arrow.to, to: arrow.from }))!;
+      connect(s, extra.from, extra.to);
+      connect(s, a.to, a.from);
+      expect(check(s)).toMatchObject({ ok: false, fault: { kind: 'reversed' } });
+      connect(s, a.from, a.to);
+      expect(check(s)).toMatchObject({ ok: false, fault: { kind: 'missing' } });
+      connect(s, b.from, b.to);
+      connect(s, c.from, c.to);
+      expect(check(s)).toMatchObject({ ok: false, fault: { kind: 'extra' } });
+      expect([s.misses, s.hints]).toEqual([3, 0]);
+
+      const withExtra = sortedKey(s.arrows);
+      expect(applyHint(s)).toEqual({ kind: 'remove', arrow: extra });
+      expect(sortedKey(s.arrows)).toBe(recordKey(s));
+      expect(undo(s)).not.toBeNull();
+      expect(sortedKey(s.arrows)).toBe(withExtra);
+      applyHint(s);
+      expect(check(s)).toEqual({ ok: true });
+      expect(check(s)).toBeNull();
+      expect([s.checks, s.misses, s.hints]).toEqual([4, 3, 2]);
+    }
+  });
+
+  it('demonstrates every case with three replays and three drags before the check', () => {
+    for (const webCase of plan().cases) {
+      const s = roundFor(webCase);
+      const replayed = new Set<RecordId>();
+      for (const { id, from, to } of caseRecords(webCase)) {
+        expect(demoNext(s, replayed)).toEqual({ card: id });
+        replayed.add(id);
+        expect(demoNext(s, replayed)).toEqual({ drag: { from, to } });
+        expect(connect(s, from, to)).toBe('added');
+      }
+      expect(demoNext(s, replayed)).toBe('show');
+      expect(check(s)).toEqual({ ok: true });
+    }
   });
 });
 
@@ -123,8 +257,8 @@ describe('level 2 start', () => {
     expect(reversedSeen.size).toBeGreaterThan(1);
   });
 
-  it('levels 1 and 3 start empty, with no reversed record', () => {
-    for (const level of [1, 3])
+  it('levels 1, 3 and 4 start empty, with no reversed record', () => {
+    for (const level of [1, 3, 4])
       for (const seed of SEEDS) {
         const s = stateFor(level, seed);
         expect(s.arrows).toEqual([]);
@@ -225,12 +359,12 @@ describe('hints', () => {
         expect(hintAction(s)).toEqual({ kind: 'check' });
         expect(applyHint(s)).toEqual({ kind: 'check' });
         expect(s.hints).toBe(0);
-        expect(s.arrows).toHaveLength(2);
+        expect(s.arrows).toHaveLength(s.round.webCase.records.length);
       }
   });
 
-  it('from random reachable states each hint counts one, never touches a matching arrow, and reaches ok within three fixes', () => {
-    for (const level of LEVELS)
+  it('from random reachable states at levels 1–3, every hint counts one, preserves matches and reaches ok within three fixes', () => {
+    for (const level of [1, 2, 3])
       for (const seed of SEEDS) {
         const s = stateFor(level, seed);
         wander(s, new Rng(seed * 31 + level), 1 + (seed % 14));
@@ -334,8 +468,15 @@ describe('seeded rounds', () => {
         seenOrders.add(r.stations.join());
         if (level === 2) expect(r.webCase.records).toContain(r.reversed as RecordId);
         else expect(r.reversed).toBeNull();
+        if (level === 4) {
+          const diagonals = caseRecords(r.webCase).filter(({ from, to }) => {
+            const ends = [r.stations.indexOf(from), r.stations.indexOf(to)].sort();
+            return (ends[0] === 0 && ends[1] === 3) || (ends[0] === 1 && ends[1] === 2);
+          });
+          expect(diagonals.length).toBeLessThanOrEqual(1);
+        }
       }
-      expect(seenCases.size).toBe(2);
+      expect(seenCases.size).toBe(level === 4 ? 4 : 2);
       expect(seenOrders.size).toBeGreaterThan(3);
     }
   });
@@ -373,7 +514,7 @@ describe('layout', () => {
   for (const { name, v } of views) {
     for (const cards of [1, 2]) {
       it(`${name} view, ${cards} card(s): everything on screen, big, clear of the corners, no overlaps`, () => {
-        const L = layout(v, cards);
+        const L = layout(v, cards, 3);
         const items: Item[] = [];
         L.cards.forEach((p, i) => items.push({ name: `card${i}`, rect: sq(p, CARD.w, CARD.h) }));
         L.stations.forEach((p, i) =>
@@ -413,7 +554,7 @@ describe('layout', () => {
     }
 
     it(`${name} view: station drop circles are apart and drops resolve to the nearest station`, () => {
-      const L = layout(v, 2);
+      const L = layout(v, 2, 3);
       for (let i = 0; i < 3; i++)
         for (let j = i + 1; j < 3; j++) {
           expect(
@@ -487,6 +628,8 @@ describe('voice', () => {
       'web.ask.make',
       'web.ask.turn',
       'web.ask.branch',
+      'web.ask.two-foods',
+      'web.two-foods',
       'web.arrow',
       'web.turned',
       'web.miss.reversed',
@@ -499,5 +642,8 @@ describe('voice', () => {
       ...ORGANISMS.map((o) => `web.name.${o}`),
     ];
     for (const id of ids) expect(SCRIPT, id).toHaveProperty([id]);
+    for (const id of ['web.ask.two-foods', 'web.two-foods'] as const) {
+      expect(SCRIPT[id].every((line) => line.includes('{eater}'))).toBe(true);
+    }
   });
 });

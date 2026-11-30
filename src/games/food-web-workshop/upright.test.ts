@@ -8,6 +8,7 @@ import {
   BADGE,
   CARD,
   caseRecords,
+  dropTarget,
   layout,
   LEVELS,
   makeRound,
@@ -25,7 +26,12 @@ import {
  * drags, Show our web and Undo (the scene pads those two by 6 and 14 units, not counted here). A round has one screen: the
  * same targets from the first arrow to the finish.
  */
-const views = { ...UPRIGHT_VIEWS, short: computeView(375, 601, NO_INSETS, true) };
+const views = {
+  ...UPRIGHT_VIEWS,
+  short: computeView(375, 601, NO_INSETS, true),
+  tabletSideways: computeView(1024, 768),
+  phoneSideways: computeView(844, 390, { top: 0, right: 34, bottom: 21, left: 36 }),
+};
 const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1);
 
 /** A box by its centre, trimmed by a hair so boxes that only touch are not read as overlapping. */
@@ -42,9 +48,9 @@ const cases = (Object.keys(LEVELS) as Band[]).flatMap((band) => {
   return Array.from({ length: max - min + 1 }, (_, i) => [band, min + i] as const);
 });
 
-describe.each(Object.entries(views))('Food Web Workshop upright on %s', (_, v) => {
-  it('covers levels 1 to 3', () => {
-    expect([...new Set(cases.map(([, level]) => level))].sort()).toEqual([1, 2, 3]);
+describe.each(Object.entries(views))('Food Web Workshop on %s', (_, v) => {
+  it('covers levels 1 to 4', () => {
+    expect([...new Set(cases.map(([, level]) => level))].sort()).toEqual([1, 2, 3, 4]);
   });
 
   it.each(cases)(
@@ -53,9 +59,8 @@ describe.each(Object.entries(views))('Food Web Workshop upright on %s', (_, v) =
       for (const seed of SEEDS) {
         const round = makeRound(level, new Rng(seed));
         const cards = caseRecords(round.webCase).length;
-        const L = layout(v, cards);
+        const L = layout(v, cards, round.stations.length);
         expect(L.cards).toHaveLength(cards);
-        // The layout draws a triangle of three stations: a round with another count would have nowhere to put one.
         expect(L.stations).toHaveLength(round.stations.length);
         expect(L.badges).toHaveLength(round.stations.length);
         const targets = [
@@ -76,6 +81,15 @@ describe.each(Object.entries(views))('Food Web Workshop upright on %s', (_, v) =
         expect(uprightProblems(v, targets), `seed ${seed}, ${Math.round(v.w)} x ${Math.round(v.h)}`).toEqual(
           [],
         );
+        if (level === 4) {
+          for (const [i, station] of L.stations.entries()) {
+            expect(dropTarget(L.stations, (i + 1) % L.stations.length, station.x, station.y)).toBe(i);
+          }
+          const lastCard = L.cards.at(-1)!;
+          if (lastCard.x + CARD.w / 2 > L.undo.x - UNDO_R - 14) {
+            expect(lastCard.y - CARD.h / 2).toBeGreaterThanOrEqual(L.undo.y + UNDO_R + 14 + 12);
+          }
+        }
         if (v === UPRIGHT_VIEWS.phone)
           expect(Math.min(...targets.map((t) => Math.min(t.w, t.h))) * v.scale).toBeGreaterThanOrEqual(44);
       }
@@ -86,7 +100,7 @@ describe.each(Object.entries(views))('Food Web Workshop upright on %s', (_, v) =
 describe('Food Web Workshop sideways', () => {
   it('keeps the tablet layout: cards along the top, the triangle of stations, the buttons on the right', () => {
     const v = computeView(1024, 768);
-    const L = layout(v, 2);
+    const L = layout(v, 2, 3);
     expect(L.cards).toEqual([
       { x: 387, y: 100 },
       { x: 637, y: 100 },

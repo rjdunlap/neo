@@ -39,8 +39,8 @@ export const RECORDS: readonly FeedingRecord[] = [
 export const recordById = (id: RecordId) => RECORDS.find((r) => r.id === id)!;
 
 export interface WebCase {
-  organisms: readonly [Organism, Organism, Organism];
-  records: readonly [RecordId, RecordId];
+  organisms: readonly Organism[];
+  records: readonly RecordId[];
 }
 
 export type Start = 'empty' | 'one-reversed';
@@ -60,6 +60,13 @@ const BRANCH: readonly WebCase[] = [
   { organisms: ['dandelion', 'snail', 'bunny'], records: ['r3', 'r6'] },
 ];
 
+const ANOTHER_FOOD: readonly WebCase[] = [
+  { organisms: ['clover', 'caterpillar', 'snail', 'bird'], records: ['r2', 'r4', 'r1'] },
+  { organisms: ['dandelion', 'snail', 'caterpillar', 'bird'], records: ['r4', 'r2', 'r3'] },
+  { organisms: ['clover', 'dandelion', 'bunny', 'caterpillar'], records: ['r5', 'r6', 'r1'] },
+  { organisms: ['clover', 'dandelion', 'bunny', 'snail'], records: ['r5', 'r6', 'r3'] },
+];
+
 export const PLANS: readonly WebPlan[] = [
   { level: 1, name: 'Make the picture: two cards, a food chain of three', cases: CHAIN, start: 'empty' },
   {
@@ -69,9 +76,15 @@ export const PLANS: readonly WebPlan[] = [
     start: 'one-reversed',
   },
   { level: 3, name: 'One food, two eaters: the arrows branch', cases: BRANCH, start: 'empty' },
+  {
+    level: 4,
+    name: 'Another food: one eater with two foods, four on the board',
+    cases: ANOTHER_FOOD,
+    start: 'empty',
+  },
 ];
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 4 } };
 export const planFor = (level: number): WebPlan => PLANS[Math.max(0, Math.min(PLANS.length - 1, level - 1))];
 
 /** A directed arrow from a food to an eater. */
@@ -86,7 +99,7 @@ type Change =
 export interface WebRound {
   plan: WebPlan;
   webCase: WebCase;
-  /** The stations' seeded order: index 0 sits at the top, 1 lower left, 2 lower right. */
+  /** The stations' seeded order: top, left, right, then bottom if present. */
   stations: Organism[];
   /** Level 2's record whose arrow arrives backwards. */
   reversed: RecordId | null;
@@ -107,10 +120,27 @@ export const same = (a: Arrow, b: Arrow) => a.from === b.from && a.to === b.to;
 const reverse = (a: Arrow): Arrow => ({ from: a.to, to: a.from });
 export const caseRecords = (c: WebCase): FeedingRecord[] => c.records.map(recordById);
 
+/** Only the four-station cases feature an eater with two observed foods. */
+export function twoFoodsEater(c: WebCase): Organism | undefined {
+  const records = caseRecords(c);
+  return records.find((r) => records.some((other) => other.id !== r.id && other.to === r.to))?.to;
+}
+
 export function makeRound(level: number, rng: Rng): WebRound {
   const plan = planFor(level);
   const webCase = rng.pick(plan.cases);
   const stations = rng.shuffle([...webCase.organisms]);
+  if (stations.length === 4) {
+    const records = caseRecords(webCase);
+    const linked = (a: Organism, b: Organism) =>
+      records.some((r) => (r.from === a && r.to === b) || (r.from === b && r.to === a));
+    // Keep the vertical diagonal free so the top station's drag badge never covers a correct arrowhead.
+    // Each station has at most two links, so at least one of the other three stations can sit opposite it.
+    if (linked(stations[0], stations[3])) {
+      const swap = linked(stations[0], stations[1]) ? 2 : 1;
+      [stations[swap], stations[3]] = [stations[3], stations[swap]];
+    }
+  }
   const reversed = plan.start === 'one-reversed' ? rng.pick(webCase.records) : null;
   return { plan, webCase, stations, reversed };
 }
@@ -275,19 +305,27 @@ export interface WebLayout {
   undo: Pt;
 }
 
-/** Where everything sits: the cards along the top, the stations in a triangle clear of the pet's corner, the buttons on the right. */
-export function layout(v: View, cards: number): WebLayout {
+/** Cards above a triangle or diamond, with Show our web and Undo on the right. */
+export function layout(v: View, cards: number, stationCount: number): WebLayout {
   const cx = v.w / 2;
-  const top = v.h * 0.4;
-  const low = v.h * 0.62;
-  const cardY = Math.max(100, v.h * 0.12);
+  const diamond = stationCount === 4;
+  const cardY = Math.max(cards === 3 && v.upright ? 291 : 100, v.h * 0.12);
+  const top = diamond ? Math.max(v.h * 0.36, cardY + CARD.h / 2 + STATION_R + 12) : v.h * 0.4;
+  const sideY = v.h * (diamond ? (v.upright ? 0.53 : 0.55) : 0.62);
+  const sideX = diamond ? (v.upright ? 200 : 280) : 240;
   const stations = [
     { x: cx, y: top },
-    { x: cx - 240, y: low },
-    { x: cx + 240, y: low },
+    { x: cx - sideX, y: sideY },
+    { x: cx + sideX, y: sideY },
   ];
+  if (diamond) {
+    // The short upright caption floats over the lower board. Keep the badge above it and apart from the top.
+    const bottom = v.upright ? Math.max(top + 230, v.h * 0.64) : v.h * 0.74;
+    stations.push({ x: cx, y: bottom });
+  }
+  const cardGap = cards === 3 ? 230 : 250;
   return {
-    cards: Array.from({ length: cards }, (_, i) => ({ x: cx + (i - (cards - 1) / 2) * 250, y: cardY })),
+    cards: Array.from({ length: cards }, (_, i) => ({ x: cx + (i - (cards - 1) / 2) * cardGap, y: cardY })),
     stations,
     badges: stations.map((s) => ({ x: s.x, y: s.y + 68 })),
     show: { x: v.w - 140, y: v.h - 100 },

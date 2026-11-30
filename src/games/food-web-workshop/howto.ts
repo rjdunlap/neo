@@ -12,6 +12,7 @@ export const HOW_TO: GameHowTo = {
       text: "One arrow points the wrong way: drag the food's badge onto the eater to turn it.",
     },
     { from: 3, to: 3, text: 'One food can have two arrows.' },
+    { from: 4, to: 4, text: 'One eater can have two foods: two arrows come in.' },
   ],
   finish:
     'Tap the web button when it matches the cards; a matching web earns a sticker. The round arrow takes back the last change.',
