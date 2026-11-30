@@ -2,7 +2,7 @@ import { Container, Graphics } from 'pixi.js';
 import { Critter, CRITTERS } from '../../art/critter';
 import { cream, ink, swatch, wood, grass } from '../../art/palette';
 import { prop } from '../../art/props';
-import { windowArt } from '../../art/room';
+import { windowArt } from '../../art/window';
 import { musicNote, puffs } from '../../art/shapes';
 import type { Friend, Place, Reason, RegionArt, Thing, WantStory, WhyAction } from './logic';
 import { STAGE_H, STAGE_W, BUBBLE_W, BUBBLE_H, PART_W } from './logic';
