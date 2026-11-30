@@ -52,9 +52,19 @@ export function createSuite({ page, log, ready, scene, pickFirst, addFirstPlayer
     await page.reload();
     await ready();
     assert.equal(await page.evaluate(() => kit.store.data.creatures.owned.length), 1);
-    // "Who's playing?" opens Home's yard; its signpost is the island map: eleven lands, Home and the picnic.
+    // "Who's playing?" opens Home's yard. "Next door" (2026-11-29): its paths walk to the places either side, and a
+    // place's paths walk on round the ring and back.
     await pickFirst();
     await scene('HomeScene');
+    await page.waitForTimeout(500);
+    await tap('neo.scene.pathRight.badge');
+    await scene('LocationScene');
+    assert.equal(await page.evaluate(() => neo.scene.id), 'rainbow-meadow');
+    assert.deepEqual(await page.evaluate(() => neo.scene.paths.map((p) => p.to)), ['home', 'bubble-beach']);
+    await page.waitForTimeout(500);
+    await tap('neo.scene.paths[0].badge');
+    await scene('HomeScene');
+    // Places is still the island map (a place's Back): eleven lands, Home and the picnic.
     await page.evaluate(() => neo.go.explore('places'));
     await scene('MapScene');
     assert.deepEqual(

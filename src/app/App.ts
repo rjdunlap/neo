@@ -41,7 +41,14 @@ import type { WelcomeStep } from '../content/welcome';
 import type { ExploreEntry } from '../content/explore';
 import type { ArcadeFilter } from '../content/arcade';
 import { mixMemory } from './discovery';
-import { chooseTransition, frameAt, TRANSITION_SECONDS, type Box, type Transition } from './transition';
+import {
+  chooseTransition,
+  frameAt,
+  slideAt,
+  TRANSITION_SECONDS,
+  type Box,
+  type Transition,
+} from './transition';
 import { ease } from '../engine/tween';
 import { markTiming } from '../engine/timing';
 import { PAD_POINTER, PadPointer } from './pad-pointer';
@@ -164,6 +171,16 @@ export class App {
   private switching = false;
   /** The box of the card or spot just tapped, read once by the `show` its route calls (`growFrom`). */
   private growBox: Box | null = null;
+  /** The way she walked into the scene being shown (1: she came walking right), for it to walk her friend in; read once by `arrived`. */
+  private arriving: -1 | 1 | null = null;
+  /** The way she walked in, once (null if she did not walk); a scene calls it as it enters. */
+  arrived(): -1 | 1 | null {
+    const d = this.arriving;
+    this.arriving = null;
+    return d;
+  }
+  /** Set by `walk` for the one `show` its route calls: the new place slides in from that side. */
+  private slideDir: -1 | 1 | null = null;
   /** The change on screen: its kind, its progress, the old screen's picture and what it finishes. */
   private moving: {
     how: Transition;
@@ -268,6 +285,8 @@ export class App {
   async show(next: Scene) {
     const from = this.growBox;
     this.growBox = null;
+    const slide = this.slideDir;
+    this.slideDir = null;
     if (this.switching) return;
     this.switching = true;
     // Any scene other than the mix's own round or its home spot ends the mix.
@@ -297,10 +316,12 @@ export class App {
     markTiming('init');
     this.root.addChild(next.root);
     this.refreshTurn();
-    const how =
+    const how: Transition =
       picture && !reshaped
-        ? chooseTransition(from, key ? next.returnBox(key) : null, this.view)
-        : ({ kind: 'fade' } as const);
+        ? slide
+          ? { kind: 'slide', dir: slide }
+          : chooseTransition(from, key ? next.returnBox(key) : null, this.view)
+        : { kind: 'fade' };
     // A grow draws the new screen over the old picture; a shrink or fade draws the old picture over the new screen.
     if (picture)
       this.root.addChildAt(
@@ -329,6 +350,17 @@ export class App {
       route();
     } finally {
       this.growBox = null;
+    }
+  }
+
+  /** Walks to the place next door: `route` shows it, sliding in from the `dir` side (1 is the right) as the old one leaves. */
+  walk(dir: -1 | 1, route: () => void) {
+    this.slideDir = dir;
+    this.arriving = dir;
+    try {
+      route();
+    } finally {
+      this.slideDir = null;
     }
   }
 
@@ -372,6 +404,10 @@ export class App {
       m.layer.position.set(f.x, f.y);
       m.layer.scale.set(f.scale);
       m.layer.alpha = 1 - Math.max(0, m.t - 0.4) / 0.6;
+    } else if (m.how.kind === 'slide') {
+      const at = slideAt(m.how.dir, v.w, ease.inOutSine(m.t));
+      if (m.picture) m.picture.x = at.old;
+      if (this.scene) this.scene.root.x = at.next;
     } else if (m.picture) m.layer.alpha = 1 - k;
     if (m.t < 1) return;
     this.settle();

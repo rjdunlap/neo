@@ -20,6 +20,7 @@ import {
   type Land,
   type LandId,
   type LandLayout,
+  type Rect,
 } from '../../content/lands';
 import type { LineId } from '../../content/voice-script';
 import { onTap } from '../../engine/input';
@@ -336,7 +337,14 @@ export class LandScene extends Scene {
     if (this.options.backdropImage)
       placePicture(this.options.backdropImage, this.id, v, this.backdrop.groundY);
     const arrows = { prev: this.page > 0, next: this.page < this.pages.length - 1 };
-    const layout = landLayout(this.showing.length, !!this.sign, v, this.backdrop.groundY, arrows);
+    const layout = landLayout(
+      this.showing.length,
+      !!this.sign,
+      v,
+      this.backdrop.groundY,
+      arrows,
+      this.pathKeepOut(v, this.backdrop.groundY),
+    );
     this.layout = layout;
     this.home.position.set(65, 65);
     this.house?.position.set(HOUSE_X, 65);
@@ -456,6 +464,7 @@ export class LandScene extends Scene {
           ]
         : []),
       { id: 'book', x: this.book.x, y: this.book.y, r: this.book.radius, press: () => this.book.press() },
+      ...this.pathSpots(),
     );
     return spots;
   }
@@ -592,7 +601,22 @@ export class LandScene extends Scene {
   private readonly goHome = () => (this.options.home ?? this.app.go.hub)();
 
   /** The way out; with a spoken label (the root's Back and Home) it waits for the word, up to a moment. A second tap while leaving does nothing. */
-  private async leave(go: () => void, say?: () => Promise<void>) {
+  /** The backdrop's horizon, where the ground starts. */
+  protected get groundLine(): number {
+    return this.backdrop.groundY;
+  }
+
+  /** What stands at the ends of the ground for the games to keep clear of (a location's paths next door); nothing here. */
+  protected pathKeepOut(_v: View, _ground: number): Rect[] {
+    return [];
+  }
+
+  /** Those paths as keys and a pad reach them; nothing here. */
+  protected pathSpots(): FocusSpot[] {
+    return [];
+  }
+
+  protected async leave(go: () => void, say?: () => Promise<void>) {
     if (this.leaving) return;
     this.leaving = true;
     if (!say) return go();

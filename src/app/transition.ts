@@ -13,10 +13,26 @@ export interface Box {
  * she leaves into the thing that opened it, and every other change crossfades the old screen into the new one. Nothing
  * passes through a bare colour.
  */
-export type Transition = { kind: 'grow'; from: Box } | { kind: 'shrink'; into: Box } | { kind: 'fade' };
+export type Transition =
+  | { kind: 'grow'; from: Box }
+  | { kind: 'shrink'; into: Box }
+  | { kind: 'fade' }
+  /** Walking along a path to the place next door ("Next door", 2026-11-29): the old screen slides off one side as the new one comes in from the other. `dir` 1 walks right. */
+  | { kind: 'slide'; dir: -1 | 1 };
 
 /** Seconds for each kind; all stay under 0.4 s, as the packet asks. */
-export const TRANSITION_SECONDS: Record<Transition['kind'], number> = { grow: 0.35, shrink: 0.35, fade: 0.3 };
+export const TRANSITION_SECONDS: Record<Transition['kind'], number> = {
+  grow: 0.35,
+  shrink: 0.35,
+  fade: 0.3,
+  slide: 0.38,
+};
+
+/** Where the old picture and the new screen stand partway through a slide: side by side, moving against `dir`. */
+export function slideAt(dir: -1 | 1, w: number, t: number): { old: number; next: number } {
+  const k = Math.min(1, Math.max(0, t));
+  return { old: -dir * w * k, next: dir * w * (1 - k) };
+}
 
 /** The smallest a box may be to grow from or shrink into; a smaller or empty one means the tap had no real place. */
 const MIN_SIDE = 8;
