@@ -12,7 +12,7 @@ import { planFor } from './logic';
 const views = { ...UPRIGHT_VIEWS, short: computeView(375, 601, NO_INSETS, true) };
 
 describe.each(Object.entries(views))('Welcome Ways upright on %s', (_, v) => {
-  it.each([1, 2, 3, 4, 5, 6, 7])('level %s', (level) => {
+  it.each([1, 2, 3, 4, 5, 6, 7, 8])('level %s', (level) => {
     const plan = planFor(level);
     const L = layout(v, plan.rises, plan.choices.length, plan.visitors.length, plan.level);
     const t: Target[] = [];
@@ -21,13 +21,14 @@ describe.each(Object.entries(views))('Welcome Ways upright on %s', (_, v) => {
     L.visitors.forEach((b, i) => t.push({ what: `visitor ${i}`, ...b }));
     (['undo', 'remove', 'help', 'try'] as const).forEach((k) => t.push({ what: k, ...L[k] }));
     expect(uprightProblems(v, t), `level ${level}`).toEqual([]);
-    // The board's house (350 wide, from 670 to 1,020 in board units) stays inside the view.
-    expect(L.left + 670).toBeGreaterThanOrEqual(0);
-    expect(L.left + 1020).toBeLessThanOrEqual(v.w);
+    // The board's house (350 wide, from 670 to 1,020 in board units) stays inside the view; the plaza's frame is 768 wide.
+    expect(L.left + (L.plaza ? 0 : 670)).toBeGreaterThanOrEqual(0);
+    expect(L.left + (L.plaza ? 766 : 1020)).toBeLessThanOrEqual(v.w);
     // Controls stand up from the bottom edge; the board sits clear of the cards above it.
     expect(v.h - (L.undo.y + L.undo.h / 2)).toBeLessThanOrEqual(60);
     const cardsBottom = Math.max(...L.visitors.map((b) => b.y + b.h / 2));
-    expect(L.doorBase - 265).toBeGreaterThan(cardsBottom);
+    // The plaza's roofs reach 430 above the ground.
+    expect(L.plaza ? L.ground - 430 : L.doorBase - 265).toBeGreaterThan(cardsBottom);
     const traysTop = Math.min(...L.tray.map((b) => b.y - b.h / 2));
     expect(L.ground + 60).toBeLessThan(traysTop);
   });

@@ -6,6 +6,8 @@ export type Turn = 'small' | 'big';
 export type Side = 'rail' | 'perch';
 export type Part = Rise | Door | Turn | Side;
 export type Visitor = 'roly' | 'bunny' | 'bear' | 'teeter' | 'duck';
+/** Plaza levels (8+): the two fixed doors a walking visitor heads for. */
+export type Destination = 'house' | 'bandstand';
 /** Socket kinds in walking order, then the door, then the near and far sides. */
 export type Kind = 'rise' | 'turn' | 'door' | 'near' | 'far';
 export interface Plan {
@@ -16,6 +18,9 @@ export interface Plan {
   doorEditable: boolean;
   sockets: Kind[];
   start: Design;
+  /** Plaza levels: each visitor's door, in visitor order (Duck's is cosmetic), and the plank pile. */
+  to?: Destination[];
+  budget?: number;
 }
 /** Levels 1–4 carry only rises and a door. A turn always sits after the first rise (level 5); sides are [near, far] (levels 6–7). */
 export interface Design {
@@ -23,11 +28,17 @@ export interface Design {
   door: Door | null;
   turn?: Turn | null;
   sides?: (Side | null)[];
+  /**
+   * Plaza levels (8+) only: the bandstand door. Its presence switches the socket order to trunk rise, trunk rise,
+   * plaza landing, house rise, bandstand rise, house door, bandstand door, then the sides.
+   */
+  door2?: Door | null;
 }
 export type Reason =
-  'gap' | 'needsRamp' | 'needsDoor' | 'needsWide' | 'needsBig' | 'needsRail' | 'needsPerch';
+  'gap' | 'needsRamp' | 'needsDoor' | 'needsWide' | 'needsBig' | 'needsRail' | 'needsPerch' | 'overBudget';
+/** An `overBudget` stop has no visitor and sits at socket −1, the plank pile. */
 export interface Stop {
-  visitor: Visitor;
+  visitor: Visitor | null;
   socket: number;
   reason: Reason;
   arrived: Visitor[];
@@ -48,9 +59,40 @@ export const kindOf = (part: Part): 'rise' | 'turn' | 'door' | 'side' =>
       : part === 'narrow' || part === 'wide'
         ? 'door'
         : 'side';
+/** Planks per part: the wood it needs. Doors are free. These numbers are the plaza's whole lesson. */
+export const PLANKS: Record<Part, number> = {
+  gentle: 3,
+  step: 2,
+  small: 1,
+  big: 2,
+  rail: 1,
+  perch: 1,
+  narrow: 0,
+  wide: 0,
+};
+export const planks = (d: Design): number => parts(d).reduce((n, v) => n + (v ? PLANKS[v] : 0), 0);
+/** Plaza socket indices. */
+export const PLAZA = {
+  trunk: [0, 1],
+  landing: 2,
+  rise: { house: 3, bandstand: 4 },
+  door: { house: 5, bandstand: 6 },
+} as const;
 const fits = (kind: Kind, part: Part) => kindOf(part) === (kind === 'near' || kind === 'far' ? 'side' : kind);
 export function planFor(level: number): Plan {
-  const n = Math.max(1, Math.min(7, Math.floor(level)));
+  const n = Math.max(1, Math.min(8, Math.floor(level)));
+  if (n === 8)
+    return {
+      level: 8,
+      rises: 4,
+      visitors: ['roly', 'bear', 'bunny'],
+      to: ['house', 'house', 'bandstand'],
+      budget: 13,
+      choices: ['gentle', 'step', 'small', 'big'],
+      doorEditable: false,
+      sockets: ['rise', 'rise', 'turn', 'rise', 'rise', 'door', 'door'],
+      start: { rises: [null, null, null, null], door: 'wide', turn: null, door2: 'narrow' },
+    };
   if (n === 5)
     return {
       level: 5,
@@ -90,7 +132,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 2 },
   preschool: { min: 1, max: 3 },
   prek: { min: 2, max: 4 },
-  school: { min: 3, max: 7 },
+  school: { min: 3, max: 8 },
 };
 export function presentation(plan: Plan, rng: Rng): Part[] {
   return rng.shuffle([...plan.choices]);
@@ -100,26 +142,81 @@ export const copy = (d: Design): Design => ({
   door: d.door,
   ...(d.turn !== undefined ? { turn: d.turn } : {}),
   ...(d.sides ? { sides: [...d.sides] } : {}),
+  ...(d.door2 !== undefined ? { door2: d.door2 } : {}),
 });
 export const initial = (p: Plan): Design => copy(p.start);
 /** Every socket's value, in socket order. */
-export const parts = (d: Design): (Part | null)[] => [
-  ...(d.turn === undefined ? d.rises : [d.rises[0], d.turn, ...d.rises.slice(1)]),
-  d.door,
-  ...(d.sides ?? []),
-];
+export const parts = (d: Design): (Part | null)[] =>
+  d.door2 !== undefined
+    ? [d.rises[0], d.rises[1], d.turn ?? null, d.rises[2], d.rises[3], d.door, d.door2, ...(d.sides ?? [])]
+    : [
+        ...(d.turn === undefined ? d.rises : [d.rises[0], d.turn, ...d.rises.slice(1)]),
+        d.door,
+        ...(d.sides ?? []),
+      ];
 export const doorAt = (p: Plan) => p.sockets.indexOf('door');
 /** A copy of `d` with socket `i` set to `v`. */
 export function withPart(p: Plan, d: Design, i: number, v: Part | null): Design {
   const next = copy(d),
     kind = p.sockets[i];
-  if (kind === 'door') next.door = v as Door | null;
+  if (kind === 'door' && i !== doorAt(p)) next.door2 = v as Door | null;
+  else if (kind === 'door') next.door = v as Door | null;
   else if (kind === 'turn') next.turn = v as Turn | null;
   else if (kind === 'near' || kind === 'far') next.sides![kind === 'near' ? 0 : 1] = v as Side | null;
   else next.rises[p.sockets.slice(0, i).filter((k) => k === 'rise').length] = v as Rise | null;
   return next;
 }
+export const isPlaza = (p: Plan) => p.to !== undefined;
+/** Each socket a walking visitor crosses on the plaza, in order: the trunk, the landing, its branch, its door. */
+export const route = (to: Destination): number[] => [
+  ...PLAZA.trunk,
+  PLAZA.landing,
+  PLAZA.rise[to],
+  PLAZA.door[to],
+];
+function evaluatePlaza(p: Plan, d: Design): Result {
+  const arrived: Visitor[] = [];
+  if (p.budget !== undefined && planks(d) > p.budget)
+    return { arrived, stop: { visitor: null, socket: -1, reason: 'overBudget', arrived: [] } };
+  const values = parts(d);
+  const sides = p.sockets.map((k, i) => (k === 'near' || k === 'far' ? i : -1)).filter((i) => i >= 0);
+  const emptySide = sides.find((i) => !values[i]);
+  for (const [n, visitor] of p.visitors.entries()) {
+    let stop: { socket: number; reason: Reason } | null = null;
+    if (visitor === 'duck') {
+      if (!sides.some((i) => values[i] === 'perch'))
+        stop = { socket: emptySide ?? sides[sides.length - 1], reason: 'needsPerch' };
+    } else {
+      // Teeter's rule reads only the two trunk rises; the landing ends the run, so a branch ramp never needs a rail.
+      const trunkRamps = PLAZA.trunk.every((i) => values[i] === 'gentle');
+      for (const socket of route(p.to![n])) {
+        const part = values[socket],
+          kind = p.sockets[socket];
+        if (kind === 'rise') {
+          if (!part) stop = { socket, reason: 'gap' };
+          else if (visitor === 'roly' && part !== 'gentle') stop = { socket, reason: 'needsRamp' };
+          else if (
+            visitor === 'teeter' &&
+            socket === PLAZA.trunk[1] &&
+            trunkRamps &&
+            !sides.some((i) => values[i] === 'rail')
+          )
+            stop = { socket: emptySide ?? sides[0], reason: 'needsRail' };
+        } else if (kind === 'turn') {
+          if (!part) stop = { socket, reason: 'gap' };
+          else if (visitor === 'bear' && part !== 'big') stop = { socket, reason: 'needsBig' };
+        } else if (!part) stop = { socket, reason: 'needsDoor' };
+        else if (visitor === 'bear' && part !== 'wide') stop = { socket, reason: 'needsWide' };
+        if (stop) break;
+      }
+    }
+    if (stop) return { arrived, stop: { visitor, ...stop, arrived: [...arrived] } };
+    arrived.push(visitor);
+  }
+  return { arrived, stop: null };
+}
 export function evaluate(p: Plan, d: Design): Result {
+  if (isPlaza(p)) return evaluatePlaza(p, d);
   const arrived: Visitor[] = [];
   const values = parts(d),
     door = doorAt(p);
@@ -162,7 +259,7 @@ export function evaluate(p: Plan, d: Design): Result {
 /** The values a socket can hold, in enumeration order; a fixed door holds only its start value. */
 export function options(p: Plan, i: number): (Part | null)[] {
   const kind = p.sockets[i];
-  if (kind === 'door' && !p.doorEditable) return [p.start.door];
+  if (kind === 'door' && !p.doorEditable) return [parts(p.start)[i]];
   return [null, ...ORDER.filter((x) => fits(kind, x) && p.choices.includes(x))];
 }
 export function designs(p: Plan): Design[] {
@@ -186,7 +283,9 @@ const NEED: Partial<Record<Reason, Part>> = {
 };
 /**
  * The nearest accepted design (ties: one that meets the stop's need at the stop socket, then enumeration
- * order). Suggest the stop socket when it differs from that design, else the first differing socket.
+ * order). Suggest the stop socket when it differs from that design, else the first differing socket. An over-budget
+ * stop has no board socket: it takes the first differing socket whose change saves planks (one always exists, since the
+ * design is over the pile and the target is within it).
  */
 export function repair(p: Plan, d: Design): Repair | null {
   const stop = evaluate(p, d).stop;
@@ -196,8 +295,13 @@ export function repair(p: Plan, d: Design): Repair | null {
   if (!best) return null;
   const want = parts(best),
     have = parts(d);
+  const cost = (v: Part | null) => (v ? PLANKS[v] : 0);
   const socket =
-    stop && have[stop.socket] !== want[stop.socket] ? stop.socket : have.findIndex((v, i) => v !== want[i]);
+    stop?.reason === 'overBudget'
+      ? have.findIndex((v, i) => v !== want[i] && cost(want[i]) < cost(v))
+      : stop && have[stop.socket] !== want[stop.socket]
+        ? stop.socket
+        : have.findIndex((v, i) => v !== want[i]);
   return socket < 0 ? null : { socket, part: want[socket]! };
 }
 export function compatible(p: Plan, socket: number, part: Part) {

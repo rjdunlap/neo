@@ -13,8 +13,8 @@ export function createSuite({
   async function welcomeWaysPlay() {
     const scope = process.env.WELCOME_ONLY ?? 'all';
     assert.ok(
-      ['all', 'play', 'routes', 'deep'].includes(scope),
-      'WELCOME_ONLY must be all, play, routes or deep',
+      ['all', 'play', 'routes', 'deep', 'plaza'].includes(scope),
+      'WELCOME_ONLY must be all, play, routes, deep or plaza',
     );
     const tap = async (kind) => {
       await page.evaluate((kind) => kit.tapOn(neo.scene.game[kind]), kind);
@@ -256,6 +256,45 @@ export function createSuite({
       assert.equal(await page.evaluate(() => neo.scene.page), rootPage);
       log(
         'Welcome Ways routes: classic land/page, age-home path, root Places/Tinker Lab and return origins passed',
+      );
+    }
+    if (scope === 'all' || scope === 'plaza') {
+      // Level 8, the plaza: ramps everywhere is over the pile, a small landing stops Bear, the hint saves planks.
+      await launch('welcome-ways', 8);
+      await screenshot('welcome-ways-8-start');
+      for (const socket of [0, 1, 3, 4]) await place('gentle', socket);
+      await place('small', 2);
+      await tap('tryButton');
+      await settle();
+      let s = await state();
+      assert.equal(s.stop, 2, 'a small landing stops Bear');
+      await place('big', 2);
+      await tap('tryButton');
+      await settle();
+      s = await state();
+      assert.equal(s.stop, -1, 'ramps everywhere is over the pile');
+      await screenshot('welcome-ways-8-over-pile');
+      await tap('tryButton');
+      await settle();
+      const hint = await page.evaluate(() => neo.scene.game.suggestion);
+      assert.deepEqual(
+        hint,
+        { socket: 4, part: 'step' },
+        'two over-pile Tries suggest the step to the bandstand',
+      );
+      assert.equal((await state()).hints, 1);
+      await place('step', 4);
+      await tap('tryButton');
+      await finished('welcome-ways');
+      assert.deepEqual(
+        await page.evaluate(() => {
+          const r = kit.store.stats('welcome-ways').history.at(-1);
+          return [r.level, r.misses, r.hints];
+        }),
+        [8, 0, 1],
+      );
+      log(
+        'Welcome Ways plaza: small landing stop, over-pile stop, plank-saving hint and supported finish passed',
       );
     }
   }

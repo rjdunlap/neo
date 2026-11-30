@@ -35,6 +35,7 @@ export const welcomeWays: GameModule = {
       'Turn at the pond: ramps and a big landing for Roly and Bear',
       'A rail and a perch: one entrance for Roly, Teeter and Duck',
       'Fix it for Roly: change a working entrance for a new friend',
+      'Two doors, one pile: spend ramps where a friend needs them',
     ][planFor(level).level - 1],
   music: STYLES.quiet,
   touchDemo: true,

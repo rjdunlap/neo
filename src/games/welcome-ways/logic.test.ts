@@ -9,10 +9,14 @@ import {
   initial,
   parts,
   planFor,
+  PLANKS,
+  planks,
   presentation,
   repair,
   Round,
+  route,
   solutions,
+  withPart,
 } from './logic';
 import { computeView } from '../../engine/view';
 import { layout } from './layout';
@@ -448,5 +452,114 @@ describe('Welcome Ways levels 5-7 (turn, conflict, repair)', () => {
     expect(r.complete(res).suggestion).toBeNull();
     expect(r.complete(res).suggestion).toEqual({ socket: 3, part: 'rail' });
     expect(r.hints).toBe(1);
+  });
+});
+
+describe('Welcome Ways level 8, Plaza (Two doors, one pile)', () => {
+  const p = planFor(8);
+  const noPile = { ...p, budget: undefined };
+  type P = Parameters<typeof withPart>[3];
+  const build = (...v: P[]) => v.reduce((d, x, i) => withPart(p, d, i, x), initial(p));
+  // trunk, trunk, landing, house rise, bandstand rise
+  const answer = build('gentle', 'gentle', 'big', 'gentle', 'step');
+  const all = designs(p);
+
+  it('enumerates 243 designs, 2 that welcome everyone, and exactly one accepted', () => {
+    expect(all).toHaveLength(243);
+    expect(all.filter((d) => !evaluate(noPile, d).stop)).toHaveLength(2);
+    const sol = solutions(p);
+    expect(sol).toEqual([answer]);
+    expect(planks(answer)).toBe(13);
+    expect(p.budget).toBe(13);
+    expect(parts(answer)).toEqual(['gentle', 'gentle', 'big', 'gentle', 'step', 'wide', 'narrow']);
+  });
+
+  it('puts the naive design over the pile and stops Bear at a small landing', () => {
+    const naive = build('gentle', 'gentle', 'big', 'gentle', 'gentle');
+    expect(planks(naive)).toBe(14);
+    expect(evaluate(noPile, naive).stop).toBeNull();
+    const r = evaluate(p, naive);
+    expect(r.stop).toEqual({ visitor: null, socket: -1, reason: 'overBudget', arrived: [] });
+    const small = build('gentle', 'gentle', 'small', 'gentle', 'step');
+    expect(evaluate(p, small).stop).toMatchObject({ visitor: 'bear', socket: 2, reason: 'needsBig' });
+    expect(evaluate(p, small).arrived).toEqual(['roly']);
+  });
+
+  it('stops over-budget designs before anyone walks, whoever they would welcome', () => {
+    let seen = 0;
+    for (const d of all) {
+      if (planks(d) <= 13) continue;
+      const r = evaluate(p, d);
+      expect(r.arrived).toEqual([]);
+      expect(r.stop).toEqual({ visitor: null, socket: -1, reason: 'overBudget', arrived: [] });
+      if (!evaluate(noPile, d).stop) seen++;
+    }
+    expect(seen).toBe(1);
+    expect(Object.values(PLANKS).every((n) => n >= 0)).toBe(true);
+  });
+
+  it('stops a visitor only on its own route', () => {
+    expect(route('house')).toEqual([0, 1, 2, 3, 5]);
+    expect(route('bandstand')).toEqual([0, 1, 2, 4, 6]);
+    const gapBand = build('gentle', 'gentle', 'big', 'gentle', null);
+    const r = evaluate(p, gapBand);
+    expect(r.arrived).toEqual(['roly', 'bear']);
+    expect(r.stop).toMatchObject({ visitor: 'bunny', socket: 4, reason: 'gap' });
+    const gapHouse = build('gentle', 'gentle', 'big', null, 'step');
+    expect(evaluate(p, gapHouse).stop).toMatchObject({ visitor: 'roly', socket: 3, reason: 'gap' });
+    const stepTrunk = build('gentle', 'step', 'big', 'gentle', 'step');
+    expect(evaluate(p, stepTrunk).stop).toMatchObject({ visitor: 'roly', socket: 1, reason: 'needsRamp' });
+    const stepHouse = build('gentle', 'gentle', 'big', 'step', 'step');
+    expect(evaluate(p, stepHouse).stop).toMatchObject({ visitor: 'roly', socket: 3, reason: 'needsRamp' });
+  });
+
+  it('gives every non-accepted design a legal hint that is one step closer', () => {
+    for (const d of all) {
+      const stop = evaluate(p, d).stop;
+      if (!stop) continue;
+      const h = repair(p, d)!;
+      expect(h).not.toBeNull();
+      expect(compatible(p, h.socket, h.part)).toBe(true);
+      const next = withPart(p, d, h.socket, h.part);
+      expect(distance(next, answer)).toBe(distance(d, answer) - 1);
+      const want = parts(answer),
+        have = parts(d);
+      if (stop.reason === 'overBudget') expect(planks(next)).toBeLessThan(planks(d));
+      else if (have[stop.socket] !== want[stop.socket]) expect(h.socket).toBe(stop.socket);
+      else expect(h.socket).toBe(have.findIndex((v, i) => v !== want[i]));
+    }
+  });
+
+  it('reaches success by repeated hints from every design', () => {
+    for (const start of all) {
+      let d = start;
+      for (let n = 0; n < 8 && evaluate(p, d).stop; n++) {
+        const h = repair(p, d)!;
+        d = withPart(p, d, h.socket, h.part);
+      }
+      expect(evaluate(p, d).stop).toBeNull();
+    }
+  });
+
+  it('keeps misses at 0 and counts two over-budget Tries as one suggestion and one hint', () => {
+    const r = new Round(p);
+    [
+      [0, 'gentle'],
+      [1, 'gentle'],
+      [2, 'big'],
+      [3, 'gentle'],
+      [4, 'gentle'],
+    ].forEach(([s, v]) => r.edit(s as number, v as P));
+    const res = evaluate(r.plan, r.design);
+    expect(res.stop?.reason).toBe('overBudget');
+    expect(r.complete(res).suggestion).toBeNull();
+    const s = r.complete(res).suggestion;
+    expect(s).toEqual({ socket: 4, part: 'step' });
+    expect(r.hints).toBe(1);
+    expect(r.misses).toBe(0);
+    r.edit(s!.socket, s!.part);
+    expect(r.complete(evaluate(r.plan, r.design))).toEqual({ finish: true, suggestion: null });
+    expect(r.finished).toBe(true);
+    expect(r.misses).toBe(0);
   });
 });
