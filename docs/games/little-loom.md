@@ -4,14 +4,14 @@
 
 **ID:** `little-loom` · **Land:** Painted Canyon · **Ages:** toddler–school · **Challenge:** hands · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
-**Skills:** over and under, free stripe choices, alternating lifts, weaving from a sample
+**Skills:** over and under, free stripe choices, alternating lifts, weaving from a sample, planning lift cards, color-and-weave orders
 
 | Band | Levels, easiest first |
 | --- | --- |
 | toddler | 1–2 |
 | preschool | 2–3 |
 | pre-K | 3–4 |
-| school | 4–5 |
+| school | 4–7 |
 
 | Level | Plays like |
 | --- | --- |
@@ -20,6 +20,8 @@
 | 3 | Two pedals: alternate lifts before each row |
 | 4 | Checks: pick pedal and yarn to match a sample cloth |
 | 5 | Diagonal: three pedals make a line climb like the sample |
+| 6 | Lift cards: punch which threads lift in each row so the cloth matches a picture, under the loom's rules |
+| 7 | Same cards, new yarns: choose the order of light and dark threads that turns a fixed weave into a target look |
 
 <!-- end generated -->
 

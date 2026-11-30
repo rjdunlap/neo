@@ -234,6 +234,7 @@ export const SUITES = [
   'villagevote',
   'swapmeet',
   'littleloom',
+  'littleloom67',
   'world',
   'friends',
   'dress',
@@ -471,6 +472,7 @@ export const ALL_SUITES = [
   'villagevote',
   'swapmeet',
   'littleloom',
+  'littleloom67',
   'world',
   'buddies',
   'singalong',
@@ -1258,6 +1260,7 @@ export async function runSuite(suite, fixture) {
     villageVotePlay,
     swapMeetPlay,
     littleLoomPlay,
+    littleLoom67Play,
     movieNightPlay,
     exampleExpressPlay,
     welcomeWaysPlay,
@@ -1637,6 +1640,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'villagevote') await villageVotePlay();
   if (suite === 'all' || suite === 'swapmeet') await swapMeetPlay();
   if (suite === 'all' || suite === 'littleloom') await littleLoomPlay();
+  if (suite === 'all' || suite === 'littleloom67') await littleLoom67Play();
   if (suite === 'all' || suite === 'movienight') await movieNightPlay();
   if (suite === 'all' || suite === 'welcomeways') await welcomeWaysPlay();
   if (suite === 'all' || suite === 'hatband') await hatBandPlay();

@@ -23,13 +23,26 @@ describe.each(Object.entries(views))('Little Loom upright on %s', (_, v) => {
       ...l.pedals4.map((b, i) => t(`pedal ${i + 1}`, b)),
     ],
     5: [t('shuttle', l.shuttle45), t('Undo', l.undo), ...l.pedals5.map((b, i) => t(`pedal ${i + 1}`, b))],
+    6: [
+      t('shuttle', l.shuttle67),
+      t('Undo', l.undo6),
+      t('Check', l.check),
+      ...l.holes.map((b, i) => t(`hole ${i + 1}`, b)),
+    ],
+    7: [
+      t('shuttle', l.shuttle67),
+      t('Check', l.check),
+      ...l.holes.map((b, i) => t(`warp tile ${i + 1}`, b)),
+      ...l.rack.map((b, i) => t(`weft tile ${i + 1}`, b)),
+    ],
   };
-  const frame = {
-    x0: l.loom.x - 30,
-    y0: l.loom.y - 35,
-    x1: l.loom.x + 6 * l.loom.cell + 30,
-    y1: l.loom.y + 8 * l.loom.cell + 30,
-  };
+  const frameOf = (loom: { x: number; y: number; cell: number }) => ({
+    x0: loom.x - 30,
+    y0: loom.y - 35,
+    x1: loom.x + 6 * loom.cell + 30,
+    y1: loom.y + 8 * loom.cell + 30,
+  });
+  const frame = frameOf(l.loom);
   const sample = {
     x0: l.sample.x - 5,
     y0: l.sample.y - 5,
@@ -37,13 +50,13 @@ describe.each(Object.entries(views))('Little Loom upright on %s', (_, v) => {
     y1: l.sample.y + 8 * l.sample.cell + 5,
   };
 
-  it.each([2, 3, 4, 5])(
+  it.each([2, 3, 4, 5, 6, 7])(
     'level %i: its controls fit, clear of each other, the loom and the sample',
     (level) => {
       const set = shown[level];
       expect(uprightProblems(v, set)).toEqual([]);
       for (const b of set)
-        for (const r of [frame, sample])
+        for (const r of [level === 7 ? frameOf(l.loom7) : frame, sample])
           expect(
             b.x + b.w / 2 + 16 <= r.x0 ||
               r.x1 + 16 <= b.x - b.w / 2 ||

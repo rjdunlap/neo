@@ -237,5 +237,5 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 2 },
   preschool: { min: 2, max: 3 },
   prek: { min: 3, max: 4 },
-  school: { min: 4, max: 5 },
+  school: { min: 4, max: 7 },
 };
