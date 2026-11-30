@@ -12,7 +12,7 @@
 | toddler | 1–2 |
 | preschool | 2–3 |
 | pre-K | 3 |
-| school | 3–5 |
+| school | 3–6 |
 
 | Level | Plays like |
 | --- | --- |
@@ -21,6 +21,7 @@
 | 3 | Shape a landscape and show it |
 | 4 | Watch the breeze and find where the sand landed |
 | 5 | Blow the hill bare, then with a grass mat, and compare |
+| 6 | Place two pieces to keep the path clear and build a dune |
 
 <!-- end generated -->
 

@@ -175,7 +175,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 2 },
   preschool: { min: 2, max: 3 },
   prek: { min: 3, max: 3 },
-  school: { min: 3, max: 5 },
+  school: { min: 3, max: 6 },
 };
 
 export function planFor(level: number): Plan {
@@ -724,6 +724,8 @@ export interface DuneResult {
   after: number[];
   /** Both puffs' hops, slides and any spill, in order. */
   events: SandEvent[];
+  /** Each puff on its own, for playback: `events` is their events joined in order. */
+  puffs: BreezeResult[];
   /** Index in `events` of the first hop or slide that landed on a path column; -1 when none did. */
   broke: number;
   pathKept: boolean;
@@ -779,8 +781,8 @@ export function runDune(s: SandState, plan: readonly number[]): DuneResult {
   }
   s.h = [...s.start];
   const before = [...s.h];
-  const events: SandEvent[] = [];
-  for (let k = 0; k < d.puffs; k++) events.push(...blow(s, wind, grass, fences).events);
+  const puffs = Array.from({ length: d.puffs }, () => blow(s, wind, grass, fences));
+  const events = puffs.flatMap((p) => p.events);
   const after = [...s.h];
   const { path, flag } = duneMarks(d, wind);
   const broke = events.findIndex((e) => (e.kind === 'hop' || e.kind === 'slide') && path.includes(e.to));
@@ -788,7 +790,17 @@ export function runDune(s: SandState, plan: readonly number[]): DuneResult {
   const gained = after[flag] - before[flag];
   const duneMet = gained >= d.gain;
   const outcome: DuneOutcome = pathKept ? (duneMet ? 'met' : 'dune') : duneMet ? 'path' : 'both';
-  return { plan: [...plan].sort((a, b) => a - b), before, after, events, broke, pathKept, gained, outcome };
+  return {
+    plan: [...plan].sort((a, b) => a - b),
+    before,
+    after,
+    events,
+    puffs,
+    broke,
+    pathKept,
+    gained,
+    outcome,
+  };
 }
 
 export type SpotResult = 'placed' | 'removed' | 'full';

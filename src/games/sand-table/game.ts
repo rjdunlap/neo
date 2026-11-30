@@ -16,8 +16,12 @@ import {
   cupPad,
   drawBreezeLines,
   drawCup,
+  drawDuneFlag,
   drawGrassMat,
+  drawPathStones,
+  drawSandFence,
   matCardArt,
+  spotPad,
   otherMatButton,
   replayButton,
   windmill,
@@ -36,6 +40,14 @@ import {
   apply,
   botStep,
   breezeHint,
+  duneCheck,
+  duneHint,
+  duneMarks,
+  nearestSuccess,
+  pieceCols,
+  planKey,
+  spotQuarter,
+  toggleSpot,
   fairAccepted,
   fairAnswer,
   fairBreeze,
@@ -53,6 +65,8 @@ import {
   sandLayout,
   startState,
   type BreezeResult,
+  type DuneResult,
+  type Rect,
   type FairPad,
   type SandAction,
   type SandEvent,
@@ -116,7 +130,8 @@ class SandTable implements Game {
   private spin = 0;
   private gust = 0;
   private shimmer = 0;
-  private glowPad: number | null = null;
+  /** The paddles that glow (by paddle, left to right): one at levels 4 and 5, the swap's two at level 6. */
+  private glowPads: number[] = [];
   private path: { x: number; y: number }[] = [];
   // ---- Level 5 (same breeze, one change) ----
   /** The two mat cards under the tray (paddles 1 and 3) until the mat run. */
@@ -132,6 +147,14 @@ class SandTable implements Game {
   private cupLit = { plain: 0, mat: 0 };
   /** The run the tray shows (its outline and tint) at level 5; null while the authored hill waits for a run. */
   private shown: BreezeResult | null = null;
+  // ---- Level 6 (keep a path, build a dune) ----
+  /** The four spot pads, by spot A–D; spot k sits under the tray's quarter `spotQuarter(wind, k)`. */
+  readonly spotPads: Container[] = [];
+  private readonly spotSet: ((on: boolean) => void)[] = [];
+  /** The fences, path stones, dune flag and spot pointers, in front of the sand. */
+  private readonly duneArt = new Graphics();
+  /** The test the tray shows (its outline and tint); null while the authored hill waits for a test. */
+  private duneShown: DuneResult | null = null;
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
@@ -173,7 +196,7 @@ class SandTable implements Game {
       onTap(bay, () => this.touchBay(b), { cooldown: 60 });
       this.bayNodes.push(bay);
       ctx.stage.addChild(bay);
-      if (breezy && !this.state.fair) {
+      if (breezy && !this.state.fair && !this.state.dune) {
         const pad = answerPad(180, 100);
         onTap(pad, () => this.touchPad(b), { cooldown: 200 });
         pad.visible = false;
@@ -222,6 +245,19 @@ class SandTable implements Game {
       this.otherNode.visible = false;
       ctx.stage.addChild(this.otherNode);
     }
+    const dune = this.state.plan.dune;
+    if (dune && this.state.dune) {
+      this.bucket.visible = false;
+      this.duneArt.eventMode = 'none';
+      ctx.stage.addChildAt(this.duneArt, ctx.stage.getChildIndex(this.rim) + 1);
+      dune.spots.forEach((piece, k) => {
+        const pad = spotPad(piece.kind);
+        onTap(pad.node, () => this.touchSpot(k), { cooldown: 200 });
+        this.spotPads.push(pad.node);
+        this.spotSet.push(pad.set);
+        ctx.stage.addChild(pad.node);
+      });
+    }
     onTap(this.pailNode, () => this.touchPail(), { cooldown: 120 });
     onTap(this.flagNode, () => this.touchFlag(), { cooldown: 300 });
     this.flagNode.visible = false;
@@ -241,7 +277,13 @@ class SandTable implements Game {
     );
     if (this.state.wind)
       void this.ctx.tw.wait(3.6).then(() => {
-        if (!this.gone && !this.finished && !this.state.puff && !this.state.fair?.plain)
+        if (
+          !this.gone &&
+          !this.finished &&
+          !this.state.puff &&
+          !this.state.fair?.plain &&
+          !this.state.dune?.last
+        )
           void this.ctx.say(`sand.breeze.from-${this.state.wind}` as 'sand.breeze.from-left');
       });
     if (this.state.invite)
@@ -288,6 +330,7 @@ class SandTable implements Game {
         this.padNodes[b],
         this.fairPads[b],
         this.matCards[b === 2 ? 1 : b === 0 ? 0 : -1],
+        this.spotPads[spotQuarter(this.state.wind ?? 'left', b)],
       ]) {
         if (!n) continue;
         n.position.set(p.x + p.w / 2, p.y + p.h / 2);
@@ -376,11 +419,17 @@ class SandTable implements Game {
     const g = this.marks.clear();
     const l = this.lay;
     const fair = this.state.fair;
-    const p = fair ? this.shown : this.state.puff;
-    // level 5: the grass mat lies on its columns, on the sand as drawn
-    const mat = fair ? laidCols(fair) : [];
+    const dune = this.state.dune;
+    const p: { before: readonly number[]; after: readonly number[] } | null = dune
+      ? this.duneShown
+      : fair
+        ? this.shown
+        : this.state.puff;
+    // levels 5 and 6: the grass mats lie on their columns, on the sand as drawn
+    const mat = fair ? laidCols(fair) : dune ? this.placedCols('mat') : [];
     for (const c of mat)
       drawGrassMat(g, this.colX(c) - l.colW / 2, this.colX(c) + l.colW / 2, this.topY(this.disp[c]) + 4);
+    if (dune) this.drawDune();
     if (!p) {
       const a = 0.55 + 0.45 * Math.sin(this.shimmer * 6);
       for (const c of liftedColumns(this.state.h, this.state.wind ?? 'left', mat)) {
@@ -671,18 +720,26 @@ class SandTable implements Game {
       0.25 + this.gust * 0.75,
     );
     this.glow.clear();
-    if (this.glowPad !== null) {
-      const p = l.paddles[this.glowPad];
-      const a = 0.45 + 0.3 * Math.sin(this.shimmer * 5);
+    const a = 0.45 + 0.3 * Math.sin(this.shimmer * 5);
+    for (const i of this.glowPads) {
+      const p = l.paddles[i];
       this.glow.roundRect(p.x - 14, p.y - 14, p.w + 28, p.h + 28, 30).fill({ color: 0xfff3a0, alpha: a });
     }
     this.shimmer += dt;
-    return this.state.fair ? !this.shown : !this.state.puff;
+    // the top grains shimmer (a redraw each frame) until a run is shown
+    return this.state.dune ? !this.duneShown : this.state.fair ? !this.shown : !this.state.puff;
   }
 
   private touchTray4(b: number) {
     this.idle = 0;
     if (this.state.fair) return this.touchTray5();
+    if (this.state.dune) {
+      // level 6: a tray tap lights the pad of the spot in that quarter
+      if (this.playing) return void sfx.tick();
+      this.popPad(this.spotPads[spotQuarter(this.state.wind ?? 'left', b)], this.lay.paddles[b]);
+      void this.ctx.say('sand.dune.choose');
+      return;
+    }
     if (!this.state.puff) {
       this.wiggle([this.breezeNode]);
       sfx.tick();
@@ -690,12 +747,16 @@ class SandTable implements Game {
       return;
     }
     if (this.playing) return void sfx.tick();
-    const pad = this.padNodes[b];
+    this.popPad(this.padNodes[b], this.lay.paddles[b]);
+    void this.ctx.say('sand.choose-here');
+  }
+
+  /** A pad grows for a moment with a little sparkle at `p`: "choose down here". */
+  private popPad(pad: Container, p: Rect) {
     this.ctx.tw.kill(pad.scale);
-    const s = pad.scale.x;
+    const s = this.lay.paddles[0].w / 180;
     pad.scale.set(s * 1.12);
     void this.ctx.tw.to(pad.scale, { x: s, y: s }, { duration: 0.35, ease: ease.outBack });
-    const p = this.lay.paddles[b];
     this.ctx.particles.burst(p.x + p.w / 2, p.y + p.h / 2, {
       kind: 'dot',
       colors: [0xfff3a0, 0xffffff],
@@ -704,11 +765,11 @@ class SandTable implements Game {
       gravity: 0,
       life: [0.4, 0.7],
     });
-    void this.ctx.say('sand.choose-here');
   }
 
   private touchBreeze() {
     if (this.state.fair) return this.touchBreeze5();
+    if (this.state.dune) return this.touchTest();
     if (this.finished || this.state.puff || this.playing) return;
     this.idle = 0;
     this.taken++;
@@ -736,6 +797,14 @@ class SandTable implements Game {
   }
 
   private touchReplay() {
+    if (this.state.dune) {
+      const last = this.state.dune.last;
+      if (this.finished || !last) return;
+      if (this.playing) return void sfx.tick();
+      this.idle = 0;
+      void this.playDune(last, false).then((done) => done && void this.smoothBack());
+      return;
+    }
     // level 5 replays the latest mat run, its cup already full
     const p = this.state.fair ? this.state.fair.matRun : this.state.puff;
     if (this.finished || !p) return;
@@ -779,11 +848,7 @@ class SandTable implements Game {
       const y0 = this.topY(before[e.from]) + 4;
       const x1 = this.colX(e.to);
       const y1 = this.topY(this.target[e.to] + 1) + 4;
-      if (withPath && i === 0)
-        for (let k = 0; k <= 12; k++) {
-          const t = k / 12;
-          this.path.push({ x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t - Math.sin(t * Math.PI) * 40 });
-        }
+      if (withPath && i === 0) this.markPath(x0, y0, x1, y1);
       await this.hop(x0, y0, x1, y1, withPath && i === 0 ? 1.1 : 0.55);
       if (!live()) return false;
       this.target[e.to]++;
@@ -817,6 +882,14 @@ class SandTable implements Game {
     return true;
   }
 
+  /** The hint's dotted path: a low arc from one point to another, drawn with the marks. */
+  private markPath(x0: number, y0: number, x1: number, y1: number) {
+    for (let k = 0; k <= 12; k++) {
+      const t = k / 12;
+      this.path.push({ x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t - Math.sin(t * Math.PI) * 40 });
+    }
+  }
+
   /** One grain hopping low along the surface. */
   private async hop(x0: number, y0: number, x1: number, y1: number, seconds: number) {
     const { tw } = this.ctx;
@@ -845,7 +918,7 @@ class SandTable implements Game {
     sfx.boing();
     this.wiggle([this.padNodes[b]]);
     void this.ctx.say(r.change === 'lost' ? 'sand.wrong.lost' : 'sand.wrong.same').then(() => {
-      if (r.glow && !this.gone && !this.finished && this.glowPad !== null)
+      if (r.glow && !this.gone && !this.finished && this.glowPads.length > 0)
         void this.ctx.say('sand.hint.glow');
     });
     if (r.glow) this.glowAnswer();
@@ -857,8 +930,8 @@ class SandTable implements Game {
   }
 
   private glowAnswer() {
-    this.glowPad = this.gaining();
-    const p = this.lay.paddles[this.glowPad];
+    this.glowPads = [this.gaining()];
+    const p = this.lay.paddles[this.glowPads[0]];
     this.ctx.particles.burst(p.x + p.w / 2, p.y, {
       kind: 'dot',
       colors: [0xfff3a0, 0xffffff],
@@ -869,13 +942,22 @@ class SandTable implements Game {
     });
   }
 
-  private async finale4() {
+  private finale4() {
+    const p = this.lay.paddles[this.gaining()];
+    void this.celebrate(
+      p.x + p.w / 2,
+      p.y,
+      this.state.hill === HOLLOW_HILL ? 'sand.right.hollow' : 'sand.right.lee',
+    );
+  }
+
+  /** The breeze levels' finish: a chime and a burst at `x, y`, the pet's line, a cheer, then `ctx.finish` once. */
+  private async celebrate(x: number, y: number, line: Parameters<GameContext['say']>[0]) {
     if (this.finished) return;
     this.finished = true;
     const { tw } = this.ctx;
     [5, 6, 8].forEach((n, i) => void tw.wait(i * 0.1).then(() => !this.gone && sfx.pluck(n, 0.25)));
-    const p = this.lay.paddles[this.gaining()];
-    this.ctx.particles.burst(p.x + p.w / 2, p.y, {
+    this.ctx.particles.burst(x, y, {
       kind: 'dot',
       colors: [0xfff3a0, 0xffffff, MOVED],
       count: 30,
@@ -883,7 +965,7 @@ class SandTable implements Game {
       gravity: 200,
       life: [0.6, 1],
     });
-    await this.ctx.say(this.state.hill === HOLLOW_HILL ? 'sand.right.hollow' : 'sand.right.lee');
+    await this.ctx.say(line);
     if (this.gone) return;
     this.ctx.pet.cheer();
     sfx.tada();
@@ -994,7 +1076,7 @@ class SandTable implements Game {
     this.playing = false;
     this.target = null;
     this.shown = null;
-    this.glowPad = null;
+    this.glowPads = [];
     this.cupCount.mat = 0;
     if (all) this.cupCount.plain = 0;
     this.cupLit = { plain: 0, mat: 0 };
@@ -1044,8 +1126,8 @@ class SandTable implements Game {
   private glowFair() {
     const accepted = fairAccepted(this.state.fair!);
     if (!accepted) return;
-    this.glowPad = this.fairKinds.indexOf(accepted);
-    const p = this.lay.paddles[this.glowPad];
+    this.glowPads = [this.fairKinds.indexOf(accepted)];
+    const p = this.lay.paddles[this.glowPads[0]];
     this.ctx.particles.burst(p.x + p.w / 2, p.y, {
       kind: 'dot',
       colors: [0xfff3a0, 0xffffff],
@@ -1082,30 +1164,236 @@ class SandTable implements Game {
     this.playing = false;
   }
 
-  private async finale5() {
-    if (this.finished) return;
-    this.finished = true;
-    const f = this.state.fair!;
-    const accepted = fairAccepted(f)!;
-    const { tw } = this.ctx;
-    [5, 6, 8].forEach((n, i) => void tw.wait(i * 0.1).then(() => !this.gone && sfx.pluck(n, 0.25)));
+  private finale5() {
+    const accepted = fairAccepted(this.state.fair!)!;
     const p = this.lay.paddles[this.fairKinds.indexOf(accepted)];
-    this.ctx.particles.burst(p.x + p.w / 2, p.y, {
-      kind: 'dot',
-      colors: [0xfff3a0, 0xffffff, MOVED],
-      count: 30,
-      speed: [120, 320],
-      gravity: 200,
-      life: [0.6, 1],
+    void this.celebrate(
+      p.x + p.w / 2,
+      p.y,
+      accepted === 'mat' ? 'sand.fair.right-mat' : 'sand.fair.right-same',
+    );
+  }
+
+  // ---- Level 6: keep a path, build a dune ------------------------------------------------------------------
+
+  /** The placed pieces' columns of one kind, on this tray. */
+  private placedCols(kind: 'mat' | 'fence'): number[] {
+    const d = this.state.plan.dune!;
+    const wind = this.state.wind ?? 'left';
+    return this.state
+      .dune!.placed.filter((k) => d.spots[k].kind === kind)
+      .flatMap((k) => pieceCols(d.spots[k], wind));
+  }
+
+  /** The path stones, the dune flag and its line, the placed fences, and a pointer under each spot. */
+  private drawDune() {
+    const d = this.state.plan.dune!;
+    const r = this.state.dune!;
+    const wind = this.state.wind ?? 'left';
+    const l = this.lay;
+    const start = this.state.start;
+    const g = this.duneArt.clear();
+    const { path, flag } = duneMarks(d, wind);
+    for (const c of path)
+      drawPathStones(
+        g,
+        this.colX(c) - l.colW / 2 + 6,
+        this.colX(c) + l.colW / 2 - 6,
+        this.topY(this.disp[c]),
+        this.disp[c] > start[c] + 0.5,
+      );
+    // the flag stands beside the fence spot at its column, so both show
+    const fx = this.colX(flag) + (wind === 'left' ? 1 : -1) * l.colW * 0.3;
+    drawDuneFlag(
+      g,
+      fx,
+      this.topY(this.disp[flag]),
+      this.topY(start[flag] + d.gain),
+      this.colX(flag) - l.colW * 0.7,
+      this.colX(flag) + l.colW * 0.7,
+      this.disp[flag] >= start[flag] + d.gain - 0.05,
+    );
+    for (const c of this.placedCols('fence'))
+      drawSandFence(g, this.colX(c), this.topY(this.disp[c]) + 4, l.rowH);
+    const by = l.tray.y + l.tray.h + 8;
+    d.spots.forEach((piece, k) => {
+      const cols = pieceCols(piece, wind);
+      const cx = (this.colX(cols[0]) + this.colX(cols[cols.length - 1])) / 2;
+      const on = r.placed.includes(k);
+      g.poly([cx, by, cx - 13, by + 16, cx + 13, by + 16]).fill(on ? 0xffd54a : 0xffffff);
+      if (!on)
+        g.circle(cx, this.topY(Math.max(...cols.map((c) => this.disp[c]))) - 16, 10).stroke({
+          width: 3,
+          color: SAND_LINE,
+          alpha: 0.8,
+        });
     });
-    await this.ctx.say(accepted === 'mat' ? 'sand.fair.right-mat' : 'sand.fair.right-same');
-    if (this.gone) return;
-    this.ctx.pet.cheer();
-    sfx.tada();
-    await tw.wait(1.2);
-    if (this.gone) return;
-    const { misses, hints } = this.state.quiz;
-    this.ctx.finish({ misses, hints });
+  }
+
+  private touchSpot(k: number) {
+    if (this.finished) return;
+    if (this.playing) return void sfx.tick();
+    this.idle = 0;
+    this.taken++;
+    const r = toggleSpot(this.state, k);
+    if (r === 'full') {
+      sfx.tick();
+      this.wiggle(this.state.dune!.placed.map((j) => this.spotPads[j]));
+      void this.ctx.say('sand.dune.two');
+      return;
+    }
+    sfx.brush();
+    this.spotSet[k](r === 'placed');
+    const node = this.spotPads[k];
+    this.ctx.tw.kill(node.scale);
+    const s = this.lay.paddles[0].w / 180;
+    node.scale.set(s * 0.9);
+    void this.ctx.tw.to(node.scale, { x: s, y: s }, { duration: 0.25, ease: ease.outBack });
+    this.drawSurface();
+  }
+
+  /** Test breeze: the two puffs from the authored hill with the pieces in place, then what the trace shows. */
+  private touchTest() {
+    if (this.finished) return;
+    if (this.playing) return void sfx.tick();
+    this.idle = 0;
+    this.taken++;
+    const c = duneCheck(this.state);
+    void this.ctx.say('sand.breeze.first');
+    void this.playDune(c.result, false).then((done) => {
+      if (!done || this.gone || this.finished) return;
+      this.replayNode.visible = true;
+      if (c.result.outcome === 'met') return this.finale6(c.result);
+      // a failed two-piece plan's first test is a miss; fewer pieces, or a plan tested before, are free and only told
+      if (c.miss) sfx.boing();
+      void this.ctx.say(`sand.dune.${c.result.outcome}` as 'sand.dune.path').then(() => {
+        if (c.glow && !this.gone && !this.finished) void this.ctx.say('sand.dune.glow');
+      });
+      if (c.glow) this.glowSwap();
+      void this.smoothBack();
+    });
+  }
+
+  /**
+   * Play a test's puffs back to back from its tray before: the top grains lift and hop (with `withPath`, the one that broke the
+   * path is slow and dotted), the settle slides, a short gap, the next puff. The tray is left showing the test's result.
+   * Resolves true when it played to the end.
+   */
+  private async playDune(res: DuneResult, withPath: boolean): Promise<boolean> {
+    const token = ++this.run4;
+    const { tw } = this.ctx;
+    const live = () => !this.gone && token === this.run4;
+    this.playing = true;
+    this.path = [];
+    this.duneShown = res;
+    this.target = [...res.before];
+    for (let c = 0; c < COLS; c++) this.disp[c] = res.before[c];
+    this.drawSurface();
+    let offset = 0;
+    for (const p of res.puffs) {
+      sfx.whoosh();
+      this.spin = 1;
+      this.gust = 1;
+      await tw.wait(0.35);
+      if (!live()) return false;
+      this.target = [...p.before];
+      for (const c of p.lifted) this.target[c]--;
+      for (let i = 0; i < p.events.length; i++) {
+        const e = p.events[i];
+        if (e.kind !== 'hop') continue;
+        const marked = withPath && offset + i === res.broke;
+        const x0 = this.colX(e.from);
+        const y0 = this.topY(p.before[e.from]) + 4;
+        const x1 = this.colX(e.to);
+        const y1 = this.topY(this.target[e.to] + 1) + 4;
+        if (marked) this.markPath(x0, y0, x1, y1);
+        await this.hop(x0, y0, x1, y1, marked ? 1.1 : 0.45);
+        if (!live()) return false;
+        this.target[e.to]++;
+        sfx.pluck(2 + Math.min(6, this.target[e.to]), 0.22);
+        await tw.wait(0.1);
+        if (!live()) return false;
+      }
+      if (p.events.some((e) => e.kind === 'slide')) {
+        await tw.wait(0.25);
+        if (!live()) return false;
+        const e = withPath ? p.events[res.broke - offset] : undefined;
+        if (e?.kind === 'slide')
+          this.markPath(
+            this.colX(e.from),
+            this.topY(p.after[e.from] + 1),
+            this.colX(e.to),
+            this.topY(p.after[e.to]),
+          );
+        sfx.tick();
+      }
+      this.target = [...p.after];
+      offset += p.events.length;
+      await tw.wait(0.5);
+      if (!live()) return false;
+    }
+    this.target = [...res.after];
+    this.playing = false;
+    this.drawSurface();
+    return true;
+  }
+
+  /** After a failed test or a replay: hold the result a moment, then the tray smooths back to the authored hill, pieces kept. */
+  private async smoothBack() {
+    const token = this.run4;
+    this.playing = true;
+    await this.ctx.tw.wait(1.8);
+    if (this.gone || token !== this.run4) return;
+    this.state.h = [...this.state.start];
+    this.target = null;
+    this.duneShown = null;
+    this.path = [];
+    this.playing = false;
+    this.drawSurface();
+  }
+
+  /** The glow (and the swap hint's target): the pads to take off and to place, toward the nearest success. */
+  private glowSwap() {
+    const r = this.state.dune!;
+    const n = r.lastFailed ? nearestSuccess(r.lastFailed) : null;
+    if (!n) return;
+    const wind = this.state.wind ?? 'left';
+    this.glowPads = [n.out, n.in].map((k) => spotQuarter(wind, k));
+    for (const i of this.glowPads) {
+      const p = this.lay.paddles[i];
+      this.ctx.particles.burst(p.x + p.w / 2, p.y, {
+        kind: 'dot',
+        colors: [0xfff3a0, 0xffffff],
+        count: 14,
+        speed: [60, 160],
+        gravity: 0,
+        life: [0.5, 0.9],
+      });
+    }
+  }
+
+  /**
+   * The swap hint: the pieces become the nearest success to her last failed pair (C + D after only one-piece tests), really
+   * placed, and the changed pads glow. She still taps Test breeze herself.
+   */
+  private swapHint() {
+    const r = this.state.dune!;
+    const n = r.lastFailed ? nearestSuccess(r.lastFailed) : null;
+    const goal = n ? n.success : ([2, 3] as const);
+    for (const k of [...r.placed]) if (!goal.includes(k)) this.touchSpot(k);
+    for (const k of goal) if (!r.placed.includes(k)) this.touchSpot(k);
+    if (n) this.glowSwap();
+    else this.glowPads = goal.map((k) => spotQuarter(this.state.wind ?? 'left', k));
+    void this.ctx.say('sand.dune.test');
+  }
+
+  private finale6(res: DuneResult) {
+    const { flag } = duneMarks(this.state.plan.dune!, this.state.wind ?? 'left');
+    void this.celebrate(
+      this.colX(flag),
+      this.topY(res.after[flag]),
+      res.plan.includes(1) ? 'sand.dune.right-grass' : 'sand.dune.right-fence',
+    );
   }
 
   // ---- Finish ---------------------------------------------------------------------------------------------------
@@ -1166,6 +1454,24 @@ class SandTable implements Game {
   /** The pause sheet's Show a hint: one useful action, really made, counting nothing. */
   askForHint() {
     if (this.finished) return;
+    if (this.state.dune) {
+      if (this.playing) return;
+      const r = this.state.dune;
+      const h = duneHint(this.state);
+      if (h === 'test') {
+        // an untested pair would make Test breeze a Check, so the help points at it rather than running it
+        if (r.placed.length === 2 && !r.tests.has(planKey(r.placed))) {
+          sfx.tick();
+          this.wiggle([this.breezeNode]);
+          void this.ctx.say('sand.dune.test');
+        } else this.touchTest();
+      } else if (h === 'path') {
+        const last = r.last!;
+        void this.ctx.say(last.broke >= 0 ? 'sand.dune.hint-path' : 'sand.dune.dune');
+        void this.playDune(last, true).then((done) => done && void this.smoothBack());
+      } else this.swapHint();
+      return;
+    }
     if (this.state.fair) {
       if (this.playing) return;
       const h = fairHint(this.state);
@@ -1215,11 +1521,15 @@ class SandTable implements Game {
       this.playing = false;
       this.target = null;
       this.path = [];
-      this.glowPad = null;
+      this.glowPads = [];
       this.breezeNode.visible = true;
       this.replayNode.visible = false;
       for (const pad of this.padNodes) pad.visible = false;
       if (this.state.fair) this.resetFair(true);
+      if (this.state.dune) {
+        this.duneShown = null;
+        for (const set of this.spotSet) set(false);
+      }
     }
     for (let c = 0; c < COLS; c++) this.disp[c] = this.state.h[c];
     this.fx.removeChildren().forEach((c) => c.destroy());
@@ -1235,6 +1545,11 @@ class SandTable implements Game {
   autotouch(): TouchIntent | null {
     if (this.finished) return null;
     const step = botStep(this.state, this.taken);
+    if (this.state.dune) {
+      if (this.playing) return null;
+      if ('spot' in step) return { tap: { on: this.spotPads[step.spot] } };
+      return 'breeze' in step ? { tap: { on: this.breezeNode } } : null;
+    }
     if (this.state.fair) {
       if (this.playing) return null;
       if ('breeze' in step) return { tap: { on: this.breezeNode } };

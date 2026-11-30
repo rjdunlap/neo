@@ -300,7 +300,7 @@ describe('Sand Table: layout', () => {
     notch: computeView(844, 390, { top: 0, right: 47, bottom: 21, left: 47 }),
   };
   for (const [name, view] of Object.entries(views)) {
-    for (const bays of [1, 2, 3]) {
+    for (const bays of [1, 2, 3, 4]) {
       it(`fits ${bays} bay(s) in ${name}`, () => {
         const l = sandLayout(view, bays);
         const targets = [...l.bays, ...l.paddles, l.pail, l.flag];
