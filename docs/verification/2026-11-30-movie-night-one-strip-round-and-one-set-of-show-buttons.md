@@ -1,0 +1,5 @@
+# 2026-11-30 — Movie Night one strip round and one set of show buttons (PR #2535)
+
+**Changed:** `movie-night` levels 4–8, a refactor with no change in play: `strip.ts` `StripRound` now holds the Undo history, the one playback, Bow and the Premiere accounting that `CutRound` (`cut.ts`) and `FrameRound` (`frame.ts`) each repeated; `show.ts` `ShowControls` now draws and enables Watch/Stop, Premiere/Bow, Undo and Return, the three-friend audience with the accepted tick, and the outside-release cancel that `cut-scene.ts` and `frame-scene.ts` each repeated. The scenes keep their button fields, so tests and suites are unchanged.
+**Ran:** `npm run typecheck`, `npm run format:check`, `npm run lint`; vitest on `src/games/movie-night` (172 passed, the level 4–8 tests unchanged); `BROWSER_SUITE=movienight` (levels 6–7 viewfinder and levels 1–3) and `BROWSER_SUITE=movienight MOVIE_ONLY=two` (level 8) passed.
+**Not run:** the full `npm test` and `npm run build` (left to PR CI); `fingerdemo` (the bots and demonstrated actions are unchanged); a portrait screenshot (no layout change).

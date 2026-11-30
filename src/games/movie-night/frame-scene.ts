@@ -1,6 +1,4 @@
 import { Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
-import { frogArt } from '../../art/animals';
-import { Critter, CRITTERS } from '../../art/critter';
 import { ink, swatch, wood } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { voice } from '../../audio/voice';
@@ -23,6 +21,7 @@ import {
 } from './frame';
 import { cameraIcon, frameArt, gridLines, sizeIcon, viewfinder } from './frame-art';
 import { CELL, frameLayout, type Box } from './layout';
+import { clear, ShowControls } from './show';
 import { Button } from './ui';
 
 /** A shot is two seconds; its event peaks at 0.8 s. */
@@ -56,7 +55,6 @@ export class Viewfinder implements Game {
   readonly handle = new Container();
   readonly slots: Button[] = [];
   readonly request = new Container();
-  readonly audience: Container[] = [];
   readonly screen = new Container();
   readonly screenFrame = new Graphics();
   readonly sizeButton: Button;
@@ -65,6 +63,7 @@ export class Viewfinder implements Game {
   readonly premiereButton: Button;
   readonly undoButton: Button;
   readonly removeButton: Button;
+  readonly show: ShowControls;
   readonly drag: DragHandle;
   frame: Frame;
   selectedSlot: number | null = null;
@@ -92,15 +91,6 @@ export class Viewfinder implements Game {
     if (this.drag.dragging) void this.drag.floatHome();
     // The brackets follow a dragging finger; a cancel puts them back on the frame a shot would take.
     this.drawFinder();
-  };
-  private readonly outsideUp = (e: PointerEvent) => {
-    if (!(e.target instanceof HTMLCanvasElement)) {
-      this.cancelDrag();
-      return;
-    }
-    const r = e.target.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
-      this.cancelDrag();
   };
 
   constructor(private readonly ctx: GameContext) {
@@ -153,71 +143,40 @@ export class Viewfinder implements Game {
     this.sizeButton = new Button(160, 100, 'Wide', () => this.toggleSize());
     this.shootButton = new Button(160, 100, 'Take shot', () => this.shoot());
     this.shootButton.face.addChild(cameraIcon());
-    this.watchButton = new Button(120, 100, 'Watch', () => {
-      if (this.run) this.stop();
-      else this.play('watch');
+    this.root.addChild(this.sizeButton, this.shootButton);
+    this.show = new ShowControls(ctx, this.root, {
+      watch: () => {
+        if (this.run) this.stop();
+        else this.play('watch');
+      },
+      premiere: () => {
+        if (this.round.qualified) this.bow();
+        else this.play('premiere');
+      },
+      undo: () => {
+        if (!this.busy && this.round.undo()) {
+          this.reaction = undefined;
+          this.selectedSlot = null;
+          void ctx.say('mn.undo');
+          this.draw();
+        }
+      },
+      remove: () => {
+        if (!this.busy && this.selectedSlot !== null && this.round.remove(this.selectedSlot)) {
+          this.reaction = undefined;
+          this.selectedSlot = null;
+          void ctx.say('mn.return');
+          this.draw();
+        }
+      },
     });
-    this.premiereButton = new Button(120, 100, 'Premiere', () => {
-      if (this.round.qualified) this.bow();
-      else this.play('premiere');
-    });
-    this.undoButton = new Button(120, 100, 'Undo', () => {
-      if (!this.busy && this.round.undo()) {
-        this.reaction = undefined;
-        this.selectedSlot = null;
-        void ctx.say('mn.undo');
-        this.draw();
-      }
-    });
-    this.removeButton = new Button(120, 100, 'Return', () => {
-      if (!this.busy && this.selectedSlot !== null && this.round.remove(this.selectedSlot)) {
-        this.reaction = undefined;
-        this.selectedSlot = null;
-        void ctx.say('mn.return');
-        this.draw();
-      }
-    });
-    this.root.addChild(
-      this.sizeButton,
-      this.shootButton,
-      this.watchButton,
-      this.premiereButton,
-      this.undoButton,
-      this.removeButton,
-    );
-    this.undoButton.face.addChild(
-      new Graphics()
-        .moveTo(25, -8)
-        .bezierCurveTo(20, -40, -22, -40, -23, -12)
-        .lineTo(-34, -23)
-        .moveTo(-23, -12)
-        .lineTo(-9, -23)
-        .stroke({ color: ink, width: 5 }),
-    );
-    this.removeButton.face.addChild(
-      new Graphics()
-        .roundRect(-32, -13, 64, 19, 4)
-        .stroke({ color: ink, width: 4 })
-        .moveTo(0, -40)
-        .lineTo(0, -13)
-        .lineTo(-9, -23)
-        .moveTo(0, -13)
-        .lineTo(9, -23)
-        .stroke({ color: ink, width: 4 }),
-    );
-    for (const kind of ['frog', 'bear', 'bunny'] as const) {
-      const c = kind === 'frog' ? frogArt() : new Critter(CRITTERS[kind]);
-      c.scale.set(kind === 'frog' ? 0.6 : 0.25);
-      c.eventMode = 'none';
-      this.audience.push(c);
-      this.root.addChild(c);
-      if (c instanceof Critter) ctx.track(c);
-    }
+    this.watchButton = this.show.watch;
+    this.premiereButton = this.show.premiere;
+    this.undoButton = this.show.undo;
+    this.removeButton = this.show.remove;
     this.root.addChild(this.screenFrame, this.screen);
     this.screen.eventMode = this.screenFrame.eventMode = 'none';
-    this.ctx.listen(window, 'pointercancel', this.cancelDrag, true);
-    this.ctx.listen(window, 'pointerup', this.outsideUp, true);
-    this.ctx.listen(window, 'blur', this.cancelDrag);
+    this.show.listenOutside(this.cancelDrag);
     this.resize(ctx.view);
   }
 
@@ -327,19 +286,15 @@ export class Viewfinder implements Game {
     this.sizeButton.eventMode = locked ? 'none' : 'static';
     this.shootButton.eventMode = canShoot ? 'static' : 'none';
     this.shootButton.alpha = canShoot ? 1 : 0.4;
-    const full = this.round.strip.every(Boolean);
-    const empty = !this.round.strip.some(Boolean);
-    this.watchButton.eventMode = empty && !this.run ? 'none' : 'static';
-    this.watchButton.alpha = empty && !this.run ? 0.4 : 1;
-    const premiereOn = !locked && (full || this.round.qualified);
-    this.premiereButton.eventMode = premiereOn ? 'static' : 'none';
-    this.premiereButton.alpha = premiereOn ? 1 : 0.4;
-    this.undoButton.eventMode = this.removeButton.eventMode = locked ? 'none' : 'static';
-    this.undoButton.alpha = locked || !this.round.history.length ? 0.4 : 1;
-    this.removeButton.alpha = locked || this.selectedSlot === null ? 0.4 : 1;
-  }
-  private clear(c: Container) {
-    for (const child of c.removeChildren()) child.destroy({ children: true });
+    this.show.refresh({
+      locked,
+      running: !!this.run,
+      empty: !this.round.strip.some(Boolean),
+      full: this.round.strip.every(Boolean),
+      qualified: this.round.qualified,
+      canUndo: this.round.history.length > 0,
+      selected: this.selectedSlot !== null,
+    });
   }
   /** A frame's picture fitted into a box, centred on (0, 0). */
   private crop(f: Frame, w: number, h: number, t = 1.3) {
@@ -353,7 +308,7 @@ export class Viewfinder implements Game {
   }
   private draw() {
     this.slots.forEach((s, i) => {
-      this.clear(s.face);
+      clear(s.face);
       const b = this.boxes.slots[i];
       const f = this.round.strip[i];
       if (f) s.face.addChild(this.crop(f, b.w - 16, b.h - 22));
@@ -362,40 +317,9 @@ export class Viewfinder implements Game {
       s.visible = !this.run;
     });
     this.sizeButton.caption.text = this.frame.size === 'wide' ? 'Wide' : 'Close';
-    this.clear(this.sizeButton.face);
+    clear(this.sizeButton.face);
     this.sizeButton.face.addChild(sizeIcon(this.frame.size));
-    this.watchButton.caption.text = this.run ? 'Stop' : 'Watch';
-    this.clear(this.watchButton.face);
-    this.watchButton.face.addChild(
-      this.run
-        ? new Graphics().rect(-17, -31, 34, 34).fill(ink)
-        : new Graphics().poly([-17, -32, 19, -13, -17, 6]).fill(ink),
-    );
-    this.premiereButton.caption.text = this.round.qualified ? 'Bow' : 'Premiere';
-    this.clear(this.premiereButton.face);
-    if (this.round.qualified)
-      this.premiereButton.face.addChild(
-        new Graphics()
-          .circle(0, -34, 7)
-          .fill(ink)
-          .moveTo(0, -27)
-          .lineTo(13, -10)
-          .lineTo(30, -21)
-          .moveTo(13, -10)
-          .lineTo(-18, -4)
-          .moveTo(13, -10)
-          .lineTo(8, 6)
-          .stroke({ color: ink, width: 5 }),
-      );
-    else
-      for (const x of [-25, 0, 25])
-        this.premiereButton.face.addChild(
-          new Graphics()
-            .circle(x, -30, 8)
-            .fill(ink)
-            .roundRect(x - 10, -20, 20, 23, 5)
-            .fill(ink),
-        );
+    this.show.drawFaces(!!this.run, this.round.qualified);
     this.background.tint = this.run ? 0xbba8c4 : 0xffffff;
     this.screen.visible = this.screenFrame.visible = !!this.run;
     this.sceneLayer.visible = !this.run;
@@ -430,7 +354,7 @@ export class Viewfinder implements Game {
     this.shootButton.outline(!!hint && sameFrame(hint.frame, this.frame) && hint.slot === active);
   }
   private drawRequest() {
-    this.clear(this.request);
+    clear(this.request);
     const x = this.boxes.request.x,
       y = this.boxes.request.y;
     const reqs = this.plan.requirements;
@@ -470,24 +394,12 @@ export class Viewfinder implements Game {
         );
       }
     });
-    if (this.round.qualified) {
-      const check = new Graphics()
-        .moveTo(-14, 0)
-        .lineTo(-4, 12)
-        .lineTo(16, -14)
-        .stroke({ color: swatch.green.line, width: 8, cap: 'round', join: 'round' });
-      check.position.set(x + 215, y);
-      this.request.addChild(check);
-    }
-    this.audience.forEach((a, i) => {
-      a.position.set(x - 310 + i * 62, y + 45);
-      if (a instanceof Critter) a.setMood(this.round.qualified ? 'happy' : 'calm');
-    });
+    this.show.drawAudience(this.request, x, y, this.round.qualified);
   }
   private drawScreen() {
     const run = this.run;
     if (!run) return;
-    this.clear(this.screen);
+    clear(this.screen);
     const f = this.round.strip[run.slot];
     if (!f) return;
     this.screen.addChild(this.crop(f, this.boxes.screen.w, this.boxes.screen.h, Math.max(0, run.elapsed)));
@@ -573,11 +485,9 @@ export class Viewfinder implements Game {
     });
     put(this.sizeButton, l.size);
     put(this.shootButton, l.shoot);
-    [this.watchButton, this.premiereButton, this.undoButton, this.removeButton].forEach((b, i) =>
-      put(b, l.controls[i]),
-    );
+    this.show.place(l.controls);
     this.sceneLayer.position.set(l.scene.x - l.scene.w / 2, l.scene.y - l.scene.h / 2);
-    this.clear(this.sceneArt);
+    clear(this.sceneArt);
     this.sceneArt.addChild(frameArt(this.plan.scene, null, 1));
     gridLines(this.grid.clear());
     this.screen.position.set(l.screen.x, l.screen.y);
@@ -620,8 +530,6 @@ export class Viewfinder implements Game {
     this.run = null;
     this.round.destroy();
     this.drag.destroy();
-    this.audience.forEach((a) => {
-      if (a instanceof Critter) this.ctx.untrack(a);
-    });
+    this.show.destroy();
   }
 }
