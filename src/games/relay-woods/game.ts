@@ -89,6 +89,7 @@ export class RelayWoods implements Game {
     if (this.five) {
       void this.ctx.instruct(this.relay.phase === 'placing' ? 'relay-woods.place' : 'relay-woods.five', {
         friend: this.relay.plan.names.R,
+        n: this.relay.piece ?? 1,
       });
       return;
     }
@@ -431,7 +432,9 @@ export class RelayWoods implements Game {
     this.busy = false;
   }
   private async finish(gen: number) {
-    await this.ctx.say(this.five ? 'relay-woods.whole' : 'relay-woods.arrived');
+    await this.ctx.say(this.five ? 'relay-woods.whole' : 'relay-woods.arrived', {
+      friend: this.relay.plan.names.R,
+    });
     if (!this.alive || gen !== this.generation) return;
     const result = this.relay.complete();
     if (result) {

@@ -12,9 +12,9 @@ export const VOICE = {
   'relay-woods.long': ['That was {n} hops. There is a way with {few}. Try again.'],
   'relay-woods.hint': ['Follow this clear path.'],
   'relay-woods.five': ['This picture is big, so friends carry it in pieces. Send each piece to {friend}.'],
-  'relay-woods.place': ['Match the number. Drag the piece to its space.'],
+  'relay-woods.place': ['Match the number. Drag piece {n} to its space.'],
   'relay-woods.wrong-space': ['That space is for piece {m}. This is piece {n}.'],
   'relay-woods.space-hint': ['Piece {n} goes in space {n}.'],
-  'relay-woods.whole': ['All the pieces are here!'],
+  'relay-woods.whole': ['{friend} has all the pieces!'],
   'relay-woods.reset-hint': ["Let's start again for fewer hops. Tap the blue arrow."],
 } satisfies Record<string, string[]>;

@@ -67,7 +67,7 @@ Measured with `uprightProblems` from `src/games/upright-check.ts` on the four up
 | Line id | Words |
 | --- | --- |
 | `relay-woods.five` | "This picture is big, so friends carry it in pieces. Send each piece to {friend}." |
-| `relay-woods.place` | "Match the number. Drag the piece to its space." |
+| `relay-woods.place` | "Match the number. Drag piece {n} to its space." |
 | `relay-woods.wrong-space` | "That space is for piece {m}. This is piece {n}." |
 | `relay-woods.space-hint` | "Piece {n} goes in space {n}." |
 | `relay-woods.six` | "Your pet keeps a copy of each piece. Watch them go to {friend}." |
@@ -76,7 +76,7 @@ Measured with `uprightProblems` from `src/games/upright-check.ts` on the four up
 | `relay-woods.have` | "{friend} has that one already." |
 | `relay-woods.seven` | "{friend} is behind the hill. A tick comes back for each piece that gets there." |
 | `relay-woods.no-tick` | "One tick didn't come back. Which piece should we send again?" |
-| `relay-woods.whole` | "All the pieces are here!" |
+| `relay-woods.whole` | "{friend} has all the pieces!" (slotted at the build, so it stays on device speech with no clip to render) |
 
 `ctx.instruct` holds the phase's repeatable line (`five`/`place` at 5, `resend` at 6, `no-tick` at 7); the rest are `ctx.say`. The bird is a friendly accident, never a thief. Run `node scripts/content-barrels.mjs` after the voice and how-to edits.
 
