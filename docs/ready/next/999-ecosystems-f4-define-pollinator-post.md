@@ -1,1 +1,0 @@
-**`ecosystems` F4: define Pollinator Post** (docs only): prove difference from Seed Travelers, review the pollen/nectar/flower-state model and freeze free visit, keyed choice and comparative plan rounds, per the [ecosystems study](../../deep-dives/subjects/ecosystems.md#build-slices-in-order).
