@@ -701,6 +701,7 @@ class ForecastDetective implements Game {
     this.rule.position.set(l.rule.x, l.rule.y);
     for (const k of CLUES) {
       this.ctx.tw.kill(this.flaps[k].node);
+      this.flaps[k].node.rotation = 0;
       this.flaps[k].node.position.set(l.flaps[k].x, l.flaps[k].y);
     }
     // The stamps sit in the last flap's lower-right corner, inside the noticeboard row (a phone's row is at the top edge).
