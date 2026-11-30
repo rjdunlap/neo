@@ -250,14 +250,14 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `wordglue` | 2026-11-23 · [Word Glue level 9: full of or without](verification/2026-11-23-word-glue-level-9-full-of-or-without.md) | `WORDGLUE_ONLY=ending`, level 9 |
 | `wordsearchtouch` | 2026-11-25 · [Shared sliding-board helper](verification/2026-11-25-shared-sliding-board-helper.md) | Level 8, portrait and landscape |
 | `workshopdetective` | 2026-11-29 · [Workshop Detective level 2, three notes](verification/2026-11-29-workshop-detective-level-2-three-notes.md) | `WORKSHOP_LEVELS=2`: level 2 portrait play and `fingerdemo` at level 2; earlier: [level 1](verification/2026-11-23-workshop-detective-level-1.md) |
-| `world` | 2026-11-29 · [Keep moving D6](verification/2026-11-29-d6-build-keep-moving-in-a-mix.md) | — |
+| `world` | 2026-11-29 · [Retire the island RoomScene (PR #2531)](verification/2026-11-29-retire-the-island-roomscene.md) | Hatching, reload, Home, island map, land return, birthdays and parent settings |
 
 ### Other verification areas
 
 | Area | Latest recorded pass | Scope |
 | --- | --- | --- |
 | Classic offline | 2026-11-28 · [Mix and offline checks wait on scene time](verification/2026-11-28-mix-and-offline-checks-wait-on-scene-time.md) | Production Classic shell, waits on scene time |
-| Root offline | 2026-11-28 · [G3b: creature, wearable and portrait art as WebP (PR #2450)](verification/2026-11-28-g3b-creature-wearable-and-portrait-art-as-webp.md) | Production root reload with the creature art as WebP (earlier: G3a voice clips no longer precached, scene-time waits, 2026-11-28) |
+| Root offline | 2026-11-29 · [Retire the island RoomScene (PR #2531)](verification/2026-11-29-retire-the-island-roomscene.md) | Production root offline revisits Counting Cove and saves a Collection Book goal across reload |
 | Unit and type checks | 2026-11-24 · [Word Monsters level 8 and sticker guards](verification/2026-11-24-word-monsters-level-8-and-sticker-guards.md) | Typecheck and 161 focused Word Monsters, how-to and registry tests |
 | Unit and type checks | 2026-11-24 · [Word Monsters Told, then asked](verification/2026-11-24-word-monsters-told-then-asked.md) | Typecheck, 110 focused tests, batch play and `fingerdemo` at levels 7 and 8 |
 | Unit and type checks | 2026-11-26 · [Word Monsters level 16 Blend it](verification/2026-11-26-word-monsters-level-16-blend-it.md) | Typecheck, focused tests, batch play and `fingerdemo` at level 16 |
