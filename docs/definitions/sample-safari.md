@@ -14,7 +14,7 @@ Defined 2026-11-30 as slice **D6** of the [data and AI literacy study](../deep-d
 
 - **Board:** twelve positions in a 4 × 3 grid. Two columns are the **sunny side** and two the **shady side**; which side is on the left is seeded (a mirror only, the rules are the same). The **middle path** is the middle row: two sunny positions and two shady ones.
 - **Marks:** the sunny side holds five leaves and one star, the shady side one leaf and five stars, so the whole meadow is **six and six**. Which sunny position holds the star and which shady position holds the leaf are seeded: 6 × 6 = **36 layouts** (72 with the mirror). The middle path always shows two leaves and two stars, wherever the odd cards are.
-- **A look:** tapping a window (Sunny side, Shady side, Middle path) lifts the leaves over its positions; cards stay face up for the rest of the round, and a window already looked at is spent. Looking is free and never counts.
+- **A look:** tapping a window (Sunny side, Shady side, Middle path) lifts the leaves over its positions; cards stay face up for the rest of the round, and a window already looked at is spent. Looking is free and never counts, but it is **one look per stamp**: after a look the unused windows are put away until she stamps, and they come back only after a correct Can't tell yet (level 2, and level 3's step 2). She can never open every window before judging.
 - **Claims** use three words with fixed meanings, said the same way every time and never changed between rounds:
   - **most**: more than half of the critters in that place (three of six is not most; six of twelve is not most);
   - **every**: all of them;
@@ -62,7 +62,7 @@ One window is offered: the side named by the round's claims (seeded sunny or sha
 
 ### Level 2, *Where should we look?*
 
-One claim, all cards hidden, all three windows offered. She chooses a look, then stamps. A correct **Can't tell yet** is praised, never counted ("Right, our looks can't tell yet. Where else could we look?") and the windows return for another look; the claim finishes on a correct Yes or No. The seeded claim comes from the whole pool, two in three rounds a side claim and one in three a meadow claim, so choosing the claim's own side settles a side claim in one look while a meadow claim always needs both sides. At most three looks; every claim is settled after them.
+One claim, all cards hidden, all three windows offered. She chooses a look, then stamps. A correct **Can't tell yet** is praised, never counted ("Right, our looks can't tell yet. Where else could we look?") and the windows return for another look; the claim finishes on a correct Yes or No. The seeded claim comes from the whole pool, two in three rounds a side claim and one in three a meadow claim, so choosing the claim's own side settles a side claim in one look while a meadow claim never settles in one look (usually it needs both sides; one side plus the path settles some layouts, as the table shows). At most three looks; every claim is settled after them.
 
 ### Level 3, *Fix the report*
 
@@ -76,7 +76,7 @@ Pip the friend reports from one look (seeded: the sunny side, "I saw six critter
 
 - **Free:** every look, tapping a card (a lifted card says "a leaf" or "a star"; a hidden one says "Not looked at yet"), tapping the claim card (it repeats the claim), and a correct Can't tell yet.
 - **A miss:** a wrong stamp or a false chip. One gentle boing and one spoken reason naming the place looked or the count ("We saw five leaves and one star on the sunny side."). After two misses on the same claim its right answer glows.
-- **Show a hint** (the pause sheet's, counts one hint): before a look, it glows the **deciding window**, the claim's own side, or for a meadow claim the side not yet seen (sunny before shady); after a look, it glows the right stamp; at the fix step, a true chip. Each hint leads to a settled claim: a side claim needs at most two hints, a meadow claim at most four (window, Can't tell yet, window, stamp).
+- **Show a hint** (the pause sheet's, counts one hint): before a look, it glows the **deciding window**, the claim's own side, or for a meadow claim the side not yet seen (sunny before shady); after a look, it glows the right stamp; at the fix step, a true chip. Each hint leads to a settled claim: from a fresh claim, a side claim needs at most two hints, a meadow claim at most four (window, Can't tell yet, window, stamp), and level 3 at most four (Can't tell yet, window, No, a true chip).
 - **Finishing:** the last claim stamped right (level 3: the true chip) finishes once: `ctx.finish({ misses, hints })`. The finish line names the boundary: "We can only say what we looked at." One sticker per round, as everywhere.
 - Adaptation is the shell's ordinary rule over levels 1–3.
 
@@ -84,7 +84,7 @@ Pip the friend reports from one look (seeded: the sunny side, "I saw six critter
 
 Phones come first; every target stays at least 100 units ([AGENTS rule](../../AGENTS.md#rules-for-every-activity)).
 
-- **Upright (768 wide, 1206–1662 tall):** the claim card (600 × 150, tap to hear it, with pictures: a sun, cloud or whole-meadow icon, the word's picture and the mark) near the top; under it the 4 × 3 grid of cards, 150 × 140 with 20 between (660 × 460), the sunny two columns washed warm and the shady two cool, the path a pale strip across the middle row; then a row of the three windows (220 × 110, 24 apart) and a row of the three stamps (220 × 120: a green tick for Yes, a cross for No, a magnifier with a question mark for Can't tell yet). On the shortest upright view: 140 (Home, Undo) + 170 + 480 + 130 + 140 = 1060 of 1206. Stamps show only after a look; windows dim after use. At level 3's fix step the window and stamp rows give way to the three chips (700 × 110, 20 apart) with their pictures, and the grid shrinks to 130 × 120 cards (580 × 400), 140 + 170 + 420 + 370 = 1100.
+- **Upright (768 wide, 1206–1662 tall):** the claim card (600 × 150, tap to hear it, with pictures: a sun, cloud or whole-meadow icon, the word's picture and the mark) near the top; under it the 4 × 3 grid of cards, 150 × 140 with 20 between (660 × 460), the sunny two columns washed warm and the shady two cool, the path a pale strip across the middle row; then a row of the three windows (220 × 110, 24 apart) and a row of the three stamps (220 × 120: a green tick for Yes, a cross for No, a magnifier with a question mark for Can't tell yet). On the shortest upright view: 140 (Home, Undo) + 170 + 480 + 130 + 140 = 1060 of 1206. Stamps show only after a look; while a stamp is due the unused windows are hidden, and spent windows stay dimmed. At level 3's fix step the window and stamp rows give way to the three chips (700 × 110, 20 apart) with their pictures, and the grid shrinks to 130 × 120 cards (580 × 400), 140 + 170 + 420 + 370 = 1100.
 - **Sideways:** the grid left of centre; the claim card, windows and stamps in a column to its right.
 - The pet's corner stays clear; the build tunes positions under the layout tests. Taps use `onTap`; nothing is dragged.
 - No Undo is needed (a look cannot be taken back, and nothing she does is lost); Start again is unnecessary for the same reason. The Undo slot stays empty.
@@ -103,7 +103,7 @@ New prefix `sample`; lines stay on device speech until a voice session renders t
 | `sample.claim.{id}` | The claim table's spoken lines, one each. |
 | `sample.card.leaf` / `.star` / `.hidden` | A leaf. / A star. / Not looked at yet. |
 | `sample.cant.ok` | Right, our looks can't tell yet. Where else could we look? |
-| `sample.miss.seen` | We saw {leaves} leaves and {stars} stars on the {side}. |
+| `sample.miss.seen` | We saw {leaves} and {stars} on the {side}. (Each count fills as "one leaf" or "five leaves", singular or plural by the number.) |
 | `sample.miss.only` | We only looked on the {side}. |
 | `sample.miss.tie` | Six leaves and six stars: neither is most. |
 | `sample.report` | I saw six critters and five had {marks}. Most meadow critters have {marks}! |
@@ -126,9 +126,9 @@ How-to steps: level 1 "Look, then stamp yes or no."; level 2 "Pick where to look
 2. `judge` over all 36 layouts, every claim and every set of looks matches the enumeration table, count for count; nothing seen gives `cant` for every claim; all three windows seen settles every claim.
 3. `judge` treats hidden cards as either mark: a test proves a sunny look alone leaves `meadow-most-leaf` `cant`, though the authored split would decide it.
 4. *Most* is more than half (a 3-of-6 side and the 6-of-12 meadow are not most); *half* is exactly half.
-5. Stamps are refused before the first look; Can't tell yet is never accepted with nothing seen.
+5. Stamps are refused before the first look; Can't tell yet is never accepted with nothing seen; a second look is refused while a stamp is due, and the windows return only after a correct Can't tell yet.
 6. Level 1 claims are always settled by the one look; level 3's Pip claim is `cant` from Pip's look in every layout, and No after the other side.
-7. Hints: from every layout and claim, following hints reaches a settled, correctly stamped claim within the stated bounds (two for a side claim, four for a meadow claim), and the deciding window is the one named above.
+7. Hints: from every layout and claim, following hints reaches a settled, correctly stamped claim within the stated bounds from a fresh claim (two for a side claim, four for a meadow claim, four for level 3: Can't tell yet, window, No, a true chip), and the deciding window is the one named above.
 8. Level 3 chips: exactly the chips judged `yes` on the full meadow are accepted, and every round shows at least one.
 9. Accounting: looks, card taps, claim taps and a correct Can't tell yet never count; a wrong stamp or chip is one miss; a duplicate finishing tap cannot finish twice; seeds 0–199 give valid, deterministic rounds.
 10. `demoNext` (ghost finger) finishes every level from every seed: it looks at the deciding window and stamps.
