@@ -11,7 +11,7 @@ Defined 2026-11-09 as slice **E3** of the [earth-materials study](../deep-dives/
 - **Levels 1–3** stay as built: pour and scoop, no wrong answers. Level 4 is the same tray and the same settle rule with one new force, the breeze, and the game's first question with a right answer.
 - **Rain Garden, Water Paths and Puddle Pipes** (proposals) keep water. Nothing here is wet. The study's line holds: if a rung only reroutes water, it belongs there.
 - **Weather and water games** keep the weather itself. The breeze is a tool of the experiment, not a forecast.
-- **Rungs 5 and 6** (covers, *Same breeze, one change*; paths and dunes) are **not** defined here. Each waits for its own model packet ([build slices](../deep-dives/subjects/earth-materials.md#build-slices-in-order)).
+- **Rungs 5 and 6** (covers, *Same breeze, one change*; paths and dunes) are **not** defined here; they are defined in [their own packet](sand-table-5-6.md).
 
 ## Source check
 
