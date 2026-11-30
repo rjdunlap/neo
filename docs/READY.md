@@ -22,8 +22,6 @@ Queue reconciled with `origin/main` 2026-10-21; related game work is grouped in 
 
 A playtest fix goes in Next ten under the phone lines.
 
-- **`little-loom` sideways: move the sample or target clear of the help button** (existing-game fix tier: typecheck, rule and layout tests, one filtered `littleloom67` play with a sideways screenshot; found while building levels 6–7, [verification](verification/2026-11-30-little-loom-levels-6-7-va6.md)): on a phone held sideways and at 1024 × 768, the shell's translucent help button sits over the top-left cells of the sample (levels 4–5) and the target picture (levels 6–7), which she reads cell by cell. Move the picture (or reserve the button's real footprint in `sideLayout`) without shrinking a control, and extend `layout.test.ts` to keep the picture clear of it.
-
 ### Unblocked by the decisions of 2026-11-17
 
 Each was skipped as gated by the refill and is settled in the [record](archive/DECISIONS-2026-11-17.md). A slice that names a probe runs it first, in the same session, and stops with a note in the dive if it fails.
