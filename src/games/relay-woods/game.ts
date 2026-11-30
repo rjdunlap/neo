@@ -435,7 +435,7 @@ export class RelayWoods implements Game {
         const drops = splash();
         drops.position.set(box.pond.x, box.pond.y);
         this.board.addChild(drops);
-        await this.ctx.say('relay-woods.lost');
+        await this.ctx.say('relay-woods.lost', { friend: r.plan.names.R });
         if (!live()) return;
       } else {
         r.autoArrive();

@@ -16,7 +16,7 @@ export const VOICE = {
   'relay-woods.wrong-space': ['That space is for piece {m}. This is piece {n}.'],
   'relay-woods.space-hint': ['Piece {n} goes in space {n}.'],
   'relay-woods.six': ['Your pet keeps a copy of each piece. Watch them go to {friend}.'],
-  'relay-woods.lost': ['Splash! A bird bumped a piece into the pond.'],
+  'relay-woods.lost': ['Splash! A bird bumped a piece into the pond on the way to {friend}.'],
   'relay-woods.resend': ['{friend} has a gap. Send the missing piece again.'],
   'relay-woods.have': ['{friend} has that one already.'],
   'relay-woods.whole': ['{friend} has all the pieces!'],
