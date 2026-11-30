@@ -29,6 +29,8 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await page.evaluate(() => {
       kit.store.data.settings.howToCards = false;
     });
+    // MOON_ONLY=linked plays levels 5–6 alone.
+    if (process.env.MOON_ONLY === 'linked') return linked();
 
     // Level 4 (lap) on a phone: the window is the big thing; touches on the sky corner, the wall and the window each turn
     // it, a touch mid-turn is free, a thumbnail replays without turning, Show a hint counts nothing, then a sticker.
@@ -138,6 +140,80 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await finished('moon-window');
     assert.deepEqual(await score(), [1, 0]);
     log('Moon Window 2 and 3: a wrong card and one counted hint, a less comparison, portrait, passed');
+    await linked();
+
+    // Levels 5–6, Linked views, on an upright phone: a wrong card and a counted hint on the record; a wrong Check, free
+    // moves, the shut window and a hint on the orbit.
+    async function linked() {
+      const tapNode = async (path) => {
+        await page.evaluate(
+          (path) => kit.tapOn(path.split('.').reduce((o, k) => o[k], neo.scene.game)),
+          path,
+        );
+        await settle();
+      };
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(400);
+      await launch('moon-window', 5, 'Mia', 'school');
+      await page.waitForFunction(() => neo.scene.game?.round?.boards, null, { timeout: 15000 });
+      await settle();
+      const strip = () => page.evaluate(() => neo.scene.game.round.board?.stops);
+      assert.deepEqual(await strip(), [1, 2, 3, 4, 5], 'the authored first strip');
+      await screenshot('moon-window-5-upright');
+      await tapNode('replay');
+      await tapNode('frames.0');
+      assert.deepEqual(await tally(), [0, 0], 'Watch again and a frame are free');
+      await tapNode('cards.1.node');
+      assert.deepEqual(await tally(), [1, 0], 'the slice in the gap: one miss');
+      await tapNode('cards.1.node');
+      assert.deepEqual(await tally(), [1, 0], 'the same wrong card again counts nothing');
+      await tapNode('cards.0.node');
+      assert.deepEqual(await strip(), [6, 7, 0, 1, 2], 'the second strip wraps round');
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await page.waitForTimeout(300);
+      assert.deepEqual(await tally(), [1, 1], 'Show a hint counts one');
+      await tapNode('cards.1.node');
+      await finished('moon-window');
+      assert.deepEqual(await score(), [1, 1], 'level 5 saved 1 miss, 1 hint');
+
+      await launch('moon-window', 6, 'Mia', 'school');
+      await page.waitForFunction(() => neo.scene.game?.round?.boards, null, { timeout: 15000 });
+      await settle();
+      await screenshot('moon-window-6-upright');
+      const at = () => page.evaluate(() => [neo.scene.game.round.index, neo.scene.game.round.at]);
+      await tapNode('earth');
+      await tapNode('stops.2');
+      await tapNode('stops.4');
+      assert.deepEqual(await at(), [0, 4], 'free moves along the path to full');
+      assert.deepEqual(await tally(), [0, 0], 'moving and touching the Earth count nothing');
+      await tapNode('check');
+      assert.deepEqual(await at(), [1, 4], 'the full Moon made; board two starts at 4');
+      await tapNode('check');
+      assert.deepEqual(await tally(), [1, 0], 'Check at the wrong stop: one miss');
+      await tapNode('check');
+      assert.deepEqual(await tally(), [1, 0], 'Check again at the same stop counts nothing');
+      await tapNode('goRound');
+      assert.deepEqual(await at(), [1, 4], 'Go round comes back to where it was');
+      await tapNode('stops.2');
+      await tapNode('check');
+      const shut = await page.evaluate(() => neo.scene.game.shutter.alpha);
+      assert.equal(shut, 1, 'the third board keeps the window shut');
+      await tapNode('stops.0');
+      await tapNode('check');
+      assert.deepEqual(await tally(), [2, 0], 'a wrong prediction: one miss');
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await page.waitForTimeout(300);
+      assert.deepEqual(await tally(), [2, 1], 'Show a hint counts one');
+      await screenshot('moon-window-6-predict-upright');
+      await tapNode('stops.3');
+      await tapNode('check');
+      await finished('moon-window');
+      assert.deepEqual(await score(), [2, 1], 'level 6 saved 2 misses, 1 hint');
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Moon Window 5 and 6 upright: free replays, wrong card and Check, shut window, hints counted; passed',
+      );
+    }
   }
   return { moonWindowPlay };
 }

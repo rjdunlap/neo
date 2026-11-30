@@ -33,7 +33,10 @@ import {
   windowLayout,
   type Plan,
   type WindowLayout,
+  ORBIT_LEVEL,
+  RECORD_LEVEL,
 } from './logic';
+import { OrbitGame, RecordGame } from './linked';
 
 /** Each level's authored first round leads its first round of a session, and every demonstration. */
 const authoredShown = new Set<number>();
@@ -562,4 +565,9 @@ class MoonWindow implements Game {
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => new MoonWindow(ctx);
+export const create: GameModule['create'] = (ctx) =>
+  ctx.level === RECORD_LEVEL
+    ? new RecordGame(ctx)
+    : ctx.level === ORBIT_LEVEL
+      ? new OrbitGame(ctx)
+      : new MoonWindow(ctx);

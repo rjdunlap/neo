@@ -20,4 +20,16 @@ export const VOICE = {
   'moonwindow.right': ['It fits! The same Moon.', 'The same! It fits.'],
   'moonwindow.hint': ['Try the glowing card.'],
   'moonwindow.done': ['You looked at the Moon so carefully!', 'What a lot of Moon to see!'],
+
+  // Levels 5–6, Linked views: a strip with one empty frame; the Moon moved round the Earth until the window matches.
+  'moonwindow5.instruct': ['Which Moon goes in the empty frame?'],
+  'moonwindow5.gap': ['What goes here?'],
+  'moonwindow5.miss': ['This one has {has}. Before it came {before}, and after it came {after}.'],
+  'moonwindow5.done': ['The record is whole again!'],
+  'moonwindow6.instruct': ['Move the Moon until the window shows this Moon.'],
+  'moonwindow6.predict': ['The window is shut. Where will the Moon look like this?'],
+  'moonwindow6.sun': ['The Sun lights half of the Moon all the time.'],
+  'moonwindow6.miss': ['From here it has {has}. We want {want}.'],
+  'moonwindow6.right': ['From Earth, it looks just like that.'],
+  'moonwindow6.done': ['You made every view!'],
 } satisfies Record<string, string[]>;

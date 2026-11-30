@@ -688,7 +688,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Moon Window
 
-*lap–pre-K* · [Moon Window](games/moon-window.md)
+*lap–school* · [Moon Window](games/moon-window.md)
 
 ### Sorting Machine
 
