@@ -1,0 +1,1 @@
+**Define Sand Table levels 5–6, controlled sediment comparison and design** (docs only): freeze an equal-breeze baseline and cover comparison, then a two-intervention dune and path puzzle with enumerated witnesses and useful hints; keep the existing fictional solid-grain model. [Earth materials E8](../../deep-dives/subjects/earth-materials.md#build-slices-in-order).

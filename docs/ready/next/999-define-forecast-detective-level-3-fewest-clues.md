@@ -1,0 +1,1 @@
+**Define Forecast Detective level 3, Fewest clues** (docs only): choose two pictured flaps to distinguish fictional weather outcomes, author the cases and enumerate deciding pairs, then specify a supported ending. [Forecast Detective follow-up](../../definitions/forecast-detective.md#what-comes-next).

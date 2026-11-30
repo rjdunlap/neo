@@ -1,0 +1,1 @@
+**Define Relay Woods levels 5–7, pieces and reassembly (NC3)** (docs only): specify three pictured numbered pieces, routes and numbered slots, an authored lost-piece resend, and the four-piece tick case, with accepting arrangements, useful hints and phone target clearance. [Networks and citizenship study](../../deep-dives/subjects/networks-citizenship.md#build-slices-in-order).
