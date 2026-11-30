@@ -32,7 +32,7 @@ export function createSuite({ page, errors, log, ready, scene, pickFirst, tap, s
     await pickFirst();
     await scene('HomeScene');
     await page.evaluate(() => neo.go.room());
-    await scene('RoomScene');
+    await scene('PlayScene');
     await tap('neo.scene.basket');
     await scene('FriendsScene');
     await tap('neo.scene.dress');
@@ -120,9 +120,9 @@ export function createSuite({ page, errors, log, ready, scene, pickFirst, tap, s
       })),
       { previewed: 'riv0', pebble: [] },
     );
-    // The treehouse resident wears it; dressing is not a round.
+    // Her friend in creature play wears it; dressing is not a round.
     await tap('neo.scene.back');
-    await scene('RoomScene');
+    await scene('PlayScene');
     assert.deepEqual(await page.evaluate(() => neo.scene.pet.worn), ['scarf', 'sunhat']);
     assert.deepEqual(
       await page.evaluate(() => ({
@@ -160,7 +160,7 @@ export function createSuite({ page, errors, log, ready, scene, pickFirst, tap, s
     );
     assert.equal(errors.length, 0, errors.join('\n'));
     log(
-      'Dress: put on, a slot swap, back to Friends, the treehouse, reload, the guide, another profile undressed',
+      'Dress: put on, a slot swap, back to Friends, creature play, reload, the guide, another profile undressed',
     );
   }
 

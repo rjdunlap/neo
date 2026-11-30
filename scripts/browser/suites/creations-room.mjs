@@ -48,12 +48,15 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot, 
     await tap('neo.scene.after.keep');
     await page.waitForTimeout(200);
     assert.deepEqual((await state()).c, now.c, 'a second tap changes nothing');
-    // In the room: the picture hangs on its board, there is no earlier one, and tapping it sends the pet to look.
-    await page.evaluate(() => neo.go.room());
-    await scene('RoomScene');
-    await page.waitForTimeout(600);
+    // Since RW08's cutover the root's `room` is creature play (`PlayScene`): its board draws her kept picture and its
+    // plaque plays her kept tune, as the island treehouse's did. The treehouse's swap, take-down and tidy buttons
+    // did not come to the root; their save rules stay covered by `src/content/creations.test.ts`.
     const board = () =>
-      page.evaluate(() => {
+      page.evaluate(async () => {
+        if (neo.scene.constructor.name !== 'PlayScene') {
+          neo.go.room();
+          await kit.until(() => neo.scene.constructor.name === 'PlayScene', 10000);
+        }
         const picture = kit.store.data.creations.picture.current;
         const medium = picture && ('marks' in picture ? 'paint' : 'pixels' in picture ? 'pixels' : 'stamps');
         const count =
@@ -63,15 +66,19 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot, 
             : 'pixels' in picture
               ? picture.pixels.length
               : picture.stamps.length);
-        return { medium, count, undo: neo.scene.undoPicture.visible, tuneUndo: neo.scene.undoTune.visible };
+        return { medium, count, drawn: neo.scene.board.children.length > 0 };
       });
-    assert.deepEqual(await board(), { medium: 'stamps', count: 3, undo: false, tuneUndo: false });
+    /** Tapping the board admires it: the board pulses. */
+    const admire = async () => {
+      await page.evaluate(() => kit.tapOn(neo.scene.board));
+      await page.waitForFunction(() => neo.scene.board.scale.x > 1.02, null, { timeout: 5000 });
+      await page.waitForFunction(() => neo.scene.board.scale.x === 1, null, { timeout: 5000 });
+    };
+    assert.deepEqual(await board(), { medium: 'stamps', count: 3, drawn: true });
     await screenshot('creations-room-picture');
-    await page.evaluate(() => kit.tapOn(neo.scene.board));
-    await page.waitForTimeout(300);
-    assert.equal(await page.evaluate(() => neo.scene.acting), true, 'the pet goes to look');
-    await page.waitForFunction(() => !neo.scene.acting, null, { timeout: 15000 });
-    // A second picture takes its place and the first can be brought back, and sent away again, without loss.
+    await admire();
+    // A second picture takes its place; the first is kept as the earlier one in the save (bringing it back is the
+    // creations unit tests' `undoCreation`; the root has no button for it yet).
     await stampPicture([
       [420, 330],
       [560, 450],
@@ -80,21 +87,7 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot, 
     await page.waitForTimeout(300);
     now = await state();
     assert.deepEqual([now.c.picture.current.stamps.length, now.c.picture.previous.stamps.length], [2, 3]);
-    await page.evaluate(() => neo.go.room());
-    await scene('RoomScene');
-    await page.waitForTimeout(600);
-    assert.deepEqual(await board(), { medium: 'stamps', count: 2, undo: true, tuneUndo: false });
-    await tap('neo.scene.undoPicture');
-    await page.waitForTimeout(500);
-    now = await state();
-    assert.deepEqual([now.c.picture.current.stamps.length, now.c.picture.previous.stamps.length], [3, 2]);
-    assert.equal((await board()).count, 3);
-    await tap('neo.scene.undoPicture');
-    await page.waitForTimeout(500);
-    assert.deepEqual(
-      [(await state()).c.picture.current.stamps.length, (await state()).c.picture.previous.stamps.length],
-      [2, 3],
-    );
+    assert.deepEqual(await board(), { medium: 'stamps', count: 2, drawn: true });
     // A free song: lit jellies are the tune. Four notes and some toggling; a copied song would offer nothing (a rule test covers that).
     await launch('song-maker', 1);
     await page.waitForTimeout(800);
@@ -126,15 +119,14 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot, 
       { col: 3, row: 0 },
     ]);
     assert.equal(now.stickers, 3, 'one sticker per round, kept or not');
+    // Creature play: the plaque plays her one song, and her friend sings along until it ends.
     await page.evaluate(() => neo.go.room());
-    await scene('RoomScene');
+    await scene('PlayScene');
     await page.waitForTimeout(600);
-    assert.equal(await page.evaluate(() => neo.scene.undoTune.visible), false);
     await screenshot('creations-room-both');
     await page.evaluate(() => kit.tapOn(neo.scene.plaque));
-    await page.waitForTimeout(300);
-    assert.equal(await page.evaluate(() => neo.scene.acting), true, 'the pet sings her song');
-    await page.waitForFunction(() => !neo.scene.acting, null, { timeout: 20000 });
+    await page.waitForFunction(() => neo.scene.singing, null, { timeout: 5000 });
+    await page.waitForFunction(() => !neo.scene.singing, null, { timeout: 20000 });
 
     // A free Rainbow Fingers painting shares the picture board with stamped pictures. It is stored as bounded,
     // normalized marks, not a bitmap; guided coloring levels intentionally offer no creation.
@@ -172,31 +164,18 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot, 
       now.c.picture.current.marks.length >= 3 && now.c.picture.current.marks.length <= 320,
       'the painting is a bounded list of marks',
     );
-    assert.equal(now.c.picture.previous.stamps.length, 2, 'the stamped picture remains one tap away');
+    assert.equal(now.c.picture.previous.stamps.length, 2, 'the stamped picture is kept as the earlier one');
     assert.equal(now.stickers, 4, 'the painting round still gives exactly one sticker');
-    await page.evaluate(() => neo.go.room());
-    await scene('RoomScene');
-    await page.waitForTimeout(600);
     let shown = await board();
     assert.deepEqual(
-      { medium: shown.medium, count: shown.count > 2, undo: shown.undo, tuneUndo: shown.tuneUndo },
-      { medium: 'paint', count: true, undo: true, tuneUndo: false },
+      { medium: shown.medium, count: shown.count > 2, drawn: shown.drawn },
+      { medium: 'paint', count: true, drawn: true },
     );
     await screenshot('creations-room-painting');
-    await page.evaluate(() => kit.tapOn(neo.scene.board));
-    await page.waitForTimeout(300);
-    assert.equal(await page.evaluate(() => neo.scene.acting), true, 'the pet admires her painting');
-    await page.waitForFunction(() => !neo.scene.acting, null, { timeout: 15000 });
-    await tap('neo.scene.undoPicture');
-    await page.waitForTimeout(500);
-    assert.deepEqual(await board(), { medium: 'stamps', count: 2, undo: true, tuneUndo: false });
-    await tap('neo.scene.undoPicture');
-    await page.waitForTimeout(500);
-    shown = await board();
-    assert.equal(shown.medium, 'paint', 'the painting swaps back without loss');
+    await admire();
 
     // Pixel Pictures offers the last design she completed in the round. It is a small code-drawn grid and uses the
-    // same bounded visual slot, so the painting remains one tap away.
+    // same bounded visual slot, so the painting is kept as the earlier one.
     await launch('pixel-pictures', 1);
     await page.waitForTimeout(600);
     const tapPixel = async (x, y) => {
@@ -243,100 +222,30 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot, 
       now.c.picture.current.pixels.length > 0 && now.c.picture.current.pixels.length <= 16,
       'the pixel picture is a bounded grid',
     );
-    assert.ok(now.c.picture.previous.marks.length >= 3, 'the painting remains one tap away');
+    assert.ok(now.c.picture.previous.marks.length >= 3, 'the painting is kept as the earlier one');
     assert.equal(now.stickers, 5, 'the pixel round still gives exactly one sticker');
-    await page.evaluate(() => neo.go.room());
-    await scene('RoomScene');
-    await page.waitForTimeout(600);
     shown = await board();
     assert.deepEqual(
-      { medium: shown.medium, count: shown.count > 0, undo: shown.undo },
-      { medium: 'pixels', count: true, undo: true },
+      { medium: shown.medium, count: shown.count > 0, drawn: shown.drawn },
+      { medium: 'pixels', count: true, drawn: true },
     );
     await screenshot('creations-room-pixels');
-    await page.evaluate(() => kit.tapOn(neo.scene.board));
-    await page.waitForTimeout(300);
-    assert.equal(await page.evaluate(() => neo.scene.acting), true, 'the pet admires her pixel picture');
-    await page.waitForFunction(() => !neo.scene.acting, null, { timeout: 15000 });
-    await tap('neo.scene.undoPicture');
-    await page.waitForTimeout(500);
-    assert.equal((await board()).medium, 'paint', 'the earlier painting comes back');
-    await tap('neo.scene.undoPicture');
-    await page.waitForTimeout(500);
-    assert.equal((await board()).medium, 'pixels', 'the pixel picture swaps back without loss');
-    // Tidy puts the furniture back but leaves what she made.
-    await tap('neo.scene.tidyButton');
-    await page.waitForTimeout(600);
-    assert.deepEqual((await state()).c, now.c);
-    // A reload keeps it all; portrait still shows both clear of each other.
+    await admire();
+    // A reload keeps it all, and creature play draws it again.
     await page.evaluate(() => kit.store.flush());
     await page.waitForTimeout(400);
     await page.reload();
     await ready();
     await page.evaluate(() => neo.go.room());
-    await scene('RoomScene');
+    await scene('PlayScene');
     await page.waitForTimeout(600);
-    shown = await board();
-    assert.deepEqual(
-      { medium: shown.medium, undo: shown.undo, tuneUndo: shown.tuneUndo },
-      { medium: 'pixels', undo: true, tuneUndo: false },
-    );
     assert.deepEqual((await state()).c, now.c);
-    // Each wall place can be left empty. The work just taken down is kept behind the back arrow, survives a reload,
-    // and can be restored; this is deliberately reversible even when an older backup has to make room for it.
-    assert.deepEqual(
-      await page.evaluate(() => ({
-        picture: neo.scene.takePicture.visible,
-        tune: neo.scene.takeTune.visible,
-      })),
-      { picture: true, tune: true },
-    );
-    const beforeDown = (await state()).c;
-    await tap('neo.scene.takePicture');
-    await tap('neo.scene.takeTune');
-    await page.waitForTimeout(400);
-    let taken = (await state()).c;
-    assert.equal(taken.picture.current, null);
-    assert.deepEqual(taken.picture.previous, beforeDown.picture.current);
-    assert.equal(taken.tune.current, null);
-    assert.deepEqual(taken.tune.previous, beforeDown.tune.current);
-    assert.deepEqual(
-      await page.evaluate(() => ({
-        pictureBack: neo.scene.undoPicture.visible,
-        tuneBack: neo.scene.undoTune.visible,
-        pictureTake: neo.scene.takePicture.visible,
-        tuneTake: neo.scene.takeTune.visible,
-      })),
-      { pictureBack: true, tuneBack: true, pictureTake: false, tuneTake: false },
-    );
-    await screenshot('creations-room-taken-down');
-    await page.evaluate(() => kit.store.flush());
-    await page.waitForTimeout(300);
-    await page.reload();
-    await ready();
-    await page.evaluate(() => neo.go.room());
-    await scene('RoomScene');
-    await page.waitForTimeout(500);
-    assert.deepEqual((await state()).c, taken, 'the empty wall and restorable creations survive a reload');
-    await tap('neo.scene.undoPicture');
-    await tap('neo.scene.undoTune');
-    await page.waitForTimeout(400);
-    const restored = (await state()).c;
-    assert.deepEqual(restored.picture, { current: beforeDown.picture.current, previous: null });
-    assert.deepEqual(restored.tune, { current: beforeDown.tune.current, previous: null });
-    assert.deepEqual(
-      await page.evaluate(() => ({
-        pictureBack: neo.scene.undoPicture.visible,
-        tuneBack: neo.scene.undoTune.visible,
-        pictureTake: neo.scene.takePicture.visible,
-        tuneTake: neo.scene.takeTune.visible,
-      })),
-      { pictureBack: false, tuneBack: false, pictureTake: true, tuneTake: true },
-    );
+    assert.equal((await board()).drawn, true);
+    // Portrait: the board, the plaque, the basket and the books stay clear of each other.
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.waitForTimeout(600);
     const clear = await page.evaluate(() => {
-      const boxes = [neo.scene.frame, neo.scene.board, neo.scene.plaque, neo.scene.window].map((o) =>
+      const boxes = [neo.scene.board, neo.scene.plaque, neo.scene.basket, neo.scene.books].map((o) =>
         o.getBounds(),
       );
       return boxes.every((a, i) =>
@@ -350,12 +259,12 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot, 
         ),
       );
     });
-    assert.ok(clear, 'the window, frame, plaque and board do not overlap');
+    assert.ok(clear, 'the board, plaque, basket and books do not overlap');
     await screenshot('creations-room-portrait');
     await page.setViewportSize({ width: 1024, height: 768 });
     assert.deepEqual(errors, []);
     log(
-      'Creations: stamped pictures, a free Rainbow Fingers painting, a completed Pixel Picture and a free song are offered after their rounds and kept only on request (one sticker each); the picture board shares all three visual media and swaps between the latest two; picture and tune can each be taken down, stay restorable through a reload, and come back; the pet admires the art and sings the song; tidy and a reload keep everything; wall items stay clear in portrait',
+      'Creations: stamped pictures, a free Rainbow Fingers painting, a completed Pixel Picture and a free song are offered after their rounds and kept only on request (one sticker each), each new picture keeping the last as the earlier one; creature play draws all three visual media on its board, admires the picture and sings the song; a reload keeps everything; the board, plaque, basket and books stay clear in portrait',
     );
   }
 

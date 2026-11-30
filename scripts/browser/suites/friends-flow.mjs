@@ -45,7 +45,7 @@ export function createSuite({
       })),
       { species: 'sprout', pet: 'Mochi' },
     );
-    // 2. A development seed meets a river; the treehouse's basket opens Friends with both cards, Mochi ringed.
+    // 2. A development seed meets a river; creature play's basket opens Friends with both cards, Mochi ringed.
     const pebble = await page.evaluate(() => kit.store.meet('river', 'Pebble', 'blue', 'dev:river').id);
     assert.equal(
       await page.evaluate(() => kit.store.meet('river', 'Again', 'red', 'dev:river').name),
@@ -53,7 +53,7 @@ export function createSuite({
       'meeting is idempotent on its token',
     );
     await page.evaluate(() => neo.go.room());
-    await scene('RoomScene');
+    await scene('PlayScene');
     await page.waitForTimeout(400);
     await screenshot('friends-treehouse');
     await tap('neo.scene.basket');
@@ -76,9 +76,9 @@ export function createSuite({
       })),
       { stage: 'river', companion: mochi.id },
     );
-    // Come with me on the current companion would only say so; on Pebble it chooses her, at once, and returns to the treehouse.
+    // Come with me on the current companion would only say so; on Pebble it chooses her, at once, and returns to creature play.
     await tap('neo.scene.come');
-    await scene('RoomScene');
+    await scene('PlayScene');
     assert.deepEqual(
       await page.evaluate(() => ({
         room: neo.scene.pet.species,
