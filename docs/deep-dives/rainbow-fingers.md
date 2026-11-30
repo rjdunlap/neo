@@ -185,7 +185,7 @@ Each is sized for one session. Slices that add a level are built in level order 
 11. **Level 10, Brown from all three.** (Built 2026-11-15, [build note](../archive/COMPLETED-2026-10-09.md#rainbow-fingers-level-10-brown-from-all-three-dive-slice-11-2026-11-15).) Same tier.
 12. **Level 11, Mix it from memory.** (Built 2026-11-15, [build note](../archive/COMPLETED-2026-10-09.md#rainbow-fingers-level-11-mix-it-from-memory-dive-slice-12-2026-11-15).) Same tier.
 13. **Level 12, Match the sample.** Built 2026-11-15. [Build note](../archive/COMPLETED-2026-10-09.md#rainbow-fingers-level-12-match-the-sample-dive-slice-13-2026-11-15) and [color model](../definitions/rainbow-fingers-match-the-sample.md).
-14. **The between-levels entries** (decision 2 settled 2026-10-23: placed with `order` at the next free stable level IDs, currently 13 onward; *Two pots* first). *Two pots* built 2026-11-28 as level 13 ([game page](../games/rainbow-fingers.md)); *Copy the picture* is next, at ID 14.
+14. **The between-levels entries** (decision 2 settled 2026-10-23: placed with `order` at the next free stable level IDs, currently 13 onward; *Two pots* first). *Two pots* built 2026-11-28 as level 13 ([game page](../games/rainbow-fingers.md)); *Copy the picture* is next, at ID 14 (claimed 2026-11-30 on branch `claude/rainbow-fingers-copy-picture`).
 15. **Sketches:** tints and shades, warm and cool, Fold!, Name your painting, Paint like Mondrian, color words to read, Paint a day.
 
 ## What was built in this session
