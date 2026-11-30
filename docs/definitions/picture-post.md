@@ -83,7 +83,7 @@ Played both upright (`768 × 1024+`) and landscape (`1024+ × 768`); `resize(v)`
 
 - **Question-waiting ask (U7 R4):** matches levels 2–8, 10, 12, and 13 (`this.next(line)` passes the right-answer line so the next board opens after 0.5 s and its ask waits for the line, a first tap, or the guide).
 - **Accepted choice (`postOutcome === 'accepted'`):** `wrong = 0`, plays `sfx.bell(5 + this.q, 0.3)`, animates the response (reply card flies upward / hearts rise / Hazel door art appears beside the pet), updates `{pet}` mood (`'calm'` for `scribble`/`mystery`, `'happy'` for `flower`/`rainy-friend`), speaks `feel.post-ok-<card>-<choice>` (or `feel.post-ok-<choice>`), and advances after the 0.5 s beat.
-- **Zero-miss `'grownup'` redirect (`postOutcome === 'redirect-grownup'`):** on `flower` or `rainy-friend`, tapping `'grownup'` NEVER increments `misses` or `wrong`, NEVER plays `sfx.boing()`, softly bounces the card, and speaks `feel.post-grownup-good` ("Hazel likes seeing that picture too! Now try sending a kind reply picture back."). Showing a grown-up is never punished.
+- **Zero-miss `'grownup'` redirect (`postOutcome === 'redirect-grownup'`):** on `flower` or `rainy-friend`, tapping `'grownup'` NEVER increments `misses` or `wrong`, NEVER plays `sfx.boing()`, softly bounces the card, and speaks `feel.post-grownup-good` ("Hazel and {pet} like seeing that picture! Now try sending a kind reply picture."). Showing a grown-up is never punished.
 - **Miss (`postOutcome === 'miss'`):** `misses++`, `wrong++`, plays `sfx.boing()`, wobbles the card horizontally (same elastic tween as other modes), and speaks the card-specific gentle hint (`feel.post-try-<card>`). On `wrong === 2`, increments `hints++`, speaks `feel.hint` ("Try the glowing one!"), and draws the yellow pulsing glow around `q.answer`.
 - **Finish:** after 4 questions, sets `done = true`, speaks `feel.done`, and calls `ctx.finish({ misses: this.misses, hints: this.hints })` for one shell sticker (including with hints). Leaving via Home saves nothing; no postcard history or child feeling log is stored.
 
@@ -103,12 +103,12 @@ Lines live in `src/games/feelings-faces/voice.ts` (run `node scripts/content-bar
 | Prompt `scribble` (`ctx.instruct`) | "Oh no, someone sent a scribbled-out picture. {pet} feels sad. What helps?" |
 | Prompt `mystery` (`ctx.instruct`) | "Whoa! A strange surprise picture popped up! {pet} feels surprised. What helps?" |
 | Prompt `rainy-friend` (`ctx.instruct`) | "Bunny sent a picture of a rainy day. {pet} wants to cheer Bunny up! What can we send?" |
-| Zero-miss `grownup` redirect (`flower` / `rainy-friend`) | "Hazel likes seeing that picture too! Now try sending a kind reply picture." |
+| Zero-miss `grownup` redirect (`flower` / `rainy-friend`) | "Hazel and {pet} like seeing that picture! Now try sending a kind reply picture." |
 | Miss on `flower` | "{pet} is smiling at that friendly flower! Try sending a kind reply picture back." |
 | Miss on `scribble` | "That scribbled picture made {pet} feel sad. A hug or showing Hazel would help right now." |
-| Miss on `mystery` | "Wait before replying to a surprise picture! Show Hazel at the door." |
+| Miss on `mystery` | "Wait before replying to a surprise picture! Show Hazel at the door, and {pet} will feel calm." |
 | Miss on `rainy-friend` | "{pet} is okay! Bunny in the picture would like a kind reply picture." |
-| Accepted `reply` | "You sent a kind reply picture! That is a friendly answer." |
+| Accepted `reply` | "You sent a kind reply picture! That is a friendly answer, and {pet} feels happy." |
 | Accepted `hug` | "You gave {pet} a gentle hug. {pet} feels calm now." |
 | Accepted `grownup` | "You showed Hazel at the door! Showing a grown-up is a great choice, and {pet} feels calm." |
 
