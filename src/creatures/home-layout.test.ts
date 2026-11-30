@@ -11,6 +11,7 @@ import {
   BASKET,
   LAMP_W,
   BED,
+  CREATION_BUTTON,
   CORNER_RADIUS,
   ENDING_PICTURE,
   ENDING_PLATES,
@@ -262,7 +263,14 @@ describe('the creature play layout', () => {
     expect(l.bed.y).toBe(Math.round((l.plaque.y + PLAQUE.h / 2 + l.basket.y - BASKET.h / 2) / 2));
   });
 
-  it('fits Back, Home, the ball, the picture, the tune, the basket and the books apart, with Back and Home at least 120 apart', () => {
+  it("gives each kept creation's bring-back and take-down buttons 100 units, side by side, against the real board height", () => {
+    expect(CREATION_BUTTON.r * 2).toBeGreaterThanOrEqual(100);
+    expect(CREATION_BUTTON.apart * 2).toBeGreaterThanOrEqual(CREATION_BUTTON.r * 2);
+    const l = playLayout(VIEWS[0]);
+    expect(l.pictureButtons.y).toBe(l.board.y - BOARD.h / 2 - CREATION_BUTTON.gap - CREATION_BUTTON.r);
+  });
+
+  it('fits Back, Home, the ball, the picture, the tune and their buttons, the basket and the books apart, with Back and Home at least 120 apart', () => {
     expect(HOME_BUTTON.x - BACK.x).toBeGreaterThanOrEqual(120);
     for (const v of WITH_UPRIGHT) {
       const l = playLayout(v);
@@ -272,6 +280,19 @@ describe('the creature play layout', () => {
         disc(l.home, CORNER_RADIUS, 'home'),
         rect(l.board, BOARD.w, BOARD.h, 'board'),
         rect(l.plaque, PLAQUE.w, PLAQUE.h, 'plaque'),
+        // Both of each creation's buttons, as when an earlier one waits and this one can come down.
+        ...[-1, 1].flatMap((side) => [
+          disc(
+            { x: l.pictureButtons.x + side * CREATION_BUTTON.apart, y: l.pictureButtons.y },
+            CREATION_BUTTON.r,
+            'picture button',
+          ),
+          disc(
+            { x: l.tuneButtons.x + side * CREATION_BUTTON.apart, y: l.tuneButtons.y },
+            CREATION_BUTTON.r,
+            'tune button',
+          ),
+        ]),
         rect(l.basket, BASKET.w, BASKET.h, 'basket'),
         rect(l.books, BASKET.w, BASKET.h, 'books'),
         rect(l.lamp, LAMP_W, LAMP_W, 'lamp'),

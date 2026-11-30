@@ -49,8 +49,8 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot, 
     await page.waitForTimeout(200);
     assert.deepEqual((await state()).c, now.c, 'a second tap changes nothing');
     // Since RW08's cutover the root's `room` is creature play (`PlayScene`): its board draws her kept picture and its
-    // plaque plays her kept tune, as the island treehouse's did. The treehouse's swap, take-down and tidy buttons
-    // did not come to the root; their save rules stay covered by `src/content/creations.test.ts`.
+    // plaque plays her kept tune, as the island treehouse's did, each with the treehouse's bring-back and take-down
+    // buttons over it (the treehouse's tidy did not come to the root).
     const board = () =>
       page.evaluate(async () => {
         if (neo.scene.constructor.name !== 'PlayScene') {
@@ -77,8 +77,7 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot, 
     assert.deepEqual(await board(), { medium: 'stamps', count: 3, drawn: true });
     await screenshot('creations-room-picture');
     await admire();
-    // A second picture takes its place; the first is kept as the earlier one in the save (bringing it back is the
-    // creations unit tests' `undoCreation`; the root has no button for it yet).
+    // A second picture takes its place; the first is kept as the earlier one, and the hook over the board brings it back.
     await stampPicture([
       [420, 330],
       [560, 450],
@@ -88,6 +87,48 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot, 
     now = await state();
     assert.deepEqual([now.c.picture.current.stamps.length, now.c.picture.previous.stamps.length], [2, 3]);
     assert.deepEqual(await board(), { medium: 'stamps', count: 2, drawn: true });
+    // Over the board, a 100-unit hook brings back the earlier picture (and swaps back if asked again), and a cross
+    // takes the one on show down, still restorable. The tune has nothing kept yet, so its pair stays hidden.
+    const controls = () =>
+      page.evaluate(() =>
+        ['undoPicture', 'takePicture', 'undoTune', 'takeTune'].map((k) => {
+          const b = neo.scene[k];
+          return b.visible ? b.radius * 2 : 0;
+        }),
+      );
+    const big = (sizes) => sizes.map((w) => (w ? w >= 100 : 0));
+    assert.deepEqual(
+      big(await controls()),
+      [true, true, 0, 0],
+      'the picture can come back or down; no tune yet',
+    );
+    const press = async (k) => {
+      await page.evaluate((key) => kit.tapOn(neo.scene[key]), k);
+      await page.waitForTimeout(450);
+    };
+    // The board helper has just walked into creature play; let the transition settle before pressing.
+    await page.waitForTimeout(900);
+    await press('undoPicture');
+    assert.deepEqual(
+      await board(),
+      { medium: 'stamps', count: 3, drawn: true },
+      'the earlier picture is back',
+    );
+    now = await state();
+    assert.deepEqual([now.c.picture.current.stamps.length, now.c.picture.previous.stamps.length], [3, 2]);
+    await screenshot('creations-room-brought-back');
+    await press('undoPicture');
+    assert.deepEqual(await board(), { medium: 'stamps', count: 2, drawn: true }, 'asking again swaps back');
+    await press('takePicture');
+    now = await state();
+    assert.equal(now.c.picture.current, null, 'taken down');
+    assert.equal(now.c.picture.previous.stamps.length, 2, 'and still restorable');
+    assert.deepEqual(big(await controls()), [true, 0, 0, 0], 'an empty board offers only the hook');
+    await screenshot('creations-room-taken-down');
+    await press('undoPicture');
+    now = await state();
+    assert.deepEqual([now.c.picture.current.stamps.length, now.c.picture.previous], [2, null]);
+    assert.deepEqual(await board(), { medium: 'stamps', count: 2, drawn: true }, 'the hook hangs it again');
     // A free song: lit jellies are the tune. Four notes and some toggling; a copied song would offer nothing (a rule test covers that).
     await launch('song-maker', 1);
     await page.waitForTimeout(800);
@@ -264,7 +305,7 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot, 
     await page.setViewportSize({ width: 1024, height: 768 });
     assert.deepEqual(errors, []);
     log(
-      'Creations: stamped pictures, a free Rainbow Fingers painting, a completed Pixel Picture and a free song are offered after their rounds and kept only on request (one sticker each), each new picture keeping the last as the earlier one; creature play draws all three visual media on its board, admires the picture and sings the song; a reload keeps everything; the board, plaque, basket and books stay clear in portrait',
+      'Creations: stamped pictures, a free Rainbow Fingers painting, a completed Pixel Picture and a free song are offered after their rounds and kept only on request (one sticker each), each new picture keeping the last as the earlier one; creature play draws all three visual media on its board, admires the picture, brings back the earlier picture, swaps back, takes it down and hangs it again, and sings the song; a reload keeps everything; the board, plaque, basket and books stay clear in portrait',
     );
   }
 
