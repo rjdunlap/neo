@@ -42,7 +42,6 @@ Refilled 2026-11-28 from the dives' slice lists, each checked against the game's
 
 One game per session; each line's placement or band was settled by its dive's *Decided 2026-10-23* note, so a "decision" label on the slice line is stale and is corrected at closeout. A new level takes the next free ID where the dive's number has since been used.
 
-- **`movie-night` level 8, Same footage, two movies (batch `movie-night 4`, after `movie-night 3`)** (new interaction tier: typecheck, unit tests, one filtered `movienight` play of level 8 + `fingerdemo`, one portrait screenshot, build): extend `cut.ts` for two 3-slot strips (`Movie A` for Frog, `Movie B` for Bear) from the shared 5-card `PICNIC` set with disjoint factual briefs per [definition](definitions/movie-night-6-8.md#level-8-same-footage-two-movies-movie-night-4).
 
 Refilled 2026-11-29 from the dives' slice lists, checked against `LEVELS` on `origin/main` and the open pull requests (*Make a pattern* went to Next ten; *Butterfly paper* and *Stories I know* went there 2026-11-29 when D9b landed, and *Wrapping paper* when D6 landed the same day).
 
