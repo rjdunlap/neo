@@ -502,6 +502,7 @@ export class HomeScene extends Scene {
   update(dt: number) {
     super.update(dt);
     this.pick.update(dt);
+    for (const p of this.paths) p.tick(dt);
     // The kite bobs and leans on the breeze.
     this.kiteT += dt;
     const kite = this.kite.art.getChildByLabel('kite');

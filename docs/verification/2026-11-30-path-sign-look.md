@@ -1,0 +1,5 @@
+# 2026-11-30 — Path signs look better
+
+**Changed:** `PathSign` redrawn: the board is painted in the next stop's colour (`STOP_COLOR` in `src/content/paths.ts`, a test keeps a place's two paths different) with a chevron at its point; the picture on top is now a round window into the stop (its sky, hills and landmark) in a wooden ring under a little coloured roof, leaning a little over the board; the board sways and the window bobs (`tick`). `pathExtent` now covers the window's ring and roof (before, the ring reached past the box behind the post, so on a wide screen it could sit over a game); the yard's `YARD_SIZE.path` comes from it, the wide yard's signs stand at 0.68 and the tall phone's blanket steps left to 610.
+**Ran:** `npm run typecheck`; vitest for `src/content`, `src/creatures`, `src/ui`, `src/app`; `BROWSER_SUITE=world`; phone (390 × 844, touch) and laptop (1280 × 800) screenshots of Home, Rainbow Meadow and Bubble Beach, looked at.
+**Not run:** the full `npm test` (CI runs it); `npm run build`.

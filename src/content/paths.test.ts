@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LANDS } from './lands';
-import { neighbours, RING, stopName } from './paths';
+import { neighbours, RING, STOP_COLOR, stopName } from './paths';
 
 describe('the paths between places', () => {
   it('puts Home and every land on the ring once', () => {
@@ -25,6 +25,14 @@ describe('the paths between places', () => {
     }
     expect(seen.size).toBe(RING.length);
     expect(at).toBe(RING[0]);
+  });
+
+  it('paints the two paths out of every place in different colours', () => {
+    for (const stop of RING) {
+      const { left, right } = neighbours(stop);
+      expect(STOP_COLOR[left]).not.toBe(STOP_COLOR[right]);
+      expect(STOP_COLOR[stop]).not.toBe(STOP_COLOR[right]);
+    }
   });
 
   it('names Home and the lands', () => {
