@@ -190,6 +190,54 @@ export function createSuite({
         'Movie Night 6–7: drag and tap aiming, Wide/Close, shots, 0/0 then 1/1, Help, re-shoot, Undo, portrait passed',
       );
     }
+    // Level 8 held upright: Frog's show and Bear's show from one set of picnic pictures.
+    async function twoMoviesPlay() {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('movie-night', 8);
+      await settle();
+      const strips = () => page.evaluate(() => neo.scene.game.round.strips.map((s) => s.join(' ')));
+      const active = () => page.evaluate(() => neo.scene.game.round.active);
+      const tab = async (i) => {
+        await page.evaluate((i) => kit.tapOn(neo.scene.game.tabs[i]), i);
+        await page.waitForTimeout(250);
+      };
+      // Frog's show with the storm after Bunny goes inside.
+      await place('N2', 0, true);
+      await place('N1', 1);
+      await place('N3', 2);
+      await tap('premiereButton');
+      assert.equal((await state()).failures, 0, 'Premiere waits for both shows');
+      await tab(1);
+      assert.equal(await active(), 1);
+      // Bear's show uses the same pictures again.
+      await place('N0', 0, true);
+      await place('N1', 1);
+      await place('N4', 2);
+      assert.deepEqual(await strips(), ['N2 N1 N3', 'N0 N1 N4']);
+      await tap('premiereButton');
+      await settle();
+      assert.equal((await state()).failures, 1);
+      assert.equal(await active(), 0, 'an unmet Premiere shows the friend still asking');
+      assert.equal(await page.evaluate(() => neo.scene.game.reaction?.line), 'mn.stormFirstRequest');
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await settle();
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await settle();
+      assert.deepEqual(await strips(), ['N1 N2 N3', 'N0 N1 N4']);
+      await screenshot('movie-night-8-portrait');
+      await tap('premiereButton');
+      await settle();
+      assert.equal((await state()).qualified, true);
+      assert.deepEqual([(await state()).misses, (await state()).hints], [0, 2]);
+      await tap('premiereButton');
+      await finished('movie-night');
+      assert.deepEqual(await history(), [0, 2]);
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Movie Night 8: two shows from one set, tabs, Premiere waits for both, Frog first, Help, portrait passed',
+      );
+    }
+    if (process.env.MOVIE_ONLY === 'two') return twoMoviesPlay();
     if (process.env.MOVIE_ONLY === 'viewfinder') return viewfinderPlay();
     await launch('movie-night', 1);
     await settle();

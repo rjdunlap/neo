@@ -40,7 +40,9 @@ function targets(v: View, level: number): Target[] {
     ...l.slots.map((b, i) => target(`shot ${i + 1}`, b)),
     ...l.tray.map((b, i) => target(`pad ${i + 1}`, b)),
     ...l.controls.map((b, i) => target(`button ${i + 1}`, b)),
-    ...('tabs' in l ? l.tabs.map((b, i) => target(`tab ${i + 1}`, b)) : []),
+    ...(isCutLevel(level) ? (l as ReturnType<typeof cutLayout>).tabs : []).map((b, i) =>
+      target(`tab ${i + 1}`, b),
+    ),
   ];
 }
 const rect = (b: Box) => ({ x0: b.x - b.w / 2, y0: b.y - b.h / 2, x1: b.x + b.w / 2, y1: b.y + b.h / 2 });
