@@ -83,6 +83,11 @@ export function createSuite({ page, log, ready, scene, pickFirst, addFirstPlayer
     await page.waitForTimeout(500);
     await tap('neo.scene.shop');
     await scene('ArcadeScene');
+    // All games' Back goes back to the village it was opened from.
+    await page.waitForTimeout(500);
+    await tap('neo.scene.back');
+    await scene('LocationScene');
+    assert.equal(await page.evaluate(() => neo.scene.id), 'cozy-village');
     await page.evaluate(() => neo.go.hub());
     await scene('HomeScene');
     // Places is still the island map (a place's Back, and Home's folded map beside Players): eleven lands, Home and

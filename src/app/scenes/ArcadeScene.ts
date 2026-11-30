@@ -20,6 +20,7 @@ import {
   pageLabel,
   tagsFor,
   type ArcadeFilter,
+  type ArcadeFrom,
 } from '../../content/arcade';
 import { islandDemo } from '../../content/demos';
 import { ageOf, exploreMemory } from '../../content/explore';
@@ -93,7 +94,7 @@ export class ArcadeScene extends Scene {
       ? this.closeTopics()
       : this.leave(
           this.back,
-          () => this.app.go.explore(),
+          () => this.goBack(),
           () => voice.say('nav.back'),
         ),
   ).means('back');
@@ -177,7 +178,13 @@ export class ArcadeScene extends Scene {
   private foundNone = false;
 
   /** `filter`: open on that filter from its first page (Today's six's button, an empty Favorites; U6b), remembered as hers. */
-  constructor(app: App, page = 0, filter?: ArcadeFilter) {
+  constructor(
+    app: App,
+    page = 0,
+    filter?: ArcadeFilter,
+    /** Where it was opened from: Back goes there, and a game's Back comes here still knowing it. */
+    readonly from?: ArcadeFrom,
+  ) {
     super(app);
     this.upright = this.uprightArea = true;
     if (filter) {
@@ -502,11 +509,20 @@ export class ArcadeScene extends Scene {
     this.place();
   }
 
+  /** Back to where All games was opened from: Home, a place (Cozy Village's shop), Today's six, else Explore. */
+  private goBack() {
+    const from = this.from;
+    if (from === 'home') this.app.go.hub();
+    else if (from === 'daily') this.app.go.daily();
+    else if (from) this.app.go.land(from);
+    else this.app.go.explore();
+  }
+
   /** Start a game, saying its name first; Back from it comes to this page. */
   private launch(mod: GameModule, node: Container) {
     if (this.out.leaving) return;
     arcadeMemory.spotlight = mod.id;
-    const origin = { explore: 'arcade' as const, page: this.page };
+    const origin = { explore: 'arcade' as const, page: this.page, ...(this.from ? { from: this.from } : {}) };
     this.leave(
       node,
       () => this.app.go.game(mod.id, undefined, undefined, false, origin),

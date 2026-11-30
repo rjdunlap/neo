@@ -200,7 +200,12 @@ export class HomeScene extends Scene {
     const all: (Way | null)[] = [
       this.young ? null : { id: 'treehouse', thing: this.treehouse, line: 'home.play', go: () => go.room() },
       { id: 'board', thing: this.board, line: 'daily.go', go: () => go.daily() },
-      { id: 'arcade', thing: this.arcade, line: 'explore.all', go: () => go.explore('arcade') },
+      {
+        id: 'arcade',
+        thing: this.arcade,
+        line: 'explore.all',
+        go: () => go.explore('arcade', undefined, undefined, 'home'),
+      },
       this.blanket
         ? {
             id: 'blanket',

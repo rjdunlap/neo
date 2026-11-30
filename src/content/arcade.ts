@@ -1,3 +1,4 @@
+import type { PathStop } from './paths';
 import type { GameModule } from '../games/types';
 import { playsByTouch } from '../games/registry';
 import type { Band } from '../progress/bands';
@@ -18,6 +19,12 @@ import { SUBJECTS, type RegionId } from './world';
  * played first), her hearted favourites (newest first; Explore's Favorites moved here when Home became a yard), a name
  * search (Find, for the reading bands only: docs/definitions/find-a-game.md, D9b), or one subject.
  */
+/**
+ * Where All games was opened from, so its Back goes back there ("Next door", 2026-11-30): Home's arcade cabinet, a
+ * place (Cozy Village's shop) or Today's six. Without one, Back goes to Explore's entries.
+ */
+export type ArcadeFrom = PathStop | 'daily';
+
 export type ArcadeFilter = 'mine' | 'all' | 'played' | 'hearts' | 'find' | RegionId;
 
 /** The bands whose players read, and so the only ones offered Find: navigation never requires reading. */

@@ -87,7 +87,7 @@ export class DailyScene extends Scene {
   readonly all = new RoundButton(fitArt(tilesIcon(), 56), swatch.white, CORNER_RADIUS, () =>
     this.leave(
       this.all,
-      () => this.app.go.explore('arcade', 0, 'all'),
+      () => this.app.go.explore('arcade', 0, 'all', 'daily'),
       () => voice.say('explore.all'),
     ),
   );

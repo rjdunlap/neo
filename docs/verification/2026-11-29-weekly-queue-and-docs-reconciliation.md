@@ -1,0 +1,5 @@
+# 2026-11-29 — Weekly queue and docs reconciliation (PR #2533)
+
+**Changed:** Reconciled [`docs/ready/next/`](../ready/next/), [`docs/READY.md`](../READY.md), and [`docs/STUDY-BACKLOG.md`](../STUDY-BACKLOG.md) against `origin/main` (`4d80a4f91`) and open PRs: moved `movie-night`'s strip-round consolidation from Queued into Next ten after PR #2526, refilled Next ten from 2 to 8 routine-eligible lines (`rainbow-fingers` 14, `letter-trails` 19, `visual-art` VA5 `little-loom` 6–7, `routines-self-care` `ready-for-adventure` 5, `ecosystems` F4 Pollinator Post), and updated stale built/queued entries in `STUDY-BACKLOG.md`.
+**Ran:** `node scripts/ready.mjs`, `node scripts/sync-agents.mjs --check`, `node scripts/check-links.mjs`, `npm run game-docs`, `npx vitest run scripts/ready.test.mjs scripts/docs-map.test.mjs scripts/verification.test.mjs` (11/11 passed), and `git diff --check`.
+**Not run:** TypeScript, full unit suite, production build, browser and offline checks (docs-only change; CI checks format, lint, unit tests and build on PR #2533).

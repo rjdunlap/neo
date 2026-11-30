@@ -49,6 +49,10 @@ describe('goToOrigin', () => {
     const a = routes();
     goToOrigin(a, { explore: 'arcade', page: 2 }, fallback);
     expect(a.explore).toHaveBeenCalledWith('arcade', 2);
+    // All games opened from Cozy Village's shop still knows it, so its Back goes back there.
+    const shop = routes();
+    goToOrigin(shop, { explore: 'arcade', page: 1, from: 'cozy-village' }, fallback);
+    expect(shop.explore).toHaveBeenCalledWith('arcade', 1, undefined, 'cozy-village');
     const b = routes();
     goToOrigin(b, { explore: 'favorites', page: 0 }, fallback);
     expect(b.explore).toHaveBeenCalledWith('favorites', 0);
