@@ -163,7 +163,7 @@ Each is one session. Definitions are docs only; builds follow the AGENTS verific
 
 3. **VA3 · Picture Talk card** (plain HTML on the grown-ups' page; light copy review). Built 2026-11-29 ([PR #2478](https://github.com/rjdunlap/neo/pull/2478); [packet](../../definitions/picture-talk.md), [checks](../../verification/2026-11-29-add-va3-picture-talk-card.md)): `TALK_CARDS['rainbow-fingers']` in `src/content/talk.ts`.
 4. **VA4 · Define and build Little Loom 4–5** (checks, diagonal): defined 2026-11-24 ([packet](../../definitions/little-loom.md#little-loom-45-va4)); VA5 builds it at the new-levels tier.
-5. **VA5 · Define Little Loom 6–7** (lift cards, color-and-weave), with the Picture Bytes overlap test restated, then **VA6** build.
+5. **VA5 · Define Little Loom 6–7** (lift cards, color-and-weave), with the Picture Bytes overlap test restated, then **VA6** build. Claimed 2026-11-30 by branch `claude/define-little-loom-6-7` (docs only: the definition section in the [packet](../../definitions/little-loom.md), this line, READY and a verification entry).
 6. **VA7 · Define Gallery Walk** from the notebook seed (genre rooms, evidence taps, technique sort with subject and technique crossed, choose for the show), after decision 6 and a four-picture art sample.
 7. **VA8 · Rework hook**: a kept cloth as a creature wearable or home textile, defined only after RW05 and RW10 have shipped.
 8. **VA9 · Loom Logic** (grown-up), after decision 7.
