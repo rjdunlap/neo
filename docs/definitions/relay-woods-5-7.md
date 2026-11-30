@@ -1,6 +1,8 @@
 # Relay Woods levels 5–7: pieces and reassembly (NC3 definition)
 
-Defined 2026-11-29, docs only, as the NC3 slice of the [networks and citizenship study](../deep-dives/subjects/networks-citizenship.md#build-slices-in-order), on top of the built [levels 1–4](relay-woods.md). Nothing is built yet. Levels 5–7 reuse the graph, the hop tap, BFS help, the five mosaics and the shell finish in `src/games/relay-woods/`. One build batch, `relay-woods 2`.
+**Built:** level 5 (2026-11-30, branch `claude/nightly-relay-woods-5`); levels 6–7 are still to build, so to build level 6 read “What she does” (rows 6 and 7) and reuse the level 5 piece model (`pieces`, `Relay.place`, `piecesLayout`).
+
+Defined 2026-11-29, docs only, as the NC3 slice of the [networks and citizenship study](../deep-dives/subjects/networks-citizenship.md#build-slices-in-order), on top of the built [levels 1–4](relay-woods.md). Levels 5–7 reuse the graph, the hop tap, BFS help, the five mosaics and the shell finish in `src/games/relay-woods/`. One build batch, `relay-woods 2`.
 
 ## Why these rungs
 
@@ -65,7 +67,7 @@ Measured with `uprightProblems` from `src/games/upright-check.ts` on the four up
 | Line id | Words |
 | --- | --- |
 | `relay-woods.five` | "This picture is big, so friends carry it in pieces. Send each piece to {friend}." |
-| `relay-woods.place` | "Match the number. Drag the piece to its space." |
+| `relay-woods.place` | "Match the number. Drag piece {n} to its space." |
 | `relay-woods.wrong-space` | "That space is for piece {m}. This is piece {n}." |
 | `relay-woods.space-hint` | "Piece {n} goes in space {n}." |
 | `relay-woods.six` | "Your pet keeps a copy of each piece. Watch them go to {friend}." |
@@ -74,7 +76,7 @@ Measured with `uprightProblems` from `src/games/upright-check.ts` on the four up
 | `relay-woods.have` | "{friend} has that one already." |
 | `relay-woods.seven` | "{friend} is behind the hill. A tick comes back for each piece that gets there." |
 | `relay-woods.no-tick` | "One tick didn't come back. Which piece should we send again?" |
-| `relay-woods.whole` | "All the pieces are here!" |
+| `relay-woods.whole` | "{friend} has all the pieces!" (slotted at the build, so it stays on device speech with no clip to render) |
 
 `ctx.instruct` holds the phase's repeatable line (`five`/`place` at 5, `resend` at 6, `no-tick` at 7); the rest are `ctx.say`. The bird is a friendly accident, never a thief. Run `node scripts/content-barrels.mjs` after the voice and how-to edits.
 

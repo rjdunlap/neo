@@ -8,7 +8,10 @@ export const NAMES = [
   'Two ways — follow either connected route',
   'Fallen log — find a clear path around a log',
   'The short way — deliver with the fewest hops',
+  'In pieces — send three numbered pieces and put each in its numbered space',
 ];
+/** The highest level a plan can be built for (levels 6–10 are defined but not built). */
+export const TOP = NAMES.length;
 export const PICTURES = ['flower', 'cake', 'kite', 'portrait', 'tune'] as const;
 export type PictureId = (typeof PICTURES)[number];
 const ROWS: Record<PictureId, string> = {
@@ -36,6 +39,49 @@ export function picture(id: PictureId, color: ColorName = 'brown'): PixelPicture
       .flatMap((r, y) => [...r].flatMap((c, x) => (c === '.' ? [] : [{ x, y, color: palette[c] }]))),
   };
 }
+/** One numbered piece of a mosaic: its cells in its own coordinates, `w` × `h` cells. */
+export interface Piece {
+  n: number;
+  w: number;
+  h: number;
+  cells: PixelPictureCreation['pixels'];
+}
+/**
+ * Cuts a 6 × 6 mosaic into numbered pieces: three are the row strips 1–2, 3–4 and 5–6, numbered top to bottom; four are
+ * the 3 × 3 quarters, numbered in reading order (docs/definitions/relay-woods-5-7.md).
+ */
+export function pieces(c: PixelPictureCreation, n: 3 | 4): Piece[] {
+  return Array.from({ length: n }, (_, i) => {
+    const [x0, y0, w, h] = n === 3 ? [0, i * 2, 6, 2] : [(i % 2) * 3, Math.floor(i / 2) * 3, 3, 3];
+    return {
+      n: i + 1,
+      w,
+      h,
+      cells: c.pixels
+        .filter((p) => p.x >= x0 && p.x < x0 + w && p.y >= y0 && p.y < y0 + h)
+        .map((p) => ({ x: p.x - x0, y: p.y - y0, color: p.color })),
+    };
+  });
+}
+/** A picture may travel in `n` pieces only if every piece has at least two cells and no two pieces are the same. */
+export function eligible(c: PixelPictureCreation, n: 3 | 4): boolean {
+  const cut = pieces(c, n),
+    looks = cut.map((p) =>
+      p.cells
+        .map((q) => `${q.x},${q.y},${q.color}`)
+        .sort()
+        .join(' '),
+    );
+  return cut.every((p) => p.cells.length >= 2) && new Set(looks).size === looks.length;
+}
+/** Level 5's send orders: every order of three pieces but 1, 2, 3, so the numbers, not the arrival order, decide. */
+export const ORDERS = [
+  [1, 3, 2],
+  [2, 1, 3],
+  [2, 3, 1],
+  [3, 1, 2],
+  [3, 2, 1],
+];
 export interface Edge {
   a: string;
   b: string;
@@ -51,6 +97,10 @@ export interface Plan {
   pictureId: PictureId;
   creation: PixelPictureCreation;
   reflect: boolean;
+  /** Level 5 on: the picture's numbered pieces (none at 1–4). */
+  pieces: Piece[];
+  /** Level 5 on: the piece numbers in the order the pet sends them (none at 1–4). */
+  order: number[];
 }
 const key = (a: string, b: string) => [a, b].sort().join(':');
 export function fixture(
@@ -59,8 +109,9 @@ export function fixture(
   color: ColorName = 'brown',
   id: PictureId = PICTURES[Math.max(0, Math.min(3, level - 1))],
 ): Plan {
-  const l = Math.max(1, Math.min(4, Math.floor(level))),
-    wide = variant === 1;
+  const l = Math.max(1, Math.min(TOP, Math.floor(level))),
+    wide = variant === 1,
+    creation = picture(id, color);
   const paths =
     l === 1
       ? [['S', 'A', 'R']]
@@ -91,13 +142,16 @@ export function fixture(
     receiver: 'R',
     names,
     pictureId: id,
-    creation: picture(id, color),
+    creation,
     reflect: false,
+    pieces: l === 5 ? pieces(creation, 3) : [],
+    order: l === 5 ? [2, 3, 1] : [],
   };
 }
 export function roundFor(level: number, rng: Rng, color: ColorName): Plan {
   const p = fixture(level, rng.int(0, 1), color, rng.pick(PICTURES));
   p.reflect = rng.chance(0.5);
+  if (p.level === 5) p.order = [...rng.pick(ORDERS)];
   const names = rng.shuffle(['Pip', 'Dot', 'Moss', 'Fern', 'Sunny']);
   p.nodes.filter((n) => n !== 'S').forEach((n, i) => (p.names[n] = names[i]));
   return p;
@@ -122,7 +176,7 @@ export function distances(p: Plan, from = p.receiver): Record<string, number> {
 export function valid(p: Plan): boolean {
   if (
     p.level < 1 ||
-    p.level > 4 ||
+    p.level > TOP ||
     p.nodes.length < 3 ||
     p.nodes.length > 6 ||
     new Set(p.nodes).size !== p.nodes.length ||
@@ -138,6 +192,16 @@ export function valid(p: Plan): boolean {
   )
     return false;
   if (p.edges.filter((e) => e.blocked).length !== (p.level === 3 ? 1 : 0)) return false;
+  if (
+    p.level === 5 &&
+    (p.pieces.length !== 3 ||
+      !eligible(p.creation, 3) ||
+      p.order.length !== 3 ||
+      [...p.order].sort().join() !== '1,2,3' ||
+      p.order.join() === '1,2,3')
+  )
+    return false;
+  if (p.level < 5 && (p.pieces.length || p.order.length)) return false;
   const d = distances(p);
   if (p.nodes.some((n) => d[n] === undefined)) return false;
   // Independently enumerate simple paths: only this finite pool is admitted.
@@ -154,13 +218,13 @@ export function valid(p: Plan): boolean {
   const lengths = paths.map((r) => r.length - 1).sort((a, b) => a - b);
   return p.level === 1
     ? lengths.join() === '2' && p.nodes.length === 3
-    : p.level === 2
+    : p.level === 2 || p.level === 5
       ? lengths.length === 2 && lengths[0] === lengths[1]
       : p.level === 3
         ? lengths.length === 1
         : lengths.length === 2 && lengths[0] === 2 && [3, 4].includes(lengths[1]);
 }
-export type Phase = 'ready' | 'flying' | 'feedback' | 'retry' | 'done';
+export type Phase = 'ready' | 'flying' | 'feedback' | 'retry' | 'placing' | 'done';
 export class Relay {
   holder = 'S';
   route = ['S'];
@@ -172,12 +236,19 @@ export class Relay {
   claimed = false;
   dead = false;
   lastArrival = 0;
+  /** Level 5 on: how many pieces have been sent and put in their spaces. */
+  sent = 0;
+  readonly placed = new Set<number>();
   readonly distance;
   readonly optimum;
   constructor(readonly plan: Plan) {
     if (!valid(plan)) throw new Error('Invalid relay graph');
     this.distance = distances(plan);
     this.optimum = this.distance.S;
+  }
+  /** The piece being sent or waiting at the receiver; null once every piece is in its space, and at levels 1–4. */
+  get piece(): number | null {
+    return this.plan.order[this.sent] ?? null;
   }
   get hops() {
     return this.route.length - 1;
@@ -208,7 +279,7 @@ export class Relay {
     this.phase = 'feedback';
     return result;
   }
-  settle(): 'hop' | 'arrived' | 'long' | 'ignored' {
+  settle(): 'hop' | 'arrived' | 'piece' | 'long' | 'ignored' {
     if (this.dead || this.phase !== 'flying' || !this.pending) return 'ignored';
     this.holder = this.pending;
     this.pending = null;
@@ -218,6 +289,10 @@ export class Relay {
       return 'hop';
     }
     this.lastArrival = this.hops;
+    if (this.piece !== null) {
+      this.phase = 'placing';
+      return 'piece';
+    }
     if (this.plan.level === 4 && this.hops !== this.optimum) {
       this.misses++;
       this.errors++;
@@ -227,6 +302,30 @@ export class Relay {
     }
     this.phase = 'done';
     return 'arrived';
+  }
+  /**
+   * Puts the piece waiting at the receiver in a space. Only its own number's space takes it; any other space, empty or
+   * filled, is one miss and the piece goes back to the receiver's stump. The last piece finishes the picture.
+   */
+  place(piece: number, slot: number): 'placed' | 'whole' | 'wrong' | 'ignored' {
+    if (this.dead || this.phase !== 'placing' || piece !== this.piece || !this.plan.order.includes(slot))
+      return 'ignored';
+    if (slot !== piece) {
+      this.misses++;
+      this.errors++;
+      if (this.errors >= 2) this.help();
+      return 'wrong';
+    }
+    this.placed.add(piece);
+    this.sent++;
+    this.holder = 'S';
+    this.route = ['S'];
+    if (this.piece === null) {
+      this.phase = 'done';
+      return 'whole';
+    }
+    this.phase = 'ready';
+    return 'placed';
   }
   feedbackDone() {
     if (this.dead) return;
@@ -290,9 +389,62 @@ export function layout(
   };
 }
 
+/** Where level 5 puts things: the graph, the pet's waiting cards (in send order) and the frame's spaces (1–3, top down). */
+export interface PiecesBoxes {
+  nodes: Record<string, Point>;
+  cards: Point[];
+  slots: Point[];
+  reset: Point;
+  help: Point;
+  request: Point;
+}
+/**
+ * Level 5's own layout (docs/definitions/relay-woods-5-7.md, Screen and controls). Upright: the graph under the request
+ * sign, the waiting cards in a column left of the frame, the frame above Start over and Help. Sideways: the cards in a
+ * column at the left edge, the graph in the middle and the frame at the right. Cards 110, spaces 300 × 100.
+ */
+export function piecesLayout(v: View, p: Plan): PiecesBoxes {
+  const portrait = v.h > v.w,
+    cx = portrait ? v.w / 2 + 24 : (v.w + 96) / 2;
+  let cy: number, ry: number, sx: number, rxPos: number, cards: Point[], slots: Point[];
+  if (portrait) {
+    const s0 = v.h - 398,
+      top = 230,
+      bottom = s0 - 110;
+    cy = (top + bottom) / 2;
+    ry = Math.max(70, Math.min(260, (bottom - top - 120) / 2));
+    sx = cx - 280;
+    rxPos = cx + 280;
+    cards = [-40, 80, 200].map((d) => ({ x: cx - 183, y: s0 + d }));
+    slots = [0, 100, 200].map((d) => ({ x: cx + 160, y: s0 + d }));
+  } else {
+    cy = Math.max(420, v.h / 2 + 36);
+    ry = 140;
+    sx = 200;
+    rxPos = Math.min(v.w - 420, 840);
+    cards = [-140, -20, 100].map((d) => ({ x: 75, y: cy + d }));
+    slots = [-100, 0, 100].map((d) => ({ x: v.w - 190, y: cy + d }));
+  }
+  const nodes: Record<string, Point> = { S: { x: sx, y: cy }, R: { x: rxPos, y: cy } };
+  p.paths.forEach((path, side) =>
+    path.slice(1, -1).forEach((id, i, all) => {
+      nodes[id] = { x: sx + ((rxPos - sx) * (i + 1)) / (all.length + 1), y: cy + (side === 0 ? -1 : 1) * ry };
+    }),
+  );
+  if (p.reflect) for (const pt of Object.values(nodes)) pt.y = 2 * cy - pt.y;
+  return {
+    nodes,
+    cards,
+    slots,
+    reset: { x: cx - 100, y: v.h - 68 },
+    help: { x: cx + 100, y: v.h - 68 },
+    request: { x: cx, y: 127 },
+  };
+}
+
 export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 2 },
   preschool: { min: 1, max: 4 },
-  prek: { min: 2, max: 4 },
-  school: { min: 4, max: 4 },
+  prek: { min: 2, max: 5 },
+  school: { min: 4, max: 5 },
 };

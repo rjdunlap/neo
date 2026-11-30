@@ -16,11 +16,17 @@ export const HOW_TO: GameHowTo = {
       to: 4,
       text: 'Compare the hop ribbons. A longer arrival is shown, then the same picture starts again. Find the route with the fewest hops.',
     },
+    {
+      from: 5,
+      to: 5,
+      text: 'Send each piece along a path, then drag it to the space with its number. The pieces leave in a mixed-up order.',
+    },
     'The blue arrow starts this picture again. The yellow light shows a next step; ask again to watch the finger carry it through.',
   ],
   finish: [
     { to: 3, text: 'Any clear walk that reaches the receiver finishes the round.' },
-    { from: 4, text: 'Reach the receiver using exactly the fewest hops.' },
+    { from: 4, to: 4, text: 'Reach the receiver using exactly the fewest hops.' },
+    { from: 5, text: 'Every space holds its own piece.' },
   ],
   note: 'A fictional chain of friends. Retracing and restarting are free. Help stays recorded through retries. You may optionally Keep the delivered mosaic in the shared picture slot.',
 };

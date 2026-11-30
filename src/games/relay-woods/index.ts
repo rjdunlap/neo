@@ -27,7 +27,7 @@ export const relayWoods: GameModule = {
   skills: ['connections', 'route-planning', 'comparing-hops'],
   bands: ['toddler', 'preschool', 'prek', 'school'],
   levels: (b) => rangeFor(LEVELS, b),
-  describeLevel: (l) => NAMES[Math.max(0, Math.min(3, l - 1))],
+  describeLevel: (l) => NAMES[Math.max(0, Math.min(NAMES.length - 1, l - 1))],
   music: STYLES.paint,
   touchDemo: true,
   upright: true,
