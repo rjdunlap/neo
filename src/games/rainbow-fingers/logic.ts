@@ -414,11 +414,9 @@ export const ACCEPTS: Record<ThingId, ColorName[]> = {
 };
 
 /** Whether a dab of `color` paints `thing` on a page of this mode. */
-export function accepts(thing: Thing | Petal, mode: PaintMode, color: ColorName | null): boolean {
+export function accepts(thing: Shape, mode: PaintMode, color: ColorName | null): boolean {
   if (!color) return false;
-  return mode === 'recall' && thing.id !== 'petal'
-    ? ACCEPTS[thing.id].includes(color)
-    : color === thing.color;
+  return mode === 'recall' && isThing(thing) ? ACCEPTS[thing.id].includes(color) : color === thing.color;
 }
 
 /** The line the voice says when a picture is finished in an accepted color that is not the told one: "Green apples are real too!" */
@@ -445,9 +443,10 @@ export const echoes = (mode: PaintMode) => mode === 'free' || mode === 'pots';
 /**
  * free: rainbow painting. pots: pick a color. named: "paint the sun yellow". recall: "paint the sun" (what color is it?). mix: make
  * the color from two pots. recall-mix: remember the color, then mix it. wheel: finish a color wheel, mixing each empty petal from the
- * two painted petals beside it.
+ * two painted petals beside it. copy: make a blank picture look like a small painted one, part by part, with no color said.
  */
-export type PaintMode = 'free' | 'pots' | 'named' | 'recall' | 'mix' | 'recall-mix' | 'wheel' | 'match';
+export type PaintMode =
+  'free' | 'pots' | 'named' | 'recall' | 'mix' | 'recall-mix' | 'wheel' | 'match' | 'copy';
 /** The mixing pages pour primaries into a bowl instead of selecting a pot directly. */
 export function pours(mode: PaintMode): boolean {
   return mode === 'mix' || mode === 'recall-mix' || mode === 'wheel';
@@ -485,13 +484,15 @@ export const PLANS: PaintPlan[] = [
   { mode: 'match', count: 3 },
   // Level 13, Two pots: placed between 1 and 2 by `order`, at the next free ID so saved levels keep theirs.
   { mode: 'pots', count: 0, pots: 2 },
+  // Level 14, Copy the picture: placed between 4 and 5 by `order`.
+  { mode: 'copy', count: 3 },
 ];
 
 /** Rainbows, then pots, then coloring pages: named colors, remembered colors, mixed colors, and a recalled mix (`logic.ts`). */
 export const LEVELS: BandLevels = {
   lap: { min: 1, max: 13, order: [1, 13, 2] },
   toddler: { min: 1, max: 13, order: [1, 13, 2, 3] },
-  preschool: { min: 2, max: 5 },
+  preschool: { min: 2, max: 14, order: [2, 3, 4, 14, 5] },
   prek: { min: 3, max: 6 },
   school: { min: 5, max: 12 },
 };
@@ -635,7 +636,8 @@ export function bowlLook(poured: readonly Pour[]): { fill: number; rim: number }
  * color with more pictures is not drawn more often. Mixing pages only use colors that need mixing; recall pages skip `NAMED_ONLY`.
  * The color wheel's pictures are its three empty petals, asked once each in a seeded order.
  */
-export function pickThings(plan: PaintPlan, rng: Rng): (Thing | Petal)[] {
+export function pickThings(plan: PaintPlan, rng: Rng): Shape[] {
+  if (plan.mode === 'copy') return copyParts(rng);
   if (plan.mode === 'wheel') return rng.shuffle(WHEEL.filter((petal) => RECIPES[petal.color]));
   if (plan.memory) return memoryThings(plan.count, rng);
   if (plan.mode === 'recall-mix') return [THINGS.find((thing) => thing.id === 'pumpkin')!];
@@ -688,6 +690,144 @@ export const WHEEL: Petal[] = RAINBOW.map((color, i) => {
 export function wheelNeighbors(color: ColorName): [ColorName, ColorName] {
   const i = RAINBOW.indexOf(color);
   return [RAINBOW[(i + RAINBOW.length - 1) % RAINBOW.length], RAINBOW[(i + 1) % RAINBOW.length]];
+}
+
+/** Anything painted on a coloring page: a picture, a color-wheel petal or a part of a copy page's picture. */
+export type Shape = Thing | Petal | CopyPart;
+export const isThing = (shape: Shape): shape is Thing => shape.id !== 'petal' && shape.id !== 'part';
+
+export type CopyModelId = 'house' | 'boat' | 'flower';
+
+/** A part of a Copy the picture model (level 14): its color on the model and the circles (around the model's centre) to paint. */
+export interface CopyPart {
+  id: 'part';
+  model: CopyModelId;
+  /** Which part, for the tests and the browser checks; never spoken. */
+  name: string;
+  color: ColorName;
+  circles: Circle[];
+}
+
+const part = (model: CopyModelId, name: string, color: ColorName, circles: Circle[]): CopyPart => ({
+  id: 'part',
+  model,
+  name,
+  color,
+  circles,
+});
+
+/**
+ * Level 14's model pool. Each picture is three parts in three different rainbow colors, so every part is one pot away and none is
+ * told by its color word; the walls, mast and stem are outline only. Every circle is at least 112 across so each part stays a
+ * big target at the smallest copy, and every model fits a `COPY_BOX` square around its centre.
+ */
+export const COPY_MODELS: Record<CopyModelId, CopyPart[]> = {
+  house: [
+    part('house', 'roof', 'red', [
+      [-110, -30, 60],
+      [0, -30, 60],
+      [110, -30, 60],
+      [-55, -85, 60],
+      [55, -85, 60],
+      [0, -140, 58],
+    ]),
+    part('house', 'door', 'blue', [
+      [0, 110, 56],
+      [0, 160, 56],
+    ]),
+    part('house', 'sun', 'yellow', [[165, -165, 56]]),
+  ],
+  boat: [
+    part('boat', 'sail', 'purple', [
+      [-40, -160, 56],
+      [-60, -100, 58],
+      [-80, -45, 60],
+    ]),
+    part('boat', 'hull', 'orange', [
+      [-130, 100, 58],
+      [-45, 110, 62],
+      [45, 110, 62],
+      [130, 100, 58],
+    ]),
+    part('boat', 'sun', 'yellow', [[150, -150, 56]]),
+  ],
+  flower: [
+    part(
+      'flower',
+      'petals',
+      'red',
+      [0, 60, 120, 180, 240, 300].map((deg): Circle => {
+        const a = ((deg + 90) * Math.PI) / 180;
+        return [Math.round(125 * Math.cos(a)), Math.round(-40 + 125 * Math.sin(a)), 56];
+      }),
+    ),
+    part('flower', 'middle', 'orange', [[0, -40, 56]]),
+    part('flower', 'leaf', 'green', [
+      [100, 172, 56],
+      [155, 150, 56],
+    ]),
+  ],
+};
+export const COPY_MODEL_IDS = Object.keys(COPY_MODELS) as CopyModelId[];
+
+/** A copy page's parts, in the seeded order they are asked: one model, then its parts shuffled. */
+function copyParts(rng: Rng): CopyPart[] {
+  return rng.shuffle([...COPY_MODELS[rng.pick(COPY_MODEL_IDS)]]);
+}
+
+/** Every model fits this square (model units) around its centre. */
+export const COPY_BOX = 460;
+/** The painted model is drawn this much smaller than her copy. */
+export const MODEL_SCALE = 0.5;
+const COPY_GAP = 40;
+/** How many pots a copy page shows: the rainbow pot and the six colors (the pots are picked directly, never poured). */
+export const COPY_POTS = 7;
+
+/**
+ * Where the model and the copy sit, and their scales: beside each other (the copy left, the model right, both centred down the
+ * page) or, when that would make the copy smaller, the model above the copy. Both stay above the pots and clear of the
+ * hang-it-up button, and keep right of the pet's corner unless they end well above it (an upright phone has height to spare).
+ */
+export type CopyLayout = { copy: Pt & { scale: number }; model: Pt & { scale: number } };
+export function copyLayout(w: number, h: number): CopyLayout {
+  const wide = copyLayoutFrom(MARGIN + 30, w, h);
+  const bottom = Math.max(
+    wide.copy.y + (COPY_BOX / 2) * wide.copy.scale,
+    wide.model.y + (COPY_BOX / 2) * wide.model.scale,
+  );
+  return bottom < h - PET_BELOW ? wide : copyLayoutFrom(PET_CLEAR, w, h);
+}
+/** The pet's corner is this tall: a picture may reach left of `PET_CLEAR` only above it. */
+export const PET_BELOW = 240;
+
+function copyLayoutFrom(left: number, w: number, h: number): CopyLayout {
+  const right = w - MARGIN - 30;
+  const top = MARGIN + 30;
+  const bottom = Math.min(...potLayout(COPY_POTS, w, h).pots.map((p) => p.y)) - POT_RADIUS - 24;
+  const [W, H] = [right - left, bottom - top];
+  const both = COPY_BOX * (1 + MODEL_SCALE);
+  const side = Math.min((W - COPY_GAP) / both, H / COPY_BOX, 1.3);
+  const stacked = Math.min(W / COPY_BOX, (H - COPY_GAP) / both, 1.3);
+  if (side >= stacked) {
+    const s = side;
+    const x0 = left + (W - (both * s + COPY_GAP)) / 2;
+    const y = top + H / 2;
+    return {
+      copy: { x: x0 + (COPY_BOX * s) / 2, y, scale: s },
+      model: {
+        x: x0 + COPY_BOX * s + COPY_GAP + (COPY_BOX * s * MODEL_SCALE) / 2,
+        y,
+        scale: s * MODEL_SCALE,
+      },
+    };
+  }
+  const s = stacked;
+  const y0 = top + (H - (both * s + COPY_GAP)) / 2;
+  const x = left + W / 2;
+  return {
+    model: { x, y: y0 + (COPY_BOX * s * MODEL_SCALE) / 2, scale: s * MODEL_SCALE },
+    copy: { x, y: y0 + COPY_BOX * s * MODEL_SCALE + COPY_GAP + (COPY_BOX * s) / 2, scale: s },
+  };
 }
 
 export type MatchBowl = readonly [number, number];

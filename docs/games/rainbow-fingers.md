@@ -10,7 +10,7 @@
 | --- | --- |
 | lap | 1, 13, 2 |
 | toddler | 1, 13, 2, 3 |
-| preschool | 2–5 |
+| preschool | 2, 3, 4, 14, 5 |
 | pre-K | 3–6 |
 | school | 5–12 |
 
@@ -29,6 +29,7 @@
 | 11 | Mix it from memory: 3 pictures, at least one pink or brown, the recipe not told |
 | 12 | Match a paint card by how many drops of each |
 | 13 | Two pots: the rainbow and two big colors, each saying its name |
+| 14 | Copy the picture: paint each part to match a small model, no color words |
 
 <!-- end generated -->
 
