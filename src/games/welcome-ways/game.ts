@@ -756,9 +756,10 @@ export class WelcomeWays implements Game {
           void this.ctx
             .say('ww.done')
             .then(() => (kept && !this.destroyed && this.run === run ? this.ctx.say('ww.kept') : undefined))
-            .then(() =>
-              compare && !this.destroyed && this.run === run ? this.ctx.say(`wwplaza.${compare}`) : undefined,
-            )
+            .then(() => {
+              // Said alongside the finish, never waited on.
+              if (compare && !this.destroyed && this.run === run) void this.ctx.say(`wwplaza.${compare}`);
+            })
             .then(() => {
               if (!this.destroyed && this.run === run) run.phase = 'finish';
             });

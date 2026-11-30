@@ -307,7 +307,7 @@ export function createSuite({
       const side = plaza.choices.includes('perch') ? 'perch' : 'rail';
       for (const socket of [0, 1, 3, 4]) await place('gentle', socket);
       await place('big', 2);
-      await place('rail', 7);
+      await place(side, 7);
       await place(side, 8);
       await tap('tryButton');
       await settle();
