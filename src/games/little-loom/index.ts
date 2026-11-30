@@ -36,7 +36,11 @@ export const littleLoom: GameModule = {
   music: STYLES.quiet,
   touchDemo: true,
   coplayHint:
-    'Take turns choosing yarn or pressing a pedal and sending the shuttle; at the top levels one reads the picture aloud and the other punches or taps. Find a stripe on your clothes together, or look closely at a woven cloth: which threads are on top?',
+    'Take turns choosing yarn or pressing a pedal and sending the shuttle. Find a stripe on your clothes together.',
+  offScreen: {
+    all: 'Find a striped or checked cloth at home together.',
+    school: 'Look closely at a woven cloth together: which threads are on top?',
+  },
   hubIcon: () => new WigglyIcon(emblem()),
   sticker: () => emblem(),
   create: lazyCreate('little-loom', () => import('./game')),

@@ -266,7 +266,8 @@ export class LoomPlans implements Game {
     this.undoPad.rim.clear();
     if (glow === 'undo') this.undoPad.rim.roundRect(-64, -64, 128, 128, 20).stroke(gold);
     this.undoPad.visible = !!c;
-    this.checkPad.visible = !this.finished && (c ? c.full && !c.busy : !!o?.woven && this.pass < 0);
+    this.checkPad.visible =
+      !this.finished && !this.round.diff && (c ? c.full && !c.busy : !!o?.woven && this.pass < 0);
     this.drawShuttle();
   }
   private tileArt(g: Graphics, id: number) {

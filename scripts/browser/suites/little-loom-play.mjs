@@ -333,6 +333,11 @@ export function createSuite({
     await screenshot('little-loom-6-upright');
     await tap('g.checkPad');
     assert.deepEqual([(await state()).misses, (await state()).hints, (await state()).diff], [1, 0, true]);
+    assert.equal(
+      await page.evaluate(() => neo.scene.game.checkPad.visible),
+      false,
+      'Check waits for a change',
+    );
     // Undo one row and weave it again from its kept card: the second wrong Check brings help.
     await tap('g.undoPad');
     assert.equal((await state()).rows, 7);
@@ -355,11 +360,22 @@ export function createSuite({
     await page.waitForFunction(() => neo.scene.game.checkPad.visible, null, { timeout: 8000 });
     await tap('g.checkPad');
     assert.equal((await state()).misses, 1);
+    // Change a tile and back, weave again, and compare: the second wrong Check.
+    await tap('g.rack[1]');
+    await tap('g.rack[1]');
+    await tap('g.shuttle');
+    await page.waitForFunction(() => neo.scene.game.checkPad.visible, null, { timeout: 8000 });
     await tap('g.checkPad');
     const s7 = await state();
     assert.deepEqual([s7.misses, s7.hints], [2, 1]);
     assert.ok(s7.glow && s7.glow.set, 'one tile glows');
     await screenshot('little-loom-7-landscape');
+    // A phone held sideways: the weft rack's top tile against the shell's top row.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(500);
+    await screenshot('little-loom-7-phone-sideways');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(300);
     for (let i = 0; i < 20 && !(await page.evaluate(() => neo.scene.game.finished)); i++) {
       await bot();
       if (await page.evaluate(() => neo.scene.game.pass >= 0))

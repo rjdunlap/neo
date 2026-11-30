@@ -177,6 +177,7 @@ export class CardRound {
     )
       return false;
     this.card[c] = !this.card[c];
+    this.count();
     return true;
   }
   /** Sends the shuttle with the slot's card. A refused card slips back, free. */
@@ -208,8 +209,9 @@ export class CardRound {
     return true;
   }
   /** Compares the whole cloth: a match finishes, a difference is one miss and shows the differing cells. */
+  /** Ignored until the cloth changes after a wrong Check, so pressing it again never counts twice. */
   check(): 'ignored' | 'same' | 'differs' {
-    if (!this.full || this.busy || this.finished || this.destroyed) return 'ignored';
+    if (!this.full || this.busy || this.finished || this.destroyed || this.diff) return 'ignored';
     const cells = this.cells();
     const want = this.target.rows.flat();
     this.diff = cells.map((c, i) => c !== want[i]);
@@ -348,8 +350,9 @@ export class OrderRound {
     this.woven = true;
     return true;
   }
+  /** Ignored until a tile changes and the cloth is woven again after a wrong Check. */
   check(): 'ignored' | 'same' | 'differs' {
-    if (!this.woven || this.finished || this.destroyed) return 'ignored';
+    if (!this.woven || this.finished || this.destroyed || this.diff) return 'ignored';
     const want = this.target.rows.flat();
     this.diff = this.cloth()
       .flat()

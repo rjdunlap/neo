@@ -181,6 +181,12 @@ describe('level 6 round', () => {
     expect(r.misses).toBe(1);
     expect(r.diff?.filter(Boolean).length).toBe(1);
     expect(r.hints).toBe(0);
+    // Pressing Check again on the same cloth is ignored; undoing and re-weaving the kept card lets it compare again.
+    expect(r.check()).toBe('ignored');
+    expect(r.misses).toBe(1);
+    r.undo();
+    r.weave();
+    r.settle();
     expect(r.check()).toBe('differs');
     expect(r.misses).toBe(2);
     // Help: Undo pulses back to row 2, then its hole glows, counted once.
@@ -211,6 +217,22 @@ describe('level 6 round', () => {
     const hints = r.hints;
     expect(r.help()).toBe(false);
     expect(r.hints).toBe(hints);
+  });
+
+  it('help asked while the slot is right counts once the holes glow after a change', () => {
+    const r = new CardRound(0);
+    const want = completion(r.target, [], r.card)![0];
+    want.forEach((v, c) => v !== r.card[c] && r.toggle(c));
+    expect(r.help()).toBe(false);
+    expect(r.glow).toBeNull();
+    // Change a forced hole: it now glows, and that is the row's one hint.
+    const forcedHole = [0, 1, 2, 3, 4, 5].find((c) => forced(r.target, 0, c))!;
+    r.toggle(forcedHole);
+    expect(Array.isArray(r.glow) && r.glow.includes(forcedHole)).toBe(true);
+    expect(r.hints).toBe(1);
+    r.toggle(forcedHole);
+    r.toggle(forcedHole);
+    expect(r.hints).toBe(1);
   });
 });
 
@@ -289,6 +311,10 @@ describe('level 7 round', () => {
     r.weave();
     r.check();
     expect(r.glow).toBeNull();
+    expect(r.check()).toBe('ignored');
+    r.toggle({ set: 'weft', i: 1 });
+    r.toggle({ set: 'weft', i: 1 });
+    r.weave();
     r.check();
     expect(r.misses).toBe(2);
     expect(r.glow).toEqual({ set: 'warp', i: 1 });
