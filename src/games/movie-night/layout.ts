@@ -65,7 +65,53 @@ export function layout(v: { w: number; h: number; upright?: true }, count: numbe
  * upright it is the little screen's own place; sideways and on an upright tablet it is a smaller box beside the request,
  * or between the strip and the tray. Playback still uses the large `screen`, with the strip and the tray hidden.
  */
-export function cutLayout(v: { w: number; h: number; upright?: true }, slotCount: number, cardCount: number) {
+export function cutLayout(
+  v: { w: number; h: number; upright?: true },
+  slotCount: number,
+  cardCount: number,
+  movies = 1,
+) {
+  const one = oneMovieLayout(v, slotCount, cardCount);
+  return movies > 1 ? twoMovieLayout(v, one, slotCount) : { ...one, tabs: [] as Box[] };
+}
+
+/**
+ * Level 8 (docs/definitions/movie-night-6-8.md#two-different-factual-audience-briefs--exact-acceptance): the audience
+ * tabs, Frog's show and Bear's show, each at least 160 by 100 with the friend's portrait and three dots. Their three-slot
+ * strip stands in one row so the tabs take the strip's second row; sideways the tabs take the request's left end, where
+ * the audience portraits stand at levels 4–5, and the request moves right of them.
+ */
+function twoMovieLayout(
+  v: { w: number; h: number; upright?: true },
+  one: ReturnType<typeof oneMovieLayout>,
+  n: number,
+) {
+  const dx = (v.w - 1024) / 2,
+    tall = v.h > v.w;
+  const row = (cx: number, y: number, w: number, h: number, step: number) =>
+    Array.from({ length: n }, (_, i) => ({ x: cx + (i - (n - 1) / 2) * step, y, w, h }));
+  if (v.upright) {
+    const top = one.slots[0].y;
+    return {
+      ...one,
+      slots: row(v.w / 2, top, 200, 140, 232),
+      tabs: [-1, 1].map((side) => ({ x: v.w / 2 + side * 135, y: top + 165, w: 230, h: 110 })),
+    };
+  }
+  if (tall)
+    return {
+      ...one,
+      slots: row(512 + dx, 340, 240, 140, 280),
+      tabs: [360, 700].map((x) => ({ x: x + dx, y: 530, w: 240, h: 120 })),
+    };
+  return {
+    ...one,
+    request: { ...one.request, x: 510 + dx },
+    tabs: [95, 265].map((x) => ({ x: x + dx, y: 100, w: 160, h: 100 })),
+  };
+}
+
+function oneMovieLayout(v: { w: number; h: number; upright?: true }, slotCount: number, cardCount: number) {
   const base = layout(v, slotCount);
   const dx = (v.w - 1024) / 2,
     tall = v.h > v.w;

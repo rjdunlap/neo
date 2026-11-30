@@ -35,11 +35,21 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 7,
+      to: 7,
       text: 'Three shots for Bear: Bunny looking first, Duck kept out of the first two shots, and Duck hiding in the last one.',
     },
     {
+      from: 8,
+      text: 'Two shows from five picnic pictures. Frog: the storm, then Bunny going inside, and the rain. Bear: the picnic, storm or rain, and the sun last. Tap a tab to switch shows.',
+    },
+    {
       from: 6,
+      to: 7,
       text: 'Drag the camera frame, or tap the scene to aim it. Wide shows where; Close shows a tiny detail. Take shot puts the frame in the next slot; tap a shot to aim it again or Return it. Undo restores the last edit.',
+    },
+    {
+      from: 8,
+      text: 'Drag or tap a picture into a slot; each picture fits once in each show. Premiere waits for both shows.',
     },
     {
       from: 4,

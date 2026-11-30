@@ -4,13 +4,13 @@
 
 **ID:** `movie-night` · **Land:** Painted Canyon · **Ages:** preschool–school · **Challenge:** music · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
-**Skills:** combining pictures and sound, matching sound to a pictured event, choosing what a show includes and puts first, framing what an audience sees, revision
+**Skills:** combining pictures and sound, matching sound to a pictured event, choosing what a show includes and puts first, framing what an audience sees, cutting one set of pictures for two audiences, revision
 
 | Band | Levels, easiest first |
 | --- | --- |
 | preschool | 1 |
 | pre-K | 1–3 |
-| school | 2–7 |
+| school | 2–8 |
 
 | Level | Plays like |
 | --- | --- |
@@ -21,6 +21,7 @@
 | 5 | Keep the surprise: the box before it opens |
 | 6 | Point the camera: the shed wide, the key close |
 | 7 | What they don’t see: Duck out of frame until the last shot |
+| 8 | Same footage, two movies: a rainy show for Frog, a sunny ending for Bear |
 
 <!-- end generated -->
 
