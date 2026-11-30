@@ -57,6 +57,7 @@ G3c is built for every game but `puzzle-pals` and `seed-travelers`, which had op
 Requested by the developer 2026-11-07 to make the code cheaper for AI to write and maintain; evidence and targets are in the [review](reviews/CODEBASE-REVIEW-2026-11-07.md). One item per session, in this order unless an item says otherwise. The sweeps (5, 6) touch every game folder, so each pilots on 2–3 games first and merges while no game PR is open on those files.
 
 - **Split the largest game and shell files by mode and art** (one file per session, when it next comes up for work; that game's tier): [item 9](reviews/CODEBASE-REVIEW-2026-11-07.md#9-split-the-largest-files).
+- **`movie-night`: one strip round and one set of show buttons for levels 4–8** (existing-game refactor tier: typecheck, the game's unit tests, one filtered `movienight` play; after or with `movie-night 4`): `FrameRound` in `frame.ts` repeats `CutRound`'s accounting in `cut.ts` (begin, complete, stop, bow, undo, failures to misses and hints), and `frame-scene.ts` repeats `cut-scene.ts`'s Watch/Premiere/Undo/Return faces, audience and outside-release handling; level 8 would add a third copy. Extract one shared strip round and one control-and-audience helper, keeping the 4–7 tests unchanged.
 
 ### Docs structure (2026-11-18 review)
 

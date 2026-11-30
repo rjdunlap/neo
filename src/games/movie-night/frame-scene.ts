@@ -88,7 +88,10 @@ export class Viewfinder implements Game {
   }
   private readonly cancelDrag = () => {
     this.cancelled = true;
-    if (this.drag?.dragging) void this.drag.floatHome();
+    if (!this.drag) return;
+    if (this.drag.dragging) void this.drag.floatHome();
+    // The brackets follow a dragging finger; a cancel puts them back on the frame a shot would take.
+    this.drawFinder();
   };
   private readonly outsideUp = (e: PointerEvent) => {
     if (!(e.target instanceof HTMLCanvasElement)) {
@@ -137,6 +140,7 @@ export class Viewfinder implements Game {
         }
         this.downCell = null;
         this.placeHandle();
+        this.drawFinder();
         return true;
       },
     });

@@ -82,6 +82,36 @@ export function createSuite({
       });
       await page.waitForTimeout(400);
       assert.deepEqual(await frame(), { size: 'wide', x: 0, y: 0 });
+      // A drag the system cancels (an edge gesture) leaves the frame, its handle and its brackets where they were.
+      await page.evaluate(async () => {
+        const g = neo.scene.game;
+        const c = document.querySelector('canvas');
+        const at = (p) => ({ clientX: p.x, clientY: p.y, pointerId: 3, pointerType: 'touch', bubbles: true });
+        const from = g.handle.toGlobal({ x: 150, y: 150 });
+        const to = g.sceneLayer.toGlobal({ x: 450, y: 250 });
+        c.dispatchEvent(new PointerEvent('pointerdown', at(from)));
+        for (let i = 1; i <= 8; i++) {
+          c.dispatchEvent(
+            new PointerEvent(
+              'pointermove',
+              at({ x: from.x + ((to.x - from.x) * i) / 8, y: from.y + ((to.y - from.y) * i) / 8 }),
+            ),
+          );
+          await new Promise((r) => setTimeout(r, 16));
+        }
+        c.dispatchEvent(new PointerEvent('pointercancel', at(to)));
+        window.dispatchEvent(new PointerEvent('pointercancel', at(to)));
+      });
+      await page.waitForTimeout(700);
+      assert.deepEqual(await frame(), { size: 'wide', x: 0, y: 0 });
+      assert.deepEqual(
+        await page.evaluate(() => [
+          neo.scene.game.handle.x,
+          neo.scene.game.handle.y,
+          neo.scene.game.drag.dragging,
+        ]),
+        [0, 0, false],
+      );
       // Two close shots of the key: the friend still asks where we are.
       await size('close');
       await cell(4, 2);
