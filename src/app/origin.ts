@@ -8,8 +8,10 @@ export function goToOrigin(go: Routes, origin: Origin | undefined, fallback: () 
   else if (origin && 'library' in origin) go.library();
   else if (origin && 'book' in origin)
     go.book(origin.recipe ? { colour: origin.recipe } : origin.form ? { form: origin.form } : undefined);
-  else if (origin && 'explore' in origin) go.explore(origin.explore, origin.page);
-  else if (origin && 'daily' in origin) go.daily();
+  else if (origin && 'explore' in origin) {
+    if (origin.from) go.explore(origin.explore, origin.page, undefined, origin.from);
+    else go.explore(origin.explore, origin.page);
+  } else if (origin && 'daily' in origin) go.daily();
   else if (origin && 'home' in origin) go.hub();
   else fallback();
 }

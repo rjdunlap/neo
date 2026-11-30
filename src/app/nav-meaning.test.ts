@@ -49,6 +49,7 @@ const ROUTES = [
   'stickers',
   'game',
   'start',
+  'daily',
 ] as const;
 type App = ReturnType<typeof fakeApp>;
 
@@ -254,11 +255,30 @@ describe('the fold (U6b, docs/definitions/one-way-to-browse.md)', () => {
       (s) => [(s as unknown as { all: Pressable }).all],
     );
     expect(calls.map(({ route, args }) => ({ route, args }))).toEqual([
-      { route: 'explore', args: ['arcade', 0, 'all'] },
+      { route: 'explore', args: ['arcade', 0, 'all', 'daily'] },
     ]);
     arcadeMemory.filter = 'mine';
     arcadeMemory.spotlight = 'bubble-pop';
     const a = keep(new ArcadeScene(fakeApp() as never, 3, 'all'));
     expect([a.filter, a.page, arcadeMemory.filter, arcadeMemory.spotlight]).toEqual(['all', 0, 'all', null]);
+  });
+
+  it("the Arcade goes Back to where it was opened from: Home, a place, Today's six, else Explore", async () => {
+    const cases = [
+      ['home', { route: 'hub', args: [] }],
+      ['cozy-village', { route: 'land', args: ['cozy-village'] }],
+      ['daily', { route: 'daily', args: [] }],
+      [undefined, { route: 'explore', args: [] }],
+    ] as const;
+    for (const [from, want] of cases) {
+      const calls = await walk(
+        (app) => keep(new ArcadeScene(app as never, 0, undefined, from)),
+        (s) => [(s as unknown as { back: Pressable }).back],
+      );
+      expect(
+        calls.map(({ route, args }) => ({ route, args })),
+        String(from),
+      ).toEqual([want]);
+    }
   });
 });

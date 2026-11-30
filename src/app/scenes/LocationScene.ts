@@ -223,7 +223,7 @@ export class LocationScene extends LandScene {
   private openShop() {
     sfx.tick();
     void this.leave(
-      () => this.app.go.explore('arcade'),
+      () => this.app.go.explore('arcade', undefined, undefined, this.id),
       () => voice.say('explore.all'),
     );
   }
