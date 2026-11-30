@@ -6,6 +6,8 @@ import { landFor } from '../content/lands';
 import { landmarkFor } from './lands';
 import { cream, grass, ink, swatch, toward, wood } from './palette';
 import { label } from '../ui/text';
+import { picture } from '../ui/discovery';
+import type { GameModule } from '../games/types';
 
 const line = (color: number, width = 5) => ({ width, color, join: 'round' as const, cap: 'round' as const });
 
@@ -171,9 +173,49 @@ export class PathSign extends Container {
     this.hitArea = new Rectangle(e.x, e.y, e.w, e.h - 10);
   }
 
+  /** The tag hanging under the board when the next of today's six is this way (`markToday`), or null. */
+  today: Container | null = null;
+
+  /**
+   * Hangs a card under the board with the game's picture when the next of today's six waits this way, like a card off
+   * the yard's notice board: a red top and the game, on two strings. `null` takes it down.
+   */
+  markToday(mod: Pick<GameModule, 'hubIcon'> | null) {
+    this.today?.destroy({ children: true });
+    this.today = null;
+    if (!mod) return;
+    const d = this.dir;
+    const tag = new Container();
+    const top = ARM.y + ARM.h / 2;
+    const card = { w: 108, h: 112, y: top + 22 };
+    const strings = new Graphics()
+      .moveTo(-22, top - 4)
+      .lineTo(-16, card.y)
+      .moveTo(22, top - 4)
+      .lineTo(16, card.y)
+      .stroke(line(wood.line, 3));
+    const paper = new Graphics()
+      .roundRect(-card.w / 2, card.y, card.w, card.h, 10)
+      .fill(0xffffff)
+      .stroke(line(swatch.white.line, 4))
+      .roundRect(-card.w / 2, card.y, card.w, 22, 8)
+      .fill(swatch.red.fill)
+      .stroke(line(swatch.red.line, 4))
+      .circle(0, card.y + 11, 5)
+      .fill(0xffffff);
+    const pic = picture(mod as GameModule, 0, card.y + 22 + (card.h - 22) / 2, 78);
+    tag.addChild(strings, paper, pic);
+    // Under the board, toward its point, swinging from the top of its strings.
+    tag.pivot.set(0, top);
+    tag.position.set(d * ARM.len * 0.55, top);
+    this.today = tag;
+    this.addChildAt(tag, this.getChildIndex(this.arm));
+  }
+
   /** A breeze: the board sways a degree or two on its nails and the window bobs. */
   tick(dt: number) {
     this.t += dt;
+    if (this.today) this.today.rotation = Math.sin(this.t * 2.1) * 0.06;
     this.arm.rotation = Math.sin(this.t * 1.6) * 0.018 * this.dir;
     this.badge.y = BADGE.y + Math.sin(this.t * 1.1) * 3;
   }
