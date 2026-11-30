@@ -36,8 +36,7 @@ const clone = (s: BenchState): BenchState => ({
   on: new Set(s.on),
   jobMisses: { ...s.jobMisses },
 });
-const sig = (s: BenchState) =>
-  `${s.where.flag}/${s.where.drum}/${[...s.on].sort().join(',')}`;
+const sig = (s: BenchState) => `${s.where.flag}/${s.where.drum}/${[...s.on].sort().join(',')}`;
 const start = () => benchState(firstBenchRound());
 
 /** Every state reachable from the start over legal actions. */
@@ -118,10 +117,12 @@ describe('Ready for Adventure level 5: the model', () => {
     for (const s of all.values()) {
       const h = holder(s);
       for (const p of BENCH_PROPS)
-        if (s.where[p] === 'shelf') expect(legalActions(s)).toContainEqual(h ? expect.anything() : { place: p });
+        if (s.where[p] === 'shelf')
+          expect(legalActions(s)).toContainEqual(h ? expect.anything() : { place: p });
       if (h) expect(legalActions(s).some((a) => 'place' in a)).toBe(false);
       for (const x of BENCH_PARTS)
-        if (!s.on.has(x)) expect(legalActions(s).some((a) => 'attach' in a && a.attach === x)).toBe(h === OWNER[x]);
+        if (!s.on.has(x))
+          expect(legalActions(s).some((a) => 'attach' in a && a.attach === x)).toBe(h === OWNER[x]);
       if (h) {
         const n = clone(s);
         act(n, { park: h });
@@ -272,7 +273,8 @@ describe('Ready for Adventure level 5: gestures and counts', () => {
       for (const job of BENCH_PROPS) {
         const s = clone(st);
         let n = 0;
-        while (s.where[job] !== 'bag' && n++ < 10) for (const a of assistSteps(s, job)) expect(act(s, a)).toBe(true);
+        while (s.where[job] !== 'bag' && n++ < 10)
+          for (const a of assistSteps(s, job)) expect(act(s, a)).toBe(true);
         expect(s.where[job]).toBe('bag');
         expect(followHints(s)).toBeLessThanOrEqual(8);
         expect(benchDone(s)).toBe(true);
@@ -311,7 +313,13 @@ describe('Ready for Adventure level 5: layout', () => {
   it.each(Object.entries(views))('fits on %s at full size, clear of Home and the guide', (_, v) => {
     const l = benchLayout(v);
     expect(l).not.toBeNull();
-    const targets = benchTargets(l!).map(({ what, r }) => ({ what, x: r.x + r.w / 2, y: r.y + r.h / 2, w: r.w, h: r.h }));
+    const targets = benchTargets(l!).map(({ what, r }) => ({
+      what,
+      x: r.x + r.w / 2,
+      y: r.y + r.h / 2,
+      w: r.w,
+      h: r.h,
+    }));
     expect(uprightProblems(v, targets)).toEqual([]);
     expect(l!.card.w).toBeGreaterThanOrEqual(260);
     expect(l!.card.h).toBeGreaterThanOrEqual(150);

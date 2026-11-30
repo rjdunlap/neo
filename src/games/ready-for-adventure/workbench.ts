@@ -95,10 +95,7 @@ export const benchDone = (s: BenchState) => BENCH_PROPS.every((p) => s.where[p] 
 // ---- Actions ----------------------------------------------------------------------------------------------------------
 
 export type BenchAction =
-  | { place: BenchProp }
-  | { park: BenchProp }
-  | { attach: BenchPart }
-  | { pack: BenchProp };
+  { place: BenchProp } | { park: BenchProp } | { attach: BenchPart } | { pack: BenchProp };
 
 export function legal(s: BenchState, a: BenchAction): boolean {
   if ('place' in a) return s.where[a.place] === 'shelf' && holder(s) === null;
@@ -138,8 +135,7 @@ export function nextActions(s: BenchState): BenchAction[] {
   for (const x of BENCH_PARTS) if (legal(s, { attach: x })) out.push({ attach: x });
   for (const p of BENCH_PROPS) if (legal(s, { pack: p })) out.push({ pack: p });
   if (holder(s) === null)
-    for (const p of BENCH_PROPS)
-      if (s.where[p] === 'shelf' && !isReady(s, p)) out.push({ place: p });
+    for (const p of BENCH_PROPS) if (s.where[p] === 'shelf' && !isReady(s, p)) out.push({ place: p });
   return out;
 }
 
@@ -181,11 +177,7 @@ export function assistSteps(s: BenchState, job: BenchProp): BenchAction[] {
 
 export type BenchDragged = { prop: BenchProp } | { part: BenchPart };
 export type BenchTarget =
-  | { bench: true }
-  | { shelf: true }
-  | { bag: true }
-  | { prop: BenchProp }
-  | { part: BenchPart };
+  { bench: true } | { shelf: true } | { bag: true } | { prop: BenchProp } | { part: BenchPart };
 export type BenchRefusal = 'wrongPart' | 'notReady' | 'looseToBag';
 
 export type BenchVerdict =

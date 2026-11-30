@@ -1,6 +1,6 @@
 import { Container, Graphics, Rectangle, Sprite, Text } from 'pixi.js';
 import { gradientTexture } from '../../art/scenery';
-import { cream, ink, swatch } from '../../art/palette';
+import { swatch } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { draggable, type DragHandle } from '../../engine/drag';
 import { onTap } from '../../engine/input';
@@ -9,7 +9,7 @@ import type { View } from '../../engine/view';
 import type { CompanionRig } from '../../creatures/companion';
 import type { LineId } from '../../content/voice-script';
 import type { Game, GameContext, TouchIntent } from '../types';
-import { drawBag, drawBench, propPic, type Look } from './art';
+import { drawBag, drawBench, drawCard, propPic, type Look } from './art';
 import { playParade } from './parade';
 import type { PropId } from './logic';
 import {
@@ -39,49 +39,6 @@ interface Obj {
 
 const TAP_SLOP = 18;
 const PACKED_SCALE = SHELF_SIZE / BENCH_SIZE;
-
-/** Level 4's card: the requested pictures with a printed word under each (reading-lite; the voice always says it). */
-function drawCard(
-  req: readonly PropId[],
-  look: Look,
-): { node: Container; spots: { x: number; y: number }[] } {
-  const c = new Container();
-  c.addChild(
-    new Graphics()
-      .roundRect(-150, -85, 300, 170, 26)
-      .fill(cream)
-      .stroke({ width: 6, color: swatch.purple.line }),
-  );
-  const n = req.length;
-  const scale = n === 1 ? 0.95 : n === 2 ? 0.78 : 0.6;
-  const gap = n === 2 ? 130 : 98;
-  const spots: { x: number; y: number }[] = [];
-  req.forEach((id, i) => {
-    const x = (i - (n - 1) / 2) * gap;
-    const p = propPic(id, true, look);
-    p.scale.set(scale);
-    p.position.set(x, -14);
-    c.addChild(p);
-    const t = new Text({
-      text: id,
-      style: {
-        fontFamily: 'Nunito, sans-serif',
-        fontSize: 22,
-        fontWeight: '800',
-        fill: ink,
-        align: 'center',
-      },
-    });
-    t.anchor.set(0.5);
-    t.position.set(x, 58);
-    t.eventMode = 'none';
-    c.addChild(t);
-    spots.push({ x, y: -14 });
-  });
-  c.eventMode = 'static';
-  c.hitArea = new Rectangle(-150, -85, 300, 170);
-  return { node: c, spots };
-}
 
 const lineFor = (e: ReviseEdit): LineId =>
   ('pack' in e ? `ready.hint.pack-${e.pack}` : `ready.hint.unpack-${e.unpack}`) as LineId;

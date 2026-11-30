@@ -20,6 +20,7 @@ import {
   type Look,
 } from './art';
 import { playParade } from './parade';
+import { BenchScene } from './bench-scene';
 import { ReviseScene } from './revise-scene';
 import {
   PART_OF,
@@ -540,4 +541,4 @@ class ReadyForAdventure implements Game {
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
 export const create: GameModule['create'] = (ctx) =>
-  ctx.level >= 4 ? new ReviseScene(ctx) : new ReadyForAdventure(ctx);
+  ctx.level >= 5 ? new BenchScene(ctx) : ctx.level === 4 ? new ReviseScene(ctx) : new ReadyForAdventure(ctx);
