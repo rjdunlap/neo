@@ -1,10 +1,9 @@
 import { Circle, Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
 import { Critter, CRITTERS, type CritterName } from '../../art/critter';
 import type { CompanionRig } from '../../creatures/companion';
-import { ink, swatch, wood } from '../../art/palette';
+import { ink, swatch } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { prop } from '../../art/props';
-import { flower } from '../../art/shapes';
 import { sfx } from '../../audio/sfx';
 import type { LineVars } from '../../audio/voice';
 import type { LineId } from '../../content/voice-script';
@@ -39,7 +38,6 @@ import {
   nearestPad,
   nearestTick,
   notchesReached,
-  notchPull,
   notchStep,
   cloudBag,
   SKIES,
@@ -64,21 +62,24 @@ import {
   launchLayout,
   PAD_W,
 } from './logic';
-import { SPRING, padArt, starArt } from './common';
-
-const PET_SCALE = 0.5;
-/** The friend is smaller than the pet, so it reads as someone to feed rather than something to land on. */
-const FRIEND_SCALE = 0.42;
-/** Couch play: how far the spring squashes straight down at full power, in logical units. */
-const SQUASH = 90;
-const SPRING_STYLE: Record<
-  SpringKind,
-  { label: string; coils: number; wire: number; fill: number; line: number }
-> = {
-  soft: { label: 'Soft', coils: 9, wire: 6, fill: swatch.blue.fill, line: swatch.blue.line },
-  medium: { label: 'Medium', coils: 7, wire: 9, fill: swatch.green.fill, line: swatch.green.line },
-  stiff: { label: 'Stiff', coils: 5, wire: 13, fill: swatch.red.fill, line: swatch.red.line },
-};
+import { padArt, starArt } from './common';
+import {
+  drawDots,
+  drawFootprint,
+  drawNotchArcs,
+  drawNumberLine,
+  drawPennant,
+  drawPlanetScenery,
+  drawPullArrow,
+  drawSpringArt,
+  drawSpringCard,
+  flowerArt,
+  FRIEND_SCALE,
+  PET_SCALE,
+  SPRING_STYLE,
+  springButtonArt,
+  SQUASH,
+} from './art';
 
 class BouncyLaunch implements Game {
   readonly plan: LaunchPlan;
@@ -510,19 +511,7 @@ class BouncyLaunch implements Game {
         const s = SPRING_STYLE[kind];
         const btn = new Container();
         btn.hitArea = new Rectangle(-70, -56, 140, 112);
-        const card = new Graphics();
-        const icon = new Graphics();
-        icon.moveTo(0, 18);
-        for (let i = 1; i <= s.coils; i++) {
-          const t = i / s.coils;
-          icon.lineTo(i % 2 ? -18 : 18, 18 - t * 44);
-        }
-        icon
-          .lineTo(0, -26)
-          .stroke({ width: s.wire * 0.7, color: s.line, join: 'round', cap: 'round' })
-          .roundRect(-24, -34, 48, 10, 4)
-          .fill(s.fill)
-          .stroke({ width: 3, color: s.line });
+        const [card, icon] = springButtonArt(s);
         const txt = label(s.label, 22, ink);
         txt.anchor.set(0.5);
         txt.position.set(0, 36);
@@ -605,20 +594,7 @@ class BouncyLaunch implements Game {
       b.visible = onPlanet && i === (pair.planet === 'light' ? 0 : 1);
     });
     if (!onPlanet) return;
-    if (pair.planet === 'light') {
-      for (const f of [0.15, 0.5, 0.85])
-        g.ellipse(v.w * f, this.strip.y + 75, 40, 12)
-          .fill(swatch.purple.fill)
-          .stroke({ width: 3, color: swatch.purple.line });
-      const x = v.w * 0.75;
-      g.ellipse(x, 130, 60, 17).fill(swatch.green.fill);
-      g.poly([x - 58, 135, x, 170, x + 58, 135]).fill(wood.fill);
-    } else {
-      const x = v.w * 0.78,
-        y = v.h * 0.56;
-      g.circle(x, y, 52).fill(swatch.purple.light).stroke({ width: 4, color: swatch.purple.line });
-      g.ellipse(x, y + 8, 90, 18).stroke({ width: 8, color: swatch.purple.fill });
-    }
+    drawPlanetScenery(g, v, this.strip.y, pair.planet === 'light');
     if (this.planetRingSide) this.ringPlanet(this.planetRingSide);
     const flagX = this.landX(pair.base);
     g.moveTo(flagX, 0).lineTo(flagX, v.h).stroke({ width: 3, color: ink, alpha: 0.18 });
@@ -815,23 +791,7 @@ class BouncyLaunch implements Game {
       this.pet.rotation = (0.09 * Math.sin(this.clock * 35) * this.wobble) / 0.35;
     }
     const arrow = this.pullArrow.clear();
-    if (this.emptyPulls >= 2 && !this.flying) {
-      const x = this.seat.x - 65,
-        y = this.seat.y + 55;
-      arrow
-        .moveTo(x + 30, y - 30)
-        .lineTo(x, y)
-        .lineTo(x + 28, y + 3)
-        .moveTo(x, y)
-        .lineTo(x + 3, y - 28)
-        .stroke({
-          width: 9,
-          color: swatch.yellow.fill,
-          alpha: 0.65 + 0.3 * Math.sin(this.clock * 4),
-          cap: 'round',
-          join: 'round',
-        });
-    }
+    if (this.emptyPulls >= 2 && !this.flying) drawPullArrow(arrow, this.seat, this.clock);
     this.star.rotation = 0.2 * Math.sin(this.clock * 2);
     this.star.scale.set(1 + 0.08 * Math.sin(this.clock * 5));
     if (this.grab) this.drawSpring();
@@ -1063,14 +1023,7 @@ class BouncyLaunch implements Game {
         this.springPhase === 'predict' || this.springPhase === 'demo'
           ? this.springPrediction === kind
           : this.selectedSpring === kind;
-      const hinted = hintKind === kind;
-      card.clear().roundRect(-70, -56, 140, 112, 18).fill(0xffffff);
-      if (active) card.roundRect(-70, -56, 140, 112, 18).fill({ color: s.fill, alpha: 0.22 });
-      card
-        .roundRect(-70, -56, 140, 112, 18)
-        .stroke({ width: active ? 7 : 4, color: active ? s.line : 0xc5d6e6 });
-      if (hinted)
-        card.roundRect(-76, -62, 152, 124, 22).stroke({ width: 6, color: swatch.yellow.fill, alpha: 0.95 });
+      drawSpringCard(card, s, active, hintKind === kind);
     });
   }
 
@@ -1083,12 +1036,7 @@ class BouncyLaunch implements Game {
       const s = SPRING_STYLE[kind];
       const x = this.landX(f);
       const y = this.strip.y + 10;
-      g.moveTo(x, y)
-        .lineTo(x, y - 92)
-        .stroke({ width: 6, color: wood.line, cap: 'round' });
-      g.poly([x, y - 92, x + 64, y - 76, x, y - 60])
-        .fill(s.fill)
-        .stroke({ width: 4, color: s.line, join: 'round' });
+      drawPennant(g, x, y, 92, 64, s);
       const tag = label(s.label, 16, ink);
       tag.position.set(x + 8, y - 84);
       this.springMarkerLabels.addChild(tag);
@@ -1151,16 +1099,7 @@ class BouncyLaunch implements Game {
     this.notchKey = key;
     const g = this.notches.clear();
     if (!this.notched || this.flying || this.finished) return;
-    // Five arcs around the seat in the back-and-down quarter, one per notch, so a pull in any direction crosses them.
-    for (let i = 0; i < PADS; i++) {
-      const on = i < reached;
-      g.arc(this.seat.x, this.seat.y, notchPull(i), Math.PI * 0.5, Math.PI).stroke({
-        width: on ? 9 : 6,
-        color: on ? swatch.yellow.fill : 0xffffff,
-        alpha: on ? 1 : 0.75,
-        cap: 'round',
-      });
-    }
+    drawNotchArcs(g, this.seat, reached);
   }
 
   /** A soft footprint on the grass for each landing so far, so a round ends with the pulls she made. */
@@ -1168,13 +1107,7 @@ class BouncyLaunch implements Game {
     const g = this.footprints.clear();
     if (!this.notched && this.plan.mode !== 'predict') return;
     if (this.course || this.ctx.couch || this.plan.mode === 'friend') return;
-    for (const f of this.prints) {
-      const x = this.landX(f);
-      g.ellipse(x, this.strip.y + 18, 38, 11)
-        .fill({ color: 0xffffff, alpha: 0.75 })
-        .stroke({ width: 4, color: 0xbfe0f4 });
-      g.ellipse(x - 8, this.strip.y + 15, 14, 4).fill({ color: 0xffffff, alpha: 0.9 });
-    }
+    for (const f of this.prints) drawFootprint(g, this.landX(f), this.strip.y);
   }
 
   private pullNow() {
@@ -1245,28 +1178,16 @@ class BouncyLaunch implements Game {
     const g = this.lineArt.clear();
     this.lineNumbers.removeChildren().forEach((c) => c.destroy());
     if (this.plan.mode !== 'line') return;
-    const y = this.strip.y + 26;
-    const x = (i: number) => this.landX(tickAt(i));
-    g.moveTo(this.landX(0), y)
-      .lineTo(this.landX(1), y)
-      .stroke({ width: 8, color: ink, alpha: 0.75, cap: 'round' });
-    for (let i = 0; i < TICKS; i++)
-      g.moveTo(x(i), y - 16)
-        .lineTo(x(i), y + 16)
-        .stroke({ width: 6, color: ink, alpha: 0.75, cap: 'round' });
-    const pick = this.prediction ?? this.lineGap?.said;
-    if (this.lineGap && this.lineGap.said !== this.lineGap.landed)
-      g.moveTo(x(this.lineGap.said), y)
-        .lineTo(x(this.lineGap.landed), y)
-        .stroke({ width: 14, color: swatch.yellow.fill, alpha: 0.9, cap: 'round' });
-    if (pick !== undefined)
-      g.circle(x(pick), y + 50, 27).stroke({ width: 6, color: swatch.yellow.fill, alpha: 0.95 });
-    for (let i = 0; i < TICKS; i++) {
-      const n = label(String(i + 1), 34, ink);
-      n.anchor.set(0.5);
-      n.position.set(x(i), y + 50);
-      this.lineNumbers.addChild(n);
-    }
+    drawNumberLine(
+      g,
+      this.lineNumbers,
+      (i) => this.landX(tickAt(i)),
+      this.landX(0),
+      this.landX(1),
+      this.strip.y + 26,
+      this.prediction ?? this.lineGap?.said,
+      this.lineGap,
+    );
   }
 
   /** Between two flights: a short and a long shown pull fly and leave flags, then the pull between them waits for a pick. */
@@ -1314,9 +1235,7 @@ class BouncyLaunch implements Game {
     if (!this.hinting || this.plan.mode === 'spring') return;
     const f = this.stick ? this.controllerPower : reach(this.pullNow());
     const x1 = this.landX(f);
-    const pts = this.arc(f);
-    for (let i = 2; i < pts.length; i += 3)
-      g.circle(pts[i].x, pts[i].y, 6).fill({ color: 0xffffff, alpha: 0.85 });
+    drawDots(g, this.arc(f), 6, 0xffffff, 0.85);
     g.ellipse(x1, this.strip.y - 4, 46, 14).stroke({ width: 5, color: 0xffffff, alpha: 0.9 });
     // A ring shows how far the right pull is: a circle around the seat for a pulled pet, and for a squashed
     // spring an outline where the red plate should be pushed down to.
@@ -1363,33 +1282,10 @@ class BouncyLaunch implements Game {
     const g = this.spring.clear();
     const base = { x: this.seat.x, y: this.strip.y + 4 };
     const top = this.flying ? this.seat : { x: this.pet.x, y: this.pet.y };
-    g.roundRect(base.x - 70, base.y - 22, 140, 30, 12)
-      .fill(wood.fill)
-      .stroke({ width: 5, color: wood.line });
-    if (this.plan.mode === 'spring' && !this.selectedSpring && this.springPhase !== 'predict') {
-      g.roundRect(top.x - 60, top.y - 2, 120, 22, 10)
-        .fill(0xffffff)
-        .stroke({ width: 4, color: SPRING.line });
-      return;
-    }
     const style =
       this.plan.mode === 'spring' && this.selectedSpring ? SPRING_STYLE[this.selectedSpring] : null;
-    const coils = style?.coils ?? 7;
-    const wire = style?.wire ?? 10;
-    const coilColor = style?.line ?? SPRING.line;
-    const cap = style ? { fill: style.fill, line: style.line } : swatch.red;
-    g.moveTo(base.x, base.y - 20);
-    for (let i = 1; i <= coils; i++) {
-      const t = i / coils;
-      const x = base.x + (top.x - base.x) * t + (i % 2 ? -34 : 34);
-      const y = base.y - 20 + (top.y + 10 - (base.y - 20)) * t;
-      g.lineTo(x, y);
-    }
-    g.lineTo(top.x, top.y + 10);
-    g.stroke({ width: wire, color: coilColor, join: 'round', cap: 'round' });
-    g.roundRect(top.x - 60, top.y - 2, 120, 22, 10)
-      .fill(cap.fill)
-      .stroke({ width: 5, color: cap.line });
+    const bare = this.plan.mode === 'spring' && !this.selectedSpring && this.springPhase !== 'predict';
+    drawSpringArt(g, base, top, style, bare);
   }
 
   /** Wheee: up, over and down onto the grass or a cloud. */
@@ -1614,9 +1510,7 @@ class BouncyLaunch implements Game {
       this.plan.mode !== 'meadow' &&
       !this.ctx.couch
     ) {
-      const pts = this.arc(this.lastFlight);
-      for (let i = 2; i < pts.length; i += 3)
-        g.circle(pts[i].x, pts[i].y, 4).fill({ color: ink, alpha: 0.25 });
+      drawDots(g, this.arc(this.lastFlight), 4, ink, 0.25);
       // Feed the friend: a puff where the pet came down, so the next pull can be judged against it.
       if (this.plan.mode === 'friend')
         g.ellipse(this.landX(this.lastFlight), this.strip.y - 4, 40, 12).stroke({
@@ -1661,12 +1555,7 @@ class BouncyLaunch implements Game {
     for (const f of flights) {
       const x = this.landX(f),
         y = this.strip.y + 10;
-      g.moveTo(x, y)
-        .lineTo(x, y - 90)
-        .stroke({ width: 6, color: wood.line, cap: 'round' });
-      g.poly([x, y - 90, x + 50, y - 74, x, y - 58])
-        .fill(swatch.red.fill)
-        .stroke({ width: 4, color: swatch.red.line, join: 'round' });
+      drawPennant(g, x, y, 90, 50, swatch.red);
       if (
         this.plan.mode === 'predict' ||
         this.plan.mode === 'planet' ||
@@ -1714,17 +1603,7 @@ class BouncyLaunch implements Game {
   private plantFlower(f: number) {
     const colors = ['pink', 'yellow', 'purple', 'red', 'blue'] as const;
     const color = swatch[colors[this.flowers.length % colors.length]];
-    const art = new Container();
-    const stem = new Graphics()
-      .moveTo(0, 0)
-      .lineTo(0, -48)
-      .stroke({ width: 8, color: swatch.green.line, cap: 'round' })
-      .ellipse(14, -20, 14, 7)
-      .fill(swatch.green.fill)
-      .stroke({ width: 3, color: swatch.green.line });
-    const head = flower(new Graphics(), 30, color.fill, color.line);
-    head.y = -62;
-    art.addChild(stem, head);
+    const art = flowerArt(color);
     art.eventMode = 'none';
     art.position.set(this.landX(f), this.strip.y + 6);
     art.scale.set(0.01);
