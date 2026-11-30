@@ -34,6 +34,9 @@ export function createSuite({ page, log, scene, screenshot, launch, finished }) 
       });
       // The second wander is one hint: the firefly flies the next stretch by itself (leaving dots), then comes back to where she was.
       assert.equal(await page.evaluate(() => neo.scene.game.hints), 1, 'one tracing hint per stroke');
+      // Shape Trails (19) waits for a wandering toddler: no boing and no miss, only the hint.
+      if (level === 19)
+        assert.equal(await page.evaluate(() => neo.scene.game.misses), 0, 'a shape wander is no miss');
       await page.waitForTimeout(500);
       await screenshot('letter-trails');
       assert.ok(
@@ -47,7 +50,8 @@ export function createSuite({ page, log, scene, screenshot, launch, finished }) 
       );
     }
     if (level === 9) await threeTries();
-    if (level >= 16) await wordInFrame(level);
+    if (level === 19) await firstShape();
+    if (level >= 16 && level <= 18) await wordInFrame(level);
     if (level >= 10 && level <= 14)
       await littleLetter(
         level === 10
@@ -76,7 +80,7 @@ export function createSuite({ page, log, scene, screenshot, launch, finished }) 
       }
       if (g.letterIndex < g.word.length) throw new Error('Tracing did not complete');
     });
-    if (level === 7 || level === 8 || level >= 16) {
+    if (level === 7 || level === 8 || (level >= 16 && level <= 18)) {
       // A word ends on its own picture, a name on a sign with the whole name; a name is traced up to eight letters.
       const shown = await page.evaluate(async () => {
         const g = neo.scene.game;
@@ -100,11 +104,33 @@ export function createSuite({ page, log, scene, screenshot, launch, finished }) 
       'the round finishes after the closing picture',
     );
     await finished('letter-trails');
-    assert.ok(
-      await page.evaluate(() => kit.store.data.journal.found.some((id) => id.startsWith('letter-trails:'))),
-      'a traced letter is filed in the journal',
-    );
+    // A shape is not a letter: Shape Trails files nothing (the journal holds only what a letter round showed).
+    if (level !== 19)
+      assert.ok(
+        await page.evaluate(() => kit.store.data.journal.found.some((id) => id.startsWith('letter-trails:'))),
+        'a traced letter is filed in the journal',
+      );
     log(`Letter Trails level ${level} (${name || 'single letter'}): tracing and reward passed`);
+  }
+
+  /** Level 19: trace the line down (after the wanders), and it turns into a tree, named in the heading. */
+  async function firstShape() {
+    const shown = await page.evaluate(async () => {
+      const g = neo.scene.game;
+      if (!(await kit.until(() => !g.busy, 6000))) throw new Error('Shape stuck');
+      const points = g.points.slice(g.progress).map(([x, y]) => {
+        const p = g.canvas.toGlobal({ x: x * g.size, y: y * g.size });
+        return [p.x, p.y];
+      });
+      await kit.drag(points, 1, 10);
+      await kit.until(() => g.picture && g.picture.scale.x > 0.5, 3000);
+      return { picture: !!g.picture, heading: g.heading.text, index: g.letterIndex };
+    });
+    assert.ok(shown.picture, 'the line down turns into a picture');
+    assert.equal(shown.heading, 'tree', 'the line down becomes a tree');
+    assert.equal(shown.index, 0, 'the picture shows before the next shape');
+    await page.waitForTimeout(300);
+    await screenshot('letter-trails-19-tree');
   }
 
   /** Level 9: one capital three times. Trace the solid try, wander once on the dotted try (the solid trail comes back), finish it, and see the start-only try. */

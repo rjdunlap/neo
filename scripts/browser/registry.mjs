@@ -303,6 +303,7 @@ export const SUITES = [
   'letters',
   'letters10',
   'letters16',
+  'letters19',
   'robot',
   'wardrobe7',
   'wardrobe9',
@@ -1477,6 +1478,8 @@ export async function runSuite(suite, fixture) {
     await traceRound(17, 'Zoë-Rose');
     await traceRound(18, 'Dana', true, 'Nana', ['Nana', 'Biscuit']);
   }
+  // Shape Trails at toddler (the first band that lists 19), on a phone held upright, with two wanders.
+  if (suite === 'all' || suite === 'letters' || suite === 'letters19') await traceRound(19, '', true);
   if (suite === 'all' || suite === 'robot') await robots();
   if (suite === 'all' || suite === 'wardrobe7') await wardrobe7();
   if (suite === 'all' || suite === 'wardrobe9') await wardrobe9();

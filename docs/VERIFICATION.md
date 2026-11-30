@@ -125,6 +125,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `letters` | 2026-11-24 · [Letter Trails level 13 Down, up and over](verification/2026-11-24-letter-trails-level-13-down-up-and-over.md) | — |
 | `letters10` | 2026-11-27 · [Letter Trails level 15 Big and little](verification/2026-11-27-letter-trails-level-15-big-and-little.md) | Level 15 k and y on a phone viewport; stroke forms unchecked against HWT |
 | `letters16` | 2026-11-28 · [Letter Trails level 18, Words that matter](verification/2026-11-28-letter-trails-level-18-words-that-matter.md) | Level 16 with a wander, level 17 as Zoë-Rose and level 18 with a grown-up's word on a phone viewport |
+| `letters19` | 2026-11-30 · [Letter Trails level 19 Shape Trails](verification/2026-11-30-letter-trails-level-19-shape-trails.md) | Level 19 at toddler with two wanders on a phone viewport: one hint, no miss, the line down becomes a tree |
 | `liftit` | 2026-11-20 · [Lift It level 10, One big pull (toddler entry)](verification/2026-11-20-lift-it-level-10-one-big-pull-toddler-entry.md) | `FROM_LEVEL=10` |
 | `littleloom` | 2026-11-24 · [Little Loom levels 4–5 (PR #2146)](verification/2026-11-24-little-loom-levels-4-5.md) | Levels 4–5: wrong row, Undo, hint, float slip, portrait |
 | `livekeys` | 2026-10-15 · [Lands stage C1b group 3, three games switch live](archive/VERIFICATION-2026-10-15.md#2026-10-15--lands-stage-c1b-group-3-three-games-switch-live) | `LIVE_ONLY=bouncy-launch,ferry-jam,penguin-slide` |

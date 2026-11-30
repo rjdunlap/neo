@@ -6,7 +6,7 @@ import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { letterPicture } from '../../art/letter-pictures';
 import { rangeFor } from '../../progress/difficulty';
-import { LEVELS, PLANS, stickerLetter, trailLevel } from './logic';
+import { LEVELS, PLANS, SHAPE_LEVEL, stickerLetter, trailLevel } from './logic';
 import { lazyCreate } from '../lazy';
 
 function trailArt(): Container {
@@ -31,8 +31,9 @@ export const letterTrails: GameModule = {
   region: 'story-grove',
   challenge: 'words',
   skills: ['letters', 'fine-motor', 'writing'],
-  bands: ['preschool', 'prek', 'school'],
+  bands: ['toddler', 'preschool', 'prek', 'school'],
   levels: (b) => rangeFor(LEVELS, b),
+  entryLevels: [SHAPE_LEVEL],
   upright: true,
   describeLevel: (l) => PLANS[trailLevel(l) - 1].name,
   music: STYLES.paint,
