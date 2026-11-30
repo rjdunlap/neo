@@ -365,7 +365,7 @@ Definition packets recommended by the [subject studies](deep-dives/subjects.md) 
 | Scientific inquiry | 2026-10-16 | [study](deep-dives/subjects/inquiry.md) | [packet](deep-dives/subjects/RECOMMENDATIONS.md#scientific-inquiry-recommendations) |
 | Zoo animals | 2026-10-16 | [study](deep-dives/subjects/zoo-animals.md) | [packet](deep-dives/subjects/RECOMMENDATIONS.md#zoo-animals-recommendations) |
 | Body and health | 2026-10-16 | [study](deep-dives/subjects/body-health.md) | [packet](deep-dives/subjects/RECOMMENDATIONS.md#body-and-health-recommendations) |
-| Ecosystems | 2026-10-16; F4 [Pollinator Post](games/pollinator-post.md) levels 1–3 built 2026-11-30 | [study](deep-dives/subjects/ecosystems.md) | [packet](deep-dives/subjects/RECOMMENDATIONS.md#ecosystems-recommendations) |
+| Ecosystems | 2026-10-16; [Pollinator Post](games/pollinator-post.md) and Food Web Workshop's [Another food](games/food-web-workshop.md) built, with [Meadow Plans](definitions/meadow-plans.md) ready to build | [study](deep-dives/subjects/ecosystems.md) | [packet](deep-dives/subjects/RECOMMENDATIONS.md#ecosystems-recommendations) |
 | Nature and sustainability | 2026-10-17 | [study](deep-dives/subjects/nature-sustainability.md) | [packet](deep-dives/subjects/RECOMMENDATIONS.md#nature-and-sustainability-recommendations) |
 | Earth materials | 2026-10-16 | [study](deep-dives/subjects/earth-materials.md) | [packet](deep-dives/subjects/RECOMMENDATIONS.md#earth-materials-recommendations) |
 | Movement and family play | 2026-10-14 | [study](deep-dives/subjects/movement-exercise.md) | [packet](deep-dives/subjects/RECOMMENDATIONS.md#movement-and-family-play-recommendations) |

@@ -4,6 +4,8 @@ export const VOICE = {
   'web.ask.make': ['Watch the cards, then make arrows from each food to the one who ate it.'],
   'web.ask.turn': ['One arrow points the wrong way. Can you turn it around?'],
   'web.ask.branch': ['One food, two eaters. Make both arrows.'],
+  'web.ask.two-foods': ['The {eater} ate two foods. Make an arrow for every card.'],
+  'web.two-foods': ['Two arrows come in: the {eater} ate two foods.'],
   'web.card.r1': ['We saw the caterpillar eat clover leaves.'],
   'web.card.r2': ['We saw the bird eat a caterpillar.'],
   'web.card.r3': ['We saw the snail eat dandelion leaves.'],

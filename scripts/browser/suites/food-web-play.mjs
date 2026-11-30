@@ -23,6 +23,69 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         return [r.misses, r.hints];
       }, 'food-web-workshop');
 
+    const anotherFood = async () => {
+      const id = 'food-web-workshop';
+      await page.setViewportSize({ width: 390, height: 625 });
+      await page.evaluate(() => (kit.store.data.settings.showWords = true));
+      await launch(id, 4);
+      await idle();
+      await page.waitForFunction(() => neo.scene.caption.visible);
+      assert.ok(
+        await page.evaluate(() => {
+          const { game, caption } = neo.scene;
+          const words = caption.getBounds();
+          return game.stations.at(-1).badge.getBounds().maxY < words.minY;
+        }),
+        'the spoken prompt clears the bottom badge on a short phone',
+      );
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(350);
+      const stickers = await page.evaluate(() => kit.store.data.stickers.length);
+      const cards = await records();
+      const expected = cards.map((card) => card.join('>')).sort();
+      assert.equal(cards.length, 3);
+      assert.equal(cards[0][1], cards[1][1], 'two cards feed the same eater');
+      assert.equal(await page.evaluate(() => neo.scene.game.stations.length), 4);
+      assert.ok(
+        await page.evaluate(() => neo.scene.game.ctx.view.upright),
+        'phone uses the upright game view',
+      );
+      const extra = await page.evaluate(() => {
+        const g = neo.scene.game;
+        const pairs = g.stations.flatMap((a, i) =>
+          g.stations.slice(i + 1).map((b) => [a.organism, b.organism]),
+        );
+        return pairs.find(([from, to]) =>
+          g.cards.every(
+            ({ record }) =>
+              !(from === record.from && to === record.to) && !(to === record.from && from === record.to),
+          ),
+        );
+      });
+      for (const card of [...cards].reverse()) await link(...card);
+      await link(...extra);
+      assert.equal((await arrows()).length, 4);
+      await tap('neo.scene.game.showButton');
+      await idle();
+      assert.deepEqual(await page.evaluate(() => [neo.scene.game.s.misses, neo.scene.finished]), [1, false]);
+      await tap('neo.scene.game.undoButton');
+      assert.deepEqual(await arrows(), expected);
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.waitForTimeout(350);
+      assert.deepEqual(await arrows(), expected, 'the completed web survives rotation');
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(450);
+      await screenshot('food-web-workshop-4-portrait');
+      await tap('neo.scene.game.showButton');
+      await finished(id);
+      assert.deepEqual(await result(), [1, 0]);
+      assert.equal(await page.evaluate(() => kit.store.data.stickers.length), stickers + 1);
+      log(
+        'Food Web Workshop 4: two foods, reverse card order, extra arrow miss, Undo, rotation and one sticker passed',
+      );
+    };
+    if (process.env.FOOD_WEB_LEVELS === '4') return anotherFood();
+
     await launch('food-web-workshop', 1);
     await idle();
     const [r1, r2] = await records();
@@ -93,6 +156,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
     await finished('food-web-workshop');
     assert.deepEqual(await result(), [0, 1]);
     log('Food Web Workshop 3: branching arrows, one counted hint and the finish passed');
+    await anotherFood();
   }
 
   return { foodWebPlay };
