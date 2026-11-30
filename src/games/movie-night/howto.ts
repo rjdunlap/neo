@@ -25,10 +25,25 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 5,
+      to: 5,
       text: 'Pick four pictures: show the box before it opens, and keep the kite a surprise until it does. The butterfly is always welcome.',
     },
     {
+      from: 6,
+      to: 6,
+      text: 'Two shots for Frog: one Wide shot of the whole shed, and one Close shot of the tiny key on the hook. Either order is right.',
+    },
+    {
+      from: 7,
+      text: 'Three shots for Bear: Bunny looking first, Duck kept out of the first two shots, and Duck hiding in the last one.',
+    },
+    {
+      from: 6,
+      text: 'Drag the camera frame, or tap the scene to aim it. Wide shows where; Close shows a tiny detail. Take shot puts the frame in the next slot; tap a shot to aim it again or Return it. Undo restores the last edit.',
+    },
+    {
       from: 4,
+      to: 5,
       text: 'Drag a picture into a numbered slot, or tap a picture then a slot. Drag one to another slot to swap, or back to the tray. Undo restores the last edit.',
     },
     {
@@ -56,7 +71,7 @@ export const HOW_TO: GameHowTo = {
   note: [
     {
       from: 4,
-      text: 'Many shows are right: what matters is what friends would learn. Show me adds the next picture for one hint. The first unmet Premiere is free; the second counts one miss and one automatic hint. Swap choosing and watching with a friend.',
+      text: 'Many shows are right: what matters is what friends would learn. Show me adds the next shot for one hint. The first unmet Premiere is free; the second counts one miss and one automatic hint. Swap choosing and watching with a friend.',
     },
     {
       to: 1,
