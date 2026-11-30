@@ -36,6 +36,9 @@ describe("READY's Next ten", () => {
     expect(numberFor(['010-a.md', '030-b.md'], 30)).toBe(20);
     expect(numberFor(['030-b.md'], 30)).toBe(15);
     expect(() => numberFor(['010-a.md', '011-b.md'], 11)).toThrow(/renumber/);
+    expect(numberFor(['990-a.md'])).toBe(995);
+    expect(numberFor(['998-a.md'])).toBe(999);
+    expect(() => numberFor(['999-a.md'])).toThrow(/renumber/);
     expect(slug('**`tile-pairs`, level 8 *Flower friends*** (after the tower): …')).toBe(
       'tile-pairs-level-8-flower-friends',
     );

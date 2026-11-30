@@ -51,10 +51,15 @@ export function lines(dir = nextDir) {
     .sort();
 }
 
-/** The number for a new line: after the last (in steps of 10), or halfway below `before`. */
+/** The number for a new line: after the last (in steps of 10, halving the gap near 999), or halfway below `before`. */
 export function numberFor(existing, before) {
   const nums = existing.map((f) => Number(f.slice(0, 3)));
-  if (before === undefined) return Math.min(999, (nums.length ? Math.max(...nums) : 0) + 10);
+  if (before === undefined) {
+    // Never reuse a number: equal numbers sort by slug, which scrambles pick order.
+    const last = nums.length ? Math.max(...nums) : 0;
+    if (last >= 999) throw new Error('no number free after 999: renumber by hand');
+    return last + 10 <= 999 ? last + 10 : Math.ceil((last + 1000) / 2);
+  }
   const lower = Math.max(0, ...nums.filter((n) => n < before));
   const n = Math.floor((lower + before) / 2);
   if (n <= lower) throw new Error(`no number free between ${lower} and ${before}: renumber by hand`);
