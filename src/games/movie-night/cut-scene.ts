@@ -1,7 +1,7 @@
 import { Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
 import { frogArt } from '../../art/animals';
 import { Critter, CRITTERS } from '../../art/critter';
-import { ink, swatch, wood } from '../../art/palette';
+import { cream, ink, swatch, wood } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { voice } from '../../audio/voice';
 import { draggable, type DragHandle } from '../../engine/drag';
@@ -9,12 +9,20 @@ import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
 import type { Game, GameContext, TouchIntent } from '../types';
 import { cutFootage, factGlyph, glyphKey, type FactKey } from './cut-art';
-import { CutRound, nextRepair, type Card, type Requirement } from './cut';
+import { CutRound, nextRepair, type Card, type CutPlan, type Requirement } from './cut';
 import { cutLayout, type Box } from './layout';
 import { Button } from './ui';
 
 /** What the audience asks to learn, as glyphs in the order they learn it. */
-const ASKED: Record<4 | 5, FactKey[]> = { 4: ['finds', 'smiles'], 5: ['box', 'opens', 'kite'] };
+const asked = (p: CutPlan): FactKey[] =>
+  p.level === 4
+    ? ['finds', 'smiles']
+    : p.level === 5
+      ? ['box', 'opens', 'kite']
+      : p.friend === 'frog'
+        ? ['storm-comes', 'goes-inside', 'watches-rain']
+        : ['picnic-starts', 'storm-comes', 'sun-returns'];
+const FRIEND_NAME = { frog: 'Frog', bear: 'Bear' } as const;
 /** A shot is two seconds; the preview loops the first 1.2. */
 const SHOT = 2;
 const PREVIEW = 1.2;
@@ -30,11 +38,14 @@ interface Playback {
 
 /**
  * Movie Night levels 4–5, "Pick the shots" and "Keep the surprise": drag picture cards from the tray into the numbered
- * slots of a short show so the audience learns what they asked. Rules are in `cut.ts`; this draws and listens.
+ * slots of a short show so the audience learns what they asked. Rules are in `cut.ts`; this draws and listens. Level 8,
+ * "Same footage, two movies", adds a tab per audience friend over the one strip on screen; the Premiere plays Frog's
+ * movie, then Bear's.
  */
 export class ShotShow implements Game {
   readonly round: CutRound;
-  readonly plan;
+  /** Level 8's audience tabs, Frog's show and Bear's show; none at levels 4–5. */
+  readonly tabs: Button[] = [];
   readonly root = new Container();
   readonly background = new Graphics();
   readonly slots: Button[] = [];
@@ -66,7 +77,11 @@ export class ShotShow implements Game {
   private previewT = 0;
   private previewFrameNo = -1;
   private pointedGlow: string | null = null;
+  private readonly portraits: Critter[] = [];
 
+  get plan() {
+    return this.round.plan;
+  }
   get busy() {
     return this.round.busy;
   }
@@ -100,9 +115,8 @@ export class ShotShow implements Game {
 
   constructor(private readonly ctx: GameContext) {
     this.round = new CutRound(ctx.level);
-    this.plan = this.round.plan;
     this.askForHint = () => this.help();
-    this.boxes = cutLayout(ctx.view, this.plan.slots, this.plan.cards.length);
+    this.boxes = cutLayout(ctx.view, this.plan.slots, this.plan.cards.length, this.round.plans.length);
     ctx.stage.addChild(this.root);
     this.root.addChild(this.background, this.request);
     onTap(this.background, () => {
@@ -197,6 +211,22 @@ export class ShotShow implements Game {
       }
     });
     this.root.addChild(this.watchButton, this.premiereButton, this.undoButton, this.removeButton);
+    if (this.round.plans.length > 1)
+      this.round.plans.forEach((p, movie) => {
+        const tab = new Button(230, 110, FRIEND_NAME[p.friend], () => this.selectMovie(movie));
+        const face = p.friend === 'frog' ? frogArt() : new Critter(CRITTERS.bear);
+        face.scale.set(p.friend === 'frog' ? 0.42 : 0.17);
+        face.position.set(-50, -12);
+        face.eventMode = 'none';
+        tab.addChild(face);
+        if (face instanceof Critter) {
+          face.alive = false;
+          ctx.track(face);
+          this.portraits.push(face);
+        }
+        this.tabs.push(tab);
+        this.root.addChild(tab);
+      });
     this.undoButton.face.addChild(
       new Graphics()
         .moveTo(25, -8)
@@ -222,6 +252,7 @@ export class ShotShow implements Game {
       c.scale.set(kind === 'frog' ? 0.6 : 0.25);
       c.eventMode = 'none';
       this.audience.push(c);
+      c.visible = this.round.plans.length === 1;
       this.root.addChild(c);
       if (c instanceof Critter) ctx.track(c);
     }
@@ -238,6 +269,16 @@ export class ShotShow implements Game {
     void this.ctx.instruct(this.plan.instruction, this.plan.instructionVars).then(() => {
       if (!this.destroyed) this.refreshEnabled();
     });
+  }
+  /** Level 8: show the other friend's movie. */
+  private selectMovie(movie: number) {
+    if (this.busy || this.finished || !this.round.select(movie)) return;
+    this.selectedCard = null;
+    this.selectedSlot = null;
+    this.reaction = undefined;
+    this.pointedGlow = null;
+    void this.ctx.say('mn.tab', { friend: FRIEND_NAME[this.plan.friend] });
+    this.draw();
   }
   private cardOf(id: string): Card {
     return this.plan.cards.find((c) => c.id === id)!;
@@ -285,6 +326,8 @@ export class ShotShow implements Game {
   private play(kind: Playback['kind'], slot = 0) {
     if (!this.round.begin(kind)) return;
     voice.stop();
+    // A Premiere plays every movie, Frog's first.
+    if (kind === 'premiere') this.round.active = 0;
     const first = kind === 'audition' ? slot : this.round.strip.findIndex((s) => s !== null);
     this.run = { kind, slot: first, elapsed: 0, cued: false, lastFrame: -1 };
     this.reaction = undefined;
@@ -326,7 +369,8 @@ export class ShotShow implements Game {
     this.handles.forEach((h, i) => (h.enabled = !locked && (i >= this.plan.slots || !!this.round.strip[i])));
     this.slots.forEach((s) => (s.eventMode = locked ? 'none' : 'static'));
     this.trays.forEach((s, id) => (s.eventMode = locked || this.round.slotOf(id) >= 0 ? 'none' : 'static'));
-    const full = this.round.strip.every(Boolean);
+    const full = this.round.strips.every((s) => s.every(Boolean));
+    this.tabs.forEach((t) => (t.eventMode = locked ? 'none' : 'static'));
     const empty = !this.round.strip.some(Boolean);
     this.watchButton.eventMode = empty && !this.run ? 'none' : 'static';
     this.watchButton.alpha = empty && !this.run ? 0.4 : 1;
@@ -360,6 +404,19 @@ export class ShotShow implements Game {
       this.clear(t.face);
       t.face.addChild(this.picture(this.cardOf(id), this.boxes.tray[0]));
       t.visible = this.round.slotOf(id) < 0 && !this.run;
+    });
+    this.tabs.forEach((t, movie) => {
+      this.clear(t.face);
+      const strip = this.round.strips[movie];
+      strip.forEach((id, i) =>
+        t.face.addChild(
+          new Graphics()
+            .circle(35 + (i - (strip.length - 1) / 2) * 22, -12, 7)
+            .fill(id ? ink : cream)
+            .stroke({ color: ink, width: 2 }),
+        ),
+      );
+      t.alpha = movie === this.round.active || this.run ? 1 : 0.75;
     });
     this.drawOutlines();
     this.drawRequest();
@@ -404,8 +461,11 @@ export class ShotShow implements Game {
   /** Outlines: where a drop would land, what is selected, the pointed-at card after a Premiere, the automatic hint. */
   private drawOutlines() {
     const strip = this.round.strip;
-    const hint =
-      this.round.automaticHint && !this.round.qualified ? nextRepair(this.plan.level, strip) : undefined;
+    const hint = this.round.automaticHint && !this.round.qualified ? nextRepair(this.plan, strip) : undefined;
+    // The tab of the movie that still needs a change glows while the shown one needs none.
+    const waiting =
+      this.round.automaticHint && !this.round.qualified && !hint ? this.round.firstUnaccepted() : -1;
+    this.tabs.forEach((t, movie) => t.outline(movie === this.round.active || movie === waiting));
     const glowCards = new Set<string>([
       ...(hint ? [hint.card] : []),
       ...(this.pointedGlow ? [this.pointedGlow] : []),
@@ -422,8 +482,7 @@ export class ShotShow implements Game {
     this.clear(this.request);
     const x = this.boxes.request.x,
       y = this.boxes.request.y;
-    const level = this.plan.level;
-    ASKED[level].forEach((key, i, all) => {
+    asked(this.plan).forEach((key, i, all) => {
       const g = factGlyph(key, 25);
       g.position.set(x - 120 + i * 70, y + 2);
       this.request.addChild(g);
@@ -536,7 +595,13 @@ export class ShotShow implements Game {
     }
     if (run.elapsed < SHOT) return;
     if (run.kind !== 'audition') {
-      const next = this.round.strip.findIndex((s, i) => i > run.slot && s !== null);
+      let next = this.round.strip.findIndex((s, i) => i > run.slot && s !== null);
+      // A Premiere goes on to the next friend's movie.
+      if (next < 0 && run.kind === 'premiere' && this.round.active < this.round.plans.length - 1) {
+        this.round.active++;
+        next = this.round.strip.findIndex((s) => s !== null);
+        this.draw();
+      }
       if (next >= 0) {
         run.slot = next;
         run.elapsed = 0;
@@ -564,7 +629,7 @@ export class ShotShow implements Game {
     this.cancelDrag();
     this.run = null;
     this.round.stop();
-    this.boxes = cutLayout(view, this.plan.slots, this.plan.cards.length);
+    this.boxes = cutLayout(view, this.plan.slots, this.plan.cards.length, this.round.plans.length);
     const l = this.boxes;
     this.background.clear().rect(0, 0, view.w, view.h).fill(swatch.pink.light);
     this.background.hitArea = new Rectangle(0, 0, view.w, view.h);
@@ -613,6 +678,10 @@ export class ShotShow implements Game {
     [this.watchButton, this.premiereButton, this.undoButton, this.removeButton].forEach((b, i) =>
       put(b, l.controls[i]),
     );
+    this.tabs.forEach((t, i) => {
+      t.size(l.tabs[i].w, l.tabs[i].h);
+      put(t, l.tabs[i]);
+    });
     const frame = (g: Graphics, b: Box, pad: number) =>
       g
         .clear()
@@ -628,7 +697,10 @@ export class ShotShow implements Game {
   autotouch(): TouchIntent | null {
     if (this.busy || this.finished) return null;
     if (this.round.qualified) return { tap: { on: this.premiereButton } };
-    const r = nextRepair(this.plan.level, this.round.strip);
+    // Level 8: Frog's movie first, then Bear's, switching tabs to reach it.
+    const movie = this.round.firstUnaccepted();
+    if (movie >= 0 && movie !== this.round.active) return { tap: { on: this.tabs[movie] } };
+    const r = nextRepair(this.plan, this.round.strip);
     if (r) {
       const from = this.round.slotOf(r.card);
       const source = from >= 0 ? this.slots[from] : this.trays.get(r.card)!;
@@ -644,5 +716,6 @@ export class ShotShow implements Game {
     this.audience.forEach((a) => {
       if (a instanceof Critter) this.ctx.untrack(a);
     });
+    this.portraits.forEach((p) => this.ctx.untrack(p));
   }
 }

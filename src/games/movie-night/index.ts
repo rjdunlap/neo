@@ -7,7 +7,7 @@ import { emblem } from './art';
 import { lazyCreate } from '../lazy';
 
 function planIndex(l: number) {
-  return Math.max(0, Math.min(6, Math.floor(l) - 1));
+  return Math.max(0, Math.min(7, Math.floor(l) - 1));
 }
 export const movieNight: GameModule = {
   id: 'movie-night',
@@ -20,6 +20,7 @@ export const movieNight: GameModule = {
     'matching sound to a pictured event',
     'choosing what a show includes and puts first',
     'framing what an audience sees',
+    'cutting one set of pictures for two audiences',
     'revision',
   ],
   bands: ['preschool', 'prek', 'school'],
@@ -33,6 +34,7 @@ export const movieNight: GameModule = {
       'Keep the surprise: the box before it opens',
       'Point the camera: the shed wide, the key close',
       'What they don’t see: Duck out of frame until the last shot',
+      'Same footage, two movies: a rainy show for Frog, a sunny ending for Bear',
     ][planIndex(l)],
   music: silenced(STYLES.quiet),
   touchDemo: true,

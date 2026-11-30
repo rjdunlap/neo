@@ -16,7 +16,12 @@ export type FactKey =
   | 'flutters'
   | 'box'
   | 'kite'
-  | 'hat';
+  | 'hat'
+  | 'picnic-starts'
+  | 'storm-comes'
+  | 'goes-inside'
+  | 'watches-rain'
+  | 'sun-returns';
 
 const line = { color: ink, width: 3 };
 
@@ -63,6 +68,66 @@ function cloud(g: Graphics, x: number, y: number, s: number) {
     .circle(x + s * 0.65, y, s * 0.5)
     .fill(cream)
     .stroke({ color: ink, width: 2 });
+}
+
+function sun(g: Graphics, x: number, y: number, s: number) {
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    g.moveTo(x + Math.cos(a) * s * 1.2, y + Math.sin(a) * s * 1.2).lineTo(
+      x + Math.cos(a) * s * 1.6,
+      y + Math.sin(a) * s * 1.6,
+    );
+  }
+  g.stroke({ color: swatch.yellow.line, width: 3 });
+  g.circle(x, y, s).fill(swatch.yellow.fill).stroke(line);
+}
+function stormCloud(g: Graphics, x: number, y: number, s: number, bolt = true) {
+  g.circle(x - s * 0.6, y, s * 0.5)
+    .circle(x, y - s * 0.25, s * 0.65)
+    .circle(x + s * 0.65, y, s * 0.5)
+    .fill(swatch.white.line)
+    .stroke({ color: ink, width: 2 });
+  if (bolt)
+    g.poly([
+      x,
+      y + s * 0.3,
+      x - s * 0.25,
+      y + s * 0.9,
+      x + s * 0.05,
+      y + s * 0.85,
+      x - s * 0.15,
+      y + s * 1.4,
+    ]).stroke({ color: swatch.yellow.line, width: 3, join: 'round' });
+}
+/** A checked picnic blanket, `open` from 0 (rolled) to 1 (spread). */
+function blanket(g: Graphics, x: number, y: number, w: number, open = 1) {
+  const ww = Math.max(8, w * open);
+  g.rect(x - ww / 2, y - 10, ww, 20)
+    .fill(swatch.red.light)
+    .stroke(line);
+  for (let i = 1; i * 16 < ww; i++)
+    g.moveTo(x - ww / 2 + i * 16, y - 10)
+      .lineTo(x - ww / 2 + i * 16, y + 10)
+      .stroke({ color: swatch.red.fill, width: 3 });
+}
+function cottage(g: Graphics, x: number, y: number, s: number, doorOpen = false) {
+  g.rect(x - s, y - s * 0.9, s * 2, s * 1.4)
+    .fill(swatch.brown.light)
+    .stroke(line);
+  g.poly([x - s * 1.2, y - s * 0.9, x, y - s * 1.8, x + s * 1.2, y - s * 0.9])
+    .fill(swatch.red.fill)
+    .stroke({ ...line, join: 'round' });
+  g.rect(x - s * 0.3, y - s * 0.1, s * 0.6, s * 0.6)
+    .fill(doorOpen ? ink : wood.fill)
+    .stroke(line);
+}
+function raindrops(g: Graphics, x0: number, x1: number, y0: number, y1: number, t: number) {
+  for (let i = 0; i < 9; i++) {
+    const x = x0 + ((i * 37) % (x1 - x0));
+    const y = y0 + ((((t * 160 + i * 53) % (y1 - y0)) + (y1 - y0)) % (y1 - y0));
+    g.moveTo(x, y).lineTo(x - 3, y + 12);
+  }
+  g.stroke({ color: swatch.blue.line, width: 3 });
 }
 
 export function factGlyph(key: FactKey, size = 28): Graphics {
@@ -140,7 +205,28 @@ export function factGlyph(key: FactKey, size = 28): Graphics {
     g.moveTo(-s, s * 0.8)
       .quadraticCurveTo(-s * 0.4, s * 0.4, s * 0.1, s * 0.8)
       .stroke({ color: swatch.teal.line, width: 3 });
-  } else if (key === 'box') parcel(g, 0, 0, s * 1.5, s * 1.1);
+  } else if (key === 'picnic-starts') {
+    sun(g, s * 0.55, -s * 0.5, s * 0.35);
+    blanket(g, -s * 0.1, s * 0.55, s * 1.6);
+  } else if (key === 'storm-comes') stormCloud(g, 0, -s * 0.3, s * 0.9);
+  else if (key === 'goes-inside') {
+    cottage(g, s * 0.25, s * 0.35, s * 0.6, true);
+    g.moveTo(-s, s * 0.6)
+      .lineTo(-s * 0.35, s * 0.6)
+      .lineTo(-s * 0.5, s * 0.45)
+      .moveTo(-s * 0.35, s * 0.6)
+      .lineTo(-s * 0.5, s * 0.75)
+      .stroke(line);
+  } else if (key === 'watches-rain') {
+    g.roundRect(-s, -s * 0.8, s * 2, s * 1.6, 6)
+      .fill(swatch.blue.light)
+      .stroke(line);
+    g.moveTo(0, -s * 0.8)
+      .lineTo(0, s * 0.8)
+      .stroke(line);
+    raindrops(g, -s * 0.85, s * 0.85, -s * 0.7, s * 0.5, 0.4);
+  } else if (key === 'sun-returns') sun(g, 0, 0, s * 0.55);
+  else if (key === 'box') parcel(g, 0, 0, s * 1.5, s * 1.1);
   else if (key === 'kite') kite(g, 0, -s * 0.2, s * 0.8);
   else hat(g, 0, s * 0.4, s);
   return g;
@@ -205,6 +291,39 @@ export function cutFootage(card: Card, t = 1): Container {
     c.addChild(actor('bunny', -45, 62, 0.51));
     kite(art, 20, -30 - 6 * Math.sin(after * 6), 26);
     art.moveTo(20, 15).lineTo(-8, 25).stroke({ color: ink, width: 2 });
+  }
+  if (id === 'N0') {
+    sun(art, 110, -50, 18);
+    c.addChild(actor('bunny', -90, 62, 0.51));
+    blanket(art, 30, 66, 130, f);
+  }
+  if (id === 'N1') {
+    bg.roundRect(-160, -90, 320, 125, 16).fill({ color: swatch.white.line, alpha: 0.5 * f });
+    stormCloud(art, -150 + 140 * f, -40, 38, t >= 0.8);
+    stormCloud(art, 160 - 110 * f, -55, 30, false);
+  }
+  if (id === 'N2') {
+    cottage(art, 95, 52, 42, true);
+    // Bunny hops to the open door and is inside by the cue.
+    if (t < 0.8) c.addChild(actor('bunny', -110 + 160 * f, 62, 0.51));
+    raindrops(art, -150, 20, -80, 30, t);
+  }
+  if (id === 'N3') {
+    // Inside the cottage: a window of rain, Bunny watching it.
+    bg.clear().roundRect(-160, -90, 320, 180, 16).fill(swatch.brown.light);
+    art
+      .roundRect(-20, -75, 150, 110, 8)
+      .fill(swatch.white.line)
+      .stroke({ color: wood.line, width: 6 })
+      .moveTo(55, -75)
+      .lineTo(55, 35)
+      .stroke({ color: wood.line, width: 4 });
+    raindrops(art, -12, 122, -70, 25, t * (t >= 0.8 ? 1.6 : 1));
+    c.addChild(actor('bunny', -95, 62, 0.51));
+  }
+  if (id === 'N4') {
+    sun(art, -100 + 160 * f, 10 - 65 * f, 22);
+    art.rect(-160, 35, 320, 4).fill(swatch.green.fill);
   }
   if (id === 'B4')
     butterfly(art, -120 + 240 * Math.min(1, t / 2), -20 + 12 * Math.sin(t * 5), 18, Math.sin(t * 20));
