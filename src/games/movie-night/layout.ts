@@ -78,8 +78,8 @@ export function cutLayout(
 /**
  * Level 8 (docs/definitions/movie-night-6-8.md#two-different-factual-audience-briefs--exact-acceptance): the audience
  * tabs, Frog's show and Bear's show, each at least 160 by 100 with the friend's portrait and three dots. Their three-slot
- * strip stands in one row so the tabs take the strip's second row; sideways the tabs take the request's left end, where
- * the audience portraits stand at levels 4–5, and the request moves right of them.
+ * strip stands in one row so the tabs take the strip's second row; sideways they stand either side of the strip, Frog's
+ * before it and Bear's after it, below Home and "?" (the audience portraits of levels 4–5 are not drawn).
  */
 function twoMovieLayout(
   v: { w: number; h: number; upright?: true },
@@ -106,8 +106,7 @@ function twoMovieLayout(
     };
   return {
     ...one,
-    request: { ...one.request, x: 510 + dx },
-    tabs: [95, 265].map((x) => ({ x: x + dx, y: 100, w: 160, h: 100 })),
+    tabs: [125, 899].map((x) => ({ x: x + dx, y: 270, w: 160, h: 110 })),
   };
 }
 

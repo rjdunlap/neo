@@ -192,6 +192,11 @@ export function createSuite({
     }
     // Level 8 held upright: Frog's show and Bear's show from one set of picnic pictures.
     async function twoMoviesPlay() {
+      // Sideways first: the tabs stand either side of the strip, clear of Home and "?".
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await launch('movie-night', 8);
+      await settle();
+      await screenshot('movie-night-8-landscape');
       await page.setViewportSize({ width: 390, height: 844 });
       await launch('movie-night', 8);
       await settle();

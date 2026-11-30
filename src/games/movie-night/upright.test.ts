@@ -143,6 +143,9 @@ describe('Movie Night picture cards at other shapes', () => {
       };
       for (const b of l.tabs) {
         expect(hit(req, rect(b))).toBe(false);
+        // Clear of Home and "?" in the top-left column and of the guide in the bottom-left corner.
+        expect(hit(rect(b), { x0: 0, y0: 0, x1: 115, y1: 210 })).toBe(false);
+        expect(hit(rect(b), { x0: 0, y0: v.h - 170, x1: 150, y1: v.h })).toBe(false);
         expect(Math.min(b.w - 160, b.h - 100)).toBeGreaterThanOrEqual(0);
       }
       for (const b of [...l.slots, ...l.tray, ...l.controls, ...l.tabs]) {
