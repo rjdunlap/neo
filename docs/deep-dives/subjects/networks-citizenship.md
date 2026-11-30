@@ -163,7 +163,7 @@ M. Ten levels, four bands, a graph model, piece textures, two layouts (the map m
 ## Build slices, in order
 
 2. **NC2 built:** Relay Woods1–4 in Cozy Village, existing optional picture Keep, card/bot; [build note](../../archive/COMPLETED-2026-10-09.md#relay-woods-levels-14-nc2-2026-10-26). Later slices and person/device gates remain separate.
-3. **NC3, build:** levels 5–7 (pieces, slots, the lost piece, ticks). Rule tests above; a browser play of 7 only. Definition claimed 2026-11-29 on branch `claude/define-relay-woods-5-7`.
+3. **NC3, build:** levels 5–7 (pieces, slots, the lost piece, ticks). Rule tests above; a browser play of 7 only. **Defined** 2026-11-29: [definition](../../definitions/relay-woods-5-7.md) (first sends at 6–7 play out on their own; the resend is hers; a browser play of 5 and 7, since 7 has no drag).
 4. **NC4, build:** levels 8–10 (postcard or envelope, the lock, the extra path). Decision 5 first. Rule tests for bridges and the unique private request.
 5. **NC5, docs then build:** Feelings Faces 9 *Picture post* through its dive and the social-emotional study's feeling rules.
 6. **NC6, docs then build:** Peekaround Island 6 *Who can see it?* through its dive (done 2026-10-31: planned as level 6 *Who can't see it?*, [slice 3](../peekaround-island.md#build-slices-in-order)).
