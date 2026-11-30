@@ -12,8 +12,10 @@ import { planFor } from './logic';
 const views = { ...UPRIGHT_VIEWS, short: computeView(375, 601, NO_INSETS, true) };
 
 describe.each(Object.entries(views))('Welcome Ways upright on %s', (_, v) => {
-  it.each([1, 2, 3, 4, 5, 6, 7, 8])('level %s', (level) => {
-    const plan = planFor(level);
+  // Level 9 three times, once per case (9.0 picnic, 9.1 birthday, 9.2 rainy): their card and tray counts differ.
+  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 9.1, 9.2])('level %s', (id) => {
+    const level = Math.floor(id),
+      plan = planFor(level, Math.round((id - level) * 10));
     const L = layout(v, plan.rises, plan.choices.length, plan.visitors.length, plan.level);
     const t: Target[] = [];
     L.sockets.forEach((b, i) => t.push({ what: `socket ${i}`, ...b }));

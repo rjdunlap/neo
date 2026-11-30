@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/welcome-ways; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `welcome-ways` · **Land:** Tinker Lab · **Ages:** toddler–school · **Challenge:** space · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `welcome-ways` · **Land:** Tinker Lab · **Ages:** toddler–grown-up · **Challenge:** space · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** engineering design, testing and revision, considering different needs
 
@@ -12,6 +12,7 @@
 | preschool | 1–3 |
 | pre-K | 2–4 |
 | school | 3–8 |
+| grown-up | 6–9 |
 
 | Level | Plays like |
 | --- | --- |
@@ -23,6 +24,7 @@
 | 6 | A rail and a perch: one entrance for Roly, Teeter and Duck |
 | 7 | Fix it for Roly: change a working entrance for a new friend |
 | 8 | Two doors, one pile: spend ramps where a friend needs them |
+| 9 | Plaza Cases: a guest list and a plank pile |
 
 <!-- end generated -->
 

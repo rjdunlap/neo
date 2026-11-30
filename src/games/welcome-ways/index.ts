@@ -24,7 +24,7 @@ export const welcomeWays: GameModule = {
   region: 'tinker-lab',
   challenge: 'space',
   skills: ['engineering design', 'testing and revision', 'considering different needs'],
-  bands: ['toddler', 'preschool', 'prek', 'school'],
+  bands: ['toddler', 'preschool', 'prek', 'school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) =>
     [
@@ -36,6 +36,7 @@ export const welcomeWays: GameModule = {
       'A rail and a perch: one entrance for Roly, Teeter and Duck',
       'Fix it for Roly: change a working entrance for a new friend',
       'Two doors, one pile: spend ramps where a friend needs them',
+      'Plaza Cases: a guest list and a plank pile',
     ][planFor(level).level - 1],
   music: STYLES.quiet,
   touchDemo: true,
