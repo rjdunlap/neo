@@ -84,10 +84,56 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await checkBtn();
     await finished('forecast-detective');
     assert.deepEqual(await score(), [1, 0], 'level 2 saved 1 miss, 0 hints');
+
+    // Level 3 on a phone held upright (authored: wind from Lighthouse Isle, Hill Isle rain, Lighthouse Isle sun, freezing).
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(600);
+    await launch('forecast-detective', 3, 'Mia', 'school');
+    await page.waitForTimeout(600);
+    s = await state();
+    assert.deepEqual(
+      [s.case.wind, s.case.west, s.case.east, s.case.temp],
+      ['east', 'rain', 'sun', 'freezing'],
+    );
+    assert.deepEqual([s.answers.length, s.stamps], [4, 2], "four cards, no Can't tell yet, two stamps");
+    await flap('temp');
+    assert.equal((await state()).stamps, 1, 'one flap sent, one stamp left');
+    await flap('west');
+    s = await state();
+    assert.deepEqual([s.misses, s.busy], [1, true], 'rain + freezing cannot decide: a dead end, one miss');
+    await page.waitForFunction(() => !neo.scene.game.state.busy, null, { timeout: 15000 });
+    s = await state();
+    assert.deepEqual([s.open, s.stamps], [[], 2], 'the dead end closes both flaps and the stamps come back');
+    await flap('wind');
+    await flap('east');
+    s = await state();
+    assert.deepEqual(
+      [s.possible, s.locked, s.stamps],
+      [['sunny'], true, 0],
+      'wind + Lighthouse Isle decides',
+    );
+    await flap('temp');
+    s = await state();
+    assert.deepEqual([s.open.length, s.misses], [2, 1], 'a locked flap stays shut and counts nothing');
+    await screenshot('forecast-detective-3-upright');
+    await pick('snowy');
+    await checkBtn();
+    await page.waitForFunction(() => neo.scene.game.glowOn, null, { timeout: 15000 });
+    s = await state();
+    assert.deepEqual(
+      [s.misses, s.hints, s.glowTarget],
+      [2, 1, 'card'],
+      'the second miss glows the answer: one hint',
+    );
+    await pick('sunny');
+    await checkBtn();
+    assert.equal((await state()).busy, true, 'the reveal runs');
+    await finished('forecast-detective');
+    assert.deepEqual(await score(), [2, 1], 'level 3 saved 2 misses, 1 hint');
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.waitForTimeout(400);
     log(
-      "Forecast Detective 1–2: level 1 a free not-yet Check (repeat free), snowy ruled out by warm, sunny ruled out by the wind's postcard, the glow and crosses, rainy to the reveal 2/1; level 2 portrait, the missing flap, an overclaimed sunny, then Can't tell yet 1/0; passed",
+      "Forecast Detective 1–3: level 1 a free not-yet Check (repeat free), snowy ruled out by warm, sunny ruled out by the wind's postcard, the glow and crosses, rainy to the reveal 2/1; level 2 portrait, the missing flap, an overclaimed sunny, then Can't tell yet 1/0; level 3 upright phone, a thermometer + Hill Isle dead end, a locked flap, wind + Lighthouse Isle, a ruled-out snowy and the glow, sunny to the reveal 2/1; passed",
     );
   }
   return { forecastDetectivePlay };

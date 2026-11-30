@@ -1,6 +1,6 @@
 # Forecast Detective, level 3: Fewest clues (definition)
 
-Defined 2026-11-29, docs only, as the first follow-up named in [levels 1–2](forecast-detective.md#what-comes-next). Nothing is built yet. Level 3 reuses the level 1–2 model in `src/games/forecast-detective/logic.ts` (36 worlds, `possible`, `tomorrow`, the two pretend rules), the scene, the flaps, the four weather cards and the reveal. One build batch, `forecast-detective 2`.
+Defined 2026-11-29, docs only, as the first follow-up named in [levels 1–2](forecast-detective.md#what-comes-next). **Built 2026-11-29** ([PR #2516](https://github.com/rjdunlap/neo/pull/2516)), with three choices the definition left open, recorded under [Build notes](#build-notes). Level 3 reuses the level 1–2 model in `src/games/forecast-detective/logic.ts` (36 worlds, `possible`, `tomorrow`, the two pretend rules), the scene, the flaps, the four weather cards and the reveal. One build batch, `forecast-detective 2`.
 
 ## Why this rung
 
@@ -135,7 +135,7 @@ New lines only; the clue, rule, ruled-out, reveal and `forecast.real` lines are 
 New-interaction tier, because the flap budget, the dead end and the restart hint are new behaviour on an existing board:
 
 - typecheck and the game's rule tests (above), the layout and upright tests at level 3, and the registry, lands, how-to and game-docs tests;
-- one filtered scripted play by extending the `forecastdetective` case (`BROWSER_SUITE=forecastdetective`) at level 3, on the authored case: the thermometer then the Hill Isle postcard (a dead end, 1 miss), a locked-flap tap, then the wind and Lighthouse Isle, a ruled-out *snowy* Check, then *sunny* to the reveal (2 misses, 0 hints, which is also the glow);
+- one filtered scripted play by extending the `forecastdetective` case (`BROWSER_SUITE=forecastdetective`) at level 3, on the authored case: the thermometer then the Hill Isle postcard (a dead end, 1 miss), a locked-flap tap, then the wind and Lighthouse Isle, a ruled-out *snowy* Check (the second miss, so the glow, one hint), then *sunny* to the reveal (2 misses, 1 hint). The locked-flap tap comes after the deciding pair is open, because taps during the dead end's close are ignored;
 - `fingerdemo` at level 3 (`FINGER_ONLY=forecast-detective FINGER_LEVELS=3`);
 - one portrait screenshot at level 3 with two flaps open and the mailbags showing;
 - `npm run build`, because the voice and how-to barrels change.
@@ -145,6 +145,12 @@ Not established by any of these: whether a school-age child picks the wind on pu
 ## Still later
 
 The other two follow-ups in [levels 1–2](forecast-detective.md#what-comes-next) remain undefined: **a third island** and a **grown-up Lantern Lake case**. A level where the thermometer matters with a budget of **three** would be a natural fourth rung (the 12 rain-upwind worlds), but it needs its own definition.
+
+## Build notes
+
+- **The glow keeps the sure route open.** Two misses close only open flaps that are off the route (anything but the wind and the upwind postcard), so a deciding wind + upwind pair stays open and the answer card glows at once. Closing it, as the accounting line above first read, would only make her reopen the same two flaps.
+- **A glow line of its own,** `forecast.glow.3`: "Follow the glow: the wind first, then the postcard it points to." The level 1–2 line says cards were crossed out, which the level 3 glow does not do.
+- **The stamps** sit inside the last flap's lower-right corner. On a phone held upright the flap row is at the top edge, so a corner above the row would be off the screen. The how-to step and note were shortened to fit the card's 840-character limit.
 
 ## Open decisions
 

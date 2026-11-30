@@ -10,6 +10,8 @@ import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
   cardArt,
   checkArt,
+  mailbagArt,
+  stampArt,
   clueInside,
   flapArt,
   missingArt,
@@ -26,6 +28,7 @@ import {
   type Flap,
 } from './art';
 import {
+  BUDGET,
   CARD_H,
   CARD_W,
   CHECK,
@@ -36,10 +39,13 @@ import {
   answersFor,
   available,
   check,
+  check3,
   clueOrder,
   forecastLayout,
   freshHistory,
   makeCase,
+  pairClue,
+  pairOutcome,
   planFor,
   possible,
   tomorrow,
@@ -58,9 +64,12 @@ import {
 
 /** Each level's authored case leads its first round of a session; later rounds remember the ones before. */
 const authoredShown = new Set<number>();
-const history: Record<1 | 2, History> = { 1: freshHistory(), 2: freshHistory() };
+const history: Record<1 | 2 | 3, History> = { 1: freshHistory(), 2: freshHistory(), 3: freshHistory() };
 /** "Real weather is trickier" is said once a session, after the first reveal. */
 let saidReal = false;
+
+/** Level 3's stamps, small decoration on the noticeboard. */
+const STAMP = 30;
 
 const ISLAND: Record<Side, string> = { west: 'Hill Isle', east: 'Lighthouse Isle' };
 const SKY_WORD: Record<Sky, string> = { sun: 'sun', cloud: 'clouds', rain: 'rain' };
@@ -98,6 +107,8 @@ class ForecastDetective implements Game {
   private streaks: Graphics | null = null;
   private readonly glowRing = new Graphics();
   private readonly revealLayer = new Container();
+  /** Level 3: the friend's two stamps (decoration, not targets). */
+  private readonly stamps: Graphics[] = [];
 
   constructor(private readonly ctx: GameContext) {
     this.plan = planFor(ctx.level);
@@ -145,6 +156,15 @@ class ForecastDetective implements Game {
     onTap(this.checkBtn, () => this.tapCheck());
     this.vane.addChild(vaneArt(null));
     this.thermo.addChild(thermoArt(null, 50));
+    const stampLayer = new Container();
+    stampLayer.eventMode = 'none';
+    if (this.budgeted)
+      for (let i = 0; i < BUDGET; i++) {
+        const st = stampArt(STAMP);
+        st.rotation = i ? 0.12 : -0.08;
+        this.stamps.push(st);
+        stampLayer.addChild(st);
+      }
     ctx.stage.addChild(
       this.backdrop,
       this.scene,
@@ -152,6 +172,7 @@ class ForecastDetective implements Game {
       this.thermo,
       this.rule,
       flapLayer,
+      stampLayer,
       cardLayer,
       this.checkBtn,
       this.glowRing,
@@ -176,7 +197,15 @@ class ForecastDetective implements Game {
       crossed: [...this.crossed],
       busy: this.busy,
       finished: this.finished,
+      stamps: this.budgeted ? BUDGET - this.open.length : null,
+      locked: this.budgeted && this.open.length >= BUDGET,
+      glowTarget: this.glowOn ? this.glowTarget() : null,
     };
+  }
+
+  /** Level 3: a friend can send only two flaps. */
+  private get budgeted() {
+    return this.plan.level === 3;
   }
 
   start() {
@@ -184,7 +213,10 @@ class ForecastDetective implements Game {
   }
 
   private instruct() {
-    return this.ctx.instruct(this.plan.level === 2 ? 'forecast.instruct.2' : 'forecast.instruct.1');
+    const lv = this.plan.level;
+    return this.ctx.instruct(
+      lv === 3 ? 'forecast.instruct.3' : lv === 2 ? 'forecast.instruct.2' : 'forecast.instruct.1',
+    );
   }
 
   destroy() {
@@ -232,8 +264,101 @@ class ForecastDetective implements Game {
       void this.ctx.say('forecast.missing');
       return;
     }
+    if (this.budgeted && !this.open.includes(k)) {
+      if (this.open.length >= BUDGET) {
+        void this.ctx.say('forecast.locked');
+        return;
+      }
+      this.openBudgeted(k);
+      return;
+    }
     if (!this.open.includes(k)) this.openFlap(k);
     void this.sayClue(k);
+  }
+
+  /** Level 3: open one of the friend's two flaps; the second either decides or is a dead end. */
+  private openBudgeted(k: ClueId, line?: Promise<void>) {
+    this.openFlap(k);
+    this.paintStamps();
+    const said = (line ?? Promise.resolve()).then(() => (this.dead ? undefined : this.sayClue(k)));
+    if (this.open.length < BUDGET) return;
+    if (pairOutcome(this.case, this.open) === 'decides') {
+      this.showMailbags();
+      return;
+    }
+    void this.deadEnd(said);
+  }
+
+  /** Two flaps that cannot decide: one miss, a wobble and the reason, then both close and the stamps come back. */
+  private async deadEnd(said: Promise<void>) {
+    this.busy = true;
+    this.misses++;
+    sfx.boing();
+    const pair = [...this.open];
+    for (const k of pair) this.wobble(k);
+    await said;
+    if (this.gone) return;
+    await Promise.all([this.ctx.say('forecast.deadend'), this.ctx.tw.wait(1.5)]);
+    if (this.gone) return;
+    for (const k of pair) this.closeFlap(k);
+    this.paintStamps();
+    this.busy = false;
+    if (!this.glowOn && this.misses >= 2) this.glow();
+  }
+
+  private wobble(k: ClueId) {
+    const n = this.flaps[k].node;
+    this.ctx.tw.kill(n);
+    n.rotation = 0;
+    void this.ctx.tw
+      .to(n, { rotation: 0.09 }, { duration: 0.1, ease: ease.outQuad })
+      .then(() => (this.gone ? undefined : this.ctx.tw.to(n, { rotation: -0.07 }, { duration: 0.14 })))
+      .then(() =>
+        this.gone ? undefined : this.ctx.tw.to(n, { rotation: 0 }, { duration: 0.2, ease: ease.outBack }),
+      );
+  }
+
+  /** Put a flap's cover back, and the town's vane or thermometer back to unread. */
+  private closeFlap(k: ClueId) {
+    this.open = this.open.filter((o) => o !== k);
+    const f = this.flaps[k];
+    f.inside.removeChildren(1).forEach((c) => c.destroy({ children: true }));
+    if (k !== this.case.missing) {
+      f.cover.visible = true;
+      f.picture.visible = true;
+    }
+    if (k === 'wind') {
+      this.vane.removeChildren().forEach((c) => c.destroy());
+      this.vane.addChild(vaneArt(null));
+      this.streaks?.destroy();
+      this.streaks = null;
+    }
+    if (k === 'temp') {
+      this.thermo.removeChildren().forEach((c) => c.destroy());
+      this.thermo.addChild(thermoArt(null, 50));
+    }
+    this.clearMailbags();
+  }
+
+  private paintStamps() {
+    const left = BUDGET - this.open.length;
+    this.stamps.forEach((st, i) => {
+      st.alpha = i < left ? 1 : 0.22;
+    });
+  }
+
+  private showMailbags() {
+    for (const k of CLUES) {
+      if (this.open.includes(k) || this.flaps[k].node.getChildByLabel('mailbag')) continue;
+      const m = mailbagArt(FLAP);
+      m.label = 'mailbag';
+      m.eventMode = 'none';
+      this.flaps[k].node.addChild(m);
+    }
+  }
+
+  private clearMailbags() {
+    for (const k of CLUES) this.flaps[k].node.getChildByLabel('mailbag')?.destroy();
   }
 
   private openFlap(k: ClueId) {
@@ -299,7 +424,9 @@ class ForecastDetective implements Game {
       void this.explain(seen, this.selected);
       return;
     }
-    const v = check(this.case, this.open, this.selected);
+    const v = this.budgeted
+      ? check3(this.case, this.open, this.selected as Weather)
+      : check(this.case, this.open, this.selected);
     this.checks.set(key, v);
     if (v.kind === 'right') {
       void this.reveal();
@@ -318,6 +445,8 @@ class ForecastDetective implements Game {
 
   private explain(v: Verdict, a: Answer): Promise<void> {
     const c = this.case;
+    if (v.kind === 'not-yet' && this.budgeted)
+      return this.open.length === 1 ? this.ctx.say('forecast.notyet.3') : this.instruct();
     if (v.kind === 'not-yet')
       return this.ctx.say(a === 'cant-tell' ? 'forecast.notyet.cant' : 'forecast.notyet');
     if (v.kind === 'overclaim') {
@@ -351,6 +480,13 @@ class ForecastDetective implements Game {
   private glow() {
     this.glowOn = true;
     this.hints++;
+    if (this.budgeted) {
+      // Level 3 lights the sure route: flaps off it close, then the wind, its postcard and the answer glow in turn.
+      for (const k of [...this.open]) if (k !== 'wind' && k !== this.case.wind) this.closeFlap(k);
+      this.paintStamps();
+      void this.ctx.say('forecast.glow.3');
+      return;
+    }
     this.updateCrosses();
     const k = usefulClue(this.case, this.open);
     if (k) this.bob(k);
@@ -387,6 +523,10 @@ class ForecastDetective implements Game {
 
   askForHint() {
     if (this.dead || this.busy) return;
+    if (this.budgeted) {
+      this.pairHint();
+      return;
+    }
     const k = usefulClue(this.case, this.open);
     if (!k) {
       // Crossing out counts only when it crosses something new; asking again just repeats the line.
@@ -406,6 +546,33 @@ class ForecastDetective implements Game {
       .then(() => (this.dead ? undefined : this.sayClue(k)));
   }
 
+  /** Level 3's Show a hint: the wind, the partner that decides with what is open, or start again from the wind. */
+  private pairHint() {
+    const k = pairClue(this.case, this.open);
+    if (k === null) {
+      const before = this.crossed.size;
+      this.updateCrosses();
+      if (this.crossed.size > before) this.hints++;
+      void this.ctx.say('forecast.hint.cross');
+      return;
+    }
+    this.hints++;
+    if (k === 'restart') {
+      for (const o of [...this.open]) this.closeFlap(o);
+      this.bob('wind');
+      this.openBudgeted('wind', this.ctx.say('forecast.hint.restart'));
+      return;
+    }
+    this.bob(k);
+    const line =
+      k === 'wind'
+        ? this.ctx.say('forecast.hint.wind')
+        : k === 'temp'
+          ? this.ctx.say('forecast.hint.temp')
+          : this.ctx.say('forecast.hint.pair', { island: ISLAND[k] });
+    this.openBudgeted(k, line);
+  }
+
   restart() {
     if (this.dead) return;
     const go = () => {
@@ -414,22 +581,9 @@ class ForecastDetective implements Game {
         void this.ctx.tw.wait(0.2).then(go);
         return;
       }
-      this.open = [];
       this.selected = null;
-      for (const k of CLUES) {
-        const f = this.flaps[k];
-        f.inside.removeChildren(1).forEach((c) => c.destroy({ children: true }));
-        if (k !== this.case.missing) {
-          f.cover.visible = true;
-          f.picture.visible = true;
-        }
-      }
-      this.vane.removeChildren().forEach((c) => c.destroy());
-      this.vane.addChild(vaneArt(null));
-      this.thermo.removeChildren().forEach((c) => c.destroy());
-      this.thermo.addChild(thermoArt(null, 50));
-      this.streaks?.destroy();
-      this.streaks = null;
+      for (const k of CLUES) this.closeFlap(k);
+      this.paintStamps();
       this.crossed.clear();
       if (this.glowOn) this.updateCrosses();
       else
@@ -455,10 +609,17 @@ class ForecastDetective implements Game {
     const answer = this.selected!;
     if (answer === 'cant-tell') {
       await this.ctx.say('forecast.right.cant', { list: listOf([...possible(c, this.open)]) });
+    } else if (this.budgeted) {
+      await this.ctx.say('forecast.right.3', { weather: answer });
     } else {
       await this.ctx.say('forecast.right', { weather: answer });
     }
     if (this.gone) return;
+    if (this.budgeted) {
+      // The flaps the friend didn't send lift too: they never mattered for this sky.
+      this.clearMailbags();
+      for (const k of CLUES) if (!this.open.includes(k)) this.openFlap(k);
+    }
     // Night falls.
     const l = this.layoutNow;
     const night = nightArt(l, this.ctx.view);
@@ -542,6 +703,14 @@ class ForecastDetective implements Game {
       this.ctx.tw.kill(this.flaps[k].node);
       this.flaps[k].node.position.set(l.flaps[k].x, l.flaps[k].y);
     }
+    // The stamps sit in the last flap's lower-right corner, inside the noticeboard row (a phone's row is at the top edge).
+    const last = l.flaps[CLUES[CLUES.length - 1]];
+    this.stamps.forEach((st, i) =>
+      st.position.set(
+        last.x + last.w / 2 - STAMP / 2 - 6 - i * (STAMP + 4),
+        last.y + last.h / 2 - STAMP / 2 - 8,
+      ),
+    );
     this.cardNodes.forEach((n, i) => n.position.set(l.cards[i].x, l.cards[i].y));
     this.checkBtn.position.set(l.checkBtn.x, l.checkBtn.y);
   }
@@ -550,18 +719,19 @@ class ForecastDetective implements Game {
     this.clock += dt;
     this.glowRing.clear();
     if (this.dead || this.busy || !this.glowOn) return;
-    const i = this.answers.indexOf(answerOf(this.case));
-    const n = this.cardNodes[i];
+    const t = this.glowTarget();
+    const n = t === 'card' ? this.cardNodes[this.answers.indexOf(answerOf(this.case))] : this.flaps[t].node;
+    const [bw, bh] = t === 'card' ? [CARD_W, CARD_H] : [FLAP, FLAP];
     const pulse = 6 + 4 * Math.sin(this.clock * 5);
     this.glowRing
-      .roundRect(
-        n.x - CARD_W / 2 - pulse,
-        n.y - CARD_H / 2 - pulse,
-        CARD_W + 2 * pulse,
-        CARD_H + 2 * pulse,
-        28,
-      )
+      .roundRect(n.x - bw / 2 - pulse, n.y - bh / 2 - pulse, bw + 2 * pulse, bh + 2 * pulse, 28)
       .stroke({ width: 7, color: swatch.yellow.fill });
+  }
+
+  /** What the glow lights: the answer card, or at level 3 the next flap on the sure route first. */
+  private glowTarget(): ClueId | 'card' {
+    if (!this.budgeted) return 'card';
+    return (['wind', this.case.wind] as ClueId[]).find((k) => !this.open.includes(k)) ?? 'card';
   }
 
   /** Like a detective: the wind, its postcard, the thermometer only when rain is coming (level 2 opens every clue it has). */

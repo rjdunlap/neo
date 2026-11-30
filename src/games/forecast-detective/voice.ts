@@ -5,6 +5,9 @@ export const VOICE = {
   'forecast.instruct.2': [
     "One clue didn't come. Pick the weather, or Can't tell yet if the clues can't decide.",
   ],
+  'forecast.instruct.3': [
+    'Your friend can send only two clues. Pick them one at a time, then pick the weather.',
+  ],
   'forecast.rules': [
     "In our pretend valley, tomorrow's sky comes on the wind from the island it blows from. And if it's freezing, rain comes down as snow.",
   ],
@@ -32,6 +35,13 @@ export const VOICE = {
   'forecast.reveal.cant': [
     'It was {weather} this time. With that clue missing, it could have been something else.',
   ],
+  'forecast.notyet.3': ['Your friend can send one more. Which clue would tell?'],
+  'forecast.deadend': ["These two can't decide. Your friend will send two more."],
+  'forecast.locked': ['Your friend could only send two. Pick the weather from these.'],
+  'forecast.glow.3': ['Follow the glow: the wind first, then the postcard it points to.'],
+  'forecast.hint.pair': ['The {island} postcard: the wind says its sky is coming.'],
+  'forecast.hint.restart': ["That clue can't decide with any other. Let's start with the wind."],
+  'forecast.right.3': ['Yes! Just two clues, and only {weather} fits.'],
   'forecast.real': [
     'Real weather is trickier. Forecasters use lots of measurements and computer models, and forecasts are still sometimes wrong.',
   ],
