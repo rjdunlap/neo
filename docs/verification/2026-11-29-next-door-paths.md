@@ -1,0 +1,5 @@
+# 2026-11-29 — Next door: paths between places
+
+**Changed:** Home and every place stand in one ring (`src/content/paths.ts`), with a path sign at each edge to the two neighbours (`PathSign`, `src/art/path-sign.ts`); a tap walks her friend off that side and slides the next place in (`App.walk`, the `slide` transition). `landLayout` takes `keepOut` boxes so a place's games keep clear of its signs. Home's signpost to the map is replaced by two path signs in the bottom corners; the yard's basket, blanket, flowers, lodge, bush and treehouse were moved to make room (`yardLayout`).
+**Ran:** `npm run typecheck`; `npm test`; `BROWSER_SUITE=hatching-and-map` (Home → Rainbow Meadow → Home along the paths, then the map); phone (390 × 844, touch) and laptop (1280 × 800) screenshots of Home, Rainbow Meadow, Bubble Beach, Cozy Village and Lantern Lake, and a walk Home → Meadow → Beach → Meadow → Home in each, looked at.
+**Not run:** `npm run build`; the lands tour (the layout test sweeps every land at every band both ways up).

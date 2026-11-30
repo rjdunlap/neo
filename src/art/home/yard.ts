@@ -69,29 +69,6 @@ export function arcadeCabinet(): Container {
   return c;
 }
 
-/** A wooden signpost with two arrow boards pointing off the path: out to the island. About 150 × 220. */
-export function signpost(): Container {
-  const c = new Container();
-  const g = new Graphics();
-  g.roundRect(-9, -210, 18, 214, 6).fill(DARK_WOOD);
-  g.ellipse(0, 2, 34, 9).fill(0x6db94f);
-  c.addChild(g);
-  const boards = new Container();
-  boards.label = 'boards';
-  const arrow = (y: number, dir: 1 | -1, color: number) => {
-    const b = new Graphics();
-    // The square end by the post, the point 26 units past the board's far end.
-    const near = -40 * dir,
-      far = 80 * dir,
-      tip = far + 26 * dir;
-    b.poly([near, y - 22, far, y - 22, tip, y, far, y + 22, near, y + 22]).fill(color);
-    return b;
-  };
-  boards.addChild(arrow(-176, 1, PALE_WOOD), arrow(-120, -1, 0xe7b47a));
-  c.addChild(boards);
-  return c;
-}
-
 /** A picnic blanket with two cushions, laid on the grass: family play on the couch. About 210 × 90. */
 export function familyBlanket(): Container {
   const c = new Container();

@@ -608,6 +608,7 @@ export function landLayout(
   view: { w: number; h: number },
   ground: number,
   arrows: LandArrows = { prev: false, next: false },
+  keepOut: readonly Rect[] = [],
 ): LandLayout | null {
   const pre = arrows.prev ? 1 : 0;
   const need = games + 1 + pre + (arrows.next ? 1 : 0) + (sign ? 1 : 0);
@@ -627,10 +628,17 @@ export function landLayout(
       const ys = Array.from({ length: rows }, (_, r) => first + r * step);
       // A row that reaches down into the pet's corner starts to the right of it.
       const pet = petCorner(view.h);
+      // A row also keeps clear of anything standing at either end of it (a location's paths, `keepOut`).
       const spans = ys.map((y) => {
-        const probe = spotRect({ x: left, y }, box);
-        const from = overlaps(probe, pet) ? pet.x + pet.w + box.w / 2 + 16 : left;
-        return { y, from, cap: right >= from ? Math.floor((right - from) / colGap) + 1 : 0 };
+        const probe = (x: number) => spotRect({ x, y }, box);
+        let from = overlaps(probe(left), pet) ? pet.x + pet.w + box.w / 2 + 16 : left;
+        let to = right;
+        for (const k of keepOut) {
+          if (k.x + k.w / 2 < view.w / 2) {
+            if (overlaps(probe(from), k)) from = Math.max(from, k.x + k.w + box.w / 2 + 16);
+          } else if (overlaps(probe(to), k)) to = Math.min(to, k.x - box.w / 2 - 16);
+        }
+        return { y, from, to, cap: to >= from ? Math.floor((to - from) / colGap) + 1 : 0 };
       });
       if (spans.reduce((t, s) => t + s.cap, 0) < need) continue;
       // Fill rows from the top, as evenly as their room allows.
@@ -643,14 +651,14 @@ export function landLayout(
         left2 -= counts[r];
       }
       const spots: Spot[] = [];
-      spans.forEach(({ y, from }, r) => {
+      spans.forEach(({ y, from, to }, r) => {
         const n = counts[r];
         if (!n) return;
         // Spread a row across the land, but not so far that a short row looks scattered.
-        const width = Math.min(right - from, (n - 1) * colGap * 1.7);
-        const start = from + (right - from - width) / 2;
+        const width = Math.min(to - from, (n - 1) * colGap * 1.7);
+        const start = from + (to - from - width) / 2;
         for (let i = 0; i < n; i++)
-          spots.push({ x: n === 1 ? (from + right) / 2 : start + (i * width) / (n - 1), y });
+          spots.push({ x: n === 1 ? (from + to) / 2 : start + (i * width) / (n - 1), y });
       });
       return {
         box,

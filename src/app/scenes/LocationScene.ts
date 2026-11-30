@@ -20,6 +20,13 @@ import { GROUND_TAPS, tapSound } from '../../content/location-taps';
 import type { BackdropStyle } from '../../art/scenery';
 import type { View } from '../../engine/view';
 import type { App } from '../App';
+import { PathSign } from '../../art/path-sign';
+import { neighbours, type PathStop } from '../../content/paths';
+import { pathBoxes, pathFoot, pathScale } from '../../content/path-layout';
+import { onTap } from '../../engine/input';
+import { ease } from '../../engine/tween';
+import type { FocusSpot } from '../screen-keys';
+import type { Rect } from '../../content/lands';
 import { hostScale, LandScene, type LandHost } from './LandScene';
 import { drawBeach } from './beach';
 import { drawCanyon } from './canyon';
@@ -97,6 +104,8 @@ export class LocationScene extends LandScene {
   private notes = 0;
   private taps = 0;
   private readonly pad = new Container();
+  /** "Next door" (2026-11-29): at the root, a path at each edge of the ground to the places either side (`RING`). */
+  readonly paths: PathSign[] = [];
   /** Opened at the root (with a Back to Places), where a visit is remembered for Explore's postcard. */
   private readonly opensAtRoot: boolean;
   /** Laid out for a phone held upright as well (chunk 31, shell slice 3); the island's own lands at `classic/` stay sideways. */
@@ -164,6 +173,64 @@ export class LocationScene extends LandScene {
     }
     this.atHome = atHome;
     this.opensAtRoot = !!back;
+    if (back) {
+      const n = neighbours(id);
+      this.paths.push(new PathSign(n.left, -1), new PathSign(n.right, 1));
+    }
+  }
+
+  protected override pathKeepOut(v: View, ground: number): Rect[] {
+    return this.paths.length ? pathBoxes(v, ground) : [];
+  }
+
+  protected override pathSpots(): FocusSpot[] {
+    return this.paths.map((p) => ({
+      id: `path-${p.to}`,
+      x: p.x + p.dir * 90 * p.scale.x,
+      y: p.y - 200 * p.scale.x,
+      r: 110 * p.scale.x,
+      press: () => void this.walkOff(p),
+    }));
+  }
+
+  /** Off along a path: her friend walks off that side, and the place next door slides in as this one slides away. */
+  private async walkOff(sign: PathSign) {
+    if (this.leaving) return;
+    this.leaving = true;
+    voice.stop();
+    sfx.tick();
+    void this.tw.to(sign.arm, { x: sign.dir * 12 }, { duration: 0.12, ease: ease.outBack });
+    const pip = this.pip;
+    if (pip.visible) {
+      pip.scale.x = Math.abs(pip.scale.x) * sign.dir;
+      sfx.whoosh();
+      await this.tw.to(
+        pip,
+        { x: sign.dir > 0 ? this.view.w + 140 : -140 },
+        { duration: 0.55, ease: ease.inQuad },
+      );
+    } else await this.tw.wait(0.2);
+    if (this.app.scene !== this) return;
+    const to: PathStop = sign.to;
+    this.app.walk(sign.dir, () => (to === 'home' ? this.app.go.hub() : this.app.go.land(to)));
+  }
+
+  /** Arriving along a path, her friend walks in from the side she came from to its corner. */
+  private walkIn(dir: -1 | 1) {
+    const pip = this.pip;
+    if (!pip.visible) return;
+    const home = pip.x;
+    pip.x = dir > 0 ? this.view.w + 140 : -140;
+    pip.scale.x = -Math.abs(pip.scale.x) * dir;
+    void this.tw.to(pip, { x: home }, { duration: 0.7, ease: ease.outQuad }).then(() => {
+      pip.scale.x = Math.abs(pip.scale.x);
+    });
+  }
+
+  enter() {
+    super.enter();
+    const dir = this.app.arrived();
+    if (dir) this.walkIn(dir);
   }
 
   init() {
@@ -186,6 +253,11 @@ export class LocationScene extends LandScene {
         this.wanderer?.look(this.field.toLocal(e.global).x),
       );
       if (this.prop) this.content.addChildAt(this.prop.node, this.content.getChildIndex(this.field));
+    }
+    for (const p of this.paths) {
+      onTap(p, () => void this.walkOff(p), { cooldown: 400 });
+      // Over the field: its games keep clear of the paths (`pathKeepOut`), but a resident's touch circle can reach them.
+      this.content.addChildAt(p, this.content.getChildIndex(this.field) + 1);
     }
     // Explore opens with this place's postcard next time (RW14 slice 8).
     if (this.opensAtRoot) store.visitPlace(this.id);
@@ -211,6 +283,12 @@ export class LocationScene extends LandScene {
 
   resize(v: View) {
     super.resize(v);
+    const ground = this.groundLine;
+    for (const p of this.paths) {
+      const at = pathFoot(p.dir, v, ground);
+      p.position.set(at.x, at.y);
+      p.scale.set(pathScale(ground));
+    }
     const walker = this.wanderer;
     const res = this.resident;
     const layout = this.layout;

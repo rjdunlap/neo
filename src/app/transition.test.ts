@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chooseTransition, frameAt, TRANSITION_SECONDS, usableBox } from './transition';
+import { chooseTransition, frameAt, slideAt, TRANSITION_SECONDS, usableBox } from './transition';
 
 const v = { w: 1024, h: 768, scale: 1 };
 const card = { x: 100, y: 200, w: 150, h: 150 };
@@ -43,5 +43,13 @@ describe('scene transitions (RW14 slice 9)', () => {
       expect(scale).toBeGreaterThanOrEqual(last);
       last = scale;
     }
+  });
+});
+
+describe('a walk to the place next door', () => {
+  it('slides the old screen off one side as the new one comes in from the other', () => {
+    expect(slideAt(1, 768, 0)).toEqual({ old: -0, next: 768 });
+    expect(slideAt(1, 768, 1)).toEqual({ old: -768, next: 0 });
+    expect(slideAt(-1, 768, 0.5)).toEqual({ old: 384, next: -384 });
   });
 });
