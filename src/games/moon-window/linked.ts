@@ -533,15 +533,13 @@ export class OrbitGame extends Linked {
     this.busy = true;
     await this.glide(pathTo(from, k));
     this.busy = false;
+    this.drawGlow();
     if (!this.shut) void this.ctx.say(viewLine(k));
   }
 
   private async glide(path: number[]) {
-    let at = this.pos.k;
     for (const k of path) {
-      const to = at + 1;
-      await this.ctx.tw.to(this.pos, { k: to }, { duration: 0.28, ease: ease.inOutSine });
-      at = to;
+      await this.ctx.tw.to(this.pos, { k: this.pos.k + 1 }, { duration: 0.28, ease: ease.inOutSine });
       this.pos.k = k;
       this.showView();
       sfx.bell(2 + (k % 5), 0.1);
@@ -646,7 +644,15 @@ export class OrbitGame extends Linked {
   protected drawGlow() {
     const g = this.glow.clear();
     if (this.finished || this.round.finished || !this.round.glowing) return;
-    this.ring(g, this.layout.orbit!.stops[this.round.hintFor()]);
+    // Once the Moon is at the answer, the glow moves to Check.
+    const t = this.round.hintFor();
+    this.ring(g, this.round.at === t ? this.layout.orbit!.check : this.layout.orbit!.stops[t]);
+  }
+
+  update(dt: number) {
+    super.update(dt);
+    // The Moon and its sight line follow the glide every frame.
+    if (this.ctx.tw.busy(this.pos)) this.placeMoon();
   }
 }
 
