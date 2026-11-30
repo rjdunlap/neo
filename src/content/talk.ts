@@ -106,6 +106,14 @@ export const TALK_CARDS: Record<string, TalkCard> = {
     source:
       'Showing which parent each copy came from is borrowed from Build-a-Bird, a paper activity from the Genetic Science Learning Center at the University of Utah.',
   },
+  'orchard-rows': {
+    title: 'Two ways to count',
+    lines: [
+      'Put twelve spoons on the table and ask {name}: "How many equal shapes can we make with all twelve?" Try three rows of four, then two rows of six, and count the same spoons down a column as well as across a row.',
+      'Next, try making five equal rows with the same twelve spoons: "Are any left over?" Then add one more spoon for thirteen and see if any shape besides one long row comes out even.',
+      'With a bigger shape, lay a pencil across to split the rows into two smaller groups, count each part, and add them back together. Share how you grouped them too.',
+    ],
+  },
 };
 
 const RIBBON_X = 8;
