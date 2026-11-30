@@ -10,8 +10,9 @@ export const NAMES = [
   'The short way — deliver with the fewest hops',
   'In pieces — send three numbered pieces and put each in its numbered space',
   'Lost piece — send the missing piece again',
+  'Did it get there? — a tick comes back for each piece; send the one without a tick',
 ];
-/** The highest level a plan can be built for (levels 7–10 are defined but not built). */
+/** The highest level a plan can be built for (levels 8–10 are defined but not built). */
 export const TOP = NAMES.length;
 export const PICTURES = ['flower', 'cake', 'kite', 'portrait', 'tune'] as const;
 export type PictureId = (typeof PICTURES)[number];
@@ -83,6 +84,13 @@ export const ORDERS = [
   [3, 1, 2],
   [3, 2, 1],
 ];
+/** Level 7's pictures: the ones that cut into four eligible quarters (cake, kite and portrait). */
+export const QUARTERED = PICTURES.filter((id) => eligible(picture(id), 4));
+/** How many pieces a level's picture travels in: three at 5–6, four at 7, none at 1–4. */
+export const pieceCount = (level: number): 0 | 3 | 4 => (level >= 7 ? 4 : level >= 5 ? 3 : 0);
+/** The piece fixed at round start to go missing: level 6's bumped one (second sent), level 7's unticked one (third). */
+const lostOf = (level: number, order: number[]): number | null =>
+  level === 6 ? order[1] : level === 7 ? order[2] : null;
 export interface Edge {
   a: string;
   b: string;
@@ -102,7 +110,10 @@ export interface Plan {
   pieces: Piece[];
   /** Level 5 on: the piece numbers in the order the pet sends them (none at 1–4). */
   order: number[];
-  /** Level 6: the piece a bird bumps into the pond, fixed at round start as the second one sent (null elsewhere). */
+  /**
+   * The piece that never reaches the receiver, fixed at round start: level 6's, bumped into the pond (the second sent);
+   * level 7's, gone behind the hill with no tick back (the third sent). Null at 1–5.
+   */
   lost: number | null;
 }
 const key = (a: string, b: string) => [a, b].sort().join(':');
@@ -113,7 +124,8 @@ export function fixture(
   id: PictureId = PICTURES[Math.max(0, Math.min(3, level - 1))],
 ): Plan {
   const l = Math.max(1, Math.min(TOP, Math.floor(level))),
-    wide = variant === 1,
+    // Level 7 uses the diamond only.
+    wide = variant === 1 && l !== 7,
     creation = picture(id, color);
   const paths =
     l === 1
@@ -147,16 +159,20 @@ export function fixture(
     pictureId: id,
     creation,
     reflect: false,
-    pieces: l >= 5 ? pieces(creation, 3) : [],
-    order: l >= 5 ? [2, 3, 1] : [],
-    lost: l === 6 ? 3 : null,
+    pieces: l >= 5 ? pieces(creation, pieceCount(l) as 3 | 4) : [],
+    order: l >= 7 ? [2, 4, 1, 3] : l >= 5 ? [2, 3, 1] : [],
+    lost: l === 6 ? 3 : l === 7 ? 1 : null,
   };
 }
 export function roundFor(level: number, rng: Rng, color: ColorName): Plan {
-  const p = fixture(level, rng.int(0, 1), color, rng.pick(PICTURES));
+  const seven = Math.floor(level) >= 7;
+  const p = seven
+    ? fixture(level, 0, color, rng.pick(QUARTERED))
+    : fixture(level, rng.int(0, 1), color, rng.pick(PICTURES));
   p.reflect = rng.chance(0.5);
-  if (p.level >= 5) p.order = [...rng.pick(ORDERS)];
-  if (p.level === 6) p.lost = p.order[1];
+  if (seven) p.order = rng.shuffle([1, 2, 3, 4]);
+  else if (p.level >= 5) p.order = [...rng.pick(ORDERS)];
+  p.lost = lostOf(p.level, p.order);
   const names = rng.shuffle(['Pip', 'Dot', 'Moss', 'Fern', 'Sunny']);
   p.nodes.filter((n) => n !== 'S').forEach((n, i) => (p.names[n] = names[i]));
   return p;
@@ -197,17 +213,21 @@ export function valid(p: Plan): boolean {
   )
     return false;
   if (p.edges.filter((e) => e.blocked).length !== (p.level === 3 ? 1 : 0)) return false;
+  const count = pieceCount(p.level),
+    all = Array.from({ length: count }, (_, i) => i + 1).join();
   if (
-    p.level >= 5 &&
-    (p.pieces.length !== 3 ||
-      !eligible(p.creation, 3) ||
-      p.order.length !== 3 ||
-      [...p.order].sort().join() !== '1,2,3' ||
-      (p.level === 5 && p.order.join() === '1,2,3'))
+    count &&
+    (p.pieces.length !== count ||
+      !eligible(p.creation, count) ||
+      p.order.length !== count ||
+      [...p.order].sort().join() !== all ||
+      (p.level === 5 && p.order.join() === all))
   )
     return false;
-  if (p.level < 5 && (p.pieces.length || p.order.length)) return false;
-  if (p.lost !== (p.level === 6 ? p.order[1] : null)) return false;
+  if (!count && (p.pieces.length || p.order.length)) return false;
+  if (p.lost !== lostOf(p.level, p.order)) return false;
+  // Level 7 is the diamond only: the pet, two carriers and the receiver.
+  if (p.level === 7 && p.nodes.length !== 4) return false;
   const d = distances(p);
   if (p.nodes.some((n) => d[n] === undefined)) return false;
   // Independently enumerate simple paths: only this finite pool is admitted.
@@ -231,10 +251,11 @@ export function valid(p: Plan): boolean {
         : lengths.length === 2 && lengths[0] === 2 && [3, 4].includes(lengths[1]);
 }
 /**
- * `auto` (level 6): the pieces travel by themselves and nothing she does counts; `choosing` (level 6): she taps the
- * pet's copy of the missing piece.
+ * `auto` (levels 6–7): the pieces travel by themselves and nothing she does counts; `waiting` (level 7): the quiet pause
+ * after the last tick, which also counts nothing; `choosing` (6–7): she taps the pet's copy of the missing piece.
  */
-export type Phase = 'ready' | 'flying' | 'feedback' | 'retry' | 'placing' | 'auto' | 'choosing' | 'done';
+export type Phase =
+  'ready' | 'flying' | 'feedback' | 'retry' | 'placing' | 'auto' | 'waiting' | 'choosing' | 'done';
 export class Relay {
   holder = 'S';
   route = ['S'];
@@ -248,8 +269,9 @@ export class Relay {
   lastArrival = 0;
   /** Level 5 on: how many pieces have been sent and put in their spaces. */
   sent = 0;
+  /** The pieces the receiver has: in their spaces (5–6), or ticked back from behind the hill (7). */
   readonly placed = new Set<number>();
-  /** Level 6: the copy she chose to send again, from choosing it until it is in its space. */
+  /** Levels 6–7: the copy she chose to send again, from choosing it until it is in its space (6) or ticked (7). */
   loaded: number | null = null;
   /** Level 6: set once the bumped piece has fallen into the pond. */
   splashed = false;
@@ -266,31 +288,36 @@ export class Relay {
     if (this.plan.lost !== null) return this.loaded;
     return this.plan.order[this.sent] ?? null;
   }
-  /** Level 6: the route the `k`th piece takes by itself, alternating the two arms. */
+  /** Levels 6–7: the route the `k`th piece takes by itself, alternating the two arms. */
   autoRoute(k: number): string[] {
     return this.plan.paths[k % this.plan.paths.length];
   }
-  /** Level 6: the piece travelling by itself now, or null once all three have gone. */
+  /** Levels 6–7: the piece travelling by itself now, or null once all have gone. */
   get autoPiece(): number | null {
     return this.phase === 'auto' ? (this.plan.order[this.sent] ?? null) : null;
   }
   /**
-   * Level 6: the piece travelling by itself reaches the receiver, who puts it in its space, or (the bumped one) falls in
-   * the pond. After the third, she chooses which copy to send again.
+   * Levels 6–7: the piece travelling by itself reaches the receiver, who puts it in its space (6) or sends a tick back
+   * (7); the fixed missing one falls in the pond (6) or goes behind the hill with no tick (7). After the last, level 6
+   * opens choosing; level 7 waits quietly until the scene calls `open()`.
    */
   autoArrive(): 'placed' | 'lost' | 'ignored' {
     const n = this.autoPiece;
     if (this.dead || n === null) return 'ignored';
     this.sent++;
     const lost = n === this.plan.lost;
-    if (lost) this.splashed = true;
+    if (lost) this.splashed = this.plan.level === 6;
     else this.placed.add(n);
-    if (this.sent >= this.plan.order.length) this.phase = 'choosing';
+    if (this.sent >= this.plan.order.length) this.phase = this.plan.level === 7 ? 'waiting' : 'choosing';
     return lost ? 'lost' : 'placed';
   }
+  /** Level 7: the quiet wait after the last tick ends and she may choose (the wait is a pause, not a timer). */
+  open() {
+    if (!this.dead && this.phase === 'waiting') this.phase = 'choosing';
+  }
   /**
-   * Level 6: taps the pet's copy of piece `n`. The missing one is loaded to send by hand; one the receiver already has is
-   * one miss and stays put.
+   * Levels 6–7: taps the pet's copy of piece `n`. The missing (6) or unticked (7) one is loaded to send by hand; one the
+   * receiver already has is one miss and stays put.
    */
   choose(n: number): 'load' | 'have' | 'ignored' {
     if (this.dead || this.phase !== 'choosing' || !this.plan.order.includes(n)) return 'ignored';
@@ -335,7 +362,7 @@ export class Relay {
     this.phase = 'feedback';
     return result;
   }
-  settle(): 'hop' | 'arrived' | 'piece' | 'long' | 'ignored' {
+  settle(): 'hop' | 'arrived' | 'piece' | 'ticked' | 'long' | 'ignored' {
     if (this.dead || this.phase !== 'flying' || !this.pending) return 'ignored';
     this.holder = this.pending;
     this.pending = null;
@@ -345,6 +372,13 @@ export class Relay {
       return 'hop';
     }
     this.lastArrival = this.hops;
+    if (this.piece !== null && this.plan.level === 7) {
+      // No drag at 7: the receiver assembles behind the hill and its tick finishes the picture.
+      this.placed.add(this.piece);
+      this.loaded = null;
+      this.phase = 'done';
+      return 'ticked';
+    }
     if (this.piece !== null) {
       this.phase = 'placing';
       return 'piece';
@@ -447,26 +481,29 @@ export function layout(
 }
 
 /**
- * Where levels 5–6 put things: the graph, the pet's cards or copies (in send order), the frame's spaces (1–3, top down),
- * and level 6's pond between the two arms.
+ * Where levels 5–7 put things: the graph, the pet's cards or copies (in send order), the frame's spaces (1–3, top down;
+ * none at 7), level 6's pond between the two arms, and level 7's hill over the frame (330 × 320, centred on the frame).
  */
 export interface PiecesBoxes {
   nodes: Record<string, Point>;
   cards: Point[];
   slots: Point[];
   pond: Point;
+  hill: Point;
   reset: Point;
   help: Point;
   request: Point;
 }
 /**
- * Levels 5–6's own layout (docs/definitions/relay-woods-5-7.md, Screen and controls). Upright: the graph under the request
+ * Levels 5–7's own layout (docs/definitions/relay-woods-5-7.md, Screen and controls). Upright: the graph under the request
  * sign, the waiting cards in a column left of the frame, the frame above Start over and Help. Sideways: the cards in a
- * column at the left edge, the graph in the middle and the frame at the right. Cards 110, spaces 300 × 100.
+ * column at the left edge, the graph in the middle and the frame at the right. Cards 110, spaces 300 × 100. Level 7's
+ * four copies sit in a 2 × 2 grid instead (sideways, with the pet moved right to make room), and a hill hides the frame.
  */
 export function piecesLayout(v: View, p: Plan): PiecesBoxes {
   const portrait = v.h > v.w,
-    cx = portrait ? v.w / 2 + 24 : (v.w + 96) / 2;
+    cx = portrait ? v.w / 2 + 24 : (v.w + 96) / 2,
+    four = p.pieces.length === 4;
   let cy: number, ry: number, sx: number, rxPos: number, cards: Point[], slots: Point[];
   if (portrait) {
     const s0 = v.h - 398,
@@ -476,14 +513,18 @@ export function piecesLayout(v: View, p: Plan): PiecesBoxes {
     ry = Math.max(70, Math.min(260, (bottom - top - 120) / 2));
     sx = cx - 280;
     rxPos = cx + 280;
-    cards = [-40, 80, 200].map((d) => ({ x: cx - 183, y: s0 + d }));
+    cards = four
+      ? [0, 1, 2, 3].map((i) => ({ x: cx - 245 + (i % 2) * 124, y: s0 + 20 + Math.floor(i / 2) * 124 }))
+      : [-40, 80, 200].map((d) => ({ x: cx - 183, y: s0 + d }));
     slots = [0, 100, 200].map((d) => ({ x: cx + 160, y: s0 + d }));
   } else {
     cy = Math.max(420, v.h / 2 + 36);
     ry = 140;
-    sx = 200;
+    sx = four ? 340 : 200;
     rxPos = Math.min(v.w - 420, 840);
-    cards = [-140, -20, 100].map((d) => ({ x: 75, y: cy + d }));
+    cards = four
+      ? [0, 1, 2, 3].map((i) => ({ x: 95 + (i % 2) * 120, y: cy - 120 + Math.floor(i / 2) * 120 }))
+      : [-140, -20, 100].map((d) => ({ x: 75, y: cy + d }));
     slots = [-100, 0, 100].map((d) => ({ x: v.w - 190, y: cy + d }));
   }
   const nodes: Record<string, Point> = { S: { x: sx, y: cy }, R: { x: rxPos, y: cy } };
@@ -493,11 +534,13 @@ export function piecesLayout(v: View, p: Plan): PiecesBoxes {
     }),
   );
   if (p.reflect) for (const pt of Object.values(nodes)) pt.y = 2 * cy - pt.y;
+  const hill = { x: slots[1].x, y: slots[1].y };
   return {
     nodes,
     cards,
-    slots,
+    slots: four ? [] : slots,
     pond: { x: (sx + rxPos) / 2, y: cy },
+    hill,
     reset: { x: cx - 100, y: v.h - 68 },
     help: { x: cx + 100, y: v.h - 68 },
     request: { x: cx, y: 127 },
@@ -508,5 +551,5 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 2 },
   preschool: { min: 1, max: 4 },
   prek: { min: 2, max: 6 },
-  school: { min: 4, max: 6 },
+  school: { min: 4, max: 7 },
 };

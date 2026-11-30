@@ -26,12 +26,18 @@ export const HOW_TO: GameHowTo = {
       to: 6,
       text: 'The pieces go by themselves. One falls in the pond: tap its copy, send it, and put it in the gap.',
     },
+    {
+      from: 7,
+      to: 7,
+      text: 'The pieces go by themselves behind a hill. Watch the ticks come back. Send the piece that has no tick.',
+    },
     'The blue arrow starts this picture again. The yellow light shows a next step; ask again to watch the finger carry it through.',
   ],
   finish: [
     { to: 3, text: 'Any clear walk that reaches the receiver finishes the round.' },
     { from: 4, to: 4, text: 'Reach the receiver using exactly the fewest hops.' },
-    { from: 5, text: 'Every space holds its own piece.' },
+    { from: 5, to: 6, text: 'Every space holds its own piece.' },
+    { from: 7, text: 'Every piece has a tick.' },
   ],
   note: 'A fictional chain of friends. Retracing and restarting are free. Help stays recorded through retries. A lost piece is never her mistake. You may optionally Keep the delivered mosaic in the shared picture slot.',
 };

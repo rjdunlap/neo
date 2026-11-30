@@ -94,3 +94,28 @@ describe.each(Object.entries({ ...views, ...sideways }))('Relay Woods levels 5�
           ).toEqual([]);
         });
 });
+
+/**
+ * Level 7 *Did it get there?*: the diamond, the pet's four copies in a 2 × 2 grid (110 each) and a hill (330 × 320, no
+ * input) where the frame stood. The hill stays on screen and clear of every target, the receiver's stump included.
+ */
+describe.each(Object.entries({ ...views, ...sideways }))('Relay Woods level 7 on %s', (_, v) => {
+  for (const reflect of [false, true])
+    it(`diamond${reflect ? ', reflected' : ''}: friends, four copies, hill and buttons fit apart`, () => {
+      const p = fixture(7);
+      p.reflect = reflect;
+      const b = piecesLayout(v, p);
+      expect(b.cards).toHaveLength(4);
+      expect(b.slots).toEqual([]);
+      const t: Target[] = [
+        ...Object.entries(b.nodes).map(([id, pt]) => square(`friend ${id}`, pt, 120)),
+        ...b.cards.map((pt, i) => square(`card ${i}`, pt, 110)),
+        { what: 'start over', x: b.reset.x, y: b.reset.y, w: 130, h: 100 },
+        { what: 'help', x: b.help.x, y: b.help.y, w: 130, h: 100 },
+      ];
+      expect(uprightProblems(v, t)).toEqual([]);
+      const hill: Target = { what: 'hill', x: b.hill.x, y: b.hill.y, w: 330, h: 320 };
+      const sign: Target = { what: 'request', x: b.request.x, y: b.request.y, w: 400, h: 66 };
+      expect(uprightProblems(v, [...t, hill, sign], 0).filter((s) => /hill|request/.test(s))).toEqual([]);
+    });
+});

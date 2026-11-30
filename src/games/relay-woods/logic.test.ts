@@ -10,6 +10,7 @@ import {
   neighbors,
   ORDERS,
   PICTURES,
+  QUARTERED,
   picture,
   pieces,
   Relay,
@@ -389,7 +390,7 @@ describe('level 5, in pieces', () => {
       toddler: { min: 1, max: 2 },
       preschool: { min: 1, max: 4 },
       prek: { min: 2, max: 6 },
-      school: { min: 4, max: 6 },
+      school: { min: 4, max: 7 },
     });
   });
 });
@@ -474,6 +475,118 @@ describe('Relay Woods level 6, Lost piece', () => {
       fly(r);
       expect(r.place(r.piece!, r.piece!)).toBe('whole');
       expect(r.complete()).toMatchObject({ misses: 0, hints: 1 });
+    }
+  });
+});
+
+describe('Relay Woods level 7, Did it get there?', () => {
+  const auto = (r: Relay) => {
+    const out: string[] = [];
+    while (r.autoPiece !== null) out.push(r.autoArrive());
+    return out;
+  };
+  it('sends four quarters of an eligible picture over the diamond, with the third sent fixed as the missing tick', () => {
+    expect(QUARTERED).toEqual(['cake', 'kite', 'portrait']);
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const p = roundFor(7, new Rng(seed), 'teal');
+      expect(p).toEqual(roundFor(7, new Rng(seed), 'teal'));
+      expect(valid(p)).toBe(true);
+      expect(QUARTERED).toContain(p.pictureId);
+      expect(eligible(p.creation, 4)).toBe(true);
+      expect(p.nodes).toHaveLength(4);
+      expect(p.pieces.map((q) => q.n)).toEqual([1, 2, 3, 4]);
+      expect([...p.order].sort().join()).toBe('1,2,3,4');
+      expect(p.lost).toBe(p.order[2]);
+      expect(p.lost).not.toBe(p.order[0]);
+      seen.add(p.order.join());
+      const r = new Relay(p);
+      expect([r.phase, r.piece]).toEqual(['auto', null]);
+      expect(auto(r)).toEqual(['placed', 'placed', 'lost', 'placed']);
+      expect([...r.placed].sort()).toEqual(p.order.filter((n) => n !== p.lost).sort());
+      expect([r.phase, r.misses, r.hints, r.splashed]).toEqual(['waiting', 0, 0, false]);
+    }
+    expect(seen.size).toBeGreaterThan(12);
+  });
+  it('admits only the diamond, four eligible pieces and the third-sent loss', () => {
+    expect(valid(fixture(7))).toBe(true);
+    expect(fixture(7, 1).nodes).toHaveLength(4);
+    const ring = fixture(7);
+    Object.assign(ring, {
+      ...fixture(6, 1),
+      level: 7,
+      pieces: ring.pieces,
+      order: ring.order,
+      lost: ring.lost,
+    });
+    expect(valid(ring)).toBe(false);
+    const three = fixture(7);
+    three.pieces = pieces(three.creation, 3);
+    three.order = [1, 3, 2];
+    three.lost = 2;
+    expect(valid(three)).toBe(false);
+    const flower = fixture(7, 0, 'teal', 'flower');
+    expect(valid(flower)).toBe(false);
+    const early = fixture(7);
+    early.lost = early.order[1];
+    expect(valid(early)).toBe(false);
+    const six = fixture(6);
+    six.lost = six.order[2];
+    expect(valid(six)).toBe(false);
+  });
+  it('counts nothing while pieces travel, ticks fly or the quiet wait runs', () => {
+    const r = new Relay(fixture(7));
+    expect(r.tap('A')).toBe('ignored');
+    expect(r.choose(1)).toBe('ignored');
+    expect(r.reset()).toBe(false);
+    r.open();
+    expect(r.phase).toBe('auto');
+    auto(r);
+    expect(r.phase).toBe('waiting');
+    expect(r.choose(r.plan.lost!)).toBe('ignored');
+    expect(r.tap('A')).toBe('ignored');
+    expect(r.reset()).toBe(false);
+    r.help();
+    expect([r.misses, r.errors]).toEqual([0, 0]);
+    r.open();
+    expect(r.phase).toBe('choosing');
+  });
+  it('counts one miss for a ticked copy, then resends the unticked one and its tick finishes the round', () => {
+    const r = new Relay(fixture(7)),
+      lost = r.plan.lost!,
+      ticked = r.plan.order.filter((n) => n !== lost);
+    auto(r);
+    r.open();
+    expect(r.choose(ticked[0])).toBe('have');
+    expect([r.misses, r.hints, r.phase]).toEqual([1, 0, 'choosing']);
+    expect(r.choose(lost)).toBe('load');
+    expect([r.phase, r.piece, r.holder]).toEqual(['ready', lost, 'S']);
+    expect(fly(r)).toBe('ticked');
+    expect(r.phase).toBe('done');
+    expect([...r.placed].sort()).toEqual([1, 2, 3, 4]);
+    expect(r.place(lost, lost)).toBe('ignored');
+    const made = r.complete()!;
+    expect([made.misses, made.hints]).toEqual([1, 0]);
+    expect(made.creation).toEqual(r.plan.creation);
+    expect(made.creation).not.toBe(r.plan.creation);
+    expect(r.complete()).toBeNull();
+  });
+  it('a helped round over many seeds keeps one hint, and the hint leads to the receiver', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const r = new Relay(roundFor(7, new Rng(seed), 'teal'));
+      auto(r);
+      r.open();
+      r.choose(r.plan.order.find((n) => n !== r.plan.lost)!);
+      r.choose(r.plan.order.find((n) => n !== r.plan.lost)!);
+      expect(r.hints).toBe(1);
+      r.choose(r.plan.lost!);
+      for (let i = 0; i < 2; i++) {
+        r.help();
+        if (r.holder !== 'R') expect(r.distance[r.next]).toBe(r.distance[r.holder] - 1);
+        hop(r, r.next);
+      }
+      expect(r.phase).toBe('done');
+      expect(r.complete()).toMatchObject({ misses: 2, hints: 1 });
     }
   });
 });

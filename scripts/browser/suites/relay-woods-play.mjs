@@ -94,8 +94,8 @@ export function createSuite({
       }
       await finished('relay-woods');
     };
-    if (process.env.RELAY_PART && !['all', 'routes', 'pieces'].includes(process.env.RELAY_PART))
-      throw Error('RELAY_PART must be all, routes or pieces');
+    if (process.env.RELAY_PART && !['all', 'routes', 'pieces', 'seven'].includes(process.env.RELAY_PART))
+      throw Error('RELAY_PART must be all, routes, pieces or seven');
     // Level 5, In pieces: route the first piece by hand, drop it in a wrong space (one miss, it stays waiting), then its
     // own; Start over returns a loaded piece to the pet; Help glows the space; the bot's drags finish the picture.
     const dropOn = async (slot) => {
@@ -169,7 +169,75 @@ export function createSuite({
       log(
         'Relay Woods 6: pieces travel by themselves, one splashes, a held copy is one miss, one hint, bot resends',
       );
+      await seven();
     };
+    // Level 7, Did it get there?: four quarters travel by themselves behind the hill (taps count nothing), ticks come back
+    // for all but the third sent, the quiet wait opens choosing, a ticked copy is one miss, Help glows the unticked copy,
+    // the bot resends it, its tick comes back and the hill slides aside.
+    const seven = async () => {
+      await seeded(7);
+      const early = await page.evaluate(() => {
+        const g = neo.scene.game;
+        kit.tapOn(g.friends.get('A'));
+        kit.tapOn(g.copies.get(g.relay.plan.order[0]));
+        return [g.relay.phase, g.relay.misses];
+      });
+      assert.deepEqual(early, ['auto', 0]);
+      await page.waitForFunction(() => neo.scene.game.relay.phase === 'waiting', null, { timeout: 30000 });
+      const waiting = await page.evaluate(() => {
+        const g = neo.scene.game;
+        kit.tapOn(g.copies.get(g.relay.plan.lost));
+        return [g.relay.phase, g.relay.misses, g.busy];
+      });
+      assert.deepEqual(waiting, ['waiting', 0, true], 'the quiet wait takes no input');
+      await page.waitForFunction(() => neo.scene.game.relay.phase === 'choosing', null, { timeout: 5000 });
+      await idle();
+      await page.waitForTimeout(200);
+      await geometry();
+      const plan = await page.evaluate(() => {
+        const g = neo.scene.game,
+          r = g.relay;
+        return {
+          order: r.plan.order,
+          lost: r.plan.lost,
+          picture: r.plan.pictureId,
+          placed: [...r.placed].sort(),
+          ticks: [...g.ticks].sort(),
+          nodes: r.plan.nodes.length,
+          misses: r.misses,
+          hill: !!g.hill,
+        };
+      });
+      assert.equal(plan.lost, plan.order[2], 'the third piece sent gets no tick');
+      assert.deepEqual(plan.placed, plan.order.filter((n) => n !== plan.lost).sort());
+      assert.deepEqual(plan.ticks, plan.placed, 'every received piece shows its tick');
+      assert.ok(['cake', 'kite', 'portrait'].includes(plan.picture));
+      assert.deepEqual([plan.nodes, plan.misses, plan.hill], [4, 0, true]);
+      await screenshot('relay-woods-7-no-tick');
+      // Held upright on a phone: the board redraws with every tick still on its copy, targets whole and clear.
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(500);
+      await geometry();
+      assert.deepEqual(
+        await page.evaluate(() => [neo.scene.game.relay.phase, [...neo.scene.game.ticks].sort()]),
+        ['choosing', plan.ticks],
+      );
+      await screenshot('relay-woods-7-portrait');
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await page.waitForTimeout(500);
+      await page.evaluate((n) => kit.tapOn(neo.scene.game.copies.get(n)), plan.order[0]);
+      await page.waitForTimeout(200);
+      await idle();
+      assert.deepEqual([(await state()).misses, (await state()).phase], [1, 'choosing']);
+      await tap('help');
+      await solve();
+      assert.deepEqual([(await state()).misses, (await state()).hints], [1, 1]);
+      assert.deepEqual(await page.evaluate(() => [...neo.scene.game.relay.placed].sort()), [1, 2, 3, 4]);
+      log(
+        'Relay Woods 7: ticks for all but the third sent, quiet wait, ticked copy is one miss, one hint, bot resends',
+      );
+    };
+    if (process.env.RELAY_PART === 'seven') return seven();
     if (process.env.RELAY_PART === 'pieces') return pieces();
     if (process.env.RELAY_PART !== 'routes') {
       // First/top, cancellation and incorrect releases are all public canvas input.
