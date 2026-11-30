@@ -105,6 +105,124 @@ export function shutterArt(r: number): Graphics {
   return new Graphics().circle(0, 0, r).fill({ color: 0x0b1230, alpha: 0.92 });
 }
 
+// Levels 5–6 ----------------------------------------------------------------------------------------------
+
+const EARTH = swatch.blue.fill;
+const LAND = swatch.green.fill;
+const SUN = swatch.yellow.fill;
+
+/** The soft question shape in an empty strip frame: a round dashed outline with a dot. */
+export function questionArt(r: number): Graphics {
+  const g = new Graphics();
+  dashedCircle(g, r, 12, { width: 5, color: STAR, alpha: 0.8 });
+  g.moveTo(-r * 0.3, -r * 0.3)
+    .arc(0, -r * 0.3, r * 0.3, Math.PI, Math.PI * 2.4)
+    .stroke({ width: 6, color: STAR, cap: 'round' });
+  g.circle(0, r * 0.45, 5).fill(STAR);
+  return g;
+}
+
+/** Watch again and Go round: a curved arrow over a row (Watch again) or around a dot (Go round). */
+export function replayArt(round: boolean): Graphics {
+  const g = new Graphics();
+  if (round) {
+    g.arc(0, 0, 36, Math.PI * 0.2, Math.PI * 1.85).stroke({
+      width: 10,
+      color: swatch.purple.line,
+      cap: 'round',
+    });
+    const a = Math.PI * 1.85;
+    const tip = { x: 36 * Math.cos(a), y: 36 * Math.sin(a) };
+    g.poly([tip.x - 14, tip.y - 12, tip.x + 16, tip.y - 2, tip.x - 2, tip.y + 18], true).fill(
+      swatch.purple.line,
+    );
+    g.circle(0, 0, 9).fill(swatch.blue.line);
+  } else {
+    g.arc(0, 8, 38, Math.PI * 1.05, Math.PI * 1.95).stroke({
+      width: 10,
+      color: swatch.purple.line,
+      cap: 'round',
+    });
+    g.poly([30, -18, 48, 14, 14, 10], true).fill(swatch.purple.line);
+    for (let i = -2; i <= 2; i++) g.roundRect(i * 17 - 7, 26, 14, 14, 3).fill(swatch.purple.line);
+  }
+  return g;
+}
+
+/** Check: a big tick. */
+export function checkArt(): Graphics {
+  return new Graphics()
+    .moveTo(-34, 2)
+    .lineTo(-8, 28)
+    .lineTo(36, -26)
+    .stroke({ width: 16, color: swatch.green.line, cap: 'round', join: 'round' });
+}
+
+function dashedCircle(
+  g: Graphics,
+  r: number,
+  n: number,
+  style: { width: number; color: number; alpha?: number },
+) {
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * Math.PI * 2;
+    const a1 = a0 + (Math.PI * 2) / n / 2;
+    g.moveTo(r * Math.cos(a0), r * Math.sin(a0))
+      .arc(0, 0, r, a0, a1)
+      .stroke({ ...style, cap: 'round' });
+  }
+}
+
+/** The orbit picture's sky, the dashed path and the Earth, centered on the Earth. */
+export function orbitArt(R: number, earthR: number): Graphics {
+  const g = new Graphics();
+  g.roundRect(-R - 80, -R - 80, 2 * R + 160, 2 * R + 160, 40)
+    .fill(SKY)
+    .stroke({ width: 5, color: SKY_EDGE });
+  dashedCircle(g, R, 32, { width: 4, color: STAR, alpha: 0.55 });
+  // The Earth, lit on the Sun's side.
+  g.circle(0, 0, earthR).fill(MOON_DARK);
+  g.circle(0, 0, earthR - 2).fill(EARTH);
+  g.ellipse(-earthR * 0.2, -earthR * 0.25, earthR * 0.35, earthR * 0.25).fill(LAND);
+  g.ellipse(earthR * 0.3, earthR * 0.3, earthR * 0.28, earthR * 0.2).fill(LAND);
+  g.moveTo(0, -earthR)
+    .arc(0, 0, earthR, -Math.PI / 2, Math.PI / 2, true)
+    .fill({ color: 0x0b1230, alpha: 0.45 });
+  return g;
+}
+
+/** The sunlight band at the picture's right edge: a soft glow with three big arrows pointing at the Earth. */
+export function sunArt(w: number, h: number): Graphics {
+  const g = new Graphics();
+  g.roundRect(-w / 2, -h / 2, w, h, 30).fill({ color: SUN, alpha: 0.35 });
+  for (const y of [-h / 3, 0, h / 3]) {
+    g.moveTo(w / 2 - 18, y)
+      .lineTo(-w / 2 + 30, y)
+      .stroke({ width: 10, color: swatch.orange.line, cap: 'round' });
+    g.poly([-w / 2 + 10, y, -w / 2 + 36, y - 18, -w / 2 + 36, y + 18], true).fill(swatch.orange.line);
+  }
+  return g;
+}
+
+/** The Moon in the orbit picture: its Sun-facing (right) half always lit, at every stop. */
+export function modelMoonArt(r: number): Graphics {
+  const g = new Graphics();
+  g.circle(0, 0, r).fill(MOON_DARK).stroke({ width: 3, color: 0x6a78a8 });
+  g.moveTo(0, -r)
+    .arc(0, 0, r, -Math.PI / 2, Math.PI / 2)
+    .fill(MOON_LIT);
+  return g;
+}
+
+/** An open stop on the path: a pale ring. */
+export function openStopArt(r: number): Graphics {
+  return new Graphics()
+    .circle(0, 0, r)
+    .stroke({ width: 6, color: STAR, alpha: 0.75 })
+    .circle(0, 0, r)
+    .fill({ color: STAR, alpha: 0.08 });
+}
+
 /** The hub icon: a round window with a half-lit Moon. */
 export function iconArt(k = 2, size = 100): Container {
   const c = new Container();

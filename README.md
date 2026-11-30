@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 206 games; the 176 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 172 games, and "grown-up" (13 and up) is played by 63 games: the 30 grown-up puzzles and 33 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 206 games; the 176 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 173 games, and "grown-up" (13 and up) is played by 63 games: the 30 grown-up puzzles and 33 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -237,7 +237,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Bond Beads](docs/games/bond-beads.md) | school–grown-up | Tinker Lab | 8 | drag one bead onto another to link hands, tap a link to break it, and hold every hand (any shape) with Undo and Start again |
 | [Welcome Ways](docs/games/welcome-ways.md) | toddler–school | Tinker Lab | 7 | drag a wooden part, or tap part then socket, and Try the same entrance with every visitor |
 | [Example Express](docs/games/example-express.md) | school–grown-up | Tinker Lab | 5 | label parcel examples, test the fitted sorter and repair a surprising route |
-| [Moon Window](docs/games/moon-window.md) | lap–pre-K | Tinker Lab | 4 | lap opens on a big window and a touch anywhere turns it to the Moon some days later (level 4); then look out of a round window at the Moon and press Later to see it some days on |
+| [Moon Window](docs/games/moon-window.md) | lap–school | Tinker Lab | 6 | lap opens on a big window and a touch anywhere turns it to the Moon some days later (level 4); then look out of a round window at the Moon and press Later to see it some days on |
 | [Sorting Machine](docs/games/sorting-machine.md) | school–grown-up | Tinker Lab | 5 | send pictured critters through a toy machine and watch its door, then pick the sensor a sign asks for and Check it on all four critters; at the grown-up band, build or repair a four-part festival lantern machine |
 | [Water Road](docs/games/water-road.md) | toddler–school | Tinker Lab | 5 | tap and stones lift onto a wooden frame until the keystone chimes, then pull the frame and the pet walks through, the way builders once made arches; later, set piers so water runs downhill and raise arches over a valley |
 | [Drop's Journey](docs/games/drops-journey.md) | preschool–school | Tinker Lab | 3 | tap a picture card to send a water drop between the sea, a cloud, a river, snow on the mountain top and the ground |

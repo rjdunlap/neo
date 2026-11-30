@@ -80,7 +80,7 @@ export function polygonArea(pts: Point[]): number {
 
 // Levels ---------------------------------------------------------------------------------------------
 
-export type Mode = 'look' | 'same' | 'compare';
+export type Mode = 'look' | 'same' | 'compare' | 'record' | 'orbit';
 export interface Plan {
   level: number;
   mode: Mode;
@@ -112,6 +112,19 @@ export const PLANS: readonly Plan[] = [
     name: 'Big window',
     description: 'Big window: a touch anywhere turns the window to the Moon some days later, three times',
   },
+  {
+    level: 5,
+    mode: 'record',
+    name: 'Our record',
+    description: 'Our record: put the missing Moon back in a strip of five, two strips',
+  },
+  {
+    level: 6,
+    mode: 'orbit',
+    name: 'Make this view',
+    description:
+      'Make this view: move the Moon round the Earth until the window shows the asked-for Moon, three boards',
+  },
 ];
 
 /** Level 4, lap's opening before level 1 (after the ladder, so no saved level moves); toddler still starts at 1. */
@@ -123,8 +136,13 @@ export const LEVELS: BandLevels = {
   lap: { min: 1, max: BIG_LEVEL, order: [BIG_LEVEL, 1] },
   toddler: { min: 1, max: 2 },
   preschool: { min: 2, max: 3 },
-  prek: { min: 3, max: 3 },
+  prek: { min: 3, max: 5, order: [3, 5] },
+  school: { min: 5, max: 6, order: [5, 6] },
 };
+/** Levels 5–6, Linked views (docs/definitions/moon-window-linked-views.md). */
+export const RECORD_LEVEL = 5;
+export const ORBIT_LEVEL = 6;
+export const isLinked = (level: number) => level === RECORD_LEVEL || level === ORBIT_LEVEL;
 export const moonPlan = (level: number): Plan => PLANS[Math.min(Math.max(level, 1), PLANS.length) - 1];
 
 /** Levels 1 and 4: a start stop and three Later presses (or touches), four views in model order. */
@@ -277,6 +295,194 @@ export class CardRound {
   }
 }
 
+// Levels 5–6, Linked views ------------------------------------------------------------------------------
+
+/** The stop that lights the same amount on the other side: 1 and 7, 2 and 6, 3 and 5 (0 and 4 are their own). */
+export const mirrorOf = (k: number) => (STOPS - k) % STOPS;
+
+/**
+ * Where stop `k` sits in the orbit picture, seen from above the Earth's north pole with the Sun's light from the right
+ * (+x): `theta` counterclockwise from +x, in screen units (y down). Stop 0 is on the Sun's side, 2 above the Earth, 4 on
+ * the far side, 6 below; going later is counterclockwise, as the real Moon goes seen from the north.
+ */
+export function orbitPoint(k: number, R: number): Point {
+  return { x: R * Math.cos(theta(k)), y: -R * Math.sin(theta(k)) };
+}
+
+/** Two stops that differ enough and are not mirror twins, so the lit amount alone tells them apart. */
+const apart = (a: number, b: number) => a !== b && b !== mirrorOf(a) && differsEnough(a, b);
+const ALL_STOPS = Array.from({ length: STOPS }, (_, k) => k);
+
+/** Level 5: a strip of five views in model order, one frame empty, and three cards for it. */
+export interface Strip {
+  /** The five stops, left to right, `s, s+1, … s+4` (mod 8). */
+  stops: number[];
+  /** Which frame is empty: 1, 2 or 3 (never the first or last). */
+  gap: number;
+  /** Three cards; exactly one is the gap's stop. */
+  cards: [number, number, number];
+  answer: 0 | 1 | 2;
+}
+export const STRIP_LEN = 5;
+export const STRIPS = 2;
+export const stripOf = (s: number) => Array.from({ length: STRIP_LEN }, (_, i) => (s + i) % STOPS);
+export const gapStop = (st: Strip) => st.stops[st.gap];
+
+/** Two wrong cards for a gap at `g`: different lit amounts from it and from each other, never its mirror twin. */
+function distractors(rng: Rng, g: number): [number, number] {
+  const first = rng.pick(ALL_STOPS.filter((k) => apart(g, k)));
+  const second = rng.pick(ALL_STOPS.filter((k) => apart(g, k) && Math.abs(lit(k) - lit(first)) > 1e-9));
+  return [first, second];
+}
+
+/** The authored first round: slice, half, ?, full, most (the gap is most), then half, slice, ?, slice, half (sky only). */
+export const AUTHORED_STRIPS: Strip[] = [
+  { stops: stripOf(1), gap: 2, cards: [3, 1, 0], answer: 0 },
+  { stops: stripOf(6), gap: 2, cards: [4, 0, 5], answer: 1 },
+];
+export function recordStrips(rng: Rng, authored: boolean): Strip[] {
+  if (authored) return AUTHORED_STRIPS.map((s) => ({ ...s, stops: [...s.stops], cards: [...s.cards] }));
+  const strips: Strip[] = [];
+  let lastSlot = -1;
+  for (let i = 0; i < STRIPS; i++) {
+    const stops = stripOf(rng.int(0, STOPS - 1));
+    const gap = rng.int(1, STRIP_LEN - 2);
+    const g = stops[gap];
+    const [a, b] = distractors(rng, g);
+    const answer = rng.pick([0, 1, 2].filter((x) => x !== lastSlot)) as 0 | 1 | 2;
+    lastSlot = answer;
+    const rest = [a, b];
+    const cards = [0, 1, 2].map((x) => (x === answer ? g : rest.shift()!)) as [number, number, number];
+    strips.push({ stops, gap, cards, answer });
+  }
+  return strips;
+}
+
+/** Level 6: three open stops on the path, the look to make, and where the Moon starts. */
+export interface OrbitBoard {
+  open: [number, number, number];
+  target: number;
+  start: number;
+  /** Board 3: the window stays shut while she moves; Check opens it. */
+  predict: boolean;
+}
+export const ORBIT_BOARDS = 3;
+export const AUTHORED_ORBIT: OrbitBoard[] = [
+  { open: [0, 2, 4], target: 4, start: 0, predict: false },
+  { open: [1, 2, 4], target: 2, start: 4, predict: false },
+  { open: [0, 3, 6], target: 3, start: 6, predict: true },
+];
+export function orbitBoards(rng: Rng, authored: boolean): OrbitBoard[] {
+  if (authored) return AUTHORED_ORBIT.map((b) => ({ ...b, open: [...b.open] }));
+  const targets = rng.shuffle([1, 2, 3, 4, 5, 6, 7]).slice(0, ORBIT_BOARDS);
+  return targets.map((t, i) => {
+    const [a, b] = rng.shuffle(ALL_STOPS.filter((k) => apart(t, k))).slice(0, 2);
+    const open = [t, a, b].sort((x, y) => x - y) as [number, number, number];
+    return { open, target: t, start: rng.pick([a, b]), predict: i === ORBIT_BOARDS - 1 };
+  });
+}
+
+export type CheckResult = 'right' | 'wrong' | 'ignore';
+
+/**
+ * The accounting both linked levels share: one miss per wrong choice per board (the same wrong choice again is
+ * ignored); after two misses only the answer is left, so it glows and that counts no hint; Show a hint before that glows
+ * the answer and counts one hint per board.
+ */
+class ChoiceRound<B> {
+  index = 0;
+  misses = 0;
+  hints = 0;
+  readonly tried = new Set<number>();
+  hinted = false;
+
+  constructor(
+    readonly boards: B[],
+    private readonly answerOf: (b: B) => number,
+  ) {}
+
+  get board(): B {
+    return this.boards[this.index];
+  }
+  get finished() {
+    return this.index >= this.boards.length;
+  }
+  get glowing() {
+    return !this.finished && (this.hinted || this.tried.size >= 2);
+  }
+  /** The answer: the card slot (level 5) or the stop (level 6). */
+  hintFor(): number {
+    return this.answerOf(this.board);
+  }
+  protected choose(pick: number): CheckResult {
+    if (this.finished) return 'ignore';
+    if (pick === this.hintFor()) {
+      this.index++;
+      this.tried.clear();
+      this.hinted = false;
+      return 'right';
+    }
+    if (this.tried.has(pick)) return 'ignore';
+    this.tried.add(pick);
+    this.misses++;
+    return 'wrong';
+  }
+  ask() {
+    if (this.finished || this.glowing) return;
+    this.hinted = true;
+    this.hints++;
+  }
+  restart() {
+    this.index = 0;
+    this.tried.clear();
+    this.hinted = false;
+  }
+}
+
+/** Level 5's round: a card slot placed into the gap. */
+export class RecordRound extends ChoiceRound<Strip> {
+  constructor(strips: Strip[]) {
+    super(strips, (s) => s.answer);
+  }
+  place(slot: number): CheckResult {
+    return this.choose(slot);
+  }
+}
+
+/** Level 6's round: the Moon moves freely among the open stops; only Check can miss. */
+export class OrbitRound extends ChoiceRound<OrbitBoard> {
+  at: number;
+  constructor(boards: OrbitBoard[]) {
+    super(boards, (b) => b.target);
+    this.at = boards[0].start;
+  }
+  /** Move the Moon to an open stop; never counted. */
+  move(k: number): boolean {
+    if (this.finished || !this.board.open.includes(k) || k === this.at) return false;
+    this.at = k;
+    return true;
+  }
+  check(): CheckResult {
+    const out = this.choose(this.at);
+    if (out === 'right' && !this.finished) this.at = this.board.start;
+    return out;
+  }
+  restart() {
+    super.restart();
+    this.at = this.board.start;
+  }
+}
+
+/** The stops the Moon passes going forward (counterclockwise) from `from` to `to`, `to` included. */
+export function pathTo(from: number, to: number): number[] {
+  const out: number[] = [];
+  for (let k = later(from); out.length < STOPS; k = later(k)) {
+    out.push(k);
+    if (k === to) break;
+  }
+  return out;
+}
+
 // Layout ---------------------------------------------------------------------------------------------
 
 export interface Box {
@@ -298,6 +504,31 @@ export interface WindowLayout {
   request: Box;
   /** Level 1's replay ribbon: one slot per view, in order. */
   ribbon: Box[];
+  /** Level 5: the strip, Watch again and the three cards (the window is `window`). */
+  record?: RecordLayout;
+  /** Level 6: the orbit picture, the request card and Check (the window is `window`). */
+  orbit?: OrbitLayout;
+}
+export interface RecordLayout {
+  frames: Box[];
+  replay: Box;
+  cards: Box[];
+  cardMoonR: number;
+  frameMoonR: number;
+}
+export interface OrbitLayout {
+  /** The Earth's center and the path's radius. */
+  earth: Point;
+  R: number;
+  /** All eight stops' hit boxes, by stop. */
+  stops: Box[];
+  /** The Earth's own hit box and the sunlight band at the right of the picture. */
+  earthBox: Box;
+  sun: Box;
+  request: Box;
+  check: Box;
+  /** Go round, beside Check. */
+  replay: Box;
 }
 
 /** The guide's bottom-left corner and the corner buttons, kept clear. */
@@ -316,6 +547,7 @@ const UPRIGHT_RIBBON_GAP = 10;
 
 /** Where everything goes for a view; null if it cannot fit without shrinking (the test fails rather than the layout). */
 export function windowLayout(view: View, level: number): WindowLayout | null {
+  if (isLinked(level)) return checked(view, level, linkedLayout(view, level));
   const portrait = view.h > view.w;
   const cardMoonR = moonPlan(level).mode === 'compare' ? MOON_R : 70;
   // Upright, a little higher, so a slot's thumbnail card (drawn a few units past its slot) stays on screen.
@@ -381,6 +613,11 @@ export function windowLayout(view: View, level: number): WindowLayout | null {
       ribbon,
     };
   }
+  return checked(view, level, L);
+}
+
+/** The layout if every shown box is inside the view, clear of the corners and apart from the others; null otherwise. */
+function checked(view: View, level: number, L: WindowLayout): WindowLayout | null {
   const boxes = shownBoxes(L, level);
   const clear = [
     petCorner(view),
@@ -396,9 +633,106 @@ export function windowLayout(view: View, level: number): WindowLayout | null {
   return L;
 }
 
+const FRAME = 120;
+const FRAME_GAP = 12;
+const LINKED_CARD = 170;
+const REPLAY = 120;
+const LINKED_WINDOW = 260;
+const ORBIT_R = 170;
+const STOP_HIT = 120;
+const EARTH_HIT = 110;
+const SUN_W = 110;
+const ORBIT_WINDOW = 240;
+const REQUEST = 200;
+const CHECK = 140;
+
+/** Levels 5–6: the shapes of the linked views, upright first and sideways; `windowLayout` checks them. */
+function linkedLayout(view: View, level: number): WindowLayout {
+  const portrait = view.h > view.w;
+  const down = portrait ? Math.max(0, (view.h - 1024) * 0.4) : 0;
+  const ox = Math.max(0, (view.w - (portrait ? 768 : 1024)) / 2);
+  const off = { x: -1000, y: -1000, w: 0, h: 0 };
+  const sq = (cx: number, cy: number, d: number): Box => ({ x: cx - d / 2, y: cy - d / 2, w: d, h: d });
+  const base = {
+    later: off,
+    cards: [off, off] as [Box, Box],
+    cardMoonR: 70,
+    request: off,
+    ribbon: [] as Box[],
+  };
+  if (level === RECORD_LEVEL) {
+    const stripW = STRIP_LEN * FRAME + (STRIP_LEN - 1) * FRAME_GAP;
+    // Upright the strip starts right of Home and help; sideways it is centered between the corner buttons.
+    const sx = portrait ? ox + 118 : ox + (1024 - stripW) / 2;
+    const sy = portrait ? 130 + down : 20;
+    const frames = Array.from({ length: STRIP_LEN }, (_, i) => ({
+      x: sx + i * (FRAME + FRAME_GAP),
+      y: sy,
+      w: FRAME,
+      h: FRAME,
+    }));
+    const record = { frames, cardMoonR: 60, frameMoonR: 40 } as RecordLayout;
+    let window: Box;
+    if (portrait) {
+      const wy = sy + FRAME + 30;
+      window = { x: ox + 200, y: wy, w: LINKED_WINDOW, h: LINKED_WINDOW };
+      record.replay = sq(ox + 200 + LINKED_WINDOW + 40 + REPLAY / 2, wy + LINKED_WINDOW / 2, REPLAY);
+      const cy = wy + LINKED_WINDOW + 30 + LINKED_CARD / 2;
+      record.cards = [0, 1, 2].map((i) => sq(ox + 384 + (i - 1) * (LINKED_CARD + 20), cy, LINKED_CARD));
+    } else {
+      window = { x: ox + 60, y: 170, w: 280, h: 280 };
+      record.cards = [0, 1, 2].map((i) => sq(ox + 685 + (i - 1) * (LINKED_CARD + 15), 290, LINKED_CARD));
+      record.replay = sq(ox + 685, 290 + LINKED_CARD / 2 + 30 + REPLAY / 2, REPLAY);
+    }
+    return { ...base, window, moonR: window.w * 0.27, record };
+  }
+  // Level 6.
+  let earth: Point;
+  let window: Box;
+  let request: Box;
+  let check: Box;
+  let replay: Box;
+  if (portrait) {
+    earth = { x: ox + 360, y: 300 + down };
+    window = { x: ox + 240, y: earth.y + ORBIT_R + STOP_HIT / 2 + 30, w: ORBIT_WINDOW, h: ORBIT_WINDOW };
+    request = sq(ox + 240 + ORBIT_WINDOW + 30 + REQUEST / 2, window.y + ORBIT_WINDOW / 2, REQUEST);
+    const by = window.y + ORBIT_WINDOW + 20 + CHECK / 2;
+    check = sq(ox + 360, by, CHECK);
+    replay = sq(ox + 360 + CHECK / 2 + 30 + REPLAY / 2, by, REPLAY);
+  } else {
+    earth = { x: ox + 360, y: 350 };
+    window = { x: ox + 760, y: 130, w: ORBIT_WINDOW, h: ORBIT_WINDOW };
+    request = sq(ox + 880, 130 + ORBIT_WINDOW + 20 + REQUEST / 2, REQUEST);
+    const by = request.y + REQUEST + 15 + CHECK / 2;
+    check = sq(ox + 880 - 80, by, CHECK);
+    replay = sq(ox + 880 - 80 + CHECK / 2 + 20 + REPLAY / 2, by, REPLAY);
+  }
+  const stops = ALL_STOPS.map((k) => {
+    const p = orbitPoint(k, ORBIT_R);
+    return sq(earth.x + p.x, earth.y + p.y, STOP_HIT);
+  });
+  const sun = { x: earth.x + ORBIT_R + STOP_HIT / 2 + 20, y: earth.y - ORBIT_R, w: SUN_W, h: ORBIT_R * 2 };
+  const orbit: OrbitLayout = {
+    earth,
+    R: ORBIT_R,
+    stops,
+    earthBox: sq(earth.x, earth.y, EARTH_HIT),
+    sun,
+    request,
+    check,
+    replay,
+  };
+  return { ...base, window, moonR: window.w * 0.3, orbit };
+}
+
 /** The controls a level shows: the window and Later button with the ribbon (1), the cards (2), the cards and the request (3). */
 export function shownBoxes(L: WindowLayout, level: number): Box[] {
   const mode = moonPlan(level).mode;
+  if (L.record) return [L.window, ...L.record.frames, L.record.replay, ...L.record.cards];
+  if (L.orbit) {
+    const o = L.orbit;
+    return [L.window, ...o.stops, o.earthBox, o.sun, o.request, o.check, o.replay];
+  }
   if (isBig(level)) return [L.window, ...L.ribbon];
   if (mode === 'look') return [L.window, L.later, ...L.ribbon];
   if (mode === 'same') return [L.window, ...L.cards];

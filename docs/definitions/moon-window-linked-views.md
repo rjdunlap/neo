@@ -1,6 +1,6 @@
 # Moon Window, levels 5–6: Linked views (definition)
 
-Defined 2026-11-29 as slice 3 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order), from its [first game's ladder](../deep-dives/subjects/space.md#a-first-games-ladder-moon-window) (the study's levels 4 *Our record* and 5 *Make this view*) and the [levels 1–3 definition](moon-window.md#what-comes-next). Nothing is built. Docs only.
+Defined 2026-11-29 as slice 3 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order), from its [first game's ladder](../deep-dives/subjects/space.md#a-first-games-ladder-moon-window) (the study's levels 4 *Our record* and 5 *Make this view*) and the [levels 1–3 definition](moon-window.md#what-comes-next). **Built 2026-11-29 ([PR #2517](https://github.com/rjdunlap/neo/pull/2517));** what was built and the two choices made while building are on the [game page](../games/moon-window.md#design-notes).
 
 **IDs.** The study numbered these 4 and 5, but level 4 is now lap's *Big window* (2026-11-13, PR #1621). They take the next free IDs, **5** and **6**; no saved level or pin moves.
 
