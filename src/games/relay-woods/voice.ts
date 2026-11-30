@@ -20,7 +20,7 @@ export const VOICE = {
   'relay-woods.resend': ['{friend} has a gap. Send the missing piece again.'],
   'relay-woods.have': ['{friend} has that one already.'],
   'relay-woods.seven': ['{friend} is behind the hill. A tick comes back for each piece that gets there.'],
-  'relay-woods.no-tick': ["One tick didn't come back. Which piece should we send again?"],
+  'relay-woods.no-tick': ["One tick didn't come back from {friend}. Which piece should we send again?"],
   'relay-woods.whole': ['{friend} has all the pieces!'],
   'relay-woods.reset-hint': ["Let's start again for fewer hops. Tap the blue arrow."],
 } satisfies Record<string, string[]>;
