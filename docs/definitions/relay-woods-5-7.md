@@ -1,6 +1,8 @@
 # Relay Woods levels 5–7: pieces and reassembly (NC3 definition)
 
-Defined 2026-11-29, docs only, as the NC3 slice of the [networks and citizenship study](../deep-dives/subjects/networks-citizenship.md#build-slices-in-order), on top of the built [levels 1–4](relay-woods.md). Nothing is built yet. Levels 5–7 reuse the graph, the hop tap, BFS help, the five mosaics and the shell finish in `src/games/relay-woods/`. One build batch, `relay-woods 2`.
+**Built:** level 5 (2026-11-30, branch `claude/nightly-relay-woods-5`); levels 6–7 are still to build, so to build level 6 read “What she does” (rows 6 and 7) and reuse the level 5 piece model (`pieces`, `Relay.place`, `piecesLayout`).
+
+Defined 2026-11-29, docs only, as the NC3 slice of the [networks and citizenship study](../deep-dives/subjects/networks-citizenship.md#build-slices-in-order), on top of the built [levels 1–4](relay-woods.md). Levels 5–7 reuse the graph, the hop tap, BFS help, the five mosaics and the shell finish in `src/games/relay-woods/`. One build batch, `relay-woods 2`.
 
 ## Why these rungs
 

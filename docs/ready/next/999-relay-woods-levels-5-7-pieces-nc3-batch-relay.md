@@ -1,3 +1,0 @@
-**`relay-woods`, levels 5–7 *Pieces* (NC3, batch `relay-woods 2`)** (new interaction tier: typecheck, rule tests, extended `upright.test.ts`, one filtered `relaywoods` play at 5 and at 7, `fingerdemo` at 5 and 7, one portrait screenshot, build): a picture travels in numbered pieces dragged into numbered spaces (5), a lost piece is sent again from the pet's copies (6), and the piece with no returning tick is resent (7). Build from the [definition](../../definitions/relay-woods-5-7.md).
-
-_Claimed 2026-11-30 by branch `claude/nightly-relay-woods-5` (levels run): level 5 *In pieces* and the piece model first; 6–7 follow as their own line. Files: `src/games/relay-woods/*`, its docs page, a verification entry._

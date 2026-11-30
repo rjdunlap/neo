@@ -10,8 +10,8 @@
 | --- | --- |
 | toddler | 1–2 |
 | preschool | 1–4 |
-| pre-K | 2–4 |
-| school | 4 |
+| pre-K | 2–5 |
+| school | 4–5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -19,12 +19,13 @@
 | 2 | Two ways — follow either connected route |
 | 3 | Fallen log — find a clear path around a log |
 | 4 | The short way — deliver with the fewest hops |
+| 5 | In pieces — send three numbered pieces and put each in its numbered space |
 
 <!-- end generated -->
 
 **Starts as:** pass a picture along three connected friends
 
-**Grows into:** either route, a visible log with retracing, then fewest hops; optional picture Keep
+**Grows into:** either route, a visible log with retracing, then fewest hops; then a picture sent as three numbered pieces dragged into numbered spaces; optional picture Keep
 
 **Upright on a phone (2026-11-19).** `layout()` in `logic.ts` was already pure; held upright (under 900 wide) the receiver's stump now sits at the view's centre plus 24 (it was 4 units off the right edge), and on views under 1,100 tall the two sides of a reflected graph squeeze (`cy = (h + 130) / 2`, `ry = (h - 510) / 2`) so no friend sits under Home, the request or the ribbon; taller views centre at `max(620, min(0.55h, 800))`. `upright.test.ts` covers levels 1–4, both graph shapes, both reflections and five-plus views. Sideways keeps its layout.
 
@@ -35,3 +36,5 @@ Tap a connected friend to pass an actual6×6 mosaic toward the waving receiver. 
 Every clear adjacent hop is allowed, including revisits. Level1 unjoined exploration is free; at2–4 deliberate unjoined taps count one miss. Crossing the visible log counts one miss, visiting that arm does not. At4 a longer arrival celebrates, compares actual/fewest hop ribbons, counts one miss, then retries the same graph and picture. Start over clears the walk for free and preserves errors/help. Help is capped at one per round, including automatic glow after two errors; BFS from the holder suggests a clear next friend or Start over when a shortest finish is no longer possible. Repeated Help can finish through ghost-finger inputs. Cancellation, outside releases, holder/busy/stale taps do not count. Down feedback is immediate, inside release commits one hop; reduced motion transfers immediately.
 
 Flower, cake, kite, a captured-color toy-face portrait and a musical-note picture are five fixed bounded mosaics. One accepted delivery finishes through the shell once for one sticker and optional Keep in the existing shared picture slot; arrival alone changes no picture ownership. No tune recording, real contact, network access, mailbox, inventory, privacy/lock lesson or later levels. Voice, a level-scoped card and four public-input demos are included. Level4’s instructional demo shows one longer arrival/retry before its shortest route. Device speech/reach and child recognition/enjoyment remain open.
+
+**Level 5 *In pieces* (2026-11-30).** The round's 6×6 mosaic is cut into three row-strip pieces numbered 1–3 (`pieces`), which leave the pet in a seeded shuffled order that is never 1-2-3. She routes each piece by the level-2 hop rule (revisits allowed, no fewest-hops rule, no log), then drags it from the receiver's stump into the space with its number in a three-space frame (`Relay.place`, `piecesLayout`; each space is 300×100 units). A wrong space is one miss and the card floats back; dropping off the frame is free and counts nothing. Help is one per round and glows the correct space. Start over returns the loaded piece to the pet. Bands now pre-K 2–5 and school 4–5. Levels 6 (*Lost piece*) and 7 (*Did it get there?*) are not built; they reuse this piece model ([definition](../definitions/relay-woods-5-7.md)). `upright.test.ts` covers level 5 on upright and sideways views.
