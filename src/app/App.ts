@@ -39,7 +39,7 @@ import type { MelodyStep, MixedColor, PicnicStep, WoodlandStep } from '../conten
 import type { CourseId } from '../couch/courses';
 import type { WelcomeStep } from '../content/welcome';
 import type { ExploreEntry } from '../content/explore';
-import type { ArcadeFilter } from '../content/arcade';
+import type { ArcadeFilter, ArcadeFrom } from '../content/arcade';
 import { mixMemory } from './discovery';
 import {
   chooseTransition,
@@ -84,7 +84,7 @@ export type Origin =
   | { journal: true }
   | { library: true }
   | BookOrigin
-  | { explore: ExploreEntry; page: number }
+  | { explore: ExploreEntry; page: number; from?: ArcadeFrom }
   | { daily: true; day?: string; upright?: boolean; onPhone?: boolean }
   /** Home's yard (the picnic blanket's family play): leaving comes back Home. */
   | { home: true };
@@ -116,7 +116,7 @@ export interface Routes {
    * first at lap and toddler); with one, that entry at `page`. The Arcade opens on `filter` from its first page
    * when one is given (Today's six's button and an empty Favorites), else on the filter she last chose. The island has no Explore and goes to the map.
    */
-  explore(entry?: ExploreEntry, page?: number, filter?: ArcadeFilter): void;
+  explore(entry?: ExploreEntry, page?: number, filter?: ArcadeFilter, from?: ArcadeFrom): void;
   /** The home spot for an age band: every game for that age and younger along one path. */
   place(band: Band): void;
   /** The new friend's egg; `quick` skips the egg for someone old enough to choose a friend straight away. */

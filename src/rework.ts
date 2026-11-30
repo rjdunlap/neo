@@ -88,10 +88,10 @@ async function boot() {
       // The Arcade is an Explore entry with its own scene (docs/rework/ARCADE.md).
       // Places is the island map (2026-11-28): the yard's signpost, a location's Back and a `{ explore: 'places' }`
       // origin all land on it.
-      explore: (entry, page, filter) =>
+      explore: (entry, page, filter, from) =>
         void app.show(
           entry === 'arcade'
-            ? new ArcadeScene(app, page ?? 0, filter)
+            ? new ArcadeScene(app, page ?? 0, filter, from)
             : entry === 'places'
               ? new MapScene(app, true)
               : new ExploreScene(app, entry ?? null, page ?? 0),
