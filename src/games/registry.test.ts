@@ -708,6 +708,7 @@ describe('game registry', () => {
       'pile-match',
       'pixel-pictures',
       'playdate-workshop',
+      'pollinator-post',
       'pond-conga',
       'pond-merge',
       'pond-typing',

@@ -436,6 +436,10 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *toddler–school* · [Seed Travelers](games/seed-travelers.md)
 
+### Pollinator Post
+
+*preschool–school* · [Pollinator Post](games/pollinator-post.md)
+
 ## Puzzle Peaks
 
 ### Marble Jump

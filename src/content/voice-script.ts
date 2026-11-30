@@ -124,6 +124,7 @@ import { VOICE as pictureLogicVoice } from '../games/picture-logic/voice.ts';
 import { VOICE as pileMatchVoice } from '../games/pile-match/voice.ts';
 import { VOICE as pixelPicturesVoice } from '../games/pixel-pictures/voice.ts';
 import { VOICE as playdateWorkshopVoice } from '../games/playdate-workshop/voice.ts';
+import { VOICE as pollinatorPostVoice } from '../games/pollinator-post/voice.ts';
 import { VOICE as pondCongaVoice } from '../games/pond-conga/voice.ts';
 import { VOICE as pondMergeVoice } from '../games/pond-merge/voice.ts';
 import { VOICE as pondTypingVoice } from '../games/pond-typing/voice.ts';
@@ -816,6 +817,7 @@ export const SCRIPT = {
   ...pileMatchVoice,
   ...pixelPicturesVoice,
   ...playdateWorkshopVoice,
+  ...pollinatorPostVoice,
   ...pondCongaVoice,
   ...pondMergeVoice,
   ...pondTypingVoice,
