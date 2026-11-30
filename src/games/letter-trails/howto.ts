@@ -2,10 +2,18 @@ import type { GameHowTo } from '../types';
 
 /** The grown-ups' how-to card for this game; src/content/howto.ts gathers every card into HOW_TO. */
 export const HOW_TO: GameHowTo = {
-  goal: 'Form capital letters, words, names and little letters by following a trail with one finger.',
+  goal: 'Draw letters, words, names and first shapes by following a trail with one finger.',
   steps: [
     'Start at the glowing dot. The little arrow beside it shows which way the stroke goes.',
-    "Drag along the firefly's path to draw the letter. Its note climbs as the stroke goes on.",
+    {
+      to: 18,
+      text: "Drag along the firefly's path to draw the letter. Its note climbs as the stroke goes on.",
+    },
+    {
+      from: 19,
+      to: 19,
+      text: "Drag along the firefly's wide path: a long line down, a line across, then a big circle that starts at the top and goes round to the left.",
+    },
     { from: 7, to: 8, text: 'Trace each letter in turn, from the first to the last.' },
     {
       from: 9,
@@ -95,6 +103,11 @@ export const HOW_TO: GameHowTo = {
       to: 18,
       text: 'The round ends when the word is traced and a sign shows it.',
     },
+    {
+      from: 19,
+      to: 19,
+      text: 'Each shape turns into a picture when it is finished (a tree, a log, then a ball or a sun); the round ends after the circle.',
+    },
   ],
   note: [
     {
@@ -120,6 +133,11 @@ export const HOW_TO: GameHowTo = {
       from: 16,
       to: 18,
       text: 'Leaving the trail is a miss; on the second miss on one stroke the firefly shows the next stretch (a hint). Each letter counts at most one miss and one hint, so a long name is judged like a short word.',
+    },
+    {
+      from: 19,
+      to: 19,
+      text: 'Leaving the trail is not a miss and makes no boing: the firefly waits. The second time off one shape, the firefly flies the next stretch and comes back (one hint).',
     },
   ],
 };

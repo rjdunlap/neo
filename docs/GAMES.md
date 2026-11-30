@@ -526,7 +526,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Letter Trails
 
-*preschool–school* · [Letter Trails](games/letter-trails.md)
+*toddler–school* · [Letter Trails](games/letter-trails.md)
 
 ### Story Steps
 

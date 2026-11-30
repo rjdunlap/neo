@@ -2,13 +2,14 @@
 
 <!-- generated: from src/games/letter-trails; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `letter-trails` · **Land:** Story Grove · **Ages:** preschool–school · **Challenge:** words · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `letter-trails` · **Land:** Story Grove · **Ages:** toddler–school · **Challenge:** words · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** letters, fine-motor, writing
 
 | Band | Levels, easiest first |
 | --- | --- |
-| preschool | 1–6 |
+| toddler | 19 |
+| preschool | 19, 1, 2, 3, 4, 5, 6 |
 | pre-K | 3–10 |
 | school | 7–18 |
 
@@ -32,10 +33,11 @@
 | 16 | Little words: trace a short word in little letters, then see its picture |
 | 17 | My name, the way it is written: a capital first, then little letters (up to eight) |
 | 18 | Words that matter: her friend’s name or a word you typed on this page, a capital first, then little letters |
+| 19 | Shape Trails: a long line down, a line across and a big circle, on a wide trail (the first level for toddlers) |
 
 <!-- end generated -->
 
-**Starts as:** follow a firefly along capital strokes
+**Starts as:** follow a firefly along capital strokes; toddlers start on a line down, a line across and a circle that turn into pictures
 
 **Grows into:** all 26 capitals starting at the top, short pictured words that end on the word's own picture, the first eight letters of the child's name on a sign, one capital traced three times with less help each time, and the little letters c o s v w t in a four-line frame, then a d g (a magic c, then a stem), the rest of the little alphabet, a little letter beside its capital, a short pictured word in little letters, and her name the way it is written (a capital, then little letters), then her friend's name or a word a grown-up typed for her, written the same way
 
@@ -58,5 +60,7 @@ Level 16, Little words (school 7–16; pre-K stays 3–10): one of level 7's nin
 Level 17, My name (school 7–17): the first eight letters of her name the way it is written, a capital then little letters ("Dana", "Zoerose" for Zoë-Rose: accents and hyphens fall away and only the first letter stays a capital; PIP becomes Pip). The capital stands in the frame from the top line to the base line (`framedCapital` in `lowercase.ts`: the capital's own strokes, shrunk to 0.6 and centred), so the whole name sits on the same lines; the round ends on the sign with her whole name written the same way (`signName`). Level 8 stays all capitals. Each letter counts at most one miss and one hint. The dive's "each letter says its name as it is traced" is left for the letter-name lines (slice 5), which wait on the speech check.
 
 Level 18, Words that matter (school 7–18): a word that is hers, traced like level 17 (a capital standing in the frame, then little letters, at most eight): her friend's name or one of the words a grown-up typed in **Words that matter** on the grown-ups' page, drawn by the round's seed; with neither, her own name as level 17 writes it. A grown-up's list is at most ten words of up to eight Latin letters each, written with a capital first, each kept once (`cleanMyWords` in `src/learning/words/my-words.ts`; the save's `myWords`, repaired on load and kept on this device), and the box shows what was kept. The round ends on the wooden sign with the word and `trails.wrote` ("You wrote {word}!", a slot line, so device speech says it without a rendered clip); each letter counts at most one miss and one hint. The dive proposed at most six words; the developer's 2026-10-23 decision of about ten stands.
+
+Level 19, Shape Trails (toddler 19; preschool plays it first, before level 1, through `order` and `entryLevels`, so no saved level moves): one round traces a long line down, a line across and a big circle that starts at the top and goes round to the left, each a single stroke from `SHAPES` in `src/learning/tracing/shapes.ts`, on a wide trail (0.14 of the box each side, at least 100 units across at every view; drawn wider too). Leaving the trail makes no boing and counts no miss: the firefly waits, and the second time off one shape it says to come back and flies the next stretch (one hint). Each finished shape turns into a picture the game already draws, named aloud (`trails.became`): the line down a tree, the line across a log, the circle a ball or a sun. The dive named a tree trunk, a ball and a sun; the log for the line across is this build's choice, from Word Monsters' pictures. A shape files nothing in the journal. Pre-K and school never list 19; carried up by a birthday it starts the band at its easiest level. The dive's cross-and-square and diagonals entries are not built.
 
 The heading (the letter, or the word with the current letter in brackets) is drawn larger on a phone (`textBoost`), up to what fits between the corner buttons.
