@@ -370,9 +370,17 @@ export function createSuite({
     assert.deepEqual([s7.misses, s7.hints], [2, 1]);
     assert.ok(s7.glow && s7.glow.set, 'one tile glows');
     await screenshot('little-loom-7-landscape');
-    // A phone held sideways: the weft rack's top tile against the shell's top row.
+    // A phone held sideways: keep the target picture clear of the shell Help button.
     await page.setViewportSize({ width: 844, height: 390 });
     await page.waitForTimeout(500);
+    assert.equal(
+      await page.evaluate(() => {
+        const { game, help } = neo.scene;
+        return game.targetArt.getBounds().minY > help.getBounds().maxY;
+      }),
+      true,
+      'the full target picture clears Help sideways',
+    );
     await screenshot('little-loom-7-phone-sideways');
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.waitForTimeout(300);
