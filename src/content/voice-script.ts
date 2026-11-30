@@ -510,6 +510,9 @@ export const SHARED = {
   'journal.melt.goes-back': ['A puddle of butter or chocolate can go hard again. That change goes back.'],
   'journal.melt.cant-go-back': ["Toast can't be bread again. Some changes can't go back."],
   'journal.melt.stays': ['Some things, like a stone and a spoon, stay the same, warm or cool.'],
+  'journal.melt.water-states': [
+    'Water vapor cooled into tiny liquid drops. The collected water froze into ice.',
+  ],
   'journal.kitchen.half': ['Two halves make a whole. Put the two halves of a sandwich together and it is the whole sandwich again.'],
   'journal.kitchen.quarter': ['Two quarters make a half. Two quarter pieces cover the same as one half.'],
   'journal.kitchen.third': ['Three thirds make a pizza. Three equal slices are the whole pizza.'],

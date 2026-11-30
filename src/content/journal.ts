@@ -356,6 +356,18 @@ export const JOURNAL: readonly JournalEntry[] = [
       found: 'toast stayed toast and a popped kernel stayed popped',
     },
   },
+  // Melt and Freeze, level 8: one sample of water followed through the strip, filed by a finished round.
+  {
+    id: entryId('melt-freeze', 'water-states'),
+    game: 'melt-freeze',
+    key: 'water-states',
+    name: 'Water changes form',
+    line: 'journal.melt.water-states',
+    source: {
+      find: 'warm a puddle into the air, cool it into a cloud, collect the drops and freeze them',
+      found: 'water vapor cooled into tiny liquid drops, and the collected water froze into ice',
+    },
+  },
   // Pet Kitchen: what a fair or asked-for serve showed (decision 6 of its dive).
   ...KITCHEN_DISCOVERIES.map((k): JournalEntry => ({
     id: entryId('pet-kitchen', k),

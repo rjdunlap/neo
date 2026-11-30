@@ -116,6 +116,102 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       );
     };
     if (process.env.MELT_SORT === '1') return sortPlay();
+    // Level 8: water changes form, on a phone held upright. Two too-early snowflakes are previews and misses, the second
+    // glows the sun (one hint); a dimmed tool counts nothing; the cloud's sun is a preview; Show a hint counts once per step.
+    const statesPlay = async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('melt-freeze', 8);
+      await settle();
+      const at = () =>
+        page.evaluate(() => {
+          const g = neo.scene.game;
+          return {
+            scene: g.round.scene,
+            shown: g.shown,
+            filled: [...g.round.filled],
+            glow: g.round.glow,
+            collect: g.buttons.collect.visible,
+          };
+        });
+      const use = async (which) => {
+        await page.evaluate((which) => kit.tapOn(neo.scene.game.buttons[which]), which);
+        await settle();
+      };
+      const asked = () => page.evaluate(() => neo.scene.instruction?.id);
+      assert.deepEqual(await at(), {
+        scene: 'puddle',
+        shown: 'puddle',
+        filled: [],
+        glow: false,
+        collect: false,
+      });
+      assert.equal(await asked(), 'meltfreeze.states.warm');
+      await use('snow');
+      assert.deepEqual(await at(), {
+        scene: 'puddle',
+        shown: 'puddle',
+        filled: [],
+        glow: false,
+        collect: false,
+      });
+      assert.deepEqual(await tally(), [1, 0], 'the early ice is shown, then the puddle comes back: one miss');
+      await use('snow');
+      assert.deepEqual(await tally(), [2, 1], 'a second miss at the step glows the sun and counts one hint');
+      assert.equal((await at()).glow, true);
+      await use('sun');
+      assert.deepEqual(await at(), {
+        scene: 'vapor',
+        shown: 'vapor',
+        filled: [],
+        glow: false,
+        collect: false,
+      });
+      assert.equal(await asked(), 'meltfreeze.states.cool');
+      await use('sun');
+      assert.deepEqual(await tally(), [2, 1], 'the dimmed sun counts nothing');
+      await use('snow');
+      assert.deepEqual(await at(), {
+        scene: 'cloud',
+        shown: 'cloud',
+        filled: ['cloud'],
+        glow: false,
+        collect: true,
+      });
+      await screenshot('melt-freeze-8-phone');
+      await use('sun');
+      assert.deepEqual((await at()).shown, 'cloud', 'the drops go into the air, then the cloud comes back');
+      assert.deepEqual(await tally(), [3, 1]);
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await settle();
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await settle();
+      assert.deepEqual(await tally(), [3, 2], 'Show a hint counts once per step');
+      // Turning the phone mid-round redraws the same step without a new count.
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.waitForTimeout(600);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(600);
+      assert.deepEqual(await at(), {
+        scene: 'cloud',
+        shown: 'cloud',
+        filled: ['cloud'],
+        glow: true,
+        collect: true,
+      });
+      await use('collect');
+      assert.deepEqual((await at()).filled, ['cloud', 'puddle']);
+      assert.equal(await asked(), 'meltfreeze.states.freeze');
+      await use('snow');
+      await finished('melt-freeze');
+      assert.deepEqual(await score(), [3, 2]);
+      const found = await page.evaluate(() => kit.store.data.journal.found);
+      assert.ok(found.includes('melt-freeze:water-states'), 'the water states join the journal');
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Melt and Freeze 8: previews restore the scene and count, the cue glows after two, a dimmed tool and a repeated hint count nothing, a turn redraws the step, the strip fills in order and the journal entry is filed',
+      );
+    };
+    if (process.env.MELT_STATES === '1') return statesPlay();
 
     // Level 5: the lap opening, with real canvas touches on the background and the ice.
     await page.setViewportSize({ width: 390, height: 844 });

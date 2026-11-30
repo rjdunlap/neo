@@ -54,6 +54,7 @@ import {
   type TableLayout,
   type Tool,
 } from './logic';
+import { WaterStates } from './states';
 
 /** Each level's authored first round leads its first round of a session, and every demonstration. */
 const authoredShown = new Set<number>();
@@ -313,6 +314,9 @@ class MeltFreeze implements Game {
         if (!r || r.finished) return null;
         return r.tested ? { tap: { on: this.bins[binFor(r.thing)] } } : tap('snow');
       }
+      case 'states':
+        // Level 8 is its own scene (`states.ts`).
+        return null;
     }
   }
 
@@ -1283,4 +1287,5 @@ class MeltFreeze implements Game {
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => new MeltFreeze(ctx);
+export const create: GameModule['create'] = (ctx) =>
+  meltPlan(ctx.level).mode === 'states' ? new WaterStates(ctx) : new MeltFreeze(ctx);

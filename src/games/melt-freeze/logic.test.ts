@@ -39,6 +39,17 @@ import {
   SORT_LEVEL,
   SORT_STUCK,
   sortFor,
+  STATES_ASK,
+  STATES_GLOW_AFTER,
+  STATES_LEVEL,
+  STATES_PICTURES,
+  STATES_TABLE,
+  STATES_TOOLS,
+  statesLayout,
+  statesNext,
+  StatesRound,
+  type StatesScene,
+  type StatesTool,
   sortLine,
   SortRound,
   STAYERS,
@@ -117,9 +128,23 @@ describe('the substance table', () => {
 
 describe('rounds', () => {
   it('adds the tap opening before the existing lap levels without renumbering any plans', () => {
-    expect(PLANS.map((p) => p.mode)).toEqual(['watch', 'turn', 'make', 'tray', 'tap', 'predict', 'sort']);
+    expect(PLANS.map((p) => p.mode)).toEqual([
+      'watch',
+      'turn',
+      'make',
+      'tray',
+      'tap',
+      'predict',
+      'sort',
+      'states',
+    ]);
     expect(meltPlan(SORT_LEVEL).mode).toBe('sort');
-    expect(levelsInOrder(LEVELS.school!)).toEqual([PREDICT_LEVEL, SORT_LEVEL]);
+    // Level 8 extends school only, in natural order with no explicit `order`.
+    expect(LEVELS.school!.order).toBeUndefined();
+    expect(levelsInOrder(LEVELS.school!)).toEqual([PREDICT_LEVEL, SORT_LEVEL, STATES_LEVEL]);
+    expect(meltPlan(STATES_LEVEL).mode).toBe('states');
+    for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
+      expect(levelsInOrder(LEVELS[band]!)).not.toContain(STATES_LEVEL);
     expect(new Set(PLANS.map((p) => p.name)).size).toBe(PLANS.length);
     expect(meltPlan(PREDICT_LEVEL).mode).toBe('predict');
     expect(levelsInOrder(LEVELS.preschool!)).toEqual([3, 4, PREDICT_LEVEL]);
@@ -200,6 +225,7 @@ describe('levels 1–4 keep their five things', () => {
       entryId('melt-freeze', 'stays'),
       entryId('melt-freeze', 'goes-back'),
       entryId('melt-freeze', 'cant-go-back'),
+      entryId('melt-freeze', 'water-states'),
     ]);
     expect(CHANGERS).toEqual(['ice', 'butter', 'chocolate', 'lolly']);
   });
@@ -544,8 +570,12 @@ describe('speech', () => {
       'cook',
       'burn',
     ];
+    // Levels 1–7 only: level 8 names water vapor, liquid drops and solid ice on purpose (its own test below).
     const ids = (Object.keys(SCRIPT) as (keyof typeof SCRIPT)[]).filter(
-      (id) => id.startsWith('meltfreeze.') || id.startsWith('journal.melt.') || id === 'game.melt-freeze',
+      (id) =>
+        (id.startsWith('meltfreeze.') || id.startsWith('journal.melt.') || id === 'game.melt-freeze') &&
+        !id.startsWith('meltfreeze.states.') &&
+        id !== 'journal.melt.water-states',
     );
     expect(ids.length).toBeGreaterThan(15);
     for (const id of ids) {
@@ -606,5 +636,203 @@ describe("the pet's lessons", () => {
     // The lines name the thing: toast in the guided lesson, popping in the explained one.
     expect(SORT_LESSON.guided.stuck).toBe('bread');
     expect(SORT_LESSON.explain.stuck).toBe('kernel');
+  });
+});
+
+describe('level 8, water changes form', () => {
+  const scenes = Object.keys(STATES_TABLE) as Exclude<StatesScene, 'done'>[];
+  const statesLines = () =>
+    (Object.keys(SCRIPT) as (keyof typeof SCRIPT)[]).filter(
+      (id) => id.startsWith('meltfreeze.states.') || id === 'journal.melt.water-states',
+    );
+
+  it('follows the action table: one acting tool per step, previews and inert tools never move the water on', () => {
+    expect(scenes).toEqual(['puddle', 'vapor', 'cloud', 'collected']);
+    for (const scene of scenes) {
+      const accepts = STATES_TOOLS.filter((t) => STATES_TABLE[scene][t].kind === 'accept');
+      expect(accepts, scene).toHaveLength(1);
+      expect(statesNext(scene)).toBe(accepts[0]);
+      // Collect is on the board only while the cloud is up, and there it is the step.
+      expect(STATES_TABLE[scene].collect.kind === 'hidden', scene).toBe(scene !== 'cloud');
+      for (const tool of STATES_TOOLS) {
+        const r = new StatesRound();
+        r.scene = scene;
+        const action = r.act(tool);
+        if (action.kind === 'accept') expect(r.scene).not.toBe(scene);
+        else {
+          expect(r.scene, `${scene} ${tool}`).toBe(scene);
+          expect(r.filled.size).toBe(0);
+          expect(r.misses).toBe(action.kind === 'preview' ? 1 : 0);
+        }
+      }
+    }
+    // The exact table from the definition.
+    expect(STATES_TABLE.puddle.snow).toMatchObject({ kind: 'preview', shows: 'ice' });
+    expect(STATES_TABLE.vapor.sun.kind).toBe('inert');
+    expect(STATES_TABLE.cloud.sun).toMatchObject({ kind: 'preview', shows: 'vapor' });
+    expect(STATES_TABLE.cloud.snow.kind).toBe('inert');
+    expect(STATES_TABLE.collected.sun).toMatchObject({ kind: 'preview', shows: 'vapor' });
+    expect(statesNext('done')).toBeNull();
+  });
+
+  it('fills cloud, puddle, ice in order; the starting puddle fills nothing and vapor must become a cloud first', () => {
+    const r = new StatesRound();
+    expect(r.target).toBe('cloud');
+    r.act('sun');
+    expect(r.scene).toBe('vapor');
+    expect(r.filled.size).toBe(0);
+    // No shortcut from vapor: the sun does nothing, Collect is not on the board.
+    expect(r.act('sun').kind).toBe('inert');
+    expect(r.collectShown).toBe(false);
+    r.act('snow');
+    expect([...r.filled]).toEqual(['cloud']);
+    expect(r.collectShown).toBe(true);
+    r.act('collect');
+    expect([...r.filled]).toEqual(['cloud', 'puddle']);
+    r.act('snow');
+    expect([...r.filled]).toEqual(STATES_PICTURES);
+    expect(r.finished).toBe(true);
+    expect([r.misses, r.hints]).toEqual([0, 0]);
+    // A finished round takes nothing more.
+    expect(r.act('sun').kind).toBe('inert');
+    expect(r.misses).toBe(0);
+  });
+
+  it('following the cue from any step always reaches the ice in at most four taps', () => {
+    for (const scene of scenes) {
+      const r = new StatesRound();
+      r.scene = scene;
+      let taps = 0;
+      while (!r.finished && taps < 10) {
+        r.act(statesNext(r.scene)!);
+        taps++;
+      }
+      expect(r.finished, scene).toBe(true);
+      expect(taps).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it('counts each preview as a miss, glows the next tool from the second miss at a step and counts that hint once', () => {
+    const r = new StatesRound();
+    r.act('snow');
+    expect([r.misses, r.hints, r.glow]).toEqual([1, 0, false]);
+    r.act('snow');
+    expect(STATES_GLOW_AFTER).toBe(2);
+    expect([r.misses, r.hints, r.glow]).toEqual([2, 1, true]);
+    r.act('snow');
+    expect([r.misses, r.hints]).toEqual([3, 1]);
+    // An accepted step resets the streak and the glow.
+    r.act('sun');
+    expect([r.streak, r.glow]).toEqual([0, false]);
+    // Inert taps never count.
+    r.act('sun');
+    expect([r.misses, r.streak]).toEqual([3, 0]);
+    r.act('snow');
+    r.act('sun');
+    expect([r.misses, r.hints, r.glow]).toEqual([4, 1, false]);
+    r.act('sun');
+    expect([r.misses, r.hints, r.glow]).toEqual([5, 2, true]);
+  });
+
+  it('the pause-sheet hint counts once per step, even across Start again, which keeps totals and empties the strip', () => {
+    const r = new StatesRound();
+    expect(r.cue()).toBe('sun');
+    expect(r.cue()).toBe('sun');
+    expect(r.hints).toBe(1);
+    r.act('sun');
+    r.act('snow');
+    r.act('sun');
+    expect(r.misses).toBe(1);
+    r.restart();
+    expect([r.scene, r.filled.size, r.streak, r.glow]).toEqual(['puddle', 0, 0, false]);
+    expect([r.misses, r.hints]).toEqual([1, 1]);
+    // The puddle step's hint was shown before: it does not count again.
+    r.cue();
+    r.act('snow');
+    r.act('snow');
+    expect(r.hints).toBe(1);
+    expect(r.misses).toBe(3);
+    // A new step's first cue does count.
+    r.act('sun');
+    expect(r.cue()).toBe('snow');
+    expect(r.hints).toBe(2);
+  });
+
+  it('asks each step with its own line, and every line and the journal readout exist', () => {
+    expect(STATES_ASK).toEqual({
+      puddle: 'meltfreeze.states.warm',
+      vapor: 'meltfreeze.states.cool',
+      cloud: 'meltfreeze.states.collect',
+      collected: 'meltfreeze.states.freeze',
+    });
+    for (const scene of scenes)
+      for (const tool of STATES_TOOLS) {
+        const a = STATES_TABLE[scene][tool];
+        if (a.kind === 'preview') expect(SCRIPT[a.line]).toBeDefined();
+      }
+    expect(statesLines()).toHaveLength(9);
+    expect(JOURNAL.find((e) => e.id === entryId('melt-freeze', 'water-states'))?.line).toBe(
+      'journal.melt.water-states',
+    );
+  });
+
+  it('names gas, liquid and solid, but never steam, a temperature or a way of heating', () => {
+    const forbidden = [
+      'steam',
+      'degree',
+      'temperature',
+      'celsius',
+      'fahrenheit',
+      'stove',
+      'oven',
+      'kettle',
+      'hot',
+      'boil',
+      'freezer',
+      'fridge',
+    ];
+    const all = statesLines()
+      .map((id) => SCRIPT[id].join(' ').toLowerCase())
+      .join(' ');
+    for (const word of forbidden) expect(all).not.toMatch(new RegExp(`\\b${word}`));
+    expect(SCRIPT['meltfreeze.states.done'].join(' ')).toMatch(/gas.*liquid.*solid/);
+    expect(SCRIPT['meltfreeze.states.cool'].join(' ')).toContain('Water vapor');
+  });
+
+  it('lays out three tools at 120 or more, clear of each other, the table, the strip, the pet and the corners', () => {
+    for (const view of [computeView(1024, 768), computeView(768, 1024), computeView(844, 390)]) {
+      const L = statesLayout(view);
+      const tools: Box[] = STATES_TOOLS.map((t) => L.tools[t]);
+      const at = `${view.w}x${view.h}`;
+      for (const b of tools) {
+        expect(Math.min(b.w, b.h), at).toBeGreaterThanOrEqual(120);
+        expect(b.x >= 0 && b.y >= 0 && b.x + b.w <= view.w && b.y + b.h <= view.h, at).toBe(true);
+        for (const o of [L.table, petCorner(view), ...L.strip]) expect(overlaps(b, o), at).toBe(false);
+        expect(overlaps(b, { x: 0, y: 0, w: 120, h: 120 }), at).toBe(false);
+        expect(overlaps(b, { x: view.w - 120, y: 0, w: 120, h: 120 }), at).toBe(false);
+      }
+      for (let i = 0; i < 3; i++)
+        for (let j = i + 1; j < 3; j++) expect(overlaps(tools[i], tools[j]), at).toBe(false);
+      // The air space sits between the strip and the table, so the cloud never covers a picture.
+      for (const c of L.strip) expect(overlaps(c, L.air), at).toBe(false);
+      expect(L.air.h, at).toBeGreaterThanOrEqual(150);
+      expect(L.air.y + L.air.h).toBeLessThanOrEqual(L.table.y);
+    }
+  });
+
+  it('is school only, and every earlier level keeps its plan and name', () => {
+    expect(meltFreeze.levels('school')).toEqual({ min: PREDICT_LEVEL, max: STATES_LEVEL });
+    expect(meltFreeze.describeLevel(STATES_LEVEL)).toMatch(/^Water changes form/);
+    expect(PLANS.slice(0, SORT_LEVEL).map((p) => p.mode)).toEqual([
+      'watch',
+      'turn',
+      'make',
+      'tray',
+      'tap',
+      'predict',
+      'sort',
+    ]);
+    const tool: StatesTool = 'collect';
+    expect(STATES_TOOLS).toContain(tool);
   });
 });

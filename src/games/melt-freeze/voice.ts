@@ -61,5 +61,16 @@ export const VOICE = {
   'meltlesson.sort-not': ["The snowflake did not change it back. It can't go back."],
   'meltlesson.sort-why': ["Popping changed it for good. It can't go back."],
   'meltlesson.sort-you': ['Now you try! Test it with the snowflake, then pick a bin.'],
+  // Level 8, water changes form (docs/definitions/melt-and-freeze-states.md).
+  'meltfreeze.states.warm': ['First a cloud. Warm the puddle with the sun.'],
+  'meltfreeze.states.cool': [
+    "Water vapor is water in the air. You can't see it. Cool it to make a cloud of tiny drops.",
+  ],
+  'meltfreeze.states.collect': ['Those tiny liquid drops make our cloud. Collect them in the tray.'],
+  'meltfreeze.states.freeze': ["Now there's a puddle. Cool it to make solid ice."],
+  'meltfreeze.states.iceEarly': ["That made ice. Let's go back and make the cloud first."],
+  'meltfreeze.states.cloudWarm': ["The drops went back into the air. Let's go back and collect the drops."],
+  'meltfreeze.states.puddleWarm': ["The puddle went into the air. Let's go back and cool the puddle."],
+  'meltfreeze.states.done': ['The same water was a gas, tiny liquid drops, and solid ice.'],
   'meltfreeze.done': ['Warm and cool, melt and hard again. Lovely!', 'You saw it change and change back!'],
 } satisfies Record<string, string[]>;
