@@ -1051,7 +1051,9 @@ class RainbowFingers implements Game {
     if (pic.thing.id === 'part') {
       // The color is shown by the model, never said.
       this.pulseModel();
-      await this.ctx.instruct(this.current === 0 ? 'paint.copy' : 'paint.copy.next');
+      await this.ctx.instruct(this.current === 0 ? 'paint.copy' : 'paint.copy.next', {
+        name: this.ctx.childName,
+      });
       return;
     }
     const { color } = pic.thing;
@@ -1151,12 +1153,12 @@ class RainbowFingers implements Game {
   private copyNag() {
     this.pulseModel();
     if (!this.brushName) {
-      void this.ctx.say('paint.copy.look');
+      void this.ctx.say('paint.copy.look', { name: this.ctx.childName });
       return;
     }
     const due = missOnRequest(this.tally);
     sfx.boing();
-    void this.ctx.say('paint.copy.wrong');
+    void this.ctx.say('paint.copy.wrong', { name: this.ctx.childName });
     if (due) this.showHint();
   }
 
@@ -1199,14 +1201,7 @@ class RainbowFingers implements Game {
     else if (as !== pic.thing.color) await this.ctx.say(alsoLine(pic.thing, as) as LineId);
     else await this.ctx.say('paint.praise', { color: as, thing: THING_NAMES[pic.thing.id] });
     if (this.picture) await this.ask();
-    else
-      await this.ctx.say(
-        this.plan.mode === 'wheel'
-          ? 'paint.wheel.done'
-          : this.plan.mode === 'copy'
-            ? 'paint.copy.done'
-            : 'paint.finished',
-      );
+    else await this.ctx.say(this.plan.mode === 'wheel' ? 'paint.wheel.done' : 'paint.finished');
   }
 
   resize(v: View) {

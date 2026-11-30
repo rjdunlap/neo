@@ -34,13 +34,13 @@ export const VOICE = {
   'paint.wheel.two': ['Its neighbors are two colors. Mix them both!'],
   'paint.wheel.made': ['{a} and {b} hugged and made {color}!', '{a} and {b} make {color}!'],
   'paint.wheel.done': ['A whole color wheel!', 'Every petal painted!'],
-  // Copy the picture (level 14): the prompts and hints never say a color; the model shows it.
-  'paint.copy': ['Make mine look like this!'],
-  'paint.copy.next': ['Now this part! Make it like mine.', 'Next part! Look at mine.'],
-  'paint.copy.look': ['Look at mine! Which pot matches?', 'Look at the little picture!'],
-  'paint.copy.wrong': ['Mine is a different color. Look!', 'Look at mine again!'],
+  // Copy the picture (level 14): the prompts and hints never say a color; the model shows it. Slotted with her name, so device
+  // speech says them (no rendered clips); the page ends on 'paint.finished'.
+  'paint.copy': ['{name}, make mine look like this!'],
+  'paint.copy.next': ['Now this part, {name}! Make it like mine.'],
+  'paint.copy.look': ['Look at mine, {name}! Which pot matches?'],
+  'paint.copy.wrong': ['Mine is a different color, {name}. Look!'],
   'paint.copy.same': ['{color}, just like mine!', 'Same {color} as mine!'],
-  'paint.copy.done': ['They match!', 'Just like mine!'],
   'paint.match.start': ['Make this color! Tap a pot for each drop. Tap the check mark to see if it matches.'],
   'paint.match.more': ['A bit more {color}?'],
   'paint.match.full': ['The bowl is full!'],
