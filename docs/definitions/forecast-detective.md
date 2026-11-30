@@ -199,7 +199,7 @@ Person and device checks stay open: whether a school-age child opens clues on pu
 
 ## What comes next
 
-Later levels, each needing its own definition: **fewest clues** (a friend can only send two flaps; choose which to open, with any deciding pair accepted), **a third island** (the wind can blow from three directions, so two postcards may be missing and still decide), and a **grown-up Lantern Lake case** with three rules and several days, at the 64-unit minimum. Any step toward real forecast language (fronts, pressure, chances of rain) needs its own sourced definition and must still avoid numbers without a reviewed model. Substance Mystery (the Lantern Lake deduction in the study packets) waited on this first case and can now be considered for its own definition.
+Later levels, each needing its own definition: **fewest clues** (a friend can only send two flaps; choose which to open, with any deciding pair accepted; [defined 2026-11-29](forecast-detective-3.md) as level 3), **a third island** (the wind can blow from three directions, so two postcards may be missing and still decide), and a **grown-up Lantern Lake case** with three rules and several days, at the 64-unit minimum. Any step toward real forecast language (fronts, pressure, chances of rain) needs its own sourced definition and must still avoid numbers without a reviewed model. Substance Mystery (the Lantern Lake deduction in the study packets) waited on this first case and can now be considered for its own definition.
 
 ## Open decisions
 

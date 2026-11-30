@@ -1,0 +1,5 @@
+# 2026-11-29 — Forecast Detective level 3 definition (PR #2512)
+
+**Changed:** Defined Forecast Detective level 3, *Fewest clues* ([definition](../definitions/forecast-detective-3.md)): a friend sends only two flaps, picked one at a time; the 24 worlds with a deciding pair, the authored case and its every-pair table, the dead-end miss and same-case retry, a level 3 hint (`pairClue`) because `usefulClue` would point at the thermometer, accounting, voice lines, how-to entries, rule tests and check tier. Queued its build in Next ten, pointed the levels 1–2 definition's What comes next at it and added a docs map line.
+**Ran:** A standalone enumeration of the 36 worlds with the shipped `tomorrow`/`possible` rules: deciding pairs (16 wind + upwind only, 8 also both postcards, 12 none), first-pick completability (wind 24, each postcard 16, thermometer 0 of 24), and the authored and two-pair example tables. Links and diff checks.
+**Not run:** Typecheck, unit tests, build and browser suites (outside the docs-only tier).
