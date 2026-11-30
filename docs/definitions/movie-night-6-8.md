@@ -19,6 +19,8 @@ Defined 2026-11-29 from the [making-media study](../deep-dives/subjects/making-m
 
 ## Levels 6–7: The viewfinder (`frame.ts` + `frame-art.ts`)
 
+Claimed on `codex/neo-ready-movie-night-viewfinder` for both levels in batch 3.
+
 ### The coarse grid, sizes, and fact rules
 
 A scene spans a **`6 × 4` coarse grid** (`cols 0..5`, `rows 0..3`; integer cell coordinates `[ox, oy]`). Each frame is `{ size: 'wide' | 'close', x: number, y: number }`:
