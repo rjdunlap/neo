@@ -78,6 +78,8 @@ Each line is selected for routine dispatch; claim one packet, then enqueue its u
 
 Refilled 2026-11-17 from the [study backlog](STUDY-BACKLOG.md#completed-studies-next-definition-or-existing-build) rows and dive slices whose next action is a definition with no person or device gate (refilled into Next ten 2026-11-26 and 2026-11-29; `visual-art` VA5 `little-loom` 6–7, `routines-self-care` `ready-for-adventure` 5, and `ecosystems` F4 `Pollinator Post` moved to Next ten 2026-11-29).
 
+- **`relay-woods`, level 10 *Keep everyone joined*** (new interaction and layout; after the 8–9 build in Next ten lands; [definition](definitions/relay-woods-8-10.md)): tap two stumps to add one path so no single washed-out path cuts a friend off, on three frozen boards with every accepted answer taken. School 4–10. Typecheck, rule tests, `joinLayout` in `upright.test.ts`, one filtered `relaywoods` play at 10, `fingerdemo` at 10, a portrait screenshot, build.
+
 ### Game research (docs only)
 
 Added 2026-11-05: 21 games built from definitions have no dive and no study row that plans their next levels ([tracker waves 5–7](deep-dives/README.md#suggested-order-non-binding), [backlog](STUDY-BACKLOG.md#unstarted-game-deep-dives)). Her own band first; one game per docs-only session, queuing its first build slice at closeout. No unstarted subject research remains. Every game has a dive or a study row (Pyramid Solitaire's dive, 2026-11-11, was the last of the tracker's waves), but a game built from a definition can still have no plan for its next levels; those found 2026-11-17 are below; Brain Break's dive is done (2026-11-18, [dive](deep-dives/brain-break.md)):
