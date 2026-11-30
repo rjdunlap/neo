@@ -88,7 +88,7 @@ Examples the rule tests pin, from the built one-colour 4 by 4 pictures (`PICTURE
 ## Overlap
 
 - **Levels 4–6 and Picture Logic** read digits as run lengths; here a digit is one square. Kept apart by the order above, by showing no clue margins, and by the key card.
-- **Little Loom 6's lift cards** (a [visual-art](../deep-dives/subjects/visual-art.md) proposal) pass their overlap test only with a striped warp and weft; on solid colours a lift card is this level, as that study says. Nothing here changes that test.
+- **Little Loom 6's lift cards** ([defined](little-loom.md#little-loom-67) 2026-11-30, not built) pass their overlap test only with a striped warp and a weft that changes by row; on solid colours a lift card is this level, as the [visual-art](../deep-dives/subjects/visual-art.md) study says. That packet restates the test against these levels. Nothing here changes it.
 - **Sorting Machine** owns signals through gates; **Memory Desk** (H8, not defined) owns stored state. Neither encodes a picture.
 
 ## Slices and check tier

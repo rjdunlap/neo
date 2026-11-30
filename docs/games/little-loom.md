@@ -25,7 +25,7 @@
 
 **Starts as:** send yarn over and under threads to make an eight-row scarf
 
-**Grows into:** levels 1–3: automatic shuttle; three free marked yarns; alternating latched pedals; **levels 4–5 (pre-K 4, school):** weave a cloth like a fixed sample, Checks (two pedals, light and dark yarn) then Diagonal (three pedals that lift every third thread), with an Undo row button. Retry slipped rows, capped support, optional rectangular cloth Keep on the shared picture board. Painted Canyon
+**Grows into:** levels 1–3: automatic shuttle; three free marked yarns; alternating latched pedals; **levels 4–5 (pre-K 4, school):** weave a cloth like a fixed sample, Checks (two pedals, light and dark yarn) then Diagonal (three pedals that lift every third thread), with an Undo row button; **levels 6–7 (school, [defined](../definitions/little-loom.md#little-loom-67), not built):** lift cards that weave a picture on striped threads, then light and dark yarn orders on fixed cards, judged by Check. Retry slipped rows, capped support, optional rectangular cloth Keep on the shared picture board. Painted Canyon
 
 ## Design notes
 
