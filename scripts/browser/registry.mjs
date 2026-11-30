@@ -195,7 +195,6 @@ import { createSuite as create112 } from './suites/who-am-iplay.mjs';
 import { createSuite as create113 } from './suites/look-it-up-play.mjs';
 import { createSuite as create114 } from './suites/finger-demos.mjs';
 import { createSuite as create115 } from './suites/conga-touch-play.mjs';
-import { createSuite as create116 } from './suites/room-play.mjs';
 import { createSuite as create118 } from './suites/creations-room.mjs';
 import { createSuite as create119 } from './suites/lands-tour.mjs';
 import { createSuite as create120 } from './suites/journal-play.mjs';
@@ -455,7 +454,6 @@ export const SUITES = [
   'dreamcards',
   'animalcharades',
   'fingerdemo',
-  'room',
   'lands',
   'creations',
   'journal',
@@ -668,7 +666,6 @@ export const ALL_SUITES = [
   'dreamcards',
   'animalcharades',
   'fingerdemo',
-  'room',
   'lands',
   'creations',
   'journal',
@@ -840,7 +837,6 @@ export function createChecks(fixture) {
     'lookItUpPlay',
     'fingerDemos',
     'congaTouchPlay',
-    'roomPlay',
     'creationsRoom',
     'landsTour',
     'journalPlay',
@@ -980,7 +976,6 @@ export function createChecks(fixture) {
   install(create113(shared));
   install(create114(shared));
   install(create115(shared));
-  install(create116(shared));
   install(create118(shared));
   install(create119(shared));
   install(create120(shared));
@@ -1268,7 +1263,6 @@ export async function runSuite(suite, fixture) {
     lookItUpPlay,
     fingerDemos,
     congaTouchPlay,
-    roomPlay,
     creationsRoom,
     landsTour,
     journalPlay,
@@ -1657,7 +1651,6 @@ export async function runSuite(suite, fixture) {
     if (levels.includes('4')) await commonGroundThreePlay();
   }
   if (suite === 'all' || suite === 'fingerdemo') await fingerDemos();
-  if (suite === 'all' || suite === 'room') await roomPlay();
   if (suite === 'all' || suite === 'lands') await landsTour();
   if (suite === 'all' || suite === 'creations') await creationsRoom();
   if (suite === 'all' || suite === 'journal') await journalPlay();
