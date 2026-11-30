@@ -11,7 +11,7 @@
 | lap | 9, 1, 2 |
 | toddler | 2, 10, 3, 4 |
 | preschool | 3–6 |
-| pre-K | 5, 6, 7, 8, 11 |
+| pre-K | 5, 6, 7, 8, 11, 14 |
 | school | 11, 12, 13 |
 
 | Level | Plays like |
@@ -29,6 +29,7 @@
 | 11 | Two friends, one happening: match each friend’s own reaction |
 | 12 | Ask first: hear what a friend wants, then offer its stated wish, including quiet space |
 | 13 | What happened? Use the face and leftover clue to choose a happening |
+| 14 | Picture post: choose a kind reply, a hug or showing a grown-up |
 
 <!-- end generated -->
 

@@ -26,6 +26,12 @@ import {
   pokeAfter,
   pokeDone,
   POKE_TAPS,
+  POST_CARDS,
+  POST_CHOICES,
+  postEnding,
+  postOutcome,
+  isAcceptedPostChoice,
+  type PostCard,
   type Feeling,
   type PokeStep,
 } from './logic';
@@ -254,7 +260,7 @@ describe('Helping and explaining happenings batch', () => {
   });
 
   it('keeps old IDs and pins with Ask first between the school levels', () => {
-    expect(levelsInOrder(LEVELS.prek!)).toEqual([5, 6, 7, 8, 11]);
+    expect(levelsInOrder(LEVELS.prek!)).toEqual([5, 6, 7, 8, 11, 14]);
     expect(levelsInOrder(LEVELS.school!)).toEqual([11, 12, 13]);
     expect(feelingPlan(13).mode).toBe('clue');
     for (const level of [5, 6, 7, 8]) expect(landing(level, LEVELS.prek!, [9])).toBe(level);
@@ -279,5 +285,72 @@ describe('Ask first', () => {
   });
   it('accepts calm after quiet space, a hug or a grown-up; a game may end happy', () => {
     for (const wish of WISHES) expect(wishEnding(wish)).toBe(wish === 'game' ? 'happy' : 'calm');
+  });
+});
+
+describe('Picture post (level 14)', () => {
+  const cards = Object.keys(POST_CARDS) as PostCard[];
+
+  it('uses only expressions the pet draws, and answers each card with one of its accepted choices', () => {
+    expect(cards).toHaveLength(4);
+    for (const card of cards) {
+      const { mood, accepted, answer } = POST_CARDS[card];
+      expect(['happy', 'sad', 'surprised', 'calm']).toContain(mood);
+      expect(accepted).toContain(answer);
+      for (const c of accepted) expect(POST_CHOICES).toContain(c);
+      expect(isAcceptedPostChoice(card, answer)).toBe(true);
+    }
+  });
+
+  it('never counts showing a grown-up as a miss, and keeps a miss (and so the hint) reachable on every card', () => {
+    for (const card of cards) {
+      expect(postOutcome(card, 'grownup'), card).not.toBe('miss');
+      expect(
+        POST_CHOICES.some((c) => postOutcome(card, c) === 'miss'),
+        card,
+      ).toBe(true);
+    }
+    expect(postOutcome('flower', 'grownup')).toBe('redirect-grownup');
+    expect(postOutcome('rainy-friend', 'grownup')).toBe('redirect-grownup');
+    expect(postOutcome('scribble', 'grownup')).toBe('accepted');
+    expect(postOutcome('scribble', 'hug')).toBe('accepted');
+    expect(postOutcome('mystery', 'hug')).toBe('miss');
+  });
+
+  it('settles a hurt or a surprise calm rather than forcing a smile', () => {
+    expect(postEnding('scribble')).toBe('calm');
+    expect(postEnding('mystery')).toBe('calm');
+    expect(postEnding('flower')).toBe('happy');
+    expect(postEnding('rainy-friend')).toBe('happy');
+  });
+
+  it('deals every card once a round with all three choices, and every choice answers at least once', () => {
+    const plan = feelingPlan(14);
+    for (let seed = 1; seed <= 200; seed++) {
+      const qs = feelingRound(plan, new Rng(seed));
+      expect(qs).toHaveLength(4);
+      expect(new Set(qs.map((q) => q.prompt))).toEqual(new Set(cards));
+      for (const q of qs) {
+        expect(new Set(q.options)).toEqual(new Set(POST_CHOICES));
+        expect(q.options.filter((o) => o === q.answer)).toHaveLength(1);
+        expect(q.options[choiceToTap(q)]).toBe(POST_CARDS[q.prompt as PostCard].answer);
+      }
+      expect(new Set(qs.map((q) => q.answer))).toEqual(new Set(POST_CHOICES));
+    }
+  });
+
+  it('is pre-K’s top level, keeping every saved level and the school window', () => {
+    expect(feelingPlan(14).mode).toBe('post');
+    expect(feelingPlan(13).mode).toBe('clue');
+    expect(feelingPlan(99).mode).toBe('post');
+    expect(levelsInOrder(LEVELS.prek!)).toEqual([5, 6, 7, 8, 11, 14]);
+    expect(levelsInOrder(LEVELS.school!)).toEqual([11, 12, 13]);
+    // A level-14 save played in the school band clamps to school's top.
+    expect(nextLevel(14, [], LEVELS.school!)).toBe(13);
+    expect(landing(11, LEVELS.prek!, [9])).toBe(11);
+    const rounds = (level: number, misses: number, hints: number) =>
+      [0, 1].map((at) => ({ level, misses, hints, seconds: 60, at }));
+    expect(nextLevel(11, rounds(11, 0, 0), LEVELS.prek!)).toBe(14);
+    expect(nextLevel(14, rounds(14, 4, 2), LEVELS.prek!)).toBe(11);
   });
 });

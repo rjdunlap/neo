@@ -62,8 +62,58 @@ export type Wish = (typeof WISHES)[number];
 /** Success respects the request; feeling happy is not required. */
 export const wishEnding = (wish: Wish) => (wish === 'game' ? ('happy' as const) : ('calm' as const));
 
+/**
+ * Level 14 Picture post: three helpful answers to a picture message. Showing a grown-up is never a miss
+ * (`postOutcome`).
+ */
+export const POST_CHOICES = ['reply', 'hug', 'grownup'] as const;
+export type PostChoice = (typeof POST_CHOICES)[number];
+
+/**
+ * The picture messages that arrive, each with the pet's own shown reaction (only expressions `CompanionRig` draws; no
+ * angry or scared face), the choices that answer it, and the one the glow and the finger show. Every card has a miss
+ * choice, so the hint and glow are reachable on each.
+ */
+export const POST_CARDS = {
+  flower: { mood: 'happy', accepted: ['reply'], answer: 'reply' },
+  scribble: { mood: 'sad', accepted: ['hug', 'grownup'], answer: 'hug' },
+  mystery: { mood: 'surprised', accepted: ['grownup'], answer: 'grownup' },
+  'rainy-friend': { mood: 'calm', accepted: ['reply'], answer: 'reply' },
+} as const satisfies Record<
+  string,
+  { mood: 'happy' | 'sad' | 'surprised' | 'calm'; accepted: readonly PostChoice[]; answer: PostChoice }
+>;
+export type PostCard = keyof typeof POST_CARDS;
+
+/**
+ * What a choice does with a picture message: it answers it, or (showing a grown-up a friendly picture) earns a warm
+ * nudge toward a kind reply with no miss, or is a gentle miss.
+ */
+export function postOutcome(card: PostCard, choice: PostChoice): 'accepted' | 'redirect-grownup' | 'miss' {
+  if ((POST_CARDS[card].accepted as readonly PostChoice[]).includes(choice)) return 'accepted';
+  return choice === 'grownup' ? 'redirect-grownup' : 'miss';
+}
+
+export const isAcceptedPostChoice = (card: PostCard, choice: PostChoice) =>
+  postOutcome(card, choice) === 'accepted';
+
+/** How the pet feels once a picture message is answered: a hurt or a surprise settles calm rather than forced happy. */
+export const postEnding = (card: PostCard) =>
+  card === 'scribble' || card === 'mystery' ? ('calm' as const) : ('happy' as const);
+
 export type FeelingMode =
-  'play' | 'poke' | 'mirror' | 'name' | 'help' | 'why' | 'friends' | 'care' | 'perspective' | 'clue' | 'ask';
+  | 'play'
+  | 'poke'
+  | 'mirror'
+  | 'name'
+  | 'help'
+  | 'why'
+  | 'friends'
+  | 'care'
+  | 'perspective'
+  | 'clue'
+  | 'ask'
+  | 'post';
 
 export interface FeelingPlan {
   mode: FeelingMode;
@@ -172,6 +222,14 @@ export const FEELING_PLANS: FeelingPlan[] = [
     rounds: 4,
     name: 'What happened? Use the face and leftover clue to choose a happening',
   },
+  // Level 14, prek's top (docs/definitions/picture-post.md).
+  {
+    mode: 'post',
+    choices: 3,
+    feelings: FEELINGS,
+    rounds: 4,
+    name: 'Picture post: choose a kind reply, a hug or showing a grown-up',
+  },
 ];
 
 /** Level 9 Poke a feeling is lap's entry, placed first by `order` so levels 1–8 keep their IDs and pins. */
@@ -179,11 +237,12 @@ export const LEVELS: BandLevels = {
   lap: { min: 1, max: 9, order: [9, 1, 2] },
   toddler: { min: 2, max: 10, order: [2, 10, 3, 4] },
   preschool: { min: 3, max: 6 },
-  prek: { min: 5, max: 11, order: [5, 6, 7, 8, 11] },
+  prek: { min: 5, max: 14, order: [5, 6, 7, 8, 11, 14] },
   school: { min: 11, max: 13, order: [11, 12, 13] },
 };
 
-export const feelingPlan = (level: number) => FEELING_PLANS[Math.max(0, Math.min(12, level - 1))];
+export const feelingPlan = (level: number) =>
+  FEELING_PLANS[Math.max(0, Math.min(FEELING_PLANS.length - 1, level - 1))];
 
 export interface Question<P extends string, O extends string> {
   prompt: P;
@@ -228,6 +287,15 @@ export function feelingRound(plan: FeelingPlan, rng: Rng): Question<string, stri
       return [];
     case 'ask':
       return questions(rng, plan.rounds, WISHES, WISHES, (wish) => wish, plan.choices);
+    case 'post':
+      return questions(
+        rng,
+        plan.rounds,
+        Object.keys(POST_CARDS) as PostCard[],
+        POST_CHOICES,
+        (c) => POST_CARDS[c].answer,
+        plan.choices,
+      );
     case 'help':
       return questions(
         rng,
