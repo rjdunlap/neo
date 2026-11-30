@@ -105,6 +105,66 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       );
       return;
     }
+    // `SAND_TABLE_ONLY=6` (batch `sand-table 3`): level 6 on a phone held upright: A + C (a third piece refused), Test breeze
+    // (both goals missed, one miss), the dotted-path hint, then A off and D on, and the test that keeps the path and builds the
+    // dune; saved 1 miss, 1 hint.
+    if (process.env.SAND_TABLE_ONLY === '6') {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(400);
+      await launch('sand-table', 6, 'Mia', 'school');
+      await page.waitForTimeout(600);
+      const six = () =>
+        page.evaluate(() => {
+          const g = neo.scene.game;
+          const r = g.state.dune;
+          return {
+            upright: neo.view.upright === true,
+            placed: [...r.placed],
+            last: r.last?.outcome ?? null,
+            quiz: { ...g.state.quiz },
+          };
+        });
+      const settled = () =>
+        page.waitForFunction(() => !neo.scene.game.playing && !neo.scene.game.duneShown, null, {
+          timeout: 20000,
+        });
+      assert.equal((await six()).upright, true, 'level 6 plays upright');
+      await tap('spotPads', 0);
+      await tap('spotPads', 2);
+      await tap('spotPads', 1);
+      assert.deepEqual((await six()).placed, [0, 2], 'a third piece is refused');
+      await tap('breezeNode');
+      // the test's result holds on the tray before it smooths back
+      await page.waitForFunction(
+        () => {
+          const g = neo.scene.game;
+          return g.duneShown && g.target && g.target.join() === g.duneShown.after.join();
+        },
+        null,
+        { timeout: 20000 },
+      );
+      await page.waitForTimeout(700);
+      await screenshot('sand-table-6-upright');
+      await settled();
+      let v = await six();
+      assert.equal(v.last, 'both', 'A + C misses both goals');
+      assert.equal(v.quiz.misses, 1);
+      assert.deepEqual(v.placed, [0, 2], 'the pieces stay after a test');
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await settled();
+      assert.equal((await six()).quiz.hints, 1, 'the dotted-path hint counts once');
+      await tap('spotPads', 0);
+      await tap('spotPads', 3);
+      assert.deepEqual((await six()).placed, [2, 3]);
+      await tap('breezeNode');
+      await finished('sand-table');
+      assert.deepEqual(await score(), [1, 1]);
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Sand Table 6 upright phone (390 × 844): A + C, third piece refused, failed test, path hint, C + D, both goals met, saved 1/1; passed',
+      );
+      return;
+    }
     await launch('sand-table', 1, 'Mia', 'toddler');
     await page.waitForTimeout(800);
     assert.equal((await st()).flag, false);

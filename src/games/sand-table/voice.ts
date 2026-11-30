@@ -48,22 +48,22 @@ export const VOICE = {
   'sand.fair.hint-glow': ['Count the grains in each cup, {name}.'],
   'sand.fair.right-mat': ['Yes, {name}! Same hill, same breeze, and the mat held the top grains down.'],
   'sand.fair.right-same': ['Yes, {name}, the same! The breeze lifts sand from the top, not from back there.'],
-  // Level 6: keep a path, build a dune.
+  // Level 6: keep a path, build a dune. Each line carries her name, so it stays on device speech until clips are rendered.
   'sand.instruct.6': [
-    'The friends want a dune by the flag, and a clear path to the water. Place two pieces, then test the breeze!',
+    '{name}, the friends want a dune by the flag, and a clear path to the water. Place two pieces, then test the breeze!',
   ],
-  'sand.dune.choose': ['Tap the board under a spot to place a piece there.'],
-  'sand.dune.two': ['Two pieces. Take one off to move it.'],
-  'sand.dune.test': ['Tap the breeze to test your pieces.'],
-  'sand.dune.path': ['A grain hopped all the way to the path.'],
-  'sand.dune.dune': ['The flag only got one grain. The sand went somewhere else.'],
-  'sand.dune.both': ['A grain hopped all the way to the path, and the flag needs more.'],
-  'sand.dune.hint-path': ['Follow this grain. Where did it land?'],
-  'sand.dune.glow': ['Try swapping the glowing pieces.'],
+  'sand.dune.choose': ['Tap the board under a spot to place a piece there, {name}.'],
+  'sand.dune.two': ['Two pieces, {name}. Take one off to move it.'],
+  'sand.dune.test': ['Tap the breeze to test your pieces, {name}.'],
+  'sand.dune.path': ['Look, {name}: a grain hopped all the way to the path.'],
+  'sand.dune.dune': ['The flag only got one grain, {name}. The sand went somewhere else.'],
+  'sand.dune.both': ['Look, {name}: a grain hopped all the way to the path, and the flag needs more.'],
+  'sand.dune.hint-path': ['Follow this grain, {name}. Where did it land?'],
+  'sand.dune.glow': ['Try swapping the glowing pieces, {name}.'],
   'sand.dune.right-fence': [
-    'The path is clear and the dune is growing! The fences caught the hopping grains.',
+    'The path is clear and the dune is growing, {name}! The fences caught the hopping grains.',
   ],
   'sand.dune.right-grass': [
-    'The path is clear and the dune is growing! The fence caught the hopping grain, and the grass held the sand.',
+    'The path is clear and the dune is growing, {name}! The fence caught the hopping grain, and the grass held the sand.',
   ],
 } satisfies Record<string, string[]>;
