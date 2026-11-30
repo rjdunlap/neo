@@ -43,7 +43,7 @@ Refilled 2026-11-28 from the dives' slice lists, each checked against the game's
 One game per session; each line's placement or band was settled by its dive's *Decided 2026-10-23* note, so a "decision" label on the slice line is stale and is corrected at closeout. A new level takes the next free ID where the dive's number has since been used.
 
 
-Refilled 2026-11-29 from the dives' slice lists, checked against `LEVELS` on `origin/main` and the open pull requests (*Make a pattern* went to Next ten; *Butterfly paper* and *Stories I know* went there 2026-11-29 when D9b landed, and *Wrapping paper* when D6 landed the same day).
+Refilled 2026-11-29 from the dives' slice lists, checked against `LEVELS` on `origin/main` and the open pull requests (*Make a pattern* went to Next ten; *Butterfly paper* and *Stories I know* went there 2026-11-29 when D9b landed, and *Wrapping paper* when D6 landed the same day). Weekly reconciliation 2026-11-29 added `rainbow-fingers` level 14 *Copy the picture* and `letter-trails` level 19 *Shape Trails* to [Next ten](ready/next/).
 
 
 ### Project review (2026-11-28)
@@ -56,8 +56,7 @@ G3c is built for every game but `puzzle-pals` and `seed-travelers`, which had op
 
 Requested by the developer 2026-11-07 to make the code cheaper for AI to write and maintain; evidence and targets are in the [review](reviews/CODEBASE-REVIEW-2026-11-07.md). One item per session, in this order unless an item says otherwise. The sweeps (5, 6) touch every game folder, so each pilots on 2–3 games first and merges while no game PR is open on those files.
 
-- **Split the largest game and shell files by mode and art** (one file per session, when it next comes up for work; that game's tier): [item 9](reviews/CODEBASE-REVIEW-2026-11-07.md#9-split-the-largest-files).
-- **`movie-night`: one strip round and one set of show buttons for levels 4–8** (existing-game refactor tier: typecheck, the game's unit tests, one filtered `movienight` play; after or with `movie-night 4`): `FrameRound` in `frame.ts` repeats `CutRound`'s accounting in `cut.ts` (begin, complete, stop, bow, undo, failures to misses and hints), and `frame-scene.ts` repeats `cut-scene.ts`'s Watch/Premiere/Undo/Return faces, audience and outside-release handling; level 8 would add a third copy. Extract one shared strip round and one control-and-audience helper, keeping the 4–7 tests unchanged.
+- **Split the largest game and shell files by mode and art** (one file per session, when it next comes up for work; that game's tier): [item 9](reviews/CODEBASE-REVIEW-2026-11-07.md#9-split-the-largest-files). (`movie-night`'s strip-round consolidation moved to [Next ten](ready/next/) 2026-11-29 after `movie-night 4` landed.)
 
 ### Docs structure (2026-11-18 review)
 
@@ -77,7 +76,7 @@ From the [Pok Pok review](reviews/POK-POK.md#proposals), queued at the developer
 
 Each line is selected for routine dispatch; claim one packet, then enqueue its unblocked builds. [Scope and cadence](STUDY-BACKLOG.md#dispatch-and-closeout).
 
-Refilled 2026-11-17 from the [study backlog](STUDY-BACKLOG.md#completed-studies-next-definition-or-existing-build) rows and dive slices whose next action is a definition with no person or device gate (refilled into Next ten 2026-11-26 and 2026-11-29).
+Refilled 2026-11-17 from the [study backlog](STUDY-BACKLOG.md#completed-studies-next-definition-or-existing-build) rows and dive slices whose next action is a definition with no person or device gate (refilled into Next ten 2026-11-26 and 2026-11-29; `visual-art` VA5 `little-loom` 6–7, `routines-self-care` `ready-for-adventure` 5, and `ecosystems` F4 `Pollinator Post` moved to Next ten 2026-11-29).
 
 ### Game research (docs only)
 
