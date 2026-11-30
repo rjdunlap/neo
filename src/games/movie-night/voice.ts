@@ -20,13 +20,12 @@ export const VOICE = {
   'mn.kiteRequest': ['Keep the {thing} a surprise until the box opens.'],
   'mn.success4': ['Now we know! Thank you, {friend}.'],
   'mn.success5': ['What a surprise, {friend}!'],
-  // Levels 6–7 (Point the camera, What they don't see): the viewfinder.
-  'mn.instruction6': ['Frame the whole shed wide, then zoom in close on the tiny key.'],
+  // Levels 6–7 (Point the camera, What they don't see): the viewfinder. Every line carries a slot, so it stays on device speech.
+  'mn.instruction6': ['Frame the whole {place} wide, then zoom in close on the tiny {thing}.'],
   'mn.instruction7': ['Keep {hider} out of the picture until the very last shot.'],
-  'mn.wide': ['Wide'],
-  'mn.close': ['Close'],
-  'mn.shedWideRequest': ['Show us the whole shed so we know where we are.'],
-  'mn.keyCloseRequest': ['Zoom in close on the tiny key on the hook.'],
+  'mn.size': ['{size} shot'],
+  'mn.shedWideRequest': ['Show us the whole {place} so we know where we are.'],
+  'mn.keyCloseRequest': ['Zoom in close on the tiny {thing} on the hook.'],
   'mn.seekRequest': ['Show {hero} looking for {hider} first.'],
   'mn.hideEarlyRequest': ['Keep {hider} out of the picture until the last shot!'],
   'mn.hideEndRequest': ['Show where {hider} is hiding at the end!'],

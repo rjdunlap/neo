@@ -128,6 +128,7 @@ export interface FramePlan {
   /** Where the viewfinder starts: wide, top left. */
   start: Frame;
 }
+const SHED_VARS: LineVars = { place: 'shed', thing: 'key' };
 const PLAN_6: FramePlan = {
   level: 6,
   scene: SHED,
@@ -135,20 +136,20 @@ const PLAN_6: FramePlan = {
   friend: 'frog',
   instruction: 'mn.instruction6',
   success: 'mn.success6',
-  instructionVars: {},
+  instructionVars: SHED_VARS,
   successVars: { friend: 'Frog' },
   start: { size: 'wide', x: 2, y: 0 },
   requirements: [
     {
       line: 'mn.shedWideRequest',
-      vars: {},
+      vars: SHED_VARS,
       point: 'shed',
       show: { size: 'wide', x: 0, y: 0 },
       met: (s, c) => shows(s, c, 'where:shed'),
     },
     {
       line: 'mn.keyCloseRequest',
-      vars: {},
+      vars: SHED_VARS,
       point: 'hook',
       show: { size: 'close', x: 4, y: 2 },
       met: (s, c) => shows(s, c, 'detail:key'),

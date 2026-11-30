@@ -254,7 +254,7 @@ export class Viewfinder implements Game {
     if (this.locked) return;
     const size = this.frame.size === 'wide' ? 'close' : 'wide';
     this.aim(resized(this.frame, size));
-    void this.ctx.say(size === 'wide' ? 'mn.wide' : 'mn.close');
+    void this.ctx.say('mn.size', { size: size === 'wide' ? 'Wide' : 'Close' });
     this.draw();
   }
   private shoot(slot = this.activeSlot) {
