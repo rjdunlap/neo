@@ -37,7 +37,7 @@
 
 <!-- end generated -->
 
-**Starts as:** follow a firefly along capital strokes (toddlers, and preschool before level 1, first follow a long line down, a line across and a big circle that turn into pictures)
+**Starts as:** follow a firefly along capital strokes; toddlers start on a line down, a line across and a circle that turn into pictures
 
 **Grows into:** all 26 capitals starting at the top, short pictured words that end on the word's own picture, the first eight letters of the child's name on a sign, one capital traced three times with less help each time, and the little letters c o s v w t in a four-line frame, then a d g (a magic c, then a stem), the rest of the little alphabet, a little letter beside its capital, a short pictured word in little letters, and her name the way it is written (a capital, then little letters), then her friend's name or a word a grown-up typed for her, written the same way
 
