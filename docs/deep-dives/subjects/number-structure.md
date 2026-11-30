@@ -135,7 +135,7 @@ Under the [October 23 standing rules](../../archive/DECISIONS-2026-10-23.md#stan
 
 1. **NS1 · Define Orchard Rows 4–6** (docs only; **defined** 2026-10-31, [definition](../../definitions/orchard-rows.md), [PR #1063](https://github.com/rjdunlap/neo/pull/1063); built 2026-11-02 (batch `orchard-rows 1`)): the row-count control and its layout at 100 units, the equal deal with its leftover, the basket pools and their rule tests, the shape page, the prime basket sets, accounting, how-to steps, voice lines and the bot.
 2. **Build Orchard Rows 4–6** (new-interaction tier; **built** 2026-11-02, [PR #1121](https://github.com/rjdunlap/neo/pull/1121), batch `orchard-rows 1`).
-3. **NS4 · Grouping card** (grown-ups' page, plain HTML).
+3. **NS4 · Grouping card** (grown-ups' page, plain HTML). Claimed 2026-11-29 on branch `agy/ns4-grouping-card`.
 4. **NS2 Lunch boxes** and **NS3 Two frogs**, each handed to its game's dive as a candidate.
 5. **NS6 Hundred crates**, a definition after picking its home; NS5, NS7 and NS8 stay sketches.
 
