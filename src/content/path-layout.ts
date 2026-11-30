@@ -8,15 +8,22 @@ import type { Rect } from './lands';
 export const PATH_SIGN = {
   arm: { len: 236, h: 104, y: -178 },
   postTop: -236,
-  badge: { r: 64, y: -300 },
+  badge: { r: 64, y: -300, x: 28 },
 } as const;
 
-/** The box a sign covers at scale 1, its foot at (0, 0): from just behind the post to the arm's point, badge to foot. */
+/**
+ * The box a sign covers at scale 1, its foot at (0, 0): from behind the post (the board's back end, or the round
+ * window's wooden ring, whichever reaches further) to the arm's point, the window's roof to the foot.
+ */
 export function pathExtent(dir: -1 | 1): Rect {
-  const x0 = -dir * 22;
-  const x1 = dir * PATH_SIGN.arm.len;
-  const top = PATH_SIGN.badge.y - PATH_SIGN.badge.r - 10;
-  return { x: Math.min(x0, x1) - 10, y: top, w: Math.abs(x1 - x0) + 20, h: -top + 30 };
+  // The window leans a little out over the board (`badge.x`, towards the point), so it reaches less far behind the post.
+  const ring = PATH_SIGN.badge.r + 14 - PATH_SIGN.badge.x;
+  const back = Math.max(22, ring) + 4;
+  const x0 = -dir * back;
+  const x1 = dir * (PATH_SIGN.arm.len + 10);
+  // The window's little roof stands 46 above its ring.
+  const top = PATH_SIGN.badge.y - PATH_SIGN.badge.r - 52;
+  return { x: Math.min(x0, x1), y: top, w: Math.abs(x1 - x0), h: -top + 30 };
 }
 
 /** How large a place's paths stand: smaller where the sky above the ground is short (a wide screen), clear of the corner buttons. */

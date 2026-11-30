@@ -310,6 +310,7 @@ export class LocationScene extends LandScene {
 
   update(dt: number) {
     super.update(dt);
+    for (const p of this.paths) p.tick(dt);
     const walker = this.wanderer;
     if (!walker) return;
     walker.update(dt);
