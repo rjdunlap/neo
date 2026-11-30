@@ -642,6 +642,21 @@ describe('voice', () => {
       ...ORGANISMS.map((o) => `web.name.${o}`),
     ];
     for (const id of ids) expect(SCRIPT, id).toHaveProperty([id]);
+    const plans = [
+      'web.ask.plans',
+      'web.patch.food',
+      'web.patch.none',
+      'web.week.ok',
+      'web.week.missing',
+      'web.plan.ready',
+      'web.plan.done',
+    ] as const;
+    for (const id of plans) expect(SCRIPT, id).toHaveProperty([id]);
+    for (const id of plans)
+      expect(
+        SCRIPT[id].every((line) => /\{\w+\}/.test(line)),
+        id,
+      ).toBe(true);
     for (const id of ['web.ask.two-foods', 'web.two-foods'] as const) {
       expect(SCRIPT[id].every((line) => line.includes('{eater}'))).toBe(true);
     }

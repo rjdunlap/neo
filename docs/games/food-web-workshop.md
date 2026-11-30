@@ -8,7 +8,7 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1–4 |
+| school | 1, 2, 3, 4, 6 |
 
 | Level | Plays like |
 | --- | --- |
@@ -16,6 +16,7 @@
 | 2 | Turn the arrow: one arrow arrives pointing the wrong way |
 | 3 | One food, two eaters: the arrows branch |
 | 4 | Another food: one eater with two foods, four on the board |
+| 6 | Plan four meadow patches so the bird keeps a food path in a dry week and a mowing week |
 
 <!-- end generated -->
 

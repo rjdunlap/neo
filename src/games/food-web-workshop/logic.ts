@@ -84,7 +84,13 @@ export const PLANS: readonly WebPlan[] = [
   },
 ];
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 4 } };
+/** Level 5 stays reserved (docs/definitions/meadow-plans.md); level 6, Meadow Plans, has its own board in `plans.ts`. */
+export const LEVELS: BandLevels = { school: { min: 1, max: 6, order: [1, 2, 3, 4, 6] } };
+export const MEADOW_LEVEL = 6;
+export const MEADOW_NAME =
+  'Plan four meadow patches so the bird keeps a food path in a dry week and a mowing week';
+/** The arrow-drawing levels (1 to 4). */
+export const WEB_LEVELS: readonly number[] = PLANS.map((p) => p.level);
 export const planFor = (level: number): WebPlan => PLANS[Math.max(0, Math.min(PLANS.length - 1, level - 1))];
 
 /** A directed arrow from a food to an eater. */

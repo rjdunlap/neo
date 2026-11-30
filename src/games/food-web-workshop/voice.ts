@@ -26,4 +26,11 @@ export const VOICE = {
   'web.hint': ["Here's one."],
   'web.ready': ['Tap the web button when it matches the cards.'],
   'web.done': ['Our food web! The arrows show where the food goes.'],
+  'web.ask.plans': ['Fill the meadow so the {eater} finds food in the dry week and the mowing week.'],
+  'web.patch.food': ['The {patch} has {food}.'],
+  'web.patch.none': ['The {patch}: no food on our cards.'],
+  'web.week.ok': ['In the {week}, the {eater} still finds food.'],
+  'web.week.missing': ['In the {week}, the {eater} has no food on our cards.'],
+  'web.plan.ready': ['Tap the plan button: the {eater} finds food in both weeks.'],
+  'web.plan.done': ['Both weeks, the {eater} still finds food on our cards.'],
 } satisfies Record<string, string[]>;
