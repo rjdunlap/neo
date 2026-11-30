@@ -96,4 +96,4 @@ New interaction (the drag into spaces is new to this game): typecheck, rule test
 
 ## Still later
 
-Levels 8–10 (NC4: postcard or envelope, the lock, the extra path) and Relay Cases stay separate. The Mixed-Up Invitations story may be defined once 1–7 are built.
+Levels 8–10 (NC4: postcard or envelope, the lock, the extra path) are [defined](relay-woods-8-10.md); Relay Cases stays separate. The Mixed-Up Invitations story may be defined once 1–7 are built.
