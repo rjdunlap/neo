@@ -201,8 +201,80 @@ New lines for `voice.ts`, drafts to be reworded as spoken: `loom.checks` “Make
 
 ### Build gates for VA5
 
-Build tier: new levels on an existing interaction, with the new school band range, so typecheck, `npm run format:check`, rule tests (re-derive the six one-plan counts and the Pattern Train assertion, row judging by index, the miss and hint accounting, Undo restoring pedal, yarn and direction, finish only when all eight match, every authored sample passes the island rule), the layout test (`layout.test.ts`) at every phone view and orientation for both levels, registry, lands and how-to tests (the school band now lists Little Loom; the land page must still fit one screen), one filtered browser play of level 5 and level 4 with a wrong row, Undo, two misses to one hint and a clean finish, one portrait screenshot at level 5 and `fingerdemo` at 4 and 5. Not run for this definition: any code, browser, layout or contrast measurement. Still open and parked: real speech, whether the sample reads at 35-unit cells on a phone, and any child or co-player observation; lap and levels 6–7 (lift cards, color order) stay unclaimed.
+Build tier: new levels on an existing interaction, with the new school band range, so typecheck, `npm run format:check`, rule tests (re-derive the six one-plan counts and the Pattern Train assertion, row judging by index, the miss and hint accounting, Undo restoring pedal, yarn and direction, finish only when all eight match, every authored sample passes the island rule), the layout test (`layout.test.ts`) at every phone view and orientation for both levels, registry, lands and how-to tests (the school band now lists Little Loom; the land page must still fit one screen), one filtered browser play of level 5 and level 4 with a wrong row, Undo, two misses to one hint and a clean finish, one portrait screenshot at level 5 and `fingerdemo` at 4 and 5. Not run for this definition: any code, browser, layout or contrast measurement. Still open and parked: real speech, whether the sample reads at 35-unit cells on a phone, and any child or co-player observation; lap stays unclaimed, and levels 6–7 are [defined below](#little-loom-67).
 
 ### VA5 build claim
 
 Branch `claude/little-loom-4-5` (Claude routine A, 2026-11-24) claims the whole levels 4–5 build: `src/games/little-loom/` (logic, layout, index, voice, howto, tests), the school and prek ranges, `docs/games/little-loom.md`, a browser play case, READY and verification closeout. No save, creation or palette change.
+
+## Little Loom 6–7
+
+Defined 2026-11-30 from the [visual-art study](../deep-dives/subjects/visual-art.md#a-first-games-ladder-little-loom) levels 6–7 and the adopted decisions (school 4–7; at 6–7 only a pressed Check can miss), branch `claude/define-little-loom-6-7`. This is the study's **VA5 definition** (the study numbers the 4–5 build VA5 too; the sections above call it that); its build is **VA6**. **Definition only; nothing playable, registered or saved by this packet.** Where this section is more specific than the study's table it wins.
+
+Fun action: punch a card for each row, send the shuttle and see a picture appear in the cloth (level 6); dress the loom in light and dark threads and watch the same weave turn into lines, stripes or steps (level 7). Learning purpose: what shows on top is decided by which threads lift **and** by the colors of both thread sets, so a card is a plan for structure, not a copy of the picture; and the same structure with a different color order makes a different look. An island toy model of lift-card weaving and color-and-weave, not evidence of real textile strength or a developmental threshold.
+
+Same ID `little-loom`, art subject and land. Ranges become toddler 1–2, preschool 2–3, prek 3–4, **school 4–7**, default at the range minimum; lap and grown-up stay absent. **Cloth size:** the study's level 6 names a 6 × 6 cloth; this packet keeps **6 × 8** at both levels, so the Keep stays today's 48 visible cells (two of the four allowed palette indices, the level 4–5 light and dark pair, `LIGHT` and `DARK`). No save field, creation shape or palette change; no recorded audio or new art assets (`Graphics`).
+
+### Level 6 *Lift cards*
+
+Each row is woven from a **lift card**: six holes, one per warp thread, punched or not (`lift[r][c]`). The island holding rule is unchanged and is the same code path as levels 3–5 (`rejection`). The warp is striped light and dark and the weft changes color by row, so for each cell:
+
+- **forced** where warp and weft differ: the target's color decides the hole (lift where the target shows the warp's color);
+- **free** where warp and weft match: the cell shows that color either way, and the holding rule decides which choices are allowed.
+
+Targets are fixed authored 6 × 8 pictures (rows 0–7, cells left to right, `L` light, `D` dark). Seeded RNG picks one per round and may vary only harmless scenery.
+
+| Target | Warp | Weft by row | Rows of the target | Card sets that weave it |
+| --- | --- | --- | --- | --- |
+| 6a Diamond | `LLDDLL` | `LLDDDDLL` | LLDDLL · LLDDLL · LDDDDL · DLDDLD · DLDDLD · LDDDDL · LLDDLL · LLDDLL | 42,336 |
+| 6b Hourglass | `LLDDLL` | `DDLLLLDD` | DDDDDD · LDDDDL · LLDDLL · LLLDLL · LLDLLL · LLDDLL · LDDDDL · DDDDDD | 29,529 |
+| 6c Zigzag | `LLLDDD` | `LLLLDDDD` | LLLDLL · LLLLDL · LLLLLD · LLLLDL · DLDDDD · DDLDDD · DLDDDD · LDDDDD | 458,325 |
+
+Each target has 24 forced and 24 free cells. 6a and 6b share a warp, so the weft order alone turns a diamond into an hourglass. A heart was tried and is not reachable on 6 × 8 with stripes (its free cells would need the other color), so the study's heart is dropped. Acceptance is the drawdown: a cloth is right if all 48 visible cells equal the target, by any card set that passes the holding rule; the count above is how many such sets exist.
+
+**Picture Bytes overlap test (restated against the built game).** Picture Bytes, [Pixel Pictures levels 11–12](picture-bytes.md), reads a card as a key: 1 is a filled square, 0 an empty one, left to right. On a loom with one solid warp and one solid weft, a lift card is exactly that key (a hole is a dark cell), so it would be Picture Bytes. Level 6 passes because, for every target above: (1) a card set punched as the target's dark cells does not weave the target, and neither does one punched as its light cells; (2) leaving every free cell down breaks the holding rule somewhere, and so does lifting every free cell, so the free cells need thought; (3) in 6c the rule alone decides two free cells (row 3 thread 0 and row 4 thread 3 must be lifted). Scripts written for this packet checked (1)–(3) and every count in the table. **A build that drops the striped warp or the row-changing weft moves this rung to Picture Bytes**; the build's tests fail if any target loses these properties.
+
+**Touch and weaving.** The current row's card shows six holes; tapping a hole toggles it with immediate down feedback and lifts that thread on the loom as a preview. A fresh card starts as the **inverse of the previous row's card** (row 0 starts as `101010`), so the loom begins as plain weave and she changes only what the picture needs. The inverse always passes the holding rule (it is never all-together, never a repeat, keeps the same horizontal runs, and makes every column alternate), and a rule test pins that. The shuttle pad weaves the card as the next row, with the usual transaction and beat. A card the rule refuses slips and the shuttle returns, **free**, with a spoken reason (`loom.slip-all`, `loom.slip-card`, `loom.slip-float-card` below). Each row index keeps its card: **Undo row** (free, any depth) unweaves the last row and puts its card back in the slot, and a row woven again offers its remembered card, so fixing an early row is undo, change, then shuttle taps. A remembered card that no longer passes the rule simply slips, free.
+
+**Check, misses and help.** Weaving to look is free and quiet: no row is judged when it is woven. **Check** (a pictured 120 × 120 button) appears once all eight rows are woven. All 48 cells match: `loom.same`, then the shell finish. Otherwise one miss, the differing cells glow and the pet says `loom.check-differs`. A wrong cell is always a forced cell, so the hole to change is known. After two wrong checks in a round, one hint: Undo pulses until the loom is back at the earliest differing row, then that row's holes to change glow (`loom.help-hole`). It counts **once per row index**; manual Show a hint gives the same glow under the same cap, and before any wrong check it glows the earliest differing woven row the same way. Undo, hole changes, slips and replay never count.
+
+### Level 7 *Same cards, new yarns*
+
+The cards are fixed and shown on the loom (not touch targets): **plain weave** (`101010`, `010101` alternating) or level 5's **twill** (P1 P2 P3 repeating). She chooses the colors instead: six **warp tiles**, one per thread, and a **weft rack** whose tiles repeat down the cloth, four tiles at plain weave (so two-and-two orders are possible) and three at twill (one per card). Every tile toggles light and dark on tap, with its dot or stripe mark; all start light. The cloth always weaves: the shuttle pad weaves all eight rows from the current plan in one animated pass (about 0.3 s a row; taps while busy are ignored), **free**. Changing any tile after weaving clears the cloth back to bare warp, free, so the next pass shows the new plan.
+
+| Target | Card | Order that makes it | Rows of the target |
+| --- | --- | --- | --- |
+| 7a Fine lines | plain | warp `LDLDLD`, weft `DLDL` | LDLDLD in every row |
+| 7b Thin stripes | plain | warp `LDLDLD`, weft `LDLD` | LLLLLL · DDDDDD, alternating |
+| 7c Little steps | plain | warp `LLDDLL`, weft `LLDD` | LLDLLL · LLLDLL · LDDDLD · DLDDDL, then again |
+| 7d Dashes | twill | warp `DLLDLL`, weft `LDD` | DLLDLL · DLDDLD · DDLDDL, repeating, 8 rows |
+
+7a and 7b are the lesson in one pair: the same yarns on the same card, in a different weft order, turn vertical lines into horizontal ones. 7c is level 4's *Steps* cloth, now reached by choosing the order rather than the rows. An exhaustive search over every warp (64) and every weft rack (16 at plain weave, 8 at twill) found **exactly one accepted order** for each target, so the hint is never ambiguous; acceptance is still the drawdown, and the build's tests fail if a target gains or loses an accepted order.
+
+**Pattern Train overlap test.** Pattern Train owns copying a color sequence. No accepted order here can be read **both** off a row of the target (the warp) **and** off a column (the weft, repeated to eight rows). That is all the test claims: in 7a the warp alone equals every row, and in 7b the weft alone equals every column, so one half can be copied, never the whole plan.
+
+**Check, misses and help.** Check appears once a cloth is woven. A match finishes as level 6. Otherwise one miss, the differing cells glow, `loom.check-order`. After two wrong checks, one wrong tile glows (the first tile, warp left to right then weft top to bottom, that differs from the one accepted order; `loom.help-tile`); a hint counts **once per tile**, and manual Show a hint gives the same glow under the same cap. Tile changes, weaving and replay never count.
+
+### Layout and touch
+
+Design positions (centers, in the units `layout.ts` uses), **not measured proof**; the build places them in `sideLayout` and `uprightLayout` and extends `layout.test.ts` and `upright.test.ts` for both levels at every phone view, and stops at a placement checkpoint rather than shrinking a target. Holes and tiles are 100 × 100 with centers 116 apart (16 between edges). Thin lines run from each hole or warp tile to its thread, since the 116 spacing is wider than the loom's threads. The target sits where levels 4–5 show the sample; the shuttle pad is `shuttle45`.
+
+| Element | Phone held upright (768 wide) | Sideways (1024 reference) | Tall sideways plan |
+| --- | --- | --- | --- |
+| Card holes (6) or warp tiles (7), six in a row | x 94 + 116i, row A | x dx + 352 + 116i, y h − 125 | x dx + 222 + 116i, y 840 |
+| Undo (6 only) | (200, row B) | (dx + 880, 500), as 4–5 | (dx + 380, 1000) |
+| Check | (380, row B) | (dx + 880, 360) | (dx + 560, 1000) |
+| Shuttle pad | (600, row B) | (dx + 880, 220), as 4–5 | (dx + 800, 1000) |
+| Weft rack (7 only), 4 or 3 tiles down | x 704, y loom.y + 60 + 116i, with the loom moved to x 260 | x dx + 640, y 175 + 116i | x dx + 750, y 300 + 116i |
+
+Row A and row B are the existing `uprightLayout` rows (`loom.y + 8·cell + 110`, then 150 lower). Tight spots to confirm first: sideways, the fourth weft tile ends 20 above the warp tiles and the first starts 5 below the reserved top 120; upright, the weft rack ends 14 from the right edge and needs the loom 10 units left of where levels 1–5 put it.
+
+### Speech, how-to and ghost finger
+
+New lines for `voice.ts`, drafts to be reworded as spoken: `loom.cards` “Punch holes to lift threads. Make a cloth like the picture!” (level 6); `loom.orders` “Make each thread light or dark, then weave a cloth like the picture!” (level 7); `loom.slip-all` “That row slipped. Lift some threads and leave some down.”; `loom.slip-card` “That row slipped. Make this card different from the last one.”; `loom.slip-float-card` “That row slipped. A thread stayed up or down too long, so change a hole.”; `loom.check-ready` “All eight rows! Press Check to compare.”; `loom.check-differs` “Some squares look different. Undo back to that row and change its card.”; `loom.check-order` “Some squares look different. Try light or dark somewhere else.”; `loom.help-hole` “Try this hole.”; `loom.help-tile` “Try this one.” `loom.same` is reused. How-to cards: level 6 “Punch the holes that make each row look like the picture. Weave all eight rows, then press Check.”; level 7 “Tap a thread or a weft yarn to make it light or dark. Weave, then press Check.” Co-play: one reads the picture aloud, the other punches or taps. Off-screen suggestion: “Look closely at a woven cloth together: which threads are on top?” Grown-up descriptions: 6 “Lift cards: punch which threads lift in each row so the cloth matches a picture, under the loom's rules”; 7 “Same cards, new yarns: choose the order of light and dark threads that turns a fixed weave into a target look”.
+
+`autotouch()` follows a stored solution through public input with the ghost finger: at 6, a valid card set per target (its own rule test: it weaves the target and passes the holding rule), punching only the holes that differ from the prefilled card, eight shuttle taps, then Check; at 7, the accepted order's tiles, one weave, then Check. Regression plays (filtered, not the demo): at 6 a slipped card, a wrong Check, Undo back and fix, a second wrong Check earning exactly one hint, then a clean finish; at 7 a wrong Check, two wrong checks to one tile glow, then a clean finish.
+
+### Build gates for VA6
+
+Build tier: a new interaction (lift cards, tiles, Check) on the existing game, with the school band widened, so typecheck, `npm run format:check`, lint, rule tests (re-derive the three card-set counts, the mask and free-all failures and 6c's two rule-decided cells; the prefill inverse always passes; exactly one accepted order per level 7 target and the never-both-strips test; drawdown acceptance; Check accounting and the per-row and per-tile hint caps; Undo keeping cards; the bot plans), `layout.test.ts` and `upright.test.ts` for both levels at every phone view, registry, lands and how-to tests (school now 4–7; the land page must still fit one screen), one filtered browser play of levels 6 and 7 with the regression steps above, one upright phone screenshot at level 6 and `fingerdemo` at 6 and 7. Not run for this definition: any code, browser, layout or contrast measurement. Still open and parked: real speech, whether 116-spaced holes read as one card per row on a phone, and any child or co-player observation; lap stays unclaimed.
