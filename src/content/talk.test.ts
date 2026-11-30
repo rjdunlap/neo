@@ -179,11 +179,27 @@ describe('Conversation cards', () => {
     expect(cards('grownup', played)).toEqual([]);
   });
 
-  it('holds all nine defined cards', () => {
+  it('shows the Orchard Rows grouping card only on school profiles, with no source sentence', () => {
+    const played = { 'orchard-rows': NOW };
+    for (const band of ['lap', 'toddler', 'preschool', 'prek', 'grownup'] as const) {
+      expect(cards(band, played), band).toEqual([]);
+    }
+    const school = cards('school', played);
+    expect(ids(school)).toEqual(['orchard-rows']);
+    expect(school[0].title).toBe('Two ways to count');
+    expect(school[0].lines).toHaveLength(3);
+    expect(school[0].lines[0]).toContain(`ask ${NAME}:`);
+    expect(school[0].lines.join(' ')).not.toContain('{name}');
+    expect(school[0].source).toBeUndefined();
+    expect(school[0].diagrams).toBeUndefined();
+  });
+
+  it('holds all ten defined cards', () => {
     expect(Object.keys(TALK_CARDS).sort()).toEqual([
       'maker-lane',
       'not-always',
       'notice-board',
+      'orchard-rows',
       'puppet-stage',
       'rainbow-fingers',
       'ribbon-workshop',

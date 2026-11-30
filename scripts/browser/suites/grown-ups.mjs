@@ -502,9 +502,32 @@ export function createSuite({
       }
       await ribbonCard.scrollIntoViewIfNeeded();
       await phone.screenshot({ path: `${output}/parent-talk-cards-ribbon.png` });
+
+      await phone.locator('[data-done]').click();
+      await phone.evaluate(() =>
+        kit.store.recordRound(
+          'orchard-rows',
+          { at: Date.now() + 2000, level: 4, misses: 0, hints: 0, seconds: 20 },
+          { min: 1, max: 9 },
+        ),
+      );
+      await open();
+      const orchardCard = block.locator('[data-talk-card="orchard-rows"]');
+      assert.equal(await orchardCard.count(), 1, 'Orchard Rows grouping card shown on school profile');
+      assert.match(await orchardCard.innerText(), /Two ways to count/);
+      assert.match(await orchardCard.innerText(), /Put twelve spoons on the table/);
+      assert.match(await orchardCard.innerText(), /Next, try making five equal rows/);
+      assert.match(await orchardCard.innerText(), /With a bigger shape, lay a pencil across/);
+      assert.match(await orchardCard.innerText(), /From Orchard Rows\./);
+      assert.equal(await section.locator('input, button, a, details, select').count(), 0);
+      for (const locator of [phone.locator('html'), phone.locator('.parent'), block]) {
+        assert.ok(await locator.evaluate((element) => element.scrollWidth <= element.clientWidth));
+      }
+      await orchardCard.scrollIntoViewIfNeeded();
+      await phone.screenshot({ path: `${output}/parent-talk-cards-orchard.png` });
       assert.deepEqual(errors, []);
       log(
-        'Conversation cards passed at 390 wide: fresh pre-K profile, Notice Board round, and Ribbon Workshop diagram card on school profile',
+        'Conversation cards passed at 390 wide: fresh pre-K profile, Notice Board round, Ribbon Workshop diagram card and Orchard Rows grouping card on school profile',
       );
     } finally {
       await context.close();
