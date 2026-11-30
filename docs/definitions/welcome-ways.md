@@ -1,6 +1,6 @@
 # Welcome Ways 1–9
 
-**Built:** levels 1–8 (PR #2536); to build level 9, read “Levels 8–9, Plaza Cases (definition)”.
+**Built:** levels 1–8 (PR #2536); level 9 being built on branch `claude/nightly-welcome-plaza-cases`. To build level 9, read “Levels 8–9, Plaza Cases (definition)”.
 
 Defined 2026-10-24 from the [engineering-design study](../deep-dives/subjects/engineering-design.md#a-first-games-ladder-welcome-ways) and its [recommendations](../deep-dives/subjects/RECOMMENDATIONS.md#engineering-design-recommendations), under the [2026-10-23 decisions](../archive/DECISIONS-2026-10-23.md#decisions). **Levels 1–4 built in [PR #951](https://github.com/rjdunlap/neo/pull/951).** **Levels 5–7 [defined](#levels-57-definition) 2026-11-06 ([PR #1315](https://github.com/rjdunlap/neo/pull/1315)) and built ([PR #1318](https://github.com/rjdunlap/neo/pull/1318); see the build record).** **Levels 8–9, Plaza Cases, [defined](#levels-89-plaza-cases-definition) 2026-11-29; level 8 built in [PR #2536](https://github.com/rjdunlap/neo/pull/2536); level 9 and the `grownup` registration not built.** This remains the scope/rules contract; browser proof is in [VERIFICATION](../archive/VERIFICATION-2026-10-24.md#2026-10-24--welcome-ways-levels-14). Device fit and learning outcomes remain unobserved. [PR #944](https://github.com/rjdunlap/neo/pull/944).
 
