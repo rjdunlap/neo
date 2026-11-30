@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { clampSpot, FLOOR, flipItem, moveItem, starterItem, starterRoom, tidy } from './room';
+import { clampSpot, FLOOR, starterRoom } from './room';
 import { ROOM_ITEMS } from './world';
 
-describe('treehouse room rules', () => {
+describe('treehouse save defaults', () => {
   it('starts with every furnishing, each on the floor and none on top of another', () => {
     const room = starterRoom();
     expect(room.items.map((i) => i.id)).toEqual([...ROOM_ITEMS]);
@@ -24,27 +24,9 @@ describe('treehouse room rules', () => {
     expect(room.frame).toBeNull();
   });
 
-  it('moves an item to the nearest spot on the floor and leaves the rest alone', () => {
-    const room = starterRoom();
-    const moved = moveItem(room, 'bed', 2, -1);
-    expect(moved.items.find((i) => i.id === 'bed')).toMatchObject({ x: FLOOR.right, y: FLOOR.top });
-    expect(moved.items.filter((i) => i.id !== 'bed')).toEqual(room.items.filter((i) => i.id !== 'bed'));
-    expect(room.items.find((i) => i.id === 'bed')).toEqual(starterItem('bed'));
+  it('bounds restored coordinates to the floor', () => {
+    expect(clampSpot(2, -1)).toEqual({ x: FLOOR.right, y: FLOOR.top });
     expect(clampSpot(NaN, NaN)).toEqual({ x: FLOOR.left, y: FLOOR.top });
     expect(clampSpot(0.4, 0.8)).toEqual({ x: 0.4, y: 0.8 });
-  });
-
-  it('turns an item round and back again', () => {
-    const once = flipItem(starterRoom(), 'shelf');
-    expect(once.items.find((i) => i.id === 'shelf')?.flip).toBe(true);
-    expect(flipItem(once, 'shelf')).toEqual(starterRoom());
-  });
-
-  it('tidying puts everything back, flips included, and keeps the picture on the wall', () => {
-    let room = moveItem(flipItem(starterRoom(), 'lamp'), 'plant', 0.2, 0.7);
-    room = { ...room, frame: { game: 'pet-kitchen', seed: 3 } };
-    const tidied = tidy(room);
-    expect(tidied.items).toEqual(starterRoom().items);
-    expect(tidied.frame).toEqual({ game: 'pet-kitchen', seed: 3 });
   });
 });

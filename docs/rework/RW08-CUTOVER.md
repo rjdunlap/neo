@@ -89,6 +89,8 @@ Recorded in [WAITING-ON-DEVELOPER](../WAITING-ON-DEVELOPER.md#still-waiting). Ea
 2. **Little surprises sits on All games' first page** for lap and toddler. Alternative: a fourth Home action for the youngest, beside the ball and Explore.
 3. **The library holds the journal and both picnics, reached from a book in creature play.** Alternatives: stories in Explore Places as a twelfth card, or on Home's Continue once the Welcome project ends.
 4. **The treehouse (`RoomScene`) is retired at the cutover.** Its furniture placement (`room`) is no longer shown, though the save field stays bounded. Sticker ownership and the sticker book stay. Alternative: a door from creature play to the treehouse, kept as it is.
+
+**RoomScene retired (2026-11-29).** Creature play's creation controls shipped in [PR #2524](https://github.com/rjdunlap/neo/pull/2524). The cast and paper previews now share the root's routes to creature play, the library and the Collection Book. The bounded room save still round-trips in backups.
 5. **The cutover itself waits for the developer** after an iPad look at slices 1–2. Alternative: build slice 3 straight after slice 2.
 
 ## Build slices, in order
