@@ -9,7 +9,20 @@ import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
-import { bird, frameSpace, helpArt, mosaic, pieceCard, pond, resetArt, splash, stump } from './art';
+import {
+  bird,
+  frameSpace,
+  helpArt,
+  hill,
+  mosaic,
+  pieceCard,
+  pond,
+  quarterFrame,
+  resetArt,
+  splash,
+  stump,
+  tickMark,
+} from './art';
 import { fixture, layout, piecesLayout, Relay, roundFor, type PiecesBoxes, type Point } from './logic';
 
 interface Control {
@@ -46,12 +59,21 @@ export class RelayWoods implements Game {
   pieceBoxes: PiecesBoxes | null = null;
   card: Container | null = null;
   private drag: DragHandle | null = null;
-  /** Level 6: the pet's copies of each piece (tap targets while she chooses), and the bird and splash in flight. */
+  /** Levels 6–7: the pet's copies of each piece (tap targets while she chooses); the bird, splash and ticks in flight. */
   readonly copies = new Map<number, Container>();
   private flyers: Container[] = [];
   private autoGen = -1;
-  get six() {
+  /** Level 7: the hill over the receiver's frame, slid aside once the last tick is back. */
+  private hill: Container | null = null;
+  private revealed = false;
+  /** Level 7: the ticks that have landed on the pet's copies (the logic's received pieces, once each tick arrives). */
+  private ticks = new Set<number>();
+  /** Levels 6–7: the pieces travel by themselves first and one never arrives. */
+  get auto() {
     return this.relay.plan.lost !== null;
+  }
+  get seven() {
+    return this.relay.plan.level === 7;
   }
   get five() {
     return this.relay.plan.pieces.length > 0;
@@ -91,6 +113,7 @@ export class RelayWoods implements Game {
   start() {
     // A resize before start() may already have begun level 6's auto-send; this redraw supersedes it.
     this.generation++;
+    this.ticks = new Set(this.relay.placed);
     this.draw();
     this.instruct();
     if (this.relay.phase === 'auto') {
@@ -99,7 +122,14 @@ export class RelayWoods implements Game {
     }
   }
   private instruct() {
-    if (this.six) {
+    if (this.seven) {
+      const r = this.relay;
+      void this.ctx.instruct(r.phase === 'choosing' ? 'relay-woods.no-tick' : 'relay-woods.seven', {
+        friend: r.plan.names.R,
+      });
+      return;
+    }
+    if (this.auto) {
       const r = this.relay;
       void this.ctx.instruct(
         r.phase === 'auto'
@@ -163,6 +193,7 @@ export class RelayWoods implements Game {
     for (const c of this.board.removeChildren()) c.destroy({ children: true });
     this.friends.clear();
     this.copies.clear();
+    this.hill = null;
     this.stopFlyers();
     this.controls = [];
     this.wave = null;
@@ -316,7 +347,18 @@ export class RelayWoods implements Game {
       p = r.plan,
       box = this.pieceBoxes!;
     const piece = (n: number) => p.pieces[n - 1];
-    if (this.six) {
+    if (this.seven) {
+      // The receiver's frame is behind a hill; only the receiver's stump stays in view.
+      const frame = quarterFrame(p.pieces, r.placed);
+      frame.position.set(box.hill.x, box.hill.y);
+      this.board.addChild(frame);
+      if (!this.revealed) {
+        this.hill = hill();
+        this.hill.position.set(box.hill.x, box.hill.y);
+        this.board.addChild(this.hill);
+      }
+    }
+    if (p.level === 6) {
       const water = pond();
       water.position.set(box.pond.x, box.pond.y);
       this.board.addChildAt(water, 0);
@@ -327,9 +369,14 @@ export class RelayWoods implements Game {
       this.board.addChild(s);
     });
     p.order.forEach((n, k) => {
-      if (this.six) {
-        // The pet keeps a copy of every piece; while she chooses, each copy is a tap target.
+      if (this.auto) {
+        // The pet keeps a copy of every piece; while she chooses, each copy is a tap target. At 7 a landed tick sits on it.
         const art = pieceCard(piece(n), 110);
+        if (this.seven && this.ticks.has(n)) {
+          const t = tickMark();
+          t.position.set(38, -38);
+          art.addChild(t);
+        }
         this.copies.set(
           n,
           this.button(box.cards[k], 110, 110, art, () => this.choose(n)),
@@ -374,7 +421,7 @@ export class RelayWoods implements Game {
     }
     this.flyers = [];
   }
-  /** Level 6: the copy she taps while choosing which piece to send again. */
+  /** Levels 6–7: the copy she taps while choosing which piece to send again. */
   private choose(n: number) {
     const r = this.relay,
       result = r.choose(n);
@@ -388,9 +435,46 @@ export class RelayWoods implements Game {
     this.draw();
     this.instruct();
   }
+  private async fly(c: Container, props: { x: number; y: number; alpha?: number }, duration: number) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) Object.assign(c, props);
+    else await this.ctx.tw.to(c, props, { duration });
+  }
   /**
-   * Level 6: the three pieces travel by themselves, one after another along alternating arms; the second one sent is
-   * bumped by a passing bird into the pond. A resize restarts the piece in flight from the pet; nothing here counts.
+   * Level 7: a piece at the receiver goes behind the hill; if it got there, a tick flies back along `route` to its copy.
+   * Returns false if the scene moved on meanwhile.
+   */
+  private async behindHill(n: number, route: string[], ticked: boolean, live: () => boolean) {
+    const box = this.pieceBoxes!,
+      at = box.nodes[this.relay.plan.receiver],
+      card = pieceCard(this.relay.plan.pieces[n - 1], 60);
+    card.eventMode = 'none';
+    card.position.set(at.x + 36, at.y - 23);
+    this.board.addChildAt(card, this.hill ? this.board.getChildIndex(this.hill) : this.board.children.length);
+    this.flyers.push(card);
+    await this.fly(card, { x: box.hill.x, y: box.hill.y, alpha: 0 }, 0.45);
+    if (!live()) return false;
+    if (!ticked) return true;
+    const t = tickMark();
+    t.position.set(at.x, at.y - 40);
+    this.board.addChild(t);
+    this.flyers.push(t);
+    sfx.tick();
+    for (const id of [...route].reverse().slice(1)) {
+      const to = box.nodes[id];
+      await this.fly(t, { x: to.x, y: to.y - 40 }, 0.3);
+      if (!live()) return false;
+    }
+    const copy = box.cards[this.relay.plan.order.indexOf(n)];
+    await this.fly(t, { x: copy.x + 38, y: copy.y - 38 }, 0.3);
+    if (!live()) return false;
+    this.ticks.add(n);
+    sfx.bell(4 + this.ticks.size);
+    return true;
+  }
+  /**
+   * Levels 6–7: the pieces travel by themselves, one after another along alternating arms. At 6 the second one sent is
+   * bumped by a passing bird into the pond; at 7 each goes behind the hill and a tick comes back, except for the third.
+   * A resize restarts the piece in flight from the pet; nothing here counts.
    */
   private async autoPlay(gen: number) {
     // One run per generation.
@@ -398,12 +482,8 @@ export class RelayWoods implements Game {
     this.autoGen = gen;
     const r = this.relay,
       tw = this.ctx.tw,
-      still = matchMedia('(prefers-reduced-motion: reduce)').matches,
-      live = () => this.alive && gen === this.generation;
-    const fly = async (c: Container, props: { x: number; y: number; alpha?: number }, duration: number) => {
-      if (still) Object.assign(c, props);
-      else await tw.to(c, props, { duration });
-    };
+      live = () => this.alive && gen === this.generation,
+      fly = this.fly.bind(this);
     for (let n = r.autoPiece; n !== null; n = r.autoPiece) {
       const box = this.pieceBoxes!,
         route = r.autoRoute(r.sent),
@@ -413,12 +493,19 @@ export class RelayWoods implements Game {
       card.position.set(box.nodes.S.x + 36, box.nodes.S.y - 23);
       this.board.addChild(card);
       this.message = card;
-      for (const id of lost ? route.slice(1, 2) : route.slice(1)) {
+      for (const id of lost && !this.seven ? route.slice(1, 2) : route.slice(1)) {
         const to = box.nodes[id];
         await fly(card, { x: to.x + 36, y: to.y - 23 }, 0.4);
         if (!live()) return;
       }
-      if (lost) {
+      if (this.seven) {
+        card.destroy();
+        r.autoArrive();
+        if (!(await this.behindHill(n, route, !lost, live))) return;
+        this.draw();
+        await tw.wait(lost ? 0.6 : 0.25);
+        if (!live()) return;
+      } else if (lost) {
         const b = bird();
         b.position.set(card.x - 220, card.y - 90);
         this.board.addChild(b);
@@ -445,9 +532,41 @@ export class RelayWoods implements Game {
         if (!live()) return;
       }
     }
+    if (r.phase === 'waiting') {
+      void this.quietWait(gen);
+      return;
+    }
     this.draw();
     this.busy = false;
     this.instruct();
+  }
+  /** Level 7: after the last tick, a quiet 1.5 s pause (nothing ends; input is simply not open yet), then she chooses. */
+  private async quietWait(gen: number) {
+    const r = this.relay;
+    this.draw();
+    await this.ctx.tw.wait(1.5);
+    if (!this.alive || gen !== this.generation) return;
+    r.open();
+    this.draw();
+    this.busy = false;
+    this.instruct();
+  }
+  /** Level 7: the resent piece goes behind the hill, its tick comes back, and the hill slides aside on the whole picture. */
+  private async lastTick(gen: number) {
+    const r = this.relay,
+      n = r.plan.order.find((k) => !this.ticks.has(k)),
+      live = () => this.alive && gen === this.generation;
+    if (n !== undefined && !(await this.behindHill(n, r.route, true, live))) return;
+    this.draw();
+    if (this.hill) {
+      // A flyer, so a redraw mid-slide cancels its tween before the board is rebuilt.
+      this.flyers.push(this.hill);
+      sfx.chirp();
+      await this.fly(this.hill, { x: this.hill.x + 420, y: this.hill.y, alpha: 0 }, 0.7);
+      if (!live()) return;
+    }
+    this.revealed = true;
+    void this.finish(gen);
   }
   /** Which space (1–3) a put-down at (x, y) lands in, or null off the frame. */
   private spaceAt(x: number, y: number): number | null {
@@ -540,6 +659,11 @@ export class RelayWoods implements Game {
       this.instruct();
       return;
     }
+    if (result === 'ticked') {
+      this.busy = true;
+      void this.lastTick(gen);
+      return;
+    }
     if (result === 'arrived') {
       this.busy = true;
       sfx.bell(5);
@@ -584,7 +708,9 @@ export class RelayWoods implements Game {
     }
     this.asked = true;
     if (this.relay.phase === 'choosing') {
-      void this.ctx.say('relay-woods.resend', { friend: this.relay.plan.names.R });
+      void this.ctx.say(this.seven ? 'relay-woods.no-tick' : 'relay-woods.resend', {
+        friend: this.relay.plan.names.R,
+      });
       return;
     }
     if (this.relay.phase === 'placing') {
@@ -673,6 +799,10 @@ export class RelayWoods implements Game {
     this.view = v;
     this.backdrop.resize(v);
     const r = this.relay;
+    // Animations in flight are dropped: the copies show every tick the receiver has sent, and a finished round's hill is gone.
+    this.stopFlyers();
+    this.ticks = new Set(r.placed);
+    if (r.phase === 'done') this.revealed = true;
     if (r.phase === 'flying') {
       const result = r.settle();
       this.draw();
@@ -683,6 +813,9 @@ export class RelayWoods implements Game {
     if (r.phase === 'auto') {
       this.busy = true;
       void this.autoPlay(this.generation);
+    } else if (r.phase === 'waiting') {
+      this.busy = true;
+      void this.quietWait(this.generation);
     } else if (r.phase === 'done') {
       this.busy = true;
       void this.finish(this.generation);
