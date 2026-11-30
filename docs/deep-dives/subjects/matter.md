@@ -85,7 +85,7 @@ Effort: S = bounded extension or definition; M = a new interaction across severa
 | **Stir and See** | Stir something into clear water and see it vanish, settle or float; mixing and solubility; predict then test | P–G | M; a finite outcome table, code-drawn cups. Reuses Sink or Float's unscored prediction | **Second definition**, [defined 2026-11-27](../../definitions/stir-and-see.md) (levels 1–5) |
 | **Particle Lens**, a mode of Melt and Freeze | A magnifier toggle shows dots for a solid, liquid or gas; match a scene to its dots; predict | U–G | M–L; a dot renderer (Pixi `Graphics`) and a reviewed script | **Top levels of the first game**, after a science review of the dot picture |
 | **Material Match**, a mode of an existing sorting game | Sort things by soft, hard, bendy and see-through (2-PS1-1) | T–S | S; check Critter Sort, Opposites and Shape Buddies first for an existing home | **Small option**, not a new game |
-| **Weigh It**, a Seesaw Balance mode | A sealed jar on the scale before and after warming; the pan stays level | U–M | S–M; a Seesaw Balance extension and the conservation rule | **After Melt and Freeze level 8**, to avoid a second scale |
+| **Weigh It**, a Seesaw Balance mode | A sealed jar on the scale before and after warming; the pan stays level | U–M | S–M; a Seesaw Balance extension and the conservation rule | **After Melt and Freeze ID 9** (ladder row 8), to reuse the balance design |
 | **Substance Mystery** | Three unknowns, three clues (melting point, solubility, density); decide which is which | M–G | M–L; authored cases, accepted-hypothesis sets as in Forecast Detective | **Lantern Lake follow-up**, sharing Forecast Detective's evidence infrastructure |
 
 ## A first game's ladder: Melt and Freeze
@@ -94,7 +94,7 @@ Working ID `melt-freeze`, **not registered**. The decision is **which tool, how 
 
 ### Model
 
-Each authored substance (ice, butter, chocolate, bread, cake batter, popcorn kernels, a stone, a spoon, a candle) has a few discrete states, a heat step that changes it and a **reversible** flag. A dial has three settings: off, warm and hot. Warm melts ice and butter; hot melts chocolate and also makes bread toast. A cool tray (a snowflake) removes heat. A toast or a popped kernel never goes back, and the voice says so ("It can't un-toast. Try ice."). Every state change is authored, deterministic and rule-tested. The same substance stays the same substance in every state.
+Each authored substance (ice, butter, chocolate, bread, cake batter, popcorn kernels, a stone, a spoon, a candle) has a few discrete states, a heat step that changes it and a **reversible** flag. The original dial sketch used off, warm and hot. The [build definition](../../definitions/melt-and-freeze-states.md#level-10--warm-one-tray) uses a heat selector for two independent trays. A cool tray (a snowflake) removes heat. A toast or a popped kernel never goes back, and the voice says so ("It can't un-toast. Try ice."). Every state change is authored, deterministic and rule-tested. The same substance stays the same substance in every state.
 
 ### Levels
 
@@ -114,7 +114,7 @@ Each authored substance (ice, butter, chocolate, bread, cake batter, popcorn ker
 
 The built game's level IDs differ from this table from row 5 on: ID 5 is the lap opening *One big ice cube*, so rows 5 and 6 are IDs 6 and 7 ([definition](../../definitions/melt-and-freeze-predictions.md)); later rows take IDs from 8 upward when defined.
 
-**Hint ladder** follows the island rule: a gentle spoken hint after a miss, a glow after two, and a supported finish. **Accounting.** Only a wrong sort or a wrong dial counts as a miss; exploring, predictions and undo never do. A level finished with a supported ending is not evidence of independent mastery.
+**Hint ladder** follows the island rule: a gentle spoken hint after a miss, a glow after two, and a supported finish. **Accounting.** A wrong sort, an out-of-order change in the water sequence or a committed wrong dial setting counts as a miss. Exploring, predictions and undo are free. A level finished with a supported ending is not evidence of independent mastery.
 
 ## Experience and presentation
 
@@ -134,7 +134,7 @@ All slices are future work, each separate. Definition tiers use links and `git d
 1. **Definition packet** (docs; **defined 2026-10-22**, [definition](../../definitions/melt-and-freeze.md)): freeze the substance table, dial settings and levels 1–4 in one file; recheck overlap.
 2. **Levels 1–4** (**built 2026-10-24**, [PR #943](https://github.com/rjdunlap/neo/pull/943)): state table in `logic.ts` with rule tests (every change authored, reversible flag correct, the same substance in every state); a new game tier of checks.
 3. **Levels 5–6**: predictions and the reversible sort; the journal entries. **Defined 2026-11-17** as level IDs 6 and 7 ([definition](../../definitions/melt-and-freeze-predictions.md); ID 5 is the lap opening *One big ice cube*). **Level 6 built 2026-11-18** ([PR #1803](https://github.com/rjdunlap/neo/pull/1803)); **level 7 built 2026-11-18** ([PR #1806](https://github.com/rjdunlap/neo/pull/1806)).
-4. **Levels 7–9**: three states, the sealed-jar scale (shared with Seesaw Balance if possible) and the fair dial. *As IDs 8–10, their definition line moved to READY's Next ten 2026-11-30.*
+4. **Ladder rows 7–9 (playable IDs 8–10)**: [defined 2026-11-30](../../definitions/melt-and-freeze-states.md), ready to build together. The water sequence distinguishes invisible vapor from visible drops, the sealed-jar scale shares Seesaw Balance plank art, and the dial selects which cold tray receives warmth.
 5. **Particle Lens (levels 10–11)** after a science review of the dot picture.
 6. **Stir and See** (**defined 2026-11-27**; **levels 1–5 built** (PR #2312), [definition](../../definitions/stir-and-see.md), levels 1–5; the saturation count waits on a named reviewer): dissolve, settle and float.
 7. **Grown-up forms**: Substance Mystery after Forecast Detective, and an unplugged card once a reviewer is named.

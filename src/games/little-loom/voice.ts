@@ -18,4 +18,16 @@ export const VOICE = {
   'loom.help-undo': ['Tap the arrow to take back a row, {name}.'],
   'loom.same': ['Just like the sample, {name}!'],
   'loom.done': ['A scarf you made!'],
+  'loom.cards': ['Punch holes to lift threads, {name}. Make a cloth like the picture!'],
+  'loom.orders': ['Make each thread light or dark, {name}, then weave a cloth like the picture!'],
+  'loom.slip-all': ['That row slipped, {name}. Lift some threads and leave some down.'],
+  'loom.slip-card': ['That row slipped, {name}. Make this card different from the last one.'],
+  'loom.slip-float-card': [
+    'That row slipped, {name}. A thread stayed up or down too long, so change a hole.',
+  ],
+  'loom.check-ready': ['All eight rows, {name}! Press Check to compare.'],
+  'loom.check-differs': ['Some squares look different, {name}. Undo back to that row and change its card.'],
+  'loom.check-order': ['Some squares look different, {name}. Try light or dark somewhere else.'],
+  'loom.help-hole': ['Try this hole, {name}.'],
+  'loom.help-tile': ['Try this one, {name}.'],
 } satisfies Record<string, string[]>;
