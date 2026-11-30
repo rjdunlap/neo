@@ -25,27 +25,28 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot, 
     );
     await screenshot('journal-new');
     assert.equal(await page.evaluate(() => kit.store.data.stickers.length), 1, 'one sticker as always');
-    // The treehouse button twinkles; opening the journal marks everything as looked at.
+    // At the root the journal is a card in the library, reached from creature play's books; opening it marks
+    // everything as looked at. (The island treehouse's twinkling journal button retired with RW08's cutover.)
     await page.evaluate(() => neo.go.room());
-    await scene('RoomScene');
-    await page.waitForTimeout(500);
-    assert.equal(
-      await page.evaluate(() => neo.scene.journalButton.children.length),
-      3,
-      'a twinkle on the journal button',
-    );
-    await tap('neo.scene.journalButton');
+    await scene('PlayScene');
+    await tap('neo.scene.books');
+    await scene('LibraryScene');
+    await tap("neo.scene.cards.find((c) => c.book === 'journal').node");
     await scene('JournalScene');
     await page.waitForTimeout(500);
     const view = () =>
       page.evaluate(() => ({
-        page: neo.scene.page,
+        // It opens on the page of the first new card (eight to a page), wherever the catalogue has put it.
+        page:
+          neo.scene.page === Math.floor(neo.scene.cards.findIndex((c) => c.sparkle) / 8)
+            ? 'first new'
+            : neo.scene.page,
         found: neo.scene.cards.filter((c) => c.found).length,
         twinkles: neo.scene.cards.filter((c) => c.sparkle).length,
         seen: kit.store.data.journal.seen,
       }));
     assert.deepEqual(await view(), {
-      page: 0,
+      page: 'first new',
       found: things.length,
       twinkles: things.length,
       seen: things.length,
@@ -79,33 +80,43 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot, 
       observation: 'Not found yet.',
       source: 'In Animal Snack, Let the cow eat hay.',
     });
-    await page.evaluate(() => {
+    const band = await page.evaluate(() => {
+      const was = kit.store.data.profile.band;
       kit.store.data.profile.band = 'school';
+      return was;
     });
     await tap('neo.scene.play');
     await scene('GameScene');
     assert.deepEqual(await page.evaluate(() => [neo.scene.mod.id, neo.scene.band, neo.scene.origin]), [
       'animal-snack',
-      'preschool',
-      { journal: true },
+      'school',
+      { library: true },
     ]);
-    // Holding home comes back to the journal, not to a place.
+    // Holding home comes back to the library the journal sits in (the root's journal origin), not to a place.
     await page.mouse.move(62, 62);
     await page.mouse.down();
-    await scene('JournalScene');
+    await scene('LibraryScene');
     await page.mouse.up();
+    await page.evaluate((band) => {
+      kit.store.data.profile.band = band;
+    }, band);
     // Real Animal Snack play (munch level): each animal seen eating is a discovery.
     await launch('animal-snack', 1);
     await page.waitForTimeout(900);
-    const friends = await page.evaluate(() => neo.scene.game.friends.map((f) => f.name));
+    // The animals come in as the round goes, so the ones fed are recorded as she feeds them.
+    const fed = new Set();
     for (let i = 0; i < 6; i++) {
       await page.waitForFunction(() => !neo.scene.game.busy, null, { timeout: 15000 });
-      await page.evaluate(
-        (i) => kit.tapOn(neo.scene.game.friends[i % neo.scene.game.friends.length].node, 0, -120),
-        i,
+      fed.add(
+        await page.evaluate((i) => {
+          const friend = neo.scene.game.friends[i % neo.scene.game.friends.length];
+          kit.tapOn(friend.node, 0, -120);
+          return friend.name;
+        }, i),
       );
       await page.waitForTimeout(300);
     }
+    const friends = [...fed];
     await page.waitForFunction(() => !!neo.scene.after, null, { timeout: 40000 });
     await page.waitForTimeout(900);
     const all = await found();
@@ -120,7 +131,7 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot, 
     await scene('JournalScene');
     await page.waitForTimeout(500);
     assert.deepEqual(await view(), {
-      page: 1,
+      page: 'first new',
       found: things.length + friends.length,
       twinkles: friends.length,
       seen: things.length + friends.length,
@@ -193,28 +204,37 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot, 
     );
     const expanded = await found();
     const expandedNew = expanded.length - all.length;
-    // The new discoveries occupy page three; each card still names the exact observation that revealed it.
+    // The new discoveries open on their own page; each card still names the exact observation that revealed it.
     await page.evaluate(() => neo.go.journal());
     await scene('JournalScene');
     await page.waitForTimeout(500);
     assert.deepEqual(await view(), {
-      page: 2,
+      page: 'first new',
       found: expanded.length,
       twinkles: expandedNew,
       seen: expanded.length,
     });
-    await screenshot('journal-page-three');
-    await page.evaluate(() =>
-      kit.tapOn(neo.scene.cards.find((c) => c.entry.id === 'seesaw-balance:equal-level').node),
-    );
+    await screenshot('journal-new-page');
+    /** Turns the journal's pages with its arrows to the card's page, then taps the card. */
+    const openCard = async (id) => {
+      for (let turns = 0; turns < 20; turns++) {
+        const step = await page.evaluate((id) => {
+          const at = Math.floor(neo.scene.cards.findIndex((c) => c.entry.id === id) / 8);
+          return Math.sign(at - neo.scene.page);
+        }, id);
+        if (!step) break;
+        await tap(step > 0 ? 'neo.scene.next' : 'neo.scene.previous');
+        await page.waitForTimeout(300);
+      }
+      await page.evaluate((id) => kit.tapOn(neo.scene.cards.find((c) => c.entry.id === id).node), id);
+    };
+    await openCard('seesaw-balance:equal-level');
     await page.waitForTimeout(300);
     assert.deepEqual(await detail(), {
       observation: 'When both sides have the same weight, the seesaw stays level.',
       source: 'Found in Seesaw Balance when both sides weighed the same and the seesaw became level.',
     });
-    await page.evaluate(() =>
-      kit.tapOn(neo.scene.cards.find((c) => c.entry.id === 'bouncy-launch:bigger-pull').node),
-    );
+    await openCard('bouncy-launch:bigger-pull');
     await page.waitForTimeout(300);
     assert.match((await detail()).source, /bigger pull sent the pet farther/);
     // A reload keeps everything and nothing twinkles any more.
@@ -227,7 +247,7 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot, 
     await page.waitForTimeout(500);
     assert.deepEqual(await found(), expanded);
     assert.equal((await view()).twinkles, 0);
-    // Portrait: the cards stay clear of the strip, and the room's buttons clear of each other.
+    // Portrait: the cards stay clear of the strip.
     await page.setViewportSize({ width: 768, height: 1024 });
     await page.waitForTimeout(600);
     assert.ok(
@@ -243,22 +263,10 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot, 
       'cards clear the strip',
     );
     await screenshot('journal-portrait');
-    await page.evaluate(() => neo.go.room());
-    await scene('RoomScene');
-    await page.waitForTimeout(600);
-    assert.ok(
-      await page.evaluate(() => {
-        const bs = [neo.scene.journalButton, neo.scene.flip, neo.scene.tidyButton].map((b) => b.getBounds());
-        return bs.every((a, i) =>
-          bs.every((b, j) => i === j || a.x + a.width <= b.x || b.x + b.width <= a.x),
-        );
-      }),
-      'the buttons do not overlap',
-    );
     await page.setViewportSize({ width: 1024, height: 768 });
     assert.deepEqual(errors, []);
     log(
-      'Journal: Sink or Float, Animal Snack, Photo Safari, Seesaw Balance and Bouncy Launch file only observations actually seen in a finished round; the end of the round shows what is new and gives one sticker; the treehouse button twinkles until she opens the journal; every unfound card names the exact revealing action and every found card remembers it, while the green arrow opens the game at a band it plays; all three pages, a reload and portrait stay clear',
+      'Journal: Sink or Float, Animal Snack, Photo Safari, Seesaw Balance and Bouncy Launch file only observations actually seen in a finished round; the end of the round shows what is new and gives one sticker; the journal opens from the books in creature play, through the library; every unfound card names the exact revealing action and every found card remembers it, while the green arrow opens the game at a band it plays; the pages the new finds open on, a reload and portrait stay clear',
     );
   }
 

@@ -106,3 +106,64 @@ export function cutLayout(v: { w: number; h: number; upright?: true }, slotCount
     preview: box(880, 100, 224, 127),
   };
 }
+
+/**
+ * Levels 6–7, the viewfinder (docs/definitions/movie-night-6-8.md#viewfinder-interaction-layout-framelayout-and-voicebot-67):
+ * a 600 × 400 scene of 100-unit cells under the live frame, two or three shot slots, the Wide/Close and Take shot buttons
+ * and the four round buttons. Playback uses the scene's own place. Held upright the slots sit in a row under the request,
+ * the scene below them and the two camera buttons just above the round ones; sideways the slots and camera buttons stand in
+ * a column right of the scene; an upright tablet stacks them as a phone does on the 1024-wide plan.
+ */
+export const CELL = 100;
+export function frameLayout(v: { w: number; h: number; upright?: true }, slotCount: number) {
+  const dx = (v.w - 1024) / 2,
+    tall = v.h > v.w;
+  const box = (x: number, y: number, w: number, h: number): Box => ({ x: x + dx, y, w, h });
+  const row = (cx: number, y: number) =>
+    Array.from({ length: slotCount }, (_, i) => ({
+      x: cx + (i - (slotCount - 1) / 2) * 166,
+      y,
+      w: 150,
+      h: 100,
+    }));
+  if (v.upright) {
+    const cx = v.w / 2;
+    const cameraY = v.h - 235;
+    const sceneY = (470 + cameraY - 70) / 2;
+    const scene = { x: cx, y: sceneY, w: 6 * CELL, h: 4 * CELL };
+    return {
+      request: { x: cx + 47, y: 262, w: 740, h: 80 },
+      slots: row(cx, 400),
+      scene,
+      screen: scene,
+      size: { x: cx - 90, y: cameraY, w: 160, h: 100 },
+      shoot: { x: cx + 90, y: cameraY, w: 160, h: 100 },
+      controls: Array.from({ length: 4 }, (_, i) => ({ x: 225 + i * 150, y: v.h - 95, w: 120, h: 100 })),
+      tall,
+    };
+  }
+  if (tall) {
+    const scene = box(512, 650, 6 * CELL, 4 * CELL);
+    return {
+      request: box(540, 210, 740, 80),
+      slots: row(512 + dx, 340),
+      scene,
+      screen: scene,
+      size: box(422, 940, 160, 100),
+      shoot: box(602, 940, 160, 100),
+      controls: Array.from({ length: 4 }, (_, i) => box(300 + i * 180, 1160, 120, 100)),
+      tall,
+    };
+  }
+  const scene = box(470, 400, 6 * CELL, 4 * CELL);
+  return {
+    request: box(470, 100, 740, 80),
+    slots: Array.from({ length: slotCount }, (_, i) => box(900, 160 + i * 116, 150, 100)),
+    scene,
+    screen: scene,
+    size: box(900, slotCount > 2 ? 520 : 404, 160, 100),
+    shoot: box(900, slotCount > 2 ? 636 : 520, 160, 100),
+    controls: Array.from({ length: 4 }, (_, i) => box(240 + i * 160, 700, 120, 100)),
+    tall,
+  };
+}

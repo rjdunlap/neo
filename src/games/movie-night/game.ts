@@ -15,6 +15,8 @@ import { glyph, footage } from './art';
 import { Button, label } from './ui';
 import { isCutLevel } from './cut';
 import { ShotShow } from './cut-scene';
+import { isFrameLevel } from './frame';
+import { Viewfinder } from './frame-scene';
 
 const padLines: Record<Pad, LineId> = {
   splash: 'mn.splash',
@@ -639,4 +641,8 @@ export class MovieNight implements Game {
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
 export const create: GameModule['create'] = (ctx) =>
-  isCutLevel(ctx.level) ? new ShotShow(ctx) : new MovieNight(ctx);
+  isFrameLevel(ctx.level)
+    ? new Viewfinder(ctx)
+    : isCutLevel(ctx.level)
+      ? new ShotShow(ctx)
+      : new MovieNight(ctx);
