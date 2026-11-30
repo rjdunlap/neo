@@ -11,7 +11,7 @@
 | toddler | 1 |
 | preschool | 1–2 |
 | pre-K | 2–3 |
-| school | 3–4 |
+| school | 4–5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -19,12 +19,13 @@
 | 2 | Get one prop ready, then pack it |
 | 3 | Get two props ready and packed, in any order |
 | 4 | Pack, then repair the bag when the request changes |
+| 5 | Get two props ready on one shared workbench, one at a time |
 
 <!-- end generated -->
 
 **Starts as:** get pretend parade props ready (ribbon on the pole, beater with the drum), pack them in the bag and watch the companion pull them in a parade
 
-**Grows into:** level 1 packs the prop the card shows; level 2 makes a bare prop ready first; level 3 does two such jobs in any order; level 4 (school) packs for the card, taps Check, and then the card changes and the bag is repaired (take out what is not wanted, put in what is new) before a second Check; packing and unpacking are free, a Check that finds a difference is a miss; a bare or wrong prop in the bag is a miss, two on one job light its next step and count a hint; tapping works as well as dragging
+**Grows into:** level 1 packs the prop the card shows; level 2 makes a bare prop ready first; level 3 does two such jobs in any order; level 4 (school) packs for the card, taps Check, and then the card changes and the bag is repaired (take out what is not wanted, put in what is new) before a second Check; packing and unpacking are free, a Check that finds a difference is a miss; level 5 (school) gets the flag and the drum ready on one shared workbench, each needing two parts (ribbon and star, beater and strap) that only fit while that prop holds the bench, so one job is finished or parked before the other starts; a bare or wrong prop in the bag is a miss, two on one job light its next step and count a hint; tapping works as well as dragging
 
 ## Design notes
 
@@ -32,4 +33,6 @@
 
 Misses and hints: a bare prop or loose part into the bag, a part on the wrong prop (level 3) and the unshown prop at level 1 each count one miss and float back with a spoken reason; any other release, tapping the card, bag, a packed prop or the companion is free. Two misses on the same job glow that job's next action and count one hint (misses on different jobs never combine); Show a hint (pause sheet) glows the next action and counts one hint, and tapping a glowing object makes the companion do it, counting nothing. Packed is final at these levels. One shell sticker, with or without help; the how-to card says an assisted round is supported completion. Start again restarts the same bench.
 
-Bands: toddler 1, preschool 1–2, pre-K 2–3. Home land Barnyard (Cozy Village at 12 games failed `village.test.ts` decor and Music Mountain failed `mountain.test.ts` at 7; Barnyard passed all scene tests); subject (region) Cozy Village. Known gaps (2026-10-23): no iPad or device speech check; whether a toddler prefers tap-select over dragging is unchecked.
+Bands: toddler 1, preschool 1–2, pre-K 2–3, school 4–5 (level 3 left the school range when level 5 arrived, 2026-11-30). Home land Barnyard (Cozy Village at 12 games failed `village.test.ts` decor and Music Mountain failed `mountain.test.ts` at 7; Barnyard passed all scene tests); subject (region) Cozy Village. Known gaps (2026-10-23): no iPad or device speech check; whether a toddler prefers tap-select over dragging is unchecked.
+
+**Level 5, One workbench** ([definition](../definitions/ready-for-adventure-5.md); `workbench.ts`, `bench-scene.ts`). Two props on a shelf, four parts in a tray, one workbench. A prop goes on the empty bench, its two parts go on it in either order, and it is packed; a half-built prop can go back to the shelf with its parts on to free the bench. An action strip under the card shows the four steps in two pairs: the pair of the prop on the bench is bright, the waiting pair dim, and a tap on a step says it or why it waits ("The star waits: {pet}'s drum is on the workbench."). Trying the busy bench, or a part on its own prop while that prop is on the shelf, is a **bench nudge**: it floats home, says what is in the way, and never counts or glows. A part on the other prop, a loose part into the bag and an unready prop into the bag each count one miss on that part's or prop's job; two on one job light its next step and count a hint, and a tap on the lit thing lets the companion do it (parking the other prop first when the lit one needs the bench). There is no Check, because the bag can never hold anything wrong. Following the hint from the start takes eight actions, and any of the eight shortest plans (either prop first, each prop's parts in either order) is accepted. The star and the strap are drawn only at level 5; levels 1–4 draw the flag and the drum as before. Every new voice line carries the `{pet}` slot (for example "Put {pet}'s flag on the workbench first."), so none needs a rendered clip.

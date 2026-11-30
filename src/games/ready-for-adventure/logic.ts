@@ -48,13 +48,14 @@ export const PLANS: readonly Plan[] = [
   { level: 2, name: 'Make it ready' },
   { level: 3, name: 'Two useful jobs' },
   { level: 4, name: 'The request changed' },
+  { level: 5, name: 'One workbench' },
 ];
 
 export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 1 },
   preschool: { min: 1, max: 2 },
   prek: { min: 2, max: 3 },
-  school: { min: 3, max: 4 },
+  school: { min: 4, max: 5 },
 };
 
 export function planFor(level: number): Plan {
@@ -268,13 +269,15 @@ export function botAction(s: ReadyState): Action | null {
 }
 
 export function describeReady(level: number): string {
-  return level >= 4
-    ? 'Pack, then repair the bag when the request changes'
-    : level <= 1
-      ? 'Pack the prop the card shows'
-      : level === 2
-        ? 'Get one prop ready, then pack it'
-        : 'Get two props ready and packed, in any order';
+  return level >= 5
+    ? 'Get two props ready on one shared workbench, one at a time'
+    : level === 4
+      ? 'Pack, then repair the bag when the request changes'
+      : level <= 1
+        ? 'Pack the prop the card shows'
+        : level === 2
+          ? 'Get one prop ready, then pack it'
+          : 'Get two props ready and packed, in any order';
 }
 
 // ---- Layout -----------------------------------------------------------------------------------------------------------

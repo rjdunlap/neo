@@ -5,6 +5,7 @@ import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import type { CompanionRig } from '../../creatures/companion';
 import type { GameContext } from '../types';
+import type { LineId } from '../../content/voice-script';
 import { propPic, wagonPic, type Look } from './art';
 import type { PropId } from './logic';
 
@@ -28,6 +29,9 @@ export interface ParadeOptions {
   result: () => { misses: number; hints: number };
   /** The bag zips shut. */
   zip: () => void;
+  /** What rides in the wagon for a prop (default: the ready prop) and the parade's cheer (default `ready.parade`). */
+  rider?: (id: PropId) => Container;
+  line?: LineId;
 }
 
 /** The parade of the packed set (about six seconds, a tap skips to the end pose), then `ctx.finish` exactly once. */
@@ -65,7 +69,7 @@ export async function playParade(o: ParadeOptions): Promise<void> {
   wagon.addChild(wagonPic());
   const riders: Container[] = [];
   packed.forEach((id, i) => {
-    const p = propPic(id, true, look);
+    const p = o.rider ? o.rider(id) : propPic(id, true, look);
     p.scale.set(0.7);
     p.position.set((i - (packed.length - 1) / 2) * 100, -60);
     wagon.addChild(p);
@@ -83,7 +87,7 @@ export async function playParade(o: ParadeOptions): Promise<void> {
     skip = true;
   });
   ctx.stage.addChild(tapCatcher);
-  void ctx.say('ready.parade');
+  void ctx.say(o.line ?? 'ready.parade');
   const beat = () => {
     packed.forEach((id, i) => {
       if (id === 'drum') sfx.knock();
