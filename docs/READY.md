@@ -16,7 +16,7 @@ Queue reconciled with `origin/main` 2026-10-21; related game work is grouped in 
 
 ## Queued
 
-- **Grown-up rung for Food Web Workshop** (study F7, Meadow Plans) waits for reviewed feeding records beyond the six approved ones. Pond Typing stays at school as a couch keyboard game. Dream Cards and Story Weaver stay at school for picture interpretation and storytelling with a grown-up.
+- **Grown-up rung for Food Web Workshop** (study F7, Meadow Plans): its one case is [defined](definitions/meadow-plans.md) from the six approved records as school level 6; a `grownup` window waits on the phone playtest and a second case (the packet's open decision 2). Pond Typing stays at school as a couch keyboard game. Dream Cards and Story Weaver stay at school for picture interpretation and storytelling with a grown-up.
 
 ### Phone play
 
