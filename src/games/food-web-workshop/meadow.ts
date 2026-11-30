@@ -202,11 +202,14 @@ export class MeadowPlans implements Game {
         color: 0xffffff,
         alpha: 0.45,
       });
-    for (const p of L.tray)
-      g.roundRect(p.x - TRAY.w / 2, p.y - TRAY.h / 2, TRAY.w, TRAY.h, 22).fill({
-        color: 0x8f6142,
-        alpha: 0.16,
-      });
+    // The tray: one wooden shelf behind the two cards waiting off the meadow.
+    const xs = L.tray.map((p) => p.x),
+      ys = L.tray.map((p) => p.y);
+    const x0 = Math.min(...xs) - TRAY.w / 2 - 18,
+      y0 = Math.min(...ys) - TRAY.h / 2 - 18;
+    g.roundRect(x0, y0, Math.max(...xs) - x0 + TRAY.w / 2 + 18, Math.max(...ys) - y0 + TRAY.h / 2 + 18, 26)
+      .fill(swatch.brown.light)
+      .stroke({ width: 5, color: swatch.brown.line });
     const dry = L.spaces[this.s.round.drySpace];
     this.dryMark.position.set(dry.x, dry.y);
     this.visitors.forEach((vis, i) => vis.node.position.set(L.visitors[i].x, L.visitors[i].y));

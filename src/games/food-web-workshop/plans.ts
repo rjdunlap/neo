@@ -306,7 +306,8 @@ export function planLayout(v: View): PlanLayout {
     const col = SPACE.w / 2 + 15;
     let top = Math.max(v.h * 0.3 + SPACE.h / 2, 340);
     const rowGap = SPACE.h + 30;
-    const trayDy = SPACE.h / 2 + 30 + TRAY.h / 2;
+    // The tray sits apart from the meadow, on its own shelf, so its cards never read as a third row.
+    const trayDy = SPACE.h / 2 + 70 + TRAY.h / 2;
     const buttonDy = TRAY.h / 2 + 30 + BUTTON.h / 2;
     const buttonsY = () => top + rowGap + trayDy + buttonDy;
     const lowest = v.h - 180 - BUTTON.h / 2;
