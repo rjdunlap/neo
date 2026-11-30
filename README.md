@@ -140,7 +140,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Paint Mixer](docs/games/paint-mixer.md) | school–grown-up | Counting Cove | 7 | tap a pot to pour a drop into the bucket until its colour is the sample jar's, the way a recipe scales |
 | [Spinner Fair](docs/games/spinner-fair.md) | preschool–school | Counting Cove | 11 | tap a spinner and a critter's block drops onto its bar |
 | [Splish Splash](docs/games/splish-splash.md) | lap–pre-K | Cozy Village | 14 | scrub mud off the pet |
-| [Feelings Faces](docs/games/feelings-faces.md) | lap–school | Cozy Village | 14 | tap bubbles or poke the pet, choose a helper, compare two friends’ reactions, use a leftover clue, or ask a friend what they want |
+| [Feelings Faces](docs/games/feelings-faces.md) | lap–school | Cozy Village | 14 | tap bubbles or poke the pet, choose a helper, compare two friends’ reactions, use a leftover clue, ask a friend what they want, or answer a picture message |
 | [Weather Wardrobe](docs/games/weather-wardrobe.md) | lap–school | Cozy Village | 13 | tap the sky to change the weather (four weathers) |
 | [Scoop Shop](docs/games/scoop-shop.md) | lap–school | Cozy Village | 13 | one tap serves one scoop at lap entry 10, then pile scoops for a customer |
 | [Mail Carrier](docs/games/mail-carrier.md) | lap–school | Cozy Village | 15 | tap any mailbox to post a letter |
@@ -594,6 +594,7 @@ BROWSER_SUITE=woods WOODS_ONLY=penguin npm run test:browser       # one game's o
 | `feelpoke` | Feelings Faces level 9 *Poke a feeling* (lap, portrait 768×1024): six real pokes of the pet show happy, surprised, sleepy, sad, happy, surprised with no bubbles, then a sticker and history level 9 with 0 misses and 0 hints | `BROWSER_SUITE=feelpoke` |
 | `feelingsbatch` | Feelings Faces 10, 11 and 13: four questions each, two wrong answers, glow, completion and one sticker; level 11 portrait and level 13 landscape screenshots | `BROWSER_SUITE=feelingsbatch`, `FEELINGS_LEVELS=10,11,13` (default all; comma-separated subset) |
 | `feelingsask` | Feelings Faces 12: ask four friends before cards appear, repeat each wish, two wrong offers/glow, quiet space, calm endings and one sticker; portrait screenshot | `BROWSER_SUITE=feelingsask` |
+| `feelingspost` | Feelings Faces 14 upright on a phone: four picture messages, a postcard tap that only repeats, two misses and the glow, Hazel shown a friendly picture with no miss, the scribble answered by Hazel, calm endings and one sticker; portrait screenshot | `BROWSER_SUITE=feelingspost` |
 | `wardrobe7` | Weather Wardrobe level 7: take off the old outfit, dress for three changing weathers, one wrong choice and a hint | `BROWSER_SUITE=wardrobe7`, `WARDROBE_SPECIES=river\|glider` |
 | `wardrobe6` | Weather Wardrobe level 6: pack the suitcase, then the trip unpacks two items per weather in forecast order | `BROWSER_SUITE=wardrobe6` |
 | `wardrobe10` | Weather Wardrobe first level 1 and new pre-K level 10: real drags, empty-space return, wrong friend twice, paired hint, three dressed pairs, reward and portrait/landscape | `BROWSER_SUITE=wardrobe10`; demo: `BROWSER_SUITE=fingerdemo FINGER_ONLY=weather-wardrobe FINGER_LEVELS=10` |
