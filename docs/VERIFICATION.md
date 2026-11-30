@@ -84,6 +84,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `feelings8` | 2026-10-10 · [Feelings Faces level 8: How can we help?](archive/VERIFICATION-2026-10-07-13.md#2026-10-10--feelings-faces-level-8-how-can-we-help) | Level 8 portrait |
 | `feelingsask` | 2026-10-21 · [Feelings Faces Ask first (slice 6)](archive/VERIFICATION-2026-10-21.md#2026-10-21--feelings-faces-ask-first-slice-6) | Level 12 |
 | `feelingsbatch` | 2026-11-12 · [U7d fix batch 11: mail-carrier, scoop-shop and feelings-faces never hold a tap on a cut line](archive/VERIFICATION-2026-11-12.md#2026-11-12--u7d-fix-batch-11-mail-carrier-scoop-shop-and-feelings-faces-never-hold-a-tap-on-a-cut-line-pr-1551) | — |
+| `feelingspost` | 2026-11-30 · [Feelings Faces level 14 Picture post (PR #2557)](verification/2026-11-30-feelings-faces-level-14-picture-post.md) | Level 14 upright on a 390 × 844 phone |
 | `feelpoke` | 2026-11-13 · [feelings-faces level 9: a touch anywhere pokes (lap)](verification/2026-11-13-feelings-faces-level-9-a-touch-anywhere-pokes-lap.md) | — |
 | `fencethefield` | 2026-11-23 · [Fence the Field levels 3–4](verification/2026-11-23-fence-the-field-levels-3-4.md) | `FENCE_FROM=4` |
 | `festivalsignals` | 2026-11-11 · [Sorting Machine levels 8–9, Festival Signals and Fix the lantern](archive/VERIFICATION-2026-11-11.md#2026-11-11--sorting-machine-levels-89-festival-signals-and-fix-the-lantern-pr-1497) | Levels 8–9 |
