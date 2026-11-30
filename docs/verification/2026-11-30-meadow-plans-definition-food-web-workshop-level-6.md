@@ -1,0 +1,5 @@
+# 2026-11-30 — Meadow Plans definition, Food Web Workshop level 6 (PR #2555)
+
+**Changed:** docs only. New [Meadow Plans packet](../definitions/meadow-plans.md) (ecosystems F7) as Food Web Workshop level 6: one case of four patch spaces, six patch cards and two weeks, from the six reviewed records; the bird only is requested because with these records the bunny never decides a week. Status lines in the ecosystems study, the Food Web Workshop packet, RECOMMENDATIONS, STUDY-BACKLOG and READY's Queued grown-up note; docs map line; the definition's Next ten line replaced by the build line (after the level 4 build).
+**Ran:** a scratch node enumeration of all 360 placements (60 plans): 84 / 14 accepted, 60 dry week only, 60 mowing week only, 156 neither; the stated rule matched every placement; no week anywhere has the bird fed and the bunny not; the hint with the stated tie-break finishes every placement in at most two swaps (84 need none, 228 one, 48 two). The build's `logic.test.ts` re-derives these. `node scripts/check-links.mjs`, `git diff --check`.
+**Not run:** typecheck, unit and browser suites (docs-only tier).
