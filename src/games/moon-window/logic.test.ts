@@ -35,6 +35,18 @@ import {
   STOPS,
   viewLine,
   windowLayout,
+  AUTHORED_ORBIT,
+  AUTHORED_STRIPS,
+  gapStop,
+  mirrorOf,
+  ORBIT_LEVEL,
+  orbitBoards,
+  orbitPoint,
+  OrbitRound,
+  pathTo,
+  RECORD_LEVEL,
+  RecordRound,
+  recordStrips,
   type Board,
 } from './logic';
 
@@ -137,9 +149,9 @@ describe('level 1, Look again', () => {
 
   it('has nothing to get wrong: the plan has no cards', () => {
     expect(moonPlan(1).mode).toBe('look');
-    expect(PLANS.map((p) => p.mode)).toEqual(['look', 'same', 'compare', 'look']);
+    expect(PLANS.map((p) => p.mode)).toEqual(['look', 'same', 'compare', 'look', 'record', 'orbit']);
     expect(moonPlan(0).level).toBe(1);
-    expect(moonPlan(9).level).toBe(4);
+    expect(moonPlan(9).level).toBe(6);
   });
 });
 
@@ -153,12 +165,12 @@ const checkPair = (cards: [number, number]) => {
 describe('level 4, Big window (lap)', () => {
   it("opens lap's ladder and no other band's: lap plays 4 then 1, toddler still starts at 1", () => {
     expect(LEVELS.lap).toEqual({ min: 1, max: BIG_LEVEL, order: [BIG_LEVEL, 1] });
-    for (const band of ['toddler', 'preschool', 'prek'] as const) {
-      const r = LEVELS[band]!;
-      expect(r.max, band).toBeLessThan(BIG_LEVEL);
-    }
-    expect(LEVELS.toddler!.min).toBe(1);
-    expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4]);
+    expect(LEVELS.toddler).toEqual({ min: 1, max: 2 });
+    expect(LEVELS.preschool).toEqual({ min: 2, max: 3 });
+    // Pre-K skips lap's level 4 on its way to Our record; school plays the linked views.
+    expect(LEVELS.prek).toEqual({ min: 3, max: 5, order: [3, 5] });
+    expect(LEVELS.school).toEqual({ min: 5, max: 6, order: [5, 6] });
+    expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
   it('is a look round with nothing to get wrong: four views in model order, the authored one slice to full', () => {
@@ -346,5 +358,144 @@ describe('the layout', () => {
 
   it('refuses rather than shrinks when a view cannot fit', () => {
     expect(windowLayout({ w: 700, h: 500, scale: 1 }, 1)).toBeNull();
+  });
+});
+
+describe('levels 5–6, Linked views', () => {
+  it('places the orbit with the Sun to the right, stop 2 above the Earth and time going counterclockwise', () => {
+    expect(orbitPoint(0, 100).x).toBeCloseTo(100);
+    expect(orbitPoint(4, 100).x).toBeCloseTo(-100);
+    expect(orbitPoint(2, 100).y).toBeCloseTo(-100);
+    for (let k = 0; k < STOPS; k++) {
+      const a = orbitPoint(k, 100);
+      const b = orbitPoint(later(k), 100);
+      // Screen y points down, so a counterclockwise turn on screen has a negative cross product.
+      expect(a.x * b.y - a.y * b.x).toBeLessThan(0);
+    }
+    expect(pathTo(6, 1)).toEqual([7, 0, 1]);
+    expect(pathTo(3, 3)).toHaveLength(STOPS);
+  });
+
+  it('level 5: two strips of five in model order, an inner gap, one right card and two fair wrong ones', () => {
+    for (const rng of seeds) {
+      const strips = recordStrips(rng, false);
+      expect(strips).toHaveLength(2);
+      for (const st of strips) {
+        expect(st.stops).toHaveLength(5);
+        st.stops.forEach((k, i) => i && expect(k).toBe(later(st.stops[i - 1])));
+        expect([1, 2, 3]).toContain(st.gap);
+        const g = gapStop(st);
+        expect(st.cards.filter((k) => k === g)).toHaveLength(1);
+        expect(st.cards[st.answer]).toBe(g);
+        const wrong = st.cards.filter((_, i) => i !== st.answer);
+        for (const w of wrong) {
+          expect(differsEnough(w, g)).toBe(true);
+          expect(w).not.toBe(mirrorOf(g));
+        }
+        expect(lit(wrong[0])).not.toBeCloseTo(lit(wrong[1]), 6);
+        const r = new RecordRound([st]);
+        expect(r.place(r.hintFor())).toBe('right');
+      }
+      expect(strips[0].answer).not.toBe(strips[1].answer);
+    }
+  });
+
+  it('level 5: the authored first round is the defined one', () => {
+    expect(AUTHORED_STRIPS[0].stops).toEqual([1, 2, 3, 4, 5]);
+    expect(gapStop(AUTHORED_STRIPS[0])).toBe(3);
+    expect(AUTHORED_STRIPS[0].cards.map(amountOf)).toEqual(['most', 'slice', 'none']);
+    expect(AUTHORED_STRIPS[1].stops).toEqual([6, 7, 0, 1, 2]);
+    expect(gapStop(AUTHORED_STRIPS[1])).toBe(0);
+    expect(AUTHORED_STRIPS[1].cards.map(amountOf)).toEqual(['full', 'none', 'most']);
+    expect(recordStrips(new Rng(1), true)).toEqual(AUTHORED_STRIPS);
+  });
+
+  it('level 6: three boards with one right stop each, fair others, a wrong start and a shut last board', () => {
+    for (const rng of [...seeds, new Rng(0)]) {
+      const boards = orbitBoards(rng, false);
+      expect(boards).toHaveLength(3);
+      expect(new Set(boards.map((b) => b.target)).size).toBe(3);
+      expect(boards.map((b) => b.predict)).toEqual([false, false, true]);
+      for (const b of boards) {
+        expect(b.target).toBeGreaterThan(0);
+        expect(new Set(b.open).size).toBe(3);
+        expect(b.open.filter((k) => k === b.target)).toHaveLength(1);
+        for (const k of b.open.filter((k) => k !== b.target)) {
+          expect(differsEnough(k, b.target)).toBe(true);
+          expect(k).not.toBe(mirrorOf(b.target));
+        }
+        expect(b.open).toContain(b.start);
+        expect(b.start).not.toBe(b.target);
+      }
+      const r = new OrbitRound(boards);
+      for (let i = 0; i < 3; i++) {
+        r.move(r.hintFor());
+        expect(r.check()).toBe('right');
+      }
+      expect(r.finished).toBe(true);
+    }
+  });
+
+  it('level 6: the authored first round is the defined one', () => {
+    expect(AUTHORED_ORBIT.map((b) => [b.open, amountOf(b.target), b.start, b.predict])).toEqual([
+      [[0, 2, 4], 'full', 0, false],
+      [[1, 2, 4], 'half', 4, false],
+      [[0, 3, 6], 'most', 6, true],
+    ]);
+    expect(orbitBoards(new Rng(3), true)).toEqual(AUTHORED_ORBIT);
+  });
+
+  it('counts misses and hints as defined', () => {
+    const st = AUTHORED_STRIPS[0];
+    const r = new RecordRound([st]);
+    expect(r.place(1)).toBe('wrong');
+    expect(r.place(1)).toBe('ignore');
+    expect(r.glowing).toBe(false);
+    expect(r.place(2)).toBe('wrong');
+    expect(r.glowing).toBe(true);
+    r.ask();
+    expect(r.place(0)).toBe('right');
+    expect([r.misses, r.hints]).toEqual([2, 0]);
+    const h = new RecordRound([st]);
+    h.ask();
+    h.ask();
+    expect([h.misses, h.hints, h.glowing]).toEqual([0, 1, true]);
+
+    const o = new OrbitRound(AUTHORED_ORBIT.map((b) => ({ ...b })));
+    expect(o.move(2)).toBe(true);
+    expect(o.move(0)).toBe(true);
+    expect(o.move(3)).toBe(false);
+    expect(o.misses).toBe(0);
+    expect(o.check()).toBe('wrong');
+    expect(o.check()).toBe('ignore');
+    expect(o.misses).toBe(1);
+    o.move(4);
+    expect(o.check()).toBe('right');
+    expect(o.at).toBe(AUTHORED_ORBIT[1].start);
+  });
+
+  it('lays out both levels at size, apart, clear of the corners, at every view', () => {
+    for (const [name, view] of Object.entries(VIEWS)) {
+      for (const level of [RECORD_LEVEL, ORBIT_LEVEL]) {
+        const L = windowLayout(view, level);
+        expect(L, `${name} level ${level}`).not.toBeNull();
+        if (!L) continue;
+        const boxes = shownBoxes(L, level);
+        for (const b of boxes) expect(Math.min(b.w, b.h), `${name} ${level}`).toBeGreaterThanOrEqual(110);
+        if (L.record) {
+          for (const f of L.record.frames) expect(f.w).toBeGreaterThanOrEqual(120);
+          for (const c of L.record.cards) expect(c.w).toBeGreaterThanOrEqual(170);
+          expect(L.window.w).toBeGreaterThanOrEqual(260);
+          expect(L.record.cardMoonR * 2 + 20).toBeLessThanOrEqual(L.record.cards[0].w);
+        }
+        if (L.orbit) {
+          expect(L.orbit.R).toBeGreaterThanOrEqual(170);
+          for (const s of L.orbit.stops) expect(s.w).toBeGreaterThanOrEqual(120);
+          expect(L.window.w).toBeGreaterThanOrEqual(240);
+          expect(L.orbit.request.w).toBeGreaterThanOrEqual(200);
+          expect(L.orbit.check.w).toBeGreaterThanOrEqual(140);
+        }
+      }
+    }
   });
 });

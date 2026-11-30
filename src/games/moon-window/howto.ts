@@ -10,11 +10,19 @@ export const HOW_TO: GameHowTo = {
     { from: 4, to: 4, text: 'Each view joins the row along the bottom; tap one to hear it again.' },
     { from: 2, to: 2, text: 'Tap the card that looks the same as the Moon in the window.' },
     { from: 3, to: 3, text: 'Tap the Moon that shows more light, or less, as asked.' },
+    { from: 5, to: 5, text: 'Tap the Moon that belongs in the empty frame.' },
+    {
+      from: 6,
+      to: 6,
+      text: "Tap a place on the Moon's path, then Check when the window shows the asked-for Moon.",
+    },
   ],
   finish: [
     { from: 1, to: 1, text: 'Three looks, then a sticker.' },
     { from: 4, to: 4, text: 'Three looks, then a sticker.' },
     { from: 2, to: 3, text: 'Every card answered.' },
+    { from: 5, to: 5, text: 'Two strips made whole.' },
+    { from: 6, to: 6, text: 'Three views made.' },
   ],
   note: [
     {
@@ -36,6 +44,21 @@ export const HOW_TO: GameHowTo = {
       from: 3,
       to: 3,
       text: 'More light means more of the Moon is lit, not a brighter Moon. A wrong card is one miss, and then the right card glows; Show a hint before trying counts as a hint.',
+    },
+    {
+      from: 5,
+      to: 5,
+      text: 'A wrong card is a miss; after two, the last card glows. Watch again and touching a frame are free.',
+    },
+    {
+      from: 6,
+      to: 6,
+      text: "The picture is seen from above the Earth's north pole, with the Sun far off to the right. Where you live in the south, the Moon looks the other way round; nothing here asks which side is lit.",
+    },
+    {
+      from: 6,
+      to: 6,
+      text: 'Moving the Moon and watching it go round are free; only Check can miss.',
     },
   ],
 };
