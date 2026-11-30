@@ -132,10 +132,10 @@ export function frameArt(scene: readonly SceneObject[], frame: Frame | null, t =
   const cols = frame ? FOOTPRINT[frame.size].w : 6,
     rows = frame ? FOOTPRINT[frame.size].h : 4;
   const g = new Graphics();
-  // Sky above row 1, grass from row 2 down, drawn for the region only.
+  // Sky in the top row, grass below it, drawn for the region only.
   for (let r = 0; r < rows; r++) {
     const row = y0 + r;
-    g.rect(0, r * CELL, cols * CELL, CELL).fill(row < 2 ? swatch.blue.light : swatch.green.light);
+    g.rect(0, r * CELL, cols * CELL, CELL).fill(row < 1 ? swatch.blue.light : swatch.green.light);
   }
   c.addChild(g);
   for (const o of scene) {
@@ -155,7 +155,7 @@ export function gridLines(g: Graphics) {
 }
 
 /** The live viewfinder over the scene: the outside dimmed with four rectangles, and bright corner brackets. */
-export function viewfinder(g: Graphics, f: Frame, alpha = 0.45) {
+export function viewfinder(g: Graphics, f: Frame, alpha = 0.3) {
   const x = f.x * CELL,
     y = f.y * CELL,
     w = FOOTPRINT[f.size].w * CELL,
