@@ -47,3 +47,20 @@ export function pathBoxes(view: { w: number }, ground: number): Rect[] {
     return { x: at.x + e.x * s, y: at.y + e.y * s, w: e.w * s, h: e.h * s };
   });
 }
+
+/** Cozy Village's game shop ("Next door", 2026-11-30): its size at scale 1, foot at the bottom centre. */
+export const SHOP = { w: 230, h: 260 } as const;
+
+/** How large the shop stands: as the paths, but never under 115 units across, so a finger finds it on a wide screen. */
+export const shopScale = (ground: number): number => Math.max(0.5, pathScale(ground));
+
+/**
+ * Where Cozy Village stands its shop: on the horizon just inside the left path, as large as the paths, so the games'
+ * rows keep clear of it the same way they keep clear of the path (`landLayout` moves a row's start past it).
+ */
+export function shopBox(view: { w: number }, ground: number): Rect {
+  const s = shopScale(ground);
+  const [left] = pathBoxes(view, ground);
+  const w = SHOP.w * s;
+  return { x: left.x + left.w + 8 * s, y: ground + 24 - SHOP.h * s, w, h: SHOP.h * s + 30 * s };
+}

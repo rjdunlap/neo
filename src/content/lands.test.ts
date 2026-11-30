@@ -28,7 +28,7 @@ import {
   visibleIn,
 } from './lands';
 import { SCRIPT } from './voice-script';
-import { pathBoxes } from './path-layout';
+import { pathBoxes, shopBox } from './path-layout';
 
 const bands = BANDS.map((b) => b.id);
 /** An iPad sideways and upright, a phone sideways, and a phone with a notch and home indicator. */
@@ -197,7 +197,15 @@ describe("a land's layout", () => {
                 for (const other of all.slice(i + 1)) expect(overlaps(r, other), where).toBe(false);
               }
               // "Next door": at the root the same page keeps clear of the paths at the ground's two ends.
-              const paths = pathBoxes(view, groundOf(view.h));
+              // Cozy Village's street also has the game shop in the middle.
+              const paths = [
+                ...pathBoxes(view, groundOf(view.h)),
+                ...(land.id === 'cozy-village' ? [shopBox(view, groundOf(view.h))] : []),
+              ];
+              if (land.id === 'cozy-village') expect(paths[2].w).toBeGreaterThanOrEqual(100);
+              for (const [i, k] of paths.entries())
+                for (const o of paths.slice(i + 1))
+                  expect(overlaps(k, o), `${land.id} ${name} paths and shop`).toBe(false);
               const walled = landLayout(page.length, older.length > 0, view, groundOf(view.h), arrows, paths);
               expect(walled, `${land.id} ${band} ${name} page ${p} with paths`).not.toBeNull();
               for (const s of layoutSpots(walled!))

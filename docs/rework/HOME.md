@@ -107,7 +107,9 @@ Who's playing (top left) and the grown-ups' gear (top right) stay buttons. The b
 - **The walk.** A tap nudges the board, her friend walks off that side, and the place next door slides in from that side as the old screen slides away (`App.walk`, the `slide` transition, 0.38 s); her friend walks in from the side she came from (`App.arrived`). Keys and a pad reach the signs in a place's focus ring.
 - **The island map** is a place's Back, for jumping anywhere at once. Since 2026-11-30 its picture is a folded paper map (`foldedMap`, `src/art/folded-map.ts`): the island drawn small, every place a dot where the upright map stands it, in its sign's colour, and a red pin where she is (`mapBackArt` tucks a small back arrow beside it). Home has the same folded map, pinned at Home, as a corner button beside Players (`YARD_MAP`, named Map), so the map is one tap from everywhere.
 
-Next slices, not built: All games as a shop in Cozy Village; the paths pointing toward the next of Today's six.
+- **The game shop (2026-11-30).** Cozy Village's street has a little shop just inside its left path (`GameShop`, `src/art/game-shop.ts`; `shopBox` in `src/content/path-layout.ts`): a purple roof with a star, a striped awning, a window of game boxes in every colour and its All games pill. A tap opens All games (the Arcade), as Home's arcade cabinet does; the cabinet stays in the yard for now. The village's games keep clear of it as they do of the paths, and on a wide screen it never stands under 115 units across.
+
+Next slices, not built: the paths pointing toward the next of Today's six.
 
 ### Creature play (`PlayScene`)
 
