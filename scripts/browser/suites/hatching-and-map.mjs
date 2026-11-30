@@ -64,8 +64,20 @@ export function createSuite({ page, log, ready, scene, pickFirst, addFirstPlayer
     await page.waitForTimeout(500);
     await tap('neo.scene.paths[0].badge');
     await scene('HomeScene');
-    // Places is still the island map (a place's Back): eleven lands, Home and the picnic.
-    await page.evaluate(() => neo.go.explore('places'));
+    // Left from Home is Cozy Village, whose street has the game shop: All games.
+    await page.waitForTimeout(500);
+    await tap('neo.scene.pathLeft.badge');
+    await scene('LocationScene');
+    assert.equal(await page.evaluate(() => neo.scene.id), 'cozy-village');
+    await page.waitForTimeout(500);
+    await tap('neo.scene.shop');
+    await scene('ArcadeScene');
+    await page.evaluate(() => neo.go.hub());
+    await scene('HomeScene');
+    // Places is still the island map (a place's Back, and Home's folded map beside Players): eleven lands, Home and
+    // the picnic.
+    await page.waitForTimeout(500);
+    await tap('neo.scene.map');
     await scene('MapScene');
     assert.deepEqual(
       await page.evaluate(() => ({ lands: neo.scene.lands.length, home: neo.scene.homeBand })),

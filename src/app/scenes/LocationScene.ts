@@ -23,7 +23,8 @@ import type { View } from '../../engine/view';
 import type { App } from '../App';
 import { PathSign } from '../../art/path-sign';
 import { neighbours, type PathStop } from '../../content/paths';
-import { pathBoxes, pathFoot, pathScale } from '../../content/path-layout';
+import { pathBoxes, pathFoot, pathScale, shopBox, shopScale } from '../../content/path-layout';
+import { GameShop } from '../../art/game-shop';
 import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { FocusSpot } from '../screen-keys';
@@ -84,6 +85,9 @@ export const homeOf = (resident: SpeciesId | CastId): LandId =>
 
 export const isLocation = (id: LandId) => id in LOCATIONS;
 
+/** The place whose street has the game shop, All games ("Next door", 2026-11-30). */
+export const SHOP_PLACE: LandId = 'cozy-village';
+
 /**
  * RW13: a land as a location at the site root. It is the land's scene (its games and signpost from `landLayout`, the
  * same suggestions, the same `{ land }` origin, so Home from a game comes back here) with the location's ecosystem drawn
@@ -107,6 +111,8 @@ export class LocationScene extends LandScene {
   private readonly pad = new Container();
   /** "Next door" (2026-11-29): at the root, a path at each edge of the ground to the places either side (`RING`). */
   readonly paths: PathSign[] = [];
+  /** Cozy Village's game shop at the root, where All games lives ("Next door", 2026-11-30); null elsewhere. */
+  readonly shop: GameShop | null;
   /** Opened at the root (with a Back to Places), where a visit is remembered for Explore's postcard. */
   private readonly opensAtRoot: boolean;
   /** Laid out for a phone held upright as well (chunk 31, shell slice 3); the island's own lands at `classic/` stay sideways. */
@@ -179,20 +185,46 @@ export class LocationScene extends LandScene {
       const n = neighbours(id);
       this.paths.push(new PathSign(n.left, -1), new PathSign(n.right, 1));
     }
+    this.shop = back && id === SHOP_PLACE ? new GameShop() : null;
   }
 
   protected override pathKeepOut(v: View, ground: number): Rect[] {
-    return this.paths.length ? pathBoxes(v, ground) : [];
+    if (!this.paths.length) return [];
+    return this.shop ? [...pathBoxes(v, ground), shopBox(v, ground)] : pathBoxes(v, ground);
   }
 
   protected override pathSpots(): FocusSpot[] {
-    return this.paths.map((p) => ({
-      id: `path-${p.to}`,
-      x: p.x + p.dir * 90 * p.scale.x,
-      y: p.y - 200 * p.scale.x,
-      r: 110 * p.scale.x,
-      press: () => void this.walkOff(p),
-    }));
+    const shop = this.shop;
+    const shopSpot: FocusSpot[] = shop
+      ? [
+          {
+            id: 'shop',
+            x: shop.x,
+            y: shop.y - 120 * shop.scale.x,
+            r: 120 * shop.scale.x,
+            press: () => this.openShop(),
+          },
+        ]
+      : [];
+    return [
+      ...shopSpot,
+      ...this.paths.map((p) => ({
+        id: `path-${p.to}`,
+        x: p.x + p.dir * 90 * p.scale.x,
+        y: p.y - 200 * p.scale.x,
+        r: 110 * p.scale.x,
+        press: () => void this.walkOff(p),
+      })),
+    ];
+  }
+
+  /** Into Cozy Village's shop: every game (Explore's arcade). */
+  private openShop() {
+    sfx.tick();
+    void this.leave(
+      () => this.app.go.explore('arcade'),
+      () => voice.say('explore.all'),
+    );
   }
 
   /** Off along a path: her friend walks off that side, and the place next door slides in as this one slides away. */
@@ -256,6 +288,10 @@ export class LocationScene extends LandScene {
       );
       if (this.prop) this.content.addChildAt(this.prop.node, this.content.getChildIndex(this.field));
     }
+    if (this.shop) {
+      onTap(this.shop, () => this.openShop(), { cooldown: 400 });
+      this.content.addChildAt(this.shop, this.content.getChildIndex(this.field) + 1);
+    }
     for (const p of this.paths) {
       onTap(p, () => void this.walkOff(p), { cooldown: 400 });
       // Over the field: its games keep clear of the paths (`pathKeepOut`), but a resident's touch circle can reach them.
@@ -286,6 +322,11 @@ export class LocationScene extends LandScene {
   resize(v: View) {
     super.resize(v);
     const ground = this.groundLine;
+    if (this.shop) {
+      const b = shopBox(v, ground);
+      this.shop.position.set(b.x + b.w / 2, ground + 24);
+      this.shop.scale.set(shopScale(ground));
+    }
     for (const p of this.paths) {
       const at = pathFoot(p.dir, v, ground);
       p.position.set(at.x, at.y);
