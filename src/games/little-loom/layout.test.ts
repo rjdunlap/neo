@@ -67,6 +67,17 @@ it('Painted Canyon capacity retains all bands, both sides/pages in every support
   }
 });
 
+it.each([
+  [1024, 768],
+  [844, 390],
+  [667, 375],
+])('levels 4–7: the cloth picture clears Help at %i × %i', (w, h) => {
+  const { sample } = layout(computeView(w, h));
+  // GameScene places Help at y=172 with a 38-unit face and RoundButton adds 14 units for hits.
+  // Both cloth pictures have a 5-unit frame inset and a 5-unit centered stroke.
+  expect(sample.y - 7.5).toBeGreaterThanOrEqual(172 + 38 + 14 + 8);
+});
+
 it('levels 4–5: every control is at least 100 square, separated by 16, clear of the guide strip, the loom and the sample', () => {
   for (const [w, h] of [
     [1024, 768],

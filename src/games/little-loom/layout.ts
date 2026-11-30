@@ -19,8 +19,8 @@ function sideLayout(v: Pick<View, 'w' | 'h'>) {
     free: { x: 260, y: 140, w: v.w - 280, h: v.h - 165 },
     companion: { x: dx + 650, y: tall ? 940 : 510 },
     // Levels 4–5: a sample cloth (not a touch target) beside the loom, an Undo row button, two yarn
-    // pots (level 4) and two or three pedals. Rectangles follow the definition's design table.
-    sample: { x: tall ? 30 : 40, y: tall ? 300 : 150, cell: 35 },
+    // pots (level 4) and two or three pedals. Keep the picture frame below the shell Help hit area (172 + 52).
+    sample: { x: tall ? 30 : 40, y: tall ? 300 : 240, cell: 35 },
     shuttle45: { x: dx + (tall ? 810 : 880), y: tall ? 960 : 220, w: 180, h: 120 },
     undo: { x: dx + (tall ? 950 : 880), y: tall ? 800 : 500, w: 120, h: 120 },
     pots4: at(tall ? [420, 610] : [824, 960], tall ? 1190 : 360, 120, 120),
