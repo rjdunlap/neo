@@ -278,3 +278,7 @@ New lines for `voice.ts`, drafts to be reworded as spoken: `loom.cards` “Punch
 ### Build gates for VA6
 
 Build tier: a new interaction (lift cards, tiles, Check) on the existing game, with the school band widened, so typecheck, `npm run format:check`, lint, rule tests (re-derive the three card-set counts, the mask and free-all failures and 6c's two rule-decided cells; the prefill inverse always passes; exactly one accepted order per level 7 target and the never-both-strips test; drawdown acceptance; Check accounting and the per-row and per-tile hint caps; Undo keeping cards; the bot plans), `layout.test.ts` and `upright.test.ts` for both levels at every phone view, registry, lands and how-to tests (school now 4–7; the land page must still fit one screen), one filtered browser play of levels 6 and 7 with the regression steps above, one upright phone screenshot at level 6 and `fingerdemo` at 6 and 7. Not run for this definition: any code, browser, layout or contrast measurement. Still open and parked: real speech, whether 116-spaced holes read as one card per row on a phone, and any child or co-player observation; lap stays unclaimed.
+
+### VA6 build claim
+
+Branch `claude/little-loom-6-7` (Claude routine A, 2026-11-30) claims the whole levels 6–7 build: `src/games/little-loom/` (logic, layout, game, index, voice, howto, tests), the school range 4–7, `docs/games/little-loom.md`, a browser play case, READY and verification closeout. No save, creation or palette change.
