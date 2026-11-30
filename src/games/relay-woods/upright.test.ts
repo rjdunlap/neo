@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
-import { fixture, layout } from './logic';
+import { fixture, layout, piecesLayout } from './logic';
 
 /**
  * Relay Woods held upright (chunk 31, docs/definitions/phone-portrait.md): every level, both graph shapes and both
@@ -46,4 +46,43 @@ describe.each(Object.entries(views))('Relay Woods upright on %s', (_, v) => {
           const clash = uprightProblems(v, [...t, ...info], 0).filter((s) => /request|ribbon/.test(s));
           expect(clash).toEqual([]);
         });
+});
+
+/**
+ * Level 5 *In pieces* has its own layout: friends (120), the pet's waiting cards (110), the frame's three spaces
+ * (300 × 100, touching to make one picture, so checked apart from each other only against the rest), Start over and
+ * Help. Upright views and the sideways ones (1024 × 768, and the phone held sideways with and without its notch).
+ */
+const sideways = {
+  ipad: computeView(1024, 768),
+  phoneSideways: computeView(844, 390),
+  notched: computeView(844, 390, { top: 0, right: 47, bottom: 21, left: 47 }),
+};
+describe.each(Object.entries({ ...views, ...sideways }))('Relay Woods level 5 on %s', (_, v) => {
+  for (let variant = 0; variant < 2; variant++)
+    for (const reflect of [false, true])
+      it(`shape ${variant}${reflect ? ', reflected' : ''}: friends, cards, frame and buttons fit apart`, () => {
+        const p = fixture(5, variant);
+        p.reflect = reflect;
+        const b = piecesLayout(v, p);
+        const frame = {
+          x: b.slots[1].x,
+          y: b.slots[1].y,
+          w: 300,
+          h: b.slots[2].y - b.slots[0].y + 100,
+        };
+        const t: Target[] = [
+          ...Object.entries(b.nodes).map(([id, pt]) => square(`friend ${id}`, pt, 120)),
+          ...b.cards.map((pt, i) => square(`card ${i}`, pt, 110)),
+          { what: 'frame', ...frame },
+          { what: 'start over', x: b.reset.x, y: b.reset.y, w: 130, h: 100 },
+          { what: 'help', x: b.help.x, y: b.help.y, w: 130, h: 100 },
+        ];
+        expect(uprightProblems(v, t)).toEqual([]);
+        // The spaces are each a whole 300 × 100 target and stack exactly, top to bottom.
+        expect(b.slots.map((s) => s.y - b.slots[0].y)).toEqual([0, 100, 200]);
+        // The request sign stays on screen and clear of every target.
+        const sign: Target = { what: 'request', x: b.request.x, y: b.request.y, w: 400, h: 66 };
+        expect(uprightProblems(v, [...t, sign], 0).filter((s) => s.includes('request'))).toEqual([]);
+      });
 });
