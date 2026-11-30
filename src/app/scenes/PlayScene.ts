@@ -17,6 +17,7 @@ import { store } from '../../progress/store';
 import { RoundButton, spring, squash } from '../../ui/buttons';
 import { BOARD, PLAQUE, pictureBoard, singTune, TunePlaque } from '../../ui/creation-art';
 import { arrowIcon, crossIcon, houseIcon, libraryIcon, nestIcon, undoIcon } from '../../ui/icons';
+import { Sparkle } from '../../ui/sparkle';
 import { Scene } from '../Scene';
 import { WayOut } from '../leave';
 import { BallPlay } from './ball-play';
@@ -68,6 +69,8 @@ export class PlayScene extends Scene {
   readonly basket = new Container();
   /** The books on their shelf: the library (RW08 slice 2), with the journal and the stories. */
   readonly books = new Container();
+  /** Twinkle on the books while there are journal finds she has not looked at yet. */
+  booksSparkle: Sparkle | null = null;
   /**
    * Welcome a New Friend's basket bed (RW07 slice 3), drawn once the project has adopted its newcomer: her project picture
    * over it and the newcomer curled inside, unless the newcomer is now her companion (then the bed waits, empty). Null
@@ -201,6 +204,11 @@ export class PlayScene extends Scene {
     shelf.scale.set(1.9);
     shelf.eventMode = 'none';
     this.books.addChild(shelf);
+    if (store.journalHasNew) {
+      this.booksSparkle = this.track(new Sparkle(24));
+      this.booksSparkle.position.set(48, -50);
+      this.books.addChild(this.booksSparkle);
+    }
     this.books.hitArea = new Rectangle(-BASKET.w / 2, -BASKET.h / 2, BASKET.w, BASKET.h);
     onTap(this.books, () => this.open(this.books, () => this.app.go.library(), 'play.library'), {
       cooldown: 500,
