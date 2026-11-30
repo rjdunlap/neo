@@ -265,7 +265,7 @@ Fun action, unchanged: fill the entrance, tap Try, watch the parade, now to two 
 
 ### The model, levels 8–9
 
-**Board.** Socket order: trunk rise 1, trunk rise 2, the plaza landing (`turn`), the house branch rise, the bandstand branch rise, the house door, the bandstand door, then (level 9 only) the near and far sides. The sides **flank the trunk only**: Teeter's rule reads only the two trunk rises, and the plaza landing ends the run, so a branch ramp never needs a rail. The doors are fixed per round and not editable, as at 5–7. The plan gains `to`, a door for each visitor (Duck's is cosmetic: Duck flies), and `budget`, the plank pile.
+**Board.** Every round starts with every socket empty and the doors fixed: there is no start design to keep, as there is at 7. Socket order: trunk rise 1, trunk rise 2, the plaza landing (`turn`), the house branch rise, the bandstand branch rise, the house door, the bandstand door, then (level 9 only) the near and far sides. The sides **flank the trunk only**: Teeter's rule reads only the two trunk rises, and the plaza landing ends the run, so a branch ramp never needs a rail. The doors are fixed per round and not editable, as at 5–7. The plan gains `to`, a door for each visitor (Duck's is cosmetic: Duck flies), and `budget`, the plank pile.
 
 **Routes.** A walking visitor uses the trunk, the landing and its own door's branch, in that order. It stops at the first socket on that route that blocks it, with the 1–7 reasons: `gap`, `needsRamp` (Roly), `needsBig` (Bear at a small landing), `needsWide` (Bear at a narrow door). Teeter's `needsRail` applies when both trunk rises are `gentle` and neither side holds a rail. Its stop socket is the first empty side, else the near side, as at 6–7. Duck is as at 6–7: it passes if either side holds a perch, and its `needsPerch` stop is the first empty side, else the far side. Bunny passes any filled route.
 
@@ -294,13 +294,13 @@ Bands: `school` becomes `{ min: 3, max: 8 }`, and a new `grownup` range is `{ mi
 
 These are unchanged from 1–7. `misses` is always 0. An `overBudget` Try is an observation, like any stop. Two identical stops since the last edit trigger one suggestion, and two over-budget Tries in a row count. Show me gives the same suggestion. Each distinct `{socket, part}` counts one hint per round. The round finishes once, after a fully successful parade.
 
-**Hint selection** stays the 5–7 rule: take the nearest accepted design by differing sockets, accepted meaning within the pile. Ties are broken by the stop-need preference from the 5–7 build, then by enumeration order. Suggest the stop socket if it differs, else the first differing socket. An `overBudget` stop has no board socket, so it takes the first differing socket. A suggestion can now be **take this part out** (the nearest design leaves that socket empty). The socket glows with an empty outline and the line is `ww.hintTakeOut`. Every suggestion stays legal and within the pile once applied, and it moves one socket closer to an accepted design.
+**Hint selection** stays the 5–7 rule: take the nearest accepted design by differing sockets, accepted meaning within the pile. Ties are broken by the stop-need preference from the 5–7 build, then by enumeration order. Suggest the stop socket if it differs from that design, else the first differing socket. An `overBudget` stop has no board socket, so it takes the **first differing socket whose change saves planks**. One always exists, because the design is over the pile and the target is within it, so the hint after an over-budget Try always saves wood. Because the pile counts, the nearest design can differ away from the stop: in *Rainy day*, `gentle gentle small step step` with a far perch stops Teeter at the near side, but the nearest accepted design swaps the second trunk ramp for a step and leaves the near side empty. A suggestion can now be **take this part out** (the nearest design leaves that socket empty). The socket glows with an empty outline and the line is `ww.hintTakeOut`. Every suggestion is legal and moves one socket closer to an accepted design, which is within the pile; one suggestion alone may still leave the design over the pile.
 
 **After success (level 9 only).** After the parade and before `ctx.finish`, the guide speaks once: `ww.fewest` if the cost equals the case's fewest, else `ww.fewer`. Nothing waits on it, nothing is recorded, and the sticker and celebration are the usual ones.
 
 ### Speech (`voice.ts`)
 
-Proposed lines: instructions through `ctx.instruct`, the rest through `ctx.say`. Numbers are never spoken (the pile shows them), so every line can be a generated clip.
+Proposed lines: instructions through `ctx.instruct`, the rest through `ctx.say`. No line carries a computed number (the pile shows the counts), so every line can be a generated clip.
 
 | ID | Text |
 | --- | --- |
@@ -310,12 +310,13 @@ Proposed lines: instructions through `ctx.instruct`, the rest through `ctx.say`.
 | `ww.over` | This way needs more planks than the pile has. Which part could use fewer? |
 | `ww.hintCheaper` | Put a step here. Nobody here needs a ramp, and a step uses fewer planks. |
 | `ww.hintTakeOut` | Nobody needs this part. Take it out to save planks. |
+| `ww.hintSmall` | Nobody here is big. A small landing is enough, and it uses fewer planks. |
 | `ww.fewest` | Everyone is in, and no way uses fewer planks. |
 | `ww.fewer` | Everyone is in. There is a way with fewer planks, too. |
 | `ww.house`, `ww.bandstand` | To the house. / To the bandstand. (said on a visitor card's tap after its body fact) |
 | `ww.partPile` | The plank pile. |
 
-`ww.rail`, `ww.perch`, `ww.big`, `ww.ramp`, `ww.gap`, `ww.done` and the visitor body facts are reused. `showSuggestion` picks `ww.hintCheaper` for a step replacing a ramp after an over-budget stop, `ww.hintTakeOut` for a removal, and the 5–7 lines otherwise.
+`ww.rail`, `ww.perch`, `ww.big`, `ww.ramp`, `ww.gap`, `ww.done` and the visitor body facts are reused. `showSuggestion` picks the line by the change itself, whatever the stop was: a ramp to a step is `ww.hintCheaper`, a removal is `ww.hintTakeOut`, a big landing to a small one is `ww.hintSmall`, and every other change uses the 1–7 lines by part and socket kind. (`ww.hintSwap`, "a ramp instead of the step", must never follow a ramp-to-step change.) Each of these lines is true whenever the rule picks it, because the target is an accepted design: a socket only gets a step or a small landing where no friend on that route needs more.
 
 ### Input, layout and presentation
 
@@ -333,7 +334,7 @@ If this does not pass the harness's four standard views and the upright views wi
 1. **1–7 unchanged:** the existing enumeration counts, accepted sets, walker and hint tests pass untouched.
 2. **Enumeration:** each row of the table above, with exactly those design, everyone-in and accepted counts, and exactly the listed fewest-plank witnesses. The naive design is over the pile at 8 and in every case. Every tray part is in an accepted design or is the named distractor.
 3. **Walker and budget:** an over-budget design stops at −1 with `overBudget` before any visitor walks, even when it would welcome everyone. A visitor stops only on its own route, so a gap in the bandstand branch never stops a house visitor. Teeter's rail rule reads only the trunk, and a ramp after the landing never needs a rail. Bear stops at a small landing, and at a narrow door only at his own door.
-4. **Hints:** for every non-accepted design at 8 and in each case, the suggestion is legal, and lowers the distance to the nearest accepted design by one. When the stop is a board socket, the suggestion is at the stop socket. Repeated suggestions reach success from every design. A removal suggestion appears for at least one design (an unneeded perch over the pile in *Bear's birthday*, for example).
+4. **Hints:** for every non-accepted design at 8 and in each case, the suggestion is legal and lowers the distance to the nearest accepted design by one. It is at the stop socket when that socket differs from the chosen design, else at the first differing socket. After an `overBudget` stop it always saves planks. Repeated suggestions reach success from every design. The *Rainy day* Teeter example above suggests the second trunk rise, not the stop. *Bear's birthday* `gentle gentle big gentle gentle` with a perch on both sides (16 planks) is over the pile and suggests taking out the near perch. In the definition's own simulation of this rule, every design reached success and no over-budget suggestion added planks.
 5. **Accounting:** misses stay 0. Two over-budget Tries in a row give one suggestion and one hint. The level 9 closing line is `ww.fewest` exactly when the cost equals the case's fewest.
 6. **Bot:** `autotouch()` reaches success at 8 and in each case from the empty start, with any tray order.
 
