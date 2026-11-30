@@ -1,0 +1,1 @@
+**`melt-freeze`, levels 8–10** (one new-interaction school batch): [definition](../../definitions/melt-and-freeze-states.md) for the ordered water states, sealed-jar prediction and replay, and selective-heat dial. Typecheck, units, build for shared scale art and journal updates, one filtered `meltfreeze` play and portrait screenshot, and `fingerdemo` at 8–10.
