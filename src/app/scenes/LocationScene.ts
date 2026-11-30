@@ -11,7 +11,8 @@ import { pictureSprite } from '../../art/locations';
 import { store } from '../../progress/store';
 import type { LineId } from '../../content/voice-script';
 import type { LandId, LandLayout } from '../../content/lands';
-import { ENTRY_NAMES, entryArt, fittedBack } from '../../ui/origin-art';
+import { ENTRY_NAMES } from '../../ui/origin-art';
+import { mapBackArt } from '../../art/folded-map';
 import { ink } from '../../art/palette';
 import { voice } from '../../audio/voice';
 import { sfx } from '../../audio/sfx';
@@ -155,11 +156,12 @@ export class LocationScene extends LandScene {
       hostSaysLine: true,
       hostLine,
       page,
-      // At the root Back carries Places' picture and a house beside it goes Home (RW14 slice 3).
+      // At the root Back carries a folded paper map of the island with a pin where she is ("Next door", 2026-11-30),
+      // and a house beside it goes Home (RW14 slice 3).
       ...(back
         ? {
             home: back,
-            homeIcon: () => fittedBack(entryArt('places'), 50, ink),
+            homeIcon: () => mapBackArt(id, 50, ink),
             root: { homeSays: () => voice.say('result.back', { place: ENTRY_NAMES.places }) },
           }
         : {}),
