@@ -54,5 +54,14 @@ export const VOICE = {
   'towerweight.stands': [
     'It stands, and it still touches the star! The block at the back keeps the middle of all the blocks over the table.',
   ],
+  // Level 9 uses device speech like level 8.
+  'towerspare.task': [
+    'This tower touches the star with one block too many. Pull one block out by its tab, then tap the green button to let go.',
+  ],
+  'towerspare.take-first': ['Pull one block out first, then let go.'],
+  'towerspare.stands': ['It still stands, and it still touches the star! That block was spare.'],
+  'towerspare.short': ['It stands, but no block touches the star now. That block was doing the reaching.'],
+  'towerspare.try': ['Round arrow: watch again. Rope: hold the tower again, then try a different block.'],
+  'towerspare.hint': ['Try taking out the glowing block.'],
   'tower.done': ['What a block builder!'],
 } satisfies Record<string, string[]>;

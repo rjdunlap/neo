@@ -42,6 +42,15 @@ import {
   makeWeightRounds,
   WeightTrial,
   nextWeight,
+  SPARE_TASKS,
+  spareTask,
+  makeSpareRounds,
+  spareFinal,
+  spareOutcome,
+  spareStands,
+  spareChoices,
+  spareHint,
+  SpareTrial,
   REACH,
   reached,
   reachSlot,
@@ -565,11 +574,10 @@ describe('Block Tower level 8, A block behind helps', () => {
     },
   };
 
-  it('is level 8, two rounds, last in school play order, and no other band lists it', () => {
+  it('keeps level 8 at two rounds, after the open school build, with no other band listing it', () => {
     expect(planFor(8).mode).toBe('counterweight');
     expect(planFor(8).rounds).toBe(2);
-    expect(PLANS).toHaveLength(8);
-    expect(LEVELS.school).toEqual({ min: 5, max: 8, order: [5, 7, 6, 8] });
+    expect(LEVELS.school!.order!.slice(0, 4)).toEqual([5, 7, 6, 8]);
     for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
       expect(LEVELS[band]!.max).toBeLessThan(8);
     expect(blockTower.describeLevel(8)).toMatch(/^A block behind helps/);
@@ -685,6 +693,158 @@ describe('Block Tower level 8, A block behind helps', () => {
         expect(trial.move(nextWeight(trial.task))).toBe(true);
         expect(trial.letGo()).toBe(true);
         expect(trial.stands).toBe(true);
+      }
+  });
+});
+
+describe('Block Tower level 9, Take one away', () => {
+  const both = [1, -1] as const;
+  const table = {
+    S3: { held: [1, 0, -2], star: 4, outcomes: ['stands', 'stands', 'table'], spares: [0, 1] },
+    S4: { held: [0, -2, 0, 1], star: 5, outcomes: ['stands', 'table', 'stands', 'short'], spares: [0, 2] },
+  };
+
+  it('adds two school tasks after the counterweight level', () => {
+    expect(planFor(9)).toMatchObject({ mode: 'spare', rounds: 2 });
+    expect(PLANS).toHaveLength(9);
+    expect(LEVELS.school).toEqual({ min: 5, max: 9, order: [5, 7, 6, 8, 9] });
+    for (const band of ['lap', 'toddler', 'preschool', 'prek', 'grownup'] as const) {
+      expect(LEVELS[band]?.max ?? 0).toBeLessThan(9);
+    }
+    expect(blockTower.describeLevel(9)).toMatch(/^Take one away/);
+  });
+
+  it.each(SPARE_TASKS.map((task) => [task.id, task] as const))(
+    'task %s offers distinct, physically supported alternatives and clear failures either way',
+    (id, task) => {
+      const expected = table[id as keyof typeof table];
+      for (const direction of both) {
+        const dealt = spareTask(task, direction);
+        const trial = new SpareTrial(dealt);
+        expect(trial.tower).toEqual(expected.held.map((x) => x * direction || 0));
+        expect(dealt.star).toBe(expected.star);
+        expect(topples(trial.tower, 0, direction)).toBe(-1);
+        expect(
+          reached(
+            trial.tower.map((x) => x * direction),
+            dealt.star,
+          ),
+        ).toBe(true);
+        expect(spareChoices(dealt)).toEqual(expected.spares);
+
+        const spares: number[][] = [];
+        for (const [index, outcome] of expected.outcomes.entries()) {
+          const xs = spareFinal(dealt, index);
+          const canonical = xs.map((x) => x * direction || 0);
+          expect(canonical).toEqual(expected.held.filter((_, i) => i !== index));
+          expect(canonical.slice(1).every((x, i) => Math.abs(x - canonical[i]) < W)).toBe(true);
+          expect(spareOutcome(dealt, index)).toBe(outcome);
+          expect(spareStands(dealt, index)).toBe(outcome === 'stands');
+          expect(topples(xs, 0, direction)).toBe(outcome === 'table' ? 0 : -1);
+          if (outcome === 'table') expect(middleFrom(canonical, 0)).toBeGreaterThanOrEqual(0.25);
+          if (outcome === 'stands') spares.push(canonical);
+          if (outcome !== 'table') expect(reached(canonical, dealt.star)).toBe(outcome === 'stands');
+
+          const removal = new SpareTrial(dealt);
+          expect(removal.move(index)).toBe(true);
+          expect(removal.tower).toEqual(xs);
+          expect(removal.letGo()).toBe(true);
+          removal.settle();
+          expect(removal.phase).toBe(outcome === 'stands' ? 'stood' : 'result');
+        }
+        expect(new Set(spares.map((xs) => xs.join(','))).size).toBeGreaterThanOrEqual(2);
+        expect(spareChoices(dealt)).not.toContain(expected.held.length - 1);
+        expect(spareHint(dealt)).toBe(expected.spares[0]);
+      }
+    },
+  );
+
+  it('can report lost support between blocks after closing the gap', () => {
+    const task = { id: 'support', held: [-2, -3, -1, 1], star: 5 };
+    for (const direction of both) {
+      const dealt = spareTask(task, direction);
+      const trial = new SpareTrial(dealt);
+      expect(topples(trial.tower, 0, direction)).toBe(-1);
+      expect(topples(spareFinal(dealt, 2), 0, direction)).toBe(2);
+      expect(spareOutcome(dealt, 2)).toBe('block');
+    }
+  });
+
+  it('deals S3 then S4 reproducibly, in both mirror orders, over 200 seeds', () => {
+    const directions = new Set<number>();
+    for (let seed = 0; seed < 200; seed++) {
+      const rounds = makeSpareRounds(new Rng(seed));
+      expect(rounds).toEqual(makeSpareRounds(new Rng(seed)));
+      expect(rounds.map((r) => r.id)).toEqual(['S3', 'S4']);
+      expect(rounds.map((r) => r.direction).sort()).toEqual([-1, 1]);
+      expect(Object.isFrozen(rounds) && rounds.every(Object.isFrozen)).toBe(true);
+      for (const round of rounds) {
+        expect(round.color).toBeGreaterThanOrEqual(0);
+        expect(round.color).toBeLessThanOrEqual(6);
+        expect(spareStands(round, spareHint(round))).toBe(true);
+      }
+      directions.add(rounds[0].direction);
+    }
+    expect(directions.size).toBe(2);
+  });
+
+  it('locks empty releases and restores swaps one step at a time', () => {
+    const trial = new SpareTrial(spareTask(SPARE_TASKS[1], 1));
+    expect(trial.letGo()).toBe(false);
+    expect([trial.phase, trial.failed, trial.top]).toEqual(['held', 0, null]);
+    expect(trial.move(-1)).toBe(false);
+    expect(trial.move(4)).toBe(false);
+    expect(trial.move(0)).toBe(true);
+    expect(trial.move(0)).toBe(false);
+    expect(trial.move(2)).toBe(true);
+    expect(trial.moves).toEqual([null, 0]);
+    expect(trial.undo()).toBe(true);
+    expect(trial.top).toBe(0);
+    expect(trial.tower).toEqual([-2, 0, 1]);
+    expect(trial.undo()).toBe(true);
+    expect(trial.top).toBeNull();
+    expect(trial.tower).toEqual([0, -2, 0, 1]);
+    expect(trial.canUndo).toBe(false);
+    expect(trial.letGo()).toBe(false);
+  });
+
+  it('counts falling short and tipping once each, preserves the choice on replay and try again, and then offers a useful hint', () => {
+    const task = spareTask(SPARE_TASKS[1], 1);
+    const trial = new SpareTrial(task);
+    expect(trial.move(3)).toBe(true);
+    expect(trial.letGo()).toBe(true);
+    expect(trial.move(0)).toBe(false);
+    expect(trial.undo()).toBe(false);
+    trial.settle();
+    expect([trial.phase, trial.failed, trial.top, trial.hintDue]).toEqual(['result', 1, 3, false]);
+    expect(trial.watchAgain()).toBe(true);
+    trial.settle();
+    expect([trial.phase, trial.failed, trial.top, trial.hintDue]).toEqual(['result', 1, 3, false]);
+    expect(trial.tryAgain()).toBe(true);
+    expect(trial.top).toBe(3);
+    expect(trial.move(1)).toBe(true);
+    expect(trial.letGo()).toBe(true);
+    trial.settle();
+    expect([trial.phase, trial.failed, trial.top, trial.hintDue]).toEqual(['result', 2, 1, true]);
+    expect(trial.tryAgain()).toBe(true);
+    expect(trial.move(spareHint(task))).toBe(true);
+    expect(trial.letGo()).toBe(true);
+    trial.settle();
+    expect([trial.phase, trial.failed]).toEqual(['stood', 2]);
+    expect(trial.letGo()).toBe(false);
+    expect(trial.tryAgain()).toBe(false);
+    expect(trial.watchAgain()).toBe(false);
+  });
+
+  it("the ghost finger's plan stands and reaches on both tasks either way", () => {
+    for (const task of SPARE_TASKS)
+      for (const direction of both) {
+        const dealt = spareTask(task, direction);
+        const trial = new SpareTrial(dealt);
+        expect(trial.move(spareHint(dealt))).toBe(true);
+        expect(trial.letGo()).toBe(true);
+        trial.settle();
+        expect(trial.phase).toBe('stood');
       }
   });
 });
