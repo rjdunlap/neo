@@ -3,13 +3,14 @@ import { Critter, CRITTERS } from '../../art/critter';
 import { cream, ink, swatch, wood } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { sfx } from '../../audio/sfx';
+import { draggable, type DragHandle } from '../../engine/drag';
 import { GhostFinger } from '../../engine/ghost';
 import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
-import { helpArt, mosaic, resetArt, stump } from './art';
-import { fixture, layout, Relay, roundFor, type Point } from './logic';
+import { frameSpace, helpArt, mosaic, pieceCard, resetArt, stump } from './art';
+import { fixture, layout, piecesLayout, Relay, roundFor, type PiecesBoxes, type Point } from './logic';
 
 interface Control {
   node: Container;
@@ -41,6 +42,13 @@ export class RelayWoods implements Game {
   private autoHelp = false;
   private demoStep = 0;
   private wave: Graphics | null = null;
+  /** Level 5: where the cards and spaces are, and the drag on the piece waiting at the receiver. */
+  pieceBoxes: PiecesBoxes | null = null;
+  card: Container | null = null;
+  private drag: DragHandle | null = null;
+  get five() {
+    return this.relay.plan.pieces.length > 0;
+  }
   get misses() {
     return this.relay.misses;
   }
@@ -78,6 +86,13 @@ export class RelayWoods implements Game {
     this.instruct();
   }
   private instruct() {
+    if (this.five) {
+      void this.ctx.instruct(this.relay.phase === 'placing' ? 'relay-woods.place' : 'relay-woods.five', {
+        friend: this.relay.plan.names.R,
+        n: this.relay.piece ?? 1,
+      });
+      return;
+    }
     const line =
       this.relay.plan.level === 1
         ? 'relay-woods.one'
@@ -124,6 +139,9 @@ export class RelayWoods implements Game {
     this.friends.clear();
     this.controls = [];
     this.wave = null;
+    this.drag?.destroy();
+    this.drag = null;
+    this.card = null;
   }
   private fitPet(p: Point) {
     const b = this.companion.bodyBounds(),
@@ -136,7 +154,10 @@ export class RelayWoods implements Game {
     this.clear();
     const r = this.relay,
       p = r.plan;
-    this.boxes = layout(this.view, p);
+    this.pieceBoxes = this.five ? piecesLayout(this.view, p) : null;
+    this.boxes = this.pieceBoxes
+      ? { ...this.pieceBoxes, ribbon: this.pieceBoxes.request }
+      : layout(this.view, p);
     const box = this.boxes,
       edges = new Graphics();
     edges.eventMode = 'none';
@@ -233,7 +254,7 @@ export class RelayWoods implements Game {
     request.addChild(name);
     request.eventMode = 'none';
     this.board.addChild(request);
-    this.ribbon();
+    if (!this.five) this.ribbon();
     const control = (name: string, icon: Container) => {
       const a = new Container();
       a.addChild(
@@ -253,11 +274,87 @@ export class RelayWoods implements Game {
       }
     });
     this.help = this.button(box.help, 130, 100, control('Help', helpArt()), () => this.askForHint());
-    this.message = mosaic(p.creation, 48);
     const holder = box.nodes[r.holder];
+    if (this.five) this.drawPieces();
+    else {
+      this.message = mosaic(p.creation, 48);
+      this.message.position.set(holder.x + 36, holder.y - 23);
+      this.board.addChild(this.message);
+    }
+    this.root.addChild(this.glow, this.companion, this.ghost.hand);
+  }
+  /** Level 5: the frame, the pet's waiting cards, and the piece on its way or waiting at the receiver. */
+  private drawPieces() {
+    const r = this.relay,
+      p = r.plan,
+      box = this.pieceBoxes!;
+    const piece = (n: number) => p.pieces[n - 1];
+    box.slots.forEach((pt, i) => {
+      const s = frameSpace(i + 1, r.placed.has(i + 1) ? piece(i + 1) : null);
+      s.position.set(pt.x, pt.y);
+      this.board.addChild(s);
+    });
+    p.order.forEach((n, k) => {
+      if (k <= r.sent) return;
+      const c = pieceCard(piece(n), 110);
+      c.position.set(box.cards[k].x, box.cards[k].y);
+      c.eventMode = 'none';
+      this.board.addChild(c);
+    });
+    const now = r.piece;
+    if (now === null) {
+      this.message = new Container();
+      return;
+    }
+    if (r.phase === 'placing') {
+      const at = box.nodes[p.receiver],
+        c = pieceCard(piece(now), 110);
+      c.position.set(at.x, at.y);
+      c.hitArea = new Rectangle(-55, -55, 110, 110);
+      this.board.addChild(c);
+      this.card = c;
+      this.message = c;
+      this.drag = draggable(c, this.ctx.tw, {
+        onPick: () => sfx.tick(),
+        onDrop: (x, y) => this.drop(now, x, y),
+      });
+      return;
+    }
+    const holder = box.nodes[r.holder];
+    this.message = pieceCard(piece(now), 60);
+    this.message.eventMode = 'none';
     this.message.position.set(holder.x + 36, holder.y - 23);
     this.board.addChild(this.message);
-    this.root.addChild(this.glow, this.companion, this.ghost.hand);
+  }
+  /** Which space (1–3) a put-down at (x, y) lands in, or null off the frame. */
+  private spaceAt(x: number, y: number): number | null {
+    const i =
+      this.pieceBoxes?.slots.findIndex((s) => Math.abs(x - s.x) <= 150 && Math.abs(y - s.y) <= 50) ?? -1;
+    return i < 0 ? null : i + 1;
+  }
+  private drop(piece: number, x: number, y: number): boolean {
+    if (!this.alive || this.finished) return false;
+    const slot = this.spaceAt(x, y);
+    if (slot === null) return false;
+    const result = this.relay.place(piece, slot);
+    if (result === 'ignored') return false;
+    if (result === 'wrong') {
+      sfx.boing();
+      void this.ctx.say('relay-woods.wrong-space', { m: slot, n: piece });
+      return false;
+    }
+    const gen = this.generation;
+    sfx.bell(4 + this.relay.sent);
+    // Redraw after the drag handler returns, not inside it.
+    void Promise.resolve().then(() => {
+      if (!this.alive || gen !== this.generation) return;
+      this.draw();
+      if (result === 'whole') {
+        this.busy = true;
+        void this.finish(gen);
+      } else this.instruct();
+    });
+    return true;
   }
   private ribbon() {
     const r = this.relay,
@@ -315,6 +412,11 @@ export class RelayWoods implements Game {
   }
   private arrival(result: ReturnType<Relay['settle']>, gen: number) {
     this.draw();
+    if (result === 'piece') {
+      this.busy = false;
+      this.instruct();
+      return;
+    }
     if (result === 'arrived') {
       this.busy = true;
       sfx.bell(5);
@@ -330,7 +432,9 @@ export class RelayWoods implements Game {
     this.busy = false;
   }
   private async finish(gen: number) {
-    await this.ctx.say('relay-woods.arrived');
+    await this.ctx.say(this.five ? 'relay-woods.whole' : 'relay-woods.arrived', {
+      friend: this.relay.plan.names.R,
+    });
     if (!this.alive || gen !== this.generation) return;
     const result = this.relay.complete();
     if (result) {
@@ -356,6 +460,10 @@ export class RelayWoods implements Game {
       return;
     }
     this.asked = true;
+    if (this.relay.phase === 'placing') {
+      void this.ctx.say('relay-woods.space-hint', { n: this.relay.piece ?? 1 });
+      return;
+    }
     void this.ctx.say(this.relay.next === 'reset' ? 'relay-woods.reset-hint' : 'relay-woods.hint');
   }
   /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
@@ -365,8 +473,16 @@ export class RelayWoods implements Game {
 
   autotouch(): TouchIntent | null {
     if (!this.alive || this.busy || this.finished) return null;
+    const r = this.relay;
+    if (r.phase === 'placing') {
+      const n = r.piece,
+        slot = n === null ? undefined : this.pieceBoxes?.slots[n - 1];
+      if (!this.card || !slot || this.drag?.dragging) return null;
+      return { drag: { on: this.card }, to: { on: this.board, x: slot.x, y: slot.y } };
+    }
+    if (r.phase !== 'ready') return null;
     // Demo previews the level's distinctive choice using the same input handlers.
-    if (this.ctx.demo) {
+    if (this.ctx.demo && !this.five) {
       const l = this.relay.plan.level;
       const script =
         l === 2
@@ -398,6 +514,11 @@ export class RelayWoods implements Game {
     }
     this.glow.clear();
     const r = this.relay;
+    const space = r.piece === null ? undefined : this.pieceBoxes?.slots[r.piece - 1];
+    if (r.phase === 'placing' && r.hints && space)
+      this.glow
+        .roundRect(space.x - 158, space.y - 56, 316, 112, 16)
+        .stroke({ width: 5 + Math.sin(this.clock * 5), color: swatch.yellow.fill });
     if (r.phase === 'ready' && (r.hints || r.plan.level === 1)) {
       const id = r.next,
         n = id === 'reset' ? this.boxes.reset : this.boxes.nodes[id];
@@ -440,6 +561,8 @@ export class RelayWoods implements Game {
     this.release();
     this.ghost.stop();
     this.ctx.tw.kill(this.message);
+    this.drag?.destroy();
+    this.drag = null;
     this.relay.destroy();
     this.ctx.untrack(this.companion);
   }

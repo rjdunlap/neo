@@ -2,7 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { computeView } from '../../engine/view';
 import { cleanCreation, emptyCreations, keepCreation } from '../../content/creations';
-import { fixture, layout, neighbors, PICTURES, picture, Relay, roundFor, valid, type Plan } from './logic';
+import {
+  eligible,
+  fixture,
+  layout,
+  LEVELS,
+  neighbors,
+  ORDERS,
+  PICTURES,
+  picture,
+  pieces,
+  Relay,
+  roundFor,
+  valid,
+  type Plan,
+} from './logic';
 // Independent edge-walk search: accepted simple walks, not the generator's path labels.
 function walks(p: Plan, from = 'S', seen = [from]): string[][] {
   if (from === 'R') return [seen];
@@ -217,5 +231,164 @@ describe('five arrived mosaics and full-size graph layout', () => {
               }
             }
           }
+  });
+});
+
+describe('level 5, in pieces', () => {
+  const fly = (r: Relay) => {
+    let last = '';
+    for (let i = 0; i < 8 && r.phase === 'ready' && r.holder !== 'R'; i++) last = hop(r, r.next);
+    return last;
+  };
+  const arrived = (variant = 0) => {
+    const r = new Relay(fixture(5, variant));
+    expect(fly(r)).toBe('piece');
+    return r;
+  };
+  it('cuts eligible pieces that cover the mosaic exactly', () => {
+    for (const id of PICTURES) expect(eligible(picture(id), 3)).toBe(true);
+    expect(PICTURES.filter((id) => eligible(picture(id), 4))).toEqual(['cake', 'kite', 'portrait']);
+    for (const id of PICTURES)
+      for (const n of [3, 4] as const) {
+        const c = picture(id),
+          cut = pieces(c, n),
+          back = cut.flatMap((q, i) => {
+            const [x0, y0] = n === 3 ? [0, i * 2] : [(i % 2) * 3, Math.floor(i / 2) * 3];
+            expect(q.n).toBe(i + 1);
+            return q.cells.map((k) => {
+              expect(k.x >= 0 && k.x < q.w && k.y >= 0 && k.y < q.h).toBe(true);
+              return { x: k.x + x0, y: k.y + y0, color: k.color };
+            });
+          }),
+          sort = (a: typeof back) => a.map((k) => `${k.x},${k.y},${k.color}`).sort();
+        expect(back).toHaveLength(c.pixels.length);
+        expect(sort(back)).toEqual(sort(c.pixels));
+      }
+  });
+  it('never sends in order 1, 2, 3 and builds valid rounds across seeds', () => {
+    expect(ORDERS.map((o) => o.join())).not.toContain('1,2,3');
+    for (let seed = 1; seed <= 200; seed++) {
+      const p = roundFor(5, new Rng(seed), 'teal');
+      expect(p).toEqual(roundFor(5, new Rng(seed), 'teal'));
+      expect(p.order.join()).not.toBe('1,2,3');
+      expect([...p.order].sort().join()).toBe('1,2,3');
+      expect(p.pieces).toHaveLength(3);
+      expect(valid(p)).toBe(true);
+      expect(new Relay(p).piece).toBe(p.order[0]);
+    }
+  });
+  it('admits both fixtures and rejects malformed level 5 plans', () => {
+    for (const v of [0, 1]) expect(valid(fixture(5, v))).toBe(true);
+    const bad = (f: (p: Plan) => void) => {
+      const p = fixture(5);
+      f(p);
+      expect(valid(p)).toBe(false);
+      expect(() => new Relay(p)).toThrow();
+    };
+    bad((p) => (p.edges[0].blocked = true));
+    bad((p) => (p.order = [1, 2, 3]));
+    bad((p) => (p.order = [1, 1, 3]));
+    bad((p) => (p.pieces = []));
+    bad((p) => (p.order = []));
+    const l4 = fixture(4);
+    l4.level = 5;
+    l4.pieces = pieces(l4.creation, 3);
+    l4.order = [2, 3, 1];
+    expect(valid(l4)).toBe(false);
+    const low = fixture(2);
+    low.order = [2, 3, 1];
+    expect(valid(low)).toBe(false);
+  });
+  it('routes a piece by the hop rule and arrives placing', () => {
+    for (const v of [0, 1]) {
+      const r = new Relay(fixture(5, v));
+      expect(r.tap('R')).toBe('unjoined');
+      expect([r.misses, r.hints]).toEqual([1, 0]);
+      r.feedbackDone();
+      expect(r.tap('S')).toBe('ignored');
+      expect(r.tap('A')).toBe('hop');
+      expect(r.tap('R')).toBe('ignored');
+      expect(r.settle()).toBe('hop');
+      expect(r.phase).toBe('ready');
+      expect(fly(r)).toBe('piece');
+      expect(r.phase).toBe('placing');
+      expect(r.complete()).toBeNull();
+    }
+  });
+  it('accepts only the matching space and counts one miss per wrong drop', () => {
+    const r = arrived(),
+      [a, b, c] = r.plan.order;
+    expect(r.piece).toBe(a);
+    for (const slot of [b, c]) expect(r.place(a, slot)).toBe('wrong');
+    expect([r.misses, r.hints, r.phase, r.piece]).toEqual([2, 1, 'placing', a]);
+    expect(r.place(a, a)).toBe('placed');
+    expect([r.phase, r.holder, r.sent, r.piece]).toEqual(['ready', 'S', 1, b]);
+    expect(fly(r)).toBe('piece');
+    expect(r.place(b, a)).toBe('wrong');
+    expect(r.misses).toBe(3);
+    expect(r.placed.has(a)).toBe(true);
+    expect(r.place(b, b)).toBe('placed');
+    fly(r);
+    expect(r.place(c, c)).toBe('whole');
+    expect(r.phase).toBe('done');
+    expect(r.hints).toBe(1);
+    const made = r.complete()!;
+    expect(made.misses).toBe(3);
+    expect(made.creation).toEqual(r.plan.creation);
+    if ('pixels' in made.creation) made.creation.pixels[0].x = 999;
+    expect(r.plan.creation.pixels[0].x).not.toBe(999);
+    expect(r.complete()).toBeNull();
+  });
+  it('keeps hints at most one and ignores input in the wrong phase', () => {
+    const r = new Relay(fixture(5));
+    const [a, b] = r.plan.order;
+    expect(r.place(a, a)).toBe('ignored');
+    expect(r.place(a, b)).toBe('ignored');
+    expect([r.misses, r.errors, r.phase]).toEqual([0, 0, 'ready']);
+    expect(r.tap('A')).toBe('hop');
+    expect(r.place(a, a)).toBe('ignored');
+    r.settle();
+    hop(r, 'R');
+    expect(r.tap('A')).toBe('ignored');
+    expect(r.place(b, b)).toBe('ignored');
+    expect(r.place(a, 9)).toBe('ignored');
+    expect(r.reset()).toBe(false);
+    expect([r.holder, r.route, r.misses, r.errors, r.phase]).toEqual(['R', ['S', 'A', 'R'], 0, 0, 'placing']);
+    for (let i = 0; i < 5; i++) {
+      r.place(a, b);
+      r.help();
+      expect(r.hints).toBeLessThanOrEqual(1);
+    }
+    expect(r.misses).toBe(5);
+    r.destroy();
+    expect(r.place(a, a)).toBe('ignored');
+  });
+  it('hints from every ready state of every round point to a valid neighbour toward the receiver', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const p = roundFor(5, new Rng(seed), 'teal');
+      for (const start of p.nodes.filter((n) => n !== 'R')) {
+        const r = new Relay(p);
+        r.holder = start;
+        r.route = start === 'S' ? ['S'] : ['S', start];
+        const next = r.next;
+        expect(neighbors(p, start)).toContain(next);
+        expect(r.distance[next]).toBe(r.distance[start] - 1);
+      }
+      const r = new Relay(p);
+      for (let i = 0; i < 3; i++) {
+        r.help();
+        fly(r);
+        expect(r.place(r.piece!, r.piece!)).toBe(i === 2 ? 'whole' : 'placed');
+      }
+      expect(r.complete()).toMatchObject({ misses: 0, hints: 1 });
+    }
+  });
+  it('sets the level ranges', () => {
+    expect(LEVELS).toEqual({
+      toddler: { min: 1, max: 2 },
+      preschool: { min: 1, max: 4 },
+      prek: { min: 2, max: 5 },
+      school: { min: 4, max: 5 },
+    });
   });
 });

@@ -82,19 +82,60 @@ export function createSuite({
         return true;
       });
     const solve = async () => {
-      for (let i = 0; i < 15; i++) {
+      for (let i = 0; i < 30; i++) {
         if (await page.evaluate(() => neo.scene.game.finished)) break;
-        await page.evaluate(() => {
+        await page.evaluate(async () => {
           const a = neo.scene.game.autotouch();
           if (a && 'tap' in a) kit.tapOn(a.tap.on);
+          if (a && 'drag' in a) await kit.dragTo(a.drag.on, a.to.on.toGlobal({ x: a.to.x, y: a.to.y }));
         });
         await page.waitForTimeout(160);
         await idle();
       }
       await finished('relay-woods');
     };
-    if (process.env.RELAY_PART && !['all', 'routes'].includes(process.env.RELAY_PART))
-      throw Error('RELAY_PART must be all or routes');
+    if (process.env.RELAY_PART && !['all', 'routes', 'pieces'].includes(process.env.RELAY_PART))
+      throw Error('RELAY_PART must be all, routes or pieces');
+    // Level 5, In pieces: route the first piece by hand, drop it in a wrong space (one miss, it stays waiting), then its
+    // own; Start over returns a loaded piece to the pet; Help glows the space; the bot's drags finish the picture.
+    const dropOn = async (slot) => {
+      await page.evaluate(async (slot) => {
+        const g = neo.scene.game,
+          s = g.pieceBoxes.slots[slot - 1];
+        await kit.dragTo(g.card, g.board.toGlobal(s));
+      }, slot);
+      await page.waitForTimeout(250);
+      await idle();
+    };
+    const pieces = async () => {
+      for (const variant of [0, 1]) {
+        await seeded(5, variant);
+        await geometry();
+        const plan = await page.evaluate(() => {
+          const p = neo.scene.game.relay.plan;
+          return { order: p.order, path: p.paths[0] };
+        });
+        assert.notDeepEqual(plan.order, [1, 2, 3], 'pieces never leave in number order');
+        await tap(plan.path[1]);
+        await tap('reset');
+        assert.equal((await state()).holder, 'S');
+        for (const n of plan.path.slice(1)) await tap(n);
+        assert.equal((await state()).phase, 'placing');
+        const first = plan.order[0];
+        await dropOn(first === 1 ? 2 : 1);
+        assert.deepEqual([(await state()).misses, (await state()).phase], [1, 'placing']);
+        await dropOn(first);
+        assert.equal((await state()).phase, 'ready');
+        assert.deepEqual(await page.evaluate(() => [...neo.scene.game.relay.placed]), [first]);
+        await tap('help');
+        await solve();
+        assert.deepEqual([(await state()).misses, (await state()).hints], [1, 1]);
+      }
+      log(
+        'Relay Woods 5: shuffled pieces, hand route, Start over, wrong space miss, own space, one hint, bot drags finish',
+      );
+    };
+    if (process.env.RELAY_PART === 'pieces') return pieces();
     if (process.env.RELAY_PART !== 'routes') {
       // First/top, cancellation and incorrect releases are all public canvas input.
       await seeded(1);

@@ -1,0 +1,5 @@
+# 2026-11-30 — Relay Woods level 5 In pieces (NC3)
+
+**Changed:** Relay Woods level 5: three numbered pieces leave in a shuffled order (never 1-2-3), are routed by the level-2 hop rule and dragged into the numbered space; wrong space is one miss, off-frame drop is free, help glows the space. Bands now pre-K 2–5, school 4–5. Levels 6–7 not built.
+**Ran:** typecheck pass; `npx vitest run src/games/relay-woods` 149 pass (8 new level-5 rule tests, 32 new level-5 layout tests over upright and sideways views); `BROWSER_SUITE=relaywoods RELAY_PART=pieces` PASS on both graph shapes (shuffled order, hand route, Start over, wrong space = 1 miss, own space, Help, bot drags finish, misses 1 hints 1); `BROWSER_SUITE=fingerdemo FINGER_ONLY=relay-woods FINGER_LEVELS=5 FINGER_BAND=school` PASS 10.4 s; three phone screenshots (390×844 @2x) kept in the project files at `/mnt/project-files/relay-woods-5/`. Server: vite on http://localhost:5191 at the branch head.
+**Not run:** full `npm test` (CI runs it), `npm run build` (CI), real devices.
