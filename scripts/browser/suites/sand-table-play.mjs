@@ -46,6 +46,65 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       log('Sand Table 3 upright phone (390 × 844): pour, scoop, flag, saved 0/0; passed');
       return;
     }
+    // `SAND_TABLE_ONLY=5` (batch `sand-table 3`): level 5 on a phone held upright: the plain run, the top mat, the mat run,
+    // one wrong pad (the plain cup), the counting hint, the right pad; saved 1 miss, 1 hint.
+    if (process.env.SAND_TABLE_ONLY === '5') {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(400);
+      await launch('sand-table', 5, 'Mia', 'school');
+      await page.waitForTimeout(600);
+      const five = () =>
+        page.evaluate(() => {
+          const g = neo.scene.game;
+          const f = g.state.fair;
+          return {
+            upright: neo.view.upright === true,
+            playing: g.playing,
+            plain: !!f.plain,
+            matRun: !!f.matRun,
+            top: f.top,
+            laid: f.laid,
+            cards: g.matCards.map((c) => c.visible),
+            pads: g.fairPads.map((p) => p.visible),
+            kinds: g.fairKinds,
+            cups: { ...g.cupCount },
+            quiz: { ...g.state.quiz },
+          };
+        });
+      assert.equal((await five()).upright, true, 'level 5 plays upright');
+      await tap('bayNodes', 1);
+      assert.equal((await five()).plain, false, 'a tray tap before the plain run does not blow');
+      await tap('matCards', 0);
+      assert.equal((await five()).laid, null, 'no mat before the plain run');
+      await tap('breezeNode');
+      await page.waitForFunction(() => !neo.scene.game.playing && neo.scene.game.matCards[0].visible, null, {
+        timeout: 10000,
+      });
+      let v = await five();
+      assert.equal(v.cups.plain, 3, 'three grains in the plain cup');
+      await tap('matCards', v.top);
+      assert.equal((await five()).laid, v.top);
+      await tap('breezeNode');
+      await page.waitForFunction(() => !neo.scene.game.playing && neo.scene.game.fairPads[0].visible, null, {
+        timeout: 10000,
+      });
+      v = await five();
+      assert.equal(v.cups.mat, 1, 'one grain in the mat cup');
+      await screenshot('sand-table-5-upright');
+      await tap('fairPads', v.kinds.indexOf('plain'));
+      assert.equal((await five()).quiz.misses, 1);
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await page.waitForFunction(() => !neo.scene.game.playing, null, { timeout: 15000 });
+      assert.equal((await five()).quiz.hints, 1);
+      await tap('fairPads', v.kinds.indexOf('mat'));
+      await finished('sand-table');
+      assert.deepEqual(await score(), [1, 1]);
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Sand Table 5 upright phone (390 × 844): plain run, top mat, mat run, wrong pad, counting hint, right pad, saved 1/1; passed',
+      );
+      return;
+    }
     await launch('sand-table', 1, 'Mia', 'toddler');
     await page.waitForTimeout(800);
     assert.equal((await st()).flag, false);

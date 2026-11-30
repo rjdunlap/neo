@@ -605,37 +605,41 @@ describe('Sand Table level 5: same breeze, one change', () => {
     for (const seed of SEEDS.slice(0, 20)) expect(startState(4, new Rng(seed)).fair).toBeNull();
   });
 
-  it.each(TABLE)('hill $hill: the plain run, the top mat and the lee mat match the frozen table, both breezes', (row) => {
-    for (const wind of ['left', 'right'] as const) {
-      const s = setup(row.hill, wind);
-      const f = s.fair!;
-      const on = (c: readonly number[]) => (wind === 'left' ? [...c] : [...mirrorMat(c as [number, number])]);
-      expect([...f.cards[f.top]]).toEqual(on(row.top));
-      expect([...f.cards[1 - f.top]]).toEqual(on(row.lee));
-      expect(fairPhase(f)).toBe('plain');
-      expect(layMat(s, 0), 'no mat before the plain run').toBe('wait');
-      const plain = fairBreeze(s)!;
-      expect(hops(plain)).toBe(3);
-      expect(s.h, 'the tray smooths back to the authored hill').toEqual([...s.start]);
-      expect(plain.after.some((v, i) => v !== s.start[i])).toBe(true);
-      // the top mat
-      expect(layMat(s, f.top)).toBe('laid');
-      const topRun = fairBreeze(s)!;
-      expect(hopList(topRun)).toEqual([wind === 'left' ? row.topHop : flip(row.topHop)]);
-      expect(topRun.after).toEqual(wind === 'left' ? row.after : [...row.after].reverse());
-      expect(fairAccepted(f)).toBe('mat');
-      // trying the other mat is free: back to the authored hill with the lee mat laid
-      expect(layMat(s, (1 - f.top) as 0 | 1)).toBe('retry');
-      expect(s.h).toEqual([...s.start]);
-      expect(fairPhase(f)).toBe('blow');
-      const leeRun = fairBreeze(s)!;
-      expect(hopList(leeRun)).toEqual(hopList(plain));
-      expect(leeRun.after).toEqual(plain.after);
-      expect(fairAccepted(f)).toBe('same');
-      expect(s.bucket + sum(s.h) + s.pail).toBe(48);
-      expect(s.pail, 'no setup spills').toBe(0);
-    }
-  });
+  it.each(TABLE)(
+    'hill $hill: the plain run, the top mat and the lee mat match the frozen table, both breezes',
+    (row) => {
+      for (const wind of ['left', 'right'] as const) {
+        const s = setup(row.hill, wind);
+        const f = s.fair!;
+        const on = (c: readonly number[]) =>
+          wind === 'left' ? [...c] : [...mirrorMat(c as [number, number])];
+        expect([...f.cards[f.top]]).toEqual(on(row.top));
+        expect([...f.cards[1 - f.top]]).toEqual(on(row.lee));
+        expect(fairPhase(f)).toBe('plain');
+        expect(layMat(s, 0), 'no mat before the plain run').toBe('wait');
+        const plain = fairBreeze(s)!;
+        expect(hops(plain)).toBe(3);
+        expect(s.h, 'the tray smooths back to the authored hill').toEqual([...s.start]);
+        expect(plain.after.some((v, i) => v !== s.start[i])).toBe(true);
+        // the top mat
+        expect(layMat(s, f.top)).toBe('laid');
+        const topRun = fairBreeze(s)!;
+        expect(hopList(topRun)).toEqual([wind === 'left' ? row.topHop : flip(row.topHop)]);
+        expect(topRun.after).toEqual(wind === 'left' ? row.after : [...row.after].reverse());
+        expect(fairAccepted(f)).toBe('mat');
+        // trying the other mat is free: back to the authored hill with the lee mat laid
+        expect(layMat(s, (1 - f.top) as 0 | 1)).toBe('retry');
+        expect(s.h).toEqual([...s.start]);
+        expect(fairPhase(f)).toBe('blow');
+        const leeRun = fairBreeze(s)!;
+        expect(hopList(leeRun)).toEqual(hopList(plain));
+        expect(leeRun.after).toEqual(plain.after);
+        expect(fairAccepted(f)).toBe('same');
+        expect(s.bucket + sum(s.h) + s.pail).toBe(48);
+        expect(s.pail, 'no setup spills').toBe(0);
+      }
+    },
+  );
 
   it('each mat lies within one level-3 bay, and the card order varies with the seed', () => {
     const tops = new Set<number>();
@@ -729,7 +733,12 @@ describe('Sand Table level 5: same breeze, one change', () => {
     for (const seed of SEEDS.slice(0, 40)) {
       const a = startState(5, new Rng(seed));
       const b = startState(5, new Rng(seed));
-      expect([a.hill, a.wind, a.fair!.cards, a.fair!.top]).toEqual([b.hill, b.wind, b.fair!.cards, b.fair!.top]);
+      expect([a.hill, a.wind, a.fair!.cards, a.fair!.top]).toEqual([
+        b.hill,
+        b.wind,
+        b.fair!.cards,
+        b.fair!.top,
+      ]);
       const run = (s: SandState) => {
         fairBreeze(s);
         layMat(s, s.fair!.top);

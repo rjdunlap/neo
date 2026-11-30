@@ -675,12 +675,7 @@ export function apply(s: SandState, a: SandAction): SandResult {
 }
 
 export type BotStep =
-  | SandAction
-  | { flag: true }
-  | { breeze: true }
-  | { answer: number }
-  | { mat: 0 | 1 }
-  | { fair: FairPad };
+  SandAction | { flag: true } | { breeze: true } | { answer: number } | { mat: 0 | 1 } | { fair: FairPad };
 
 /**
  * The ghost finger's short round, step by step from `taken` actions so far. Level 1: four pours, one scoop. Level 2: three on the
