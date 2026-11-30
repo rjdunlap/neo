@@ -71,6 +71,9 @@ let saidReal = false;
 /** Level 3's stamps, small decoration on the noticeboard. */
 const STAMP = 30;
 
+/** Spoken counts for the friend's flaps. */
+const COUNT_WORD = ['no', 'one', 'two', 'three'];
+
 const ISLAND: Record<Side, string> = { west: 'Hill Isle', east: 'Lighthouse Isle' };
 const SKY_WORD: Record<Sky, string> = { sun: 'sun', cloud: 'clouds', rain: 'rain' };
 const listOf = (ws: string[]) =>
@@ -214,9 +217,8 @@ class ForecastDetective implements Game {
 
   private instruct() {
     const lv = this.plan.level;
-    return this.ctx.instruct(
-      lv === 3 ? 'forecast.instruct.3' : lv === 2 ? 'forecast.instruct.2' : 'forecast.instruct.1',
-    );
+    if (lv === 3) return this.ctx.instruct('forecast.instruct.3', { count: COUNT_WORD[BUDGET] });
+    return this.ctx.instruct(lv === 2 ? 'forecast.instruct.2' : 'forecast.instruct.1');
   }
 
   destroy() {
@@ -266,7 +268,7 @@ class ForecastDetective implements Game {
     }
     if (this.budgeted && !this.open.includes(k)) {
       if (this.open.length >= BUDGET) {
-        void this.ctx.say('forecast.locked');
+        void this.ctx.say('forecast.locked', { count: COUNT_WORD[BUDGET] });
         return;
       }
       this.openBudgeted(k);
@@ -298,7 +300,10 @@ class ForecastDetective implements Game {
     for (const k of pair) this.wobble(k);
     await said;
     if (this.gone) return;
-    await Promise.all([this.ctx.say('forecast.deadend'), this.ctx.tw.wait(1.5)]);
+    await Promise.all([
+      this.ctx.say('forecast.deadend', { count: COUNT_WORD[BUDGET] }),
+      this.ctx.tw.wait(1.5),
+    ]);
     if (this.gone) return;
     for (const k of pair) this.closeFlap(k);
     this.paintStamps();
@@ -446,7 +451,9 @@ class ForecastDetective implements Game {
   private explain(v: Verdict, a: Answer): Promise<void> {
     const c = this.case;
     if (v.kind === 'not-yet' && this.budgeted)
-      return this.open.length === 1 ? this.ctx.say('forecast.notyet.3') : this.instruct();
+      return this.open.length === 1
+        ? this.ctx.say('forecast.notyet.3', { left: COUNT_WORD[BUDGET - 1] })
+        : this.instruct();
     if (v.kind === 'not-yet')
       return this.ctx.say(a === 'cant-tell' ? 'forecast.notyet.cant' : 'forecast.notyet');
     if (v.kind === 'overclaim') {
@@ -484,7 +491,7 @@ class ForecastDetective implements Game {
       // Level 3 lights the sure route: flaps off it close, then the wind, its postcard and the answer glow in turn.
       for (const k of [...this.open]) if (k !== 'wind' && k !== this.case.wind) this.closeFlap(k);
       this.paintStamps();
-      void this.ctx.say('forecast.glow.3');
+      void this.ctx.say('forecast.glow.3', { island: ISLAND[this.case.wind] });
       return;
     }
     this.updateCrosses();
@@ -558,9 +565,10 @@ class ForecastDetective implements Game {
     }
     this.hints++;
     if (k === 'restart') {
+      const clue = this.open[0] === 'temp' ? 'thermometer' : `${ISLAND[this.open[0] as Side]} postcard`;
       for (const o of [...this.open]) this.closeFlap(o);
       this.bob('wind');
-      this.openBudgeted('wind', this.ctx.say('forecast.hint.restart'));
+      this.openBudgeted('wind', this.ctx.say('forecast.hint.restart', { clue }));
       return;
     }
     this.bob(k);

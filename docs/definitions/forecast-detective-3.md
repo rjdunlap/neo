@@ -149,7 +149,8 @@ The other two follow-ups in [levels 1–2](forecast-detective.md#what-comes-next
 ## Build notes
 
 - **The glow keeps the sure route open.** Two misses close only open flaps that are off the route (anything but the wind and the upwind postcard), so a deciding wind + upwind pair stays open and the answer card glows at once. Closing it, as the accounting line above first read, would only make her reopen the same two flaps.
-- **A glow line of its own,** `forecast.glow.3`: "Follow the glow: the wind first, then the postcard it points to." The level 1–2 line says cards were crossed out, which the level 3 glow does not do.
+- **A glow line of its own,** `forecast.glow.3`: "Follow the glow: the wind first, then the {island} postcard." The level 1–2 line says cards were crossed out, which the level 3 glow does not do.
+- **Slotted lines, device speech.** `forecast` lines are rendered as voice clips, and this run did not run the voice model, so the six new lines without a slot each carry one: the flap count (`{count}`, `{left}`), the upwind island, and the restart hint names the clue it closes ("The {clue} can't decide with any other clue."). Slotted lines play with device speech, as the clip rules intend.
 - **The stamps** sit inside the last flap's lower-right corner. On a phone held upright the flap row is at the top edge, so a corner above the row would be off the screen. The how-to step and note were shortened to fit the card's 840-character limit.
 
 ## Open decisions
