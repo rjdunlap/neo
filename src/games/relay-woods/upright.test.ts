@@ -58,31 +58,39 @@ const sideways = {
   phoneSideways: computeView(844, 390),
   notched: computeView(844, 390, { top: 0, right: 47, bottom: 21, left: 47 }),
 };
-describe.each(Object.entries({ ...views, ...sideways }))('Relay Woods level 5 on %s', (_, v) => {
-  for (let variant = 0; variant < 2; variant++)
-    for (const reflect of [false, true])
-      it(`shape ${variant}${reflect ? ', reflected' : ''}: friends, cards, frame and buttons fit apart`, () => {
-        const p = fixture(5, variant);
-        p.reflect = reflect;
-        const b = piecesLayout(v, p);
-        const frame = {
-          x: b.slots[1].x,
-          y: b.slots[1].y,
-          w: 300,
-          h: b.slots[2].y - b.slots[0].y + 100,
-        };
-        const t: Target[] = [
-          ...Object.entries(b.nodes).map(([id, pt]) => square(`friend ${id}`, pt, 120)),
-          ...b.cards.map((pt, i) => square(`card ${i}`, pt, 110)),
-          { what: 'frame', ...frame },
-          { what: 'start over', x: b.reset.x, y: b.reset.y, w: 130, h: 100 },
-          { what: 'help', x: b.help.x, y: b.help.y, w: 130, h: 100 },
-        ];
-        expect(uprightProblems(v, t)).toEqual([]);
-        // The spaces are each a whole 300 × 100 target and stack exactly, top to bottom.
-        expect(b.slots.map((s) => s.y - b.slots[0].y)).toEqual([0, 100, 200]);
-        // The request sign stays on screen and clear of every target.
-        const sign: Target = { what: 'request', x: b.request.x, y: b.request.y, w: 400, h: 66 };
-        expect(uprightProblems(v, [...t, sign], 0).filter((s) => s.includes('request'))).toEqual([]);
-      });
+describe.each(Object.entries({ ...views, ...sideways }))('Relay Woods levels 5–6 on %s', (_, v) => {
+  for (const level of [5, 6])
+    for (let variant = 0; variant < 2; variant++)
+      for (const reflect of [false, true])
+        it(`level ${level}, shape ${variant}${reflect ? ', reflected' : ''}: friends, cards, frame and buttons fit apart`, () => {
+          const p = fixture(level, variant);
+          p.reflect = reflect;
+          const b = piecesLayout(v, p);
+          const frame = {
+            x: b.slots[1].x,
+            y: b.slots[1].y,
+            w: 300,
+            h: b.slots[2].y - b.slots[0].y + 100,
+          };
+          const t: Target[] = [
+            ...Object.entries(b.nodes).map(([id, pt]) => square(`friend ${id}`, pt, 120)),
+            ...b.cards.map((pt, i) => square(`card ${i}`, pt, 110)),
+            { what: 'frame', ...frame },
+            { what: 'start over', x: b.reset.x, y: b.reset.y, w: 130, h: 100 },
+            { what: 'help', x: b.help.x, y: b.help.y, w: 130, h: 100 },
+          ];
+          expect(uprightProblems(v, t)).toEqual([]);
+          // The spaces are each a whole 300 × 100 target and stack exactly, top to bottom.
+          expect(b.slots.map((s) => s.y - b.slots[0].y)).toEqual([0, 100, 200]);
+          // The request sign stays on screen and clear of every target.
+          const sign: Target = { what: 'request', x: b.request.x, y: b.request.y, w: 400, h: 66 };
+          expect(uprightProblems(v, [...t, sign], 0).filter((s) => s.includes('request'))).toEqual([]);
+          // Level 6's pond (124 × 52, no input) stays on screen between the arms, clear of the cards, frame and buttons.
+          const water: Target = { what: 'pond', x: b.pond.x, y: b.pond.y, w: 124, h: 52 };
+          expect(
+            uprightProblems(v, [...t.filter((x) => !x.what.startsWith('friend')), water], 0).filter((s) =>
+              s.includes('pond'),
+            ),
+          ).toEqual([]);
+        });
 });

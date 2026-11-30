@@ -97,3 +97,43 @@ export function frameSpace(n: number, piece: Piece | null): Container {
   c.eventMode = 'none';
   return c;
 }
+/** Level 6's pond between the two arms, where the bumped piece lands. Takes no input. */
+export function pond(): Graphics {
+  const g = new Graphics()
+    .ellipse(0, 0, 62, 26)
+    .fill(swatch.blue.fill)
+    .stroke({ width: 4, color: swatch.blue.line })
+    .ellipse(-18, -6, 16, 5)
+    .fill(0xffffff);
+  g.alpha = 0.9;
+  g.eventMode = 'none';
+  return g;
+}
+/** The friendly passing bird that bumps one piece at level 6: a small round body and two wing strokes. */
+export function bird(): Graphics {
+  const g = new Graphics()
+    .circle(0, 0, 11)
+    .fill(swatch.yellow.fill)
+    .stroke({ width: 3, color: ink })
+    .moveTo(-6, -4)
+    .quadraticCurveTo(-20, -22, -30, -8)
+    .moveTo(6, -4)
+    .quadraticCurveTo(20, -22, 30, -8)
+    .stroke({ width: 4, color: ink })
+    .moveTo(10, 1)
+    .lineTo(18, 3)
+    .lineTo(10, 6)
+    .fill(swatch.orange.fill);
+  g.eventMode = 'none';
+  return g;
+}
+/** The ring of droplets a splash leaves on the pond. */
+export function splash(): Graphics {
+  const g = new Graphics();
+  for (let i = 0; i < 6; i++) {
+    const a = -Math.PI + (i * Math.PI) / 5;
+    g.circle(Math.cos(a) * 34, Math.sin(a) * 22 - 8, 6).fill(swatch.blue.line);
+  }
+  g.eventMode = 'none';
+  return g;
+}
