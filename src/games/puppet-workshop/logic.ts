@@ -10,11 +10,17 @@ import type { BandLevels } from '../../progress/difficulty';
  * Everything here is pure: the scene reads it and never decides a rule itself.
  */
 
-export const LEVELS: BandLevels = { prek: { min: 1, max: 1 }, school: { min: 1, max: 2 } };
+export const LEVELS: BandLevels = { prek: { min: 1, max: 1 }, school: { min: 1, max: 3 } };
 
-export const LEVEL_NAMES: Record<number, string> = { 1: 'Make it move', 2: 'Bow or stretch' };
+export const LEVEL_NAMES: Record<number, string> = {
+  1: 'Make it move',
+  2: 'Bow or stretch',
+  3: 'Two riders',
+};
 
 export function describeLevel(level: number): string {
+  if (level >= 3)
+    return 'Two riders: three asks to make two birds take turns or move together by flipping either cam, then a free show';
   return level >= 2
     ? 'Bow or stretch: three asks to make the bird bow or stretch up when the flower looks at it, by fitting the cam the right way round, then a free show'
     : 'Make it move: turn the crank, flip the cam whenever she likes and watch the bird and flower, then take a bow';
@@ -37,7 +43,7 @@ export const HANDWHEEL_R = 95;
 export const LID_TOP = -136;
 export const LID_BOTTOM = -122;
 export const COLLAR_HALF = 14;
-/** The box's outline and floor. */
+/** The box's outline and floor (levels 1–2; level 3 widens it for the second rider, `boxFor`). */
 export const BOX = { x0: -130, x1: 215, y0: LID_TOP, y1: 130 };
 export const FLOOR = 118;
 /** The rod above the foot's top, and the bird on it. */
@@ -53,9 +59,21 @@ export interface Pt {
 export const CRANK: Pt = { x: 215, y: 95 };
 export const SHAFT: Pt = { x: 0, y: 0 };
 export const FLOWER: Pt = { x: 215, y: -240 };
+/** Level 3's second cam shaft, on the side away from the flower, joined to the cam shaft by a second short chain. */
+export const SHAFT2: Pt = { x: -240, y: 0 };
+
+/** The box at a level: level 3 widens it on the side away from the flower to hold the second cam. */
+export const boxFor = (level: number) => (level >= 3 ? { ...BOX, x0: SHAFT2.x - 130 } : BOX);
+/** The rods' collars in the lid at a level (their x; the rods stand over the cam shafts). */
+export const collarsFor = (level: number): number[] => (level >= 3 ? [SHAFT.x, SHAFT2.x] : [SHAFT.x]);
 
 export type Fit = 'down' | 'up';
 export type Ask = 'bow' | 'stretch';
+/** Level 3's asks for the two riders. */
+export type Pair = 'together' | 'turns';
+/** Anything a friend can ask for. */
+export type Request = Ask | Pair;
+export const isPair = (r: Request): r is Pair => r === 'together' || r === 'turns';
 
 /** The shaft angle at which the cam's bump points straight down. */
 export const phi = (fit: Fit) => (fit === 'down' ? 0 : Math.PI);
@@ -94,6 +112,11 @@ export const meets = (fit: Fit, ask: Ask) => poseAtLook(fit) === ask;
 /** The fit a case starts from, the one that does not meet its ask. */
 export const unmetFit = (ask: Ask): Fit => (ask === 'bow' ? 'down' : 'up');
 
+/** What two riders do at any angle: the same fit moves them together, opposite fits make them take turns. */
+export const pairOf = (fit1: Fit, fit2: Fit): Pair => (fit1 === fit2 ? 'together' : 'turns');
+/** Both fit pairs that give the asked relation meet it: flipping either cam toggles it. */
+export const metPair = (fit1: Fit, fit2: Fit, ask: Pair) => pairOf(fit1, fit2) === ask;
+
 /** All three sprockets turn by the same angle the same way (an ideal chain over equal teeth). */
 export function sprocketAngles(theta: number): { crank: number; shaft: number; flower: number } {
   const teeth = (theta / (2 * Math.PI)) * TEETH;
@@ -121,6 +144,21 @@ export function chainRuns(mirror: boolean): [Pt, Pt][] {
   });
 }
 
+/**
+ * Level 3's second chain: a second sprocket on the cam shaft (behind the first chain's) looped to an equal one on SHAFT2,
+ * so its two runs are the horizontal lines y = ±SPROCKET_R between them, behind both cams.
+ */
+export function secondChainRuns(mirror: boolean): [Pt, Pt][] {
+  const x = (v: number) => (mirror ? -v : v);
+  return [-SPROCKET_R, SPROCKET_R].map(
+    (y) =>
+      [
+        { x: x(SHAFT2.x), y },
+        { x: x(SHAFT.x), y },
+      ] as [Pt, Pt],
+  );
+}
+
 /** Where the rising run (flower to cam shaft) passes through the lid: the chain slot's centre. */
 export function chainSlot(mirror: boolean): Pt {
   const [a, b] = chainRuns(mirror)[1];
@@ -144,9 +182,13 @@ export interface RoundPlan {
   flower: FlowerKind;
   flowerColor: ColorName;
   birdColor: ColorName;
+  /** Level 3's second rider, a different colour from the first. */
+  birdColor2: ColorName;
   friend: CritterName;
-  /** Level 2's three asks, in order; empty at level 1. */
-  asks: Ask[];
+  /** The three asks, in order (bow or stretch at level 2, together or take turns at level 3); empty at level 1. */
+  asks: Request[];
+  /** Level 3: each case's starting fits (cam 1, cam 2), seeded so the case starts unmet; empty below level 3. */
+  starts: [Fit, Fit][];
 }
 
 const LATER: Ask[][] = [
@@ -154,6 +196,23 @@ const LATER: Ask[][] = [
   ['bow', 'stretch'],
   ['stretch', 'stretch'],
 ];
+
+const LATER_PAIRS: Pair[][] = [
+  ['together', 'turns'],
+  ['turns', 'together'],
+  ['together', 'together'],
+];
+/** The fit pairs that do not meet an ask: a case starts from one of them. */
+const UNMET_PAIRS: Record<Pair, [Fit, Fit][]> = {
+  together: [
+    ['down', 'up'],
+    ['up', 'down'],
+  ],
+  turns: [
+    ['down', 'down'],
+    ['up', 'up'],
+  ],
+};
 
 export function roundFor(level: number, rng: Rng): RoundPlan {
   const friend = rng.pick(FRIENDS);
@@ -165,18 +224,41 @@ export function roundFor(level: number, rng: Rng): RoundPlan {
       flower: 'tulip',
       flowerColor: 'pink',
       birdColor: 'blue',
+      birdColor2: 'teal',
       friend,
       asks: [],
+      starts: [],
     };
+  const mirror = rng.next() < 0.5;
+  const flower = rng.pick([...FLOWERS]);
+  const flowerColor = rng.pick(FLOWER_COLORS);
+  const birdColor = rng.pick(BIRD_COLORS);
+  if (level === 2)
+    return {
+      level: 2,
+      mirror,
+      flower,
+      flowerColor,
+      birdColor,
+      birdColor2: birdColor,
+      friend,
+      // The authored first case asks for a bow; the next two are seeded with at least one stretch.
+      asks: ['bow', ...rng.pick(LATER)],
+      starts: [],
+    };
+  // Level 3: the authored first case asks them to take turns from both bumps down; the next two are seeded with at
+  // least one together, each from a pair that does not meet it.
+  const later = rng.pick(LATER_PAIRS);
   return {
-    level: 2,
-    mirror: rng.next() < 0.5,
-    flower: rng.pick([...FLOWERS]),
-    flowerColor: rng.pick(FLOWER_COLORS),
-    birdColor: rng.pick(BIRD_COLORS),
+    level: 3,
+    mirror,
+    flower,
+    flowerColor,
+    birdColor,
+    birdColor2: rng.pick(BIRD_COLORS.filter((c) => c !== birdColor)),
     friend,
-    // The authored first case asks for a bow; the next two are seeded with at least one stretch.
-    asks: ['bow', ...rng.pick(LATER)],
+    asks: ['turns', ...later],
+    starts: [['down', 'down'], ...later.map((a) => rng.pick(UNMET_PAIRS[a]))],
   };
 }
 
@@ -186,19 +268,23 @@ export const BOW_AFTER = 8;
 export const GLOW_AFTER = 2;
 export const REFIT_AFTER = 2;
 
-export type Help = 'refit' | 'turn';
+/** Refit cam 1, refit cam 2 (level 3's deterministic choice; flipping cam 1 is equally right) or turn the crank. */
+export type Help = 'refit' | 'refit2' | 'turn';
 
 /** What a turn of the crank did. */
 export interface TurnResult {
-  /** The flower looked at the bird, and what the bird did. */
+  /** The flower looked at the bird, and what the bird (rider 1) did. */
   look: Ask | null;
-  /** The case's ask was met (level 2). */
+  /** Level 3: at the look, what rider 2 did and whether the two moved together or took turns. */
+  look2: Ask | null;
+  pair: Pair | null;
+  /** The case's ask was met (levels 2–3). */
   met: boolean;
   /** The ask was not met at this look. */
   unmet: boolean;
-  /** The cam starts glowing (a counted hint). */
+  /** The cam (both cams at level 3) starts glowing (a counted hint). */
   glow: boolean;
-  /** The cam should refit itself (the supported finish, same counted hint). */
+  /** The cam (cam 2 at level 3) should refit itself (the supported finish, same counted hint). */
   autoRefit: boolean;
 }
 
@@ -208,15 +294,18 @@ export interface TurnResult {
  */
 export class Show {
   fit: Fit = 'down';
+  /** Level 3's second cam (unused below level 3). */
+  fit2: Fit = 'down';
   k = 0;
   /** Index into the plan's asks; equal to their length in the free show. */
   index = 0;
-  readonly asks: Ask[];
-  /** Quarter turns in the free show (Take a bow comes after BOW_AFTER). */
+  readonly asks: Request[];
+  /** Quarter turns in the free show (Take a bow comes after BOW_AFTER), and cam flips there. */
   showTurns = 0;
+  showRefits = 0;
   /** The crank has turned in this case (the ask can no longer be changed). */
   turnedInCase = false;
-  /** Looks with the current fit that did not meet the ask. */
+  /** Looks with the current fits that did not meet the ask. */
   unmetLooks = 0;
   glowing = false;
   refits = 0;
@@ -234,8 +323,17 @@ export class Show {
     return this.index >= this.asks.length;
   }
 
-  get ask(): Ask | null {
+  get ask(): Request | null {
     return this.inShow ? null : this.asks[this.index];
+  }
+
+  get twoRiders() {
+    return this.plan.level >= 3;
+  }
+
+  /** The current fits meet the case's ask. */
+  private metNow(a: Request) {
+    return isPair(a) ? metPair(this.fit, this.fit2, a) : meets(this.fit, a);
   }
 
   get canBow() {
@@ -245,7 +343,8 @@ export class Show {
   /** The help that leads to completion from here. */
   help(): Help {
     const a = this.ask;
-    return a && !meets(this.fit, a) ? 'refit' : 'turn';
+    if (!a || this.metNow(a)) return 'turn';
+    return this.twoRiders ? 'refit2' : 'refit';
   }
 
   private startCase() {
@@ -254,7 +353,8 @@ export class Show {
     this.unmetLooks = 0;
     this.glowing = false;
     const a = this.ask;
-    if (a) this.fit = unmetFit(a);
+    if (a && isPair(a)) [this.fit, this.fit2] = this.plan.starts[this.index];
+    else if (a) this.fit = unmetFit(a);
     else if (this.plan.level <= 1) this.fit = 'down';
   }
 
@@ -266,16 +366,28 @@ export class Show {
 
   /** One quarter turn of the crank. */
   turn(): TurnResult {
-    const out: TurnResult = { look: null, met: false, unmet: false, glow: false, autoRefit: false };
+    const out: TurnResult = {
+      look: null,
+      look2: null,
+      pair: null,
+      met: false,
+      unmet: false,
+      glow: false,
+      autoRefit: false,
+    };
     if (this.done) return out;
     this.k++;
     if (this.inShow) this.showTurns++;
     else this.turnedInCase = true;
     if (!looks(this.k)) return out;
     out.look = poseAtLook(this.fit);
+    if (this.twoRiders) {
+      out.look2 = poseAtLook(this.fit2);
+      out.pair = pairOf(this.fit, this.fit2);
+    }
     const a = this.ask;
     if (!a) return out;
-    if (meets(this.fit, a)) {
+    if (this.metNow(a)) {
       out.met = true;
       return out;
     }
@@ -299,21 +411,28 @@ export class Show {
     this.startCase();
   }
 
-  /** Fit the cam the other way round: the crank, flower and bird return to the start pose. */
-  refit() {
+  /** Fit a cam (cam 1 unless told) the other way round: the crank, flower and birds return to the start pose. */
+  refit(cam: 1 | 2 = 1) {
     if (this.done) return;
-    this.fit = flip(this.fit);
+    if (cam === 2) this.fit2 = flip(this.fit2);
+    else this.fit = flip(this.fit);
     this.k = 0;
     this.refits++;
+    if (this.inShow) this.showRefits++;
     this.unmetLooks = 0;
     this.glowing = false;
   }
 
-  /** The role swap: before the first turn of a case, pick the other ask; the cam flips so the case still starts unmet. */
-  pickAsk(ask: Ask): boolean {
-    if (this.inShow || this.turnedInCase || this.done) return false;
+  /**
+   * The role swap: before the first turn of a case, pick the other ask; a cam flips so the case still starts unmet (cam 2
+   * at level 3, since flipping either toggles which ask the pair meets).
+   */
+  pickAsk(ask: Request): boolean {
+    if (this.inShow || this.turnedInCase || this.done || ask === this.ask) return false;
+    if (isPair(ask) !== this.twoRiders) return false;
     this.asks[this.index] = ask;
-    this.fit = unmetFit(ask);
+    if (isPair(ask)) this.fit2 = flip(this.fit2);
+    else this.fit = unmetFit(ask);
     this.k = 0;
     this.unmetLooks = 0;
     this.glowing = false;
@@ -332,6 +451,7 @@ export class Show {
     this.asks.splice(0, this.asks.length, ...this.plan.asks);
     this.index = 0;
     this.showTurns = 0;
+    this.showRefits = 0;
     this.refits = 0;
     this.done = false;
     this.startCase();
@@ -370,6 +490,10 @@ export const EXTENT = {
   y0: -(R + E) - FOOT_H - ROD - 2 * BIRD_R - 14,
   y1: CRANK.y + HANDWHEEL_R,
 };
+/** The extent at a level: level 3's wider box only. */
+export const extentFor = (level: number) => ({ ...EXTENT, x0: boxFor(level).x0 - 20 });
+/** Level 3: cam 2's tap target stays at least this far from every other target. */
+export const CAM2_GAP = 40;
 
 export interface WorkshopLayout {
   /** Model units to screen: screen = origin + s · (mirror ? −x : x, y). */
@@ -379,7 +503,9 @@ export interface WorkshopLayout {
   /** The handwheel's and the cam's swept circle's tap boxes (squares around circles). */
   handwheel: Rect;
   cam: Rect;
-  /** Level 2's request card: the two pictures (bow, stretch). */
+  /** Level 3's second cam's swept circle; null below level 3. */
+  cam2: Rect | null;
+  /** The request card's two pictures (level 2: bow, stretch; level 3: together, take turns). */
   pictures: [Rect, Rect] | null;
   bow: Rect;
 }
@@ -392,6 +518,12 @@ export const toScreen = (l: WorkshopLayout, p: Pt): Pt => ({
 const circleBox = (c: Pt, r: number): Rect => ({ x: c.x - r, y: c.y - r, w: 2 * r, h: 2 * r });
 const overlaps = (a: Rect, b: Rect) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+/** The gap between two boxes (0 when they touch or overlap). */
+export const gapBetween = (a: Rect, b: Rect) =>
+  Math.hypot(
+    Math.max(0, a.x - (b.x + b.w), b.x - (a.x + a.w)),
+    Math.max(0, a.y - (b.y + b.h), b.y - (a.y + a.h)),
+  );
 
 /**
  * Where everything goes. Sideways a column on the side away from the flower holds the request card (level 2) with Take a
@@ -406,8 +538,9 @@ export function workshopLayout(
   const wide = v.w >= v.h;
   const mirror = wide && mirrorWanted;
   const withCard = level >= 2;
-  const ew = EXTENT.x1 - EXTENT.x0;
-  const eh = EXTENT.y1 - EXTENT.y0;
+  const ext = extentFor(level);
+  const ew = ext.x1 - ext.x0;
+  const eh = ext.y1 - ext.y0;
   let area: Rect;
   let pictures: [Rect, Rect] | null = null;
   let bow: Rect;
@@ -445,19 +578,21 @@ export function workshopLayout(
   // Centre the extent in its area (mirrored, the extent flips about the shaft).
   const left = area.x + (area.w - ew * s) / 2;
   const top = area.y + (area.h - eh * s) / 2;
-  const origin = { x: mirror ? left + EXTENT.x1 * s : left - EXTENT.x0 * s, y: top - EXTENT.y0 * s };
+  const origin = { x: mirror ? left + ext.x1 * s : left - ext.x0 * s, y: top - ext.y0 * s };
   const l: WorkshopLayout = {
     s,
     origin,
     mirror,
     handwheel: { x: 0, y: 0, w: 0, h: 0 },
     cam: { x: 0, y: 0, w: 0, h: 0 },
+    cam2: null,
     pictures,
     bow,
   };
   l.handwheel = circleBox(toScreen(l, CRANK), HANDWHEEL_R * s);
   l.cam = circleBox(toScreen(l, SHAFT), (R + E) * s);
-  const parts = [l.handwheel, l.cam, bow, ...(pictures ?? [])];
+  if (level >= 3) l.cam2 = circleBox(toScreen(l, SHAFT2), (R + E) * s);
+  const parts = [l.handwheel, l.cam, bow, ...(pictures ?? []), ...(l.cam2 ? [l.cam2] : [])];
   const inside = (r: Rect) => r.x >= 0 && r.y >= 0 && r.x + r.w <= v.w && r.y + r.h <= v.h;
   const corners: Rect[] = [
     { x: 0, y: 0, w: HOME.w, h: HOME.h },
@@ -466,5 +601,8 @@ export function workshopLayout(
   if (!parts.every(inside)) return null;
   if (parts.some((p) => corners.some((c) => overlaps(p, c)))) return null;
   if (parts.some((p, i) => parts.some((q, j) => i < j && overlaps(p, q)))) return null;
+  const cam2 = l.cam2;
+  if (cam2 && [...parts.filter((p) => p !== cam2), ...corners].some((p) => gapBetween(cam2, p) < CAM2_GAP))
+    return null;
   return l;
 }
