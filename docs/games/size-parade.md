@@ -12,7 +12,7 @@
 | toddler | 9, 1, 2, 3, 4, 17 |
 | preschool | 3, 4, 17, 10, 5, 6, 11 |
 | pre-K | 5, 6, 11, 7, 8, 12, 15 |
-| school | 7, 8, 12, 13, 14, 15 |
+| school | 7, 8, 12, 13, 14, 15, 18 |
 
 | Level | Plays like |
 | --- | --- |
@@ -33,12 +33,13 @@
 | 15 | Line up five friends by shade, darkest first, then lightest first |
 | 16 | Tap one friend to make it bigger, then smaller |
 | 17 | Line up two friends, smaller first |
+| 18 | Line up painted dinosaurs by length, nose to tail, shortest first then longest first |
 
 <!-- end generated -->
 
 **Starts as:** tap the bigger or smaller friend; tap one friend to make it grow and shrink; drag friends into a line
 
-**Grows into:** tap one friend to grow and shrink it, then the big or the little of two; the biggest or smallest of two to four; order two, three, then five friends in either direction; find the middle of three; find who fits the bed, chair, bowl and door; drop a fifth friend into the gap of an ordered line; line five shades darkest or lightest first; sort four then five friends behind a fence by their boots alone, testing pairs that swap if out of order, then open the gate; pull a ribbon up beside a friend on a bank, carry it across the stream to a friend on a stump and tap the taller; the chosen friend struts past the flag and a finished line marches off, a scale in bells (eight friends)
+**Grows into:** tap one friend to grow and shrink it, then the big or the little of two; the biggest or smallest of two to four; order two, three, then five friends in either direction; find the middle of three; find who fits the bed, chair, bowl and door; drop a fifth friend into the gap of an ordered line; line five shades darkest or lightest first; sort four then five friends behind a fence by their boots alone, testing pairs that swap if out of order, then open the gate; pull a ribbon up beside a friend on a bank, carry it across the stream to a friend on a stump and tap the taller; the chosen friend struts past the flag and a finished line marches off, a scale in bells (eight friends); at school level, four painted dinosaur cutouts drawn to one scale rolled nose to a start post, shortest first then longest first
 
 ## Design notes
 
@@ -51,3 +52,5 @@ Words and touches: with two friends the pet says bigger or smaller, with more bi
 Misses and hints at level 9: on the lap band the first wrong touch in a row is free and the second glows the asked friend and counts one hint; at toddler each wrong tap is a miss and the second glows the asked friend (a hint), as at level 1. Level 16 counts nothing. At level 11 a wrong try (too big or too little) is a miss and the second wrong in a row glows the fitting friend (one hint); a tap on the sky or ground is free. Level 13 counts a gate tap on a mixed-up line as a miss and the second one in a line as a hint; pair tests are free.
 
 **The pet's lessons on a line (levels 17, 5 and 7; docs/definitions/pet-lessons.md).** The first line each band meets (17 for toddler and preschool, 5 for preschool and pre-K, 7 for pre-K and school), and the pause sheet's "Show me how" on those levels, open with her pet lining up the round's own friends; then the line marches off with its bells and a fresh line is dealt for her. Toddler (show, level 17): the pet carries the little one ("Little one first!"), then the big one, and the line marches ("A size parade!"). Preschool and pre-K (guided): the pet finds the littlest and puts it first, she drags the littlest one left to the glowing spot, and the pet finishes the line the same way (with two friends, the pet says how it chooses and she places the first). School (explain, level 7): the pet says its trick (take the littlest one left, again and again), lines up three, she places the fourth, and the pet says why the whole line ends in order. A wrong friend in the lesson goes home with the reason; a quiet ground glows the friend to place; nothing is counted (`lessonTurns` in `logic.ts`, rule-tested per band). See why: at school age a wrong friend on a littlest-first line names the strategy (`sizelesson.whyLeft`). Lines `sizelesson.*` (device speech until rendered).
+
+**Level 18 *Nose to tail* (school, after 15; docs/definitions/size-parade-dinosaur-lengths.md).** Scene `DinoParade` (`dinos.ts`, art in `dino-art.ts`; plan `NOSE_TO_TAIL`, pack `DINOS` and `dinoLayout` in `logic.ts`; school order is now `[7, 8, 12, 13, 14, 15, 18]`). Four cutouts (Pachycephalosaurus, Stegosaurus, Tyrannosaurus, Diplodocus) are dragged onto lanes whose start post lines every nose up, shortest first, then longest first. Lengths come from the NHM Dino Directory with a second source each; every animal's largest figure times 1.2 stays below the next one's smallest, and `DINOS` keeps low and high. Where the yard would reach the pet's bottom-left corner (160×170, e.g. 768×1024 upright and 1024×768 landscape) the start posts move to x=170 and the span shrinks; on a tall phone upright (768×1662) the definition's post 70 and span 600 hold. Heights share the length scale but are capped to the lane. A resize mid-move re-lays the line once it settles; a drop while a wrong cutout rolls gets a tick. Words are the `sizedino.*` lines in `voice.ts` (with the device-speech and unrendered-prefix handling).

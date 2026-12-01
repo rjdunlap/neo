@@ -1,6 +1,8 @@
 # Size Parade, level 18: Nose to tail (definition)
 
-Defined 2026-11-30 as [deep time D7](../deep-dives/subjects/deep-time.md#build-slices-in-order), the study's first existing-game content pack (the *Dinosaur Picture Bench* row's "order scaled lengths" in [Size Parade](../games/size-parade.md)). It reuses the line levels' drag to a glowing spot (levels 5–8) and the [Size Parade deep dive](../deep-dives/size-parade.md)'s accounting. Not built.
+**Built:** level 18 (built 2026-12-01 on branch `claude/nightly-size-parade-18`, [PR #2582](https://github.com/rjdunlap/neo/pull/2582)); no later level of this definition is open, see “Later”.
+
+Defined 2026-11-30 as [deep time D7](../deep-dives/subjects/deep-time.md#build-slices-in-order), the study's first existing-game content pack (the *Dinosaur Picture Bench* row's "order scaled lengths" in [Size Parade](../games/size-parade.md)). It reuses the line levels' drag to a glowing spot (levels 5–8) and the [Size Parade deep dive](../deep-dives/size-parade.md)'s accounting.
 
 **ID.** Size Parade's levels run 1–17, and no branch adds a level (checked 2026-11-30), so this is level **18**. No saved level or pin moves.
 
@@ -8,14 +10,16 @@ Defined 2026-11-30 as [deep time D7](../deep-dives/subjects/deep-time.md#build-s
 
 ## The pack: four lengths and where they come from
 
-| Dinosaur | Length used | Source (opened 2026-11-30) |
-| --- | --- | --- |
-| Pachycephalosaurus | 3 m | [NHM Dino Directory](https://www.nhm.ac.uk/discover/dino-directory/pachycephalosaurus.html), "Length: 3.0m" |
-| Stegosaurus | 9 m | [NHM Dino Directory](https://www.nhm.ac.uk/discover/dino-directory/stegosaurus.html), "Length: 9.0m" |
-| Tyrannosaurus | 12 m (largest known about 13 m) | [NHM Dino Directory](https://www.nhm.ac.uk/discover/dino-directory/tyrannosaurus.html), "Length: 12.0m"; the page says the largest specimens are almost 13 m |
-| Diplodocus | 26 m | [NHM Dino Directory](https://www.nhm.ac.uk/discover/dino-directory/diplodocus.html), "Length: 26.0m" |
+| Dinosaur | Length used | Source (opened 2026-11-30) | Second source (opened 2026-12-01) |
+| --- | --- | --- | --- |
+| Pachycephalosaurus | 3 m | [NHM Dino Directory](https://www.nhm.ac.uk/discover/dino-directory/pachycephalosaurus.html), "Length: 3.0m" | [Britannica Kids](https://kids.britannica.com/students/article/Pachycephalosaurus/312863), "grew to a maximum length of about 15 feet (4.6 meters)" (a speculated maximum) |
+| Stegosaurus | 9 m | [NHM Dino Directory](https://www.nhm.ac.uk/discover/dino-directory/stegosaurus.html), "Length: 9.0m" | [Utah State University Eastern Prehistoric Museum handout](https://eastern.usu.edu/prehistoric-museum/_files/exhibits/handout-stegosaurus.pdf), "Length: 26 - 30 feet" (7.9–9.1 m) |
+| Tyrannosaurus | 12 m (largest known about 13 m) | [NHM Dino Directory](https://www.nhm.ac.uk/discover/dino-directory/tyrannosaurus.html), "Length: 12.0m"; the page says the largest specimens are almost 13 m | [Australian Museum](https://australian.museum/learn/dinosaurs/fact-sheets/tyrannosaurus-rex/), "12.3 metres long", size range 12–14 m |
+| Diplodocus | 26 m | [NHM Dino Directory](https://www.nhm.ac.uk/discover/dino-directory/diplodocus.html), "Length: 26.0m" | [US National Park Service, Dinosaur National Monument](https://www.nps.gov/dino/learn/nature/diplodocus-longus.htm), "about 80 feet (24.3 meters) long from head to tail" (the intro says up to 28 m) |
 
-**What the check found.** All four figures come from one reputable source, the Natural History Museum's Dino Directory; a second museum figure could not be opened this session (the Smithsonian and AMNH sites refused automated fetches, and the Field Museum, Carnegie and Royal Tyrrell home pages carry no lengths). These are single published estimates, not ranges, and the directory does not say "nose to tail"; the game treats them as total length. Published lengths for a species vary with the specimen and the reconstruction, so the order is only taught where the gap is wide: **each animal's figure, raised by a fifth, stays below the next animal's figure** (3.6 < 9, 10.8 < 12, 15.6 < 26 using the 13 m upper figure for Tyrannosaurus). The tightest pair is Stegosaurus and Tyrannosaurus (9 against 12). Per the study's [decision 1](../deep-dives/subjects/deep-time.md#decisions-for-the-developer), the building session opens one more reputable source for each animal (a museum, university or government science page), lists it in this table and its verification entry, and swaps an animal out rather than ship an order a second source puts inside the margin.
+**Second sources (2026-12-01).** With every figure, the margin still holds: each animal's largest figure raised by a fifth stays below the next animal's smallest (5.52 < 7.9, 10.92 < 12, 16.8 < 24.3), so no animal was swapped. The code keeps a low and a high figure per animal in `DINOS`.
+
+**What the check found.** All four figures come from one reputable source, the Natural History Museum's Dino Directory; a second museum figure could not be opened that session (the second sources above were opened at build) (the Smithsonian and AMNH sites refused automated fetches, and the Field Museum, Carnegie and Royal Tyrrell home pages carry no lengths). These are single published estimates, not ranges, and the directory does not say "nose to tail"; the game treats them as total length. Published lengths for a species vary with the specimen and the reconstruction, so the order is only taught where the gap is wide: **each animal's figure, raised by a fifth, stays below the next animal's figure** (3.6 < 9, 10.8 < 12, 15.6 < 26 using the 13 m upper figure for Tyrannosaurus). The tightest pair is Stegosaurus and Tyrannosaurus (9 against 12). Per the study's [decision 1](../deep-dives/subjects/deep-time.md#decisions-for-the-developer), the building session opens one more reputable source for each animal (a museum, university or government science page), lists it in this table and its verification entry, and swaps an animal out rather than ship an order a second source puts inside the margin.
 
 **Birds.** At the end of each round the pet says once that birds are dinosaurs living today ([NHM](https://www.nhm.ac.uk/discover/how-dinosaurs-evolved-into-birds.html): birds "are living dinosaurs"). The four cutouts are animals that lived long ago; no line says dinosaurs all died out, and nothing brings one back.
 
@@ -81,3 +85,12 @@ New interaction (the line rule is unchanged, but the lanes, post, scattered nose
 ## Later
 
 A second pack (another set of animals, or a living bird lined up with long-ago ones at one scale) needs its own definition and source check. A height or mass comparison is not this level: height brings back the trick question, and mass belongs to Seesaw Balance.
+
+## As built (2026-12-01)
+
+The scene is `DinoParade` in `src/games/size-parade/dinos.ts` (art in `dino-art.ts`; the plan `NOSE_TO_TAIL`, the `DINOS` pack and `dinoLayout` in `logic.ts`). Departures from the sections above:
+
+- **Yard layout.** Where the yard would reach the pet's bottom-left corner (160×170; for example 768×1024 upright and 1024×768 landscape) the start posts move to x=170 and the span shrinks to fit. On a tall phone upright (768×1662) the numbers above hold (post 70, span 600).
+- **Heights** share the length scale but are capped to the lane.
+- **A resize mid-move** re-lays the line once it settles.
+- **A drop while a wrong cutout is rolling** gets a tick.
