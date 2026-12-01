@@ -64,4 +64,18 @@ export const VOICE = {
   'relay-woods.rain-hint': ['Every friend is safe now, {friend} too. Tap the rain cloud to test.'],
   'relay-woods.fewest-paths': ['No way uses fewer new paths, {friend} says.'],
   'relay-woods.fewer-paths': ['There is a way with fewer new paths, too, {friend} says.'],
+  'relay-woods.thirteen': [
+    "Send the surprise to {friend} in the box. Only a padlock's own key opens it. Tap the friend holding the box to snap on or open their padlock.",
+  ],
+  'relay-woods.thirteen-two': [
+    'Send the surprise to {friend} and {other} in the box. Tap the friend holding the box to snap on or open their own padlock.',
+  ],
+  'relay-woods.opened': ['{friend} opened it!'],
+  'relay-woods.saw-it': ["Oh! {friend} saw the surprise. Let's lock it first."],
+  'relay-woods.full': ["{friend}'s padlock won't fit. The box has room for two padlocks."],
+  'relay-woods.send-hint': ['Send the box to {friend}.'],
+  'relay-woods.lock-own': ['Tap {friend} to snap on their padlock.'],
+  'relay-woods.open-own': ['Tap {friend} to open their padlock.'],
+  'relay-woods.fewest-hops': ['No way uses fewer hops, {friend} says.'],
+  'relay-woods.fewer-hops': ['There is a way with fewer hops, too, {friend} says.'],
 } satisfies Record<string, string[]>;

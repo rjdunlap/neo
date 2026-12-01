@@ -96,9 +96,11 @@ export function createSuite({
     };
     if (
       process.env.RELAY_PART &&
-      !['all', 'routes', 'pieces', 'seven', 'mail', 'join', 'ask', 'paths'].includes(process.env.RELAY_PART)
+      !['all', 'routes', 'pieces', 'seven', 'mail', 'join', 'ask', 'paths', 'locks'].includes(
+        process.env.RELAY_PART,
+      )
     )
-      throw Error('RELAY_PART must be all, routes, pieces, seven, mail, join, ask or paths');
+      throw Error('RELAY_PART must be all, routes, pieces, seven, mail, join, ask, paths or locks');
     // Level 5, In pieces: route the first piece by hand, drop it in a wrong space (one miss, it stays waiting), then its
     // own; Start over returns a loaded piece to the pet; Help glows the space; the bot's drags finish the picture.
     const dropOn = async (slot) => {
@@ -475,6 +477,68 @@ export function createSuite({
         'Relay Woods 12: no dotted line and joined pairs count nothing, a path comes away, a cut Rain is one miss, help glows, the glow finishes at the fewest',
       );
     };
+    // Level 13: a tap on a friend with no path from the holder counts nothing, an open box handed to a carrier is seen
+    // (one miss) and comes back, the pet's padlock snaps on free, Start over puts the box back open with no hops, Help
+    // glows, and the glow's moves finish at the fewest hops.
+    const locks = async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('relay-woods', 13);
+      await page.waitForFunction(() => neo.scene.game?.lock && !neo.scene.game.busy);
+      const b = () =>
+        page.evaluate(() => {
+          const x = neo.scene.game.lock;
+          return {
+            at: x.state.at,
+            locks: x.state.locks.length,
+            hops: x.hops,
+            misses: x.misses,
+            hints: x.hints,
+          };
+        });
+      const tapStump = async (i) => {
+        await page.evaluate((i) => kit.tapOn(neo.scene.game.stumps[i]), i);
+        await page.waitForTimeout(160);
+        await page.waitForFunction(() => !neo.scene.game.busy, null, { timeout: 15000 });
+      };
+      // Stump 3 is a receiver with no path from the pet, and stump 1 a carrier beside the pet, in both cases.
+      await tapStump(3);
+      assert.deepEqual(await b(), { at: 0, locks: 0, hops: 0, misses: 0, hints: 0 });
+      await tapStump(1);
+      assert.deepEqual(await b(), { at: 0, locks: 0, hops: 0, misses: 1, hints: 0 });
+      await tapStump(0);
+      await tapStump(1);
+      assert.deepEqual(await b(), { at: 1, locks: 1, hops: 1, misses: 1, hints: 0 });
+      await screenshot('relay-woods-13-locked');
+      await page.evaluate(() => kit.tapOn(neo.scene.game.reset));
+      await page.waitForTimeout(160);
+      assert.deepEqual(await b(), { at: 0, locks: 0, hops: 0, misses: 1, hints: 0 });
+      await page.evaluate(() => kit.tapOn(neo.scene.game.help));
+      await page.waitForTimeout(160);
+      assert.equal((await b()).hints, 1);
+      for (let k = 0; k < 30 && !(await page.evaluate(() => neo.scene.game.finished)); k++) {
+        if (!(await page.evaluate(() => neo.scene.game.busy))) {
+          const ok = await page.evaluate(() => {
+            const a = neo.scene.game.autotouch();
+            if (a) kit.tapOn(a.tap.on);
+            return !!a;
+          });
+          if (ok) await page.waitForTimeout(160);
+        }
+        await page.waitForFunction(() => !neo.scene.game.busy || neo.scene.game.finished, null, {
+          timeout: 20000,
+        });
+      }
+      await page.waitForFunction(() => neo.scene.game.finished, null, { timeout: 20000 });
+      const end = await page.evaluate(() => {
+        const x = neo.scene.game.lock;
+        return [x.misses, x.hints, x.fewest];
+      });
+      assert.deepEqual(end, [1, 1, true]);
+      log(
+        'Relay Woods 13: a far tap counts nothing, an open box to a carrier is seen and comes back (one miss), Start over resets, help glows, the glow finishes at the fewest hops',
+      );
+    };
+    if (process.env.RELAY_PART === 'locks') return locks();
     if (process.env.RELAY_PART === 'paths') return paths();
     if (process.env.RELAY_PART === 'ask') return ask();
     if (process.env.RELAY_PART === 'join') return join();

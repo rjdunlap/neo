@@ -37,6 +37,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [ART-STYLE.md](ART-STYLE.md) | The paper cut-out look (chosen 2026-11-26): the recipe, the shared paper helper and the automatic paper pass, and how a game keeps a drawing flat |
 | [COUCH-PLAY.md](COUCH-PLAY.md) | The player guide for couch play |
 | [VERIFICATION.md](VERIFICATION.md), [`verification/`](verification/) | The coverage summary per suite or area, and one dated entry file per set of checks |
+| [`screenshots/`](screenshots/) | Phone screenshots that verification entries link to, one folder per slice |
 
 ## Plans behind the roadmap
 

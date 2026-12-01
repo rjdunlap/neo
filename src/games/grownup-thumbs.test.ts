@@ -26,7 +26,15 @@ import {
   chartLayout as observatoryLayout,
   targetsOf as observatoryTargets,
 } from './observatory-files/layout';
-import { askFixture, askLayout, joinFixture, joinLayout, pathsFixture } from './relay-woods/logic';
+import {
+  askFixture,
+  askLayout,
+  joinFixture,
+  joinLayout,
+  lockFixture,
+  lockLayout,
+  pathsFixture,
+} from './relay-woods/logic';
 import { layout as welcomeLayout } from './welcome-ways/layout';
 import { planFor as welcomePlan } from './welcome-ways/logic';
 import { LEVELS as gemLevels, planFor as gemPlan } from './gem-swap/logic';
@@ -704,13 +712,17 @@ const MEASURE: Record<string, () => Size[]> = {
     ];
   },
   'relay-woods': () => {
-    // Level 10's board and the first cases of 11 and 12: the friends' stumps and the bottom buttons (Rain in 12's).
+    // Level 10's board and the first cases of 11–13: the friends' stumps and the bottom buttons (Rain in 12's).
     const join = joinLayout(v, joinFixture('tail')),
       ask = askLayout(v, askFixture('11a')),
-      paths = joinLayout(v, pathsFixture('12a'));
+      paths = joinLayout(v, pathsFixture('12a')),
+      locks = lockLayout(v, lockFixture('13a'));
     return [
-      ...[...join.stumps, ...ask.stumps, ...paths.stumps].map((): Size => ['stump', 120]),
-      ...[join.reset, join.help, ask.help, paths.reset, paths.help].map((): Size => ['button', 100]),
+      ...[...join.stumps, ...ask.stumps, ...paths.stumps, ...locks.stumps].map((): Size => ['stump', 120]),
+      ...[join.reset, join.help, ask.help, paths.reset, paths.help, locks.reset, locks.help].map((): Size => [
+        'button',
+        100,
+      ]),
     ];
   },
   'tile-pairs': () =>

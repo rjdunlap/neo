@@ -11,6 +11,7 @@ import { label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { AskWoods } from './ask';
 import { JoinWoods } from './join';
+import { LocksWoods } from './locks';
 import { PathsWoods } from './paths';
 import {
   bird,
@@ -1134,12 +1135,14 @@ export class RelayWoods implements Game {
   }
 }
 
-/** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`); levels 10, 11 and 12 have their own boards. */
+/** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`); levels 10 to 13 have their own boards. */
 export const create: GameModule['create'] = (ctx) =>
-  Math.floor(ctx.level) >= 12
-    ? new PathsWoods(ctx)
-    : Math.floor(ctx.level) >= 11
-      ? new AskWoods(ctx)
-      : Math.floor(ctx.level) >= 10
-        ? new JoinWoods(ctx)
-        : new RelayWoods(ctx);
+  Math.floor(ctx.level) >= 13
+    ? new LocksWoods(ctx)
+    : Math.floor(ctx.level) >= 12
+      ? new PathsWoods(ctx)
+      : Math.floor(ctx.level) >= 11
+        ? new AskWoods(ctx)
+        : Math.floor(ctx.level) >= 10
+          ? new JoinWoods(ctx)
+          : new RelayWoods(ctx);

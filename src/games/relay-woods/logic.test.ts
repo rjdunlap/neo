@@ -52,6 +52,19 @@ import {
   pathsPar,
   pathsRoundFor,
   type PathsCaseId,
+  LOCK_CASES,
+  LOCK_CASE_IDS,
+  Lockbox,
+  hopsLeft,
+  hopsPar,
+  lockFixture,
+  lockLayout,
+  lockMoves,
+  lockRoundFor,
+  lockStart,
+  nextMove,
+  type LockCaseId,
+  type LockState,
 } from './logic';
 // Independent edge-walk search: accepted simple walks, not the generator's path labels.
 function walks(p: Plan, from = 'S', seen = [from]): string[][] {
@@ -426,7 +439,7 @@ describe('level 5, in pieces', () => {
       preschool: { min: 1, max: 4 },
       prek: { min: 2, max: 6 },
       school: { min: 4, max: 10 },
-      grownup: { min: 10, max: 12 },
+      grownup: { min: 10, max: 13 },
     });
   });
 });
@@ -638,7 +651,7 @@ function deliver(r: Relay) {
 }
 describe('Relay Woods level 8, Postcard or envelope', () => {
   it('admits 8 on both level 2 shapes and 9 on the diamond only, never with a log or pieces', () => {
-    expect(TOP).toBe(12);
+    expect(TOP).toBe(13);
     expect(ROUTE_TOP).toBe(9);
     expect(valid(fixture(8, 0))).toBe(true);
     expect(valid(fixture(8, 1))).toBe(true);
@@ -1506,8 +1519,373 @@ describe('Relay Woods level 12, Fewest new paths', () => {
     expect(seen.size).toBe(4);
   });
 
-  it('grown-ups play 10–12 and school stays 4–10', () => {
-    expect(LEVELS.grownup).toEqual({ min: 10, max: 12 });
+  it('grown-ups play 10–13 and school stays 4–10', () => {
+    expect(LEVELS.grownup).toEqual({ min: 10, max: 13 });
     expect(LEVELS.school).toEqual({ min: 4, max: 10 });
+  });
+});
+
+describe('Relay Woods level 13, Two locks', () => {
+  const ids: LockCaseId[] = ['13a', '13b'];
+  const pars: Record<LockCaseId, number> = { '13a': 6, '13b': 10 };
+  /** Taps each stump in turn. */
+  const play = (b: Lockbox, taps: number[]) => taps.map((t) => b.tap(t));
+  const best: Record<LockCaseId, number[]> = {
+    // Pet locks; 0>1>3; 3 locks; 3>1>0; pet opens; 0>1>3; 3 opens.
+    '13a': [0, 1, 3, 3, 1, 0, 0, 1, 3, 3],
+    // 5 opens it; 5 locks; 5>4>2>3; 3 locks; 3>2>4>5; 5 opens; 5>4>2>3; 3 opens.
+    '13b': [5, 5, 4, 2, 3, 3, 2, 4, 5, 5, 4, 2, 3, 3],
+  };
+  const costly: Record<LockCaseId, { taps: number[]; hops: number }> = {
+    // The first trip round the ring.
+    '13a': { taps: [0, 1, 2, 3, 3, 1, 0, 0, 1, 3, 3], hops: 7 },
+    // Pet does three trips to 3, then 3 does three trips with 5.
+    '13b': {
+      taps: [...[0, 1, 2, 3, 3, 2, 1, 0, 0, 1, 2, 3, 3], ...[3, 2, 4, 5, 5, 4, 2, 3, 3, 2, 4, 5, 5]],
+      hops: 18,
+    },
+  };
+  /** Every state reachable with the box's two hasps. */
+  const reachable = (id: LockCaseId) => {
+    const c = LOCK_CASES[id],
+      key = (s: LockState) => JSON.stringify(s),
+      seen = new Map<string, LockState>([[key(lockStart()), lockStart()]]),
+      todo = [lockStart()];
+    while (todo.length) {
+      const s = todo.pop()!;
+      for (const { to } of lockMoves(c, s))
+        if (!seen.has(key(to))) {
+          seen.set(key(to), to);
+          todo.push(to);
+        }
+    }
+    return [...seen.values()];
+  };
+  /** Plays the glow until done; returns the box. */
+  const bot = (b: Lockbox) => {
+    for (let i = 0; i < 80 && !b.done; i++) {
+      const m = b.next!;
+      expect(m).not.toBeNull();
+      const r = b.tap('hop' in m ? m.hop : m.own);
+      expect(r).not.toBe('seen');
+      expect(r).not.toBe('full');
+      expect(r).not.toBe('far');
+      expect(r).not.toBe('ignored');
+    }
+    return b;
+  };
+
+  it('the boards have six stumps, are joined, and 13a has no path from the pet to the receiver', () => {
+    expect([...LOCK_CASE_IDS].sort()).toEqual(ids);
+    for (const id of ids) {
+      const c = LOCK_CASES[id];
+      expect(c.n).toBe(6);
+      expect(isJoined(c.n, c.paths)).toBe(true);
+      expect(c.owners).toEqual([0, ...c.receivers]);
+    }
+    expect(LOCK_CASES['13a'].paths.some((e) => samePair(e, [0, 3]))).toBe(false);
+    expect(LOCK_CASES['13b'].receivers).toEqual([3, 5]);
+  });
+
+  it('draws every path clear of every other stump centre on every view and mirror', () => {
+    const gap = (p: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => {
+      const dx = b.x - a.x,
+        dy = b.y - a.y,
+        t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)));
+      return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+    };
+    for (const v of [
+      computeView(390, 844),
+      computeView(844, 390),
+      computeView(1024, 768),
+      computeView(768, 1024),
+    ])
+      for (const id of ids)
+        for (const mirror of [false, true]) {
+          const c = LOCK_CASES[id],
+            at = joinLayout(v, lockFixture(id, mirror)).stumps;
+          for (const [a, b] of c.paths)
+            for (let s = 0; s < c.n; s++)
+              if (s !== a && s !== b) expect(gap(at[s], at[a], at[b])).toBeGreaterThan(40);
+        }
+  });
+
+  it('the par is 6 and 10 with two hasps, and one hasp has no plan for either case', () => {
+    for (const id of ids) {
+      expect(hopsPar(LOCK_CASES[id])).toBe(pars[id]);
+      expect(hopsPar(LOCK_CASES[id], 1)).toBeNull();
+      expect(new Lockbox(lockFixture(id)).par).toBe(pars[id]);
+    }
+  });
+
+  it('each listed best plan reaches the par through the box and is the fewest', () => {
+    for (const id of ids)
+      for (const mirror of [false, true]) {
+        const b = new Lockbox(lockFixture(id, mirror));
+        const r = play(b, best[id]);
+        expect(r).not.toContain('seen');
+        expect(r).not.toContain('full');
+        expect(r).not.toContain('far');
+        expect(r).not.toContain('ignored');
+        expect(b.done).toBe(true);
+        expect(b.hops).toBe(pars[id]);
+        expect(b.fewest).toBe(true);
+        expect(b.misses).toBe(0);
+        expect(b.complete()).toEqual({ misses: 0, hints: 0 });
+      }
+  });
+
+  it('the costlier plans cost 7 and 18 hops and are not the fewest', () => {
+    for (const id of ids) {
+      const b = new Lockbox(lockFixture(id));
+      const r = play(b, costly[id].taps);
+      expect(r).not.toContain('seen');
+      expect(r).not.toContain('full');
+      expect(r).not.toContain('far');
+      expect(r).not.toContain('ignored');
+      expect(b.done).toBe(true);
+      expect(b.hops).toBe(costly[id].hops);
+      expect(b.fewest).toBe(false);
+      expect(b.misses).toBe(0);
+    }
+  });
+
+  it('an open box handed to a carrier is seen: one miss, nothing else changes', () => {
+    const b = new Lockbox(lockFixture('13b'));
+    const before = structuredClone(b.state);
+    expect(b.tap(1)).toBe('seen');
+    expect(b.tap(5)).toBe('opened');
+    expect(b.tap(4)).toBe('seen');
+    expect(b.misses).toBe(2);
+    expect(b.hops).toBe(1);
+    expect(b.state).toEqual({ at: 5, locks: [], opened: [5] });
+    expect(before).toEqual(lockStart());
+    const a = new Lockbox(lockFixture('13a'));
+    expect(a.tap(1)).toBe('seen');
+    expect(a.misses).toBe(1);
+    expect(a.hops).toBe(0);
+    expect(a.state).toEqual(lockStart());
+  });
+
+  it('an open box to a receiver or back to the pet is not a miss', () => {
+    const b = new Lockbox(lockFixture('13b'));
+    expect(b.tap(5)).toBe('opened');
+    expect(b.tap(0)).toBe('hop');
+    expect(b.tap(5)).toBe('hop');
+    expect(b.misses).toBe(0);
+    expect(b.hops).toBe(3);
+    // Handing an open box to the pet at 13a, and a receiver already opened.
+    const a = new Lockbox(lockFixture('13a'));
+    expect(a.tap(0)).toBe('locked');
+    expect(a.tap(1)).toBe('hop');
+    expect(a.tap(3)).toBe('hop');
+    expect(a.misses).toBe(0);
+  });
+
+  it('lock and open taps never change the hop count', () => {
+    for (const id of ids) {
+      const b = new Lockbox(lockFixture(id));
+      expect(b.tap(0)).toBe('locked');
+      expect(b.tap(0)).toBe('opened-own');
+      expect(b.tap(0)).toBe('locked');
+      expect(b.hops).toBe(0);
+      expect(b.state).toEqual({ at: 0, locks: [0], opened: [] });
+    }
+    const b = new Lockbox(lockFixture('13a'));
+    play(b, [0, 1, 3]);
+    const h = b.hops;
+    expect(b.tap(3)).toBe('locked');
+    expect(b.state.locks).toEqual([0, 3]);
+    expect(b.tap(3)).toBe('opened-own');
+    expect(b.hops).toBe(h);
+  });
+
+  it("a carrier's tap on the holder is ignored and changes nothing", () => {
+    const b = new Lockbox(lockFixture('13a'));
+    play(b, [0, 1]);
+    const state = structuredClone(b.state),
+      hops = b.hops;
+    expect(b.tap(1)).toBe('ignored');
+    expect(b.state).toEqual(state);
+    expect(b.hops).toBe(hops);
+    expect(b.misses).toBe(0);
+    for (const bad of [-1, 6, 1.5, NaN]) expect(b.tap(bad)).toBe('ignored');
+    expect(b.state).toEqual(state);
+  });
+
+  it('a third padlock is refused and changes nothing', () => {
+    const b = new Lockbox(lockFixture('13b'));
+    // 5 locks, carries it to 3, 3 locks, then both padlocks come home to the pet.
+    const r = play(b, [5, 5, 4, 2, 3, 3, 2, 1, 0]);
+    expect(r.at(-1)).toBe('hop');
+    expect(b.state).toEqual({ at: 0, locks: [3, 5], opened: [5] });
+    const hops = b.hops,
+      state = structuredClone(b.state);
+    expect(b.tap(0)).toBe('full');
+    expect(b.state).toEqual(state);
+    expect(b.hops).toBe(hops);
+    expect(b.misses).toBe(0);
+  });
+
+  it('a tap on a stump with no path from the holder is far and counts nothing', () => {
+    const b = new Lockbox(lockFixture('13a'));
+    expect(b.tap(3)).toBe('far');
+    expect(b.tap(2)).toBe('far');
+    expect(b.misses + b.hops).toBe(0);
+    expect(b.state).toEqual(lockStart());
+  });
+
+  it('two misses set the hint, and hints never exceed one', () => {
+    const b = new Lockbox(lockFixture('13a'));
+    b.tap(1);
+    expect(b.hints).toBe(0);
+    b.tap(5);
+    expect(b.hints).toBe(1);
+    b.tap(1);
+    b.help();
+    b.help();
+    expect(b.misses).toBe(3);
+    expect(b.hints).toBe(1);
+  });
+
+  it('Start over puts the box at the pet, open, hops 0, and keeps the misses', () => {
+    for (const id of ids) {
+      const b = new Lockbox(lockFixture(id));
+      b.tap(1);
+      play(b, [0, 1]);
+      expect(b.hops).toBe(1);
+      expect(b.reset()).toBe(true);
+      expect(b.state).toEqual(lockStart());
+      expect(b.hops).toBe(0);
+      expect(b.misses).toBe(1);
+    }
+    const b = bot(new Lockbox(lockFixture('13a')));
+    expect(b.reset()).toBe(false);
+  });
+
+  it('from every reachable state the next move is a best move, and following it finishes in hopsLeft hops', () => {
+    for (const id of ids) {
+      const c = LOCK_CASES[id],
+        all = reachable(id);
+      expect(all.length).toBeGreaterThan(20);
+      for (const s of all) {
+        const left = hopsLeft(c, s);
+        expect(left).not.toBeNull();
+        const m = nextMove(c, s);
+        if (s.opened.length === c.receivers.length) {
+          expect(m).toBeNull();
+          expect(left).toBe(0);
+          continue;
+        }
+        expect(m).not.toBeNull();
+        const step = lockMoves(c, s).find((x) => JSON.stringify(x.move) === JSON.stringify(m));
+        expect(step).toBeDefined();
+        expect(hopsLeft(c, step!.to)).toBe('hop' in m! ? left! - 1 : left);
+        // Follow it to the end.
+        let cur = s,
+          hops = 0;
+        for (let i = 0; i < 80; i++) {
+          const n = nextMove(c, cur);
+          if (!n) break;
+          if ('hop' in n) hops++;
+          cur = lockMoves(c, cur).find((x) => JSON.stringify(x.move) === JSON.stringify(n))!.to;
+        }
+        expect(cur.opened).toEqual(c.receivers);
+        expect(hops).toBe(left);
+      }
+    }
+  });
+
+  it('the bot finishes at the par from the start, both cases and both mirrors, with no misses', () => {
+    for (const id of ids)
+      for (const mirror of [false, true]) {
+        const b = bot(new Lockbox(lockFixture(id, mirror)));
+        expect(b.done).toBe(true);
+        expect(b.hops).toBe(pars[id]);
+        expect(b.fewest).toBe(true);
+        expect(b.misses).toBe(0);
+      }
+  });
+
+  it('the bot also recovers after a miss and a mid-round state', () => {
+    const b = new Lockbox(lockFixture('13b'));
+    play(b, [1, 5, 5, 4]);
+    bot(b);
+    expect(b.done).toBe(true);
+    expect(b.misses).toBe(1);
+    expect(b.hops).toBe(pars['13b'] - 0);
+  });
+
+  it('complete() returns once, and only when done', () => {
+    const b = new Lockbox(lockFixture('13a'));
+    expect(b.complete()).toBeNull();
+    play(b, best['13a'].slice(0, -1));
+    expect(b.done).toBe(false);
+    expect(b.complete()).toBeNull();
+    b.tap(3);
+    expect(b.done).toBe(true);
+    expect(b.complete()).toEqual({ misses: 0, hints: 0 });
+    expect(b.complete()).toBeNull();
+    // Once done, taps are ignored.
+    expect(b.tap(1)).toBe('ignored');
+  });
+
+  it('a seeded round gives both cases and mirrors with the pet at 0 and five different names, and repeats per seed', () => {
+    const seen = new Set<string>();
+    for (let s = 1; s <= 60; s++) {
+      const r = lockRoundFor(new Rng(s));
+      seen.add(`${r.case.id}${r.mirror}`);
+      expect(r.names[0]).toBe('Your pet');
+      expect([...r.names.slice(1)].sort()).toEqual(['Dot', 'Fern', 'Moss', 'Pip', 'Sunny']);
+      expect(r.board.n).toBe(6);
+      const again = lockRoundFor(new Rng(s));
+      expect(again.case.id).toBe(r.case.id);
+      expect(again.mirror).toBe(r.mirror);
+      expect(again.names).toEqual(r.names);
+      expect(bot(new Lockbox(r)).hops).toBe(pars[r.case.id]);
+    }
+    expect(seen.size).toBe(4);
+  });
+
+  it('the layout has a bubble beside every carrier only, and no bubble touches a stump, Help or Start over', () => {
+    const hits = (a: { x0: number; y0: number; x1: number; y1: number }, b: typeof a) =>
+      a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+    const box = (p: { x: number; y: number }, w: number, h: number) => ({
+      x0: p.x - w / 2,
+      y0: p.y - h / 2,
+      x1: p.x + w / 2,
+      y1: p.y + h / 2,
+    });
+    for (const v of [
+      computeView(1024, 768),
+      computeView(768, 1024),
+      computeView(390, 844),
+      computeView(844, 390),
+    ])
+      for (const id of ids)
+        for (const mirror of [false, true]) {
+          const r = lockFixture(id, mirror),
+            c = r.case,
+            l = lockLayout(v, r);
+          expect(l.bubbles).toHaveLength(c.n);
+          expect(l.stumps).toHaveLength(c.n);
+          for (let i = 0; i < c.n; i++) {
+            const carrier = i !== 0 && !c.receivers.includes(i);
+            if (!carrier) {
+              expect(l.bubbles[i]).toEqual(l.stumps[i]);
+              continue;
+            }
+            expect(l.bubbles[i]).not.toEqual(l.stumps[i]);
+            const bb = box(l.bubbles[i], 90, 70);
+            expect(bb.x0).toBeGreaterThanOrEqual(0);
+            expect(bb.y0).toBeGreaterThanOrEqual(0);
+            expect(bb.x1).toBeLessThanOrEqual(v.w);
+            expect(bb.y1).toBeLessThanOrEqual(v.h);
+            for (const p of l.stumps) expect(hits(bb, box(p, 120, 120))).toBe(false);
+            expect(hits(bb, box(l.reset, 130, 100))).toBe(false);
+            expect(hits(bb, box(l.help, 130, 100))).toBe(false);
+            expect(hits(bb, box(l.request, 400, 66))).toBe(false);
+          }
+        }
   });
 });

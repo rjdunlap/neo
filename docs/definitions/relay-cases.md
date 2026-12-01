@@ -1,8 +1,8 @@
 # Relay Woods, Relay Cases: levels 11–13 and the `grownup` registration (NC7 definition)
 
-**Built:** level 11 (branch `claude/nightly-relay-woods-11`, 2026-12-01) and level 12 (branch `claude/relay-woods-12`, 2026-12-01); to build level 13, read “Level 13 *Two locks* (cases 13a, 13b)”.
+**Built:** level 11 (branch `claude/nightly-relay-woods-11`, 2026-12-01), level 12 (branch `claude/relay-woods-12`, 2026-12-01) and level 13 (branch `claude/nightly-relay-woods-13`, 2026-12-01); all of levels 11–13 are built.
 
-**Status:** defined 2026-11-30, docs only. Levels 11 and 12 are built (2026-12-01), with `grownup` 10–12; level 13 remains. The build comes after `relay-woods` level 10 ([definition](relay-woods-8-10.md#level-10-keep-everyone-joined--add-one-path-so-no-single-washed-out-path-cuts-a-friend-off)), because it reuses that level's board, layout and two-stump tap, and level 9's padlocks.
+**Status:** defined 2026-11-30, docs only. Levels 11, 12 and 13 are built (2026-12-01), with `grownup` 10–13. The build comes after `relay-woods` level 10 ([definition](relay-woods-8-10.md#level-10-keep-everyone-joined--add-one-path-so-no-single-washed-out-path-cuts-a-friend-off)), because it reuses that level's board, layout and two-stump tap, and level 9's padlocks.
 
 Defined as the NC7 slice of the [networks and citizenship study](../deep-dives/subjects/networks-citizenship.md#build-slices-in-order), from its [candidates row](../deep-dives/subjects/networks-citizenship.md#candidates-and-recommended-order) ("deduce who saw a postcard from its route; add the fewest paths to survive any single wash-out; the two-locks exchange"). Decision 3 (settled 2026-10-23) makes Relay Cases `grownup` only. Every open choice below has a default the build uses.
 
