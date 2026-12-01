@@ -38,7 +38,7 @@ export const VOICE = {
   'forecast.notyet.3': ['Your friend can send {left} more. Which clue would tell?'],
   'forecast.deadend': ["These {count} can't decide. Your friend will send {count} more."],
   'forecast.deadend.snow': [
-    "Rain is coming, but rain or snow? These three can't tell. Your friend will send three more.",
+    "Rain is coming, but rain or snow? These {count} can't tell. Your friend will send {count} more.",
   ],
   'forecast.locked': ['Your friend could only send {count}. Pick the weather from these.'],
   'forecast.glow.3': ['Follow the glow: the wind first, then the {island} postcard.'],
@@ -46,7 +46,9 @@ export const VOICE = {
   'forecast.hint.restart': ["The {clue} can't decide with any other clue. Let's start with the wind."],
   'forecast.right.3': ['Yes! Just two clues, and only {weather} fits.'],
   'forecast.hint.restart.4': ["The {island} postcard won't help this time, so I put it back."],
-  'forecast.glow.4': ['Follow the glow, one flap at a time, then pick the weather.'],
+  'forecast.glow.4': [
+    'Your friend can send {count}: follow the glow, one flap at a time, then pick the weather.',
+  ],
   'forecast.right.4': ['Yes! Rain was coming, and the thermometer told rain from snow: {weather}.'],
   'forecast.real': [
     'Real weather is trickier. Forecasters use lots of measurements and computer models, and forecasts are still sometimes wrong.',

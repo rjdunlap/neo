@@ -313,7 +313,7 @@ class ForecastDetective implements Game {
     const rainOrSnow = left.size === 2 && left.has('rainy') && left.has('snowy');
     await Promise.all([
       rainOrSnow
-        ? this.ctx.say('forecast.deadend.snow')
+        ? this.ctx.say('forecast.deadend.snow', { count: COUNT_WORD[this.budget] })
         : this.ctx.say('forecast.deadend', { count: COUNT_WORD[this.budget] }),
       this.ctx.tw.wait(1.5),
     ]);
@@ -511,7 +511,7 @@ class ForecastDetective implements Game {
       // Level 4's glow follows the hint: it closes only what a restart would, then lights each named flap in turn.
       for (const k of budgetClue(this.case, this.open, this.budget)?.close ?? []) this.closeFlap(k);
       this.paintStamps();
-      void this.ctx.say('forecast.glow.4');
+      void this.ctx.say('forecast.glow.4', { count: COUNT_WORD[this.budget] });
       return;
     }
     this.updateCrosses();

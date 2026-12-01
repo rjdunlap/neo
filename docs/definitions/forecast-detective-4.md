@@ -165,6 +165,12 @@ New levels on an existing interaction (the budgeted flaps, dead end and restart 
 
 Not established by any of these: whether a school-age child reaches for the thermometer on purpose after level 3 taught that it never helped, and whether a three-flap dead end feels fair. Those are person checks, [parked](../DEVICE-CHECKS.md) under the phone focus.
 
+## Build notes
+
+- **The two new slot-free lines took a `{count}` slot** (three at this level): `forecast.deadend.snow` says "These {count} can't tell. Your friend will send {count} more." and `forecast.glow.4` begins "Your friend can send {count}:". Every new level 4 line is then slotted and plays with device speech, as this definition intended, rather than needing rendered clips (the clips test requires a clip for every slot-free line).
+- **The hint-line rule applies at level 3 too:** a postcard named before the wind is open gets `forecast.hint.postcard` at both levels.
+- **Level 3's glow** is unchanged, as open decision 3 says; making it follow `budgetClue` is queued in Next ten.
+
 ## Still later
 
 **A third island** and a **grown-up Lantern Lake case** remain undefined, as [levels 1–2](forecast-detective.md#what-comes-next) list them.
