@@ -74,5 +74,16 @@ export const VOICE = {
   'meltstates.puddleWarm': ["The puddle went into the air. Let's go back and cool the puddle."],
   'meltstates.journal': ['Water vapor cooled into tiny liquid drops. The collected water froze into ice.'],
   'meltstates.done': ['The same water was a gas, tiny liquid drops, and solid ice.'],
+  // Level 9, the sealed jar (docs/definitions/melt-and-freeze-states.md). The `meltjar` prefix also stays outside the
+  // voice-clip PREFIXES, so these play on device speech until their clips are rendered.
+  'meltjar.predict': [
+    'The jar balances now. When the ice melts, will the jar side go down, stay level, or go up?',
+  ],
+  'meltjar.test': ['Tap the sun to see what happens.'],
+  'meltjar.hint': ['Pick any guess, then tap the sun to test it.'],
+  'meltjar.result': [
+    'The ice melted. The jar stayed shut and the balance stayed level. The sealed jar weighs the same.',
+  ],
+  'meltjar.journal': ['Ice melted in the sealed jar, and the balance stayed level.'],
   'meltfreeze.done': ['Warm and cool, melt and hard again. Lovely!', 'You saw it change and change back!'],
 } satisfies Record<string, string[]>;

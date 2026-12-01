@@ -368,6 +368,18 @@ export const JOURNAL: readonly JournalEntry[] = [
       found: 'water vapor cooled into tiny liquid drops, and the collected water froze into ice',
     },
   },
+  // Melt and Freeze, level 9: ice melted in a shut jar on a balance, filed by a finished round.
+  {
+    id: entryId('melt-freeze', 'sealed-jar'),
+    game: 'melt-freeze',
+    key: 'sealed-jar',
+    name: 'Same weight',
+    line: 'meltjar.journal',
+    source: {
+      find: 'guess what the balance does, then melt the ice in the sealed jar with the sun',
+      found: 'the ice melted in the shut jar, and the balance stayed level',
+    },
+  },
   // Pet Kitchen: what a fair or asked-for serve showed (decision 6 of its dive).
   ...KITCHEN_DISCOVERIES.map((k): JournalEntry => ({
     id: entryId('pet-kitchen', k),

@@ -3,7 +3,7 @@ import { computeView, NO_INSETS } from '../../engine/view';
 import type { Band } from '../../progress/bands';
 import { levelsInOrder, rangeFor } from '../../progress/difficulty';
 import { uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
-import { LEVELS, meltPlan, STATES_TOOLS, statesLayout, tableLayout, type Box } from './logic';
+import { jarLayout, LEVELS, meltPlan, STATES_TOOLS, statesLayout, tableLayout, type Box } from './logic';
 
 /**
  * Melt and Freeze held upright (chunk 31, docs/definitions/phone-portrait.md): every level of every band it lists, on the
@@ -17,7 +17,17 @@ const cases = (Object.keys(LEVELS) as Band[]).flatMap((band) =>
   levelsInOrder(rangeFor(LEVELS, band)).map((level) => [band, level] as const),
 );
 
-const COUNT = { watch: 1, turn: 3, make: 1, tray: 4, tap: 1, predict: 1, sort: 1, states: 1 } as const;
+const COUNT = {
+  watch: 1,
+  turn: 3,
+  make: 1,
+  tray: 4,
+  tap: 1,
+  predict: 1,
+  sort: 1,
+  states: 1,
+  jar: 1,
+} as const;
 
 const HIT = 160;
 /** A button's tap area: 160 units square (its `hitArea`) about the center of its box. */
@@ -32,6 +42,11 @@ describe.each(Object.entries(views))('Melt and Freeze upright on %s', (_, v) => 
       // Level 8's three tools (`statesLayout`); the strip and the sample are pictures, not targets.
       const S = statesLayout(v);
       targets.push(...STATES_TOOLS.map((t) => box(t, S.tools[t])));
+    } else if (mode === 'jar') {
+      // Level 9's three guess cards, then the sun, or Replay and Done in its row after the test (`jarLayout`).
+      const J = jarLayout(v);
+      targets.push(...J.cards.map((c, i) => box(`guess ${i + 1}`, c)), box('sun', J.sun));
+      expect(uprightProblems(v, [box('replay', J.replay), box('done', J.done)])).toEqual([]);
     } else if (mode === 'tap') {
       // The snowflake under the big cube (`place` in index.ts).
       const t = L.table;

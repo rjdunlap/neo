@@ -106,12 +106,13 @@ export function sayAfter(s: Substance, before: State, tool: Tool): LineId {
   return tool === 'sun' ? 'meltfreeze.already.melted' : 'meltfreeze.already.hard';
 }
 
-export type Mode = 'watch' | 'turn' | 'make' | 'tray' | 'tap' | 'predict' | 'sort' | 'states';
+export type Mode = 'watch' | 'turn' | 'make' | 'tray' | 'tap' | 'predict' | 'sort' | 'states' | 'jar';
 
 export const LAP_LEVEL = 5;
 export const PREDICT_LEVEL = 6;
 export const SORT_LEVEL = 7;
 export const STATES_LEVEL = 8;
+export const JAR_LEVEL = 9;
 export const TAPS_TO_MELT = 3;
 
 export interface Plan {
@@ -142,6 +143,10 @@ export const PLANS: Plan[] = [
   {
     mode: 'states',
     name: 'Water changes form: warm a puddle into the air, cool it into a cloud of drops, collect them, then freeze them',
+  },
+  {
+    mode: 'jar',
+    name: 'The sealed jar: guess what the balance does when ice melts in a shut jar, then tap the sun to see (a guess is never wrong)',
   },
 ];
 
@@ -613,7 +618,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 3 },
   preschool: { min: 3, max: PREDICT_LEVEL, order: [3, 4, PREDICT_LEVEL] },
   prek: { min: 4, max: SORT_LEVEL, order: [4, PREDICT_LEVEL, SORT_LEVEL] },
-  school: { min: PREDICT_LEVEL, max: STATES_LEVEL },
+  school: { min: PREDICT_LEVEL, max: JAR_LEVEL },
 };
 
 // Level 8: water changes form ---------------------------------------------------------------------
@@ -810,5 +815,197 @@ function row3(cx: number, y: number, size: number, gap: number): [Box, Box, Box]
     Box,
     Box,
     Box,
+  ];
+}
+
+// Level 9: the sealed jar -------------------------------------------------------------------------
+
+/**
+ * A shut jar with an ice cube on one pan of a fixed balance and a reference weight on the other
+ * (docs/definitions/melt-and-freeze-states.md#level-9--the-sealed-jar). She guesses what the jar's side does when the ice
+ * melts, taps the sun, and sees the beam stay level. The model is frozen: `jarWeight = containerWeight + contentsWeight`,
+ * in toy units, with the contents weighing the same as ice and as water. A reading comes from the two totals alone,
+ * never from her guess or from how tall the contents are drawn.
+ */
+export type JarGuess = 'down' | 'level' | 'up';
+export const JAR_GUESSES: JarGuess[] = ['down', 'level', 'up'];
+export type JarContents = 'ice' | 'water';
+export const JAR = { container: 2, contents: { ice: 2, water: 2 }, reference: 4 } as const;
+
+export const jarWeight = (c: JarContents) => JAR.container + JAR.contents[c];
+
+/** What the jar's side of the beam does against the reference: heavier goes down. */
+export function jarReading(c: JarContents): JarGuess {
+  const d = jarWeight(c) - JAR.reference;
+  return d > 0 ? 'down' : d < 0 ? 'up' : 'level';
+}
+
+/** The seeded mirror: the authored first round puts the jar on the left; later rounds may swap jar and weight. */
+export const jarOnLeftFor = (rng: Rng, authored: boolean) => authored || rng.chance(0.5);
+
+/**
+ * The beam's tilt for a reading, in radians, clockwise positive (Pixi's sense). The jar's side going down lowers that end:
+ * the left end goes down under a counter-clockwise (negative) turn.
+ */
+export function jarTilt(reading: JarGuess, jarLeft: boolean, angle = 0.16): number {
+  if (reading === 'level') return 0;
+  const leftDown = (reading === 'down') === jarLeft;
+  return leftDown ? -angle : angle;
+}
+
+/** `guess`: no card chosen yet. `test`: a card is chosen and the sun is open. `after`: the ice has melted and both readings show. */
+export type JarPhase = 'guess' | 'test' | 'after';
+
+/** The instruction for each phase before the result, through `ctx.instruct`. */
+export const JAR_ASK: Record<Exclude<JarPhase, 'after'>, LineId> = {
+  guess: 'meltjar.predict',
+  test: 'meltjar.test',
+};
+
+/**
+ * Level 9's record, apart from the drawing. Every guess is free and can change until the sun is tapped; there are no
+ * misses. Show a hint counts once per round, only at the prediction stage, and stays counted after Start again, which
+ * reopens the guess with the same jar and reference. Replay plays the same observation again and changes nothing.
+ */
+export class JarRound {
+  phase: JarPhase = 'guess';
+  guess: JarGuess | null = null;
+  contents: JarContents = 'ice';
+  readonly misses = 0;
+  hints = 0;
+  hinted = false;
+  replays = 0;
+  finished = false;
+
+  constructor(readonly jarLeft = true) {}
+
+  /** The reading before the melt: always taken, from the ice. */
+  get before(): JarGuess {
+    return jarReading('ice');
+  }
+
+  /** The reading after the melt, once the sun has been tapped. */
+  get after(): JarGuess | null {
+    return this.phase === 'after' ? jarReading(this.contents) : null;
+  }
+
+  /** The result differs from her guess: said the same way, and never counted. */
+  get surprised() {
+    return this.after !== null && this.guess !== this.after;
+  }
+
+  /** She taps a guess card. Any card, any number of times, until the sun is tapped. */
+  pick(g: JarGuess): boolean {
+    if (this.finished || this.phase === 'after') return false;
+    this.guess = g;
+    this.phase = 'test';
+    return true;
+  }
+
+  /** The sun, open once a guess is chosen: the ice melts in the shut jar. Returns the reading after. */
+  sun(): JarGuess | null {
+    if (this.finished || this.phase !== 'test') return null;
+    this.contents = 'water';
+    this.phase = 'after';
+    return this.after;
+  }
+
+  /** Replay melt: the same observation again, with the same reference and guess. */
+  replay(): boolean {
+    if (this.finished || this.phase !== 'after') return false;
+    this.replays++;
+    return true;
+  }
+
+  /** Show a hint, at the prediction stage only: counted once per round. */
+  hint(): boolean {
+    if (this.finished || this.phase === 'after') return false;
+    if (!this.hinted) {
+      this.hinted = true;
+      this.hints++;
+    }
+    return true;
+  }
+
+  /** Start again: the same jar and reference, the guess reopened; the hint total stays. */
+  restart() {
+    if (this.finished) return;
+    this.phase = 'guess';
+    this.guess = null;
+    this.contents = 'ice';
+  }
+
+  /** Done, after the observation: the round finishes once. */
+  done(): boolean {
+    if (this.finished || this.phase !== 'after') return false;
+    this.finished = true;
+    return true;
+  }
+}
+
+/** The sealed jar table: Before and After readings, the balance on its table, three guess cards, the sun, Replay and Done. */
+export interface JarLayout {
+  readings: [Box, Box];
+  table: Box;
+  /** The balance's pivot, on the table. */
+  pivot: { x: number; y: number };
+  /** Half the beam's length. */
+  arm: number;
+  cards: [Box, Box, Box];
+  sun: Box;
+  replay: Box;
+  done: Box;
+}
+
+const JAR_CARD = 160;
+
+/**
+ * Portrait: readings at the top (below the Home column), the balance on its table, the three cards below it and the sun
+ * below them, shifted right of the guide; after the test, Replay and Done take the sun's row. Landscape: readings above
+ * the table, the cards under it, and the sun, Replay and Done in a column at the right edge.
+ */
+export function jarLayout(view: View): JarLayout {
+  const portrait = view.h > view.w;
+  if (portrait) {
+    // The column (readings, table, cards, tools) is about 900 tall: centred on a tall phone, never above the Home column.
+    const top = Math.max(200, Math.min(Math.round((view.h - 900) / 2), view.h - 60 - 900));
+    const readings = row2(view.w / 2 + 20, top, 170, 60);
+    const table = { x: 40, y: top + 220, w: view.w - 80, h: 300 };
+    const cards = row3(view.w / 2 + 20, table.y + table.h + 30, JAR_CARD, 24);
+    const toolY = Math.min(cards[0].y + JAR_CARD + 40, view.h - 60 - TOOL);
+    const cx = view.w / 2 + 40;
+    const [replay, done] = row2(cx, toolY, TOOL, 40);
+    return {
+      readings,
+      table,
+      pivot: { x: view.w / 2, y: table.y + 200 },
+      arm: 230,
+      cards,
+      sun: { x: cx - TOOL / 2, y: toolY, w: TOOL, h: TOOL },
+      replay,
+      done,
+    };
+  }
+  const right = view.w - 40 - TOOL;
+  const table = { x: PET.w + 10, y: 170, w: right - 60 - PET.w, h: 280 };
+  const cx = table.x + table.w / 2;
+  const col = (i: number) => ({ x: right, y: view.h / 2 - TOOL / 2 + i * (TOOL + 24), w: TOOL, h: TOOL });
+  return {
+    readings: row2(cx, 30, 120, 60),
+    table,
+    pivot: { x: cx, y: table.y + 190 },
+    arm: Math.min(230, table.w / 2 - 80),
+    cards: row3(cx, table.y + table.h + 30, 150, 24),
+    sun: col(0),
+    replay: { ...col(-0.5) },
+    done: { ...col(0.5) },
+  };
+}
+
+/** Two square boxes side by side about a centre line. */
+function row2(cx: number, y: number, size: number, gap: number): [Box, Box] {
+  return [
+    { x: cx - size - gap / 2, y, w: size, h: size },
+    { x: cx + gap / 2, y, w: size, h: size },
   ];
 }
