@@ -106,11 +106,12 @@ export function sayAfter(s: Substance, before: State, tool: Tool): LineId {
   return tool === 'sun' ? 'meltfreeze.already.melted' : 'meltfreeze.already.hard';
 }
 
-export type Mode = 'watch' | 'turn' | 'make' | 'tray' | 'tap' | 'predict' | 'sort';
+export type Mode = 'watch' | 'turn' | 'make' | 'tray' | 'tap' | 'predict' | 'sort' | 'states';
 
 export const LAP_LEVEL = 5;
 export const PREDICT_LEVEL = 6;
 export const SORT_LEVEL = 7;
+export const STATES_LEVEL = 8;
 export const TAPS_TO_MELT = 3;
 
 export interface Plan {
@@ -137,6 +138,10 @@ export const PLANS: Plan[] = [
   {
     mode: 'sort',
     name: 'Can it go back?: test each changed thing with the snowflake and file it under goes back or can’t go back',
+  },
+  {
+    mode: 'states',
+    name: 'Water changes form: warm a puddle into the air, cool it into a cloud of drops, collect them, then freeze them',
   },
 ];
 
@@ -608,5 +613,202 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 3 },
   preschool: { min: 3, max: PREDICT_LEVEL, order: [3, 4, PREDICT_LEVEL] },
   prek: { min: 4, max: SORT_LEVEL, order: [4, PREDICT_LEVEL, SORT_LEVEL] },
-  school: { min: PREDICT_LEVEL, max: SORT_LEVEL },
+  school: { min: PREDICT_LEVEL, max: STATES_LEVEL },
 };
+
+// Level 8: water changes form ---------------------------------------------------------------------
+
+/**
+ * One sample of water on the table, followed through an idealized model (docs/definitions/melt-and-freeze-states.md):
+ * the starting puddle warms into invisible vapor, cooling makes a cloud of tiny liquid drops, the drops are collected
+ * into a puddle and that puddle freezes. The strip asks for cloud, puddle, ice in that order; the starting puddle is the
+ * sample, so it never fills the puddle picture. `done` is the scene after the last change.
+ */
+export type StatesScene = 'puddle' | 'vapor' | 'cloud' | 'collected' | 'done';
+export type StatesTool = Tool | 'collect';
+export const STATES_TOOLS: StatesTool[] = ['sun', 'snow', 'collect'];
+export type StatesPicture = 'cloud' | 'puddle' | 'ice';
+export const STATES_PICTURES: StatesPicture[] = ['cloud', 'puddle', 'ice'];
+
+/**
+ * What a tool does in a scene. `accept` moves the sample on (and fills a strip picture); `preview` shows what the tool would
+ * do (`shows`), says why that is not the next step, and restores the scene, counting one miss; `inert` is a dimmed tool that
+ * does nothing and never counts; `hidden` is the Collect tile, shown only while the cloud is up.
+ */
+export type StatesAction =
+  | { kind: 'accept'; to: StatesScene; fills?: StatesPicture }
+  | { kind: 'preview'; shows: 'ice' | 'vapor'; line: LineId }
+  | { kind: 'inert' }
+  | { kind: 'hidden' };
+
+/** The level 8 action table, one row per scene she can act in. */
+export const STATES_TABLE: Record<Exclude<StatesScene, 'done'>, Record<StatesTool, StatesAction>> = {
+  puddle: {
+    sun: { kind: 'accept', to: 'vapor' },
+    snow: { kind: 'preview', shows: 'ice', line: 'meltstates.iceEarly' },
+    collect: { kind: 'hidden' },
+  },
+  vapor: {
+    sun: { kind: 'inert' },
+    snow: { kind: 'accept', to: 'cloud', fills: 'cloud' },
+    collect: { kind: 'hidden' },
+  },
+  cloud: {
+    sun: { kind: 'preview', shows: 'vapor', line: 'meltstates.cloudWarm' },
+    snow: { kind: 'inert' },
+    collect: { kind: 'accept', to: 'collected', fills: 'puddle' },
+  },
+  collected: {
+    sun: { kind: 'preview', shows: 'vapor', line: 'meltstates.puddleWarm' },
+    snow: { kind: 'accept', to: 'done', fills: 'ice' },
+    collect: { kind: 'hidden' },
+  },
+};
+
+/** The instruction for each step, through `ctx.instruct`. */
+export const STATES_ASK: Record<Exclude<StatesScene, 'done'>, LineId> = {
+  puddle: 'meltstates.warm',
+  vapor: 'meltstates.cool',
+  cloud: 'meltstates.collect',
+  collected: 'meltstates.freeze',
+};
+
+/** The one tool that moves a scene on: what a cue glows and the ghost finger taps. */
+export function statesNext(scene: StatesScene): StatesTool | null {
+  if (scene === 'done') return null;
+  const row = STATES_TABLE[scene];
+  return STATES_TOOLS.find((t) => row[t].kind === 'accept') ?? null;
+}
+
+/** Misses at one step before the next acting tool glows and one hint is counted. */
+export const STATES_GLOW_AFTER = 2;
+
+/**
+ * Level 8's record, apart from the drawing. Misses are previews; the streak resets on each accepted step; a hint is counted
+ * once per step (by scene), when its glow first appears, whether after two misses or from the pause sheet, and a step whose
+ * hint was shown never counts again, even after Start again. Nothing completes itself.
+ */
+export class StatesRound {
+  scene: StatesScene = 'puddle';
+  readonly filled = new Set<StatesPicture>();
+  misses = 0;
+  hints = 0;
+  /** Misses at the step in play. */
+  streak = 0;
+  /** The scenes whose cue has already been counted. */
+  readonly hinted = new Set<StatesScene>();
+  /** The next acting tool glows. Cleared when the step is accepted. */
+  glow = false;
+
+  get finished() {
+    return this.scene === 'done';
+  }
+
+  /** The strip picture asked for next, or null when all three are filled. */
+  get target(): StatesPicture | null {
+    return STATES_PICTURES.find((p) => !this.filled.has(p)) ?? null;
+  }
+
+  /** The Collect tile is on the board only while the cloud is up. */
+  get collectShown() {
+    return this.scene === 'cloud';
+  }
+
+  /** She taps a tool. Returns what it did; a preview has already been counted when this returns. */
+  act(tool: StatesTool): StatesAction {
+    if (this.finished) return { kind: 'inert' };
+    const action = STATES_TABLE[this.scene as Exclude<StatesScene, 'done'>][tool];
+    if (action.kind === 'accept') {
+      this.scene = action.to;
+      if (action.fills) this.filled.add(action.fills);
+      this.streak = 0;
+      this.glow = false;
+    } else if (action.kind === 'preview') {
+      this.misses++;
+      this.streak++;
+      if (this.streak >= STATES_GLOW_AFTER) this.cue();
+    }
+    return action;
+  }
+
+  /** Glow the next acting tool; the first glow at a step counts one hint. Returns that tool. */
+  cue(): StatesTool | null {
+    const next = statesNext(this.scene);
+    if (!next) return null;
+    this.glow = true;
+    if (!this.hinted.has(this.scene)) {
+      this.hinted.add(this.scene);
+      this.hints++;
+    }
+    return next;
+  }
+
+  /** Start again: the sequence goes back to the starting puddle; misses, hints and shown cues stay. */
+  restart() {
+    if (this.finished) return;
+    this.scene = 'puddle';
+    this.filled.clear();
+    this.streak = 0;
+    this.glow = false;
+  }
+}
+
+/** The water states table: the three strip pictures, the tabletop with its air space above the sample, and three tools. */
+export interface StatesLayout {
+  strip: [Box, Box, Box];
+  table: Box;
+  /** Where the sample sits on the table: the centre of its tray. */
+  sample: { x: number; y: number };
+  /** The air space above the sample, where vapor is marked and the cloud forms. */
+  air: Box;
+  tools: Record<StatesTool, Box>;
+}
+
+const STRIP = 170;
+/** The air space's width: the cloud (`cloudArt(1.8)`) is about 340 units across. */
+const AIR_W = 420;
+
+/**
+ * Portrait: strip at the top (below the Home column), table in the lower middle, three tools in a row below it, shifted
+ * right of the guide. Landscape: strip above the table, the tools in a column at the right edge.
+ */
+export function statesLayout(view: View): StatesLayout {
+  const portrait = view.h > view.w;
+  if (portrait) {
+    const stripY = 220;
+    const strip = row3(view.w / 2 + 20, stripY, STRIP, 50);
+    const table = { x: 40, y: Math.round(view.h * 0.5), w: view.w - 80, h: 240 };
+    const airY = stripY + STRIP + 30;
+    const air = { x: view.w / 2 - AIR_W / 2, y: airY, w: AIR_W, h: table.y - airY - 10 };
+    const toolY = view.h - 100 - TOOL;
+    const [sun, snow, collect] = row3(view.w / 2 + 40, toolY, TOOL, 36);
+    return { strip, table, sample: { x: view.w / 2, y: table.y + 90 }, air, tools: { sun, snow, collect } };
+  }
+  const right = view.w - 40 - TOOL;
+  const table = { x: PET.w + 10, y: Math.round(view.h * 0.58), w: right - 60 - PET.w, h: 200 };
+  const cx = table.x + table.w / 2;
+  const strip = row3(cx, 30, 120, 44);
+  const air = { x: cx - AIR_W / 2, y: 30 + 120 + 20, w: AIR_W, h: table.y - 170 - 10 };
+  const col = (i: number) => ({
+    x: right,
+    y: view.h / 2 - TOOL / 2 + (i - 1) * (TOOL + 24),
+    w: TOOL,
+    h: TOOL,
+  });
+  return {
+    strip,
+    table,
+    sample: { x: cx, y: table.y + 80 },
+    air,
+    tools: { sun: col(0), snow: col(1), collect: col(2) },
+  };
+}
+
+/** Three square boxes in a row about a centre line. */
+function row3(cx: number, y: number, size: number, gap: number): [Box, Box, Box] {
+  return [-1, 0, 1].map((i) => ({ x: cx - size / 2 + i * (size + gap), y, w: size, h: size })) as [
+    Box,
+    Box,
+    Box,
+  ];
+}
