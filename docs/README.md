@@ -63,6 +63,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Pond Merge](definitions/pond-merge.md) | Physics chunk 27, levels 1–3: drop pond friends so two the same merge into the next size (egg to swan); a fixed-step circle-pile solver in `logic.ts`, no fail line (a full pond lifts), free take-back, `upright: true` |
 | [Draw a Ramp](definitions/draw-a-ramp.md) | Physics chunk 27, levels 1–3: draw ramps so a marble rolls and banks to the star balloon; deterministic circle-vs-capsule solver in `logic.ts`, `upright: true`, free experiments, Tinker Lab |
 | [Food Web Workshop level 4](definitions/food-web-workshop-4.md) | Ecosystems F8, four stations where one eater has two foods, for school |
+| [Sample Safari](definitions/sample-safari.md) | Data and AI D6, a new game: choose where to look in a twelve-card meadow, then stamp a claim yes, no or can't tell yet |
 | [Meadow Plans](definitions/meadow-plans.md) | Ecosystems F7, Food Web Workshop level 6: four patches that keep the bird fed through a dry week and a mowing week |
 | [Melt and Freeze levels 8–10](definitions/melt-and-freeze-states.md) | Matter slice 4, a water-state sequence, a sealed-jar balance prediction and a selective-heat puzzle for school |
 | [Stir and See](definitions/stir-and-see.md) | Matter slice 6, levels 1–5: stir pretend powders, a leaf and oil into a clear cup and see what vanishes, settles or floats; unscored predictions and a tested sort; no reviewer needed below the saturation count |
