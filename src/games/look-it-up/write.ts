@@ -275,6 +275,8 @@ export class WriteGuide implements Game {
     });
     this.spotLayer.addChild(...this.spots);
     if (!this.busy || this.index < 0) this.duckling.position.set(l.duckling.x, l.duckling.y);
+    // A turned phone changes the card width: redraw each card's face to fit its new spot and slot.
+    for (const c of this.cards) this.drawCard(c.node, c.card);
     this.placeCards(false);
   }
 
@@ -290,6 +292,22 @@ export class WriteGuide implements Game {
     t.addChild(title, face);
     t.eventMode = 'none';
     this.page.addChild(t);
+  }
+
+  /** A card's face at the layout's card width: its background (child 0) and its sentence (child 1), redrawn on resize. */
+  private drawCard(node: Container, card: Card) {
+    node.removeChildren().forEach((c) => c.destroy({ children: true }));
+    const w = this.layout.cards[0].w;
+    node.addChild(
+      new Graphics()
+        .roundRect(-w / 2, -47, w, 94, 16)
+        .fill(swatch.white.fill)
+        .stroke({ width: 4, color: wood.line }),
+    );
+    const text = caption(lineOf(card), w - 36);
+    text.x = -w / 2 + 18;
+    node.addChild(text);
+    node.hitArea = new Rectangle(-w / 2, -50, w, 100);
   }
 
   /** Where card `i` rests now: in its slot (to the right of the heading) or on its tray spot. */
@@ -329,19 +347,9 @@ export class WriteGuide implements Game {
     if (this.index >= this.round.visits.length) return void this.finale();
     const tray = this.round.visits[this.index].write!.tray;
     this.at = tray.map(() => null);
-    const w = this.layout.cards[0].w;
     this.cards = tray.map((card, i) => {
       const node = new Container();
-      node.addChild(
-        new Graphics()
-          .roundRect(-w / 2, -47, w, 94, 16)
-          .fill(swatch.white.fill)
-          .stroke({ width: 4, color: wood.line }),
-      );
-      const text = caption(lineOf(card), w - 36);
-      text.x = -w / 2 + 18;
-      node.addChild(text);
-      node.hitArea = new Rectangle(-w / 2, -50, w, 100);
+      this.drawCard(node, card);
       const drag = draggable(node, this.ctx.tw, {
         tapToPlace: true,
         onPick: () => {

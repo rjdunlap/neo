@@ -327,6 +327,21 @@ export function createSuite({ page, log, scene, screenshot, launch, finished }) 
     );
     for (const [text, w, h, cw] of fits)
       assert.ok(w <= cw - 30 && h <= 64, `"${text}" fits its card (${w} x ${h})`);
+    // Turned to landscape mid-page, every card is redrawn to its new spot's width (its stroke adds a few units).
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(500);
+    const turned = await page.evaluate(async () => {
+      const L = await import('/src/games/look-it-up/logic.ts');
+      const g = neo.scene.game;
+      return [L.writeLayout(g.view).cards[0].w, ...g.cards.map((c) => c.node.children[0].width)];
+    });
+    for (const w of turned.slice(1))
+      assert.ok(
+        w <= turned[0] + 12,
+        `a card fits its landscape spot (${Math.round(w)} <= ${Math.round(turned[0])})`,
+      );
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(500);
     const idx = (animal, row) =>
       page.evaluate(
         ([a, r]) => neo.scene.game.cards.findIndex((c) => c.card.animal === a && c.card.row === r),
