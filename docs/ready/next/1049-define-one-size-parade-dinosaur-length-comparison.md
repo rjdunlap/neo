@@ -1,1 +1,0 @@
-**Define one Size Parade dinosaur length comparison** (docs only, [deep time D7](../../deep-dives/subjects/deep-time.md#build-slices-in-order)): use a common baseline and reviewed length ranges for one comparison pack. Check the next free ID and reuse the game’s ordering interaction where it fits.
