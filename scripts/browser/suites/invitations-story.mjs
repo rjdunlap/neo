@@ -91,7 +91,9 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot }
     await screenshot('invitations-library-upright');
     await tap("neo.scene.cards.find((c) => c.book === 'invitations').node");
     await blanket();
-    assert.equal(await page.evaluate(() => neo.view.upright), true, 'laid out on the upright area');
+    // Only a touch phone (this suite's own context) lays out on the upright area; the combined run has no touch.
+    if (await page.evaluate(() => neo.uprightPhone()))
+      assert.equal(await page.evaluate(() => neo.view.upright), true, 'laid out on the upright area');
     assert.deepEqual(await fits('blanket'), [], 'blanket short upright');
     assert.deepEqual(await page.evaluate(() => neo.scene.requests.map((r) => r.glow.visible)), [
       true,
@@ -115,6 +117,11 @@ export function createSuite({ page, errors, log, ready, scene, tap, screenshot }
     await after('home');
     await blanket();
     assert.equal(await page.evaluate(() => neo.scene.birds.has('route')), true);
+    assert.deepEqual(await page.evaluate(() => neo.scene.requests.map((r) => r.done.visible)), [
+      true,
+      false,
+      false,
+    ]);
 
     // Leaving Relay Woods 5 unfinished leaves the job undone; a reload resumes the telling.
     await tap("neo.scene.requests.find(r => r.step === 'pieces').button");

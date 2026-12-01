@@ -48,6 +48,9 @@ export interface InvitationsRequest {
   button: RoundButton;
   glow: Graphics;
   badge: Graphics;
+  /** The card's picture of what the job delivered, shown in place of the request once it is done. */
+  done: Container;
+  ask: Container;
   node: Container;
 }
 
@@ -166,18 +169,19 @@ export class InvitationsScene extends Scene {
       const glow = new Graphics().circle(0, 0, 80).fill({ color: 0xfff3a0, alpha: 0.9 });
       glow.visible = false;
       glow.eventMode = 'none';
-      const button = new RoundButton(
-        invitationsRequestArt(step),
-        swatch.white,
-        60,
-        () => void this.ask(step),
-      );
+      // A finished card flips to the picture its bird brought.
+      const icon = new Container();
+      const ask = invitationsRequestArt(step);
+      const done = BRINGS[step](80);
+      done.visible = false;
+      icon.addChild(ask, done);
+      const button = new RoundButton(icon, swatch.white, 60, () => void this.ask(step));
       const badge = checkBadge(24);
       badge.position.set(44, 42);
       badge.visible = false;
       badge.eventMode = 'none';
       node.addChild(glow, button, badge);
-      this.requests.push({ step, button, glow, badge, node });
+      this.requests.push({ step, button, glow, badge, done, ask, node });
       this.ui.addChild(node);
     }
     this.pip.scale.set(0.55);
@@ -286,6 +290,8 @@ export class InvitationsScene extends Scene {
     const covered = !!this.envelopeView || !!this.cardView;
     for (const r of this.requests) {
       r.badge.visible = this.done.includes(r.step);
+      r.done.visible = r.badge.visible;
+      r.ask.visible = !r.badge.visible;
       r.glow.visible = !this.busy && r.step === next && !covered;
     }
   }
