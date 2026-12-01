@@ -80,7 +80,7 @@ export function polygonArea(pts: Point[]): number {
 
 // Levels ---------------------------------------------------------------------------------------------
 
-export type Mode = 'look' | 'same' | 'compare' | 'record' | 'orbit';
+export type Mode = 'look' | 'same' | 'compare' | 'record' | 'orbit' | 'mend' | 'maybe';
 export interface Plan {
   level: number;
   mode: Mode;
@@ -125,6 +125,19 @@ export const PLANS: readonly Plan[] = [
     description:
       'Make this view: move the Moon round the Earth until the window shows the asked-for Moon, three boards',
   },
+  {
+    level: 7,
+    mode: 'mend',
+    name: 'Mend the model',
+    description: 'Mend the model: move the Moons until every note about how much was lit agrees, two boards',
+  },
+  {
+    level: 8,
+    mode: 'maybe',
+    name: 'What could it be?',
+    description:
+      'What could it be?: say can\'t tell while two places fit, then open the note that decides, two cases',
+  },
 ];
 
 /** Level 4, lap's opening before level 1 (after the ladder, so no saved level moves); toddler still starts at 1. */
@@ -137,12 +150,16 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 2 },
   preschool: { min: 2, max: 3 },
   prek: { min: 3, max: 5, order: [3, 5] },
-  school: { min: 5, max: 6, order: [5, 6] },
+  school: { min: 5, max: 8, order: [5, 6, 7, 8] },
 };
 /** Levels 5–6, Linked views (docs/definitions/moon-window-linked-views.md). */
 export const RECORD_LEVEL = 5;
 export const ORBIT_LEVEL = 6;
 export const isLinked = (level: number) => level === RECORD_LEVEL || level === ORBIT_LEVEL;
+/** Levels 7–8, Notes and the model (docs/definitions/moon-window-evidence.md). */
+export const MEND_LEVEL = 7;
+export const MAYBE_LEVEL = 8;
+export const isEvidence = (level: number) => level === MEND_LEVEL || level === MAYBE_LEVEL;
 export const moonPlan = (level: number): Plan => PLANS[Math.min(Math.max(level, 1), PLANS.length) - 1];
 
 /** Levels 1 and 4: a start stop and three Later presses (or touches), four views in model order. */
@@ -508,6 +525,24 @@ export interface WindowLayout {
   record?: RecordLayout;
   /** Level 6: the orbit picture, the request card and Check (the window is `window`). */
   orbit?: OrbitLayout;
+  /** Levels 7–8: the orbit picture, the notes and their controls (the window is `window`). */
+  evidence?: EvidenceLayout;
+}
+export interface EvidenceLayout {
+  earth: Point;
+  R: number;
+  stops: Box[];
+  earthBox: Box;
+  sun: Box;
+  /** Level 7: the three notes in tag order. Level 8: the first note only. */
+  notes: Box[];
+  /** Level 7's Check. */
+  check: Box;
+  /** Level 8: the tick and the magnifier, the two envelopes (an opened note shows in its envelope's box), and the small window. */
+  tick: Box;
+  cant: Box;
+  envelopes: Box[];
+  small: Box;
 }
 export interface RecordLayout {
   frames: Box[];
@@ -547,6 +582,7 @@ const UPRIGHT_RIBBON_GAP = 10;
 
 /** Where everything goes for a view; null if it cannot fit without shrinking (the test fails rather than the layout). */
 export function windowLayout(view: View, level: number): WindowLayout | null {
+  if (isEvidence(level)) return checked(view, level, evidenceLayout(view, level));
   if (isLinked(level)) return checked(view, level, linkedLayout(view, level));
   const portrait = view.h > view.w;
   const cardMoonR = moonPlan(level).mode === 'compare' ? MOON_R : 70;
@@ -728,6 +764,12 @@ function linkedLayout(view: View, level: number): WindowLayout {
 /** The controls a level shows: the window and Later button with the ribbon (1), the cards (2), the cards and the request (3). */
 export function shownBoxes(L: WindowLayout, level: number): Box[] {
   const mode = moonPlan(level).mode;
+  if (L.evidence) {
+    const e = L.evidence;
+    const common = [L.window, ...e.stops, e.earthBox, e.sun, ...e.notes];
+    if (level === MEND_LEVEL) return [...common, e.check];
+    return [...common, e.tick, e.cant, ...e.envelopes, e.small];
+  }
   if (L.record) return [L.window, ...L.record.frames, L.record.replay, ...L.record.cards];
   if (L.orbit) {
     const o = L.orbit;
@@ -754,3 +796,395 @@ export const inside = (b: Box, view: View) =>
   b.x >= 0 && b.y >= 0 && b.x + b.w <= view.w && b.y + b.h <= view.h;
 export const petCorner = (view: View): Box => ({ x: 0, y: view.h - PET.h, w: PET.w, h: PET.h });
 export const center = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+
+// Levels 7–8, Notes and the model ------------------------------------------------------------------------
+
+/** A note records only how much of the Moon was lit, never which side, so both mirror places fit it. */
+export const fits = (k: number, note: Amount) => amountOf(k) === note;
+/** The view some days before: one place back along the path. */
+export const before = (k: number) => (k + STOPS - 1) % STOPS;
+/** The places that fit a note. */
+export const placesFitting = (note: Amount) => ALL_STOPS.filter((k) => fits(k, note));
+/** A representative lit amount for a note, for `differsEnough`-style comparisons. */
+const noteLit = (note: Amount) => lit(placesFitting(note)[0]);
+const NOTES: Amount[] = ['none', 'slice', 'half', 'most', 'full'];
+
+export const TAGS = ['red', 'blue', 'yellow'] as const;
+export type Tag = (typeof TAGS)[number];
+
+/** Level 7: three Moons at three places, each with its note; one, the odd Moon, disagrees. */
+export interface MendBoard {
+  places: [number, number, number];
+  notes: [Amount, Amount, Amount];
+  odd: 0 | 1 | 2;
+}
+export const MEND_BOARDS = 2;
+export const AUTHORED_MEND: MendBoard[] = [
+  { places: [1, 3, 4], notes: ['slice', 'most', 'half'], odd: 2 },
+  { places: [2, 6, 5], notes: ['half', 'full', 'most'], odd: 1 },
+];
+
+/** Every Moon's place fits its note (places are always distinct: a Moon only moves to an empty place). */
+export const agrees = (places: readonly number[], notes: readonly Amount[]) =>
+  places.every((k, i) => fits(k, notes[i]));
+/** The first Moon, in tag order, whose place does not fit its note; -1 if all agree. */
+export const firstDisagreeing = (places: readonly number[], notes: readonly Amount[]) =>
+  places.findIndex((k, i) => !fits(k, notes[i]));
+
+export function mendBoards(rng: Rng, authored: boolean): MendBoard[] {
+  if (authored)
+    return AUTHORED_MEND.map((b) => ({ ...b, places: [...b.places], notes: [...b.notes] }) as MendBoard);
+  const boards: MendBoard[] = [];
+  while (boards.length < MEND_BOARDS) {
+    const places = rng.shuffle([...ALL_STOPS]).slice(0, 3) as [number, number, number];
+    const odd = rng.int(0, 2) as 0 | 1 | 2;
+    const k = places[odd];
+    const empty = ALL_STOPS.filter((s) => !places.includes(s));
+    const choices = NOTES.filter(
+      (n) =>
+        n !== 'none' &&
+        Math.abs(noteLit(n) - lit(k)) >= MIN_DIFFERENCE - 1e-9 &&
+        empty.some((s) => fits(s, n)),
+    );
+    if (!choices.length) continue;
+    const note = rng.pick(choices);
+    const prev = boards[0];
+    if (prev && (prev.notes[prev.odd] === note || prev.odd === odd)) continue;
+    const notes = places.map((s, i) => (i === odd ? note : amountOf(s))) as [Amount, Amount, Amount];
+    boards.push({ places, notes, odd });
+  }
+  return boards;
+}
+
+/**
+ * The next move toward an agreeing arrangement from `places`: the fewest single moves to empty places (breadth-first
+ * over every arrangement), so it still leads somewhere after she has moved Moons about. Null once they agree.
+ */
+export function mendHint(places: readonly number[], notes: readonly Amount[]): { moon: number; to: number } | null {
+  if (agrees(places, notes)) return null;
+  const key = (p: readonly number[]) => p.join(',');
+  const firstStep = new Map<string, { moon: number; to: number } | null>([[key(places), null]]);
+  let frontier: number[][] = [[...places]];
+  while (frontier.length) {
+    const next: number[][] = [];
+    for (const p of frontier) {
+      for (let i = 0; i < p.length; i++)
+        for (const to of ALL_STOPS) {
+          if (p.includes(to)) continue;
+          const q = [...p];
+          q[i] = to;
+          if (firstStep.has(key(q))) continue;
+          const step = firstStep.get(key(p)) ?? { moon: i, to };
+          firstStep.set(key(q), step);
+          if (agrees(q, notes)) return step;
+          next.push(q);
+        }
+    }
+    frontier = next;
+  }
+  return null;
+}
+
+export type ClaimResult = 'right' | 'wrong' | 'ignore';
+
+/**
+ * Level 7's round: Moons move freely; Check while some Moon disagrees is one miss per distinct arrangement. After two
+ * misses on a board the next move glows and counts one hint (several places are open, so the glow is real help); Show
+ * a hint before that does the same. At most one hint per board.
+ */
+export class MendRound {
+  index = 0;
+  misses = 0;
+  hints = 0;
+  places: number[];
+  hinted = false;
+  private boardMisses = 0;
+  private readonly checked = new Set<string>();
+
+  constructor(readonly boards: MendBoard[]) {
+    this.places = [...boards[0].places];
+  }
+  get board(): MendBoard {
+    return this.boards[this.index];
+  }
+  get finished() {
+    return this.index >= this.boards.length;
+  }
+  get glowing() {
+    return !this.finished && this.hinted;
+  }
+  get agreeing() {
+    return !this.finished && agrees(this.places, this.board.notes);
+  }
+  /** Move a Moon to an empty place; never counted. */
+  move(moon: number, to: number): boolean {
+    if (this.finished || to < 0 || to >= STOPS || this.places.includes(to)) return false;
+    this.places[moon] = to;
+    return true;
+  }
+  check(): ClaimResult {
+    if (this.finished) return 'ignore';
+    if (agrees(this.places, this.board.notes)) {
+      this.index++;
+      this.resetBoard();
+      return 'right';
+    }
+    const k = this.places.join(',');
+    if (this.checked.has(k)) return 'ignore';
+    this.checked.add(k);
+    this.misses++;
+    this.boardMisses++;
+    if (this.boardMisses >= 2) this.glow();
+    return 'wrong';
+  }
+  ask() {
+    if (this.finished) return;
+    this.glow();
+  }
+  hintFor() {
+    return this.finished ? null : mendHint(this.places, this.board.notes);
+  }
+  restart() {
+    this.index = 0;
+    this.resetBoard();
+  }
+  private glow() {
+    if (this.hinted) return;
+    this.hinted = true;
+    this.hints++;
+  }
+  private resetBoard() {
+    this.hinted = false;
+    this.boardMisses = 0;
+    this.checked.clear();
+    if (!this.finished) this.places = [...this.board.places];
+  }
+}
+
+/** Level 8: a first note two places fit, the direction of the deciding note, and the true place. */
+export interface MaybeCase {
+  first: Amount;
+  truth: number;
+  dir: 'before' | 'after';
+  /** Which envelope (0 or 1) holds the deciding note; the other holds a note from the same time. */
+  decidingSlot: 0 | 1;
+}
+export const MAYBE_CASES = 2;
+export const decidingNote = (c: MaybeCase) => amountOf(c.dir === 'before' ? before(c.truth) : later(c.truth));
+/** The neighbour a deciding note shows for place `k`: one back (some days before) or one on (some days after). */
+export const neighbour = (k: number, dir: MaybeCase['dir']) => (dir === 'before' ? before(k) : later(k));
+/** The places that fit everything opened so far. */
+export const candidates = (c: MaybeCase, decided: boolean) =>
+  placesFitting(c.first).filter((k) => !decided || fits(neighbour(k, c.dir), decidingNote(c)));
+
+/** All ten cases: a first note two places fit, either direction, never a deciding note of none. */
+export const ALL_MAYBE: MaybeCase[] = (['slice', 'half', 'most'] as Amount[]).flatMap((first) =>
+  placesFitting(first).flatMap((truth) =>
+    (['before', 'after'] as const)
+      .map((dir) => ({ first, truth, dir, decidingSlot: 1 as 0 | 1 }))
+      .filter((c) => decidingNote(c) !== 'none'),
+  ),
+);
+export const AUTHORED_MAYBE: MaybeCase[] = [
+  { first: 'half', truth: 2, dir: 'before', decidingSlot: 1 },
+  { first: 'most', truth: 5, dir: 'after', decidingSlot: 1 },
+];
+export function maybeCases(rng: Rng, authored: boolean): MaybeCase[] {
+  if (authored) return AUTHORED_MAYBE.map((c) => ({ ...c }));
+  const a = rng.pick(ALL_MAYBE);
+  const b = rng.pick(ALL_MAYBE.filter((c) => c.first !== a.first));
+  return [a, b].map((c) => ({ ...c, decidingSlot: rng.int(0, 1) as 0 | 1 }));
+}
+
+export type MaybeStep = 'first' | 'hunt' | 'decided';
+export type MaybeAction =
+  | { kind: 'cant' }
+  | { kind: 'open'; slot: 0 | 1 }
+  | { kind: 'place'; k: number }
+  | { kind: 'tick' };
+export type TickResult = 'right' | 'might' | 'wrong' | 'ignore';
+export type CantResult = 'right' | 'still' | 'wrong' | 'ignore';
+
+/**
+ * Level 8's round. Trying places and opening envelopes are free. While two places fit, Can't tell is right and the tick
+ * on a fitting place is free; the tick on a place that does not fit, the wrong place once the deciding note is open, and
+ * Can't tell after it each count one miss, once. Two misses in a case glow the next action and count one hint; Show a
+ * hint before that does the same; at most one hint per case.
+ */
+export class MaybeRound {
+  index = 0;
+  misses = 0;
+  hints = 0;
+  step: MaybeStep = 'first';
+  tried: number | null = null;
+  readonly opened = new Set<0 | 1>();
+  hinted = false;
+  private caseMisses = 0;
+  private readonly missed = new Set<string>();
+
+  constructor(readonly cases: MaybeCase[]) {}
+  get case(): MaybeCase {
+    return this.cases[this.index];
+  }
+  get finished() {
+    return this.index >= this.cases.length;
+  }
+  get glowing() {
+    return !this.finished && this.hinted;
+  }
+  /** Try a place: the window shows it. Free. Returns whether it fits the first note. */
+  tryPlace(k: number): boolean {
+    if (this.finished) return false;
+    this.tried = k;
+    return fits(k, this.case.first);
+  }
+  /** Open an envelope (only once Can't tell has been said). Free. Returns whether it decides. */
+  open(slot: 0 | 1): 'same' | 'decide' | 'ignore' {
+    if (this.finished || this.step === 'first') return 'ignore';
+    this.opened.add(slot);
+    if (slot !== this.case.decidingSlot) return 'same';
+    this.step = 'decided';
+    return 'decide';
+  }
+  cantTell(): CantResult {
+    if (this.finished) return 'ignore';
+    if (this.step === 'first') {
+      this.step = 'hunt';
+      return 'right';
+    }
+    if (this.step === 'hunt') return 'still';
+    return this.miss('cant');
+  }
+  tick(): TickResult {
+    if (this.finished || this.tried === null) return 'ignore';
+    const k = this.tried;
+    if (!fits(k, this.case.first)) return this.miss(`tick${k}`);
+    if (this.step !== 'decided') return 'might';
+    if (k !== this.case.truth) return this.miss(`tick${k}`);
+    this.index++;
+    this.resetCase();
+    return 'right';
+  }
+  /** The next helpful action: Can't tell, then the deciding envelope, then the true place and the tick. */
+  hintAction(): MaybeAction | null {
+    if (this.finished) return null;
+    if (this.step === 'first') return { kind: 'cant' };
+    if (this.step === 'hunt') return { kind: 'open', slot: this.case.decidingSlot };
+    return this.tried === this.case.truth ? { kind: 'tick' } : { kind: 'place', k: this.case.truth };
+  }
+  ask() {
+    if (this.finished) return;
+    this.glow();
+  }
+  restart() {
+    this.index = 0;
+    this.resetCase();
+  }
+  private miss(key: string): 'wrong' | 'ignore' {
+    if (this.missed.has(key)) return 'ignore';
+    this.missed.add(key);
+    this.misses++;
+    this.caseMisses++;
+    if (this.caseMisses >= 2) this.glow();
+    return 'wrong';
+  }
+  private glow() {
+    if (this.hinted) return;
+    this.hinted = true;
+    this.hints++;
+  }
+  private resetCase() {
+    this.step = 'first';
+    this.tried = null;
+    this.opened.clear();
+    this.hinted = false;
+    this.caseMisses = 0;
+    this.missed.clear();
+  }
+}
+
+const NOTE_W = 120;
+const NOTE_H = 170;
+const EV_WINDOW = 220;
+const EV_GAP = 16;
+const ENVELOPE_W = 160;
+const SMALL = 120;
+
+/** Levels 7–8: the orbit picture of level 6 with all eight places, and the notes and controls; upright first. */
+function evidenceLayout(view: View, level: number): WindowLayout {
+  const portrait = view.h > view.w;
+  const down = portrait ? Math.max(0, (view.h - 1024) * 0.4) : 0;
+  const ox = Math.max(0, (view.w - (portrait ? 768 : 1024)) / 2);
+  const off = { x: -1000, y: -1000, w: 0, h: 0 };
+  const sq = (x: number, y: number, d: number): Box => ({ x, y, w: d, h: d });
+  const note = (x: number, y: number): Box => ({ x, y, w: NOTE_W, h: NOTE_H });
+  const env = (x: number, y: number): Box => ({ x, y, w: ENVELOPE_W, h: NOTE_H });
+  let earth: Point;
+  let window: Box;
+  let notes: Box[];
+  let check = off;
+  let tick = off;
+  let cant = off;
+  let envelopes: Box[] = [];
+  let small = off;
+  if (portrait) {
+    earth = { x: ox + 360, y: 290 + down };
+    const y = earth.y + ORBIT_R + STOP_HIT / 2 + 10;
+    if (level === MEND_LEVEL) {
+      const x0 = ox + (768 - (EV_WINDOW + 3 * NOTE_W + 3 * EV_GAP)) / 2;
+      window = sq(x0, y, EV_WINDOW);
+      notes = [0, 1, 2].map((i) => note(x0 + EV_WINDOW + EV_GAP + i * (NOTE_W + EV_GAP), y + 25));
+      check = sq(notes[1].x + NOTE_W / 2 - CHECK / 2, y + EV_WINDOW + EV_GAP, CHECK);
+    } else {
+      const x0 = ox + (768 - (EV_WINDOW + NOTE_W + 2 * CHECK + 3 * EV_GAP)) / 2;
+      window = sq(x0, y, EV_WINDOW);
+      notes = [note(x0 + EV_WINDOW + EV_GAP, y + 25)];
+      tick = sq(notes[0].x + NOTE_W + EV_GAP, y + 40, CHECK);
+      cant = sq(tick.x + CHECK + EV_GAP, y + 40, CHECK);
+      const y2 = y + EV_WINDOW + EV_GAP;
+      envelopes = [0, 1].map((i) => env(ox + 240 + i * (ENVELOPE_W + EV_GAP), y2));
+      small = sq(envelopes[1].x + ENVELOPE_W + EV_GAP, y2 + 25, SMALL);
+    }
+  } else {
+    earth = { x: ox + 290, y: 305 };
+    window = sq(ox + 660, 130, EV_WINDOW);
+    if (level === MEND_LEVEL) {
+      notes = [0, 1, 2].map((i) => note(ox + 240 + i * (NOTE_W + EV_GAP), 560));
+      check = sq(ox + 700, 400, CHECK);
+    } else {
+      notes = [note(ox + 896, 130)];
+      tick = sq(ox + 660, 370, CHECK);
+      cant = sq(ox + 816, 370, CHECK);
+      envelopes = [0, 1].map((i) => env(ox + 240 + i * (ENVELOPE_W + EV_GAP), 560));
+      small = sq(ox + 660, 530, SMALL);
+    }
+  }
+  const stops = ALL_STOPS.map((k) => {
+    const p = orbitPoint(k, ORBIT_R);
+    return sq(earth.x + p.x - STOP_HIT / 2, earth.y + p.y - STOP_HIT / 2, STOP_HIT);
+  });
+  const sun = { x: earth.x + ORBIT_R + STOP_HIT / 2 + 20, y: earth.y - ORBIT_R, w: SUN_W, h: ORBIT_R * 2 };
+  const evidence: EvidenceLayout = {
+    earth,
+    R: ORBIT_R,
+    stops,
+    earthBox: sq(earth.x - EARTH_HIT / 2, earth.y - EARTH_HIT / 2, EARTH_HIT),
+    sun,
+    notes,
+    check,
+    tick,
+    cant,
+    envelopes,
+    small,
+  };
+  return {
+    window,
+    moonR: window.w * 0.3,
+    later: off,
+    cards: [off, off],
+    cardMoonR: 70,
+    request: off,
+    ribbon: [],
+    evidence,
+  };
+}
