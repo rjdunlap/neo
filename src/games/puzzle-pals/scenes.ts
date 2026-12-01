@@ -241,3 +241,39 @@ export function dealScenePair(rng: { pick<T>(items: readonly T[]): T }): [SceneD
   );
   return [a, b];
 }
+
+/** How far apart two colours are: the plain distance between their red, green and blue parts (0 to about 441). */
+export function colorDistance(a: number, b: number): number {
+  const part = (c: number, shift: number) => (c >> shift) & 0xff;
+  return Math.hypot(part(a, 16) - part(b, 16), part(a, 8) - part(b, 8), part(a, 0) - part(b, 0));
+}
+
+/**
+ * Two colours told apart at a glance. Grass (0xddf2cf) and the pale meadow green (0xd6f5c8) are about 9 apart and read as
+ * the same, so a plain `!==` would let a decoy look like it fits.
+ */
+export const looksDifferent = (a: number, b: number) => colorDistance(a, b) >= 40;
+
+/** Neither the sky nor the ground of one scene could pass for the other's, so no piece of one fits a hole in the other. */
+export const skyAndGroundDiffer = (a: SceneDef, b: SceneDef) =>
+  looksDifferent(a.sky, b.sky) && looksDifferent(a.ground, b.ground);
+
+/** Level 13, Which piece fits?: how many pieces wait beside the hole (its own and two decoys). */
+export const FITS_CHOICES = 3;
+
+/**
+ * Level 13: which cell of the picture is the hole, and the two scenes the decoy pieces are cut from (at the hole's own
+ * cell). Every 2 x 2 cell shows the sky or the ground, so a decoy whose sky and ground both look different from the
+ * picture's cannot fit, and the two decoys look different from each other too, so the tray holds three clear choices.
+ */
+export function dealFits(
+  target: SceneDef,
+  cells: number,
+  rng: { int(min: number, max: number): number; pick<T>(items: readonly T[]): T },
+): { hole: number; decoys: [SceneDef, SceneDef] } {
+  const hole = rng.int(0, cells - 1);
+  const pool = SCENES.filter((s) => s.id !== target.id && skyAndGroundDiffer(s, target));
+  const first = rng.pick(pool);
+  const second = rng.pick(pool.filter((s) => s.id !== first.id && skyAndGroundDiffer(s, first)));
+  return { hole, decoys: [first, second] };
+}

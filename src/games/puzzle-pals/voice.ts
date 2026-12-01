@@ -12,6 +12,9 @@ export const VOICE = {
   'puzzle.turnItRound': ['Turn it round!'],
   'puzzle.wrong': ['Hmm, that piece goes somewhere else. Look at its picture!'],
   'puzzle.hint': ['Try the glowing spot!'],
+  // Which piece fits? (level 13). Each names the child with a slot, so device speech says it and no clip has to be rendered.
+  'puzzle.fits': ['One piece is missing, {name}. Which piece fits the hole?'],
+  'puzzle.fitsWrong': ['That piece is from another picture, {name}. Look at the colors next to the hole!'],
   'puzzle.hint.top-left': ['Try the glowing piece in the top left corner!'],
   'puzzle.hint.top-right': ['Try the glowing piece in the top right corner!'],
   'puzzle.hint.bottom-left': ['Try the glowing piece in the bottom left corner!'],

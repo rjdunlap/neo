@@ -389,8 +389,64 @@ export function createSuite({ page, log, ready, scene, tap, screenshot, launch, 
     // Puzzle Pals: exploring off the frame is free; a wrong place is a gentle miss.
     if (!only || only === 'puzzle')
       for (const level of process.env.PUZZLE_LEVELS?.split(',').map(Number) ?? [
-        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12,
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13,
       ]) {
+        if (level === 13) {
+          // Which piece fits?: a finished 2x2 with one hole and three pieces, its own and two decoys from other pictures.
+          // Off the frame is free; a decoy on the hole is a miss; two glow the piece that fits; it finishes the picture.
+          await page.setViewportSize({ width: 390, height: 844 });
+          await launch('puzzle-pals', 13, 'Mia', 'toddler');
+          await page.waitForTimeout(600);
+          await screenshot('puzzle-pals-13-portrait');
+          await page.evaluate(async () => {
+            const g = neo.scene.game;
+            const waiting = g.pieces.filter((p) => !p.placed);
+            const decoys = waiting.filter((p) => p.decoy);
+            const own = waiting.find((p) => !p.decoy);
+            if (g.pieces.length !== 6 || waiting.length !== 3 || decoys.length !== 2 || !own)
+              throw new Error(
+                `Puzzle 13: three filled, three waiting, two decoys (${g.pieces.length}, ${waiting.length})`,
+              );
+            if (decoys.some((d) => d.piece.col !== own.piece.col || d.piece.row !== own.piece.row))
+              throw new Error('Puzzle 13: decoys are cut at the hole');
+            // The hole's middle in screen pixels: the frame is drawn in picture units (600 x 420) and scaled to the view.
+            window.holeAt = () =>
+              g.board.node.toGlobal({
+                x: (600 / g.plan.cols) * (own.piece.col + 0.5),
+                y: (420 / g.plan.rows) * (own.piece.row + 0.5),
+              });
+            await kit.dragTo(decoys[0].node, { x: 20, y: 40 });
+            await kit.sleep(500);
+            if (g.misses !== 0) throw new Error('Puzzle 13: off the frame is free');
+            for (const d of decoys) {
+              await kit.dragTo(d.node, holeAt());
+              await kit.sleep(600);
+              if (d.placed) throw new Error('Puzzle 13: a decoy never goes in');
+            }
+            if (g.misses !== 2 || g.hints !== 1 || g.hinted !== own)
+              throw new Error(`Puzzle 13: two decoys on the hole (${g.misses}, ${g.hints})`);
+          });
+          await screenshot('puzzle-pals-13-hint');
+          await page.evaluate(async () => {
+            const g = neo.scene.game;
+            const own = g.pieces.find((p) => !p.placed && !p.decoy);
+            await kit.dragTo(own.node, holeAt());
+            await kit.sleep(450);
+            if (!own.placed) throw new Error('Puzzle 13: the piece that fits goes in');
+          });
+          await page.waitForTimeout(1500);
+          await finished('puzzle-pals');
+          const r13 = await page.evaluate(() => {
+            const r = kit.store.stats('puzzle-pals').history.at(-1);
+            return [r.misses, r.hints];
+          });
+          assert.deepEqual(r13, [2, 1], 'puzzle 13 score');
+          await page.setViewportSize({ width: 1024, height: 768 });
+          log(
+            'Puzzle Pals 13 (toddler, phone upright): off-frame free, decoys are misses, two glow the piece that fits, sticker passed',
+          );
+          continue;
+        }
         if (level === 11) {
           // Mend the picture: two pieces swapped in a finished 3x3; a swap that does not mend both goes back as a miss,
           // two misses glow the odd pair, tapping the odd pair mends it.

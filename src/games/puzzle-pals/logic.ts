@@ -27,6 +27,11 @@ export interface PuzzlePlan {
    * square-celled crop from the middle, so a quarter turn leaves a piece the same shape.
    */
   crop?: PictureBox;
+  /**
+   * Level 13, Which piece fits?: the picture is finished but for one hole, and three pieces wait: its own and two cut at
+   * the same place from pictures whose sky and ground look different (`dealFits`). No faint picture, which would give it away.
+   */
+  fits?: boolean;
   name: string;
 }
 
@@ -109,6 +114,14 @@ export const PUZZLE_PLANS: PuzzlePlan[] = [
     quarter: true,
     crop: { x: 20, y: 0, w: 560, h: 420 },
     name: 'Quarter turns: twelve square pieces, five of them on their side or upside down, so tap to turn each the right way up',
+  },
+  {
+    cols: 2,
+    rows: 2,
+    ghost: false,
+    preplaced: 0,
+    fits: true,
+    name: 'Which piece fits?: a finished picture with one hole, and three pieces to choose from, one of them its own',
   },
 ];
 
@@ -347,12 +360,13 @@ export function nextToPlace<P extends { placed: boolean }>(pieces: readonly P[])
 
 /**
  * Level 8 is lap's first; 1 and 2 follow. Levels 9 (Turn it round), 10 (Two pictures) and, school only, 11 (Mend the picture) and 12 (Quarter turns) sit at the top of pre-K and
- * school, skipping lap's 8 via `order` so no saved level is renumbered.
+ * school, skipping lap's 8 via `order` so no saved level is renumbered. Level 13 (Which piece fits?) opens toddler and
+ * preschool, below level 1 in the dive's ladder, so it is listed first in their orders.
  */
 export const LEVELS: BandLevels = {
   lap: { min: 1, max: 8, order: [8, 1, 2] },
-  toddler: { min: 2, max: 4 },
-  preschool: { min: 4, max: 6 },
+  toddler: { min: 2, max: 13, order: [13, 2, 3, 4] },
+  preschool: { min: 4, max: 13, order: [13, 4, 5, 6] },
   prek: { min: 5, max: 10, order: [5, 6, 7, 9, 10] },
   school: { min: 6, max: 12, order: [6, 7, 9, 10, 11, 12] },
 };

@@ -9,8 +9,8 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | lap | 8, 1, 2 |
-| toddler | 2–4 |
-| preschool | 4–6 |
+| toddler | 13, 2, 3, 4 |
+| preschool | 13, 4, 5, 6 |
 | pre-K | 5, 6, 7, 9, 10 |
 | school | 6, 7, 9, 10, 11, 12 |
 
@@ -28,16 +28,19 @@
 | 10 | Two pictures, one tray: sort eight pieces onto two faint pictures |
 | 11 | Mend the picture: two pieces have swapped places, so tap one and then the other to swap them back |
 | 12 | Quarter turns: twelve square pieces, five of them on their side or upside down, so tap to turn each the right way up |
+| 13 | Which piece fits?: a finished picture with one hole, and three pieces to choose from, one of them its own |
 
 <!-- end generated -->
 
-**Starts as:** at lap, one big piece beside the frame that a touch anywhere hops into place, then the next piece of a two- or three-strip picture; at toddler, tap or carry a piece to finish a two-piece picture
+**Starts as:** at lap, one big piece beside the frame that a touch anywhere hops into place, then the next piece of a two- or three-strip picture; at toddler and preschool, a finished picture with one hole and three pieces to choose from, then (toddler) tap or carry a piece to finish a two-piece picture
 
-**Grows into:** two pieces with nothing in place, then three to twelve pieces, first over a faint picture, then an empty frame with marked outer edges, a box lid and spoken spatial hints, half-turn upside-down pieces at level 9, quarter-turn pieces on a square-celled crop at level 12 (school); two faint pictures sorted from one mixed tray of eight pieces at level 10; visible landmarks in every piece built ([PR #292](https://github.com/rjdunlap/neo/pull/292))
+**Grows into:** two pieces with nothing in place, then three to twelve pieces, first over a faint picture, then an empty frame with marked outer edges, a box lid and spoken spatial hints, half-turn upside-down pieces at level 9, quarter-turn pieces on a square-celled crop at level 12 (school); two faint pictures sorted from one mixed tray of eight pieces at level 10; which of three pieces fits a picture's one hole at level 13 (toddler and preschool's first); visible landmarks in every piece built ([PR #292](https://github.com/rjdunlap/neo/pull/292))
 
 ## Design notes
 
 **Quarter turns (level 12, built 2026-11-24, [PR #2155](https://github.com/rjdunlap/neo/pull/2155)).** `school` only (`6, 7, 9, 10, 11, 12` via `order`). A 4×3 puzzle of twelve 140-unit square cells cut from the middle 560×420 of the 600×420 picture (`plan.crop`, read through `pictureBox`; the frame, the lid, the pieces and the glow all use it, so the 20 units at each side of the picture are left out), with the box lid and outer rims. Five pieces arrive on their side or upside down (`Turn` is now 0–3 quarter turns clockwise, dealt by `dealTurns(..., quarter)`); a tap turns a piece a quarter turn (`quarterTurn`), free and never a miss, so one to three taps set it right (`tapsToUpright`). Dropping a turned piece in its own place hops it back with the level 9 words, "Turn it round!", and is not a miss; a wrong place is a miss, and two misses glow the piece and its place, the arrow pulsing if it still needs turning. Square cells mean a turned piece takes the same room in the tray (100 units sideways, more upright). When the round ends the live picture shows clipped to the crop. No new voice lines: it reuses `puzzle.turn` and `puzzle.turnItRound`, so no clips are needed. Rule tests: the crop is 140 square cells and keeps a readable, distinct feature in every cell in all twelve scenes over 25 seeds each; four taps restore a piece; the bot's taps equal the shortest way round; layouts at phone and iPad sizes.
+
+**Which piece fits? (level 13, built 2026-12-01, [PR #2612](https://github.com/rjdunlap/neo/pull/2612)).** The first level of `toddler` (`13, 2, 3, 4`) and `preschool` (`13, 4, 5, 6`) via `order`, and an entry level beside 8, so a pre-K or school child carried a pinned 13 lands on their own easiest. A finished 2×2 picture has one hole (`dealFits` picks the cell), and three pieces wait in the tray: its own and two cut at the same cell from other pictures. No faint picture and no lid, which would give it away. A decoy's sky and ground must both *look* different from the picture's and from the other decoy's (`skyAndGroundDiffer`, a colour distance of at least 40): grass and the pale meadow green are only about 9 apart, so a plain `!==` would have let a look-alike in. With today's twelve scenes that leaves the autumn and night pictures as the decoys for most daytime scenes; more variety needs more scenes, not a looser rule. Off the frame is free; a decoy on the hole is a miss with "That piece is from another picture, {name}. Look at the colors next to the hole!", and after two the piece that fits and the hole glow. Both new lines carry the name slot, so they stay on device speech and need no rendered clip. The bot and the how-to finger carry the piece that fits. The same-scene decoy version (the bird, the fence, the hill) stays a pre-K sketch in the [deep dive](../deep-dives/puzzle-pals.md#levels-below-level-1-waiting-on-the-level-order-decisions).
 
 **Mend the picture (level 11, built 2026-11-24, [PR #2153](https://github.com/rjdunlap/neo/pull/2153)).** A finished 3×3 picture sits in the frame with two pieces in each other's places, in `school` only (`6, 7, 9, 10, 11` via `order`). No lid, rims or tray: the pieces themselves are the clue. `dealMend` picks the two from pieces whose visible features differ (`cellFeatures`), so they can be found by looking. She taps one piece (a yellow ring shows it is picked; tapping it again puts it down, free) and then another. `judgeSwap` mends only when the two end up home; any other swap glides across and straight back with a boing, one miss ("Hmm, that piece goes somewhere else…"), and the second miss glows the two odd pieces ("Try the glowing spot!"). Pieces take taps only (`drag.enabled` is off), and a touch area is exactly the piece. `mendLayout` makes the frame as big as the view allows, sideways and upright. When the pair is home the picture comes alive as at every level. `autotouch()` taps the two odd pieces in turn. Not built: spoken words of its own ("Two pieces are mixed up! Tap one, then the other", and miss and hint lines that name the pair); a new line needs a rendered clip, so the round opens silently and the how-to card carries the instruction, and the two existing lines serve the miss and hint.
 

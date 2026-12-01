@@ -31,6 +31,11 @@ export const HOW_TO: GameHowTo = {
       to: 12,
       text: 'Twelve square pieces and the box lid show the picture. Some pieces are on their side or upside down: each tap turns a piece a quarter turn, so up to three taps set it right. Then drag it to where it belongs.',
     },
+    {
+      from: 13,
+      to: 13,
+      text: 'The picture is finished but for one hole, and three pieces wait. Only one is from this picture: drag it into the hole.',
+    },
     { to: 1, text: 'One half is already in place: fit the other half to finish the picture.' },
     { from: 2, to: 4, text: 'A faint picture under the frame shows where each piece goes.' },
     {
@@ -69,6 +74,11 @@ export const HOW_TO: GameHowTo = {
       from: 12,
       to: 12,
       text: 'Turning is free, and dropping a turned piece in its right place hops it back without a miss. After two wrong places, a piece and its place glow (its arrow pulses if it still needs turning), and the pet names where it goes.',
+    },
+    {
+      from: 13,
+      to: 13,
+      text: 'The other two pieces come from pictures with a different sky and ground. One of them on the hole is a miss, and the pet says to look at the colors; after two, the piece that fits and the hole glow.',
     },
   ],
 };
