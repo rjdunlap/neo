@@ -47,6 +47,7 @@ import {
   truthOf,
   type Bin,
   type Guess,
+  jarOnLeftFor,
   type Plan,
   type Request,
   type State,
@@ -54,6 +55,7 @@ import {
   type TableLayout,
   type Tool,
 } from './logic';
+import { SealedJar } from './jar';
 import { WaterStates } from './states';
 
 /** Each level's authored first round leads its first round of a session, and every demonstration. */
@@ -315,7 +317,8 @@ class MeltFreeze implements Game {
         return r.tested ? { tap: { on: this.bins[binFor(r.thing)] } } : tap('snow');
       }
       case 'states':
-        // Level 8 is its own scene (`states.ts`).
+      case 'jar':
+        // Levels 8 and 9 are their own scenes (`states.ts`, `jar.ts`).
         return null;
     }
   }
@@ -1287,5 +1290,11 @@ class MeltFreeze implements Game {
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) =>
-  meltPlan(ctx.level).mode === 'states' ? new WaterStates(ctx) : new MeltFreeze(ctx);
+export const create: GameModule['create'] = (ctx) => {
+  const mode = meltPlan(ctx.level).mode;
+  if (mode === 'states') return new WaterStates(ctx);
+  if (mode !== 'jar') return new MeltFreeze(ctx);
+  const authored = !!ctx.demo || !authoredShown.has(ctx.level);
+  authoredShown.add(ctx.level);
+  return new SealedJar(ctx, jarOnLeftFor(ctx.rng, authored));
+};

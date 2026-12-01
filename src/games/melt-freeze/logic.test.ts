@@ -8,6 +8,16 @@ import { lessonStyle } from '../../app/lesson';
 import { meltFreeze } from './index';
 import {
   ALL_SUBSTANCES,
+  JAR,
+  JAR_ASK,
+  JAR_GUESSES,
+  JAR_LEVEL,
+  jarLayout,
+  jarOnLeftFor,
+  jarReading,
+  JarRound,
+  jarTilt,
+  jarWeight,
   arrivesAs,
   arrivesCooked,
   binFor,
@@ -137,11 +147,12 @@ describe('rounds', () => {
       'predict',
       'sort',
       'states',
+      'jar',
     ]);
     expect(meltPlan(SORT_LEVEL).mode).toBe('sort');
     // Level 8 extends school only, in natural order with no explicit `order`.
     expect(LEVELS.school!.order).toBeUndefined();
-    expect(levelsInOrder(LEVELS.school!)).toEqual([PREDICT_LEVEL, SORT_LEVEL, STATES_LEVEL]);
+    expect(levelsInOrder(LEVELS.school!)).toEqual([PREDICT_LEVEL, SORT_LEVEL, STATES_LEVEL, JAR_LEVEL]);
     expect(meltPlan(STATES_LEVEL).mode).toBe('states');
     for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
       expect(levelsInOrder(LEVELS[band]!)).not.toContain(STATES_LEVEL);
@@ -226,6 +237,7 @@ describe('levels 1–4 keep their five things', () => {
       entryId('melt-freeze', 'goes-back'),
       entryId('melt-freeze', 'cant-go-back'),
       entryId('melt-freeze', 'water-states'),
+      entryId('melt-freeze', 'sealed-jar'),
     ]);
     expect(CHANGERS).toEqual(['ice', 'butter', 'chocolate', 'lolly']);
   });
@@ -816,7 +828,7 @@ describe('level 8, water changes form', () => {
   });
 
   it('is school only, and every earlier level keeps its plan and name', () => {
-    expect(meltFreeze.levels('school')).toEqual({ min: PREDICT_LEVEL, max: STATES_LEVEL });
+    expect(meltFreeze.levels('school')).toEqual({ min: PREDICT_LEVEL, max: JAR_LEVEL });
     expect(meltFreeze.describeLevel(STATES_LEVEL)).toMatch(/^Water changes form/);
     expect(PLANS.slice(0, SORT_LEVEL).map((p) => p.mode)).toEqual([
       'watch',
@@ -829,5 +841,138 @@ describe('level 8, water changes form', () => {
     ]);
     const tool: StatesTool = 'collect';
     expect(STATES_TOOLS).toContain(tool);
+  });
+});
+
+describe('level 9, the sealed jar', () => {
+  const jarLines = () =>
+    (Object.keys(SCRIPT) as (keyof typeof SCRIPT)[]).filter((id) => id.startsWith('meltjar.'));
+
+  it('reads the beam from the two totals alone: ice and water in the shut jar both balance the weight', () => {
+    expect(jarWeight('ice')).toBe(JAR.container + JAR.contents.ice);
+    expect(jarWeight('ice')).toBe(jarWeight('water'));
+    expect(jarWeight('water')).toBe(JAR.reference);
+    expect(jarReading('ice')).toBe('level');
+    expect(jarReading('water')).toBe('level');
+  });
+
+  it('takes any of the three guesses in either orientation, and Before and After stay level whatever she guessed', () => {
+    for (const jarLeft of [true, false])
+      for (const guess of JAR_GUESSES) {
+        const r = new JarRound(jarLeft);
+        expect(r.phase).toBe('guess');
+        expect(r.sun(), 'the sun waits for a guess').toBeNull();
+        // Guesses change freely until the sun is tapped.
+        for (const g of JAR_GUESSES) expect(r.pick(g)).toBe(true);
+        expect(r.pick(guess)).toBe(true);
+        expect(r.phase).toBe('test');
+        expect(r.after).toBeNull();
+        expect(r.done(), 'Done waits for the observation').toBe(false);
+        expect(r.sun()).toBe('level');
+        expect([r.before, r.after]).toEqual(['level', 'level']);
+        expect(r.guess, 'the guess stays visible').toBe(guess);
+        expect(r.surprised).toBe(guess !== 'level');
+        expect(r.pick('level'), 'no new guess after the test').toBe(false);
+        expect(r.guess).toBe(guess);
+        expect([r.misses, r.hints]).toEqual([0, 0]);
+      }
+  });
+
+  it('replays the same observation with the same guess and weight, and finishes once', () => {
+    const r = new JarRound(false);
+    expect(r.replay()).toBe(false);
+    r.pick('down');
+    r.sun();
+    expect(r.replay()).toBe(true);
+    expect(r.replay()).toBe(true);
+    expect([r.phase, r.guess, r.contents, r.after, r.jarLeft]).toEqual([
+      'after',
+      'down',
+      'water',
+      'level',
+      false,
+    ]);
+    expect(r.done()).toBe(true);
+    expect(r.finished).toBe(true);
+    expect(r.done()).toBe(false);
+    expect(r.replay()).toBe(false);
+    r.restart();
+    expect(r.phase, 'a finished round stays finished').toBe('after');
+  });
+
+  it('counts a requested hint once per round, only before the test, and keeps it through Start again', () => {
+    const r = new JarRound();
+    expect(r.hint()).toBe(true);
+    expect(r.hint()).toBe(true);
+    expect(r.hints).toBe(1);
+    r.pick('up');
+    r.restart();
+    expect([r.phase, r.guess, r.contents, r.hints, r.jarLeft]).toEqual(['guess', null, 'ice', 1, true]);
+    expect(r.hint()).toBe(true);
+    expect(r.hints).toBe(1);
+    r.pick('level');
+    r.sun();
+    expect(r.hint(), 'no hint after the result').toBe(false);
+    expect(r.hints).toBe(1);
+  });
+
+  it('puts the jar on the left in the authored round, and mirrors it on some later rounds', () => {
+    expect(jarOnLeftFor(new Rng(1), true)).toBe(true);
+    const sides = new Set(Array.from({ length: 40 }, (_, i) => jarOnLeftFor(new Rng(i + 1), false)));
+    expect(sides).toEqual(new Set([true, false]));
+    // The jar's side going down lowers whichever end the jar is on.
+    expect(jarTilt('down', true)).toBeLessThan(0);
+    expect(jarTilt('down', false)).toBeGreaterThan(0);
+    expect(jarTilt('up', true)).toBe(-jarTilt('down', true));
+    expect(jarTilt('level', false)).toBe(0);
+  });
+
+  it('asks and answers with its own lines, files its journal entry, and never names a way of heating', () => {
+    expect(JAR_ASK).toEqual({ guess: 'meltjar.predict', test: 'meltjar.test' });
+    expect(jarLines().sort()).toEqual([
+      'meltjar.hint',
+      'meltjar.journal',
+      'meltjar.predict',
+      'meltjar.result',
+      'meltjar.test',
+    ]);
+    expect(JOURNAL.find((e) => e.id === entryId('melt-freeze', 'sealed-jar'))?.line).toBe('meltjar.journal');
+    const all = jarLines()
+      .map((id) => SCRIPT[id].join(' ').toLowerCase())
+      .join(' ');
+    for (const word of ['stove', 'oven', 'kettle', 'hot', 'boil', 'microwave', 'temperature', 'degree'])
+      expect(all).not.toMatch(new RegExp(`\\b${word}`));
+    expect(SCRIPT['meltjar.result'].join(' ')).toContain('weighs the same');
+  });
+
+  it('lays out three cards, the sun, Replay and Done at 120 or more, clear of each other, the table and the corners', () => {
+    for (const view of [computeView(1024, 768), computeView(768, 1024), computeView(844, 390)]) {
+      const L = jarLayout(view);
+      const at = `${view.w}x${view.h}`;
+      const before: Box[] = [...L.cards, L.sun];
+      const after: Box[] = [...L.cards, L.replay, L.done];
+      for (const set of [before, after]) {
+        for (const b of set) {
+          expect(Math.min(b.w, b.h), at).toBeGreaterThanOrEqual(120);
+          expect(b.x >= 0 && b.y >= 0 && b.x + b.w <= view.w && b.y + b.h <= view.h, at).toBe(true);
+          for (const o of [L.table, petCorner(view), ...L.readings]) expect(overlaps(b, o), at).toBe(false);
+          expect(overlaps(b, { x: 0, y: 0, w: 120, h: 120 }), at).toBe(false);
+          expect(overlaps(b, { x: view.w - 120, y: 0, w: 120, h: 120 }), at).toBe(false);
+        }
+        for (let i = 0; i < set.length; i++)
+          for (let j = i + 1; j < set.length; j++) expect(overlaps(set[i], set[j]), at).toBe(false);
+      }
+      // The balance's ends stay on the table.
+      expect(L.pivot.x - L.arm - 70, at).toBeGreaterThanOrEqual(L.table.x);
+      expect(L.pivot.x + L.arm + 70, at).toBeLessThanOrEqual(L.table.x + L.table.w);
+    }
+  });
+
+  it('is school only, after level 8, with its own name', () => {
+    expect(JAR_LEVEL).toBe(STATES_LEVEL + 1);
+    expect(meltPlan(JAR_LEVEL).mode).toBe('jar');
+    expect(meltFreeze.describeLevel(JAR_LEVEL)).toMatch(/^The sealed jar/);
+    for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
+      expect(levelsInOrder(LEVELS[band]!)).not.toContain(JAR_LEVEL);
   });
 });
