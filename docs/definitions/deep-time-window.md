@@ -1,6 +1,6 @@
 # Timeline Trail, level 8: The long line (definition)
 
-Defined 2026-11-30 as [deep time D8](../deep-dives/subjects/deep-time.md#build-slices-in-order), the study's *Deep Time Window* row: one source-checked time interval with a visible overview and an explicit scale. It decides ownership: **Timeline Trail owns it as level 8**, not a new registration ([why](#who-owns-it)). It builds on [Timeline Trail](../games/timeline-trail.md) levels 1–7 ([levels 1–4](timeline-trail.md), [levels 5–7](timeline-trail-5-7.md)). Not built.
+Defined 2026-11-30 as [deep time D8](../deep-dives/subjects/deep-time.md#build-slices-in-order), the study's *Deep Time Window* row: one source-checked time interval with a visible overview and an explicit scale. It decides ownership: **Timeline Trail owns it as level 8**, not a new registration ([why](#who-owns-it)). It builds on [Timeline Trail](../games/timeline-trail.md) levels 1–7 ([levels 1–4](timeline-trail.md), [levels 5–7](timeline-trail-5-7.md)). **Built 2026-12-01** ([verification](../verification/2026-12-01-timeline-trail-level-8-the-long-line.md)); the second source for each animal's dates is listed there, and all three ranges were kept.
 
 **ID.** Timeline Trail's levels run 1–7 and no branch adds a level (checked 2026-11-30), so this is level **8**. No saved level or pin moves.
 

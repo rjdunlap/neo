@@ -2,7 +2,7 @@ import type { GameHowTo } from '../types';
 
 /** The grown-ups' how-to card for this game; src/content/howto.ts gathers every card into HOW_TO. */
 export const HOW_TO: GameHowTo = {
-  goal: 'Hang pictures of one place on the clothesline, from long ago to now.',
+  goal: 'Hang pictures on the clothesline in time order, from long ago to now.',
   steps: [
     { from: 1, to: 1, text: 'Tap the picture from long ago, or drag it to the left post.' },
     { from: 2, to: 2, text: 'Drag the loose picture into the gap where it belongs.' },
@@ -23,7 +23,31 @@ export const HOW_TO: GameHowTo = {
       text: 'Some pictures hide what would tell; when two places fit, either is right.',
     },
     { from: 7, to: 7, text: 'Tap the part of the big picture that shows when it is from.' },
+    {
+      from: 8,
+      to: 8,
+      text: 'Drag each dinosaur card to where its dates fall on the long line, by the numbered marks.',
+    },
+    { from: 8, to: 8, text: 'Tap the line for a closer look; tap a chip to guess the question.' },
   ],
-  finish: 'The pictures play like a flipbook and the place grows.',
-  note: 'A picture put in the wrong place slides back with a reason; after two tries on one picture its gap glows, which counts as a hint. Looking and listening are never counted. In the big picture, only something that grows shows when; a thing in every picture, or one that could be built any day, does not. The newest picture is not always the fanciest. The place is made up for the island; no real dates are taught.',
+  finish: [
+    {
+      from: 8,
+      to: 8,
+      text: 'Two ropes measured off the line show Tyrannosaurus lived nearer today than Stegosaurus.',
+    },
+    { from: 1, to: 7, text: 'The pictures play like a flipbook and the place grows.' },
+  ],
+  note: [
+    {
+      from: 8,
+      to: 8,
+      text: 'About 10 and up. Dates from the Natural History Museum. A card off its dates slides back with a reason (a miss); after two its place glows. The guess and the closer look are never counted.',
+    },
+    {
+      from: 1,
+      to: 7,
+      text: 'A picture put in the wrong place slides back with a reason; after two tries on one picture its gap glows, which counts as a hint. Looking and listening are never counted. In the big picture, only something that grows shows when; a thing in every picture, or one that could be built any day, does not. The newest picture is not always the fanciest. The place is made up for the island; no real dates are taught.',
+    },
+  ],
 };
