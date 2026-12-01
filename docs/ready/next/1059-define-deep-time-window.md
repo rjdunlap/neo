@@ -1,0 +1,1 @@
+**Define Deep Time Window** (docs only, [deep time D8](../../deep-dives/subjects/deep-time.md#build-slices-in-order)): one source-checked time interval with a visible overview and an explicit scale. Compare the action with Timeline Trail and decide which game should own it.
