@@ -1,1 +1,0 @@
-**Define Moon Window’s older evidence cases and Observatory Files** (docs only, [space slice 5](../../deep-dives/subjects/space.md#build-slices-in-order)): append Moon Window levels 7–8 for model repair and ambiguity, then test whether one fictional chart-alignment case earns Observatory Files its own game. Enumerate all answers and check placement.

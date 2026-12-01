@@ -1,0 +1,5 @@
+# 2026-11-30 — Define Moon Window 7–8 and Observatory Files (PR #2578)
+
+**Changed:** docs only. New definitions [Moon Window 7–8](../definitions/moon-window-evidence.md) and [Observatory Files' first chart case](../definitions/observatory-files.md) (space slice 5); the astronomy study's eclipse levels renumbered 8–9 to 9–10; the space study, roadmap, recommendations, ideas, docs map and both earlier Moon Window definitions point at them; READY 1029 removed, build lines 1079 and 1089 added.
+**Ran:** a throwaway Python enumeration (not committed) of every accepted Moon Window 7 arrangement (8 and 4 for the authored boards), every Moon Window 8 case (10 eligible, each two places then one), and the Observatory Files visibility over 8 dial settings × 2 viewpoints with both cases' survivors; `node scripts/check-links.mjs`; `git diff --check`.
+**Not run:** no code changed, so no typecheck, unit tests, build or browser suite. No astronomy reviewer read the definitions; the chart's turning direction is left to the build's source check.

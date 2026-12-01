@@ -101,7 +101,7 @@ Device and person checks stay open: whether a toddler presses Later again on her
 
 ## What comes next
 
-**Levels 5–6** (the study's levels 4–5, defined 2026-11-29 in the [Linked views packet](moon-window-linked-views.md); build next): *Our record* (rebuild a missing card in a shown strip) and *Make this view* (move the Moon among three orbit stops with the Sun fixed), after the astronomy educator reads the phase projection, the fixed model-up convention and the unseen new Moon (study decision 2). **Levels 6–7** and **Observatory Files** follow (slice 5); **Moon Window 8–9** (eclipses) wait on 1–7 (astronomy study). A school window opens with level 4.
+**Levels 5–6** (the study's levels 4–5, defined 2026-11-29 in the [Linked views packet](moon-window-linked-views.md); build next): *Our record* (rebuild a missing card in a shown strip) and *Make this view* (move the Moon among three orbit stops with the Sun fixed), after the astronomy educator reads the phase projection, the fixed model-up convention and the unseen new Moon (study decision 2). The study's **levels 6–7** became game levels 7–8, defined 2026-11-30 in [Notes and the model](moon-window-evidence.md), with [Observatory Files](observatory-files.md) (slice 5); **Moon Window 9–10** (eclipses) follow (astronomy study). A school window opens with level 4.
 
 ## Open decisions
 
