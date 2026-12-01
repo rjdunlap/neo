@@ -1,0 +1,5 @@
+# 2026-11-30 — Next ten numbers past 999 (PR #2572)
+
+**Changed:** `scripts/ready.mjs` accepts line files numbered past 999 (`1009-…`), lists them by number rather than by filename, and `add` keeps counting in steps of 10 instead of refusing after `999-…`; `--before=` takes any number. No existing file is renamed, so the open PRs that edit or remove `930-…`, `975-…` and `999-…` keep merging cleanly. READY.md's Next ten paragraph says the order is the number, read with `node scripts/ready.mjs`, since `ls` lists `1009-…` above `900-…`. The closeout refill wrote `1009-refill-queued-from-the-dives-slice-lists.md` through the new path, and `node scripts/ready.mjs` lists it last.
+**Ran:** `npx vitest run scripts/ready.test.mjs` (5 passed, including a temporary folder holding `010`, `900`, `999` and `1009` files), `npm run typecheck`, Prettier and ESLint on the changed files, `node scripts/check-links.mjs`, `git diff --check`.
+**Not run:** the full unit suite and build (left to PR CI; no game, shell or engine code changed); no browser suites (nothing rendered changed).
