@@ -8,6 +8,9 @@ import {
   type Bin,
   type Box,
   type Guess,
+  type JarContents,
+  type JarGuess,
+  jarTilt,
   type SortDiscovery,
   type StatesPicture,
   type Substance,
@@ -326,8 +329,17 @@ export function iconArt(seed = 1): Container {
  * The journal card: the thing hard beside its puddle, the stone and spoon side by side for the ones that stay, a puddle
  * and its hard block under the round arrow for goes back, toast and a popped kernel for can't go back.
  */
-export function meltJournalPicture(key: Substance | 'stays' | SortDiscovery | 'water-states'): Container {
+export function meltJournalPicture(
+  key: Substance | 'stays' | SortDiscovery | 'water-states' | 'sealed-jar',
+): Container {
   const c = new Container();
+  if (key === 'sealed-jar') {
+    const pic = jarReadingArt('level', true, 'water');
+    pic.scale.set(1.3);
+    pic.y = -10;
+    c.addChild(pic);
+    return c;
+  }
   if (key === 'water-states') {
     const cloud = cloudArt(0.7);
     cloud.position.set(-40, -30);
@@ -497,5 +509,82 @@ export function statesPictureArt(p: StatesPicture): Container {
     cube.y = 34;
     c.addChild(cube);
   }
+  return c;
+}
+
+// Level 9: the sealed jar ------------------------------------------------------------------------
+
+/** The jar's glass, contents and shut lid, about 110 units wide and 150 tall, standing on (0, 0). */
+export function jarGlassArt(): Graphics {
+  const glass = swatch.blue;
+  return new Graphics()
+    .roundRect(-50, -128, 100, 128, 20)
+    .fill({ color: glass.light, alpha: 0.35 })
+    .stroke({ width: 5, color: glass.line })
+    .roundRect(-34, -112, 10, 70, 5)
+    .fill({ color: 0xffffff, alpha: 0.55 });
+}
+
+/** The jar's lid, shut: a screw cap over the rim, drawn over the glass. */
+export function jarLidArt(): Graphics {
+  return new Graphics()
+    .roundRect(-58, -150, 116, 28, 10)
+    .fill(swatch.red.fill)
+    .stroke({ width: 5, color: swatch.red.line })
+    .moveTo(-40, -136)
+    .lineTo(40, -136)
+    .stroke({ width: 3, color: swatch.red.line, alpha: 0.6 });
+}
+
+/** The fixed reference weight, about 100 wide and 90 tall, standing on (0, 0): a plain block with a knob, no number. */
+export function weightArt(): Graphics {
+  const c = swatch.purple;
+  return new Graphics()
+    .circle(0, -92, 14)
+    .fill(c.fill)
+    .stroke({ width: 5, color: c.line })
+    .poly([-50, 0, 50, 0, 38, -80, -38, -80])
+    .fill(c.fill)
+    .stroke({ width: 5, color: c.line, join: 'round' })
+    .roundRect(-26, -62, 10, 44, 5)
+    .fill({ color: c.light, alpha: 0.7 });
+}
+
+/** A small whole jar with its contents: ice as a cube, water as a puddle on its floor. */
+export function jarArt(contents: JarContents): Container {
+  const c = new Container();
+  const inside = contents === 'ice' ? solidArt('ice', 70) : puddleArt('ice', 80);
+  inside.y = contents === 'ice' ? -10 : -16;
+  c.addChild(jarGlassArt(), inside, jarLidArt());
+  return c;
+}
+
+/**
+ * A little balance, about 140 wide: the jar on one end, the weight on the other, the beam tipped as `reading` says for
+ * the jar's side. A guess card's picture, and the Before and After readings.
+ */
+export function jarReadingArt(reading: JarGuess, jarLeft: boolean, contents: JarContents = 'ice'): Container {
+  const c = new Container();
+  const stand = new Graphics()
+    .poly([0, 10, -18, 52, 18, 52])
+    .fill(wood.fill)
+    .stroke({ width: 4, color: wood.line, join: 'round' });
+  const beam = new Container();
+  beam.y = 10;
+  beam.rotation = jarTilt(reading, jarLeft, 0.36);
+  beam.addChild(
+    new Graphics().roundRect(-62, -5, 124, 10, 5).fill(wood.fill).stroke({ width: 3, color: wood.line }),
+  );
+  const jar = jarArt(contents);
+  jar.scale.set(0.32);
+  const weight = weightArt();
+  weight.scale.set(0.36);
+  jar.position.set(jarLeft ? -46 : 46, -4);
+  weight.position.set(jarLeft ? 46 : -46, -4);
+  // Each end's load stays upright as the beam tips.
+  jar.rotation = weight.rotation = -beam.rotation;
+  beam.addChild(jar, weight);
+  c.addChild(stand, beam);
+  c.y = -14;
   return c;
 }

@@ -48,7 +48,7 @@ import {
   lessonRounds,
   MYSTERY_LESSON_LEVEL,
 } from './logic';
-import { line } from './common';
+import { drawPlank, line } from './common';
 
 /** How far a tray stands above the plank. (The arm and the tray's width come from `seesawGeo`.) */
 const POST = 64;
@@ -79,18 +79,6 @@ interface Item {
 
 /** A touch that ends this close to where it began is a tap, not a drag. */
 const TAP_REACH = 60;
-
-/** The plank, its stand, and a tray at each end that stays level as the plank tips. */
-function drawPlank(g: Graphics, arm: number) {
-  g.roundRect(-arm - 44, -15, 2 * arm + 88, 30, 15)
-    .fill(wood.fill)
-    .stroke(line(wood.line));
-  for (let x = -arm + 40; x < arm - 20; x += 80)
-    g.moveTo(x, -6)
-      .lineTo(x + 24, -6)
-      .stroke(line(wood.light, 4));
-  return g;
-}
 
 function drawTray(g: Graphics, color: ColorName, trayW: number) {
   const sw = swatch[color];

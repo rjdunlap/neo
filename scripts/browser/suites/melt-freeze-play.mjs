@@ -213,6 +213,100 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     };
     if (process.env.MELT_STATES === '1') return statesPlay();
 
+    // Level 9, the sealed jar, on a phone: the sun waits for a guess, a guess changes freely, Show a hint counts once,
+    // a surprising guess melts to the same level reading, a turn redraws the result, Replay changes nothing, Done files it.
+    const jarPlay = async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('melt-freeze', 9);
+      await settle();
+      const at = () =>
+        page.evaluate(() => {
+          const g = neo.scene.game;
+          const r = g.round;
+          return {
+            phase: r.phase,
+            guess: r.guess,
+            contents: r.contents,
+            after: r.after,
+            jarLeft: r.jarLeft,
+            sun: g.sunButton.visible,
+            done: g.doneButton.visible,
+            afterShown: g.readings[1].children.at(-1).children[0].visible,
+          };
+        });
+      const tap = async (which) => {
+        await page.evaluate(
+          (which) =>
+            kit.tapOn(
+              which.startsWith('card:') ? neo.scene.game.cards[which.slice(5)] : neo.scene.game[which],
+            ),
+          which,
+        );
+        await settle();
+      };
+      const asked = () => page.evaluate(() => neo.scene.instruction?.id);
+      assert.deepEqual(await at(), {
+        phase: 'guess',
+        guess: null,
+        contents: 'ice',
+        after: null,
+        jarLeft: true,
+        sun: true,
+        done: false,
+        afterShown: false,
+      });
+      assert.equal(await asked(), 'meltjar.predict');
+      await tap('sunButton');
+      assert.equal((await at()).phase, 'guess', 'the sun waits for a guess');
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await page.evaluate(() => neo.scene.game.askForHint());
+      assert.deepEqual(await tally(), [0, 1], 'Show a hint counts once');
+      await tap('card:up');
+      assert.equal(await asked(), 'meltjar.test');
+      await tap('card:down');
+      assert.equal((await at()).guess, 'down', 'a guess changes freely before the test');
+      await tap('sunButton');
+      assert.deepEqual(await at(), {
+        phase: 'after',
+        guess: 'down',
+        contents: 'water',
+        after: 'level',
+        jarLeft: true,
+        sun: false,
+        done: true,
+        afterShown: true,
+      });
+      assert.equal(await asked(), 'meltjar.result');
+      await screenshot('melt-freeze-9-phone');
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.waitForTimeout(600);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(600);
+      assert.deepEqual((await at()).after, 'level', 'a turn redraws the same result');
+      await tap('replayButton');
+      assert.deepEqual(await at(), {
+        phase: 'after',
+        guess: 'down',
+        contents: 'water',
+        after: 'level',
+        jarLeft: true,
+        sun: false,
+        done: true,
+        afterShown: true,
+      });
+      assert.deepEqual(await tally(), [0, 1], 'Replay counts nothing');
+      await tap('doneButton');
+      await finished('melt-freeze');
+      assert.deepEqual(await score(), [0, 1]);
+      const found = await page.evaluate(() => kit.store.data.journal.found);
+      assert.ok(found.includes('melt-freeze:sealed-jar'), 'the sealed jar joins the journal');
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Melt and Freeze 9: the sun waits for a guess, guesses change freely, a hint counts once, a surprising guess sees the same level reading, a turn and Replay change nothing, Done finishes with no misses and files the journal entry',
+      );
+    };
+    if (process.env.MELT_JAR === '1') return jarPlay();
+
     // Level 5: the lap opening, with real canvas touches on the background and the ice.
     await page.setViewportSize({ width: 390, height: 844 });
     await launch('melt-freeze', 5);

@@ -19,6 +19,7 @@ export const HOW_TO: GameHowTo = {
       text: 'Tap the snowflake to test the changed thing, then tap where it belongs: goes back, or can’t go back.',
     },
     { from: 8, to: 8, text: 'Warm the puddle, cool the vapor, collect the drops, then freeze.' },
+    { from: 9, to: 9, text: 'Pick a guess and tap the sun to see where the beam ends up.' },
   ],
   finish: [
     { to: 2, text: 'She has seen the thing melt and go hard again.' },
@@ -28,6 +29,7 @@ export const HOW_TO: GameHowTo = {
     { from: 6, to: 6, text: 'Four things guessed and tested.' },
     { from: 7, to: 7, text: 'Four things filed.' },
     { from: 8, to: 8, text: 'The cloud, the puddle and the ice are all filled in.' },
+    { from: 9, to: 9, text: 'The ice has melted in the shut jar and she taps Done.' },
   ],
   note: [
     { to: 2, text: 'Nothing here counts as a mistake.' },
@@ -52,6 +54,11 @@ export const HOW_TO: GameHowTo = {
       from: 8,
       to: 8,
       text: 'A step out of order shows what it would do, then goes back. After two at one step, the right tool glows. Ask her which picture came first.',
+    },
+    {
+      from: 9,
+      to: 9,
+      text: 'A guess is never a mistake; a surprise is the point. Ask her what changed inside the jar, and what stayed the same.',
     },
   ],
 };
