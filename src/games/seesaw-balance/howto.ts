@@ -5,6 +5,13 @@ export const HOW_TO: GameHowTo = {
   goal: 'Make the seesaw go up, balance, or show which friend is heavier or lighter.',
   steps: [
     {
+      from: 18,
+      to: 18,
+      text: 'Drag blocks to the other tray until the shut jar of ice balances, then tap its weight.',
+    },
+    { from: 18, to: 18, text: 'Tap any guess for its weight after melting, then tap the sun.' },
+    { from: 18, to: 18, text: "Tap the jar's weight now." },
+    {
       from: 17,
       to: 17,
       text: 'The prop holds both trays flat. Add the tagged weights and tap a tray to predict it goes down, or the equal sign in the middle for a balance. Watch the release and listen to the sums, then tap the green Continue arrow.',
@@ -69,6 +76,11 @@ export const HOW_TO: GameHowTo = {
   ],
   finish: [
     {
+      from: 18,
+      to: 18,
+      text: 'Three jars finish the round, including with help. Guesses are never wrong.',
+    },
+    {
       from: 17,
       to: 17,
       text: 'Three predictions and Continue taps finish. Predictions are unscored, including when the seesaw shows something different.',
@@ -88,6 +100,11 @@ export const HOW_TO: GameHowTo = {
     },
   ],
   note: [
+    {
+      from: 18,
+      to: 18,
+      text: 'The blocks stay on the tray through the melt; ask her what was in the jar before and after.',
+    },
     {
       to: 16,
       text: 'Tipping is how the seesaw explains weight; trying things is the game. A heavier side going down and equal sides lying flat are added to her discovery journal after she sees them.',

@@ -1,5 +1,6 @@
 import { Circle, Container, Graphics, Rectangle } from 'pixi.js';
 import { Critter, CRITTERS } from '../../art/critter';
+import { jarGlassArt, jarIceArt, jarLidArt, sunArt } from '../../art/jar';
 import { ink, RAINBOW, swatch, wood, type ColorName } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { lessonStyle } from '../../app/lesson';
@@ -47,6 +48,12 @@ import {
   LESSON_LEVELS,
   lessonRounds,
   MYSTERY_LESSON_LEVEL,
+  guessChoices,
+  JAR_SCALE,
+  measures,
+  SUN_R,
+  sunSpot,
+  WeighIt,
 } from './logic';
 import { drawPlank, line } from './common';
 
@@ -64,6 +71,8 @@ interface Item {
   critter?: Critter;
   /** The mystery box's label, which shows its weight at the end. */
   sign?: ReturnType<typeof label>;
+  /** Level 18: the jar's insides, swapped for water by the melt. */
+  ice?: Container;
   drag?: DragHandle;
   fixed: boolean;
   side: Side | null;
@@ -93,9 +102,27 @@ function drawTray(g: Graphics, color: ColorName, trayW: number) {
 function thingNode(
   thing: Thing,
   index: number,
-): { node: Container; width: number; height: number; critter?: Critter; sign?: ReturnType<typeof label> } {
+): {
+  node: Container;
+  width: number;
+  height: number;
+  critter?: Critter;
+  sign?: ReturnType<typeof label>;
+  ice?: Container;
+} {
   const node = new Container();
   switch (thing.kind) {
+    case 'jar': {
+      // Level 18: the shut jar, its ice cubes between the glass and the lid.
+      const jar = new Container();
+      const ice = new Container();
+      ice.addChild(jarIceArt(thing.cubes ?? 1, false));
+      jar.addChild(jarGlassArt(), ice, jarLidArt());
+      jar.scale.set(JAR_SCALE);
+      node.addChild(jar);
+      node.hitArea = new Rectangle(-60, -135, 120, 145);
+      return { node, width: 100, height: 150 * JAR_SCALE, ice };
+    }
     case 'friend': {
       const s = friendScale(thing.weight);
       const critter = new Critter(CRITTERS[thing.face ?? FRIEND_FOR[thing.weight as FriendWeight]]);
@@ -319,6 +346,14 @@ class SeesawBalance implements Game {
   /** Presents already compared on a tray during the how-to demonstration. */
   private readonly demoTested = new Set<Item>();
 
+  /** Level 18's record of this round's steps, guess and counted help; null at the other levels. */
+  jar: WeighIt | null = null;
+  /** Level 18: the sun that melts the jar's ice, shown once a guess is chosen. */
+  readonly sun = new Container();
+  /** Level 18 only (pause sheet): Show a hint follows the step. */
+  hintLabel?: string;
+  askForHint?: () => void;
+
   released = false;
   readonly predictionTargets = { left: new Container(), level: new Container(), right: new Container() };
   readonly continueButton = new RoundButton(
@@ -422,6 +457,16 @@ class SeesawBalance implements Game {
     }
     this.guessSign.eventMode = 'none';
     this.glow.eventMode = 'none';
+    const sun = sunArt();
+    sun.scale.set(1.15);
+    this.sun.addChild(sun);
+    this.sun.hitArea = new Circle(0, 0, SUN_R);
+    this.sun.visible = false;
+    onTap(this.sun, () => void this.meltJar(), { cooldown: 400 });
+    if (this.plan.mode === 'jar') {
+      this.hintLabel = 'Show a hint';
+      this.askForHint = () => void this.jarHint();
+    }
     for (const side of ['left', 'right'] as Side[]) {
       const target = this.bounceTargets[side];
       target.visible = this.plan.mode === 'bounce';
@@ -440,6 +485,7 @@ class SeesawBalance implements Game {
       this.bounceTargets.left,
       this.bounceTargets.right,
       this.guessSign,
+      this.sun,
       this.prop,
       ...Object.values(this.predictionTargets),
       this.continueButton,
@@ -630,6 +676,13 @@ class SeesawBalance implements Game {
         target.position.set(top.x, top.y + 70);
         target.visible = !this.released && !this.finished;
       }
+    if (this.sun.visible && this.round) {
+      const at = sunSpot(this.view, this.round.fixedSide);
+      this.sun.position.set(at.x, at.y);
+    }
+    const reading = this.jar?.step === 'before' || this.jar?.step === 'after';
+    if (this.jar && reading)
+      for (const pad of this.pads) pad.glowing = this.jar.helping && pad.value === this.round.answer;
     if (this.lesson.wait && (this.lesson.idle += dt) >= LESSON_NUDGE) {
       this.lesson.idle = 0;
       this.hintItem = this.items.find((i) => !i.fixed && !i.side) ?? null;
@@ -663,8 +716,9 @@ class SeesawBalance implements Game {
     const move =
       this.plan.mode === 'sort'
         ? sortTouch(demoItems, this.readings)
-        : seesawTouch(this.plan, this.round, demoItems, this.pads.length > 0);
+        : seesawTouch(this.plan, this.round, demoItems, this.pads.length > 0, this.jar ?? undefined);
     if (!move) return null;
+    if (move.kind === 'sun') return this.sun.visible ? { tap: { on: this.sun } } : null;
     if (move.kind === 'predict') return { tap: { on: this.predictionTargets[move.side] } };
     if (move.kind === 'tray')
       // Just above the plank, where it has always tapped: the halves now reach the top, under the shell's banner.
@@ -703,10 +757,15 @@ class SeesawBalance implements Game {
         hint.height + 40,
         24,
       ).fill({ color: 0xfff3a0, alpha: a });
-    if (this.finished || this.wrongs < 2) return;
+    if (this.finished || !(this.jar ? this.jar.helping : this.wrongs >= 2)) return;
     const mode = this.plan.mode;
     const ring = (x: number, y: number, w: number, h: number) =>
       g.roundRect(x - w / 2, y - h, w, h, 24).fill({ color: 0xfff3a0, alpha: a });
+    if (this.jar && this.jar.step !== 'measure') {
+      if (this.jar.step === 'guess' && this.jar.guess !== undefined && this.sun.visible)
+        g.circle(this.sun.x, this.sun.y, SUN_R + 8).fill({ color: 0xfff3a0, alpha: a });
+      return;
+    }
     if (mode === 'up' || mode === 'heavy') {
       const top = this.trayTop(other(this.round.fixedSide));
       ring(top.x, top.y + 24, this.geo.trayW + 30, 50);
@@ -728,13 +787,7 @@ class SeesawBalance implements Game {
       const heaviest = this.items.find((i) => i.thing.weight === this.round.answer && !i.inWagon);
       if (heaviest) ring(heaviest.node.x, heaviest.node.y + 10, 130, 120);
     }
-    if (
-      mode === 'level' ||
-      mode === 'mystery' ||
-      mode === 'parts' ||
-      mode === 'guess' ||
-      mode === 'difference'
-    ) {
+    if (measures(mode)) {
       // Glow what to take off: the things beyond a level seesaw.
       const over = this.excess();
       for (const item of over) ring(item.node.x, item.node.y + 8, item.width + 16, item.height + 20);
@@ -786,6 +839,8 @@ class SeesawBalance implements Game {
     this.demoTested.clear();
     this.readings.length = 0;
     this.guessSign.text = '';
+    this.sun.visible = false;
+    this.jar = null;
     this.released = false;
     if (this.plan.mode === 'predict') this.angle = this.spin = 0;
     this.prop.visible = this.plan.mode === 'predict';
@@ -809,7 +864,10 @@ class SeesawBalance implements Game {
     else if (mode === 'up') await this.instructLine('seesaw.up', { animal });
     else if (mode === 'heavy') await this.instructLine('seesaw.heavy', { animal });
     else if (mode === 'level') await this.instructLine('seesaw.level');
-    else if (mode === 'guess') {
+    else if (mode === 'jar') {
+      this.jar = new WeighIt(r.answer);
+      await this.instructLine('weighit.measure');
+    } else if (mode === 'guess') {
       await this.instructLine('seesaw.guess');
       this.showPads();
       return;
@@ -1026,14 +1084,7 @@ class SeesawBalance implements Game {
       return true;
     }
     // Blocks and weights go opposite what is already there; a friend on the rider's own side is a mistake.
-    if (
-      (mode === 'level' ||
-        mode === 'parts' ||
-        mode === 'mystery' ||
-        mode === 'guess' ||
-        mode === 'difference') &&
-      side === this.round.fixedSide
-    ) {
+    if (measures(mode) && side === this.round.fixedSide) {
       void this.ctx.say(mode === 'difference' ? 'seesaw.already-down' : 'seesaw.this-side');
       if (item.side) this.takeOff(item);
       return false;
@@ -1079,6 +1130,14 @@ class SeesawBalance implements Game {
   }
 
   private miss() {
+    if (this.jar) {
+      const scored = this.jar.miss();
+      this.misses += scored.miss;
+      this.hints += scored.hint;
+      this.wrongs = this.jar.wrongs;
+      sfx.boing();
+      return;
+    }
     this.misses++;
     this.wrongs++;
     if (this.wrongs === 2) this.hints++;
@@ -1135,14 +1194,7 @@ class SeesawBalance implements Game {
     if (this.busy || this.finished) return;
     const mode = this.plan.mode;
     if (mode === 'same' || mode === 'share' || mode === 'pair') return this.checkSame();
-    if (
-      mode !== 'level' &&
-      mode !== 'parts' &&
-      mode !== 'mystery' &&
-      mode !== 'guess' &&
-      mode !== 'difference'
-    )
-      return;
+    if (!measures(mode)) return;
     const side = other(this.round.fixedSide);
     const added = total(this.items.filter((i) => i.side === side).map((i) => i.thing));
     if (weigh(total(this.round.fixed), added) === 'level') await this.balanced();
@@ -1254,14 +1306,19 @@ class SeesawBalance implements Game {
       this.plan.mode !== 'share' &&
       this.plan.mode !== 'pair' &&
       this.plan.mode !== 'guess' &&
-      this.plan.mode !== 'difference'
+      this.plan.mode !== 'difference' &&
+      this.plan.mode !== 'jar'
     ) {
       await this.ctx.say('seesaw.balanced');
       return this.won();
     }
     // How heavy is the box? The blocks tell us.
     this.hintItem = null;
-    if (this.plan.mode === 'guess') await this.instructLine('seesaw.pumpkin-answer');
+    if (this.jar) {
+      this.jar.level();
+      this.wrongs = 0;
+      await this.instructLine('weighit.before');
+    } else if (this.plan.mode === 'guess') await this.instructLine('seesaw.pumpkin-answer');
     else if (this.plan.mode === 'difference') await this.instructLine('seesaw.difference-answer');
     else if (this.plan.mode === 'same') await this.instructLine('seesaw.alone');
     else if (this.plan.mode === 'pair') await this.instructLine('seesaw.round-alone');
@@ -1274,8 +1331,8 @@ class SeesawBalance implements Game {
   }
 
   /** The three number pads; the things on the trays stay put and the spares on the grass fade away. */
-  private showPads() {
-    this.pads = numberChoices(this.ctx.rng, this.round.answer).map((n) => {
+  private showPads(values = numberChoices(this.ctx.rng, this.round.answer)) {
+    this.pads = values.map((n) => {
       const pad = this.ctx.track(new Pad(n));
       onTap(pad, () => void this.answer(pad), { cooldown: 400 });
       pad.scale.set(0);
@@ -1324,6 +1381,7 @@ class SeesawBalance implements Game {
   }
 
   private async answer(pad: Pad) {
+    if (this.jar) return this.jarAnswer(pad);
     if (this.busy || this.finished || !this.pads.length) return;
     this.busy = true;
     if (this.plan.mode === 'guess' && this.round.prediction === undefined) {
@@ -1379,17 +1437,129 @@ class SeesawBalance implements Game {
       n: total(this.round.fixed),
       each: this.round.answer,
     });
+    await this.countBlocks(twins ? this.round.answer : 0);
+    if ((this.plan.mode !== 'guess' && this.plan.mode !== 'difference') || this.wrongs >= 2)
+      this.pads.find((p) => p.value === this.round.answer)!.glowing = true;
+    this.busy = false;
+  }
+
+  /** The blocks on the tray bounce one at a time as the pet counts them (in groups of `each`, when set). */
+  private async countBlocks(each = 0) {
     const blocks = this.items.filter((i) => i.side && i.thing.kind === 'block');
     for (let k = 0; k < blocks.length; k++) {
       void this.ctx.tw
         .to(blocks[k].node.scale, { x: 1.2, y: 1.2 }, { duration: 0.15 })
         .then(() => this.ctx.tw.to(blocks[k].node.scale, { x: 1, y: 1 }, { duration: 0.15 }));
       sfx.bell(5 + k, 0.2);
-      await this.ctx.say('count', { n: twins ? (k % this.round.answer) + 1 : k + 1 });
+      await this.ctx.say('count', { n: each ? (k % each) + 1 : k + 1 });
     }
-    if ((this.plan.mode !== 'guess' && this.plan.mode !== 'difference') || this.wrongs >= 2)
-      this.pads.find((p) => p.value === this.round.answer)!.glowing = true;
-    this.busy = false;
+  }
+
+  // ----- level 18, Weigh It (docs/definitions/seesaw-weigh-it.md) -----
+
+  /** The jar's readings so far, on the sign: Before, her Guess, After. */
+  private jarSign() {
+    const jar = this.jar!;
+    const n = this.round.answer;
+    const parts = [`Before: ${n}`];
+    if (jar.guess !== undefined && jar.step !== 'guess') parts.push(`Guess: ${jar.guess}`);
+    if (jar.step === 'done') parts.push(`After: ${n}`);
+    this.guessSign.text = parts.join('    ');
+  }
+
+  /** Before and After are read from the blocks; at the guess step every pad is a free choice, changeable until the sun. */
+  private async jarAnswer(pad: Pad) {
+    const jar = this.jar!;
+    if (this.finished || !this.pads.length) return;
+    if (jar.step === 'guess') {
+      const first = jar.guess === undefined;
+      jar.pad(pad.value);
+      sfx.tick();
+      for (const p of this.pads) p.scale.set(p === pad ? 1.18 : 1);
+      const echo = this.ctx.say('weighit.guessed', { guess: pad.value });
+      if (!first) return;
+      await echo;
+      if (this.jar !== jar || jar.step !== 'guess') return;
+      this.sun.visible = true;
+      this.sun.scale.set(0);
+      void this.ctx.tw.to(this.sun.scale, { x: 1, y: 1 }, { duration: 0.3, ease: ease.outBack });
+      void this.instructLine('weighit.test');
+      return;
+    }
+    if (this.busy) return;
+    this.busy = true;
+    const before = jar.step === 'before';
+    const { result, scored } = jar.pad(pad.value);
+    this.misses += scored.miss;
+    this.hints += scored.hint;
+    this.wrongs = jar.wrongs;
+    if (result === 'wrong') {
+      sfx.boing();
+      await this.ctx.say(before ? 'weighit.count' : 'weighit.still');
+      await this.countBlocks();
+      this.busy = false;
+      return;
+    }
+    if (result !== 'right') {
+      this.busy = false;
+      return;
+    }
+    pad.glowing = true;
+    sfx.bell(8, 0.3);
+    this.jarSign();
+    if (before) {
+      await this.ctx.tw.wait(0.5);
+      this.clearPads();
+      await this.instructLine('weighit.predict');
+      this.showPads(guessChoices(this.round.answer));
+      return;
+    }
+    const n = this.round.answer;
+    await this.ctx.say('weighit.same', { n });
+    await this.ctx.say(jar.guess === n ? 'weighit.guess-right' : 'weighit.guess-other', {
+      guess: jar.guess ?? n,
+      n,
+    });
+    return this.won();
+  }
+
+  /** The sun melts the ice over about a second and a half: the lid stays shut, and the beam and blocks do not move. */
+  private async meltJar() {
+    const jar = this.jar;
+    if (!jar || this.busy || this.finished || !this.sun.visible || !jar.melt()) return;
+    this.busy = true;
+    sfx.sparkle();
+    this.clearPads();
+    this.jarSign();
+    const item = this.items.find((i) => i.thing.kind === 'jar');
+    if (item?.ice) {
+      const water = jarIceArt(item.thing.cubes ?? 1, true);
+      water.alpha = 0;
+      item.ice.addChild(water);
+      const solid = item.ice.children[0];
+      void this.ctx.tw.to(solid, { alpha: 0 }, { duration: 1.5 });
+      await this.ctx.tw.to(water, { alpha: 1 }, { duration: 1.5 });
+    }
+    void this.ctx.tw
+      .to(this.sun.scale, { x: 0, y: 0 }, { duration: 0.25 })
+      .then(() => (this.sun.visible = false));
+    await this.ctx.say('weighit.melted');
+    jar.melted();
+    this.wrongs = 0;
+    await this.instructLine('weighit.after');
+    this.showPads();
+  }
+
+  /** The pause sheet's Show a hint at level 18, following the step; counted once per step. */
+  private async jarHint() {
+    const jar = this.jar;
+    if (!jar || this.finished || this.lesson.on) return;
+    const scored = jar.askHint();
+    this.hints += scored.hint;
+    if (jar.step === 'measure') await this.ctx.say('weighit.measure');
+    else if (jar.step === 'before') await this.ctx.say('weighit.count');
+    else if (jar.step === 'after') await this.ctx.say('weighit.still');
+    else if (jar.step === 'guess') await this.ctx.say('weighit.hint-guess');
   }
 
   // ----- the pet's lesson (docs/definitions/pet-lessons.md) -----
