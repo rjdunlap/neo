@@ -63,6 +63,7 @@ import {
 } from './logic';
 import { fitPose, fitProp } from './props';
 import { friend } from './common';
+import { DinoParade } from './dinos';
 import {
   askedCue,
   bodyOf,
@@ -1472,4 +1473,5 @@ class SizeParade implements Game {
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => new SizeParade(ctx);
+export const create: GameModule['create'] = (ctx) =>
+  sizePlan(ctx.level).mode === 'dino' ? new DinoParade(ctx) : new SizeParade(ctx);

@@ -90,4 +90,18 @@ export const VOICE = {
   'sizelesson.whyLeft': [
     'That one is bigger than a friend still waiting. Take the littlest one left each time.',
   ],
+  // Level 18 *Nose to tail*: an unrendered prefix (device speech until a Better voice item renders them).
+  'sizedino.instruct': ['Line them up, shortest first. Roll each nose to the post.'],
+  'sizedino.instructLong': ['Now longest first. Nose to the post.'],
+  'sizedino.wrongShort': ['Nose to the post: the {dino} is longer than one still waiting.'],
+  'sizedino.wrongLong': ['Nose to the post: the {dino} is shorter than one still waiting.'],
+  'sizedino.laneFirst': ['This lane first! Roll a dinosaur to the glowing lane.'],
+  'sizedino.hint': ['Look at the glowing dinosaur!'],
+  'sizedino.next': ['Which one comes next? Nose to the post.'],
+  'sizedino.line': ['Every nose on the post, and the tails show the order!'],
+  'sizedino.birds': ['Birds are dinosaurs too, the ones living today.'],
+  'sizedino.name.pachycephalosaurus': ['Pachycephalosaurus!'],
+  'sizedino.name.stegosaurus': ['Stegosaurus!'],
+  'sizedino.name.tyrannosaurus': ['Tyrannosaurus!'],
+  'sizedino.name.diplodocus': ['Diplodocus!'],
 } satisfies Record<string, string[]>;

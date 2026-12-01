@@ -5,7 +5,7 @@ import type { BandLevels } from '../../progress/difficulty';
 export interface SizePlan {
   count: number;
   order: 'big' | 'small';
-  mode: 'pick' | 'line' | 'cycle' | 'fit' | 'insert' | 'hidden' | 'ribbon';
+  mode: 'pick' | 'line' | 'cycle' | 'fit' | 'insert' | 'hidden' | 'ribbon' | 'dino';
   name: string;
   /** *Darkest first*: the ranks are shades of one colour (rank 0 the darkest), every friend one size, and a second line runs lightest first. */
   shade?: boolean;
@@ -90,6 +90,13 @@ export const MEASURING_RIBBON: SizePlan = {
   mode: 'ribbon',
   name: 'Measure two friends on a bank and a stump with a ribbon, then tap the taller',
 };
+/** 18 *Nose to tail* (school, after 15): painted dinosaur cutouts on stands, rolled nose to a start post by length (`dinos.ts`). */
+export const NOSE_TO_TAIL: SizePlan = {
+  count: 3,
+  order: 'small',
+  mode: 'dino',
+  name: 'Line up painted dinosaurs by length, nose to tail, shortest first then longest first',
+};
 const HIGH_LEVELS: Record<number, SizePlan> = {
   9: BIG_LITTLE,
   10: MIDDLE_ONE,
@@ -100,6 +107,7 @@ const HIGH_LEVELS: Record<number, SizePlan> = {
   15: DARKEST_FIRST,
   16: SIZE_CYCLE,
   17: TWO_IN_A_LINE,
+  18: NOSE_TO_TAIL,
 };
 export const sizePlan = (level: number): SizePlan =>
   HIGH_LEVELS[level] ?? SIZE_PLANS[Math.max(0, Math.min(SIZE_PLANS.length - 1, level - 1))];
@@ -577,7 +585,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 17, order: [9, 1, 2, 3, 4, 17] },
   preschool: { min: 3, max: 17, order: [3, 4, 17, 10, 5, 6, 11] },
   prek: { min: 5, max: 15, order: [5, 6, 11, 7, 8, 12, 15] },
-  school: { min: 7, max: 15, order: [7, 8, 12, 13, 14, 15] },
+  school: { min: 7, max: 18, order: [7, 8, 12, 13, 14, 15, 18] },
 };
 
 /**
@@ -594,4 +602,126 @@ export function lessonTurns(
   // Two friends: the pet says how it chooses, and she makes the one choice there is.
   if (style === 'guided') return { before: count > 2 ? 1 : 0, hers: true };
   return { before: Math.max(1, count - 2), hers: true };
+}
+
+// ----- level 18 *Nose to tail* (docs/definitions/size-parade-dinosaur-lengths.md) -----
+
+export type Dino = 'pachycephalosaurus' | 'stegosaurus' | 'tyrannosaurus' | 'diplodocus';
+/**
+ * The pack, shortest first. `m` is the length drawn (the Natural History Museum's Dino Directory); `low` and `high` are the
+ * smallest and largest figures among the sources opened (NHM and a second reputable page each, listed in the definition).
+ */
+export const DINOS: readonly { id: Dino; name: string; m: number; low: number; high: number }[] = [
+  { id: 'pachycephalosaurus', name: 'Pachycephalosaurus', m: 3, low: 3, high: 4.6 },
+  { id: 'stegosaurus', name: 'Stegosaurus', m: 9, low: 7.9, high: 9.1 },
+  { id: 'tyrannosaurus', name: 'Tyrannosaurus', m: 12, low: 12, high: 14 },
+  { id: 'diplodocus', name: 'Diplodocus', m: 26, low: 24.3, high: 28 },
+];
+/** The order is only taught where a fifth more than one animal's largest figure stays below the next one's smallest. */
+export const DINO_MARGIN = 1.2;
+/** The two lines of a round, as indices into `DINOS`: three each, leaving out different animals, so all four show. */
+export function dinoLines(rng: { pick<T>(a: readonly T[]): T }): [number[], number[]] {
+  const all = [0, 1, 2, 3],
+    outA = rng.pick(all),
+    outB = rng.pick(all.filter((i) => i !== outA));
+  return [all.filter((i) => i !== outA), all.filter((i) => i !== outB)];
+}
+/** Line one is shortest first, line two longest first: the answer order of a line's cutouts. */
+export const dinoOrder = (line: readonly number[], lineNo: number): number[] =>
+  lineNo === 0 ? [...line].sort((a, b) => a - b) : [...line].sort((a, b) => b - a);
+
+export interface DinoLayout {
+  /** The start post's x, where every nose meets in a lane. */
+  post: number;
+  /** Units for the longest animal (the yard's span). */
+  span: number;
+  /** Centre lines (the stands' wheels) of the three waiting rows and of the three lanes. */
+  rows: number[];
+  lanes: number[];
+  /** A row's or lane's height. */
+  band: number;
+  /** The right edge nothing is drawn past. */
+  right: number;
+  header: number;
+}
+/** The corner guide's bottom-left clearance. */
+export const DINO_PET_CORNER = { w: 160, h: 170 };
+/** Upright (768 wide): post at 70, 600 units for 26 m, rows and lanes of 120; landscape: post at 90, 820 units, rows of 100. */
+export function dinoLayout(v: { w: number; h: number; upright?: true }): DinoLayout {
+  const up = v.upright || v.w < v.h,
+    band = up ? 120 : 100,
+    gap = up ? 40 : 20,
+    header = up ? 150 : 110,
+    right = v.w - 30,
+    used = header + 6 * band + gap,
+    top = Math.max(0, (v.h - used) / 2),
+    // Where the yard is low enough to reach the pet's bottom-left corner, the posts stand to its right.
+    clear = top + used > v.h - DINO_PET_CORNER.h,
+    post = clear ? DINO_PET_CORNER.w + 10 : up ? 70 : 90,
+    span = Math.min(up ? 600 : 820, right - post);
+  // Wheels sit near the bottom of each band, so a cutout's body fills it.
+  const at = (i: number, from: number) => top + from + i * band + band * 0.82;
+  return {
+    post,
+    span,
+    band,
+    right,
+    header: top + header,
+    rows: [0, 1, 2].map((i) => at(i, header)),
+    lanes: [0, 1, 2].map((i) => at(i, header + 3 * band + gap)),
+  };
+}
+/** A cutout's drawn length (nose to tail tip) in units. */
+export const dinoLen = (dino: number, lay: Pick<DinoLayout, 'span'>): number =>
+  (DINOS[dino].m / DINOS[DINOS.length - 1].m) * lay.span;
+/** Waiting noses at least this far apart. */
+export const NOSE_GAP = 60;
+/** Tail tips, given noses: the order of reach is not the order of length. */
+export function tailsMisleading(line: readonly number[], noses: readonly number[], lay: DinoLayout): boolean {
+  for (let a = 0; a < line.length; a++)
+    for (let b = 0; b < line.length; b++)
+      if (line[a] < line[b] && noses[a] + dinoLen(line[a], lay) > noses[b] + dinoLen(line[b], lay))
+        return true;
+  return false;
+}
+export const nosesApart = (noses: readonly number[]): boolean =>
+  noses.every((n, i) => noses.every((m, j) => i === j || Math.abs(n - m) >= NOSE_GAP));
+/**
+ * Where each waiting cutout's nose sits (row i holds line[i]): seeded within the room its length leaves, every pair of
+ * noses at least `NOSE_GAP` apart, and some shorter tail reaching past a longer one, so the eye can lie until the noses meet.
+ */
+export function waitingNoses(rng: { next(): number }, line: readonly number[], lay: DinoLayout): number[] {
+  const room = (d: number) => Math.max(0, lay.right - dinoLen(d, lay) - lay.post);
+  for (let tries = 0; tries < 400; tries++) {
+    const noses = line.map((d) => lay.post + rng.next() * room(d));
+    if (nosesApart(noses) && tailsMisleading(line, noses, lay)) return noses;
+  }
+  // Fallback: the longest at the post, the rest pushed right from the shortest, so the shortest reaches furthest.
+  const long = Math.max(...line);
+  return line.map((d) => {
+    if (d === long) return lay.post;
+    const rank = line.filter((o) => o < d).length;
+    return lay.post + room(d) - rank * NOSE_GAP * 1.2;
+  });
+}
+/**
+ * Which lane a cutout dropped with its wheels at (x, y) lands in: the glowing lane within its band, otherwise the nearest
+ * lane within half a band, or none (a drop away from the yard, or past its right side).
+ */
+export function laneDrop(x: number, y: number, lay: DinoLayout, glowing: number): number | null {
+  if (x < lay.post - lay.band || x > lay.right) return null;
+  if (lay.lanes[glowing] !== undefined && Math.abs(y - lay.lanes[glowing]) <= lay.band / 2) return glowing;
+  let best: number | null = null;
+  lay.lanes.forEach((l, i) => {
+    if (Math.abs(y - l) <= lay.band / 2 && (best === null || Math.abs(y - l) < Math.abs(y - lay.lanes[best])))
+      best = i;
+  });
+  return best;
+}
+/** The pet's word for a wrong cutout: in a shortest-first line it is longer than one still waiting, and the other way round. */
+export const dinoWrongWord = (lineNo: number): 'longer' | 'shorter' => (lineNo === 0 ? 'longer' : 'shorter');
+/** A waiting cutout's touch area: its row's full height and its drawing's width, never less than 140 wide, centred on it. */
+export function dinoHit(len: number, band: number): { x: number; y: number; w: number; h: number } {
+  const w = Math.max(140, len);
+  return { x: len / 2 - w / 2, y: -band + 8, w, h: Math.max(100, band) };
 }
