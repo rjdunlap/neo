@@ -726,6 +726,7 @@ describe('game registry', () => {
       'puddle-gobble',
       'puddle-lens',
       'puppet-stage',
+      'puppet-workshop',
       'puzzle-pals',
       'pyramid-solitaire',
       'quick-tricks',

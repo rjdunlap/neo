@@ -98,10 +98,15 @@ function dealSix(
       if (!unusedKinds.length && !lastDealt) kinds.clear();
       if (candidates.every((m) => lands.has(m.region)) && !lastDealt) lands.clear();
       const options = unusedKinds.length ? unusedKinds : candidates;
-      // A new kind on a new land first. During a weekly deal, a new land then beats a new kind, so the freshest games
-      // left late in the week cannot stack one land; the island keeps kinds first.
+      // A new kind on a new land first. During a weekly deal, a new kind on a land with one card comes next, then a new
+      // land, so the freshest games left late in the week can neither stack three of one land nor crowd out the kinds;
+      // the island keeps kinds first.
       const newLand = (m: GameModule) => !lands.has(m.region);
-      const next = options.find(newLand) ?? (lastDealt ? candidates.find(newLand) : undefined) ?? options[0];
+      const roomy = (m: GameModule) => chosen.filter((c) => c.region === m.region).length < 2;
+      const next =
+        options.find(newLand) ??
+        (lastDealt ? (options.find(roomy) ?? candidates.find(newLand)) : undefined) ??
+        options[0];
       left.splice(left.indexOf(next), 1);
       chosen.push(next);
       kinds.add(next.challenge);
