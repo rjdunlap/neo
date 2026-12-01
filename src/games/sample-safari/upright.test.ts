@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { computeView, NO_INSETS } from '../../engine/view';
+import { uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
+import { HOW_TO } from './howto';
+import { safariLayout, STAMPS, WINDOWS, type Box } from './logic';
+import { VOICE } from './voice';
+
+const t = (what: string, b: Box): Target => ({ what, ...b });
+
+const upright = { ...UPRIGHT_VIEWS, ipad: computeView(768, 1024, NO_INSETS, true) };
+const sideways = {
+  landscape: computeView(1024, 768),
+  phone: computeView(844, 390),
+  notch: computeView(844, 390, { top: 0, right: 47, bottom: 21, left: 47 }),
+  wide: computeView(1366, 768),
+};
+
+function targets(
+  fix: boolean,
+  l: NonNullable<ReturnType<typeof safariLayout>>,
+  sidewaysPhase?: 'look' | 'stamp',
+) {
+  const out: Target[] = l.cards.map((c, i) => t(`card ${i}`, c));
+  if (fix) return [...out, ...l.chips.map((c, i) => t(`chip ${i}`, c))];
+  out.push(t('claim', l.claim));
+  // Sideways, the windows and the stamps take turns in one column.
+  if (!sidewaysPhase || sidewaysPhase === 'look') out.push(...WINDOWS.map((w) => t(w, l.windows[w])));
+  if (!sidewaysPhase || sidewaysPhase === 'stamp') out.push(...STAMPS.map((s) => t(s, l.stamps[s])));
+  return out;
+}
+
+describe.each(Object.entries(upright))('Sample Safari upright on %s', (_, v) => {
+  it.each([false, true])('fix step %s: every target fits, apart, clear of Home and the guide', (fix) => {
+    const l = safariLayout(v, fix);
+    expect(l).not.toBeNull();
+    expect(l!.upright).toBe(true);
+    expect(uprightProblems(v, targets(fix, l!))).toEqual([]);
+  });
+});
+
+describe.each(Object.entries(sideways))('Sample Safari sideways on %s', (_, v) => {
+  it.each(['look', 'stamp', 'fix'] as const)(
+    '%s: every target fits, apart, clear of Home and the guide',
+    (phase) => {
+      const fix = phase === 'fix';
+      const l = safariLayout(v, fix);
+      expect(l).not.toBeNull();
+      expect(l!.upright).toBe(false);
+      expect(uprightProblems(v, targets(fix, l!, fix ? undefined : phase))).toEqual([]);
+    },
+  );
+});
+
+describe('Sample Safari words', () => {
+  it('no line uses chance words', () => {
+    for (const [id, lines] of Object.entries(VOICE))
+      for (const line of lines) expect(line, id).not.toMatch(/\b(probably|likely|chance|random)\b/i);
+  });
+  it('every claim has its spoken line', async () => {
+    const { CLAIM_IDS } = await import('./logic');
+    for (const id of CLAIM_IDS) expect(VOICE).toHaveProperty(`sample.claim.${id}`);
+  });
+  it('how-to steps sit inside the school window', () => {
+    for (const s of HOW_TO.steps)
+      if (typeof s !== 'string') expect((s.from ?? 1) >= 1 && (s.to ?? 3) <= 3).toBe(true);
+  });
+});

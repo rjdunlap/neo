@@ -8,20 +8,21 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1–3 |
-| grown-up | 1–3 |
+| school | 1–4 |
+| grown-up | 1–4 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Which way is the wind? Open clues, pick the one weather they leave |
 | 2 | A postcard didn't come: one weather, or Can't tell yet |
 | 3 | Fewest clues: your friend sends only two flaps, so pick the two that tell |
+| 4 | Rain or snow: your friend sends three flaps, and the thermometer matters |
 
 <!-- end generated -->
 
 **Starts as:** lift the flaps on a wind vane, two island postcards and a thermometer, then pick tomorrow's weather card and Check
 
-**Grows into:** levels 1–2 under a pretend rule the game says out loud (tomorrow's sky comes on the wind from the island it blows from; freezing turns rain to snow): opening clues, the rule card and a not-yet Check are free; a Check that a clue rules out, or that claims more than the open clues allow, is a miss with a spoken reason, and the same Check again counts nothing. Two misses cross out the ruled-out cards, glow the answer and bob a useful flap (one hint); Show a hint opens the most useful clue or crosses out cards. Level 2 hides one postcard: name the weather if the rest decide, or tap Can't tell yet. Level 3 (*Fewest clues*, [definition](../definitions/forecast-detective-3.md)) lets a friend send only two flaps, picked one at a time: two that cannot decide are a dead end (one miss), close again and the stamps come back; the wind vane first, then the postcard it names, always decides, and any deciding pair is accepted. Two misses light that route flap by flap, then the answer (one hint); Show a hint opens the next flap of a deciding pair, or closes a flap that can decide with nothing and opens the wind. A right Check plays night, morning and the sky sliding to the town. Tinker Lab; school and grown-up bands play levels 1–3.
+**Grows into:** levels 1–2 under a pretend rule the game says out loud (tomorrow's sky comes on the wind from the island it blows from; freezing turns rain to snow): opening clues, the rule card and a not-yet Check are free; a Check that a clue rules out, or that claims more than the open clues allow, is a miss with a spoken reason, and the same Check again counts nothing. Two misses cross out the ruled-out cards, glow the answer and bob a useful flap (one hint); Show a hint opens the most useful clue or crosses out cards. Level 2 hides one postcard: name the weather if the rest decide, or tap Can't tell yet. Level 3 (*Fewest clues*, [definition](../definitions/forecast-detective-3.md)) lets a friend send only two flaps, picked one at a time: two that cannot decide are a dead end (one miss), close again and the stamps come back; the wind vane first, then the postcard it names, always decides, and any deciding pair is accepted. Show a hint opens the next flap of a deciding pair, or closes a flap that can decide with nothing and opens the wind; two misses follow the same rule, closing only such a flap and then lighting each next flap and the answer in turn (one hint), so a matching-postcards round keeps an open downwind postcard. Level 4 (*Rain or snow*, [definition](../definitions/forecast-detective-4.md)) sends three flaps and always has rain upwind, so the thermometer is in every deciding three; the wind and both postcards are a rain-or-snow dead end. Its glow and Show a hint follow the same rule: put back the downwind postcard when the open flaps cannot be completed, then open the next flap of a deciding three. A right Check plays night, morning and the sky sliding to the town. Tinker Lab; school and grown-up bands play levels 1–4.
 
 ## Design notes
 

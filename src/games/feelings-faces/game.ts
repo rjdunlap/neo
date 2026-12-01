@@ -30,6 +30,8 @@ import {
   jackBox,
   moonAndStars,
   musicNote,
+  postChoiceCard,
+  postMessageArt,
   present,
   windowCloud,
 } from './art';
@@ -62,6 +64,11 @@ import {
   type Happening,
   type Helper,
   type Need,
+  POST_CARDS,
+  postEnding,
+  postOutcome,
+  type PostCard,
+  type PostChoice,
   type Question,
 } from './logic';
 
@@ -81,6 +88,14 @@ function feelingSound(feeling: Feeling) {
   else sfx.squeak(12);
 }
 
+/** How each picture message sounds when it arrives, and when she taps it. */
+function postSound(card: PostCard) {
+  if (card === 'flower') sfx.giggle();
+  else if (card === 'scribble') sfx.sigh();
+  else if (card === 'mystery') sfx.squeak(12);
+  else sfx.whoosh();
+}
+
 class FeelingsFaces implements Game {
   readonly plan: FeelingPlan;
   readonly questions: Question<string, string>[];
@@ -96,6 +111,8 @@ class FeelingsFaces implements Game {
   asked = false;
   private requestBubble: Container | null = null;
   private offered: Container | null = null;
+  /** Level 14: the picture message that arrived for this question. */
+  private message: Container | null = null;
   q = 0;
   wrong = 0;
   misses = 0;
@@ -356,6 +373,30 @@ class FeelingsFaces implements Game {
         this.friends[this.q % 4].critter.setMood(this.q % 2 === 0 ? 'sad' : 'sleepy');
         void this.instruct('feel.ask', { friend: this.friendName() });
         break;
+      case 'post': {
+        const card = q.prompt as PostCard;
+        pet!.setMood(POST_CARDS[card].mood);
+        postSound(card);
+        const message = postMessageArt(card);
+        // Tapping the picture wobbles it and says the question again; it is never an answer or a miss.
+        message.eventMode = 'static';
+        message.hitArea = new Rectangle(-88, -70, 176, 140);
+        onTap(message, () => {
+          if (message.destroyed) return;
+          postSound(card);
+          this.wobbles.set(message, 0);
+          if (this.busy || this.done || this.askNow()) return;
+          if (this.instruction) void this.ctx.say(this.instruction.id, this.instruction.vars);
+        });
+        message.scale.set(0);
+        void this.ctx.tw.to(message.scale, { x: 1, y: 1 }, { duration: 0.4, ease: ease.outBack });
+        this.message = message;
+        this.front.addChild(message);
+        for (const choice of q.options as PostChoice[])
+          this.addOption({ value: choice, node: postChoiceCard(choice) });
+        void this.instruct(`feel.post-${card}`);
+        break;
+      }
       case 'mirror':
         pet!.setMood(q.answer as Feeling);
         feelingSound(q.answer as Feeling);
@@ -509,7 +550,22 @@ class FeelingsFaces implements Game {
     if (this.askNow()) return;
     const q = this.question;
     if (this.plan.mode === 'ask' && !this.asked) return;
-    if (value !== q.answer) {
+    const outcome =
+      this.plan.mode === 'post'
+        ? postOutcome(q.prompt as PostCard, value as PostChoice)
+        : value === q.answer
+          ? 'accepted'
+          : 'miss';
+    if (outcome === 'redirect-grownup') {
+      // Showing a grown-up is never a mistake: no boing and no miss, a happy bounce and a nudge toward a kind reply.
+      sfx.pop(9);
+      this.ctx.tw.kill(node.scale);
+      node.scale.set(0.88);
+      void this.ctx.tw.to(node.scale, { x: 1, y: 1 }, { duration: 0.35, ease: ease.outBack });
+      void this.ctx.say('feel.post-grownup-good');
+      return;
+    }
+    if (outcome === 'miss') {
       this.misses++;
       this.wrong++;
       sfx.boing();
@@ -550,7 +606,8 @@ class FeelingsFaces implements Game {
         this.hints++;
         if (this.plan.mode !== 'ask') void this.ctx.say('feel.hint');
       } else if (this.plan.mode !== 'perspective' && this.plan.mode !== 'clue' && this.plan.mode !== 'ask') {
-        if (this.plan.mode === 'help' || this.plan.mode === 'care') void this.ctx.say('feel.not-that');
+        if (this.plan.mode === 'post') void this.ctx.say(`feel.post-try-${q.prompt as PostCard}`);
+        else if (this.plan.mode === 'help' || this.plan.mode === 'care') void this.ctx.say('feel.not-that');
         else if (this.plan.mode === 'friends') void this.ctx.say('feel.friend-that', { feeling: value });
         else void this.ctx.say('feel.that', { feeling: value });
       }
@@ -593,6 +650,35 @@ class FeelingsFaces implements Game {
         if (value === 'hug') this.hearts(friend.x, friend.y - 110);
         this.resize(this.view);
         return { line: this.ctx.say(`feel.received-${value as Wish}`, { friend: this.friendName() }) };
+      }
+      case 'post': {
+        const card = this.question.prompt as PostCard;
+        const at = this.headAt();
+        const message = this.message;
+        if (value === 'grownup') {
+          // Hazel comes to the door where the picture was.
+          node.visible = false;
+          if (message) message.visible = false;
+          this.offered = wishArt('grownup');
+          this.offered.eventMode = 'none';
+          this.front.addChild(this.offered);
+          this.resize(this.view);
+          sfx.knock();
+        } else {
+          // Her kind reply flies to the picture's sender; a hug goes to the pet.
+          const to =
+            value === 'reply' && message ? { x: message.x, y: message.y } : { x: at.x, y: at.y + 20 };
+          void this.ctx.tw.to(node, to, { duration: 0.5, ease: ease.inOutSine });
+          await this.ctx.tw.to(node.scale, { x: 0.45, y: 0.45 }, { duration: 0.5 });
+          node.visible = false;
+          if (value === 'reply') sfx.whoosh();
+          this.hearts(to.x, to.y);
+        }
+        const ending = postEnding(card);
+        pet!.setMood(ending);
+        if (ending === 'happy') pet!.cheer();
+        else pet!.hop(0.4);
+        return { line: this.ctx.say(`feel.post-ok-${value as PostChoice}`) };
       }
       case 'perspective': {
         const f = this.friends[this.question.friend!];
@@ -939,6 +1025,7 @@ class FeelingsFaces implements Game {
   private clearProps() {
     this.requestBubble = null;
     this.offered = null;
+    this.message = null;
     this.endNeed();
     this.wobbles.clear();
     for (const layer of [this.props, this.front]) {
@@ -1101,7 +1188,12 @@ class FeelingsFaces implements Game {
     });
     this.friends.forEach((f, i) => f.critter.position.set(L.friends[i].x, L.friends[i].y));
     if (this.requestBubble) this.requestBubble.position.set(v.w / 2 + 100, floor - 230);
-    if (this.offered) this.offered.position.set(v.w / 2 + 160, floor - 30);
+    if (this.plan.mode === 'post') {
+      // The picture stands in the open space right of the pet, above the floor; Hazel's door takes its place.
+      const x = Math.min(v.w - 110, this.besidePet(95));
+      this.message?.position.set(x, floor - 165);
+      this.offered?.position.set(x, floor - 80);
+    } else if (this.offered) this.offered.position.set(v.w / 2 + 160, floor - 30);
     this.subject.clear();
     if (this.plan.mode === 'perspective' && !this.done && this.question) {
       const f = this.friends[this.question.friend!].critter;

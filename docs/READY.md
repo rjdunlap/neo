@@ -12,11 +12,11 @@ Queue reconciled with `origin/main` 2026-10-21; related game work is grouped in 
 
 ## Next ten
 
-**One file per line, in [`ready/next/`](ready/next/), in filename order** (`010-…`, `020-…`): `node scripts/ready.mjs` prints them in pick order. Take the first file whose line no open PR, branch or worktree claims, exactly as you would take the first line of a list. Each file is one line, written the same way as the Queued lines below (links in it are relative to `docs/ready/next/`; `node scripts/ready.mjs add "…"` takes a line copied from Queued and adjusts them). A separate file per line means sessions landing neighbouring lines never conflict: this list held 37 of 41 READY conflicts when it was one list (2026-11-09 to 12). `scripts/ready.test.mjs` fails `npm test` if a line is written here instead.
+**One file per line, in [`ready/next/`](ready/next/), in number order** (`010-…`, `020-…`, past `999-…` to `1009-…`): `node scripts/ready.mjs` prints them in pick order, which is where to read it, since `ls` and GitHub list `1009-…` above `900-…`. Numbers only grow, so no file is renamed under an open PR. Take the first file whose line no open PR, branch or worktree claims, exactly as you would take the first line of a list. Each file is one line, written the same way as the Queued lines below (links in it are relative to `docs/ready/next/`; `node scripts/ready.mjs add "…"` takes a line copied from Queued and adjusts them). A separate file per line means sessions landing neighbouring lines never conflict: this list held 37 of 41 READY conflicts when it was one list (2026-11-09 to 12). `scripts/ready.test.mjs` fails `npm test` if a line is written here instead.
 
 ## Queued
 
-- **Grown-up rung for Food Web Workshop** (study F7, Meadow Plans) waits for reviewed feeding records beyond the six approved ones. Pond Typing stays at school as a couch keyboard game. Dream Cards and Story Weaver stay at school for picture interpretation and storytelling with a grown-up.
+- **Grown-up rung for Food Web Workshop** (study F7, Meadow Plans): its one case is built from the six approved records as [school level 6](definitions/meadow-plans.md); a `grownup` window waits on the phone playtest and a second case (the packet's open decision 2). Pond Typing stays at school as a couch keyboard game. Dream Cards and Story Weaver stay at school for picture interpretation and storytelling with a grown-up.
 
 ### Phone play
 
@@ -77,6 +77,8 @@ From the [Pok Pok review](reviews/POK-POK.md#proposals), queued at the developer
 Each line is selected for routine dispatch; claim one packet, then enqueue its unblocked builds. [Scope and cadence](STUDY-BACKLOG.md#dispatch-and-closeout).
 
 Refilled 2026-11-17 from the [study backlog](STUDY-BACKLOG.md#completed-studies-next-definition-or-existing-build) rows and dive slices whose next action is a definition with no person or device gate (refilled into Next ten 2026-11-26 and 2026-11-29; `visual-art` VA5 `little-loom` 6–7, `routines-self-care` `ready-for-adventure` 5, and `ecosystems` F4 `Pollinator Post` moved to Next ten 2026-11-29).
+
+- **`relay-woods`, levels 11–13, Relay Cases, and the `grownup` registration** (new interactions on the level 10 board; after level 10 in Next ten lands; [definition](definitions/relay-cases.md)): six frozen `grownup` cases, two each of *Who saw it?* (asks, minimax par), *Fewest new paths* (dotted lines, Rain test) and *Two locks* (the three-pass exchange; at 13b a receiver passes it on), pars re-derived by the rule tests and spoken once as fewest or fewer. `grownup` 10–13, `school` stays 4–10. Typecheck, rule tests, `upright.test.ts`, grown-up thumbs, registry and daily tests, one filtered `relaywoods` play at 11–13, `fingerdemo` at 11–13, a portrait screenshot at 13, build.
 
 ### Game research (docs only)
 

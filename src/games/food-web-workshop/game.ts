@@ -10,6 +10,7 @@ import type { View } from '../../engine/view';
 import { finish as finishArt, RoundButton, spring, squash } from '../../ui/buttons';
 import { againIcon } from '../../ui/icons';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
+import { MeadowPlans } from './meadow';
 import { arrowShape, badgeArt, cardArt, iconArt, stationArt, webPicture } from './art';
 import {
   applyHint,
@@ -24,11 +25,13 @@ import {
   faults,
   layout,
   makeRound,
+  MEADOW_LEVEL,
   newState,
   restartState,
   SHOW,
   STATION_DOWN,
   STATION_R,
+  twoFoodsEater,
   undo,
   UNDO_R,
   type Arrow,
@@ -40,7 +43,12 @@ import {
   type WebState,
 } from './logic';
 
-const ASK: Record<number, LineId> = { 1: 'web.ask.make', 2: 'web.ask.turn', 3: 'web.ask.branch' };
+const ASK: Record<number, LineId> = {
+  1: 'web.ask.make',
+  2: 'web.ask.turn',
+  3: 'web.ask.branch',
+  4: 'web.ask.two-foods',
+};
 const CARD_LINE: Record<RecordId, LineId> = {
   r1: 'web.card.r1',
   r2: 'web.card.r2',
@@ -105,12 +113,15 @@ class FoodWebWorkshop implements Game {
   private showPulse = 0;
   /** During the finish show, the arrow lit now. */
   private lit: string | null = null;
+  private readonly twoFoodsEater: Organism | undefined;
+  private praisedTwoFoods = false;
   private replaying = 0;
   private dead = false;
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
     this.s = newState(makeRound(ctx.level, ctx.rng));
+    this.twoFoodsEater = twoFoodsEater(this.s.round.webCase);
     this.backdrop = new Backdrop(
       {
         sky: [0xbfe9ff, 0xf3fbff],
@@ -168,13 +179,13 @@ class FoodWebWorkshop implements Game {
   start() {
     this.resize(this.view);
     this.busy = false;
-    void this.ctx.instruct(ASK[this.s.round.plan.level]);
+    this.instruct();
   }
 
   resize(v: View) {
     this.view = v;
     this.backdrop.resize(v);
-    const L = layout(v, this.cards.length);
+    const L = layout(v, this.cards.length, this.stations.length);
     this.cards.forEach((c, i) => c.node.position.set(L.cards[i].x, L.cards[i].y));
     this.stations.forEach((st, i) => {
       st.node.position.set(L.stations[i].x, L.stations[i].y);
@@ -246,11 +257,27 @@ class FoodWebWorkshop implements Game {
     }
     sfx.sparkle();
     if (h.kind !== 'remove') this.grow.set(key(h.arrow), 0);
-    if (h.record) void this.replay(h.record, 'web.hint');
+    if (h.record) void this.replay(h.record, 'web.hint').then(() => this.praiseTwoFoods());
     else void this.ctx.say('web.hint');
   }
 
   /* -------------------------------------------------------------------------------------------- */
+
+  private instruct() {
+    const eater = this.twoFoodsEater;
+    void this.ctx.instruct(ASK[this.s.round.plan.level], eater ? { eater } : undefined);
+  }
+
+  private praiseTwoFoods(): boolean {
+    const eater = this.twoFoodsEater;
+    if (!eater || this.praisedTwoFoods || this.dead || this.finished) return false;
+    const foods = this.cards.filter((c) => c.record.to === eater);
+    if (!foods.every(({ record }) => this.s.arrows.some((a) => a.from === record.from && a.to === eater)))
+      return false;
+    this.praisedTwoFoods = true;
+    void this.ctx.say('web.two-foods', { eater });
+    return true;
+  }
 
   private center(o: Organism): Pt {
     const st = this.stations.find((s) => s.organism === o)!;
@@ -275,8 +302,10 @@ class FoodWebWorkshop implements Game {
       this.grow.set(key({ from, to }), 0);
       sfx.pop(result === 'turned' ? 9 : 7);
       this.bounce(eater);
-      if (result === 'turned') void this.ctx.say('web.turned');
-      else if (this.s.round.plan.level === 1) void this.ctx.say('web.arrow');
+      if (!this.praiseTwoFoods()) {
+        if (result === 'turned') void this.ctx.say('web.turned');
+        else if (this.s.round.plan.level === 1) void this.ctx.say('web.arrow');
+      }
     } else if (result === 'same') {
       this.grow.set(key({ from, to }), 0.6);
       sfx.tick();
@@ -339,7 +368,7 @@ class FoodWebWorkshop implements Game {
     if (!this.s.arrows.length) {
       (squash(this.showButton), spring(this.showButton, 90));
       sfx.tick();
-      return void this.ctx.instruct(ASK[this.s.round.plan.level]);
+      return this.instruct();
     }
     (squash(this.showButton), spring(this.showButton, 90));
     const result = check(this.s);
@@ -448,4 +477,5 @@ class FoodWebWorkshop implements Game {
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => new FoodWebWorkshop(ctx);
+export const create: GameModule['create'] = (ctx) =>
+  ctx.level === MEADOW_LEVEL ? new MeadowPlans(ctx) : new FoodWebWorkshop(ctx);

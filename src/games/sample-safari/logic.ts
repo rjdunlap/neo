@@ -1,0 +1,447 @@
+import type { Rng } from '../../engine/random';
+import type { BandLevels } from '../../progress/difficulty';
+
+/**
+ * Sample Safari's rules (docs/definitions/sample-safari.md): twelve hidden critters in a 4 × 3 meadow, a sunny side and a
+ * shady side, and a middle path across them. She chooses where to look, then stamps a claim Yes, No or Can't tell yet,
+ * judged over every way the cards she has not seen could be. Pure, so the tests can enumerate every layout.
+ */
+
+export const LEVELS: BandLevels = { school: { min: 1, max: 3 } };
+
+const DESCRIPTIONS = [
+  'Look on one side of the meadow, then stamp claims about it yes or no',
+  'Choose where to look before stamping a claim about one side or the whole meadow',
+  "Check a friend's report against where they looked, then fix the claim",
+];
+export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(3, Math.max(1, level)) - 1];
+
+export type Mark = 'leaf' | 'star';
+export type WindowId = 'sun' | 'shade' | 'path';
+export type Stamp = 'yes' | 'no' | 'cant';
+export type Scope = 'sun' | 'shade' | 'meadow';
+export type Word = 'most' | 'every' | 'some' | 'half';
+
+export const COLS = 4,
+  ROWS = 3,
+  CARDS = COLS * ROWS;
+export const WINDOWS: readonly WindowId[] = ['sun', 'shade', 'path'];
+export const STAMPS: readonly Stamp[] = ['yes', 'no', 'cant'];
+
+export interface Claim {
+  id: ClaimId;
+  scope: Scope;
+  word: Word;
+  mark: Mark;
+}
+
+export const CLAIMS = {
+  'sun-most-leaf': { scope: 'sun', word: 'most', mark: 'leaf' },
+  'sun-every-leaf': { scope: 'sun', word: 'every', mark: 'leaf' },
+  'sun-some-star': { scope: 'sun', word: 'some', mark: 'star' },
+  'shade-most-star': { scope: 'shade', word: 'most', mark: 'star' },
+  'shade-every-star': { scope: 'shade', word: 'every', mark: 'star' },
+  'shade-some-leaf': { scope: 'shade', word: 'some', mark: 'leaf' },
+  'meadow-most-leaf': { scope: 'meadow', word: 'most', mark: 'leaf' },
+  'meadow-most-star': { scope: 'meadow', word: 'most', mark: 'star' },
+  'meadow-half-leaf': { scope: 'meadow', word: 'half', mark: 'leaf' },
+} as const satisfies Record<string, Omit<Claim, 'id'>>;
+export type ClaimId = keyof typeof CLAIMS;
+export const CLAIM_IDS = Object.keys(CLAIMS) as ClaimId[];
+export const claimOf = (id: ClaimId): Claim => ({ id, ...CLAIMS[id] });
+const SIDE_CLAIMS: Record<'sun' | 'shade', ClaimId[]> = {
+  sun: ['sun-most-leaf', 'sun-every-leaf', 'sun-some-star'],
+  shade: ['shade-most-star', 'shade-every-star', 'shade-some-leaf'],
+};
+const MEADOW_CLAIMS: ClaimId[] = ['meadow-most-leaf', 'meadow-most-star', 'meadow-half-leaf'];
+
+/** One meadow: which side is on the left, and where the sunny star and the shady leaf sit (an index into that side's six). */
+export interface Layout {
+  sunLeft: boolean;
+  sunStar: number;
+  shadeLeaf: number;
+}
+
+/** Every layout for one mirror: 6 × 6 = 36. */
+export function allLayouts(sunLeft = true): Layout[] {
+  const out: Layout[] = [];
+  for (let sunStar = 0; sunStar < 6; sunStar++)
+    for (let shadeLeaf = 0; shadeLeaf < 6; shadeLeaf++) out.push({ sunLeft, sunStar, shadeLeaf });
+  return out;
+}
+
+const row = (p: number) => Math.floor(p / COLS),
+  col = (p: number) => p % COLS;
+
+/** The positions on a side, in reading order (row by row). */
+export function sidePositions(sunLeft: boolean, side: 'sun' | 'shade'): number[] {
+  const left = (side === 'sun') === sunLeft;
+  const out: number[] = [];
+  for (let p = 0; p < CARDS; p++) if (col(p) < 2 === left) out.push(p);
+  return out;
+}
+
+/** The positions a window lifts. */
+export function windowPositions(sunLeft: boolean, w: WindowId): number[] {
+  if (w === 'path') return [4, 5, 6, 7];
+  return sidePositions(sunLeft, w);
+}
+
+export const sideOf = (sunLeft: boolean, p: number): 'sun' | 'shade' =>
+  col(p) < 2 === sunLeft ? 'sun' : 'shade';
+export const onPath = (p: number) => row(p) === 1;
+
+/** The twelve marks a layout makes. */
+export function marksOf(l: Layout): Mark[] {
+  const marks: Mark[] = new Array(CARDS).fill('leaf');
+  sidePositions(l.sunLeft, 'sun').forEach((p, i) => (marks[p] = i === l.sunStar ? 'star' : 'leaf'));
+  sidePositions(l.sunLeft, 'shade').forEach((p, i) => (marks[p] = i === l.shadeLeaf ? 'leaf' : 'star'));
+  return marks;
+}
+
+export function scopePositions(sunLeft: boolean, scope: Scope): number[] {
+  return scope === 'meadow' ? [...Array(CARDS).keys()] : sidePositions(sunLeft, scope);
+}
+
+function holds(word: Word, count: number, n: number): boolean {
+  if (word === 'most') return count * 2 > n;
+  if (word === 'every') return count === n;
+  if (word === 'some') return count >= 1;
+  return count * 2 === n;
+}
+
+/**
+ * The answer for a claim from what has been seen: every hidden card could be either mark, independently (never the
+ * authored five-and-one split, which she has not been told). Yes if the claim holds however they fall, No if it holds
+ * for none, Can't tell yet otherwise. Each count from the seen ones up to seen plus hidden can happen, so the range decides.
+ */
+export function judge(
+  id: ClaimId,
+  marks: readonly Mark[],
+  seen: ReadonlySet<number>,
+  sunLeft: boolean,
+): Stamp {
+  const c = CLAIMS[id];
+  const ps = scopePositions(sunLeft, c.scope);
+  let known = 0,
+    hidden = 0;
+  for (const p of ps) {
+    if (!seen.has(p)) hidden++;
+    else if (marks[p] === c.mark) known++;
+  }
+  let yes = 0;
+  for (let k = known; k <= known + hidden; k++) if (holds(c.word, k, ps.length)) yes++;
+  return yes === hidden + 1 ? 'yes' : yes === 0 ? 'no' : 'cant';
+}
+
+export function seenBy(sunLeft: boolean, looks: readonly WindowId[]): Set<number> {
+  return new Set(looks.flatMap((w) => windowPositions(sunLeft, w)));
+}
+
+/** Pip's report at level 3: which side Pip looked on, and the claim Pip made about the whole meadow. */
+export const pipClaim = (side: 'sun' | 'shade'): ClaimId =>
+  side === 'sun' ? 'meadow-most-leaf' : 'meadow-most-star';
+/** Level 3's too-strong chip and its two true ones (one shown a round). */
+const TOO_STRONG: Record<'sun' | 'shade', ClaimId> = { sun: 'sun-every-leaf', shade: 'shade-every-star' };
+const SCOPED: Record<'sun' | 'shade', ClaimId> = { sun: 'sun-most-leaf', shade: 'shade-most-star' };
+
+export interface RoundPlan {
+  level: 1 | 2 | 3;
+  layout: Layout;
+  /** The claims stamped in turn (level 1: two; level 2: one; level 3: Pip's). */
+  claims: ClaimId[];
+  /** The windows offered (level 1: the claims' side only). */
+  windows: WindowId[];
+  /** Level 3: the side Pip looked on. */
+  pip: 'sun' | 'shade' | null;
+  /** Level 3's fix chips, in their shown order. */
+  chips: ClaimId[];
+}
+
+export function planRound(level: number, rng: Rng): RoundPlan {
+  const lv = Math.min(3, Math.max(1, Math.round(level))) as 1 | 2 | 3;
+  const layout: Layout = { sunLeft: rng.chance(0.5), sunStar: rng.int(0, 5), shadeLeaf: rng.int(0, 5) };
+  const side: 'sun' | 'shade' = rng.chance(0.5) ? 'sun' : 'shade';
+  if (lv === 1)
+    return {
+      level: 1,
+      layout,
+      claims: rng.shuffle([...SIDE_CLAIMS[side]]).slice(0, 2),
+      windows: [side],
+      pip: null,
+      chips: [],
+    };
+  if (lv === 2) {
+    const claim =
+      rng.next() < 2 / 3 ? rng.pick([...SIDE_CLAIMS.sun, ...SIDE_CLAIMS.shade]) : rng.pick(MEADOW_CLAIMS);
+    return { level: 2, layout, claims: [claim], windows: [...WINDOWS], pip: null, chips: [] };
+  }
+  const truth = rng.chance(0.5) ? SCOPED[side] : 'meadow-half-leaf';
+  return {
+    level: 3,
+    layout,
+    claims: [pipClaim(side)],
+    windows: [...WINDOWS],
+    pip: side,
+    chips: rng.shuffle([pipClaim(side), TOO_STRONG[side], truth]),
+  };
+}
+
+export type Phase = 'look' | 'stamp' | 'fix' | 'done';
+
+export type Outcome =
+  | { kind: 'refused' }
+  | { kind: 'looked'; window: WindowId }
+  | { kind: 'right'; stamp: Stamp; next: Phase }
+  | { kind: 'miss'; answer: Stamp | 'chip'; glow: boolean }
+  | { kind: 'finished' };
+
+/** What a hint lights: a window to look in, a stamp, or a chip. */
+export type HintTarget = { window: WindowId } | { stamp: Stamp } | { chip: number };
+
+/**
+ * One round's state: the looks, the claim being stamped, misses and hints. The scene draws it and the tests drive it.
+ * Looks, card taps and a right Can't tell yet never count; a wrong stamp or a false chip is one miss.
+ */
+export class SafariRound {
+  readonly marks: Mark[];
+  looks: WindowId[] = [];
+  claimIndex = 0;
+  phase: Phase;
+  misses = 0;
+  hints = 0;
+  /** Misses on the current claim (or the fix step): two light its answer. */
+  claimMisses = 0;
+
+  constructor(readonly plan: RoundPlan) {
+    this.marks = marksOf(plan.layout);
+    // Pip has already looked: Pip's side is face up and Pip's claim waits for a stamp.
+    if (plan.pip) this.looks.push(plan.pip);
+    this.phase = plan.pip ? 'stamp' : 'look';
+  }
+
+  get sunLeft() {
+    return this.plan.layout.sunLeft;
+  }
+  get claim(): ClaimId {
+    return this.plan.claims[this.claimIndex];
+  }
+  get seen(): Set<number> {
+    return seenBy(this.sunLeft, this.looks);
+  }
+  /** The right stamp for the current claim from the looks so far. */
+  get answer(): Stamp {
+    return judge(this.claim, this.marks, this.seen, this.sunLeft);
+  }
+  /** Windows she can tap now: offered, not yet looked in, and only while no stamp is due. */
+  get openWindows(): WindowId[] {
+    if (this.phase !== 'look') return [];
+    return this.plan.windows.filter((w) => !this.looks.includes(w));
+  }
+  /** A chip is true when the whole meadow bears it out. */
+  chipTrue(i: number): boolean {
+    const id = this.plan.chips[i];
+    return (
+      id !== undefined && judge(id, this.marks, new Set([...Array(CARDS).keys()]), this.sunLeft) === 'yes'
+    );
+  }
+  /** Glow the answer after two misses on the same claim. */
+  get glowing(): boolean {
+    return this.claimMisses >= 2;
+  }
+
+  look(w: WindowId): Outcome {
+    if (!this.openWindows.includes(w)) return { kind: 'refused' };
+    this.looks.push(w);
+    this.phase = 'stamp';
+    return { kind: 'looked', window: w };
+  }
+
+  stamp(s: Stamp): Outcome {
+    if (this.phase !== 'stamp') return { kind: 'refused' };
+    const answer = this.answer;
+    if (s !== answer) {
+      this.misses++;
+      this.claimMisses++;
+      return { kind: 'miss', answer, glow: this.claimMisses === 2 };
+    }
+    if (answer === 'cant') {
+      // Right, and free: the windows come back for another look.
+      this.phase = 'look';
+      return { kind: 'right', stamp: s, next: 'look' };
+    }
+    this.claimMisses = 0;
+    if (this.claimIndex + 1 < this.plan.claims.length) {
+      this.claimIndex++;
+      return { kind: 'right', stamp: s, next: 'stamp' };
+    }
+    this.phase = this.plan.level === 3 ? 'fix' : 'done';
+    return { kind: 'right', stamp: s, next: this.phase };
+  }
+
+  chip(i: number): Outcome {
+    if (this.phase !== 'fix' || i < 0 || i >= this.plan.chips.length) return { kind: 'refused' };
+    if (!this.chipTrue(i)) {
+      this.misses++;
+      this.claimMisses++;
+      return { kind: 'miss', answer: 'chip', glow: this.claimMisses === 2 };
+    }
+    this.phase = 'done';
+    return { kind: 'finished' };
+  }
+
+  /**
+   * The next helpful touch: before a look, the deciding window (the claim's own side; for a meadow claim the side not yet
+   * seen, sunny before shady); with a stamp due, the right stamp; at the fix step, the first true chip.
+   */
+  hintTarget(): HintTarget | null {
+    if (this.phase === 'look') {
+      const scope = CLAIMS[this.claim].scope;
+      const order: WindowId[] = scope === 'meadow' ? ['sun', 'shade'] : [scope];
+      const w = [...order, 'path' as WindowId].find((x) => this.openWindows.includes(x));
+      return w ? { window: w } : null;
+    }
+    if (this.phase === 'stamp') return { stamp: this.answer };
+    if (this.phase === 'fix') {
+      const i = this.plan.chips.findIndex((_, k) => this.chipTrue(k));
+      return i >= 0 ? { chip: i } : null;
+    }
+    return null;
+  }
+
+  /** The pause sheet's hint: counted once, and it names what to light. */
+  takeHint(): HintTarget | null {
+    const t = this.hintTarget();
+    if (t) this.hints++;
+    return t;
+  }
+
+  /** Counts of each mark among the seen cards in a scope (for spoken reasons). */
+  seenCounts(scope: Scope): { leaf: number; star: number } {
+    const out = { leaf: 0, star: 0 };
+    const seen = this.seen;
+    for (const p of scopePositions(this.sunLeft, scope)) if (seen.has(p)) out[this.marks[p]]++;
+    return out;
+  }
+}
+
+// ---- layout ----
+
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+const box = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h });
+
+export interface ScreenLayout {
+  upright: boolean;
+  claim: Box;
+  /** The meadow's twelve cards, by position. */
+  cards: Box[];
+  windows: Record<WindowId, Box>;
+  stamps: Record<Stamp, Box>;
+  /** The meadow's outline (the side washes and the path are drawn inside it). */
+  meadow: Box;
+}
+
+/** Sizes, logical units. */
+export const CARD_W = 150,
+  CARD_H = 140,
+  FIX_CARD_W = 130,
+  FIX_CARD_H = 120,
+  BTN_W = 188,
+  BTN_H = 110,
+  CHIP_H = 105;
+
+/** Home and help sit top-left (to 115 × 210); the guide bottom-left (150 wide, 170 tall). */
+const HOME_W = 115,
+  HOME_H = 210,
+  GUIDE_W = 150,
+  GUIDE_H = 170;
+
+function grid(cx: number, top: number, cw: number, ch: number, gap: number): Box[] {
+  const gw = COLS * cw + (COLS - 1) * gap;
+  const x0 = cx - gw / 2;
+  return [...Array(CARDS).keys()].map((p) =>
+    box(x0 + cw / 2 + col(p) * (cw + gap), top + ch / 2 + row(p) * (ch + gap), cw, ch),
+  );
+}
+
+function meadowAround(cards: Box[], pad: number): Box {
+  const x0 = Math.min(...cards.map((c) => c.x - c.w / 2)) - pad;
+  const x1 = Math.max(...cards.map((c) => c.x + c.w / 2)) + pad;
+  const y0 = Math.min(...cards.map((c) => c.y - c.h / 2)) - pad;
+  const y1 = Math.max(...cards.map((c) => c.y + c.h / 2)) + pad;
+  return box((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0);
+}
+
+/**
+ * Where everything goes. Upright: the claim card, the meadow, the windows' row and the stamps' row (at the fix step the
+ * smaller meadow and the three chips). Sideways: the claim card over the meadow, and one column right of it that holds
+ * the windows while a look is due and the stamps while a stamp is (the chips at the fix step). Null if it cannot fit.
+ */
+export function safariLayout(
+  view: { w: number; h: number },
+  fix = false,
+): (ScreenLayout & { chips: Box[] }) | null {
+  const { w, h } = view;
+  if (h > w) {
+    const cw = fix ? FIX_CARD_W : CARD_W,
+      ch = fix ? FIX_CARD_H : CARD_H,
+      gap = fix ? 16 : 20;
+    const claimH = 150,
+      gridH = ROWS * ch + (ROWS - 1) * gap;
+    const below = fix ? 3 * CHIP_H + 2 * 14 : 2 * BTN_H + 18;
+    const need = 20 + claimH + 50 + gridH + 24 + below;
+    const slack = Math.max(0, h - 20 - need);
+    const s = Math.min(slack / 4, 110);
+    const claimY = 20 + s + claimH / 2;
+    const gridTop = Math.max(HOME_H + 6, claimY + claimH / 2 + 30 + s);
+    const cards = grid(w / 2, gridTop, cw, ch, gap);
+    const meadow = meadowAround(cards, 12);
+    const rowsTop = meadow.y + meadow.h / 2 + 18 + s;
+    // The rows keep right of the guide's corner.
+    const rowCx = (GUIDE_W + w - 10) / 2;
+    const bx = (i: number) => rowCx + (i - 1) * (BTN_W + 18);
+    const windows = {} as Record<WindowId, Box>;
+    const stamps = {} as Record<Stamp, Box>;
+    WINDOWS.forEach((k, i) => (windows[k] = box(bx(i), rowsTop + BTN_H / 2, BTN_W, BTN_H)));
+    STAMPS.forEach((k, i) => (stamps[k] = box(bx(i), rowsTop + BTN_H + 18 + BTN_H / 2, BTN_W, BTN_H)));
+    const chipW = 3 * BTN_W + 2 * 18;
+    const chips = [0, 1, 2].map((i) => box(rowCx, rowsTop + CHIP_H / 2 + i * (CHIP_H + 14), chipW, CHIP_H));
+    const claim = box(Math.max(HOME_W + 300 + 10, w / 2 + 40), claimY, 600, claimH);
+    const bottom = rowsTop + below;
+    if (bottom > h - 6 || claim.x + claim.w / 2 > w - 6 || meadow.x - meadow.w / 2 < 0) return null;
+    return { upright: true, claim, cards, windows, stamps, chips, meadow };
+  }
+  // Sideways.
+  const cw = fix ? 128 : 140,
+    ch = fix ? 112 : 120,
+    gap = 14;
+  const gridW = COLS * cw + (COLS - 1) * gap;
+  const colW = fix ? 260 : BTN_W + 20;
+  const contentW = gridW + 40 + colW;
+  const left = Math.max(HOME_W + 20, (w - contentW) / 2);
+  const claimH = 130;
+  const claim = box(left + gridW / 2, 20 + claimH / 2, Math.min(600, gridW), claimH);
+  const gridTop = Math.max(claim.y + claimH / 2 + 26, 20 + claimH + 26);
+  const cards = grid(left + gridW / 2, gridTop, cw, ch, gap);
+  const meadow = meadowAround(cards, 10);
+  const colX = left + gridW + 40 + colW / 2;
+  const midY = h / 2;
+  const slotY = (i: number) => midY + (i - 1) * (BTN_H + 18);
+  const windows = {} as Record<WindowId, Box>;
+  const stamps = {} as Record<Stamp, Box>;
+  WINDOWS.forEach((k, i) => (windows[k] = box(colX, slotY(i), BTN_W, BTN_H)));
+  STAMPS.forEach((k, i) => (stamps[k] = box(colX, slotY(i), BTN_W, BTN_H)));
+  const chips = [0, 1, 2].map((i) => box(colX, midY + (i - 1) * (CHIP_H + 16), colW, CHIP_H));
+  const right = colX + colW / 2;
+  const bottom = meadow.y + meadow.h / 2;
+  if (right > w - 10 || bottom > h - 10 || (left < GUIDE_W && bottom > h - GUIDE_H)) return null;
+  return { upright: false, claim, cards, windows, stamps, chips, meadow };
+}
+
+/** The sticker's mark, seeded. */
+export const stickerMark = (seed: number): Mark => (Math.abs(seed) % 2 ? 'star' : 'leaf');

@@ -1,0 +1,1 @@
+**Define Puppet Workshop’s first scene** (docs only, [machines and tools slice 4](../../deep-dives/subjects/machines-tools.md#build-slices-in-order)): one crank, a turning flower and a bobbing bird, two phase choices and a creative finish. Check the cam model, the Story Theater overlap and land fit.

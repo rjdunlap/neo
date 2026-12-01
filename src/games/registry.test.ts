@@ -741,6 +741,7 @@ describe('game registry', () => {
       'robot-path',
       'roundup',
       'rule-machine',
+      'sample-safari',
       'sand-table',
       'scoop-shop',
       'sea-lift',

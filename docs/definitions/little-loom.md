@@ -184,7 +184,7 @@ Same transaction, `onTap` for down feedback, release for deliberate submission, 
 | Element | Landscape | Portrait |
 | --- | --- | --- |
 | Loom (as VA2) | x 280..740, y 160..500 | x 250..774, y 240..850 |
-| Sample cloth, noninteractive, 35-unit cells | x 40..250, y 150..430 | x 30..240, y 300..580 |
+| Sample cloth, noninteractive, 35-unit cells | x 40..250, y 240..520 | x 30..240, y 300..580 |
 | Shuttle pad 180×120 | center (880,220) | center (810,960) |
 | Undo row 120×120 | center (880,520) | center (950,800) |
 | Level 4 pots 120×120 | (824,360), (960,360) | (420,1190), (610,1190) |

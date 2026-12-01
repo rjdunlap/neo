@@ -164,12 +164,12 @@ M. Ten levels, four bands, a graph model, piece textures, two layouts (the map m
 
 2. **NC2 built:** Relay Woods1–4 in Cozy Village, existing optional picture Keep, card/bot; [build note](../../archive/COMPLETED-2026-10-09.md#relay-woods-levels-14-nc2-2026-10-26). Later slices and person/device gates remain separate.
 3. **NC3, build:** **level 5 built 2026-11-30**; levels 6 and 7 built 2026-11-30 (PRs #2528 and #2541), so NC3 is complete. Rule tests above; a browser play of 7 only. **Defined** 2026-11-29: [definition](../../definitions/relay-woods-5-7.md) (first sends at 6–7 play out on their own; the resend is hers; a browser play of 5 and 7, since 7 has no drag).
-4. **NC4, build:** levels 8–10 (postcard or envelope, the lock, the extra path). Decision 5 first. Rule tests for bridges and the unique private request.
-5. **NC5, build:** Feelings Faces 14 *Picture post* **defined 2026-11-30** ([definition](../../definitions/picture-post.md), PR #2549) through its dive, `CompanionRig`'s existing moods, and the social-emotional study's feeling rules; build queued in READY's Next ten.
+4. **NC4, build:** levels 8–10 (postcard or envelope, the lock, the extra path). Decision 5 first (settled 2026-10-23); the definition moved to [Next ten](../../ready/next/) 2026-11-30. **Defined** 2026-11-30: [definition](../../definitions/relay-woods-8-10.md) (three frozen level 10 boards; build in two batches, 8–9 then 10). **Levels 8–9 built** 2026-11-30; level 10 remains. Rule tests for bridges and the unique private request.
+5. **NC5, build:** Feelings Faces 14 *Picture post* **defined 2026-11-30** ([definition](../../definitions/picture-post.md), PR #2549) through its dive, `CompanionRig`'s existing moods, and the social-emotional study's feeling rules; **built 2026-11-30** (PR #2557).
 6. **NC6, docs then build:** Peekaround Island 6 *Who can see it?* through its dive (done 2026-10-31: planned as level 6 *Who can't see it?*, [slice 3](../peekaround-island.md#build-slices-in-order)).
-7. **NC7, docs:** Relay Cases, six cases (two of each kind) with pars by search; decision 3.
+7. **NC7, docs:** Relay Cases, six cases (two of each kind) with pars by search; decision 3 (settled 2026-10-23). Moved to [Next ten](../../ready/next/) 2026-11-30, after NC4's definition. **Defined** 2026-11-30: [definition](../../definitions/relay-cases.md) (levels 11–13 of Relay Woods with a `grownup` registration, two frozen cases per kind, pars by exhaustive search; the build waits for level 10).
 8. **NC8, review then build:** *Our Family Message Rules* card under the practical-card review; decision 6.
-9. **NC9, docs:** The Mixed-Up Invitations story definition; decision 7.
+9. **NC9, docs:** [The Mixed-Up Invitations](../../definitions/mixed-up-invitations.md) defined 2026-11-30. The School Library holds the Island Errand, with built Relay Woods 4 and 5, an envelope choice on the blanket and a concert ending. The build is in [Next ten](../../ready/next/).
 10. **Pointer:** Secret Code's maker/breaker pilot carries the guessable-code lesson; nothing scheduled here.
 
 ## What was built and what ran

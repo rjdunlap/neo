@@ -1,4 +1,5 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { NAME, lines, nextDir, numberFor, relink, root, slug } from './ready.mjs';
@@ -36,13 +37,27 @@ describe("READY's Next ten", () => {
     expect(numberFor(['010-a.md', '030-b.md'], 30)).toBe(20);
     expect(numberFor(['030-b.md'], 30)).toBe(15);
     expect(() => numberFor(['010-a.md', '011-b.md'], 11)).toThrow(/renumber/);
-    expect(numberFor(['990-a.md'])).toBe(995);
-    expect(numberFor(['998-a.md'])).toBe(999);
-    expect(() => numberFor(['999-a.md'])).toThrow(/renumber/);
+    expect(numberFor(['990-a.md'])).toBe(1000);
+    expect(numberFor(['998-a.md'])).toBe(1008);
+    expect(numberFor(['900-a.md', '999-b.md'])).toBe(1009);
+    expect(numberFor(['999-a.md', '1009-b.md'])).toBe(1019);
+    expect(numberFor(['999-a.md', '1009-b.md'], 1009)).toBe(1004);
     expect(slug('**`tile-pairs`, level 8 *Flower friends*** (after the tower): …')).toBe(
       'tile-pairs-level-8-flower-friends',
     );
-    expect(lines()).toEqual([...lines()].sort());
+    const nums = lines().map((f) => Number(NAME.exec(f)[1]));
+    expect(nums).toEqual([...nums].sort((a, b) => a - b));
+  });
+
+  it('orders lines by number, so 1009 comes after 999 although `ls` lists it first', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ready-next-'));
+    try {
+      for (const f of ['1009-d.md', '999-c.md', '900-b.md', '010-a.md', 'notes.txt'])
+        writeFileSync(join(dir, f), '**x**\n');
+      expect(lines(dir)).toEqual(['010-a.md', '900-b.md', '999-c.md', '1009-d.md']);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("adjusts a READY.md line's links for the files' folder", () => {
