@@ -1,0 +1,5 @@
+# 2026-12-01 — Define Moon Window levels 9–10: eclipses (PR #2596)
+
+**Changed:** wrote [Moon Window, levels 9–10: Eclipses](../definitions/moon-window-9-10.md) (astronomy slice 4, `school` top 9–10: *Shadow or phase?* with Earth's shadow wedge and solar-alignment orbit arrangement only, and *Why not every month?* with labelled 22° exaggerated edge-on tilt and four year stops), updated [the docs map](../README.md), [Moon Window 7–8](../definitions/moon-window-evidence.md#later), [the astronomy study](../deep-dives/subjects/astronomy.md#build-slices-in-order), [the study backlog](../STUDY-BACKLOG.md), and [the roadmap](../ROADMAP.md#subject-study-recommendations); queued the `moon-window` 9–10 build slice and refilled `Next ten` with three eligible docs-only definitions (`observatory-files` level 4 Cluster file, `water-road` 6–8, `roll-table` 1–3).
+**Ran:** `node scripts/check-links.mjs`, `node scripts/ready.mjs`, and `git diff --check`.
+**Not run:** typecheck, unit tests, production build and browser/offline suites (docs-only tier).

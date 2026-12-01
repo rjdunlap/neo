@@ -138,4 +138,4 @@ New levels with new interactions (level 7's moving several Moons and Check, leve
 
 ## Later
 
-The eclipse levels 9–10 come from the [astronomy study](../deep-dives/subjects/astronomy.md#deeper-models-what-each-extension-must-state), still after a named reviewer or the building session's own source check. A level that asks which side is lit still waits for a level that names its observer's hemisphere.
+The eclipse levels 9–10 are defined ([Eclipses](moon-window-9-10.md), 2026-12-01) from the [astronomy study](../deep-dives/subjects/astronomy.md#deeper-models-what-each-extension-must-state). A level that asks which side is lit still waits for a level that names its observer's hemisphere.
