@@ -1,4 +1,4 @@
-// Observatory Files levels 1–2 (docs/definitions/observatory-files.md): turn the invented sky and switch where the
+// Observatory Files levels 1–3 (docs/definitions/observatory-files.md): turn the invented sky and switch where the
 // watcher stood until one lettered setting fits every drawing. Never import ./index from here (G3c).
 import { Container, Graphics, Rectangle } from 'pixi.js';
 import { cream, ink, swatch } from '../../art/palette';
@@ -7,12 +7,19 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
+import type { LineId } from '../../content/voice-script';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { arrowArt, chartArt, drawFact, drawLand, questionMark, tickArt, viewArt } from './art';
 import { chartLayout, type Box, type ChartLayout } from './layout';
 import { CaseRound, SETTINGS, sameSetting, type Drawing, type Viewpoint } from './logic';
 
 type Button = { node: Container; panel: Graphics; art: Container };
+/** Each case's opening instruction, by level. */
+const INSTRUCT: Record<number, LineId> = {
+  1: 'observatory.instruct.1',
+  2: 'observatory.instruct.2',
+  3: 'observatory.instruct.3',
+};
 
 class Round implements Game {
   private readonly root = new Container();
@@ -96,7 +103,7 @@ class Round implements Game {
   }
 
   start() {
-    void this.ctx.instruct(this.ctx.level === 1 ? 'observatory.instruct.1' : 'observatory.instruct.2');
+    void this.ctx.instruct(INSTRUCT[this.round.c.level]);
   }
 
   // Free moves -------------------------------------------------------------------------------------------------------
@@ -191,7 +198,8 @@ class Round implements Game {
     if (this.busy) return;
     const out = this.round.ask(q);
     if (out.kind === 'ignore') return;
-    if (out.kind === 'useless') return void this.ctx.say('observatory.useless');
+    if (out.kind === 'useless')
+      return void this.ctx.say(out.yes ? 'observatory.useless' : 'observatory.useless.no');
     this.reveal(this.round.open.length - 1);
     await this.ctx.say('observatory.decides');
     if (this.ctx.alive && !this.round.finished) void this.ctx.instruct('observatory.instruct.claim');
@@ -368,7 +376,7 @@ class Round implements Game {
       );
       this.setArt(b, viewArt(v, 1));
     }
-    // Notches, or (level 2, asking) the questions in their places.
+    // Notches, or (levels 2–3, asking) the questions in their places.
     const asking = r.stage === 'ask';
     const cur = this.current;
     this.notches.forEach((b, i) => {
