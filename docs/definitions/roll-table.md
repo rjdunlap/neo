@@ -27,17 +27,19 @@ Defined 2026-12-01 for [chunk 27](../ROADMAP.md#chunks) (physics games), from [P
 - **Peg Garden** and **Bumper Garden** drop or bounce a ball off fixed pegs; nothing is aimed by strength and nothing moves another ball.
 - **Domino Run** is a chain of causes in one dimension, set up by placing, not by a push.
 - **Mini Putt** (idea, grown-up) is a top-down roll round walls to a hole; if it is built later it should reuse this solver, which is when it moves to a shared file.
-- No couch or island game bowls, curls or pots today (searched `src/games`, `src/couch` and [GAMES.md](../GAMES.md) for bowling, curling, pool, billiards and pins).
+- **Pin Roll** (idea notebook, after Wii Sports Bowling, Counting Cove) is a counting game for younger players: how many fell, how many are left. It is not built or defined. Roll Table's level 1 rack is where it could later live as a counting mode, but this slice asks no counting question.
+- No couch or island game bowls, curls or pots today (searched `src/games` and `src/couch` code and [GAMES.md](../GAMES.md) for bowling, curling, billiards and skittles on 2026-12-01; the only hits were fruit bowls).
 
 ## The model (`logic.ts`)
 
-All lengths are in **table units**. The table is a fixed **400 × 600** box translated inside `view` and **never scaled**, so table units equal logical screen units sideways and upright. `y` grows downward, the near end is at the bottom, and time is in seconds.
+All lengths are in **table units**. The table is a fixed **400 × 600** box placed inside `view` and **never scaled**, so table units equal logical screen units sideways and upright. `y` grows downward, the near end is at the bottom, and time is in seconds. **The launch spot is `(200, 540)`**, 60 units from the near end. Upright, the table is drawn as it is; sideways it is drawn turned a quarter turn, the far end on the left and the near end on the right, so the pull always has room behind the ball (see `tableLayout`). The rotation is only drawing and input mapping: the model never knows which way the screen is held.
 
 - **Bodies:** each is a circle `{ id, kind, x, y, vx, vy, r }` with mass `r²`. Kinds and radii: `ball` 24 (level 1), `pin` 14, `stone` 26, `cue` 20 and `target` 20 (level 3).
 - **Constants:** `STEP = 1/120` s; `MAX_PULL = 220`, `MIN_PULL = 24` (pull units, measured on the table); `SPEED_PER_PULL = 4` (so the fastest roll is `880` units/s); `STOP_SPEED = 6` units/s; `ROLL_CAP = 8` s.
 - **Friction per level** (a constant slowing, `FRICTION` units/s², applied against the velocity and never reversing it): lane `150` (level 1), ice `560` (level 2), cloth `240` (level 3). A roll of speed `v` stops after `v² / (2 · FRICTION)` units on open table, which is the rule the hint search, the strength feedback and the tests all use.
 - **Restitution:** ball–pin and pin–pin `0.9`, stone–stone `0.8`, cue–target `0.95`; any body against a cushion or bumper `0.6`.
 - **No pass-through:** the fastest body moves `880 · STEP ≈ 7.3` units per step, less than the smallest radius (`14`), so no contact can be stepped over. A test asserts `SPEED_PER_PULL · MAX_PULL · STEP < min radius`; if a later level wants faster rolls, the build sub-steps instead of raising the speed.
+- **Pins down:** a pin is **down** once it has moved more than `PIN_DOWN = 6` units from its spot during a roll; it keeps colliding until the roll ends, then is swept away. A pin that moved less stays standing and slides back to its spot between rolls, so every standing pin is always on an authored spot. Scoring, feedback, the progress strip and the tests all use this one rule.
 - **Step (fixed order, no randomness):**
   1. Move every body by its velocity, in id order, and apply the level's friction; a body slower than `STOP_SPEED` stops.
   2. For `2` passes, resolve every overlapping pair `(i, j)` with `i < j` in id order: push apart along the normal in inverse proportion to mass, then exchange normal velocity with the pair's restitution if they are closing. Then the cushions and bumpers the same way.
@@ -49,11 +51,17 @@ All lengths are in **table units**. The table is a fixed **400 × 600** box tran
   - `makeRound(plan, rng)` → the seeded layout (below).
   - `startTable(round)`, `shoot`, `step`, `play`, and `progress(table)` (pins down, stones home, balls potted).
   - `hintShot(table)` → the `{ angle, pull }` the ghost finger shows (below).
-  - `tableLayout(view)` → the table, the launch hit area and the bottom row (**Hint**, at least 100 units, and the progress strip) inside `view` for `1024 × 768`, `768 × 1024`, `390 × 844` and `375 × 601`, clear of the top shell buttons and the pet corner.
+  - `tableLayout(view)` → the table's placement and turn, the launch spot on screen, the **pull envelope** (the back half-disc of radius `MAX_PULL` around the launch spot, `±70°` about straight back), the **Hint** button (at least 100 units) and the progress strip, for `1024 × 768`, `768 × 1024`, `390 × 844` and `375 × 601`. Upright (768 wide): the table spans about `x 184–584`, `y 150–750`, the launch spot is near `(384, 690)`, the envelope reaches `y 910`, and Hint sits right of the table near `(700, 850)`, outside the envelope. Sideways (1024 × 768): the table spans about `x 150–750`, `y 184–584` turned, the launch spot is near `(690, 384)`, the envelope reaches `x 910`, and Hint sits left of the far end near `(75, 384)`, above the pet's corner. The build may move these, but the layout test below holds them.
 
 ### Hint search
 
-`hintShot(table)` simulates a grid of `angle` from `−70°` to `70°` in `1°` steps by `pull` from `MIN_PULL` to `MAX_PULL` in steps of `4`, and scores each roll: level 1, pins knocked down; level 2, a stone home, then the nearest stop to the ring's centre; level 3, the target potted. Among the best, it prefers the shot whose four grid neighbours (`±1°`, `±4` pull) score the same (a forgiving shot), then the one nearest straight, then the smaller pull. Ties break in grid order, so the hint is deterministic.
+A full grid of angles and pulls would be about 7,000 simulated rolls per hint, seconds on a phone and hours in tests, so `hintShot(table)` starts from a computed first guess and refines it locally, within a **budget of 100 simulated rolls**:
+
+- **Level 2:** aim at the ring's centre and set `pull = √(2 · FRICTION · d) / SPEED_PER_PULL`, where `d` is the distance to it. The ice is empty, so this is exact; one simulated roll confirms it.
+- **Level 3:** for each pocket, aim at the *ghost-ball point* (the white's centre when it just touches the target on the line from the pocket through the target), try pulls `120`, `160`, `200` and `220`, keep the best, then refine over `±3°` in `1°` steps and `±2` pull steps of `4`.
+- **Level 1:** for each standing pin, aim at its centre and at half a radius to each side, with pulls `140` and `200`; keep the roll that knocks the most pins, then refine over `±2°` and `±2` pull steps.
+
+Scores: level 1, pins down; level 2, a stone home, then the stop nearest the ring's centre; level 3, the target potted. Among equal scores it prefers the shot whose `±1°` and `±4`-pull neighbours score the same (a forgiving shot), then the one nearest straight, then the smaller pull, in a fixed candidate order, so the hint is deterministic. On a finished table it returns `null`.
 
 ## Screen and controls
 
@@ -73,7 +81,7 @@ All lengths are in **table units**. The table is a fixed **400 × 600** box tran
 
 **Seeded layouts (`makeRound`):**
 
-- **Level 1:** one of four authored racks of six pins (a triangle 1-2-3, two rows of three, a wedge 3-2-1 and a diamond 1-2-2-1 trimmed to six), shifted across the lane by `−40`, `0` or `40`, with the front pin `300` to `360` units from the launch spot. Knocked pins are swept between rolls; standing pins stay where they are, so later rolls aim at what is left. The bumpers send any ball that misses back toward the pins, so no roll is wasted.
+- **Level 1:** one of four authored racks of six pins (a triangle 1-2-3, two rows of three, a wedge 3-2-1 and a diamond 1-2-2-1 trimmed to six), shifted across the lane by `−40`, `0` or `40`, with the front pin `300`, `330` or `360` units from the launch spot: 36 authored starts in all. Knocked pins are swept between rolls; standing pins stay on their spots, so later rolls aim at what is left. The bumpers send any ball that misses back toward the pins, so no roll is wasted.
 - **Level 2:** the ring's centre is seeded among six authored spots `330` to `450` units up the ice and up to `60` across, chosen again for each of the three stones so every stone needs its own weight. A stone that stops outside the ring slides gently back to the start; a stone that rests with its centre inside the ring sinks in as a glow and fills one picture, so a later stone can never knock it out. The ice has no other stones in slice 1.
 - **Level 3:** the white ball starts on its spot every roll. Each of the three coloured balls appears alone, one at a time, on one of eight authored spots in the upper two thirds of the table; the first is always on a near-straight line to a corner pocket, the second and third need a cut of `15°` to `40°`. A potted white ball, a ball that misses, and a target that stops elsewhere all just reset: the target rolls back to its spot.
 
@@ -87,7 +95,7 @@ All lengths are in **table units**. The table is a fixed **400 × 600** box tran
 
 ## Accounting, help and finishing
 
-- **Every roll is a free trial (`misses` always 0).** A roll that knocks nothing, a stone that stops short or long, a target that misses its pocket and a potted white ball get no boing and no miss. Each gets one spoken line that says what happened and which way to change, chosen from the outcome: level 1 "a little to the left" or "to the right" (from which side of the nearest standing pin the ball passed); level 2 "a softer push" or "a harder push" (from whether the stone passed the ring's centre); level 3 "hit it on the other side" or "a softer push" (the target's miss side, or the white ball potted). This follows AGENTS (experimental predictions are never wrong answers) and the precedent of Orbit Garden and Draw a Ramp.
+- **Every roll is a free trial (`misses` always 0).** A roll that knocks nothing, a stone that stops short or long, a target that misses its pocket and a potted white ball get no boing and no miss. Each gets one spoken line that says what happened and which way to change, chosen from the outcome: level 1 "a little to the left" or "to the right" (from the ball's `x` as it crossed the front standing pin's `y`, compared with the nearest standing pin's `x`); level 2 "a softer push" or "a harder push" (from whether the stone passed the ring's centre); level 3 "hit it on the other side" or "a softer push" (the target's miss side, or the white ball potted). This follows AGENTS (experimental predictions are never wrong answers) and the precedent of Orbit Garden and Draw a Ramp.
 - **No separate Check button.** The Next ten line asked for free trials and an explicit Check or help. In a rolling toy the roll is its own check: what a Check would commit (a shot) is exactly what a trial does, so a second button would only make her press twice. The explicit part is the help, below.
 - **Hints (`hints++`):** one per press of **Hint**. After three rolls in a row with no progress (no pin down, no stone home, nothing potted), the ghost finger shows the hint shot on its own and the Hint button glows; that counts one hint, once per round. An assisted completion is not independent mastery (`src/progress/coach.ts`).
 - **Finish:** when the strip is full, the table sparkles and `ctx.finish({ misses: 0, hints })` awards one ordinary sticker, with or without help. No creation or discovery entry is filed.
@@ -97,13 +105,14 @@ All lengths are in **table units**. The table is a fixed **400 × 600** box tran
 
 - **Determinism:** the same `(plan, seed, shots)` gives a bit-identical table and events across repeated runs and after `JSON` round-tripping the shots.
 - **No pass-through:** `SPEED_PER_PULL · MAX_PULL · STEP` is less than the smallest radius; and a maximum-strength roll straight at a single pin always records a `hit`.
-- **Everything rests:** for 500 seeds and random shots at each level, `play` ends with every body stopped within `ROLL_CAP`, with no `NaN`, no body outside the table except in a pocket or the pit, and no overlap of `2` units or more.
+- **Everything rests:** for 500 seeds and one random shot each at each level (single rolls, so cheap), `play` ends with every body stopped within `ROLL_CAP`, with no `NaN`, no body outside the table except in a pocket or the pit, and no overlap of `2` units or more.
 - **Friction rule:** on an empty table, a straight roll's stopping distance is within `2` units of `v² / (2 · FRICTION)` at five pulls for each level's friction.
-- **Seeded layouts are solvable:** for 500 seeds per level, a greedy player that always takes `hintShot` finishes the round: level 1 within `MAX_ROLLS` (set at build from the measured worst seed plus a margin; about `6` is expected), level 2 in exactly `3`, level 3 in exactly `3`. Zero rolls never finishes.
-- **Forgiveness:** every level 2 ring and every level 3 target in the authored spot lists has a working window of at least `6°` of angle (level 3) or `30` pull units (level 2) around its hint shot. If a spot fails, the build widens the ring or pocket or drops the spot; it never ships a spot the test cannot pass.
-- **Hint quality:** the hint shot's outcome is at least as good as every other grid shot's, and a hint on a finished table is `null`.
+- **Every authored layout is solvable** (each checked once, not by sampling seeds: 36 level 1 starts, 6 rings, 8 target spots): a greedy player that always takes `hintShot` finishes the round: level 1 within `MAX_ROLLS` (set at build from the measured worst seed plus a margin; about `6` is expected), level 2 in exactly `3`, level 3 in exactly `3`. Zero rolls never finishes.
+- **Forgiveness:** every level 2 ring has a working window of at least `30` pull units around its hint shot, and every level 3 target spot's hint shot still pots at its `±1°` and `±4`-pull neighbours. If a spot fails, the build widens the ring or pocket or drops the spot; it never ships a spot the test cannot pass.
+- **Hint quality and cost:** `hintShot` simulates at most 100 rolls; its outcome is never worse than a straight roll at pull `160`; a level 2 hint lands the stone home in one roll; a hint on a finished table is `null`.
+- **Pins down:** a pin moved `PIN_DOWN` or less is standing and returns to its spot; one moved more is down and swept.
 - **Feedback truth:** for level 2, the spoken "harder" or "softer" matches whether the stone stopped short of or past the ring's centre in every simulated miss; for level 1, "left" or "right" matches the side.
-- **Layout:** `tableLayout(view)` at the four views keeps the table, the launch hit circle and the Hint button inside `view`, non-overlapping and clear of the pet corner and shell buttons; the Hint button is at least `100` units.
+- **Layout:** `tableLayout(view)` at the four views keeps the table, the launch hit circle, the whole pull envelope and the Hint button inside `view`; the envelope and the Hint button do not overlap each other; all of them are clear of the pet corner and the shell buttons; the Hint button is at least `100` units.
 - **Registry, lands, upright and how-to tests** pass with `roll-table`.
 
 ## Ghost finger, how-to card, voice and registration
@@ -127,6 +136,6 @@ All lengths are in **table units**. The table is a fixed **400 × 600** box tran
 1. **Solver:** a handwritten fixed-step top-down solver in `src/games/roll-table/logic.ts`; no library; `src/engine/` and Pond Merge unchanged. Pond Merge's contact code is built for a pile under gravity (resting damping, a minimum give per overlap, low restitution, a merge pass and alternating sweeps), none of which a flat table wants, and a table needs friction and pockets that the pond lacks. Sharing would put Pond Merge's replay and greedy-bot results at risk for a handful of shared lines. If Mini Putt or a third circle game is built, the common pair contact moves to a shared file then, as its own line.
 2. **Free trials:** `misses` always 0; help is the counted Hint and the once-per-round auto-ghost; no Check button (above).
 3. **Bands:** `prek: 1`, `school: 1–3`; younger entries wait on a phone playtest of the pull.
-4. **Gesture:** the Bouncy Launch pull-back, with direction from the pull and strength from its length; the aim line shows direction only.
+4. **Gesture:** the Bouncy Launch pull-back, with direction from the pull and strength from its length; the aim line shows direction only. Sideways the table is drawn turned a quarter so a full pull fits behind the ball; the model is the same either way.
 5. **Home land:** Tinker Lab, upright from slice 1.
 6. **Grown-up and couch:** not in this slice. The idea row's turns and per-player bumpers, a ten-pin rack and a full pool rack are a later grown-up slice on the same solver, defined separately.
