@@ -46,4 +46,14 @@ export const VOICE = {
   'relay-woods.cut-off': ['Rain washed out this path, and {friends} got cut off.'],
   'relay-woods.safe': ['Every friend is still joined, {friend} too, whatever path washes out!'],
   'relay-woods.join-hint': ['Try a new path from {friend}.'],
+  'relay-woods.eleven': [
+    '{friend} got a hello postcard. It never visited the same friend twice. Ask friends, one at a time, to find out exactly who carried it.',
+  ],
+  'relay-woods.carried': ['{friend} says: I carried it!'],
+  'relay-woods.not-me': ['{friend} says: Not me.'],
+  'relay-woods.knew': ['We already knew that about {friend}.'],
+  'relay-woods.who-saw': ["Now we know exactly who saw {friend}'s postcard."],
+  'relay-woods.fewest-asks': ['No way uses fewer asks, {friend} says.'],
+  'relay-woods.fewer-asks': ['There is a way with fewer asks, too, {friend} says.'],
+  'relay-woods.ask-hint': ['Try asking {friend}.'],
 } satisfies Record<string, string[]>;
