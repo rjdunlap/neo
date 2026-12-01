@@ -1,0 +1,1 @@
+**Define `roll-table`, levels 1–3** (docs only; [physics plan](../../PHYSICS-GAMES.md) and [roadmap](../../ROADMAP.md#chunks) chunk 27): define a bowling/curling/pool rolling toy on a deterministic fixed-step circle-pile solver in `logic.ts` (no physics library), `upright: true`, free trials and explicit Check/help, seeded layouts, rule tests, voice, how-to and ghost finger.
