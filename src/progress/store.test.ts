@@ -750,6 +750,45 @@ describe('the Missing Melody', () => {
   });
 });
 
+describe('the Mixed-Up Invitations', () => {
+  it('takes the jobs in any order, once each, and keeps the invitation through a retelling', async () => {
+    const store = make();
+    await store.load();
+    expect(store.completeStep('envelope', 'invitations')).toBe(true);
+    expect(store.completeStep('envelope', 'invitations')).toBe(false);
+    // The Woodland Picnic's own 'invitations' step is not one of this story's, and neither story borrows the other's.
+    expect(store.completeStep('invitations', 'invitations')).toBe(false);
+    expect(store.completeStep('route', 'woodland')).toBe(false);
+    store.endStory('invitations');
+    expect(store.invitations.ended).toBe(false);
+    store.completeStep('pieces', 'invitations');
+    store.completeStep('route', 'invitations');
+    expect(store.invitations.steps).toEqual(['route', 'pieces', 'envelope']);
+    store.endStory('invitations');
+    expect(store.invitations).toEqual({
+      steps: ['route', 'pieces', 'envelope'],
+      ended: true,
+      keepsake: true,
+    });
+    expect(store.woodland.steps).toEqual([]);
+    store.retellStory('invitations');
+    expect(store.invitations).toEqual({ steps: [], ended: false, keepsake: true });
+  });
+
+  it('keeps each profile its own telling', async () => {
+    const store = make();
+    await store.load();
+    const a = store.activeId;
+    store.completeStep('route', 'invitations');
+    const b = store.addProfile()!;
+    expect(await store.switchTo(b)).toBe(true);
+    expect(store.invitations.steps).toEqual([]);
+    store.completeStep('pieces', 'invitations');
+    expect(await store.switchTo(a)).toBe(true);
+    expect(store.invitations.steps).toEqual(['route']);
+  });
+});
+
 describe('her friends (RW05)', () => {
   it('meets a friend once per token and writes at once, without waiting for the batch', async () => {
     const store = make();

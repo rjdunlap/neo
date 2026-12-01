@@ -168,6 +168,7 @@ import { createSuite as create83 } from './suites/shortlist-batch.mjs';
 import { createSuite as create84 } from './suites/picnic-story.mjs';
 import { createSuite as create85 } from './suites/woodland-story.mjs';
 import { createSuite as createMelody } from './suites/melody-story.mjs';
+import { createSuite as createInvitations } from './suites/invitations-story.mjs';
 import { createSuite as create86 } from './suites/couch-play.mjs';
 import { createSuite as create87 } from './suites/couch-beds.mjs';
 import { createSuite as create88 } from './suites/couch-lanterns.mjs';
@@ -337,6 +338,7 @@ export const SUITES = [
   'picnic',
   'woodland',
   'melody',
+  'invitations',
   'couch',
   'couchcourse',
   'couchnames',
@@ -563,6 +565,7 @@ export const ALL_SUITES = [
   'picnic',
   'woodland',
   'melody',
+  'invitations',
   'couch',
   'couchcourse',
   'couchnames',
@@ -807,6 +810,7 @@ export function createChecks(fixture) {
     'picnicStory',
     'woodlandStory',
     'melodyStory',
+    'invitationsStory',
     'couchPlay',
     'couchBeds',
     'couchLanterns',
@@ -959,6 +963,7 @@ export function createChecks(fixture) {
   install(create84(shared));
   install(create85(shared));
   install(createMelody(shared));
+  install(createInvitations(shared));
   install(create86(shared));
   install(create87(shared));
   install(create88(shared));
@@ -1224,6 +1229,7 @@ export async function runSuite(suite, fixture) {
     picnicStory,
     woodlandStory,
     melodyStory,
+    invitationsStory,
     couchPlay,
     couchBeds,
     couchLanterns,
@@ -1526,6 +1532,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'picnic') await picnicStory();
   if (suite === 'all' || suite === 'woodland') await woodlandStory();
   if (suite === 'all' || suite === 'melody') await melodyStory();
+  if (suite === 'all' || suite === 'invitations') await invitationsStory();
   if (suite === 'all' || suite === 'couch') await couchPlay();
   if (suite === 'all' || suite === 'couchcourse') await couchCourse();
   if (suite === 'all' || suite === 'couchnames') await couchNames();

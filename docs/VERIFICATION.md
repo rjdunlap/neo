@@ -111,6 +111,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `home` | 2026-11-29 · [D9b: Find, a name search in the Arcade (PR #2466)](verification/2026-11-29-d9b-find-a-name-search-in-the-arcade.md) | `HOME_ONLY=arcade` (earlier: `lamp`, 2026-11-26; `form`, 2026-11-26) |
 | `howto` | 2026-11-10 · [U3, round Back and help](archive/VERIFICATION-2026-11-10.md#2026-11-10--u3-round-back-and-help-pr-1462) | Bubble Pop intro and round help; separate level-picker check stopped at the Quick Tricks fixture |
 | `howtolevel` | 2026-10-16 · [Bubble Pop mode gallery](archive/VERIFICATION-2026-10-15.md#2026-10-16--bubble-pop-mode-gallery) | Bubble Pop mode gallery |
+| `invitations` | 2026-11-30 · [The Mixed-Up Invitations story (PR #2574)](verification/2026-11-30-the-mixed-up-invitations-story.md) | Touch phone, upright and turned |
 | `island` | 2026-10-08 · [How-to card every time, with a bot demonstration](archive/VERIFICATION-2026-10-07-13.md#how-to-card-every-time-with-a-bot-demonstration-2026-10-08) | Island shelf and how-to entry |
 | `jarclues` | 2026-11-28 · [Jar Clues level 3 play and readable earlier clues](verification/2026-11-24-jar-clues-level-3-play-and-readable-earlier-clues.md) | — |
 | `countballots` | 2026-11-29 · [Count the Ballots level 3 and twelve Crossword minis](verification/2026-11-29-count-the-ballots-level-3-and-crossword-minis.md) | levels 1–3; level 3 at 390×844 |
