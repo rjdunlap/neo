@@ -1,0 +1,453 @@
+import { describe, expect, it } from 'vitest';
+import { Rng } from '../../engine/random';
+import {
+  CARDS,
+  CLAIMS,
+  CLAIM_IDS,
+  SafariRound,
+  WINDOWS,
+  allLayouts,
+  judge,
+  marksOf,
+  pipClaim,
+  planRound,
+  seenBy,
+  sidePositions,
+  windowPositions,
+  type ClaimId,
+  type HintTarget,
+  type Layout,
+  type Mark,
+  type RoundPlan,
+  type Stamp,
+  type WindowId,
+} from './logic';
+
+const MIRRORS = [true, false];
+const ALL = MIRRORS.flatMap((m) => allLayouts(m));
+const SUBSETS: WindowId[][] = Array.from({ length: 8 }, (_, m) => WINDOWS.filter((_, i) => m & (1 << i)));
+const key = (s: WindowId[]) => [...s].sort().join('+') || 'none';
+const has = (s: WindowId[], w: WindowId) => s.includes(w);
+const sideOfClaim = (id: ClaimId) => CLAIMS[id].scope;
+const tally = (xs: Stamp[]) => ({
+  yes: xs.filter((x) => x === 'yes').length,
+  no: xs.filter((x) => x === 'no').length,
+  cant: xs.filter((x) => x === 'cant').length,
+});
+const answers = (id: ClaimId, looks: WindowId[], sunLeft = true) =>
+  allLayouts(sunLeft).map((l) => judge(id, marksOf(l), seenBy(sunLeft, looks), sunLeft));
+
+const plan2 = (layout: Layout, claim: ClaimId): RoundPlan => ({
+  level: 2,
+  layout,
+  claims: [claim],
+  windows: [...WINDOWS],
+  pip: null,
+  chips: [],
+});
+const plan3 = (layout: Layout, side: 'sun' | 'shade', truth: ClaimId): RoundPlan => ({
+  level: 3,
+  layout,
+  claims: [pipClaim(side)],
+  windows: [...WINDOWS],
+  pip: side,
+  chips: [pipClaim(side), side === 'sun' ? 'sun-every-leaf' : 'shade-every-star', truth],
+});
+
+/** Apply a hint target (no accounting) and return whether it was accepted as progress. */
+function apply(r: SafariRound, t: HintTarget) {
+  if ('window' in t) return r.look(t.window).kind === 'looked';
+  if ('stamp' in t) return r.stamp(t.stamp).kind === 'right';
+  return r.chip(t.chip).kind === 'finished';
+}
+/** Follow takeHint until done; return hints used. */
+function follow(r: SafariRound, limit = 30) {
+  for (let n = 0; n < limit && r.phase !== 'done'; n++) {
+    const t = r.takeHint();
+    expect(t).not.toBeNull();
+    expect(apply(r, t!)).toBe(true);
+  }
+  expect(r.phase).toBe('done');
+  expect(r.misses).toBe(0);
+  return r.hints;
+}
+
+describe('layouts', () => {
+  it('has 36 per mirror with the authored mark counts', () => {
+    for (const m of MIRRORS) {
+      const ls = allLayouts(m);
+      expect(ls).toHaveLength(36);
+      expect(new Set(ls.map((l) => `${l.sunStar}/${l.shadeLeaf}`)).size).toBe(36);
+      for (const l of ls) {
+        const marks = marksOf(l);
+        const count = (ps: number[]) => ({
+          leaf: ps.filter((p) => marks[p] === 'leaf').length,
+          star: ps.filter((p) => marks[p] === 'star').length,
+        });
+        expect(count(sidePositions(m, 'sun'))).toEqual({ leaf: 5, star: 1 });
+        expect(count(sidePositions(m, 'shade'))).toEqual({ leaf: 1, star: 5 });
+        // The path is two sunny and two shady cells; it reads 2/2 only when the odd cards are both on it or both off it.
+        const path = windowPositions(m, 'path');
+        const oddOn =
+          path.filter((p) => sidePositions(m, 'sun')[l.sunStar] === p).length +
+          path.filter((p) => sidePositions(m, 'shade')[l.shadeLeaf] === p).length;
+        expect(path.filter((p) => sidePositions(m, 'sun').includes(p))).toHaveLength(2);
+        const pc = count(path);
+        expect(pc.leaf + pc.star).toBe(4);
+        if (oddOn !== 1) expect(pc).toEqual({ leaf: 2, star: 2 });
+        expect(marks.filter((x) => x === 'leaf')).toHaveLength(6);
+      }
+    }
+  });
+});
+
+describe('judge', () => {
+  it('matches the enumeration table count for count, in both mirrors', () => {
+    for (const m of MIRRORS)
+      for (const id of CLAIM_IDS) {
+        const scope = sideOfClaim(id);
+        const c = CLAIMS[id];
+        for (const s of SUBSETS) {
+          const t = tally(answers(id, s, m));
+          const label = `${id} ${key(s)}`;
+          const settled = (answer: 'yes' | 'no', n: number) =>
+            expect({ label, ...t }).toEqual({ label, yes: 0, no: 0, [answer]: n, cant: 36 - n });
+          if (scope !== 'meadow') {
+            const ans = c.word === 'every' ? 'no' : 'yes';
+            if (has(s, scope)) settled(ans, 36);
+            else if (has(s, 'path') && c.word !== 'most') settled(ans, 12);
+            else settled(ans, 0);
+          } else if (id === 'meadow-half-leaf') {
+            if (has(s, 'sun') && has(s, 'shade')) settled('yes', 36);
+            else settled('yes', 0);
+          } else {
+            const mine = id === 'meadow-most-leaf' ? 'shade' : 'sun';
+            const theirs = mine === 'sun' ? 'shade' : 'sun';
+            if (has(s, 'sun') && has(s, 'shade')) settled('no', 36);
+            else if (has(s, mine) && has(s, 'path') && !has(s, theirs)) settled('no', 12);
+            else settled('no', 0);
+          }
+        }
+      }
+  });
+
+  it('meadow-most-star: sunny + path settles No in 12, shady + path never', () => {
+    expect(tally(answers('meadow-most-star', ['sun', 'path'])).no).toBe(12);
+    expect(tally(answers('meadow-most-star', ['shade', 'path'])).cant).toBe(36);
+    expect(tally(answers('meadow-most-leaf', ['shade', 'path'])).no).toBe(12);
+    expect(tally(answers('meadow-most-leaf', ['sun', 'path'])).cant).toBe(36);
+    expect(tally(answers('meadow-half-leaf', ['sun', 'shade'])).yes).toBe(36);
+    expect(tally(answers('meadow-half-leaf', ['sun', 'path'])).cant).toBe(36);
+  });
+
+  it('agrees with brute force over every filling of the hidden cards', () => {
+    const holds = (id: ClaimId, marks: Mark[], ps: number[]) => {
+      const c = CLAIMS[id];
+      const k = ps.filter((p) => marks[p] === c.mark).length;
+      return c.word === 'most'
+        ? k * 2 > ps.length
+        : c.word === 'every'
+          ? k === ps.length
+          : c.word === 'some'
+            ? k >= 1
+            : k * 2 === ps.length;
+    };
+    for (const m of MIRRORS)
+      for (const l of allLayouts(m).filter((_, i) => i % 7 === 0)) {
+        const marks = marksOf(l);
+        for (const s of SUBSETS) {
+          const seen = seenBy(m, s);
+          const hidden = [...Array(CARDS).keys()].filter((p) => !seen.has(p));
+          const results = new Map<ClaimId, Set<boolean>>(CLAIM_IDS.map((id) => [id, new Set()]));
+          for (let bits = 0; bits < 1 << hidden.length; bits++) {
+            const filled = [...marks];
+            hidden.forEach((p, i) => (filled[p] = bits & (1 << i) ? 'star' : 'leaf'));
+            for (const id of CLAIM_IDS) {
+              const ps = [...Array(CARDS).keys()].filter(
+                (p) =>
+                  CLAIMS[id].scope === 'meadow' ||
+                  sidePositions(m, CLAIMS[id].scope as 'sun' | 'shade').includes(p),
+              );
+              results.get(id)!.add(holds(id, filled, ps));
+            }
+          }
+          for (const id of CLAIM_IDS) {
+            const r = results.get(id)!;
+            const want: Stamp = r.size === 2 ? 'cant' : r.has(true) ? 'yes' : 'no';
+            expect(judge(id, marks, seen, m), `${id} ${key(s)}`).toBe(want);
+          }
+        }
+      }
+  });
+
+  it('says cant for everything with nothing seen, and settles everything with all windows', () => {
+    for (const l of ALL) {
+      const marks = marksOf(l);
+      for (const id of CLAIM_IDS) {
+        expect(judge(id, marks, new Set(), l.sunLeft)).toBe('cant');
+        expect(judge(id, marks, seenBy(l.sunLeft, [...WINDOWS]), l.sunLeft)).not.toBe('cant');
+      }
+    }
+  });
+
+  it('answers every claim as the table says once its place is fully seen', () => {
+    const want: Record<ClaimId, Stamp> = {
+      'sun-most-leaf': 'yes',
+      'sun-every-leaf': 'no',
+      'sun-some-star': 'yes',
+      'shade-most-star': 'yes',
+      'shade-every-star': 'no',
+      'shade-some-leaf': 'yes',
+      'meadow-most-leaf': 'no',
+      'meadow-most-star': 'no',
+      'meadow-half-leaf': 'yes',
+    };
+    for (const id of CLAIM_IDS) for (const a of answers(id, ['sun', 'shade'])) expect(a).toBe(want[id]);
+  });
+
+  it('treats hidden cards as either mark, not the authored split', () => {
+    for (const l of allLayouts(true))
+      expect(judge('meadow-most-leaf', marksOf(l), seenBy(true, ['sun']), true)).toBe('cant');
+  });
+
+  it('most is more than half and half is exactly half', () => {
+    // sunny side seen: 5 leaves of 6 is most; shady 1 leaf of 6 (3 of 6 impossible here, so check the meadow's 6 of 12).
+    const l: Layout = { sunLeft: true, sunStar: 0, shadeLeaf: 0 };
+    const marks = marksOf(l);
+    const all = seenBy(true, [...WINDOWS]);
+    expect(judge('meadow-most-leaf', marks, all, true)).toBe('no');
+    expect(judge('meadow-most-star', marks, all, true)).toBe('no');
+    expect(judge('meadow-half-leaf', marks, all, true)).toBe('yes');
+    // Three leaves of six seen on a side is not most: fake marks with exactly 3 leaves in the sunny side.
+    const fake: Mark[] = marks.map(() => 'star');
+    sidePositions(true, 'sun')
+      .slice(0, 3)
+      .forEach((p) => (fake[p] = 'leaf'));
+    expect(judge('sun-most-leaf', fake, seenBy(true, ['sun']), true)).toBe('no');
+    sidePositions(true, 'sun')
+      .slice(0, 4)
+      .forEach((p) => (fake[p] = 'leaf'));
+    expect(judge('sun-most-leaf', fake, seenBy(true, ['sun']), true)).toBe('yes');
+  });
+});
+
+describe('SafariRound flow', () => {
+  const l: Layout = { sunLeft: true, sunStar: 2, shadeLeaf: 3 };
+
+  it('refuses stamps before a look and a second look while a stamp is due', () => {
+    const r = new SafariRound(plan2(l, 'sun-most-leaf'));
+    for (const s of ['yes', 'no', 'cant'] as const) expect(r.stamp(s).kind).toBe('refused');
+    expect(r.misses).toBe(0);
+    expect(r.look('sun').kind).toBe('looked');
+    expect(r.openWindows).toEqual([]);
+    expect(r.look('shade').kind).toBe('refused');
+    expect(r.look('sun').kind).toBe('refused');
+    expect(r.looks).toEqual(['sun']);
+  });
+
+  it('returns windows only after a correct cant, and never counts it', () => {
+    const r = new SafariRound(plan2(l, 'meadow-half-leaf'));
+    r.look('sun');
+    expect(r.stamp('yes').kind).toBe('miss');
+    expect(r.openWindows).toEqual([]);
+    expect(r.stamp('cant')).toEqual({ kind: 'right', stamp: 'cant', next: 'look' });
+    expect(r.openWindows).toEqual(['shade', 'path']);
+    expect(r.misses).toBe(1);
+    r.look('shade');
+    expect(r.stamp('yes').kind).toBe('right');
+    expect(r.phase).toBe('done');
+  });
+
+  it('level 1 claims are settled by the one look', () => {
+    for (let seed = 0; seed < 200; seed++) {
+      const p = planRound(1, new Rng(seed));
+      const r = new SafariRound(p);
+      expect(p.windows).toHaveLength(1);
+      expect(p.claims).toHaveLength(2);
+      expect(new Set(p.claims.map(sideOfClaim))).toEqual(new Set([p.windows[0]]));
+      r.look(p.windows[0]);
+      for (let i = 0; i < 2; i++) {
+        expect(r.answer).not.toBe('cant');
+        expect(r.stamp(r.answer).kind).toBe('right');
+      }
+      expect(r.phase).toBe('done');
+    }
+  });
+
+  it("level 3 Pip's claim is cant from Pip's look, No after the other side, cant after Pip's side + path", () => {
+    for (const side of ['sun', 'shade'] as const)
+      for (const lay of ALL) {
+        const other = side === 'sun' ? 'shade' : 'sun';
+        const a = new SafariRound(plan3(lay, side, 'meadow-half-leaf'));
+        expect(a.phase).toBe('stamp');
+        expect(a.looks).toEqual([side]);
+        expect(a.answer).toBe('cant');
+        expect(a.stamp('yes').kind).toBe('miss');
+        expect(a.stamp('cant').kind).toBe('right');
+        a.look(other);
+        expect(a.answer).toBe('no');
+        const b = new SafariRound(plan3(lay, side, 'meadow-half-leaf'));
+        b.stamp('cant');
+        b.look('path');
+        expect(b.answer).toBe('cant');
+      }
+  });
+});
+
+describe('hints', () => {
+  const sideClaims = CLAIM_IDS.filter((c) => sideOfClaim(c) !== 'meadow');
+
+  it('settles a side claim within two hints and a meadow claim within four, from every layout', () => {
+    for (const lay of ALL)
+      for (const id of CLAIM_IDS) {
+        const r = new SafariRound(plan2(lay, id));
+        const first = r.hintTarget();
+        const scope = sideOfClaim(id);
+        expect(first).toEqual({ window: scope === 'meadow' ? 'sun' : scope });
+        const n = follow(r);
+        expect(n, `${id} ${JSON.stringify(lay)}`).toBeLessThanOrEqual(sideClaims.includes(id) ? 2 : 4);
+      }
+  });
+
+  it('level 3 finishes within four hints for every layout and either true chip', () => {
+    for (const side of ['sun', 'shade'] as const)
+      for (const truth of [
+        side === 'sun' ? 'sun-most-leaf' : 'shade-most-star',
+        'meadow-half-leaf',
+      ] as ClaimId[])
+        for (const lay of ALL) {
+          const r = new SafariRound(plan3(lay, side, truth));
+          expect(follow(r), `${side} ${truth}`).toBe(4);
+        }
+  });
+
+  it('counts only takeHint, once each, and has no target when done', () => {
+    const r = new SafariRound(plan2(ALL[0], 'sun-some-star'));
+    r.hintTarget();
+    expect(r.hints).toBe(0);
+    r.takeHint();
+    expect(r.hints).toBe(1);
+    follow(r);
+    expect(r.hintTarget()).toBeNull();
+    expect(r.takeHint()).toBeNull();
+  });
+
+  it('demo policy (apply the hint target, uncounted) finishes every level from every seed', () => {
+    for (const level of [1, 2, 3])
+      for (let seed = 0; seed < 200; seed++) {
+        const r = new SafariRound(planRound(level, new Rng(seed)));
+        for (let n = 0; n < 30 && r.phase !== 'done'; n++) {
+          const t = r.hintTarget();
+          expect(t).not.toBeNull();
+          expect(apply(r, t!)).toBe(true);
+        }
+        expect(r.phase, `level ${level} seed ${seed}`).toBe('done');
+        expect(r.misses).toBe(0);
+        expect(r.hints).toBe(0);
+      }
+  });
+});
+
+describe('level 3 chips', () => {
+  it('accepts exactly the chips judged yes on the full meadow', () => {
+    for (const lay of ALL.filter((_, i) => i % 5 === 0))
+      for (let i = 0; i < CLAIM_IDS.length; i++) {
+        const plan = { ...plan3(lay, 'sun', 'meadow-half-leaf'), chips: [...CLAIM_IDS] };
+        const r = new SafariRound(plan);
+        r.stamp('cant');
+        r.look('shade');
+        r.stamp('no');
+        expect(r.phase).toBe('fix');
+        const full =
+          judge(CLAIM_IDS[i], marksOf(lay), new Set([...Array(CARDS).keys()]), lay.sunLeft) === 'yes';
+        expect(r.chipTrue(i)).toBe(full);
+        expect(r.chip(i).kind).toBe(full ? 'finished' : 'miss');
+        expect(r.phase).toBe(full ? 'done' : 'fix');
+      }
+  });
+
+  it('shows at least one true chip, Pip claim and too-strong chip false, in every planned round', () => {
+    for (let seed = 0; seed < 200; seed++) {
+      const p = planRound(3, new Rng(seed));
+      const r = new SafariRound(p);
+      expect(p.chips).toHaveLength(3);
+      expect(p.chips).toContain(p.claims[0]);
+      const truths = p.chips.map((_, i) => r.chipTrue(i));
+      expect(truths.filter(Boolean)).toHaveLength(1);
+      expect(truths[p.chips.indexOf(p.claims[0])]).toBe(false);
+    }
+  });
+});
+
+describe('accounting', () => {
+  it('counts a wrong stamp or false chip as one miss, and looks, right cant and extra taps as free', () => {
+    const r = new SafariRound(
+      plan3({ sunLeft: false, sunStar: 1, shadeLeaf: 4 }, 'shade', 'meadow-half-leaf'),
+    );
+    expect(r.chip(0).kind).toBe('refused');
+    expect(r.stamp('yes')).toMatchObject({ kind: 'miss', answer: 'cant', glow: false });
+    expect(r.stamp('no')).toMatchObject({ kind: 'miss', glow: true });
+    expect(r.glowing).toBe(true);
+    expect(r.misses).toBe(2);
+    r.stamp('cant');
+    expect(r.misses).toBe(2);
+    expect(r.look('sun').kind).toBe('looked');
+    expect(r.stamp('no').kind).toBe('right');
+    expect(r.glowing).toBe(false);
+    expect(r.phase).toBe('fix');
+    expect(r.stamp('no').kind).toBe('refused');
+    const bad = r.plan.chips.findIndex((_, i) => !r.chipTrue(i));
+    expect(r.chip(bad)).toMatchObject({ kind: 'miss', answer: 'chip' });
+    expect(r.misses).toBe(3);
+    expect(r.chip(-1).kind).toBe('refused');
+    const good = r.plan.chips.findIndex((_, i) => r.chipTrue(i));
+    expect(r.chip(good).kind).toBe('finished');
+    expect(r.misses).toBe(3);
+    expect(r.hints).toBe(0);
+  });
+
+  it('refuses a finishing tap after done', () => {
+    const r = new SafariRound(plan2(ALL[3], 'sun-every-leaf'));
+    r.look('sun');
+    expect(r.stamp('no').kind).toBe('right');
+    expect(r.phase).toBe('done');
+    expect(r.stamp('no').kind).toBe('refused');
+    expect(r.chip(0).kind).toBe('refused');
+    expect(r.look('shade').kind).toBe('refused');
+    const r3 = new SafariRound(planRound(3, new Rng(1)));
+    follow(r3);
+    expect(r3.chip(0).kind).toBe('refused');
+    expect(r3.chip(1).kind).toBe('refused');
+  });
+});
+
+describe('planRound', () => {
+  it('gives valid, deterministic rounds for seeds 0-199 at every level', () => {
+    for (const level of [1, 2, 3])
+      for (let seed = 0; seed < 200; seed++) {
+        const p = planRound(level, new Rng(seed));
+        expect(planRound(level, new Rng(seed))).toEqual(p);
+        expect(p.level).toBe(level);
+        expect(p.layout.sunStar).toBeGreaterThanOrEqual(0);
+        expect(p.layout.sunStar).toBeLessThan(6);
+        expect(p.layout.shadeLeaf).toBeGreaterThanOrEqual(0);
+        expect(p.layout.shadeLeaf).toBeLessThan(6);
+        for (const c of p.claims) expect(CLAIM_IDS).toContain(c);
+        expect(p.claims).toHaveLength(level === 1 ? 2 : 1);
+        if (level === 1) expect(new Set(p.claims).size).toBe(2);
+        expect(p.windows).toHaveLength(level === 1 ? 1 : 3);
+        expect(p.pip === null).toBe(level !== 3);
+        expect(p.chips).toHaveLength(level === 3 ? 3 : 0);
+        if (level === 3) expect(p.claims[0]).toBe(pipClaim(p.pip!));
+      }
+  });
+
+  it('level 2 mixes side and meadow claims, and levels are clamped', () => {
+    const kinds = new Set<string>();
+    for (let seed = 0; seed < 200; seed++)
+      kinds.add(sideOfClaim(planRound(2, new Rng(seed)).claims[0]) === 'meadow' ? 'meadow' : 'side');
+    expect(kinds.size).toBe(2);
+    expect(planRound(0, new Rng(5)).level).toBe(1);
+    expect(planRound(9, new Rng(5)).level).toBe(3);
+  });
+});
