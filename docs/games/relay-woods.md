@@ -12,7 +12,7 @@
 | preschool | 1–4 |
 | pre-K | 2–6 |
 | school | 4–10 |
-| grown-up | 10–11 |
+| grown-up | 10–12 |
 
 | Level | Plays like |
 | --- | --- |
@@ -27,6 +27,7 @@
 | 9 | Whose lock? — lock a surprise with the receiver's open padlock, not your own |
 | 10 | Keep everyone joined — add one path so a washed-out path never cuts a friend off |
 | 11 | Who saw it? — ask friends one at a time until you know exactly who carried a postcard |
+| 12 | Fewest new paths — build on dotted lines until no washed-out path cuts a friend off, with as few as you can |
 
 <!-- end generated -->
 

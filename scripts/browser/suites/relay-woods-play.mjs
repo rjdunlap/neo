@@ -96,9 +96,9 @@ export function createSuite({
     };
     if (
       process.env.RELAY_PART &&
-      !['all', 'routes', 'pieces', 'seven', 'mail', 'join', 'ask'].includes(process.env.RELAY_PART)
+      !['all', 'routes', 'pieces', 'seven', 'mail', 'join', 'ask', 'paths'].includes(process.env.RELAY_PART)
     )
-      throw Error('RELAY_PART must be all, routes, pieces, seven, mail, join or ask');
+      throw Error('RELAY_PART must be all, routes, pieces, seven, mail, join, ask or paths');
     // Level 5, In pieces: route the first piece by hand, drop it in a wrong space (one miss, it stays waiting), then its
     // own; Start over returns a loaded piece to the pet; Help glows the space; the bot's drags finish the picture.
     const dropOn = async (slot) => {
@@ -415,6 +415,67 @@ export function createSuite({
         `Relay Woods 11: receiver tap asks nothing, certain ask is wasted not missed, help glows, ${end.asks} asks finish`,
       );
     };
+    // Level 12: a pair with no dotted line and a pair already joined count nothing, a built path comes away again, a
+    // Rain test with a bridge left is one miss and keeps her path, Help glows, and the glow's moves finish at the fewest.
+    const paths = async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('relay-woods', 12);
+      await page.waitForFunction(() => neo.scene.game?.builder && !neo.scene.game.busy);
+      const b = () =>
+        page.evaluate(() => {
+          const x = neo.scene.game.builder;
+          return { phase: x.phase, misses: x.misses, hints: x.hints, built: x.built.length };
+        });
+      const tapStump = async (i) => {
+        await page.evaluate((i) => kit.tapOn(neo.scene.game.stumps[i]), i);
+        await page.waitForTimeout(160);
+      };
+      const [joined, none, dot] = await page.evaluate(() => {
+        const c = neo.scene.game.builder.case,
+          has = (ps, a, q) => ps.some(([p, r]) => (p === a && r === q) || (p === q && r === a));
+        for (let a = 0; a < c.n; a++)
+          for (let q = a + 1; q < c.n; q++)
+            if (!has(c.paths, a, q) && !has(c.dotted, a, q)) return [c.paths[0], [a, q], c.dotted[0]];
+        return [c.paths[0], null, c.dotted[0]];
+      });
+      for (const pair of [joined, none, dot, dot]) if (pair) for (const s of pair) await tapStump(s);
+      assert.deepEqual(await b(), { phase: 'choosing', misses: 0, hints: 0, built: 0 });
+      await tapStump(dot[0]);
+      await tapStump(dot[1]);
+      assert.equal((await b()).built, 1);
+      await page.evaluate(() => kit.tapOn(neo.scene.game.rain));
+      await page.waitForTimeout(160);
+      assert.equal((await b()).phase, 'cut');
+      await page.waitForFunction(
+        () => neo.scene.game.builder.phase === 'choosing' && !neo.scene.game.busy,
+        null,
+        { timeout: 15000 },
+      );
+      assert.deepEqual(await b(), { phase: 'choosing', misses: 1, hints: 0, built: 1 });
+      await page.evaluate(() => kit.tapOn(neo.scene.game.help));
+      await page.waitForTimeout(160);
+      assert.equal((await b()).hints, 1);
+      await screenshot('relay-woods-12-help');
+      for (let k = 0; k < 12 && !(await page.evaluate(() => neo.scene.game.finished)); k++) {
+        if (!(await page.evaluate(() => neo.scene.game.busy))) {
+          await page.evaluate(() => kit.tapOn(neo.scene.game.autotouch().tap.on));
+          await page.waitForTimeout(160);
+        }
+        await page.waitForFunction(() => !neo.scene.game.busy || neo.scene.game.finished, null, {
+          timeout: 20000,
+        });
+      }
+      await page.waitForFunction(() => neo.scene.game.finished, null, { timeout: 20000 });
+      const end = await page.evaluate(() => {
+        const x = neo.scene.game.builder;
+        return [x.misses, x.hints, x.fewest];
+      });
+      assert.deepEqual(end, [1, 1, true]);
+      log(
+        'Relay Woods 12: no dotted line and joined pairs count nothing, a path comes away, a cut Rain is one miss, help glows, the glow finishes at the fewest',
+      );
+    };
+    if (process.env.RELAY_PART === 'paths') return paths();
     if (process.env.RELAY_PART === 'ask') return ask();
     if (process.env.RELAY_PART === 'join') return join();
     if (process.env.RELAY_PART === 'mail') return mail();

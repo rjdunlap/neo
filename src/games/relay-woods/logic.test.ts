@@ -43,6 +43,15 @@ import {
   certain,
   routes,
   type AskCaseId,
+  PATHS_CASES,
+  PATHS_CASE_IDS,
+  Builder,
+  acceptedSets,
+  joinLayout,
+  pathsFixture,
+  pathsPar,
+  pathsRoundFor,
+  type PathsCaseId,
 } from './logic';
 // Independent edge-walk search: accepted simple walks, not the generator's path labels.
 function walks(p: Plan, from = 'S', seen = [from]): string[][] {
@@ -417,7 +426,7 @@ describe('level 5, in pieces', () => {
       preschool: { min: 1, max: 4 },
       prek: { min: 2, max: 6 },
       school: { min: 4, max: 10 },
-      grownup: { min: 10, max: 11 },
+      grownup: { min: 10, max: 12 },
     });
   });
 });
@@ -629,7 +638,7 @@ function deliver(r: Relay) {
 }
 describe('Relay Woods level 8, Postcard or envelope', () => {
   it('admits 8 on both level 2 shapes and 9 on the diamond only, never with a log or pieces', () => {
-    expect(TOP).toBe(11);
+    expect(TOP).toBe(12);
     expect(ROUTE_TOP).toBe(9);
     expect(valid(fixture(8, 0))).toBe(true);
     expect(valid(fixture(8, 1))).toBe(true);
@@ -1296,5 +1305,209 @@ describe('Relay Woods level 11, Who saw it?', () => {
     }
     expect([...seen].sort()).toEqual(ids);
     expect(mirrors.size).toBe(2);
+  });
+});
+
+describe('Relay Woods level 12, Fewest new paths', () => {
+  const ids: PathsCaseId[] = ['12a', '12b'];
+  const key = (set: Pair[]) =>
+    set
+      .map((e) => [...e].sort((a, b) => a - b).join('-'))
+      .sort()
+      .join(' ');
+  const expected: Record<PathsCaseId, { par: number; sets: string[] }> = {
+    '12a': { par: 2, sets: ['2-3 4-5', '2-3 3-5 4-5'] },
+    '12b': { par: 3, sets: ['1-2 3-4 4-5', '0-4 1-2 3-4 4-5'] },
+  };
+  /** Builds each pair by tapping its two ends. */
+  const build = (b: Builder, pairs: Pair[]) => {
+    for (const [x, y] of pairs) {
+      expect(b.tap(x)).toBe('select');
+      expect(b.tap(y)).toBe('built');
+    }
+  };
+  /** Plays the glow's next move until the Rain test passes; returns the moves made. */
+  const playNext = (b: Builder) => {
+    let moves = 0;
+    while (b.phase === 'choosing' && moves < 40) {
+      const m = b.next;
+      if (m === 'rain') expect(b.rain()).toBe('safe');
+      else b.tap(m.stump);
+      moves++;
+    }
+    b.rained();
+    return moves;
+  };
+
+  it('matches the definition table: every path a bridge, the accepted sets and the one fewest set', () => {
+    expect([...PATHS_CASE_IDS].sort()).toEqual(ids);
+    for (const id of ids) {
+      const c = PATHS_CASES[id];
+      expect(c.n).toBe(6);
+      expect(isJoined(c.n, c.paths)).toBe(true);
+      expect(bridges(c.n, c.paths)).toEqual(c.paths);
+      // No dotted line doubles a path.
+      expect(c.dotted.every((d) => !c.paths.some((e) => samePair(e, d)))).toBe(true);
+      expect(acceptedSets(c).map(key).sort()).toEqual([...expected[id].sets].sort());
+      const { par, sets } = pathsPar(c);
+      expect(par).toBe(expected[id].par);
+      expect(sets).toHaveLength(1);
+      expect(new Builder(pathsFixture(id)).par).toBe(par);
+    }
+  });
+
+  it('agrees with removing each path in turn, and no two dotted lines save 12b', () => {
+    for (const id of ids) {
+      const c = PATHS_CASES[id];
+      for (const e of c.paths)
+        expect(
+          reach(
+            c.n,
+            c.paths.filter((x) => x !== e),
+          ).size < c.n,
+        ).toBe(true);
+    }
+    const c = PATHS_CASES['12b'];
+    for (let i = 0; i < c.dotted.length; i++)
+      for (let k = i + 1; k < c.dotted.length; k++)
+        expect(bridges(c.n, [...c.paths, c.dotted[i], c.dotted[k]]).length).toBeGreaterThan(0);
+    // The costlier plans: at 12a the big loop 3–5 still needs 2–3 and 4–5; at 12b 0–4 cannot be taken away.
+    expect(bridges(6, [...PATHS_CASES['12a'].paths, [3, 5]]).length).toBeGreaterThan(0);
+    expect(
+      acceptedSets(PATHS_CASES['12a']).filter((s) => s.some((e) => samePair(e, [3, 5])))[0],
+    ).toHaveLength(3);
+    expect(acceptedSets(c).filter((s) => s.some((e) => samePair(e, [0, 4])))).toHaveLength(1);
+    expect(acceptedSets(c).filter((s) => s.some((e) => samePair(e, [0, 4])))[0]).toHaveLength(4);
+  });
+
+  it('draws every path and dotted line clear of every other stump centre on every view and mirror', () => {
+    const views = [
+      computeView(390, 844),
+      computeView(844, 390),
+      computeView(1024, 768),
+      computeView(768, 1024),
+    ];
+    const gap = (p: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => {
+      const dx = b.x - a.x,
+        dy = b.y - a.y,
+        t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)));
+      return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+    };
+    for (const v of views)
+      for (const id of ids)
+        for (const mirror of [false, true]) {
+          const c = PATHS_CASES[id],
+            at = joinLayout(v, pathsFixture(id, mirror)).stumps;
+          for (const [a, b] of [...c.paths, ...c.dotted])
+            for (let s = 0; s < c.n; s++)
+              if (s !== a && s !== b) expect(gap(at[s], at[a], at[b])).toBeGreaterThan(40);
+        }
+  });
+
+  it('builds only on dotted lines; taking away, a pair already joined and a pair with no dotted line count nothing', () => {
+    const b = new Builder(pathsFixture('12a'));
+    expect(b.tap(0)).toBe('select');
+    expect(b.tap(1)).toBe('joined');
+    expect(b.tap(0)).toBe('select');
+    expect(b.tap(3)).toBe('no-path');
+    expect(b.tap(2)).toBe('select');
+    expect(b.tap(2)).toBe('unselect');
+    build(b, [[3, 2]]);
+    expect(b.built).toEqual([[2, 3]]);
+    expect(b.tap(2)).toBe('select');
+    expect(b.tap(3)).toBe('removed');
+    expect(b.built).toEqual([]);
+    expect(b.misses + b.hints + b.errors).toBe(0);
+    expect(b.tap(-1)).toBe('ignored');
+    expect(b.tap(6)).toBe('ignored');
+  });
+
+  it('a Rain test that leaves a bridge is one miss, keeps her paths and names who is cut off; two set the hint', () => {
+    const b = new Builder(pathsFixture('12a'));
+    build(b, [[3, 5]]);
+    expect(b.rain()).toBe('cut');
+    expect(b.misses).toBe(1);
+    expect(b.hints).toBe(0);
+    // The first bridge left in board order is 1–2, which cuts off stump 2.
+    expect(b.cutOff()).toEqual({ bridge: [1, 2], group: [2] });
+    expect(b.tap(2)).toBe('ignored');
+    expect(b.rain()).toBe('ignored');
+    b.rained();
+    expect(b.phase).toBe('choosing');
+    expect(b.built).toEqual([[3, 5]]);
+    expect(b.rain()).toBe('cut');
+    b.rained();
+    expect(b.misses).toBe(2);
+    expect(b.hints).toBe(1);
+    build(b, [
+      [2, 3],
+      [4, 5],
+    ]);
+    expect(b.rain()).toBe('safe');
+    expect(b.cutOff()).toBeNull();
+    b.rained();
+    expect(b.fewest).toBe(false);
+    expect(b.complete()).toEqual({ misses: 2, hints: 1 });
+    expect(b.complete()).toBeNull();
+  });
+
+  it('a selection is dropped by Rain, and help is capped at one', () => {
+    const b = new Builder(pathsFixture('12b'));
+    b.tap(1);
+    b.help();
+    b.help();
+    expect(b.hints).toBe(1);
+    expect(b.rain()).toBe('cut');
+    expect(b.selected).toBeNull();
+  });
+
+  it('the glow takes away an unneeded path, builds the fewest set, then lights Rain, finishing at the par', () => {
+    for (const id of ids) {
+      const b = new Builder(pathsFixture(id));
+      expect(b.next).toEqual({ stump: b.target[0][0] });
+      playNext(b);
+      expect(b.phase).toBe('done');
+      expect(b.fewest).toBe(true);
+      expect(key(b.built)).toBe(expected[id].sets[0]);
+      expect(b.complete()).toEqual({ misses: 0, hints: 0 });
+    }
+    // From a messy start (an unneeded path and a stray selection), the glow still leads to the fewest set.
+    const b = new Builder(pathsFixture('12b'));
+    build(b, [[0, 4]]);
+    b.tap(5);
+    expect(b.aim).toEqual([0, 4]);
+    expect(b.next).toEqual({ stump: 5 });
+    playNext(b);
+    expect(b.fewest).toBe(true);
+    expect(key(b.built)).toBe(expected['12b'].sets[0]);
+  });
+
+  it('the closing line is fewest exactly when the count equals the par', () => {
+    const b = new Builder(pathsFixture('12b'));
+    build(b, [
+      [0, 4],
+      [1, 2],
+      [3, 4],
+      [4, 5],
+    ]);
+    expect(b.rain()).toBe('safe');
+    expect(b.fewest).toBe(false);
+  });
+
+  it('a seeded round is one of the two cases, with the pet at 0 and five different names', () => {
+    const seen = new Set<string>();
+    for (let s = 1; s <= 40; s++) {
+      const r = pathsRoundFor(new Rng(s));
+      seen.add(`${r.case.id}${r.mirror}`);
+      expect(r.names[0]).toBe('Your pet');
+      expect(new Set(r.names).size).toBe(6);
+      expect(r.board.n).toBe(6);
+    }
+    expect(seen.size).toBe(4);
+  });
+
+  it('grown-ups play 10–12 and school stays 4–10', () => {
+    expect(LEVELS.grownup).toEqual({ min: 10, max: 12 });
+    expect(LEVELS.school).toEqual({ min: 4, max: 10 });
   });
 });

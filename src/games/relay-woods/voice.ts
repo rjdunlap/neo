@@ -56,4 +56,12 @@ export const VOICE = {
   'relay-woods.fewest-asks': ['No way uses fewer asks, {friend} says.'],
   'relay-woods.fewer-asks': ['There is a way with fewer asks, too, {friend} says.'],
   'relay-woods.ask-hint': ['Try asking {friend}.'],
+  'relay-woods.twelve': [
+    'Build new paths on the dotted lines, so no washed-out path cuts a friend off. Then tap the rain cloud.',
+  ],
+  'relay-woods.no-path': ['No path can go there.'],
+  'relay-woods.not-needed': ["This path isn't needed."],
+  'relay-woods.rain-hint': ['Every friend is safe now. Tap the rain cloud to test.'],
+  'relay-woods.fewest-paths': ['No way uses fewer new paths.'],
+  'relay-woods.fewer-paths': ['There is a way with fewer new paths, too.'],
 } satisfies Record<string, string[]>;
