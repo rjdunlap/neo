@@ -648,6 +648,24 @@ describe('level 4: three flaps, rain or snow', () => {
       }
   });
 
+  it('the level 3 glow (budgetClue at two) closes only a flap no pair can use, then its lit flaps decide', () => {
+    for (const w of LEVEL3_WORLDS)
+      for (const start of [[], ...CLUES.map((k) => [k])] as ClueId[][]) {
+        const first = budgetClue(w, start, 2)!;
+        for (const k of first.close) expect(decidingPairs(w).some((p) => p.includes(k))).toBe(false);
+        let open = start.filter((k) => !first.close.includes(k));
+        for (let h = budgetClue(w, open, 2); h; h = budgetClue(w, open, 2)) {
+          expect(h.close).toEqual([]);
+          open = [...open, h.next];
+        }
+        expect(open.length).toBe(2);
+        expect(decided(w, open)).toBe(true);
+      }
+    // With matching postcards, a downwind postcard already open stays open (the glow used to close it).
+    const match = LEVEL3_WORLDS.find(postcardsMatch)!;
+    expect(budgetClue(match, [down(match)], 2)).toEqual({ next: match.wind, close: [] });
+  });
+
   it('hints lead somewhere: a deciding three within three hints from every state, never the downwind postcard', () => {
     for (const w of LEVEL4_WORLDS) {
       for (const start of subsets(CLUES).filter((s) => s.length <= 2)) {

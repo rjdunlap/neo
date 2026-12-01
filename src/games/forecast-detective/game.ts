@@ -500,18 +500,11 @@ class ForecastDetective implements Game {
   private glow() {
     this.glowOn = true;
     this.hints++;
-    if (this.plan.level === 3) {
-      // Level 3 lights the sure route: flaps off it close, then the wind, its postcard and the answer glow in turn.
-      for (const k of [...this.open]) if (k !== 'wind' && k !== this.case.wind) this.closeFlap(k);
-      this.paintStamps();
-      void this.ctx.say('forecast.glow.3', { island: ISLAND[this.case.wind] });
-      return;
-    }
     if (this.budgeted) {
-      // Level 4's glow follows the hint: it closes only what a restart would, then lights each named flap in turn.
+      // Levels 3–4: the glow follows the hint. It closes only what a restart would, then lights each named flap in turn.
       for (const k of budgetClue(this.case, this.open, this.budget)?.close ?? []) this.closeFlap(k);
       this.paintStamps();
-      void this.ctx.say('forecast.glow.4', { count: COUNT_WORD[this.budget] });
+      void this.ctx.say('forecast.glow.budget', { count: COUNT_WORD[this.budget] });
       return;
     }
     this.updateCrosses();
@@ -775,11 +768,10 @@ class ForecastDetective implements Game {
       .stroke({ width: 7, color: swatch.yellow.fill });
   }
 
-  /** What the glow lights: the answer card, or at level 3 the next flap on the sure route, at level 4 the hint's flap. */
+  /** What the glow lights: the answer card, or at levels 3–4 the hint's next flap until the friend's flaps are open. */
   private glowTarget(): ClueId | 'card' {
     if (!this.budgeted) return 'card';
-    if (this.plan.level === 4) return budgetClue(this.case, this.open, this.budget)?.next ?? 'card';
-    return (['wind', this.case.wind] as ClueId[]).find((k) => !this.open.includes(k)) ?? 'card';
+    return budgetClue(this.case, this.open, this.budget)?.next ?? 'card';
   }
 
   /** Like a detective: the wind, its postcard, the thermometer only when rain is coming (level 2 opens every clue it has). */

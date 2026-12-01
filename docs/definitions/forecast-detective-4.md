@@ -181,4 +181,4 @@ Each has a default the build uses; none waits on the developer.
 
 1. **Mix in two-clue worlds at level 4?** Default: no, only the 12 rain-upwind worlds, as the queued line set. Alternative: also draw level 3's 24 worlds, where two of the three flaps already decide and she may Check early, so the choice becomes whether the thermometer is needed. Not chosen now because it changes what a smooth round means; it is a natural level 5 if play shows level 4 is learned by habit.
 2. **Announce a pair that cannot be completed?** Default: no, as at level 3; the dead end shows after the third flap, and Show a hint offers the restart on request.
-3. **Level 3's glow:** left as built (it closes every flap off the route). Making it follow `budgetClue` as level 4's does would be a small consistency fix for a later batch, not part of this one.
+3. **Level 3's glow:** left as built in this batch; since [PR #2573](https://github.com/rjdunlap/neo/pull/2573) it follows `budgetClue(c, open, 2)` as level 4's does, and the two levels share one glow line, `forecast.glow.budget` (was `forecast.glow.4`; level 3's `forecast.glow.3` is gone).
