@@ -169,7 +169,7 @@ M. Ten levels, four bands, a graph model, piece textures, two layouts (the map m
 6. **NC6, docs then build:** Peekaround Island 6 *Who can see it?* through its dive (done 2026-10-31: planned as level 6 *Who can't see it?*, [slice 3](../peekaround-island.md#build-slices-in-order)).
 7. **NC7, docs:** Relay Cases, six cases (two of each kind) with pars by search; decision 3 (settled 2026-10-23). Moved to [Next ten](../../ready/next/) 2026-11-30, after NC4's definition. **Defined** 2026-11-30: [definition](../../definitions/relay-cases.md) (levels 11–13 of Relay Woods with a `grownup` registration, two frozen cases per kind, pars by exhaustive search; the build waits for level 10).
 8. **NC8, review then build:** *Our Family Message Rules* card under the practical-card review; decision 6.
-9. **NC9, docs:** The Mixed-Up Invitations story definition; decision 7. Moved to [Next ten](../../ready/next/) 2026-11-30 (Relay Woods 1–7, its only gate, are built).
+9. **NC9, docs:** [The Mixed-Up Invitations](../../definitions/mixed-up-invitations.md) defined 2026-11-30. The School Library holds the Island Errand, with built Relay Woods 4 and 5, an envelope choice on the blanket and a concert ending. The build is in [Next ten](../../ready/next/).
 10. **Pointer:** Secret Code's maker/breaker pilot carries the guessable-code lesson; nothing scheduled here.
 
 ## What was built and what ran
