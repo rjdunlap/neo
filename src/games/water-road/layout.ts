@@ -7,7 +7,16 @@
  */
 import type { View } from '../../engine/view';
 import type { Band } from '../../progress/bands';
-import { downhillKind, MAX_CONTOUR_STEP, MAX_STEP, planFor, ROUTES, type End, type Route } from './logic';
+import {
+  downhillKind,
+  MAX_CONTOUR_STEP,
+  MAX_SIPHON_STEP,
+  MAX_STEP,
+  planFor,
+  ROUTES,
+  type End,
+  type Route,
+} from './logic';
 
 export interface Pt {
   x: number;
@@ -424,5 +433,56 @@ export function contourLayout(v: View): ContourLayout | null {
     for (let i = 0; i < inputs.length; i++)
       for (let j = i + 1; j < inputs.length; j++) if (overlaps(inputs[i], inputs[j])) return null;
   }
+  return out;
+}
+
+// ——— Level 7: The siphon ———
+
+export const SIPHON_STEP = 30;
+export const TANK = { w: 110, h: 64 };
+
+export interface SiphonLayout {
+  /** The valley floor (height 0), where the sealed pipe bottoms out. */
+  floor: number;
+  /** The tanks' centres across: the header on the left, the receiving tank on the right. */
+  headerX: number;
+  receivingX: number;
+  /** The receiving tank's arrows, stacked under it below the valley floor. */
+  up: Rect;
+  down: Rect;
+  open: Rect;
+}
+
+/** The y of a height on the siphon (0 is the valley floor). */
+export const siphonY = (l: SiphonLayout, h: number) => l.floor - h * SIPHON_STEP;
+
+/**
+ * Level 7: the deep valley across the upper half, the header tank left of centre and the receiving tank right of it;
+ * under the valley floor, the receiving tank's up and down arrows, and Open between the guide's corner and the
+ * arrows. Every input at least 100 units, clear of the corners and of each other; null rather than shrinking a target.
+ */
+export function siphonLayout(v: View): SiphonLayout | null {
+  const cx = v.w / 2;
+  const under = 250;
+  const floor = Math.max(80 + MAX_SIPHON_STEP * SIPHON_STEP + TANK.h, anchorLine(v, 0.6, 0.58, under));
+  const headerX = cx - (v.upright ? 220 : 280);
+  const receivingX = cx + (v.upright ? 160 : 220);
+  const up = around({ x: receivingX, y: floor + 75 }, ARROW.w, ARROW.h);
+  const down = around({ x: receivingX, y: floor + 190 }, ARROW.w, ARROW.h);
+  const open = around(
+    { x: Math.max(PET_CORNER.w + 20 + OPEN.w / 2, receivingX - 230), y: floor + 132 },
+    OPEN.w,
+    OPEN.h,
+  );
+  const out: SiphonLayout = { floor, headerX, receivingX, up, down, open };
+  const inputs = [up, down, open];
+  for (const r of inputs) {
+    if (r.w < MIN_TARGET || r.h < MIN_TARGET) return null;
+    if (r.x < 0 || r.y < 0 || r.x + r.w > v.w || r.y + r.h > v.h) return null;
+    if (corners(v).some((c) => overlaps(r, c))) return null;
+    if (v.upright && r.y + r.h > v.h - UPRIGHT_FOOT) return null;
+  }
+  for (let i = 0; i < inputs.length; i++)
+    for (let j = i + 1; j < inputs.length; j++) if (overlaps(inputs[i], inputs[j])) return null;
   return out;
 }

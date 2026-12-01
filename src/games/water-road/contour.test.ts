@@ -38,11 +38,12 @@ const settings = (c: ContourPlan['cases'][number], route: Route) =>
   fallingSettings(contourRoad(c, route, blank(route)));
 
 describe('level 6: plans', () => {
-  it('is the contour level at the top of school, without renumbering levels 1–5', () => {
+  it('is the contour level (school, under the siphon), without renumbering levels 1–5', () => {
     expect(planFor(6).id).toBe('contour');
     expect(planFor(5).id).toBe('valley');
     expect(planFor(4).id).toBe('downhill');
-    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 3, max: 6 });
+    expect(planFor(7).id).toBe('siphon');
+    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 3, max: 7 });
     expect(rangeFor(LEVELS, 'prek')).toEqual({ min: 2, max: 4 });
   });
 

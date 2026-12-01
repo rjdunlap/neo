@@ -9,6 +9,9 @@ import {
   centre,
   contourLayout,
   contourY,
+  siphonLayout,
+  siphonY,
+  TANK,
   heightY,
   outer,
   SPAN,
@@ -17,7 +20,16 @@ import {
   waterRoadLayout,
   type Rect,
 } from './layout';
-import { downhillKind, keystonePlan, LEVELS, MAX_CONTOUR_STEP, MAX_STEP, ROUTES, valleyPlan } from './logic';
+import {
+  downhillKind,
+  keystonePlan,
+  LEVELS,
+  MAX_CONTOUR_STEP,
+  MAX_SIPHON_STEP,
+  MAX_STEP,
+  ROUTES,
+  valleyPlan,
+} from './logic';
 
 /**
  * Water Road held upright (chunk 31, docs/definitions/phone-portrait.md): every level of every band, with every ring
@@ -62,6 +74,14 @@ function laidOut(band: Band, level: number, v: View) {
     }
     return out;
   }
+  if (level === 7) {
+    const l = siphonLayout(v)!;
+    expect(l, `${band} level 7`).not.toBeNull();
+    const targets = [box('up', l.up), box('down', l.down), box('Open', l.open)];
+    const foot = Math.max(...targets.map((t) => t.y + t.h / 2));
+    out.push({ at: `${band} level 7`, targets, foot, top: siphonY(l, MAX_SIPHON_STEP) - TANK.h - 40 });
+    return out;
+  }
   if (level === 6) {
     const l = contourLayout(v)!;
     expect(l, `${band} level 6`).not.toBeNull();
@@ -97,8 +117,8 @@ function laidOut(band: Band, level: number, v: View) {
   return out;
 }
 
-it('covers levels 1 to 6 at every band, every ring of 3, 5 or 7 stones and valleys of 3 and 4 spans', () => {
-  expect([...new Set(cases.map((c) => c[1]))].sort()).toEqual([1, 2, 3, 4, 5, 6]);
+it('covers levels 1 to 7 at every band, every ring of 3, 5 or 7 stones and valleys of 3 and 4 spans', () => {
+  expect([...new Set(cases.map((c) => c[1]))].sort()).toEqual([1, 2, 3, 4, 5, 6, 7]);
   expect(stonesFor('toddler')).toEqual([3]);
   expect(stonesFor('preschool').sort()).toEqual([5, 7]);
   expect([...spansDealt].sort()).toEqual([3, 4]);
