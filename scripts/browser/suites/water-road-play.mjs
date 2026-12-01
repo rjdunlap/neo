@@ -196,6 +196,8 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     if (process.env.WATER_LEVELS === '6') return contourPlay();
     // WATER_LEVELS=7 plays only level 7, The siphon.
     if (process.env.WATER_LEVELS === '7') return siphonPlay();
+    // WATER_LEVELS=8 plays only level 8, The fountains first.
+    if (process.env.WATER_LEVELS === '8') return fountainsPlay();
     const score = () =>
       page.evaluate(() => {
         const r = kit.store.stats('water-road').history.at(-1);
@@ -548,5 +550,80 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       'Water Road 7: upright phone, the tank above the header opened short (1 miss), Help (1 hint), down to just below, then the second valley lowered far below (a tip, no miss) (1/1), passed',
     );
   }
-  return { waterRoadPlay, waterFlowPlay, contourPlay, siphonPlay };
+  // Level 8 (school): the day's start opened (a miss: a bath or house ran on the dry day), Help (a hint), the glowing
+  // arrows to fountains first, then the second day by the glow too; upright phone screenshots of both days.
+  async function fountainsPlay() {
+    const tally = () =>
+      page.evaluate(() => {
+        const t = neo.scene.game.tally;
+        return [t.misses, t.hints];
+      });
+    const settle = async () => {
+      await page.waitForTimeout(250);
+      await page.waitForFunction(() => neo.scene.finished || !neo.scene.game.busy, null, { timeout: 40000 });
+      await page.waitForTimeout(150);
+    };
+    const tap = async (expr) => {
+      await page.evaluate((expr) => kit.tapOn(Function(`return (${expr})`)()), expr);
+      await page.waitForTimeout(150);
+    };
+    const state = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        return { level: g.plan.level, day: g.fs.day, outlets: { ...g.fs.outlets }, ...g.plan.days[g.fs.day] };
+      });
+    // The ghost finger's next arrow, as an expression to tap; null once Open is next.
+    const nextArrow = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        const m = g.autotouch();
+        if (!m || m.tap.on === g.openNode) return null;
+        for (const [o, a] of Object.entries(g.arrowNodes))
+          for (const d of ['up', 'down']) if (a[d] === m.tap.on) return `neo.scene.game.arrowNodes.${o}.${d}`;
+        return null;
+      });
+    const followGlow = async () => {
+      for (let i = 0; i < 12; i++) {
+        const e = await nextArrow();
+        if (!e) return;
+        await tap(e);
+      }
+    };
+    await page.evaluate(() => {
+      kit.store.data.settings.howToCards = false;
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await launch('water-road', 8, 'Mia', 'school');
+    await settle();
+    let s = await state();
+    assert.equal(s.level, 8, 'level 8 is the fountains scene');
+    assert.ok(s.outlets.baths <= s.dry, 'the day starts with the baths running on a dry day');
+    await screenshot('water-road-8-start-upright');
+    await tap('neo.scene.game.openNode');
+    await settle();
+    assert.deepEqual(await tally(), [1, 0], 'a wrong opening is one miss');
+    assert.deepEqual((await state()).outlets, s.outlets, 'nothing she set moves');
+    await page.evaluate(() => neo.scene.game.askForHint());
+    assert.deepEqual(await tally(), [1, 1], 'Help lights the glow: one hint');
+    await followGlow();
+    assert.deepEqual(await tally(), [1, 1], 'presses are free');
+    await tap('neo.scene.game.openNode');
+    await settle();
+    s = await state();
+    assert.equal(s.day, 1, 'fountains first: the second day');
+    await screenshot('water-road-8-second-day-upright');
+    await followGlow();
+    await tap('neo.scene.game.openNode');
+    await finished('water-road');
+    const score = await page.evaluate(() => {
+      const r = kit.store.stats('water-road').history.at(-1);
+      return [r.level, r.misses, r.hints];
+    });
+    assert.deepEqual(score, [8, 1, 1], 'level 8 saved 1 miss, 1 hint');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    log(
+      'Water Road 8: upright phone, the start opened (1 miss, a bath ran on the dry day), Help (1 hint), the glow to fountains first, then the second day by the glow (1/1), passed',
+    );
+  }
+  return { waterRoadPlay, waterFlowPlay, contourPlay, siphonPlay, fountainsPlay };
 }

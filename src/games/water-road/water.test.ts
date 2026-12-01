@@ -340,7 +340,7 @@ describe('levels 4–5: the ghost finger', () => {
         for (let guard = 0; guard < 60; guard++) {
           const m = waterBotMove(plan, s);
           if (!m) break;
-          if ('drag' in m) throw new Error('no drags at level 4');
+          if ('drag' in m || m.tap === 'outlet') throw new Error('no drags or outlets at level 4');
           if (m.tap === 'open') {
             const o = openSpring(plan, s);
             expect(o.event).toBe('falls');

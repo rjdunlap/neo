@@ -43,7 +43,7 @@ describe('level 6: plans', () => {
     expect(planFor(5).id).toBe('valley');
     expect(planFor(4).id).toBe('downhill');
     expect(planFor(7).id).toBe('siphon');
-    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 3, max: 7 });
+    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 3, max: 8 });
     expect(rangeFor(LEVELS, 'prek')).toEqual({ min: 2, max: 4 });
   });
 
@@ -183,7 +183,8 @@ describe('level 6: accounting and the hint', () => {
       for (let guard = 0; guard < 80; guard++) {
         const m = waterBotMove(plan, s);
         if (!m) break;
-        if ('drag' in m || m.tap === 'card') throw new Error('only arrows and Open at level 6');
+        if ('drag' in m || m.tap === 'card' || m.tap === 'outlet')
+          throw new Error('only arrows and Open at level 6');
         if (m.tap === 'open') {
           const o = openContour(plan, s);
           expect(o.event).toBe('falls');
