@@ -1,5 +1,7 @@
 # Melt and Freeze, levels 8–10 (definition)
 
+**Built:** levels 8–9 (PR #2556, PR #2592); to build level 10, read “Level 10 · Warm one tray”.
+
 **Defined 2026-11-30 in [PR #2551](https://github.com/rjdunlap/neo/pull/2551).** [Matter slice 4](../deep-dives/subjects/matter.md#build-slices-in-order), one school build batch for `melt-freeze`. The three cases use the same table, changing from an ordered water sequence to a prediction tested on a balance and then a selective-heat puzzle.
 
 Keep the published [levels 1–7](../games/melt-freeze.md), every saved ID and pin, and all existing entry behavior. Level 5 remains the lap opening. Extend only `school` from 6–7 to 6–10, in natural order 6, 7, 8, 9, 10 with no explicit `order`. Bubble Beach keeps the same registration, upright play and sticker. Append level plans to `logic.ts` with the names below. Keep `SUBSTANCES`, `State`, and all earlier draws and transitions intact. These cases reuse the built ice and chocolate pictures and use local state types for vapor, the sealed jar, and the two dial trays.
