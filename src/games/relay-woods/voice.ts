@@ -65,10 +65,10 @@ export const VOICE = {
   'relay-woods.fewest-paths': ['No way uses fewer new paths, {friend} says.'],
   'relay-woods.fewer-paths': ['There is a way with fewer new paths, too, {friend} says.'],
   'relay-woods.thirteen': [
-    "Send the surprise to {friend} in the box. No open padlock waits at the post, and only a padlock's own key opens it. Tap the friend holding the box to snap on or open their padlock.",
+    "Send the surprise to {friend} in the box. Only a padlock's own key opens it. Tap the friend holding the box to snap on or open their padlock.",
   ],
   'relay-woods.thirteen-two': [
-    "Send the surprise to {friend} and {other} in the box. Only a padlock's own key opens it. Tap the friend holding the box to snap on or open their padlock.",
+    'Send the surprise to {friend} and {other} in the box. Tap the friend holding the box to snap on or open their own padlock.',
   ],
   'relay-woods.opened': ['{friend} opened it!'],
   'relay-woods.saw-it': ["Oh! {friend} saw the surprise. Let's lock it first."],
