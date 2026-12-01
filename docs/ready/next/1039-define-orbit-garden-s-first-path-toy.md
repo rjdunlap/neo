@@ -1,1 +1,0 @@
-**Define Orbit Garden’s first path toy** (docs only, [space slice 6](../../deep-dives/subjects/space.md#build-slices-in-order)): one fixed body, three launch choices, reversible trials and a finite trajectory. Specify the model, tolerances, finish and the difference from Planet Hop.
