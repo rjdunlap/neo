@@ -219,7 +219,7 @@ describe('Look It Up: the fixed book (levels 4 and 5)', () => {
     expect(PAGE_ORDER).toEqual(['cow', 'pig', 'duck', 'rabbit', 'bear', 'frog', 'penguin']);
     expect(pageNumber('cow')).toBe(1);
     expect(pageNumber('penguin')).toBe(7);
-    expect(LEVELS.school).toEqual({ min: 3, max: 6 });
+    expect(LEVELS.school).toEqual({ min: 3, max: 7 });
     expect(planFor(4).mode).toBe('contents');
     expect(planFor(5).mode).toBe('baby');
     expect(planFor(6).mode).toBe('share');

@@ -11,7 +11,7 @@
 | toddler | 1 |
 | preschool | 1–2 |
 | pre-K | 2–3 |
-| school | 3–6 |
+| school | 3–7 |
 
 | Level | Plays like |
 | --- | --- |
@@ -21,12 +21,13 @@
 | 4 | Contents page: find the animal's name and page, then help |
 | 5 | Picture or words? Read the baby's name, then give it its tag |
 | 6 | Two pages together: find who shares a fact with the visitor |
+| 7 | Write a guide page: choose the true lines a younger friend needs |
 
 <!-- end generated -->
 
 **Starts as:** touch a picture label to hear it, or tap an animal's face on the guide's tabs and give it the food its page shows
 
-**Grows into:** seven real animals (cow, pig, duck, rabbit, brown bear, frog, African penguin) with an *Eats*, *Where* and *Baby* row each from opened zoo and wildlife sources; level 1 touches talking labels (nothing to get wrong), level 2 finds a hungry visitor's page and feeds it, level 3 finds the *Eats* or *Where* row and leads the animal to its food or place; level 4 swaps the tabs for a contents page (faces, printed names, page numbers) and printed captions; level 5 gives each visitor's baby the name tag whose printed word matches its caption; level 6 shows a visitor's row and asks her to find another page that says the same thing, then walks that page's animal beside the visitor; turning pages is free and only a wrong food, place, name tag or friend is a miss
+**Grows into:** seven real animals (cow, pig, duck, rabbit, brown bear, frog, African penguin) with an *Eats*, *Where* and *Baby* row each from opened zoo and wildlife sources; level 1 touches talking labels (nothing to get wrong), level 2 finds a hungry visitor's page and feeds it, level 3 finds the *Eats* or *Where* row and leads the animal to its food or place; level 4 swaps the tabs for a contents page (faces, printed names, page numbers) and printed captions; level 5 gives each visitor's baby the name tag whose printed word matches its caption; level 6 shows a visitor's row and asks her to find another page that says the same thing, then walks that page's animal beside the visitor; level 7 turns the guide around: she fills a younger friend's page (*Where* and *Eats*) with true sentence cards and Duckling uses it; turning pages is free and only a wrong food, place, name tag or friend is a miss
 
 ## Design notes
 
@@ -48,4 +49,6 @@ Incidental consolidation: one `VisitTally` class in `logic.ts` now holds every l
 
 As built against the definition: the page number is printed at the foot of each page (beside the title it collided with "African penguin"); the contents title band is 70 units upright (not 50) so the first line clears Home and help. Known low-severity gaps: the contents instruction line is spoken with `say`, not `instruct`, at the start of each level 4–5 round; a spoken hint step plays only when the glow first turns on; a tag's word is heard twice when it is lifted and then wrongly given.
 
-**Level 7, Write a guide page (defined 2026-11-30, not built; [definition](../definitions/look-it-up-7.md)).** She fills a younger friend's page with true sentence cards; Duckling uses it to find the animal and bring its snack.
+**Level 7, Write a guide page (built 2026-11-30, PR #2571; [definition](../definitions/look-it-up-7.md)).** School range is now 3–7. Three pages (cow, rabbit, frog and African penguin are the page animals; the authored first round is cow, penguin, frog). Each page has a *Where* and an *Eats* slot and a tray of five sentence cards printed verbatim from the fact table: the animal's three lines, one untrue *Eats* and one untrue *Where* line from `WRITE` in `logic.ts`, which records every left-out line and why. Drag a card to a slot, or tap it (it lifts and is read) and tap a slot; a card put on a full slot sends that slot's card home; a card let go anywhere else goes home. Give sends Duckling on the trip: it reads *Where* then *Eats* (`readPage`) and stops at the first slot that does not lead to a snack. An empty slot or the animal's own unhelpful line makes Duckling ask (free); another animal's line is followed (to the wrong place, or the wrong food the animal refuses) and is one miss per distinct card per page. The glow (`writeHint`) takes a wrong line out first, then fills *Where*, then *Eats*, then Give, glowing the card and then its place, so a player who only taps is shown both halves of each move. Four uses of a wrong line bring the supported finish. Nothing she writes is kept.
+
+As built against the definition: the scene is its own class (`write.ts`) chosen by `create`, not another branch of the level 1–6 scene. Level 7 has its own `writeLayout` (rather than a flag on `guideLayout`). Give sits in the column beside the book that the tabs use at levels 1–3, not under the book; the five cards stack below the book upright (inset past the pet corner) and beside it in landscape. Duckling's trip plays over the tray while the cards step aside, or to the right of the cards on a wide landscape screen. Duckling does not carry the page away; the page stays visible while it reads. Tapping a card on the page lifts it as well as reading it, so it can be moved by taps alone. While a card is lifted, the cards already on the page let a tap through to their slot, so the lifted card swaps in. The how-to's finish and the closing line ("Duckling found 3 friends with your pages. Thank you!", `lookitup.write.done`) are level 7's own. The instruction ("Put true lines on the {kind}'s page, then tap Give.") is said after each page's ask, so the pet repeats the page she is on. Every new voice line has a slot and runs on device speech; no clips were rendered.
