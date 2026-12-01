@@ -18,11 +18,12 @@
 
 <!-- end generated -->
 
-**Starts as:** TODO: the first fun action and learning purpose.
+**Starts as:** lift the leaves on one side of a hidden meadow, then stamp a friend's claims about it Yes or No
 
-**Grows into:** TODO: the supported ladder and meaningful choices.
+Twelve critters hide under big leaves, a sunny side and a shady side: a conclusion only reaches as far as where you looked.
+
+**Grows into:** choosing where to look before stamping a claim about one side or the whole meadow, with Can't tell yet as an honest answer (level 2), then checking Pip's one-side report, looking somewhere new and choosing the true note (level 3).
 
 ## Design notes
 
-Scaffold only: implement the approved definition, mistakes/help, completion and demonstration.
-Run `npm run game-docs` to add the generated inventory block. Complete the game's verification tier before publishing.
+Built 2026-11-30 from the [definition](../definitions/sample-safari.md) (the data and AI literacy study's D6). `logic.ts` holds the 36 layouts per mirror, the claim pool and `judge`, which treats every hidden card as either mark (a claim depends only on its count, so the seen count to the seen-plus-hidden count is every possibility; a test checks it against every fill). The answer key is always `judge` on what is seen at that moment, never the authored five-and-one split. `Round` holds the one-look-per-stamp rule, the tally, the glow after two misses on one claim and the hints (a repeated hint counts nothing). Looking, card taps, claim taps and a right Can't tell yet are free. Upright on a phone: the claim card, the 4 × 3 grid, then one region that holds the windows and stamps or level 3's three notes, so nothing moves between steps; the 768 × 1024 upright view takes 130 × 120 cards. Sideways: the grid and windows left, the claim card and stamps (or notes) in a column right. No probability words anywhere; a test guards the voice and how-to text.
