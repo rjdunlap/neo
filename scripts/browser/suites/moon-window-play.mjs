@@ -33,6 +33,8 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     if (process.env.MOON_ONLY === 'linked') return linked();
     // MOON_ONLY=evidence plays levels 7–8 alone.
     if (process.env.MOON_ONLY === 'evidence') return evidence();
+    // MOON_ONLY=eclipse plays levels 9–10 alone.
+    if (process.env.MOON_ONLY === 'eclipse') return eclipse();
 
     // Level 4 (lap) on a phone: the window is the big thing; touches on the sky corner, the wall and the window each turn
     // it, a touch mid-turn is free, a thumbnail replays without turning, Show a hint counts nothing, then a sticker.
@@ -289,6 +291,85 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       await page.setViewportSize({ width: 1024, height: 768 });
       log(
         "Moon Window 7 and 8 upright: a wrong Check, a mirror repair, Can't tell, envelopes, a wrong tick, a hint; passed",
+      );
+    }
+
+    // Levels 9–10, Eclipses, on an upright phone: a wrong Check outside and inside the shadow, the glow they earn, the
+    // shut window on the Sun line-up; a wrong mark, Show a hint, and both years marked.
+    async function eclipse() {
+      const tapNode = async (path) => {
+        await page.evaluate(
+          (path) => kit.tapOn(path.split('.').reduce((o, k) => o[k], neo.scene.game)),
+          path,
+        );
+        await settle();
+      };
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(400);
+      await launch('moon-window', 9, 'Mia', 'school');
+      await page.waitForFunction(() => neo.scene.game?.round?.boards, null, { timeout: 15000 });
+      await settle();
+      const at = () => page.evaluate(() => [neo.scene.game.round.index, neo.scene.game.round.at]);
+      assert.deepEqual(await at(), [0, 3], 'the authored first board starts at stop 3');
+      await tapNode('earth');
+      await tapNode('check');
+      assert.deepEqual(await tally(), [1, 0], 'Check with most lit for a slice: one miss');
+      await tapNode('stops.4');
+      await screenshot('moon-window-9-shadow-upright');
+      await tapNode('check');
+      assert.deepEqual(await tally(), [2, 1], 'Check in the shadow: a second miss glows and counts one hint');
+      assert.equal(await page.evaluate(() => neo.scene.game.round.hintFor()), 7, 'the glow goes to stop 7');
+      await tapNode('stops.7');
+      await tapNode('check');
+      assert.deepEqual(await at(), [1, 2], 'a slice made; the shadow board starts at 2');
+      await tapNode('stops.4');
+      await tapNode('check');
+      assert.deepEqual(await at(), [2, 6], 'the copper Moon made; the Sun line-up starts at 6');
+      assert.equal(
+        await page.evaluate(() => neo.scene.game.shutter.alpha),
+        1,
+        'the Sun line-up keeps the window shut',
+      );
+      await tapNode('stops.0');
+      await tapNode('check');
+      await finished('moon-window');
+      assert.deepEqual(await score(), [2, 1], 'level 9 saved 2 misses, 1 hint');
+
+      await launch('moon-window', 10, 'Mia', 'school');
+      await page.waitForFunction(() => neo.scene.game?.round?.boards, null, { timeout: 15000 });
+      await settle();
+      const year = () =>
+        page.evaluate(() => [
+          neo.scene.game.round.index,
+          neo.scene.game.round.cur,
+          [...neo.scene.game.round.marked],
+        ]);
+      assert.deepEqual(await year(), [0, 1, []], 'the authored first year starts at stop 1');
+      await tapNode('edge');
+      await tapNode('mark');
+      await tapNode('check');
+      assert.deepEqual(await tally(), [1, 0], 'marking a stop where the full Moon passes above: one miss');
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await page.waitForTimeout(300);
+      assert.deepEqual(await tally(), [1, 1], 'Show a hint counts one');
+      await screenshot('moon-window-10-upright');
+      await tapNode('mark');
+      await tapNode('stops.2');
+      await tapNode('mark');
+      await tapNode('stops.0');
+      await tapNode('mark');
+      await tapNode('check');
+      assert.deepEqual(await year(), [1, 0, []], 'both places marked; the other tilt starts at stop 0');
+      await tapNode('stops.1');
+      await tapNode('mark');
+      await tapNode('stops.3');
+      await tapNode('mark');
+      await tapNode('check');
+      await finished('moon-window');
+      assert.deepEqual(await score(), [1, 1], 'level 10 saved 1 miss, 1 hint');
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Moon Window 9 and 10 upright: misses outside and in the shadow, the shut Sun line-up, a wrong mark, a hint; passed',
       );
     }
   }

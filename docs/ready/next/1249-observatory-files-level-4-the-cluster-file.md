@@ -1,0 +1,1 @@
+**`observatory-files`, level 4 *The cluster file*** (build; after *Define `observatory-files`, level 4* above lands; [astronomy study](../../deep-dives/subjects/astronomy.md#build-slices-in-order) slice 6): build the case its definition freezes on the existing dial-and-records control, at the check tier that definition states.
