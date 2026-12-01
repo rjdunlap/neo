@@ -55,7 +55,7 @@ For when there is one; nothing has been tried on an iPad yet.
 
 <!-- generated: land counts (npm run game-docs) -->
 
-The island is a world of **11 themed lands**: **Bubble Beach** (16), **Music Mountain** (8), **Painted Canyon** (11), **Barnyard** (15), **Counting Cove** (14), **Cozy Village** (23), **Rainbow Meadow** (17), **Puzzle Peaks** (21), **Story Grove** (22), **Tinker Lab** (32) and **Lantern Lake** (28, grown-up puzzles, shown to a child behind its signpost).
+The island is a world of **11 themed lands**: **Bubble Beach** (16), **Music Mountain** (8), **Painted Canyon** (11), **Barnyard** (15), **Counting Cove** (14), **Cozy Village** (23), **Rainbow Meadow** (18), **Puzzle Peaks** (21), **Story Grove** (22), **Tinker Lab** (32) and **Lantern Lake** (28, grown-up puzzles, shown to a child behind its signpost).
 
 <!-- end generated -->
 
@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 207 games; the 177 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 174 games, and "grown-up" (13 and up) is played by 63 games: the 30 grown-up puzzles and 33 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 208 games; the 178 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 175 games, and "grown-up" (13 and up) is played by 63 games: the 30 grown-up puzzles and 33 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -179,6 +179,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Sprout Shuffle](docs/games/sprout-shuffle.md) | school–grown-up | Rainbow Meadow | 8 | tap or drag one copy tile from each parent plant into a possible sprout, then open every bud |
 | [Seed Travelers](docs/games/seed-travelers.md) | toddler–school | Rainbow Meadow | 4 | tap the bellows and a fluffy seed drifts to the tray |
 | [Pollinator Post](docs/games/pollinator-post.md) | preschool–school | Rainbow Meadow | 3 | Tap two flowers and watch a bee carry pollen between them. |
+| [Sample Safari](docs/games/sample-safari.md) | school | Rainbow Meadow | 3 | TODO: the first fun action and learning purpose. |
 | [Pattern Train](docs/games/pattern-train.md) | preschool–school | Puzzle Peaks | 21 | AB patterns |
 | [Memory Match](docs/games/memory-match.md) | toddler–school | Puzzle Peaks | 14 | four named picture cards, shape/friend/fruit decks and free replay |
 | [Size Parade](docs/games/size-parade.md) | lap–school | Puzzle Peaks | 17 | tap the bigger or smaller friend; tap one friend to make it grow and shrink; drag friends into a line |

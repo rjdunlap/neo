@@ -9,6 +9,9 @@ export const HOW_TO: GameHowTo = {
     { from: 3, to: 3, text: 'Check where Pip looked, then fix the note.' },
     'Tap the claim card to hear it again; tap a card to hear its mark.',
   ],
-  finish: 'The last claim stamped right (level 3: the true note) finishes the round.',
+  finish: [
+    { from: 1, to: 2, text: 'The last claim stamped right finishes the round.' },
+    { from: 3, to: 3, text: 'Choosing the true note finishes the round.' },
+  ],
   note: "Most means more than half. Looking is never wrong and a right Can't tell yet is never counted; a wrong stamp or a false note is a miss with its reason, and two misses light the answer. Moving up means she judged what these invented cards show, not that she knows real sampling or statistics.",
 };
