@@ -9,24 +9,25 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1 |
-| grown-up | 1–2 |
+| grown-up | 1–3 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | The worked case: turn an invented sky and switch between the dock and the hilltop until one of three settings fits two watchers’ drawings |
 | 2 | The open case: two settings fit both drawings, so say you can’t tell yet, then pick the question that decides it |
+| 3 | The season file: the same hour on different season steps; say you can’t tell while two fit, then find the one question of three that tells them apart |
 
 <!-- end generated -->
 
 **Starts as:** turn an invented sky chart and switch between the dock and the hilltop until one lettered setting fits two watchers' drawings; say Can't tell while two still fit (the worked case, school's top and grown-ups)
 
-**Grows into:** the open case for grown-ups, where two settings fit both drawings and she picks the question whose answer tells them apart; later Season, Cluster and Two-view files are planned on the same dial-and-records control, each to be defined on its own
+**Grows into:** the open case for grown-ups, where two settings fit both drawings and she picks the question whose answer tells them apart, then the season file, where only one of three questions helps; later Cluster and Two-view files are planned on the same dial-and-records control, each to be defined on its own
 
 ## Design notes
 
-*Space slice 5 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order), [definition](../definitions/observatory-files.md). Levels 1–2 built 2026-12-01.* A round night chart turns about a still star behind a fixed horizon. Three invented patterns sit on it: the Zigzag, the Ring and the Ladder. Each of eight dial settings turns the chart 45°. From the dock a tree hides the left of the sky and a hill hides the bottom three-eighths; from the hilltop only the bottom eighth is under the hill. A watcher's drawing lists only which patterns showed (a tick) or did not (a cross). Level 1's second drawing adds "the Ladder was straight above the still star" (an up arrow), and level 2's deciding answer can be "behind the tree" (a tree mark). Drawings never show other positions or where the watcher stood, so the definition's survivor tables hold.
+*Space slice 5 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order), [definition](../definitions/observatory-files.md). Levels 1–2 built 2026-12-01, level 3 the same day.* A round night chart turns about a still star behind a fixed horizon. Three invented patterns sit on it: the Zigzag, the Ring and the Ladder. Each of eight dial settings turns the chart 45°. From the dock a tree hides the left of the sky and a hill hides the bottom three-eighths; from the hilltop only the bottom eighth is under the hill. A watcher's drawing lists only which patterns showed (a tick) or did not (a cross). Level 1's second drawing adds "the Ladder was straight above the still star" (an up arrow), and level 2's deciding answer can be "behind the tree" (a tree mark). Drawings never show other positions or where the watcher stood, so the definition's survivor tables hold.
 
-**Levels.** Level 1 *The worked case* (school's only level, about 11–12, and grown-ups): candidates A, B and C. Record 1 leaves A and B, and record 2 lies face down. Can't tell opens it, as do two misses, and it leaves A. Level 2 *The open case* (grown-ups): D, E and F with both records open. D and E fit both, so Can't tell is right. Three questions then take the lettered buttons' places. "Was the Ladder showing?" and "Was the Ring behind the tree?" each decide E. "Was the Zigzag showing?" is answered "Yes. Both still fit." and is free. The rules, the two authored cases and `CaseRound` are in `logic.ts`, and the rule tests check the definition's 16-setting table literally.
+**Levels.** Level 1 *The worked case* (school's only level, about 11–12, and grown-ups): candidates A, B and C. Record 1 leaves A and B, and record 2 lies face down. Can't tell opens it, as do two misses, and it leaves A. Level 2 *The open case* (grown-ups): D, E and F with both records open. D and E fit both, so Can't tell is right. Three questions then take the lettered buttons' places. "Was the Ladder showing?" and "Was the Ring behind the tree?" each decide E. "Was the Zigzag showing?" is answered "Yes. Both still fit." and is free. Level 3 *The season file* (grown-ups): the same watch-hour on different season steps, each still a 45° turn, with G (5, dock), H (7, hilltop) and I (5, hilltop) and both records open. "The Ring showed" keeps all three; "the Ladder did not show" rules out I, which shares G's season but stands where no tree hides the Ladder. Of the three questions only "Was the Zigzag showing?" helps (its answer, under the hill, decides G). The Ring question is answered "Yes. Both still fit." and the Ladder question "No. Both still fit." (`observatory.useless.no`), both free. The rules, the three authored cases and `CaseRound` are in `logic.ts`, and the rule tests check the definition's 16-setting table literally.
 
 **Controls.** Two curved arrows turn the chart one setting either way, and two buttons pick the dock or the hilltop. Three lettered buttons jump to a candidate, turning the short way round. The tick claims the setting the model is on, and Can't tell sits beside it. The dial row under the sky rings the current setting and letters the candidates' settings. Building chose step arrows and lettered jumps rather than a dragged dial (the definition allows either). The layout (`layout.ts`) holds every target at 100 units, so school's level 1 and the grown-ups share it. On a 390 × 844 phone the smallest target is 104 units, about 53 CSS pixels.
 

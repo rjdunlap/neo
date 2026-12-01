@@ -8,6 +8,9 @@ export const VOICE = {
   'observatory.instruct.2': [
     'Two watchers drew what they saw. Turn the sky and switch where you stand: which setting fits both drawings, or can’t you tell yet?',
   ],
+  'observatory.instruct.3': [
+    'Same hour, different seasons. Two watchers drew what they saw. Turn the sky and switch where you stand: which setting fits both drawings, or can’t you tell yet?',
+  ],
   'observatory.instruct.ask': ['Which question would tell the two apart?'],
   'observatory.instruct.claim': ['Now which setting fits every drawing?'],
   'observatory.dock': ['From the dock. The tree and the hill hide part of the sky.'],
@@ -21,6 +24,7 @@ export const VOICE = {
   'observatory.cant.miss': ['Only one setting fits every drawing now. Which one?'],
   'observatory.opened': ['Here is another drawing to help.'],
   'observatory.useless': ['Yes. Both still fit.'],
+  'observatory.useless.no': ['No. Both still fit.'],
   'observatory.decides': ['Here is the answer, drawn as a new record.'],
   'observatory.record': ['A watcher’s drawing. A tick means the pattern showed; a cross means it did not.'],
   'observatory.right': ['That’s it! Only {letter} fits every drawing.'],

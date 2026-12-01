@@ -1,11 +1,11 @@
-// Observatory Files levels 1–2 (docs/definitions/observatory-files.md): an invented sky chart turns about a still star
+// Observatory Files levels 1–3 (docs/definitions/observatory-files.md): an invented sky chart turns about a still star
 // behind a fixed horizon. Set the chart and the watcher's place until the model agrees with every record; keep two
 // settings while both fit, and ask the question that decides between them. Everything here is invented: no real star,
 // pattern, date or place.
 import type { BandLevels } from '../../progress/difficulty';
 
-/** School plays the worked case only (its top, about 11–12); grown-ups also get the open case. */
-export const LEVELS: BandLevels = { school: { min: 1, max: 1 }, grownup: { min: 1, max: 2 } };
+/** School plays the worked case only (its top, about 11–12); grown-ups also get the open case and the season file. */
+export const LEVELS: BandLevels = { school: { min: 1, max: 1 }, grownup: { min: 1, max: 3 } };
 
 /** The three invented patterns: the Zigzag, the Ring and the Ladder. */
 export const PATTERNS = ['zigzag', 'ring', 'ladder'] as const;
@@ -126,13 +126,38 @@ const OPEN: Case = {
   answer: 1,
 };
 
-export const CASES: Record<number, Case> = { 1: WORKED, 2: OPEN };
-export const caseFor = (level: number): Case => CASES[Math.min(2, Math.max(1, level))];
+/**
+ * Level 3, The season file: the same watch-hour on different season steps (each still a 45° turn of the chart). Both
+ * records leave G and H, so Can't tell; of three questions only the Zigzag one tells them apart, and it decides G.
+ * I shares G's season but stands on the hilltop, where no tree hides the Ladder.
+ */
+const SEASON: Case = {
+  level: 3,
+  letters: ['G', 'H', 'I'],
+  candidates: [
+    { h: 5, view: 'dock' },
+    { h: 7, view: 'hilltop' },
+    { h: 5, view: 'hilltop' },
+  ],
+  records: [[{ p: 'ring', show: true }], [{ p: 'ladder', show: false }]],
+  openAtStart: 2,
+  questions: [
+    { ask: { p: 'ring', show: true } },
+    { ask: { p: 'zigzag', show: true } },
+    { ask: { p: 'ladder', show: true } },
+  ],
+  answer: 0,
+};
 
-export const describeLevel = (level: number) =>
-  caseFor(level).level === 1
-    ? 'The worked case: turn an invented sky and switch between the dock and the hilltop until one of three settings fits two watchers’ drawings'
-    : 'The open case: two settings fit both drawings, so say you can’t tell yet, then pick the question that decides it';
+export const CASES: Record<number, Case> = { 1: WORKED, 2: OPEN, 3: SEASON };
+export const caseFor = (level: number): Case => CASES[Math.min(3, Math.max(1, level))];
+
+const DESCRIPTIONS: Record<number, string> = {
+  1: 'The worked case: turn an invented sky and switch between the dock and the hilltop until one of three settings fits two watchers’ drawings',
+  2: 'The open case: two settings fit both drawings, so say you can’t tell yet, then pick the question that decides it',
+  3: 'The season file: the same hour on different season steps; say you can’t tell while two fit, then find the one question of three that tells them apart',
+};
+export const describeLevel = (level: number) => DESCRIPTIONS[caseFor(level).level];
 
 /** The answer a question gets from the case's true setting, drawn as a new record. */
 export function answerFor(c: Case, q: Question): Drawing {
@@ -165,7 +190,9 @@ export type CantOut =
   | { kind: 'right'; opened: boolean }
   /** Only one fits now: one miss. */
   | { kind: 'wrong'; opened: boolean };
-export type AskOut = { kind: 'ignore' } | { kind: 'useless' } | { kind: 'decides'; record: Drawing };
+/** An unhelpful question is still answered: `yes` says whether its fact held (the same for every survivor). */
+export type AskOut =
+  { kind: 'ignore' } | { kind: 'useless'; yes: boolean } | { kind: 'decides'; record: Drawing };
 
 /**
  * One case. Trying settings is free and lives in the scene; this counts claims. Two misses on one step glow its target;
@@ -261,12 +288,13 @@ export class CaseRound {
     return { kind: 'wrong', opened: false };
   }
 
-  /** Ask a next question (level 2). An unhelpful one is answered and free; a helpful one adds its answer as a record. */
+  /** Ask a next question (levels 2–3). An unhelpful one is answered and free; a helpful one adds its answer as a record. */
   ask(q: number): AskOut {
     if (this.stage !== 'ask' || q < 0 || q >= this.c.questions.length) return { kind: 'ignore' };
     const question = this.c.questions[q];
     const fitting = this.survivors().map((i) => this.c.candidates[i]);
-    if (!helps(question, fitting)) return { kind: 'useless' };
+    if (!helps(question, fitting))
+      return { kind: 'useless', yes: factHolds(question.ask, this.c.candidates[this.c.answer]) };
     const record = answerFor(this.c, question);
     this.answers.push(record);
     this.stage = 'claim';
