@@ -7,6 +7,8 @@ import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-
 import {
   BLOCK,
   centre,
+  contourLayout,
+  contourY,
   heightY,
   outer,
   SPAN,
@@ -15,7 +17,7 @@ import {
   waterRoadLayout,
   type Rect,
 } from './layout';
-import { downhillKind, keystonePlan, LEVELS, MAX_STEP, valleyPlan } from './logic';
+import { downhillKind, keystonePlan, LEVELS, MAX_CONTOUR_STEP, MAX_STEP, ROUTES, valleyPlan } from './logic';
 
 /**
  * Water Road held upright (chunk 31, docs/definitions/phone-portrait.md): every level of every band, with every ring
@@ -60,6 +62,21 @@ function laidOut(band: Band, level: number, v: View) {
     }
     return out;
   }
+  if (level === 6) {
+    const l = contourLayout(v)!;
+    expect(l, `${band} level 6`).not.toBeNull();
+    for (const route of ROUTES) {
+      const targets = [
+        ...l.arrows[route].flatMap((a, i) => [box(`up ${i + 1}`, a.up), box(`down ${i + 1}`, a.down)]),
+        box('round tab', l.routes.round),
+        box('tunnel tab', l.routes.tunnel),
+        box('Open', l.open),
+      ];
+      const foot = Math.max(...targets.map((t) => t.y + t.h / 2));
+      out.push({ at: `${band} level 6, ${route}`, targets, foot, top: contourY(l, MAX_CONTOUR_STEP) - 30 });
+    }
+    return out;
+  }
   for (const spans of level === 4 ? [4] : spansDealt) {
     const l = waterLayout(level, band, v, spans)!;
     expect(l, `${band} level ${level}`).not.toBeNull();
@@ -80,8 +97,8 @@ function laidOut(band: Band, level: number, v: View) {
   return out;
 }
 
-it('covers levels 1 to 5 at every band, every ring of 3, 5 or 7 stones and valleys of 3 and 4 spans', () => {
-  expect([...new Set(cases.map((c) => c[1]))].sort()).toEqual([1, 2, 3, 4, 5]);
+it('covers levels 1 to 6 at every band, every ring of 3, 5 or 7 stones and valleys of 3 and 4 spans', () => {
+  expect([...new Set(cases.map((c) => c[1]))].sort()).toEqual([1, 2, 3, 4, 5, 6]);
   expect(stonesFor('toddler')).toEqual([3]);
   expect(stonesFor('preschool').sort()).toEqual([5, 7]);
   expect([...spansDealt].sort()).toEqual([3, 4]);

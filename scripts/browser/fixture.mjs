@@ -81,6 +81,8 @@ export async function createFixture(browser, suite) {
     (suite === 'relaywoods' && ['paths', 'locks'].includes(process.env.RELAY_PART)) ||
     // Timeline Trail's long line (level 8) is checked upright on a touch phone.
     suite === 'timelinetraillong' ||
+    // Water Road level 6 is played upright on a 390 × 844 touch phone.
+    (suite === 'waterflow' && process.env.WATER_LEVELS === '6') ||
     // The Mixed-Up Invitations is checked on a touch phone, upright and short, as well as turned.
     suite === 'invitations'
       ? { hasTouch: true, isMobile: true }
