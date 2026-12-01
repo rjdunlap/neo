@@ -41,7 +41,8 @@ export const puppetWorkshop: GameModule = {
   describeLevel,
   upright: true,
   music: STYLES.stickers,
-  coplayHint: 'Take turns: one picks bow or stretch, the other fits the cam.',
+  coplayHint:
+    'Take turns: one turns the crank, the other fits the cam; with bow-or-stretch asks, one picks the ask and the other fits the cam.',
   offScreen: 'Look for something at home that goes up and down when something else goes round.',
   hubIcon: () => new WigglyIcon(icon()),
   touchDemo: true,
