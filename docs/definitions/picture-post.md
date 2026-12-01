@@ -1,6 +1,6 @@
 # Feelings Faces, level 14: Picture post (definition)
 
-Defined 2026-11-30 as **NC5** of the [networks study](../deep-dives/subjects/networks-citizenship.md#build-slices-in-order) and item **9** of the [Feelings Faces dive](../deep-dives/feelings-faces.md#build-slices-in-order) (named level 9 in the study before IDs 9–13 were built; takes the next free ID **14**; PR #2549). Lives inside the built `feelings-faces` game (`src/games/feelings-faces/`, [game page](../games/feelings-faces.md)) in Cozy Village as **level 14** (`prek` band `order: [5, 6, 7, 8, 11, 14]`), preserving levels 1–13, `lap` (`[9, 1, 2]`), `toddler` (`[2, 10, 3, 4]`), `preschool` (`3–6`), `school` (`[11, 12, 13]`), all saved levels and pins, and no story or message persistence.
+Defined 2026-11-30 and **built 2026-11-30** (PR #2557) as **NC5** of the [networks study](../deep-dives/subjects/networks-citizenship.md#build-slices-in-order) and item **9** of the [Feelings Faces dive](../deep-dives/feelings-faces.md#build-slices-in-order) (named level 9 in the study before IDs 9–13 were built; takes the next free ID **14**; PR #2549). Lives inside the built `feelings-faces` game (`src/games/feelings-faces/`, [game page](../games/feelings-faces.md)) in Cozy Village as **level 14** (`prek` band `order: [5, 6, 7, 8, 11, 14]`), preserving levels 1–13, `lap` (`[9, 1, 2]`), `toddler` (`[2, 10, 3, 4]`), `preschool` (`3–6`), `school` (`[11, 12, 13]`), all saved levels and pins, and no story or message persistence.
 
 **Fun action and purpose:** A picture postcard arrives in the Cozy Village room from across the island. The pet looks at the picture and shows a genuine reaction using an expression `CompanionRig` already draws (`happy`, `sad`, `surprised`, or `calm`—never `angry` or `scared`, and never graded as a "right" or "wrong" emotion). Three helpful picture cards rise below: **send a kind reply picture** (`reply`), **give a hug** (`hug`), or **show a grown-up** (`grownup`, Hazel at the door). The learning purpose (from UKCIS 4–7 *Online relationships* and *Privacy and security*, eSafety's Early Years four words, and Common Sense K–2 *Pause for People*): **a picture message can make someone feel something, kind replies answer friendly or rainy-day pictures, a hug or a grown-up helps when a picture hurts, and an unexpected pop-up picture goes straight to a grown-up**.
 
@@ -55,7 +55,7 @@ Pure data and functions, zero Pixi dependencies. Existing exports (`FEELINGS`, `
 | 1–13 | Unchanged | `lap: [9, 1, 2]`, `toddler: [2, 10, 3, 4]`, `preschool: 3–6`, `prek: [5, 6, 7, 8, 11]`, `school: [11, 12, 13]` |
 | **14** | *Picture post: choose a kind reply, a hug or showing a grown-up* | **`prek` top (`order: [5, 6, 7, 8, 11, 14]`, `min: 5, max: 14`)** |
 
-Saved levels 1–13 and all grown-up pins (`store.pin`) stay untouched: `landing(14, LEVELS.school, [9])` clamps to `13` (school top), and `landing(11, LEVELS.prek, [9])` stays `11`. Two smooth rounds at level 11 in `prek` step up to level 14 via `difficulty.ts`; two struggling rounds at level 14 step down to level 11.
+Saved levels 1–13 and all grown-up pins (`store.pin`) stay untouched: a level-14 save played in `school` clamps to `13` (school top, `nextLevel(14, [], LEVELS.school)`; `landing` only remaps entry levels), and `landing(11, LEVELS.prek, [9])` stays `11`. Two smooth rounds at level 11 in `prek` step up to level 14 via `difficulty.ts`; two struggling rounds at level 14 step down to level 11.
 
 ### First round
 
@@ -83,7 +83,7 @@ Played both upright (`768 × 1024+`) and landscape (`1024+ × 768`); `resize(v)`
 
 - **Question-waiting ask (U7 R4):** matches levels 2–8, 10, 12, and 13 (`this.next(line)` passes the right-answer line so the next board opens after 0.5 s and its ask waits for the line, a first tap, or the guide).
 - **Accepted choice (`postOutcome === 'accepted'`):** `wrong = 0`, plays `sfx.bell(5 + this.q, 0.3)`, animates the response (reply card flies upward / hearts rise / Hazel door art appears beside the pet), updates `{pet}` mood (`'calm'` for `scribble`/`mystery`, `'happy'` for `flower`/`rainy-friend`), speaks `feel.post-ok-<card>-<choice>` (or `feel.post-ok-<choice>`), and advances after the 0.5 s beat.
-- **Zero-miss `'grownup'` redirect (`postOutcome === 'redirect-grownup'`):** on `flower` or `rainy-friend`, tapping `'grownup'` NEVER increments `misses` or `wrong`, NEVER plays `sfx.boing()`, softly bounces the card, and speaks `feel.post-grownup-good` ("Hazel likes seeing that picture too! Now try sending a kind reply picture back."). Showing a grown-up is never punished.
+- **Zero-miss `'grownup'` redirect (`postOutcome === 'redirect-grownup'`):** on `flower` or `rainy-friend`, tapping `'grownup'` NEVER increments `misses` or `wrong`, NEVER plays `sfx.boing()`, softly bounces the card, and speaks `feel.post-grownup-good` ("Hazel and {pet} like seeing that picture! Now try sending a kind reply picture."). Showing a grown-up is never punished.
 - **Miss (`postOutcome === 'miss'`):** `misses++`, `wrong++`, plays `sfx.boing()`, wobbles the card horizontally (same elastic tween as other modes), and speaks the card-specific gentle hint (`feel.post-try-<card>`). On `wrong === 2`, increments `hints++`, speaks `feel.hint` ("Try the glowing one!"), and draws the yellow pulsing glow around `q.answer`.
 - **Finish:** after 4 questions, sets `done = true`, speaks `feel.done`, and calls `ctx.finish({ misses: this.misses, hints: this.hints })` for one shell sticker (including with hints). Leaving via Home saves nothing; no postcard history or child feeling log is stored.
 
@@ -103,12 +103,12 @@ Lines live in `src/games/feelings-faces/voice.ts` (run `node scripts/content-bar
 | Prompt `scribble` (`ctx.instruct`) | "Oh no, someone sent a scribbled-out picture. {pet} feels sad. What helps?" |
 | Prompt `mystery` (`ctx.instruct`) | "Whoa! A strange surprise picture popped up! {pet} feels surprised. What helps?" |
 | Prompt `rainy-friend` (`ctx.instruct`) | "Bunny sent a picture of a rainy day. {pet} wants to cheer Bunny up! What can we send?" |
-| Zero-miss `grownup` redirect (`flower` / `rainy-friend`) | "Hazel likes seeing that picture too! Now try sending a kind reply picture." |
+| Zero-miss `grownup` redirect (`flower` / `rainy-friend`) | "Hazel and {pet} like seeing that picture! Now try sending a kind reply picture." |
 | Miss on `flower` | "{pet} is smiling at that friendly flower! Try sending a kind reply picture back." |
 | Miss on `scribble` | "That scribbled picture made {pet} feel sad. A hug or showing Hazel would help right now." |
-| Miss on `mystery` | "Wait before replying to a surprise picture! Show Hazel at the door." |
+| Miss on `mystery` | "Wait before replying to a surprise picture! Show Hazel at the door, and {pet} will feel calm." |
 | Miss on `rainy-friend` | "{pet} is okay! Bunny in the picture would like a kind reply picture." |
-| Accepted `reply` | "You sent a kind reply picture! That is a friendly answer." |
+| Accepted `reply` | "You sent a kind reply picture! That is a friendly answer, and {pet} feels happy." |
 | Accepted `hug` | "You gave {pet} a gentle hug. {pet} feels calm now." |
 | Accepted `grownup` | "You showed Hazel at the door! Showing a grown-up is a great choice, and {pet} feels calm." |
 
@@ -125,7 +125,7 @@ Lines live in `src/games/feelings-faces/voice.ts` (run `node scripts/content-bar
   2. Every card has at least one choice where `postOutcome(card, c) === 'miss'` (hint/glow recovery reachable on every card), and `postOutcome(card, 'grownup') !== 'miss'` for **all** cards (showing a grown-up is never a miss).
   3. Across 200 seeds, `feelingRound(feelingPlan(14), rng)` deals 4 questions with all 4 `POST_CARDS` once, 3 distinct shuffled choices from `POST_CHOICES` per question, `q.answer` in `q.options` once, and every `PostChoice` (`reply`, `hug`, `grownup`) appears as `q.answer` at least once per round.
   4. `feelingPlan(14).mode === 'post'` (regression check for the former `Math.min(12, level - 1)` clamp!).
-  5. `levelsInOrder(LEVELS.prek!)` is `[5, 6, 7, 8, 11, 14]`, `levelsInOrder(LEVELS.school!)` stays `[11, 12, 13]`, `landing(14, LEVELS.school!, [9]) === 13`, and saved pins 1–13 stay unchanged.
+  5. `levelsInOrder(LEVELS.prek!)` is `[5, 6, 7, 8, 11, 14]`, `levelsInOrder(LEVELS.school!)` stays `[11, 12, 13]`, `nextLevel(14, [], LEVELS.school!) === 13`, and saved pins 1–13 stay unchanged.
   6. `upright.test.ts` passes `FEELING_PLANS` level 14 (`mode: 'post'`) across all four `UPRIGHT_VIEWS` plus `short` (`375 × 601`).
 - **Build slice & check tier (queued in Next ten):**
   - New interaction on an existing game (`feelings-faces`): `npm run typecheck`, `npx vitest run src/games/feelings-faces/` plus `howto`/`game-docs`/`voice` tests, **one** filtered scripted play at level 14 (first-question miss twice -> 2-miss hint glow, `'grownup'` zero-miss redirect on `flower` or `rainy-friend`, accepted `'reply'`/`'hug'`/`'grownup'` completion, portrait `390 × 844`), one portrait screenshot, and `fingerdemo` at level 14 (`FINGER_ONLY=feelings-faces FINGER_LEVELS=14 FINGER_BAND=prek`); `npm run build` only if shared files change.

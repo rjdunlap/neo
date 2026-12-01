@@ -2,8 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { computeView } from '../../engine/view';
 import { lessonStyle } from '../../app/lesson';
-import { levelsInOrder } from '../../progress/difficulty';
+import { levelsInOrder, rangeFor } from '../../progress/difficulty';
 import {
+  DINOS,
+  DINO_MARGIN,
+  LEVELS,
+  NOSE_TO_TAIL,
+  dinoHit,
+  dinoLayout,
+  DINO_PET_CORNER,
+  dinoLen,
+  dinoLines,
+  dinoOrder,
+  dinoWrongWord,
+  laneDrop,
+  nosesApart,
+  tailsMisleading,
+  waitingNoses,
   lessonTurns,
   askRank,
   BIG_LITTLE,
@@ -408,7 +423,7 @@ describe('Size Parade', () => {
   it('level 11 sits at the top of the preschool order and after 6 in pre-K, and is described', () => {
     expect(sizeParade.levels('preschool')).toEqual({ min: 3, max: 17, order: [3, 4, 17, 10, 5, 6, 11] });
     expect(sizeParade.levels('prek')).toEqual({ min: 5, max: 15, order: [5, 6, 11, 7, 8, 12, 15] });
-    expect(sizeParade.levels('school')).toEqual({ min: 7, max: 15, order: [7, 8, 12, 13, 14, 15] });
+    expect(sizeParade.levels('school')).toEqual({ min: 7, max: 18, order: [7, 8, 12, 13, 14, 15, 18] });
     expect(sizeParade.describeLevel(11)).toMatch(/bed, chair, bowl and door/);
   });
 
@@ -575,7 +590,7 @@ describe('Size Parade', () => {
       expect(HIDDEN_HEIGHTS.mode).toBe('hidden');
       expect(HIDDEN_HEIGHTS.order).toBe('small');
       expect(sizeParade.describeLevel(13).length).toBeGreaterThan(0);
-      expect(sizeParade.levels('school')).toEqual({ min: 7, max: 15, order: [7, 8, 12, 13, 14, 15] });
+      expect(sizeParade.levels('school')).toEqual({ min: 7, max: 18, order: [7, 8, 12, 13, 14, 15, 18] });
       expect(new Set(HIDDEN_LINES)).toEqual(new Set([4, 5]));
       expect(new Set(BOOT_COLORS).size).toBeGreaterThanOrEqual(Math.max(...HIDDEN_LINES));
     });
@@ -673,7 +688,7 @@ describe('Size Parade', () => {
     const SEEDS = Array.from({ length: 300 }, (_, i) => i + 1);
     it('is planned as a ribbon level in the school ladder, between 13 and 15', () => {
       expect(sizePlan(14)).toBe(MEASURING_RIBBON);
-      expect(sizeParade.levels('school').order).toEqual([7, 8, 12, 13, 14, 15]);
+      expect(sizeParade.levels('school').order).toEqual([7, 8, 12, 13, 14, 15, 18]);
       expect(sizeParade.describeLevel(14)).toMatch(/ribbon/);
     });
     it('deals four pairs of two different friends whose true heights differ by at least 10 units, more than the snap', () => {
@@ -763,5 +778,157 @@ describe('Size Parade', () => {
         expect(v.h - 90 - (FOOT_BASE + 76) - RIBBON_MAX - 60).toBeGreaterThan(160);
       }
     });
+  });
+});
+
+describe('Size Parade level 18, Nose to tail', () => {
+  const SEEDS = Array.from({ length: 120 }, (_, i) => i * 7919 + 3);
+  const VIEWS18 = [
+    { w: 768, h: 1024, upright: true as const },
+    { w: 1024, h: 768 },
+    { w: 768, h: 1500, upright: true as const },
+  ];
+
+  it('keeps the margin between neighbouring lengths', () => {
+    for (let i = 0; i + 1 < DINOS.length; i++)
+      expect(DINOS[i].high * DINO_MARGIN).toBeLessThan(DINOS[i + 1].low);
+  });
+
+  it('is plan 18 with three cutouts a line', () => {
+    expect(sizePlan(18)).toBe(NOSE_TO_TAIL);
+    expect(NOSE_TO_TAIL.mode).toBe('dino');
+    expect(NOSE_TO_TAIL.count).toBe(3);
+  });
+
+  it('deals two lines of three distinct cutouts covering all four, ordered by length', () => {
+    for (const seed of SEEDS) {
+      const [a, b] = dinoLines(new Rng(seed));
+      for (const l of [a, b]) {
+        expect(l).toHaveLength(3);
+        expect(new Set(l).size).toBe(3);
+        for (const d of l) expect(DINOS[d]).toBeDefined();
+      }
+      expect(new Set([...a, ...b]).size).toBe(4);
+      const up = dinoOrder(a, 0).map((d) => DINOS[d].m);
+      const down = dinoOrder(b, 1).map((d) => DINOS[d].m);
+      expect(up).toEqual([...up].sort((x, y) => x - y));
+      expect(down).toEqual([...down].sort((x, y) => y - x));
+      expect([...dinoOrder(a, 0)].sort()).toEqual([...a].sort());
+      expect([...dinoOrder(b, 1)].sort()).toEqual([...b].sort());
+    }
+  });
+
+  it('is deterministic per seed', () => {
+    for (const seed of SEEDS.slice(0, 20)) {
+      expect(dinoLines(new Rng(seed))).toEqual(dinoLines(new Rng(seed)));
+      const lay = dinoLayout(VIEWS18[0]);
+      const line = dinoLines(new Rng(seed))[0];
+      expect(waitingNoses(new Rng(seed), line, lay)).toEqual(waitingNoses(new Rng(seed), line, lay));
+    }
+  });
+
+  it('scatters waiting noses apart with misleading tails, and every cutout fits', () => {
+    for (const view of VIEWS18) {
+      const lay = dinoLayout(view);
+      for (const seed of SEEDS) {
+        const rng = new Rng(seed);
+        const lines = dinoLines(rng);
+        for (const line of lines) {
+          const noses = waitingNoses(rng, line, lay);
+          expect(noses).toHaveLength(3);
+          expect(nosesApart(noses)).toBe(true);
+          expect(tailsMisleading(line, noses, lay)).toBe(true);
+          line.forEach((d, i) => {
+            expect(noses[i]).toBeGreaterThanOrEqual(lay.post - 1e-9);
+            expect(noses[i] + dinoLen(d, lay)).toBeLessThanOrEqual(lay.right + 1e-9);
+          });
+        }
+      }
+    }
+  });
+
+  it('draws to scale, and gives every cutout a big enough hit area', () => {
+    for (const view of VIEWS18) {
+      const lay = dinoLayout(view);
+      expect(dinoLen(3, lay)).toBe(lay.span);
+      expect(lay.post + lay.span).toBeLessThanOrEqual(lay.right);
+      for (let d = 0; d < DINOS.length; d++) {
+        expect(dinoLen(d, lay)).toBeCloseTo((DINOS[d].m / 26) * lay.span, 9);
+        const h = dinoHit(dinoLen(d, lay), lay.band);
+        expect(h.w).toBeGreaterThanOrEqual(140);
+        expect(h.h).toBeGreaterThanOrEqual(100);
+      }
+      // Rows and lanes run down the view in order.
+      expect([...lay.rows, ...lay.lanes]).toEqual([...lay.rows, ...lay.lanes].sort((x, y) => x - y));
+    }
+    // A tall phone keeps the definition's numbers (Pachycephalosaurus about 69 units).
+    expect(dinoLen(0, dinoLayout({ w: 768, h: 1500, upright: true }))).toBeCloseTo(69.2, 0);
+  });
+
+  it("keeps the posts and noses out of the pet's bottom-left corner", () => {
+    for (const v of VIEWS18) {
+      const lay = dinoLayout(v),
+        bottom = lay.lanes[2] + lay.band * 0.18;
+      if (bottom > v.h - DINO_PET_CORNER.h) expect(lay.post).toBeGreaterThan(DINO_PET_CORNER.w);
+      expect(lay.post + lay.span).toBeLessThanOrEqual(lay.right);
+    }
+  });
+
+  it('drops into the glowing lane, else the nearest lane, else nowhere', () => {
+    for (const view of VIEWS18) {
+      const lay = dinoLayout(view);
+      const x = lay.post + 100;
+      for (let g = 0; g < 3; g++) {
+        expect(laneDrop(x, lay.lanes[g], lay, g)).toBe(g);
+        expect(laneDrop(x, lay.lanes[g] + lay.band / 2, lay, g)).toBe(g);
+        for (let o = 0; o < 3; o++) {
+          if (o === g) continue;
+          expect(laneDrop(x, lay.lanes[o], lay, g)).toBe(o);
+        }
+      }
+      // Away from the yard: left of the post band, past the right side, in the header or between waiting rows.
+      expect(laneDrop(lay.post - lay.band - 1, lay.lanes[0], lay, 0)).toBeNull();
+      expect(laneDrop(lay.right + 1, lay.lanes[0], lay, 0)).toBeNull();
+      expect(laneDrop(x, lay.header - 20, lay, 0)).toBeNull();
+      expect(laneDrop(x, (lay.rows[0] + lay.rows[1]) / 2, lay, 0)).toBeNull();
+      expect(laneDrop(x, lay.lanes[2] + lay.band, lay, 0)).toBeNull();
+    }
+  });
+
+  it('names longer for the shortest-first line and shorter for the other', () => {
+    expect(dinoWrongWord(0)).toBe('longer');
+    expect(dinoWrongWord(1)).toBe('shorter');
+  });
+
+  it('is in the school range only', () => {
+    for (const band of ['lap', 'toddler', 'preschool', 'prek', 'school'] as const) {
+      const r = rangeFor(LEVELS, band);
+      const has = levelsInOrder(r).includes(18) && r.min <= 18 && 18 <= r.max;
+      expect(has).toBe(band === 'school');
+    }
+  });
+
+  it('lets a ghost finger line both lines up by always taking the next in order', () => {
+    for (const seed of SEEDS) {
+      const rng = new Rng(seed);
+      const lines = dinoLines(rng);
+      lines.forEach((line, lineNo) => {
+        const waiting = [...line];
+        const lane: number[] = [];
+        for (let step = 0; step < line.length; step++) {
+          const want = dinoOrder(line, lineNo)[step];
+          expect(waiting).toContain(want);
+          // The wanted cutout is shorter (line one) or longer (line two) than every other still waiting.
+          for (const o of waiting)
+            if (o !== want)
+              expect(lineNo === 0 ? DINOS[want].m < DINOS[o].m : DINOS[want].m > DINOS[o].m).toBe(true);
+          waiting.splice(waiting.indexOf(want), 1);
+          lane.push(want);
+        }
+        expect(waiting).toHaveLength(0);
+        const ms = lane.map((d) => DINOS[d].m);
+        expect(ms).toEqual([...ms].sort((x, y) => (lineNo === 0 ? x - y : y - x)));
+      });
+    }
   });
 });

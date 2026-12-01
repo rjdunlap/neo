@@ -21,6 +21,13 @@ import {
   planFor as hopPlan,
 } from './frog-hop/logic';
 import { gemLayout } from './gem-swap/game';
+import { BUTTON as ORBIT_BUTTON, orbitLayout } from './orbit-garden/layout';
+import {
+  chartLayout as observatoryLayout,
+  targetsOf as observatoryTargets,
+} from './observatory-files/layout';
+import { layout as welcomeLayout } from './welcome-ways/layout';
+import { planFor as welcomePlan } from './welcome-ways/logic';
 import { LEVELS as gemLevels, planFor as gemPlan } from './gem-swap/logic';
 import { layout as harborLayout } from './harbor-orders/layout';
 import { songLayout } from './hat-band/logic';
@@ -235,6 +242,8 @@ const MEASURE: Record<string, () => Size[]> = {
     // Level 6: the eleven landings (the request card is a picture; tapping it replays the ask).
     return [...seaShaft(v)!.landings.values()].map((b): Size => ['landing', side(b)]);
   },
+  // Levels 1–2 share one layout: the three toss buttons (the garden is a picture).
+  'orbit-garden': () => orbitLayout(v).buttons.map((): Size => ['toss button', ORBIT_BUTTON]),
   'orchard-rows': () => {
     // Level 10: the three baskets, fewer, more and Most ways (the row card is a picture).
     const l = orchardBaskets(v, 10)!;
@@ -533,6 +542,8 @@ const MEASURE: Record<string, () => Size[]> = {
       ['button', 112],
     ];
   },
+  'observatory-files': () =>
+    observatoryTargets(observatoryLayout(v)).map((t) => [t.what, Math.min(t.w, t.h)]),
   'two-tablets': () => {
     const l = tabletsLayout(v, 4, 1);
     return [
@@ -699,6 +710,18 @@ const MEASURE: Record<string, () => Size[]> = {
         ['button', 100],
       ] as Size[];
     }),
+  'welcome-ways': () =>
+    // Levels 6–9 (level 9 in each of its three cases): sockets, tray parts, visitor cards and the four buttons.
+    [6, 7, 8, 9, 9, 9].flatMap((level, i) => {
+      const plan = welcomePlan(level, i - 3);
+      const L = welcomeLayout(v, plan.rises, plan.choices.length, plan.visitors.length, plan.level);
+      return [
+        ...L.sockets.map((b): Size => ['socket', side(b)]),
+        ...L.tray.map((b): Size => ['tray part', side(b)]),
+        ...L.visitors.map((b): Size => ['visitor card', side(b)]),
+        ...[L.undo, L.remove, L.help, L.try].map((b): Size => ['button', side(b)]),
+      ];
+    }),
   'word-code': () => {
     const L = wordLayout(v, codePlans[3]);
     return [
@@ -737,6 +760,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'example-express': { px: 50.8, what: 'button' },
   'measuring-post': { px: 50.8, what: 'button' },
   'bond-beads': { px: 56.9, what: 'button' },
+  'orbit-garden': { px: 76.2, what: 'toss button' },
   'orchard-rows': { px: 55.9, what: 'basket' },
   'paint-mixer': { px: 55.9, what: 'button' },
   'sprout-shuffle': { px: 65, what: 'close' },
@@ -770,6 +794,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'two-tablets': { px: 50.8, what: 'sign' },
   'village-planner': { px: 50.8, what: 'button' },
   'common-ground': { px: 55.9, what: 'piece' },
+  'observatory-files': { px: 52.8, what: 'turn back' },
   'outcrop-detective': { px: 50.8, what: 'button' },
   'picture-logic': { px: 44.7, what: 'tool button', slides: 44.7 },
   'pond-conga': { px: 44.7, what: 'button' },
@@ -786,6 +811,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'tile-pairs': { px: 50.8, what: 'button' },
   'truth-bridge': { px: 52.8, what: 'plank' },
   'wave-ribbon': { px: 50.8, what: 'button' },
+  'welcome-ways': { px: 50.8, what: 'socket' },
   'word-code': { px: 44.7, what: 'key' },
   'word-search': { px: 44.2, what: 'letter square', slides: 32.5 },
   'workshop-detective': { px: 45.7, what: 'mark toggle' },

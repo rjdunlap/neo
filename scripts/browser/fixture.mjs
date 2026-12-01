@@ -25,7 +25,9 @@ export async function createFixture(browser, suite) {
     suite === 'dominopond' ||
     suite === 'campsite' ||
     suite === 'sillyscene' ||
+    suite === 'orbitgarden' ||
     suite === 'pollinator' ||
+    suite === 'foodweb' ||
     (suite === 'circuitgarden' && process.env.CIRCUIT_LEVELS === '4') ||
     (suite === 'swingpals' && (process.env.SWING_LEVELS === '9' || process.env.SWING_LEVELS === '10')) ||
     (suite === 'gardenrows' && process.env.GARDEN_ROWS_ONLY === 'bee') ||
@@ -70,7 +72,13 @@ export async function createFixture(browser, suite) {
     (suite === 'bondbeads' && process.env.BOND_LEVELS === '8') ||
     (suite === 'circuitgarden' && ['4', '6'].includes(process.env.CIRCUIT_LEVELS)) ||
     // A touch phone, so an upright-ready level lays out on the upright 768 × 1024 area.
-    (suite === 'woods' && process.env.WOODS_TOUCH === '1')
+    (suite === 'woods' && process.env.WOODS_TOUCH === '1') ||
+    // Observatory Files plays upright on a touch phone.
+    suite === 'observatory' ||
+    // Timeline Trail's long line (level 8) is checked upright on a touch phone.
+    suite === 'timelinetraillong' ||
+    // The Mixed-Up Invitations is checked on a touch phone, upright and short, as well as turned.
+    suite === 'invitations'
       ? { hasTouch: true, isMobile: true }
       : {}),
   });

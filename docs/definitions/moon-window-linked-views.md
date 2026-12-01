@@ -14,7 +14,7 @@ The [2026-10-23 decision](../deep-dives/subjects/space.md#decisions-for-the-deve
 | --- | --- |
 | Moonlight is reflected sunlight; "our perspective on the half-lit Moon changes as the Moon orbits Earth" | In the orbit picture the Moon's Sun-facing half is always lit, at every stop. Only the window's view changes |
 | The cycle repeats about every 29.5 days | Eight stops, about 3.7 days apart, unchanged from levels 1–3. Spoken as "some days later", never a number of days |
-| Earth's shadow affects our view only during a lunar eclipse | No shadow wedge is drawn. Eclipses stay in Moon Window 8–9 ([astronomy study](../deep-dives/subjects/astronomy.md)) |
+| Earth's shadow affects our view only during a lunar eclipse | No shadow wedge is drawn. Eclipses stay in Moon Window 9–10 (renumbered 2026-11-30; [astronomy study](../deep-dives/subjects/astronomy.md)) |
 | At new Moon the unlit side faces Earth, and the Moon is in the same part of the sky as the Sun | At stop 0 the Moon sits between Earth and the Sun in the orbit picture and the window shows sky only |
 | From the Northern Hemisphere the waning crescent is lit on the left; from the Southern, on the right | The fixed model-up convention (lit on the right as it fills) is the Northern Hemisphere's. No line says everyone sees it so; the grown-ups' note says the south sees it flipped. No level asks which side is lit |
 
@@ -111,4 +111,4 @@ New levels with a new interaction (level 6's path and Check): typecheck, the rul
 
 ## Later
 
-Levels 7–8 (the study's 6 *Mend the model* and 7 *What could it be?*) and Observatory Files are slice 5. An eight-stop board, and any level that asks which side is lit, wait for a level that names its observer's hemisphere.
+Levels 7–8 (the study's 6 *Mend the model* and 7 *What could it be?*) were defined 2026-11-30 in [Notes and the model](moon-window-evidence.md), with [Observatory Files](observatory-files.md) as slice 5's chart case. That definition opens all eight places at levels 7–8, because their evidence is a side-free amount note; a level that asks which side is lit still waits for a level that names its observer's hemisphere.

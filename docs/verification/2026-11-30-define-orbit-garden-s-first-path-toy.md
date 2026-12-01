@@ -1,0 +1,5 @@
+# 2026-11-30 — Define Orbit Garden's first path toy (PR #2579)
+
+**Changed:** docs only. New definition [Orbit Garden: the first path toy](../definitions/orbit-garden.md) (space slice 6): its own game in Tinker Lab, `school` and `grownup` levels 1–2, a precomputed fixed-step central-pull model with exact path formulas, hoop tolerances and the rule tests the build must pass. The space study, recommendations, ideas, roadmap, docs map and the Planet Hop definition point at it; READY 1039 removed, build line 1099 added.
+**Ran:** a throwaway Node script (not committed) of the defined leapfrog solver at 1000, 2000 and 4000 steps per circle for all five tosses: same ending at every step size, far-side radii within 1e-4 of `v²/(2 − v²)`, relative energy drift at most 2.7e-4, the circle within 5e-6 of r = 1, hoop radii at 90–270°; `node scripts/check-links.mjs`; `git diff --check`.
+**Not run:** no code changed, so no typecheck, unit tests, build or browser suite. No physics or astronomy reviewer read the definition.

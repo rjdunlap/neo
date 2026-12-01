@@ -55,6 +55,30 @@ export const VOICE = {
   'feel.friend': ['Find the friend who feels {feeling}!'],
   'feel.friend-that': ['That friend feels {feeling}.'],
   'feel.friend-yes': ['Yes! That friend feels {feeling}.'],
+  'feel.post-flower': ['A friend sent a sunny flower picture! {pet} feels happy. What can we send back?'],
+  'feel.post-scribble': ['Oh no, someone sent a scribbled-out picture. {pet} feels sad. What helps?'],
+  'feel.post-mystery': ['Whoa! A strange surprise picture popped up! {pet} feels surprised. What helps?'],
+  'feel.post-rainy-friend': [
+    'Bunny sent a picture of a rainy day. {pet} wants to cheer Bunny up! What can we send?',
+  ],
+  'feel.post-grownup-good': [
+    'Hazel and {pet} like seeing that picture! Now try sending a kind reply picture.',
+  ],
+  'feel.post-try-flower': [
+    '{pet} is smiling at that friendly flower! Try sending a kind reply picture back.',
+  ],
+  'feel.post-try-scribble': [
+    'That scribbled picture made {pet} feel sad. A hug or showing Hazel would help right now.',
+  ],
+  'feel.post-try-mystery': [
+    'Wait before replying to a surprise picture! Show Hazel at the door, and {pet} will feel calm.',
+  ],
+  'feel.post-try-rainy-friend': ['{pet} is okay! Bunny in the picture would like a kind reply picture.'],
+  'feel.post-ok-reply': ['You sent a kind reply picture! That is a friendly answer, and {pet} feels happy.'],
+  'feel.post-ok-hug': ['You gave {pet} a gentle hug. {pet} feels calm now.'],
+  'feel.post-ok-grownup': [
+    'You showed Hazel at the door! Showing a grown-up is a great choice, and {pet} feels calm.',
+  ],
   'feel.hint': ['Try the glowing one!'],
   'feel.done': ['You know so many feelings!', 'What a kind friend you are!'],
 } satisfies Record<string, string[]>;

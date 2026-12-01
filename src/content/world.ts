@@ -63,8 +63,16 @@ export type WoodlandStep = (typeof WOODLAND_STEPS)[number];
 /** The Missing Melody's three requests (Wren's, on Bumpy Hills), saved by these IDs; any order. */
 export const MELODY_STEPS = ['notes', 'highlow', 'friends'] as const;
 export type MelodyStep = (typeof MELODY_STEPS)[number];
-/** The island's stories, as saved under `stories`: the Windy Picnic, the Woodland Picnic and the Missing Melody. */
-export const STORY_STEPS = { picnic: PICNIC_STEPS, woodland: WOODLAND_STEPS, melody: MELODY_STEPS } as const;
+/** The Mixed-Up Invitations' three jobs (Hazel's concert, from the Library), saved by these IDs; any order. Only `route` and `pieces` are game rounds. */
+export const INVITATIONS_STEPS = ['route', 'pieces', 'envelope'] as const;
+export type InvitationsStep = (typeof INVITATIONS_STEPS)[number];
+/** The island's stories, as saved under `stories`: the Windy Picnic, the Woodland Picnic, the Missing Melody and the Mixed-Up Invitations. */
+export const STORY_STEPS = {
+  picnic: PICNIC_STEPS,
+  woodland: WOODLAND_STEPS,
+  melody: MELODY_STEPS,
+  invitations: INVITATIONS_STEPS,
+} as const;
 export type StoryId = keyof typeof STORY_STEPS;
 export type StoryStep<S extends StoryId = StoryId> = (typeof STORY_STEPS)[S][number];
 

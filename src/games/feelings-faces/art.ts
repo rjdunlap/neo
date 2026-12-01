@@ -7,7 +7,16 @@ import { puffs, shapePath, starPoints } from '../../art/shapes';
 import { makeHazel } from '../../art/lands';
 import { Rng } from '../../engine/random';
 import { tile } from '../shared';
-import { FACE_PARTS, faceFrame, FEELINGS, type Feeling, type Helper, type Wish } from './logic';
+import {
+  FACE_PARTS,
+  faceFrame,
+  FEELINGS,
+  type Feeling,
+  type Helper,
+  type PostCard,
+  type PostChoice,
+  type Wish,
+} from './logic';
 
 const line = (color: number, width = 5) => ({ width, color, join: 'round' as const, cap: 'round' as const });
 
@@ -487,5 +496,121 @@ export function leftoverClue(event: import('./logic').ClueEvent): Container {
       .stroke(line(swatch.white.fill, 3));
   node.addChild(g);
   node.eventMode = 'none';
+  return node;
+}
+
+// Level 14 Picture post -------------------------------------------------------
+
+/** A postcard's cream face and its stamp in the top right corner, `w` by `h` round (0, 0). */
+function postcard(w: number, h: number): Graphics {
+  return new Graphics()
+    .roundRect(-w / 2, -h / 2 + 5, w, h, 14)
+    .fill(wood.line)
+    .roundRect(-w / 2, -h / 2, w, h, 14)
+    .fill(cream)
+    .stroke(line(wood.line, 5))
+    .roundRect(w / 2 - 38, -h / 2 + 10, 26, 30, 4)
+    .fill(swatch.red.light)
+    .stroke(line(swatch.red.line, 3));
+}
+
+/** A flower with a round middle: the sunny flower picture and the kind reply share it. */
+function flower(g: Graphics, x: number, y: number, petal: number, color: ColorName) {
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
+    g.circle(x + Math.cos(a) * petal, y + Math.sin(a) * petal, petal * 0.75)
+      .fill(swatch[color].fill)
+      .stroke(line(swatch[color].line, 3));
+  }
+  g.circle(x, y, petal * 0.65)
+    .fill(swatch.orange.fill)
+    .stroke(line(swatch.orange.line, 3));
+}
+
+/** The picture message that arrives (176 × 140): a sunny flower, a scribbled-out heart, a pop-up or a rainy friend. */
+export function postMessageArt(card: PostCard): Container {
+  const node = new Container();
+  const g = new Graphics();
+  node.addChild(postcard(176, 140), g);
+  if (card === 'flower') {
+    // A smiling sun and a bright yellow flower.
+    g.circle(-50, -32, 18).fill(swatch.yellow.fill).stroke(line(swatch.orange.line, 3));
+    g.arc(-50, -32, 9, 0.3, Math.PI - 0.3).stroke(line(ink, 3));
+    g.moveTo(10, 52).lineTo(10, 4).stroke(line(swatch.green.line, 6));
+    g.ellipse(-4, 34, 14, 7).fill(swatch.green.fill).stroke(line(swatch.green.line, 3));
+    flower(g, 10, -6, 17, 'yellow');
+  } else if (card === 'scribble') {
+    // A drawn heart, crossed out with messy purple scribbles.
+    shapePath(g, 'heart', 44).fill(swatch.pink.light).stroke(line(swatch.pink.line, 4));
+    g.position.set(-12, 6);
+    const s = new Graphics()
+      .moveTo(-62, -22)
+      .lineTo(30, 8)
+      .lineTo(-48, 30)
+      .lineTo(38, -30)
+      .lineTo(-30, -38)
+      .lineTo(24, 44)
+      .moveTo(-56, 40)
+      .lineTo(40, -44)
+      .stroke(line(swatch.purple.fill, 6));
+    s.position.set(-12, 6);
+    node.addChild(s);
+  } else if (card === 'mystery') {
+    // An unexpected pop-up: zig-zags, a big question mark and an exclamation mark (nothing scary).
+    g.moveTo(-74, -48).lineTo(-60, -30).lineTo(-74, -12).lineTo(-60, 6).lineTo(-74, 24).lineTo(-60, 42);
+    g.moveTo(44, -10).lineTo(58, 6).lineTo(44, 22).lineTo(58, 38).lineTo(44, 54);
+    g.stroke(line(swatch.yellow.line, 4));
+    g.arc(-18, -18, 20, Math.PI * 1.05, Math.PI * 2.3)
+      .quadraticCurveTo(-18, 2, -18, 14)
+      .stroke(line(swatch.orange.fill, 10));
+    g.circle(-18, 36, 7).fill(swatch.orange.fill);
+    g.roundRect(18, -40, 14, 52, 7).fill(swatch.orange.fill).circle(25, 34, 7).fill(swatch.orange.fill);
+  } else {
+    // Bunny beside a puddle under a grey cloud.
+    puffs(
+      g,
+      [
+        [-32, -40, 18],
+        [-10, -48, 24],
+        [14, -40, 18],
+      ],
+      swatch.white.line,
+      swatch.blue.line,
+      3,
+    );
+    g.moveTo(-30, -16).lineTo(-36, 0).moveTo(-8, -18).lineTo(-14, -2).moveTo(14, -16).lineTo(8, 0);
+    g.stroke(line(swatch.blue.fill, 4));
+    g.ellipse(-28, 52, 40, 9).fill(swatch.blue.light).stroke(line(swatch.blue.fill, 3));
+    const bunny = feelingCritter(CRITTERS.bunny, 'sad', 0.26);
+    bunny.alive = false;
+    bunny.update(0);
+    bunny.position.set(34, 60);
+    node.addChild(bunny);
+  }
+  node.eventMode = 'none';
+  return node;
+}
+
+/** The kind reply: a small heart-and-flower postcard of her own to send back. */
+export function replyArt(): Container {
+  const node = new Container();
+  const card = postcard(130, 100);
+  const g = new Graphics();
+  shapePath(g, 'heart', 30).fill(swatch.pink.fill).stroke(line(swatch.pink.line, 4));
+  g.position.set(-26, 8);
+  const f = new Graphics();
+  flower(f, 28, 10, 11, 'yellow');
+  // A smile on the flower's middle.
+  f.arc(28, 10, 4, 0.3, Math.PI - 0.3).stroke(line(ink, 2));
+  node.addChild(card, g, f);
+  return node;
+}
+
+/** One of level 14's three answers on a card the same size as the others. */
+export function postChoiceCard(choice: PostChoice): Container {
+  const node = new Container();
+  const art = choice === 'reply' ? replyArt() : choice === 'hug' ? helperArt('hug') : wishArt('grownup');
+  if (choice === 'hug') art.scale.set(1.05);
+  node.addChild(tile(170, 190), art);
   return node;
 }

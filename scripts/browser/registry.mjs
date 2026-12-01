@@ -19,6 +19,8 @@ import { createSuite as createLens } from './suites/lens-play.mjs';
 import { createSuite as createMeltFreeze } from './suites/melt-freeze-play.mjs';
 import { createSuite as createStirSee } from './suites/stir-see-play.mjs';
 import { createSuite as createMoonWindow } from './suites/moon-window-play.mjs';
+import { createSuite as createOrbitGarden } from './suites/orbit-garden-play.mjs';
+import { createSuite as createObservatoryFiles } from './suites/observatory-files-play.mjs';
 import { createSuite as createSortingMachine } from './suites/sorting-machine-play.mjs';
 import { createSuite as createMemoryDesk } from './suites/memory-desk-play.mjs';
 import { createSuite as createGadgetBench } from './suites/gadget-bench-play.mjs';
@@ -64,6 +66,7 @@ import { createSuite as createGardenRows } from './suites/garden-rows-play.mjs';
 import { createSuite as createDropsJourney } from './suites/drops-journey-play.mjs';
 import { createSuite as createRainGarden } from './suites/rain-garden-play.mjs';
 import { createSuite as createForecastDetective } from './suites/forecast-detective-play.mjs';
+import { createSuite as createSampleSafari } from './suites/sample-safari-play.mjs';
 import { createSuite as createVineSnip } from './suites/vine-snip-play.mjs';
 import { createSuite as createFarLights } from './suites/far-lights-play.mjs';
 import { createSuite as createBouncyLaunch } from './suites/bouncy-launch-play.mjs';
@@ -153,6 +156,7 @@ import { createSuite as create70 } from './suites/third.mjs';
 import { createSuite as create71 } from './suites/feelings-batch.mjs';
 import { createSuite as create72 } from './suites/feelings-ask.mjs';
 import { createSuite as create73 } from './suites/feelings8.mjs';
+import { createSuite as createFeelingsPost } from './suites/feelings-post.mjs';
 import { createSuite as create74 } from './suites/fourth.mjs';
 import { createSuite as create75 } from './suites/early.mjs';
 import { createSuite as create76 } from './suites/arcade.mjs';
@@ -166,6 +170,7 @@ import { createSuite as create83 } from './suites/shortlist-batch.mjs';
 import { createSuite as create84 } from './suites/picnic-story.mjs';
 import { createSuite as create85 } from './suites/woodland-story.mjs';
 import { createSuite as createMelody } from './suites/melody-story.mjs';
+import { createSuite as createInvitations } from './suites/invitations-story.mjs';
 import { createSuite as create86 } from './suites/couch-play.mjs';
 import { createSuite as create87 } from './suites/couch-beds.mjs';
 import { createSuite as create88 } from './suites/couch-lanterns.mjs';
@@ -322,6 +327,7 @@ export const SUITES = [
   'ribbon',
   'feelingsbatch',
   'feelings8',
+  'feelingspost',
   'fourth',
   'early',
   'arcade',
@@ -334,6 +340,7 @@ export const SUITES = [
   'picnic',
   'woodland',
   'melody',
+  'invitations',
   'couch',
   'couchcourse',
   'couchnames',
@@ -375,6 +382,8 @@ export const SUITES = [
   'meltfreeze',
   'stirsee',
   'moonwindow',
+  'orbitgarden',
+  'observatory',
   'sortingmachine',
   'memorydesk',
   'festivalsignals',
@@ -385,6 +394,7 @@ export const SUITES = [
   'logicgrid',
   'timelinetrail',
   'timelinetrailproof',
+  'timelinetraillong',
   'rivertablets',
   'caravandays',
   'waterroad',
@@ -426,6 +436,7 @@ export const SUITES = [
   'gardenrows',
   'dropsjourney',
   'forecastdetective',
+  'samplesafari',
   'vinesnip',
   'farlights',
   'bouncylaunch',
@@ -559,6 +570,7 @@ export const ALL_SUITES = [
   'picnic',
   'woodland',
   'melody',
+  'invitations',
   'couch',
   'couchcourse',
   'couchnames',
@@ -589,6 +601,8 @@ export const ALL_SUITES = [
   'meltfreeze',
   'stirsee',
   'moonwindow',
+  'orbitgarden',
+  'observatory',
   'sortingmachine',
   'memorydesk',
   'festivalsignals',
@@ -599,6 +613,7 @@ export const ALL_SUITES = [
   'logicgrid',
   'timelinetrail',
   'timelinetrailproof',
+  'timelinetraillong',
   'rivertablets',
   'caravandays',
   'waterroad',
@@ -640,6 +655,7 @@ export const ALL_SUITES = [
   'gardenrows',
   'dropsjourney',
   'forecastdetective',
+  'samplesafari',
   'vinesnip',
   'farlights',
   'bouncylaunch',
@@ -788,6 +804,7 @@ export function createChecks(fixture) {
     'feelingsBatch',
     'feelingsAsk',
     'feelings8',
+    'feelingsPost',
     'fourth',
     'early',
     'arcade',
@@ -801,6 +818,7 @@ export function createChecks(fixture) {
     'picnicStory',
     'woodlandStory',
     'melodyStory',
+    'invitationsStory',
     'couchPlay',
     'couchBeds',
     'couchLanterns',
@@ -939,6 +957,7 @@ export function createChecks(fixture) {
   install(create71(shared));
   install(create72(shared));
   install(create73(shared));
+  install(createFeelingsPost(shared));
   install(create74(shared));
   install(create75(shared));
   install(create76(shared));
@@ -952,6 +971,7 @@ export function createChecks(fixture) {
   install(create84(shared));
   install(create85(shared));
   install(createMelody(shared));
+  install(createInvitations(shared));
   install(create86(shared));
   install(create87(shared));
   install(create88(shared));
@@ -1014,6 +1034,8 @@ export function createChecks(fixture) {
   install(createMeltFreeze(shared));
   install(createStirSee(shared));
   install(createMoonWindow(shared));
+  install(createOrbitGarden(shared));
+  install(createObservatoryFiles(shared));
   install(createSortingMachine(shared));
   install(createMemoryDesk(shared));
   install(createGadgetBench(shared));
@@ -1059,6 +1081,7 @@ export function createChecks(fixture) {
   install(createDropsJourney(shared));
   install(createRainGarden(shared));
   install(createForecastDetective(shared));
+  install(createSampleSafari(shared));
   install(createVineSnip(shared));
   install(createFarLights(shared));
   install(createBouncyLaunch(shared));
@@ -1202,6 +1225,7 @@ export async function runSuite(suite, fixture) {
     feelingsBatch,
     feelingsAsk,
     feelings8,
+    feelingsPost,
     fourth,
     early,
     arcade,
@@ -1215,6 +1239,7 @@ export async function runSuite(suite, fixture) {
     picnicStory,
     woodlandStory,
     melodyStory,
+    invitationsStory,
     couchPlay,
     couchBeds,
     couchLanterns,
@@ -1294,6 +1319,8 @@ export async function runSuite(suite, fixture) {
     meltFreezePlay,
     stirSeePlay,
     moonWindowPlay,
+    orbitGardenPlay,
+    observatoryFilesPlay,
     sortingMachinePlay,
     memoryDeskPlay,
     festivalSignalsPlay,
@@ -1305,6 +1332,7 @@ export async function runSuite(suite, fixture) {
     sproutShufflePlay,
     timelineTrailPlay,
     timelineTrailProofPlay,
+    timelineTrailLongPlay,
     riverTabletsPlay,
     caravanDaysPlay,
     waterRoadPlay,
@@ -1349,6 +1377,7 @@ export async function runSuite(suite, fixture) {
     gardenRowsPlay,
     dropsJourneyPlay,
     forecastDetectivePlay,
+    sampleSafariPlay,
     vineSnipPlay,
     farLightsPlay,
     bouncyLaunchPlay,
@@ -1503,6 +1532,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'ribbon') await ribbonPlay();
   if (suite === 'feelingsbatch') await feelingsBatch();
   if (suite === 'feelings8') await feelings8();
+  if (suite === 'feelingspost') await feelingsPost();
   if (suite === 'all' || suite === 'fourth') await fourth();
   if (suite === 'all' || suite === 'early') await early();
   if (suite === 'all' || suite === 'arcade') await arcade();
@@ -1515,6 +1545,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'picnic') await picnicStory();
   if (suite === 'all' || suite === 'woodland') await woodlandStory();
   if (suite === 'all' || suite === 'melody') await melodyStory();
+  if (suite === 'all' || suite === 'invitations') await invitationsStory();
   if (suite === 'all' || suite === 'couch') await couchPlay();
   if (suite === 'all' || suite === 'couchcourse') await couchCourse();
   if (suite === 'all' || suite === 'couchnames') await couchNames();
@@ -1556,6 +1587,8 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'meltfreeze') await meltFreezePlay();
   if (suite === 'all' || suite === 'stirsee') await stirSeePlay();
   if (suite === 'all' || suite === 'moonwindow') await moonWindowPlay();
+  if (suite === 'all' || suite === 'orbitgarden') await orbitGardenPlay();
+  if (suite === 'all' || suite === 'observatory') await observatoryFilesPlay();
   if (suite === 'all' || suite === 'sortingmachine') await sortingMachinePlay();
   if (suite === 'all' || suite === 'memorydesk') await memoryDeskPlay();
   if (suite === 'all' || suite === 'festivalsignals') await festivalSignalsPlay();
@@ -1567,6 +1600,8 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'timelinetrail') await timelineTrailPlay();
   if (suite === 'all' || suite === 'timelinetrail' || suite === 'timelinetrailproof')
     await timelineTrailProofPlay();
+  if (suite === 'all' || suite === 'timelinetrail' || suite === 'timelinetraillong')
+    await timelineTrailLongPlay();
   if (suite === 'all' || suite === 'rivertablets') await riverTabletsPlay();
   if (suite === 'all' || suite === 'caravandays') await caravanDaysPlay();
   if (suite === 'all' || suite === 'waterroad') await waterRoadPlay();
@@ -1617,6 +1652,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'dropsjourney') await dropsJourneyPlay();
   if (suite === 'all' || suite === 'raingarden') await rainGardenPlay();
   if (suite === 'all' || suite === 'forecastdetective') await forecastDetectivePlay();
+  if (suite === 'all' || suite === 'samplesafari') await sampleSafariPlay();
   if (suite === 'all' || suite === 'vinesnip') await vineSnipPlay();
   if (suite === 'all' || suite === 'farlights') await farLightsPlay();
   if (suite === 'all' || suite === 'bouncylaunch') await bouncyLaunchPlay();

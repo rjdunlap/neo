@@ -27,10 +27,15 @@ export const HOW_TO: GameHowTo = {
       to: 6,
       text: "Read the visitor's page, then find another page that says the same thing and tap that friend.",
     },
+    { from: 7, to: 7, text: 'Put a line on the page: drag it, or tap it and then tap a line.' },
+    { from: 7, to: 7, text: 'Tap Give, and Duckling uses your page.' },
   ],
-  finish: 'Every visitor has been helped.',
+  finish: [
+    { from: 1, to: 6, text: 'Every visitor has been helped.' },
+    { from: 7, to: 7, text: 'Duckling has used all three pages.' },
+  ],
   note: [
-    { from: 1, to: 6, text: 'The facts are real and come from zoos and wildlife groups.' },
+    { from: 1, to: 7, text: 'The facts are real and come from zoos and wildlife groups.' },
     { from: 1, to: 1, text: 'Nothing can go wrong here.' },
     {
       from: 2,
@@ -46,6 +51,12 @@ export const HOW_TO: GameHowTo = {
       from: 6,
       to: 6,
       text: 'Reading and turning pages are always free; only a wrong friend brought to the visitor is a miss, and after two misses the next page or row to read glows, which counts as a hint.',
+    },
+    { from: 7, to: 7, text: 'Only lines about this animal belong on its page.' },
+    {
+      from: 7,
+      to: 7,
+      text: "Moving and reading cards is always free, and so is a page Duckling has to ask about; only another animal's line that Duckling follows is a miss.",
     },
   ],
 };

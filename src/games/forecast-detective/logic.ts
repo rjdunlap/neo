@@ -130,24 +130,27 @@ export function usefulClue(c: Case, open: readonly ClueId[]): ClueId | null {
 // ---- levels and rounds ----
 
 export interface Plan {
-  level: 1 | 2 | 3;
+  level: 1 | 2 | 3 | 4;
   name: string;
 }
 export const PLANS: readonly Plan[] = [
   { level: 1, name: 'Which way is the wind? Open clues, pick the one weather they leave' },
   { level: 2, name: "A postcard didn't come: one weather, or Can't tell yet" },
   { level: 3, name: 'Fewest clues: your friend sends only two flaps, so pick the two that tell' },
+  { level: 4, name: 'Rain or snow: your friend sends three flaps, and the thermometer matters' },
 ];
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 1, max: 3 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 4 }, grownup: { min: 1, max: 4 } };
 export function planFor(level: number): Plan {
-  return PLANS[Math.max(1, Math.min(3, Math.round(level))) - 1];
+  return PLANS[Math.max(1, Math.min(4, Math.round(level))) - 1];
 }
 
-export const AUTHORED: Record<1 | 2 | 3, Case> = {
+export const AUTHORED: Record<1 | 2 | 3 | 4, Case> = {
   1: { wind: 'west', west: 'rain', east: 'sun', temp: 'warm' },
   2: { wind: 'east', west: 'sun', east: 'cloud', temp: 'warm', missing: 'east' },
   // The rain postcard and the freezing thermometer look like snow together; only wind + Lighthouse Isle decides.
   3: { wind: 'east', west: 'rain', east: 'sun', temp: 'freezing' },
+  // Level 3's mirror: the rain is upwind now, so wind + Lighthouse Isle leaves rain or snow and the thermometer decides.
+  4: { wind: 'east', west: 'sun', east: 'rain', temp: 'freezing' },
 };
 
 /** Rain upwind: the thermometer matters. */
@@ -155,23 +158,37 @@ export const rainUpwind = (w: World): boolean => w[w.wind] === 'rain';
 /** Level 1 draws from worlds whose postcards differ, so the wind always matters. */
 export const LEVEL1_WORLDS: readonly World[] = WORLDS.filter((w) => w.west !== w.east);
 
-// ---- level 3: a friend sends only two flaps ----
+// ---- levels 3 and 4: a friend sends only two or three flaps ----
 
-/** How many flaps the friend can send at level 3. */
-export const BUDGET = 2;
+/** How many flaps the friend can send: two at level 3, three at level 4 (levels 1–2 have no budget). */
+export function budgetFor(level: number): number {
+  return planFor(level).level >= 4 ? 3 : 2;
+}
 export type Pair = readonly [ClueId, ClueId];
-/** The six unordered pairs of clues, in noticeboard order. */
-export const PAIRS: readonly Pair[] = CLUES.flatMap((a, i) => CLUES.slice(i + 1).map((b): Pair => [a, b]));
 
+/** Every `n`-clue set, each in noticeboard order, the sets in noticeboard order. */
+function subsets(n: number, from: readonly ClueId[] = CLUES): ClueId[][] {
+  if (n === 0) return [[]];
+  return from.flatMap((k, i) => subsets(n - 1, from.slice(i + 1)).map((rest) => [k, ...rest]));
+}
+/** The six unordered pairs of clues, in noticeboard order. */
+export const PAIRS: readonly Pair[] = subsets(2) as unknown as Pair[];
+
+/** The `n`-clue sets that leave one weather for this world. */
+export function decidingSets(w: World, n: number): ClueId[][] {
+  return subsets(n).filter((s) => decided(w, s));
+}
 /** The pairs of flaps that leave one weather for this world. */
 export function decidingPairs(w: World): Pair[] {
-  return PAIRS.filter((p) => decided(w, p));
+  return decidingSets(w, 2) as unknown as Pair[];
 }
 /** Level 3 draws from worlds two flaps can decide: never rain upwind, which needs the thermometer as a third. */
 export const LEVEL3_WORLDS: readonly World[] = WORLDS.filter((w) => decidingPairs(w).length > 0);
+/** Level 4 draws from the 12 rain-upwind worlds: no pair decides, and every deciding three holds the thermometer. */
+export const LEVEL4_WORLDS: readonly World[] = WORLDS.filter(rainUpwind);
 export const postcardsMatch = (w: World): boolean => w.west === w.east;
 
-/** Two open flaps either decide or are a dead end (the friend sends two more). */
+/** A full budget of open flaps either decides or is a dead end (the friend sends that many more). */
 export function pairOutcome(c: World, open: readonly ClueId[]): 'decides' | 'dead-end' {
   return decided(c, open) ? 'decides' : 'dead-end';
 }
@@ -186,27 +203,50 @@ export function check3(c: World, open: readonly ClueId[], answer: Weather): Verd
   return left.size === 1 ? { kind: 'right' } : { kind: 'not-yet' };
 }
 
+/** A budgeted hint: the flap to open next, after closing `close` (empty unless the open flaps cannot be completed). */
+export interface BudgetHint {
+  next: ClueId;
+  close: ClueId[];
+}
+
+/**
+ * The level 3–4 hint. The route is the first `budget` clues in teaching order (the wind, its postcard, and at level 4
+ * the thermometer). With nothing open: the wind. When the open flaps sit inside a deciding set of `budget` clues: that
+ * set's first closed clue in teaching order, preferring the route. Otherwise a restart: close the open flaps off the
+ * route (at level 4 only ever the downwind postcard) and name the first closed route clue. Null once the budget is open.
+ */
+export function budgetClue(c: World, open: readonly ClueId[], budget: number): BudgetHint | null {
+  if (open.length >= budget) return null;
+  const order = clueOrder(c);
+  const route = order.slice(0, budget);
+  const firstClosed = (set: readonly ClueId[], kept: readonly ClueId[]) =>
+    order.find((k) => set.includes(k) && !kept.includes(k))!;
+  if (open.length === 0) return { next: 'wind', close: [] };
+  const sets = decidingSets(c, budget).filter((s) => open.every((k) => s.includes(k)));
+  if (sets.length > 0) {
+    const set = sets.find((s) => route.every((k) => s.includes(k))) ?? sets[0];
+    return { next: firstClosed(set, open), close: [] };
+  }
+  const close = open.filter((k) => !route.includes(k));
+  const kept = open.filter((k) => route.includes(k));
+  return { next: firstClosed(route, kept), close };
+}
+
 /**
  * The level 3 hint: the wind with nothing open; the partner of a flap that is in a deciding pair; 'restart' (close it
  * and open the wind) for a flap that can decide with nothing; null once a deciding pair is open.
  */
 export function pairClue(c: World, open: readonly ClueId[]): ClueId | 'restart' | null {
-  if (open.length === 0) return 'wind';
-  if (open.length >= BUDGET) return null;
-  const [k] = open;
-  // The wind's partner is always its upwind postcard when that decides; otherwise the other postcard.
-  const partners = decidingPairs(c)
-    .filter((p) => p.includes(k))
-    .map((p) => (p[0] === k ? p[1] : p[0]));
-  if (partners.length === 0) return 'restart';
-  return partners.includes(c.wind) ? c.wind : partners.includes('wind') ? 'wind' : partners[0];
+  const h = budgetClue(c, open, 2);
+  if (!h) return null;
+  return h.close.length > 0 ? 'restart' : h.next;
 }
 
 /** What the next round needs to know about the ones before it (kept by index.ts across rounds). */
 export interface History {
   sinceRain: number;
   lastCanTell: boolean | null;
-  /** Level 3: rounds since one with matching postcards (the second accepted pair). */
+  /** Levels 3–4: rounds since one with matching postcards (level 3's second pair, level 4's second three). */
   sinceMatch: number;
 }
 export const freshHistory = (): History => ({ sinceRain: 0, lastCanTell: null, sinceMatch: 0 });
@@ -216,9 +256,10 @@ export function makeCase(level: number, rng: Rng, authored: boolean, h: History)
   const lv = planFor(level).level;
   let c: Case;
   if (authored) c = { ...AUTHORED[lv] };
-  else if (lv === 3) {
+  else if (lv >= 3) {
     // At least one round in three has matching postcards: after two without, the third must.
-    const pool = h.sinceMatch >= 2 ? LEVEL3_WORLDS.filter(postcardsMatch) : LEVEL3_WORLDS;
+    const worlds = lv === 4 ? LEVEL4_WORLDS : LEVEL3_WORLDS;
+    const pool = h.sinceMatch >= 2 ? worlds.filter(postcardsMatch) : worlds;
     c = { ...rng.pick(pool) };
   } else if (lv === 1) {
     // At least one round in three has rain upwind: after two without, the third must.
@@ -244,7 +285,7 @@ export function makeCase(level: number, rng: Rng, authored: boolean, h: History)
   return { c, next };
 }
 
-/** The answer cards on the board: Can't tell yet only at level 2 (level 3's two clues always decide). */
+/** The answer cards on the board: Can't tell yet only at level 2 (levels 3–4's flaps always can decide). */
 export function answersFor(level: number): Answer[] {
   return planFor(level).level === 2 ? [...WEATHERS, 'cant-tell'] : [...WEATHERS];
 }

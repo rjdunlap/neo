@@ -11,9 +11,14 @@ export const NAMES = [
   'In pieces — send three numbered pieces and put each in its numbered space',
   'Lost piece — send the missing piece again',
   'Did it get there? — a tick comes back for each piece; send the one without a tick',
+  'Postcard or envelope — friends on the way can read a postcard; send the surprise in an envelope',
+  "Whose lock? — lock a surprise with the receiver's open padlock, not your own",
+  'Keep everyone joined — add one path so a washed-out path never cuts a friend off',
 ];
-/** The highest level a plan can be built for (levels 8–10 are defined but not built). */
+/** The game's top level. */
 export const TOP = NAMES.length;
+/** The highest level a routing plan (`Relay`) is built for; level 10 has its own board (`Joiner`). */
+export const ROUTE_TOP = 9;
 export const PICTURES = ['flower', 'cake', 'kite', 'portrait', 'tune'] as const;
 export type PictureId = (typeof PICTURES)[number];
 const ROWS: Record<PictureId, string> = {
@@ -86,11 +91,34 @@ export const ORDERS = [
 ];
 /** Level 7's pictures: the ones that cut into four eligible quarters (cake, kite and portrait). */
 export const QUARTERED = PICTURES.filter((id) => eligible(picture(id), 4));
-/** How many pieces a level's picture travels in: three at 5–6, four at 7, none at 1–4. */
-export const pieceCount = (level: number): 0 | 3 | 4 => (level >= 7 ? 4 : level >= 5 ? 3 : 0);
+/** How many pieces a level's picture travels in: three at 5–6, four at 7, none at 1–4 and 8–9. */
+export const pieceCount = (level: number): 0 | 3 | 4 => (level === 7 ? 4 : level >= 5 && level <= 6 ? 3 : 0);
 /** The piece fixed at round start to go missing: level 6's bumped one (second sent), level 7's unticked one (third). */
 const lostOf = (level: number, order: number[]): number | null =>
   level === 6 ? order[1] : level === 7 ? order[2] : null;
+/** Levels 8–9: a message the pet sends; the surprise is the round's picture, the hello a different one. */
+export interface Message {
+  kind: 'hello' | 'surprise';
+  pictureId: PictureId;
+  creation: PixelPictureCreation;
+}
+export type Wrap = 'postcard' | 'envelope';
+export type Lock = 'pet' | 'receiver';
+/** The messages a level sends: 8, a hello and a surprise (`surpriseFirst` sets the order); 9, the surprise; none at 1–7. */
+function messagesFor(
+  level: number,
+  id: PictureId,
+  creation: PixelPictureCreation,
+  helloId: PictureId,
+  color: ColorName,
+  surpriseFirst: boolean,
+): Message[] {
+  const surprise: Message = { kind: 'surprise', pictureId: id, creation };
+  if (level === 9) return [surprise];
+  if (level !== 8) return [];
+  const hello: Message = { kind: 'hello', pictureId: helloId, creation: picture(helloId, color) };
+  return surpriseFirst ? [surprise, hello] : [hello, surprise];
+}
 export interface Edge {
   a: string;
   b: string;
@@ -115,6 +143,10 @@ export interface Plan {
    * level 7's, gone behind the hill with no tick back (the third sent). Null at 1–5.
    */
   lost: number | null;
+  /** Levels 8–9: the messages in send order (none at 1–7). */
+  messages: Message[];
+  /** Level 9: the two open padlocks, left to right (none elsewhere). */
+  locks: Lock[];
 }
 const key = (a: string, b: string) => [a, b].sort().join(':');
 export function fixture(
@@ -123,9 +155,9 @@ export function fixture(
   color: ColorName = 'brown',
   id: PictureId = PICTURES[Math.max(0, Math.min(3, level - 1))],
 ): Plan {
-  const l = Math.max(1, Math.min(TOP, Math.floor(level))),
-    // Level 7 uses the diamond only.
-    wide = variant === 1 && l !== 7,
+  const l = Math.max(1, Math.min(ROUTE_TOP, Math.floor(level))),
+    // Levels 7 and 9 use the diamond only.
+    wide = variant === 1 && l !== 7 && l !== 9,
     creation = picture(id, color);
   const paths =
     l === 1
@@ -160,19 +192,24 @@ export function fixture(
     creation,
     reflect: false,
     pieces: l >= 5 ? pieces(creation, pieceCount(l) as 3 | 4) : [],
-    order: l >= 7 ? [2, 4, 1, 3] : l >= 5 ? [2, 3, 1] : [],
+    order: l === 7 ? [2, 4, 1, 3] : l === 5 || l === 6 ? [2, 3, 1] : [],
     lost: l === 6 ? 3 : l === 7 ? 1 : null,
+    messages: messagesFor(l, id, creation, id === 'kite' ? 'flower' : 'kite', color, false),
+    locks: l === 9 ? ['pet', 'receiver'] : [],
   };
 }
 export function roundFor(level: number, rng: Rng, color: ColorName): Plan {
-  const seven = Math.floor(level) >= 7;
+  const seven = Math.floor(level) === 7;
   const p = seven
     ? fixture(level, 0, color, rng.pick(QUARTERED))
     : fixture(level, rng.int(0, 1), color, rng.pick(PICTURES));
   p.reflect = rng.chance(0.5);
   if (seven) p.order = rng.shuffle([1, 2, 3, 4]);
-  else if (p.level >= 5) p.order = [...rng.pick(ORDERS)];
+  else if (p.level === 5 || p.level === 6) p.order = [...rng.pick(ORDERS)];
   p.lost = lostOf(p.level, p.order);
+  const hello = rng.pick(PICTURES.filter((id) => id !== p.pictureId));
+  p.messages = messagesFor(p.level, p.pictureId, p.creation, hello, color, rng.chance(0.5));
+  if (p.level === 9) p.locks = rng.shuffle<Lock>(['pet', 'receiver']);
   const names = rng.shuffle(['Pip', 'Dot', 'Moss', 'Fern', 'Sunny']);
   p.nodes.filter((n) => n !== 'S').forEach((n, i) => (p.names[n] = names[i]));
   return p;
@@ -197,7 +234,7 @@ export function distances(p: Plan, from = p.receiver): Record<string, number> {
 export function valid(p: Plan): boolean {
   if (
     p.level < 1 ||
-    p.level > TOP ||
+    p.level > ROUTE_TOP ||
     p.nodes.length < 3 ||
     p.nodes.length > 6 ||
     new Set(p.nodes).size !== p.nodes.length ||
@@ -226,8 +263,17 @@ export function valid(p: Plan): boolean {
     return false;
   if (!count && (p.pieces.length || p.order.length)) return false;
   if (p.lost !== lostOf(p.level, p.order)) return false;
-  // Level 7 is the diamond only: the pet, two carriers and the receiver.
-  if (p.level === 7 && p.nodes.length !== 4) return false;
+  // Levels 7 and 9 are the diamond only: the pet, two carriers and the receiver.
+  if ((p.level === 7 || p.level === 9) && p.nodes.length !== 4) return false;
+  // Level 8: a hello and a surprise with different pictures; 9: the surprise alone, with both padlocks; none elsewhere.
+  const kinds = p.messages
+    .map((m) => m.kind)
+    .sort()
+    .join();
+  if (kinds !== (p.level === 8 ? 'hello,surprise' : p.level === 9 ? 'surprise' : '')) return false;
+  if (new Set(p.messages.map((m) => m.pictureId)).size !== p.messages.length) return false;
+  if (p.messages.some((m) => m.kind === 'surprise' && m.pictureId !== p.pictureId)) return false;
+  if ([...p.locks].sort().join() !== (p.level === 9 ? 'pet,receiver' : '')) return false;
   const d = distances(p);
   if (p.nodes.some((n) => d[n] === undefined)) return false;
   // Independently enumerate simple paths: only this finite pool is admitted.
@@ -251,11 +297,24 @@ export function valid(p: Plan): boolean {
         : lengths.length === 2 && lengths[0] === 2 && [3, 4].includes(lengths[1]);
 }
 /**
+ * `wrapping` (8): she chooses postcard or envelope for the waiting message; `locking` (9): she chooses a padlock;
+ * `returning` (9): an envelope with the wrong lock flies back by itself, and input counts nothing.
  * `auto` (levels 6–7): the pieces travel by themselves and nothing she does counts; `waiting` (level 7): the quiet pause
  * after the last tick, which also counts nothing; `choosing` (6–7): she taps the pet's copy of the missing piece.
  */
 export type Phase =
-  'ready' | 'flying' | 'feedback' | 'retry' | 'placing' | 'auto' | 'waiting' | 'choosing' | 'done';
+  | 'ready'
+  | 'flying'
+  | 'feedback'
+  | 'retry'
+  | 'placing'
+  | 'auto'
+  | 'waiting'
+  | 'choosing'
+  | 'wrapping'
+  | 'locking'
+  | 'returning'
+  | 'done';
 export class Relay {
   holder = 'S';
   route = ['S'];
@@ -275,13 +334,92 @@ export class Relay {
   loaded: number | null = null;
   /** Level 6: set once the bumped piece has fallen into the pond. */
   splashed = false;
+  /** Levels 8–9: which message is waiting or travelling, and how it is wrapped (8) or locked (9). */
+  msg = 0;
+  wrapped: Wrap | null = null;
+  locked: Lock | null = null;
+  /** Levels 8–9: the carriers that saw the message that last arrived, kept for the bubbles while it is answered. */
+  seenBy: string[] = [];
   readonly distance;
   readonly optimum;
   constructor(readonly plan: Plan) {
     if (!valid(plan)) throw new Error('Invalid relay graph');
     this.distance = distances(plan);
     this.optimum = this.distance.S;
-    this.phase = plan.lost === null ? 'ready' : 'auto';
+    this.phase =
+      plan.lost !== null ? 'auto' : plan.level === 8 ? 'wrapping' : plan.level === 9 ? 'locking' : 'ready';
+  }
+  /** Levels 8–9: the message waiting or travelling, or null once all have arrived (and at 1–7). */
+  get message(): Message | null {
+    return this.plan.messages[this.msg] ?? null;
+  }
+  /** The friends on the route so far but the pet and the receiver, each once, in the order first reached. */
+  carried(): string[] {
+    return [...new Set(this.route.filter((n) => n !== 'S' && n !== this.plan.receiver))];
+  }
+  /** Level 8: the wrapper the help glow shows for the waiting message: an envelope for the surprise, else a postcard. */
+  get rightWrap(): Wrap {
+    return this.message?.kind === 'surprise' ? 'envelope' : 'postcard';
+  }
+  /** Level 8: wraps the waiting message; then she routes it. No choice counts at the tap. */
+  wrap(w: Wrap): 'wrapped' | 'ignored' {
+    if (this.dead || this.phase !== 'wrapping') return 'ignored';
+    this.wrapped = w;
+    this.home();
+    return 'wrapped';
+  }
+  /** Level 9: snaps a padlock shut on the envelope; then she routes it. No choice counts at the tap. */
+  lock(l: Lock): 'locked' | 'ignored' {
+    if (this.dead || this.phase !== 'locking') return 'ignored';
+    this.locked = l;
+    this.home();
+    return 'locked';
+  }
+  /** Level 9: the envelope with the pet's lock is back at the pet; the padlock springs open and she chooses again. */
+  returned() {
+    if (this.dead || this.phase !== 'returning') return;
+    this.locked = null;
+    this.holder = 'S';
+    this.route = ['S'];
+    this.phase = 'locking';
+  }
+  private home() {
+    this.holder = 'S';
+    this.route = ['S'];
+    this.phase = 'ready';
+  }
+  private miss() {
+    this.misses++;
+    this.errors++;
+    if (this.errors >= 2) this.help();
+  }
+  /**
+   * Levels 8–9 at the receiver: a surprise sent as a postcard was seen on the way (one miss; it waits to be wrapped
+   * again); one locked with the pet's padlock will not open (one miss; it flies back); anything else is delivered, and
+   * the last delivery finishes the round.
+   */
+  private deliver(): 'delivered' | 'seen' | 'wrong-lock' {
+    const m = this.message!;
+    this.seenBy = this.carried();
+    if (this.plan.level === 9 && this.locked === 'pet') {
+      this.miss();
+      this.phase = 'returning';
+      return 'wrong-lock';
+    }
+    if (m.kind === 'surprise' && this.wrapped === 'postcard') {
+      this.miss();
+      this.wrapped = null;
+      this.holder = 'S';
+      this.route = ['S'];
+      this.phase = 'wrapping';
+      return 'seen';
+    }
+    this.msg++;
+    this.wrapped = null;
+    this.holder = 'S';
+    this.route = ['S'];
+    this.phase = this.message ? 'wrapping' : 'done';
+    return 'delivered';
   }
   /** The piece being sent or waiting at the receiver; null once every piece is in its space, and at levels 1–4. */
   get piece(): number | null {
@@ -322,9 +460,7 @@ export class Relay {
   choose(n: number): 'load' | 'have' | 'ignored' {
     if (this.dead || this.phase !== 'choosing' || !this.plan.order.includes(n)) return 'ignored';
     if (n !== this.plan.lost) {
-      this.misses++;
-      this.errors++;
-      if (this.errors >= 2) this.help();
+      this.miss();
       return 'have';
     }
     this.loaded = n;
@@ -362,7 +498,8 @@ export class Relay {
     this.phase = 'feedback';
     return result;
   }
-  settle(): 'hop' | 'arrived' | 'piece' | 'ticked' | 'long' | 'ignored' {
+  settle():
+    'hop' | 'arrived' | 'piece' | 'ticked' | 'long' | 'delivered' | 'seen' | 'wrong-lock' | 'ignored' {
     if (this.dead || this.phase !== 'flying' || !this.pending) return 'ignored';
     this.holder = this.pending;
     this.pending = null;
@@ -372,6 +509,7 @@ export class Relay {
       return 'hop';
     }
     this.lastArrival = this.hops;
+    if (this.message) return this.deliver();
     if (this.piece !== null && this.plan.level === 7) {
       // No drag at 7: the receiver assembles behind the hill and its tick finishes the picture.
       this.placed.add(this.piece);
@@ -384,9 +522,7 @@ export class Relay {
       return 'piece';
     }
     if (this.plan.level === 4 && this.hops !== this.optimum) {
-      this.misses++;
-      this.errors++;
-      if (this.errors >= 2) this.help();
+      this.miss();
       this.phase = 'retry';
       return 'long';
     }
@@ -401,9 +537,7 @@ export class Relay {
     if (this.dead || this.phase !== 'placing' || piece !== this.piece || !this.plan.order.includes(slot))
       return 'ignored';
     if (slot !== piece) {
-      this.misses++;
-      this.errors++;
-      if (this.errors >= 2) this.help();
+      this.miss();
       return 'wrong';
     }
     this.placed.add(piece);
@@ -547,9 +681,313 @@ export function piecesLayout(v: View, p: Plan): PiecesBoxes {
   };
 }
 
+/** Where levels 8–9 put things: `piecesLayout`'s graph and its first two card places, plus each carrier's bubble. */
+export interface MailBoxes extends PiecesBoxes {
+  /** Each carrier's thought bubble (90 × 70, no input), on the inside of its arm, toward the empty middle. */
+  bubbles: Record<string, Point>;
+}
+/**
+ * Levels 8–9 (docs/definitions/relay-woods-8-10.md, Screen and controls). Sideways it is `piecesLayout` with the two
+ * choice cards (or padlocks) at its first two card places. Upright there is no frame, so the two cards share one row
+ * above Start over and Help and the graph takes the height the frame left, which gives every carrier's bubble room
+ * inside its arm on the 768 × 1024 upright view too.
+ */
+export function mailLayout(v: View, p: Plan): MailBoxes {
+  const b = piecesLayout(v, p);
+  let cy = b.pond.y;
+  if (v.h > v.w) {
+    const cx = b.reset.x + 100,
+      row = v.h - 193,
+      top = 230,
+      bottom = row - 67,
+      ry = Math.max(140, Math.min(260, (bottom - top - 120) / 2));
+    cy = (top + bottom) / 2;
+    b.cards = [
+      { x: cx - 70, y: row },
+      { x: cx + 70, y: row },
+    ];
+    b.nodes.S.y = b.nodes.R.y = cy;
+    p.paths.forEach((path, side) =>
+      path.slice(1, -1).forEach((id) => {
+        b.nodes[id].y = cy + (side === 0 ? -1 : 1) * (p.reflect ? -1 : 1) * ry;
+      }),
+    );
+  }
+  const bubbles: Record<string, Point> = {};
+  for (const id of p.nodes)
+    if (id !== 'S' && id !== p.receiver) {
+      const n = b.nodes[id];
+      bubbles[id] = { x: n.x, y: n.y + (n.y < cy ? 101 : -101) };
+    }
+  return { ...b, cards: b.cards.slice(0, 2), slots: [], pond: { x: b.pond.x, y: cy }, bubbles };
+}
+
 export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 2 },
   preschool: { min: 1, max: 4 },
   prek: { min: 2, max: 6 },
-  school: { min: 4, max: 7 },
+  school: { min: 4, max: 10 },
 };
+
+/*
+ * Level 10 *Keep everyone joined* (docs/definitions/relay-woods-8-10.md): no message travels. Friends stand on a small
+ * board with the pet at stump 0; a rain cloud hangs over a path whose loss would cut friends off (a bridge). She taps
+ * two stumps to lay one new path; it is accepted when, afterwards, no single path's loss disconnects anyone.
+ */
+export type Pair = [number, number];
+export type BoardId = 'tail' | 'two-tails' | 'line';
+export interface Board {
+  id: BoardId;
+  /** Stumps 0…n−1 clockwise round an ellipse; the pet is at 0. */
+  n: number;
+  paths: Pair[];
+  /** The path the cloud hangs over when the round opens (a bridge). */
+  cloud: Pair;
+  /**
+   * The help glow's first stump: the endpoint, not the pet, of the smallest end group, so it is an endpoint of
+   * every accepted new path (a rule test checks this rather than trusting it).
+   */
+  end: number;
+}
+export const BOARDS: Record<BoardId, Board> = {
+  tail: {
+    id: 'tail',
+    n: 6,
+    paths: [
+      [0, 1],
+      [1, 2],
+      [2, 0],
+      [2, 3],
+      [3, 4],
+      [4, 5],
+    ],
+    cloud: [3, 4],
+    end: 5,
+  },
+  'two-tails': {
+    id: 'two-tails',
+    n: 6,
+    paths: [
+      [0, 1],
+      [0, 5],
+      [1, 5],
+      [1, 2],
+      [2, 3],
+      [5, 4],
+    ],
+    cloud: [1, 2],
+    end: 3,
+  },
+  line: {
+    id: 'line',
+    n: 5,
+    paths: [
+      [0, 1],
+      [1, 2],
+      [2, 3],
+      [3, 4],
+    ],
+    cloud: [2, 3],
+    end: 4,
+  },
+};
+export const BOARD_IDS = Object.keys(BOARDS) as BoardId[];
+export const samePair = (a: Pair, b: Pair) =>
+  (a[0] === b[0] && a[1] === b[1]) || (a[0] === b[1] && a[1] === b[0]);
+const hasPair = (paths: readonly Pair[], q: Pair) => paths.some((e) => samePair(e, q));
+/** The stumps reachable from `from` along `paths`. */
+export function reach(n: number, paths: readonly Pair[], from = 0): Set<number> {
+  const seen = new Set([from]),
+    todo = [from];
+  while (todo.length) {
+    const at = todo.pop()!;
+    for (const [a, b] of paths) {
+      const o = a === at ? b : b === at ? a : -1;
+      if (o >= 0 && o < n && !seen.has(o)) {
+        seen.add(o);
+        todo.push(o);
+      }
+    }
+  }
+  return seen;
+}
+export const isJoined = (n: number, paths: readonly Pair[]) => reach(n, paths).size === n;
+/** The paths whose loss alone disconnects someone, in board order (brute force: remove each in turn). */
+export function bridges(n: number, paths: readonly Pair[]): Pair[] {
+  return paths.filter(
+    (_, i) =>
+      !isJoined(
+        n,
+        paths.filter((__, j) => j !== i),
+      ),
+  );
+}
+/** Every new pair (not already joined by a path) after which no bridge is left. */
+export function accepted(b: Board): Pair[] {
+  const out: Pair[] = [];
+  for (let a = 0; a < b.n; a++)
+    for (let c = a + 1; c < b.n; c++)
+      if (!hasPair(b.paths, [a, c]) && bridges(b.n, [...b.paths, [a, c]]).length === 0) out.push([a, c]);
+  return out;
+}
+export interface JoinRound {
+  board: Board;
+  /** Reflect left–right. */
+  mirror: boolean;
+  /** Each stump's name; 0 is the pet. */
+  names: string[];
+}
+export function joinFixture(id: BoardId = 'tail', mirror = false): JoinRound {
+  const board = BOARDS[id];
+  return { board, mirror, names: ['Your pet', 'Pip', 'Dot', 'Moss', 'Fern', 'Sunny'].slice(0, board.n) };
+}
+export function joinRoundFor(rng: Rng): JoinRound {
+  const board = BOARDS[rng.pick(BOARD_IDS)],
+    names = rng.shuffle(['Pip', 'Dot', 'Moss', 'Fern', 'Sunny']);
+  return { board, mirror: rng.chance(0.5), names: ['Your pet', ...names.slice(0, board.n - 1)] };
+}
+export type JoinPhase = 'choosing' | 'raining' | 'cut' | 'done';
+export type JoinResult = 'select' | 'unselect' | 'joined' | 'safe' | 'bridge' | 'ignored';
+/**
+ * Level 10's rules. `choosing`: she taps stumps; `raining` (an accepted path): the cloud rains on each former bridge and
+ * input counts nothing; `cut` (any other new path, one miss): the cloud rains on a bridge that is left and the far friends
+ * droop, then `rained()` takes both paths back; `done`: the round finishes once through `complete()`.
+ */
+export class Joiner {
+  phase: JoinPhase = 'choosing';
+  selected: number | null = null;
+  /** The new path while it is tested (raining or cut), else null. */
+  added: Pair | null = null;
+  misses = 0;
+  hints = 0;
+  errors = 0;
+  claimed = false;
+  readonly answers: Pair[];
+  /** The bridges the round opens with, in board order (the cloud rains on each once an accepted path is laid). */
+  readonly before: Pair[];
+  constructor(readonly round: JoinRound) {
+    const b = round.board;
+    if (!isJoined(b.n, b.paths)) throw new Error('Board not joined');
+    this.before = bridges(b.n, b.paths);
+    this.answers = accepted(b);
+  }
+  get board() {
+    return this.round.board;
+  }
+  /** The paths on the board now, the new one included while it is tested. */
+  get paths(): Pair[] {
+    return this.added ? [...this.board.paths, this.added] : [...this.board.paths];
+  }
+  tap(i: number): JoinResult {
+    if (this.phase !== 'choosing' || !Number.isInteger(i) || i < 0 || i >= this.board.n) return 'ignored';
+    if (this.selected === null) {
+      this.selected = i;
+      return 'select';
+    }
+    const a = this.selected;
+    this.selected = null;
+    if (a === i) return 'unselect';
+    const pair: Pair = [a, i];
+    if (hasPair(this.board.paths, pair)) return 'joined';
+    this.added = pair;
+    if (hasPair(this.answers, pair)) {
+      this.phase = 'raining';
+      return 'safe';
+    }
+    this.misses++;
+    this.errors++;
+    if (this.errors >= 2) this.help();
+    this.phase = 'cut';
+    return 'bridge';
+  }
+  /** While `cut`: the bridge the cloud moves to (the first left, in board order) and the friends cut off from the pet. */
+  cutOff(): { bridge: Pair; group: number[] } | null {
+    if (this.phase !== 'cut') return null;
+    const paths = this.paths,
+      left = bridges(this.board.n, paths);
+    if (!left.length) return null;
+    const bridge = left[0],
+      near = reach(
+        this.board.n,
+        paths.filter((e) => !samePair(e, bridge)),
+      );
+    return { bridge, group: [...Array(this.board.n).keys()].filter((s) => !near.has(s)) };
+  }
+  /** The rain is over: an accepted path finishes the round; a wrong one goes back (with the washed path) to try again. */
+  rained() {
+    if (this.phase === 'raining') this.phase = 'done';
+    else if (this.phase === 'cut') {
+      this.added = null;
+      this.phase = 'choosing';
+    }
+  }
+  /** Start over: drops a selection. Counts nothing. */
+  reset(): boolean {
+    if (this.phase !== 'choosing') return false;
+    this.selected = null;
+    return true;
+  }
+  /** At most one hint a round (the shell's "this round was helped" flag). A selection with no accepted partner is dropped. */
+  help() {
+    this.hints = 1;
+    if (this.selected !== null && this.partner(this.selected) === null) this.selected = null;
+  }
+  /** An accepted partner of stump `s`, the smallest, or null. */
+  partner(s: number): number | null {
+    const ps = this.answers.filter((p) => p.includes(s)).map((p) => (p[0] === s ? p[1] : p[0]));
+    return ps.length ? Math.min(...ps) : null;
+  }
+  /** The stump the help glow and the ghost finger point at: the selection's accepted partner, else the board's end stump. */
+  get glow(): number {
+    if (this.selected !== null) {
+      const p = this.partner(this.selected);
+      // A selection with no accepted partner: tap it again to drop it (help() drops it too).
+      return p ?? this.selected;
+    }
+    return this.board.end;
+  }
+  complete(): { misses: number; hints: number } | null {
+    if (this.phase !== 'done' || this.claimed) return null;
+    this.claimed = true;
+    return { misses: this.misses, hints: this.hints };
+  }
+}
+export interface JoinBoxes {
+  stumps: Point[];
+  reset: Point;
+  help: Point;
+}
+/**
+ * Level 10's layout: stumps on an ellipse from the top, clockwise, turned half a step when the count is even so no stump
+ * sits bottom-middle above the buttons. Upright the ellipse fills the height between the request and the buttons;
+ * sideways it is wide and short. Mirroring reflects x about the centre.
+ */
+export function joinLayout(v: View, r: JoinRound): JoinBoxes {
+  const portrait = v.h > v.w,
+    n = r.board.n;
+  let cx: number, cy: number, rx: number, ry: number;
+  if (portrait) {
+    const top = 250,
+      bottom = v.h - 140;
+    cx = v.w / 2 + 24;
+    cy = (top + bottom) / 2;
+    rx = 270;
+    ry = Math.min(420, (bottom - top - 120) / 2);
+  } else {
+    cx = (v.w + 96) / 2;
+    cy = 430;
+    rx = Math.min(440, (v.w - 300) / 2);
+    ry = 150;
+  }
+  const turn = n % 2 === 0 ? 0.5 : 0;
+  const stumps = Array.from({ length: n }, (_, i) => {
+    const a = -Math.PI / 2 + ((i + turn) * 2 * Math.PI) / n,
+      x = cx + rx * Math.cos(a);
+    return { x: r.mirror ? 2 * cx - x : x, y: cy + ry * Math.sin(a) };
+  });
+  return {
+    stumps,
+    reset: { x: cx - 100, y: v.h - 68 },
+    help: { x: cx + 100, y: v.h - 68 },
+  };
+}

@@ -440,6 +440,10 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *preschool–school* · [Pollinator Post](games/pollinator-post.md)
 
+### Sample Safari
+
+*school* · [Sample Safari](games/sample-safari.md)
+
 ## Puzzle Peaks
 
 ### Marble Jump
@@ -684,7 +688,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Welcome Ways
 
-*toddler–school* · [Welcome Ways](games/welcome-ways.md)
+*toddler–grown-up* · [Welcome Ways](games/welcome-ways.md)
 
 ### Example Express
 
@@ -745,6 +749,10 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 ### Pond Merge
 
 *pre-K–school* · [Pond Merge](games/pond-merge.md)
+
+### Orbit Garden
+
+*school–grown-up* · [Orbit Garden](games/orbit-garden.md)
 
 ## Lantern Lake
 
@@ -859,5 +867,9 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 ### Village Planner
 
 *school–grown-up* · [Village Planner](games/village-planner.md)
+
+### Observatory Files
+
+*school–grown-up* · [Observatory Files](games/observatory-files.md)
 
 <!-- end generated -->

@@ -3,7 +3,9 @@
 //   node scripts/ready.mjs                                  # the lines in pick order (the first unclaimed one is next)
 //   node scripts/ready.mjs add "**`game`, what** (tier): …"  # a new line after the last one (refill)
 //   node scripts/ready.mjs add --before=020 "…"             # a new line ahead of 020 (a playtest fix under the phone lines)
-// Landing a line: `git rm` its file. Claiming one: edit its own file. Order is the file number (010, 020, …);
+// Landing a line: `git rm` its file. Claiming one: edit its own file. Order is the file number (010, 020, …, 999,
+// 1009, …), compared as a number: `ls` puts 1009 above 900, so read the order from this script, not the folder.
+// Numbers only grow, so no file is ever renamed under an open PR that edits or removes it;
 // links inside a file are relative to docs/ready/next/ (so `../../deep-dives/x.md`); `add` takes a line written as in
 // READY.md and adjusts its links.
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
@@ -12,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 export const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const nextDir = join(root, 'docs', 'ready', 'next');
-export const NAME = /^(\d{3})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
+export const NAME = /^(\d{3,})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
 
 /** A filename slug from a line's bold title: lower case words joined by dashes, at most about 50 characters. */
 export function slug(line) {
@@ -48,17 +50,18 @@ export function lines(dir = nextDir) {
   if (!existsSync(dir)) return [];
   return readdirSync(dir)
     .filter((f) => NAME.test(f))
-    .sort();
+    .sort((a, b) => num(a) - num(b) || (a < b ? -1 : a > b ? 1 : 0));
 }
 
-/** The number for a new line: after the last (in steps of 10, halving the gap near 999), or halfway below `before`. */
+/** A line file's number: 30 for `030-…`, 1009 for `1009-…`. */
+const num = (f) => Number(NAME.exec(f)?.[1] ?? NaN);
+
+/** The number for a new line: 10 after the last (past 999 too), or halfway below `before`. */
 export function numberFor(existing, before) {
-  const nums = existing.map((f) => Number(f.slice(0, 3)));
+  const nums = existing.map(num);
   if (before === undefined) {
     // Never reuse a number: equal numbers sort by slug, which scrambles pick order.
-    const last = nums.length ? Math.max(...nums) : 0;
-    if (last >= 999) throw new Error('no number free after 999: renumber by hand');
-    return last + 10 <= 999 ? last + 10 : Math.ceil((last + 1000) / 2);
+    return (nums.length ? Math.max(...nums) : 0) + 10;
   }
   const lower = Math.max(0, ...nums.filter((n) => n < before));
   const n = Math.floor((lower + before) / 2);
@@ -82,7 +85,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       .join(' ')
       .trim()
       .replace(/^- /, '');
-    if (!text || (before !== undefined && !/^\d{1,3}$/.test(before))) {
+    if (!text || (before !== undefined && !/^\d+$/.test(before))) {
       console.error('usage: node scripts/ready.mjs add [--before=NNN] "**`game`, what** (tier): …"');
       process.exit(2);
     }

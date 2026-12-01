@@ -39,6 +39,12 @@ export const HOW_TO: GameHowTo = {
       to: 13,
       text: 'Look at the pet’s face and the leftover clue, then choose the happening that explains both. Tap the pet to hear the question again.',
     },
+    {
+      from: 14,
+      to: 14,
+      text: 'Look at the picture that arrived and how the pet feels. Choose a kind reply picture, a hug, or showing Hazel at the door.',
+    },
+    { from: 14, to: 14, text: 'Tap the pet or the picture to hear it again.' },
   ],
   finish: [
     { to: 1, text: 'Free play ends by itself after a few taps, with a sticker.' },
@@ -46,6 +52,11 @@ export const HOW_TO: GameHowTo = {
     { from: 9, to: 9, text: 'Ends by itself after six taps, with a sticker.' },
     { from: 10, to: 12, text: 'Four questions, then a sticker.' },
     { from: 13, to: 13, text: 'Four questions, then a sticker.' },
+    {
+      from: 14,
+      to: 14,
+      text: 'Four picture messages, then a sticker. Showing a grown-up is never a mistake.',
+    },
   ],
   note: [
     {
@@ -55,5 +66,10 @@ export const HOW_TO: GameHowTo = {
     },
     { to: 1, text: 'Pure exploring: tap bubbles to see each feeling.' },
     { from: 9, to: 9, text: 'Pure exploring: no wrong taps, one big target.' },
+    {
+      from: 14,
+      to: 14,
+      text: 'A scribbled picture accepts either a hug or showing Hazel; a surprise pop-up always goes to Hazel.',
+    },
   ],
 };

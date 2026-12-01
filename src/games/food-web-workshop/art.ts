@@ -317,3 +317,151 @@ export function webIcon(
   });
   return c;
 }
+
+/* Meadow Plans (level 6) ------------------------------------------------------------------------- */
+
+/** A patch card's ground colour. */
+const PATCH_GROUND: Record<string, number> = {
+  'clover-lawn': 0xcdeeb8,
+  'dandelion-bank': 0xdff0b0,
+  'long-grass': 0xc4e6a2,
+  'log-pile': 0xe8d6bc,
+  'stepping-stones': 0xe4e9d4,
+  'bird-bath': 0xd7ecf4,
+};
+
+function grassTufts(g: Graphics, w: number, h: number, tall: boolean) {
+  for (let i = 0; i < 7; i++) {
+    const x = -w / 2 + 18 + (i * (w - 36)) / 6;
+    const len = tall ? 58 + (i % 3) * 10 : 16;
+    g.moveTo(x, h / 2 - 12)
+      .quadraticCurveTo(x + 6, h / 2 - 12 - len / 2, x + (i % 2 ? 9 : -7), h / 2 - 12 - len)
+      .stroke({ width: tall ? 6 : 4, color: swatch.green.line, cap: 'round' });
+  }
+}
+
+/**
+ * A patch card at `w` × `h`: its ground, what it brings (the level 1–3 art), and, for the two with no food on our cards,
+ * stepping stones or a bird bath. `cut` draws the clover mown short (the mowing week).
+ */
+export function patchArt(id: string, brings: Organism | null, w: number, h: number): Container {
+  const c = new Container();
+  const ground = PATCH_GROUND[id] ?? 0xe8e2d0;
+  c.addChild(
+    new Graphics()
+      .roundRect(-w / 2, -h / 2, w, h, 22)
+      .fill(ground)
+      .stroke({ width: 5, color: toward(ground) }),
+  );
+  const g = new Graphics();
+  if (id === 'long-grass') grassTufts(g, w, h, true);
+  else if (id !== 'stepping-stones' && id !== 'bird-bath') grassTufts(g, w, h, false);
+  if (id === 'log-pile') {
+    for (const [x, y] of [
+      [-30, 30],
+      [30, 30],
+      [0, 2],
+    ] as const) {
+      g.roundRect(x - 40, y - 15, 80, 30, 15)
+        .fill(swatch.brown.fill)
+        .stroke({ width: 4, color: swatch.brown.line });
+      g.circle(x + 36, y, 13)
+        .fill(swatch.brown.light)
+        .stroke({ width: 3, color: swatch.brown.line });
+    }
+  }
+  if (id === 'stepping-stones') {
+    for (const [x, y, r] of [
+      [-56, 28, 26],
+      [0, -6, 30],
+      [58, 24, 24],
+    ] as const)
+      g.ellipse(x, y, r * 1.3, r)
+        .fill(0xc9c6c0)
+        .stroke({ width: 4, color: 0x8f8b84 });
+  }
+  if (id === 'bird-bath') {
+    g.roundRect(-14, 0, 28, 52, 8).fill(0xc9c6c0).stroke({ width: 4, color: 0x8f8b84 });
+    g.ellipse(0, -6, 66, 22).fill(0xc9c6c0).stroke({ width: 4, color: 0x8f8b84 });
+    g.ellipse(0, -10, 54, 13).fill(swatch.blue.light).stroke({ width: 3, color: swatch.blue.line });
+  }
+  c.addChild(g);
+  if (brings) {
+    const art = iconArt(brings, id === 'log-pile' || id === 'long-grass' ? 78 : 96);
+    art.position.set(id === 'log-pile' ? 20 : 0, id === 'log-pile' ? -34 : -6);
+    c.addChild(art);
+  }
+  return c;
+}
+
+/** A darker shade of a colour, for a card's edge. */
+function toward(color: number, k = 0.3): number {
+  const r = (color >> 16) & 255,
+    g = (color >> 8) & 255,
+    b = color & 255;
+  const f = (v: number) => Math.round(v * (1 - k));
+  return (f(r) << 16) | (f(g) << 8) | f(b);
+}
+
+/** The dry patch's mark under a space: a cracked, sunny tint with a small sun at its corner. */
+export function dryPatchArt(w: number, h: number): Container {
+  const c = new Container();
+  const g = new Graphics()
+    .roundRect(-w / 2 - 12, -h / 2 - 12, w + 24, h + 24, 30)
+    .fill(0xf3d9a6)
+    .stroke({ width: 5, color: 0xc99a52 });
+  for (const [x0, y0, x1, y1, x2, y2] of [
+    [-w / 2 - 4, -20, -w / 2 + 2, 0, -w / 2 - 2, 26],
+    [w / 2 + 4, 12, w / 2 - 2, 34, w / 2 + 3, 56],
+    [-30, h / 2 + 4, -18, h / 2 - 2, 4, h / 2 + 5],
+  ] as const)
+    g.moveTo(x0, y0).lineTo(x1, y1).lineTo(x2, y2).stroke({ width: 3, color: 0xa87a3a, cap: 'round' });
+  c.addChild(g);
+  const sun = sunArt(26);
+  sun.position.set(w / 2 + 2, -h / 2 - 2);
+  c.addChild(sun);
+  return c;
+}
+
+function sunArt(r: number): Graphics {
+  const g = new Graphics();
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    g.moveTo(Math.cos(a) * r * 1.2, Math.sin(a) * r * 1.2)
+      .lineTo(Math.cos(a) * r * 1.65, Math.sin(a) * r * 1.65)
+      .stroke({ width: 5, color: swatch.orange.fill, cap: 'round' });
+  }
+  return g.circle(0, 0, r).fill(swatch.yellow.fill).stroke({ width: 4, color: swatch.yellow.line });
+}
+
+/** Try dry week: a sun over cracked ground. */
+export function dryWeekPicture(): Container {
+  const c = new Container();
+  const g = new Graphics()
+    .roundRect(-70, 8, 140, 34, 12)
+    .fill(0xf3d9a6)
+    .stroke({ width: 4, color: 0xc99a52 })
+    .moveTo(-40, 10)
+    .lineTo(-30, 26)
+    .lineTo(-38, 40)
+    .moveTo(20, 10)
+    .lineTo(30, 24)
+    .lineTo(22, 40)
+    .stroke({ width: 3, color: 0xa87a3a, cap: 'round' });
+  const sun = sunArt(18);
+  sun.y = -20;
+  c.addChild(g, sun);
+  return c;
+}
+
+/** Try mowing week: a mower over short grass. */
+export function mowWeekPicture(): Container {
+  const g = new Graphics();
+  g.roundRect(-70, 24, 140, 18, 8).fill(swatch.green.fill).stroke({ width: 4, color: swatch.green.line });
+  g.roundRect(-36, -12, 70, 34, 10).fill(swatch.red.fill).stroke({ width: 4, color: swatch.red.line });
+  g.moveTo(28, -10).lineTo(58, -40).stroke({ width: 6, color: 0x6a6a7a, cap: 'round' });
+  for (const x of [-22, 22]) g.circle(x, 24, 11).fill(0x55555f).stroke({ width: 3, color: 0x2f2f38 });
+  const c = new Container();
+  c.addChild(g);
+  return c;
+}

@@ -105,7 +105,9 @@ import { VOICE as notAlwaysVoice } from '../games/not-always/voice.ts';
 import { VOICE as noticeBoardVoice } from '../games/notice-board/voice.ts';
 import { VOICE as numberNookVoice } from '../games/number-nook/voice.ts';
 import { VOICE as numberTrailsVoice } from '../games/number-trails/voice.ts';
+import { VOICE as observatoryFilesVoice } from '../games/observatory-files/voice.ts';
 import { VOICE as oppositesVoice } from '../games/opposites/voice.ts';
+import { VOICE as orbitGardenVoice } from '../games/orbit-garden/voice.ts';
 import { VOICE as orchardRowsVoice } from '../games/orchard-rows/voice.ts';
 import { VOICE as outcropDetectiveVoice } from '../games/outcrop-detective/voice.ts';
 import { VOICE as owlWalkVoice } from '../games/owl-walk/voice.ts';
@@ -148,6 +150,7 @@ import { VOICE as riverTabletsVoice } from '../games/river-tablets/voice.ts';
 import { VOICE as robotPathVoice } from '../games/robot-path/voice.ts';
 import { VOICE as roundupVoice } from '../games/roundup/voice.ts';
 import { VOICE as ruleMachineVoice } from '../games/rule-machine/voice.ts';
+import { VOICE as sampleSafariVoice } from '../games/sample-safari/voice.ts';
 import { VOICE as sandTableVoice } from '../games/sand-table/voice.ts';
 import { VOICE as scoopShopVoice } from '../games/scoop-shop/voice.ts';
 import { VOICE as seaLiftVoice } from '../games/sea-lift/voice.ts';
@@ -624,6 +627,28 @@ export const SHARED = {
   'woodland.photo': ['Our woodland picnic photo. Tap the round arrow to tell the story again.'],
   'woodland.again': ['Let us get ready for another picnic! Three jobs again.'],
   // The Missing Melody (Wren's story on Bumpy Hills). Each line carries {name} so it stays on device speech until a clip pass renders it.
+  'invitations.spot': ['The Mixed-Up Invitations! Hazel needs your help with her concert.'],
+  'invitations.hello': ["Hello! I'm Hazel. My concert invitations got all mixed up, and I need three jobs done. Tap a card to help!"],
+  'invitations.back': ['Welcome back to the concert blanket! Tap a card to help Hazel.'],
+  'invitations.next': ['Tap the glowing card for the next job.'],
+  'invitations.route': ['This friend needs the meeting picture. Can you pass it along the short way?'],
+  'invitations.route-done': ['The meeting picture got through.'],
+  'invitations.route-recap': ['You passed the meeting picture along the short way.'],
+  'invitations.pieces': ['This picture came in pieces. Can you put the numbers in their places?'],
+  'invitations.pieces-done': ['The pieces made a whole picture.'],
+  'invitations.pieces-recap': ['You put the numbered pieces back in their places.'],
+  'invitations.envelope': ['This picture shows our surprise song. Which will keep it covered on the way?'],
+  'invitations.envelope-done': ["It's covered until the concert."],
+  'invitations.envelope-recap': ['You tucked the surprise song in an envelope, so the bird could not see it.'],
+  'invitations.postcard': ['Postcard.'],
+  'invitations.envelope-choice': ['Envelope.'],
+  'invitations.postcard-seen': ['The bird can see the song on the postcard. Try putting the picture inside something.'],
+  'invitations.ready': ['All the invitations got there. Here come the birds!'],
+  'invitations.reveal': ['Here is our surprise song!'],
+  'invitations.keepsake': ['This concert invitation is for you to keep. It is on the blanket.'],
+  'invitations.thanks': ['Thank you for helping with my concert!', 'What a happy concert!', 'Thank you, friend!'],
+  'invitations.card': ['Your concert invitation. Tap the round arrow to tell the story again.'],
+  'invitations.again': ['The invitations got mixed up again! Three jobs again.'],
   'melody.spot': ['The Missing Melody! Wren needs your help, {name}.'],
   'melody.hello': ["Hello, {name}! I'm Wren. My morning song has gone quiet, and I need three jobs done. Tap a card to help!"],
   'melody.back': ['Welcome back to the hilltop, {name}! Tap a card to help Wren find her song.'],
@@ -801,7 +826,9 @@ export const SCRIPT = {
   ...noticeBoardVoice,
   ...numberNookVoice,
   ...numberTrailsVoice,
+  ...observatoryFilesVoice,
   ...oppositesVoice,
+  ...orbitGardenVoice,
   ...orchardRowsVoice,
   ...outcropDetectiveVoice,
   ...owlWalkVoice,
@@ -844,6 +871,7 @@ export const SCRIPT = {
   ...robotPathVoice,
   ...roundupVoice,
   ...ruleMachineVoice,
+  ...sampleSafariVoice,
   ...sandTableVoice,
   ...scoopShopVoice,
   ...seaLiftVoice,

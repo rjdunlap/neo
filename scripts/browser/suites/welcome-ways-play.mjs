@@ -296,6 +296,52 @@ export function createSuite({
       log(
         'Welcome Ways plaza: small landing stop, over-pile stop, plank-saving hint and supported finish passed',
       );
+      // Level 9, Plaza Cases: whichever case the seed picks, the naive design is over the pile, two over-pile Tries
+      // suggest a plank-saving change, and following Show me (taking parts out with Out) reaches the finish.
+      await launch('welcome-ways', 9, 'Mia', 'grownup');
+      const plaza = await page.evaluate(() => {
+        const p = neo.scene.game.plan;
+        return { case: p.case, choices: p.choices, budget: p.budget };
+      });
+      await screenshot(`welcome-ways-9-${plaza.case}-start`);
+      const side = plaza.choices.includes('perch') ? 'perch' : 'rail';
+      for (const socket of [0, 1, 3, 4]) await place('gentle', socket);
+      await place('big', 2);
+      await place(side, 7);
+      await place(side, 8);
+      await tap('tryButton');
+      await settle();
+      assert.equal((await state()).stop, -1, 'the naive design is over the pile');
+      await tap('tryButton');
+      await settle();
+      const before = await page.evaluate(() => neo.scene.game.suggestion);
+      assert.ok(before, 'two over-pile Tries suggest a change');
+      assert.equal((await state()).hints, 1);
+      for (let n = 0; n < 10; n++) {
+        const s = await page.evaluate(() => {
+          const g = neo.scene.game;
+          g.askForHint();
+          return g.suggestion;
+        });
+        if (!s) break;
+        if (s.part) await place(s.part, s.socket);
+        else {
+          await page.evaluate((socket) => kit.tapOn(neo.scene.game.slots[socket]), s.socket);
+          await page.waitForTimeout(200);
+          await tap('removeButton');
+        }
+      }
+      await screenshot(`welcome-ways-9-${plaza.case}-built`);
+      await tap('tryButton');
+      await finished('welcome-ways');
+      const [level, misses] = await page.evaluate(() => {
+        const r = kit.store.stats('welcome-ways').history.at(-1);
+        return [r.level, r.misses];
+      });
+      assert.deepEqual([level, misses], [9, 0]);
+      log(
+        `Welcome Ways Plaza Cases (${plaza.case}): over-pile stop, Show me with take-outs and finish passed`,
+      );
     }
   }
   return { welcomeWaysPlay };

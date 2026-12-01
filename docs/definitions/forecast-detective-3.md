@@ -144,7 +144,7 @@ Not established by any of these: whether a school-age child picks the wind on pu
 
 ## Still later
 
-The other two follow-ups in [levels 1–2](forecast-detective.md#what-comes-next) remain undefined: **a third island** and a **grown-up Lantern Lake case**. A level where the thermometer matters with a budget of **three** would be a natural fourth rung (the 12 rain-upwind worlds), but it needs its own definition.
+The other two follow-ups in [levels 1–2](forecast-detective.md#what-comes-next) remain undefined: **a third island** and a **grown-up Lantern Lake case**. A level where the thermometer matters with a budget of **three**, over the 12 rain-upwind worlds, is [defined as level 4](forecast-detective-4.md) (2026-11-30).
 
 ## Build notes
 

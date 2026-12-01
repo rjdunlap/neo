@@ -48,6 +48,22 @@ import {
   RecordRound,
   recordStrips,
   type Board,
+  agrees,
+  ALL_MAYBE,
+  AUTHORED_MAYBE,
+  AUTHORED_MEND,
+  before,
+  candidates,
+  decidingNote,
+  fits,
+  MAYBE_LEVEL,
+  MaybeRound,
+  maybeCases,
+  MEND_BOARDS,
+  MEND_LEVEL,
+  mendBoards,
+  mendHint,
+  MendRound,
 } from './logic';
 
 const seeds = Array.from({ length: 500 }, (_, i) => new Rng(i + 1));
@@ -149,9 +165,18 @@ describe('level 1, Look again', () => {
 
   it('has nothing to get wrong: the plan has no cards', () => {
     expect(moonPlan(1).mode).toBe('look');
-    expect(PLANS.map((p) => p.mode)).toEqual(['look', 'same', 'compare', 'look', 'record', 'orbit']);
+    expect(PLANS.map((p) => p.mode)).toEqual([
+      'look',
+      'same',
+      'compare',
+      'look',
+      'record',
+      'orbit',
+      'mend',
+      'maybe',
+    ]);
     expect(moonPlan(0).level).toBe(1);
-    expect(moonPlan(9).level).toBe(6);
+    expect(moonPlan(9).level).toBe(8);
   });
 });
 
@@ -169,8 +194,8 @@ describe('level 4, Big window (lap)', () => {
     expect(LEVELS.preschool).toEqual({ min: 2, max: 3 });
     // Pre-K skips lap's level 4 on its way to Our record; school plays the linked views.
     expect(LEVELS.prek).toEqual({ min: 3, max: 5, order: [3, 5] });
-    expect(LEVELS.school).toEqual({ min: 5, max: 6, order: [5, 6] });
-    expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(LEVELS.school).toEqual({ min: 5, max: 8, order: [5, 6, 7, 8] });
+    expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   });
 
   it('is a look round with nothing to get wrong: four views in model order, the authored one slice to full', () => {
@@ -497,5 +522,200 @@ describe('levels 5–6, Linked views', () => {
         }
       }
     }
+  });
+});
+
+describe('levels 7–8, Notes and the model', () => {
+  const ALL = Array.from({ length: STOPS }, (_, k) => k);
+  /** Every arrangement of three distinct places, brute force. */
+  const arrangements = () =>
+    ALL.flatMap((a) =>
+      ALL.flatMap((b) => ALL.filter((c) => c !== a && c !== b && a !== b).map((c) => [a, b, c])),
+    );
+
+  it('a note fits both mirror places, and before is the step back', () => {
+    for (const k of ALL) {
+      expect(fits(mirrorOf(k), amountOf(k))).toBe(true);
+      expect(later(before(k))).toBe(k);
+    }
+  });
+
+  it('generates fair level-7 boards over 500 seeds', () => {
+    for (const rng of seeds) {
+      const boards = mendBoards(rng, false);
+      expect(boards).toHaveLength(MEND_BOARDS);
+      for (const b of boards) {
+        expect(new Set(b.places).size).toBe(3);
+        const bad = b.places.map((k, i) => (fits(k, b.notes[i]) ? -1 : i)).filter((i) => i >= 0);
+        expect(bad).toEqual([b.odd]);
+        const note = b.notes[b.odd];
+        expect(note).not.toBe('none');
+        const at = b.places[b.odd];
+        expect(ALL.some((s) => fits(s, note) && differsEnough(s, at))).toBe(true);
+        expect(ALL.some((s) => !b.places.includes(s) && fits(s, note))).toBe(true);
+        const hint = mendHint(b.places, b.notes)!;
+        expect(hint.moon).toBe(b.odd);
+        const moved = [...b.places];
+        moved[hint.moon] = hint.to;
+        expect(agrees(moved, b.notes)).toBe(true);
+      }
+      expect(boards[0].notes[boards[0].odd]).not.toBe(boards[1].notes[boards[1].odd]);
+      expect(boards[0].odd).not.toBe(boards[1].odd);
+    }
+  });
+
+  it('accepts exactly the arrangements a brute-force search accepts; the authored boards give 8 and 4', () => {
+    const counts = AUTHORED_MEND.map(
+      (b) => arrangements().filter((p) => p.every((k, i) => amountOf(k) === b.notes[i])).length,
+    );
+    expect(counts).toEqual([8, 4]);
+    for (const b of AUTHORED_MEND)
+      for (const p of arrangements())
+        expect(agrees(p, b.notes)).toBe(
+          p.every((k, i) => AMOUNT_WORDS[amountOf(k)] === AMOUNT_WORDS[b.notes[i]]),
+        );
+    expect(mendBoards(new Rng(1), true)).toEqual(AUTHORED_MEND);
+    expect(mendHint(AUTHORED_MEND[0].places, AUTHORED_MEND[0].notes)).toEqual({ moon: 2, to: 2 });
+    expect(mendHint(AUTHORED_MEND[1].places, AUTHORED_MEND[1].notes)).toEqual({ moon: 1, to: 4 });
+  });
+
+  it('the hint still leads to agreement after Moons were moved about, even onto the only fitting place', () => {
+    const b = AUTHORED_MEND[1];
+    for (const p of arrangements()) {
+      let places = [...p];
+      for (let n = 0; n < 6 && !agrees(places, b.notes); n++) {
+        const h = mendHint(places, b.notes)!;
+        expect(places.includes(h.to)).toBe(false);
+        places[h.moon] = h.to;
+      }
+      expect(agrees(places, b.notes), p.join()).toBe(true);
+    }
+  });
+
+  it('level 7 accounting: one miss per arrangement, the second miss glows and counts one hint', () => {
+    const r = new MendRound(mendBoards(new Rng(1), true));
+    expect(r.move(0, 3)).toBe(false); // occupied
+    expect(r.check()).toBe('wrong');
+    expect(r.check()).toBe('ignore');
+    expect([r.misses, r.hints]).toEqual([1, 0]);
+    r.move(0, 7);
+    expect(r.check()).toBe('wrong');
+    expect([r.misses, r.hints, r.glowing]).toEqual([2, 1, true]);
+    r.ask();
+    expect(r.hints).toBe(1);
+    r.move(2, 6);
+    expect(r.check()).toBe('right');
+    expect(r.places).toEqual(AUTHORED_MEND[1].places);
+    expect(r.glowing).toBe(false);
+    r.ask();
+    r.ask();
+    expect(r.hints).toBe(2);
+    r.move(1, 4);
+    expect(r.check()).toBe('right');
+    expect(r.finished).toBe(true);
+  });
+
+  it('level 8: all ten cases narrow from two places to the true one', () => {
+    expect(ALL_MAYBE).toHaveLength(10);
+    for (const c of ALL_MAYBE) {
+      expect(candidates(c, false)).toHaveLength(2);
+      expect(candidates(c, false)).toContain(c.truth);
+      expect(candidates(c, true)).toEqual([c.truth]);
+      expect(decidingNote(c)).not.toBe('none');
+    }
+    expect(maybeCases(new Rng(1), true)).toEqual(AUTHORED_MAYBE);
+    expect(AUTHORED_MAYBE.map(decidingNote)).toEqual(['slice', 'half']);
+    for (const rng of seeds) {
+      const [a, b] = maybeCases(rng, false);
+      expect(a.first).not.toBe(b.first);
+    }
+  });
+
+  it('following hintAction from any reachable state finishes and never counts a miss', () => {
+    const follow = (r: MaybeRound) => {
+      for (let n = 0; n < 20 && !r.finished; n++) {
+        const a = r.hintAction()!;
+        if (a.kind === 'cant') r.cantTell();
+        else if (a.kind === 'open') r.open(a.slot);
+        else if (a.kind === 'place') r.tryPlace(a.k);
+        else r.tick();
+      }
+    };
+    for (const c of ALL_MAYBE)
+      for (const slot of [0, 1] as const)
+        for (const prefix of [0, 1, 2]) {
+          const r = new MaybeRound([{ ...c, decidingSlot: slot }]);
+          if (prefix >= 1) r.tryPlace(mirrorOf(c.truth));
+          if (prefix >= 2) {
+            r.cantTell();
+            r.open((1 - slot) as 0 | 1);
+          }
+          follow(r);
+          expect(r.finished).toBe(true);
+          expect(r.misses).toBe(0);
+        }
+  });
+
+  it('level 8 accounting matches the definition', () => {
+    const r = new MaybeRound(maybeCases(new Rng(1), true));
+    expect(r.tick()).toBe('ignore'); // nothing tried
+    expect(r.tryPlace(6)).toBe(true);
+    expect(r.tick()).toBe('might');
+    expect(r.cantTell()).toBe('right');
+    expect(r.cantTell()).toBe('still');
+    expect(r.tick()).toBe('might');
+    expect(r.tryPlace(4)).toBe(false);
+    expect(r.tick()).toBe('wrong');
+    expect(r.tick()).toBe('ignore');
+    expect(r.open(0)).toBe('same');
+    expect(r.open(1)).toBe('decide');
+    r.tryPlace(6);
+    expect(r.tick()).toBe('wrong');
+    expect([r.misses, r.hints, r.glowing]).toEqual([2, 1, true]);
+    expect(r.cantTell()).toBe('wrong');
+    expect(r.misses).toBe(3);
+    r.ask();
+    expect(r.hints).toBe(1);
+    r.tryPlace(2);
+    expect(r.tick()).toBe('right');
+    expect([r.step, r.tried, r.glowing]).toEqual(['first', null, false]);
+    expect(r.open(1)).toBe('ignore');
+  });
+
+  it('lays out both levels at size, apart, clear of the corners, at every view and the upright phone', () => {
+    const views = {
+      ...VIEWS,
+      upright: computeView(390, 844, undefined, true),
+      tablet: computeView(768, 1024, undefined, true),
+    };
+    for (const [name, view] of Object.entries(views)) {
+      for (const level of [MEND_LEVEL, MAYBE_LEVEL]) {
+        const L = windowLayout(view, level);
+        expect(L, `${name} level ${level}`).not.toBeNull();
+        if (!L?.evidence) continue;
+        const e = L.evidence;
+        expect(e.R).toBeGreaterThanOrEqual(170);
+        for (const s of e.stops) expect(s.w).toBeGreaterThanOrEqual(120);
+        expect(L.window.w).toBeGreaterThanOrEqual(220);
+        for (const n of e.notes) expect([n.w, n.h]).toEqual([120, 170]);
+        expect(e.notes).toHaveLength(level === MEND_LEVEL ? 3 : 1);
+        if (level === MEND_LEVEL) expect(e.check.w).toBeGreaterThanOrEqual(140);
+        else {
+          for (const b of [e.tick, e.cant]) expect(b.w).toBeGreaterThanOrEqual(140);
+          for (const b of e.envelopes) expect([b.w >= 160, b.h >= 120]).toEqual([true, true]);
+          expect(e.small.w).toBeGreaterThanOrEqual(120);
+        }
+        for (const b of shownBoxes(L, level)) {
+          expect(inside(b, view), `${name} ${level} ${JSON.stringify(b)}`).toBe(true);
+          expect(overlaps(b, petCorner(view))).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('plans and bands: school runs 5 to 8', () => {
+    expect(moonPlan(MEND_LEVEL).mode).toBe('mend');
+    expect(moonPlan(MAYBE_LEVEL).mode).toBe('maybe');
+    expect(LEVELS.school).toEqual({ min: 5, max: 8, order: [5, 6, 7, 8] });
   });
 });

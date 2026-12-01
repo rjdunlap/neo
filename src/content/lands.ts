@@ -271,6 +271,7 @@ export const LANDS: readonly Land[] = [
       'sprout-shuffle',
       'seed-travelers',
       'pollinator-post',
+      'sample-safari',
     ],
   },
   {
@@ -397,11 +398,12 @@ export const LANDS: readonly Land[] = [
       'draw-a-ramp',
       'wave-ribbon',
       'pond-merge',
+      'orbit-garden',
     ],
   },
   {
     // The grown-up puzzles, so everyone younger sees them behind the signpost. A grown-up puzzle that opens its smallest
-    // levels to school (Island Bridges, Lantern Lights, Pond Conga, Word Search) keeps this home; Wonder Woods lists it by subject.
+    // levels to school (Island Bridges, Lantern Lights, Pond Conga, Word Search, Observatory Files) keeps this home; Wonder Woods lists it by subject.
     id: 'lantern-lake',
     name: 'Lantern Lake',
     line: 'land.lantern-lake',
@@ -444,6 +446,7 @@ export const LANDS: readonly Land[] = [
       'count-the-ballots',
       'two-tablets',
       'village-planner',
+      'observatory-files',
     ],
   },
 ];

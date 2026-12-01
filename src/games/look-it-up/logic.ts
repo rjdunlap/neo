@@ -261,9 +261,9 @@ export interface LookPlan {
    * 'labels' touches words; 'page' finds a page, then a food; 'row' finds the page, the row, then the thing; 'contents'
    * finds the page from a contents page in a fixed book, with printed captions; 'baby' reads the baby's name on its page
    * and gives the baby its printed name tag; 'share' reads the visitor's page, then finds another page that says the
-   * same thing, and brings that friend.
+   * same thing, and brings that friend; 'write' makes a page for Duckling from sentence cards, and Duckling uses it.
    */
-  mode: 'labels' | 'page' | 'row' | 'contents' | 'baby' | 'share';
+  mode: 'labels' | 'page' | 'row' | 'contents' | 'baby' | 'share' | 'write';
   name: string;
 }
 export const PLANS: LookPlan[] = [
@@ -273,13 +273,14 @@ export const PLANS: LookPlan[] = [
   { mode: 'contents', name: "Contents page: find the animal's name and page, then help" },
   { mode: 'baby', name: "Picture or words? Read the baby's name, then give it its tag" },
   { mode: 'share', name: 'Two pages together: find who shares a fact with the visitor' },
+  { mode: 'write', name: 'Write a guide page: choose the true lines a younger friend needs' },
 ];
 
 export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 1 },
   preschool: { min: 1, max: 2 },
   prek: { min: 2, max: 3 },
-  school: { min: 3, max: 6 },
+  school: { min: 3, max: 7 },
 };
 export const planFor = (level: number) => PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
 
@@ -288,6 +289,8 @@ export interface Visit {
   row: Row;
   /** Level 6: the question (an index into `SHARES`), the accepted friend offered and the two offered as wrong. */
   share?: ShareVisit;
+  /** Level 7: the five sentence cards in the tray, in their seeded order (the visit's `animal` is the page's). */
+  write?: { tray: Card[] };
 }
 export interface ShareVisit {
   q: number;
@@ -306,7 +309,7 @@ export interface Round {
   visits: Visit[];
   /** The page the guide opens on. */
   open: Page;
-  /** 'tabs' at levels 1–3; from level 4 a fixed book with a contents page and one Contents button. */
+  /** 'tabs' at levels 1–3; from level 4 a fixed book with a contents page and one Contents button (level 7: Duckling's page). */
   book: 'tabs' | 'contents';
 }
 
@@ -458,6 +461,24 @@ function shareVisits(rng: Rng): Visit[] {
 
 export function makeRound(level: number, rng: Rng, authored = false): Round {
   const mode = planFor(level).mode;
+  if (mode === 'write') {
+    const pages = authored
+      ? AUTHORED_WRITE.map((p) => ({ ...p }))
+      : rng
+          .shuffle([...WRITE_ANIMALS])
+          .slice(0, 3)
+          .map((animal) => ({
+            animal,
+            eats: rng.pick(WRITE[animal].untrueEats),
+            where: rng.pick(WRITE[animal].untrueWhere),
+          }));
+    const visits: Visit[] = pages.map((p) => ({
+      animal: p.animal,
+      row: 'where',
+      write: { tray: trayFor(p.animal, p.eats, p.where, rng) },
+    }));
+    return { level, tabs: visits.map((v) => v.animal), visits, open: visits[0].animal, book: 'contents' };
+  }
   if (mode === 'labels') {
     const tabs = rng.shuffle([...ANIMAL_IDS]).slice(0, 3);
     return { level, tabs, visits: [], open: tabs[0], book: 'tabs' };
@@ -727,4 +748,238 @@ export function lookTouch(
   if (hint.kind === 'line') return { line: hint.animal };
   if (hint.kind === 'row') return { row: hint.row };
   return { choice: hint.choice };
+}
+
+/* ---------------------------------------------------------------------------------------------------------------------
+ * Level 7, Write a guide page (docs/definitions/look-it-up-7.md): Duckling's blank page for one animal, with a *Where*
+ * and an *Eats* slot, and five sentence cards from the fact table. Duckling reads the page and does what it says.
+ * ------------------------------------------------------------------------------------------------------------------- */
+
+/** A sentence card: one animal's line for one row, printed verbatim from the fact table. */
+export interface Card {
+  animal: AnimalId;
+  row: Row;
+}
+/** The page's two headed lines, in the order Duckling reads them. */
+export type Slot = 'where' | 'eats';
+export const SLOTS: readonly Slot[] = ['where', 'eats'];
+export type WriteAnimal = 'cow' | 'rabbit' | 'frog' | 'penguin';
+/** Pig, duck and brown bear are never page animals: each eats something on every other animal's *Eats* line. */
+export const WRITE_ANIMALS: readonly WriteAnimal[] = ['cow', 'rabbit', 'frog', 'penguin'];
+
+/**
+ * Which other animals' lines may be offered as untrue on each page: untrue in life for the page animal, not only absent
+ * from its page. `never` records the lines left out and why, so a later edit sees the reason; *(recalled)* marks a
+ * hand-judged reason no opened source in the table settles. Every exclusion leans toward leaving a line out.
+ */
+export const WRITE: Record<
+  WriteAnimal,
+  { untrueEats: AnimalId[]; untrueWhere: AnimalId[]; never: Partial<Record<Slot, AnimalId[]>> }
+> = {
+  cow: {
+    untrueEats: ['frog', 'penguin'],
+    untrueWhere: ['rabbit', 'bear', 'penguin'],
+    never: {
+      // Rabbit and bear say grass; pigs' plants and roots; cattle eat grain seeds (recalled).
+      eats: ['rabbit', 'bear', 'pig', 'duck'],
+      // Cattle drink at and wade into ponds (recalled); cattle wallow in hot weather (recalled); the frog's line is about
+      // laying eggs in a pond, left out with the duck's so a pond never stands for "where cows are not".
+      where: ['duck', 'pig', 'frog'],
+    },
+  },
+  rabbit: {
+    untrueEats: ['frog', 'penguin'],
+    // Rabbits do not sleep all winter (recalled), do not lay eggs, and do not roll in mud to keep cool.
+    untrueWhere: ['bear', 'frog', 'pig'],
+    never: {
+      // Cow and bear say grass; pigs' plants and roots; PTES lists cereal crops, so seeds are eaten.
+      eats: ['cow', 'bear', 'pig', 'duck'],
+      // Rabbits live in grassy fields (the Wildlife Trusts' warrens); a warren may sit near water; European rabbits live
+      // on coastal islands and dunes (recalled).
+      where: ['cow', 'duck', 'penguin'],
+    },
+  },
+  frog: {
+    // Cow or rabbit (they share the grass picture, and a tray offers one untrue Eats card); fish in the sea.
+    untrueEats: ['cow', 'rabbit', 'penguin'],
+    // A rocky sea beach: common frogs avoid salt water (recalled).
+    untrueWhere: ['penguin'],
+    never: {
+      // Pigs eat bugs; tadpoles graze water plants (recalled) and the page is about frogs at every age; "sometimes fish",
+      // and some frogs eat small fish (recalled).
+      eats: ['pig', 'duck', 'bear'],
+      // Ponds; common frogs live in grassland out of the breeding season (Froglife); common frogs shelter in holes and
+      // overwinter in them (recalled); frogs shelter in mud.
+      where: ['duck', 'cow', 'rabbit', 'bear', 'pig'],
+    },
+  },
+  penguin: {
+    untrueEats: ['cow', 'rabbit', 'duck', 'frog', 'pig'],
+    untrueWhere: ['cow', 'bear', 'duck', 'frog'],
+    never: {
+      // "Sometimes fish".
+      eats: ['bear'],
+      // African penguins nest in burrows dug into guano and sand (recalled); the pig's mud has no fit, kept out for
+      // symmetry with the cow.
+      where: ['rabbit', 'pig'],
+    },
+  },
+};
+
+/** Each page of the authored first round, with the untrue Eats and Where cards its tray offers. */
+export const AUTHORED_WRITE: readonly { animal: WriteAnimal; eats: AnimalId; where: AnimalId }[] = [
+  { animal: 'cow', eats: 'penguin', where: 'rabbit' },
+  { animal: 'penguin', eats: 'rabbit', where: 'bear' },
+  { animal: 'frog', eats: 'cow', where: 'penguin' },
+];
+
+/** A page's five cards in a seeded order: its own Where, Eats and Baby lines, one untrue Eats and one untrue Where. */
+export function trayFor(animal: AnimalId, eats: AnimalId, where: AnimalId, rng: Rng): Card[] {
+  return rng.shuffle<Card>([
+    { animal, row: 'where' },
+    { animal, row: 'eats' },
+    { animal, row: 'baby' },
+    { animal: eats, row: 'eats' },
+    { animal: where, row: 'where' },
+  ]);
+}
+
+export const lineOf = (c: Card) => factOf(c.animal, c.row).line;
+export const cardPicture = (c: Card) => factOf(c.animal, c.row).picture;
+
+/** Where each tray card sits: in a slot, or `null` in the tray. */
+export type Placement = (Slot | null)[];
+export const inSlot = (tray: readonly Card[], at: Placement, slot: Slot): Card | null => {
+  const i = at.indexOf(slot);
+  return i < 0 ? null : tray[i];
+};
+/** The card that belongs in a slot: the page animal's own line for that row. */
+export const acceptedIndex = (page: AnimalId, tray: readonly Card[], slot: Slot) =>
+  tray.findIndex((c) => c.animal === page && c.row === slot);
+
+export type Reading =
+  | { kind: 'right' }
+  | { kind: 'missing'; slot: Slot }
+  | { kind: 'unhelpful'; slot: Slot; card: Card }
+  | { kind: 'untrue'; slot: Slot; card: Card };
+
+/**
+ * What Duckling does with a page at Give: it reads *Where*, then *Eats*, and stops at the first slot that does not lead
+ * to a snack. Nothing there, or the page animal's own line that is true but no help, makes Duckling ask; another
+ * animal's line is followed, and is the only miss.
+ */
+export function readPage(page: AnimalId, tray: readonly Card[], at: Placement): Reading {
+  for (const slot of SLOTS) {
+    const card = inSlot(tray, at, slot);
+    if (!card) return { kind: 'missing', slot };
+    if (card.animal !== page) return { kind: 'untrue', slot, card };
+    if (card.row !== slot) return { kind: 'unhelpful', slot, card };
+  }
+  return { kind: 'right' };
+}
+export const accepted = (page: AnimalId, tray: readonly Card[], at: Placement) =>
+  readPage(page, tray, at).kind === 'right';
+
+/**
+ * Level 7's glow, one step at a time: (1) a line about another animal on the page, then (once it is lifted) its tray
+ * spot to take it out; (2) the accepted *Where* card, then the *Where* slot; (3) the same for *Eats*; (4) Give. `held`
+ * is the card lifted by a tap, so a player who only taps is shown both halves of each move.
+ */
+export type WriteHint =
+  | { kind: 'card'; card: number }
+  | { kind: 'slot'; slot: Slot }
+  | { kind: 'home'; card: number }
+  | { kind: 'give' };
+export function writeHint(
+  page: AnimalId,
+  tray: readonly Card[],
+  at: Placement,
+  held: number | null = null,
+): WriteHint {
+  const move = writeTouch(page, tray, at);
+  if ('give' in move) return { kind: 'give' };
+  if (held !== move.card) return { kind: 'card', card: move.card };
+  return move.to ? { kind: 'slot', slot: move.to } : { kind: 'home', card: move.card };
+}
+
+/** The next whole move toward the accepted page: a card to a slot, a card home to the tray (`to: null`), or Give. */
+export type WriteMove = { card: number; to: Slot | null } | { give: true };
+export function writeTouch(page: AnimalId, tray: readonly Card[], at: Placement): WriteMove {
+  const wrong = at.findIndex((s, i) => s !== null && tray[i].animal !== page);
+  if (wrong >= 0) return { card: wrong, to: null };
+  for (const slot of SLOTS) {
+    const i = acceptedIndex(page, tray, slot);
+    if (at[i] !== slot) return { card: i, to: slot };
+  }
+  return { give: true };
+}
+
+/** Puts a card in a slot (`null`: back in the tray). A full slot's card goes back to the tray. */
+export function place(at: Placement, card: number, to: Slot | null): Placement {
+  const next = at.map((s) => (to !== null && s === to ? null : s));
+  next[card] = to;
+  return next;
+}
+
+/** The lines the supported finish leaves on the page: the two accepted cards, every other card in the tray. */
+export function acceptedPlacement(page: AnimalId, tray: readonly Card[]): Placement {
+  return tray.map((c) => (c.animal === page && c.row !== 'baby' ? (c.row as Slot) : null));
+}
+
+export const GIVE = 110;
+export const CARD_H = 100;
+export const CARD_GAP = 8;
+/** The left part of a slot that holds its row icon and heading word; a card sits to its right. */
+export const SLOT_HEAD = 84;
+export interface WriteLayout {
+  book: Rect;
+  /** *Where* above *Eats*, inside the book. */
+  slots: Record<Slot, Rect>;
+  give: Rect;
+  /** The five tray spots, top to bottom. */
+  cards: Rect[];
+  /** Where Duckling's trip plays; `overTray` when the tray's cards step aside for it. */
+  trip: Rect;
+  overTray: boolean;
+  /** Where Duckling waits while she writes. */
+  duckling: { x: number; y: number };
+}
+
+/**
+ * Level 7: the book (as at levels 4–6, with two 100-unit slots) and Give in the column beside it, which the tabs use at
+ * levels 1–3; the five cards in one column below it (upright, clear of the pet corner) or beside it (landscape), and
+ * Duckling's trip to the right of the cards when there is room, otherwise over the tray while the cards step aside.
+ */
+export function writeLayout(view: View): WriteLayout {
+  const { w, h } = view;
+  const landscape = w >= h;
+  const { book, rows } = guideLayout(view, 2, 0);
+  const slots = { where: rows[0], eats: rows[1] };
+  const give = { x: book.x + book.w + 6, y: book.y + book.h - GIVE, w: GIVE, h: GIVE };
+  const cardW = Math.min(book.w - 28 - SLOT_HEAD, landscape ? 420 : w - 20 - (PET_CORNER.w + 10));
+  const cards: Rect[] = [];
+  let trip: Rect;
+  let overTray: boolean;
+  let duckling: { x: number; y: number };
+  const trayH = 5 * CARD_H + 4 * CARD_GAP;
+  if (landscape) {
+    const x = give.x + GIVE + 24;
+    for (let i = 0; i < 5; i++) cards.push({ x, y: 100 + i * (CARD_H + CARD_GAP), w: cardW, h: CARD_H });
+    const right = x + cardW + 24;
+    overTray = w - 20 - right < 300;
+    trip = overTray
+      ? { x, y: 100, w: w - 20 - x, h: trayH }
+      : { x: right, y: 100, w: w - 20 - right, h: trayH };
+    duckling = overTray
+      ? { x: give.x + GIVE / 2, y: give.y + GIVE + 90 }
+      : { x: trip.x + 80, y: trip.y + trip.h - 60 };
+  } else {
+    const top = book.y + book.h + 20;
+    const x = w - 20 - cardW;
+    for (let i = 0; i < 5; i++) cards.push({ x, y: top + i * (CARD_H + CARD_GAP), w: cardW, h: CARD_H });
+    overTray = true;
+    trip = { x: 20, y: top, w: w - 40, h: trayH };
+    duckling = { x: w - 90, y: Math.min(top + trayH + 90, h - 70) };
+  }
+  return { book, slots, give, cards, trip, overTray, duckling };
 }

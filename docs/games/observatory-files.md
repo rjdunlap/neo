@@ -1,0 +1,35 @@
+# Observatory Files
+
+<!-- generated: from src/games/observatory-files; edit the text below the end mark (npm run game-docs) -->
+
+**ID:** `observatory-files` · **Land:** Lantern Lake · **Ages:** school–grown-up · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+
+**Skills:** evidence, reference frames, models
+
+| Band | Levels, easiest first |
+| --- | --- |
+| school | 1 |
+| grown-up | 1–2 |
+
+| Level | Plays like |
+| --- | --- |
+| 1 | The worked case: turn an invented sky and switch between the dock and the hilltop until one of three settings fits two watchers’ drawings |
+| 2 | The open case: two settings fit both drawings, so say you can’t tell yet, then pick the question that decides it |
+
+<!-- end generated -->
+
+**Starts as:** turn an invented sky chart and switch between the dock and the hilltop until one lettered setting fits two watchers' drawings; say Can't tell while two still fit (the worked case, school's top and grown-ups)
+
+**Grows into:** the open case for grown-ups, where two settings fit both drawings and she picks the question whose answer tells them apart; later Season, Cluster and Two-view files are planned on the same dial-and-records control, each to be defined on its own
+
+## Design notes
+
+*Space slice 5 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order), [definition](../definitions/observatory-files.md). Levels 1–2 built 2026-12-01.* A round night chart turns about a still star behind a fixed horizon. Three invented patterns sit on it: the Zigzag, the Ring and the Ladder. Each of eight dial settings turns the chart 45°. From the dock a tree hides the left of the sky and a hill hides the bottom three-eighths; from the hilltop only the bottom eighth is under the hill. A watcher's drawing lists only which patterns showed (a tick) or did not (a cross). Level 1's second drawing adds "the Ladder was straight above the still star" (an up arrow), and level 2's deciding answer can be "behind the tree" (a tree mark). Drawings never show other positions or where the watcher stood, so the definition's survivor tables hold.
+
+**Levels.** Level 1 *The worked case* (school's only level, about 11–12, and grown-ups): candidates A, B and C. Record 1 leaves A and B, and record 2 lies face down. Can't tell opens it, as do two misses, and it leaves A. Level 2 *The open case* (grown-ups): D, E and F with both records open. D and E fit both, so Can't tell is right. Three questions then take the lettered buttons' places. "Was the Ladder showing?" and "Was the Ring behind the tree?" each decide E. "Was the Zigzag showing?" is answered "Yes. Both still fit." and is free. The rules, the two authored cases and `CaseRound` are in `logic.ts`, and the rule tests check the definition's 16-setting table literally.
+
+**Controls.** Two curved arrows turn the chart one setting either way, and two buttons pick the dock or the hilltop. Three lettered buttons jump to a candidate, turning the short way round. The tick claims the setting the model is on, and Can't tell sits beside it. The dial row under the sky rings the current setting and letters the candidates' settings. Building chose step arrows and lettered jumps rather than a dragged dial (the definition allows either). The layout (`layout.ts`) holds every target at 100 units, so school's level 1 and the grown-ups share it. On a 390 × 844 phone the smallest target is 104 units, about 53 CSS pixels.
+
+**Misses and help.** Turning, switching, jumping, a candidate that might fit while another still does ("It might be. So might another."), an unhelpful question and tapping a drawing (to hear what it means) are free. Claiming a candidate an open drawing rules out is one miss, with that drawing outlined in red. Can't tell once only one fits is one miss. Two misses on one step glow the next helpful button, and Show a hint does the same; either counts one hint, at most one per case. Start again restores the case's opening drawings and keeps the counts. The ghost finger jumps to each candidate once, then follows the next helpful action.
+
+**Words.** Lines are under `observatory.` (the title is `observatory.title`), outside the voice-clip `PREFIXES`, so device speech carries them and no clip is rendered. Nothing names a real star, constellation, culture, date or place. The how-to card says only that the arrows turn the sky one step and that the land stays put, not which way the northern sky turns, until a building session cites a source for that. Music is the quiet style. Home Lantern Lake (region `tinker-lab`), challenge logic.
