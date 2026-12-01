@@ -1,6 +1,6 @@
-# Observatory Files: the first chart case (definition)
+# Observatory Files: the chart cases and the cluster file (definition)
 
-Defined 2026-11-30 as slice 5 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order), alongside [Moon Window 7–8](moon-window-evidence.md). The study asked whether one invented chart-alignment case earns Observatory Files its own game. **Verdict: yes.** This file holds that test, the model, the first two cases built 2026-12-01 ([game page](../games/observatory-files.md); step arrows and lettered jumps stand in for a dragged dial, as allowed below), and **level 3 (*The season file*, defined and built 2026-12-01)** from slice 5 of the [astronomy study](../deep-dives/subjects/astronomy.md#build-slices-in-order).
+Defined 2026-11-30 as slice 5 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order), alongside [Moon Window 7–8](moon-window-evidence.md). The study asked whether one invented chart-alignment case earns Observatory Files its own game. **Verdict: yes.** This file holds that test, the model, the first two cases built 2026-12-01 ([game page](../games/observatory-files.md); step arrows and lettered jumps stand in for a dragged dial, as allowed below), and **level 3 (*The season file*, defined and built 2026-12-01)** from slice 5 of the [astronomy study](../deep-dives/subjects/astronomy.md#build-slices-in-order), and **level 4 (*The cluster file*, defined 2026-12-01, not yet built)** from its slice 6.
 
 ## The test: its own game, or a mode of another?
 
@@ -107,6 +107,78 @@ The true setting is **G** (`answer: 0`, `(5, dock)`). Asking the one helpful que
 - **Rule tests:** `LEVELS.grownup` is `1..3` (`school` stays `1..1`); `CASES[3]` survivor sets after Record 1 (`G, H, I` / 11 of 16), after Records 1–2 (`G, H` / 3 of 16), and after Record 3 (`G` / `5/dock` alone of 16); only question 1 (`Was the Zigzag showing?`) passes `helps`; claiming `I` is one miss against Record 2; `hintAction()` finishes with 0 misses and 0 hints.
 - **Build check tier:** existing-game extension: `npm run typecheck`, `observatory-files` rule tests with `barrels.test.ts` and `game-docs.test.ts`, `npm run format:check`, `npm run lint`, one filtered `observatory` play at level 3 (wrong claim on `I`, one unhelpful question, one hint, finish), `fingerdemo` at level 3, and one upright phone screenshot.
 
+## Level 4, *The cluster file* (`grownup`)
+
+Defined 2026-12-01 for `grownup` only, from slice 6 of the [astronomy study](../deep-dives/subjects/astronomy.md#build-slices-in-order) (its Cluster file; the Two-view file stays undefined). It takes the next free ID **4** (`LEVELS.grownup` becomes `1..4`; `LEVELS.school` stays `1..1`). The control is the same: a dial of eight notches, lettered candidate notches, records along the top, claim cards with *Can't tell*, and three next questions. What the dial sets is different: the **age** of an invented star cluster, not a turn of the sky.
+
+### The model
+
+Everything is invented: no real cluster, star, mass or age is drawn or named.
+
+- **The cluster:** stars that all formed together from one cloud, of three invented **masses**: big, middle and small. Every star of one mass looks the same at a given age, so the model tracks three looks, not single stars. The scene draws two big, three middle and four small stars at fixed invented spots.
+- **The age dial:** notches `h = 0..7`, young to old. Its label, always on screen and spoken once with the instruction: **"A model: millions of years squeezed into a slide."** No notch shows a number of years, and none is spoken. Unlike the sky, age does **not wrap**: the back arrow stops at 0 and the on arrow at 7 (the scene's step clamps at level 4 where it wraps mod 8 at levels 1–3), and jumping to a lettered notch moves straight there.
+- **Three looks:** **steady** (shining evenly; NASA's long main-sequence phase), **swollen** (puffed up into a giant) and **finished** (done shining as before). The table of invented, ordered stage times stands in for real values:
+
+| Mass | Steady | Swollen | Finished |
+| --- | --- | --- | --- |
+| Big | 0–1 | 2 | 3–7 |
+| Middle | 0–3 | 4–5 | 6–7 |
+| Small | 0–6 | 7 | — |
+
+**Every age** (big / middle / small):
+
+| h | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Look | steady / steady / steady | steady / steady / steady | swollen / steady / steady | finished / steady / steady | finished / swollen / steady | finished / swollen / steady | finished / finished / steady | finished / finished / swollen |
+
+Ages 0 and 1, and ages 4 and 5, draw the same snapshot: the model cannot tell those notches apart, and no candidate sits on them.
+
+**What the table claims, and its source check.** Under the 2026-10-23 decision in the [astronomy study](../deep-dives/subjects/astronomy.md#decisions-for-the-developer), the defining session's check against cited sources stands in for the unnamed reviewer. Checked 2026-12-01 against [NASA: Stars](https://science.nasa.gov/universe/stars/) (page last updated 2026-08-12), which calls the main sequence "the longest phase of a star's life", describes a star that has run out of core hydrogen puffing up into a giant, and says mass "determines how rapidly it runs through its supply". The [OpenStax star clusters page](https://phys.libretexts.org/Bookshelves/Astronomy__Cosmology/Astronomy_2e_(OpenStax)/22%3A_Stars_from_Adolescence_to_Old_Age/22.03%3A_Star_Clusters) supports one cluster showing many stages at once. So the table claims only orders: steady is each mass's longest stage, and a bigger mass swells and finishes strictly sooner. It claims no durations, and the words *main sequence*, *red giant*, *white dwarf*, *supernova*, *neutron star* and *black hole* are not used on screen or in speech. NASA gives different endings by mass (a white dwarf after a planetary nebula for smaller stars, a supernova for massive ones), so **finished** is drawn the same for every mass: a small, faint, grey-white dot with a thin ring. The how-to card's note says the model does not show how each star finishes.
+
+### The screen at level 4
+
+- **The sky disk** becomes the **cluster window**: the same circle, not turning, showing the cluster at the dial's age. Each star sits in a **mass ring** whose size gives its mass (three sizes); the look inside it gives its stage. Steady: a round dot (palette blue-white for big, yellow for middle, orange for small). Swollen: a larger, softer orange-red disk that spills past its ring. Finished: the faint dot above. Changing the age redraws the looks with a short tween; no star moves.
+- **The horizon, tree and hill** are not drawn.
+- **The dock and hilltop slots** hold a fixed **mass legend** instead: three rings, big to small, each with its steady dot. They are not buttons (no hit area), so the slots' sizes do not matter as targets. The arrows, notches and claim cards keep their level 1–3 boxes (all at least 100, above the `grownup` 64), upright and sideways.
+- **Records** are snapshot cards: each shows the rings of one mass with the look the watcher saw, under a camera-frame corner mark. A record says only that one fact.
+- **The next questions** are three **"Look closer"** cards, one per mass ring with a magnifier, in the notches' places as at levels 2–3.
+
+### The case
+
+Three candidates on the age dial: **J** (age 2), **K** (age 3), **L** (age 4). Both opening records lie face up at the start (`openAtStart: 2`).
+
+| Record | Says | Survivors among J, K, L | Survivors among all 8 ages |
+| --- | --- | --- | --- |
+| Record 1 | The small stars were steady | J, K, L | 0–6 |
+| Record 2 | The big stars had finished | K, L | 3–6 |
+
+**J** fails record 2 because at age 2 the big stars are only swollen. After both records, **K and L both fit**: *Can't tell* is right and opens the three Look-closer choices (only **one** helps):
+
+| Look closer at | K (age 3) | L (age 4) | Helps? | Reply when it does not help |
+| --- | --- | --- | --- | --- |
+| A big star | finished | finished | no | "Finished in both. Both still fit." (`observatory.same.finished`) |
+| A middle star | steady | swollen | **yes** | — |
+| A small star | steady | steady | no | "Steady in both. Both still fit." (`observatory.same.steady`) |
+
+The true age is **K** (`answer: 1`, age 3). Looking closer at a middle star draws a third record, *the middle stars were steady*. That leaves **K** alone among the candidates, and age 3 is the only one of all eight that fits all three records. Claiming **L** after that is one miss against record 3; claiming **J** at any point is one miss against record 2.
+
+### Logic (`logic.ts`)
+
+The build keeps `CaseRound`'s accounting unchanged and gives it a second kind of case rather than a second round class:
+
+- A star fact `{ mass: 'big' | 'middle' | 'small'; look: 'steady' | 'swollen' | 'finished' }` beside the chart's `Fact`, and `lookOf(mass, h)` reading the table above (`STAGES: Record<Mass, { swells: number; finishes: number }>`, with the small star's `finishes` past the dial).
+- `Case` gains `kind: 'chart' | 'cluster'`. A cluster case's candidates are `Setting`s whose `view` is fixed (`'dock'`) and ignored: the legend replaces the toggle, `sameSetting` compares `h` alone for a cluster case, and the scene never changes `view` at level 4.
+- `factHolds` dispatches on the fact's shape; `answerFor` on a cluster question returns the mass's real look at the true age; `helps` is unchanged (it compares answers across survivors). A cluster question asks `{ mass, look: <the answer at the first survivor> }` only to name its mass; its reply line comes from the look shared by the survivors, not from yes/no.
+- `caseFor` clamps to `1..4`, `CASES[4]` is `CLUSTER`, and `describeLevel(4)` reads: "The cluster file: set an invented cluster's age until the model matches two snapshots; say you can't tell while two ages fit, then look closer at the star that tells them apart".
+
+### Words, how-to and checks for level 4
+
+- **Voice** (prefix `observatory.`, outside `PREFIXES`: device speech, no clip): `observatory.instruct.4` ("These stars all formed together, and bigger stars change sooner. Set the age until the model matches the snapshots, or say you can't tell yet."), `observatory.age` ("A model: millions of years squeezed into a slide."), `observatory.instruct.look` ("Which star would tell the two ages apart?"), `observatory.same.finished`, `observatory.same.steady` and `observatory.same.swollen` ("Swollen in both. Both still fit.", for completeness; this case does not use it), and `observatory.snapshot` ("A snapshot of one kind of star: steady, swollen or finished."). Two lines replace their chart wording at level 4: `observatory.right.age` ("That's it! Only {letter} fits every snapshot.") and `observatory.done.age` ("Case closed. The model and the snapshots agree."). `observatory.notch`, `might`, `miss`, `cant.ask`, `cant.miss`, `decides` and `hint` are reused as they are.
+- **How-to:** `{ from: 4, to: 4, text: 'Set the cluster’s age: bigger stars change sooner. Can’t tell while two ages fit, then look closer at the star that tells them apart.' }`. The card's note gains one sentence: "The cluster's ages and stages are an invented model; it does not show how each kind of star finishes."
+- **Same accounting and ghost finger:** `autotouch()` jumps to J, K and L once, then follows `hintAction()` (*Can't tell*, the middle star, claim K).
+- **Rule tests:** `LEVELS.grownup` is `1..4` (`school` stays `1..1`); the every-age table from `lookOf`; steady is the longest stage of each mass that finishes on the dial, and big swells and finishes strictly before middle, middle before small; `CASES[4]` survivors after record 1 (J, K, L / ages 0–6), after records 1–2 (K, L / 3–6) and after the middle-star answer (K / age 3 alone); only the middle-star question passes `helps`, and the other two return the shared look (finished, steady); claiming J is one miss against record 2; `hintAction()` finishes with 0 misses and 0 hints; levels 1–3 tests stay unchanged.
+- **Build check tier:** existing-game extension with a new screen state: `npm run typecheck`, `observatory-files` rule and upright tests with `barrels.test.ts` and `game-docs.test.ts`, `npm run format:check`, `npm run lint`, one filtered `observatory` play at level 4 (wrong claim on J, one unhelpful Look closer, one hint, finish, and the arrows stopping at 0 and 7), `fingerdemo` at level 4, and one upright phone screenshot showing the legend and the age label.
+
 ## How she plays
 
 - **The scene:** the night sky above a horizon strip with the hill, and the tree when at the dock. The chart turns behind the horizon. A large dial under it (drag with `drag.ts`, or step arrows) turns the chart one setting at a time; a viewpoint toggle (a dock picture and a hilltop picture) swaps the mask. The three candidates are marked as lettered notches on the dial, each with its viewpoint picture.
@@ -127,4 +199,4 @@ The true setting is **G** (`answer: 0`, `(5, dock)`). Asking the one helpful que
 
 ## Later
 
-The Cluster and Two-view files from the [astronomy study](../deep-dives/subjects/astronomy.md#candidates-and-recommended-order) remain to be defined on their own (each only where the dial-and-records control fits; any tilted-globe daylight seasons case stays separate). Seeded cases (beyond these three authored ones) need a generator that proves a unique answer or a true ambiguity; that is the build's choice to defer.
+The Cluster file is defined above as level 4. The Two-view file from the [astronomy study](../deep-dives/subjects/astronomy.md#candidates-and-recommended-order) remains to be defined on its own (only where the dial-and-records control fits; any tilted-globe daylight seasons case stays separate). Seeded cases (beyond these four authored ones) need a generator that proves a unique answer or a true ambiguity; that is the build's choice to defer.
