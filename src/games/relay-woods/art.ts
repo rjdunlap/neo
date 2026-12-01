@@ -191,3 +191,101 @@ export function tickMark(r = 20): Graphics {
   g.eventMode = 'none';
   return g;
 }
+/** Level 8: a postcard, an open card that shows its picture to anyone carrying it. */
+export function postcard(p: PixelPictureCreation, size = 110): Container {
+  const n = new Container();
+  n.addChild(
+    new Graphics()
+      .roundRect(-size / 2, -size * 0.38, size, size * 0.76, 10)
+      .fill(0xffffff)
+      .stroke({ width: 4, color: wood.line })
+      .moveTo(size * 0.2, -size * 0.28)
+      .lineTo(size * 0.2, size * 0.28)
+      .stroke({ width: 2, color: 0xd8d8e2 })
+      .rect(size * 0.28, -size * 0.3, size * 0.14, size * 0.16)
+      .fill(swatch.red.light)
+      .stroke({ width: 2, color: swatch.red.line }),
+  );
+  const m = mosaic(p, size * 0.42);
+  m.x = -size * 0.17;
+  n.addChild(m);
+  n.eventMode = 'none';
+  return n;
+}
+/** Levels 8–9: a closed envelope; with `lock`, a padlock of that colour snapped shut on its flap. */
+export function envelope(size = 110, lock?: number): Container {
+  const n = new Container(),
+    w = size,
+    h = size * 0.66;
+  n.addChild(
+    new Graphics()
+      .roundRect(-w / 2, -h / 2, w, h, 8)
+      .fill(swatch.yellow.light)
+      .stroke({ width: 4, color: wood.line })
+      .moveTo(-w / 2 + 4, -h / 2 + 4)
+      .lineTo(0, h * 0.12)
+      .lineTo(w / 2 - 4, -h / 2 + 4)
+      .stroke({ width: 4, color: wood.line }),
+  );
+  if (lock !== undefined) {
+    const l = padlock(lock, true, size * 0.4);
+    l.y = h * 0.12;
+    n.addChild(l);
+  }
+  n.eventMode = 'none';
+  return n;
+}
+/** A padlock, `size` units tall: open (shackle lifted) or shut. */
+export function padlock(color: number, shut = false, size = 80): Graphics {
+  const s = size / 80,
+    lift = shut ? 0 : 12 * s;
+  const g = new Graphics()
+    .moveTo(-16 * s, -6 * s)
+    .lineTo(-16 * s, -22 * s - lift)
+    .arc(0, -22 * s - lift, 16 * s, Math.PI, 0)
+    .lineTo(16 * s, shut ? -6 * s : -18 * s - lift)
+    .stroke({ width: 7 * s, color: 0x8a8a99, cap: 'round' })
+    .roundRect(-26 * s, -8 * s, 52 * s, 44 * s, 8 * s)
+    .fill(color)
+    .stroke({ width: 3, color: ink })
+    .circle(0, 10 * s, 6 * s)
+    .fill(ink)
+    .rect(-2 * s, 12 * s, 4 * s, 12 * s)
+    .fill(ink);
+  g.eventMode = 'none';
+  return g;
+}
+/** Level 9: a key with a coloured bow, the one that opens the padlock of the same colour. */
+export function key(color: number, size = 50): Graphics {
+  const s = size / 50;
+  const g = new Graphics()
+    .moveTo(-6 * s, 0)
+    .lineTo(24 * s, 0)
+    .moveTo(16 * s, 0)
+    .lineTo(16 * s, 9 * s)
+    .moveTo(22 * s, 0)
+    .lineTo(22 * s, 7 * s)
+    .stroke({ width: 5 * s, color: 0x8a8a99, cap: 'round' })
+    .circle(-14 * s, 0, 11 * s)
+    .fill(color)
+    .stroke({ width: 3, color: ink });
+  g.eventMode = 'none';
+  return g;
+}
+/** A carrier's thought bubble, 90 × 70, holding what the carrier could see; its tail points down at (0, 35). */
+export function thought(inside: Container, below = true): Container {
+  const n = new Container(),
+    tail = below ? 1 : -1;
+  n.addChild(
+    new Graphics()
+      .ellipse(0, 0, 45, 33)
+      .fill(0xffffff)
+      .stroke({ width: 3, color: wood.line })
+      .circle(-14, tail * 42, 6)
+      .fill(0xffffff)
+      .stroke({ width: 2, color: wood.line }),
+    inside,
+  );
+  n.eventMode = 'none';
+  return n;
+}

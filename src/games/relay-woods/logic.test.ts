@@ -15,6 +15,7 @@ import {
   pieces,
   Relay,
   roundFor,
+  TOP,
   valid,
   type Plan,
 } from './logic';
@@ -390,7 +391,7 @@ describe('level 5, in pieces', () => {
       toddler: { min: 1, max: 2 },
       preschool: { min: 1, max: 4 },
       prek: { min: 2, max: 6 },
-      school: { min: 4, max: 7 },
+      school: { min: 4, max: 9 },
     });
   });
 });
@@ -588,5 +589,170 @@ describe('Relay Woods level 7, Did it get there?', () => {
       expect(r.phase).toBe('done');
       expect(r.complete()).toMatchObject({ misses: 2, hints: 1 });
     }
+  });
+});
+
+/** Walks the message by the BFS next friend until it reaches the receiver; returns the last settle result. */
+function deliver(r: Relay) {
+  let out: ReturnType<Relay['settle']> = 'ignored';
+  for (let i = 0; i < 8 && out !== 'delivered' && out !== 'seen' && out !== 'wrong-lock'; i++) {
+    expect(r.tap(r.next)).toBe('hop');
+    out = r.settle();
+  }
+  return out;
+}
+describe('Relay Woods level 8, Postcard or envelope', () => {
+  it('admits 8 on both level 2 shapes and 9 on the diamond only, never with a log or pieces', () => {
+    expect(TOP).toBe(9);
+    expect(valid(fixture(8, 0))).toBe(true);
+    expect(valid(fixture(8, 1))).toBe(true);
+    expect(fixture(9, 1).nodes).toHaveLength(4);
+    for (let seed = 0; seed < 60; seed++) {
+      expect(valid(roundFor(8, new Rng(seed), 'brown'))).toBe(true);
+      const nine = roundFor(9, new Rng(seed), 'brown');
+      expect(valid(nine)).toBe(true);
+      expect(nine.nodes).toHaveLength(4);
+    }
+    const log = fixture(8);
+    log.edges[0].blocked = true;
+    expect(valid(log)).toBe(false);
+    const cut = fixture(8);
+    cut.pieces = pieces(cut.creation, 3);
+    cut.order = [2, 3, 1];
+    expect(valid(cut)).toBe(false);
+    const four = fixture(8);
+    four.paths = fixture(4).paths;
+    four.edges = fixture(4).edges;
+    four.nodes = fixture(4).nodes;
+    expect(valid(four)).toBe(false);
+  });
+  it('sends a hello and a surprise with different pictures, in both orders over seeds', () => {
+    const firsts = new Set<string>();
+    for (let seed = 0; seed < 60; seed++) {
+      const p = roundFor(8, new Rng(seed), 'brown');
+      expect(p.messages.map((m) => m.kind).sort()).toEqual(['hello', 'surprise']);
+      expect(p.messages[0].pictureId).not.toBe(p.messages[1].pictureId);
+      expect(p.messages.find((m) => m.kind === 'surprise')!.creation).toEqual(p.creation);
+      expect(p.locks).toEqual([]);
+      firsts.add(p.messages[0].kind);
+    }
+    expect(firsts).toEqual(new Set(['hello', 'surprise']));
+    const two = fixture(8);
+    two.messages = [two.messages[1], two.messages[1]];
+    expect(valid(two)).toBe(false);
+    for (let l = 1; l <= 7; l++) expect(fixture(l).messages).toEqual([]);
+  });
+  it('ignores stump taps while wrapping, and counts nothing at the tap', () => {
+    const r = new Relay(fixture(8));
+    expect(r.phase).toBe('wrapping');
+    expect(r.tap('A')).toBe('ignored');
+    expect(r.message?.kind).toBe('hello');
+    expect(r.rightWrap).toBe('postcard');
+    expect(r.wrap('envelope')).toBe('wrapped');
+    expect(r.wrap('postcard')).toBe('ignored');
+    expect(r.phase).toBe('ready');
+    expect(r.misses).toBe(0);
+  });
+  it('lets the hello go either way and the surprise in an envelope, with no miss', () => {
+    for (const hello of ['postcard', 'envelope'] as const) {
+      const r = new Relay(fixture(8));
+      r.wrap(hello);
+      expect(deliver(r)).toBe('delivered');
+      expect(r.phase).toBe('wrapping');
+      expect(r.message?.kind).toBe('surprise');
+      expect(r.rightWrap).toBe('envelope');
+      r.wrap('envelope');
+      expect(deliver(r)).toBe('delivered');
+      expect(r.phase).toBe('done');
+      expect(r.complete()).toMatchObject({ misses: 0, hints: 0 });
+    }
+  });
+  it('counts one miss when a surprise postcard arrives, and waits for it to be wrapped again', () => {
+    const r = new Relay(fixture(8));
+    r.wrap('postcard');
+    deliver(r);
+    r.wrap('postcard');
+    expect(r.tap(r.next)).toBe('hop');
+    expect(r.misses).toBe(0);
+    r.settle();
+    expect(r.carried()).toEqual(['A']);
+    expect(r.tap(r.next)).toBe('hop');
+    expect(r.settle()).toBe('seen');
+    expect(r.seenBy).toEqual(['A']);
+    expect(r.misses).toBe(1);
+    expect(r.phase).toBe('wrapping');
+    expect(r.message?.kind).toBe('surprise');
+    expect(r.holder).toBe('S');
+    r.wrap('postcard');
+    expect(deliver(r)).toBe('seen');
+    expect(r.misses).toBe(2);
+    expect(r.hints).toBe(1);
+    r.wrap('envelope');
+    expect(deliver(r)).toBe('delivered');
+    const done = r.complete()!;
+    expect(done).toMatchObject({ misses: 2, hints: 1 });
+    expect(done.creation).toEqual(r.plan.creation);
+    expect(done.creation).not.toBe(r.plan.creation);
+    expect(r.complete()).toBeNull();
+  });
+  it('lists the carriers once each, revisits included, never the pet or the receiver', () => {
+    const r = new Relay(fixture(8, 1));
+    r.wrap('envelope');
+    for (const id of ['A', 'B', 'A', 'S', 'C']) {
+      expect(r.tap(id)).toBe('hop');
+      r.settle();
+    }
+    expect(r.carried()).toEqual(['A', 'B', 'C']);
+    expect(r.reset()).toBe(true);
+    expect(r.wrapped).toBe('envelope');
+    expect(r.carried()).toEqual([]);
+  });
+});
+describe('Relay Woods level 9, Whose lock?', () => {
+  it('sends the surprise alone, with both padlocks in both orders over seeds', () => {
+    const orders = new Set<string>();
+    for (let seed = 0; seed < 60; seed++) {
+      const p = roundFor(9, new Rng(seed), 'brown');
+      expect(p.messages.map((m) => m.kind)).toEqual(['surprise']);
+      expect([...p.locks].sort()).toEqual(['pet', 'receiver']);
+      orders.add(p.locks.join());
+    }
+    expect(orders.size).toBe(2);
+    const one = fixture(9);
+    one.locks = ['receiver'];
+    expect(valid(one)).toBe(false);
+  });
+  it("finishes with the receiver's padlock", () => {
+    const r = new Relay(fixture(9));
+    expect(r.phase).toBe('locking');
+    expect(r.tap('A')).toBe('ignored');
+    expect(r.lock('receiver')).toBe('locked');
+    expect(deliver(r)).toBe('delivered');
+    expect(r.phase).toBe('done');
+    expect(r.complete()).toMatchObject({ misses: 0, hints: 0 });
+  });
+  it("counts one miss for the pet's padlock, ignores input while it returns, then locks again", () => {
+    const r = new Relay(fixture(9));
+    r.lock('pet');
+    expect(deliver(r)).toBe('wrong-lock');
+    expect(r.misses).toBe(1);
+    expect(r.phase).toBe('returning');
+    expect(r.tap('A')).toBe('ignored');
+    expect(r.lock('receiver')).toBe('ignored');
+    expect(r.reset()).toBe(false);
+    expect(r.misses).toBe(1);
+    r.returned();
+    expect(r.phase).toBe('locking');
+    expect(r.holder).toBe('S');
+    expect(r.locked).toBeNull();
+    r.lock('pet');
+    expect(deliver(r)).toBe('wrong-lock');
+    expect(r.hints).toBe(1);
+    r.returned();
+    r.help();
+    expect(r.hints).toBe(1);
+    r.lock('receiver');
+    expect(deliver(r)).toBe('delivered');
+    expect(r.complete()).toMatchObject({ misses: 2, hints: 1 });
   });
 });
