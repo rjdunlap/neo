@@ -277,6 +277,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | Formatting and lint | 2026-11-24 · [Bounce Back idle paddle](verification/2026-11-24-bounce-back-idle-paddle.md) | Scoped format and lint |
 | Test infrastructure | 2026-10-24 · [Quiet automated tests](archive/VERIFICATION-2026-10-24.md#2026-10-24--quiet-automated-tests) | Quiet unit and browser fixtures |
 | New-game scaffold tooling | 2026-11-20 · [Scaffold starts a grown-up game upright](verification/2026-11-20-scaffold-starts-a-grown-up-game-upright.md) | Grown-up upright scaffold and focused tests |
+| READY list tooling | 2026-11-30 · [Next ten numbers past 999 (PR #2572)](verification/2026-11-30-next-ten-numbers-past-999.md) | `ready.mjs` numbering and order past 999 |
 | Round cleanup | 2026-11-07 · [Scene-owned cleanup migration (codebase item 7 follow-up, PR #1387)](archive/VERIFICATION-2026-11-07.md#2026-11-07--scene-owned-cleanup-migration-codebase-item-7-follow-up-pr-1387) | Scene-owned cleanup and native global listeners |
 | Game ladders | 2026-11-07 · [Level ladders into `logic.ts`, complete (codebase item 5, PR #1379)](archive/VERIFICATION-2026-11-07.md#2026-11-07--level-ladders-into-logicts-complete-codebase-item-5-pr-1379) | Ladder scan and full unit tests |
 | Shared learning modules | 2026-11-07 · [Shared tracing and sorting helpers (codebase item 6 complete, PR #1383)](archive/VERIFICATION-2026-11-07.md#2026-11-07--shared-tracing-and-sorting-helpers-codebase-item-6-complete-pr-1383) | Tracing and sorting helpers |
