@@ -645,7 +645,7 @@ export type StatesAction =
 export const STATES_TABLE: Record<Exclude<StatesScene, 'done'>, Record<StatesTool, StatesAction>> = {
   puddle: {
     sun: { kind: 'accept', to: 'vapor' },
-    snow: { kind: 'preview', shows: 'ice', line: 'meltfreeze.states.iceEarly' },
+    snow: { kind: 'preview', shows: 'ice', line: 'meltstates.iceEarly' },
     collect: { kind: 'hidden' },
   },
   vapor: {
@@ -654,12 +654,12 @@ export const STATES_TABLE: Record<Exclude<StatesScene, 'done'>, Record<StatesToo
     collect: { kind: 'hidden' },
   },
   cloud: {
-    sun: { kind: 'preview', shows: 'vapor', line: 'meltfreeze.states.cloudWarm' },
+    sun: { kind: 'preview', shows: 'vapor', line: 'meltstates.cloudWarm' },
     snow: { kind: 'inert' },
     collect: { kind: 'accept', to: 'collected', fills: 'puddle' },
   },
   collected: {
-    sun: { kind: 'preview', shows: 'vapor', line: 'meltfreeze.states.puddleWarm' },
+    sun: { kind: 'preview', shows: 'vapor', line: 'meltstates.puddleWarm' },
     snow: { kind: 'accept', to: 'done', fills: 'ice' },
     collect: { kind: 'hidden' },
   },
@@ -667,10 +667,10 @@ export const STATES_TABLE: Record<Exclude<StatesScene, 'done'>, Record<StatesToo
 
 /** The instruction for each step, through `ctx.instruct`. */
 export const STATES_ASK: Record<Exclude<StatesScene, 'done'>, LineId> = {
-  puddle: 'meltfreeze.states.warm',
-  vapor: 'meltfreeze.states.cool',
-  cloud: 'meltfreeze.states.collect',
-  collected: 'meltfreeze.states.freeze',
+  puddle: 'meltstates.warm',
+  vapor: 'meltstates.cool',
+  cloud: 'meltstates.collect',
+  collected: 'meltstates.freeze',
 };
 
 /** The one tool that moves a scene on: what a cue glows and the ghost finger taps. */

@@ -362,7 +362,7 @@ export const JOURNAL: readonly JournalEntry[] = [
     game: 'melt-freeze',
     key: 'water-states',
     name: 'Water changes form',
-    line: 'journal.melt.water-states',
+    line: 'meltstates.journal',
     source: {
       find: 'warm a puddle into the air, cool it into a cloud, collect the drops and freeze them',
       found: 'water vapor cooled into tiny liquid drops, and the collected water froze into ice',

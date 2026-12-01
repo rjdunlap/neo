@@ -317,7 +317,7 @@ export class WaterStates implements Game {
     if (this.dead) return;
     this.ctx.pet.cheer();
     sfx.tada();
-    await this.ctx.say('meltfreeze.states.done');
+    await this.ctx.say('meltstates.done');
     if (this.dead) return;
     this.ctx.finish({
       misses: this.misses,

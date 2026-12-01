@@ -145,7 +145,7 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
         glow: false,
         collect: false,
       });
-      assert.equal(await asked(), 'meltfreeze.states.warm');
+      assert.equal(await asked(), 'meltstates.warm');
       await use('snow');
       assert.deepEqual(await at(), {
         scene: 'puddle',
@@ -166,7 +166,7 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
         glow: false,
         collect: false,
       });
-      assert.equal(await asked(), 'meltfreeze.states.cool');
+      assert.equal(await asked(), 'meltstates.cool');
       await use('sun');
       assert.deepEqual(await tally(), [2, 1], 'the dimmed sun counts nothing');
       await use('snow');
@@ -200,7 +200,7 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       });
       await use('collect');
       assert.deepEqual((await at()).filled, ['cloud', 'puddle']);
-      assert.equal(await asked(), 'meltfreeze.states.freeze');
+      assert.equal(await asked(), 'meltstates.freeze');
       await use('snow');
       await finished('melt-freeze');
       assert.deepEqual(await score(), [3, 2]);

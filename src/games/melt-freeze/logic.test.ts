@@ -572,10 +572,7 @@ describe('speech', () => {
     ];
     // Levels 1–7 only: level 8 names water vapor, liquid drops and solid ice on purpose (its own test below).
     const ids = (Object.keys(SCRIPT) as (keyof typeof SCRIPT)[]).filter(
-      (id) =>
-        (id.startsWith('meltfreeze.') || id.startsWith('journal.melt.') || id === 'game.melt-freeze') &&
-        !id.startsWith('meltfreeze.states.') &&
-        id !== 'journal.melt.water-states',
+      (id) => id.startsWith('meltfreeze.') || id.startsWith('journal.melt.') || id === 'game.melt-freeze',
     );
     expect(ids.length).toBeGreaterThan(15);
     for (const id of ids) {
@@ -642,9 +639,7 @@ describe("the pet's lessons", () => {
 describe('level 8, water changes form', () => {
   const scenes = Object.keys(STATES_TABLE) as Exclude<StatesScene, 'done'>[];
   const statesLines = () =>
-    (Object.keys(SCRIPT) as (keyof typeof SCRIPT)[]).filter(
-      (id) => id.startsWith('meltfreeze.states.') || id === 'journal.melt.water-states',
-    );
+    (Object.keys(SCRIPT) as (keyof typeof SCRIPT)[]).filter((id) => id.startsWith('meltstates.'));
 
   it('follows the action table: one acting tool per step, previews and inert tools never move the water on', () => {
     expect(scenes).toEqual(['puddle', 'vapor', 'cloud', 'collected']);
@@ -760,10 +755,10 @@ describe('level 8, water changes form', () => {
 
   it('asks each step with its own line, and every line and the journal readout exist', () => {
     expect(STATES_ASK).toEqual({
-      puddle: 'meltfreeze.states.warm',
-      vapor: 'meltfreeze.states.cool',
-      cloud: 'meltfreeze.states.collect',
-      collected: 'meltfreeze.states.freeze',
+      puddle: 'meltstates.warm',
+      vapor: 'meltstates.cool',
+      cloud: 'meltstates.collect',
+      collected: 'meltstates.freeze',
     });
     for (const scene of scenes)
       for (const tool of STATES_TOOLS) {
@@ -772,7 +767,7 @@ describe('level 8, water changes form', () => {
       }
     expect(statesLines()).toHaveLength(9);
     expect(JOURNAL.find((e) => e.id === entryId('melt-freeze', 'water-states'))?.line).toBe(
-      'journal.melt.water-states',
+      'meltstates.journal',
     );
   });
 
@@ -795,8 +790,8 @@ describe('level 8, water changes form', () => {
       .map((id) => SCRIPT[id].join(' ').toLowerCase())
       .join(' ');
     for (const word of forbidden) expect(all).not.toMatch(new RegExp(`\\b${word}`));
-    expect(SCRIPT['meltfreeze.states.done'].join(' ')).toMatch(/gas.*liquid.*solid/);
-    expect(SCRIPT['meltfreeze.states.cool'].join(' ')).toContain('Water vapor');
+    expect(SCRIPT['meltstates.done'].join(' ')).toMatch(/gas.*liquid.*solid/);
+    expect(SCRIPT['meltstates.cool'].join(' ')).toContain('Water vapor');
   });
 
   it('lays out three tools at 120 or more, clear of each other, the table, the strip, the pet and the corners', () => {
