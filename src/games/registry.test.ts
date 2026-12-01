@@ -562,6 +562,17 @@ describe('game registry', () => {
     expect(g.describeLevel(9)).toBe('Plaza Cases: a guest list and a plank pile');
   });
 
+  it('opens Relay Woods to grown-ups at Keep everyone joined and the first Relay Case (10–11)', () => {
+    const g = gameById('relay-woods')!;
+    expect(g.bands).toEqual(['toddler', 'preschool', 'prek', 'school', 'grownup']);
+    expect(g.levels('school')).toEqual({ min: 4, max: 10 });
+    expect(g.levels('grownup')).toEqual({ min: 10, max: 11 });
+    for (const level of [10, 11]) expect(g.describeLevel(level).length).toBeGreaterThan(3);
+    expect(g.describeLevel(11)).toBe(
+      'Who saw it? — ask friends one at a time until you know exactly who carried a postcard',
+    );
+  });
+
   it('plays no background music in a game where she makes the music', () => {
     // Her own sounds are the music; the island's loop would compete with them.
     const makingMusic = [

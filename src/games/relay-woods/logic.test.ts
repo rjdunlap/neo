@@ -30,6 +30,19 @@ import {
   type Pair,
   valid,
   type Plan,
+  ASK_CASES,
+  ASK_CASE_IDS,
+  Asker,
+  askFixture,
+  askPar,
+  askRoundFor,
+  askable,
+  answer,
+  bestAsks,
+  candidates,
+  certain,
+  routes,
+  type AskCaseId,
 } from './logic';
 // Independent edge-walk search: accepted simple walks, not the generator's path labels.
 function walks(p: Plan, from = 'S', seen = [from]): string[][] {
@@ -404,6 +417,7 @@ describe('level 5, in pieces', () => {
       preschool: { min: 1, max: 4 },
       prek: { min: 2, max: 6 },
       school: { min: 4, max: 10 },
+      grownup: { min: 10, max: 11 },
     });
   });
 });
@@ -615,7 +629,7 @@ function deliver(r: Relay) {
 }
 describe('Relay Woods level 8, Postcard or envelope', () => {
   it('admits 8 on both level 2 shapes and 9 on the diamond only, never with a log or pieces', () => {
-    expect(TOP).toBe(10);
+    expect(TOP).toBe(11);
     expect(ROUTE_TOP).toBe(9);
     expect(valid(fixture(8, 0))).toBe(true);
     expect(valid(fixture(8, 1))).toBe(true);
@@ -999,6 +1013,288 @@ describe('Relay Woods level 10, Keep everyone joined', () => {
       expect(joinRoundFor(new Rng(seed))).toEqual(r);
     }
     expect([...boards].sort()).toEqual(['line', 'tail', 'two-tails']);
+    expect(mirrors.size).toBe(2);
+  });
+});
+
+describe('Relay Woods level 11, Who saw it?', () => {
+  const ids: AskCaseId[] = ['11a', '11b'];
+  const sorted = (g: number[][]) => g.map((x) => x.join(',')).sort();
+  const expectedRoutes: Record<AskCaseId, string[]> = {
+    '11a': ['0-1-2-3', '0-1-4-3', '0-4-1-2-3', '0-4-3'],
+    '11b': ['0-1-2-3', '0-1-4-3', '0-4-1-2-3', '0-4-3', '0-5-4-3', '0-5-4-1-2-3'],
+  };
+  const expectedGroups: Record<AskCaseId, number[][]> = {
+    '11a': [[1, 2], [1, 4], [1, 2, 4], [4]],
+    '11b': [[1, 2], [1, 4], [1, 2, 4], [4], [4, 5], [1, 2, 4, 5]],
+  };
+  /** Every ordered sequence of distinct friends (every prefix), for exhaustive play. */
+  const sequences = (friends: number[], seq: number[] = []): number[][] => [
+    seq,
+    ...friends.filter((f) => !seq.includes(f)).flatMap((f) => sequences(friends, [...seq, f])),
+  ];
+  const play = (id: AskCaseId, seq: number[]) => {
+    const a = new Asker(askFixture(id));
+    for (const f of seq) a.ask(f);
+    return a;
+  };
+
+  it('matches the definition table: routes, candidates, par and best first asks', () => {
+    expect(ASK_CASE_IDS.sort()).toEqual(ids);
+    for (const id of ids) {
+      const c = ASK_CASES[id];
+      expect(c.receiver).toBe(3);
+      expect(c.n).toBe(6);
+      expect(
+        routes(c)
+          .map((r) => r.join('-'))
+          .sort(),
+      ).toEqual([...expectedRoutes[id]].sort());
+      expect(sorted(candidates(c))).toEqual(sorted(expectedGroups[id]));
+      expect(candidates(c).every((g) => g.every((x, i) => i === 0 || g[i - 1] < x))).toBe(true);
+    }
+    expect(askPar(ASK_CASES['11a'], candidates(ASK_CASES['11a']))).toBe(2);
+    expect(askPar(ASK_CASES['11b'], candidates(ASK_CASES['11b']))).toBe(3);
+    expect(bestAsks(ASK_CASES['11a'], candidates(ASK_CASES['11a']))).toEqual([2]);
+    expect(bestAsks(ASK_CASES['11b'], candidates(ASK_CASES['11b']))).toEqual([2, 5]);
+    expect(new Asker(askFixture('11a')).par).toBe(2);
+    expect(new Asker(askFixture('11b')).par).toBe(3);
+  });
+
+  it('never has a path from the pet straight to the receiver', () => {
+    for (const id of ids) {
+      const c = ASK_CASES[id];
+      expect(c.paths.some(([a, b]) => (a === 0 && b === c.receiver) || (b === 0 && a === c.receiver))).toBe(
+        false,
+      );
+      for (const [a, b] of c.paths) {
+        expect(a).not.toBe(b);
+        expect(Math.max(a, b)).toBeLessThan(c.n);
+      }
+    }
+  });
+
+  it('over every sequence of asks, candidates never empty and the final group agrees with every answer', () => {
+    for (const id of ids) {
+      const friends = askable(ASK_CASES[id]);
+      expect(friends).toEqual([1, 2, 4, 5]);
+      const all = candidates(ASK_CASES[id]);
+      for (const seq of sequences(friends)) {
+        const a = new Asker(askFixture(id));
+        for (const f of seq) {
+          const before = a.candidates;
+          const wasDone = a.done;
+          const r = a.ask(f);
+          expect(a.candidates.length).toBeGreaterThan(0);
+          if (wasDone) {
+            expect(r.result).toBe('ignored');
+            expect(a.candidates).toEqual(before);
+          }
+        }
+        // Every answer given is true of every remaining candidate (and so of the final group).
+        for (const [f, yes] of a.asked) for (const g of a.candidates) expect(g.includes(f)).toBe(yes);
+        expect(a.candidates.every((g) => all.some((x) => x.join() === g.join()))).toBe(true);
+        if (a.done) {
+          expect(a.carriers).toEqual(a.candidates[0]);
+          for (const [f, yes] of a.asked) expect(a.carriers!.includes(f)).toBe(yes);
+        } else expect(a.carriers).toBeNull();
+        // Asking everyone always settles it.
+        expect(play(id, [...seq, ...friends]).done).toBe(true);
+      }
+    }
+  });
+
+  it('following any best ask always finishes in exactly par asks, and the glow is a best ask', () => {
+    for (const id of ids) {
+      const walk = (seq: number[]) => {
+        const a = play(id, seq);
+        if (a.done) {
+          expect(a.asks).toBe(a.par);
+          expect(a.wasted).toBe(0);
+          expect(a.fewest).toBe(true);
+          expect(a.glow).toBeNull();
+          return;
+        }
+        const best = bestAsks(a.round.case, a.candidates);
+        expect(best.length).toBeGreaterThan(0);
+        expect(a.glow).toBe(best[0]);
+        expect(best).toContain(a.glow);
+        for (const f of best) {
+          expect(askable(a.round.case)).toContain(f);
+          expect(certain(a.candidates, f)).toBe(false);
+          walk([...seq, f]);
+        }
+      };
+      walk([]);
+    }
+  });
+
+  it('the glow is always a best ask, on every reachable position', () => {
+    for (const id of ids)
+      for (const seq of sequences(askable(ASK_CASES[id]))) {
+        const a = play(id, seq);
+        if (a.done) expect(a.glow).toBeNull();
+        else expect(bestAsks(a.round.case, a.candidates)).toContain(a.glow);
+      }
+  });
+
+  it('no sequence beats par, and clockwise asking costs 3 at 11a and 4 at 11b', () => {
+    for (const id of ids) {
+      const par = new Asker(askFixture(id)).par;
+      for (const seq of sequences(askable(ASK_CASES[id]))) {
+        const a = play(id, seq);
+        if (a.done) expect(a.asks).toBeGreaterThanOrEqual(par);
+      }
+      const clockwise = askable(ASK_CASES[id]); // 1, 2, 4, 5 skipping pet and receiver
+      const a = new Asker(askFixture(id));
+      for (const f of clockwise) a.ask(f);
+      expect(a.done).toBe(true);
+    }
+    const cw = (id: AskCaseId) => {
+      const a = new Asker(askFixture(id));
+      for (const f of [1, 2, 4, 5]) if (!a.done) a.ask(f);
+      return a;
+    };
+    expect(cw('11a').asks).toBe(3);
+    expect(cw('11b').asks).toBe(4);
+    expect(cw('11a').fewest).toBe(false);
+  });
+
+  it('asking 5 at 11a is always certain (and wasted)', () => {
+    const c = ASK_CASES['11a'];
+    for (const seq of sequences([1, 2, 4])) {
+      const a = play('11a', seq);
+      if (a.done) continue;
+      expect(certain(a.candidates, 5)).toBe(true);
+      expect(answer(a.candidates, 5)).toBe(false);
+    }
+    expect(certain(candidates(c), 5)).toBe(true);
+    const a = new Asker(askFixture('11a'));
+    expect(a.ask(5)).toEqual({ result: 'no', certain: true });
+    expect(a.asks).toBe(1);
+    expect(a.wasted).toBe(1);
+  });
+
+  it('answers keep the larger group and a tie says not me', () => {
+    const c = ASK_CASES['11a'];
+    const cands = candidates(c);
+    // 2 is in 2 of 4: a tie says no.
+    expect(answer(cands, 2)).toBe(false);
+    // 1 is in 3 of 4 and 4 is in 3 of 4: yes.
+    expect(answer(cands, 1)).toBe(true);
+    expect(answer(cands, 4)).toBe(true);
+  });
+
+  it('a repeat ask returns repeat, counts nothing and keeps the stored answer', () => {
+    for (const id of ids)
+      for (const f of askable(ASK_CASES[id])) {
+        const a = new Asker(askFixture(id));
+        const first = a.ask(f);
+        const snapshot = {
+          asks: a.asks,
+          wasted: a.wasted,
+          hints: a.hints,
+          cands: a.candidates,
+          said: a.asked.get(f),
+        };
+        const again = a.ask(f);
+        if (a.done) {
+          // Once finished everything is ignored.
+          expect(['repeat', 'ignored']).toContain(again.result);
+        } else expect(again.result).toBe('repeat');
+        expect(a.asks).toBe(snapshot.asks);
+        expect(a.wasted).toBe(snapshot.wasted);
+        expect(a.hints).toBe(snapshot.hints);
+        expect(a.candidates).toEqual(snapshot.cands);
+        expect(a.asked.get(f)).toBe(snapshot.said);
+        expect(snapshot.said).toBe(first.result === 'yes');
+      }
+  });
+
+  it('a repeat of an asked friend mid-round is free and unchanged', () => {
+    const a = new Asker(askFixture('11b'));
+    a.ask(1);
+    const said = a.asked.get(1);
+    expect(a.ask(1).result).toBe('repeat');
+    expect(a.asks).toBe(1);
+    expect(a.asked.get(1)).toBe(said);
+    expect(a.asked.size).toBe(1);
+  });
+
+  it('asking the pet or the receiver is ignored', () => {
+    for (const id of ids) {
+      const a = new Asker(askFixture(id));
+      for (const f of [0, 3, -1, 6, 9]) expect(a.ask(f).result).toBe('ignored');
+      expect(a.asks).toBe(0);
+      expect(a.asked.size).toBe(0);
+      expect(a.candidates).toEqual(candidates(ASK_CASES[id]));
+    }
+  });
+
+  it('two certain asks set the hint to 1, and it never goes above 1', () => {
+    for (const id of ids)
+      for (const seq of sequences(askable(ASK_CASES[id]))) {
+        const a = new Asker(askFixture(id));
+        let wasted = 0;
+        for (const f of seq) {
+          const sure =
+            !a.done && !a.asked.has(f) && askable(a.round.case).includes(f) && certain(a.candidates, f);
+          const r = a.ask(f);
+          if (sure) {
+            wasted++;
+            expect(r.certain).toBe(true);
+          }
+          expect(a.wasted).toBe(wasted);
+          expect(a.hints).toBe(wasted >= 2 ? 1 : 0);
+          expect(a.hints).toBeLessThanOrEqual(1);
+        }
+      }
+    const a = new Asker(askFixture('11b'));
+    a.help();
+    a.help();
+    expect(a.hints).toBe(1);
+  });
+
+  it('complete() returns once, only when done, with no misses', () => {
+    for (const id of ids)
+      for (const seq of sequences(askable(ASK_CASES[id]))) {
+        const a = play(id, seq);
+        if (!a.done) {
+          expect(a.complete()).toBeNull();
+          expect(a.claimed).toBe(false);
+          continue;
+        }
+        const first = a.complete();
+        expect(first).toEqual({ misses: 0, hints: a.hints });
+        expect(a.misses).toBe(0);
+        expect(a.complete()).toBeNull();
+      }
+  });
+
+  it('fewest is true exactly when asks equal par', () => {
+    for (const id of ids)
+      for (const seq of sequences(askable(ASK_CASES[id]))) {
+        const a = play(id, seq);
+        expect(a.fewest).toBe(a.asks === a.par);
+      }
+  });
+
+  it('askRoundFor gives six names, the pet at 0, both cases and both mirrors, and is seeded', () => {
+    const seen = new Set<string>(),
+      mirrors = new Set<boolean>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const r = askRoundFor(new Rng(seed));
+      seen.add(r.case.id);
+      mirrors.add(r.mirror);
+      expect(r.names).toHaveLength(6);
+      expect(r.names[0]).toBe('Your pet');
+      expect(new Set(r.names).size).toBe(6);
+      expect(r.board.n).toBe(6);
+      expect(askRoundFor(new Rng(seed))).toEqual(r);
+      const a = new Asker(r);
+      expect(a.par).toBeGreaterThan(0);
+    }
+    expect([...seen].sort()).toEqual(ids);
     expect(mirrors.size).toBe(2);
   });
 });

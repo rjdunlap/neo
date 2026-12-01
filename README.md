@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 210 games; the 179 child games are listed below and the 31 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 177 games, and "grown-up" (13 and up) is played by 66 games: the 31 grown-up puzzles and 35 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 210 games; the 179 child games are listed below and the 31 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 177 games, and "grown-up" (13 and up) is played by 67 games: the 31 grown-up puzzles and 36 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -155,7 +155,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Second Chance Shed](docs/games/second-chance-shed.md) | toddler–school | Cozy Village | 8 | drag each used thing from the cart to the place that gives it a second life, and watch that place make something |
 | [Swap Meet](docs/games/swap-meet.md) | toddler–school | Cozy Village | 6 | trade pictured toys, with both objects crossing |
 | [Village Vote](docs/games/village-vote.md) | preschool–school | Cozy Village | 6 | count pictured toy preferences, then everyone plays |
-| [Relay Woods](docs/games/relay-woods.md) | toddler–school | Cozy Village | 10 | pass a picture along three connected friends |
+| [Relay Woods](docs/games/relay-woods.md) | toddler–grown-up | Cozy Village | 11 | pass a picture along three connected friends |
 | [Helper House](docs/games/helper-house.md) | preschool–school | Cozy Village | 9 | drag the eye or sun sensor to its socket so the house helps a friend, then watch a twelve-step day |
 | [Caravan Days](docs/games/caravan-days.md) | toddler–school | Cozy Village | 7 | tap the camel so it kneels, load it, and walk it to the water, the way caravans once did |
 | [Keep House](docs/games/keep-house.md) | toddler–school | Cozy Village | 6 | tap a castle door to see who lives and works inside, and put the household where its work is, the way a castle was a home and a workplace |

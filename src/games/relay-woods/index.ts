@@ -25,7 +25,7 @@ export const relayWoods: GameModule = {
   region: 'tinker-lab',
   challenge: 'space',
   skills: ['connections', 'route-planning', 'comparing-hops'],
-  bands: ['toddler', 'preschool', 'prek', 'school'],
+  bands: ['toddler', 'preschool', 'prek', 'school', 'grownup'],
   levels: (b) => rangeFor(LEVELS, b),
   describeLevel: (l) => NAMES[Math.max(0, Math.min(NAMES.length - 1, l - 1))],
   music: STYLES.paint,

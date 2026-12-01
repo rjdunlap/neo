@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/relay-woods; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `relay-woods` · **Land:** Cozy Village · **Ages:** toddler–school · **Challenge:** space · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `relay-woods` · **Land:** Cozy Village · **Ages:** toddler–grown-up · **Challenge:** space · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** connections, route-planning, comparing-hops
 
@@ -12,6 +12,7 @@
 | preschool | 1–4 |
 | pre-K | 2–6 |
 | school | 4–10 |
+| grown-up | 10–11 |
 
 | Level | Plays like |
 | --- | --- |
@@ -25,6 +26,7 @@
 | 8 | Postcard or envelope — friends on the way can read a postcard; send the surprise in an envelope |
 | 9 | Whose lock? — lock a surprise with the receiver's open padlock, not your own |
 | 10 | Keep everyone joined — add one path so a washed-out path never cuts a friend off |
+| 11 | Who saw it? — ask friends one at a time until you know exactly who carried a postcard |
 
 <!-- end generated -->
 

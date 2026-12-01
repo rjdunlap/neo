@@ -344,7 +344,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Relay Woods
 
-*toddler–school* · [Relay Woods](games/relay-woods.md)
+*toddler–grown-up* · [Relay Woods](games/relay-woods.md)
 
 ### Helper House
 
