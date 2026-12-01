@@ -149,6 +149,7 @@ import { VOICE as rhythmNeighborsVoice } from '../games/rhythm-neighbors/voice.t
 import { VOICE as ribbonWorkshopVoice } from '../games/ribbon-workshop/voice.ts';
 import { VOICE as riverTabletsVoice } from '../games/river-tablets/voice.ts';
 import { VOICE as robotPathVoice } from '../games/robot-path/voice.ts';
+import { VOICE as rollTableVoice } from '../games/roll-table/voice.ts';
 import { VOICE as roundupVoice } from '../games/roundup/voice.ts';
 import { VOICE as ruleMachineVoice } from '../games/rule-machine/voice.ts';
 import { VOICE as sampleSafariVoice } from '../games/sample-safari/voice.ts';
@@ -868,6 +869,7 @@ export const SCRIPT = {
   ...ribbonWorkshopVoice,
   ...riverTabletsVoice,
   ...robotPathVoice,
+  ...rollTableVoice,
   ...roundupVoice,
   ...ruleMachineVoice,
   ...sampleSafariVoice,

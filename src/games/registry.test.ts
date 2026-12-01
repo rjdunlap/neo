@@ -759,6 +759,7 @@ describe('game registry', () => {
       'ribbon-workshop',
       'river-tablets',
       'robot-path',
+      'roll-table',
       'roundup',
       'rule-machine',
       'sample-safari',

@@ -73,6 +73,8 @@ export async function createFixture(browser, suite) {
     (suite === 'circuitgarden' && ['4', '6'].includes(process.env.CIRCUIT_LEVELS)) ||
     // A touch phone, so an upright-ready level lays out on the upright 768 × 1024 area.
     (suite === 'woods' && process.env.WOODS_TOUCH === '1') ||
+    // Roll Table's level 3 is played upright on a touch phone.
+    suite === 'rolltable' ||
     // Observatory Files plays upright on a touch phone.
     suite === 'observatory' ||
     // Relay Woods levels 12 and 13 are played upright on a 390 × 844 touch phone.
