@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { SCRIPT } from '../../content/voice-script';
 import { pictureScene } from './art';
-import { cellFeatures, dealScenePair, SCENES } from './scenes';
+import {
+  cellFeatures,
+  colorDistance,
+  dealFits,
+  dealScenePair,
+  FITS_CHOICES,
+  looksDifferent,
+  SCENES,
+} from './scenes';
+import { puzzlePals } from './index';
+import { landing } from '../../progress/difficulty';
 import { levelsInOrder } from '../../progress/difficulty';
 import {
   boardCount,
@@ -220,8 +230,8 @@ describe('Puzzle Pals', () => {
     expect(tapHops(puzzlePlan(1)) && tapHops(puzzlePlan(2))).toBe(true);
   });
 
-  it('shows the box lid at every empty-frame level (5-7 and 9) but not Mend the picture, where it would give the answer away', () => {
-    PUZZLE_PLANS.forEach((plan) => expect(!!plan.lid).toBe(!plan.ghost && !plan.mend));
+  it('shows the box lid at every empty-frame level (5-7 and 9) but not Mend the picture or Which piece fits?, where it would give the answer away', () => {
+    PUZZLE_PLANS.forEach((plan) => expect(!!plan.lid).toBe(!plan.ghost && !plan.mend && !plan.fits));
     for (const plan of PUZZLE_PLANS.filter((p) => p.lid)) expect(plan.ghost).toBe(false);
   });
 
@@ -609,5 +619,84 @@ describe('Puzzle Pals', () => {
       expect(lid.x).toBeGreaterThanOrEqual(0);
       expect(lid.x + lid.w).toBeLessThanOrEqual(v.w);
     }
+  });
+});
+
+describe('Puzzle Pals level 13, Which piece fits?', () => {
+  it('opens toddler and preschool, is an entry level, and is nowhere else on the ladder', () => {
+    expect(levelsInOrder(LEVELS.toddler!)).toEqual([13, 2, 3, 4]);
+    expect(levelsInOrder(LEVELS.preschool!)).toEqual([13, 4, 5, 6]);
+    for (const band of ['lap', 'prek', 'school'] as const)
+      expect(levelsInOrder(LEVELS[band]!)).not.toContain(13);
+    expect(puzzlePals.entryLevels).toEqual([8, 13]);
+    // A pre-K child carried a pinned 13 across a birthday starts at pre-K's easiest, not above its top.
+    expect(landing(13, LEVELS.prek!, puzzlePals.entryLevels)).toBe(5);
+    expect(landing(13, LEVELS.toddler!, puzzlePals.entryLevels)).toBe(13);
+  });
+
+  it('is a 2 x 2 with no faint picture or lid, no turning, and never a tap-to-hop', () => {
+    const plan = puzzlePlan(13);
+    expect(plan).toMatchObject({ cols: 2, rows: 2, ghost: false, fits: true });
+    expect(plan.lid).toBeUndefined();
+    expect(plan.turns).toBeUndefined();
+    expect(tapHops(plan)).toBe(false);
+    PUZZLE_PLANS.forEach((p, i) => expect(!!p.fits).toBe(i === 12));
+    expect(FITS_CHOICES).toBe(3);
+  });
+
+  it('tells grass from the pale meadow green apart only as a look-alike, so a plain !== is not the fairness rule', () => {
+    expect(colorDistance(0xddf2cf, 0xd6f5c8)).toBeLessThan(15);
+    expect(looksDifferent(0xddf2cf, 0xd6f5c8)).toBe(false);
+    expect(looksDifferent(0x2d3a6e, 0xddf2cf)).toBe(true);
+  });
+
+  it('deals one hole and two decoys whose sky and ground both look different, from the picture and each other, for every scene', () => {
+    const holes = new Set<number>();
+    for (const target of SCENES) {
+      for (let seed = 1; seed <= 60; seed++) {
+        const { hole, decoys } = dealFits(target, 4, new Rng(seed));
+        holes.add(hole);
+        expect(hole).toBeGreaterThanOrEqual(0);
+        expect(hole).toBeLessThan(4);
+        const [a, b] = decoys;
+        expect(a.id).not.toBe(b.id);
+        for (const d of decoys) {
+          expect(d.id).not.toBe(target.id);
+          // Exactly one candidate fits: a top hole shows the sky, a bottom hole the ground, and neither can pass.
+          expect(looksDifferent(d.sky, target.sky), `${target.id} / ${d.id} sky`).toBe(true);
+          expect(looksDifferent(d.ground, target.ground), `${target.id} / ${d.id} ground`).toBe(true);
+        }
+        expect(looksDifferent(a.sky, b.sky) && looksDifferent(a.ground, b.ground)).toBe(true);
+      }
+    }
+    expect([...holes].sort()).toEqual([0, 1, 2, 3]);
+  });
+
+  it('is reproducible from the seed', () => {
+    const a = dealFits(SCENES[0], 4, new Rng(9));
+    const b = dealFits(SCENES[0], 4, new Rng(9));
+    expect(a.hole).toBe(b.hole);
+    expect(a.decoys.map((d) => d.id)).toEqual(b.decoys.map((d) => d.id));
+  });
+
+  it('lays the three choices out at least 100 units tall on a phone and sideways', () => {
+    const plan = puzzlePlan(13);
+    const ph = PICTURE_H / plan.rows;
+    for (const v of [
+      // Logical units: a phone upright is about 768 x 1663 (390 x 844 points), a short one 768 x 1260, sideways 1663 x 768.
+      { w: 768, h: 1663 },
+      { w: 768, h: 1260 },
+      { w: 768, h: 1024 },
+      { w: 1024, h: 768 },
+      { w: 1663, h: 768 },
+    ]) {
+      const L = puzzleLayout(v, plan, FITS_CHOICES, FITS_CHOICES);
+      expect(L.homes).toHaveLength(3);
+      expect(ph * L.trayScale, `${v.w} x ${v.h}`).toBeGreaterThanOrEqual(100);
+    }
+  });
+
+  it('speaks its new lines with the name slot, so they stay on device speech and need no rendered clip', () => {
+    for (const id of ['puzzle.fits', 'puzzle.fitsWrong'] as const) expect(SCRIPT[id][0]).toContain('{name}');
   });
 });
