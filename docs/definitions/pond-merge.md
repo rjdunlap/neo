@@ -9,7 +9,7 @@ Defined 2026-11-27 for [chunk 27](../ROADMAP.md#chunks) (physics games), from [P
 - **No fail line.** The source game ends when a fruit stays over the top line. Here a full pond **gently lifts** (below): the smallest friends float away as bubbles and the round goes on. Nothing is lost, nobody loses.
 - **A goal and a sticker.** The island round ends when the goal size appears, with one ordinary sticker, with or without help. "Largest size reached" is not shown in the pond; a grown-ups-window personal best is a later, separate slice.
 - **A free take-back.** The last drop can always be taken back, because the solver is deterministic and the round is a drop log.
-- **No physics library, and `src/engine/` unchanged.** `ball.ts` collides circles with pegs and walls, not with each other; the circle-pile solver lives in `src/games/pond-merge/logic.ts`. [Roll Table](../IDEAS.md#candidates) may later reuse it, and that is when it moves to a shared file, not before.
+- **No physics library, and `src/engine/` unchanged.** `ball.ts` collides circles with pegs and walls, not with each other; the circle-pile solver lives in `src/games/pond-merge/logic.ts`. [Roll Table](roll-table.md) was defined 2026-12-01 with its own top-down solver instead; a shared file waits for a third circle game.
 
 ## References
 

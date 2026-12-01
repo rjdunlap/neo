@@ -31,4 +31,4 @@ The rules are in `logic.ts`: a handwritten fixed-step (1/120 s) circle-pile solv
 
 Misses are always 0. Hints count one per press of the lightbulb (the ghost drop), and once per round when eight drops in a row make no merge. The board is a fixed 420 × 560 box that is never scaled, so it lays out the same sideways and upright (`pondLayout`); both buttons are 130 × 100 units and the chain strip (egg to swan, goal ringed) sits beside the board sideways and above it upright. The ghost finger slides the held friend to the hint's `x` and lets go; it waits until the pile is still. Sound is a plop on a drop and a pentatonic note one step higher per size on a merge.
 
-Not yet: a preschool entry (it waits on a phone playtest of the drop gesture), a grown-ups' window best size, and Roll Table, which may later share the solver.
+Not yet: a preschool entry (it waits on a phone playtest of the drop gesture), a grown-ups' window best size, Roll Table is [defined](../definitions/roll-table.md) with its own top-down solver rather than this one (a flat table wants none of the pile's resting rules).
