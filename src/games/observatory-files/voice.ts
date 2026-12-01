@@ -11,6 +11,11 @@ export const VOICE = {
   'observatory.instruct.3': [
     'Same hour, different seasons. Two watchers drew what they saw. Turn the sky and switch where you stand: which setting fits both drawings, or can’t you tell yet?',
   ],
+  'observatory.instruct.4': [
+    'These stars all formed together, and bigger stars change sooner. Set the age until the model matches the snapshots, or say you can’t tell yet.',
+  ],
+  'observatory.age': ['A model: millions of years squeezed into a slide.'],
+  'observatory.instruct.look': ['Which star would tell the two ages apart?'],
   'observatory.instruct.ask': ['Which question would tell the two apart?'],
   'observatory.instruct.claim': ['Now which setting fits every drawing?'],
   'observatory.dock': ['From the dock. The tree and the hill hide part of the sky.'],
@@ -30,4 +35,11 @@ export const VOICE = {
   'observatory.right': ['That’s it! Only {letter} fits every drawing.'],
   'observatory.hint': ['Try the glowing one.'],
   'observatory.done': ['Case closed. The sky and the drawings agree.'],
+  'observatory.pick.age': ['Set the age to one of the lettered notches first.'],
+  'observatory.same.finished': ['Finished in both. Both still fit.'],
+  'observatory.same.steady': ['Steady in both. Both still fit.'],
+  'observatory.same.swollen': ['Swollen in both. Both still fit.'],
+  'observatory.snapshot': ['A snapshot of one kind of star: steady, swollen or finished.'],
+  'observatory.right.age': ['That’s it! Only {letter} fits every snapshot.'],
+  'observatory.done.age': ['Case closed. The model and the snapshots agree.'],
 };

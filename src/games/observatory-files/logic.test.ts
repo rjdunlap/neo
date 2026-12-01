@@ -12,6 +12,10 @@ import {
   describeLevel,
   fits,
   helps,
+  lookOf,
+  MASSES,
+  sameSetting,
+  STAGES,
   type Pattern,
   type Setting,
 } from './logic';
@@ -68,13 +72,14 @@ describe('Observatory Files model', () => {
     expect(PATTERNS).toHaveLength(3);
   });
 
-  it('school plays the worked case only; grown-ups all three, each with a description', () => {
+  it('school plays the worked case only; grown-ups all four, each with a description', () => {
     expect(LEVELS.school).toEqual({ min: 1, max: 1 });
-    expect(LEVELS.grownup).toEqual({ min: 1, max: 3 });
+    expect(LEVELS.grownup).toEqual({ min: 1, max: 4 });
     expect(describeLevel(1)).toMatch(/worked case/);
     expect(describeLevel(2)).toMatch(/open case/);
     expect(describeLevel(3)).toMatch(/season file/);
-    expect(caseFor(9).level).toBe(3);
+    expect(describeLevel(4)).toMatch(/cluster file/);
+    expect(caseFor(9).level).toBe(4);
     expect(caseFor(0).level).toBe(1);
   });
 });
@@ -242,8 +247,96 @@ describe('Level 3, The season file', () => {
   });
 });
 
+/** The definition's every-age table, big / middle / small (docs/definitions/observatory-files.md#the-model). */
+const AGE_TABLE = [
+  'steady steady steady',
+  'steady steady steady',
+  'swollen steady steady',
+  'finished steady steady',
+  'finished swollen steady',
+  'finished swollen steady',
+  'finished finished steady',
+  'finished finished swollen',
+];
+const ageSurvivors = (records: readonly Parameters<typeof fits>[0][]) =>
+  AGE_TABLE.map((_, h) => h).filter((h) => records.every((r) => fits(r, { h, view: 'dock' })));
+
+describe('The cluster model', () => {
+  it('reads every age of the definition’s table', () => {
+    AGE_TABLE.forEach((row, h) => expect(MASSES.map((m) => lookOf(m, h)).join(' '), `age ${h}`).toBe(row));
+  });
+
+  it('steady outlasts swollen for every mass that finishes on the dial; bigger masses swell and finish strictly sooner', () => {
+    for (const m of MASSES) {
+      const { swells, finishes } = STAGES[m];
+      if (finishes < 8) expect(swells, m).toBeGreaterThan(finishes - swells);
+    }
+    expect(STAGES.big.swells).toBeLessThan(STAGES.middle.swells);
+    expect(STAGES.middle.swells).toBeLessThan(STAGES.small.swells);
+    expect(STAGES.big.finishes).toBeLessThan(STAGES.middle.finishes);
+    expect(STAGES.middle.finishes).toBeLessThan(STAGES.small.finishes);
+    expect(STAGES.small.finishes).toBeGreaterThanOrEqual(8);
+  });
+
+  it('ages 0 and 1, and ages 4 and 5, draw the same snapshot, and no candidate sits on them', () => {
+    const snap = (h: number) => MASSES.map((m) => lookOf(m, h)).join();
+    expect(snap(0)).toBe(snap(1));
+    expect(snap(4)).toBe(snap(5));
+    expect(new Set(AGE_TABLE.map((_, h) => snap(h))).size).toBe(6);
+    expect(CASES[4].candidates.map((s) => s.h)).toEqual([2, 3, 4]);
+  });
+
+  it('matches a cluster setting by age alone', () => {
+    expect(sameSetting({ h: 3, view: 'dock' }, { h: 3, view: 'hilltop' }, 'cluster')).toBe(true);
+    expect(sameSetting({ h: 3, view: 'dock' }, { h: 3, view: 'hilltop' })).toBe(false);
+    expect(CASES[4].kind).toBe('cluster');
+    expect([1, 2, 3].map((l) => CASES[l].kind)).toEqual(['chart', 'chart', 'chart']);
+  });
+});
+
+describe('Level 4, The cluster file', () => {
+  const c = CASES[4];
+  const [r1, r2] = c.records;
+  it('record 1 leaves J, K and L (ages 0–6); record 2 leaves K and L (ages 3–6)', () => {
+    expect(c.letters).toEqual(['J', 'K', 'L']);
+    expect(c.openAtStart).toBe(2);
+    expect(c.candidates.map((s) => fits(r1, s))).toEqual([true, true, true]);
+    expect(ageSurvivors([r1])).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    expect(c.candidates.map((s) => fits(r1, s) && fits(r2, s))).toEqual([false, true, true]);
+    expect(ageSurvivors([r1, r2])).toEqual([3, 4, 5, 6]);
+  });
+
+  it('only the middle star helps; its answer leaves K alone, and age 3 alone of eight', () => {
+    const fitting = [c.candidates[1], c.candidates[2]];
+    expect(c.questions.map((q) => helps(q, fitting))).toEqual([false, true, false]);
+    const answer = answerFor(c, c.questions[1]);
+    expect(answer).toEqual([{ mass: 'middle', look: 'steady' }]);
+    expect(c.candidates.map((s) => [r1, r2, answer].every((r) => fits(r, s)))).toEqual([false, true, false]);
+    expect(ageSurvivors([r1, r2, answer])).toEqual([3]);
+    expect(c.answer).toBe(1);
+  });
+
+  it('J is one miss against record 2; the unhelpful Look closers reply with the shared look and are free; L after the answer is one miss; K finishes', () => {
+    const r = new CaseRound(4);
+    expect(r.claim(0)).toEqual({ kind: 'wrong', record: 1, opened: false });
+    expect(r.claim(1)).toEqual({ kind: 'might' });
+    expect(r.claim(2)).toEqual({ kind: 'might' });
+    expect(r.cantTell()).toEqual({ kind: 'right', opened: false });
+    expect(r.stage).toBe('ask');
+    expect(r.ask(0)).toEqual({ kind: 'useless', yes: true, look: 'finished' });
+    expect(r.ask(2)).toEqual({ kind: 'useless', yes: true, look: 'steady' });
+    expect(r.misses).toBe(1);
+    expect(r.hintAction()).toEqual({ kind: 'ask', q: 1 });
+    expect(r.ask(1)).toEqual({ kind: 'decides', record: [{ mass: 'middle', look: 'steady' }] });
+    expect(r.survivors()).toEqual([1]);
+    expect(r.claim(2)).toEqual({ kind: 'wrong', record: 2, opened: false });
+    expect(r.claim(1)).toEqual({ kind: 'right' });
+    expect({ misses: r.misses, hints: r.hints }).toEqual({ misses: 2, hints: 0 });
+  });
+});
+
 describe('hints and accounting', () => {
-  it.each([1, 2, 3])('following hintAction finishes level %i with no miss and no hint', (level) => {
+  it.each([1, 2, 3, 4])('following hintAction finishes level %i with no miss and no hint', (level) => {
     const r = new CaseRound(level);
     for (let step = 0; step < 6 && !r.finished; step++) {
       const a = r.hintAction()!;

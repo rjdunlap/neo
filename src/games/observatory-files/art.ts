@@ -1,8 +1,22 @@
 // Observatory Files' drawings, all Graphics from the shared palette: the invented sky chart and its three patterns, the
-// land that hides part of it from each viewpoint, and the record cards' marks.
+// land that hides part of it from each viewpoint, the record cards' marks, and (level 4) the invented cluster window,
+// its mass legend and its snapshot cards.
 import { Container, Graphics } from 'pixi.js';
 import { cream, ink, swatch } from '../../art/palette';
-import { MASKS, PATTERNS, START, type Fact, type Pattern, type Viewpoint } from './logic';
+import { label } from '../../ui/text';
+import {
+  MASKS,
+  MASSES,
+  PATTERNS,
+  START,
+  lookOf,
+  type Fact,
+  type Look,
+  type Mass,
+  type Pattern,
+  type StarFact,
+  type Viewpoint,
+} from './logic';
 
 const NIGHT = 0x26305a;
 const NIGHT_EDGE = 0x161c3a;
@@ -225,4 +239,121 @@ export function iconArt(size = 200): Container {
   drawLand(land, 'hilltop', r);
   c.addChild(land);
   return c;
+}
+
+// The cluster file (level 4) ---------------------------------------------------------------------------------------
+
+/** Each mass's ring radius (its size gives the mass) and its steady colour: big blue-white, middle yellow, small orange. */
+const RING: Record<Mass, number> = { big: 34, middle: 25, small: 17 };
+const STEADY: Record<Mass, number> = {
+  big: swatch.blue.light,
+  middle: swatch.yellow.fill,
+  small: swatch.orange.fill,
+};
+/** The cluster's invented star spots, in a 200-radius window: two big, three middle, four small. */
+const SPOTS: Record<Mass, readonly [number, number][]> = {
+  big: [
+    [-90, -60],
+    [62, -100],
+  ],
+  middle: [
+    [-20, -132],
+    [104, -18],
+    [-112, 40],
+  ],
+  small: [
+    [8, -40],
+    [-46, 12],
+    [52, 42],
+    [-8, 84],
+  ],
+};
+
+/** One star of a mass with a look at (x, y): its mass ring, then a steady dot, a swollen disk or a finished dot. */
+export function drawStar(g: Graphics, mass: Mass, look: Look, x: number, y: number, s = 1) {
+  const r = RING[mass] * s;
+  g.circle(x, y, r).stroke({ width: Math.max(1.5, 2.5 * s), color: cream, alpha: 0.55 });
+  if (look === 'steady') g.circle(x, y, r * 0.55).fill(STEADY[mass]);
+  else if (look === 'swollen') {
+    g.circle(x, y, r * 1.35).fill({ color: swatch.red.fill, alpha: 0.55 });
+    g.circle(x, y, r * 1.05).fill({ color: swatch.orange.fill, alpha: 0.75 });
+  } else {
+    g.circle(x, y, 9 * s).stroke({ width: Math.max(1, 1.5 * s), color: swatch.white.line });
+    g.circle(x, y, 5 * s).fill({ color: swatch.white.light, alpha: 0.85 });
+  }
+}
+
+/**
+ * The cluster window at age `h`: the same circle as the chart, not turning, every star in its mass ring with the look
+ * the model gives it, and the age label along its foot, always on screen.
+ */
+export function clusterArt(r: number, h: number): Container {
+  const c = new Container();
+  const g = new Graphics();
+  g.circle(0, 0, r).fill(NIGHT).stroke({ width: 6, color: NIGHT_EDGE });
+  const s = r / 200;
+  for (let i = 0; i < 14; i++) {
+    const p = polar((i * 137) % 360, r * (0.3 + ((i * 53) % 60) / 100));
+    g.circle(p.x, p.y, 1.6).fill({ color: cream, alpha: 0.35 });
+  }
+  for (const m of MASSES) for (const [x, y] of SPOTS[m]) drawStar(g, m, lookOf(m, h), x * s, y * s, s);
+  c.addChild(g);
+  const t = label('A model: millions of years\nsqueezed into a slide.', Math.round(r / 11), cream, '500');
+  t.position.set(0, r * 0.7);
+  c.addChild(t);
+  return c;
+}
+
+/** The mass legend in the viewpoint slots: three rings, big to small, each with its steady dot, on a cream panel. */
+export function legendArt(w: number, h: number): Container {
+  const c = new Container();
+  const g = new Graphics();
+  g.roundRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, 18)
+    .fill(NIGHT)
+    .stroke({ width: 4, color: NIGHT_EDGE });
+  const s = Math.min(1, (h - 16) / 72, w / 260);
+  const pitch = Math.min(84 * s, (w - 20) / 3);
+  MASSES.forEach((m, i) => drawStar(g, m, 'steady', (i - 1) * pitch, 0, s));
+  c.addChild(g);
+  return c;
+}
+
+/** Four camera-frame corners round a box centred on (x, y). */
+function frameCorners(g: Graphics, x: number, y: number, w: number, h: number, s: number) {
+  const k = 12 * s;
+  for (const [dx, dy] of [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ]) {
+    const cx = x + (dx * w) / 2;
+    const cy = y + (dy * h) / 2;
+    g.moveTo(cx - dx * k, cy)
+      .lineTo(cx, cy)
+      .lineTo(cx, cy - dy * k)
+      .stroke({ width: Math.max(2, 4 * s), color: cream, cap: 'round', join: 'round' });
+  }
+}
+
+/**
+ * One snapshot fact on a card: one star of its mass with its look, inside camera-frame corners. Asking (a Look-closer
+ * card), the star's mass ring stands empty under a magnifier.
+ */
+export function drawStarFact(g: Graphics, f: StarFact, x: number, y: number, s: number, asking = false) {
+  g.roundRect(x - 54 * s, y - 44 * s, 108 * s, 88 * s, 10 * s).fill(NIGHT);
+  if (!asking) {
+    drawStar(g, f.mass, f.look, x, y, s);
+    frameCorners(g, x, y, 92 * s, 72 * s, s);
+    return;
+  }
+  const r = RING[f.mass] * s;
+  g.circle(x - 6 * s, y - 4 * s, r).stroke({ width: Math.max(1.5, 2.5 * s), color: cream, alpha: 0.8 });
+  // The magnifier, over the ring's lower right.
+  const mx = x + 14 * s;
+  const my = y + 10 * s;
+  g.circle(mx, my, 20 * s).stroke({ width: 5 * s, color: swatch.brown.light });
+  g.moveTo(mx + 14 * s, my + 14 * s)
+    .lineTo(mx + 30 * s, my + 30 * s)
+    .stroke({ width: 8 * s, color: swatch.brown.fill, cap: 'round' });
 }
