@@ -70,6 +70,7 @@ describe('the entries', () => {
       'stays',
       'goes-back',
       'cant-go-back',
+      'water-states',
     ]);
     expect(entriesOf('far-lights').map((e) => e.key)).toEqual(['strong-far']);
     expect(entriesOf('chain-reaction').map((e) => e.key)).toEqual(['spring-skip']);
@@ -93,7 +94,7 @@ describe('the entries', () => {
         26 +
         6 +
         1 +
-        7 +
+        8 +
         3 +
         6 +
         1 +
@@ -166,6 +167,13 @@ describe('the entries', () => {
           if (e.key === 'cant-go-back') {
             expect(said, e.id).toContain('toast');
             expect(said, e.id).toContain("can't go back");
+            break;
+          }
+          // Level 8: the same sentence as the card's observation (docs/definitions/melt-and-freeze-states.md).
+          if (e.key === 'water-states') {
+            expect(said, e.id).toBe(
+              'water vapor cooled into tiny liquid drops. the collected water froze into ice.',
+            );
             break;
           }
           expect(said, e.id).toContain(e.key === 'stays' ? 'stay the same' : e.key);
@@ -303,6 +311,9 @@ describe('the entries', () => {
       } else if (e.game === 'melt-freeze' && (e.key === 'goes-back' || e.key === 'cant-go-back')) {
         expect(find).toContain('snowflake');
         expect(found).toContain(e.key === 'goes-back' ? 'went hard again' : 'stayed toast');
+      } else if (e.game === 'melt-freeze' && e.key === 'water-states') {
+        expect(find).toContain('cloud');
+        expect(found).toContain('froze into ice');
       } else if (e.game === 'melt-freeze') {
         expect(find.toLowerCase()).toContain('warm');
         expect(found).toContain(e.key === 'stays' ? 'stayed the same' : 'melted');

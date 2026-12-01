@@ -134,6 +134,7 @@ import { HOW_TO as pondTypingHowTo } from '../games/pond-typing/howto.ts';
 import { HOW_TO as puddleGobbleHowTo } from '../games/puddle-gobble/howto.ts';
 import { HOW_TO as puddleLensHowTo } from '../games/puddle-lens/howto.ts';
 import { HOW_TO as puppetStageHowTo } from '../games/puppet-stage/howto.ts';
+import { HOW_TO as puppetWorkshopHowTo } from '../games/puppet-workshop/howto.ts';
 import { HOW_TO as puzzlePalsHowTo } from '../games/puzzle-pals/howto.ts';
 import { HOW_TO as pyramidSolitaireHowTo } from '../games/pyramid-solitaire/howto.ts';
 import { HOW_TO as quickTricksHowTo } from '../games/quick-tricks/howto.ts';
@@ -361,6 +362,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'puddle-gobble': puddleGobbleHowTo,
   'puddle-lens': puddleLensHowTo,
   'puppet-stage': puppetStageHowTo,
+  'puppet-workshop': puppetWorkshopHowTo,
   'puzzle-pals': puzzlePalsHowTo,
   'pyramid-solitaire': pyramidSolitaireHowTo,
   'quick-tricks': quickTricksHowTo,

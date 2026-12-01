@@ -43,7 +43,7 @@ import { GAMES } from '../registry';
 import { landFor, visibleIn, olderIn, landPages, landLayout } from '../../content/lands';
 it('Painted Canyon capacity retains all bands, both sides/pages in every supported view', () => {
   const land = landFor('treehouse');
-  expect(land.games.length).toBe(11);
+  expect(land.games.length).toBe(12);
   for (const band of ['lap', 'toddler', 'preschool', 'prek', 'school', 'grownup'] as const) {
     const younger = visibleIn(land, band, GAMES),
       older = olderIn(land, band, GAMES);
