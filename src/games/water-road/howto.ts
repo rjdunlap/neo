@@ -30,10 +30,15 @@ export const HOW_TO: GameHowTo = {
       to: 6,
       text: 'Switch between going round the hill or straight through the tunnel, set the piers downhill, then open the spring.',
     },
+    {
+      from: 7,
+      to: 7,
+      text: 'Set the receiving tank lower than the header tank across the deep valley, then open the spring.',
+    },
   ],
   finish: [
     { from: 1, to: 3, text: 'The arch stands on its own and the pet walks through.' },
-    { from: 4, to: 6, text: 'The water reaches the town and the fountain splashes, twice.' },
+    { from: 4, to: 7, text: 'The water reaches the town and the fountain splashes, twice.' },
   ],
   note: [
     {
@@ -60,6 +65,11 @@ export const HOW_TO: GameHowTo = {
       from: 6,
       to: 6,
       text: 'Switching roads and moving piers is never counted, and either road that goes down all the way is right; only opening the spring when the water stops is one miss, and two light a glow (one hint). Each road tab shows its stretches and the least fall it needs: the tunnel is always shorter, but in one of the two cases it needs more fall. Roman aqueducts followed gentle contours round hills or cut tunnels straight through them.',
+    },
+    {
+      from: 7,
+      to: 7,
+      text: 'Moving the receiving tank is never counted; only opening the spring when the tank is not lower than the header is one miss, and two light a glow (one hint). Far lower still arrives, with a tip about wasted fall. Roman aqueducts crossed deep valleys in sealed inverted siphons, the receiving tank a little lower than the header.',
     },
   ],
 };

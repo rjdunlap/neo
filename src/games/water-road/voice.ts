@@ -72,4 +72,14 @@ export const VOICE = {
   'wr6.round': ['Round the hill: five stretches, and it needs a fall of {fall}.'],
   'wr6.tunnel': ['Through the hill: two stretches and a cascade, and it needs a fall of {fall}.'],
   'wr6.pass': ['Downhill all the way to the town!'],
+  'wr7.instruct': ['Set the receiving tank lower than the header tank, then open the spring.'],
+  'wr7.history': [
+    'To cross a deep valley without tall arches, water dropped through a sealed pipe and climbed the other side.',
+  ],
+  'wr7.miss.high': [
+    'The receiving tank is at {receiving}, and the header tank is at {header}. Water cannot climb higher than where it started!',
+  ],
+  'wr7.just-right': ['Right across the deep valley, without wasting fall!'],
+  'wr7.low': ['It reached the tank! Setting it just below the header saves fall for the town.'],
+  'wr7.glow': ['Lower the receiving tank with the glowing arrow, then open the spring.'],
 } satisfies Record<string, string[]>;

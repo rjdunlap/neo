@@ -1,6 +1,8 @@
 # Water Road, levels 6–8 (definition)
 
-Defined 2026-12-01 as slice AM4 (level 6 built 2026-12-01 in [PR #2608](https://github.com/rjdunlap/neo/pull/2608); levels 7–8 queued) of the [ancient-mediterranean study](../deep-dives/subjects/ancient-mediterranean.md#build-slices-in-order), extending [Water Road, levels 1–5](water-road.md) (built in PR #1022 and PR #1043). Levels 1–5 are unchanged and never renumbered; existing pins stay valid.
+**Built:** levels 6–7 (PR #2608, PR #2611); to build level 8, read “Level 8, *The fountains first* (`mode: 'fountains'`)”.
+
+Defined 2026-12-01 as slice AM4 (level 6 built 2026-12-01 in [PR #2608](https://github.com/rjdunlap/neo/pull/2608); level 7 built 2026-12-01 in [PR #2611](https://github.com/rjdunlap/neo/pull/2611); level 8 queued) of the [ancient-mediterranean study](../deep-dives/subjects/ancient-mediterranean.md#build-slices-in-order), extending [Water Road, levels 1–5](water-road.md) (built in PR #1022 and PR #1043). Levels 1–5 are unchanged and never renumbered; existing pins stay valid.
 
 **IDs and placement.** Takes the next free IDs **6** (*Round the hill or through it*), **7** (*The siphon*), and **8** (*The fountains first*). Per the [October 23 standing decisions](../archive/DECISIONS-2026-10-23.md#standing-rules) (S2), levels 6–8 sit at the top of **`school`** (level 6 about 9 and up, levels 7–8 about 10 and up; no new band, no gate). `LEVELS.school` becomes `{ min: 3, max: 8 }`; `toddler`, `preschool`, and `prek` ranges stay unchanged. Level 9 (*The Water Commissioner*) stays a separate grown-up Lantern Lake puzzle (AM5), not here. Build scope: one batch (`water-road 3`) builds levels 6–8 together (or splits 6 from 7–8 only if a build session needs smaller batches).
 

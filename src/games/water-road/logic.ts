@@ -330,11 +330,17 @@ export function botMove(
 // ——— Plans for the grown-ups ———
 
 export function planFor(level: number): {
-  level: 1 | 2 | 3 | 4 | 5 | 6;
-  id: 'keystone' | 'pairs' | 'buttress' | 'downhill' | 'valley' | 'contour';
+  level: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  id: 'keystone' | 'pairs' | 'buttress' | 'downhill' | 'valley' | 'contour' | 'siphon';
   name: string;
 } {
-  if (level >= 6)
+  if (level >= 7)
+    return {
+      level: 7,
+      id: 'siphon',
+      name: 'The siphon (school, about 10 and up): set the receiving tank lower than the header across a deep valley, then open the spring (two cases)',
+    };
+  if (level === 6)
     return {
       level: 6,
       id: 'contour',
@@ -375,7 +381,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 1 },
   preschool: { min: 1, max: 2 },
   prek: { min: 2, max: 4 },
-  school: { min: 3, max: 6 },
+  school: { min: 3, max: 7 },
 };
 
 // ——— Levels 4–5: the water road ———
@@ -907,6 +913,88 @@ export const contourHint = (plan: ContourPlan, s: ContourState): PierHint | null
 
 export const nextCase = (plan: ContourPlan, s: ContourState): ContourState => contourStart(plan, s.case + 1);
 
+// ——— Level 7: The siphon ———
+//
+// A valley too deep and wide for arches. Water drops from a fixed header tank down a sealed pipe to the valley floor
+// (height 0) and climbs the far side toward a receiving tank she raises or lowers (0–8). It arrives only when the
+// receiving tank is lower than the header tank; far lower still arrives but wastes fall (a tip, never a miss).
+// Definition: docs/definitions/water-road-6-8.md (level 7).
+
+export const MAX_SIPHON_STEP = 8;
+export const SIPHON_CASES = 2;
+
+export interface SiphonCase {
+  /** The header tank's height (fixed). */
+  header: number;
+  /** Where the receiving tank starts: above the header in the first case, level with it in the second. */
+  start: number;
+}
+
+export interface SiphonPlan {
+  level: 7;
+  cases: SiphonCase[];
+}
+
+export interface SiphonState {
+  case: number;
+  receiving: number;
+  done: boolean;
+}
+
+/** The one rule: water in a sealed pipe can only arrive somewhere lower than where it started. */
+export const reachesSiphon = (header: number, receiving: number): boolean => receiving < header;
+
+/** Arrives, but more than two steps below the header: fall the town could have used (a tip, never a miss). */
+export const wastedFall = (header: number, receiving: number): boolean => receiving < header - 2;
+
+/** Case 1: header 5 or 6, the receiving tank one or two above it. Case 2: header 4–7, the receiving tank level with it. */
+export function siphonPlan(rng: Rng): SiphonPlan {
+  const h1 = rng.int(5, 6);
+  const h2 = rng.int(4, 7);
+  return {
+    level: 7,
+    cases: [
+      { header: h1, start: h1 + rng.int(1, 2) },
+      { header: h2, start: h2 },
+    ],
+  };
+}
+
+export const siphonStart = (plan: SiphonPlan, i = 0): SiphonState => ({
+  case: i,
+  receiving: plan.cases[i].start,
+  done: false,
+});
+
+/** An arrow on the receiving tank (free): one step up or down, or a soft bump at 0 or 8. */
+export function pressSiphon(s: SiphonState, dir: 1 | -1): { state: SiphonState; bumped: boolean } {
+  if (s.done) return { state: s, bumped: false };
+  const h = s.receiving + dir;
+  if (h < 0 || h > MAX_SIPHON_STEP) return { state: s, bumped: true };
+  return { state: { ...s, receiving: h }, bumped: false };
+}
+
+/**
+ * Open the spring: the water arrives (done; `wasted` when it is far lower than needed), or it climbs the far pipe only
+ * as high as the header and stops short of the tank (one miss; nothing she set moves).
+ */
+export function openSiphon(
+  plan: SiphonPlan,
+  s: SiphonState,
+): { state: SiphonState; event: 'arrives' | 'short'; wasted: boolean } {
+  const header = plan.cases[s.case].header;
+  if (!reachesSiphon(header, s.receiving)) return { state: s, event: 'short', wasted: false };
+  return { state: { ...s, done: true }, event: 'arrives', wasted: wastedFall(header, s.receiving) };
+}
+
+/** The glow: the down arrow while the receiving tank is not below the header, then nothing (Open glows). */
+export function siphonHint(plan: SiphonPlan, s: SiphonState): { dir: -1 } | null {
+  return s.done || reachesSiphon(plan.cases[s.case].header, s.receiving) ? null : { dir: -1 };
+}
+
+export const nextSiphonCase = (plan: SiphonPlan, s: SiphonState): SiphonState =>
+  siphonStart(plan, s.case + 1);
+
 export type WaterBotMove =
   | { tap: 'card'; card: 0 | 1 }
   | { tap: 'arrow'; pier: number; dir: 1 | -1 }
@@ -916,9 +1004,14 @@ export type WaterBotMove =
 
 /** Never an opening that pools or slides: the falling card, the arrows along the hint, the arches from the spring side, then each earth end. */
 export function waterBotMove(
-  plan: DownhillPlan | ValleyPlan | ContourPlan,
-  state: DownhillState | ValleyState | ContourState,
+  plan: DownhillPlan | ValleyPlan | ContourPlan | SiphonPlan,
+  state: DownhillState | ValleyState | ContourState | SiphonState,
 ): WaterBotMove | null {
+  if (plan.level === 7) {
+    const s = state as SiphonState;
+    if (s.done || s.case >= plan.cases.length) return null;
+    return siphonHint(plan, s) ? { tap: 'arrow', pier: 0, dir: -1 } : { tap: 'open' };
+  }
   if (plan.level === 6) {
     const s = state as ContourState;
     if (s.done || s.case >= plan.cases.length) return null;

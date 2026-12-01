@@ -196,7 +196,8 @@ describe('plans', () => {
     expect(planFor(3).id).toBe('buttress');
     expect(planFor(4).id).toBe('downhill');
     expect(planFor(5).level).toBe(5);
-    expect(planFor(9).level).toBe(6);
+    expect(planFor(6).level).toBe(6);
+    expect(planFor(9).level).toBe(7);
   });
 });
 
