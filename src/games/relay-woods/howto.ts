@@ -48,10 +48,19 @@ export const HOW_TO: GameHowTo = {
       text: 'Tap a friend to ask if they carried the postcard. Pick questions that rule out the most routes.',
     },
     {
+      from: 12,
+      to: 12,
+      text: 'Build paths on dotted lines by tapping two friends, then tap Rain. Use as few as you can.',
+    },
+    {
       to: 10,
       text: 'The blue arrow starts this picture again. The yellow light shows a next step; ask again to watch the finger carry it through.',
     },
-    { from: 11, text: 'Help lights a best friend to ask; ask again to watch the finger.' },
+    { from: 11, to: 11, text: 'Help lights a best friend to ask; ask again to watch the finger.' },
+    {
+      from: 12,
+      text: 'Tap a built path’s ends again to remove it. Help lights the next move; ask again for the finger.',
+    },
   ],
   finish: [
     { to: 3, text: 'Any clear walk that reaches the receiver finishes the round.' },
@@ -61,7 +70,11 @@ export const HOW_TO: GameHowTo = {
     { from: 8, to: 8, text: 'Both messages arrive, the surprise in an envelope.' },
     { from: 9, to: 9, text: 'The friend opens it with their key.' },
     { from: 10, to: 10, text: 'Every friend stays joined. A wrong path goes back.' },
-    { from: 11, text: 'Everyone who carried it holds up the postcard.' },
+    { from: 11, to: 11, text: 'Everyone who carried it holds up the postcard.' },
+    {
+      from: 12,
+      text: 'Every friend stays joined in the rain.',
+    },
   ],
   note: 'A fictional chain of friends. Retracing and restarting are free. Help stays recorded through retries. A lost piece is never her mistake. A postcard others saw, or a lock that would not open, is shown and tried again, never a lost round. You may optionally Keep the delivered mosaic (at 8, the surprise) in the shared picture slot.',
 };

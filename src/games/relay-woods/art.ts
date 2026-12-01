@@ -321,3 +321,15 @@ export function rainDrops(h = 70): Graphics {
   g.eventMode = 'none';
   return g;
 }
+/** Level 12's dotted line: where a new path may go, short dashes from `a` to `b`. */
+export function dottedLine(g: Graphics, a: { x: number; y: number }, b: { x: number; y: number }) {
+  const len = Math.hypot(b.x - a.x, b.y - a.y),
+    ux = (b.x - a.x) / len,
+    uy = (b.y - a.y) / len;
+  // Start and stop clear of the stumps (radius 60), so the dashes read as a gap to fill.
+  for (let d = 62; d < len - 62; d += 26) {
+    const e = Math.min(d + 14, len - 62);
+    g.moveTo(a.x + ux * d, a.y + uy * d).lineTo(a.x + ux * e, a.y + uy * e);
+  }
+  g.stroke({ width: 8, color: wood.line, cap: 'round' });
+}

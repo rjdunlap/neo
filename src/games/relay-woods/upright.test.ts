@@ -12,6 +12,8 @@ import {
   layout,
   mailLayout,
   piecesLayout,
+  PATHS_CASE_IDS,
+  pathsFixture,
 } from './logic';
 
 /**
@@ -221,5 +223,25 @@ describe.each(Object.entries({ ...views, ...sideways }))('Relay Woods level 11 o
         expect(
           uprightProblems(v, [...t, ...bubbles, sign], 0).filter((s) => /bubble|request/.test(s)),
         ).toEqual([]);
+      });
+});
+
+/**
+ * Level 12 *Fewest new paths*: level 10's stumps (120) on the same ellipse, Rain in Start over's slot and Help (130 x
+ * 100); dotted lines, planks and the cloud take no input. Every view, both cases and both mirrors.
+ */
+describe.each(Object.entries({ ...views, ...sideways }))('Relay Woods level 12 on %s', (_, v) => {
+  for (const id of PATHS_CASE_IDS)
+    for (const mirror of [false, true])
+      it(`${id}${mirror ? ', mirrored' : ''}: stumps, Rain and Help are whole, apart and clear`, () => {
+        const r = pathsFixture(id, mirror);
+        const b = joinLayout(v, r);
+        expect(b.stumps).toHaveLength(r.board.n);
+        const t: Target[] = [
+          ...b.stumps.map((pt, i) => square(`stump ${i}`, pt, 120)),
+          { what: 'rain', x: b.reset.x, y: b.reset.y, w: 130, h: 100 },
+          { what: 'help', x: b.help.x, y: b.help.y, w: 130, h: 100 },
+        ];
+        expect(uprightProblems(v, t)).toEqual([]);
       });
 });
