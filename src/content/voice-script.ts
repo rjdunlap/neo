@@ -105,6 +105,7 @@ import { VOICE as notAlwaysVoice } from '../games/not-always/voice.ts';
 import { VOICE as noticeBoardVoice } from '../games/notice-board/voice.ts';
 import { VOICE as numberNookVoice } from '../games/number-nook/voice.ts';
 import { VOICE as numberTrailsVoice } from '../games/number-trails/voice.ts';
+import { VOICE as observatoryFilesVoice } from '../games/observatory-files/voice.ts';
 import { VOICE as oppositesVoice } from '../games/opposites/voice.ts';
 import { VOICE as orbitGardenVoice } from '../games/orbit-garden/voice.ts';
 import { VOICE as orchardRowsVoice } from '../games/orchard-rows/voice.ts';
@@ -822,6 +823,7 @@ export const SCRIPT = {
   ...noticeBoardVoice,
   ...numberNookVoice,
   ...numberTrailsVoice,
+  ...observatoryFilesVoice,
   ...oppositesVoice,
   ...orbitGardenVoice,
   ...orchardRowsVoice,

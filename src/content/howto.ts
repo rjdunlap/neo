@@ -106,6 +106,7 @@ import { HOW_TO as notAlwaysHowTo } from '../games/not-always/howto.ts';
 import { HOW_TO as noticeBoardHowTo } from '../games/notice-board/howto.ts';
 import { HOW_TO as numberNookHowTo } from '../games/number-nook/howto.ts';
 import { HOW_TO as numberTrailsHowTo } from '../games/number-trails/howto.ts';
+import { HOW_TO as observatoryFilesHowTo } from '../games/observatory-files/howto.ts';
 import { HOW_TO as oppositesHowTo } from '../games/opposites/howto.ts';
 import { HOW_TO as orbitGardenHowTo } from '../games/orbit-garden/howto.ts';
 import { HOW_TO as orchardRowsHowTo } from '../games/orchard-rows/howto.ts';
@@ -332,6 +333,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'notice-board': noticeBoardHowTo,
   'number-nook': numberNookHowTo,
   'number-trails': numberTrailsHowTo,
+  'observatory-files': observatoryFilesHowTo,
   'opposites': oppositesHowTo,
   'orbit-garden': orbitGardenHowTo,
   'orchard-rows': orchardRowsHowTo,
