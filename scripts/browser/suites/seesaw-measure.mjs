@@ -7,6 +7,10 @@ export function createSuite({ page, log, launch, finished, screenshot }) {
         await predictPlay();
         continue;
       }
+      if (level === 18) {
+        await jarPlay();
+        continue;
+      }
       await launch('seesaw-balance', level, 'Mia', level === 16 ? 'school' : 'prek');
       await page.setViewportSize({ width: 768, height: 1024 });
       await page.waitForTimeout(400);
@@ -193,6 +197,91 @@ export function createSuite({ page, log, launch, finished, screenshot }) {
     await finished('seesaw-balance');
     log(
       'Seesaw17: three wrong predictions unscored, held/released sums, Continue, no journal, single saved reward and portrait passed',
+    );
+    await page.setViewportSize({ width: 1024, height: 768 });
+  }
+  /** Level 18, Weigh It: a wrong Before pad, a hint, a changed guess and a wrong After pad, upright, then the bot finishes. */
+  async function jarPlay() {
+    await launch('seesaw-balance', 18, 'Mia', 'school');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(400);
+    const history = await page.evaluate(async () => {
+      const g = neo.scene.game;
+      const history = kit.store.stats('seesaw-balance').history.length;
+      await kit.until(() => !g.busy && g.jar, 10000);
+      const jarItem = g.items.find((i) => i.thing.kind === 'jar');
+      if (!jarItem || g.round.fixed[0].cubes !== 2 || g.round.answer !== 4)
+        throw new Error('Round 1 is not the two-cube jar');
+      const target = g.round.fixedSide === 'left' ? 'right' : 'left';
+      const move = async (item) => {
+        const p = item.node.toGlobal({ x: 0, y: -item.height / 2 });
+        const q = neo.scene.content.toGlobal(g.trayTop(target));
+        await kit.drag(kit.line([p.x, p.y], [q.x, q.y + 40], 20));
+        await kit.sleep(550);
+      };
+      // Unit blocks level the jar at exactly four, so there is no over here: a wrong Before pad is the first miss.
+      for (let n = 0; n < 4; n++) await move(g.items.filter((i) => !i.fixed && !i.side)[0]);
+      await kit.until(() => g.jar.step === 'before' && g.pads.length && !g.busy, 12000);
+      kit.tapOn(g.pads.find((pad) => pad.value !== 4));
+      await kit.until(() => !g.busy, 12000);
+      if (g.misses !== 1 || g.hints) throw new Error('Wrong Before not counted once: ' + [g.misses, g.hints]);
+      kit.tapOn(g.pads.find((pad) => pad.value === 4));
+      await kit.until(() => g.jar.step === 'guess' && g.pads.length && !g.busy, 12000);
+      // A hint at the guess step counts once; two guesses, the second replacing the first, are free.
+      g.askForHint();
+      g.askForHint();
+      if (g.hints !== 1) throw new Error('Guess hint not counted once');
+      kit.tapOn(g.pads.find((pad) => pad.value === 3));
+      await kit.sleep(300);
+      kit.tapOn(g.pads.find((pad) => pad.value === 5));
+      await kit.until(() => g.sun.visible, 12000);
+      if (g.jar.guess !== 5 || g.misses !== 1 || g.hints !== 1) throw new Error('Guess scored or lost');
+      return history;
+    });
+    await page.waitForTimeout(400);
+    await screenshot('seesaw-18-guess-portrait');
+    const result = await page.evaluate(async (history) => {
+      const g = neo.scene.game;
+      const target = g.round.fixedSide === 'left' ? 'right' : 'left';
+      const jarItem = g.items.find((i) => i.thing.kind === 'jar');
+      const blocks = g.items.filter((i) => i.side === target).length;
+      const angle = g.angle;
+      kit.tapOn(g.sun);
+      await kit.until(() => g.jar.step === 'after' && g.pads.length && !g.busy, 12000);
+      if (g.items.filter((i) => i.side === target).length !== blocks || Math.abs(g.angle - angle) > 0.01)
+        throw new Error('The melt moved the blocks or the beam');
+      if (!g.guessSign.text.includes('Guess: 5')) throw new Error('Guess left the sign');
+      if (jarItem.ice.children[0].alpha > 0.01 || jarItem.ice.children[1].alpha < 0.99)
+        throw new Error('Ice did not melt');
+      kit.tapOn(g.pads.find((pad) => pad.value !== 4));
+      await kit.until(() => !g.busy, 12000);
+      if (g.misses !== 2 || g.hints !== 1) throw new Error('Wrong After not counted: ' + [g.misses, g.hints]);
+      for (let step = 0; step < 80 && !g.finished; step++) {
+        await kit.until(() => !g.busy || g.finished, 12000);
+        if (g.finished) break;
+        const intent = g.autotouch();
+        if (!intent) {
+          await kit.sleep(250);
+          continue;
+        }
+        if (intent.tap) kit.tapOn(intent.tap.on, intent.tap.x ?? 0, intent.tap.y ?? 0);
+        else {
+          const item = g.items.find((i) => i.node === intent.drag.on);
+          const a = item.node.toGlobal({ x: 0, y: -item.height / 2 });
+          const b = intent.to.on.toGlobal({ x: intent.to.x ?? 0, y: intent.to.y ?? 0 });
+          await kit.drag(kit.line([a.x, a.y], [b.x, b.y + 40], 20));
+        }
+        await kit.sleep(550);
+      }
+      if (!g.finished) throw new Error('Did not finish level 18');
+      await kit.until(() => kit.store.stats('seesaw-balance').history.length > history, 10000);
+      const h = kit.store.stats('seesaw-balance').history.at(-1);
+      return [h.misses, h.hints];
+    });
+    assert.deepEqual(result, [2, 1]);
+    await finished('seesaw-balance');
+    log(
+      'Seesaw 18: a wrong Before pad, one asked hint, a changed free guess, the melt, a wrong After pad, upright, saved 2/1',
     );
     await page.setViewportSize({ width: 1024, height: 768 });
   }

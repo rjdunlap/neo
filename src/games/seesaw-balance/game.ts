@@ -390,7 +390,9 @@ class SeesawBalance implements Game {
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
     this.plan = planFor(ctx.level);
-    this.rounds = makeRounds(this.plan, ctx.rng);
+    const rounds = makeRounds(this.plan, ctx.rng);
+    // Level 18's how-to demonstration weighs one jar: three take longer than a demonstration runs before it replays.
+    this.rounds = ctx.demo && this.plan.mode === 'jar' ? rounds.slice(0, 1) : rounds;
     this.backdrop = ctx.track(
       new Backdrop(
         {
