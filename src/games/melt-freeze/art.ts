@@ -1,6 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { ink, swatch, wood } from '../../art/palette';
 import { Rng } from '../../engine/random';
+import { label } from '../../ui/text';
 import {
   arrivesCooked,
   melts,
@@ -8,6 +9,7 @@ import {
   type Box,
   type Guess,
   type SortDiscovery,
+  type StatesPicture,
   type Substance,
 } from './logic';
 
@@ -324,8 +326,16 @@ export function iconArt(seed = 1): Container {
  * The journal card: the thing hard beside its puddle, the stone and spoon side by side for the ones that stay, a puddle
  * and its hard block under the round arrow for goes back, toast and a popped kernel for can't go back.
  */
-export function meltJournalPicture(key: Substance | 'stays' | SortDiscovery): Container {
+export function meltJournalPicture(key: Substance | 'stays' | SortDiscovery | 'water-states'): Container {
   const c = new Container();
+  if (key === 'water-states') {
+    const cloud = cloudArt(0.7);
+    cloud.position.set(-40, -30);
+    const ice = solidArt('ice', 64);
+    ice.position.set(40, 44);
+    c.addChild(cloud, ice);
+    return c;
+  }
   if (key === 'goes-back') {
     const sign = binArt('back');
     sign.scale.set(0.6);
@@ -358,5 +368,134 @@ export function meltJournalPicture(key: Substance | 'stays' | SortDiscovery): Co
   const cube = solidArt(key, 80);
   cube.position.set(-30, 30);
   c.addChild(puddle, cube);
+  return c;
+}
+
+// Level 8: water changes form ---------------------------------------------------------------------
+
+const WATER = COLORS.ice;
+/** The tiny drops of the cloud, as offsets from its centre: a rounded cluster about 220 by 120 at scale 1. */
+export const CLOUD_DROPS: readonly [number, number][] = [
+  [-80, 10],
+  [-56, -18],
+  [-50, 22],
+  [-28, -40],
+  [-20, 0],
+  [-14, 34],
+  [8, -30],
+  [10, 16],
+  [30, -46],
+  [34, -8],
+  [36, 30],
+  [58, -22],
+  [62, 14],
+  [84, -2],
+  [-2, -56],
+  [-86, -14],
+];
+
+/** One tiny liquid drop, `r` across its round bottom, its point up, centred on (0, 0). */
+export function dropArt(r: number): Graphics {
+  return new Graphics()
+    .moveTo(0, -r * 1.7)
+    .quadraticCurveTo(r * 1.05, -r * 0.2, r, r * 0.15)
+    .arc(0, r * 0.15, r, 0, Math.PI)
+    .quadraticCurveTo(-r * 1.05, -r * 0.2, 0, -r * 1.7)
+    .fill(swatch.blue.light)
+    .stroke({ width: Math.max(2, r * 0.26), color: WATER.line });
+}
+
+/** A cloud drawn as a cluster of tiny liquid drops (never a puff of steam), centred on (0, 0). */
+export function cloudArt(scale = 1): Container {
+  const c = new Container();
+  for (const [x, y] of CLOUD_DROPS) {
+    const d = dropArt(7 * scale);
+    d.position.set(x * scale, y * scale);
+    c.addChild(d);
+  }
+  return c;
+}
+
+/** A shallow tray on the table, about 190 wide, its floor on (0, 0), where the sample sits. */
+export function trayArt(): Graphics {
+  return new Graphics()
+    .moveTo(-96, -26)
+    .lineTo(-80, 12)
+    .lineTo(80, 12)
+    .lineTo(96, -26)
+    .fill({ color: swatch.white.fill, alpha: 0.55 })
+    .stroke({ width: 6, color: swatch.blue.line, join: 'round' });
+}
+
+/**
+ * The air space marked while the water is vapor: an outlined bracket with a label above it and nothing drawn inside, so the
+ * vapor stays invisible. `w` by `h`, its top-left at (0, 0).
+ */
+export function vaporMark(w: number, h: number): Container {
+  const c = new Container();
+  const g = new Graphics();
+  const arm = 26;
+  for (const x of [0, w]) {
+    const s = x === 0 ? 1 : -1;
+    g.moveTo(x + s * arm, 0)
+      .lineTo(x, 0)
+      .lineTo(x, h)
+      .lineTo(x + s * arm, h);
+  }
+  g.stroke({ width: 6, color: swatch.blue.line, cap: 'round', join: 'round' });
+  c.addChild(g);
+  const text = label('Water vapor', 40, swatch.blue.line);
+  text.position.set(w / 2, -30);
+  c.addChild(text);
+  return c;
+}
+
+/** The Collect tile: drops falling into a tray. About 110 across, centred on (0, 0). */
+export function collectArt(): Container {
+  const c = new Container();
+  const tray = trayArt();
+  tray.scale.set(0.5);
+  tray.y = 38;
+  c.addChild(tray);
+  for (const [x, y] of [
+    [-22, -34],
+    [0, -10],
+    [22, -34],
+  ] as const) {
+    const d = dropArt(9);
+    d.position.set(x, y);
+    c.addChild(d);
+  }
+  const arrow = new Graphics()
+    .moveTo(-30, 0)
+    .lineTo(-30, 16)
+    .moveTo(30, 0)
+    .lineTo(30, 16)
+    .stroke({ width: 5, color: swatch.blue.line, cap: 'round' });
+  arrow.y = 4;
+  c.addChild(arrow);
+  return c;
+}
+
+/** A strip picture, about 100 across, centred on (0, 0): the cloud with one enlarged drop, the puddle, the ice. */
+export function statesPictureArt(p: StatesPicture): Container {
+  const c = new Container();
+  if (p === 'cloud') {
+    const cloud = cloudArt(0.42);
+    cloud.y = -14;
+    const big = dropArt(15);
+    big.position.set(26, 26);
+    // The enlarged drop's ring says "one of these".
+    const ring = new Graphics().circle(26, 22, 26).stroke({ width: 3, color: swatch.blue.line, alpha: 0.6 });
+    c.addChild(cloud, ring, big);
+  } else if (p === 'puddle') {
+    const puddle = puddleArt('ice', 84);
+    puddle.y = 14;
+    c.addChild(puddle);
+  } else {
+    const cube = solidArt('ice', 70);
+    cube.y = 34;
+    c.addChild(cube);
+  }
   return c;
 }

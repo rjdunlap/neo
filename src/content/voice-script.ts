@@ -133,6 +133,7 @@ import { VOICE as pondTypingVoice } from '../games/pond-typing/voice.ts';
 import { VOICE as puddleGobbleVoice } from '../games/puddle-gobble/voice.ts';
 import { VOICE as puddleLensVoice } from '../games/puddle-lens/voice.ts';
 import { VOICE as puppetStageVoice } from '../games/puppet-stage/voice.ts';
+import { VOICE as puppetWorkshopVoice } from '../games/puppet-workshop/voice.ts';
 import { VOICE as puzzlePalsVoice } from '../games/puzzle-pals/voice.ts';
 import { VOICE as pyramidSolitaireVoice } from '../games/pyramid-solitaire/voice.ts';
 import { VOICE as quickTricksVoice } from '../games/quick-tricks/voice.ts';
@@ -851,6 +852,7 @@ export const SCRIPT = {
   ...puddleGobbleVoice,
   ...puddleLensVoice,
   ...puppetStageVoice,
+  ...puppetWorkshopVoice,
   ...puzzlePalsVoice,
   ...pyramidSolitaireVoice,
   ...quickTricksVoice,

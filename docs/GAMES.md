@@ -156,6 +156,10 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *preschool–school* · [Gadget Bench](games/gadget-bench.md)
 
+### Puppet Workshop
+
+*pre-K–school* · [Puppet Workshop](games/puppet-workshop.md)
+
 ## Barnyard
 
 ### Peekaboo Barn

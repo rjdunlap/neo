@@ -134,6 +134,7 @@ export const LANDS: readonly Land[] = [
       'recipe-workshop',
       'gear-garden',
       'gadget-bench',
+      'puppet-workshop',
     ],
   },
   {
