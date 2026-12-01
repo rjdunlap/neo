@@ -167,7 +167,7 @@ M. Ten levels, four bands, a graph model, piece textures, two layouts (the map m
 4. **NC4, build:** levels 8–10 (postcard or envelope, the lock, the extra path). Decision 5 first (settled 2026-10-23); the definition moved to [Next ten](../../ready/next/) 2026-11-30. **Defined** 2026-11-30: [definition](../../definitions/relay-woods-8-10.md) (three frozen level 10 boards; build in two batches, 8–9 then 10). Rule tests for bridges and the unique private request.
 5. **NC5, build:** Feelings Faces 14 *Picture post* **defined 2026-11-30** ([definition](../../definitions/picture-post.md), PR #2549) through its dive, `CompanionRig`'s existing moods, and the social-emotional study's feeling rules; **built 2026-11-30** (PR #2557).
 6. **NC6, docs then build:** Peekaround Island 6 *Who can see it?* through its dive (done 2026-10-31: planned as level 6 *Who can't see it?*, [slice 3](../peekaround-island.md#build-slices-in-order)).
-7. **NC7, docs:** Relay Cases, six cases (two of each kind) with pars by search; decision 3 (settled 2026-10-23). Moved to [Next ten](../../ready/next/) 2026-11-30, after NC4's definition.
+7. **NC7, docs:** Relay Cases, six cases (two of each kind) with pars by search; decision 3 (settled 2026-10-23). Moved to [Next ten](../../ready/next/) 2026-11-30, after NC4's definition. **Claimed 2026-11-30** (branch `claude/define-relay-cases`).
 8. **NC8, review then build:** *Our Family Message Rules* card under the practical-card review; decision 6.
 9. **NC9, docs:** The Mixed-Up Invitations story definition; decision 7.
 10. **Pointer:** Secret Code's maker/breaker pilot carries the guessable-code lesson; nothing scheduled here.
