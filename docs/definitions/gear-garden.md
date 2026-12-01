@@ -11,7 +11,7 @@ Defined 2026-10-22 as slice 1 of the [machines-and-tools study](../deep-dives/su
 - **Quick Tricks** keeps its proposed crank microgame. Gear Garden has **no circular crank gesture** at any level: a tap is the whole input.
 - **Chain Reaction** owns ball routing; **Ramp Race** owns ramps and glide; **Seesaw Balance** (and the proposed Mobile Maker) owns weight and torque; **Lift It** owns force and rope travel. Gear Garden simulates none of these: it moves rotation through touching gears and nothing else.
 - **Attic Finds** shows an authored crank linkage to observe; it never builds one. Gear Garden is the island's only game where she connects a mechanism.
-- **Puppet Workshop** (study slice 4, undefined) would make expressive motion with cams; Gear Garden's flowers only spin and bloom.
+- **Puppet Workshop** ([defined](puppet-workshop.md) 2026-11-30, study slice 4) makes up-and-down motion with a cam; Gear Garden's flowers only spin and bloom, and its level 8 (*Your moving garden*) stays gears and spinning only, leaving cams and followers to Puppet Workshop.
 
 ## The model (`logic.ts`)
 
