@@ -13,6 +13,8 @@ import {
   padSpots,
   planFor,
   seesawGeo,
+  SUN_R,
+  sunSpot,
   thingHit,
 } from './logic';
 
@@ -41,13 +43,15 @@ describe.each(Object.entries(views))('Seesaw Balance upright on %s', (_, v) => {
         expect(g.pivot.x - reach, where).toBeGreaterThanOrEqual(0);
         expect(g.pivot.x + reach, where).toBeLessThanOrEqual(v.w);
       }
-      expect(
-        uprightProblems(
-          v,
-          padSpots(v).map((p, i) => square(`pad ${i + 1}`, p, 2 * PAD_R)),
-        ),
-        where,
-      ).toEqual([]);
+      const pads = padSpots(v).map((p, i) => square(`pad ${i + 1}`, p, 2 * PAD_R));
+      expect(uprightProblems(v, pads), where).toEqual([]);
+      // Level 18: the sun waits above the jar's end, clear of the pads, the guide and the jar's lid.
+      if (plan.mode === 'jar')
+        for (const side of ['left', 'right'] as const) {
+          const sun = sunSpot(v, side);
+          expect(uprightProblems(v, [...pads, square('sun', sun, 2 * SUN_R)]), where).toEqual([]);
+          expect(sun.y + SUN_R, where).toBeLessThan(g.pivot.y - 64 - 10 - 120);
+        }
       for (let seed = 1; seed <= 5; seed++)
         for (const round of makeRounds(plan, new Rng(seed * 13 + level))) {
           const loose = [...round.offered, ...(round.across ?? [])];

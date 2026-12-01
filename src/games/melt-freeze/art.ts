@@ -1,4 +1,5 @@
 import { Container, Graphics } from 'pixi.js';
+import { ICE, jarGlassArt, jarLidArt, sunArt } from '../../art/jar';
 import { ink, swatch, wood } from '../../art/palette';
 import { Rng } from '../../engine/random';
 import { label } from '../../ui/text';
@@ -18,20 +19,6 @@ import {
   type Substance,
 } from './logic';
 
-/** A big warm sun, about 110 units across, centred on (0, 0). */
-export function sunArt(): Graphics {
-  const g = new Graphics();
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    g.moveTo(Math.cos(a) * 40, Math.sin(a) * 40).lineTo(Math.cos(a) * 56, Math.sin(a) * 56);
-  }
-  g.stroke({ width: 10, color: swatch.orange.fill, cap: 'round' });
-  g.circle(0, 0, 36).fill(swatch.yellow.fill).stroke({ width: 5, color: swatch.orange.line });
-  g.circle(-12, -4, 4).fill(ink).circle(12, -4, 4).fill(ink);
-  g.moveTo(-12, 10).quadraticCurveTo(0, 20, 12, 10).stroke({ width: 4, color: ink, cap: 'round' });
-  return g;
-}
-
 /** A cool snowflake, about 110 units across, centred on (0, 0). */
 export function snowArt(): Graphics {
   const g = new Graphics();
@@ -50,7 +37,7 @@ export function snowArt(): Graphics {
 }
 
 const COLORS: Record<Substance, { fill: number; line: number; light: number }> = {
-  ice: { fill: 0xd6f1ff, line: swatch.blue.line, light: swatch.white.fill },
+  ice: ICE,
   butter: { fill: swatch.yellow.fill, line: swatch.yellow.line, light: swatch.yellow.light },
   chocolate: { fill: 0x7a4a2a, line: 0x55301a, light: 0xa8704a },
   stone: { fill: 0xa9a9b4, line: 0x6f6f7c, light: 0xd3d3da },
@@ -521,28 +508,6 @@ export function statesPictureArt(p: StatesPicture): Container {
 }
 
 // Level 9: the sealed jar ------------------------------------------------------------------------
-
-/** The jar's glass, contents and shut lid, about 110 units wide and 150 tall, standing on (0, 0). */
-export function jarGlassArt(): Graphics {
-  const glass = swatch.blue;
-  return new Graphics()
-    .roundRect(-50, -128, 100, 128, 20)
-    .fill({ color: glass.light, alpha: 0.35 })
-    .stroke({ width: 5, color: glass.line })
-    .roundRect(-34, -112, 10, 70, 5)
-    .fill({ color: 0xffffff, alpha: 0.55 });
-}
-
-/** The jar's lid, shut: a screw cap over the rim, drawn over the glass. */
-export function jarLidArt(): Graphics {
-  return new Graphics()
-    .roundRect(-58, -150, 116, 28, 10)
-    .fill(swatch.red.fill)
-    .stroke({ width: 5, color: swatch.red.line })
-    .moveTo(-40, -136)
-    .lineTo(40, -136)
-    .stroke({ width: 3, color: swatch.red.line, alpha: 0.6 });
-}
 
 /** The fixed reference weight, about 100 wide and 90 tall, standing on (0, 0): a plain block with a knob, no number. */
 export function weightArt(): Graphics {

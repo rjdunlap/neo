@@ -1,5 +1,7 @@
 # Seesaw Balance level 18: Weigh It (definition)
 
+**Built 2026-12-01** on `claude/seesaw-weigh-it` ([PR #2609](https://github.com/rjdunlap/neo/pull/2609)). Build notes: unit blocks level the jar at exactly its weight, so the measure step has no over (as at levels 6 and 15); the island pause sheet offers no *Start again* for a child's game, so none was added; the how-to demonstration weighs one jar, since three run past its 75-second limit. The Before, Guess and After readings share one sign line.
+
 Defined 2026-12-01 on `claude/define-weigh-it` ([PR #2605](https://github.com/rjdunlap/neo/pull/2605)) for the [matter study](../deep-dives/subjects/matter.md#candidates-and-recommended-order)'s *Weigh It* row, after Melt and Freeze's sealed jar ([level 9](melt-and-freeze-states.md#level-9--the-sealed-jar), built in PR #2592). **Melting only.** The sealed-bag fizz version stays with its named reviewer ([chemistry study](../deep-dives/subjects/chemistry.md), [recommendations](../deep-dives/subjects/RECOMMENDATIONS.md)).
 
 **What it adds:** one appended level of `seesaw-balance` (`src/games/seesaw-balance/`), level 18 *Weigh It*, school only.

@@ -1,4 +1,5 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
+import { jarGlassArt, jarLidArt, sunArt } from '../../art/jar';
 import { ink, swatch, wood } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { entryId } from '../../content/journal';
@@ -9,16 +10,7 @@ import { againIcon, checkIcon } from '../../ui/icons';
 import { drawPlank } from '../seesaw-balance/common';
 import { tile } from '../shared';
 import type { Game, GameContext, TouchIntent } from '../types';
-import {
-  drawTable,
-  jarGlassArt,
-  jarLidArt,
-  jarReadingArt,
-  puddleArt,
-  solidArt,
-  sunArt,
-  weightArt,
-} from './art';
+import { drawTable, jarReadingArt, puddleArt, solidArt, weightArt } from './art';
 import { JAR_ASK, JAR_GUESSES, jarLayout, jarReading, JarRound, jarTilt, type JarGuess } from './logic';
 
 /** The jar and weight on the big balance, drawn larger than the pictures. */

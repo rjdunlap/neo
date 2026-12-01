@@ -129,4 +129,22 @@ export const VOICE = {
   'seesawlesson.fadedYou': ['You finish it! Add a block until it is level.'],
   'seesawlesson.fadedYes': ['Level! So the box weighs {n}.'],
   'seesawlesson.explainYou': ['Now you! Add blocks until it is level, then count them. That is the weight.'],
+  // Level 18, Weigh It: device speech, outside the voice-clip prefixes (docs/definitions/seesaw-weigh-it.md).
+  'weighit.measure': ['Here is a shut jar with ice inside. Put blocks on the other side until it balances.'],
+  'weighit.before': ['Level! How many blocks heavy is the jar?'],
+  'weighit.count': ['Count the blocks on the tray. They balance the jar.'],
+  'weighit.predict': [
+    'The sun will melt the ice, and the lid stays shut. How many blocks will the jar weigh then? Tap your guess.',
+  ],
+  'weighit.guessed': ['You guessed {guess}.'],
+  'weighit.test': ['Now tap the sun to melt the ice.'],
+  'weighit.melted': ['The ice melted into water. The seesaw is still level.'],
+  'weighit.after': ['How many blocks heavy is the jar now?'],
+  'weighit.still': ['The same blocks still balance the jar. Count them.'],
+  'weighit.same': [
+    '{n} blocks before, {n} blocks now. The ice became water, but nothing left the shut jar, so it weighs the same.',
+  ],
+  'weighit.guess-right': ['Your guess was right.'],
+  'weighit.guess-other': ['You guessed {guess}. It stayed {n}.'],
+  'weighit.hint-guess': ['Any guess is fine. Then the sun will test it.'],
 } satisfies Record<string, string[]>;
