@@ -96,9 +96,9 @@ export function createSuite({
     };
     if (
       process.env.RELAY_PART &&
-      !['all', 'routes', 'pieces', 'seven', 'mail', 'join'].includes(process.env.RELAY_PART)
+      !['all', 'routes', 'pieces', 'seven', 'mail', 'join', 'ask'].includes(process.env.RELAY_PART)
     )
-      throw Error('RELAY_PART must be all, routes, pieces, seven, mail or join');
+      throw Error('RELAY_PART must be all, routes, pieces, seven, mail, join or ask');
     // Level 5, In pieces: route the first piece by hand, drop it in a wrong space (one miss, it stays waiting), then its
     // own; Start over returns a loaded piece to the pet; Help glows the space; the bot's drags finish the picture.
     const dropOn = async (slot) => {
@@ -358,6 +358,64 @@ export function createSuite({
         'Relay Woods 10: joined pair counts nothing, a wrong path is one miss, help glows, the glow path finishes',
       );
     };
+    // Level 11: tapping the receiver asks nothing; a best ask, then an ask whose answer was already certain (one wasted
+    // ask, never a miss), a repeat ask that counts nothing, Help, and the glow's asks to the one group of carriers.
+    const ask = async () => {
+      await launch('relay-woods', 11);
+      await page.waitForFunction(() => neo.scene.game?.asker && !neo.scene.game.busy);
+      const a = () =>
+        page.evaluate(() => {
+          const x = neo.scene.game.asker;
+          return {
+            asks: x.asks,
+            wasted: x.wasted,
+            misses: x.misses,
+            hints: x.hints,
+            left: x.candidates.length,
+          };
+        });
+      const tapStump = async (i) => {
+        await page.evaluate((i) => kit.tapOn(neo.scene.game.stumps[i]), i);
+        await page.waitForTimeout(160);
+      };
+      const receiver = await page.evaluate(() => neo.scene.game.asker.round.case.receiver);
+      await tapStump(receiver);
+      await tapStump(0);
+      assert.equal((await a()).asks, 0);
+      await tapStump(await page.evaluate(() => neo.scene.game.asker.glow));
+      assert.equal((await a()).asks, 1);
+      const sure = await page.evaluate(() => {
+        const x = neo.scene.game.asker,
+          c = x.round.case;
+        for (let f = 1; f < c.n; f++) {
+          if (f === c.receiver || x.asked.has(f)) continue;
+          const yes = x.candidates.filter((g) => g.includes(f)).length;
+          if (yes === 0 || yes === x.candidates.length) return f;
+        }
+        return null;
+      });
+      if (sure !== null) {
+        await tapStump(sure);
+        assert.deepEqual([(await a()).asks, (await a()).wasted, (await a()).misses], [2, 1, 0]);
+        await tapStump(sure);
+        assert.equal((await a()).asks, 2);
+      }
+      await page.evaluate(() => kit.tapOn(neo.scene.game.help));
+      await page.waitForTimeout(160);
+      assert.equal((await a()).hints, 1);
+      await screenshot('relay-woods-11-help');
+      for (let k = 0; k < 5 && !(await page.evaluate(() => neo.scene.game.asker.done)); k++) {
+        await page.evaluate(() => kit.tapOn(neo.scene.game.autotouch().tap.on));
+        await page.waitForTimeout(160);
+      }
+      await page.waitForFunction(() => neo.scene.game.finished, null, { timeout: 20000 });
+      const end = await a();
+      assert.deepEqual([end.left, end.misses, end.hints], [1, 0, 1]);
+      log(
+        `Relay Woods 11: receiver tap asks nothing, certain ask is wasted not missed, help glows, ${end.asks} asks finish`,
+      );
+    };
+    if (process.env.RELAY_PART === 'ask') return ask();
     if (process.env.RELAY_PART === 'join') return join();
     if (process.env.RELAY_PART === 'mail') return mail();
     if (process.env.RELAY_PART === 'seven') return seven();

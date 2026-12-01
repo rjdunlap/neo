@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
-import { BOARD_IDS, fixture, joinFixture, joinLayout, layout, mailLayout, piecesLayout } from './logic';
+import {
+  ASK_CASE_IDS,
+  askFixture,
+  askLayout,
+  BOARD_IDS,
+  fixture,
+  joinFixture,
+  joinLayout,
+  layout,
+  mailLayout,
+  piecesLayout,
+} from './logic';
 
 /**
  * Relay Woods held upright (chunk 31, docs/definitions/phone-portrait.md): every level, both graph shapes and both
@@ -180,5 +191,35 @@ describe.each(Object.entries({ ...views, ...sideways }))('Relay Woods level 10 o
           expect(flip.stumps[i].y).toBeCloseTo(p.y);
           expect(flip.stumps[i].x + p.x).toBeCloseTo((2 * (plain.help.x + plain.reset.x)) / 2);
         });
+      });
+});
+
+/**
+ * Level 11 *Who saw it?*: stumps (120) on level 10's ellipse and Help (130 x 100, Start over is gone); the request sign
+ * (400 x 66) and each friend's answer bubble (90 x 70, no input; none for the pet or the receiver) stay on screen and
+ * clear of every target. Every view, both cases and both mirrors.
+ */
+describe.each(Object.entries({ ...views, ...sideways }))('Relay Woods level 11 on %s', (_, v) => {
+  for (const id of ASK_CASE_IDS)
+    for (const mirror of [false, true])
+      it(`${id}${mirror ? ', mirrored' : ''}: stumps, help, bubbles and sign fit apart`, () => {
+        const r = askFixture(id, mirror);
+        const b = askLayout(v, r);
+        expect(b.stumps).toHaveLength(r.board.n);
+        expect(b.bubbles).toHaveLength(r.board.n);
+        const t: Target[] = [
+          ...b.stumps.map((pt, i) => square(`stump ${i}`, pt, 120)),
+          { what: 'help', x: b.help.x, y: b.help.y, w: 130, h: 100 },
+        ];
+        expect(uprightProblems(v, t)).toEqual([]);
+        const bubbles: Target[] = b.bubbles
+          .map((pt, i) => ({ what: `bubble ${i}`, x: pt.x, y: pt.y, w: 90, h: 70, i }))
+          .filter((x) => x.i !== 0 && x.i !== r.case.receiver)
+          .map(({ i: _i, ...x }) => x);
+        expect(bubbles).toHaveLength(r.board.n - 2);
+        const sign: Target = { what: 'request', x: b.request.x, y: b.request.y, w: 400, h: 66 };
+        expect(
+          uprightProblems(v, [...t, ...bubbles, sign], 0).filter((s) => /bubble|request/.test(s)),
+        ).toEqual([]);
       });
 });

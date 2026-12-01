@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/relay-woods; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `relay-woods` · **Land:** Cozy Village · **Ages:** toddler–school · **Challenge:** space · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `relay-woods` · **Land:** Cozy Village · **Ages:** toddler–grown-up · **Challenge:** space · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** connections, route-planning, comparing-hops
 
@@ -12,6 +12,7 @@
 | preschool | 1–4 |
 | pre-K | 2–6 |
 | school | 4–10 |
+| grown-up | 10–11 |
 
 | Level | Plays like |
 | --- | --- |
@@ -25,12 +26,13 @@
 | 8 | Postcard or envelope — friends on the way can read a postcard; send the surprise in an envelope |
 | 9 | Whose lock? — lock a surprise with the receiver's open padlock, not your own |
 | 10 | Keep everyone joined — add one path so a washed-out path never cuts a friend off |
+| 11 | Who saw it? — ask friends one at a time until you know exactly who carried a postcard |
 
 <!-- end generated -->
 
 **Starts as:** pass a picture along three connected friends
 
-**Grows into:** either route, a visible log with retracing, then fewest hops; then a picture sent as three numbered pieces dragged into numbered spaces, then resending the piece a bird bumped into the pond, then resending the one piece whose tick never came back from behind a hill; then a hello and a surprise where friends on the way can read a postcard, so the surprise goes in an envelope, then locking the surprise with the receiver's padlock, not the pet's, then adding one path so no single washed-out path cuts a friend off; optional picture Keep
+**Grows into:** either route, a visible log with retracing, then fewest hops; then a picture sent as three numbered pieces dragged into numbered spaces, then resending the piece a bird bumped into the pond, then resending the one piece whose tick never came back from behind a hill; then a hello and a surprise where friends on the way can read a postcard, so the surprise goes in an envelope, then locking the surprise with the receiver's padlock, not the pet's, then adding one path so no single washed-out path cuts a friend off, then asking friends who carried a postcard until the carriers are known (levels 12–13 follow, defined); optional picture Keep
 
 **Upright on a phone (2026-11-19).** `layout()` in `logic.ts` was already pure; held upright (under 900 wide) the receiver's stump now sits at the view's centre plus 24 (it was 4 units off the right edge), and on views under 1,100 tall the two sides of a reflected graph squeeze (`cy = (h + 130) / 2`, `ry = (h - 510) / 2`) so no friend sits under Home, the request or the ribbon; taller views centre at `max(620, min(0.55h, 800))`. `upright.test.ts` covers levels 1–4, both graph shapes, both reflections and five-plus views. Sideways keeps its layout.
 
@@ -51,3 +53,5 @@ Flower, cake, kite, a captured-color toy-face portrait and a musical-note pictur
 **Levels 8–9 *Postcard or envelope* and *Whose lock?* (2026-11-30).** Built from the [definition](../definitions/relay-woods-8-10.md). At 8 the request sign shows two messages in send order (seeded): a hello (a second, different picture) and the surprise (the round's picture, with a pink bow). For each in turn two 110 choice cards, a postcard and an envelope, wait while stump taps count nothing; she then routes it as at level 2 (either shape). Every carrier on the route (`Relay.carried()`, each once) shows a thought bubble, the picture for a postcard and a closed envelope otherwise, inside its arm toward the empty middle; the bubbles stay while the receiver answers. A surprise that arrives as a postcard is one miss at arrival: "everyone on the way saw", the envelope card bounces, and the same surprise waits to be wrapped again; a hello either way and a surprise in an envelope count nothing. At 9 (the diamond only) the surprise is in its envelope and two open padlocks wait in seeded order, the pet's colour with a smiling tag and the receiver's colour with a bunny-eared tag; the receiver holds a key of their colour. The receiver's padlock finishes; the pet's is one miss at arrival, and the envelope flies back along its route by itself (`returning`, input ignored; a resize brings it home at once) before she chooses again. Help glows the envelope for a surprise (the postcard for a hello) or the receiver's padlock, then the BFS next friend while routing; the ghost finger taps the same. Keep offers the surprise picture. Upright, levels 8–9 use `mailLayout`: `piecesLayout` without the frame, the two choices in one row above Start over and Help and the graph given the frame's height, so the bubbles fit inside the arms on the 768 × 1024 upright view too (sideways it is `piecesLayout` with its first two card places). Bands now school 4–10; level 10 is built (below). Levels 11–13, Relay Cases (who saw it, fewest new paths, two locks), with a `grownup` registration, are defined to follow level 10 ([definition](../definitions/relay-cases.md)).
 
 **Level 10 *Keep everyone joined* (2026-12-01).** Built from the [definition](../definitions/relay-woods-8-10.md) with its own scene (`join.ts`, routed from `game.ts` `create()`), `Joiner` and `joinLayout` at the end of `logic.ts` (checked on every upright and sideways view), and `rainCloud`/`rainDrops` in `art.ts`. Three frozen boards; she taps two stumps to add one path, and every accepted answer is taken. Departures from the definition: the voice lines (`relay-woods.ten`, `pick-two`, `joined-already`, `cut-off`, `safe`, `join-hint`) carry slots (`{friend}`, `{n}`, `{friends}`, `{other}`), so they stay on device speech; a selected stump with no accepted partner glows itself and Help drops it, so help never points into a wrong path; the cloud sits low (44 above the path's middle) at 0.75 scale so it clears the end stumps; the spark is a burst of dots along the new path. An already-joined pair counts nothing, a wrong path counts one miss, Help glows the path that finishes.
+
+**Level 11 *Who saw it?* (2026-12-01).** Built from the [definition](../definitions/relay-cases.md) (cases 11a, 11b) with its own scene (`ask.ts`, routed from `game.ts` `create()`), `Asker`, `askPar`, `bestAsks` and `askLayout` in `logic.ts` (layout checked on every upright and sideways view). She taps a friend (not the pet or receiver) to ask; the answer keeps the larger group of remaining candidate routes (a tie keeps *not me*), so the par is a true minimax. A first ask counts one; a repeat is free; an ask whose answer was already certain is wasted but never a miss. Nothing at this level is a miss. The receiver's stump asks nothing. Help glows a best friend to ask (`bestAsks`). This adds the `grownup` band (levels 10–11; `school` stays 4–10). Departures from the definition: every new voice line carries a `{friend}` slot ("{friend} says: I carried it!", "No way uses fewer asks, {friend} says.") so they stay on device speech, plus a `relay-woods.ask-hint` line; the how-to's blue-arrow line covers 1–10 with a Help line from 11. Levels 12 *Fewest new paths* and 13 *Two locks* are not built; `grownup` rises to 13 when 13 lands.

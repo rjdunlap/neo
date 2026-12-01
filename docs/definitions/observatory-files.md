@@ -1,6 +1,6 @@
 # Observatory Files: the first chart case (definition)
 
-Defined 2026-11-30 as slice 5 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order), alongside [Moon Window 7–8](moon-window-evidence.md). The study asked whether one invented chart-alignment case earns Observatory Files its own game. **Verdict: yes.** This file holds that test, the model, two cases with every answer enumerated, and a buildable first pair of levels. **Built 2026-12-01** ([game page](../games/observatory-files.md)): step arrows and lettered jumps stand in for a dragged dial, as allowed below.
+Defined 2026-11-30 as slice 5 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order), alongside [Moon Window 7–8](moon-window-evidence.md). The study asked whether one invented chart-alignment case earns Observatory Files its own game. **Verdict: yes.** This file holds that test, the model, the first two cases built 2026-12-01 ([game page](../games/observatory-files.md); step arrows and lettered jumps stand in for a dragged dial, as allowed below), and **level 3 (*The season file*, defined 2026-12-01, not yet built)** from slice 5 of the [astronomy study](../deep-dives/subjects/astronomy.md#build-slices-in-order).
 
 ## The test: its own game, or a mode of another?
 
@@ -73,6 +73,40 @@ After both records, **D and E both fit**: *Can't tell* is right. The level then 
 
 Either helpful question decides the case: its answer is drawn as a third record and names **E** (the Ladder was not showing; the Ring was behind the tree). The unhelpful question is free and answered ("Yes. Both still fit."), as Moon Window 8's same-time note is.
 
+## Level 3, *The season file* (`grownup`)
+
+Defined 2026-12-01 for `grownup` only, taking the next free ID **3** (`LEVELS.grownup` becomes `1..3`; `LEVELS.school` stays `1..1`). It uses the same dial-and-records control, the same three invented patterns, the same two viewpoints and the same sixteen-setting visibility table as levels 1–2.
+
+**What changes from levels 1–2:** instead of turning later in the same night, the watchers go out at the **same watch-hour** on different **season steps** around the year (`h = 0..7`, each an eighth of a full seasonal turn, moving every pattern 45° counterclockwise about the still star). No real star, constellation, month or calendar date is drawn or named.
+
+**Scope note against the astronomy study:** the [astronomy study](../deep-dives/subjects/astronomy.md#deeper-models-what-each-extension-must-state) also sketched a tilted-globe daytime seasons model (four orbit positions, two hemispheres, midday Sun height, light spread and day-length bars). Because `observatory-files` was built around the night-chart-and-horizon dial, level 3 stays on this chart-and-records control; any tilted-globe daylight model remains separate (per the study's rule that a case unable to share the set-until-agree control goes elsewhere, never drawing or saying "the side facing the Sun has summer").
+
+Three candidates: **G** (h 5, dock), **H** (h 7, hilltop), **I** (h 5, hilltop). Both opening records lie face up at the start (`openAtStart: 2`).
+
+| Record | Says | Survivors among G, H, I | Survivors among all 16 |
+| --- | --- | --- | --- |
+| Record 1 | The Ring showed | G, H, I | 11 settings (`0/hilltop`, `2/hilltop`, `3/dock`, `3/hilltop`, `4/dock`, `4/hilltop`, `5/dock`, `5/hilltop`, `6/dock`, `6/hilltop`, `7/hilltop`) |
+| Record 2 | The Ladder did not show | G, H | `(5, dock)`, `(6, dock)`, `(7, hilltop)` |
+
+Candidate **I** shares season 5 with **G**, but from the hilltop there is no tree to hide the Ladder at 90°, so Record 2 rules out **I**. Candidate **G** survives because the dock's tree hides the Ladder at 90°, while **H** survives because by season 7 the chart has turned the Ladder to 180° under the hill even from the hilltop.
+
+After both records, **G and H both fit**: *Can't tell* is right and opens three next questions (here **only one** helps):
+
+| Next question | G (h 5, dock) | H (h 7, hilltop) | Helps? | Unhelpful reply |
+| --- | --- | --- | --- | --- |
+| Was the Ring showing? | yes (0°) | yes (90°) | no | "Yes. Both still fit." (`observatory.useless`) |
+| Was the Zigzag showing? | no (225°, under hill) | yes (315°) | **yes** | — |
+| Was the Ladder showing? | no (90°, behind tree) | no (180°, under hill) | no | "No. Both still fit." (`observatory.useless.no`) |
+
+The true setting is **G** (`answer: 0`, `(5, dock)`). Asking the one helpful question (`Was the Zigzag showing?`) draws a third record `{ p: 'zigzag', show: false, cover: 'hill' }` (rendered with the existing cross mark on the record card; `fits` checks `cover === 'hill'`). That leaves **G** alone among the candidates, and `(5, dock)` is also the only one of all sixteen settings that fits all three records.
+
+**Words, how-to and checks for level 3:**
+- Add `observatory.instruct.3` ("Same hour, different seasons. Two watchers drew what they saw. Turn the sky and switch where you stand: which setting fits both drawings, or can’t you tell yet?") and `observatory.useless.no` ("No. Both still fit.", used when an unhelpful question is false for the surviving candidates rather than reusing `observatory.useless`). Keep the `observatory.` prefix outside `PREFIXES` (device speech).
+- Add a level-3 step in `howto.ts` (`{ from: 3, to: 3, text: 'Same hour, different seasons: can’t tell while two fit, then pick the one question that tells them apart.' }`) and a `describeLevel(3)` line in `logic.ts`, without naming real stars or calendars and without claiming northern-sky turn direction until a building session cites a source.
+- Same `layout.ts` targets (≥ 100 units), `CaseRound` accounting, and `autotouch()` (visit G, H, I once, then follow `hintAction()`).
+- **Rule tests:** `LEVELS.grownup` is `1..3` (`school` stays `1..1`); `CASES[3]` survivor sets after Record 1 (`G, H, I` / 11 of 16), after Records 1–2 (`G, H` / 3 of 16), and after Record 3 (`G` / `5/dock` alone of 16); only question 1 (`Was the Zigzag showing?`) passes `helps`; claiming `I` is one miss against Record 2; `hintAction()` finishes with 0 misses and 0 hints.
+- **Build check tier:** existing-game extension: `npm run typecheck`, `observatory-files` rule tests with `barrels.test.ts` and `game-docs.test.ts`, `npm run format:check`, `npm run lint`, one filtered `observatory` play at level 3 (wrong claim on `I`, one unhelpful question, one hint, finish), `fingerdemo` at level 3, and one upright phone screenshot.
+
 ## How she plays
 
 - **The scene:** the night sky above a horizon strip with the hill, and the tree when at the dock. The chart turns behind the horizon. A large dial under it (drag with `drag.ts`, or step arrows) turns the chart one setting at a time; a viewpoint toggle (a dock picture and a hilltop picture) swaps the mask. The three candidates are marked as lettered notches on the dial, each with its viewpoint picture.
@@ -93,4 +127,4 @@ Either helpful question decides the case: its answer is drawn as a third record 
 
 ## Later
 
-The Season, Cluster and Two-view files from the [astronomy study](../deep-dives/subjects/astronomy.md#candidates-and-recommended-order) become later levels on the same dial-and-records control, each defined on its own. Seeded cases (beyond these two authored ones) need a generator that proves a unique answer or a true ambiguity; that is the build's choice to defer.
+The Cluster and Two-view files from the [astronomy study](../deep-dives/subjects/astronomy.md#candidates-and-recommended-order) remain to be defined on their own (each only where the dial-and-records control fits; any tilted-globe daylight seasons case stays separate). Seeded cases (beyond these three authored ones) need a generator that proves a unique answer or a true ambiguity; that is the build's choice to defer.

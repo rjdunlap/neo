@@ -26,6 +26,7 @@ import {
   chartLayout as observatoryLayout,
   targetsOf as observatoryTargets,
 } from './observatory-files/layout';
+import { askFixture, askLayout, joinFixture, joinLayout } from './relay-woods/logic';
 import { layout as welcomeLayout } from './welcome-ways/layout';
 import { planFor as welcomePlan } from './welcome-ways/logic';
 import { LEVELS as gemLevels, planFor as gemPlan } from './gem-swap/logic';
@@ -702,6 +703,15 @@ const MEASURE: Record<string, () => Size[]> = {
       ['hypothesis card', side(l.card)],
     ];
   },
+  'relay-woods': () => {
+    // Level 10's board and level 11's first case: the friends' stumps and the bottom buttons.
+    const join = joinLayout(v, joinFixture('tail')),
+      ask = askLayout(v, askFixture('11a'));
+    return [
+      ...[...join.stumps, ...ask.stumps].map((): Size => ['stump', 120]),
+      ...[join.reset, join.help, ask.help].map((): Size => ['button', 100]),
+    ];
+  },
   'tile-pairs': () =>
     grown(tileLevels.grownup!).flatMap((level) => {
       tilePairsLayout(v, makeBoard(level, new Rng(1)));
@@ -800,6 +810,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'pond-conga': { px: 44.7, what: 'button' },
   'puddle-lens': { px: 55.9, what: 'stop' },
   'pyramid-solitaire': { px: 50.8, what: 'card' },
+  'relay-woods': { px: 50.8, what: 'button' },
   'ribbon-workshop': { px: 49.8, what: 'bow, scissors and Undo' },
   'snowball-merge': { px: 50.8, what: 'arrow' },
   'sorting-machine': { px: 52.8, what: 'machine button' },

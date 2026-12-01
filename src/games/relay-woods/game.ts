@@ -9,6 +9,7 @@ import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
+import { AskWoods } from './ask';
 import { JoinWoods } from './join';
 import {
   bird,
@@ -1134,4 +1135,8 @@ export class RelayWoods implements Game {
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`); level 10 has its own board. */
 export const create: GameModule['create'] = (ctx) =>
-  Math.floor(ctx.level) >= 10 ? new JoinWoods(ctx) : new RelayWoods(ctx);
+  Math.floor(ctx.level) >= 11
+    ? new AskWoods(ctx)
+    : Math.floor(ctx.level) >= 10
+      ? new JoinWoods(ctx)
+      : new RelayWoods(ctx);
