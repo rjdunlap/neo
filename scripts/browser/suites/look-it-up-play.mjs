@@ -8,11 +8,12 @@ export function createSuite({ page, log, scene, screenshot, launch, finished }) 
     });
   /** Look It Up: level 1 touches every label on three pages; level 3 finds each visitor's page and row, with both wrong pictures first on the first visitor (the glow hint); level 3 in portrait; levels 4, 5 and 6 upright on a phone. */
   async function lookItUpPlay() {
-    // `LOOKITUP_FROM=4` starts at the contents levels (4, 5 and 6), `LOOKITUP_FROM=6` at level 6 alone.
+    // `LOOKITUP_FROM=4` starts at the contents levels (4 to 7), `LOOKITUP_FROM=6` at level 6, `LOOKITUP_FROM=7` at 7 alone.
     const from = Number(process.env.LOOKITUP_FROM || 1);
     await page.evaluate(() => {
       kit.store.data.settings.howToCards = false;
     });
+    if (from >= 7) return writePage();
     if (from >= 6) return twoPages();
     if (from >= 4) return contentsLevels();
     const settle = async () => {
@@ -294,6 +295,104 @@ export function createSuite({ page, log, scene, screenshot, launch, finished }) 
     await page.setViewportSize({ width: 1024, height: 768 });
     log(
       'Look It Up 6 upright: authored round, friend names fit, a wrong friend and a hint, two pages then the friend',
+    );
+    await writePage();
+  }
+
+  /**
+   * Level 7 upright: the authored round; on the first page an untrue Where line (a miss), a missing Eats line (Duckling
+   * asks, free), Show a hint, then the accepted page by tapping a card and then a slot; the other pages by dragging.
+   */
+  async function writePage() {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await launch('look-it-up', 7);
+    const ready = (n) =>
+      page.waitForFunction(
+        (n) => neo.scene.finished || (neo.scene.game.index === n && !neo.scene.game.busy),
+        n,
+        { timeout: 30000 },
+      );
+    await ready(0);
+    assert.deepEqual(
+      await page.evaluate(() => neo.scene.game.round.visits.map((v) => v.animal)),
+      ['cow', 'penguin', 'frog'],
+      'level 7 plays its authored round',
+    );
+    // Every card's sentence fits its card in at most two lines.
+    const fits = await page.evaluate(() =>
+      neo.scene.game.cards.map((c) => {
+        const t = c.node.children[1];
+        return [t.text, Math.round(t.width), Math.round(t.height), Math.round(c.node.children[0].width)];
+      }),
+    );
+    for (const [text, w, h, cw] of fits)
+      assert.ok(w <= cw - 30 && h <= 64, `"${text}" fits its card (${w} x ${h})`);
+    const idx = (animal, row) =>
+      page.evaluate(
+        ([a, r]) => neo.scene.game.cards.findIndex((c) => c.card.animal === a && c.card.row === r),
+        [animal, row],
+      );
+    const drag = (i, slot) =>
+      page.evaluate(
+        async ([i, slot]) => {
+          const g = neo.scene.game;
+          const to = slot ? g.slots[slot] : g.spots[i];
+          const p = to.getGlobalPosition();
+          await kit.dragTo(g.cards[i].node, { x: p.x + (slot ? 40 : 0), y: p.y });
+          await kit.sleep(400);
+        },
+        [i, slot],
+      );
+    const give = async () => {
+      await page.evaluate(() => kit.tapOn(neo.scene.game.giveButton));
+      await page.waitForTimeout(300);
+    };
+    // The rabbit's Where line on the cow's page: Duckling follows it, and it is a miss.
+    await drag(await idx('rabbit', 'where'), 'where');
+    assert.deepEqual(await page.evaluate(() => neo.scene.game.at.filter(Boolean)), ['where']);
+    await give();
+    await screenshot('look-it-up-7-trip-upright');
+    await ready(0);
+    assert.deepEqual(await page.evaluate(() => [neo.scene.game.misses, neo.scene.game.hints]), [1, 0]);
+    // The cow's Where line by tap, then tap the slot: it swaps the rabbit's line home. Eats is missing: Duckling asks.
+    const cowWhere = await idx('cow', 'where');
+    await page.evaluate((i) => kit.tapOn(neo.scene.game.cards[i].node), cowWhere);
+    await page.waitForTimeout(300);
+    await page.evaluate(() => kit.tapOn(neo.scene.game.slots.where, 60, 0));
+    await page.waitForTimeout(600);
+    assert.equal(
+      await page.evaluate((i) => neo.scene.game.at[i], cowWhere),
+      'where',
+      'tap a card, then a slot',
+    );
+    await give();
+    await ready(0);
+    assert.deepEqual(await page.evaluate(() => [neo.scene.game.misses, neo.scene.game.hints]), [1, 0]);
+    await page.evaluate(() => neo.scene.game.askForHint());
+    assert.deepEqual(await page.evaluate(() => [neo.scene.game.misses, neo.scene.game.hints]), [1, 1]);
+    // Follow the ghost finger's moves to the accepted page for each page.
+    for (let n = 0; n < 3; n++) {
+      await ready(n);
+      for (let step = 0; step < 6; step++) {
+        const move = await page.evaluate(async () => {
+          const L = await import('/src/games/look-it-up/logic.ts');
+          const g = neo.scene.game;
+          return L.writeTouch(g.animal, g.round.visits[g.index].write.tray, g.at);
+        });
+        if (move.give) {
+          if (n === 2) await screenshot('look-it-up-7-page-upright');
+          await give();
+          break;
+        }
+        await drag(move.card, move.to);
+      }
+      await page.waitForTimeout(400);
+    }
+    await finished('look-it-up');
+    assert.deepEqual(await score(), [1, 1]);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    log(
+      'Look It Up 7 upright: authored round, cards fit, an untrue line, a missing line, a hint, then three pages',
     );
   }
 

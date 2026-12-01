@@ -200,6 +200,12 @@ export class WriteGuide implements Game {
 
   update(dt: number) {
     this.clock += dt;
+    // While a card is lifted by a tap, the cards already on the page let touches through to their slot, so a tap there
+    // puts the lifted card in (a swap) rather than lifting the card that is there.
+    const held = this.held;
+    this.cards.forEach((c, i) => {
+      c.node.eventMode = held !== null && held !== i && this.at[i] ? 'none' : 'static';
+    });
     this.glow.clear();
     if (!this.tally.glow || this.busy || this.finished || !this.animal) return;
     const r = this.hintRect();
@@ -351,12 +357,17 @@ export class WriteGuide implements Game {
     });
     this.drawTitle();
     this.placeCards(false);
+    // After a page that worked, Duckling walks back from the trip to wait beside the new page.
+    this.duckling.rotation = 0;
+    void this.walk(this.duckling, this.layout.duckling);
     for (const c of this.cards) {
       c.node.alpha = 0;
       void this.ctx.tw.to(c.node, { alpha: 1 }, { duration: 0.3 });
     }
     await this.ask();
-    if (this.alive && !this.finished) this.busy = false;
+    if (!this.alive || this.finished) return;
+    for (const c of this.cards) c.node.alpha = 1;
+    this.busy = false;
   }
 
   private ask() {
@@ -468,9 +479,10 @@ export class WriteGuide implements Game {
     this.clearTrip();
     await this.walk(d, l.duckling);
     if (!this.alive) return;
+    // Set, not tweened: a card picked up at once kills its own tweens, which would leave it half faded.
     for (const c of this.cards) {
       c.drag.enabled = true;
-      void this.ctx.tw.to(c.node, { alpha: 1 }, { duration: 0.2 });
+      c.node.alpha = 1;
     }
     if (help) return void this.supported();
     this.busy = false;
