@@ -1,6 +1,6 @@
 # The Mixed-Up Invitations
 
-Defined 2026-11-30 for [networks study NC9](../deep-dives/subjects/networks-citizenship.md#build-slices-in-order). Hazel's concert invitations arrived mixed up. Help the birds deliver a meeting-place picture, put a torn picture back together, and tuck the picture of the surprise finale into an envelope. Each job visibly gets the concert closer to opening. The errand lets the player practice passing a message along a connected route, using number labels to rebuild it, and choosing whether the picture should be visible on the way.
+Defined 2026-11-30 for [networks study NC9](../deep-dives/subjects/networks-citizenship.md#build-slices-in-order). **Built 2026-11-30** (PR #2574: `src/content/invitations.ts`, `src/art/invitations.ts`, `InvitationsScene`; build notes in [DESIGN](../DESIGN.md#the-mixed-up-invitations)). Hazel's concert invitations arrived mixed up. Help the birds deliver a meeting-place picture, put a torn picture back together, and tuck the picture of the surprise finale into an envelope. Each job visibly gets the concert closer to opening. The errand lets the player practice passing a message along a connected route, using number labels to rebuild it, and choosing whether the picture should be visible on the way.
 
 ## Home and scope
 

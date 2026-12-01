@@ -242,7 +242,7 @@ export class InvitationsScene extends Scene {
     if (step === 'envelope' && !store.invitations.ended) {
       const h = this.hazelSpot;
       b.item.position.set(h.x - 110, h.y - 30);
-    } else b.item.position.set(at.x + 30, at.y - 70);
+    } else b.item.position.set(at.x, at.y - 118);
   }
 
   // What the blanket looks like now ---------------------------------------------------------------
@@ -272,7 +272,7 @@ export class InvitationsScene extends Scene {
       if (this.busy) this.chorusSkip = true;
     });
     // After the ending, the envelope is open: the song picture sits on the blanket.
-    const item = step === 'envelope' && opened ? songPicture(70) : BRINGS[step](64);
+    const item = step === 'envelope' && opened ? songPicture(60) : BRINGS[step](60);
     item.eventMode = 'none';
     const b = { bird, item };
     this.birds.set(step, b);
@@ -586,7 +586,7 @@ export class InvitationsScene extends Scene {
     store.flush();
     if (env) {
       env.item.destroy({ children: true });
-      env.item = songPicture(70);
+      env.item = songPicture(60);
       env.item.eventMode = 'none';
       this.birdLayer.addChild(env.item);
       this.placeBird('envelope', env);
