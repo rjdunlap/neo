@@ -232,6 +232,7 @@ import { createSuite as create137 } from './suites/sum-crates-play.mjs';
 import { createSuite as createCommonGround } from './suites/common-ground-play.mjs';
 import { createSuite as createDreamCards } from './suites/dream-cards-play.mjs';
 import { createSuite as createAnimalCharades } from './suites/animal-charades-play.mjs';
+import { createSuite as createPuppetWorkshop } from './suites/puppet-workshop-play.mjs';
 
 export const SUITES = [
   'pollinator',
@@ -380,6 +381,7 @@ export const SUITES = [
   'meadow',
   'lens',
   'meltfreeze',
+  'puppetworkshop',
   'stirsee',
   'moonwindow',
   'orbitgarden',
@@ -598,6 +600,7 @@ export const ALL_SUITES = [
   'meadow',
   'lens',
   'meltfreeze',
+  'puppetworkshop',
   'stirsee',
   'moonwindow',
   'orbitgarden',
@@ -852,6 +855,7 @@ export function createChecks(fixture) {
     'senseDetectivePlay',
     'shedPlay',
     'gearsPlay',
+    'puppetWorkshopPlay',
     'meadowPlay',
     'lensPlay',
     'wordGluePlay',
@@ -1109,6 +1113,7 @@ export function createChecks(fixture) {
   install(createCommonGround(shared));
   install(createDreamCards(shared));
   install(createAnimalCharades(shared));
+  install(createPuppetWorkshop(shared));
   return checks;
 }
 
@@ -1315,6 +1320,7 @@ export async function runSuite(suite, fixture) {
     discoveryKeepMoving,
     storyWeaverPlay,
     meltFreezePlay,
+    puppetWorkshopPlay,
     stirSeePlay,
     moonWindowPlay,
     orbitGardenPlay,
@@ -1582,6 +1588,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'meadow') await meadowPlay();
   if (suite === 'all' || suite === 'lens') await lensPlay();
   if (suite === 'all' || suite === 'meltfreeze') await meltFreezePlay();
+  if (suite === 'all' || suite === 'puppetworkshop') await puppetWorkshopPlay();
   if (suite === 'all' || suite === 'stirsee') await stirSeePlay();
   if (suite === 'all' || suite === 'moonwindow') await moonWindowPlay();
   if (suite === 'all' || suite === 'orbitgarden') await orbitGardenPlay();
