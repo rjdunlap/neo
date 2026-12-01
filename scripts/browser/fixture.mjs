@@ -74,6 +74,8 @@ export async function createFixture(browser, suite) {
     (suite === 'woods' && process.env.WOODS_TOUCH === '1') ||
     // Observatory Files plays upright on a touch phone.
     suite === 'observatory' ||
+    // Timeline Trail's long line (level 8) is checked upright on a touch phone.
+    suite === 'timelinetraillong' ||
     // The Mixed-Up Invitations is checked on a touch phone, upright and short, as well as turned.
     suite === 'invitations'
       ? { hasTouch: true, isMobile: true }

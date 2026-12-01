@@ -224,8 +224,9 @@ export class LongLine implements Game {
       now.position.set(l.b.x, l.b.y - 84);
       nowLabel.position.set(l.b.x, l.b.y + 54);
     } else {
-      now.position.set(l.b.x - 104, l.b.y - 20);
-      nowLabel.position.set(l.b.x - 104, l.b.y + 40);
+      // Right of the line, clear of the guide in the bottom-left corner.
+      now.position.set(l.b.x + 104, l.b.y - 20);
+      nowLabel.position.set(l.b.x + 104, l.b.y + 40);
     }
     const perch = bird(9);
     perch.position.set(l.wide ? l.b.x + 4 : l.b.x + 4, l.b.y - 30);
