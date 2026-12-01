@@ -25,6 +25,7 @@ export async function createFixture(browser, suite) {
     suite === 'dominopond' ||
     suite === 'campsite' ||
     suite === 'sillyscene' ||
+    suite === 'orbitgarden' ||
     suite === 'pollinator' ||
     suite === 'foodweb' ||
     (suite === 'circuitgarden' && process.env.CIRCUIT_LEVELS === '4') ||

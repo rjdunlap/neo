@@ -21,6 +21,7 @@ import {
   planFor as hopPlan,
 } from './frog-hop/logic';
 import { gemLayout } from './gem-swap/game';
+import { BUTTON as ORBIT_BUTTON, orbitLayout } from './orbit-garden/layout';
 import {
   chartLayout as observatoryLayout,
   targetsOf as observatoryTargets,
@@ -241,6 +242,8 @@ const MEASURE: Record<string, () => Size[]> = {
     // Level 6: the eleven landings (the request card is a picture; tapping it replays the ask).
     return [...seaShaft(v)!.landings.values()].map((b): Size => ['landing', side(b)]);
   },
+  // Levels 1–2 share one layout: the three toss buttons (the garden is a picture).
+  'orbit-garden': () => orbitLayout(v).buttons.map((): Size => ['toss button', ORBIT_BUTTON]),
   'orchard-rows': () => {
     // Level 10: the three baskets, fewer, more and Most ways (the row card is a picture).
     const l = orchardBaskets(v, 10)!;
@@ -757,6 +760,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'example-express': { px: 50.8, what: 'button' },
   'measuring-post': { px: 50.8, what: 'button' },
   'bond-beads': { px: 56.9, what: 'button' },
+  'orbit-garden': { px: 76.2, what: 'toss button' },
   'orchard-rows': { px: 55.9, what: 'basket' },
   'paint-mixer': { px: 55.9, what: 'button' },
   'sprout-shuffle': { px: 65, what: 'close' },

@@ -750,6 +750,10 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *pre-K–school* · [Pond Merge](games/pond-merge.md)
 
+### Orbit Garden
+
+*school–grown-up* · [Orbit Garden](games/orbit-garden.md)
+
 ## Lantern Lake
 
 ### Snowball Merge

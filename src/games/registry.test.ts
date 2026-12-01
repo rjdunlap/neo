@@ -700,6 +700,7 @@ describe('game registry', () => {
       'number-trails',
       'observatory-files',
       'opposites',
+      'orbit-garden',
       'orchard-rows',
       'outcrop-detective',
       'owl-walk',
