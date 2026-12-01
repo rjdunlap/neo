@@ -77,6 +77,57 @@ Three gardens in one round. The tosses are dip, middle-dip and round, in speed o
 
 Every gap is more than 0.16 (two half-widths), so exactly one toss passes each hoop. Trails stay drawn, faintly, for the whole round. From the second garden on she can read the answer from the trails she already made: a hoop inside a trail wants a softer toss, outside one a harder toss.
 
+## Level 3, *Two hoops, one trail* (`school`, `grownup`)
+
+Defined 2026-12-01, the first of the *Later* items: two constraints on one toss. Not built yet.
+
+**Why four tosses.** The trails never cross: the radius at a fixed angle, `v² / (1 + (v² − 1) cos θ)`, has derivative `(1 − cos θ) / D² ≥ 0` in `v²`, so at every angle a faster toss is never closer in. A hoop therefore passes a run of neighbouring speeds, and two hoops pass the overlap of two runs, which is also a run. With three buttons, one finisher and each hoop passing two tosses, the finisher is always the middle button, which is level 1's answer again; and a hoop that passes the target alone makes the other hoop do nothing. So level 3 has **four** tosses, and the finisher is the second or the third button, seeded.
+
+**The tosses** (all go round and come back; level 3's own `TOSSES` entry, speed order): **0.80, 0.87, 0.94, 1.00**. The 0.87 and 1.00 tosses are level 2's middle-dip and round. The closest approach is 0.471 for the softest (`v² / (2 − v²)`, well clear of R = 0.25); the fastest is the circle, so nothing nears the edge.
+
+**The hoops.** Each garden has two hoops on one trail: a **near** hoop at a seeded 105° or 120° and a **far** hoop at a seeded 240° or 255° (120° to 150° apart, one in each half of the turn). Each hoop straddles two neighbouring trails: its centre `rh` is the mean of those two tosses' formula radii at its angle, computed in `logic.ts`, never typed in, and its half-width is **0.14** (a level 3 field: level 2's built 0.08 is untouched). The finisher is the toss the two hoops share:
+
+| Finisher | One hoop passes | The other passes |
+| --- | --- | --- |
+| 2nd (0.87) | 1st and 2nd | 2nd and 3rd |
+| 3rd (0.94) | 2nd and 3rd | 3rd and 4th |
+
+Which pair is near and which far is seeded, so there are four kinds of garden. **A round is two gardens**, one with each finisher, in seeded order; the direction is one per round, as in level 2.
+
+**Radii and margins** (formula values; the 2000-step solver matches them within 2e-5 at every hoop angle, in both directions, and drift is under 2e-5):
+
+| Angle | 0.80 | 0.87 | 0.94 | 1.00 | Hoop over 1st–2nd | over 2nd–3rd | over 3rd–4th |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 105°, 255° | 0.586 | 0.712 | 0.858 | 1.000 | centre 0.649, margin 0.069 | 0.785, 0.060 | 0.929, 0.069 |
+| 120°, 240° | 0.542 | 0.675 | 0.835 | 1.000 | 0.609, 0.074 | 0.755, 0.060 | 0.918, 0.058 |
+
+A margin is the smaller of how far the two passing trails sit inside the hoop's edge and how far the nearest other trail sits outside it. The worst is **0.058** model units, about 14 logical units (7 CSS pixels) at the upright phone's scale of 246 units per model unit; neighbouring trails are at least 0.127 apart (about 31 units). A sweep of four-toss menus (2026-12-01, half-widths 0.08, 0.10, 0.12 and 0.14) found margins of about half the half-width at best; 0.14 with these four speeds was the widest that keeps the circle in the menu.
+
+**The screen.** Four toss buttons of **130** units at a pitch of 150, level 3 only (levels 1–2 keep 150): upright in a row below the garden, centred right of the guide's corner as now; sideways in a column. A scratch check of `uprightProblems` at the 100-unit floor found no problem at every upright view, the 768 × 1024 minimum and both sideways views. The marks are one to four swooshes, each with its own trail colour (a fourth colour from `palette.ts`). The definition's "the buttons never shrink" reads, for level 3, "the buttons never scale with the view". A hoop is drawn as a gate across the trail band, about 69 units wide on the phone.
+
+**Free tries and words.** `judge` answers `through` only when both hoops pass. Because the trails never cross, a toss that misses is inside every hoop it misses, or wide of every hoop it misses, never one of each, so one line always points one way. Each is `ctx.say`, no boing, `misses` 0:
+
+- Through one hoop, inside the other: "Through one hoop, but inside the other. A harder toss stays wider."
+- Through one hoop, wide of the other: "Through one hoop, but wide of the other. A softer toss dips closer."
+- Inside both: "Inside both hoops. Try a harder toss." Wide of both: "Wide of both hoops. Try a softer toss."
+- The instruction for level 3: "Toss the pod so one trail goes through both hoops." The hint (pause sheet, at most one per garden) glows the finisher and says "This toss goes through both hoops."
+
+Trails from the first garden stay faint into the second, so she can read the second garden's finisher from them.
+
+**Registration and help.** `LEVELS` becomes `school: { min: 1, max: 3 }`, `grownup: { min: 1, max: 3 }`; `describeLevel` 3 "Two hoops, one trail: find the toss that goes through both". A how-to card line for level 3; `autotouch()` at level 3 tosses the first button (a free try), then the finisher. No save, land or band change.
+
+**Rule tests** (`logic.test.ts`), added to the existing ones:
+
+- The four level 3 tosses go round at 2000 and 4000 steps, with drift under 1e-3, and the closest approach above 0.45.
+- Monotonic trails: at every hoop angle the four solver radii rise with speed.
+- Every seeded level 3 garden (both directions, both finishers, both pair placements, every angle) has exactly one toss passing both hoops, it is the 2nd or 3rd button, each hoop passes exactly two tosses, and the hint names the finisher.
+- Margins: every hoop's passing trails at least 0.05 inside its edge and every other trail at least 0.05 outside, at 2000 and 4000 steps.
+- Each level 3 round has one garden per finisher; two seeds give different orders or angles.
+- The free-try direction: for every non-finisher, its misses are all inside or all wide, and the spoken line matches.
+- `upright.test.ts`: the four 130-unit buttons pass `uprightProblems(…, 100)` at every upright and sideways view and stay clear of the garden's edge.
+
+**Check tier for the build:** a new interaction on an existing game (four buttons, two hoops): typecheck, unit tests, one filtered scripted play of level 3 (a free wrong toss, one hint), one upright phone screenshot, `fingerdemo` at 3; `npm run build` is not needed unless shared files change.
+
 ## How she plays
 
 - **The scene:** the round garden world in the middle, the edge as a soft dotted ring, the basket above it with the pet, and the hoop. Three large toss buttons, each a hand with one, two or three swoosh marks and a swatch of its trail colour. Touch-down presses the button and the pet winds up at once; the pod flies on release.
@@ -107,4 +158,4 @@ Every gap is more than 0.16 (two half-widths), so exactly one toss passes each h
 
 ## Later
 
-Each needs its own definition: two hoops on one trail (two constraints); a grown-up slider of toss speed with a stated tolerance band in place of three buttons; comparing two worlds' pulls on the same toss; and a starting height other than 1. Moving or extra bodies, fuel, timers and crew stay out.
+Each needs its own definition (two hoops on one trail is [level 3](#level-3-two-hoops-one-trail-school-grownup), defined 2026-12-01): a grown-up slider of toss speed with a stated tolerance band in place of three buttons; comparing two worlds' pulls on the same toss; and a starting height other than 1. Moving or extra bodies, fuel, timers and crew stay out.
