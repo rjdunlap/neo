@@ -307,6 +307,100 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     };
     if (process.env.MELT_JAR === '1') return jarPlay();
 
+    // Level 10, warm one tray, on a phone: Try waits for a setting, Off and Both each show what they did and count one miss,
+    // the chocolate's setting glows after two, Try again puts both trays back, a turn redraws the shown outcome, the right
+    // setting finishes the first case and mirrors the trays, a menu hint counts once in the second case, the journal entry.
+    const dialPlay = async () => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('melt-freeze', 10);
+      await settle();
+      const at = () =>
+        page.evaluate(() => {
+          const g = neo.scene.game;
+          const r = g.round;
+          return {
+            index: r.index,
+            chocolateLeft: r.chocolateLeft,
+            setting: r.setting,
+            phase: r.phase,
+            left: r.stateAt('left'),
+            right: r.stateAt('right'),
+            glow: r.glow,
+            again: g.againButton.visible,
+          };
+        });
+      const tap = async (which) => {
+        await page.evaluate(
+          (which) =>
+            kit.tapOn(
+              which.startsWith('dial:') ? neo.scene.game.dial[which.slice(5)] : neo.scene.game[which],
+            ),
+          which,
+        );
+        await settle();
+      };
+      const asked = () => page.evaluate(() => neo.scene.instruction?.id);
+      const cold = { phase: 'choose', left: 'solid', right: 'solid', glow: false, again: false };
+      assert.deepEqual(await at(), { index: 0, chocolateLeft: true, setting: null, ...cold });
+      assert.equal(await asked(), 'meltdial.instruct');
+      await tap('tryButton');
+      assert.deepEqual(await tally(), [0, 0], 'Try waits for a setting');
+      await tap('dial:off');
+      await tap('tryButton');
+      assert.deepEqual(await at(), {
+        index: 0,
+        chocolateLeft: true,
+        setting: 'off',
+        ...cold,
+        phase: 'shown',
+        again: true,
+      });
+      assert.deepEqual(await tally(), [1, 0], 'Off counts one miss');
+      await tap('againButton');
+      await tap('dial:both');
+      await tap('tryButton');
+      assert.deepEqual(await at(), {
+        index: 0,
+        chocolateLeft: true,
+        setting: 'both',
+        phase: 'shown',
+        left: 'melted',
+        right: 'melted',
+        glow: true,
+        again: true,
+      });
+      assert.deepEqual(await tally(), [2, 1], 'Both is a second miss, and the cue counts one hint');
+      await screenshot('melt-freeze-10-phone');
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.waitForTimeout(600);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(600);
+      assert.deepEqual(
+        [(await at()).left, (await at()).right, await tally()],
+        ['melted', 'melted', [2, 1]],
+        'a turn redraws the same outcome and counts nothing',
+      );
+      await tap('againButton');
+      assert.deepEqual(await at(), { index: 0, chocolateLeft: true, setting: 'both', ...cold, glow: true });
+      await tap('dial:left');
+      await tap('tryButton');
+      assert.deepEqual(await at(), { index: 1, chocolateLeft: false, setting: null, ...cold });
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await page.evaluate(() => neo.scene.game.askForHint());
+      assert.deepEqual(await tally(), [2, 2], 'a menu hint counts once in the second case');
+      await tap('dial:right');
+      await tap('tryButton');
+      await finished('melt-freeze');
+      assert.deepEqual(await score(), [2, 2]);
+      const found = await page.evaluate(() => kit.store.data.journal.found);
+      assert.ok(found.includes('melt-freeze:one-warm-tray'), 'warm one tray joins the journal');
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Melt and Freeze 10: Try waits for a setting, Off and Both show their outcome and count, the cue glows after two, a turn and Try again change nothing, the chocolate side finishes each mirrored case, the journal entry is filed',
+      );
+    };
+    if (process.env.MELT_DIAL === '1') return dialPlay();
+
     // Level 5: the lap opening, with real canvas touches on the background and the ice.
     await page.setViewportSize({ width: 390, height: 844 });
     await launch('melt-freeze', 5);

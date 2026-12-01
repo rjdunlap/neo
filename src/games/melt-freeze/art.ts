@@ -7,6 +7,8 @@ import {
   melts,
   type Bin,
   type Box,
+  type DialSetting,
+  dialWarms,
   type Guess,
   type JarContents,
   type JarGuess,
@@ -330,9 +332,15 @@ export function iconArt(seed = 1): Container {
  * and its hard block under the round arrow for goes back, toast and a popped kernel for can't go back.
  */
 export function meltJournalPicture(
-  key: Substance | 'stays' | SortDiscovery | 'water-states' | 'sealed-jar',
+  key: Substance | 'stays' | SortDiscovery | 'water-states' | 'sealed-jar' | 'one-warm-tray',
 ): Container {
   const c = new Container();
+  if (key === 'one-warm-tray') {
+    const pic = dialPictureArt('left', ['chocolate', 'ice'], ['melted', 'solid']);
+    pic.scale.set(1.25);
+    c.addChild(pic);
+    return c;
+  }
   if (key === 'sealed-jar') {
     const pic = jarReadingArt('level', true, 'water');
     pic.scale.set(1.3);
@@ -586,5 +594,58 @@ export function jarReadingArt(reading: JarGuess, jarLeft: boolean, contents: Jar
   beam.addChild(jar, weight);
   c.addChild(stand, beam);
   c.y = -14;
+  return c;
+}
+
+// Level 10: warm one tray -------------------------------------------------------------------------
+
+/** A tray's colour cue: orange where warmth goes, blue where the tray stays cold. Paired with a sun icon, never alone. */
+export const trayCue = (warm: boolean) => (warm ? swatch.orange.line : swatch.blue.line);
+
+/** The faint ring where a sun would be: this tray gets no warmth. About 80 across, centred on (0, 0). */
+export function coldMarkArt(): Graphics {
+  const g = new Graphics();
+  for (let i = 0; i < 12; i += 2) {
+    const a0 = (i / 12) * Math.PI * 2;
+    g.moveTo(Math.cos(a0) * 34, Math.sin(a0) * 34)
+      .arc(0, 0, 34, a0, a0 + Math.PI / 6)
+      .stroke({ width: 5, color: swatch.blue.line, alpha: 0.55, cap: 'round' });
+  }
+  return g;
+}
+
+/**
+ * A dial setting's picture, about 130 across: two little trays side by side, a sun over each one the setting warms and a
+ * cold ring over each it leaves, each tray outlined in its cue colour. With `samples` and `states`, the trays hold them
+ * (the journal card).
+ */
+export function dialPictureArt(
+  setting: DialSetting,
+  samples?: [Substance, Substance],
+  states?: ['solid' | 'melted', 'solid' | 'melted'],
+): Container {
+  const c = new Container();
+  (['left', 'right'] as const).forEach((side, i) => {
+    const x = i === 0 ? -34 : 34;
+    const warm = dialWarms(setting, side);
+    const tray = new Graphics()
+      .moveTo(-28, -10)
+      .lineTo(-23, 6)
+      .lineTo(23, 6)
+      .lineTo(28, -10)
+      .fill({ color: swatch.white.fill, alpha: 0.7 })
+      .stroke({ width: 5, color: trayCue(warm), join: 'round' });
+    tray.position.set(x, 40);
+    const mark = warm ? sunArt() : coldMarkArt();
+    mark.scale.set(0.42);
+    mark.position.set(x, -24);
+    c.addChild(mark, tray);
+    if (samples && states) {
+      const s = samples[i];
+      const thing = states[i] === 'melted' ? puddleArt(s, 46) : solidArt(s, 40);
+      thing.position.set(x, states[i] === 'melted' ? 38 : 34);
+      c.addChild(thing);
+    }
+  });
   return c;
 }
