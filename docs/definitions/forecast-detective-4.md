@@ -1,6 +1,6 @@
 # Forecast Detective, level 4: Rain or snow (definition)
 
-Defined 2026-11-30, docs only, as the rung [level 3](forecast-detective-3.md#still-later) names: a friend can send **three** flaps, and every case has rain on the wind, so the thermometer matters. Level 4 reuses the level 1–3 model in `src/games/forecast-detective/logic.ts` (36 worlds, `possible`, `tomorrow`, the two pretend rules), the scene, the flaps, the four weather cards, the stamps, the mailbags, the dead end and the reveal. One build batch, `forecast-detective 3`.
+Defined 2026-11-30, docs only, and **built 2026-11-30** ([PR #2566](https://github.com/rjdunlap/neo/pull/2566)), as the rung [level 3](forecast-detective-3.md#still-later) names: a friend can send **three** flaps, and every case has rain on the wind, so the thermometer matters. Level 4 reuses the level 1–3 model in `src/games/forecast-detective/logic.ts` (36 worlds, `possible`, `tomorrow`, the two pretend rules), the scene, the flaps, the four weather cards, the stamps, the mailbags, the dead end and the reveal. One build batch, `forecast-detective 3`.
 
 ## Why this rung
 

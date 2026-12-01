@@ -157,7 +157,11 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await flap('east');
     await pick('rainy');
     await checkBtn();
-    assert.deepEqual([(await state()).misses, (await state()).hints], [1, 0], 'rainy is still possible: free');
+    assert.deepEqual(
+      [(await state()).misses, (await state()).hints],
+      [1, 0],
+      'rainy is still possible: free',
+    );
     await pick('sunny');
     await checkBtn();
     await page.waitForFunction(() => neo.scene.game.glowOn, null, { timeout: 15000 });
