@@ -15,7 +15,7 @@ export const VOICE = {
   'lookitup.share.right': ["{friend}'s page says {key} too!"],
   'lookitup.miss.share': ["{caption} That page doesn't say {key}."],
   'lookitup.done': ['Every visitor has been helped. Thank you!'],
-  'lookitup.instruct.write': ['Put true lines on the page, then tap Give.'],
+  'lookitup.instruct.write': ["Put true lines on the {kind}'s page, then tap Give."],
   'lookitup.write.ask': [
     'Duckling wants to take {title} a snack. Make Duckling a page: where to find {title}, and what {title} eats.',
   ],
@@ -27,5 +27,5 @@ export const VOICE = {
   'lookitup.write.miss.eats': ["{title} doesn't want the {word}. That line is about the {owner}."],
   'lookitup.write.miss.topic': ['That line is about the {owner}, not the {kind}.'],
   'lookitup.write.right': ['Duckling found {title} and brought the {word}!'],
-  'lookitup.write.done': ['Duckling used every page. Thank you!'],
+  'lookitup.write.done': ['Duckling found {count} friends with your pages. Thank you!'],
 } satisfies Record<string, string[]>;

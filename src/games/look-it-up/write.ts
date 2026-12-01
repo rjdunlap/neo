@@ -183,7 +183,6 @@ export class WriteGuide implements Game {
   }
 
   private async begin() {
-    await this.ctx.instruct('lookitup.instruct.write');
     if (this.alive) void this.nextPage();
   }
 
@@ -373,6 +372,9 @@ export class WriteGuide implements Game {
       void this.ctx.tw.to(c.node, { alpha: 1 }, { duration: 0.3 });
     }
     await this.ask();
+    if (!this.alive || this.finished) return;
+    // The instruction names this page's animal, so the pet repeats the page she is on.
+    await this.ctx.instruct('lookitup.instruct.write', { kind: ANIMALS[this.animal].kind });
     if (!this.alive || this.finished) return;
     for (const c of this.cards) c.node.alpha = 1;
     this.busy = false;
@@ -643,7 +645,7 @@ export class WriteGuide implements Game {
     this.busy = true;
     this.tally.glow = false;
     sfx.tada();
-    await this.ctx.say('lookitup.write.done');
+    await this.ctx.say('lookitup.write.done', { count: this.round.visits.length });
     if (!this.alive) return;
     this.ctx.finish({ misses: this.misses, hints: this.hints });
   }
