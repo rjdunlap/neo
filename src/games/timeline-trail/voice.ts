@@ -66,4 +66,18 @@ export const VOICE = {
   'trail.proof-help': ['The glowing part shows when it is from.'],
   'trail.flipbook': ['Watch the {place} grow!'],
   'trail.done': ['From long ago to now, the whole line is hung!'],
+  // Level 8, The long line. The `deeptime` prefix stays outside the voice-clip PREFIXES: device speech for now.
+  'deeptime.instruct': ['Hang each dinosaur where its dates go on the long line.'],
+  'deeptime.ask': ['Did Tyrannosaurus live closer in time to Stegosaurus, or to today? What do you think?'],
+  'deeptime.chip': ['{chip}.'],
+  'deeptime.card': ['{name}, {from} to {to} million years ago.'],
+  'deeptime.nearer': ['{name} lived {from} to {to} million years ago. That is nearer now than the {mark} mark.'],
+  'deeptime.older': ['{name} lived {from} to {to} million years ago. That is older than the {mark} mark.'],
+  'deeptime.glow': ['Look, the glowing part of the line is where it goes.'],
+  'deeptime.help': ['The glowing part of the line is where this dinosaur goes.'],
+  'deeptime.answer': ['Tyrannosaurus lived closer to today than to Stegosaurus!'],
+  'deeptime.guessed': ['You guessed it!'],
+  'deeptime.surprise': ['A surprise, isn’t it?'],
+  'deeptime.birds': ['Birds are dinosaurs too, the ones living today.'],
+  'deeptime.window': ['A closer look.'],
 } satisfies Record<string, string[]>;
