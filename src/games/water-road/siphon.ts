@@ -291,9 +291,11 @@ export class Siphon implements Game {
   /** Touch-down feedback: the button presses in for a moment. */
   private dip(node: Container) {
     if (this.ctx.tw.busy(node.scale)) return;
-    void this.ctx.tw
-      .to(node.scale, { x: 0.92, y: 0.92 }, { duration: 0.06 })
-      .then(() => this.ctx.tw.to(node.scale, { x: 1, y: 1 }, { duration: 0.16, ease: ease.outBack }));
+    void this.ctx.tw.to(node.scale, { x: 0.92, y: 0.92 }, { duration: 0.06 }).then(() => {
+      // The valley may have been rebuilt under her finger (a quick arrival): nothing left to spring back.
+      if (!node.destroyed)
+        void this.ctx.tw.to(node.scale, { x: 1, y: 1 }, { duration: 0.16, ease: ease.outBack });
+    });
   }
 
   // ——— Play ———
@@ -319,7 +321,8 @@ export class Siphon implements Game {
   /** How far along the pipe the water climbs when the tank is too high: only up to the header's level. */
   private climbStop(): number {
     const r = this.ss.receiving;
-    return 2 + (r <= 0 ? 1 : Math.min(1, this.header / r));
+    // Never quite to the inlet: level with the header, it stops just short, so the strict "lower" rule shows.
+    return 2 + (r <= 0 ? 1 : Math.min(0.88, this.header / r));
   }
 
   private async openSpring() {

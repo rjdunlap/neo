@@ -194,6 +194,8 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
   async function waterFlowPlay() {
     // WATER_LEVELS=6 plays only level 6, Round the hill or through it.
     if (process.env.WATER_LEVELS === '6') return contourPlay();
+    // WATER_LEVELS=7 plays only level 7, The siphon.
+    if (process.env.WATER_LEVELS === '7') return siphonPlay();
     const score = () =>
       page.evaluate(() => {
         const r = kit.store.stats('water-road').history.at(-1);
@@ -479,5 +481,72 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       'Water Road 6: upright phone, a pooled opening (1 miss), Help (1 hint), free road switches, the tunnel by the glow, then round the hill (1/1), passed',
     );
   }
-  return { waterRoadPlay, waterFlowPlay, contourPlay };
+  // Level 7 (school): the tank above the header opened short (a miss), Help (a hint), the glow's down arrow to just
+  // below the header, then the second valley from level with the header; upright phone screenshots of both.
+  async function siphonPlay() {
+    const tally = () =>
+      page.evaluate(() => {
+        const t = neo.scene.game.tally;
+        return [t.misses, t.hints];
+      });
+    const settle = async () => {
+      await page.waitForTimeout(250);
+      await page.waitForFunction(() => neo.scene.finished || !neo.scene.game.busy, null, { timeout: 40000 });
+      await page.waitForTimeout(150);
+    };
+    const tap = async (expr) => {
+      await page.evaluate((expr) => kit.tapOn(Function(`return (${expr})`)()), expr);
+      await page.waitForTimeout(150);
+    };
+    const state = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        return {
+          level: g.plan.level,
+          kase: g.ss.case,
+          receiving: g.ss.receiving,
+          header: g.plan.cases[g.ss.case].header,
+        };
+      });
+    await page.evaluate(() => {
+      kit.store.data.settings.howToCards = false;
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await launch('water-road', 7, 'Mia', 'school');
+    await settle();
+    let s = await state();
+    assert.equal(s.level, 7, 'level 7 is the siphon scene');
+    assert.ok(s.receiving > s.header, 'the first valley starts with the receiving tank above the header');
+    await screenshot('water-road-7-above-upright');
+    await tap('neo.scene.game.openNode');
+    await settle();
+    assert.deepEqual(await tally(), [1, 0], 'a short opening is one miss');
+    assert.equal((await state()).receiving, s.receiving, 'nothing she set moves');
+    await page.evaluate(() => neo.scene.game.askForHint());
+    assert.deepEqual(await tally(), [1, 1], 'Help lights the glow: one hint');
+    await tap('neo.scene.game.upNode');
+    for (let i = 0; i < 12 && (s = await state()).receiving >= s.header; i++)
+      await tap('neo.scene.game.downNode');
+    assert.equal(s.receiving, s.header - 1, 'the glow stops just below the header');
+    assert.deepEqual(await tally(), [1, 1], 'presses are free');
+    await tap('neo.scene.game.openNode');
+    await settle();
+    s = await state();
+    assert.equal(s.kase, 1, 'the water arrived: the second valley');
+    assert.equal(s.receiving, s.header, 'the second valley starts level with the header');
+    await screenshot('water-road-7-level-upright');
+    for (let i = 0; i < 4; i++) await tap('neo.scene.game.downNode');
+    await tap('neo.scene.game.openNode');
+    await finished('water-road');
+    const score = await page.evaluate(() => {
+      const r = kit.store.stats('water-road').history.at(-1);
+      return [r.level, r.misses, r.hints];
+    });
+    assert.deepEqual(score, [7, 1, 1], 'level 7 saved 1 miss, 1 hint (far lower is a tip, not a miss)');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    log(
+      'Water Road 7: upright phone, the tank above the header opened short (1 miss), Help (1 hint), down to just below, then the second valley lowered far below (a tip, no miss) (1/1), passed',
+    );
+  }
+  return { waterRoadPlay, waterFlowPlay, contourPlay, siphonPlay };
 }
