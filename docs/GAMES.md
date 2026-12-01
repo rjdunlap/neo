@@ -440,6 +440,10 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *preschool–school* · [Pollinator Post](games/pollinator-post.md)
 
+### Sample Safari
+
+*school* · [Sample Safari](games/sample-safari.md)
+
 ## Puzzle Peaks
 
 ### Marble Jump

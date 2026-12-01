@@ -1,0 +1,530 @@
+import { Container, Graphics, Rectangle } from 'pixi.js';
+import { swatch } from '../../art/palette';
+import { Backdrop } from '../../art/scenery';
+import { sfx } from '../../audio/sfx';
+import type { LineId } from '../../content/voice-script';
+import { onTap } from '../../engine/input';
+import { ease } from '../../engine/tween';
+import type { View } from '../../engine/view';
+import type { Game, GameContext, GameModule, TouchIntent } from '../types';
+import { claimArt, claimWords, coverArt, critterArt, meadowArt, pawArt, stampArt, windowArt } from './art';
+import {
+  CARDS,
+  CLAIMS,
+  STAMPS,
+  WINDOWS,
+  SafariRound,
+  planRound,
+  safariLayout,
+  scopePositions,
+  windowPositions,
+  type Box,
+  type ClaimId,
+  type HintTarget,
+  type Scope,
+  type ScreenLayout,
+  type Stamp,
+  type WindowId,
+} from './logic';
+
+const PLACE: Record<WindowId, string> = { sun: 'sunny side', shade: 'shady side', path: 'middle path' };
+const SCOPE_PLACE: Record<Scope, string> = { sun: 'sunny side', shade: 'shady side', meadow: 'meadow' };
+const NUMBER = [
+  'no',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
+  'twelve',
+];
+const counted = (n: number, one: string, many: string) => `${NUMBER[n]} ${n === 1 ? one : many}`;
+const listOf = (xs: string[]) =>
+  xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and the ${xs[xs.length - 1]}`;
+
+type Layout = ScreenLayout & { chips: Box[] };
+
+interface CardNode {
+  node: Container;
+  cover: Graphics;
+  paw: Graphics | null;
+}
+
+class SampleSafari implements Game {
+  readonly round: SafariRound;
+  private readonly backdrop: Backdrop;
+  private meadow: Graphics;
+  private readonly cards: CardNode[] = [];
+  private readonly windows = {} as Record<WindowId, Container>;
+  private readonly stamps = {} as Record<Stamp, Container>;
+  private claimNode: Container;
+  private chips: Container[] = [];
+  private readonly glowRing = new Graphics();
+  private layoutNow: Layout;
+  private busy = false;
+  private finished = false;
+  private gone = false;
+  private clock = 0;
+  /** What a shown hint lights, until the next right move. */
+  private hintGlow: HintTarget | null = null;
+
+  constructor(private readonly ctx: GameContext) {
+    this.round = new SafariRound(planRound(ctx.level, ctx.rng));
+    this.layoutNow = safariLayout(ctx.view, false)!;
+    this.backdrop = new Backdrop(
+      { sky: [0xd9efff, 0xeef8ff], hills: [0xbfe3a8], horizon: 0.94, clouds: 1, sun: false, seed: 311 },
+      ctx.view,
+    );
+    this.meadow = new Graphics();
+    const cardLayer = new Container();
+    for (let p = 0; p < CARDS; p++) {
+      const node = new Container();
+      node.addChild(critterArt(this.round.marks[p], p, 120));
+      const cover = coverArt(1, 1);
+      node.addChild(cover);
+      let paw: Graphics | null = null;
+      if (this.round.plan.pip && this.round.seen.has(p)) {
+        paw = pawArt(34);
+        node.addChild(paw);
+        cover.visible = false;
+      }
+      onTap(node, () => this.tapCard(p));
+      cardLayer.addChild(node);
+      this.cards.push({ node, cover, paw });
+    }
+    const buttons = new Container();
+    for (const w of WINDOWS) {
+      const n = windowArt(w, 1, 1);
+      onTap(n, () => this.tapWindow(w));
+      this.windows[w] = n;
+      buttons.addChild(n);
+    }
+    for (const s of STAMPS) {
+      const n = stampArt(s, 1, 1);
+      onTap(n, () => this.tapStamp(s));
+      this.stamps[s] = n;
+      buttons.addChild(n);
+    }
+    this.claimNode = new Container();
+    this.glowRing.eventMode = 'none';
+    this.meadow.eventMode = 'none';
+    ctx.stage.addChild(this.backdrop, this.meadow, cardLayer, buttons, this.claimNode, this.glowRing);
+    this.resize(ctx.view);
+  }
+
+  private get dead() {
+    return this.gone || this.finished;
+  }
+
+  private get level() {
+    return this.round.plan.level;
+  }
+
+  /** What a scripted play reads. */
+  get state() {
+    const r = this.round;
+    return {
+      level: this.level,
+      phase: r.phase,
+      claim: r.phase === 'fix' || r.phase === 'done' ? null : r.claim,
+      answer: r.phase === 'stamp' ? r.answer : null,
+      looks: [...r.looks],
+      openWindows: r.openWindows,
+      chips: [...r.plan.chips],
+      trueChips: r.plan.chips.map((_, i) => r.chipTrue(i)),
+      misses: r.misses,
+      hints: r.hints,
+      busy: this.busy,
+      finished: this.finished,
+      hint: r.hintTarget(),
+    };
+  }
+
+  start() {
+    void this.opening();
+  }
+
+  private async opening() {
+    const r = this.round;
+    this.busy = true;
+    this.refresh();
+    if (this.level === 3) {
+      await this.ctx.say('sample.report', { marks: r.plan.pip === 'sun' ? 'leaves' : 'stars' });
+      if (this.gone) return;
+      await this.instruct();
+    } else {
+      await this.instruct();
+      if (this.gone) return;
+      await this.sayClaim();
+    }
+    if (this.gone) return;
+    this.busy = false;
+    this.refresh();
+  }
+
+  private instruct() {
+    const plan = this.round.plan;
+    if (this.level === 1) return this.ctx.instruct('sample.instruct.1', { side: PLACE[plan.windows[0]] });
+    if (this.level === 3) return this.ctx.instruct('sample.instruct.3', { side: PLACE[plan.pip!] });
+    return this.ctx.instruct('sample.instruct.2');
+  }
+
+  private sayClaim() {
+    return this.ctx.say(`sample.claim.${this.round.claim}` as LineId);
+  }
+
+  destroy() {
+    this.gone = true;
+    this.ctx.tw.kill(this.claimNode);
+  }
+
+  // ---- taps ----
+
+  private press(n: Container) {
+    this.ctx.tw.kill(n.scale);
+    n.scale.set(0.94);
+    void this.ctx.tw.to(n.scale, { x: 1, y: 1 }, { duration: 0.2, ease: ease.outBack });
+  }
+
+  private tapCard(p: number) {
+    if (this.dead) return;
+    this.press(this.cards[p].node);
+    sfx.pop(5);
+    const seen = this.round.seen.has(p);
+    void this.ctx.say(
+      seen
+        ? this.round.marks[p] === 'leaf'
+          ? 'sample.card.leaf'
+          : 'sample.card.star'
+        : 'sample.card.hidden',
+    );
+  }
+
+  private tapClaim() {
+    if (this.dead || this.round.phase === 'fix') return;
+    this.press(this.claimNode);
+    sfx.bell(9, 0.2);
+    void this.sayClaim();
+  }
+
+  private tapWindow(w: WindowId) {
+    if (this.dead || this.busy) return;
+    const r = this.round;
+    if (r.looks.includes(w)) return void this.ctx.say('sample.spent');
+    if (r.phase === 'stamp') return void this.ctx.say('sample.stamp.wait');
+    const out = r.look(w);
+    if (out.kind !== 'looked') return;
+    this.press(this.windows[w]);
+    this.hintGlow = null;
+    this.busy = true;
+    void this.lift(w).then(() => {
+      if (this.gone) return;
+      this.busy = false;
+      this.refresh();
+      void this.ctx.say('sample.ask.stamp');
+    });
+    this.refresh();
+  }
+
+  /** The leaves over a window's cards lift one after another, with a pentatonic rustle each. */
+  private async lift(w: WindowId) {
+    const ps = windowPositions(this.round.sunLeft, w).filter((p) => this.cards[p].cover.visible);
+    const steps = [5, 7, 8, 10, 12, 14];
+    ps.forEach((p, i) => {
+      void this.ctx.tw.wait(i * 0.09).then(() => {
+        if (this.gone) return;
+        sfx.pluck(steps[i % steps.length], 0.18);
+        const c = this.cards[p].cover;
+        if (c.destroyed || !c.visible) return;
+        void this.ctx.tw.to(c, { alpha: 0, y: c.y - 40 }, { duration: 0.32, ease: ease.outQuad });
+      });
+    });
+    // A resize may kill the leaves' tweens, so the round waits on its own clock, then settles every seen cover.
+    await this.ctx.tw.wait(ps.length * 0.09 + 0.36);
+    if (!this.gone) this.settleCovers();
+  }
+
+  /** Every seen card face up: its leaf gone, whatever a resize did to a lift in progress. */
+  private settleCovers() {
+    const seen = this.round.seen;
+    this.cards.forEach((c, p) => {
+      if (!seen.has(p) || !c.cover.visible) return;
+      this.ctx.tw.kill(c.cover);
+      c.cover.visible = false;
+    });
+  }
+
+  private tapStamp(s: Stamp) {
+    if (this.dead || this.busy) return;
+    const r = this.round;
+    if (r.phase !== 'stamp') return void this.ctx.say('sample.look.first');
+    const before = { claim: r.claim, onlyPip: this.level === 3 && r.looks.length === 1 };
+    const out = r.stamp(s);
+    this.press(this.stamps[s]);
+    if (out.kind === 'miss') {
+      sfx.boing();
+      void this.ctx.say(...this.reason(before.claim, s, out.answer as Stamp, before.onlyPip));
+      this.refresh();
+      return;
+    }
+    if (out.kind !== 'right') return;
+    this.hintGlow = null;
+    if (out.stamp === 'cant') {
+      sfx.bell(7, 0.25);
+      void this.ctx.tw.wait(0.16).then(() => this.gone || sfx.bell(10, 0.25));
+      void this.ctx.say('sample.cant.ok');
+      this.refresh();
+      return;
+    }
+    sfx.drum(0.7);
+    this.busy = true;
+    this.refresh();
+    void this.ctx.say(out.stamp === 'yes' ? 'sample.right.yes' : 'sample.right.no').then(async () => {
+      if (this.gone) return;
+      if (out.next === 'stamp') {
+        this.buildClaim();
+        this.busy = false;
+        this.refresh();
+        await this.sayClaim();
+        return;
+      }
+      if (out.next === 'fix') {
+        this.toFix();
+        this.busy = false;
+        this.refresh();
+        await this.ctx.instruct('sample.fix.ask');
+        return;
+      }
+      this.end();
+    });
+  }
+
+  /** One spoken reason for a wrong stamp, naming where we looked or what we saw. */
+  private reason(
+    id: ClaimId,
+    stamped: Stamp,
+    answer: Stamp,
+    onlyPip: boolean,
+  ): [LineId, Record<string, string>?] {
+    const r = this.round;
+    if (onlyPip) return ['sample.miss.pip', { side: PLACE[r.plan.pip!] }];
+    if (answer === 'cant') return ['sample.miss.only', { side: listOf(r.looks.map((w) => PLACE[w])) }];
+    const c = CLAIMS[id];
+    if (stamped === 'cant' && this.level === 1)
+      return ['sample.miss.all', { side: c.scope === 'sun' ? 'sunny' : 'shady' }];
+    return this.seenLine(id);
+  }
+
+  private seenLine(id: ClaimId): [LineId, Record<string, string>?] {
+    const c = CLAIMS[id];
+    const r = this.round;
+    const n = r.seenCounts(c.scope);
+    if (c.scope === 'meadow' && c.word === 'most' && n.leaf === 6 && n.star === 6) return ['sample.miss.tie'];
+    return [
+      'sample.miss.seen',
+      {
+        leaves: counted(n.leaf, 'leaf', 'leaves'),
+        stars: counted(n.star, 'star', 'stars'),
+        side: SCOPE_PLACE[c.scope],
+      },
+    ];
+  }
+
+  private tapChip(i: number) {
+    if (this.dead || this.busy) return;
+    const r = this.round;
+    const out = r.chip(i);
+    this.press(this.chips[i]);
+    if (out.kind === 'miss') {
+      sfx.boing();
+      void this.ctx.say(...this.seenLine(r.plan.chips[i]));
+      this.refresh();
+      return;
+    }
+    if (out.kind !== 'finished') return;
+    sfx.drum(0.7);
+    this.hintGlow = null;
+    this.end();
+  }
+
+  private end() {
+    if (this.dead) return;
+    this.finished = true;
+    this.refresh();
+    const tally = { misses: this.round.misses, hints: this.round.hints };
+    void this.ctx.say('sample.done').then(() => {
+      if (!this.gone) this.ctx.finish(tally);
+    });
+  }
+
+  /** The pause sheet's Show a hint: counts one and lights the next helpful touch. */
+  askForHint() {
+    if (this.dead || this.busy) return;
+    this.hintGlow = this.round.takeHint();
+  }
+
+  // ---- drawing ----
+
+  private buildClaim() {
+    const l = this.layoutNow;
+    this.claimNode.removeChildren().forEach((c) => c.destroy({ children: true }));
+    if (this.round.phase === 'fix' || this.round.phase === 'done') return;
+    const id = this.round.claim;
+    const art = claimArt(id, l.claim.w, l.claim.h, { pip: !!this.round.plan.pip, text: claimWords(id) });
+    this.claimNode.addChild(art);
+    this.claimNode.hitArea = new Rectangle(-l.claim.w / 2, -l.claim.h / 2, l.claim.w, l.claim.h);
+    this.claimNode.position.set(l.claim.x, l.claim.y);
+    if (!this.claimNode.listenerCount('pointerdown')) onTap(this.claimNode, () => this.tapClaim());
+  }
+
+  private toFix() {
+    this.layoutNow = safariLayout(this.ctx.view, true) ?? this.layoutNow;
+    this.buildChips();
+    this.resize(this.ctx.view);
+  }
+
+  private buildChips() {
+    const l = this.layoutNow;
+    this.chips.forEach((c) => c.destroy({ children: true }));
+    this.chips = this.round.plan.chips.map((id, i) => {
+      const b = l.chips[i];
+      const n = new Container();
+      n.addChild(claimArt(id, b.w, b.h, { text: claimWords(id) }));
+      n.hitArea = new Rectangle(-b.w / 2, -b.h / 2, b.w, b.h);
+      n.position.set(b.x, b.y);
+      onTap(n, () => this.tapChip(i));
+      this.ctx.stage.addChildAt(n, this.ctx.stage.getChildIndex(this.glowRing));
+      return n;
+    });
+  }
+
+  /** Which windows and stamps show, from the round's phase. */
+  private refresh() {
+    const r = this.round;
+    const l = this.layoutNow;
+    const fix = r.phase === 'fix' || r.phase === 'done';
+    for (const w of WINDOWS) {
+      const n = this.windows[w];
+      const offered = r.plan.windows.includes(w);
+      const spent = r.looks.includes(w);
+      const open = r.openWindows.includes(w);
+      // Upright: spent windows stay, dimmed; unused ones hide while a stamp is due. Sideways: the column holds the
+      // windows only while a look is due.
+      n.visible = offered && !fix && (l.upright ? spent || open : r.phase === 'look');
+      n.alpha = spent ? 0.4 : 1;
+      n.eventMode = n.visible ? 'static' : 'none';
+    }
+    for (const s of STAMPS) {
+      const n = this.stamps[s];
+      n.visible = r.phase === 'stamp';
+      n.eventMode = n.visible ? 'static' : 'none';
+    }
+    this.claimNode.visible = !fix;
+  }
+
+  resize(view: View) {
+    const fix = this.round.phase === 'fix' || this.round.phase === 'done';
+    const l = (this.layoutNow = safariLayout(view, fix) ?? this.layoutNow);
+    this.backdrop.resize(view);
+    const old = this.meadow;
+    this.meadow = meadowArt(l.meadow, l.cards, this.round.sunLeft);
+    this.meadow.eventMode = 'none';
+    this.ctx.stage.addChildAt(this.meadow, this.ctx.stage.getChildIndex(old));
+    old.destroy();
+    this.cards.forEach((c, p) => {
+      const b = l.cards[p];
+      c.node.position.set(b.x, b.y);
+      c.node.hitArea = new Rectangle(-b.w / 2, -b.h / 2, b.w, b.h);
+      const k = Math.min(b.w / 150, b.h / 140);
+      (c.node.children[0] as Graphics).scale.set(k);
+      (c.node.children[0] as Graphics).y = 4 * k;
+      this.ctx.tw.kill(c.cover);
+      // A seen card's leaf is gone, even if a resize cut its lift short.
+      if (this.round.seen.has(p) && !this.busy) c.cover.visible = false;
+      if (c.cover.visible) {
+        const fresh = coverArt(b.w - 8, b.h - 8);
+        c.node.addChildAt(fresh, c.node.getChildIndex(c.cover));
+        c.cover.destroy();
+        c.cover = fresh;
+      }
+      if (c.paw) c.paw.position.set(-b.w / 2 + 24, -b.h / 2 + 22);
+    });
+    for (const w of WINDOWS)
+      this.placeButton(this.windows[w], l.windows[w], () => windowArt(w, l.windows[w].w, l.windows[w].h));
+    for (const s of STAMPS)
+      this.placeButton(this.stamps[s], l.stamps[s], () => stampArt(s, l.stamps[s].w, l.stamps[s].h));
+    this.buildClaim();
+    if (fix) {
+      this.chips.forEach((n, i) => {
+        const b = l.chips[i];
+        n.position.set(b.x, b.y);
+      });
+      if (
+        this.chips.length &&
+        this.chips[0].hitArea instanceof Rectangle &&
+        this.chips[0].hitArea.width !== l.chips[0].w
+      )
+        this.buildChips();
+    }
+    this.refresh();
+  }
+
+  private placeButton(n: Container, b: Box, draw: () => Container) {
+    n.removeChildren().forEach((c) => c.destroy({ children: true }));
+    n.addChild(draw());
+    n.hitArea = new Rectangle(-b.w / 2, -b.h / 2, b.w, b.h);
+    n.position.set(b.x, b.y);
+  }
+
+  update(dt: number) {
+    this.clock += dt;
+    this.glowRing.clear();
+    if (this.dead || this.busy) return;
+    const t = this.glowTarget();
+    if (!t) return;
+    const pulse = 6 + 4 * Math.sin(this.clock * 5);
+    this.glowRing
+      .roundRect(t.x - t.w / 2 - pulse, t.y - t.h / 2 - pulse, t.w + 2 * pulse, t.h + 2 * pulse, 26)
+      .stroke({ width: 7, color: swatch.yellow.fill });
+  }
+
+  /** A hint, or two misses on a claim, lights the next helpful touch. */
+  private glowTarget(): Box | null {
+    const r = this.round;
+    const t = this.hintGlow ?? (r.glowing && r.phase !== 'look' ? r.hintTarget() : null);
+    if (!t) return null;
+    const l = this.layoutNow;
+    if ('window' in t) return r.openWindows.includes(t.window) ? l.windows[t.window] : null;
+    if ('stamp' in t) return r.phase === 'stamp' ? l.stamps[t.stamp] : null;
+    return r.phase === 'fix' ? l.chips[t.chip] : null;
+  }
+
+  // ---- the ghost finger ----
+
+  /** Guided first play points at the bot's next move: it only reads the board. */
+  showMove(): TouchIntent | null {
+    return this.autotouch();
+  }
+
+  /** Like a careful looker: the deciding window, then the right stamp; at the fix step a true note. */
+  autotouch(): TouchIntent | null {
+    if (this.dead || this.busy) return null;
+    const t = this.round.hintTarget();
+    if (!t) return null;
+    if ('window' in t) return { tap: { on: this.windows[t.window] }, pause: 1.6 };
+    if ('stamp' in t) return { tap: { on: this.stamps[t.stamp] }, pause: 1.4 };
+    return { tap: { on: this.chips[t.chip] }, pause: 1.4 };
+  }
+}
+
+/** Positions a scope covers (re-exported for the scripted play). */
+export { scopePositions };
+
+/** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
+export const create: GameModule['create'] = (ctx) => new SampleSafari(ctx);

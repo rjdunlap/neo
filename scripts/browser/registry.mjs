@@ -64,6 +64,7 @@ import { createSuite as createGardenRows } from './suites/garden-rows-play.mjs';
 import { createSuite as createDropsJourney } from './suites/drops-journey-play.mjs';
 import { createSuite as createRainGarden } from './suites/rain-garden-play.mjs';
 import { createSuite as createForecastDetective } from './suites/forecast-detective-play.mjs';
+import { createSuite as createSampleSafari } from './suites/sample-safari-play.mjs';
 import { createSuite as createVineSnip } from './suites/vine-snip-play.mjs';
 import { createSuite as createFarLights } from './suites/far-lights-play.mjs';
 import { createSuite as createBouncyLaunch } from './suites/bouncy-launch-play.mjs';
@@ -428,6 +429,7 @@ export const SUITES = [
   'gardenrows',
   'dropsjourney',
   'forecastdetective',
+  'samplesafari',
   'vinesnip',
   'farlights',
   'bouncylaunch',
@@ -642,6 +644,7 @@ export const ALL_SUITES = [
   'gardenrows',
   'dropsjourney',
   'forecastdetective',
+  'samplesafari',
   'vinesnip',
   'farlights',
   'bouncylaunch',
@@ -1063,6 +1066,7 @@ export function createChecks(fixture) {
   install(createDropsJourney(shared));
   install(createRainGarden(shared));
   install(createForecastDetective(shared));
+  install(createSampleSafari(shared));
   install(createVineSnip(shared));
   install(createFarLights(shared));
   install(createBouncyLaunch(shared));
@@ -1354,6 +1358,7 @@ export async function runSuite(suite, fixture) {
     gardenRowsPlay,
     dropsJourneyPlay,
     forecastDetectivePlay,
+    sampleSafariPlay,
     vineSnipPlay,
     farLightsPlay,
     bouncyLaunchPlay,
@@ -1623,6 +1628,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'dropsjourney') await dropsJourneyPlay();
   if (suite === 'all' || suite === 'raingarden') await rainGardenPlay();
   if (suite === 'all' || suite === 'forecastdetective') await forecastDetectivePlay();
+  if (suite === 'all' || suite === 'samplesafari') await sampleSafariPlay();
   if (suite === 'all' || suite === 'vinesnip') await vineSnipPlay();
   if (suite === 'all' || suite === 'farlights') await farLightsPlay();
   if (suite === 'all' || suite === 'bouncylaunch') await bouncyLaunchPlay();

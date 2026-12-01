@@ -1,6 +1,8 @@
 # Sample Safari, levels 1–3 (definition)
 
-Defined 2026-11-30 as slice **D6** of the [data and AI literacy study](../deep-dives/subjects/data-ai-literacy.md#build-slices-in-order), from its [Sample Safari case](../deep-dives/subjects/data-ai-literacy.md#sample-safari-a-bounded-older-investigation) and [candidate row](../deep-dives/subjects/data-ai-literacy.md#candidates-and-overlap-decisions). Docs only: nothing is built. This is a new game, `sample-safari`, with one authored twelve-card case and three school levels.
+Defined 2026-11-30 as slice **D6** of the [data and AI literacy study](../deep-dives/subjects/data-ai-literacy.md#build-slices-in-order), from its [Sample Safari case](../deep-dives/subjects/data-ai-literacy.md#sample-safari-a-bounded-older-investigation) and [candidate row](../deep-dives/subjects/data-ai-literacy.md#candidates-and-overlap-decisions). This is a new game, `sample-safari`, with one authored twelve-card case and three school levels.
+
+**Built:** levels 1–3 (PR #2569); no further level is defined, so to extend it, read “Open decisions” (item 4, later cases).
 
 **Fun action and purpose:** a meadow of twelve critters hides under big leaves, half of the meadow sunny and half shady. Each critter wears a made-up mark, a **leaf** or a **star**. She chooses where to take a look (the sunny side, the shady side or the middle path), the leaves lift there, and then she stamps a claim from a friend: **Yes**, **No** or **Can't tell yet**. The sunny side is mostly leaves and the shady side mostly stars, so a look in one place makes a claim about the whole meadow tempting and wrong. The learning goal is the study's: **a conclusion only reaches as far as where you looked**, and "can't tell yet" is an honest answer (CCSS 7.SP.A.1's "generalizations about a population from a sample are valid only if the sample is representative", which the [chance study](../deep-dives/subjects/chance-statistics.md) leaves to this game, brought down to exact claims about twelve cards; the [study's anchors](../deep-dives/subjects/data-ai-literacy.md#anchors-and-evidence-limits)). It is a puzzle about these invented cards: no real species, no real habitats, and no chance or probability words anywhere.
 
@@ -13,7 +15,7 @@ Defined 2026-11-30 as slice **D6** of the [data and AI literacy study](../deep-d
 ## The case
 
 - **Board:** twelve positions in a 4 × 3 grid. Two columns are the **sunny side** and two the **shady side**; which side is on the left is seeded (a mirror only, the rules are the same). The **middle path** is the middle row: two sunny positions and two shady ones.
-- **Marks:** the sunny side holds five leaves and one star, the shady side one leaf and five stars, so the whole meadow is **six and six**. Which sunny position holds the star and which shady position holds the leaf are seeded: 6 × 6 = **36 layouts** (72 with the mirror). The middle path always shows two leaves and two stars, wherever the odd cards are.
+- **Marks:** the sunny side holds five leaves and one star, the shady side one leaf and five stars, so the whole meadow is **six and six**. Which sunny position holds the star and which shady position holds the leaf are seeded: 6 × 6 = **36 layouts** (72 with the mirror). The middle path always holds two sunny and two shady positions; it shows two leaves and two stars when the odd cards are both on it or both off it, otherwise three and one either way (corrected at build, 2026-12-01).
 - **A look:** tapping a window (Sunny side, Shady side, Middle path) lifts the leaves over its positions; cards stay face up for the rest of the round, and a window already looked at is spent. Looking is free and never counts, but it is **one look per stamp**: after a look the unused windows are put away until she stamps, and they come back only after a correct Can't tell yet (level 2, and level 3's step 2). She can never open every window before judging.
 - **Claims** use three words with fixed meanings, said the same way every time and never changed between rounds:
   - **most**: more than half of the critters in that place (three of six is not most; six of twelve is not most);
@@ -122,7 +124,7 @@ How-to steps: level 1 "Look, then stamp yes or no."; level 2 "Pick where to look
 
 ## Rule tests (`logic.test.ts`, `upright.test.ts`)
 
-1. Layouts: 36 per mirror; every layout has five leaves and one star on the sunny side, one and five on the shady side, two and two on the path.
+1. Layouts: 36 per mirror; every layout has five leaves and one star on the sunny side, one and five on the shady side, two sunny and two shady positions on the path.
 2. `judge` over all 36 layouts, every claim and every set of looks matches the enumeration table, count for count; nothing seen gives `cant` for every claim; all three windows seen settles every claim.
 3. `judge` treats hidden cards as either mark: a test proves a sunny look alone leaves `meadow-most-leaf` `cant`, though the authored split would decide it.
 4. *Most* is more than half (a 3-of-6 side and the 6-of-12 meadow are not most); *half* is exactly half.
