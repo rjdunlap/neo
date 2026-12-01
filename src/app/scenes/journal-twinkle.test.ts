@@ -24,6 +24,7 @@ function fakeApp() {
       picnic: vi.fn(),
       woodland: vi.fn(),
       melody: vi.fn(),
+      invitations: vi.fn(),
       book: vi.fn(),
     },
     view: computeView(1024, 768),

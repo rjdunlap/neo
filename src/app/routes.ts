@@ -10,6 +10,7 @@ import { HatchScene } from './scenes/HatchScene';
 import { PicnicScene } from './scenes/PicnicScene';
 import { WoodlandScene } from './scenes/WoodlandScene';
 import { MelodyScene } from './scenes/MelodyScene';
+import { InvitationsScene } from './scenes/InvitationsScene';
 import { ChooserScene } from './scenes/ChooserScene';
 import { JournalScene } from './scenes/JournalScene';
 import { LandScene } from './scenes/LandScene';
@@ -69,6 +70,7 @@ export function createRoutes(
     picnic: (from) => void app.show(new PicnicScene(app, from)),
     woodland: (from) => void app.show(new WoodlandScene(app, from)),
     melody: (from) => void app.show(new MelodyScene(app, from)),
+    invitations: (from) => void app.show(new InvitationsScene(app, from)),
     stickers: () => void app.show(new StickerBookScene(app)),
     friends: (previewId, origin) => void app.show(new FriendsScene(app, previewId, origin)),
     dress: (id, origin) => void app.show(new DressScene(app, id, origin)),

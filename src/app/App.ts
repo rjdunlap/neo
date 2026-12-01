@@ -35,7 +35,7 @@ import type { Scene } from './Scene';
 import type { Band } from '../progress/bands';
 import type { LandId } from '../content/lands';
 import type { FormId } from '../creatures/forms';
-import type { MelodyStep, MixedColor, PicnicStep, WoodlandStep } from '../content/world';
+import type { InvitationsStep, MelodyStep, MixedColor, PicnicStep, WoodlandStep } from '../content/world';
 import type { CourseId } from '../couch/courses';
 import type { WelcomeStep } from '../content/welcome';
 import type { ExploreEntry } from '../content/explore';
@@ -63,6 +63,7 @@ export type StoryRound =
   | { story?: 'picnic'; step: PicnicStep; level: number }
   | { story: 'woodland'; step: WoodlandStep; level: number }
   | { story: 'melody'; step: MelodyStep; level: number }
+  | { story: 'invitations'; step: Exclude<InvitationsStep, 'envelope'>; level: number }
   | { project: 'welcome'; step: WelcomeStep; level: number };
 
 /**
@@ -140,6 +141,8 @@ export interface Routes {
   woodland(from?: WoodlandStep): void;
   /** The Missing Melody, Wren's story on Bumpy Hills. `from` is the request whose round just finished. */
   melody(from?: MelodyStep): void;
+  /** The Mixed-Up Invitations, Hazel's concert errand from the Library. `from` is the job whose round just finished. */
+  invitations(from?: InvitationsStep): void;
   /** Welcome a New Friend's page (RW07, the root only; classic sends it to the map). `from` is the step whose round just finished. */
   project(from?: WelcomeStep, origin?: BookOrigin): void;
   stickers(): void;

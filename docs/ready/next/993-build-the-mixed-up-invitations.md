@@ -1,1 +1,0 @@
-**Build The Mixed-Up Invitations** (school Island Errand, story/navigation/save tier): [definition](../../definitions/mixed-up-invitations.md). Library entry, Relay Woods 4–5 story rounds, blanket envelope choice and one concert invitation keepsake. Typecheck, units, build, `world`, one filtered story flow in short portrait, and offline resume.

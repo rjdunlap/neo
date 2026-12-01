@@ -335,6 +335,7 @@ describe('migrate', () => {
       picnic: { steps: [], ended: false, keepsake: false },
       woodland: { steps: [], ended: false, keepsake: false },
       melody: { steps: [], ended: false, keepsake: false },
+      invitations: { steps: [], ended: false, keepsake: false },
     });
     // Unknown and repeated steps drop out and the rest keep story order; an ending needs every step.
     const odd = migrate({
@@ -391,6 +392,35 @@ describe('migrate', () => {
     ).toEqual({ steps: ['notes', 'highlow', 'friends'], ended: true, keepsake: true });
   });
 
+  it('gives an older save an untold Mixed-Up Invitations and repairs its steps', () => {
+    const old = migrate({ stories: { melody: { steps: ['notes'], ended: false, keepsake: true } } });
+    expect(old.stories.invitations).toEqual({ steps: [], ended: false, keepsake: false });
+    expect(old.stories.melody).toEqual({ steps: ['notes'], ended: false, keepsake: true });
+    // Unknown, repeated and other stories' steps drop out (the Woodland's own 'invitations' step too); story order stays.
+    const mixed = migrate({
+      stories: {
+        invitations: {
+          steps: ['envelope', 'invitations', 'beat', 'route', 'envelope', 'postcard'],
+          ended: true,
+          keepsake: false,
+        },
+      },
+    });
+    expect(mixed.stories.invitations).toEqual({
+      steps: ['route', 'envelope'],
+      ended: false,
+      keepsake: false,
+    });
+    expect(
+      migrate({ stories: { invitations: { steps: ['envelope', 'pieces', 'route'], ended: true } } }).stories
+        .invitations,
+    ).toEqual({ steps: ['route', 'pieces', 'envelope'], ended: true, keepsake: true });
+    // An earned keepsake survives a retold, empty telling.
+    expect(
+      migrate({ stories: { invitations: { steps: [], ended: false, keepsake: true } } }).stories.invitations,
+    ).toEqual({ steps: [], ended: false, keepsake: true });
+  });
+
   it('keeps picnic progress through a backup and restore, with older progress untouched', () => {
     const save = defaults();
     save.games['pet-kitchen'] = { plays: 2, level: 3, pinned: null, history: [] };
@@ -398,6 +428,7 @@ describe('migrate', () => {
     save.stories.picnic = { steps: ['sandwiches'], ended: false, keepsake: true };
     save.stories.woodland = { steps: ['baskets'], ended: false, keepsake: true };
     save.stories.melody = { steps: ['highlow'], ended: false, keepsake: true };
+    save.stories.invitations = { steps: ['pieces'], ended: false, keepsake: true };
     expect(migrate(JSON.parse(JSON.stringify(save)))).toEqual(save);
   });
 
