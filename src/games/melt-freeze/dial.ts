@@ -1,4 +1,5 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
+import { sunArt } from '../../art/jar';
 import { swatch } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { entryId } from '../../content/journal';
@@ -8,7 +9,7 @@ import type { View } from '../../engine/view';
 import { againIcon, playIcon } from '../../ui/icons';
 import { tile } from '../shared';
 import type { Game, GameContext, TouchIntent } from '../types';
-import { coldMarkArt, dialPictureArt, drawTable, puddleArt, solidArt, sunArt, trayArt, trayCue } from './art';
+import { coldMarkArt, dialPictureArt, drawTable, puddleArt, solidArt, trayArt, trayCue } from './art';
 import {
   dialAnswer,
   dialLayout,

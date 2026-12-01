@@ -1,5 +1,6 @@
 import { lessonStyle, type LessonStyle } from '../../app/lesson';
 import { Container, Graphics, Rectangle } from 'pixi.js';
+import { sunArt } from '../../art/jar';
 import { swatch } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { entryId } from '../../content/journal';
@@ -18,7 +19,6 @@ import {
   puddleArt,
   snowArt,
   solidArt,
-  sunArt,
   targetArt,
 } from './art';
 import {
