@@ -22,7 +22,7 @@ const args = process.argv.slice(2);
 const write = args.includes('--write');
 const skipArg = args.indexOf('--skip');
 const skip = new Set(skipArg >= 0 ? args[skipArg + 1].split(',').filter(Boolean) : []);
-const only = args.filter((a, i) => !a.startsWith('--') && i !== skipArg + 1);
+const only = args.filter((a, i) => !a.startsWith('--') && (skipArg < 0 || i !== skipArg + 1));
 
 const parse = (file, text) => ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
 

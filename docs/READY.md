@@ -49,9 +49,7 @@ Refilled 2026-11-29 from the dives' slice lists, checked against `LEVELS` on `or
 
 ### Project review (2026-11-28)
 
-From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G4**, **G5**, **G6**, **G7** and **G8** are built. G3c's last two games are in [Next ten](ready/next/).
-
-G3c is built for every game but `puzzle-pals` and `seed-travelers`, which had open PRs during the sweep; their split is in Next ten.
+From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
 
 ### Codebase structure (2026-11-07 review)
 
