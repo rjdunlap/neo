@@ -29,7 +29,7 @@ After a prediction, the sun opens. Tapping it melts the ice in place with the li
 
 Freeze the model as `jarWeight = containerWeight + contentsWeight`, with authored values 2 and 2 in toy units for both ice and water and a reference of 4. A reading is obtained from the jar/reference totals, never from the guess or the illustrated height of the contents. Keep the contents sealed, the reference unchanging and the glass untouched in both readings.
 
-Reuse Seesaw Balance's plank artwork by extracting its render-only `drawPlank` from `src/games/seesaw-balance/game.ts` into its `common.ts`, whose stroke helper it already uses. Keep the existing Seesaw Balance result and appearance. Use it for a compact fixed-pivot two-pan display in Melt and Freeze, with no drag or live weight edits. The proposed **Weigh It** definition remains downstream of **built ID 9** and should reuse that visual and measurement convention. The old dependency named research row 8, which is playable ID 9.
+Reuse Seesaw Balance's plank artwork by extracting its render-only `drawPlank` from `src/games/seesaw-balance/game.ts` into its `common.ts`, whose stroke helper it already uses. Keep the existing Seesaw Balance result and appearance. Use it for a compact fixed-pivot two-pan display in Melt and Freeze, with no drag or live weight edits. The **Weigh It** definition ([Seesaw Balance level 18](seesaw-weigh-it.md), 2026-12-01) is downstream of **built ID 9** and should reuse that visual and measurement convention. The old dependency named research row 8, which is playable ID 9.
 
 ## Level 10 · Warm one tray
 
