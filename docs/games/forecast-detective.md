@@ -8,14 +8,15 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1–3 |
-| grown-up | 1–3 |
+| school | 1–4 |
+| grown-up | 1–4 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Which way is the wind? Open clues, pick the one weather they leave |
 | 2 | A postcard didn't come: one weather, or Can't tell yet |
 | 3 | Fewest clues: your friend sends only two flaps, so pick the two that tell |
+| 4 | Rain or snow: your friend sends three flaps, and the thermometer matters |
 
 <!-- end generated -->
 
