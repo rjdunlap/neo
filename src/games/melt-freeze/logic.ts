@@ -106,13 +106,15 @@ export function sayAfter(s: Substance, before: State, tool: Tool): LineId {
   return tool === 'sun' ? 'meltfreeze.already.melted' : 'meltfreeze.already.hard';
 }
 
-export type Mode = 'watch' | 'turn' | 'make' | 'tray' | 'tap' | 'predict' | 'sort' | 'states' | 'jar';
+export type Mode =
+  'watch' | 'turn' | 'make' | 'tray' | 'tap' | 'predict' | 'sort' | 'states' | 'jar' | 'dial';
 
 export const LAP_LEVEL = 5;
 export const PREDICT_LEVEL = 6;
 export const SORT_LEVEL = 7;
 export const STATES_LEVEL = 8;
 export const JAR_LEVEL = 9;
+export const DIAL_LEVEL = 10;
 export const TAPS_TO_MELT = 3;
 
 export interface Plan {
@@ -147,6 +149,10 @@ export const PLANS: Plan[] = [
   {
     mode: 'jar',
     name: 'The sealed jar: guess what the balance does when ice melts in a shut jar, then tap the sun to see (a guess is never wrong)',
+  },
+  {
+    mode: 'dial',
+    name: 'Warm one tray: pick where the warmth goes so the chocolate melts and the ice stays solid, on each side in turn',
   },
 ];
 
@@ -618,7 +624,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 3 },
   preschool: { min: 3, max: PREDICT_LEVEL, order: [3, 4, PREDICT_LEVEL] },
   prek: { min: 4, max: SORT_LEVEL, order: [4, PREDICT_LEVEL, SORT_LEVEL] },
-  school: { min: PREDICT_LEVEL, max: JAR_LEVEL },
+  school: { min: PREDICT_LEVEL, max: DIAL_LEVEL },
 };
 
 // Level 8: water changes form ---------------------------------------------------------------------
@@ -1008,4 +1014,220 @@ function row2(cx: number, y: number, size: number, gap: number): [Box, Box] {
     { x: cx - size - gap / 2, y, w: size, h: size },
     { x: cx + gap / 2, y, w: size, h: size },
   ];
+}
+
+// Level 10: warm one tray -------------------------------------------------------------------------
+
+/**
+ * Two trays on the table, chocolate in one and ice in the other, both cold at the start of every attempt
+ * (docs/definitions/melt-and-freeze-states.md#level-10--warm-one-tray). A four-setting picture dial says **where** the
+ * warmth goes: neither tray, the left, the right or both. Warmed long enough, a tray's sample melts, ice and chocolate
+ * alike, so the only way to melt the chocolate and keep the ice is to warm the chocolate's tray alone. Two cases a round:
+ * the second always swaps the trays.
+ */
+export type DialSetting = 'off' | 'left' | 'right' | 'both';
+export const DIAL_SETTINGS: DialSetting[] = ['off', 'left', 'right', 'both'];
+export type DialSample = 'chocolate' | 'ice';
+export type Side = 'left' | 'right';
+export const SIDES: Side[] = ['left', 'right'];
+
+/** Does this setting send warmth to that tray? */
+export const dialWarms = (setting: DialSetting, side: Side) => setting === 'both' || setting === side;
+
+/** What each sample is after a Try, from the setting and which side the chocolate is on. */
+export interface DialOutcome {
+  chocolate: 'solid' | 'melted';
+  ice: 'solid' | 'melted';
+}
+
+export function dialOutcome(setting: DialSetting, chocolateLeft: boolean): DialOutcome {
+  const side = (s: DialSample): Side => ((s === 'chocolate') === chocolateLeft ? 'left' : 'right');
+  const after = (s: DialSample) => (dialWarms(setting, side(s)) ? 'melted' : 'solid');
+  return { chocolate: after('chocolate'), ice: after('ice') };
+}
+
+/** Both goals at once: the chocolate melted and the ice still solid. The only check, whatever led to the Try. */
+export const dialMet = (o: DialOutcome) => o.chocolate === 'melted' && o.ice === 'solid';
+
+/** The one setting that meets both goals: the chocolate's own tray. */
+export const dialAnswer = (chocolateLeft: boolean): DialSetting => (chocolateLeft ? 'left' : 'right');
+
+/** What a Try said: success, or the line naming each missed goal. */
+export function dialLine(o: DialOutcome): LineId {
+  if (dialMet(o)) return 'meltdial.success';
+  if (o.chocolate === 'melted') return 'meltdial.both';
+  return o.ice === 'melted' ? 'meltdial.ice' : 'meltdial.off';
+}
+
+/** The two cases' chocolate sides: the authored round starts on the left, a later one may start on either; the second mirrors. */
+export function dialCasesFor(rng: Rng, authored: boolean): [boolean, boolean] {
+  const first = authored || rng.chance(0.5);
+  return [first, !first];
+}
+
+/** Misses in one case before the chocolate's setting glows. */
+export const DIAL_GLOW_AFTER = 2;
+
+/** `choose`: both trays cold, the dial open. `shown`: a Try that missed shows its outcome until Try again. */
+export type DialPhase = 'choose' | 'shown';
+
+/**
+ * Level 10's record, apart from the drawing. Choosing a setting is free and changes nothing; each Try that misses a goal
+ * counts one miss and shows what it did until Try again (or a new choice) puts both samples back. After two misses in a
+ * case, or from the pause sheet, the chocolate's setting glows and the case counts one hint the first time. Start again
+ * returns to the first case with the totals and the cases already hinted kept.
+ */
+export class DialRound {
+  index = 0;
+  setting: DialSetting | null = null;
+  phase: DialPhase = 'choose';
+  outcome: DialOutcome | null = null;
+  misses = 0;
+  hints = 0;
+  /** Misses in the case in play. */
+  streak = 0;
+  glow = false;
+  /** The cases whose cue has already been counted. */
+  readonly hinted = new Set<number>();
+
+  constructor(readonly cases: [boolean, boolean] = [true, false]) {}
+
+  get finished() {
+    return this.index >= this.cases.length;
+  }
+
+  /** Which side the chocolate is on in the case in play. */
+  get chocolateLeft() {
+    return this.cases[Math.min(this.index, this.cases.length - 1)];
+  }
+
+  /** What sits in a tray in the case in play. */
+  sampleAt(side: Side): DialSample {
+    return (side === 'left') === this.chocolateLeft ? 'chocolate' : 'ice';
+  }
+
+  /** The state a tray's sample is drawn in: cold and solid unless a shown Try melted it. */
+  stateAt(side: Side): 'solid' | 'melted' {
+    return this.outcome ? this.outcome[this.sampleAt(side)] : 'solid';
+  }
+
+  /** She taps a setting: always free. A shown outcome is put back first, so both trays start cold again. */
+  choose(s: DialSetting): boolean {
+    if (this.finished) return false;
+    this.reset();
+    this.setting = s;
+    return true;
+  }
+
+  /** Try: runs the chosen setting. Returns the outcome, or null when nothing is chosen or an outcome is still shown. */
+  try(): DialOutcome | null {
+    if (this.finished || this.phase !== 'choose' || !this.setting) return null;
+    const o = dialOutcome(this.setting, this.chocolateLeft);
+    this.outcome = o;
+    if (dialMet(o)) return o;
+    this.misses++;
+    this.streak++;
+    this.phase = 'shown';
+    if (this.streak >= DIAL_GLOW_AFTER) this.cue();
+    return o;
+  }
+
+  /** After a success has been seen: the next case, mirrored, or the end. */
+  advance() {
+    if (this.finished || !this.outcome || !dialMet(this.outcome)) return;
+    this.index++;
+    this.setting = null;
+    this.outcome = null;
+    this.phase = 'choose';
+    this.streak = 0;
+    this.glow = false;
+  }
+
+  /** Try again: both samples back to their start states, the setting kept. */
+  reset() {
+    if (this.finished) return;
+    this.phase = 'choose';
+    this.outcome = null;
+  }
+
+  /** Glow the chocolate's setting; the first glow in a case counts one hint. Returns that setting. */
+  cue(): DialSetting | null {
+    if (this.finished) return null;
+    this.glow = true;
+    if (!this.hinted.has(this.index)) {
+      this.hinted.add(this.index);
+      this.hints++;
+    }
+    return dialAnswer(this.chocolateLeft);
+  }
+
+  /** Start again: the first case, both trays cold and nothing chosen; misses, hints and hinted cases stay. */
+  restart() {
+    if (this.finished) return;
+    this.index = 0;
+    this.setting = null;
+    this.outcome = null;
+    this.phase = 'choose';
+    this.streak = 0;
+    this.glow = false;
+  }
+}
+
+/** The tray table: two trays with room above each for a warmth mark, the 2 × 2 dial and Try. */
+export interface DialLayout {
+  table: Box;
+  /** Each tray's centre, its floor on the point. */
+  trays: Record<Side, { x: number; y: number }>;
+  /** The trays' drawn scale: smaller on a narrow sideways table so the two never touch. */
+  trayScale: number;
+  dial: Record<DialSetting, Box>;
+  go: Box;
+}
+
+const DIAL = 150;
+/** `trayArt`'s width at scale 1. */
+export const TRAY_W = 192;
+
+/**
+ * Portrait: the table with its two trays at the top (below the Home column), the 2 × 2 dial below it and Try below the
+ * dial, shifted right of the guide. Landscape: the table at the left beside the pet, the dial and Try in a column at the
+ * right.
+ */
+export function dialLayout(view: View): DialLayout {
+  const portrait = view.h > view.w;
+  const grid = (cx: number, y: number, gap: number): Record<DialSetting, Box> => {
+    const [a, b] = row2(cx, y, DIAL, gap);
+    const [c, d] = row2(cx, y + DIAL + gap, DIAL, gap);
+    return { off: a, both: b, left: c, right: d };
+  };
+  if (portrait) {
+    // The column (table, dial, Try) is about 850 tall: centred on a tall phone, never above the Home column.
+    const top = Math.max(220, Math.min(Math.round((view.h - 850) / 2), view.h - 60 - 850));
+    const table = { x: 40, y: top, w: view.w - 80, h: 320 };
+    const trayY = table.y + 230;
+    const dial = grid(view.w / 2 + 40, table.y + table.h + 30, 30);
+    const go = { x: view.w / 2 + 40 - DIAL / 2, y: dial.left.y + DIAL + 40, w: DIAL, h: DIAL };
+    return {
+      table,
+      trays: { left: { x: view.w / 2 - 150, y: trayY }, right: { x: view.w / 2 + 150, y: trayY } },
+      trayScale: 1,
+      dial,
+      go,
+    };
+  }
+  const gridW = DIAL * 2 + 24;
+  const right = view.w - 40 - gridW;
+  const table = { x: PET.w + 10, y: 150, w: right - 40 - PET.w - 10, h: 320 };
+  const cx = table.x + table.w / 2;
+  const gx = right + gridW / 2;
+  const dialTop = Math.max(130, Math.round(view.h / 2 - (DIAL * 3 + 24 + 30) / 2));
+  const dial = grid(gx, dialTop, 24);
+  const half = Math.min(150, table.w / 4);
+  return {
+    table,
+    trays: { left: { x: cx - half, y: table.y + 230 }, right: { x: cx + half, y: table.y + 230 } },
+    trayScale: Math.min(1, (half * 2 - 20) / TRAY_W),
+    dial,
+    go: { x: gx - DIAL / 2, y: dial.left.y + DIAL + 30, w: DIAL, h: DIAL },
+  };
 }

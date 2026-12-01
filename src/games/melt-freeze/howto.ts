@@ -20,6 +20,7 @@ export const HOW_TO: GameHowTo = {
     },
     { from: 8, to: 8, text: 'Warm the puddle, cool the vapor, collect the drops, then freeze.' },
     { from: 9, to: 9, text: 'Pick a guess and tap the sun to see where the beam ends up.' },
+    { from: 10, to: 10, text: 'Choose the chocolate tray, then tap Try.' },
   ],
   finish: [
     { to: 2, text: 'She has seen the thing melt and go hard again.' },
@@ -30,6 +31,7 @@ export const HOW_TO: GameHowTo = {
     { from: 7, to: 7, text: 'Four things filed.' },
     { from: 8, to: 8, text: 'The cloud, the puddle and the ice are all filled in.' },
     { from: 9, to: 9, text: 'The ice has melted in the shut jar and she taps Done.' },
+    { from: 10, to: 10, text: 'The chocolate has melted with the ice kept solid, once on each side.' },
   ],
   note: [
     { to: 2, text: 'Nothing here counts as a mistake.' },
@@ -59,6 +61,11 @@ export const HOW_TO: GameHowTo = {
       from: 9,
       to: 9,
       text: 'A guess is never a mistake; a surprise is the point. Ask her what changed inside the jar, and what stayed the same.',
+    },
+    {
+      from: 10,
+      to: 10,
+      text: 'Choosing is free; a Try that melts the ice or leaves the chocolate hard counts one miss and shows what it did. After two, the chocolate’s setting glows. Ask her which tray stayed cold.',
     },
   ],
 };

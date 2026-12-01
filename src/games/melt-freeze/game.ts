@@ -46,6 +46,7 @@ import {
   traysFor,
   truthOf,
   type Bin,
+  dialCasesFor,
   type Guess,
   jarOnLeftFor,
   type Plan,
@@ -55,6 +56,7 @@ import {
   type TableLayout,
   type Tool,
 } from './logic';
+import { WarmOneTray } from './dial';
 import { SealedJar } from './jar';
 import { WaterStates } from './states';
 
@@ -318,7 +320,8 @@ class MeltFreeze implements Game {
       }
       case 'states':
       case 'jar':
-        // Levels 8 and 9 are their own scenes (`states.ts`, `jar.ts`).
+      case 'dial':
+        // Levels 8, 9 and 10 are their own scenes (`states.ts`, `jar.ts`, `dial.ts`).
         return null;
     }
   }
@@ -1293,8 +1296,9 @@ class MeltFreeze implements Game {
 export const create: GameModule['create'] = (ctx) => {
   const mode = meltPlan(ctx.level).mode;
   if (mode === 'states') return new WaterStates(ctx);
-  if (mode !== 'jar') return new MeltFreeze(ctx);
+  if (mode !== 'jar' && mode !== 'dial') return new MeltFreeze(ctx);
   const authored = !!ctx.demo || !authoredShown.has(ctx.level);
   authoredShown.add(ctx.level);
+  if (mode === 'dial') return new WarmOneTray(ctx, dialCasesFor(ctx.rng, authored));
   return new SealedJar(ctx, jarOnLeftFor(ctx.rng, authored));
 };

@@ -85,5 +85,14 @@ export const VOICE = {
     'The ice melted. The jar stayed shut and the balance stayed level. The sealed jar weighs the same.',
   ],
   'meltjar.journal': ['Ice melted in the sealed jar, and the balance stayed level.'],
+  // Level 10, warm one tray (docs/definitions/melt-and-freeze-states.md). Kept outside the voice-clip PREFIXES like
+  // `meltjar`, so these play on device speech until their clips are rendered.
+  'meltdial.instruct': ['Melt the chocolate and keep the ice solid. Pick where warmth goes, then tap Try.'],
+  'meltdial.off': ['Both trays stayed cold. The chocolate is still solid.'],
+  'meltdial.ice': ['The ice melted and the chocolate stayed solid.'],
+  'meltdial.both': ['Both melted. Send warmth only to the chocolate tray.'],
+  'meltdial.hint': ['Find the setting that warms only the tray with chocolate.'],
+  'meltdial.success': ['The chocolate melted. The ice tray stayed cold, so its ice stayed solid.'],
+  'meltdial.journal': ['The warmed chocolate melted, and the ice stayed solid in its cold tray.'],
   'meltfreeze.done': ['Warm and cool, melt and hard again. Lovely!', 'You saw it change and change back!'],
 } satisfies Record<string, string[]>;

@@ -380,6 +380,18 @@ export const JOURNAL: readonly JournalEntry[] = [
       found: 'the ice melted in the shut jar, and the balance stayed level',
     },
   },
+  // Melt and Freeze, level 10: warmth sent to the chocolate's tray alone, filed by a finished round.
+  {
+    id: entryId('melt-freeze', 'one-warm-tray'),
+    game: 'melt-freeze',
+    key: 'one-warm-tray',
+    name: 'Warm one tray',
+    line: 'meltdial.journal',
+    source: {
+      find: 'send warmth to the chocolate’s tray alone, and keep the ice’s tray cold',
+      found: 'the warmed chocolate melted, and the ice stayed solid in its cold tray',
+    },
+  },
   // Pet Kitchen: what a fair or asked-for serve showed (decision 6 of its dive).
   ...KITCHEN_DISCOVERIES.map((k): JournalEntry => ({
     id: entryId('pet-kitchen', k),
