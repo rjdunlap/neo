@@ -9,6 +9,7 @@ import type { View } from '../../engine/view';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import type { LineId } from '../../content/voice-script';
 import type { CompanionRig } from '../../creatures/companion';
+import { Contour } from './contour';
 import { WaterFlow } from './flow';
 import { arrowArt, blockArt, frameArt, groundArt, SKY, slotArt, stoneArt, wallArt } from './art';
 import {
@@ -1010,4 +1011,8 @@ class WaterRoad implements Game {
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
 export const create: GameModule['create'] = (ctx) =>
-  planFor(ctx.level).level >= 4 ? new WaterFlow(ctx) : new WaterRoad(ctx);
+  planFor(ctx.level).level === 6
+    ? new Contour(ctx)
+    : planFor(ctx.level).level >= 4
+      ? new WaterFlow(ctx)
+      : new WaterRoad(ctx);

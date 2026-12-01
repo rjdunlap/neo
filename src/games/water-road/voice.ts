@@ -63,4 +63,13 @@ export const VOICE = {
   'wr.glow-move': ['The rock end needs no block. Move the glowing block to the other end.'],
   'wr.next-valley': ['Here is another valley to cross.'],
   'wr.fountain': ['The fountain is running! The water came all the way.'],
+  'wr6.instruct': [
+    'Choose round the hill or straight through the tunnel, set the piers downhill, then open the spring.',
+  ],
+  'wr6.history': [
+    'Long ago, by the middle sea, builders dug tunnels straight through rock or wound channels gently round a hill.',
+  ],
+  'wr6.round': ['Round the hill: five stretches, and it needs a fall of {fall}.'],
+  'wr6.tunnel': ['Through the hill: two stretches and a cascade, and it needs a fall of {fall}.'],
+  'wr6.pass': ['Downhill all the way to the town!'],
 } satisfies Record<string, string[]>;

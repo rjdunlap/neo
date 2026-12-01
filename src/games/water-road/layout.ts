@@ -7,7 +7,7 @@
  */
 import type { View } from '../../engine/view';
 import type { Band } from '../../progress/bands';
-import { downhillKind, MAX_STEP, planFor, type End } from './logic';
+import { downhillKind, MAX_CONTOUR_STEP, MAX_STEP, planFor, ROUTES, type End, type Route } from './logic';
 
 export interface Pt {
   x: number;
@@ -350,5 +350,79 @@ export function waterLayout(level: number, band: Band, v: View, spans = 4): Wate
   }
   for (let i = 0; i < inputs.length; i++)
     for (let j = i + 1; j < inputs.length; j++) if (overlaps(inputs[i], inputs[j])) return null;
+  return out;
+}
+
+// ——— Level 6: Round the hill or through it ———
+
+export const CONTOUR_STEP = 28;
+export const CONTOUR_ARROW = { w: 104, h: 100 };
+export const ROUTE_TAB = { w: 200, h: 100 };
+
+export interface ContourLayout {
+  /** The town's ground (height 0). */
+  ground: number;
+  /** x of every point on each road: round is spring, four piers, fountain; tunnel is spring, its pier, sill, fountain. */
+  xs: Record<Route, number[]>;
+  /** The up and down arrows under each road's piers. */
+  arrows: Record<Route, { up: Rect; down: Rect }[]>;
+  routes: Record<Route, Rect>;
+  open: Rect;
+  /** The hill between the spring and the town, drawn behind both roads. */
+  hill: { from: number; to: number };
+}
+
+/** The y of a height on the level-6 roads. */
+export const contourY = (l: ContourLayout, h: number) => l.ground - h * CONTOUR_STEP;
+
+/**
+ * Level 6: the hill and both roads across the upper half; under the ground, each pier's arrows, then a row with the two
+ * road tabs and Open. Every input on either road at least 100 units, clear of the corners and of each other; null
+ * rather than shrinking a target.
+ */
+export function contourLayout(v: View): ContourLayout | null {
+  const cx = v.w / 2;
+  const len = Math.min(780, v.w - 208);
+  if (len / 5 < CONTOUR_ARROW.w + 4) return null;
+  const x0 = cx - len / 2;
+  const under = 360;
+  const ground = Math.max(60 + MAX_CONTOUR_STEP * CONTOUR_STEP, anchorLine(v, 0.5, 0.55, under));
+  const xs: Record<Route, number[]> = {
+    round: [0, 1, 2, 3, 4, 5].map((i) => x0 + (i * len) / 5),
+    tunnel: [0, 0.4, 0.7, 1].map((f) => x0 + f * len),
+  };
+  const column = (x: number) => ({
+    up: around({ x, y: ground + 70 }, CONTOUR_ARROW.w, CONTOUR_ARROW.h),
+    down: around({ x, y: ground + 182 }, CONTOUR_ARROW.w, CONTOUR_ARROW.h),
+  });
+  const arrows: Record<Route, { up: Rect; down: Rect }[]> = {
+    round: xs.round.slice(1, 5).map(column),
+    tunnel: [column(xs.tunnel[1])],
+  };
+  const row = ground + 250;
+  const r0 = cx - (2 * ROUTE_TAB.w + OPEN.w + 40) / 2;
+  const routes: Record<Route, Rect> = {
+    round: { x: r0, y: row + 5, ...ROUTE_TAB },
+    tunnel: { x: r0 + ROUTE_TAB.w + 20, y: row + 5, ...ROUTE_TAB },
+  };
+  const open = { x: r0 + 2 * ROUTE_TAB.w + 40, y: row, ...OPEN };
+  const out: ContourLayout = {
+    ground,
+    xs,
+    arrows,
+    routes,
+    open,
+    hill: { from: x0 + len * 0.2, to: x0 + len * 0.85 },
+  };
+  for (const route of ROUTES) {
+    const inputs = [...arrows[route].flatMap((a) => [a.up, a.down]), routes.round, routes.tunnel, open];
+    for (const r of inputs) {
+      if (r.w < MIN_TARGET || r.h < MIN_TARGET) return null;
+      if (r.x < 0 || r.y < 0 || r.x + r.w > v.w || r.y + r.h > v.h) return null;
+      if (corners(v).some((c) => overlaps(r, c))) return null;
+    }
+    for (let i = 0; i < inputs.length; i++)
+      for (let j = i + 1; j < inputs.length; j++) if (overlaps(inputs[i], inputs[j])) return null;
+  }
   return out;
 }

@@ -192,6 +192,8 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     );
   }
   async function waterFlowPlay() {
+    // WATER_LEVELS=6 plays only level 6, Round the hill or through it.
+    if (process.env.WATER_LEVELS === '6') return contourPlay();
     const score = () =>
       page.evaluate(() => {
         const r = kit.store.stats('water-road').history.at(-1);
@@ -392,5 +394,90 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       'Water Road 4–5: pre-K free no-channel opening and swaps, the climbing channel pooled (1/0); school two pooled openings, the glow to a falling road, a dip road (2/1); level 5 the block on the rock end slid the earth end, Help, the move, a four-span valley in portrait (1/1), passed',
     );
   }
-  return { waterRoadPlay, waterFlowPlay };
+  // Level 6 (school): one pooled opening (a miss), Help (a hint), a free switch to the tunnel and back, the glow to a
+  // falling road on the tunnel, then the second case round the hill; an upright phone screenshot of both roads.
+  async function contourPlay() {
+    const tally = () =>
+      page.evaluate(() => {
+        const t = neo.scene.game.tally;
+        return [t.misses, t.hints];
+      });
+    const settle = async () => {
+      await page.waitForTimeout(250);
+      await page.waitForFunction(() => neo.scene.finished || !neo.scene.game.busy, null, { timeout: 40000 });
+      await page.waitForTimeout(150);
+    };
+    const tap = async (expr) => {
+      await page.evaluate((expr) => kit.tapOn(Function(`return (${expr})`)()), expr);
+      await page.waitForTimeout(150);
+    };
+    const state = () =>
+      page.evaluate(async () => {
+        const { activeRoad, contourHint, falls } = await import('/src/games/water-road/logic.ts');
+        const g = neo.scene.game;
+        return {
+          level: g.plan.level,
+          kase: g.cs.case,
+          route: g.cs.route,
+          piers: JSON.parse(JSON.stringify(g.cs.piers)),
+          falls: falls(activeRoad(g.plan, g.cs)),
+          hint: contourHint(g.plan, g.cs),
+          arrows: g.arrowNodes.length,
+        };
+      });
+    const follow = async () => {
+      let s = await state();
+      for (let i = 0; i < 20 && !s.falls; i++) {
+        await tap(`neo.scene.game.arrowNodes[${s.hint.pier}].${s.hint.dir === 1 ? 'up' : 'down'}`);
+        s = await state();
+      }
+      assert.equal(s.falls, true, `following the hint on the ${s.route} road falls`);
+    };
+    await page.evaluate(() => {
+      kit.store.data.settings.howToCards = false;
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await launch('water-road', 6, 'Mia', 'school');
+    await settle();
+    let s = await state();
+    assert.equal(s.level, 6, 'level 6 is the contour scene');
+    assert.equal(s.route, 'round', 'it starts on the road round the hill');
+    assert.equal(s.arrows, 4, 'four piers round the hill');
+    assert.equal(s.falls, false, 'the road starts wrong');
+    await screenshot('water-road-6-round-upright');
+    await tap('neo.scene.game.openNode');
+    await settle();
+    assert.deepEqual(await tally(), [1, 0], 'a pooled opening is one miss');
+    assert.deepEqual((await state()).piers, s.piers, 'nothing she set moves');
+    await page.evaluate(() => neo.scene.game.askForHint());
+    assert.deepEqual(await tally(), [1, 1], 'Help lights the glow: one hint');
+    await tap('neo.scene.game.routeNodes.tunnel');
+    s = await state();
+    assert.equal(s.route, 'tunnel', 'the tunnel tab switches roads');
+    assert.equal(s.arrows, 1, 'one pier through the hill');
+    await tap('neo.scene.game.routeNodes.round');
+    await tap('neo.scene.game.routeNodes.tunnel');
+    assert.deepEqual(await tally(), [1, 1], 'switching roads is free');
+    await screenshot('water-road-6-tunnel-upright');
+    await follow();
+    assert.deepEqual(await tally(), [1, 1], 'presses are free');
+    await tap('neo.scene.game.openNode');
+    await settle();
+    s = await state();
+    assert.equal(s.kase, 1, 'the tunnel reached the town: the second case');
+    assert.equal(s.route, 'round', 'the second case starts round the hill');
+    await follow();
+    await tap('neo.scene.game.openNode');
+    await finished('water-road');
+    const score = await page.evaluate(() => {
+      const r = kit.store.stats('water-road').history.at(-1);
+      return [r.level, r.misses, r.hints];
+    });
+    assert.deepEqual(score, [6, 1, 1], 'level 6 saved 1 miss, 1 hint');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    log(
+      'Water Road 6: upright phone, a pooled opening (1 miss), Help (1 hint), free road switches, the tunnel by the glow, then round the hill (1/1), passed',
+    );
+  }
+  return { waterRoadPlay, waterFlowPlay, contourPlay };
 }
