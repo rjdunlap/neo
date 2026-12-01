@@ -11,7 +11,7 @@
 | toddler | 1–2 |
 | preschool | 1–4 |
 | pre-K | 2–6 |
-| school | 4–9 |
+| school | 4–10 |
 
 | Level | Plays like |
 | --- | --- |
@@ -24,6 +24,7 @@
 | 7 | Did it get there? — a tick comes back for each piece; send the one without a tick |
 | 8 | Postcard or envelope — friends on the way can read a postcard; send the surprise in an envelope |
 | 9 | Whose lock? — lock a surprise with the receiver's open padlock, not your own |
+| 10 | Keep everyone joined — add one path so a washed-out path never cuts a friend off |
 
 <!-- end generated -->
 

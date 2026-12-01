@@ -37,6 +37,11 @@ export const HOW_TO: GameHowTo = {
       text: 'Friends on the way can see a postcard. Put the surprise in an envelope, then send it.',
     },
     { from: 9, to: 9, text: "Lock the surprise with your friend's padlock. Only their key opens it." },
+    {
+      from: 10,
+      to: 10,
+      text: 'Tap two friends to add a path, so no single washed-out path cuts anyone off. Tap a friend again to let go.',
+    },
     'The blue arrow starts this picture again. The yellow light shows a next step; ask again to watch the finger carry it through.',
   ],
   finish: [
@@ -45,7 +50,8 @@ export const HOW_TO: GameHowTo = {
     { from: 5, to: 6, text: 'Every space holds its own piece.' },
     { from: 7, to: 7, text: 'Every piece has a tick.' },
     { from: 8, to: 8, text: 'Both messages arrive, the surprise in an envelope.' },
-    { from: 9, text: 'The friend opens it with their key.' },
+    { from: 9, to: 9, text: 'The friend opens it with their key.' },
+    { from: 10, text: 'Every friend stays joined.' },
   ],
-  note: 'A fictional chain of friends. Retracing and restarting are free. Help stays recorded through retries. A lost piece is never her mistake. A postcard others saw, or a lock that would not open, is shown and tried again, never a lost round. You may optionally Keep the delivered mosaic (at 8, the surprise) in the shared picture slot.',
+  note: 'A fictional chain of friends. Retracing and restarting are free. Help stays recorded through retries. A lost piece is never her mistake. A postcard others saw, a lock that would not open, or a new path that still leaves friends cut off, is shown and tried again, never a lost round. You may optionally Keep the delivered mosaic (at 8, the surprise; nothing at 10) in the shared picture slot.',
 };

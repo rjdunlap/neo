@@ -38,4 +38,12 @@ export const VOICE = {
   'relay-woods.wrong-lock': ["{friend}'s key doesn't open your pet's lock."],
   'relay-woods.lock-hint': ["Use {friend}'s lock. {friend} has the key."],
   'relay-woods.unlocked': ['{friend} opened it with their key!'],
+  'relay-woods.ten': [
+    "If rain washes out a path, some friends can't get messages. Add one new path so everyone stays joined, {friend} too.",
+  ],
+  'relay-woods.pick-two': ['Tap {n} friends to make a new path between them.'],
+  'relay-woods.joined-already': ['{friend} and {other} have a path already.'],
+  'relay-woods.cut-off': ['Rain washed out this path, and {friends} got cut off.'],
+  'relay-woods.safe': ['Every friend is still joined, {friend} too, whatever path washes out!'],
+  'relay-woods.join-hint': ['Try a new path from {friend}.'],
 } satisfies Record<string, string[]>;

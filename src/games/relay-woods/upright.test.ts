@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
-import { fixture, layout, mailLayout, piecesLayout } from './logic';
+import { BOARD_IDS, fixture, joinFixture, joinLayout, layout, mailLayout, piecesLayout } from './logic';
 
 /**
  * Relay Woods held upright (chunk 31, docs/definitions/phone-portrait.md): every level, both graph shapes and both
@@ -154,4 +154,31 @@ describe.each(Object.entries({ ...views, ...sideways }))('Relay Woods levels 8â€
             uprightProblems(v, [...t, ...bubbles, sign], 0).filter((s) => /bubble|request/.test(s)),
           ).toEqual([]);
         });
+});
+
+/**
+ * Level 10 *Keep everyone joined*: stumps (120) on an ellipse, Start over and Help (130 x 100); the cloud, planks and
+ * sparks take no input. Every view, all three boards and both mirrors.
+ */
+describe.each(Object.entries({ ...views, ...sideways }))('Relay Woods level 10 on %s', (_, v) => {
+  for (const id of BOARD_IDS)
+    for (const mirror of [false, true])
+      it(`${id}${mirror ? ', mirrored' : ''}: stumps and buttons are whole, apart and clear`, () => {
+        const r = joinFixture(id, mirror);
+        const b = joinLayout(v, r);
+        expect(b.stumps).toHaveLength(r.board.n);
+        const t: Target[] = [
+          ...b.stumps.map((pt, i) => square(`stump ${i}`, pt, 120)),
+          { what: 'start over', x: b.reset.x, y: b.reset.y, w: 130, h: 100 },
+          { what: 'help', x: b.help.x, y: b.help.y, w: 130, h: 100 },
+        ];
+        expect(uprightProblems(v, t)).toEqual([]);
+        // Mirroring reflects x only.
+        const plain = joinLayout(v, joinFixture(id, false));
+        const flip = joinLayout(v, joinFixture(id, true));
+        plain.stumps.forEach((p, i) => {
+          expect(flip.stumps[i].y).toBeCloseTo(p.y);
+          expect(flip.stumps[i].x + p.x).toBeCloseTo((2 * (plain.help.x + plain.reset.x)) / 2);
+        });
+      });
 });

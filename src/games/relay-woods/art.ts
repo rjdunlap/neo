@@ -289,3 +289,35 @@ export function thought(inside: Container, below = true): Container {
   n.eventMode = 'none';
   return n;
 }
+/** Level 10's paper rain cloud, about 150 × 80, centred on (0, 0). */
+export function rainCloud(): Graphics {
+  const fill = 0xdfe5ee,
+    line = 0x8f9cb0;
+  const g = new Graphics()
+    .ellipse(0, 8, 70, 30)
+    .circle(-32, -6, 28)
+    .circle(8, -18, 34)
+    .circle(42, -2, 24)
+    .fill(fill)
+    .ellipse(0, 8, 70, 30)
+    .circle(-32, -6, 28)
+    .circle(8, -18, 34)
+    .circle(42, -2, 24)
+    .stroke({ width: 4, color: line })
+    .ellipse(0, 10, 62, 24)
+    .fill(fill);
+  g.eventMode = 'none';
+  return g;
+}
+/** Level 10's rain: short blue strokes falling from the cloud, about 120 wide and `h` tall. */
+export function rainDrops(h = 70): Graphics {
+  const g = new Graphics();
+  for (let i = 0; i < 7; i++) {
+    const x = -54 + i * 18,
+      y = (i % 2) * 18;
+    g.moveTo(x, y).lineTo(x - 5, y + Math.min(26, h));
+  }
+  g.stroke({ width: 5, color: swatch.blue.line, cap: 'round' });
+  g.eventMode = 'none';
+  return g;
+}
