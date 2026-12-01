@@ -400,6 +400,7 @@ export const LANDS: readonly Land[] = [
       'wave-ribbon',
       'pond-merge',
       'orbit-garden',
+      'roll-table',
     ],
   },
   {
