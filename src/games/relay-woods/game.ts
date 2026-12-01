@@ -1,6 +1,6 @@
 import { Container, EventBoundary, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
 import { Critter, CRITTERS } from '../../art/critter';
-import { cream, ink, swatch, wood } from '../../art/palette';
+import { cream, ink, swatch, wood, type ColorName } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { sfx } from '../../audio/sfx';
 import { draggable, type DragHandle } from '../../engine/drag';
@@ -11,19 +11,37 @@ import { label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
   bird,
+  envelope,
   frameSpace,
   helpArt,
   hill,
+  key,
   mosaic,
+  padlock,
+  postcard,
   pieceCard,
   pond,
   quarterFrame,
   resetArt,
   splash,
   stump,
+  thought,
   tickMark,
 } from './art';
-import { fixture, layout, piecesLayout, Relay, roundFor, type PiecesBoxes, type Point } from './logic';
+import {
+  fixture,
+  layout,
+  mailLayout,
+  piecesLayout,
+  Relay,
+  roundFor,
+  type Lock,
+  type MailBoxes,
+  type Message,
+  type PiecesBoxes,
+  type Point,
+  type Wrap,
+} from './logic';
 
 interface Control {
   node: Container;
@@ -68,6 +86,22 @@ export class RelayWoods implements Game {
   private revealed = false;
   /** Level 7: the ticks that have landed on the pet's copies (the logic's received pieces, once each tick arrives). */
   private ticks = new Set<number>();
+  /** Levels 8–9: the layout, the two choice cards or padlocks, and the message on its way as she wrapped or locked it. */
+  mailBoxes: MailBoxes | null = null;
+  readonly choices = new Map<Wrap | Lock, Container>();
+  private carrying: { m: Message; wrapped: Wrap | null; locked: Lock | null } | null = null;
+  /** Levels 8–9: the carriers whose bubbles stay up while the message that arrived is answered. */
+  private popping: string[] | null = null;
+  private introduced = false;
+  get mail() {
+    return this.relay.plan.messages.length > 0;
+  }
+  /** Level 9's padlock colours: the pet's own, and the receiver's (a different colour). */
+  lockColor(l: Lock): number {
+    const pet: ColorName = this.companion.color,
+      receiver: ColorName = pet === 'purple' ? 'orange' : 'purple';
+    return swatch[l === 'pet' ? pet : receiver].fill;
+  }
   /** Levels 6–7: the pieces travel by themselves first and one never arrives. */
   get auto() {
     return this.relay.plan.lost !== null;
@@ -122,6 +156,28 @@ export class RelayWoods implements Game {
     }
   }
   private instruct() {
+    if (this.mail) {
+      const r = this.relay,
+        friend = r.plan.names.R;
+      if (r.plan.level === 8 && !this.introduced) {
+        this.introduced = true;
+        void this.ctx.say('relay-woods.eight', { friend }).then(() => {
+          if (this.alive) this.instruct();
+        });
+        return;
+      }
+      void this.ctx.instruct(
+        r.phase === 'wrapping'
+          ? r.message?.kind === 'surprise'
+            ? 'relay-woods.surprise'
+            : 'relay-woods.hello'
+          : r.phase === 'locking'
+            ? 'relay-woods.nine'
+            : 'relay-woods.two',
+        { friend },
+      );
+      return;
+    }
     if (this.seven) {
       const r = this.relay;
       void this.ctx.instruct(r.phase === 'choosing' ? 'relay-woods.no-tick' : 'relay-woods.seven', {
@@ -193,6 +249,7 @@ export class RelayWoods implements Game {
     for (const c of this.board.removeChildren()) c.destroy({ children: true });
     this.friends.clear();
     this.copies.clear();
+    this.choices.clear();
     this.hill = null;
     this.stopFlyers();
     this.controls = [];
@@ -213,9 +270,9 @@ export class RelayWoods implements Game {
     const r = this.relay,
       p = r.plan;
     this.pieceBoxes = this.five ? piecesLayout(this.view, p) : null;
-    this.boxes = this.pieceBoxes
-      ? { ...this.pieceBoxes, ribbon: this.pieceBoxes.request }
-      : layout(this.view, p);
+    this.mailBoxes = this.mail ? mailLayout(this.view, p) : null;
+    const own = this.pieceBoxes ?? this.mailBoxes;
+    this.boxes = own ? { ...own, ribbon: own.request } : layout(this.view, p);
     const box = this.boxes,
       edges = new Graphics();
     edges.eventMode = 'none';
@@ -289,11 +346,20 @@ export class RelayWoods implements Game {
       );
     });
     this.fitPet(box.nodes.S);
-    const request = new Container(),
-      paper = mosaic(p.creation, 66);
-    paper.position.set(-125, 0);
+    const request = new Container();
     request.position.set(box.request.x, box.request.y);
-    request.addChild(paper);
+    if (p.level === 8)
+      // Both messages on the sign: the hello and the surprise (with its bow), in send order.
+      p.messages.forEach((m, i) => {
+        const paper = this.picture(m, 42);
+        paper.position.set(-158 + i * 60, 0);
+        request.addChild(paper);
+      });
+    else {
+      const paper = mosaic(p.creation, 66);
+      paper.position.set(-125, 0);
+      request.addChild(paper);
+    }
     const arrow = new Graphics()
       .moveTo(-68, 0)
       .lineTo(25, 0)
@@ -312,7 +378,7 @@ export class RelayWoods implements Game {
     request.addChild(name);
     request.eventMode = 'none';
     this.board.addChild(request);
-    if (!this.five) this.ribbon();
+    if (!this.five && !this.mail) this.ribbon();
     const control = (name: string, icon: Container) => {
       const a = new Container();
       a.addChild(
@@ -334,6 +400,7 @@ export class RelayWoods implements Game {
     this.help = this.button(box.help, 130, 100, control('Help', helpArt()), () => this.askForHint());
     const holder = box.nodes[r.holder];
     if (this.five) this.drawPieces();
+    else if (this.mail) this.drawMail();
     else {
       this.message = mosaic(p.creation, 48);
       this.message.position.set(holder.x + 36, holder.y - 23);
@@ -413,6 +480,204 @@ export class RelayWoods implements Game {
     this.message.eventMode = 'none';
     this.message.position.set(holder.x + 36, holder.y - 23);
     this.board.addChild(this.message);
+  }
+  /** A message's picture, `size` units, with a ribbon bow on the surprise. */
+  private picture(m: Message, size: number): Container {
+    const c = mosaic(m.creation, size);
+    if (m.kind === 'surprise') {
+      const s = size / 48;
+      c.addChild(
+        new Graphics()
+          .poly([0, 0, -13 * s, -9 * s, -13 * s, 9 * s])
+          .poly([0, 0, 13 * s, -9 * s, 13 * s, 9 * s])
+          .fill(swatch.pink.fill)
+          .stroke({ width: 2, color: swatch.pink.line })
+          .circle(0, 0, 4 * s)
+          .fill(swatch.pink.line),
+      ).position.set(size / 2, -size / 2);
+    }
+    return c;
+  }
+  /** Levels 8–9: what travels, as she wrapped or locked it, `size` units wide. */
+  private parcel(c: NonNullable<typeof this.carrying>, size: number): Container {
+    if (c.wrapped === 'postcard') return postcard(c.m.creation, size);
+    if (c.wrapped === null && c.locked === null && this.relay.plan.level === 8)
+      return this.picture(c.m, size * 0.8);
+    return envelope(size, c.locked ? this.lockColor(c.locked) : undefined);
+  }
+  /** Level 9: a padlock choice, a 110 card with the open padlock and its owner's face on the tag. */
+  private lockCard(l: Lock): Container {
+    const n = new Container();
+    n.addChild(
+      new Graphics().roundRect(-55, -55, 110, 110, 16).fill(cream).stroke({ width: 4, color: wood.line }),
+    );
+    const lockArt = padlock(this.lockColor(l), false, 76);
+    lockArt.position.set(-8, 4);
+    const tag = new Graphics()
+      .circle(30, 26, 17)
+      .fill(0xffffff)
+      .stroke({ width: 3, color: this.lockColor(l) })
+      .circle(24, 24, 2.5)
+      .circle(36, 24, 2.5)
+      .fill(ink);
+    if (l === 'receiver')
+      tag.ellipse(23, 6, 4, 9).ellipse(37, 6, 4, 9).fill(0xffffff).stroke({ width: 2, color: ink });
+    else tag.moveTo(25, 32).quadraticCurveTo(30, 36, 35, 32).stroke({ width: 2, color: ink });
+    n.addChild(lockArt, tag);
+    return n;
+  }
+  /** Levels 8–9: the choice cards or padlocks, the message at its holder, the receiver's key, the carriers' bubbles. */
+  private drawMail() {
+    const r = this.relay,
+      p = r.plan,
+      box = this.mailBoxes!,
+      m = r.message;
+    if (p.level === 9) {
+      const k = key(this.lockColor('receiver'), 44),
+        at = box.nodes[p.receiver];
+      k.position.set(at.x - 30, at.y + 12);
+      this.board.addChild(k);
+    }
+    // While an arrival is answered, the next message and its choices wait.
+    if (r.phase === 'wrapping' && m && !this.popping) {
+      const choice: Wrap[] = ['postcard', 'envelope'];
+      choice.forEach((w, i) =>
+        this.choices.set(
+          w,
+          this.button(
+            box.cards[i],
+            110,
+            110,
+            w === 'postcard' ? postcard(m.creation, 110) : envelope(110),
+            () => this.wrapTap(w),
+          ),
+        ),
+      );
+    }
+    if (r.phase === 'locking' && !this.popping)
+      p.locks.forEach((l, i) =>
+        this.choices.set(
+          l,
+          this.button(box.cards[i], 110, 110, this.lockCard(l), () => this.lockTap(l)),
+        ),
+      );
+    if (
+      m &&
+      !this.popping &&
+      (r.phase === 'ready' || r.phase === 'flying' || r.phase === 'wrapping' || r.phase === 'locking')
+    )
+      this.carrying = { m, wrapped: r.wrapped, locked: r.locked };
+    const c = this.carrying,
+      holder = box.nodes[r.holder];
+    if (c && r.phase !== 'done' && !this.popping) {
+      this.message = this.parcel(c, 60);
+      this.message.position.set(holder.x + 36, holder.y - 23);
+      this.board.addChild(this.message);
+    } else this.message = new Container();
+    const ids = this.popping ?? (r.phase === 'ready' || r.phase === 'returning' ? r.carried() : []);
+    if (!c) return;
+    for (const id of ids) {
+      const at = box.bubbles[id],
+        inside =
+          c.wrapped === 'postcard'
+            ? mosaic(c.m.creation, 40)
+            : envelope(56, c.locked ? this.lockColor(c.locked) : undefined);
+      inside.y = -2;
+      const b = thought(inside, at.y < box.nodes[id].y);
+      b.position.set(at.x, at.y);
+      this.board.addChild(b);
+    }
+  }
+  private wrapTap(w: Wrap) {
+    if (this.relay.wrap(w) === 'ignored') return;
+    sfx.tick();
+    this.draw();
+    this.instruct();
+  }
+  private lockTap(l: Lock) {
+    if (this.relay.lock(l) === 'ignored') return;
+    sfx.tick();
+    this.draw();
+    this.instruct();
+  }
+  /**
+   * Levels 8–9: the message is at the receiver. The carriers' bubbles stay up while it is answered; a surprise everyone
+   * saw waits to be wrapped again, a wrong lock flies back by itself, and the last delivery finishes the round.
+   */
+  private async answer(result: 'delivered' | 'seen' | 'wrong-lock', gen: number) {
+    const r = this.relay,
+      friend = r.plan.names.R,
+      c = this.carrying,
+      live = () => this.alive && gen === this.generation;
+    this.busy = true;
+    this.popping = r.seenBy;
+    this.draw();
+    // The message, as it arrived, held up beside the receiver.
+    const at = this.mailBoxes!.nodes[r.plan.receiver];
+    if (c) {
+      const held = result === 'delivered' ? this.picture(c.m, 56) : this.parcel(c, 60);
+      held.position.set(at.x + 36, at.y - 23);
+      this.board.addChild(held);
+    }
+    if (result === 'seen') {
+      sfx.boing();
+      await this.ctx.say('relay-woods.everyone-saw');
+      if (!live()) return;
+      this.popping = null;
+      this.draw();
+      const card = this.choices.get('envelope');
+      if (card) {
+        // A flyer, so a redraw mid-bounce cancels its tween before the board is rebuilt.
+        this.flyers.push(card);
+        await this.fly(card, { x: card.x, y: card.y - 18 }, 0.15);
+        if (!live()) return;
+        await this.fly(card, { x: card.x, y: card.y + 18 }, 0.15);
+        if (!live()) return;
+      }
+      await this.ctx.say('relay-woods.again-envelope');
+      if (!live()) return;
+      this.busy = false;
+      this.instruct();
+      return;
+    }
+    if (result === 'wrong-lock') {
+      sfx.boing();
+      await this.ctx.say('relay-woods.wrong-lock', { friend });
+      if (!live()) return;
+      this.popping = null;
+      this.draw();
+      for (const id of [...r.route].reverse().slice(1)) {
+        const to = this.mailBoxes!.nodes[id];
+        await this.fly(this.message, { x: to.x + 36, y: to.y - 23 }, 0.35);
+        if (!live()) return;
+      }
+      r.returned();
+      this.draw();
+      this.busy = false;
+      this.instruct();
+      return;
+    }
+    sfx.bell(5);
+    await this.ctx.say(
+      r.plan.level === 9
+        ? 'relay-woods.unlocked'
+        : c?.m.kind === 'surprise'
+          ? 'relay-woods.surprise-arrived'
+          : c?.wrapped === 'envelope'
+            ? 'relay-woods.hello-envelope'
+            : 'relay-woods.hello-arrived',
+      { friend },
+    );
+    if (!live()) return;
+    this.popping = null;
+    if (r.phase === 'done') {
+      void this.finish(gen);
+      return;
+    }
+    this.carrying = null;
+    this.draw();
+    this.busy = false;
+    this.instruct();
   }
   private stopFlyers() {
     for (const f of this.flyers) {
@@ -653,6 +918,10 @@ export class RelayWoods implements Game {
     this.arrival(r.settle(), gen);
   }
   private arrival(result: ReturnType<Relay['settle']>, gen: number) {
+    if (result === 'delivered' || result === 'seen' || result === 'wrong-lock') {
+      void this.answer(result, gen);
+      return;
+    }
     this.draw();
     if (result === 'piece') {
       this.busy = false;
@@ -679,9 +948,11 @@ export class RelayWoods implements Game {
     this.busy = false;
   }
   private async finish(gen: number) {
-    await this.ctx.say(this.five ? 'relay-woods.whole' : 'relay-woods.arrived', {
-      friend: this.relay.plan.names.R,
-    });
+    // At 8–9 the receiver has already answered the last message.
+    if (!this.mail)
+      await this.ctx.say(this.five ? 'relay-woods.whole' : 'relay-woods.arrived', {
+        friend: this.relay.plan.names.R,
+      });
     if (!this.alive || gen !== this.generation) return;
     const result = this.relay.complete();
     if (result) {
@@ -707,6 +978,12 @@ export class RelayWoods implements Game {
       return;
     }
     this.asked = true;
+    if (this.relay.phase === 'wrapping' || this.relay.phase === 'locking') {
+      void this.ctx.say(this.relay.phase === 'wrapping' ? 'relay-woods.wrap-hint' : 'relay-woods.lock-hint', {
+        friend: this.relay.plan.names.R,
+      });
+      return;
+    }
     if (this.relay.phase === 'choosing') {
       void this.ctx.say(this.seven ? 'relay-woods.no-tick' : 'relay-woods.resend', {
         friend: this.relay.plan.names.R,
@@ -727,6 +1004,10 @@ export class RelayWoods implements Game {
   autotouch(): TouchIntent | null {
     if (!this.alive || this.busy || this.finished) return null;
     const r = this.relay;
+    if (r.phase === 'wrapping' || r.phase === 'locking') {
+      const c = this.choices.get(r.phase === 'wrapping' ? r.rightWrap : 'receiver');
+      return c ? { tap: { on: c } } : null;
+    }
     if (r.phase === 'choosing') {
       const copy = r.plan.lost === null ? undefined : this.copies.get(r.plan.lost);
       return copy ? { tap: { on: copy } } : null;
@@ -777,6 +1058,11 @@ export class RelayWoods implements Game {
         .roundRect(space.x - 158, space.y - 56, 316, 112, 16)
         .stroke({ width: 5 + Math.sin(this.clock * 5), color: swatch.yellow.fill });
     const copy = r.plan.lost === null ? undefined : this.copies.get(r.plan.lost);
+    const choice = this.choices.get(r.phase === 'wrapping' ? r.rightWrap : 'receiver');
+    if ((r.phase === 'wrapping' || r.phase === 'locking') && r.hints && choice)
+      this.glow
+        .roundRect(choice.x - 62, choice.y - 62, 124, 124, 20)
+        .stroke({ width: 5 + Math.sin(this.clock * 5), color: swatch.yellow.fill });
     if (r.phase === 'choosing' && r.hints && copy)
       this.glow
         .roundRect(copy.x - 62, copy.y - 62, 124, 124, 20)
@@ -803,6 +1089,9 @@ export class RelayWoods implements Game {
     this.stopFlyers();
     this.ticks = new Set(r.placed);
     if (r.phase === 'done') this.revealed = true;
+    // Levels 8–9: an answer in progress is dropped, and an envelope flying back is home at once.
+    this.popping = null;
+    r.returned();
     if (r.phase === 'flying') {
       const result = r.settle();
       this.draw();

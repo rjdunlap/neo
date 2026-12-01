@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
-import { fixture, layout, piecesLayout } from './logic';
+import { fixture, layout, mailLayout, piecesLayout } from './logic';
 
 /**
  * Relay Woods held upright (chunk 31, docs/definitions/phone-portrait.md): every level, both graph shapes and both
@@ -118,4 +118,40 @@ describe.each(Object.entries({ ...views, ...sideways }))('Relay Woods level 7 on
       const sign: Target = { what: 'request', x: b.request.x, y: b.request.y, w: 400, h: 66 };
       expect(uprightProblems(v, [...t, hill, sign], 0).filter((s) => /hill|request/.test(s))).toEqual([]);
     });
+});
+
+/**
+ * Levels 8–9 *Postcard or envelope* and *Whose lock?*: friends (120), two choice cards or padlocks (110), Start over and
+ * Help; each carrier's thought bubble (90 × 70, no input) stays on screen and clear of the stumps, the other bubbles, the
+ * request sign and the buttons, on both graph shapes (9: the diamond only) and both reflections.
+ */
+describe.each(Object.entries({ ...views, ...sideways }))('Relay Woods levels 8–9 on %s', (_, v) => {
+  for (const level of [8, 9])
+    for (let variant = 0; variant < (level === 8 ? 2 : 1); variant++)
+      for (const reflect of [false, true])
+        it(`level ${level}, shape ${variant}${reflect ? ', reflected' : ''}: friends, choices, bubbles and buttons fit apart`, () => {
+          const p = fixture(level, variant);
+          p.reflect = reflect;
+          const b = mailLayout(v, p);
+          expect(b.cards).toHaveLength(2);
+          const t: Target[] = [
+            ...Object.entries(b.nodes).map(([id, pt]) => square(`friend ${id}`, pt, 120)),
+            ...b.cards.map((pt, i) => square(`choice ${i}`, pt, 110)),
+            { what: 'start over', x: b.reset.x, y: b.reset.y, w: 130, h: 100 },
+            { what: 'help', x: b.help.x, y: b.help.y, w: 130, h: 100 },
+          ];
+          expect(uprightProblems(v, t)).toEqual([]);
+          const bubbles: Target[] = Object.entries(b.bubbles).map(([id, pt]) => ({
+            what: `bubble ${id}`,
+            x: pt.x,
+            y: pt.y,
+            w: 90,
+            h: 70,
+          }));
+          expect(bubbles).toHaveLength(p.nodes.length - 2);
+          const sign: Target = { what: 'request', x: b.request.x, y: b.request.y, w: 400, h: 66 };
+          expect(
+            uprightProblems(v, [...t, ...bubbles, sign], 0).filter((s) => /bubble|request/.test(s)),
+          ).toEqual([]);
+        });
 });
