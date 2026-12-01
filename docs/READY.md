@@ -45,7 +45,6 @@ One game per session; each line's placement or band was settled by its dive's *D
 
 Refilled 2026-11-29 from the dives' slice lists, checked against `LEVELS` on `origin/main` and the open pull requests (*Make a pattern* went to Next ten; *Butterfly paper* and *Stories I know* went there 2026-11-29 when D9b landed, and *Wrapping paper* when D6 landed the same day). Weekly reconciliation 2026-11-29 added `rainbow-fingers` level 14 *Copy the picture* and `letter-trails` level 19 *Shape Trails* to [Next ten](ready/next/).
 
-- **`puppet-workshop`, levels 1–2, a new game** (new-game tier; [definition](definitions/puppet-workshop.md), defined 2026-11-30): a show box whose one crank turns a chain, a cam and a flower; tap the cam to refit it a half turn so a songbird on a rod bows or stretches when the flower looks at it (pre-K free show, school three asks with a role swap, then a free show). Exact flat-footed eccentric lift, no misses, hints once per ask, nothing kept; home Painted Canyon (one page at every band, measured).
 
 
 ### Project review (2026-11-28)
@@ -80,7 +79,6 @@ Each line is selected for routine dispatch; claim one packet, then enqueue its u
 
 Refilled 2026-11-17 from the [study backlog](STUDY-BACKLOG.md#completed-studies-next-definition-or-existing-build) rows and dive slices whose next action is a definition with no person or device gate (refilled into Next ten 2026-11-26 and 2026-11-29; `visual-art` VA5 `little-loom` 6–7, `routines-self-care` `ready-for-adventure` 5, and `ecosystems` F4 `Pollinator Post` moved to Next ten 2026-11-29).
 
-- **`relay-woods`, levels 11–13, Relay Cases, and the `grownup` registration** (new interactions on the level 10 board; after level 10 in Next ten lands; [definition](definitions/relay-cases.md)): six frozen `grownup` cases, two each of *Who saw it?* (asks, minimax par), *Fewest new paths* (dotted lines, Rain test) and *Two locks* (the three-pass exchange; at 13b a receiver passes it on), pars re-derived by the rule tests and spoken once as fewest or fewer. `grownup` 10–13, `school` stays 4–10. Typecheck, rule tests, `upright.test.ts`, grown-up thumbs, registry and daily tests, one filtered `relaywoods` play at 11–13, `fingerdemo` at 11–13, a portrait screenshot at 13, build.
 
 ### Game research (docs only)
 
