@@ -1,6 +1,6 @@
 # Size Parade, level 18: Nose to tail (definition)
 
-Defined 2026-11-30 as [deep time D7](../deep-dives/subjects/deep-time.md#build-slices-in-order), the study's first existing-game content pack (the *Dinosaur Picture Bench* row's "order scaled lengths" in [Size Parade](../games/size-parade.md)). It reuses the line levels' drag to a glowing spot (levels 5–8) and the [Size Parade deep dive](../deep-dives/size-parade.md)'s accounting. Not built.
+Defined 2026-11-30 as [deep time D7](../deep-dives/subjects/deep-time.md#build-slices-in-order), the study's first existing-game content pack (the *Dinosaur Picture Bench* row's "order scaled lengths" in [Size Parade](../games/size-parade.md)). It reuses the line levels' drag to a glowing spot (levels 5–8) and the [Size Parade deep dive](../deep-dives/size-parade.md)'s accounting. Being built on branch `claude/nightly-size-parade-18` (claimed 2026-12-01).
 
 **ID.** Size Parade's levels run 1–17, and no branch adds a level (checked 2026-11-30), so this is level **18**. No saved level or pin moves.
 
