@@ -50,6 +50,7 @@ import {
   type Pt,
   type Round,
 } from './logic';
+import { LongLine } from './long-line';
 
 /** A finger that travels less than this before lifting tapped the card rather than dragging it. */
 const TAP_TRAVEL = 14;
@@ -806,4 +807,5 @@ class TimelineTrail implements Game {
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => new TimelineTrail(ctx);
+export const create: GameModule['create'] = (ctx) =>
+  ctx.level === 8 ? new LongLine(ctx) : new TimelineTrail(ctx);

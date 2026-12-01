@@ -39,7 +39,8 @@ const landscape = computeView(1024, 768, NO_INSETS);
 const upright = computeView(768, 1024, NO_INSETS, true);
 const phone = computeView(390, 844, NO_INSETS, true);
 const VIEWS = { landscape, upright, phone };
-const overlap = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+const overlap = (a: Rect, b: Rect) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 describe('level 8, the long line', () => {
   it('1: Tyrannosaurus is nearer today than Stegosaurus at every edge of the dates', () => {
@@ -65,31 +66,34 @@ describe('level 8, the long line', () => {
     expect(windowOf(DEEP_CARDS[2])).toEqual({ old: 80, young: 54 });
   });
 
-  it.each(Object.entries(VIEWS))('3: on %s every window, card and chip is full size and nothing hung overlaps', (_, v) => {
-    const l = deepLayout(v);
-    expect(l).not.toBeNull();
-    if (!l) return;
-    for (const c of DEEP_CARDS) expect(windowLength(l, c)).toBeGreaterThanOrEqual(100);
-    expect(CARD_HIT).toBeGreaterThanOrEqual(150);
-    for (const c of l.chips) {
-      expect(c.w).toBeGreaterThanOrEqual(DEEP_CHIP.w);
-      expect(c.h).toBeGreaterThanOrEqual(DEEP_CHIP.h);
-    }
-    const boxes = [...l.tray, ...l.chips, ...l.marks.map((m) => m.box)];
-    l.hung.forEach((h, i) => {
-      for (const o of l.hung.slice(i + 1)) expect(overlap(h, o)).toBe(false);
-      for (const o of boxes) expect(overlap(h, o)).toBe(false);
-      // A hung card sits beside its own hang point, within the drop band.
-      const p = along(l, hangAt(DEEP_CARDS[i]));
-      const c = centre(h);
-      expect(l.wide ? c.x : c.y).toBeCloseTo(l.wide ? p.x : p.y);
-    });
-    // The tray is off the line's band, so a card let go where it was is free.
-    for (const t of l.tray) expect(deepDrop(l, 0, centre(t)).kind).toBe('free');
-    for (const t of [...l.tray, ...l.chips])
-      for (const o of [...l.tray, ...l.chips]) if (t !== o) expect(overlap(t, o)).toBe(false);
-    expect(l.hung.every((h) => h.w === CARD)).toBe(true);
-  });
+  it.each(Object.entries(VIEWS))(
+    '3: on %s every window, card and chip is full size and nothing hung overlaps',
+    (_, v) => {
+      const l = deepLayout(v);
+      expect(l).not.toBeNull();
+      if (!l) return;
+      for (const c of DEEP_CARDS) expect(windowLength(l, c)).toBeGreaterThanOrEqual(100);
+      expect(CARD_HIT).toBeGreaterThanOrEqual(150);
+      for (const c of l.chips) {
+        expect(c.w).toBeGreaterThanOrEqual(DEEP_CHIP.w);
+        expect(c.h).toBeGreaterThanOrEqual(DEEP_CHIP.h);
+      }
+      const boxes = [...l.tray, ...l.chips, ...l.marks.map((m) => m.box)];
+      l.hung.forEach((h, i) => {
+        for (const o of l.hung.slice(i + 1)) expect(overlap(h, o)).toBe(false);
+        for (const o of boxes) expect(overlap(h, o)).toBe(false);
+        // A hung card sits beside its own hang point, within the drop band.
+        const p = along(l, hangAt(DEEP_CARDS[i]));
+        const c = centre(h);
+        expect(l.wide ? c.x : c.y).toBeCloseTo(l.wide ? p.x : p.y);
+      });
+      // The tray is off the line's band, so a card let go where it was is free.
+      for (const t of l.tray) expect(deepDrop(l, 0, centre(t)).kind).toBe('free');
+      for (const t of [...l.tray, ...l.chips])
+        for (const o of [...l.tray, ...l.chips]) if (t !== o) expect(overlap(t, o)).toBe(false);
+      expect(l.hung.every((h) => h.w === CARD)).toBe(true);
+    },
+  );
 
   it('4: inside the window hangs; outside on the line is a miss told by the nearest mark it does not straddle; off the band is free', () => {
     const l = deepLayout(landscape)!;
@@ -171,7 +175,8 @@ describe('level 8, the long line', () => {
       for (let seed = 0; seed < 20; seed++) {
         const tray = deepTray(new Rng(seed));
         expect([...tray].sort()).toEqual([0, 1, 2]);
-        for (const i of tray) expect(deepDrop(l, i, along(l, hangAt(DEEP_CARDS[i])))).toEqual({ kind: 'hang' });
+        for (const i of tray)
+          expect(deepDrop(l, i, along(l, hangAt(DEEP_CARDS[i])))).toEqual({ kind: 'hang' });
       }
     }
   });

@@ -71,7 +71,9 @@ export const VOICE = {
   'deeptime.ask': ['Did Tyrannosaurus live closer in time to Stegosaurus, or to today? What do you think?'],
   'deeptime.chip': ['{chip}.'],
   'deeptime.card': ['{name}, {from} to {to} million years ago.'],
-  'deeptime.nearer': ['{name} lived {from} to {to} million years ago. That is nearer now than the {mark} mark.'],
+  'deeptime.nearer': [
+    '{name} lived {from} to {to} million years ago. That is nearer now than the {mark} mark.',
+  ],
   'deeptime.older': ['{name} lived {from} to {to} million years ago. That is older than the {mark} mark.'],
   'deeptime.glow': ['Look, the glowing part of the line is where it goes.'],
   'deeptime.help': ['The glowing part of the line is where this dinosaur goes.'],

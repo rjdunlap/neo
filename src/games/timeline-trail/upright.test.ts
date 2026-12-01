@@ -114,10 +114,7 @@ describe.each(Object.entries(views))('Timeline Trail upright on %s', (_, v) => {
     const l = deepLayout(v);
     expect(l).not.toBeNull();
     if (!l) return;
-    const picked = [
-      ...l.chips.map((c) => rect('chip', c)),
-      ...l.tray.map((t) => held('tray card', t)),
-    ];
+    const picked = [...l.chips.map((c) => rect('chip', c)), ...l.tray.map((t) => held('tray card', t))];
     check(v, picked, 'level 8 tray');
     const hung = l.hung.map((c, i) => rect(`hung ${DEEP_CARDS[i].id}`, c));
     for (const t of picked)

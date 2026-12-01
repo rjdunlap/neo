@@ -10,7 +10,7 @@
 | --- | --- |
 | preschool | 1–2 |
 | pre-K | 1–4 |
-| school | 2–7 |
+| school | 2–8 |
 
 | Level | Plays like |
 | --- | --- |
@@ -21,6 +21,7 @@
 | 5 | Still here |
 | 6 | We can’t tell |
 | 7 | Show me why |
+| 8 | The long line |
 
 <!-- end generated -->
 

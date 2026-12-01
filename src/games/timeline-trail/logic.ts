@@ -1139,9 +1139,7 @@ export function deepLayout(v: View): DeepLayout | null {
 export const windowLength = (l: DeepLayout, c: DeepCard) => (windowOf(c).old - windowOf(c).young) * l.per;
 
 export type DeepDrop =
-  | { kind: 'free' }
-  | { kind: 'hang' }
-  | { kind: 'miss'; mark: number; side: 'nearer' | 'older'; key: number };
+  { kind: 'free' } | { kind: 'hang' } | { kind: 'miss'; mark: number; side: 'nearer' | 'older'; key: number };
 
 /**
  * A card let go with its centre at `p`. Off the line's band (or past either post) is free; inside its own window it
