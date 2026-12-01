@@ -25,10 +25,15 @@ export const HOW_TO: GameHowTo = {
       to: 5,
       text: 'Drag the arches across the valley and a block to each end with nothing to push on, then open the spring.',
     },
+    {
+      from: 6,
+      to: 6,
+      text: 'Switch between going round the hill or straight through the tunnel, set the piers downhill, then open the spring.',
+    },
   ],
   finish: [
     { from: 1, to: 3, text: 'The arch stands on its own and the pet walks through.' },
-    { from: 4, to: 5, text: 'The water reaches the town and the fountain splashes, twice.' },
+    { from: 4, to: 6, text: 'The water reaches the town and the fountain splashes, twice.' },
   ],
   note: [
     {
@@ -50,6 +55,11 @@ export const HOW_TO: GameHowTo = {
       from: 4,
       to: 5,
       text: 'Moving piers and arches is never counted; only opening the spring when the water stops or an arch slides is, one miss; two on one road or valley light a glow (one hint). Water runs only where every stretch goes down. Each arch is pushed back on both sides, by its neighbour or by the end. Long ago, by the middle sea, people carried water to their towns in channels that went down a little all the way, and across valleys on rows of arches (Roman aqueducts).',
+    },
+    {
+      from: 6,
+      to: 6,
+      text: 'Switching roads and moving piers is never counted, and either road that goes down all the way is right; only opening the spring when the water stops is one miss, and two light a glow (one hint). Each road tab shows its stretches and the least fall it needs: the tunnel is always shorter, but in one of the two cases it needs more fall. Roman aqueducts followed gentle contours round hills or cut tunnels straight through them.',
     },
   ],
 };

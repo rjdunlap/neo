@@ -330,11 +330,17 @@ export function botMove(
 // ——— Plans for the grown-ups ———
 
 export function planFor(level: number): {
-  level: 1 | 2 | 3 | 4 | 5;
-  id: 'keystone' | 'pairs' | 'buttress' | 'downhill' | 'valley';
+  level: 1 | 2 | 3 | 4 | 5 | 6;
+  id: 'keystone' | 'pairs' | 'buttress' | 'downhill' | 'valley' | 'contour';
   name: string;
 } {
-  if (level >= 5)
+  if (level >= 6)
+    return {
+      level: 6,
+      id: 'contour',
+      name: 'Round the hill or through it (school, about 9 and up): pick a contour road or tunnel, set its piers downhill, and open the spring (two cases)',
+    };
+  if (level === 5)
     return {
       level: 5,
       id: 'valley',
@@ -369,7 +375,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 1 },
   preschool: { min: 1, max: 2 },
   prek: { min: 2, max: 4 },
-  school: { min: 3, max: 5 },
+  school: { min: 3, max: 6 },
 };
 
 // ——— Levels 4–5: the water road ———
@@ -459,10 +465,15 @@ export function pierHint(r: Road): PierHint | null {
   return pier < 0 ? null : { pier, dir: n[pier] > r.piers[pier] ? 1 : -1 };
 }
 
-/** An arrow press: the pier's top moves one step, or bumps softly at 0 or 6 (free either way). */
-export function pressPier(r: Road, pier: number, dir: 1 | -1): { road: Road; bumped: boolean } {
+/** An arrow press: the pier's top moves one step, or bumps softly at 0 or `max` (6; 7 at level 6) (free either way). */
+export function pressPier(
+  r: Road,
+  pier: number,
+  dir: 1 | -1,
+  max = MAX_STEP,
+): { road: Road; bumped: boolean } {
   const h = r.piers[pier] + dir;
-  if (h < 0 || h > MAX_STEP) return { road: r, bumped: true };
+  if (h < 0 || h > max) return { road: r, bumped: true };
   return { road: { ...r, piers: r.piers.map((x, i) => (i === pier ? h : x)) }, bumped: false };
 }
 
@@ -766,6 +777,136 @@ export function followHint(v: Valley, a: Arcade, h: ValleyHint): Arcade {
 
 // ——— The ghost finger at levels 4–5 ———
 
+// ——— Level 6: Round the hill or through it ———
+//
+// A hill stands between the spring and the town. Two roads share the spring and the fountain: round the hill, five
+// stretches on four piers; or through it, two stretches on one pier down to the tunnel's sill, then a fixed cascade step
+// down to the fountain. Either road that falls all the way is accepted. Heights run 0–7. Definition:
+// docs/definitions/water-road-6-8.md (level 6).
+
+export const MAX_CONTOUR_STEP = 7;
+export const CONTOUR_CASES = 2;
+export type Route = 'round' | 'tunnel';
+export const ROUTES: Route[] = ['round', 'tunnel'];
+
+export interface ContourCase {
+  spring: number;
+  fountain: number;
+  /** The tunnel's sill: the tunnel road ends here and cascades down to the fountain. */
+  sill: number;
+  /** Where each road's piers start: a falling setting made wrong by one pier. */
+  start: Record<Route, number[]>;
+}
+
+/** A case's fixed heights. */
+export type ContourShape = Pick<ContourCase, 'spring' | 'fountain' | 'sill'>;
+
+export interface ContourPlan {
+  level: 6;
+  cases: ContourCase[];
+}
+
+export interface ContourState {
+  case: number;
+  route: Route;
+  /** Each road keeps its own piers while she switches between them. */
+  piers: Record<Route, number[]>;
+  done: boolean;
+}
+
+/** The stretches she sets on each road (the tunnel's cascade is fixed and not counted). */
+export const stretchesOf = (route: Route): number => (route === 'round' ? 5 : 2);
+
+/** The least fall each road needs: a step per stretch, and the tunnel's cascade on top. */
+export const fallNeeded = (c: ContourShape, route: Route): number =>
+  route === 'round' ? 5 : 2 + (c.sill - c.fountain);
+
+/** A road as the fall rule sees it: the tunnel's road ends at its sill (the cascade below always falls). */
+export function contourRoad(c: ContourShape, route: Route, piers: number[]): Road {
+  return { spring: c.spring, fountain: route === 'round' ? c.fountain : c.sill, piers };
+}
+
+/** A falling setting made wrong by one pier: humped up to (or above) the height before it, or dipped to the one after. */
+function brokenStart(rng: Rng, c: ContourShape, route: Route): number[] {
+  const all = fallingSettings(contourRoad(c, route, route === 'round' ? [0, 0, 0, 0] : [0]));
+  for (let tries = 0; tries < 100; tries++) {
+    const p = [...rng.pick(all)];
+    const i = rng.int(0, p.length - 1);
+    const road = contourRoad(c, route, p);
+    const h = heights(road);
+    if (rng.int(0, 1) === 0) p[i] = Math.min(MAX_CONTOUR_STEP, h[i] + rng.int(0, 1));
+    else p[i] = Math.max(0, h[i + 2] - rng.int(0, 1));
+    if (!falls(contourRoad(c, route, p))) return p;
+  }
+  return route === 'round' ? [c.spring, c.spring - 2, c.spring - 3, c.spring - 4] : [c.spring];
+}
+
+/**
+ * Two authored cases in a seeded order: in one the tunnel also needs less fall (6 → 1 with its sill at 3, or the same
+ * shifted up a step), in the other the round road does (7 → 1, sill at 5). The tunnel always has fewer stretches.
+ */
+export function contourPlan(rng: Rng): ContourPlan {
+  const shift = rng.int(0, 1);
+  const shapes = [
+    { spring: 6 + shift, fountain: 1 + shift, sill: 3 + shift },
+    { spring: 7, fountain: 1, sill: 5 },
+  ];
+  if (rng.int(0, 1) === 1) shapes.reverse();
+  const cases = shapes.map((c) => ({
+    ...c,
+    start: { round: brokenStart(rng, c, 'round'), tunnel: brokenStart(rng, c, 'tunnel') },
+  }));
+  return { level: 6, cases };
+}
+
+export function contourStart(plan: ContourPlan, i = 0): ContourState {
+  const c = plan.cases[i];
+  return {
+    case: i,
+    route: 'round',
+    piers: { round: [...c.start.round], tunnel: [...c.start.tunnel] },
+    done: false,
+  };
+}
+
+/** The road on the active route as it stands now. */
+export function activeRoad(plan: ContourPlan, s: ContourState): Road {
+  return contourRoad(plan.cases[s.case], s.route, s.piers[s.route]);
+}
+
+/** Switching roads is free and keeps each road's piers. */
+export function chooseRoute(s: ContourState, route: Route): ContourState {
+  return s.done ? s : { ...s, route };
+}
+
+/** An arrow under a pier of the active road (free); 0–7. */
+export function pressContour(
+  plan: ContourPlan,
+  s: ContourState,
+  pier: number,
+  dir: 1 | -1,
+): { state: ContourState; bumped: boolean } {
+  if (s.done) return { state: s, bumped: false };
+  const r = pressPier(activeRoad(plan, s), pier, dir, MAX_CONTOUR_STEP);
+  return { state: { ...s, piers: { ...s.piers, [s.route]: r.road.piers } }, bumped: r.bumped };
+}
+
+/** Open the spring on the active road: it falls all the way, or pools at the first stretch that does not drop (one miss). */
+export function openContour(
+  plan: ContourPlan,
+  s: ContourState,
+): { state: ContourState; event: 'falls' | 'stuck'; at: number | null; why: 'up' | 'flat' | null } {
+  const road = activeRoad(plan, s);
+  if (falls(road)) return { state: { ...s, done: true }, event: 'falls', at: null, why: null };
+  return { state: s, event: 'stuck', at: firstStuck(road), why: stuckKind(road) };
+}
+
+/** The glow on the active road: never a switch, since both roads always have a falling setting. */
+export const contourHint = (plan: ContourPlan, s: ContourState): PierHint | null =>
+  pierHint(activeRoad(plan, s));
+
+export const nextCase = (plan: ContourPlan, s: ContourState): ContourState => contourStart(plan, s.case + 1);
+
 export type WaterBotMove =
   | { tap: 'card'; card: 0 | 1 }
   | { tap: 'arrow'; pier: number; dir: 1 | -1 }
@@ -775,9 +916,15 @@ export type WaterBotMove =
 
 /** Never an opening that pools or slides: the falling card, the arrows along the hint, the arches from the spring side, then each earth end. */
 export function waterBotMove(
-  plan: DownhillPlan | ValleyPlan,
-  state: DownhillState | ValleyState,
+  plan: DownhillPlan | ValleyPlan | ContourPlan,
+  state: DownhillState | ValleyState | ContourState,
 ): WaterBotMove | null {
+  if (plan.level === 6) {
+    const s = state as ContourState;
+    if (s.done || s.case >= plan.cases.length) return null;
+    const hint = contourHint(plan, s);
+    return hint ? { tap: 'arrow', pier: hint.pier, dir: hint.dir } : { tap: 'open' };
+  }
   if (plan.level === 4) {
     const s = state as DownhillState;
     if (s.done || s.road >= plan.roads.length) return null;
