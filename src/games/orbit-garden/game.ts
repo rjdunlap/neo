@@ -7,12 +7,11 @@ import type { View } from '../../engine/view';
 import { hinted, newTally } from '../../progress/coach';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { basketArt, dottedRing, drawTossButton, drawWorld, flowerArt, podArt } from './art';
-import { BUTTON, orbitLayout, toScreen, type OrbitLayout } from './layout';
+import { orbitLayout, toScreen, type OrbitLayout } from './layout';
 import {
   EDGE_R,
   flight,
   type Flight,
-  HOOP_HALF,
   hintFor,
   judge,
   makeRound,
@@ -35,14 +34,36 @@ const COLOR: Record<Toss, Swatch> = {
   middle: swatch.green,
   hard: swatch.purple,
   dip: swatch.pink,
+  lowDip: swatch.orange,
   middleDip: swatch.blue,
+  highDip: swatch.purple,
   round: swatch.green,
 };
-const SAY: Record<Exclude<Result, 'through' | 'limit'>, LineId> = {
-  landed: 'orbit-garden.landed',
-  away: 'orbit-garden.away',
-  wide: 'orbit-garden.wide',
-  inside: 'orbit-garden.inside',
+type Spoken = Exclude<Result, 'through' | 'limit'>;
+/** Free-try lines: one hoop (levels 1–2), or two (level 3, where inside and wide mean of both). */
+const SAY: Record<'one' | 'two', Partial<Record<Spoken, LineId>>> = {
+  one: {
+    landed: 'orbit-garden.landed',
+    away: 'orbit-garden.away',
+    wide: 'orbit-garden.wide',
+    inside: 'orbit-garden.inside',
+  },
+  two: {
+    wide: 'orbit-garden.both-wide',
+    inside: 'orbit-garden.both-inside',
+    oneWide: 'orbit-garden.one-wide',
+    oneInside: 'orbit-garden.one-inside',
+  },
+};
+const START: Record<Plan['level'], LineId> = {
+  1: 'orbit-garden.start',
+  2: 'orbit-garden.start.2',
+  3: 'orbit-garden.start.3',
+};
+const HINT: Record<Plan['level'], LineId> = {
+  1: 'orbit-garden.hint.1',
+  2: 'orbit-garden.hint.2',
+  3: 'orbit-garden.hint.3',
 };
 
 interface Button {
@@ -91,7 +112,7 @@ class OrbitGarden implements Game {
 
   constructor(private readonly ctx: GameContext) {
     this.plan = makeRound(ctx.level, ctx.rng);
-    this.L = orbitLayout(ctx.view);
+    this.L = orbitLayout(ctx.view, this.plan.tosses.length);
     for (const g of [this.ground, this.hoopBack, this.hoopFront, this.faint, this.trails, this.flowers])
       g.eventMode = 'none';
     this.basket.eventMode = this.pod.eventMode = 'none';
@@ -111,7 +132,6 @@ class OrbitGarden implements Game {
       const glow = new Graphics();
       const face = new Graphics();
       node.addChild(glow, face);
-      node.hitArea = new Rectangle(-BUTTON / 2, -BUTTON / 2, BUTTON, BUTTON);
       const b: Button = { toss, node, face, glow };
       onTap(node, () => this.toss(b), { cooldown: 250 });
       this.root.addChild(node);
@@ -122,7 +142,7 @@ class OrbitGarden implements Game {
   }
 
   start() {
-    void this.ctx.instruct(this.plan.level === 2 ? 'orbit-garden.start.2' : 'orbit-garden.start');
+    void this.ctx.instruct(START[this.plan.level]);
   }
 
   private get here() {
@@ -138,7 +158,7 @@ class OrbitGarden implements Game {
     }
     this.glowing = target;
     this.drawButtons();
-    void this.ctx.say(this.plan.level === 2 ? 'orbit-garden.hint.2' : 'orbit-garden.hint.1');
+    void this.ctx.say(HINT[this.plan.level]);
   }
 
   private toss(b: Button) {
@@ -194,7 +214,8 @@ class OrbitGarden implements Game {
     }
     this.phase = 'after';
     this.wait = 0.7;
-    if (result !== 'limit') void this.ctx.say(SAY[result]);
+    const line = result === 'limit' ? undefined : SAY[this.here.hoops.length > 1 ? 'two' : 'one'][result];
+    if (line) void this.ctx.say(line);
   }
 
   private nextGarden() {
@@ -203,7 +224,7 @@ class OrbitGarden implements Game {
       this.ctx.finish({ misses: 0, hints: this.score.hints });
       return;
     }
-    // Level 2 keeps this garden's trails, faintly, so the next hoop can be read from them.
+    // Levels 2 and 3 keep this garden's trails, faintly, so the next hoop can be read from them.
     for (const trail of this.live.values()) {
       trail.g.removeFromParent();
       this.faint.addChild(trail.g);
@@ -216,7 +237,7 @@ class OrbitGarden implements Game {
     this.drawHoop();
     this.drawButtons();
     this.placePod({ x: 0, y: 1 });
-    void this.ctx.instruct('orbit-garden.next');
+    void this.ctx.instruct(this.plan.level === 3 ? 'orbit-garden.next.3' : 'orbit-garden.next');
   }
 
   update(dt: number) {
@@ -287,44 +308,47 @@ class OrbitGarden implements Game {
   }
 
   private drawHoop() {
-    const { hoop } = this.here;
-    const inner = toScreen(this.L, polar(hoop.theta, hoop.r - HOOP_HALF, this.plan.dir));
-    const outer = toScreen(this.L, polar(hoop.theta, hoop.r + HOOP_HALF, this.plan.dir));
     const back = this.hoopBack.clear();
-    back
-      .moveTo(inner.x, inner.y)
-      .lineTo(outer.x, outer.y)
-      .stroke({ width: 30, color: swatch.yellow.line, cap: 'round' })
-      .moveTo(inner.x, inner.y)
-      .lineTo(outer.x, outer.y)
-      .stroke({ width: 22, color: swatch.yellow.light, cap: 'round' });
     const front = this.hoopFront.clear();
-    for (const p of [inner, outer])
-      front.circle(p.x, p.y, 11).fill(swatch.yellow.fill).stroke({ width: 4, color: ink });
+    for (const hoop of this.here.hoops) {
+      const inner = toScreen(this.L, polar(hoop.theta, hoop.r - hoop.half, this.plan.dir));
+      const outer = toScreen(this.L, polar(hoop.theta, hoop.r + hoop.half, this.plan.dir));
+      back
+        .moveTo(inner.x, inner.y)
+        .lineTo(outer.x, outer.y)
+        .stroke({ width: 30, color: swatch.yellow.line, cap: 'round' })
+        .moveTo(inner.x, inner.y)
+        .lineTo(outer.x, outer.y)
+        .stroke({ width: 22, color: swatch.yellow.light, cap: 'round' });
+      for (const p of [inner, outer])
+        front.circle(p.x, p.y, 11).fill(swatch.yellow.fill).stroke({ width: 4, color: ink });
+    }
   }
 
   private drawButtons() {
+    const size = this.L.button;
     this.buttons.forEach((b, i) => {
       const pressed = this.flying?.f.toss === b.toss;
-      drawTossButton(b.face, BUTTON, COLOR[b.toss], i + 1, pressed);
+      drawTossButton(b.face, size, COLOR[b.toss], i + 1, pressed);
       b.glow.clear();
-      b.glow
-        .roundRect(-BUTTON / 2 - 12, -BUTTON / 2 - 12, BUTTON + 24, BUTTON + 24, 36)
-        .fill(swatch.yellow.light);
+      b.glow.roundRect(-size / 2 - 12, -size / 2 - 12, size + 24, size + 24, 36).fill(swatch.yellow.light);
       b.node.alpha = this.phase === 'ready' || pressed ? 1 : 0.7;
     });
   }
 
   resize(view: View) {
-    this.L = orbitLayout(view);
-    const { cx, cy, scale } = this.L;
+    this.L = orbitLayout(view, this.plan.tosses.length);
+    const { cx, cy, scale, button } = this.L;
     const g = this.ground.clear();
     dottedRing(g, EDGE_R * scale, swatch.blue.line);
     g.position.set(cx, cy);
     drawWorld(g, WORLD_R * scale);
     const top = toScreen(this.L, { x: 0, y: 1 });
     this.basket.position.set(top.x, top.y + 14);
-    this.buttons.forEach((b, i) => b.node.position.set(this.L.buttons[i].x, this.L.buttons[i].y));
+    this.buttons.forEach((b, i) => {
+      b.node.position.set(this.L.buttons[i].x, this.L.buttons[i].y);
+      b.node.hitArea = new Rectangle(-button / 2, -button / 2, button, button);
+    });
     for (const trail of this.live.values()) this.drawTrail(trail);
     // Faint trails of earlier gardens are always whole.
     for (const g2 of this.faint.children as Graphics[]) {
@@ -348,11 +372,20 @@ class OrbitGarden implements Game {
     return b ? { tap: { on: b.node } } : null;
   }
 
-  /** Level 1 shows all three things a toss can do (soft, then hard, then middle); level 2 tosses the hoop's toss. */
+  /**
+   * Level 1 shows all three things a toss can do (soft, then hard, then middle); level 2 tosses the hoop's toss; level 3
+   * tosses the first button (never the finisher: a free try) and then the toss through both hoops.
+   */
   autotouch(): TouchIntent | null {
     if (this.phase !== 'ready') return null;
-    const order: Toss[] = this.plan.level === 1 ? ['soft', 'hard', 'middle'] : [hintFor(this.here)];
-    const next = order.find((t) => !this.tried.has(t)) ?? hintFor(this.here);
+    const finisher = hintFor(this.here);
+    const order: Toss[] =
+      this.plan.level === 1
+        ? ['soft', 'hard', 'middle']
+        : this.plan.level === 3
+          ? [this.plan.tosses[0], finisher]
+          : [finisher];
+    const next = order.find((t) => !this.tried.has(t)) ?? finisher;
     const b = this.buttons.find((x) => x.toss === next);
     return b ? { tap: { on: b.node }, pause: 0.3 } : null;
   }

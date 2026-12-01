@@ -79,7 +79,7 @@ Every gap is more than 0.16 (two half-widths), so exactly one toss passes each h
 
 ## Level 3, *Two hoops, one trail* (`school`, `grownup`)
 
-Defined 2026-12-01, the first of the *Later* items: two constraints on one toss. Not built yet.
+Defined 2026-12-01, the first of the *Later* items: two constraints on one toss. Built 2026-12-01 ([PR #2599](https://github.com/rjdunlap/neo/pull/2599)).
 
 **Why four tosses.** The trails never cross: the radius at a fixed angle, `v² / (1 + (v² − 1) cos θ)`, has derivative `(1 − cos θ) / D² ≥ 0` in `v²`, so at every angle a faster toss is never closer in. A hoop therefore passes a run of neighbouring speeds, and two hoops pass the overlap of two runs, which is also a run. With three buttons, one finisher and each hoop passing two tosses, the finisher is always the middle button, which is level 1's answer again; and a hoop that passes the target alone makes the other hoop do nothing. So level 3 has **four** tosses, and the finisher is the second or the third button, seeded.
 

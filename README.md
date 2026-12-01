@@ -254,7 +254,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Draw a Ramp](docs/games/draw-a-ramp.md) | preschool–school | Tinker Lab | 3 | draw a rainbow ramp with a finger, tap Go, and a marble rolls down it to pop a star balloon |
 | [Wave Ribbon](docs/games/wave-ribbon.md) | school–grown-up | Tinker Lab | 4 | tap Send and a smooth pulse runs along a stretched ribbon to a little flag, while a beaded ring on a post rises and settles back in place: the wave travels, the bead only goes up and down. Replay and Step let her look closely, one quarter-second frame at a time, along a frozen time ruler. |
 | [Pond Merge](docs/games/pond-merge.md) | pre-K–school | Tinker Lab | 3 | drop sleepy friends into a round pond; two of the same size that touch pop into the next size up, from egg to chick to duckling to duck |
-| [Orbit Garden](docs/games/orbit-garden.md) | school–grown-up | Tinker Lab | 2 | toss a seed pod soft, middle or hard round a tiny garden world: too soft falls in and grows a flower, too hard flies away, just right goes all the way round through the hoop and back to the basket (level 1) |
+| [Orbit Garden](docs/games/orbit-garden.md) | school–grown-up | Tinker Lab | 3 | toss a seed pod soft, middle or hard round a tiny garden world: too soft falls in and grows a flower, too hard flies away, just right goes all the way round through the hoop and back to the basket (level 1) |
 
 <!-- end generated -->
 

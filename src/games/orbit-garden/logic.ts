@@ -8,21 +8,24 @@ import type { BandLevels } from '../../progress/difficulty';
  * the garden's edge 1.4. Nothing in a flight is random.
  */
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 1, max: 2 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 1, max: 3 } };
 
 export const describeLevel = (level: number) =>
-  level >= 2
-    ? 'Three hoops: dip closer or stay wider'
-    : 'Soft, middle or hard: which toss goes all the way round?';
+  level >= 3
+    ? 'Two hoops, one trail: find the toss that goes through both'
+    : level === 2
+      ? 'Three hoops: dip closer or stay wider'
+      : 'Soft, middle or hard: which toss goes all the way round?';
 
-/** The world's radius, the garden's edge, a hoop's half-width and the solver's fixed step and limit. */
+/** The world's radius, the garden's edge, a hoop's half-width (level 3's wider) and the solver's fixed step and limit. */
 export const WORLD_R = 0.25;
 export const EDGE_R = 1.4;
 export const HOOP_HALF = 0.08;
+export const HOOP_HALF_3 = 0.14;
 export const STEPS_PER_CIRCLE = 2000;
 export const STEP_LIMIT = 3000;
 
-export type Toss = 'soft' | 'middle' | 'hard' | 'dip' | 'middleDip' | 'round';
+export type Toss = 'soft' | 'middle' | 'hard' | 'dip' | 'lowDip' | 'middleDip' | 'highDip' | 'round';
 
 /** Sideways speed of each toss; with GM 1 and r 1, the speed for a circle is 1. */
 export const SPEED: Record<Toss, number> = {
@@ -30,14 +33,19 @@ export const SPEED: Record<Toss, number> = {
   middle: 1,
   hard: 1.6,
   dip: 0.75,
+  lowDip: 0.8,
   middleDip: 0.87,
+  highDip: 0.94,
   round: 1,
 };
 
-/** Each level's three buttons, left to right (or top to bottom), always in speed order. */
-export const TOSSES: Record<1 | 2, readonly [Toss, Toss, Toss]> = {
+export type Level = 1 | 2 | 3;
+
+/** Each level's buttons, left to right (or top to bottom), always in speed order: three, or four at level 3. */
+export const TOSSES: Record<Level, readonly Toss[]> = {
   1: ['soft', 'middle', 'hard'],
   2: ['dip', 'middleDip', 'round'],
+  3: ['lowDip', 'middleDip', 'highDip', 'round'],
 };
 
 /** +1 tosses toward +x from the top (clockwise on screen); -1 is the mirrored garden. */
@@ -187,50 +195,98 @@ export interface Hoop {
   /** Swept angle from the start, radians. */
   theta: number;
   r: number;
+  /** Half the gate's width: 0.08, or 0.14 at level 3. */
+  half: number;
 }
 
 export interface Garden {
-  hoop: Hoop;
+  /** One hoop (levels 1–2) or two on one trail (level 3); the finisher passes them all. */
+  hoops: Hoop[];
   /** The toss that finishes it. */
   target: Toss;
 }
 
 export interface Round {
-  level: 1 | 2;
+  level: Level;
   dir: Dir;
-  tosses: readonly [Toss, Toss, Toss];
+  tosses: readonly Toss[];
   gardens: Garden[];
 }
 
 const deg = (d: number) => (d * Math.PI) / 180;
 
-/** A seeded round: level 1 is one garden with its hoop on the circle; level 2 is three, each toss's hoop once. */
+/** A level 3 hoop straddling two neighbouring trails: centred on the mean of their formula radii at its angle. */
+function straddle(a: Toss, b: Toss, theta: number): Hoop {
+  return { theta, r: (formulaR(SPEED[a], theta) + formulaR(SPEED[b], theta)) / 2, half: HOOP_HALF_3 };
+}
+
+/**
+ * A seeded round: level 1 is one garden with its hoop on the circle; level 2 is three, each toss's hoop once; level 3
+ * is two gardens, one finished by the 2nd button and one by the 3rd, each with a near hoop (105° or 120°) and a far one
+ * (240° or 255°) straddling the finisher and one neighbour each.
+ */
 export function makeRound(level: number, rng: Rng): Round {
-  const lv: 1 | 2 = level >= 2 ? 2 : 1;
+  const lv: Level = level >= 3 ? 3 : level === 2 ? 2 : 1;
   const dir: Dir = rng.chance(0.5) ? 1 : -1;
   const tosses = TOSSES[lv];
   if (lv === 1) {
     const theta = deg(rng.pick([90, 180, 270]));
-    return { level: 1, dir, tosses, gardens: [{ hoop: { theta, r: 1 }, target: 'middle' }] };
+    return {
+      level: 1,
+      dir,
+      tosses,
+      gardens: [{ hoops: [{ theta, r: 1, half: HOOP_HALF }], target: 'middle' }],
+    };
+  }
+  if (lv === 3) {
+    const gardens = rng.shuffle([1, 2]).map((i) => {
+      const pairs: [Toss, Toss][] = [
+        [tosses[i - 1], tosses[i]],
+        [tosses[i], tosses[i + 1]],
+      ];
+      const [near, far] = rng.chance(0.5) ? pairs : [pairs[1], pairs[0]];
+      const hoops = [
+        straddle(near[0], near[1], deg(rng.pick([105, 120]))),
+        straddle(far[0], far[1], deg(rng.pick([240, 255]))),
+      ];
+      return { hoops, target: tosses[i] };
+    });
+    return { level: 3, dir, tosses, gardens };
   }
   const order = rng.shuffle([...tosses]);
   const gardens = order.map((target) => {
     const theta = deg(rng.pick([120, 180, 240]));
-    return { hoop: { theta, r: formulaR(SPEED[target], theta) }, target };
+    return { hoops: [{ theta, r: formulaR(SPEED[target], theta), half: HOOP_HALF }], target };
   });
   return { level: 2, dir, tosses, gardens };
 }
 
-export type Result = 'landed' | 'away' | 'through' | 'wide' | 'inside' | 'limit';
+/**
+ * One toss in a garden. With one hoop: through, wide of it or inside it. With two (level 3): `inside` and `wide` mean
+ * of both, `oneInside` and `oneWide` through one and inside or wide of the other.
+ */
+export type Result = 'landed' | 'away' | 'through' | 'wide' | 'inside' | 'oneWide' | 'oneInside' | 'limit';
 
-/** What one toss does in a garden: lands, leaves, goes round through the hoop, or goes round wide of it or inside it. */
+/** Where a round trail crosses one hoop. */
+export function passHoop(f: Flight, hoop: Hoop): 'through' | 'wide' | 'inside' | 'limit' {
+  const r = radiusAt(f, hoop.theta);
+  if (r === null) return 'limit';
+  if (Math.abs(r - hoop.r) <= hoop.half) return 'through';
+  return r > hoop.r ? 'wide' : 'inside';
+}
+
+/** What one toss does in a garden: lands, leaves, or goes round through its hoops or wide of or inside them. */
 export function judge(garden: Garden, toss: Toss, dir: Dir): Result {
   const f = flight(toss, dir);
   if (f.ending !== 'round') return f.ending;
-  const r = radiusAt(f, garden.hoop.theta);
-  if (r === null) return 'limit';
-  if (Math.abs(r - garden.hoop.r) <= HOOP_HALF) return 'through';
-  return r > garden.hoop.r ? 'wide' : 'inside';
+  const each = garden.hoops.map((h) => passHoop(f, h));
+  if (each.includes('limit')) return 'limit';
+  const missed = each.filter((e) => e !== 'through');
+  if (missed.length === 0) return 'through';
+  // Trails never cross, so every missed hoop is missed the same way (logic.test.ts checks it); the first one speaks.
+  const way = missed[0] as 'wide' | 'inside';
+  if (missed.length < each.length) return way === 'wide' ? 'oneWide' : 'oneInside';
+  return way;
 }
 
 /** The toss a hint shows: the one that finishes the garden. */
