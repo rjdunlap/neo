@@ -49,7 +49,7 @@ The study keeps a reconstruction on an illustrated card so it is never mistaken 
 Lay out from `view` in `resize()`. Long ago is at the left in landscape and at the **top** in upright (reading order, matching the game's left post); now is at the right or bottom.
 
 - **Landscape (1024 × 768):** the line runs across at y ≈ 310, 860 units from the long-ago post (x = 82) to the now post (x = 942): 4.3 units per million years. Marks every 50 million years carry their numbers in 40-unit numerals just above the line. The tray holds the three cards in a row at the top (y ≈ 90–240), above the numbers; the question chips sit there before the cards come in. Hung cards hang below the line.
-- **Upright (768 × 1024):** the line runs down at x ≈ 230, 800 units from the top post (y = 130) to the bottom post (y = 930): 4 units per million years, numbers to the left of the marks. The tray is a column of three cards on the right (x ≈ 560).
+- **Upright (768 × 1024):** the line runs down at x ≈ 230, 800 units from the top post (y = 130) to the bottom post (y = 930): 4 units per million years, numbers to the left of the marks. The tray is a column of three cards on the right (centred at x ≈ 675); hung cards hang right of the line.
 - On any other view the line runs along the longer axis with the tray beside or under it; a rule test checks that every window stays at least 100 units along the line at both layouts.
 
 ### Placing
