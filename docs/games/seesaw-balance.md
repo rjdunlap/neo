@@ -12,7 +12,7 @@
 | toddler | 12, 1, 2 |
 | preschool | 2, 13, 3, 4 |
 | pre-K | 3, 4, 14, 5, 6, 7, 15 |
-| school | 6, 7, 15, 16, 17, 8, 9, 10, 11 |
+| school | 6, 7, 15, 16, 17, 18, 8, 9, 10, 11 |
 
 | Level | Plays like |
 | --- | --- |
@@ -33,6 +33,7 @@
 | 15 | Guess the pumpkin: guess freely, measure with blocks, then say its weight |
 | 16 | How much heavier? Add blocks to the light side, then say the difference |
 | 17 | Which way will it tip? Predict a side or level, release the prop, then compare the sums |
+| 18 | Weigh It: balance a shut jar of ice with blocks, melt the ice, then say what it weighs now |
 
 <!-- end generated -->
 
@@ -53,6 +54,8 @@ Level 15 *Guess the pumpkin* (pre-K/school): tap one of three numbers for a free
 Level 16 *How much heavier?* (school): two fixed tagged weights (2–6) start tipped. Add unit blocks to the raised, lighter tray until level, then choose how many it took (difference 1–4). A heavy-side drop comes back with a spoken reminder, free; excess blocks and wrong final numbers miss, two bring help, and final support counts only the added blocks. Each new level has three puzzles and finishes through the ordinary sticker shell, including with help. Pre-K order is [3,4,14,5,6,7,15]; school [6,7,15,16,17,8,9,10,11].
 
 Level 17 *Which way will it tip?* (school): two tagged weights on each tray stay flat on a visible prop. Tap either tray/down arrow or the middle equal sign to predict. The prop releases, the springy seesaw shows the result, and the pet adds both pairs aloud and explains the comparison. Totals are at most eight; each round has left-down, right-down and equal cases in seeded order. All predictions are unscored, including a different outcome. The green Continue arrow waits for the explanation and advances once; the third Continue completes through the ordinary sticker shell. No discovery entry is filed.
+
+Level 18 *Weigh It* (school, after 17; [definition](../definitions/seesaw-weigh-it.md), the [matter study](../deep-dives/subjects/matter.md)'s Weigh It, melting only): a shut jar holds 1–4 small ice cubes and weighs the glass (2 blocks) plus the cubes, so 3–6; round 1 is Melt and Freeze level 9's own two-cube jar on the left. She drags unit blocks to the other tray until level and taps the jar's weight (*Before*), taps any of three guesses for its weight after melting (free, changeable until the sun, echoed aloud), taps the sun to melt the ice into water with the lid shut while the beam and blocks stay still, then taps its weight again (*After*); the pet says the two numbers match and compares her guess. Wrong Before or After pads are misses with a counted-blocks reply, two glow the answer and count one hint; *Show a hint* on the pause sheet follows the step and counts once per step. Unit blocks level it at exactly the jar's weight, so there is no over at this level, as at 6 and 15. The how-to demonstration weighs one jar. Jar art and the model are shared with Melt and Freeze (`src/art/jar.ts`, `src/learning/matter/sealed-jar.ts`); voice uses the `weighit.` prefix on device speech.
 
 **Her guess's echo never holds the blocks (U7 fix batch 24, 2026-11-12).** At level 15 `seesaw.guessed` starts and her blocks go on at once, the sign keeping the guess; `measure-pumpkin` waits for the line or the guide, or stops waiting at her first placed block (the guide still says it).
 

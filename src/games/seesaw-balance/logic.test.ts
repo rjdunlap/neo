@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { seesawBalance } from './index';
 import { landing, levelsInOrder, stepLevel } from '../../progress/difficulty';
 import { Rng } from '../../engine/random';
+import { jarWeight } from '../melt-freeze/logic';
 import {
   sortTouch,
   predictionComparison,
@@ -28,6 +29,10 @@ import {
   tilt,
   total,
   ways,
+  guessChoices,
+  jarReading,
+  measures,
+  WeighIt,
   weigh,
   type SeesawRound,
   type SeesawTouchItem,
@@ -48,7 +53,7 @@ describe('Seesaw Balance', () => {
     expect(landing(12, g.levels('preschool'), g.entryLevels)).toBe(2);
     expect(landing(13, g.levels('prek'), g.entryLevels)).toBe(3);
     expect(levelsInOrder(g.levels('prek'))).toEqual([3, 4, 14, 5, 6, 7, 15]);
-    expect(levelsInOrder(g.levels('school'))).toEqual([6, 7, 15, 16, 17, 8, 9, 10, 11]);
+    expect(levelsInOrder(g.levels('school'))).toEqual([6, 7, 15, 16, 17, 18, 8, 9, 10, 11]);
   });
 
   it('offers four strictly heavier lifters and three uniquely answerable alternating comparisons', () => {
@@ -466,7 +471,7 @@ describe('Seesaw Balance', () => {
       gap(items) === 0 && aloneSide(sidesOf(items)) !== null;
 
     it('reads the square box, then weighs a different round box with it', () => {
-      expect(PLANS).toHaveLength(17);
+      expect(PLANS).toHaveLength(18);
       expect(PAIR.mode).toBe('pair');
       for (let seed = 1; seed <= 300; seed++) {
         const rounds = makeRounds(PAIR, new Rng(seed));
@@ -772,5 +777,146 @@ describe("the pet's lessons", () => {
       expect(lessonRounds(level)[1].answer).toBeGreaterThanOrEqual(2);
     }
     expect(boxSentence(3)).toBe('box = 1 + 1 + 1 = 3');
+  });
+});
+
+describe('level 18, Weigh It', () => {
+  const plan = planFor(18);
+  const blocksOn = (items: readonly SeesawTouchItem[], side: 'left' | 'right') =>
+    total(items.filter((i) => i.side === side).map((i) => i.thing));
+
+  it('is school only, after 17, and leaves levels 1 to 17 as they were', () => {
+    expect(plan.mode).toBe('jar');
+    expect(plan.rounds).toBe(3);
+    expect(measures('jar')).toBe(true);
+    expect(seesawBalance.levels('school')).toMatchObject({ min: 6, max: 18 });
+    for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
+      expect(levelsInOrder(seesawBalance.levels(band))).not.toContain(18);
+    expect(PLANS.slice(0, 17).map((p) => p.mode)).not.toContain('jar');
+  });
+
+  it("opens with Melt and Freeze's own jar, then a different jar each round, 3 to 6 blocks", () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const rounds = makeRounds(plan, new Rng(seed));
+      expect(rounds).toHaveLength(3);
+      expect(rounds[0].fixedSide).toBe('left');
+      expect(rounds[0].fixed[0]).toMatchObject({ kind: 'jar', cubes: 2, weight: 4 });
+      expect(rounds[0].answer).toBe(jarWeight('ice'));
+      expect(rounds[0].answer).toBe(jarWeight('water'));
+      rounds.forEach((r, i) => {
+        const [jar] = r.fixed;
+        expect(r.fixed).toHaveLength(1);
+        expect(jar.cubes).toBeGreaterThanOrEqual(1);
+        expect(jar.cubes).toBeLessThanOrEqual(4);
+        expect(r.answer).toBe(jar.weight);
+        expect(r.answer).toBeGreaterThanOrEqual(3);
+        expect(r.answer).toBeLessThanOrEqual(6);
+        expect(r.offered.filter((t) => t.kind === 'block')).toHaveLength(6);
+        if (i > 0) expect(r.answer).not.toBe(rounds[i - 1].answer);
+      });
+    }
+  });
+
+  it('reads the same before and after the melt, for every cube count', () => {
+    for (let cubes = 1; cubes <= 4; cubes++) expect(jarReading(cubes, true)).toBe(jarReading(cubes, false));
+  });
+
+  it('never scores a guess, however often it changes', () => {
+    const jar = new WeighIt(4);
+    jar.level();
+    expect(jar.pad(4).result).toBe('right');
+    for (const g of guessChoices(4))
+      expect(jar.pad(g)).toEqual({ result: 'guessed', scored: { miss: 0, hint: 0 } });
+    expect(jar.guess).toBe(5);
+    expect(guessChoices(4)).toEqual([3, 4, 5]);
+    expect(jar.melt()).toBe(true);
+    jar.melted();
+    expect(jar.step).toBe('after');
+  });
+
+  it('waits for a guess before the sun melts anything', () => {
+    const jar = new WeighIt(5);
+    jar.level();
+    jar.pad(5);
+    expect(jar.melt()).toBe(false);
+    expect(jar.step).toBe('guess');
+  });
+
+  it('counts two wrong pads as two misses and one hint, at Before and again at After', () => {
+    const jar = new WeighIt(3);
+    jar.level();
+    const add = (a: { miss: number; hint: number }, b: { miss: number; hint: number }) => ({
+      miss: a.miss + b.miss,
+      hint: a.hint + b.hint,
+    });
+    let sum = { miss: 0, hint: 0 };
+    for (let n = 0; n < 3; n++) sum = add(sum, jar.pad(5).scored);
+    expect(sum).toEqual({ miss: 3, hint: 1 });
+    expect(jar.helping).toBe(true);
+    expect(jar.pad(3).result).toBe('right');
+    expect(jar.helping).toBe(false);
+    jar.pad(2);
+    jar.melt();
+    jar.melted();
+    sum = add(jar.pad(4).scored, jar.pad(4).scored);
+    expect(sum).toEqual({ miss: 2, hint: 1 });
+    expect(jar.pad(3).result).toBe('right');
+    expect(jar.step).toBe('done');
+  });
+
+  it('counts an over while measuring apart from the pads after it', () => {
+    const jar = new WeighIt(4);
+    expect(jar.miss()).toEqual({ miss: 1, hint: 0 });
+    jar.level();
+    expect(jar.pad(6).scored).toEqual({ miss: 1, hint: 0 });
+  });
+
+  it('counts Show a hint once per step, and never during the melt', () => {
+    const jar = new WeighIt(4);
+    jar.level();
+    expect(jar.askHint().hint).toBe(1);
+    expect(jar.askHint().hint).toBe(0);
+    expect(jar.pad(6).scored).toEqual({ miss: 1, hint: 0 });
+    expect(jar.pad(6).scored).toEqual({ miss: 1, hint: 0 });
+    jar.pad(4);
+    expect(jar.askHint().hint).toBe(1);
+    expect(jar.askHint().hint).toBe(0);
+    jar.pad(4);
+    jar.melt();
+    expect(jar.askHint().hint).toBe(0);
+  });
+
+  it('lets the ghost finger finish every seed with no misses', () => {
+    for (let seed = 1; seed <= 200; seed++)
+      for (const round of makeRounds(plan, new Rng(seed))) {
+        const jar = new WeighIt(round.answer);
+        const items: SeesawTouchItem[] = [
+          ...round.fixed.map((thing) => ({ thing, fixed: true, side: round.fixedSide })),
+          ...round.offered.map((thing) => ({ thing, fixed: false, side: null })),
+        ];
+        const target = other(round.fixedSide);
+        let misses = 0;
+        for (let step = 0; step < 30 && jar.step !== 'done'; step++) {
+          const move = seesawTouch(plan, round, items, false, jar);
+          if (jar.step === 'melt') {
+            expect(move).toBeNull();
+            jar.melted();
+            continue;
+          }
+          if (!move) throw new Error('Bot stuck at ' + jar.step);
+          if (move.kind === 'move') {
+            expect(move.to).toBe(target);
+            items[move.item].side = target;
+            if (blocksOn(items, target) > round.answer) misses += jar.miss().miss;
+            if (blocksOn(items, target) === round.answer) jar.level();
+          } else if (move.kind === 'answer') misses += jar.pad(move.value).scored.miss;
+          else if (move.kind === 'sun') expect(jar.melt()).toBe(true);
+          else throw new Error('Unexpected ' + move.kind);
+        }
+        expect(jar.step).toBe('done');
+        expect(jar.guess).toBe(round.answer);
+        expect(misses).toBe(0);
+        expect(blocksOn(items, target)).toBe(jarReading(round.fixed[0].cubes!, true));
+      }
   });
 });

@@ -2,6 +2,7 @@ import type { BandLevels } from '../../progress/difficulty';
 import type { LineId } from '../../content/voice-script';
 import type { Rng } from '../../engine/random';
 import type { View } from '../../engine/view';
+import { JAR, sealedJarWeight } from '../../learning/matter/sealed-jar';
 
 /**
  * Melt and Freeze: a thing on a little table, a big sun that warms it and a snowflake that cools it. The state
@@ -836,9 +837,9 @@ function row3(cx: number, y: number, size: number, gap: number): [Box, Box, Box]
 export type JarGuess = 'down' | 'level' | 'up';
 export const JAR_GUESSES: JarGuess[] = ['down', 'level', 'up'];
 export type JarContents = 'ice' | 'water';
-export const JAR = { container: 2, contents: { ice: 2, water: 2 }, reference: 4 } as const;
+export { JAR };
 
-export const jarWeight = (c: JarContents) => JAR.container + JAR.contents[c];
+export const jarWeight = (c: JarContents) => sealedJarWeight(JAR.container, JAR.contents[c]);
 
 /** What the jar's side of the beam does against the reference: heavier goes down. */
 export function jarReading(c: JarContents): JarGuess {

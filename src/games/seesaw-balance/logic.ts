@@ -1,6 +1,7 @@
 import { Rng } from '../../engine/random';
 import { spread, type View } from '../../engine/view';
 import type { BandLevels } from '../../progress/difficulty';
+import { JAR, sealedJarWeight } from '../../learning/matter/sealed-jar';
 
 /**
  * Seesaw Balance, after Hasee Bounce and playground balance toys: put friends and blocks on a big
@@ -9,7 +10,8 @@ import type { BandLevels } from '../../progress/difficulty';
  * and weighing a mystery box. Things sit on level trays at the ends, so only weight matters, never
  * how far out something sits. The early-school steps, after DragonBox and PhET's Equality Explorer, start
  * balanced with a box and blocks on one side: take the same off both sides until the box is alone. The top step,
- * after SolveMe Mobiles, weighs a square box first and then uses its number to find a round box (substitution).
+ * after SolveMe Mobiles, weighs a square box first and then uses its number to find a round box (substitution). Weigh It
+ * (18) weighs a shut jar of ice, melts the ice and weighs it again: the same blocks, the same number.
  */
 export type SeesawMode =
   | 'predict'
@@ -26,7 +28,8 @@ export type SeesawMode =
   | 'mystery'
   | 'same'
   | 'share'
-  | 'pair';
+  | 'pair'
+  | 'jar';
 export type Side = 'left' | 'right';
 
 export interface SeesawPlan {
@@ -96,6 +99,11 @@ export const PLANS: SeesawPlan[] = [
     rounds: 3,
     name: 'Which way will it tip? Predict a side or level, release the prop, then compare the sums',
   },
+  {
+    mode: 'jar',
+    rounds: 3,
+    name: 'Weigh It: balance a shut jar of ice with blocks, melt the ice, then say what it weighs now',
+  },
 ];
 
 export const LEVELS: BandLevels = {
@@ -103,12 +111,12 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 12, order: [12, 1, 2] },
   preschool: { min: 2, max: 13, order: [2, 13, 3, 4] },
   prek: { min: 3, max: 15, order: [3, 4, 14, 5, 6, 7, 15] },
-  school: { min: 6, max: 17, order: [6, 7, 15, 16, 17, 8, 9, 10, 11] },
+  school: { min: 6, max: 18, order: [6, 7, 15, 16, 17, 18, 8, 9, 10, 11] },
 };
 
 export const planFor = (level: number) => PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
 
-export type ThingKind = 'friend' | 'block' | 'weight' | 'present' | 'box';
+export type ThingKind = 'friend' | 'block' | 'weight' | 'present' | 'box' | 'jar';
 
 export interface Thing {
   kind: ThingKind;
@@ -121,6 +129,8 @@ export interface Thing {
   wrap?: Wrapping;
   /** The mystery box's look at levels 6 and 7 (the same footprint either way). */
   look?: BoxLook;
+  /** Level 18: the small ice cubes inside the shut jar (1 to 4), the same water once melted. */
+  cubes?: number;
 }
 
 export type Wrapping = 'plain' | 'dots' | 'stripes';
@@ -157,6 +167,15 @@ export interface SeesawRound {
 
 export const other = (side: Side): Side => (side === 'left' ? 'right' : 'left');
 export const total = (things: readonly Thing[]) => things.reduce((sum, t) => sum + t.weight, 0);
+
+/** The levels where she puts blocks on the empty tray until it is level, then reads a number from them. */
+export const measures = (mode: SeesawMode) =>
+  mode === 'level' ||
+  mode === 'mystery' ||
+  mode === 'parts' ||
+  mode === 'guess' ||
+  mode === 'difference' ||
+  mode === 'jar';
 
 export type BalanceObservation = 'heavy-down' | 'equal-level';
 
@@ -390,6 +409,17 @@ export function makeRounds(plan: SeesawPlan, rng: Rng): SeesawRound[] {
         });
         break;
       }
+      case 'jar': {
+        // Round 1 is Melt and Freeze's own jar (two cubes, so 4) on the left; then a different cube count, a seeded side.
+        const cubes = r === 0 ? (last = 2) : fresh(1, 4);
+        rounds.push({
+          fixed: [{ kind: 'jar', weight: sealedJarWeight(JAR.container, cubes), cubes }],
+          fixedSide: r === 0 ? 'left' : fixedSide,
+          offered: blocks(6),
+          answer: sealedJarWeight(JAR.container, cubes),
+        });
+        break;
+      }
       case 'mystery': {
         const m = fresh(2, plan.boxes === 2 ? 3 : 5);
         const look = looks.pick([...BOX_LOOKS]);
@@ -490,7 +520,8 @@ export type SeesawTouch =
   | { kind: 'tray'; side: Side }
   | { kind: 'friend'; item: number }
   | { kind: 'move'; item: number; to: Side | 'ground' | 'wagon' | number }
-  | { kind: 'answer'; value: number };
+  | { kind: 'answer'; value: number }
+  | { kind: 'sun' };
 
 /** Indexes of a subset that makes `need`, or null when none does. */
 function completion(
@@ -515,7 +546,13 @@ export function seesawTouch(
   round: SeesawRound,
   items: readonly SeesawTouchItem[],
   numbers = false,
+  jar?: Pick<WeighIt, 'step' | 'guess'>,
 ): SeesawTouch | null {
+  if (plan.mode === 'jar' && jar && jar.step !== 'measure') {
+    if (jar.step === 'guess')
+      return jar.guess === undefined ? { kind: 'answer', value: round.answer } : { kind: 'sun' };
+    return jar.step === 'before' || jar.step === 'after' ? { kind: 'answer', value: round.answer } : null;
+  }
   if (plan.mode === 'predict')
     return { kind: 'predict', side: downSide(total(round.fixed), total(round.across ?? [])) ?? 'level' };
   if (plan.mode === 'bounce') return { kind: 'tray', side: other(round.fixedSide) };
@@ -541,13 +578,7 @@ export function seesawTouch(
     const pick = ground.find(({ item }) => item.thing.weight > round.answer);
     return pick ? { kind: 'move', item: pick.index, to: target } : null;
   }
-  if (
-    plan.mode === 'level' ||
-    plan.mode === 'mystery' ||
-    plan.mode === 'parts' ||
-    plan.mode === 'guess' ||
-    plan.mode === 'difference'
-  ) {
+  if (measures(plan.mode)) {
     const need = total(round.fixed) - total(round.across ?? []) - weight(target);
     if (need <= 0) return null;
     const way = completion(
@@ -715,6 +746,8 @@ export function thingHit(thing: Thing): Rect {
     }
     case 'present':
       return { x: -55, y: -100, w: 110, h: 110 };
+    case 'jar':
+      return { x: -60, y: -135, w: 120, h: 145 };
     case 'box':
       return thing.look === 'pumpkin'
         ? { x: -60, y: -110, w: 120, h: 120 }
@@ -786,3 +819,114 @@ export function lessonRounds(level: number): [SeesawRound, SeesawRound] {
 
 /** What the explain lesson writes once a box is level: "box = 1 + 1 + 1 = 3". */
 export const boxSentence = (n: number) => `box = ${Array.from({ length: n }, () => '1').join(' + ')} = ${n}`;
+
+// Level 18: Weigh It (docs/definitions/seesaw-weigh-it.md) ---------------------------------------------------------------
+
+/** How big the shut jar is drawn on a tray. */
+export const JAR_SCALE = 0.8;
+
+/** What melting changes inside the shut jar: ice becomes water, and its weight in blocks stays the same. */
+export const jarContentsWeight = (cubes: number, _melted: boolean) => cubes;
+
+/** The jar's reading against the blocks, before or after the melt: the whole shut jar, never her guess. */
+export const jarReading = (cubes: number, melted: boolean) =>
+  sealedJarWeight(JAR.container, jarContentsWeight(cubes, melted));
+
+/** The guess pads: one less, the same and one more, in order. Every one is a free choice. */
+export const guessChoices = (n: number) => [n - 1, n, n + 1];
+
+/**
+ * A round's steps: measure with blocks, tap the weight Before, guess freely, the sun's melt, tap the weight After, done.
+ */
+export type JarStep = 'measure' | 'before' | 'guess' | 'melt' | 'after' | 'done';
+
+/** What a change cost: misses and hints to add to the round's totals. */
+export interface Scored {
+  miss: number;
+  hint: number;
+}
+const FREE: Scored = { miss: 0, hint: 0 };
+
+/**
+ * One Weigh It round's record. Misses are overs while measuring and wrong Before or After pads; the second at a step
+ * glows the help and counts one hint. A guess is never a miss. Show a hint counts once per step, however often it is
+ * asked. (The island's pause sheet offers no Start again for a child's game, so there is none.)
+ */
+export class WeighIt {
+  step: JarStep = 'measure';
+  guess?: number;
+  /** Misses at this step; two bring the glow. */
+  wrongs = 0;
+  private readonly hinted = new Set<JarStep>();
+
+  constructor(readonly answer: number) {}
+
+  /** Help is showing at this step: two misses here, or she asked for it. */
+  get helping() {
+    return this.wrongs >= 2 || this.hinted.has(this.step);
+  }
+
+  /** A miss at this step (an over, or a wrong Before or After pad). */
+  miss(): Scored {
+    this.wrongs++;
+    return { miss: 1, hint: this.wrongs === 2 ? this.count() : 0 };
+  }
+
+  /** The blocks level the jar: on to Before. */
+  level() {
+    if (this.step !== 'measure') return;
+    this.step = 'before';
+    this.wrongs = 0;
+  }
+
+  /** A number pad: Before and After are right or a miss; at the guess step any pad is her guess, changeable until the sun. */
+  pad(value: number): { result: 'right' | 'wrong' | 'guessed' | 'none'; scored: Scored } {
+    if (this.step === 'guess') {
+      this.guess = value;
+      return { result: 'guessed', scored: FREE };
+    }
+    if (this.step !== 'before' && this.step !== 'after') return { result: 'none', scored: FREE };
+    if (value !== this.answer) return { result: 'wrong', scored: this.miss() };
+    this.step = this.step === 'before' ? 'guess' : 'done';
+    this.wrongs = 0;
+    return { result: 'right', scored: FREE };
+  }
+
+  /** The sun, once a guess is chosen: the melt starts. */
+  melt(): boolean {
+    if (this.step !== 'guess' || this.guess === undefined) return false;
+    this.step = 'melt';
+    return true;
+  }
+
+  /** The ice is water now: on to After. */
+  melted() {
+    if (this.step !== 'melt') return;
+    this.step = 'after';
+    this.wrongs = 0;
+  }
+
+  /** The pause sheet's Show a hint: counted once per step, never during the melt or after the round. */
+  askHint(): Scored {
+    if (this.step === 'melt' || this.step === 'done') return FREE;
+    return { miss: 0, hint: this.count() };
+  }
+
+  private count() {
+    if (this.hinted.has(this.step)) return 0;
+    this.hinted.add(this.step);
+    return 1;
+  }
+}
+
+/** The sun's touch circle at the guess step. */
+export const SUN_R = 70;
+
+/**
+ * Where the sun waits: above the jar's end of the seesaw, clear of the jar and its lid, and far from the number pads.
+ */
+export function sunSpot(v: Pick<View, 'w' | 'h'>, jarSide: Side) {
+  const g = seesawGeo(v);
+  const s = jarSide === 'left' ? -1 : 1;
+  return { x: g.pivot.x + s * g.arm, y: Math.max(190, g.pivot.y - 64 - 10 - 150 * JAR_SCALE - 2 * SUN_R) };
+}
