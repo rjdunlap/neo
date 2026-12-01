@@ -33,8 +33,24 @@ import {
   sprocketAngles,
   unmetFit,
   workshopLayout,
+  boxFor,
+  CAM2_GAP,
+  collarsFor,
+  describeLevel,
+  extentFor,
+  EXTENT,
+  gapBetween,
+  isPair,
+  LEVELS,
+  LEVEL_NAMES,
+  metPair,
+  pairOf,
+  secondChainRuns,
+  SHAFT2,
+  SPROCKET_R,
   type Ask,
   type Fit,
+  type Pair,
   type Pt,
   type RoundPlan,
 } from './logic';
@@ -46,8 +62,10 @@ const plan2 = (asks: Ask[]): RoundPlan => ({
   flower: 'tulip',
   flowerColor: 'pink',
   birdColor: 'blue',
+  birdColor2: 'blue',
   friend: 'cow',
   asks,
+  starts: [],
 });
 
 /** Turn until the flower looks at the bird; returns the last turn's result. */
@@ -164,7 +182,7 @@ describe('Puppet Workshop: the flower, the asks and the fit', () => {
       expect(new Set(p.asks)).toEqual(new Set(['bow', 'stretch']));
       const s = new Show(p);
       for (let i = 0; i < 3; i++) {
-        expect(meets(s.fit, s.ask!)).toBe(false);
+        expect(meets(s.fit, s.ask as Ask)).toBe(false);
         expect(s.k).toBe(0);
         if (s.help() === 'refit') s.refit();
         expect(turnToLook(s).met).toBe(true);
@@ -320,5 +338,267 @@ describe('Puppet Workshop: layout', () => {
 
   it('returns null rather than shrink the handwheel or cam', () => {
     expect(workshopLayout({ w: 500, h: 400 }, 2)).toBeNull();
+  });
+});
+
+// ---- Level 3, two riders (docs/definitions/puppet-workshop.md#level-3-two-riders) ----
+
+const PAIRS: [Fit, Fit][] = [
+  ['down', 'down'],
+  ['down', 'up'],
+  ['up', 'down'],
+  ['up', 'up'],
+];
+const plan3 = (asks: Pair[], starts: [Fit, Fit][]): RoundPlan => ({
+  level: 3,
+  mirror: false,
+  flower: 'tulip',
+  flowerColor: 'pink',
+  birdColor: 'blue',
+  birdColor2: 'teal',
+  friend: 'cow',
+  asks,
+  starts,
+});
+
+describe('Puppet Workshop level 3: two riders', () => {
+  it('is school 1–3 with a name and description; pre-K stays at 1', () => {
+    expect(LEVELS.school).toEqual({ min: 1, max: 3 });
+    expect(LEVELS.prek).toEqual({ min: 1, max: 1 });
+    expect(LEVEL_NAMES[3]).toBe('Two riders');
+    expect(describeLevel(3)).toMatch(/^Two riders: /);
+  });
+
+  it('lifts each rider by its own fit; together pairs match, turns pairs add to 2E, and odd turns cannot tell them apart', () => {
+    for (const [f1, f2] of PAIRS) {
+      for (let k = 0; k < 16; k++) {
+        const a = liftSteps(f1, k);
+        const b = liftSteps(f2, k);
+        expect(lift(f1, angleOf(k))).toBeCloseTo(a * E, 9);
+        expect(lift(f2, angleOf(k))).toBeCloseTo(b * E, 9);
+        if (k % 2 === 1) expect([a, b]).toEqual([1, 1]);
+      }
+      for (let i = 0; i < 360; i++) {
+        const th = (i * Math.PI) / 180;
+        if (pairOf(f1, f2) === 'together') expect(lift(f1, th)).toBeCloseTo(lift(f2, th), 9);
+        else expect(lift(f1, th) + lift(f2, th)).toBeCloseTo(2 * E, 9);
+      }
+    }
+  });
+
+  it('meets each ask with exactly two fit pairs, and flipping either cam toggles it', () => {
+    for (const ask of ['together', 'turns'] as Pair[]) {
+      expect(PAIRS.filter(([a, b]) => metPair(a, b, ask))).toHaveLength(2);
+      for (const [a, b] of PAIRS) {
+        expect(metPair(flip(a), b, ask)).toBe(!metPair(a, b, ask));
+        expect(metPair(a, flip(b), ask)).toBe(!metPair(a, b, ask));
+      }
+    }
+  });
+
+  it.each([false, true])(
+    'mirrored %s: the second chain turns equal sprockets alike, runs below both feet inside the box, and the slot clears both collars',
+    (mirror) => {
+      const sx = mirror ? -1 : 1;
+      const box = boxFor(3);
+      const runs = secondChainRuns(mirror);
+      expect(runs).toHaveLength(2);
+      for (const [a, b] of runs) {
+        // Horizontal, from the second shaft to the cam shaft, at the sprockets' pitch radius.
+        expect(a.y).toBe(b.y);
+        expect(Math.abs(a.y)).toBe(SPROCKET_R);
+        expect([a.x, b.x]).toEqual([sx * SHAFT2.x, sx * SHAFT.x]);
+        // Below the feet's lowest point (E − R), so the rods' travel never meets the chain, and inside the box.
+        expect(a.y).toBeGreaterThan(E - R);
+        for (const p of [a, b]) {
+          expect(sx * p.x).toBeGreaterThanOrEqual(box.x0);
+          expect(p.y).toBeLessThan(FLOOR);
+        }
+      }
+      // An ideal chain over equal teeth: the second shaft turns exactly as the cam shaft.
+      const th = 2.3;
+      expect(sprocketAngles(th).shaft).toBeCloseTo(th, 9);
+      // The second cam's swept circle stays inside the widened box, clear of its wall.
+      expect(SHAFT2.x - (R + E)).toBeGreaterThan(box.x0);
+      // The chain slot is at least 60 from both collars.
+      for (const c of collarsFor(3))
+        expect(Math.abs(chainSlot(mirror).x - sx * c) - COLLAR_HALF).toBeGreaterThanOrEqual(60);
+    },
+  );
+
+  it('widens the box and extent at level 3 only', () => {
+    expect(boxFor(1)).toEqual(BOX);
+    expect(boxFor(2)).toEqual(BOX);
+    expect(extentFor(2)).toEqual(EXTENT);
+    expect(boxFor(3).x0).toBe(-370);
+    expect(extentFor(3).x0).toBe(-390);
+    expect(collarsFor(2)).toEqual([0]);
+  });
+
+  it('seeds 500 rounds: three asks, the first turns from both bumps down, at least one together, each starting unmet', () => {
+    for (let seed = 1; seed <= 500; seed++) {
+      const p = roundFor(3, new Rng(seed));
+      expect(p.level).toBe(3);
+      expect(p.birdColor2).not.toBe(p.birdColor);
+      expect(p.asks).toHaveLength(3);
+      expect(p.asks[0]).toBe('turns');
+      expect(p.starts[0]).toEqual(['down', 'down']);
+      expect(p.asks).toContain('together');
+      const s = new Show(p);
+      for (let i = 0; i < 3; i++) {
+        expect(isPair(s.ask!)).toBe(true);
+        expect(metPair(s.fit, s.fit2, s.ask as Pair)).toBe(false);
+        expect(s.help()).toBe('refit2');
+        // Flipping cam 1 is equally right.
+        s.refit(seed % 2 ? 1 : 2);
+        const r = turnToLook(s);
+        expect(r.met).toBe(true);
+        expect(r.pair).toBe(s.ask);
+        s.nextCase();
+      }
+      expect(s.inShow).toBe(true);
+    }
+  });
+
+  it('the authored first case: both birds stretch at the look, then one flip makes them take turns', () => {
+    const s = new Show(roundFor(3, new Rng(11)));
+    const first = turnToLook(s);
+    expect([first.look, first.look2, first.pair]).toEqual(['stretch', 'stretch', 'together']);
+    expect(first.unmet).toBe(true);
+    s.refit(2);
+    const r = turnToLook(s);
+    expect([r.look, r.look2, r.pair, r.met]).toEqual(['stretch', 'bow', 'turns', true]);
+  });
+
+  it('lets the ask change only before the first turn, flipping cam 2 so the case still starts unmet', () => {
+    const s = new Show(
+      plan3(
+        ['turns', 'together', 'together'],
+        [
+          ['down', 'down'],
+          ['down', 'up'],
+          ['up', 'down'],
+        ],
+      ),
+    );
+    expect(s.pickAsk('bow')).toBe(false);
+    expect(s.pickAsk('turns')).toBe(false);
+    expect(s.pickAsk('together')).toBe(true);
+    expect([s.fit, s.fit2]).toEqual(['down', 'up']);
+    expect(metPair(s.fit, s.fit2, 'together')).toBe(false);
+    s.turn();
+    expect(s.pickAsk('turns')).toBe(false);
+    s.restart();
+    expect(s.ask).toBe('turns');
+    expect([s.fit, s.fit2]).toEqual(['down', 'down']);
+  });
+
+  it('help reaches a met case within one flip and two quarter turns from every reachable state', () => {
+    for (const ask of ['together', 'turns'] as Pair[])
+      for (const [f1, f2] of PAIRS)
+        for (let k = 0; k < 4; k++) {
+          if (metPair(f1, f2, ask) && k >= 2) continue;
+          const s = new Show(plan3([ask, ask, ask], [PAIRS[0], PAIRS[0], PAIRS[0]]));
+          [s.fit, s.fit2] = [f1, f2];
+          for (let i = 0; i < k; i++) s.turn();
+          if (s.help() === 'refit2') {
+            s.refit(2);
+            expect(s.help()).toBe('turn');
+          }
+          let turns = 0;
+          let met = false;
+          while (!met && turns < 3) {
+            met = s.turn().met;
+            turns++;
+          }
+          expect(met).toBe(true);
+          expect(turns).toBeLessThanOrEqual(2);
+        }
+  });
+
+  it('counts one hint per case: the glow, cam 2 refitting itself and Show a hint share it', () => {
+    const s = new Show(
+      plan3(
+        ['turns', 'together', 'turns'],
+        [
+          ['down', 'down'],
+          ['up', 'down'],
+          ['up', 'up'],
+        ],
+      ),
+    );
+    expect(turnToLook(s).unmet).toBe(true);
+    expect(turnToLook(s).glow).toBe(true);
+    expect(s.hints).toBe(1);
+    expect(turnToLook(s).autoRefit).toBe(false);
+    expect(turnToLook(s).autoRefit).toBe(true);
+    expect(s.askHint()).toBe('refit2');
+    expect(s.hints).toBe(1);
+    s.refit(2);
+    expect(turnToLook(s).met).toBe(true);
+    s.nextCase();
+    // A flip of either cam resets the unmet looks and the glow.
+    turnToLook(s);
+    turnToLook(s);
+    expect(s.glowing).toBe(true);
+    s.refit(1);
+    expect(s.glowing).toBe(false);
+    expect(s.unmetLooks).toBe(0);
+    expect(turnToLook(s).met).toBe(true);
+    expect(s.hints).toBe(2);
+    expect(s.misses).toBe(0);
+  });
+
+  it('keeps Take a bow until eight quarter turns of the free show, whatever the flips, and counts nothing there', () => {
+    const s = new Show(roundFor(3, new Rng(5)));
+    while (!s.inShow) {
+      if (s.help() === 'refit2') s.refit(2);
+      turnToLook(s);
+      s.nextCase();
+    }
+    const hints = s.hints;
+    for (let i = 0; i < BOW_AFTER; i++) {
+      expect(s.canBow).toBe(false);
+      if (i === 2) s.refit(1);
+      if (i === 5) s.refit(2);
+      s.askHint();
+      s.turn();
+    }
+    expect(s.showRefits).toBe(2);
+    expect(s.bow()).toBe(true);
+    expect(s.hints).toBe(hints);
+    expect(s.misses).toBe(0);
+  });
+});
+
+describe('Puppet Workshop level 3: layout', () => {
+  const views = {
+    landscape: computeView(1024, 768),
+    portrait: computeView(768, 1024),
+    phone: computeView(844, 390),
+    notch: computeView(844, 390, { top: 0, right: 47, bottom: 21, left: 47 }),
+  };
+  it.each(Object.entries(views))(
+    '%s: cam 2 fits, is big enough and stays 40 clear of every other target',
+    (_, v) => {
+      for (const mirror of [false, true]) {
+        const l = workshopLayout(v, 3, mirror);
+        expect(l).not.toBeNull();
+        if (!l?.cam2) throw new Error('no cam 2');
+        expect(l.handwheel.w).toBeGreaterThanOrEqual(150);
+        expect(l.cam.w).toBeGreaterThanOrEqual(130);
+        expect(l.cam2.w).toBeGreaterThanOrEqual(130);
+        expect(2 * R * l.s).toBeGreaterThanOrEqual(100);
+        expect(l.bow.w).toBeGreaterThanOrEqual(110);
+        for (const p of l.pictures!) expect(Math.min(p.w, p.h)).toBeGreaterThanOrEqual(120);
+        for (const t of [l.cam, l.handwheel, l.bow, ...l.pictures!])
+          expect(gapBetween(l.cam2, t)).toBeGreaterThanOrEqual(CAM2_GAP);
+      }
+    },
+  );
+
+  it('has no cam 2 below level 3, and returns null rather than shrink', () => {
+    expect(workshopLayout(views.landscape, 2)!.cam2).toBeNull();
+    expect(workshopLayout({ w: 600, h: 420 }, 3)).toBeNull();
   });
 });

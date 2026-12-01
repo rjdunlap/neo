@@ -174,7 +174,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `puddlegobble` | 2026-11-20 · [Puddle Gobble level 13 Splash, lap entry](verification/2026-11-20-puddle-gobble-level-13-splash-lap-entry.md) | `PUDDLE_ONLY=13` |
 | `puppetstage` | 2026-11-12 · [U7d fix batch 5: sound-garden and puppet-stage never hold a tap on a right answer's or a free tap's line](archive/VERIFICATION-2026-11-12.md#2026-11-12--u7d-fix-batch-5-sound-garden-and-puppet-stage-never-hold-a-tap-on-a-right-answers-or-a-free-taps-line-pr-1545) | — |
 | `puppetstory` | 2026-11-03 · [Puppet Stage levels 4–6 story cards and the premiere (batch puppet-stage 2)](archive/VERIFICATION-2026-11-03.md#2026-11-03--puppet-stage-levels-46-story-cards-and-the-premiere-batch-puppet-stage-2) | — |
-| `puppetworkshop` | 2026-12-01 · [Puppet Workshop levels 1–2, a new game (PR #2588)](verification/2026-12-01-puppet-workshop-levels-1-2-a-new-game.md) | — |
+| `puppetworkshop` | 2026-12-01 · [Puppet Workshop level 3, Two riders (PR #2600)](verification/2026-12-01-puppet-workshop-level-3-two-riders.md), 2026-12-01 · [Puppet Workshop levels 1–2, a new game (PR #2588)](verification/2026-12-01-puppet-workshop-levels-1-2-a-new-game.md) | — |
 | `pyramid` | 2026-11-13 · [pyramid-solitaire levels 9–10: lesson deals](verification/2026-11-13-pyramid-solitaire-levels-9-10-lesson-deals.md) | `PYRAMID_LEVELS=9,10` |
 | `raingarden` | 2026-11-25 · [Rain Garden level 8, the mystery patch](verification/2026-11-25-rain-garden-level-8-the-mystery-patch.md) | `FROM_LEVEL=8` |
 | `readdo` | 2026-11-05 · [Read & Do levels 8–9 Mend the sign (read-do batch 4)](archive/VERIFICATION-2026-11-05.md#2026-11-05--read--do-levels-89-mend-the-sign-read-do-batch-4) | `READ_LEVELS=8,9` |
