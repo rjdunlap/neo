@@ -161,8 +161,9 @@ export class RelayWoods implements Game {
         friend = r.plan.names.R;
       if (r.plan.level === 8 && !this.introduced) {
         this.introduced = true;
+        // The first message's line follows, unless she has already wrapped it meanwhile.
         void this.ctx.say('relay-woods.eight', { friend }).then(() => {
-          if (this.alive) this.instruct();
+          if (this.alive && r.phase === 'wrapping' && r.msg === 0) this.instruct();
         });
         return;
       }
