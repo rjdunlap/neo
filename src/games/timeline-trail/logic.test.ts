@@ -183,7 +183,7 @@ describe('rounds', () => {
 
   it('clamps levels to the plans', () => {
     expect(planFor(0).level).toBe(1);
-    expect(planFor(9).level).toBe(7);
+    expect(planFor(9).level).toBe(8);
     expect(planFor(6).name).toBe('We can’t tell');
     expect(planFor(5).name).toBe('Still here');
     expect(planFor(4).name).toBe('A clue inside');
@@ -385,7 +385,7 @@ describe('level 4, a clue inside', () => {
 
 describe('level 5, still here', () => {
   it('takes the green and the oven in turn, the first stage hung and three loose, and is school only', () => {
-    expect(LEVELS.school).toEqual({ min: 2, max: 7 });
+    expect(LEVELS.school).toEqual({ min: 2, max: 8 });
     expect(LEVELS.prek).toEqual({ min: 1, max: 4 });
     const places = Array.from({ length: 8 }, (_, i) => roundFor(5, new Rng(i)).place);
     for (let i = 0; i < 8; i += 2) expect(new Set(places.slice(i, i + 2))).toEqual(new Set(LATER_PLACES));
@@ -638,7 +638,7 @@ describe('level 7, show me why', () => {
     expect(LEVELS).toEqual({
       preschool: { min: 1, max: 2 },
       prek: { min: 1, max: 4 },
-      school: { min: 2, max: 7 },
+      school: { min: 2, max: 8 },
     });
     expect(PROOF_PLACES).toEqual(['tree', 'nest', 'green', 'oven']);
     const seen = new Set<string>();

@@ -394,6 +394,7 @@ export const SUITES = [
   'logicgrid',
   'timelinetrail',
   'timelinetrailproof',
+  'timelinetraillong',
   'rivertablets',
   'caravandays',
   'waterroad',
@@ -612,6 +613,7 @@ export const ALL_SUITES = [
   'logicgrid',
   'timelinetrail',
   'timelinetrailproof',
+  'timelinetraillong',
   'rivertablets',
   'caravandays',
   'waterroad',
@@ -1330,6 +1332,7 @@ export async function runSuite(suite, fixture) {
     sproutShufflePlay,
     timelineTrailPlay,
     timelineTrailProofPlay,
+    timelineTrailLongPlay,
     riverTabletsPlay,
     caravanDaysPlay,
     waterRoadPlay,
@@ -1597,6 +1600,8 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'timelinetrail') await timelineTrailPlay();
   if (suite === 'all' || suite === 'timelinetrail' || suite === 'timelinetrailproof')
     await timelineTrailProofPlay();
+  if (suite === 'all' || suite === 'timelinetrail' || suite === 'timelinetraillong')
+    await timelineTrailLongPlay();
   if (suite === 'all' || suite === 'rivertablets') await riverTabletsPlay();
   if (suite === 'all' || suite === 'caravandays') await caravanDaysPlay();
   if (suite === 'all' || suite === 'waterroad') await waterRoadPlay();

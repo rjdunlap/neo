@@ -410,5 +410,90 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       `Timeline Trail 7 (${round.place}, picture ${round.ask}): the line built oldest first, the big picture up with its spots, a free tap on the card before and off every spot, a spot that proves nothing twice (one miss), Show a hint, a portrait look, a proving spot answered, the flipbook, passed`,
     );
   }
-  return { timelineTrailPlay, timelineTrailProofPlay };
+  /** Level 8, The long line, on its own suite name (`timelinetraillong`): the scaled line, the guess, a close look. */
+  async function timelineTrailLongPlay() {
+    const tally = () => page.evaluate(() => [neo.scene.game.tally.misses, neo.scene.game.tally.hints]);
+    await page.evaluate(() => {
+      kit.store.data.settings.howToCards = false;
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await launch('timeline-trail', 8);
+    await page.waitForFunction(() => neo.scene.game?.layoutNow && !neo.scene.game.busy, null, {
+      timeout: 15000,
+    });
+    await page.waitForTimeout(500);
+    const wide = await page.evaluate(() => neo.scene.game.layoutNow.wide);
+    assert.equal(wide, false, 'a phone held upright runs the line down the screen');
+    /** Drag card `i` so that its centre lands on the line at `t` million years ago (the card rides 40 above the finger). */
+    const hangAt = async (i, t) => {
+      await page.evaluate(
+        async ({ i, t }) => {
+          const g = neo.scene.game;
+          const l = g.layoutNow;
+          const k = (200 - t) / 200;
+          const p = { x: l.a.x + (l.b.x - l.a.x) * k, y: l.a.y + (l.b.y - l.a.y) * k };
+          const c = g.cards.find((d) => d.card === i);
+          const at = g.board.toGlobal(p);
+          await kit.dragTo(c.node, { x: at.x, y: at.y + 40 }, 14);
+        },
+        { i, t },
+      );
+      await page.waitForTimeout(700);
+    };
+    // The guess: Today. Free.
+    await page.evaluate(() => {
+      const g = neo.scene.game;
+      const r = g.layoutNow.chips[1];
+      const p = g.board.toGlobal({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+      kit.tap(p.x, p.y);
+    });
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => neo.scene.game.guess), 'today', 'a chip takes the guess');
+    // A close look at 120 million years ago. Free.
+    await page.evaluate(() => {
+      const g = neo.scene.game;
+      const l = g.layoutNow;
+      const p = g.board.toGlobal({ x: l.a.x, y: l.a.y + 80 * l.per });
+      kit.tap(p.x, p.y);
+    });
+    await page.waitForTimeout(500);
+    assert.ok(
+      Math.abs((await page.evaluate(() => neo.scene.game.looking)) - 120) < 1,
+      'a tap on the line opens the window',
+    );
+    await screenshot('timeline-trail-8-window-portrait');
+    assert.deepEqual(await tally(), [0, 0], 'the guess and the look count nothing');
+    // Tyrannosaurus (card 2) at 100: a miss, then the same side of the same mark again counts nothing.
+    await hangAt(2, 100);
+    assert.deepEqual(await tally(), [1, 0], 'Tyrannosaurus at 100 is a miss');
+    assert.equal(
+      await page.evaluate(() => neo.scene.game.looking),
+      null,
+      'picking up a card closed the window',
+    );
+    await hangAt(2, 104);
+    assert.deepEqual(await tally(), [1, 0], 'the same side of the same mark again counts nothing');
+    await page.evaluate(() => neo.scene.game.askForHint());
+    await page.waitForTimeout(300);
+    assert.deepEqual(await tally(), [1, 1], 'Show a hint counts one hint');
+    await hangAt(2, 67);
+    await hangAt(0, 148);
+    await hangAt(1, 125);
+    assert.deepEqual(await page.evaluate(() => neo.scene.game.hung), [true, true, true], 'all three hang');
+    await page.waitForTimeout(2200);
+    await screenshot('timeline-trail-8-portrait');
+    await finished('timeline-trail');
+    assert.deepEqual(
+      await page.evaluate(() => {
+        const r = kit.store.stats('timeline-trail').history.at(-1);
+        return [r.misses, r.hints];
+      }),
+      [1, 1],
+      'level 8 saved 1 miss, 1 hint',
+    );
+    log(
+      'Timeline Trail 8 upright on a phone: a guess, a close look, Tyrannosaurus at 100 (one miss) and again (nothing more), Show a hint, all three hung, the ropes, passed',
+    );
+  }
+  return { timelineTrailPlay, timelineTrailProofPlay, timelineTrailLongPlay };
 }

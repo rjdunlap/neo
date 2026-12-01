@@ -12,7 +12,10 @@
  * them rather than a sorted list. Level 7 builds a line of four, then one picture grows big and she taps the part of it
  * that proves it comes after the picture before: each askable picture has spots over named elements, and only a thing
  * that grows (a tree, a vine, the pet, flowers) proves anything. Everything here is pure; the scene draws it.
- * Definitions: docs/definitions/timeline-trail.md (levels 1–4) and docs/definitions/timeline-trail-5-7.md (levels 5–7).
+ * Level 8 is a different board, drawn to scale: three dinosaur cards with museum dates hang where their dates fall on a
+ * line across the last 200 million years (its own section at the end of this file).
+ * Definitions: docs/definitions/timeline-trail.md (levels 1–4), docs/definitions/timeline-trail-5-7.md (levels 5–7) and
+ * docs/definitions/deep-time-window.md (level 8).
  */
 import { Rng } from '../../engine/random';
 import type { View } from '../../engine/view';
@@ -383,12 +386,13 @@ export const PLANS: readonly Plan[] = [
   { level: 5, name: 'Still here', cards: 4, hungAtStart: 1 },
   { level: 6, name: 'We can’t tell', cards: 4, hungAtStart: 2 },
   { level: 7, name: 'Show me why', cards: 4, hungAtStart: 1 },
+  { level: 8, name: 'The long line', cards: 3, hungAtStart: 0 },
 ];
 
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 2 },
   prek: { min: 1, max: 4 },
-  school: { min: 2, max: 7 },
+  school: { min: 2, max: 8 },
 };
 
 export function planFor(level: number): Plan {
@@ -964,3 +968,207 @@ export function proofLayout(round: Round, v: View): ProofLayout | null {
 
 export const overlaps = (a: Rect, b: Rect) =>
   a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+// ——— Level 8: the long line ———
+
+/** The three dinosaur cards, oldest first. */
+export type DeepId = 'stegosaurus' | 'iguanodon' | 'tyrannosaurus';
+export interface DeepCard {
+  id: DeepId;
+  name: string;
+  /** When it lived, in millions of years ago: `from` the older end, `to` the younger. */
+  from: number;
+  to: number;
+}
+/**
+ * The Natural History Museum's Dino Directory dates (opened 2026-11-30), each checked against a second museum source
+ * (docs/definitions/deep-time-window.md and its verification entry).
+ */
+export const DEEP_CARDS: readonly DeepCard[] = [
+  { id: 'stegosaurus', name: 'Stegosaurus', from: 152, to: 145 },
+  { id: 'iguanodon', name: 'Iguanodon', from: 140, to: 110 },
+  { id: 'tyrannosaurus', name: 'Tyrannosaurus', from: 68, to: 66 },
+];
+/** The line runs from 200 million years ago (its long-ago post) to now. */
+export const DEEP_SPAN = 200;
+/** The numbered marks, every 50 million years; the other end is the *now* post. */
+export const DEEP_MARKS: readonly number[] = [200, 150, 100, 50];
+/** A card is accepted this many million years either side of its dates. */
+export const WINDOW_PAD = 12;
+/** A drop counts as on the line when the card's centre is within this of it, across the line. */
+export const DEEP_BAND = 120;
+/** The close-up window shows this many million years, at 12 units each. */
+export const CLOSE_SPAN = 30;
+export const CLOSE_PER = 12;
+/** The question chips: Stegosaurus or today. */
+export const DEEP_CHIP = { w: 140, h: 100 } as const;
+export type DeepGuess = 'stegosaurus' | 'today';
+
+/** Where a card hangs: the middle of its dates. */
+export const hangAt = (c: DeepCard) => (c.from + c.to) / 2;
+/** A card's accepted window: its dates widened by `WINDOW_PAD` at each end. */
+export const windowOf = (c: DeepCard) => ({ old: c.from + WINDOW_PAD, young: c.to - WINDOW_PAD });
+
+/** The round's answer, at every edge of the dates: the shortest Stegosaurus-to-Tyrannosaurus gap and the longest Tyrannosaurus-to-today one. */
+export function deepGaps() {
+  const [steg, , rex] = DEEP_CARDS;
+  return { shortestSteg: steg.to - rex.from, longestToday: rex.from };
+}
+/** The ropes at the finish: hang point to hang point, then Tyrannosaurus to now, in millions of years. */
+export function deepRopes() {
+  const [steg, , rex] = DEEP_CARDS;
+  return { steg: hangAt(steg) - hangAt(rex), today: hangAt(rex) };
+}
+
+/** A level 8 round: the tray's seeded order of the three cards (indices into `DEEP_CARDS`). */
+export const deepTray = (rng: Rng): number[] => rng.shuffle([0, 1, 2]);
+
+export interface DeepLayout {
+  /** The line runs across (landscape) or down (upright). */
+  wide: boolean;
+  /** The long-ago end (200) and the now end (0) of the line. */
+  a: Pt;
+  b: Pt;
+  /** Units per million years along the line. */
+  per: number;
+  /** Each card's place in the tray, by card index. */
+  tray: Rect[];
+  /** The question's two chips: Stegosaurus, then today. */
+  chips: Rect[];
+  /** Each card's place once hung, by card index (Iguanodon on the long string, a second row further out). */
+  hung: Rect[];
+  /** Each numbered mark's label box. */
+  marks: { t: number; box: Rect }[];
+  /** Where the two ropes come to rest at the finish, side by side, Stegosaurus's first. */
+  ropes: [Pt, Pt];
+}
+
+/** The point on the line at `t` million years ago. */
+export function along(l: DeepLayout, t: number): Pt {
+  const k = (DEEP_SPAN - t) / DEEP_SPAN;
+  return { x: l.a.x + (l.b.x - l.a.x) * k, y: l.a.y + (l.b.y - l.a.y) * k };
+}
+/** The time on the line at `p` (not clamped), and how far `p` is from the line across it. */
+export function timeAt(l: DeepLayout, p: Pt): { t: number; off: number } {
+  const s = l.wide ? (p.x - l.a.x) / l.per : (p.y - l.a.y) / l.per;
+  return { t: DEEP_SPAN - s, off: l.wide ? p.y - l.a.y : p.x - l.a.x };
+}
+
+/** A rectangle `w` × `h` centred on `p`. */
+const around = (p: Pt, w: number, h: number): Rect => ({ x: p.x - w / 2, y: p.y - h / 2, w, h });
+
+/**
+ * The long line. Landscape: across at y = 310 from x = 82 to 82 from the right, the numbers just above it, the tray and
+ * the chips in a row along the top, the hung cards below the line. Upright: down at x = 230 from y = 230 to 200 above
+ * the bottom, the numbers to its left, the tray and chips in a column on the right, the hung cards right of the line.
+ * Null when the view is too small to hold it at full size.
+ */
+export function deepLayout(v: View): DeepLayout | null {
+  const wide = v.w >= v.h;
+  const hungDepth = [30, 30 + CARD + 20];
+  if (wide) {
+    const y = 310;
+    if (v.h < y + hungDepth[1] + CARD + 16) return null;
+    const a = { x: 82, y },
+      b = { x: v.w - 82, y };
+    const per = (b.x - a.x) / DEEP_SPAN;
+    // The top row: two chips then three cards, spread across from just right of the corner buttons.
+    const x0 = 140,
+      room = v.w - 16 - x0,
+      need = 2 * DEEP_CHIP.w + 3 * CARD;
+    if (room < need + 4 * 12) return null;
+    const space = Math.min(40, (room - need) / 4);
+    const top = 90;
+    let x = x0;
+    const chips = [0, 1].map(() => {
+      const r = { x, y: top + (CARD - DEEP_CHIP.h) / 2, w: DEEP_CHIP.w, h: DEEP_CHIP.h };
+      x += DEEP_CHIP.w + space;
+      return r;
+    });
+    const tray = [0, 1, 2].map(() => {
+      const r = { x, y: top, w: CARD, h: CARD };
+      x += CARD + space;
+      return r;
+    });
+    const l: DeepLayout = { wide, a, b, per, tray, chips, hung: [], marks: [], ropes: [a, a] };
+    l.hung = DEEP_CARDS.map((c, i) => {
+      const p = along(l, hangAt(c));
+      return around({ x: p.x, y: y + hungDepth[i === 1 ? 1 : 0] + CARD / 2 }, CARD, CARD);
+    });
+    l.marks = DEEP_MARKS.map((t) => ({ t, box: around({ x: along(l, t).x, y: y - 40 }, 90, 44) }));
+    l.ropes = [
+      { x: x0, y: top + 40 },
+      { x: x0, y: top + 110 },
+    ];
+    return l;
+  }
+  const x = 230;
+  const a = { x, y: 130 },
+    b = { x, y: v.h - 94 };
+  const per = (b.y - a.y) / DEEP_SPAN;
+  const colX = v.w - 16 - CARD,
+    space = 24;
+  if (colX < x + hungDepth[1] + CARD + 16) return null;
+  if (a.y + 2 * DEEP_CHIP.h + 3 * CARD + 4 * space > v.h - 16) return null;
+  let y0 = a.y;
+  const chips = [0, 1].map(() => {
+    const r = { x: colX + (CARD - DEEP_CHIP.w) / 2, y: y0, w: DEEP_CHIP.w, h: DEEP_CHIP.h };
+    y0 += DEEP_CHIP.h + space;
+    return r;
+  });
+  y0 += space;
+  const tray = [0, 1, 2].map(() => {
+    const r = { x: colX, y: y0, w: CARD, h: CARD };
+    y0 += CARD + space;
+    return r;
+  });
+  const l: DeepLayout = { wide, a, b, per, tray, chips, hung: [], marks: [], ropes: [a, a] };
+  l.hung = DEEP_CARDS.map((c, i) => {
+    const p = along(l, hangAt(c));
+    return around({ x: x + hungDepth[i === 1 ? 1 : 0] + CARD / 2, y: p.y }, CARD, CARD);
+  });
+  l.marks = DEEP_MARKS.map((t) => ({ t, box: around({ x: x - 60, y: along(l, t).y }, 90, 44) }));
+  l.ropes = [
+    { x: colX + 40, y: a.y },
+    { x: colX + 110, y: a.y },
+  ];
+  return l;
+}
+
+/** How long a card's accepted window is along the line, in units. */
+export const windowLength = (l: DeepLayout, c: DeepCard) => (windowOf(c).old - windowOf(c).young) * l.per;
+
+export type DeepDrop =
+  { kind: 'free' } | { kind: 'hang' } | { kind: 'miss'; mark: number; side: 'nearer' | 'older'; key: number };
+
+/**
+ * A card let go with its centre at `p`. Off the line's band (or past either post) is free; inside its own window it
+ * hangs; elsewhere on the line it is a miss, told against the nearest numbered mark that its dates do not straddle, so
+ * the reason is true of every year it lived. `key` is the same for the same side of the same mark (a repeat counts nothing).
+ */
+export function deepDrop(l: DeepLayout, card: number, p: Pt): DeepDrop {
+  const c = DEEP_CARDS[card];
+  const { t, off } = timeAt(l, p);
+  if (Math.abs(off) > DEEP_BAND || t > DEEP_SPAN + 10 || t < -10) return { kind: 'free' };
+  const w = windowOf(c);
+  if (t <= w.old && t >= w.young) return { kind: 'hang' };
+  const marks = DEEP_MARKS.filter((m) => m > c.from || m < c.to);
+  const mark = marks.reduce((best, m) => (Math.abs(m - t) < Math.abs(best - t) ? m : best), marks[0]);
+  const side = hangAt(c) < mark ? 'nearer' : 'older';
+  return { kind: 'miss', mark, side, key: DEEP_MARKS.indexOf(mark) * 2 + (side === 'older' ? 1 : 0) };
+}
+
+/** The close-up window: the `CLOSE_SPAN` million years around `t`, kept inside the line. */
+export function closeSpan(t: number): { old: number; young: number } {
+  const old = Math.min(DEEP_SPAN, Math.max(CLOSE_SPAN, t + CLOSE_SPAN / 2));
+  return { old, young: old - CLOSE_SPAN };
+}
+/** The close-up window's frame for a look at `t`: 360 along the line by 220 across, over the tray side. */
+export function closeRect(l: DeepLayout, v: View, t: number): Rect {
+  const long = CLOSE_SPAN * CLOSE_PER,
+    across = 220;
+  const p = along(l, (closeSpan(t).old + closeSpan(t).young) / 2);
+  const clamp = (n: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, n));
+  if (l.wide) return { x: clamp(p.x - long / 2, 130, v.w - 16 - long), y: 40, w: long, h: across };
+  return { x: v.w - 16 - across, y: clamp(p.y - long / 2, 40, v.h - 16 - long), w: across, h: long };
+}

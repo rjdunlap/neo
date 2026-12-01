@@ -230,6 +230,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `tilepairs` | 2026-11-14 · [Tile Pairs levels 15-16 big stacks](verification/2026-11-14-tile-pairs-levels-15-16-big-stacks.md) | `TILE_LEVELS=16` |
 | `timelinetrail` | 2026-11-16 · [Timeline Trail level 6 We can't tell](verification/2026-11-16-timeline-trail-level-6-we-can-t-tell.md) | — |
 | `timelinetrailproof` | 2026-11-16 · [Timeline Trail level 7 Show me why](verification/2026-11-16-timeline-trail-level-7-show-me-why.md) | — |
+| `timelinetraillong` | 2026-12-01 · [Timeline Trail level 8, The long line (PR #2587)](verification/2026-12-01-timeline-trail-level-8-the-long-line.md) | — |
 | `tinkercutlines` | 2026-11-12 · [U7d fix batch 25: moon-window, sense-detective and fossil-dig never hold a tap on a cut line](verification/2026-11-12-u7d-fix-batch-25-moon-window-sense-detective-and-fossil-dig.md) | — |
 | `toydrawer` | 2026-11-27 · [Toy Drawer level 4 (PR #2287)](verification/2026-11-27-toy-drawer-level-4-pr-2287.md) | levels 1, 3 and 4 |
 | `waveribbon` | 2026-11-29 · [Wave Ribbon level 4, two pulses meet](verification/2026-11-29-wave-ribbon-level-4-two-pulses-meet.md), 2026-11-27 · [Wave Ribbon level 3 and grown-up band (PR #2290)](verification/2026-11-27-wave-ribbon-level-3-and-grown-up-band.md), 2026-11-27 · [Wave Ribbon levels 1-2 (PR #2284)](verification/2026-11-27-wave-ribbon-levels-1-2.md) | levels 1, 2 and 3 (school and grown-up); level 4 with `WAVE_LEVELS=4` |

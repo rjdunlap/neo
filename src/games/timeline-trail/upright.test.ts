@@ -15,6 +15,9 @@ import {
   proofLayout,
   roundFor,
   validGaps,
+  DEEP_CARDS,
+  deepLayout,
+  windowLength,
   type Rect,
 } from './logic';
 
@@ -32,7 +35,8 @@ const rect = (what: string, r: Rect): Target => ({ what, ...centre(r), w: r.w - 
 /** A picked-up thing's touch box: its rectangle and the rim the scene's hit area adds. */
 const held = (what: string, r: Rect): Target => ({ what, ...centre(r), w: CARD_HIT, h: CARD_HIT });
 const top = Math.max(...(['preschool', 'prek', 'school'] as const).map((b) => rangeFor(LEVELS, b).max));
-const levels = Array.from({ length: top }, (_, i) => i + 1);
+/** Level 8's scaled line has its own layout, checked below. */
+const levels = Array.from({ length: top - 1 }, (_, i) => i + 1);
 
 function check(v: View, targets: Target[], where: string) {
   expect(uprightProblems(v, targets), `${where} at ${Math.round(v.w)} x ${Math.round(v.h)}`).toEqual([]);
@@ -40,6 +44,7 @@ function check(v: View, targets: Target[], where: string) {
 
 describe.each(Object.entries(views))('Timeline Trail upright on %s', (_, v) => {
   it('lists every level of every band', () => {
+    expect(top).toBe(8);
     expect(levels).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(v.h).toBeGreaterThan(v.w);
   });
@@ -104,4 +109,19 @@ describe.each(Object.entries(views))('Timeline Trail upright on %s', (_, v) => {
       }
     },
   );
+
+  it('level 8: the chips, the tray and the long line stand apart, and every hung card clears them', () => {
+    const l = deepLayout(v);
+    expect(l).not.toBeNull();
+    if (!l) return;
+    const picked = [...l.chips.map((c) => rect('chip', c)), ...l.tray.map((t) => held('tray card', t))];
+    check(v, picked, 'level 8 tray');
+    const hung = l.hung.map((c, i) => rect(`hung ${DEEP_CARDS[i].id}`, c));
+    for (const t of picked)
+      expect(
+        uprightProblems(v, [t, ...hung]).filter((p) => p.startsWith(t.what)),
+        'level 8',
+      ).toEqual([]);
+    for (const c of DEEP_CARDS) expect(windowLength(l, c)).toBeGreaterThanOrEqual(100);
+  });
 });
