@@ -294,7 +294,10 @@ class OrbitGarden implements Game {
     back
       .moveTo(inner.x, inner.y)
       .lineTo(outer.x, outer.y)
-      .stroke({ width: 26, color: swatch.yellow.light, alpha: 0.7, cap: 'round' });
+      .stroke({ width: 30, color: swatch.yellow.line, cap: 'round' })
+      .moveTo(inner.x, inner.y)
+      .lineTo(outer.x, outer.y)
+      .stroke({ width: 22, color: swatch.yellow.light, cap: 'round' });
     const front = this.hoopFront.clear();
     for (const p of [inner, outer])
       front.circle(p.x, p.y, 11).fill(swatch.yellow.fill).stroke({ width: 4, color: ink });

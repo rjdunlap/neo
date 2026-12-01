@@ -41,6 +41,7 @@ export function createSuite({ page, launch, finished, screenshot }) {
     });
     await page.setViewportSize({ width: 390, height: 844 });
     await launch('orbit-garden', 1, 'Mia', 'school');
+    await page.waitForFunction(() => neo.view.upright === true, null, { timeout: 5000 }).catch(() => {});
     const first = await state();
     assert.equal(first.upright, true);
     await toss('soft');

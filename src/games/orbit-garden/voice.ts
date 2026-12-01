@@ -1,5 +1,5 @@
 export const VOICE = {
-  'game.orbit-garden': ['Orbit Garden'],
+  'game.orbit-garden': ['Orbit garden, {name}!'],
   'orbit-garden.start': ['Toss the pod so it goes all the way round, through the hoop.'],
   'orbit-garden.start.2': [
     'Three hoops! Toss the pod round through each one. A softer toss dips closer to the world.',
