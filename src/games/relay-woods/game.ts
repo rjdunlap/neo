@@ -622,7 +622,7 @@ export class RelayWoods implements Game {
     }
     if (result === 'seen') {
       sfx.boing();
-      await this.ctx.say('relay-woods.everyone-saw');
+      await this.ctx.say('relay-woods.everyone-saw', { friend });
       if (!live()) return;
       this.popping = null;
       this.draw();
@@ -635,7 +635,7 @@ export class RelayWoods implements Game {
         await this.fly(card, { x: card.x, y: card.y + 18 }, 0.15);
         if (!live()) return;
       }
-      await this.ctx.say('relay-woods.again-envelope');
+      await this.ctx.say('relay-woods.again-envelope', { friend });
       if (!live()) return;
       this.busy = false;
       this.instruct();
