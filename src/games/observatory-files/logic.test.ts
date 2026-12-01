@@ -68,12 +68,14 @@ describe('Observatory Files model', () => {
     expect(PATTERNS).toHaveLength(3);
   });
 
-  it('school plays the worked case only; grown-ups both, each with a description', () => {
+  it('school plays the worked case only; grown-ups all three, each with a description', () => {
     expect(LEVELS.school).toEqual({ min: 1, max: 1 });
-    expect(LEVELS.grownup).toEqual({ min: 1, max: 2 });
+    expect(LEVELS.grownup).toEqual({ min: 1, max: 3 });
     expect(describeLevel(1)).toMatch(/worked case/);
     expect(describeLevel(2)).toMatch(/open case/);
-    expect(caseFor(9).level).toBe(2);
+    expect(describeLevel(3)).toMatch(/season file/);
+    expect(caseFor(9).level).toBe(3);
+    expect(caseFor(0).level).toBe(1);
   });
 });
 
@@ -164,7 +166,7 @@ describe('Level 2, The open case', () => {
     expect(r.cantTell()).toEqual({ kind: 'right', opened: false });
     expect(r.stage).toBe('ask');
     expect(r.claim(1)).toEqual({ kind: 'ignore' });
-    expect(r.ask(2)).toEqual({ kind: 'useless' });
+    expect(r.ask(2)).toEqual({ kind: 'useless', yes: true });
     expect(r.misses).toBe(1);
     expect(r.ask(1).kind).toBe('decides');
     expect(r.stage).toBe('claim');
@@ -177,8 +179,71 @@ describe('Level 2, The open case', () => {
   });
 });
 
+describe('Level 3, The season file', () => {
+  const c = CASES[3];
+  const [r1, r2] = c.records;
+  it('record 1 leaves G, H and I (eleven of sixteen); record 2 leaves G and H (three of sixteen)', () => {
+    expect(c.candidates).toEqual([
+      { h: 5, view: 'dock' },
+      { h: 7, view: 'hilltop' },
+      { h: 5, view: 'hilltop' },
+    ]);
+    expect(c.openAtStart).toBe(2);
+    expect(c.candidates.map((s) => fits(r1, s))).toEqual([true, true, true]);
+    expect(survivorsOf([r1])).toEqual([
+      '0/hilltop',
+      '2/hilltop',
+      '3/dock',
+      '3/hilltop',
+      '4/dock',
+      '4/hilltop',
+      '5/dock',
+      '5/hilltop',
+      '6/dock',
+      '6/hilltop',
+      '7/hilltop',
+    ]);
+    expect(c.candidates.map((s) => fits(r1, s) && fits(r2, s))).toEqual([true, true, false]);
+    expect(survivorsOf([r1, r2])).toEqual(['5/dock', '6/dock', '7/hilltop']);
+  });
+
+  it('only the Zigzag question helps; its answer leaves G alone, and (5, dock) alone of sixteen', () => {
+    const fitting = [c.candidates[0], c.candidates[1]];
+    expect(c.questions.map((q) => helps(q, fitting))).toEqual([false, true, false]);
+    const answer = answerFor(c, c.questions[1]);
+    expect(answer).toEqual([{ p: 'zigzag', show: false, cover: 'hill' }]);
+    expect(c.candidates.map((s) => fits(r1, s) && fits(r2, s) && fits(answer, s))).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(survivorsOf([r1, r2, answer])).toEqual(['5/dock']);
+    expect(c.answer).toBe(0);
+  });
+
+  it('I is one miss against record 2; the unhelpful questions answer yes and no and are free; G finishes', () => {
+    const r = new CaseRound(3);
+    expect(r.open).toHaveLength(2);
+    expect(r.claim(2)).toEqual({ kind: 'wrong', record: 1, opened: false });
+    expect(r.claim(0)).toEqual({ kind: 'might' });
+    expect(r.claim(1)).toEqual({ kind: 'might' });
+    expect(r.cantTell()).toEqual({ kind: 'right', opened: false });
+    expect(r.stage).toBe('ask');
+    expect(r.ask(0)).toEqual({ kind: 'useless', yes: true });
+    expect(r.ask(2)).toEqual({ kind: 'useless', yes: false });
+    expect(r.stage).toBe('ask');
+    expect(r.misses).toBe(1);
+    expect(r.hintAction()).toEqual({ kind: 'ask', q: 1 });
+    expect(r.ask(1)).toEqual({ kind: 'decides', record: [{ p: 'zigzag', show: false, cover: 'hill' }] });
+    expect(r.survivors()).toEqual([0]);
+    expect(r.claim(1)).toEqual({ kind: 'wrong', record: 2, opened: false });
+    expect(r.claim(0)).toEqual({ kind: 'right' });
+    expect({ misses: r.misses, hints: r.hints }).toEqual({ misses: 2, hints: 0 });
+  });
+});
+
 describe('hints and accounting', () => {
-  it.each([1, 2])('following hintAction finishes level %i with no miss and no hint', (level) => {
+  it.each([1, 2, 3])('following hintAction finishes level %i with no miss and no hint', (level) => {
     const r = new CaseRound(level);
     for (let step = 0; step < 6 && !r.finished; step++) {
       const a = r.hintAction()!;

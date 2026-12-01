@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 
 /**
  * Observatory Files on a touch phone held upright: school's level 1 with one wrong claim and a shown hint, then the
- * grown-ups' level 2 through Can't tell, a free unhelpful question and the deciding one.
+ * grown-ups' level 2 through Can't tell, a free unhelpful question and the deciding one; then level 3, the season file,
+ * with a wrong claim on I, a free "no" question, a shown hint on the one helpful question, and G.
  */
 export function createSuite({ page, launch, finished, screenshot }) {
   async function observatoryFilesPlay() {
@@ -94,6 +95,35 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await tap('claim');
     await finished(id);
     assert.deepEqual(await score(), [0, 0], 'level 2 saved no misses, no hints');
+
+    // Level 3, the season file, for grown-ups.
+    await launch(id, 3, 'Mia', 'grownup');
+    s = await state();
+    assert.deepEqual([s.stage, s.open, s.survivors], ['claim', 2, [0, 1]], 'both records open; G and H fit');
+    await tap('notches', 2);
+    await tap('claim');
+    s = await state();
+    assert.deepEqual([s.misses, s.h, s.view], [1, 5, 'hilltop'], 'I is one miss against the Ladder record');
+    await tap('cant');
+    assert.equal((await state()).stage, 'ask', 'Can’t tell is right while G and H fit');
+    await tap('questions', 2);
+    s = await state();
+    assert.deepEqual(
+      [s.stage, s.misses, s.open],
+      ['ask', 1, 2],
+      'the Ladder question is answered no and is free',
+    );
+    await page.evaluate(() => neo.scene.game.askForHint());
+    s = await state();
+    assert.deepEqual([s.hints, s.glowing], [1, true], 'Show a hint glows the Zigzag question');
+    await screenshot('observatory-files-3-hint');
+    await tap('questions', 1);
+    s = await state();
+    assert.deepEqual([s.stage, s.open, s.survivors], ['claim', 3, [0]], 'the Zigzag answer leaves G');
+    await tap('notches', 0);
+    await tap('claim');
+    await finished(id);
+    assert.deepEqual(await score(), [1, 1], 'level 3 saved 1 miss, 1 hint');
   }
   return { observatoryFilesPlay };
 }
