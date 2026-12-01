@@ -1,6 +1,6 @@
-# Observatory Files: the chart cases and the cluster file (definition)
+# Observatory Files: the chart cases, the cluster file and the two-view file (definition)
 
-Defined 2026-11-30 as slice 5 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order), alongside [Moon Window 7–8](moon-window-evidence.md). The study asked whether one invented chart-alignment case earns Observatory Files its own game. **Verdict: yes.** This file holds that test, the model, the first two cases built 2026-12-01 ([game page](../games/observatory-files.md); step arrows and lettered jumps stand in for a dragged dial, as allowed below), and **level 3 (*The season file*, defined and built 2026-12-01)** from slice 5 of the [astronomy study](../deep-dives/subjects/astronomy.md#build-slices-in-order), and **level 4 (*The cluster file*, defined and built 2026-12-01)** from its slice 6.
+Defined 2026-11-30 as slice 5 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order), alongside [Moon Window 7–8](moon-window-evidence.md). The study asked whether one invented chart-alignment case earns Observatory Files its own game. **Verdict: yes.** This file holds that test, the model, the first two cases built 2026-12-01 ([game page](../games/observatory-files.md); step arrows and lettered jumps stand in for a dragged dial, as allowed below), and **level 3 (*The season file*, defined and built 2026-12-01)** from slice 5 of the [astronomy study](../deep-dives/subjects/astronomy.md#build-slices-in-order), **level 4 (*The cluster file*, defined and built 2026-12-01)** from its slice 6, and **level 5 (*The two-view file*, defined 2026-12-01, not yet built)** from the rest of that slice.
 
 ## The test: its own game, or a mode of another?
 
@@ -179,6 +179,83 @@ The build keeps `CaseRound`'s accounting unchanged and gives it a second kind of
 - **Rule tests:** `LEVELS.grownup` is `1..4` (`school` stays `1..1`); the every-age table from `lookOf`; steady is the longest stage of each mass that finishes on the dial, and big swells and finishes strictly before middle, middle before small; `CASES[4]` survivors after record 1 (J, K, L / ages 0–6), after records 1–2 (K, L / 3–6) and after the middle-star answer (K / age 3 alone); only the middle-star question passes `helps`, and the other two return the shared look (finished, steady); claiming J is one miss against record 2; `hintAction()` finishes with 0 misses and 0 hints; levels 1–3 tests stay unchanged.
 - **Build check tier:** existing-game extension with a new screen state: `npm run typecheck`, `observatory-files` rule and upright tests with `barrels.test.ts` and `game-docs.test.ts`, `npm run format:check`, `npm run lint`, one filtered `observatory` play at level 4 (wrong claim on J, one unhelpful Look closer, one hint, finish, and the arrows stopping at 0 and 7), `fingerdemo` at level 4, and one upright phone screenshot showing the legend and the age label.
 
+## Level 5, *The two-view file* (`grownup`)
+
+Defined 2026-12-01 for `grownup` only, from slice 6 of the [astronomy study](../deep-dives/subjects/astronomy.md#build-slices-in-order) (its remaining half, the Two-view file). It takes the next free ID **5** (`LEVELS.grownup` becomes `1..5`; `LEVELS.school` stays `1..1`). The control is the same as level 4's: a dial of eight notches that does not wrap, lettered candidate notches, records along the top, claim cards with *Can't tell*, and three next questions. The dial sets how much **dust** an invented cloud puts in the way, and the two viewpoint buttons become two **views**: what eyes see, and infrared.
+
+**Does the set-until-agree step survive?** Yes. The study allowed a fallback (a Photo Safari-style view choice) if setting the cloud's depth could not carry the case. Here it does: the visible-light records narrow the depth to two notches, and at those notches a cloud with young stars inside and an empty cloud look the same to eyes. Setting the dial to each candidate and switching views shows what each one predicts, and only then does the choice of view matter. The case stays in Observatory Files.
+
+### The model
+
+Everything is invented: no real cloud, star, distance or image is drawn or named, and no picture claims "this is what it looks like".
+
+- **The cloud** sits in the middle of the window. Three invented **background stars** lie behind it, a bright, a middle and a faint one, at fixed spots. A candidate also says whether there are **young stars inside** the cloud (two small stars at its heart) or none.
+- **The dust dial:** notches `h = 0..7`, thin to thick. Its label is always on screen and spoken once with the instruction: **"A model: how much dust the light must cross."** No notch shows a number. Like the age dial, it does **not wrap**: the arrows stop at 0 and 7, and a lettered notch jumps straight there.
+- **Visible light** (what eyes see): a background star shows while the dust is thinner than its brightness can get through. The faint star shows at notches 0–1, the middle star at 0–3 and the bright star at 0–5. Young stars inside, when there are any, are as faint as the faint star: they show at 0–1 only.
+- **Infrared:** dust lets infrared through far more easily than visible light. In this model no notch hides anything in infrared, so every background star shows, and the young stars show whenever the candidate has them. The window is labelled a model, and the claim is only that order (infrared gets through dust that blocks eyes' light), never an amount.
+- A **setting** is a notch and an inside flag: sixteen in all (eight notches, inside or empty). Switching the view never changes the setting; it only changes what the window draws.
+
+**Every notch** (what eyes see; infrared shows everything there is):
+
+| h | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Bright star | shows | shows | shows | shows | shows | shows | hidden | hidden |
+| Middle star | shows | shows | shows | shows | hidden | hidden | hidden | hidden |
+| Faint star | shows | shows | hidden | hidden | hidden | hidden | hidden | hidden |
+| Young stars inside (if any) | show | show | hidden | hidden | hidden | hidden | hidden | hidden |
+
+Notches 0 and 1, 2 and 3, 4 and 5, and 6 and 7 draw the same picture to eyes. As with level 4's ages 0–1 and 4–5, the model cannot tell the two of a pair apart.
+
+**The source check.** Under the 2026-10-23 decision in the [astronomy study](../deep-dives/subjects/astronomy.md#decisions-for-the-developer), the defining session's check against cited sources stands in for the unnamed reviewer. Checked 2026-12-01 against [NASA: Infrared Waves](https://science.nasa.gov/ems/07_infraredwaves) (page last updated 2023-08-03), whose "Seeing through dust" section says infrared can pass through dense regions of gas and dust with less scattering and absorption, that dense gas clouds block young stars' visible light, and that an infrared view reveals "the baby stars behind the column of gas and dust". The same page says our eyes cannot see infrared. So the model claims only that order. The words *extinction*, *wavelength band*, *nebula* and *protostar* are not used on screen or in speech, and no warm-dust glow is drawn: that source supports dust glowing in infrared only around young stars, which the case does not need.
+
+**The colour legend** is the game's own convention, not a claim about any telescope: infrared cannot be seen, so its picture is drawn in **colours we chose, in wavelength order**, shorter infrared bluer and longer infrared redder. NASA's [How are Webb's full-colour images made?](https://science.nasa.gov/mission/webb/science-overview/science-explainers/how-are-webbs-full-color-images-made) is a pointer for the same practice, but the defining session read its colour-ordering wording only through a summary, so neither the card nor the speech quotes or cites it. In the infrared view the stars are drawn blue-white (the short end of the legend) and the cloud as a faint, dim red outline (the long end), so every colour on screen sits on the legend.
+
+### The screen at level 5
+
+- **The window** shows the cloud, not turning: a soft dark shape in the visible view and a faint red outline in the infrared view, with the background stars and (for an inside setting) the young stars drawn per the table. Changing the notch or the view redraws with a short fade; nothing moves.
+- **The horizon, tree and hill** are not drawn.
+- **The view buttons** take the dock and hilltop slots: an **eye** (visible light) and an **infrared** button (a camera with a red-to-blue stripe). They are buttons, as the viewpoints are at levels 1–3, at least 100 across upright and sideways, and switching is free.
+- **Two labels, always on screen at level 5, both inside the window and neither a button:** the dust dial's label along the window's foot, where level 4's age label sits, and the **colour legend** along its top edge, a short blue-to-red stripe with "shorter" and "longer" under its ends and the words **"Infrared: colours we chose, in wavelength order."** The legend stays in both views, so it is on screen whenever an infrared picture is, including an infrared record card. No target moves or shrinks.
+- **Lettered notches** each show the dust notch and an inside picture (two small stars in a cloud, or an empty cloud), as levels 1–3 show a viewpoint picture.
+- **Records** are photo cards: each shows one star (or the cloud's heart) with an eye or the infrared mark, and a tick if it showed or a cross if it did not. A record says only that one fact. The opening records are both eye photos.
+- **The next questions** are three **"Look again"** cards in the notches' places, as at levels 2–4, each with its view mark and a pointer to where it looks.
+
+### The case
+
+Three candidates on the dust dial: **M** (notch 4, young stars inside), **N** (notch 4, empty) and **O** (notch 2, young stars inside). Both opening records lie face up at the start (`openAtStart: 2`).
+
+| Record | Says | Survivors among M, N, O | Survivors among all 16 |
+| --- | --- | --- | --- |
+| Record 1 (eye photo) | The bright star showed | M, N, O | 12 settings (notches 0–5, inside or empty) |
+| Record 2 (eye photo) | The middle star did not show | M, N | `4/inside`, `4/empty`, `5/inside`, `5/empty` |
+
+**O** fails record 2 because at notch 2 the middle star still shows to eyes. After both records, **M and N both fit**: at notch 4 the dust hides young stars from eyes, so a cloud with stars inside and an empty one look the same. *Can't tell* is right and opens the three Look-again choices (only **one** helps):
+
+| Look again | M (4, inside) | N (4, empty) | Helps? | Reply when it does not help |
+| --- | --- | --- | --- | --- |
+| With eyes, at the cloud's heart | nothing shows | nothing shows | no | "No. Both still fit." (`observatory.useless.no`) |
+| In infrared, at the cloud's heart | young stars show | nothing shows | **yes** | none |
+| In infrared, at the faint star behind | shows | shows | no | "Yes. Both still fit." (`observatory.useless`) |
+
+The true setting is **M** (`answer: 0`). Looking again in infrared at the cloud's heart draws a third record, *young stars showed inside, in infrared*. That leaves **M** alone among the candidates. Among all sixteen settings, `4/inside` and `5/inside` fit all three records: the records settle that stars are inside, not which of the pair of notches the dust sits at, and no candidate sits at notch 5. Claiming **N** after the third record is one miss against it; claiming **O** at any point is one miss against record 2.
+
+### Logic (`logic.ts`)
+
+As at level 4, `CaseRound`'s accounting stays unchanged and the case is a third kind rather than a new round class:
+
+- `CaseKind` gains `'cloud'`. A cloud `Setting` carries an optional `inside: boolean`; its `view` is fixed (`'dock'`) and ignored, and `sameSetting` for a cloud case compares `h` and `inside`. The scene keeps its own `light: 'visible' | 'infrared'` state for the view buttons; it is never part of a setting or a candidate.
+- A cloud fact `{ light: 'visible' | 'infrared'; star: 'bright' | 'middle' | 'faint' | 'inside'; show: boolean }` beside `Fact` and `StarFact`, with `isCloudFact`. `cloudShows(light, star, s)` reads the table above (`GONE: { bright: 6, middle: 4, faint: 2, inside: 2 }` in visible light; nothing gone in infrared; `inside` needs `s.inside`). `factHolds` dispatches on the fact's shape.
+- `answerFor` on a cloud question returns the fact as it holds at the true setting (show true or false); `helps` is unchanged. An unhelpful cloud question returns `{ kind: 'useless', yes }` as a chart question does, so the existing `observatory.useless` and `observatory.useless.no` lines answer it.
+- `caseFor` clamps to `1..5`, `CASES[5]` is `TWO_VIEW`, and the scene's arrow step clamps for every kind but `'chart'` (today it clamps only for `'cluster'`). `describeLevel(5)` reads: "The two-view file: set an invented dust cloud until the model matches two photos; say you can't tell while two settings fit, then choose the view that can see inside the cloud".
+
+### Words, how-to and checks for level 5
+
+- **Voice** (prefix `observatory.`, outside `PREFIXES`: device speech, no clip): `observatory.instruct.5` ("A dust cloud hides part of the sky. Set how much dust is in the way until the model matches the photos, or say you can't tell yet."), `observatory.depth` ("A model: how much dust the light must cross."), `observatory.instruct.view` ("Which look could tell if there are stars inside?"), `observatory.eye` ("What eyes see."), `observatory.infrared` ("Infrared. Eyes can't see it, so we chose colours in wavelength order."), `observatory.photo` ("A photo of one star, with eyes or in infrared: a tick if it showed, a cross if it did not."), `observatory.pick.dust` ("Set the dust to one of the lettered notches first."), `observatory.right.view` ("That's it! Only {letter} fits every photo.") and `observatory.done.view` ("Case closed. The model and the photos agree."). `observatory.notch`, `might`, `miss`, `cant.ask`, `cant.miss`, `useless`, `useless.no`, `decides` and `hint` are reused as they are.
+- **How-to:** steps `{ from: 5, to: 5, text: 'The arrows set the dust, thin to thick; the eye and infrared buttons change only the picture.' }` and `{ from: 5, to: 5, text: 'Can’t tell while two settings fit, then choose the look that can see inside the cloud.' }`; the level 4 arrow step stays `4..4`. Finish: `{ from: 5, to: 5, text: 'The one setting that fits every photo, claimed with the tick.' }`. Note for `5..5`: the level 4 note's accounting sentence with "photo" for "snapshot", then "The dust and its effect are an invented model; the infrared colours were chosen in wavelength order, and no picture shows what a real cloud looks like."
+- **Same accounting and ghost finger:** `autotouch()` jumps to M, N and O once (switching to infrared once on the way), then follows `hintAction()` (*Can't tell*, the infrared look at the heart, claim M).
+- **Rule tests:** `LEVELS.grownup` is `1..5` (`school` stays `1..1`); the every-notch table from `cloudShows`, and every star and the inside stars showing at every notch in infrared; each background star is hidden to eyes from a notch no earlier than a fainter star's; `CASES[5]` survivors after record 1 (M, N, O / 12 of 16), after records 1–2 (M, N / the four settings above) and after the infrared answer (M / `4/inside` and `5/inside`); only the infrared-heart question passes `helps`, the eye question answers no and the infrared-faint question yes; claiming O is one miss against record 2; `hintAction()` finishes with 0 misses and 0 hints; levels 1–4 tests stay unchanged.
+- **Build check tier:** existing-game extension with a new screen state: `npm run typecheck`, `observatory-files` rule and upright tests with `barrels.test.ts` and `game-docs.test.ts`, `npm run format:check`, `npm run lint`, one filtered `observatory` play at level 5 (wrong claim on O, the unhelpful eye look, one hint, finish, the arrows stopping at 0 and 7, and one switch to infrared), `fingerdemo` at level 5, and one upright phone screenshot showing the infrared view with its legend.
+
 ## How she plays
 
 - **The scene:** the night sky above a horizon strip with the hill, and the tree when at the dock. The chart turns behind the horizon. A large dial under it (drag with `drag.ts`, or step arrows) turns the chart one setting at a time; a viewpoint toggle (a dock picture and a hilltop picture) swaps the mask. The three candidates are marked as lettered notches on the dial, each with its viewpoint picture.
@@ -199,4 +276,4 @@ The build keeps `CaseRound`'s accounting unchanged and gives it a second kind of
 
 ## Later
 
-The Cluster file is defined above as level 4. The Two-view file from the [astronomy study](../deep-dives/subjects/astronomy.md#candidates-and-recommended-order) remains to be defined on its own (only where the dial-and-records control fits; any tilted-globe daylight seasons case stays separate). Seeded cases (beyond these four authored ones) need a generator that proves a unique answer or a true ambiguity; that is the build's choice to defer.
+The Cluster and Two-view files from the [astronomy study](../deep-dives/subjects/astronomy.md#candidates-and-recommended-order) are defined above as levels 4 and 5, which completes the study's three case types. Any tilted-globe daylight seasons case stays separate. Seeded cases (beyond these four authored ones) need a generator that proves a unique answer or a true ambiguity; that is the build's choice to defer.
