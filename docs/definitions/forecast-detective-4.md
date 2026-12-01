@@ -1,6 +1,6 @@
 # Forecast Detective, level 4: Rain or snow (definition)
 
-Defined 2026-11-30, docs only, as the rung [level 3](forecast-detective-3.md#still-later) names: a friend can send **three** flaps, and every case has rain on the wind, so the thermometer matters. Level 4 reuses the level 1–3 model in `src/games/forecast-detective/logic.ts` (36 worlds, `possible`, `tomorrow`, the two pretend rules), the scene, the flaps, the four weather cards, the stamps, the mailbags, the dead end and the reveal. One build batch, `forecast-detective 3`.
+Defined 2026-11-30, docs only, and **built 2026-11-30** ([PR #2566](https://github.com/rjdunlap/neo/pull/2566)), as the rung [level 3](forecast-detective-3.md#still-later) names: a friend can send **three** flaps, and every case has rain on the wind, so the thermometer matters. Level 4 reuses the level 1–3 model in `src/games/forecast-detective/logic.ts` (36 worlds, `possible`, `tomorrow`, the two pretend rules), the scene, the flaps, the four weather cards, the stamps, the mailbags, the dead end and the reveal. One build batch, `forecast-detective 3`.
 
 ## Why this rung
 
@@ -164,6 +164,12 @@ New levels on an existing interaction (the budgeted flaps, dead end and restart 
 - `npm run build`, because the voice and how-to barrels change.
 
 Not established by any of these: whether a school-age child reaches for the thermometer on purpose after level 3 taught that it never helped, and whether a three-flap dead end feels fair. Those are person checks, [parked](../DEVICE-CHECKS.md) under the phone focus.
+
+## Build notes
+
+- **The two new slot-free lines took a `{count}` slot** (three at this level): `forecast.deadend.snow` says "These {count} can't tell. Your friend will send {count} more." and `forecast.glow.4` begins "Your friend can send {count}:". Every new level 4 line is then slotted and plays with device speech, as this definition intended, rather than needing rendered clips (the clips test requires a clip for every slot-free line).
+- **The hint-line rule applies at level 3 too:** a postcard named before the wind is open gets `forecast.hint.postcard` at both levels.
+- **Level 3's glow** is unchanged, as open decision 3 says; making it follow `budgetClue` is queued in Next ten.
 
 ## Still later
 
