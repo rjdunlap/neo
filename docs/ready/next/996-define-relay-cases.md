@@ -1,1 +1,0 @@
-**Define Relay Cases** (docs only; after the `relay-woods` 8–10 definition lands; the networks study's [NC7](../../deep-dives/subjects/networks-citizenship.md#build-slices-in-order)): six `grownup` cases, two of each kind, with pars found by search; the study's decision 3, settled 2026-10-23, makes it `grownup` only. Links and `git diff --check`.
