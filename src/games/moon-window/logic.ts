@@ -136,7 +136,7 @@ export const PLANS: readonly Plan[] = [
     mode: 'maybe',
     name: 'What could it be?',
     description:
-      'What could it be?: say can\'t tell while two places fit, then open the note that decides, two cases',
+      "What could it be?: say can't tell while two places fit, then open the note that decides, two cases",
   },
 ];
 
@@ -860,7 +860,10 @@ export function mendBoards(rng: Rng, authored: boolean): MendBoard[] {
  * The next move toward an agreeing arrangement from `places`: the fewest single moves to empty places (breadth-first
  * over every arrangement), so it still leads somewhere after she has moved Moons about. Null once they agree.
  */
-export function mendHint(places: readonly number[], notes: readonly Amount[]): { moon: number; to: number } | null {
+export function mendHint(
+  places: readonly number[],
+  notes: readonly Amount[],
+): { moon: number; to: number } | null {
   if (agrees(places, notes)) return null;
   const key = (p: readonly number[]) => p.join(',');
   const firstStep = new Map<string, { moon: number; to: number } | null>([[key(places), null]]);
@@ -998,10 +1001,7 @@ export function maybeCases(rng: Rng, authored: boolean): MaybeCase[] {
 
 export type MaybeStep = 'first' | 'hunt' | 'decided';
 export type MaybeAction =
-  | { kind: 'cant' }
-  | { kind: 'open'; slot: 0 | 1 }
-  | { kind: 'place'; k: number }
-  | { kind: 'tick' };
+  { kind: 'cant' } | { kind: 'open'; slot: 0 | 1 } | { kind: 'place'; k: number } | { kind: 'tick' };
 export type TickResult = 'right' | 'might' | 'wrong' | 'ignore';
 export type CantResult = 'right' | 'still' | 'wrong' | 'ignore';
 

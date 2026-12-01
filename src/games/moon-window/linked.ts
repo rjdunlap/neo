@@ -52,7 +52,7 @@ const STARS = [
 ];
 
 /** What both linked levels share: the wall, the window with its Moon, shutter and lit outline, the glow and the end. */
-abstract class Linked implements Game {
+export abstract class Linked implements Game {
   misses = 0;
   hints = 0;
   busy = false;
@@ -141,7 +141,9 @@ abstract class Linked implements Game {
     g.roundRect(b.x - 12, b.y - 12, b.w + 24, b.h + 24, 30).stroke({ width: 8, color: swatch.yellow.line });
   }
 
-  protected async finishWith(line: 'moonwindow5.done' | 'moonwindow6.done') {
+  protected async finishWith(
+    line: 'moonwindow5.done' | 'moonwindow6.done' | 'moonwindow7.done' | 'moonwindow8.done',
+  ) {
     this.finished = true;
     this.glow.clear();
     this.ctx.pet.cheer();

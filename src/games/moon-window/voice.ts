@@ -32,4 +32,27 @@ export const VOICE = {
   'moonwindow6.miss': ['From here it has {has}. We want {want}.'],
   'moonwindow6.right': ['From Earth, it looks just like that.'],
   'moonwindow6.done': ['You made every view!'],
+
+  // Levels 7–8, Notes and the model: notes say how much was lit, never which side. Kept out of the rendered clip
+  // prefixes (scripts/voice-clips/clips.mjs), so device speech carries them.
+  'moonwindow7.note': ['This note says {amount}.'],
+  'moonwindow7.instruct': ['Move the Moons until every note agrees.'],
+  'moonwindow7.select': ['From here it has {has}. The note says {note}.'],
+  'moonwindow7.miss': ['The {tag} Moon has {has} from here. Its note says {note}.'],
+  'moonwindow7.right': ['Now the model agrees with every note!'],
+  'moonwindow7.done': ['You mended the model!'],
+  'moonwindow8.instruct': ['Where could the Moon have been when we made this note?'],
+  'moonwindow8.fits': ['This one fits.'],
+  'moonwindow8.not': ['Not this one.'],
+  'moonwindow8.canttell': ['Right! Two places fit this note. Which note could tell them apart?'],
+  'moonwindow8.might': ['It might have been here. It might have been there too. Can we tell yet?'],
+  'moonwindow8.still': ["Still can't tell."],
+  'moonwindow8.same': ['{note} again. Both places still fit.'],
+  'moonwindow8.envelope.same': ['Another note from the same time.'],
+  'moonwindow8.envelope.before': ['A note from some days before.'],
+  'moonwindow8.envelope.after': ['A note from some days after.'],
+  'moonwindow8.miss.place': ['Some days {when}, this place had {has}. The note says {note}.'],
+  'moonwindow8.miss.canttell': ['This note tells us.'],
+  'moonwindow8.right': ['That place fits both notes!'],
+  'moonwindow8.done': ['You kept both places until a note told them apart!'],
 } satisfies Record<string, string[]>;

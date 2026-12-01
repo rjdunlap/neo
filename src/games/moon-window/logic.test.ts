@@ -165,7 +165,16 @@ describe('level 1, Look again', () => {
 
   it('has nothing to get wrong: the plan has no cards', () => {
     expect(moonPlan(1).mode).toBe('look');
-    expect(PLANS.map((p) => p.mode)).toEqual(['look', 'same', 'compare', 'look', 'record', 'orbit', 'mend', 'maybe']);
+    expect(PLANS.map((p) => p.mode)).toEqual([
+      'look',
+      'same',
+      'compare',
+      'look',
+      'record',
+      'orbit',
+      'mend',
+      'maybe',
+    ]);
     expect(moonPlan(0).level).toBe(1);
     expect(moonPlan(9).level).toBe(8);
   });
@@ -520,7 +529,9 @@ describe('levels 7–8, Notes and the model', () => {
   const ALL = Array.from({ length: STOPS }, (_, k) => k);
   /** Every arrangement of three distinct places, brute force. */
   const arrangements = () =>
-    ALL.flatMap((a) => ALL.flatMap((b) => ALL.filter((c) => c !== a && c !== b && a !== b).map((c) => [a, b, c])));
+    ALL.flatMap((a) =>
+      ALL.flatMap((b) => ALL.filter((c) => c !== a && c !== b && a !== b).map((c) => [a, b, c])),
+    );
 
   it('a note fits both mirror places, and before is the step back', () => {
     for (const k of ALL) {
@@ -560,7 +571,9 @@ describe('levels 7–8, Notes and the model', () => {
     expect(counts).toEqual([8, 4]);
     for (const b of AUTHORED_MEND)
       for (const p of arrangements())
-        expect(agrees(p, b.notes)).toBe(p.every((k, i) => AMOUNT_WORDS[amountOf(k)] === AMOUNT_WORDS[b.notes[i]]));
+        expect(agrees(p, b.notes)).toBe(
+          p.every((k, i) => AMOUNT_WORDS[amountOf(k)] === AMOUNT_WORDS[b.notes[i]]),
+        );
     expect(mendBoards(new Rng(1), true)).toEqual(AUTHORED_MEND);
     expect(mendHint(AUTHORED_MEND[0].places, AUTHORED_MEND[0].notes)).toEqual({ moon: 2, to: 2 });
     expect(mendHint(AUTHORED_MEND[1].places, AUTHORED_MEND[1].notes)).toEqual({ moon: 1, to: 4 });
@@ -670,7 +683,11 @@ describe('levels 7–8, Notes and the model', () => {
   });
 
   it('lays out both levels at size, apart, clear of the corners, at every view and the upright phone', () => {
-    const views = { ...VIEWS, upright: computeView(390, 844, undefined, true), tablet: computeView(768, 1024, undefined, true) };
+    const views = {
+      ...VIEWS,
+      upright: computeView(390, 844, undefined, true),
+      tablet: computeView(768, 1024, undefined, true),
+    };
     for (const [name, view] of Object.entries(views)) {
       for (const level of [MEND_LEVEL, MAYBE_LEVEL]) {
         const L = windowLayout(view, level);

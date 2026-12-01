@@ -35,8 +35,11 @@ import {
   type WindowLayout,
   ORBIT_LEVEL,
   RECORD_LEVEL,
+  MEND_LEVEL,
+  MAYBE_LEVEL,
 } from './logic';
 import { OrbitGame, RecordGame } from './linked';
+import { MaybeGame, MendGame } from './evidence';
 
 /** Each level's authored first round leads its first round of a session, and every demonstration. */
 const authoredShown = new Set<number>();
@@ -570,4 +573,8 @@ export const create: GameModule['create'] = (ctx) =>
     ? new RecordGame(ctx)
     : ctx.level === ORBIT_LEVEL
       ? new OrbitGame(ctx)
-      : new MoonWindow(ctx);
+      : ctx.level === MEND_LEVEL
+        ? new MendGame(ctx)
+        : ctx.level === MAYBE_LEVEL
+          ? new MaybeGame(ctx)
+          : new MoonWindow(ctx);
