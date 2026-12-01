@@ -46,6 +46,7 @@ const ROUTES = [
   'picnic',
   'woodland',
   'melody',
+  'invitations',
   'stickers',
   'game',
   'start',
