@@ -16,6 +16,7 @@ import {
   parts,
   planks,
   PLANKS,
+  closing,
   planFor,
   presentation,
   repair,
@@ -257,7 +258,8 @@ export class WelcomeWays implements Game {
   private lastTried = '';
   private clock = 0;
   constructor(private ctx: GameContext) {
-    this.plan = planFor(ctx.level);
+    // Level 9 picks one of its three frozen cases; the pick is seeded, so a replayed round keeps its case.
+    this.plan = planFor(ctx.level, ctx.level >= 9 ? ctx.rng.int(0, 2) : 0);
     this.round = new Round(this.plan);
     this.choices = presentation(this.plan, ctx.rng);
     this.boxes = this.layoutFor(ctx.view);
@@ -412,7 +414,7 @@ export class WelcomeWays implements Game {
   start() {
     if (isPlaza(this.plan)) {
       void this.ctx
-        .instruct('wwplaza.eight')
+        .instruct(this.plan.level === 9 ? 'wwplaza.nine' : 'wwplaza.eight')
         .then(() => (this.destroyed ? undefined : this.ctx.say('wwplaza.planks')));
       return;
     }
@@ -464,16 +466,30 @@ export class WelcomeWays implements Game {
     this.suggestion = r;
     this.draw();
     if (r && isPlaza(this.plan)) {
-      // The line is chosen by the change itself: a step anywhere on the plaza is the cheaper climb where nobody rolls.
+      // The line is chosen by the change itself: a step anywhere on the plaza is the cheaper climb where nobody rolls,
+      // a removal saves planks, and a small landing is enough where nobody is big.
       const was = parts(this.round.design)[r.socket];
+      // A part to take out: select its socket so Out stands ready beside the glowing empty outline.
+      if (!r.part) {
+        this.selectedSocket = r.socket;
+        this.draw();
+      }
       void this.ctx.say(
-        r.part === 'step'
-          ? 'wwplaza.hintCheaper'
-          : r.part === 'big'
-            ? 'ww.hintBig'
-            : r.part === 'gentle' && was === 'step'
-              ? 'ww.hintSwap'
-              : 'ww.hintRamp',
+        !r.part
+          ? 'wwplaza.hintTakeOut'
+          : r.part === 'step'
+            ? 'wwplaza.hintCheaper'
+            : r.part === 'small'
+              ? 'wwplaza.hintSmall'
+              : r.part === 'big'
+                ? 'ww.hintBig'
+                : r.part === 'rail'
+                  ? 'ww.hintRail'
+                  : r.part === 'perch'
+                    ? 'ww.hintPerch'
+                    : was === 'step'
+                      ? 'ww.hintSwap'
+                      : 'ww.hintRamp',
       );
       return;
     }
@@ -491,7 +507,7 @@ export class WelcomeWays implements Game {
                 rail: 'ww.hintRail',
                 perch: 'ww.hintPerch',
               } as Partial<Record<Part, LineId>>
-            )[r.part] ?? 'ww.hintDoor'),
+            )[r.part!] ?? 'ww.hintDoor'),
     );
   }
   try() {
@@ -610,12 +626,14 @@ export class WelcomeWays implements Game {
         ? [{ p: at(504, 2 * R), begins: 3 }, { p: at(624, 3 * R), begins: 5 }, { p: at(670, 3 * R) }]
         : [{ p: at(264, 2 * R), begins: 4 }, { p: at(144, 3 * R), begins: 6 }, { p: at(98, 3 * R) }]),
     ];
+    // Teeter's rail stop sits on a side strip: Teeter wobbles where the second trunk ramp begins.
+    const at2 = stopSocket !== null && stopSocket >= 7 ? 1 : stopSocket;
     const last =
-      stopSocket === null
+      at2 === null
         ? pts.length - 1
         : Math.max(
             1,
-            pts.findIndex((q) => q.begins === stopSocket),
+            pts.findIndex((q) => q.begins === at2),
           );
     const legs = pts.slice(0, last + 1).map((q) => q.p);
     let total = 0;
@@ -689,7 +707,8 @@ export class WelcomeWays implements Game {
     const pulse = 0.65 + 0.35 * Math.sin(this.clock * 5);
     if (this.suggestion) {
       this.slots[this.suggestion.socket].rim.alpha = pulse;
-      this.trays.get(this.suggestion.part)!.rim.alpha = pulse;
+      if (this.suggestion.part) this.trays.get(this.suggestion.part)!.rim.alpha = pulse;
+      else this.removeButton.rim.alpha = pulse;
     }
     if (this.stopSocket !== null && this.stopSocket >= 0) this.slots[this.stopSocket].rim.alpha = pulse;
     this.pileRim.alpha = pulse;
@@ -732,9 +751,15 @@ export class WelcomeWays implements Game {
           run.phase = 'pause';
           sfx.bell(7, 0.2);
           const kept = this.plan.level === 7 && run.snapshot.sides?.[0] === 'perch';
+          // Level 9: one spoken comparison with the case's fewest planks; nothing waits on it or records it.
+          const compare = closing(this.plan, run.snapshot);
           void this.ctx
             .say('ww.done')
             .then(() => (kept && !this.destroyed && this.run === run ? this.ctx.say('ww.kept') : undefined))
+            .then(() => {
+              // Said alongside the finish, never waited on.
+              if (compare && !this.destroyed && this.run === run) void this.ctx.say(`wwplaza.${compare}`);
+            })
             .then(() => {
               if (!this.destroyed && this.run === run) run.phase = 'finish';
             });
@@ -895,7 +920,7 @@ export class WelcomeWays implements Game {
       this.editable(this.selectedSocket);
     this.undoButton.visible = !!this.round.previous;
   }
-  /** Level 8: the plaza's fixed decks and buildings, its sockets, and the plank pile. */
+  /** Levels 8–9: the plaza's fixed decks and buildings, its sockets (with level 9's side strips), and the plank pile. */
   private drawPlaza(f: PlazaFrame) {
     const R = PLAZA_FRAME.R,
       X = (x: number) => f.ox + x,
@@ -999,6 +1024,14 @@ export class WelcomeWays implements Game {
             .fill(wood.fill)
             .stroke(line);
         else slot.face.addChild(label('+', hy(2 * R) - 26, 38));
+      } else if (kind === 'near' || kind === 'far') {
+        // Level 9: a side strip beside the trunk, as at 6–7: a rail along it, or a perch at its door end.
+        if (part === 'rail') slot.face.addChild(partArt('rail', 196, 60));
+        else if (part === 'perch') {
+          const perch = partArt('perch', 90, 50);
+          perch.x = 56;
+          slot.face.addChild(perch);
+        } else slot.face.addChild(label('+', 0, 38));
       } else {
         const y = hy(3 * R);
         art
@@ -1020,6 +1053,7 @@ export class WelcomeWays implements Game {
       pad.outline(this.selectedPart === part || this.suggestion?.part === part);
     this.removeButton.visible =
       this.selectedSocket !== null && !!values[this.selectedSocket] && this.editable(this.selectedSocket);
+    this.removeButton.outline(!!this.suggestion && !this.suggestion.part);
     this.undoButton.visible = !!this.round.previous;
   }
   resize(view: View) {
@@ -1082,6 +1116,11 @@ export class WelcomeWays implements Game {
     return next ? this.botPlace(next) : { tap: { on: this.tryButton } };
   }
   private botPlace(r: Repair): TouchIntent {
+    // A part to take out: select its socket, then Out.
+    if (!r.part)
+      return this.selectedSocket === r.socket && !this.selectedPart
+        ? { tap: { on: this.removeButton } }
+        : { tap: { on: this.slots[r.socket] } };
     return this.selectedPart === r.part
       ? { tap: { on: this.slots[r.socket] } }
       : { tap: { on: this.trays.get(r.part)! } };

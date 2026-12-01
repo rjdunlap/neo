@@ -21,6 +21,8 @@ import {
   planFor as hopPlan,
 } from './frog-hop/logic';
 import { gemLayout } from './gem-swap/game';
+import { layout as welcomeLayout } from './welcome-ways/layout';
+import { planFor as welcomePlan } from './welcome-ways/logic';
 import { LEVELS as gemLevels, planFor as gemPlan } from './gem-swap/logic';
 import { layout as harborLayout } from './harbor-orders/layout';
 import { songLayout } from './hat-band/logic';
@@ -699,6 +701,18 @@ const MEASURE: Record<string, () => Size[]> = {
         ['button', 100],
       ] as Size[];
     }),
+  'welcome-ways': () =>
+    // Levels 6–9 (level 9 in each of its three cases): sockets, tray parts, visitor cards and the four buttons.
+    [6, 7, 8, 9, 9, 9].flatMap((level, i) => {
+      const plan = welcomePlan(level, i - 3);
+      const L = welcomeLayout(v, plan.rises, plan.choices.length, plan.visitors.length, plan.level);
+      return [
+        ...L.sockets.map((b): Size => ['socket', side(b)]),
+        ...L.tray.map((b): Size => ['tray part', side(b)]),
+        ...L.visitors.map((b): Size => ['visitor card', side(b)]),
+        ...[L.undo, L.remove, L.help, L.try].map((b): Size => ['button', side(b)]),
+      ];
+    }),
   'word-code': () => {
     const L = wordLayout(v, codePlans[3]);
     return [
@@ -786,6 +800,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'tile-pairs': { px: 50.8, what: 'button' },
   'truth-bridge': { px: 52.8, what: 'plank' },
   'wave-ribbon': { px: 50.8, what: 'button' },
+  'welcome-ways': { px: 50.8, what: 'socket' },
   'word-code': { px: 44.7, what: 'key' },
   'word-search': { px: 44.2, what: 'letter square', slides: 32.5 },
   'workshop-detective': { px: 45.7, what: 'mark toggle' },

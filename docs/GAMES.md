@@ -688,7 +688,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Welcome Ways
 
-*toddler–school* · [Welcome Ways](games/welcome-ways.md)
+*toddler–grown-up* · [Welcome Ways](games/welcome-ways.md)
 
 ### Example Express
 

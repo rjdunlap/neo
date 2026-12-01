@@ -43,11 +43,16 @@ export const VOICE = {
   'ww.partBig': ['Big landing.'],
   'ww.partRail': ['Rail.'],
   'ww.partPerch': ['Perch.'],
-  // Plaza (level 8): a prefix with no generated clips yet, so these stay on device speech until a clip render.
+  // Plaza (levels 8–9): a prefix with no generated clips yet, so these stay on device speech until a clip render.
   'wwplaza.eight': ['Two doors and one pile of planks. Make a way for every friend to their door.'],
   'wwplaza.planks': ['Every part uses planks. A ramp uses three, a step uses two.'],
   'wwplaza.over': ['This way needs more planks than the pile has. Which part could use fewer?'],
   'wwplaza.hintCheaper': ['Put a step here. Nobody here needs a ramp, and a step uses fewer planks.'],
   'wwplaza.house': ['To the house.'],
   'wwplaza.bandstand': ['To the bandstand.'],
+  'wwplaza.nine': ['Here is today’s guest list. Make a way for every guest with the planks in the pile.'],
+  'wwplaza.hintTakeOut': ['Nobody needs this part. Take it out to save planks.'],
+  'wwplaza.hintSmall': ['Nobody here is big. A small landing is enough, and it uses fewer planks.'],
+  'wwplaza.fewest': ['Everyone is in, and no way uses fewer planks.'],
+  'wwplaza.fewer': ['Everyone is in. There is a way with fewer planks, too.'],
 } satisfies Record<string, string[]>;
