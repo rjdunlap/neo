@@ -405,7 +405,7 @@ class RollTable implements Game {
       if (!finished(this.t)) void this.ctx.say(line);
       const icon = this.stripIcons[Math.min(this.t.done, this.stripIcons.length) - 1];
       if (icon) {
-        const at = this.strip.toGlobal(icon.position);
+        const at = this.ctx.stage.toLocal(icon.position, this.strip);
         this.ctx.particles.burst(at.x, at.y, {
           colors: [swatch.yellow.fill, swatch.pink.fill, swatch.blue.fill],
           count: 10,
@@ -432,7 +432,7 @@ class RollTable implements Game {
     this.finishing = true;
     this.ghost.clear();
     sfx.tada();
-    const g = this.table.toGlobal({ x: TABLE_W / 2, y: TABLE_H / 2 });
+    const g = this.ctx.stage.toLocal({ x: TABLE_W / 2, y: TABLE_H / 2 }, this.table);
     this.ctx.particles.burst(g.x, g.y, {
       colors: [swatch.yellow.fill, swatch.orange.fill, swatch.pink.fill, swatch.blue.fill],
       count: 40,
