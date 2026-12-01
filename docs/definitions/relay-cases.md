@@ -1,6 +1,8 @@
 # Relay Woods, Relay Cases: levels 11–13 and the `grownup` registration (NC7 definition)
 
-**Status:** defined 2026-11-30, docs only. Level 11 is being built on branch `claude/nightly-relay-woods-11` (2026-12-01), with `grownup` 10–11; 12–13 follow. The build comes after `relay-woods` level 10 ([definition](relay-woods-8-10.md#level-10-keep-everyone-joined--add-one-path-so-no-single-washed-out-path-cuts-a-friend-off)), because it reuses that level's board, layout and two-stump tap, and level 9's padlocks.
+**Built:** level 11 (branch `claude/nightly-relay-woods-11`, 2026-12-01); to build level 12, read “Level 12 *Fewest new paths* (cases 12a, 12b)”.
+
+**Status:** defined 2026-11-30, docs only. Level 11 is built (2026-12-01), with `grownup` 10–11; levels 12–13 remain. The build comes after `relay-woods` level 10 ([definition](relay-woods-8-10.md#level-10-keep-everyone-joined--add-one-path-so-no-single-washed-out-path-cuts-a-friend-off)), because it reuses that level's board, layout and two-stump tap, and level 9's padlocks.
 
 Defined as the NC7 slice of the [networks and citizenship study](../deep-dives/subjects/networks-citizenship.md#build-slices-in-order), from its [candidates row](../deep-dives/subjects/networks-citizenship.md#candidates-and-recommended-order) ("deduce who saw a postcard from its route; add the fewest paths to survive any single wash-out; the two-locks exchange"). Decision 3 (settled 2026-10-23) makes Relay Cases `grownup` only. Every open choice below has a default the build uses.
 
@@ -174,7 +176,7 @@ Relay Woods is already in Cozy Village's list, and a land shows a game to everyo
 - **Thumb sizes:** `src/games/grownup-thumbs.test.ts` measures every `upright` game with a `grownup` band, so Relay Woods enters it at levels 10–13 on every view. It records the 120-unit stumps.
 - **Today's Six:** the game joins the grown-up daily pool (`src/content/daily.test.ts`).
 - **Registry test:** `src/games/registry.test.ts` gains a `school` + `grownup` check like its neighbours: the bands, the `grownup` range and the descriptions at 10–13.
-- **Browser case:** a `RELAY_LEVELS=11,12,13` filter on the `relaywoods` case, with `FINGER_LEVELS=11,12,13` and its README row.
+- **Browser case:** a `RELAY_PART` filter (`ask` built for 11; 12–13 to add) on the `relaywoods` case, with `FINGER_LEVELS=11,12,13` and its README row.
 
 ## Check tier for the build
 
