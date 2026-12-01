@@ -185,7 +185,9 @@ export class JoinWoods implements Game {
     const cloud = new Container(),
       ca = at[this.cloudAt[0]],
       cb = at[this.cloudAt[1]];
-    cloud.position.set((ca.x + cb.x) / 2, (ca.y + cb.y) / 2 - 86);
+    // Low over the middle of its path and small, so it stays clear of the stumps at either end.
+    cloud.position.set((ca.x + cb.x) / 2, (ca.y + cb.y) / 2 - 44);
+    cloud.scale.set(0.75);
     cloud.addChild(rainCloud());
     if (this.washed && samePair(this.washed, this.cloudAt)) {
       const drops = rainDrops();
@@ -258,6 +260,17 @@ export class JoinWoods implements Game {
     }
     this.washed = null;
     this.draw();
+    // A spark runs along the new path that closed the loop, then every friend lights up.
+    if (j.added) {
+      const a = this.boxes.stumps[j.added[0]],
+        b = this.boxes.stumps[j.added[1]];
+      for (let k = 1; k < 6; k++)
+        this.ctx.particles.burst(a.x + ((b.x - a.x) * k) / 6, a.y + ((b.y - a.y) * k) / 6, {
+          kind: 'dot',
+          colors: [swatch.yellow.fill, 0xffffff],
+          count: 4,
+        });
+    }
     for (let i = 1; i < j.board.n; i++) {
       const p = this.boxes.stumps[i];
       this.ctx.particles.burst(p.x, p.y - 20, {
