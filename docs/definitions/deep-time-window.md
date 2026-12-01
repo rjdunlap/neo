@@ -48,7 +48,7 @@ The study keeps a reconstruction on an illustrated card so it is never mistaken 
 
 Lay out from `view` in `resize()`. Long ago is at the left in landscape and at the **top** in upright (reading order, matching the game's left post); now is at the right or bottom.
 
-- **Landscape (1024 × 768):** the line runs across at y ≈ 330, 860 units from the long-ago post (x = 82) to the now post (x = 942): 4.3 units per million years. Marks every 50 million years carry their numbers in 40-unit numerals above the line. The tray holds the three cards in a row below (y ≈ 560); the question chips sit there before the cards come in.
+- **Landscape (1024 × 768):** the line runs across at y ≈ 310, 860 units from the long-ago post (x = 82) to the now post (x = 942): 4.3 units per million years. Marks every 50 million years carry their numbers in 40-unit numerals just above the line. The tray holds the three cards in a row at the top (y ≈ 90–240), above the numbers; the question chips sit there before the cards come in. Hung cards hang below the line.
 - **Upright (768 × 1024):** the line runs down at x ≈ 230, 800 units from the top post (y = 130) to the bottom post (y = 930): 4 units per million years, numbers to the left of the marks. The tray is a column of three cards on the right (x ≈ 560).
 - On any other view the line runs along the longer axis with the tray beside or under it; a rule test checks that every window stays at least 100 units along the line at both layouts.
 
@@ -56,18 +56,18 @@ Lay out from `view` in `resize()`. Long ago is at the left in landscape and at t
 
 Each card has an **accepted window**: its date range widened by **12 million years** at each end (Stegosaurus 164–133, Iguanodon 152–98, Tyrannosaurus 80–54). At the sizes above the narrowest, Tyrannosaurus's 26 million years, is 104 to 112 units along the line, and the card's 150 hit area makes the drop itself easy; the window, not the card, is the target that must reach 100 units. A drop counts where the card's centre crosses the line's band (the line plus 120 units either side).
 
-- **Inside its window:** the card hangs on a peg at its range's **middle** (148.5, 125 and 67), a coloured bracket on the line shows its full range, the pet reads its dates, and a pentatonic note rises with each card hung (the game's flipbook marimba).
+- **Inside its window:** the card hangs on a peg at its range's **middle** (148.5, 125 and 67) by a string, on the side of the line away from the numbers (below it in landscape, right of it upright), a coloured bracket on the line shows its full range, the pet reads its dates, and a pentatonic note rises with each card hung (the game's flipbook marimba).
 - **On the line but outside its window:** the card slides back with a boing and a reason built from the nearest numbered mark and the card's dates: "Tyrannosaurus lived 68 to 66 million years ago. That is nearer now than the 100 mark." (or "older than the 50 mark", and so on). That is a miss. The mark the reason names glows briefly.
 - **Free:** a drop away from the line's band (the card floats home, nothing said), the same card dropped again on the same side of the same nearest mark (repeats the reason, counts nothing more), a tap on a waiting card (says its name and dates, at most once every three seconds), the question and its chips, and the window.
 - **Help:** after two misses on one card its window glows on the line and `hints` goes up (at most once per card). The pause sheet's Show a hint glows the window of the card in hand, or the first waiting card in tray order, the same single hint per card.
 
-Two cards' windows overlap (Stegosaurus and Iguanodon share 133–152); each card is judged only against its own window, and each hangs at its own middle, so the finished line is always in the true order.
+Two cards' windows overlap (Stegosaurus and Iguanodon share 133–152); each card is judged only against its own window, and each hangs at its own middle, so the finished line is always in the true order. Stegosaurus and Iguanodon hang only 23.5 million years apart (94 units upright, 101 landscape), less than a card, so **Iguanodon always hangs on a long string**, one card depth plus 20 units further from the line than the others; the tray sits beyond that second row (landscape: hung rows at y ≈ 340–490 and 510–660 below the line, the tray above it; upright: hung columns at x ≈ 250–400 and 420–570, the tray column at x ≈ 600–750). Tyrannosaurus is 58 million years from Iguanodon and never close to either.
 
 ### The window: a free close look
 
-Tapping the line anywhere (not on a card) opens a **window**: the 360 frame level 7 uses for its proof question, over the tray, showing the 30 million years around that spot at ten times the scale, with a mark every 5 million years and their numbers, any hung card's range bracket and the cards themselves. On the line, a bracket marks the part the window shows, so the overview never leaves the screen (the line dims but stays visible, as at level 7). Tapping the window or the line again closes it; tapping another spot moves it. Near the *now* end the window shows the bird post and the last few marks. Looking is never needed and never counted (the study's [decision 5](../deep-dives/subjects/deep-time.md#decisions-for-the-developer)); dragging a card closes the window first.
+Tapping the line anywhere (not on a card) opens a **window**: the 360 frame level 7 uses for its proof question, over the tray, showing the 30 million years around that spot at about three times the line's scale (12 units per million years), with a mark every 5 million years and their numbers, any hung card's range bracket and the cards themselves. On the line, a bracket marks the part the window shows, so the overview never leaves the screen (the line dims but stays visible, as at level 7). Tapping the window or the line again closes it; tapping another spot moves it. Near the *now* end the window shows the bird post and the last few marks. Looking is never needed and never counted (the study's [decision 5](../deep-dives/subjects/deep-time.md#decisions-for-the-developer)); dragging a card closes the window first.
 
-**Accounting** through `ctx.finish({ misses, hints })`, as at levels 2–7. Two smooth rounds at the top stay at 8; two struggling rounds step down to 7.
+**Accounting** through `ctx.finish({ misses, hints })`, as at levels 2–7. Decision 5's "only an explicit Check counts" was written for the study's own evidence games; existing-game content keeps its host game's drop accounting, as Size Parade 18 keeps Size Parade's, so a drop outside a card's window is a miss here as a wrong gap is at levels 2–7, while the guess and the window stay free as decision 5 asks. Two smooth rounds at the top stay at 8; two struggling rounds step down to 7.
 
 ## Words (`voice.ts`)
 
@@ -89,7 +89,7 @@ No line says the dinosaurs died out. Device speech until the lines are rendered 
 
 1. The answer holds at every edge: Stegosaurus's youngest date minus Tyrannosaurus's oldest exceeds Tyrannosaurus's oldest date.
 2. Every card's hang point (its range middle) lies inside its own window and inside the interval; the three hang in true order.
-3. At the landscape and upright layouts, every window is at least 100 units along the line, every card hit area at least 150, and the question chips at least 140 × 100.
+3. At the landscape and upright layouts, every window is at least 100 units along the line, every card hit area at least 150, the question chips at least 140 × 100, and hung cards never overlap each other, the tray or the mark numbers.
 4. The drop rule: inside the window hangs; on the line outside is a miss whose reason names the nearest numbered mark and the right side of it; off the band is free; the same side of the same mark again counts nothing.
 5. Two misses on a card glow its window once; `hints` never exceeds the number of cards.
 6. The window's 30-million-year span is clamped inside the interval and its bracket matches it.
