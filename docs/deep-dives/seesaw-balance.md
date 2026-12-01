@@ -119,7 +119,7 @@ Each has a default below; the build proceeds on it.
 1. **A lap band with level 12.** Default: `bands` gains `lap` with `order [12]`, and toddler gets `order [12, 1, 2]`. Alternative: no lap band; 12 is a toddler entry only.
 2. **"Too heavy" at level 3.** Default: unchanged, one block too many is a miss, since the glow then rings the excess and the pet says what to do. Alternative: the first over in a round is a free observation and the second counts, as tips are free on 8–11.
 3. **The unit at 15.** Default: the game's blocks, so the measurement matches 6. Alternative: apples, which the notebook's row names and the pet would count as "apples".
-4. **Lever distance.** Default: never in this game; a separate school or grown-up game if the physics plan wants it. Alternative: a level 18 with notched trays, which would need the model statement, the how-to note and the journal lines rewritten.
+4. **Lever distance.** Default: never in this game; a separate school or grown-up game if the physics plan wants it. Alternative: a level with notched trays at the next free ID (18 is [Weigh It](../definitions/seesaw-weigh-it.md), defined 2026-12-01), which would need the model statement, the how-to note and the journal lines rewritten.
 5. **A prediction journal entry.** Default: none at 17. Alternative: file "adding told me before the seesaw did" once a round has shown a right prediction, as the two observations file today.
 
 ## Build slices, in order

@@ -34,7 +34,7 @@ Standards are curriculum destinations, not gates, and none shows that a game tea
 | Game or proposal | Relation to chemistry | Gap or decision |
 | --- | --- | --- |
 | [Melt and Freeze, Stir and See, Particle Lens](matter.md#candidates-and-recommended-order) (proposed) | States, reversibility, dissolving, particle dots | No atoms or reactions. Stir and See shows no reaction "until a science reviewer is named"; this study keeps that gate |
-| Weigh It, a Seesaw Balance mode (proposed by Matter) | Sealed jar on a scale | The natural home for a sealed-bag fizz: same scale, whole system |
+| Weigh It, a Seesaw Balance mode (proposed by Matter; melting [defined](../../definitions/seesaw-weigh-it.md) as level 18) | Sealed jar on a scale | The natural home for a sealed-bag fizz: same scale, whole system |
 | [Island Bridges](../../GAMES.md#island-bridges) (built, grown-up) | Hashiwokakero: every island ends with its number of planks, single or double, all connected | **Already a bond-count puzzle.** The G form is a molecule-sea case pack here, not a new game |
 | [Bug Builder](../../GAMES.md#bug-builder), [Block Tower](../../GAMES.md#block-tower) (built) | Building from pieces (2-PS1-3 is covered, per Matter) | Not rearrangement under a conservation rule |
 | [Machine Line, Parcel Programs](programming.md#machine-line-order-that-changes-the-toy) (proposed) | Transforming objects by an editable program | Owns SpaceChem's programming half |
