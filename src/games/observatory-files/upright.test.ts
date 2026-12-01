@@ -30,8 +30,8 @@ describe.each(Object.entries({ ...UPRIGHT_VIEWS, ...sideways }))('Observatory Fi
   });
 });
 
-it('records the smallest target at 390 × 844: 100 units, 50.8 CSS pixels', () => {
+it('records the smallest target at 390 × 844: 104 units, 52.8 CSS pixels', () => {
   const smallest = Math.min(...targetsOf(chartLayout(UPRIGHT_VIEWS.phone)).map((t) => Math.min(t.w, t.h)));
   expect(smallest).toBe(104);
-  expect(thumbPx(smallest)).toBeGreaterThanOrEqual(50);
+  expect(thumbPx(smallest)).toBe(52.8);
 });

@@ -211,11 +211,11 @@ export class CaseRound {
     if (this.hints === 0) this.hints = 1;
   }
 
-  /** One miss; true when it is the step's second (the glow comes). */
+  /** One miss; true when it is the step's second (the glow comes, even after Show a hint already lit it). */
   private miss(): boolean {
     this.misses++;
     this.stepMisses++;
-    if (this.stepMisses < 2 || this.glowing) return false;
+    if (this.stepMisses !== 2) return false;
     this.hintOnce();
     return true;
   }

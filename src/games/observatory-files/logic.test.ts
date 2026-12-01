@@ -122,6 +122,17 @@ describe('Level 1, The worked case', () => {
   });
 });
 
+describe('Level 1 after Show a hint', () => {
+  it('two misses still open record 2, and the hint already counted stays the only one', () => {
+    const r = new CaseRound(1);
+    expect(r.askHint()).toBe(true);
+    r.claim(2);
+    expect(r.claim(2)).toEqual({ kind: 'wrong', record: 0, opened: true });
+    expect(r.open).toHaveLength(2);
+    expect({ misses: r.misses, hints: r.hints }).toEqual({ misses: 2, hints: 1 });
+  });
+});
+
 describe('Level 2, The open case', () => {
   const c = CASES[2];
   it('both records leave D and E (four of sixteen), so Can’t tell is right', () => {
