@@ -35,10 +35,20 @@ export const HOW_TO: GameHowTo = {
       to: 7,
       text: 'Set the receiving tank lower than the header tank across the deep valley, then open the spring.',
     },
+    {
+      from: 8,
+      to: 8,
+      text: 'Set the outlets so only the public fountains run on a dry day and everything runs on a full day, then open the spring.',
+    },
   ],
   finish: [
     { from: 1, to: 3, text: 'The arch stands on its own and the pet walks through.' },
     { from: 4, to: 7, text: 'The water reaches the town and the fountain splashes, twice.' },
+    {
+      from: 8,
+      to: 8,
+      text: 'The tank feeds the fountains on a dry day and every outlet on a full day, twice.',
+    },
   ],
   note: [
     {
@@ -70,6 +80,11 @@ export const HOW_TO: GameHowTo = {
       from: 7,
       to: 7,
       text: 'Moving the receiving tank is never counted; only opening the spring when the tank is not lower than the header is one miss, and two light a glow (one hint). Far lower still arrives, with a tip about wasted fall. Roman aqueducts crossed deep valleys in sealed inverted siphons, the receiving tank a little lower than the header.',
+    },
+    {
+      from: 8,
+      to: 8,
+      text: 'Moving outlets is never counted, and any order of baths and houses that works is right; only opening the spring when a bath or house runs on a dry day, the fountains stay dry, or an outlet sits above the full mark is one miss, and two light a glow (one hint). A Roman distribution tank (castellum) fed public fountains first, then baths, then private houses.',
     },
   ],
 };
