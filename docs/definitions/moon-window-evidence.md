@@ -1,6 +1,6 @@
 # Moon Window, levels 7–8: Notes and the model (definition)
 
-Defined 2026-11-30 as slice 5 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order), from its [first game's ladder](../deep-dives/subjects/space.md#a-first-games-ladder-moon-window) (the study's levels 6 *Mend the model* and 7 *What could it be?*). It follows the [levels 5–6 definition](moon-window-linked-views.md) and reuses its model, orbit picture and window. The same slice's chart-alignment test is [Observatory Files](observatory-files.md). Not built.
+Defined 2026-11-30 as slice 5 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order), from its [first game's ladder](../deep-dives/subjects/space.md#a-first-games-ladder-moon-window) (the study's levels 6 *Mend the model* and 7 *What could it be?*). It follows the [levels 5–6 definition](moon-window-linked-views.md) and reuses its model, orbit picture and window. The same slice's chart-alignment test is [Observatory Files](observatory-files.md). Built 2026-11-30 ([PR #2584](https://github.com/rjdunlap/neo/pull/2584)).
 
 **IDs.** The study numbered these 6 and 7. Level 4 is lap's *Big window* and the linked views took 5 and 6, so these take the next free IDs, **7** and **8**. No saved level or pin moves. The astronomy study's eclipse levels, written as "Moon Window 8–9" when the space ladder stopped at 7, become **9–10** ([astronomy study](../deep-dives/subjects/astronomy.md#deeper-models-what-each-extension-must-state), updated in the same change).
 

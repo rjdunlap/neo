@@ -16,6 +16,13 @@ export const HOW_TO: GameHowTo = {
       to: 6,
       text: "Tap a place on the Moon's path, then Check when the window shows the asked-for Moon.",
     },
+    {
+      from: 7,
+      to: 7,
+      text: 'Tap a Moon to see it from Earth, then move it until every note agrees, and press the tick.',
+    },
+    { from: 8, to: 8, text: 'Try places on the path. Tap the magnifier while two places still fit.' },
+    { from: 8, to: 8, text: 'Open the note that tells them apart, then tap the tick on the right place.' },
   ],
   finish: [
     { from: 1, to: 1, text: 'Three looks, then a sticker.' },
@@ -23,6 +30,8 @@ export const HOW_TO: GameHowTo = {
     { from: 2, to: 3, text: 'Every card answered.' },
     { from: 5, to: 5, text: 'Two strips made whole.' },
     { from: 6, to: 6, text: 'Three views made.' },
+    { from: 7, to: 7, text: 'Two boards where every note agrees.' },
+    { from: 8, to: 8, text: 'Two cases told apart.' },
   ],
   note: [
     {
@@ -59,6 +68,21 @@ export const HOW_TO: GameHowTo = {
       from: 6,
       to: 6,
       text: 'Moving the Moon and watching it go round are free; only Check can miss.',
+    },
+    {
+      from: 7,
+      to: 8,
+      text: 'A note says only how much was lit, not which side, so both places with that much light fit.',
+    },
+    {
+      from: 7,
+      to: 7,
+      text: 'Moving Moons is free; Check while a note disagrees is one miss. After two misses a Moon and a place that fits glow, which counts one hint.',
+    },
+    {
+      from: 8,
+      to: 8,
+      text: "Can't tell is a good answer until a note tells them apart. Trying places and opening notes are free; a tick on a place that doesn't fit is a miss.",
     },
   ],
 };

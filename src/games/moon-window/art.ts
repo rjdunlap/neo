@@ -244,3 +244,76 @@ export function stickerArt(seed: number): Container {
 }
 
 export const boxCenter = (b: Box) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+
+/** Levels 7–8's note: a rounded upright jar filled with moonlight from the bottom to the lit amount, five soft marks. */
+export function drawNote(g: Graphics, amount: number, w: number, h: number) {
+  g.clear();
+  const jw = w - 30;
+  const jh = h - 40;
+  const x = -jw / 2;
+  const y = -jh / 2 + 6;
+  g.roundRect(x - 6, y - 14, jw + 12, 16, 6)
+    .fill(swatch.brown.light)
+    .stroke({ width: 3, color: WOOD_LINE });
+  g.roundRect(x, y, jw, jh, 18).fill(SKY).stroke({ width: 4, color: SKY_EDGE });
+  if (amount > 0.005) {
+    const fh = Math.max(10, (jh - 8) * amount);
+    g.roundRect(x + 4, y + jh - 4 - fh, jw - 8, fh, 14).fill(MOON_LIT);
+  }
+  for (let i = 1; i < 4; i++) {
+    const my = y + jh - 4 - ((jh - 8) * i) / 4;
+    g.moveTo(x + 4, my)
+      .lineTo(x + 18, my)
+      .stroke({ width: 3, color: MOON_LINE, alpha: 0.8, cap: 'round' });
+  }
+  return g;
+}
+
+/** The three Moon tags, each a colour and a shape: a red circle, a blue square, a yellow triangle. */
+export function tagArt(tag: 'red' | 'blue' | 'yellow', s = 18): Graphics {
+  const g = new Graphics();
+  const style = { width: 3, color: swatch[tag].line };
+  if (tag === 'red') g.circle(0, 0, s).fill(swatch.red.fill).stroke(style);
+  else if (tag === 'blue')
+    g.roundRect(-s, -s, s * 2, s * 2, 4)
+      .fill(swatch.blue.fill)
+      .stroke(style);
+  else
+    g.poly([0, -s * 1.15, s * 1.1, s * 0.85, -s * 1.1, s * 0.85], true)
+      .fill(swatch.yellow.fill)
+      .stroke(style);
+  return g;
+}
+
+/** A sealed envelope, centered on (0, 0). */
+export function envelopeArt(w: number, h: number): Graphics {
+  const g = new Graphics();
+  g.roundRect(-w / 2, -h / 2, w, h, 10)
+    .fill(swatch.white.fill)
+    .stroke({ width: 4, color: swatch.brown.line });
+  g.moveTo(-w / 2 + 4, -h / 2 + 6)
+    .lineTo(0, h * 0.05)
+    .lineTo(w / 2 - 4, -h / 2 + 6)
+    .stroke({ width: 4, color: swatch.brown.line, join: 'round' });
+  g.circle(0, h * 0.05, 10).fill(swatch.red.fill);
+  return g;
+}
+
+/** Can't tell: a magnifier with a question mark in its glass. */
+export function magnifierArt(): Graphics {
+  const g = new Graphics();
+  g.moveTo(16, 16).lineTo(42, 42).stroke({ width: 14, color: swatch.brown.line, cap: 'round' });
+  g.circle(-6, -6, 32)
+    .fill({ color: swatch.white.fill, alpha: 0.6 })
+    .stroke({ width: 8, color: swatch.blue.line });
+  g.moveTo(-16, -16)
+    .arc(-6, -16, 10, Math.PI, Math.PI * 2.4)
+    .stroke({ width: 6, color: swatch.blue.line, cap: 'round' });
+  g.circle(-6, 10, 4).fill(swatch.blue.line);
+  return g;
+}
+
+/** A pebble left on a place that fits the note. */
+export function pebbleArt(): Graphics {
+  return new Graphics().ellipse(0, 0, 13, 9).fill(swatch.white.fill).stroke({ width: 3, color: STAR });
+}
