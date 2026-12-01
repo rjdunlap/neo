@@ -699,6 +699,7 @@ describe('game registry', () => {
       'number-nook',
       'number-trails',
       'opposites',
+      'orbit-garden',
       'orchard-rows',
       'outcrop-detective',
       'owl-walk',

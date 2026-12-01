@@ -25,29 +25,34 @@ const rad = (r: number) => (r * 180) / Math.PI;
 const last = <T>(a: T[]) => a[a.length - 1];
 
 describe('Orbit Garden flights', () => {
-  it.each([2000, 4000])('endings at %i steps per circle: soft lands, hard leaves, the rest go round', (steps) => {
-    for (const dir of DIRS) {
-      expect(flight('soft', dir, steps).ending).toBe('landed');
-      expect(flight('hard', dir, steps).ending).toBe('away');
-      for (const t of LOOPS) expect(flight(t, dir, steps).ending).toBe('round');
-    }
-  });
+  it.each([2000, 4000])(
+    'endings at %i steps per circle: soft lands, hard leaves, the rest go round',
+    (steps) => {
+      for (const dir of DIRS) {
+        expect(flight('soft', dir, steps).ending).toBe('landed');
+        expect(flight('hard', dir, steps).ending).toBe('away');
+        for (const t of LOOPS) expect(flight(t, dir, steps).ending).toBe('round');
+      }
+    },
+  );
 
-  it.each([2000, 4000])('accuracy at %i steps: far sides, landing and exit angles match the formula', (steps) => {
-    for (const t of LOOPS) {
-      const v = SPEED[t];
-      expect(Math.abs(radiusAt(flight(t, 1, steps), Math.PI)! - (v * v) / (2 - v * v))).toBeLessThan(1e-3);
-    }
-    // Formula: the soft toss reaches r = 0.25 at 76.2°, the hard toss r = 1.4 at 57.9°.
-    expect(Math.abs(rad(last(flight('soft', 1, steps).swept)) - 76.2)).toBeLessThan(2);
-    expect(Math.abs(rad(last(flight('hard', 1, steps).swept)) - 57.9)).toBeLessThan(2);
-    expect(Math.hypot(last(flight('soft', 1, steps).points).x, last(flight('soft', 1, steps).points).y)).toBeCloseTo(
-      WORLD_R,
-      4,
-    );
-    const away = last(flight('hard', 1, steps).points);
-    expect(Math.hypot(away.x, away.y)).toBeCloseTo(EDGE_R, 4);
-  });
+  it.each([2000, 4000])(
+    'accuracy at %i steps: far sides, landing and exit angles match the formula',
+    (steps) => {
+      for (const t of LOOPS) {
+        const v = SPEED[t];
+        expect(Math.abs(radiusAt(flight(t, 1, steps), Math.PI)! - (v * v) / (2 - v * v))).toBeLessThan(1e-3);
+      }
+      // Formula: the soft toss reaches r = 0.25 at 76.2°, the hard toss r = 1.4 at 57.9°.
+      expect(Math.abs(rad(last(flight('soft', 1, steps).swept)) - 76.2)).toBeLessThan(2);
+      expect(Math.abs(rad(last(flight('hard', 1, steps).swept)) - 57.9)).toBeLessThan(2);
+      expect(
+        Math.hypot(last(flight('soft', 1, steps).points).x, last(flight('soft', 1, steps).points).y),
+      ).toBeCloseTo(WORLD_R, 4);
+      const away = last(flight('hard', 1, steps).points);
+      expect(Math.hypot(away.x, away.y)).toBeCloseTo(EDGE_R, 4);
+    },
+  );
 
   it('energy drifts less than 1e-3 on every trail, and the hard toss is unbound', () => {
     for (const t of ALL) expect(flight(t, 1).drift).toBeLessThan(1e-3);

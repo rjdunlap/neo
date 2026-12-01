@@ -11,7 +11,9 @@ import type { BandLevels } from '../../progress/difficulty';
 export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 1, max: 2 } };
 
 export const describeLevel = (level: number) =>
-  level >= 2 ? 'Three hoops: dip closer or stay wider' : 'Soft, middle or hard: which toss goes all the way round?';
+  level >= 2
+    ? 'Three hoops: dip closer or stay wider'
+    : 'Soft, middle or hard: which toss goes all the way round?';
 
 /** The world's radius, the garden's edge, a hoop's half-width and the solver's fixed step and limit. */
 export const WORLD_R = 0.25;
@@ -23,7 +25,14 @@ export const STEP_LIMIT = 3000;
 export type Toss = 'soft' | 'middle' | 'hard' | 'dip' | 'middleDip' | 'round';
 
 /** Sideways speed of each toss; with GM 1 and r 1, the speed for a circle is 1. */
-export const SPEED: Record<Toss, number> = { soft: 0.45, middle: 1, hard: 1.6, dip: 0.75, middleDip: 0.87, round: 1 };
+export const SPEED: Record<Toss, number> = {
+  soft: 0.45,
+  middle: 1,
+  hard: 1.6,
+  dip: 0.75,
+  middleDip: 0.87,
+  round: 1,
+};
 
 /** Each level's three buttons, left to right (or top to bottom), always in speed order. */
 export const TOSSES: Record<1 | 2, readonly [Toss, Toss, Toss]> = {
