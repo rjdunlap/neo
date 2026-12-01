@@ -1474,6 +1474,8 @@ class SeesawBalance implements Game {
     const jar = this.jar!;
     if (this.finished || !this.pads.length) return;
     if (jar.step === 'guess') {
+      // The Before pads linger for a moment after the right one: only the guess pads, once out, take a guess.
+      if (this.busy) return;
       const first = jar.guess === undefined;
       jar.pad(pad.value);
       sfx.tick();
