@@ -11,7 +11,7 @@
 | toddler | 1 |
 | preschool | 1–2 |
 | pre-K | 2–3 |
-| school | 3–6 |
+| school | 3–7 |
 
 | Level | Plays like |
 | --- | --- |
@@ -21,6 +21,7 @@
 | 4 | Contents page: find the animal's name and page, then help |
 | 5 | Picture or words? Read the baby's name, then give it its tag |
 | 6 | Two pages together: find who shares a fact with the visitor |
+| 7 | Write a guide page: choose the true lines a younger friend needs |
 
 <!-- end generated -->
 
