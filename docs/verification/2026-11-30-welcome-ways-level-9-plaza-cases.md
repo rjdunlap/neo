@@ -1,0 +1,5 @@
+# 2026-11-30 — Welcome Ways level 9 Plaza Cases (PR #2550)
+
+**Changed:** level 9 *Plaza Cases* (three frozen cases picked by the seeded rng: picnic, birthday, rainy) with near and far side strips, take-out suggestions, the spoken fewest-planks comparison, and the `grownup` registration (6–9).
+**Ran:** typecheck, lint, prettier; Welcome Ways rule, layout and upright tests (every case's enumeration counts, fewest-plank witnesses, legal one-step hints from every design and the two worked examples re-derived); registry, game-docs and grown-up thumb tests; full `npx vitest run` (two unrelated timing failures in bolt-boards and secret-code under concurrent browser load, both pass alone); `BROWSER_SUITE=welcomeways WELCOME_ONLY=plaza` three times, covering level 8 and all three cases (over-pile stop, Show me with a take-out, finish 0 misses); `BROWSER_SUITE=fingerdemo FINGER_ONLY=welcome-ways FINGER_LEVELS=8,9`; 390 × 844 phone screenshots of the picnic and rainy starts.
+**Not run:** `npm run build` (CI runs it), offline, real phone speech for "bandstand".

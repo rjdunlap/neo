@@ -15,11 +15,14 @@ import {
   repair,
   Round,
   route,
+  CASES,
+  closing,
   solutions,
   withPart,
 } from './logic';
 import { computeView } from '../../engine/view';
 import { layout } from './layout';
+import { uprightProblems, type Target } from '../upright-check';
 import { LANDS, landLayout, landPages, visibleIn, olderIn } from '../../content/lands';
 import { GAMES } from '../registry';
 import { BANDS } from '../../progress/bands';
@@ -72,7 +75,7 @@ describe('Welcome Ways authored toy entrances', () => {
           continue;
         }
         expect(r!.socket).toBe(stop.socket);
-        expect(compatible(p, r!.socket, r!.part)).toBe(true);
+        expect(compatible(p, r!.socket, r!.part!)).toBe(true);
         const round = new Round(p);
         round.design = { rises: [...d.rises], door: d.door };
         const before = Math.min(...solutions(p).map((s) => distance(s, d)));
@@ -372,7 +375,7 @@ describe('Welcome Ways levels 5-7 (turn, conflict, repair)', () => {
         }
         const r = repair(p, d)!;
         expect(r).not.toBeNull();
-        expect(compatible(p, r.socket, r.part)).toBe(true);
+        expect(compatible(p, r.socket, r.part!)).toBe(true);
         expect(r.socket).toBe(stop.socket);
         if (need[stop.reason]) expect(r.part).toBe(need[stop.reason]);
         const round = new Round(p);
@@ -519,7 +522,7 @@ describe('Welcome Ways level 8, Plaza (Two doors, one pile)', () => {
       if (!stop) continue;
       const h = repair(p, d)!;
       expect(h).not.toBeNull();
-      expect(compatible(p, h.socket, h.part)).toBe(true);
+      expect(compatible(p, h.socket, h.part!)).toBe(true);
       const next = withPart(p, d, h.socket, h.part);
       expect(distance(next, answer)).toBe(distance(d, answer) - 1);
       const want = parts(answer),
@@ -561,5 +564,184 @@ describe('Welcome Ways level 8, Plaza (Two doors, one pile)', () => {
     expect(r.complete(evaluate(r.plan, r.design))).toEqual({ finish: true, suggestion: null });
     expect(r.finished).toBe(true);
     expect(r.misses).toBe(0);
+  });
+});
+
+describe('Welcome Ways level 9, Plaza Cases', () => {
+  it('fits the plaza boards of levels 8 and 9 sideways across standard views and safe insets without scaling', () => {
+    for (const [index, [w, h]] of views.entries())
+      for (const inset of [0, 20])
+        for (const [level, k] of [
+          [8, 0],
+          [9, 0],
+          [9, 1],
+          [9, 2],
+        ]) {
+          const v = computeView(
+            w,
+            h,
+            index === 3
+              ? { top: 0, left: 47, right: 47, bottom: 21 }
+              : { top: inset, left: inset, bottom: inset, right: inset },
+          );
+          if (v.h > v.w) continue;
+          const p = planFor(level, k);
+          const l = layout(v, p.rises, p.choices.length, p.visitors.length, level);
+          expect(l.sockets).toHaveLength(p.sockets.length);
+          // The same check as held upright: 100-unit targets inside the view, clear of the Home and guide corners and of each other.
+          const t: Target[] = [];
+          l.sockets.forEach((b, i) => t.push({ what: `socket ${i}`, ...b }));
+          l.tray.forEach((b, i) => t.push({ what: `tray ${i}`, ...b }));
+          l.visitors.forEach((b, i) => t.push({ what: `visitor ${i}`, ...b }));
+          (['undo', 'remove', 'help', 'try'] as const).forEach((key) => t.push({ what: key, ...l[key] }));
+          expect(uprightProblems(v, t), `level ${level} case ${k} on ${w} × ${h}`).toEqual([]);
+        }
+  });
+
+  it('closes a case with the fewest-planks line exactly when the cost equals the case’s fewest', () => {
+    for (const k of [0, 1, 2]) {
+      const p = planFor(9, k);
+      for (const d of solutions(p)) expect(closing(p, d)).toBe(planks(d) === p.fewest ? 'fewest' : 'fewer');
+    }
+    expect(closing(planFor(8), solutions(planFor(8))[0])).toBeNull();
+    const r = new Round(planFor(9, 2));
+    expect(r.misses).toBe(0);
+  });
+
+  type P = Parameters<typeof withPart>[3];
+  // trunk, trunk, landing, house rise, bandstand rise, (doors fixed), near, far
+  const build = (p: ReturnType<typeof planFor>, ...v: P[]) =>
+    v.reduce((d, x, i) => withPart(p, d, i < 5 ? i : i + 2, x), initial(p));
+  const table = {
+    picnic: {
+      counts: [972, 12, 7],
+      witnesses: [
+        ['gentle', 'gentle', 'small', 'gentle', 'step', null, 'rail'],
+        ['gentle', 'gentle', 'small', 'gentle', 'step', 'rail', null],
+      ],
+    },
+    birthday: {
+      counts: [972, 6, 5],
+      witnesses: [
+        ['gentle', 'gentle', 'big', 'step', 'gentle', null, 'perch'],
+        ['gentle', 'gentle', 'big', 'step', 'gentle', 'perch', null],
+      ],
+    },
+    rainy: {
+      counts: [2187, 68, 13],
+      witnesses: [
+        ['step', 'step', 'big', 'step', 'step', null, 'perch'],
+        ['step', 'step', 'big', 'step', 'step', 'perch', null],
+      ],
+    },
+  } as const;
+
+  it('picks one of three frozen cases, wraps any pick, and keeps levels 1–8 unchanged', () => {
+    expect(CASES.map((c) => c.case)).toEqual(['picnic', 'birthday', 'rainy']);
+    expect([0, 1, 2, 3, -1, 2.7].map((k) => planFor(9, k).case)).toEqual([
+      'picnic',
+      'birthday',
+      'rainy',
+      'picnic',
+      'rainy',
+      'rainy',
+    ]);
+    expect(planFor(12).level).toBe(9);
+    expect(planFor(8, 2)).toEqual(planFor(8));
+    for (const k of [0, 1, 2]) {
+      const p = planFor(9, k);
+      expect(p.sockets).toEqual(['rise', 'rise', 'turn', 'rise', 'rise', 'door', 'door', 'near', 'far']);
+      expect(p.visitors).toHaveLength(p.to!.length);
+      expect(parts(initial(p)).filter((v) => v && v !== 'narrow' && v !== 'wide')).toEqual([]);
+    }
+  });
+
+  it.each([0, 1, 2])('re-derives case %s by enumeration: counts, fewest planks and witnesses', (k) => {
+    const p = planFor(9, k),
+      row = table[p.case!];
+    const all = designs(p),
+      noPile = { ...p, budget: undefined };
+    const sol = solutions(p);
+    expect([all.length, all.filter((d) => !evaluate(noPile, d).stop).length, sol.length]).toEqual(row.counts);
+    const fewest = Math.min(...sol.map(planks));
+    expect(fewest).toBe(p.fewest);
+    const cheapest = sol.filter((d) => planks(d) === fewest);
+    expect(cheapest).toEqual(row.witnesses.map((w) => build(p, ...(w as unknown as P[]))));
+    // The naive design (ramps everywhere, a big landing, a part in every side) is over the pile.
+    const side = p.choices.includes('perch') ? 'perch' : 'rail';
+    const naive = build(p, 'gentle', 'gentle', 'big', 'gentle', 'gentle', 'rail', side);
+    expect(planks(naive)).toBeGreaterThan(p.budget!);
+    expect(evaluate(p, naive).stop?.reason).toBe('overBudget');
+    // Every tray part is in some accepted design or is a named distractor.
+    const used = new Set(sol.flatMap((d) => parts(d)));
+    const distractors = p.case === 'rainy' ? ['small', 'rail'] : p.case === 'birthday' ? ['small'] : [];
+    for (const part of p.choices) expect(used.has(part) || distractors.includes(part), part).toBe(true);
+  });
+
+  it('reads Teeter’s rail from the trunk only, lets Duck land on either side, and stops Bear on his own route', () => {
+    const picnic = planFor(9, 0),
+      birthday = planFor(9, 1),
+      rainy = planFor(9, 2);
+    const noRail = build(picnic, 'gentle', 'gentle', 'small', 'gentle', 'step', null, null);
+    expect(evaluate(picnic, noRail).stop).toMatchObject({
+      visitor: 'teeter',
+      socket: 7,
+      reason: 'needsRail',
+    });
+    // Teeter walks the house branch on a step trunk with no rail at all: a ramp after the landing never needs one.
+    const steps = build(rainy, 'step', 'step', 'big', 'gentle', 'step', 'perch', null);
+    expect(evaluate(rainy, steps).stop).toBeNull();
+    const farPerch = build(birthday, 'gentle', 'gentle', 'big', 'step', 'gentle', null, 'perch');
+    expect(evaluate(birthday, farPerch).stop).toBeNull();
+    const noPerch = build(birthday, 'gentle', 'gentle', 'big', 'step', 'gentle', null, null);
+    expect(evaluate(birthday, noPerch).stop).toMatchObject({
+      visitor: 'duck',
+      socket: 7,
+      reason: 'needsPerch',
+    });
+    const small = build(rainy, 'step', 'step', 'small', 'step', 'step', 'perch', null);
+    expect(evaluate(rainy, small).stop).toMatchObject({ visitor: 'bear', socket: 2, reason: 'needsBig' });
+    expect(evaluate(rainy, small).arrived).toEqual(['teeter', 'duck', 'bunny']);
+  });
+
+  it.each([0, 1, 2])('gives every non-accepted design in case %s a legal hint one step closer', (k) => {
+    const p = planFor(9, k);
+    const sol = solutions(p);
+    const near = (d: ReturnType<typeof initial>) => Math.min(...sol.map((s) => distance(s, d)));
+    for (const d of designs(p)) {
+      const stop = evaluate(p, d).stop;
+      if (!stop) continue;
+      const h = repair(p, d)!;
+      expect(h).not.toBeNull();
+      if (h.part) expect(compatible(p, h.socket, h.part)).toBe(true);
+      else expect(parts(d)[h.socket]).not.toBeNull();
+      const next = withPart(p, d, h.socket, h.part);
+      expect(near(next)).toBe(near(d) - 1);
+      if (stop.reason === 'overBudget') expect(planks(next)).toBeLessThan(planks(d));
+    }
+  });
+
+  it.each([0, 1, 2])('reaches success by repeated hints from every design in case %s', (k) => {
+    const p = planFor(9, k);
+    for (const start of designs(p)) {
+      let d = start;
+      for (let n = 0; n < 10 && evaluate(p, d).stop; n++) {
+        const h = repair(p, d)!;
+        d = withPart(p, d, h.socket, h.part);
+      }
+      expect(evaluate(p, d).stop).toBeNull();
+    }
+  });
+
+  it('follows the definition’s two worked hint examples', () => {
+    const rainy = planFor(9, 2),
+      birthday = planFor(9, 1);
+    const teeter = build(rainy, 'gentle', 'gentle', 'small', 'step', 'step', null, 'perch');
+    expect(evaluate(rainy, teeter).stop).toMatchObject({ visitor: 'teeter', socket: 7, reason: 'needsRail' });
+    expect(repair(rainy, teeter)).toEqual({ socket: 1, part: 'step' });
+    const perches = build(birthday, 'gentle', 'gentle', 'big', 'gentle', 'gentle', 'perch', 'perch');
+    expect(planks(perches)).toBe(16);
+    expect(evaluate(birthday, perches).stop?.reason).toBe('overBudget');
+    expect(repair(birthday, perches)).toEqual({ socket: 7, part: null });
   });
 });

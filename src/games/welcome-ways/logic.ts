@@ -21,7 +21,11 @@ export interface Plan {
   /** Plaza levels: each visitor's door, in visitor order (Duck's is cosmetic), and the plank pile. */
   to?: Destination[];
   budget?: number;
+  /** Level 9: the case's name and the fewest planks any accepted design uses (the closing line compares with it). */
+  case?: PlazaCase;
+  fewest?: number;
 }
+export type PlazaCase = 'picnic' | 'birthday' | 'rainy';
 /** Levels 1–4 carry only rises and a door. A turn always sits after the first rise (level 5); sides are [near, far] (levels 6–7). */
 export interface Design {
   rises: (Rise | null)[];
@@ -44,9 +48,10 @@ export interface Stop {
   arrived: Visitor[];
 }
 export type Result = { arrived: Visitor[]; stop: Stop | null };
+/** A suggested change: put `part` in the socket, or (level 9) take the socket's part out when `part` is null. */
 export interface Repair {
   socket: number;
-  part: Part;
+  part: Part | null;
 }
 export const FOOTPRINT = { gentle: 2, step: 2, narrow: 1, wide: 1 } as const;
 /** Value order for enumeration and hint ties. */
@@ -79,8 +84,73 @@ export const PLAZA = {
   door: { house: 5, bandstand: 6 },
 } as const;
 const fits = (kind: Kind, part: Part) => kindOf(part) === (kind === 'near' || kind === 'far' ? 'side' : kind);
-export function planFor(level: number): Plan {
-  const n = Math.max(1, Math.min(8, Math.floor(level)));
+const PLAZA_SOCKETS: Kind[] = ['rise', 'rise', 'turn', 'rise', 'rise', 'door', 'door'];
+/**
+ * Level 9, Plaza Cases: three frozen guest lists on the level 8 board, with the near and far sides beside the trunk.
+ * Duck flies, so its door is only where it waves from. `fewest` is re-derived by the rule tests' enumeration.
+ */
+export const CASES: readonly {
+  case: PlazaCase;
+  doors: [Door, Door];
+  visitors: Visitor[];
+  to: Destination[];
+  choices: Part[];
+  budget: number;
+  fewest: number;
+}[] = [
+  {
+    case: 'picnic',
+    doors: ['narrow', 'narrow'],
+    visitors: ['roly', 'teeter', 'bunny'],
+    to: ['house', 'house', 'bandstand'],
+    choices: ['gentle', 'step', 'small', 'big', 'rail'],
+    budget: 14,
+    fewest: 13,
+  },
+  {
+    case: 'birthday',
+    doors: ['wide', 'narrow'],
+    visitors: ['bear', 'roly', 'duck'],
+    to: ['house', 'bandstand', 'house'],
+    choices: ['gentle', 'step', 'small', 'big', 'perch'],
+    budget: 15,
+    fewest: 14,
+  },
+  {
+    case: 'rainy',
+    doors: ['narrow', 'wide'],
+    visitors: ['teeter', 'duck', 'bunny', 'bear'],
+    to: ['house', 'house', 'bandstand', 'bandstand'],
+    choices: ['gentle', 'step', 'small', 'big', 'rail', 'perch'],
+    budget: 12,
+    fewest: 11,
+  },
+];
+/** The plan for a level; at level 9 `pick` chooses the case (the game passes a seeded pick, wrapped into range). */
+export function planFor(level: number, pick = 0): Plan {
+  const n = Math.max(1, Math.min(9, Math.floor(level)));
+  if (n === 9) {
+    const c = CASES[((Math.floor(pick) % CASES.length) + CASES.length) % CASES.length];
+    return {
+      level: 9,
+      rises: 4,
+      visitors: [...c.visitors],
+      to: [...c.to],
+      budget: c.budget,
+      case: c.case,
+      fewest: c.fewest,
+      choices: [...c.choices],
+      doorEditable: false,
+      sockets: [...PLAZA_SOCKETS, 'near', 'far'],
+      start: {
+        rises: [null, null, null, null],
+        door: c.doors[0],
+        turn: null,
+        door2: c.doors[1],
+        sides: [null, null],
+      },
+    };
+  }
   if (n === 8)
     return {
       level: 8,
@@ -90,7 +160,7 @@ export function planFor(level: number): Plan {
       budget: 13,
       choices: ['gentle', 'step', 'small', 'big'],
       doorEditable: false,
-      sockets: ['rise', 'rise', 'turn', 'rise', 'rise', 'door', 'door'],
+      sockets: [...PLAZA_SOCKETS],
       start: { rises: [null, null, null, null], door: 'wide', turn: null, door2: 'narrow' },
     };
   if (n === 5)
@@ -133,6 +203,7 @@ export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 3 },
   prek: { min: 2, max: 4 },
   school: { min: 3, max: 8 },
+  grownup: { min: 6, max: 9 },
 };
 export function presentation(plan: Plan, rng: Rng): Part[] {
   return rng.shuffle([...plan.choices]);
@@ -302,7 +373,7 @@ export function repair(p: Plan, d: Design): Repair | null {
       : stop && have[stop.socket] !== want[stop.socket]
         ? stop.socket
         : have.findIndex((v, i) => v !== want[i]);
-  return socket < 0 ? null : { socket, part: want[socket]! };
+  return socket < 0 ? null : { socket, part: want[socket] };
 }
 export function compatible(p: Plan, socket: number, part: Part) {
   const kind = p.sockets[socket];
@@ -369,3 +440,6 @@ export class Round {
     return { finish: false, suggestion: this.repeats === 2 ? this.help() : null };
   }
 }
+/** Level 9 only: after a successful parade, whether the design uses the case's fewest planks. */
+export const closing = (p: Plan, d: Design): 'fewest' | 'fewer' | null =>
+  p.fewest === undefined ? null : planks(d) === p.fewest ? 'fewest' : 'fewer';

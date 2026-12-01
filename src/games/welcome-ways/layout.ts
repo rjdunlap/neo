@@ -7,7 +7,7 @@ export interface Box {
 }
 /** No board scaling: input boxes stay large inside the safe view. Levels 5–7 pass `level` for their own boards. */
 export function layout(view: View, rises: number, choices: number, visitors: number, level = 1) {
-  if (level >= 8) return plazaLayout(view, choices, visitors);
+  if (level >= 8) return plazaLayout(view, choices, visitors, level);
   return { ...classicLayout(view, rises, choices, visitors, level), plaza: null as PlazaFrame | null };
 }
 function classicLayout(view: View, rises: number, choices: number, visitors: number, level: number) {
@@ -177,20 +177,32 @@ export const PLAZA_FRAME = {
     { x: 204, h: 175, w: 120, hh: 100 },
     { x: 684, h: 280, w: 120, hh: 140 },
     { x: 84, h: 280, w: 120, hh: 140 },
+    // Level 9: the near and far sides, two strips stacked over the bridge (near the lower), clear of every roof.
+    { x: 384, h: 240, w: 220, hh: 100 },
+    { x: 384, h: 350, w: 220, hh: 100 },
   ],
 } as const;
+/** Level 9's tray cells: 100 units (the floor every target keeps), so six parts fit one column sideways and one row upright. */
+export const CASE_TRAY = 100;
 export interface PlazaFrame {
   /** The frame's left edge and ground line in view units. */
   ox: number;
   ground: number;
 }
-function plazaLayout(view: View, choices: number, visitors: number) {
+/**
+ * Level 9 adds the two side strips, up to four visitor cards and up to six tray parts. Sideways, the tray fills the right
+ * column (so Try joins the end of the card row); upright, it stays one centred row above the buttons.
+ */
+function plazaLayout(view: View, choices: number, visitors: number, level: number) {
+  const cases = level >= 9;
   const sideways = !view.upright && view.w >= view.h;
   const slack = Math.max(0, view.h - 1206);
   const x0 = (view.w - 1024) / 2;
   const ox = sideways ? x0 + 140 : (view.w - 768) / 2;
   const ground = sideways ? 690 : Math.min(780 + Math.round(slack * 0.75), view.h - 340);
-  const sockets = PLAZA_FRAME.sockets.map((s): Box => ({ x: ox + s.x, y: ground - s.h, w: s.w, h: s.hh }));
+  const sockets = PLAZA_FRAME.sockets
+    .slice(0, cases ? 9 : 7)
+    .map((s): Box => ({ x: ox + s.x, y: ground - s.h, w: s.w, h: s.hh }));
   const sq = (x: number, y: number, w = 120): Box => ({ x, y, w, h: w });
   const centred = (n: number, i: number, gap: number, mid: number) => mid + (i - (n - 1) / 2) * gap;
   const frame: PlazaFrame | null = { ox, ground };
@@ -203,6 +215,18 @@ function plazaLayout(view: View, choices: number, visitors: number) {
     tall: !sideways,
     plaza: frame,
   };
+  if (sideways && cases) {
+    const step = (768 - 190 - 18 - CASE_TRAY / 2) / Math.max(1, choices - 1);
+    return {
+      ...common,
+      visitors: Array.from({ length: visitors }, (_, i) => sq(x0 + 200 + i * 140, 205)),
+      tray: Array.from({ length: choices }, (_, i) => sq(x0 + 962, 190 + i * Math.min(140, step), CASE_TRAY)),
+      try: sq(x0 + 200 + visitors * 140 + 12, 212, 144),
+      help: sq(x0 + 75, 275),
+      undo: sq(x0 + 75, 405),
+      remove: sq(x0 + 75, 535),
+    };
+  }
   if (sideways)
     return {
       ...common,
@@ -216,10 +240,15 @@ function plazaLayout(view: View, choices: number, visitors: number) {
   const bottom = view.h;
   return {
     ...common,
+    // Four cards (level 9's rainy day) sit 130 apart, clear of the Home and help corner.
     visitors: Array.from({ length: visitors }, (_, i) =>
-      sq(centred(visitors, i, 140, view.w / 2), 240 + Math.round(slack * 0.15)),
+      sq(centred(visitors, i, visitors > 3 ? 130 : 140, view.w / 2), 240 + Math.round(slack * 0.15)),
     ),
-    tray: Array.from({ length: choices }, (_, i) => sq(centred(choices, i, 140, view.w / 2), bottom - 250)),
+    tray: Array.from({ length: choices }, (_, i) =>
+      cases
+        ? sq(centred(choices, i, 122, view.w / 2), bottom - 250, CASE_TRAY)
+        : sq(centred(choices, i, 140, view.w / 2), bottom - 250),
+    ),
     undo: sq(230, bottom - 90),
     remove: sq(370, bottom - 90),
     help: sq(510, bottom - 90),

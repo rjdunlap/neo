@@ -553,6 +553,15 @@ describe('game registry', () => {
     expect(couchGameById('word-search')).toBe(g);
   });
 
+  it('opens Welcome Ways to grown-ups at the rail-and-perch levels and the Plaza Cases (6–9)', () => {
+    const g = gameById('welcome-ways')!;
+    expect(g.bands).toEqual(['toddler', 'preschool', 'prek', 'school', 'grownup']);
+    expect(g.levels('school')).toEqual({ min: 3, max: 8 });
+    expect(g.levels('grownup')).toEqual({ min: 6, max: 9 });
+    for (const level of [6, 7, 8, 9]) expect(g.describeLevel(level).length).toBeGreaterThan(3);
+    expect(g.describeLevel(9)).toBe('Plaza Cases: a guest list and a plank pile');
+  });
+
   it('plays no background music in a game where she makes the music', () => {
     // Her own sounds are the music; the island's loop would compete with them.
     const makingMusic = [
