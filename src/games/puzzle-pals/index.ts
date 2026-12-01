@@ -11,12 +11,21 @@ import type { View } from '../../engine/view';
 import { WigglyIcon } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { pictureScene, pictureThumb, puzzleIcon } from './art';
-import { cellFeatures, dealScenePair, SCENES, type Feature, type SceneDef } from './scenes';
+import {
+  cellFeatures,
+  dealFits,
+  dealScenePair,
+  FITS_CHOICES,
+  SCENES,
+  type Feature,
+  type SceneDef,
+} from './scenes';
 import {
   LEVELS,
   dealMend,
   dealPlan,
   dealTurns,
+  dropSlot,
   flipTurn,
   hintPiece,
   judgeDrop,
@@ -109,7 +118,12 @@ interface PieceView {
   placed: boolean;
   /** One at a time (level 8): still to come out (hidden past the right edge), sliding out now, or waiting to be touched. */
   out: 'later' | 'coming' | 'waiting';
+  /** Which piece fits? (level 13): a piece cut from another picture, which never fits the hole. */
+  decoy?: boolean;
 }
+
+/** A piece as dealt: its place, and for a decoy the other picture it is cut from. */
+type Dealt = BoardPiece & { from?: RenderTexture };
 
 class PuzzlePals implements Game {
   readonly plan: PuzzlePlan;
@@ -125,6 +139,8 @@ class PuzzlePals implements Game {
   private readonly lid?: Container;
   private readonly background = new Graphics();
   private readonly textures: Texture[] = [];
+  /** Which piece fits? (level 13): the two other pictures the decoys are cut from, drawn once and never shown whole. */
+  private readonly decoyPictures: { root: Container; texture: RenderTexture }[] = [];
   /** The part of the picture the frame shows (all of it unless the plan crops). */
   private readonly box: PictureBox;
   /** The scene of the first board: a single-picture level's only one. */
@@ -185,12 +201,25 @@ class PuzzlePals implements Game {
 
     const pw = this.box.w / this.plan.cols;
     const ph = this.box.h / this.plan.rows;
-    const all: BoardPiece[] = this.boards.flatMap((_, board) =>
+    const all: Dealt[] = this.boards.flatMap((_, board) =>
       piecesFor(this.plan).map((p) => ({ ...p, board })),
     );
-    const order = this.plan.mend
-      ? all
-      : [...all.slice(0, this.plan.preplaced), ...ctx.rng.shuffle(all.slice(this.plan.preplaced))];
+    let preplaced = this.plan.preplaced;
+    let order: Dealt[];
+    if (this.plan.fits) {
+      // Which piece fits?: every place but the hole is filled; its own piece and two decoys cut at the hole's place wait.
+      const { hole, decoys } = dealFits(this.scene, all.length, ctx.rng);
+      const decoyPieces = decoys.map((scene): Dealt => {
+        const picture = pictureScene(scene, ctx.rng.int(1, 1_000_000));
+        const texture = RenderTexture.create({ width: PICTURE_W, height: PICTURE_H, resolution: 2 });
+        ctx.renderer.render({ container: picture.root, target: texture });
+        this.decoyPictures.push({ root: picture.root, texture });
+        return { ...all[hole], from: texture };
+      });
+      preplaced = all.length - 1;
+      order = [...all.filter((_, i) => i !== hole), ...ctx.rng.shuffle([all[hole], ...decoyPieces])];
+    } else
+      order = this.plan.mend ? all : [...all.slice(0, preplaced), ...ctx.rng.shuffle(all.slice(preplaced))];
     // Mend the picture: two pieces whose looks differ start in each other's places.
     const cells = this.plan.mend
       ? cellFeatures(mendFeatures, this.plan.cols, this.plan.rows, PICTURE_W, PICTURE_H)
@@ -205,7 +234,7 @@ class PuzzlePals implements Game {
       const piece = order[idx];
       const turn = turns[idx];
       const texture = new Texture({
-        source: this.boards[piece.board].texture.source,
+        source: (piece.from ?? this.boards[piece.board].texture).source,
         frame: new Rectangle(this.box.x + piece.col * pw, this.box.y + piece.row * ph, pw, ph),
       });
       this.textures.push(texture);
@@ -267,6 +296,7 @@ class PuzzlePals implements Game {
         targetRotation,
         placed: false,
         out,
+        decoy: !!piece.from,
         drag: null as unknown as DragHandle,
       };
       // One at a time, only the first piece is out; the others wait out of sight to come out one by one.
@@ -292,7 +322,7 @@ class PuzzlePals implements Game {
       this.pieces.push(view);
       ctx.stage.addChild(node);
     }
-    this.pieces.slice(0, this.plan.preplaced).forEach((p) => this.settle(p, false));
+    this.pieces.slice(0, preplaced).forEach((p) => this.settle(p, false));
     ctx.stage.addChild(this.glow);
     this.glow.eventMode = 'none';
     // One at a time, a touch on the background or the frame hops the waiting piece home, as a touch on the piece does.
@@ -303,17 +333,19 @@ class PuzzlePals implements Game {
   start() {
     // Mend the picture has no line of its own yet (a new line needs a rendered clip), so the how-to card carries it.
     if (this.plan.mend) return;
-    const line = this.plan.twin
-      ? 'puzzle.ghost'
-      : this.plan.oneAtATime
-        ? 'puzzle.lap'
-        : tapHops(this.plan)
-          ? 'puzzle.tap'
-          : this.plan.turns
-            ? 'puzzle.turn'
-            : this.plan.ghost
-              ? 'puzzle.ghost'
-              : 'puzzle.start';
+    const line = this.plan.fits
+      ? 'puzzle.fits'
+      : this.plan.twin
+        ? 'puzzle.ghost'
+        : this.plan.oneAtATime
+          ? 'puzzle.lap'
+          : tapHops(this.plan)
+            ? 'puzzle.tap'
+            : this.plan.turns
+              ? 'puzzle.turn'
+              : this.plan.ghost
+                ? 'puzzle.ghost'
+                : 'puzzle.start';
     void this.ctx.instruct(line);
   }
 
@@ -357,6 +389,7 @@ class PuzzlePals implements Game {
       return false;
     }
     if (this.plan.twin) return this.dropTwin(view, x, y);
+    if (this.plan.fits) return this.dropFits(view, x, y);
     const empty = this.pieces.filter((p) => !p.placed).map((p) => p.piece);
     const outcome = judgeDrop(
       this.plan,
@@ -426,6 +459,41 @@ class PuzzlePals implements Game {
       this.hints++;
       void this.ctx.say('puzzle.hint');
     } else void this.ctx.say('puzzle.wrong');
+    this.drawGlow();
+    this.resetTrayScale(view);
+    return false;
+  }
+
+  /** The piece that fits the hole, while it still waits (Which piece fits?). */
+  private get ownPiece(): PieceView | undefined {
+    return this.pieces.find((p) => !p.placed && !p.decoy);
+  }
+
+  /**
+   * Which piece fits?: a drop over the hole is judged; anywhere else floats back without a word. A decoy over the hole is
+   * a miss with a spoken hint to look at the colours; after two, the piece that fits glows, and so does the hole.
+   */
+  private dropFits(view: PieceView, x: number, y: number): boolean {
+    const own = this.ownPiece;
+    const over =
+      own &&
+      dropSlot(this.plan, (x - this.board.x) / this.scale, (y - this.board.y) / this.scale, [own.piece]);
+    if (!own || !over) {
+      this.resetTrayScale(view);
+      return false;
+    }
+    if (!view.decoy) {
+      this.settle(view, true);
+      return true;
+    }
+    this.misses++;
+    this.wrong++;
+    sfx.boing();
+    if (this.wrong === 2) {
+      this.hinted = own;
+      this.hints++;
+      void this.ctx.say('puzzle.hint');
+    } else void this.ctx.say('puzzle.fitsWrong');
     this.drawGlow();
     this.resetTrayScale(view);
     return false;
@@ -584,7 +652,8 @@ class PuzzlePals implements Game {
     this.wrong = 0;
     this.hinted = undefined;
     this.drawGlow();
-    if (this.pieces.every((p) => p.placed)) void this.complete();
+    // A decoy never goes in: the picture is done once every piece of its own is.
+    if (this.pieces.every((p) => p.placed || p.decoy)) void this.complete();
   }
 
   /** The finished picture comes alive: the friend hops, says hello, and the voice names the picture. */
@@ -637,7 +706,9 @@ class PuzzlePals implements Game {
       return;
     }
     const waiting = this.pieces.filter((p) => !p.placed);
-    const L = (this.plan.twin ? twinLayout : puzzleLayout)(v, this.plan, this.pieces.length, waiting.length);
+    // Which piece fits? lays out its tray for the three choices, not for the pieces already in the frame.
+    const trayFor = this.plan.fits ? FITS_CHOICES : this.pieces.length;
+    const L = (this.plan.twin ? twinLayout : puzzleLayout)(v, this.plan, trayFor, waiting.length);
     this.scale = L.scale;
     this.boards.forEach((b, i) => this.placeBoard(b, (L.boards ?? [L.board])[i]));
     this.background
@@ -829,7 +900,8 @@ class PuzzlePals implements Game {
       const first = this.picked ? odd.find((p) => p !== this.picked) : odd[0];
       return first ? { tap: { on: first.node } } : null;
     }
-    const next = nextToPlace(this.pieces);
+    // Which piece fits? carries the piece that fits, never a decoy.
+    const next = this.plan.fits ? this.ownPiece : nextToPlace(this.pieces);
     if (!next || next.drag.dragging) return null;
     if (next.turn !== 0) return { tap: { on: next.node } };
     const c = slotCenter(this.plan, next.piece);
@@ -843,6 +915,10 @@ class PuzzlePals implements Game {
       b.texture.destroy(true);
     }
     for (const t of this.textures) t.destroy();
+    for (const d of this.decoyPictures) {
+      d.root.destroy({ children: true });
+      d.texture.destroy(true);
+    }
   }
 }
 
@@ -856,8 +932,9 @@ export const puzzlePals: GameModule = {
   bands: ['lap', 'toddler', 'preschool', 'prek', 'school'],
   upright: true,
   levels: (band) => rangeFor(LEVELS, band),
-  // Level 8, one big piece at a time, is lap's first; a toddler carried a pinned 8 lands on toddler's easiest.
-  entryLevels: [8],
+  // Level 8, one big piece at a time, is lap's first; level 13, Which piece fits?, opens toddler and preschool. A band
+  // that does not list one (a pin carried across a birthday) lands on its own easiest level.
+  entryLevels: [8, 13],
   describeLevel: (l) => puzzlePlan(l).name,
   music: STYLES.paint,
   touchDemo: true,
