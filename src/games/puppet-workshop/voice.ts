@@ -14,4 +14,12 @@ export const VOICE = {
   'workshop.met': ['Just what your friend asked for!', 'What a show!'],
   'workshop.hint': ['Try the cam the other way round.'],
   'workshop.bow': ['Take a bow!'],
+  // Level 3, two riders.
+  'workshop.instruct.ask.turns': ['Make the two birds take turns when the flower looks!'],
+  'workshop.instruct.ask.together': ['Make the two birds move together when the flower looks!'],
+  'workshop.turns': ['They took turns!'],
+  'workshop.together': ['They moved together!'],
+  'workshop.not.turns': ['They moved together. Can you make them take turns?'],
+  'workshop.not.together': ['They took turns. Can you make them move together?'],
+  'workshop.hint.two': ['Try one cam the other way round.'],
 } satisfies Record<string, string[]>;

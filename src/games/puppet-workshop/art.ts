@@ -31,23 +31,28 @@ const WOOD = {
 const STEEL = { fill: toward(swatch.white.line, 0xffffff, 0.45), line: swatch.white.line };
 const CHAIN = { run: toward(ink, 0xffffff, 0.25), link: swatch.white.light };
 
-/** The box: back wall seen through the cut-away front, floor, sides and the lid with its collar and chain slot. */
-export function boxArt(slotX: number): Graphics {
+/**
+ * The box: back wall seen through the cut-away front, floor, sides and the lid with its collars and chain slot (level 3
+ * passes the wider box and a second collar).
+ */
+export function boxArt(slotX: number, box: typeof BOX = BOX, collars: number[] = [0]): Graphics {
   const g = new Graphics();
-  const w = BOX.x1 - BOX.x0;
-  g.roundRect(BOX.x0, BOX.y0, w, BOX.y1 - BOX.y0, 14)
+  const b = box;
+  const w = b.x1 - b.x0;
+  g.roundRect(b.x0, b.y0, w, b.y1 - b.y0, 14)
     .fill(WOOD.dark)
     .stroke({ color: WOOD.line, width: 5 });
   // The darker inside of the box, seen through the cut-away.
-  g.rect(BOX.x0 + 14, LID_BOTTOM, w - 28, FLOOR - LID_BOTTOM).fill(WOOD.inside);
-  g.rect(BOX.x0 + 14, FLOOR, w - 28, BOX.y1 - FLOOR - 4).fill(WOOD.fill);
+  g.rect(b.x0 + 14, LID_BOTTOM, w - 28, FLOOR - LID_BOTTOM).fill(WOOD.inside);
+  g.rect(b.x0 + 14, FLOOR, w - 28, b.y1 - FLOOR - 4).fill(WOOD.fill);
   // The lid, with the collar's hole and the chain slot.
-  g.roundRect(BOX.x0 - 8, LID_TOP, w + 16, LID_BOTTOM - LID_TOP, 6)
+  g.roundRect(b.x0 - 8, LID_TOP, w + 16, LID_BOTTOM - LID_TOP, 6)
     .fill(WOOD.fill)
     .stroke({ color: WOOD.line, width: 4 });
-  g.rect(-COLLAR_HALF - 6, LID_TOP - 10, 2 * COLLAR_HALF + 12, LID_BOTTOM - LID_TOP + 14)
-    .fill(STEEL.fill)
-    .stroke({ color: STEEL.line, width: 3 });
+  for (const x of collars)
+    g.rect(x - COLLAR_HALF - 6, LID_TOP - 10, 2 * COLLAR_HALF + 12, LID_BOTTOM - LID_TOP + 14)
+      .fill(STEEL.fill)
+      .stroke({ color: STEEL.line, width: 3 });
   g.roundRect(slotX - 14, LID_TOP + 2, 28, LID_BOTTOM - LID_TOP - 4, 4).fill(toward(WOOD.inside, ink, 0.3));
   return g;
 }
@@ -284,5 +289,42 @@ export function miniShow(
   const wheel = handwheelArt();
   wheel.position.set(CRANK.x, CRANK.y);
   c.addChild(wheel);
+  return c;
+}
+
+/**
+ * Level 3's request pictures: two birds on rods beside a looking flower, both stretched (move together) or one stretched
+ * and one bowing (take turns).
+ */
+export function pairRequestArt(
+  pair: 'together' | 'turns',
+  colors: [ColorName, ColorName],
+  size: number,
+): Container {
+  const c = new Container();
+  const bg = new Graphics();
+  bg.roundRect(-size / 2, -size / 2, size, size, 18)
+    .fill(cream)
+    .stroke({ color: WOOD.line, width: 4 });
+  c.addChild(bg);
+  const poses: ('bow' | 'stretch')[] = pair === 'together' ? ['stretch', 'stretch'] : ['bow', 'stretch'];
+  // Rider 2 stands on the side away from the flower, as in the box.
+  [-44, -6].forEach((x, i) => {
+    const pose = poses[i];
+    const rodH = pose === 'stretch' ? 52 : 18;
+    const rod = new Graphics().rect(-3, 0, 6, rodH).fill(cream).stroke({ color: ink, width: 1 });
+    rod.position.set(x, size / 2 - 14 - rodH);
+    const bird = birdArt(colors[1 - i]);
+    bird.scale.set(0.46);
+    bird.position.set(x, size / 2 - 14 - rodH);
+    if (pose === 'bow') bird.rotation = 0.55;
+    else bird.scale.y = 0.52;
+    c.addChild(rod, bird);
+  });
+  const head = flowerHead('tulip', 'pink');
+  head.scale.set(0.36);
+  head.rotation = Math.PI;
+  head.position.set(size / 2 - 26, -size / 2 + 36);
+  c.addChild(head);
   return c;
 }
