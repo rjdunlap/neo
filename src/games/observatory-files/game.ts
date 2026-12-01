@@ -1,5 +1,6 @@
-// Observatory Files levels 1–3 (docs/definitions/observatory-files.md): turn the invented sky and switch where the
-// watcher stood until one lettered setting fits every drawing. Never import ./index from here (G3c).
+// Observatory Files levels 1–4 (docs/definitions/observatory-files.md): turn the invented sky and switch where the
+// watcher stood until one lettered setting fits every drawing; at level 4, set an invented cluster's age until it fits
+// every snapshot. Never import ./index from here (G3c).
 import { Container, Graphics, Rectangle } from 'pixi.js';
 import { cream, ink, swatch } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
@@ -9,9 +10,28 @@ import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
 import type { LineId } from '../../content/voice-script';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
-import { arrowArt, chartArt, drawFact, drawLand, questionMark, tickArt, viewArt } from './art';
+import {
+  arrowArt,
+  chartArt,
+  clusterArt,
+  drawFact,
+  drawLand,
+  drawStarFact,
+  legendArt,
+  questionMark,
+  tickArt,
+  viewArt,
+} from './art';
 import { chartLayout, type Box, type ChartLayout } from './layout';
-import { CaseRound, SETTINGS, sameSetting, type Drawing, type Viewpoint } from './logic';
+import {
+  CaseRound,
+  SETTINGS,
+  isStarFact,
+  sameSetting,
+  type Drawing,
+  type Look,
+  type Viewpoint,
+} from './logic';
 
 type Button = { node: Container; panel: Graphics; art: Container };
 /** Each case's opening instruction, by level. */
@@ -19,6 +39,13 @@ const INSTRUCT: Record<number, LineId> = {
   1: 'observatory.instruct.1',
   2: 'observatory.instruct.2',
   3: 'observatory.instruct.3',
+  4: 'observatory.instruct.4',
+};
+/** The cluster file's reply to a Look closer that does not help: the look both surviving ages share. */
+const SAME: Record<Look, LineId> = {
+  steady: 'observatory.same.steady',
+  swollen: 'observatory.same.swollen',
+  finished: 'observatory.same.finished',
 };
 
 class Round implements Game {
@@ -46,6 +73,9 @@ class Round implements Game {
   private readonly claim: Button;
   private readonly cant: Button;
   private readonly glow = new Graphics();
+  /** The cluster file's fixed mass legend in the viewpoint slots (level 4 only), and its dial's ends. */
+  private legend: Container | null = null;
+  private readonly ends: ReturnType<typeof label>[] = [];
   /** The record a wrong claim outlined, or -1. */
   private outlined = -1;
   private busy = false;
@@ -58,7 +88,7 @@ class Round implements Game {
     this.L = chartLayout(ctx.view);
     ctx.stage.addChild(this.root);
     this.chartR = this.L.sky.r;
-    this.chart = chartArt(this.chartR);
+    this.chart = this.windowArt();
     this.sky.addChild(this.chart, this.land);
     this.sky.eventMode = 'none';
     this.dial.eventMode = 'none';
@@ -79,9 +109,42 @@ class Round implements Game {
     this.hilltop = this.button(() => this.setView('hilltop'));
     this.claim = this.button(() => void this.pressClaim());
     this.cant = this.button(() => this.pressCant());
+    if (this.cluster) {
+      // The viewpoint slots hold the legend instead: not buttons, so nothing there takes a tap.
+      for (const b of [this.dock, this.hilltop]) {
+        b.node.eventMode = 'none';
+        b.node.visible = false;
+      }
+      for (const word of ['young', 'old']) {
+        const t = label(word, 20, ink, '500');
+        t.eventMode = 'none';
+        this.ends.push(t);
+        this.root.addChild(t);
+      }
+    }
     this.glow.eventMode = 'none';
     this.root.addChild(this.glow);
     this.resize(ctx.view);
+  }
+
+  /** Level 4: the dial sets an invented cluster's age, not a turn of the sky. */
+  private get cluster() {
+    return this.round.c.kind === 'cluster';
+  }
+
+  /** The window's art: the turning chart (levels 1–3), or the cluster at the dial's age (level 4). */
+  private windowArt() {
+    return this.cluster ? clusterArt(this.chartR, this.h) : chartArt(this.chartR);
+  }
+
+  /** Level 4: redraw the cluster at the dial's age with a short fade; no star moves. */
+  private redrawCluster() {
+    const old = this.chart;
+    this.chart = this.windowArt();
+    this.sky.addChildAt(this.chart, 0);
+    old.destroy({ children: true });
+    this.chart.alpha = 0.4;
+    void this.ctx.tw.to(this.chart, { alpha: 1 }, { duration: 0.25, ease: ease.inOutSine });
   }
 
   private button(run: () => void): Button {
@@ -103,13 +166,24 @@ class Round implements Game {
   }
 
   start() {
-    void this.ctx.instruct(INSTRUCT[this.round.c.level]);
+    const said = this.ctx.instruct(INSTRUCT[this.round.c.level]);
+    if (this.cluster) void said.then(() => this.ctx.alive && void this.ctx.say('observatory.age'));
   }
 
   // Free moves -------------------------------------------------------------------------------------------------------
 
   private turnBy(d: -1 | 1) {
     if (this.busy) return;
+    if (this.cluster) {
+      // Age does not wrap: the arrows stop at the youngest and oldest notches.
+      const h = this.h + d;
+      if (h < 0 || h >= SETTINGS) return;
+      this.h = h;
+      sfx.bell(2 + this.h, 0.12);
+      this.redrawCluster();
+      this.drawState();
+      return;
+    }
     this.h = (this.h + d + SETTINGS) % SETTINGS;
     sfx.bell(2 + this.h, 0.12);
     void this.ctx.tw.to(this.turn, { h: this.turn.h + d }, { duration: 0.3, ease: ease.inOutSine });
@@ -129,6 +203,15 @@ class Round implements Game {
     if (this.busy || this.round.stage === 'ask') return;
     const s = this.round.c.candidates[i];
     this.visited.add(i);
+    if (this.cluster) {
+      // Straight to that age; the viewpoint stays as it is (a cluster case ignores it).
+      this.h = s.h;
+      sfx.bell(4 + i, 0.14);
+      this.redrawCluster();
+      this.drawState();
+      void this.ctx.say('observatory.notch', { letter: this.round.c.letters[i] });
+      return;
+    }
     let d = (s.h - this.h + SETTINGS) % SETTINGS;
     if (d > SETTINGS / 2) d -= SETTINGS;
     this.h = s.h;
@@ -140,12 +223,14 @@ class Round implements Game {
   }
 
   private tapRecord(i: number) {
-    if (i < this.round.open.length) void this.ctx.say('observatory.record');
+    if (i < this.round.open.length)
+      void this.ctx.say(this.cluster ? 'observatory.snapshot' : 'observatory.record');
   }
 
   /** Which candidate the model is set to, or -1. */
   private get current() {
-    return this.round.c.candidates.findIndex((s) => sameSetting(s, { h: this.h, view: this.view }));
+    const c = this.round.c;
+    return c.candidates.findIndex((s) => sameSetting(s, { h: this.h, view: this.view }, c.kind));
   }
 
   // Claims -------------------------------------------------------------------------------------------------------------
@@ -153,7 +238,7 @@ class Round implements Game {
   private async pressClaim() {
     if (this.busy || this.round.stage !== 'claim') return;
     const i = this.current;
-    if (i < 0) return void this.ctx.say('observatory.pick');
+    if (i < 0) return void this.ctx.say(this.cluster ? 'observatory.pick.age' : 'observatory.pick');
     const letter = this.round.c.letters[i];
     const out = this.round.claim(i);
     if (out.kind === 'ignore') return;
@@ -190,7 +275,8 @@ class Round implements Game {
     }
     this.drawState();
     void this.ctx.say('observatory.cant.ask').then(() => {
-      if (this.ctx.alive && this.round.stage === 'ask') void this.ctx.instruct('observatory.instruct.ask');
+      if (this.ctx.alive && this.round.stage === 'ask')
+        void this.ctx.instruct(this.cluster ? 'observatory.instruct.look' : 'observatory.instruct.ask');
     });
   }
 
@@ -198,8 +284,10 @@ class Round implements Game {
     if (this.busy) return;
     const out = this.round.ask(q);
     if (out.kind === 'ignore') return;
-    if (out.kind === 'useless')
+    if (out.kind === 'useless') {
+      if (out.look) return void this.ctx.say(SAME[out.look]);
       return void this.ctx.say(out.yes ? 'observatory.useless' : 'observatory.useless.no');
+    }
     this.reveal(this.round.open.length - 1);
     await this.ctx.say('observatory.decides');
     if (this.ctx.alive && !this.round.finished) void this.ctx.instruct('observatory.instruct.claim');
@@ -228,7 +316,7 @@ class Round implements Game {
       speed: [60, 160],
       gravity: -20,
     });
-    await this.ctx.say('observatory.right', { letter });
+    await this.ctx.say(this.cluster ? 'observatory.right.age' : 'observatory.right', { letter });
     for (let i = 0; i < this.round.open.length && this.ctx.alive; i++) {
       const n = this.records[i].node;
       sfx.bell(4 + i, 0.15);
@@ -236,7 +324,7 @@ class Round implements Game {
       await this.ctx.tw.to(n.scale, { x: 1, y: 1 }, { duration: 0.2 });
     }
     if (!this.ctx.alive) return;
-    await this.ctx.say('observatory.done');
+    await this.ctx.say(this.cluster ? 'observatory.done.age' : 'observatory.done');
     if (this.ctx.alive) this.ctx.finish({ misses: this.round.misses, hints: this.round.hints });
   }
 
@@ -283,7 +371,7 @@ class Round implements Game {
   // Drawing ----------------------------------------------------------------------------------------------------------
 
   update() {
-    this.chart.rotation = (-this.turn.h * Math.PI) / 4;
+    if (!this.cluster) this.chart.rotation = (-this.turn.h * Math.PI) / 4;
   }
 
   resize(view: View) {
@@ -293,7 +381,7 @@ class Round implements Game {
     if (this.chartR !== L.sky.r) {
       const old = this.chart;
       this.chartR = L.sky.r;
-      this.chart = chartArt(L.sky.r);
+      this.chart = this.windowArt();
       this.sky.addChildAt(this.chart, 0);
       old.destroy({ children: true });
     }
@@ -323,7 +411,8 @@ class Round implements Game {
     const r = this.round;
     const c = r.c;
     this.update();
-    drawLand(this.land, this.view, L.sky.r);
+    if (this.cluster) this.land.clear();
+    else drawLand(this.land, this.view, L.sky.r);
     // The dial: eight notches, the current one ringed, the candidates lettered.
     const g = this.dial.clear();
     for (let k = 0; k < SETTINGS; k++) {
@@ -331,6 +420,11 @@ class Round implements Game {
       const lettered = c.candidates.some((s) => s.h === k);
       g.circle(x, L.dialY, lettered ? 17 : 8).fill(lettered ? swatch.purple.fill : swatch.white.line);
       if (k === this.h) g.circle(x, L.dialY, 22).stroke({ width: 5, color: swatch.yellow.fill });
+    }
+    if (this.ends.length) {
+      const half = ((SETTINGS - 1) / 2) * L.dialPitch;
+      this.ends[0].position.set(L.sky.x - half - 44, L.dialY);
+      this.ends[1].position.set(L.sky.x + half + 36, L.dialY);
     }
     c.candidates.forEach((s, i) => {
       const t = this.dialLetters[i];
@@ -363,19 +457,21 @@ class Round implements Game {
     this.setArt(this.back, arrowArt(-1, 1.4));
     this.place(this.on, L.on, swatch.white.light, swatch.white.line);
     this.setArt(this.on, arrowArt(1, 1.4));
-    for (const [b, v] of [
-      [this.dock, 'dock'],
-      [this.hilltop, 'hilltop'],
-    ] as const) {
-      const here = this.view === v;
-      this.place(
-        b,
-        v === 'dock' ? L.dock : L.hilltop,
-        here ? swatch.yellow.light : swatch.white.light,
-        here ? swatch.yellow.line : swatch.white.line,
-      );
-      this.setArt(b, viewArt(v, 1));
-    }
+    if (this.cluster) this.drawLegend();
+    else
+      for (const [b, v] of [
+        [this.dock, 'dock'],
+        [this.hilltop, 'hilltop'],
+      ] as const) {
+        const here = this.view === v;
+        this.place(
+          b,
+          v === 'dock' ? L.dock : L.hilltop,
+          here ? swatch.yellow.light : swatch.white.light,
+          here ? swatch.yellow.line : swatch.white.line,
+        );
+        this.setArt(b, viewArt(v, 1));
+      }
     // Notches, or (levels 2–3, asking) the questions in their places.
     const asking = r.stage === 'ask';
     const cur = this.current;
@@ -391,6 +487,8 @@ class Round implements Game {
       const s = c.candidates[i];
       const letter = label(c.letters[i], 44);
       letter.anchor.set(0.5);
+      // A cluster notch is an age alone: no viewpoint picture.
+      if (this.cluster) return this.setArt(b, letter);
       const pic = viewArt(s.view, 0.8);
       const wide = L.notches[i].w > 150;
       letter.position.set(wide ? -44 : 0, wide ? 0 : -28);
@@ -403,7 +501,9 @@ class Round implements Game {
       this.place(b, box, cream, swatch.purple.line);
       const art = new Graphics();
       const s = Math.min(1, box.w / 150);
-      drawFact(art, c.questions[q].ask, -26 * s, 0, s, true);
+      const ask = c.questions[q].ask;
+      if (isStarFact(ask)) drawStarFact(art, ask, 0, 0, Math.min(1.1, box.w / 120, box.h / 100), true);
+      else drawFact(art, ask, -26 * s, 0, s, true);
       this.setArt(b, art);
     });
     this.claim.node.visible = !asking;
@@ -429,7 +529,23 @@ class Round implements Game {
   private drawRecord(g: Graphics, d: Drawing, box: Box) {
     const s = Math.min(box.w / 150, (box.h - 16) / (d.length * 50), 1.2);
     const pitch = Math.min(50 * s, (box.h - 16) / d.length);
-    d.forEach((f, k) => drawFact(g, f, -18 * s, (k - (d.length - 1) / 2) * pitch, s));
+    d.forEach((f, k) => {
+      // A snapshot holds one fact: one star of its mass, filling the card.
+      if (isStarFact(f)) drawStarFact(g, f, 0, 0, Math.min(1.4, (box.w - 12) / 110, (box.h - 12) / 90));
+      else drawFact(g, f, -18 * s, (k - (d.length - 1) / 2) * pitch, s);
+    });
+  }
+
+  /** Level 4: the fixed mass legend spans both viewpoint slots. */
+  private drawLegend() {
+    const { dock, hilltop } = this.L;
+    const left = dock.x - dock.w / 2;
+    const right = hilltop.x + hilltop.w / 2;
+    this.legend?.destroy({ children: true });
+    this.legend = legendArt(right - left, Math.max(dock.h, hilltop.h));
+    this.legend.eventMode = 'none';
+    this.legend.position.set((left + right) / 2, dock.y);
+    this.root.addChildAt(this.legend, this.root.getChildIndex(this.dial) + 1);
   }
 
   private drawGlow() {

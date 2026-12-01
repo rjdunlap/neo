@@ -1,11 +1,11 @@
-// Observatory Files levels 1–3 (docs/definitions/observatory-files.md): an invented sky chart turns about a still star
-// behind a fixed horizon. Set the chart and the watcher's place until the model agrees with every record; keep two
-// settings while both fit, and ask the question that decides between them. Everything here is invented: no real star,
-// pattern, date or place.
+// Observatory Files levels 1–4 (docs/definitions/observatory-files.md): an invented sky chart turns about a still star
+// behind a fixed horizon (levels 1–3), or an invented star cluster's age dial sets how each mass of star looks (level 4).
+// Set the model until it agrees with every record; keep two settings while both fit, and ask the question that decides
+// between them. Everything here is invented: no real star, pattern, cluster, age, date or place.
 import type { BandLevels } from '../../progress/difficulty';
 
-/** School plays the worked case only (its top, about 11–12); grown-ups also get the open case and the season file. */
-export const LEVELS: BandLevels = { school: { min: 1, max: 1 }, grownup: { min: 1, max: 3 } };
+/** School plays the worked case only (its top, about 11–12); grown-ups also get the open, season and cluster files. */
+export const LEVELS: BandLevels = { school: { min: 1, max: 1 }, grownup: { min: 1, max: 4 } };
 
 /** The three invented patterns: the Zigzag, the Ring and the Ladder. */
 export const PATTERNS = ['zigzag', 'ring', 'ladder'] as const;
@@ -47,9 +47,36 @@ export interface Fact {
   at?: number;
   cover?: Cover;
 }
-export type Drawing = readonly Fact[];
 
-export function factHolds(f: Fact, s: Setting): boolean {
+// The cluster file (level 4) ---------------------------------------------------------------------------------------
+
+/** The cluster's three invented masses, big to small. Every star of one mass looks the same at a given age. */
+export const MASSES = ['big', 'middle', 'small'] as const;
+export type Mass = (typeof MASSES)[number];
+/** Steady (shining evenly, each mass's longest stage), swollen (puffed up into a giant), finished (done shining as before). */
+export type Look = 'steady' | 'swollen' | 'finished';
+/**
+ * The invented, ordered stage table: the age notch each mass swells at and finishes at. Bigger masses swell and finish
+ * strictly sooner; the small stars finish past the dial. Only orders are claimed, never durations.
+ */
+export const STAGES: Record<Mass, { swells: number; finishes: number }> = {
+  big: { swells: 2, finishes: 3 },
+  middle: { swells: 4, finishes: 6 },
+  small: { swells: 7, finishes: 8 },
+};
+export const lookOf = (m: Mass, h: number): Look =>
+  h >= STAGES[m].finishes ? 'finished' : h >= STAGES[m].swells ? 'swollen' : 'steady';
+/** One snapshot of the cluster: how the stars of one mass looked. */
+export interface StarFact {
+  mass: Mass;
+  look: Look;
+}
+export const isStarFact = (f: Fact | StarFact): f is StarFact => 'mass' in f;
+
+export type Drawing = readonly (Fact | StarFact)[];
+
+export function factHolds(f: Fact | StarFact, s: Setting): boolean {
+  if (isStarFact(f)) return lookOf(f.mass, s.h) === f.look;
   const c = coverOf(f.p, s);
   if (f.show !== (c === null)) return false;
   if (f.at !== undefined && angleOf(f.p, s.h) !== f.at) return false;
@@ -62,16 +89,22 @@ export const fits = (r: Drawing, s: Setting) => r.every((f) => factHolds(f, s));
 export const ALL_SETTINGS: readonly Setting[] = Array.from({ length: SETTINGS }, (_, h) =>
   VIEWPOINTS.map((view) => ({ h, view })),
 ).flat();
-export const sameSetting = (a: Setting, b: Setting) => a.h === b.h && a.view === b.view;
+/** Whether two settings match: a cluster case's settings are ages alone, its `view` fixed and ignored. */
+export const sameSetting = (a: Setting, b: Setting, kind: CaseKind = 'chart') =>
+  a.h === b.h && (kind === 'cluster' || a.view === b.view);
 
 /** A question she may ask in the open case: whether a fact held. Its answer becomes a record from the true setting. */
 export interface Question {
-  /** What it asks about. */
-  ask: Fact;
+  /** What it asks about. A cluster question's look is only its answer at the first survivor; it names the mass. */
+  ask: Fact | StarFact;
 }
+
+/** A chart case turns the sky and switches viewpoint; a cluster case sets an age on a dial that does not wrap. */
+export type CaseKind = 'chart' | 'cluster';
 
 export interface Case {
   level: number;
+  kind: CaseKind;
   /** Lettered candidates on the dial. */
   letters: readonly string[];
   candidates: readonly Setting[];
@@ -88,6 +121,7 @@ export interface Case {
 /** Level 1, The worked case: record 1 leaves A and B; record 2 (the Ladder straight above) decides A. */
 const WORKED: Case = {
   level: 1,
+  kind: 'chart',
   letters: ['A', 'B', 'C'],
   candidates: [
     { h: 3, view: 'dock' },
@@ -110,6 +144,7 @@ const WORKED: Case = {
 /** Level 2, The open case: both records leave D and E, so Can't tell; then a helpful question decides E. */
 const OPEN: Case = {
   level: 2,
+  kind: 'chart',
   letters: ['D', 'E', 'F'],
   candidates: [
     { h: 1, view: 'dock' },
@@ -133,6 +168,7 @@ const OPEN: Case = {
  */
 const SEASON: Case = {
   level: 3,
+  kind: 'chart',
   letters: ['G', 'H', 'I'],
   candidates: [
     { h: 5, view: 'dock' },
@@ -149,19 +185,47 @@ const SEASON: Case = {
   answer: 0,
 };
 
-export const CASES: Record<number, Case> = { 1: WORKED, 2: OPEN, 3: SEASON };
-export const caseFor = (level: number): Case => CASES[Math.min(3, Math.max(1, level))];
+/**
+ * Level 4, The cluster file: an invented cluster's age, J (2), K (3) or L (4). The small stars steady leaves all three;
+ * the big stars finished rules out J. K and L both fit, so Can't tell; of three Look-closer choices only the middle star
+ * tells them apart, and it decides K. The view is fixed and ignored.
+ */
+const CLUSTER: Case = {
+  level: 4,
+  kind: 'cluster',
+  letters: ['J', 'K', 'L'],
+  candidates: [
+    { h: 2, view: 'dock' },
+    { h: 3, view: 'dock' },
+    { h: 4, view: 'dock' },
+  ],
+  records: [[{ mass: 'small', look: 'steady' }], [{ mass: 'big', look: 'finished' }]],
+  openAtStart: 2,
+  questions: [
+    { ask: { mass: 'big', look: 'finished' } },
+    { ask: { mass: 'middle', look: 'steady' } },
+    { ask: { mass: 'small', look: 'steady' } },
+  ],
+  answer: 1,
+};
+
+export const CASES: Record<number, Case> = { 1: WORKED, 2: OPEN, 3: SEASON, 4: CLUSTER };
+export const caseFor = (level: number): Case => CASES[Math.min(4, Math.max(1, level))];
+/** The ages a cluster case's dial runs over (it does not wrap). */
+export const AGES = SETTINGS;
 
 const DESCRIPTIONS: Record<number, string> = {
   1: 'The worked case: turn an invented sky and switch between the dock and the hilltop until one of three settings fits two watchers’ drawings',
   2: 'The open case: two settings fit both drawings, so say you can’t tell yet, then pick the question that decides it',
   3: 'The season file: the same hour on different season steps; say you can’t tell while two fit, then find the one question of three that tells them apart',
+  4: 'The cluster file: set an invented cluster’s age until the model matches two snapshots; say you can’t tell while two ages fit, then look closer at the star that tells them apart',
 };
 export const describeLevel = (level: number) => DESCRIPTIONS[caseFor(level).level];
 
 /** The answer a question gets from the case's true setting, drawn as a new record. */
 export function answerFor(c: Case, q: Question): Drawing {
   const truth = c.candidates[c.answer];
+  if (isStarFact(q.ask)) return [{ mass: q.ask.mass, look: lookOf(q.ask.mass, truth.h) }];
   const yes = factHolds(q.ask, truth);
   if (yes) return [q.ask];
   // A "no": the pattern's real state at the true setting.
@@ -190,9 +254,12 @@ export type CantOut =
   | { kind: 'right'; opened: boolean }
   /** Only one fits now: one miss. */
   | { kind: 'wrong'; opened: boolean };
-/** An unhelpful question is still answered: `yes` says whether its fact held (the same for every survivor). */
+/**
+ * An unhelpful question is still answered: `yes` says whether its fact held (the same for every survivor); for a
+ * cluster question, `look` is the look the survivors share.
+ */
 export type AskOut =
-  { kind: 'ignore' } | { kind: 'useless'; yes: boolean } | { kind: 'decides'; record: Drawing };
+  { kind: 'ignore' } | { kind: 'useless'; yes: boolean; look?: Look } | { kind: 'decides'; record: Drawing };
 
 /**
  * One case. Trying settings is free and lives in the scene; this counts claims. Two misses on one step glow its target;
@@ -288,13 +355,16 @@ export class CaseRound {
     return { kind: 'wrong', opened: false };
   }
 
-  /** Ask a next question (levels 2–3). An unhelpful one is answered and free; a helpful one adds its answer as a record. */
+  /** Ask a next question (levels 2–4). An unhelpful one is answered and free; a helpful one adds its answer as a record. */
   ask(q: number): AskOut {
     if (this.stage !== 'ask' || q < 0 || q >= this.c.questions.length) return { kind: 'ignore' };
     const question = this.c.questions[q];
     const fitting = this.survivors().map((i) => this.c.candidates[i]);
-    if (!helps(question, fitting))
-      return { kind: 'useless', yes: factHolds(question.ask, this.c.candidates[this.c.answer]) };
+    if (!helps(question, fitting)) {
+      const truth = this.c.candidates[this.c.answer];
+      const look = isStarFact(question.ask) ? lookOf(question.ask.mass, truth.h) : undefined;
+      return { kind: 'useless', yes: factHolds(question.ask, truth), look };
+    }
     const record = answerFor(this.c, question);
     this.answers.push(record);
     this.stage = 'claim';

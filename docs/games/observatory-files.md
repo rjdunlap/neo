@@ -9,13 +9,14 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1 |
-| grown-up | 1–3 |
+| grown-up | 1–4 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | The worked case: turn an invented sky and switch between the dock and the hilltop until one of three settings fits two watchers’ drawings |
 | 2 | The open case: two settings fit both drawings, so say you can’t tell yet, then pick the question that decides it |
 | 3 | The season file: the same hour on different season steps; say you can’t tell while two fit, then find the one question of three that tells them apart |
+| 4 | The cluster file: set an invented cluster’s age until the model matches two snapshots; say you can’t tell while two ages fit, then look closer at the star that tells them apart |
 
 <!-- end generated -->
 
