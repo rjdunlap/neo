@@ -45,6 +45,8 @@ One game per session; each line's placement or band was settled by its dive's *D
 
 Refilled 2026-11-29 from the dives' slice lists, checked against `LEVELS` on `origin/main` and the open pull requests (*Make a pattern* went to Next ten; *Butterfly paper* and *Stories I know* went there 2026-11-29 when D9b landed, and *Wrapping paper* when D6 landed the same day). Weekly reconciliation 2026-11-29 added `rainbow-fingers` level 14 *Copy the picture* and `letter-trails` level 19 *Shape Trails* to [Next ten](ready/next/).
 
+- **`puppet-workshop`, levels 1–2, a new game** (new-game tier; [definition](definitions/puppet-workshop.md), defined 2026-11-30): a show box whose one crank turns a chain, a cam and a flower; tap the cam to refit it a half turn so a songbird on a rod bows or stretches when the flower looks at it (pre-K free show, school three asks with a role swap, then a free show). Exact flat-footed eccentric lift, no misses, hints once per ask, nothing kept; home Painted Canyon (one page at every band, measured).
+
 
 ### Project review (2026-11-28)
 
