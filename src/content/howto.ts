@@ -150,6 +150,7 @@ import { HOW_TO as rhythmNeighborsHowTo } from '../games/rhythm-neighbors/howto.
 import { HOW_TO as ribbonWorkshopHowTo } from '../games/ribbon-workshop/howto.ts';
 import { HOW_TO as riverTabletsHowTo } from '../games/river-tablets/howto.ts';
 import { HOW_TO as robotPathHowTo } from '../games/robot-path/howto.ts';
+import { HOW_TO as rollTableHowTo } from '../games/roll-table/howto.ts';
 import { HOW_TO as roundupHowTo } from '../games/roundup/howto.ts';
 import { HOW_TO as ruleMachineHowTo } from '../games/rule-machine/howto.ts';
 import { HOW_TO as sampleSafariHowTo } from '../games/sample-safari/howto.ts';
@@ -378,6 +379,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'ribbon-workshop': ribbonWorkshopHowTo,
   'river-tablets': riverTabletsHowTo,
   'robot-path': robotPathHowTo,
+  'roll-table': rollTableHowTo,
   'roundup': roundupHowTo,
   'rule-machine': ruleMachineHowTo,
   'sample-safari': sampleSafariHowTo,

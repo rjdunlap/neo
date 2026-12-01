@@ -55,7 +55,7 @@ For when there is one; nothing has been tried on an iPad yet.
 
 <!-- generated: land counts (npm run game-docs) -->
 
-The island is a world of **11 themed lands**: **Bubble Beach** (16), **Music Mountain** (8), **Painted Canyon** (12), **Barnyard** (15), **Counting Cove** (14), **Cozy Village** (23), **Rainbow Meadow** (18), **Puzzle Peaks** (21), **Story Grove** (22), **Tinker Lab** (33) and **Lantern Lake** (29, grown-up puzzles, shown to a child behind its signpost).
+The island is a world of **11 themed lands**: **Bubble Beach** (16), **Music Mountain** (8), **Painted Canyon** (12), **Barnyard** (15), **Counting Cove** (14), **Cozy Village** (23), **Rainbow Meadow** (18), **Puzzle Peaks** (21), **Story Grove** (22), **Tinker Lab** (34) and **Lantern Lake** (29, grown-up puzzles, shown to a child behind its signpost).
 
 <!-- end generated -->
 
@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 211 games; the 180 child games are listed below and the 31 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 178 games, and "grown-up" (13 and up) is played by 67 games: the 31 grown-up puzzles and 36 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 212 games; the 181 child games are listed below and the 31 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 179 games, and "grown-up" (13 and up) is played by 67 games: the 31 grown-up puzzles and 36 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -255,6 +255,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Wave Ribbon](docs/games/wave-ribbon.md) | school–grown-up | Tinker Lab | 4 | tap Send and a smooth pulse runs along a stretched ribbon to a little flag, while a beaded ring on a post rises and settles back in place: the wave travels, the bead only goes up and down. Replay and Step let her look closely, one quarter-second frame at a time, along a frozen time ruler. |
 | [Pond Merge](docs/games/pond-merge.md) | pre-K–school | Tinker Lab | 3 | drop sleepy friends into a round pond; two of the same size that touch pop into the next size up, from egg to chick to duckling to duck |
 | [Orbit Garden](docs/games/orbit-garden.md) | school–grown-up | Tinker Lab | 3 | toss a seed pod soft, middle or hard round a tiny garden world: too soft falls in and grows a flower, too hard flies away, just right goes all the way round through the hoop and back to the basket (level 1) |
+| [Roll Table](docs/games/roll-table.md) | pre-K–school | Tinker Lab | 3 | pull back a ball on a wooden table and let go: it rolls the other way and clacks into a rack of six pins |
 
 <!-- end generated -->
 
@@ -471,6 +472,7 @@ BROWSER_SUITE=woods WOODS_ONLY=penguin npm run test:browser       # one game's o
 | `blocktopple` | Block Topple levels 1, 3, 4 and 5 (`TOPPLE_LEVELS=5` for one): three solver pulls at level 1 (0/0); level 3 in portrait with a short shot and a hill shot (2 misses), the dotted path, three tips, saved 2/1, and Tinker Lab launch; level 4 in portrait with two thumps (no miss), the golden band, three tips, saved 0/1; level 5 in portrait with two wrong counts on line 1 (1 miss, counted aloud), the glowing pad (1 hint), three tips with right counts, saved 1/1 | Ghost finger: `FINGER_ONLY=block-topple` |
 | `drawaramp` | Draw a Ramp levels 1 and 3: level 1 in landscape draws the reference ramp, one empty Go nudge, and pops both balloons (0/0); level 3 in portrait with one flat ramp that misses (free, dotted trail), Hint (1 hint), both reference ramps, pop twice, saved 0/1 | Ghost finger: `FINGER_ONLY=draw-a-ramp` |
 | `pondmerge` | Pond Merge levels 1 and 3: level 1 in landscape follows the hint rule until a duck appears (0/0); level 3 in portrait with a drop, a free take-back, one Hint (1 hint), then a swan, saved 0/1 | Ghost finger: `FINGER_ONLY=pond-merge` |
+| `rolltable` | Roll Table levels 1 and 3 on a touch phone: level 1 sideways with one soft roll that knocks nothing (free) and a Hint pressed during it (shown once the roll settles), then the hint shots clear the pins (0/1); level 3 upright at 390 × 844 with one Hint (the ghost pull shows), then three pots, saved 0/1 | Ghost finger: `FINGER_ONLY=roll-table` |
 | `logroll` | Log Roll levels 1, 4, 5, 6 and 7: invalid rolls, Hint, Undo, cradle stand, refused moss stand, lying/standing switch presses, bridge undo/reset, portrait and Tinker Lab launch | `LOG_ROLL_LEVELS=6,7` filters levels; ghost finger: `FINGER_ONLY=log-roll FINGER_LEVELS=6,7` |
 | `snowball` | Snowball Merge levels 1 and 3: inert press, Hint counted once, Undo/Restart, portrait and Lantern Lake return | Ghost finger: `FINGER_ONLY=snowball-merge` |
 | `cuestudio` | Cue Studio levels 1–3: creative Play/Step and edit invalidation, requested and actual traces, free watch, wrong Checks, automatic mismatch clue, local repair/Undo, counted-once help, Check invalidation, 112-unit targets in four views, portrait screenshot, one sticker each | `CUE_LEVELS=3`; ghost finger: `FINGER_ONLY=cue-studio FINGER_LEVELS=3` |
