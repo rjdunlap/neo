@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 
-// Orbit Garden levels 1–2 on an upright phone: free wrong tosses, one hint, finish and a sticker each.
+// Orbit Garden levels 1–3 on an upright phone: free wrong tosses, one hint, finish and a sticker each.
+// ORBIT_LEVELS=3 plays level 3 alone (four buttons, two hoops).
 export function createSuite({ page, launch, finished, screenshot }) {
   async function orbitGardenPlay() {
     const state = () =>
@@ -40,6 +41,7 @@ export function createSuite({ page, launch, finished, screenshot }) {
       kit.store.data.settings.howToCards = false;
     });
     await page.setViewportSize({ width: 390, height: 844 });
+    if (process.env.ORBIT_LEVELS === '3') return levelThree();
     await launch('orbit-garden', 1, 'Mia', 'school');
     await page.waitForFunction(() => neo.view.upright === true, null, { timeout: 5000 }).catch(() => {});
     const first = await state();
@@ -82,6 +84,39 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await finished('orbit-garden');
     assert.deepEqual(await savedScore(), [0, 1]);
     assert.equal((await state()).stickers, first.stickers + 2);
+    await levelThree();
+
+    async function levelThree() {
+      const before = (await page.evaluate(() => kit.store.data.stickers.length)) ?? 0;
+      await launch('orbit-garden', 3, 'Mia', 'school');
+      await page.waitForFunction(() => neo.view.upright === true, null, { timeout: 5000 }).catch(() => {});
+      const buttons = await page.evaluate(() => neo.scene.game.buttons.map((b) => b.toss));
+      assert.deepEqual(
+        buttons,
+        ['lowDip', 'middleDip', 'highDip', 'round'],
+        'four toss buttons in speed order',
+      );
+      const hoops = await page.evaluate(() => neo.scene.game.plan.gardens.map((g) => g.hoops.length));
+      assert.deepEqual(hoops, [2, 2], 'two gardens of two hoops');
+      // A free wrong toss: the first button is never the finisher, and it dips inside.
+      await toss('lowDip');
+      await ready();
+      assert.deepEqual((await state()).score, [0, 0], 'a loop that misses a hoop is free');
+      await page.evaluate(() => neo.scene.game.askForHint());
+      let t = await state();
+      assert.equal(t.glowing, t.target, 'the hint glows the toss through both hoops');
+      assert.deepEqual(t.score, [0, 1]);
+      for (let garden = 0; garden < 2; garden++) {
+        await ready();
+        t = await state();
+        assert.equal(t.garden, garden);
+        if (garden === 1) await screenshot('orbit-garden-3-upright');
+        await toss(t.target);
+      }
+      await finished('orbit-garden');
+      assert.deepEqual(await savedScore(), [0, 1]);
+      assert.equal((await state()).stickers, before + 1);
+    }
   }
   return { orbitGardenPlay };
 }

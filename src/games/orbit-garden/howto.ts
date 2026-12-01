@@ -11,15 +11,21 @@ export const HOW_TO: GameHowTo = {
     {
       text: 'Three gardens, three hoops. Every toss goes round; tap the one whose loop passes through the hoop.',
       from: 2,
+      to: 2,
     },
     {
       text: 'Loop wide of the hoop: a softer toss dips closer. Loop inside it: a harder toss stays wider.',
       from: 2,
     },
+    {
+      text: 'Four tosses, two hoops on one trail. Find the one toss whose loop goes through both.',
+      from: 3,
+    },
   ],
   finish: [
     { text: 'The round ends when a pod goes round through the hoop.', to: 1 },
-    { text: 'The round ends after the third hoop.', from: 2 },
+    { text: 'The round ends after the third hoop.', from: 2, to: 2 },
+    { text: 'The round ends after the second garden, each with two hoops.', from: 3 },
   ],
   note: 'Every toss is a free try, never a mistake. Show a hint makes the right toss glow.',
 };
