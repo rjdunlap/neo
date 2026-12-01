@@ -12,7 +12,7 @@
 | toddler | 1–2 |
 | preschool | 2–3 |
 | pre-K | 3, 5 |
-| school | 5, 6, 7, 8 |
+| school | 5, 6, 7, 8, 9, 10 |
 
 | Level | Plays like |
 | --- | --- |
@@ -24,6 +24,8 @@
 | 6 | Make this view: move the Moon round the Earth until the window shows the asked-for Moon, three boards |
 | 7 | Mend the model: move the Moons until every note about how much was lit agrees, two boards |
 | 8 | What could it be?: say can't tell while two places fit, then open the note that decides, two cases |
+| 9 | Shadow or phase?: tell Moon phases apart from Earth's shadow, three boards |
+| 10 | Why not every month?: find which two stops around the year line up the tilted Moon path with Earth's shadow, two rounds |
 
 <!-- end generated -->
 

@@ -37,9 +37,12 @@ import {
   RECORD_LEVEL,
   MEND_LEVEL,
   MAYBE_LEVEL,
+  ECLIPSE_LEVEL,
+  TILT_LEVEL,
 } from './logic';
 import { OrbitGame, RecordGame } from './linked';
 import { MaybeGame, MendGame } from './evidence';
+import { EclipseGame, TiltGame } from './eclipse';
 
 /** Each level's authored first round leads its first round of a session, and every demonstration. */
 const authoredShown = new Set<number>();
@@ -577,4 +580,8 @@ export const create: GameModule['create'] = (ctx) =>
         ? new MendGame(ctx)
         : ctx.level === MAYBE_LEVEL
           ? new MaybeGame(ctx)
-          : new MoonWindow(ctx);
+          : ctx.level === ECLIPSE_LEVEL
+            ? new EclipseGame(ctx)
+            : ctx.level === TILT_LEVEL
+              ? new TiltGame(ctx)
+              : new MoonWindow(ctx);

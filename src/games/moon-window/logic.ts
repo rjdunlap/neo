@@ -80,7 +80,7 @@ export function polygonArea(pts: Point[]): number {
 
 // Levels ---------------------------------------------------------------------------------------------
 
-export type Mode = 'look' | 'same' | 'compare' | 'record' | 'orbit' | 'mend' | 'maybe';
+export type Mode = 'look' | 'same' | 'compare' | 'record' | 'orbit' | 'mend' | 'maybe' | 'eclipse' | 'tilt';
 export interface Plan {
   level: number;
   mode: Mode;
@@ -138,6 +138,19 @@ export const PLANS: readonly Plan[] = [
     description:
       "What could it be?: say can't tell while two places fit, then open the note that decides, two cases",
   },
+  {
+    level: 9,
+    mode: 'eclipse',
+    name: 'Shadow or phase?',
+    description: "Shadow or phase?: tell Moon phases apart from Earth's shadow, three boards",
+  },
+  {
+    level: 10,
+    mode: 'tilt',
+    name: 'Why not every month?',
+    description:
+      "Why not every month?: find which two stops around the year line up the tilted Moon path with Earth's shadow, two rounds",
+  },
 ];
 
 /** Level 4, lap's opening before level 1 (after the ladder, so no saved level moves); toddler still starts at 1. */
@@ -150,7 +163,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 2 },
   preschool: { min: 2, max: 3 },
   prek: { min: 3, max: 5, order: [3, 5] },
-  school: { min: 5, max: 8, order: [5, 6, 7, 8] },
+  school: { min: 5, max: 10, order: [5, 6, 7, 8, 9, 10] },
 };
 /** Levels 5–6, Linked views (docs/definitions/moon-window-linked-views.md). */
 export const RECORD_LEVEL = 5;
@@ -160,6 +173,9 @@ export const isLinked = (level: number) => level === RECORD_LEVEL || level === O
 export const MEND_LEVEL = 7;
 export const MAYBE_LEVEL = 8;
 export const isEvidence = (level: number) => level === MEND_LEVEL || level === MAYBE_LEVEL;
+/** Levels 9–10, Eclipses (docs/definitions/moon-window-9-10.md). */
+export const ECLIPSE_LEVEL = 9;
+export const TILT_LEVEL = 10;
 export const moonPlan = (level: number): Plan => PLANS[Math.min(Math.max(level, 1), PLANS.length) - 1];
 
 /** Levels 1 and 4: a start stop and three Later presses (or touches), four views in model order. */
@@ -527,6 +543,8 @@ export interface WindowLayout {
   orbit?: OrbitLayout;
   /** Levels 7–8: the orbit picture, the notes and their controls (the window is `window`). */
   evidence?: EvidenceLayout;
+  /** Level 10: the year view, the edge-on view and their controls (the window is the edge-on frame). */
+  tilt?: TiltLayout;
 }
 export interface EvidenceLayout {
   earth: Point;
@@ -583,7 +601,8 @@ const UPRIGHT_RIBBON_GAP = 10;
 /** Where everything goes for a view; null if it cannot fit without shrinking (the test fails rather than the layout). */
 export function windowLayout(view: View, level: number): WindowLayout | null {
   if (isEvidence(level)) return checked(view, level, evidenceLayout(view, level));
-  if (isLinked(level)) return checked(view, level, linkedLayout(view, level));
+  if (level === TILT_LEVEL) return checked(view, level, tiltLayout(view));
+  if (isLinked(level) || level === ECLIPSE_LEVEL) return checked(view, level, linkedLayout(view, level));
   const portrait = view.h > view.w;
   const cardMoonR = moonPlan(level).mode === 'compare' ? MOON_R : 70;
   // Upright, a little higher, so a slot's thumbnail card (drawn a few units past its slot) stays on screen.
@@ -682,7 +701,7 @@ const ORBIT_WINDOW = 240;
 const REQUEST = 200;
 const CHECK = 140;
 
-/** Levels 5–6: the shapes of the linked views, upright first and sideways; `windowLayout` checks them. */
+/** Levels 5–6 (and level 9, which reuses level 6's orbit picture): the shapes of the linked views, upright first and sideways; `windowLayout` checks them. */
 function linkedLayout(view: View, level: number): WindowLayout {
   const portrait = view.h > view.w;
   const down = portrait ? Math.max(0, (view.h - 1024) * 0.4) : 0;
@@ -722,7 +741,7 @@ function linkedLayout(view: View, level: number): WindowLayout {
     }
     return { ...base, window, moonR: window.w * 0.27, record };
   }
-  // Level 6.
+  // Levels 6 and 9.
   let earth: Point;
   let window: Box;
   let request: Box;
@@ -771,9 +790,15 @@ export function shownBoxes(L: WindowLayout, level: number): Box[] {
     return [...common, e.tick, e.cant, ...e.envelopes, e.small];
   }
   if (L.record) return [L.window, ...L.record.frames, L.record.replay, ...L.record.cards];
+  if (L.tilt) {
+    const t = L.tilt;
+    return [L.window, ...t.stops, t.sun, t.mark, t.check];
+  }
   if (L.orbit) {
     const o = L.orbit;
-    return [L.window, ...o.stops, o.earthBox, o.sun, o.request, o.check, o.replay];
+    // Level 9 has no Go round: the window and the shadow are the things to watch.
+    const replay = level === ECLIPSE_LEVEL ? [] : [o.replay];
+    return [L.window, ...o.stops, o.earthBox, o.sun, o.request, o.check, ...replay];
   }
   if (isBig(level)) return [L.window, ...L.ribbon];
   if (mode === 'look') return [L.window, L.later, ...L.ribbon];
@@ -1186,5 +1211,298 @@ function evidenceLayout(view: View, level: number): WindowLayout {
     request: off,
     ribbon: [],
     evidence,
+  };
+}
+
+// Levels 9–10, Eclipses ------------------------------------------------------------------------------------------------
+
+/** The stop where Earth's shadow falls (opposite the Sun) and the one between the Sun and Earth. */
+export const SHADOW_STOP = 4;
+export const SOLAR_STOP = 0;
+
+/** What a level-9 record card asks for: an amount lit outside Earth's shadow, the eclipsed full Moon, or the solar line-up. */
+export type EclipseTarget =
+  { kind: 'phase'; amount: 'slice' | 'half' | 'most' } | { kind: 'lunar' } | { kind: 'solar' };
+/** What the window shows from stop `k`: no Moon, the darkened copper full Moon in Earth's shadow, or an amount lit. */
+export type EclipseView = 'none' | 'lunar' | Amount;
+export function eclipseView(k: number): EclipseView {
+  if (k === SOLAR_STOP) return 'none';
+  if (k === SHADOW_STOP) return 'lunar';
+  return amountOf(k);
+}
+/** Every stop whose arrangement fits the card: both mirror stops for an amount, stop 4 alone for the shadow, 0 alone for the Sun. */
+export function matchingStops(t: EclipseTarget): number[] {
+  if (t.kind === 'lunar') return [SHADOW_STOP];
+  if (t.kind === 'solar') return [SOLAR_STOP];
+  return ALL_STOPS.filter((k) => eclipseView(k) === t.amount);
+}
+export interface EclipseBoard {
+  target: EclipseTarget;
+  start: number;
+}
+export const ECLIPSE_BOARDS = 3;
+export const AUTHORED_ECLIPSE: EclipseBoard[] = [
+  { target: { kind: 'phase', amount: 'slice' }, start: 3 },
+  { target: { kind: 'lunar' }, start: 2 },
+  { target: { kind: 'solar' }, start: 6 },
+];
+const OUTSIDE = [1, 2, 3, 5, 6, 7];
+export function eclipseBoards(rng: Rng, authored: boolean): EclipseBoard[] {
+  if (authored) return AUTHORED_ECLIPSE.map((b) => ({ ...b, target: { ...b.target } }));
+  const amount = rng.pick(['slice', 'half', 'most'] as const);
+  const phase: EclipseTarget = { kind: 'phase', amount };
+  const fits = matchingStops(phase);
+  return [
+    { target: phase, start: rng.pick(ALL_STOPS.filter((k) => !fits.includes(k) && k !== SHADOW_STOP)) },
+    { target: { kind: 'lunar' }, start: rng.pick(OUTSIDE) },
+    { target: { kind: 'solar' }, start: rng.pick(OUTSIDE) },
+  ];
+}
+/** The matching stop the Moon reaches soonest going forward (lowest stop on a tie); where it is, if that fits. */
+export function eclipseHint(b: EclipseBoard, pos: number): number {
+  const fits = matchingStops(b.target);
+  if (fits.includes(pos)) return pos;
+  return [...fits].sort((a, c) => pathTo(pos, a).length - pathTo(pos, c).length || a - c)[0];
+}
+
+/** `again`: a wrong Check already counted on this board, said again without counting. */
+export type EclipseCheck = 'right' | 'wrong' | 'again' | 'ignore';
+
+/**
+ * Level 9's round: the Moon moves freely to any stop; Check at a stop that does not fit is one miss per distinct stop per
+ * board. Two misses (or Show a hint) glow the nearest fitting stop, which counts one hint, at most one per board.
+ */
+export class EclipseRound {
+  index = 0;
+  misses = 0;
+  hints = 0;
+  at: number;
+  readonly checked = new Set<number>();
+  hinted = false;
+  constructor(readonly boards: EclipseBoard[]) {
+    this.at = boards[0].start;
+  }
+  get board(): EclipseBoard {
+    return this.boards[this.index];
+  }
+  get finished() {
+    return this.index >= this.boards.length;
+  }
+  get glowing() {
+    return !this.finished && this.hinted;
+  }
+  hintFor(): number {
+    return eclipseHint(this.board, this.at);
+  }
+  move(k: number): boolean {
+    if (this.finished || k === this.at || k < 0 || k >= STOPS) return false;
+    this.at = k;
+    return true;
+  }
+  check(): EclipseCheck {
+    if (this.finished) return 'ignore';
+    if (matchingStops(this.board.target).includes(this.at)) {
+      this.index++;
+      this.checked.clear();
+      this.hinted = false;
+      if (!this.finished) this.at = this.board.start;
+      return 'right';
+    }
+    if (this.checked.has(this.at)) return 'again';
+    this.checked.add(this.at);
+    this.misses++;
+    if (this.checked.size >= 2) this.glow();
+    return 'wrong';
+  }
+  ask() {
+    if (!this.finished) this.glow();
+  }
+  private glow() {
+    if (this.hinted) return;
+    this.hinted = true;
+    this.hints++;
+  }
+  restart() {
+    this.index = 0;
+    this.checked.clear();
+    this.hinted = false;
+    this.at = this.board.start;
+  }
+}
+
+/** Level 10: the four season stops around the Sun (0 right, 1 top, 2 left, 3 bottom). */
+export const YEAR_STOPS = 4;
+/** Which way the Moon path's tilt line (its nodes) points, fixed in space all year. */
+export type TiltNodes = 'horizontal' | 'vertical';
+/** The full Moon's height above (+) or below (−) the Sun–Earth plane at year stop `y`, in units of the tilt. */
+export function fullMoonZ(y: number, nodes: TiltNodes): number {
+  const phi = (y * Math.PI) / 2;
+  const z = nodes === 'horizontal' ? Math.sin(phi) : -Math.cos(phi);
+  return Math.abs(z) < 1e-6 ? 0 : z;
+}
+export const linesUp = (y: number, nodes: TiltNodes) => fullMoonZ(y, nodes) === 0;
+export const matchingYearStops = (nodes: TiltNodes) =>
+  Array.from({ length: YEAR_STOPS }, (_, y) => y).filter((y) => linesUp(y, nodes));
+export interface TiltBoard {
+  nodes: TiltNodes;
+  start: number;
+}
+export const TILT_BOARDS = 2;
+export const AUTHORED_TILT: TiltBoard[] = [
+  { nodes: 'horizontal', start: 1 },
+  { nodes: 'vertical', start: 0 },
+];
+export function tiltBoards(rng: Rng, authored: boolean): TiltBoard[] {
+  if (authored) return AUTHORED_TILT.map((b) => ({ ...b }));
+  const first: TiltNodes = rng.pick(['horizontal', 'vertical'] as const);
+  const order: TiltNodes[] = [first, first === 'horizontal' ? 'vertical' : 'horizontal'];
+  return order.map((nodes) => ({
+    nodes,
+    start: rng.pick([0, 1, 2, 3].filter((y) => !linesUp(y, nodes))),
+  }));
+}
+export type TiltStep = { kind: 'visit'; y: number } | { kind: 'toggle' } | { kind: 'check' };
+/** The next step toward the right marks: unmark a wrong stop, else mark a missing one (visiting it first), else Check. */
+export function tiltHint(b: TiltBoard, cur: number, marked: ReadonlySet<number>): TiltStep {
+  const fits = matchingYearStops(b.nodes);
+  const extra = [...marked].sort((a, c) => a - c).find((y) => !fits.includes(y));
+  const missing = fits.find((y) => !marked.has(y));
+  const y = extra ?? missing;
+  if (y === undefined) return { kind: 'check' };
+  return y === cur ? { kind: 'toggle' } : { kind: 'visit', y };
+}
+export interface TiltCheck {
+  out: 'right' | 'wrong' | 'again' | 'ignore';
+  /** On a miss: a marked stop where the full Moon misses the shadow (Earth goes there), or none if too few are marked. */
+  wrongStop?: number;
+}
+
+/** Level 10's round: visiting and marking are free; Check with the wrong marks is one miss per distinct mark set. */
+export class TiltRound {
+  index = 0;
+  misses = 0;
+  hints = 0;
+  cur: number;
+  readonly marked = new Set<number>();
+  readonly checked = new Set<string>();
+  hinted = false;
+  constructor(readonly boards: TiltBoard[]) {
+    this.cur = boards[0].start;
+  }
+  get board(): TiltBoard {
+    return this.boards[this.index];
+  }
+  get finished() {
+    return this.index >= this.boards.length;
+  }
+  get glowing() {
+    return !this.finished && this.hinted;
+  }
+  hintFor(): TiltStep {
+    return tiltHint(this.board, this.cur, this.marked);
+  }
+  visit(y: number): boolean {
+    if (this.finished || y === this.cur || y < 0 || y >= YEAR_STOPS) return false;
+    this.cur = y;
+    return true;
+  }
+  toggle() {
+    if (this.finished) return;
+    if (this.marked.has(this.cur)) this.marked.delete(this.cur);
+    else this.marked.add(this.cur);
+  }
+  check(): TiltCheck {
+    if (this.finished) return { out: 'ignore' };
+    const fits = matchingYearStops(this.board.nodes);
+    const key = [...this.marked].sort((a, c) => a - c).join(',');
+    if (key === fits.join(',')) {
+      this.index++;
+      this.marked.clear();
+      this.checked.clear();
+      this.hinted = false;
+      if (!this.finished) this.cur = this.board.start;
+      return { out: 'right' };
+    }
+    const wrongStop = [...this.marked].sort((a, c) => a - c).find((y) => !fits.includes(y));
+    if (this.checked.has(key)) return { out: 'again', wrongStop };
+    this.checked.add(key);
+    this.misses++;
+    if (this.checked.size >= 2) this.glow();
+    if (wrongStop !== undefined) this.cur = wrongStop;
+    return { out: 'wrong', wrongStop };
+  }
+  ask() {
+    if (!this.finished) this.glow();
+  }
+  private glow() {
+    if (this.hinted) return;
+    this.hinted = true;
+    this.hints++;
+  }
+  restart() {
+    this.index = 0;
+    this.marked.clear();
+    this.checked.clear();
+    this.hinted = false;
+    this.cur = this.board.start;
+  }
+}
+
+export interface TiltLayout {
+  /** The Sun at the middle of the year ring and the ring's radius. */
+  year: Point;
+  R: number;
+  /** The four season stops' hit boxes, by stop. */
+  stops: Box[];
+  sun: Box;
+  mark: Box;
+  check: Box;
+}
+const YEAR_R = 150;
+const YEAR_STOP = 120;
+const MARK_W = 180;
+export const EDGE_W = 480;
+
+/** Where year stop `y` sits around the Sun (screen y grows down, so stop 1 is above). */
+export function yearPoint(y: number, R: number): Point {
+  const a = (y * Math.PI) / 2;
+  return { x: R * Math.cos(a), y: -R * Math.sin(a) };
+}
+
+/** Level 10: the year view and the edge-on frame, upright first and sideways; `windowLayout` checks them. */
+function tiltLayout(view: View): WindowLayout {
+  const portrait = view.h > view.w;
+  const down = portrait ? Math.max(0, (view.h - 1024) * 0.4) : 0;
+  const ox = Math.max(0, (view.w - (portrait ? 768 : 1024)) / 2);
+  const off = { x: -1000, y: -1000, w: 0, h: 0 };
+  const sq = (cx: number, cy: number, d: number): Box => ({ x: cx - d / 2, y: cy - d / 2, w: d, h: d });
+  let year: Point;
+  let window: Box;
+  let mark: Box;
+  let check: Box;
+  if (portrait) {
+    year = { x: ox + 384, y: 255 + down };
+    window = { x: ox + 250, y: 490 + down, w: EDGE_W, h: 230 };
+    mark = { x: ox + 270, y: 745 + down, w: MARK_W, h: 140 };
+    check = { x: ox + 490, y: 745 + down, w: CHECK, h: CHECK };
+  } else {
+    year = { x: ox + 250, y: 310 };
+    window = { x: ox + 500, y: 140, w: EDGE_W, h: 250 };
+    mark = { x: ox + 550, y: 430, w: MARK_W, h: 140 };
+    check = { x: ox + 770, y: 430, w: CHECK, h: CHECK };
+  }
+  const stops = Array.from({ length: YEAR_STOPS }, (_, y) => {
+    const p = yearPoint(y, YEAR_R);
+    return sq(year.x + p.x, year.y + p.y, YEAR_STOP);
+  });
+  return {
+    window,
+    moonR: 0,
+    later: off,
+    cards: [off, off],
+    cardMoonR: 70,
+    request: off,
+    ribbon: [],
+    tilt: { year, R: YEAR_R, stops, sun: sq(year.x, year.y, SUN_W), mark, check },
   };
 }
