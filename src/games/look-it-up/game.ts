@@ -9,7 +9,7 @@ import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import { FONT, label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
-import { animalArt, bookArt, pictureArt, rowIcon, tabFace } from './art';
+import { animalArt, bookArt, caption, pictureArt, rowIcon, tabFace } from './art';
 import {
   ANIMALS,
   choicesFor,
@@ -37,33 +37,10 @@ import {
   type Round,
   type Row,
 } from './logic';
+import { WriteGuide } from './write';
 
 /** Levels whose authored first round has been played this session (levels 4 to 6); a demo always plays it. */
 const authoredShown = new Set<number>();
-
-/** Printed words on the page, left-aligned and wrapped: 26 units, or 24 when 26 would take more than two lines. */
-function caption(text: string, width: number): Text {
-  let t: Text | null = null;
-  for (const size of [26, 24]) {
-    t?.destroy();
-    t = new Text({
-      text,
-      style: {
-        fontFamily: FONT,
-        fontSize: size,
-        fill: ink,
-        fontWeight: '500',
-        wordWrap: true,
-        wordWrapWidth: width,
-        lineHeight: size * 1.15,
-      },
-    });
-    if (t.height <= size * 1.15 * 2 + 4) break;
-  }
-  t!.anchor.set(0, 0.5);
-  t!.eventMode = 'none';
-  return t!;
-}
 
 /** What the pet says a wrong choice is. */
 const WHAT: Record<Picture, string> = {
@@ -942,4 +919,5 @@ class LookItUp implements Game {
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => new LookItUp(ctx);
+export const create: GameModule['create'] = (ctx) =>
+  planFor(ctx.level).mode === 'write' ? new WriteGuide(ctx) : new LookItUp(ctx);

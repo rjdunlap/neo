@@ -1,8 +1,8 @@
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Text } from 'pixi.js';
 import { Critter, CRITTERS, type CritterName } from '../../art/critter';
 import { frogArt, penguinArt, fishArt } from '../../art/animals';
 import { cream, ink, swatch, wood } from '../../art/palette';
-import { label } from '../../ui/text';
+import { FONT, label } from '../../ui/text';
 import type { AnimalId, Picture, Row } from './logic';
 
 const line = (color: number, width = 4) => ({ width, color, join: 'round' as const, cap: 'round' as const });
@@ -249,3 +249,27 @@ export const tabFace = (id: AnimalId): Container => {
 };
 
 export const titleText = (text: string, size = 38) => label(text, size, ink);
+
+/** Printed words on the page, left-aligned and wrapped: 26 units, or 24 when 26 would take more than two lines. */
+export function caption(text: string, width: number): Text {
+  let t: Text | null = null;
+  for (const size of [26, 24]) {
+    t?.destroy();
+    t = new Text({
+      text,
+      style: {
+        fontFamily: FONT,
+        fontSize: size,
+        fill: ink,
+        fontWeight: '500',
+        wordWrap: true,
+        wordWrapWidth: width,
+        lineHeight: size * 1.15,
+      },
+    });
+    if (t.height <= size * 1.15 * 2 + 4) break;
+  }
+  t!.anchor.set(0, 0.5);
+  t!.eventMode = 'none';
+  return t!;
+}
