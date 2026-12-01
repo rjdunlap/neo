@@ -1,0 +1,195 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ALL_SETTINGS,
+  CASES,
+  CaseRound,
+  LEVELS,
+  PATTERNS,
+  angleOf,
+  answerFor,
+  caseFor,
+  coverOf,
+  describeLevel,
+  fits,
+  helps,
+  type Pattern,
+  type Setting,
+} from './logic';
+
+/**
+ * The definition's table of every setting, letter by letter: a number is the angle the pattern shows at, `t` behind
+ * the tree, `h` under the hill (docs/definitions/observatory-files.md#the-model-logicts).
+ */
+const TABLE: Record<'dock' | 'hilltop', string[]> = {
+  dock: [
+    'Z0 Rh Lh',
+    'Z45 Rh L270',
+    'Zt Rh L315',
+    'Zh R270 L0',
+    'Zh R315 L45',
+    'Zh R0 Lt',
+    'Z270 R45 Lh',
+    'Z315 Rt Lh',
+  ],
+  hilltop: [
+    'Z0 R135 L225',
+    'Z45 Rh L270',
+    'Z90 R225 L315',
+    'Z135 R270 L0',
+    'Zh R315 L45',
+    'Z225 R0 L90',
+    'Z270 R45 L135',
+    'Z315 R90 Lh',
+  ],
+};
+const LETTER: Record<string, Pattern> = { Z: 'zigzag', R: 'ring', L: 'ladder' };
+
+const key = (s: Setting) => `${s.h}/${s.view}`;
+const survivorsOf = (records: readonly (readonly Parameters<typeof fits>[0][number][])[]) =>
+  ALL_SETTINGS.filter((s) => records.every((r) => fits(r, s))).map(key);
+
+describe('Observatory Files model', () => {
+  it('shows, hides behind the tree or under the hill exactly as the definition’s table says, at all sixteen settings', () => {
+    for (const view of ['dock', 'hilltop'] as const)
+      TABLE[view].forEach((row, h) => {
+        for (const token of row.split(' ')) {
+          const p = LETTER[token[0]];
+          const rest = token.slice(1);
+          const s = { h, view };
+          if (rest === 't') expect(coverOf(p, s), `${token} at ${h} ${view}`).toBe('tree');
+          else if (rest === 'h') expect(coverOf(p, s), `${token} at ${h} ${view}`).toBe('hill');
+          else {
+            expect(coverOf(p, s), `${token} at ${h} ${view}`).toBeNull();
+            expect(angleOf(p, h)).toBe(Number(rest));
+          }
+        }
+      });
+    expect(ALL_SETTINGS).toHaveLength(16);
+    expect(PATTERNS).toHaveLength(3);
+  });
+
+  it('school plays the worked case only; grown-ups both, each with a description', () => {
+    expect(LEVELS.school).toEqual({ min: 1, max: 1 });
+    expect(LEVELS.grownup).toEqual({ min: 1, max: 2 });
+    expect(describeLevel(1)).toMatch(/worked case/);
+    expect(describeLevel(2)).toMatch(/open case/);
+    expect(caseFor(9).level).toBe(2);
+  });
+});
+
+describe('Level 1, The worked case', () => {
+  const c = CASES[1];
+  it('record 1 leaves A and B (and three of sixteen); record 2 leaves A alone, among all sixteen too', () => {
+    const [r1, r2] = c.records;
+    expect(c.candidates.map((s) => fits(r1, s))).toEqual([true, true, false]);
+    expect(survivorsOf([r1])).toEqual(['3/dock', '4/dock', '4/hilltop']);
+    expect(c.candidates.map((s) => fits(r1, s) && fits(r2, s))).toEqual([true, false, false]);
+    expect(survivorsOf([r1, r2])).toEqual(['3/dock']);
+    expect(c.answer).toBe(0);
+  });
+
+  it('C claimed first is one miss against record 1; A is only "might" while record 2 is face down', () => {
+    const r = new CaseRound(1);
+    expect(r.claim(2)).toEqual({ kind: 'wrong', record: 0, opened: false });
+    expect(r.claim(0)).toEqual({ kind: 'might' });
+    expect(r.claim(1)).toEqual({ kind: 'might' });
+    expect(r.misses).toBe(1);
+    expect(r.cantTell()).toEqual({ kind: 'right', opened: true });
+    expect(r.open).toHaveLength(2);
+    expect(r.claim(1)).toEqual({ kind: 'wrong', record: 1, opened: false });
+    expect(r.cantTell()).toEqual({ kind: 'wrong', opened: false });
+    expect(r.glowing).toBe(true);
+    expect(r.hints).toBe(1);
+    expect(r.claim(0)).toEqual({ kind: 'right' });
+    expect(r.finished).toBe(true);
+    expect({ misses: r.misses, hints: r.hints }).toEqual({ misses: 3, hints: 1 });
+  });
+
+  it('two misses while record 2 is face down open it, as Can’t tell would, and count the case’s one hint', () => {
+    const r = new CaseRound(1);
+    r.claim(2);
+    const second = r.claim(2);
+    expect(second).toEqual({ kind: 'wrong', record: 0, opened: true });
+    expect(r.open).toHaveLength(2);
+    expect(r.hints).toBe(1);
+    expect(r.glowing).toBe(false);
+    // A later glow on the deciding step adds no second hint.
+    r.claim(1);
+    r.claim(2);
+    expect(r.glowing).toBe(true);
+    expect(r.hints).toBe(1);
+    expect(r.hintAction()).toEqual({ kind: 'claim', i: 0 });
+  });
+});
+
+describe('Level 2, The open case', () => {
+  const c = CASES[2];
+  it('both records leave D and E (four of sixteen), so Can’t tell is right', () => {
+    const [r1, r2] = c.records;
+    expect(c.candidates.map((s) => fits(r1, s))).toEqual([true, true, true]);
+    expect(c.candidates.map((s) => fits(r1, s) && fits(r2, s))).toEqual([true, true, false]);
+    expect(survivorsOf([r1, r2])).toEqual(['0/dock', '1/dock', '1/hilltop', '7/dock']);
+  });
+
+  it('the Ladder and Ring-behind-the-tree questions each decide E; the Zigzag question helps nobody', () => {
+    const fitting = [c.candidates[0], c.candidates[1]];
+    expect(c.questions.map((q) => helps(q, fitting))).toEqual([true, true, false]);
+    for (const q of c.questions.slice(0, 2)) {
+      const answer = answerFor(c, q);
+      expect(c.candidates.map((s) => c.records.every((r) => fits(r, s)) && fits(answer, s))).toEqual([
+        false,
+        true,
+        false,
+      ]);
+    }
+    expect(answerFor(c, c.questions[0])).toEqual([{ p: 'ladder', show: false, cover: 'hill' }]);
+    expect(answerFor(c, c.questions[1])).toEqual([{ p: 'ring', show: false, cover: 'tree' }]);
+  });
+
+  it('F is one miss, D and E are free, the unhelpful question is free, and E finishes', () => {
+    const r = new CaseRound(2);
+    expect(r.claim(2)).toEqual({ kind: 'wrong', record: 1, opened: false });
+    expect(r.claim(0)).toEqual({ kind: 'might' });
+    expect(r.cantTell()).toEqual({ kind: 'right', opened: false });
+    expect(r.stage).toBe('ask');
+    expect(r.claim(1)).toEqual({ kind: 'ignore' });
+    expect(r.ask(2)).toEqual({ kind: 'useless' });
+    expect(r.misses).toBe(1);
+    expect(r.ask(1).kind).toBe('decides');
+    expect(r.stage).toBe('claim');
+    expect(r.survivors()).toEqual([1]);
+    expect(r.cantTell()).toEqual({ kind: 'wrong', opened: false });
+    expect(r.claim(0)).toEqual({ kind: 'wrong', record: 2, opened: false });
+    expect(r.hints).toBe(1);
+    expect(r.claim(1)).toEqual({ kind: 'right' });
+    expect({ misses: r.misses, hints: r.hints }).toEqual({ misses: 3, hints: 1 });
+  });
+});
+
+describe('hints and accounting', () => {
+  it.each([1, 2])('following hintAction finishes level %i with no miss and no hint', (level) => {
+    const r = new CaseRound(level);
+    for (let step = 0; step < 6 && !r.finished; step++) {
+      const a = r.hintAction()!;
+      if (a.kind === 'cant') r.cantTell();
+      else if (a.kind === 'ask') r.ask(a.q);
+      else expect(r.claim(a.i)).toEqual({ kind: 'right' });
+    }
+    expect(r.finished).toBe(true);
+    expect({ misses: r.misses, hints: r.hints }).toEqual({ misses: 0, hints: 0 });
+    expect(r.hintAction()).toBeNull();
+  });
+
+  it('Show a hint glows the target and counts once per case; Start again keeps the counts', () => {
+    const r = new CaseRound(2);
+    expect(r.askHint()).toBe(true);
+    expect(r.askHint()).toBe(false);
+    expect(r.hints).toBe(1);
+    r.claim(2);
+    r.cantTell();
+    r.restart();
+    expect(r.stage).toBe('claim');
+    expect(r.open).toHaveLength(2);
+    expect({ misses: r.misses, hints: r.hints }).toEqual({ misses: 1, hints: 1 });
+  });
+});

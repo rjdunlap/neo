@@ -1,6 +1,6 @@
 # Observatory Files: the first chart case (definition)
 
-Defined 2026-11-30 as slice 5 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order), alongside [Moon Window 7–8](moon-window-evidence.md). The study asked whether one invented chart-alignment case earns Observatory Files its own game. **Verdict: yes.** This file holds that test, the model, two cases with every answer enumerated, and a buildable first pair of levels. Being built on branch `claude/observatory-files-1-2` (claimed 2026-12-01).
+Defined 2026-11-30 as slice 5 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order), alongside [Moon Window 7–8](moon-window-evidence.md). The study asked whether one invented chart-alignment case earns Observatory Files its own game. **Verdict: yes.** This file holds that test, the model, two cases with every answer enumerated, and a buildable first pair of levels. **Built 2026-12-01** ([game page](../games/observatory-files.md)): step arrows and lettered jumps stand in for a dragged dial, as allowed below.
 
 ## The test: its own game, or a mode of another?
 

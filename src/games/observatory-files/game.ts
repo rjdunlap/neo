@@ -1,0 +1,452 @@
+// Observatory Files levels 1–2 (docs/definitions/observatory-files.md): turn the invented sky and switch where the
+// watcher stood until one lettered setting fits every drawing. Never import ./index from here (G3c).
+import { Container, Graphics, Rectangle } from 'pixi.js';
+import { cream, ink, swatch } from '../../art/palette';
+import { sfx } from '../../audio/sfx';
+import { onTap } from '../../engine/input';
+import { ease } from '../../engine/tween';
+import type { View } from '../../engine/view';
+import { label } from '../../ui/text';
+import type { Game, GameContext, GameModule, TouchIntent } from '../types';
+import { arrowArt, chartArt, drawFact, drawLand, questionMark, tickArt, viewArt } from './art';
+import { chartLayout, type Box, type ChartLayout } from './layout';
+import { CaseRound, SETTINGS, sameSetting, type Drawing, type Viewpoint } from './logic';
+
+type Button = { node: Container; panel: Graphics; art: Container };
+
+class Round implements Game {
+  private readonly root = new Container();
+  private readonly round: CaseRound;
+  private L: ChartLayout;
+  /** The model's current setting: the dial's notch and the viewpoint. Free to change. */
+  private h = 0;
+  private view: Viewpoint = 'dock';
+  /** The chart's turn, in settings (fractional while it turns). */
+  private readonly turn = { h: 0 };
+  private readonly sky = new Container();
+  private chart: Container;
+  private chartR: number;
+  private readonly land = new Graphics();
+  private readonly dial = new Graphics();
+  private readonly dialLetters: ReturnType<typeof label>[] = [];
+  private readonly records: Button[] = [];
+  private readonly notches: Button[] = [];
+  private readonly questions: Button[] = [];
+  private readonly back: Button;
+  private readonly on: Button;
+  private readonly dock: Button;
+  private readonly hilltop: Button;
+  private readonly claim: Button;
+  private readonly cant: Button;
+  private readonly glow = new Graphics();
+  /** The record a wrong claim outlined, or -1. */
+  private outlined = -1;
+  private busy = false;
+  private finished = false;
+  /** The demonstration jumps to every candidate once before it decides. */
+  private readonly visited = new Set<number>();
+
+  constructor(private readonly ctx: GameContext) {
+    this.round = new CaseRound(ctx.level);
+    this.L = chartLayout(ctx.view);
+    ctx.stage.addChild(this.root);
+    this.chartR = this.L.sky.r;
+    this.chart = chartArt(this.chartR);
+    this.sky.addChild(this.chart, this.land);
+    this.sky.eventMode = 'none';
+    this.dial.eventMode = 'none';
+    this.root.addChild(this.sky, this.dial);
+    const c = this.round.c;
+    c.letters.forEach((letter) => {
+      const t = label(letter, 22, cream);
+      t.eventMode = 'none';
+      this.dialLetters.push(t);
+      this.root.addChild(t);
+    });
+    for (let i = 0; i < 3; i++) this.records.push(this.button(() => this.tapRecord(i)));
+    c.letters.forEach((_, i) => this.notches.push(this.button(() => this.jump(i))));
+    c.questions.forEach((_, q) => this.questions.push(this.button(() => void this.ask(q))));
+    this.back = this.button(() => this.turnBy(-1));
+    this.on = this.button(() => this.turnBy(1));
+    this.dock = this.button(() => this.setView('dock'));
+    this.hilltop = this.button(() => this.setView('hilltop'));
+    this.claim = this.button(() => void this.pressClaim());
+    this.cant = this.button(() => this.pressCant());
+    this.glow.eventMode = 'none';
+    this.root.addChild(this.glow);
+    this.resize(ctx.view);
+  }
+
+  private button(run: () => void): Button {
+    const node = new Container();
+    const panel = new Graphics();
+    const art = new Container();
+    panel.eventMode = 'none';
+    art.eventMode = 'none';
+    node.addChild(panel, art);
+    onTap(node, () => {
+      if (this.finished) return;
+      void this.ctx.tw.to(node.scale, { x: 0.93, y: 0.93 }, { duration: 0.06 }).then(() => {
+        if (this.ctx.alive) void this.ctx.tw.to(node.scale, { x: 1, y: 1 }, { duration: 0.12 });
+      });
+      run();
+    });
+    this.root.addChild(node);
+    return { node, panel, art };
+  }
+
+  start() {
+    void this.ctx.instruct(this.ctx.level === 1 ? 'observatory.instruct.1' : 'observatory.instruct.2');
+  }
+
+  // Free moves -------------------------------------------------------------------------------------------------------
+
+  private turnBy(d: -1 | 1) {
+    if (this.busy) return;
+    this.h = (this.h + d + SETTINGS) % SETTINGS;
+    sfx.bell(2 + this.h, 0.12);
+    void this.ctx.tw.to(this.turn, { h: this.turn.h + d }, { duration: 0.3, ease: ease.inOutSine });
+    this.drawState();
+  }
+
+  private setView(v: Viewpoint) {
+    if (this.busy) return;
+    this.view = v;
+    sfx.pop();
+    this.drawState();
+    void this.ctx.say(v === 'dock' ? 'observatory.dock' : 'observatory.hilltop');
+  }
+
+  /** Set the model to a lettered candidate: the chart turns the short way round. */
+  private jump(i: number) {
+    if (this.busy || this.round.stage === 'ask') return;
+    const s = this.round.c.candidates[i];
+    this.visited.add(i);
+    let d = (s.h - this.h + SETTINGS) % SETTINGS;
+    if (d > SETTINGS / 2) d -= SETTINGS;
+    this.h = s.h;
+    this.view = s.view;
+    sfx.bell(4 + i, 0.14);
+    void this.ctx.tw.to(this.turn, { h: this.turn.h + d }, { duration: 0.35, ease: ease.inOutSine });
+    this.drawState();
+    void this.ctx.say('observatory.notch', { letter: this.round.c.letters[i] });
+  }
+
+  private tapRecord(i: number) {
+    if (i < this.round.open.length) void this.ctx.say('observatory.record');
+  }
+
+  /** Which candidate the model is set to, or -1. */
+  private get current() {
+    return this.round.c.candidates.findIndex((s) => sameSetting(s, { h: this.h, view: this.view }));
+  }
+
+  // Claims -------------------------------------------------------------------------------------------------------------
+
+  private async pressClaim() {
+    if (this.busy || this.round.stage !== 'claim') return;
+    const i = this.current;
+    if (i < 0) return void this.ctx.say('observatory.pick');
+    const letter = this.round.c.letters[i];
+    const out = this.round.claim(i);
+    if (out.kind === 'ignore') return;
+    if (out.kind === 'might') return void this.ctx.say('observatory.might');
+    if (out.kind === 'wrong') {
+      sfx.boing();
+      this.outlined = out.record;
+      this.drawState();
+      await this.ctx.say('observatory.miss', { letter });
+      if (!this.ctx.alive || !out.opened) return;
+      this.outlined = -1;
+      this.reveal(this.round.open.length - 1);
+      void this.ctx.say('observatory.opened');
+      return;
+    }
+    await this.solve(letter);
+  }
+
+  private pressCant() {
+    if (this.busy || this.round.stage !== 'claim') return;
+    const out = this.round.cantTell();
+    if (out.kind === 'ignore') return;
+    this.outlined = -1;
+    if (out.kind === 'wrong') {
+      sfx.boing();
+      this.drawState();
+      return void this.ctx.say('observatory.cant.miss');
+    }
+    sfx.bell(7, 0.2);
+    this.ctx.pet.cheer();
+    if (out.opened) {
+      this.reveal(this.round.open.length - 1);
+      return void this.ctx.say('observatory.cant.next');
+    }
+    this.drawState();
+    void this.ctx.say('observatory.cant.ask').then(() => {
+      if (this.ctx.alive && this.round.stage === 'ask') void this.ctx.instruct('observatory.instruct.ask');
+    });
+  }
+
+  private async ask(q: number) {
+    if (this.busy) return;
+    const out = this.round.ask(q);
+    if (out.kind === 'ignore') return;
+    if (out.kind === 'useless') return void this.ctx.say('observatory.useless');
+    this.reveal(this.round.open.length - 1);
+    await this.ctx.say('observatory.decides');
+    if (this.ctx.alive && !this.round.finished) void this.ctx.instruct('observatory.instruct.claim');
+  }
+
+  /** A record turns face up with a sparkle. */
+  private reveal(i: number) {
+    sfx.sparkle();
+    this.drawState();
+    const n = this.records[i].node;
+    n.scale.set(0.6);
+    void this.ctx.tw.to(n.scale, { x: 1, y: 1 }, { duration: 0.3, ease: ease.outBack });
+  }
+
+  private async solve(letter: string) {
+    this.busy = true;
+    this.finished = true;
+    this.outlined = -1;
+    this.drawState();
+    sfx.bell(9, 0.3);
+    this.ctx.pet.cheer();
+    this.ctx.particles.burst(this.L.sky.x, this.L.sky.y, {
+      kind: 'ring',
+      colors: [swatch.yellow.light, swatch.white.fill],
+      count: 14,
+      speed: [60, 160],
+      gravity: -20,
+    });
+    await this.ctx.say('observatory.right', { letter });
+    for (let i = 0; i < this.round.open.length && this.ctx.alive; i++) {
+      const n = this.records[i].node;
+      sfx.bell(4 + i, 0.15);
+      await this.ctx.tw.to(n.scale, { x: 1.1, y: 1.1 }, { duration: 0.15 });
+      await this.ctx.tw.to(n.scale, { x: 1, y: 1 }, { duration: 0.2 });
+    }
+    if (!this.ctx.alive) return;
+    await this.ctx.say('observatory.done');
+    if (this.ctx.alive) this.ctx.finish({ misses: this.round.misses, hints: this.round.hints });
+  }
+
+  askForHint() {
+    if (this.finished || this.busy) return;
+    this.round.askHint();
+    this.drawGlow();
+    void this.ctx.say('observatory.hint');
+  }
+
+  restart() {
+    if (this.finished || this.busy) return;
+    this.round.restart();
+    this.outlined = -1;
+    this.drawState();
+  }
+
+  // Demonstration ----------------------------------------------------------------------------------------------------
+
+  /** The ghost finger: jump to each candidate once, then follow the next helpful action. */
+  autotouch(): TouchIntent | null {
+    if (this.finished || this.busy || this.ctx.tw.busy(this.turn)) return null;
+    const r = this.round;
+    if (r.stage === 'claim') {
+      const unseen = r.c.candidates.findIndex((_, i) => !this.visited.has(i));
+      if (unseen >= 0) return { tap: { on: this.notches[unseen].node } };
+    }
+    return this.nextMove();
+  }
+
+  showMove(): TouchIntent | null {
+    if (this.finished || this.busy) return null;
+    return this.nextMove();
+  }
+
+  private nextMove(): TouchIntent | null {
+    const a = this.round.hintAction();
+    if (!a) return null;
+    if (a.kind === 'cant') return { tap: { on: this.cant.node } };
+    if (a.kind === 'ask') return { tap: { on: this.questions[a.q].node } };
+    return this.current === a.i ? { tap: { on: this.claim.node } } : { tap: { on: this.notches[a.i].node } };
+  }
+
+  // Drawing ----------------------------------------------------------------------------------------------------------
+
+  update() {
+    this.chart.rotation = (-this.turn.h * Math.PI) / 4;
+  }
+
+  resize(view: View) {
+    this.L = chartLayout(view);
+    const L = this.L;
+    this.sky.position.set(L.sky.x, L.sky.y);
+    if (this.chartR !== L.sky.r) {
+      const old = this.chart;
+      this.chartR = L.sky.r;
+      this.chart = chartArt(L.sky.r);
+      this.sky.addChildAt(this.chart, 0);
+      old.destroy({ children: true });
+    }
+    this.drawState();
+  }
+
+  private place(b: Button, box: Box, fill: number, line: number) {
+    b.node.position.set(box.x, box.y);
+    b.node.hitArea = new Rectangle(-box.w / 2, -box.h / 2, box.w, box.h);
+    b.panel
+      .clear()
+      .roundRect(-box.w / 2 + 3, -box.h / 2 + 3, box.w - 6, box.h - 6, 18)
+      .fill(fill)
+      .stroke({ width: 4, color: line });
+  }
+
+  private setArt(b: Button, ...art: Container[]) {
+    for (const c of b.art.removeChildren()) c.destroy({ children: true });
+    for (const a of art) {
+      a.eventMode = 'none';
+      b.art.addChild(a);
+    }
+  }
+
+  private drawState() {
+    const L = this.L;
+    const r = this.round;
+    const c = r.c;
+    this.update();
+    drawLand(this.land, this.view, L.sky.r);
+    // The dial: eight notches, the current one ringed, the candidates lettered.
+    const g = this.dial.clear();
+    for (let k = 0; k < SETTINGS; k++) {
+      const x = L.sky.x + (k - (SETTINGS - 1) / 2) * L.dialPitch;
+      const lettered = c.candidates.some((s) => s.h === k);
+      g.circle(x, L.dialY, lettered ? 17 : 8).fill(lettered ? swatch.purple.fill : swatch.white.line);
+      if (k === this.h) g.circle(x, L.dialY, 22).stroke({ width: 5, color: swatch.yellow.fill });
+    }
+    c.candidates.forEach((s, i) => {
+      const t = this.dialLetters[i];
+      t.anchor.set(0.5);
+      t.position.set(L.sky.x + (s.h - (SETTINGS - 1) / 2) * L.dialPitch, L.dialY);
+    });
+    // Records: open ones face up; one more face down while level 1 keeps it.
+    const open = r.open;
+    const shownCount = this.finished ? open.length : open.length + (r.revealed < c.records.length ? 1 : 0);
+    this.records.forEach((b, i) => {
+      const box = L.records[i];
+      b.node.visible = i < shownCount;
+      if (!b.node.visible) return;
+      const faceUp = i < open.length;
+      const answer = i >= r.revealed;
+      this.place(
+        b,
+        box,
+        faceUp ? (answer ? swatch.teal.light : cream) : swatch.purple.light,
+        i === this.outlined ? swatch.red.fill : faceUp ? swatch.white.line : swatch.purple.line,
+      );
+      if (i === this.outlined) b.panel.stroke({ width: 8, color: swatch.red.fill });
+      const art = new Graphics();
+      if (faceUp) this.drawRecord(art, open[i], box);
+      else questionMark(art, 0, -6, 2);
+      this.setArt(b, art);
+    });
+    // Controls.
+    this.place(this.back, L.back, swatch.white.light, swatch.white.line);
+    this.setArt(this.back, arrowArt(-1, 1.4));
+    this.place(this.on, L.on, swatch.white.light, swatch.white.line);
+    this.setArt(this.on, arrowArt(1, 1.4));
+    for (const [b, v] of [
+      [this.dock, 'dock'],
+      [this.hilltop, 'hilltop'],
+    ] as const) {
+      const here = this.view === v;
+      this.place(
+        b,
+        v === 'dock' ? L.dock : L.hilltop,
+        here ? swatch.yellow.light : swatch.white.light,
+        here ? swatch.yellow.line : swatch.white.line,
+      );
+      this.setArt(b, viewArt(v, 1));
+    }
+    // Notches, or (level 2, asking) the questions in their places.
+    const asking = r.stage === 'ask';
+    const cur = this.current;
+    this.notches.forEach((b, i) => {
+      b.node.visible = !asking;
+      const here = cur === i;
+      this.place(
+        b,
+        L.notches[i],
+        here ? swatch.yellow.light : swatch.purple.light,
+        here ? swatch.yellow.line : swatch.purple.line,
+      );
+      const s = c.candidates[i];
+      const letter = label(c.letters[i], 44);
+      letter.anchor.set(0.5);
+      const pic = viewArt(s.view, 0.8);
+      const wide = L.notches[i].w > 150;
+      letter.position.set(wide ? -44 : 0, wide ? 0 : -28);
+      pic.position.set(wide ? 34 : 0, wide ? 6 : 26);
+      this.setArt(b, letter, pic);
+    });
+    this.questions.forEach((b, q) => {
+      b.node.visible = asking;
+      const box = L.notches[q];
+      this.place(b, box, cream, swatch.purple.line);
+      const art = new Graphics();
+      const s = Math.min(1, box.w / 150);
+      drawFact(art, c.questions[q].ask, -26 * s, 0, s, true);
+      this.setArt(b, art);
+    });
+    this.claim.node.visible = !asking;
+    this.cant.node.visible = !asking;
+    const ready = cur >= 0;
+    this.place(
+      this.claim,
+      L.claim,
+      ready ? swatch.green.light : swatch.white.light,
+      ready ? swatch.green.line : swatch.white.line,
+    );
+    const tick = new Graphics();
+    tickArt(tick, 0, 0, 2.2);
+    this.setArt(this.claim, tick);
+    this.place(this.cant, L.cant, swatch.purple.light, swatch.purple.line);
+    const cantText = label('Can’t tell', L.cant.w > 200 ? 34 : 28, ink);
+    cantText.anchor.set(0.5);
+    this.setArt(this.cant, cantText);
+    this.drawGlow();
+  }
+
+  /** A drawing's facts, one row each, scaled to its card. */
+  private drawRecord(g: Graphics, d: Drawing, box: Box) {
+    const s = Math.min(box.w / 150, (box.h - 16) / (d.length * 50), 1.2);
+    const pitch = Math.min(50 * s, (box.h - 16) / d.length);
+    d.forEach((f, k) => drawFact(g, f, -18 * s, (k - (d.length - 1) / 2) * pitch, s));
+  }
+
+  private drawGlow() {
+    const g = this.glow.clear();
+    if (this.finished || !this.round.glowing) return;
+    const a = this.round.hintAction();
+    if (!a) return;
+    const L = this.L;
+    const box =
+      a.kind === 'cant'
+        ? L.cant
+        : a.kind === 'ask'
+          ? L.notches[a.q]
+          : this.current === a.i
+            ? L.claim
+            : L.notches[a.i];
+    g.roundRect(box.x - box.w / 2 - 8, box.y - box.h / 2 - 8, box.w + 16, box.h + 16, 24).stroke({
+      width: 8,
+      color: swatch.yellow.fill,
+    });
+  }
+
+  destroy() {
+    this.root.destroy({ children: true });
+  }
+}
+
+export const create: GameModule['create'] = (ctx) => new Round(ctx);
