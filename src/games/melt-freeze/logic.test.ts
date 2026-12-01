@@ -12,6 +12,19 @@ import {
   JAR_ASK,
   JAR_GUESSES,
   JAR_LEVEL,
+  DIAL_LEVEL,
+  DIAL_GLOW_AFTER,
+  DIAL_SETTINGS,
+  dialAnswer,
+  dialCasesFor,
+  dialLayout,
+  dialLine,
+  dialMet,
+  dialOutcome,
+  DialRound,
+  dialWarms,
+  SIDES,
+  TRAY_W,
   jarLayout,
   jarOnLeftFor,
   jarReading,
@@ -148,11 +161,18 @@ describe('rounds', () => {
       'sort',
       'states',
       'jar',
+      'dial',
     ]);
     expect(meltPlan(SORT_LEVEL).mode).toBe('sort');
     // Level 8 extends school only, in natural order with no explicit `order`.
     expect(LEVELS.school!.order).toBeUndefined();
-    expect(levelsInOrder(LEVELS.school!)).toEqual([PREDICT_LEVEL, SORT_LEVEL, STATES_LEVEL, JAR_LEVEL]);
+    expect(levelsInOrder(LEVELS.school!)).toEqual([
+      PREDICT_LEVEL,
+      SORT_LEVEL,
+      STATES_LEVEL,
+      JAR_LEVEL,
+      DIAL_LEVEL,
+    ]);
     expect(meltPlan(STATES_LEVEL).mode).toBe('states');
     for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
       expect(levelsInOrder(LEVELS[band]!)).not.toContain(STATES_LEVEL);
@@ -238,6 +258,7 @@ describe('levels 1–4 keep their five things', () => {
       entryId('melt-freeze', 'cant-go-back'),
       entryId('melt-freeze', 'water-states'),
       entryId('melt-freeze', 'sealed-jar'),
+      entryId('melt-freeze', 'one-warm-tray'),
     ]);
     expect(CHANGERS).toEqual(['ice', 'butter', 'chocolate', 'lolly']);
   });
@@ -828,7 +849,7 @@ describe('level 8, water changes form', () => {
   });
 
   it('is school only, and every earlier level keeps its plan and name', () => {
-    expect(meltFreeze.levels('school')).toEqual({ min: PREDICT_LEVEL, max: JAR_LEVEL });
+    expect(meltFreeze.levels('school')).toEqual({ min: PREDICT_LEVEL, max: DIAL_LEVEL });
     expect(meltFreeze.describeLevel(STATES_LEVEL)).toMatch(/^Water changes form/);
     expect(PLANS.slice(0, SORT_LEVEL).map((p) => p.mode)).toEqual([
       'watch',
@@ -974,5 +995,196 @@ describe('level 9, the sealed jar', () => {
     expect(meltFreeze.describeLevel(JAR_LEVEL)).toMatch(/^The sealed jar/);
     for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
       expect(levelsInOrder(LEVELS[band]!)).not.toContain(JAR_LEVEL);
+  });
+});
+
+describe('level 10, warm one tray', () => {
+  const dialLines = () =>
+    (Object.keys(SCRIPT) as (keyof typeof SCRIPT)[]).filter((id) => id.startsWith('meltdial.'));
+
+  it('enumerates all eight dial and side outcomes: exactly one setting melts the chocolate and keeps the ice', () => {
+    for (const chocolateLeft of [true, false]) {
+      const good = DIAL_SETTINGS.filter((s) => dialMet(dialOutcome(s, chocolateLeft)));
+      expect(good).toEqual([dialAnswer(chocolateLeft)]);
+      expect(dialOutcome('off', chocolateLeft)).toEqual({ chocolate: 'solid', ice: 'solid' });
+      expect(dialOutcome('both', chocolateLeft)).toEqual({ chocolate: 'melted', ice: 'melted' });
+      // Ice and chocolate both melt when warmed: the tray chosen decides, never the material.
+      for (const s of DIAL_SETTINGS) {
+        const o = dialOutcome(s, chocolateLeft);
+        expect(o.chocolate === 'melted').toBe(dialWarms(s, chocolateLeft ? 'left' : 'right'));
+        expect(o.ice === 'melted').toBe(dialWarms(s, chocolateLeft ? 'right' : 'left'));
+      }
+    }
+    expect(dialAnswer(true)).toBe('left');
+    expect(dialAnswer(false)).toBe('right');
+    expect(SIDES.filter((side) => dialWarms('both', side))).toEqual(['left', 'right']);
+    expect(SIDES.filter((side) => dialWarms('off', side))).toEqual([]);
+  });
+
+  it('names each missed goal: off, the ice tray alone, and both', () => {
+    expect(dialLine(dialOutcome('off', true))).toBe('meltdial.off');
+    expect(dialLine(dialOutcome('right', true))).toBe('meltdial.ice');
+    expect(dialLine(dialOutcome('left', false))).toBe('meltdial.ice');
+    expect(dialLine(dialOutcome('both', false))).toBe('meltdial.both');
+    expect(dialLine(dialOutcome('left', true))).toBe('meltdial.success');
+    expect(dialLine(dialOutcome('right', false))).toBe('meltdial.success');
+  });
+
+  it('starts the authored round with chocolate on the left, may start either side later, and always mirrors the second case', () => {
+    expect(dialCasesFor(new Rng(1), true)).toEqual([true, false]);
+    const firsts = new Set<boolean>();
+    for (let i = 1; i <= 40; i++) {
+      const [a, b] = dialCasesFor(new Rng(i), false);
+      expect(b).toBe(!a);
+      firsts.add(a);
+    }
+    expect(firsts).toEqual(new Set([true, false]));
+  });
+
+  it('keeps choosing free, counts each missed Try once, shows it until Try again, and starts both trays cold', () => {
+    const r = new DialRound([true, false]);
+    expect(r.try(), 'Try waits for a setting').toBeNull();
+    for (const s of DIAL_SETTINGS) expect(r.choose(s)).toBe(true);
+    expect([r.misses, r.hints]).toEqual([0, 0]);
+    r.choose('both');
+    expect(r.try()).toEqual({ chocolate: 'melted', ice: 'melted' });
+    expect([r.phase, r.misses, r.stateAt('left'), r.stateAt('right')]).toEqual([
+      'shown',
+      1,
+      'melted',
+      'melted',
+    ]);
+    expect(r.try(), 'a shown outcome waits for Try again').toBeNull();
+    expect(r.misses).toBe(1);
+    r.reset();
+    expect([r.phase, r.setting, r.stateAt('left'), r.stateAt('right')]).toEqual([
+      'choose',
+      'both',
+      'solid',
+      'solid',
+    ]);
+    // A new choice while a miss is shown also puts both samples back.
+    r.try();
+    r.choose('off');
+    expect([r.phase, r.stateAt('left')]).toEqual(['choose', 'solid']);
+  });
+
+  it('glows the chocolate setting after two misses in a case, counting one hint per case, and finishes once', () => {
+    const r = new DialRound([true, false]);
+    r.choose('off');
+    r.try();
+    expect(r.glow).toBe(false);
+    r.reset();
+    r.choose('right');
+    r.try();
+    expect(DIAL_GLOW_AFTER).toBe(2);
+    expect([r.glow, r.hints, r.misses]).toEqual([true, 1, 2]);
+    r.reset();
+    r.try();
+    expect([r.hints, r.misses], 'a third miss counts no second hint').toEqual([1, 3]);
+    expect(r.cue(), 'the menu hint names the same setting').toBe('left');
+    expect(r.hints).toBe(1);
+    r.choose('left');
+    expect(r.try()).toEqual({ chocolate: 'melted', ice: 'solid' });
+    r.advance();
+    expect([r.index, r.chocolateLeft, r.setting, r.glow, r.streak]).toEqual([1, false, null, false, 0]);
+    expect([r.sampleAt('left'), r.sampleAt('right')]).toEqual(['ice', 'chocolate']);
+    // The second case's first cue counts again.
+    expect(r.cue()).toBe('right');
+    expect(r.hints).toBe(2);
+    r.choose('right');
+    r.try();
+    r.advance();
+    expect(r.finished).toBe(true);
+    expect([r.misses, r.hints]).toEqual([3, 2]);
+    expect(r.choose('left')).toBe(false);
+    expect(r.try()).toBeNull();
+    r.restart();
+    expect(r.finished, 'a finished round stays finished').toBe(true);
+  });
+
+  it('Start again returns to the first case with the totals and hinted cases kept', () => {
+    const r = new DialRound([false, true]);
+    r.choose('both');
+    r.try();
+    r.reset();
+    r.try();
+    expect([r.misses, r.hints]).toEqual([2, 1]);
+    r.choose('right');
+    r.try();
+    r.advance();
+    expect(r.index).toBe(1);
+    r.restart();
+    expect([r.index, r.chocolateLeft, r.setting, r.phase, r.glow, r.streak]).toEqual([
+      0,
+      false,
+      null,
+      'choose',
+      false,
+      0,
+    ]);
+    expect([r.misses, r.hints]).toEqual([2, 1]);
+    r.cue();
+    expect(r.hints, 'a case already hinted counts nothing more').toBe(1);
+    // An unmet outcome never advances.
+    r.choose('off');
+    r.try();
+    r.advance();
+    expect(r.index).toBe(0);
+  });
+
+  it('asks and answers with its own lines, files its journal entry, and never names a way of heating', () => {
+    expect(dialLines().sort()).toEqual([
+      'meltdial.both',
+      'meltdial.hint',
+      'meltdial.ice',
+      'meltdial.instruct',
+      'meltdial.journal',
+      'meltdial.off',
+      'meltdial.success',
+    ]);
+    expect(JOURNAL.find((e) => e.id === entryId('melt-freeze', 'one-warm-tray'))?.line).toBe(
+      'meltdial.journal',
+    );
+    const all = dialLines()
+      .map((id) => SCRIPT[id].join(' ').toLowerCase())
+      .join(' ');
+    for (const word of ['stove', 'oven', 'kettle', 'hot', 'boil', 'microwave', 'temperature', 'degree'])
+      expect(all).not.toMatch(new RegExp(`\\b${word}`));
+  });
+
+  it('lays out four settings and Try at 150, clear of each other, the table and the corners, trays apart', () => {
+    for (const view of [
+      computeView(1024, 768),
+      computeView(768, 1024),
+      computeView(844, 390),
+      computeView(390, 844),
+    ]) {
+      const L = dialLayout(view);
+      const at = `${view.w}x${view.h}`;
+      const set: Box[] = [...DIAL_SETTINGS.map((s) => L.dial[s]), L.go];
+      for (const b of set) {
+        expect(Math.min(b.w, b.h), at).toBeGreaterThanOrEqual(150);
+        expect(b.x >= 0 && b.y >= 0 && b.x + b.w <= view.w && b.y + b.h <= view.h, at).toBe(true);
+        for (const o of [L.table, petCorner(view)]) expect(overlaps(b, o), at).toBe(false);
+        expect(overlaps(b, { x: 0, y: 0, w: 120, h: 120 }), at).toBe(false);
+        expect(overlaps(b, { x: view.w - 120, y: 0, w: 120, h: 120 }), at).toBe(false);
+      }
+      for (let i = 0; i < set.length; i++)
+        for (let j = i + 1; j < set.length; j++) expect(overlaps(set[i], set[j]), at).toBe(false);
+      // The two trays stay on the table and apart.
+      const w = TRAY_W * L.trayScale;
+      expect(L.trays.right.x - L.trays.left.x, at).toBeGreaterThanOrEqual(w + 10);
+      expect(L.trays.left.x - w / 2, at).toBeGreaterThanOrEqual(L.table.x);
+      expect(L.trays.right.x + w / 2, at).toBeLessThanOrEqual(L.table.x + L.table.w);
+    }
+  });
+
+  it('is school only, after level 9, with its own name', () => {
+    expect(DIAL_LEVEL).toBe(JAR_LEVEL + 1);
+    expect(meltPlan(DIAL_LEVEL).mode).toBe('dial');
+    expect(meltFreeze.describeLevel(DIAL_LEVEL)).toMatch(/^Warm one tray/);
+    for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
+      expect(levelsInOrder(LEVELS[band]!)).not.toContain(DIAL_LEVEL);
   });
 });

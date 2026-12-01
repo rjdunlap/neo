@@ -3,7 +3,17 @@ import { computeView, NO_INSETS } from '../../engine/view';
 import type { Band } from '../../progress/bands';
 import { levelsInOrder, rangeFor } from '../../progress/difficulty';
 import { uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
-import { jarLayout, LEVELS, meltPlan, STATES_TOOLS, statesLayout, tableLayout, type Box } from './logic';
+import {
+  DIAL_SETTINGS,
+  dialLayout,
+  jarLayout,
+  LEVELS,
+  meltPlan,
+  STATES_TOOLS,
+  statesLayout,
+  tableLayout,
+  type Box,
+} from './logic';
 
 /**
  * Melt and Freeze held upright (chunk 31, docs/definitions/phone-portrait.md): every level of every band it lists, on the
@@ -27,6 +37,7 @@ const COUNT = {
   sort: 1,
   states: 1,
   jar: 1,
+  dial: 1,
 } as const;
 
 const HIT = 160;
@@ -42,6 +53,10 @@ describe.each(Object.entries(views))('Melt and Freeze upright on %s', (_, v) => 
       // Level 8's three tools (`statesLayout`); the strip and the sample are pictures, not targets.
       const S = statesLayout(v);
       targets.push(...STATES_TOOLS.map((t) => box(t, S.tools[t])));
+    } else if (mode === 'dial') {
+      // Level 10's four dial settings and Try, or Try again in its place (`dialLayout`).
+      const D = dialLayout(v);
+      targets.push(...DIAL_SETTINGS.map((s) => box(`dial ${s}`, D.dial[s])), box('try', D.go));
     } else if (mode === 'jar') {
       // Level 9's three guess cards, then the sun, or Replay and Done in its row after the test (`jarLayout`).
       const J = jarLayout(v);
