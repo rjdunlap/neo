@@ -127,6 +127,10 @@ class RollTable implements Game {
   private autoHinted = false;
   private hints = 0;
   private ghostShot: Shot | null = null;
+  private ghostPending = false;
+  /** Rolls made so far, and the hint shot for the table after the last one. */
+  private rolls = 0;
+  private cached: { roll: number; shot: Shot | null } | null = null;
   private glow = 0;
   private finishing = false;
   private dead = false;
@@ -265,7 +269,7 @@ class RollTable implements Game {
 
   private drawPull() {
     const g = this.pullArt.clear();
-    if (!this.pull) return;
+    if (!this.pull || this.pull.pull < MIN_PULL) return;
     this.drawShot(g, this.pull, 1);
   }
 
@@ -322,8 +326,10 @@ class RollTable implements Game {
     const dx = LAUNCH.x - p.x;
     const dy = LAUNCH.y - p.y;
     const len = Math.hypot(dx, dy);
-    const s = clampShot(Math.atan2(dx, -dy), len);
-    this.pull = { angle: s.angle, pull: Math.min(len, MAX_PULL) };
+    const raw = Math.atan2(dx, -dy);
+    const s = clampShot(raw, len);
+    // A finger ahead of the ball, or out to its side, is no pull: letting go there only gets the nudge.
+    this.pull = { angle: s.angle, pull: Math.abs(raw) > Math.PI / 2 ? 0 : Math.min(len, MAX_PULL) };
     this.drawPull();
     this.sync();
   }
@@ -353,6 +359,7 @@ class RollTable implements Game {
 
   private roll(s: Shot) {
     if (!shoot(this.t, s.angle, s.pull)) return;
+    this.rolls++;
     this.trailPoints = [];
     this.stepsInRoll = 0;
     this.trail.clear();
@@ -368,13 +375,18 @@ class RollTable implements Game {
   askForHint() {
     if (this.finishing || this.dead) return;
     this.hints++;
+    // Pressed mid-roll: the ghost waits for the table to be ready, so a counted hint always shows something.
+    if (!this.canPull()) {
+      this.ghostPending = true;
+      return;
+    }
     this.showGhost();
     void this.ctx.say('roll-table.hint');
   }
 
   private showGhost() {
     if (!this.canPull()) return;
-    this.ghostShot = hintShot(this.t);
+    this.ghostShot = this.hintShot();
     this.glow = 2.5;
   }
 
@@ -424,7 +436,12 @@ class RollTable implements Game {
     }
     this.fillStrip();
     this.sync();
-    if (finished(this.t)) void this.win();
+    if (finished(this.t)) return void this.win();
+    if (this.ghostPending) {
+      this.ghostPending = false;
+      this.showGhost();
+      void this.ctx.say('roll-table.hint');
+    }
   }
 
   private async win() {
@@ -513,7 +530,10 @@ class RollTable implements Game {
 
   /** The hint shot, without counting a hint (the ghost finger and the browser suite use it). */
   hintShot(): Shot | null {
-    return this.canPull() ? hintShot(this.t) : null;
+    if (!this.canPull()) return null;
+    // The search runs dozens of rolls, so it is kept until the table changes (the next roll).
+    if (this.cached?.roll !== this.rolls) this.cached = { roll: this.rolls, shot: hintShot(this.t) };
+    return this.cached.shot;
   }
 
   /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */

@@ -50,7 +50,7 @@ export function createSuite({ page, launch, finished, screenshot }) {
       kit.store.data.settings.howToCards = false;
     });
 
-    // Level 1 sideways: a soft roll off to the side knocks nothing and costs nothing; then the hint rule clears the pins.
+    // Level 1 sideways: a soft roll off to the side knocks nothing and costs nothing, a Hint pressed during it shows after it; then the hint rule clears the pins.
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.waitForTimeout(600);
     await launch('roll-table', 1, 'Mia', 'school');
@@ -61,13 +61,17 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await page.waitForFunction(() => neo.scene.game.t.rolling || neo.scene.game.resting >= 0, null, {
       timeout: 5000,
     });
+    // Hint pressed while the ball is still rolling: counted now, and the ghost shows once the table is ready.
+    await page.evaluate(() => kit.tapOn(neo.scene.game.hint));
+    assert.equal((await state()).hints, 1, 'a Hint pressed mid-roll counts one');
     await ready();
     let s = await state();
     assert.equal(s.done, 0, 'a soft roll to the side knocks nothing');
-    assert.equal(s.hints, 0, 'a missed roll is free');
+    assert.equal(s.hints, 1, 'a missed roll is free');
+    assert.equal(s.ghost, true, 'the ghost pull shows after the roll');
     await playOn(10);
     await finished('roll-table');
-    assert.deepEqual(await score(), [0, 0], 'level 1 saved 0 misses, 0 hints');
+    assert.deepEqual(await score(), [0, 1], 'level 1 saved 0 misses, 1 hint');
 
     // Level 3 on a phone held upright: one Hint, then pot all three.
     await page.setViewportSize({ width: 390, height: 844 });
