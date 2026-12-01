@@ -21,6 +21,10 @@ import {
   planFor as hopPlan,
 } from './frog-hop/logic';
 import { gemLayout } from './gem-swap/game';
+import {
+  chartLayout as observatoryLayout,
+  targetsOf as observatoryTargets,
+} from './observatory-files/layout';
 import { layout as welcomeLayout } from './welcome-ways/layout';
 import { planFor as welcomePlan } from './welcome-ways/logic';
 import { LEVELS as gemLevels, planFor as gemPlan } from './gem-swap/logic';
@@ -535,6 +539,8 @@ const MEASURE: Record<string, () => Size[]> = {
       ['button', 112],
     ];
   },
+  'observatory-files': () =>
+    observatoryTargets(observatoryLayout(v)).map((t) => [t.what, Math.min(t.w, t.h)]),
   'two-tablets': () => {
     const l = tabletsLayout(v, 4, 1);
     return [
@@ -784,6 +790,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'two-tablets': { px: 50.8, what: 'sign' },
   'village-planner': { px: 50.8, what: 'button' },
   'common-ground': { px: 55.9, what: 'piece' },
+  'observatory-files': { px: 52.8, what: 'turn back' },
   'outcrop-detective': { px: 50.8, what: 'button' },
   'picture-logic': { px: 44.7, what: 'tool button', slides: 44.7 },
   'pond-conga': { px: 44.7, what: 'button' },

@@ -72,6 +72,8 @@ export async function createFixture(browser, suite) {
     (suite === 'circuitgarden' && ['4', '6'].includes(process.env.CIRCUIT_LEVELS)) ||
     // A touch phone, so an upright-ready level lays out on the upright 768 × 1024 area.
     (suite === 'woods' && process.env.WOODS_TOUCH === '1') ||
+    // Observatory Files plays upright on a touch phone.
+    suite === 'observatory' ||
     // The Mixed-Up Invitations is checked on a touch phone, upright and short, as well as turned.
     suite === 'invitations'
       ? { hasTouch: true, isMobile: true }

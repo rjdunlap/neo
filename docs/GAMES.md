@@ -864,4 +864,8 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *school–grown-up* · [Village Planner](games/village-planner.md)
 
+### Observatory Files
+
+*school–grown-up* · [Observatory Files](games/observatory-files.md)
+
 <!-- end generated -->

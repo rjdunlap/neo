@@ -698,6 +698,7 @@ describe('game registry', () => {
       'notice-board',
       'number-nook',
       'number-trails',
+      'observatory-files',
       'opposites',
       'orchard-rows',
       'outcrop-detective',

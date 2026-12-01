@@ -55,7 +55,7 @@ For when there is one; nothing has been tried on an iPad yet.
 
 <!-- generated: land counts (npm run game-docs) -->
 
-The island is a world of **11 themed lands**: **Bubble Beach** (16), **Music Mountain** (8), **Painted Canyon** (11), **Barnyard** (15), **Counting Cove** (14), **Cozy Village** (23), **Rainbow Meadow** (18), **Puzzle Peaks** (21), **Story Grove** (22), **Tinker Lab** (32) and **Lantern Lake** (28, grown-up puzzles, shown to a child behind its signpost).
+The island is a world of **11 themed lands**: **Bubble Beach** (16), **Music Mountain** (8), **Painted Canyon** (11), **Barnyard** (15), **Counting Cove** (14), **Cozy Village** (23), **Rainbow Meadow** (18), **Puzzle Peaks** (21), **Story Grove** (22), **Tinker Lab** (32) and **Lantern Lake** (29, grown-up puzzles, shown to a child behind its signpost).
 
 <!-- end generated -->
 
@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 208 games; the 178 child games are listed below and the 30 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 175 games, and "grown-up" (13 and up) is played by 64 games: the 30 grown-up puzzles and 34 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 209 games; the 178 child games are listed below and the 31 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 176 games, and "grown-up" (13 and up) is played by 65 games: the 31 grown-up puzzles and 34 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -298,7 +298,7 @@ A separate route for grown-ups (two taking turns, or **Just me** with a puzzle s
 
 <!-- generated: grown-up count (npm run game-docs) -->
 
-These 30 are island games for the grown-up band: Marble Jump in Puzzle Peaks, Log Roll in Tinker Lab and 28 in Lantern Lake. All play by touch on the island; 22 are touch-only, and 8 also play with a controller on the couch.
+These 31 are island games for the grown-up band: Marble Jump in Puzzle Peaks, Log Roll in Tinker Lab and 29 in Lantern Lake. All play by touch on the island; 23 are touch-only, and 8 also play with a controller on the couch.
 
 <!-- end generated -->
 
@@ -338,6 +338,7 @@ Pond Conga was the last that took only a controller; the island's route to a con
 | [Count the Ballots](docs/games/count-the-ballots.md) | Lantern Lake | 3 | nine villagers have each ranked three fairground rides on a ballot. She taps a ballot, then the pile of the ride it likes best (level 1, *Count first choices*). No pile reaches five, so the smallest pile is out and its ballots come back to the hand, each now marking its next choice still standing; she moves them, and the ride with five is built. The learning is a counting procedure with a rule that can change the answer. |
 | [Two Tablets](docs/games/two-tablets.md) | Lantern Lake | 3 | A scribe left two tablets: a line of picture-words with the island signs written under each, and a new line of signs nobody has read. She taps the first tablet's signs to drop their sounds into the key strip, finds the one sound the first tablet has not used, and reads one group of new signs by choosing the picture it spells. The learning is cross-referencing and elimination: a sign carries one sound and a sound sits in one sign. |
 | [Village Planner](docs/games/village-planner.md) | Lantern Lake | 3 | two stops on the island, Baker's Hill and Creek Mill, a shared Bench in the Yard and one Cart. She drags (or taps, then taps a step) pictured job tiles onto a board: Bench jobs on the top row, cart jobs on the bottom row, one job per slot. A job that needs another must sit in a later step; its tile shows the needed job as a small picture. Run plan acts the plan out step by step and stops at the first job that came too soon. |
+| [Observatory Files](docs/games/observatory-files.md) | Lantern Lake | 2 | turn an invented sky chart and switch between the dock and the hilltop until one lettered setting fits two watchers' drawings; say Can't tell while two still fit (the worked case, school's top and grown-ups) |
 
 <!-- end generated -->
 
@@ -521,6 +522,7 @@ BROWSER_SUITE=woods WOODS_ONLY=penguin npm run test:browser       # one game's o
 | `meltfreeze` | Melt and Freeze by touch: level 1 sun, a repeated sun, snowflake, 0/0; level 3 authored requests, a wrong snowflake one miss, Show a hint twice one hint, saved 1/1; level 4 authored tray, sun melts two of four, portrait screenshot, second tray, all four journal entries, 0/0; level 5 the lap opening by playfield taps; level 6 the sun waits for a guess, a surprise and a hint count nothing, the lolly entry; level 7 (alone with `MELT_SORT=1`) the free snowflake test, a wrong bin one miss, one counted hint, filing first, upright screenshots, both journal entries, saved 1/1 | |
 | `stirsee` | Stir and See by touch: level 1 two spoons and the shimmer that is still in there, 0/0; level 3 authored questions, a wrong cup one miss, the same cup again none, Show a hint twice one hint, saved 1/1; level 5 free look, filing first, a wrong tray one miss, saved 1/0; journal entries; upright phone screenshots | |
 | `moonwindow` | Moon Window levels 2 and 3: a wrong slice one miss, the same wrong again ignored, Show a hint twice one hint; authored more request, portrait screenshot, a wrong most-on-less one miss, seeded third | Ghost finger: `FINGER_ONLY=moon-window` |
+| `observatory` | Observatory Files on an upright touch phone: school level 1 with free turning, a wrong claim one miss, Show a hint one hint, Can't tell opening record 2; grown-up level 2 through Can't tell, a free unhelpful question and the deciding one; two screenshots | Ghost finger: `FINGER_ONLY=observatory-files` |
 | `farlights` | Far Lights levels 1, 3 and 4 (`FAR_LEVELS=7,8` runs levels 7 and 8: level 7 the authored board, one gentle tap one miss, board two, journal entry; level 8 in portrait, a tap before the step free, Both could fit, the step, a wrong tap one miss, Show a hint twice counted once, board two; `FAR_LEVELS=5,6` runs levels 5 and 6: level 5 an early pull free and one wrong tap, level 6 in portrait with a wrong pull one miss, Show a hint twice counted once, then board two): three taps at level 1 (a tap on a moving light free) with no miss or hint; level 3 in portrait with a wrong tap one miss and a screenshot; level 4 a too-bright Check one miss, Show a hint twice one hint, Check, then board two (about 1 minute) | Ghost finger: `FINGER_ONLY=far-lights` |
 | `seeds` | Seed Travelers levels 1 and 3: bellows tap, one Replay, Finish basket 0/0; level 3 in portrait with the plume and critter staying, Show a hint twice (one hint), both delivered 0/1, and a screenshot (about 1 minute) | Ghost finger: `FINGER_ONLY=seed-travelers` |
 | `gadgetbench` | Gadget Bench levels 1–6 (`BENCH_LEVELS=5,6` runs only Little Gate and New Box: level 5 the familiar cart's free stop at the arch, a portrait screenshot, the roller belt passing, the flag on top taken out by Show a hint (one hint), rounds 2–3; level 6 the pet's cart shown, the parts riding home, the new box, glow stones placed at the front as a failing Give (one miss), then on top, rounds 2–3; `BENCH_LEVELS=4` runs only Fix-It Day: free Try stops at the new puddle, the float stops at the bump with the conflict line spoken once and uncounted, a failing Give one miss, help names the paddle wheels, rounds 2–3); levels 1–3: a free failing Try and a wrong Give (one miss) then the right Give at level 1; the pet's demonstration, a free failing Try, a part swapped in by a real drag, Give, and rounds 2–3 built by drags at level 2; a swapped placement Try (free), landscape and portrait screenshots, Show a hint (one hint) and the right build at level 3. | Ghost finger: `FINGER_ONLY=gadget-bench` (`FINGER_LEVELS=1,2,3,4,5,6`) |
