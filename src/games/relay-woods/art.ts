@@ -333,3 +333,34 @@ export function dottedLine(g: Graphics, a: { x: number; y: number }, b: { x: num
   }
   g.stroke({ width: 8, color: wood.line, cap: 'round' });
 }
+/**
+ * Level 13's box with two hasps, `size` wide: a paper chest with a hasp on each side of its lid. `locks` are the colours
+ * of the padlocks snapped shut on it, left hasp first; an empty hasp shows its open ring.
+ */
+export function lockbox(locks: readonly number[], size = 90): Container {
+  const n = new Container(),
+    s = size / 90;
+  n.addChild(
+    new Graphics()
+      .roundRect(-45 * s, -24 * s, 90 * s, 50 * s, 8 * s)
+      .fill(swatch.yellow.light)
+      .stroke({ width: 4, color: wood.line })
+      .moveTo(-45 * s, -6 * s)
+      .lineTo(45 * s, -6 * s)
+      .stroke({ width: 3, color: wood.line }),
+  );
+  for (const [k, x] of [-22, 22].entries()) {
+    const hasp = new Graphics()
+      .roundRect((x - 7) * s, -12 * s, 14 * s, 18 * s, 4 * s)
+      .fill(0xb8b8c4)
+      .stroke({ width: 2, color: ink });
+    n.addChild(hasp);
+    if (locks[k] !== undefined) {
+      const l = padlock(locks[k], true, 34 * s);
+      l.position.set(x * s, 6 * s);
+      n.addChild(l);
+    }
+  }
+  n.eventMode = 'none';
+  return n;
+}

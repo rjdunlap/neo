@@ -14,6 +14,9 @@ import {
   piecesLayout,
   PATHS_CASE_IDS,
   pathsFixture,
+  LOCK_CASE_IDS,
+  lockFixture,
+  lockLayout,
 } from './logic';
 
 /**
@@ -243,5 +246,36 @@ describe.each(Object.entries({ ...views, ...sideways }))('Relay Woods level 12 o
           { what: 'help', x: b.help.x, y: b.help.y, w: 130, h: 100 },
         ];
         expect(uprightProblems(v, t)).toEqual([]);
+      });
+});
+
+/**
+ * Level 13 *Two locks*: stumps (120) on level 10's ellipse, Start over and Help (130 x 100); the request sign (400 x 66)
+ * and each carrier's bubble (90 x 70, no input; none for the pet or a receiver) stay on screen and clear of every target.
+ * The box and the padlock badges sit on their stump and take no input. Every view, both cases and both mirrors.
+ */
+describe.each(Object.entries({ ...views, ...sideways }))('Relay Woods level 13 on %s', (_, v) => {
+  for (const id of LOCK_CASE_IDS)
+    for (const mirror of [false, true])
+      it(`${id}${mirror ? ', mirrored' : ''}: stumps, buttons, bubbles and sign fit apart`, () => {
+        const r = lockFixture(id, mirror);
+        const b = lockLayout(v, r);
+        expect(b.stumps).toHaveLength(r.board.n);
+        const t: Target[] = [
+          ...b.stumps.map((pt, i) => square(`stump ${i}`, pt, 120)),
+          { what: 'reset', x: b.reset.x, y: b.reset.y, w: 130, h: 100 },
+          { what: 'help', x: b.help.x, y: b.help.y, w: 130, h: 100 },
+        ];
+        expect(uprightProblems(v, t)).toEqual([]);
+        const skip = [0, ...r.case.receivers];
+        const bubbles: Target[] = b.bubbles
+          .map((pt, i) => ({ what: `bubble ${i}`, x: pt.x, y: pt.y, w: 90, h: 70, i }))
+          .filter((x) => !skip.includes(x.i))
+          .map(({ i: _i, ...x }) => x);
+        expect(bubbles).toHaveLength(r.board.n - skip.length);
+        const sign: Target = { what: 'request', x: b.request.x, y: b.request.y, w: 400, h: 66 };
+        expect(
+          uprightProblems(v, [...t, ...bubbles, sign], 0).filter((s) => /bubble|request/.test(s)),
+        ).toEqual([]);
       });
 });

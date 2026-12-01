@@ -53,13 +53,22 @@ export const HOW_TO: GameHowTo = {
       text: 'Build paths on dotted lines by tapping two friends, then tap Rain. Use as few as you can.',
     },
     {
+      from: 13,
+      text: 'Tap the friend holding the box to snap on or open their own padlock; tap a neighbour to send it.',
+    },
+    {
       to: 10,
       text: 'The blue arrow starts this picture again. The yellow light shows a next step; ask again to watch the finger carry it through.',
     },
     { from: 11, to: 11, text: 'Help lights a best friend to ask; ask again to watch the finger.' },
     {
       from: 12,
+      to: 12,
       text: 'Tap a built path’s ends again to remove it. Help lights the next move; ask again for the finger.',
+    },
+    {
+      from: 13,
+      text: 'Locked by one, then by both, opened by one, opened by the other. Help lights the next move.',
     },
   ],
   finish: [
@@ -71,10 +80,8 @@ export const HOW_TO: GameHowTo = {
     { from: 9, to: 9, text: 'The friend opens it with their key.' },
     { from: 10, to: 10, text: 'Every friend stays joined. A wrong path goes back.' },
     { from: 11, to: 11, text: 'Everyone who carried it holds up the postcard.' },
-    {
-      from: 12,
-      text: 'Every friend stays joined in the rain.',
-    },
+    { from: 12, to: 12, text: 'Every friend stays joined in the rain.' },
+    { from: 13, text: 'Every receiver opens the box.' },
   ],
   note: 'A fictional chain of friends. Retracing and restarting are free. Help stays recorded through retries. A lost piece is never her mistake. A postcard others saw, or a lock that would not open, is shown and tried again, never a lost round. You may optionally Keep the delivered mosaic (at 8, the surprise) in the shared picture slot.',
 };
