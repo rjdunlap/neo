@@ -23,6 +23,16 @@ export const HOW_TO: GameHowTo = {
     },
     { from: 8, to: 8, text: 'Try places on the path. Tap the magnifier while two places still fit.' },
     { from: 8, to: 8, text: 'Open the note that tells them apart, then tap the tick on the right place.' },
+    {
+      from: 9,
+      to: 9,
+      text: "Move the Moon around Earth: phases happen outside Earth's shadow, and a lunar eclipse happens inside it. Check when it matches the card.",
+    },
+    {
+      from: 10,
+      to: 10,
+      text: "Visit each stop around the year to see the tilted path edge-on, mark both stops in Earth's shadow, then Check.",
+    },
   ],
   finish: [
     { from: 1, to: 1, text: 'Three looks, then a sticker.' },
@@ -32,6 +42,8 @@ export const HOW_TO: GameHowTo = {
     { from: 6, to: 6, text: 'Three views made.' },
     { from: 7, to: 7, text: 'Two boards where every note agrees.' },
     { from: 8, to: 8, text: 'Two cases told apart.' },
+    { from: 9, to: 9, text: 'Three boards: a phase, the shadow and the Sun line-up.' },
+    { from: 10, to: 10, text: 'Two years marked.' },
   ],
   note: [
     {
@@ -83,6 +95,16 @@ export const HOW_TO: GameHowTo = {
       from: 8,
       to: 8,
       text: "Can't tell is a good answer until a note tells them apart. Trying places and opening notes are free; a tick on a place that doesn't fit is a miss.",
+    },
+    {
+      from: 9,
+      to: 9,
+      text: 'The Sun line-up is shown only as a picture of the path, with the window shut: nothing here shows the Sun in the sky or gives viewing advice. Moving is free; Check at a wrong stop is one miss, and after two the nearest right stop glows, which counts one hint.',
+    },
+    {
+      from: 10,
+      to: 10,
+      text: 'The tilt is drawn bigger than real life so it is easy to see; no viewing advice or real dates are used. Visiting and marking are free; Check with the wrong marks is one miss, and after two the next step glows, which counts one hint.',
     },
   ],
 };

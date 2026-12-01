@@ -1,6 +1,6 @@
 # Moon Window, levels 9–10: Eclipses (definition)
 
-Defined 2026-12-01 as slice 4 of the [astronomy study](../deep-dives/subjects/astronomy.md#build-slices-in-order) ([deeper models](../deep-dives/subjects/astronomy.md#deeper-models-what-each-extension-must-state)), following [Moon Window 7–8](moon-window-evidence.md) (built 2026-11-30, PR #2584). Levels 1–8 draw no Earth-shadow wedge and are unchanged; Earth's shadow appears only from level 9.
+Defined 2026-12-01 as slice 4 of the [astronomy study](../deep-dives/subjects/astronomy.md#build-slices-in-order) ([deeper models](../deep-dives/subjects/astronomy.md#deeper-models-what-each-extension-must-state)), following [Moon Window 7–8](moon-window-evidence.md) (built 2026-11-30, PR #2584). Levels 1–8 draw no Earth-shadow wedge and are unchanged; Earth's shadow appears only from level 9. **Built 2026-12-01 ([PR #2601](https://github.com/rjdunlap/neo/pull/2601)).**
 
 **IDs and placement.** Takes the next free IDs **9** (*Shadow or phase?*) and **10** (*Why not every month?*). Per the [2026-10-23 decision](../deep-dives/subjects/astronomy.md#decisions-for-the-developer), these sit at the top of **`school`** (ages 9–12, no middle band, no `grownup` entry). `LEVELS.school` becomes `{ min: 5, max: 10, order: [5, 6, 7, 8, 9, 10] }`; all other bands and `entryLevels` are unchanged.
 

@@ -6,10 +6,14 @@ import { amountOf, moonShape, type Box } from './logic';
 
 export const SKY = 0x1e2a5a;
 export const SKY_EDGE = 0x2d3f7a;
-const STAR = 0xfff4c8;
+export const STAR = 0xfff4c8;
 const MOON_LIT = 0xfff3c4;
 const MOON_LINE = 0xe3c97a;
 const MOON_DARK = 0x4b5a8a;
+/** The full Moon in Earth's shadow: darkened, copper red. */
+export const COPPER = 0x9c4a2c;
+const COPPER_RIM = 0xc9703f;
+const SHADOW = 0x070b1f;
 const WOOD = swatch.brown.fill;
 const WOOD_LINE = swatch.brown.line;
 
@@ -316,4 +320,120 @@ export function magnifierArt(): Graphics {
 /** A pebble left on a place that fits the note. */
 export function pebbleArt(): Graphics {
   return new Graphics().ellipse(0, 0, 13, 9).fill(swatch.white.fill).stroke({ width: 3, color: STAR });
+}
+
+// Levels 9–10, Eclipses --------------------------------------------------------------------------------------------------
+
+/** The full Moon inside Earth's shadow: a darkened copper-red disk with a faint warmer rim. */
+export function drawCopperMoon(g: Graphics, r: number) {
+  g.clear();
+  g.circle(0, 0, r).fill(COPPER).stroke({ width: 3, color: COPPER_RIM });
+  g.circle(-r * 0.25, -r * 0.2, r * 0.22).fill({ color: SHADOW, alpha: 0.18 });
+  g.circle(r * 0.3, r * 0.25, r * 0.15).fill({ color: SHADOW, alpha: 0.15 });
+  return g;
+}
+
+/** Earth's shadow on the orbit picture: a dark wedge stretching left (away from the Sun) from the Earth past stop 4. */
+export function shadowWedgeArt(R: number, earthR: number): Graphics {
+  const g = new Graphics();
+  const far = R + 70;
+  g.poly([0, -earthR, -far, -earthR * 0.7, -far, earthR * 0.7, 0, earthR], true).fill({
+    color: SHADOW,
+    alpha: 0.55,
+  });
+  return g;
+}
+
+/** The solar line-up as a path picture only: the Sun's arrows at the right, the Moon between, its small shadow dot on Earth. */
+export function solarCardArt(): Container {
+  const c = new Container();
+  const g = new Graphics();
+  g.circle(0, 0, 70).fill(SKY).stroke({ width: 4, color: SKY_EDGE });
+  for (const y of [-26, 0, 26]) {
+    g.moveTo(60, y).lineTo(36, y).stroke({ width: 5, color: swatch.orange.line, cap: 'round' });
+  }
+  g.circle(-28, 0, 22).fill(EARTH);
+  g.circle(14, 0, 10).fill(MOON_DARK).stroke({ width: 2, color: 0x6a78a8 });
+  g.moveTo(14, -10)
+    .arc(14, 0, 10, -Math.PI / 2, Math.PI / 2)
+    .fill(MOON_LIT);
+  g.poly([4, -9, -8, -3, -8, 3, 4, 9], true).fill({ color: SHADOW, alpha: 0.5 });
+  g.circle(-8, 0, 4).fill(SHADOW);
+  c.addChild(g);
+  return c;
+}
+
+/** Level 10's year picture, centered on the Sun: a sky panel, the dashed yearly ring and the Sun. */
+export function yearArt(R: number): Graphics {
+  const g = new Graphics();
+  g.roundRect(-R - 80, -R - 80, 2 * R + 160, 2 * R + 160, 40)
+    .fill(SKY)
+    .stroke({ width: 5, color: SKY_EDGE });
+  dashedCircle(g, R, 28, { width: 4, color: STAR, alpha: 0.5 });
+  g.circle(0, 0, 44).fill({ color: SUN, alpha: 0.4 });
+  g.circle(0, 0, 32).fill(swatch.yellow.fill).stroke({ width: 4, color: swatch.orange.line });
+  return g;
+}
+
+/** The Earth piece on the year ring: Earth, its small Moon ring, and its shadow pointing straight away from the Sun. */
+export function yearEarthArt(): Container {
+  const c = new Container();
+  const shadow = new Graphics()
+    .poly([0, -14, 56, -9, 56, 9, 0, 14], true)
+    .fill({ color: SHADOW, alpha: 0.7 });
+  shadow.label = 'shadow';
+  const g = new Graphics();
+  g.circle(0, 0, 32).stroke({ width: 2, color: STAR, alpha: 0.5 });
+  g.circle(0, 0, 16).fill(EARTH).stroke({ width: 2, color: MOON_DARK });
+  g.ellipse(-4, -4, 6, 4).fill(LAND);
+  c.addChild(shadow, g);
+  return c;
+}
+
+/** Draws the edge-on view into `g`, centered: the Sun–Earth plane, Earth's shadow band, the tilted path and the full Moon. */
+export function drawEdgeOn(g: Graphics, w: number, h: number, z: number) {
+  g.clear();
+  g.roundRect(-w / 2, -h / 2, w, h, 26)
+    .fill(SKY)
+    .stroke({ width: 5, color: SKY_EDGE });
+  // The Sun's light from the left edge.
+  g.roundRect(-w / 2 + 10, -h / 2 + 30, 34, h - 60, 16).fill({ color: SUN, alpha: 0.45 });
+  // The Sun–Earth plane, dashed across the frame.
+  for (let x = -w / 2 + 54; x < w / 2 - 14; x += 26)
+    g.moveTo(x, 0)
+      .lineTo(x + 13, 0)
+      .stroke({ width: 3, color: STAR, alpha: 0.5 });
+  // Earth's shadow band, behind Earth along that plane.
+  const ex = -40;
+  const er = 26;
+  const reach = w / 2 - 16;
+  g.poly([ex, -er, reach, -er * 0.75, reach, er * 0.75, ex, er], true).fill({ color: SHADOW, alpha: 0.6 });
+  // The Moon's path through Earth, tilted (drawn bigger than real): the full Moon at the end away from the Sun.
+  const d = reach - ex - 36;
+  const lift = -z * Math.tan((22 * Math.PI) / 180) * d;
+  g.moveTo(ex - d * 0.6, -lift * 0.6)
+    .lineTo(ex + d, lift)
+    .stroke({ width: 4, color: swatch.teal.light, alpha: 0.85 });
+  g.circle(ex, 0, er).fill(EARTH).stroke({ width: 2, color: MOON_DARK });
+  g.ellipse(ex - 6, -6, 9, 6).fill(LAND);
+  const mx = ex + d;
+  if (z === 0) {
+    g.circle(mx, lift, 20).fill(COPPER).stroke({ width: 3, color: COPPER_RIM });
+  } else {
+    g.circle(mx, lift, 20).fill(MOON_LIT).stroke({ width: 3, color: MOON_LINE });
+  }
+}
+
+/** The Mark button: a copper shadow ring, filled while the stop is marked. */
+export function drawMarkArt(g: Graphics, on: boolean) {
+  g.clear();
+  g.circle(0, 0, 40).stroke({ width: 10, color: COPPER });
+  if (on) g.circle(0, 0, 26).fill(COPPER);
+  else g.circle(0, 0, 26).stroke({ width: 4, color: COPPER, alpha: 0.6 });
+  return g;
+}
+
+/** A copper ring on a marked year stop. */
+export function markedRingArt(): Graphics {
+  return new Graphics().circle(0, 0, 50).stroke({ width: 8, color: COPPER_RIM });
 }

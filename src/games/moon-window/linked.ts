@@ -142,7 +142,13 @@ export abstract class Linked implements Game {
   }
 
   protected async finishWith(
-    line: 'moonwindow5.done' | 'moonwindow6.done' | 'moonwindow7.done' | 'moonwindow8.done',
+    line:
+      | 'moonwindow5.done'
+      | 'moonwindow6.done'
+      | 'moonwindow7.done'
+      | 'moonwindow8.done'
+      | 'moonwindow9.done'
+      | 'moonwindow10.done',
   ) {
     this.finished = true;
     this.glow.clear();

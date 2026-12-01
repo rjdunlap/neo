@@ -64,6 +64,24 @@ import {
   mendBoards,
   mendHint,
   MendRound,
+  AUTHORED_ECLIPSE,
+  AUTHORED_TILT,
+  ECLIPSE_BOARDS,
+  ECLIPSE_LEVEL,
+  eclipseBoards,
+  eclipseHint,
+  EclipseRound,
+  eclipseView,
+  fullMoonZ,
+  matchingStops,
+  matchingYearStops,
+  TILT_BOARDS,
+  TILT_LEVEL,
+  tiltBoards,
+  tiltHint,
+  TiltRound,
+  type EclipseTarget,
+  type TiltNodes,
 } from './logic';
 
 const seeds = Array.from({ length: 500 }, (_, i) => new Rng(i + 1));
@@ -174,9 +192,11 @@ describe('level 1, Look again', () => {
       'orbit',
       'mend',
       'maybe',
+      'eclipse',
+      'tilt',
     ]);
     expect(moonPlan(0).level).toBe(1);
-    expect(moonPlan(9).level).toBe(8);
+    expect(moonPlan(11).level).toBe(10);
   });
 });
 
@@ -194,8 +214,8 @@ describe('level 4, Big window (lap)', () => {
     expect(LEVELS.preschool).toEqual({ min: 2, max: 3 });
     // Pre-K skips lap's level 4 on its way to Our record; school plays the linked views.
     expect(LEVELS.prek).toEqual({ min: 3, max: 5, order: [3, 5] });
-    expect(LEVELS.school).toEqual({ min: 5, max: 8, order: [5, 6, 7, 8] });
-    expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(LEVELS.school).toEqual({ min: 5, max: 10, order: [5, 6, 7, 8, 9, 10] });
+    expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   });
 
   it('is a look round with nothing to get wrong: four views in model order, the authored one slice to full', () => {
@@ -713,9 +733,188 @@ describe('levels 7–8, Notes and the model', () => {
     }
   });
 
-  it('plans and bands: school runs 5 to 8', () => {
+  it('plans and bands: school runs 5 to 10', () => {
     expect(moonPlan(MEND_LEVEL).mode).toBe('mend');
     expect(moonPlan(MAYBE_LEVEL).mode).toBe('maybe');
-    expect(LEVELS.school).toEqual({ min: 5, max: 8, order: [5, 6, 7, 8] });
+    expect(LEVELS.school).toEqual({ min: 5, max: 10, order: [5, 6, 7, 8, 9, 10] });
+  });
+});
+
+describe('levels 9–10, Eclipses', () => {
+  const targets: EclipseTarget[] = [
+    { kind: 'phase', amount: 'slice' },
+    { kind: 'phase', amount: 'half' },
+    { kind: 'phase', amount: 'most' },
+    { kind: 'lunar' },
+    { kind: 'solar' },
+  ];
+  it('shows no Moon at stop 0, the copper Moon in the shadow at 4, and plain amounts elsewhere', () => {
+    expect(Array.from({ length: STOPS }, (_, k) => eclipseView(k))).toEqual([
+      'none',
+      'slice',
+      'half',
+      'most',
+      'lunar',
+      'most',
+      'half',
+      'slice',
+    ]);
+  });
+
+  it('accepts exactly the stops a brute-force look agrees with', () => {
+    const brute = (t: EclipseTarget) =>
+      Array.from({ length: STOPS }, (_, k) => k).filter((k) =>
+        t.kind === 'solar'
+          ? k === 0
+          : t.kind === 'lunar'
+            ? eclipseView(k) === 'lunar'
+            : eclipseView(k) === t.amount,
+      );
+    for (const t of targets) expect(matchingStops(t)).toEqual(brute(t));
+    expect(targets.map(matchingStops)).toEqual([[1, 7], [2, 6], [3, 5], [4], [0]]);
+  });
+
+  it('deals a phase, the shadow and the Sun line-up, never starting on a fitting stop or (for a phase) in the shadow', () => {
+    expect(AUTHORED_ECLIPSE.map((b) => b.target.kind)).toEqual(['phase', 'lunar', 'solar']);
+    for (const rng of seeds.slice(0, 300)) {
+      const boards = eclipseBoards(rng, false);
+      expect(boards).toHaveLength(ECLIPSE_BOARDS);
+      expect(boards.map((b) => b.target.kind)).toEqual(['phase', 'lunar', 'solar']);
+      for (const b of boards) {
+        expect(matchingStops(b.target)).not.toContain(b.start);
+        expect(b.start).not.toBe(4);
+      }
+    }
+  });
+
+  it('hints the nearest fitting stop forward, which reaches it from every start', () => {
+    for (const t of targets)
+      for (let pos = 0; pos < STOPS; pos++) {
+        const h = eclipseHint({ target: t, start: pos }, pos);
+        expect(matchingStops(t)).toContain(h);
+        const others = matchingStops(t).filter((s) => s !== h);
+        if (h !== pos)
+          for (const o of others) expect(pathTo(pos, h).length).toBeLessThanOrEqual(pathTo(pos, o).length);
+      }
+    expect(eclipseHint({ target: { kind: 'phase', amount: 'slice' }, start: 3 }, 3)).toBe(7);
+  });
+
+  it('counts one miss per distinct wrong stop, glows and counts one hint after two, and moves are free', () => {
+    const r = new EclipseRound(eclipseBoards(new Rng(1), true));
+    expect(r.check()).toBe('wrong');
+    expect(r.check()).toBe('again');
+    expect([r.misses, r.hints, r.glowing]).toEqual([1, 0, false]);
+    expect(r.move(4)).toBe(true);
+    expect(r.check()).toBe('wrong');
+    expect([r.misses, r.hints, r.glowing]).toEqual([2, 1, true]);
+    r.ask();
+    expect(r.hints).toBe(1);
+    r.move(r.hintFor());
+    expect(r.check()).toBe('right');
+    expect([r.index, r.at, r.glowing]).toEqual([1, 2, false]);
+    r.ask();
+    expect(r.hints).toBe(2);
+  });
+
+  it('following the hint finishes every seeded round with no misses', () => {
+    for (const rng of seeds.slice(0, 300)) {
+      const r = new EclipseRound(eclipseBoards(rng, false));
+      while (!r.finished) {
+        r.move(r.hintFor());
+        expect(r.check()).toBe('right');
+      }
+      expect([r.misses, r.hints]).toEqual([0, 0]);
+    }
+  });
+
+  it('level 10: the full Moon lines up with the shadow at 0 and 2 for one tilt, 1 and 3 for the other', () => {
+    expect(matchingYearStops('horizontal')).toEqual([0, 2]);
+    expect(matchingYearStops('vertical')).toEqual([1, 3]);
+    expect([0, 1, 2, 3].map((y) => fullMoonZ(y, 'horizontal'))).toEqual([0, 1, 0, -1]);
+    expect([0, 1, 2, 3].map((y) => fullMoonZ(y, 'vertical'))).toEqual([-1, 0, 1, 0]);
+  });
+
+  it('level 10: every round uses both tilts and starts off the shadow', () => {
+    expect(AUTHORED_TILT.map((b) => b.nodes)).toEqual(['horizontal', 'vertical']);
+    for (const rng of seeds.slice(0, 300)) {
+      const boards = tiltBoards(rng, false);
+      expect(boards).toHaveLength(TILT_BOARDS);
+      expect(new Set(boards.map((b) => b.nodes)).size).toBe(2);
+      for (const b of boards) expect(matchingYearStops(b.nodes)).not.toContain(b.start);
+    }
+  });
+
+  it('level 10: only the right mark set passes, over all sixteen sets and both tilts', () => {
+    for (const nodes of ['horizontal', 'vertical'] as TiltNodes[])
+      for (let mask = 0; mask < 16; mask++) {
+        const r = new TiltRound([{ nodes, start: 0 }]);
+        for (let y = 0; y < 4; y++)
+          if (mask & (1 << y)) {
+            r.visit(y);
+            r.toggle();
+          }
+        const right = [...r.marked].sort().join(',') === matchingYearStops(nodes).join(',');
+        expect(r.check().out).toBe(right ? 'right' : 'wrong');
+      }
+  });
+
+  it('level 10: a wrong mark moves Earth there; misses count once per mark set; two glow one hint', () => {
+    const r = new TiltRound(tiltBoards(new Rng(1), true));
+    r.toggle(); // marks stop 1, where the full Moon passes above
+    const a = r.check();
+    expect(a).toEqual({ out: 'wrong', wrongStop: 1 });
+    expect(r.check().out).toBe('again');
+    r.toggle();
+    expect(r.check()).toEqual({ out: 'wrong', wrongStop: undefined });
+    expect([r.misses, r.hints, r.glowing]).toEqual([2, 1, true]);
+  });
+
+  it('level 10: following tiltHint finishes every round with no misses or hints', () => {
+    for (const boards of [AUTHORED_TILT, ...seeds.slice(0, 200).map((rng) => tiltBoards(rng, false))]) {
+      const r = new TiltRound(boards.map((b) => ({ ...b })));
+      for (let guard = 0; !r.finished && guard < 40; guard++) {
+        const s = tiltHint(r.board, r.cur, r.marked);
+        if (s.kind === 'visit') r.visit(s.y);
+        else if (s.kind === 'toggle') r.toggle();
+        else expect(r.check().out).toBe('right');
+      }
+      expect(r.finished).toBe(true);
+      expect([r.misses, r.hints]).toEqual([0, 0]);
+    }
+  });
+
+  it('lays out both levels at size, apart, clear of the corners, at every view and the upright phone', () => {
+    const views = {
+      ...VIEWS,
+      upright: computeView(390, 844, undefined, true),
+      tablet: computeView(768, 1024, undefined, true),
+    };
+    for (const [name, view] of Object.entries(views)) {
+      for (const level of [ECLIPSE_LEVEL, TILT_LEVEL]) {
+        const L = windowLayout(view, level);
+        expect(L, `${name} level ${level}`).not.toBeNull();
+        if (!L) continue;
+        if (level === ECLIPSE_LEVEL) {
+          for (const s of L.orbit!.stops) expect(s.w).toBeGreaterThanOrEqual(120);
+          expect(L.window.w).toBeGreaterThanOrEqual(240);
+        } else {
+          const t = L.tilt!;
+          for (const s of t.stops) expect(s.w).toBeGreaterThanOrEqual(120);
+          expect([t.mark.w, t.mark.h]).toEqual([180, 140]);
+          expect(t.check.w).toBeGreaterThanOrEqual(140);
+          expect(L.window.w).toBe(480);
+        }
+        for (const b of shownBoxes(L, level)) {
+          expect(Math.min(b.w, b.h)).toBeGreaterThanOrEqual(110);
+          expect(inside(b, view), `${name} ${level} ${JSON.stringify(b)}`).toBe(true);
+          expect(overlaps(b, petCorner(view))).toBe(false);
+        }
+      }
+    }
+  });
+
+  it('describes both levels', () => {
+    expect(moonPlan(ECLIPSE_LEVEL).mode).toBe('eclipse');
+    expect(moonPlan(TILT_LEVEL).mode).toBe('tilt');
   });
 });

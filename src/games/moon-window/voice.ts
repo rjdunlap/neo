@@ -55,4 +55,37 @@ export const VOICE = {
   'moonwindow8.miss.canttell': ['This note tells us.'],
   'moonwindow8.right': ['That place fits both notes!'],
   'moonwindow8.done': ['You kept both places until a note told them apart!'],
+
+  // Levels 9–10, Eclipses: Earth's shadow on the orbit picture, then the tilted path seen edge-on around the year. Kept
+  // out of the rendered clip prefixes, so device speech carries them. No viewing advice, equipment or real dates.
+  'moonwindow9.instruct': ["Move the Moon to match the picture. Watch Earth's shadow!"],
+  'moonwindow9.instruct.solar': [
+    'Only the path picture is used here: put the Moon where its small shadow hits Earth.',
+  ],
+  'moonwindow9.shadow': ["Earth's shadow always points away from the Sun."],
+  'moonwindow9.lunar': ["The Moon is in Earth's shadow. It looks dark red."],
+  'moonwindow9.miss.phase': ['From here it has {has}. Move until the Moon has {want}.'],
+  'moonwindow9.miss.inshadow': ['Here Earth blocks the sunlight, making a dark red full Moon, not {want}.'],
+  'moonwindow9.miss.lunar': ["Out here the Moon is not in Earth's shadow. Move it behind Earth."],
+  'moonwindow9.miss.solar': [
+    "Here the Moon's small shadow misses Earth. Put the Moon between the Sun and Earth.",
+  ],
+  'moonwindow9.right': ['Yes! The path and the view match.'],
+  'moonwindow9.done': ['You told shadows and phases apart!'],
+  'moonwindow10.instruct': [
+    "Visit each stop around the year, mark both places where the full Moon lines up with Earth's shadow, then Check.",
+  ],
+  'moonwindow10.in': ["Here the full Moon goes right into Earth's shadow."],
+  'moonwindow10.above': ["Here the full Moon passes above Earth's shadow."],
+  'moonwindow10.below': ["Here the full Moon passes below Earth's shadow."],
+  'moonwindow10.tilt': [
+    "In real life the Moon's path tilts only a little. We draw it tilted more so you can see it.",
+  ],
+  'moonwindow10.miss.above': ["Look edge-on: here the full Moon passes above Earth's shadow."],
+  'moonwindow10.miss.below': ["Look edge-on: here the full Moon passes below Earth's shadow."],
+  'moonwindow10.miss.count': [
+    "Mark both places around the year where the full Moon lines up with Earth's shadow.",
+  ],
+  'moonwindow10.right': ['Both eclipse places found!'],
+  'moonwindow10.done': ['That is why eclipses only happen at two parts of the year!'],
 } satisfies Record<string, string[]>;
