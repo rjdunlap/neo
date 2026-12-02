@@ -1,5 +1,5 @@
 export const VOICE = {
-  'game.water-commissioner': ['The Water Commissioner'],
+  'water-commissioner.title': ['The Water Commissioner'],
   'water-commissioner.start': ['Bring water to the town. Fountains first, and as few channels as you can.'],
   'water-commissioner.point': ['{kind}, height {h}'],
   'water-commissioner.dry': ['This one got no water.'],

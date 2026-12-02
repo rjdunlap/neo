@@ -10,7 +10,7 @@ import { LEVELS, describeLevel } from './logic';
 export const game: GameModule = {
   id: 'water-commissioner',
   name: 'The Water Commissioner',
-  titleLine: 'game.water-commissioner',
+  titleLine: 'water-commissioner.title',
   region: 'puzzle-peaks',
   challenge: 'space',
   skills: ['planning', 'logic'],
