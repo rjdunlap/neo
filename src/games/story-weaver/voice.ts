@@ -29,4 +29,16 @@ export const VOICE = {
   ],
   'weaver.hint': ['These parts of your story could make {who} feel {feeling}.'],
   'weaver.done': ['The end!'],
+  // Level 4, My favorite: weaverfav.* stays on device speech until a voice pass renders clips (as sortgalaxy.* does).
+  'weaverfav.place': ['Tell the owl your favorite place, and why it is your favorite.'],
+  'weaverfav.friend': ['Tell the owl your favorite friend, and why.'],
+  'weaverfav.needfavorite': ['First pick your favorite.'],
+  'weaverfav.owl.reason': ['Hoo? Why {is} {thing} your favorite?'],
+  'weaverfav.owl.closing': ['Hoo? How does your page end?'],
+  'weaverfav.owl.favorite': ['Hoo! Now I know why you like {thing}.'],
+  'weaverfav.untruefree': ['Hmm. {question} Look at the picture, and pick another reason.'],
+  'weaverfav.untruenudge': ["{question} I don't think so. Pick a reason that is true of {thing}."],
+  'weaverfav.hint': ['These are true of {thing}.'],
+  'weaverfav.cleared': ['A new favorite needs new reasons.'],
+  'weaverfav.thatsmypage': ["That's my page!"],
 } satisfies Record<string, string[]>;

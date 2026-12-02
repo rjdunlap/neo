@@ -2,28 +2,12 @@ import { Container, Graphics } from 'pixi.js';
 import { swatch } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon, tile } from '../shared';
+import { tile } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, planFor, stickerKind, stickerPath } from './logic';
 import { lazyCreate } from '../lazy';
-import { CRAYONS, Crayon } from './common';
-
-function icon(): Container {
-  const c = new Container();
-  const g = new Graphics()
-    .roundRect(-130, -190, 260, 130, 12)
-    .fill(swatch.yellow.light)
-    .stroke({ width: 5, color: swatch.yellow.line });
-  g.moveTo(-110, -125);
-  for (let i = 1; i <= 6; i++) g.lineTo(-110 + i * 36, i % 2 ? -160 : -95);
-  g.stroke({ width: 10, color: swatch.purple.fill, cap: 'round', join: 'round' });
-  const cr = new Crayon('red');
-  cr.position.set(106, -95);
-  cr.rotation = -2.3;
-  cr.scale.set(0.9);
-  c.addChild(g, cr);
-  return c;
-}
+import { CRAYONS } from './common';
+import { placePicture } from '../../art/place-objects';
 
 function sticker(seed: number): Container {
   const c = new Container();
@@ -57,7 +41,7 @@ export const drawThePattern: GameModule = {
   coplayHint: 'Draw the first part of a line with your finger and let {name} carry it on, then swap.',
   offScreen:
     'On a long strip of paper, draw big zigzags, waves and loops together with fat crayons, or with a finger in sand.',
-  hubIcon: () => new WigglyIcon(icon()),
+  hubIcon: () => placePicture('draw-the-pattern'),
   sticker,
   create: lazyCreate('draw-the-pattern', () => import('./game')),
   touchDemo: true,

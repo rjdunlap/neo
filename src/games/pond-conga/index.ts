@@ -6,7 +6,7 @@ import type { GameModule } from '../types';
 import { LEVELS, planFor } from './logic';
 import { lazyCreate } from '../lazy';
 import { WATER, WATER_LINE, ducklingArt } from './common';
-import { lakePicture } from '../../art/place-objects/lantern-lake';
+import { placePicture } from '../../art/place-objects';
 
 /* ---------------------------------------------------------------------------------------------- */
 /* The game's picture                                                                              */
@@ -42,7 +42,7 @@ export const pondConga: GameModule = {
   offScreen:
     'Walk a duckling line together: the leader picks the way, everyone follows, and nobody crosses the line.',
   touchDemo: true,
-  hubIcon: () => lakePicture('pond-conga'),
+  hubIcon: () => placePicture('pond-conga'),
   sticker,
   create: lazyCreate('pond-conga', () => import('./game')),
 };

@@ -78,6 +78,7 @@ import { VOICE as lassoLoopsVoice } from '../games/lasso-loops/voice.ts';
 import { VOICE as lastPebbleVoice } from '../games/last-pebble/voice.ts';
 import { VOICE as lemonadeStandVoice } from '../games/lemonade-stand/voice.ts';
 import { VOICE as letterTrailsVoice } from '../games/letter-trails/voice.ts';
+import { VOICE as lifeStoryLabVoice } from '../games/life-story-lab/voice.ts';
 import { VOICE as liftItVoice } from '../games/lift-it/voice.ts';
 import { VOICE as lightLabVoice } from '../games/light-lab/voice.ts';
 import { VOICE as littleConductorVoice } from '../games/little-conductor/voice.ts';
@@ -201,6 +202,7 @@ import { VOICE as twoTabletsVoice } from '../games/two-tablets/voice.ts';
 import { VOICE as villagePlannerVoice } from '../games/village-planner/voice.ts';
 import { VOICE as villageVoteVoice } from '../games/village-vote/voice.ts';
 import { VOICE as vineSnipVoice } from '../games/vine-snip/voice.ts';
+import { VOICE as waterCommissionerVoice } from '../games/water-commissioner/voice.ts';
 import { VOICE as waterRoadVoice } from '../games/water-road/voice.ts';
 import { VOICE as waveRibbonVoice } from '../games/wave-ribbon/voice.ts';
 import { VOICE as weatherWardrobeVoice } from '../games/weather-wardrobe/voice.ts';
@@ -799,6 +801,7 @@ export const SCRIPT = {
   ...lastPebbleVoice,
   ...lemonadeStandVoice,
   ...letterTrailsVoice,
+  ...lifeStoryLabVoice,
   ...liftItVoice,
   ...lightLabVoice,
   ...littleConductorVoice,
@@ -922,6 +925,7 @@ export const SCRIPT = {
   ...villagePlannerVoice,
   ...villageVoteVoice,
   ...vineSnipVoice,
+  ...waterCommissionerVoice,
   ...waterRoadVoice,
   ...waveRibbonVoice,
   ...weatherWardrobeVoice,

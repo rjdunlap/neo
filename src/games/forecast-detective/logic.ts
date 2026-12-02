@@ -1,6 +1,7 @@
 /**
- * Forecast Detective: a harbour town between Hill Isle (west) and Lighthouse Isle (east). Four covered clues (the wind
- * vane, a postcard from each island, the thermometer) and a disclosed pretend rule: tomorrow's sky comes on the wind
+ * Forecast Detective: a harbour town between Hill Isle (west) and Lighthouse Isle (east), and from level 5 Windmill
+ * Isle to the north. Four covered clues (the wind vane, a postcard from each island, the thermometer; five with the
+ * north island) and a disclosed pretend rule: tomorrow's sky comes on the wind
  * from the island it blows from, and freezing turns rain to snow. Clues only rule weathers out; nothing here is a
  * likelihood. The model, the checks, the hints, the seeded rounds and the layout are here; drawing and timing are in index.ts.
  */
@@ -11,11 +12,13 @@ export type Sky = 'sun' | 'cloud' | 'rain';
 export const SKIES: readonly Sky[] = ['sun', 'cloud', 'rain'];
 export type Weather = 'sunny' | 'cloudy' | 'rainy' | 'snowy';
 export const WEATHERS: readonly Weather[] = ['sunny', 'cloudy', 'rainy', 'snowy'];
-export type Side = 'west' | 'east';
+export type Side = 'west' | 'north' | 'east';
 export type Temp = 'freezing' | 'warm';
-export type ClueId = 'wind' | 'west' | 'east' | 'temp';
-/** The noticeboard's order, left to right. */
+export type ClueId = 'wind' | 'west' | 'north' | 'east' | 'temp';
+/** The noticeboard's order, left to right, at levels 1–4 (two islands). */
 export const CLUES: readonly ClueId[] = ['wind', 'west', 'east', 'temp'];
+/** Level 5's noticeboard, the postcards in map order (west, north, east). */
+export const CLUES3: readonly ClueId[] = ['wind', 'west', 'north', 'east', 'temp'];
 export type Answer = Weather | 'cant-tell';
 
 export interface World {
@@ -23,6 +26,8 @@ export interface World {
   west: Sky;
   east: Sky;
   temp: Temp;
+  /** Level 5 only: Windmill Isle's sky. A world without it has two islands, and the wind never blows from the north. */
+  north?: Sky;
 }
 /** A round's truth; `missing` (level 2 only) is the one clue that never arrived. */
 export interface Case extends World {
@@ -38,11 +43,34 @@ export const WORLDS: readonly World[] = (['west', 'east'] as const).flatMap((win
   ),
 );
 
-const other = (s: Side): Side => (s === 'west' ? 'east' : 'west');
+/** All 162 three-island worlds (level 5): wind × west × north × east sky × temperature. */
+export const WORLDS3: readonly World[] = (['west', 'north', 'east'] as const).flatMap((wind) =>
+  SKIES.flatMap((west) =>
+    SKIES.flatMap((north) =>
+      SKIES.flatMap((east) =>
+        (['freezing', 'warm'] as const).map((temp): World => ({ wind, west, north, east, temp })),
+      ),
+    ),
+  ),
+);
+
+/** Whether a world has the north island (level 5). */
+export const threeIslands = (w: World): boolean => w.north !== undefined;
+/** The worlds a case is judged against: never a two-island world for a three-island case, or the reverse. */
+const worldsOf = (w: World): readonly World[] => (threeIslands(w) ? WORLDS3 : WORLDS);
+/** A case's flaps in noticeboard order. */
+export const cluesOf = (w: World): readonly ClueId[] => (threeIslands(w) ? CLUES3 : CLUES);
+/** A level's flaps in noticeboard order. */
+export const cluesFor = (level: number): readonly ClueId[] => (planFor(level).level === 5 ? CLUES3 : CLUES);
+/** The islands a world has, in map order. */
+const islandsOf = (w: World): Side[] => (threeIslands(w) ? ['west', 'north', 'east'] : ['west', 'east']);
+
+/** The upwind island's sky (always present: the wind only blows from an island the world has). */
+export const upwindSky = (w: World): Sky => w[w.wind]!;
 
 /** The valley's two rules: the upwind island's sky arrives, and freezing turns rain to snow. */
 export function tomorrow(w: World): Weather {
-  const sky = w[w.wind];
+  const sky = upwindSky(w);
   if (sky === 'rain') return w.temp === 'freezing' ? 'snowy' : 'rainy';
   return sky === 'sun' ? 'sunny' : 'cloudy';
 }
@@ -54,7 +82,7 @@ function agrees(w: World, c: World, open: readonly ClueId[]): boolean {
 /** Every weather some world agreeing with the open clues would bring. A set only: never a count or a chance. */
 export function possible(c: World, open: readonly ClueId[]): Set<Weather> {
   const out = new Set<Weather>();
-  for (const w of WORLDS) if (agrees(w, c, open)) out.add(tomorrow(w));
+  for (const w of worldsOf(c)) if (agrees(w, c, open)) out.add(tomorrow(w));
   return out;
 }
 
@@ -62,7 +90,7 @@ export function decided(c: World, open: readonly ClueId[]): boolean {
   return possible(c, open).size === 1;
 }
 export function available(c: Case): ClueId[] {
-  return CLUES.filter((k) => k !== c.missing);
+  return cluesOf(c).filter((k) => k !== c.missing);
 }
 export function canTell(c: Case): boolean {
   return decided(c, available(c));
@@ -72,9 +100,9 @@ export function answerOf(c: Case): Answer {
   return canTell(c) ? tomorrow(c) : 'cant-tell';
 }
 
-/** The teaching order: the wind, the island it blows from, the thermometer, the other island. */
+/** The teaching order: the wind, the island it blows from, the thermometer, the other islands in map order. */
 export function clueOrder(c: World): ClueId[] {
-  return ['wind', c.wind, 'temp', other(c.wind)];
+  return ['wind', c.wind, 'temp', ...islandsOf(c).filter((s) => s !== c.wind)];
 }
 
 export type Verdict =
@@ -130,7 +158,7 @@ export function usefulClue(c: Case, open: readonly ClueId[]): ClueId | null {
 // ---- levels and rounds ----
 
 export interface Plan {
-  level: 1 | 2 | 3 | 4;
+  level: 1 | 2 | 3 | 4 | 5;
   name: string;
 }
 export const PLANS: readonly Plan[] = [
@@ -138,29 +166,35 @@ export const PLANS: readonly Plan[] = [
   { level: 2, name: "A postcard didn't come: one weather, or Can't tell yet" },
   { level: 3, name: 'Fewest clues: your friend sends only two flaps, so pick the two that tell' },
   { level: 4, name: 'Rain or snow: your friend sends three flaps, and the thermometer matters' },
+  {
+    level: 5,
+    name: 'Three islands: the wind can blow from three ways, and your friend sends three flaps',
+  },
 ];
-export const LEVELS: BandLevels = { school: { min: 1, max: 4 }, grownup: { min: 1, max: 4 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 5 }, grownup: { min: 1, max: 5 } };
 export function planFor(level: number): Plan {
-  return PLANS[Math.max(1, Math.min(4, Math.round(level))) - 1];
+  return PLANS[Math.max(1, Math.min(PLANS.length, Math.round(level))) - 1];
 }
 
-export const AUTHORED: Record<1 | 2 | 3 | 4, Case> = {
+export const AUTHORED: Record<Plan['level'], Case> = {
   1: { wind: 'west', west: 'rain', east: 'sun', temp: 'warm' },
   2: { wind: 'east', west: 'sun', east: 'cloud', temp: 'warm', missing: 'east' },
   // The rain postcard and the freezing thermometer look like snow together; only wind + Lighthouse Isle decides.
   3: { wind: 'east', west: 'rain', east: 'sun', temp: 'freezing' },
   // Level 3's mirror: the rain is upwind now, so wind + Lighthouse Isle leaves rain or snow and the thermometer decides.
   4: { wind: 'east', west: 'sun', east: 'rain', temp: 'freezing' },
+  // The rain on Hill Isle is tempting and does not matter: the wind names Windmill Isle, and wind + its postcard decide.
+  5: { wind: 'north', west: 'rain', north: 'cloud', east: 'sun', temp: 'warm' },
 };
 
 /** Rain upwind: the thermometer matters. */
-export const rainUpwind = (w: World): boolean => w[w.wind] === 'rain';
+export const rainUpwind = (w: World): boolean => upwindSky(w) === 'rain';
 /** Level 1 draws from worlds whose postcards differ, so the wind always matters. */
 export const LEVEL1_WORLDS: readonly World[] = WORLDS.filter((w) => w.west !== w.east);
 
 // ---- levels 3 and 4: a friend sends only two or three flaps ----
 
-/** How many flaps the friend can send: two at level 3, three at level 4 (levels 1–2 have no budget). */
+/** How many flaps the friend can send: two at level 3, three at levels 4–5 (levels 1–2 have no budget). */
 export function budgetFor(level: number): number {
   return planFor(level).level >= 4 ? 3 : 2;
 }
@@ -174,9 +208,9 @@ function subsets(n: number, from: readonly ClueId[] = CLUES): ClueId[][] {
 /** The six unordered pairs of clues, in noticeboard order. */
 export const PAIRS: readonly Pair[] = subsets(2) as unknown as Pair[];
 
-/** The `n`-clue sets that leave one weather for this world. */
+/** The `n`-clue sets of this world's flaps that leave one weather for it. */
 export function decidingSets(w: World, n: number): ClueId[][] {
-  return subsets(n).filter((s) => decided(w, s));
+  return subsets(n, cluesOf(w)).filter((s) => decided(w, s));
 }
 /** The pairs of flaps that leave one weather for this world. */
 export function decidingPairs(w: World): Pair[] {
@@ -210,13 +244,15 @@ export interface BudgetHint {
 }
 
 /**
- * The level 3–4 hint. The route is the first `budget` clues in teaching order (the wind, its postcard, and at level 4
- * the thermometer). With nothing open: the wind. When the open flaps sit inside a deciding set of `budget` clues: that
- * set's first closed clue in teaching order, preferring the route. Otherwise a restart: close the open flaps off the
- * route (at level 4 only ever the downwind postcard) and name the first closed route clue. Null once the budget is open.
+ * The level 3–5 hint. The route is the first `budget` clues in teaching order (the wind, its postcard, and at levels
+ * 4–5 the thermometer). With nothing open: the wind. When the open flaps sit inside a deciding set of `budget` clues:
+ * that set's first closed clue in teaching order, preferring the route. Otherwise a restart: close the open flaps off
+ * the route (at level 4 only ever the downwind postcard; at level 5 one or two postcards) and name the first closed
+ * route clue. Null once the budget is open or the open flaps already decide (only reachable at level 5, where wind +
+ * upwind postcard can decide under a budget of three).
  */
 export function budgetClue(c: World, open: readonly ClueId[], budget: number): BudgetHint | null {
-  if (open.length >= budget) return null;
+  if (open.length >= budget || decided(c, open)) return null;
   const order = clueOrder(c);
   const route = order.slice(0, budget);
   const firstClosed = (set: readonly ClueId[], kept: readonly ClueId[]) =>
@@ -246,7 +282,7 @@ export function pairClue(c: World, open: readonly ClueId[]): ClueId | 'restart' 
 export interface History {
   sinceRain: number;
   lastCanTell: boolean | null;
-  /** Levels 3–4: rounds since one with matching postcards (level 3's second pair, level 4's second three). */
+  /** Levels 3–4: rounds since one with matching postcards (level 3's second pair, level 4's second three). Level 5 uses `sinceRain`. */
   sinceMatch: number;
 }
 export const freshHistory = (): History => ({ sinceRain: 0, lastCanTell: null, sinceMatch: 0 });
@@ -256,7 +292,11 @@ export function makeCase(level: number, rng: Rng, authored: boolean, h: History)
   const lv = planFor(level).level;
   let c: Case;
   if (authored) c = { ...AUTHORED[lv] };
-  else if (lv >= 3) {
+  else if (lv === 5) {
+    // At least one round in three has rain upwind (a third of the 162 worlds already): after two without, the third must.
+    const pool = h.sinceRain >= 2 ? WORLDS3.filter(rainUpwind) : WORLDS3;
+    c = { ...rng.pick(pool) };
+  } else if (lv >= 3) {
     // At least one round in three has matching postcards: after two without, the third must.
     const worlds = lv === 4 ? LEVEL4_WORLDS : LEVEL3_WORLDS;
     const pool = h.sinceMatch >= 2 ? worlds.filter(postcardsMatch) : worlds;
@@ -277,7 +317,7 @@ export function makeCase(level: number, rng: Rng, authored: boolean, h: History)
     }
   }
   const next: History =
-    lv === 1
+    lv === 1 || lv === 5
       ? { ...h, sinceRain: rainUpwind(c) ? 0 : h.sinceRain + 1 }
       : lv === 2
         ? { ...h, lastCanTell: canTell(c) }
@@ -285,7 +325,7 @@ export function makeCase(level: number, rng: Rng, authored: boolean, h: History)
   return { c, next };
 }
 
-/** The answer cards on the board: Can't tell yet only at level 2 (levels 3–4's flaps always can decide). */
+/** The answer cards on the board: Can't tell yet only at level 2 (levels 3–5's flaps always can decide). */
 export function answersFor(level: number): Answer[] {
   return planFor(level).level === 2 ? [...WEATHERS, 'cant-tell'] : [...WEATHERS];
 }
@@ -301,6 +341,7 @@ export interface Box {
 export interface Layout {
   portrait: boolean;
   rule: Box;
+  /** The level's flaps only (`cluesFor(level)`): no north flap below level 5. */
   flaps: Record<ClueId, Box>;
   cards: Box[];
   checkBtn: Box;
@@ -308,7 +349,14 @@ export interface Layout {
   scene: Box;
   hill: { x: number; y: number };
   lighthouse: { x: number; y: number };
+  /** Level 5 only: Windmill Isle on the horizon behind the town, right of the tower so the vane stays clear. */
+  windmill?: { x: number; y: number };
   town: { x: number; y: number };
+}
+
+/** Windmill Isle sits on the sea's far edge (the sea starts 30% down the scene), right of the tower. */
+function windmillAt(scene: Box, town: { x: number; y: number }): { x: number; y: number } {
+  return { x: town.x + 110, y: scene.y - scene.h / 2 + scene.h * 0.3 - 20 };
 }
 
 export const FLAP = 150,
@@ -359,27 +407,59 @@ function uprightForecast(view: { w: number; h: number }, level: number): Layout 
   const cardsTop = Math.min(...cards.map((c) => c.y - c.h / 2), checkBtn.y - CHECK / 2);
   const SCENE_H = 240;
   const flapsY = cardsTop - 12 - SCENE_H - 12 - FLAP / 2;
+  const scene = box(w / 2, cardsTop - 12 - SCENE_H / 2, w, SCENE_H);
+  const sy = scene.y + scene.h * 0.08;
+  const town = { x: w / 2, y: scene.y + scene.h * 0.18 };
+  const flaps = {} as Record<ClueId, Box>;
+  let rule: Box;
+  if (planFor(level).level === 5) {
+    // Five flaps do not fit one row: the three postcards on top in map order, then the wind, the rule card and the
+    // thermometer, each row centred (the top row's left edge stays right of the Home column).
+    const topY = flapsY - FLAP - gap;
+    const topW = 3 * FLAP + 2 * gap,
+      lowW = 2 * FLAP + RULE + 2 * gap;
+    const tx = (w - topW) / 2,
+      lx = (w - lowW) / 2;
+    if (tx < 125 && topY - FLAP / 2 < 215) return null;
+    if (topY - FLAP / 2 < 4 || tx + topW > w - 4) return null;
+    (['west', 'north', 'east'] as const).forEach((k, i) => {
+      flaps[k] = box(tx + FLAP / 2 + i * (FLAP + gap), topY, FLAP, FLAP);
+    });
+    flaps.wind = box(lx + FLAP / 2, flapsY, FLAP, FLAP);
+    rule = box(lx + FLAP + gap + RULE / 2, flapsY, RULE, RULE);
+    flaps.temp = box(lx + lowW - FLAP / 2, flapsY, FLAP, FLAP);
+    return {
+      portrait: true,
+      rule,
+      flaps,
+      cards,
+      checkBtn,
+      scene,
+      hill: { x: 120, y: sy },
+      lighthouse: { x: w - 120, y: sy },
+      windmill: windmillAt(scene, town),
+      town,
+    };
+  }
   const ruleY = flapsY - FLAP / 2 - gap - RULE / 2;
   const boardW = 4 * FLAP + 3 * gap;
   // Centred, but right of the Home column when the row reaches that high.
   const bx = flapsY - FLAP / 2 < 215 ? 116 : (w - boardW) / 2;
   if (bx + boardW > w - 4 || ruleY - RULE / 2 < 4) return null;
-  const flaps = {} as Record<ClueId, Box>;
   CLUES.forEach((k, i) => {
     flaps[k] = box(bx + FLAP / 2 + i * (FLAP + gap), flapsY, FLAP, FLAP);
   });
-  const scene = box(w / 2, cardsTop - 12 - SCENE_H / 2, w, SCENE_H);
-  const sy = scene.y + scene.h * 0.08;
+  rule = box(w / 2, ruleY, RULE, RULE);
   return {
     portrait: true,
-    rule: box(w / 2, ruleY, RULE, RULE),
+    rule,
     flaps,
     cards,
     checkBtn,
     scene,
     hill: { x: 120, y: sy },
     lighthouse: { x: w - 120, y: sy },
-    town: { x: w / 2, y: scene.y + scene.h * 0.18 },
+    town,
   };
 }
 
@@ -392,14 +472,20 @@ export function forecastLayout(
   const portrait = h > w;
   const top = 18,
     gap = 16;
-  // The noticeboard: the rule card, then the four flaps, centred in the room right of the Home column.
-  const boardW = RULE + gap + 4 * FLAP + 3 * gap;
+  // The noticeboard: the rule card, then the four flaps, centred in the room right of the Home column. Level 5's five
+  // flaps take the whole row, and the rule card drops below the first flap, into the scene's sky.
+  const five = planFor(level).level === 5;
+  const clues = cluesFor(level);
+  const ruleW = five ? 0 : RULE + gap;
+  const boardW = ruleW + clues.length * FLAP + (clues.length - 1) * gap;
   const boardLeft = Math.max(LEFT_COLUMN + 10, (LEFT_COLUMN + 10 + w - 20) / 2 - boardW / 2);
   if (boardLeft + boardW > w - 20) return null;
-  const rule = box(boardLeft + RULE / 2, top + FLAP / 2, RULE, RULE);
+  const rule = five
+    ? box(boardLeft + FLAP / 2, top + FLAP + gap + RULE / 2, RULE, RULE)
+    : box(boardLeft + RULE / 2, top + FLAP / 2, RULE, RULE);
   const flaps = {} as Record<ClueId, Box>;
-  CLUES.forEach((k, i) => {
-    flaps[k] = box(boardLeft + RULE + gap + FLAP / 2 + i * (FLAP + gap), top + FLAP / 2, FLAP, FLAP);
+  clues.forEach((k, i) => {
+    flaps[k] = box(boardLeft + ruleW + FLAP / 2 + i * (FLAP + gap), top + FLAP / 2, FLAP, FLAP);
   });
   // The cards and Check along the bottom, right of the pet's corner; two rows when one cannot hold them.
   const n = answersFor(level).length;
@@ -424,8 +510,10 @@ export function forecastLayout(
   const boardBottom = top + FLAP;
   const cardsTop = Math.min(...cards.map((c) => c.y - c.h / 2));
   if (cardsTop - boardBottom < 160) return null;
+  if (five && cardsTop - (rule.y + RULE / 2) < 20) return null;
   const scene = box(w / 2, (boardBottom + 10 + cardsTop - 10) / 2, w, cardsTop - boardBottom - 20);
   const sy = scene.y + scene.h * 0.08;
+  const town = { x: w / 2, y: scene.y + scene.h * 0.18 };
   return {
     portrait,
     rule,
@@ -435,7 +523,8 @@ export function forecastLayout(
     scene,
     hill: { x: 120, y: sy },
     lighthouse: { x: w - 120, y: sy },
-    town: { x: w / 2, y: scene.y + scene.h * 0.18 },
+    ...(five ? { windmill: windmillAt(scene, town) } : {}),
+    town,
   };
 }
 

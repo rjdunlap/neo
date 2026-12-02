@@ -1,10 +1,10 @@
 import { rangeFor } from '../../progress/difficulty';
 import { STYLES } from '../../audio/music';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
-import { pictureThumb, puzzleIcon } from './art';
+import { pictureThumb } from './art';
 import { LEVELS, puzzlePlan } from './logic';
 import { lazyCreate } from '../lazy';
+import { placePicture } from '../../art/place-objects';
 
 export const puzzlePals: GameModule = {
   id: 'puzzle-pals',
@@ -31,7 +31,7 @@ export const puzzlePals: GameModule = {
     school:
       'Cut an old card into six pieces yourself, mix them up, then swap puzzles with someone and put theirs together.',
   },
-  hubIcon: () => new WigglyIcon(puzzleIcon()),
+  hubIcon: () => placePicture('puzzle-pals'),
   sticker: (seed) => pictureThumb(seed, 170),
   create: lazyCreate('puzzle-pals', () => import('./game')),
 };

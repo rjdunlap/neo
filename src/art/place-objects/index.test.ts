@@ -1,7 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { describe, expect, it } from 'vitest';
 import { GAMES } from '../../games/registry';
-import { lakePicture, type LakeGame } from './lantern-lake';
+import { PLACE_PICTURES } from '.';
 
 /** The drawing's box from its shapes alone (text cannot be measured without a canvas). */
 function shapes(c: Container) {
@@ -22,25 +22,21 @@ function shapes(c: Container) {
   return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
 }
 
-describe('Lantern Lake pictures as things by the lake', () => {
-  const ids = GAMES.map((g) => g.id).filter((id): id is LakeGame => {
-    try {
-      lakePicture(id as LakeGame);
-      return true;
-    } catch {
-      return false;
-    }
-  });
+describe('games drawn as things of their place', () => {
+  const ids = Object.keys(PLACE_PICTURES);
 
-  it('draws one for 21 games, each that game’s own picture', () => {
-    expect(ids).toHaveLength(21);
-    for (const id of ids)
-      expect(shapes(GAMES.find((g) => g.id === id)!.hubIcon())).toEqual(shapes(lakePicture(id)));
+  it('draws each one as that game’s own picture', () => {
+    expect(ids.length).toBeGreaterThanOrEqual(35);
+    for (const id of ids) {
+      const game = GAMES.find((g) => g.id === id);
+      expect(game, id).toBeDefined();
+      expect(shapes(game!.hubIcon()), id).toEqual(shapes(PLACE_PICTURES[id]()));
+    }
   });
 
   it('stands each one on the ground at about the size of a place’s spot', () => {
     for (const id of ids) {
-      const b = shapes(lakePicture(id));
+      const b = shapes(PLACE_PICTURES[id]());
       expect(b.y + b.height, id).toBeGreaterThan(-4);
       expect(b.y + b.height, id).toBeLessThan(12);
       expect(b.width, id).toBeLessThan(220);

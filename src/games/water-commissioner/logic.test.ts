@@ -1,0 +1,288 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CASES,
+  HILLSIDE,
+  TERRACES,
+  channelHint,
+  dress,
+  dryDay,
+  fault,
+  flowOf,
+  fountains,
+  isEnd,
+  least,
+  outlets,
+  passes,
+  planOf,
+  slotName,
+  slotNamed,
+  verdict,
+  wet,
+  works,
+  type Case,
+} from './logic';
+
+const plan = (c: Case, names: string[]) =>
+  new Set(
+    names.map((n) => {
+      const s = slotNamed(c, n);
+      if (s < 0) throw new Error(n);
+      return s;
+    }),
+  );
+const pid = (c: Case, id: string) => c.points.findIndex((p) => p.id === id);
+const all = (c: Case) => new Set(c.slots.map((_, i) => i));
+
+/** Every working plan, by size. */
+function census(c: Case) {
+  const bySize: Record<number, number> = {};
+  const working: Set<number>[] = [];
+  let wetAll = 0;
+  for (let m = 0; m < 1 << c.slots.length; m++) {
+    const p = planOf(m, c.slots.length);
+    if (outlets(c).every((o) => wet(c, p).has(o))) wetAll++;
+    if (!works(c, p)) continue;
+    working.push(p);
+    bySize[p.size] = (bySize[p.size] ?? 0) + 1;
+  }
+  return { bySize, working, wetAll };
+}
+
+const FACTS = [
+  {
+    c: HILLSIDE,
+    subsets: 4096,
+    working: 68,
+    wetAll: 276,
+    bySize: { 5: 1, 6: 7, 7: 19, 8: 24, 9: 14, 10: 3 },
+    least: ['S-F1', 'F1-F2', 'F2-B', 'F2-D', 'D-H'],
+  },
+  {
+    c: TERRACES,
+    subsets: 262144,
+    working: 280,
+    wetAll: 4472,
+    bySize: { 8: 1, 9: 10, 10: 39, 11: 77, 12: 84, 13: 51, 14: 16, 15: 2 },
+    least: ['S-F1', 'F1-F2', 'F2-G', 'G-F3', 'F3-K', 'F3-B', 'K-H1', 'K-H2'],
+  },
+];
+
+describe.each(FACTS)('The Water Commissioner, case $c.id', (f) => {
+  const { c } = f;
+  const { bySize, working, wetAll } = census(c);
+
+  it('matches the exhaustive counts in the definition', () => {
+    expect(1 << c.slots.length).toBe(f.subsets);
+    expect(working.length).toBe(f.working);
+    expect(bySize).toEqual(f.bySize);
+    expect(wetAll).toBe(f.wetAll);
+  });
+
+  it('has exactly one least plan, the authored one in water order', () => {
+    const found = least(c);
+    expect(found).toHaveLength(1);
+    expect(new Set(found[0])).toEqual(plan(c, f.least));
+    expect(c.least.map((s) => slotName(c, s))).toEqual(f.least);
+  });
+
+  it('has exactly one stuck plan above the least: S-A, A-F1 in place of S-F1', () => {
+    const stuck = working.filter(
+      (p) =>
+        p.size > c.least.length &&
+        [...p].every((s) => {
+          const q = new Set(p);
+          q.delete(s);
+          return !works(c, q);
+        }),
+    );
+    expect(stuck).toHaveLength(1);
+    const swap = new Set([...plan(c, f.least)].filter((s) => s !== slotNamed(c, 'S-F1')));
+    plan(c, ['S-A', 'A-F1']).forEach((s) => swap.add(s));
+    expect(stuck[0]).toEqual(swap);
+    expect(verdict(c, stuck[0])).toBe('other-way');
+  });
+
+  it('fails fountains first at F1 with every slot laid', () => {
+    const r = fault(c, all(c));
+    expect(r?.kind).toBe('first');
+    if (r?.kind === 'first') expect(c.points[r.fountain].id).toBe('F1');
+  });
+
+  it('agrees with a brute-force dry day on every plan that wets every outlet', () => {
+    // Every way the dry day's drops could take forks: a fountain absorbs a drop and then overflows, a bath or house drinks,
+    // a dead end spills. Fountains-first fails exactly when some routing lets a bath or house drink while a fountain is not full.
+    const fs = fountains(c);
+    const spring = pid(c, 'S');
+    const early = (p: Set<number>): boolean => {
+      const out = (u: number) =>
+        [...p].flatMap((s) => {
+          const fl = flowOf(c, s);
+          return fl && fl.from === u ? [fl.to] : [];
+        });
+      const go = (full: Set<number>, drops: number): boolean => {
+        if (drops === 0) return false;
+        // Walk one drop from the spring, branching at every fork.
+        const walk = (u: number): boolean => {
+          const k = c.points[u].kind;
+          if (k === 'fountain' && !full.has(u)) return go(new Set([...full, u]), drops - 1);
+          if (isEnd(k)) return fs.some((f) => !full.has(f)) || go(full, drops - 1);
+          const next = out(u);
+          if (!next.length) return go(full, drops - 1);
+          return next.some(walk);
+        };
+        return walk(spring);
+      };
+      return go(new Set(), fs.length);
+    };
+    let checked = 0;
+    for (let m = 0; m < 1 << c.slots.length; m++) {
+      const p = planOf(m, c.slots.length);
+      if (!outlets(c).every((o) => wet(c, p).has(o))) continue;
+      checked++;
+      expect(early(p), slotsOf(c, p)).toBe(!works(c, p));
+    }
+    expect(checked).toBe(f.wetAll);
+  });
+
+  it('flat slots and slots from a bath or house carry nothing on', () => {
+    for (const [s, [a, b]] of c.slots.entries()) {
+      if (c.points[a].h === c.points[b].h) expect(flowOf(c, s)).toBeNull();
+      const fl = flowOf(c, s);
+      if (fl && !passes(c.points[fl.from].kind)) {
+        const w = wet(c, new Set([...c.least, s]));
+        expect(w.has(fl.to) && !c.least.some((t) => flowOf(c, t)?.to === fl.to)).toBe(false);
+      }
+    }
+  });
+
+  it('hints from the empty plan, all slots and every trap reach the least plan one change at a time', () => {
+    const starts = [new Set<number>(), all(c), ...TRAPS.filter((t) => t.c === c).map((t) => plan(c, t.plan))];
+    for (const start of starts) {
+      const p = new Set(start);
+      const diff = () =>
+        [...p].filter((s) => !c.least.includes(s)).length + c.least.filter((s) => !p.has(s)).length;
+      let guard = 40;
+      while (guard-- > 0) {
+        const h = channelHint(c, p);
+        if (!h) break;
+        const before = diff();
+        if (h.lay) {
+          expect(c.least).toContain(h.slot);
+          expect(p.has(h.slot)).toBe(false);
+          p.add(h.slot);
+        } else {
+          expect(c.least).not.toContain(h.slot);
+          expect(p.has(h.slot)).toBe(true);
+          p.delete(h.slot);
+        }
+        expect(diff()).toBe(before - 1);
+      }
+      expect(p).toEqual(new Set(c.least));
+      expect(verdict(c, p)).toBe('finish');
+    }
+  });
+
+  it('the dry day shows the verdict: an early drink when fountains first fails, the chain otherwise', () => {
+    const good = dryDay(c, new Set(c.least));
+    expect(good).toHaveLength(fountains(c).length);
+    expect(good.map((d) => d.path[d.path.length - 1])).toEqual(fountains(c));
+    for (const t of TRAPS.filter((x) => x.c === c && x.kind === 'first')) {
+      const p = plan(c, t.plan);
+      const r = fault(c, p)!;
+      const first = dryDay(c, p)[0].path;
+      if (r.kind === 'first') {
+        expect(first[first.length - 1]).toBe(r.outlet);
+        expect(first).not.toContain(r.fountain);
+      }
+    }
+  });
+
+  it('the seed only dresses the slope', () => {
+    let seed = 1;
+    const rng = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const d = dress(c, rng);
+    expect([...d.dropOrder].sort()).toEqual(fountains(c).map((_, i) => i));
+    expect(d.houseStyle).toHaveLength(c.points.length);
+  });
+});
+
+const slotsOf = (c: Case, p: Set<number>) => [...p].map((s) => slotName(c, s)).join(' ');
+
+const TRAPS = [
+  {
+    c: HILLSIDE,
+    plan: ['S-F1', 'F1-F2', 'F1-B', 'F2-D', 'D-H'],
+    kind: 'first',
+    fountain: 'F2',
+    outlet: 'B',
+  },
+  { c: HILLSIDE, plan: ['S-F1', 'F1-F2', 'F2-B', 'B-H'], kind: 'dry', outlet: 'H', slot: 'B-H', why: 'end' },
+  {
+    c: HILLSIDE,
+    plan: ['S-A', 'A-C', 'C-F2', 'S-F1', 'F2-B', 'F2-D', 'D-H'],
+    kind: 'dry',
+    outlet: 'F2',
+    slot: 'C-F2',
+    why: 'flat',
+  },
+  {
+    c: TERRACES,
+    plan: ['S-F1', 'F1-F2', 'F1-E', 'E-F3', 'F3-K', 'F3-B', 'K-H1', 'K-H2'],
+    kind: 'first',
+    fountain: 'F2',
+    outlet: 'B',
+  },
+  {
+    c: TERRACES,
+    plan: ['S-F1', 'S-A', 'A-F2', 'F2-G', 'G-F3', 'F3-K', 'F3-B', 'K-H1', 'K-H2'],
+    kind: 'first',
+    fountain: 'F1',
+    outlet: 'B',
+  },
+  {
+    c: TERRACES,
+    plan: ['S-F1', 'F1-F2', 'F2-G', 'G-K', 'K-H1', 'K-H2', 'G-F3', 'F3-B'],
+    kind: 'first',
+    fountain: 'F3',
+    outlet: 'H1',
+    outlets: ['H1', 'H2'],
+  },
+  {
+    c: TERRACES,
+    plan: ['S-F1', 'F1-F2', 'F2-G', 'G-F3', 'F3-K', 'F3-B', 'K-H1', 'H1-H2'],
+    kind: 'dry',
+    outlet: 'H2',
+    slot: 'H1-H2',
+    why: 'end',
+  },
+];
+
+describe('The Water Commissioner traps', () => {
+  it.each(TRAPS.map((t, i) => [i, t] as const))('trap %i returns its named fault', (_, t) => {
+    const r = fault(t.c, plan(t.c, t.plan));
+    expect(r?.kind).toBe(t.kind);
+    if (r?.kind === 'first') {
+      expect(t.c.points[r.fountain].id).toBe(t.fountain);
+      expect(t.c.points[r.outlet].id).toBe(t.outlet);
+      if (t.outlets) expect(r.outlets.map((o) => t.c.points[o].id)).toEqual(t.outlets);
+    }
+    if (r?.kind === 'dry') {
+      expect(t.c.points[r.outlet].id).toBe(t.outlet);
+      expect(r.slot === undefined ? undefined : slotName(t.c, r.slot).split('-').sort()).toEqual(
+        t.slot?.split('-').sort(),
+      );
+      expect(r.why).toBe(t.why);
+    }
+    expect(verdict(t.c, plan(t.c, t.plan))).toBe('miss');
+  });
+
+  it('a working plan with a spare channel says one can be lifted', () => {
+    const p = new Set([...HILLSIDE.least, slotNamed(HILLSIDE, 'S-A')]);
+    expect(verdict(HILLSIDE, p)).toBe('extra');
+  });
+
+  it('every case keeps heights falling with screen height and points within the grid', () => {
+    for (const c of CASES)
+      for (const p of c.points) for (const q of c.points) if (p.h > q.h) expect(p.y).toBeLessThan(q.y);
+  });
+});

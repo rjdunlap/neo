@@ -273,6 +273,7 @@ export const LANDS: readonly Land[] = [
       'seed-travelers',
       'pollinator-post',
       'sample-safari',
+      'life-story-lab',
     ],
   },
   {
@@ -450,6 +451,7 @@ export const LANDS: readonly Land[] = [
       'village-planner',
       'observatory-files',
       'workshop-cases',
+      'water-commissioner',
     ],
   },
 ];

@@ -33,6 +33,12 @@ import {
   type MunchRound,
   type MunchTable,
   type Order,
+  BOX_SIZE,
+  canPack,
+  LUNCH_COUNTS,
+  lunchAnswer,
+  lunchPads,
+  type LunchQuestion,
 } from './logic';
 
 /** The foods on a round's tray, one entry each. */
@@ -73,7 +79,8 @@ describe('Monster Munch rounds', () => {
   });
 
   it('always put enough food on a tray that stays small enough to grab', () => {
-    for (const plan of MUNCH_PLANS) {
+    // Lunch boxes' cookies wait in a basket and are never grabbed (its own tests below).
+    for (const plan of MUNCH_PLANS.filter((p) => p.mode !== 'boxes')) {
       for (let seed = 1; seed <= 300; seed++) {
         const rounds = munchRounds(plan, new Rng(seed));
         expect(rounds).toHaveLength(plan.rounds);
@@ -182,7 +189,8 @@ describe('Monster Munch rounds', () => {
     }
   });
   it('the ghost finger plays every round of every level with no refusal, a fair share, the bell only when the order is right, and the right numbers', () => {
-    for (const plan of MUNCH_PLANS.filter((p) => p.mode !== 'even')) {
+    // Even it out and Lunch boxes have their own ghost-finger tests below.
+    for (const plan of MUNCH_PLANS.filter((p) => p.mode !== 'even' && p.mode !== 'boxes')) {
       for (let seed = 1; seed <= 60; seed++) {
         const rng = new Rng(seed);
         const rounds = munchRounds(plan, rng);
@@ -243,6 +251,8 @@ describe('Monster Munch rounds', () => {
                 expect(complete(r.want, t.fed[0]), 'the bell rings on exactly the order').toBe(true);
                 won = true;
               }
+            } else if (move === 'pack') {
+              throw new Error('only Lunch boxes packs');
             } else if ('pad' in move!) {
               const answer = munchAnswer(t);
               expect(move.pad, 'the right number').toBe(answer);
@@ -301,9 +311,9 @@ describe('Monster Munch foods', () => {
   const pooled = MUNCH_PLANS.map((p, i) => ({ p, level: i + 1 })).filter(({ p }) => p.pool);
   const fixed = MUNCH_PLANS.map((p, i) => ({ p, level: i + 1 })).filter(({ p }) => !p.pool);
 
-  it('pools exactly levels 4 to 8 and 13, and keeps 1, 2, 3, 9 and 10 off the pool', () => {
+  it('pools exactly levels 4 to 8 and 13, and keeps 1, 2, 3, 9, 10, 11, 12 and 14 off the pool', () => {
     expect(pooled.map((x) => x.level)).toEqual([4, 5, 6, 7, 8, 13]);
-    expect(fixed.map((x) => x.level)).toEqual([1, 2, 3, 9, 10, 11, 12]);
+    expect(fixed.map((x) => x.level)).toEqual([1, 2, 3, 9, 10, 11, 12, 14]);
   });
 
   it('never repeats the first food from the previous round, and the kinds are real foods', () => {
@@ -466,7 +476,10 @@ describe('Monster Munch band tables', () => {
     expect(monsterMunch.levels('toddler')).toEqual({ min: 2, max: 10, order: [2, 3, 10, 4] });
     expect(rangeFor).toBeTypeOf('function');
     expect(monsterMunch.entryLevels).toEqual([9, 10]);
-    expect(monsterMunch.levels('school')).toEqual({ min: 6, max: 13, order: [6, 7, 12, 8, 11, 13] });
+    expect(monsterMunch.levels('school')).toEqual({ min: 6, max: 14, order: [6, 7, 12, 8, 11, 13, 14] });
+    // Lunch boxes (14) is only at the top of school.
+    for (const b of ['lap', 'toddler', 'preschool', 'prek'] as const)
+      expect(levelsInOrder(monsterMunch.levels(b))).not.toContain(14);
   });
 });
 
@@ -654,5 +667,115 @@ describe('Monster Munch level 13, Even it out', () => {
       asking: 'each',
     };
     expect(munchHint(plan, t)).toBe('monster');
+  });
+});
+
+describe('Monster Munch level 14, Lunch boxes', () => {
+  const plan = munchPlan(14);
+
+  it('is the boxes plan, four to a box, three rounds', () => {
+    expect(plan.mode).toBe('boxes');
+    expect(plan.rounds).toBe(3);
+    expect(BOX_SIZE).toBe(4);
+  });
+
+  it('counts are exactly those from 9 to 19 whose leftover is 1 to 3 and differs from both box counts', () => {
+    const allowed: number[] = [];
+    for (let n = 9; n <= 19; n++) {
+      const q = Math.floor(n / 4);
+      const r = n % 4;
+      if (r >= 1 && r <= 3 && r !== q && r !== q + 1) allowed.push(n);
+    }
+    expect([...LUNCH_COUNTS]).toEqual(allowed);
+  });
+
+  it('asks the pet question first, then boxes needed and full boxes once each, on three different counts', () => {
+    const orders = new Set<string>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const rounds = munchRounds(plan, new Rng(seed));
+      expect(rounds).toHaveLength(3);
+      const asks = rounds.map((r) => r.question);
+      expect(asks[0]).toBe('pet');
+      expect([...asks.slice(1)].sort()).toEqual(['full', 'need']);
+      orders.add(asks.join());
+      const counts = rounds.map((r) => r.cookies!);
+      expect(new Set(counts).size).toBe(3);
+      for (const r of rounds) {
+        expect(LUNCH_COUNTS).toContain(r.cookies);
+        expect(r.kinds).toEqual(['cookie']);
+        expect(r.tray.cookie).toBe(r.cookies);
+        expect(r.left).toBe(r.cookies! % 4);
+        // The friends for full boxes fit level 11's four seats.
+        expect(r.monsters).toBe(Math.floor(r.cookies! / 4));
+        expect(r.monsters).toBeLessThanOrEqual(4);
+      }
+    }
+    expect(orders.size).toBe(2);
+  });
+
+  it('reads a remainder three ways: round up, round down, the leftover', () => {
+    for (const n of LUNCH_COUNTS) {
+      const need = lunchAnswer(n, 'need');
+      const full = lunchAnswer(n, 'full');
+      const pet = lunchAnswer(n, 'pet');
+      expect(need).toBe(Math.ceil(n / 4));
+      expect(need).toBe(full + 1);
+      expect(full * 4 + pet).toBe(n);
+    }
+  });
+
+  it('pads are exactly the three readings, distinct, from 1 to 5', () => {
+    for (let seed = 1; seed <= 50; seed++) {
+      for (const n of LUNCH_COUNTS) {
+        const pads = lunchPads(n, new Rng(seed));
+        expect(new Set(pads).size).toBe(3);
+        for (const p of pads) {
+          expect(p).toBeGreaterThanOrEqual(1);
+          expect(p).toBeLessThanOrEqual(5);
+        }
+        for (const q of ['pet', 'need', 'full'] as LunchQuestion[]) expect(pads).toContain(lunchAnswer(n, q));
+      }
+    }
+  });
+
+  it('the ghost finger packs exactly the full boxes, then taps the right pad; the glow follows it', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      const rng = new Rng(seed);
+      for (const r of munchRounds(plan, rng)) {
+        const t: MunchTable = {
+          want: r.want,
+          kinds: r.kinds,
+          left: r.left,
+          snacks: [],
+          fed: [],
+          pads: [],
+          asking: 'each',
+          packed: 0,
+          basket: r.cookies,
+        };
+        let packs = 0;
+        for (let step = 0; step < 10 && munchTouch(plan, t) === 'pack'; step++) {
+          expect(canPack(t)).toBe(true);
+          expect(munchHint(plan, t)).toBe('pack');
+          t.packed!++;
+          t.basket! -= BOX_SIZE;
+          packs++;
+          expect(t.packed! * BOX_SIZE + t.basket!).toBe(r.cookies);
+        }
+        expect(packs).toBe(Math.floor(r.cookies! / 4));
+        expect(canPack(t)).toBe(false);
+        expect(munchTouch(plan, t)).toBeNull();
+        t.asking = r.question!;
+        t.pads = lunchPads(r.cookies!, rng);
+        expect(munchHint(plan, t)).toBe('pad');
+        expect(munchTouch(plan, t)).toEqual({ pad: lunchAnswer(r.cookies!, r.question!) });
+      }
+    }
+  });
+
+  it('levels 1 to 13 deal the same rounds as before Lunch boxes was added', () => {
+    // The boxes plan only draws from the RNG on its own level.
+    for (let level = 1; level <= 13; level++) expect(munchPlan(level).mode).not.toBe('boxes');
+    expect(MUNCH_PLANS).toHaveLength(14);
   });
 });

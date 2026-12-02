@@ -4,11 +4,11 @@ import { cream, swatch } from '../../art/palette';
 import { musicNote } from '../../art/shapes';
 import { STYLES, silenced } from '../../audio/music';
 import { Rng } from '../../engine/random';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, songPlan } from './logic';
 import { lazyCreate } from '../lazy';
 import { rowColor } from './common';
+import { placePicture } from '../../art/place-objects';
 
 /** A little song board: a few jelly beads and a note. */
 function boardArt(seed = 3): Container {
@@ -47,7 +47,7 @@ export const songMaker: GameModule = {
   coplayHint:
     'Sing along with {name} when the jellies play: up high for the top row, down low for the bottom.',
   offScreen: 'Make a song with pots and spoons, then play it again the same way together.',
-  hubIcon: () => new WigglyIcon(boardArt()),
+  hubIcon: () => placePicture('song-maker'),
   touchDemo: true,
   upright: true,
   sticker: (seed) => boardArt(seed),

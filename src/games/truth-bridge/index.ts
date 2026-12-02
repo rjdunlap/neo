@@ -5,7 +5,7 @@ import type { GameModule } from '../types';
 import { LEVELS, describeLevel } from './logic';
 import { lazyCreate } from '../lazy';
 import { lantern, drawScene } from './common';
-import { lakePicture } from '../../art/place-objects/lantern-lake';
+import { placePicture } from '../../art/place-objects';
 
 function icon() {
   const g = new Graphics();
@@ -25,7 +25,7 @@ export const game: GameModule = {
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel,
   music: STYLES.quiet,
-  hubIcon: () => lakePicture('truth-bridge'),
+  hubIcon: () => placePicture('truth-bridge'),
   sticker: icon,
   upright: true,
   touchDemo: true,

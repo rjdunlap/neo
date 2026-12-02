@@ -3,7 +3,11 @@ import { SCRIPT } from '../../content/voice-script';
 import { Rng } from '../../engine/random';
 import { computeView } from '../../engine/view';
 import {
+  ALL_CARRIERS,
+  ALL_UNITS,
   CARRIERS,
+  destination,
+  travels,
   CRITTER_R,
   FURRY,
   PLANS,
@@ -340,8 +344,8 @@ describe('seeded rounds', () => {
     for (let seed = 0; seed < 200; seed++) firsts.add(roundFor(new Rng(seed), 3).order[0]);
     expect(firsts.size).toBe(2);
   });
-  it('plans are ordered 1..4', () => {
-    expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4]);
+  it('plans are ordered 1..5', () => {
+    expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4, 5]);
   });
 });
 
@@ -664,7 +668,7 @@ describe('level 4: seeded rounds', () => {
 describe('level 4: plan and levels 1-3', () => {
   it('level 4 is Change one thing and claims; planFor clamps and leaves 1-3 alone', () => {
     expect(planFor(4)).toMatchObject({ level: 4, name: 'Change one thing', finish: 'claim' });
-    expect(planFor(5).level).toBe(4);
+    expect(planFor(6).level).toBe(5);
     expect(planFor(1)).toMatchObject({ level: 1, finish: 'button', units: ['plume'], carriers: ['breeze'] });
     expect(planFor(2)).toMatchObject({ level: 2, finish: 'all', units: ['burr'], carriers: ['fur'] });
     expect(planFor(3)).toMatchObject({ level: 3, finish: 'all', units: ['plume', 'burr'] });
@@ -674,7 +678,7 @@ describe('level 4: plan and levels 1-3', () => {
       toddler: { min: 1, max: 2 },
       preschool: { min: 1, max: 3 },
       prek: { min: 2, max: 4 },
-      school: { min: 3, max: 4 },
+      school: { min: 3, max: 5 },
     });
   });
   it('levels 1-3 rounds do not carry a question', () => {
@@ -682,7 +686,7 @@ describe('level 4: plan and levels 1-3', () => {
   });
 });
 
-const RAW = import.meta.glob<string>('./{voice,test-scene,index}.ts', {
+const RAW = import.meta.glob<string>('./{voice,test-scene,index,game}.ts', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -729,5 +733,251 @@ describe('level 4: layout numbers', () => {
     expect(l.bottom).toMatchObject({ x: 200, y: 340, w: 634 });
     expect(CARD).toBe(170);
     expect(GLASS).toBe(150);
+  });
+});
+
+// ----- level 5: A new way to travel (docs/definitions/seed-travelers-5.md) -----
+
+type Act5 = { t: 'unit'; u: Unit } | { t: 'carrier'; c: Carrier } | { t: 'land' };
+const ACTS5: Act5[] = [
+  ...ALL_UNITS.map((u) => ({ t: 'unit', u }) as Act5),
+  ...ALL_CARRIERS.map((c) => ({ t: 'carrier', c }) as Act5),
+  { t: 'land' },
+];
+const apply5 = (s: SeedState, a: Act5) =>
+  a.t === 'unit' ? s.tapUnit(a.u) : a.t === 'carrier' ? s.tapCarrier(a.c) : s.land();
+const ORDERS5: Unit[][] = [
+  ['plume', 'burr', 'corky'],
+  ['corky', 'plume', 'burr'],
+  ['burr', 'corky', 'plume'],
+];
+const MEADOWS = ['plume', 'burr'] as const;
+/** Every distinct state reachable at level 5 within `depth` actions, by its action path. */
+function reachable5(order: Unit[], meadow: 'plume' | 'burr', depth: number): Act5[][] {
+  const seen = new Map<string, Act5[]>();
+  let frontier: Act5[][] = [[]];
+  for (let d = 0; d <= depth; d++) {
+    const next: Act5[][] = [];
+    for (const path of frontier) {
+      const s = new SeedState(5, order, meadow);
+      for (const a of path) apply5(s, a);
+      const key = JSON.stringify([s.place, s.chosen, s.trip, s.trials.length, s.glow, s.staysInRow > 1]);
+      if (seen.has(key)) continue;
+      seen.set(key, path);
+      if (d < depth) for (const a of ACTS5) next.push([...path, a]);
+    }
+    frontier = next;
+  }
+  return [...seen.values()];
+}
+const replay5 = (order: Unit[], meadow: 'plume' | 'burr', path: Act5[]) => {
+  const s = new SeedState(5, order, meadow);
+  for (const a of path) apply5(s, a);
+  return s;
+};
+
+describe('level 5: the table', () => {
+  it('exactly plume+breeze, burr+fur and corky+stream travel', () => {
+    const yes = ALL_UNITS.flatMap((u) => ALL_CARRIERS.filter((c) => travels(u, c)).map((c) => `${u}+${c}`));
+    expect(yes).toEqual(['plume+breeze', 'burr+fur', 'corky+stream']);
+  });
+  it('levels 1-4 keep their four answers over the original seeds and helpers', () => {
+    const got = UNITS.flatMap((u) => CARRIERS.map((c) => travels(u, c)));
+    expect(got).toEqual([true, false, false, true]);
+  });
+  it('the stream goes to the island, the others to the meadow tray', () => {
+    expect(ALL_CARRIERS.map(destination)).toEqual(['tray', 'tray', 'island']);
+  });
+  it('every pairing ends where the table says: the island, the meadow tray or the hill', () => {
+    for (const u of ALL_UNITS)
+      for (const c of ALL_CARRIERS) {
+        const s = new SeedState(5, ['plume', 'burr', 'corky'], 'plume');
+        s.tapUnit(u);
+        expect(s.tapCarrier(c).kind).toBe('trip');
+        s.land();
+        expect(s.place[u]).toBe(travels(u, c) ? destination(c) : 'patch');
+        expect(s.tried(u, c)).toBeTruthy();
+      }
+  });
+});
+
+describe('level 5: conservation', () => {
+  for (const meadow of MEADOWS)
+    it(`asking for ${meadow}: every reachable state keeps each seed in one place; the island only holds the corky seed`, () => {
+      const order = ORDERS5[0];
+      const paths = reachable5(order, meadow, 7);
+      expect(paths.length).toBeGreaterThan(50);
+      for (const p of paths) {
+        const s = replay5(order, meadow, p);
+        expect(Object.keys(s.place).sort()).toEqual([...order].sort());
+        for (const u of order) expect(['patch', 'tray', 'island']).toContain(s.place[u]);
+        for (const u of order) if (s.place[u] === 'island') expect(u).toBe('corky');
+        expect(s.trials.length).toBeLessThanOrEqual(9);
+      }
+    });
+});
+
+describe('level 5: finishing', () => {
+  const send = (s: SeedState, u: Unit, c: Carrier, seedFirst = true) => {
+    if (seedFirst) {
+      s.tapUnit(u);
+      s.tapCarrier(c);
+    } else {
+      s.tapCarrier(c);
+      s.tapUnit(u);
+    }
+    s.land();
+  };
+  for (const meadow of MEADOWS)
+    for (const corkyFirst of [true, false])
+      it(`asking for ${meadow}, ${corkyFirst ? 'corky' : 'meadow seed'} first: done exactly when both are in place`, () => {
+        const s = new SeedState(5, ['plume', 'burr', 'corky'], meadow);
+        const steps: Array<[Unit, Carrier]> = [
+          ['corky', 'stream'],
+          [meadow, carrier(meadow)],
+        ];
+        if (!corkyFirst) steps.reverse();
+        send(s, steps[0][0], steps[0][1], corkyFirst);
+        expect(s.done).toBe(false);
+        send(s, steps[1][0], steps[1][1], !corkyFirst);
+        expect(s.done).toBe(true);
+      });
+  it('the contrast seed in the meadow tray counts nothing and can be sent back', () => {
+    const s = new SeedState(5, ['plume', 'burr', 'corky'], 'plume');
+    send(s, 'burr', 'fur');
+    expect(s.place.burr).toBe('tray');
+    send(s, 'corky', 'stream');
+    expect(s.done).toBe(false);
+    // Choosing it again puts it back on the hill first.
+    expect(s.tapUnit('burr').kind).toBe('which');
+    expect(s.place.burr).toBe('patch');
+    expect(s.chosen.unit).toBe('burr');
+    s.tapUnit('burr');
+    send(s, 'plume', 'breeze');
+    expect(s.done).toBe(true);
+  });
+  it('an asked-for seed in its place does not lift', () => {
+    const s = new SeedState(5, ['plume', 'burr', 'corky'], 'burr');
+    send(s, 'corky', 'stream');
+    expect(s.tapUnit('corky').kind).toBe('none');
+    expect(s.place.corky).toBe('island');
+    expect(s.chosen.unit).toBeNull();
+  });
+});
+const carrier = (u: Unit): Carrier => ({ plume: 'breeze', burr: 'fur', corky: 'stream' })[u] as Carrier;
+
+describe('level 5: hints lead to the end', () => {
+  for (const meadow of MEADOWS)
+    it(`asking for ${meadow}: from every reachable state, at most four choices and no pairing that stays`, () => {
+      const order = ORDERS5[1];
+      for (const p of reachable5(order, meadow, 6)) {
+        const s = replay5(order, meadow, p);
+        if (s.trip) s.land();
+        let choices = 0;
+        while (!s.done) {
+          const h = s.hintAction();
+          expect(h).not.toBeNull();
+          const out = 'unit' in h! ? s.tapUnit(h.unit) : 'carrier' in h! ? s.tapCarrier(h.carrier) : null;
+          choices++;
+          if (out?.kind === 'trip') {
+            expect(out.trip.arrived).toBe(true);
+            s.land();
+          }
+          expect(choices).toBeLessThanOrEqual(4);
+        }
+      }
+    });
+  it('targets the corky seed, then the stream, then the meadow seed, then its helper', () => {
+    const s = new SeedState(5, ['plume', 'burr', 'corky'], 'burr');
+    expect(s.hintAction()).toEqual({ unit: 'corky' });
+    s.tapUnit('corky');
+    expect(s.hintAction()).toEqual({ carrier: 'stream' });
+    s.tapCarrier('stream');
+    s.land();
+    expect(s.hintAction()).toEqual({ unit: 'burr' });
+    s.tapUnit('burr');
+    expect(s.hintAction()).toEqual({ carrier: 'fur' });
+  });
+});
+
+describe('level 5: accounting', () => {
+  it('stays never miss; two in a row glow for free', () => {
+    const s = new SeedState(5, ['plume', 'burr', 'corky'], 'plume');
+    s.tapUnit('corky');
+    s.tapCarrier('breeze');
+    s.land();
+    expect(s.glow).toBe(false);
+    s.tapUnit('plume');
+    s.tapCarrier('stream');
+    s.land();
+    expect(s.glow).toBe(true);
+    expect(s.hints).toBe(0);
+    s.askHint();
+    expect(s.hints).toBe(0);
+  });
+  it('a requested hint counts once per delivery, survives Restart, and Restart clears the hill and board', () => {
+    const s = new SeedState(5, ['plume', 'burr', 'corky'], 'plume');
+    s.askHint();
+    s.askHint();
+    expect(s.hints).toBe(1);
+    s.tapUnit('corky');
+    s.tapCarrier('stream');
+    s.land();
+    s.askHint();
+    expect(s.hints).toBe(2);
+    s.restart();
+    expect(s.hints).toBe(2);
+    expect(s.trials).toEqual([]);
+    for (const u of ALL_UNITS) expect(s.place[u]).toBe('patch');
+    s.glow = false;
+    s.askHint(); // the corky delivery was already counted
+    expect(s.hints).toBe(2);
+  });
+});
+
+describe('level 5: seeded rounds', () => {
+  it('seeds 0-199 reach every order of the three seeds and both meadow seeds', () => {
+    const orders = new Set<string>();
+    const meadows = new Set<string>();
+    for (let seed = 0; seed < 200; seed++) {
+      const r = roundFor(new Rng(seed), 5);
+      expect([...r.order].sort()).toEqual(['burr', 'corky', 'plume']);
+      expect(MEADOWS).toContain(r.meadow);
+      expect(FURRY).toContain(r.critter);
+      orders.add(r.order.join());
+      meadows.add(r.meadow!);
+    }
+    expect(orders.size).toBe(6);
+    expect(meadows.size).toBe(2);
+  });
+  it('the same seed gives the same round', () => {
+    expect(roundFor(new Rng(11), 5)).toEqual(roundFor(new Rng(11), 5));
+  });
+  it('planFor(5) leaves levels 1-4 alone; level 4 still asks only about the breeze or the fur', () => {
+    expect(planFor(5)).toMatchObject({ level: 5, name: 'A new way to travel', finish: 'all' });
+    expect(planFor(5).units).toEqual(ALL_UNITS);
+    expect(planFor(5).carriers).toEqual(ALL_CARRIERS);
+    for (const l of [1, 2, 3, 4]) expect(planFor(l).units).not.toContain('corky');
+    for (let seed = 0; seed < 50; seed++) expect(CARRIERS).toContain(roundFor(new Rng(seed), 4).question);
+  });
+});
+
+describe('level 5: voice lines', () => {
+  it('every seedfloat line the definition lists exists and the scene uses them', () => {
+    const lines = raw('voice');
+    const defined = new Set([...lines.matchAll(/'(seedfloat\.[\w.]+)'/g)].map((m) => m[1]));
+    const want = [
+      'ask.plume',
+      'ask.burr',
+      'name.corky',
+      'arrived',
+      'stayed.heavy',
+      'stayed.water',
+      'done',
+    ].map((id) => `seedfloat.${id}`);
+    expect(want.filter((id) => !defined.has(id))).toEqual([]);
+    const used = new Set([...raw('game').matchAll(/'(seedfloat\.[\w.]+)'/g)].map((m) => m[1]));
+    expect([...used].filter((id) => !defined.has(id))).toEqual([]);
+    expect(want.filter((id) => !used.has(id))).toEqual([]);
   });
 });

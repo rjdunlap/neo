@@ -7,7 +7,7 @@ import { drawSketch } from './art';
 import { LEVELS, LOOKS, NAMES, describeLevel } from './logic';
 import { lazyCreate } from '../lazy';
 import { stampMark } from './common';
-import { lakePicture } from '../../art/place-objects/lantern-lake';
+import { placePicture } from '../../art/place-objects';
 
 function sticker(seed: number): Container {
   const c = new Container();
@@ -35,7 +35,7 @@ export const game: GameModule = {
     'One of you describes the chosen sketch aloud; the other reads the key and asks its questions. Swap after a stamping.',
   offScreen:
     'Write a yes-or-no key for five spoons, buttons or leaves, hand it to someone with one of the five, and see whether your questions bring them to it.',
-  hubIcon: () => lakePicture('key-it-out'),
+  hubIcon: () => placePicture('key-it-out'),
   sticker,
   upright: true,
   touchDemo: true,

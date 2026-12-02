@@ -4,11 +4,11 @@ import { weatherArt } from './art';
 import { STYLES } from '../../audio/music';
 import { Rng } from '../../engine/random';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, COUNT_LEVEL, planFor, SKIES_LEVEL } from './logic';
 import { lazyCreate } from '../lazy';
 import { flower } from './common';
+import { placePicture } from '../../art/place-objects';
 
 function weekArt(seed: number): Container {
   const art = new Container();
@@ -56,11 +56,7 @@ export const dayByDay: GameModule = {
     'Take turns: one person names and places the day, the other records its pictured weather. Ask what comes before and after. With a little one, say each sky picture together: sunny, cloudy or rainy.',
   offScreen:
     'Make seven day cards for a pretend week. Lay them out, turn Sunday back toward Monday, and talk about yesterday and tomorrow.',
-  hubIcon: () => {
-    const art = weekArt(1);
-    art.y = -65;
-    return new WigglyIcon(art);
-  },
+  hubIcon: () => placePicture('day-by-day'),
   sticker: weekArt,
   create: lazyCreate('day-by-day', () => import('./game')),
 };

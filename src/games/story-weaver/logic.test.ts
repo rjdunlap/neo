@@ -312,8 +312,9 @@ describe('layout', () => {
   ];
   it('fits, never overlaps, and keeps targets large', () => {
     for (const v of views)
-      for (const pages of [3, 4]) {
-        const L = layout(v, pages);
+      for (const level of [1, 3, 4]) {
+        const plan = planFor(level);
+        const L = layout(v, plan.pages, plan.parts);
         const ctl = L.controls.map((c) => ({
           x: c.x - CONTROL_R,
           y: c.y - CONTROL_R,
@@ -329,7 +330,7 @@ describe('layout', () => {
           ['corner', L.corner],
           ...ctl.map((b, i) => [`ctl${i}`, b] as [string, Box]),
         ];
-        const tag = `${v.w}x${v.h} p${pages}`;
+        const tag = `${v.w}x${v.h} level ${level}`;
         for (const [n, b] of boxes) {
           expect(b.x >= 0 && b.y >= 0 && b.x + b.w <= v.w && b.y + b.h <= v.h, `${tag} ${n} inside`).toBe(
             true,
@@ -339,7 +340,7 @@ describe('layout', () => {
           for (let j = i + 1; j < boxes.length; j++)
             expect(overlaps(boxes[i][1], boxes[j][1]), `${tag} ${boxes[i][0]} x ${boxes[j][0]}`).toBe(false);
         L.pages.forEach((b, i) =>
-          slotBoxes(b, i + 1 > 4 ? 4 : i + 1).forEach((s) => {
+          slotBoxes(b, i + 1, plan.parts).forEach((s) => {
             expect(s.w).toBeGreaterThanOrEqual(100);
             expect(s.h).toBeGreaterThanOrEqual(100);
           }),
@@ -373,7 +374,7 @@ describe('layout', () => {
 
 describe('plans', () => {
   it('names no grade or age', () => {
-    for (const l of [1, 2, 3])
+    for (const l of [1, 2, 3, 4])
       expect(planFor(l).name).not.toMatch(/\b(grade|years?|ages?|aged|reading level)\b/i);
   });
 });

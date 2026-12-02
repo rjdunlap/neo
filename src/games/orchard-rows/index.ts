@@ -3,11 +3,11 @@ import { swatch, wood } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { Rng } from '../../engine/random';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { tree } from './baskets';
 import { LEVELS, planFor } from './logic';
 import { lazyCreate } from '../lazy';
+import { placePicture } from '../../art/place-objects';
 
 function orchardArt(seed: number): Container {
   const rng = new Rng(seed);
@@ -54,11 +54,7 @@ export const orchardRows: GameModule = {
     'Count one row together, then add that same number for each new row. Ask what changes when the orchard turns. At the new levels, guess before pressing the arrow: will any be left over? At the path levels, count the part you know first, then add the other.',
   offScreen:
     'Arrange blocks in three rows of four. Count by rows, then look from the side and count by columns. Did any blocks appear?',
-  hubIcon: () => {
-    const art = orchardArt(1);
-    art.y = -70;
-    return new WigglyIcon(art);
-  },
+  hubIcon: () => placePicture('orchard-rows'),
   sticker: orchardArt,
   create: lazyCreate('orchard-rows', () => import('./game')),
 };

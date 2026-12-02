@@ -7,7 +7,18 @@ import type { BandLevels } from '../../progress/difficulty';
  * sentence needs a pronoun; text is composed only from the authored clauses below.
  */
 
-export type Part = 'who' | 'where' | 'problem' | 'try' | 'ending' | 'feeling' | 'reason';
+export type Part =
+  | 'who'
+  | 'where'
+  | 'problem'
+  | 'try'
+  | 'ending'
+  | 'feeling'
+  | 'reason'
+  // Level 4, My favorite (docs/definitions/story-weaver-4.md): the favorite, its reason (shared name), an also and a closing.
+  | 'favorite'
+  | 'also'
+  | 'closing';
 export type ProblemId = 'hat' | 'rain' | 'mud' | 'tower' | 'hungry';
 export type Feeling = 'proud' | 'happy' | 'sleepy' | 'surprised' | 'sad' | 'relieved';
 
@@ -182,8 +193,12 @@ export const PAGE_OF: Record<Part, number> = {
   ending: 3,
   feeling: 4,
   reason: 4,
+  favorite: 1,
+  also: 2,
+  closing: 3,
 };
-export const PAGE_PARTS: Record<number, readonly Part[]> = {
+export type PageParts = Record<number, readonly Part[]>;
+export const PAGE_PARTS: PageParts = {
   1: ['who', 'where'],
   2: ['problem', 'try'],
   3: ['ending'],
@@ -195,17 +210,38 @@ export interface WeaverPlan {
   name: string;
   /** How many page cards show. */
   pages: number;
+  /** Levels 1–3 compose a story; level 4 an opinion about a favorite. */
+  mode: 'story' | 'favorite';
+  /** The slots of each page card. */
+  parts: PageParts;
 }
+
+/** Level 4's one-page opinion: the favorite, then because (a reason and an optional also), then the closing. */
+export const FAV_PARTS: PageParts = { 1: ['favorite'], 2: ['reason', 'also'], 3: ['closing'] };
 
 export function planFor(level: number): WeaverPlan {
-  if (level <= 1) return { level: 1, name: 'Page by page: build a three-page story', pages: 3 };
+  const story = { mode: 'story' as const, parts: PAGE_PARTS };
+  if (level <= 1) return { level: 1, name: 'Page by page: build a three-page story', pages: 3, ...story };
   if (level === 2)
-    return { level: 2, name: "The owl asks: answer the owl's question about a missing part", pages: 3 };
-  return { level: 3, name: 'Because: join a feeling to an event with because', pages: 4 };
+    return {
+      level: 2,
+      name: "The owl asks: answer the owl's question about a missing part",
+      pages: 3,
+      ...story,
+    };
+  if (level === 3)
+    return { level: 3, name: 'Because: join a feeling to an event with because', pages: 4, ...story };
+  return {
+    level: 4,
+    name: 'My favorite: pick a favorite and a reason that is true of it',
+    pages: 3,
+    mode: 'favorite',
+    parts: FAV_PARTS,
+  };
 }
 
-/** School only: levels 1–2 never miss, so the step up to 3 is the shell's ordinary one (definition, Bands). */
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 } };
+/** School only: levels 1–2 never miss, so the step up to 3 is the shell's ordinary one (definition, Bands); 4 is appended. */
+export const LEVELS: BandLevels = { school: { min: 1, max: 4 } };
 
 /** What a tap on a tile did, for the scene to show and say. */
 export type PlaceResult = {
@@ -259,6 +295,11 @@ export class WeaverRound {
     return this.plan.level;
   }
 
+  /** The tile id on a part's slot, if any. */
+  placed(part: Part): string | undefined {
+    return (this.story as Record<string, string | undefined>)[part];
+  }
+
   /** Level 1 opens one page at a time: the first one not finished. */
   get currentPage(): number {
     const s = this.story;
@@ -291,6 +332,8 @@ export class WeaverRound {
         return offeredFeelings(s);
       case 'reason':
         return events(s);
+      default:
+        return [];
     }
   }
 
@@ -503,6 +546,369 @@ export function botStep(r: WeaverRound, seed: number): BotStep | null {
   return t ? { tile: t } : null;
 }
 
+// Level 4, My favorite (docs/definitions/story-weaver-4.md) ----------------------------------------------------
+
+export type Topic = 'place' | 'friend';
+export type ThingId = WhereId | WhoId;
+export type ReasonId =
+  | 'lilypad'
+  | 'fish'
+  | 'flowers'
+  | 'grass'
+  | 'roof'
+  | 'hay'
+  | 'trees'
+  | 'mushrooms'
+  | 'ears'
+  | 'tail'
+  | 'feathers'
+  | 'quack'
+  | 'shell'
+  | 'slow'
+  | 'jump'
+  | 'ribbit';
+export type ClosingId = 'why' | 'come';
+
+export const TOPIC_THINGS: Record<Topic, readonly ThingId[]> = {
+  place: ['pond', 'meadow', 'barn', 'woods'],
+  friend: ['bunny', 'duck', 'turtle', 'frog'],
+};
+
+/** Each reason's clause after a singular subject ("the pond has …") and after a plural one or "does/do" ("… have …"); both authored. */
+export const REASONS: Record<ReasonId, { one: string; base: string }> = {
+  lilypad: { one: 'has lily pads', base: 'have lily pads' },
+  fish: { one: 'has fish swimming in it', base: 'have fish swimming in them' },
+  flowers: { one: 'has lots of flowers', base: 'have lots of flowers' },
+  grass: { one: 'has wide, open grass to run on', base: 'have wide, open grass to run on' },
+  roof: { one: 'has a roof for rainy days', base: 'have a roof for rainy days' },
+  hay: { one: 'has hay to jump in', base: 'have hay to jump in' },
+  trees: { one: 'has tall trees', base: 'have tall trees' },
+  mushrooms: { one: 'has mushrooms to find', base: 'have mushrooms to find' },
+  ears: { one: 'has long, soft ears', base: 'have long, soft ears' },
+  tail: { one: 'has a fluffy tail', base: 'have a fluffy tail' },
+  feathers: { one: 'has soft feathers', base: 'have soft feathers' },
+  quack: { one: 'says quack', base: 'say quack' },
+  shell: { one: 'carries a shell', base: 'carry a shell' },
+  slow: { one: 'walks slow and steady', base: 'walk slow and steady' },
+  jump: { one: 'jumps far', base: 'jump far' },
+  ribbit: { one: 'says ribbit', base: 'say ribbit' },
+};
+
+/**
+ * A thing's tray: its two true reasons and exactly two that are plainly untrue of it from its picture and everyday
+ * knowledge. Pairs a child could fairly argue (water by the barn, trees around the pond, a duck's tail) are never offered.
+ */
+export const THING_REASONS: Record<ThingId, { yes: readonly ReasonId[]; no: readonly ReasonId[] }> = {
+  pond: { yes: ['lilypad', 'fish'], no: ['roof', 'hay'] },
+  meadow: { yes: ['flowers', 'grass'], no: ['roof', 'fish'] },
+  barn: { yes: ['roof', 'hay'], no: ['lilypad', 'fish'] },
+  woods: { yes: ['trees', 'mushrooms'], no: ['lilypad', 'hay'] },
+  bunny: { yes: ['ears', 'tail'], no: ['shell', 'feathers'] },
+  duck: { yes: ['feathers', 'quack'], no: ['shell', 'ears'] },
+  turtle: { yes: ['shell', 'slow'], no: ['feathers', 'ears'] },
+  frog: { yes: ['jump', 'ribbit'], no: ['feathers', 'tail'] },
+};
+
+export const isTrueOf = (thing: ThingId, reason: string) =>
+  (THING_REASONS[thing].yes as readonly string[]).includes(reason);
+
+export const topicOf = (thing: ThingId): Topic => (thing in WHO ? 'friend' : 'place');
+/** The woods take "have" and "are"; every other thing is singular. */
+export const plural = (thing: ThingId) => thing === 'woods';
+/** A thing as a sentence subject: places take "the", friends their name. */
+export const thingName = (thing: ThingId) => (thing in WHO ? WHO[thing as WhoId] : `the ${thing}`);
+const cap = (t: string) => t[0].toUpperCase() + t.slice(1);
+const clauseFor = (thing: ThingId, reason: ReasonId) =>
+  plural(thing) ? REASONS[reason].base : REASONS[reason].one;
+
+/** The owl's question about an untrue reason: "Does the barn have lily pads?" / "Do the woods have lily pads?" */
+export const owlQuestion = (thing: ThingId, reason: ReasonId) =>
+  `${plural(thing) ? 'Do' : 'Does'} ${thingName(thing)} ${REASONS[reason].base}?`;
+
+export interface Favorite {
+  favorite?: ThingId;
+  reason?: ReasonId;
+  also?: ReasonId;
+  closing?: ClosingId;
+}
+
+/** What a level 4 tile says when touched. */
+export function favClause(part: Part, id: string, thing?: ThingId): string {
+  if (part === 'favorite') return thingName(id as ThingId);
+  if (part === 'closing') return thing ? closingText(thing, id as ClosingId) : id;
+  return thing ? clauseFor(thing, id as ReasonId) : REASONS[id as ReasonId].one;
+}
+
+function closingText(thing: ThingId, id: ClosingId): string {
+  const n = thingName(thing);
+  if (id === 'why') return `That's why ${n} ${plural(thing) ? 'are' : 'is'} my favorite!`;
+  return `Come and ${topicOf(thing) === 'friend' ? 'meet' : 'see'} ${n}!`;
+}
+
+/** One page of the opinion read aloud; empty if the page has nothing yet (or no favorite to be about). */
+export function favPageText(f: Favorite, page: number): string {
+  const t = f.favorite;
+  if (!t) return '';
+  const n = thingName(t);
+  if (page === 1) return `My favorite ${topicOf(t)} is ${n}.`;
+  if (page === 2) {
+    if (!f.reason) return '';
+    const also = f.also ? ` ${cap(n)} also ${clauseFor(t, f.also)}.` : '';
+    return `I like ${n} because ${n} ${clauseFor(t, f.reason)}.${also}`;
+  }
+  return f.closing ? closingText(t, f.closing) : '';
+}
+
+export const favText = (f: Favorite) =>
+  [1, 2, 3]
+    .map((p) => favPageText(f, p))
+    .filter(Boolean)
+    .join(' ');
+
+/** The parts the owl asks about, in order; the also is never asked about. */
+export const FAV_ASKED: readonly Part[] = ['reason', 'closing'];
+/** Which page each level 4 part sits on (the story map's `PAGE_OF` puts a reason on page 4). */
+export const FAV_PAGE_OF: Partial<Record<Part, number>> = { favorite: 1, reason: 2, also: 2, closing: 3 };
+
+export type FavPlaceResult = {
+  /** Parts taken off the page because the favorite changed. */
+  cleared: Part[];
+  /** The placement answered the owl's question. */
+  answered?: boolean;
+  /** A reason that is not true of the favorite did not land. */
+  untrue?: ReasonResult;
+};
+
+/**
+ * Level 4's rules, with no drawing: pick a favorite place or friend (any is fine), a reason that must be true of it,
+ * an optional also and a closing. The owl asks about a missing reason or closing (never a miss); the first untrue
+ * reason in a round is free, later ones count a miss each, and two counted misses glow the true reasons once.
+ */
+export class FavoriteRound {
+  readonly plan = planFor(4);
+  readonly story: Favorite = {};
+  readonly topic: Topic;
+  active: Part = 'favorite';
+  phase: 'build' | 'done' = 'build';
+  owlAsk: Part | null = null;
+  misses = 0;
+  hints = 0;
+  freeUsed = false;
+  glowReasons = false;
+  private readonly things: ThingId[];
+  private reasonOrder: ReasonId[] = [];
+
+  /** Even seeds ask for a favorite place, odd seeds a favorite friend. */
+  constructor(
+    seed: number,
+    private readonly rng: Rng,
+  ) {
+    this.topic = seed % 2 === 0 ? 'place' : 'friend';
+    this.things = rng.shuffle([...TOPIC_THINGS[this.topic]]);
+  }
+
+  get level() {
+    return 4;
+  }
+
+  placed(part: Part): string | undefined {
+    return (this.story as Record<string, string | undefined>)[part];
+  }
+
+  pageOpen(page: number) {
+    return page >= 1 && page <= this.plan.pages;
+  }
+
+  tray(): string[] {
+    const s = this.story;
+    switch (this.active) {
+      case 'favorite':
+        return this.things;
+      case 'reason':
+        return s.favorite ? this.reasonOrder : [];
+      case 'also':
+        return s.reason ? this.reasonOrder.filter((r) => r !== s.reason) : [];
+      case 'closing':
+        return s.favorite ? ['why', 'come'] : [];
+      default:
+        return [];
+    }
+  }
+
+  /** The owl's asked part glows; after help, the true reasons in a reason or also tray glow. */
+  glowing(): string[] {
+    const t = this.story.favorite;
+    if (this.glowReasons && t && (this.active === 'reason' || this.active === 'also'))
+      return this.tray().filter((r) => isTrueOf(t, r));
+    if (this.owlAsk && this.active === this.owlAsk) return this.tray();
+    return [];
+  }
+
+  /** Point the tray at a slot. Without a favorite every slot asks for it; the also needs a reason first. */
+  setActive(part: Part): boolean {
+    if (this.phase === 'done' || !FAV_PAGE_OF[part]) return false;
+    if (!this.story.favorite) part = 'favorite';
+    else if (part === 'also' && !this.story.reason) part = 'reason';
+    this.active = part;
+    return true;
+  }
+
+  /** The first empty part in order; the optional also is offered only when it is touched. */
+  private nextActive() {
+    const s = this.story;
+    for (const p of ['favorite', 'reason', 'closing'] as const) if (!s[p]) return void (this.active = p);
+    this.active = s.also ? 'closing' : 'also';
+  }
+
+  place(id: string): FavPlaceResult {
+    const part = this.active;
+    const s = this.story;
+    const out: FavPlaceResult = { cleared: [] };
+    if (this.phase === 'done' || !this.tray().includes(id)) return out;
+    if (part === 'favorite') {
+      if (s.favorite && s.favorite !== id) {
+        for (const p of ['reason', 'also', 'closing'] as const) if (s[p]) out.cleared.push(p);
+        s.reason = s.also = s.closing = undefined;
+        this.glowReasons = false;
+      }
+      s.favorite = id as ThingId;
+      this.reasonOrder = this.rng.shuffle([
+        ...THING_REASONS[s.favorite].yes,
+        ...THING_REASONS[s.favorite].no,
+      ]);
+    } else if (part === 'reason' || part === 'also') {
+      if (!isTrueOf(s.favorite!, id)) {
+        out.untrue = this.untrue();
+        return out;
+      }
+      s[part] = id as ReasonId;
+    } else s.closing = id as ClosingId;
+    if (this.owlAsk === part) {
+      out.answered = true;
+      this.owlAsk = null;
+    }
+    this.nextActive();
+    return out;
+  }
+
+  private untrue(): ReasonResult {
+    if (!this.freeUsed) {
+      this.freeUsed = true;
+      return { kind: 'free' };
+    }
+    this.misses++;
+    const glow = this.misses >= 2 && !this.glowReasons;
+    if (glow) this.showHint();
+    return { kind: 'miss', glow };
+  }
+
+  /** Take a placed tile back. The favorite takes the whole page with it; a reason taken back lets the also move up. */
+  remove(part: Part): Part[] {
+    const s = this.story;
+    if (this.phase === 'done' || !this.placed(part)) return [];
+    const gone: Part[] = [part];
+    if (part === 'favorite') {
+      for (const p of ['reason', 'also', 'closing'] as const) if (s[p]) gone.push(p);
+      s.favorite = s.reason = s.also = s.closing = undefined;
+      this.glowReasons = false;
+      this.active = 'favorite';
+    } else if (part === 'reason' && s.also) {
+      s.reason = s.also;
+      s.also = undefined;
+      this.active = 'also';
+    } else {
+      (s as Record<string, unknown>)[part] = undefined;
+      this.active = part;
+    }
+    return gone;
+  }
+
+  missing(): Part[] {
+    return FAV_ASKED.filter((p) => !this.placed(p));
+  }
+
+  complete() {
+    return !!this.story.favorite && this.missing().length === 0;
+  }
+
+  /** The ear button is there once a favorite is placed. */
+  canRead() {
+    return this.phase === 'build' && !!this.story.favorite;
+  }
+
+  /** Read the page to the owl: it asks about the first missing part, or a complete page finishes. Never a miss. */
+  read(): Part | null {
+    if (!this.canRead()) return null;
+    const ask = this.missing()[0] ?? null;
+    this.owlAsk = ask;
+    if (ask) this.active = ask;
+    else this.phase = 'done';
+    return ask;
+  }
+
+  /** "That's my page" needs a reason (without one there is no opinion yet) and then always completes. */
+  canDecline() {
+    return this.phase === 'build' && !!this.story.reason;
+  }
+
+  decline(): boolean {
+    if (!this.canDecline()) return false;
+    this.owlAsk = null;
+    this.phase = 'done';
+    return true;
+  }
+
+  /** After an answer the owl rereads: a complete page finishes. */
+  afterAnswer(): boolean {
+    if (this.complete()) {
+      this.phase = 'done';
+      return true;
+    }
+    return false;
+  }
+
+  /** The star is there while a reason or also slot is active and the true reasons are not glowing yet. */
+  canHint() {
+    return (
+      this.phase === 'build' &&
+      !!this.story.favorite &&
+      (this.active === 'reason' || this.active === 'also') &&
+      !this.glowReasons
+    );
+  }
+
+  /** The true reasons glow; counted once per round. */
+  showHint(): boolean {
+    if (this.phase !== 'build' || this.glowReasons || !this.story.favorite) return false;
+    this.glowReasons = true;
+    if (this.hints === 0) this.hints = 1;
+    return true;
+  }
+}
+
+/**
+ * Level 4's ghost finger: the first favorite in the tray, its first true reason, on even seeds its other true reason
+ * as also; read to the owl; then the closing the owl asks for (even seeds) or That's my page (odd). Never an untrue reason.
+ */
+export function favBotStep(r: FavoriteRound, seed: number): BotStep | null {
+  if (r.phase === 'done') return null;
+  const s = r.story;
+  const even = seed % 2 === 0;
+  if (!s.favorite) return r.active === 'favorite' ? { tile: r.tray()[0] } : { slot: 'favorite' };
+  if (!s.reason) {
+    if (r.active !== 'reason') return { slot: 'reason' };
+    return { tile: r.tray().find((x) => isTrueOf(s.favorite!, x))! };
+  }
+  if (even && !s.also) {
+    if (r.active !== 'also') return { slot: 'also' };
+    return { tile: r.tray().find((x) => isTrueOf(s.favorite!, x))! };
+  }
+  if (!r.owlAsk && !s.closing) return { read: true };
+  if (!even) return { mine: true };
+  if (!s.closing) return r.active === 'closing' ? { tile: r.tray()[0] } : { slot: 'closing' };
+  return { read: true };
+}
+
 // Layout ------------------------------------------------------------------------------------------------------
 
 export interface Box {
@@ -537,12 +943,16 @@ export const TOP = 108;
 export const CORNER = { x: 0, y: 0, w: 114, h: 212 };
 
 /** Every rectangle of the scene, from the logical view only (portrait views are taller, never narrower than 1024). */
-export function layout(v: { w: number; h: number; upright?: boolean }, pages: number): WeaverLayout {
+export function layout(
+  v: { w: number; h: number; upright?: boolean },
+  pages: number,
+  parts: PageParts = PAGE_PARTS,
+): WeaverLayout {
   if (v.upright) return uprightLayout(v, pages);
   const margin = 24;
   // Pages sit right of the shell's Home and "?" column (x0–114, y0–212); a one-slot page is half as wide as a two-slot one.
   const left = CORNER.w + 6;
-  const weights = Array.from({ length: pages }, (_, i) => PAGE_PARTS[i + 1].length);
+  const weights = Array.from({ length: pages }, (_, i) => parts[i + 1].length);
   const unit = Math.min(140, (v.w - left - 16 - (pages - 1) * 12) / weights.reduce((a, b) => a + b, 0));
   const cardH = 170;
   const rowW = weights.reduce((a, b) => a + b * unit, 0) + (pages - 1) * 12;
@@ -645,8 +1055,8 @@ function uprightLayout(v: { w: number; h: number }, pages: number): WeaverLayout
 }
 
 /** The two slots of a page card (one for page 3), in the card's own space. */
-export function slotBoxes(card: Box, page: number): Box[] {
-  const n = PAGE_PARTS[page].length;
+export function slotBoxes(card: Box, page: number, parts: PageParts = PAGE_PARTS): Box[] {
+  const n = parts[page].length;
   const w = n === 2 ? (card.w - 24) / 2 : card.w - 16;
   return Array.from({ length: n }, (_, i) => ({ x: 8 + i * (w + 8), y: 30, w, h: card.h - 38 }));
 }

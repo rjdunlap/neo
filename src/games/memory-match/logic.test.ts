@@ -73,7 +73,7 @@ describe('memory matching', () => {
     const original = fingerprint(memoryMatch.sticker(0));
     expect(original).toMatchInlineSnapshot(`1652733104`);
     for (let seed = 1; seed <= 100; seed++) expect(fingerprint(memoryMatch.sticker(seed))).toBe(original);
-    expect(fingerprint(memoryMatch.hubIcon())).toMatchInlineSnapshot(`4127882431`);
+    expect(fingerprint(memoryMatch.hubIcon())).toMatchInlineSnapshot(`2721236880`);
   });
 
   it('selects one reproducible picture family with unique partners and accurate speech at every picture level', () => {

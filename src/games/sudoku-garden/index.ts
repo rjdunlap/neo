@@ -8,7 +8,7 @@ import type { GameModule } from '../types';
 import { LEVELS, planFor } from './logic';
 import { lazyCreate } from '../lazy';
 import { DIGIT_COLORS } from './common';
-import { lakePicture } from '../../art/place-objects/lantern-lake';
+import { placePicture } from '../../art/place-objects';
 
 function sticker(seed: number): Container {
   const rng = new Rng(seed);
@@ -51,7 +51,7 @@ export const sudokuGarden: GameModule = {
   describeLevel: (level) => planFor(level).name,
   music: STYLES.paint,
   upright: true,
-  hubIcon: () => lakePicture('sudoku-garden'),
+  hubIcon: () => placePicture('sudoku-garden'),
   sticker,
   create: lazyCreate('sudoku-garden', () => import('./game')),
 };

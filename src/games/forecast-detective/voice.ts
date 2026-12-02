@@ -49,6 +49,12 @@ export const VOICE = {
     'Your friend can send {count}: follow the glow, one flap at a time, then pick the weather.',
   ],
   'forecast.right.4': ['Yes! Rain was coming, and the thermometer told rain from snow: {weather}.'],
+  'forecast.north': ['A third island! {island} is to the north, so the wind can blow from three ways now.'],
+  'forecast.ruledout.islands3': [
+    "{a} has {skyA}, {b} has {skyB} and {c} has {skyC}, so it can't be {weather}.",
+  ],
+  'forecast.hint.restart.5': ["Those {count} postcards won't help this time, so I put them back."],
+  'forecast.right.5': ['Yes! The wind came from {island}, so its sky was the one to read: {weather}.'],
   'forecast.real': [
     'Real weather is trickier. Forecasters use lots of measurements and computer models, and forecasts are still sometimes wrong.',
   ],

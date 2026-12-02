@@ -4,7 +4,7 @@ import type { GameModule } from '../types';
 import { icon } from './art';
 import { LEVELS, describeLevel } from './logic';
 import { lazyCreate } from '../lazy';
-import { lakePicture } from '../../art/place-objects/lantern-lake';
+import { placePicture } from '../../art/place-objects';
 
 export const game: GameModule = {
   id: 'harbor-orders',
@@ -21,7 +21,7 @@ export const game: GameModule = {
   describeLevel,
   music: STYLES.quiet,
   touchDemo: true,
-  hubIcon: () => lakePicture('harbor-orders'),
+  hubIcon: () => placePicture('harbor-orders'),
   sticker: () => icon(),
   upright: true,
   create: lazyCreate('harbor-orders', () => import('./game')),
