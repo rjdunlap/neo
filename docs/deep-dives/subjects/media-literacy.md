@@ -92,7 +92,7 @@ Standards are curriculum destinations, not gates, and none shows that a game tea
 | **ML2 Notice Board 4–5** · levels | Compare a poster with the real thing; walk to a club's door to see who is behind it (built 2026-11-22) | Omission and exaggeration (NAMLE content, RI.4.7); lateral reading (civic online reasoning) | S top, U, M | M | A second scene (the stand, the club door) per poster |
 | **ML3 "Who made this?" card** · grown-ups' page | Ask three questions about a real box or advert together | Authorship, purpose, omission at home | G page, K–U via the grown-up | S | Plain HTML; sources on the card; no protection claim |
 | **ML4 Hand frame** co-play role | Cover part of a picture, make a claim, lift the frame; swap | Seeing more changes what you think | G with child, T–S | S | A `coplayHint` (Notice Board or Photo Safari) |
-| **ML5 Photo Safari *Outside the frame* and *Pasted in*** · hand-off | Widen a cropped photo then judge; find what was stuck onto one of two photos | Framing and edited pictures (NAMLE techniques) | S, U | M | Handed to the [Photo Safari dive](../photo-safari.md) |
+| **ML5 Photo Safari *Outside the frame* and *Pasted in*** · hand-off | Widen a cropped photo then judge; find what was stuck onto one of two photos | Framing and edited pictures (NAMLE techniques) | S, U | M | Handed to the [Photo Safari dive](../photo-safari.md); *Outside the frame* [defined 2026-12-01](../../definitions/outside-the-frame.md) as level 19, build queued |
 
 **Order:** ML1, ML3, ML4, ML2; ML5 goes to the Photo Safari dive.
 
