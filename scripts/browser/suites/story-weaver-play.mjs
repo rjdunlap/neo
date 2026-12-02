@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 export function createSuite({ page, launch, finished, screenshot, log }) {
-  /** Story Weaver: level 1 played by the ghost finger's rule (0/0); level 2 with a friend, the owl's question and "That's my story" (0/0); level 3 with sad chosen, a free unfitting reason, a counted one, the star hint, then a fitting reason (1/1); a portrait screenshot of level 3. */
+  /** Story Weaver: level 1 played by the ghost finger's rule (0/0); level 2 with a friend, the owl's question and "That's my story" (0/0); level 3 with sad chosen, a free unfitting reason, a counted one, the star hint, then a fitting reason (1/1); a portrait screenshot of level 3; level 4 with the owl's why, a free untrue reason, two counted ones and their glow, a portrait, then the ghost finger finishing (2/1). */
   async function storyWeaverPlay() {
     const score = () =>
       page.evaluate(() => {
@@ -89,8 +89,62 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await botUntil(() => neo.scene.finished || neo.scene.game.finished);
     await finished('story-weaver');
     assert.deepEqual(await score(), [1, 1]);
+    // Level 4, My favorite: the owl asks for the reason, an untrue reason is free, the next two count and glow the true ones.
+    const UNTRUE = {
+      pond: ['roof', 'hay'],
+      meadow: ['roof', 'fish'],
+      barn: ['lilypad', 'fish'],
+      woods: ['lilypad', 'hay'],
+      bunny: ['shell', 'feathers'],
+      duck: ['shell', 'ears'],
+      turtle: ['feathers', 'ears'],
+      frog: ['feathers', 'tail'],
+    };
+    const fav = () =>
+      page.evaluate(() => {
+        const f = neo.scene.game.fav;
+        return {
+          story: { ...f.story },
+          owlAsk: f.owlAsk,
+          misses: f.misses,
+          hints: f.hints,
+          glowing: f.glowing(),
+        };
+      });
+    await launch('story-weaver', 4);
+    await settle();
+    await tapTwice(await page.evaluate(() => neo.scene.game.tiles[0].id));
+    await settle();
+    await page.evaluate(() => kit.tapOn(neo.scene.game.buttons.read));
+    await settle();
+    let f = await fav();
+    assert.equal(f.owlAsk, 'because', 'the owl asks why it is her favorite');
+    const [bad1, bad2] = UNTRUE[f.story.favorite];
+    await tapTwice(bad1);
+    await settle();
+    f = await fav();
+    assert.deepEqual(
+      [f.misses, f.story.because],
+      [0, undefined],
+      'the first untrue reason is free and does not land',
+    );
+    await tapTwice(bad1);
+    await settle();
+    await tapTwice(bad2);
+    await settle();
+    f = await fav();
+    assert.deepEqual([f.misses, f.hints], [2, 1], 'later untrue reasons count; two glow the true ones');
+    assert.ok(f.glowing.length === 2 && !f.glowing.includes(bad1) && !f.glowing.includes(bad2));
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await page.waitForTimeout(800);
+    await screenshot('story-weaver-4-portrait');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(400);
+    await botUntil(() => neo.scene.finished || neo.scene.game.finished);
+    await finished('story-weaver');
+    assert.deepEqual(await score(), [2, 1]);
     log(
-      "Story Weaver 1, 2 and 3: bot story, owl question, That's my story, free and counted reasons, star hint, saved scores, level-3 portrait passed",
+      "Story Weaver 1, 2, 3 and 4: bot story, owl question, That's my story, free and counted reasons, star hint, saved scores, level-3 portrait; level 4 owl's why, free and counted untrue reasons, true-reason glow, portrait, finish passed",
     );
   }
   return { storyWeaverPlay };

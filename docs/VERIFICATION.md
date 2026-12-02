@@ -217,7 +217,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `stickers` | 2026-10-05 · [Deeper ladders for Rainbow Fingers and Splish Splash (same day, later)](archive/VERIFICATION-2026-10-05-06.md#deeper-ladders-for-rainbow-fingers-and-splish-splash-same-day-later) | Sticker book regression |
 | `stirsee` | 2026-11-28 · [Stir and See levels 1–5 (PR #2312)](verification/2026-11-28-stir-and-see-levels-1-5.md) | — |
 | `storytheater` | 2026-11-26 · [Story Steps level 14 Two Viewpoints](verification/2026-11-26-story-steps-level-14-two-viewpoints.md) | School levels 12–14 |
-| `storyweaver` | 2026-11-17 · [The school games' questions on ctx.instruct, first session](verification/2026-11-17-the-school-games-questions-on-ctx-instruct-first-session.md) | Filtered story play, repeat instruction |
+| `storyweaver` | 2026-12-02 · [Story Weaver level 4, My favorite (PR #2652)](verification/2026-12-02-story-weaver-level-4-my-favorite.md) | Filtered story play levels 1–4 (level 4 untrue reasons, glow, portrait), `fingerdemo` at 4 |
 | `sudokutouch` | 2026-11-24 · [Sudoku Garden lens above the thumb (PR #2134)](verification/2026-11-24-sudoku-garden-lens-above-the-thumb.md) | — |
 | `sumcrates` | 2026-11-28 · [Grown-up levels: Sum Crates 4 and Domino Pond 4](verification/2026-11-28-grown-up-levels-sum-crates-4-and-domino-pond-4.md) | — |
 | `swapmeet` | 2026-11-22 · [Swap Meet levels 5–6](verification/2026-11-22-swap-meet-levels-5-6.md) | `SWAPMEET_LEVELS=5,6` |
