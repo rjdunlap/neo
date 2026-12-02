@@ -1,0 +1,1 @@
+**Define `seed-travelers`, rungs 5–7 (life-science slice 6)** (docs only; [life-science study](../../deep-dives/subjects/life-science.md#build-slices-in-order)): define the next Seed Travelers comparison, floating or route/evidence rung after rung 4 (*Change one thing*).
