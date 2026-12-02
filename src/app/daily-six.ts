@@ -1,5 +1,4 @@
-import { dailySix, dayKey, newToday, nextOfSix, playedOn, type DailyPick } from '../content/daily';
-import { landOf, type LandId } from '../content/lands';
+import { dailySix, newToday, type DailyPick } from '../content/daily';
 
 import { GAMES } from '../games/registry';
 import { store } from '../progress/store';
@@ -28,16 +27,3 @@ export function todaysSix(day: string, upright: boolean, phone: boolean): DailyP
  */
 export const firstDemoPick = (picks: readonly DailyPick[]): DailyPick | null =>
   picks.find((p) => p.mod.touchDemo) ?? null;
-
-/**
- * Where the next of today's six waits ("Next door", 2026-11-30): the first card she has not played today and the place
- * its game lives in, so the paths can point that way. Null when the six are done, or the game lives in no place.
- */
-export function nextSixPlace(upright: boolean, phone: boolean): { pick: DailyPick; place: LandId } | null {
-  const day = dayKey(new Date());
-  const next = nextOfSix(todaysSix(day, upright, phone), null, (id) =>
-    playedOn(store.data.games[id]?.history, day),
-  );
-  const place = next ? landOf(next.mod.id)?.id : undefined;
-  return next && place ? { pick: next, place } : null;
-}

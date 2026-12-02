@@ -109,7 +109,7 @@ Who's playing (top left) and the grown-ups' gear (top right) stay buttons. The b
 
 - **The game shop (2026-11-30).** Cozy Village's street has a little shop just inside its left path (`GameShop`, `src/art/game-shop.ts`; `shopBox` in `src/content/path-layout.ts`): a purple roof with a star, a striped awning, a window of game boxes in every colour and its All games pill. A tap opens All games (the Arcade), as Home's arcade cabinet does; the cabinet stays in the yard for now. All games remembers where it was opened from (`ArcadeFrom`: Home, a place, Today's six), also through a game played from it (the `explore` origin's `from`), and its Back goes back there; opened from anywhere else, Back goes to Explore's entries as before. The village's games keep clear of it as they do of the paths, and on a wide screen it never stands under 115 units across.
 
-- **This way to today's six (2026-11-30).** The path on the shorter way round the ring to the place of the next of today's six she has not played (`nextSixPlace` in `src/app/daily-six.ts`, `wayTo` in `src/content/paths.ts`) hangs a card under its board, like a card off the yard's notice board: a red top and that game's picture, swinging on two strings (`PathSign.markToday`). Home's paths do the same. In the game's own place, and once the six are done, no path carries one.
+- **This way to today's six (2026-11-30, taken down 2026-12-02).** The path toward the next of today's six used to hang a card with that game's picture under its board. Robert did not like it hanging off the signs, so it is gone; the six stay on the notice board and on Today.
 
 ### Creature play (`PlayScene`)
 
