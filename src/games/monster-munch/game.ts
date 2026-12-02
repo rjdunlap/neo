@@ -496,7 +496,7 @@ class MonsterMunch implements Game {
     this.drawSign(r.want);
     this.resize(this.view);
     this.busy = false;
-    if (!quiet) void this.instruct('munch.lunch');
+    if (!quiet) void this.instruct('munchbox.lunch');
   }
 
   /** "1 cookie", "3 cookies": what is left in the basket. */
@@ -513,7 +513,7 @@ class MonsterMunch implements Game {
     // Taps while a box is packing (or an answer plays) are ignored, never missed.
     if (this.busy) return;
     if (!canPack(this.table())) {
-      void this.ctx.say('munch.box-short', { left: this.leftWords });
+      void this.ctx.say('munchbox.short', { left: this.leftWords });
       return;
     }
     void this.packBox();
@@ -531,24 +531,21 @@ class MonsterMunch implements Game {
     await this.fillBox(box, BOX_SIZE);
     const n = this.lunch.boxes.length;
     if (canPack(this.table())) {
-      void ctx.say('munch.box', { n });
+      void ctx.say('munchbox.box', { n });
       this.busy = false;
       return;
     }
-    // Packing ends by itself: the stack dims, the leftover stays in the basket, and the question waits for the line.
-    await ctx.say('munch.box', { n });
+    // Packing ends by itself: the stack dims, the leftover stays in the basket, and the pads come at once (U7 R4); the
+    // question waits for the box count and the short line.
     this.stack.alpha = 0.45;
-    const line = ctx.say('munch.box-short', { left: this.leftWords });
+    const left = { left: this.leftWords };
+    const line = ctx.say('munchbox.box', { n }).then(() => ctx.say('munchbox.short', left));
     const r = this.current;
     this.asking = r.question!;
     this.showPads(lunchAnswer(r.cookies!, r.question!), lunchPads(r.cookies!, ctx.rng));
     this.busy = false;
     const ask =
-      r.question === 'pet'
-        ? 'munch.lunch-pet'
-        : r.question === 'need'
-          ? 'munch.lunch-need'
-          : 'munch.lunch-full';
+      r.question === 'pet' ? 'munchbox.pet' : r.question === 'need' ? 'munchbox.need' : 'munchbox.full';
     void this.askAfter(line, () => void this.instruct(ask));
   }
 
@@ -606,15 +603,15 @@ class MonsterMunch implements Game {
     if (value !== answer) {
       if (q === 'pet') {
         this.pulse(this.lunch.basket, BASKET_COOKIE);
-        void this.mistake(null, 'munch.lunch-count-left');
+        void this.mistake(null, 'munchbox.count-left');
       } else if (value === r.left) {
         this.pulse(this.lunch.boxes, 1);
-        void this.mistake(null, 'munch.lunch-count-boxes', { n: value });
+        void this.mistake(null, 'munchbox.count-boxes', { n: value });
       } else {
         this.pulse(this.lunch.basket, BASKET_COOKIE);
         void this.mistake(
           null,
-          q === 'need' ? 'munch.lunch-left-out' : 'munch.lunch-not-full',
+          q === 'need' ? 'munchbox.left-out' : 'munchbox.not-full',
           q === 'need' ? { n: value, ...left } : left,
         );
       }
@@ -645,7 +642,7 @@ class MonsterMunch implements Game {
       const box = this.slideBox();
       await ctx.tw.wait(0.35);
       await this.fillBox(box, this.lunch.basket.length);
-      return this.roundWon('munch.lunch-need-yes', { n }, 0.3);
+      return this.roundWon('munchbox.need-yes', { n }, 0.3);
     }
     // One friend to each full box; the leftover cookies roll back into the basket.
     for (let i = 0; i < n; i++) this.addMonster(this.looks[i], i * 0.15);
@@ -653,14 +650,18 @@ class MonsterMunch implements Game {
     this.pulse(this.lunch.basket, BASKET_COOKIE);
     void ctx.say('munch.friend-hi');
     await ctx.tw.wait(0.6 + n * 0.15);
-    return this.roundWon('munch.lunch-full-yes', { n }, 0.2);
+    return this.roundWon('munchbox.full-yes', { n }, 0.2);
   }
 
   private munchLayout() {
     return munchLayout(this.view, {
       mode: this.plan.mode,
       monsters: this.monsters.length,
-      snacks: this.plan.mode === 'boxes' ? (this.current.cookies ?? 0) : this.snacks.length,
+      // After the last round `round` runs past the end; the last basket keeps its shape.
+      snacks:
+        this.plan.mode === 'boxes'
+          ? (this.rounds[Math.min(this.round, this.rounds.length - 1)].cookies ?? 0)
+          : this.snacks.length,
       pads: this.pads.length,
       lapFeed: this.lapFeed,
     });
@@ -834,7 +835,8 @@ class MonsterMunch implements Game {
     if (this.wrong === 2) {
       this.hints++;
       const hint = munchHint(this.plan, this.table());
-      if (hint) said = said.then(() => this.ctx.say(`munch.hint.${hint}`));
+      // Lunch boxes' packing glow is never reached by a miss (a pack is never wrong), so it has no line.
+      if (hint && hint !== 'pack') said = said.then(() => this.ctx.say(`munch.hint.${hint}`));
     }
     this.drawGlow();
     return said;
