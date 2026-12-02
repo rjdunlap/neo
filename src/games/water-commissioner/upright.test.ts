@@ -55,6 +55,26 @@ describe.each([
             if (p.h > q.h) expect(L.points[i].y).toBeLessThan(L.points[j].y);
           }),
         );
+        // No stone sits on a channel it does not end (the definition's 0.6-unit rule, here a stone's radius plus a margin).
+        const near = (
+          p: { x: number; y: number },
+          a: { x: number; y: number },
+          b: { x: number; y: number },
+        ) => {
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)));
+          return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+        };
+        c.slots.forEach(([a, b]) =>
+          c.points.forEach((p, k) => {
+            if (k === a || k === b) return;
+            expect(
+              near(L.points[k], L.points[a], L.points[b]),
+              `${p.id} near ${c.points[a].id}-${c.points[b].id}`,
+            ).toBeGreaterThanOrEqual(L.point / 2 + 10);
+          }),
+        );
         c.slots.forEach(([a, b], i) =>
           c.slots.forEach(([p, q], j) => {
             if (j > i) expect(seg(L.points[a], L.points[b], L.points[p], L.points[q])).toBe(false);
