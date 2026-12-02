@@ -81,6 +81,8 @@ export async function createFixture(browser, suite) {
     suite === 'observatory' ||
     // Workshop Cases plays upright on a touch phone.
     suite === 'workshopcases' ||
+    // The Water Commissioner plays upright on a touch phone.
+    suite === 'watercommissioner' ||
     // Relay Woods levels 12 and 13 are played upright on a 390 × 844 touch phone.
     (suite === 'relaywoods' && ['paths', 'locks'].includes(process.env.RELAY_PART)) ||
     // Timeline Trail's long line (level 8) is checked upright on a touch phone.
