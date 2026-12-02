@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { SCRIPT } from '../../content/voice-script';
 import { readDo } from './index';
-import { WORD_LINES } from './game';
+import { WORD_LINES } from './parts';
 import { computeView } from '../../engine/view';
 import {
   accepts,
