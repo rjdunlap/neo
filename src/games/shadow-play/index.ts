@@ -2,11 +2,11 @@ import { Container, Graphics } from 'pixi.js';
 import { swatch, wood } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, describeLevel } from './logic';
 import { lazyCreate } from '../lazy';
 import { SHADE, CLOTH, lamp } from './common';
+import { lakePicture } from '../../art/place-objects/lantern-lake';
 
 /** The hub icon and sticker: a lamp throwing a tent's shadow on a screen. */
 function icon() {
@@ -36,7 +36,7 @@ export const game: GameModule = {
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel,
   music: STYLES.quiet,
-  hubIcon: () => new WigglyIcon(icon()),
+  hubIcon: () => lakePicture('shadow-play'),
   sticker: icon,
   upright: true,
   touchDemo: true,
