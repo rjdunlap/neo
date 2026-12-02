@@ -10,7 +10,7 @@ Defined 2026-12-02 as slice **4** of the [life-science study](../deep-dives/subj
 
 **Failed to open:** the Monarch Lab's breeding life-cycle page (404) and the Smithsonian *Butterflies and Beyond* page (403 this time; the study opened it on 2026-10-14). No fact below comes from an unopened page.
 
-**What the art and speech may say now:** the four stage names, "the egg is on a milkweed leaf", "the caterpillar grows bigger and sheds its skin", "the chrysalis hangs still while its body changes inside", "the butterfly comes out". **Waits on the build session's source check** (botanic garden, museum or university extension, per the October 23 decision): that larvae eat milkweed leaves, the number of instars, the chrysalis's colour, wing pumping and drying, adult nectar feeding, and a total egg-to-adult time. Until one is checked, the art shows the caterpillar on the leaf without a chewing animation, draws the chrysalis in palette green without gold dots, and the speech says none of those facts.
+**What the art and speech may say now:** the four stage names, "the egg is on a milkweed leaf", "the caterpillar grows bigger and sheds its skin", "the chrysalis hangs still while its body changes inside", "the butterfly comes out". **Waits on the build session's source check** (botanic garden, museum or university extension, per the October 23 decision): that larvae eat milkweed leaves, the number of instars, how the caterpillar's and butterfly's legs differ, the chrysalis's colour, wing pumping and drying, adult nectar feeding, and a total egg-to-adult time. Until one is checked, the art shows the caterpillar on the leaf without a chewing animation, draws the chrysalis in palette green without gold dots, and the speech says none of those facts.
 
 **Time compression wording:** the ribbon is a picture of many days. The level-1 instruction and the how-to note say "In real life this takes many days. Here you can watch it all at once." "Many days" is supported by the opened page (four days as an egg plus at least five as a pupa, with the caterpillar's growth between). If the build's source check finds a total time, the line may become "a few weeks"; no day count is shown, and nothing happens on real calendar days.
 
@@ -33,7 +33,7 @@ Checked against `origin/main` at `bf13b79d`.
 
 - **Time:** `t` from 0 to 1 along the ribbon. **Stages:** `egg`, `caterpillar`, `chrysalis`, `butterfly`, with fixed spans `egg [0, 0.15)`, `caterpillar [0.15, 0.55)`, `chrysalis [0.55, 0.8)`, `butterfly [0.8, 1]`. `stageAt(t)` returns the stage; `growth(t)` within the caterpillar span is 0–1 and sets its drawn length (two visible moults at 0.3 and 0.42 shed a pale skin behind it). The spans are a picture, not proportions of real days, and the note says so.
 - **Snapshots:** `snap(t)` records `{ stage, t }`. A strip has four slots, one per stage; a snapshot in a stage that already has one replaces it. Snapshots are kept only for the round.
-- **Comparison cases (level 3):** a pair of stages and the true visible changes between them, from a fixed table: caterpillar → butterfly: `wings`, `legs` (long thin legs instead of short stubby ones), `antennae`; egg → caterpillar: `size`, `head`; caterpillar → chrysalis: `still` (no head or legs showing), `shape`. Each change has a tappable region on both pictures. Only true changes are regions; the rest of each picture is not a target.
+- **Comparison cases (level 3):** a pair of stages and the true visible changes between them, from a fixed table: caterpillar → butterfly: `wings`, `shape` (a whole new body form, the complete-metamorphosis distinction); egg → caterpillar: `size`, `head`; caterpillar → chrysalis: `still` (it hangs still, no head showing), `shape`. Every change is either on the sourced list above or plainly visible in the game's own art; legs and feelers are deliberately not changes (monarch caterpillars carry long front filaments a child may read as feelers, and leg differences wait on the source check). Each change has a tappable region on both pictures. Only true changes are regions; the rest of each picture is not a target.
 - **State:** `t`, the direction of the last move, the snapshot strip, the level-3 found set and whether the pair has been settled.
 
 ## Levels
@@ -79,7 +79,7 @@ The design area is 1024×768, expanding the spare dimension.
 
 ## Ghost finger, how-to card, voice and registration
 
-- **Ghost finger:** level 1 drags the handle across in four pauses, then taps Finish. Level 2 stops in each stage and taps the camera. Level 3 taps the wings on the butterfly, then the legs.
+- **Ghost finger:** level 1 drags the handle across in four pauses, then taps Finish. Level 2 stops in each stage and taps the camera. Level 3 taps the wings on the butterfly, then its new shape.
 - **How-to card:** goal "Watch a butterfly's life change." Steps: level 1 "Slide the ribbon to watch it change." and "Tap the basket when you're done."; level 2 "Stop at each picture and tap the camera."; level 3 "Tap something that changed." Note: "In real life this takes many days. This shows part of one butterfly's life, drawn as a picture of a monarch."
 - **Co-play:** one person slides while the other says "stop!" at a new stage, then swap. **Off-screen:** draw the four pictures together and talk about which was the biggest change. No collecting, rearing or feeding instruction (the study's boundary).
 - **Registration:** ID `life-story-lab`, name "Life Story Lab", spoken title "Butterfly story", region `tinker-lab`, challenge `noticing` (as Seed Travelers), bands as above. Music an ordinary island style. Hub icon: a chrysalis beside a butterfly. Sticker: the butterfly on a milkweed leaf, wing pattern seeded from a small palette set. **Land:** Rainbow Meadow beside Seed Travelers, if the lands layout test passes (it pages rather than shrinks); otherwise Story Grove.
@@ -95,7 +95,7 @@ The design area is 1024×768, expanding the spare dimension.
 | `life.stage.egg` / `.caterpillar` / `.chrysalis` / `.butterfly` | A tiny egg on a milkweed leaf. / A caterpillar hatched! / The caterpillar made a chrysalis. It changes inside. / A butterfly came out! |
 | `life.moult` | It grew too big for its skin, so it shed it. |
 | `life.back` | Looking back. |
-| `life.change.wings` / `.legs` / `.antennae` / `.size` / `.head` / `.still` / `.shape` | Wings! / Long thin legs. / Long feelers on its head. / It got much bigger. / Now it has a head. / It stays still. / A whole new shape. |
+| `life.change.wings` / `.size` / `.head` / `.still` / `.shape` | Wings! / It got much bigger. / Now it has a head. / It stays still. / A whole new shape. |
 | `life.look` | Look closely at the two pictures. |
 | `life.finish` | Tap the basket when you're done. |
 | `life.done` | You watched it all change! |
