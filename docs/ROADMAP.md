@@ -161,7 +161,7 @@ The developer asked on 2026-10-10 for "a lot more quantity to a lot of the diffe
 
 What is already built under this chunk is in [the 2026-10-15 cleanup archive](archive/ROADMAP-CLEANUP-2026-10-15.md#more-to-play-in-every-band-as-it-stood).
 
-**Ready for prototyping:** [word and arcade blends](READY.md#word-and-arcade-playtest-builds) for school and grown-up phone play continue with trail building (storm planning is built as Rainbreak), then explore word ladders, rhymes and other ways to give players time to think between bursts of action.
+**Ready for prototyping:** [word and arcade blends](READY.md#word-and-arcade-playtest-builds) for school and grown-up phone play continue with word ladders, rhymes and other ways to give players time to think between bursts of action (storm planning is built as Rainbreak, trail building as Word Trails).
 
 ### Upright games for grown-ups: recommendations (2026-11-09)
 
