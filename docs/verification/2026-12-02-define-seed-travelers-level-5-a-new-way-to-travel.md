@@ -1,0 +1,5 @@
+# 2026-12-02 — Define Seed Travelers level 5, A new way to travel (PR #2640)
+
+**Changed:** Defined Seed Travelers level 5, *A new way to travel* ([definition](../definitions/seed-travelers-5.md)), rung 5 of the life-science study's slice 6: a corky seed (third unit), a water wheel and stream (third carrier) to an island tray (second destination), a coat close-up, a two-request round, a 3×3 trial board, levels 1–3's no-miss accounting, school window 3–5, layouts, seven `seedfloat.*` lines, how-to block, ghost finger, rule tests and check tier. Queued its build in Next ten, pointed the level 1–3 and level 4 definitions and the study's slice 6 row at it, and added a docs map line.
+**Ran:** By hand, every one of the nine seed–helper pairings to its end place (three arrive, six stay, the island only ever takes the corky seed), the hint path (at most two trips) and the layout numbers at 1024×768 and 768 wide against the shipped `seedLayout`. Links (`node scripts/check-links.mjs`) and `git diff --check`.
+**Not run:** Typecheck, unit tests, build and browser suites (outside the docs-only tier).
