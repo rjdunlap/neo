@@ -1,6 +1,6 @@
 # Forecast Detective, level 5: Three islands (definition)
 
-Defined 2026-12-01, docs only, as the **third island** that [levels 1–2](forecast-detective.md#what-comes-next) and [level 4](forecast-detective-4.md#still-later) list. A third island, **Windmill Isle**, sits north of the harbour town, so the wind can blow from three ways and there are three postcards. A friend still sends three flaps, as at level 4. Level 5 reuses the level 3–4 machinery in `src/games/forecast-detective/` (the budget, stamps, mailbags, dead end, `check3`, `budgetClue`, the reveal) and adds one island, one flap and a five-flap layout. One build batch, `forecast-detective 4`.
+Defined 2026-12-01, docs only, and **built 2026-12-02** ([PR #2646](https://github.com/rjdunlap/neo/pull/2646)), as the **third island** that [levels 1–2](forecast-detective.md#what-comes-next) and [level 4](forecast-detective-4.md#still-later) list. A third island, **Windmill Isle**, sits north of the harbour town, so the wind can blow from three ways and there are three postcards. A friend still sends three flaps, as at level 4. Level 5 reuses the level 3–4 machinery in `src/games/forecast-detective/` (the budget, stamps, mailbags, dead end, `check3`, `budgetClue`, the reveal) and adds one island, one flap and a five-flap layout. One build batch, `forecast-detective 4`.
 
 ## Why this rung
 

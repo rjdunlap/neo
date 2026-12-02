@@ -53,7 +53,7 @@ export const HOW_TO: GameHowTo = {
     {
       from: 5,
       to: 5,
-      text: "The wind can blow from three islands now, so most postcards don't matter. Three clues that can't decide, or a ruled-out weather, is a miss; two misses or Show a hint light the flaps to open (one hint). Moving up means she chose clues with the valley's pretend rule, not that she can forecast real weather.",
+      text: "The wind can blow from three islands, so most postcards don't matter. Three clues that can't decide, or a ruled-out weather, is a miss; two misses or Show a hint light the flaps to open (one hint). Moving up means she chose clues with the valley's pretend rule, not that she can forecast real weather.",
     },
   ],
 };
