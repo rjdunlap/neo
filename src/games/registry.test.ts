@@ -690,6 +690,7 @@ describe('game registry', () => {
       'last-pebble',
       'lemonade-stand',
       'letter-trails',
+      'life-story-lab',
       'lift-it',
       'light-lab',
       'little-conductor',
