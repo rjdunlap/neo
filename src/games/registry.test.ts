@@ -813,6 +813,7 @@ describe('game registry', () => {
       'village-planner',
       'village-vote',
       'vine-snip',
+      'water-commissioner',
       'water-road',
       'wave-ribbon',
       'weather-wardrobe',
