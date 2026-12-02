@@ -1,3 +1,4 @@
+import { HILLS_PICTURES } from './hills';
 import { LAKE_PICTURES } from './lantern-lake';
 import { MEADOW_PICTURES } from './meadow';
 import { SHORE_PICTURES } from './shore';
@@ -11,10 +12,14 @@ export const PLACE_PICTURES: Readonly<Record<string, () => PlaceIcon>> = {
   ...LAKE_PICTURES,
   ...SHORE_PICTURES,
   ...MEADOW_PICTURES,
+  ...HILLS_PICTURES,
 };
 
 export type PlaceGame =
-  keyof typeof LAKE_PICTURES | keyof typeof SHORE_PICTURES | keyof typeof MEADOW_PICTURES;
+  | keyof typeof LAKE_PICTURES
+  | keyof typeof SHORE_PICTURES
+  | keyof typeof MEADOW_PICTURES
+  | keyof typeof HILLS_PICTURES;
 
 /** A game's picture as a thing standing in its place. */
 export const placePicture = (id: PlaceGame): PlaceIcon => PLACE_PICTURES[id]();
