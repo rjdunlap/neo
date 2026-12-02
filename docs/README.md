@@ -175,6 +175,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Play first, set up after](definitions/play-first.md) | TotoLogic P1: the first visit on a device with no visible profile is one picture choice (three age places) and a round as a guest that awards nothing until adopted; adoption is a rename; the guest flag, backups and two build slices |
 | [Drag miss counting](definitions/drag-miss-counting.md) | Read-through of how every drag game counts a wrong drop (2026-11-20): none uncounted without a stated reason |
 | [Movie Night 6–8](definitions/movie-night-6-8.md) | MM5, levels 6–8: coarse 6×4 viewfinder (Wide 4×3 for `where`, Close 2×2 for `detail`), hide-before-last in level 7, and two disjoint factual audience briefs from one picnic set in level 8; school |
+| [Critter Sort level 16: Which Example?](definitions/critter-sort-which-example.md) | Data and AI D7, second half: three critters already sorted under two candidate signs, tap the one waiting critter on the grass that tells them apart; school |
 | [`deep-dives/`](deep-dives/README.md) | Each game's researched ladder, the subject studies under `subjects/`, and the research tracker |
 | [DISCOVERY.md](DISCOVERY.md) | 2026-10-12 study of two ways in ("let's explore" and "let's play"), a run of games without retracing the catalog, and its build slices |
 | [FAMILY-EXPERIENCE.md](FAMILY-EXPERIENCE.md) | 2026-10-12 design review of the whole family experience: the catalog, navigation, visual character, a world to revisit |
