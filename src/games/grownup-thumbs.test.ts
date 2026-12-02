@@ -27,6 +27,10 @@ import {
   targetsOf as observatoryTargets,
 } from './observatory-files/layout';
 import {
+  casesLayout as workshopCasesLayout,
+  targetsOf as workshopCasesTargets,
+} from './workshop-cases/layout';
+import {
   askFixture,
   askLayout,
   joinFixture,
@@ -553,6 +557,8 @@ const MEASURE: Record<string, () => Size[]> = {
   },
   'observatory-files': () =>
     observatoryTargets(observatoryLayout(v)).map((t) => [t.what, Math.min(t.w, t.h)]),
+  'workshop-cases': () =>
+    workshopCasesTargets(workshopCasesLayout(v)).map((t) => [t.what, Math.min(t.w, t.h)]),
   'two-tablets': () => {
     const l = tabletsLayout(v, 4, 1);
     return [
@@ -818,6 +824,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'village-planner': { px: 50.8, what: 'button' },
   'common-ground': { px: 55.9, what: 'piece' },
   'observatory-files': { px: 52.8, what: 'turn back' },
+  'workshop-cases': { px: 50.8, what: 'prototype 1' },
   'outcrop-detective': { px: 50.8, what: 'button' },
   'picture-logic': { px: 44.7, what: 'tool button', slides: 44.7 },
   'pond-conga': { px: 44.7, what: 'button' },

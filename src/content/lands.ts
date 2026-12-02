@@ -449,6 +449,7 @@ export const LANDS: readonly Land[] = [
       'two-tablets',
       'village-planner',
       'observatory-files',
+      'workshop-cases',
     ],
   },
 ];

@@ -21,6 +21,7 @@ import { createSuite as createStirSee } from './suites/stir-see-play.mjs';
 import { createSuite as createMoonWindow } from './suites/moon-window-play.mjs';
 import { createSuite as createOrbitGarden } from './suites/orbit-garden-play.mjs';
 import { createSuite as createObservatoryFiles } from './suites/observatory-files-play.mjs';
+import { createSuite as createWorkshopCases } from './suites/workshop-cases-play.mjs';
 import { createSuite as createSortingMachine } from './suites/sorting-machine-play.mjs';
 import { createSuite as createMemoryDesk } from './suites/memory-desk-play.mjs';
 import { createSuite as createGadgetBench } from './suites/gadget-bench-play.mjs';
@@ -387,6 +388,7 @@ export const SUITES = [
   'moonwindow',
   'orbitgarden',
   'observatory',
+  'workshopcases',
   'sortingmachine',
   'memorydesk',
   'festivalsignals',
@@ -608,6 +610,7 @@ export const ALL_SUITES = [
   'moonwindow',
   'orbitgarden',
   'observatory',
+  'workshopcases',
   'sortingmachine',
   'memorydesk',
   'festivalsignals',
@@ -1043,6 +1046,7 @@ export function createChecks(fixture) {
   install(createMoonWindow(shared));
   install(createOrbitGarden(shared));
   install(createObservatoryFiles(shared));
+  install(createWorkshopCases(shared));
   install(createSortingMachine(shared));
   install(createMemoryDesk(shared));
   install(createGadgetBench(shared));
@@ -1331,6 +1335,7 @@ export async function runSuite(suite, fixture) {
     moonWindowPlay,
     orbitGardenPlay,
     observatoryFilesPlay,
+    workshopCasesPlay,
     sortingMachinePlay,
     memoryDeskPlay,
     festivalSignalsPlay,
@@ -1601,6 +1606,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'moonwindow') await moonWindowPlay();
   if (suite === 'all' || suite === 'orbitgarden') await orbitGardenPlay();
   if (suite === 'all' || suite === 'observatory') await observatoryFilesPlay();
+  if (suite === 'all' || suite === 'workshopcases') await workshopCasesPlay();
   if (suite === 'all' || suite === 'sortingmachine') await sortingMachinePlay();
   if (suite === 'all' || suite === 'memorydesk') await memoryDeskPlay();
   if (suite === 'all' || suite === 'festivalsignals') await festivalSignalsPlay();

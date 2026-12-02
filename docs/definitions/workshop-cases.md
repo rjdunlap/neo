@@ -1,5 +1,7 @@
 # Workshop Cases (definition)
 
+**Built:** levels 1–3 (PR #2628); every level here is built.
+
 Defined 2026-12-01 as slice **I4** (slice 6) of the [inventions study](../deep-dives/subjects/inventions.md#build-slices-in-order) ([packet](../deep-dives/subjects/RECOMMENDATIONS.md#inventions-recommendations), [older case](../deep-dives/subjects/inventions.md#workshop-cases-the-older-and-family-case)). Docs only: no code, no registration, no save field. Game ID `workshop-cases`; grown-up name *Workshop Cases*; spoken title "Workshop Cases".
 
 **Fun action and purpose.** Three island neighbors bring tested prototype carts to the bench, each with a pictured results row across four conditions (for example: bump ✓, puddle ✗, rain ✓, dark ✗). She reads the table, taps any prototype to inspect its parts, and builds one cart from the workshop tray that passes every condition. **Every case has a built-in conflict** so that simply copying the winning part for each condition fails—two winners need the same socket, or a low garden gate rules out a tall winner—so she must combine features and swap in a part that handles two conditions or fits under the gate. The learning is the study's older engineering-design step ([NGSS MS-ETS1-2, MS-ETS1-3](https://www.nextgenscience.org/topic-arrangement/msengineering-design)): evaluate competing prototypes against criteria and constraints, identify why a feature succeeded or failed, and combine the strongest features into one working design.
