@@ -15,12 +15,17 @@ import { label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { PlantNode, PETAL_COLORS, drawPlant } from '../../art/sort-plants';
 import { STRIPE_COLORS, STRIPE_W, THING_LIFT, ThingNode } from '../../art/sort-things';
+import { GalaxyNode } from '../../art/galaxies';
 import {
   COUNT_PARTS,
   CRITTER_LESSONS,
   SORT_LESSONS,
   makePlantRound,
   makeThingRound,
+  makeGalaxyRound,
+  accepts,
+  roundMode,
+  undecided,
   countParts,
   countSpot,
   morePart,
@@ -47,6 +52,9 @@ import {
   type SortRound,
 } from './logic';
 import {
+  GALAXY_SHOWS,
+  galaxyValue,
+  isGalaxyRule,
   HAVE_WORDS,
   THING_WORDS,
   fits,
@@ -56,14 +64,14 @@ import {
   type Rule,
   type SortCritter,
 } from '../../learning/sorting/rules';
-import { CRITTER_HIT, CRITTER_SCALE, PLANT_HIT, THING_HIT, sortLayout } from './layout';
+import { CRITTER_HIT, CRITTER_SCALE, GALAXY_HIT, PLANT_HIT, THING_HIT, sortLayout } from './layout';
 
 /** A chosen Pick the signs tile at this scale covers its 104 x 92 board and keeps a 118 x 102 touch area. */
 const BOARD_SCALE = 0.8;
 
 interface Sorter {
   c: SortCritter;
-  node: Critter | PlantNode | ThingNode;
+  node: Critter | PlantNode | ThingNode | GalaxyNode;
   drag?: DragHandle;
   placed: Place | null;
   home: { x: number; y: number };
@@ -236,7 +244,7 @@ class CritterSort implements Game {
 
   /** The pet carries a critter to its place, or, in a one-hoop lesson, shakes its head over one that stays out. */
   private async petPlace(s: Sorter, place: Place) {
-    if (place === 'out' && !hasNeitherMat(this.plan.mode)) {
+    if (place === 'out' && !hasNeitherMat(this.mode)) {
       s.node.setMood('surprised', 0.8);
       await this.ctx.tw.to(s.node, { rotation: 0.12 }, { duration: 0.12 });
       await this.ctx.tw.to(s.node, { rotation: -0.12 }, { duration: 0.18 });
@@ -258,7 +266,7 @@ class CritterSort implements Game {
   private lessonDrop(s: Sorter, x: number, y: number): boolean {
     const hers = this.lesson.hers;
     if (!hers || hers.s !== s) return false;
-    const at = sortPlaceAt(this.layout.centers, this.plan.mode, x, y);
+    const at = sortPlaceAt(this.layout.centers, this.mode, x, y);
     if (at === null) return false;
     this.lesson.idle = 0;
     const right = placeOf(s.c, this.round.rules);
@@ -290,8 +298,13 @@ class CritterSort implements Game {
     void this.ctx.say('sortlesson.nudge');
   }
 
+  /** The mode this round plays: Galaxy shapes sorts first, then guesses (`roundMode`). */
+  private get mode() {
+    return roundMode(this.plan, Math.max(0, this.index));
+  }
+
   private get ruleMode(): boolean | 'butnot' {
-    return this.plan.mode === 'butnot' ? 'butnot' : this.plan.mode === 'not';
+    return this.mode === 'butnot' ? 'butnot' : this.mode === 'not';
   }
 
   resize(v: View) {
@@ -302,8 +315,8 @@ class CritterSort implements Game {
     const outside = this.sorters.filter((s) => s.placed === 'out').length;
     const layout = (this.layout = sortLayout(
       v,
-      this.plan.mode,
-      this.plan.mode === 'butnot' ? 1 : this.plan.mode === 'pick' ? 2 : this.round.rules.length,
+      this.mode,
+      this.mode === 'butnot' ? 1 : this.mode === 'pick' ? 2 : this.round.rules.length,
       loose.length,
       outside,
     ));
@@ -317,7 +330,7 @@ class CritterSort implements Game {
     );
     this.drawStripes(loose.length);
     this.mat.clear();
-    if (hasNeitherMat(this.plan.mode)) {
+    if (hasNeitherMat(this.mode)) {
       const p = layout.mat;
       this.mat
         .ellipse(p.x, p.y, MAT_RX, MAT_RY)
@@ -342,12 +355,12 @@ class CritterSort implements Game {
           .fill(0xffffff)
           .stroke({ width: 6, color: colors[i].fill }),
       );
-      if (this.plan.mode === 'guess') sign.addChild(label('?', 64, ink));
-      else if (this.plan.mode === 'pick') {
+      if (this.mode === 'guess') sign.addChild(label('?', 64, ink));
+      else if (this.mode === 'pick') {
         // A blank board: the sign she picks sits on it as its own tappable tile.
       } else {
         sign.addChild(ruleIcon(this.round.rules[i]));
-        if (this.plan.mode === 'not')
+        if (this.mode === 'not')
           sign.addChild(
             new Graphics()
               .moveTo(-38, -34)
@@ -355,7 +368,7 @@ class CritterSort implements Game {
               .stroke({ width: 9, color: swatch.red.fill, cap: 'round' }),
           );
       }
-      if (this.plan.mode === 'butnot') {
+      if (this.mode === 'butnot') {
         // A single paired sign belongs to the single hoop; the second picture means exclusion.
         sign.children[0].destroy();
         sign.addChildAt(
@@ -392,7 +405,7 @@ class CritterSort implements Game {
     for (const s of this.sorters) {
       if (!s.placed) continue;
       const k = placedCounts[s.placed]++;
-      if (s.placed === 'out' && !hasNeitherMat(this.plan.mode)) {
+      if (s.placed === 'out' && !hasNeitherMat(this.mode)) {
         s.node.position.copyFrom(layout.outside[k]);
       } else {
         const p = this.counting
@@ -405,7 +418,7 @@ class CritterSort implements Game {
       this.comparisons.forEach((o, i) => o.node.position.copyFrom(layout.compares[i]));
       this.drawBadges();
     }
-    if (this.plan.mode === 'pick') this.options.forEach((o, i) => this.placeSign(o, i));
+    if (this.mode === 'pick') this.options.forEach((o, i) => this.placeSign(o, i));
     else this.options.forEach((o, i) => o.node.position.copyFrom(layout.guesses[i]));
   }
 
@@ -427,7 +440,7 @@ class CritterSort implements Game {
 
   /** Tap an offered sign onto the next empty board, or tap a board's sign to take it back before sorting starts. */
   private pickSign(rule: Rule) {
-    if (this.busy || this.finished || this.plan.mode !== 'pick') return;
+    if (this.busy || this.finished || this.mode !== 'pick') return;
     // The signs lock at the first drop.
     if (this.locked) return;
     const index = this.index;
@@ -507,7 +520,7 @@ class CritterSort implements Game {
       const right = this.comparisons.find((o) => o.place === morePart(this.totals()));
       return right ? { tap: { on: right.node } } : null;
     }
-    if (this.plan.mode === 'guess') {
+    if (this.mode === 'guess') {
       const option = this.options.find((o) => o.rule === ruleToTap(this.round));
       return option ? { tap: { on: option.node } } : null;
     }
@@ -520,14 +533,20 @@ class CritterSort implements Game {
       this.sorters.filter((s) => !s.drag?.dragging && !s.node.destroyed),
       this.round.rules,
       this.ruleMode,
-      hasNeitherMat(this.plan.mode),
+      hasNeitherMat(this.mode),
     );
     if (!next?.who.drag) return null;
     const spot = this.spotFor(next.place, 1);
     return {
       drag: {
         on: next.who.node,
-        y: next.who.c.thing ? THING_HIT.y : next.who.c.plant ? PLANT_HIT.y : CRITTER_HIT.y / CRITTER_SCALE,
+        y: next.who.c.galaxy
+          ? GALAXY_HIT.y
+          : next.who.c.thing
+            ? THING_HIT.y
+            : next.who.c.plant
+              ? PLANT_HIT.y
+              : CRITTER_HIT.y / CRITTER_SCALE,
       },
       to: { on: this.ctx.stage, x: spot.x, y: spot.y },
     };
@@ -585,7 +604,7 @@ class CritterSort implements Game {
   }
 
   private spotFor(place: Place, k = 0) {
-    return spotFor(this.layout.centers, this.plan.mode, place, k);
+    return spotFor(this.layout.centers, this.mode, place, k);
   }
 
   private async next(lessonRound?: SortRound) {
@@ -610,7 +629,7 @@ class CritterSort implements Game {
     this.botPick = null;
     this.locked = false;
     if (lessonRound) this.round = lessonRound;
-    else if (this.plan.mode === 'pick') {
+    else if (this.mode === 'pick') {
       this.round = makePickRound(this.plan, this.ctx.rng, this.offer);
       this.offer = offerKey(this.round.options!);
       this.phase = 'choose';
@@ -618,11 +637,13 @@ class CritterSort implements Game {
       this.botPick = pickOrder(this.round, new Rng(1000 + this.index));
     } else
       this.round =
-        this.plan.cast === 'things'
-          ? makeThingRound(this.plan, this.ctx.rng, this.ctx.band, this.round?.rules.join())
-          : this.plan.cast === 'plants'
-            ? makePlantRound(this.plan, this.ctx.rng, this.round?.rules.join())
-            : makeRound(this.plan, this.ctx.rng, this.round?.rules.join());
+        this.plan.cast === 'galaxies'
+          ? makeGalaxyRound(this.plan, this.ctx.rng, this.index, this.round?.rules.join())
+          : this.plan.cast === 'things'
+            ? makeThingRound(this.plan, this.ctx.rng, this.ctx.band, this.round?.rules.join())
+            : this.plan.cast === 'plants'
+              ? makePlantRound(this.plan, this.ctx.rng, this.round?.rules.join())
+              : makeRound(this.plan, this.ctx.rng, this.round?.rules.join());
     this.bigPlant.removeChildren().forEach((c) => c.destroy({ children: true }));
     if (this.round.parent) {
       const { parent, petalColor } = this.round;
@@ -632,16 +653,19 @@ class CritterSort implements Game {
         pot: 5,
         big: true,
       });
-      big.scale.set(overlaps(this.plan.mode) ? 0.95 : 1.15);
+      big.scale.set(overlaps(this.mode) ? 0.95 : 1.15);
       this.bigPlant.addChild(big);
     }
     for (const [i, c] of this.round.critters.entries()) {
-      const node = c.thing
-        ? new ThingNode(c.thing.kind)
-        : c.plant
-          ? new PlantNode({ ...c.plant, petalColor: PETAL_COLORS[this.round.petalColor!] })
-          : new Critter(CRITTERS[c.kind]);
-      if (c.thing) node.hitArea = new Circle(0, THING_HIT.y, THING_HIT.radius);
+      const node = c.galaxy
+        ? new GalaxyNode(c.galaxy)
+        : c.thing
+          ? new ThingNode(c.thing.kind)
+          : c.plant
+            ? new PlantNode({ ...c.plant, petalColor: PETAL_COLORS[this.round.petalColor!] })
+            : new Critter(CRITTERS[c.kind]);
+      if (c.galaxy) node.hitArea = new Circle(0, GALAXY_HIT.y, GALAXY_HIT.radius);
+      else if (c.thing) node.hitArea = new Circle(0, THING_HIT.y, THING_HIT.radius);
       else if (c.plant) node.hitArea = new Circle(0, PLANT_HIT.y, PLANT_HIT.radius);
       else {
         node.scale.set(CRITTER_SCALE);
@@ -652,10 +676,10 @@ class CritterSort implements Game {
       this.ctx.track(node);
       this.ctx.stage.addChild(node);
       const s: Sorter = { c, node, placed: null, home: { x: 0, y: 0 } };
-      if (this.plan.mode === 'guess' || (this.plan.newcomer && i !== this.round.newcomer)) {
+      if (this.mode === 'guess' || (this.plan.newcomer && i !== this.round.newcomer)) {
         // The sorted diagram is a reference, leaving only the newcomer movable.
         node.eventMode = 'none';
-        s.placed = placeOf(c, this.round.rules);
+        s.placed = this.round.placed?.[i] ?? placeOf(c, this.round.rules);
       } else {
         s.drag = draggable(node, this.ctx.tw, {
           onPick: () => (node instanceof ThingNode ? this.test(node) : sfx.tick()),
@@ -676,12 +700,14 @@ class CritterSort implements Game {
       this.sorters.push(s);
     }
     // A worked example: one critter already sits in its place in each hoop (the middle when they overlap).
-    const examples = (lessonRound ? [] : exampleIndices(this.plan, this.round)).map((i) => this.sorters[i]);
+    const examples = (lessonRound ? [] : exampleIndices(this.plan, this.round, this.index)).map(
+      (i) => this.sorters[i],
+    );
     for (const done of examples) {
       done.placed = placeOf(done.c, this.round.rules, this.ruleMode);
       if (done.drag) done.drag.enabled = false;
     }
-    if (this.plan.mode === 'guess' || this.plan.mode === 'pick') {
+    if (this.mode === 'guess' || this.mode === 'pick') {
       for (const rule of this.round.options!) {
         const node = new Container();
         node.addChild(
@@ -692,7 +718,7 @@ class CritterSort implements Game {
           ruleIcon(rule),
         );
         node.hitArea = new Rectangle(-74, -64, 148, 128);
-        onTap(node, () => (this.plan.mode === 'pick' ? this.pickSign(rule) : void this.guess(rule)), {
+        onTap(node, () => (this.mode === 'pick' ? this.pickSign(rule) : void this.guess(rule)), {
           cooldown: 350,
         });
         this.options.push({ rule, node });
@@ -712,6 +738,14 @@ class CritterSort implements Game {
       return thing && this.ctx.say(`sort.matter.example.${rule}`, { thing: THING_WORDS[thing.kind] });
     }
     if (this.plan.cast === 'plants') return this.ctx.say('sort.plant.example');
+    if (this.plan.cast === 'galaxies') {
+      const rule = this.round.rules[0];
+      return (
+        examples[0] &&
+        isGalaxyRule(rule) &&
+        this.ctx.say('sort.galaxy.example', { shows: GALAXY_SHOWS[rule][0] })
+      );
+    }
     const [first, second] = examples.map((s) => KIND_WORDS[s.c.kind]);
     if (second) return this.ctx.say('sort.examples', { a: first, b: second });
     if (first) return this.ctx.say('sort.example', { who: first });
@@ -720,44 +754,51 @@ class CritterSort implements Game {
   private instruct() {
     const [a, b] = this.round.rules.map((r) => RULE_WORDS[r]);
     if (this.plan.cast === 'things') return this.ctx.instruct('sort.matter.one', { prop: a });
+    if (this.plan.cast === 'galaxies')
+      return this.mode === 'guess'
+        ? this.ctx.instruct('sort.galaxy.guess')
+        : this.ctx.instruct('sort.galaxy.sort', { rule: a });
     if (this.plan.cast === 'plants')
-      return this.ctx.instruct(this.plan.mode === 'venn' ? 'sort.plant.venn' : 'sort.plant.one', { a, b });
+      return this.ctx.instruct(this.mode === 'venn' ? 'sort.plant.venn' : 'sort.plant.one', { a, b });
     if (this.plan.count) return this.ctx.instruct('sort.howmany.sort', { a, b });
-    if (this.plan.mode === 'pick')
+    if (this.mode === 'pick')
       return this.phase === 'choose'
         ? this.ctx.instruct('sortpick.choose')
         : this.ctx.instruct('sortpick.go', { a, b });
-    if (this.plan.mode === 'butnot') return this.ctx.instruct('sort.butnot', { a, b });
+    if (this.mode === 'butnot') return this.ctx.instruct('sort.butnot', { a, b });
     if (this.plan.newcomer) return this.ctx.instruct('sort.newcomer', { a, b });
-    if (this.plan.mode === 'resort') return this.ctx.instruct(this.pass ? 'sort.again' : 'sort.first', { a });
-    if (this.plan.mode === 'one') return this.ctx.instruct('sort.one', { a });
-    if (this.plan.mode === 'two') return this.ctx.instruct('sort.two', { a, b });
-    if (this.plan.mode === 'venn') return this.ctx.instruct('sort.venn', { a, b });
-    if (this.plan.mode === 'not') return this.ctx.instruct('sort.not', { a });
+    if (this.mode === 'resort') return this.ctx.instruct(this.pass ? 'sort.again' : 'sort.first', { a });
+    if (this.mode === 'one') return this.ctx.instruct('sort.one', { a });
+    if (this.mode === 'two') return this.ctx.instruct('sort.two', { a, b });
+    if (this.mode === 'venn') return this.ctx.instruct('sort.venn', { a, b });
+    if (this.mode === 'not') return this.ctx.instruct('sort.not', { a });
     return this.ctx.instruct('sort.guess');
   }
 
   private drop(s: Sorter, x: number, y: number): boolean {
     if (this.lesson.on) return this.lessonDrop(s, x, y);
     if (this.busy || this.finished || this.phase === 'choose') return false;
-    const at = sortPlaceAt(this.layout.centers, this.plan.mode, x, y);
+    const at = sortPlaceAt(this.layout.centers, this.mode, x, y);
     // Back on the grass: just put down again, never a mistake.
     if (at === null) return false;
-    if (!this.locked && this.plan.mode === 'pick')
+    if (!this.locked && this.mode === 'pick')
       // Her signs stay from the first drop on, so they no longer look tappable.
       for (const o of this.options) o.node.eventMode = 'none';
     this.locked = true;
-    const right = placeOf(s.c, this.round.rules, this.ruleMode);
-    if (at === right) {
+    if (accepts(s.c, this.round.rules, at, this.ruleMode)) {
       s.placed = at;
       if (s.drag) s.drag.enabled = false;
       sfx.pop(6 + this.sorters.filter((x) => x.placed).length);
-      if (this.plan.mode === 'butnot') void this.explainButNot(s);
+      if (this.mode === 'butnot') void this.explainButNot(s);
+      if (undecided(s.c, this.round.rules))
+        void this.ctx.say('sort.galaxy.edge', { feature: this.round.rules[0] === 'bar' ? 'a bar' : 'arms' });
       if (at === 'out') {
         sfx.whoosh();
-        if (this.plan.cast === 'plants') void this.ctx.say('sort.plant.mat');
-        else if (this.plan.mode !== 'butnot')
-          void this.ctx.say(this.plan.mode === 'not' ? 'sort.mat.not' : 'sort.mat.yes', {
+        if (s.c.galaxy) {
+          // A galaxy on the mat gets the rustle alone; the edge-on line above says why it may go either way.
+        } else if (this.plan.cast === 'plants') void this.ctx.say('sort.plant.mat');
+        else if (this.mode !== 'butnot')
+          void this.ctx.say(this.mode === 'not' ? 'sort.mat.not' : 'sort.mat.yes', {
             who: KIND_WORDS[s.c.kind],
             rule: RULE_WORDS[this.round.rules[0]],
           });
@@ -770,7 +811,7 @@ class CritterSort implements Game {
         this.sorters.every(
           (x) =>
             x.placed ||
-            (!hasNeitherMat(this.plan.mode) && placeOf(x.c, this.round.rules, this.ruleMode) === 'out'),
+            (!hasNeitherMat(this.mode) && placeOf(x.c, this.round.rules, this.ruleMode) === 'out'),
         )
       ) {
         if (this.plan.count) this.startCounting();
@@ -785,15 +826,30 @@ class CritterSort implements Game {
     void this.explain(s, at);
     if (this.wrongs >= 2 && !this.hinting) {
       this.hints++;
-      this.hinting = hintFor(this.sorters, s, this.round.rules, this.ruleMode, hasNeitherMat(this.plan.mode));
+      this.hinting = hintFor(this.sorters, s, this.round.rules, this.ruleMode, hasNeitherMat(this.mode));
     }
     return false;
   }
 
   /** Say why it doesn't go there: which rule it fails, or which rule it also fits. */
   private explain(s: Sorter, at: Place) {
-    if (this.plan.mode === 'butnot') return this.explainButNot(s);
+    if (this.mode === 'butnot') return this.explainButNot(s);
     if (this.plan.cast === 'plants') return this.explainPlant(s, at);
+    if (s.c.galaxy) {
+      // One hoop and the mat: in the hoop it does not show the sign; on the mat it does.
+      const rule = this.round.rules[0];
+      if (at === 'out' && isGalaxyRule(rule))
+        return this.ctx.say('sort.galaxy.belongs', { shows: GALAXY_SHOWS[rule][0] });
+      // Under arms or bar only these kinds can land wrongly in the hoop; the edge-on one is never wrong.
+      const kind = s.c.galaxy.kind;
+      return this.ctx.say(
+        kind === 'oval'
+          ? 'sort.galaxy.isnot.oval'
+          : kind === 'patchy'
+            ? 'sort.galaxy.isnot.patchy'
+            : 'sort.galaxy.isnot.spiral',
+      );
+    }
     if (s.c.thing) {
       // Only a thing unlike the sign can land wrongly (one hoop, free grass): the reason cites its test.
       const rule = this.round.rules[0] as MatterRule;
@@ -801,11 +857,11 @@ class CritterSort implements Game {
     }
     const who = KIND_WORDS[s.c.kind];
     const rules = this.round.rules;
-    if (at === 'out' && this.plan.mode !== 'not') {
+    if (at === 'out' && this.mode !== 'not') {
       const rule = rules.find((r) => fits(s.c, r))!;
       return this.ctx.say('sort.mat.hoop', { who, rule: RULE_WORDS[rule] });
     }
-    if (this.plan.mode === 'not')
+    if (this.mode === 'not')
       return this.ctx.say(fits(s.c, rules[0]) ? 'sort.not.in' : 'sort.not.out', {
         who,
         rule: RULE_WORDS[rules[0]],
@@ -858,6 +914,19 @@ class CritterSort implements Game {
     this.misses++;
     this.wrongs++;
     sfx.boing();
+    if (isGalaxyRule(rule)) {
+      // A galaxy the picture settles, in the wrong place for this sign.
+      const witness = this.sorters.find((s) => {
+        const v = s.c.galaxy ? galaxyValue(s.c.galaxy.kind, rule) : null;
+        return v !== null && (s.placed === 'left') !== v;
+      })!;
+      const has = fits(witness.c, rule);
+      witness.node.hop(0.8);
+      await this.ctx.say(has ? 'sort.galaxy.notguess.out' : 'sort.galaxy.notguess.in', {
+        shows: GALAXY_SHOWS[rule][has ? 0 : 1],
+      });
+      return this.guessHint();
+    }
     // Find a critter that shows this rule is wrong.
     const witness = this.sorters.find((s) => fits(s.c, rule) !== fits(s.c, this.round.rules[0]))!;
     witness.node.hop(0.8);
@@ -865,6 +934,11 @@ class CritterSort implements Game {
       who: KIND_WORDS[witness.c.kind],
       rule: RULE_WORDS[rule],
     });
+    this.guessHint();
+  }
+
+  /** Two wrong taps make the right sign larger (one hint). */
+  private guessHint() {
     if (this.wrongs >= 2) {
       this.hints++;
       const right = this.options.find((o) => o.rule === this.round.rules[0])!;
@@ -970,7 +1044,7 @@ class CritterSort implements Game {
     sfx.sparkle();
     this.ctx.pet.cheer();
     for (const s of this.sorters) if (s.placed && s.placed !== 'out') s.node.cheer();
-    if (this.plan.mode === 'pick') {
+    if (this.mode === 'pick') {
       const index = this.index;
       const [a, b] = this.round.rules.map((r) => RULE_WORDS[r]);
       if (!this.sorters.some((s) => s.placed === 'both')) await this.ctx.say('sortpick.nomiddle');
@@ -979,12 +1053,25 @@ class CritterSort implements Game {
       await this.ctx.tw.wait(0.5);
       return this.next();
     }
+    if (this.plan.cast === 'galaxies') {
+      const index = this.index;
+      if (this.mode !== 'guess') await this.ctx.say('sort.galaxy.sorted');
+      else {
+        await this.ctx.say('sort.guessyay', { rule: RULE_WORDS[this.round.rules[0]] });
+        if (this.index !== index || this.finished) return;
+        if (this.sorters.some((s) => undecided(s.c, this.round.rules)))
+          await this.ctx.say('sort.galaxy.edgeguess');
+      }
+      if (this.index !== index || this.finished) return;
+      await this.ctx.tw.wait(0.5);
+      return this.next();
+    }
     await this.ctx.say(
       this.plan.cast === 'things'
         ? 'sort.matter.done'
         : this.plan.cast === 'plants'
           ? 'sort.plant.family'
-          : this.plan.mode === 'guess'
+          : this.mode === 'guess'
             ? 'sort.guessyay'
             : 'sort.yay',
       { rule: RULE_WORDS[this.round.rules[0]], prop: RULE_WORDS[this.round.rules[0]] },
@@ -1013,7 +1100,7 @@ class CritterSort implements Game {
     if (this.finished) return;
     this.finished = true;
     sfx.tada();
-    await this.ctx.say('sort.done');
+    await this.ctx.say(this.plan.cast === 'galaxies' ? 'sort.galaxy.done' : 'sort.done');
     await this.ctx.tw.wait(0.4);
     this.ctx.finish({ misses: this.misses, hints: this.hints });
   }
