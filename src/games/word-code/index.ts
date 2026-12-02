@@ -1,11 +1,11 @@
 import { Container } from 'pixi.js';
 import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, describeLevel, type Mark } from './logic';
 import { lazyCreate } from '../lazy';
 import { tileArt } from './common';
+import { lakePicture } from '../../art/place-objects/lantern-lake';
 
 /** A hub icon and sticker: three marked tiles. */
 function marksArt(): Container {
@@ -34,7 +34,7 @@ export const game: GameModule = {
   offScreen:
     'Pick a short word in your head and let her guess it, telling her for each letter whether it is in the word and in the right place.',
   ownKeys: true,
-  hubIcon: () => new WigglyIcon(marksArt()),
+  hubIcon: () => lakePicture('word-code'),
   touchDemo: true,
   upright: true,
   typing: true,
