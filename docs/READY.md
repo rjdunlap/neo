@@ -52,6 +52,10 @@ Refilled 2026-12-02 from the studies' hand-offs to game dives ([entry](verificat
 
 - **Define Photo Safari *Pasted in*** (docs only; [media-literacy study](deep-dives/subjects/media-literacy.md#candidates-and-recommended-order) ML5, the second half; school, about 9 and up), after *Outside the frame* (Next ten): two friends' photos of one moment from two sides, one with something stuck on (a giant fish with no reflection); she finds it by comparing, as level 8 does. Takes the next free ID after *Outside the frame*.
 
+Refilled 2026-12-02 from the studies' hand-offs to game dives ([entry](verification/2026-12-02-refill-next-ten-from-the-study-hand-offs.md)):
+
+- **Define Photo Safari *Pasted in*** (docs only; [media-literacy study](deep-dives/subjects/media-literacy.md#candidates-and-recommended-order) ML5, the second half; school, about 9 and up), after *Outside the frame* (Next ten): two friends' photos of one moment from two sides, one with something stuck on (a giant fish with no reflection); she finds it by comparing, as level 8 does. Takes the next free ID after *Outside the frame*.
+
 
 ### Project review (2026-11-28)
 
