@@ -39,7 +39,7 @@ export const destination = (carrier: Carrier): 'tray' | 'island' =>
   carrier === 'stream' ? 'island' : 'tray';
 
 export interface Plan {
-  level: 1 | 2 | 3 | 4 | 5;
+  level: 1 | 2 | 3 | 4 | 5 | 6;
   name: string;
   units: readonly Unit[];
   carriers: readonly Carrier[];
@@ -62,13 +62,15 @@ export const PLANS: readonly Plan[] = [
     finish: 'claim',
   },
   { level: 5, name: 'A new way to travel', units: ALL_UNITS, carriers: ALL_CARRIERS, finish: 'all' },
+  // Level 6 (docs/definitions/seed-travelers-6.md) plans each seed's trip over a small map; its rules are in plan.ts.
+  { level: 6, name: 'Two patches, several plans', units: ALL_UNITS, carriers: ALL_CARRIERS, finish: 'all' },
 ];
 
 export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 2 },
   preschool: { min: 1, max: 3 },
   prek: { min: 2, max: 4 },
-  school: { min: 3, max: 5 },
+  school: { min: 3, max: 6 },
 };
 
 export function planFor(level: number): Plan {
@@ -85,8 +87,10 @@ export interface Round {
   /** Level 4: the question (the known trip's helper) and its three test cards, left to right. */
   question?: MeadowCarrier;
   cards?: Test[];
-  /** Level 5: the seed asked for at the meadow tray (the corky seed is always asked for at the island). */
+  /** Level 5: the seed asked for at the meadow tray (the corky seed is always asked for at the island). Level 6: the garden's. */
   meadow?: MeadowUnit;
+  /** Level 6: which of the two frozen maps (`MAPS` in plan.ts). */
+  board?: 'A' | 'B';
 }
 
 export function roundFor(rng: Rng, level: number): Round {
@@ -95,6 +99,10 @@ export function roundFor(rng: Rng, level: number): Round {
     const question = rng.pick(CARRIERS);
     const cards = rng.shuffle(testCards(question));
     return { order: [...plan.units], question, cards, critter: rng.pick(FURRY) };
+  }
+  if (plan.level === 6) {
+    const board = rng.pick(['A', 'B'] as const);
+    return { order: rng.shuffle([...plan.units]), board, meadow: rng.pick(UNITS), critter: rng.pick(FURRY) };
   }
   const order = rng.shuffle([...plan.units]);
   if (plan.level === 5) return { order, meadow: rng.pick(UNITS), critter: rng.pick(FURRY) };
