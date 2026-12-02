@@ -634,7 +634,7 @@ export function streamStrip(g: Graphics, x0: number, y0: number, x1: number, y1:
 /** The Go button, 150 × 120: a green paper card with a bold arrow. */
 export function goArt(): Graphics {
   const g = new Graphics();
-  g.roundRect(-75, -60, 150, 120, 26).fill(0x8fd47a).stroke({ width: 6, color: 0x4f8f3e });
-  g.poly([-30, -32, 36, 0, -30, 32]).fill(0xffffff).stroke({ width: 5, color: 0x4f8f3e, join: 'round' });
+  g.roundRect(-75, -60, 150, 120, 26).fill(0x5fb84a).stroke({ width: 6, color: 0x3c7a2e });
+  g.poly([-30, -32, 36, 0, -30, 32]).fill(0xffffff).stroke({ width: 5, color: 0x3c7a2e, join: 'round' });
   return g;
 }
