@@ -27,7 +27,7 @@ export const lifeStoryLab: GameModule = {
   region: 'tinker-lab',
   challenge: 'noticing',
   skills: ['science', 'observation', 'living things', 'change over time'],
-  bands: ['toddler', 'preschool', 'prek'],
+  bands: ['toddler', 'preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
   upright: true,
   describeLevel,

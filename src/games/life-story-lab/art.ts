@@ -346,3 +346,75 @@ export function stickerArt(wing: number): Container {
   c.addChild(b);
   return c;
 }
+
+/**
+ * Level 3's snapshot of one stage, in a 360 × 300 frame centred on (0, 0). Each picture sits inside the change boxes of
+ * `CASES` in logic.ts: the caterpillar lies across the middle with its head on the right, the egg sits small in the
+ * middle, the chrysalis hangs from the top centre and the butterfly opens across the frame.
+ */
+export function snapshotArt(s: Stage): Container {
+  const c = new Container();
+  const g = new Graphics();
+  g.roundRect(-180, -150, 360, 300, 22).fill(SKY);
+  const leafStrip = (y: number) => {
+    g.ellipse(-10, y, 170, 22).fill(LEAF).stroke({ width: 4, color: LEAF_VEIN });
+    g.moveTo(-170, y).lineTo(150, y).stroke({ width: 3, color: LEAF_VEIN, cap: 'round' });
+  };
+  c.addChild(g);
+  switch (s) {
+    case 'egg': {
+      leafStrip(60);
+      const e = new Graphics().ellipse(0, 0, 26, 34).fill(EGG).stroke({ width: 4, color: EGG_LINE });
+      e.position.set(0, 14);
+      e.scale.set(1.2);
+      c.addChild(e);
+      break;
+    }
+    case 'caterpillar': {
+      leafStrip(64);
+      const a = caterpillarArt();
+      a.scale.set(0.85);
+      a.position.set(-20, 40);
+      c.addChild(a);
+      break;
+    }
+    case 'chrysalis': {
+      g.ellipse(0, -150, 150, 18).fill(LEAF).stroke({ width: 4, color: LEAF_VEIN });
+      const a = chrysalisArt();
+      a.scale.set(1.4);
+      a.position.set(0, -142);
+      c.addChild(a);
+      break;
+    }
+    default: {
+      const a = butterflyArt();
+      a.position.set(0, 15);
+      c.addChild(a);
+    }
+  }
+  const edge = new Graphics().roundRect(-180, -150, 360, 300, 22).stroke({ width: 8, color: wood.line });
+  c.addChild(edge);
+  return c;
+}
+
+/** A lit change box on a snapshot: a soft yellow wash with a bright edge. */
+export function changeLight(x0: number, y0: number, x1: number, y1: number): Graphics {
+  return new Graphics()
+    .roundRect(x0 + 4, y0 + 4, x1 - x0 - 8, y1 - y0 - 8, 18)
+    .fill({ color: 0xffe066, alpha: 0.32 })
+    .stroke({ width: 6, color: 0xf5b700, alpha: 0.9 });
+}
+
+/** Level 3's Show me button: a pointing eye on a card, 140 × 100. */
+export function showMeArt(w: number, h: number): Container {
+  const c = new Container();
+  const g = new Graphics();
+  g.roundRect(-w / 2, -h / 2, w, h, 20)
+    .fill(cream)
+    .stroke({ width: 6, color: wood.line });
+  g.ellipse(0, 0, 40, 24).fill(0xffffff).stroke({ width: 5, color: ink });
+  g.circle(0, 0, 13).fill(ink);
+  g.circle(-4, -4, 4).fill(0xffffff);
+  c.addChild(g);
+  return c;
+}

@@ -11,6 +11,7 @@ import {
   type ButterflyArt,
   cameraArt,
   caterpillarArt,
+  changeLight,
   chrysalisArt,
   eggArt,
   glowArt,
@@ -20,13 +21,22 @@ import {
   plantArt,
   ribbonArt,
   sceneArt,
+  showMeArt,
   skinArt,
   slotFrame,
+  snapshotArt,
   stageIcon,
 } from './art';
 import {
   BASKET,
   CAMERA,
+  type Change,
+  changeAt,
+  type CompareLayout,
+  compareLayout,
+  type CompareNews,
+  FRAME_H,
+  FRAME_W,
   growth,
   HANDLE,
   type HintAction,
@@ -36,6 +46,8 @@ import {
   moultsBy,
   type MoveNews,
   RIBBON_H,
+  SHOW_H,
+  SHOW_W,
   SLOT_H,
   SLOT_W,
   SPAN_START,
@@ -52,6 +64,19 @@ const STAGE_LINE: Record<Stage, LineId> = {
   caterpillar: 'life.stage.caterpillar',
   chrysalis: 'life.stage.chrysalis',
   butterfly: 'life.stage.butterfly',
+};
+const CHANGE_LINE: Record<Change, LineId> = {
+  wings: 'life.change.wings',
+  shape: 'life.change.shape',
+  size: 'life.change.size',
+  head: 'life.change.head',
+  still: 'life.change.still',
+};
+/** Level 3's question, by the later picture of the pair. */
+const ASK_LINE: Partial<Record<Stage, LineId>> = {
+  butterfly: 'life.ask.compare',
+  caterpillar: 'life.ask.compare.caterpillar',
+  chrysalis: 'life.ask.compare.chrysalis',
 };
 /** The handle glides toward the finger at most this far along the ribbon each second, so a tap plays the life out. */
 const GLIDE = 1.4;
@@ -83,10 +108,13 @@ class LifeStoryLab implements Game {
   private clock = 0;
   private animalScale = 1;
   private shownStage: Stage = 'egg';
+  /** Level 3's two snapshots (before, after) and the lit boxes on each. */
+  frames: Container[] = [];
+  private lights: Container[] = [];
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
-    this.state = new LifeState(ctx.level);
+    this.state = new LifeState(ctx.level, (n) => ctx.rng.int(0, n - 1));
     this.glow.eventMode = 'none';
     ctx.stage.addChild(this.world);
     this.ribbonHit.eventMode = 'static';
@@ -110,7 +138,8 @@ class LifeStoryLab implements Game {
 
   start() {
     this.build();
-    void this.ctx.instruct(this.level === 2 ? 'life.ask.snap' : 'life.ask.watch');
+    if (this.state.plan.compare) this.askPair();
+    else void this.ctx.instruct(this.level === 2 ? 'life.ask.snap' : 'life.ask.watch');
   }
 
   resize(v: View) {
@@ -134,7 +163,9 @@ class LifeStoryLab implements Game {
     }
     for (const k of this.ribbonHit.removeChildren()) k.destroy({ children: true });
     const v = this.view;
-    const l = (this.layout = lifeLayout(v, this.state.plan.snapshots));
+    const l = (this.layout = this.state.plan.compare
+      ? compareLayout(v)
+      : lifeLayout(v, this.state.plan.snapshots));
     this.world.addChild(sceneArt(v.w, v.h, l.plant.y - 8));
 
     const plant = new Container();
@@ -144,7 +175,7 @@ class LifeStoryLab implements Game {
     this.world.addChild(plant);
 
     // The animal: one picture per stage, each in a holder that pops when its stage arrives.
-    this.animalScale = Math.max(l.plantScale, 0.8);
+    this.animalScale = Math.max(l.plantScale, this.state.plan.compare ? 0.4 : 0.8);
     const perch = (s: Stage) => ({
       x: l.plant.x + PERCH[s].x * l.plantScale,
       y: l.plant.y + PERCH[s].y * l.plantScale,
@@ -200,7 +231,16 @@ class LifeStoryLab implements Game {
 
     if (this.state.plan.snapshots) this.buildStrip(l);
     this.button = null;
-    if (this.state.plan.snapshots) {
+    this.frames = [];
+    this.lights = [];
+    if (this.state.plan.compare) {
+      this.buildFrames(l as CompareLayout);
+      const b = (this.button = showMeArt(SHOW_W, SHOW_H));
+      b.hitArea = new Rectangle(-SHOW_W / 2, -SHOW_H / 2, SHOW_W, SHOW_H);
+      onTap(b, () => this.tapShowMe(), { cooldown: 300 });
+      b.position.set(l.button.x, l.button.y);
+      this.world.addChild(b);
+    } else if (this.state.plan.snapshots) {
       const cam = (this.button = cameraArt(CAMERA));
       cam.hitArea = new Rectangle(-CAMERA / 2, -CAMERA / 2, CAMERA, CAMERA);
       onTap(cam, () => this.tapCamera(), { cooldown: 300 });
@@ -215,6 +255,36 @@ class LifeStoryLab implements Game {
     }
     this.world.addChild(this.glow);
     this.draw();
+  }
+
+  private buildFrames(l: CompareLayout) {
+    const pair = this.state.pair;
+    if (!pair) return;
+    ([pair.from, pair.to] as const).forEach((stage, i) => {
+      const f = new Container();
+      f.addChild(snapshotArt(stage));
+      const lit = new Container();
+      lit.eventMode = 'none';
+      f.addChild(lit);
+      f.position.set(l.frames[i].x, l.frames[i].y);
+      f.scale.set(l.frameScale);
+      f.hitArea = new Rectangle(-FRAME_W / 2, -FRAME_H / 2, FRAME_W, FRAME_H);
+      onTap(f, (e) => this.tapFrame(f, e), { cooldown: 200 });
+      this.world.addChild(f);
+      this.frames.push(f);
+      this.lights.push(lit);
+    });
+    this.drawLights();
+  }
+
+  private drawLights() {
+    const pair = this.state.pair;
+    for (const lit of this.lights) {
+      for (const k of lit.removeChildren()) k.destroy();
+      if (!pair) continue;
+      for (const ch of pair.changes)
+        if (this.state.found.has(ch.change)) for (const b of ch.boxes) lit.addChild(changeLight(...b));
+    }
   }
 
   private buildStrip(l: LifeLayout) {
@@ -315,7 +385,7 @@ class LifeStoryLab implements Game {
     this.butterfly.wings.scale.x = 0.2 + 0.8 * wingsOpen(t);
     const shed = moultsBy(t);
     this.skins.forEach((k, i) => (k.visible = stage === 'caterpillar' && i < shed));
-    if (this.button && !this.state.plan.snapshots) {
+    if (this.button && !this.state.plan.snapshots && !this.state.plan.compare) {
       this.button.visible = this.state.canFinish && !this.state.finished;
       this.button.y = l.button.y + Math.sin(this.clock * 3) * 6;
     }
@@ -396,18 +466,91 @@ class LifeStoryLab implements Game {
     if (this.ctx.alive) this.ctx.finish({ misses: 0, hints: this.state.hints });
   }
 
+  // ----- level 3: what changed? -----
+
+  private askPair() {
+    const line = this.state.pair && ASK_LINE[this.state.pair.to];
+    if (line) void this.ctx.instruct(line);
+  }
+
+  private tapFrame(f: Container, e: FederatedPointerEvent) {
+    const pair = this.state.pair;
+    if (this.busy || this.finished || !pair || this.state.pairSettled) return;
+    const p = f.toLocal(e.global);
+    const change = changeAt(pair, p.x, p.y);
+    if (change) {
+      const news = this.state.tapChange(change);
+      if (news) this.heard(news);
+      return;
+    }
+    // Not a target: a small wobble, and every second one in a row a free nudge to look closely.
+    sfx.tick();
+    const k = this.layout && 'frameScale' in this.layout ? (this.layout as CompareLayout).frameScale : 1;
+    this.ctx.tw.kill(f.scale);
+    f.scale.set(k * 0.97);
+    void this.ctx.tw.to(f.scale, { x: k, y: k }, { duration: 0.2, ease: ease.outBack });
+    if (this.state.tapOff()) void this.ctx.say('life.look');
+  }
+
+  private tapShowMe() {
+    if (this.busy || this.finished) return;
+    const b = this.button;
+    if (b) {
+      this.ctx.tw.kill(b.scale);
+      b.scale.set(0.9);
+      void this.ctx.tw.to(b.scale, { x: 1, y: 1 }, { duration: 0.25, ease: ease.outBack });
+    }
+    const news = this.state.showMe();
+    if (news) this.heard(news);
+  }
+
+  /** A change lit, found or shown: light it on both pictures, say it, and move on once the pair is settled. */
+  private heard(news: CompareNews) {
+    this.drawLights();
+    const k = (this.layout as CompareLayout).frameScale;
+    for (const f of this.frames) {
+      this.ctx.tw.kill(f.scale);
+      f.scale.set(k * 1.03);
+      void this.ctx.tw.to(f.scale, { x: k, y: k }, { duration: 0.25, ease: ease.outBack });
+    }
+    const i = this.state.pair?.changes.findIndex((c) => c.change === news.change) ?? 0;
+    sfx.bell(4 + this.state.pairIndex * 2 + i * 2);
+    const said = this.ctx.say(CHANGE_LINE[news.change]);
+    if (!news.settled) return;
+    this.busy = true;
+    void said.then(async () => {
+      if (!this.ctx.alive) return;
+      await this.ctx.tw.wait(0.5);
+      if (!this.ctx.alive) return;
+      if (news.done) {
+        if (this.state.finishCompare()) {
+          this.busy = false;
+          await this.finale(Promise.resolve());
+        }
+        return;
+      }
+      this.state.nextPair();
+      this.busy = false;
+      this.build();
+      this.askPair();
+    });
+  }
+
   // ----- help and restart -----
 
   hintLabel = 'Show a hint';
 
   askForHint() {
     if (this.busy || this.finished) return;
+    // At level 3 the pause sheet's hint is Show me.
+    if (this.state.plan.compare) return this.tapShowMe();
     const a = this.state.askHint();
     if (!a) return;
     this.help(a);
   }
 
   private help(a: HintAction) {
+    if (a.kind === 'change') return;
     if (a.kind === 'slide') {
       this.release();
       this.target = a.t;
@@ -444,6 +587,12 @@ class LifeStoryLab implements Game {
     if (Math.abs(this.target - this.shown) > 0.002) return null;
     const a = this.state.hintAction();
     if (!a) return null;
+    if (a.kind === 'change') {
+      const box = this.state.pair?.changes.find((c) => c.change === a.change)?.boxes[0];
+      const f = this.frames[1];
+      if (!box || !f) return null;
+      return { tap: { on: f, x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 }, pause: 1.2 };
+    }
     if (a.kind === 'slide') {
       const mid = (this.shown + a.t) / 2;
       return {
