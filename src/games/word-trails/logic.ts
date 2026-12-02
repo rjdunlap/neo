@@ -271,6 +271,7 @@ export class TrailRound {
   /** Walks in a row that stopped short with no word left to lay, for the glow after two. */
   streak = 0;
   done = false;
+  private sols: Laid[][] | null = null;
 
   constructor(readonly plan: Plan) {}
 
@@ -382,7 +383,8 @@ export class TrailRound {
 
   /** The solution that keeps the most of what is on the map now (and, of those, the fewest words). */
   target(): Laid[] | null {
-    const all = solutions(this.plan);
+    // The plan never changes, so the search runs once per round (the glow asks for the next move every frame).
+    const all = (this.sols ??= solutions(this.plan));
     if (!all.length) return null;
     const now = this.laid.map((l) => l.laid);
     const kept = (s: Laid[]) => now.filter((w) => s.some((x) => sameLaid(x, w))).length;
