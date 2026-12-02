@@ -63,7 +63,7 @@ group('Photo Safari', () => {
   it('level 13 opens lap with one big friend per photo, six different friends, and any touch is right', () => {
     expect(planFor(BIG_LEVEL)).toBe(BIG_PLAN);
     expect(BIG_PLAN).toMatchObject({ mode: 'snap', big: true, photos: 6, animals: 1 });
-    expect(levelsInOrder(LEVELS.lap!)).toEqual([BIG_LEVEL, 1, 2]);
+    expect(levelsInOrder(LEVELS.lap!)).toEqual([BIG_LEVEL, 1, 2, 18]);
     expect(firstLevel(LEVELS.lap!, [12, BIG_LEVEL])).toBe(BIG_LEVEL);
     expect(firstLevel(LEVELS.toddler!, [12, BIG_LEVEL])).toBe(1);
     for (const band of ['toddler', 'preschool', 'prek', 'school'] as const)
@@ -246,10 +246,10 @@ group('telling a listener', () => {
     expect(stepLevel(14, -1, range)).toBe(11);
     expect(planFor(14)).toBe(MYSTERY_PLAN);
     expect(planFor(15)).toBe(BEST_PLAN);
-    expect(photoSafari.levels('lap')).toEqual({ min: 1, max: BIG_LEVEL, order: [BIG_LEVEL, 1, 2] });
-    expect(photoSafari.levels('toddler')).toEqual({ min: 1, max: 12, order: [1, 2, 12] });
-    expect(photoSafari.levels('preschool')).toEqual({ min: 2, max: 4 });
-    expect(photoSafari.levels('prek')).toEqual({ min: 3, max: 5 });
+    expect(photoSafari.levels('lap')).toEqual({ min: 1, max: 18, order: [BIG_LEVEL, 1, 2, 18] });
+    expect(photoSafari.levels('toddler')).toEqual({ min: 1, max: 18, order: [1, 2, 12, 18] });
+    expect(photoSafari.levels('preschool')).toEqual({ min: 2, max: 18, order: [2, 3, 4, 18] });
+    expect(photoSafari.levels('prek')).toEqual({ min: 3, max: 18, order: [3, 4, 5, 18] });
     expect(photoSafari.describeLevel(14)).toBe(MYSTERY_PLAN.name);
     expect(photoSafari.describeLevel(15)).toBe(BEST_PLAN.name);
   });

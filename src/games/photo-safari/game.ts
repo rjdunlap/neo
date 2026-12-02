@@ -49,6 +49,7 @@ import {
 import { groundLine, mysteryLayout, mysteryTwoRows, tellLayout } from './layout';
 import { Actor, MEADOW_SKY } from './common';
 import { FieldNotes } from './field';
+import { NightSafari } from './night';
 
 /** Level 13's one big friend, about three times a meadow animal. */
 const BIG_SCALE = 1.7;
@@ -1365,5 +1366,11 @@ class PhotoSafari implements Game {
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) =>
-  planFor(ctx.level).mode === 'field' ? new FieldNotes(ctx) : new PhotoSafari(ctx);
+export const create: GameModule['create'] = (ctx) => {
+  const mode = planFor(ctx.level).mode;
+  return mode === 'field'
+    ? new FieldNotes(ctx)
+    : mode === 'night'
+      ? new NightSafari(ctx)
+      : new PhotoSafari(ctx);
+};

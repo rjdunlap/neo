@@ -82,6 +82,11 @@ export const HOW_TO: GameHowTo = {
       to: 17,
       text: 'Find the photo that tells them apart: tap a ringed flower or friend for a close-up, then tap who it was.',
     },
+    {
+      from: 18,
+      to: 18,
+      text: 'Night sky: listen for the Moon, the cloud or the star, and tap it. Last, find the brightest light.',
+    },
   ],
   finish: [
     { from: 16, to: 16, text: 'The round ends when she taps the friend the photos show brought the pollen.' },
@@ -103,6 +108,7 @@ export const HOW_TO: GameHowTo = {
       to: 17,
       text: "Can't tell is a good answer: an idea can fit the photos without being shown by them. Checking an idea while both still fit is free; only claiming against a deciding photo counts as a miss. These photos file nothing in the journal.",
     },
+    { from: 18, to: 18, text: 'The night photos file nothing in the journal.' },
     { text: 'Each action she successfully photographs is added to her discovery journal in the treehouse.' },
   ],
 };

@@ -1,6 +1,6 @@
 # Photo Safari level 18: Night Safari (definition)
 
-**Status:** defined 2026-12-02 (docs only); build queued in [Next ten](../ready/next/).
+**Status:** defined 2026-12-02; **built 2026-12-02** (level 18 in `logic.ts` and `night.ts`; tests in `night.test.ts`). The app has no reduced-motion setting, so the bright star's twinkle always runs (the line below that promises none when motion is reduced is not built). Nothing further is queued from this definition.
 
 *Game `photo-safari` · lap, toddler, preschool and pre-K (the study's L–K column) · defined as the first content mode of the [astronomy study's slice 7](../deep-dives/subjects/astronomy.md#build-slices-in-order) ("Night Safari (Photo Safari)"), from its [candidates table](../deep-dives/subjects/astronomy.md#candidates-and-recommended-order) and its [overlap row](../deep-dives/subjects/astronomy.md#on-the-island-today) ("a pretend night-sky scene is a content mode here, find the Moon, find the brightest light, not a telescope game").*
 
@@ -66,7 +66,7 @@ Taps on the sky or the specks do nothing (no miss, no sound beyond the existing 
 - Sky things are paper cut-outs with the crayon outline ([art style](../ART-STYLE.md)), each at least 120 px across (the star's tap target at least 120 px even where its points are narrower).
 - **Upright (the phone):** things in a band from 14% to 62% of the height, spread across the width with seeded jitter; the album strip stays where it is.
 - **Sideways:** the band is 12% to 58% of the height across the middle 80% of the width.
-- The dim star is drawn the same shape at about two-thirds the size with a fainter glow ring; the bright star has a wide soft glow and twinkles (a slow scale pulse, none when motion is reduced).
+- The dim star is drawn the same shape at about two-thirds the size with a fainter glow ring; the bright star has a wide soft glow and twinkles (a slow scale pulse, none when motion is reduced: the app has no such setting yet, so it always runs).
 
 ## Art
 
