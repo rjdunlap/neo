@@ -29,4 +29,16 @@ export const VOICE = {
   ],
   'weaver.hint': ['These parts of your story could make {who} feel {feeling}.'],
   'weaver.done': ['The end!'],
+  // Level 4, My favorite (docs/definitions/story-weaver-4.md, Voice, how-to and bot).
+  'weaver.four.place': ['Tell the owl your favorite place, and why it is your favorite.'],
+  'weaver.four.friend': ['Tell the owl your favorite friend, and why.'],
+  'weaver.owl.reason': ['Hoo? Why is {thing} your favorite?'],
+  'weaver.owl.reasons': ['Hoo? Why are {thing} your favorite?'],
+  'weaver.owl.closing': ['Hoo? How does your page end?'],
+  'weaver.owl.favorite': ['Hoo! Now I know why you like {thing}.'],
+  'weaver.untruefree': ['Hmm. {question} Look at the picture, and pick another reason.'],
+  'weaver.untruenudge': ["{question} I don't think so. Pick a reason that is true of {thing}."],
+  'weaver.favhint': ['These are true of {thing}.'],
+  'weaver.favcleared': ['A new favorite needs new reasons.'],
+  'weaver.thatsmypage': ["That's my page!"],
 } satisfies Record<string, string[]>;

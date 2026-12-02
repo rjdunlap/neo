@@ -21,6 +21,10 @@ export const HOW_TO: GameHowTo = {
       to: 3,
       text: 'Once the story has who, where, what went wrong and an ending, pick how the friend felt, then the part of the story that made them feel that way.',
     },
+    {
+      from: 4,
+      text: 'Pick a favorite place or friend, then a reason that is true of it. "Also" adds a second reason; then pick how the page ends. The ear button reads it to the owl, who asks for what is missing.',
+    },
   ],
   finish: [
     { from: 1, to: 1, text: 'Placing the ending reads the whole story and finishes the round.' },
@@ -34,6 +38,10 @@ export const HOW_TO: GameHowTo = {
       to: 3,
       text: 'A reason that fits the feeling reads the whole story with "because" and finishes the round.',
     },
+    {
+      from: 4,
+      text: 'A complete page read to the owl finishes, and so does the green "That\'s my page" button once there is a reason.',
+    },
   ],
   note: [
     {
@@ -45,6 +53,10 @@ export const HOW_TO: GameHowTo = {
       from: 3,
       to: 3,
       text: 'The first reason that does not fit is free; the owl only asks. After that, each one that does not fit counts a miss, and after two misses the parts that fit glow, which counts as one hint (so does the star button).',
+    },
+    {
+      from: 4,
+      text: 'Any favorite is fine. The first reason that is not true of the favorite is free; after that each one counts a miss, and after two misses the true reasons glow (one hint; so does the star button).',
     },
   ],
 };

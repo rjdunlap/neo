@@ -8,6 +8,8 @@ import type { BandLevels } from '../../progress/difficulty';
  */
 
 export type Part = 'who' | 'where' | 'problem' | 'try' | 'ending' | 'feeling' | 'reason';
+/** Any page slot's part: level 4's parts (`favorite.ts`) are their own values, so the story rules never see them. */
+export type AnyPart = Part | 'favorite' | 'because' | 'also' | 'closing';
 export type ProblemId = 'hat' | 'rain' | 'mud' | 'tower' | 'hungry';
 export type Feeling = 'proud' | 'happy' | 'sleepy' | 'surprised' | 'sad' | 'relieved';
 
@@ -195,17 +197,46 @@ export interface WeaverPlan {
   name: string;
   /** How many page cards show. */
   pages: number;
+  /** Levels 1–3 compose a story; level 4 a one-page opinion (`favorite.ts`). */
+  mode: 'story' | 'favorite';
 }
 
 export function planFor(level: number): WeaverPlan {
-  if (level <= 1) return { level: 1, name: 'Page by page: build a three-page story', pages: 3 };
+  if (level <= 1)
+    return { level: 1, name: 'Page by page: build a three-page story', pages: 3, mode: 'story' };
   if (level === 2)
-    return { level: 2, name: "The owl asks: answer the owl's question about a missing part", pages: 3 };
-  return { level: 3, name: 'Because: join a feeling to an event with because', pages: 4 };
+    return {
+      level: 2,
+      name: "The owl asks: answer the owl's question about a missing part",
+      pages: 3,
+      mode: 'story',
+    };
+  if (level === 3)
+    return { level: 3, name: 'Because: join a feeling to an event with because', pages: 4, mode: 'story' };
+  return {
+    level: 4,
+    name: 'My favorite: pick a favorite and a reason that is true of it',
+    pages: 3,
+    mode: 'favorite',
+  };
 }
 
-/** School only: levels 1–2 never miss, so the step up to 3 is the shell's ordinary one (definition, Bands). */
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 } };
+/** The parts on each page card of a plan. */
+export const partsOf = (plan: WeaverPlan): Record<number, readonly AnyPart[]> =>
+  plan.mode === 'favorite' ? FAVORITE_PAGE_PARTS : PAGE_PARTS;
+
+/** Level 4's pages (`favorite.ts` holds its rules): the favorite; the reason and an optional also; the closing. */
+export const FAVORITE_PAGE_PARTS: Record<number, readonly AnyPart[]> = {
+  1: ['favorite'],
+  2: ['because', 'also'],
+  3: ['closing'],
+};
+
+/**
+ * School only: levels 1–2 never miss, so the step up to 3 is the shell's ordinary one (definition, Bands). Level 4 (WC4,
+ * docs/definitions/story-weaver-4.md) was appended above 3 without renumbering.
+ */
+export const LEVELS: BandLevels = { school: { min: 1, max: 4 } };
 
 /** What a tap on a tile did, for the scene to show and say. */
 export type PlaceResult = {
@@ -537,12 +568,16 @@ export const TOP = 108;
 export const CORNER = { x: 0, y: 0, w: 114, h: 212 };
 
 /** Every rectangle of the scene, from the logical view only (portrait views are taller, never narrower than 1024). */
-export function layout(v: { w: number; h: number; upright?: boolean }, pages: number): WeaverLayout {
+export function layout(
+  v: { w: number; h: number; upright?: boolean },
+  pages: number,
+  parts: Record<number, readonly AnyPart[]> = PAGE_PARTS,
+): WeaverLayout {
   if (v.upright) return uprightLayout(v, pages);
   const margin = 24;
   // Pages sit right of the shell's Home and "?" column (x0–114, y0–212); a one-slot page is half as wide as a two-slot one.
   const left = CORNER.w + 6;
-  const weights = Array.from({ length: pages }, (_, i) => PAGE_PARTS[i + 1].length);
+  const weights = Array.from({ length: pages }, (_, i) => parts[i + 1].length);
   const unit = Math.min(140, (v.w - left - 16 - (pages - 1) * 12) / weights.reduce((a, b) => a + b, 0));
   const cardH = 170;
   const rowW = weights.reduce((a, b) => a + b * unit, 0) + (pages - 1) * 12;
@@ -645,8 +680,12 @@ function uprightLayout(v: { w: number; h: number }, pages: number): WeaverLayout
 }
 
 /** The two slots of a page card (one for page 3), in the card's own space. */
-export function slotBoxes(card: Box, page: number): Box[] {
-  const n = PAGE_PARTS[page].length;
+export function slotBoxes(
+  card: Box,
+  page: number,
+  parts: Record<number, readonly AnyPart[]> = PAGE_PARTS,
+): Box[] {
+  const n = parts[page].length;
   const w = n === 2 ? (card.w - 24) / 2 : card.w - 16;
   return Array.from({ length: n }, (_, i) => ({ x: 8 + i * (w + 8), y: 30, w, h: card.h - 38 }));
 }

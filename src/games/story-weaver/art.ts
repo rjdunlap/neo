@@ -4,7 +4,7 @@ import { Critter, CRITTERS } from '../../art/critter';
 import { ink, swatch, wood } from '../../art/palette';
 import { drawFarBarn } from '../../art/scenery';
 import { starPoints } from '../../art/shapes';
-import type { Feeling, Part } from './logic';
+import type { AnyPart, Feeling } from './logic';
 
 /** Story Weaver's code-drawn tile pictures, about 100 units across around (0, 0). */
 
@@ -268,6 +268,169 @@ const G: Record<string, Glyph> = {
         .stroke(line(swatch.green.line, 3));
     }
   },
+  // Level 4's reason glyphs (docs/definitions/story-weaver-4.md, Layout, art and sound).
+  lilypad: (g, x, y, s) => {
+    g.ellipse(x, y + 18 * s, 44 * s, 12 * s).fill(swatch.blue.light);
+    g.moveTo(x, y)
+      .arc(x, y, 30 * s, -0.25, -Math.PI * 2 + 0.25, true)
+      .closePath()
+      .fill(swatch.green.fill)
+      .stroke(line(swatch.green.line, 3));
+    g.circle(x - 6 * s, y - 14 * s, 7 * s).fill(swatch.pink.fill);
+  },
+  fish: (g, x, y, s) => {
+    g.poly([x + 22 * s, y, x + 40 * s, y - 14 * s, x + 40 * s, y + 14 * s])
+      .fill(swatch.orange.fill)
+      .stroke(line(swatch.orange.line, 3));
+    g.ellipse(x, y, 28 * s, 16 * s)
+      .fill(swatch.orange.fill)
+      .stroke(line(swatch.orange.line, 3));
+    g.circle(x - 14 * s, y - 4 * s, 3.5 * s).fill(ink);
+    for (const dx of [-30, -40])
+      g.circle(x + dx * s, y - 22 * s + dx * 0.3 * s, 4 * s).stroke(line(swatch.blue.line, 2));
+  },
+  flower: (g, x, y, s) => {
+    g.moveTo(x, y + 6 * s)
+      .lineTo(x, y + 34 * s)
+      .stroke(line(swatch.green.line, 4));
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      g.circle(x + Math.cos(a) * 12 * s, y + Math.sin(a) * 12 * s, 9 * s).fill(swatch.pink.fill);
+    }
+    g.circle(x, y, 8 * s).fill(swatch.yellow.fill);
+  },
+  grass: (g, x, y, s) => {
+    for (const dx of [-30, -10, 10, 30]) {
+      g.moveTo(x + dx * s - 8 * s, y + 20 * s)
+        .lineTo(x + dx * s - 4 * s, y - 14 * s)
+        .lineTo(x + dx * s, y + 20 * s)
+        .lineTo(x + dx * s + 5 * s, y - 22 * s)
+        .lineTo(x + dx * s + 8 * s, y + 20 * s)
+        .closePath()
+        .fill(swatch.green.fill)
+        .stroke(line(swatch.green.line, 2));
+    }
+  },
+  roof: (g, x, y, s) => {
+    g.rect(x - 26 * s, y + 4 * s, 52 * s, 28 * s)
+      .fill(swatch.red.light)
+      .stroke(line(swatch.red.line, 3));
+    g.poly([x - 38 * s, y + 6 * s, x, y - 24 * s, x + 38 * s, y + 6 * s])
+      .fill(swatch.red.fill)
+      .stroke(line(swatch.red.line, 3));
+  },
+  hay: (g, x, y, s) => {
+    g.roundRect(x - 32 * s, y - 18 * s, 64 * s, 40 * s, 10 * s)
+      .fill(swatch.yellow.fill)
+      .stroke(line(swatch.yellow.line, 3));
+    for (const dy of [-6, 6])
+      g.moveTo(x - 30 * s, y + dy * s)
+        .lineTo(x + 30 * s, y + dy * s)
+        .stroke(line(swatch.yellow.line, 2));
+    for (const dx of [-20, 4, 22])
+      g.moveTo(x + dx * s, y - 18 * s)
+        .lineTo(x + dx * s - 6 * s, y - 28 * s)
+        .stroke(line(swatch.yellow.line, 2));
+  },
+  ears: (g, x, y, s) => {
+    for (const dx of [-14, 14]) {
+      g.ellipse(x + dx * s, y - 4 * s, 11 * s, 30 * s)
+        .fill(swatch.white.light)
+        .stroke(line(swatch.white.line, 3));
+      g.ellipse(x + dx * s, y - 2 * s, 5 * s, 20 * s).fill(swatch.pink.light);
+    }
+  },
+  tail: (g, x, y, s) => {
+    g.circle(x - 8 * s, y + 4 * s, 18 * s)
+      .circle(x + 10 * s, y - 4 * s, 16 * s)
+      .circle(x + 6 * s, y + 14 * s, 14 * s)
+      .fill(swatch.white.light)
+      .stroke(line(swatch.white.line, 3));
+  },
+  feather: (g, x, y, s) => {
+    g.ellipse(x, y, 14 * s, 32 * s)
+      .fill(swatch.blue.light)
+      .stroke(line(swatch.blue.line, 3));
+    g.moveTo(x, y + 40 * s)
+      .lineTo(x, y - 28 * s)
+      .stroke(line(swatch.blue.line, 3));
+  },
+  bubble: (g, x, y, s) => {
+    g.ellipse(x, y - 4 * s, 34 * s, 24 * s)
+      .fill(0xffffff)
+      .stroke(line(ink, 3));
+    g.poly([x - 14 * s, y + 16 * s, x - 22 * s, y + 32 * s, x - 2 * s, y + 18 * s]).fill(0xffffff);
+    g.moveTo(x - 14 * s, y + 17 * s)
+      .lineTo(x - 22 * s, y + 32 * s)
+      .lineTo(x - 2 * s, y + 19 * s)
+      .stroke(line(ink, 3));
+    for (const dx of [-12, 0, 12]) g.circle(x + dx * s, y - 4 * s, 3.5 * s).fill(ink);
+  },
+  shell: (g, x, y, s) => {
+    g.moveTo(x - 34 * s, y + 14 * s)
+      .arc(x, y + 14 * s, 34 * s, Math.PI, 0)
+      .closePath()
+      .fill(swatch.green.fill)
+      .stroke(line(swatch.green.line, 3));
+    g.poly([
+      x - 12 * s,
+      y - 2 * s,
+      x,
+      y - 12 * s,
+      x + 12 * s,
+      y - 2 * s,
+      x + 8 * s,
+      y + 10 * s,
+      x - 8 * s,
+      y + 10 * s,
+    ]).stroke(line(swatch.green.line, 2));
+  },
+  footprints: (g, x, y, s) => {
+    for (const [dx, dy] of [
+      [-22, 18],
+      [0, -2],
+      [22, -22],
+    ] as const) {
+      g.ellipse(x + dx * s, y + dy * s, 8 * s, 11 * s).fill(swatch.brown.fill);
+      for (const t of [-6, 0, 6])
+        g.circle(x + dx * s + t * s, y + dy * s - 14 * s, 3 * s).fill(swatch.brown.fill);
+    }
+  },
+  heart: (g, x, y, s) => {
+    g.moveTo(x, y + 12 * s)
+      .bezierCurveTo(x - 20 * s, y - 2 * s, x - 10 * s, y - 18 * s, x, y - 8 * s)
+      .bezierCurveTo(x + 10 * s, y - 18 * s, x + 20 * s, y - 2 * s, x, y + 12 * s)
+      .fill(swatch.red.fill)
+      .stroke(line(swatch.red.line, 2));
+  },
+};
+
+/** Level 4's reason and closing tiles as glyphs, kept apart from the story tiles' ids. */
+const FAV_TILE: Record<string, [string, number, number, number][]> = {
+  lilypad: [['lilypad', 0, 0, 1]],
+  fish: [['fish', 0, 4, 1]],
+  flowers: [
+    ['flower', -22, -6, 0.9],
+    ['flower', 22, -10, 0.9],
+  ],
+  grass: [['grass', 0, 8, 1]],
+  roof: [
+    ['roof', 0, 6, 1],
+    ['drops', 0, -32, 0.7],
+  ],
+  hay: [['hay', 0, 4, 1]],
+  trees: [['tree', 0, 0, 1]],
+  mushrooms: [['mushroom', 0, 0, 1.2]],
+  ears: [['ears', 0, 4, 1]],
+  tail: [['tail', 0, 0, 1]],
+  feathers: [['feather', 0, 0, 1]],
+  quack: [['bubble', 0, 0, 1]],
+  shell: [['shell', 0, 4, 1]],
+  slow: [['footprints', 0, 4, 1]],
+  jump: [['up', 0, 0, 2]],
+  ribbit: [['bubble', 0, 0, 1]],
+  why: [['star', 0, 0, 2.6]],
+  come: [['friends', 0, 0, 1]],
 };
 
 /** Each tile's picture as glyphs: [name, dx, dy, scale]. */
@@ -405,6 +568,18 @@ function face(f: Feeling): Graphics {
   return g;
 }
 
+const CRITTER_FRIENDS = { bunny: 1, duck: 1, turtle: 1, frog: 1 };
+
+/** Level 4's favorite slot: the thing with a small heart under it, so the page reads "favorite" without words. */
+export function favoriteSlotPicture(id: string): Container {
+  const c = new Container();
+  c.addChild(tilePicture('favorite', id));
+  const h = new Graphics();
+  G.heart(h, 34, 34, 1);
+  c.addChild(h);
+  return c;
+}
+
 /** A friend tile's drawing: the shared critters and animals, still. */
 function friend(id: string): Container {
   if (id === 'frog') {
@@ -422,11 +597,12 @@ function friend(id: string): Container {
 }
 
 /** The picture on a tile (or a page slot) for a part's tile id. */
-export function tilePicture(part: Part, id: string): Container {
-  if (part === 'who') return friend(id);
+export function tilePicture(part: AnyPart, id: string): Container {
+  if (part === 'who' || (part === 'favorite' && id in CRITTER_FRIENDS)) return friend(id);
   if (part === 'feeling') return face(id as Feeling);
   const g = new Graphics();
-  for (const [name, dx, dy, s] of TILE[id] ?? []) G[name](g, dx, dy, s);
+  const table = part === 'because' || part === 'also' || part === 'closing' ? FAV_TILE : TILE;
+  for (const [name, dx, dy, s] of table[id] ?? []) G[name](g, dx, dy, s);
   g.eventMode = 'none';
   return g;
 }
