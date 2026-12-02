@@ -180,10 +180,78 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await page.evaluate(() => kit.tapOn(neo.scene.game.glass));
     await finished('seed-travelers');
     assert.deepEqual(await score(), [1, 1], 'level 4 saved 1 miss, 1 hint');
+
+    // Level 5, A new way to travel, upright on a 390 × 844 phone: the corky seed's close-up, corky + bellows stays, one
+    // requested hint (asked twice, counted once), the hooky seed + water wheel stays at the edge, then both deliveries.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(600);
+    await launch('seed-travelers', 5, 'Mia', 'school');
+    await idle();
+    const tapStep = (what) =>
+      page.evaluate((what) => {
+        const g = neo.scene.game;
+        kit.tapOn(what === 'wheel' ? g.wheel : what === 'bellows' ? g.bellows : g.seeds[what]);
+      }, what);
+    const pair = async (unit, helper) => {
+      await tapStep(unit);
+      await page.waitForTimeout(250);
+      await tapStep(helper);
+      await page.waitForFunction(() => neo.scene.game.busy, null, { timeout: 4000 });
+      await idle();
+    };
+    await tapStep('corky');
+    await page.waitForTimeout(250);
+    assert.deepEqual(
+      await page.evaluate(() => [neo.scene.game.state.chosen.unit, [...neo.scene.game.state.inspected]]),
+      ['corky', ['corky']],
+      'choosing the corky seed shows its close-up',
+    );
+    await tapStep('bellows');
+    await page.waitForFunction(() => neo.scene.game.busy, null, { timeout: 4000 });
+    await idle();
+    assert.equal(await page.evaluate(() => neo.scene.game.state.place.corky), 'patch', 'the wind leaves it');
+    await page.evaluate(() => neo.scene.game.askForHint());
+    await page.evaluate(() => neo.scene.game.askForHint());
+    assert.equal(await page.evaluate(() => neo.scene.game.state.hints), 1, 'a requested hint counts once');
+    await pair('burr', 'wheel');
+    assert.deepEqual(
+      await page.evaluate(() => [neo.scene.game.state.place.burr, neo.scene.game.state.trials.length]),
+      ['patch', 2],
+      'the hooky seed stays at the edge; the board has two cells',
+    );
+    for (let i = 0; i < 4 && !(await page.evaluate(() => neo.scene.game.state.done)); i++) {
+      await idle();
+      await page.evaluate(() => {
+        const g = neo.scene.game;
+        const t = g.state.hintAction();
+        kit.tapOn(
+          t.unit
+            ? g.seeds[t.unit]
+            : t.carrier === 'breeze'
+              ? g.bellows
+              : t.carrier === 'stream'
+                ? g.wheel
+                : g.critter,
+        );
+      });
+      await page.waitForTimeout(300);
+      if (i === 1) {
+        await idle();
+        assert.equal(
+          await page.evaluate(() => neo.scene.game.state.place.corky),
+          'island',
+          'the stream floats it across',
+        );
+        if (!(await page.evaluate(() => neo.scene.game.state.done)))
+          await screenshot('seed-travelers-5-upright');
+      }
+    }
+    await finished('seed-travelers');
+    assert.deepEqual(await score(), [0, 1], 'level 5 saved 0 misses, 1 hint');
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.waitForTimeout(400);
     log(
-      'Seed Travelers 1 and 3: level 1 bellows, one Replay, basket 0/0; level 3 portrait a plume-and-critter stay, Show a hint twice (counted once), both seeds delivered 0/1; level 4 both-changed test, one unsupported claim, a hint, the fair test 1/1; passed',
+      'Seed Travelers 1 and 3: level 1 bellows, one Replay, basket 0/0; level 3 portrait a plume-and-critter stay, Show a hint twice (counted once), both seeds delivered 0/1; level 4 both-changed test, one unsupported claim, a hint, the fair test 1/1; level 5 upright corky close-up, corky + bellows and hooky + stream stays, a hint, island and meadow deliveries 0/1; passed',
     );
   }
   return { seedTravelersPlay };
