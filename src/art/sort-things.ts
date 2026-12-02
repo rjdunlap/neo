@@ -157,13 +157,13 @@ export function drawThing(g: Graphics, kind: ThingName, droop = 0, sway = 0): Gr
     case 'straw': {
       // A clear bendy straw: an outlined tube with ridges near one end.
       const pts = spine(44, left, right);
-      // Two thin walls and a pale tint between them, so the stripes behind show through the tube.
-      strokeAlong(g, pts, { ...line(CLEAR.color, 16), alpha: CLEAR.alpha });
-      for (const dy of [-8, 8])
+      // Two walls and a pale tint between them, so the stripes behind show through the tube.
+      strokeAlong(g, pts, { ...line(CLEAR.color, 18), alpha: 0.4 });
+      for (const dy of [-10, 10])
         strokeAlong(
           g,
           pts.map(([x, y]) => [x, y + dy]),
-          line(swatch.blue.line, 3),
+          line(swatch.blue.line, 5),
         );
       for (const i of [8, 9]) {
         const [x, y] = pts[i];

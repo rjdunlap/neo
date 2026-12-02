@@ -559,8 +559,12 @@ class CritterSort implements Game {
           alpha: 0.75,
         });
     };
-    const rows = [...new Set(this.layout.loose.slice(0, loose).map((p) => p.y))];
-    for (const y of rows) band(24, this.view.w - 24, y - THING_LIFT - 58, y - THING_LIFT + 58);
+    // Each row of loose things gets its own band, ending a stripe past its outer things (clear of the corner buttons).
+    const homes = this.layout.loose.slice(0, loose);
+    for (const y of new Set(homes.map((p) => p.y))) {
+      const xs = homes.filter((p) => p.y === y).map((p) => p.x);
+      band(Math.min(...xs) - 72, Math.max(...xs) + 72, y - THING_LIFT - 58, y - THING_LIFT + 58);
+    }
     // Inside the hoop: vertical stripes cut to the circle.
     const c = this.layout.centers[0];
     const r = HOOP_R - 8;
