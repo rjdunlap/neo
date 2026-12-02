@@ -139,6 +139,7 @@ The [short-ladder audit](../archive/IDEAS-SHORT-LADDER-AUDITS-2026-10-09.md#shor
 7. *(Decision 2 settled 2026-10-23: level 5 only; extras handed back are not misses)* Overfeed and hand back at 5. **Built 2026-11-24, [PR #2117](https://github.com/rjdunlap/neo/pull/2117).** Level 5 (`overfeed: true`) accepts a food past the order; at the bell `overfed()` returns the extras with `munch.hand-back`, not a miss, and she rings again. Levels 4 and 6 still refuse as a miss.
 8. *(Decision 1 settled 2026-10-23: school, at the top of the school order)* Level 13 *Even it out*. **Built 2026-11-24, [PR #2121](https://github.com/rjdunlap/neo/pull/2121).** School order ends `[6, 7, 12, 8, 11, 13]`; uneven start, take-out taps, drag between monsters, the bell, then the pad (see the game's page for what counts as a miss).
 9. *(Decision 3 settled 2026-10-23: after the rework's companion art, looks under RW05+'s unlock rules)* Companion at the table; collectible monster looks with the rework's unlocks.
+10. **Define level 14 *Lunch boxes*** (docs only; [number-structure study](subjects/number-structure.md#build-slices-in-order) NS2): **claimed 2026-12-01** by `claude/define-monster-munch-lunch-boxes`.
 
 ## What was built in this session
 
