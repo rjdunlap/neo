@@ -158,7 +158,7 @@ A part lifts and sways the moment a finger lands on it (touch-down feedback), th
 3. **Add level 4**, the multi-condition path, failure points and the same-condition hint rule. **Defined 2026-11-06** as *Fix-It Day* ([definition](../../definitions/gadget-bench.md#level-4-fix-it-day-definition)); built 2026-11-06 (PR #1330).
 4. **Add levels 5–6:** the constraint and the new-kit transfer round, with their enumeration tests. **Defined 2026-11-06** as *Little Gate* and *New Box* ([definition](../../definitions/gadget-bench.md#levels-56-little-gate-and-new-box-definition)); built 2026-11-06 (PR #1336).
 5. **Add level 7**, two neighbors and trade-offs. **Defined 2026-11-25** as *Two Friends, One Box* ([definition](../../definitions/gadget-bench.md#level-7-two-friends-one-box-definition)); build queued in READY Next ten.
-6. **Define and build Workshop Cases.** **Defined 2026-12-01** ([definition](../../definitions/workshop-cases.md): six cases in three levels, socket and gate conflicts where naive copying fails, `school` 1–2 and `grownup` 1–3, Lantern Lake, `upright: true`); build claimed 2026-12-02 (`claude/workshop-cases-1-3`, levels 1–3).
+6. **Define and build Workshop Cases.** **Defined 2026-12-01** ([definition](../../definitions/workshop-cases.md): six cases in three levels, socket and gate conflicts where naive copying fails, `school` 1–2 and `grownup` 1–3, Lantern Lake, `upright: true`); levels 1–3 built 2026-12-02 ([page](../../games/workshop-cases.md)).
 7. **Write the two page cards** after a named review.
 8. **Better and Better**, only after a reviewer, as one definition with Timeline Trail's real-object rung.
 9. **Print Shop**, a definition only if the developer keeps it.

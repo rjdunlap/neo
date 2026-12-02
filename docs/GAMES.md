@@ -880,4 +880,8 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *school–grown-up* · [Observatory Files](games/observatory-files.md)
 
+### Workshop Cases
+
+*school–grown-up* · [Workshop Cases](games/workshop-cases.md)
+
 <!-- end generated -->

@@ -820,6 +820,7 @@ describe('game registry', () => {
       'word-glue',
       'word-monsters',
       'word-search',
+      'workshop-cases',
       'workshop-detective',
     ];
     expect(
