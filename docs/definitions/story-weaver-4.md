@@ -30,8 +30,8 @@ Each round's topic is seeded: even seeds a **place**, odd seeds a **friend** (so
 | `fish` | has fish swimming in it | have fish swimming in them | fish (new) | pond | meadow, barn |
 | `flowers` | has lots of flowers | have lots of flowers | flower (new) | meadow | — |
 | `grass` | has wide, open grass to run on | have wide, open grass to run on | grass tufts (new) | meadow | — |
-| `roof` | has a roof for rainy days | have a roof for rainy days | roof with drops (new, with `drops`) | barn | pond, meadow, woods |
-| `hay` | has hay to jump in | have hay to jump in | hay bale (new) | barn | pond |
+| `roof` | has a roof for rainy days | have a roof for rainy days | roof with drops (new, with `drops`) | barn | pond, meadow |
+| `hay` | has hay to jump in | have hay to jump in | hay bale (new) | barn | pond, woods |
 | `trees` | has tall trees | have tall trees | `tree` (existing) | woods | — |
 | `mushrooms` | has mushrooms to find | have mushrooms to find | `mushroom` (existing) | woods | — |
 | `ears` | has long, soft ears | have long, soft ears | ears (new) | Bunny | Duck, Turtle |
@@ -50,13 +50,13 @@ Each round's topic is seeded: even seeds a **place**, odd seeds a **friend** (so
 | the pond | `lilypad`, `fish` | `roof`, `hay` |
 | the meadow | `flowers`, `grass` | `roof`, `fish` |
 | the barn | `roof`, `hay` | `lilypad`, `fish` |
-| the woods | `trees`, `mushrooms` | `lilypad`, `roof` |
+| the woods | `trees`, `mushrooms` | `lilypad`, `hay` |
 | Bunny | `ears`, `tail` | `shell`, `feathers` |
 | Duck | `feathers`, `quack` | `shell`, `ears` |
 | Turtle | `shell`, `slow` | `feathers`, `ears` |
 | Frog | `jump`, `ribbit` | `feathers`, `tail` |
 
-**An untrue reason must be plainly untrue of the thing, from its picture and everyday knowledge.** Pairs a child could fairly argue are left out of the untrue lists on purpose: water or flowers by the barn, hay in a meadow, trees around a pond, a stream in the woods, a duck's tail, a bunny that can swim. A reason that is true of a thing is never offered as untrue for it, and every true reason is accepted wherever it is true (a test reads both tables). The build checks each animal fact against a reputable source (a museum, zoo, university or government wildlife page) and records it in its verification entry, as levels 1–3 did; no outside reviewer is needed.
+**An untrue reason must be plainly untrue of the thing, from its picture and everyday knowledge.** Pairs a child could fairly argue are left out of the untrue lists on purpose: water or flowers by the barn, hay in a meadow, trees around a pond, a stream in the woods, trees as a roof from the rain, a duck's tail, a bunny that can swim. A reason that is true of a thing is never offered as untrue for it, and every true reason is accepted wherever it is true (a test reads both tables). The build checks each animal fact against a reputable source (a museum, zoo, university or government wildlife page) and records it in its verification entry, as levels 1–3 did; no outside reviewer is needed.
 
 ## The page and the round
 
@@ -82,14 +82,14 @@ The level 3 three-page layout, in both orientations and in the upright branch, u
 
 ## Voice, how-to and bot
 
-New `weaver.*` lines (`ctx.instruct` for the two instructions, `ctx.say` for the rest; `weaver.*` lines are not in the rendered clip prefixes, so no voice clip is rendered and device speech says them):
+New `weaver.*` lines (`ctx.instruct` for the two instructions, `ctx.say` for the rest). **`weaver` is a rendered clip prefix** (`scripts/voice-clips/clips.mjs`), so the five lines without a slot (`weaver.four.place`, `weaver.four.friend`, `weaver.owl.closing`, `weaver.favcleared`, `weaver.thatsmypage`) need rendered clips, and `scripts/voice-clips/clips.test.mjs` fails CI until they exist; slotted lines stay on device speech:
 
 - `weaver.four.place` "Tell the owl your favorite place, and why it is your favorite." and `weaver.four.friend` "Tell the owl your favorite friend, and why." (the level instruction, by topic)
 - `weaver.owl.reason` "Hoo? Why is {thing} your favorite?"; `weaver.owl.closing` "Hoo? How does your page end?"; `weaver.owl.favorite` "Hoo! Now I know why you like {thing}."
 - `weaver.untruefree` "Hmm. {question} Look at the picture, and pick another reason."; `weaver.untruenudge` "{question} I don't think so. Pick a reason that is true of {thing}." (the owl's tone stays curious)
 - `weaver.favhint` "These are true of {thing}."; `weaver.favcleared` "A new favorite needs new reasons."; `weaver.thatsmypage` "That's my page!"
 
-Tiles say their clause through the existing `weaver.tile` ("{clause}"), the page through `weaver.read`. After `voice.ts` changes, run `node scripts/content-barrels.mjs`.
+Tiles say their clause through the existing `weaver.tile` ("{clause}"), the page through `weaver.read`. After `voice.ts` changes, run `node scripts/content-barrels.mjs`, then render the five clips (`cd scripts/voice-clips && npm ci && node render.mjs`) and commit the `.m4a` files with `src/content/voice-clips.json`. A session that may not run the local voice model leaves the PR as a draft at that step, as Sample Safari's did.
 
 How-to card (`LevelLine`s from 4): a step "Pick a favorite, then a reason that is true of it. *Also* adds a second reason; then pick how the page ends."; a finish "A complete page read to the owl finishes, and so does the green "That's my page" button once there is a reason."; a note "Any favorite is fine. The first reason that is not true of the favorite is free; after that each one counts a miss, and after two misses the true reasons glow (one hint; so does the star button)." Level 1–3 lines get `to: 3` where they now run open-ended.
 
@@ -101,7 +101,7 @@ Every thing's tray has exactly two true and two untrue reasons and no reason is 
 
 ## Build tier
 
-New levels on an existing interaction, with a new rule mode: `npm run typecheck`, the game's rule and upright tests plus content, registry and lands tests, one filtered browser play of level 4 (one untrue reason, one owl question, the finish) and `BROWSER_SUITE=fingerdemo` at level 4, and one portrait screenshot. `npm run build` only if shared files change.
+New levels on an existing interaction, with a new rule mode: `npm run typecheck`, the game's rule and upright tests plus content, registry and lands tests, one filtered browser play of level 4 (one untrue reason, one owl question, the finish) and `BROWSER_SUITE=fingerdemo` at level 4, and one portrait screenshot; the five voice clips rendered. `npm run build` only if shared files change.
 
 ## Open decisions
 
