@@ -79,6 +79,8 @@ Each game writes the "boing, spoken hint, glow after two misses" rule itself: Fi
 
 **Swing Pals split by mode and art built 2026-11-29 ([PR #2501](https://github.com/rjdunlap/neo/pull/2501)).** Level 9's painting (`SwingPaint`) and level 10's row of three (`SwingRow`) live in `src/games/swing-pals/paint-game.ts` and `row-game.ts`, and the swing rig, tree, sky, goals, paw and mitten, with the friends' bell notes and names, in `art.ts`; `game.ts` keeps levels 1–8 and `create()`. The mode files sit beside `game.ts` rather than in `modes/`, so tests that read `src/games/*/*.ts` (the caption test's `instruct(` sweep) still see them. `game.ts` fell from 2,106 to 1,102 lines (73,638 to 38,584 bytes). Moved code is unchanged ([entry](../verification/2026-11-29-swing-pals-split-by-mode-and-art.md)). Item 9 stays open for the other large files.
 
+**Keep House split by mode** (claimed 2026-12-01 by `agy/keep-house-split`).
+
 Game files of 40–68 KB (Caravan Days, River Tablets, Keep House, Light Lab and others) often hold several modes as separate classes. Fill and Dump has four game classes in one file, chosen in `create()`. Split by mode (one file per mode beside `game.ts`, such as `row-game.ts`, since tests read `src/games/*/*.ts`) and art (`art.ts`, as Caravan Days and Measuring Post do). The shell scenes `GameScene.ts` (49 KB) and `CouchScene.ts` (63 KB) are next. Do it when each file next comes up for work, not as a sweep.
 
 ## 10. A formatter and a minimal lint
