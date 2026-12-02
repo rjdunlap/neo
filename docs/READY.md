@@ -22,6 +22,20 @@ Queue reconciled with `origin/main` 2026-10-21; related game work is grouped in 
 
 A playtest fix goes in Next ten under the phone lines.
 
+### Word and arcade playtest builds
+
+Build one phone prototype per session. Start with Rainbreak and Word Trails, then try Word Hop to compare a word ladder with a shared tile rack. Use the [rounds and playtest prompts](IDEAS.md#word-and-arcade-hybrids), and use feedback to reorder later builds.
+
+- **Rainbreak** (`rainbreak`, new interaction): spell a helper from a shared rack, place it, then run a rain pulse through three small layouts.
+- **Word Trails** (`word-trails`, new interaction): cross existing words to lay walkable routes on three pocket maps.
+- **Word Hop** (`word-hop`, new interaction): change one letter per step to plan a route, then hop across the word platforms.
+- **Letter Bumpers** (`letter-bumpers`, new interaction): aim a pinball shot to collect the letters you need, then build a word from the catch tray.
+- **Rhyme Rally** (`rhyme-rally`, new interaction): choose rhyming lines between short music phrases and tap along when the band plays them back.
+- **Word Herd** (`word-herd`, new interaction): build calls from a shared rack to guide critters through a pen.
+- **Word Stack** (`word-stack`, new interaction): make word blocks and choose how to stack them into a stable perch.
+- **Word Kitchen** (`word-kitchen`, new interaction): make ingredient words from a shared rack and choose an order the letters can serve.
+- **Pack & Unpack** (`pack-unpack`, new interaction): add prefixes to action cards and sequence them for a delivery.
+
 ### Unblocked by the decisions of 2026-11-17
 
 Each was skipped as gated by the refill and is settled in the [record](archive/DECISIONS-2026-11-17.md). A slice that names a probe runs it first, in the same session, and stops with a note in the dive if it fails.
