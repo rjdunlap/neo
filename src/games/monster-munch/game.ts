@@ -1,4 +1,4 @@
-import { Circle, Container, Graphics } from 'pixi.js';
+import { Circle, Container, Graphics, Rectangle } from 'pixi.js';
 import { swatch, wood } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import type { LineVars } from '../../audio/voice';
@@ -22,8 +22,12 @@ import {
   MUNCH_PLACES,
   type MunchPlace,
 } from './art';
-import { munchLayout } from './layout';
+import { BASKET_COOKIE, BOX_H, BOX_W, munchLayout, STACK_H, STACK_W } from './layout';
 import {
+  BOX_SIZE,
+  canPack,
+  lunchAnswer,
+  lunchPads,
   lessonPasses,
   shareTurn,
   canCallFriend,
@@ -65,6 +69,47 @@ interface Snack {
 /** Seconds of a quiet table in the sharing lesson before the next monster glows and the pet asks for it. */
 const LESSON_NUDGE = 6;
 
+/** Lunch boxes: where the four cookies sit in a box (a 2 × 2 grid of places), and how big they are there. */
+const BOX_SPOTS = [
+  { x: -27, y: -10 },
+  { x: 27, y: -10 },
+  { x: -27, y: 28 },
+  { x: 27, y: 28 },
+];
+const BOXED_COOKIE = 0.4;
+
+/** An open lunch box with four cookie places; its lid (child `lid`) shuts across the top edge once it is packed. */
+function boxArt(): Container {
+  const box = new Container();
+  const body = new Graphics()
+    .roundRect(-BOX_W / 2, -BOX_H / 2, BOX_W, BOX_H, 14)
+    .fill(wood.light)
+    .stroke({ width: 5, color: wood.line });
+  for (const p of BOX_SPOTS) body.circle(p.x, p.y, 19).fill({ color: wood.fill, alpha: 0.35 });
+  const lid = new Graphics()
+    .roundRect(-BOX_W / 2 - 4, -BOX_H / 2 - 12, BOX_W + 8, 22, 8)
+    .fill(swatch.red.fill)
+    .stroke({ width: 4, color: swatch.red.line });
+  lid.label = 'lid';
+  lid.visible = false;
+  box.addChild(body, lid);
+  return box;
+}
+
+/** The stack of empty lunch boxes, three high. */
+function stackArt(): Container {
+  const c = new Container();
+  for (let i = 0; i < 3; i++) {
+    const b = boxArt();
+    b.scale.set(1.1, 0.42);
+    b.position.set((i % 2) * 6 - 3, 40 - i * 40);
+    b.getChildByLabel('lid')!.visible = true;
+    c.addChild(b);
+  }
+  c.hitArea = new Rectangle(-STACK_W / 2, -STACK_H / 2, STACK_W, STACK_H);
+  return c;
+}
+
 class MonsterMunch implements Game {
   readonly plan: MunchPlan;
   readonly rounds: MunchRound[];
@@ -93,6 +138,12 @@ class MonsterMunch implements Game {
   private readonly tray = new Graphics();
   private readonly sign = new Container();
   private readonly glow = new Graphics();
+  /**
+   * Lunch boxes (level 14): the stack of empty boxes; the cookies still in the basket, by their spot (packing takes the last
+   * four); and the packed boxes, which hold their cookies as children.
+   */
+  private readonly stack = stackArt();
+  private readonly lunch = { basket: [] as Container[], boxes: [] as Container[], gone: [] as Container[] };
   readonly bell: RoundButton;
   readonly cave: RoundButton;
   private view: View;
@@ -135,7 +186,13 @@ class MonsterMunch implements Game {
       .fill(wood.line);
     this.cave = new RoundButton(door, swatch.purple, 60, () => this.callFriend());
     this.cave.visible = this.plan.mode === 'friends';
-    ctx.stage.addChild(this.background, this.tray, this.sign, this.bell, this.cave, this.glow);
+    ctx.stage.addChild(this.background, this.tray, this.sign, this.bell, this.cave, this.stack, this.glow);
+    this.stack.visible = this.plan.mode === 'boxes';
+    // Lunch boxes: the stack and the basket both pack.
+    if (this.stack.visible) {
+      onTap(this.stack, () => this.pack());
+      onTap(this.tray, () => this.pack());
+    }
     // Big bites: the whole room is the move. The tray and sign take no touches, so they fall through to it.
     if (this.lapFeed) onTap(this.background, () => this.touchFeed(), { cooldown: 300 });
   }
@@ -197,6 +254,7 @@ class MonsterMunch implements Game {
     this.wrong = 0;
     this.asking = 'each';
     this.clear();
+    if (this.plan.mode === 'boxes') return this.dealBoxes(quiet);
     const looks = (this.looks = monsterLooks(r.monsters, ctx.rng));
     for (let i = 0; i < (this.plan.mode === 'friends' ? 1 : r.monsters); i++)
       this.addMonster(looks[i], i * 0.15);
@@ -340,14 +398,24 @@ class MonsterMunch implements Game {
     this.monsters.length = 0;
     this.clearPads();
     this.glow.clear();
+    for (const c of [...this.lunch.basket, ...this.lunch.boxes, ...this.lunch.gone]) {
+      this.ctx.tw.kill(c);
+      this.ctx.tw.kill(c.scale);
+      c.destroy({ children: true });
+    }
+    this.lunch.basket.length = this.lunch.boxes.length = this.lunch.gone.length = 0;
   }
 
   private drawSign(want: Order) {
     this.sign.removeChildren().forEach((c) => c.destroy({ children: true }));
     this.sign.visible =
       !this.pads.length &&
-      (this.plan.mode === 'exact' || this.plan.mode === 'two' || this.plan.mode === 'friends');
+      (this.plan.mode === 'exact' ||
+        this.plan.mode === 'two' ||
+        this.plan.mode === 'friends' ||
+        this.plan.mode === 'boxes');
     if (!this.sign.visible) return;
+    if (this.plan.mode === 'boxes') return this.drawBoxSign();
     const board = new Graphics()
       .roundRect(-12, 60, 24, 90, 6)
       .fill(wood.fill)
@@ -383,6 +451,219 @@ class MonsterMunch implements Game {
           .stroke({ width: 3, color: wood.line });
       this.sign.addChild(g);
     }
+  }
+
+  /** Lunch boxes' sign: a box with its four cookie places filled, beside a 4. */
+  private drawBoxSign() {
+    const board = new Graphics()
+      .roundRect(-130, -72, 260, 144, 22)
+      .fill(wood.light)
+      .stroke({ width: 7, color: wood.line });
+    const four = label(String(BOX_SIZE), 68, wood.line);
+    four.position.set(-62, 0);
+    const box = boxArt();
+    box.position.set(50, 4);
+    box.scale.set(0.9);
+    for (const p of BOX_SPOTS) {
+      const c = foodArt('cookie');
+      c.scale.set(BOXED_COOKIE);
+      c.position.set(p.x, p.y);
+      box.addChild(c);
+    }
+    this.sign.addChild(board, four, box);
+  }
+
+  // Lunch boxes (level 14) ------------------------------------------------------
+
+  /** The basket fills with the round's cookies; the stack waits, and the pet says four fit in a box. */
+  private dealBoxes(quiet: boolean) {
+    const r = this.current;
+    const { ctx } = this;
+    this.looks = monsterLooks(Math.max(1, r.monsters), ctx.rng);
+    for (let i = 0; i < r.cookies!; i++) {
+      const node = foodArt('cookie');
+      node.eventMode = 'none';
+      node.scale.set(0);
+      void ctx.tw.to(
+        node.scale,
+        { x: BASKET_COOKIE, y: BASKET_COOKIE },
+        { duration: 0.3, delay: 0.2 + i * 0.04, ease: ease.outBack },
+      );
+      this.lunch.basket.push(node);
+      ctx.stage.addChild(node);
+    }
+    this.stack.alpha = 1;
+    this.drawSign(r.want);
+    this.resize(this.view);
+    this.busy = false;
+    if (!quiet) void this.instruct('munch.lunch');
+  }
+
+  /** "1 cookie", "3 cookies": what is left in the basket. */
+  private get leftWords() {
+    return orderWords({ ...noFood(), cookie: this.lunch.basket.length });
+  }
+
+  /** A tap on the stack or the basket: the stack lifts at once; a box is packed if four cookies wait. Never a miss. */
+  private pack() {
+    if (this.plan.mode !== 'boxes' || this.done || this.lesson.on) return;
+    this.ctx.tw.kill(this.stack.scale);
+    this.stack.scale.set(1.08);
+    void this.ctx.tw.to(this.stack.scale, { x: 1, y: 1 }, { duration: 0.2 });
+    // Taps while a box is packing (or an answer plays) are ignored, never missed.
+    if (this.busy) return;
+    if (!canPack(this.table())) {
+      void this.ctx.say('munch.box-short', { left: this.leftWords });
+      return;
+    }
+    void this.packBox();
+  }
+
+  /**
+   * An open box slides out to the next place in the row, the last four cookies hop in one after another, and the lid shuts.
+   * Timing runs on `tw.wait`, so a resize that settles the box never strands the round.
+   */
+  private async packBox() {
+    const { ctx } = this;
+    this.busy = true;
+    const box = this.slideBox();
+    await ctx.tw.wait(0.35);
+    await this.fillBox(box, BOX_SIZE);
+    const n = this.lunch.boxes.length;
+    if (canPack(this.table())) {
+      void ctx.say('munch.box', { n });
+      this.busy = false;
+      return;
+    }
+    // Packing ends by itself: the stack dims, the leftover stays in the basket, and the question waits for the line.
+    await ctx.say('munch.box', { n });
+    this.stack.alpha = 0.45;
+    const line = ctx.say('munch.box-short', { left: this.leftWords });
+    const r = this.current;
+    this.asking = r.question!;
+    this.showPads(lunchAnswer(r.cookies!, r.question!), lunchPads(r.cookies!, ctx.rng));
+    this.busy = false;
+    const ask =
+      r.question === 'pet'
+        ? 'munch.lunch-pet'
+        : r.question === 'need'
+          ? 'munch.lunch-need'
+          : 'munch.lunch-full';
+    void this.askAfter(line, () => void this.instruct(ask));
+  }
+
+  /** A new open box slides from the stack to the next place in the packed row. */
+  private slideBox(): Container {
+    const box = boxArt();
+    const slot = this.munchLayout().boxes!.row[this.lunch.boxes.length];
+    box.position.copyFrom(this.stack.position);
+    box.scale.set(0.6);
+    this.lunch.boxes.push(box);
+    this.ctx.stage.addChild(box);
+    sfx.pop(5);
+    void this.ctx.tw.to(box, { x: slot.x, y: slot.y }, { duration: 0.35, ease: ease.outQuad });
+    void this.ctx.tw.to(box.scale, { x: 1, y: 1 }, { duration: 0.35 });
+    return box;
+  }
+
+  /** The last `n` cookies in the basket hop into `box` one after another, then its lid shuts. */
+  private async fillBox(box: Container, n: number) {
+    const { ctx } = this;
+    for (let k = 0; k < n; k++) {
+      const c = this.lunch.basket.pop();
+      if (!c) break;
+      ctx.tw.kill(c.scale);
+      c.position.set(c.x - box.x, c.y - box.y);
+      box.addChild(c);
+      sfx.pop(6 + k);
+      void ctx.tw.to(c, BOX_SPOTS[k], { duration: 0.22, ease: ease.outQuad });
+      void ctx.tw.to(c.scale, { x: BOXED_COOKIE, y: BOXED_COOKIE }, { duration: 0.22 });
+      await ctx.tw.wait(0.26);
+    }
+    const lid = box.getChildByLabel('lid')!;
+    lid.visible = true;
+    lid.scale.set(1, 0);
+    sfx.tick();
+    void ctx.tw.to(lid.scale, { y: 1 }, { duration: 0.18, ease: ease.outBack });
+    await ctx.tw.wait(0.2);
+  }
+
+  /** A quick swell and back: the leftover cookies wobble, or the packed boxes pulse. */
+  private pulse(nodes: Container[], rest: number) {
+    nodes.forEach((n, i) => {
+      this.ctx.tw.kill(n.scale);
+      void this.ctx.tw
+        .to(n.scale, { x: rest * 1.25, y: rest * 1.25 }, { duration: 0.15, delay: i * 0.05 })
+        .then(() => this.ctx.tw.to(n.scale, { x: rest, y: rest }, { duration: 0.2 }));
+    });
+  }
+
+  /** A pad at Lunch boxes: a wrong one names the reading she picked and shows what it would mean; the question stays open. */
+  private pickLunch(value: number, answer: number) {
+    const r = this.current;
+    const q = r.question!;
+    const left = { left: this.leftWords };
+    if (value !== answer) {
+      if (q === 'pet') {
+        this.pulse(this.lunch.basket, BASKET_COOKIE);
+        void this.mistake(null, 'munch.lunch-count-left');
+      } else if (value === r.left) {
+        this.pulse(this.lunch.boxes, 1);
+        void this.mistake(null, 'munch.lunch-count-boxes', { n: value });
+      } else {
+        this.pulse(this.lunch.basket, BASKET_COOKIE);
+        void this.mistake(
+          null,
+          q === 'need' ? 'munch.lunch-left-out' : 'munch.lunch-not-full',
+          q === 'need' ? { n: value, ...left } : left,
+        );
+      }
+      return;
+    }
+    sfx.bell(5 + answer, 0.3);
+    void this.answerLunch(q, answer);
+  }
+
+  /** The right reading, shown: the leftover goes to the pet, into one more box, or stays while friends take the full boxes. */
+  private async answerLunch(q: 'pet' | 'need' | 'full', n: number) {
+    const { ctx } = this;
+    this.busy = true;
+    if (q === 'pet') {
+      const to = { x: 90, y: this.view.h - 100 };
+      const leftovers = this.lunch.basket.splice(0);
+      this.lunch.gone.push(...leftovers);
+      leftovers.forEach((c, i) => {
+        void ctx.tw.to(c, to, { duration: 0.35, delay: i * 0.12, ease: ease.inQuad });
+        void ctx.tw.to(c.scale, { x: 0.2, y: 0.2 }, { duration: 0.35, delay: i * 0.12 });
+      });
+      sfx.munch();
+      await ctx.tw.wait(0.4 + leftovers.length * 0.12);
+      leftovers.forEach((c) => (c.visible = false));
+      return this.roundWon('munch.left-yes', { n }, 0.2);
+    }
+    if (q === 'need') {
+      const box = this.slideBox();
+      await ctx.tw.wait(0.35);
+      await this.fillBox(box, this.lunch.basket.length);
+      return this.roundWon('munch.lunch-need-yes', { n }, 0.3);
+    }
+    // One friend to each full box; the leftover cookies roll back into the basket.
+    for (let i = 0; i < n; i++) this.addMonster(this.looks[i], i * 0.15);
+    this.resize(this.view);
+    this.pulse(this.lunch.basket, BASKET_COOKIE);
+    void ctx.say('munch.friend-hi');
+    await ctx.tw.wait(0.6 + n * 0.15);
+    return this.roundWon('munch.lunch-full-yes', { n }, 0.2);
+  }
+
+  private munchLayout() {
+    return munchLayout(this.view, {
+      mode: this.plan.mode,
+      monsters: this.monsters.length,
+      snacks: this.plan.mode === 'boxes' ? (this.current.cookies ?? 0) : this.snacks.length,
+      pads: this.pads.length,
+      lapFeed: this.lapFeed,
+    });
   }
 
   // Feeding -------------------------------------------------------------------
@@ -714,10 +995,10 @@ class MonsterMunch implements Game {
     void this.mistake(null, 'munch.even-no');
   }
 
-  private showPads(answer: number) {
+  private showPads(answer: number, values = numberChoices(answer, this.ctx.rng)) {
     this.clearPads();
     this.sign.visible = false;
-    for (const value of numberChoices(answer, this.ctx.rng)) {
+    for (const value of values) {
       const node = new Container();
       node.addChild(
         new Graphics()
@@ -753,6 +1034,7 @@ class MonsterMunch implements Game {
   private pick(value: number, answer: number) {
     if (this.busy || this.done) return;
     this.askNow();
+    if (this.plan.mode === 'boxes') return this.pickLunch(value, answer);
     if (value !== answer) {
       const left = this.asking === 'left';
       const id = this.asking === 'friends' ? 'munch.friends-no' : left ? 'munch.left-no' : 'munch.each-no';
@@ -989,13 +1271,7 @@ class MonsterMunch implements Game {
 
   resize(v: View) {
     this.view = v;
-    const lay = munchLayout(v, {
-      mode: this.plan.mode,
-      monsters: this.monsters.length,
-      snacks: this.snacks.length,
-      pads: this.pads.length,
-      lapFeed: this.lapFeed,
-    });
+    const lay = this.munchLayout();
     drawPlace(this.background, this.place, v.w, v.h);
     this.tray
       .clear()
@@ -1021,6 +1297,14 @@ class MonsterMunch implements Game {
     this.bell.position.set(lay.bell.x, lay.bell.y);
     this.cave.position.set(lay.cave.x, lay.cave.y);
     this.pads.forEach((p, i) => p.node.position.set(lay.pads[i].x, lay.pads[i].y));
+    if (lay.boxes) {
+      this.stack.position.set(lay.boxes.stack.x, lay.boxes.stack.y);
+      this.lunch.basket.forEach((c, i) => c.position.set(lay.boxes!.cookies[i].x, lay.boxes!.cookies[i].y));
+      this.lunch.boxes.forEach((b, i) => {
+        this.ctx.tw.kill(b);
+        b.position.set(lay.boxes!.row[i].x, lay.boxes!.row[i].y);
+      });
+    }
     this.drawGlow();
   }
 
@@ -1039,6 +1323,9 @@ class MonsterMunch implements Game {
       }
       case 'call':
         ring(this.cave.x, this.cave.y, 76);
+        return;
+      case 'pack':
+        ring(this.stack.x, this.stack.y, 90);
         return;
       case 'bell':
         ring(this.bell.x, this.bell.y, 74);
@@ -1070,6 +1357,8 @@ class MonsterMunch implements Game {
       fed: this.monsters.map((m) => this.have(m)),
       pads: this.pads.map((p) => p.value),
       asking: this.asking,
+      packed: this.lunch.boxes.length,
+      basket: this.lunch.basket.length,
     };
   }
 
@@ -1087,16 +1376,19 @@ class MonsterMunch implements Game {
   }
 
   autotouch(): TouchIntent | null {
-    if (this.busy || this.done || this.lesson.on || !this.monsters.length) return null;
+    if (this.busy || this.done || this.lesson.on) return null;
+    if (!this.monsters.length && this.plan.mode !== 'boxes') return null;
     // Wait for the foods and the answer pads to finish popping in.
     if (
       this.snacks.some((s) => !s.eatenBy && s.node.visible && s.node.scale.x < 0.95) ||
+      this.lunch.basket.some((c) => c.scale.x < BASKET_COOKIE * 0.95) ||
       this.pads.some((p) => p.node.scale.x < 0.95)
     )
       return null;
     const move = munchTouch(this.plan, this.table());
     if (!move) return null;
     if (move === 'call') return { tap: { on: this.cave } };
+    if (move === 'pack') return { tap: { on: this.stack }, pause: 0.3 };
     if (typeof move === 'object' && 'take' in move)
       return { tap: { on: this.monsters[move.take], x: 0, y: MOUTH_Y }, pause: 0.5 };
     if (move === 'bell') return { tap: { on: this.bell } };

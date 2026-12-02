@@ -1,6 +1,6 @@
 # Monster Munch level 14: Lunch boxes (definition)
 
-**Status:** defined 2026-12-01 (docs only); build claimed 2026-12-02 on `claude/monster-munch-lunch-boxes`.
+**Status:** defined 2026-12-01 (docs only); built 2026-12-02 (see the [game page](../games/monster-munch.md)).
 
 *Game `monster-munch` · top of `school`, about 9 and up · from the [number-structure study](../deep-dives/subjects/number-structure.md#candidates-and-recommended-order) NS2, handed to the [Monster Munch dive](../deep-dives/monster-munch.md#build-slices-in-order); home settled by the study's decision 4 (lean: Monster Munch, not Pet Kitchen).*
 
