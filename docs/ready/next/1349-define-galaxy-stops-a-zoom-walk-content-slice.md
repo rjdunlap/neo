@@ -1,0 +1,1 @@
+**Define Galaxy stops, a `zoom-walk` content slice** (docs only; [astronomy study](../../deep-dives/subjects/astronomy.md#build-slices-in-order) slice 7): slide past the solar system to a galaxy full of stars and to many galaxies for S–G; check `zoom-walk`’s definition and queue its build.

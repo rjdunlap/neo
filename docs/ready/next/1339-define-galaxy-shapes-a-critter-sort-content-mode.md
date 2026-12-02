@@ -1,0 +1,1 @@
+**Define Galaxy shapes, a `critter-sort` content mode** (docs only; [astronomy study](../../deep-dives/subjects/astronomy.md#build-slices-in-order) slice 7): sort invented galaxy pictures by visible shape, then guess the rule (with ambiguous cases accepted both ways), for S–U; check the next free level ID and queue its build.
