@@ -752,6 +752,7 @@ describe('game registry', () => {
       'quick-tricks',
       'rain-garden',
       'rainbow-fingers',
+      'rainbreak',
       'ramp-race',
       'read-do',
       'ready-for-adventure',

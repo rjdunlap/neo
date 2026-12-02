@@ -140,6 +140,7 @@ import { VOICE as pyramidSolitaireVoice } from '../games/pyramid-solitaire/voice
 import { VOICE as quickTricksVoice } from '../games/quick-tricks/voice.ts';
 import { VOICE as rainGardenVoice } from '../games/rain-garden/voice.ts';
 import { VOICE as rainbowFingersVoice } from '../games/rainbow-fingers/voice.ts';
+import { VOICE as rainbreakVoice } from '../games/rainbreak/voice.ts';
 import { VOICE as rampRaceVoice } from '../games/ramp-race/voice.ts';
 import { VOICE as readDoVoice } from '../games/read-do/voice.ts';
 import { VOICE as readyForAdventureVoice } from '../games/ready-for-adventure/voice.ts';
@@ -863,6 +864,7 @@ export const SCRIPT = {
   ...quickTricksVoice,
   ...rainGardenVoice,
   ...rainbowFingersVoice,
+  ...rainbreakVoice,
   ...rampRaceVoice,
   ...readDoVoice,
   ...readyForAdventureVoice,

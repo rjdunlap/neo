@@ -351,6 +351,7 @@ export const LANDS: readonly Land[] = [
       'playdate-workshop',
       'common-ground',
       'dream-cards',
+      'rainbreak',
     ],
   },
   {
