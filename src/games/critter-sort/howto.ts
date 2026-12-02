@@ -91,6 +91,11 @@ export const HOW_TO: GameHowTo = {
       text: 'The round ends when every little plant is in a hoop, the middle or on the leaf mat.',
     },
     {
+      from: 14,
+      to: 14,
+      text: 'The round ends when every thing like the sign is in the hoop; sort two signs for one sticker.',
+    },
+    {
       from: 9,
       to: 9,
       text: 'Sort every critter into the hoop or onto the leaf mat in both diagrams for one sticker.',
