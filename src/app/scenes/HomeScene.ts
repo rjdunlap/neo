@@ -48,8 +48,7 @@ import { BallPlay } from './ball-play';
 import { PathSign } from '../../art/path-sign';
 import { foldedMap } from '../../art/folded-map';
 import { fitArt } from '../../ui/origin-art';
-import { neighbours, wayTo } from '../../content/paths';
-import { nextSixPlace } from '../daily-six';
+import { neighbours } from '../../content/paths';
 
 /** Lap and toddler get the ball right here; preschool and older get Play with {pet}, which opens creature play. */
 export const youngHome = () => store.data.profile.band === 'lap' || store.data.profile.band === 'toddler';
@@ -243,11 +242,7 @@ export class HomeScene extends Scene {
       this.sun,
     ];
     this.content.addChild(this.backdrop, this.zones, this.pet, ...things.filter((t): t is Container => !!t));
-    // The path toward the next of today's six carries its card.
-    const next = nextSixPlace(this.app.uprightPhone(), this.app.onPhone);
-    const way = next ? wayTo('home', next.place) : 0;
     for (const arm of this.paths) {
-      arm.markToday(way === arm.dir ? next!.pick.mod : null);
       onTap(arm, () => void this.walkOff(arm), { cooldown: 400 });
     }
     if (this.toy) this.content.addChild(this.toy.shadow, this.toy.ball);

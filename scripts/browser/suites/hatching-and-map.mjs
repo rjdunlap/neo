@@ -61,17 +61,6 @@ export function createSuite({ page, log, ready, scene, pickFirst, addFirstPlayer
     await scene('LocationScene');
     assert.equal(await page.evaluate(() => neo.scene.id), 'rainbow-meadow');
     assert.deepEqual(await page.evaluate(() => neo.scene.paths.map((p) => p.to)), ['home', 'bubble-beach']);
-    // The path toward the next of today's six carries its card: one path at most, the shorter way to its place.
-    const tags = await page.evaluate(async () => {
-      const { nextSixPlace } = await import('/src/app/daily-six.ts');
-      const { wayTo } = await import('/src/content/paths.ts');
-      const next = nextSixPlace(neo.uprightPhone(), neo.onPhone);
-      return {
-        way: next ? wayTo('rainbow-meadow', next.place) : 0,
-        tagged: neo.scene.paths.filter((p) => p.today).map((p) => p.dir),
-      };
-    });
-    assert.deepEqual(tags.tagged, tags.way ? [tags.way] : []);
     await page.waitForTimeout(500);
     await tap('neo.scene.paths[0].badge');
     await scene('HomeScene');
