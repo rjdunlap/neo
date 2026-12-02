@@ -1,6 +1,6 @@
 # Life Story Lab, levels 1–3 (definition)
 
-**Built:** levels 1–2 (branch `claude/nightly-life-story-lab`, PR #2650); to build level 3, read “Levels” (level 3 row), “Sources and species content” (run its source check first) and “Going backwards”.
+**Built:** levels 1–2 (branch `claude/nightly-life-story-lab`, PR #2650); level 3 claimed 2026-12-02 by `claude/life-story-lab-3`. To build level 3, read “Levels” (level 3 row), “Sources and species content” (run its source check first) and “Going backwards”.
 
 Defined 2026-12-02 as slice **4** of the [life-science study](../deep-dives/subjects/life-science.md#build-slices-in-order), from its [candidate row](../deep-dives/subjects/life-science.md#candidates-and-recommended-order), [anchors](../deep-dives/subjects/life-science.md#anchors-and-evidence-limits), [experience notes](../deep-dives/subjects/life-science.md#experience-and-presentation) and the October 23 decision that confirmed it as a new game. It replaces the notebook's Caterpillar Week. Docs only: no game, ID registration, voice line or save field exists yet.
 
