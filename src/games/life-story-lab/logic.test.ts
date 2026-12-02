@@ -16,7 +16,15 @@ import {
   STAGES,
   wingsOpen,
   type HintAction,
+  type Box,
+  CASES,
+  CHANGES,
+  changeAt,
+  FRAME_H,
+  FRAME_W,
+  PAIRS,
 } from './logic';
+import { Rng } from '../../engine/random';
 import { VOICE } from './voice';
 import gameSrc from './game.ts?raw';
 
@@ -281,25 +289,126 @@ describe('hints', () => {
 });
 
 describe('levels', () => {
-  it('the ladder is toddler 1, preschool 1-2, prek 2', () => {
+  it('the ladder is toddler 1, preschool 1-2, prek 2-3, school 3', () => {
     expect(LEVELS.toddler).toEqual({ min: 1, max: 1 });
     expect(LEVELS.preschool).toEqual({ min: 1, max: 2 });
-    expect(LEVELS.prek).toEqual({ min: 2, max: 2 });
-    expect(Object.keys(LEVELS).sort()).toEqual(['preschool', 'prek', 'toddler'].sort());
+    expect(LEVELS.prek).toEqual({ min: 2, max: 3 });
+    expect(LEVELS.school).toEqual({ min: 3, max: 3 });
+    expect(Object.keys(LEVELS).sort()).toEqual(['preschool', 'prek', 'school', 'toddler'].sort());
   });
-  it('every level in every band range has a plan and a description; only level 2 snaps', () => {
+  it('every level in every band range has a plan and a description; only level 2 snaps, only level 3 compares', () => {
     for (const band of Object.keys(LEVELS) as (keyof typeof LEVELS)[]) {
       const r = rangeFor(LEVELS, band);
       for (let l = r.min; l <= r.max; l++) {
         const p = planFor(l);
         expect(p.level).toBe(l);
         expect(p.snapshots).toBe(l === 2);
+        expect(p.compare).toBe(l === 3);
         expect(describeLevel(l).length).toBeGreaterThan(5);
         expect(new LifeState(l).level).toBe(l);
       }
     }
     expect(planFor(0).level).toBe(1);
-    expect(planFor(9).level).toBe(2);
+    expect(planFor(9).level).toBe(3);
+  });
+});
+
+describe('level 3: what changed?', () => {
+  const overlap = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  it.each(CASES.map((c) => [c.id, c] as const))(
+    '%s: two or more true changes, boxes inside the frame and apart',
+    (_, c) => {
+      expect(c.changes.length).toBeGreaterThanOrEqual(2);
+      expect(STAGES.indexOf(c.to)).toBeGreaterThan(STAGES.indexOf(c.from));
+      const all = c.changes.flatMap((ch) => ch.boxes.map((b) => ({ ch: ch.change, b })));
+      for (const { b } of all) {
+        expect(b[0]).toBeGreaterThanOrEqual(-FRAME_W / 2);
+        expect(b[2]).toBeLessThanOrEqual(FRAME_W / 2);
+        expect(b[1]).toBeGreaterThanOrEqual(-FRAME_H / 2);
+        expect(b[3]).toBeLessThanOrEqual(FRAME_H / 2);
+        expect(b[2]).toBeGreaterThan(b[0]);
+        expect(b[3]).toBeGreaterThan(b[1]);
+      }
+      for (let i = 0; i < all.length; i++)
+        for (let j = i + 1; j < all.length; j++)
+          if (all[i].ch !== all[j].ch) expect(overlap(all[i].b, all[j].b)).toBe(false);
+      for (const ch of c.changes) {
+        const [x0, y0, x1, y1] = ch.boxes[0];
+        expect(changeAt(c, (x0 + x1) / 2, (y0 + y1) / 2)).toBe(ch.change);
+      }
+      expect(changeAt(c, 9999, 9999)).toBeNull();
+    },
+  );
+  it('legs and feelers are never changes', () => {
+    expect(CHANGES as readonly string[]).not.toContain('legs');
+    expect(CHANGES as readonly string[]).not.toContain('feelers');
+  });
+  it('seeds 0-199: a valid order, caterpillar → butterfly first, the same seed the same round', () => {
+    for (let seed = 0; seed < 200; seed++) {
+      const a = new LifeState(3, (n) => new Rng(seed).int(0, n - 1));
+      const b = new LifeState(3, (n) => new Rng(seed).int(0, n - 1));
+      expect(a.pairs.length).toBe(PAIRS);
+      expect(a.pairs[0].id).toBe('caterpillar-butterfly');
+      expect(a.pairs[1].id).not.toBe('caterpillar-butterfly');
+      expect(a.pairs.map((p) => p.id)).toEqual(b.pairs.map((p) => p.id));
+    }
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 200; seed++)
+      seen.add(new LifeState(3, (n) => new Rng(seed).int(0, n - 1)).pairs[1].id);
+    expect(seen.size).toBe(2);
+  });
+  it('a pair settles after two found changes; the round ends after the second pair; no hints', () => {
+    const s = new LifeState(3);
+    expect(s.tapChange('wings')).toEqual({ change: 'wings', fresh: true, settled: false, done: false });
+    expect(s.tapChange('wings')?.fresh).toBe(false);
+    expect(s.finishCompare()).toBe(false);
+    expect(s.tapChange('head')).toBeNull();
+    expect(s.tapChange('shape')).toEqual({ change: 'shape', fresh: true, settled: true, done: false });
+    expect(s.tapChange('wings')).toBeNull();
+    expect(s.nextPair()).toBe(true);
+    const [a, b] = s.pair!.changes.map((c) => c.change);
+    s.tapChange(a);
+    expect(s.tapChange(b)?.done).toBe(true);
+    expect(s.nextPair()).toBe(false);
+    expect(s.finishCompare()).toBe(true);
+    expect(s.hints).toBe(0);
+  });
+  it('one found plus Show me settles the pair; Show me counts one hint per pair at most', () => {
+    const s = new LifeState(3);
+    s.tapChange('wings');
+    expect(s.showMe()).toEqual({ change: 'shape', fresh: true, settled: true, done: false });
+    expect(s.showMe()).toBeNull();
+    expect(s.hints).toBe(1);
+    s.nextPair();
+    s.showMe();
+    expect(s.pairSettled).toBe(false);
+    s.askHint();
+    expect(s.pairSettled).toBe(true);
+    expect(s.hints).toBe(2);
+    expect(s.finishCompare()).toBe(true);
+  });
+  it('off-region taps say "look closely" on every second one in a row, and a found change breaks the run', () => {
+    const s = new LifeState(3);
+    expect([s.tapOff(), s.tapOff(), s.tapOff()]).toEqual([false, true, false]);
+    s.tapChange('wings');
+    expect(s.tapOff()).toBe(false);
+    expect(s.hints).toBe(0);
+  });
+  it('the hint always names an unfound change on the showing pair', () => {
+    const s = new LifeState(3);
+    expect(s.hintAction()).toEqual({ kind: 'change', change: 'wings' });
+    s.tapChange('wings');
+    expect(s.hintAction()).toEqual({ kind: 'change', change: 'shape' });
+    s.tapChange('shape');
+    expect(s.hintAction()).toBeNull();
+  });
+  it('restart unlights the showing pair and keeps hints', () => {
+    const s = new LifeState(3);
+    s.showMe();
+    s.restart();
+    expect(s.found.size).toBe(0);
+    expect(s.pairIndex).toBe(0);
+    expect(s.hints).toBe(1);
   });
 });
 
