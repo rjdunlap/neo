@@ -4,12 +4,14 @@ import { computeView } from '../../engine/view';
 import {
   AUTHORED,
   CLUES,
+  CLUES3,
   LEVEL1_WORLDS,
   LEVEL3_WORLDS,
   LEVEL4_WORLDS,
   PAIRS,
   WEATHERS,
   WORLDS,
+  WORLDS3,
   answerOf,
   answersFor,
   available,
@@ -19,6 +21,7 @@ import {
   check,
   check3,
   clueOrder,
+  cluesFor,
   decided,
   decidingPairs,
   decidingSets,
@@ -39,7 +42,9 @@ import {
   type Box,
   type Case,
   type ClueId,
+  type Side,
   type History,
+  type World,
   type Weather,
 } from './logic';
 
@@ -359,12 +364,13 @@ describe('layout', () => {
   const corner = (b: Box, x0: number, y0: number, x1: number, y1: number) =>
     b.x - b.w / 2 < x1 && b.x + b.w / 2 > x0 && b.y - b.h / 2 < y1 && b.y + b.h / 2 > y0;
   for (const [name, v] of Object.entries(VIEWS)) {
-    for (const level of [1, 2, 3, 4]) {
+    for (const level of [1, 2, 3, 4, 5]) {
       it(`${name}, level ${level}: big targets, inside, apart, corners clear`, () => {
         const l = forecastLayout(v, level)!;
         expect(l).not.toBeNull();
         expect(l.cards.length).toBe(answersFor(level).length);
-        const targets = [l.rule, ...CLUES.map((k) => l.flaps[k]), ...l.cards, l.checkBtn];
+        expect(Object.keys(l.flaps).sort()).toEqual([...cluesFor(level)].sort());
+        const targets = [l.rule, ...cluesFor(level).map((k) => l.flaps[k]), ...l.cards, l.checkBtn];
         for (const b of targets) {
           expect(b.w).toBeGreaterThanOrEqual(100);
           expect(b.h).toBeGreaterThanOrEqual(100);
@@ -374,7 +380,7 @@ describe('layout', () => {
         }
         for (let i = 0; i < targets.length; i++)
           for (let k = i + 1; k < targets.length; k++) expect(overlap(targets[i], targets[k])).toBe(false);
-        for (const k of CLUES) {
+        for (const k of cluesFor(level)) {
           expect(l.flaps[k].w).toBeGreaterThanOrEqual(150);
           expect(l.flaps[k].h).toBeGreaterThanOrEqual(150);
         }
@@ -393,8 +399,8 @@ describe('layout', () => {
 
 describe('level 3: two flaps', () => {
   const key = (p: readonly ClueId[]) => [...p].sort().join('+');
-  const upwind = (w: { wind: 'west' | 'east' }): ClueId => w.wind;
-  const downwind = (w: { wind: 'west' | 'east' }): ClueId => (w.wind === 'west' ? 'east' : 'west');
+  const upwind = (w: { wind: Side }): ClueId => w.wind;
+  const downwind = (w: { wind: Side }): ClueId => (w.wind === 'west' ? 'east' : 'west');
 
   it('pair table: 16 worlds decide only by wind + upwind postcard, 8 also by both postcards, 12 (rain upwind) never', () => {
     expect(PAIRS.length).toBe(6);
@@ -536,10 +542,10 @@ describe('level 3: two flaps', () => {
 
 describe('level 4: three flaps, rain or snow', () => {
   const key = (p: readonly ClueId[]) => [...p].sort().join('+');
-  const up = (w: { wind: 'west' | 'east' }): ClueId => w.wind;
-  const down = (w: { wind: 'west' | 'east' }): ClueId => (w.wind === 'west' ? 'east' : 'west');
+  const up = (w: { wind: Side }): ClueId => w.wind;
+  const down = (w: { wind: Side }): ClueId => (w.wind === 'west' ? 'east' : 'west');
   const bothRain = (w: { west: string; east: string }) => w.west === 'rain' && w.east === 'rain';
-  const route = (w: { wind: 'west' | 'east' }) => key(['wind', up(w), 'temp']);
+  const route = (w: { wind: Side }) => key(['wind', up(w), 'temp']);
   const TRIPLES: ClueId[][] = subsets(CLUES).filter((s) => s.length === 3);
 
   it('budget: two at level 3, three at level 4; decidingSets at two are the deciding pairs', () => {
@@ -713,10 +719,233 @@ describe('level 4: three flaps, rain or snow', () => {
 
   it('level 4 is on the ladder without renumbering 1–3, and lays out exactly as level 1', () => {
     expect(planFor(4).level).toBe(4);
-    expect(planFor(9).level).toBe(4);
+    expect(planFor(4.4).level).toBe(4);
     expect(planFor(3).level).toBe(3);
     expect(answersFor(4)).toEqual([...WEATHERS]);
     for (const v of [computeView(1024, 768), computeView(768, 1024), computeView(844, 390)])
       expect(forecastLayout(v, 4)).toEqual(forecastLayout(v, 1));
+  });
+});
+
+describe('level 5: three islands', () => {
+  const key = (p: readonly ClueId[]) => [...p].sort().join('+');
+  const POSTCARDS: ClueId[] = ['west', 'north', 'east'];
+  const sets = (n: number) => subsets(CLUES3).filter((s) => s.length === n);
+  const alike = (w: World) => w.west === w.north && w.north === w.east && w.west !== 'rain';
+  const route = (w: World): ClueId[] => ['wind', w.wind, 'temp'];
+
+  it('has 162 worlds, every one with the north island', () => {
+    expect(WORLDS3.length).toBe(162);
+    expect(new Set(WORLDS3.map((w) => JSON.stringify(w))).size).toBe(162);
+    for (const w of WORLDS3) expect(w.north).toBeDefined();
+    expect(WORLDS3.filter(rainUpwind).length).toBe(54);
+  });
+
+  it('the world tables: no single clue decides; only wind + upwind postcard pairs, and only without rain upwind', () => {
+    let pairWorlds = 0,
+      postcardThrees = 0;
+    for (const w of WORLDS3) {
+      for (const [k] of sets(1)) expect(decided(w, [k])).toBe(false);
+      const pairs = decidingSets(w, 2).map(key);
+      if (rainUpwind(w)) expect(pairs).toEqual([]);
+      else {
+        expect(pairs).toEqual([key(['wind', w.wind])]);
+        pairWorlds++;
+      }
+      const threes = decidingSets(w, 3).map(key);
+      expect(threes).toContain(key(route(w)));
+      if (rainUpwind(w)) expect(threes).toEqual([key(route(w))]);
+      else {
+        // Any three holding the wind and its postcard, and the three postcards only when all alike.
+        const withPair = sets(3).filter((s) => s.includes('wind') && s.includes(w.wind));
+        const expected = withPair.map(key);
+        if (alike(w)) expected.push(key(POSTCARDS));
+        expect(threes.sort()).toEqual(expected.sort());
+      }
+      if (decided(w, POSTCARDS)) postcardThrees++;
+    }
+    expect(pairWorlds).toBe(108);
+    expect(postcardThrees).toBe(12);
+  });
+
+  it('teaching order: the wind, the upwind island, the thermometer, then the other islands in map order', () => {
+    expect(clueOrder({ wind: 'north', west: 'sun', north: 'sun', east: 'sun', temp: 'warm' })).toEqual([
+      'wind',
+      'north',
+      'temp',
+      'west',
+      'east',
+    ]);
+    expect(clueOrder({ wind: 'east', west: 'sun', north: 'sun', east: 'sun', temp: 'warm' })).toEqual([
+      'wind',
+      'east',
+      'temp',
+      'west',
+      'north',
+    ]);
+    // Levels 1–4 keep their four-clue order.
+    expect(clueOrder(AUTHORED[4])).toEqual(['wind', 'east', 'temp', 'west']);
+    expect(available(AUTHORED[5])).toEqual([...CLUES3]);
+    expect(available(AUTHORED[4])).toEqual([...CLUES]);
+  });
+
+  it('a level 5 case is never judged against two-island worlds, or the reverse', () => {
+    // Two-island worlds have no north: wind + west would decide a level 4 case with the west wind.
+    const two: World = { wind: 'west', west: 'sun', east: 'rain', temp: 'warm' };
+    expect(decided(two, ['wind', 'west'])).toBe(true);
+    // The wind alone leaves every sky at both sizes, but only a three-island case ever hears of the north.
+    expect(possible({ ...two, north: 'cloud' }, ['west', 'east']).has('cloudy')).toBe(true);
+    expect(possible(two, ['west', 'east']).has('cloudy')).toBe(false);
+  });
+
+  it('the authored case, row by row', () => {
+    const c = AUTHORED[5];
+    expect(c).toEqual({ wind: 'north', west: 'rain', north: 'cloud', east: 'sun', temp: 'warm' });
+    expect(tomorrow(c)).toBe('cloudy');
+    const left = (open: ClueId[]) => [...possible(c, open)].sort();
+    const completes = (open: ClueId[]) => decidingSets(c, 3).some((s) => open.every((k) => s.includes(k)));
+    for (const [k] of sets(1)) expect(completes([k])).toBe(true);
+    expect(left(['temp'])).toEqual(['cloudy', 'rainy', 'sunny']);
+    expect(left(['west']).length).toBe(4);
+    expect(left(['wind', 'north'])).toEqual(['cloudy']);
+    for (const open of [
+      ['wind', 'west'],
+      ['wind', 'east'],
+    ] as ClueId[][]) {
+      expect(left(open).length).toBe(4);
+      expect(completes(open)).toBe(true);
+    }
+    expect(left(['wind', 'temp'])).toEqual(['cloudy', 'rainy', 'sunny']);
+    expect(left(['north', 'temp'])).toEqual(['cloudy', 'rainy', 'sunny']);
+    for (const open of [
+      ['west', 'east'],
+      ['west', 'temp'],
+      ['east', 'temp'],
+    ] as ClueId[][])
+      expect(completes(open)).toBe(false);
+    for (const third of ['west', 'east', 'temp'] as ClueId[])
+      expect(pairOutcome(c, ['wind', 'north', third])).toBe('decides');
+    for (const open of [
+      ['wind', 'west', 'east'],
+      ['wind', 'west', 'temp'],
+      ['wind', 'east', 'temp'],
+      ['west', 'north', 'east'],
+      ['west', 'north', 'temp'],
+      ['west', 'east', 'temp'],
+      ['north', 'east', 'temp'],
+    ] as ClueId[][])
+      expect(pairOutcome(c, open)).toBe('dead-end');
+  });
+
+  it('the rain-upwind fixture: only wind + Hill Isle + thermometer decides', () => {
+    const c: World = { wind: 'west', west: 'rain', north: 'sun', east: 'rain', temp: 'freezing' };
+    expect(tomorrow(c)).toBe('snowy');
+    expect(decidingSets(c, 3).map(key)).toEqual([key(['wind', 'west', 'temp'])]);
+    expect([...possible(c, ['wind', 'west', 'east'])].sort()).toEqual(['rainy', 'snowy']);
+  });
+
+  it('check3: the one weather left is right; a ruled-out weather names an open clue; a third flap keeps it decided', () => {
+    for (const w of WORLDS3) {
+      if (!rainUpwind(w)) {
+        const open: ClueId[] = ['wind', w.wind];
+        expect(check3(w, open, tomorrow(w))).toEqual({ kind: 'right' });
+        for (const k of CLUES3.filter((x) => !open.includes(x))) expect(decided(w, [...open, k])).toBe(true);
+      }
+      for (const open of [...sets(1), ...sets(2), ...sets(3)])
+        for (const weather of WEATHERS) {
+          const v = check3(w, open, weather);
+          if (v.kind === 'ruled-out') expect(open).toContain(v.by);
+        }
+      for (const open of sets(3))
+        expect(pairOutcome(w, open)).toBe(possible(w, open).size > 1 ? 'dead-end' : 'decides');
+    }
+  });
+
+  it('hints lead somewhere: within three, never a fourth flap, only the route, restarts close one or two postcards', () => {
+    const starts = [[], ...sets(1), ...sets(2)];
+    for (const w of WORLDS3) {
+      for (const start of starts) {
+        let open = [...start];
+        let hints = 0;
+        for (;;) {
+          const h = budgetClue(w, open, 3);
+          if (decided(w, open)) {
+            expect(h).toBeNull();
+            break;
+          }
+          expect(h).not.toBeNull();
+          hints++;
+          expect(hints).toBeLessThanOrEqual(3);
+          // The route, or (all-alike worlds with two other postcards open) the upwind postcard to finish the three.
+          expect(route(w)).toContain(h!.next);
+          if (h!.close.length > 0) {
+            expect(h!.close.length).toBeLessThanOrEqual(2);
+            for (const k of h!.close) {
+              expect(POSTCARDS).toContain(k);
+              expect(k).not.toBe(w.wind);
+            }
+          }
+          open = [...open.filter((k) => !h!.close.includes(k)), h!.next];
+          expect(open.length).toBeLessThanOrEqual(3);
+          expect(new Set(open).size).toBe(open.length);
+        }
+      }
+    }
+  });
+
+  it('a restart closes two postcards only when both off-route postcards are open and cannot be completed', () => {
+    const c = AUTHORED[5];
+    expect(budgetClue(c, ['west', 'east'], 3)).toEqual({ next: 'wind', close: ['west', 'east'] });
+    expect(budgetClue(c, ['wind', 'west'], 3)).toEqual({ next: 'north', close: [] });
+    expect(budgetClue(c, ['wind', 'north'], 3)).toBeNull();
+  });
+
+  it('levels 3–4: the decided guard never fires below the budget', () => {
+    for (const w of LEVEL3_WORLDS)
+      for (const [k] of subsets(CLUES).filter((s) => s.length === 1)) expect(decided(w, [k])).toBe(false);
+    for (const w of LEVEL4_WORLDS)
+      for (const open of subsets(CLUES).filter((s) => s.length <= 2)) expect(decided(w, open)).toBe(false);
+  });
+
+  it('seeded rounds: the authored case first, then three-island worlds, rain upwind at least one round in three', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const rng = new Rng(seed);
+      let h: History = freshHistory();
+      const cs: Case[] = [];
+      for (let i = 0; i < 9; i++) {
+        const r = makeCase(5, rng, i === 0, h);
+        cs.push(r.c);
+        h = r.next;
+      }
+      expect(cs[0]).toEqual(AUTHORED[5]);
+      for (const c of cs) {
+        expect(WORLDS3).toContainEqual(c);
+        expect(c.missing).toBeUndefined();
+      }
+      for (let i = 1; i + 3 <= cs.length; i++) expect(cs.slice(i, i + 3).some(rainUpwind)).toBe(true);
+    }
+    const a = makeCase(5, new Rng(7), false, freshHistory()).c;
+    expect(makeCase(5, new Rng(7), false, freshHistory()).c).toEqual(a);
+  });
+
+  it('level 5 is on the ladder without renumbering 1–4; its board has five flaps and the north island', () => {
+    expect(planFor(5).level).toBe(5);
+    expect(planFor(9).level).toBe(5);
+    expect(planFor(4).level).toBe(4);
+    expect(budgetFor(5)).toBe(3);
+    expect(answersFor(5)).toEqual([...WEATHERS]);
+    expect(cluesFor(5)).toEqual([...CLUES3]);
+    expect(cluesFor(4)).toEqual([...CLUES]);
+    for (const v of [computeView(1024, 768), computeView(844, 390)]) {
+      const l = forecastLayout(v, 5)!;
+      expect(l.windmill).toBeDefined();
+      expect(forecastLayout(v, 4)!.windmill).toBeUndefined();
+      // Sideways: five flaps in one row, map order, and the rule card below the first flap.
+      const xs = CLUES3.map((k) => l.flaps[k].x);
+      expect([...xs].sort((p, q) => p - q)).toEqual(xs);
+      expect(new Set(CLUES3.map((k) => l.flaps[k].y)).size).toBe(1);
+      expect(l.rule.x).toBe(l.flaps.wind.x);
+      expect(l.rule.y).toBeGreaterThan(l.flaps.wind.y);
+    }
   });
 });

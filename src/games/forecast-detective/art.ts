@@ -105,7 +105,51 @@ function lighthouseIsle(g: Graphics, x: number, y: number) {
     .stroke({ width: 3, color: swatch.red.line });
 }
 
-/** The sea, both islands, and the harbour town with its tower (the vane stands on it) and its wall (the thermometer hangs there). */
+/** Windmill Isle (level 5, to the north): a small island with a cream mill, a red cap and four sails; `k` scales it. */
+function windmillIsle(g: Graphics, x: number, y: number, k = 1) {
+  g.ellipse(x, y + 46 * k, 100 * k, 26 * k)
+    .fill(swatch.brown.light)
+    .stroke({ width: 3, color: swatch.brown.line });
+  g.poly([x - 24 * k, y + 40 * k, x - 15 * k, y - 30 * k, x + 15 * k, y - 30 * k, x + 24 * k, y + 40 * k])
+    .fill(cream)
+    .stroke({ width: Math.max(2, 4 * k), color: STONE_LINE });
+  g.roundRect(x - 7 * k, y + 18 * k, 14 * k, 22 * k, 5 * k).fill(wood.fill);
+  g.poly([x - 19 * k, y - 30 * k, x, y - 50 * k, x + 19 * k, y - 30 * k])
+    .fill(swatch.red.fill)
+    .stroke({ width: Math.max(2, 3 * k), color: swatch.red.line });
+  const hx = x,
+    hy = y - 30 * k;
+  for (let i = 0; i < 4; i++) {
+    const a = Math.PI / 4 + (i * Math.PI) / 2;
+    const [dx, dy] = [Math.cos(a), Math.sin(a)];
+    const [px, py] = [-dy, dx];
+    const r0 = 7 * k,
+      r1 = 54 * k,
+      wd = 15 * k;
+    g.poly([
+      hx + dx * r0,
+      hy + dy * r0,
+      hx + dx * r1,
+      hy + dy * r1,
+      hx + dx * r1 + px * wd,
+      hy + dy * r1 + py * wd,
+      hx + dx * r0 + px * wd,
+      hy + dy * r0 + py * wd,
+    ])
+      .fill(0xffffff)
+      .stroke({ width: Math.max(2, 3 * k), color: wood.line });
+  }
+  g.circle(hx, hy, 6 * k).fill(ink);
+}
+
+/** The island a side names, drawn at (x, y). */
+function isle(g: Graphics, side: Side, x: number, y: number) {
+  if (side === 'west') hillIsle(g, x, y);
+  else if (side === 'north') windmillIsle(g, x, y);
+  else lighthouseIsle(g, x, y);
+}
+
+/** The sea, both islands (Windmill Isle too at level 5), and the harbour town with its tower (the vane stands on it) and its wall (the thermometer hangs there). */
 export function sceneArt(l: Layout): Graphics {
   const g = new Graphics();
   const s = l.scene;
@@ -120,6 +164,8 @@ export function sceneArt(l: Layout): Graphics {
         .quadraticCurveTo(x, y - 10, x + 20, y)
         .stroke({ width: 3, color: SEA.fill });
     }
+  // Windmill Isle is further off, so smaller, on the sea's far edge behind the town.
+  if (l.windmill) windmillIsle(g, l.windmill.x, l.windmill.y, 0.55);
   hillIsle(g, l.hill.x, l.hill.y);
   lighthouseIsle(g, l.lighthouse.x, l.lighthouse.y);
   // The town: a quay, three houses and a tower.
@@ -155,7 +201,10 @@ export function sceneArt(l: Layout): Graphics {
   return g;
 }
 
-/** The vane on the tower: the arrow points into the wind, toward the island it blows from; null side for still. */
+/**
+ * The vane on the tower: the arrow points into the wind, toward the island it blows from; null side for still. North
+ * (level 5) points up, the far side of the picture.
+ */
 export function vaneArt(side: Side | null): Graphics {
   const g = new Graphics();
   g.circle(0, 0, 5).fill(ink);
@@ -163,6 +212,7 @@ export function vaneArt(side: Side | null): Graphics {
     g.moveTo(-26, 0).lineTo(26, 0).stroke({ width: 5, color: ink, cap: 'round' });
     return g;
   }
+  if (side === 'north') g.rotation = -Math.PI / 2;
   const d = side === 'west' ? -1 : 1;
   g.moveTo(-30 * d, 0)
     .lineTo(30 * d, 0)
@@ -176,8 +226,23 @@ export function vaneArt(side: Side | null): Graphics {
 /** Wind streaks from the upwind island across the sea to the town. */
 export function streaksArt(l: Layout, side: Side): Graphics {
   const g = new Graphics();
-  const from = side === 'west' ? l.hill : l.lighthouse,
-    to = l.town;
+  const to = l.town;
+  if (side === 'north' && l.windmill) {
+    // From the far island down across the sea toward the town, either side of the tower.
+    const from = l.windmill;
+    const y0 = from.y + 40,
+      y1 = to.y - 50;
+    for (const dx of [-150, -90, 60]) {
+      const x0 = from.x + dx,
+        x1 = x0 + (to.x - from.x) * 0.25;
+      g.moveTo(x0, y0)
+        .quadraticCurveTo(x0 + 14, (y0 + y1) / 2, x1, y1)
+        .stroke({ width: 5, color: 0xffffff, cap: 'round', alpha: 0.9 });
+      g.poly([x1, y1, x1 - 8, y1 - 12, x1 + 8, y1 - 12]).fill({ color: 0xffffff, alpha: 0.9 });
+    }
+    return g;
+  }
+  const from = side === 'west' ? l.hill : l.lighthouse;
   const d = Math.sign(to.x - from.x);
   for (const [dy, len] of [
     [-30, 0.5],
@@ -239,12 +304,11 @@ function postcardArt(side: Side, sky: Sky | null, s: number): Container {
   postcardFrame(g, s);
   g.rect(-s * 0.36, s * 0.04, s * 0.72, s * 0.24).fill(SEA.light);
   c.addChild(g);
-  const isle = new Graphics();
-  if (side === 'west') hillIsle(isle, 0, 0);
-  else lighthouseIsle(isle, 0, 0);
-  isle.scale.set(s * 0.0024);
-  isle.position.set(0, s * 0.1);
-  c.addChild(isle);
+  const ig = new Graphics();
+  isle(ig, side, 0, 0);
+  ig.scale.set(s * 0.0024);
+  ig.position.set(0, s * 0.1);
+  c.addChild(ig);
   if (sky) {
     const w = weatherArt(sky, s * 0.42);
     w.position.set(s * 0.14, -s * 0.14);
@@ -320,12 +384,14 @@ export function clueInside(clue: ClueId, value: Side | Sky | Temp, s: number): C
     const v = vaneArt(value as Side);
     v.scale.set(s / 90);
     const g = new Graphics();
-    // A small island at the end the arrow points to.
-    const d = value === 'west' ? -1 : 1;
-    if (value === 'west') hillIsle(g, 0, 0);
-    else lighthouseIsle(g, 0, 0);
+    // A small island at the end the arrow points to (north: above the vane).
+    const side = value as Side;
+    isle(g, side, 0, 0);
     g.scale.set(s * 0.0016);
-    g.position.set(d * s * 0.26, s * 0.22);
+    if (side === 'north') {
+      g.position.set(s * 0.26, -s * 0.12);
+      v.y = s * 0.12;
+    } else g.position.set((side === 'west' ? -1 : 1) * s * 0.26, s * 0.22);
     c.addChild(g, v);
     return c;
   }
