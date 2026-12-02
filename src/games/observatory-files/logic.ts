@@ -1,11 +1,12 @@
-// Observatory Files levels 1–4 (docs/definitions/observatory-files.md): an invented sky chart turns about a still star
-// behind a fixed horizon (levels 1–3), or an invented star cluster's age dial sets how each mass of star looks (level 4).
+// Observatory Files levels 1–5 (docs/definitions/observatory-files.md): an invented sky chart turns about a still star
+// behind a fixed horizon (levels 1–3), an invented star cluster's age dial sets how each mass of star looks (level 4),
+// or an invented dust cloud sets how much dust light must cross in eye and infrared views (level 5).
 // Set the model until it agrees with every record; keep two settings while both fit, and ask the question that decides
-// between them. Everything here is invented: no real star, pattern, cluster, age, date or place.
+// between them. Everything here is invented: no real star, pattern, cluster, cloud, age, date or place.
 import type { BandLevels } from '../../progress/difficulty';
 
-/** School plays the worked case only (its top, about 11–12); grown-ups also get the open, season and cluster files. */
-export const LEVELS: BandLevels = { school: { min: 1, max: 1 }, grownup: { min: 1, max: 4 } };
+/** School plays the worked case only (its top, about 11–12); grown-ups also get the open, season, cluster and two-view files. */
+export const LEVELS: BandLevels = { school: { min: 1, max: 1 }, grownup: { min: 1, max: 5 } };
 
 /** The three invented patterns: the Zigzag, the Ring and the Ladder. */
 export const PATTERNS = ['zigzag', 'ring', 'ladder'] as const;
@@ -17,10 +18,11 @@ export const SETTINGS = 8;
 
 export type Viewpoint = 'dock' | 'hilltop';
 export const VIEWPOINTS: readonly Viewpoint[] = ['dock', 'hilltop'];
-/** One setting of the model: the dial's notch and where the watcher stands. */
+/** One setting of the model: the dial's notch, where the watcher stands, and (for a cloud case) whether stars sit inside. */
 export interface Setting {
   h: number;
   view: Viewpoint;
+  inside?: boolean;
 }
 
 /** Why a pattern does not show: the tree on the dock's left, or the hill. */
@@ -71,12 +73,36 @@ export interface StarFact {
   mass: Mass;
   look: Look;
 }
-export const isStarFact = (f: Fact | StarFact): f is StarFact => 'mass' in f;
+export const isStarFact = (f: Fact | StarFact | CloudFact): f is StarFact => 'mass' in f;
 
-export type Drawing = readonly (Fact | StarFact)[];
+// The two-view file (level 5) --------------------------------------------------------------------------------------
 
-export function factHolds(f: Fact | StarFact, s: Setting): boolean {
+/** What eyes see vs infrared; switching view never changes a cloud setting, only what the window draws. */
+export type Light = 'visible' | 'infrared';
+/** Three fixed background stars behind the cloud, plus the optional young stars inside its heart. */
+export const CLOUD_STARS = ['bright', 'middle', 'faint', 'inside'] as const;
+export type CloudStar = (typeof CLOUD_STARS)[number];
+/** The dust notch from which each star is hidden in visible light (infrared sees through every notch). */
+export const GONE: Record<CloudStar, number> = { bright: 6, middle: 4, faint: 2, inside: 2 };
+/** Whether a star shows in a given view at a cloud setting. */
+export function cloudShows(light: Light, star: CloudStar, s: Setting): boolean {
+  if (star === 'inside' && !s.inside) return false;
+  if (light === 'infrared') return true;
+  return s.h < GONE[star];
+}
+/** One photo of one star (or the cloud's heart), with eyes or in infrared. */
+export interface CloudFact {
+  light: Light;
+  star: CloudStar;
+  show: boolean;
+}
+export const isCloudFact = (f: Fact | StarFact | CloudFact): f is CloudFact => 'light' in f;
+
+export type Drawing = readonly (Fact | StarFact | CloudFact)[];
+
+export function factHolds(f: Fact | StarFact | CloudFact, s: Setting): boolean {
   if (isStarFact(f)) return lookOf(f.mass, s.h) === f.look;
+  if (isCloudFact(f)) return cloudShows(f.light, f.star, s) === f.show;
   const c = coverOf(f.p, s);
   if (f.show !== (c === null)) return false;
   if (f.at !== undefined && angleOf(f.p, s.h) !== f.at) return false;
@@ -89,18 +115,26 @@ export const fits = (r: Drawing, s: Setting) => r.every((f) => factHolds(f, s));
 export const ALL_SETTINGS: readonly Setting[] = Array.from({ length: SETTINGS }, (_, h) =>
   VIEWPOINTS.map((view) => ({ h, view })),
 ).flat();
-/** Whether two settings match: a cluster case's settings are ages alone, its `view` fixed and ignored. */
-export const sameSetting = (a: Setting, b: Setting, kind: CaseKind = 'chart') =>
-  a.h === b.h && (kind === 'cluster' || a.view === b.view);
+/** All sixteen cloud settings (eight dust notches, inside or empty), dial-major. */
+export const ALL_CLOUD_SETTINGS: readonly Setting[] = Array.from({ length: SETTINGS }, (_, h) =>
+  [true, false].map((inside) => ({ h, view: 'dock' as const, inside })),
+).flat();
+/** Whether two settings match: cluster compares age alone; cloud compares dust notch and inside flag (view is ignored). */
+export const sameSetting = (a: Setting, b: Setting, kind: CaseKind = 'chart') => {
+  if (a.h !== b.h) return false;
+  if (kind === 'cluster') return true;
+  if (kind === 'cloud') return !!a.inside === !!b.inside;
+  return a.view === b.view;
+};
 
 /** A question she may ask in the open case: whether a fact held. Its answer becomes a record from the true setting. */
 export interface Question {
   /** What it asks about. A cluster question's look is only its answer at the first survivor; it names the mass. */
-  ask: Fact | StarFact;
+  ask: Fact | StarFact | CloudFact;
 }
 
-/** A chart case turns the sky and switches viewpoint; a cluster case sets an age on a dial that does not wrap. */
-export type CaseKind = 'chart' | 'cluster';
+/** Chart turns sky + viewpoint; cluster sets age on a non-wrapping dial; cloud sets dust + inside with two views. */
+export type CaseKind = 'chart' | 'cluster' | 'cloud';
 
 export interface Case {
   level: number;
@@ -209,8 +243,35 @@ const CLUSTER: Case = {
   answer: 1,
 };
 
-export const CASES: Record<number, Case> = { 1: WORKED, 2: OPEN, 3: SEASON, 4: CLUSTER };
-export const caseFor = (level: number): Case => CASES[Math.min(4, Math.max(1, level))];
+/**
+ * Level 5, The two-view file: an invented dust cloud and three background stars, M (4, inside), N (4, empty) and
+ * O (2, inside). The bright star showing leaves all three; the middle star hidden rules out O. M and N both fit in
+ * visible light, so Can't tell; only the infrared look at the cloud's heart tells them apart, and it decides M.
+ */
+const TWO_VIEW: Case = {
+  level: 5,
+  kind: 'cloud',
+  letters: ['M', 'N', 'O'],
+  candidates: [
+    { h: 4, view: 'dock', inside: true },
+    { h: 4, view: 'dock', inside: false },
+    { h: 2, view: 'dock', inside: true },
+  ],
+  records: [
+    [{ light: 'visible', star: 'bright', show: true }],
+    [{ light: 'visible', star: 'middle', show: false }],
+  ],
+  openAtStart: 2,
+  questions: [
+    { ask: { light: 'visible', star: 'inside', show: true } },
+    { ask: { light: 'infrared', star: 'inside', show: true } },
+    { ask: { light: 'infrared', star: 'faint', show: true } },
+  ],
+  answer: 0,
+};
+
+export const CASES: Record<number, Case> = { 1: WORKED, 2: OPEN, 3: SEASON, 4: CLUSTER, 5: TWO_VIEW };
+export const caseFor = (level: number): Case => CASES[Math.min(5, Math.max(1, level))];
 /** The ages a cluster case's dial runs over (it does not wrap). */
 export const AGES = SETTINGS;
 
@@ -219,6 +280,7 @@ const DESCRIPTIONS: Record<number, string> = {
   2: 'The open case: two settings fit both drawings, so say you can’t tell yet, then pick the question that decides it',
   3: 'The season file: the same hour on different season steps; say you can’t tell while two fit, then find the one question of three that tells them apart',
   4: 'The cluster file: set an invented cluster’s age until the model matches two snapshots; say you can’t tell while two ages fit, then look closer at the star that tells them apart',
+  5: 'The two-view file: set an invented dust cloud until the model matches two photos; say you can’t tell while two settings fit, then choose the view that can see inside the cloud',
 };
 export const describeLevel = (level: number) => DESCRIPTIONS[caseFor(level).level];
 
@@ -226,6 +288,8 @@ export const describeLevel = (level: number) => DESCRIPTIONS[caseFor(level).leve
 export function answerFor(c: Case, q: Question): Drawing {
   const truth = c.candidates[c.answer];
   if (isStarFact(q.ask)) return [{ mass: q.ask.mass, look: lookOf(q.ask.mass, truth.h) }];
+  if (isCloudFact(q.ask))
+    return [{ light: q.ask.light, star: q.ask.star, show: cloudShows(q.ask.light, q.ask.star, truth) }];
   const yes = factHolds(q.ask, truth);
   if (yes) return [q.ask];
   // A "no": the pattern's real state at the true setting.

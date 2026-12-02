@@ -14,12 +14,19 @@ export const VOICE = {
   'observatory.instruct.4': [
     'These stars all formed together, and bigger stars change sooner. Set the age until the model matches the snapshots, or say you can’t tell yet.',
   ],
+  'observatory.instruct.5': [
+    'A dust cloud hides part of the sky. Set how much dust is in the way until the model matches the photos, or say you can’t tell yet.',
+  ],
   'observatory.age': ['A model: millions of years squeezed into a slide.'],
+  'observatory.depth': ['A model: how much dust the light must cross.'],
   'observatory.instruct.look': ['Which star would tell the two ages apart?'],
+  'observatory.instruct.view': ['Which look could tell if there are stars inside?'],
   'observatory.instruct.ask': ['Which question would tell the two apart?'],
   'observatory.instruct.claim': ['Now which setting fits every drawing?'],
   'observatory.dock': ['From the dock. The tree and the hill hide part of the sky.'],
   'observatory.hilltop': ['From the hilltop. Only the bottom of the sky is under the hill.'],
+  'observatory.eye': ['What eyes see.'],
+  'observatory.infrared': ['Infrared. Eyes can’t see it, so we chose colours in wavelength order.'],
   'observatory.notch': ['Setting {letter}.'],
   'observatory.pick': ['Set the sky to one of the lettered settings first.'],
   'observatory.might': ['It might be. So might another.'],
@@ -42,4 +49,10 @@ export const VOICE = {
   'observatory.snapshot': ['A snapshot of one kind of star: steady, swollen or finished.'],
   'observatory.right.age': ['That’s it! Only {letter} fits every snapshot.'],
   'observatory.done.age': ['Case closed. The model and the snapshots agree.'],
+  'observatory.photo': [
+    'A photo of one star, with eyes or in infrared: a tick if it showed, a cross if it did not.',
+  ],
+  'observatory.pick.dust': ['Set the dust to one of the lettered notches first.'],
+  'observatory.right.view': ['That’s it! Only {letter} fits every photo.'],
+  'observatory.done.view': ['Case closed. The model and the photos agree.'],
 };

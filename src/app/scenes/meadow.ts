@@ -1,6 +1,6 @@
 import { drawBee } from '../../art/bee';
 import { Graphics } from 'pixi.js';
-import { ink, swatch } from '../../art/palette';
+import { ink, RAINBOW, swatch, toward } from '../../art/palette';
 import {
   landButtons,
   layoutSpots,
@@ -120,6 +120,7 @@ export function meadowPlan(layout: LandLayout, view: View, ground: number): Mead
 
 export function drawMeadow(g: Graphics, layout: LandLayout, view: View, ground: number) {
   g.clear();
+  meadowHorizon(g, view, ground);
   const rng = new Rng(17);
   let wing = 0;
   for (const { kind, x, y } of meadowPlan(layout, view, ground)) {
@@ -131,6 +132,46 @@ export function drawMeadow(g: Graphics, layout: LandLayout, view: View, ground: 
     else if (kind === 'bee') drawBee(g, x, y - 20);
     else rabbit(g, x, y, x > view.w / 2 ? -1 : 1);
   }
+}
+
+/**
+ * The meadow's far view (the scenery pass, 2026-12-02): a rainbow over the far hill where the sky has room for one, a
+ * line of round trees along the hilltop, and a hedge of pink and white blossom where the meadow starts.
+ */
+function meadowHorizon(g: Graphics, view: View, ground: number) {
+  const r = Math.min(view.w * 0.34, ground - 90 - 160);
+  if (r >= 90) {
+    const cx = view.w * 0.44;
+    const base = ground - 70;
+    const band = r / 12;
+    RAINBOW.forEach((c, i) => {
+      const outer = r - i * band;
+      const inner = outer - band;
+      const pts: number[] = [];
+      for (let k = 0; k <= 24; k++) {
+        const a = Math.PI + (k / 24) * Math.PI;
+        pts.push(cx + Math.cos(a) * outer, base + Math.sin(a) * outer);
+      }
+      for (let k = 24; k >= 0; k--) {
+        const a = Math.PI + (k / 24) * Math.PI;
+        pts.push(cx + Math.cos(a) * inner, base + Math.sin(a) * inner);
+      }
+      g.poly(pts).fill(toward(swatch[c].fill, 0xffffff, 0.2));
+    });
+  }
+  // Round trees along the far hilltop, two greens, smaller toward the middle so the hill reads far away.
+  const trees = Math.max(4, Math.round(view.w / 110));
+  for (let i = 0; i < trees; i++) {
+    const x = ((i + 0.5) / trees) * view.w + Math.sin(i * 2.3) * 18;
+    const y = ground - 64 + Math.sin(i * 1.7) * 8;
+    const s = 0.8 + 0.25 * Math.abs(x / view.w - 0.5);
+    g.rect(x - 4 * s, y - 26 * s, 8 * s, 28 * s).fill(0xb9824f);
+    g.circle(x, y - 40 * s, 24 * s).fill(i % 3 ? 0x8fc46e : 0x7db860);
+  }
+  // A hedge of blossom where the meadow begins.
+  const n = Math.ceil(view.w / 44) + 1;
+  for (let i = 0; i < n; i++)
+    g.circle(i * 44 - 10, ground - 4 + Math.sin(i * 1.3) * 5, 22).fill(i % 2 ? swatch.pink.light : 0xfffdf6);
 }
 
 const stem = (g: Graphics, x: number, y: number, height: number) =>

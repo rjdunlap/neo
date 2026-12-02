@@ -1,21 +1,25 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ALL_CLOUD_SETTINGS,
   ALL_SETTINGS,
   CASES,
+  CLOUD_STARS,
   CaseRound,
+  GONE,
   LEVELS,
+  MASSES,
   PATTERNS,
+  STAGES,
   angleOf,
   answerFor,
   caseFor,
+  cloudShows,
   coverOf,
   describeLevel,
   fits,
   helps,
   lookOf,
-  MASSES,
   sameSetting,
-  STAGES,
   type Pattern,
   type Setting,
 } from './logic';
@@ -72,14 +76,15 @@ describe('Observatory Files model', () => {
     expect(PATTERNS).toHaveLength(3);
   });
 
-  it('school plays the worked case only; grown-ups all four, each with a description', () => {
+  it('school plays the worked case only; grown-ups all five, each with a description', () => {
     expect(LEVELS.school).toEqual({ min: 1, max: 1 });
-    expect(LEVELS.grownup).toEqual({ min: 1, max: 4 });
+    expect(LEVELS.grownup).toEqual({ min: 1, max: 5 });
     expect(describeLevel(1)).toMatch(/worked case/);
     expect(describeLevel(2)).toMatch(/open case/);
     expect(describeLevel(3)).toMatch(/season file/);
     expect(describeLevel(4)).toMatch(/cluster file/);
-    expect(caseFor(9).level).toBe(4);
+    expect(describeLevel(5)).toMatch(/two-view file/);
+    expect(caseFor(9).level).toBe(5);
     expect(caseFor(0).level).toBe(1);
   });
 });
@@ -335,8 +340,112 @@ describe('Level 4, The cluster file', () => {
   });
 });
 
+/** The definition's every-notch table in visible light (bright / middle / faint / inside when inside=true). */
+const CLOUD_VISIBLE_TABLE = [
+  'true true true true',
+  'true true true true',
+  'true true false false',
+  'true true false false',
+  'true false false false',
+  'true false false false',
+  'false false false false',
+  'false false false false',
+];
+const cloudKey = (s: Setting) => `${s.h}/${s.inside ? 'inside' : 'empty'}`;
+const cloudSurvivors = (records: readonly (readonly Parameters<typeof fits>[0][number][])[]) =>
+  ALL_CLOUD_SETTINGS.filter((s) => records.every((r) => fits(r, s))).map(cloudKey);
+
+describe('The two-view cloud model', () => {
+  it('reads every notch of the definition’s table in visible light and shows everything there is in infrared', () => {
+    CLOUD_VISIBLE_TABLE.forEach((row, h) => {
+      const sIn: Setting = { h, view: 'dock', inside: true };
+      const sEmpty: Setting = { h, view: 'dock', inside: false };
+      expect(
+        CLOUD_STARS.map((star) => String(cloudShows('visible', star, sIn))).join(' '),
+        `vis in ${h}`,
+      ).toBe(row);
+      expect(cloudShows('visible', 'inside', sEmpty), `vis empty ${h}`).toBe(false);
+      expect(CLOUD_STARS.map((star) => cloudShows('infrared', star, sIn))).toEqual([true, true, true, true]);
+      expect(CLOUD_STARS.map((star) => cloudShows('infrared', star, sEmpty))).toEqual([
+        true,
+        true,
+        true,
+        false,
+      ]);
+    });
+    expect(ALL_CLOUD_SETTINGS).toHaveLength(16);
+  });
+
+  it('hides each background star no earlier than a fainter star, and pairs 0–1, 2–3, 4–5, 6–7 to eyes', () => {
+    expect(GONE.faint).toBeLessThanOrEqual(GONE.middle);
+    expect(GONE.middle).toBeLessThanOrEqual(GONE.bright);
+    const vis = (h: number, inside: boolean) =>
+      CLOUD_STARS.map((star) => cloudShows('visible', star, { h, view: 'dock', inside })).join();
+    for (const inside of [false, true]) {
+      expect(vis(0, inside)).toBe(vis(1, inside));
+      expect(vis(2, inside)).toBe(vis(3, inside));
+      expect(vis(4, inside)).toBe(vis(5, inside));
+      expect(vis(6, inside)).toBe(vis(7, inside));
+    }
+  });
+
+  it('matches a cloud setting by dust notch and inside flag, ignoring view', () => {
+    expect(
+      sameSetting({ h: 4, view: 'dock', inside: true }, { h: 4, view: 'hilltop', inside: true }, 'cloud'),
+    ).toBe(true);
+    expect(
+      sameSetting({ h: 4, view: 'dock', inside: true }, { h: 4, view: 'dock', inside: false }, 'cloud'),
+    ).toBe(false);
+    expect(CASES[5].kind).toBe('cloud');
+  });
+});
+
+describe('Level 5, The two-view file', () => {
+  const c = CASES[5];
+  const [r1, r2] = c.records;
+  it('record 1 leaves M, N, O (12 of 16); records 1–2 leave M and N (4/inside, 4/empty, 5/inside, 5/empty)', () => {
+    expect(c.letters).toEqual(['M', 'N', 'O']);
+    expect(c.openAtStart).toBe(2);
+    expect(c.candidates.map((s) => fits(r1, s))).toEqual([true, true, true]);
+    expect(cloudSurvivors([r1])).toHaveLength(12);
+    expect(c.candidates.map((s) => fits(r1, s) && fits(r2, s))).toEqual([true, true, false]);
+    expect(cloudSurvivors([r1, r2])).toEqual(['4/inside', '4/empty', '5/inside', '5/empty']);
+  });
+
+  it('only the infrared look at the cloud’s heart helps; its answer leaves M (and 4/inside, 5/inside of 16)', () => {
+    const fitting = [c.candidates[0], c.candidates[1]];
+    expect(c.questions.map((q) => helps(q, fitting))).toEqual([false, true, false]);
+    const answer = answerFor(c, c.questions[1]);
+    expect(answer).toEqual([{ light: 'infrared', star: 'inside', show: true }]);
+    expect(c.candidates.map((s) => [r1, r2, answer].every((r) => fits(r, s)))).toEqual([true, false, false]);
+    expect(cloudSurvivors([r1, r2, answer])).toEqual(['4/inside', '5/inside']);
+    expect(c.answer).toBe(0);
+  });
+
+  it('O is one miss against record 2; unhelpful Look agains reply no and yes and are free; N after the answer is one miss; M finishes', () => {
+    const r = new CaseRound(5);
+    expect(r.claim(2)).toEqual({ kind: 'wrong', record: 1, opened: false });
+    expect(r.claim(0)).toEqual({ kind: 'might' });
+    expect(r.claim(1)).toEqual({ kind: 'might' });
+    expect(r.cantTell()).toEqual({ kind: 'right', opened: false });
+    expect(r.stage).toBe('ask');
+    expect(r.ask(0)).toEqual({ kind: 'useless', yes: false, look: undefined });
+    expect(r.ask(2)).toEqual({ kind: 'useless', yes: true, look: undefined });
+    expect(r.misses).toBe(1);
+    expect(r.hintAction()).toEqual({ kind: 'ask', q: 1 });
+    expect(r.ask(1)).toEqual({
+      kind: 'decides',
+      record: [{ light: 'infrared', star: 'inside', show: true }],
+    });
+    expect(r.survivors()).toEqual([0]);
+    expect(r.claim(1)).toEqual({ kind: 'wrong', record: 2, opened: false });
+    expect(r.claim(0)).toEqual({ kind: 'right' });
+    expect({ misses: r.misses, hints: r.hints }).toEqual({ misses: 2, hints: 0 });
+  });
+});
+
 describe('hints and accounting', () => {
-  it.each([1, 2, 3, 4])('following hintAction finishes level %i with no miss and no hint', (level) => {
+  it.each([1, 2, 3, 4, 5])('following hintAction finishes level %i with no miss and no hint', (level) => {
     const r = new CaseRound(level);
     for (let step = 0; step < 6 && !r.finished; step++) {
       const a = r.hintAction()!;

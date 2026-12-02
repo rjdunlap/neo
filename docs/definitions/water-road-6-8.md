@@ -1,6 +1,6 @@
 # Water Road, levels 6–8 (definition)
 
-**Built:** levels 6–8 (PR #2608, PR #2611, PR #2616); nothing left to build here (level 9 is AM5).
+**Built:** levels 6–8 (PR #2608, PR #2611, PR #2616); nothing left to build here (AM5, The Water Commissioner, is a [separate Lantern Lake puzzle](water-commissioner.md), not level 9).
 
 Defined 2026-12-01 as slice AM4 (level 6 built 2026-12-01 in [PR #2608](https://github.com/rjdunlap/neo/pull/2608); level 7 built 2026-12-01 in [PR #2611](https://github.com/rjdunlap/neo/pull/2611); level 8 built 2026-12-01 in [PR #2616](https://github.com/rjdunlap/neo/pull/2616)) of the [ancient-mediterranean study](../deep-dives/subjects/ancient-mediterranean.md#build-slices-in-order), extending [Water Road, levels 1–5](water-road.md) (built in PR #1022 and PR #1043). Levels 1–5 are unchanged and never renumbered; existing pins stay valid.
 

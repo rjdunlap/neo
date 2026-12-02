@@ -45,11 +45,10 @@ import { Scene } from '../Scene';
 import { WayOut } from '../leave';
 import { PickHost } from '../pick';
 import { BallPlay } from './ball-play';
-import { PathSign } from '../../art/path-sign';
+import { TrailEnd } from '../../art/trail-end';
 import { foldedMap } from '../../art/folded-map';
 import { fitArt } from '../../ui/origin-art';
-import { neighbours, wayTo } from '../../content/paths';
-import { nextSixPlace } from '../daily-six';
+import { neighbours } from '../../content/paths';
 
 /** Lap and toddler get the ball right here; preschool and older get Play with {pet}, which opens creature play. */
 export const youngHome = () => store.data.profile.band === 'lap' || store.data.profile.band === 'toddler';
@@ -116,8 +115,8 @@ export class HomeScene extends Scene {
   readonly board = new Thing(noticeBoard(), YARD_SIZE.board, YARD_NAMES.board);
   readonly arcade = new Thing(arcadeCabinet(), YARD_SIZE.arcade, YARD_NAMES.arcade);
   /** "Next door" (2026-11-29): the paths out of the yard, one in each bottom corner, to Home's neighbours on the ring (`RING`). */
-  readonly pathLeft = new PathSign(neighbours('home').left, -1);
-  readonly pathRight = new PathSign(neighbours('home').right, 1);
+  readonly pathLeft = new TrailEnd(neighbours('home').left, -1);
+  readonly pathRight = new TrailEnd(neighbours('home').right, 1);
   /** Family play: grown-up couch play, so not for lap and toddler. */
   readonly blanket: Thing | null = this.young
     ? null
@@ -161,7 +160,7 @@ export class HomeScene extends Scene {
     return this.board;
   }
   /** The paths out to the island's places next door. */
-  get paths(): PathSign[] {
+  get paths(): TrailEnd[] {
     return [this.pathLeft, this.pathRight];
   }
   readonly toy: BallPlay | null = this.young
@@ -243,11 +242,7 @@ export class HomeScene extends Scene {
       this.sun,
     ];
     this.content.addChild(this.backdrop, this.zones, this.pet, ...things.filter((t): t is Container => !!t));
-    // The path toward the next of today's six carries its card.
-    const next = nextSixPlace(this.app.uprightPhone(), this.app.onPhone);
-    const way = next ? wayTo('home', next.place) : 0;
     for (const arm of this.paths) {
-      arm.markToday(way === arm.dir ? next!.pick.mod : null);
       onTap(arm, () => void this.walkOff(arm), { cooldown: 400 });
     }
     if (this.toy) this.content.addChild(this.toy.shadow, this.toy.ball);
@@ -276,13 +271,13 @@ export class HomeScene extends Scene {
   }
 
   /** Off along a path: the arm nudges, her friend walks off that side, and the place next door slides in. */
-  private async walkOff(arm: PathSign) {
+  private async walkOff(arm: TrailEnd) {
     if (this.out.leaving || this.pick.covering) return;
     this.out.leaving = true;
     this.gear.hide(true);
     voice.stop();
     sfx.tick();
-    void this.tw.to(arm.arm, { x: arm.dir * 12 }, { duration: 0.12, ease: ease.outBack });
+    void this.tw.to(arm.pill, { x: arm.dir * 12 }, { duration: 0.12, ease: ease.outBack });
     const pet = this.pet;
     pet.scale.x = Math.abs(pet.scale.x) * arm.dir;
     sfx.whoosh();
@@ -482,13 +477,13 @@ export class HomeScene extends Scene {
     put(this.treehouse, l.treehouse);
     put(this.board, l.board);
     put(this.arcade, l.arcade);
-    // A path's spot is the middle of its box; its post stands toward the screen's middle from there.
+    // A way out's spot is the middle of its box's foot; the corner it peeks from is the screen's edge.
     for (const [p, at] of [
       [this.pathLeft, l.pathLeft],
       [this.pathRight, l.pathRight],
     ] as const) {
-      const e = PathSign.extent(p.dir);
-      put(p, { ...at, x: at.x - (e.x + e.w / 2) * at.scale });
+      const e = TrailEnd.box(p.dir);
+      put(p, { ...at, x: at.x - (e.x + e.w / 2) * at.scale, y: at.y - (e.y + e.h) * at.scale });
     }
     put(this.blanket, l.blanket);
     put(this.basket, l.basket);
