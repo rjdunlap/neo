@@ -11,7 +11,9 @@ export const HOW_TO: GameHowTo = {
     { from: 3, to: 3, text: 'If it stays, try another helper.' },
     { from: 4, to: 4, text: 'Tap a test card to run it beside the known trip.' },
     { from: 4, to: 4, text: 'Tap the looking glass when only the asked-about thing changed.' },
+    { from: 5, to: 5, text: 'Tap a seed to look inside its coat.' },
+    { from: 5, to: 5, text: 'Send the corky seed to the island, and the asked-for seed to the meadow tray.' },
   ],
-  finish: 'Every seed in the tray earns a sticker.',
+  finish: 'Every asked-for seed in its place earns a sticker.',
   note: 'A seed that stays is a good test, not a mistake. A fair test changes one thing. This is a toy model: real seeds travel in many ways.',
 };

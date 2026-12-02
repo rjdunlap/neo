@@ -35,4 +35,16 @@ export const VOICE = {
   'seedtest.try': ['Try a test that changes only the helper.'],
   'seedtest.look': ['Look at what changed.'],
   'seedtest.hint': ['Try this one. Only the helper is different.'],
+  // Level 5, A new way to travel. Their own prefix, not a rendered one, so they stay on device speech until clips are made.
+  'seedfloat.ask.plume': [
+    'A new seed! Can you get the corky seed to the island, and the fluffy seed to the meadow tray?',
+  ],
+  'seedfloat.ask.burr': [
+    'A new seed! Can you get the corky seed to the island, and the hooky seed to the meadow tray?',
+  ],
+  'seedfloat.name.corky': ['The corky seed. It has a thick, airy coat.'],
+  'seedfloat.arrived': ['The corky seed floated across to the island!'],
+  'seedfloat.stayed.heavy': ["It stayed. It's too heavy for the wind."],
+  'seedfloat.stayed.water': ['It stayed at the edge. It has no airy coat to float.'],
+  'seedfloat.done': ['Both seeds made it! In this game, the stream carries the corky seed.'],
 } satisfies Record<string, string[]>;

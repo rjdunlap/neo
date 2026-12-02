@@ -11,7 +11,7 @@
 | toddler | 1–2 |
 | preschool | 1–3 |
 | pre-K | 2–4 |
-| school | 3–4 |
+| school | 3–5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -19,6 +19,7 @@
 | 2 | A hitchhiker |
 | 3 | Try both |
 | 4 | Change one thing |
+| 5 | A new way to travel |
 
 <!-- end generated -->
 

@@ -966,9 +966,15 @@ describe('level 5: voice lines', () => {
   it('every seedfloat line the definition lists exists and the scene uses them', () => {
     const lines = raw('voice');
     const defined = new Set([...lines.matchAll(/'(seedfloat\.[\w.]+)'/g)].map((m) => m[1]));
-    const want = ['ask.plume', 'ask.burr', 'name.corky', 'arrived', 'stayed.heavy', 'stayed.water', 'done'].map(
-      (id) => `seedfloat.${id}`,
-    );
+    const want = [
+      'ask.plume',
+      'ask.burr',
+      'name.corky',
+      'arrived',
+      'stayed.heavy',
+      'stayed.water',
+      'done',
+    ].map((id) => `seedfloat.${id}`);
     expect(want.filter((id) => !defined.has(id))).toEqual([]);
     const used = new Set([...raw('game').matchAll(/'(seedfloat\.[\w.]+)'/g)].map((m) => m[1]));
     expect([...used].filter((id) => !defined.has(id))).toEqual([]);

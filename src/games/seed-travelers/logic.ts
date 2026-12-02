@@ -35,7 +35,8 @@ export const carrierFor = (unit: Unit): Carrier => CARRIER_OF[unit];
 /** The unit a carrier takes across. */
 export const unitFor = (carrier: Carrier): Unit => UNIT_OF[carrier];
 /** Where a carrier takes a seed that travels: the stream to the island, the others to the meadow tray. */
-export const destination = (carrier: Carrier): 'tray' | 'island' => (carrier === 'stream' ? 'island' : 'tray');
+export const destination = (carrier: Carrier): 'tray' | 'island' =>
+  carrier === 'stream' ? 'island' : 'tray';
 
 export interface Plan {
   level: 1 | 2 | 3 | 4 | 5;
@@ -169,7 +170,9 @@ export class SeedState {
 
   /** Level 5: whether a seed is one of the two asked for, and already in its asked-for place. */
   delivered(u: Unit): boolean {
-    return (u === 'corky' && this.place.corky === 'island') || (u === this.meadow && this.place[u] === 'tray');
+    return (
+      (u === 'corky' && this.place.corky === 'island') || (u === this.meadow && this.place[u] === 'tray')
+    );
   }
 
   /** Level 5: the next asked-for seed not yet in its place (the corky seed first), or null when both are. */
