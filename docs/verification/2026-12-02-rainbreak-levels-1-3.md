@@ -1,0 +1,5 @@
+# 2026-12-02 — Rainbreak levels 1–3 (PR #2659)
+
+**Changed:** new game `rainbreak` (school levels 1–3, one authored layout each): spell a helper, place it, then run a rain pulse. Game page [rainbreak](../games/rainbreak.md). game-reviewer found lost touch-down squash on rebuilt nodes, resize mid-rain/walk using stale layout, the opening line blocking taps, a double hint charge and a missing level 2 fan intro; all fixed and re-run.
+**Ran:** `npm run typecheck`; `npx vitest run src/games/rainbreak` (64 tests: rule tests plus upright layout at phone, small, tall, captioned and iPad upright and four sideways views); eslint on the game; `BROWSER_SUITE=rainbreak` passed (level 1: free preview rain, wrong helpers gave 1 miss, Show a hint gave 1 hint, finished saving [1,1]; level 3 at 390×844: FAN spends the only A, then clears with NET and DAM saving [0,0]); `fingerdemo` with `FINGER_ONLY=rainbreak` at levels 1, 3 and 2 passed (about 9–10 s each); 2x phone screenshots of each level's start and first helper under `docs/screenshots/rainbreak/`.
+**Not run:** real phone and device speech quality. Full `npm test` and `npm run build` run after this closeout.
