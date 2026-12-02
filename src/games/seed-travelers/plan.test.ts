@@ -102,98 +102,107 @@ const cloneFull = (s: PlanState) => {
   return c;
 };
 
-describe.each(BOARDS.flatMap((b) => UNITS.map((g) => [b, g] as const)))('level 6 on board %s, garden %s', (b, g) => {
-  const plans = reachablePlans(b, g);
+describe.each(BOARDS.flatMap((b) => UNITS.map((g) => [b, g] as const)))(
+  'level 6 on board %s, garden %s',
+  (b, g) => {
+    const plans = reachablePlans(b, g);
 
-  it('reaches every trail of every seed', () => {
-    expect(plans.length).toBeGreaterThan(100);
-  });
+    it('reaches every trail of every seed', () => {
+      expect(plans.length).toBeGreaterThan(100);
+    });
 
-  it('route edits only append a joined place or take off the last one; a not-joined tap changes nothing', () => {
-    for (const s of plans) {
-      const u = s.selected;
-      for (const p of PLACES) {
-        const c = cloneFull(s);
-        const before = u ? [...c.route[u]] : [];
-        const o = c.tapPlace(p);
-        if (!u) {
-          expect(o.kind).toBe('none');
+    it('route edits only append a joined place or take off the last one; a not-joined tap changes nothing', () => {
+      for (const s of plans) {
+        const u = s.selected;
+        for (const p of PLACES) {
+          const c = cloneFull(s);
+          const before = u ? [...c.route[u]] : [];
+          const o = c.tapPlace(p);
+          if (!u) {
+            expect(o.kind).toBe('none');
+            continue;
+          }
+          const after = c.route[u];
+          if (o.kind === 'add') {
+            expect(after).toEqual([...before, p]);
+            expect(before.length === 0 || !['garden', 'island'].includes(before[before.length - 1])).toBe(
+              true,
+            );
+            expect(MAPS[b].some((x) => x.from === (before[before.length - 1] ?? 'hill') && x.to === p)).toBe(
+              true,
+            );
+          } else if (o.kind === 'undo') expect(after).toEqual(before.slice(0, -1));
+          else {
+            expect(o.kind).toBe('not-joined');
+            expect(after).toEqual(before);
+          }
+          for (const v of ALL_UNITS) if (v !== u) expect(c.route[v]).toEqual(s.route[v]);
+        }
+      }
+    });
+
+    it('runs: each seed stops at the first path without its helper, asked-for seeds stay, the rest come home', () => {
+      for (const s0 of plans) {
+        const s = cloneFull(s0);
+        const runs = s.go();
+        if (!runs) {
+          expect(ALL_UNITS.every((u) => s.route[u].length === 0)).toBe(true);
           continue;
         }
-        const after = c.route[u];
-        if (o.kind === 'add') {
-          expect(after).toEqual([...before, p]);
-          expect(before.length === 0 || !['garden', 'island'].includes(before[before.length - 1])).toBe(true);
-          expect(MAPS[b].some((x) => x.from === (before[before.length - 1] ?? 'hill') && x.to === p)).toBe(true);
-        } else if (o.kind === 'undo') expect(after).toEqual(before.slice(0, -1));
-        else {
-          expect(o.kind).toBe('not-joined');
-          expect(after).toEqual(before);
+        expect(runs.map((r) => r.unit)).toEqual(ALL_UNITS.filter((u) => s.route[u].length));
+        for (const r of runs) {
+          const firstStop = r.legs.findIndex((l) => !l.crossed);
+          if (firstStop >= 0) expect(firstStop).toBe(r.legs.length - 1);
+          expect(r.end).toBe(
+            firstStop >= 0 ? r.legs[firstStop].from : s.route[r.unit][s.route[r.unit].length - 1],
+          );
+          if (r.end === 'island') expect(r.unit).toBe('corky');
         }
-        for (const v of ALL_UNITS) if (v !== u) expect(c.route[v]).toEqual(s.route[v]);
-      }
-    }
-  });
-
-  it('runs: each seed stops at the first path without its helper, asked-for seeds stay, the rest come home', () => {
-    for (const s0 of plans) {
-      const s = cloneFull(s0);
-      const runs = s.go();
-      if (!runs) {
-        expect(ALL_UNITS.every((u) => s.route[u].length === 0)).toBe(true);
-        continue;
-      }
-      expect(runs.map((r) => r.unit)).toEqual(ALL_UNITS.filter((u) => s.route[u].length));
-      for (const r of runs) {
-        const firstStop = r.legs.findIndex((l) => !l.crossed);
-        if (firstStop >= 0) expect(firstStop).toBe(r.legs.length - 1);
-        expect(r.end).toBe(firstStop >= 0 ? r.legs[firstStop].from : s.route[r.unit][s.route[r.unit].length - 1]);
-        if (r.end === 'island') expect(r.unit).toBe('corky');
-      }
-      s.land();
-      for (const u of ALL_UNITS) {
-        const want = s.patchFor(u);
-        const r = runs.find((x) => x.unit === u);
-        if (r && want && r.end === want) {
-          expect(s.place[u]).toBe(want);
-          expect(s.delivered.has(u)).toBe(true);
-        } else expect(s.place[u]).toBe('hill');
-      }
-      // Done exactly when both asked-for seeds are delivered, whatever the third seed did.
-      expect(s.done).toBe(s.delivered.has(g) && s.delivered.has('corky'));
-    }
-  });
-
-  it('following the hint from every plan finishes within two seed picks, five place taps per seed and one Go', () => {
-    for (const s0 of plans) {
-      const s = cloneFull(s0);
-      let picks = 0;
-      let gos = 0;
-      const taps: Record<string, number> = {};
-      for (let step = 0; step < 30 && !s.done; step++) {
-        const t = s.hintAction() as PlanTarget;
-        expect(t).not.toBeNull();
-        if ('unit' in t) {
-          picks++;
-          s.tapSeed(t.unit);
-        } else if ('place' in t) {
-          const u = s.selected!;
-          taps[u] = (taps[u] ?? 0) + 1;
-          const o = s.tapPlace(t.place);
-          expect(o.kind).toBe(t.undo ? 'undo' : 'add');
-        } else {
-          gos++;
-          expect(s.go()).not.toBeNull();
-          s.land();
+        s.land();
+        for (const u of ALL_UNITS) {
+          const want = s.patchFor(u);
+          const r = runs.find((x) => x.unit === u);
+          if (r && want && r.end === want) {
+            expect(s.place[u]).toBe(want);
+            expect(s.delivered.has(u)).toBe(true);
+          } else expect(s.place[u]).toBe('hill');
         }
+        // Done exactly when both asked-for seeds are delivered, whatever the third seed did.
+        expect(s.done).toBe(s.delivered.has(g) && s.delivered.has('corky'));
       }
-      expect(s.done).toBe(true);
-      expect(picks).toBeLessThanOrEqual(2);
-      expect(gos).toBe(1);
-      for (const n of Object.values(taps)) expect(n).toBeLessThanOrEqual(5);
-    }
-  });
-});
+    });
+
+    it('following the hint from every plan finishes within two seed picks, five place taps per seed and one Go', () => {
+      for (const s0 of plans) {
+        const s = cloneFull(s0);
+        let picks = 0;
+        let gos = 0;
+        const taps: Record<string, number> = {};
+        for (let step = 0; step < 30 && !s.done; step++) {
+          const t = s.hintAction() as PlanTarget;
+          expect(t).not.toBeNull();
+          if ('unit' in t) {
+            picks++;
+            s.tapSeed(t.unit);
+          } else if ('place' in t) {
+            const u = s.selected!;
+            taps[u] = (taps[u] ?? 0) + 1;
+            const o = s.tapPlace(t.place);
+            expect(o.kind).toBe(t.undo ? 'undo' : 'add');
+          } else {
+            gos++;
+            expect(s.go()).not.toBeNull();
+            s.land();
+          }
+        }
+        expect(s.done).toBe(true);
+        expect(picks).toBeLessThanOrEqual(2);
+        expect(gos).toBe(1);
+        for (const n of Object.values(taps)) expect(n).toBeLessThanOrEqual(5);
+      }
+    });
+  },
+);
 
 describe('level 6: accounting', () => {
   it('a requested hint counts once per asked-for seed, never while a glow is up, and survives Restart', () => {
@@ -285,7 +294,11 @@ describe('level 6: seeded rounds', () => {
   });
 });
 
-const RAW = import.meta.glob<string>('./{voice,plan-scene}.ts', { query: '?raw', import: 'default', eager: true });
+const RAW = import.meta.glob<string>('./{voice,plan-scene}.ts', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
 
 describe('level 6: voice lines', () => {
   it('every seedplan line the definition lists exists, and the scene uses only defined lines', () => {

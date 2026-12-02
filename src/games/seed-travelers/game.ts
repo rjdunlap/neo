@@ -50,6 +50,7 @@ import {
   type Trip,
   type Unit,
 } from './logic';
+import { PlanTrips } from './plan-scene';
 import { ChangeOneThing } from './test-scene';
 
 const ASK: Record<number, LineId> = {
@@ -675,5 +676,7 @@ class SeedTravelers implements Game {
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) =>
-  planFor(ctx.level).level === 4 ? new ChangeOneThing(ctx) : new SeedTravelers(ctx);
+export const create: GameModule['create'] = (ctx) => {
+  const level = planFor(ctx.level).level;
+  return level === 4 ? new ChangeOneThing(ctx) : level === 6 ? new PlanTrips(ctx) : new SeedTravelers(ctx);
+};

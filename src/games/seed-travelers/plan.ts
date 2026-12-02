@@ -26,7 +26,11 @@ export interface MapPath {
   helpers: readonly Carrier[];
 }
 
-const path = (from: MapNode, to: MapStop | MapPatch, ...helpers: Carrier[]): MapPath => ({ from, to, helpers });
+const path = (from: MapNode, to: MapStop | MapPatch, ...helpers: Carrier[]): MapPath => ({
+  from,
+  to,
+  helpers,
+});
 
 /** The two authored boards: the same six paths, different helpers (the definition's table, in its order). */
 export const MAPS: Record<Board, readonly MapPath[]> = {
@@ -109,7 +113,8 @@ export type PlaceOutcome =
   | { kind: 'undo'; place: MapNode }
   | { kind: 'not-joined'; joined: MapNode[] };
 
-const same = (a: readonly MapNode[], b: readonly MapNode[]) => a.length === b.length && a.every((n, i) => n === b[i]);
+const same = (a: readonly MapNode[], b: readonly MapNode[]) =>
+  a.length === b.length && a.every((n, i) => n === b[i]);
 const startsWith = (r: readonly MapNode[], prefix: readonly MapNode[]) =>
   prefix.length <= r.length && prefix.every((n, i) => r[i] === n);
 
@@ -191,7 +196,9 @@ export class PlanState {
 
   /** Whether Go does anything: a seed on the hill has a trail. */
   get canGo() {
-    return !this.running && !this.done && this.order.some((u) => this.place[u] === 'hill' && this.route[u].length);
+    return (
+      !this.running && !this.done && this.order.some((u) => this.place[u] === 'hill' && this.route[u].length)
+    );
   }
 
   /** Run every planned seed on the hill, in hill order, leg by leg. The scene shows it, then calls `land()`. */
@@ -256,7 +263,8 @@ export class PlanState {
   steer(u: Unit, goal: readonly MapNode[]): PlanTarget {
     if (this.selected !== u) return { unit: u };
     const r = this.route[u];
-    if (startsWith(goal, r) && r.length < goal.length) return { place: goal[r.length] as MapStop, undo: false };
+    if (startsWith(goal, r) && r.length < goal.length)
+      return { place: goal[r.length] as MapStop, undo: false };
     return { place: r[r.length - 1] as MapStop, undo: true };
   }
 
@@ -333,7 +341,9 @@ export function planLayout(v: Pick<View, 'w' | 'h'>, order: readonly Unit[] = AL
   const upright = v.h > v.w;
   const cx = v.w / 2;
   const [left, right] = upright ? [v.w * 0.3, v.w * 0.7] : [v.w / 3, (v.w * 2) / 3];
-  const [top, mid, low] = upright ? [v.h * 0.176, v.h * 0.44, v.h * 0.68] : [v.h * 0.22, v.h * 0.5, v.h * 0.79];
+  const [top, mid, low] = upright
+    ? [v.h * 0.176, v.h * 0.44, v.h * 0.68]
+    : [v.h * 0.22, v.h * 0.5, v.h * 0.79];
   const seeds = order.map((_, i) => ({ x: cx + (i - (order.length - 1) / 2) * 150, y: top }));
   return {
     seeds,
