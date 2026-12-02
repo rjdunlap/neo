@@ -137,7 +137,7 @@ None of these blocks the WC1 definition: the lean in each is the default, and de
 3. **WC9 and WC12 cards, WC10 and WC11** handed to the off-screen-companions at-home card (their slice 4) after an ordinary content review.
 4. **WC3 Make the sign** noted for the Read & Do dive (placed as level 7; defined, [definition](../../definitions/read-do-make-the-sign.md), build after Read & Do levels 4–6: [dive](../read-do.md)).
 5. **WC5 Write a guide page** defined after Look It Up is built. Look It Up is built through level 6, so the definition (as its level 7) moved to [Next ten](../../ready/next/) 2026-11-30. **Defined 2026-11-30** ([definition](../../definitions/look-it-up-7.md)): Duckling uses her page, cow, rabbit, frog and African penguin as page animals (pig, duck and bear eat something on every other *Eats* line); **Built 2026-11-30** as Look It Up level 7 (PR #2571).
-6. **WC4 My favorite** and **WC6 Same news, two readers** defined after a child has played WC1.
+6. **WC4 My favorite** (defining 2026-12-02, claimed on branch `claude/define-story-weaver-4`; docs only: `docs/definitions/story-weaver-4.md`) and **WC6 Same news, two readers** defined after a child has played WC1.
 7. **WC7 Claim, reason, example** after `keyboarding-editing` and the `philosophy-reasoning`/`media-literacy` studies; **WC8 Cut to What Matters** after Fewest Clues' decision (speaking-listening decision 3) and the Lantern Lake capacity test.
 
 ## What was built
