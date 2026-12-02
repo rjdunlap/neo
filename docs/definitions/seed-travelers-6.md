@@ -86,7 +86,7 @@ No timer, no score, nothing lost: every run is a test, every seed comes back, an
 
 - **No misses.** Plan edits, `not-joined` taps, runs that stop, a seed sent to the wrong patch and Restart are all free (the study: "plan edits, runs and resets are free").
 - **Free glow:** after two runs in a row that deliver no new asked-for seed, `hintAction`'s target glows on its own; it counts nothing.
-- **Show a hint:** glows `hintAction`'s target. When the target is a place to add or a seed to pick: "Try this." (`seeds.hint`). When it is the trail's last place to take off: "Take this stop off." Either counts one hint at most once per asked-for seed (the garden seed's, the corky seed's), never while a glow is up, and survives Restart. Adaptation is the shell's rule.
+- **Show a hint:** glows `hintAction`'s target. When the target is a place to add or a seed to pick: "Try this." (`seeds.hint`). When it is the trail's last place to take off: "Take this one off." Either counts one hint at most once per asked-for seed (the garden seed's, the corky seed's), never while a glow is up, and survives Restart. Adaptation is the shell's rule.
 
 ## Screen and controls
 
@@ -107,7 +107,7 @@ Positions scale from these as fractions of `view` (the stops at 30% and 70% of t
 ## Ghost finger, how-to card and voice
 
 - **Ghost finger (`autotouch`):** taps the corky seed, the bank and the island; then the garden seed and the first complete garden route that does not work for it on this board (there always is one: board A, the fluffy seed by the bank, the hooky seed by the stump and bank; board B, the fluffy seed by the stump, the hooky seed by the bank), and Go, to show a seed stopping. Then it follows `hintAction` (taking places off, then the working route) and Go.
-- **How-to card:** one level-scoped block, `from: 6, to: 6`: "Tap a seed, then the stops it will pass and the patch." / "Each path's pictures show which helpers work there." / "Tap Go to send them. Tap the last stop again to take it off." The note gains nothing new.
+- **How-to card:** one level-scoped block, `from: 6, to: 6`: "Tap a seed, then the stops it will pass and the patch." / "Each path's pictures show which helpers work there." / "Tap Go to send them. Tap the last place again to take it off." The note gains nothing new.
 - **Co-play:** one person traces a trail with a finger on the screen and says which helper will carry the seed on each path; the other taps it in and presses Go; then swap.
 
 ### Voice
@@ -125,7 +125,7 @@ New lines in `src/games/seed-travelers/voice.ts` under `seedplan.*` (their own p
 | `seedplan.arrived.plume` | The fluffy seed got to the garden! |
 | `seedplan.arrived.burr` | The hooky seed got to the garden! |
 | `seedplan.other` | It got there, but the garden asked for the other seed. |
-| `seedplan.undo` | Take this stop off. |
+| `seedplan.undo` | Take this one off. |
 | `seedplan.done` | Both seeds made it! In this game, each path needs a helper that suits the seed. |
 
 Reused: `seeds.name.plume`, `seeds.name.burr`, `seedfloat.name.corky`, `seedfloat.arrived`, `seeds.hint`. "Stump", "bank", "garden" and "island" are spoken only in these lines; the map's pictures carry the request.
