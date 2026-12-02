@@ -27,7 +27,7 @@ import {
   isFair,
   roundFor,
   type Box,
-  type Carrier,
+  type MeadowCarrier,
   type Pt,
   type Round,
   type Test,
@@ -36,7 +36,7 @@ import {
   testLayout,
   type TestTarget,
   type Thing,
-  type Unit,
+  type MeadowUnit,
 } from './logic';
 
 /**
@@ -56,8 +56,8 @@ const GROUND = 150;
 const FEET = 172;
 const RUN = 2.6;
 
-const ASK: Record<Carrier, LineId> = { breeze: 'seedtest.ask.breeze', fur: 'seedtest.ask.fur' };
-const YES: Record<Carrier, LineId> = { breeze: 'seedtest.yes.breeze', fur: 'seedtest.yes.fur' };
+const ASK: Record<MeadowCarrier, LineId> = { breeze: 'seedtest.ask.breeze', fur: 'seedtest.ask.fur' };
+const YES: Record<MeadowCarrier, LineId> = { breeze: 'seedtest.yes.breeze', fur: 'seedtest.yes.fur' };
 const CHANGED: Record<string, LineId> = {
   helper: 'seedtest.changed.helper',
   seed: 'seedtest.changed.seed',
@@ -66,7 +66,7 @@ const CHANGED: Record<string, LineId> = {
 const NOT: Record<string, LineId> = { seed: 'seedtest.not.seed', 'seed,helper': 'seedtest.not.both' };
 
 /** Where things sit on a table `w` wide, in its own units. */
-function tableSpots(w: number, kind: Carrier) {
+function tableSpots(w: number, kind: MeadowCarrier) {
   const patch = { x: 165, y: 112 };
   const tray = { x: w - 90, y: 165 };
   const inTray = { x: tray.x, y: 140 };
@@ -146,7 +146,7 @@ class Table {
 
   constructor(
     readonly box: Box,
-    readonly kind: Carrier,
+    readonly kind: MeadowCarrier,
     readonly test: Test,
     critter: keyof typeof CRITTERS,
     onSeed: () => void,
@@ -432,7 +432,7 @@ export class ChangeOneThing implements Game {
 
   // ----- taps -----
 
-  private nameSeed(u: Unit) {
+  private nameSeed(u: MeadowUnit) {
     if (this.busy || this.finished) return;
     void this.ctx.say(u === 'plume' ? 'seeds.name.plume' : 'seeds.name.burr');
   }
