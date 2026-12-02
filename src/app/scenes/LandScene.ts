@@ -27,6 +27,7 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import { GAMES } from '../../games/registry';
+import type { GameModule } from '../../games/types';
 import { playBand, type Band } from '../../progress/bands';
 import { store } from '../../progress/store';
 import { RoundButton } from '../../ui/buttons';
@@ -232,13 +233,7 @@ export class LandScene extends Scene {
     this.content.addChild(this.glow, this.field);
     const build = (mods: typeof GAMES, into: Landmark[]) => {
       for (const mod of mods) {
-        const mark = makeLandmark(
-          mod,
-          BOX,
-          store.isNew(mod.id),
-          spotRect({ x: 0, y: 0 }, BOX),
-          !!this.options.backdropImage,
-        );
+        const mark = this.makeMark(mod, store.isNew(mod.id));
         this.track(mark.icon);
         if (mark.sparkle) this.track(mark.sparkle);
         onTap(mark.node, () => this.launch(mark));
@@ -306,6 +301,16 @@ export class LandScene extends Scene {
         { radius: 90 },
       ),
     );
+  }
+
+  /** A game as it stands here: its picture in a box, on a plate over a painted ground. */
+  protected makeMark(mod: GameModule, fresh: boolean): Landmark {
+    return makeLandmark(mod, BOX, fresh, spotRect({ x: 0, y: 0 }, BOX), !!this.options.backdropImage);
+  }
+
+  /** The size a game stands at: all the same in a land's rows. */
+  protected markScale(_mark: Landmark): number {
+    return this.scale0;
   }
 
   /** Every game on the side she sees (hers, or the bigger kids'), on every page. */
@@ -388,10 +393,14 @@ export class LandScene extends Scene {
     }
   }
 
+  /** Walking on from one of the place's own scenes to the next, nothing is said again. */
+  protected greetQuietly = false;
+
   enter() {
     music.play(this.land.music);
     const first = !greeted.has(this.id);
     greeted.add(this.id);
+    if (this.greetQuietly && !first) return;
     if (first && this.id === 'barnyard') {
       sfx.marimba(this.land.music.range[0], 0.24);
       this.motifStep = 1;
@@ -407,7 +416,6 @@ export class LandScene extends Scene {
   private focusSpots(): FocusSpot[] {
     const layout = this.layout;
     if (!layout) return [];
-    const s = this.scale0;
     const arrow = (a: PageArrow): FocusSpot[] =>
       a.visible
         ? [
@@ -423,13 +431,10 @@ export class LandScene extends Scene {
     // Along the path: the back arrow, the page's games, the on arrow.
     const spots: FocusSpot[] = [
       ...arrow(this.prevArrow),
-      ...this.showing.map((m) => ({
-        id: m.mod.id,
-        x: m.node.x,
-        y: m.node.y - 55 * s,
-        r: 85 * s,
-        press: () => this.launch(m),
-      })),
+      ...this.showing.map((m) => {
+        const s = this.markScale(m);
+        return { id: m.mod.id, x: m.node.x, y: m.node.y - 55 * s, r: 85 * s, press: () => this.launch(m) };
+      }),
       ...arrow(this.nextArrow),
     ];
     const hs = this.host.scale.x;
@@ -489,13 +494,10 @@ export class LandScene extends Scene {
   private showPage() {
     this.resize(this.view);
     for (const mark of this.showing) {
+      const s = this.markScale(mark);
       this.tw.kill(mark.node.scale);
-      mark.node.scale.set(this.scale0 * 0.6);
-      void this.tw.to(
-        mark.node.scale,
-        { x: this.scale0, y: this.scale0 },
-        { duration: 0.3, ease: ease.outBack },
-      );
+      mark.node.scale.set(s * 0.6);
+      void this.tw.to(mark.node.scale, { x: s, y: s }, { duration: 0.3, ease: ease.outBack });
     }
   }
 
@@ -546,7 +548,7 @@ export class LandScene extends Scene {
     const mark = this.showing.find((m) => m.mod.id === mod.id)!;
     this.glowLeft = 2.6;
     this.tw.kill(mark.node.scale);
-    const s = this.scale0;
+    const s = this.markScale(mark);
     void this.tw
       .to(mark.node.scale, { x: s * 1.14, y: s * 1.14 }, { duration: 0.18 })
       .then(() => this.tw.to(mark.node.scale, { x: s, y: s }, { duration: 0.3, ease: ease.outBack }));
@@ -586,16 +588,15 @@ export class LandScene extends Scene {
     void voice.say(mod.titleLine);
     sfx.whoosh();
     this.tw.kill(mark.node.scale);
-    void this.tw
-      .to(mark.node.scale, { x: this.scale0 * 1.15, y: this.scale0 * 1.15 }, { duration: 0.2 })
-      .then(() =>
-        this.app.growFrom(mark.node, () =>
-          this.app.go.game(mod.id, playBand(mod.bands, this.band), undefined, false, {
-            land: this.id,
-            page: this.page,
-          }),
-        ),
-      );
+    const s = this.markScale(mark);
+    void this.tw.to(mark.node.scale, { x: s * 1.15, y: s * 1.15 }, { duration: 0.2 }).then(() =>
+      this.app.growFrom(mark.node, () =>
+        this.app.go.game(mod.id, playBand(mod.bands, this.band), undefined, false, {
+          land: this.id,
+          page: this.page,
+        }),
+      ),
+    );
   }
 
   private readonly goHome = () => (this.options.home ?? this.app.go.hub)();
@@ -643,8 +644,9 @@ export class LandScene extends Scene {
     this.glow.clear();
     if (mark && this.glowLeft > 0) {
       const a = Math.min(1, this.glowLeft) * 0.75;
+      const s = this.markScale(mark);
       this.glow
-        .ellipse(mark.node.x, mark.node.y - 4, 105 * this.scale0, 30 * this.scale0)
+        .ellipse(mark.node.x, mark.node.y - 4, 105 * s, 30 * s)
         .fill({ color: swatch.yellow.light, alpha: a });
     }
   }

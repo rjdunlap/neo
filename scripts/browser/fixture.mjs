@@ -159,6 +159,24 @@ export async function createFixture(browser, suite) {
     const screenshot = (name) => page.screenshot({ path: `${output}/${name}.png` });
     /** A full land shows a page at a time: tap its arrows until the game stands on the page (back to the first, then on). */
     async function turnToGame(id) {
+      // A place made of scenes has no arrows: its edges walk to the next scene, so turn its pages directly.
+      if (await page.evaluate(() => !!neo.scene.scenes)) {
+        await page.evaluate((id) => {
+          const at = neo.scene.pages.findIndex((p) => p.some((m) => m.mod.id === id));
+          if (at >= 0 && at !== neo.scene.page) neo.scene.turnPage(at > neo.scene.page ? 1 : -1);
+        }, id);
+        while (
+          await page.evaluate(
+            (id) =>
+              !neo.scene.showing.some((m) => m.mod.id === id) && neo.scene.page < neo.scene.pages.length - 1,
+            id,
+          )
+        ) {
+          await page.evaluate(() => neo.scene.turnPage(1));
+          await page.waitForTimeout(350);
+        }
+        return;
+      }
       while (await page.evaluate(() => neo.scene.prevArrow?.visible)) {
         await tap('neo.scene.prevArrow');
         await page.waitForTimeout(350);
