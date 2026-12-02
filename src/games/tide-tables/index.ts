@@ -2,11 +2,11 @@ import { Container, Graphics } from 'pixi.js';
 import { cream, swatch } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import { jobArt } from '../tide-line/art';
 import type { GameModule } from '../types';
 import { LEVELS, describeLevel } from './logic';
 import { lazyCreate } from '../lazy';
+import { lakePicture } from '../../art/place-objects/lantern-lake';
 
 function icon() {
   const g = new Graphics()
@@ -31,7 +31,7 @@ export const game: GameModule = {
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel,
   music: STYLES.quiet,
-  hubIcon: () => new WigglyIcon(icon()),
+  hubIcon: () => lakePicture('tide-tables'),
   sticker: icon,
   upright: true,
   touchDemo: true,

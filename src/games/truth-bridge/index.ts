@@ -1,11 +1,11 @@
 import { Container, Graphics } from 'pixi.js';
 import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, describeLevel } from './logic';
 import { lazyCreate } from '../lazy';
 import { lantern, drawScene } from './common';
+import { lakePicture } from '../../art/place-objects/lantern-lake';
 
 function icon() {
   const g = new Graphics();
@@ -25,7 +25,7 @@ export const game: GameModule = {
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel,
   music: STYLES.quiet,
-  hubIcon: () => new WigglyIcon(icon()),
+  hubIcon: () => lakePicture('truth-bridge'),
   sticker: icon,
   upright: true,
   touchDemo: true,

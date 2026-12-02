@@ -4,51 +4,14 @@ import { STYLES } from '../../audio/music';
 import { Rng } from '../../engine/random';
 import { rangeFor } from '../../progress/difficulty';
 import { label } from '../../ui/text';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, PICTURE_GRID, planFor, SMALL_GRID } from './logic';
 import { lazyCreate } from '../lazy';
-import { PAPER } from './common';
+import { lakePicture } from '../../art/place-objects/lantern-lake';
 
 /* ---------------------------------------------------------------------------------------------- */
 /* The game's picture                                                                              */
 /* ---------------------------------------------------------------------------------------------- */
-
-/** A little grid of letters with a word found across it. */
-function miniGrid(cell: number): Container {
-  const c = new Container();
-  const rows = ['SFROG', 'WEATK', 'IPQLN', 'MNEWT', 'DUCKS'];
-  const w = rows.length * cell;
-  c.addChild(
-    new Graphics()
-      .roundRect(-w / 2 - 8, -w / 2 - 8, w + 16, w + 16, 14)
-      .fill(PAPER)
-      .stroke({ width: 5, color: 0x9c6b3c }),
-  );
-  const band = new Graphics()
-    .moveTo(-w / 2 + cell * 1.5, -w / 2 + cell * 0.5)
-    .lineTo(-w / 2 + cell * 4.5, -w / 2 + cell * 0.5)
-    .stroke({ width: cell * 0.82, color: swatch.pink.fill, alpha: 0.55, cap: 'round' });
-  c.addChild(band);
-  rows.forEach((row, r) =>
-    [...row].forEach((ch, k) => {
-      const t = label(ch, Math.round(cell * 0.62), ink);
-      t.position.set(-w / 2 + k * cell + cell / 2, -w / 2 + r * cell + cell / 2 + 1);
-      c.addChild(t);
-    }),
-  );
-  return c;
-}
-
-class WordIcon extends WigglyIcon {
-  constructor() {
-    const c = new Container();
-    const mini = miniGrid(34);
-    mini.position.set(0, -100);
-    c.addChild(mini);
-    super(c);
-  }
-}
 
 function sticker(seed: number): Container {
   const rng = new Rng(seed);
@@ -89,7 +52,7 @@ export const wordSearch: GameModule = {
   describeLevel: (level) => planFor(level).name,
   music: STYLES.lullaby,
   upright: true,
-  hubIcon: () => new WordIcon(),
+  hubIcon: () => lakePicture('word-search'),
   sticker,
   create: lazyCreate('word-search', () => import('./game')),
 };
