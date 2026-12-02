@@ -1,0 +1,229 @@
+# The Water Commissioner (definition)
+
+Defined 2026-12-01 as slice **AM5** of the [ancient-mediterranean study](../deep-dives/subjects/ancient-mediterranean.md#build-slices-in-order) ([PR #2615](https://github.com/rjdunlap/neo/pull/2615), branch `claude/define-water-commissioner`). Docs only: no code, no registration, no save field. Study decision 4 was taken 2026-10-23 on the developer's delegation: The Water Commissioner is a **separate Lantern Lake puzzle**, not Water Road level 9, so the child's game keeps its eight levels of one action and Lantern Lake gains a network puzzle. Game id `water-commissioner`; grown-up name *The Water Commissioner*; spoken title "The Water Commissioner". The town is an island town on a slope. Rome, Frontinus and Vitruvius appear only on the grown-up card. No ruler, army or date is spoken.
+
+**Fun action and purpose.** A spring sits at the top of a hillside town. Below it are public fountains, a bath and houses, and a few round stone basins where channels can meet. Faint marks show every place a channel could run. She taps a mark to lay a stone channel there, and taps it again to lift it. Then she opens the spring for a **dry day** and a **full day** and watches the water. The town's rule is the old one: **every public fountain runs before any bath or house**, and every channel must fall. The puzzle is to do it with the **fewest channels**. The learning is **planning a network under an order constraint**. Water only goes down, so the fountains have to be passed in falling order. A fountain passes water on only once it is full, so everything else has to hang below the last fountain. Each shortcut that saves a stone is checked against that rule.
+
+## Overlap, boundaries and reuse
+
+- **Water Road level 8** (*The fountains first*) owns the same priority rule as **outlet heights in one tank**, with a dry-day mark and a full-day mark. The Commissioner keeps the rule and changes the action: **channel layout across a slope and the least-channel search**. Neither game sets outlet heights in the other's way. Water Road levels 4–5 own piers and the fall budget along one road. Here a channel either falls or it does not: no piers, no fall budget.
+- **Island Bridges** owns laying links between islands to meet counts, where a bridge count is the constraint. Here the links are one-way by height, and the constraint is reachability and order, with a minimum to find. **Village Planner** owns placing buildings by rules, not connecting them.
+- **Reuse:**
+  - `onTap` (`src/engine/input.ts`) for channel marks, the spring and the buttons.
+  - Island Bridges' pattern of tapping a link mark to lay and lift (`src/games/island-bridges/game.ts`), by reading it, not by importing it.
+  - Water Road's `channelArt`, `WATER`, `townArt` and `openButtonArt` (`src/games/water-road/art.ts`), imported only if they draw what is needed at these sizes. Otherwise use a small local copy rather than reshaping that file.
+  - Helper House's scene-owned step player for water travel (as Water Road's `flow.ts` uses it), `ctx.particles` for the finish, and `src/progress/coach.ts` for counting.
+  - The network model, search, fault and hint live in a new `logic.ts`. No new engine, save field or render texture.
+- **Placement.** Lantern Lake (`src/content/lands.ts`), appended after `observatory-files`. The land pages by the [location-capacity](location-capacity.md) rule, so the study's "thirteenth Lantern Lake game" capacity test is already a property: `landLayout` returning null is caught by the lands test at every band. The build appends the game and runs that test first. It does not change `LAND_SPOTS`.
+- **History on screen.** None spoken. The grown-up card carries one line, checked by the build against the [Water Road source check](water-road-6-8.md#aqueduct-source-check-2026-12-01) and the study's anchors, and cut if not supported: *Rome's water commissioner Frontinus wrote a book about the city's aqueducts; the architect Vitruvius set the order: public fountains first, then baths, then houses.*
+
+## The model (`logic.ts`)
+
+- **Points.** Each case is a set of named points with a **height** (a whole number, shown on the stone as a numeral, and by contour shading). There are five kinds:
+  - `spring`: one, the source.
+  - `basin`: a junction. Water passes straight through.
+  - `fountain`: a public basin. It takes one unit and passes water on only once full, by overflow.
+  - `bath`: takes one unit and passes nothing on.
+  - `house`: takes one unit and passes nothing on.
+- **Channel marks (slots).** Each case authors a list of unordered point pairs. A laid channel carries water from its higher end to its lower end. A channel between equal heights is **flat** and carries nothing. The **plan** is the set of laid channels; laying and lifting are free.
+- **Wet points.** Starting from the spring, follow laid channels downhill, passing through the spring, basins and fountains and stopping at baths and houses. A point the walk reaches is wet.
+- **Units, dry day and full day.** The spring's daily units are drawn as drops beside it.
+  - **Dry day:** exactly as many units as there are fountains. On a dry day, water reaching a fork can go either way, so the rule has to hold **for every way the water could split**. The rule holds when no unit can reach a bath or house while any fountain is still not full.
+  - **Full day:** the spring runs long enough to fill every outlet its channels reach. Water that spills down a dead-end channel costs nothing.
+  - The study's "spring with so many units a day" lives here, and in the two-day animation.
+- **`works(case, plan)`** is true when both of these hold:
+  1. **Every outlet is wet** (the full day).
+  2. **Fountains first:** for every bath or house X and every fountain F, every path of laid, falling channels from the spring to X passes through F. That is the dry-day condition exactly: a path that avoids F reaches X after filling at most every other fountain, which is at most one unit fewer than the dry day gives, so a unit could reach X before F is full. The test is to remove F from the network and check that no bath or house is still wet.
+
+  Two consequences follow. All fountains lie on one falling chain from the spring, so they are passed in falling height order. Every bath and house hangs below the lowest fountain.
+- **The least plan.** `least(case)` enumerates every subset of the case's slots, which is at most 2^18 = 262,144 sets and runs in milliseconds, and returns the working plans of smallest size. Each authored case has **exactly one**, pinned by test.
+- **`fault(case, plan)`**, for the explanation after a failed opening. It returns the first problem in this order:
+  1. `{ kind: 'dry', outlet, slot? }`: the first dry outlet in the case's outlet order. If a laid slot touches that outlet but cannot carry water into it, the fault also names the slot. A slot cannot carry water in if it is flat, runs uphill into the outlet, or starts at a bath or house.
+  2. `{ kind: 'first', fountain, outlet }`: the highest fountain that some path skips, and the first bath or house that path reaches.
+- **Seeded variation.** The seed may mirror the slope left to right. It also chooses which of two drawn house styles each house uses and shuffles the order in which the spring's drops sparkle. Heights, slots and every count below are invariant.
+
+### Level 1, *Fountains first* (case `hillside`)
+
+Points, as (x, y) on a 7 × 10 layout grid with y down, and height:
+
+| Point | Kind | Height | (x, y) |
+| --- | --- | --- | --- |
+| S | spring | 9 | (0, 0.5) |
+| A | basin | 7 | (3, 2) |
+| F1 | fountain | 6 | (1, 2.5) |
+| F2 | fountain | 5 | (2, 4) |
+| C | basin | 5 | (5, 3) |
+| D | basin | 4 | (2, 7) |
+| B | bath | 3 | (0, 7.5) |
+| H | house | 2 | (2, 9) |
+
+Twelve slots: S–A, S–F1, A–F1, A–C, F1–F2, F1–B, C–F2 (flat), F2–B, F2–D, C–D, D–H, B–H.
+
+The least plan, 5 channels, is **S–F1, F1–F2, F2–B, F2–D, D–H**. The traps:
+- **F1–B** feeds the bath before the second fountain.
+- **S–A, A–C, C–D** reaches the house past both fountains.
+- **C–F2** is flat.
+- **B–H** asks a bath to pass water on.
+
+### Level 2, *Three fountains in a row* (case `terraces`)
+
+| Point | Kind | Height | (x, y) |
+| --- | --- | --- | --- |
+| S | spring | 9 | (2.5, 0) |
+| A | basin | 8 | (5, 0.5) |
+| F1 | fountain | 7 | (0, 1.5) |
+| F2 | fountain | 6 | (2.5, 2.5) |
+| E | basin | 6 | (0, 4) |
+| G | basin | 5 | (6, 4.5) |
+| F3 | fountain | 4 | (3.5, 5.5) |
+| K | basin | 3 | (5, 6.5) |
+| B | bath | 2 | (0, 7.5) |
+| H1 | house | 2 | (2, 8) |
+| H2 | house | 1 | (3.5, 9) |
+
+Eighteen slots: S–A, S–F1, A–F1, A–F2, F1–F2, F1–E, E–F2 (flat), E–G, E–F3, F2–G, G–F3, G–K, F3–K, F3–B, K–H1, K–H2, B–H1, H1–H2.
+
+There is no channel straight from the second fountain to the third, so the chain needs basin G. The least plan, 8 channels, is **S–F1, F1–F2, F2–G, G–F3, F3–K, F3–B, K–H1, K–H2**. The traps:
+- **A–F2** skips the first fountain.
+- **F1–E, E–F3** skips the second.
+- **G–K** hangs the houses above the third fountain.
+- **E–F2** is flat.
+- **H1–H2** asks a house to pass water on.
+
+**Layout.** Both layouts were checked by script while writing this definition:
+- No two slot segments cross.
+- No point lies within 0.6 grid units of a slot it does not end.
+- No two points are closer than 1.3.
+- No two slot midpoints, and no midpoint and point, are closer than 0.8.
+- A higher point is always drawn higher on screen (no ties across heights).
+
+The coordinates fix the **topology and reading order**, not exact positions: no count depends on where a point is drawn. The build may stretch, shift or mirror points so long as these checks still hold at the real view sizes, and pins them as a layout test. Two places need that freedom:
+- **The home corner.** Level 1's spring at (0, 0.5) and level 2's F1 at (0, 1.5) sit where `HOME_CORNER` is likely to be, so they are shifted clear, in both mirrors.
+- **Landscape.** The design area is only 768 units tall, so a uniform unit is about 72 and points 1.3 apart are under 100. Landscape stretches the grid wider than tall where that keeps the checks. Failing that, it takes the grown-up fallback of zooming or scrolling a board that cannot fit. Upright needs no fallback: on the phone view (768 wide) a uniform unit of about 105 fits 100-unit points and 64-unit slot marks 0.8 units apart.
+
+### Facts proved by exhaustive enumeration (checked by script while writing this definition; pin by test)
+
+| | Level 1 | Level 2 |
+| --- | --- | --- |
+| Slots / subsets | 12 / 4,096 | 18 / 262,144 |
+| Working plans | 68 | 280 |
+| Least size, and how many | 5, exactly 1 | 8, exactly 1 |
+| Working plans by size | 5:1, 6:7, 7:19, 8:24, 9:14, 10:3 | 8:1, 9:10, 10:39, 11:77, 12:84, 13:51, 14:16, 15:2 |
+| Working plans above the least where **no single channel can be lifted** | exactly 1: S–A, A–F1 in place of S–F1 | exactly 1: S–A, A–F1 in place of S–F1 |
+| Every slot laid | fails *fountains first* at F1 (the house via A–C–D) | fails *fountains first* at F1 (bath and both houses) |
+
+The traps above give these results, pinned by test:
+
+| Level | Plan | Result |
+| --- | --- | --- |
+| 1 | S–F1, F1–F2, F1–B, F2–D, D–H | `first` at F2, bath |
+| 1 | S–F1, F1–F2, F2–B, B–H | `dry`, house |
+| 1 | S–A, A–C, C–F2, S–F1, F2–B, F2–D, D–H | `dry`: F2 and everything below it, because C–F2 is flat |
+| 2 | S–F1, F1–F2, F1–E, E–F3, F3–K, F3–B, K–H1, K–H2 | `first` at F2 |
+| 2 | S–F1, S–A, A–F2, F2–G, G–F3, F3–K, F3–B, K–H1, K–H2 | `first` at F1 |
+| 2 | S–F1, F1–F2, F2–G, G–K, K–H1, K–H2, G–F3, F3–B | `first` at F3, both houses |
+| 2 | the least plan with K–H2 replaced by H1–H2 | `dry`, H2 |
+
+## Screen and controls
+
+- **Upright first** (the phone focus). The slope fills the screen above a footer strip. The footer holds:
+  - the **channel counter**: "Channels: N" and, once known, "Fewest: M";
+  - **Open the spring**;
+  - **Show me**;
+  - **Clear**.
+
+  In landscape the footer becomes a right-hand panel. Layout comes from `view` in `resize()`, never from `window`.
+- **Target sizes.** Points are at least 100 logical units at every view. Slot marks are tapped at their midpoints, where each has a lay/lift target. These targets are at least 100 units where the view allows, and never below 64, the grown-up band's minimum. No two targets overlap, and none overlaps `PET_CORNER` or `HOME_CORNER`. This is pinned at the four landscape views and the `UPRIGHT_VIEWS`.
+- **Telling points apart.** Points are never told apart by colour alone. Each kind has its own shape: the spring is a rock with a falling line, a basin a plain ring, a fountain a bowl with a jet, the bath a long pool with steps, and a house a roof. The height numeral is on each stone. Flat slots look no different until water meets them; spotting them from the numerals is part of the puzzle.
+- **Laying and lifting.** Tapping a slot mark lays a channel, with a stone sound on touch-down, and tapping it again lifts the channel. Neither is ever wrong, and the counter updates. Tapping a point speaks its kind and height ("Fountain, height six"). There are no drags.
+- **Opening the spring** plays the **dry day** first. A number of drops equal to the fountain count runs down the laid channels, filling fountain basins in flow order and stopping at a flat or uphill channel with a small splash. Drops are routed so that what she sees matches the verdict:
+  - When *fountains first* fails, the first drop goes along the path `fault` names, so she sees the bath or house drink early.
+  - Otherwise drops fill the fountain chain in order and never enter a dead-end channel on the dry day. A plan with a spare dead end still shows every fountain running.
+
+  Then the **full day** plays, filling every outlet the channels reach. Water travels by the scene-owned step player, and Open is disabled while it runs.
+- Keys and a pad: arrows move a ring over points and slot marks in reading order; Enter taps; Esc goes through `App.escape()`.
+
+## Accounting, help and finishing
+
+- **A miss** is an opening of the spring where `works` is false. It counts one miss per opening, however many faults there are. The pet explains the `fault` by pointing at it, never at the answer:
+  - dry outlet: "This one got no water." If the fault names a slot, the pet adds "That channel is flat", "That channel runs uphill" or "A bath passes no water on", as fits.
+  - `first`: "On a dry day, this could drink before that fountain." The skipped fountain and the outlet both pulse.
+- **A working plan with extra channels is never a miss and does not finish the round.** The water runs on both days, the town cheers briefly, and the counter shows "Fewest: M". Then the pet says one of two things:
+  - If some single channel can be lifted with the plan still working, it says "It works! One of these channels isn't needed." It does not say which.
+  - Otherwise it says "It works! A shorter plan takes a different way." This is the one plan per level that the table above pins.
+
+  She keeps her plan and trims it. Lifting is free.
+- **The finish** comes when an opening works with exactly the least number of channels. The water runs both days, the fountains sparkle, and `ctx.finish({ misses, hints })` is called once. One sticker, as for every game. Nothing is kept: no creation and no journal entry.
+- **Hint rule (`channelHint`).** **Show me**, or the automatic glow after two misses, counts **1 hint** per use and makes one change in this order:
+  1. glow the first slot of the least plan that is not laid ("Lay this one"), in the least plan's water order from the spring;
+  2. otherwise, glow a laid slot outside the least plan ("Lift this one"), choosing first a slot that breaks *fountains first* and then the others in slot order.
+
+  The study asks that a hint strictly reduce the candidate set. With one least plan, that is pinned as follows: the set of channels still to change, her plan's symmetric difference with the least plan, **shrinks by exactly one with every followed hint**, and every hint names a channel to lay that is in the least plan or one to lift that is not. Following hints from any plan, including the empty plan and the all-slots plan, finishes the level.
+- **Clear** lifts every channel; it is not counted. There is no other undo, since lifting is the undo.
+
+## Levels and bands
+
+| Level | Name | What changes |
+| --- | --- | --- |
+| 1 | *Fountains first* | Two fountains, a bath and a house; one chain and a short fan below the last fountain |
+| 2 | *Three fountains in a row* | Three fountains with no direct channel between the second and third; a basin bridges the gap, and two shortcuts skip a fountain |
+
+**Bands.** `grownup` levels 1 to 2, the default: the study's audience is "M–G", and Two Tablets set the precedent. The build writes the `BandLevels` table, reads it with `rangeFor`, and gives `describeLevel` plain text:
+- 1: `"Fountains first: lay the fewest falling channels so two fountains run before the bath and house"`
+- 2: `"Three fountains in a row: bridge a gap with a basin and avoid the shortcuts that skip a fountain"`
+
+## Rule tests (`logic.test.ts`)
+
+- **Exhaustive counts.** For each level, enumerate every subset and assert the facts table: working-plan counts by size, one least plan equal to the authored list, and exactly one stuck plan above the least with its channels named. Run the check for the mirrored layout too.
+- **`works` against a brute-force dry day.** For every plan where every outlet is wet (276 at level 1, 4,472 at level 2), search every way the dry day's drops could take forks. A fountain absorbs one drop and then overflows, a bath or house absorbs, and a dead end spills. Assert that some routing lets a bath or house drink while a fountain is not full exactly when *fountains first* fails. This agreement held on every one of those plans when checked by script while writing this definition.
+- The trap plans above return the named faults.
+- Flat slots (C–F2, E–F2) carry nothing in either direction, and a channel starting at a bath or house (B–H, B–H1, H1–H2) carries nothing onward.
+- **Hints.** From the empty plan, from the all-slots plan and from each trap plan, repeated followed hints reach the least plan. The symmetric difference shrinks by one each time, and a hint never lifts a least-plan channel or lays one outside it.
+- **Accounting.** A failed opening is one miss, whatever the number of faults. A working non-least opening is neither a miss nor a finish, and it chooses the correct one of the two lines. Laying, lifting, Clear and tapping points are never misses.
+- **Layout (`commissionerLayout`).** The geometry facts above: no crossing segments, the point, midpoint and spacing distances, height order on screen, and target sizes at every landscape and upright view clear of the corners.
+
+## Ghost finger, how-to card, voice and registration
+
+- **Ghost finger.** The `autotouch()` bot plays one wrong opening and then the finish:
+  - Level 1: lay S–F1, F1–F2, F1–B, F2–D and D–H, then open the spring. The fault is `first` at F2, for the bath. Lift F1–B, lay F2–B, and open again to finish.
+  - Level 2: lay S–A, A–F2, F2–G, G–F3, F3–K, F3–B, K–H1, K–H2 and S–F1, then open the spring. The fault is `first` at F1. Press **Show me**, which glows F1–F2, and lay it. Lift S–A and A–F2, and open again to finish.
+- **How-to card** (`howto.ts`, level-scoped):
+  - level 1: "Tap the marks to lay channels downhill. Every fountain must run before the bath and the house. Use as few channels as you can."
+  - level 2: "Water only runs down, so the fountains go highest to lowest. A basin can bridge a gap."
+- **Voice lines** in `voice.ts`:
+  - the instruction the pet repeats: "Bring water to the town. Fountains first, and as few channels as you can."
+  - the point names with height: "Fountain, height six"
+  - the fault lines and the two works-with-extras lines above
+  - the hint lines: "Lay this one." and "Lift this one."
+  - the finish line: "Fewest channels. The fountains run first."
+
+  Run `node scripts/content-barrels.mjs` after.
+- **Registration.** `src/games/water-commissioner/index.ts` exports a `GameModule` listed last in Lantern Lake's `games`, with:
+  - `challenge: 'space'` and skills `planning`, `logic`, as Island Bridges has;
+  - `region` copied from the Lantern Lake puzzle it most resembles, or else Two Tablets';
+  - a hub icon (a fountain bowl under a falling channel) and sticker art (three stacked fountain bowls overflowing into each other).
+
+  The id `water-commissioner` is stable. There is no save field, no pin special case, and no tie to Water Road's levels or pins.
+- **Co-play and off-screen.**
+  - Co-play: one person reads the heights aloud while the other lays channels, and they argue the shortcut together.
+  - Off-screen: pour water down a sloping tray of paper cups joined by straws or folded-card gutters, and see which cup fills first.
+- **Couch play.** None. The couch catalog (`src/couch/`) is a separate route, and a one-player network puzzle with a moving ring has nothing for a shared screen, so it is not offered there and [COUCH-PLAY](../COUCH-PLAY.md) needs no change. A couch version would be its own definition: for example, two commissioners race to the least plan on mirrored slopes.
+
+## Check tier (for the build)
+
+This is a new game, so the build runs:
+- the lands test at every band after appending to Lantern Lake;
+- typecheck;
+- unit tests (the enumeration takes milliseconds);
+- **one** filtered scripted play of level 1 and level 2, with one wrong opening, one works-with-extras opening and one hint;
+- one upright phone screenshot (390 × 844);
+- `fingerdemo` at level 2;
+- `npm run game-docs`.
+
+`npm run build` is needed only if shared files or assets change. The registry's upright-ready list gains the game, since it is built upright first. Docs: the game's page `docs/games/water-commissioner.md`, the study's AM5 row as built, and a verification entry.
+
+## Open decisions
+
+- **School access.** The default is `grownup` only. If the lands test and a read-through suggest level 1 is within reach of an older school child, the build may add `school` level 1, a one-line change, and say so.
+- **More cases.** Any later case, such as two springs, a spring too low for one fountain so that a fountain must be left dry and said so, or a seeded generator, needs its own enumeration test proving one least plan and its stuck-plan count.
+- **The one historical line.** It is kept only if the build's source check supports it.
