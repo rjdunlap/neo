@@ -1,10 +1,10 @@
 import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { icon } from './art';
 import { LEVELS, describeLevel } from './logic';
 import { lazyCreate } from '../lazy';
+import { lakePicture } from '../../art/place-objects/lantern-lake';
 
 export const game: GameModule = {
   id: 'harbor-orders',
@@ -21,7 +21,7 @@ export const game: GameModule = {
   describeLevel,
   music: STYLES.quiet,
   touchDemo: true,
-  hubIcon: () => new WigglyIcon(icon()),
+  hubIcon: () => lakePicture('harbor-orders'),
   sticker: () => icon(),
   upright: true,
   create: lazyCreate('harbor-orders', () => import('./game')),
