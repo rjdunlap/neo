@@ -1,5 +1,9 @@
 import {
   fits,
+  galaxyValue,
+  isGalaxyRule,
+  type GalaxyKind,
+  type GalaxyRule,
   matterValue,
   MATTER_THINGS,
   type MatterRule,
@@ -38,7 +42,9 @@ export interface SortPlan {
   /** Count the sorted parts, then compare their quantities. */
   count?: boolean;
   /** Little plants grown from one big plant's seeds, or everyday things (Material Match), instead of critters. */
-  cast?: 'plants' | 'things';
+  cast?: 'plants' | 'things' | 'galaxies';
+  /** Galaxy shapes: the first round sorts on one hoop and the leaf mat before the rounds of `mode` (see `roundMode`). */
+  sortFirst?: boolean;
   /** The third look: some critters wear a scarf and "wearing a scarf" joins the rules this plan may use. */
   scarf?: boolean;
 }
@@ -118,7 +124,7 @@ export const PLANS: SortPlan[] = [
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 14, order: [6, 1, 14] },
   prek: { min: 1, max: 14, order: [6, 1, 12, 14, 2, 3, 13] },
-  school: { min: 2, max: 14, order: [2, 12, 14, 3, 13, 4, 5, 7, 8, 9, 10, 11] },
+  school: { min: 2, max: 15, order: [2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11] },
 };
 
 // Existing plan IDs never move: 10 and 11 sit beside PLANS rather than in it.
@@ -165,16 +171,27 @@ export const MATTER_PLAN: SortPlan = {
   cast: 'things',
   name: 'Material Match: pick things up to see if they are soft, hard, bendy or see-through; put the ones like the sign in the hoop',
 };
+/** Galaxy shapes (level 15): sort invented galaxy pictures by shape, then guess the rule of sorted ones. */
+export const GALAXY_PLAN: SortPlan = {
+  mode: 'guess',
+  critters: 6,
+  rounds: 3,
+  cast: 'galaxies',
+  sortFirst: true,
+  name: 'Galaxy shapes: sort galaxy pictures by arms, a bar, a smooth oval or no set shape, then guess the rule; one seen edge-on fits either way',
+};
 export const planFor = (level: number) =>
-  level === 10
-    ? PICK_PLAN
-    : level === 11
-      ? COUNT_PLAN
-      : level === 12 || level === 13
-        ? SPROUT_PLANS[level]
-        : level === 14
-          ? MATTER_PLAN
-          : PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
+  level === 15
+    ? GALAXY_PLAN
+    : level === 10
+      ? PICK_PLAN
+      : level === 11
+        ? COUNT_PLAN
+        : level === 12 || level === 13
+          ? SPROUT_PLANS[level]
+          : level === 14
+            ? MATTER_PLAN
+            : PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
 
 /** The signs of Material Match by band: preschool meets the touch words first. */
 export const matterSigns = (band: string): MatterRule[] =>
@@ -193,6 +210,60 @@ export function makeThingRound(plan: SortPlan, rng: Rng, band: string, avoid?: s
     const fitting = things.filter((k) => matterValue(k, rule)).length;
     if (fitting < 2 || fitting > 3) continue;
     return { rules: [rule], critters: things.map((kind) => ({ kind: 'cow', hat: false, thing: { kind } })) };
+  }
+}
+
+const GALAXY_SIGNS: GalaxyRule[] = ['arms', 'bar', 'oval', 'patchy'];
+const DEFINITE: GalaxyKind[] = ['spiral', 'barred', 'oval', 'patchy'];
+
+function newGalaxy(kind: GalaxyKind, rng: Rng): SortCritter {
+  return {
+    kind: 'cow',
+    hat: false,
+    galaxy: {
+      kind,
+      turn: rng.range(0, Math.PI * 2),
+      size: rng.range(0.85, 1),
+      tint: rng.chance(0.5) ? 1 : 0,
+    },
+  };
+}
+
+/**
+ * A Galaxy shapes round. Round 0 sorts: the sign is arms or bar, exactly one galaxy is seen edge-on (right in the hoop
+ * or on the mat), at least two definite galaxies fit and two do not, three or more kinds, a plain spiral under bar and
+ * an oval or patchy one under arms. Later rounds guess: six sorted galaxies (two or more in the hoop and out of it, at
+ * most one edge-on, placed either way by the rng), and exactly one of the three offered signs is consistent.
+ */
+export function makeGalaxyRound(plan: SortPlan, rng: Rng, round: number, avoid?: string): SortRound {
+  for (;;) {
+    if (round === 0) {
+      const rule = rng.pick(['arms', 'bar'] as GalaxyRule[]);
+      const kinds: GalaxyKind[] = ['edge'];
+      for (let i = 1; i < plan.critters; i++) kinds.push(rng.pick(DEFINITE));
+      const definite = kinds.filter((k) => k !== 'edge');
+      const fitting = definite.filter((k) => galaxyValue(k, rule)).length;
+      if (fitting < 2 || definite.length - fitting < 2 || new Set(kinds).size < 3) continue;
+      if (rule === 'bar' && !kinds.includes('spiral')) continue;
+      if (rule === 'arms' && !kinds.includes('oval') && !kinds.includes('patchy')) continue;
+      return { rules: [rule], critters: rng.shuffle(kinds).map((k) => newGalaxy(k, rng)) };
+    }
+    const rule = rng.pick(GALAXY_SIGNS);
+    if (rule === avoid) continue;
+    const kinds: GalaxyKind[] = [];
+    for (let i = 0; i < plan.critters; i++) kinds.push(rng.pick([...DEFINITE, 'edge']));
+    if (kinds.filter((k) => k === 'edge').length > 1) continue;
+    const critters = kinds.map((k) => newGalaxy(k, rng));
+    const placed: Place[] = kinds.map((k) => {
+      const v = galaxyValue(k, rule);
+      return (v === null ? rng.chance(0.5) : v) ? 'left' : 'out';
+    });
+    const inside = placed.filter((p) => p === 'left').length;
+    if (inside < 2 || plan.critters - inside < 2) continue;
+    const wrong = GALAXY_SIGNS.filter((r) => r !== rule && !consistent(critters, placed, r));
+    if (wrong.length < 2) continue;
+    const options = rng.shuffle([rule, ...rng.shuffle(wrong).slice(0, 2)]);
+    return { rules: [rule], critters, placed, options };
   }
 }
 
@@ -261,7 +332,36 @@ export function placeOf(c: SortCritter, rules: Rule[], not: boolean | 'butnot' =
   return a && b ? 'both' : a ? 'left' : b ? 'right' : 'out';
 }
 
+/** The mode a round plays: a sort-first plan's first round is one hoop and the leaf mat, as A new sign's first pass. */
+export const roundMode = (plan: SortPlan, round: number): SortMode =>
+  plan.sortFirst && round === 0 ? 'resort' : plan.mode;
+
+/** A galaxy whose picture cannot settle the round's first sign (seen from its edge, under arms or bar). */
+export const undecided = (c: SortCritter, rules: readonly Rule[]): boolean =>
+  !!c.galaxy && !!rules[0] && isGalaxyRule(rules[0]) && galaxyValue(c.galaxy.kind, rules[0]) === null;
+
+/**
+ * The one judge of a drop: its place, or, for a galaxy the picture cannot settle, the hoop or the leaf mat alike.
+ * For critters, plants and things this is exactly the `placeOf` comparison.
+ */
+export function accepts(
+  c: SortCritter,
+  rules: Rule[],
+  place: Place,
+  not: boolean | 'butnot' = false,
+): boolean {
+  if (place === placeOf(c, rules, not)) return true;
+  return undecided(c, rules) && (place === 'left' || place === 'out');
+}
+
+/** Whether a sorted guess diagram fits a sign, counting only galaxies (or critters) the picture settles. */
+export function consistent(critters: readonly SortCritter[], placed: readonly Place[], rule: Rule): boolean {
+  return critters.every((c, i) => undecided(c, [rule]) || (placed[i] === 'left') === fits(c, rule));
+}
+
 export interface SortRound {
+  /** A guess round's diagram when a picture could sit either way (Galaxy shapes); otherwise each `placeOf`. */
+  placed?: Place[];
   rules: Rule[];
   critters: SortCritter[];
   /** 'guess': the true rule and two others offered (one hoop). */
@@ -452,10 +552,11 @@ export const examplePlaces = (mode: SortMode): Place[] =>
         : ['left'];
 
 /** The critters that start already sorted in a worked-example round: the first one belonging in each example place. */
-export function exampleIndices(plan: SortPlan, round: SortRound): number[] {
-  if (!plan.example) return [];
-  const not = plan.mode === 'butnot' ? 'butnot' : plan.mode === 'not';
-  return examplePlaces(plan.mode).map((place) =>
+export function exampleIndices(plan: SortPlan, round: SortRound, index = 0): number[] {
+  const mode = roundMode(plan, index);
+  if (!plan.example && !(plan.sortFirst && index === 0)) return [];
+  const not = mode === 'butnot' ? 'butnot' : mode === 'not';
+  return examplePlaces(mode).map((place) =>
     round.critters.findIndex((c) => placeOf(c, round.rules, not) === place),
   );
 }
@@ -472,7 +573,10 @@ export function hintFor<S extends { c: SortCritter; placed: Place | null }>(
   not: boolean | 'butnot' = false,
   mat = false,
 ): S | null {
-  if (mat) return missed.placed ? (sorters.find((s) => !s.placed) ?? null) : missed;
+  if (mat)
+    return missed.placed
+      ? (sorters.find((s) => !s.placed && !undecided(s.c, rules)) ?? sorters.find((s) => !s.placed) ?? null)
+      : missed;
   if (placeOf(missed.c, [...rules], not) !== 'out') return missed;
   return sorters.find((x) => !x.placed && placeOf(x.c, [...rules], not) !== 'out') ?? null;
 }
@@ -545,10 +649,13 @@ export function nextToSort<S extends { c: SortCritter; placed: Place | null }>(
   not: boolean | 'butnot' = false,
   mat = false,
 ): { who: S; place: Place } | undefined {
-  for (const who of sorters) {
-    const place = placeOf(who.c, [...rules], not);
-    if (!who.placed && (mat || place !== 'out')) return { who, place };
-  }
+  // A galaxy the picture cannot settle waits until last, and then goes on the mat.
+  for (const last of [false, true])
+    for (const who of sorters) {
+      if (undecided(who.c, rules) !== last) continue;
+      const place = placeOf(who.c, [...rules], not);
+      if (!who.placed && (mat || place !== 'out')) return { who, place };
+    }
   return undefined;
 }
 
