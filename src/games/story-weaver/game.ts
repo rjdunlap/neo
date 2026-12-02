@@ -15,6 +15,7 @@ import {
   botStep,
   clauseOf,
   eventClause,
+  FAV_PAGE_OF,
   favBotStep,
   favClause,
   favPageText,
@@ -23,7 +24,6 @@ import {
   layout,
   owlQuestion,
   pageText,
-  PAGE_OF,
   PAGE_PARTS,
   planFor,
   plural,
@@ -662,7 +662,7 @@ class StoryWeaver implements Game {
     sfx.whoosh();
     this.refresh();
     if (res.cleared.length) await this.ctx.say('weaverfav.cleared');
-    const reading = this.readAloud(favPageText(r.story, PAGE_OF[part]));
+    const reading = this.readAloud(favPageText(r.story, FAV_PAGE_OF[part] ?? 1));
     if (!res.answered) {
       this.busy = false;
       return;

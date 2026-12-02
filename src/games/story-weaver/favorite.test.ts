@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import {
+  FAV_PAGE_OF,
   favBotStep,
   favClause,
   favPageText,
@@ -104,6 +105,14 @@ describe('Story Weaver level 4: things and reasons', () => {
       'I like the woods because the woods have tall trees. The woods also have mushrooms to find.',
     );
     expect(pages.length).toBeGreaterThan(50);
+  });
+
+  it('maps every part to the page that holds it, so a placed reason reads its because page', () => {
+    for (const [page, parts] of Object.entries(planFor(4).parts))
+      for (const p of parts) expect(FAV_PAGE_OF[p], p).toBe(Number(page));
+    expect(favPageText({ favorite: 'pond', reason: 'fish', closing: 'why' }, FAV_PAGE_OF.reason!)).toContain(
+      'because',
+    );
   });
 
   it("the owl's question uses the base clause: Does …? / Do the woods …?", () => {

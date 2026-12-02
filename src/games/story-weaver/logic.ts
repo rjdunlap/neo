@@ -667,7 +667,8 @@ export const favText = (f: Favorite) =>
 
 /** The parts the owl asks about, in order; the also is never asked about. */
 export const FAV_ASKED: readonly Part[] = ['reason', 'closing'];
-const FAV_PAGE_OF: Partial<Record<Part, number>> = { favorite: 1, reason: 2, also: 2, closing: 3 };
+/** Which page each level 4 part sits on (the story map's `PAGE_OF` puts a reason on page 4). */
+export const FAV_PAGE_OF: Partial<Record<Part, number>> = { favorite: 1, reason: 2, also: 2, closing: 3 };
 
 export type FavPlaceResult = {
   /** Parts taken off the page because the favorite changed. */
