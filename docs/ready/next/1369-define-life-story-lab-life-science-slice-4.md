@@ -1,1 +1,0 @@
-**Define `life-story-lab` (life-science slice 4)** (docs only; [life-science study](../../deep-dives/subjects/life-science.md#build-slices-in-order)): one reviewed species' observed stages, time ribbon and snapshots, time-compression wording, all-valid exploration and supported comparison ending; decide new game versus Story Steps mode.
