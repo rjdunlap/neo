@@ -1,4 +1,4 @@
-import type { Rng } from '../../engine/random';
+import { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
 
 /**
@@ -19,7 +19,8 @@ export type SafariMode =
   | 'changed'
   | 'true'
   | 'mystery'
-  | 'field';
+  | 'field'
+  | 'night';
 export type Animal = 'cat' | 'dog' | 'bunny' | 'pig' | 'duck' | 'bear';
 export type Action = 'jumping' | 'sleeping' | 'eating' | 'dancing' | 'waving' | 'swimming';
 export type Spot = 'tree' | 'bush' | 'rock' | 'pond';
@@ -79,12 +80,21 @@ export const BEST_PLAN: SafariPlan = {
   name: 'Best question: which picture question sends the most friends away?',
 };
 
+/** Level 18, Night Safari (docs/definitions/night-safari.md): level 2's ask-and-snap with sky things for content. */
+export const NIGHT_LEVEL = 18;
+export const NIGHT_PLAN: SafariPlan = {
+  mode: 'night',
+  photos: 4,
+  animals: 3,
+  name: 'Night Safari: photograph the Moon, the cloud, the star, then the brightest light',
+};
+
 export const LEVELS: BandLevels = {
-  lap: { min: 1, max: BIG_LEVEL, order: [BIG_LEVEL, 1, 2] },
+  lap: { min: 1, max: NIGHT_LEVEL, order: [BIG_LEVEL, 1, 2, NIGHT_LEVEL] },
   // "Who is sleeping?" (12) is the toddler step after naming; younger players never hear a false claim (9 is school only).
-  toddler: { min: 1, max: 12, order: [1, 2, 12] },
-  preschool: { min: 2, max: 4 },
-  prek: { min: 3, max: 5 },
+  toddler: { min: 1, max: NIGHT_LEVEL, order: [1, 2, 12, NIGHT_LEVEL] },
+  preschool: { min: 2, max: NIGHT_LEVEL, order: [2, 3, 4, NIGHT_LEVEL] },
+  prek: { min: 3, max: NIGHT_LEVEL, order: [3, 4, 5, NIGHT_LEVEL] },
   school: { min: 4, max: 17, order: [4, 5, 6, 7, 8, 9, 10, 11, MYSTERY_LEVEL, BEST_LEVEL, 16, 17] },
 };
 
@@ -136,6 +146,7 @@ const PLANS_BY_ID: Record<number, SafariPlan> = {
   [BIG_LEVEL]: BIG_PLAN,
   [MYSTERY_LEVEL]: MYSTERY_PLAN,
   [BEST_LEVEL]: BEST_PLAN,
+  [NIGHT_LEVEL]: NIGHT_PLAN,
   [16]: {
     mode: 'field',
     photos: 1,
@@ -945,3 +956,113 @@ export const FIELD_BOTH_LINES = [
   'fieldnotes.hint.spot',
   'fieldnotes.hint.done',
 ] as const;
+
+/*
+ * Level 18, Night Safari (docs/definitions/night-safari.md): three sky things over the sleeping meadow, level 2's ask and
+ * snap. Rounds 1–3 ask for the Moon, then the cloud and the star in a seeded order; round 4 asks for the brightest light
+ * between a star and a dim star, and never shows the Moon (in a real sky the Moon is brighter than any star).
+ */
+export type SkyThing = 'moon' | 'cloud' | 'star' | 'dim-star';
+/** What each sky thing is called, in an ask and in "That is …!". The dim star is "a little light", so "star" is never wrong. */
+export const SKY_WORDS: Record<SkyThing, string> = {
+  moon: 'the Moon',
+  cloud: 'the cloud',
+  star: 'the star',
+  'dim-star': 'a little light',
+};
+export const BRIGHTEST = 'the brightest light';
+/** The Moon's three drawings, all simply "the Moon"; the shape is never asked about. */
+export type MoonLook = 'full' | 'half' | 'crescent';
+/** Moon Window's stops for each look: lit on the right, the evening Moon seen from the Northern Hemisphere. */
+export const MOON_STOP: Record<MoonLook, number> = { full: 4, half: 2, crescent: 1 };
+
+export interface NightRound {
+  /** Left to right. */
+  things: SkyThing[];
+  target: number;
+  /** Round 4: "the brightest light". */
+  brightest: boolean;
+  /** Seeds this round's places in the sky, so a turned phone keeps the same picture. */
+  seed: number;
+}
+
+export function nightRounds(rng: Rng): NightRound[] {
+  const asks: SkyThing[] = ['moon', ...rng.shuffle<SkyThing>(['cloud', 'star'])];
+  const rounds = asks.map((ask) => {
+    const things = rng.shuffle<SkyThing>(['moon', 'cloud', 'star']);
+    return { things, target: things.indexOf(ask), brightest: false, seed: rng.int(1, 2 ** 30) };
+  });
+  const last = rng.shuffle<SkyThing>(['star', 'dim-star', 'cloud']);
+  rounds.push({ things: last, target: last.indexOf('star'), brightest: true, seed: rng.int(1, 2 ** 30) });
+  return rounds;
+}
+
+export const nightMoon = (rng: Rng): MoonLook => rng.pick<MoonLook>(['full', 'half', 'crescent']);
+
+/** The spoken ask's `{what}`. */
+export const nightAsk = (r: NightRound): string => (r.brightest ? BRIGHTEST : SKY_WORDS[r.things[r.target]]);
+
+/** A sky thing's radius: drawn and tapped (each at least 120 units across, its touch circle a little wider). */
+export const SKY_R = 70;
+export const SKY_TOUCH_R = 78;
+/** Edge to edge, two sky things stand at least one thing-width apart. */
+export const SKY_MIN_CENTRES = 4 * SKY_R;
+/** The album strip at the top left (its polaroids at 180 + 74 per photo, 24 down), kept clear of the sky things. */
+export const ALBUM_BOX = { x0: 130, x1: 440, y0: 20, y1: 118 };
+/** The pet's bottom-left corner. */
+export const PET_CORNER = { w: 160, h: 170 };
+
+/** The band of sky the things sit in: upright a tall band across the width, sideways the middle 80%. */
+export function skyBand(w: number, h: number) {
+  return h > w
+    ? { x0: 40, x1: w - 40, y0: h * 0.14, y1: h * 0.62 }
+    : { x0: w * 0.1, x1: w * 0.9, y0: h * 0.12, y1: h * 0.58 };
+}
+
+const clearOfAlbum = (p: SafariPoint) =>
+  p.x + SKY_R < ALBUM_BOX.x0 ||
+  p.x - SKY_R > ALBUM_BOX.x1 ||
+  p.y + SKY_R < ALBUM_BOX.y0 ||
+  p.y - SKY_R > ALBUM_BOX.y1;
+
+const skyFits = (pts: SafariPoint[], h: number) =>
+  pts.every(
+    (p, i) =>
+      clearOfAlbum(p) &&
+      !(p.x - SKY_R < PET_CORNER.w && p.y + SKY_R > h - PET_CORNER.h) &&
+      pts.every((q, j) => j <= i || Math.hypot(p.x - q.x, p.y - q.y) >= SKY_MIN_CENTRES),
+  );
+
+/**
+ * Where a round's three things hang: left to right in thirds of the band with seeded jitter, never overlapping, at least a
+ * thing-width apart, clear of the album and the pet. A stagger (low, high, low) is the fallback when no draw fits.
+ */
+export function skyPositions(seed: number, w: number, h: number): SafariPoint[] {
+  const b = skyBand(w, h);
+  const third = (b.x1 - b.x0) / 3;
+  const ylo = b.y0 + SKY_R;
+  const yhi = b.y1 - SKY_R;
+  const rng = new Rng(seed);
+  for (let tries = 0; tries < 60; tries++) {
+    const pts = [0, 1, 2].map((i) => ({
+      x: b.x0 + third * (i + 0.5) + rng.range(-0.18, 0.18) * third,
+      y: rng.range(ylo, yhi),
+    }));
+    if (skyFits(pts, h)) return pts;
+  }
+  return [0, 1, 2].map((i) => ({ x: b.x0 + third * (i + 0.5), y: i % 2 ? ylo : yhi }));
+}
+
+/** The sky thing under a touch: the nearest centre within its touch circle. */
+export function skyThingAt(pts: SafariPoint[], p: SafariPoint): number {
+  let best = -1;
+  let d = SKY_TOUCH_R;
+  pts.forEach((q, i) => {
+    const e = Math.hypot(q.x - p.x, q.y - p.y);
+    if (e <= d) {
+      d = e;
+      best = i;
+    }
+  });
+  return best;
+}

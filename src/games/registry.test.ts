@@ -114,11 +114,13 @@ describe('game registry', () => {
     for (const band of g.bands)
       for (const level of [14, 15, 16, 17])
         expect(levelsInOrder(g.levels(band)).includes(level)).toBe(band === 'school');
-    expect(g.levels('prek')).toEqual({ min: 3, max: 5 });
-    expect(g.levels('preschool')).toEqual({ min: 2, max: 4 });
+    // Night Safari (18) closes the four younger orders and is not school's.
+    expect(g.levels('prek')).toEqual({ min: 3, max: 18, order: [3, 4, 5, 18] });
+    expect(g.levels('preschool')).toEqual({ min: 2, max: 18, order: [2, 3, 4, 18] });
     // Lap opens with level 13's one big friend, then levels 1 and 2; no saved level or pin moves.
-    expect(g.levels('lap')).toEqual({ min: 1, max: 13, order: [13, 1, 2] });
-    expect(g.levels('toddler')).toEqual({ min: 1, max: 12, order: [1, 2, 12] });
+    expect(g.levels('lap')).toEqual({ min: 1, max: 18, order: [13, 1, 2, 18] });
+    expect(g.levels('toddler')).toEqual({ min: 1, max: 18, order: [1, 2, 12, 18] });
+    for (const band of g.bands) expect(levelsInOrder(g.levels(band)).includes(18)).toBe(band !== 'school');
     expect(g.entryLevels).toEqual([12, 13]);
     expect(stepLevel(13, 1, g.levels('lap'))).toBe(1);
     expect(stepLevel(1, -1, g.levels('lap'))).toBe(13);

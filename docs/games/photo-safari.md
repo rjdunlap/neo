@@ -8,10 +8,10 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| lap | 13, 1, 2 |
-| toddler | 1, 2, 12 |
-| preschool | 2–4 |
-| pre-K | 3–5 |
+| lap | 13, 1, 2, 18 |
+| toddler | 1, 2, 12, 18 |
+| preschool | 2, 3, 4, 18 |
+| pre-K | 3, 4, 5, 18 |
 | school | 4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 17 |
 
 | Level | Plays like |
@@ -33,6 +33,7 @@
 | 15 | Best question: which picture question sends the most friends away? |
 | 16 | Field notes: find the photo that tells two ideas apart |
 | 17 | Field notes: sometimes every photo still can't tell |
+| 18 | Night Safari: photograph the Moon, the cloud, the star, then the brightest light |
 
 <!-- end generated -->
 

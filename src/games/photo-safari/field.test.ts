@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { levelsInOrder } from '../../progress/difficulty';
 import { VOICE } from './voice';
 import {
   claim,
@@ -197,7 +198,8 @@ describe('Field notes: level and voice', () => {
   it('is school only, appended after 15 (16, then 17)', () => {
     expect(planFor(FIELD_LEVEL).mode).toBe('field');
     for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
-      expect(LEVELS[band]!.max).toBeLessThan(FIELD_LEVEL);
+      for (const level of [FIELD_LEVEL, FIELD_BOTH_LEVEL])
+        expect(levelsInOrder(LEVELS[band]!)).not.toContain(level);
     expect(planFor(FIELD_BOTH_LEVEL)).toMatchObject({ mode: 'field', photos: 1, animals: 2 });
     expect(planFor(FIELD_LEVEL)).toMatchObject({ mode: 'field', photos: 1, animals: 2 });
     expect(LEVELS.school).toEqual({ min: 4, max: 17, order: [4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 17] });
