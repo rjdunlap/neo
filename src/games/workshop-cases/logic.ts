@@ -275,6 +275,16 @@ export function nextHintStep(g: Gadget, c: Case): Step | null {
   return empty ? { socket: empty, part: null } : null;
 }
 
+/**
+ * The socket to point at when the cart fails `condition`: for the gate, the tall part's; otherwise the socket where the
+ * nearest passing design does that job, so a pulse never lands on a part that is already right.
+ */
+export function blame(g: Gadget, c: Case, condition: Condition): Socket {
+  if (condition === 'gate') return SOCKETS.find((s) => g[s] && PARTS[g[s]!].tall) ?? 'under';
+  const t = targetDesign(g, c);
+  return SOCKETS.find((s) => handles(t[s], s, condition))!;
+}
+
 /** Apply a step to a cart: a part moved into a socket leaves any other socket it sat in. */
 export function applyStep(g: Gadget, step: Step): Gadget {
   const out: Gadget = {};
@@ -341,13 +351,21 @@ export class CaseRound {
     return SOCKETS.find((s) => this.bench[s] === part) ?? null;
   }
 
+  /** The track's run, its failure pinned on the socket where the fix belongs (`blame`). */
+  private run(): Run {
+    const run = runTrack(this.bench, this.c.conditions);
+    if (run.ok) return run;
+    const socket = blame(this.bench, this.c, run.condition);
+    return { ...run, socket, part: this.bench[socket] ?? null };
+  }
+
   /** Try: a free run along the track. */
   tryRun(): Run {
-    return runTrack(this.bench, this.c.conditions);
+    return this.run();
   }
 
   give(): GiveResult {
-    const run = runTrack(this.bench, this.c.conditions);
+    const run = this.run();
     if (run.ok) {
       this.finished = true;
       this.glowing = false;

@@ -8,6 +8,7 @@ import {
   PARTS,
   SOCKETS,
   applyStep,
+  blame,
   casesAt,
   describeLevel,
   evalCase,
@@ -169,6 +170,34 @@ describe('the track', () => {
       condition: 'bump',
       socket: 'under',
     });
+  });
+});
+
+describe('blame', () => {
+  it('points at a socket where a tray part does the failed job, never at a part already right', () => {
+    for (const c of CASES)
+      for (const g of allCarts(c)) {
+        const run = runTrack(g, c.conditions);
+        if (run.ok || run.condition === 'gate') continue;
+        const s = blame(g, c, run.condition);
+        expect(
+          c.tray.some((p) => PARTS[p].socket === s && PARTS[p].fixes.includes(run.condition)),
+          `${c.id} ${gadgetKey(g)}`,
+        ).toBe(true);
+      }
+  });
+
+  it('a lantern-less 1a cart is pointed at the front, and the gate at the tall part', () => {
+    expect(blame({ under: 'paddles', top: 'umbrella' }, CASES[0], 'dark')).toBe('front');
+    expect(blame({ under: 'wheels', top: 'stormhood' }, CASES[1], 'puddle')).toBe('front');
+    expect(blame({ under: 'rollers', top: 'umbrella' }, CASES[2], 'gate')).toBe('top');
+  });
+
+  it('a round’s Try carries the blamed socket and what sits there', () => {
+    const r = new CaseRound(1, new Rng(1), true);
+    r.set('under', 'paddles');
+    r.set('top', 'umbrella');
+    expect(r.tryRun()).toMatchObject({ ok: false, condition: 'dark', socket: 'front', part: null });
   });
 });
 
