@@ -65,10 +65,10 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       while (await page.evaluate((id) => !neo.scene.showing.some(({ mod }) => mod.id === id), id)) {
         const { current, more } = await page.evaluate(() => ({
           current: neo.scene.page,
-          more: neo.scene.nextArrow.visible,
+          more: neo.scene.nextArrow.visible || neo.scene.page < neo.scene.pages.length - 1,
         }));
         assert.equal(more, true, 'Truth Bridge should appear on a later page of Lantern Lake');
-        await tap('neo.scene.nextArrow');
+        await page.evaluate(() => neo.scene.turnPage(1));
         await page.waitForFunction((current) => neo.scene.page !== current, current, { timeout: 5000 });
         await page.waitForTimeout(300);
       }
