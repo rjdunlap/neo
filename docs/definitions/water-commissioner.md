@@ -97,7 +97,9 @@ There is no channel straight from the second fountain to the third, so the chain
 - No two slot midpoints, and no midpoint and point, are closer than 0.8.
 - A higher point is always drawn higher on screen (no ties across heights).
 
-The build scales the grid uniformly and centres it, and pins these as a layout test.
+The coordinates fix the **topology and reading order**, not exact positions: no count depends on where a point is drawn. The build may stretch, shift or mirror points so long as these checks still hold at the real view sizes, and pins them as a layout test. Two places need that freedom:
+- **The home corner.** Level 1's spring at (0, 0.5) and level 2's F1 at (0, 1.5) sit where `HOME_CORNER` is likely to be, so they are shifted clear, in both mirrors.
+- **Landscape.** The design area is only 768 units tall, so a uniform unit is about 72 and points 1.3 apart are under 100. Landscape stretches the grid wider than tall where that keeps the checks. Failing that, it takes the grown-up fallback of zooming or scrolling a board that cannot fit. Upright needs no fallback: on the phone view (768 wide) a uniform unit of about 105 fits 100-unit points and 64-unit slot marks 0.8 units apart.
 
 ### Facts proved by exhaustive enumeration (checked by script while writing this definition; pin by test)
 
@@ -134,7 +136,11 @@ The traps above give these results, pinned by test:
 - **Target sizes.** Points are at least 100 logical units at every view. Slot marks are tapped at their midpoints, where each has a lay/lift target. These targets are at least 100 units where the view allows, and never below 64, the grown-up band's minimum. No two targets overlap, and none overlaps `PET_CORNER` or `HOME_CORNER`. This is pinned at the four landscape views and the `UPRIGHT_VIEWS`.
 - **Telling points apart.** Points are never told apart by colour alone. Each kind has its own shape: the spring is a rock with a falling line, a basin a plain ring, a fountain a bowl with a jet, the bath a long pool with steps, and a house a roof. The height numeral is on each stone. Flat slots look no different until water meets them; spotting them from the numerals is part of the puzzle.
 - **Laying and lifting.** Tapping a slot mark lays a channel, with a stone sound on touch-down, and tapping it again lifts the channel. Neither is ever wrong, and the counter updates. Tapping a point speaks its kind and height ("Fountain, height six"). There are no drags.
-- **Opening the spring** plays the **dry day** first. A number of drops equal to the fountain count runs down the laid channels, filling fountain basins in flow order and stopping at a flat or uphill channel with a small splash. Then the **full day** plays, filling every outlet the channels reach. Water travels by the scene-owned step player, and Open is disabled while it runs.
+- **Opening the spring** plays the **dry day** first. A number of drops equal to the fountain count runs down the laid channels, filling fountain basins in flow order and stopping at a flat or uphill channel with a small splash. Drops are routed so that what she sees matches the verdict:
+  - When *fountains first* fails, the first drop goes along the path `fault` names, so she sees the bath or house drink early.
+  - Otherwise drops fill the fountain chain in order and never enter a dead-end channel on the dry day. A plan with a spare dead end still shows every fountain running.
+
+  Then the **full day** plays, filling every outlet the channels reach. Water travels by the scene-owned step player, and Open is disabled while it runs.
 - Keys and a pad: arrows move a ring over points and slot marks in reading order; Enter taps; Esc goes through `App.escape()`.
 
 ## Accounting, help and finishing
@@ -169,7 +175,7 @@ The traps above give these results, pinned by test:
 ## Rule tests (`logic.test.ts`)
 
 - **Exhaustive counts.** For each level, enumerate every subset and assert the facts table: working-plan counts by size, one least plan equal to the authored list, and exactly one stuck plan above the least with its channels named. Run the check for the mirrored layout too.
-- **`works` against a brute-force dry day.** For every working plan at level 1, simulate the dry day over every order in which units could take forks, which is small at level 1. Assert that no bath or house ever gets a unit, and that some order does feed one when `works` fails on *fountains first*. This proves the path condition is the dry-day rule.
+- **`works` against a brute-force dry day.** For every plan where every outlet is wet (276 at level 1, 4,472 at level 2), search every way the dry day's drops could take forks. A fountain absorbs one drop and then overflows, a bath or house absorbs, and a dead end spills. Assert that some routing lets a bath or house drink while a fountain is not full exactly when *fountains first* fails. This agreement held on every one of those plans when checked by script while writing this definition.
 - The trap plans above return the named faults.
 - Flat slots (C–F2, E–F2) carry nothing in either direction, and a channel starting at a bath or house (B–H, B–H1, H1–H2) carries nothing onward.
 - **Hints.** From the empty plan, from the all-slots plan and from each trap plan, repeated followed hints reach the least plan. The symmetric difference shrinks by one each time, and a hint never lifts a least-plan channel or lays one outside it.
@@ -178,7 +184,9 @@ The traps above give these results, pinned by test:
 
 ## Ghost finger, how-to card, voice and registration
 
-- **Ghost finger.** The `autotouch()` bot lays the trap F1–B (level 1) or A–F2 (level 2) together with the rest of a full plan, opens the spring once for the one wrong-answer explanation, lifts the trap, lays the missing channel and opens again to finish. At level 2 it also presses **Show me** once.
+- **Ghost finger.** The `autotouch()` bot plays one wrong opening and then the finish:
+  - Level 1: lay S–F1, F1–F2, F1–B, F2–D and D–H, then open the spring. The fault is `first` at F2, for the bath. Lift F1–B, lay F2–B, and open again to finish.
+  - Level 2: lay S–A, A–F2, F2–G, G–F3, F3–K, F3–B, K–H1, K–H2 and S–F1, then open the spring. The fault is `first` at F1. Press **Show me**, which glows F1–F2, and lay it. Lift S–A and A–F2, and open again to finish.
 - **How-to card** (`howto.ts`, level-scoped):
   - level 1: "Tap the marks to lay channels downhill. Every fountain must run before the bath and the house. Use as few channels as you can."
   - level 2: "Water only runs down, so the fountains go highest to lowest. A basin can bridge a gap."
