@@ -743,7 +743,7 @@ class CritterSort implements Game {
       return (
         examples[0] &&
         isGalaxyRule(rule) &&
-        this.ctx.say('sort.galaxy.example', { shows: GALAXY_SHOWS[rule][0] })
+        this.ctx.say('sortgalaxy.example', { shows: GALAXY_SHOWS[rule][0] })
       );
     }
     const [first, second] = examples.map((s) => KIND_WORDS[s.c.kind]);
@@ -756,8 +756,8 @@ class CritterSort implements Game {
     if (this.plan.cast === 'things') return this.ctx.instruct('sort.matter.one', { prop: a });
     if (this.plan.cast === 'galaxies')
       return this.mode === 'guess'
-        ? this.ctx.instruct('sort.galaxy.guess')
-        : this.ctx.instruct('sort.galaxy.sort', { rule: a });
+        ? this.ctx.instruct('sortgalaxy.guess')
+        : this.ctx.instruct('sortgalaxy.sort', { rule: a });
     if (this.plan.cast === 'plants')
       return this.ctx.instruct(this.mode === 'venn' ? 'sort.plant.venn' : 'sort.plant.one', { a, b });
     if (this.plan.count) return this.ctx.instruct('sort.howmany.sort', { a, b });
@@ -791,7 +791,7 @@ class CritterSort implements Game {
       sfx.pop(6 + this.sorters.filter((x) => x.placed).length);
       if (this.mode === 'butnot') void this.explainButNot(s);
       if (undecided(s.c, this.round.rules))
-        void this.ctx.say('sort.galaxy.edge', { feature: this.round.rules[0] === 'bar' ? 'a bar' : 'arms' });
+        void this.ctx.say('sortgalaxy.edge', { feature: this.round.rules[0] === 'bar' ? 'a bar' : 'arms' });
       if (at === 'out') {
         sfx.whoosh();
         if (s.c.galaxy) {
@@ -839,15 +839,15 @@ class CritterSort implements Game {
       // One hoop and the mat: in the hoop it does not show the sign; on the mat it does.
       const rule = this.round.rules[0];
       if (at === 'out' && isGalaxyRule(rule))
-        return this.ctx.say('sort.galaxy.belongs', { shows: GALAXY_SHOWS[rule][0] });
+        return this.ctx.say('sortgalaxy.belongs', { shows: GALAXY_SHOWS[rule][0] });
       // Under arms or bar only these kinds can land wrongly in the hoop; the edge-on one is never wrong.
       const kind = s.c.galaxy.kind;
       return this.ctx.say(
         kind === 'oval'
-          ? 'sort.galaxy.isnot.oval'
+          ? 'sortgalaxy.isnot.oval'
           : kind === 'patchy'
-            ? 'sort.galaxy.isnot.patchy'
-            : 'sort.galaxy.isnot.spiral',
+            ? 'sortgalaxy.isnot.patchy'
+            : 'sortgalaxy.isnot.spiral',
       );
     }
     if (s.c.thing) {
@@ -922,7 +922,7 @@ class CritterSort implements Game {
       })!;
       const has = fits(witness.c, rule);
       witness.node.hop(0.8);
-      await this.ctx.say(has ? 'sort.galaxy.notguess.out' : 'sort.galaxy.notguess.in', {
+      await this.ctx.say(has ? 'sortgalaxy.notguess.out' : 'sortgalaxy.notguess.in', {
         shows: GALAXY_SHOWS[rule][has ? 0 : 1],
       });
       return this.guessHint();
@@ -1055,12 +1055,12 @@ class CritterSort implements Game {
     }
     if (this.plan.cast === 'galaxies') {
       const index = this.index;
-      if (this.mode !== 'guess') await this.ctx.say('sort.galaxy.sorted');
+      if (this.mode !== 'guess') await this.ctx.say('sortgalaxy.sorted');
       else {
         await this.ctx.say('sort.guessyay', { rule: RULE_WORDS[this.round.rules[0]] });
         if (this.index !== index || this.finished) return;
         if (this.sorters.some((s) => undecided(s.c, this.round.rules)))
-          await this.ctx.say('sort.galaxy.edgeguess');
+          await this.ctx.say('sortgalaxy.edgeguess');
       }
       if (this.index !== index || this.finished) return;
       await this.ctx.tw.wait(0.5);
@@ -1100,7 +1100,7 @@ class CritterSort implements Game {
     if (this.finished) return;
     this.finished = true;
     sfx.tada();
-    await this.ctx.say(this.plan.cast === 'galaxies' ? 'sort.galaxy.done' : 'sort.done');
+    await this.ctx.say(this.plan.cast === 'galaxies' ? 'sortgalaxy.done' : 'sort.done');
     await this.ctx.tw.wait(0.4);
     this.ctx.finish({ misses: this.misses, hints: this.hints });
   }

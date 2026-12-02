@@ -91,23 +91,23 @@ export const VOICE = {
   'sort.matter.done': ['You tested them all! The {prop} things are in the hoop.'],
 
   // Galaxy shapes (level 15): invented galaxy pictures; one seen edge-on is right in either place.
-  'sort.galaxy.sort': [
+  'sortgalaxy.sort': [
     'These are pictures of galaxies, giant crowds of stars. Put every galaxy {rule} in the hoop, and the rest on the leaf mat!',
   ],
-  'sort.galaxy.example': ['Look, this galaxy {shows}. It is already in.'],
-  'sort.galaxy.edge': [
+  'sortgalaxy.example': ['Look, this galaxy {shows}. It is already in.'],
+  'sortgalaxy.edge': [
     'We see this one from its edge, like a plate held sideways. We cannot see if it has {feature}, so either place is fine!',
   ],
-  'sort.galaxy.belongs': ['Look closer: this galaxy {shows}, so it goes in the hoop.'],
-  'sort.galaxy.isnot.spiral': ['This galaxy has arms, but no bar across the middle.'],
-  'sort.galaxy.isnot.oval': ['This galaxy is a smooth oval, with no arms and no bar.'],
-  'sort.galaxy.isnot.patchy': ['This galaxy is loose clumps with no set shape: no arms and no bar.'],
-  'sort.galaxy.sorted': ['All sorted! Every galaxy is in its place.'],
-  'sort.galaxy.guess': ['These galaxies are already sorted. What is the rule for the hoop? Tap the picture!'],
-  'sort.galaxy.notguess.out': ['But this galaxy {shows}, and it is not in the hoop.'],
-  'sort.galaxy.notguess.in': ['But this galaxy is in the hoop, and it {shows}.'],
-  'sort.galaxy.edgeguess': ['The edge-on one could go either way, so it fits too.'],
-  'sort.galaxy.done': ['You sorted galaxies like a sky scientist! We live in a spiral galaxy.'],
+  'sortgalaxy.belongs': ['Look closer: this galaxy {shows}, so it goes in the hoop.'],
+  'sortgalaxy.isnot.spiral': ['This galaxy has arms, but no bar across the middle.'],
+  'sortgalaxy.isnot.oval': ['This galaxy is a smooth oval, with no arms and no bar.'],
+  'sortgalaxy.isnot.patchy': ['This galaxy is loose clumps with no set shape: no arms and no bar.'],
+  'sortgalaxy.sorted': ['All sorted! Every galaxy is in its place.'],
+  'sortgalaxy.guess': ['These galaxies are already sorted. What is the rule for the hoop? Tap the picture!'],
+  'sortgalaxy.notguess.out': ['But this galaxy {shows}, and it is not in the hoop.'],
+  'sortgalaxy.notguess.in': ['But this galaxy is in the hoop, and it {shows}.'],
+  'sortgalaxy.edgeguess': ['The edge-on one could go either way, so it fits too.'],
+  'sortgalaxy.done': ['You sorted galaxies like a sky scientist! We live in a spiral galaxy.'],
 
   // The pet's lessons at levels 6 and 2 (docs/definitions/pet-lessons.md): check every critter against the sign.
   'sortlesson.sign-one': ['Watch me! The sign shows critters {a}. I check each critter.'],
