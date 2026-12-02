@@ -1,1 +1,0 @@
-**Define The Water Commissioner** (docs only; [ancient-mediterranean study](../../deep-dives/subjects/ancient-mediterranean.md#build-slices-in-order) AM5): define the separate `grownup` Lantern Lake puzzle (slope model, exhaustive-search minimum channels, hint rule, and thirteenth-game capacity test).

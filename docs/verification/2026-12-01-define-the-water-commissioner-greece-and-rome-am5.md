@@ -1,0 +1,6 @@
+# 2026-12-01 — Define The Water Commissioner, Greece and Rome AM5 (PR #2615)
+
+**Changed:** [definition](../definitions/water-commissioner.md) of The Water Commissioner, a separate grown-up Lantern Lake puzzle (study decision 4): lay the fewest falling channels on a hillside so every public fountain runs before any bath or house, levels 1–2 on two authored cases. Its build line replaces the definition line in Next ten; the study's AM5 row, its recommendation, ideas and study-backlog rows and the docs map point at it.
+**Checked:** by a scratch enumeration script over every channel set (4,096 and 262,144): one least plan per level (5 and 8 channels), working-plan counts by size, exactly one working plan per level that no single lift can shorten, and the named fault for every trap plan; that the path rule equals the dry-day rule for every way water can split; by a layout script, that both authored point positions draw with no crossing channels, clear spacing and higher points drawn higher. Overlap with Water Road level 8 (same priority rule, outlet heights in one tank), Island Bridges and Village Planner.
+**Ran:** `node scripts/ready.mjs`, `node scripts/check-links.mjs` and `git diff --check`.
+**Not run:** typecheck, unit tests, build, browser and offline checks (docs only; no game changed).
