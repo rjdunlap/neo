@@ -2,11 +2,11 @@ import { Container, Graphics } from 'pixi.js';
 import { ink, swatch } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, describeLevel } from './logic';
 import { lazyCreate } from '../lazy';
 import { bunnyShape } from './common';
+import { placePicture } from '../../art/place-objects';
 
 function picture() {
   const c = new Container();
@@ -37,7 +37,7 @@ export const game: GameModule = {
     'Draw a four-by-four grid on paper and colour in four patches; place one counter in every row, column and patch with none touching.',
   music: STYLES.quiet,
   touchDemo: true,
-  hubIcon: () => new WigglyIcon(picture()),
+  hubIcon: () => placePicture('bunny-patches'),
   sticker: (_seed) => picture(),
   create: lazyCreate('bunny-patches', () => import('./game')),
 };

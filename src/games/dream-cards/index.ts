@@ -1,10 +1,10 @@
 import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
-import { pictureCard, pictureSticker } from './art';
+import { pictureSticker } from './art';
 import { LEVELS, describeLevel } from './logic';
 import { lazyCreate } from '../lazy';
+import { placePicture } from '../../art/place-objects';
 
 export const game: GameModule = {
   id: 'dream-cards',
@@ -22,7 +22,7 @@ export const game: GameModule = {
   coplayHint:
     'Give a clue about a picture in a real book (“quiet”, “cozy”, “tiny”) and let {name} point to what it makes them think of. Then swap.',
   offScreen: 'Describe a cloud with one word, then compare what each of you saw.',
-  hubIcon: () => new WigglyIcon(pictureCard(2, 90)),
+  hubIcon: () => placePicture('dream-cards'),
   sticker: (seed) => pictureSticker(seed),
   create: lazyCreate('dream-cards', () => import('./game')),
 };
