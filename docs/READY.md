@@ -48,6 +48,10 @@ Refilled 2026-11-29 from the dives' slice lists, checked against `LEVELS` on `or
 - **`story-weaver`, level 4 *My favorite*** (existing game, new level with a new rule mode; [definition](definitions/story-weaver-4.md), [writing-composition study](deep-dives/subjects/writing-composition.md#build-slices-in-order) WC4): a one-page opinion for the owl, a favorite place or friend, a reason checked as true of it, an optional *also* and a closing; the level 3 reason accounting; five new slot-free `weaver.*` lines need rendered voice clips, so the build session must be allowed to run `scripts/voice-clips` (tier: new levels on an existing interaction, plus `fingerdemo` at level 4 and a portrait screenshot).
 
 
+Refilled 2026-12-02 from the studies' hand-offs to game dives ([entry](verification/2026-12-02-refill-next-ten-from-the-study-hand-offs.md)):
+
+- **Define Photo Safari *Pasted in*** (docs only; [media-literacy study](deep-dives/subjects/media-literacy.md#candidates-and-recommended-order) ML5, the second half; school, about 9 and up), after *Outside the frame* (Next ten): two friends' photos of one moment from two sides, one with something stuck on (a giant fish with no reflection); she finds it by comparing, as level 8 does. Takes the next free ID after *Outside the frame*.
+
 
 ### Project review (2026-11-28)
 
