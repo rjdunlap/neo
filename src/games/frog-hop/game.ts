@@ -62,6 +62,7 @@ import { EstimateLine } from './estimate-scene';
 import { HopsLine } from './hops-scene';
 import { AlongPond } from './along-scene';
 import { DotsPond } from './dots-scene';
+import { TwoFrogs } from './two-scene';
 import { DOTS_Y, drawDots, Pad } from './pad-art';
 
 /** A small code-drawn bloom at the front edge of a landmark pad: five petals round a yellow middle. */
@@ -1378,5 +1379,7 @@ export const create: GameModule['create'] = (ctx) => {
         ? new AlongPond(ctx)
         : mode === 'dots'
           ? new DotsPond(ctx)
-          : new FrogHop(ctx);
+          : mode === 'two'
+            ? new TwoFrogs(ctx)
+            : new FrogHop(ctx);
 };

@@ -88,6 +88,11 @@ export const HOW_TO: GameHowTo = {
       to: 20,
       text: 'The lily pads count by hundreds, 0 to 1000. The frog starts at the number on the sign, like 340, and the small number under each pad says where a tap there lands: hop on or back the hundreds asked for and tap where the frog lands.',
     },
+    {
+      from: 21,
+      to: 21,
+      text: 'Each frog hops from 0 by its own number. Tap the first pad both frogs will land on. A wrong pad shows where each frog lands.',
+    },
   ],
   finish: [
     { to: 14, text: 'Answer the questions to bring the frog home.' },
@@ -97,6 +102,7 @@ export const HOW_TO: GameHowTo = {
     { from: 18, to: 18, text: 'Five hidden numbers, then the frog is home.' },
     { from: 19, to: 19, text: 'Five pairs of frogs, then the frogs are home.' },
     { from: 20, to: 20, text: 'Answer the five questions to bring the frog home.' },
+    { from: 21, to: 21, text: 'Five pairs of frogs meet, then the round is done.' },
   ],
   note: [
     {
@@ -123,6 +129,11 @@ export const HOW_TO: GameHowTo = {
       from: 20,
       to: 20,
       text: 'Two misses show the hops, a hundred at a time, and glow the answer. Help counts once per question.',
+    },
+    {
+      from: 21,
+      to: 21,
+      text: 'Two misses glow the first meeting pad. Help counts once per question; tapping 0 is free.',
     },
   ],
 };

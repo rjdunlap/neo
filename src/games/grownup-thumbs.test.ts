@@ -19,6 +19,7 @@ import {
   LEVELS as hopLevels,
   PAD_HIT as HOP_PAD,
   planFor as hopPlan,
+  twoLayout,
 } from './frog-hop/logic';
 import { gemLayout } from './gem-swap/game';
 import { BUTTON as ORBIT_BUTTON, orbitLayout } from './orbit-garden/layout';
@@ -419,6 +420,10 @@ const MEASURE: Record<string, () => Size[]> = {
         return [l.big, l.small, l.back].map((b): Size => ['hop button', side(b)]);
       }
       if (mode === 'estimate') return [['placing band', estimateLayout(v).band.h]];
+      if (mode === 'two') {
+        const l = twoLayout(v);
+        return [['lily pad', Math.min(l.hit.w, l.hit.h)]];
+      }
       const pads = hopLayout(v, mode).pads;
       const pitch = Math.min(...pads.slice(1).map((p, i) => Math.abs(p.x - pads[i].x) || Infinity));
       return [['lily pad', Math.min(HOP_PAD.w, HOP_PAD.h, pitch)]];
