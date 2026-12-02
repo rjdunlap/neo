@@ -7,6 +7,8 @@ import { swatch } from '../art/palette';
  */
 export function keycap(size = 44): Container {
   const root = new Container();
+  // Named, so a check can find it among a game's other pieces.
+  root.label = 'keycap';
   const h = size / 2;
   const cap = new Graphics()
     .roundRect(-h + 2, -h + 5, size - 4, size - 4, 9)
