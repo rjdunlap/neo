@@ -890,6 +890,7 @@ export class WaterFlow implements Game {
       const n = this.cardNodes[move.card];
       return n ? { tap: { on: n }, pause: 0.6 } : null;
     }
+    if (move.tap !== 'arrow') return null;
     const a = this.arrowNodes[move.pier];
     return a ? { tap: { on: move.dir === 1 ? a.up : a.down }, pause: 0.45 } : null;
   }

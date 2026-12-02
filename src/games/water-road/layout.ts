@@ -486,3 +486,56 @@ export function siphonLayout(v: View): SiphonLayout | null {
     for (let j = i + 1; j < inputs.length; j++) if (overlaps(inputs[i], inputs[j])) return null;
   return out;
 }
+
+// ——— Level 8: The fountains first ———
+
+export const FOUNTAIN_STEP = { upright: 52, sideways: 44 };
+/** Each outlet's column across the tank, from its centre: fountains, baths, houses. */
+export const OUTLET_GAP = 180;
+
+export interface FountainLayout {
+  /** The tank's floor (height 0), its centre across, its width, and one height step. */
+  floor: number;
+  cx: number;
+  tankW: number;
+  step: number;
+  /** The three outlets' columns across (fountains, baths, houses), each with its arrows under the tank. */
+  columns: number[];
+  arrows: { up: Rect; down: Rect }[];
+  open: Rect;
+}
+
+/** The y of a height in the tank (0 is its floor). */
+export const fountainY = (l: FountainLayout, h: number) => l.floor - h * l.step;
+
+/**
+ * Level 8: the town's tank across the upper half with its dry-day and full-day marks; under it, each outlet's picture
+ * and its up and down arrows; Open below the middle column held upright, or to the right of the arrows sideways. Every
+ * input at least 100 units, clear of the corners and of each other; null rather than shrinking a target.
+ */
+export function fountainLayout(v: View): FountainLayout | null {
+  const cx = v.w / 2;
+  const step = v.upright ? FOUNTAIN_STEP.upright : FOUNTAIN_STEP.sideways;
+  const tankW = v.upright ? 500 : 560;
+  const floor = anchorLine(v, 0.5, 0.6, 430);
+  const columns = [cx - OUTLET_GAP, cx, cx + OUTLET_GAP];
+  const [upAt, downAt] = v.upright ? [130, 245] : [120, 230];
+  const arrows = columns.map((x) => ({
+    up: around({ x, y: floor + upAt }, ARROW.w, ARROW.h),
+    down: around({ x, y: floor + downAt }, ARROW.w, ARROW.h),
+  }));
+  const open = v.upright
+    ? around({ x: cx, y: floor + 370 }, OPEN.w, OPEN.h)
+    : around({ x: cx + OUTLET_GAP + ARROW.w / 2 + 30 + OPEN.w / 2, y: floor + 175 }, OPEN.w, OPEN.h);
+  const out: FountainLayout = { floor, cx, tankW, step, columns, arrows, open };
+  const inputs = [...arrows.flatMap((a) => [a.up, a.down]), open];
+  for (const r of inputs) {
+    if (r.w < MIN_TARGET || r.h < MIN_TARGET) return null;
+    if (r.x < 0 || r.y < 0 || r.x + r.w > v.w || r.y + r.h > v.h) return null;
+    if (corners(v).some((c) => overlaps(r, c))) return null;
+    if (v.upright && r.y + r.h > v.h - UPRIGHT_FOOT) return null;
+  }
+  for (let i = 0; i < inputs.length; i++)
+    for (let j = i + 1; j < inputs.length; j++) if (overlaps(inputs[i], inputs[j])) return null;
+  return out;
+}

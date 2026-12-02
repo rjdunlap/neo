@@ -82,4 +82,20 @@ export const VOICE = {
   'wr7.just-right': ['Right across the deep valley, without wasting fall!'],
   'wr7.low': ['It reached the tank! Setting it just below the header saves fall for the town.'],
   'wr7.glow': ['Lower the receiving tank with the glowing arrow, then open the spring.'],
+  'wr8.instruct': ['Set the outlets so only fountains run on a dry day, and everything runs on a full day.'],
+  'wr8.history': [
+    'At the town tank, public fountains drank first so everyone had water even when the spring ran low.',
+  ],
+  'wr8.dry': ['First a dry day, when the spring runs low.'],
+  'wr8.full': ['Now a full day, when the spring runs high.'],
+  'wr8.miss.bath': [
+    'On a dry day, baths and houses must wait so the public fountains run first. Raise the outlet that ran too early!',
+  ],
+  'wr8.miss.fountain': ['The fountains got nothing on a dry day! Lower the fountains outlet.'],
+  'wr8.miss.full': [
+    'Even on a full day, an outlet above the top mark stays dry. Lower it below the full mark.',
+  ],
+  'wr8.pass': ['Fountains first on a dry day, and water for everyone when the spring is full!'],
+  'wr8.next': ['Here is another spring, with new water marks.'],
+  'wr8.glow': ['Adjust the glowing outlet arrow, then open the spring.'],
 } satisfies Record<string, string[]>;

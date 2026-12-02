@@ -330,11 +330,17 @@ export function botMove(
 // ——— Plans for the grown-ups ———
 
 export function planFor(level: number): {
-  level: 1 | 2 | 3 | 4 | 5 | 6 | 7;
-  id: 'keystone' | 'pairs' | 'buttress' | 'downhill' | 'valley' | 'contour' | 'siphon';
+  level: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+  id: 'keystone' | 'pairs' | 'buttress' | 'downhill' | 'valley' | 'contour' | 'siphon' | 'fountains';
   name: string;
 } {
-  if (level >= 7)
+  if (level >= 8)
+    return {
+      level: 8,
+      id: 'fountains',
+      name: 'The fountains first (school, about 10 and up): set fountain, bath and house outlets for dry and full days, then open the spring (two days)',
+    };
+  if (level === 7)
     return {
       level: 7,
       id: 'siphon',
@@ -381,7 +387,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 1 },
   preschool: { min: 1, max: 2 },
   prek: { min: 2, max: 4 },
-  school: { min: 3, max: 7 },
+  school: { min: 3, max: 8 },
 };
 
 // ——— Levels 4–5: the water road ———
@@ -995,18 +1001,147 @@ export function siphonHint(plan: SiphonPlan, s: SiphonState): { dir: -1 } | null
 export const nextSiphonCase = (plan: SiphonPlan, s: SiphonState): SiphonState =>
   siphonStart(plan, s.case + 1);
 
+// ——— Level 8: The fountains first ———
+//
+// Inside the town's distribution tank, three outlets (fountains, baths, houses) sit at heights 1–5 she raises or
+// lowers. Each day has two water marks: a dry day's low supply and a full day's high one. An outlet runs when the water
+// reaches it (supply >= height). Set them so on a dry day only the public fountains run, and on a full day every outlet
+// runs. Any order of baths and houses that does this is right. Definition: docs/definitions/water-road-6-8.md (level 8).
+
+export const MIN_OUTLET = 1;
+export const MAX_OUTLET = 5;
+export const FOUNTAIN_DAYS = 2;
+export const OUTLETS = ['fountains', 'baths', 'houses'] as const;
+export type Outlet = (typeof OUTLETS)[number];
+export type Outlets = Record<Outlet, number>;
+
+export interface FountainDay {
+  /** The water mark on a dry day, and on a full day (dry < full). */
+  dry: number;
+  full: number;
+  /** The outlets as the day starts: always wrong in at least one way. */
+  start: Outlets;
+}
+
+export interface FountainPlan {
+  level: 8;
+  days: FountainDay[];
+}
+
+export interface FountainState {
+  day: number;
+  outlets: Outlets;
+  done: boolean;
+}
+
+/** The two days: marks 2 and 4 with baths and houses stealing dry-day water; marks 1 and 3 with all three wrong. */
+export const FOUNTAIN_DAY_SET: readonly FountainDay[] = [
+  { dry: 2, full: 4, start: { fountains: 2, baths: 1, houses: 2 } },
+  { dry: 1, full: 3, start: { fountains: 3, baths: 1, houses: 4 } },
+];
+
+/** An outlet runs when the water reaches it. */
+export const runsAt = (height: number, supply: number): boolean => supply >= height;
+
+/** The rule: on a dry day only the fountains run; on a full day all three run. */
+export function fountainsFirst(day: Pick<FountainDay, 'dry' | 'full'>, o: Outlets): boolean {
+  return (
+    runsAt(o.fountains, day.dry) &&
+    !runsAt(o.baths, day.dry) &&
+    !runsAt(o.houses, day.dry) &&
+    runsAt(o.fountains, day.full) &&
+    runsAt(o.baths, day.full) &&
+    runsAt(o.houses, day.full)
+  );
+}
+
+/** The seeded plan: the two days, in either order. */
+export function fountainPlan(rng: Rng): FountainPlan {
+  const days = FOUNTAIN_DAY_SET.map((d) => ({ ...d, start: { ...d.start } }));
+  return { level: 8, days: rng.int(0, 1) === 0 ? days : days.reverse() };
+}
+
+export const fountainStart = (plan: FountainPlan, i = 0): FountainState => ({
+  day: i,
+  outlets: { ...plan.days[i].start },
+  done: false,
+});
+
+/** An outlet's arrow (free): one step up or down, or a soft bump at 1 or 5. */
+export function pressOutlet(
+  s: FountainState,
+  outlet: Outlet,
+  dir: 1 | -1,
+): { state: FountainState; bumped: boolean } {
+  if (s.done) return { state: s, bumped: false };
+  const h = s.outlets[outlet] + dir;
+  if (h < MIN_OUTLET || h > MAX_OUTLET) return { state: s, bumped: true };
+  return { state: { ...s, outlets: { ...s.outlets, [outlet]: h } }, bumped: false };
+}
+
+/** The first thing wrong, in the order the water shows it: dry-day thieves, dry fountains, then outlets above the top. */
+export type FountainMiss = 'bath' | 'fountain' | 'full';
+
+export function fountainProblem(day: Pick<FountainDay, 'dry' | 'full'>, o: Outlets): FountainMiss | null {
+  if (runsAt(o.baths, day.dry) || runsAt(o.houses, day.dry)) return 'bath';
+  if (!runsAt(o.fountains, day.dry)) return 'fountain';
+  if (!runsAt(o.baths, day.full) || !runsAt(o.houses, day.full)) return 'full';
+  return null;
+}
+
+/**
+ * Open the spring: the water rises to the dry mark, then the full mark. Fountains first is done; anything else is one
+ * miss, named by the first problem (nothing she set moves).
+ */
+export function openFountains(
+  plan: FountainPlan,
+  s: FountainState,
+): { state: FountainState; event: 'pass' | 'miss'; problem: FountainMiss | null } {
+  const problem = fountainProblem(plan.days[s.day], s.outlets);
+  if (problem) return { state: s, event: 'miss', problem };
+  return { state: { ...s, done: true }, event: 'pass', problem: null };
+}
+
+export interface OutletHint {
+  outlet: Outlet;
+  dir: 1 | -1;
+}
+
+/** The glow: raise a bath or house that runs on a dry day, lower dry fountains, then lower anything above the top. */
+export function fountainsHint(plan: FountainPlan, s: FountainState): OutletHint | null {
+  if (s.done) return null;
+  const { dry, full } = plan.days[s.day];
+  const o = s.outlets;
+  if (o.baths <= dry) return { outlet: 'baths', dir: 1 };
+  if (o.houses <= dry) return { outlet: 'houses', dir: 1 };
+  if (o.fountains > dry) return { outlet: 'fountains', dir: -1 };
+  if (o.baths > full) return { outlet: 'baths', dir: -1 };
+  if (o.houses > full) return { outlet: 'houses', dir: -1 };
+  return null;
+}
+
+export const nextFountainDay = (plan: FountainPlan, s: FountainState): FountainState =>
+  fountainStart(plan, s.day + 1);
+
 export type WaterBotMove =
   | { tap: 'card'; card: 0 | 1 }
   | { tap: 'arrow'; pier: number; dir: 1 | -1 }
+  | { tap: 'outlet'; outlet: Outlet; dir: 1 | -1 }
   | { tap: 'open' }
   | { drag: 'arch'; from: 'tray'; to: number }
   | { drag: 'abutment'; from: End | 'tray'; to: End };
 
 /** Never an opening that pools or slides: the falling card, the arrows along the hint, the arches from the spring side, then each earth end. */
 export function waterBotMove(
-  plan: DownhillPlan | ValleyPlan | ContourPlan | SiphonPlan,
-  state: DownhillState | ValleyState | ContourState | SiphonState,
+  plan: DownhillPlan | ValleyPlan | ContourPlan | SiphonPlan | FountainPlan,
+  state: DownhillState | ValleyState | ContourState | SiphonState | FountainState,
 ): WaterBotMove | null {
+  if (plan.level === 8) {
+    const s = state as FountainState;
+    if (s.done || s.day >= plan.days.length) return null;
+    const hint = fountainsHint(plan, s);
+    return hint ? { tap: 'outlet', outlet: hint.outlet, dir: hint.dir } : { tap: 'open' };
+  }
   if (plan.level === 7) {
     const s = state as SiphonState;
     if (s.done || s.case >= plan.cases.length) return null;

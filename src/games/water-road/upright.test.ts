@@ -9,6 +9,8 @@ import {
   centre,
   contourLayout,
   contourY,
+  fountainLayout,
+  fountainY,
   siphonLayout,
   siphonY,
   TANK,
@@ -25,6 +27,7 @@ import {
   keystonePlan,
   LEVELS,
   MAX_CONTOUR_STEP,
+  MAX_OUTLET,
   MAX_SIPHON_STEP,
   MAX_STEP,
   ROUTES,
@@ -74,6 +77,18 @@ function laidOut(band: Band, level: number, v: View) {
     }
     return out;
   }
+  if (level === 8) {
+    const l = fountainLayout(v)!;
+    expect(l, `${band} level 8`).not.toBeNull();
+    const targets = [
+      ...l.arrows.flatMap((a, i) => [box(`up ${i + 1}`, a.up), box(`down ${i + 1}`, a.down)]),
+      box('Open', l.open),
+    ];
+    const foot = Math.max(...targets.map((t) => t.y + t.h / 2));
+    // The tank's rim is one step above the top outlet, with the channel coming in over it.
+    out.push({ at: `${band} level 8`, targets, foot, top: fountainY(l, MAX_OUTLET + 1) - 34 });
+    return out;
+  }
   if (level === 7) {
     const l = siphonLayout(v)!;
     expect(l, `${band} level 7`).not.toBeNull();
@@ -117,8 +132,8 @@ function laidOut(band: Band, level: number, v: View) {
   return out;
 }
 
-it('covers levels 1 to 7 at every band, every ring of 3, 5 or 7 stones and valleys of 3 and 4 spans', () => {
-  expect([...new Set(cases.map((c) => c[1]))].sort()).toEqual([1, 2, 3, 4, 5, 6, 7]);
+it('covers levels 1 to 8 at every band, every ring of 3, 5 or 7 stones and valleys of 3 and 4 spans', () => {
+  expect([...new Set(cases.map((c) => c[1]))].sort()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   expect(stonesFor('toddler')).toEqual([3]);
   expect(stonesFor('preschool').sort()).toEqual([5, 7]);
   expect([...spansDealt].sort()).toEqual([3, 4]);

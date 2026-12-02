@@ -30,8 +30,8 @@ describe('level 7: plans', () => {
   it('is the siphon level at the top of school, without renumbering levels 1–6', () => {
     expect(planFor(7).id).toBe('siphon');
     expect(planFor(6).id).toBe('contour');
-    expect(LEVELS.school?.max).toBe(7);
-    expect(rangeFor(LEVELS, 'school').max).toBe(7);
+    expect(LEVELS.school?.max).toBe(8);
+    expect(rangeFor(LEVELS, 'school').max).toBe(8);
   });
 
   it('the water arrives exactly when the receiving tank is lower than the header, over every pair 0–8', () => {

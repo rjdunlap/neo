@@ -1,0 +1,5 @@
+# 2026-12-01 — Water Road level 8, The fountains first (PR #2616)
+
+**Changed:** `water-road` level 8 *The fountains first* ([definition](../definitions/water-road-6-8.md), ancient-mediterranean AM4): a new scene (`fountains.ts`) picked by `create` at level 8, rules in `logic.ts`, `fountainLayout`, `wr8.*` voice lines, level 8 how-to lines, rule tests in `fountains.test.ts` (17) and `upright.test.ts`; school range 3–8. The `waterflow` suite gained `fountainsPlay` under `WATER_LEVELS=8` (touch-phone list in `fixture.mjs` extended).
+**Ran:** `npm run typecheck`; `npx vitest run src/games/water-road` (all pass, including the 17 new fountains tests), `src/content`, the registry and voice-clip tests; prettier and eslint on `src/games/water-road`; `BROWSER_SUITE=waterflow WATER_LEVELS=8` on an upright touch phone (start opened = 1 miss, Help = 1 hint glowing the fountains first, second day by the glow, saved [8,1,1]). `BROWSER_SUITE=fingerdemo FINGER_ONLY=water-road FINGER_LEVELS=8 FINGER_BAND=school`: passed, the ghost finger finished level 8 in 16 s.
+**Not run:** the full `npm test`, `npm run build` (CI runs them). 
