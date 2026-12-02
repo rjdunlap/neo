@@ -183,10 +183,74 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     assert.equal((await state()).busy, true, 'the reveal runs');
     await finished('forecast-detective');
     assert.deepEqual(await score(), [2, 1], 'level 4 saved 2 misses, 1 hint');
+
+    // Level 5, still upright (authored: wind from Windmill Isle; Hill Isle rain, Windmill Isle cloud, Lighthouse Isle sun; warm).
+    await launch('forecast-detective', 5, 'Mia', 'school');
+    await page.waitForTimeout(600);
+    s = await state();
+    assert.deepEqual(
+      [s.case.wind, s.case.west, s.case.north, s.case.east, s.case.temp],
+      ['north', 'rain', 'cloud', 'sun', 'warm'],
+    );
+    assert.deepEqual([s.answers.length, s.stamps], [4, 3], 'four cards, three stamps');
+    await flap('wind');
+    await flap('west');
+    await flap('east');
+    s = await state();
+    assert.deepEqual(
+      [s.misses, s.busy, s.possible.length],
+      [1, true, 4],
+      'the wind and the two wrong postcards leave all four: a dead end, one miss',
+    );
+    await page.waitForFunction(() => !neo.scene.game.state.busy, null, { timeout: 15000 });
+    s = await state();
+    assert.deepEqual([s.open, s.stamps], [[], 3], 'the dead end closes all three and the stamps come back');
+    await flap('temp');
+    await flap('wind');
+    await pick('snowy');
+    await checkBtn();
+    await page.waitForFunction(() => neo.scene.game.glowOn, null, { timeout: 15000 });
+    s = await state();
+    assert.deepEqual(
+      [s.misses, s.hints, s.glowTarget, s.open.length],
+      [2, 1, 'north', 2],
+      'snowy when warm is a miss; the second glows Windmill Isle and closes nothing: one hint',
+    );
+    await flap('north');
+    s = await state();
+    assert.deepEqual([s.possible, s.locked], [['cloudy'], true], 'the postcard the wind names decides');
+    await screenshot('forecast-detective-5-upright');
+    await pick('cloudy');
+    await checkBtn();
+    assert.equal((await state()).busy, true, 'the reveal runs');
+    await finished('forecast-detective');
+    assert.deepEqual(await score(), [2, 1], 'level 5 saved 2 misses, 1 hint');
+
+    // Level 5 sideways, a seeded round: the wind, the postcard it names, the thermometer only for rain, then Check.
     await page.setViewportSize({ width: 1024, height: 768 });
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(600);
+    await launch('forecast-detective', 5, 'Mia', 'school');
+    await page.waitForTimeout(600);
+    s = await state();
+    assert.equal(s.case.north !== undefined, true, 'a three-island world');
+    await flap('wind');
+    await flap(s.case.wind);
+    const rain = s.case[s.case.wind] === 'rain';
+    if (rain) await flap('temp');
+    s = await state();
+    assert.equal(s.possible.length, 1, 'the route decides');
+    assert.equal(
+      s.open.length,
+      rain ? 3 : 2,
+      rain ? 'rain upwind needs the thermometer' : 'two flaps are enough',
+    );
+    await screenshot('forecast-detective-5-sideways');
+    await pick(s.possible[0]);
+    await checkBtn();
+    await finished('forecast-detective');
+    assert.deepEqual(await score(), [0, 0], 'level 5 seeded round saved 0 misses, 0 hints');
     log(
-      "Forecast Detective 1–4: level 1 a free not-yet Check (repeat free), snowy ruled out by warm, sunny ruled out by the wind's postcard, the glow and crosses, rainy to the reveal 2/1; level 2 portrait, the missing flap, an overclaimed sunny, then Can't tell yet 1/0; level 3 upright phone, a thermometer + Hill Isle dead end, a locked flap, wind + Lighthouse Isle, a ruled-out snowy and the glow, sunny to the reveal 2/1; level 4 upright, a rain-or-snow dead end, a free rainy, a ruled-out sunny glowing the thermometer, a locked flap, snowy to the reveal 2/1; passed",
+      "Forecast Detective 1–5: level 1 a free not-yet Check (repeat free), snowy ruled out by warm, sunny ruled out by the wind's postcard, the glow and crosses, rainy to the reveal 2/1; level 2 portrait, the missing flap, an overclaimed sunny, then Can't tell yet 1/0; level 3 upright phone, a thermometer + Hill Isle dead end, a locked flap, wind + Lighthouse Isle, a ruled-out snowy and the glow, sunny to the reveal 2/1; level 4 upright, a rain-or-snow dead end, a free rainy, a ruled-out sunny glowing the thermometer, a locked flap, snowy to the reveal 2/1; level 5 upright, a wind + two wrong postcards dead end, a ruled-out snowy glowing Windmill Isle, cloudy to the reveal 2/1, then a seeded sideways round on the wind's route 0/0; passed",
     );
   }
   return { forecastDetectivePlay };
