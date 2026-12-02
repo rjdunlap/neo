@@ -119,6 +119,7 @@ Photo scoring and stars, rare animals, timers or moving rails, zoom precision, h
 11. **Built 2026-11-29 (PR #2480): level 16, Field notes** (Field Notes Detective; school only), [definition](../definitions/photo-safari-field-notes.md), from [the life-science study's slice 3](subjects/life-science.md#build-slices-in-order) and ecosystems F6.
 12. **Built 2026-11-29: level 17, Field notes, both went in** (school only), [definition](../definitions/photo-safari-field-notes-2.md): a second Field notes case where both visitors carry purple pollen, so *Can't tell* is the honest answer after every photo; level 17 draws it or level 16's case each round so the magnifier is never always right at the ladder's top. Built.
 13. **Defined 2026-12-02: level 18, Night Safari** (lap, toddler, preschool and pre-K), [definition](../definitions/night-safari.md), from [the astronomy study's slice 7](subjects/astronomy.md#build-slices-in-order): level 2's action in a night sky (the Moon, the cloud, the star, then the brightest light between two stars). Build queued in [Next ten](../ready/next/). Tier: new level on an existing interaction.
+14. **Being defined 2026-12-01: *Outside the frame*** (school; the [media-literacy study's](subjects/media-literacy.md#candidates-and-recommended-order) ML5, first half), branch `claude/define-outside-the-frame` (docs only).
 
 ## What was built in this session
 
