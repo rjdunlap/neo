@@ -23,6 +23,7 @@ import type { View } from '../../engine/view';
 import type { App } from '../App';
 import { TrailEnd } from '../../art/trail-end';
 import { drawTrail } from '../../art/trail';
+import { drawHorizon } from './horizons';
 import { trailLines } from '../../content/trail';
 import { bakePaper } from '../../art/paperize';
 import { toward } from '../../art/palette';
@@ -126,6 +127,8 @@ export class LocationScene extends LandScene {
    */
   readonly paths: TrailEnd[] = [];
   private readonly trail = new Graphics();
+  /** The place's far view on its skyline (`drawHorizon`), over the sky and hills, under its own scenery. */
+  private readonly horizon = new Graphics();
   /** Cozy Village's game shop at the root, where All games lives ("Next door", 2026-11-30); null elsewhere. */
   readonly shop: GameShop | null;
   /** Opened at the root (with a Back to Places), where a visit is remembered for Explore's postcard. */
@@ -288,6 +291,9 @@ export class LocationScene extends LandScene {
     // the games, the resident and the buttons, which arrive at the root as their own target.
     this.pad.eventMode = 'static';
     this.content.addChildAt(this.pad, 0);
+    // Just over the backdrop (the pad, then the backdrop, stand first).
+    this.horizon.eventMode = 'none';
+    this.content.addChildAt(this.horizon, 2);
     this.root.eventMode = 'static';
     let last = -Infinity;
     this.root.on('pointerdown', (e: FederatedPointerEvent) => {
@@ -353,6 +359,7 @@ export class LocationScene extends LandScene {
       p.scale.set(peekScale(v, ground));
     }
     this.drawTrail(v, ground);
+    if (drawHorizon(this.horizon, this.id, v, ground)) bakePaper(this.horizon, v);
     const walker = this.wanderer;
     const res = this.resident;
     const layout = this.layout;
