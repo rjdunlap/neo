@@ -3,11 +3,11 @@ import { cream, wood } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { Rng } from '../../engine/random';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, planFor } from './logic';
 import { lazyCreate } from '../lazy';
 import { picture } from './common';
+import { placePicture } from '../../art/place-objects';
 
 function sticker(seed: number) {
   const c = new Container();
@@ -37,11 +37,7 @@ export const readDo: GameModule = {
   touchDemo: true,
   coplayHint: 'Read the sign together, then let your child choose. Hearing a word is free support.',
   offScreen: 'Write big pig or green hat on a card and find a matching toy or drawing together.',
-  hubIcon: () => {
-    const art = sticker(1);
-    art.y = -80;
-    return new WigglyIcon(art);
-  },
+  hubIcon: () => placePicture('read-do'),
   sticker,
   create: lazyCreate('read-do', () => import('./game')),
 };

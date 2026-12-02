@@ -1,37 +1,14 @@
 import { Container, Graphics } from 'pixi.js';
-import { Critter, CRITTERS } from '../../art/critter';
 import { swatch } from '../../art/palette';
 import { starPoints } from '../../art/shapes';
 import { STYLES } from '../../audio/music';
 import { Rng } from '../../engine/random';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, BIG_LEVEL, planFor } from './logic';
 import { lazyCreate } from '../lazy';
 import { NIGHT } from './common';
-
-class NightIcon extends WigglyIcon {
-  constructor() {
-    const c = new Container();
-    c.addChild(
-      new Graphics()
-        .roundRect(-100, -210, 200, 200, 24)
-        .fill(NIGHT)
-        .circle(40, -150, 30)
-        .fill(swatch.yellow.light)
-        .circle(52, -158, 26)
-        .fill(NIGHT),
-    );
-    const bear = new Critter(CRITTERS.bear);
-    bear.alive = false;
-    bear.setMood('sleepy');
-    bear.scale.set(0.5);
-    bear.position.set(-20, -14);
-    c.addChild(bear);
-    super(c);
-  }
-}
+import { placePicture } from '../../art/place-objects';
 
 function sticker(seed: number): Container {
   const rng = new Rng(seed);
@@ -69,7 +46,7 @@ export const goodnightRoom: GameModule = {
   coplayHint: 'Whisper "goodnight" together as each one falls asleep. It makes a calm last game before bed.',
   offScreen:
     'At bedtime, say goodnight to the things in her room together: "Goodnight, lamp. Goodnight, teddy."',
-  hubIcon: () => new NightIcon(),
+  hubIcon: () => placePicture('goodnight-room'),
   touchDemo: true,
   // A calm wind-down before bed, not a challenge for the day: kept out of Today's six.
   daily: false,

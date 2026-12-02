@@ -71,6 +71,8 @@ export async function createFixture(browser, suite) {
     (suite === 'measuringpost' && process.env.MEASURING_LEVELS === '5') ||
     (suite === 'bondbeads' && process.env.BOND_LEVELS === '8') ||
     (suite === 'circuitgarden' && ['4', '6'].includes(process.env.CIRCUIT_LEVELS)) ||
+    // Monster Munch's Lunch boxes (level 14) is played upright on a 390 × 844 touch phone.
+    (suite === 'third' && process.env.MUNCH_LEVELS === '14') ||
     // A touch phone, so an upright-ready level lays out on the upright 768 × 1024 area.
     (suite === 'woods' && process.env.WOODS_TOUCH === '1') ||
     // Roll Table's level 3 is played upright on a touch phone.

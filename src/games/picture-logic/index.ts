@@ -1,63 +1,17 @@
 import { Container, Graphics } from 'pixi.js';
-import { ink, swatch } from '../../art/palette';
+import { swatch } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { Rng } from '../../engine/random';
 import { rangeFor } from '../../progress/difficulty';
-import { label } from '../../ui/text';
 import { LETTERS } from '../pixel-pictures/logic';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, makePuzzles, ENTRY_LEVELS, planFor } from './logic';
 import { lazyCreate } from '../lazy';
-import { PAPER, GRID_LINE, GUIDE_LINE, FILL } from './common';
+import { placePicture } from '../../art/place-objects';
 
 /* ---------------------------------------------------------------------------------------------- */
 /* The game's picture                                                                              */
 /* ---------------------------------------------------------------------------------------------- */
-
-/** A little picture-logic puzzle: a 5 by 5 grid with clue numbers and a heart half filled in. */
-function miniPuzzle(cell: number): Container {
-  const c = new Container();
-  const heart = ['.#.#.', '#####', '#####', '.###.', '..#..'];
-  const w = 5 * cell,
-    clues = [[1, 1], [5], [5], [3], [1]],
-    cols = [[2], [4], [4], [4], [2]];
-  const g = new Graphics()
-    .roundRect(-w / 2 - 6, -w / 2 - 6, w + 12, w + 12, 12)
-    .fill(PAPER)
-    .stroke({ width: 4, color: GUIDE_LINE });
-  heart.forEach((row, r) =>
-    [...row].forEach((ch, k) => {
-      const x = -w / 2 + k * cell,
-        y = -w / 2 + r * cell;
-      g.roundRect(x + 1, y + 1, cell - 2, cell - 2, 5)
-        .fill(ch === '#' && r < 3 ? FILL : swatch.white.light)
-        .stroke({ width: 1, color: GRID_LINE });
-    }),
-  );
-  c.addChild(g);
-  clues.forEach((cl, r) => {
-    const t = label(cl.join(' '), Math.round(cell * 0.38), ink);
-    t.position.set(-w / 2 - 22 - cl.length * 4, -w / 2 + r * cell + cell / 2);
-    c.addChild(t);
-  });
-  cols.forEach((cl, k) => {
-    const t = label(cl.join(' '), Math.round(cell * 0.38), ink);
-    t.position.set(-w / 2 + k * cell + cell / 2, -w / 2 - 20);
-    c.addChild(t);
-  });
-  return c;
-}
-
-class PictureIcon extends WigglyIcon {
-  constructor() {
-    const c = new Container();
-    const mini = miniPuzzle(34);
-    mini.position.set(10, -100);
-    c.addChild(mini);
-    super(c);
-  }
-}
 
 function sticker(seed: number): Container {
   const rng = new Rng(seed);
@@ -101,7 +55,7 @@ export const pictureLogic: GameModule = {
   entryLevels: ENTRY_LEVELS,
   describeLevel: (level) => planFor(level).name,
   music: STYLES.paint,
-  hubIcon: () => new PictureIcon(),
+  hubIcon: () => placePicture('picture-logic'),
   sticker,
   create: lazyCreate('picture-logic', () => import('./game')),
 };

@@ -2,12 +2,13 @@ import { Container, Graphics } from 'pixi.js';
 import { grass, wood } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon, tile } from '../shared';
+import { tile } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, RAILS, describeLevel, railPosts, type Pools } from './logic';
 import pools from './pools.json';
 import { lazyCreate } from '../lazy';
 import { lantern, paw } from './common';
+import { placePicture } from '../../art/place-objects';
 
 /** A little field: posts, the given rails and one mark, for the hub icon and the sticker. */
 function miniField(s: number, mask: number, mark: 'lantern' | 'paw'): Container {
@@ -29,14 +30,6 @@ function miniField(s: number, mask: number, mark: 'lantern' | 'paw'): Container 
 
 /** Two sides of a plot fenced, with a lantern in it. */
 const ICON_MASK = (1 << 0) | (1 << 12) | (1 << 3) | (1 << 13) | (1 << 1);
-
-function icon(): Container {
-  const c = new Container();
-  const m = miniField(44, ICON_MASK, 'lantern');
-  m.position.set(0, -95);
-  c.addChild(m);
-  return c;
-}
 
 function sticker(seed: number): Container {
   const c = new Container();
@@ -61,7 +54,7 @@ export const game: GameModule = {
     'Talk through the rail together before it is laid: what does it hand the pet? Swap the phone after a round.',
   offScreen:
     'Dots and boxes on squared paper: a three by three field of dots for a quick game, or five by five for a long one.',
-  hubIcon: () => new WigglyIcon(icon()),
+  hubIcon: () => placePicture('fence-the-field'),
   sticker,
   upright: true,
   touchDemo: true,

@@ -107,6 +107,7 @@ export function createSuite({ page, log, ready, scene, screenshot, launch, finis
       11: [5, 1],
       12: [4, 1],
       13: [2, 1],
+      14: [2, 1],
     };
     const levels =
       munchLevels ??
@@ -134,6 +135,14 @@ export function createSuite({ page, log, ready, scene, screenshot, launch, finis
       if (level === 11) {
         await page.setViewportSize({ width: 768, height: 1024 });
         await page.waitForTimeout(300);
+      }
+      // Lunch boxes: upright on the phone (a touch phone when MUNCH_LEVELS=14 alone).
+      if (level === 14) {
+        await page.evaluate(() => {
+          window.munchPortraitReady = window.munchPortraitTaken = false;
+        });
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.waitForTimeout(400);
       }
       // U7 R4: the cave's lines and a fair share's `munch.fair` start, and the table (or the pads) opens before they end.
       await page.evaluate(() => {
@@ -407,6 +416,42 @@ export function createSuite({ page, log, ready, scene, screenshot, launch, finis
             kit.tapOn(g.bell);
             await kit.until(() => g.pads.length > 0 || g.done, 8000);
             await kit.sleep(450);
+          } else if (mode === 'boxes') {
+            if (g.pads.length) {
+              // Round 1 (the pet's question): two different wrong pads, a miss each and then the glow, then the right one.
+              const c = r.cookies;
+              const answer =
+                r.question === 'need' ? Math.ceil(c / 4) : r.question === 'full' ? Math.floor(c / 4) : c % 4;
+              if (g.lunch.boxes.length !== Math.floor(c / 4) || g.lunch.basket.length !== c % 4)
+                throw new Error(
+                  `Packed ${g.lunch.boxes.length} boxes, ${g.lunch.basket.length} left of ${c}`,
+                );
+              if (
+                [...g.pads.map((p) => p.value)].sort().join() !==
+                [c % 4, Math.floor(c / 4), Math.ceil(c / 4)].sort().join()
+              )
+                throw new Error('Lunch pads are not the three readings');
+              if (g.round === 0 && mistakes === 0 && !window.munchPortraitReady) {
+                // The phone screenshot after packing, with the pads up.
+                await kit.until(() => g.pads.every((p) => p.node.scale.x > 0.99), 3000);
+                window.munchPortraitReady = true;
+                await kit.until(() => window.munchPortraitTaken, 8000);
+              }
+              const wrongs = g.pads.filter((p) => p.value !== answer);
+              const wrong = g.round === 0 && mistakes < 2;
+              kit.tapOn((wrong ? wrongs[mistakes] : g.pads.find((p) => p.value === answer)).node);
+              if (wrong && ++mistakes === 2) {
+                await kit.sleep(300);
+                if (g.misses !== 2 || g.hints !== 1) throw new Error(`Lunch hint ${g.misses} ${g.hints}`);
+              }
+              await kit.sleep(wrong ? 1200 : 900);
+              continue;
+            }
+            // Packing: a tap on the stack packs a box; taps while it packs are ignored, never missed.
+            kit.tapOn(g.stack);
+            kit.tapOn(g.stack);
+            await kit.sleep(300);
+            if (g.misses > mistakes) throw new Error('A pack counted as a miss');
           } else if (mode === 'leftover') {
             if (g.pads.length) {
               // First how many each, then how many are left over.
@@ -439,6 +484,13 @@ export function createSuite({ page, log, ready, scene, screenshot, launch, finis
           await kit.sleep(300);
         }
       });
+      if (level === 14) {
+        await page.waitForFunction(() => window.munchPortraitReady, null, { timeout: 90000 });
+        await screenshot('monster-munch-14-packed-phone');
+        await page.evaluate(() => {
+          window.munchPortraitTaken = true;
+        });
+      }
       if (level === 11) {
         await page.waitForFunction(() => window.munchPortraitReady, null, { timeout: 90000 });
         await screenshot('monster-munch-11-four-friends-portrait');

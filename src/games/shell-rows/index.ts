@@ -1,20 +1,12 @@
 import { Container } from 'pixi.js';
 import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon, tile } from '../shared';
+import { tile } from '../shared';
 import type { GameModule } from '../types';
 import { miniBoard } from './art';
-import { LEVELS, SHELL_COLORS, planFor, stickerBoard, type Board } from './logic';
+import { LEVELS, SHELL_COLORS, planFor, stickerBoard } from './logic';
 import { lazyCreate } from '../lazy';
-
-function icon(): Container {
-  const c = new Container();
-  const b: Board = ['shell', null, 'pebble', null, 'shell', null, null, null, null];
-  const m = miniBoard(b, 62, 'pink');
-  m.position.set(0, -110);
-  c.addChild(m);
-  return c;
-}
+import { placePicture } from '../../art/place-objects';
 
 function sticker(seed: number): Container {
   const c = new Container();
@@ -39,7 +31,7 @@ export const shellRows: GameModule = {
   coplayHint: 'Before she taps, ask "What will the pet do if you go there?" and let the replay answer.',
   offScreen:
     'Noughts and crosses on paper or a steamy window; each of you says out loud which square you are watching, and tries to make two rows at once.',
-  hubIcon: () => new WigglyIcon(icon()),
+  hubIcon: () => placePicture('shell-rows'),
   sticker,
   create: lazyCreate('shell-rows', () => import('./game')),
   touchDemo: true,

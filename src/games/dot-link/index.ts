@@ -1,32 +1,12 @@
 import { Container, Graphics } from 'pixi.js';
-import { swatch, type ColorName } from '../../art/palette';
+import { swatch } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { Rng } from '../../engine/random';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, BIG_LEVEL, BUDDY_LEVEL, DOT_COLORS, planFor } from './logic';
 import { rangeFor } from '../../progress/difficulty';
 import { lazyCreate } from '../lazy';
-
-class DotsIcon extends WigglyIcon {
-  constructor() {
-    const c = new Container();
-    const g = new Graphics();
-    const colors: ColorName[] = ['red', 'red', 'blue', 'yellow', 'red', 'blue', 'yellow', 'yellow', 'green'];
-    g.moveTo(-60, -170)
-      .lineTo(0, -170)
-      .lineTo(-60, -110)
-      .stroke({ width: 10, color: swatch.red.line, cap: 'round', join: 'round' });
-    colors.forEach((k, i) =>
-      g
-        .circle(-60 + (i % 3) * 60, -170 + Math.floor(i / 3) * 60, 22)
-        .fill(swatch[k].fill)
-        .stroke({ width: 4, color: swatch[k].line }),
-    );
-    c.addChild(g);
-    super(c);
-  }
-}
+import { placePicture } from '../../art/place-objects';
 
 function sticker(seed: number): Container {
   const rng = new Rng(seed);
@@ -61,7 +41,7 @@ export const dotLink: GameModule = {
     lap: 'Line up colored blocks, then count how many of each color.',
     toddler: 'Line up colored blocks, then count how many of each color.',
   },
-  hubIcon: () => new DotsIcon(),
+  hubIcon: () => placePicture('dot-link'),
   sticker,
   touchDemo: true,
   entryLevels: [BUDDY_LEVEL, BIG_LEVEL],

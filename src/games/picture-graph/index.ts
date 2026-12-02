@@ -1,30 +1,14 @@
 import { Container, Graphics } from 'pixi.js';
-import { swatch, wood } from '../../art/palette';
+import { swatch } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { Rng } from '../../engine/random';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS } from './logic';
 import { planFor } from './logic';
 import { lazyCreate } from '../lazy';
 import { COLORS } from './common';
-
-class GraphIcon extends WigglyIcon {
-  constructor() {
-    const c = new Container();
-    const g = new Graphics()
-      .roundRect(-100, -190, 200, 180, 18)
-      .fill(0xffffff)
-      .stroke({ width: 5, color: wood.line });
-    [3, 5, 2].forEach((n, i) => {
-      for (let k = 0; k < n; k++)
-        g.roundRect(-70 + i * 55, -40 - k * 26, 40, 22, 5).fill(swatch[COLORS[i]].fill);
-    });
-    c.addChild(g);
-    super(c);
-  }
-}
+import { placePicture } from '../../art/place-objects';
 
 function sticker(seed: number): Container {
   const rng = new Rng(seed);
@@ -61,7 +45,7 @@ export const pictureGraph: GameModule = {
     'Point and count together, crossing off each critter in your head: "one duck, two ducks..." On the shore level, be the one who finds things: point, and let her line them up. On the last level, make up your own claims about the graph ("there are more cats than dogs", "the cats are the fastest") and let her stamp them.',
   offScreen:
     "Make a graph of the family's favorite fruits with sticky notes or blocks. Which is the most popular?",
-  hubIcon: () => new GraphIcon(),
+  hubIcon: () => placePicture('picture-graph'),
   touchDemo: true,
   sticker,
   create: lazyCreate('picture-graph', () => import('./game')),

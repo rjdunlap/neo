@@ -2,12 +2,12 @@ import { Circle, Container, Graphics } from 'pixi.js';
 import { swatch } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { Rng } from '../../engine/random';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, GROW_LEVEL, planFor } from './logic';
 import { rangeFor } from '../../progress/difficulty';
 import { lazyCreate } from '../lazy';
 import { FLOWER_COLORS, line, ladybug } from './common';
+import { placePicture } from '../../art/place-objects';
 
 /** A small table for the hub: two flowers, a flipper and the ladybug. */
 function tableArt(seed = 1): Container {
@@ -58,7 +58,7 @@ export const bumperGarden: GameModule = {
   coplayHint: 'Say "flip!" together, and count each flower as it blooms.',
   coplayHintLap: 'Say "flip!" as {name} taps, and count each flower out loud as it blooms.',
   offScreen: 'Roll a ball down a tilted tray with a few cups as bumpers. Which cup does it hit first?',
-  hubIcon: () => new WigglyIcon(tableArt(1)),
+  hubIcon: () => placePicture('bumper-garden'),
   touchDemo: true,
   sticker: (seed) => tableArt(seed),
   create: lazyCreate('bumper-garden', () => import('./game')),

@@ -1,34 +1,12 @@
-import { Container, Graphics } from 'pixi.js';
-import { wood } from '../../art/palette';
+import { Container } from 'pixi.js';
 import { STYLES } from '../../audio/music';
 import { Rng } from '../../engine/random';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
-import { animalArt, bookArt, pictureArt } from './art';
+import { animalArt, pictureArt } from './art';
 import { LEVELS, ANIMALS, planFor, type AnimalId } from './logic';
 import { lazyCreate } from '../lazy';
-
-class LookIcon extends WigglyIcon {
-  constructor() {
-    const c = new Container();
-    const book = bookArt(190, 140);
-    book.position.set(-95, -70);
-    const tab = new Graphics()
-      .roundRect(0, 0, 54, 54, 12)
-      .fill(wood.light)
-      .stroke({ width: 4, color: wood.line });
-    tab.position.set(92, -52);
-    const cow = animalArt('cow', 66);
-    cow.position.set(120, 4);
-    cow.scale.set(0.9);
-    const lines = new Graphics();
-    for (const y of [-28, -4, 20])
-      lines.moveTo(-70, y).lineTo(50, y).stroke({ width: 7, color: wood.light, cap: 'round' });
-    c.addChild(book, lines, tab, cow);
-    super(c);
-  }
-}
+import { placePicture } from '../../art/place-objects';
 
 /** An animal beside its baby: the sticker for a finished round. */
 function sticker(seed: number): Container {
@@ -57,7 +35,7 @@ export const lookItUp: GameModule = {
   coplayHint:
     "Ask me, I'll look it up: you ask about an animal, she finds its page with her finger on the tabs, then swap.",
   offScreen: 'Find an animal book at home and look for what one animal eats.',
-  hubIcon: () => new LookIcon(),
+  hubIcon: () => placePicture('look-it-up'),
   touchDemo: true,
   upright: true,
   sticker,
