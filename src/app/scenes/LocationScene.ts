@@ -21,14 +21,18 @@ import { GROUND_TAPS, tapSound } from '../../content/location-taps';
 import type { BackdropStyle } from '../../art/scenery';
 import type { View } from '../../engine/view';
 import type { App } from '../App';
-import { PathSign } from '../../art/path-sign';
+import { TrailEnd } from '../../art/trail-end';
+import { drawTrail } from '../../art/trail';
+import { trailLines } from '../../content/trail';
+import { bakePaper } from '../../art/paperize';
+import { toward } from '../../art/palette';
 import { neighbours, type PathStop } from '../../content/paths';
-import { pathBoxes, pathFoot, pathScale, shopBox, shopScale } from '../../content/path-layout';
+import { pathBoxes, pathFoot, peekScale, shopBox, shopScale } from '../../content/path-layout';
 import { GameShop } from '../../art/game-shop';
 import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { FocusSpot } from '../screen-keys';
-import type { Rect } from '../../content/lands';
+import { layoutSpots, type Rect } from '../../content/lands';
 import { hostScale, LandScene, type LandHost } from './LandScene';
 import { drawBeach } from './beach';
 import { drawCanyon } from './canyon';
@@ -88,6 +92,13 @@ export const isLocation = (id: LandId) => id in LOCATIONS;
 /** The place whose street has the game shop, All games ("Next door", 2026-11-30). */
 export const SHOP_PLACE: LandId = 'cozy-village';
 
+/** A place's trail and the clearings its games stand in, where they differ from a sandy path through paler ground. */
+const TRAIL_LOOK: Partial<Record<LandId, { path: number; clearing: number }>> = {
+  'bubble-beach': { path: 0xe2c48f, clearing: 0xf7e3b5 },
+  'story-grove': { path: 0x8f7a9e, clearing: 0x6f6a8f },
+  'tinker-lab': { path: 0xb7a99a, clearing: 0xcfc4b8 },
+};
+
 /**
  * RW13: a land as a location at the site root. It is the land's scene (its games and signpost from `landLayout`, the
  * same suggestions, the same `{ land }` origin, so Home from a game comes back here) with the location's ecosystem drawn
@@ -109,8 +120,12 @@ export class LocationScene extends LandScene {
   private notes = 0;
   private taps = 0;
   private readonly pad = new Container();
-  /** "Next door" (2026-11-29): at the root, a path at each edge of the ground to the places either side (`RING`). */
-  readonly paths: PathSign[] = [];
+  /**
+   * "Next door" (2026-11-29): at the root, a way out at each edge to the places either side (`RING`). Since the scenery
+   * pass (2026-12-02) a trail winds past the games from one to the other, and each is a corner of that place peeking in.
+   */
+  readonly paths: TrailEnd[] = [];
+  private readonly trail = new Graphics();
   /** Cozy Village's game shop at the root, where All games lives ("Next door", 2026-11-30); null elsewhere. */
   readonly shop: GameShop | null;
   /** Opened at the root (with a Back to Places), where a visit is remembered for Explore's postcard. */
@@ -183,7 +198,7 @@ export class LocationScene extends LandScene {
     this.opensAtRoot = !!back;
     if (back) {
       const n = neighbours(id);
-      this.paths.push(new PathSign(n.left, -1), new PathSign(n.right, 1));
+      this.paths.push(new TrailEnd(n.left, -1), new TrailEnd(n.right, 1));
     }
     this.shop = back && id === SHOP_PLACE ? new GameShop() : null;
   }
@@ -210,9 +225,9 @@ export class LocationScene extends LandScene {
       ...shopSpot,
       ...this.paths.map((p) => ({
         id: `path-${p.to}`,
-        x: p.x + p.dir * 90 * p.scale.x,
-        y: p.y - 200 * p.scale.x,
-        r: 110 * p.scale.x,
+        x: p.x - p.dir * 80 * p.scale.x,
+        y: p.y - 60 * p.scale.x,
+        r: 100 * p.scale.x,
         press: () => void this.walkOff(p),
       })),
     ];
@@ -228,12 +243,12 @@ export class LocationScene extends LandScene {
   }
 
   /** Off along a path: her friend walks off that side, and the place next door slides in as this one slides away. */
-  private async walkOff(sign: PathSign) {
+  private async walkOff(sign: TrailEnd) {
     if (this.leaving) return;
     this.leaving = true;
     voice.stop();
     sfx.tick();
-    void this.tw.to(sign.arm, { x: sign.dir * 12 }, { duration: 0.12, ease: ease.outBack });
+    void this.tw.to(sign.pill, { x: sign.dir * 12 }, { duration: 0.12, ease: ease.outBack });
     const pip = this.pip;
     if (pip.visible) {
       pip.scale.x = Math.abs(pip.scale.x) * sign.dir;
@@ -292,9 +307,14 @@ export class LocationScene extends LandScene {
       onTap(this.shop, () => this.openShop(), { cooldown: 400 });
       this.content.addChildAt(this.shop, this.content.getChildIndex(this.field) + 1);
     }
+    if (this.paths.length) {
+      // The trail lies on the ground, under the games.
+      this.trail.eventMode = 'none';
+      this.content.addChildAt(this.trail, this.content.getChildIndex(this.field));
+    }
     for (const p of this.paths) {
       onTap(p, () => void this.walkOff(p), { cooldown: 400 });
-      // Over the field: its games keep clear of the paths (`pathKeepOut`), but a resident's touch circle can reach them.
+      // Over the field: its games keep clear of the peeks (`pathKeepOut`), but a resident's touch circle can reach them.
       this.content.addChildAt(p, this.content.getChildIndex(this.field) + 1);
     }
     // Explore opens with this place's postcard next time (RW14 slice 8).
@@ -330,8 +350,9 @@ export class LocationScene extends LandScene {
     for (const p of this.paths) {
       const at = pathFoot(p.dir, v, ground);
       p.position.set(at.x, at.y);
-      p.scale.set(pathScale(ground));
+      p.scale.set(peekScale(v, ground));
     }
+    this.drawTrail(v, ground);
     const walker = this.wanderer;
     const res = this.resident;
     const layout = this.layout;
@@ -349,6 +370,20 @@ export class LocationScene extends LandScene {
     walker.setRoute(route);
     this.placeProp(route[1] ?? null, s);
     this.placeResident();
+  }
+
+  /** The trail from the left peek, past every spot on the page, out through the right one. */
+  private drawTrail(v: View, ground: number) {
+    const layout = this.layout;
+    this.trail.clear();
+    if (!this.paths.length || !layout) return;
+    const s = peekScale(v, ground);
+    const spots = layoutSpots(layout);
+    const lines = trailLines(spots, layout.box, v, pathFoot(-1, v, ground), pathFoot(1, v, ground));
+    const near = this.land.backdrop.hills[this.land.backdrop.hills.length - 1];
+    const look = TRAIL_LOOK[this.id] ?? { path: 0xebd3a3, clearing: toward(near, 0xffffff, 0.3) };
+    drawTrail(this.trail, lines, spots, layout.box, look, 64 * Math.max(0.75, s));
+    bakePaper(this.trail, v);
   }
 
   update(dt: number) {

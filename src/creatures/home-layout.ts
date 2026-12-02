@@ -1,5 +1,5 @@
 import { nameBelow } from '../content/button-names';
-import { pathExtent } from '../content/path-layout';
+import { PEEK } from '../content/path-layout';
 import { BACK, type Spot } from './friends-layout';
 
 /**
@@ -472,8 +472,8 @@ export const YARD_SIZE = {
   treehouse: { w: 400, h: 640 },
   board: { w: 210, h: 250 },
   arcade: { w: 130, h: 230 },
-  /** A path sign (`PathSign`): its post, arm and the picture on top. */
-  path: { w: pathExtent(1).w, h: -pathExtent(1).y },
+  /** A way out (`TrailEnd`): the corner of the place next door that peeks in. */
+  path: { w: PEEK.w, h: PEEK.h },
   blanket: { w: 220, h: 100 },
   basket: { w: 140, h: 120 },
   kite: { w: 150, h: 240 },
@@ -497,7 +497,7 @@ export function yardLayout(v: { w: number; h: number }, young: boolean, project 
     // A short phone (the grass under about 420 units) stands her smaller still, and the blanket and signpost step in.
     const short = v.h - g < 420;
     const stage = { x: short ? 400 : 410, y: v.h - 40, scale: short ? 0.85 : 1 };
-    const ps = short ? 0.56 : 0.62;
+    const ps = short ? 0.74 : 0.86;
     // On a short phone the ball waits in the bottom corner, clear of the signpost's name.
     const ball = young ? (short ? { x: 700, y: v.h - 70 } : ballSpot(stage)) : null;
     return {
@@ -510,8 +510,8 @@ export function yardLayout(v: { w: number; h: number }, young: boolean, project 
       arcade: { x: 425, y: Math.round(g - 25 * k), scale: 0.85 * k },
       // The youngest have no blanket: the signpost stands in its place, and the ball has the bottom right.
       // The paths leave from the bottom corners, each arm's point just in from its edge.
-      pathLeft: { x: Math.round((YARD_SIZE.path.w / 2) * ps) + 4, y: v.h - 46, scale: ps },
-      pathRight: { x: 768 - Math.round((YARD_SIZE.path.w / 2) * ps) - 4, y: v.h - 46, scale: ps },
+      pathLeft: { x: Math.round((YARD_SIZE.path.w / 2) * ps), y: v.h - 46, scale: ps },
+      pathRight: { x: 768 - Math.round((YARD_SIZE.path.w / 2) * ps), y: v.h - 46, scale: ps },
       // On a short upright screen (a tablet held upright) the grass is shallow: the blanket steps left of the signpost.
       blanket: young
         ? null
@@ -555,8 +555,8 @@ export function yardLayout(v: { w: number; h: number }, young: boolean, project 
     treehouse: { x: Math.round(Math.max(250, v.w * 0.17)), y: g + 50, scale: 0.6 },
     board: { x: Math.round(v.w * 0.5), y: g + 10, scale: 0.9 * s },
     arcade: { x: Math.round(v.w * 0.63), y: g + 15, scale: 0.95 * s },
-    pathLeft: { x: Math.round((YARD_SIZE.path.w / 2) * 0.68) + 4, y: v.h - 46, scale: 0.68 },
-    pathRight: { x: Math.round(v.w - (YARD_SIZE.path.w / 2) * 0.68) - 4, y: v.h - 46, scale: 0.68 },
+    pathLeft: { x: Math.round((YARD_SIZE.path.w / 2) * 0.8), y: v.h - 46, scale: 0.8 },
+    pathRight: { x: Math.round(v.w - (YARD_SIZE.path.w / 2) * 0.8), y: v.h - 46, scale: 0.8 },
     blanket: young ? null : { x: Math.round(v.w * 0.58), y: v.h - 60, scale: s },
     basket: project && !young ? { x: Math.round(v.w * 0.72), y: g + 30, scale: 0.9 * s } : null,
     // Up in the sky between the treehouse and the board, over her friend's head.
