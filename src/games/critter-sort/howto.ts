@@ -5,6 +5,11 @@ export const HOW_TO: GameHowTo = {
   goal: 'Sort critters, and little plants, by pictured rules and explore the groups you made.',
   steps: [
     {
+      from: 15,
+      to: 15,
+      text: 'Sort the galaxies by their shape. A galaxy seen from its edge can go either way! Then look at the sorted galaxies and tap the picture of the rule.',
+    },
+    {
       from: 14,
       to: 14,
       text: 'Pick each thing up: does it squish, bend, or show the stripes? Put the ones like the sign in the hoop.',
@@ -76,6 +81,11 @@ export const HOW_TO: GameHowTo = {
   ],
   finish: [
     {
+      from: 15,
+      to: 15,
+      text: 'Sort six galaxy pictures into the hoop or onto the leaf mat, then guess the rule of two sorted diagrams, for one sticker.',
+    },
+    {
       from: 11,
       to: 11,
       text: 'Choose the part with more critters in each of two diagrams for one sticker. You may count as often as you like, or choose when ready.',
@@ -121,6 +131,11 @@ export const HOW_TO: GameHowTo = {
     },
   ],
   note: [
+    {
+      from: 15,
+      to: 15,
+      text: 'The galaxies are invented pictures. One seen edge-on hides its arms or bar, so either place is right; saying it could be either is a real answer. Two wrong drops glow a useful place; two wrong guesses make the right sign larger.',
+    },
     {
       from: 11,
       to: 11,

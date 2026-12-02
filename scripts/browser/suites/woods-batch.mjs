@@ -5194,6 +5194,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
 
     if (!only || only === 'sort')
       for (let level = fromLevel; level <= Number(process.env.TO_LEVEL || 5); level++) {
+        if (level === 15) await page.setViewportSize({ width: 390, height: 844 });
         await launch('critter-sort', level);
         const { mode, rounds } = await page.evaluate(() => neo.scene.game.plan);
         const settle = async () => {
@@ -5218,6 +5219,52 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         };
         for (let n = 0; n < rounds; n++) {
           await idle(n);
+          if (level === 15) {
+            // Galaxy shapes: round 0 sorts on one hoop and the leaf mat; the edge-on galaxy is right on either.
+            const info = await page.evaluate(async () => {
+              const L = await import('/src/games/critter-sort/logic.ts');
+              const g = neo.scene.game;
+              return g.sorters.map((s) => ({
+                placed: s.placed,
+                place: L.placeOf(s.c, g.round.rules),
+                edge: L.undecided(s.c, g.round.rules),
+              }));
+            });
+            if (n === 0) {
+              assert.equal(info.filter((x) => x.edge).length, 1);
+              assert.equal(info.filter((x) => x.placed === 'left').length, 1, 'one worked example');
+              const misfit = info.findIndex((x) => !x.edge && !x.placed && x.place === 'out');
+              await dropTo(misfit, 'left');
+              await dropTo(misfit, 'left');
+              assert.deepEqual(await counts(), [2, 1]);
+              assert.equal(
+                await page.evaluate((i) => neo.scene.game.hinting === neo.scene.game.sorters[i], misfit),
+                true,
+              );
+              const edge = info.findIndex((x) => x.edge);
+              await dropTo(edge, 'out');
+              assert.equal(await page.evaluate((i) => neo.scene.game.sorters[i].placed, edge), 'out');
+              assert.deepEqual(await counts(), [2, 1], 'the edge-on galaxy on the mat is never a miss');
+              await screenshot('critter-sort-15-phone-sort');
+              for (const [i, x] of info.entries()) if (!x.edge && !x.placed) await dropTo(i, x.place);
+              continue;
+            }
+            const { right, options } = await page.evaluate(() => ({
+              right: neo.scene.game.round.rules[0],
+              options: neo.scene.game.round.options,
+            }));
+            if (n === 1) {
+              await screenshot('critter-sort-15-phone-guess');
+              await tap(
+                `neo.scene.game.options.find((x) => x.rule === '${options.find((o) => o !== right)}').node`,
+              );
+              await settle();
+              assert.deepEqual(await counts(), [3, 1]);
+            }
+            await tap(`neo.scene.game.options.find((x) => x.rule === '${right}').node`);
+            await settle();
+            continue;
+          }
           if (mode === 'guess') {
             const { right, options } = await page.evaluate(() => {
               const g = neo.scene.game;
@@ -5543,7 +5590,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
           }
         }
         await finished('critter-sort');
-        assert.deepEqual(await score('critter-sort'), [2, 1]);
+        assert.deepEqual(await score('critter-sort'), level === 15 ? [3, 1] : [2, 1]);
         log(
           `Critter Sort ${level} (${mode}): critters dragged into hoops, the middle and the leaf mat where present, bare-grass drops free, wrong places explained as misses, glow hint, ${mode === 'guess' ? 'rules guessed, ' : ''}saved score and sticker passed`,
         );

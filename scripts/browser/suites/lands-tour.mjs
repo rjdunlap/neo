@@ -143,7 +143,7 @@ export function createSuite({ page, errors, log, scene, tap, screenshot }) {
       return neo.scene.showing.map((m) => ({
         id: m.mod.id,
         ctrl: !playsByTouch(m.mod),
-        kids: m.node.children.length - 2 - (m.sparkle ? 1 : 0),
+        kids: m.node.children.filter((c) => c.label === 'keycap').length,
       }));
     });
     // Each puzzle that gains touch leaves this list, so the count comes from the registry. Pond Conga was the last: with none left there is no key cap

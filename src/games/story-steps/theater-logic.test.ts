@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { SCRIPT } from '../../content/voice-script';
 import { howToFor } from '../../content/howto';
 import { Rng } from '../../engine/random';
+import { levelsInOrder, nextLevel, rangeFor } from '../../progress/difficulty';
+import type { RoundRecord } from '../../progress/save';
+import { LEVELS } from './logic';
 import { storySteps } from './index';
 import {
   canFinish,
@@ -210,7 +213,7 @@ describe('Story Theater level 14: Two Viewpoints', () => {
     expect(storySteps.levels('school')).toEqual({ min: 6, max: 14 });
     expect(storySteps.levels('toddler')).toEqual({ min: 1, max: 15, order: [15, 1, 2] });
     expect(storySteps.levels('preschool')).toEqual({ min: 2, max: 5 });
-    expect(storySteps.levels('prek')).toEqual({ min: 4, max: 8 });
+    expect(storySteps.levels('prek')).toEqual({ min: 4, max: 12, order: [4, 5, 6, 7, 8, 12] });
     expect(storySteps.describeLevel(14)).toContain('Two Viewpoints');
     const card = howToFor(storySteps, 14)!;
     expect(card.steps.join(' ')).toContain('hear what each one says');
@@ -237,5 +240,26 @@ describe('Story Theater level 14: Two Viewpoints', () => {
       'viewpoints.done',
     ])
       expect(SCRIPT[id as keyof typeof SCRIPT]?.length, id).toBeGreaterThan(0);
+  });
+});
+
+describe('the picnic show at pre-K (slice A)', () => {
+  const prek = rangeFor(LEVELS, 'prek');
+  it('puts level 12 at the top of pre-K, after 8, with 9–11 left at school', () => {
+    expect(levelsInOrder(prek)).toEqual([4, 5, 6, 7, 8, 12]);
+    expect(levelsInOrder(prek).at(-1)).toBe(12);
+    expect(nextLevel(8, [], prek)).toBe(8);
+    const smooth: RoundRecord = { level: 8, misses: 0, hints: 0, seconds: 30, at: 0 };
+    expect(nextLevel(8, [smooth, smooth], prek)).toBe(12);
+  });
+  it('lands a carried-in school level on the nearest pre-K step (a tie keeps the lower)', () => {
+    expect(nextLevel(9, [], prek)).toBe(8);
+    expect(nextLevel(10, [], prek)).toBe(8);
+    expect(nextLevel(11, [], prek)).toBe(12);
+    expect(nextLevel(13, [], prek)).toBe(12);
+  });
+  it('keeps the level 12 how-to card free of school-only ideas', () => {
+    const text = [...howToFor(storySteps, 12)!.steps, howToFor(storySteps, 12)!.finish].join(' ');
+    expect(text).not.toMatch(/change exactly one|viewpoint|compare/i);
   });
 });
