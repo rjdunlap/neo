@@ -1,31 +1,32 @@
 import { Container, Graphics } from 'pixi.js';
 import { cream, ink, swatch, wood } from '../palette';
-import { label } from '../../ui/text';
-import { block, dim, drum, flatCard, lit, onTop, PlaceIcon, post, stump, tuft } from './kit';
+import {
+  block,
+  bloom,
+  boat,
+  deep,
+  dim,
+  drum,
+  flatCard,
+  grassTop,
+  lantern,
+  lit,
+  onTop,
+  PlaceIcon,
+  pool,
+  post,
+  stone,
+  stump,
+  text,
+  tuft,
+  water,
+} from './kit';
 
 /**
  * Lantern Lake's games drawn as things by the lake ("Next door", the picture redraw of 2026-12-02, Robert chose redraws
  * over easels): a stump with a card pyramid, a raised flower bed, a quilt on a line, a crate of oranges. Each stands with
  * its feet on y = 0 and is about 170 across, so the place's spots fit it like the old flat pictures.
  */
-
-const water = 0x7cc4e8;
-const deep = 0x5aaed8;
-const stone = 0xb9c3cc;
-const grassTop = 0x8fd06a;
-
-const text = (s: string, size: number, x: number, y: number, color = ink, weight: '500' | '600' = '600') => {
-  const t = label(s, size, color, weight);
-  t.position.set(x, y);
-  return t;
-};
-
-/** A pond or puddle on the ground, its middle at (cx, cy), with a grassy rim. */
-function pool(g: Graphics, cx: number, cy: number, rx: number, ry: number) {
-  g.ellipse(cx, cy + 4, rx + 8, ry + 6).fill(grassTop);
-  g.ellipse(cx, cy, rx, ry).fill(water);
-  g.ellipse(cx - rx * 0.1, cy - ry * 0.15, rx * 0.7, ry * 0.55).fill(lit(water, 0.18));
-}
 
 /** Brain Break: a smooth river stone with its number painted on, and two pebbles. */
 function stoneOne(): PlaceIcon {
@@ -181,20 +182,6 @@ function blanket(): PlaceIcon {
   return new PlaceIcon(g);
 }
 
-/** A paper lantern hanging from (0, 0), as its own piece so it can sway. */
-function lantern(r = 18): Container {
-  const g = new Graphics();
-  g.moveTo(0, 0).lineTo(0, 10).stroke({ width: 2, color: ink });
-  g.circle(0, 10 + r * 1.1, r * 1.9).fill({ color: swatch.yellow.light, alpha: 0.35 });
-  g.rect(-r * 0.5, 8, r, 6).fill(ink);
-  g.ellipse(0, 10 + r * 1.1, r * 0.95, r * 1.15).fill(swatch.orange.fill);
-  g.ellipse(0, 10 + r * 1.1, r * 0.45, r * 0.9).fill(swatch.yellow.fill);
-  g.rect(-r * 0.5, 8 + r * 2.1, r, 5).fill(ink);
-  const c = new Container();
-  c.addChild(g);
-  return c;
-}
-
 /** Lantern Lights: three paper lanterns on a string between two posts. */
 function lanternString(): PlaceIcon {
   const g = new Graphics();
@@ -216,17 +203,6 @@ function lanternString(): PlaceIcon {
     return l;
   });
   return new PlaceIcon(c, sway, 0.08);
-}
-
-/** A flower seen a little from above, on a short stem, its foot at (x, y). */
-function bloom(g: Graphics, x: number, y: number, color: number, s = 1) {
-  g.rect(x - 1.5 * s, y - 16 * s, 3 * s, 16 * s).fill(swatch.green.line);
-  const cy = y - 18 * s;
-  for (let k = 0; k < 5; k++) {
-    const a = (k / 5) * Math.PI * 2;
-    g.ellipse(x + Math.cos(a) * 7 * s, cy + Math.sin(a) * 4.5 * s, 6 * s, 4.5 * s).fill(color);
-  }
-  g.ellipse(x, cy, 4 * s, 3 * s).fill(swatch.yellow.fill);
 }
 
 /** Sudoku Garden: a raised wooden bed with three rows of three flowers, no colour twice in a row. */
@@ -415,17 +391,6 @@ function orangeCrate(): PlaceIcon {
   tuft(g, -78, 2, 1);
   tuft(g, 82, 0, 0.8);
   return new PlaceIcon(c);
-}
-
-/** A little sailing boat on the water, its keel at (0, 0). */
-function boat(): Container {
-  const g = new Graphics();
-  g.poly([-22, -10, 22, -10, 14, 0, -14, 0]).fill(swatch.red.fill);
-  g.rect(-1.5, -44, 3, 34).fill(wood.line);
-  g.poly([2, -42, 22, -14, 2, -14]).fill(cream);
-  const c = new Container();
-  c.addChild(g);
-  return c;
 }
 
 /** Tide Tables: a tide post standing in the water, its marks counting up, with a boat bobbing beside it. */
@@ -628,7 +593,7 @@ function tablets(): PlaceIcon {
   return new PlaceIcon(g);
 }
 
-const PICTURES = {
+export const LAKE_PICTURES = {
   'brain-break': stoneOne,
   'pyramid-solitaire': cardStump,
   'number-nook': cubbyShelf,
@@ -651,8 +616,3 @@ const PICTURES = {
   'outcrop-detective': outcrop,
   'two-tablets': tablets,
 } as const;
-
-export type LakeGame = keyof typeof PICTURES;
-
-/** A Lantern Lake game's picture as a thing by the lake. */
-export const lakePicture = (id: LakeGame) => PICTURES[id]();

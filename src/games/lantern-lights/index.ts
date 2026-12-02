@@ -6,7 +6,7 @@ import type { GameModule } from '../types';
 import { LEVELS, planFor } from './logic';
 import { lazyCreate } from '../lazy';
 import { WATER, WATER_LINE, lanternArt } from './common';
-import { lakePicture } from '../../art/place-objects/lantern-lake';
+import { placePicture } from '../../art/place-objects';
 
 /* ---------------------------------------------------------------------------------------------- */
 /* The game's picture                                                                              */
@@ -41,7 +41,7 @@ export const lanternLights: GameModule = {
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
   music: STYLES.lullaby,
-  hubIcon: () => lakePicture('lantern-lights'),
+  hubIcon: () => placePicture('lantern-lights'),
   sticker,
   create: lazyCreate('lantern-lights', () => import('./game')),
 };

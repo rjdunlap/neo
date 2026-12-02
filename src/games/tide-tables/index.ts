@@ -6,7 +6,7 @@ import { jobArt } from '../tide-line/art';
 import type { GameModule } from '../types';
 import { LEVELS, describeLevel } from './logic';
 import { lazyCreate } from '../lazy';
-import { lakePicture } from '../../art/place-objects/lantern-lake';
+import { placePicture } from '../../art/place-objects';
 
 function icon() {
   const g = new Graphics()
@@ -31,7 +31,7 @@ export const game: GameModule = {
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel,
   music: STYLES.quiet,
-  hubIcon: () => lakePicture('tide-tables'),
+  hubIcon: () => placePicture('tide-tables'),
   sticker: icon,
   upright: true,
   touchDemo: true,

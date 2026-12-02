@@ -8,7 +8,7 @@ import type { GameModule } from '../types';
 import { LEVELS, planFor } from './logic';
 import { lazyCreate } from '../lazy';
 import { SEA, SEA_LINE, SAND, SAND_LINE } from './common';
-import { lakePicture } from '../../art/place-objects/lantern-lake';
+import { placePicture } from '../../art/place-objects';
 
 /* ---------------------------------------------------------------------------------------------- */
 /* The game's picture                                                                              */
@@ -55,7 +55,7 @@ export const islandBridges: GameModule = {
   describeLevel: (level) => planFor(level).name,
   music: STYLES.paint,
   upright: true,
-  hubIcon: () => lakePicture('island-bridges'),
+  hubIcon: () => placePicture('island-bridges'),
   sticker,
   create: lazyCreate('island-bridges', () => import('./game')),
 };
