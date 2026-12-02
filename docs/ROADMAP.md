@@ -161,6 +161,8 @@ The developer asked on 2026-10-10 for "a lot more quantity to a lot of the diffe
 
 What is already built under this chunk is in [the 2026-10-15 cleanup archive](archive/ROADMAP-CLEANUP-2026-10-15.md#more-to-play-in-every-band-as-it-stood).
 
+**Ready for prototyping:** [word and arcade blends](READY.md#word-and-arcade-playtest-builds) for school and grown-up phone play start with storm planning and trail building, then explore word ladders, rhymes and other ways to give players time to think between bursts of action.
+
 ### Upright games for grown-ups: recommendations (2026-11-09)
 
 The developer asked on 2026-11-09 for more upright-ready games for adults, now that a phone is [Today's six alone](definitions/phone-portrait.md#the-daily-playtest-slice-a-phone-is-todays-six-alone-built-2026-11-09) and two grown-ups play it daily. Where it stands: 19 games list `grownup` and 6 are upright-ready, one each of six kinds and no music, so an upright grown-up six is the same six games every day. A grown-up's six also takes four of its games from 122 early-school games at their hardest levels, and none of those is ready. Recommended order; 1 and 2 are ready, and 3 to 7 were decided on 2026-11-17:
