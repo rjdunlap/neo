@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
 import {
+  arrangeLayout,
   predictLayout,
   repairLayout,
   stripLayout,
@@ -94,5 +95,21 @@ describe.each(Object.entries(UPRIGHT_VIEWS))('Two Viewpoints upright on %s', (_,
     expect(L.stage.y + 120 * L.stageScale).toBeLessThan(L.caption.y - 14);
     expect(L.caption.y + 16).toBeLessThan(Math.min(...L.friends.map((p) => p.y - p.h / 2)) - 14);
     expect(L.title.y).toBeGreaterThan(60);
+  });
+});
+
+describe.each(Object.entries(UPRIGHT_VIEWS))('Which comes first? upright on %s', (_, v) => {
+  it('level 17: slots, cards and buttons fit, with the stage, caption and thumbnails apart', () => {
+    const L = arrangeLayout(v);
+    const t: Target[] = [...L.slots, ...L.tray, ...L.buttons].map((p, i) => ({ what: `target ${i}`, ...p }));
+    expect(uprightProblems(v, t)).toEqual([]);
+    const stageHalf = 310 * L.stageScale;
+    expect(L.stage.x - stageHalf).toBeGreaterThanOrEqual(0);
+    expect(L.stage.x + stageHalf).toBeLessThanOrEqual(v.w);
+    expect(L.stage.y + 120 * L.stageScale).toBeLessThan(L.caption.y - 14);
+    // A thumbnail is the 620 × 240 stage at 0.24 with its label 44 below.
+    expect(L.caption.y + 16).toBeLessThan(L.compare[0].y - 29);
+    expect(L.compare[0].y + 56).toBeLessThan(Math.min(...L.slots.map((p) => p.y - p.h / 2)));
+    expect(L.compare[1].x - L.compare[0].x).toBeGreaterThan(160);
   });
 });

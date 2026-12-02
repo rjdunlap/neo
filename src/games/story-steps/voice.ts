@@ -120,6 +120,54 @@ export const VOICE = {
   ],
   'viewpoints.undo': ['Your last choice is back.'],
   'viewpoints.done': ['You listened to both viewpoints! A bow for the storyteller!'],
+  // Level 17, Which comes first?: one event and one action in both orders (device speech until clips are rendered).
+  'theater.arrange.start': [
+    "{cast}'s picnic! Put the two pictures in the numbered spaces, then tap the stage to watch. Then swap them and watch again.",
+  ],
+  'theater.arrange.fill': ['Put both pictures in the numbered spaces, then tap the stage.'],
+  'theater.arrange.first': ['First.'],
+  'theater.arrange.next': ['Next.'],
+  'theater.arrange.tryswap': ['Now tap the swap arrows to put the other picture first, and watch again.'],
+  'theater.arrange.swap': ['Swapped! Now the other picture comes first. Tap the stage to watch.'],
+  'theater.arrange.bow': ['You watched it both ways! Tap the green check to take a bow, or watch again.'],
+  'theater.arrange.bowfirst': ['Watch the story both ways first: tap the stage, swap, and watch again.'],
+  'theater.arrange.done': ['Same two pictures, two different stories! A bow for the storyteller!'],
+  'theater.arrange.setoff': ['{cast} sets off for a picnic.'],
+  'theater.arrange.scene.rain.event': ['Rain starts to fall.'],
+  'theater.arrange.scene.rain.action': ['{cast} opens the umbrella.'],
+  'theater.arrange.scene.wind.event': ['A gust of wind blows!'],
+  'theater.arrange.scene.wind.action': ['{cast} closes the basket lid.'],
+  'theater.arrange.scene.sun.event': ['The sun gets hot.'],
+  'theater.arrange.scene.sun.action': ['{cast} puts on a sun hat.'],
+  'theater.arrange.end.rain.action-first': [
+    'The umbrella was already up when the rain came, so {cast} stays dry all picnic.',
+  ],
+  'theater.arrange.end.rain.event-first': [
+    "Rain dripped on {cast}'s ears and the sandwiches. Then the umbrella went up, and the rest of the picnic stays dry.",
+  ],
+  'theater.arrange.end.wind.action-first': [
+    'The lid was shut when the wind blew, so the napkins stay inside.',
+  ],
+  'theater.arrange.end.wind.event-first': [
+    'The wind blew the napkins into a bush! {cast} fetches them and shuts the lid.',
+  ],
+  'theater.arrange.end.sun.action-first': ['The hat was on before the sun got hot, so {cast} stays cool.'],
+  'theater.arrange.end.sun.event-first': [
+    '{cast} squints and feels hot. Then the hat makes shade, and {cast} cools down.',
+  ],
+  'theater.arrange.compare.rain': [
+    'When the umbrella came first, {cast} stayed dry. When the rain came first, {cast} got wet ears first.',
+  ],
+  'theater.arrange.compare.wind': [
+    'When the lid closed first, the napkins stayed inside. When the wind came first, the napkins blew into a bush.',
+  ],
+  'theater.arrange.compare.sun': [
+    'When the hat went on first, {cast} stayed cool. When the sun came first, {cast} got hot first.',
+  ],
+  'theater.arrange.help.place': ['Tap the glowing picture to put it in the next numbered space.'],
+  'theater.arrange.help.watch': ['Tap the glowing stage to watch the story in this order.'],
+  'theater.arrange.help.swap': ['Tap the glowing swap arrows to put the other picture first.'],
+  'theater.arrange.help.bow': ['Tap the glowing green check to take a bow!'],
   'story.predict.start': [
     'Look at the three pictures. What will happen next? Drag an ending into the glowing space. Tap a picture to hear it, or the music button to hear the clues again.',
   ],
