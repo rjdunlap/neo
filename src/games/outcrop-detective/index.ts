@@ -2,11 +2,11 @@ import { Container, Graphics } from 'pixi.js';
 import { ink, swatch } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, describeLevel } from './logic';
 import { lazyCreate } from '../lazy';
 import { type Look, drawSection } from './common';
+import { placePicture } from '../../art/place-objects';
 
 function icon() {
   const g = new Graphics();
@@ -39,7 +39,7 @@ export const game: GameModule = {
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel,
   music: STYLES.paint,
-  hubIcon: () => new WigglyIcon(icon()),
+  hubIcon: () => placePicture('outcrop-detective'),
   sticker: icon,
   upright: true,
   touchDemo: true,

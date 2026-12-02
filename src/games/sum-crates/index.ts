@@ -3,10 +3,10 @@ import { wood } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
 import { fruit } from '../fruit-sums/common';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, describeLevel } from './logic';
 import { lazyCreate } from '../lazy';
+import { placePicture } from '../../art/place-objects';
 
 function picture() {
   const c = new Container();
@@ -47,7 +47,7 @@ export const game: GameModule = {
     'Draw a small grid on paper with the signs in the margins: fill each line with different numbers that add up to its sign.',
   music: STYLES.quiet,
   touchDemo: true,
-  hubIcon: () => new WigglyIcon(picture()),
+  hubIcon: () => placePicture('sum-crates'),
   sticker: (_seed) => picture(),
   create: lazyCreate('sum-crates', () => import('./game')),
 };

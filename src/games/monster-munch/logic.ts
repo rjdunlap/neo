@@ -35,7 +35,8 @@ export type MunchMode =
   | 'leftover'
   | 'friends'
   | 'sharekind'
-  | 'even';
+  | 'even'
+  | 'boxes';
 
 export interface MunchPlan {
   mode: MunchMode;
@@ -159,7 +160,43 @@ export const MUNCH_PLANS: MunchPlan[] = [
     pool: true,
     name: 'Move food from monster to monster until everyone has the same, then say how many each',
   },
+  {
+    mode: 'boxes',
+    rounds: 3,
+    min: 4,
+    max: 4,
+    name: 'Lunch boxes: pack four to a box, then say how many boxes, how many full boxes, or how many cookies for the pet',
+  },
 ];
+
+/** Lunch boxes (level 14): four cookies fit in a box. */
+export const BOX_SIZE = 4;
+
+/**
+ * Lunch boxes' cookie counts: from 9 to 19, the counts whose leftover (1 to 3) differs from both box counts, so the three
+ * readings (boxes needed, full boxes, cookies for the pet) are three different numbers. No leftover is left out on purpose:
+ * all three questions would then share an answer (level 11 covers zero).
+ */
+export const LUNCH_COUNTS: readonly number[] = [9, 13, 14, 17, 18, 19];
+
+/** What the pet asks once packing ends: boxes needed so no cookie is left out, full boxes for friends, or cookies for the pet. */
+export type LunchQuestion = 'pet' | 'need' | 'full';
+export const LUNCH_QUESTIONS: readonly LunchQuestion[] = ['pet', 'need', 'full'];
+
+/** Round up for boxes needed, down for full boxes, and the remainder itself for the pet. */
+export function lunchAnswer(cookies: number, q: LunchQuestion): number {
+  if (q === 'need') return Math.ceil(cookies / BOX_SIZE);
+  if (q === 'full') return Math.floor(cookies / BOX_SIZE);
+  return cookies % BOX_SIZE;
+}
+
+/** The three pads: exactly the three readings, shuffled, so every wrong pad is a misreading the pet can name. */
+export function lunchPads(cookies: number, rng: Rng): number[] {
+  return rng.shuffle(LUNCH_QUESTIONS.map((q) => lunchAnswer(cookies, q)));
+}
+
+/** Another box can be packed while a whole box of cookies waits in the basket. */
+export const canPack = (t: { basket?: number }) => (t.basket ?? 0) >= BOX_SIZE;
 
 /** Tapping levels: a tap feeds the next cookie, and nothing can go wrong. */
 export const isTapMode = (mode: MunchMode) => mode === 'tap' || mode === 'big';
@@ -178,6 +215,9 @@ export interface MunchRound {
   left?: number;
   /** Even it out: how many each monster already holds when the round opens (uneven; they add up to `monsters * want`). */
   start?: number[];
+  /** Lunch boxes: the cookies in the basket, and the question asked once packing ends. */
+  cookies?: number;
+  question?: LunchQuestion;
 }
 
 /** An order of `a` of the first kind and `b` of the second. */
@@ -228,6 +268,14 @@ export function munchRounds(plan: MunchPlan, rng: Rng): MunchRound[] {
   const rounds: MunchRound[] = [];
   let last = -1;
   let lastFood: Food | undefined;
+  // Lunch boxes: the leftover question first, then boxes needed and full boxes in a seeded order, each on its own count.
+  const lunch: { asks: LunchQuestion[]; counts: number[] } | null =
+    plan.mode === 'boxes'
+      ? {
+          asks: ['pet', ...rng.shuffle<LunchQuestion>(['need', 'full'])],
+          counts: rng.shuffle([...LUNCH_COUNTS]),
+        }
+      : null;
   for (let r = 0; r < plan.rounds; r++) {
     const monsters = plan.monsters?.[r % plan.monsters.length] ?? 1;
     const kinds = pickKinds(plan, rng, lastFood);
@@ -279,6 +327,21 @@ export function munchRounds(plan: MunchPlan, rng: Rng): MunchRound[] {
         const each = rng.int(plan.min, Math.min(plan.max, Math.floor(TRAY_MAX / monsters)));
         const start = unevenStart(monsters, each, rng);
         rounds.push({ monsters, kinds, want: of(each), tray: of(each * monsters), start });
+        break;
+      }
+      case 'boxes': {
+        const cookies = lunch!.counts[r % lunch!.counts.length];
+        const full = Math.floor(cookies / BOX_SIZE);
+        // The friends who come out for full boxes (at most four: level 11's seats); the rest is the leftover.
+        rounds.push({
+          monsters: full,
+          kinds,
+          want: of(BOX_SIZE),
+          tray: of(cookies),
+          left: cookies % BOX_SIZE,
+          cookies,
+          question: lunch!.asks[r % lunch!.asks.length],
+        });
         break;
       }
       case 'share': {
@@ -346,7 +409,13 @@ export function orderWords(o: Order, more = false): string {
 
 /** One touch of the ghost finger: tap a waiting food, carry one to a monster, ring the bell, or tap a number (by its value). */
 export type MunchTouch =
-  { tap: number } | { take: number } | { give: number; to: number } | 'bell' | 'call' | { pad: number };
+  | { tap: number }
+  | { take: number }
+  | { give: number; to: number }
+  | 'bell'
+  | 'call'
+  | 'pack'
+  | { pad: number };
 
 /** What the table looks like to the finger. */
 export interface MunchTable {
@@ -362,6 +431,9 @@ export interface MunchTable {
   pads: number[];
   /** Leftover levels: whether the pads ask how many each monster got, or how many are left. */
   asking: MunchQuestion;
+  /** Lunch boxes: boxes packed so far, and cookies still in the basket. */
+  packed?: number;
+  basket?: number;
 }
 
 /**
@@ -377,6 +449,8 @@ export function munchTouch(plan: MunchPlan, t: MunchTable): MunchTouch | null {
     return answer !== undefined && t.pads.includes(answer) ? { pad: answer } : null;
   }
   switch (plan.mode) {
+    case 'boxes':
+      return canPack(t) ? 'pack' : null;
     case 'tap':
     case 'big': {
       const i = waiting();
@@ -451,12 +525,14 @@ export function munchTouch(plan: MunchPlan, t: MunchTable): MunchTouch | null {
 }
 
 /** Where the glow after two misses points, so the hint line can name it. */
-export type MunchHint = 'food' | 'bell' | 'monster' | 'pad' | 'call';
+export type MunchHint = 'food' | 'bell' | 'monster' | 'pad' | 'call' | 'pack';
 
 /** The thing that glows after two misses: the same next useful thing `munchTouch` would touch. Tapping levels have no misses. */
 export function munchHint(plan: MunchPlan, t: MunchTable): MunchHint | null {
   if (isTapMode(plan.mode) || plan.mode === 'count') return null;
   if (t.pads.length) return 'pad';
+  // Lunch boxes: a pack is never wrong, so this glow is never reached by a miss.
+  if (plan.mode === 'boxes') return 'pack';
   if (plan.mode === 'friends') {
     const move = munchTouch(plan, t);
     return move === 'call' ? 'call' : move === 'bell' ? 'bell' : 'monster';
@@ -471,8 +547,10 @@ export function munchHint(plan: MunchPlan, t: MunchTable): MunchHint | null {
 }
 
 /** Both food questions and quotitive sharing keep their answers tied to the visible table. */
-export type MunchQuestion = 'each' | 'second' | 'friends' | 'left';
+export type MunchQuestion = 'each' | 'second' | 'friends' | 'left' | LunchQuestion;
 export function munchAnswer(t: MunchTable): number | undefined {
+  if (t.asking === 'pet' || t.asking === 'need' || t.asking === 'full')
+    return lunchAnswer((t.packed ?? 0) * BOX_SIZE + (t.basket ?? 0), t.asking);
   if (t.asking === 'left') return t.left;
   if (t.asking === 'friends') return t.fed.length;
   return t.want[t.kinds[t.asking === 'second' ? 1 : 0]];
@@ -508,7 +586,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 2, max: 10, order: [2, 3, 10, 4] },
   preschool: { min: 4, max: 6 },
   prek: { min: 5, max: 7 },
-  school: { min: 6, max: 13, order: [6, 7, 12, 8, 11, 13] },
+  school: { min: 6, max: 14, order: [6, 7, 12, 8, 11, 13, 14] },
 };
 
 /**

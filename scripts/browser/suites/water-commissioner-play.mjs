@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict';
+
+export function createSuite({ page, launch, finished, screenshot }) {
+  /**
+   * The Water Commissioner: level 1 by touch with one wrong opening (the bath drinks before the second fountain), a
+   * works-with-extras opening (neither a miss nor a finish), Show me (lift the spare), a portrait screenshot and the finish;
+   * level 2 by the ghost finger (one wrong opening, Show me, the finish).
+   */
+  async function waterCommissionerPlay() {
+    const state = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        return {
+          misses: g.misses,
+          hints: g.hints,
+          busy: g.busy,
+          finished: g.finished,
+          fewest: g.fewestKnown,
+          laid: g.laid.size,
+          glow: g.glow && { slot: g.glow.slot, lay: g.glow.lay },
+          pulse: g.pulse.points.map((i) => g.c.points[i].id),
+        };
+      });
+    /** Taps the marks for these channels ("F1-F2"), each toggling. */
+    const tap = (names) =>
+      page.evaluate((names) => {
+        const g = neo.scene.game;
+        for (const n of names) {
+          const [a, b] = n.split('-').map((id) => g.c.points.findIndex((p) => p.id === id));
+          const s = g.c.slots.findIndex(([p, q]) => (p === a && q === b) || (p === b && q === a));
+          kit.tapOn(g.marks[s]);
+        }
+      }, names);
+    const openAndWait = async () => {
+      await page.evaluate(() => kit.tapOn(neo.scene.game.buttons[0]));
+      for (let i = 0; i < 80; i++) {
+        await page.waitForTimeout(200);
+        const s = await state();
+        if (!s.busy || s.finished) return s;
+      }
+      throw new Error('the water never settled');
+    };
+    await page.evaluate(() => {
+      kit.store.data.settings.howToCards = false;
+    });
+
+    await launch('water-commissioner', 1, 'Mia', 'grownup');
+    await page.waitForTimeout(400);
+    // Tapping a stone speaks it and is never a miss.
+    await page.evaluate(() => kit.tapOn(neo.scene.game.points[2]));
+    await tap(['S-F1', 'F1-F2', 'F1-B', 'F2-D', 'D-H']);
+    let s = await openAndWait();
+    assert.equal(s.misses, 1, 'one miss for the bath drinking before the second fountain');
+    assert.deepEqual(s.pulse, ['F2', 'B'], 'the skipped fountain and the bath pulse');
+    assert.equal(s.finished, false);
+    // Lift the trap, lay the right channel and one spare: it works, but it is not the fewest.
+    await tap(['F1-B', 'F2-B', 'S-A']);
+    s = await openAndWait();
+    assert.equal(s.misses, 1, 'a working plan with a spare channel is not a miss');
+    assert.equal(s.finished, false, 'nor a finish');
+    assert.equal(s.fewest, true, 'the counter now shows the fewest');
+    // Show me names the spare channel to lift.
+    await page.evaluate(() => kit.tapOn(neo.scene.game.buttons[1]));
+    await page.waitForTimeout(200);
+    s = await state();
+    assert.equal(s.hints, 1, 'one hint');
+    assert.equal(s.glow?.lay, false, 'the hint lifts a channel');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(500);
+    await screenshot('water-commissioner-portrait');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => kit.tapOn(neo.scene.game.marks[neo.scene.game.glow.slot]));
+    s = await openAndWait();
+    assert.equal(s.finished, true, 'the fewest channels finish the round');
+    await finished('water-commissioner');
+    const r1 = await page.evaluate(() => kit.store.stats('water-commissioner').history.at(-1));
+    assert.equal(r1.misses, 1);
+    assert.equal(r1.hints, 1);
+
+    // Level 2 by the ghost finger: one wrong opening (the first fountain skipped), Show me, the finish.
+    await launch('water-commissioner', 2, 'Mia', 'grownup');
+    await page.waitForTimeout(400);
+    for (let i = 0; i < 200; i++) {
+      const done = await page.evaluate(() => neo.scene.finished || neo.scene.game.finished);
+      if (done) break;
+      await page.evaluate(() => {
+        const intent = neo.scene.game.autotouch();
+        if (intent) kit.tapOn(intent.tap.on);
+      });
+      await page.waitForTimeout(250);
+    }
+    await finished('water-commissioner');
+    const r2 = await page.evaluate(() => kit.store.stats('water-commissioner').history.at(-1));
+    assert.equal(r2.misses, 1, 'the ghost finger opens once wrongly');
+    assert.equal(r2.hints, 1, 'and asks Show me once');
+  }
+  return { waterCommissionerPlay };
+}

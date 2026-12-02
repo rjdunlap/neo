@@ -3,11 +3,11 @@ import { cream, swatch } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { Rng } from '../../engine/random';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, planFor } from './logic';
 import { lazyCreate } from '../lazy';
 import { gem } from './common';
+import { placePicture } from '../../art/place-objects';
 
 function sticker(seed: number) {
   const c = new Container(),
@@ -47,11 +47,7 @@ export const gemSwap: GameModule = {
     'Predict which gems will fall after a line disappears. Compare two possible swaps before choosing.',
   offScreen:
     'Arrange colored counters in a grid. Exchange neighbours to make a line of three, then slide the counters above into the gaps.',
-  hubIcon: () => {
-    const c = sticker(235);
-    c.y = -90;
-    return new WigglyIcon(c);
-  },
+  hubIcon: () => placePicture('gem-swap'),
   sticker,
   create: lazyCreate('gem-swap', () => import('./game')),
 };

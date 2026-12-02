@@ -1,28 +1,13 @@
-import { Container, Graphics } from 'pixi.js';
+import { Container } from 'pixi.js';
 import { swatch } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon, tile } from '../shared';
+import { tile } from '../shared';
 import type { GameModule } from '../types';
 import { ENTRY_LEVELS, LEVELS, planFor, stickerDigit } from './logic';
 import { lazyCreate } from '../lazy';
 import { numeralArt } from './common';
-
-function icon(): Container {
-  const c = new Container();
-  const three = numeralArt(3, 120, swatch.purple.fill);
-  three.position.set(-60, -170);
-  c.addChild(
-    three,
-    new Graphics()
-      .circle(62, -150, 18)
-      .fill(swatch.yellow.fill)
-      .ellipse(44, -164, 14, 9)
-      .ellipse(80, -164, 14, 9)
-      .fill(swatch.teal.light),
-  );
-  return c;
-}
+import { placePicture } from '../../art/place-objects';
 
 function sticker(seed: number): Container {
   const c = new Container(),
@@ -51,7 +36,7 @@ export const numberTrails: GameModule = {
     'Say each number aloud with {name} as the things appear, and trace the same numeral in the air together.',
   offScreen:
     'Draw big numerals in sand, flour or on a foggy window, then line up that many pebbles beside each one.',
-  hubIcon: () => new WigglyIcon(icon()),
+  hubIcon: () => placePicture('number-trails'),
   sticker,
   create: lazyCreate('number-trails', () => import('./game')),
   touchDemo: true,
