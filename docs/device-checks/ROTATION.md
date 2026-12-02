@@ -2,27 +2,29 @@
 
 The twice-weekly phone and controller check takes the 15 games checked longest ago (never-checked first), plus Today's six and whatever merged in the last four days. Each run updates the dates here and writes its report beside this file (`<yyyy-mm-dd>.md`).
 
+The driver is `scripts/device-check.cjs` (one setup per process, so four can run side by side; a level-1 "miss" right after opening is usually the round's opening still blocking taps, so rerun with `WAIT=9000` before calling it a problem).
+
 One line per game: `id: last checked` (`never` until a run reaches it).
 
-- today's-six (screen): 2026-11-28
+- today's-six (screen): 2026-12-02
 - adventure-walk: 2026-11-28
 - animal-charades: 2026-11-28
-- animal-snack: never
-- attic-finds: never
-- beat-builder: never
-- block-garden: never
-- block-topple: never
-- block-tower: never
-- bolt-boards: never
-- bond-beads: never
-- bounce-back: never
-- bouncy-launch: never
-- brain-break: never
+- animal-snack: 2026-12-02
+- attic-finds: 2026-12-02
+- beat-builder: 2026-12-02
+- block-garden: 2026-12-02
+- block-topple: 2026-12-02
+- block-tower: 2026-12-02
+- bolt-boards: 2026-12-02
+- bond-beads: 2026-12-02
+- bounce-back: 2026-12-02
+- bouncy-launch: 2026-12-02
+- brain-break: 2026-12-02
 - bubble-pop: 2026-11-28
-- bug-builder: never
-- bumper-garden: never
-- bunny-patches: never
-- campsite: never
+- bug-builder: 2026-12-02
+- bumper-garden: 2026-12-02
+- bunny-patches: 2026-12-02
+- campsite: 2026-12-02
 - caravan-days: never
 - chain-reaction: never
 - circuit-garden: never
@@ -32,7 +34,7 @@ One line per game: `id: last checked` (`never` until a run reaches it).
 - common-ground: never
 - count-the-ballots: never
 - critter-crossing: never
-- critter-sort: never
+- critter-sort: 2026-12-02
 - crossword: never
 - cue-studio: never
 - cut-along: never
@@ -100,18 +102,20 @@ One line per game: `id: last checked` (`never` until a run reaches it).
 - market-stall: 2026-11-28
 - meadow-pens: never
 - measuring-post: never
-- melt-freeze: never
+- melt-freeze: 2026-12-02
 - memory-desk: never
 - memory-match: never
 - monster-munch: never
-- moon-window: never
+- moon-window: 2026-12-02
 - mossy-path: never
 - movie-night: never
 - not-always: never
 - notice-board: never
 - number-nook: never
 - number-trails: never
+- observatory-files: 2026-12-02
 - opposites: never
+- orbit-garden: 2026-12-02
 - orchard-rows: never
 - outcrop-detective: never
 - owl-walk: never
@@ -130,13 +134,15 @@ One line per game: `id: last checked` (`never` until a run reaches it).
 - pile-match: never
 - pixel-pictures: never
 - playdate-workshop: never
+- pollinator-post: never
 - pond-conga: never
 - pond-merge: never
 - pond-typing: never
 - puddle-gobble: never
 - puddle-lens: never
 - puppet-stage: never
-- puzzle-pals: never
+- puppet-workshop: 2026-12-02
+- puzzle-pals: 2026-12-02
 - pyramid-solitaire: never
 - quick-tricks: never
 - rain-garden: never
@@ -145,21 +151,23 @@ One line per game: `id: last checked` (`never` until a run reaches it).
 - read-do: never
 - ready-for-adventure: never
 - recipe-workshop: never
-- relay-woods: never
+- relay-woods: 2026-12-02
 - rhyme-time: never
 - rhythm-neighbors: never
 - ribbon-workshop: never
 - river-tablets: never
 - robot-path: 2026-11-28
+- roll-table: 2026-12-02
 - roundup: never
 - rule-machine: never
+- sample-safari: never
 - sand-table: never
 - scoop-shop: never
 - sea-lift: never
 - second-chance-shed: never
 - secret-code: never
 - seed-travelers: never
-- seesaw-balance: never
+- seesaw-balance: 2026-12-02
 - sense-detective: never
 - shadow-play: never
 - shape-buddies: never
@@ -168,7 +176,7 @@ One line per game: `id: last checked` (`never` until a run reaches it).
 - silly-scene: never
 - sing-along-barn: never
 - sink-float: never
-- size-parade: never
+- size-parade: 2026-12-02
 - snowball-merge: never
 - song-maker: 2026-11-28
 - sorting-machine: never
@@ -192,7 +200,7 @@ One line per game: `id: last checked` (`never` until a run reaches it).
 - tide-line: never
 - tide-tables: never
 - tile-pairs: never
-- timeline-trail: never
+- timeline-trail: 2026-12-02
 - toy-drawer: never
 - trackway-tales: never
 - treasure-map: never
@@ -201,7 +209,7 @@ One line per game: `id: last checked` (`never` until a run reaches it).
 - village-planner: never
 - village-vote: never
 - vine-snip: never
-- water-road: never
+- water-road: 2026-12-02
 - wave-ribbon: never
 - weather-wardrobe: never
 - welcome-ways: never
@@ -210,4 +218,5 @@ One line per game: `id: last checked` (`never` until a run reaches it).
 - word-glue: never
 - word-monsters: 2026-11-28
 - word-search: never
+- workshop-cases: 2026-12-02
 - workshop-detective: never

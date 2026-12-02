@@ -154,7 +154,7 @@ export class LocksWoods implements Game {
       icon,
     );
     icon.y = -9;
-    const t = label(text, 17);
+    const t = label(text, 21);
     t.y = 29;
     a.addChild(t);
     return a;
@@ -198,7 +198,7 @@ export class LocksWoods implements Game {
         k.position.set(0, 25);
         art.addChild(k);
       }
-      const name = label(this.name(i), 18);
+      const name = label(this.name(i), 22);
       name.position.set(0, 49);
       art.addChild(name);
       if (c.owners.includes(i)) {

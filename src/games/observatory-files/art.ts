@@ -442,21 +442,21 @@ export function cloudArt(r: number, h: number, inside: boolean, light: Light): C
   // Always-on colour legend along the top edge (present in both views).
   drawStripe(g, 0, -148 * s, 120 * s, 11 * s);
   c.addChild(g);
-  const endSize = Math.max(10, Math.round(r / 17));
+  const endSize = Math.max(12, Math.round(r / 12));
   const shorter = label('shorter', endSize, swatch.blue.light, '500');
   shorter.position.set(-56 * s, -132 * s);
   const longer = label('longer', endSize, swatch.red.light, '500');
   longer.position.set(56 * s, -132 * s);
   const legendText = label(
     'Infrared: colours we chose,\nin wavelength order.',
-    Math.max(11, Math.round(r / 15)),
+    Math.max(13, Math.round(r / 12)),
     cream,
     '500',
   );
-  legendText.position.set(0, -104 * s);
+  legendText.position.set(0, -98 * s);
   const foot = label(
     'A model: how much dust\nthe light must cross.',
-    Math.max(13, Math.round(r / 12)),
+    Math.max(15, Math.round(r / 10)),
     cream,
     '500',
   );
