@@ -173,7 +173,7 @@ Not established by any of these: whether a school-age child reaches for the ther
 
 ## Still later
 
-**A third island** and a **grown-up Lantern Lake case** remain undefined, as [levels 1–2](forecast-detective.md#what-comes-next) list them.
+**A third island** is [defined as level 5](forecast-detective-5.md) (2026-12-01). The **grown-up Lantern Lake case** remains undefined, as [levels 1–2](forecast-detective.md#what-comes-next) list it.
 
 ## Open decisions
 
