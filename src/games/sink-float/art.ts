@@ -3,6 +3,7 @@ import { cream, ink, swatch, wood } from '../../art/palette';
 import { lighten, paperRect, U } from '../../art/paper';
 import { prop } from '../../art/props';
 import { starPoints } from '../../art/shapes';
+import { drawFeather, drawMarble, drawSpoon, drawStone } from '../../art/sort-things';
 import type { ClayColor, ClayShape, Sample, SmallArt, Thing } from './logic';
 
 const line = (color: number, width = 5) => ({ width, color, join: 'round' as const, cap: 'round' as const });
@@ -99,15 +100,7 @@ export function thingArt(thing: Thing): Container {
       c.scale.set(0.85);
       return c;
     case 'rock':
-      g.moveTo(-42, 16)
-        .quadraticCurveTo(-46, -20, -10, -28)
-        .quadraticCurveTo(30, -36, 42, -6)
-        .quadraticCurveTo(52, 26, 10, 30)
-        .quadraticCurveTo(-30, 34, -42, 16)
-        .closePath()
-        .fill(swatch.white.line)
-        .stroke(line(ink, 4));
-      g.ellipse(-12, -12, 12, 6).fill({ color: swatch.white.fill, alpha: 0.35 });
+      drawStone(g);
       break;
     case 'key': {
       const k = swatch.yellow;
@@ -123,40 +116,15 @@ export function thingArt(thing: Thing): Container {
       break;
     }
     case 'spoon':
-      g.roundRect(-4, -6, 52, 12, 6).fill(swatch.white.line).stroke(line(ink, 3));
-      g.ellipse(-24, 0, 26, 18).fill(swatch.white.light).stroke(line(swatch.white.line, 5));
+      drawSpoon(g);
       break;
-    case 'feather': {
-      const f = swatch.teal;
-      // A curved vane on a quill, with a few notches in its edge.
-      g.moveTo(-40, 32)
-        .quadraticCurveTo(-34, -6, 38, -36)
-        .quadraticCurveTo(26, 8, -40, 32)
-        .closePath()
-        .fill(f.fill)
-        .stroke(line(f.line, 4));
-      g.moveTo(-48, 40).quadraticCurveTo(-8, 4, 38, -36).stroke(line(f.line, 4));
-      for (const [x, y] of [
-        [-14, -2],
-        [6, -18],
-        [10, 10],
-      ])
-        g.moveTo(x, y)
-          .lineTo(x + (y < 0 ? -10 : 8), y + (y < 0 ? -4 : 8))
-          .stroke(line(f.light, 3));
+    case 'feather':
+      drawFeather(g);
       break;
-    }
-    case 'marble': {
-      // A clear glass marble with a purple swirl, so it stands out against the water.
-      const m = swatch.purple;
-      g.circle(0, 0, 28).fill(swatch.white.fill).stroke(line(m.line));
-      g.moveTo(-18, 12)
-        .quadraticCurveTo(-4, -22, 20, -8)
-        .quadraticCurveTo(4, 2, 12, 20)
-        .stroke(line(m.fill, 7));
-      g.ellipse(-12, -14, 7, 4).fill(m.light);
+    case 'marble':
+      // A glass marble with a purple swirl, filled so it stands out against the water.
+      drawMarble(g);
       break;
-    }
     case 'log':
       // A short wooden log on its side: bark along the length, rings on the cut end.
       g.roundRect(-48, -20, 80, 40, 10).fill(swatch.brown.fill).stroke(line(swatch.brown.line));

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeView } from '../../engine/view';
 import { captionPlace } from '../../ui/caption-layout';
-import { CRITTER_HIT, PLANT_HIT, sortLayout } from './layout';
+import { CRITTER_HIT, PLANT_HIT, THING_HIT, sortLayout } from './layout';
 import {
   COUNT_PARTS,
   countSpot,
@@ -25,11 +25,11 @@ const views = [
   ].flatMap((view) => [captionPlace(view, false), captionPlace(view, true)]),
 ];
 
-describe.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13])('Critter Sort level %i', (level) => {
+describe.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14])('Critter Sort level %i', (level) => {
   it('keeps every bank state usable and the demonstrated drop in the correct region', () => {
     const { mode, critters, cast, count } = planFor(level);
     const hoops = mode === 'venn' || mode === 'two' ? 2 : 1;
-    const hit = cast ? PLANT_HIT : CRITTER_HIT;
+    const hit = cast === 'things' ? THING_HIT : cast ? PLANT_HIT : CRITTER_HIT;
     const places: Place[] = ['left'];
     if (hoops === 2) places.push('right');
     if (mode === 'venn') places.push('both');

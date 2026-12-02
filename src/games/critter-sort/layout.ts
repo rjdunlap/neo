@@ -6,6 +6,8 @@ import { HOOP_R, MAT_RX, hoopCenters, neitherMat, overlaps, type Point, type Sor
 export const CRITTER_SCALE = 0.32;
 export const CRITTER_HIT = { y: -120 * CRITTER_SCALE, radius: 170 * CRITTER_SCALE };
 export const PLANT_HIT = { y: -70, radius: 75 };
+/** Material Match's things: a 130-unit circle around the picture, which sits 50 above the feet. */
+export const THING_HIT = { y: -50, radius: 65 };
 
 export function sortLayout(view: View, mode: SortMode, hoops: number, loose: number, outside: number) {
   const { w, h, upright } = view;

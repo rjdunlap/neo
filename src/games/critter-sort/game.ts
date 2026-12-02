@@ -14,11 +14,13 @@ import { lessonStyle } from '../../app/lesson';
 import { label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { PlantNode, PETAL_COLORS, drawPlant } from '../../art/sort-plants';
+import { STRIPE_COLORS, STRIPE_W, THING_LIFT, ThingNode } from '../../art/sort-things';
 import {
   COUNT_PARTS,
   CRITTER_LESSONS,
   SORT_LESSONS,
   makePlantRound,
+  makeThingRound,
   countParts,
   countSpot,
   morePart,
@@ -46,20 +48,22 @@ import {
 } from './logic';
 import {
   HAVE_WORDS,
+  THING_WORDS,
   fits,
   RULE_WORDS,
+  type MatterRule,
   type PlantRule,
   type Rule,
   type SortCritter,
 } from '../../learning/sorting/rules';
-import { CRITTER_HIT, CRITTER_SCALE, PLANT_HIT, sortLayout } from './layout';
+import { CRITTER_HIT, CRITTER_SCALE, PLANT_HIT, THING_HIT, sortLayout } from './layout';
 
 /** A chosen Pick the signs tile at this scale covers its 104 x 92 board and keeps a 118 x 102 touch area. */
 const BOARD_SCALE = 0.8;
 
 interface Sorter {
   c: SortCritter;
-  node: Critter | PlantNode;
+  node: Critter | PlantNode | ThingNode;
   drag?: DragHandle;
   placed: Place | null;
   home: { x: number; y: number };
@@ -93,6 +97,8 @@ class CritterSort implements Game {
 
   private readonly backdrop: Backdrop;
   private readonly hoops = new Graphics();
+  /** Material Match's peek board: stripes behind the loose things and inside the hoop. */
+  private readonly stripes = new Graphics();
   private readonly mat = new Graphics();
   private readonly signs = new Container();
   private readonly bigPlant = new Container();
@@ -129,6 +135,7 @@ class CritterSort implements Game {
     );
     this.glow.eventMode = 'none';
     this.hoops.eventMode = 'none';
+    this.stripes.eventMode = 'none';
     this.mat.eventMode = 'none';
     this.badges.eventMode = 'none';
     this.signs.eventMode = 'none';
@@ -136,6 +143,7 @@ class CritterSort implements Game {
     ctx.stage.addChild(
       this.backdrop,
       this.hoops,
+      this.stripes,
       this.mat,
       this.signs,
       this.bigPlant,
@@ -307,6 +315,7 @@ class CritterSort implements Game {
         .fill({ color: colors[i].light, alpha: 0.45 })
         .stroke({ width: 10, color: colors[i].fill }),
     );
+    this.drawStripes(loose.length);
     this.mat.clear();
     if (hasNeitherMat(this.plan.mode)) {
       const p = layout.mat;
@@ -464,6 +473,7 @@ class CritterSort implements Game {
 
   update(dt: number) {
     this.clock += dt;
+    for (const s of this.sorters) if (s.node instanceof ThingNode) s.node.carried = !!s.drag?.dragging;
     const g = this.glow.clear();
     if (this.counting && this.comparisonHint && !this.busy) {
       const right = this.comparisons.find((o) => o.place === morePart(this.totals()))!;
@@ -515,13 +525,63 @@ class CritterSort implements Game {
     if (!next?.who.drag) return null;
     const spot = this.spotFor(next.place, 1);
     return {
-      drag: { on: next.who.node, y: next.who.c.plant ? PLANT_HIT.y : CRITTER_HIT.y / CRITTER_SCALE },
+      drag: {
+        on: next.who.node,
+        y: next.who.c.thing ? THING_HIT.y : next.who.c.plant ? PLANT_HIT.y : CRITTER_HIT.y / CRITTER_SCALE,
+      },
       to: { on: this.ctx.stage, x: spot.x, y: spot.y },
     };
   }
 
   destroy() {
     for (const s of this.sorters) s.drag?.destroy();
+  }
+
+  /** Picking a thing up is its test: it squashes or knocks (or, neither soft nor hard, wobbles) with its sound. */
+  private test(node: ThingNode) {
+    node.press();
+    if (node.props.firm === 'soft') sfx.squish();
+    else if (node.props.firm === 'hard') sfx.knock();
+    else sfx.wave(false);
+  }
+
+  /**
+   * Material Match's peek board: bold stripes along each row of loose things and across the hoop, so a see-through
+   * thing shows them wherever it waits.
+   */
+  private drawStripes(loose: number) {
+    const g = this.stripes.clear();
+    if (this.plan.cast !== 'things') return;
+    const band = (left: number, right: number, top: number, bottom: number) => {
+      for (let x = left, i = 0; x < right; x += STRIPE_W, i++)
+        g.rect(x, top, Math.min(STRIPE_W, right - x), bottom - top).fill({
+          color: STRIPE_COLORS[i % 2],
+          alpha: 0.75,
+        });
+    };
+    // Each row of loose things gets its own band, ending a stripe past its outer things (clear of the corner buttons).
+    const homes = this.layout.loose.slice(0, loose);
+    for (const y of new Set(homes.map((p) => p.y))) {
+      const xs = homes.filter((p) => p.y === y).map((p) => p.x);
+      band(Math.min(...xs) - 72, Math.max(...xs) + 72, y - THING_LIFT - 58, y - THING_LIFT + 58);
+    }
+    // Inside the hoop: vertical stripes cut to the circle.
+    const c = this.layout.centers[0];
+    const r = HOOP_R - 8;
+    for (let x = c.x - r, i = 0; x < c.x + r; x += STRIPE_W, i++) {
+      const x1 = Math.min(x + STRIPE_W, c.x + r);
+      const half = (px: number) => Math.sqrt(Math.max(0, r * r - (px - c.x) ** 2));
+      const pts: number[] = [];
+      for (let k = 0; k <= 4; k++) {
+        const px = x + ((x1 - x) * k) / 4;
+        pts.push(px, c.y - half(px));
+      }
+      for (let k = 4; k >= 0; k--) {
+        const px = x + ((x1 - x) * k) / 4;
+        pts.push(px, c.y + half(px));
+      }
+      g.poly(pts).fill({ color: STRIPE_COLORS[i % 2], alpha: 0.6 });
+    }
   }
 
   private spotFor(place: Place, k = 0) {
@@ -557,9 +617,12 @@ class CritterSort implements Game {
       // Its own seeded stream, so the ghost finger's choice never shifts the game's dealing.
       this.botPick = pickOrder(this.round, new Rng(1000 + this.index));
     } else
-      this.round = this.plan.cast
-        ? makePlantRound(this.plan, this.ctx.rng, this.round?.rules.join())
-        : makeRound(this.plan, this.ctx.rng, this.round?.rules.join());
+      this.round =
+        this.plan.cast === 'things'
+          ? makeThingRound(this.plan, this.ctx.rng, this.ctx.band, this.round?.rules.join())
+          : this.plan.cast === 'plants'
+            ? makePlantRound(this.plan, this.ctx.rng, this.round?.rules.join())
+            : makeRound(this.plan, this.ctx.rng, this.round?.rules.join());
     this.bigPlant.removeChildren().forEach((c) => c.destroy({ children: true }));
     if (this.round.parent) {
       const { parent, petalColor } = this.round;
@@ -573,10 +636,13 @@ class CritterSort implements Game {
       this.bigPlant.addChild(big);
     }
     for (const [i, c] of this.round.critters.entries()) {
-      const node = c.plant
-        ? new PlantNode({ ...c.plant, petalColor: PETAL_COLORS[this.round.petalColor!] })
-        : new Critter(CRITTERS[c.kind]);
-      if (c.plant) node.hitArea = new Circle(0, PLANT_HIT.y, PLANT_HIT.radius);
+      const node = c.thing
+        ? new ThingNode(c.thing.kind)
+        : c.plant
+          ? new PlantNode({ ...c.plant, petalColor: PETAL_COLORS[this.round.petalColor!] })
+          : new Critter(CRITTERS[c.kind]);
+      if (c.thing) node.hitArea = new Circle(0, THING_HIT.y, THING_HIT.radius);
+      else if (c.plant) node.hitArea = new Circle(0, PLANT_HIT.y, PLANT_HIT.radius);
       else {
         node.scale.set(CRITTER_SCALE);
         if (c.hat) (node as Critter).attach(hatArt());
@@ -592,7 +658,7 @@ class CritterSort implements Game {
         s.placed = placeOf(c, this.round.rules);
       } else {
         s.drag = draggable(node, this.ctx.tw, {
-          onPick: () => sfx.tick(),
+          onPick: () => (node instanceof ThingNode ? this.test(node) : sfx.tick()),
           onDrop: (x, y) => this.drop(s, x, y),
         });
         if (this.phase === 'choose') {
@@ -640,7 +706,12 @@ class CritterSort implements Game {
     await this.instruct();
     // Name the example only while its round is still on the board.
     if (this.index !== index || this.finished) return;
-    if (this.plan.cast) return this.ctx.say('sort.plant.example');
+    if (this.plan.cast === 'things') {
+      const rule = this.round.rules[0] as MatterRule;
+      const thing = examples[0]?.c.thing;
+      return thing && this.ctx.say(`sort.matter.example.${rule}`, { thing: THING_WORDS[thing.kind] });
+    }
+    if (this.plan.cast === 'plants') return this.ctx.say('sort.plant.example');
     const [first, second] = examples.map((s) => KIND_WORDS[s.c.kind]);
     if (second) return this.ctx.say('sort.examples', { a: first, b: second });
     if (first) return this.ctx.say('sort.example', { who: first });
@@ -648,7 +719,8 @@ class CritterSort implements Game {
 
   private instruct() {
     const [a, b] = this.round.rules.map((r) => RULE_WORDS[r]);
-    if (this.plan.cast)
+    if (this.plan.cast === 'things') return this.ctx.instruct('sort.matter.one', { prop: a });
+    if (this.plan.cast === 'plants')
       return this.ctx.instruct(this.plan.mode === 'venn' ? 'sort.plant.venn' : 'sort.plant.one', { a, b });
     if (this.plan.count) return this.ctx.instruct('sort.howmany.sort', { a, b });
     if (this.plan.mode === 'pick')
@@ -683,7 +755,7 @@ class CritterSort implements Game {
       if (this.plan.mode === 'butnot') void this.explainButNot(s);
       if (at === 'out') {
         sfx.whoosh();
-        if (this.plan.cast) void this.ctx.say('sort.plant.mat');
+        if (this.plan.cast === 'plants') void this.ctx.say('sort.plant.mat');
         else if (this.plan.mode !== 'butnot')
           void this.ctx.say(this.plan.mode === 'not' ? 'sort.mat.not' : 'sort.mat.yes', {
             who: KIND_WORDS[s.c.kind],
@@ -721,7 +793,12 @@ class CritterSort implements Game {
   /** Say why it doesn't go there: which rule it fails, or which rule it also fits. */
   private explain(s: Sorter, at: Place) {
     if (this.plan.mode === 'butnot') return this.explainButNot(s);
-    if (this.plan.cast) return this.explainPlant(s, at);
+    if (this.plan.cast === 'plants') return this.explainPlant(s, at);
+    if (s.c.thing) {
+      // Only a thing unlike the sign can land wrongly (one hoop, free grass): the reason cites its test.
+      const rule = this.round.rules[0] as MatterRule;
+      return this.ctx.say(`sort.matter.isnot.${rule}`, { thing: THING_WORDS[s.c.thing.kind] });
+    }
     const who = KIND_WORDS[s.c.kind];
     const rules = this.round.rules;
     if (at === 'out' && this.plan.mode !== 'not') {
@@ -903,8 +980,14 @@ class CritterSort implements Game {
       return this.next();
     }
     await this.ctx.say(
-      this.plan.cast ? 'sort.plant.family' : this.plan.mode === 'guess' ? 'sort.guessyay' : 'sort.yay',
-      { rule: RULE_WORDS[this.round.rules[0]] },
+      this.plan.cast === 'things'
+        ? 'sort.matter.done'
+        : this.plan.cast === 'plants'
+          ? 'sort.plant.family'
+          : this.plan.mode === 'guess'
+            ? 'sort.guessyay'
+            : 'sort.yay',
+      { rule: RULE_WORDS[this.round.rules[0]], prop: RULE_WORDS[this.round.rules[0]] },
     );
     await this.ctx.tw.wait(0.5);
     if (this.plan.mode === 'resort' && this.pass === 0) {
