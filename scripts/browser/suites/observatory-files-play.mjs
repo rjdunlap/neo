@@ -5,11 +5,13 @@ import assert from 'node:assert/strict';
  * grown-ups' level 2 through Can't tell, a free unhelpful question and the deciding one; then level 3, the season file,
  * with a wrong claim on I, a free "no" question, a shown hint on the one helpful question, and G; then level 4, the
  * cluster file, with the age arrows stopping at 0 and 7, a wrong claim on J, a free Look closer, a shown hint on the
- * middle star, and K.
+ * middle star, and K; then level 5, the two-view file, with the dust arrows stopping at 0 and 7, switching to infrared,
+ * a wrong claim on O, the unhelpful eye look, a shown hint on the infrared look at the heart, and M.
  */
 export function createSuite({ page, launch, finished, screenshot }) {
   async function observatoryFilesPlay() {
     const id = 'observatory-files';
+    const only = process.env.OBSERVATORY_LEVEL ? Number(process.env.OBSERVATORY_LEVEL) : 0;
     const state = () =>
       page.evaluate(() => {
         const g = neo.scene.game;
@@ -22,6 +24,8 @@ export function createSuite({ page, launch, finished, screenshot }) {
           glowing: r.glowing,
           h: g.h,
           view: g.view,
+          inside: g.inside,
+          light: g.light,
           survivors: r.survivors(),
           upright: neo.view.upright,
         };
@@ -49,136 +53,213 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await page.waitForTimeout(500);
 
     // Level 1, the worked case, at school's top.
-    await launch(id, 1, 'Mia', 'school');
-    let s = await state();
-    assert.equal(s.upright, true, 'a touch phone held upright lays the case out upright');
-    assert.deepEqual([s.stage, s.open, s.h, s.view], ['claim', 1, 0, 'dock']);
-    await tap('on');
-    await tap('on');
-    await tap('hilltop');
-    s = await state();
-    assert.deepEqual([s.h, s.view, s.misses], [2, 'hilltop', 0], 'turning and switching are free');
-    await tap('notches', 2);
-    await tap('claim');
-    s = await state();
-    assert.deepEqual([s.misses, s.open], [1, 1], 'C claimed is one miss against record 1');
-    await tap('notches', 0);
-    await tap('claim');
-    assert.equal((await state()).misses, 1, 'A while B also fits is free');
-    await page.evaluate(() => neo.scene.game.askForHint());
-    s = await state();
-    assert.deepEqual([s.hints, s.glowing], [1, true], 'Show a hint glows Can’t tell and counts one');
-    await screenshot('observatory-files-1-hint');
-    await tap('cant');
-    s = await state();
-    assert.deepEqual([s.open, s.survivors], [2, [0]], 'Can’t tell opens record 2, which leaves A');
-    await tap('claim');
-    await finished(id);
-    assert.deepEqual(await score(), [1, 1], 'level 1 saved 1 miss, 1 hint');
+    if (!only || only === 1) {
+      await launch(id, 1, 'Mia', 'school');
+      let s = await state();
+      assert.equal(s.upright, true, 'a touch phone held upright lays the case out upright');
+      assert.deepEqual([s.stage, s.open, s.h, s.view], ['claim', 1, 0, 'dock']);
+      await tap('on');
+      await tap('on');
+      await tap('hilltop');
+      s = await state();
+      assert.deepEqual([s.h, s.view, s.misses], [2, 'hilltop', 0], 'turning and switching are free');
+      await tap('notches', 2);
+      await tap('claim');
+      s = await state();
+      assert.deepEqual([s.misses, s.open], [1, 1], 'C claimed is one miss against record 1');
+      await tap('notches', 0);
+      await tap('claim');
+      assert.equal((await state()).misses, 1, 'A while B also fits is free');
+      await page.evaluate(() => neo.scene.game.askForHint());
+      s = await state();
+      assert.deepEqual([s.hints, s.glowing], [1, true], 'Show a hint glows Can’t tell and counts one');
+      await screenshot('observatory-files-1-hint');
+      await tap('cant');
+      s = await state();
+      assert.deepEqual([s.open, s.survivors], [2, [0]], 'Can’t tell opens record 2, which leaves A');
+      await tap('claim');
+      await finished(id);
+      assert.deepEqual(await score(), [1, 1], 'level 1 saved 1 miss, 1 hint');
+    }
 
     // Level 2, the open case, for grown-ups.
-    await launch(id, 2, 'Mia', 'grownup');
-    s = await state();
-    assert.deepEqual([s.stage, s.open, s.survivors], ['claim', 2, [0, 1]]);
-    await tap('cant');
-    s = await state();
-    assert.deepEqual([s.stage, s.misses], ['ask', 0], 'a right Can’t tell is free and brings the questions');
-    await tap('questions', 2);
-    assert.deepEqual(
-      [(await state()).stage, (await state()).misses],
-      ['ask', 0],
-      'the Zigzag question is free and decides nothing',
-    );
-    await screenshot('observatory-files-2-questions');
-    await tap('questions', 0);
-    s = await state();
-    assert.deepEqual([s.stage, s.open, s.survivors], ['claim', 3, [1]], 'the Ladder answer leaves E');
-    await tap('notches', 1);
-    await tap('claim');
-    await finished(id);
-    assert.deepEqual(await score(), [0, 0], 'level 2 saved no misses, no hints');
+    if (!only || only === 2) {
+      await launch(id, 2, 'Mia', 'grownup');
+      let s = await state();
+      assert.deepEqual([s.stage, s.open, s.survivors], ['claim', 2, [0, 1]]);
+      await tap('cant');
+      s = await state();
+      assert.deepEqual(
+        [s.stage, s.misses],
+        ['ask', 0],
+        'a right Can’t tell is free and brings the questions',
+      );
+      await tap('questions', 2);
+      assert.deepEqual(
+        [(await state()).stage, (await state()).misses],
+        ['ask', 0],
+        'the Zigzag question is free and decides nothing',
+      );
+      await screenshot('observatory-files-2-questions');
+      await tap('questions', 0);
+      s = await state();
+      assert.deepEqual([s.stage, s.open, s.survivors], ['claim', 3, [1]], 'the Ladder answer leaves E');
+      await tap('notches', 1);
+      await tap('claim');
+      await finished(id);
+      assert.deepEqual(await score(), [0, 0], 'level 2 saved no misses, no hints');
+    }
 
     // Level 3, the season file, for grown-ups.
-    await launch(id, 3, 'Mia', 'grownup');
-    s = await state();
-    assert.deepEqual([s.stage, s.open, s.survivors], ['claim', 2, [0, 1]], 'both records open; G and H fit');
-    await tap('notches', 2);
-    await tap('claim');
-    s = await state();
-    assert.deepEqual([s.misses, s.h, s.view], [1, 5, 'hilltop'], 'I is one miss against the Ladder record');
-    await tap('cant');
-    assert.equal((await state()).stage, 'ask', 'Can’t tell is right while G and H fit');
-    await tap('questions', 2);
-    s = await state();
-    assert.deepEqual(
-      [s.stage, s.misses, s.open],
-      ['ask', 1, 2],
-      'the Ladder question is answered no and is free',
-    );
-    await page.evaluate(() => neo.scene.game.askForHint());
-    s = await state();
-    assert.deepEqual([s.hints, s.glowing], [1, true], 'Show a hint glows the Zigzag question');
-    await screenshot('observatory-files-3-hint');
-    await tap('questions', 1);
-    s = await state();
-    assert.deepEqual([s.stage, s.open, s.survivors], ['claim', 3, [0]], 'the Zigzag answer leaves G');
-    await tap('notches', 0);
-    await tap('claim');
-    await finished(id);
-    assert.deepEqual(await score(), [1, 1], 'level 3 saved 1 miss, 1 hint');
+    if (!only || only === 3) {
+      await launch(id, 3, 'Mia', 'grownup');
+      let s = await state();
+      assert.deepEqual(
+        [s.stage, s.open, s.survivors],
+        ['claim', 2, [0, 1]],
+        'both records open; G and H fit',
+      );
+      await tap('notches', 2);
+      await tap('claim');
+      s = await state();
+      assert.deepEqual([s.misses, s.h, s.view], [1, 5, 'hilltop'], 'I is one miss against the Ladder record');
+      await tap('cant');
+      assert.equal((await state()).stage, 'ask', 'Can’t tell is right while G and H fit');
+      await tap('questions', 2);
+      s = await state();
+      assert.deepEqual(
+        [s.stage, s.misses, s.open],
+        ['ask', 1, 2],
+        'the Ladder question is answered no and is free',
+      );
+      await page.evaluate(() => neo.scene.game.askForHint());
+      s = await state();
+      assert.deepEqual([s.hints, s.glowing], [1, true], 'Show a hint glows the Zigzag question');
+      await screenshot('observatory-files-3-hint');
+      await tap('questions', 1);
+      s = await state();
+      assert.deepEqual([s.stage, s.open, s.survivors], ['claim', 3, [0]], 'the Zigzag answer leaves G');
+      await tap('notches', 0);
+      await tap('claim');
+      await finished(id);
+      assert.deepEqual(await score(), [1, 1], 'level 3 saved 1 miss, 1 hint');
+    }
 
     // Level 4, the cluster file, for grown-ups: the dial sets an age that does not wrap.
-    await launch(id, 4, 'Mia', 'grownup');
-    s = await state();
-    assert.deepEqual(
-      [s.stage, s.open, s.h, s.survivors],
-      ['claim', 2, 0, [1, 2]],
-      'both snapshots open; K and L fit',
-    );
-    const tappable = await page.evaluate(() => {
-      const g = neo.scene.game;
-      return [
-        g.dock.node.eventMode,
-        g.hilltop.node.eventMode,
-        !!g.legend,
-        g.land.context.instructions.length,
-      ];
-    });
-    assert.deepEqual(
-      tappable,
-      ['none', 'none', true, 0],
-      'the legend replaces the viewpoints, and no land is drawn',
-    );
-    await tap('back');
-    assert.equal((await state()).h, 0, 'the back arrow stops at the youngest age');
-    for (let k = 0; k < 8; k++) await tap('on');
-    assert.equal((await state()).h, 7, 'the on arrow stops at the oldest age');
-    await tap('notches', 0);
-    s = await state();
-    assert.equal(s.h, 2, 'jumping to J goes straight to age 2');
-    await tap('claim');
-    s = await state();
-    assert.deepEqual([s.misses, s.stage], [1, 'claim'], 'J is one miss against the big-star snapshot');
-    await tap('cant');
-    assert.equal((await state()).stage, 'ask', 'Can’t tell is right while K and L fit');
-    await tap('questions', 0);
-    s = await state();
-    assert.deepEqual(
-      [s.stage, s.misses, s.open],
-      ['ask', 1, 2],
-      'looking closer at a big star is free and decides nothing',
-    );
-    await page.evaluate(() => neo.scene.game.askForHint());
-    s = await state();
-    assert.deepEqual([s.hints, s.glowing], [1, true], 'Show a hint glows the middle star');
-    await screenshot('observatory-files-4-hint');
-    await tap('questions', 1);
-    s = await state();
-    assert.deepEqual([s.stage, s.open, s.survivors], ['claim', 3, [1]], 'the middle stars steady leaves K');
-    await tap('notches', 1);
-    await tap('claim');
-    await finished(id);
-    assert.deepEqual(await score(), [1, 1], 'level 4 saved 1 miss, 1 hint');
+    if (!only || only === 4) {
+      await launch(id, 4, 'Mia', 'grownup');
+      let s = await state();
+      assert.deepEqual(
+        [s.stage, s.open, s.h, s.survivors],
+        ['claim', 2, 0, [1, 2]],
+        'both snapshots open; K and L fit',
+      );
+      const tappable = await page.evaluate(() => {
+        const g = neo.scene.game;
+        return [
+          g.dock.node.eventMode,
+          g.hilltop.node.eventMode,
+          !!g.legend,
+          g.land.context.instructions.length,
+        ];
+      });
+      assert.deepEqual(
+        tappable,
+        ['none', 'none', true, 0],
+        'the legend replaces the viewpoints, and no land is drawn',
+      );
+      await tap('back');
+      assert.equal((await state()).h, 0, 'the back arrow stops at the youngest age');
+      for (let k = 0; k < 8; k++) await tap('on');
+      assert.equal((await state()).h, 7, 'the on arrow stops at the oldest age');
+      await tap('notches', 0);
+      s = await state();
+      assert.equal(s.h, 2, 'jumping to J goes straight to age 2');
+      await tap('claim');
+      s = await state();
+      assert.deepEqual([s.misses, s.stage], [1, 'claim'], 'J is one miss against the big-star snapshot');
+      await tap('cant');
+      assert.equal((await state()).stage, 'ask', 'Can’t tell is right while K and L fit');
+      await tap('questions', 0);
+      s = await state();
+      assert.deepEqual(
+        [s.stage, s.misses, s.open],
+        ['ask', 1, 2],
+        'looking closer at a big star is free and decides nothing',
+      );
+      await page.evaluate(() => neo.scene.game.askForHint());
+      s = await state();
+      assert.deepEqual([s.hints, s.glowing], [1, true], 'Show a hint glows the middle star');
+      await screenshot('observatory-files-4-hint');
+      await tap('questions', 1);
+      s = await state();
+      assert.deepEqual([s.stage, s.open, s.survivors], ['claim', 3, [1]], 'the middle stars steady leaves K');
+      await tap('notches', 1);
+      await tap('claim');
+      await finished(id);
+      assert.deepEqual(await score(), [1, 1], 'level 4 saved 1 miss, 1 hint');
+    }
+
+    // Level 5, the two-view file, for grown-ups: dust dial does not wrap, eye/infrared view buttons stay live.
+    if (!only || only === 5) {
+      await launch(id, 5, 'Mia', 'grownup');
+      let s = await state();
+      assert.deepEqual(
+        [s.stage, s.open, s.h, s.light, s.inside, s.survivors],
+        ['claim', 2, 0, 'visible', false, [0, 1]],
+        'both photos open; M and N fit',
+      );
+      const viewButtons = await page.evaluate(() => {
+        const g = neo.scene.game;
+        return [
+          g.dock.node.eventMode,
+          g.hilltop.node.eventMode,
+          !!g.legend,
+          g.land.context.instructions.length,
+        ];
+      });
+      assert.deepEqual(
+        viewButtons,
+        ['static', 'static', false, 0],
+        'eye and infrared buttons are tappable, and no land is drawn',
+      );
+      await tap('back');
+      assert.equal((await state()).h, 0, 'the back arrow stops at thin dust (0)');
+      for (let k = 0; k < 8; k++) await tap('on');
+      assert.equal((await state()).h, 7, 'the on arrow stops at thick dust (7)');
+      await tap('notches', 0);
+      await tap('hilltop');
+      s = await state();
+      assert.deepEqual(
+        [s.h, s.inside, s.light],
+        [4, true, 'infrared'],
+        'infrared switches view without changing M',
+      );
+      await screenshot('observatory-files-5-infrared');
+      await tap('notches', 2);
+      await tap('claim');
+      s = await state();
+      assert.deepEqual([s.misses, s.stage], [1, 'claim'], 'O is one miss against the middle-star photo');
+      await tap('cant');
+      assert.equal((await state()).stage, 'ask', 'Can’t tell is right while M and N fit');
+      await tap('questions', 0);
+      s = await state();
+      assert.deepEqual(
+        [s.stage, s.misses, s.open],
+        ['ask', 1, 2],
+        'looking with eyes at the cloud heart is free and decides nothing',
+      );
+      await page.evaluate(() => neo.scene.game.askForHint());
+      s = await state();
+      assert.deepEqual([s.hints, s.glowing], [1, true], 'Show a hint glows the infrared look at the heart');
+      await tap('questions', 1);
+      s = await state();
+      assert.deepEqual([s.stage, s.open, s.survivors], ['claim', 3, [0]], 'infrared at the heart leaves M');
+      await tap('notches', 0);
+      await tap('claim');
+      await finished(id);
+      assert.deepEqual(await score(), [1, 1], 'level 5 saved 1 miss, 1 hint');
+    }
   }
   return { observatoryFilesPlay };
 }
