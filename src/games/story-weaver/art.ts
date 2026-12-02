@@ -4,7 +4,7 @@ import { Critter, CRITTERS } from '../../art/critter';
 import { ink, swatch, wood } from '../../art/palette';
 import { drawFarBarn } from '../../art/scenery';
 import { starPoints } from '../../art/shapes';
-import type { Feeling, Part } from './logic';
+import { WHO, type Feeling, type Part } from './logic';
 
 /** Story Weaver's code-drawn tile pictures, about 100 units across around (0, 0). */
 
@@ -268,10 +268,176 @@ const G: Record<string, Glyph> = {
         .stroke(line(swatch.green.line, 3));
     }
   },
+  // Level 4's reason glyphs (docs/definitions/story-weaver-4.md#layout-art-and-sound).
+  lilypad: (g, x, y, s) => {
+    for (const [dx, dy, r] of [
+      [-16, 8, 20],
+      [18, -6, 15],
+    ] as const)
+      g.moveTo(x + dx * s, y + dy * s)
+        .arc(x + dx * s, y + dy * s, r * s, 0.5, Math.PI * 2 - 0.1)
+        .closePath()
+        .fill(swatch.green.fill)
+        .stroke(line(swatch.green.line, 3));
+    g.circle(x + 18 * s, y - 10 * s, 6 * s).fill(swatch.pink.fill);
+  },
+  fish: (g, x, y, s) => {
+    g.ellipse(x - 4 * s, y, 26 * s, 14 * s)
+      .fill(swatch.orange.fill)
+      .stroke(line(swatch.orange.line, 3));
+    g.poly([x + 18 * s, y, x + 36 * s, y - 14 * s, x + 36 * s, y + 14 * s])
+      .fill(swatch.orange.fill)
+      .stroke(line(swatch.orange.line, 3));
+    g.circle(x - 16 * s, y - 3 * s, 3.5 * s).fill(ink);
+  },
+  flower: (g, x, y, s) => {
+    g.moveTo(x, y + 30 * s)
+      .lineTo(x, y)
+      .stroke(line(swatch.green.line, 4));
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      g.circle(x + Math.cos(a) * 11 * s, y - 8 * s + Math.sin(a) * 11 * s, 8 * s).fill(swatch.pink.fill);
+    }
+    g.circle(x, y - 8 * s, 6 * s).fill(swatch.yellow.fill);
+  },
+  grass: (g, x, y, s) => {
+    for (const dx of [-30, -10, 10, 30])
+      g.moveTo(x + (dx - 8) * s, y + 20 * s)
+        .lineTo(x + (dx - 4) * s, y - 14 * s)
+        .lineTo(x + dx * s, y + 20 * s)
+        .lineTo(x + (dx + 5) * s, y - 6 * s)
+        .lineTo(x + (dx + 8) * s, y + 20 * s)
+        .closePath()
+        .fill(swatch.green.fill)
+        .stroke(line(swatch.green.line, 2));
+  },
+  roof: (g, x, y, s) => {
+    g.poly([x - 40 * s, y + 4 * s, x, y - 26 * s, x + 40 * s, y + 4 * s])
+      .fill(swatch.red.fill)
+      .stroke(line(swatch.red.line, 3));
+    g.rect(x - 28 * s, y + 4 * s, 56 * s, 24 * s)
+      .fill(swatch.red.light)
+      .stroke(line(swatch.red.line, 3));
+  },
+  hay: (g, x, y, s) => {
+    g.roundRect(x - 34 * s, y - 18 * s, 68 * s, 40 * s, 8 * s)
+      .fill(swatch.yellow.fill)
+      .stroke(line(swatch.yellow.line, 3));
+    for (const dy of [-6, 8]) g.moveTo(x - 30 * s, y + dy * s).lineTo(x + 30 * s, y + dy * s);
+    g.stroke(line(swatch.yellow.line, 2));
+    g.moveTo(x - 12 * s, y - 18 * s)
+      .lineTo(x - 12 * s, y + 22 * s)
+      .moveTo(x + 12 * s, y - 18 * s)
+      .lineTo(x + 12 * s, y + 22 * s)
+      .stroke(line(swatch.brown.line, 3));
+  },
+  ears: (g, x, y, s) => {
+    for (const dx of [-14, 14])
+      g.ellipse(x + dx * s, y - 4 * s, 10 * s, 30 * s)
+        .fill(swatch.white.light)
+        .stroke(line(swatch.white.line, 3))
+        .ellipse(x + dx * s, y - 2 * s, 4.5 * s, 20 * s)
+        .fill(swatch.pink.light);
+  },
+  tail: (g, x, y, s) => {
+    for (const [dx, dy] of [
+      [-12, 4],
+      [12, 4],
+      [0, -10],
+      [0, 12],
+      [0, 0],
+    ] as const)
+      g.circle(x + dx * s, y + dy * s, 14 * s).fill(0xffffff);
+    g.circle(x, y + 1 * s, 26 * s).stroke(line(swatch.white.line, 3));
+  },
+  feather: (g, x, y, s) => {
+    g.ellipse(x, y - 4 * s, 13 * s, 30 * s)
+      .fill(swatch.yellow.light)
+      .stroke(line(swatch.yellow.line, 3));
+    g.moveTo(x, y + 34 * s)
+      .lineTo(x, y - 30 * s)
+      .stroke(line(swatch.yellow.line, 2));
+    for (const dy of [-16, -4, 8])
+      g.moveTo(x, y + dy * s)
+        .lineTo(x - 9 * s, y + (dy - 6) * s)
+        .moveTo(x, y + dy * s)
+        .lineTo(x + 9 * s, y + (dy - 6) * s)
+        .stroke(line(swatch.yellow.line, 1.5));
+  },
+  bubble: (g, x, y, s) => {
+    g.roundRect(x - 36 * s, y - 26 * s, 72 * s, 42 * s, 18 * s)
+      .fill(0xffffff)
+      .stroke(line(ink, 3));
+    g.poly([x - 18 * s, y + 14 * s, x - 26 * s, y + 30 * s, x - 4 * s, y + 15 * s])
+      .fill(0xffffff)
+      .stroke(line(ink, 3));
+    for (const dx of [-14, 0, 14]) g.circle(x + dx * s, y - 5 * s, 4 * s).fill(ink);
+  },
+  shell: (g, x, y, s) => {
+    g.moveTo(x - 36 * s, y + 12 * s)
+      .arc(x, y + 12 * s, 36 * s, Math.PI, 0)
+      .closePath()
+      .fill(swatch.green.fill)
+      .stroke(line(swatch.green.line, 3));
+    for (const dx of [-16, 0, 16]) g.circle(x + dx * s, y - 4 * s, 7 * s).fill(swatch.green.light);
+  },
+  footprints: (g, x, y, s) => {
+    for (const [dx, dy] of [
+      [-26, 18],
+      [-6, 4],
+      [14, 14],
+      [32, 0],
+    ] as const) {
+      g.ellipse(x + dx * s, y + dy * s, 7 * s, 9 * s).fill(swatch.brown.line);
+      for (const t of [-6, 0, 6])
+        g.circle(x + (dx + t) * s, y + (dy - 11) * s, 2.5 * s).fill(swatch.brown.line);
+    }
+  },
+  heart: (g, x, y, s) => {
+    g.moveTo(x, y + 10 * s)
+      .bezierCurveTo(x - 16 * s, y - 2 * s, x - 10 * s, y - 14 * s, x, y - 6 * s)
+      .bezierCurveTo(x + 10 * s, y - 14 * s, x + 16 * s, y - 2 * s, x, y + 10 * s)
+      .fill(swatch.pink.fill)
+      .stroke(line(swatch.pink.line, 2));
+  },
 };
 
 /** Each tile's picture as glyphs: [name, dx, dy, scale]. */
 const TILE: Record<string, [string, number, number, number][]> = {
+  // Level 4's reasons and closings.
+  lilypad: [['lilypad', 0, 0, 1]],
+  fish: [['fish', 0, 0, 1]],
+  flowers: [
+    ['flower', -24, 0, 0.8],
+    ['flower', 22, -6, 1],
+  ],
+  grass: [['grass', 0, 0, 1]],
+  roof: [
+    ['roof', 0, 8, 1],
+    ['drops', 0, -34, 0.8],
+  ],
+  hay: [['hay', 0, 0, 1]],
+  trees: [
+    ['tree', -20, 0, 0.8],
+    ['tree', 20, -6, 1],
+  ],
+  mushrooms: [
+    ['mushroom', -18, 8, 0.6],
+    ['mushroom', 18, -2, 0.8],
+  ],
+  ears: [['ears', 0, 0, 1]],
+  tail: [['tail', 0, 0, 1]],
+  feathers: [
+    ['feather', -12, 0, 0.9],
+    ['feather', 14, -4, 1],
+  ],
+  quack: [['bubble', 0, 0, 1]],
+  ribbit: [['bubble', 0, 0, 1]],
+  shell: [['shell', 0, 0, 1]],
+  slow: [['footprints', 0, 0, 1]],
+  jump: [['up', 0, 0, 2.2]],
+  why: [['star', 0, 0, 2]],
+  come: [['friends', 0, 0, 1.3]],
   pond: [['pond', 0, 0, 1]],
   meadow: [['meadow', 0, 0, 1]],
   barn: [['barn', 0, 0, 1]],
@@ -405,6 +571,14 @@ function face(f: Feeling): Graphics {
   return g;
 }
 
+/** The small heart under a level 4 favorite, so page 1 reads "favorite" without words. */
+export function heartGlyph(): Graphics {
+  const g = new Graphics();
+  G.heart(g, 0, 0, 1);
+  g.eventMode = 'none';
+  return g;
+}
+
 /** A friend tile's drawing: the shared critters and animals, still. */
 function friend(id: string): Container {
   if (id === 'frog') {
@@ -423,7 +597,7 @@ function friend(id: string): Container {
 
 /** The picture on a tile (or a page slot) for a part's tile id. */
 export function tilePicture(part: Part, id: string): Container {
-  if (part === 'who') return friend(id);
+  if (part === 'who' || (part === 'favorite' && id in WHO)) return friend(id);
   if (part === 'feeling') return face(id as Feeling);
   const g = new Graphics();
   for (const [name, dx, dy, s] of TILE[id] ?? []) G[name](g, dx, dy, s);

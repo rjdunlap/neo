@@ -10,21 +10,32 @@ import type { View } from '../../engine/view';
 import { RoundButton } from '../../ui/buttons';
 import { FONT } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
-import { owlOnStump, tilePicture } from './art';
+import { heartGlyph, owlOnStump, tilePicture } from './art';
 import {
   botStep,
   clauseOf,
   eventClause,
+  favBotStep,
+  favClause,
+  favPageText,
+  favText,
+  FavoriteRound,
   layout,
+  owlQuestion,
   pageText,
+  PAGE_OF,
   PAGE_PARTS,
+  planFor,
+  plural,
   slotBoxes,
   storyText,
+  thingName,
   TILE_H,
   TILE_W,
   WeaverRound,
   WHO,
   type Part,
+  type ReasonId,
   type WeaverLayout,
 } from './logic';
 
@@ -42,6 +53,8 @@ interface Slot {
   node: Container;
   bg: Graphics;
   art: Container | null;
+  /** Level 4's favorite slot: a small heart under the thing. */
+  heart?: Graphics;
 }
 
 /** A button face: a small drawing on the shared round button. */
@@ -54,7 +67,7 @@ function icon(draw: (g: Graphics) => void): Container {
 }
 
 class StoryWeaver implements Game {
-  readonly round: WeaverRound;
+  readonly round: WeaverRound | FavoriteRound;
   readonly tiles: Tile[] = [];
   readonly slots: Slot[][] = [];
   readonly buttons: { read: RoundButton; mine: RoundButton; hint: RoundButton; skip: RoundButton };
@@ -84,9 +97,15 @@ class StoryWeaver implements Game {
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
-    this.round = new WeaverRound(ctx.level, ctx.rng);
-    this.seed = ctx.rng.int(0, 999);
-    this.lay = layout(ctx.view, this.round.plan.pages);
+    if (planFor(ctx.level).mode === 'favorite') {
+      // Level 4: the seed also picks the topic (even a place, odd a friend), so it is drawn first.
+      this.seed = ctx.rng.int(0, 999);
+      this.round = new FavoriteRound(this.seed, ctx.rng);
+    } else {
+      this.round = new WeaverRound(ctx.level, ctx.rng);
+      this.seed = ctx.rng.int(0, 999);
+    }
+    this.lay = layout(ctx.view, this.round.plan.pages, this.round.plan.parts);
     this.backdrop = new Backdrop(
       {
         sky: [0xd6efc8, 0xfff6e0],
@@ -155,11 +174,22 @@ class StoryWeaver implements Game {
     ctx.stage.addChild(this.strip, this.owl.root, read, mine, hint, skip, this.glow);
   }
 
+  /** The level 4 round, or null at levels 1–3. */
+  private get fav(): FavoriteRound | null {
+    return this.round instanceof FavoriteRound ? this.round : null;
+  }
+
   start() {
     this.refresh();
     this.resize(this.view);
-    const line: LineId =
-      this.round.level === 1 ? 'weaver.one' : this.round.level === 2 ? 'weaver.two' : 'weaver.three';
+    const fav = this.fav;
+    const line: LineId = fav
+      ? `weaverfav.${fav.topic}`
+      : this.round.level === 1
+        ? 'weaver.one'
+        : this.round.level === 2
+          ? 'weaver.two'
+          : 'weaver.three';
     void this.ctx.instruct(line).then(() => {
       this.busy = false;
     });
@@ -170,11 +200,15 @@ class StoryWeaver implements Game {
     const bg = new Graphics();
     card.addChild(bg);
     const row: Slot[] = [];
-    for (const part of PAGE_PARTS[page]) {
+    for (const part of this.round.plan.parts[page]) {
       const node = new Container();
       const sbg = new Graphics();
       node.addChild(sbg);
       const slot: Slot = { part, node, bg: sbg, art: null };
+      if (part === 'favorite') {
+        slot.heart = heartGlyph();
+        node.addChild(slot.heart);
+      }
       onTap(node, () => this.tapSlot(slot), { cooldown: 300 });
       card.addChild(node);
       row.push(slot);
@@ -188,15 +222,17 @@ class StoryWeaver implements Game {
   resize(v: View) {
     this.view = v;
     this.backdrop.resize(v);
-    this.lay = layout(v, this.round.plan.pages);
+    const plan = this.round.plan;
+    this.lay = layout(v, plan.pages, plan.parts);
     const L = this.lay;
     this.pages.forEach((card, i) => {
       const box = L.pages[i];
       card.position.set(box.x, box.y);
-      slotBoxes(box, i + 1).forEach((b, j) => {
+      slotBoxes(box, i + 1, plan.parts).forEach((b, j) => {
         const s = this.slots[i][j];
         s.node.position.set(b.x + b.w / 2, b.y + b.h / 2);
         s.node.hitArea = new Rectangle(-b.w / 2, -b.h / 2, b.w, b.h);
+        s.heart?.position.set(0, b.h / 2 - 16);
       });
     });
     this.owl.root.position.set(L.owl.x + L.owl.w / 2, L.owl.y + L.owl.h - 40);
@@ -219,9 +255,9 @@ class StoryWeaver implements Game {
       }
     }
     // Level 1: after five quiet seconds on an empty page the pet names the next choice, once per page.
-    if (this.round.level === 1 && !this.busy && !this.finished) {
+    if (this.round instanceof WeaverRound && this.round.level === 1 && !this.busy && !this.finished) {
       const page = this.round.currentPage;
-      const empty = PAGE_PARTS[page]?.every((p) => !this.round.story[p as 'who']);
+      const empty = PAGE_PARTS[page]?.every((p) => !this.round.placed(p));
       if (empty && !this.nudged.has(page)) {
         this.quiet += dt;
         if (this.quiet >= 5) {
@@ -246,8 +282,20 @@ class StoryWeaver implements Game {
   }
 
   private who() {
-    const w = this.round.story.who;
+    const w = this.round instanceof WeaverRound ? this.round.story.who : undefined;
     return w ? WHO[w] : 'the friend';
+  }
+
+  /** Level 4's slots for a line about the favorite: its name, and "is" or "are". */
+  private thing(fav: FavoriteRound) {
+    const t = fav.story.favorite;
+    return { thing: t ? thingName(t) : 'it', is: t && plural(t) ? 'are' : 'is' };
+  }
+
+  /** The whole story, or level 4's whole page, as read aloud. */
+  private wholeText() {
+    const r = this.round;
+    return r instanceof FavoriteRound ? favText(r.story) : storyText(r.story, r.plan.pages);
   }
 
   private nextLine(): LineId {
@@ -298,6 +346,9 @@ class StoryWeaver implements Game {
       ending: swatch.purple,
       feeling: swatch.yellow,
       reason: swatch.pink,
+      favorite: swatch.orange,
+      also: swatch.teal,
+      closing: swatch.purple,
     }[this.round.active];
     for (const t of this.tiles) {
       const on = t.id === this.selected;
@@ -315,7 +366,8 @@ class StoryWeaver implements Game {
     const show: RoundButton[] = [];
     read.visible = r.canRead() && !this.finished;
     mine.visible = r.canDecline() && !this.finished;
-    hint.visible = r.phase === 'reason' && !r.glowReasons && !this.finished;
+    hint.visible =
+      (r instanceof FavoriteRound ? r.canHint() : r.phase === 'reason' && !r.glowReasons) && !this.finished;
     skip.visible = r.level === 1 && r.active === 'try' && r.phase === 'build' && !this.finished;
     for (const b of [read, mine, hint, skip]) if (b.visible) show.push(b);
     show.forEach((b, i) => b.position.set(this.lay.controls[i].x, this.lay.controls[i].y));
@@ -337,9 +389,9 @@ class StoryWeaver implements Game {
           .circle(box.w / 2 - (page - 1) * 9 + d * 18, 16, 5)
           .fill(open ? wood.line : swatch.white.line);
       this.pages[i].alpha = open ? 1 : 0.55;
-      slotBoxes(box, page).forEach((b, j) => {
+      slotBoxes(box, page, r.plan.parts).forEach((b, j) => {
         const s = this.slots[i][j];
-        const id = r.story[s.part as 'who'] as string | undefined;
+        const id = r.placed(s.part);
         const active = open && r.active === s.part && r.phase !== 'done';
         s.bg
           .clear()
@@ -358,6 +410,7 @@ class StoryWeaver implements Game {
           s.node.addChild(pic);
           s.art = pic;
         }
+        if (s.heart) s.node.addChild(s.heart);
       });
     });
   }
@@ -431,7 +484,7 @@ class StoryWeaver implements Game {
     const r = this.round;
     if (this.busy || this.finished) return;
     this.stopLighting();
-    const placed = r.story[slot.part as 'who'];
+    const placed = r.placed(slot.part);
     if (placed) {
       sfx.pop(3);
       const gone = r.remove(slot.part);
@@ -447,6 +500,7 @@ class StoryWeaver implements Game {
     this.refresh();
     if ((want === 'try' || want === 'ending') && r.active === 'problem')
       void this.ctx.say('weaver.needproblem');
+    if (want !== 'favorite' && r.active === 'favorite') void this.ctx.say('weaverfav.needfavorite');
   }
 
   /**
@@ -475,10 +529,17 @@ class StoryWeaver implements Game {
       void this.ctx.tw
         .to(t.node, { y: y + 10 }, { duration: 0.1 })
         .then(() => this.ctx.tw.to(t.node, { y }, { duration: 0.2, ease: ease.outBack }));
-      void this.ctx.say('weaver.tile', { clause: part === 'feeling' ? t.id : clauseOf(part, t.id) });
+      const fav = this.fav;
+      const clause = fav
+        ? favClause(part, t.id, fav.story.favorite)
+        : part === 'feeling'
+          ? t.id
+          : clauseOf(part, t.id);
+      void this.ctx.say('weaver.tile', { clause });
       return;
     }
-    if (part === 'reason') return void this.chooseReason(t.id);
+    if (r instanceof FavoriteRound) return void this.placeFavorite(r, t);
+    if (part === 'reason') return void this.chooseReason(r, t.id);
     this.busy = true;
     sfx.whoosh();
     const res = r.place(t.id);
@@ -530,6 +591,10 @@ class StoryWeaver implements Game {
     const r = this.round;
     if (this.busy || this.finished || !r.canRead()) return;
     this.busy = true;
+    if (r instanceof FavoriteRound) {
+      await this.readAloud(favText(r.story));
+      return void this.owlAsks(r);
+    }
     await this.readAloud(storyText(r.story, 3));
     const ask = r.read();
     this.refresh();
@@ -552,14 +617,83 @@ class StoryWeaver implements Game {
     this.busy = true;
     r.decline();
     this.refresh();
+    if (r instanceof FavoriteRound) {
+      await this.ctx.say('weaverfav.thatsmypage');
+      this.owlHop();
+      await this.ctx.say('weaverfav.owl.favorite', this.thing(r));
+      return void this.finale();
+    }
     await this.ctx.say('weaver.thatsmine');
     this.owlHop();
     await this.ctx.say('weaver.owl.love');
     void this.finale();
   }
 
+  /**
+   * Level 4: a tile placed for real. A favorite or closing always lands; a reason lands only if it is true of the
+   * favorite, otherwise it stays in the tray and the owl asks about it (the first in a round free). A landed tile reads
+   * its page back with input open, unless it answered the owl, who then hears the page again.
+   */
+  private async placeFavorite(r: FavoriteRound, t: Tile) {
+    this.busy = true;
+    const part = r.active;
+    const res = r.place(t.id);
+    if (res.untrue) {
+      sfx.boing();
+      this.selected = null;
+      this.drawTiles();
+      const x = t.node.x;
+      this.ctx.tw.kill(t.node);
+      void this.ctx.tw
+        .to(t.node, { x: x - 12 }, { duration: 0.08 })
+        .then(() => this.ctx.tw.to(t.node, { x }, { duration: 0.25, ease: ease.outBack }));
+      this.owlHop();
+      const thing = r.story.favorite!;
+      const vars = { question: owlQuestion(thing, t.id as ReasonId), thing: thingName(thing) };
+      if (res.untrue.kind === 'free') await this.ctx.say('weaverfav.untruefree', vars);
+      else {
+        await this.ctx.say('weaverfav.untruenudge', vars);
+        if (res.untrue.kind === 'miss' && res.untrue.glow) await this.ctx.say('weaverfav.hint', vars);
+      }
+      this.placeButtons();
+      this.busy = false;
+      return;
+    }
+    sfx.whoosh();
+    this.refresh();
+    if (res.cleared.length) await this.ctx.say('weaverfav.cleared');
+    const reading = this.readAloud(favPageText(r.story, PAGE_OF[part]));
+    if (!res.answered) {
+      this.busy = false;
+      return;
+    }
+    await reading;
+    await this.ctx.say('weaver.owl.thanks');
+    this.owlHop();
+    await this.readAloud(favText(r.story));
+    if (r.afterAnswer()) {
+      await this.ctx.say('weaverfav.owl.favorite', this.thing(r));
+      return void this.finale();
+    }
+    await this.owlAsks(r);
+  }
+
+  /** Level 4: the owl has heard the page; it asks about the first missing part, or a complete page finishes. */
+  private async owlAsks(r: FavoriteRound) {
+    const ask = r.read();
+    this.refresh();
+    this.owlHop();
+    if (!ask) {
+      await this.ctx.say('weaverfav.owl.favorite', this.thing(r));
+      return void this.finale();
+    }
+    sfx.chirp(9);
+    await this.ctx.say(`weaverfav.owl.${ask}` as LineId, this.thing(r));
+    this.busy = false;
+  }
+
   private async skip() {
-    if (this.busy || this.finished) return;
+    if (this.busy || this.finished || !(this.round instanceof WeaverRound)) return;
     const page = this.round.skipTry();
     if (page === null) return;
     this.busy = true;
@@ -570,8 +704,7 @@ class StoryWeaver implements Game {
     this.busy = false;
   }
 
-  private async chooseReason(id: string) {
-    const r = this.round;
+  private async chooseReason(r: WeaverRound, id: string) {
     const feeling = r.story.feeling!;
     this.busy = true;
     const res = r.chooseReason(id);
@@ -596,9 +729,11 @@ class StoryWeaver implements Game {
   }
 
   askForHint() {
-    if (this.busy || this.finished || !this.round.showHint()) return;
+    const r = this.round;
+    if (this.busy || this.finished || !r.showHint()) return;
     this.placeButtons();
-    void this.ctx.say('weaver.hint', { who: this.who(), feeling: this.round.story.feeling ?? '' });
+    if (r instanceof FavoriteRound) return void this.ctx.say('weaverfav.hint', this.thing(r));
+    void this.ctx.say('weaver.hint', { who: this.who(), feeling: r.story.feeling ?? '' });
   }
 
   private owlHop() {
@@ -615,7 +750,7 @@ class StoryWeaver implements Game {
     this.finished = true;
     this.busy = true;
     this.refresh();
-    await this.readAloud(storyText(this.round.story, this.round.plan.pages));
+    await this.readAloud(this.wholeText());
     sfx.tada();
     this.ctx.pet.cheer();
     this.owlHop();
@@ -632,7 +767,8 @@ class StoryWeaver implements Game {
 
   autotouch(): TouchIntent | null {
     if (this.busy || this.finished) return null;
-    const step = botStep(this.round, this.seed);
+    const r = this.round;
+    const step = r instanceof FavoriteRound ? favBotStep(r, this.seed) : botStep(r, this.seed);
     if (!step) return null;
     if ('tile' in step) {
       const t = this.tiles.find((x) => x.id === step.tile);
