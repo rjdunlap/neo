@@ -45,6 +45,8 @@ One game per session; each line's placement or band was settled by its dive's *D
 
 Refilled 2026-11-29 from the dives' slice lists, checked against `LEVELS` on `origin/main` and the open pull requests (*Make a pattern* went to Next ten; *Butterfly paper* and *Stories I know* went there 2026-11-29 when D9b landed, and *Wrapping paper* when D6 landed the same day). Weekly reconciliation 2026-11-29 added `rainbow-fingers` level 14 *Copy the picture* and `letter-trails` level 19 *Shape Trails* to [Next ten](ready/next/).
 
+- **`story-weaver`, level 4 *My favorite*** (existing game, new level with a new rule mode; [definition](definitions/story-weaver-4.md), [writing-composition study](deep-dives/subjects/writing-composition.md#build-slices-in-order) WC4): a one-page opinion for the owl, a favorite place or friend, a reason checked as true of it, an optional *also* and a closing; the level 3 reason accounting; no new voice clip (tier: new levels on an existing interaction, plus `fingerdemo` at level 4 and a portrait screenshot).
+
 
 
 ### Project review (2026-11-28)

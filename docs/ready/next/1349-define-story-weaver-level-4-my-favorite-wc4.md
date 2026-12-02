@@ -1,1 +1,0 @@
-**Define `story-weaver`, level 4 *My favorite* (WC4)** (docs only; [writing-composition study](../../deep-dives/subjects/writing-composition.md#build-slices-in-order)): opinion with a reason that is true of the chosen thing; opinions are never judged and food is never labelled good or bad; school.
