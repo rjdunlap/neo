@@ -59,9 +59,7 @@ One game per session; each line's placement or band was settled by its dive's *D
 Refilled 2026-11-29 from the dives' slice lists, checked against `LEVELS` on `origin/main` and the open pull requests (*Make a pattern* went to Next ten; *Butterfly paper* and *Stories I know* went there 2026-11-29 when D9b landed, and *Wrapping paper* when D6 landed the same day). Weekly reconciliation 2026-11-29 added `rainbow-fingers` level 14 *Copy the picture* and `letter-trails` level 19 *Shape Trails* to [Next ten](ready/next/).
 
 
-Refilled 2026-12-02 from the studies' hand-offs to game dives ([entry](verification/2026-12-02-refill-next-ten-from-the-study-hand-offs.md)):
-
-- **Define Photo Safari *Pasted in*** (docs only; [media-literacy study](deep-dives/subjects/media-literacy.md#candidates-and-recommended-order) ML5, the second half; school, about 9 and up), after *Outside the frame* (Next ten): two friends' photos of one moment from two sides, one with something stuck on (a giant fish with no reflection); she finds it by comparing, as level 8 does. Takes the next free ID after *Outside the frame* ([defined](definitions/outside-the-frame.md) as level 19), so 20.
+Refilled 2026-12-02 from the studies' hand-offs to game dives ([entry](verification/2026-12-02-refill-next-ten-from-the-study-hand-offs.md)).
 
 ### Project review (2026-11-28)
 

@@ -107,7 +107,7 @@ The framing lesson is the study's (NAMLE's *techniques* key question, "what is l
 
 ## Left for later
 
-- *Pasted in* (ML5's second half), the next definition, level 20.
+- [*Pasted in*](pasted-in.md) (ML5's second half), defined 2026-12-02 as level 20.
 - A round where widening reveals the *place* is different (a "pond" that is a puddle by the road): needs new backdrop art and a different kind of claim; not now.
 - A spoken off-screen line (frame a toy with your hands, say what you see, lift your hands) is ML4's, already built.
 
