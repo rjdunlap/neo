@@ -1,0 +1,5 @@
+# 2026-12-02 — Photo Safari level 18, Night Safari
+
+**Changed:** new scene `src/games/photo-safari/night.ts` and the night rules at the bottom of `logic.ts` (`NIGHT_LEVEL`, `nightRounds`, `skyPositions`); level 18 appended to lap `[13,1,2,18]`, toddler `[1,2,12,18]`, preschool `[2,3,4,18]` and pre-K `[3,4,5,18]`; a how-to step and level-18 note in `howto.ts`; `npm run game-docs` run.
+**Ran:** typecheck clean; vitest `src/content`, `src/games/photo-safari` (new `night.test.ts`: rounds, positions on 7 views, touch lookup, band orders) and `src/games/registry` all pass; `BROWSER_SUITE=fingerdemo FINGER_ONLY=photo-safari FINGER_LEVELS=18` passed for preschool and lap (about 10 s each); a scripted Playwright play on a 390×844 touch phone (device scale 2) played all four rounds with one deliberate miss and finished with misses 1 and no page errors; screenshots in `docs/screenshots/photo-safari-18/` (moon, brightest, album).
+**Not run:** `npm run build` (no shared files or assets changed), full `npm test` locally, sideways browser play. The app has no reduced-motion setting, so the bright star's twinkle always runs.
