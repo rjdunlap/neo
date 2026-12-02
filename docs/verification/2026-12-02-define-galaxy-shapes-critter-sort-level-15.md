@@ -1,0 +1,6 @@
+# 2026-12-02 — Define Galaxy shapes, Critter Sort level 15 (docs only)
+
+**Changed:** [definition](../definitions/galaxy-shapes.md) of Critter Sort level 15, the astronomy study's slice-7 content mode for Critter Sort: sort six invented galaxy pictures by spiral arms, a bar, a smooth oval or no set shape into one hoop or onto the leaf mat (an edge-on galaxy is right in either place), then guess the rule of two already sorted hoops as at level 4. School only, placed right after level 4. Its build line replaces the definition line in Next ten; the astronomy study, the Critter Sort dive and the study backlog row point at it.
+**Checked:** the next free ID against `LEVELS`, `PLANS`, `SPROUT_PLANS` and `MATTER_PLAN` on `origin/main` (1–14 built); level 4's guess path and level 8's single-hoop-and-mat pass in `game.ts`; the study's no-real-images and no-learning-claim rules; the three shapes and our galaxy's shape rest on the NASA Space Place page the study cites (not reopened this session).
+**Ran:** `node scripts/ready.mjs`, `node scripts/check-links.mjs`, the docs tests and `git diff --check`.
+**Not run:** typecheck, unit tests of games, build, browser and offline checks (docs only; no game changed).
