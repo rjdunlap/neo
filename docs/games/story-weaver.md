@@ -8,13 +8,14 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1–3 |
+| school | 1–4 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Page by page: build a three-page story |
 | 2 | The owl asks: answer the owl's question about a missing part |
 | 3 | Because: join a feeling to an event with because |
+| 4 | My favorite: pick a favorite and a reason that is true of it |
 
 <!-- end generated -->
 
