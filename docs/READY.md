@@ -24,9 +24,8 @@ A playtest fix goes in Next ten under the phone lines.
 
 ### Word and arcade playtest builds
 
-Build one phone prototype per session. Start with Rainbreak and Word Trails, then try Word Hop to compare a word ladder with a shared tile rack. Use the [rounds and playtest prompts](IDEAS.md#word-and-arcade-hybrids), and use feedback to reorder later builds.
+Build one phone prototype per session. Word Trails is next (in Next ten), then try Word Hop to compare a word ladder with a shared tile rack. Use the [rounds and playtest prompts](IDEAS.md#word-and-arcade-hybrids), and use feedback to reorder later builds.
 
-- **Rainbreak** (`rainbreak`, new interaction): spell a helper from a shared rack, place it, then run a rain pulse through three small layouts.
 - **Word Hop** (`word-hop`, new interaction): change one letter per step to plan a route, then hop across the word platforms.
 - **Letter Bumpers** (`letter-bumpers`, new interaction): aim a pinball shot to collect the letters you need, then build a word from the catch tray.
 - **Rhyme Rally** (`rhyme-rally`, new interaction): choose rhyming lines between short music phrases and tap along when the band plays them back.
@@ -59,9 +58,7 @@ One game per session; each line's placement or band was settled by its dive's *D
 Refilled 2026-11-29 from the dives' slice lists, checked against `LEVELS` on `origin/main` and the open pull requests (*Make a pattern* went to Next ten; *Butterfly paper* and *Stories I know* went there 2026-11-29 when D9b landed, and *Wrapping paper* when D6 landed the same day). Weekly reconciliation 2026-11-29 added `rainbow-fingers` level 14 *Copy the picture* and `letter-trails` level 19 *Shape Trails* to [Next ten](ready/next/).
 
 
-Refilled 2026-12-02 from the studies' hand-offs to game dives ([entry](verification/2026-12-02-refill-next-ten-from-the-study-hand-offs.md)):
-
-- **Define Photo Safari *Pasted in*** (docs only; [media-literacy study](deep-dives/subjects/media-literacy.md#candidates-and-recommended-order) ML5, the second half; school, about 9 and up), after *Outside the frame* (Next ten): two friends' photos of one moment from two sides, one with something stuck on (a giant fish with no reflection); she finds it by comparing, as level 8 does. Takes the next free ID after *Outside the frame* ([defined](definitions/outside-the-frame.md) as level 19), so 20.
+Refilled 2026-12-02 from the studies' hand-offs to game dives ([entry](verification/2026-12-02-refill-next-ten-from-the-study-hand-offs.md)).
 
 ### Project review (2026-11-28)
 

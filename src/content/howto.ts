@@ -141,6 +141,7 @@ import { HOW_TO as pyramidSolitaireHowTo } from '../games/pyramid-solitaire/howt
 import { HOW_TO as quickTricksHowTo } from '../games/quick-tricks/howto.ts';
 import { HOW_TO as rainGardenHowTo } from '../games/rain-garden/howto.ts';
 import { HOW_TO as rainbowFingersHowTo } from '../games/rainbow-fingers/howto.ts';
+import { HOW_TO as rainbreakHowTo } from '../games/rainbreak/howto.ts';
 import { HOW_TO as rampRaceHowTo } from '../games/ramp-race/howto.ts';
 import { HOW_TO as readDoHowTo } from '../games/read-do/howto.ts';
 import { HOW_TO as readyForAdventureHowTo } from '../games/ready-for-adventure/howto.ts';
@@ -373,6 +374,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'quick-tricks': quickTricksHowTo,
   'rain-garden': rainGardenHowTo,
   'rainbow-fingers': rainbowFingersHowTo,
+  'rainbreak': rainbreakHowTo,
   'ramp-race': rampRaceHowTo,
   'read-do': readDoHowTo,
   'ready-for-adventure': readyForAdventureHowTo,
