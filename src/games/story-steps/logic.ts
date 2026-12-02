@@ -425,6 +425,7 @@ export const LEVELS: BandLevels = {
   lap: { min: GROW_LEVEL, max: WATCH_LEVEL, order: [WATCH_LEVEL, GROW_LEVEL] },
   toddler: { min: 1, max: GROW_LEVEL, order: [GROW_LEVEL, 1, 2] },
   preschool: { min: 2, max: 5 },
-  prek: { min: 4, max: 8 },
+  // Pre-K tops out at the picnic show (12); 9–11 stay school only, and no saved level is renumbered.
+  prek: { min: 4, max: 12, order: [4, 5, 6, 7, 8, 12] },
   school: { min: 6, max: 14 },
 };

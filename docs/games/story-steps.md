@@ -11,7 +11,7 @@
 | lap | 16, 15 |
 | toddler | 15, 1, 2 |
 | preschool | 2–5 |
-| pre-K | 4–8 |
+| pre-K | 4, 5, 6, 7, 8, 12 |
 | school | 6–14 |
 
 | Level | Plays like |
@@ -39,7 +39,7 @@
 
 **Starts as:** lap opens with three pictures that play in order when tapped, then one picture that grows in when it is put in the space; toddlers meet that growing card first, then finish a two-picture story
 
-**Grows into:** order four pictures, fill missing middles, leave out unrelated pictures; choose a cause from eight pairs; repair a mixed-up story with swaps and undo; untangle two stories into separate rows; predict endings from eight authored clue stories; make narrated picnic shows and revise one event in Story Theater (school 12–13); hear two friends' viewpoints and choose an ending that keeps both wishes (school 14); eleven sequencing stories
+**Grows into:** order four pictures, fill missing middles, leave out unrelated pictures; choose a cause from eight pairs; repair a mixed-up story with swaps and undo; untangle two stories into separate rows; predict endings from eight authored clue stories; make narrated picnic shows in Story Theater (pre-K's top step and school 12), then revise one event (school 13); hear two friends' viewpoints and choose an ending that keeps both wishes (school 14); eleven sequencing stories
 
 ## Design notes
 

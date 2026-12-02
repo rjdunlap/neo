@@ -1,0 +1,1 @@
+**`story-steps`, level 17 *Which comes first?*** (existing game, new interaction; [definition](../../definitions/story-theater-ladder.md#slice-b-level-17-which-comes-first-school-new-interaction), ROADMAP chunk 5): slice B adds school level 17, two picture cards in numbered slots watched in both orders. Slice A, the picnic show at pre-K, is built (PR #2658).

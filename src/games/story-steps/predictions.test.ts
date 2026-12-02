@@ -46,7 +46,7 @@ describe('Story Steps clue endings', () => {
     expect(storySteps.levels('school')).toEqual({ min: 6, max: 14 });
     expect(storySteps.levels('toddler')).toEqual({ min: 1, max: 15, order: [15, 1, 2] });
     expect(storySteps.levels('preschool')).toEqual({ min: 2, max: 5 });
-    expect(storySteps.levels('prek')).toEqual({ min: 4, max: 8 });
+    expect(storySteps.levels('prek')).toEqual({ min: 4, max: 12, order: [4, 5, 6, 7, 8, 12] });
     expect(storySteps.describeLevel(10)).toContain('two');
     expect(storySteps.describeLevel(11)).toContain('clue');
   });

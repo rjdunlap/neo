@@ -309,7 +309,7 @@ describe('Press the picture to watch (level 16)', () => {
     expect(LEVELS.lap!.order).toEqual([WATCH_LEVEL, GROW_LEVEL]);
     expect(LEVELS.toddler!.order).toEqual([GROW_LEVEL, 1, 2]);
     expect(LEVELS.preschool).toEqual({ min: 2, max: 5 });
-    expect(LEVELS.prek).toEqual({ min: 4, max: 8 });
+    expect(LEVELS.prek).toEqual({ min: 4, max: 12, order: [4, 5, 6, 7, 8, 12] });
     expect(LEVELS.school).toEqual({ min: 6, max: 14 });
     expect(WATCH_LEVEL).toBe(16);
   });
