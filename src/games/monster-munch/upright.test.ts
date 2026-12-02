@@ -2,8 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
-import { FOOD_HIT, MONSTER_H, MONSTER_W, munchLayout, trayRows } from './layout';
-import { MUNCH_PLANS, munchRounds } from './logic';
+import {
+  BOX_H,
+  BOX_W,
+  FOOD_HIT,
+  MONSTER_H,
+  MONSTER_W,
+  munchLayout,
+  STACK_H,
+  STACK_W,
+  trayRows,
+} from './layout';
+import { LUNCH_COUNTS, MUNCH_PLANS, munchRounds } from './logic';
 
 /**
  * Monster Munch held upright (chunk 31, docs/definitions/phone-portrait.md): every level's rounds at the upright phone
@@ -15,6 +25,8 @@ const SEEDS = [3, 7922, 15841, 23760, 31679];
 
 describe.each(Object.entries(views))('Monster Munch upright on %s', (_, v) => {
   MUNCH_PLANS.forEach((plan, idx) => {
+    // Lunch boxes lays out its own basket, stack and row (below).
+    if (plan.mode === 'boxes') return;
     it(`plan ${idx + 1} (${plan.mode}): foods, monsters, bell, cave, pads and sign fit, apart and clear of Home and the guide`, () => {
       for (const seed of SEEDS) {
         for (const r of munchRounds(plan, new Rng(seed))) {
@@ -83,5 +95,66 @@ describe('Monster Munch sideways layout is unchanged', () => {
     expect(lay.baseline).toBe(508);
     expect(lay.snacks[0].y).toBe(595);
     expect(lay.pads).toEqual([]);
+  });
+});
+
+describe('Monster Munch level 14, Lunch boxes, upright and sideways', () => {
+  const lunchViews = { ...views, sideways: computeView(844, 390) };
+  describe.each(Object.entries(lunchViews))('on %s', (name, v) => {
+    it('the stack, basket and pads keep their sizes, clear the corners and each other; five boxes and the leftover fit', () => {
+      for (const cookies of LUNCH_COUNTS) {
+        for (const pads of [0, 3]) {
+          const lay = munchLayout(v, { mode: 'boxes', monsters: 4, snacks: cookies, pads, lapFeed: false });
+          expect(lay.upright).toBe(name !== 'sideways');
+          const b = lay.boxes!;
+          const t: Target[] = [
+            { what: 'stack', x: b.stack.x, y: b.stack.y, w: STACK_W, h: STACK_H },
+            {
+              what: 'basket',
+              x: lay.tray.x + lay.tray.w / 2,
+              y: lay.tray.y + lay.tray.h / 2,
+              w: lay.tray.w,
+              h: lay.tray.h,
+            },
+            ...lay.pads.map((p, i) => ({ what: `pad ${i}`, x: p.x, y: p.y, w: 140, h: 140 })),
+          ];
+          expect(lay.tray.w).toBeGreaterThanOrEqual(220);
+          expect(lay.tray.h).toBeGreaterThanOrEqual(130);
+          expect(uprightProblems(v, t, 100), `${cookies} cookies, pads ${pads}`).toEqual([]);
+          // Drawn only: the packed row, the friends above it, and the sign stay on screen and off the targets.
+          const drawn: Target[] = [
+            ...b.row.map((p, i) => ({ what: `box ${i}`, x: p.x, y: p.y, w: BOX_W, h: BOX_H })),
+            ...lay.monsterX.map((x, i) => ({
+              what: `friend ${i}`,
+              x,
+              y: lay.baseline - (MONSTER_H * lay.scale) / 2,
+              w: BOX_W,
+              h: MONSTER_H * lay.scale,
+            })),
+          ];
+          if (!pads) drawn.push({ what: 'sign', x: lay.sign.x, y: lay.sign.y, w: 260, h: 144 });
+          for (const d of drawn) {
+            expect(d.x - d.w / 2, d.what).toBeGreaterThanOrEqual(0);
+            expect(d.x + d.w / 2, d.what).toBeLessThanOrEqual(v.w);
+            expect(d.y - d.h / 2, d.what).toBeGreaterThanOrEqual(0);
+            for (const u of t) {
+              const apart =
+                Math.abs(d.x - u.x) >= (d.w + u.w) / 2 - 1e-6 ||
+                Math.abs(d.y - u.y) >= (d.h + u.h) / 2 - 1e-6;
+              expect(apart, `${d.what} clear of ${u.what}`).toBe(true);
+            }
+          }
+          expect(MONSTER_W * lay.scale).toBeLessThanOrEqual(160);
+          // Every cookie rests in the basket.
+          expect(b.cookies).toHaveLength(cookies);
+          for (const c of b.cookies) {
+            expect(c.x).toBeGreaterThan(lay.tray.x);
+            expect(c.x).toBeLessThan(lay.tray.x + lay.tray.w);
+            expect(c.y).toBeGreaterThan(lay.tray.y);
+            expect(c.y).toBeLessThan(lay.tray.y + lay.tray.h);
+          }
+        }
+      }
+    });
   });
 });

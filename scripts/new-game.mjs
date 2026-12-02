@@ -76,7 +76,7 @@ export function planGame(root, options) {
   // Barrel aliases remove hyphens, so reject IDs that collide after camel-casing too.
   const alias = (value) => value.replace(/-([a-z0-9])/g, (_, c) => c.toUpperCase());
   const voices = readFileSync(join(root, 'src/content/voice-script.ts'), 'utf8');
-  if (new RegExp(`\\b${alias(id)}Voice\\b`).test(voices) || new RegExp(`["']game\\.${id}["']`).test(voices))
+  if (new RegExp(`\\b${alias(id)}Voice\\b`).test(voices) || new RegExp(`["']${id}\\.title["']`).test(voices))
     throw new Error(`Voice alias or title already exists: ${id}`);
   const quote = JSON.stringify;
   const tokens = {
@@ -84,7 +84,8 @@ export function planGame(root, options) {
     ID_LITERAL: quote(id),
     NAME: quote(name),
     DISPLAY_NAME: name,
-    TITLE: quote(`game.${id}`),
+    // Not `game.<id>`: that prefix's lines need a rendered voice clip (scripts/voice-clips/clips.test.mjs), which a scaffold has not got.
+    TITLE: quote(`${id}.title`),
     INSTRUCTION: quote(`${id}.start`),
     LAND: quote(land),
     REGION: quote(region),

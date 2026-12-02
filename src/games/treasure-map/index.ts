@@ -1,37 +1,14 @@
 import { Container, Graphics } from 'pixi.js';
-import { swatch, wood } from '../../art/palette';
+import { swatch } from '../../art/palette';
 import { starPoints } from '../../art/shapes';
 import { STYLES } from '../../audio/music';
 import { Rng } from '../../engine/random';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, ONE_LINE, planFor } from './logic';
 import { lazyCreate } from '../lazy';
-import { PARCHMENT, chestArt } from './common';
-
-class MapIcon extends WigglyIcon {
-  constructor() {
-    const c = new Container();
-    const g = new Graphics()
-      .roundRect(-100, -200, 200, 180, 18)
-      .fill(PARCHMENT)
-      .stroke({ width: 5, color: wood.line });
-    for (let i = 1; i < 4; i++)
-      g.moveTo(-100 + i * 50, -200)
-        .lineTo(-100 + i * 50, -20)
-        .moveTo(-100, -200 + i * 45)
-        .lineTo(100, -200 + i * 45)
-        .stroke({ width: 3, color: wood.line, alpha: 0.4 });
-    g.moveTo(10, -110)
-      .lineTo(40, -80)
-      .moveTo(40, -110)
-      .lineTo(10, -80)
-      .stroke({ width: 8, color: swatch.red.fill, cap: 'round' });
-    c.addChild(g);
-    super(c);
-  }
-}
+import { chestArt } from './common';
+import { placePicture } from '../../art/place-objects';
 
 function sticker(seed: number): Container {
   const rng = new Rng(seed);
@@ -61,7 +38,7 @@ export const treasureMap: GameModule = {
   music: STYLES.hub,
   coplayHint: 'Trace the row and column with two fingers until they meet: "Across here, up there... dig!"',
   offScreen: 'Hide a toy in a muffin tin or egg carton and give clues: "third row, second cup".',
-  hubIcon: () => new MapIcon(),
+  hubIcon: () => placePicture('treasure-map'),
   touchDemo: true,
   sticker,
   create: lazyCreate('treasure-map', () => import('./game')),

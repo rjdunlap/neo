@@ -185,6 +185,8 @@ import { marketLayout } from './market-days/layout';
 import { tabletsLayout } from './two-tablets/layout';
 import { plannerLayout } from './village-planner/layout';
 import { outcropLayout } from './outcrop-detective/layout';
+import { commissionerLayout } from './water-commissioner/layout';
+import { CASES as COMMISSIONER_CASES } from './water-commissioner/logic';
 import { wordLayout } from './word-code/layout';
 import { PLANS as codePlans } from './word-code/logic';
 import { PAD, touchFrame as wordFrame, touchSquare } from './word-search/layout';
@@ -564,6 +566,15 @@ const MEASURE: Record<string, () => Size[]> = {
     observatoryTargets(observatoryLayout(v)).map((t) => [t.what, Math.min(t.w, t.h)]),
   'workshop-cases': () =>
     workshopCasesTargets(workshopCasesLayout(v)).map((t) => [t.what, Math.min(t.w, t.h)]),
+  'water-commissioner': () =>
+    COMMISSIONER_CASES.flatMap((c) => {
+      const l = commissionerLayout(v, c);
+      return [
+        ['stone', l.point],
+        ['channel mark', l.mark],
+        ['button', l.button],
+      ] as [string, number][];
+    }),
   'two-tablets': () => {
     const l = tabletsLayout(v, 4, 1);
     return [
@@ -826,6 +837,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'market-days': { px: 50.8, what: 'banner' },
   'market-stall': { px: 56.9, what: 'bell' },
   'two-tablets': { px: 50.8, what: 'sign' },
+  'water-commissioner': { px: 50.8, what: 'stone' },
   'village-planner': { px: 50.8, what: 'button' },
   'common-ground': { px: 55.9, what: 'piece' },
   'observatory-files': { px: 52.8, what: 'turn back' },

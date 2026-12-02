@@ -1,0 +1,1 @@
+**Build `life-story-lab` levels 1–3** ([definition](../../definitions/life-story-lab.md); [life-science study](../../deep-dives/subjects/life-science.md#build-slices-in-order)): a new game in Rainbow Meadow; a time ribbon through a monarch's four stages, a snapshot strip and a what-changed comparison; run the source check the definition lists first. New-game tier.

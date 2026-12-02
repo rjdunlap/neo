@@ -12,6 +12,13 @@ const STALK = 0xb08a5a;
 const BURR = 0x9c7a3c;
 const BURR_LINE = 0x6b5226;
 const HOOK = 0x5e4620;
+const CORK = 0xc9925a;
+const CORK_LINE = 0x7a4f2a;
+const COAT = 0xf4e6c4;
+const WATER = 0xa9dcf5;
+const WATER_LINE = 0x4f97c4;
+const SAND = 0xf1d9a0;
+const SAND_LINE = 0xc9a464;
 
 /** Sky, meadow and the ground line. */
 export function sceneArt(w: number, h: number, ground: number): Graphics {
@@ -157,10 +164,24 @@ export function ringArt(r: number, color = 0xfff1a8, alpha = 0.55): Graphics {
     .stroke({ width: 5, color: 0xffffff, alpha: 0.9 });
 }
 
-/** A small hill (the seed stayed) or a tray (it arrived), for the trial board. Read by picture, never by colour. */
-export function boardMark(arrived: boolean, s: number): Graphics {
+/**
+ * A small hill (the seed stayed), a tray (it arrived at the meadow) or a sandy island (level 5's stream), for the trial
+ * board. Read by picture, never by colour.
+ */
+export function boardMark(arrived: boolean, s: number, island = false): Graphics {
   const g = new Graphics();
-  if (arrived) {
+  if (arrived && island) {
+    g.ellipse(0, s * 0.16, s * 0.4, s * 0.12)
+      .fill(WATER)
+      .stroke({ width: 3, color: WATER_LINE });
+    g.ellipse(0, s * 0.08, s * 0.28, s * 0.16)
+      .fill(SAND)
+      .stroke({ width: 3, color: SAND_LINE });
+    g.moveTo(-4, -s * 0.06)
+      .lineTo(0, -s * 0.2)
+      .lineTo(4, -s * 0.06)
+      .stroke({ width: 3, color: MEADOW_LINE, cap: 'round' });
+  } else if (arrived) {
     g.roundRect(-s * 0.38, -s * 0.06, s * 0.76, s * 0.2, 6)
       .fill(wood.fill)
       .stroke({ width: 3, color: wood.line });
@@ -173,26 +194,34 @@ export function boardMark(arrived: boolean, s: number): Graphics {
   return g;
 }
 
-/** The trial board's frame: rows the plume and the burr, columns the bellows and the critter's paw. */
-export function boardFrame(cell: number): Container {
+/**
+ * The trial board's frame: rows the seeds (the plume, the burr and, at level 5, the corky seed), columns the helpers (the
+ * bellows, the critter's paw and, at level 5, the water wheel). `head` is the header band as a share of a cell.
+ */
+export function boardFrame(cell: number, rows = 2, head = cell * 0.8): Container {
   const c = new Container();
   const g = new Graphics();
-  const head = cell * 0.8;
-  g.roundRect(-10, -10, head + cell * 2 + 20, head + cell * 2 + 20, 18)
+  g.roundRect(-10, -10, head + cell * rows + 20, head + cell * rows + 20, 18)
     .fill({ color: 0xffffff, alpha: 0.75 })
     .stroke({ width: 4, color: ink, alpha: 0.3 });
-  for (let r = 0; r < 2; r++)
-    for (let k = 0; k < 2; k++)
+  for (let r = 0; r < rows; r++)
+    for (let k = 0; k < rows; k++)
       g.roundRect(head + k * cell + 4, head + r * cell + 4, cell - 8, cell - 8, 12)
         .fill({ color: SKY_LOW })
         .stroke({ width: 3, color: ink, alpha: 0.25 });
   c.addChild(g);
+  const k = cell / 96;
   const heads: [Container, number, number, number][] = [
-    [plumeArt(), head / 2, head + cell / 2, 0.5],
-    [burrArt(), head / 2, head + cell * 1.5, 0.55],
-    [miniBellows(), head + cell / 2, head / 2, 0.42],
-    [pawArt(), head + cell * 1.5, head / 2, 0.8],
+    [plumeArt(), head / 2, head + cell / 2, 0.5 * k],
+    [burrArt(), head / 2, head + cell * 1.5, 0.55 * k],
+    [miniBellows(), head + cell / 2, head / 2, 0.42 * k],
+    [pawArt(), head + cell * 1.5, head / 2, 0.8 * k],
   ];
+  if (rows > 2)
+    heads.push(
+      [corkyArt(), head / 2, head + cell * 2.5, 0.55 * k],
+      [new WheelArt(), head + cell * 2.5, head / 2, 0.42 * k],
+    );
   for (const [art, x, y, s] of heads) {
     art.position.set(x, y);
     art.scale.set(s);
@@ -345,4 +374,163 @@ export function tableArt(w: number, h: number, ground: number): Graphics {
 /** A small hill under a seed's patch on a table. */
 export function smallHillArt(): Graphics {
   return new Graphics().ellipse(0, 0, 70, 22).fill(MEADOW).stroke({ width: 4, color: MEADOW_LINE });
+}
+
+// ----- level 5: A new way to travel -----
+
+/** The corky seed: a round tan disc with a rougher outline and two short stringy fibre marks, about 80 across. */
+export function corkyArt(): Container {
+  const c = new Container();
+  const g = new Graphics();
+  const pts: number[] = [];
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const r = 34 + (i % 2 ? 2 : -1);
+    pts.push(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  g.poly(pts).fill(CORK).stroke({ width: 6, color: CORK_LINE, join: 'round' });
+  for (const [x, y] of [
+    [-12, -6],
+    [6, 10],
+  ])
+    g.moveTo(x - 9, y + 2)
+      .quadraticCurveTo(x, y - 6, x + 10, y)
+      .stroke({ width: 3, color: CORK_LINE, cap: 'round' });
+  g.circle(-12, -14, 7).fill({ color: 0xffffff, alpha: 0.25 });
+  c.addChild(g);
+  return c;
+}
+
+/**
+ * A seed's close-up, about 220 across: the corky seed cut in half (a cream stringy layer full of large air pockets inside a
+ * darker skin, the seed a small dark oval at the centre), the fluffy seed's plume threads, or the hooky seed's hooks.
+ */
+export function closeUpArt(unit: 'plume' | 'burr' | 'corky'): Container {
+  const c = new Container();
+  const g = new Graphics();
+  g.circle(0, 0, 110).fill(0xffffff).stroke({ width: 6, color: ink, alpha: 0.5 });
+  if (unit === 'corky') {
+    g.circle(0, 0, 84).fill(CORK).stroke({ width: 7, color: CORK_LINE });
+    g.circle(0, 0, 72).fill(COAT);
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2;
+      g.moveTo(Math.cos(a) * 26, Math.sin(a) * 26)
+        .lineTo(Math.cos(a + 0.12) * 70, Math.sin(a + 0.12) * 70)
+        .stroke({ width: 2, color: 0xd8c08f, cap: 'round' });
+    }
+    for (const [x, y, r] of [
+      [-40, -30, 13],
+      [36, -38, 11],
+      [46, 18, 14],
+      [-44, 26, 12],
+      [4, 48, 12],
+      [-6, -52, 9],
+      [56, -8, 8],
+      [-58, -2, 8],
+    ])
+      g.circle(x, y, r).fill(0xffffff).stroke({ width: 3, color: 0xd0b582 });
+    g.ellipse(0, 0, 16, 22).fill(EARTH_DARK).stroke({ width: 3, color: 0x4a2e1c });
+  } else if (unit === 'plume') {
+    g.moveTo(0, 60).lineTo(0, -10).stroke({ width: 6, color: STALK, cap: 'round' });
+    for (let i = 0; i < 11; i++) {
+      const a = Math.PI + (i / 10) * Math.PI;
+      g.moveTo(0, -10)
+        .lineTo(Math.cos(a) * 90, -10 + Math.sin(a) * 80)
+        .stroke({ width: 3, color: 0xc9d3de, cap: 'round' });
+    }
+    g.ellipse(0, 66, 14, 22).fill(BURR).stroke({ width: 4, color: BURR_LINE });
+  } else {
+    g.circle(0, 0, 50).fill(BURR).stroke({ width: 6, color: BURR_LINE });
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      const x2 = Math.cos(a) * 88;
+      const y2 = Math.sin(a) * 88;
+      g.moveTo(Math.cos(a) * 50, Math.sin(a) * 50)
+        .lineTo(x2, y2)
+        .stroke({ width: 6, color: HOOK, cap: 'round' });
+      g.arc(x2 + Math.cos(a + 1.6) * 9, y2 + Math.sin(a + 1.6) * 9, 9, a - 1.6, a + 1.6).stroke({
+        width: 5,
+        color: HOOK,
+        cap: 'round',
+      });
+    }
+  }
+  c.addChild(g);
+  return c;
+}
+
+/** The stream (a pale blue band with white ripple marks, from `x0` to `x1`) and the sandy island with its own low tray. */
+export function waterArt(
+  x0: number,
+  x1: number,
+  top: number,
+  bottom: number,
+  island: { x: number; y: number },
+  half: number,
+): Graphics {
+  const g = new Graphics();
+  g.roundRect(x0, top, x1 - x0, bottom - top, 30)
+    .fill(WATER)
+    .stroke({ width: 5, color: WATER_LINE });
+  for (let x = x0 + 50; x < x1 - 60; x += 90)
+    for (const dy of [0.35, 0.7]) {
+      const y = top + (bottom - top) * dy;
+      const ox = dy > 0.5 ? 40 : 0;
+      g.moveTo(x + ox, y)
+        .quadraticCurveTo(x + ox + 14, y - 10, x + ox + 28, y)
+        .stroke({ width: 4, color: 0xffffff, alpha: 0.9, cap: 'round' });
+    }
+  g.ellipse(island.x, island.y, half, 54).fill(SAND).stroke({ width: 5, color: SAND_LINE });
+  for (const dx of [-8, 0, 8])
+    g.moveTo(island.x + half * 0.55, island.y - 30)
+      .quadraticCurveTo(
+        island.x + half * 0.55 + dx,
+        island.y - 60,
+        island.x + half * 0.55 + dx * 2,
+        island.y - 74,
+      )
+      .stroke({ width: 5, color: MEADOW_LINE, cap: 'round' });
+  // The island's low tray.
+  const ty = island.y - 34;
+  g.roundRect(island.x - 70, ty - 20, 140, 36, 10)
+    .fill(wood.fill)
+    .stroke({ width: 5, color: wood.line });
+  g.roundRect(island.x - 60, ty - 26, 120, 16, 8)
+    .fill(EARTH)
+    .stroke({ width: 3, color: EARTH_DARK });
+  return g;
+}
+
+/** The water wheel: a wooden paper wheel with four paddles, about 150 across; `wheel` turns on a tap. */
+export class WheelArt extends Container {
+  readonly wheel = new Container();
+
+  constructor() {
+    super();
+    const base = new Graphics();
+    base.roundRect(-14, 0, 28, 70, 8).fill(wood.light).stroke({ width: 4, color: wood.line });
+    const g = new Graphics();
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2;
+      const cx = Math.cos(a);
+      const sy = Math.sin(a);
+      g.poly([
+        cx * 20 - sy * 14,
+        sy * 20 + cx * 14,
+        cx * 66 - sy * 16,
+        sy * 66 + cx * 16,
+        cx * 66 + sy * 16,
+        sy * 66 - cx * 16,
+        cx * 20 + sy * 14,
+        sy * 20 - cx * 14,
+      ])
+        .fill(wood.fill)
+        .stroke({ width: 4, color: wood.line, join: 'round' });
+    }
+    g.circle(0, 0, 46).stroke({ width: 6, color: wood.line });
+    g.circle(0, 0, 18).fill(wood.light).stroke({ width: 4, color: wood.line });
+    g.circle(0, 0, 6).fill(wood.line);
+    this.wheel.addChild(g);
+    this.addChild(base, this.wheel);
+  }
 }

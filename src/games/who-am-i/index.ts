@@ -5,11 +5,12 @@ import { STYLES } from '../../audio/music';
 import { Rng } from '../../engine/random';
 import { rangeFor } from '../../progress/difficulty';
 import { label } from '../../ui/text';
-import { tile, WigglyIcon } from '../shared';
+import { tile } from '../shared';
 import type { GameModule } from '../types';
 import { BARN, LEVELS, planFor, type FriendId } from './logic';
 import { lazyCreate } from '../lazy';
 import { friendArt } from './common';
+import { placePicture } from '../../art/place-objects';
 
 function cardIcon(friend: FriendId, mark: boolean): Container {
   const c = new Container();
@@ -43,7 +44,7 @@ export const whoAmI: GameModule = {
   coplayHint:
     'Say the clue in your own words before the pet does, or act it out: flap for wings, waddle for two legs.',
   offScreen: 'In the car, think of an animal and let her ask what it has.',
-  hubIcon: () => new WigglyIcon(cardIcon('duck', true)),
+  hubIcon: () => placePicture('who-am-i'),
   sticker: (seed) => cardIcon(new Rng(seed).pick(BARN), false),
   create: lazyCreate('who-am-i', () => import('./game')),
 };

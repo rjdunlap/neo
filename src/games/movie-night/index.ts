@@ -1,10 +1,10 @@
 import { silenced, STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS } from './logic';
 import { emblem } from './art';
 import { lazyCreate } from '../lazy';
+import { placePicture } from '../../art/place-objects';
 
 function planIndex(l: number) {
   return Math.max(0, Math.min(7, Math.floor(l) - 1));
@@ -41,7 +41,7 @@ export const movieNight: GameModule = {
   upright: true,
   coplayHint:
     'One person places sounds; the other watches, then swap. A grown-up can look away until the premiere and say what they heard.',
-  hubIcon: () => new WigglyIcon(emblem()),
+  hubIcon: () => placePicture('movie-night'),
   sticker: () => emblem(),
   create: lazyCreate('movie-night', () => import('./game')),
 };

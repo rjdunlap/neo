@@ -8,10 +8,14 @@ import {
   CRITTER_R,
   CRITTER_SCALE,
   GLASS,
+  ALL_UNITS,
+  BOARD_HEAD,
+  ISLAND_HALF,
   SEED_HIT,
   seedLayout,
   testLayout,
   UNITS,
+  WHEEL,
   type Unit,
 } from './logic';
 
@@ -84,4 +88,51 @@ describe.each([
       ]),
     ).toEqual([]);
   });
+});
+
+/**
+ * Level 5 (docs/definitions/seed-travelers-5.md): three seeds, the bellows, the critter and the water wheel stand apart and
+ * clear of the chrome, upright and sideways; the trial board clears every target; the island and its tray are on screen.
+ */
+describe.each(
+  Object.entries({
+    ...views,
+    '1024x768': computeView(1024, 768),
+    '1366x768': computeView(1366, 768),
+    'wide phone 844x390': computeView(844, 390),
+  }),
+)('Seed Travelers level 5 on %s', (_, v) => {
+  const L = seedLayout(v, ALL_UNITS);
+  const w = L.water!;
+  const targets = [
+    ...ALL_UNITS.map((u) => square(`seed ${u}`, L.patch[u], SEED_HIT)),
+    square('bellows', L.bellows, BELLOWS),
+    square('critter', { x: L.critter.x, y: L.critter.y + BODY_Y * CRITTER_SCALE }, CRITTER_R * 2),
+    square('water wheel', w.wheel, WHEEL),
+  ];
+  it('every target is big enough, inside, apart and clear of the chrome', () => {
+    expect(uprightProblems(v, targets)).toEqual([]);
+  });
+  it('the 3×3 board clears every target and the view', () => {
+    const side = L.cell * (BOARD_HEAD + 3);
+    expect(L.cell).toBe(76);
+    const board = { what: 'board', x: L.board.x + side / 2, y: L.board.y + side / 2, w: side, h: side };
+    const clash = uprightProblems(v, [...targets, board], 0).filter((p) => p.includes('board'));
+    expect(clash).toEqual([]);
+  });
+  it('the island and its tray are on screen, right of the wheel and below the ground', () => {
+    expect(w.island.x + ISLAND_HALF).toBeLessThanOrEqual(v.w);
+    expect(w.island.y + 50).toBeLessThanOrEqual(v.h);
+    expect(w.island.x).toBeGreaterThan(w.wheel.x + WHEEL);
+    expect(w.top).toBeGreaterThan(L.ground);
+  });
+});
+
+it('levels 1–4 keep their layout (no water, the same spots)', () => {
+  for (const v of [computeView(1024, 768), UPRIGHT_VIEWS.phone]) {
+    const L = seedLayout(v, UNITS);
+    expect(L.water).toBeNull();
+    expect(L.cell).toBe(96);
+    expect(L.patch.plume.x).toBe(v.w < 900 ? 110 : 185);
+  }
 });

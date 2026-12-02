@@ -1,11 +1,11 @@
 import { Container } from 'pixi.js';
 import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, describeTypingLevel } from './logic';
 import { lazyCreate } from '../lazy';
 import { bubbleArt, keyCap } from './common';
+import { placePicture } from '../../art/place-objects';
 
 function pondTypingArt(): Container {
   const c = new Container();
@@ -31,7 +31,7 @@ export const pondTyping: GameModule = {
   typing: true,
   music: STYLES.quiet,
   offScreen: 'On a real keyboard, take turns: one says a letter, the other finds the key and presses it.',
-  hubIcon: () => new WigglyIcon(pondTypingArt()),
+  hubIcon: () => placePicture('pond-typing'),
   sticker: () => pondTypingArt(),
   create: lazyCreate('pond-typing', () => import('./game')),
 };

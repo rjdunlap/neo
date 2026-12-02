@@ -1,12 +1,12 @@
 import { Container } from 'pixi.js';
 import { STYLES } from '../../audio/music';
 import { Rng } from '../../engine/random';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, SHAPES_LEVEL, DEAL_LEVEL, LESSON_LEVELS, planFor, SAME_LEVEL } from './logic';
 import { rangeFor } from '../../progress/difficulty';
 import { lazyCreate } from '../lazy';
 import { sandwich, fruit } from './common';
+import { placePicture } from '../../art/place-objects';
 
 export const petKitchen: GameModule = {
   id: 'pet-kitchen',
@@ -25,13 +25,7 @@ export const petKitchen: GameModule = {
   coplayHint: 'Share the food together. Help {name} give a piece to each friend, then serve it.',
   offScreen:
     'Share a sandwich or paper circle in equal parts. Put every piece back together to see the whole.',
-  hubIcon: () => {
-    const c = new Container();
-    const f = sandwich();
-    f.y = -75;
-    c.addChild(f);
-    return new WigglyIcon(c);
-  },
+  hubIcon: () => placePicture('pet-kitchen'),
   sticker: (seed) => {
     const c = new Container();
     c.addChild(sandwich());
