@@ -248,10 +248,81 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     }
     await finished('seed-travelers');
     assert.deepEqual(await score(), [0, 1], 'level 5 saved 0 misses, 1 hint');
+
+    // Level 6, Two patches, several plans, still upright: one tap not joined to the trail, the corky seed's trail to the
+    // island and the garden seed's along a garden route that does not work on this board, one Go, a requested hint that
+    // takes a place off (asked twice, counted once), then the hint to the end.
+    await launch('seed-travelers', 6, 'Mia', 'school');
+    await idle();
+    const tap6 = (what) =>
+      page.evaluate((what) => {
+        const g = neo.scene.game;
+        kit.tapOn(what === 'go' ? g.goButton : (g.seeds[what] ?? g.places[what]));
+      }, what);
+    const plan = await page.evaluate(() => [neo.scene.game.state.board, neo.scene.game.state.garden]);
+    await tap6('corky');
+    await page.waitForTimeout(250);
+    await tap6('garden');
+    await page.waitForTimeout(250);
+    assert.deepEqual(
+      await page.evaluate(() => neo.scene.game.state.route.corky),
+      [],
+      'a place not joined to the trail changes nothing',
+    );
+    for (const p of ['bank', 'island']) {
+      await tap6(p);
+      await page.waitForTimeout(200);
+    }
+    const wrong = {
+      'A,plume': ['bank'],
+      'A,burr': ['stump', 'bank'],
+      'B,plume': ['stump'],
+      'B,burr': ['bank'],
+    }[plan.join(',')];
+    for (const p of [plan[1], ...wrong, 'garden']) {
+      await tap6(p);
+      await page.waitForTimeout(200);
+    }
+    await screenshot('seed-travelers-6-upright');
+    await tap6('go');
+    await page.waitForFunction(() => neo.scene.game.busy, null, { timeout: 4000 });
+    await idle();
+    assert.deepEqual(
+      await page.evaluate(() => {
+        const s = neo.scene.game.state;
+        return [s.place.corky, s.place[s.garden], s.route[s.garden].length];
+      }),
+      ['island', 'hill', wrong.length + 1],
+      'the corky seed reaches the island; the garden seed stays and comes home with its trail',
+    );
+    await tap6(plan[1]);
+    await page.waitForTimeout(250);
+    const hint = await page.evaluate(() => {
+      const g = neo.scene.game;
+      g.askForHint();
+      g.askForHint();
+      return [g.state.hintAction(), g.state.hints];
+    });
+    assert.equal(hint[0].undo, true, 'the hint takes a place off first');
+    assert.equal(hint[1], 1, 'a requested hint counts once');
+    for (let i = 0; i < 8 && !(await page.evaluate(() => neo.scene.game.state.done)); i++) {
+      // The last run goes straight into the finale, so wait for the round to be done or the run to end.
+      await page.waitForFunction(() => neo.scene.game.state.done || !neo.scene.game.busy, null, {
+        timeout: 15000,
+      });
+      await page.evaluate(() => {
+        const g = neo.scene.game;
+        const t = g.state.hintAction();
+        if (t) kit.tapOn(t.unit ? g.seeds[t.unit] : t.place ? g.places[t.place] : g.goButton);
+      });
+      await page.waitForTimeout(300);
+    }
+    await finished('seed-travelers');
+    assert.deepEqual(await score(), [0, 1], 'level 6 saved 0 misses, 1 hint');
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.waitForTimeout(400);
     log(
-      'Seed Travelers 1 and 3: level 1 bellows, one Replay, basket 0/0; level 3 portrait a plume-and-critter stay, Show a hint twice (counted once), both seeds delivered 0/1; level 4 both-changed test, one unsupported claim, a hint, the fair test 1/1; level 5 upright corky close-up, corky + bellows and hooky + stream stays, a hint, island and meadow deliveries 0/1; passed',
+      'Seed Travelers 1 and 3: level 1 bellows, one Replay, basket 0/0; level 3 portrait a plume-and-critter stay, Show a hint twice (counted once), both seeds delivered 0/1; level 4 both-changed test, one unsupported claim, a hint, the fair test 1/1; level 5 upright corky close-up, corky + bellows and hooky + stream stays, a hint, island and meadow deliveries 0/1; level 6 upright a not-joined tap, a run that stops, an undo hint counted once, both seeds planned and delivered 0/1; passed',
     );
   }
   return { seedTravelersPlay };

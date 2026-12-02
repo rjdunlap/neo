@@ -1,0 +1,1 @@
+**Word Trails** (`word-trails`, new interaction; moved up from [Queued](../../READY.md#word-and-arcade-playtest-builds), the phone prototype after Rainbreak): cross existing words to lay walkable routes on three pocket maps; use the [rounds and playtest prompts](../../IDEAS.md#word-and-arcade-hybrids).
