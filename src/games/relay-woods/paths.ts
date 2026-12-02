@@ -179,7 +179,7 @@ export class PathsWoods implements Game {
       }
       if (cut) art.alpha = 0.45;
       if (lifted) art.y = -10;
-      const name = label(this.name(i), 18);
+      const name = label(this.name(i), 22);
       name.position.set(0, 49 + (lifted ? 10 : 0));
       art.addChild(name);
       this.stumps.push(this.button(at[i], 120, 120, art, () => this.tap(i)));
@@ -205,7 +205,7 @@ export class PathsWoods implements Game {
         icon,
       );
       icon.y = -9;
-      const t = label(text, 17);
+      const t = label(text, 21);
       t.y = 29;
       a.addChild(t);
       return a;

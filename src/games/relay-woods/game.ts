@@ -319,7 +319,7 @@ export class RelayWoods implements Game {
         c.position.set(0, 25);
         art.addChild(c);
       }
-      const name = label(p.names[id], 18);
+      const name = label(p.names[id], 22);
       name.position.set(0, 49);
       art.addChild(name);
       if (id === 'R') {
@@ -391,7 +391,7 @@ export class RelayWoods implements Game {
         icon,
       );
       icon.y = -9;
-      const t = label(name, 17);
+      const t = label(name, 21);
       t.y = 29;
       a.addChild(t);
       return a;

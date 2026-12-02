@@ -26,7 +26,7 @@ function fitted(card: DeepCard, w: number, h: number): Container {
   return c;
 }
 
-/** A painted dinosaur card, `size` square: the cutout above its dates ("152–145" big, "million years ago" small). */
+/** A painted dinosaur card, `size` square: the cutout above its dates ("152–145" big, "million years ago" smaller, on two lines). */
 export function dinoCard(card: DeepCard, size: number): Container {
   const c = new Container();
   const paint = DINO_PAINT[card.id];
@@ -36,13 +36,16 @@ export function dinoCard(card: DeepCard, size: number): Container {
       .fill(swatch.white.fill)
       .stroke({ width: 4, color: paint.line }),
   );
-  const art = fitted(card, size * 0.84, size * 0.48);
-  art.y = -size * 0.15;
+  const art = fitted(card, size * 0.84, size * 0.42);
+  art.y = -size * 0.19;
   c.addChild(art);
-  const dates = label(`${card.from}–${card.to}`, size * 0.2);
-  dates.y = size * 0.22;
-  const words = label('million years ago', size * 0.085);
-  words.y = size * 0.375;
+  const dates = label(`${card.from}–${card.to}`, size * 0.18);
+  dates.y = size * 0.12;
+  // Two lines, so the words stay readable on a phone (one line at 0.085 of the card was about 6 px there).
+  const words = label('million\nyears ago', size * 0.11);
+  words.style.align = 'center';
+  words.style.lineHeight = size * 0.12;
+  words.y = size * 0.345;
   c.addChild(dates, words);
   // The peg hole.
   c.addChild(
