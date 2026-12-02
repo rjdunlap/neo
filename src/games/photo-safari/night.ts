@@ -240,7 +240,7 @@ export class NightSafari implements Game {
     const round = this.round;
     void this.ctx.say('safari.thatis', { desc: SKY_WORDS[node.thing] }).then(() => {
       if (gen === this.missGen && round === this.round && !this.busy && !this.finished && !this.destroyed)
-        void this.ctx.say('safari.ask', { what: nightAsk(r) });
+        void this.ctx.instruct('safari.ask', { what: nightAsk(r) });
     });
     const target = this.nodes[r.target];
     if (this.wrongs >= 2 && target && !target.hint.visible) {
@@ -272,6 +272,9 @@ export class NightSafari implements Game {
 
   /** A polaroid of the sky thing, on a little square of night sky. */
   private photoCard(node: SkyNode): Container {
+    // The photo shows the thing at rest, never mid-twinkle or mid-wobble.
+    node.art.scale.set(1);
+    node.art.rotation = 0;
     const tex = this.ctx.renderer.generateTexture({ target: node.art, resolution: 1 });
     this.textures.push(tex);
     const card = new Container();
