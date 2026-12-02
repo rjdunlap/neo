@@ -1,37 +1,13 @@
 import { Container, Graphics } from 'pixi.js';
-import { ink, swatch } from '../../art/palette';
+import { swatch } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { Rng } from '../../engine/random';
 import { rangeFor } from '../../progress/difficulty';
-import { label } from '../../ui/text';
 import { typingPicture } from '../../art/word-pictures';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, planFor, WORDS_1 } from './logic';
 import { lazyCreate } from '../lazy';
-
-/** Two crossing words of squares with a cat at one head. */
-function miniGrid(): Container {
-  const c = new Container();
-  const g = new Graphics();
-  const sq = (x: number, y: number, fill: number) =>
-    g
-      .roundRect(x - 34, y - 34, 68, 68, 12)
-      .fill(fill)
-      .stroke({ width: 4, color: swatch.purple.line });
-  for (let i = 0; i < 3; i++) sq(-36 + i * 72, 0, 0xffffff);
-  for (const y of [-72, 72]) sq(36, y, 0xffffff);
-  g.roundRect(-142, -34, 68, 68, 12).fill(swatch.green.light).stroke({ width: 4, color: swatch.green.line });
-  c.addChild(g);
-  const cat = typingPicture('cat');
-  cat.scale.set(0.24);
-  cat.position.set(-108, -2);
-  const a = label('A', 46, ink);
-  a.position.set(36, 0);
-  c.addChild(cat, a);
-  c.y = -40;
-  return c;
-}
+import { placePicture } from '../../art/place-objects';
 
 function sticker(seed: number): Container {
   const rng = new Rng(seed);
@@ -64,7 +40,7 @@ export const crossword: GameModule = {
   coplayHint: 'Say the word slowly together while {name} finds the letter that fits.',
   offScreen: 'Think of a word that starts with the last letter of mine.',
   ownKeys: true,
-  hubIcon: () => new WigglyIcon(miniGrid()),
+  hubIcon: () => placePicture('crossword'),
   sticker,
   create: lazyCreate('crossword', () => import('./game')),
 };

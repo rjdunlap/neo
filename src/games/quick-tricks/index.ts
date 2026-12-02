@@ -2,7 +2,6 @@ import { Circle, Container, Graphics } from 'pixi.js';
 import { swatch } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { Rng } from '../../engine/random';
-import { WigglyIcon } from '../shared';
 import { encoreFor } from './second-logic';
 import { showFor, THIRD_NAME } from './third-logic';
 import type { GameModule } from '../types';
@@ -10,6 +9,7 @@ import { LEVELS, planFor } from './logic';
 import { rangeFor } from '../../progress/difficulty';
 import { lazyCreate } from '../lazy';
 import { line, leafArt, sockArt, plankArt } from './common';
+import { placePicture } from '../../art/place-objects';
 
 /** A curtain with a sock, a leaf and a little bridge peeking out, for the hub and stickers. */
 function showArt(seed = 1): Container {
@@ -61,7 +61,7 @@ export const quickTricks: GameModule = {
   coplayHint: 'Be the audience! Clap after each trick and ask {name} what happened.',
   offScreen:
     'Put on a tiny show: keep a toy dry under a leaf, match a pair of socks, make a bridge from a book.',
-  hubIcon: () => new WigglyIcon(showArt(1)),
+  hubIcon: () => placePicture('quick-tricks'),
   sticker: (seed) => showArt(seed),
   create: lazyCreate('quick-tricks', () => import('./game')),
 };

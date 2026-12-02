@@ -7,7 +7,7 @@ import { LETTERS } from '../pixel-pictures/logic';
 import type { GameModule } from '../types';
 import { LEVELS, makePuzzles, ENTRY_LEVELS, planFor } from './logic';
 import { lazyCreate } from '../lazy';
-import { lakePicture } from '../../art/place-objects/lantern-lake';
+import { placePicture } from '../../art/place-objects';
 
 /* ---------------------------------------------------------------------------------------------- */
 /* The game's picture                                                                              */
@@ -55,7 +55,7 @@ export const pictureLogic: GameModule = {
   entryLevels: ENTRY_LEVELS,
   describeLevel: (level) => planFor(level).name,
   music: STYLES.paint,
-  hubIcon: () => lakePicture('picture-logic'),
+  hubIcon: () => placePicture('picture-logic'),
   sticker,
   create: lazyCreate('picture-logic', () => import('./game')),
 };

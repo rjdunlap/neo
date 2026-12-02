@@ -1,10 +1,10 @@
 import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { emblem } from './art';
 import { LEVELS } from './logic';
 import { lazyCreate } from '../lazy';
+import { placePicture } from '../../art/place-objects';
 
 export const littleLoom: GameModule = {
   id: 'little-loom',
@@ -41,7 +41,7 @@ export const littleLoom: GameModule = {
     all: 'Find a striped or checked cloth at home together.',
     school: 'Look closely at a woven cloth together: which threads are on top?',
   },
-  hubIcon: () => new WigglyIcon(emblem()),
+  hubIcon: () => placePicture('little-loom'),
   sticker: () => emblem(),
   create: lazyCreate('little-loom', () => import('./game')),
 };

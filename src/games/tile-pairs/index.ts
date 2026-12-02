@@ -6,7 +6,7 @@ import type { GameModule } from '../types';
 import { LEVELS, planFor } from './logic';
 import { lazyCreate } from '../lazy';
 import { tileArt } from './common';
-import { lakePicture } from '../../art/place-objects/lantern-lake';
+import { placePicture } from '../../art/place-objects';
 
 function sticker(seed: number) {
   const rng = new Rng(seed),
@@ -41,7 +41,7 @@ export const tilePairs: GameModule = {
     'Look together for a matching pair whose tops and one side are open. Notice what removing it uncovers.',
   offScreen:
     'Lay matching playing cards face up in short rows. Remove matching end cards and notice which choices open the middle.',
-  hubIcon: () => lakePicture('tile-pairs'),
+  hubIcon: () => placePicture('tile-pairs'),
   sticker,
   create: lazyCreate('tile-pairs', () => import('./game')),
 };

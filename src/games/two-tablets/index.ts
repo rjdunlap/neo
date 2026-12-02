@@ -4,7 +4,7 @@ import type { GameModule } from '../types';
 import { tabletsPicture } from './art';
 import { LEVELS, describeLevel } from './logic';
 import { lazyCreate } from '../lazy';
-import { lakePicture } from '../../art/place-objects/lantern-lake';
+import { placePicture } from '../../art/place-objects';
 
 export const game: GameModule = {
   id: 'two-tablets',
@@ -22,7 +22,7 @@ export const game: GameModule = {
   offScreen:
     'Write three short words on one page and invented symbols for their syllables on another, swap with a friend, and read each other’s new line from the first page.',
   ownKeys: true,
-  hubIcon: () => lakePicture('two-tablets'),
+  hubIcon: () => placePicture('two-tablets'),
   touchDemo: true,
   upright: true,
   sticker: () => tabletsPicture(),

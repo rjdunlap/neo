@@ -1,12 +1,12 @@
 import { Container, Graphics } from 'pixi.js';
 import { STYLES } from '../../audio/music';
 import { Rng } from '../../engine/random';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { drawTank, thingArt } from './art';
 import { rangeFor } from '../../progress/difficulty';
 import { HOLD_LEVEL, SINK_LESSONS, SINK_LEVELS, sinkPlan, type Thing } from './logic';
 import { lazyCreate } from '../lazy';
+import { placePicture } from '../../art/place-objects';
 
 function tankArt(seed = 1): Container {
   const rng = new Rng(seed);
@@ -42,7 +42,7 @@ export const sinkFloat: GameModule = {
   coplayHintLap:
     'Before each splash, say what you think: "I think it will float!" Then watch it with {name}. Every guess is a good guess.',
   offScreen: 'At bath time, test a spoon, a cup, a toy and a sponge: which float and which sink?',
-  hubIcon: () => new WigglyIcon(tankArt()),
+  hubIcon: () => placePicture('sink-float'),
   touchDemo: true,
   // Level 3 is where she first guesses before a test, level 9 where size stops deciding: the pet runs the experiment first.
   lessons: [...SINK_LESSONS],

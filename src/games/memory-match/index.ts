@@ -2,11 +2,12 @@ import { Container, Graphics } from 'pixi.js';
 import { swatch } from '../../art/palette';
 import { shapePath } from '../../art/shapes';
 import { STYLES } from '../../audio/music';
-import { tile, WigglyIcon } from '../shared';
+import { tile } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, planFor } from './logic';
 import { rangeFor } from '../../progress/difficulty';
 import { lazyCreate } from '../lazy';
+import { placePicture } from '../../art/place-objects';
 
 function memoryArt(): Container {
   const c = new Container();
@@ -34,7 +35,7 @@ export const memoryMatch: GameModule = {
   describeLevel: (l) => planFor(l).name,
   music: STYLES.paint,
   offScreen: 'Hide two pairs of familiar objects under cups and take turns finding their partners.',
-  hubIcon: () => new WigglyIcon(memoryArt()),
+  hubIcon: () => placePicture('memory-match'),
   touchDemo: true,
   sticker: () => memoryArt(),
   create: lazyCreate('memory-match', () => import('./game')),

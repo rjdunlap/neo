@@ -7,7 +7,7 @@ import { label } from '../../ui/text';
 import type { GameModule } from '../types';
 import { LEVELS, PICTURE_GRID, planFor, SMALL_GRID } from './logic';
 import { lazyCreate } from '../lazy';
-import { lakePicture } from '../../art/place-objects/lantern-lake';
+import { placePicture } from '../../art/place-objects';
 
 /* ---------------------------------------------------------------------------------------------- */
 /* The game's picture                                                                              */
@@ -52,7 +52,7 @@ export const wordSearch: GameModule = {
   describeLevel: (level) => planFor(level).name,
   music: STYLES.lullaby,
   upright: true,
-  hubIcon: () => lakePicture('word-search'),
+  hubIcon: () => placePicture('word-search'),
   sticker,
   create: lazyCreate('word-search', () => import('./game')),
 };

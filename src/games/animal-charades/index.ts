@@ -1,10 +1,10 @@
 import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
-import { animalCard, stickerArt } from './art';
+import { stickerArt } from './art';
 import { LEVELS, describeLevel } from './logic';
 import { lazyCreate } from '../lazy';
+import { placePicture } from '../../art/place-objects';
 
 export const game: GameModule = {
   id: 'animal-charades',
@@ -22,7 +22,7 @@ export const game: GameModule = {
   coplayHint:
     'Act out an animal for {name} any way you like (hands, face, voice or whole body) and let them point to it. Then swap.',
   offScreen: 'Move like one of the six animals together and take turns guessing which it is.',
-  hubIcon: () => new WigglyIcon(animalCard('frog', 90)),
+  hubIcon: () => placePicture('animal-charades'),
   sticker: (seed) => stickerArt(seed),
   create: lazyCreate('animal-charades', () => import('./game')),
 };
