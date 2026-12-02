@@ -159,7 +159,7 @@ export class AskWoods implements Game {
         k.position.set(0, 25);
         art.addChild(k);
       }
-      const name = label(this.name(i), 18);
+      const name = label(this.name(i), 22);
       name.position.set(0, 49);
       art.addChild(name);
       if (i === c.receiver || carriers?.includes(i)) {
@@ -183,7 +183,7 @@ export class AskWoods implements Game {
     );
     const icon = helpArt();
     icon.y = -9;
-    const t = label('Help', 17);
+    const t = label('Help', 21);
     t.y = 29;
     control.addChild(icon, t);
     this.help = this.button(box.help, 130, 100, control, () => this.askForHint());
