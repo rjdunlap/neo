@@ -888,4 +888,8 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *school–grown-up* · [Workshop Cases](games/workshop-cases.md)
 
+### The Water Commissioner
+
+*grown-up* · [The Water Commissioner](games/water-commissioner.md)
+
 <!-- end generated -->

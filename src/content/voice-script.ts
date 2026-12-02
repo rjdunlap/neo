@@ -202,6 +202,7 @@ import { VOICE as twoTabletsVoice } from '../games/two-tablets/voice.ts';
 import { VOICE as villagePlannerVoice } from '../games/village-planner/voice.ts';
 import { VOICE as villageVoteVoice } from '../games/village-vote/voice.ts';
 import { VOICE as vineSnipVoice } from '../games/vine-snip/voice.ts';
+import { VOICE as waterCommissionerVoice } from '../games/water-commissioner/voice.ts';
 import { VOICE as waterRoadVoice } from '../games/water-road/voice.ts';
 import { VOICE as waveRibbonVoice } from '../games/wave-ribbon/voice.ts';
 import { VOICE as weatherWardrobeVoice } from '../games/weather-wardrobe/voice.ts';
@@ -924,6 +925,7 @@ export const SCRIPT = {
   ...villagePlannerVoice,
   ...villageVoteVoice,
   ...vineSnipVoice,
+  ...waterCommissionerVoice,
   ...waterRoadVoice,
   ...waveRibbonVoice,
   ...weatherWardrobeVoice,

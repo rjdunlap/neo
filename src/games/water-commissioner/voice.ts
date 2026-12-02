@@ -1,0 +1,15 @@
+export const VOICE = {
+  'water-commissioner.title': ['The Water Commissioner'],
+  'water-commissioner.start': ['Bring water to the town. Fountains first, and as few channels as you can.'],
+  'water-commissioner.point': ['{kind}, height {h}'],
+  'water-commissioner.dry': ['This one got no water.'],
+  'water-commissioner.flat': ['That channel is flat.'],
+  'water-commissioner.uphill': ['That channel runs uphill.'],
+  'water-commissioner.end': ['A bath or a house passes no water on.'],
+  'water-commissioner.first': ['On a dry day, this could drink before that fountain.'],
+  'water-commissioner.extra': ["It works! One of these channels isn't needed."],
+  'water-commissioner.other-way': ['It works! A shorter plan takes a different way.'],
+  'water-commissioner.lay': ['Lay this one.'],
+  'water-commissioner.lift': ['Lift this one.'],
+  'water-commissioner.done': ['Fewest channels. The fountains run first.'],
+};

@@ -226,6 +226,7 @@ import { createSuite as createKeepMoving } from './suites/discovery-keep-moving.
 import { createSuite as create134 } from './suites/word-code-play.mjs';
 import { createSuite as createMarketDays } from './suites/market-days-play.mjs';
 import { createSuite as createTwoTablets } from './suites/two-tablets-play.mjs';
+import { createSuite as createWaterCommissioner } from './suites/water-commissioner-play.mjs';
 import { createSuite as createVillagePlanner } from './suites/village-planner-play.mjs';
 import { createSuite as create135 } from './suites/down-we-go-play.mjs';
 import { createSuite as create136 } from './suites/bunny-patches-play.mjs';
@@ -269,6 +270,7 @@ export const SUITES = [
   'wordcode',
   'marketdays',
   'twotablets',
+  'watercommissioner',
   'villageplanner',
   'downwego',
   'bunnypatches',
@@ -511,6 +513,7 @@ export const ALL_SUITES = [
   'wordcode',
   'marketdays',
   'twotablets',
+  'watercommissioner',
   'villageplanner',
   'downwego',
   'bunnypatches',
@@ -742,6 +745,7 @@ export function createChecks(fixture) {
     'wordCodePlay',
     'marketDaysPlay',
     'twoTabletsPlay',
+    'waterCommissionerPlay',
     'villagePlannerPlay',
     'downWeGoPlay',
     'bunnyPatchesPlay',
@@ -1037,6 +1041,7 @@ export function createChecks(fixture) {
   install(create134(shared));
   install(createMarketDays(shared));
   install(createTwoTablets(shared));
+  install(createWaterCommissioner(shared));
   install(createVillagePlanner(shared));
   install(create135(shared));
   install(create136(shared));
@@ -1168,6 +1173,7 @@ export async function runSuite(suite, fixture) {
     wordCodePlay,
     marketDaysPlay,
     twoTabletsPlay,
+    waterCommissionerPlay,
     villagePlannerPlay,
     downWeGoPlay,
     bunnyPatchesPlay,
@@ -1467,6 +1473,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'wordcode') await wordCodePlay();
   if (suite === 'all' || suite === 'marketdays') await marketDaysPlay();
   if (suite === 'all' || suite === 'twotablets') await twoTabletsPlay();
+  if (suite === 'all' || suite === 'watercommissioner') await waterCommissionerPlay();
   if (suite === 'all' || suite === 'villageplanner') await villagePlannerPlay();
   if (suite === 'all' || suite === 'downwego') await downWeGoPlay();
   if (suite === 'all' || suite === 'bunnypatches') await bunnyPatchesPlay();

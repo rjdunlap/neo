@@ -203,6 +203,7 @@ import { HOW_TO as twoTabletsHowTo } from '../games/two-tablets/howto.ts';
 import { HOW_TO as villagePlannerHowTo } from '../games/village-planner/howto.ts';
 import { HOW_TO as villageVoteHowTo } from '../games/village-vote/howto.ts';
 import { HOW_TO as vineSnipHowTo } from '../games/vine-snip/howto.ts';
+import { HOW_TO as waterCommissionerHowTo } from '../games/water-commissioner/howto.ts';
 import { HOW_TO as waterRoadHowTo } from '../games/water-road/howto.ts';
 import { HOW_TO as waveRibbonHowTo } from '../games/wave-ribbon/howto.ts';
 import { HOW_TO as weatherWardrobeHowTo } from '../games/weather-wardrobe/howto.ts';
@@ -434,6 +435,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'village-planner': villagePlannerHowTo,
   'village-vote': villageVoteHowTo,
   'vine-snip': vineSnipHowTo,
+  'water-commissioner': waterCommissionerHowTo,
   'water-road': waterRoadHowTo,
   'wave-ribbon': waveRibbonHowTo,
   'weather-wardrobe': weatherWardrobeHowTo,
