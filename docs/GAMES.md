@@ -448,6 +448,10 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *school* · [Sample Safari](games/sample-safari.md)
 
+### Life Story Lab
+
+*toddler–pre-K* · [Life Story Lab](games/life-story-lab.md)
+
 ## Puzzle Peaks
 
 ### Marble Jump
