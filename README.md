@@ -55,7 +55,7 @@ For when there is one; nothing has been tried on an iPad yet.
 
 <!-- generated: land counts (npm run game-docs) -->
 
-The island is a world of **11 themed lands**: **Bubble Beach** (16), **Music Mountain** (8), **Painted Canyon** (12), **Barnyard** (15), **Counting Cove** (14), **Cozy Village** (23), **Rainbow Meadow** (18), **Puzzle Peaks** (21), **Story Grove** (22), **Tinker Lab** (34) and **Lantern Lake** (31, grown-up puzzles, shown to a child behind its signpost).
+The island is a world of **11 themed lands**: **Bubble Beach** (16), **Music Mountain** (8), **Painted Canyon** (12), **Barnyard** (15), **Counting Cove** (14), **Cozy Village** (23), **Rainbow Meadow** (19), **Puzzle Peaks** (21), **Story Grove** (22), **Tinker Lab** (34) and **Lantern Lake** (31, grown-up puzzles, shown to a child behind its signpost).
 
 <!-- end generated -->
 
@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 214 games; the 181 child games are listed below and the 33 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 180 games, and "grown-up" (13 and up) is played by 69 games: the 33 grown-up puzzles and 36 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 215 games; the 182 child games are listed below and the 33 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 180 games, and "grown-up" (13 and up) is played by 69 games: the 33 grown-up puzzles and 36 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -181,6 +181,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Seed Travelers](docs/games/seed-travelers.md) | toddler–school | Rainbow Meadow | 5 | tap the bellows and a fluffy seed drifts to the tray |
 | [Pollinator Post](docs/games/pollinator-post.md) | preschool–school | Rainbow Meadow | 3 | Tap two flowers and watch a bee carry pollen between them. |
 | [Sample Safari](docs/games/sample-safari.md) | school | Rainbow Meadow | 3 | twelve critters hide under leaves in a meadow, half sunny and half shady. At level 1 she lifts the leaves on one side and stamps two claims about it Yes or No ("Most sunny critters have leaves."): a conclusion reaches only as far as where she looked. |
+| [Life Story Lab](docs/games/life-story-lab.md) | toddler–pre-K | Rainbow Meadow | 2 | slide a big time ribbon under a milkweed and watch one butterfly's life play out: an egg, a caterpillar that grows and sheds its skin, a chrysalis and a butterfly opening its wings. Each new stage is named once; nothing can be wrong. |
 | [Pattern Train](docs/games/pattern-train.md) | preschool–school | Puzzle Peaks | 21 | AB patterns |
 | [Memory Match](docs/games/memory-match.md) | toddler–school | Puzzle Peaks | 14 | four named picture cards, shape/friend/fruit decks and free replay |
 | [Size Parade](docs/games/size-parade.md) | lap–school | Puzzle Peaks | 18 | tap the bigger or smaller friend; tap one friend to make it grow and shrink; drag friends into a line |
@@ -596,6 +597,7 @@ BROWSER_SUITE=woods WOODS_ONLY=penguin npm run test:browser       # one game's o
 | `driftcards` | Drift Cards levels 1–3 by touch: level 1 a free first guess wrong, then two counted wrong beaches and the glow (2 misses/1 hint); level 2 a wrong boat (to the penguin and back), then a right boat with a portrait shot mid-drift (1/0); level 3 patch B (a miss), B again (free), C (second miss and glow), A and the replay (2/1) | Ghost finger: `FINGER_ONLY=drift-cards FINGER_LEVELS=1,2,3` |
 | `forecastdetective` | Forecast Detective levels 1–2 by touch: level 1 a free not-yet Check and a free repeat, snowy ruled out by the warm thermometer, sunny ruled out by a postcard, the glow with crossed cards, then rainy to the reveal (2 misses/1 hint); level 2 in portrait, the missing flap stays shut, an overclaimed sunny, then Can't tell yet (1/0) | Ghost finger: `FINGER_ONLY=forecast-detective FINGER_LEVELS=1,2` |
 | `samplesafari` | Sample Safari by touch: level 1 one look, one wrong stamp, a shown hint, both claims (1 miss/1 hint); level 3 on a phone upright: Pip's claim Can't tell yet, the path still can't tell, the other side No, a false note then a true one (1/0) | Ghost finger: `FINGER_ONLY=sample-safari` |
+| `lifestorylab` | Life Story Lab by touch: level 1 slides to the chrysalis, looks back, a hint to the butterfly, the basket (0 misses/1 hint); level 2 on a phone upright snaps all four stages, the caterpillar twice (0/0) | Ghost finger: `FINGER_ONLY=life-story-lab` |
 | `dropsjourney` | Drop's Journey levels 1–3 by touch: level 1 three stops with a tap mid-move ignored (0/0); level 2 in portrait, sea to cloud to snow with the vapour screenshot (0/0); level 3 two can't-go cards, the glow, a requested hint and four moves (2 misses/1 hint) | Ghost finger: `FINGER_ONLY=drops-journey FINGER_LEVELS=1,3` |
 | `raingarden` | Rain Garden by touch: levels 1–3 compare fresh rain and changing surfaces. `FROM_LEVEL=4` starts with the two-bed Check. `FROM_LEVEL=5` plays only the upright three-bed Check with one miss and one hint. `FROM_LEVEL=6` plays only the two-rain experiment at 390×625 with captions, a surprising prediction, a resetting flip, Show me, a portrait screenshot and one sticker at 0 misses / 1 hint. | Level 6 demo: `BROWSER_SUITE=fingerdemo FINGER_ONLY=rain-garden FINGER_LEVELS=6 FINGER_BAND=school` |
 | `circuitgarden` | Circuit Garden levels 1–2 cover connecting, undoing and switching a lantern. Level 4 tries the same switches on two boards, replays all four states, and Checks with a counterexample and Help. Level 5 builds a two-branch circuit and checks its four states. | `CIRCUIT_LEVELS=4` for the comparison on a short phone, `CIRCUIT_LEVELS=5` for the workshop. Ghost finger: `BROWSER_SUITE=fingerdemo FINGER_ONLY=circuit-garden FINGER_LEVELS=4 FINGER_BAND=grownup` |

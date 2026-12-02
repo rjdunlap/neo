@@ -79,6 +79,7 @@ import { HOW_TO as lassoLoopsHowTo } from '../games/lasso-loops/howto.ts';
 import { HOW_TO as lastPebbleHowTo } from '../games/last-pebble/howto.ts';
 import { HOW_TO as lemonadeStandHowTo } from '../games/lemonade-stand/howto.ts';
 import { HOW_TO as letterTrailsHowTo } from '../games/letter-trails/howto.ts';
+import { HOW_TO as lifeStoryLabHowTo } from '../games/life-story-lab/howto.ts';
 import { HOW_TO as liftItHowTo } from '../games/lift-it/howto.ts';
 import { HOW_TO as lightLabHowTo } from '../games/light-lab/howto.ts';
 import { HOW_TO as littleConductorHowTo } from '../games/little-conductor/howto.ts';
@@ -310,6 +311,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'last-pebble': lastPebbleHowTo,
   'lemonade-stand': lemonadeStandHowTo,
   'letter-trails': letterTrailsHowTo,
+  'life-story-lab': lifeStoryLabHowTo,
   'lift-it': liftItHowTo,
   'light-lab': lightLabHowTo,
   'little-conductor': littleConductorHowTo,
