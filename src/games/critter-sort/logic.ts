@@ -1,5 +1,9 @@
 import {
   fits,
+  matterValue,
+  MATTER_THINGS,
+  type MatterRule,
+  type ThingName,
   type Rule,
   type PlantRule,
   type SortCritter,
@@ -33,8 +37,8 @@ export interface SortPlan {
   newcomer?: boolean;
   /** Count the sorted parts, then compare their quantities. */
   count?: boolean;
-  /** Little plants grown from one big plant's seeds instead of critters. */
-  cast?: 'plants';
+  /** Little plants grown from one big plant's seeds, or everyday things (Material Match), instead of critters. */
+  cast?: 'plants' | 'things';
   /** The third look: some critters wear a scarf and "wearing a scarf" joins the rules this plan may use. */
   scarf?: boolean;
 }
@@ -112,9 +116,9 @@ export const PLANS: SortPlan[] = [
 ];
 
 export const LEVELS: BandLevels = {
-  preschool: { min: 1, max: 6, order: [6, 1] },
-  prek: { min: 1, max: 13, order: [6, 1, 12, 2, 3, 13] },
-  school: { min: 2, max: 13, order: [2, 12, 3, 13, 4, 5, 7, 8, 9, 10, 11] },
+  preschool: { min: 1, max: 14, order: [6, 1, 14] },
+  prek: { min: 1, max: 14, order: [6, 1, 12, 14, 2, 3, 13] },
+  school: { min: 2, max: 14, order: [2, 12, 14, 3, 13, 4, 5, 7, 8, 9, 10, 11] },
 };
 
 // Existing plan IDs never move: 10 and 11 sit beside PLANS rather than in it.
@@ -152,6 +156,15 @@ export const SPROUT_PLANS: Record<12 | 13, SortPlan> = {
     name: 'Same and different: overlapping hoops for the big plant\u2019s leaves and petal marks; the middle is both, the leaf mat is different both ways',
   },
 };
+/** Material Match (level 14): four everyday things and one property sign; picking a thing up shows its property. */
+export const MATTER_PLAN: SortPlan = {
+  mode: 'one',
+  critters: 4,
+  rounds: 2,
+  example: true,
+  cast: 'things',
+  name: 'Material Match: pick things up to see if they are soft, hard, bendy or see-through; put the ones like the sign in the hoop',
+};
 export const planFor = (level: number) =>
   level === 10
     ? PICK_PLAN
@@ -159,7 +172,29 @@ export const planFor = (level: number) =>
       ? COUNT_PLAN
       : level === 12 || level === 13
         ? SPROUT_PLANS[level]
-        : PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
+        : level === 14
+          ? MATTER_PLAN
+          : PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
+
+/** The signs of Material Match by band: preschool meets the touch words first. */
+export const matterSigns = (band: string): MatterRule[] =>
+  band === 'preschool' ? ['soft', 'hard'] : ['soft', 'hard', 'bendy', 'seethrough'];
+
+/**
+ * A Material Match round: a sign (never the one in `avoid`), then four different things that are each definite for it,
+ * two or three of which fit (the worked example among them) and at least one of which does not.
+ */
+export function makeThingRound(plan: SortPlan, rng: Rng, band: string, avoid?: string): SortRound {
+  const signs = matterSigns(band).filter((r) => r !== avoid);
+  for (;;) {
+    const rule = rng.pick(signs);
+    const pool = (Object.keys(MATTER_THINGS) as ThingName[]).filter((k) => matterValue(k, rule) !== null);
+    const things = rng.shuffle(pool).slice(0, plan.critters);
+    const fitting = things.filter((k) => matterValue(k, rule)).length;
+    if (fitting < 2 || fitting > 3) continue;
+    return { rules: [rule], critters: things.map((kind) => ({ kind: 'cow', hat: false, thing: { kind } })) };
+  }
+}
 
 const KINDS: CritterName[] = ['cow', 'duck', 'pig', 'cat', 'bear', 'dog', 'bunny'];
 

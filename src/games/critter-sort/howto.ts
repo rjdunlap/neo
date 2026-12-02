@@ -5,6 +5,11 @@ export const HOW_TO: GameHowTo = {
   goal: 'Sort critters, and little plants, by pictured rules and explore the groups you made.',
   steps: [
     {
+      from: 14,
+      to: 14,
+      text: 'Pick each thing up: does it squish, bend, or show the stripes? Put the ones like the sign in the hoop.',
+    },
+    {
       from: 13,
       to: 13,
       text: 'Drag each little plant into the hoop for what it shares with the big plant, the middle for both, or the leaf mat for neither.',

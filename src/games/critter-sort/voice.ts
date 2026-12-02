@@ -78,6 +78,18 @@ export const VOICE = {
   'sort.plant.example': ['Look, this little plant is already in its place.'],
   'sort.done': ['Super sorting!'],
 
+  // Material Match (level 14): every line names its thing or sign, so all stay on device speech until rendered.
+  'sort.matter.one': ['Pick each thing up and see. Put every thing that is {prop} in the hoop!'],
+  'sort.matter.example.soft': ['Look, the {thing} is already in. Press it: it squishes!'],
+  'sort.matter.example.hard': ['Look, the {thing} is already in. Press it: it does not squish. It is hard!'],
+  'sort.matter.example.bendy': ['Look, the {thing} is already in. Carry it: it bends!'],
+  'sort.matter.example.seethrough': ['Look, the {thing} is already in. You can see the stripes through it!'],
+  'sort.matter.isnot.soft': ['The {thing} did not squish. It is not soft.'],
+  'sort.matter.isnot.hard': ['The {thing} squished. It is not hard.'],
+  'sort.matter.isnot.bendy': ['The {thing} stayed straight. It is not bendy.'],
+  'sort.matter.isnot.seethrough': ['You cannot see the stripes through the {thing}. It is not see-through.'],
+  'sort.matter.done': ['You tested them all! The {prop} things are in the hoop.'],
+
   // The pet's lessons at levels 6 and 2 (docs/definitions/pet-lessons.md): check every critter against the sign.
   'sortlesson.sign-one': ['Watch me! The sign shows critters {a}. I check each critter.'],
   'sortlesson.in': ['Is the {who} {rule}? Yes! In the hoop.'],

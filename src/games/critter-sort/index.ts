@@ -63,7 +63,8 @@ export const critterSort: GameModule = {
   touchDemo: true,
   lessons: [...CRITTER_LESSONS],
   upright: true,
-  coplayHint: 'Ask why each critter goes where it does: "Why is the dog in the middle?"',
+  coplayHint:
+    'Ask why each critter goes where it does: "Why is the dog in the middle?" For the things, find something soft and something hard nearby and press them: which one squishes?',
   offScreen:
     'Sort toys or socks with two hula hoops or loops of string: "red" and "soft". What goes in the middle?',
   hubIcon: () => new SortIcon(),

@@ -40,8 +40,19 @@ import {
   CRITTER_LESSONS,
   SORT_LESSONS,
   LEVELS,
+  MATTER_PLAN,
+  makeThingRound,
 } from './logic';
-import { fits, HAVE_WORDS, type PlantRule, type Rule } from '../../learning/sorting/rules';
+import {
+  fits,
+  HAVE_WORDS,
+  MATTER_THINGS,
+  matterValue,
+  type MatterRule,
+  type PlantRule,
+  type Rule,
+  type ThingName,
+} from '../../learning/sorting/rules';
 import { lessonStyle } from '../../app/lesson';
 import { levelsInOrder, rangeFor } from '../../progress/difficulty';
 
@@ -105,9 +116,9 @@ describe('Critter Sort fresh entry rules', () => {
 
 describe('Critter Sort', () => {
   it('preserves the younger ladder and stable school IDs, with 10 between 9 and 11', () => {
-    expect(critterSort.levels('preschool').order).toEqual([6, 1]);
-    expect(critterSort.levels('prek').order).toEqual([6, 1, 12, 2, 3, 13]);
-    expect(critterSort.levels('school').order).toEqual([2, 12, 3, 13, 4, 5, 7, 8, 9, 10, 11]);
+    expect(critterSort.levels('preschool').order).toEqual([6, 1, 14]);
+    expect(critterSort.levels('prek').order).toEqual([6, 1, 12, 14, 2, 3, 13]);
+    expect(critterSort.levels('school').order).toEqual([2, 12, 14, 3, 13, 4, 5, 7, 8, 9, 10, 11]);
     expect(critterSort.entryLevels).toEqual([6]);
     expect(PLANS).toHaveLength(9);
   });
@@ -741,8 +752,87 @@ describe('Critter Sort level 10: Pick the signs', () => {
     expect(planFor(10)).toBe(PICK_PLAN);
     expect(planFor(9)).toBe(PLANS[8]);
     expect(planFor(11)).toBe(COUNT_PLAN);
-    expect(critterSort.levels('school').order).toEqual([2, 12, 3, 13, 4, 5, 7, 8, 9, 10, 11]);
-    expect(critterSort.levels('prek').order).toEqual([6, 1, 12, 2, 3, 13]);
-    expect(critterSort.levels('preschool').order).toEqual([6, 1]);
+    expect(critterSort.levels('school').order).toEqual([2, 12, 14, 3, 13, 4, 5, 7, 8, 9, 10, 11]);
+    expect(critterSort.levels('prek').order).toEqual([6, 1, 12, 14, 2, 3, 13]);
+    expect(critterSort.levels('preschool').order).toEqual([6, 1, 14]);
+  });
+});
+
+describe('Material Match (level 14)', () => {
+  const BANDS = ['preschool', 'prek', 'school'] as const;
+  const MATTER: MatterRule[] = ['soft', 'hard', 'bendy', 'seethrough'];
+  const deal = (band: string, seed: number) => {
+    const rng = new Rng(seed);
+    const first = makeThingRound(MATTER_PLAN, rng, band);
+    const second = makeThingRound(MATTER_PLAN, rng, band, first.rules.join());
+    return [first, second];
+  };
+
+  it('is level 14 and appended to every band without moving the others', () => {
+    expect(planFor(14)).toBe(MATTER_PLAN);
+    expect(planFor(9)).toBe(PLANS[8]);
+    for (const band of BANDS) expect(levelsInOrder(rangeFor(LEVELS, band))).toContain(14);
+  });
+
+  it('keeps the table honest: no thing is both soft and hard, and every sign has three fits and three misfits', () => {
+    for (const rule of MATTER) {
+      const values = (Object.keys(MATTER_THINGS) as ThingName[]).map((k) => matterValue(k, rule));
+      expect(values.filter((v) => v === true).length, rule).toBeGreaterThanOrEqual(3);
+      expect(values.filter((v) => v === false).length, rule).toBeGreaterThanOrEqual(3);
+    }
+    for (const kind of Object.keys(MATTER_THINGS) as ThingName[])
+      expect(matterValue(kind, 'soft') && matterValue(kind, 'hard')).toBeFalsy();
+  });
+
+  it('deals four different things, each definite for the sign; two or three fit, one or more do not, the example fits', () => {
+    for (const band of BANDS)
+      for (let seed = 1; seed <= 300; seed++)
+        for (const round of deal(band, seed)) {
+          const rule = round.rules[0] as MatterRule;
+          const kinds = round.critters.map((c) => c.thing!.kind);
+          expect(new Set(kinds).size).toBe(4);
+          for (const k of kinds) expect(matterValue(k, rule)).not.toBeNull();
+          const fitting = round.critters.filter((c) => fits(c, rule)).length;
+          expect(fitting).toBeGreaterThanOrEqual(2);
+          expect(fitting).toBeLessThanOrEqual(3);
+          const [ex] = exampleIndices(MATTER_PLAN, round);
+          expect(fits(round.critters[ex], rule)).toBe(true);
+        }
+  });
+
+  it('never repeats the first sign; preschool sees only soft and hard, the older bands reach all four', () => {
+    for (const band of BANDS) {
+      const seen = new Set<string>();
+      for (let seed = 1; seed <= 300; seed++) {
+        const [a, b] = deal(band, seed);
+        expect(b.rules[0]).not.toBe(a.rules[0]);
+        seen.add(a.rules[0]).add(b.rules[0]);
+      }
+      expect([...seen].sort()).toEqual(band === 'preschool' ? ['hard', 'soft'] : [...MATTER].sort());
+    }
+  });
+
+  it('completes with no misses by the bot, and the two-miss hint points at a thing that belongs in the hoop', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const round = deal('school', seed)[0];
+      const sorters = round.critters.map((c) => ({ c, placed: null as Place | null }));
+      const [ex] = exampleIndices(MATTER_PLAN, round);
+      sorters[ex].placed = 'left';
+      const misfit = sorters.find((s) => !fits(s.c, round.rules[0]))!;
+      const hinted = hintFor(sorters, misfit, round.rules);
+      expect(hinted && fits(hinted.c, round.rules[0])).toBe(true);
+      for (let step = 0; step < 4; step++) {
+        const next = nextToSort(sorters, round.rules);
+        if (!next) break;
+        expect(next.place).toBe('left');
+        next.who.placed = next.place;
+      }
+      expect(sorters.filter((s) => fits(s.c, round.rules[0])).every((s) => s.placed === 'left')).toBe(true);
+    }
+  });
+
+  it('keeps critter rules false for things and matter rules false for critters', () => {
+    expect(fits({ kind: 'cow', hat: true }, 'soft')).toBe(false);
+    expect(fits({ kind: 'cow', hat: true, thing: { kind: 'pillow' } }, 'hat')).toBe(false);
   });
 });
