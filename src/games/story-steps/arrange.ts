@@ -295,6 +295,12 @@ export class ArrangeGame implements Game {
   resize(v: View) {
     const L = (this.L = arrangeLayout(v));
     this.background.clear().rect(0, 0, v.w, v.h).fill(swatch.purple.light);
+    // Where the cards wait, so a sent-back card has an empty place to land.
+    for (const p of L.tray)
+      this.background
+        .roundRect(p.x - 78, p.y - 78, 156, 156, 22)
+        .fill({ color: cream, alpha: 0.55 })
+        .stroke({ width: 3, color: swatch.purple.line, alpha: 0.4 });
     this.title.position.set(L.title.x, L.title.y);
     this.stage.position.set(L.stage.x, L.stage.y);
     this.stage.scale.set(L.stageScale);

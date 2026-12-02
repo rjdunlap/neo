@@ -1,6 +1,6 @@
 # Story Theater ladder: a pre-K show and *Which comes first?*
 
-Status: **slice A built** (2026-12-02, [PR #2658](https://github.com/rjdunlap/neo/pull/2658)); slice B **in progress** (claimed 2026-12-02, branch `claude/story-steps-which-first`). Two build slices in order, both inside `story-steps`: (A) the picnic show at pre-K, then (B) level 17, *Which comes first?*, at school. This settles [ROADMAP](../ROADMAP.md#chunks) chunk 5's remaining "broader Story Theater" define and the [IDEAS](../IDEAS.md#candidates) row's "younger placement" and "arranged events". More authored stage stories, more viewpoints and kept books stay out of scope (see the end).
+Status: **slice A built** (2026-12-02, [PR #2658](https://github.com/rjdunlap/neo/pull/2658)); slice B **built** (2026-12-02, [PR #2665](https://github.com/rjdunlap/neo/pull/2665)). Two build slices in order, both inside `story-steps`: (A) the picnic show at pre-K, then (B) level 17, *Which comes first?*, at school. This settles [ROADMAP](../ROADMAP.md#chunks) chunk 5's remaining "broader Story Theater" define and the [IDEAS](../IDEAS.md#candidates) row's "younger placement" and "arranged events". More authored stage stories, more viewpoints and kept books stay out of scope (see the end).
 
 ## What exists
 

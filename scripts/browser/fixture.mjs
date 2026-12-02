@@ -70,6 +70,8 @@ export async function createFixture(browser, suite) {
     (suite === 'memorydesk' && process.env.MEMORY_DESK_LEVELS === '4') ||
     (suite === 'measuringpost' && process.env.MEASURING_LEVELS === '5') ||
     (suite === 'bondbeads' && process.env.BOND_LEVELS === '8') ||
+    // Story Steps' Which comes first? (level 17) is played upright on a 390 × 844 touch phone.
+    (suite === 'storytheater' && process.env.THEATER_LEVELS === '17') ||
     (suite === 'circuitgarden' && ['4', '6'].includes(process.env.CIRCUIT_LEVELS)) ||
     // Monster Munch's Lunch boxes (level 14) is played upright on a 390 × 844 touch phone.
     (suite === 'third' && process.env.MUNCH_LEVELS === '14') ||
