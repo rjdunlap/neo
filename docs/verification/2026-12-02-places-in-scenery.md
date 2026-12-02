@@ -1,0 +1,5 @@
+# 2026-12-02 — Places in their scenery: the trail and the peeking neighbours
+
+**Changed:** The signposts are gone. In every place a trail winds from a corner of the place next door peeking in at the left edge, along the front of each row of games, to the neighbour peeking in at the bottom right (`TrailEnd`, `trailLines`, `drawTrail`); each game stands on a paler clearing beside it. Home's bottom corners show the same peeks, a little larger than the old signs. Rainbow Meadow's far view gains a rainbow, a line of trees and a blossom hedge. The developer picked the peek from three sketched exits (island-home/scenic-exits.png in the project files).
+
+**Checked:** type check; unit tests for the trail (it starts at the left edge, reaches the right one, runs in front of every row and stays on screen), every land's layout clear of the peeks at every band and view, Home's yard layout, and route meanings; the `world` browser suite walking Home, the meadow and Cozy Village through the peeks; phone (390 × 844) and laptop (1280 × 800) screenshots of Home and all eleven places.
