@@ -26,7 +26,7 @@ A playtest fix goes in Next ten under the phone lines.
 
 Build one phone prototype per session. Start with Rainbreak and Word Trails, then try Word Hop to compare a word ladder with a shared tile rack. Use the [rounds and playtest prompts](IDEAS.md#word-and-arcade-hybrids), and use feedback to reorder later builds.
 
-- **Rainbreak** (`rainbreak`, new interaction): spell a helper from a shared rack, place it, then run a rain pulse through three small layouts.
+- **Rainbreak** (`rainbreak`, new interaction): spell a helper from a shared rack, place it, then run a rain pulse through three small layouts. Claimed 2026-12-02 by branch `claude/nightly-rainbreak` (school levels 1–3, one authored layout each).
 - **Word Trails** (`word-trails`, new interaction): cross existing words to lay walkable routes on three pocket maps.
 - **Word Hop** (`word-hop`, new interaction): change one letter per step to plan a route, then hop across the word platforms.
 - **Letter Bumpers** (`letter-bumpers`, new interaction): aim a pinball shot to collect the letters you need, then build a word from the catch tray.
