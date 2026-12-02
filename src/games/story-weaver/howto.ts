@@ -23,7 +23,7 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 4,
-      text: 'Pick a favorite place or friend, then a reason that is true of it. "Also" adds a second reason; then pick how the page ends. The ear button reads the page to the owl, who asks for a missing reason or ending.',
+      text: 'Pick a favorite place or friend, then a reason that is true of it. "Also" adds a second reason; then pick how the page ends. The ear button reads it to the owl, who asks for what is missing.',
     },
   ],
   finish: [
