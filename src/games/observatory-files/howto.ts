@@ -2,7 +2,7 @@ import type { GameHowTo } from '../types';
 
 /** The grown-ups' how-to card for this game; src/content/howto.ts gathers every card into HOW_TO. */
 export const HOW_TO: GameHowTo = {
-  goal: 'Set an invented model (a turning sky, a cluster’s age or a dust cloud) until it agrees with every record.',
+  goal: 'Set an invented model until it agrees with every record.',
   steps: [
     { from: 1, to: 3, text: 'The arrows turn the sky one step; the land stays put.' },
     { from: 1, to: 3, text: 'Dock or hilltop changes what the tree and hill hide.' },
@@ -49,7 +49,7 @@ export const HOW_TO: GameHowTo = {
     {
       from: 5,
       to: 5,
-      text: 'Claiming a setting a photo rules out is one miss, and it is outlined; a setting that might fit, or a look that would not help, is free. Two misses or Show a hint glow the next step (one per case). The dust and its effect are an invented model; the infrared colours were chosen in wavelength order, and no picture shows what a real cloud looks like.',
+      text: 'A wrong photo claim is one miss and outlines it; plausible settings and unhelpful looks are free. Two misses or Show a hint glow the next step (one per case). The dust and its effect are an invented model; the infrared colours were chosen in wavelength order, and no picture shows a real cloud.',
     },
     {
       from: 1,
