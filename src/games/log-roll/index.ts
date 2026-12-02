@@ -2,11 +2,11 @@ import { Container, Graphics } from 'pixi.js';
 import { ink, swatch } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, planFor } from './logic';
 import { lazyCreate } from '../lazy';
 import { logArt } from './common';
+import { placePicture } from '../../art/place-objects';
 
 function iconArt(seed = 0) {
   const c = new Container();
@@ -38,7 +38,7 @@ export const logRoll: GameModule = {
   music: STYLES.lullaby,
   coplayHint: 'Predict which stones the log will cover before each roll. Take turns planning and tipping.',
   offScreen: 'Tip a small rectangular box across a paper grid. Mark a space where it should finish standing.',
-  hubIcon: () => new WigglyIcon(iconArt()),
+  hubIcon: () => placePicture('log-roll'),
   sticker: (seed) => {
     const c = iconArt(seed);
     c.pivot.set(0, -100);

@@ -26,6 +26,8 @@ export interface MunchLayout {
   cave: Pt;
   pads: Pt[];
   upright: boolean;
+  /** Lunch boxes (level 14): the box stack, the packed row's five slots and each cookie's spot in the basket (the tray). */
+  boxes?: { stack: Pt; row: Pt[]; cookies: Pt[] };
 }
 
 export interface MunchSeating {
@@ -57,6 +59,7 @@ export function trayRows(count: number, upright: boolean) {
  * sky at the top rather than a gap above her thumb. Clear of Home and `?` (top-left) and the guide (bottom-left).
  */
 export function munchLayout(v: View, s: MunchSeating): MunchLayout {
+  if (s.mode === 'boxes') return lunchLayout(v, s);
   const friends = s.mode === 'friends';
   const n = s.monsters;
   const scale = friends ? 0.52 : n === 1 ? 0.95 : n === 2 ? 0.75 : 0.66;
@@ -125,5 +128,65 @@ export function munchLayout(v: View, s: MunchSeating): MunchLayout {
     cave: { x: v.w - 85, y: signY + 90 },
     pads: spread(s.pads, v.w / 2 - 225, v.w / 2 + 225, 150).map((x) => ({ x, y: signY })),
     upright,
+  };
+}
+
+/** Lunch boxes: a packed box, the gap between boxes in the row, and the row's slots (19 cookies make at most five boxes). */
+export const BOX_W = 120;
+export const BOX_H = 100;
+export const BOX_PITCH = 140;
+export const BOX_SLOTS = 5;
+/** The stack of empty boxes, a target (the basket is the other). */
+export const STACK_W = 150;
+export const STACK_H = 130;
+/** Basket cookies are drawn small (they are not targets), in rows of five. */
+export const BASKET_COOKIE = 0.55;
+const BASKET_PER_ROW = 5;
+const COOKIE_DX = 80;
+const COOKIE_DY = 58;
+const BASKET_W = BASKET_PER_ROW * COOKIE_DX + 50;
+/** Friends at the `full` answer stand at level 11's scale. */
+const FRIEND_SCALE = 0.52;
+
+/**
+ * Lunch boxes (docs/definitions/monster-munch-lunch-boxes.md). From the bottom: the basket (the tray, tappable, rows of five
+ * small cookies), the packed row of up to five boxes, the friends' seats above their boxes, then the sign or the pads. Held
+ * upright the box stack sits at the right of the pads' row, where level 11's cave is; sideways it sits left of the basket,
+ * under her thumb. Clear of Home and `?` (top-left) and the guide (bottom-left).
+ */
+function lunchLayout(v: View, s: MunchSeating): MunchLayout {
+  const upright = !!v.upright && v.h > v.w * 1.1;
+  const rows = Math.max(1, Math.ceil(s.snacks / BASKET_PER_ROW));
+  const h = Math.max(STACK_H, rows * COOKIE_DY + 34);
+  const cx = upright ? (160 + v.w - 20) / 2 : v.w / 2 + 60;
+  const tray = { x: cx - BASKET_W / 2, y: v.h - 15 - h, w: BASKET_W, h };
+  const cookies: Pt[] = Array.from({ length: s.snacks }, (_, i) => ({
+    x: tray.x + 25 + COOKIE_DX / 2 + (i % BASKET_PER_ROW) * COOKIE_DX,
+    y: tray.y + 17 + COOKIE_DY / 2 + Math.floor(i / BASKET_PER_ROW) * COOKIE_DY,
+  }));
+  const rowY = tray.y - 25 - BOX_H / 2;
+  const rowX = upright
+    ? spread(BOX_SLOTS, 20, v.w - 20, BOX_PITCH)
+    : spread(BOX_SLOTS, cx - 350, cx + 350, BOX_PITCH);
+  const row = rowX.map((x) => ({ x, y: rowY }));
+  const baseline = rowY - BOX_H / 2 - 10;
+  const actionY = baseline - MONSTER_H * FRIEND_SCALE - (upright ? 95 : 85);
+  const padX = upright ? v.w / 2 - 80 : cx;
+  const sign = { x: upright ? padX : Math.max(300, cx - 260), y: actionY };
+  const stack = upright
+    ? { x: v.w - 90, y: actionY }
+    : { x: tray.x - 30 - STACK_W / 2, y: tray.y + h - STACK_H / 2 };
+  return {
+    tray,
+    scale: FRIEND_SCALE,
+    baseline,
+    monsterX: rowX.slice(0, 4),
+    snacks: [],
+    sign,
+    bell: stack,
+    cave: stack,
+    pads: spread(s.pads, padX - 225, padX + 225, 150).map((x) => ({ x, y: actionY })),
+    upright,
+    boxes: { stack, row, cookies },
   };
 }

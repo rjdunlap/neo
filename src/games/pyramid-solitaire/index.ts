@@ -5,7 +5,7 @@ import type { GameModule } from '../types';
 import { LEVELS, planFor } from './logic';
 import { lazyCreate } from '../lazy';
 import { cardArt } from './common';
-import { lakePicture } from '../../art/place-objects/lantern-lake';
+import { placePicture } from '../../art/place-objects';
 
 function icon(seed = 0): Container {
   const c = new Container();
@@ -33,7 +33,7 @@ export const pyramidSolitaire: GameModule = {
     'Before lifting a pair, predict which card it will uncover. Can you save a match for that card?',
   offScreen:
     'Draw a small pyramid of numbered paper cards. Lift exposed pairs that make thirteen, or a thirteen by itself.',
-  hubIcon: () => lakePicture('pyramid-solitaire'),
+  hubIcon: () => placePicture('pyramid-solitaire'),
   sticker: (seed) => {
     const c = icon(seed);
     c.pivot.set(0, -110);

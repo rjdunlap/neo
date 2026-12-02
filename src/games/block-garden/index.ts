@@ -3,33 +3,11 @@ import { swatch } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { Rng } from '../../engine/random';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { ENTRY_LEVELS, LEVELS, planFor } from './logic';
 import { lazyCreate } from '../lazy';
-import { SOIL, STONE, seedSquare, flowerArt, PETALS } from './common';
-
-class GardenIcon extends WigglyIcon {
-  constructor() {
-    const c = new Container();
-    const g = new Graphics();
-    g.roundRect(-58, -126, 116, 116, 18).fill(SOIL.line);
-    for (const [r, cc] of [
-      [0, 0],
-      [0, 1],
-      [1, 0],
-      [1, 1],
-    ]) {
-      g.roundRect(-52 + cc * 54, -120 + r * 54, 50, 50, 8).fill(SOIL.fill);
-    }
-    seedSquare(g, -52, -66, 50, 'domino');
-    seedSquare(g, -2, -66, 50, 'domino');
-    g.roundRect(-46, -114, 40, 38, 14).fill(STONE.fill).stroke({ width: 3, color: STONE.line });
-    flowerArt(g, 25, -95, 24, swatch.pink.fill);
-    c.addChild(g);
-    super(c);
-  }
-}
+import { flowerArt, PETALS } from './common';
+import { placePicture } from '../../art/place-objects';
 
 function sticker(seed: number): Container {
   const rng = new Rng(seed);
@@ -61,7 +39,7 @@ export const blockGarden: GameModule = {
   coplayHint:
     'One of you points at a gap, and the other finds the shape that fills it. Say "row" and "column" out loud.',
   offScreen: 'Cut shapes from squared paper and fill a 5 × 5 grid drawn on paper, without turning them.',
-  hubIcon: () => new GardenIcon(),
+  hubIcon: () => placePicture('block-garden'),
   touchDemo: true,
   sticker,
   create: lazyCreate('block-garden', () => import('./game')),

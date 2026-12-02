@@ -6,7 +6,7 @@ import type { GameModule } from '../types';
 import { LEVELS, planFor } from './logic';
 import { lazyCreate } from '../lazy';
 import { numberArt } from './common';
-import { lakePicture } from '../../art/place-objects/lantern-lake';
+import { placePicture } from '../../art/place-objects';
 
 function iconArt(seed = 0) {
   const c = new Container();
@@ -36,7 +36,7 @@ export const numberNook: GameModule = {
   coplayHint: 'Plan together: which tile needs the empty space next? A green tile can still move.',
   offScreen:
     'Arrange numbered paper squares on a tray with one empty space. Slide one neighbour into the gap at a time.',
-  hubIcon: () => lakePicture('number-nook'),
+  hubIcon: () => placePicture('number-nook'),
   sticker: (seed) => {
     const c = iconArt(seed);
     c.pivot.set(0, -100);

@@ -22,6 +22,11 @@ export const HOW_TO: GameHowTo = {
       to: 4,
       text: "Three flaps come: open one, look, then choose the next. Three that can't decide close again. Pick the weather and press Check.",
     },
+    {
+      from: 5,
+      to: 5,
+      text: 'Five flaps, three islands. The wind names one island; open its postcard. Three flaps come, but two can be enough. Pick the weather and press Check.',
+    },
   ],
   finish: "A right Check shows tomorrow's sky arriving.",
   note: [
@@ -44,6 +49,11 @@ export const HOW_TO: GameHowTo = {
       from: 4,
       to: 4,
       text: "Rain is coming every time, so the thermometer matters: open a postcard only after the wind. Three clues that can't decide, or a ruled-out weather, is a miss; two misses or Show a hint light the flaps to open (one hint). Moving up means she chose clues with the valley's pretend rule, not that she can forecast real weather.",
+    },
+    {
+      from: 5,
+      to: 5,
+      text: "The wind can blow from three islands, so most postcards don't matter. Three clues that can't decide, or a ruled-out weather, is a miss; two misses or Show a hint light the flaps to open (one hint). Moving up means she chose clues with the valley's pretend rule, not that she can forecast real weather.",
     },
   ],
 };

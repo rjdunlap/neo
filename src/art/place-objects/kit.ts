@@ -1,6 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import type { HubIcon } from '../../games/types';
-import { toward, wood } from '../palette';
+import { cream, ink, swatch, toward, wood } from '../palette';
+import { label } from '../../ui/text';
 
 /**
  * Small drawing helpers for a game's picture drawn as a thing that stands in its place ("Next door", the picture redraw of
@@ -133,4 +134,68 @@ export class PlaceIcon extends Container implements HubIcon {
       s.rotation = Math.sin(this.clock * 1.8 + i * 1.3) * this.amount;
     });
   }
+}
+
+export const water = 0x7cc4e8;
+
+export const deep = 0x5aaed8;
+
+export const stone = 0xb9c3cc;
+
+export const grassTop = 0x8fd06a;
+
+export const text = (
+  s: string,
+  size: number,
+  x: number,
+  y: number,
+  color = ink,
+  weight: '500' | '600' = '600',
+) => {
+  const t = label(s, size, color, weight);
+  t.position.set(x, y);
+  return t;
+};
+
+/** A pond or puddle on the ground, its middle at (cx, cy), with a grassy rim. */
+export function pool(g: Graphics, cx: number, cy: number, rx: number, ry: number) {
+  g.ellipse(cx, cy + 4, rx + 8, ry + 6).fill(grassTop);
+  g.ellipse(cx, cy, rx, ry).fill(water);
+  g.ellipse(cx - rx * 0.1, cy - ry * 0.15, rx * 0.7, ry * 0.55).fill(lit(water, 0.18));
+}
+
+/** A paper lantern hanging from (0, 0), as its own piece so it can sway. */
+export function lantern(r = 18): Container {
+  const g = new Graphics();
+  g.moveTo(0, 0).lineTo(0, 10).stroke({ width: 2, color: ink });
+  g.circle(0, 10 + r * 1.1, r * 1.9).fill({ color: swatch.yellow.light, alpha: 0.35 });
+  g.rect(-r * 0.5, 8, r, 6).fill(ink);
+  g.ellipse(0, 10 + r * 1.1, r * 0.95, r * 1.15).fill(swatch.orange.fill);
+  g.ellipse(0, 10 + r * 1.1, r * 0.45, r * 0.9).fill(swatch.yellow.fill);
+  g.rect(-r * 0.5, 8 + r * 2.1, r, 5).fill(ink);
+  const c = new Container();
+  c.addChild(g);
+  return c;
+}
+
+/** A flower seen a little from above, on a short stem, its foot at (x, y). */
+export function bloom(g: Graphics, x: number, y: number, color: number, s = 1) {
+  g.rect(x - 1.5 * s, y - 16 * s, 3 * s, 16 * s).fill(swatch.green.line);
+  const cy = y - 18 * s;
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2;
+    g.ellipse(x + Math.cos(a) * 7 * s, cy + Math.sin(a) * 4.5 * s, 6 * s, 4.5 * s).fill(color);
+  }
+  g.ellipse(x, cy, 4 * s, 3 * s).fill(swatch.yellow.fill);
+}
+
+/** A little sailing boat on the water, its keel at (0, 0). */
+export function boat(): Container {
+  const g = new Graphics();
+  g.poly([-22, -10, 22, -10, 14, 0, -14, 0]).fill(swatch.red.fill);
+  g.rect(-1.5, -44, 3, 34).fill(wood.line);
+  g.poly([2, -42, 22, -14, 2, -14]).fill(cream);
+  const c = new Container();
+  c.addChild(g);
+  return c;
 }

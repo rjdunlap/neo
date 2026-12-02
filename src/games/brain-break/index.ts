@@ -6,7 +6,7 @@ import type { GameModule } from '../types';
 import { LEVELS, planFor } from './logic';
 import { lazyCreate } from '../lazy';
 import { stoneArt } from './common';
-import { lakePicture } from '../../art/place-objects/lantern-lake';
+import { placePicture } from '../../art/place-objects';
 
 export const brainBreak: GameModule = {
   id: 'brain-break',
@@ -34,7 +34,7 @@ export const brainBreak: GameModule = {
     'Take turns finding the next stone, or let one person call the number and the other find it. With sums, one person reads a sum aloud and the other says what it makes. With fractions and decimals, one person says which is smaller aloud. With sums, take-aways and times, one person works each out aloud and the other says which is smaller. In Two trails, one person finds the numbers and the other finds the letters.',
   offScreen:
     'Shuffle numbered paper squares on a table and point to them in order, at your own pace; later, write sums on the squares and lay them out in order.',
-  hubIcon: () => lakePicture('brain-break'),
+  hubIcon: () => placePicture('brain-break'),
   sticker: (seed) => {
     const c = stoneArt(String(1 + ((seed >>> 0) % 25)));
     c.addChild(

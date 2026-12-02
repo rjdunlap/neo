@@ -8,7 +8,7 @@ import { LEVELS, RAILS, describeLevel, railPosts, type Pools } from './logic';
 import pools from './pools.json';
 import { lazyCreate } from '../lazy';
 import { lantern, paw } from './common';
-import { lakePicture } from '../../art/place-objects/lantern-lake';
+import { placePicture } from '../../art/place-objects';
 
 /** A little field: posts, the given rails and one mark, for the hub icon and the sticker. */
 function miniField(s: number, mask: number, mark: 'lantern' | 'paw'): Container {
@@ -54,7 +54,7 @@ export const game: GameModule = {
     'Talk through the rail together before it is laid: what does it hand the pet? Swap the phone after a round.',
   offScreen:
     'Dots and boxes on squared paper: a three by three field of dots for a quick game, or five by five for a long one.',
-  hubIcon: () => lakePicture('fence-the-field'),
+  hubIcon: () => placePicture('fence-the-field'),
   sticker,
   upright: true,
   touchDemo: true,

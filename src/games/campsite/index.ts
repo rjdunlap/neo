@@ -2,11 +2,11 @@ import { Container, Graphics } from 'pixi.js';
 import { ink, swatch } from '../../art/palette';
 import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, describeLevel } from './logic';
 import { lazyCreate } from '../lazy';
 import { tentShape, treeShape } from './common';
+import { placePicture } from '../../art/place-objects';
 
 function picture() {
   const c = new Container();
@@ -39,7 +39,7 @@ export const game: GameModule = {
     'Draw a four-by-four grid with three trees, write the counts beside it, and use buttons for tents.',
   music: STYLES.quiet,
   touchDemo: true,
-  hubIcon: () => new WigglyIcon(picture()),
+  hubIcon: () => placePicture('campsite'),
   sticker: (_seed) => picture(),
   create: lazyCreate('campsite', () => import('./game')),
 };

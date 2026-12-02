@@ -3,30 +3,12 @@ import { swatch } from '../../art/palette';
 import { starPoints } from '../../art/shapes';
 import { STYLES } from '../../audio/music';
 import { Rng } from '../../engine/random';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { LEVELS, planFor, FOLLOW_LEVEL, PAT_LEVEL } from './logic';
 import { rangeFor } from '../../progress/difficulty';
 import { lazyCreate } from '../lazy';
 import { ballArt } from './common';
-
-class BounceIcon extends WigglyIcon {
-  constructor() {
-    const c = new Container();
-    const t = new Graphics()
-      .roundRect(-120, -170, 240, 150, 26)
-      .fill(swatch.teal.light)
-      .stroke({ width: 6, color: swatch.teal.line });
-    t.roundRect(-100, -140, 18, 90, 9)
-      .fill(swatch.pink.fill)
-      .roundRect(82, -130, 18, 90, 9)
-      .fill(swatch.blue.fill);
-    const b = ballArt();
-    b.position.set(10, -100);
-    c.addChild(t, b);
-    super(c);
-  }
-}
+import { placePicture } from '../../art/place-objects';
 
 function sticker(seed: number): Container {
   const rng = new Rng(seed);
@@ -63,7 +45,7 @@ export const bounceBack: GameModule = {
     school:
       'Roll a ball at a wall from three different spots. Before each roll, point to where it will come back, then check.',
   },
-  hubIcon: () => new BounceIcon(),
+  hubIcon: () => placePicture('bounce-back'),
   touchDemo: true,
   sticker,
   create: lazyCreate('bounce-back', () => import('./game')),

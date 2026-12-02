@@ -57,6 +57,11 @@ export const HOW_TO: GameHowTo = {
       to: 13,
       text: 'Some monsters start with more food than others. Tap a monster to take one out onto the tray, drag it to a monster with fewer, and ring the bell when everyone has the same. Then tap how many each monster has.',
     },
+    {
+      from: 14,
+      to: 14,
+      text: 'Tap the boxes to pack four cookies at a time. When fewer than four are left, listen to the question: boxes needed so no cookie is left out, full boxes for friends, or cookies for the pet. Tap that number.',
+    },
   ],
   finish: [
     { to: 6, text: 'The round ends when the monster has the right amount.' },
@@ -72,5 +77,6 @@ export const HOW_TO: GameHowTo = {
       text: 'The round ends when the sharing is fair and the counting questions are answered.',
     },
     { from: 13, to: 13, text: 'The round ends when every monster has the same and the count is answered.' },
+    { from: 14, to: 14, text: 'The round ends when the question is answered.' },
   ],
 };

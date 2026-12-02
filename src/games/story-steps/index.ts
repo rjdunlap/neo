@@ -1,12 +1,12 @@
 import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
 import { lazyCreate } from '../lazy';
-import { WigglyIcon } from '../shared';
 import type { GameModule } from '../types';
 import { storySticker } from './art';
 import { GROW_LEVEL, LEVELS, REPAIR_PLAN, stripPlan, UNTANGLE_PLAN, WATCH_LEVEL, WATCH_PLAN } from './logic';
 import { PREDICTION_PLAN } from './predictions';
 import { THEATER_PLANS, VIEWPOINTS_NAME } from './theater-logic';
+import { placePicture } from '../../art/place-objects';
 
 export const storySteps: GameModule = {
   id: 'story-steps',
@@ -46,7 +46,7 @@ export const storySteps: GameModule = {
     lap: 'Stack two blocks together, or look at a photo of a plant growing.',
     toddler: 'Talk through photos of a familiar activity.',
   },
-  hubIcon: () => new WigglyIcon(storySticker()),
+  hubIcon: () => placePicture('story-steps'),
   sticker: () => storySticker(),
   // Every story game is its own chunk (G3c pilot): they load when a round opens, not with the island.
   create: lazyCreate('story-steps', () => import('./game')),

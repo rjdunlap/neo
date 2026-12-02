@@ -7,7 +7,7 @@ import type { GameModule } from '../types';
 import { LEVELS, planFor } from './logic';
 import { lazyCreate } from '../lazy';
 import { gem } from './common';
-import { lakePicture } from '../../art/place-objects/lantern-lake';
+import { placePicture } from '../../art/place-objects';
 
 function sticker(seed: number) {
   const c = new Container(),
@@ -47,7 +47,7 @@ export const gemSwap: GameModule = {
     'Predict which gems will fall after a line disappears. Compare two possible swaps before choosing.',
   offScreen:
     'Arrange colored counters in a grid. Exchange neighbours to make a line of three, then slide the counters above into the gaps.',
-  hubIcon: () => lakePicture('gem-swap'),
+  hubIcon: () => placePicture('gem-swap'),
   sticker,
   create: lazyCreate('gem-swap', () => import('./game')),
 };
