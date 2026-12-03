@@ -265,6 +265,8 @@ export const GROW_PLAN = {
  * a short story play in order when tapped. A story told, not asked — there is no wrong tap, miss or hint.
  */
 export const WATCH_LEVEL = 16;
+/** Story Theater, Which comes first? (stable ID 17, school only, after 14). */
+export const ARRANGE_LEVEL = 17;
 export const WATCH_PLAN = {
   kind: 'watch',
   count: 3,
@@ -427,5 +429,6 @@ export const LEVELS: BandLevels = {
   preschool: { min: 2, max: 5 },
   // Pre-K tops out at the picnic show (12); 9–11 stay school only, and no saved level is renumbered.
   prek: { min: 4, max: 12, order: [4, 5, 6, 7, 8, 12] },
-  school: { min: 6, max: 14 },
+  // Level 17 (Which comes first?) follows 14; 15 and 16 are the lap and toddler entries and stay out of school's order.
+  school: { min: 6, max: 17, order: [6, 7, 8, 9, 10, 11, 12, 13, 14, 17] },
 };
