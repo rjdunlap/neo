@@ -689,6 +689,7 @@ describe('game registry', () => {
       'lasso-loops',
       'last-pebble',
       'lemonade-stand',
+      'letter-bumpers',
       'letter-trails',
       'life-story-lab',
       'lift-it',

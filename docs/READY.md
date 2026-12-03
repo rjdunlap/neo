@@ -24,9 +24,8 @@ A playtest fix goes in Next ten under the phone lines.
 
 ### Word and arcade playtest builds
 
-Build one phone prototype per session. Word Hop is built ([its page](games/word-hop.md)); Letter Bumpers is next (in Next ten). Use the [rounds and playtest prompts](IDEAS.md#word-and-arcade-hybrids), and use feedback to reorder later builds.
+Build one phone prototype per session. Word Hop ([its page](games/word-hop.md)) and Letter Bumpers ([its page](games/letter-bumpers.md)) are built; Rhyme Rally is next (in Next ten). Use the [rounds and playtest prompts](IDEAS.md#word-and-arcade-hybrids), and use feedback to reorder later builds.
 
-- **Rhyme Rally** (`rhyme-rally`, new interaction): choose rhyming lines between short music phrases and tap along when the band plays them back.
 - **Word Herd** (`word-herd`, new interaction): build calls from a shared rack to guide critters through a pen.
 - **Word Stack** (`word-stack`, new interaction): make word blocks and choose how to stack them into a stable perch.
 - **Word Kitchen** (`word-kitchen`, new interaction): make ingredient words from a shared rack and choose an order the letters can serve.
