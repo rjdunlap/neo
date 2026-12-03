@@ -76,6 +76,7 @@ import { createSuite as createWordHop } from './suites/word-hop-play.mjs';
 import { createSuite as createLetterBumpers } from './suites/letter-bumpers-play.mjs';
 import { createSuite as createWordHerd } from './suites/word-herd-play.mjs';
 import { createSuite as createWordKitchen } from './suites/word-kitchen-play.mjs';
+import { createSuite as createPackUnpack } from './suites/pack-unpack-play.mjs';
 import { createSuite as createRhymeRally } from './suites/rhyme-rally-play.mjs';
 import { createSuite as createWordStack } from './suites/word-stack-play.mjs';
 import { createSuite as createVineSnip } from './suites/vine-snip-play.mjs';
@@ -461,6 +462,7 @@ export const SUITES = [
   'letterbumpers',
   'wordherd',
   'wordkitchen',
+  'packunpack',
   'rhymerally',
   'wordstack',
   'vinesnip',
@@ -693,6 +695,7 @@ export const ALL_SUITES = [
   'letterbumpers',
   'wordherd',
   'wordkitchen',
+  'packunpack',
   'rhymerally',
   'wordstack',
   'vinesnip',
@@ -1133,6 +1136,7 @@ export function createChecks(fixture) {
   install(createLetterBumpers(shared));
   install(createWordHerd(shared));
   install(createWordKitchen(shared));
+  install(createPackUnpack(shared));
   install(createRhymeRally(shared));
   install(createWordStack(shared));
   install(createVineSnip(shared));
@@ -1442,6 +1446,7 @@ export async function runSuite(suite, fixture) {
     letterBumpersPlay,
     wordHerdPlay,
     wordKitchenPlay,
+    packUnpackPlay,
     rhymeRallyPlay,
     wordStackPlay,
     vineSnipPlay,
@@ -1731,6 +1736,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'letterbumpers') await letterBumpersPlay();
   if (suite === 'all' || suite === 'wordherd') await wordHerdPlay();
   if (suite === 'all' || suite === 'wordkitchen') await wordKitchenPlay();
+  if (suite === 'all' || suite === 'packunpack') await packUnpackPlay();
   if (suite === 'all' || suite === 'rhymerally') await rhymeRallyPlay();
   if (suite === 'all' || suite === 'wordstack') await wordStackPlay();
   if (suite === 'all' || suite === 'vinesnip') await vineSnipPlay();
