@@ -48,7 +48,9 @@ export function canGetOn(c: Case, p: Position, rider: number): boolean {
 export function getsOff(c: Case, p: Position, stop: number): number[] {
   const lo = Math.min(p.lift, stop);
   const hi = Math.max(p.lift, stop);
-  return p.riders.flatMap((s, i) => (s === RIDING && c.riders[i].to >= lo && c.riders[i].to <= hi ? [i] : []));
+  return p.riders.flatMap((s, i) =>
+    s === RIDING && c.riders[i].to >= lo && c.riders[i].to <= hi ? [i] : [],
+  );
 }
 
 /** Stops an action adds to the meter. */
@@ -140,7 +142,8 @@ export function nearestFirst(c: Case): number {
   let p = start(c);
   let total = 0;
   for (let guard = 0; guard < 100 && !finished(p); guard++) {
-    for (let i = 0; i < c.riders.length; i++) if (canGetOn(c, p, i)) p = apply(c, p, { kind: 'on', rider: i });
+    for (let i = 0; i < c.riders.length; i++)
+      if (canGetOn(c, p, i)) p = apply(c, p, { kind: 'on', rider: i });
     const free = onBoard(p) < c.seats;
     const targets = new Set<number>();
     p.riders.forEach((s, i) => {
@@ -278,4 +281,6 @@ export function hintWords(c: Case, a: Action): { line: HintLine; slots: { stop: 
 }
 
 export const finishWords = (n: number, best: number) =>
-  n <= best ? `Delivered in ${n} stops, the fewest there is.` : `Delivered in ${n} stops. It can be done in ${best}.`;
+  n <= best
+    ? `Delivered in ${n} stops, the fewest there is.`
+    : `Delivered in ${n} stops. It can be done in ${best}.`;

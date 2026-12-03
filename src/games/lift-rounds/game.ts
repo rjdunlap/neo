@@ -120,7 +120,11 @@ class Round implements Game {
     this.L = layout(ctx.view, this.case.seats)!;
     ctx.stage.addChild(this.root);
     this.root.addChild(this.backdrop, this.shaft, this.marks);
-    for (const stop of STOPS) this.landings.set(stop, control(this.root, () => this.tapLanding(stop)));
+    for (const stop of STOPS)
+      this.landings.set(
+        stop,
+        control(this.root, () => this.tapLanding(stop)),
+      );
     this.root.addChild(this.car);
     this.riders = this.case.riders.map((_, i) => control(this.root, () => this.tapRider(i)));
     this.root.addChild(this.bar, this.note);
@@ -364,7 +368,10 @@ class Round implements Game {
     s.rect(L.shaftX - half, shaftTop, 2 * half, bottom - shaftTop).fill({ color: 0xffffff, alpha: 0.28 });
     for (const x of [L.shaftX - half - 6, L.shaftX + half - 6])
       paperRect(s, x, shaftTop, 12, bottom - shaftTop, 6, swatch.teal.fill, { amp: 0.5 * U, seed: x });
-    paperRect(s, L.shaftX - half - 14, shaftTop - 8, 2 * half + 28, 16, 8, swatch.teal.fill, { amp: 0.5 * U, seed: 5 });
+    paperRect(s, L.shaftX - half - 14, shaftTop - 8, 2 * half + 28, 16, 8, swatch.teal.fill, {
+      amp: 0.5 * U,
+      seed: 5,
+    });
   }
 
   private draw() {
@@ -378,17 +385,28 @@ class Round implements Game {
       const b = this.L.buttons[i];
       const off = (i < 2 && !this.history.length) || this.done;
       c.node.alpha = off ? 0.55 : 1;
-      place(c, b, finish({ w: b.w, h: b.h, corner: 17 }, [swatch.brown, swatch.white, swatch.yellow][i]), label(BUTTONS[i], 25));
+      place(
+        c,
+        b,
+        finish({ w: b.w, h: b.h, corner: 17 }, [swatch.brown, swatch.white, swatch.yellow][i]),
+        label(BUTTONS[i], 25),
+      );
     });
   }
 
   private drawLandings() {
     for (const stop of STOPS) {
       const b = this.L.landings.get(stop)!;
-      const sw = stop === 0 ? { fill: wood.fill, line: wood.line, light: wood.light } : stop > 0 ? swatch.brown : swatch.white;
+      const sw =
+        stop === 0
+          ? { fill: wood.fill, line: wood.line, light: wood.light }
+          : stop > 0
+            ? swatch.brown
+            : swatch.white;
       const floor = b.h / 2 - 16;
       const g = new Graphics();
-      if (this.pos.lift === stop) g.roundRect(-b.w / 2, -b.h / 2, b.w, b.h, 16).fill({ color: cream, alpha: 0.5 });
+      if (this.pos.lift === stop)
+        g.roundRect(-b.w / 2, -b.h / 2, b.w, b.h, 16).fill({ color: cream, alpha: 0.5 });
       g.roundRect(-b.w / 2, floor, b.w, 22, 9)
         .fill(stop < 0 ? 0xb8c2cc : sw.fill)
         .stroke({ width: 4, color: stop < 0 ? 0x7d8894 : sw.line });
@@ -407,7 +425,10 @@ class Round implements Game {
       const tab = new Graphics()
         .roundRect(-26, -20, 52, 40, 10)
         .fill(stop < 0 ? swatch.blue.light : stop === 0 ? wood.light : swatch.yellow.light)
-        .stroke({ width: 3, color: stop < 0 ? swatch.blue.line : stop === 0 ? wood.line : swatch.yellow.line });
+        .stroke({
+          width: 3,
+          color: stop < 0 ? swatch.blue.line : stop === 0 ? wood.line : swatch.yellow.line,
+        });
       const n = label(stop < 0 ? `−${-stop}` : String(stop), 28, ink);
       const tx = side * (b.w / 2 - 30);
       tab.position.set(tx, floor + 11);

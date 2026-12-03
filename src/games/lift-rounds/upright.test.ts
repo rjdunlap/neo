@@ -26,7 +26,9 @@ describe.each(Object.entries(views))('Lift Rounds on %s', (_, view) => {
     // At the lift's landing each waiting rider is its own target: three on any landing still fit.
     for (const stop of STOPS) {
       const others = landings(l).filter((t) => t.what !== `landing ${STOPS.indexOf(stop)}`);
-      expect(uprightProblems(view, [...targets(l.slots.get(stop)!, `rider ${stop} `), ...others], 64)).toEqual([]);
+      expect(
+        uprightProblems(view, [...targets(l.slots.get(stop)!, `rider ${stop} `), ...others], 64),
+      ).toEqual([]);
     }
     // The car fits between the landings on both sides of the shaft.
     const nearest = Math.min(...[...l.landings.values()].map((b) => Math.abs(b.x - l.shaftX) - b.w / 2));

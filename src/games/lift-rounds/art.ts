@@ -23,10 +23,7 @@ export function tagArt(stop: number, scale = 1, done = false): Container {
     .roundRect(-26, 8, 52, 38, 9)
     .fill(sw.light)
     .stroke(line(sw.line, 4));
-  if (stop < 0)
-    g.circle(19, 15, 4)
-      .circle(13, 9, 3)
-      .stroke({ width: 2, color: sw.line });
+  if (stop < 0) g.circle(19, 15, 4).circle(13, 9, 3).stroke({ width: 2, color: sw.line });
   const n = label(numeral(stop), 26, ink);
   n.y = 28;
   node.addChild(g, n);
@@ -76,11 +73,7 @@ export function seatsArt(seats: number, filled: number): Graphics {
 /** The hub icon and sticker: the glass lift over the water with two riders and a tag. */
 export function iconArt(): Container {
   const node = new Container();
-  const g = new Graphics()
-    .circle(0, 0, 48)
-    .fill(cream)
-    .rect(-6, -40, 12, 80)
-    .fill(swatch.teal.fill);
+  const g = new Graphics().circle(0, 0, 48).fill(cream).rect(-6, -40, 12, 80).fill(swatch.teal.fill);
   g.moveTo(-44, 14)
     .bezierCurveTo(-24, 6, -12, 22, 0, 14)
     .bezierCurveTo(12, 6, 24, 22, 44, 14)

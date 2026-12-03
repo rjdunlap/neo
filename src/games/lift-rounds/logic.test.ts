@@ -38,7 +38,8 @@ function randomPosition(c: Case, rng: Rng, steps: number): Position {
   for (let i = 0; i < steps; i++) {
     if (finished(p)) break;
     const options: Action[] = [];
-    for (let s = -5; s <= 5; s++) if (allowed(c, p, { kind: 'ride', stop: s })) options.push({ kind: 'ride', stop: s });
+    for (let s = -5; s <= 5; s++)
+      if (allowed(c, p, { kind: 'ride', stop: s })) options.push({ kind: 'ride', stop: s });
     c.riders.forEach((_, r) => {
       if (canGetOn(c, p, r)) options.push({ kind: 'on', rider: r });
     });
@@ -265,7 +266,8 @@ describe('no dead ends', () => {
 
 function randomAction(c: Case, p: Position, rng: Rng): Action {
   const options: Action[] = [];
-  for (let s = -5; s <= 5; s++) if (allowed(c, p, { kind: 'ride', stop: s })) options.push({ kind: 'ride', stop: s });
+  for (let s = -5; s <= 5; s++)
+    if (allowed(c, p, { kind: 'ride', stop: s })) options.push({ kind: 'ride', stop: s });
   c.riders.forEach((_, r) => {
     if (canGetOn(c, p, r)) options.push({ kind: 'on', rider: r });
   });
