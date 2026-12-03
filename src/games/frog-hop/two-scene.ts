@@ -1,6 +1,6 @@
 import { Container, Graphics, Rectangle, type Text } from 'pixi.js';
 import { frogArt } from '../../art/animals';
-import { ink, swatch, wood } from '../../art/palette';
+import { ink, swatch } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { sfx } from '../../audio/sfx';
 import { GUIDE_CORNER } from '../../creatures/home-layout';
@@ -9,7 +9,7 @@ import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
 import type { Game, GameContext, TouchIntent } from '../types';
-import { POND_SKY } from './along-scene';
+import { drawSignBoard, POND_SKY } from './art';
 import { hintCharge, meetings, twoLayout, twoMiss, twoQuestions, TWO_TOP, type HopQuestion } from './logic';
 import { Pad } from './pad-art';
 
@@ -335,11 +335,7 @@ export class TwoFrogs implements Game {
     });
     this.drawMarks();
     const s = L.sign;
-    this.signBoard
-      .clear()
-      .roundRect(s.x, s.y, s.w, s.h, 24)
-      .fill(wood.light)
-      .stroke({ width: 6, color: wood.line });
+    drawSignBoard(this.signBoard, s.x, s.y, s.w, s.h);
     const cy = s.y + s.h / 2;
     const lx = s.x + s.w * 0.28;
     const rx = s.x + s.w * 0.72;
