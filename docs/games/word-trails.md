@@ -25,7 +25,7 @@
 ## Design notes
 
 - The second of the [word and arcade playtest builds](../READY.md#word-and-arcade-playtest-builds) ([proposal](../IDEAS.md#word-and-arcade-hybrids)). The question for the phone playtest is whether players look for different places to use a word they found.
-- Only reviewed everyday three-letter words lay a trail (`WORDS` in `logic.ts`); any of them that fits is accepted, so most maps have several trails (PAN, TAN, PIN or TIN through SAND's N).
+- Only reviewed everyday three-letter words lay a trail (`src/content/everyday-words.ts`, shared with Word Hop); any of them that fits is accepted, so most maps have several trails (PAN, TAN, PIN or TIN through SAND's N).
 - Spelling, a non-word, a word with no room, laying a word that does not reach, the back arrow and a short walk while another word could still be laid are all free. A walk that stops short with no word left to lay is one miss; two in a row light the next step. Show a hint counts one.
 - Rules, maps, the solver and hints are in `logic.ts` (`TrailRound`, `solutions`, `nextMove`); the hint and the ghost finger follow the trail closest to what is on the map now, taking a word back first when it is in the way.
 - Words always read left to right and top to bottom, so a round varies by map and a shuffled rack, never by mirroring.
