@@ -1,5 +1,7 @@
 # Lift Rounds, levels 1–4 (definition)
 
+**Built:** levels 1–2 (PR [#2697](https://github.com/rjdunlap/neo/pull/2697), batch `lift-rounds 1`); to build levels 3–4, read “Build batches”, item 2.
+
 Documentation packet, 2026-12-03, branch `claude/define-lift-rounds`, [PR #2692](https://github.com/rjdunlap/neo/pull/2692). Slice 5 of the [integers study](../deep-dives/subjects/integers.md#build-slices-in-order), its grown-up row: "deliver every rider to their stop with the fewest stops travelled, two riders at a time; par by search". The study held it for the Lantern Lake capacity test, and the [2026-11-17 record](../archive/DECISIONS-2026-11-17.md#games) says that test is met, so it is an ordinary new grown-up game. Two build batches follow below.
 
 ## What you do

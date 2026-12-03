@@ -55,7 +55,7 @@ For when there is one; nothing has been tried on an iPad yet.
 
 <!-- generated: land counts (npm run game-docs) -->
 
-The island is a world of **11 themed lands**: **Bubble Beach** (16), **Music Mountain** (8), **Painted Canyon** (12), **Barnyard** (15), **Counting Cove** (14), **Cozy Village** (23), **Rainbow Meadow** (19), **Puzzle Peaks** (21), **Story Grove** (31), **Tinker Lab** (34) and **Lantern Lake** (32, grown-up puzzles, shown to a child behind its signpost).
+The island is a world of **11 themed lands**: **Bubble Beach** (16), **Music Mountain** (8), **Painted Canyon** (12), **Barnyard** (15), **Counting Cove** (14), **Cozy Village** (23), **Rainbow Meadow** (19), **Puzzle Peaks** (21), **Story Grove** (31), **Tinker Lab** (34) and **Lantern Lake** (33, grown-up puzzles, shown to a child behind its signpost).
 
 <!-- end generated -->
 
@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 225 games; the 191 child games are listed below and the 34 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 190 games, and "grown-up" (13 and up) is played by 74 games: the 34 grown-up puzzles and 40 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 226 games; the 191 child games are listed below and the 35 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 190 games, and "grown-up" (13 and up) is played by 75 games: the 35 grown-up puzzles and 40 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -311,7 +311,7 @@ A separate route for grown-ups (two taking turns, or **Just me** with a puzzle s
 
 <!-- generated: grown-up count (npm run game-docs) -->
 
-These 34 are island games for the grown-up band: Marble Jump in Puzzle Peaks, Log Roll in Tinker Lab and 32 in Lantern Lake. All play by touch on the island; 26 are touch-only, and 8 also play with a controller on the couch.
+These 35 are island games for the grown-up band: Marble Jump in Puzzle Peaks, Log Roll in Tinker Lab and 33 in Lantern Lake. All play by touch on the island; 27 are touch-only, and 8 also play with a controller on the couch.
 
 <!-- end generated -->
 
@@ -355,6 +355,7 @@ Pond Conga was the last that took only a controller; the island's route to a con
 | [Workshop Cases](docs/games/workshop-cases.md) | Lantern Lake | 3 | read three neighbors' tested prototype carts in a results table (a tick or cross for each of four conditions), then build one cart from a six-part workshop tray that passes all four; copying each condition's winner clashes on one socket, so she swaps in the part that does both jobs (school, about 10 and up, and grown-ups) |
 | [The Water Commissioner](docs/games/water-commissioner.md) | Lantern Lake | 2 | A spring sits at the top of a hillside town, with two public fountains, a bath, a house and a few stone basins below it, each stone showing its height. She taps faint marks to lay stone channels and taps again to lift them, then opens the spring for a dry day and a full day. The town's rule is the old one: every public fountain runs before any bath or house, every channel falls, and the fewest channels win. The learning is planning a network under an order constraint. |
 | [Box Balance](docs/games/box-balance.md) | Lantern Lake | 4 | One seesaw with lettered A boxes and blocks on both trays: take the same off both trays and share until one A box stands alone across from blocks, which is its weight. |
+| [Lift Rounds](docs/games/lift-rounds.md) | Lantern Lake | 2 | Sea Lift's glass lift on the pier, stops from five above the water to five below, with three riders waiting on landings each holding their stop's tag and only two seats: tap landings to ride and riders to let them on, and every stop the lift travels counts on the meter. |
 
 <!-- end generated -->
 
@@ -591,6 +592,7 @@ BROWSER_SUITE=woods WOODS_ONLY=penguin npm run test:browser       # one game's o
 | `fencethefield` | Fence the Field levels 1, 2 and 4 via Lantern Lake at 390×625 with captions: at level 1 a laid rail tapped (free) and sound rails to the last one (0 misses, 0 hints); at level 2 a rail that costs a plot laid, answered by the pet and stepped back (one miss), the same rail again (free), Help twice (one hint), rotation to sideways keeping the field, count and glow; at level 4 the whole run taken (her claims, the run she must open and the pet taking it replayed, then stepped back: one miss) and the leave-two hint followed; one sticker per round and return to the same land page. `FENCE_FROM=4` plays level 4 alone. | Ghost finger: `FINGER_ONLY=fence-the-field FINGER_LEVELS=4 FINGER_BAND=grownup` |
 | `harbororders` | Harbor Orders levels 1–2 on Lantern Lake, with captions at 390×625, a free short check, one counted spare-morning send, Help, rotation and one sticker per order. | `BROWSER_SUITE=harbororders`; demo: `BROWSER_SUITE=fingerdemo FINGER_ONLY=harbor-orders FINGER_LEVELS=2` |
 | `boxbalance` | Box Balance levels 1–2 on Lantern Lake, with captions at 390×625: level 1 by its three shortest moves, level 2 into a dead end, Help lighting Back, then Help to the finish through a rotation; one sticker per round. | `BROWSER_SUITE=boxbalance`; demo: `BROWSER_SUITE=fingerdemo FINGER_ONLY=box-balance FINGER_LEVELS=2` |
+| `liftrounds` | Lift Rounds levels 1–2 on Lantern Lake, upright on a 390×844 touch phone with captions: level 1 by its shortest finish, level 2 filling the car at the crowded landing, a refused third rider, Back taking a ride away, then Help to the finish through a rotation; one sticker per round. | `BROWSER_SUITE=liftrounds`; demo: `BROWSER_SUITE=fingerdemo FINGER_ONLY=lift-rounds FINGER_LEVELS=2` |
 | `keyitout` | Key It Out levels 1, 2 and 4 via Lantern Lake at 390×625 with captions: at level 1 a key question read and a branch followed (free), then six sketches named in two stampings (0 misses, 0 hints) and the capture strip of the twelve part values and four hidden forms; at level 2 the page filled with no right name (one miss, the note giving the fault), a name lifted and put back (same page, free), Help twice (one hint), rotation to sideways keeping the page, chosen sketch and hint, one sticker per round and return to the same land page; at level 4 the Table page (a cell spoken, a name given and lifted), a full wrong page whose fault is a note the table disagrees with (one miss, the Table page opened at the row), an unused name swapped onto the full page (not judged), Help, the page finished. | Ghost finger: `FINGER_ONLY=key-it-out FINGER_LEVELS=4 FINGER_BAND=grownup` |
 | `jarclues` | Jar Clues levels 1–2 via Lantern Lake at 390×625 with captions: a capture strip of the jar at counts nine apart; at level 1 First clue waiting for a guess, the guess moved (free), every clue swept right (0 misses, 0 hints); at level 2 Next clue with a ruled-out number standing (one miss, the note naming the lowest wrong number), pressed again unchanged (free), Help (one hint) followed, rotation to sideways keeping the board, a screenshot at the last clue, a card that is not the count chosen (no miss), one sticker per round and return to the same land page. | Ghost finger: `FINGER_ONLY=jar-clues FINGER_LEVELS=2 FINGER_BAND=grownup` |
 | `countballots` | Count the Ballots levels 1–2 by real taps at 390×625 with captions: at level 1 a wrong pile (one miss, the ballot stays), Help (one hint, the right pile glows), the same ballot's Help again (free), every ballot sorted, the smallest pile's ballots back in the hand and sorted again, one sticker and a portrait screenshot; at level 2 the same, then a wrong first-count tap (one miss, one hint, the biggest pile glows) and the right one, a second sticker. | Ghost finger: `FINGER_ONLY=count-the-ballots FINGER_LEVELS=2 FINGER_BAND=grownup` |

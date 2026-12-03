@@ -694,6 +694,7 @@ describe('game registry', () => {
       'letter-trails',
       'life-story-lab',
       'lift-it',
+      'lift-rounds',
       'light-lab',
       'little-conductor',
       'little-helpers',

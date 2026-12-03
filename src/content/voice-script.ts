@@ -82,6 +82,7 @@ import { VOICE as letterBumpersVoice } from '../games/letter-bumpers/voice.ts';
 import { VOICE as letterTrailsVoice } from '../games/letter-trails/voice.ts';
 import { VOICE as lifeStoryLabVoice } from '../games/life-story-lab/voice.ts';
 import { VOICE as liftItVoice } from '../games/lift-it/voice.ts';
+import { VOICE as liftRoundsVoice } from '../games/lift-rounds/voice.ts';
 import { VOICE as lightLabVoice } from '../games/light-lab/voice.ts';
 import { VOICE as littleConductorVoice } from '../games/little-conductor/voice.ts';
 import { VOICE as littleHelpersVoice } from '../games/little-helpers/voice.ts';
@@ -815,6 +816,7 @@ export const SCRIPT = {
   ...letterTrailsVoice,
   ...lifeStoryLabVoice,
   ...liftItVoice,
+  ...liftRoundsVoice,
   ...lightLabVoice,
   ...littleConductorVoice,
   ...littleHelpersVoice,
