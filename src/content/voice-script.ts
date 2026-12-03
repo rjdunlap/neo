@@ -213,6 +213,7 @@ import { VOICE as welcomeWaysVoice } from '../games/welcome-ways/voice.ts';
 import { VOICE as whoAmIVoice } from '../games/who-am-i/voice.ts';
 import { VOICE as wordCodeVoice } from '../games/word-code/voice.ts';
 import { VOICE as wordGlueVoice } from '../games/word-glue/voice.ts';
+import { VOICE as wordHerdVoice } from '../games/word-herd/voice.ts';
 import { VOICE as wordHopVoice } from '../games/word-hop/voice.ts';
 import { VOICE as wordMonstersVoice } from '../games/word-monsters/voice.ts';
 import { VOICE as wordSearchVoice } from '../games/word-search/voice.ts';
@@ -942,6 +943,7 @@ export const SCRIPT = {
   ...whoAmIVoice,
   ...wordCodeVoice,
   ...wordGlueVoice,
+  ...wordHerdVoice,
   ...wordHopVoice,
   ...wordMonstersVoice,
   ...wordSearchVoice,
