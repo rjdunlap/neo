@@ -200,6 +200,7 @@ Each is dated and keeps its numbered proposals (P1…, U1…); what was adopted 
 | [FIRST-PLAY-AUDIT-2026-11-28.md](reviews/FIRST-PLAY-AUDIT-2026-11-28.md) | Which games are hard to figure out without reading the how-to card, and guided first play (a hand showing the move on the real board) with its rollout order |
 | [PROJECT-REVIEW-2026-11-28.md](reviews/PROJECT-REVIEW-2026-11-28.md) | 2026-11-28 audit of phone playtest/voice reliability, Crossword mobile ergonomics, PWA precache/boot/bundle weight, and docs/lint hygiene (items G1–G4) |
 | [CODEBASE-REVIEW-2026-11-07.md](reviews/CODEBASE-REVIEW-2026-11-07.md) | Our own code structure |
+| [BUGHUNT-2026-12-03.md](reviews/BUGHUNT-2026-12-03.md) | Nightly bug hunt: what merged in the last day played on a phone, found, fixed and left |
 | [CLAUDE-3D-ANIMATION-2026-11-22.md](reviews/CLAUDE-3D-ANIMATION-2026-11-22.md) | Tools and practices for 3D models and animation made with Claude, with a verdict on each for our creature art |
 | [WORKFLOW-REVIEWS.md](reviews/WORKFLOW-REVIEWS.md) | How sessions work here: what was measured, what changed and why (the reasons behind the session guide) |
 

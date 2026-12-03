@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { cpuNow } from '../../test-support/cpu-time';
 import {
   adjacent,
   BERRIES,
@@ -939,9 +940,9 @@ describe('Mossy Path level 11, thick moss', () => {
       for (const [fx, fy, t] of SYMMETRIES) {
         const b = transformPlan(p, fx, fy, t),
           label = `thick ${n} ${fx} ${fy} ${t}`;
-        const t0 = performance.now(),
+        const t0 = cpuNow(),
           route = completion(b, [b.start]);
-        expect(performance.now() - t0, label).toBeLessThan(50);
+        expect(cpuNow() - t0, label).toBeLessThan(50);
         expect(route, label).not.toBeNull();
         expect(routeCount(b), label).toBe(routeCount(transformPlan(p, false, false, false)));
         // The bot: follow helpFor's taps from the start; it never needs Undo and finishes with no miss.

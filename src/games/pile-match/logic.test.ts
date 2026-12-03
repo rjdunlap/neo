@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { cpuNow } from '../../test-support/cpu-time';
 import { computeView } from '../../engine/view';
 import { landing, levelsInOrder, rangeFor, stepLevel } from '../../progress/difficulty';
 import {
@@ -375,9 +376,9 @@ describe('Pile Match rules', () => {
       for (let s = 0; s < 30; s++) {
         const b = makeBoard(plan.id, rng);
         for (const mask of wander(b, plan.tray, rng, 40).filter((_, k) => k % 5 === 0)) {
-          const t0 = performance.now();
+          const t0 = cpuNow();
           hintFor(b, mask, plan.tray);
-          worst = Math.max(worst, performance.now() - t0);
+          worst = Math.max(worst, cpuNow() - t0);
           if (mask) expect(followHints(b, mask, plan.tray, 0)).toBeLessThanOrEqual(plan.pieces + plan.tray);
         }
       }

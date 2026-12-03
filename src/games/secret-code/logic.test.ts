@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { cpuNow } from '../../test-support/cpu-time';
 import { landing, stepLevel } from '../../progress/difficulty';
 import { secretCode } from './index';
 import {
@@ -179,9 +180,9 @@ describe('Detective doors', () => {
     });
     let slowest = 0;
     for (let seed = 1; seed <= 300; seed++) {
-      const t0 = performance.now();
+      const t0 = cpuNow();
       const door = detectiveDoor(plan, new Rng(seed));
-      slowest = Math.max(slowest, performance.now() - t0);
+      slowest = Math.max(slowest, cpuNow() - t0);
       expect(door).toEqual(detectiveDoor(plan, new Rng(seed)));
       expect(new Set(door.code).size).toBe(4);
       expect(door.history).toHaveLength(3);
