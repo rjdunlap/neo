@@ -352,8 +352,7 @@ export const LANDS: readonly Land[] = [
       'common-ground',
       'dream-cards',
       'rainbreak',
-      'word-trails',
-    ],
+      'word-trails', 'word-hop'],
   },
   {
     id: 'tinker-lab',
