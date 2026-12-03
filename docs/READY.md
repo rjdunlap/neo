@@ -26,9 +26,6 @@ A playtest fix goes in Next ten under the phone lines.
 
 Build one phone prototype per session. Word Hop ([its page](games/word-hop.md)) and Letter Bumpers ([its page](games/letter-bumpers.md)) are built; Rhyme Rally is next (in Next ten). Use the [rounds and playtest prompts](IDEAS.md#word-and-arcade-hybrids), and use feedback to reorder later builds.
 
-- **Word Herd** (`word-herd`, new interaction): build calls from a shared rack to guide critters through a pen.
-- **Word Stack** (`word-stack`, new interaction): make word blocks and choose how to stack them into a stable perch.
-- **Word Kitchen** (`word-kitchen`, new interaction): make ingredient words from a shared rack and choose an order the letters can serve.
 - **Pack & Unpack** (`pack-unpack`, new interaction): add prefixes to action cards and sequence them for a delivery.
 
 ### Unblocked by the decisions of 2026-11-17

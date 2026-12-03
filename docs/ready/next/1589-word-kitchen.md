@@ -1,0 +1,1 @@
+**Word Kitchen** (`word-kitchen`, new interaction): make ingredient words from a shared rack and choose an order the letters can serve. Use the [rounds and playtest prompts](../../IDEAS.md#word-and-arcade-hybrids).

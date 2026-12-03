@@ -3,6 +3,7 @@ import { Rng } from '../../engine/random';
 import { computeView } from '../../engine/view';
 import {
   AUTHORED,
+  LEVELS,
   CLUES,
   CLUES3,
   LEVEL1_WORLDS,
@@ -930,7 +931,6 @@ describe('level 5: three islands', () => {
 
   it('level 5 is on the ladder without renumbering 1–4; its board has five flaps and the north island', () => {
     expect(planFor(5).level).toBe(5);
-    expect(planFor(9).level).toBe(5);
     expect(planFor(4).level).toBe(4);
     expect(budgetFor(5)).toBe(3);
     expect(answersFor(5)).toEqual([...WEATHERS]);
@@ -948,4 +948,12 @@ describe('level 5: three islands', () => {
       expect(l.rule.y).toBeGreaterThan(l.flaps.wind.y);
     }
   });
+});
+
+it('adds Lantern Lake as the grown-up top without extending the school ladder', () => {
+  expect(planFor(6).level).toBe(6);
+  expect(planFor(9).level).toBe(6);
+  expect(budgetFor(6)).toBe(4);
+  expect(LEVELS.school?.max).toBe(5);
+  expect(LEVELS.grownup?.max).toBe(6);
 });

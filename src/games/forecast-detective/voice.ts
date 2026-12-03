@@ -55,6 +55,37 @@ export const VOICE = {
   ],
   'forecast.hint.restart.5': ["Those {count} postcards won't help this time, so I put them back."],
   'forecast.right.5': ['Yes! The wind came from {island}, so its sky was the one to read: {weather}.'],
+  'forecast.lake': [
+    'Welcome to Lantern Lake! Here you forecast {count} days, and the rule card has three rules.',
+  ],
+  'forecast.rules.lake': [
+    "Same wind for {count} days. The near island's sky comes tomorrow. The far island's crosses the lake the day after. Sun turns to cloud, cloud to rain. Freezing turns rain to snow.",
+  ],
+  'forecast.instruct.6': [
+    'Your friend can send {count} clues. Pick a weather for tomorrow and one for the day after, then press Check.',
+  ],
+  'forecast.wind.lake': ['The wind is blowing from the {side}, past {near}, from {far}.'],
+  'forecast.pick.both': ['Pick a weather for {when} too.'],
+  'forecast.notyet.day': ['The clues settle {when}. The other day could still have more than one weather.'],
+  'forecast.ruledout.near': [
+    "Tomorrow brings {island}'s sky, and {island} has {sky}, so tomorrow can't be {weather}.",
+  ],
+  'forecast.ruledout.far': [
+    "The day after brings {island}'s {sky} across the lake, one step wetter, so it can't be {weather}.",
+  ],
+  'forecast.ruledout.postcards': [
+    "Whichever way the wind blows, these postcards say {when} can't be {weather}.",
+  ],
+  'forecast.ruledout.lake': [
+    "The day after can't be {weather}. Its sky crosses the open lake and gets one step wetter.",
+  ],
+  'forecast.ruledout.both': [
+    "Both days share one wind and one thermometer, so it can't be {first} and then {second}.",
+  ],
+  'forecast.right.6': [
+    "Yes! {near}'s sky arrives tomorrow, and {far}'s crosses the lake the day after. {first}, then {second}.",
+  ],
+  'forecast.reveal.6': ['Here come {count} days!'],
   'forecast.real': [
     'Real weather is trickier. Forecasters use lots of measurements and computer models, and forecasts are still sometimes wrong.',
   ],
