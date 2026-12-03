@@ -634,7 +634,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Word Trails
 
-*school* · [Word Trails](games/word-trails.md)
+*school–grown-up* · [Word Trails](games/word-trails.md)
 
 ### Word Hop
 
