@@ -115,6 +115,8 @@ Each game writes the "boing, spoken hint, glow after two misses" rule itself: Fi
 
 **Rainbow Fingers art split built 2026-12-03 ([PR #2736](https://github.com/rjdunlap/neo/pull/2736)).** The coloring-page `Picture` class with its baked outline, `partCentre`, Copy the picture's model pieces (`modelDecor`), every picture's stems, rays and veins (`decor`) and the outline color live in `src/games/rainbow-fingers/picture.ts`, imported only by `game.ts` so they stay in the lazy chunk (`art.ts` holds the journal's mix picture, which the journal imports eagerly). `game.ts` keeps the one game class and fell from 1,764 to 1,241 lines (65,330 to 46,931 bytes). Moved code is unchanged ([entry](../verification/2026-12-03-rainbow-fingers-art-split.md)).
 
+**Pet Kitchen dishes split claimed 2026-12-03 (`claude/pet-kitchen-art-split`).** The plate, pizza, pie, slices, cut pieces, ask bubble, scoop strip, cup card and jug drawings move from `src/games/pet-kitchen/game.ts` to `dishes.ts`, imported only by `game.ts`; `art.ts` stays the journal's eager picture.
+
 Game files of 40–80 KB (Caravan Days, River Tablets, Pet Kitchen and others) often hold several modes in one class or as separate classes. Fill and Dump's modes already live in their own files (`cups.ts`, `pour.ts`, `pair.ts`, `compare.ts`, `basket.ts`). Split by mode (one file per mode beside `game.ts`, such as `row-game.ts`, since tests read `src/games/*/*.ts`) and art (`art.ts`, as Caravan Days and Measuring Post do). The shell scenes `GameScene.ts` (49 KB) and `CouchScene.ts` (63 KB) are next. Do it when each file next comes up for work, not as a sweep.
 
 ## 10. A formatter and a minimal lint
