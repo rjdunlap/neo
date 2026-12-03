@@ -1,6 +1,6 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
 import { Critter, CRITTERS } from '../../art/critter';
-import { cream, ink, RAINBOW, swatch, wood, type ColorName } from '../../art/palette';
+import { ink, swatch } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { draggable, type DragHandle } from '../../engine/drag';
 import { onTap } from '../../engine/input';
@@ -66,25 +66,29 @@ import {
   type TowerRound,
 } from './logic';
 import { line, blockArt } from './common';
+import {
+  aimBlock,
+  buttonIcons,
+  colorFor,
+  dashed,
+  drawFlag,
+  drawHeart,
+  drawRoom,
+  drawRopes,
+  drawSpareTab,
+  drawTable,
+  edgeMark,
+  fillBasket,
+  glowBlock,
+  hintBlock,
+  outlineBlock,
+  shortLine,
+} from './art';
 
 /** Positions in the logic are eighths of BW (a block's width, `layout.ts`). */
 /** The tallest tower the basket builds, so it always fits on screen. */
 const MAX_BLOCKS = 9;
 const px = (eighths: number) => (eighths * BW) / W;
-
-const colorFor = (i: number) => RAINBOW[i % RAINBOW.length];
-
-/** A dashed line from (x0, y0) to (x1, y1). */
-function dashed(g: Graphics, x0: number, y0: number, x1: number, y1: number, color: number, width = 4) {
-  const len = Math.hypot(x1 - x0, y1 - y0);
-  const n = Math.max(1, Math.floor(len / 18));
-  for (let i = 0; i < n; i += 2) {
-    const a = i / n;
-    const b = Math.min(1, (i + 1) / n);
-    g.moveTo(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a).lineTo(x0 + (x1 - x0) * b, y0 + (y1 - y0) * b);
-  }
-  g.stroke(line(color, width));
-}
 
 interface Flying {
   node: Container;
@@ -207,40 +211,14 @@ class BlockTower implements Game {
               ? this.spareRounds.map(() => ({ target: 0 }))
               : makeRounds(this.plan, ctx.rng);
     this.standRounds = this.plan.mode === 'stand' ? makeStandRounds(ctx.rng, ctx.band === 'school') : [];
-    const replayIcon = new Graphics()
-      .arc(0, 0, 24, 0.5, 5.7)
-      .stroke(line(ink, 6))
-      .poly([20, -22, 32, -15, 17, -8])
-      .fill(ink);
-    const nextIcon = new Graphics().poly([-16, -25, 20, 0, -16, 25]).stroke(line(ink, 7));
-    this.watchAgain = new RoundButton(replayIcon, swatch.blue, 54, () =>
+    const icons = buttonIcons();
+    this.watchAgain = new RoundButton(icons.replay, swatch.blue, 54, () =>
       this.roped ? void this.replayMend() : void this.replayStand(),
     );
-    this.continueStand = new RoundButton(nextIcon, swatch.green, 54, () => this.advanceStand());
-    // Level 7: a back arrow, two rope ends parting, and a rope loop.
-    const undoIcon = new Graphics()
-      .moveTo(22, 12)
-      .bezierCurveTo(22, -14, 0, -16, -16, -8)
-      .stroke(line(ink, 7))
-      .poly([-28, -10, -10, -24, -8, 4])
-      .fill(ink);
-    const letGoIcon = new Graphics()
-      .moveTo(-6, -28)
-      .lineTo(-6, -4)
-      .lineTo(-22, 22)
-      .moveTo(6, -28)
-      .lineTo(6, -4)
-      .lineTo(22, 22)
-      .stroke(line(ink, 7));
-    const ropeIcon = new Graphics()
-      .circle(0, 6, 17)
-      .stroke(line(ink, 7))
-      .moveTo(0, -11)
-      .lineTo(0, -30)
-      .stroke(line(ink, 7));
-    this.undo = new RoundButton(undoIcon, swatch.purple, 54, () => this.undoMend());
-    this.letGo = new RoundButton(letGoIcon, swatch.green, 54, () => void this.letGoMend());
-    this.tryAgain = new RoundButton(ropeIcon, swatch.yellow, 54, () => this.tryMendAgain());
+    this.continueStand = new RoundButton(icons.next, swatch.green, 54, () => this.advanceStand());
+    this.undo = new RoundButton(icons.undo, swatch.purple, 54, () => this.undoMend());
+    this.letGo = new RoundButton(icons.letGo, swatch.green, 54, () => void this.letGoMend());
+    this.tryAgain = new RoundButton(icons.rope, swatch.yellow, 54, () => this.tryMendAgain());
     for (const [button, text] of [
       [this.watchAgain, 'Watch again'],
       [this.continueStand, 'Continue'],
@@ -255,21 +233,7 @@ class BlockTower implements Game {
     }
     this.prediction.eventMode = 'none';
     this.bell = new RoundButton(symbol('bell', 0, 30), swatch.yellow, 54, () => void this.check());
-    const basket = new Graphics()
-      .poly([-70, -60, 70, -60, 56, 0, -56, 0])
-      .fill(wood.fill)
-      .stroke(line(wood.line, 5))
-      .moveTo(-62, -36)
-      .lineTo(62, -36)
-      .stroke(line(wood.line, 4));
-    const peek = new Container();
-    ['red', 'blue', 'yellow'].forEach((c, i) => {
-      const b = blockArt(c as ColorName);
-      b.scale.set(0.55);
-      b.position.set(-40 + i * 40, -50 - (i % 2) * 10);
-      peek.addChild(b);
-    });
-    this.bin.addChild(peek, basket);
+    fillBasket(this.bin);
     this.bin.hitArea = new Rectangle(-85, -110, 170, 125);
     onTap(this.bin, () => this.fromBin(), { cooldown: 250 });
     onTap(this.towerHit, () => this.takeTop(), { cooldown: 250 });
@@ -359,25 +323,7 @@ class BlockTower implements Game {
   resize(v: View) {
     this.view = v;
     const L = towerLayout(v);
-    const f = L.floor;
-    this.room
-      .clear()
-      .rect(0, 0, v.w, v.h)
-      .fill(cream)
-      .rect(0, f, v.w, v.h - f)
-      .fill(wood.light)
-      .rect(0, f - 6, v.w, 8)
-      .fill(wood.fill);
-    // A window, for a playroom feel.
-    this.room
-      .roundRect(L.window.x, L.window.y, 170, 130, 12)
-      .fill(swatch.blue.light)
-      .stroke(line(wood.line, 6))
-      .moveTo(L.window.x + 85, L.window.y)
-      .lineTo(L.window.x + 85, L.window.y + 130)
-      .moveTo(L.window.x, L.window.y + 65)
-      .lineTo(L.window.x + 170, L.window.y + 65)
-      .stroke(line(wood.line, 5));
+    drawRoom(this.room, v, L);
     this.input.clear();
     this.input.hitArea = new Rectangle(0, 0, v.w, v.h);
     this.bin.position.set(L.bin.x, L.bin.y);
@@ -569,42 +515,23 @@ class BlockTower implements Game {
     if (mode === 'flag' && r) {
       const x = this.towerX + 130;
       const y = this.floor - r.target * BH;
-      g.rect(x - 4, y - 10, 8, this.floor - y + 10).fill(wood.line);
-      g.poly([x, y + 22, x + 46, y - 10, x + 92, y + 22, x + 46, y + 54])
-        .fill(swatch.red.fill)
-        .stroke(line(swatch.red.line, 4));
-      dashed(g, this.towerX - 70, y, x, y, swatch.red.line);
-      const n = label(String(r.target), 30, 0xffffff);
-      n.position.set(x + 46, y + 22);
-      // One pip per equal-height block; art never draws from the puzzle RNG.
-      for (let i = 0; i < r.target; i++) g.circle(x + 12 + i * 14, y + 73, 5).fill(swatch.red.line);
-      g.moveTo(x + 46, y + 54)
-        .lineTo(x + 96, y + 65)
-        .lineTo(x + 102, y + 91)
-        .lineTo(x + 88, y + 107)
-        .stroke(line(swatch.red.line, 3));
-      g.addChild(n);
+      drawFlag(g, x, y, this.floor, r.target, this.towerX - 70);
     }
     if (mode === 'stand' && this.stand && this.observation.phase === 'held') {
       // Ropes from a beam hold both towers until the guess is in.
-      g.rect(0, towerLayout(this.view).beamY, this.view.w, 22).fill(wood.fill);
-      this.standTowers.forEach((t) => {
-        const top = t[t.length - 1];
-        g.moveTo(top.x, towerLayout(this.view).beamY + 22)
-          .lineTo(top.x, top.y - BH)
-          .stroke(line(swatch.white.line, 4));
-      });
+      drawRopes(
+        g,
+        towerLayout(this.view).beamY,
+        this.view.w,
+        this.standTowers.map((t) => t[t.length - 1]),
+      );
     }
     if (this.roped && this.trial?.phase === 'held') {
       // Ropes from the beam hold every block until she lets go (level 8: the held ones, not the block she places).
       const beam = towerLayout(this.view).beamY;
-      g.rect(0, beam, this.view.w, 22).fill(wood.fill);
       const held =
         mode === 'counterweight' ? this.mendBlocks.slice(0, this.trial.base.length) : this.mendBlocks;
-      for (const b of held)
-        g.moveTo(b.x, beam + 22)
-          .lineTo(b.x, b.y - BH)
-          .stroke(line(swatch.white.line, 4));
+      drawRopes(g, beam, this.view.w, held);
     }
   }
 
@@ -947,11 +874,7 @@ class BlockTower implements Game {
   private drawPrediction() {
     const g = this.prediction.clear();
     if (!this.stand || this.guess === null) return;
-    g.moveTo(0, 18)
-      .bezierCurveTo(-30, -6, -16, -28, 0, -12)
-      .bezierCurveTo(16, -28, 30, -6, 0, 18)
-      .fill(swatch.pink.fill)
-      .stroke(line(swatch.pink.line, 4));
+    drawHeart(g);
     g.position.set(this.standX(this.guess) + px(this.stand.towers[this.guess][2]), this.floor - 3 * BH - 40);
   }
 
@@ -1004,17 +927,11 @@ class BlockTower implements Game {
     const x0 = this.standX(fall);
     const offs = this.stand!.towers[fall];
     for (let j = 0; j < offs.length; j++)
-      g.roundRect(x0 + px(offs[j]) - BW / 2, this.floor - (j + 1) * BH, BW, BH, 10).stroke({
-        width: 3,
-        color: ink,
-        alpha: 0.35,
-      });
+      outlineBlock(g, x0 + px(offs[j]) - BW / 2, this.floor - (j + 1) * BH);
     const mid = x0 + px(middleFrom(offs, k));
     const below = x0 + px(offs[k - 1]);
     dashed(g, mid, this.floor - (offs.length + 0.5) * BH, mid, this.floor - (k - 1) * BH, swatch.red.fill, 5);
-    g.moveTo(below + (lean * BW) / 2, this.floor - k * BH - 10)
-      .lineTo(below + (lean * BW) / 2, this.floor - k * BH + 18)
-      .stroke(line(swatch.red.line, 6));
+    edgeMark(g, below + (lean * BW) / 2, this.floor - k * BH);
     // And the middle line for the tower that stands: over the block below.
     const up = this.stand!.stands;
     const ux = this.standX(up);
@@ -1175,27 +1092,13 @@ class BlockTower implements Game {
       if (!tab.visible) return;
       const block = this.sparePieces[index];
       const finishX = block.x - (direction * BW) / 2 - x;
-      const sw = swatch[colorFor(color + index)];
       tab.position.set(x, y);
-      tab.clear();
       if (index === this.hintSlot) {
-        this.hintGhost
-          .clear()
-          .roundRect(-BW / 2, -BH, BW, BH, 10)
-          .fill({ color: 0xfff3a0, alpha: 0.55 })
-          .stroke(line(swatch.yellow.line, 5));
+        hintBlock(this.hintGhost, 0.55, line(swatch.yellow.line, 5));
         this.hintGhost.position.copyFrom(block.position);
         this.hintGhost.visible = true;
       }
-      tab
-        .moveTo(direction * (SPARE_TAB_R - 8), 0)
-        .lineTo(finishX, 0)
-        .stroke(line(sw.line, 10))
-        .circle(0, 0, SPARE_TAB_R - 5)
-        .fill(sw.fill)
-        .stroke(line(index === this.hintSlot ? swatch.yellow.line : sw.line, index === this.hintSlot ? 8 : 4))
-        .circle(0, 0, 13)
-        .fill(sw.light);
+      drawSpareTab(tab, colorFor(color + index), direction, finishX, index === this.hintSlot);
     });
     if (!show || this.hintSlot === trial.top) this.hintGhost.visible = false;
   }
@@ -1255,10 +1158,7 @@ class BlockTower implements Game {
     const s = this.mendDrop(x, y);
     this.ghost.visible = s !== null;
     if (s === null) return;
-    this.ghost
-      .clear()
-      .roundRect(-BW / 2, -BH, BW, BH, 10)
-      .stroke({ width: 4, color: ink, alpha: 0.5 });
+    aimBlock(this.ghost);
     this.ghost.position.set(this.mendScreen(s), this.heldY(this.trial.base.length));
   }
 
@@ -1416,17 +1316,11 @@ class BlockTower implements Game {
         const y = this.heldY(outward.indexOf(closest) + 0.5);
         const x = this.mendScreen(closest * direction) + (direction * BW) / 2;
         const goal = this.mendScreen(star * direction);
-        g.moveTo(x, y).lineTo(goal, y).stroke(line(swatch.yellow.line, 5));
-        g.circle(goal, y, 6).fill(swatch.yellow.fill);
+        shortLine(g, x, goal, y);
       }
       return;
     }
-    for (let j = k; j < xs.length; j++)
-      g.roundRect(this.mendScreen(xs[j]) - BW / 2, this.heldY(j + 1), BW, BH, 10).stroke({
-        width: 3,
-        color: ink,
-        alpha: 0.35,
-      });
+    for (let j = k; j < xs.length; j++) outlineBlock(g, this.mendScreen(xs[j]) - BW / 2, this.heldY(j + 1));
     const mid = this.mendScreen(middleFrom(xs, k));
     // The red line marks the edge that failed: the table's (level 8), or the block below's.
     const lean =
@@ -1441,9 +1335,7 @@ class BlockTower implements Game {
       swatch.red.fill,
       5,
     );
-    g.moveTo(edge, this.heldY(k) - 10)
-      .lineTo(edge, this.heldY(k) + 18)
-      .stroke(line(swatch.red.line, 6));
+    edgeMark(g, edge, this.heldY(k));
   }
 
   private async replayMend() {
@@ -1480,11 +1372,7 @@ class BlockTower implements Game {
       !!trial && !(trial instanceof SpareTrial) && this.hintSlot !== null && trial.phase === 'held';
     this.hintGhost.visible = show;
     if (!show) return;
-    this.hintGhost
-      .clear()
-      .roundRect(-BW / 2, -BH, BW, BH, 10)
-      .fill({ color: 0xfff3a0, alpha: 0.7 })
-      .stroke({ width: 4, color: swatch.yellow.line });
+    hintBlock(this.hintGhost, 0.7, { width: 4, color: swatch.yellow.line });
     this.hintGhost.position.set(this.mendScreen(this.hintSlot!), this.heldY(trial.base.length));
   }
 
@@ -1550,29 +1438,7 @@ class BlockTower implements Game {
 
   /** The table reaching toward `direction`, and the star line `star` eighths past its edge, above `blocks` blocks. */
   private drawTable(direction: 1 | -1, star: number, blocks: number, dimStar = false) {
-    const v = this.view;
-    const e = edgeX(v, direction);
-    const top = this.tableTop;
-    const g = this.table.clear();
-    const left = direction === 1 ? -20 : e;
-    const right = direction === 1 ? e : v.w + 20;
-    g.rect(left, top, right - left, 26)
-      .fill(wood.fill)
-      .stroke(line(wood.line, 5));
-    g.rect(direction === 1 ? 40 : v.w - 62, top + 26, 22, this.floor - top - 26)
-      .rect(e - direction * 59 - 11, top + 26, 22, this.floor - top - 26)
-      .fill(wood.line);
-    const sx = reachX(star, e, BW, direction);
-    const highest = top - (blocks + 0.6) * BH;
-    const starLine = dimStar ? wood.line : swatch.yellow.line;
-    dashed(g, sx, top + 20, sx, highest, starLine, 5);
-    g.poly(
-      [0, -30, 9, -10, 30, -9, 13, 5, 19, 27, 0, 15, -19, 27, -13, 5, -30, -9, -9, -10].map(
-        (n, i) => n + (i % 2 ? highest - 10 : sx),
-      ),
-    )
-      .fill(dimStar ? wood.light : swatch.yellow.fill)
-      .stroke(line(starLine, 4));
+    drawTable(this.table.clear(), this.view, this.tableTop, this.floor, direction, star, blocks, dimStar);
   }
 
   /** The slot a block over (x, y) would drop into: the next level up, snapped to eighths. */
@@ -1597,10 +1463,7 @@ class BlockTower implements Game {
     this.ghost.visible = s !== null;
     if (s === null) return;
     const k = this.placed.length;
-    this.ghost
-      .clear()
-      .roundRect(-BW / 2, -BH, BW, BH, 10)
-      .stroke({ width: 4, color: ink, alpha: 0.5 });
+    aimBlock(this.ghost);
     this.ghost.position.set(this.reachScreen(s), this.tableTop - k * BH);
   }
 
@@ -1648,11 +1511,7 @@ class BlockTower implements Game {
       const mid = this.reachScreen(middleFrom(xs, falls));
       const under = falls === 0 ? this.edge : this.reachScreen(xs[falls - 1]) + (round.direction * BW) / 2;
       for (let j = falls; j < xs.length; j++)
-        g.roundRect(this.reachScreen(xs[j]) - BW / 2, this.tableTop - (j + 1) * BH, BW, BH, 10).stroke({
-          width: 3,
-          color: ink,
-          alpha: 0.35,
-        });
+        outlineBlock(g, this.reachScreen(xs[j]) - BW / 2, this.tableTop - (j + 1) * BH);
       dashed(
         g,
         mid,
@@ -1734,11 +1593,7 @@ class BlockTower implements Game {
     const way = finish(xs, round);
     if (way && way.length) {
       this.hintSlot = way[0];
-      this.hintGhost
-        .clear()
-        .roundRect(-BW / 2, -BH, BW, BH, 10)
-        .fill({ color: 0xfff3a0, alpha: 0.7 })
-        .stroke({ width: 4, color: swatch.yellow.line });
+      hintBlock(this.hintGhost, 0.7, { width: 4, color: swatch.yellow.line });
       this.hintGhost.position.set(this.reachScreen(way[0]), this.tableTop - xs.length * BH);
       this.hintGhost.visible = true;
       void this.ctx.say('tower.reach-hint');
@@ -1756,10 +1611,7 @@ class BlockTower implements Game {
     const top = stack[stack.length - 1];
     if (!top) return;
     const a = 0.55 + 0.3 * Math.sin(this.clock * 6);
-    g.roundRect(top.x - BW / 2 - 16, top.y - BH - 16, BW + 32, BH + 32, 18).fill({
-      color: 0xfff3a0,
-      alpha: a,
-    });
+    glowBlock(g, top, a);
   }
 
   private async finale() {
