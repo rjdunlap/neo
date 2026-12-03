@@ -1782,6 +1782,13 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         (await page.evaluate(async () => (await import('/src/games/market-stall/logic.ts')).PLANS.length));
         level++
       ) {
+        // Level 18, the shelf you cannot pay, is its own round (`shelf.ts`) with no plan or orders; it was verified by its
+        // own scripted play, so this loop, which drives the counter levels, stops before it.
+        const shelf = await page.evaluate(
+          async (l) => (await import('/src/games/market-stall/logic.ts')).PLANS[l - 1].mode === 'shelf',
+          level,
+        );
+        if (shelf) continue;
         const twoBaskets = level === 10;
         const oddCoins = level === 17;
         const stickerCount = await page.evaluate(() => kit.store.data.stickers.length);
@@ -2320,7 +2327,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
               await page.setViewportSize({ width: 390, height: 844 });
               await page.waitForTimeout(400);
               await page.evaluate(async () => {
-                const { tagArt } = await import('/src/games/market-stall/index.ts');
+                const { tagArt } = await import('/src/games/market-stall/art.ts');
                 const g = neo.scene.game;
                 const row = new g.goods.constructor();
                 [11, 15, 20].forEach((p, i) => {

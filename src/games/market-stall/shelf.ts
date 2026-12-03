@@ -8,6 +8,8 @@ import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
 import { tile } from '../shared';
 import type { Game, GameContext, TouchIntent } from '../types';
+import { tagArt } from './art';
+import { coinArt } from './common';
 import {
   ANSWER,
   canPay,
@@ -29,12 +31,6 @@ import {
   SHOW_ME,
   type Judgement,
 } from './shelf-logic';
-
-/** The art the shelf borrows from the stall (index.ts owns it). */
-export interface ShelfArt {
-  coinArt(value: number): Container;
-  tagArt(price: number): Container;
-}
 
 /** One slot of a row of evidence, in panel units. */
 const SLOT = 104;
@@ -113,10 +109,7 @@ export class ShelfRound implements Game {
   busy = true;
   finished = false;
 
-  constructor(
-    private readonly ctx: GameContext,
-    private readonly art: ShelfArt,
-  ) {
+  constructor(private readonly ctx: GameContext) {
     this.backdrop = new Backdrop(
       {
         sky: [0x8fd3f7, 0xe9f7ff],
@@ -134,7 +127,7 @@ export class ShelfRound implements Game {
     ctx.stage.addChild(this.backdrop, this.awning, this.keeper);
 
     for (const value of SHELF_COINS) {
-      const coin = art.coinArt(value);
+      const coin = coinArt(value);
       coin.hitArea = new Rectangle(-50, -50, 100, 100);
       onTap(coin, () => void ctx.say('shelf.coin', { n: value }), { cooldown: 400 });
       this.coins.push(coin);
@@ -252,7 +245,7 @@ export class ShelfRound implements Game {
       const tag = this.tags[i];
       tag.price = price;
       tag.art.removeChildren().forEach((c) => c.destroy({ children: true }));
-      const art = this.art.tagArt(price);
+      const art = tagArt(price);
       art.scale.set(0.85);
       tag.art.addChild(art);
     });
@@ -294,7 +287,7 @@ export class ShelfRound implements Game {
     else if (item === 'outline')
       c.addChild(new Graphics().circle(0, 0, 32).stroke({ width: 4, color: wood.line, alpha: 0.7 }));
     else {
-      const coin = this.art.coinArt(item);
+      const coin = coinArt(item);
       coin.scale.set(0.8);
       c.addChild(coin);
     }
