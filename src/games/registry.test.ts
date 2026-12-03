@@ -103,16 +103,16 @@ describe('game registry', () => {
         expect(landing(level, g.levels(band), g.entryLevels)).toBe(level);
   });
 
-  it('keeps Photo Safari 8–11, 14–17 and 19 school only and the toddler entry 12 in the toddler order only', () => {
+  it('keeps Photo Safari 8–11, 14–17, 19 and 20 school only and the toddler entry 12 in the toddler order only', () => {
     const g = gameById('photo-safari')!;
     expect(g.levels('school')).toEqual({
       min: 4,
-      max: 19,
-      order: [4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 17, 19],
+      max: 20,
+      order: [4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 17, 19, 20],
     });
-    // Mystery Friend (14–15), Field notes (16–17) and Outside the frame (19) are in no band but school.
+    // Mystery Friend (14–15), Field notes (16–17), Outside the frame (19) and Pasted in (20) are in no band but school.
     for (const band of g.bands)
-      for (const level of [14, 15, 16, 17, 19])
+      for (const level of [14, 15, 16, 17, 19, 20])
         expect(levelsInOrder(g.levels(band)).includes(level)).toBe(band === 'school');
     // Night Safari (18) closes the four younger orders and is not school's.
     expect(g.levels('prek')).toEqual({ min: 3, max: 18, order: [3, 4, 5, 18] });

@@ -1,0 +1,1 @@
+**Letter Bumpers** (`letter-bumpers`, new interaction; moved up from [Queued](../../READY.md#word-and-arcade-playtest-builds) 2026-12-02), after Word Hop: aim a pinball shot to collect the letters you need, then build a word from the catch tray; use the [rounds and playtest prompts](../../IDEAS.md#word-and-arcade-hybrids).

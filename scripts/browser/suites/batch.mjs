@@ -116,6 +116,109 @@ export function createSuite({ page, context, log, ready, scene, tap, screenshot,
     log('Photo Safari 19: cropped and whole photos, rotation, thumb hint, and one sticker passed');
   }
 
+  /** Level 20, Pasted in, upright on a phone: one real-friend miss, a hint, four cutouts peeled, the album, one sticker. */
+  async function playPasted() {
+    const originalView = page.viewportSize();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await launch('photo-safari', 20, 'Mia', 'school');
+    const waitFor = (photos) =>
+      page.waitForFunction(
+        (photos) => {
+          const g = neo.scene.game;
+          return g.photos === photos && g.cards.length === 2 && !g.busy && !g.unasked;
+        },
+        photos,
+        { timeout: 20000 },
+      );
+    /** A board point (in game units) as a screen point. */
+    const touchAt = async (where) => {
+      const xy = await page.evaluate((where) => {
+        const g = neo.scene.game;
+        const { pastedTargets, pastedCentre } = window.__pasted;
+        const r = g.current;
+        const p =
+          where === 'pasted'
+            ? pastedCentre(g.at, r)
+            : pastedTargets(g.at, r).find((t) => t.subject === 'real' && t.photo === 1 - r.pastedPhoto);
+        const q = g.board.toGlobal(p);
+        const rect = neo.pixi.canvas.getBoundingClientRect();
+        return [rect.left + q.x, rect.top + q.y];
+      }, where);
+      await page.touchscreen.tap(...xy);
+    };
+    await page.evaluate(async () => {
+      window.__pasted = await import('/src/games/photo-safari/pasted.ts');
+    });
+    const before = await page.evaluate(() => ({
+      stickers: kit.store.data.stickers.length,
+      journal: JSON.stringify(kit.store.data.journal),
+    }));
+    for (let i = 0; i < 4; i++) {
+      await waitFor(i);
+      const round = await page.evaluate(() => {
+        const g = neo.scene.game;
+        return { upright: g.view.upright, kind: g.current.pasted.kind, target: g.at.target };
+      });
+      assert.equal(round.upright, true);
+      assert.ok(round.target >= 100);
+      if (i === 0) {
+        await screenshot('photo-safari-20-portrait');
+        // Paper is free.
+        await page.touchscreen.tap(195, 120);
+        assert.equal(await page.evaluate(() => neo.scene.game.misses), 0);
+        for (let miss = 1; miss <= 2; miss++) {
+          // Past the board's tap cooldown.
+          await page.waitForTimeout(300);
+          await touchAt('real');
+          await page.waitForFunction((n) => neo.scene.game.misses === n, miss);
+        }
+        assert.deepEqual(
+          await page.evaluate(() => {
+            const g = neo.scene.game;
+            return [g.hints, g.glowing];
+          }),
+          [1, true],
+        );
+        // Asking for a hint while the cutout already glows counts nothing more.
+        await page.evaluate(() => neo.scene.game.askForHint());
+        assert.equal(await page.evaluate(() => neo.scene.game.hints), 1);
+        await screenshot('photo-safari-20-hint-portrait');
+        await page.waitForTimeout(300);
+      }
+      assert.equal(
+        await page.evaluate(() => {
+          const g = neo.scene.game;
+          const intent = g.autotouch();
+          const c = window.__pasted.pastedCentre(g.at, g.current);
+          return intent?.receiver === g.board && intent.tap.x === c.x && intent.tap.y === c.y;
+        }),
+        true,
+      );
+      await touchAt('pasted');
+    }
+    await finished('photo-safari');
+    const result = await page.evaluate(() => {
+      const { misses, hints } = kit.store.stats('photo-safari').history.at(-1);
+      return {
+        misses,
+        hints,
+        stickers: kit.store.data.stickers.length,
+        journal: JSON.stringify(kit.store.data.journal),
+      };
+    });
+    assert.deepEqual(result, { ...before, stickers: before.stickers + 1, misses: 2, hints: 1 });
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await launch('photo-safari', 20, 'Mia', 'school');
+    await waitFor(0);
+    await screenshot('photo-safari-20-wide');
+    await page.setViewportSize(originalView);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    log(
+      'Photo Safari 20: two photos upright, a real-friend miss, the glow hint, four cutouts, wide layout and one sticker passed',
+    );
+  }
+
   async function batch() {
     const only = process.env.BATCH_ONLY;
     if (only !== undefined)
@@ -2048,6 +2151,10 @@ export function createSuite({ page, context, log, ready, scene, tap, screenshot,
     for (const level of safariLevels.filter(() => !only || only === 'safari')) {
       if (level === 19) {
         await playFrame();
+        continue;
+      }
+      if (level === 20) {
+        await playPasted();
         continue;
       }
       await launch('photo-safari', level);
