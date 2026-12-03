@@ -147,6 +147,7 @@ import { VOICE as readDoVoice } from '../games/read-do/voice.ts';
 import { VOICE as readyForAdventureVoice } from '../games/ready-for-adventure/voice.ts';
 import { VOICE as recipeWorkshopVoice } from '../games/recipe-workshop/voice.ts';
 import { VOICE as relayWoodsVoice } from '../games/relay-woods/voice.ts';
+import { VOICE as rhymeRallyVoice } from '../games/rhyme-rally/voice.ts';
 import { VOICE as rhymeTimeVoice } from '../games/rhyme-time/voice.ts';
 import { VOICE as rhythmNeighborsVoice } from '../games/rhythm-neighbors/voice.ts';
 import { VOICE as ribbonWorkshopVoice } from '../games/ribbon-workshop/voice.ts';
@@ -875,6 +876,7 @@ export const SCRIPT = {
   ...readyForAdventureVoice,
   ...recipeWorkshopVoice,
   ...relayWoodsVoice,
+  ...rhymeRallyVoice,
   ...rhymeTimeVoice,
   ...rhythmNeighborsVoice,
   ...ribbonWorkshopVoice,

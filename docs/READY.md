@@ -24,9 +24,7 @@ A playtest fix goes in Next ten under the phone lines.
 
 ### Word and arcade playtest builds
 
-Build one phone prototype per session. Word Hop ([its page](games/word-hop.md)), Letter Bumpers ([its page](games/letter-bumpers.md)) and Word Herd ([its page](games/word-herd.md)) are built; Rhyme Rally is next (in Next ten). Use the [rounds and playtest prompts](IDEAS.md#word-and-arcade-hybrids), and use feedback to reorder later builds.
-
-- **Pack & Unpack** (`pack-unpack`, new interaction): add prefixes to action cards and sequence them for a delivery.
+Build one phone prototype per session. Word Hop ([its page](games/word-hop.md)), Letter Bumpers ([its page](games/letter-bumpers.md)), Rhyme Rally ([its page](games/rhyme-rally.md)) and Word Herd ([its page](games/word-herd.md)) are built; Word Stack, Word Kitchen and Pack & Unpack are in Next ten. Use the [rounds and playtest prompts](IDEAS.md#word-and-arcade-hybrids), and use feedback to reorder later builds.
 
 ### Unblocked by the decisions of 2026-11-17
 
