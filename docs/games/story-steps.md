@@ -12,7 +12,7 @@
 | toddler | 15, 1, 2 |
 | preschool | 2–5 |
 | pre-K | 4, 5, 6, 7, 8, 12 |
-| school | 6, 7, 8, 9, 10, 11, 12, 13, 14, 17 |
+| school | 6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 18 |
 
 | Level | Plays like |
 | --- | --- |
@@ -33,6 +33,7 @@
 | 15 | One picture grows: put the next picture in the space |
 | 16 | Press the picture to watch: tap three pictures to see the story |
 | 17 | Story Theater: Which comes first? Watch one event and one action in both orders |
+| 18 | Story Theater: Neighbor Visits, hear a friend and act out a visit or rain check |
 
 <!-- end generated -->
 
