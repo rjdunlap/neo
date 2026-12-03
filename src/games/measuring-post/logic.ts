@@ -71,11 +71,13 @@ export const PLANS: readonly LevelPlan[] = [
   { level: 4, name: 'How many little ones? One kilogram balances 1000 grams; fill the table', mode: 'table' },
 ];
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 4 }, grownup: { min: 5, max: 5 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 4 }, grownup: { min: 5, max: 6 } };
 
-/** Level 5 (grown-up) has its own scene and rules: ./mixed.ts and ./mixed-logic.ts. */
+/** Level 5 (grown-up) has its own scene and rules: ./mixed.ts and ./mixed-logic.ts; level 6: ./together.ts and ./together-logic.ts. */
 export const MIXED_NAME = 'Mixed units: the biggest, and by how much';
-export const describeLevel = (level: number) => (level >= 5 ? MIXED_NAME : planFor(level).name);
+export const TOGETHER_NAME = 'Together and left';
+export const describeLevel = (level: number) =>
+  level >= 6 ? TOGETHER_NAME : level === 5 ? MIXED_NAME : planFor(level).name;
 
 export const planFor = (level: number) => PLANS[Math.max(0, Math.min(PLANS.length - 1, level - 1))];
 

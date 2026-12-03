@@ -1,6 +1,8 @@
 # Measuring Post, level 6: Together and left (definition)
 
-**Defined:** 2026-12-03, grown-up band, docs only. Not built. Its build line is in [Next ten](../READY.md#next-ten). Level 6 is the second grown-up rung, after [level 5](measuring-post-5.md) *Mixed units*. The build makes the `grownup` range 5–6.
+**Built:** level 6 (grown-up `grownup` 5–6); the rules are in `src/games/measuring-post/together-logic.ts`, the scene in `together.ts`, and there is no further level to build.
+
+**Defined:** 2026-12-03, grown-up band. Level 6 is the second grown-up rung, after [level 5](measuring-post-5.md) *Mixed units*. The build makes the `grownup` range 5–6.
 
 ## Why this rung
 
