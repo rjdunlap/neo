@@ -33,6 +33,8 @@ Optional speech says title “Weights Case” and repeats “Use weights on eith
 
 ## Finalization and build proof still required
 
+**2026-12-03:** Box Balance is now [defined](box-balance.md). It does not own this signed-weighing case (no weight set, nothing placed by the player, the unknowns are boxes), so step 1's comparison keeps Weights Case separate; steps 2 and 3 still stand.
+
 1. Define Box Balance first, then reconcile objectives, transfer semantics, search/par and skin. If it already owns this signed-weighing case, extend it instead of duplicate registration; such a change needs its own packet/admission within the approved placement policy.
 2. Test the resulting actual Lantern Lake allocation at all bands/views and signpost states, including other pending games. The study's old “twelve games” count is not capacity evidence. If it fails, checkpoint; do not shrink targets or silently use Seesaw's fallback (that belongs to Box Balance's decision).
 3. Admit a separate build only after those dependencies. Future exhaustive rules cover all 27 states, witness arithmetic, all exact alternatives, BFS par/current-state hints, Undo/Restart/help identity and once-only Send; input proof covers both-pan dragging, tap placement, invalid Check, two-miss glow, supported finish, edit-after-Check, cancellation/resize/destroy. Run new-game tier, registry/lands/how-to integration and filtered play/demo including first and last parcel plus portrait. Shared catalog/navigation changes add proportionate build/world/offline proof. No local code checks, search execution, browser, iPad or adult appeal evidence established by this packet.
