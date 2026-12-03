@@ -55,7 +55,7 @@ For when there is one; nothing has been tried on an iPad yet.
 
 <!-- generated: land counts (npm run game-docs) -->
 
-The island is a world of **11 themed lands**: **Bubble Beach** (16), **Music Mountain** (8), **Painted Canyon** (12), **Barnyard** (15), **Counting Cove** (14), **Cozy Village** (23), **Rainbow Meadow** (19), **Puzzle Peaks** (21), **Story Grove** (25), **Tinker Lab** (34) and **Lantern Lake** (31, grown-up puzzles, shown to a child behind its signpost).
+The island is a world of **11 themed lands**: **Bubble Beach** (16), **Music Mountain** (8), **Painted Canyon** (12), **Barnyard** (15), **Counting Cove** (14), **Cozy Village** (23), **Rainbow Meadow** (19), **Puzzle Peaks** (21), **Story Grove** (26), **Tinker Lab** (34) and **Lantern Lake** (31, grown-up puzzles, shown to a child behind its signpost).
 
 <!-- end generated -->
 
@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 218 games; the 185 child games are listed below and the 33 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 184 games, and "grown-up" (13 and up) is played by 69 games: the 33 grown-up puzzles and 36 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 219 games; the 186 child games are listed below and the 33 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 185 games, and "grown-up" (13 and up) is played by 69 games: the 33 grown-up puzzles and 36 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -227,6 +227,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Rainbreak](docs/games/rainbreak.md) | school | Story Grove | 3 | a garden with two or three lanes running from a rain cloud down to a path. Each lane brings water or blowing leaves. She spells a helper from one shared tray of letters (DAM stops water, NET catches the leaves in its lane, FAN blows leaves out of its lane and the next one), taps a circle to put it there, then taps the cloud. When nothing reaches the path, a little friend hops across to the picnic. |
 | [Word Trails](docs/games/word-trails.md) | school | Story Grove | 3 | a little pocket map with a word laid across it as stepping stones (SAND, PET), a frog on its first letter and a friend waiting on an empty square. She spells a three-letter word with two letters from the rack and one letter on the map, tapped in word order, and the word is laid across that letter: down through a word that goes across. Then she taps Go and the frog hops along the letters. |
 | [Word Hop](docs/games/word-hop.md) | school | Story Grove | 3 | a frog on CAT at the foot of a climb of floating word platforms, and a friend waiting on DOG at the top. She taps platforms in order to plan the hops, each word changing just one letter of the one before (CAT, COT, DOT, DOG; the changed letter turns yellow), with the platforms one letter away shown pale green. Then she taps Jump once per hop, at her own pace. |
+| [Letter Bumpers](docs/games/letter-bumpers.md) | school | Story Grove | 3 | a little pinball table with round letter bumpers on green felt, three wide launch pads along the bottom and a catch tray across the top showing SUN faintly. She taps a pad to move the marble there, tilts the aim with the arrows while a dotted line shows the whole path and the letters it will bump, then taps Shoot. The marble rolls, banks off bumpers and walls with a chime at each bump, and the letters SUN needs drop into the tray; a full tray lights the sign. |
 | [Robot Path](docs/games/robot-path.md) | preschool–school | Tinker Lab | 17 | driving the robot to a star with arrow taps |
 | [Bug Builder](docs/games/bug-builder.md) | toddler–school | Tinker Lab | 11 | decorate matching shape outlines |
 | [Bouncy Launch](docs/games/bouncy-launch.md) | lap–school | Tinker Lab | 13 | lap opens on a touch anywhere that bounces the pet and leaves a flower where it lands (level 13); then tap the pet and it boings onto a cloud |
