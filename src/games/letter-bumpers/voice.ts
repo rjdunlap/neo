@@ -12,12 +12,21 @@ export const VOICE = {
   'letter-bumpers.start.3': [
     'Make words that end in {ending}. Catch a first letter that makes a word. Then make another one!',
   ],
+  'letter-bumpers.start.4': [
+    'Two signs: {first} and {second}. Finish either one! Their letters are on different shots, so choose a sign and plan for it.',
+  ],
+  'letter-bumpers.start.5': [
+    'Two signs: {first} and {second}. Finish either one. Each sign needs a bank off a bumper, so watch where the first bump sends the marble.',
+  ],
   'letter-bumpers.pad': ['This pad.'],
   'letter-bumpers.edge': ['That is as far as the aim tilts.'],
   'letter-bumpers.caught': ['{letters}! Into the tray.'],
   'letter-bumpers.made': ['{word}! The sign lights up.'],
   'letter-bumpers.made.next': ['{word}! Now find another first letter that makes a word.'],
   'letter-bumpers.nothing': ['That one bumped {letters}. {word} still needs {need}. Try another way.'],
+  'letter-bumpers.nothing.pair': [
+    'That one bumped {letters}. {first} still needs {needFirst}, and {second} still needs {needSecond}.',
+  ],
   'letter-bumpers.nothing.family': ['{letters} does not make a new word with {ending}. Try another way.'],
   'letter-bumpers.empty': ['That shot missed the bumpers. Try a tilt.'],
   'letter-bumpers.done': ['{word}! The sign lights up all the way!'],

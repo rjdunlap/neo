@@ -642,7 +642,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Letter Bumpers
 
-*school* · [Letter Bumpers](games/letter-bumpers.md)
+*school–grown-up* · [Letter Bumpers](games/letter-bumpers.md)
 
 ### Rhyme Rally
 

@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 /**
  * Letter Bumpers by touch: level 1 with a shot that catches nothing new twice (two misses, the second lights a hint),
  * a shown hint, then the round's own next moves until the sign lights; level 3 on a phone held upright: two family
- * words by the round's next moves (no miss, no hint).
+ * words by the round's next moves (no miss, no hint); then the grown-up rung upright: level 4's two signs with two
+ * misses and the hint they light, and level 5 played out with no miss.
  */
 export function createSuite({ page, launch, finished, screenshot }) {
   async function letterBumpersPlay() {
@@ -101,6 +102,40 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await finished('letter-bumpers');
     assert.deepEqual(await score(), [0, 0], 'level 3 saved no miss, no hint');
     assert.equal(await page.evaluate(() => kit.store.stats('letter-bumpers').history.length), 2);
+
+    // The grown-up rung, upright: level 4 has two signs, either one finishes. Two shots that bring nothing new, then
+    // the round's own next moves.
+    await launch('letter-bumpers', 4, 'Sam', 'grownup');
+    s = await state();
+    assert.equal(s.level, 4);
+    assert.equal(s.second.length, 3, 'a second sign');
+    assert.ok(s.wrong, 'a shot that catches nothing new');
+    await aim(s.wrong);
+    await tapNode('shoot');
+    await ready();
+    await tapNode('shoot');
+    await ready();
+    s = await state();
+    assert.deepEqual([s.misses, s.hints], [2, 1], 'the second miss lights a hint');
+    await playOut();
+    s = await state();
+    assert.notEqual(s.winner, null, 'a sign lit');
+    await finished('letter-bumpers');
+    assert.deepEqual(await score(), [2, 1], 'level 4 saved 2 misses, 1 hint');
+
+    // Level 5: each sign needs a bank; played out with no miss.
+    await launch('letter-bumpers', 5, 'Sam', 'grownup');
+    s = await state();
+    assert.equal(s.level, 5);
+    await screenshot('letter-bumpers-5-two-signs-phone');
+    await playOut();
+    s = await state();
+    assert.notEqual(s.winner, null, 'a sign lit');
+    const sign = s.winner === 0 ? s.tray : s.second;
+    assert.ok(sign.every(Boolean), 'the winning sign is spelled');
+    await screenshot('letter-bumpers-5-lit-phone');
+    await finished('letter-bumpers');
+    assert.deepEqual(await score(), [0, 0], 'level 5 saved no miss, no hint');
   }
   return { letterBumpersPlay };
 }
