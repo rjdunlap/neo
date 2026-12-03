@@ -1,0 +1,1 @@
+**`word-stack` grown-up rung** (new-interaction tier; adds the `grownup` band): two spans and one rack shared between them, as [the proposal](../../IDEAS.md#word-and-arcade-hybrids) and [its page](../../games/word-stack.md) leave for later; for the grown-ups' phone play. Adding `grownup` brings the lands, registry and how-to audit, and an entry in the grown-up thumbs test.
