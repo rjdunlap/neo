@@ -114,6 +114,17 @@ export const TALK_CARDS: Record<string, TalkCard> = {
       'With a bigger shape, lay a pencil across to split the rows into two smaller groups, count each part, and add them back together. Share how you grouped them too.',
     ],
   },
+  'example-express': {
+    title: 'Paper sorter',
+    lines: [
+      "On paper, draw eight parcels like the game's: each a circle or a square, coloured blue or yellow, with a leaf or a star on it. Draw a tree at one end of the table and a house at the other.",
+      'Let {name} choose first: put two or three parcels by the tree or by the house as examples. You are the sorter: look only at those examples, pick one thing they share and say your rule out loud.',
+      'Then {name} slides in a new parcel and asks: "Where does it go?" If it lands somewhere surprising, ask "Which example made you think that?" and add one more. Swap, so {name} is the sorter.',
+      'Afterwards, wonder together: "Who chose where each parcel goes? Which parcel did nobody show? When would you want a person to check before trusting a sorter?"',
+    ],
+    source:
+      'Following a rule on paper is borrowed from The Intelligent Piece of Paper, an activity by Paul Curzon and Peter McOwan of Queen Mary University of London.',
+  },
 };
 
 const RIBBON_X = 8;

@@ -2,7 +2,7 @@
 
 *Defined 2026-12-03 · docs only · data and AI literacy study slice **D8** ([build slices](../deep-dives/subjects/data-ai-literacy.md#build-slices-in-order)).*
 
-**Status:** defined; the build is queued in [Next ten](../ready/next/).
+**Status:** built (PR #2672) as `TALK_CARDS['example-express']`.
 
 This packet adds one conversation card, **Paper sorter**, to `TALK_CARDS` (`src/content/talk.ts`), shown in the existing **At home → Something to talk about** block on the grown-ups' page under the rules of the [talk-cards definition](talk-cards.md). It changes no rule of that block: the two-card cap, the order (most recent round first) and the source line stay as they are. The study proposed Paper Sorter as a "plain-HTML original family card" in which a family swaps curator, operator and tester roles with drawn parcels and two labels, compares a written rule with one read from examples, and adds an optional discussion of who chose the labels, who is missing and when a person checks ([audiences](../deep-dives/subjects/data-ai-literacy.md#an-answer-for-every-audience), [candidates](../deep-dives/subjects/data-ai-literacy.md#candidates-and-overlap-decisions)). Its decision of 2026-10-23 gave it "a plain-HTML printable card on the grown-ups' page after its digital definition"; Example Express has shipped levels 1–5, so the card is defined here.
 
