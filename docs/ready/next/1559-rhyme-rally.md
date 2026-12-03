@@ -1,0 +1,1 @@
+**Rhyme Rally** (`rhyme-rally`, new interaction): choose rhyming lines between short music phrases and tap along when the band plays them back. Use the [rounds and playtest prompts](../../IDEAS.md#word-and-arcade-hybrids).
