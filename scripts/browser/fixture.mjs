@@ -20,6 +20,7 @@ export async function createFixture(browser, suite) {
     suite === 'jarclues' ||
     suite === 'countballots' ||
     suite === 'harbororders' ||
+    suite === 'boxbalance' ||
     suite === 'workshopdetective' ||
     suite === 'outcropdetective' ||
     suite === 'dominopond' ||

@@ -53,7 +53,7 @@ function seesaw(cx: number, y0: number, cellW: number, cellH: number, middle: nu
   const stripY = y0 + 2 * cellH + 2 * GAP + 32;
   return {
     trays: [tray(cx - arm, y0, cellW, cellH, 64), tray(cx + arm, y0, cellW, cellH, 64)],
-    pivot: { x: cx, y: stripY + 32 + 20 },
+    pivot: { x: cx, y: stripY + 32 + 14 },
     arm,
     share: box(cx, stripY, middle - 16, 64),
   };

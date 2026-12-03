@@ -64,9 +64,9 @@ export function trayArt(w: number, h: number, armed: boolean): Graphics {
 export function seesawArt(arm: number, postTop: number): Graphics {
   const g = new Graphics();
   for (const x of [-arm, arm]) g.roundRect(x - 10, postTop, 20, -postTop, 6).fill(wood.line);
-  g.moveTo(-34, 44)
-    .lineTo(0, 4)
-    .lineTo(34, 44)
+  g.moveTo(-30, 24)
+    .lineTo(0, 8)
+    .lineTo(30, 24)
     .closePath()
     .fill(swatch.brown.fill)
     .stroke(line(swatch.brown.line, 5));
