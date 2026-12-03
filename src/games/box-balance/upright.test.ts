@@ -40,8 +40,8 @@ describe.each(Object.entries(views))('Box Balance on %s', (_, view) => {
   });
 });
 
-it('gives every pile, tray edge and button at least 32 CSS px at 390 × 844', () => {
+it('gives every pile, tray edge and button a comfortable 44 CSS px at 390 × 844', () => {
   const l = layout(UPRIGHT_VIEWS.phone, 2);
   const smallest = Math.min(...all(l).map((b) => Math.min(b.w, b.h)));
-  expect(thumbPx(smallest)).toBe(32.5);
+  expect(thumbPx(smallest)).toBe(44.7);
 });
