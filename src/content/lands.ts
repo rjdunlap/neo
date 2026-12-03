@@ -359,6 +359,7 @@ export const LANDS: readonly Land[] = [
       'word-herd',
       'word-kitchen',
       'word-stack',
+      'pack-unpack',
     ],
   },
   {

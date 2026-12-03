@@ -725,6 +725,7 @@ describe('game registry', () => {
       'orchard-rows',
       'outcrop-detective',
       'owl-walk',
+      'pack-unpack',
       'paint-mixer',
       'pattern-train',
       'peekaboo-barn',
