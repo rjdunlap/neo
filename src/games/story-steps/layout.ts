@@ -222,3 +222,36 @@ export function viewpointsLayout(v: View) {
     buttons: grid(4, 2, cx + 40, 956 + spare * 0.6, 180, 118).map((p) => ({ ...p, w: 148, h: 106 })),
   };
 }
+
+/** Which comes first? (level 17): the stage, two numbered slots, a tray of two cards, four buttons and two thumbnails. */
+export function arrangeLayout(v: View) {
+  const cx = v.w / 2;
+  const button = (p: Point) => ({ ...p, w: 148, h: 106 });
+  if (!v.upright) {
+    const extra = Math.max(0, v.h - 768);
+    const row = 452 + extra * 0.2;
+    return {
+      title: { x: cx, y: 56 },
+      stage: { x: cx, y: 205 + extra * 0.1 },
+      stageScale: 0.8,
+      caption: { x: cx, y: 332 + extra * 0.12 },
+      // Sideways the thumbnails stand either side of the stage.
+      compare: [-400, 400].map((dx) => ({ x: cx + dx, y: 205 + extra * 0.1 })),
+      tray: [-370, -200].map((dx) => ({ x: cx + dx, y: row, w: 150, h: 150 })),
+      slots: [110, 290].map((dx) => ({ x: cx + dx, y: row, w: 160, h: 160 })),
+      buttons: [-270, -90, 90, 270].map((dx) => button({ x: cx + dx, y: v.h - 80 - extra * 0.2 })),
+    };
+  }
+  // Upright: one column; the thumbnails get their own row under the caption, taller screens spread what is left.
+  const spare = Math.max(0, v.h - 1206);
+  return {
+    title: { x: cx, y: 140 + spare * 0.05 },
+    stage: { x: cx, y: 278 + spare * 0.1 },
+    stageScale: 0.85,
+    caption: { x: cx, y: 404 + spare * 0.15 },
+    compare: [-110, 110].map((dx) => ({ x: cx + dx, y: 468 + spare * 0.2 })),
+    slots: [-95, 95].map((dx) => ({ x: cx + dx, y: 612 + spare * 0.3, w: 160, h: 160 })),
+    tray: [-95, 95].map((dx) => ({ x: cx + dx, y: 790 + spare * 0.45, w: 150, h: 150 })),
+    buttons: grid(4, 2, cx + 40, 960 + spare * 0.6, 180, 118).map(button),
+  };
+}

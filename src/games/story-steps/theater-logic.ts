@@ -123,3 +123,62 @@ export function nextViewpointsAction(
   if (!draft || evaluateViewpoints(draft) !== 'ok') return { kind: 'choose', ending: 'two-spots' };
   return { kind: 'show' };
 }
+
+/* Level 17, Which comes first?: one event and one action, tapped into two numbered slots, watched in both orders. */
+export const ARRANGE_NAME = 'Story Theater: Which comes first? Watch one event and one action in both orders';
+export type ArrangePairId = 'rain' | 'wind' | 'sun';
+export type ArrangeCard = 'event' | 'action';
+export type ArrangeOrder = 'action-first' | 'event-first';
+export const ARRANGE_PAIRS: readonly ArrangePairId[] = ['rain', 'wind', 'sun'];
+export const ARRANGE_ORDERS: readonly ArrangeOrder[] = ['action-first', 'event-first'];
+/** The spoken lines a pair names: a scene line per card, an ending per order and a comparison. */
+export const arrangeLines = (pair: ArrangePairId) =>
+  [
+    `arrange.scene.${pair}.event` as const,
+    `arrange.scene.${pair}.action` as const,
+    `arrange.end.${pair}.action-first` as const,
+    `arrange.end.${pair}.event-first` as const,
+    `arrange.compare.${pair}` as const,
+  ] as const;
+
+export interface ArrangeRound {
+  cast: Cast;
+  pair: ArrangePairId;
+  /** The tray's order, left to right: the event card is not always on the left. */
+  tray: [ArrangeCard, ArrangeCard];
+}
+export function arrangeRound(rng: { chance(p: number): boolean; pick<T>(a: readonly T[]): T }): ArrangeRound {
+  const cast: Cast = rng.chance(0.5) ? 'bunny' : 'bear';
+  const pair = rng.pick(ARRANGE_PAIRS);
+  return { cast, pair, tray: rng.chance(0.5) ? ['event', 'action'] : ['action', 'event'] };
+}
+
+export type ArrangeSlots = readonly [ArrangeCard | null, ArrangeCard | null];
+export const EMPTY_SLOTS: ArrangeSlots = [null, null];
+/** Fills the first empty slot; a card already placed is not placed twice. */
+export function place(slots: ArrangeSlots, card: ArrangeCard): ArrangeSlots {
+  if (slots.includes(card)) return slots;
+  return slots[0] === null ? [card, slots[1]] : slots[1] === null ? [slots[0], card] : slots;
+}
+export const unplace = (slots: ArrangeSlots, i: 0 | 1): ArrangeSlots =>
+  i === 0 ? [null, slots[1]] : [slots[0], null];
+export const swap = (slots: ArrangeSlots): ArrangeSlots =>
+  slots[0] && slots[1] ? [slots[1], slots[0]] : slots;
+export const orderOf = (slots: ArrangeSlots): ArrangeOrder | null =>
+  slots[0] && slots[1] ? (slots[0] === 'action' ? 'action-first' : 'event-first') : null;
+/** `watched` lists each order once, the most recent show last. */
+export function watchOrder(watched: readonly ArrangeOrder[], order: ArrangeOrder): ArrangeOrder[] {
+  return [...watched.filter((o) => o !== order), order];
+}
+/** Both orders watched, and she bows on the show she just saw. */
+export const canFinishArrange = (slots: ArrangeSlots, watched: readonly ArrangeOrder[]): boolean =>
+  watched.length === 2 && orderOf(slots) === watched[1];
+export type ArrangeAction = { kind: 'place'; card: ArrangeCard } | { kind: 'watch' | 'swap' | 'finish' };
+/** The next useful control for Help and the ghost finger; it never treats one order as the answer. */
+export function nextArrangeAction(slots: ArrangeSlots, watched: readonly ArrangeOrder[]): ArrangeAction {
+  const order = orderOf(slots);
+  if (!order) return { kind: 'place', card: slots.includes('event') ? 'action' : 'event' };
+  if (canFinishArrange(slots, watched)) return { kind: 'finish' };
+  if (!watched.includes(order) || watched.length === 2) return { kind: 'watch' };
+  return { kind: 'swap' };
+}

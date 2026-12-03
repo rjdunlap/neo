@@ -65,6 +65,62 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
     );
   }
 
+  async function arrangePlay() {
+    // Played on an upright phone, the current focus (the upright layout is unit-tested on every phone view).
+    await page.setViewportSize({ width: 390, height: 844 });
+    await launch('story-steps', 17);
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => neo.view.upright), true, 'upright phone layout');
+    await page.waitForTimeout(300);
+    const g = (fn, arg) => page.evaluate(fn, arg);
+    const before = await g(() => kit.store.data.stickers.length);
+    const card = async (c) => {
+      const i = await g((c) => neo.scene.game.cards.findIndex((x) => x.card === c), c);
+      await tap(`neo.scene.game.cards[${i}].node`);
+    };
+    const watch = async () => {
+      await tap('neo.scene.game.showButton');
+      await page.waitForFunction(() => !neo.scene.game.playing, null, { timeout: 45000 });
+    };
+    // Watching or swapping with an empty slot is free; bowing waits for both orders.
+    await tap('neo.scene.game.showButton');
+    await tap('neo.scene.game.finishButton');
+    assert.deepEqual(await g(() => [neo.scene.game.watched.length, neo.scene.game.finished]), [0, false]);
+    await card('event');
+    await card('event'); // a placed card taps back to the tray
+    assert.deepEqual(await g(() => neo.scene.game.slots), [null, null]);
+    await card('event');
+    await card('action');
+    assert.deepEqual(await g(() => neo.scene.game.slots), ['event', 'action']);
+    await watch();
+    assert.deepEqual(await g(() => neo.scene.game.watched), ['event-first']);
+    await tap('neo.scene.game.finishButton');
+    assert.equal(await g(() => neo.scene.game.finished), false, 'one order is not enough to bow');
+    await tap('neo.scene.game.helpButton');
+    assert.deepEqual(
+      await g(() => [neo.scene.game.hints, neo.scene.game.helped === neo.scene.game.swapButton]),
+      [1, true],
+    );
+    await tap('neo.scene.game.swapButton');
+    assert.deepEqual(await g(() => neo.scene.game.slots), ['action', 'event']);
+    await watch();
+    await screenshot('arrange-phone');
+    await tap('neo.scene.game.finishButton');
+    await finished('story-steps');
+    assert.equal(await g(() => kit.store.data.stickers.length), before + 1);
+    assert.deepEqual(
+      await g(() => {
+        const r = kit.store.stats('story-steps').history.at(-1);
+        return [r.level, r.misses, r.hints];
+      }),
+      [17, 0, 1],
+    );
+    await page.setViewportSize({ width: 1024, height: 768 });
+    assert.deepEqual(errors, []);
+    log(
+      'Which comes first? 17: free empty watch, return a card, both orders, help glows Swap, one sticker passed',
+    );
+  }
   async function storyTheaterPlay() {
     const choose = async (field, value) => {
       const i = await page.evaluate(
@@ -228,11 +284,12 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
     );
     if (!process.env.THEATER_LEVELS || process.env.THEATER_LEVELS.split(',').includes('14'))
       await viewpointsPlay();
+    if (process.env.THEATER_LEVELS?.split(',').includes('17')) await arrangePlay();
     assert.deepEqual(errors, []);
     log(
       `Story Theater ${process.env.THEATER_LEVELS || '12–13'}: free stories, undo, help, watched comparison/replay, portrait targets, one sticker and leaving mid-show passed`,
     );
   }
 
-  return { storyTheaterPlay, viewpointsPlay };
+  return { storyTheaterPlay, viewpointsPlay, arrangePlay };
 }
