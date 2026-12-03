@@ -3934,7 +3934,8 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         } else if (mode === 'match') {
           const pairs = await page.evaluate(async () => {
             const L = await import('/src/games/animal-snack/logic.ts');
-            return neo.scene.game.snacks.map((s) => [s.food, L.eaterOf(s.food)]);
+            const present = neo.scene.game.friends.map((f) => f.name);
+            return neo.scene.game.snacks.map((s) => [s.food, L.eaterOf(s.food, present)]);
           });
           const others = await page.evaluate(() => neo.scene.game.friends.map((f) => f.name));
           const [food0, eater0] = pairs[0];
