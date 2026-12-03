@@ -12,6 +12,15 @@ export const VOICE = {
   'word-hop.start.3': [
     'A long climb! Plan the hops to the rest ledge with the flag first. Then plan the next part.',
   ],
+  'word-hop.start.4': [
+    'Two ways go up to the friend, and one is shorter. Look ahead, plan the hops, then tap Jump.',
+  ],
+  'word-hop.start.5': [
+    'Plan the hops to the friend. Sometimes a hop down is the shortcut. Change just one letter each time.',
+  ],
+  'word-hop.start.6': [
+    'A long climb in two parts. Find a short way to the rest ledge with the flag, then a short way to the friend.',
+  ],
   'word-hop.word': ['{word}.'],
   'word-hop.planned': ['{from} to {to}. One letter changes.'],
   'word-hop.planned.goal': ['{to}! That reaches the friend. Tap Jump to hop.'],
@@ -26,5 +35,9 @@ export const VOICE = {
   'word-hop.stuck': ['This way stops here. Tap the back arrow to hop back and try another word.'],
   'word-hop.ledge': ['The rest ledge! Take a look at the next part, then plan your hops.'],
   'word-hop.home': ['The frog hopped all the way up to its friend!'],
+  'word-hop.home.shortest': ['Up to the friend in {n} hops: the shortest way!'],
+  'word-hop.home.longer': [
+    'Up to the friend in {n} hops! There is a way in {best}, if you want to look for it.',
+  ],
   'word-hop.hint': ['Try the one that glows.'],
 };

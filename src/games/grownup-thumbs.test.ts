@@ -194,6 +194,7 @@ import { PAD, touchFrame as wordFrame, touchSquare } from './word-search/layout'
 import { LEVELS as wordLevels, planFor as wordPlan } from './word-search/logic';
 
 import { planRound as rainPlan, rainLayout } from './rainbreak/logic';
+import { hopLayout as wordHopLayout, planRound as wordHopPlan } from './word-hop/logic';
 /**
  * The smallest thing a thumb has to hit in each upright grown-up game, at the grown-up band's levels on a 390 × 844 phone
  * (roadmap recommendation 6, docs/definitions/phone-portrait.md#thumb-sizes-of-the-upright-grown-up-games-measured-2026-11-18). Each entry
@@ -225,6 +226,20 @@ const MEASURE: Record<string, () => Size[]> = {
           ...[...l.word, ...l.tiles].map((b): Size => ['letter', side(b)]),
         ];
       }),
+    ),
+  'word-hop': () =>
+    // Levels 4–6, both boards and every part: the platforms, the back arrow and Jump.
+    [4, 5, 6].flatMap((level) =>
+      [0.1, 0.9].flatMap((r) =>
+        wordHopPlan(level, () => r).sections.flatMap((s) => {
+          const l = wordHopLayout(v, s)!;
+          return [
+            ...l.spots.map((b): Size => ['platform', side(b)]),
+            ['back arrow', side(l.back)] as Size,
+            ['jump', side(l.jump)] as Size,
+          ];
+        }),
+      ),
     ),
   'bond-beads': () => {
     // Level 8: nine beads (their touch circle is the body's radius plus 14, at the bead scale), Check, Undo, Start again.
@@ -895,6 +910,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'wave-ribbon': { px: 50.8, what: 'button' },
   'welcome-ways': { px: 50.8, what: 'socket' },
   'word-code': { px: 44.7, what: 'key' },
+  'word-hop': { px: 60.9, what: 'back arrow' },
   'word-search': { px: 44.2, what: 'letter square', slides: 32.5 },
   'word-trails': { px: 63, what: 'map square' },
   'workshop-detective': { px: 45.7, what: 'mark toggle' },

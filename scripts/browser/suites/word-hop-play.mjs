@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 /**
  * Word Hop by touch: level 1 with a tap on a word that changes two letters (one miss), a valid hop off the shortest way
  * and Jump onto it (free), a shown hint, then the round's own next moves to the friend; level 3 on a phone held upright:
- * the planned hops to the rest ledge, the next part, then the friend (no miss, no hint).
+ * the planned hops to the rest ledge, the next part, then the friend (no miss, no hint); the grown-up rung upright:
+ * level 4 with a wrong tap, the longer way's first hop kept by a hint, and the friend reached one hop over the shortest;
+ * level 6 in the fewest hops through both parts.
  */
 export function createSuite({ page, launch, finished, screenshot }) {
   async function wordHopPlay() {
@@ -101,6 +103,42 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await finished('word-hop');
     assert.deepEqual(await score(), [0, 0], 'level 3 saved no miss, no hint');
     assert.equal(await page.evaluate(() => kit.store.stats('word-hop').history.length), 2);
+
+    // The grown-up rung, upright: level 4 has two ways up, one shorter.
+    await launch('word-hop', 4, 'Sam', 'grownup');
+    s = await state();
+    assert.equal(s.level, 4);
+    assert.ok(s.wrong !== null, 'a platform two letters away');
+    await tapNode('spot', s.wrong);
+    assert.equal((await state()).misses, 1, 'a word that changes two letters is one miss');
+    // The first hop of the longer way: every first hop reaches the friend, so the hint carries on from it.
+    const longer = await page.evaluate(() => {
+      const r = neo.scene.game.round;
+      const best = r.nextMove().spot;
+      return r.reachable().find((j) => j !== best);
+    });
+    await tapNode('spot', longer);
+    await page.evaluate(() => neo.scene.game.askForHint());
+    s = await state();
+    assert.equal(s.hints, 1, 'Show a hint counts one');
+    assert.ok(s.next && 'spot' in s.next, 'the hint goes on from the longer way rather than taking it back');
+    await screenshot('word-hop-4-longer-phone');
+    await playOut();
+    s = await state();
+    assert.equal(s.hops, s.shortest + 1, 'the longer way took one hop more than the shortest');
+    await finished('word-hop');
+    assert.deepEqual(await score(), [1, 1], 'level 4 saved 1 miss, 1 hint');
+
+    // Level 6: two parts, each climbed the shortest way.
+    await launch('word-hop', 6, 'Sam', 'grownup');
+    s = await state();
+    assert.equal(s.parts, 2);
+    await playOut();
+    s = await state();
+    assert.equal(s.hops, s.shortest, 'the fewest hops through both parts');
+    await screenshot('word-hop-6-friend-phone');
+    await finished('word-hop');
+    assert.deepEqual(await score(), [0, 0], 'level 6 saved no miss, no hint');
   }
   return { wordHopPlay };
 }
