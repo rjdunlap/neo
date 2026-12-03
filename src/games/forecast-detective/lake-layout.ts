@@ -6,7 +6,7 @@ export const LAKE_CARD_W = 110;
 export const LAKE_CARD_H = 120;
 const GAP = 16;
 const CARD_GAP = 14;
-const DAY_MARKER = 70;
+const DAY_MARKER = 84;
 const ROW_W = DAY_MARKER + 4 * LAKE_CARD_W + 3 * CARD_GAP;
 
 export interface LakeLayout {
