@@ -1,1 +1,0 @@
-**Define Mixing Room** (docs only): the grown-up Lantern Lake puzzle of the [ratio-proportion study](../../deep-dives/subjects/ratio-proportion.md#build-slices-in-order), slice 6: reach a target mix exactly by pouring whole jars of known recipes, par the fewest jars, and the skin. The capacity test it waited on is met ([record](../../archive/DECISIONS-2026-11-17.md#games)).
