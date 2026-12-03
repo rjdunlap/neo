@@ -2,19 +2,23 @@
 
 <!-- generated: from src/games/rainbreak; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `rainbreak` · **Land:** Story Grove · **Ages:** school · **Challenge:** words · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `rainbreak` · **Land:** Story Grove · **Ages:** school–grown-up · **Challenge:** words · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
-**Skills:** spelling three-letter words, sharing one set of letters, planning before the action starts
+**Skills:** spelling three-letter words, sharing one set of letters, planning before the action starts, seeing how one choice changes two routes
 
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–3 |
+| grown-up | 4–6 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Water and leaves: a dam and a net |
 | 2 | Two leaf lanes: one fan for both |
 | 3 | One A: spend it where it counts |
+| 4 | The high path crosses the stream: a dam up high |
+| 5 | A fan up high reaches the next lane |
+| 6 | Two leaf lanes under the high path |
 
 <!-- end generated -->
 

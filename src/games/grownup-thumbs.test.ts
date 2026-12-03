@@ -192,6 +192,7 @@ import { PLANS as codePlans } from './word-code/logic';
 import { PAD, touchFrame as wordFrame, touchSquare } from './word-search/layout';
 import { LEVELS as wordLevels, planFor as wordPlan } from './word-search/logic';
 
+import { planRound as rainPlan, rainLayout } from './rainbreak/logic';
 /**
  * The smallest thing a thumb has to hit in each upright grown-up game, at the grown-up band's levels on a 390 × 844 phone
  * (roadmap recommendation 6, docs/definitions/phone-portrait.md#thumb-sizes-of-the-upright-grown-up-games-measured-2026-11-18). Each entry
@@ -208,6 +209,22 @@ const side = (r: { w: number; h: number }) => Math.min(r.w, r.h);
 const grown = (levels: Parameters<typeof levelsInOrder>[0]) => levelsInOrder(levels);
 
 const MEASURE: Record<string, () => Size[]> = {
+  rainbreak: () =>
+    // Levels 4–6, both mirrors: the cloud, the circles, the helper cards, the word line and the nine letters.
+    [4, 5, 6].flatMap((level) =>
+      [0.1, 0.9].flatMap((r) => {
+        const l = rainLayout(
+          v,
+          rainPlan(level, () => r),
+        )!;
+        return [
+          ['cloud', side(l.cloud)] as Size,
+          ...l.spots.map((b): Size => ['circle', side(b)]),
+          ...l.book.map((b): Size => ['card', side(b)]),
+          ...[...l.word, ...l.tiles].map((b): Size => ['letter', side(b)]),
+        ];
+      }),
+    ),
   'bond-beads': () => {
     // Level 8: nine beads (their touch circle is the body's radius plus 14, at the bead scale), Check, Undo, Start again.
     const l = bondLayout(v, 9, 3)!;
@@ -847,6 +864,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'pond-conga': { px: 44.7, what: 'button' },
   'puddle-lens': { px: 55.9, what: 'stop' },
   'pyramid-solitaire': { px: 50.8, what: 'card' },
+  rainbreak: { px: 50.8, what: 'cloud' },
   'relay-woods': { px: 50.8, what: 'button' },
   'ribbon-workshop': { px: 49.8, what: 'bow, scissors and Undo' },
   'snowball-merge': { px: 50.8, what: 'arrow' },

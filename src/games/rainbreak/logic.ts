@@ -7,7 +7,7 @@ import type { BandLevels } from '../../progress/difficulty';
  * The first word and arcade playtest prototype (docs/IDEAS.md#word-and-arcade-hybrids, READY "Word and arcade playtest builds").
  */
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 4, max: 6 } };
 
 export type Helper = 'dam' | 'net' | 'fan';
 export const HELPERS: readonly Helper[] = ['dam', 'net', 'fan'];
@@ -23,13 +23,22 @@ export interface Plan {
   rack: string[];
   /** The lane a fan pushes leaves into: +1 to the right, −1 to the left. */
   fanDir: 1 | -1;
+  /** Grown-up layouts: each circle's height, 'high' above the upper path or 'low' below it (school: all 'low'). */
+  rows: Row[];
+  /** Grown-up layouts: the lanes a second, upper path crosses (empty at school). */
+  upper: number[];
 }
+
+/** Where a circle sits: a helper acts from its circle down, so a high one guards both paths and a low one only the lower. */
+export type Row = 'high' | 'low';
 
 interface Authored {
   lanes: Threat[];
   spots: number[];
   rack: string;
   name: string;
+  rows?: Row[];
+  upper?: number[];
 }
 
 /** Three layouts, each with a different useful setup (checked in logic.test.ts). */
@@ -42,6 +51,32 @@ export const LAYOUTS: Record<number, Authored> = {
     name: 'Two leaf lanes: one fan for both',
   },
   3: { lanes: ['leaves', 'water'], spots: [0, 1], rack: 'DAMFNET', name: 'One A: spend it where it counts' },
+  // Grown-up: a second path crosses some lanes higher up, so a helper's height decides which friends it keeps dry.
+  // Each has one clear setup the rack can spell; the same three helpers at other heights leave a friend wet.
+  4: {
+    lanes: ['water', 'leaves', 'leaves'],
+    spots: [0, 0, 2],
+    rows: ['high', 'low', 'low'],
+    upper: [0],
+    rack: 'DAMFANNET',
+    name: 'The high path crosses the stream: a dam up high',
+  },
+  5: {
+    lanes: ['water', 'leaves', 'leaves'],
+    spots: [0, 0, 2],
+    rows: ['high', 'low', 'low'],
+    upper: [1],
+    rack: 'DAMFANNET',
+    name: 'A fan up high reaches the next lane',
+  },
+  6: {
+    lanes: ['water', 'leaves', 'leaves'],
+    spots: [0, 0, 2],
+    rows: ['high', 'low', 'high'],
+    upper: [1, 2],
+    rack: 'DAMFANNET',
+    name: 'Two leaf lanes under the high path',
+  },
 };
 
 export const describeLevel = (level: number) => LAYOUTS[level]?.name ?? LAYOUTS[1].name;
@@ -52,20 +87,31 @@ export function planRound(level: number, rng: () => number): Plan {
   const mirror = rng() < 0.5;
   const n = a.lanes.length;
   const lanes = mirror ? [...a.lanes].reverse() : [...a.lanes];
-  const spots = (mirror ? a.spots.map((s) => n - 1 - s) : [...a.spots]).sort((x, y) => x - y);
+  const flip = (lane: number) => (mirror ? n - 1 - lane : lane);
+  // Circles stay paired with their heights, sorted left to right (high before low in one lane).
+  const circles = a.spots
+    .map((lane, i) => ({ lane: flip(lane), row: a.rows?.[i] ?? ('low' as Row) }))
+    .sort((x, y) => x.lane - y.lane || (x.row === y.row ? 0 : x.row === 'high' ? -1 : 1));
+  const spots = circles.map((c) => c.lane);
+  const rows = circles.map((c) => c.row);
+  const upper = (a.upper ?? []).map(flip).sort((x, y) => x - y);
   const rack = [...a.rack];
   for (let i = rack.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [rack[i], rack[j]] = [rack[j], rack[i]];
   }
-  return { level: LAYOUTS[level] ? level : 1, lanes, spots, rack, fanDir: mirror ? -1 : 1 };
+  return { level: LAYOUTS[level] ? level : 1, lanes, spots, rack, fanDir: mirror ? -1 : 1, rows, upper };
 }
 
-/** The lanes still carrying water and leaves down to the path, with these helpers on the circles (null = empty). */
-export function reaching(plan: Plan, placed: readonly (Helper | null)[]) {
+/** Does this plan have a second, upper path (the grown-up rung)? */
+export const twoPaths = (plan: Plan) => plan.upper.length > 0;
+
+/** Per lane, what still comes down past the helpers in the given rows (null = empty circle). */
+function passing(plan: Plan, placed: readonly (Helper | null)[], rows: readonly Row[]) {
   const water = plan.lanes.map((t) => t === 'water');
   const leaves = plan.lanes.map((t) => t === 'leaves');
   plan.spots.forEach((lane, i) => {
+    if (!rows.includes(plan.rows[i] ?? 'low')) return;
     const h = placed[i];
     if (h === 'dam') water[lane] = false;
     if (h === 'net') leaves[lane] = false;
@@ -78,10 +124,32 @@ export function reaching(plan: Plan, placed: readonly (Helper | null)[]) {
   return { water, leaves };
 }
 
-export const clears = (plan: Plan, placed: readonly (Helper | null)[]) => {
-  const r = reaching(plan, placed);
-  return !r.water.some(Boolean) && !r.leaves.some(Boolean);
-};
+/**
+ * The lanes still carrying water and leaves down to the (lower) path, and, on a two-path layout, to the upper path,
+ * where only the high circles have acted yet. `upperWater`/`upperLeaves` are all false on a one-path layout.
+ */
+export function reaching(plan: Plan, placed: readonly (Helper | null)[]) {
+  const { water, leaves } = passing(plan, placed, ['high', 'low']);
+  const high = passing(plan, placed, ['high']);
+  const crosses = (lane: number) => plan.upper.includes(lane);
+  const upperWater = high.water.map((w, lane) => w && crosses(lane));
+  const upperLeaves = high.leaves.map((w, lane) => w && crosses(lane));
+  return { water, leaves, upperWater, upperLeaves };
+}
+
+/** Nothing reaches either path. */
+export const clearOf = (r: ReturnType<typeof reaching>) =>
+  ![...r.water, ...r.leaves, ...r.upperWater, ...r.upperLeaves].some(Boolean);
+
+export const clears = (plan: Plan, placed: readonly (Helper | null)[]) => clearOf(reaching(plan, placed));
+
+/** Where a lane's water or leaves stop: at a high circle, a low one, or nowhere (it reaches the path). */
+export function stoppedAt(plan: Plan, placed: readonly (Helper | null)[], lane: number): Row | null {
+  const t = plan.lanes[lane];
+  const pick = (r: ReturnType<typeof passing>) => (t === 'water' ? r.water[lane] : r.leaves[lane]);
+  if (!pick(passing(plan, placed, ['high']))) return 'high';
+  return pick(passing(plan, placed, ['high', 'low'])) ? null : 'low';
+}
 
 /** Can this multiset of letters spell all these words at once? */
 export function spellable(letters: readonly string[], words: readonly string[]) {
@@ -215,7 +283,7 @@ export class RainRound {
    */
   rain() {
     const r = reaching(this.plan, this.helpers);
-    const clear = !r.water.some(Boolean) && !r.leaves.some(Boolean);
+    const clear = clearOf(r);
     if (clear && this.full) this.done = true;
     else if (this.full) {
       this.misses++;
@@ -282,6 +350,8 @@ const box = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h }
 
 export const TILE = 104;
 export const SPOT = 132;
+/** Circles on a two-path (grown-up) layout, two to a lane: still well over the grown-up band's 64. */
+export const SPOT_TWO = 104;
 const HOME_W = 115,
   GUIDE_W = 150,
   GUIDE_H = 170;
@@ -295,6 +365,10 @@ export interface RainLayout {
   laneX: number[];
   pathY: number;
   spots: Box[];
+  /** The centre height of each row of circles (both the same on a one-path layout). */
+  rowY: Record<Row, number>;
+  /** The bridge, the upper path across `plan.upper`'s lanes, on a two-path layout. */
+  bridge: Box | null;
   /** The three helper cards (a picture and its word), left to right in HELPERS order. */
   book: Box[];
   /** The three letter spaces of the word line. */
@@ -307,23 +381,55 @@ function row(n: number, cx: number, y: number, w: number, h: number, gap: number
   return Array.from({ length: n }, (_, i) => box(cx - total / 2 + w / 2 + i * (w + gap), y, w, h));
 }
 
-/** Rack tiles in rows of four. */
-function rack(n: number, cx: number, top: number, gap: number) {
+/** Rack tiles in rows of `per` (four, or five for a long rack held upright). */
+function rack(n: number, cx: number, top: number, gap: number, per = 4) {
   const out: Box[] = [];
-  const rows = Math.ceil(n / 4);
+  const rows = Math.ceil(n / per);
   for (let r = 0; r < rows; r++) {
-    const k = Math.min(4, n - r * 4);
+    const k = Math.min(per, n - r * per);
     out.push(...row(k, cx, top + TILE / 2 + r * (TILE + gap), TILE, TILE, gap));
   }
   return out;
+}
+
+/**
+ * The circles and the bridge inside the garden. One path: one row at `oneY`. Two paths: a high row under the cloud, a low
+ * row above the path, and the bridge between them across its lanes.
+ */
+function circles(
+  plan: Plan,
+  laneX: number[],
+  laneGap: number,
+  cloudBottom: number,
+  pathY: number,
+  oneY: number,
+) {
+  if (!twoPaths(plan)) {
+    const spots = plan.spots.map((l) => box(laneX[l], oneY, SPOT, SPOT));
+    return { spots, rowY: { high: oneY, low: oneY }, bridge: null };
+  }
+  const s = SPOT_TWO;
+  const high = cloudBottom + 10 + s / 2;
+  const low = pathY - 26 - 10 - s / 2;
+  const rowY: Record<Row, number> = { high, low };
+  const spots = plan.spots.map((l, i) => box(laneX[l], rowY[plan.rows[i]], s, s));
+  const a = Math.min(...plan.upper),
+    b = Math.max(...plan.upper);
+  const x0 = laneX[a] - laneGap / 2 + 8,
+    x1 = laneX[b] + laneGap / 2 - 8;
+  const bridge = box((x0 + x1) / 2, (high + low) / 2, x1 - x0, 34);
+  return { spots, rowY, bridge };
 }
 
 /** Lays the round out from the view: upright, the garden on top and the letters below; sideways, side by side. */
 export function rainLayout(view: { w: number; h: number }, plan: Plan): RainLayout | null {
   const { w, h } = view;
   const lanes = plan.lanes.length;
-  const rows = Math.ceil(plan.rack.length / 4);
+  const two = twoPaths(plan);
   if (h > w) {
+    // A long rack (the grown-up nine) goes five to a row upright, so it stays two rows.
+    const per = plan.rack.length > 8 ? 5 : 4;
+    const rows = Math.ceil(plan.rack.length / per);
     const left = HOME_W + 15,
       right = w - 18;
     const sceneW = right - left;
@@ -337,21 +443,32 @@ export function rainLayout(view: { w: number; h: number }, plan: Plan): RainLayo
     const scene = box(left + sceneW / 2, sceneTop + sceneH / 2, sceneW, sceneH);
     const laneGap = sceneW / lanes;
     const laneX = plan.lanes.map((_, i) => left + laneGap * (i + 0.5));
-    const cloud = box(left + sceneW / 2 + 20, sceneTop + 78, Math.min(360, sceneW - 60), 120);
-    const spotY = sceneTop + sceneH * 0.54;
-    const spots = plan.spots.map((l) => box(laneX[l], spotY, SPOT, SPOT));
+    // Two paths: a lower cloud strip leaves room for both rows of circles.
+    const cloud = two
+      ? box(left + sceneW / 2 + 20, sceneTop + 60, Math.min(360, sceneW - 60), 100)
+      : box(left + sceneW / 2 + 20, sceneTop + 78, Math.min(360, sceneW - 60), 120);
     const pathY = sceneTop + sceneH - 60;
+    const { spots, rowY, bridge } = circles(
+      plan,
+      laneX,
+      laneGap,
+      cloud.y + cloud.h / 2,
+      pathY,
+      sceneTop + sceneH * 0.54,
+    );
     const cx = (GUIDE_W + w - 10) / 2;
     const bookY = scene.y + sceneH / 2 + 26 + s + 56;
     const book = row(3, (left + right) / 2, bookY, 176, 112, 14);
     const wordY = bookY + 56 + 24 + s + TILE / 2;
     const word = row(3, cx, wordY, TILE, TILE, 12);
-    const tiles = rack(plan.rack.length, cx, wordY + TILE / 2 + 30 + s, 14);
+    const tiles = rack(plan.rack.length, cx, wordY + TILE / 2 + 30 + s, 14, per);
     const bottom = tiles[tiles.length - 1].y + TILE / 2;
     if (bottom > h - 6 || book[0].x - 88 < HOME_W - 1e-6 || sceneTop < 0) return null;
-    return { upright: true, scene, cloud, laneX, pathY, spots, book, word, tiles };
+    if (bridge && rowY.low - rowY.high < SPOT_TWO + bridge.h) return null;
+    return { upright: true, scene, cloud, laneX, pathY, spots, rowY, bridge, book, word, tiles };
   }
   // Sideways: the garden on the left, the book, word line and rack on the right.
+  const rows = Math.ceil(plan.rack.length / 4);
   const colW = 4 * TILE + 3 * 10;
   const sceneW = Math.min(560, w - HOME_W - 20 - colW - 40 - 10);
   const left = Math.max(HOME_W + 15, (w - (sceneW + 40 + colW)) / 2);
@@ -361,9 +478,15 @@ export function rainLayout(view: { w: number; h: number }, plan: Plan): RainLayo
   const laneGap = sceneW / lanes;
   const laneX = plan.lanes.map((_, i) => left + laneGap * (i + 0.5));
   const cloud = box(left + sceneW / 2, sceneTop + 70, Math.min(320, sceneW - 40), 110);
-  const spotY = sceneTop + sceneH * 0.52;
-  const spots = plan.spots.map((l) => box(laneX[l], spotY, SPOT, SPOT));
   const pathY = sceneTop + sceneH - 70;
+  const { spots, rowY, bridge } = circles(
+    plan,
+    laneX,
+    laneGap,
+    cloud.y + cloud.h / 2,
+    pathY,
+    sceneTop + sceneH * 0.52,
+  );
   const colX = left + sceneW + 40 + colW / 2;
   const rackH = rows * TILE + (rows - 1) * 10;
   const used = 104 + 22 + TILE + 26 + rackH;
@@ -374,9 +497,10 @@ export function rainLayout(view: { w: number; h: number }, plan: Plan): RainLayo
   const rightEdge = colX + colW / 2;
   const bottom = tiles[tiles.length - 1].y + TILE / 2;
   if (sceneW < 300 || rightEdge > w - 8 || bottom > h - 8) return null;
+  if (bridge && rowY.low - rowY.high < SPOT_TWO + bridge.h) return null;
   // The guide's corner: the path may run behind it, but no circle may.
   if (spots.some((b) => b.x - b.w / 2 < GUIDE_W && b.y + b.h / 2 > h - GUIDE_H)) return null;
-  return { upright: false, scene, cloud, laneX, pathY, spots, book, word, tiles };
+  return { upright: false, scene, cloud, laneX, pathY, spots, rowY, bridge, book, word, tiles };
 }
 
 /** A sticker's look from its seed: which helper stands in the rain. */

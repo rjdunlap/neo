@@ -630,7 +630,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Rainbreak
 
-*school* · [Rainbreak](games/rainbreak.md)
+*school–grown-up* · [Rainbreak](games/rainbreak.md)
 
 ### Word Trails
 
