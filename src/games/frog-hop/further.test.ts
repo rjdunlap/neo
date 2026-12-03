@@ -71,7 +71,11 @@ describe('Who is further along? (level 19): bands and numbering', () => {
   it("is level 19, pre-K's entry after 18, and not in school", () => {
     expect(PLANS[FURTHER_LEVEL - 1].mode).toBe('further');
     expect(levelsInOrder(frogHop.levels('prek'))).toEqual([1, 2, 18, 19, 3, 4]);
-    expect(frogHop.levels('school')).toEqual({ min: 3, max: 15 });
+    expect(frogHop.levels('school')).toEqual({
+      min: 3,
+      max: 21,
+      order: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 21],
+    });
     expect(frogHop.entryLevels).toEqual([16, 17, 18, 19]);
     expect(frogHop.describeLevel(19)).toMatch(/^Who is further along/);
   });

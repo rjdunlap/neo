@@ -926,6 +926,71 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         );
       }
 
+    // Level 21, Two frogs (school top and grown-up): watch [2, 3] first, pad 0 free, product trap on [4, 6] + second
+    // miss for the glow, and a 390×844 phone screenshot after a right answer.
+    if ((!only || only === 'hop') && (process.env.HOP_LEVELS?.split(',').map(Number) ?? [21]).includes(21)) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('frog-hop', 21);
+      await page.waitForFunction(() => !neo.scene.game.busy, null, { timeout: 30000 });
+      await page.waitForTimeout(150);
+      assert.equal(await page.evaluate(() => neo.scene.instruction?.id), 'hop.two.watch');
+      await page.evaluate(() => {
+        const g = neo.scene.game;
+        window.twoSaid = [];
+        const say = g.ctx.say.bind(g.ctx);
+        g.ctx.say = (id, vars) => {
+          window.twoSaid.push([String(id), vars?.n]);
+          const p = say(id, vars);
+          if (id === 'hop.two.again') return Promise.all([p, new Promise((r) => setTimeout(r, 800))]);
+          return p;
+        };
+      });
+      const tapPad = async (n) => {
+        await page.evaluate((n) => kit.tapOn(neo.scene.game.pads[n]), n);
+        await page.waitForTimeout(250);
+        await page.waitForFunction(() => !neo.scene.game.busy || neo.scene.finished, null, {
+          timeout: 30000,
+        });
+      };
+      // Pad 0 is never a miss.
+      await tapPad(0);
+      assert.equal(await page.evaluate(() => neo.scene.game.misses), 0, 'pad 0 is free');
+      // Question 1: tap 6, catch the twinkle on 12 for the phone screenshot.
+      await page.evaluate((n) => kit.tapOn(neo.scene.game.pads[n]), 6);
+      await page.waitForFunction(() => neo.scene.game.twinklePad === 12, null, { timeout: 20000 });
+      await screenshot('frog-hop-21-phone');
+      await page.waitForFunction(() => !neo.scene.game.busy && neo.scene.game.qi === 1, null, {
+        timeout: 20000,
+      });
+      // Questions 2–5: on [4, 6] tap the product 24 (later) and a non-landing for the glow, then solve all.
+      let sawProductTrap = false;
+      for (let i = 1; i < 5; i++) {
+        const q = await page.evaluate(() => {
+          const { hopA, hopB, target } = neo.scene.game.q;
+          return { hopA, hopB, target };
+        });
+        if (q.hopA * q.hopB === 24) {
+          sawProductTrap = true;
+          await page.evaluate(() => (window.twoSaid = []));
+          await tapPad(24);
+          await tapPad(5);
+          const said = await page.evaluate(() => twoSaid.map(([id, v]) => `${id}:${v}`));
+          assert.ok(said.includes('hop.two.later:24'), said.join(' '));
+          assert.ok(said.includes('hop.two.none:5'), said.join(' '));
+          assert.ok(said.includes('hop.two.hint:undefined'), said.join(' '));
+          assert.equal(await page.evaluate(() => neo.scene.game.glowing), 12, 'two misses glow 12');
+        }
+        await tapPad(q.target);
+      }
+      assert.ok(sawProductTrap, 'saw [4, 6] question');
+      await finished('frog-hop');
+      assert.deepEqual(await score('frog-hop'), [2, 1]);
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Frog Hop 21: Two frogs watch-first [2,3], pad 0 free, [4,6] product trap on 24 and glow on 12, 2 misses 1 hint saved, phone screenshot',
+      );
+    }
+
     // Level 20, Hops of a hundred (grown-up): 340 + 300 with markers under the pads; a pad a hundred too far, then the
     // wrong side (the hint counts 440, 540, 640 and glows 640), then the answers.
     if ((!only || only === 'hop') && (process.env.HOP_LEVELS?.split(',').map(Number) ?? [20]).includes(20)) {

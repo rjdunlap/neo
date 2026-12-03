@@ -31,7 +31,8 @@ export type HopMode =
   | 'dots'
   | 'missing'
   | 'further'
-  | 'hundreds';
+  | 'hundreds'
+  | 'two';
 
 /** Fraction Landings: the pads are quarter ticks, 0 to 2. */
 export const isFrac = (mode: HopMode) => mode === 'frac-hop' || mode === 'frac-match';
@@ -40,9 +41,9 @@ export const isFrac = (mode: HopMode) => mode === 'frac-hop' || mode === 'frac-m
 /** The levels whose whole answer is a number card for the hops between two pads. */
 export const countsHops = (mode: HopMode) => mode === 'gap' || mode === 'count-up';
 
-/** The levels drawn by a scene of their own, with no lily pads: Big hops and little hops, and Where does it go?. */
+/** The levels drawn by a scene of their own: Big hops and little hops, Where does it go?, Hop along, Hop to the dots, and Two frogs. */
 export const ownScene = (mode: HopMode) =>
-  mode === 'hops' || mode === 'estimate' || mode === 'along' || mode === 'dots';
+  mode === 'hops' || mode === 'estimate' || mode === 'along' || mode === 'dots' || mode === 'two';
 
 export const splitsAtTen = (mode: HopMode) => mode === 'make-ten' || mode === 'back-ten';
 
@@ -169,6 +170,12 @@ export const PLANS: HopPlan[] = [
     questions: 5,
     name: 'Hops of a hundred: a line of hundreds to 1000; start at a number and hop 1 to 4 hundreds on or back',
   },
+  {
+    mode: 'two',
+    top: 24,
+    questions: 5,
+    name: 'Two frogs: one hops by 3, one by 4, from 0; tap the first pad both will land on',
+  },
 ];
 
 /**
@@ -188,15 +195,17 @@ export const MISSING_LEVEL = 18;
 export const FURTHER_LEVEL = 19;
 /** Hops of a hundred (level 20, G1): the grown-ups' level, after the school ladder's top levels. */
 export const HUNDREDS_LEVEL = 20;
+/** Two frogs (level 21, NS3): common multiples on a 0–24 path, at the top of school and in grown-up. */
+export const TWO_LEVEL = 21;
 
 export const LEVELS: BandLevels = {
   lap: { min: ALONG_LEVEL, max: ALONG_LEVEL },
   toddler: { min: ALONG_LEVEL, max: DOTS_LEVEL },
   preschool: { min: 1, max: 2 },
   prek: { min: 1, max: FURTHER_LEVEL, order: [1, 2, MISSING_LEVEL, FURTHER_LEVEL, 3, 4] },
-  // School holds the school ladder only: 16 to 19 are the younger bands', so the ceiling is a literal, not `PLANS.length`.
-  school: { min: 3, max: 15 },
-  grownup: { min: 13, max: HUNDREDS_LEVEL, order: [13, 14, 15, HUNDREDS_LEVEL] },
+  // School holds the school ladder (3–15) plus Two frogs (21), leaving 16–20 out without renumbering.
+  school: { min: 3, max: TWO_LEVEL, order: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, TWO_LEVEL] },
+  grownup: { min: 13, max: TWO_LEVEL, order: [13, 14, 15, HUNDREDS_LEVEL, TWO_LEVEL] },
 };
 
 /** The easy levels with high IDs, appended above the ladder (`GameModule.entryLevels`). */
@@ -243,6 +252,10 @@ export interface HopQuestion {
    * frog stands on the 340 marker under the 300 pad. Left out (0) when the start is on a hundred.
    */
   offset?: number;
+  /** Two frogs (level 21): green frog's hop size, orange frog's hop size, and whether question 1 watches first. */
+  hopA?: number;
+  hopB?: number;
+  watch?: true;
 }
 
 /** The answer a child gives: a pad, for 'gap' the number of hops, for Fraction Match the hops of the second size. */
@@ -371,6 +384,7 @@ export function makeQuestions(plan: HopPlan, rng: Rng): HopQuestion[] {
   if (plan.mode === 'dots') return dotsQuestions(plan, rng);
   if (plan.mode === 'missing') return missingQuestions(plan, rng);
   if (plan.mode === 'further') return furtherQuestions(plan, rng);
+  if (plan.mode === 'two') return twoQuestions(rng);
   const out: HopQuestion[] = [];
   let frog = 0;
   for (let i = 0; i < plan.questions; i++) {
@@ -1168,3 +1182,118 @@ export const ALONG_LESSON_PAD = 3;
 export const ADD_LESSON = { watch: { start: 2, hops: 3 }, together: { start: 4, hops: 2 } } as const;
 /** "1 hop", "3 hops". */
 export const hopsSaid = (n: number) => `${n} ${n === 1 ? 'hop' : 'hops'}`;
+
+// Two frogs (level 21, NS3): school top and grown-up -------------------------------------------------
+
+/** Highest pad on the Two frogs winding path (0 to 24, 25 pads in all). */
+export const TWO_TOP = 24;
+
+/**
+ * Every pair of hop sizes from 2 to 6 whose least common multiple is at most 12 and where neither divides the other, so
+ * the answer is never just the bigger hop's first landing and every pair meets a second time on 0–24.
+ */
+export const TWO_PAIRS: readonly (readonly [number, number])[] = [
+  [2, 3],
+  [2, 5],
+  [3, 4],
+  [4, 6],
+];
+
+const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+
+/** The first pad past 0 that frogs hopping by `a` and `b` both land on (their least common multiple). */
+export const firstMeet = (a: number, b: number): number => (a * b) / gcd(a, b);
+
+/** Every landing of `hop` from `hop` up to `upTo`. */
+export function landings(hop: number, upTo = TWO_TOP): number[] {
+  const out: number[] = [];
+  for (let n = hop; n <= upTo; n += hop) out.push(n);
+  return out;
+}
+
+/** Every pad from 1 to `upTo` that frogs hopping by `a` and `b` both land on. */
+export const meetings = (a: number, b: number, upTo = TWO_TOP): number[] => landings(firstMeet(a, b), upTo);
+
+/**
+ * Five questions: question 1 watches `[2, 3]` hop the whole path first; question 2 predicts `[2, 3]`; questions 3–5
+ * cover `[2, 5]`, `[3, 4]` and `[4, 6]` in a seeded order with `[3, 4]` always before `[4, 6]`. Which colour takes the
+ * smaller hop is seeded per question.
+ */
+export function twoQuestions(rng: Rng): HopQuestion[] {
+  const build = (pair: readonly [number, number], watch?: true): HopQuestion => {
+    const swap = rng.chance(0.5);
+    const hopA = swap ? pair[1] : pair[0];
+    const hopB = swap ? pair[0] : pair[1];
+    const target = firstMeet(hopA, hopB);
+    return { start: 0, target, hops: target, lo: 0, hopA, hopB, ...(watch ? { watch } : {}) };
+  };
+  const slot = rng.int(0, 2);
+  const rest: (readonly [number, number])[] = [
+    [3, 4],
+    [4, 6],
+  ];
+  rest.splice(slot, 0, [2, 5]);
+  return [build([2, 3], true), build([2, 3]), ...rest.map((p) => build(p))];
+}
+
+export type TwoMiss = 'correct' | 'zero' | 'later' | 'green' | 'orange' | 'none';
+
+/** Classify a tap on pad `pad` (0–24) for a Two frogs question. */
+export function twoMiss(q: Pick<HopQuestion, 'hopA' | 'hopB' | 'target'>, pad: number): TwoMiss {
+  if (pad === 0) return 'zero';
+  if (pad === q.target) return 'correct';
+  const a = pad % q.hopA! === 0;
+  const b = pad % q.hopB! === 0;
+  if (a && b) return 'later';
+  if (a) return 'green';
+  if (b) return 'orange';
+  return 'none';
+}
+
+export interface TwoLayout {
+  /** Centres of the 25 pads `0..24` in snake order. */
+  pads: { x: number; y: number }[];
+  /** Tap box for every pad. */
+  hit: { w: number; h: number };
+  /** Wooden sign at the top showing the two frog faces and their hop sizes. */
+  sign: Box;
+}
+
+/**
+ * Winding 0–24 path layout. Upright: five rows of five (`0–4`, `5–9` R→L, `10–14`, `15–19` R→L, `20–24`) at 140 pitch
+ * (`130 × 130` hits) above the guide corner. Sideways: three rows (`0–8`, `9–17` R→L, `18–24`) at `PAD_STEP` (`104 × 140`
+ * hits), 145 apart so pad 18 clears the guide corner.
+ */
+export function twoLayout(view: { w: number; h: number; upright?: true }, corner = 200): TwoLayout {
+  const signW = 460;
+  if (view.h > view.w * 1.1) {
+    const pitch = UPRIGHT_PAD_PITCH;
+    const hit = { w: 130, h: 130 };
+    const x0 = view.w / 2 - 2 * pitch;
+    const y4 = view.h - corner - 70;
+    const minTop = view.h > 1150 ? 280 : 190;
+    const rowGap = Math.min(200, Math.floor((y4 - minTop) / 4));
+    const y0 = y4 - 4 * rowGap;
+    const pads = Array.from({ length: TWO_TOP + 1 }, (_, i) => {
+      const row = Math.floor(i / 5);
+      const col = row % 2 === 0 ? i % 5 : 4 - (i % 5);
+      return { x: x0 + col * pitch, y: y0 + row * rowGap };
+    });
+    const signY = Math.max(20, Math.min(220, y0 - hit.h / 2 - 24 - SIGN.h));
+    return { pads, hit, sign: { x: view.w / 2 - signW / 2, y: signY, w: signW, h: SIGN.h } };
+  }
+  const pitch = PAD_STEP;
+  const hit = { w: PAD_HIT.w, h: PAD_HIT.h };
+  const x0 = (view.w - 8 * pitch) / 2;
+  const rowGap = 145;
+  const y2 = Math.min(490, view.h - corner - hit.h / 2 - 8);
+  const y0 = y2 - 2 * rowGap;
+  const pads = Array.from({ length: TWO_TOP + 1 }, (_, i) => {
+    const row = Math.floor(i / 9);
+    const pos = i % 9;
+    const col = row === 1 ? 8 - pos : pos;
+    return { x: x0 + col * pitch, y: y0 + row * rowGap };
+  });
+  const signY = Math.max(16, y0 - hit.h / 2 - 18 - SIGN.h);
+  return { pads, hit, sign: { x: view.w / 2 - signW / 2, y: signY, w: signW, h: SIGN.h } };
+}

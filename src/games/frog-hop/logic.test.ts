@@ -192,7 +192,11 @@ describe('Frog Hop support', () => {
   });
 
   it('covers the whole ladder in school and rejects nonexistent descriptions', () => {
-    expect(frogHop.levels('school')).toEqual({ min: 3, max: 15 });
+    expect(frogHop.levels('school')).toEqual({
+      min: 3,
+      max: 21,
+      order: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 21],
+    });
     expect(frogHop.describeLevel(0)).toBeUndefined();
     expect(frogHop.describeLevel(PLANS.length + 1)).toBeUndefined();
     expect(SCRIPT['hop.ten'][0]).toContain('{k}');
@@ -615,7 +619,7 @@ describe('Frog Hop, Hops of a hundred (level 20, G1)', () => {
     expect(PLANS.indexOf(plan) + 1).toBe(HUNDREDS_LEVEL);
     expect(frogHop.describeLevel(20)).toBe(plan.name);
     expect(frogHop.bands).toContain('grownup');
-    expect(levelsInOrder(frogHop.levels('grownup'))).toEqual([13, 14, 15, 20]);
+    expect(levelsInOrder(frogHop.levels('grownup'))).toEqual([13, 14, 15, 20, 21]);
     for (const band of ['lap', 'toddler', 'preschool', 'prek', 'school'] as const)
       expect(levelsInOrder(frogHop.levels(band))).not.toContain(20);
     expect(frogHop.entryLevels).not.toContain(20);
@@ -928,9 +932,9 @@ describe('Where does it go? (level 15)', () => {
   const plan = PLANS[14];
   const questions = (seed: number) => makeQuestions(plan, new Rng(seed));
 
-  it('is the top of school, after Big hops and little hops', () => {
+  it('is the top of the 3–15 school ladder, after Big hops and little hops', () => {
     expect(plan.mode).toBe('estimate');
-    expect(LEVELS.school?.max).toBe(15);
+    expect(levelsInOrder(LEVELS.school!)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 21]);
     expect(planFor(15)).toBe(plan);
   });
 
