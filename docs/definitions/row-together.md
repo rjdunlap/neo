@@ -108,6 +108,8 @@ From a throwaway script of the model above while writing this page (the build's 
 
 ## Build slices
 
+Implementation claim: branch `codex/neo-ready-row-together` is building levels 1–3.
+
 1. **Levels 1–3 as a registered, upright-ready game** (new-game and new-interaction tier): `logic.ts` with the model, the other oar, the berth and the layout, its rule tests and `upright.test.ts`; the scene, oars, chant, voice lines, how-to card with ghost finger, registry and land, plus a `browser-check.mjs` case and its README row. One filtered scripted play upright at 390 × 844 (level 1, then level 3 with one miss and one hint) and one upright screenshot.
 
 Later, as proposals only (each needs its own definition): preschool lily pads to steer round, pre-K forks where a picture clue says which way (Mail Carrier's map reading), a school counted load and a loop, and the couch's Raft Delivery reusing `step`. Two grown-ups' fingers on one oar, or a profile in the second seat, stay out under the 2026-10-23 seat contract.
