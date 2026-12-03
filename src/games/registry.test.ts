@@ -103,16 +103,16 @@ describe('game registry', () => {
         expect(landing(level, g.levels(band), g.entryLevels)).toBe(level);
   });
 
-  it('keeps Photo Safari 8–11 and 14–17 school only and the toddler entry 12 in the toddler order only', () => {
+  it('keeps Photo Safari 8–11, 14–17 and 19 school only and the toddler entry 12 in the toddler order only', () => {
     const g = gameById('photo-safari')!;
     expect(g.levels('school')).toEqual({
       min: 4,
-      max: 17,
-      order: [4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 17],
+      max: 19,
+      order: [4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 17, 19],
     });
-    // Mystery Friend (14–15) and Field notes (16, 17) are in no band but school.
+    // Mystery Friend (14–15), Field notes (16–17) and Outside the frame (19) are in no band but school.
     for (const band of g.bands)
-      for (const level of [14, 15, 16, 17])
+      for (const level of [14, 15, 16, 17, 19])
         expect(levelsInOrder(g.levels(band)).includes(level)).toBe(band === 'school');
     // Night Safari (18) closes the four younger orders and is not school's.
     expect(g.levels('prek')).toEqual({ min: 3, max: 18, order: [3, 4, 5, 18] });
@@ -690,6 +690,7 @@ describe('game registry', () => {
       'last-pebble',
       'lemonade-stand',
       'letter-trails',
+      'life-story-lab',
       'lift-it',
       'light-lab',
       'little-conductor',
@@ -751,6 +752,7 @@ describe('game registry', () => {
       'quick-tricks',
       'rain-garden',
       'rainbow-fingers',
+      'rainbreak',
       'ramp-race',
       'read-do',
       'ready-for-adventure',
@@ -823,6 +825,7 @@ describe('game registry', () => {
       'word-glue',
       'word-monsters',
       'word-search',
+      'word-trails',
       'workshop-cases',
       'workshop-detective',
     ];

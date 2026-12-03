@@ -34,9 +34,14 @@ export class TrailEnd extends Container {
     return peekBox(dir);
   }
 
+  /**
+   * `scene` makes it the way to another scene of the same place (a place made of scenes, 2026-12-02): that scene's name,
+   * and a picture of something in it, in place of the place next door's.
+   */
   constructor(
     readonly to: PathStop,
     readonly dir: -1 | 1,
+    readonly scene?: { name: string; picture: Container; page: number },
   ) {
     super();
     const d = dir;
@@ -49,7 +54,7 @@ export class TrailEnd extends Container {
       .fill(look.far)
       .ellipse(X(30), -22, 196, 66)
       .fill(look.near);
-    const pic = to === 'home' ? yardTreehouse() : landmarkFor(to);
+    const pic = scene ? scene.picture : to === 'home' ? yardTreehouse() : landmarkFor(to);
     const b = pic.getLocalBounds();
     const fit = Math.min(240 / b.width, 196 / b.height);
     pic.scale.set(fit);
@@ -57,7 +62,7 @@ export class TrailEnd extends Container {
     pic.position.set(X(52) - (b.x + b.width / 2) * fit, -40 - (b.y + b.height) * fit);
 
     const paint = swatch[STOP_COLOR[to]];
-    const words = stopName(to).split(' ');
+    const words = (scene ? scene.name : stopName(to)).split(' ');
     const lines = words.length > 1 ? [words[0], words.slice(1).join(' ')] : [words[0]];
     const name = label(lines.join('\n'), 30, ink);
     // Sized from its letters (about 0.6 of the size each), so it needs no text measuring.

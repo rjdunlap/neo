@@ -81,4 +81,11 @@ export const VOICE = {
   ],
   'fieldnotes.hint.spot': ["Look at a spot we haven't photographed."],
   'fieldnotes.hint.done': ['We have every photo. Can we tell? Tap the magnifier.'],
+  'frame.claim': ['Look at my photo: {claim}! Tap the photo to see all of it.'],
+  'frame.judge': [
+    'Now you can see the whole photo. Is it true that {claim}? Thumbs up for true, thumbs down for not true.',
+  ],
+  'frame.left-out': ['Right! The photo left out the {other}. {shows}!'],
+  'frame.still-true': ['Yes! Even the whole photo shows it: {claim}.'],
+  'frame.look': ['Look at the whole photo. {shows}.'],
 } satisfies Record<string, string[]>;

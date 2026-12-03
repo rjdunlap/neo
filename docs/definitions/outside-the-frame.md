@@ -1,6 +1,8 @@
 # Photo Safari level 19: Outside the frame (definition)
 
-**Status:** defined 2026-12-01 (docs only); build queued in [Next ten](../ready/next/), after Night Safari (level 18).
+**Built:** school level 19 (PR #2664). For level 20, read [*Pasted in*](pasted-in.md).
+
+The shipped photos use the pond for both place claims so only the widened view reveals whether it is shared. The 190 × 255 crop fits the frozen action poses.
 
 *Game `photo-safari` · school only (about 6–8) · the first half of the [media-literacy study's ML5](../deep-dives/subjects/media-literacy.md#candidates-and-recommended-order) hand-off ("a friend holds up a cropped photo and says 'Duck is all alone!'; she widens it and judges with the thumbs, as level 9 does"). The second half, *Pasted in*, is a separate definition in [READY](../READY.md) and takes the next free ID (20).*
 
@@ -34,8 +36,8 @@ A band with an `order` plays only the IDs it lists (`levelsInOrder` in `src/prog
   - **only** (a doing claim): "the cat is the only one dancing" (`the {animal} is the only one {action}`). True when no other friend in the photo is doing the target's action.
 - `frameRounds(rng): FrameRound[]` returns four rounds. Rounds 1–2 use one claim kind and rounds 3–4 the other (which kind comes first is seeded); within each pair one claim is true and one is false, in a seeded order. So every level has exactly **two true and two false** claims, as level 9 does (`claimTruths`), and thumbs-down is never always right.
 - A round is three friends (three different animals, so "the bear" names one friend) with places and actions:
-  - **alone, true:** three different places (`meadow(rng)` as level 9 uses).
-  - **alone, false:** the target and one **peer** share the target's place; the third friend is at another place. The peer does a different action from the target, so the only difference the whole photo shows is *who else is there*.
+  - **alone, true:** the target is in the pond and the other two friends are at two different places.
+  - **alone, false:** the target and one **peer** share the target's pond; the third friend is at another place. The peer does a different action from the target, so the only difference the whole photo shows is *who else is there*.
   - **only, true:** three different places and three different actions.
   - **only, false:** three different places; exactly one other friend does the target's action. The target's action is never swimming (it would force a shared pond), so it is picked from `actionsAt('tree')`.
 - **The cropped photo** always shows exactly the target and its place, nothing else, in every round, true or false. So the crop alone never decides: every claim is consistent with what the crop shows.
@@ -47,7 +49,7 @@ The friend's photo is drawn off screen at a fixed size, **640 × 400**, so the c
 - Three **slots** at x = 0.17, 0.5 and 0.83 of the width (109, 320, 531; 211 apart), feet on a ground line at 0.75 of the height. Every friend stands in a slot.
 - Places are drawn under the slots. A place with one friend is drawn under its slot; a **shared place spans two adjacent slots** (a pond wide enough for two swimmers), so both friends are visibly *in the pond*.
 - The friends are the game's `Critter` art at `SCALE`, in their actions (frozen pose; no animation in a photo).
-- **The crop** is a 190 × 230 window centred on the target's slot (from its feet up). Its texture is the same photo with a mask, not a separate drawing, so widening shows the very same picture growing.
+- **The crop** is a 190 × 255 window centred horizontally on the target's slot. Its texture is the same photo with a mask, not a separate drawing, so widening shows the very same picture growing.
 
 ### Rule tests
 
@@ -56,7 +58,7 @@ The friend's photo is drawn off screen at a fixed size, **640 × 400**, so the c
 - `alone` rounds: the claim is true exactly when no other friend shares the target's place; a false one has exactly one peer, doing a different action.
 - `only` rounds: the claim is true exactly when no other friend does the target's action; a false one has exactly one other, at a different place; no target swims.
 - The crop never decides: in every round the target stands at the place the claim names (alone rounds) or does the action it names (only rounds), so the cropped part of the claim is always true.
-- **No other friend's body falls inside the crop**: for every slot pair, the distance between slots (211) is at least half the crop width (95) plus the widest friend's half-width at `SCALE` (`FRAME_BODY_HALF = 60`; the build measures the widest `Critter` pose's bounds and the test fails if it exceeds 60).
+- **No other friend's body falls inside the crop**: for every slot pair, the distance between slots (211) is at least half the crop width (95) plus the widest friend's half-width at `SCALE` (`FRAME_BODY_HALF = 95`; the browser test measures the frozen poses and fails if one exceeds 95).
 - `LEVELS.school` matches the table above; `planFor(19)` is the frame plan; levels 1–18 plan as before (same seeds, same scenes).
 
 ## A round, step by step
@@ -107,7 +109,7 @@ The framing lesson is the study's (NAMLE's *techniques* key question, "what is l
 
 ## Left for later
 
-- *Pasted in* (ML5's second half), the next definition, level 20.
+- [*Pasted in*](pasted-in.md) (ML5's second half), defined 2026-12-02 as level 20.
 - A round where widening reveals the *place* is different (a "pond" that is a puddle by the road): needs new backdrop art and a different kind of claim; not now.
 - A spoken off-screen line (frame a toy with your hands, say what you see, lift your hands) is ML4's, already built.
 

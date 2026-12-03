@@ -78,6 +78,7 @@ import { VOICE as lassoLoopsVoice } from '../games/lasso-loops/voice.ts';
 import { VOICE as lastPebbleVoice } from '../games/last-pebble/voice.ts';
 import { VOICE as lemonadeStandVoice } from '../games/lemonade-stand/voice.ts';
 import { VOICE as letterTrailsVoice } from '../games/letter-trails/voice.ts';
+import { VOICE as lifeStoryLabVoice } from '../games/life-story-lab/voice.ts';
 import { VOICE as liftItVoice } from '../games/lift-it/voice.ts';
 import { VOICE as lightLabVoice } from '../games/light-lab/voice.ts';
 import { VOICE as littleConductorVoice } from '../games/little-conductor/voice.ts';
@@ -139,6 +140,7 @@ import { VOICE as pyramidSolitaireVoice } from '../games/pyramid-solitaire/voice
 import { VOICE as quickTricksVoice } from '../games/quick-tricks/voice.ts';
 import { VOICE as rainGardenVoice } from '../games/rain-garden/voice.ts';
 import { VOICE as rainbowFingersVoice } from '../games/rainbow-fingers/voice.ts';
+import { VOICE as rainbreakVoice } from '../games/rainbreak/voice.ts';
 import { VOICE as rampRaceVoice } from '../games/ramp-race/voice.ts';
 import { VOICE as readDoVoice } from '../games/read-do/voice.ts';
 import { VOICE as readyForAdventureVoice } from '../games/ready-for-adventure/voice.ts';
@@ -211,6 +213,7 @@ import { VOICE as wordCodeVoice } from '../games/word-code/voice.ts';
 import { VOICE as wordGlueVoice } from '../games/word-glue/voice.ts';
 import { VOICE as wordMonstersVoice } from '../games/word-monsters/voice.ts';
 import { VOICE as wordSearchVoice } from '../games/word-search/voice.ts';
+import { VOICE as wordTrailsVoice } from '../games/word-trails/voice.ts';
 import { VOICE as workshopCasesVoice } from '../games/workshop-cases/voice.ts';
 import { VOICE as workshopDetectiveVoice } from '../games/workshop-detective/voice.ts';
 // END game imports
@@ -800,6 +803,7 @@ export const SCRIPT = {
   ...lastPebbleVoice,
   ...lemonadeStandVoice,
   ...letterTrailsVoice,
+  ...lifeStoryLabVoice,
   ...liftItVoice,
   ...lightLabVoice,
   ...littleConductorVoice,
@@ -861,6 +865,7 @@ export const SCRIPT = {
   ...quickTricksVoice,
   ...rainGardenVoice,
   ...rainbowFingersVoice,
+  ...rainbreakVoice,
   ...rampRaceVoice,
   ...readDoVoice,
   ...readyForAdventureVoice,
@@ -933,6 +938,7 @@ export const SCRIPT = {
   ...wordGlueVoice,
   ...wordMonstersVoice,
   ...wordSearchVoice,
+  ...wordTrailsVoice,
   ...workshopCasesVoice,
   ...workshopDetectiveVoice,
   // END game entries

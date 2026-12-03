@@ -45,7 +45,7 @@ export const critterSort: GameModule = {
   lessons: [...CRITTER_LESSONS],
   upright: true,
   coplayHint:
-    'Ask why each critter goes where it does: "Why is the dog in the middle?" For the things, find something soft and something hard nearby and press them: which one squishes?',
+    'Ask why each critter goes where it does: "Why is the dog in the middle?" For the things, find something soft and something hard nearby and press them: which one squishes? For the galaxies, hold a plate flat, then turn it to its edge: can you still see the pattern on it? For Which Example, ask why the sorted critters fit both signs, and pick one waiting critter that splits them.',
   offScreen:
     'Sort toys or socks with two hula hoops or loops of string: "red" and "soft". What goes in the middle?',
   hubIcon: () => placePicture('critter-sort'),

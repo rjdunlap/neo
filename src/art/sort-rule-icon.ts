@@ -1,13 +1,15 @@
 import { Graphics } from 'pixi.js';
 import { ink, swatch } from './palette';
-import { isMatterRule, isPlantRule, type Rule } from '../learning/sorting/rules';
+import { isGalaxyRule, isMatterRule, isPlantRule, type Rule } from '../learning/sorting/rules';
 import { plantRuleIcon } from './sort-plants';
 import { matterRuleIcon } from './sort-things';
+import { galaxyRuleIcon } from './galaxies';
 
 /** A little picture of a rule, for the sign above a hoop. */
 export function ruleIcon(rule: Rule): Graphics {
   if (isPlantRule(rule)) return plantRuleIcon(rule);
   if (isMatterRule(rule)) return matterRuleIcon(rule);
+  if (isGalaxyRule(rule)) return galaxyRuleIcon(rule);
   const g = new Graphics();
   // A pale head with a little face, so the ears or whiskers read as an animal's and not as a blank disc.
   const head = (color: number) => {

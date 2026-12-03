@@ -18,6 +18,7 @@ import {
   WHEEL,
   type Unit,
 } from './logic';
+import { GO_H, GO_W, PATCH_HIT, PLAN_SEED, planLayout, STOP_HIT } from './plan';
 
 /** The critter's body centre above its feet (index.ts `BODY_Y`), where its tap circle sits. */
 const BODY_Y = -125;
@@ -135,4 +136,46 @@ it('levels 1–4 keep their layout (no water, the same spots)', () => {
     expect(L.cell).toBe(96);
     expect(L.patch.plume.x).toBe(v.w < 900 ? 110 : 185);
   }
+});
+
+/**
+ * Level 6 (docs/definitions/seed-travelers-6.md): the three seeds, two stops, two patches and Go are big enough, inside, apart
+ * and clear of the chrome, upright and sideways; the definition's numbers hold at 1024 × 768.
+ */
+describe.each(
+  Object.entries({
+    ...views,
+    '768x1024': { w: 768, h: 1024, scale: 1 },
+    '1024x768': computeView(1024, 768),
+    '1366x768': computeView(1366, 768),
+    'wide phone 844x390': computeView(844, 390),
+  }),
+)('Seed Travelers level 6 on %s', (_, v) => {
+  it('every target is big enough, inside, apart and clear of the chrome', () => {
+    const L = planLayout(v, ALL_UNITS);
+    expect(
+      uprightProblems(v, [
+        ...L.seeds.map((p, i) => square(`seed ${i}`, p, PLAN_SEED)),
+        square('stump', L.at.stump, STOP_HIT),
+        square('bank', L.at.bank, STOP_HIT),
+        square('garden', L.at.garden, PATCH_HIT),
+        square('island', L.at.island, PATCH_HIT),
+        { what: 'Go', x: L.go.x, y: L.go.y, w: GO_W, h: GO_H },
+      ]),
+    ).toEqual([]);
+  });
+});
+
+it('level 6 matches the definition at 1024x768 and 768x1024', () => {
+  const side = planLayout({ w: 1024, h: 768 });
+  expect(side.seeds.map((p) => Math.round(p.x))).toEqual([362, 512, 662]);
+  expect(side.at.stump).toEqual({ x: 1024 / 3, y: 384 });
+  expect(Math.round(side.at.garden.y)).toBe(607);
+  expect(side.go).toEqual({ x: 900, y: side.at.island.y });
+  const up = planLayout({ w: 768, h: 1024 });
+  expect(up.seeds.map((p) => Math.round(p.x))).toEqual([234, 384, 534]);
+  expect(Math.round(up.at.stump.x)).toBe(230);
+  expect(Math.round(up.at.bank.x)).toBe(538);
+  expect(Math.round(up.at.garden.y)).toBe(696);
+  expect(Math.round(up.go.y)).toBe(881);
 });

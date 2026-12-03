@@ -47,4 +47,20 @@ export const VOICE = {
   'seedfloat.stayed.heavy': ["It stayed. It's too heavy for the wind."],
   'seedfloat.stayed.water': ['It stayed at the edge. It has no airy coat to float.'],
   'seedfloat.done': ['Both seeds made it! In this game, the stream carries the corky seed.'],
+  // Level 6, Two patches, several plans. Their own prefix, not a rendered one, so they stay on device speech until clips are made.
+  'seedplan.ask.plume': [
+    'Plan the trips! The garden wants the fluffy seed, and the island wants the corky seed.',
+  ],
+  'seedplan.ask.burr': [
+    'Plan the trips! The garden wants the hooky seed, and the island wants the corky seed.',
+  ],
+  'seedplan.route': ['Tap the stops it will pass, then the patch.'],
+  'seedplan.joined': ['Pick a place joined to the last one.'],
+  'seedplan.go': ['Tap Go to send them!'],
+  'seedplan.stayed': ['It stayed here. No helper on this path can carry it.'],
+  'seedplan.arrived.plume': ['The fluffy seed got to the garden!'],
+  'seedplan.arrived.burr': ['The hooky seed got to the garden!'],
+  'seedplan.other': ['It got there, but the garden asked for the other seed.'],
+  'seedplan.undo': ['Take this one off.'],
+  'seedplan.done': ['Both seeds made it! In this game, each path needs a helper that suits the seed.'],
 } satisfies Record<string, string[]>;

@@ -534,3 +534,107 @@ export class WheelArt extends Container {
     this.addChild(base, this.wheel);
   }
 }
+
+// ----- level 6: Two patches, several plans -----
+
+/** The stump stop: a short cut log with rings on top, about 130 across. */
+export function stumpArt(): Graphics {
+  const g = new Graphics();
+  g.circle(0, 0, 72).fill({ color: 0xffffff, alpha: 0.35 });
+  g.roundRect(-52, -14, 104, 62, 14).fill(wood.fill).stroke({ width: 5, color: wood.line });
+  g.ellipse(0, -14, 52, 22).fill(wood.light).stroke({ width: 5, color: wood.line });
+  for (const r of [0.66, 0.36])
+    g.ellipse(0, -14, 52 * r, 22 * r).stroke({ width: 3, color: wood.line, alpha: 0.7 });
+  return g;
+}
+
+/** The bank stop: a curved strip of sand beside a pale blue stream mark. */
+export function bankArt(): Graphics {
+  const g = new Graphics();
+  g.circle(0, 0, 72).fill({ color: 0xffffff, alpha: 0.35 });
+  g.ellipse(18, 18, 58, 26).fill(WATER).stroke({ width: 4, color: WATER_LINE });
+  g.moveTo(-60, 4)
+    .quadraticCurveTo(-10, -46, 52, -22)
+    .lineTo(44, -2)
+    .quadraticCurveTo(-8, -22, -48, 18)
+    .closePath()
+    .fill(SAND)
+    .stroke({ width: 4, color: SAND_LINE, join: 'round' });
+  return g;
+}
+
+/** The garden patch: a dark soil bed with two small sprouts at its edge, about 150 across. */
+export function gardenArt(): Graphics {
+  const g = new Graphics();
+  g.circle(0, 0, 78).fill({ color: 0xffffff, alpha: 0.35 });
+  g.ellipse(0, 10, 70, 40).fill(EARTH).stroke({ width: 5, color: EARTH_DARK });
+  for (let i = 0; i < 6; i++)
+    g.circle(-40 + i * 16, 8 + (i % 2) * 10, 3).fill({ color: EARTH_DARK, alpha: 0.7 });
+  for (const x of [-58, 58]) {
+    g.moveTo(x, -18).lineTo(x, -46).stroke({ width: 4, color: MEADOW_LINE, cap: 'round' });
+    g.ellipse(x - 9, -46, 10, 6)
+      .fill(MEADOW)
+      .stroke({ width: 3, color: MEADOW_LINE });
+    g.ellipse(x + 9, -50, 10, 6)
+      .fill(MEADOW)
+      .stroke({ width: 3, color: MEADOW_LINE });
+  }
+  return g;
+}
+
+/** The island patch: level 5's sandy hump in its water, about 150 across. */
+export function islandArt(): Graphics {
+  const g = new Graphics();
+  g.circle(0, 0, 78).fill({ color: WATER, alpha: 0.9 }).stroke({ width: 4, color: WATER_LINE });
+  g.ellipse(0, 10, 58, 30).fill(SAND).stroke({ width: 5, color: SAND_LINE });
+  for (const dx of [-8, 0, 8])
+    g.moveTo(30, -8)
+      .quadraticCurveTo(30 + dx, -34, 30 + dx * 2, -46)
+      .stroke({ width: 5, color: MEADOW_LINE, cap: 'round' });
+  return g;
+}
+
+/** A path's helper picture, 56 across: a bellows puff (wind), a pawprint (critter) or the wheel's ripple (stream). */
+export function helperBadge(kind: 'breeze' | 'fur' | 'stream'): Graphics {
+  const g = new Graphics();
+  g.circle(0, 0, 28).fill(0xffffff).stroke({ width: 4, color: ink, alpha: 0.6 });
+  if (kind === 'breeze')
+    for (const [y, w] of [
+      [-9, 30],
+      [1, 36],
+      [11, 24],
+    ])
+      g.moveTo(-18, y)
+        .quadraticCurveTo(-18 + w / 2, y - 7, -18 + w, y)
+        .stroke({ width: 4, color: 0x6aa9d8, cap: 'round' });
+  else if (kind === 'fur') {
+    g.ellipse(0, 8, 10, 8).fill(EARTH_DARK);
+    for (const [x, y] of [
+      [-12, -4],
+      [-5, -12],
+      [5, -12],
+      [12, -4],
+    ])
+      g.circle(x, y, 4.5).fill(EARTH_DARK);
+  } else
+    for (const y of [-6, 8])
+      g.moveTo(-18, y)
+        .quadraticCurveTo(-9, y - 8, 0, y)
+        .quadraticCurveTo(9, y + 8, 18, y)
+        .stroke({ width: 4, color: WATER_LINE, cap: 'round' });
+  return g;
+}
+
+/** The stream drawn under a path (pale water, wider than the dashed land path beside it). */
+export function streamStrip(g: Graphics, x0: number, y0: number, x1: number, y1: number) {
+  g.moveTo(x0, y0).lineTo(x1, y1).stroke({ width: 44, color: WATER, cap: 'round' });
+  g.moveTo(x0, y0).lineTo(x1, y1).stroke({ width: 3, color: 0xffffff, alpha: 0.8, cap: 'round' });
+}
+
+/** The Go button, 150 × 120: a green paper card with a bold arrow. */
+export function goArt(): Graphics {
+  const g = new Graphics();
+  g.roundRect(-75, -60, 150, 120, 26).fill(0x5fb84a).stroke({ width: 6, color: 0x3c7a2e });
+  g.poly([-30, -32, 36, 0, -30, 32]).fill(0xffffff).stroke({ width: 5, color: 0x3c7a2e, join: 'round' });
+  return g;
+}

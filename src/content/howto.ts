@@ -79,6 +79,7 @@ import { HOW_TO as lassoLoopsHowTo } from '../games/lasso-loops/howto.ts';
 import { HOW_TO as lastPebbleHowTo } from '../games/last-pebble/howto.ts';
 import { HOW_TO as lemonadeStandHowTo } from '../games/lemonade-stand/howto.ts';
 import { HOW_TO as letterTrailsHowTo } from '../games/letter-trails/howto.ts';
+import { HOW_TO as lifeStoryLabHowTo } from '../games/life-story-lab/howto.ts';
 import { HOW_TO as liftItHowTo } from '../games/lift-it/howto.ts';
 import { HOW_TO as lightLabHowTo } from '../games/light-lab/howto.ts';
 import { HOW_TO as littleConductorHowTo } from '../games/little-conductor/howto.ts';
@@ -140,6 +141,7 @@ import { HOW_TO as pyramidSolitaireHowTo } from '../games/pyramid-solitaire/howt
 import { HOW_TO as quickTricksHowTo } from '../games/quick-tricks/howto.ts';
 import { HOW_TO as rainGardenHowTo } from '../games/rain-garden/howto.ts';
 import { HOW_TO as rainbowFingersHowTo } from '../games/rainbow-fingers/howto.ts';
+import { HOW_TO as rainbreakHowTo } from '../games/rainbreak/howto.ts';
 import { HOW_TO as rampRaceHowTo } from '../games/ramp-race/howto.ts';
 import { HOW_TO as readDoHowTo } from '../games/read-do/howto.ts';
 import { HOW_TO as readyForAdventureHowTo } from '../games/ready-for-adventure/howto.ts';
@@ -212,6 +214,7 @@ import { HOW_TO as wordCodeHowTo } from '../games/word-code/howto.ts';
 import { HOW_TO as wordGlueHowTo } from '../games/word-glue/howto.ts';
 import { HOW_TO as wordMonstersHowTo } from '../games/word-monsters/howto.ts';
 import { HOW_TO as wordSearchHowTo } from '../games/word-search/howto.ts';
+import { HOW_TO as wordTrailsHowTo } from '../games/word-trails/howto.ts';
 import { HOW_TO as workshopCasesHowTo } from '../games/workshop-cases/howto.ts';
 import { HOW_TO as workshopDetectiveHowTo } from '../games/workshop-detective/howto.ts';
 // END game imports
@@ -310,6 +313,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'last-pebble': lastPebbleHowTo,
   'lemonade-stand': lemonadeStandHowTo,
   'letter-trails': letterTrailsHowTo,
+  'life-story-lab': lifeStoryLabHowTo,
   'lift-it': liftItHowTo,
   'light-lab': lightLabHowTo,
   'little-conductor': littleConductorHowTo,
@@ -371,6 +375,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'quick-tricks': quickTricksHowTo,
   'rain-garden': rainGardenHowTo,
   'rainbow-fingers': rainbowFingersHowTo,
+  'rainbreak': rainbreakHowTo,
   'ramp-race': rampRaceHowTo,
   'read-do': readDoHowTo,
   'ready-for-adventure': readyForAdventureHowTo,
@@ -443,6 +448,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'word-glue': wordGlueHowTo,
   'word-monsters': wordMonstersHowTo,
   'word-search': wordSearchHowTo,
+  'word-trails': wordTrailsHowTo,
   'workshop-cases': workshopCasesHowTo,
   'workshop-detective': workshopDetectiveHowTo,
   // END game entries

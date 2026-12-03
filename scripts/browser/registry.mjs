@@ -69,6 +69,9 @@ import { createSuite as createDropsJourney } from './suites/drops-journey-play.m
 import { createSuite as createRainGarden } from './suites/rain-garden-play.mjs';
 import { createSuite as createForecastDetective } from './suites/forecast-detective-play.mjs';
 import { createSuite as createSampleSafari } from './suites/sample-safari-play.mjs';
+import { createSuite as createLifeStoryLab } from './suites/life-story-lab-play.mjs';
+import { createSuite as createRainbreak } from './suites/rainbreak-play.mjs';
+import { createSuite as createWordTrails } from './suites/word-trails-play.mjs';
 import { createSuite as createVineSnip } from './suites/vine-snip-play.mjs';
 import { createSuite as createFarLights } from './suites/far-lights-play.mjs';
 import { createSuite as createBouncyLaunch } from './suites/bouncy-launch-play.mjs';
@@ -445,6 +448,9 @@ export const SUITES = [
   'dropsjourney',
   'forecastdetective',
   'samplesafari',
+  'lifestorylab',
+  'rainbreak',
+  'wordtrails',
   'vinesnip',
   'farlights',
   'bouncylaunch',
@@ -668,6 +674,9 @@ export const ALL_SUITES = [
   'dropsjourney',
   'forecastdetective',
   'samplesafari',
+  'lifestorylab',
+  'rainbreak',
+  'wordtrails',
   'vinesnip',
   'farlights',
   'bouncylaunch',
@@ -1099,6 +1108,9 @@ export function createChecks(fixture) {
   install(createRainGarden(shared));
   install(createForecastDetective(shared));
   install(createSampleSafari(shared));
+  install(createLifeStoryLab(shared));
+  install(createRainbreak(shared));
+  install(createWordTrails(shared));
   install(createVineSnip(shared));
   install(createFarLights(shared));
   install(createBouncyLaunch(shared));
@@ -1399,6 +1411,9 @@ export async function runSuite(suite, fixture) {
     dropsJourneyPlay,
     forecastDetectivePlay,
     sampleSafariPlay,
+    lifeStoryLabPlay,
+    rainbreakPlay,
+    wordTrailsPlay,
     vineSnipPlay,
     farLightsPlay,
     bouncyLaunchPlay,
@@ -1679,6 +1694,9 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'raingarden') await rainGardenPlay();
   if (suite === 'all' || suite === 'forecastdetective') await forecastDetectivePlay();
   if (suite === 'all' || suite === 'samplesafari') await sampleSafariPlay();
+  if (suite === 'all' || suite === 'lifestorylab') await lifeStoryLabPlay();
+  if (suite === 'all' || suite === 'rainbreak') await rainbreakPlay();
+  if (suite === 'all' || suite === 'wordtrails') await wordTrailsPlay();
   if (suite === 'all' || suite === 'vinesnip') await vineSnipPlay();
   if (suite === 'all' || suite === 'farlights') await farLightsPlay();
   if (suite === 'all' || suite === 'bouncylaunch') await bouncyLaunchPlay();

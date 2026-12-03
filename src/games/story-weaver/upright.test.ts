@@ -16,14 +16,14 @@ describe('Story Weaver layout', () => {
 });
 
 describe.each(Object.entries(views))('Story Weaver upright on %s', (_, v) => {
-  it.each([1, 2, 3])(
+  it.each([1, 2, 3, 4])(
     'level %i: slots, tiles, buttons and owl fit, apart, clear of Home and the guide',
     (level) => {
-      const pages = planFor(level).pages;
-      const L = layout(v, pages);
+      const plan = planFor(level);
+      const L = layout(v, plan.pages, plan.parts);
       const t: Target[] = [];
       L.pages.forEach((box, i) =>
-        slotBoxes(box, i + 1).forEach((b, j) =>
+        slotBoxes(box, i + 1, plan.parts).forEach((b, j) =>
           t.push({
             what: `page ${i + 1} slot ${j}`,
             x: box.x + b.x + b.w / 2,

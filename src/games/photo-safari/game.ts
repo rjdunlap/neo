@@ -15,6 +15,10 @@ import {
   ANIMALS,
   changeLine,
   claimTruths,
+  frameClaim,
+  frameRounds,
+  frameShows,
+  type FrameRound,
   sentence,
   stillLine,
   chipsFor,
@@ -50,6 +54,7 @@ import { groundLine, mysteryLayout, mysteryTwoRows, tellLayout } from './layout'
 import { Actor, MEADOW_SKY } from './common';
 import { FieldNotes } from './field';
 import { NightSafari } from './night';
+import { FramePhoto, frameAlbumCard, renderFramePhoto } from './frame-photo';
 
 /** Level 13's one big friend, about three times a meadow animal. */
 const BIG_SCALE = 1.7;
@@ -231,7 +236,13 @@ class PhotoSafari implements Game {
   private readonly textures: Texture[] = [];
   private destroyed = false;
   /** What Changed? and Is it true?: photograph first ('look'), then pick the changed friend ('find') or judge the claim ('judge'). */
-  phase: 'look' | 'find' | 'judge' | null = null;
+  phase: 'look' | 'find' | 'crop' | 'judge' | null = null;
+  private readonly framing: FrameRound[];
+  framePhoto: FramePhoto | null = null;
+  private fullPhoto: FramePhoto | null = null;
+  private readonly reveal = { amount: 0 };
+  private readonly reduceMotion =
+    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   readonly cameraButton = new Container();
   readonly thumbs: Container[] = [];
   private readonly pinned = new Container();
@@ -249,6 +260,7 @@ class PhotoSafari implements Game {
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
     this.plan = planFor(ctx.level);
+    this.framing = this.plan.mode === 'frame' ? frameRounds(ctx.rng) : [];
     this.backdrop = new Backdrop(MEADOW_SKY, ctx.view);
     if (this.plan.big) {
       this.bigCast = bigFriends(ctx.rng, this.plan.photos);
@@ -330,8 +342,8 @@ class PhotoSafari implements Game {
       onTap(this.cameraButton, () => void this.photographMeadow());
       this.tray.addChild(this.cameraButton);
     }
-    if (this.plan.mode === 'true') {
-      this.truths = claimTruths(ctx.rng);
+    if (this.plan.mode === 'true') this.truths = claimTruths(ctx.rng);
+    if (this.plan.mode === 'true' || this.plan.mode === 'frame') {
       for (const up of [true, false]) {
         const b = new Container();
         const glow = new Graphics().roundRect(-80, -66, 160, 132, 22).fill({ color: 0xfff3a0, alpha: 0.85 });
@@ -395,6 +407,10 @@ class PhotoSafari implements Game {
     return this.plan.mode === 'tell';
   }
 
+  get frameRound(): FrameRound | undefined {
+    return this.framing[this.photos];
+  }
+
   get target(): Actor | undefined {
     return this.scene && this.scene.target >= 0 ? this.actors[this.scene.target] : undefined;
   }
@@ -410,7 +426,14 @@ class PhotoSafari implements Game {
   }
 
   autotouch(): TouchIntent | null {
-    if (this.busy || this.finished || this.unasked || !this.scene) return null;
+    if (this.busy || this.finished || this.unasked) return null;
+    if (this.phase === 'crop' && this.framePhoto)
+      return { tap: { on: this.framePhoto }, receiver: this.framePhoto };
+    if (this.phase === 'judge' && this.frameRound) {
+      const on = this.thumbs[this.frameRound.truth ? 0 : 1];
+      return { tap: { on }, receiver: on };
+    }
+    if (!this.scene) return null;
     if (this.mystery) {
       const move = botMove(this.mystery);
       if ('chip' in move) {
@@ -466,6 +489,7 @@ class PhotoSafari implements Game {
     this.thumbs.forEach((b, i) => b.position.set(v.w / 2 + (i ? 95 : -95), v.h - 72));
     this.pinned.position.set(v.w / 2, 200);
     if (this.held && this.phase === 'judge') this.held.position.copyFrom(this.heldAt());
+    this.layoutFrame();
     if (this.isMystery) {
       this.layoutMysteryChips();
       this.visitor.position.set(v.w - 110, 250);
@@ -513,7 +537,9 @@ class PhotoSafari implements Game {
     const at = (s: Spot) => this.spotPos(s).x;
     // The big meadow is open grass: no places, nothing to stand in front of the big friend.
     const show = (s: Spot) =>
-      !this.plan.big && (!this.sharedPlaces || this.scene?.sightings.some((a) => a.spot === s));
+      this.plan.mode !== 'frame' &&
+      !this.plan.big &&
+      (!this.sharedPlaces || this.scene?.sightings.some((a) => a.spot === s));
     const back = new Graphics();
     // Tree: trunk and canopy, high enough to stand under.
     if (show('tree')) {
@@ -586,6 +612,7 @@ class PhotoSafari implements Game {
 
   update(dt: number) {
     for (const a of this.actors) a.update(dt);
+    if (this.framePhoto && this.phase === 'crop' && this.busy) this.layoutFrame();
     if (this.isMystery) {
       this.tellClock += dt;
       this.friend?.update(dt);
@@ -631,6 +658,8 @@ class PhotoSafari implements Game {
     this.busy = true;
     this.wanted.destroy();
     this.clearPinned();
+    this.framePhoto?.destroy({ children: true });
+    this.fullPhoto?.destroy({ children: true });
     // Release the sprites before their game-owned generated textures and GPU sources.
     this.album.removeChildren().forEach((card) => card.destroy({ children: true }));
     for (const texture of this.textures) texture.destroy(true);
@@ -655,6 +684,10 @@ class PhotoSafari implements Game {
     this.phase = null;
     this.clearPinned();
     if (this.photos >= this.plan.photos) return void this.finale();
+    if (this.frameRound) {
+      this.showFrame(this.frameRound);
+      return this.queueAsk(said);
+    }
     this.scene = this.plan.big
       ? { sightings: [this.bigCast[this.photos]], target: -1 }
       : makeScene(this.plan, this.ctx.rng, this.photos, this.truths[this.photos] ?? true);
@@ -692,7 +725,11 @@ class PhotoSafari implements Game {
       this.cameraButton.visible = true;
     } else if (this.plan.mode === 'true') this.phase = 'find';
     // Level 1 asks only once, before the first photo: nothing waits.
-    if (!said || (this.plan.mode === 'snap' && this.photos > 0)) return this.ask();
+    return this.queueAsk(this.plan.mode === 'snap' && this.photos > 0 ? undefined : said);
+  }
+
+  private queueAsk(said?: Promise<unknown>) {
+    if (!said) return this.ask();
     this.unasked = true;
     const gen = this.askGen;
     void said.then(() => {
@@ -722,7 +759,9 @@ class PhotoSafari implements Game {
 
   /** The scene's spoken ask. */
   private async ask() {
-    if (!this.scene || this.finished) return;
+    if (this.finished) return;
+    if (this.frameRound) return this.ctx.instruct('frame.claim', { claim: frameClaim(this.frameRound) });
+    if (!this.scene) return;
     const t = this.target;
     if (this.plan.mode === 'changed') {
       await this.ctx.instruct('safari.meadow');
@@ -1276,25 +1315,99 @@ class PhotoSafari implements Game {
     return { x: p.x, y: p.y };
   }
 
+  /** The visitor holds out a cropped photograph. Only the paper responds to a tap. */
+  private showFrame(round: FrameRound) {
+    const texture = renderFramePhoto(this.ctx.renderer, round);
+    this.textures.push(texture);
+    this.framePhoto = new FramePhoto(texture, round);
+    this.ctx.stage.addChildAt(this.framePhoto, this.ctx.stage.getChildIndex(this.tray));
+    this.visitor.removeChildren().forEach((c) => c.destroy({ children: true }));
+    const visitor = new Critter(
+      CRITTERS[this.ctx.rng.pick(ANIMALS.filter((a) => !round.sightings.some((s) => s.animal === a)))],
+    );
+    visitor.scale.set(0.57);
+    this.visitor.addChild(visitor);
+    this.visitor.visible = true;
+    this.reveal.amount = 0;
+    this.phase = 'crop';
+    onTap(this.framePhoto, () => void this.openFrame(round));
+    this.layoutFrame();
+    this.busy = false;
+  }
+
+  private layoutFrame() {
+    this.framePhoto?.layout(this.view, this.reveal.amount);
+    this.fullPhoto?.layout(this.view, 1);
+    if (this.framePhoto) {
+      const { x, y } = this.framePhoto;
+      this.visitor.position.set(x + 176, y + 125);
+    }
+  }
+
+  private async openFrame(round: FrameRound) {
+    const photo = this.framePhoto;
+    if (!photo || this.phase !== 'crop' || this.busy) return;
+    // A quick tap while the previous explanation still plays brings in this crop's claim.
+    if (this.askNow()) return;
+    this.busy = true;
+    photo.eventMode = 'none';
+    sfx.tick();
+    if (this.reduceMotion) {
+      const whole = new FramePhoto(photo.texture, round);
+      this.fullPhoto = whole;
+      this.ctx.stage.addChildAt(whole, this.ctx.stage.getChildIndex(photo));
+      whole.alpha = 0;
+      this.layoutFrame();
+      await Promise.all([
+        this.ctx.tw.to(whole, { alpha: 1 }, { duration: 0.2 }),
+        this.ctx.tw.to(photo, { alpha: 0 }, { duration: 0.2 }),
+      ]);
+      if (this.destroyed) return;
+      photo.destroy({ children: true });
+      this.framePhoto = whole;
+      this.fullPhoto = null;
+    } else {
+      await this.ctx.tw.to(this.reveal, { amount: 1 }, { duration: 0.45, ease: ease.inOutSine });
+      if (this.destroyed) return;
+    }
+    this.reveal.amount = 1;
+    this.layoutFrame();
+    this.visitor.visible = false;
+    this.phase = 'judge';
+    for (const b of this.thumbs) b.visible = true;
+    this.busy = false;
+    await this.ctx.instruct('frame.judge', { claim: frameClaim(round) });
+  }
+
   private async judge(up: boolean) {
-    if (this.busy || this.finished || this.phase !== 'judge' || !this.scene || !this.held) return;
+    const frame = this.frameRound;
+    const card = this.held ?? this.framePhoto;
+    if (this.busy || this.finished || this.phase !== 'judge' || !card || (!frame && !this.scene)) return;
+    const truth = frame ? frame.truth : !!this.scene?.truthy;
+    const shows = frame ? frameShows(frame) : sentence(this.scene!.sightings[this.scene!.target]);
     const button = this.thumbs[up ? 0 : 1];
     button.scale.set(0.92);
     void this.ctx.tw.to(button.scale, { x: 1, y: 1 }, { duration: 0.15 });
-    const shows = sentence(this.scene.sightings[this.scene.target]);
-    if (up !== this.scene.truthy) {
-      // A wrong judgement replays the photo while the voice says what it really shows.
+    this.busy = true;
+    if (up !== truth) {
       this.misses++;
       this.wrongs++;
       sfx.boing();
-      this.busy = true;
-      const card = this.held;
-      await this.ctx.tw.to(card.scale, { x: 1.25, y: 1.25 }, { duration: 0.2 });
-      await this.ctx.say('safari.look-again', { shows });
+      if (frame) {
+        // Keep the expanded image inside its bounds while it gives feedback.
+        void this.ctx.tw
+          .to(card, { alpha: 0.7 }, { duration: 0.15 })
+          .then(() => this.ctx.tw.to(card, { alpha: 1 }, { duration: 0.2 }));
+        await this.ctx.say('frame.look', { shows });
+      } else {
+        await this.ctx.tw.to(card.scale, { x: 1.25, y: 1.25 }, { duration: 0.2 });
+        await this.ctx.say('safari.look-again', { shows });
+        if (this.destroyed) return;
+        await this.ctx.tw.to(card.scale, { x: 1.1, y: 1.1 }, { duration: 0.2 });
+      }
       if (this.destroyed) return;
-      await this.ctx.tw.to(card.scale, { x: 1.1, y: 1.1 }, { duration: 0.2 });
       if (this.wrongs >= 2) {
-        const right = this.thumbs[this.scene.truthy ? 0 : 1].children[0];
+        const right = this.thumbs[truth ? 0 : 1].children[0];
         if (!right.visible) {
           right.visible = true;
           this.hints++;
@@ -1304,27 +1417,51 @@ class PhotoSafari implements Game {
       this.busy = false;
       return;
     }
-    this.busy = true;
     sfx.sparkle();
     for (const b of this.thumbs) {
       b.visible = false;
-      (b.children[0] as Graphics).visible = false;
+      b.children[0].visible = false;
     }
-    const said = this.ctx.say(this.scene.truthy ? 'safari.true' : 'safari.false', { shows });
+    const glow = frame?.peer != null ? this.framePhoto?.peerGlow(frame.peer) : undefined;
+    const said = frame
+      ? this.frameAnswer(frame)
+      : this.ctx.say(truth ? 'safari.true' : 'safari.false', { shows });
+    if (glow) {
+      await this.ctx.tw.to(glow, { alpha: 0 }, { duration: 0.55 });
+      if (this.destroyed) return;
+      glow.destroy();
+    }
     const last = this.photos + 1 >= this.plan.photos;
-    // The judgement carries the lesson: it plays over the album tween and the next scene (U7 R4); the last is heard out.
+    // The judgement plays over the trip to the album and into the next scene. The last is heard out.
     if (last) await said;
     if (this.destroyed) return;
-    const card = this.held;
+    let saved = card;
+    if (this.framePhoto) {
+      saved = frameAlbumCard(this.framePhoto.texture);
+      saved.position.copyFrom(this.album.toLocal(this.framePhoto.getGlobalPosition()));
+      saved.scale.set(Math.min(2.4, this.framePhoto.scale.x * 2.4));
+      this.album.addChild(saved);
+      this.framePhoto.destroy({ children: true });
+      this.framePhoto = null;
+    }
     this.held = null;
     await Promise.all([
-      this.toAlbum(card),
-      this.ctx.tw.to(card.scale, { x: 0.38, y: 0.38 }, { duration: 0.6 }),
+      this.toAlbum(saved),
+      this.ctx.tw.to(saved.scale, { x: 0.38, y: 0.38 }, { duration: 0.6 }),
     ]);
+    if (this.destroyed) return;
     this.photos++;
     if (!last) return void this.nextScene(said);
     await this.ctx.say('praise');
     await this.nextScene();
+  }
+
+  private frameAnswer(round: FrameRound) {
+    if (round.peer === null) return this.ctx.say('frame.still-true', { claim: frameClaim(round) });
+    return this.ctx.say('frame.left-out', {
+      other: round.sightings[round.peer].animal,
+      shows: frameShows(round),
+    });
   }
 
   private async finale() {

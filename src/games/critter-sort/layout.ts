@@ -52,3 +52,5 @@ export function sortLayout(view: View, mode: SortMode, hoops: number, loose: num
     ],
   };
 }
+/** Galaxy shapes' cards: a 130-unit circle around the picture, which sits 50 above the feet. */
+export const GALAXY_HIT = { y: -50, radius: 65 };

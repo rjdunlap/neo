@@ -5,7 +5,7 @@ import { block, bloom, dim, onTop, PlaceIcon, post, stone, tuft } from './kit';
 /**
  * Rainbow Meadow's games drawn as things in the meadow ("Next door", the picture redraw of 2026-12-02): coloured
  * stepping stones with a ribbon between a pair, a dig with its X and spade, a little fenced garden of blocks, a dandelion
- * letting its seeds go. Feet on y = 0, about 170 across.
+ * letting its seeds go, a milkweed with a chrysalis and a butterfly. Feet on y = 0, about 170 across.
  */
 
 const meadow = 0xa8dc84;
@@ -171,9 +171,49 @@ function dandelion(): PlaceIcon {
   return new PlaceIcon(c, seeds, 0.25);
 }
 
+/** Life Story Lab: a milkweed stalk with a green chrysalis hanging from a leaf and a monarch on the bloom. */
+function milkweed(): PlaceIcon {
+  const g = new Graphics();
+  g.ellipse(0, -4, 70, 12).fill(meadow);
+  g.moveTo(-6, -2).quadraticCurveTo(-12, -60, -2, -122).stroke({ width: 5, color: swatch.green.line });
+  for (const [x, y, r] of [
+    [-34, -54, -1.2],
+    [22, -84, 1.1],
+  ] as const) {
+    const leaf = new Graphics().ellipse(0, -20, 10, 26).fill(swatch.green.fill);
+    leaf.position.set(x, y);
+    leaf.rotation = r;
+    g.addChild(leaf);
+  }
+  // The chrysalis under the right leaf.
+  g.moveTo(40, -80).lineTo(40, -74).stroke({ width: 2, color: 0x2b2b3a });
+  g.ellipse(40, -58, 9, 16).fill(0x8fd18a);
+  // The bloom.
+  g.circle(-2, -128, 15).fill(0xd77ba0);
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI * 2;
+    g.circle(-2 + Math.cos(a) * 11, -128 + Math.sin(a) * 9, 6).fill(0xf2a7c3);
+  }
+  const c = new Container();
+  c.addChild(g);
+  // The butterfly, its wings gently opening and closing on the bloom.
+  const b = new Graphics();
+  for (const side of [-1, 1]) {
+    b.poly([0, -2, side * 26, -26, side * 46, -20, side * 40, -2, side * 4, 2]).fill(0xf39a2b);
+    b.poly([0, 2, side * 34, 2, side * 30, 20, side * 8, 22]).fill(0xf39a2b);
+  }
+  b.ellipse(0, 2, 3, 14).fill(0x2b2b3a);
+  b.position.set(30, -140);
+  c.addChild(b);
+  tuft(g, -50, 0, 0.9);
+  tuft(g, 44, -2, 0.8);
+  return new PlaceIcon(c, [b], 0.12);
+}
+
 export const MEADOW_PICTURES = {
   'dot-link': steppingStones,
   'treasure-map': dig,
   'block-garden': blockPlot,
   'seed-travelers': dandelion,
+  'life-story-lab': milkweed,
 } as const;

@@ -1,6 +1,6 @@
 # Seed Travelers level 5: A new way to travel (definition)
 
-**Status: built 2026-12-02 (PR #2649)**; departures are on the game's [page](../games/seed-travelers.md). Rungs 6–7 (two patches on a small route graph, an evidence mystery) stay as the study records them, one definition per later session.
+**Status: built 2026-12-02 (PR #2649)**; departures are on the game's [page](../games/seed-travelers.md). Rung 6 is defined and built as [*Two patches, several plans*](seed-travelers-6.md) (2026-12-02, PR #2660); rung 7 (an evidence mystery) stays as the study records it.
 
 *Game `seed-travelers` · school · defined 2026-12-02 as rung 5 of slice 6 of the [life-science study](../deep-dives/subjects/life-science.md#build-slices-in-order), from the rung 5 row of its [proposed ladder](../deep-dives/subjects/life-science.md#seed-travelers-first-games-proposed-ladder) ("An authored floating-fruit case joins wind/fur; inspect the structure and carrier, then choose a route. Prediction stays free, all seeds can be recovered. A fruit reaching shore is not shown instantly growing. No arbitrary 'all round seeds float' rule"), under the decisions delegated on 2026-10-23 (the study's [decided paragraph](../deep-dives/subjects/life-science.md#decisions-for-the-developer)). It reuses the seeds, helpers, trips, trial board and accounting of [levels 1–3](seed-travelers.md); [level 4](seed-travelers-change-one-thing.md) is unchanged.*
 

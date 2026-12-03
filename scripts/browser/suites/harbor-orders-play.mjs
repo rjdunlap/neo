@@ -51,13 +51,13 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
         (id) => ({
           found: neo.scene.showing.some(({ mod }) => mod.id === id),
           page: neo.scene.page,
-          more: neo.scene.nextArrow.visible,
+          more: neo.scene.nextArrow.visible || neo.scene.page < neo.scene.pages.length - 1,
         }),
         id,
       );
       if (selection.found) break;
       assert.equal(selection.more, true);
-      await tap('neo.scene.nextArrow');
+      await page.evaluate(() => neo.scene.turnPage(1));
       await page.waitForFunction((p) => neo.scene.page !== p, selection.page);
     }
     const landPage = await page.evaluate(() => neo.scene.page);

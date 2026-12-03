@@ -42,9 +42,27 @@ import {
   LEVELS,
   MATTER_PLAN,
   makeThingRound,
+  GALAXY_PLAN,
+  makeGalaxyRound,
+  roundMode,
+  undecided,
+  accepts,
+  consistent,
+  WHICH_PLAN,
+  WHICH_SORTED,
+  makeWhichRound,
+  separates,
+  whichAnswer,
+  SCARF_OVERLAPPING,
+  type SortRound,
 } from './logic';
 import {
   fits,
+  GALAXY_KINDS,
+  galaxyValue,
+  type GalaxyKind,
+  type GalaxyRule,
+  type SortCritter,
   HAVE_WORDS,
   MATTER_THINGS,
   matterValue,
@@ -118,7 +136,7 @@ describe('Critter Sort', () => {
   it('preserves the younger ladder and stable school IDs, with 10 between 9 and 11', () => {
     expect(critterSort.levels('preschool').order).toEqual([6, 1, 14]);
     expect(critterSort.levels('prek').order).toEqual([6, 1, 12, 14, 2, 3, 13]);
-    expect(critterSort.levels('school').order).toEqual([2, 12, 14, 3, 13, 4, 5, 7, 8, 9, 10, 11]);
+    expect(critterSort.levels('school').order).toEqual([2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11, 16]);
     expect(critterSort.entryLevels).toEqual([6]);
     expect(PLANS).toHaveLength(9);
   });
@@ -752,7 +770,7 @@ describe('Critter Sort level 10: Pick the signs', () => {
     expect(planFor(10)).toBe(PICK_PLAN);
     expect(planFor(9)).toBe(PLANS[8]);
     expect(planFor(11)).toBe(COUNT_PLAN);
-    expect(critterSort.levels('school').order).toEqual([2, 12, 14, 3, 13, 4, 5, 7, 8, 9, 10, 11]);
+    expect(critterSort.levels('school').order).toEqual([2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11, 16]);
     expect(critterSort.levels('prek').order).toEqual([6, 1, 12, 14, 2, 3, 13]);
     expect(critterSort.levels('preschool').order).toEqual([6, 1, 14]);
   });
@@ -834,5 +852,216 @@ describe('Material Match (level 14)', () => {
   it('keeps critter rules false for things and matter rules false for critters', () => {
     expect(fits({ kind: 'cow', hat: true }, 'soft')).toBe(false);
     expect(fits({ kind: 'cow', hat: true, thing: { kind: 'pillow' } }, 'hat')).toBe(false);
+  });
+});
+
+describe('Galaxy shapes (level 15)', () => {
+  const SIGNS: GalaxyRule[] = ['arms', 'bar', 'oval', 'patchy'];
+  const deal = (seed: number) => {
+    const rng = new Rng(seed);
+    const rounds = [makeGalaxyRound(GALAXY_PLAN, rng, 0)];
+    for (let i = 1; i < GALAXY_PLAN.rounds; i++)
+      rounds.push(makeGalaxyRound(GALAXY_PLAN, rng, i, rounds[i - 1].rules.join()));
+    return rounds;
+  };
+  const kinds = (round: SortRound) => round.critters.map((c) => c.galaxy!.kind);
+
+  it('is level 15, school only, right after level 4, without moving the other levels', () => {
+    expect(planFor(15)).toBe(GALAXY_PLAN);
+    expect(planFor(14)).toBe(MATTER_PLAN);
+    expect(planFor(9)).toBe(PLANS[8]);
+    const order = levelsInOrder(rangeFor(LEVELS, 'school'));
+    expect(order[order.indexOf(4) + 1]).toBe(15);
+    expect(levelsInOrder(rangeFor(LEVELS, 'prek'))).not.toContain(15);
+    expect(levelsInOrder(rangeFor(LEVELS, 'preschool'))).not.toContain(15);
+    expect(roundMode(GALAXY_PLAN, 0)).toBe('resort');
+    expect(roundMode(GALAXY_PLAN, 1)).toBe('guess');
+    expect(roundMode(PLANS[3], 0)).toBe('guess');
+  });
+
+  it('keeps the table honest: only the edge-on galaxy is unsettled, and only for arms and bar', () => {
+    for (const kind of Object.keys(GALAXY_KINDS) as GalaxyKind[])
+      for (const rule of SIGNS)
+        expect(galaxyValue(kind, rule) === null, `${kind} ${rule}`).toBe(
+          kind === 'edge' && (rule === 'arms' || rule === 'bar'),
+        );
+    expect(galaxyValue('barred', 'arms')).toBe(true);
+    expect(galaxyValue('spiral', 'bar')).toBe(false);
+  });
+
+  it('deals a sort round under arms or bar with one edge-on galaxy, two fits, two misfits and three kinds', () => {
+    for (let seed = 1; seed <= 400; seed++) {
+      const round = deal(seed)[0];
+      const rule = round.rules[0];
+      expect(['arms', 'bar']).toContain(rule);
+      const k = kinds(round);
+      expect(k.filter((x) => x === 'edge')).toHaveLength(1);
+      expect(new Set(k).size).toBeGreaterThanOrEqual(3);
+      const definite = round.critters.filter((c) => !undecided(c, round.rules));
+      expect(definite.filter((c) => fits(c, rule)).length).toBeGreaterThanOrEqual(2);
+      expect(definite.filter((c) => !fits(c, rule)).length).toBeGreaterThanOrEqual(2);
+      if (rule === 'bar') expect(k).toContain('spiral');
+      else expect(k.includes('oval') || k.includes('patchy')).toBe(true);
+      const [ex] = exampleIndices(GALAXY_PLAN, round, 0);
+      expect(fits(round.critters[ex], rule)).toBe(true);
+      for (const c of round.critters) {
+        expect(c.galaxy!.size).toBeGreaterThanOrEqual(0.85);
+        expect(c.galaxy!.size).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it('offers exactly one consistent sign in each guess round, never repeats it, and reaches all four', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 400; seed++) {
+      const [, second, third] = deal(seed);
+      expect(third.rules[0]).not.toBe(second.rules[0]);
+      for (const round of [second, third]) {
+        seen.add(round.rules[0]);
+        expect(exampleIndices(GALAXY_PLAN, round, 1)).toEqual([]);
+        expect(kinds(round).filter((x) => x === 'edge').length).toBeLessThanOrEqual(1);
+        const placed = round.placed!;
+        expect(placed.filter((p) => p === 'left').length).toBeGreaterThanOrEqual(2);
+        expect(placed.filter((p) => p === 'out').length).toBeGreaterThanOrEqual(2);
+        expect(round.options).toHaveLength(3);
+        expect(round.options!.filter((r) => consistent(round.critters, placed, r))).toEqual([round.rules[0]]);
+        for (const wrong of round.options!.filter((r) => r !== round.rules[0]))
+          expect(
+            round.critters.some(
+              (c, i) =>
+                galaxyValue(c.galaxy!.kind, wrong as GalaxyRule) !== null &&
+                (placed[i] === 'left') !== fits(c, wrong),
+            ),
+          ).toBe(true);
+      }
+    }
+    expect([...seen].sort()).toEqual([...SIGNS].sort());
+  });
+
+  it('accepts the edge-on galaxy in the hoop or on the mat under arms and bar only; other casts judge as before', () => {
+    const edge: SortCritter = {
+      kind: 'cow',
+      hat: false,
+      galaxy: { kind: 'edge', turn: 0, size: 1, tint: 0 },
+    };
+    for (const rule of ['arms', 'bar'] as GalaxyRule[]) {
+      expect(accepts(edge, [rule], 'left')).toBe(true);
+      expect(accepts(edge, [rule], 'out')).toBe(true);
+    }
+    for (const rule of ['oval', 'patchy'] as GalaxyRule[]) {
+      expect(accepts(edge, [rule], 'left')).toBe(false);
+      expect(accepts(edge, [rule], 'out')).toBe(true);
+    }
+    const rng = new Rng(7);
+    for (let i = 0; i < 300; i++) {
+      const plan = PLANS[i % PLANS.length];
+      const round = makeRound(plan, rng);
+      const not = plan.mode === 'butnot' ? 'butnot' : plan.mode === 'not';
+      for (const c of round.critters)
+        for (const place of ['left', 'right', 'both', 'out'] as Place[])
+          expect(accepts(c, round.rules, place, not)).toBe(place === placeOf(c, round.rules, not));
+    }
+    expect(fits(edge, 'hat')).toBe(false);
+    expect(fits(edge, 'white')).toBe(false);
+    expect(fits({ kind: 'cow', hat: true }, 'arms')).toBe(false);
+  });
+
+  it('the bot sorts with no misses and places the edge-on galaxy last, on the mat; the hint skips it', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      const round = deal(seed)[0];
+      const sorters = round.critters.map((c) => ({ c, placed: null as Place | null }));
+      const [ex] = exampleIndices(GALAXY_PLAN, round, 0);
+      sorters[ex].placed = 'left';
+      const edgeAt = sorters.findIndex((s) => undecided(s.c, round.rules));
+      // A placed galaxy as the "missed" one sends the hint to the next unplaced one, never the edge-on one.
+      const hinted = hintFor(sorters, sorters[ex], round.rules, false, true);
+      expect(hinted && undecided(hinted.c, round.rules)).toBe(false);
+      const order: number[] = [];
+      for (;;) {
+        const next = nextToSort(sorters, round.rules, false, true);
+        if (!next) break;
+        expect(accepts(next.who.c, round.rules, next.place)).toBe(true);
+        next.who.placed = next.place;
+        order.push(sorters.indexOf(next.who));
+      }
+      expect(sorters.every((s) => s.placed)).toBe(true);
+      expect(order[order.length - 1]).toBe(edgeAt);
+      expect(sorters[edgeAt].placed).toBe('out');
+    }
+  });
+});
+
+describe('Which Example? (level 16)', () => {
+  const deal = (seed: number) => {
+    const rng = new Rng(seed);
+    const rounds = [makeWhichRound(rng)];
+    for (let i = 1; i < WHICH_PLAN.rounds; i++)
+      rounds.push(makeWhichRound(rng, offerKey(rounds[i - 1].options!)));
+    return rounds;
+  };
+  const key = (c: SortCritter) => `${c.kind}${c.hat}${!!c.scarf}`;
+
+  it('is level 16, school only, at the top of school, without moving other levels', () => {
+    expect(planFor(16)).toBe(WHICH_PLAN);
+    expect(planFor(15)).toBe(GALAXY_PLAN);
+    expect(planFor(10)).toBe(PICK_PLAN);
+    expect(PLANS).toHaveLength(9);
+    const order = levelsInOrder(rangeFor(LEVELS, 'school'));
+    expect(order[order.length - 1]).toBe(16);
+    expect(levelsInOrder(rangeFor(LEVELS, 'prek'))).not.toContain(16);
+    expect(levelsInOrder(rangeFor(LEVELS, 'preschool'))).not.toContain(16);
+    expect(hasNeitherMat('which')).toBe(true);
+    expect(examplePlaces('which')).toEqual([]);
+    expect(critterSort.describeLevel(16)).toBe(WHICH_PLAN.name);
+  });
+
+  it('both signs explain the sorted three, and exactly one waiting critter tells them apart', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      for (const round of deal(seed)) {
+        const [a, b] = round.options!;
+        expect(a).not.toBe(b);
+        expect([a, b]).toContain(round.rules[0]);
+        expect(round.critters).toHaveLength(WHICH_PLAN.critters);
+        expect(new Set(round.critters.map(key)).size).toBe(WHICH_PLAN.critters);
+        const sorted = round.critters.slice(0, WHICH_SORTED);
+        const placed = round.placed!;
+        expect(placed).toHaveLength(WHICH_SORTED);
+        const inside = placed.filter((p) => p === 'left').length;
+        expect(inside).toBeGreaterThanOrEqual(1);
+        expect(inside).toBeLessThanOrEqual(2);
+        expect(placed.every((p) => p === 'left' || p === 'out')).toBe(true);
+        expect(consistent(sorted, placed, a)).toBe(true);
+        expect(consistent(sorted, placed, b)).toBe(true);
+        // The diagram follows the true rule.
+        for (const [i, c] of sorted.entries()) expect(placed[i]).toBe(placeOf(c, round.rules));
+        const loose = round.critters.slice(WHICH_SORTED);
+        expect(loose.filter((c) => separates(c, a, b))).toHaveLength(1);
+        // The two alike: one both signs put in the hoop, one both put on the mat.
+        const alike = loose.filter((c) => !separates(c, a, b));
+        expect(alike.filter((c) => fits(c, a)).length).toBe(1);
+        const answer = whichAnswer(round);
+        expect(answer).toBeGreaterThanOrEqual(WHICH_SORTED);
+        expect(separates(round.critters[answer], a, b)).toBe(true);
+      }
+    }
+  });
+
+  it('the telling critter lands in the hoop in some rounds and on the leaf mat in others; pairs never repeat back to back', () => {
+    const lands = new Set<boolean>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const rounds = deal(seed);
+      for (const [i, round] of rounds.entries()) {
+        lands.add(fits(round.critters[whichAnswer(round)], round.rules[0]));
+        if (i) expect(offerKey(round.options!)).not.toBe(offerKey(rounds[i - 1].options!));
+      }
+    }
+    expect([...lands].sort()).toEqual([false, true]);
+  });
+
+  it('deals every overlapping pair', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 400; seed++)
+      for (const round of deal(seed)) seen.add(offerKey(round.options!));
+    expect(seen.size).toBe(OVERLAPPING.length + SCARF_OVERLAPPING.length);
   });
 });
