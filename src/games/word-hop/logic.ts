@@ -419,9 +419,10 @@ export function hopLayout(view: { w: number; h: number }, s: Section): HopLayout
     const by = h - 28 - JUMP / 2;
     jump = box(w - 30 - JUMP / 2, by, JUMP, JUMP);
     back = box(GUIDE_W + 40 + BUTTON / 2, by, BUTTON, BUTTON);
-    left = HOME_W + 14;
+    // The climb uses the full width below Home and help, so the platforms and their letters can be big.
+    left = 14;
     right = w - 14;
-    top = 24;
+    top = HOME_H + 10;
     bottom = h - 28 - JUMP - 28;
   } else {
     // Buttons in a column on the right; the climb between the guide's column and the buttons.
@@ -433,17 +434,16 @@ export function hopLayout(view: { w: number; h: number }, s: Section): HopLayout
     top = 16;
     bottom = h - 16;
   }
-  const lanePitch = Math.min(250, (right - left) / LANES);
-  const rowPitch = Math.min(230, (bottom - top) / rows);
+  const lanePitch = Math.min(260, (right - left) / LANES);
+  const rowPitch = Math.min(upright ? 270 : 230, (bottom - top) / rows);
   if (lanePitch < 150 || rowPitch < 120) return null;
   const cx = (left + right) / 2;
   const climbH = rowPitch * rows;
-  // Upright, a tall phone keeps the climb low enough to reach; Home's column stays clear anyway.
-  const y0 = upright ? Math.max(top, bottom - climbH) : top + (bottom - top - climbH) / 2;
+  const y0 = top + (bottom - top - climbH) / 2;
   const spots: Box[] = [];
   const platforms: Box[] = [];
-  const pw = Math.min(lanePitch - 18, 220),
-    ph = Math.min(96, rowPitch * 0.55);
+  const pw = Math.min(lanePitch - 18, 236),
+    ph = Math.min(110, rowPitch * 0.55);
   for (const p of s.spots) {
     const x = cx + (p.lane - 1) * lanePitch;
     const cy = y0 + climbH - rowPitch * (p.step + 0.5);
