@@ -18,22 +18,13 @@ import {
   nearestPad,
 } from './logic';
 import { DOTS_Y, drawBank, drawDots, Pad } from './pad-art';
+import { POND_SKY } from './art';
 
 /**
  * Hop along (level 16, lap and toddler): five big lily pads, 1 to 5 with their dots, and the frog on a bank left of pad 1.
  * A tap anywhere on the pond hops the frog pad by pad to the pad nearest the tap, saying each number it lands on and
  * playing a note that rises with the pad; a tap on the bank hops it home. Six taps, then a big splash. Nothing is wrong.
  */
-/** The entry ponds' sky (levels 16 and 17). */
-export const POND_SKY = {
-  sky: [0x8fd3f7, 0xe9f7ff],
-  hills: [0x7fd0e8, 0x5bb8d8, 0x4aa8c9],
-  horizon: 0.42,
-  clouds: 2,
-  sun: true,
-  seed: 68,
-} satisfies ConstructorParameters<typeof Backdrop>[0];
-
 /** The pads are drawn this much bigger than the main line's. */
 export const PAD_SCALE = 1.3;
 /** The frog's feet sit this far above a pad's centre. */
