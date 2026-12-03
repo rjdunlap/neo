@@ -110,6 +110,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Common Ground, level 4: Three residents](definitions/common-ground-4.md) | Level 4: a drawer, a drummer and a reader on a 3 × 3 floor with a walkway from the doorway; any two wishes fit, never all three; grown-up |
 | [Story Theater ladder](definitions/story-theater-ladder.md) | ROADMAP chunk 5, Story Steps: the picnic show (level 12) at pre-K, then school level 17 *Which comes first?*, one event and one action watched in both orders |
 | [Two Viewpoints](definitions/two-viewpoints.md) | Social-emotional slice 3, Story Steps level 14: Bunny and Bear hear unexpected picnic music, state differing wishes, and she enacts a Story Theater ending that keeps both; school only |
+| [Neighbor Visits](definitions/neighbor-visits.md) | Social-emotional follow-up 5, Story Steps level 18: a visiting neighbor shares a wish, and she acts out joining, offering another cozy porch activity, or a kind rain check with a chosen farewell; school only, no misses |
 | [Word Code](definitions/word-code.md) | Puzzle-pages PP9, levels 1–3: guess the hidden word by letter marks, picture words at school and five letters at grown-up |
 | [Domino Pond](definitions/domino-pond.md) | Puzzle-pages PP2, levels 1–3, from dot matching to exact totals and comparisons |
 | [Tide Tables](definitions/tide-tables.md) | Assign three jobs to a fictional harbor day using tide heights and job order, with multiple working schedules; grown-up, Lantern Lake |
