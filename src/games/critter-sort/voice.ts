@@ -109,6 +109,20 @@ export const VOICE = {
   'sortgalaxy.edgeguess': ['The edge-on one could go either way, so it fits too.'],
   'sortgalaxy.done': ['You sorted galaxies like a sky scientist! We live in a spiral galaxy.'],
 
+  // Which Example? (level 16): two signs fit the sorted critters; the telling critter splits them.
+  'sortwhich.ask': [
+    'Two rules fit these critters: {a}, or {b}! Tap the critter on the grass that tells them apart.',
+  ],
+  'sortwhich.both': ['The {who} is {a} and {b}. Both rules put it in the hoop, so we still can\u2019t tell!'],
+  'sortwhich.neither': [
+    'The {who} is not {a} and not {b}. Both rules put it on the leaf mat, so we still can\u2019t tell!',
+  ],
+  'sortwhich.in': ['The {who} is {rule} and not {other}. It went in the hoop, so the rule is {rule}!'],
+  'sortwhich.out': [
+    'The {who} is not {rule}, and it is {other}. It went on the leaf mat, so the rule is {rule}!',
+  ],
+  'sortwhich.done': ['You picked the critters that told the rules apart!'],
+
   // The pet's lessons at levels 6 and 2 (docs/definitions/pet-lessons.md): check every critter against the sign.
   'sortlesson.sign-one': ['Watch me! The sign shows critters {a}. I check each critter.'],
   'sortlesson.in': ['Is the {who} {rule}? Yes! In the hoop.'],

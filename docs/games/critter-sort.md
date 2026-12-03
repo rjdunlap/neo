@@ -10,7 +10,7 @@
 | --- | --- |
 | preschool | 6, 1, 14 |
 | pre-K | 6, 1, 12, 14, 2, 3, 13 |
-| school | 2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11 |
+| school | 2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11, 16 |
 
 | Level | Plays like |
 | --- | --- |
@@ -29,6 +29,7 @@
 | 13 | Same and different: overlapping hoops for the big plant’s leaves and petal marks; the middle is both, the leaf mat is different both ways |
 | 14 | Material Match: pick things up to see if they are soft, hard, bendy or see-through; put the ones like the sign in the hoop |
 | 15 | Galaxy shapes: sort galaxy pictures by arms, a bar, a smooth oval or no set shape, then guess the rule; one seen edge-on fits either way |
+| 16 | Which Example? Two signs fit these critters; tap the critter that tells them apart |
 
 <!-- end generated -->
 
