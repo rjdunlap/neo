@@ -2,6 +2,8 @@
 
 Defined 2026-12-02, docs only, as the **grown-up Lantern Lake case** that [levels 1–2](forecast-detective.md#what-comes-next) and [level 5](forecast-detective-5.md#still-later) list: three rules, a forecast for two days, and a friend who sends four of six flaps. It is a `grownup`-only rung. Its scene is themed after Lantern Lake, the grown-ups' land, but the game stays in Tinker Lab (every game is in exactly one land). One same-game build batch with three subtasks: the model and its tests, the board, scene and reveal, then the voice, how-to card, bot and play.
 
+Build claimed on `codex/neo-ready-forecast-detective-6` for the model and rule tests, board and reveal, then voice, how-to and scripted play.
+
 ## Why this rung
 
 Levels 1–5 forecast one day from one rule chain: the wind names an island, and its sky arrives, as snow if it is freezing. A grown-up who has the level 5 habit (wind, its postcard, the thermometer if that shows rain) needs a case where that habit is not enough. Level 6 adds:
