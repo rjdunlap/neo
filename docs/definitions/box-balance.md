@@ -1,6 +1,6 @@
 # Box Balance, levels 1–4 (definition)
 
-Documentation packet, 2026-12-03, branch `claude/nightly-define-box-balance`, [PR #2688](https://github.com/rjdunlap/neo/pull/2688). Slice 6 of the [algebra-balance study](../deep-dives/subjects/algebra-balance.md#build-slices-in-order); the study's *Decided 2026-10-23* note made it a Lantern Lake puzzle if the capacity test passed, and the [2026-11-17 record](../archive/DECISIONS-2026-11-17.md#games) says that test is met (Lantern Lake pages), so it is an ordinary new grown-up game. Two build batches follow below. **Built:** batch `box-balance 1` (levels 1–2), 2026-12-03, [PR #2695](https://github.com/rjdunlap/neo/pull/2695); batch 2 is queued.
+Documentation packet, 2026-12-03, branch `claude/nightly-define-box-balance`, [PR #2688](https://github.com/rjdunlap/neo/pull/2688). Slice 6 of the [algebra-balance study](../deep-dives/subjects/algebra-balance.md#build-slices-in-order); the study's *Decided 2026-10-23* note made it a Lantern Lake puzzle if the capacity test passed, and the [2026-11-17 record](../archive/DECISIONS-2026-11-17.md#games) says that test is met (Lantern Lake pages), so it is an ordinary new grown-up game. Two build batches follow below. **Built:** batch `box-balance 1` (levels 1–2), 2026-12-03, [PR #2695](https://github.com/rjdunlap/neo/pull/2695); batch `box-balance 2` (levels 3–4), 2026-12-03, [PR #2699](https://github.com/rjdunlap/neo/pull/2699).
 
 ## What you do
 
