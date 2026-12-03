@@ -3,7 +3,7 @@ import { computeView, NO_INSETS } from '../../engine/view';
 import { Rng } from '../../engine/random';
 import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
 import { BUTTON_R, PIECE_HIT, townLayout } from './layout';
-import { buildFor, PLANS, VERTICES } from './logic';
+import { buildFor, PICTURE_BOX, PLANS, VERTICES } from './logic';
 
 /**
  * Tangram Town held upright (chunk 31, docs/definitions/phone-portrait.md): every level on the upright phone views. The
@@ -40,15 +40,19 @@ describe.each(Object.entries(views))('Tangram Town upright on %s', (_, v) => {
     'level %i: targets are whole, apart and clear',
     (level) => {
       const b = buildFor(level, new Rng(level));
-      const l = townLayout(v, b.targets.length);
-      expect(l.tray).toHaveLength(b.targets.length);
+      const stacks = b.trayShapes?.length ?? b.targets.length;
+      const l = townLayout(v, stacks);
+      expect(l.tray).toHaveLength(stacks);
       const t: Target[] = l.tray.map((p, i) => square(`piece ${i + 1}`, p, PIECE_HIT * 2));
-      const buttons = [
-        l.help,
-        ...(b.rotate ? [l.turn] : []),
-        ...(b.repair ? [l.check] : []),
-        ...(b.flip ? [l.flip] : []),
-      ];
+      // Build and keep: turn, flip (in the help button's place) and the green arrow (in the check's).
+      const buttons = b.freeBuild
+        ? [l.turn, l.help, l.check]
+        : [
+            l.help,
+            ...(b.rotate ? [l.turn] : []),
+            ...(b.repair ? [l.check] : []),
+            ...(b.flip ? [l.flip] : []),
+          ];
       buttons.forEach((p, i) => t.push(square(`button ${i + 1}`, p, BUTTON_R * 2)));
       expect(uprightProblems(v, t)).toEqual([]);
     },
@@ -69,6 +73,26 @@ describe.each(Object.entries(views))('Tangram Town upright on %s', (_, v) => {
             expect(l.board.y + r.y1, `level ${level} ${b.picture} above tray`).toBeLessThan(trayTop);
         }
       }
+    }
+  });
+
+  it('keeps the build board clear of the buttons and above the tray (level 12)', () => {
+    const l = townLayout(v, 4);
+    expect(l.board.x + PICTURE_BOX.x).toBeLessThan(l.turn.x - BUTTON_R);
+    expect(l.board.x - PICTURE_BOX.x).toBeGreaterThan(115);
+    expect(l.board.y + PICTURE_BOX.top).toBeGreaterThan(40);
+    expect(l.board.y + PICTURE_BOX.bottom).toBeLessThan(Math.min(...l.tray.map((p) => p.y)) - PIECE_HIT);
+  });
+});
+
+describe('Tangram Town held sideways, level 12', () => {
+  it('keeps the build board clear of the buttons and above the tray', () => {
+    for (const v of [computeView(1024, 768, NO_INSETS), computeView(1366, 1024, NO_INSETS)]) {
+      const l = townLayout(v, 4);
+      expect(l.board.x + PICTURE_BOX.x).toBeLessThan(l.turn.x - BUTTON_R);
+      expect(l.board.y + PICTURE_BOX.bottom).toBeLessThan(Math.min(...l.tray.map((p) => p.y)) - PIECE_HIT);
+      // The green arrow (the check's place) sits above the tray's row.
+      expect(l.check.y + BUTTON_R).toBeLessThan(Math.min(...l.tray.map((p) => p.y)) - PIECE_HIT);
     }
   });
 });
