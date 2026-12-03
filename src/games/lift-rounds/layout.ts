@@ -106,7 +106,7 @@ export function layout(view: View, seats: number): Layout | null {
   const left = 150 + columnW + 20;
   const regionW = w - 12 - left;
   const landingW = Math.min(330, (regionW - carWidth(seats)) / 2 - GAP);
-  if (landingW < 64 * SLOTS) return null;
+  if (landingW / SLOTS - 4 < 64) return null;
   const shaftX = left + regionW / 2;
   const landingH = Math.min(110, 2 * pitch - 10);
   const top = (h - 10 * pitch - landingH) / 2;

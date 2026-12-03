@@ -138,9 +138,9 @@ class Round implements Game {
   }
 
   private idleNote() {
-    return this.ctx.level === 1
-      ? 'Tap a landing to send the lift. At the lift, tap a rider to let them on.'
-      : 'Three wait on one landing, and only two fit. Choose who goes first.';
+    if (this.ctx.level === 2 && !this.history.length)
+      return 'Three wait on one landing, and only two fit. Choose who goes first.';
+    return 'Tap a landing to send the lift. At the lift, tap a rider to let them on.';
   }
 
   // Input.
@@ -271,7 +271,9 @@ class Round implements Game {
 
   restart() {
     if (this.done) return;
+    // A ride in flight stops where it is: its tween never resolves, and its loop is a generation behind.
     this.gen++;
+    this.ctx.tw.kill(this.car);
     this.busy = false;
     this.history = [];
     this.restore(start(this.case), 0);
@@ -341,7 +343,9 @@ class Round implements Game {
     const g = this.backdrop.clear();
     g.rect(0, 0, view.w, y0).fill(0xe7dcf5);
     g.rect(0, y0 * 0.55, view.w, y0 * 0.45).fill(0xf6d9d2);
-    g.circle(view.w - 90, Math.max(60, y0 * 0.35), 30).fill(swatch.yellow.light);
+    // A low evening sun beside the top stop, on the side with no landing.
+    const sun = L.landings.get(TOP)!;
+    g.circle(2 * L.shaftX - sun.x, sun.y, 30).fill(swatch.yellow.light);
     const shades = [0x8fd0ef, 0x74c0e8, 0x5aaedc, 0x4797cc, 0x3a84bb];
     for (let i = 0; i < TOP; i++) g.rect(0, y0 + i * L.pitch, view.w, L.pitch + 1).fill(shades[i]);
     g.rect(0, y0 + TOP * L.pitch, view.w, view.h).fill(0x3a84bb);
@@ -396,13 +400,20 @@ class Round implements Game {
       const side = b.x < this.L.shaftX ? -1 : 1;
       const ox = side * (b.w / 2 - 18);
       if (stop < 0)
-        g.circle(ox, floor - 14, 6)
-          .circle(ox - side * 10, floor - 28, 4)
+        g.circle(ox, floor - 30, 6)
+          .circle(ox - side * 10, floor - 44, 4)
           .stroke({ width: 3, color: 0xffffff });
-      const n = label(stop < 0 ? `−${-stop}` : String(stop), 22, stop < 0 ? 0xffffff : ink);
-      n.position.set(0, floor + 11);
+      // The stop's numeral on a paper tab at the landing's outer end, under its bubble mark.
+      const tab = new Graphics()
+        .roundRect(-26, -20, 52, 40, 10)
+        .fill(stop < 0 ? swatch.blue.light : stop === 0 ? wood.light : swatch.yellow.light)
+        .stroke({ width: 3, color: stop < 0 ? swatch.blue.line : stop === 0 ? wood.line : swatch.yellow.line });
+      const n = label(stop < 0 ? `−${-stop}` : String(stop), 28, ink);
+      const tx = side * (b.w / 2 - 30);
+      tab.position.set(tx, floor + 11);
+      n.position.set(tx, floor + 11);
       const lit = this.hint?.kind === 'ride' && this.hint.stop === stop;
-      place(this.landings.get(stop)!, b, g, n, ...(lit ? [ring(b)] : []));
+      place(this.landings.get(stop)!, b, g, tab, n, ...(lit ? [ring(b)] : []));
     }
   }
 
@@ -417,7 +428,7 @@ class Round implements Game {
       count.set(r.to, k + 1);
       const side = b.x < this.L.shaftX ? -1 : 1;
       const t = tagArt(r.to, 0.55, true);
-      t.position.set(b.x + side * (b.w / 2 - 20 - k * 34), b.y - b.h / 2 + 2);
+      t.position.set(b.x + side * (b.w / 2 - 80 - k * 34), b.y + b.h / 2 - 76);
       tags.push(t);
     });
     replace(this.marks, ...tags);
@@ -436,7 +447,7 @@ class Round implements Game {
     this.case.riders.forEach((r, i) => {
       if (this.shown.riders[i] !== RIDING) return;
       const node = riderArt(riderKind(r.from, i), r.to, i);
-      node.scale.set(Math.min(0.62, (L.car.h - 12) / 110));
+      node.scale.set(Math.min(0.85, (L.car.h - 16) / 80, step / 64));
       node.position.set(-L.car.w / 2 + 10 + step * (seat + 0.5), -14);
       seat++;
       inside.push(node);
@@ -460,7 +471,7 @@ class Round implements Game {
       // Riders on other landings are part of their landing: a tap there sends the lift.
       c.node.eventMode = atLift ? 'static' : 'none';
       const art = riderArt(riderKind(r.from, i), r.to, i);
-      const k2 = Math.min(1, (b.h - 8) / 104, b.w / 84);
+      const k2 = Math.min(1.3, (b.h - 30) / 64, b.w / 84);
       art.scale.set(k2);
       art.position.set(-8 * k2, b.h / 2 - 22);
       const lit = this.hint?.kind === 'on' && this.hint.rider === i;
