@@ -633,7 +633,8 @@ export function boardLines(round: SnackRound): BoardLine[] {
  * wooden frame ends at `boardBox(lines).bottom` below that center. */
 export const BOARD_LINE_H = 104;
 export const boardBox = (lines: number) => {
-  const top = lines > 1 ? -105 : -60;
+  // Two lines reach nearly to the top of a tall phone; the frame's outer stroke stays a few units below it.
+  const top = lines > 1 ? -100 : -60;
   const height = lines * BOARD_LINE_H + 24;
   return { top, height, bottom: top + height + 10 };
 };
