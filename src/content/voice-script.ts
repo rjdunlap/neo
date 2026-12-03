@@ -11,6 +11,7 @@ import { VOICE as boltBoardsVoice } from '../games/bolt-boards/voice.ts';
 import { VOICE as bondBeadsVoice } from '../games/bond-beads/voice.ts';
 import { VOICE as bounceBackVoice } from '../games/bounce-back/voice.ts';
 import { VOICE as bouncyLaunchVoice } from '../games/bouncy-launch/voice.ts';
+import { VOICE as boxBalanceVoice } from '../games/box-balance/voice.ts';
 import { VOICE as brainBreakVoice } from '../games/brain-break/voice.ts';
 import { VOICE as bubblePopVoice } from '../games/bubble-pop/voice.ts';
 import { VOICE as bugBuilderVoice } from '../games/bug-builder/voice.ts';
@@ -743,6 +744,7 @@ export const SCRIPT = {
   ...bondBeadsVoice,
   ...bounceBackVoice,
   ...bouncyLaunchVoice,
+  ...boxBalanceVoice,
   ...brainBreakVoice,
   ...bubblePopVoice,
   ...bugBuilderVoice,

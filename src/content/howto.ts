@@ -12,6 +12,7 @@ import { HOW_TO as boltBoardsHowTo } from '../games/bolt-boards/howto.ts';
 import { HOW_TO as bondBeadsHowTo } from '../games/bond-beads/howto.ts';
 import { HOW_TO as bounceBackHowTo } from '../games/bounce-back/howto.ts';
 import { HOW_TO as bouncyLaunchHowTo } from '../games/bouncy-launch/howto.ts';
+import { HOW_TO as boxBalanceHowTo } from '../games/box-balance/howto.ts';
 import { HOW_TO as brainBreakHowTo } from '../games/brain-break/howto.ts';
 import { HOW_TO as bubblePopHowTo } from '../games/bubble-pop/howto.ts';
 import { HOW_TO as bugBuilderHowTo } from '../games/bug-builder/howto.ts';
@@ -253,6 +254,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'bond-beads': bondBeadsHowTo,
   'bounce-back': bounceBackHowTo,
   'bouncy-launch': bouncyLaunchHowTo,
+  'box-balance': boxBalanceHowTo,
   'brain-break': brainBreakHowTo,
   'bubble-pop': bubblePopHowTo,
   'bug-builder': bugBuilderHowTo,
