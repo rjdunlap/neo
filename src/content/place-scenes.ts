@@ -91,6 +91,7 @@ const LAKE: readonly PlaceScene[] = [
       { id: 'pyramid-solitaire', tall: [0.24, 0.75, 1.45], wide: [0.36, 0.9, 0.95] },
       { id: 'brain-break', tall: [0.77, 0.73, 1.45], wide: [0.64, 0.9, 0.95] },
       { id: 'snowball-merge', tall: [0.5, 0.84, 1], wide: [0.92, 0.71, 0.8] },
+      { id: 'box-balance', tall: [0.5, 0.38, 1.3], wide: [0.46, 0.5, 0.9] },
     ],
     host: { tall: [0.2, 0.84], wide: [0.2, 0.97] },
     sign: { tall: [0.8, 0.84], wide: [0.8, 0.97] },

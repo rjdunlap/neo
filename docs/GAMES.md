@@ -928,4 +928,8 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *grown-up* · [The Water Commissioner](games/water-commissioner.md)
 
+### Box Balance
+
+*grown-up* · [Box Balance](games/box-balance.md)
+
 <!-- end generated -->
