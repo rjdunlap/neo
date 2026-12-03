@@ -33,11 +33,12 @@ export function tagArt(stop: number, scale = 1, done = false): Container {
 }
 
 /** A rider standing on y = 0, about 64 units tall, holding the tag of the stop they are going to. */
-export function riderArt(kind: Friend, to: number, tint: number): Container {
+export function riderArt(kind: Friend, to: number, tint: number, inThreeSeatCar = false): Container {
   const node = new Container();
   const friend = friendArt(kind, tint);
   const tag = tagArt(to, 0.8);
-  tag.position.set(24, -78);
+  if (inThreeSeatCar) tag.position.set(0, -88);
+  else tag.position.set(24, -78);
   node.addChild(friend, tag);
   node.eventMode = 'none';
   return node;

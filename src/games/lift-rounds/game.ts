@@ -25,6 +25,7 @@ import {
   onBoard,
   positionKey,
   RIDING,
+  rideAllowed,
   start,
   WAITING,
   type Action,
@@ -99,6 +100,7 @@ class Round implements Game {
   private readonly solved = new Map<string, Action | null>();
   private readonly case: Case;
   private readonly best: number;
+  private readonly refused = new Set<'ride' | 'on'>();
   private L: Layout;
   /** The position the rules are in; `shown` is what is drawn, a step behind while the lift moves. */
   private pos: Position;
@@ -138,10 +140,18 @@ class Round implements Game {
   }
 
   start() {
-    void this.ctx.instruct('lift-rounds.start');
+    const line =
+      this.ctx.level === 4
+        ? 'lift-rounds.start.direction'
+        : this.case.seats === 3
+          ? 'lift-rounds.start.three'
+          : 'lift-rounds.start';
+    void this.ctx.instruct(line);
   }
 
   private idleNote() {
+    if (this.case.directional)
+      return 'Go toward the riders’ stops. Let off the nearest rider before going farther.';
     if (this.ctx.level === 2 && !this.history.length)
       return 'Three wait on one landing, and only two fit. Choose who goes first.';
     return 'Tap a landing to send the lift. At the lift, tap a rider to let them on.';
@@ -155,6 +165,14 @@ class Round implements Game {
       sfx.tick();
       return;
     }
+    if (!rideAllowed(this.case, this.pos, stop)) {
+      this.refuse(
+        'ride',
+        this.landings.get(stop)!.face,
+        this.case.riders[this.pos.riders.indexOf(RIDING)].to,
+      );
+      return;
+    }
     void this.ride(stop);
   }
 
@@ -162,14 +180,12 @@ class Round implements Game {
     if (this.done || this.busy) return;
     if (this.pos.riders[i] !== WAITING || this.case.riders[i].from !== this.pos.lift) return;
     if (!canGetOn(this.case, this.pos, i)) {
-      // A full car: the rider shakes their head, free.
-      sfx.tick();
-      const node = this.riders[i].face;
-      void this.ctx.tw
-        .to(node, { x: -8 }, { duration: 0.06 })
-        .then(() => this.ctx.tw.to(node, { x: 8 }, { duration: 0.08 }))
-        .then(() => this.ctx.tw.to(node, { x: 0 }, { duration: 0.06 }));
-      void this.ctx.say('lift-rounds.full');
+      if (onBoard(this.pos) >= this.case.seats) {
+        this.wobble(this.riders[i].face);
+        void this.ctx.say('lift-rounds.full');
+      } else {
+        this.refuse('on', this.riders[i].face, this.case.riders[i].to);
+      }
       return;
     }
     this.record();
@@ -177,6 +193,29 @@ class Round implements Game {
     this.shown = this.pos;
     sfx.pluck(4 + i, 0.2);
     this.afterMove();
+  }
+
+  private wobble(face: Container) {
+    sfx.tick();
+    this.ctx.tw.kill(face);
+    void this.ctx.tw
+      .to(face, { x: -8 }, { duration: 0.06 })
+      .then(() => this.ctx.tw.to(face, { x: 8 }, { duration: 0.08 }))
+      .then(() => this.ctx.tw.to(face, { x: 0 }, { duration: 0.06 }));
+  }
+
+  private refuse(kind: 'ride' | 'on', face: Container, destination: number) {
+    this.wobble(face);
+    const way = destination > this.pos.lift ? 'up' : 'down';
+    if (kind === 'ride') {
+      this.noteText = `Going ${way}. Stop for the nearest rider before going farther.`;
+      if (!this.refused.has(kind)) void this.ctx.say('lift-rounds.refuse.ride', { way });
+    } else {
+      this.noteText = `This rider is going ${way} and will wait.`;
+      if (!this.refused.has(kind)) void this.ctx.say('lift-rounds.refuse.on', { way });
+    }
+    this.refused.add(kind);
+    this.drawNote();
   }
 
   private record() {
@@ -434,7 +473,14 @@ class Round implements Game {
       tab.position.set(tx, floor + 11);
       n.position.set(tx, floor + 11);
       const lit = this.hint?.kind === 'ride' && this.hint.stop === stop;
-      place(this.landings.get(stop)!, b, g, tab, n, ...(lit ? [ring(b)] : []));
+      const landing = this.landings.get(stop)!;
+      const faded =
+        this.case.directional &&
+        !this.busy &&
+        stop !== this.pos.lift &&
+        !rideAllowed(this.case, this.pos, stop);
+      landing.face.alpha = faded ? 0.48 : 1;
+      place(landing, b, g, tab, n, ...(lit ? [ring(b)] : []));
     }
   }
 
@@ -467,8 +513,9 @@ class Round implements Game {
     const step = (L.car.w - 20) / this.case.seats;
     this.case.riders.forEach((r, i) => {
       if (this.shown.riders[i] !== RIDING) return;
-      const node = riderArt(riderKind(r.from, i), r.to, i);
-      node.scale.set(Math.min(0.85, (L.car.h - 16) / 80, step / 64));
+      const thirdSeat = this.case.seats === 3;
+      const node = riderArt(riderKind(r.from, i), r.to, i, thirdSeat);
+      node.scale.set(Math.min(0.85, (L.car.h - 16) / (thirdSeat ? 88 : 80), step / (thirdSeat ? 80 : 64)));
       node.position.set(-L.car.w / 2 + 10 + step * (seat + 0.5), -14);
       seat++;
       inside.push(node);
