@@ -70,10 +70,7 @@ function board({ rows, rack }: Authored): Board {
  * what the level asks: level 1 needs two CALLs around a rock; levels 2 and 3 cannot be done without a WAIT, and level 3
  * needs a walk before the WAIT is any use. Level 4 needs a WAIT to hold one herd while the other walks on.
  */
-export const LEVEL_PENS: Record<
-  number,
-  { name: string; calls: Call[]; pens: Authored[]; keep?: boolean }
-> = {
+export const LEVEL_PENS: Record<number, { name: string; calls: Call[]; pens: Authored[]; keep?: boolean }> = {
   1: {
     name: 'Call the herd around a rock',
     calls: ['CALL'],

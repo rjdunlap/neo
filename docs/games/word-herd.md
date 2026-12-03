@@ -2,19 +2,21 @@
 
 <!-- generated: from src/games/word-herd; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `word-herd` · **Land:** Story Grove · **Ages:** school · **Challenge:** words · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `word-herd` · **Land:** Story Grove · **Ages:** school–grown-up · **Challenge:** words · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
-**Skills:** spelling the words CALL and WAIT from a rack of letters, reading which call does what, planning a path around rocks before calling
+**Skills:** spelling the words CALL and WAIT from a rack of letters, reading which call does what, planning a path around rocks before calling, moving two herds at once, holding one with a WAIT while the other crosses
 
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–3 |
+| grown-up | 4 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Call the herd around a rock |
 | 2 | WAIT on a stump to stop halfway |
 | 3 | Two rocks: walk first, then WAIT |
+| 4 | Two herds: one waits while the other crosses |
 
 <!-- end generated -->
 

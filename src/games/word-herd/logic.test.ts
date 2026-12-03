@@ -233,7 +233,9 @@ describe('Word Herd rules', () => {
     expect(walk(b, cellIndex({ c: 0, r: 0 }), 'right', new Set()).to).toBe(b.shelter);
     // Up the third column the rock stops it below.
     expect(walk(b, cellIndex({ c: 2, r: 4 }), 'up', new Set()).to).toBe(cellIndex({ c: 2, r: 2 }));
-    expect(walk(b, b.herds[0], 'up', new Set([cellIndex({ c: 0, r: 2 })])).held).toBe(cellIndex({ c: 0, r: 2 }));
+    expect(walk(b, b.herds[0], 'up', new Set([cellIndex({ c: 0, r: 2 })])).held).toBe(
+      cellIndex({ c: 0, r: 2 }),
+    );
   });
 });
 
@@ -269,7 +271,8 @@ describe('Word Herd grown-up rung (level 4)', () => {
         }
         const m = walkAll(b, herds, a.side, waits);
         herds.forEach((h, i) => {
-          if (h !== b.shelter && m.steps[i].held < 0 && walk(b, h, a.side, waits).to !== m.to[i]) blocks = true;
+          if (h !== b.shelter && m.steps[i].held < 0 && walk(b, h, a.side, waits).to !== m.to[i])
+            blocks = true;
         });
         m.steps.forEach((s, i) => {
           if (s.held >= 0 && m.steps[1 - i].path.length > 0) holds = true;

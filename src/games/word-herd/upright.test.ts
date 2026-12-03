@@ -13,7 +13,7 @@ const sideways = {
   wide: computeView(1366, 768),
 };
 
-const plans = [1, 2, 3].flatMap((lv) => [0.1, 0.9].map((r) => planRound(lv, () => r)));
+const plans = [1, 2, 3, 4].flatMap((lv) => [0.1, 0.9].map((r) => planRound(lv, () => r)));
 
 function targets(l: NonNullable<ReturnType<typeof herdLayout>>, stumps: number[]): Target[] {
   return [
