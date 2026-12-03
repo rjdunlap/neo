@@ -5,6 +5,14 @@ export const VOICE = {
   'lift-rounds.start': [
     'Take every rider to their stop. The lift holds two at a time. Use as few stops as you can.',
   ],
+  'lift-rounds.start.three': [
+    'Take every rider to their stop. The lift holds three at a time. Use as few stops as you can.',
+  ],
+  'lift-rounds.start.direction': [
+    'Nobody rides away from their stop. Let off the nearest rider before going farther. Take everyone to their stop.',
+  ],
+  'lift-rounds.refuse.ride': ['We’re going {way}. Let the nearest rider off first.'],
+  'lift-rounds.refuse.on': ['I’m going {way}. I’ll wait.'],
   'lift-rounds.off': ['{stop}. My stop!'],
   'lift-rounds.full': ['The lift is full.'],
   'lift-rounds.moves': ['Delivered in {n} stops. It can be done in {fewest}.'],

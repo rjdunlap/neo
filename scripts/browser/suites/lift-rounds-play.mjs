@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 
-// Lift Rounds levels 1–2 on Lantern Lake, upright at 390 × 844 on a touch phone with captions: level 1 played by its
-// shortest finish, level 2 with a full car refusing a third rider, a ride taken back with Back, then Help followed to the
-// finish through a rotation; one sticker per round.
+// Lift Rounds through Lantern Lake at 390 × 844 with touch and captions. Batch 1 covers the shortest finish, a full
+// car, Back and Help through rotation. Batch 2 covers the third seat, free directional refusals and Help. Each round
+// awards one sticker.
 export function createSuite({ page, ready, scene, finished, screenshot, log }) {
   const id = 'lift-rounds';
   const portrait = { width: 390, height: 844 };
@@ -33,6 +33,7 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
         done: g.done,
         riders: g.case.riders,
         seats: g.case.seats,
+        faded: [...g.landings].filter(([, control]) => control.face.alpha < 1).map(([stop]) => stop),
       };
     });
   const idle = () => page.waitForFunction(() => !neo.scene.game.busy, null, { timeout: 15000 });
@@ -103,9 +104,66 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     await scene('LandScene');
   }
 
+  async function advanced(before) {
+    await open(3);
+    assert.equal((await state()).seats, 3);
+    assert.equal((await state()).riders.length, 6);
+    let showedThirdSeat = false;
+    for (let i = 0; i < 35 && !(await state()).done; i++) {
+      await play(await shortest());
+      if (!showedThirdSeat && (await state()).pos.riders.filter((x) => x === 1).length === 3) {
+        await screenshot('lift-rounds-three-seats');
+        showedThirdSeat = true;
+      }
+    }
+    const third = await state();
+    assert.ok(showedThirdSeat && third.done);
+    assert.equal(third.meter, third.best);
+    await finished(id);
+    assert.deepEqual(await lastRound(), { misses: 0, hints: 0, level: 3 });
+    assert.equal(await stickers(), before + 1);
+    await leave();
+
+    await open(4);
+    const riders = (await state()).riders;
+    const rider = riders.findIndex(({ from, to }) => Math.abs(to - from) < 10);
+    assert.ok(rider >= 0, 'a rider can restrict the next ride');
+    const { from, to } = riders[rider];
+    const direction = Math.sign(to - from);
+    const reverse = from - direction;
+    const away = Math.abs(reverse) <= 5 ? reverse : to + direction;
+    await play({ kind: 'ride', stop: from });
+    await play({ kind: 'on', rider });
+    const on = await state();
+    assert.ok(on.faded.includes(away));
+    assert.ok(!on.faded.includes(to));
+    await play({ kind: 'ride', stop: away });
+    const refused = await state();
+    assert.deepEqual(refused.pos, on.pos);
+    assert.equal(refused.meter, on.meter);
+    assert.equal(refused.moves, on.moves);
+    assert.match(refused.note, /Going (up|down)/);
+
+    await tapAt(`${game}.buttons[2].node`);
+    const shown = await state();
+    assert.ok(shown.hint);
+    if (shown.hint.kind === 'ride') assert.ok(!shown.faded.includes(shown.hint.stop));
+    await tapAt(`${game}.buttons[2].node`);
+    assert.deepEqual((await state()).hint, shown.hint);
+    await play(shown.hint);
+    for (let i = 0; i < 35 && !(await state()).done; i++) await play(await shortest());
+    assert.ok((await state()).done);
+    await finished(id);
+    assert.deepEqual(await lastRound(), { misses: 0, hints: 1, level: 4 });
+    assert.equal(await stickers(), before + 2);
+    log('three riders shared the car; faded ride was free; repeated Help counted once');
+    await leave();
+  }
+
   async function liftRoundsPlay() {
     await ready();
     const before = await stickers();
+    if (process.env.LIFT_ROUNDS_BATCH === '2') return advanced(before);
 
     // Level 1: the shortest finish, tapped landing by landing and rider by rider, no Help.
     await open(1);
@@ -175,6 +233,7 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     assert.equal(round.level, 2);
     assert.equal(await stickers(), before + 2);
     await leave();
+    await advanced(before + 2);
   }
   return { liftRoundsPlay };
 }

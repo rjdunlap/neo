@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { STOPS } from '../sea-lift/logic';
 import {
   AUTHORED,
   DELIVERED,
@@ -16,12 +17,14 @@ import {
   fewest,
   fewestRoomy,
   finished,
+  drawCase,
   generate,
   getsOff,
   hintFor,
   hintWords,
   nearestFirst,
   planFor,
+  positionKey,
   solve,
   start,
   valid,
@@ -29,7 +32,10 @@ import {
   type Case,
   type Position,
 } from './logic';
+import { LEVEL_3_POOL } from './pool';
+import { VOICE } from './voice';
 
+const BOARD_STOPS: readonly number[] = STOPS;
 const SEEDS = Array.from({ length: 100 }, (_, i) => i + 1);
 
 /** Random allowed actions from the start, up to `steps` of them. */
@@ -37,13 +43,7 @@ function randomPosition(c: Case, rng: Rng, steps: number): Position {
   let p = start(c);
   for (let i = 0; i < steps; i++) {
     if (finished(p)) break;
-    const options: Action[] = [];
-    for (let s = -5; s <= 5; s++)
-      if (allowed(c, p, { kind: 'ride', stop: s })) options.push({ kind: 'ride', stop: s });
-    c.riders.forEach((_, r) => {
-      if (canGetOn(c, p, r)) options.push({ kind: 'on', rider: r });
-    });
-    p = apply(c, p, options[rng.int(0, options.length - 1)]);
+    p = apply(c, p, randomAction(c, p, rng));
   }
   return p;
 }
@@ -129,7 +129,7 @@ describe('fewest', () => {
   });
 
   it('gives the same count searching every stop as event stops only', () => {
-    for (const level of [1, 2]) {
+    for (const level of [1, 2, 3, 4]) {
       for (const seed of SEEDS.slice(0, 20)) {
         const c = generate(level, new Rng(seed));
         const rng = new Rng(seed * 7 + level);
@@ -177,12 +177,12 @@ describe('generate', () => {
   }
 
   it('is deterministic per seed and varies across seeds', () => {
-    for (const level of [1, 2]) {
+    for (const level of [1, 2, 3, 4]) {
       for (const seed of [1, 2, 3, 50]) {
         expect(generate(level, new Rng(seed))).toEqual(generate(level, new Rng(seed)));
       }
       const keys = new Set(SEEDS.map((s) => JSON.stringify(generate(level, new Rng(s)))));
-      expect(keys.size).toBeGreaterThan(50);
+      expect(keys.size).toBeGreaterThan(level === 3 ? LEVEL_3_POOL.length / 2 : 50);
     }
   });
 
@@ -197,7 +197,7 @@ describe('generate', () => {
 });
 
 describe('hints', () => {
-  for (const level of [1, 2]) {
+  for (const level of [1, 2, 3, 4]) {
     it(`level ${level}: following hints from sampled positions finishes in exactly fewest`, () => {
       for (const seed of SEEDS.slice(0, 40)) {
         const c = generate(level, new Rng(seed));
@@ -234,12 +234,12 @@ describe('hints', () => {
     expect(on.line).toBe('lift-rounds.hint.on');
     expect(on.slots.stop).toBeTruthy();
     for (const seed of SEEDS.slice(0, 20)) {
-      const g = generate(2, new Rng(seed));
+      const g = generate(1 + (seed % 4), new Rng(seed));
       const p = randomPosition(g, new Rng(seed), 4);
       const h = hintFor(g, p);
       if (!h) continue;
       const w = hintWords(g, h);
-      expect(['lift-rounds.hint.ride', 'lift-rounds.hint.on']).toContain(w.line);
+      expect(VOICE[w.line][0]).toContain('{stop}');
       expect(w.slots.stop.length).toBeGreaterThan(0);
       expect(w.text.length).toBeGreaterThan(0);
     }
@@ -264,12 +264,191 @@ describe('no dead ends', () => {
   });
 });
 
-function randomAction(c: Case, p: Position, rng: Rng): Action {
-  const options: Action[] = [];
-  for (let s = -5; s <= 5; s++)
-    if (allowed(c, p, { kind: 'ride', stop: s })) options.push({ kind: 'ride', stop: s });
-  c.riders.forEach((_, r) => {
-    if (canGetOn(c, p, r)) options.push({ kind: 'on', rider: r });
-  });
-  return options[rng.int(0, options.length - 1)];
+function playerActions(c: Case, p: Position): Action[] {
+  return [
+    ...STOPS.map((stop): Action => ({ kind: 'ride', stop })),
+    ...c.riders.map((_, rider): Action => ({ kind: 'on', rider })),
+  ].filter((action) => allowed(c, p, action));
 }
+
+function randomAction(c: Case, p: Position, rng: Rng): Action {
+  return rng.pick(playerActions(c, p));
+}
+
+const rideTo = (stop: number): Action => ({ kind: 'ride', stop });
+const board = (rider: number): Action => ({ kind: 'on', rider });
+
+const THREE_SEAT_EXAMPLE: Case = {
+  seats: 3,
+  riders: [
+    { from: -5, to: 1 },
+    { from: -5, to: 5 },
+    { from: 1, to: -2 },
+    { from: 4, to: 5 },
+    { from: -1, to: 1 },
+    { from: -1, to: 2 },
+  ],
+};
+const DIRECTIONAL_EXAMPLE: Case = {
+  seats: 2,
+  directional: true,
+  riders: [
+    { from: -2, to: 2 },
+    { from: -1, to: 4 },
+    { from: 1, to: 5 },
+    { from: 1, to: 0 },
+    { from: 5, to: 3 },
+  ],
+};
+
+describe('Three seats', () => {
+  it('can carry three riders at once and refuses a fourth until a rider gets off', () => {
+    const c: Case = {
+      seats: 3,
+      riders: Array.from({ length: 4 }, (_, i) => ({ from: -1, to: i + 1 })),
+    };
+    let p = apply(c, start(c), rideTo(-1));
+    for (const i of [0, 1, 2]) {
+      expect(allowed(c, p, board(i))).toBe(true);
+      p = apply(c, p, board(i));
+    }
+    expect(p.riders).toEqual([RIDING, RIDING, RIDING, WAITING]);
+    expect(allowed(c, p, board(3))).toBe(false);
+    p = apply(c, apply(c, p, rideTo(1)), rideTo(-1));
+    expect(p.riders).toEqual([DELIVERED, RIDING, RIDING, WAITING]);
+    expect(allowed(c, p, board(3))).toBe(true);
+  });
+
+  it('matches the worked example, and every distinct pooled case meets the full row', () => {
+    expect(LEVEL_3_POOL.length).toBeGreaterThanOrEqual(40);
+    const keys = new Set(
+      LEVEL_3_POOL.map((c) =>
+        c.riders
+          .map((r) => `${r.from}>${r.to}`)
+          .sort()
+          .join(),
+      ),
+    );
+    expect(keys.size).toBe(LEVEL_3_POOL.length);
+    expect(fewest(THREE_SEAT_EXAMPLE)).toBe(19);
+    expect(nearestFirst(THREE_SEAT_EXAMPLE)).toBe(31);
+    for (const c of LEVEL_3_POOL) {
+      expect(valid(3, c)).toBe(true);
+      expect(c.riders).toHaveLength(6);
+      expect(c.seats).toBe(3);
+      expect(c.directional).toBeFalsy();
+      const best = fewest(c);
+      expect(best).toBeGreaterThanOrEqual(16);
+      expect(best).toBeLessThanOrEqual(30);
+      expect(fewestRoomy(c)).toBeLessThan(best);
+      expect(nearestFirst(c)).toBeGreaterThan(best);
+      expect(c.riders.filter(crossesWater).length).toBeGreaterThanOrEqual(2);
+      expect(c.riders.every((r) => BOARD_STOPS.includes(r.from) && BOARD_STOPS.includes(r.to))).toBe(true);
+      for (const stop of STOPS) expect(c.riders.filter((r) => r.from === stop).length).toBeLessThanOrEqual(3);
+    }
+    for (const seed of SEEDS) expect(LEVEL_3_POOL).toContainEqual(generate(3, new Rng(seed)));
+  });
+});
+
+describe('Going my way', () => {
+  it('boards riders going the same way and stops between the lift and the nearest destination', () => {
+    const c = DIRECTIONAL_EXAMPLE;
+    let p = apply(c, start(c), rideTo(-2));
+    p = apply(c, p, board(0));
+    expect(allowed(c, p, rideTo(-3))).toBe(false);
+    expect(allowed(c, p, rideTo(3))).toBe(false);
+    expect(allowed(c, p, rideTo(1))).toBe(true);
+    p = apply(c, p, rideTo(1));
+    expect(allowed(c, p, board(2))).toBe(true);
+    expect(allowed(c, p, board(3))).toBe(false);
+    p = apply(c, p, board(2));
+    expect(allowed(c, p, rideTo(5))).toBe(false);
+    expect(allowed(c, p, rideTo(2))).toBe(true);
+    p = apply(c, p, rideTo(2));
+    expect(p.riders).toEqual([DELIVERED, WAITING, RIDING, WAITING, WAITING]);
+    expect(allowed(c, p, rideTo(5))).toBe(true);
+  });
+
+  it('also accepts downward riders and either direction once the car empties', () => {
+    const c = DIRECTIONAL_EXAMPLE;
+    let p = apply(c, start(c), rideTo(1));
+    expect(allowed(c, p, board(3))).toBe(true);
+    p = apply(c, p, board(3));
+    expect(allowed(c, p, board(2))).toBe(false);
+    expect(allowed(c, p, rideTo(2))).toBe(false);
+    expect(allowed(c, p, rideTo(-1))).toBe(false);
+    expect(allowed(c, p, rideTo(0))).toBe(true);
+    p = apply(c, p, rideTo(0));
+    expect(allowed(c, p, rideTo(-1))).toBe(true);
+    expect(allowed(c, p, rideTo(1))).toBe(true);
+  });
+
+  it('matches the worked example with and without the rule', () => {
+    expect(fewest(DIRECTIONAL_EXAMPLE)).toBe(17);
+    expect(fewest({ ...DIRECTIONAL_EXAMPLE, directional: false })).toBe(15);
+  });
+
+  it('finds cases in 500 seeded draws where seat count, route planning and direction matter', () => {
+    for (const seed of SEEDS.slice(0, 32)) {
+      const rng = new Rng(seed);
+      let candidate = drawCase(4, rng);
+      for (let draws = 1; draws < 500 && !valid(4, candidate); draws++) candidate = drawCase(4, rng);
+      expect(valid(4, candidate)).toBe(true);
+      const c = generate(4, new Rng(seed));
+      expect(valid(4, c)).toBe(true);
+      expect(c.riders).toHaveLength(5);
+      expect(c.seats).toBe(2);
+      expect(c.directional).toBe(true);
+      expect(c.riders.filter(crossesWater).length).toBeGreaterThanOrEqual(2);
+      expect(c.riders.every((r) => BOARD_STOPS.includes(r.from) && BOARD_STOPS.includes(r.to))).toBe(true);
+      for (const stop of STOPS) expect(c.riders.filter((r) => r.from === stop).length).toBeLessThanOrEqual(3);
+      const best = fewest(c);
+      expect(best).toBeGreaterThanOrEqual(14);
+      expect(best).toBeLessThanOrEqual(26);
+      expect(fewestRoomy(c)).toBeLessThan(best);
+      expect(nearestFirst(c)).toBeGreaterThan(best);
+      const unrestricted = { ...c, directional: false };
+      expect(fewest(unrestricted)).toBeLessThan(best);
+    }
+  });
+
+  it('can finish from every reachable position in sampled cases, including detours to non-event stops', () => {
+    for (const c of [DIRECTIONAL_EXAMPLE, ...[17, 201, 670, 7040].map((s) => generate(4, new Rng(s)))]) {
+      const positions = [start(c)];
+      const seen = new Set([positionKey(positions[0])]);
+      const predecessors = new Map<string, string[]>();
+      const finishes: string[] = [];
+      for (const p of positions) {
+        const key = positionKey(p);
+        if (finished(p)) {
+          finishes.push(key);
+          continue;
+        }
+        for (const action of playerActions(c, p)) {
+          const next = apply(c, p, action);
+          const nextKey = positionKey(next);
+          const prior = predecessors.get(nextKey) ?? [];
+          prior.push(key);
+          predecessors.set(nextKey, prior);
+          if (!seen.has(nextKey)) {
+            seen.add(nextKey);
+            positions.push(next);
+          }
+        }
+      }
+
+      // Traverse backwards from every finish to verify the entire reachable graph in one pass.
+      const canFinish = new Set(finishes);
+      for (const key of finishes) {
+        for (const prior of predecessors.get(key) ?? []) {
+          if (!canFinish.has(prior)) {
+            canFinish.add(prior);
+            finishes.push(prior);
+          }
+        }
+      }
+      expect(canFinish.size).toBeGreaterThan(c.riders.length * 10);
+      expect(canFinish).toEqual(seen);
+    }
+  });
+});
