@@ -1,0 +1,5 @@
+# 2026-12-03 — Define Lift Rounds, the grown-up lift delivery puzzle (PR #2691)
+
+**Changed:** Defined integers slice 5 in `docs/definitions/lift-rounds.md`: a new grown-up Lantern Lake game on Sea Lift's shaft, levels 1–3 (two at a time; a full car; home to the dock), with riders waiting above and below the water, a two-seat car, a tapped landing as the only stop (get off, then get on), stops travelled counted tick by tick, no misses and no dead ends, free Back and Start over, fewest stops by a cost-ordered search shown only at the finish, search-led hints, a level 3 prebuilt pool and two build batches. Updated the study's slice row, IDEAS, the study backlog, the roadmap row, the docs map, Sea Lift's "What comes next", and swapped the Next ten define line for the build line (1709).
+**Ran:** `node scripts/check-links.mjs` and `git diff --check`. A throwaway prototype of the model, generator and search (not committed) produced the keep rates and fewest-stop counts quoted on the page and checked every worked example.
+**Not run:** Typecheck, unit, build and browser checks (docs-only tier; no code changed).
