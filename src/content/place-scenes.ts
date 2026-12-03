@@ -57,7 +57,7 @@ export const sceneGround = (scene: PlaceScene, v: { w: number; h: number }) =>
 
 /**
  * Lantern Lake, five scenes walking right from Counting Cove to Story Grove: the lake itself (its water games), the
- * boathouse lawn (the table games), the cottage garden (the word and garden puzzles), the lookout under the stars (the
+ * boathouse lawn (the table games), the cottage garden (the word, garden and paint-mixing puzzles), the lookout under the stars (the
  * detective puzzles) and the market (the town's puzzles).
  */
 const LAKE: readonly PlaceScene[] = [
@@ -108,6 +108,7 @@ const LAKE: readonly PlaceScene[] = [
       { id: 'word-code', tall: [0.24, 0.74, 1.5], wide: [0.36, 0.92, 1] },
       { id: 'fence-the-field', tall: [0.76, 0.72, 1.5], wide: [0.64, 0.87, 0.95] },
       { id: 'key-it-out', tall: [0.54, 0.84, 1.1], wide: [0.62, 0.6, 0.9] },
+      { id: 'mixing-room', tall: [0.5, 0.36, 1.2], wide: [0.88, 0.78, 0.85] },
     ],
     host: { tall: [0.2, 0.84], wide: [0.2, 0.97] },
     sign: { tall: [0.8, 0.84], wide: [0.8, 0.97] },

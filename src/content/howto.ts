@@ -101,6 +101,7 @@ import { HOW_TO as measuringPostHowTo } from '../games/measuring-post/howto.ts';
 import { HOW_TO as meltFreezeHowTo } from '../games/melt-freeze/howto.ts';
 import { HOW_TO as memoryDeskHowTo } from '../games/memory-desk/howto.ts';
 import { HOW_TO as memoryMatchHowTo } from '../games/memory-match/howto.ts';
+import { HOW_TO as mixingRoomHowTo } from '../games/mixing-room/howto.ts';
 import { HOW_TO as monsterMunchHowTo } from '../games/monster-munch/howto.ts';
 import { HOW_TO as moonWindowHowTo } from '../games/moon-window/howto.ts';
 import { HOW_TO as mossyPathHowTo } from '../games/mossy-path/howto.ts';
@@ -343,6 +344,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'melt-freeze': meltFreezeHowTo,
   'memory-desk': memoryDeskHowTo,
   'memory-match': memoryMatchHowTo,
+  'mixing-room': mixingRoomHowTo,
   'monster-munch': monsterMunchHowTo,
   'moon-window': moonWindowHowTo,
   'mossy-path': mossyPathHowTo,
