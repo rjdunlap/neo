@@ -97,6 +97,7 @@ export async function createFixture(browser, suite) {
     (suite === 'waterflow' && ['6', '7', '8'].includes(process.env.WATER_LEVELS)) ||
     // Lift Rounds plays upright on a 390 × 844 touch phone.
     suite === 'liftrounds' ||
+    suite === 'rowtogether' ||
     // The Mixed-Up Invitations is checked on a touch phone, upright and short, as well as turned.
     suite === 'invitations'
       ? { hasTouch: true, isMobile: true }

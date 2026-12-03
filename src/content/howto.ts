@@ -160,6 +160,7 @@ import { HOW_TO as riverTabletsHowTo } from '../games/river-tablets/howto.ts';
 import { HOW_TO as robotPathHowTo } from '../games/robot-path/howto.ts';
 import { HOW_TO as rollTableHowTo } from '../games/roll-table/howto.ts';
 import { HOW_TO as roundupHowTo } from '../games/roundup/howto.ts';
+import { HOW_TO as rowTogetherHowTo } from '../games/row-together/howto.ts';
 import { HOW_TO as ruleMachineHowTo } from '../games/rule-machine/howto.ts';
 import { HOW_TO as sampleSafariHowTo } from '../games/sample-safari/howto.ts';
 import { HOW_TO as sandTableHowTo } from '../games/sand-table/howto.ts';
@@ -404,6 +405,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'robot-path': robotPathHowTo,
   'roll-table': rollTableHowTo,
   'roundup': roundupHowTo,
+  'row-together': rowTogetherHowTo,
   'rule-machine': ruleMachineHowTo,
   'sample-safari': sampleSafariHowTo,
   'sand-table': sandTableHowTo,

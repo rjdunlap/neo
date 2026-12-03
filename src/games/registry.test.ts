@@ -771,6 +771,7 @@ describe('game registry', () => {
       'robot-path',
       'roll-table',
       'roundup',
+      'row-together',
       'rule-machine',
       'sample-safari',
       'sand-table',

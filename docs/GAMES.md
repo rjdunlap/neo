@@ -76,6 +76,10 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *toddler–school* · [Stir and See](games/stir-see.md)
 
+### Row Together
+
+*lap–toddler* · [Row Together](games/row-together.md)
+
 ## Music Mountain
 
 ### Jelly Drums
