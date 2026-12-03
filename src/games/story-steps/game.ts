@@ -11,8 +11,9 @@ import { UntangleStory } from './untangle';
 import { PredictStory } from './predict';
 import { TheaterStoryGame } from './theater';
 import { ViewpointsGame } from './viewpoints';
-import { ARRANGE_LEVEL, GROW_LEVEL, WATCH_LEVEL, stripPlan } from './logic';
+import { ARRANGE_LEVEL, GROW_LEVEL, NEIGHBOR_LEVEL, WATCH_LEVEL, stripPlan } from './logic';
 import { ArrangeGame } from './arrange';
+import { VisitGame } from './visit';
 import { WatchStory } from './watch';
 import { entryId } from '../../content/journal';
 import { storyCard } from './art';
@@ -243,20 +244,22 @@ class StorySteps implements Game {
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`): each level's own story game. */
 export const create: GameModule['create'] = (ctx) =>
-  ctx.level === ARRANGE_LEVEL
-    ? new ArrangeGame(ctx)
-    : ctx.level === WATCH_LEVEL
-      ? new WatchStory(ctx)
-      : ctx.level === GROW_LEVEL
-        ? new StorySteps(ctx)
-        : ctx.level >= 14
-          ? new ViewpointsGame(ctx)
-          : ctx.level >= 12
-            ? new TheaterStoryGame(ctx)
-            : ctx.level >= 11
-              ? new PredictStory(ctx)
-              : ctx.level === 10
-                ? new UntangleStory(ctx)
-                : ctx.level === 9
-                  ? new RepairStory(ctx)
-                  : new StorySteps(ctx);
+  ctx.level === NEIGHBOR_LEVEL
+    ? new VisitGame(ctx)
+    : ctx.level === ARRANGE_LEVEL
+      ? new ArrangeGame(ctx)
+      : ctx.level === WATCH_LEVEL
+        ? new WatchStory(ctx)
+        : ctx.level === GROW_LEVEL
+          ? new StorySteps(ctx)
+          : ctx.level >= 14
+            ? new ViewpointsGame(ctx)
+            : ctx.level >= 12
+              ? new TheaterStoryGame(ctx)
+              : ctx.level >= 11
+                ? new PredictStory(ctx)
+                : ctx.level === 10
+                  ? new UntangleStory(ctx)
+                  : ctx.level === 9
+                    ? new RepairStory(ctx)
+                    : new StorySteps(ctx);
