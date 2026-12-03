@@ -12,12 +12,20 @@ export const VOICE = {
   'rhyme-rally.start.3': [
     'Your verse! Choose how the first line ends. Then find a picture that rhymes with it, and tap Play.',
   ],
+  'rhyme-rally.start.4': [
+    'Choose a second line that rhymes with the first and has the same number of beats. Tap a line to hear it, then tap Play.',
+  ],
   'rhyme-rally.line': ['{line}'],
   'rhyme-rally.yes': ['{lead} and {end} rhyme!'],
   'rhyme-rally.again': ['{lead} and {end} rhyme too!'],
   'rhyme-rally.off': [
     '{lead} and {end} end differently. Listen to the ends: {lead}, {end}. Try another picture.',
   ],
+  'rhyme-rally.beats': [
+    'That line rhymes, but it has {beats} beats, and the first line has {target}. Count the dots, and try another line.',
+  ],
+  'rhyme-rally.look': ['{lead} and {end} look alike, but they do not sound alike. Try another line.'],
+  'rhyme-rally.beats.free': ['That one rhymes but trips over the beat. Fun to hear, though!'],
   'rhyme-rally.off.free': ['{lead} and {end} do not rhyme, but that was a silly song!'],
   'rhyme-rally.next': ['Next verse!'],
   'rhyme-rally.next.free': ['Try another rhyme, or tap the arrow for the next verse.'],

@@ -199,6 +199,7 @@ import { LEVELS as wordLevels, planFor as wordPlan } from './word-search/logic';
 import { planRound as rainPlan, rainLayout } from './rainbreak/logic';
 import { hopLayout as wordHopLayout, planRound as wordHopPlan } from './word-hop/logic';
 import { bumperLayout } from './letter-bumpers/logic';
+import { rallyLayout } from './rhyme-rally/logic';
 /**
  * The smallest thing a thumb has to hit in each upright grown-up game, at the grown-up band's levels on a 390 × 844 phone
  * (roadmap recommendation 6, docs/definitions/phone-portrait.md#thumb-sizes-of-the-upright-grown-up-games-measured-2026-11-18). Each entry
@@ -245,6 +246,16 @@ const MEASURE: Record<string, () => Size[]> = {
         }),
       ),
     ),
+  'rhyme-rally': () => {
+    // Level 4: three whole-line cards stacked, the drum, Play and Next.
+    const l = rallyLayout(v, 3, 1, true)!;
+    return [
+      ...l.cards.map((b): Size => ['line card', side(b)]),
+      ['drum', side(l.drum)],
+      ['play', side(l.play)],
+      ['next', side(l.next)],
+    ];
+  },
   'letter-bumpers': () => {
     // Levels 4–5 keep the school table: the three launch pads, the tilt arrows and Shoot.
     const l = bumperLayout(v)!;
@@ -929,6 +940,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'last-pebble': { px: 65, what: 'stepping spot' },
   'lemonade-stand': { px: 50.8, what: 'change batch' },
   'letter-bumpers': { px: 60.9, what: 'tilt arrow' },
+  'rhyme-rally': { px: 76.2, what: 'line card' },
   'log-roll': { px: 50.8, what: 'direction button' },
   'logic-grid': { px: 44.7, what: 'case-file clue card', slides: 44.7 },
   'marble-jump': { px: 44.7, what: 'hole' },
