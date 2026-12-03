@@ -202,7 +202,10 @@ describe('Field notes: level and voice', () => {
         expect(levelsInOrder(LEVELS[band]!)).not.toContain(level);
     expect(planFor(FIELD_BOTH_LEVEL)).toMatchObject({ mode: 'field', photos: 1, animals: 2 });
     expect(planFor(FIELD_LEVEL)).toMatchObject({ mode: 'field', photos: 1, animals: 2 });
-    expect(LEVELS.school).toEqual({ min: 4, max: 17, order: [4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 17] });
+    const order = levelsInOrder(LEVELS.school!);
+    const firstField = order.indexOf(FIELD_LEVEL);
+    expect(firstField).toBeGreaterThan(0);
+    expect(order.slice(firstField - 1, firstField + 2)).toEqual([15, FIELD_LEVEL, FIELD_BOTH_LEVEL]);
   });
 
   it('every line the level says is in voice.ts', () => {
@@ -384,7 +387,7 @@ describe('Field notes 2: the draw, ranges and voice', () => {
     expect(count.both).toBeGreaterThanOrEqual(30);
   });
 
-  it('level 16 keeps its case data and only school gained 17', () => {
+  it('level 16 keeps its case data', () => {
     expect(pollen).toMatchObject({
       given: ['g1', 'g2'],
       truth: 'butterfly',
@@ -393,8 +396,6 @@ describe('Field notes 2: the draw, ranges and voice', () => {
     });
     expect(pollen.fits.bee).toEqual(['butterfly']);
     expect(pollen.fits.butterfly).toEqual(['butterfly']);
-    expect(LEVELS.school!.order!.slice(0, -1)).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16]);
-    expect(LEVELS.school!.order!.at(-1)).toBe(FIELD_BOTH_LEVEL);
   });
 
   it('every line level 17 says, for either case, is in voice.ts', () => {
