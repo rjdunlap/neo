@@ -23,7 +23,7 @@ import type { BandLevels } from '../../progress/difficulty';
  * into a hoop: first one rule (in or out), then two separate hoops, then two overlapping hoops
  * where the middle means "both", and finally, with critters already sorted, work out the rule.
  */
-export type SortMode = 'one' | 'two' | 'venn' | 'guess' | 'not' | 'resort' | 'butnot' | 'pick';
+export type SortMode = 'one' | 'two' | 'venn' | 'guess' | 'not' | 'resort' | 'butnot' | 'pick' | 'which';
 
 /** Modes drawn as two overlapping hoops with a middle for "both". */
 export const overlaps = (mode: SortMode): boolean => mode === 'venn' || mode === 'pick';
@@ -124,7 +124,7 @@ export const PLANS: SortPlan[] = [
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 14, order: [6, 1, 14] },
   prek: { min: 1, max: 14, order: [6, 1, 12, 14, 2, 3, 13] },
-  school: { min: 2, max: 15, order: [2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11] },
+  school: { min: 2, max: 16, order: [2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11, 16] },
 };
 
 // Existing plan IDs never move: 10 and 11 sit beside PLANS rather than in it.
@@ -180,18 +180,31 @@ export const GALAXY_PLAN: SortPlan = {
   sortFirst: true,
   name: 'Galaxy shapes: sort galaxy pictures by arms, a bar, a smooth oval or no set shape, then guess the rule; one seen edge-on fits either way',
 };
+/**
+ * Which Example? (level 16): two signs both fit three sorted critters; she taps the one waiting critter that the two
+ * signs would put in different places (docs/definitions/critter-sort-which-example.md).
+ */
+export const WHICH_PLAN: SortPlan = {
+  mode: 'which',
+  critters: 6,
+  rounds: 3,
+  scarf: true,
+  name: 'Which Example? Two signs fit these critters; tap the critter that tells them apart',
+};
 export const planFor = (level: number) =>
-  level === 15
-    ? GALAXY_PLAN
-    : level === 10
-      ? PICK_PLAN
-      : level === 11
-        ? COUNT_PLAN
-        : level === 12 || level === 13
-          ? SPROUT_PLANS[level]
-          : level === 14
-            ? MATTER_PLAN
-            : PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
+  level === 16
+    ? WHICH_PLAN
+    : level === 15
+      ? GALAXY_PLAN
+      : level === 10
+        ? PICK_PLAN
+        : level === 11
+          ? COUNT_PLAN
+          : level === 12 || level === 13
+            ? SPROUT_PLANS[level]
+            : level === 14
+              ? MATTER_PLAN
+              : PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
 
 /** The signs of Material Match by band: preschool meets the touch words first. */
 export const matterSigns = (band: string): MatterRule[] =>
@@ -497,6 +510,49 @@ export function makeRound(plan: SortPlan, rng: Rng, avoid?: string): SortRound {
   }
 }
 
+/** Whether two rules would put this critter in different places (in the hoop under one, on the leaf mat under the other). */
+export const separates = (c: SortCritter, a: Rule, b: Rule): boolean => fits(c, a) !== fits(c, b);
+
+/** Every distinct critter of a scarf plan: seven kinds, with or without a hat, with or without a scarf. */
+const ALL_SCARFED: SortCritter[] = KINDS.flatMap((kind) =>
+  [false, true].flatMap((hat) => [false, true].map((scarf) => ({ kind, hat, scarf }))),
+);
+
+/** The critters sorted before a Which Example? round's three waiting ones. */
+export const WHICH_SORTED = 3;
+
+/**
+ * A Which Example? round: an overlapping pair of signs (never the unordered pair in `avoid`), one of them secretly the
+ * hoop's rule. Three critters start sorted, one or two in the hoop (fitting both signs) and the rest on the leaf mat
+ * (fitting neither), so both signs explain the sort. Three more wait on the grass: exactly one that the signs split
+ * (`separates`), one that fits both and one that fits neither. `placed` holds the three sorted places; `options` holds
+ * the two signs as shown; `rules[0]` is the true rule.
+ */
+export function makeWhichRound(rng: Rng, avoid?: string): SortRound {
+  const pairs = [...OVERLAPPING, ...SCARF_OVERLAPPING].filter((p) => offerKey(p) !== avoid);
+  const [r0, r1] = rng.pick(pairs);
+  const [trueRule, tieRule] = rng.chance(0.5) ? [r0, r1] : [r1, r0];
+  const region = (a: boolean, b: boolean) =>
+    rng.shuffle(ALL_SCARFED.filter((c) => fits(c, trueRule) === a && fits(c, tieRule) === b));
+  const both = region(true, true);
+  const neither = region(false, false);
+  const inside = rng.chance(0.5) ? 1 : 2;
+  const sorted = [...both.slice(0, inside), ...neither.slice(0, WHICH_SORTED - inside)];
+  // The telling critter lands in the hoop (only the true rule fits it) or on the leaf mat (only the other one does).
+  const answer = rng.pick(rng.chance(0.5) ? region(true, false) : region(false, true));
+  const loose = rng.shuffle([answer, both[inside], neither[WHICH_SORTED - inside]]);
+  return {
+    rules: [trueRule],
+    critters: [...sorted, ...loose].map((c) => ({ ...c })),
+    placed: sorted.map((c) => (fits(c, trueRule) ? 'left' : 'out')),
+    options: rng.shuffle([trueRule, tieRule]),
+  };
+}
+
+/** The index of the one waiting critter that tells a Which Example? round's two signs apart. */
+export const whichAnswer = (round: SortRound): number =>
+  round.critters.findIndex((c, i) => i >= WHICH_SORTED && separates(c, round.options![0], round.options![1]));
+
 /** The offered set of a Pick the signs round, order-free, so the next round can avoid it. */
 export const offerKey = (options: readonly Rule[]): string => [...options].sort().join();
 
@@ -547,7 +603,7 @@ export const examplePlaces = (mode: SortMode): Place[] =>
     ? ['left', 'right']
     : mode === 'venn'
       ? ['both']
-      : mode === 'guess' || mode === 'pick'
+      : mode === 'guess' || mode === 'pick' || mode === 'which'
         ? []
         : ['left'];
 
@@ -563,7 +619,12 @@ export function exampleIndices(plan: SortPlan, round: SortRound, index = 0): num
 
 /** The younger one-hoop entries keep their free leave-it-out choice. */
 export const hasNeitherMat = (mode: SortMode): boolean =>
-  mode === 'two' || overlaps(mode) || mode === 'not' || mode === 'resort' || mode === 'butnot';
+  mode === 'two' ||
+  overlaps(mode) ||
+  mode === 'not' ||
+  mode === 'resort' ||
+  mode === 'butnot' ||
+  mode === 'which';
 
 /** The critter the hint points at: the one she just missed, including the mat when it is in play. */
 export function hintFor<S extends { c: SortCritter; placed: Place | null }>(

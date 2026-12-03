@@ -48,6 +48,12 @@ import {
   undecided,
   accepts,
   consistent,
+  WHICH_PLAN,
+  WHICH_SORTED,
+  makeWhichRound,
+  separates,
+  whichAnswer,
+  SCARF_OVERLAPPING,
   type SortRound,
 } from './logic';
 import {
@@ -130,7 +136,7 @@ describe('Critter Sort', () => {
   it('preserves the younger ladder and stable school IDs, with 10 between 9 and 11', () => {
     expect(critterSort.levels('preschool').order).toEqual([6, 1, 14]);
     expect(critterSort.levels('prek').order).toEqual([6, 1, 12, 14, 2, 3, 13]);
-    expect(critterSort.levels('school').order).toEqual([2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11]);
+    expect(critterSort.levels('school').order).toEqual([2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11, 16]);
     expect(critterSort.entryLevels).toEqual([6]);
     expect(PLANS).toHaveLength(9);
   });
@@ -764,7 +770,7 @@ describe('Critter Sort level 10: Pick the signs', () => {
     expect(planFor(10)).toBe(PICK_PLAN);
     expect(planFor(9)).toBe(PLANS[8]);
     expect(planFor(11)).toBe(COUNT_PLAN);
-    expect(critterSort.levels('school').order).toEqual([2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11]);
+    expect(critterSort.levels('school').order).toEqual([2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11, 16]);
     expect(critterSort.levels('prek').order).toEqual([6, 1, 12, 14, 2, 3, 13]);
     expect(critterSort.levels('preschool').order).toEqual([6, 1, 14]);
   });
@@ -982,5 +988,80 @@ describe('Galaxy shapes (level 15)', () => {
       expect(order[order.length - 1]).toBe(edgeAt);
       expect(sorters[edgeAt].placed).toBe('out');
     }
+  });
+});
+
+describe('Which Example? (level 16)', () => {
+  const deal = (seed: number) => {
+    const rng = new Rng(seed);
+    const rounds = [makeWhichRound(rng)];
+    for (let i = 1; i < WHICH_PLAN.rounds; i++)
+      rounds.push(makeWhichRound(rng, offerKey(rounds[i - 1].options!)));
+    return rounds;
+  };
+  const key = (c: SortCritter) => `${c.kind}${c.hat}${!!c.scarf}`;
+
+  it('is level 16, school only, at the top of school, without moving other levels', () => {
+    expect(planFor(16)).toBe(WHICH_PLAN);
+    expect(planFor(15)).toBe(GALAXY_PLAN);
+    expect(planFor(10)).toBe(PICK_PLAN);
+    expect(PLANS).toHaveLength(9);
+    const order = levelsInOrder(rangeFor(LEVELS, 'school'));
+    expect(order[order.length - 1]).toBe(16);
+    expect(levelsInOrder(rangeFor(LEVELS, 'prek'))).not.toContain(16);
+    expect(levelsInOrder(rangeFor(LEVELS, 'preschool'))).not.toContain(16);
+    expect(hasNeitherMat('which')).toBe(true);
+    expect(examplePlaces('which')).toEqual([]);
+    expect(critterSort.describeLevel(16)).toBe(WHICH_PLAN.name);
+  });
+
+  it('both signs explain the sorted three, and exactly one waiting critter tells them apart', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      for (const round of deal(seed)) {
+        const [a, b] = round.options!;
+        expect(a).not.toBe(b);
+        expect([a, b]).toContain(round.rules[0]);
+        expect(round.critters).toHaveLength(WHICH_PLAN.critters);
+        expect(new Set(round.critters.map(key)).size).toBe(WHICH_PLAN.critters);
+        const sorted = round.critters.slice(0, WHICH_SORTED);
+        const placed = round.placed!;
+        expect(placed).toHaveLength(WHICH_SORTED);
+        const inside = placed.filter((p) => p === 'left').length;
+        expect(inside).toBeGreaterThanOrEqual(1);
+        expect(inside).toBeLessThanOrEqual(2);
+        expect(placed.every((p) => p === 'left' || p === 'out')).toBe(true);
+        expect(consistent(sorted, placed, a)).toBe(true);
+        expect(consistent(sorted, placed, b)).toBe(true);
+        // The diagram follows the true rule.
+        for (const [i, c] of sorted.entries()) expect(placed[i]).toBe(placeOf(c, round.rules));
+        const loose = round.critters.slice(WHICH_SORTED);
+        expect(loose.filter((c) => separates(c, a, b))).toHaveLength(1);
+        // The two alike: one both signs put in the hoop, one both put on the mat.
+        const alike = loose.filter((c) => !separates(c, a, b));
+        expect(alike.filter((c) => fits(c, a)).length).toBe(1);
+        const answer = whichAnswer(round);
+        expect(answer).toBeGreaterThanOrEqual(WHICH_SORTED);
+        expect(separates(round.critters[answer], a, b)).toBe(true);
+      }
+    }
+  });
+
+  it('the telling critter lands in the hoop in some rounds and on the leaf mat in others; pairs never repeat back to back', () => {
+    const lands = new Set<boolean>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const rounds = deal(seed);
+      for (const [i, round] of rounds.entries()) {
+        lands.add(fits(round.critters[whichAnswer(round)], round.rules[0]));
+        if (i) expect(offerKey(round.options!)).not.toBe(offerKey(rounds[i - 1].options!));
+      }
+    }
+    expect([...lands].sort()).toEqual([false, true]);
+  });
+
+  it('deals every overlapping pair', () => {
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 400; seed++)
+      for (const round of deal(seed)) seen.add(offerKey(round.options!));
+    expect(seen.size).toBe(OVERLAPPING.length + SCARF_OVERLAPPING.length);
   });
 });
