@@ -74,6 +74,8 @@ class LetterBumpers implements Game {
       level: r.plan.level,
       target: r.target,
       tray: [...r.tray],
+      second: [...r.second],
+      winner: r.winner,
       made: [...r.made],
       pad: r.pad,
       tilt: r.tilt,
@@ -92,6 +94,11 @@ class LetterBumpers implements Game {
     const r = this.round;
     const g = r.goal;
     if (g.kind === 'family') void this.ctx.instruct('letter-bumpers.start.3', { ending: g.ending });
+    else if (g.kind === 'pair')
+      void this.ctx.instruct(r.plan.level === 4 ? 'letter-bumpers.start.4' : 'letter-bumpers.start.5', {
+        first: lower(g.words[0]),
+        second: lower(g.words[1]),
+      });
     else
       void this.ctx.instruct(r.plan.level === 1 ? 'letter-bumpers.start' : 'letter-bumpers.start.2', {
         word: lower(g.word),
@@ -175,6 +182,16 @@ class LetterBumpers implements Game {
           letters: spell(out.bumped),
           ending: lower(g.ending),
         });
+      if (g.kind === 'pair') {
+        const [a, b] = r.needs();
+        return void this.ctx.say('letter-bumpers.nothing.pair', {
+          letters: spell(out.bumped),
+          first: lower(g.words[0]),
+          needFirst: spell(a),
+          second: lower(g.words[1]),
+          needSecond: spell(b),
+        });
+      }
       const need = [...g.word].filter((_, i) => !r.tray[i]);
       return void this.ctx.say('letter-bumpers.nothing', {
         letters: spell(out.bumped),
@@ -188,9 +205,15 @@ class LetterBumpers implements Game {
       this.busy = false;
       this.build();
       sfx.tada();
-      await (g.kind === 'family'
-        ? this.ctx.say('letter-bumpers.done.family', { first: lower(r.made[0]), second: lower(r.made[1]) })
-        : this.ctx.say('letter-bumpers.done', { word: lower(g.word) }));
+      const both = g.kind === 'pair' && r.signs.every((s) => s.tray.every(Boolean));
+      await (g.kind === 'family' || both
+        ? this.ctx.say('letter-bumpers.done.family', {
+            first: lower(g.kind === 'pair' ? g.words[0] : r.made[0]),
+            second: lower(g.kind === 'pair' ? g.words[1] : r.made[1]),
+          })
+        : this.ctx.say('letter-bumpers.done', {
+            word: lower(g.kind === 'pair' ? g.words[r.winner ?? 0] : g.word),
+          }));
       if (this.gone) return;
       this.ctx.finish({ misses: r.misses, hints: r.hints });
       return;
@@ -241,11 +264,14 @@ class LetterBumpers implements Game {
     field.scale.set(l.scale);
     this.table.addChild(field);
     const lit = this.finished || (r.goal.kind === 'family' && !!r.tray[0]);
-    const board = tableArt(r.tray, r.target, lit, r.made);
+    // A pair lights only a sign that is spelled (both, when one shot finished both).
+    const pair = r.goal.kind === 'pair';
+    const signs = r.signs.map((s) => ({ ...s, lit: lit && (!pair || s.tray.every(Boolean)) }));
+    const board = tableArt(signs, r.made);
     board.eventMode = 'none';
     field.addChild(board);
 
-    const word = r.goal.kind === 'word';
+    const word = r.goal.kind !== 'family';
     r.bumpers.forEach((b, i) => {
       const n = bumperArt(b, word && r.wants(b.letter), i === this.flash);
       n.eventMode = 'none';
