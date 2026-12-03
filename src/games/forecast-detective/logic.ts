@@ -70,8 +70,11 @@ export const upwindSky = (w: World): Sky => w[w.wind]!;
 
 /** The valley's two rules: the upwind island's sky arrives, and freezing turns rain to snow. */
 export function tomorrow(w: World): Weather {
-  const sky = upwindSky(w);
-  if (sky === 'rain') return w.temp === 'freezing' ? 'snowy' : 'rainy';
+  return weatherOf(upwindSky(w), w.temp);
+}
+
+export function weatherOf(sky: Sky, temp: Temp): Weather {
+  if (sky === 'rain') return temp === 'freezing' ? 'snowy' : 'rainy';
   return sky === 'sun' ? 'sunny' : 'cloudy';
 }
 
@@ -157,8 +160,10 @@ export function usefulClue(c: Case, open: readonly ClueId[]): ClueId | null {
 
 // ---- levels and rounds ----
 
+type HarbourLevel = 1 | 2 | 3 | 4 | 5;
+
 export interface Plan {
-  level: 1 | 2 | 3 | 4 | 5;
+  level: HarbourLevel | 6;
   name: string;
 }
 export const PLANS: readonly Plan[] = [
@@ -170,13 +175,14 @@ export const PLANS: readonly Plan[] = [
     level: 5,
     name: 'Three islands: the wind can blow from three ways, and your friend sends three flaps',
   },
+  { level: 6, name: 'Lantern Lake: two days, three rules, and your friend sends four flaps' },
 ];
-export const LEVELS: BandLevels = { school: { min: 1, max: 5 }, grownup: { min: 1, max: 5 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 5 }, grownup: { min: 1, max: 6 } };
 export function planFor(level: number): Plan {
   return PLANS[Math.max(1, Math.min(PLANS.length, Math.round(level))) - 1];
 }
 
-export const AUTHORED: Record<Plan['level'], Case> = {
+export const AUTHORED: Record<HarbourLevel, Case> = {
   1: { wind: 'west', west: 'rain', east: 'sun', temp: 'warm' },
   2: { wind: 'east', west: 'sun', east: 'cloud', temp: 'warm', missing: 'east' },
   // The rain postcard and the freezing thermometer look like snow together; only wind + Lighthouse Isle decides.
@@ -194,19 +200,21 @@ export const LEVEL1_WORLDS: readonly World[] = WORLDS.filter((w) => w.west !== w
 
 // ---- levels 3 and 4: a friend sends only two or three flaps ----
 
-/** How many flaps the friend can send: two at level 3, three at levels 4–5 (levels 1–2 have no budget). */
+/** How many flaps the friend can send at the budgeted levels. */
 export function budgetFor(level: number): number {
-  return planFor(level).level >= 4 ? 3 : 2;
+  const lv = planFor(level).level;
+  if (lv === 6) return 4;
+  return lv >= 4 ? 3 : 2;
 }
 export type Pair = readonly [ClueId, ClueId];
 
 /** Every `n`-clue set, each in noticeboard order, the sets in noticeboard order. */
-function subsets(n: number, from: readonly ClueId[] = CLUES): ClueId[][] {
+export function subsets<Clue>(n: number, from: readonly Clue[]): Clue[][] {
   if (n === 0) return [[]];
   return from.flatMap((k, i) => subsets(n - 1, from.slice(i + 1)).map((rest) => [k, ...rest]));
 }
 /** The six unordered pairs of clues, in noticeboard order. */
-export const PAIRS: readonly Pair[] = subsets(2) as unknown as Pair[];
+export const PAIRS: readonly Pair[] = subsets(2, CLUES) as unknown as Pair[];
 
 /** The `n`-clue sets of this world's flaps that leave one weather for it. */
 export function decidingSets(w: World, n: number): ClueId[][] {
@@ -238,9 +246,9 @@ export function check3(c: World, open: readonly ClueId[], answer: Weather): Verd
 }
 
 /** A budgeted hint: the flap to open next, after closing `close` (empty unless the open flaps cannot be completed). */
-export interface BudgetHint {
-  next: ClueId;
-  close: ClueId[];
+export interface BudgetHint<Clue = ClueId> {
+  next: Clue;
+  close: Clue[];
 }
 
 /**
@@ -252,13 +260,29 @@ export interface BudgetHint {
  * upwind postcard can decide under a budget of three).
  */
 export function budgetClue(c: World, open: readonly ClueId[], budget: number): BudgetHint | null {
-  if (open.length >= budget || decided(c, open)) return null;
-  const order = clueOrder(c);
+  if (open.length >= budget) return null;
+  return budgetStep(
+    clueOrder(c),
+    () => decidingSets(c, budget),
+    () => decided(c, open),
+    open,
+    budget,
+  );
+}
+
+export function budgetStep<Clue>(
+  order: readonly Clue[],
+  decidingSets: () => readonly (readonly Clue[])[],
+  decided: () => boolean,
+  open: readonly Clue[],
+  budget: number,
+): BudgetHint<Clue> | null {
+  if (open.length > budget || decided()) return null;
   const route = order.slice(0, budget);
-  const firstClosed = (set: readonly ClueId[], kept: readonly ClueId[]) =>
+  const firstClosed = (set: readonly Clue[], kept: readonly Clue[]) =>
     order.find((k) => set.includes(k) && !kept.includes(k))!;
-  if (open.length === 0) return { next: 'wind', close: [] };
-  const sets = decidingSets(c, budget).filter((s) => open.every((k) => s.includes(k)));
+  if (open.length === 0) return { next: order[0], close: [] };
+  const sets = decidingSets().filter((s) => open.every((k) => s.includes(k)));
   if (sets.length > 0) {
     const set = sets.find((s) => route.every((k) => s.includes(k))) ?? sets[0];
     return { next: firstClosed(set, open), close: [] };
@@ -289,7 +313,7 @@ export const freshHistory = (): History => ({ sinceRain: 0, lastCanTell: null, s
 
 /** One round's case, and the history after it. The authored case leads; a demo always gets it. */
 export function makeCase(level: number, rng: Rng, authored: boolean, h: History): { c: Case; next: History } {
-  const lv = planFor(level).level;
+  const lv = planFor(Math.min(level, 5)).level as HarbourLevel;
   let c: Case;
   if (authored) c = { ...AUTHORED[lv] };
   else if (lv === 5) {

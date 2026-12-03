@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
+import { lakeLayout } from './lake-layout';
 import { answersFor, cluesFor, forecastLayout, UPRIGHT_FLOOR, type Box } from './logic';
 
 const views = { ...UPRIGHT_VIEWS, minimum: computeView(768, 1024, NO_INSETS, true) };
@@ -27,3 +28,22 @@ describe.each(Object.entries(views))('Forecast Detective upright on %s', (_, v) 
     },
   );
 });
+
+describe.each(Object.entries({ ...views, sideways: { w: 1024, h: 768 }, wide: { w: 1366, h: 768 } }))(
+  'Lantern Lake on %s',
+  (_, v) => {
+    it('fits its six flaps, rule, eight cards and Check around the shell', () => {
+      const l = lakeLayout(v);
+      const targets = [
+        box('rule', l.rule),
+        ...Object.entries(l.flaps).map(([clue, b]) => box(clue, b)),
+        ...l.cards.map((b, i) => box(`card ${i}`, b)),
+        box('check', l.check),
+      ];
+      expect(targets).toHaveLength(16);
+      expect(uprightProblems(v, targets)).toEqual([]);
+      expect(l.scene.h).toBeGreaterThanOrEqual(200);
+      if (v.w < v.h) expect(v.h - l.check.y - l.check.h / 2).toBe(UPRIGHT_FLOOR);
+    });
+  },
+);

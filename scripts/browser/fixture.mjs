@@ -28,6 +28,7 @@ export async function createFixture(browser, suite) {
     suite === 'orbitgarden' ||
     suite === 'pollinator' ||
     suite === 'foodweb' ||
+    (suite === 'forecastdetective' && process.env.FORECAST_LEVEL === '6') ||
     (suite === 'batch' && ['19', '20'].some((l) => process.env.SAFARI_LEVELS?.split(',').includes(l))) ||
     (suite === 'circuitgarden' && process.env.CIRCUIT_LEVELS === '4') ||
     (suite === 'swingpals' && (process.env.SWING_LEVELS === '9' || process.env.SWING_LEVELS === '10')) ||

@@ -1,7 +1,74 @@
 import assert from 'node:assert/strict';
 
 export function createSuite({ page, launch, finished, screenshot, log }) {
+  async function lanternLakePlay() {
+    const state = () => page.evaluate(() => neo.scene.game.state);
+    const tap = async (kind, key) => {
+      await page.evaluate(
+        ({ kind, key }) => {
+          const game = neo.scene.game;
+          const target =
+            kind === 'flap' ? game.flaps[key].node : kind === 'card' ? game.cardNodes[key] : game.checkBtn;
+          kit.tapOn(target);
+        },
+        { kind, key },
+      );
+      await page.waitForTimeout(230);
+    };
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => {
+      kit.store.data.settings.howToCards = false;
+    });
+    await launch('forecast-detective', 6, 'Mia', 'grownup');
+    await page.waitForTimeout(600);
+    assert.deepEqual((await state()).answer, ['sunny', 'snowy']);
+    assert.equal((await state()).stamps, 4);
+
+    await tap('card', 0);
+    await tap('check');
+    assert.equal((await state()).misses, 0, 'an empty answer row is free');
+    for (const flap of ['wind', 'nearWest', 'nearEast', 'farEast']) await tap('flap', flap);
+    assert.deepEqual([(await state()).misses, (await state()).busy], [1, true]);
+    await page.waitForFunction(() => !neo.scene.game.state.busy, null, { timeout: 15000 });
+    assert.deepEqual([(await state()).open, (await state()).stamps], [[], 4]);
+
+    for (const flap of ['wind', 'nearWest', 'farWest']) await tap('flap', flap);
+    await tap('card', 4);
+    await tap('check');
+    await page.waitForFunction(() => neo.scene.game.state.glowOn, null, { timeout: 15000 });
+    let s = await state();
+    assert.deepEqual([s.misses, s.hints, s.glowTarget], [2, 1, 'temp']);
+    await tap('check');
+    assert.equal((await state()).misses, 2, 'the same pair and same evidence counts once');
+    await tap('flap', 'nearEast');
+    s = await state();
+    assert.deepEqual(
+      [s.open, s.glowTarget, s.misses, s.hints],
+      [['wind', 'nearWest', 'farWest'], 'temp', 2, 1],
+      'the glow puts back the off-route postcard without using the last stamp',
+    );
+    await screenshot('forecast-detective-6-lantern-lake-upright');
+
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(400);
+    assert.deepEqual((await state()).open, ['wind', 'nearWest', 'farWest']);
+    await tap('flap', 'temp');
+    s = await state();
+    assert.deepEqual([s.possible, s.stamps], [['sunny/snowy'], 0]);
+    await tap('card', 7);
+    await tap('check');
+    assert.equal((await state()).busy, true);
+    await finished('forecast-detective');
+    const result = await page.evaluate(() => kit.store.stats('forecast-detective').history.at(-1));
+    assert.deepEqual([result.misses, result.hints], [2, 1]);
+    log(
+      'Lantern Lake level 6: empty-row Check, four-flap dead end, lake-rule miss, repeat free, thermometer glow, upright screenshot, rotation, two-day reveal and saved 2 misses / 1 hint passed',
+    );
+  }
+
   async function forecastDetectivePlay() {
+    if (process.env.FORECAST_LEVEL === '6') return lanternLakePlay();
     const score = () =>
       page.evaluate(() => {
         const r = kit.store.stats('forecast-detective').history.at(-1);
