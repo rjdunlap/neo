@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { cpuNow } from '../../test-support/cpu-time';
 import { landing, levelsInOrder, stepLevel } from '../../progress/difficulty';
 import { computeView } from '../../engine/view';
 import { captionPlace } from '../../ui/caption-layout';
@@ -385,9 +386,9 @@ describe('Jar Sort rules', () => {
     for (const plan of PLANS.slice(4).filter((p) => !p.rule)) {
       const labels = matLabels(plan);
       for (const s of BOARDS[plan.id]) {
-        const t = performance.now();
+        const t = cpuNow();
         expect(Array.isArray(search(parse(s), capsFor(plan), labels))).toBe(true);
-        slowest = Math.max(slowest, performance.now() - t);
+        slowest = Math.max(slowest, cpuNow() - t);
         worst = Math.max(worst, slowest);
       }
     }
@@ -415,9 +416,9 @@ describe('Jar Sort rules', () => {
       for (const s of BOARDS[plan.id].slice(0, 4)) {
         const { board, history } = walk(parse(s), caps, 30 + rng.int(0, 10), rng);
         if (solved(board, caps, labels)) continue;
-        const t = performance.now();
+        const t = cpuNow();
         const hint = hintMove(board, caps, labels, history);
-        slowest = Math.max(slowest, performance.now() - t);
+        slowest = Math.max(slowest, cpuNow() - t);
         if (hint.kind === 'back') backs++;
       }
     }

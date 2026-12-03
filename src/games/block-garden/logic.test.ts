@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { cpuNow } from '../../test-support/cpu-time';
 import { computeView } from '../../engine/view';
 import {
   allowed,
@@ -562,9 +563,9 @@ describe('hintPlacement', () => {
         (p) => p.piece !== g.solution[0].piece || p.r !== g.solution[0].r || p.c !== g.solution[0].c,
       )!;
       const s1 = apply(g, s0, first);
-      const t0 = performance.now();
+      const t0 = cpuNow();
       const r = search(g, s1, SEARCH_CAP);
-      times.push(performance.now() - t0);
+      times.push(cpuNow() - t0);
       expect(r === 'capped' || r === 'none' || Array.isArray(r)).toBe(true);
       const hint = hintPlacement(g, s1, [s0], 50);
       expect(['plan', 'stuck', 'back']).toContain(hint.kind);

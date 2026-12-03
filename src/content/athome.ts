@@ -526,7 +526,40 @@ export const AT_HOME_NOTES: Record<string, AtHomeNotes> = {
   },
 };
 
+/**
+ * *Going further* lines by game ID (docs/definitions/challenge-lines.md): one step past the school *Try*, a table of three
+ * tries or teaching someone younger, offered to every school-band child and naming no age. School only, so one string
+ * each; the rule tests hold them to the notes' wording rules.
+ */
+export const AT_HOME_CHALLENGES: Record<string, string> = {
+  'block-tower':
+    'Teach a younger child to build a tower that stands: give tips in words only, and let the younger one place every block.',
+  'bouncy-launch':
+    'Make a table for a book ramp one, two and three books high. Write a guess for each, then roll and count the distance in footsteps.',
+  'seesaw-balance':
+    'Hang a cup from each end of a coat hanger. Make a table of how many spoons level one, two and three blocks, guessing each first.',
+  'chain-reaction':
+    "Make a table: change only the ramp's height, then only the ball, then only the start spot. Guess, roll and write which moved it most.",
+  'light-lab':
+    "Make a table: hold the toy one, two and three hand-widths above the table, guess the shadow's width first, then measure it with a ruler.",
+};
+
 type Lined = Pick<GameModule, 'id' | 'bands' | 'offScreen'>;
+
+/**
+ * A game's *Going further* line for a profile band, with her name in place of `{name}`; `null` unless the game has an
+ * entry, it plays at `school` for this profile (never for a `grownup` profile) and its *Try* there is not withheld.
+ */
+export function atHomeChallengeFor(
+  mod: Lined,
+  band: Band,
+  childName: string,
+  table: Record<string, string> = AT_HOME_CHALLENGES,
+): string | null {
+  if (band === 'grownup' || !Object.hasOwn(table, mod.id)) return null;
+  if (playBand(mod.bands, band) !== 'school' || offScreenFor(mod, band, childName) === null) return null;
+  return table[mod.id].replaceAll('{name}', childName.trim() || NO_NAME);
+}
 
 /**
  * A game's *Notice* and *Say* for a profile band, with her name in place of `{name}` as `offScreenFor` does; `null` for a
@@ -588,6 +621,8 @@ export interface AtHomeIdea<T> {
   /** The game's off-screen line at her band. */
   try: string;
   note: AtHomeNote | null;
+  /** The *Going further* line, school only (`atHomeChallengeFor`). */
+  challenge: string | null;
   /** Whether it is here because she played it this week (else a starter). */
   played: boolean;
 }
@@ -617,16 +652,24 @@ export function atHomeCard<T extends Lined>(input: {
   lastPlayed: (game: T) => number | undefined;
   now: number;
   notes?: Record<string, AtHomeNotes>;
+  challenges?: Record<string, string>;
 }): AtHomeCard<T> {
   const { games, lands, band, childName, now } = input;
   const notes = input.notes ?? AT_HOME_NOTES;
+  const challenges = input.challenges ?? AT_HOME_CHALLENGES;
   const grown = band === 'grownup';
   const ideas: AtHomeIdea<T>[] = [];
   const idea = (game: T, played: boolean): AtHomeIdea<T> | null => {
     const line = offScreenFor(game, band, childName);
     return line === null
       ? null
-      : { game, try: line, note: atHomeNoteFor(game, band, childName, notes), played };
+      : {
+          game,
+          try: line,
+          note: atHomeNoteFor(game, band, childName, notes),
+          challenge: atHomeChallengeFor(game, band, childName, challenges),
+          played,
+        };
   };
 
   const recent = games

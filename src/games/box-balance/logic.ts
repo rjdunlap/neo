@@ -1,16 +1,19 @@
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
+import { LEVEL_4_POOL } from './pool';
 
 // Box Balance's rules (docs/definitions/box-balance.md): lettered boxes and blocks on level seesaws, the three moves that
-// keep every seesaw level, found letters, the fewest moves by breadth-first search, hints and the seeded generator.
-// Levels 1–2 are built (batch `box-balance 1`); levels 3–4 keep their stable IDs for batch 2.
+// keep every seesaw level, found letters, the fewest moves by breadth-first search, hints, the seeded generator and
+// the level 4 pool.
 
-export const LEVELS: BandLevels = { grownup: { min: 1, max: 2 } };
+export const LEVELS: BandLevels = { grownup: { min: 1, max: 4 } };
 const DESCRIPTIONS = [
   'One box: take the same off both trays and share until the lettered box stands alone.',
   'Pass the tag: find one letter, then swap it into the second seesaw to find the other.',
+  'Swap what balances: neither seesaw solves alone, so swap a group with a box in it first.',
+  'Three boxes: three seesaws and three letters—find one, pass its tag, and swap groups.',
 ];
-export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(Math.max(level, 1), 2) - 1];
+export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(Math.max(level, 1), 4) - 1];
 
 export const LETTERS = ['A', 'B', 'C'] as const;
 export const MAX_BLOCKS = 24;
@@ -288,6 +291,8 @@ export const weightsWords = (c: Case) => c.weights.map((w, i) => `${LETTERS[i]} 
 export const ROWS: Record<number, { min: number; max: number }> = {
   1: { min: 3, max: 3 },
   2: { min: 4, max: 6 },
+  3: { min: 4, max: 7 },
+  4: { min: 6, max: 8 },
 };
 
 const emptyTray = (letters: number): Tray => ({ blocks: 0, boxes: Array<number>(letters).fill(0) });
@@ -309,8 +314,8 @@ function place(s: Seesaw, letter: number, rng: Rng, allowNeither: boolean) {
   if (where === 'right' || where === 'both') s[1].boxes[letter] = rng.int(1, 3);
 }
 
-function draw(level: number, rng: Rng): Case {
-  const letters = level === 1 ? 1 : 2;
+export function drawCase(level: number, rng: Rng): Case {
+  const letters = level === 1 ? 1 : level === 4 ? 3 : 2;
   const weights = rng.shuffle([2, 3, 4, 5, 6, 7, 8, 9]).slice(0, letters);
   if (level === 1) {
     const s: Seesaw = [emptyTray(1), emptyTray(1)];
@@ -319,8 +324,20 @@ function draw(level: number, rng: Rng): Case {
     return { weights, seesaws: [balance(s, weights, rng.int(1, 6), rng)] };
   }
   const extra = () => (rng.chance(0.4) ? rng.int(1, 5) : 0);
+  if (level === 4) {
+    const solo = rng.int(0, 2);
+    const first: Seesaw = [emptyTray(3), emptyTray(3)];
+    place(first, solo, rng, false);
+    const rest = [0, 1].map(() => {
+      const s: Seesaw = [emptyTray(3), emptyTray(3)];
+      for (let i = 0; i < 3; i++) place(s, i, rng, true);
+      return balance(s, weights, extra(), rng);
+    });
+    return { weights, seesaws: rng.shuffle([balance(first, weights, extra(), rng), ...rest]) };
+  }
   const first: Seesaw = [emptyTray(2), emptyTray(2)];
   place(first, 0, rng, false);
+  if (level === 3) place(first, 1, rng, false);
   const second: Seesaw = [emptyTray(2), emptyTray(2)];
   place(second, 0, rng, false);
   place(second, 1, rng, false);
@@ -358,15 +375,69 @@ export function shapeProblems(level: number, c: Case): string[] {
       if (left(b).some((n) => n === 0)) out.push('second seesaw keeps both letters');
     }
   }
+  if (level === 3) {
+    if (c.seesaws.length !== 2 || letters !== 2) out.push('shape');
+    else if (c.seesaws.some((s) => left(s).some((n) => n === 0))) out.push('each seesaw keeps both letters');
+  }
+  if (level === 4) {
+    if (c.seesaws.length !== 3 || letters !== 3) out.push('shape');
+    else {
+      const canSolveAlone = (s: Seesaw) => {
+        const net = left(s);
+        return (
+          net.filter((n) => n > 0).length === 1 &&
+          solve({ seesaws: [s], found: net.map((n) => n === 0) }) !== null
+        );
+      };
+      const solo = c.seesaws.filter(canSolveAlone);
+      const rest = c.seesaws.filter((s) => !canSolveAlone(s));
+      if (solo.length !== 1) out.push('exactly one seesaw can be solved alone');
+      if (rest.some((s) => left(s).filter((n) => n > 0).length < 2))
+        out.push('the other two keep at least two letters');
+      for (let i = 0; i < 3; i++) {
+        if (c.seesaws.filter((s) => s[0].boxes[i] + s[1].boxes[i] > 0).length < 2)
+          out.push(`letter ${LETTERS[i]} on at least two seesaws`);
+      }
+    }
+  }
   return out;
 }
 
-/** A valid case for `level`, redrawn until it meets its row; `draws` reports how many it took. */
+/**
+ * The largest number of piles any tray holds in any position reachable from `start(c)`, or null if the reachable
+ * graph exceeds `cap` positions.
+ */
+export function maxReachablePiles(c: Case, cap = SEARCH_CAP): number | null {
+  const init = start(c);
+  const seen = new Set([positionKey(init)]);
+  const queue = [init];
+  let most = 0;
+  for (let head = 0; head < queue.length; head++) {
+    const pos = queue[head];
+    for (const s of pos.seesaws) for (const t of s) most = Math.max(most, piles(t).length);
+    for (const move of moves(pos)) {
+      const next = apply(pos, move);
+      const key = positionKey(next);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (seen.size > cap) return null;
+      queue.push(next);
+    }
+  }
+  return most;
+}
+
+/** A valid case for `level`, redrawn until it meets its row; `draws` reports how many it took. Level 4 uses `LEVEL_4_POOL`. */
 export function generate(level: number, rng: Rng, stats?: { draws: number }): Case {
-  const row = ROWS[level] ?? ROWS[2];
+  if (level >= 4) {
+    if (stats) stats.draws = 1;
+    return rng.pick(LEVEL_4_POOL);
+  }
+  const lvl = level <= 1 ? 1 : level === 2 ? 2 : 3;
+  const row = ROWS[lvl];
   for (let draws = 1; ; draws++) {
-    const c = draw(level <= 1 ? 1 : 2, rng);
-    if (shapeProblems(level <= 1 ? 1 : 2, c).length) continue;
+    const c = drawCase(lvl, rng);
+    if (shapeProblems(lvl, c).length) continue;
     const n = fewest(c, row.max);
     if (n === null || n < row.min) continue;
     if (stats) stats.draws = draws;
