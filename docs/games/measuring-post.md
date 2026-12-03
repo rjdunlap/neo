@@ -9,7 +9,7 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–4 |
-| grown-up | 5 |
+| grown-up | 5–6 |
 
 | Level | Plays like |
 | --- | --- |
@@ -18,12 +18,13 @@
 | 3 | Measure them the same way: remeasure two things in one unit, then compare |
 | 4 | How many little ones? One kilogram balances 1000 grams; fill the table |
 | 5 | Mixed units: the biggest, and by how much |
+| 6 | Together and left |
 
 <!-- end generated -->
 
 **Starts as:** pick the tool a friend's question needs (rope for how long, balance for how heavy, cup for how much), watch it measure in four little units and send the answer
 
-**Grows into:** measure with a big and a little unit and tap who used the smaller; measure two objects in one common unit and compare; fill a kilograms-to-grams table from what the balance showed; grown-ups (level 5, [definition](../definitions/measuring-post-5.md)) tap the biggest of three things labelled in two metric units, then how much bigger it is than the smallest; next (level 6, defined, [definition](../definitions/measuring-post-6.md)), add two amounts written in two units and take a piece away, regrouping across the unit
+**Grows into:** measure with a big and a little unit and tap who used the smaller; measure two objects in one common unit and compare; fill a kilograms-to-grams table from what the balance showed; grown-ups (level 5, [definition](../definitions/measuring-post-5.md)) tap the biggest of three things labelled in two metric units, then how much bigger it is than the smallest; grown-ups (level 6, [definition](../definitions/measuring-post-6.md)) add two amounts written in two units, then take a piece away, regrouping across the unit
 
 ## Design notes
 
@@ -40,3 +41,5 @@ Deviations from the definition: a wrong tool does not animate measuring its own 
 **What the guide repeats.** Each task's question (`measure.ask.*`, `measure.ask3.*`, `measure.kg.ask.3/4`) is an instruction, so the caption keeps it while she measures; the results and `measure.kg.watch` stay plain speech.
 
 **Upright on a phone (2026-11-18).** Plays held upright at every level 1–4. The layout moved from the scene into a pure `layout.ts` (`postLayout(view, mode)` for the four modes: tool, rows, common, table; `BUTTON` and `TOOL_PAD` are its named sizes), tested over every level and every moment of a round that shows something to touch (`upright.test.ts`: three upright phone views, the captioned one and a short 375 × 601). Held upright (`view.upright`) Help, Replay and Send (level 4's Check sits where Send does) are in the bottom row, 94 units above the bottom edge, with the tool, unit, comparison and grams pads just above them and level 2's two answer rows stacked there, so every touch is within 410 units of the bottom edge (208 px of a 390 × 844 phone). The board sits 20 units above those controls and keeps its shape (no taller than 1.25 times its width, 0.9 at level 1, which shows one object), so a tall phone leaves empty room above the board, not between the board and the thumb. Before this the upright view stretched the 768 × 1024 plan and put the tool shelf about 267 px above the bottom edge. In the stacked board at levels 2 and 3 a line now separates the two friends' halves: each friend stood at the foot of its own half directly above the other friend's count badges, so one read as owning the other's counts. Sideways and an upright tablet keep their positions, pinned by exact-value tests.
+
+**Level 6, Together and left (2026-12-03, grown-up band 5–6).** The scene is `together.ts` and the rules `together-logic.ts` (`together-logic.test.ts`), reusing level 5's `mixedLayout` (the upright test covers levels 5 and 6). Three friends (ribbons, parcels, jugs) each ask a Together (add two amounts across the unit, with a carry) and a Left (take a piece away after an exchange); the pads are normalized amounts and the wrong ones are the regrouping slips. Reading of the definition: the "+" and "−" marks are drawn as round badges in the gaps between cards, arrows into the middle "?" card for Together, and an arrow plus a minus badge for Left (joined thing, ?, used piece). A wrong pad is a miss with its spoken reason, two misses glow the answer, Help says the working then does the step. The `mp6.*` lines use device speech, so no clip render. The how-to card has a level 6 step and finish.

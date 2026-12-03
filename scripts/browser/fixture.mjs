@@ -72,7 +72,7 @@ export async function createFixture(browser, suite) {
     (suite === 'orchard' && process.env.ORCHARD_LEVELS === '10') ||
     (suite === 'sealift' && process.env.SEALIFT_LEVELS === '6') ||
     (suite === 'memorydesk' && process.env.MEMORY_DESK_LEVELS === '4') ||
-    (suite === 'measuringpost' && process.env.MEASURING_LEVELS === '5') ||
+    (suite === 'measuringpost' && ['5', '6'].includes(process.env.MEASURING_LEVELS)) ||
     (suite === 'bondbeads' && process.env.BOND_LEVELS === '8') ||
     // Story Steps' Which comes first? (level 17) is played upright on a 390 × 844 touch phone.
     (suite === 'storytheater' && process.env.THEATER_LEVELS === '17') ||
