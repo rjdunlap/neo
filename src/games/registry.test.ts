@@ -713,6 +713,7 @@ describe('game registry', () => {
       'melt-freeze',
       'memory-desk',
       'memory-match',
+      'mixing-room',
       'monster-munch',
       'moon-window',
       'mossy-path',

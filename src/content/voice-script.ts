@@ -101,6 +101,7 @@ import { VOICE as measuringPostVoice } from '../games/measuring-post/voice.ts';
 import { VOICE as meltFreezeVoice } from '../games/melt-freeze/voice.ts';
 import { VOICE as memoryDeskVoice } from '../games/memory-desk/voice.ts';
 import { VOICE as memoryMatchVoice } from '../games/memory-match/voice.ts';
+import { VOICE as mixingRoomVoice } from '../games/mixing-room/voice.ts';
 import { VOICE as monsterMunchVoice } from '../games/monster-munch/voice.ts';
 import { VOICE as moonWindowVoice } from '../games/moon-window/voice.ts';
 import { VOICE as mossyPathVoice } from '../games/mossy-path/voice.ts';
@@ -835,6 +836,7 @@ export const SCRIPT = {
   ...meltFreezeVoice,
   ...memoryDeskVoice,
   ...memoryMatchVoice,
+  ...mixingRoomVoice,
   ...monsterMunchVoice,
   ...moonWindowVoice,
   ...mossyPathVoice,
