@@ -9,6 +9,7 @@ import {
   planRound,
   solve,
   walk,
+  walkAll,
   type Move,
   type Plan,
 } from './logic';
@@ -41,16 +42,16 @@ function followHints(round: HerdRound, limit = 80) {
 }
 
 describe('Word Herd ladder', () => {
-  it('is school levels 1–3, each described', () => {
-    expect(LEVELS).toEqual({ school: { min: 1, max: 3 } });
-    for (const lv of [1, 2, 3]) expect(describeLevel(lv)).toBe(LEVEL_PENS[lv].name);
+  it('is school levels 1–3 and grown-up level 4, each described', () => {
+    expect(LEVELS).toEqual({ school: { min: 1, max: 3 }, grownup: { min: 4, max: 4 } });
+    for (const lv of [1, 2, 3, 4]) expect(describeLevel(lv)).toBe(LEVEL_PENS[lv].name);
   });
 
   it('has two pens a level, so a replay is a fresh pen', () => {
-    for (const lv of [1, 2, 3]) {
+    for (const lv of [1, 2, 3, 4]) {
       const a = planRound(lv, () => 0.1).board;
       const b = planRound(lv, () => 0.9).board;
-      expect(a.herd === b.herd && a.shelter === b.shelter).toBe(false);
+      expect(a.herds[0] === b.herds[0] && a.shelter === b.shelter).toBe(false);
     }
   });
 });
@@ -59,10 +60,13 @@ describe.each(plans)('%s', (_, plan) => {
   const b = plan.board;
 
   it('has a herd, a shelter and its stumps on grass', () => {
-    expect(b.herd).toBeGreaterThanOrEqual(0);
+    expect(b.herds[0]).toBeGreaterThanOrEqual(0);
     expect(b.shelter).toBeGreaterThanOrEqual(0);
-    expect(b.herd).not.toBe(b.shelter);
-    for (const s of b.stumps) expect(b.rocks.has(s) || s === b.shelter || s === b.herd).toBe(false);
+    expect(b.herds[0]).not.toBe(b.shelter);
+    for (const s of b.stumps) expect(b.rocks.has(s) || s === b.shelter || b.herds.includes(s)).toBe(false);
+    // Two herds only on the grown-up rung, never on each other.
+    expect(b.herds.length).toBe(plan.keep ? 2 : 1);
+    expect(new Set([...b.herds, b.shelter]).size).toBe(b.herds.length + 1);
     expect(b.stumps.length > 0).toBe(plan.calls.includes('WAIT'));
   });
 
@@ -75,14 +79,16 @@ describe.each(plans)('%s', (_, plan) => {
         left.splice(i, 1);
       }
     }
+    // The grown-up rack is exactly CALL and WAIT: a standing WAIT keeping its letters is the choice there.
     const used = new Set(plan.calls.join(''));
-    expect(b.rack.some((l) => !used.has(l))).toBe(true);
+    if (plan.keep) expect([...b.rack].sort().join('')).toBe([...'CALLWAIT'].sort().join(''));
+    else expect(b.rack.some((l) => !used.has(l))).toBe(true);
   });
 
   it('can be solved, and asks what the level says', () => {
-    const best = solve(b, plan.calls, b.herd, new Set());
+    const best = solve(b, plan.calls, b.herds, new Set(), plan.keep);
     expect(best).not.toBeNull();
-    const callOnly = solve(b, ['CALL'], b.herd, new Set());
+    const callOnly = solve(b, ['CALL'], b.herds, new Set(), plan.keep);
     if (plan.level === 1) {
       expect(callOnly!.length).toBeGreaterThanOrEqual(2);
     } else {
@@ -98,7 +104,7 @@ describe.each(plans)('%s', (_, plan) => {
     const round = new HerdRound(plan);
     followHints(round);
     expect(round.done).toBe(true);
-    expect(round.herd).toBe(b.shelter);
+    expect(round.herds.every((h) => h === b.shelter)).toBe(true);
     expect(round.misses).toBe(0);
   });
 
@@ -179,7 +185,7 @@ describe('Word Herd rules', () => {
     expect(round.tapStump(stump)).toEqual({ kind: 'wait', stump });
     expect(round.waits.has(stump)).toBe(true);
     spell(round, 'CALL');
-    expect(round.tapBell('up')).toMatchObject({ kind: 'walk', held: stump });
+    expect(round.tapBell('up')).toMatchObject({ kind: 'walk', held: [stump] });
     expect(round.herd).toBe(stump);
     expect(round.waits.size).toBe(0);
     spell(round, 'CALL');
@@ -198,7 +204,7 @@ describe('Word Herd rules', () => {
     spell(round, 'CA');
     expect(round.back()).toEqual({ kind: 'letter', letter: 'A' });
     expect(round.back()).toEqual({ kind: 'letter', letter: 'C' });
-    expect(round.back()).toEqual({ kind: 'unwalk', from: stump, to: start, restored: stump });
+    expect(round.back()).toEqual({ kind: 'unwalk', from: [stump], to: [start], restored: [stump] });
     expect(round.waits.has(stump)).toBe(true);
     expect(round.back()).toEqual({ kind: 'unwait', stump });
     expect(round.waits.size).toBe(0);
@@ -222,11 +228,136 @@ describe('Word Herd rules', () => {
   it('walk stops at a rock, the fence, the shelter or a WAIT', () => {
     const b = planRound(1, () => 0.1).board;
     // From the bottom-left corner up the first column to the top.
-    expect(walk(b, b.herd, 'up', new Set()).to).toBe(cellIndex({ c: 0, r: 0 }));
+    expect(walk(b, b.herds[0], 'up', new Set()).to).toBe(cellIndex({ c: 0, r: 0 }));
     // Along the top row into the shelter, which stops it.
     expect(walk(b, cellIndex({ c: 0, r: 0 }), 'right', new Set()).to).toBe(b.shelter);
     // Up the third column the rock stops it below.
     expect(walk(b, cellIndex({ c: 2, r: 4 }), 'up', new Set()).to).toBe(cellIndex({ c: 2, r: 2 }));
-    expect(walk(b, b.herd, 'up', new Set([cellIndex({ c: 0, r: 2 })])).held).toBe(cellIndex({ c: 0, r: 2 }));
+    expect(walk(b, b.herds[0], 'up', new Set([cellIndex({ c: 0, r: 2 })])).held).toBe(cellIndex({ c: 0, r: 2 }));
+  });
+});
+
+describe('Word Herd grown-up rung (level 4)', () => {
+  const pens = [0.1, 0.9].map((r) => planRound(4, () => r));
+  const free = (round: HerdRound, l: string) =>
+    round.board.rack.findIndex((x, j) => x === l && !round.tray.includes(j) && !round.kept.has(j));
+  const spell = (round: HerdRound, word: string) => {
+    for (const l of word) round.tapTile(free(round, l));
+  };
+
+  it.each(pens.map((p, i) => [i ? 'B' : 'A', p] as const))('pen %s: the kept letters matter', (_, plan) => {
+    const b = plan.board;
+    const kept = solve(b, plan.calls, b.herds, new Set(), true)!;
+    const loose = solve(b, plan.calls, b.herds, new Set(), false)!;
+    // With letters coming back after every call the pen takes fewer calls, by standing two WAITs at once.
+    expect(loose.length).toBeLessThan(kept.length);
+    expect(kept.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it.each(pens.map((p, i) => [i ? 'B' : 'A', p] as const))(
+    'pen %s: one herd stops the other, and a WAIT holds one while the other walks on',
+    (_, plan) => {
+      const b = plan.board;
+      let herds = [...b.herds];
+      let waits = new Set<number>();
+      let blocks = false,
+        holds = false;
+      for (const a of solve(b, plan.calls, b.herds, new Set(), true)!) {
+        if (a.call === 'WAIT') {
+          waits.add(a.stump);
+          continue;
+        }
+        const m = walkAll(b, herds, a.side, waits);
+        herds.forEach((h, i) => {
+          if (h !== b.shelter && m.steps[i].held < 0 && walk(b, h, a.side, waits).to !== m.to[i]) blocks = true;
+        });
+        m.steps.forEach((s, i) => {
+          if (s.held >= 0 && m.steps[1 - i].path.length > 0) holds = true;
+        });
+        herds = m.to;
+        waits = m.waits;
+      }
+      expect(blocks).toBe(true);
+      expect(holds).toBe(true);
+    },
+  );
+
+  it('the nearer herd walks first, and the one behind stops against it', () => {
+    // Pen A: the white herd at (2, 1), the brown herd at (3, 0) against the top fence.
+    const b = pens[0].board;
+    const m = walkAll(b, b.herds, 'right', new Set());
+    // Called right, the white herd walks to (3, 1); the brown herd is already at the fence.
+    expect(m.to).toEqual([cellIndex({ c: 3, r: 1 }), cellIndex({ c: 3, r: 0 })]);
+    // Called up, the brown herd is at the fence and the white herd stops right below it: nothing moves.
+    expect(walkAll(b, m.to, 'up', new Set()).moved).toBe(false);
+    // Called down, the white herd (nearer the bottom) walks first and the brown herd follows to stop on top of it.
+    const down = walkAll(b, m.to, 'down', new Set());
+    expect(down.to).toEqual([cellIndex({ c: 3, r: 4 }), cellIndex({ c: 3, r: 3 })]);
+  });
+
+  it('a standing WAIT keeps its tiles until a herd stops on it, and the back arrow gives them back', () => {
+    const round = new HerdRound(pens[0]);
+    const stump = round.board.stumps[0];
+    spell(round, 'WAIT');
+    expect(round.tapStump(stump)).toMatchObject({ kind: 'wait', stump });
+    expect(round.kept.size).toBe(4);
+    // The rack has one W: a second WAIT cannot be spelled while this one stands, so W is a miss.
+    expect(free(round, 'W')).toBe(-1);
+    // CALL still can: the second A is free.
+    spell(round, 'CALL');
+    expect(round.ready).toBe('CALL');
+    round.back();
+    round.back();
+    round.back();
+    round.back();
+    expect(round.back()).toMatchObject({ kind: 'unwait', stump });
+    expect(round.kept.size).toBe(0);
+  });
+
+  it('undo after a walk that used a WAIT puts both herds back and the WAIT, with its tiles, on its stump', () => {
+    const round = new HerdRound(pens[0]);
+    const start = [...round.herds];
+    // Follow the hints until a walk uses a WAIT.
+    for (let n = 0; n < 60 && !round.done; n++) {
+      const before = round.history.length;
+      const out = (() => {
+        const m = round.nextMove()!;
+        if ('tile' in m) return round.tapTile(m.tile);
+        if ('side' in m) return round.tapBell(m.side);
+        if ('stump' in m) return round.tapStump(m.stump);
+        return round.back();
+      })();
+      if (out.kind === 'walk' && out.held.length) {
+        const keptBefore = round.kept.size;
+        expect(keptBefore).toBe(0);
+        const herdsNow = [...round.herds];
+        expect(round.back()).toMatchObject({ kind: 'unwalk', from: herdsNow, restored: out.held });
+        expect(round.waits.has(out.held[0])).toBe(true);
+        expect(round.kept.size).toBe(4);
+        expect(round.history.length).toBe(before);
+        expect(round.herds).not.toEqual(herdsNow);
+        return;
+      }
+    }
+    expect.unreachable(`no walk used a WAIT from ${start}`);
+  });
+
+  it('a herd in the barn stays there and stops nothing; the round ends with both inside', () => {
+    for (const plan of pens) {
+      const round = new HerdRound(plan);
+      let first = -1;
+      for (let n = 0; n < 60 && !round.done; n++) {
+        const m = round.nextMove()!;
+        if ('tile' in m) round.tapTile(m.tile);
+        else if ('side' in m) round.tapBell(m.side);
+        else if ('stump' in m) round.tapStump(m.stump);
+        else round.back();
+        const home = round.herds.filter((h) => h === plan.board.shelter).length;
+        if (home === 1 && first < 0) first = n;
+        if (first >= 0) expect(home).toBeGreaterThanOrEqual(1);
+      }
+      expect(round.done).toBe(true);
+      expect(first).toBeGreaterThanOrEqual(0);
+    }
   });
 });
