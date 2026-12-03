@@ -113,6 +113,7 @@ import { VOICE as orbitGardenVoice } from '../games/orbit-garden/voice.ts';
 import { VOICE as orchardRowsVoice } from '../games/orchard-rows/voice.ts';
 import { VOICE as outcropDetectiveVoice } from '../games/outcrop-detective/voice.ts';
 import { VOICE as owlWalkVoice } from '../games/owl-walk/voice.ts';
+import { VOICE as packUnpackVoice } from '../games/pack-unpack/voice.ts';
 import { VOICE as paintMixerVoice } from '../games/paint-mixer/voice.ts';
 import { VOICE as patternTrainVoice } from '../games/pattern-train/voice.ts';
 import { VOICE as peekabooBarnVoice } from '../games/peekaboo-barn/voice.ts';
@@ -844,6 +845,7 @@ export const SCRIPT = {
   ...orchardRowsVoice,
   ...outcropDetectiveVoice,
   ...owlWalkVoice,
+  ...packUnpackVoice,
   ...paintMixerVoice,
   ...patternTrainVoice,
   ...peekabooBarnVoice,

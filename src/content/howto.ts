@@ -114,6 +114,7 @@ import { HOW_TO as orbitGardenHowTo } from '../games/orbit-garden/howto.ts';
 import { HOW_TO as orchardRowsHowTo } from '../games/orchard-rows/howto.ts';
 import { HOW_TO as outcropDetectiveHowTo } from '../games/outcrop-detective/howto.ts';
 import { HOW_TO as owlWalkHowTo } from '../games/owl-walk/howto.ts';
+import { HOW_TO as packUnpackHowTo } from '../games/pack-unpack/howto.ts';
 import { HOW_TO as paintMixerHowTo } from '../games/paint-mixer/howto.ts';
 import { HOW_TO as patternTrainHowTo } from '../games/pattern-train/howto.ts';
 import { HOW_TO as peekabooBarnHowTo } from '../games/peekaboo-barn/howto.ts';
@@ -354,6 +355,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'orchard-rows': orchardRowsHowTo,
   'outcrop-detective': outcropDetectiveHowTo,
   'owl-walk': owlWalkHowTo,
+  'pack-unpack': packUnpackHowTo,
   'paint-mixer': paintMixerHowTo,
   'pattern-train': patternTrainHowTo,
   'peekaboo-barn': peekabooBarnHowTo,
