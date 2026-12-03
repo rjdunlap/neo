@@ -1,6 +1,6 @@
 # Photo Safari level 20: Pasted in (definition)
 
-**Status:** built 2026-12-02 (PR #2670) as level 20, after [*Outside the frame*](outside-the-frame.md) (level 19). Built as defined, except that only the fish stands at the pond: the apple, balloon and extra friend always stand on dry ground, so every spoken clue (no shadow on the ground) can be seen. The scene is `pasted-scene.ts` and the rules `pasted.ts`.
+**Status:** built 2026-12-02 (PR #2670) as level 20, after [*Outside the frame*](outside-the-frame.md) (level 19). Built as defined, except that only the fish stands at the pond: the apple, balloon and extra friend always stand on dry ground, so every spoken clue (no shadow on the ground) can be seen. The layout also differs from the numbers below: each photo is level 19's 640-wide meadow picture cut to a 300-tall band (not a 580 × 290 window); upright, the cards are up to 680 wide and the pair is centred in the height above the guide; sideways, the card height follows from its width, and below 1,324 units wide (no caption rail) the cards sit above the caption bubble. `pastedLayout` and `pasted.test.ts` hold the built numbers. The scene is `pasted-scene.ts` and the rules `pasted.ts`.
 
 *Game `photo-safari` · school only (top of school, about 9 and up) · the second half of the [media-literacy study's ML5](../deep-dives/subjects/media-literacy.md#candidates-and-recommended-order) hand-off ("two friends' photos of one moment from two sides; one has something stuck on, a giant fish with no reflection; find it by comparing, as level 8 does").*
 
