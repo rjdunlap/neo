@@ -1,17 +1,21 @@
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
 import { STOPS, stopName } from '../sea-lift/logic';
+import { LEVEL_3_POOL } from './pool';
 
 // Lift Rounds' rules (docs/definitions/lift-rounds.md): riders waiting on Sea Lift's landings, a lift with a few seats,
 // rides that count every stop travelled, the fewest stops by a shortest-path search, hints and the seeded generator.
-// Levels 1–2 are built (batch `lift-rounds 1`); levels 3–4 keep their stable IDs for batch 2.
+// Level 3 draws from prebuilt cases; level 4 limits movement while riders are on board.
 
-export const LEVELS: BandLevels = { grownup: { min: 1, max: 2 } };
+export const LEVELS: BandLevels = { grownup: { min: 1, max: 4 } };
 const DESCRIPTIONS = [
   'Two at a time: three riders, two seats; take everyone to their stop in as few stops as you can.',
   'Who gets on first: four riders, three of them on one landing, and still only two seats.',
+  'Three seats: plan a route for six riders and make room for all of them.',
+  'Going my way: carry riders toward their stops and let off the nearest rider before going farther.',
 ];
-export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(Math.max(level, 1), 2) - 1];
+export const describeLevel = (level: number) =>
+  DESCRIPTIONS[Math.min(Math.max(level, 1), DESCRIPTIONS.length) - 1];
 
 /** A rider waits at `from` and is going to `to`. */
 export interface Rider {
@@ -21,6 +25,7 @@ export interface Rider {
 export interface Case {
   riders: Rider[];
   seats: number;
+  directional?: boolean;
 }
 export const WAITING = 0;
 export const RIDING = 1;
@@ -41,7 +46,10 @@ export const positionKey = (p: Position) => `${p.lift}:${p.riders.join('')}`;
 
 /** Whether a waiting rider is on the lift's landing and a seat is free. */
 export function canGetOn(c: Case, p: Position, rider: number): boolean {
-  return p.riders[rider] === WAITING && c.riders[rider].from === p.lift && onBoard(p) < c.seats;
+  if (p.riders[rider] !== WAITING || c.riders[rider].from !== p.lift || onBoard(p) >= c.seats) return false;
+  if (!c.directional) return true;
+  const direction = Math.sign(c.riders[rider].to - p.lift);
+  return p.riders.every((s, i) => s !== RIDING || Math.sign(c.riders[i].to - p.lift) === direction);
 }
 
 /** Who gets off on a ride from the lift's stop to `stop`: everyone on board whose stop is on the way or there. */
@@ -56,10 +64,20 @@ export function getsOff(c: Case, p: Position, stop: number): number[] {
 /** Stops an action adds to the meter. */
 export const cost = (p: Position, a: Action) => (a.kind === 'ride' ? Math.abs(a.stop - p.lift) : 0);
 
-/** Whether an action is allowed here: a ride to any other landing, or a waiting rider on the lift's landing with a seat. */
+/** A directional lift can only go toward, and at most as far as, every rider's stop. */
+export function rideAllowed(c: Case, p: Position, stop: number): boolean {
+  if (stop === p.lift || !(STOPS as readonly number[]).includes(stop)) return false;
+  if (!c.directional) return true;
+  const delta = stop - p.lift;
+  return p.riders.every((s, i) => {
+    if (s !== RIDING) return true;
+    const distance = c.riders[i].to - p.lift;
+    return Math.sign(delta) === Math.sign(distance) && Math.abs(delta) <= Math.abs(distance);
+  });
+}
+
 export function allowed(c: Case, p: Position, a: Action): boolean {
-  if (a.kind === 'ride') return a.stop !== p.lift && (STOPS as readonly number[]).includes(a.stop);
-  return canGetOn(c, p, a.rider);
+  return a.kind === 'ride' ? rideAllowed(c, p, a.stop) : canGetOn(c, p, a.rider);
 }
 
 export function apply(c: Case, p: Position, a: Action): Position {
@@ -87,7 +105,7 @@ export function eventStops(c: Case, p: Position): number[] {
 /** The actions the search tries: every possible get-on first (they are free), then rides to event stops, nearest first. */
 export function searchActions(c: Case, p: Position, everyStop = false): Action[] {
   const ons = p.riders.flatMap((_, i): Action[] => (canGetOn(c, p, i) ? [{ kind: 'on', rider: i }] : []));
-  const stops = everyStop ? STOPS.filter((s) => s !== p.lift) : eventStops(c, p);
+  const stops = (everyStop ? STOPS : eventStops(c, p)).filter((s) => rideAllowed(c, p, s));
   return [...ons, ...stops.map((stop): Action => ({ kind: 'ride', stop }))];
 }
 
@@ -150,7 +168,7 @@ export function nearestFirst(c: Case): number {
       if (s === RIDING) targets.add(c.riders[i].to);
       if (s === WAITING && free) targets.add(c.riders[i].from);
     });
-    targets.delete(p.lift);
+    for (const stop of targets) if (!rideAllowed(c, p, stop)) targets.delete(stop);
     const lift = p.lift;
     const next = [...targets].sort((a, b) => Math.abs(a - lift) - Math.abs(b - lift) || b - a)[0];
     total += Math.abs(next - lift);
@@ -193,11 +211,13 @@ export interface Plan {
   /** Nearest-first must be longer than the fewest. */
   planning: boolean;
 }
-export const PLANS: Record<1 | 2, Plan> = {
+export const PLANS: Record<number, Plan> = {
   1: { riders: 3, seats: 2, min: 8, max: 20, crowd: false, planning: false },
   2: { riders: 4, seats: 2, min: 12, max: 22, crowd: true, planning: true },
+  3: { riders: 6, seats: 3, min: 16, max: 30, crowd: false, planning: true },
+  4: { riders: 5, seats: 2, min: 14, max: 26, crowd: false, planning: true },
 };
-export const planFor = (level: number): Plan => PLANS[level === 2 ? 2 : 1];
+export const planFor = (level: number): Plan => PLANS[level] ?? PLANS[1];
 
 const LANDINGS = STOPS.filter((s) => s !== 0);
 
@@ -205,9 +225,17 @@ const LANDINGS = STOPS.filter((s) => s !== 0);
 export function valid(level: number, c: Case): boolean {
   const plan = planFor(level);
   if (c.riders.length !== plan.riders || c.seats !== plan.seats) return false;
+  if (Boolean(c.directional) !== (level === 4)) return false;
   const pairs = new Set(c.riders.map((r) => `${r.from}>${r.to}`));
   if (pairs.size !== c.riders.length) return false;
-  if (c.riders.some((r) => r.from === 0 || r.from === r.to)) return false;
+  if (
+    c.riders.some(
+      (r) =>
+        !LANDINGS.some((stop) => stop === r.from) || !STOPS.some((stop) => stop === r.to) || r.from === r.to,
+    )
+  )
+    return false;
+  if (c.riders.some((r) => c.riders.filter((other) => other.from === r.from).length > 3)) return false;
   if (c.riders.filter(crossesWater).length < 2) return false;
   if (plan.crowd) {
     const at = crowded(c);
@@ -217,6 +245,7 @@ export function valid(level: number, c: Case): boolean {
   if (best < plan.min || best > plan.max) return false;
   if (fewestRoomy(c) >= best) return false;
   if (plan.planning && nearestFirst(c) <= best) return false;
+  if (c.directional && fewest({ ...c, directional: false }) >= best) return false;
   if (plan.crowd) {
     const spread = choiceSpread(c);
     if (spread.most <= spread.least) return false;
@@ -224,7 +253,7 @@ export function valid(level: number, c: Case): boolean {
   return true;
 }
 
-function draw(level: number, rng: Rng): Case {
+export function drawCase(level: number, rng: Rng): Case {
   const plan = planFor(level);
   const riders: Rider[] = [];
   const shared = plan.crowd ? rng.pick(LANDINGS) : null;
@@ -233,20 +262,21 @@ function draw(level: number, rng: Rng): Case {
     const to = rng.pick(STOPS.filter((s) => s !== from));
     riders.push({ from, to });
   }
-  return { riders, seats: plan.seats };
+  return level === 4 ? { riders, seats: plan.seats, directional: true } : { riders, seats: plan.seats };
 }
 
 /** A valid case for the level, drawn from the round's seed and redrawn until it meets the row. */
 export function generate(level: number, rng: Rng): Case {
+  if (level === 3) return rng.pick(LEVEL_3_POOL);
   for (let tries = 0; tries < 2000; tries++) {
-    const c = draw(level, rng);
+    const c = drawCase(level, rng);
     if (valid(level, c)) return c;
   }
-  return AUTHORED[level === 2 ? 2 : 1];
+  return AUTHORED[level] ?? AUTHORED[1];
 }
 
 /** The worked examples on the definition page; also a fallback that never shows in practice. */
-export const AUTHORED: Record<1 | 2, Case> = {
+export const AUTHORED: Record<number, Case> = {
   1: {
     seats: 2,
     riders: [
@@ -262,6 +292,17 @@ export const AUTHORED: Record<1 | 2, Case> = {
       { from: 3, to: -3 },
       { from: 3, to: -4 },
       { from: -1, to: -5 },
+    ],
+  },
+  4: {
+    seats: 2,
+    directional: true,
+    riders: [
+      { from: -2, to: 2 },
+      { from: -1, to: 4 },
+      { from: 1, to: 5 },
+      { from: 1, to: 0 },
+      { from: 5, to: 3 },
     ],
   },
 };

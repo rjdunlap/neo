@@ -5,9 +5,14 @@ export const HOW_TO: GameHowTo = {
   steps: [
     'Tap a landing to send the lift there. Every stop it passes counts.',
     'At the lift’s landing, tap a waiting rider to let them on. Riders get off at their own stop by themselves.',
-    { from: 2, text: 'Only two fit: choose which two get on at a crowded landing.' },
+    { from: 2, to: 2, text: 'Only two fit: choose which two get on at a crowded landing.' },
+    { from: 3, to: 3, text: 'This lift has a third seat. You can carry up to three riders at once.' },
+    {
+      from: 4,
+      text: 'The lift goes toward its riders. Stop for the nearest rider before going farther, and board riders going the same way. Faded landings have to wait.',
+    },
   ],
   finish:
     'When every rider is off at their stop, the finish shows the stops you used and the fewest there is.',
-  note: 'There are no wrong moves. Back and Start over are free; Help lights the next move of a shortest finish.',
+  note: 'Back and Start over are free; Help lights the next move of a shortest finish.',
 };

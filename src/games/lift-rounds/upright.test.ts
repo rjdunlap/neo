@@ -47,8 +47,8 @@ it('keeps the upright plan with Sea Lift’s pitch of 110 on the 390 × 844 phon
   expect(l.landings.get(0)!.w).toBeGreaterThan(l.landings.get(0)!.h);
 });
 
-it('gives every landing, waiting rider and button a comfortable size at 390 × 844', () => {
-  const l = layout(UPRIGHT_VIEWS.phone, 2)!;
+it.each([2, 3])('keeps comfortable targets at 390 × 844 with %i seats', (seats) => {
+  const l = layout(UPRIGHT_VIEWS.phone, seats)!;
   const all = [...l.landings.values(), ...[...l.slots.values()].flat(), ...l.buttons];
   const smallest = Math.min(...all.map((b) => Math.min(b.w, b.h)));
   expect(thumbPx(smallest)).toBe(44.7);
