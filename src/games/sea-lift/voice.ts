@@ -46,4 +46,20 @@ export const VOICE = {
   'sealift6.miss.end': ['{where}? Follow the log from where I start: {legs}.'],
   'sealift6.miss.back': ['{where}? If I got on there and rode {legs}, would I end up here?'],
   'sealift6.got-on': ['{where}. That is where I got on!'],
+  // The pet's lesson at level 4 (docs/definitions/pet-lessons.md): device speech until `sealiftlesson` is rendered.
+  'sealiftlesson.think': [
+    'How far from {a} above the water to {b} below? I split the ride at the water, because that is where the counting turns over.',
+  ],
+  'sealiftlesson.part': ['{n} stops up to the water.'],
+  'sealiftlesson.more': ['And {n} more below it.'],
+  'sealiftlesson.why': [
+    '{a} to the water and {b} past it. {a} plus {b} makes {n}, so the whole ride is {n} stops.',
+  ],
+  'sealiftlesson.start': [
+    'Now your friends. The {a} is {n} stops from the water. You finish: how far in all?',
+  ],
+  'sealiftlesson.you.same': [
+    'These two are on the same side of the water. Count the stops from the {a} to the {b}, then tap the number.',
+  ],
+  'sealiftlesson.you': ['Count on from the water to the {b}, then tap the number for the whole ride.'],
 } satisfies Record<string, string[]>;

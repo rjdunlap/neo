@@ -53,7 +53,11 @@ The `ducklesson.*` lines use device speech until they are rendered: add `duckles
 - Size Parade 17, 5 and 7 (line up by taking the littlest one left).
 - Monster Munch 3 (one for each) and 7 (share round and round).
 - Clock Tower 3 (half past is half a turn, and the short hand goes halfway).
+- Little Helpers 5 (count on from the helpers already holding on; school writes 3 + 2 = 5 and the pet sends the first helper, she finishes). See why: the holders bob, then each empty ring is ringed as the pet counts on and names the gap.
+- Sea Lift 4 (school only: how far across the water is two parts split at the water, 2 + 3 = 5, with a bracket per part; then the pet rides her case's first part and she picks the card). Its existing miss already counts "to the water, and on".
 - Skipped: Word Monsters (its letter sounds are device speech nobody has checked, so a lesson would claim a phonics skill), Letter Trails (its firefly and hint already show each stroke).
+
+The rollout order for games without lessons is [TEACHING-ROLLOUT](../reviews/TEACHING-ROLLOUT.md).
 
 A game whose bands start on different levels can open its lesson only where the player's band starts (Rhyme Time's and Pattern Train's `opensBand`).
 

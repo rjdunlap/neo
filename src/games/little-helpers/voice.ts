@@ -34,5 +34,20 @@ export const VOICE = {
     'Some rings are still empty. Send more helpers!',
   ],
   'helpers.full': ["It's full! Blow the whistle!", 'Every ring is full. Blow the whistle!'],
-  'helpers.more.short': ['{m} are here. It needs {n}. {gap} more!'],
+  // The pet's lesson at level 5 and its see-why (docs/definitions/pet-lessons.md): device speech until `helperslesson` is rendered.
+  'helperslesson.watch': [
+    'Look! It needs {n}, and some are already holding on: {m}. I start at {m} and count on!',
+  ],
+  'helperslesson.made': ['{m} and {gap} more make {n}. So it needed {gap} more!'],
+  'helperslesson.think': [
+    'It needs {n}. I could count everyone from one, but I can already see {m} holding on. So I start at {m} and count on.',
+  ],
+  'helperslesson.why': [
+    'I counted on {gap} to reach {n}. {m} plus {gap} makes {n}, so it needed {gap} more.',
+  ],
+  'helperslesson.start': ['Your turn to count on from {m}. I will send the first one: {next}...'],
+  'helperslesson.finish': ['You finish! Count on to {n}, then blow the whistle.'],
+  'helperslesson.you': ['Your turn! Start at {m}, count on to {n}, then blow the whistle.'],
+  'helperslesson.seewhy': ['Start at the ones holding on, {m}, and count on to {n}.'],
+  'helperslesson.gap': ['{gap} more!', 'It needs {gap} more!'],
 } satisfies Record<string, string[]>;
