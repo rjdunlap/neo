@@ -81,6 +81,7 @@ export const LANDS: readonly Land[] = [
       'drift-cards',
       'down-we-go',
       'stir-see',
+      'row-together',
     ],
   },
   {

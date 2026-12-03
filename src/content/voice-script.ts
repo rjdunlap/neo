@@ -159,6 +159,7 @@ import { VOICE as riverTabletsVoice } from '../games/river-tablets/voice.ts';
 import { VOICE as robotPathVoice } from '../games/robot-path/voice.ts';
 import { VOICE as rollTableVoice } from '../games/roll-table/voice.ts';
 import { VOICE as roundupVoice } from '../games/roundup/voice.ts';
+import { VOICE as rowTogetherVoice } from '../games/row-together/voice.ts';
 import { VOICE as ruleMachineVoice } from '../games/rule-machine/voice.ts';
 import { VOICE as sampleSafariVoice } from '../games/sample-safari/voice.ts';
 import { VOICE as sandTableVoice } from '../games/sand-table/voice.ts';
@@ -894,6 +895,7 @@ export const SCRIPT = {
   ...robotPathVoice,
   ...rollTableVoice,
   ...roundupVoice,
+  ...rowTogetherVoice,
   ...ruleMachineVoice,
   ...sampleSafariVoice,
   ...sandTableVoice,
