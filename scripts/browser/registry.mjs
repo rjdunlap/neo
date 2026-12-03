@@ -77,6 +77,7 @@ import { createSuite as createLetterBumpers } from './suites/letter-bumpers-play
 import { createSuite as createZoomWalk } from './suites/zoom-walk-play.mjs';
 import { createSuite as createWordHerd } from './suites/word-herd-play.mjs';
 import { createSuite as createRhymeRally } from './suites/rhyme-rally-play.mjs';
+import { createSuite as createWordStack } from './suites/word-stack-play.mjs';
 import { createSuite as createVineSnip } from './suites/vine-snip-play.mjs';
 import { createSuite as createFarLights } from './suites/far-lights-play.mjs';
 import { createSuite as createBouncyLaunch } from './suites/bouncy-launch-play.mjs';
@@ -461,6 +462,7 @@ export const SUITES = [
   'zoomwalk',
   'wordherd',
   'rhymerally',
+  'wordstack',
   'vinesnip',
   'farlights',
   'bouncylaunch',
@@ -692,6 +694,7 @@ export const ALL_SUITES = [
   'zoomwalk',
   'wordherd',
   'rhymerally',
+  'wordstack',
   'vinesnip',
   'farlights',
   'bouncylaunch',
@@ -1131,6 +1134,7 @@ export function createChecks(fixture) {
   install(createZoomWalk(shared));
   install(createWordHerd(shared));
   install(createRhymeRally(shared));
+  install(createWordStack(shared));
   install(createVineSnip(shared));
   install(createFarLights(shared));
   install(createBouncyLaunch(shared));
@@ -1439,6 +1443,7 @@ export async function runSuite(suite, fixture) {
     zoomWalkPlay,
     wordHerdPlay,
     rhymeRallyPlay,
+    wordStackPlay,
     vineSnipPlay,
     farLightsPlay,
     bouncyLaunchPlay,
@@ -1727,6 +1732,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'zoomwalk') await zoomWalkPlay();
   if (suite === 'all' || suite === 'wordherd') await wordHerdPlay();
   if (suite === 'all' || suite === 'rhymerally') await rhymeRallyPlay();
+  if (suite === 'all' || suite === 'wordstack') await wordStackPlay();
   if (suite === 'all' || suite === 'vinesnip') await vineSnipPlay();
   if (suite === 'all' || suite === 'farlights') await farLightsPlay();
   if (suite === 'all' || suite === 'bouncylaunch') await bouncyLaunchPlay();
