@@ -26,7 +26,7 @@ const views = [
   ].flatMap((view) => [captionPlace(view, false), captionPlace(view, true)]),
 ];
 
-describe.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15])('Critter Sort level %i', (level) => {
+describe.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16])('Critter Sort level %i', (level) => {
   it('keeps every bank state usable and the demonstrated drop in the correct region', () => {
     const plan = planFor(level);
     const { critters, cast, count } = plan;
@@ -67,7 +67,7 @@ describe.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15])('Critter Sort lev
               expect(Math.hypot(p.x - other.x, p.y - other.y)).toBeGreaterThanOrEqual(2 * hit.radius);
           }
           for (const sign of layout.signs) {
-            const halfWidth = mode === 'butnot' ? 115 : 55;
+            const halfWidth = mode === 'butnot' || mode === 'which' ? 115 : 55;
             expect(sign.x - halfWidth).toBeGreaterThan(110);
             expect(sign.x + halfWidth).toBeLessThan(view.w - 110);
             expect(sign.y - 49).toBeGreaterThan(0);

@@ -5194,7 +5194,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
 
     if (!only || only === 'sort')
       for (let level = fromLevel; level <= Number(process.env.TO_LEVEL || 5); level++) {
-        if (level === 15) await page.setViewportSize({ width: 390, height: 844 });
+        if (level >= 15) await page.setViewportSize({ width: 390, height: 844 });
         await launch('critter-sort', level);
         const { mode, rounds } = await page.evaluate(() => neo.scene.game.plan);
         const settle = async () => {
@@ -5219,6 +5219,77 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         };
         for (let n = 0; n < rounds; n++) {
           await idle(n);
+          if (level === 16) {
+            // Which Example?: tap the one waiting critter the two signs split; alike critters explain and count once.
+            const info = await page.evaluate(async () => {
+              const L = await import('/src/games/critter-sort/logic.ts');
+              const g = neo.scene.game;
+              const [a, b] = g.round.options;
+              return {
+                answer: L.whichAnswer(g.round),
+                alike: g.sorters.flatMap((s, i) =>
+                  i >= L.WHICH_SORTED && !L.separates(s.c, a, b) ? [i] : [],
+                ),
+                sorted: g.sorters
+                  .slice(0, L.WHICH_SORTED)
+                  .every((s) => s.placed && s.node.eventMode === 'none'),
+                twoSigns:
+                  L.consistent(g.round.critters.slice(0, L.WHICH_SORTED), g.round.placed, a) &&
+                  L.consistent(g.round.critters.slice(0, L.WHICH_SORTED), g.round.placed, b),
+              };
+            });
+            assert.equal(info.sorted, true, 'the sorted three start placed and still');
+            assert.equal(info.twoSigns, true, 'both signs fit the sorted three');
+            assert.equal(info.alike.length, 2);
+            const tapCritter = async (i) => {
+              await page.evaluate((i) => {
+                const p = neo.scene.game.sorters[i].node.toGlobal({ x: 0, y: -120 });
+                kit.tap(p.x, p.y);
+              }, i);
+              await page.waitForTimeout(400);
+            };
+            if (n === 0) {
+              await screenshot('critter-sort-16-phone');
+              await tapCritter(info.alike[0]);
+              await settle();
+              assert.deepEqual(await counts(), [1, 0]);
+              await tapCritter(info.alike[0]);
+              await settle();
+              assert.deepEqual(await counts(), [1, 0], 'the same alike critter counts once');
+              await tapCritter(info.alike[1]);
+              await settle();
+              assert.deepEqual(await counts(), [2, 1]);
+              assert.equal(
+                await page.evaluate((i) => neo.scene.game.hinting === neo.scene.game.sorters[i], info.answer),
+                true,
+                'two misses glow the telling critter',
+              );
+              await screenshot('critter-sort-16-hint');
+            }
+            await tapCritter(info.answer);
+            await page.waitForFunction(
+              (n) => neo.scene.finished || neo.scene.game.index > n || neo.scene.game.revealed,
+              n,
+              { timeout: 15000 },
+            );
+            if (n === 0) {
+              const after = await page.evaluate((i) => {
+                const g = neo.scene.game;
+                const s = g.sorters[i];
+                return { placed: s.placed, rule: g.round.rules[0] };
+              }, info.answer);
+              assert.ok(
+                after.placed === 'left' || after.placed === 'out',
+                'the telling critter takes its place',
+              );
+              await page.waitForTimeout(600);
+              await screenshot('critter-sort-16-reveal');
+            }
+            await page.waitForFunction((n) => neo.scene.finished || neo.scene.game.index > n, n, {
+              timeout: 20000,
+            });
+            continue;
+          }
           if (level === 15) {
             // Galaxy shapes: round 0 sorts on one hoop and the leaf mat; the edge-on galaxy is right on either.
             const info = await page.evaluate(async () => {
@@ -5592,7 +5663,9 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         await finished('critter-sort');
         assert.deepEqual(await score('critter-sort'), level === 15 ? [3, 1] : [2, 1]);
         log(
-          `Critter Sort ${level} (${mode}): critters dragged into hoops, the middle and the leaf mat where present, bare-grass drops free, wrong places explained as misses, glow hint, ${mode === 'guess' ? 'rules guessed, ' : ''}saved score and sticker passed`,
+          mode === 'which'
+            ? `Critter Sort 16 (which): sorted three fit both signs, an alike critter explained and counted once, two misses glow the telling critter, the board turns to the true sign, three rounds, saved score and sticker passed`
+            : `Critter Sort ${level} (${mode}): critters dragged into hoops, the middle and the leaf mat where present, bare-grass drops free, wrong places explained as misses, glow hint, ${mode === 'guess' ? 'rules guessed, ' : ''}saved score and sticker passed`,
         );
       }
 
