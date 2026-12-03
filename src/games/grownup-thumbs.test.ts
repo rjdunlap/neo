@@ -195,6 +195,7 @@ import { LEVELS as wordLevels, planFor as wordPlan } from './word-search/logic';
 
 import { planRound as rainPlan, rainLayout } from './rainbreak/logic';
 import { hopLayout as wordHopLayout, planRound as wordHopPlan } from './word-hop/logic';
+import { bumperLayout } from './letter-bumpers/logic';
 /**
  * The smallest thing a thumb has to hit in each upright grown-up game, at the grown-up band's levels on a 390 × 844 phone
  * (roadmap recommendation 6, docs/definitions/phone-portrait.md#thumb-sizes-of-the-upright-grown-up-games-measured-2026-11-18). Each entry
@@ -241,6 +242,16 @@ const MEASURE: Record<string, () => Size[]> = {
         }),
       ),
     ),
+  'letter-bumpers': () => {
+    // Levels 4–5 keep the school table: the three launch pads, the tilt arrows and Shoot.
+    const l = bumperLayout(v)!;
+    return [
+      ...l.pads.map((b): Size => ['launch pad', side(b)]),
+      ['tilt arrow', side(l.left)],
+      ['tilt arrow', side(l.right)],
+      ['shoot', side(l.shoot)],
+    ];
+  },
   'bond-beads': () => {
     // Level 8: nine beads (their touch circle is the body's radius plus 14, at the bead scale), Check, Undo, Start again.
     const l = bondLayout(v, 9, 3)!;
@@ -908,6 +919,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'tile-pairs': { px: 50.8, what: 'button' },
   'truth-bridge': { px: 52.8, what: 'plank' },
   'wave-ribbon': { px: 50.8, what: 'button' },
+  'letter-bumpers': { px: 60.9, what: 'tilt arrow' },
   'welcome-ways': { px: 50.8, what: 'socket' },
   'word-code': { px: 44.7, what: 'key' },
   'word-hop': { px: 60.9, what: 'back arrow' },

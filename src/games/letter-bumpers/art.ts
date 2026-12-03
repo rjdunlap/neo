@@ -10,11 +10,18 @@ const FELT = 0x7cc6a4,
   RAIL = 0xe9d6b4,
   SIGN_OFF = 0xd9cdb8;
 
+/** One sign in the catch tray: its slots ('' while empty), the word it spells, and whether it is lit. */
+export interface SignArt {
+  tray: readonly string[];
+  target: string;
+  lit: boolean;
+}
+
 /**
- * The table in its own units: a wooden frame, the catch tray with a sign above it, the green field and the launch rail.
- * `tray` holds one string per slot ('' while empty); `lit` turns the sign on.
+ * The table in its own units: a wooden frame, the catch tray with its sign (or a pair's two, with "or" between), the
+ * green field and the launch rail.
  */
-export function tableArt(tray: readonly string[], target: string, lit: boolean, made: readonly string[]) {
+export function tableArt(signs: readonly SignArt[], made: readonly string[]) {
   const c = new Container();
   const g = new Graphics();
   g.roundRect(-14, -14, TABLE.w + 28, TABLE.h + 28, 36)
@@ -35,11 +42,46 @@ export function tableArt(tray: readonly string[], target: string, lit: boolean, 
   g.rect(0, 0, TABLE.w, TABLE.tray).fill(cream);
   g.moveTo(0, TABLE.tray).lineTo(TABLE.w, TABLE.tray).stroke({ width: 6, color: WOOD_LINE });
   c.addChild(g);
-  // Slots, big enough to read on a phone.
+  // Slots, big enough to read on a phone; a pair's two signs sit either side of the middle.
+  const two = signs.length > 1;
+  const s = two ? 78 : 92,
+    gap = two ? 8 : 14;
+  signs.forEach(({ tray, target, lit }, k) => {
+    const mid = two ? TABLE.w / 2 + (k ? 1 : -1) * 152 : TABLE.w / 2;
+    drawSign(c, tray, target, lit, mid, s, gap);
+  });
+  if (two) {
+    const or = label('or', 30, swatch.brown.line);
+    or.position.set(TABLE.w / 2, TABLE.tray / 2);
+    c.addChild(or);
+  }
+  // Family words already made, small on the left of the tray.
+  made.forEach((w, i) => {
+    const l = label(w, 30, swatch.green.line);
+    l.position.set(56, 36 + i * 40);
+    c.addChild(l);
+  });
+  if (!two && signs[0].lit) {
+    const glow = new Graphics();
+    for (const dx of [-1, 1])
+      glow.star(TABLE.w / 2 + dx * 250, TABLE.tray / 2, 5, 26, 12).fill(swatch.yellow.fill);
+    c.addChild(glow);
+  }
+  return c;
+}
+
+function drawSign(
+  c: Container,
+  tray: readonly string[],
+  target: string,
+  lit: boolean,
+  mid: number,
+  s: number,
+  gap: number,
+) {
   const n = tray.length;
-  const s = 92;
   tray.forEach((ch, i) => {
-    const x = TABLE.w / 2 + (i - (n - 1) / 2) * (s + 14);
+    const x = mid + (i - (n - 1) / 2) * (s + gap);
     const t = new Graphics()
       .roundRect(x - s / 2, TABLE.tray / 2 - s / 2, s, s, 16)
       .fill(ch ? (lit ? swatch.yellow.fill : cream) : SIGN_OFF)
@@ -52,19 +94,6 @@ export function tableArt(tray: readonly string[], target: string, lit: boolean, 
     l.position.set(x, TABLE.tray / 2 + 2);
     c.addChild(l);
   });
-  // Family words already made, small on the left of the tray.
-  made.forEach((w, i) => {
-    const l = label(w, 30, swatch.green.line);
-    l.position.set(56, 36 + i * 40);
-    c.addChild(l);
-  });
-  if (lit) {
-    const glow = new Graphics();
-    for (const dx of [-1, 1])
-      glow.star(TABLE.w / 2 + dx * 250, TABLE.tray / 2, 5, 26, 12).fill(swatch.yellow.fill);
-    c.addChild(glow);
-  }
-  return c;
 }
 
 /** A round letter bumper; `flash` lights it up just after a bump. */

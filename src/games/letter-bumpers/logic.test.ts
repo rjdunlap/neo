@@ -24,11 +24,11 @@ import {
 const tables: [string, number, Table][] = Object.entries(PLANS).flatMap(([lv, p]) =>
   p.tables.map(
     (t) =>
-      [`level ${lv} ${t.goal.kind === 'word' ? t.goal.word : '_' + t.goal.ending}`, Number(lv), t] as [
-        string,
-        number,
-        Table,
-      ],
+      [
+        `level ${lv} ${t.goal.kind === 'word' ? t.goal.word : t.goal.kind === 'pair' ? t.goal.words.join(' or ') : '_' + t.goal.ending}`,
+        Number(lv),
+        t,
+      ] as [string, number, Table],
   ),
 );
 const planOf = (lv: number, table: Table): Plan => ({ level: lv, guide: PLANS[lv].guide, table });
@@ -51,9 +51,10 @@ function playByHints(r: BumperRound, limit = 60) {
 }
 
 describe('Letter Bumpers levels', () => {
-  it('has school levels 1–3, each described', () => {
+  it('has school levels 1–3 and grown-up levels 4–5, each described', () => {
     expect(LEVELS.school).toEqual({ min: 1, max: 3 });
-    for (let lv = 1; lv <= 3; lv++) expect(describeLevel(lv)).toBe(PLANS[lv].name);
+    expect(LEVELS.grownup).toEqual({ min: 4, max: 5 });
+    for (let lv = 1; lv <= 5; lv++) expect(describeLevel(lv)).toBe(PLANS[lv].name);
   });
 
   it('a seeded round picks one of the level’s tables', () => {
@@ -66,6 +67,7 @@ describe('Letter Bumpers levels', () => {
 describe.each(tables)('%s', (_, lv, t) => {
   it('asks only for reviewed everyday words, and bumpers stand on the field apart', () => {
     if (t.goal.kind === 'word') expect(WORDS.has(t.goal.word)).toBe(true);
+    else if (t.goal.kind === 'pair') for (const w of t.goal.words) expect(WORDS.has(w), w).toBe(true);
     else expect(familyWords(t.goal.ending).length).toBeGreaterThanOrEqual(t.goal.count + 2);
     for (const b of t.bumpers) {
       expect(b.letter).toMatch(/^[A-Z]$/);
@@ -99,6 +101,11 @@ describe.each(tables)('%s', (_, lv, t) => {
     if (t.goal.kind === 'word') {
       for (const ch of t.goal.word) expect(caught.has(ch), ch).toBe(true);
       for (const s of ALL_SHOTS) expect(new BumperRound(planOf(lv, t)).wouldCatch(s).length).toBeLessThan(3);
+    } else if (t.goal.kind === 'pair') {
+      for (const w of t.goal.words) for (const ch of w) expect(caught.has(ch), `${w} ${ch}`).toBe(true);
+      // A decoy stands on the table too.
+      const all = t.goal.words.join('');
+      expect(t.bumpers.some((b) => !all.includes(b.letter))).toBe(true);
     } else {
       const g = t.goal;
       const makes = [...caught].filter((ch) => WORDS.has(ch + g.ending));
@@ -108,7 +115,56 @@ describe.each(tables)('%s', (_, lv, t) => {
     }
   });
 
-  if (lv > 1)
+  if (t.goal.kind === 'pair') {
+    const [a, b] = t.goal.words;
+    const onlyA = [...a].filter((c) => !b.includes(c));
+    const onlyB = [...b].filter((c) => !a.includes(c));
+    const hitsOf = ALL_SHOTS.map((s) => letters(t, traceShot(t.bumpers, s).hits));
+
+    it('the two signs’ own letters lie on different shots, and a straight-up shot catches at most one', () => {
+      for (const h of hitsOf) {
+        expect(h.some((c) => onlyA.includes(c)) && h.some((c) => onlyB.includes(c)), h.join('')).toBe(false);
+      }
+      ALL_SHOTS.forEach((s, k) => {
+        if (s.tilt === 0)
+          expect(hitsOf[k].filter((c) => a.includes(c) || b.includes(c)).length).toBeLessThan(2);
+      });
+    });
+
+    it('either sign can be finished, and finishing one ends the round', () => {
+      for (const k of [0, 1] as const) {
+        const r = new BumperRound(planOf(lv, t));
+        const own = k ? onlyB : onlyA;
+        for (let n = 0; n < 40 && !r.done; n++) {
+          // Aim only at shots that help this sign and leave the other's own letters alone, as a player who chose it would.
+          const other = k ? onlyA : onlyB;
+          const s = ALL_SHOTS.find((s) => {
+            const got = r.wouldCatch(s);
+            return got.some((c) => r.needs()[k].includes(c)) && !got.some((c) => other.includes(c));
+          });
+          expect(s, `${k ? b : a} can still be helped`).toBeDefined();
+          r.choosePad(s!.pad);
+          r.tilt = s!.tilt;
+          r.shoot();
+        }
+        expect(r.done).toBe(true);
+        expect(r.winner).toBe(k);
+        expect(r.signs[k].tray.join('')).toBe(k ? b : a);
+        expect(own.length).toBeGreaterThan(0);
+      }
+    });
+
+    if (lv === 5)
+      it('each sign needs a bank: one of its own letters is only ever the second bump', () => {
+        for (const own of [onlyA, onlyB])
+          expect(
+            own.some((c) => hitsOf.every((h) => h.indexOf(c) !== 0)),
+            own.join(''),
+          ).toBe(true);
+      });
+  }
+
+  if (lv > 1 && lv < 4)
     it('straight-up shots never catch what the word needs: it takes a bank', () => {
       const r = new BumperRound(planOf(lv, t));
       for (const s of ALL_SHOTS.filter((s) => s.tilt === 0)) {
@@ -124,6 +180,7 @@ describe.each(tables)('%s', (_, lv, t) => {
     expect(r.done).toBe(true);
     expect(r.misses).toBe(0);
     if (t.goal.kind === 'word') expect(r.tray.join('')).toBe(t.goal.word);
+    else if (t.goal.kind === 'pair') expect(r.signs[r.winner!].tray.join('')).toBe(t.goal.words[r.winner!]);
     else expect(r.made.every((w) => WORDS.has(w))).toBe(true);
   });
 
@@ -146,6 +203,24 @@ describe.each(tables)('%s', (_, lv, t) => {
 });
 
 describe('Letter Bumpers rounds', () => {
+  it('a letter both signs share fills both, and the hint keeps to one sign', () => {
+    const t = PLANS[5].tables[0]; // WEB or TUB: B is in both
+    const r = new BumperRound(planOf(5, t));
+    expect(r.wants('B') && r.wants('W') && r.wants('T')).toBe(true);
+    const b = ALL_SHOTS.find((s) => r.wouldCatch(s).join('') === 'B')!;
+    r.choosePad(b.pad);
+    r.tilt = b.tilt;
+    r.shoot();
+    expect(r.tray).toEqual(['', '', 'B']);
+    expect(r.second).toEqual(['', '', 'B']);
+    expect(r.wants('B')).toBe(false);
+    // From here the hints finish one sign without catching for the other.
+    const before = r.needs();
+    playByHints(r);
+    const k = r.winner!;
+    expect(r.needs()[1 - k]).toEqual(before[1 - k]);
+  });
+
   it('a word’s tray fills in place, whatever order the letters come in', () => {
     const r = new BumperRound(planOf(1, PLANS[1].tables[0]));
     r.choosePad(2);

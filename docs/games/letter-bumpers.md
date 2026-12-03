@@ -2,19 +2,22 @@
 
 <!-- generated: from src/games/letter-bumpers; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `letter-bumpers` · **Land:** Story Grove · **Ages:** school · **Challenge:** words · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `letter-bumpers` · **Land:** Story Grove · **Ages:** school–grown-up · **Challenge:** words · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
-**Skills:** spelling three-letter words, finding words that share an ending, aiming a bank shot for a letter you need
+**Skills:** spelling three-letter words, finding words that share an ending, aiming a bank shot for a letter you need, choosing which of two words to finish
 
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–3 |
+| grown-up | 4–5 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Catch the letters of a word, with the whole path shown |
 | 2 | Bank shots: the guide shows only the first bump |
 | 3 | A word family: catch first letters that make two words |
+| 4 | Two signs: finish either one |
+| 5 | Two signs, each needing a bank off a bumper |
 
 <!-- end generated -->
 
