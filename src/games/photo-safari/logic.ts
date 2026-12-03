@@ -20,7 +20,8 @@ export type SafariMode =
   | 'true'
   | 'mystery'
   | 'field'
-  | 'night';
+  | 'night'
+  | 'frame';
 export type Animal = 'cat' | 'dog' | 'bunny' | 'pig' | 'duck' | 'bear';
 export type Action = 'jumping' | 'sleeping' | 'eating' | 'dancing' | 'waving' | 'swimming';
 export type Spot = 'tree' | 'bush' | 'rock' | 'pond';
@@ -89,13 +90,25 @@ export const NIGHT_PLAN: SafariPlan = {
   name: 'Night Safari: photograph the Moon, the cloud, the star, then the brightest light',
 };
 
+export const FRAME_LEVEL = 19;
+const FRAME_PLAN: SafariPlan = {
+  mode: 'frame',
+  photos: 4,
+  animals: 3,
+  name: "Outside the frame: open the friend's photo to see all of it, then thumbs up or down: is what they said still true?",
+};
+
 export const LEVELS: BandLevels = {
   lap: { min: 1, max: NIGHT_LEVEL, order: [BIG_LEVEL, 1, 2, NIGHT_LEVEL] },
   // "Who is sleeping?" (12) is the toddler step after naming; younger players never hear a false claim (9 is school only).
   toddler: { min: 1, max: NIGHT_LEVEL, order: [1, 2, 12, NIGHT_LEVEL] },
   preschool: { min: 2, max: NIGHT_LEVEL, order: [2, 3, 4, NIGHT_LEVEL] },
   prek: { min: 3, max: NIGHT_LEVEL, order: [3, 4, 5, NIGHT_LEVEL] },
-  school: { min: 4, max: 17, order: [4, 5, 6, 7, 8, 9, 10, 11, MYSTERY_LEVEL, BEST_LEVEL, 16, 17] },
+  school: {
+    min: 4,
+    max: FRAME_LEVEL,
+    order: [4, 5, 6, 7, 8, 9, 10, 11, MYSTERY_LEVEL, BEST_LEVEL, 16, 17, FRAME_LEVEL],
+  },
 };
 
 export const TELL_WHICH_LEVEL = 10;
@@ -147,6 +160,7 @@ const PLANS_BY_ID: Record<number, SafariPlan> = {
   [MYSTERY_LEVEL]: MYSTERY_PLAN,
   [BEST_LEVEL]: BEST_PLAN,
   [NIGHT_LEVEL]: NIGHT_PLAN,
+  [FRAME_LEVEL]: FRAME_PLAN,
   [16]: {
     mode: 'field',
     photos: 1,
@@ -1065,4 +1079,67 @@ export function skyThingAt(pts: SafariPoint[], p: SafariPoint): number {
     }
   });
   return best;
+}
+
+export const FRAME_WIDTH = 640;
+export const FRAME_HEIGHT = 400;
+export const FRAME_SLOT_X = [109, 320, 531] as const;
+export const FRAME_CROP_WIDTH = 190;
+export const FRAME_BODY_HALF = 95;
+
+export interface FrameRound {
+  kind: 'alone' | 'only';
+  sightings: Sighting[];
+  target: number;
+  peer: number | null;
+  truth: boolean;
+}
+
+export function frameRounds(rng: Rng): FrameRound[] {
+  const kinds = rng.shuffle<FrameRound['kind']>(['alone', 'only']);
+  return kinds.flatMap((kind) =>
+    rng.shuffle([true, false]).map((truth) => {
+      const sightings = meadow(rng);
+      const target = rng.int(0, 2);
+      const subject = sightings[target];
+      const others = [0, 1, 2].filter((i) => i !== target);
+      let peer: number | null = null;
+      if (kind === 'alone') {
+        // Use the same pond in true and false crops. Only the full photo shows whether a peer shares it.
+        const pond = sightings.findIndex((s) => s.spot === 'pond');
+        if (pond >= 0) [sightings[target].spot, sightings[pond].spot] = [sightings[pond].spot, subject.spot];
+        subject.spot = 'pond';
+        for (const friend of sightings) friend.action = rng.pick(actionsAt(friend.spot));
+        if (!truth) {
+          peer = rng.pick(others.filter((i) => Math.abs(i - target) === 1));
+          const other = sightings[peer];
+          other.spot = 'pond';
+          other.action = rng.pick(actionsAt('pond').filter((action) => action !== subject.action));
+        }
+      }
+      if (kind === 'only') {
+        const actions = rng.shuffle(actionsAt('tree'));
+        subject.action = actions[0];
+        others.forEach((i, n) => (sightings[i].action = actions[n + 1]));
+        if (!truth) {
+          peer = rng.pick(others);
+          sightings[peer].action = subject.action;
+        }
+      }
+      return { kind, sightings, target, peer, truth };
+    }),
+  );
+}
+
+export function frameClaim({ kind, sightings, target }: FrameRound): string {
+  const { animal, action, spot } = sightings[target];
+  return kind === 'alone'
+    ? `the ${animal} is all alone ${PLACE_WORDS[spot]}`
+    : `the ${animal} is the only one ${action}`;
+}
+
+export function frameShows({ kind, sightings, target, peer }: FrameRound): string {
+  const { action, spot } = sightings[target];
+  const what = kind === 'alone' ? PLACE_WORDS[spot] : action;
+  return peer === null ? `nobody else is ${what}` : `the ${sightings[peer].animal} is ${what} too`;
 }
