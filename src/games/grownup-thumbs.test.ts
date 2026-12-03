@@ -187,6 +187,7 @@ import { plannerLayout } from './village-planner/layout';
 import { outcropLayout } from './outcrop-detective/layout';
 import { commissionerLayout } from './water-commissioner/layout';
 import { CASES as COMMISSIONER_CASES } from './water-commissioner/logic';
+import { planRound as trailPlan, trailLayout } from './word-trails/logic';
 import { wordLayout } from './word-code/layout';
 import { PLANS as codePlans } from './word-code/logic';
 import { PAD, touchFrame as wordFrame, touchSquare } from './word-search/layout';
@@ -804,6 +805,21 @@ const MEASURE: Record<string, () => Size[]> = {
         ...f.btn.map((b): Size => ['button', side(b)]),
       ] as Size[];
     }),
+  'word-trails': () =>
+    // Levels 4–6, both maps of each: the map squares, Go, the back arrow, the word line and the letters.
+    [4, 5, 6].flatMap((level) =>
+      [0.25, 0.75].flatMap((r) => {
+        const l = trailLayout(
+          v,
+          trailPlan(level, () => r),
+        )!;
+        return [
+          ...l.cells.flat().map((b): Size => ['map square', side(b)]),
+          ...[l.go, l.undo].map((b): Size => ['button', side(b)]),
+          ...[...l.word, ...l.tiles].map((b): Size => ['letter', side(b)]),
+        ];
+      }),
+    ),
 };
 
 /**
@@ -880,6 +896,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'welcome-ways': { px: 50.8, what: 'socket' },
   'word-code': { px: 44.7, what: 'key' },
   'word-search': { px: 44.2, what: 'letter square', slides: 32.5 },
+  'word-trails': { px: 63, what: 'map square' },
   'workshop-detective': { px: 45.7, what: 'mark toggle' },
 };
 

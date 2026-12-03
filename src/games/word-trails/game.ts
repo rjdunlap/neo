@@ -14,10 +14,13 @@ import {
   ROWS,
   TrailRound,
   board,
+  canFinish,
   cellsOf,
+  friendsReached,
   moves,
   planRound,
   reaches,
+  spend,
   trailLayout,
   type Box,
   type Cell,
@@ -29,6 +32,8 @@ import {
 const STEPS = [5, 7, 9, 12];
 /** The frogs' scale: small enough to sit in a square's corner without hiding its letter. */
 const FROG = 0.6;
+/** Each friend's colour (its frog and the ring on its square): pink, and purple for a grown-up map's second friend. */
+const FRIEND_COLORS = [swatch.pink, swatch.purple];
 
 class WordTrails implements Game {
   readonly round: TrailRound;
@@ -37,10 +42,10 @@ class WordTrails implements Game {
   /** Everything drawn from the layout and the state; rebuilt on any change. */
   private board = new Container();
   private readonly glowRing = new Graphics();
-  /** The frog and its friend sit above the board so a walk survives a rebuild. */
+  /** The frog and its friends sit above the board so a walk survives a rebuild. */
   private readonly critters = new Container();
   private readonly frog: Container;
-  private readonly friend: Container;
+  private readonly friends: Container[];
   /** The frog's square now (it stays where a short walk left it until the map changes). */
   private frogAt: Cell;
   private tiles: Container[] = [];
@@ -65,10 +70,13 @@ class WordTrails implements Game {
     );
     this.frog = frogArt();
     this.frog.scale.set(FROG);
-    this.friend = frogArt(swatch.pink);
-    this.friend.scale.set(FROG);
+    this.friends = this.round.plan.friends.map((_, i) => {
+      const f = frogArt(FRIEND_COLORS[i % FRIEND_COLORS.length]);
+      f.scale.set(FROG);
+      return f;
+    });
     this.critters.eventMode = 'none';
-    this.critters.addChild(this.friend, this.frog);
+    this.critters.addChild(...this.friends, this.frog);
     this.glowRing.eventMode = 'none';
     ctx.stage.addChild(this.backdrop, this.board, this.critters, this.glowRing);
     this.resize(ctx.view);
@@ -84,7 +92,7 @@ class WordTrails implements Game {
     return {
       level: r.plan.level,
       start: r.plan.start.word,
-      friend: [...r.plan.friend],
+      friends: r.plan.friends.map((f) => [...f]),
       rack: [...r.plan.rack],
       line: r.line.map((e) => r.letterOf(e)).join(''),
       laid: r.laid.map((l) => l.laid.word),
@@ -93,22 +101,30 @@ class WordTrails implements Game {
       busy: this.busy,
       finished: this.finished,
       next: r.nextMove(),
-      /** A word the letters left could lay that does not reach the friend, as taps (a scripted play's wrong turn). */
+      /**
+       * A word the letters left could lay that does not finish the trail, as taps (a scripted play's wrong turn): on a
+       * two-friend map, one that reaches a friend and spends a letter the other friend's crossing needs.
+       */
       decoy: this.decoy(),
     };
   }
 
   private decoy() {
     const r = this.round;
-    const m = moves(r.words, r.lettersLeft).find((x) => !reaches(r.plan, [...r.words, x.laid]));
+    const all = moves(r.words, r.lettersLeft).filter((x) => !reaches(r.plan, [...r.words, x.laid]));
+    const now = friendsReached(r.plan, r.words).length;
+    const m =
+      all.find(
+        (x) =>
+          friendsReached(r.plan, [...r.words, x.laid]).length > now &&
+          !canFinish(r.plan, [...r.words, x.laid], spend(r.lettersLeft, x)),
+      ) ?? all[0];
     return m ? { word: m.laid.word, cell: cellsOf(m.laid)[m.at], at: m.at } : null;
   }
 
   start() {
     const level = this.round.plan.level;
-    void this.ctx.instruct(
-      level === 3 ? 'word-trails.start.3' : level === 2 ? 'word-trails.start.2' : 'word-trails.start',
-    );
+    void this.ctx.instruct(level > 1 ? (`word-trails.start.${level}` as LineId) : 'word-trails.start');
   }
 
   destroy() {
@@ -147,9 +163,15 @@ class WordTrails implements Game {
     if (out.kind === 'letter') return void this.ctx.say('word-trails.letter', { letter: out.letter });
     if (out.kind === 'placed') {
       sfx.sparkle();
-      return void this.ctx.say(out.reaches ? 'word-trails.placed.reach' : 'word-trails.placed', {
-        word: out.word.toLowerCase(),
-      });
+      const two = this.round.plan.friends.length > 1;
+      const line = out.reaches
+        ? two
+          ? 'word-trails.placed.both'
+          : 'word-trails.placed.reach'
+        : two && out.more
+          ? 'word-trails.placed.one'
+          : 'word-trails.placed';
+      return void this.ctx.say(line, { word: out.word.toLowerCase() });
     }
     sfx.boing();
     if (out.kind === 'noroom') void this.ctx.say('word-trails.noroom', { word: out.word.toLowerCase() });
@@ -193,7 +215,7 @@ class WordTrails implements Game {
     void this.walk();
   }
 
-  /** The walk: the frog hops stone to stone toward its friend. */
+  /** The walk: the frog hops stone to stone to each friend the stones reach, then toward any still out of reach. */
   private async walk() {
     const r = this.round;
     // Every walk starts from the frog's own square.
@@ -220,17 +242,22 @@ class WordTrails implements Game {
     if (out.reached) {
       this.finished = true;
       sfx.tada();
-      const y = this.friend.y;
-      void this.ctx.tw.to(this.friend, { y: y - 30 }, { duration: 0.25, ease: ease.outQuad }).then(() => {
-        if (!this.gone) void this.ctx.tw.to(this.friend, { y }, { duration: 0.25, ease: ease.inQuad });
-      });
-      await this.ctx.say('word-trails.reach');
+      for (const f of this.friends) {
+        const y = f.y;
+        void this.ctx.tw.to(f, { y: y - 30 }, { duration: 0.25, ease: ease.outQuad }).then(() => {
+          if (!this.gone) void this.ctx.tw.to(f, { y }, { duration: 0.25, ease: ease.inQuad });
+        });
+      }
+      await this.ctx.say(this.friends.length > 1 ? 'word-trails.reach.both' : 'word-trails.reach');
       if (this.gone) return;
       this.ctx.finish({ misses: r.misses, hints: r.hints });
       return;
     }
     if (out.counted) sfx.boing();
-    await this.ctx.say(out.counted ? 'word-trails.stuck' : 'word-trails.short');
+    const some = this.friends.length > 1 && friendsReached(r.plan, r.words).length > 0;
+    await this.ctx.say(
+      out.counted ? 'word-trails.stuck' : some ? 'word-trails.short.other' : 'word-trails.short',
+    );
     if (this.gone) return;
     this.busy = false;
   }
@@ -269,11 +296,13 @@ class WordTrails implements Game {
     map.position.set(l.map.x, l.map.y);
     map.eventMode = 'none';
     this.board.addChild(map);
-    const goal = goalArt(l.cell);
-    const fb = this.cellBox(plan.friend);
-    goal.position.set(fb.x, fb.y);
-    goal.eventMode = 'none';
-    this.board.addChild(goal);
+    plan.friends.forEach((f, i) => {
+      const goal = goalArt(l.cell, FRIEND_COLORS[i % FRIEND_COLORS.length]);
+      const fb = this.cellBox(f);
+      goal.position.set(fb.x, fb.y);
+      goal.eventMode = 'none';
+      this.board.addChild(goal);
+    });
 
     // The letters on the map: each one a stepping stone and a letter to cross.
     const letters = board(r.words);
@@ -333,12 +362,14 @@ class WordTrails implements Game {
   }
 
   private placeCritters() {
-    const f = this.cellBox(this.round.plan.friend);
-    this.friend.position.set(f.x + this.corner().x, f.y + this.corner().y);
+    this.round.plan.friends.forEach((cell, i) => {
+      const f = this.cellBox(cell);
+      this.friends[i].position.set(f.x + this.corner().x, f.y + this.corner().y);
+    });
     // Mid-walk the hop under way carries on (killing it would leave its promise, and the walk, waiting forever).
     if (this.busy) return;
-    // A finished trail leaves the frog beside its friend; otherwise it stands where it last stopped.
-    const at = this.round.done ? this.round.plan.friend : this.frogAt;
+    // A finished trail leaves the frog beside the friend it reached last; otherwise it stands where it last stopped.
+    const at = this.frogAt;
     const b = this.cellBox(at);
     const o = this.corner();
     this.frog.position.set(b.x + o.x - (this.round.done ? 26 : 0), b.y + o.y);
