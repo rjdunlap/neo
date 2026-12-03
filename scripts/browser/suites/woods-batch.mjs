@@ -2688,12 +2688,12 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         // CLOCK_BAND=preschool plays level 1 at preschool: the little model clock shows each target hour from the start.
         await launch('clock-tower', level, 'Mia', process.env.CLOCK_BAND);
         const mode = await page.evaluate(() => neo.scene.game.plan.mode);
-        const copying = await page.evaluate(() => neo.scene.game.copying);
-        assert.equal(
-          copying,
-          process.env.CLOCK_BAND === 'preschool' && level === 1,
-          'the model only at preschool 1',
-        );
+        const { copying, band } = await page.evaluate(() => ({
+          copying: neo.scene.game.copying,
+          band: neo.scene.game.ctx.band,
+        }));
+        // Level 1 opens at preschool unless CLOCK_BAND says otherwise, since preschool is its youngest band.
+        assert.equal(copying, band === 'preschool' && level === 1, 'the model only at preschool 1');
         // U7 R4: a right answer's line (`clock.yay`, `clock.itis`, level 6's example) never holds the tower. Each is
         // stretched to at least 6 s of game time (the chime and sweep run on game time too, so a slow headless frame rate
         // cannot blur them), and the next task must open before the line ends; its instruction is still said (at the

@@ -1,6 +1,5 @@
 import { Circle, Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
-import { cream, ink, swatch, wood } from '../../art/palette';
-import { paperCircle } from '../../art/paper';
+import { ink, swatch, wood } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { sfx } from '../../audio/sfx';
 import { onTap, palmOnGlass } from '../../engine/input';
@@ -42,59 +41,29 @@ import {
   type ClockTask,
   type Visit,
 } from './logic';
-import { R, START_CARD, STRIP, VISIT_SIGN, towerLayout } from './layout';
+import { R, START_CARD, VISIT_SIGN, towerLayout } from './layout';
 import { miniClock } from './common';
-
-/** Little pictures of the day, for reading the clock. */
-function eventArt(id: string): Graphics {
-  const g = new Graphics();
-  if (id === 'breakfast') {
-    g.moveTo(-36, -4)
-      .quadraticCurveTo(0, 44, 36, -4)
-      .closePath()
-      .fill(swatch.blue.fill)
-      .stroke({ width: 4, color: swatch.blue.line });
-    g.ellipse(0, -6, 34, 8).fill(swatch.yellow.light);
-    g.moveTo(20, -10).lineTo(40, -36).stroke({ width: 6, color: swatch.white.line, cap: 'round' });
-  } else if (id === 'school') {
-    g.rect(-34, -10, 68, 44).fill(swatch.red.fill).stroke({ width: 4, color: swatch.red.line });
-    g.poly([-42, -10, 0, -40, 42, -10]).fill(swatch.red.line);
-    g.rect(-8, 12, 16, 22).fill(wood.fill).circle(0, -18, 7).fill(0xffffff).stroke({ width: 2, color: ink });
-  } else if (id === 'lunch') {
-    g.poly([-38, 20, 0, -30, 38, 20])
-      .fill(swatch.yellow.light)
-      .stroke({ width: 4, color: wood.line, join: 'round' });
-    g.moveTo(-28, 8)
-      .lineTo(28, 8)
-      .stroke({ width: 6, color: swatch.green.fill })
-      .moveTo(-22, 0)
-      .lineTo(22, 0)
-      .stroke({ width: 5, color: swatch.red.fill });
-  } else if (id === 'park') {
-    g.moveTo(-30, 34)
-      .lineTo(-30, -26)
-      .lineTo(30, 34)
-      .stroke({ width: 6, color: swatch.orange.line, cap: 'round', join: 'round' });
-    g.moveTo(-30, -26).lineTo(-12, -26).lineTo(-12, 34).stroke({ width: 5, color: swatch.orange.fill });
-    g.circle(26, -16, 12).fill(swatch.pink.fill).stroke({ width: 3, color: swatch.pink.line });
-  } else if (id === 'bath') {
-    g.roundRect(-40, -4, 80, 34, 14).fill(0xffffff).stroke({ width: 4, color: swatch.blue.line });
-    for (const [x, y, r] of [
-      [-20, -10, 10],
-      [0, -18, 12],
-      [20, -8, 9],
-      [12, -30, 6],
-    ])
-      g.circle(x, y, r)
-        .fill({ color: swatch.blue.light, alpha: 0.9 })
-        .stroke({ width: 2, color: swatch.blue.fill });
-  } else {
-    g.roundRect(-40, 4, 80, 24, 8).fill(swatch.purple.fill).stroke({ width: 4, color: swatch.purple.line });
-    g.roundRect(-40, -8, 26, 16, 6).fill(0xffffff);
-    g.circle(22, -26, 14).fill(swatch.yellow.fill).circle(28, -30, 12).fill(swatch.purple.light);
-  }
-  return g;
-}
+import {
+  bellArt,
+  drawDial,
+  drawDurationBadge,
+  drawExampleHand,
+  drawHand,
+  drawHandKey,
+  drawTimeStrip,
+  drawTower,
+  eventArt,
+  exampleDial,
+  fivesArc,
+  ghostHand,
+  glowAround,
+  intervalArrow,
+  paintHalfToggle,
+  paintStartCard,
+  signCard,
+  spanArc,
+  stepArt,
+} from './art';
 
 /** Seconds of a quiet face in the lesson before a yellow long hand shows where to turn it and the pet asks. */
 const LESSON_NUDGE = 6;
@@ -206,7 +175,7 @@ class ClockTower implements Game {
       },
       ctx.view,
     );
-    this.drawFace();
+    drawDial(this.face, this.plan.mode === 'five');
     this.ghost.eventMode = 'none';
     this.minuteArc.eventMode = 'none';
     this.glow.eventMode = 'none';
@@ -222,18 +191,12 @@ class ClockTower implements Game {
     // Pixi's pointer event system listens for pointerup, but not native pointercancel.
     this.ctx.listen(window, 'pointercancel', this.cancelPointer);
     this.request.addChild(
-      new Graphics().roundRect(-125, -60, 250, 120, 22).fill(cream).stroke({ width: 4, color: wood.line }),
+      signCard(250, 120, 22, 4),
       this.requestHeading,
       this.requestTime,
       this.durationBadge,
     );
-    this.durationBadge.addChild(
-      new Graphics()
-        .roundRect(-48, -20, 96, 40, 12)
-        .fill(swatch.yellow.light)
-        .stroke({ width: 3, color: swatch.yellow.line }),
-      label('+30 min', 20, ink),
-    );
+    drawDurationBadge(this.durationBadge);
     this.durationBadge.position.set(60, 4);
     this.durationBadge.visible = this.plan.mode === 'half-later';
     this.requestHeading.y = this.plan.mode === 'half-later' ? -36 : -34;
@@ -246,25 +209,7 @@ class ClockTower implements Game {
     onTap(this.request, () => {
       if (!this.busy && !this.finished && !this.lesson.on && !this.askNow()) void this.instruction();
     });
-    // A length and shape key, so color is never the only cue for choosing a hand.
-    const key = new Graphics()
-      .moveTo(-90, 0)
-      .lineTo(-35, 0)
-      .stroke({ width: 10, color: swatch.blue.line, cap: 'round' })
-      .circle(-35, 0, 10)
-      .fill(swatch.blue.line);
-    key
-      .moveTo(-90, 44)
-      .lineTo(0, 44)
-      .stroke({ width: 7, color: swatch.red.line, cap: 'round' })
-      .poly([-10, 44, 0, 34, 10, 44, 0, 54])
-      .fill(swatch.red.line);
-    this.handKey.addChild(key);
-    const short = label('Short: middle', 26, ink);
-    short.position.set(62, 0);
-    const long = label('Long: edge', 26, ink);
-    long.position.set(78, 44);
-    this.handKey.addChild(short, long);
+    drawHandKey(this.handKey);
     this.appointmentHeading.visible = this.plan.mode === 'read';
     this.appointmentHeading.eventMode = 'none';
     this.handKey.visible = this.plan.mode !== 'read';
@@ -272,9 +217,7 @@ class ClockTower implements Game {
     // Explanations take no input and leave the existing clock, sign and bell untouched.
     this.comparison.eventMode = 'none';
     this.comparison.visible = false;
-    this.comparison.addChild(
-      new Graphics().roundRect(-125, -80, 250, 160, 20).fill(cream).stroke({ width: 3, color: wood.line }),
-    );
+    this.comparison.addChild(signCard(250, 160, 20, 3));
     const before = label('Before', 20, ink);
     before.position.set(-65, -58);
     const after = label(this.plan.mode === 'earlier' ? '−1 hour' : '+1 hour', 20, ink);
@@ -292,12 +235,8 @@ class ClockTower implements Game {
     const copy = label('Copy this clock', 22, ink);
     copy.y = -58;
     this.modelFace.y = 14;
-    this.model.addChild(
-      new Graphics().roundRect(-125, -80, 250, 160, 20).fill(cream).stroke({ width: 3, color: wood.line }),
-      copy,
-      this.modelFace,
-    );
-    this.bell = new RoundButton(this.bellArt(), swatch.white, 60, () => void this.check());
+    this.model.addChild(signCard(250, 160, 20, 3), copy, this.modelFace);
+    this.bell = new RoundButton(bellArt(), swatch.white, 60, () => void this.check());
     this.bell.visible = this.plan.mode !== 'read';
     this.minusButton = new RoundButton(stepArt(false), swatch.white, 55, () => this.step(-1));
     this.plusButton = new RoundButton(stepArt(true), swatch.white, 55, () => this.step(1));
@@ -331,10 +270,7 @@ class ClockTower implements Game {
     heading.y = -32;
     this.visitTimes.y = 4;
     this.visitLength.y = 38;
-    const back = new Graphics()
-      .roundRect(-w / 2, -h / 2, w, h, 22)
-      .fill(cream)
-      .stroke({ width: 4, color: wood.line });
+    const back = signCard(w, h, 22, 4);
     back.eventMode = 'none';
     this.visitSign.addChild(back, heading, this.visitTimes, this.visitLength);
     this.visitSign.hitArea = new Rectangle(-w / 2, -h / 2, w, h);
@@ -345,46 +281,6 @@ class ClockTower implements Game {
     });
     this.strip.eventMode = 'none';
     this.strip.addChild(this.stripArt);
-  }
-
-  /**
-   * The time strip: an hour ruler from an hour before the free time to an hour after it, the free time as a green band,
-   * and (once she chooses) the visit as a block above it, green where it fits inside and orange where it hangs outside.
-   */
-  private drawStrip(visit: Visit, start?: number) {
-    for (const n of this.strip.removeChildren()) if (n !== this.stripArt) n.destroy();
-    this.strip.addChild(this.stripArt);
-    const from = Math.floor((visit.open - 45) / 60) * 60;
-    const to = Math.ceil((visit.close + 45) / 60) * 60;
-    const { w, h } = STRIP;
-    const span = w - 40;
-    const x = (t: number) => -span / 2 + ((t - from) / (to - from)) * span;
-    const g = this.stripArt.clear();
-    g.roundRect(-w / 2, -h / 2, w, h, 16)
-      .fill({ color: cream, alpha: 0.92 })
-      .stroke({ width: 3, color: wood.line });
-    // The free time.
-    g.roundRect(x(visit.open), 4, x(visit.close) - x(visit.open), 22, 8)
-      .fill(swatch.green.light)
-      .stroke({ width: 3, color: swatch.green.line });
-    for (let t = from; t <= to; t += 15) {
-      const major = t % 60 === 0;
-      g.moveTo(x(t), major ? 26 : 30)
-        .lineTo(x(t), 38)
-        .stroke({ width: major ? 3 : 2, color: ink, alpha: major ? 0.8 : 0.35 });
-      if (major) {
-        const n = label(String(hourOf(t % 720)), 18, ink);
-        n.position.set(x(t), -24);
-        this.strip.addChild(n);
-      }
-    }
-    if (start === undefined) return;
-    // The visit she chose, above the band.
-    const fits = visitFit(visit, start) === 'fits';
-    const color = fits ? swatch.yellow : swatch.orange;
-    g.roundRect(x(start), -14, x(start + visit.length) - x(start), 16, 6)
-      .fill(fits ? color.fill : color.light)
-      .stroke({ width: 3, color: color.line });
   }
 
   /** The three start cards for this visit: a little clock and the digital time; a tap chooses. */
@@ -411,14 +307,9 @@ class ClockTower implements Game {
 
   /** Cards are plain until one is chosen; then it is outlined in yellow and the others fade. */
   private paintStarts() {
-    const { w, h } = START_CARD;
     for (const c of this.starts) {
       const picked = this.chosen === c.start;
-      c.back
-        .clear()
-        .roundRect(-w / 2, -h / 2, w, h, 20)
-        .fill(picked ? swatch.yellow.light : cream)
-        .stroke({ width: picked ? 7 : 4, color: picked ? swatch.yellow.line : wood.line });
+      paintStartCard(c.back, picked);
       c.card.alpha = this.chosen === null || picked ? 1 : 0.45;
     }
     // The hands and bell wake up once a start is chosen.
@@ -432,7 +323,7 @@ class ClockTower implements Game {
     this.askNow();
     const visit = this.task.visit!;
     const words = visitWords(visit, start);
-    this.drawStrip(visit, start);
+    drawTimeStrip(this.strip, this.stripArt, visit, start);
     const fit = visitFit(visit, start);
     if (fit === 'fits') {
       this.busy = true;
@@ -463,12 +354,7 @@ class ClockTower implements Game {
     ends.position.set(105, -236);
     this.startTime.position.set(-105, -6);
     this.endTime.position.set(105, -6);
-    const arrow = new Graphics()
-      .moveTo(-14, -120)
-      .lineTo(14, -120)
-      .stroke({ width: 6, color: wood.line, cap: 'round' })
-      .poly([14, -132, 28, -120, 14, -108])
-      .fill(wood.line);
+    const arrow = intervalArrow();
     this.hops.position.set(0, 34);
     this.hops.visible = false;
     this.minusButton.position.set(-150, 100);
@@ -502,11 +388,7 @@ class ClockTower implements Game {
   /** Redraws the picker to the choices, so the words, the toggle and the sum always agree. */
   private refreshPicker() {
     this.hoursLabel.text = this.hours === 1 ? '1 hour' : `${this.hours} hours`;
-    this.halfBack
-      .clear()
-      .roundRect(-170, -50, 340, 100, 24)
-      .fill(this.half ? swatch.yellow.light : cream)
-      .stroke({ width: this.half ? 6 : 4, color: this.half ? swatch.yellow.line : wood.line });
+    paintHalfToggle(this.halfBack, this.half);
     this.halfWord.text = this.half ? '✓ half an hour' : '+ half an hour';
     this.summary.text = `That is ${lengthWords(lengthOf(this.hours, this.half))}`;
     this.minusButton.alpha = this.hours > 0 ? 1 : 0.4;
@@ -526,47 +408,6 @@ class ClockTower implements Game {
     sfx.tick();
     this.half = !this.half;
     this.refreshPicker();
-  }
-
-  private bellArt() {
-    const g = new Graphics();
-    g.poly([-26, 14, -20, -14, 0, -26, 20, -14, 26, 14])
-      .fill(swatch.yellow.fill)
-      .stroke({ width: 4, color: swatch.yellow.line, join: 'round' });
-    g.roundRect(-32, 12, 64, 10, 5).fill(swatch.yellow.line).circle(0, 28, 7).fill(swatch.yellow.line);
-    return g;
-  }
-
-  private drawFace() {
-    // Paper rings with a barely-there wobble, so the rim stays round around the ticks and numbers.
-    const g = new Graphics();
-    paperCircle(g, 0, 0, R + 18, wood.line, { amp: 0.6, seed: 1 });
-    paperCircle(g, 0, 0, R + 8, wood.fill, { amp: 0.5, seed: 2, noShadow: true });
-    paperCircle(g, 0, 0, R, cream, { amp: 0.4, seed: 3, noShadow: true });
-    for (let m = 0; m < 60; m++) {
-      const a = (m / 60) * Math.PI * 2;
-      const inner = m % 5 ? R - 12 : R - 24;
-      g.moveTo(Math.sin(a) * inner, -Math.cos(a) * inner)
-        .lineTo(Math.sin(a) * (R - 4), -Math.cos(a) * (R - 4))
-        .stroke({ width: m % 5 ? 2 : 5, color: ink, alpha: m % 5 ? 0.4 : 0.8 });
-    }
-    this.face.addChild(g);
-    if (this.plan.mode === 'five') {
-      // Counting by fives: small helper numbers just outside the rim.
-      for (let m = 5; m <= 60; m += 5) {
-        const a = (m / 60) * Math.PI * 2;
-        const n = label(String(m % 60), 24, ink);
-        n.alpha = 0.6;
-        n.position.set(Math.sin(a) * (R + 40), -Math.cos(a) * (R + 40));
-        this.face.addChild(n);
-      }
-    }
-    for (let h = 1; h <= 12; h++) {
-      const a = (h / 12) * Math.PI * 2;
-      const n = label(String(h), 38, ink);
-      n.position.set(Math.sin(a) * (R - 56), -Math.cos(a) * (R - 56));
-      this.face.addChild(n);
-    }
   }
 
   get task() {
@@ -590,22 +431,7 @@ class ClockTower implements Game {
     this.face.scale.set(s);
     this.interval.position.set(cx, cy);
     // A little tower around the clock.
-    this.tower
-      .clear()
-      .roundRect(cx - (R + 50) * s, cy - (R + 60) * s, (2 * R + 100) * s, v.h - (cy - (R + 60) * s) + 40, 30)
-      .fill(0xe8dcc8)
-      .stroke({ width: 6, color: wood.line });
-    this.tower
-      .poly([
-        cx - (R + 70) * s,
-        cy - (R + 56) * s,
-        cx,
-        cy - (R + 150) * s,
-        cx + (R + 70) * s,
-        cy - (R + 56) * s,
-      ])
-      .fill(swatch.red.fill)
-      .stroke({ width: 6, color: swatch.red.line, join: 'round' });
+    drawTower(this.tower, cx, cy, s, v.h);
     this.bell.position.set(l.bell.x, l.bell.y);
     this.request.position.set(l.request.x, l.request.y);
     this.handKey.position.set(l.handKey.x, l.handKey.y);
@@ -622,46 +448,18 @@ class ClockTower implements Game {
     this.clock += dt;
     this.nudgeLesson(dt);
     this.drawHands();
-    if (this.comparison.visible) {
-      const a = (this.example.hour / 60) * Math.PI * 2;
-      this.exampleHand
-        .clear()
-        .moveTo(0, 0)
-        .lineTo(Math.sin(a) * 22, -Math.cos(a) * 22)
-        .stroke({ width: 5, color: swatch.blue.line, cap: 'round' });
-    }
+    if (this.comparison.visible) drawExampleHand(this.exampleHand, this.example.hour);
     const arc = this.minuteArc.clear();
-    if (this.plan.mode === 'five' && this.hinted && this.example.arc > 0) {
-      const end = (this.example.arc / 60) * Math.PI * 2;
-      arc
-        .arc(0, 0, R + 13, -Math.PI / 2, end - Math.PI / 2)
-        .stroke({ width: 7, color: swatch.yellow.line, cap: 'round' });
-      arc
-        .circle(Math.sin(end) * (R + 13), -Math.cos(end) * (R + 13), 9)
-        .fill(swatch.yellow.fill)
-        .stroke({ width: 3, color: swatch.yellow.line });
-    } else if ((this.plan.mode === 'half-later' || this.plan.mode === 'half') && this.example.arc > 0) {
-      const start = (this.example.arcStart / 60) * Math.PI * 2 - Math.PI / 2;
-      const end = start + (this.example.arc / 60) * Math.PI * 2;
-      arc.arc(0, 0, R + 13, start, end).stroke({ width: 7, color: swatch.yellow.line, cap: 'round' });
-      arc
-        .circle(Math.cos(start) * (R + 13), Math.sin(start) * (R + 13), 6)
-        .fill(swatch.blue.light)
-        .stroke({ width: 3, color: swatch.blue.line });
-      arc
-        .circle(Math.cos(end) * (R + 13), Math.sin(end) * (R + 13), 9)
-        .fill(swatch.yellow.fill)
-        .stroke({ width: 3, color: swatch.yellow.line });
-    }
+    if (this.plan.mode === 'five' && this.hinted && this.example.arc > 0) fivesArc(arc, this.example.arc);
+    else if ((this.plan.mode === 'half-later' || this.plan.mode === 'half') && this.example.arc > 0)
+      spanArc(arc, this.example.arcStart, this.example.arc);
     const g = this.glow.clear();
     if (this.hinted && isInterval(this.plan.mode) && this.task && !this.busy) {
       // The controls she still has to set glow: the stepper for the hours, the toggle for the half hour.
       const length = durationOf(this.task);
       const pulse = 5 + 2 * Math.sin(this.clock * 6);
       const at = (n: Container, w: number, h: number) =>
-        g
-          .roundRect(this.interval.x + n.x - w / 2, this.interval.y + n.y - h / 2, w, h, 26)
-          .stroke({ width: pulse, color: swatch.yellow.fill });
+        glowAround(g, this.interval.x + n.x, this.interval.y + n.y, w, h, pulse);
       if (this.hours !== Math.floor(length / 60))
         at(this.hours < Math.floor(length / 60) ? this.plusButton : this.minusButton, 130, 130);
       if (this.half !== (length % 60 === 30)) at(this.halfToggle, 350, 110);
@@ -669,24 +467,18 @@ class ClockTower implements Game {
     if (this.hinted && this.plan.mode === 'visit' && this.chosen === null && !this.busy) {
       const right = this.starts.find((c) => c.start % 720 === this.task.time);
       if (right)
-        g.roundRect(
-          right.card.x - START_CARD.w / 2 - 9,
-          right.card.y - START_CARD.h / 2 - 9,
+        glowAround(
+          g,
+          right.card.x,
+          right.card.y,
           START_CARD.w + 18,
           START_CARD.h + 18,
-          26,
-        ).stroke({
-          width: 6 + 2 * Math.sin(this.clock * 6),
-          color: swatch.yellow.fill,
-        });
+          6 + 2 * Math.sin(this.clock * 6),
+        );
     }
     if (this.hinted && this.plan.mode === 'read' && !this.busy) {
       const right = this.choices.find((c) => this.isRight(c.id));
-      if (right)
-        g.roundRect(right.card.x - 224, right.card.y - 79, 448, 158, 26).stroke({
-          width: 6 + 2 * Math.sin(this.clock * 6),
-          color: swatch.yellow.fill,
-        });
+      if (right) glowAround(g, right.card.x, right.card.y, 448, 158, 6 + 2 * Math.sin(this.clock * 6));
     }
   }
 
@@ -748,24 +540,19 @@ class ClockTower implements Game {
       this.grab?.hand === 'minute' && this.freeAngle !== null
         ? this.freeAngle
         : (this.minute / 60) * Math.PI * 2;
-    const hand = (g: Graphics, angle: number, len: number, width: number, color: number, lifted: boolean) => {
-      g.clear()
-        .moveTo(0, 0)
-        .lineTo(Math.sin(angle) * len, -Math.cos(angle) * len)
-        .stroke({ width: lifted ? width + 6 : width, color, cap: 'round' });
-      const x = Math.sin(angle) * len,
-        y = -Math.cos(angle) * len;
-      if (g === this.minuteHand) g.poly([x - 12, y, x, y - 12, x + 12, y, x, y + 12]).fill(color);
-      else g.circle(x, y, width * 0.9).fill(color);
-    };
-    hand(this.hourHand, hourAngle, R * 0.52, 18, swatch.blue.line, this.grab?.hand === 'hour');
-    hand(this.minuteHand, minuteAngle, R * 0.82, 11, swatch.red.line, this.grab?.hand === 'minute');
+    drawHand(this.hourHand, hourAngle, R * 0.52, 18, swatch.blue.line, this.grab?.hand === 'hour', 'dot');
+    drawHand(
+      this.minuteHand,
+      minuteAngle,
+      R * 0.82,
+      11,
+      swatch.red.line,
+      this.grab?.hand === 'minute',
+      'diamond',
+    );
     const ghost = this.ghost.clear();
-    if (this.lesson.wait?.ghost)
-      ghost
-        .moveTo(0, 0)
-        .lineTo(0, R * 0.82)
-        .stroke({ width: 11, color: swatch.yellow.fill, alpha: 0.55, cap: 'round' });
+    // The lesson's long hand points down at 6.
+    if (this.lesson.wait?.ghost) ghostHand(ghost, Math.PI, R * 0.82, 11);
     else if (
       this.hinted &&
       this.plan.mode !== 'read' &&
@@ -775,14 +562,8 @@ class ClockTower implements Game {
       const t = this.task.time;
       const ha = (((hourOf(t) % 12) + (t % 60) / 60) / 12) * Math.PI * 2;
       const ma = ((t % 60) / 60) * Math.PI * 2;
-      ghost
-        .moveTo(0, 0)
-        .lineTo(Math.sin(ha) * R * 0.52, -Math.cos(ha) * R * 0.52)
-        .stroke({ width: 18, color: swatch.yellow.fill, alpha: 0.55, cap: 'round' });
-      ghost
-        .moveTo(0, 0)
-        .lineTo(Math.sin(ma) * R * 0.82, -Math.cos(ma) * R * 0.82)
-        .stroke({ width: 11, color: swatch.yellow.fill, alpha: 0.55, cap: 'round' });
+      ghostHand(ghost, ha, R * 0.52, 18);
+      ghostHand(ghost, ma, R * 0.82, 11);
     }
   }
 
@@ -875,7 +656,7 @@ class ClockTower implements Game {
       const words = visitWords(visit);
       this.visitTimes.text = `${words.openFace} to ${words.closeFace}`;
       this.visitLength.text = `A visit takes ${words.lengthFace}`;
-      this.drawStrip(visit);
+      drawTimeStrip(this.strip, this.stripArt, visit);
       this.buildStarts(visit);
       // The hands start well away from every start on the cards.
       this.hour = (hourOf(t.time) + 6) % 12 || 12;
@@ -950,10 +731,7 @@ class ClockTower implements Game {
       const { id, time } = appointment;
       const evidence = appointmentFor(appointment);
       const card = new Container();
-      const background = new Graphics()
-        .roundRect(-220, -75, 440, 150, 22)
-        .fill(cream)
-        .stroke({ width: 4, color: wood.line });
+      const background = signCard(440, 150, 22, 4);
       background.moveTo(-40, -70).lineTo(-40, 70).stroke({ width: 3, color: wood.line });
       background.eventMode = 'none';
       const node = new Container();
@@ -1263,17 +1041,7 @@ class ClockTower implements Game {
     this.exampleHand.removeFromParent();
     for (const node of this.newClock.removeChildren()) node.destroy({ children: true });
     this.oldClock.addChild(miniClock(hourOf(this.task.from!), e.minute, 42));
-    // A separate dial avoids changing the icon/sticker's stable drawing helper.
-    const face = new Graphics().circle(0, 0, 50).fill(wood.line).circle(0, 0, 42).fill(cream);
-    for (let h = 0; h < 12; h++) {
-      const a = (h / 12) * Math.PI * 2;
-      face.circle(Math.sin(a) * 34, -Math.cos(a) * 34, 2).fill(ink);
-    }
-    const ma = (e.minute / 60) * Math.PI * 2;
-    face
-      .moveTo(0, 0)
-      .lineTo(Math.sin(ma) * 34, -Math.cos(ma) * 34)
-      .stroke({ width: 3, color: swatch.red.line, cap: 'round' });
+    const face = exampleDial(e.minute);
     this.newClock.addChild(face, this.exampleHand, new Graphics().circle(0, 0, 3).fill(ink));
     this.oldTime.text = e.from;
     this.newTime.text = e.to;
@@ -1348,13 +1116,6 @@ class ClockTower implements Game {
     await this.ctx.tw.wait(0.5);
     this.ctx.finish({ misses: this.misses, hints: this.hints });
   }
-}
-
-/** The picker's two stepper faces: a bar, with a second bar across it for plus. */
-function stepArt(plus: boolean): Graphics {
-  const g = new Graphics().roundRect(-24, -5, 48, 10, 5).fill(swatch.blue.line);
-  if (plus) g.roundRect(-5, -24, 10, 48, 5).fill(swatch.blue.line);
-  return g;
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
