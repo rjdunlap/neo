@@ -936,4 +936,8 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *grown-up* · [Mixing Room](games/mixing-room.md)
 
+### Lift Rounds
+
+*grown-up* · [Lift Rounds](games/lift-rounds.md)
+
 <!-- end generated -->

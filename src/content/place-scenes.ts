@@ -72,6 +72,7 @@ const LAKE: readonly PlaceScene[] = [
       { id: 'pond-conga', tall: [0.42, 0.545, 1.5], wide: [0.46, 0.59, 1.0] },
       { id: 'species-comeback', tall: [0.27, 0.66, 1.35], wide: [0.27, 0.75, 0.95] },
       { id: 'harbor-orders', tall: [0.76, 0.67, 1.3], wide: [0.75, 0.7, 0.95] },
+      { id: 'lift-rounds', tall: [0.64, 0.84, 1.2], wide: [0.6, 0.86, 0.9] },
     ],
     host: { tall: [0.2, 0.84], wide: [0.2, 0.97] },
     sign: { tall: [0.8, 0.84], wide: [0.8, 0.97] },

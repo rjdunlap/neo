@@ -83,6 +83,7 @@ import { HOW_TO as letterBumpersHowTo } from '../games/letter-bumpers/howto.ts';
 import { HOW_TO as letterTrailsHowTo } from '../games/letter-trails/howto.ts';
 import { HOW_TO as lifeStoryLabHowTo } from '../games/life-story-lab/howto.ts';
 import { HOW_TO as liftItHowTo } from '../games/lift-it/howto.ts';
+import { HOW_TO as liftRoundsHowTo } from '../games/lift-rounds/howto.ts';
 import { HOW_TO as lightLabHowTo } from '../games/light-lab/howto.ts';
 import { HOW_TO as littleConductorHowTo } from '../games/little-conductor/howto.ts';
 import { HOW_TO as littleHelpersHowTo } from '../games/little-helpers/howto.ts';
@@ -326,6 +327,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'letter-trails': letterTrailsHowTo,
   'life-story-lab': lifeStoryLabHowTo,
   'lift-it': liftItHowTo,
+  'lift-rounds': liftRoundsHowTo,
   'light-lab': lightLabHowTo,
   'little-conductor': littleConductorHowTo,
   'little-helpers': littleHelpersHowTo,

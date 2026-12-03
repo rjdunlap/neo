@@ -463,6 +463,7 @@ export const LANDS: readonly Land[] = [
       'water-commissioner',
       'box-balance',
       'mixing-room',
+      'lift-rounds',
     ],
   },
 ];

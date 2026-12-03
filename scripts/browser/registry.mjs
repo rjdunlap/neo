@@ -53,6 +53,7 @@ import { createSuite as createFenceTheField } from './suites/fence-the-field-pla
 import { createSuite as createHarborOrders } from './suites/harbor-orders-play.mjs';
 import { createSuite as createBoxBalance } from './suites/box-balance-play.mjs';
 import { createSuite as createMixingRoom } from './suites/mixing-room-play.mjs';
+import { createSuite as createLiftRounds } from './suites/lift-rounds-play.mjs';
 import { createSuite as createKeyItOut } from './suites/key-it-out-play.mjs';
 import { createSuite as createJarClues } from './suites/jar-clues-play.mjs';
 import { createSuite as createCountTheBallots } from './suites/count-the-ballots-play.mjs';
@@ -450,6 +451,7 @@ export const SUITES = [
   'harbororders',
   'boxbalance',
   'mixingroom',
+  'liftrounds',
   'driftcards',
   'blocktopple',
   'drawaramp',
@@ -685,6 +687,7 @@ export const ALL_SUITES = [
   'harbororders',
   'boxbalance',
   'mixingroom',
+  'liftrounds',
   'driftcards',
   'blocktopple',
   'drawaramp',
@@ -1123,6 +1126,7 @@ export function createChecks(fixture) {
   install(createHarborOrders(shared));
   install(createBoxBalance(shared));
   install(createMixingRoom(shared));
+  install(createLiftRounds(shared));
   install(createDriftCards(shared));
   install(createBlockTopple(shared));
   install(createDrawARamp(shared));
@@ -1444,6 +1448,7 @@ export async function runSuite(suite, fixture) {
     harborOrdersPlay,
     boxBalancePlay,
     mixingRoomPlay,
+    liftRoundsPlay,
     driftCardsPlay,
     gardenRowsPlay,
     dropsJourneyPlay,
@@ -1731,6 +1736,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'harbororders') await harborOrdersPlay();
   if (suite === 'all' || suite === 'boxbalance') await boxBalancePlay();
   if (suite === 'all' || suite === 'mixingroom') await mixingRoomPlay();
+  if (suite === 'all' || suite === 'liftrounds') await liftRoundsPlay();
   if (suite === 'all' || suite === 'driftcards') await driftCardsPlay();
   if (suite === 'all' || suite === 'blocktopple') await blockTopplePlay();
   if (suite === 'all' || suite === 'drawaramp') await drawARampPlay();
