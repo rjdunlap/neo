@@ -203,6 +203,20 @@ describe.each(tables)('%s', (_, lv, t) => {
 });
 
 describe('Letter Bumpers rounds', () => {
+  it('a shared letter caught last can finish both signs at once', () => {
+    const t = PLANS[5].tables[0]; // WEB or TUB
+    const r = new BumperRound(planOf(5, t));
+    r.tray = ['W', 'E', ''];
+    r.second = ['T', 'U', ''];
+    const b = ALL_SHOTS.find((s) => r.wouldCatch(s).join('') === 'B')!;
+    r.choosePad(b.pad);
+    r.tilt = b.tilt;
+    const out = r.shoot();
+    expect(out.kind === 'shot' && out.done).toBe(true);
+    expect(r.signs.map((s) => s.tray.join(''))).toEqual(['WEB', 'TUB']);
+    expect(r.winner).toBe(0);
+  });
+
   it('a letter both signs share fills both, and the hint keeps to one sign', () => {
     const t = PLANS[5].tables[0]; // WEB or TUB: B is in both
     const r = new BumperRound(planOf(5, t));
