@@ -656,6 +656,10 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *school* · [Word Kitchen](games/word-kitchen.md)
 
+### Word Stack
+
+*school* · [Word Stack](games/word-stack.md)
+
 ## Tinker Lab
 
 ### Log Roll

@@ -830,6 +830,7 @@ describe('game registry', () => {
       'word-kitchen',
       'word-monsters',
       'word-search',
+      'word-stack',
       'word-trails',
       'workshop-cases',
       'workshop-detective',

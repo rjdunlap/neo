@@ -219,6 +219,7 @@ import { HOW_TO as wordHopHowTo } from '../games/word-hop/howto.ts';
 import { HOW_TO as wordKitchenHowTo } from '../games/word-kitchen/howto.ts';
 import { HOW_TO as wordMonstersHowTo } from '../games/word-monsters/howto.ts';
 import { HOW_TO as wordSearchHowTo } from '../games/word-search/howto.ts';
+import { HOW_TO as wordStackHowTo } from '../games/word-stack/howto.ts';
 import { HOW_TO as wordTrailsHowTo } from '../games/word-trails/howto.ts';
 import { HOW_TO as workshopCasesHowTo } from '../games/workshop-cases/howto.ts';
 import { HOW_TO as workshopDetectiveHowTo } from '../games/workshop-detective/howto.ts';
@@ -458,6 +459,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'word-kitchen': wordKitchenHowTo,
   'word-monsters': wordMonstersHowTo,
   'word-search': wordSearchHowTo,
+  'word-stack': wordStackHowTo,
   'word-trails': wordTrailsHowTo,
   'workshop-cases': workshopCasesHowTo,
   'workshop-detective': workshopDetectiveHowTo,
