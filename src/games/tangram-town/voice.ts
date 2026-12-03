@@ -41,6 +41,12 @@ export const VOICE = {
   'tangram.try': ['Try another shape or turn. Look at the edges of the shadow.'],
   'tangram.help': ['I turned this shape for you. Move it onto the glowing place.'],
   'tangram.done': ['Your {picture} is ready!'],
+  'tangram.build': [
+    'Build any picture you like! Drag shapes onto the board, turn or flip them, then tap the green arrow.',
+  ],
+  'tangram.build-more': ['Put at least two shapes on the board to make your picture!'],
+  'tangram.build-full': ['Your board is full! Move or remove a shape, or tap the green arrow to finish.'],
+  'tangram.build-done': ['Look at the picture you built!'],
   'tangram.square': ['A square.'],
   'tangram.triangle': ['A triangle.'],
   'tangram.rectangle': ['A rectangle.'],

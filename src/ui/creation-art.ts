@@ -7,6 +7,8 @@ import { pitchColor } from '../audio/notes';
 import { sfx } from '../audio/sfx';
 import { tuneBeats, type PictureCreation, type TuneCreation } from '../content/creations';
 import { sceneArt, stampArt } from '../games/stamp-studio/art';
+import { shape } from '../games/tangram-town/common';
+import { PICTURE_BOX } from '../games/tangram-town/logic';
 
 /** The picture board on the treehouse wall, in logical units. */
 export const BOARD = { w: 260, h: 200 };
@@ -39,6 +41,21 @@ export function pictureBoard(picture: PictureCreation | null): Container {
     const hint = stampArt('star', 'yellow', 34);
     hint.alpha = 0.3;
     c.addChild(hint);
+    return c;
+  }
+  if ('medium' in picture && picture.medium === 'tangram') {
+    // One uniform scale for the whole board, so shapes that sat edge to edge in the game still touch here.
+    const side = 2 * PICTURE_BOX.x;
+    const s = Math.min((paperW - 16) / side, (paperH - 16) / (PICTURE_BOX.bottom - PICTURE_BOX.top));
+    for (const p of picture.pieces) {
+      const art = shape(p.shape, p.color);
+      // Mirrored before it turns, as in the game.
+      art.scale.set(s * (p.flip ? -1 : 1), s);
+      art.rotation = (p.turns * Math.PI) / 2;
+      art.position.set((p.x - 0.5) * side * s, (p.y - 0.5) * (PICTURE_BOX.bottom - PICTURE_BOX.top) * s);
+      art.eventMode = 'none';
+      c.addChild(art);
+    }
     return c;
   }
   if ('medium' in picture) {
