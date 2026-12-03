@@ -80,6 +80,8 @@ class WordHop implements Game {
       route: r.route.map((i) => r.wordOf(i)),
       misses: r.misses,
       hints: r.hints,
+      hops: r.hops,
+      shortest: r.shortest,
       busy: this.busy,
       finished: this.finished,
       next: r.nextMove(),
