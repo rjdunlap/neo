@@ -130,8 +130,23 @@ describe('Outside the frame level', () => {
   it('is an appended school level after Field notes, with Night Safari still reserved for younger bands', () => {
     expect(FRAME_LEVEL).toBe(19);
     expect(planFor(FRAME_LEVEL)).toMatchObject({ mode: 'frame', photos: 4, animals: 3 });
-    expect(LEVELS.school).toMatchObject({ min: 4, max: FRAME_LEVEL });
-    expect(levelsInOrder(LEVELS.school!)).toEqual([4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 17, FRAME_LEVEL]);
+    expect(LEVELS.school).toMatchObject({ min: 4, max: 20 });
+    expect(levelsInOrder(LEVELS.school!)).toEqual([
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      14,
+      15,
+      16,
+      17,
+      FRAME_LEVEL,
+      20,
+    ]);
     for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const) {
       expect(levelsInOrder(LEVELS[band]!)).not.toContain(FRAME_LEVEL);
       expect(levelsInOrder(LEVELS[band]!)).toContain(18);

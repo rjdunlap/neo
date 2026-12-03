@@ -80,7 +80,8 @@ export function frozenFrameActor(sighting: Sighting): Actor {
   return actor;
 }
 
-function drawPlace(back: Graphics, front: Graphics, spot: Spot, x: number) {
+/** A meadow place in a still photo, at `x` on the ground line: what stands behind a friend, and what stands in front. */
+export function drawPlace(back: Graphics, front: Graphics, spot: Spot, x: number) {
   const green = swatch.green;
   const blue = swatch.blue;
   if (spot === 'pond') {
