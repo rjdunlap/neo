@@ -1,0 +1,1 @@
+**Define `row-together` *Lily pads*, a preschool level** (docs only; [definition](../../definitions/row-together.md#build-slices)'s *Later* list, each needing its own definition): steer the two-oar raft round lily pads on its way to the berth, reusing `step` and the together rule, the next free stable ID and a `preschool` window. Its build line follows.
