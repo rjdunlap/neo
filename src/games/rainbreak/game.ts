@@ -84,6 +84,8 @@ class Rainbreak implements Game {
       level: r.plan.level,
       lanes: [...r.plan.lanes],
       spots: [...r.plan.spots],
+      rows: [...r.plan.rows],
+      upper: [...r.plan.upper],
       rack: [...r.plan.rack],
       word: r.word.map((t) => r.plan.rack[t]).join(''),
       held: r.held?.helper ?? null,

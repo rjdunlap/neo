@@ -59,7 +59,7 @@ export const LAYOUTS: Record<number, Authored> = {
     rows: ['high', 'low', 'low'],
     upper: [0],
     rack: 'DAMFANNET',
-    name: 'The high path crosses the stream: a dam up high',
+    name: 'The bridge crosses the stream: a dam up high',
   },
   5: {
     lanes: ['water', 'leaves', 'leaves'],
@@ -67,7 +67,7 @@ export const LAYOUTS: Record<number, Authored> = {
     rows: ['high', 'low', 'low'],
     upper: [1],
     rack: 'DAMFANNET',
-    name: 'A fan up high reaches the next lane',
+    name: 'A fan up high blows the bridge lane clear',
   },
   6: {
     lanes: ['water', 'leaves', 'leaves'],
@@ -75,7 +75,7 @@ export const LAYOUTS: Record<number, Authored> = {
     rows: ['high', 'low', 'high'],
     upper: [1, 2],
     rack: 'DAMFANNET',
-    name: 'Two leaf lanes under the high path',
+    name: 'Two leaf lanes under the bridge',
   },
 };
 
