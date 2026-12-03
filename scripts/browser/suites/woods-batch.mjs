@@ -4178,9 +4178,9 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         );
       }
 
-    // The pet's turn at the end (dive slice 9): with a friend saved, the finale waits for one touch, an apple goes to
-    // the corner guide and the round ends with nothing counted. The levels above ran without a friend, so they
-    // covered the skip.
+    // The pet's turn at the end (dive slice 9): with a friend saved, the pet walks in (the guide is otherwise off game
+    // scenes), the finale waits for one touch, an apple goes to the pet, it walks off and the round ends with nothing
+    // counted. The levels above ran without a friend, so they covered the skip.
     if (((!only || only === 'snack') && process.env.TO_LEVEL === undefined) || process.env.SNACK_PET) {
       const before = await page.evaluate(() => {
         const was = kit.store.data.creatures;
@@ -4190,11 +4190,12 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
               id: 'pip0',
               species: 'sprout',
               name: 'Clover',
-              look: { color: 'pink', worn: [] },
+              look: { color: 'pink', worn: [], form: null },
               metAt: 'start',
             },
           ],
           companion: 'pip0',
+          forms: [],
         };
         return was;
       });
@@ -4212,6 +4213,10 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         false,
         "the round waits for the pet's turn",
       );
+      assert.ok(
+        await page.evaluate(() => neo.scene.pet.visible && neo.scene.pet.parent !== null),
+        'the pet walks in for its turn',
+      );
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(300);
       await page.evaluate(() => kit.tap(innerWidth * 0.6, innerHeight * 0.45));
@@ -4221,6 +4226,11 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       await page.setViewportSize({ width: 1024, height: 768 });
       await finished('animal-snack');
       assert.deepEqual(await score('animal-snack'), [0, 0], "the pet's turn counts nothing");
+      assert.equal(
+        await page.evaluate(() => neo.scene.pet?.visible ?? false),
+        false,
+        'the pet walked off again',
+      );
       await page.evaluate((was) => {
         kit.store.data.creatures = was;
       }, before);

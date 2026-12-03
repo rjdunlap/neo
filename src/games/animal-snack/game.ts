@@ -1217,7 +1217,7 @@ class AnimalSnack implements Game {
     await this.ctx.say(line, vars);
     const turn = {
       saved: companion() !== null,
-      guideShown: this.ctx.pet.visible,
+      canWalkIn: !!this.ctx.teach,
       demo: !!this.ctx.demo,
       couch: !!this.ctx.couch,
     };
@@ -1231,7 +1231,7 @@ class AnimalSnack implements Game {
   }
 
   /**
-   * The pet's turn (dive slice 9): one touch anywhere sends an apple to the corner guide, which eats it and cheers.
+   * The pet's turn (dive slice 9): the pet walks in, and one touch anywhere sends it an apple, which it eats and cheers.
    * Never a need: nothing is counted or saved, and if no touch comes the round simply ends.
    */
   private async petsTurn() {
@@ -1252,6 +1252,8 @@ class AnimalSnack implements Game {
         );
       pet.once('pointerdown', onGuide);
     });
+    // The guide is off game scenes, so the pet walks in for its turn as it does for a lesson, and walks off after.
+    await ctx.teach?.(true);
     // A touch during the line counts too; the wait for one starts when the line ends.
     const waited = ctx
       .instruct('snack.petturn')
@@ -1262,7 +1264,14 @@ class AnimalSnack implements Game {
     layer.eventMode = 'none';
     if (onGuide) pet.off('pointerdown', onGuide);
     this.petTurn = at ? 'treated' : 'passed';
-    if (!at) return;
+    if (at) await this.feedPet(at);
+    await ctx.teach?.(false);
+  }
+
+  /** The apple pops where she touched, flies to the pet's face and is eaten in three bites. */
+  private async feedPet(at: { x: number; y: number }) {
+    const { ctx } = this;
+    const pet = ctx.pet;
     const treat = foodArt(PET_TREAT);
     treat.eventMode = 'none';
     treat.position.set(at.x, at.y);
