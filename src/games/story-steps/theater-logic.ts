@@ -134,11 +134,11 @@ export const ARRANGE_ORDERS: readonly ArrangeOrder[] = ['action-first', 'event-f
 /** The spoken lines a pair names: a scene line per card, an ending per order and a comparison. */
 export const arrangeLines = (pair: ArrangePairId) =>
   [
-    `theater.arrange.scene.${pair}.event` as const,
-    `theater.arrange.scene.${pair}.action` as const,
-    `theater.arrange.end.${pair}.action-first` as const,
-    `theater.arrange.end.${pair}.event-first` as const,
-    `theater.arrange.compare.${pair}` as const,
+    `arrange.scene.${pair}.event` as const,
+    `arrange.scene.${pair}.action` as const,
+    `arrange.end.${pair}.action-first` as const,
+    `arrange.end.${pair}.event-first` as const,
+    `arrange.compare.${pair}` as const,
   ] as const;
 
 export interface ArrangeRound {

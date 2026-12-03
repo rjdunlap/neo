@@ -33,20 +33,20 @@ describe('Which comes first? (level 17)', () => {
       expect(said(first)).not.toBe(said(second));
     }
     for (const id of [
-      'theater.arrange.start',
-      'theater.arrange.fill',
-      'theater.arrange.first',
-      'theater.arrange.next',
-      'theater.arrange.swap',
-      'theater.arrange.tryswap',
-      'theater.arrange.setoff',
-      'theater.arrange.bow',
-      'theater.arrange.bowfirst',
-      'theater.arrange.done',
-      'theater.arrange.help.place',
-      'theater.arrange.help.watch',
-      'theater.arrange.help.swap',
-      'theater.arrange.help.bow',
+      'arrange.start',
+      'arrange.fill',
+      'arrange.first',
+      'arrange.next',
+      'arrange.swap',
+      'arrange.tryswap',
+      'arrange.setoff',
+      'arrange.bow',
+      'arrange.bowfirst',
+      'arrange.done',
+      'arrange.help.place',
+      'arrange.help.watch',
+      'arrange.help.swap',
+      'arrange.help.bow',
     ])
       expect(said(id), id).toBeTruthy();
   });

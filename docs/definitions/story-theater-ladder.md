@@ -69,7 +69,7 @@ Every ending is gentle: nothing breaks, no one is hurt or scolded, the picnic al
 
 ### Voice (`voice.ts`)
 
-`theater.arrange.start` ("{cast}'s picnic! Put the two pictures in the numbered spaces, then tap the stage to watch. Then swap them and watch again."), one scene line per card (six), one ending line per pair and order (six), one comparison line per pair (three), `theater.arrange.fill`, `theater.arrange.swap`, `theater.arrange.bow`, and help lines for place, watch, swap and bow. All plain spoken sentences; navigation needs no reading.
+(Built as `arrange.*`, a prefix of its own on device speech, because every slot-free `theater.*` line needs a rendered clip.) `theater.arrange.start` ("{cast}'s picnic! Put the two pictures in the numbered spaces, then tap the stage to watch. Then swap them and watch again."), one scene line per card (six), one ending line per pair and order (six), one comparison line per pair (three), `theater.arrange.fill`, `theater.arrange.swap`, `theater.arrange.bow`, and help lines for place, watch, swap and bow. All plain spoken sentences; navigation needs no reading.
 
 ### Art
 

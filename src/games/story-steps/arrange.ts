@@ -135,7 +135,7 @@ export class ArrangeGame implements Game {
     this.resize(ctx.view);
   }
   start() {
-    void this.ctx.instruct('theater.arrange.start', this.vars());
+    void this.ctx.instruct('arrange.start', this.vars());
   }
   private vars() {
     return { cast: NAMES[this.round.cast] };
@@ -163,12 +163,12 @@ export class ArrangeGame implements Game {
     if (this.busy) return;
     const card = this.slots[i];
     if (card) this.tapCard(card);
-    else void this.ctx.say(i === 0 ? 'theater.arrange.first' : 'theater.arrange.next');
+    else void this.ctx.say(i === 0 ? 'arrange.first' : 'arrange.next');
   }
   swapCards() {
     if (this.busy) return;
     if (!orderOf(this.slots)) {
-      void this.ctx.say('theater.arrange.fill');
+      void this.ctx.say('arrange.fill');
       return;
     }
     this.slots = swap(this.slots);
@@ -176,19 +176,19 @@ export class ArrangeGame implements Game {
     this.helped = null;
     sfx.tick();
     this.draw();
-    void this.ctx.say('theater.arrange.swap');
+    void this.ctx.say('arrange.swap');
   }
   async watch() {
     if (this.busy) return;
     const order = orderOf(this.slots);
     if (!order) {
-      void this.ctx.say('theater.arrange.fill');
+      void this.ctx.say('arrange.fill');
       return;
     }
     const [event, action, actionFirst, eventFirst, compare] = arrangeLines(this.round.pair);
     const first = order === 'action-first';
     const script: LineId[] = [
-      'theater.arrange.setoff',
+      'arrange.setoff',
       first ? action : event,
       first ? event : action,
       first ? actionFirst : eventFirst,
@@ -213,7 +213,7 @@ export class ArrangeGame implements Game {
     this.draw();
     if (this.watched.length === 2 && before < 2) await this.ctx.say(compare, this.vars());
     if (!this.alive || this.finished) return;
-    void this.ctx.instruct(this.watched.length === 2 ? 'theater.arrange.bow' : 'theater.arrange.tryswap');
+    void this.ctx.instruct(this.watched.length === 2 ? 'arrange.bow' : 'arrange.tryswap');
   }
   askForHint() {
     if (this.busy) return;
@@ -221,18 +221,18 @@ export class ArrangeGame implements Game {
     const action = nextArrangeAction(this.slots, this.watched);
     this.helped = this.targetFor(action);
     this.drawGlow();
-    void this.ctx.say(`theater.arrange.help.${action.kind === 'finish' ? 'bow' : action.kind}` as const);
+    void this.ctx.say(`arrange.help.${action.kind === 'finish' ? 'bow' : action.kind}` as const);
   }
   private finish() {
     if (this.busy) return;
     if (!canFinishArrange(this.slots, this.watched)) {
-      void this.ctx.say('theater.arrange.bowfirst');
+      void this.ctx.say('arrange.bowfirst');
       return;
     }
     this.finished = true;
     this.drawGlow();
     sfx.bell(8, 0.3);
-    void this.ctx.say('theater.arrange.done').then(() => {
+    void this.ctx.say('arrange.done').then(() => {
       if (this.alive) this.ctx.finish({ misses: 0, hints: this.hints });
     });
   }
