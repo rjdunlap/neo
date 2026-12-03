@@ -184,7 +184,7 @@ class StoryWeaver implements Game {
     this.resize(this.view);
     const fav = this.fav;
     const line: LineId = fav
-      ? `weaverfav.${fav.topic}`
+      ? `weaver.four.${fav.topic}`
       : this.round.level === 1
         ? 'weaver.one'
         : this.round.level === 2
@@ -500,7 +500,7 @@ class StoryWeaver implements Game {
     this.refresh();
     if ((want === 'try' || want === 'ending') && r.active === 'problem')
       void this.ctx.say('weaver.needproblem');
-    if (want !== 'favorite' && r.active === 'favorite') void this.ctx.say('weaverfav.needfavorite');
+    if (want !== 'favorite' && r.active === 'favorite') void this.ctx.say('weaver.needfavorite');
   }
 
   /**
@@ -618,9 +618,9 @@ class StoryWeaver implements Game {
     r.decline();
     this.refresh();
     if (r instanceof FavoriteRound) {
-      await this.ctx.say('weaverfav.thatsmypage');
+      await this.ctx.say('weaver.thatsmypage');
       this.owlHop();
-      await this.ctx.say('weaverfav.owl.favorite', this.thing(r));
+      await this.ctx.say('weaver.owl.favorite', this.thing(r));
       return void this.finale();
     }
     await this.ctx.say('weaver.thatsmine');
@@ -650,10 +650,10 @@ class StoryWeaver implements Game {
       this.owlHop();
       const thing = r.story.favorite!;
       const vars = { question: owlQuestion(thing, t.id as ReasonId), thing: thingName(thing) };
-      if (res.untrue.kind === 'free') await this.ctx.say('weaverfav.untruefree', vars);
+      if (res.untrue.kind === 'free') await this.ctx.say('weaver.untruefree', vars);
       else {
-        await this.ctx.say('weaverfav.untruenudge', vars);
-        if (res.untrue.kind === 'miss' && res.untrue.glow) await this.ctx.say('weaverfav.hint', vars);
+        await this.ctx.say('weaver.untruenudge', vars);
+        if (res.untrue.kind === 'miss' && res.untrue.glow) await this.ctx.say('weaver.favhint', vars);
       }
       this.placeButtons();
       this.busy = false;
@@ -661,7 +661,7 @@ class StoryWeaver implements Game {
     }
     sfx.whoosh();
     this.refresh();
-    if (res.cleared.length) await this.ctx.say('weaverfav.cleared');
+    if (res.cleared.length) await this.ctx.say('weaver.favcleared');
     const reading = this.readAloud(favPageText(r.story, FAV_PAGE_OF[part] ?? 1));
     if (!res.answered) {
       this.busy = false;
@@ -672,7 +672,7 @@ class StoryWeaver implements Game {
     this.owlHop();
     await this.readAloud(favText(r.story));
     if (r.afterAnswer()) {
-      await this.ctx.say('weaverfav.owl.favorite', this.thing(r));
+      await this.ctx.say('weaver.owl.favorite', this.thing(r));
       return void this.finale();
     }
     await this.owlAsks(r);
@@ -684,11 +684,11 @@ class StoryWeaver implements Game {
     this.refresh();
     this.owlHop();
     if (!ask) {
-      await this.ctx.say('weaverfav.owl.favorite', this.thing(r));
+      await this.ctx.say('weaver.owl.favorite', this.thing(r));
       return void this.finale();
     }
     sfx.chirp(9);
-    await this.ctx.say(`weaverfav.owl.${ask}` as LineId, this.thing(r));
+    await this.ctx.say(`weaver.owl.${ask}` as LineId, this.thing(r));
     this.busy = false;
   }
 
@@ -732,7 +732,7 @@ class StoryWeaver implements Game {
     const r = this.round;
     if (this.busy || this.finished || !r.showHint()) return;
     this.placeButtons();
-    if (r instanceof FavoriteRound) return void this.ctx.say('weaverfav.hint', this.thing(r));
+    if (r instanceof FavoriteRound) return void this.ctx.say('weaver.favhint', this.thing(r));
     void this.ctx.say('weaver.hint', { who: this.who(), feeling: r.story.feeling ?? '' });
   }
 

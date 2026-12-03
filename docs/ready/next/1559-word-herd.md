@@ -1,0 +1,1 @@
+**Word Herd** (`word-herd`, new interaction; moved up from [Queued](../../READY.md#word-and-arcade-playtest-builds)), after Rhyme Rally: build calls from a shared rack to guide critters through a pen; use the [rounds and playtest prompts](../../IDEAS.md#word-and-arcade-hybrids).
