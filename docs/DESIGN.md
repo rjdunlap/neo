@@ -304,6 +304,10 @@ Choose examples by the mechanic being built. Do not copy a game's assumptions ab
 - `Graphics.arc()` joins to the previous point: `moveTo` its start first. Use `puffs()` instead of stroking overlapping circles with visible inner outlines.
 - Render parentless containers into textures: `renderer.render({ container, target, clear: false })`; erase with `blendMode = 'erase'`. Free game-owned textures when leaving.
 
+### Tangram Town built picture
+
+The shared picture union also includes `medium:'tangram', version:1, pieces` (2 to 12 shapes: one of the six tangram shapes, one of the four tray colors, centre as fractions of the 420 × 420 build board, quarter turns, and `flip: true` only when mirrored). `cleanPicture` routes a tagged `medium` to its own validator (an unknown medium is rejected, never read as stamps, marks or pixels); a damaged tangram drops bad pieces, clamps positions, normalizes turns, caps at twelve and becomes empty under two. `pictureBoard` redraws it with Tangram Town's own `shape()` at one uniform scale, mirrored before turning, so shapes that touched in the game still touch on the board.
+
 ### Little Loom cloth keepsake
 
 The shared picture union includes `medium:'cloth', version:1, cols:6, rows:8, cells:number[48]`. Version1 indices refer to purple/blue/red outline shades and white fill from the existing palette; marks derive only from identity. `cleanPicture` rejects a whole malformed cloth, including unknown version, dimensions or indices, without falling through to another picture shape. `pictureBoard` fits a rectangular six-by-eight grid without stretching. It uses the existing picture current/previous slots, explicit completed-round Keep, profile storage and backup/restore; it stores no partial rows, lift history, wearable or story result. Existing Reset progress/new-profile paths can reseed development data; this addition resets nothing.

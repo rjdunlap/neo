@@ -3,8 +3,8 @@ import { ROW_STEPS } from '../games/song-maker/logic';
 
 /**
  * Things she made that can hang in the pet's treehouse: one visual work and one tune. A game hands one over when a
- * round of free making ends; she chooses whether to keep it. A visual work can be a Stamp Studio picture or a
- * Rainbow Fingers painting, and both share the picture board. Keeping is the only way in, and each kind has two
+ * round of free making ends; she chooses whether to keep it. A visual work (a Stamp Studio picture, a Rainbow
+ * Fingers painting, a Pixel Pictures design, a Little Loom cloth or a Tangram Town build) shares the picture board. Keeping is the only way in, and each kind has two
  * places: the one on display and the one before it, so a replaced picture, painting or tune is one touch away.
  * Taking one down leaves the wall empty and keeps that work as the one to bring back. Nothing here is scored,
  * expires or needs her to come back.

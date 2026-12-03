@@ -46,7 +46,7 @@ export const VOICE = {
   ],
   'tangram.build-more': ['Put at least two shapes on the board to make your picture!'],
   'tangram.build-full': ['Your board is full! Move or remove a shape, or tap the green arrow to finish.'],
-  'tangram.build-done': ['Look at the picture you built!'],
+  'tangram.build-done': ['Look at your picture!'],
   'tangram.square': ['A square.'],
   'tangram.triangle': ['A triangle.'],
   'tangram.rectangle': ['A rectangle.'],

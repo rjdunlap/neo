@@ -84,3 +84,15 @@ describe.each(Object.entries(views))('Tangram Town upright on %s', (_, v) => {
     expect(l.board.y + PICTURE_BOX.bottom).toBeLessThan(Math.min(...l.tray.map((p) => p.y)) - PIECE_HIT);
   });
 });
+
+describe('Tangram Town held sideways, level 12', () => {
+  it('keeps the build board clear of the buttons and above the tray', () => {
+    for (const v of [computeView(1024, 768, NO_INSETS), computeView(1366, 1024, NO_INSETS)]) {
+      const l = townLayout(v, 4);
+      expect(l.board.x + PICTURE_BOX.x).toBeLessThan(l.turn.x - BUTTON_R);
+      expect(l.board.y + PICTURE_BOX.bottom).toBeLessThan(Math.min(...l.tray.map((p) => p.y)) - PIECE_HIT);
+      // The green arrow (the check's place) sits above the tray's row.
+      expect(l.check.y + BUTTON_R).toBeLessThan(Math.min(...l.tray.map((p) => p.y)) - PIECE_HIT);
+    }
+  });
+});
