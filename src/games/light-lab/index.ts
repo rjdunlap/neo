@@ -20,8 +20,11 @@ export const lightLab: GameModule = {
   music: STYLES.hub,
   coplayHint:
     'Before shining, trace the path with your finger together: "The light goes here, bumps the mirror, and turns..."',
-  offScreen:
-    'Use a hand mirror to bounce a sunbeam onto the wall, then onto a toy. Or shine a torch through a glass, baking paper, cardboard and a foil lid.',
+  offScreen: {
+    all: 'Use a hand mirror to bounce a sunbeam onto the wall, then onto a toy. Or shine a torch through a glass, baking paper, cardboard and a foil lid.',
+    school:
+      'Hold a toy under a ceiling light and lift it toward the light. Guess first: will its shadow on the table grow or shrink?',
+  },
   hubIcon: () => new LightIcon(),
   touchDemo: true,
   sticker,

@@ -1,0 +1,5 @@
+# 2026-12-03 — At-home challenge lines (PR #2698)
+
+**Changed:** a *Going further* line on the grown-ups' At home card for a school play band, for Block Tower, Bouncy Launch, Seesaw Balance, Chain Reaction and Light Lab (`AT_HOME_CHALLENGES`, `atHomeChallengeFor`, the idea's `challenge` field and the panel's `data-at-home-challenge` paragraph), and Light Lab's ceiling-light school *Try* ([definition](../definitions/challenge-lines.md)).
+**Ran:** `npm run typecheck`, `npm run format:check`, `npm run lint`; `npx vitest run src/content/athome.test.ts src/content/offscreen.test.ts src/games/light-lab` (276 passed, five new tests); barrels, game-docs and `src/parent` tests; `npm run build`. The tests were shown to bite: "must" in Block Tower's line and "torch" in Light Lab's school *Try* each failed a test, then were restored.
+**Not run:** no browser suite (the `athome` suite counts ideas, which this leaves alone, and the starters carry no challenge); the optional upright screenshot; the full `npm test` (left to PR CI).
