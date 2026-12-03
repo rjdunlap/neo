@@ -26,7 +26,9 @@ export const VOICE = {
   'word-stack.tip.more': [
     '{word} tipped into the gap. A block needs a support on both sides of its middle. It and the blocks after it are back in letters.',
   ],
-  'word-stack.shortbridge': ['The blocks hold, but the bridge stops short. Make another word to reach the far side.'],
+  'word-stack.shortbridge': [
+    'The blocks hold, but the bridge stops short. Make another word to reach the far side.',
+  ],
   'word-stack.across': ['The bridge holds! The frog crossed to its friend.'],
   'word-stack.hint': ['Try the one that glows.'],
 };

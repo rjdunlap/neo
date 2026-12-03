@@ -175,7 +175,8 @@ export function solve(b: Board, laid: readonly string[] = [], maxBlocks = 4): st
       const lengths = row.map((w) => w.length);
       const at = START + lengths.reduce((a, n) => a + n, 0);
       for (const w of words) {
-        if (at + w.length > reachLimit(b) || !holds(b, at, w.length) || !spellable(b.rack, [...row, w])) continue;
+        if (at + w.length > reachLimit(b) || !holds(b, at, w.length) || !spellable(b.rack, [...row, w]))
+          continue;
         next.push([...row, w]);
       }
     }
@@ -196,10 +197,7 @@ export type MakeOutcome =
   | { kind: 'made'; word: string };
 
 export type BackOutcome =
-  | { kind: 'none' }
-  | { kind: 'nothing' }
-  | { kind: 'letter' }
-  | { kind: 'unmake'; word: string };
+  { kind: 'none' } | { kind: 'nothing' } | { kind: 'letter' } | { kind: 'unmake'; word: string };
 
 export type GoOutcome =
   | { kind: 'none' }
@@ -425,7 +423,12 @@ export function stackLayout(view: { w: number; h: number }, b: Board): StackLayo
   const ty = rackTop - 24 - BUTTON / 2;
   const back = box(left + BUTTON / 2, ty, BUTTON, BUTTON);
   const make = box(right - GO / 2, ty, GO, BUTTON);
-  const tray = box((back.x + BUTTON / 2 + make.x - GO / 2) / 2, ty, make.x - GO / 2 - back.x - BUTTON / 2 - 24, BUTTON);
+  const tray = box(
+    (back.x + BUTTON / 2 + make.x - GO / 2) / 2,
+    ty,
+    make.x - GO / 2 - back.x - BUTTON / 2 - 24,
+    BUTTON,
+  );
   // The scene: below Home and help when upright, right of them when sideways.
   const sTop = upright ? HOME_H + 10 : 16;
   const sLeft = upright ? 14 : HOME_W + 20;

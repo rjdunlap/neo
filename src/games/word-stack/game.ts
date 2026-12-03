@@ -239,7 +239,8 @@ class WordStack implements Game {
     void this.ctx.tw.to(tipper, { rotation: turn }, { duration: 0.35, ease: ease.inQuad });
     const said = this.ctx.say(after ? 'word-stack.tip.more' : 'word-stack.tip', { word: word.toLowerCase() });
     // The later blocks lift up and fade: their letters go back to the rack.
-    for (const n of falling.slice(1)) void this.ctx.tw.to(n, { y: n.y - l.cell, alpha: 0 }, { duration: 0.4 });
+    for (const n of falling.slice(1))
+      void this.ctx.tw.to(n, { y: n.y - l.cell, alpha: 0 }, { duration: 0.4 });
     await this.ctx.tw.to(tipper, { y: tipper.y + drop, alpha: 0 }, { duration: 0.6, ease: ease.inQuad });
     if (this.gone) return;
     this.fx.removeChildren().forEach((c) => c.destroy({ children: true }));

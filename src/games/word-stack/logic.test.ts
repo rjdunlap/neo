@@ -126,7 +126,6 @@ describe.each(all)('%s', (_, level, b) => {
     expect(follow(r)).toBe(true);
     expect(r.misses).toBe(0);
   });
-
 });
 
 describe('a round', () => {

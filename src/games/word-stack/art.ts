@@ -32,7 +32,9 @@ export function cliffArt(width: number, depth: number, side: 1 | -1) {
 export function postArt(cell: number, depth: number) {
   const g = new Graphics();
   const w = Math.max(14, cell * 0.28);
-  g.rect(-w / 2, 0, w, depth).fill(wood.fill).stroke({ width: 4, color: wood.line });
+  g.rect(-w / 2, 0, w, depth)
+    .fill(wood.fill)
+    .stroke({ width: 4, color: wood.line });
   return g;
 }
 
@@ -46,7 +48,12 @@ export function supportArt(cell: number) {
 }
 
 /** A word block: one segment per letter, `cell` wide each, its left end at x 0 and its top at y 0. */
-export function blockArt(word: string, cell: number, color: { fill: number; line: number }, settled: boolean) {
+export function blockArt(
+  word: string,
+  cell: number,
+  color: { fill: number; line: number },
+  settled: boolean,
+) {
   const c = new Container();
   const w = word.length * cell;
   const g = new Graphics();
@@ -74,7 +81,10 @@ export function ghostArt(length: number, cell: number) {
   const w = length * cell;
   for (let x = 0; x < w; x += 22) g.moveTo(x, 0).lineTo(Math.min(x + 12, w), 0);
   for (let x = 0; x < w; x += 22) g.moveTo(x, cell - 4).lineTo(Math.min(x + 12, w), cell - 4);
-  g.moveTo(0, 0).lineTo(0, cell - 4).moveTo(w, 0).lineTo(w, cell - 4);
+  g.moveTo(0, 0)
+    .lineTo(0, cell - 4)
+    .moveTo(w, 0)
+    .lineTo(w, cell - 4);
   g.stroke({ width: 4, color: ink, alpha: 0.45 });
   return g;
 }
@@ -138,7 +148,11 @@ export function makeArt(w: number, h: number, live: boolean) {
   g.roundRect(-40, -6, 54, 30, 6).fill(cream);
   g.moveTo(-26, -6).lineTo(-26, 24).moveTo(-12, -6).lineTo(-12, 24).moveTo(2, -6).lineTo(2, 24);
   g.stroke({ width: 3, color: col.line });
-  g.moveTo(32, -26).lineTo(32, 2).moveTo(18, -12).lineTo(46, -12).stroke({ width: 8, color: cream, cap: 'round' });
+  g.moveTo(32, -26)
+    .lineTo(32, 2)
+    .moveTo(18, -12)
+    .lineTo(46, -12)
+    .stroke({ width: 8, color: cream, cap: 'round' });
   return g;
 }
 
@@ -173,7 +187,9 @@ export function goArt(s: number, live: boolean) {
 /** The island and sticker picture: a word block bridging a little gap, a frog on top. */
 export function iconArt(word = 'BOAT') {
   const c = new Container();
-  c.addChild(new Graphics().roundRect(-60, -60, 120, 120, 26).fill(0xcfe6f2).stroke({ width: 4, color: ROCK_LINE }));
+  c.addChild(
+    new Graphics().roundRect(-60, -60, 120, 120, 26).fill(0xcfe6f2).stroke({ width: 4, color: ROCK_LINE }),
+  );
   const left = cliffArt(30, 40, 1);
   left.position.set(-30, 18);
   const right = cliffArt(30, 40, -1);
