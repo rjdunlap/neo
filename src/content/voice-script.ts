@@ -216,6 +216,7 @@ import { VOICE as wordGlueVoice } from '../games/word-glue/voice.ts';
 import { VOICE as wordHopVoice } from '../games/word-hop/voice.ts';
 import { VOICE as wordMonstersVoice } from '../games/word-monsters/voice.ts';
 import { VOICE as wordSearchVoice } from '../games/word-search/voice.ts';
+import { VOICE as wordStackVoice } from '../games/word-stack/voice.ts';
 import { VOICE as wordTrailsVoice } from '../games/word-trails/voice.ts';
 import { VOICE as workshopCasesVoice } from '../games/workshop-cases/voice.ts';
 import { VOICE as workshopDetectiveVoice } from '../games/workshop-detective/voice.ts';
@@ -944,6 +945,7 @@ export const SCRIPT = {
   ...wordHopVoice,
   ...wordMonstersVoice,
   ...wordSearchVoice,
+  ...wordStackVoice,
   ...wordTrailsVoice,
   ...workshopCasesVoice,
   ...workshopDetectiveVoice,
