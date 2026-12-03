@@ -1,4 +1,6 @@
 import type { View } from '../../engine/view';
+import { BUBBLE, BUBBLE_FOOT, BUBBLE_TEXT_H, RAIL_MIN_VIEW_W } from '../../ui/caption-layout';
+import { FRAME_SLOT_X, FRAME_WIDTH } from './logic';
 
 /**
  * Where Photo Safari puts its tray, as pure functions of the view so a test can check every level on the upright phone
@@ -165,4 +167,67 @@ export function fieldSpotAt(at: FieldLayout, p: Point): FieldSpot | null {
     }
   }
   return best;
+}
+
+/* Pasted in (level 20): two photo cards of one moment, stacked upright or side by side. */
+
+/** Each photo is level 19's meadow picture (FRAME_WIDTH wide) cut to this band, so the tree's crown still shows. */
+export const PASTED_PHOTO_TOP = 50;
+export const PASTED_PHOTO_H = 300;
+/** The ground line inside the cut photo, and how far above it a friend's body (its tap square) is centred. */
+export const PASTED_GROUND = 250;
+export const PASTED_BODY_UP = 58;
+/** The card's white paper around the picture: the sides and top, and the deeper strip at the foot for the badge. */
+export const PASTED_EDGE = 20;
+export const PASTED_FOOT = 40;
+
+export interface PastedLayout {
+  upright: boolean;
+  /** Card centres and sizes. */
+  cards: { x: number; y: number; w: number; h: number }[];
+  /** The picture's scale inside a card and each picture's top-left corner. */
+  k: number;
+  pictures: Point[];
+  /** Per photo, the three places' tap-square centres, left to right on screen. */
+  slots: Point[][];
+  /** The side of each tap square. */
+  target: number;
+}
+
+/**
+ * The two photos from the view alone. Upright, two cards stack between Home's column and the guide; wide, they sit side
+ * by side right of the guide's column. On a sideways view too narrow for the caption rail, the caption's bubble can rise
+ * over the lower left, so the cards sit above where it reaches.
+ */
+export function pastedLayout(v: Pick<View, 'w' | 'h'>): PastedLayout {
+  const upright = v.h > v.w;
+  const cardW = upright ? Math.min(680, v.w - 60) : Math.min(520, (v.w - 190) / 2);
+  const k = (cardW - 2 * PASTED_EDGE) / FRAME_WIDTH;
+  const cardH = PASTED_PHOTO_H * k + PASTED_EDGE + PASTED_FOOT;
+  let centres: Point[];
+  if (upright) {
+    // Below Home's column, and centred in the room above the guide on a tall phone.
+    const pair = 2 * cardH + 30;
+    const top = Math.max(215, (215 + v.h - 190 - pair) / 2);
+    centres = [0, 1].map((i) => ({ x: v.w / 2, y: top + cardH / 2 + i * (cardH + 30) }));
+  } else {
+    const left = 160 + (v.w - 180 - (2 * cardW + 20)) / 2;
+    const bubbleTop = v.h - BUBBLE_FOOT - BUBBLE_TEXT_H - 2 * BUBBLE.railPadY - BUBBLE.tail - 8;
+    const y =
+      v.w < RAIL_MIN_VIEW_W
+        ? Math.max(90 + cardH / 2, bubbleTop - cardH / 2)
+        : Math.min(v.h * 0.52, v.h - 210);
+    centres = [0, 1].map((i) => ({ x: left + cardW / 2 + i * (cardW + 20), y }));
+  }
+  const pictures = centres.map((c) => ({ x: c.x - (FRAME_WIDTH * k) / 2, y: c.y - cardH / 2 + PASTED_EDGE }));
+  return {
+    upright,
+    cards: centres.map((c) => ({ ...c, w: cardW, h: cardH })),
+    k,
+    pictures,
+    slots: pictures.map((p) =>
+      FRAME_SLOT_X.map((x) => ({ x: p.x + x * k, y: p.y + (PASTED_GROUND - PASTED_BODY_UP) * k })),
+    ),
+    target: upright ? 120 : 108,
+  };
 }

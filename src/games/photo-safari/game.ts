@@ -54,6 +54,7 @@ import { groundLine, mysteryLayout, mysteryTwoRows, tellLayout } from './layout'
 import { Actor, MEADOW_SKY } from './common';
 import { FieldNotes } from './field';
 import { NightSafari } from './night';
+import { PastedIn } from './pasted-scene';
 import { FramePhoto, frameAlbumCard, renderFramePhoto } from './frame-photo';
 
 /** Level 13's one big friend, about three times a meadow animal. */
@@ -1509,5 +1510,7 @@ export const create: GameModule['create'] = (ctx) => {
     ? new FieldNotes(ctx)
     : mode === 'night'
       ? new NightSafari(ctx)
-      : new PhotoSafari(ctx);
+      : mode === 'pasted'
+        ? new PastedIn(ctx)
+        : new PhotoSafari(ctx);
 };

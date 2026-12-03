@@ -21,7 +21,8 @@ export type SafariMode =
   | 'mystery'
   | 'field'
   | 'night'
-  | 'frame';
+  | 'frame'
+  | 'pasted';
 export type Animal = 'cat' | 'dog' | 'bunny' | 'pig' | 'duck' | 'bear';
 export type Action = 'jumping' | 'sleeping' | 'eating' | 'dancing' | 'waving' | 'swimming';
 export type Spot = 'tree' | 'bush' | 'rock' | 'pond';
@@ -98,6 +99,15 @@ const FRAME_PLAN: SafariPlan = {
   name: "Outside the frame: open the friend's photo to see all of it, then thumbs up or down: is what they said still true?",
 };
 
+/** Level 20, Pasted in (docs/definitions/pasted-in.md): two photos of one moment, one with a cutout stuck on. */
+export const PASTED_LEVEL = 20;
+export const PASTED_PLAN: SafariPlan = {
+  mode: 'pasted',
+  photos: 4,
+  animals: 2,
+  name: 'Pasted in: compare two photos of the same moment and tap what was stuck onto one',
+};
+
 export const LEVELS: BandLevels = {
   lap: { min: 1, max: NIGHT_LEVEL, order: [BIG_LEVEL, 1, 2, NIGHT_LEVEL] },
   // "Who is sleeping?" (12) is the toddler step after naming; younger players never hear a false claim (9 is school only).
@@ -106,8 +116,8 @@ export const LEVELS: BandLevels = {
   prek: { min: 3, max: NIGHT_LEVEL, order: [3, 4, 5, NIGHT_LEVEL] },
   school: {
     min: 4,
-    max: FRAME_LEVEL,
-    order: [4, 5, 6, 7, 8, 9, 10, 11, MYSTERY_LEVEL, BEST_LEVEL, 16, 17, FRAME_LEVEL],
+    max: PASTED_LEVEL,
+    order: [4, 5, 6, 7, 8, 9, 10, 11, MYSTERY_LEVEL, BEST_LEVEL, 16, 17, FRAME_LEVEL, PASTED_LEVEL],
   },
 };
 
@@ -161,6 +171,7 @@ const PLANS_BY_ID: Record<number, SafariPlan> = {
   [BEST_LEVEL]: BEST_PLAN,
   [NIGHT_LEVEL]: NIGHT_PLAN,
   [FRAME_LEVEL]: FRAME_PLAN,
+  [PASTED_LEVEL]: PASTED_PLAN,
   [16]: {
     mode: 'field',
     photos: 1,
