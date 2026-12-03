@@ -158,7 +158,7 @@ All future work, one session each. Definitions use links and `git diff --check`;
 3. **Build Rule Machine 3–4 (built 2026-11-02, PR #1120, batch rule-machine 2):** the rule shelf, the covered machine, Peek; shelf cards are 120×120 rather than the definition's 140×120 so landscape fits the table and shelf right of the help button.
 4. **Define and build Rule Machine 5–6:** backwards, two machines, seeded chains. (Defined 2026-11-11, PR #1499: [Rule Machine levels 5–6](../../definitions/rule-machine-5-6.md); counts stay 0–12 not 0–30, a wrong car runs and counts one miss, the build target is the watched pair reversed, and the first pair run per target is free. The builds are batches rule-machine 3 and 4; batch 3, level 5 *Backwards*, built 2026-11-11, PR #1502; batch 4, level 6 *Two machines*, built 2026-11-11, PR #1505.)
 5. **Define Rule Machine 7–8** after decision 4 and the educator's read; then build.
-6. **Define Box Balance** after the Lantern Lake capacity test: cases, the move set, par by search, the skin; build at the grown-up tier.
+6. **Define Box Balance** (the Lantern Lake capacity test is met, [record](../../archive/DECISIONS-2026-11-17.md#games); queued in [Next ten](../../ready/next/) 2026-12-03): cases, the move set, par by search, the skin; build at the grown-up tier.
 7. **Seesaw Balance 18** through its dive after 17; **Pattern Train *Two trains* and *The car's number*** through its dive after 21; **Fruit Sums *Both trees*** as level 4 *Same as the sign* in one-tray form ([dive](../fruit-sums.md), slice 2); the two-tray form stays open behind a layout probe.
 8. **Later:** *Which pairs fit?* as a Rule Machine level; a reviewed pan-balance card; the *Guess my rule* card on the grown-ups' page.
 

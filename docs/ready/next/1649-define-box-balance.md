@@ -1,0 +1,1 @@
+**Define Box Balance** (docs only): the grown-up Lantern Lake puzzle of the [algebra-balance study](../../deep-dives/subjects/algebra-balance.md#build-slices-in-order), slice 6: lettered boxes on both trays, the cases, the move set, par by search and the skin. The Lantern Lake capacity test it waited on is met ([record](../../archive/DECISIONS-2026-11-17.md#games)).
