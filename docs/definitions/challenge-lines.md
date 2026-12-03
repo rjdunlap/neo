@@ -2,7 +2,7 @@
 
 Defined 2026-12-03 from the [off-screen companions study](../deep-dives/subjects/off-screen-companions.md#build-slices-in-order), slice 6 (its [audience table](../deep-dives/subjects/off-screen-companions.md#an-answer-for-every-audience), rows S and U). It follows the built [per-band lines](off-screen-lines.md) and [At-home card](at-home-card.md), and freezes one small build: a **Going further** line under a school child's idea for five build games (Chain Reaction, Light Lab, Seesaw Balance, Bouncy Launch, Block Tower), plus one new school *Try* for Light Lab so it has a sentence the line can stand on. Strings and one card field; no new band, no save field, nothing to press. Talk-about lines (slice 5), printable cards (7) and a middle-band surface are out of scope.
 
-**Status: defined, not built.**
+**Status: defined; build claimed by `claude/at-home-challenge-lines` (2026-12-03).**
 
 Re-audited on `origin/main` at `223abacd`. The five games and what they show a school child today:
 
