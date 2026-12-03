@@ -1,0 +1,1 @@
+**Mixing Room, levels 1–2** (`mixing-room`, new game and interaction; grown-up, Lantern Lake; [definition](../../definitions/mixing-room.md), ratio and proportion slice 6): pour whole jars to match a recipe, first with two ingredients and then three in a vat with limited space; any exact match completes and fewest jars is shown at the finish. New-game tier.
