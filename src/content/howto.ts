@@ -14,6 +14,7 @@ import { HOW_TO as bounceBackHowTo } from '../games/bounce-back/howto.ts';
 import { HOW_TO as bouncyLaunchHowTo } from '../games/bouncy-launch/howto.ts';
 import { HOW_TO as boxBalanceHowTo } from '../games/box-balance/howto.ts';
 import { HOW_TO as brainBreakHowTo } from '../games/brain-break/howto.ts';
+import { HOW_TO as bubbleCannonHowTo } from '../games/bubble-cannon/howto.ts';
 import { HOW_TO as bubblePopHowTo } from '../games/bubble-pop/howto.ts';
 import { HOW_TO as bugBuilderHowTo } from '../games/bug-builder/howto.ts';
 import { HOW_TO as bumperGardenHowTo } from '../games/bumper-garden/howto.ts';
@@ -258,6 +259,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'bouncy-launch': bouncyLaunchHowTo,
   'box-balance': boxBalanceHowTo,
   'brain-break': brainBreakHowTo,
+  'bubble-cannon': bubbleCannonHowTo,
   'bubble-pop': bubblePopHowTo,
   'bug-builder': bugBuilderHowTo,
   'bumper-garden': bumperGardenHowTo,

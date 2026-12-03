@@ -13,6 +13,7 @@ import { VOICE as bounceBackVoice } from '../games/bounce-back/voice.ts';
 import { VOICE as bouncyLaunchVoice } from '../games/bouncy-launch/voice.ts';
 import { VOICE as boxBalanceVoice } from '../games/box-balance/voice.ts';
 import { VOICE as brainBreakVoice } from '../games/brain-break/voice.ts';
+import { VOICE as bubbleCannonVoice } from '../games/bubble-cannon/voice.ts';
 import { VOICE as bubblePopVoice } from '../games/bubble-pop/voice.ts';
 import { VOICE as bugBuilderVoice } from '../games/bug-builder/voice.ts';
 import { VOICE as bumperGardenVoice } from '../games/bumper-garden/voice.ts';
@@ -748,6 +749,7 @@ export const SCRIPT = {
   ...bouncyLaunchVoice,
   ...boxBalanceVoice,
   ...brainBreakVoice,
+  ...bubbleCannonVoice,
   ...bubblePopVoice,
   ...bugBuilderVoice,
   ...bumperGardenVoice,
