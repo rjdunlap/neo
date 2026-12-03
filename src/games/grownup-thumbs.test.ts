@@ -45,6 +45,7 @@ import { planFor as welcomePlan } from './welcome-ways/logic';
 import { LEVELS as gemLevels, planFor as gemPlan } from './gem-swap/logic';
 import { layout as harborLayout } from './harbor-orders/layout';
 import { layout as boxBalanceLayout } from './box-balance/layout';
+import { layout as liftRoundsLayout } from './lift-rounds/layout';
 import { songLayout } from './hat-band/logic';
 import {
   LEVELS as bridgeLevels,
@@ -489,6 +490,15 @@ const MEASURE: Record<string, () => Size[]> = {
     ...grown(gemLevels.grownup!).map((level): Size => ['gem', gemLayout(v, gemPlan(level).size).pitch]),
     ['button', 88],
   ],
+  'lift-rounds': () => {
+    // Levels 1–2: eleven landings, up to three waiting riders on the lift's landing, and Back, Start over and Help.
+    const l = liftRoundsLayout(v, 2)!;
+    return [
+      ...[...l.landings.values()].map((b): Size => ['landing', side(b)]),
+      ...[...l.slots.values()].flat().map((b): Size => ['waiting rider', side(b)]),
+      ...l.buttons.map((b): Size => ['button', side(b)]),
+    ];
+  },
   'box-balance': () =>
     // Levels 1–2: one and two seesaws, four piles and the edge on each tray, Share, and Back, Start over and Help.
     [1, 2].flatMap((n) => {
@@ -885,6 +895,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'frog-hop': { px: 52.8, what: 'lily pad' },
   'gem-swap': { px: 44.7, what: 'button' },
   'box-balance': { px: 44.7, what: 'pile' },
+  'lift-rounds': { px: 44.7, what: 'button' },
   'harbor-orders': { px: 44.7, what: 'workshop sign' },
   'hat-band': { px: 50.8, what: 'song card' },
   'jar-clues': { px: 37.6, what: 'number cell' },
