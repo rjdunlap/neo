@@ -1,6 +1,6 @@
 # Frog Hop level 21: Two frogs (definition)
 
-**Status:** defined 2026-12-02 (docs only); build queued in [Next ten](../ready/next/).
+**Status:** built 2026-12-02 ([PR #2639](https://github.com/rjdunlap/neo/pull/2639), `agy/frog-hop-21`).
 
 *Game `frog-hop` · top of `school` (about 9 and up) and the grown-up window · from the [number-structure study](../deep-dives/subjects/number-structure.md#candidates-and-recommended-order) NS3, handed to the [Frog Hop dive](../deep-dives/frog-hop.md#build-slices-in-order).*
 

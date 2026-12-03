@@ -194,8 +194,24 @@ describe('Conversation cards', () => {
     expect(school[0].diagrams).toBeUndefined();
   });
 
-  it('holds all ten defined cards', () => {
+  it('shows the Paper sorter card only on school profiles, with its four paragraphs and source', () => {
+    const played = { 'example-express': NOW };
+    for (const band of ['lap', 'toddler', 'preschool', 'prek', 'grownup'] as const) {
+      expect(cards(band, played), band).toEqual([]);
+    }
+    const school = cards('school', played);
+    expect(ids(school)).toEqual(['example-express']);
+    expect(school[0].title).toBe('Paper sorter');
+    expect(school[0].lines).toHaveLength(4);
+    expect(school[0].lines[1]).toContain(`Let ${NAME} choose first:`);
+    expect(school[0].lines.join(' ')).not.toContain('{name}');
+    expect(school[0].source).toContain('Intelligent Piece of Paper');
+    expect(school[0].diagrams).toBeUndefined();
+  });
+
+  it('holds all eleven defined cards', () => {
     expect(Object.keys(TALK_CARDS).sort()).toEqual([
+      'example-express',
       'maker-lane',
       'not-always',
       'notice-board',
