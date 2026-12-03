@@ -646,7 +646,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Rhyme Rally
 
-*school* · [Rhyme Rally](games/rhyme-rally.md)
+*school–grown-up* · [Rhyme Rally](games/rhyme-rally.md)
 
 ### Word Herd
 

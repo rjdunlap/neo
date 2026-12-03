@@ -199,6 +199,7 @@ The upright `grownup` games below are measured from its own layout function at t
 | `word-trails` | 63.0 | map square, 124 units | Levels 4–6, added 2026-12-03: the letters and the word line are the same size; Go and the back arrow are bigger. |
 | `word-code` | 44.7 | keyboard key, 96 × 88 units | The grown-up five-letter level 3 (7 × 4 keys). School tray keys and picture cards are larger. |
 | `letter-bumpers` | 60.9 | tilt arrow, 120 units | Levels 4–5, added 2026-12-03: the grown-up rung keeps the school table, so the launch pads (160 units, 81.4) and Shoot (140 units, 71.1) are larger than the tilt arrows. |
+| `rhyme-rally` | 76.2 | line card, 150 units | Level 4, added 2026-12-03: three whole-line cards stacked full width; the drum, Play and Next are 150 units too. |
 | `word-hop` | 60.9 | back arrow, 120 units | Levels 4–6, added 2026-12-03: the climb keeps the school layout, so platforms are larger than the back arrow; Jump is 140 units (71.1). |
 
 Most games are at about 44 pixels or more (`pond-conga`, `block-garden` and the Sudoku Garden buttons and 6 × 6 beds were fixed 2026-11-18, as were the buttons of `island-bridges`, `marble-jump` and `word-search`, the 10 × 10 grids of `word-search` and the seas of `island-bridges`). Marble Jump’s holes grew to 44.7 pixels on 2026-11-19. Sudoku Garden keeps its 42.7 px 9 × 9 bed.
