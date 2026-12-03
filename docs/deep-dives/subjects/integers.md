@@ -148,7 +148,7 @@ All future work, one session each. Definitions use links and `git diff --check`;
 2. **Build Sea Lift 1–3** (built 2026-10-22): stop model and cases in `logic.ts` with the rule tests above; new-game check tier.
 3. **Define and build Sea Lift 4–5:** number cards, intervals across zero, twin stops. Defined 2026-10-22 ([packet](../../definitions/sea-lift-4-5.md)); built 2026-10-27 (IN2) after the session's source check of the level-4 cards.
 4. **Define Sea Lift 6–7** after decisions 2 and 8; then build.
-5. **Define Lift Rounds** (the Lantern Lake capacity test is met, [record](../../archive/DECISIONS-2026-11-17.md#games); **defined 2026-12-03**, [definition](../../definitions/lift-rounds.md), PR #2692: levels 1–4 (two at a time, who gets on first, three seats, *Going my way*), fewest stops by search, a level 3 pool; batch 1 build in [Next ten](../../ready/next/)); build at the grown-up tier.
+5. **Define Lift Rounds** (the Lantern Lake capacity test is met, [record](../../archive/DECISIONS-2026-11-17.md#games); **defined 2026-12-03**, [definition](../../definitions/lift-rounds.md), PR #2692: levels 1–4 (two at a time, who gets on first, three seats, *Going my way*), fewest stops by search, a level 3 pool; batch 1 (levels 1–2) **built 2026-12-03**, PR #2697; batch 2 (levels 3–4) in [Next ten](../../ready/next/)); build at the grown-up tier.
 6. **The Where's zero? card** after an ordinary content review.
 7. **Later:** a thermometer level only after decision 3; negative coordinates in `area-volume-space`.
 
