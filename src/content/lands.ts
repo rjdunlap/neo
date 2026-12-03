@@ -355,6 +355,7 @@ export const LANDS: readonly Land[] = [
       'word-trails',
       'word-hop',
       'letter-bumpers',
+      'rhyme-rally',
     ],
   },
   {

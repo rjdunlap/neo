@@ -148,6 +148,7 @@ import { HOW_TO as readDoHowTo } from '../games/read-do/howto.ts';
 import { HOW_TO as readyForAdventureHowTo } from '../games/ready-for-adventure/howto.ts';
 import { HOW_TO as recipeWorkshopHowTo } from '../games/recipe-workshop/howto.ts';
 import { HOW_TO as relayWoodsHowTo } from '../games/relay-woods/howto.ts';
+import { HOW_TO as rhymeRallyHowTo } from '../games/rhyme-rally/howto.ts';
 import { HOW_TO as rhymeTimeHowTo } from '../games/rhyme-time/howto.ts';
 import { HOW_TO as rhythmNeighborsHowTo } from '../games/rhythm-neighbors/howto.ts';
 import { HOW_TO as ribbonWorkshopHowTo } from '../games/ribbon-workshop/howto.ts';
@@ -384,6 +385,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'ready-for-adventure': readyForAdventureHowTo,
   'recipe-workshop': recipeWorkshopHowTo,
   'relay-woods': relayWoodsHowTo,
+  'rhyme-rally': rhymeRallyHowTo,
   'rhyme-time': rhymeTimeHowTo,
   'rhythm-neighbors': rhythmNeighborsHowTo,
   'ribbon-workshop': ribbonWorkshopHowTo,

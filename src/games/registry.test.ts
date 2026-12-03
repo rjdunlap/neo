@@ -759,6 +759,7 @@ describe('game registry', () => {
       'ready-for-adventure',
       'recipe-workshop',
       'relay-woods',
+      'rhyme-rally',
       'rhyme-time',
       'rhythm-neighbors',
       'ribbon-workshop',
