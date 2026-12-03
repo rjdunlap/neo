@@ -195,6 +195,7 @@ The upright `grownup` games below are measured from its own layout function at t
 | `tile-pairs` | 50.8 | button, 100 units | Tiles are 108 units (54.8). |
 | `truth-bridge` | 52.8 | Help button | Levels 1–2, upright at 2 and 3 islanders. Sideways, the islanders stack as rows right of the caption bubble. |
 | `word-search` | 44.2 | letter square, 87 units, on a grid that fits; a 10 × 10 grid slides at 86 units (43.7) | Hint and Start over are 88 units high (44.7), fixed 2026-11-18 (were 72, 36.6). The larger grids (12 × 12 and 14 × 14) slide at 64-unit squares (32.5), which the band rule allows; the 10 × 10 grids were fixed 2026-11-18 (were 69 units, 35.0). The square size is `touchSquare` in `src/games/word-search/layout.ts`. |
+| `word-trails` | 63.0 | map square, 124 units | Levels 4–6, added 2026-12-03: the letters and the word line are the same size; Go and the back arrow are bigger. |
 | `word-code` | 44.7 | keyboard key, 96 × 88 units | The grown-up five-letter level 3 (7 × 4 keys). School tray keys and picture cards are larger. |
 
 Most games are at about 44 pixels or more (`pond-conga`, `block-garden` and the Sudoku Garden buttons and 6 × 6 beds were fixed 2026-11-18, as were the buttons of `island-bridges`, `marble-jump` and `word-search`, the 10 × 10 grids of `word-search` and the seas of `island-bridges`). Marble Jump’s holes grew to 44.7 pixels on 2026-11-19. Sudoku Garden keeps its 42.7 px 9 × 9 bed.
