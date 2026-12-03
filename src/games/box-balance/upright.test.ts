@@ -21,7 +21,7 @@ const all = (l: Layout) => [
 ];
 
 describe.each(Object.entries(views))('Box Balance on %s', (_, view) => {
-  it.each([1, 2])('fits %i seesaws with four piles a tray, Share, the note and the buttons', (n) => {
+  it.each([1, 2, 3])('fits %i seesaws with piles, tray edges, Share, the note and the buttons', (n) => {
     const l = layout(view, n);
     expect(l.seesaws).toHaveLength(n);
     expect(uprightProblems(view, all(l), 64)).toEqual([]);
@@ -37,6 +37,7 @@ describe.each(Object.entries(views))('Box Balance on %s', (_, view) => {
     // Piles are 80 units on the taller upright screens and never under 64.
     const smallest = Math.min(...l.seesaws.flatMap((s) => s.trays.flatMap((t) => t.piles.map((p) => p.h))));
     expect(smallest).toBeGreaterThanOrEqual(view.upright && view.h > 1300 ? 80 : 64);
+    expect(l.seesaws[0].trays[0].piles.length).toBeGreaterThanOrEqual(n === 3 ? 3 : 4);
   });
 });
 

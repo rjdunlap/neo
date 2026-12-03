@@ -7,6 +7,7 @@ import {
   generate,
   hintFor,
   hintWords,
+  maxReachablePiles,
   moves,
   positionKey,
   ROWS,
@@ -24,6 +25,7 @@ import {
   type Position,
   type Tray,
 } from './logic';
+import { LEVEL_4_POOL } from './pool';
 import { VOICE } from './voice';
 
 const T = (blocks: number, ...boxes: number[]): Tray => ({ blocks, boxes });
@@ -45,6 +47,21 @@ const CLASSIC: Case = {
   seesaws: [
     [T(0, 1, 1), T(10, 0, 0)],
     [T(0, 1, 2), T(14, 0, 0)],
+  ],
+};
+const EXAMPLE_3: Case = {
+  weights: [7, 4],
+  seesaws: [
+    [T(3, 3, 0), T(6, 2, 1)],
+    [T(18, 0, 1), T(1, 3, 0)],
+  ],
+};
+const EXAMPLE_4: Case = {
+  weights: [9, 4, 5],
+  seesaws: [
+    [T(4, 0, 0, 2), T(14, 0, 0, 0)],
+    [T(0, 1, 0, 1), T(10, 0, 1, 0)],
+    [T(0, 3, 0, 0), T(4, 1, 1, 2)],
   ],
 };
 
@@ -98,7 +115,7 @@ describe('the moves', () => {
   it('keeps every seesaw level for the hidden weights, whatever move is made', () => {
     const rng = new Rng(11);
     for (let n = 0; n < 40; n++) {
-      const c = generate(1 + (n % 2), rng);
+      const c = generate(1 + (n % 4), rng);
       let pos = at(c);
       for (let step = 0; step < 6; step++) {
         const options = moves(pos);
@@ -136,11 +153,13 @@ describe('the fewest moves', () => {
     expect(fewest(EXAMPLE_1)).toBe(3);
     expect(fewest(EXAMPLE_2)).toBe(5);
     expect(fewest(CLASSIC)).toBe(4);
+    expect(fewest(EXAMPLE_3)).toBe(6);
+    expect(fewest(EXAMPLE_4)).toBe(8);
   });
 });
 
 describe('the generator', () => {
-  it.each([1, 2])('finds a valid level %i case within 500 draws that meets its row', (lvl) => {
+  it.each([1, 2, 3])('finds a valid level %i case within 500 draws that meets its row', (lvl) => {
     const rng = new Rng(2026 + lvl);
     for (let n = 0; n < 60; n++) {
       const stats = { draws: 0 };
@@ -150,11 +169,41 @@ describe('the generator', () => {
       const f = fewest(c)!;
       expect(f).toBeGreaterThanOrEqual(ROWS[lvl].min);
       expect(f).toBeLessThanOrEqual(ROWS[lvl].max);
+      if (lvl === 3) {
+        // Neither seesaw solves alone, so a group swap precedes any found letter on a shortest finish.
+        let pos = at(c);
+        let swappedBeforeFound = false;
+        while (!finished(pos)) {
+          const h = hintFor(pos)!;
+          if (h.kind === 'back') break;
+          if (h.kind === 'swap' && pos.found.every((x) => !x)) swappedBeforeFound = true;
+          pos = apply(pos, h);
+        }
+        expect(swappedBeforeFound).toBe(true);
+      }
     }
+  });
+
+  it('keeps at least 40 valid level 4 cases in the pool, each within its row and at most three piles a tray', () => {
+    searchStops.count = 0;
+    expect(LEVEL_4_POOL.length).toBeGreaterThanOrEqual(40);
+    for (const c of LEVEL_4_POOL) {
+      expect(shapeProblems(4, c)).toEqual([]);
+      const f = fewest(c);
+      expect(f).not.toBeNull();
+      expect(f!).toBeGreaterThanOrEqual(ROWS[4].min);
+      expect(f!).toBeLessThanOrEqual(ROWS[4].max);
+      const most = maxReachablePiles(c);
+      expect(most).not.toBeNull();
+      expect(most!).toBeLessThanOrEqual(3);
+    }
+    expect(searchStops.count).toBe(0);
   });
 
   it('draws the same case from the same seed', () => {
     expect(generate(2, new Rng(5))).toEqual(generate(2, new Rng(5)));
+    expect(generate(3, new Rng(5))).toEqual(generate(3, new Rng(5)));
+    expect(generate(4, new Rng(5))).toEqual(generate(4, new Rng(5)));
   });
 });
 
@@ -176,12 +225,13 @@ describe('hints', () => {
     throw new Error('hints did not finish');
   }
 
-  it.each([1, 2])('lead to a finish from sampled positions and dead ends at level %i', (lvl) => {
+  it.each([1, 2, 3, 4])('lead to a finish from sampled positions and dead ends at level %i', (lvl) => {
     searchStops.count = 0;
     const rng = new Rng(77 + lvl);
     let deadEnds = 0;
-    for (let n = 0; n < 400; n++) {
-      const c = generate(lvl, rng);
+    const samples = lvl === 4 ? 200 : 400;
+    for (let n = 0; n < samples; n++) {
+      const c = lvl === 4 ? LEVEL_4_POOL[n % LEVEL_4_POOL.length] : generate(lvl, rng);
       const history: Position[] = [];
       let pos = at(c);
       let sinceFinish = 0;
@@ -200,7 +250,7 @@ describe('hints', () => {
       expect(taken).toBeLessThanOrEqual(lastFewest + sinceFinish);
     }
     expect(searchStops.count).toBe(0);
-    if (lvl === 2) expect(deadEnds).toBeGreaterThan(0);
+    if (lvl >= 2) expect(deadEnds).toBeGreaterThan(0);
   });
 
   it('take a move back from a dead end', () => {

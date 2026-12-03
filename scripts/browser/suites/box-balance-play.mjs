@@ -125,6 +125,29 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       return walk(neo.scene.game.pos, 5);
     });
 
+  /** Moves from here to a swap of a tray with at least two piles, up to four deep, or null. */
+  const twoPileSwapPath = () =>
+    page.evaluate(async () => {
+      const { apply, moves, piles, positionKey, solve } = await import('/src/games/box-balance/logic.ts');
+      const seen = new Set();
+      const walk = (pos, depth) => {
+        for (const move of moves(pos)) {
+          if (move.kind === 'swap' && piles(pos.seesaws[move.from][move.side]).length >= 2) {
+            if (solve(apply(pos, move))) return [move];
+          }
+          if (depth <= 1) continue;
+          const next = apply(pos, move);
+          const key = positionKey(next);
+          if (seen.has(key) || !solve(next)) continue;
+          seen.add(key);
+          const rest = walk(next, depth - 1);
+          if (rest) return [move, ...rest];
+        }
+        return null;
+      };
+      return walk(neo.scene.game.pos, 4);
+    });
+
   /** Ask for Help and make the move it shows (Back included); true once a hint was followed. */
   async function followHelp() {
     await tapAt(`${game}.buttons[2].node`);
@@ -197,6 +220,30 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     assert.ok(round.hints >= 1);
     assert.equal(round.level, 2);
     assert.equal(await stickers(), before + 2);
+    await leave();
+
+    // Level 4: three seesaws and three letters, one two-pile group swap, one hint and an upright screenshot.
+    await open(4);
+    const start4 = await state();
+    assert.equal(start4.pos.seesaws.length, 3);
+    assert.equal(start4.pos.found.length, 3);
+    await screenshot('box-balance-three-seesaws');
+    const swapPath = await twoPileSwapPath();
+    if (swapPath) {
+      for (const move of swapPath) await play(move);
+      log(`level 4: swapped a two-pile group in ${swapPath.length} moves`);
+    } else {
+      log('level 4: no two-pile swap within four moves; playing with Help');
+    }
+    await followHelp();
+    for (let i = 0; i < 24 && !(await state()).done; i++) await followHelp();
+    assert.ok((await state()).done, 'Help finishes level 4');
+    await finished(id);
+    const round4 = await lastRound();
+    assert.equal(round4.misses, 0);
+    assert.ok(round4.hints >= 1);
+    assert.equal(round4.level, 4);
+    assert.equal(await stickers(), before + 3);
     await leave();
   }
   return { boxBalancePlay };

@@ -140,9 +140,10 @@ class Round implements Game {
   }
 
   private idleNote() {
-    return this.ctx.level === 1
-      ? 'Get the A box alone across from blocks alone.'
-      : 'Find A on the top seesaw, then swap it in to find B.';
+    if (this.ctx.level === 1) return 'Get the A box alone across from blocks alone.';
+    if (this.ctx.level === 2) return 'Find A on the top seesaw, then swap it in to find B.';
+    if (this.ctx.level === 3) return 'Neither seesaw solves alone. Tap a tray edge to swap a group.';
+    return 'One seesaw solves alone. Find it, pass its tag, and swap groups.';
   }
 
   // Input.
@@ -339,11 +340,11 @@ class Round implements Game {
           ...(lit ? [ring(spot.strip)] : []),
         );
         const shown = piles(tray);
-        spot.piles.forEach((b, i) => {
-          const c = this.trays[s][side].piles[i];
-          const pile = shown[i];
+        this.trays[s][side].piles.forEach((c, i) => {
+          const b = spot.piles[i];
+          const pile = b ? shown[i] : undefined;
           c.node.visible = pile !== undefined;
-          if (pile === undefined) return;
+          if (pile === undefined || !b) return;
           const mark =
             (this.hint?.kind === 'same' && this.hint.seesaw === s && this.hint.pile === pile) || armed;
           position(c, b, ...this.pileArt(b, pile, pileCount(tray, pile)), ...(mark ? [ring(b)] : []));
@@ -351,7 +352,11 @@ class Round implements Game {
       });
       const by = shareBy(this.pos.seesaws[s]);
       const sw = by ? swatch.green : swatch.white;
-      const text = label(by ? `Share in ${by}` : 'Share', 24, by ? ink : swatch.white.line);
+      const text = label(
+        by ? `Share in ${by}` : 'Share',
+        place.share.w < 120 ? 20 : 24,
+        by ? ink : swatch.white.line,
+      );
       const mark = this.hint?.kind === 'share' && this.hint.seesaw === s;
       position(
         this.shares[s],
@@ -381,16 +386,17 @@ class Round implements Game {
     const face = slab(b, cream, wood.line);
     const art = pile === 'blocks' ? blockArt() : boxArt(pile);
     const size = pile === 'blocks' ? 60 : 100;
-    const scale = Math.min((b.h - 16) / size, 0.62);
+    const compact = b.w < 120;
+    const scale = Math.min((b.h - 16) / size, compact ? 0.44 : 0.62);
     art.scale.set(scale);
-    art.position.set(b.w * 0.18, (size * scale) / 2);
-    const n = label(`${count} ×`, 28, ink);
-    n.position.set(-b.w * 0.2, 0);
+    art.position.set(b.w * (compact ? 0.22 : 0.18), (size * scale) / 2);
+    const n = label(`${count} ×`, compact ? 22 : 28, ink);
+    n.position.set(-b.w * (compact ? 0.24 : 0.2), 0);
     const out: Container[] = [face, art, n];
     if (pile !== 'blocks' && this.pos.found[pile]) {
       const tag = tagArt(this.case.weights[pile]);
-      tag.scale.set(0.8);
-      tag.position.set(b.w / 2 - 16, -b.h / 2 + 2);
+      tag.scale.set(compact ? 0.68 : 0.8);
+      tag.position.set(b.w / 2 - (compact ? 14 : 16), -b.h / 2 + 2);
       out.push(tag);
     }
     return out;
