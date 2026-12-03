@@ -2,19 +2,23 @@
 
 <!-- generated: from src/games/word-hop; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `word-hop` · **Land:** Story Grove · **Ages:** school · **Challenge:** words · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `word-hop` · **Land:** Story Grove · **Ages:** school–grown-up · **Challenge:** words · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
-**Skills:** reading three-letter words, changing one letter to make a new word, planning a route before hopping it
+**Skills:** reading three-letter words, changing one letter to make a new word, planning a route before hopping it, comparing routes to find the shortest
 
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–3 |
+| grown-up | 4–6 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | One letter at a time, with the next hops shown |
 | 2 | Look ahead: one way stops short |
 | 3 | A long climb with a rest ledge |
+| 4 | Two ways up: one is shorter |
+| 5 | A hop down can be the shortcut |
+| 6 | Two parts, a short way in each |
 
 <!-- end generated -->
 

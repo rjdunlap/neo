@@ -3,6 +3,7 @@ import { frogArt } from '../../art/animals';
 import { swatch } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { sfx } from '../../audio/sfx';
+import type { LineId } from '../../content/voice-script';
 import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
@@ -15,6 +16,15 @@ const STEPS = [0, 2, 4, 7, 9, 12];
 /** The frogs' scale on a platform. */
 const FROG = 0.7;
 const NUMBER = ['', 'one', 'two', 'three'];
+/** Each level's opening instruction. */
+const START: Record<number, LineId> = {
+  1: 'word-hop.start',
+  2: 'word-hop.start.2',
+  3: 'word-hop.start.3',
+  4: 'word-hop.start.4',
+  5: 'word-hop.start.5',
+  6: 'word-hop.start.6',
+};
 
 class WordHop implements Game {
   readonly round: HopRound;
@@ -80,9 +90,7 @@ class WordHop implements Game {
 
   start() {
     const level = this.round.plan.level;
-    void this.ctx.instruct(
-      level === 3 ? 'word-hop.start.3' : level === 2 ? 'word-hop.start.2' : 'word-hop.start',
-    );
+    void this.ctx.instruct(START[level] ?? 'word-hop.start');
   }
 
   destroy() {
@@ -198,7 +206,10 @@ class WordHop implements Game {
       void this.ctx.tw.to(this.friend, { y: y - 30 }, { duration: 0.25, ease: ease.outQuad }).then(() => {
         if (!this.gone) void this.ctx.tw.to(this.friend, { y }, { duration: 0.25, ease: ease.inQuad });
       });
-      await this.ctx.say('word-hop.home');
+      // The grown-up rung says how the climb compares with the shortest way: information only, never a miss.
+      if (r.plan.level < 4) await this.ctx.say('word-hop.home');
+      else if (r.hops <= r.shortest) await this.ctx.say('word-hop.home.shortest', { n: String(r.hops) });
+      else await this.ctx.say('word-hop.home.longer', { n: String(r.hops), best: String(r.shortest) });
       if (this.gone) return;
       this.ctx.finish({ misses: r.misses, hints: r.hints });
       return;

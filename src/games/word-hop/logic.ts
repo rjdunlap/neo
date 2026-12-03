@@ -9,9 +9,11 @@ import type { BandLevels } from '../../progress/difficulty';
  * her own pace. Some valid hops lead to a platform that goes nowhere; the back arrow takes the plan, or a hop, back.
  * The third word and arcade playtest prototype (docs/IDEAS.md#word-and-arcade-hybrids, READY "Word and arcade playtest
  * builds"): does she look ahead to see where a word change can take her?
+ * The grown-up rung (levels 4–6) has branches that land in different places and more than one way to the friend, one of
+ * them shorter; the round ends wherever she climbs, and the frog says how many hops the shortest way takes.
  */
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 4, max: 6 } };
 
 /** Only reviewed everyday words go on a platform (checked in logic.test.ts). */
 export const WORDS = EVERYDAY_THREE;
@@ -148,6 +150,109 @@ export const BOARDS: Record<number, { name: string; preview: boolean; boards: Au
       ],
     ],
   },
+  // The grown-up rung: every board has two or more ways to the friend, and the shortest is a single way (logic.test.ts).
+  4: {
+    name: 'Two ways up: one is shorter',
+    preview: false,
+    boards: [
+      [
+        {
+          start: 'CAT',
+          goal: 'PIG',
+          rows: [
+            ['PAT', null, 'CAN'],
+            ['PIT', null, 'PAN'],
+            [null, null, 'PIN'],
+          ],
+        },
+      ],
+      [
+        {
+          start: 'TIN',
+          goal: 'POT',
+          rows: [
+            ['TAN', null, 'PIN'],
+            ['PAN', null, 'PIT'],
+            ['PAT', null, null],
+          ],
+        },
+      ],
+    ],
+  },
+  5: {
+    name: 'A hop down can be the shortcut',
+    preview: false,
+    boards: [
+      [
+        {
+          start: 'CAT',
+          goal: 'DOG',
+          rows: [
+            ['BAT', 'DOT', 'HAT'],
+            ['BAG', null, 'HOT'],
+            ['BIG', 'DIG', null],
+          ],
+        },
+      ],
+      [
+        {
+          start: 'PIN',
+          goal: 'TOP',
+          rows: [
+            ['PIT', 'TIP', null],
+            ['POT', null, 'TIN'],
+            ['HOT', 'HOP', null],
+          ],
+        },
+      ],
+    ],
+  },
+  6: {
+    name: 'Two parts, a short way in each',
+    preview: false,
+    boards: [
+      [
+        {
+          start: 'DOG',
+          goal: 'HUT',
+          rows: [
+            ['DIG', null, 'DOT'],
+            ['BIG', null, 'HOT'],
+            ['BUG', 'HUG', null],
+          ],
+        },
+        {
+          start: 'HUT',
+          goal: 'MAP',
+          rows: [
+            ['HAT', null, 'CUT'],
+            ['MAT', null, 'CUP'],
+            [null, null, 'CAP'],
+          ],
+        },
+      ],
+      [
+        {
+          start: 'BAT',
+          goal: 'HOP',
+          rows: [
+            ['HAT', null, 'BAG'],
+            ['HOT', null, 'TAG'],
+            [null, 'TOP', 'TAP'],
+          ],
+        },
+        {
+          start: 'HOP',
+          goal: 'TIN',
+          rows: [
+            ['HOT', null, 'TOP'],
+            ['POT', null, 'TIP'],
+            ['PIT', 'PIN', null],
+          ],
+        },
+      ],
+    ],
+  },
 };
 
 export const describeLevel = (level: number) => BOARDS[level]?.name ?? BOARDS[1].name;
@@ -186,8 +291,8 @@ export function neighbours(s: Section, i: number) {
   return s.spots.flatMap((p, j) => (j !== i && changes(p.word, s.spots[i].word) === 1 ? [j] : []));
 }
 
-/** Hops from each spot to the section's goal (Infinity when it cannot get there). */
-export function distances(s: Section): number[] {
+/** Hops from each spot to the section's goal (Infinity when it cannot get there), never stepping on an avoided spot. */
+export function distances(s: Section, avoid: ReadonlySet<number> = new Set()): number[] {
   const goal = s.spots.length - 1;
   const d = s.spots.map(() => Infinity);
   d[goal] = 0;
@@ -195,7 +300,7 @@ export function distances(s: Section): number[] {
   while (queue.length) {
     const i = queue.shift()!;
     for (const j of neighbours(s, i))
-      if (d[j] === Infinity) {
+      if (d[j] === Infinity && !avoid.has(j)) {
         d[j] = d[i] + 1;
         queue.push(j);
       }
@@ -245,10 +350,13 @@ export class HopRound implements Tally {
   done = false;
   /** A hint is showing (after a due miss or Show a hint) until the next good plan or a step back. */
   glowing = false;
-  private dist: number[];
+  /** Hops the frog has made, back hops apart: the grown-up rung compares them with the shortest way. */
+  hops = 0;
+  /** The fewest hops that climb every part. */
+  readonly shortest: number;
 
   constructor(readonly plan: Plan) {
-    this.dist = distances(plan.sections[0]);
+    this.shortest = plan.sections.reduce((n, s) => n + distances(s)[0], 0);
   }
 
   get section() {
@@ -311,6 +419,7 @@ export class HopRound implements Tally {
     if (!this.route.length) return { kind: 'noplan' };
     const from = this.frog;
     const to = this.route.shift()!;
+    this.hops++;
     this.trail.push(from);
     this.frog = to;
     if (to !== this.goal) {
@@ -329,7 +438,6 @@ export class HopRound implements Tally {
     this.trail = [];
     this.route = [];
     this.glowing = false;
-    this.dist = distances(this.section);
     return { kind: 'ledge', from, to };
   }
 
@@ -354,16 +462,20 @@ export class HopRound implements Tally {
     return m;
   }
 
-  /** The next helpful touch along a shortest way to the goal: a hop off the way comes back off first. */
+  /**
+   * The next helpful touch: on along a shortest way from where the plan ends, without stepping back onto the plan. Any
+   * plan that can still reach the goal is kept, so a longer way is never undone; a plan into a branch that stops short
+   * comes back off first.
+   */
   nextMove(): Move | null {
     if (this.done) return null;
-    let at = this.frog;
-    for (const i of this.route) {
-      if (this.dist[i] !== this.dist[at] - 1) return { back: true };
-      at = i;
-    }
+    const chain = [this.frog, ...this.route];
+    const at = chain[chain.length - 1];
     if (at === this.goal) return { jump: true };
-    const next = neighbours(this.section, at).find((j) => this.dist[j] === this.dist[at] - 1);
+    const avoid = new Set(chain.slice(0, -1));
+    const d = distances(this.section, avoid);
+    if (d[at] === Infinity) return this.route.length || this.trail.length ? { back: true } : null;
+    const next = neighbours(this.section, at).find((j) => !avoid.has(j) && d[j] === d[at] - 1);
     return next === undefined ? null : { spot: next };
   }
 
