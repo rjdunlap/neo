@@ -700,7 +700,8 @@ describe('Animal Snack', () => {
     expect(BOARD_LINE_H, 'each line is a speaker target').toBeGreaterThanOrEqual(100);
     for (const lines of [1, 2]) {
       const box = boardBox(lines);
-      expect(box.top - 10 + 120, 'the frame stays on screen').toBeGreaterThanOrEqual(0);
+      // The frame sits 10 outside the board, and its stroke (5 wide, rounded corners) a little further.
+      expect(box.top - 10 - 5 + 120, 'the frame stays on screen').toBeGreaterThanOrEqual(0);
       for (const h of [768, 1024, 1365, 1638, 2216]) {
         const feet = friendFeet(h, 2);
         expect(feet + (FRIEND_HIT.y - FRIEND_HIT.r) * FRIEND_SCALE, `h ${h}, ${lines} lines`).toBeGreaterThan(
