@@ -1,0 +1,1 @@
+**Rhyme Rally** (`rhyme-rally`, new interaction; moved up from [Queued](../../READY.md#word-and-arcade-playtest-builds)), after Letter Bumpers (built): choose rhyming lines between short music phrases and tap along when the band plays them back; use the [rounds and playtest prompts](../../IDEAS.md#word-and-arcade-hybrids).

@@ -640,6 +640,10 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *school* · [Word Hop](games/word-hop.md)
 
+### Letter Bumpers
+
+*school* · [Letter Bumpers](games/letter-bumpers.md)
+
 ## Tinker Lab
 
 ### Log Roll

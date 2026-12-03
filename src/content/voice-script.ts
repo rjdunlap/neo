@@ -77,6 +77,7 @@ import { VOICE as lanternLightsVoice } from '../games/lantern-lights/voice.ts';
 import { VOICE as lassoLoopsVoice } from '../games/lasso-loops/voice.ts';
 import { VOICE as lastPebbleVoice } from '../games/last-pebble/voice.ts';
 import { VOICE as lemonadeStandVoice } from '../games/lemonade-stand/voice.ts';
+import { VOICE as letterBumpersVoice } from '../games/letter-bumpers/voice.ts';
 import { VOICE as letterTrailsVoice } from '../games/letter-trails/voice.ts';
 import { VOICE as lifeStoryLabVoice } from '../games/life-story-lab/voice.ts';
 import { VOICE as liftItVoice } from '../games/lift-it/voice.ts';
@@ -803,6 +804,7 @@ export const SCRIPT = {
   ...lassoLoopsVoice,
   ...lastPebbleVoice,
   ...lemonadeStandVoice,
+  ...letterBumpersVoice,
   ...letterTrailsVoice,
   ...lifeStoryLabVoice,
   ...liftItVoice,
