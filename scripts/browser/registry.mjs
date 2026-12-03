@@ -74,6 +74,7 @@ import { createSuite as createRainbreak } from './suites/rainbreak-play.mjs';
 import { createSuite as createWordTrails } from './suites/word-trails-play.mjs';
 import { createSuite as createWordHop } from './suites/word-hop-play.mjs';
 import { createSuite as createLetterBumpers } from './suites/letter-bumpers-play.mjs';
+import { createSuite as createWordHerd } from './suites/word-herd-play.mjs';
 import { createSuite as createRhymeRally } from './suites/rhyme-rally-play.mjs';
 import { createSuite as createVineSnip } from './suites/vine-snip-play.mjs';
 import { createSuite as createFarLights } from './suites/far-lights-play.mjs';
@@ -456,6 +457,7 @@ export const SUITES = [
   'wordtrails',
   'wordhop',
   'letterbumpers',
+  'wordherd',
   'rhymerally',
   'vinesnip',
   'farlights',
@@ -685,6 +687,7 @@ export const ALL_SUITES = [
   'wordtrails',
   'wordhop',
   'letterbumpers',
+  'wordherd',
   'rhymerally',
   'vinesnip',
   'farlights',
@@ -1122,6 +1125,7 @@ export function createChecks(fixture) {
   install(createWordTrails(shared));
   install(createWordHop(shared));
   install(createLetterBumpers(shared));
+  install(createWordHerd(shared));
   install(createRhymeRally(shared));
   install(createVineSnip(shared));
   install(createFarLights(shared));
@@ -1428,6 +1432,7 @@ export async function runSuite(suite, fixture) {
     wordTrailsPlay,
     wordHopPlay,
     letterBumpersPlay,
+    wordHerdPlay,
     rhymeRallyPlay,
     vineSnipPlay,
     farLightsPlay,
@@ -1714,6 +1719,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'wordtrails') await wordTrailsPlay();
   if (suite === 'all' || suite === 'wordhop') await wordHopPlay();
   if (suite === 'all' || suite === 'letterbumpers') await letterBumpersPlay();
+  if (suite === 'all' || suite === 'wordherd') await wordHerdPlay();
   if (suite === 'all' || suite === 'rhymerally') await rhymeRallyPlay();
   if (suite === 'all' || suite === 'vinesnip') await vineSnipPlay();
   if (suite === 'all' || suite === 'farlights') await farLightsPlay();
