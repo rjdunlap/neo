@@ -830,6 +830,7 @@ describe('game registry', () => {
       'word-trails',
       'workshop-cases',
       'workshop-detective',
+      'zoom-walk',
     ];
     expect(
       GAMES.filter((g) => g.upright)

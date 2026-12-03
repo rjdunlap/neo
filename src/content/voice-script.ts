@@ -218,6 +218,7 @@ import { VOICE as wordSearchVoice } from '../games/word-search/voice.ts';
 import { VOICE as wordTrailsVoice } from '../games/word-trails/voice.ts';
 import { VOICE as workshopCasesVoice } from '../games/workshop-cases/voice.ts';
 import { VOICE as workshopDetectiveVoice } from '../games/workshop-detective/voice.ts';
+import { VOICE as zoomWalkVoice } from '../games/zoom-walk/voice.ts';
 // END game imports
 
 /**
@@ -945,6 +946,7 @@ export const SCRIPT = {
   ...wordTrailsVoice,
   ...workshopCasesVoice,
   ...workshopDetectiveVoice,
+  ...zoomWalkVoice,
   // END game entries
 } satisfies Record<string, string[]>;
 
