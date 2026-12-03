@@ -162,7 +162,7 @@ Whether a school-age child reads the wind before reaching for the rainy postcard
 
 ## Still later
 
-The **grown-up Lantern Lake case** (three rules, several days, at the 64-unit minimum) remains undefined, as [levels 1–2](forecast-detective.md#what-comes-next) list it. Mixing level 3 and level 4 worlds without a new island stays a response to play evidence, as level 4's [open decision 1](forecast-detective-4.md#open-decisions) says.
+The **grown-up Lantern Lake case** (three rules, several days) that [levels 1–2](forecast-detective.md#what-comes-next) list is [defined as level 6](forecast-detective-6.md). Mixing level 3 and level 4 worlds without a new island stays a response to play evidence, as level 4's [open decision 1](forecast-detective-4.md#open-decisions) says.
 
 ## Open decisions
 
