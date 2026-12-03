@@ -72,6 +72,7 @@ import { createSuite as createSampleSafari } from './suites/sample-safari-play.m
 import { createSuite as createLifeStoryLab } from './suites/life-story-lab-play.mjs';
 import { createSuite as createRainbreak } from './suites/rainbreak-play.mjs';
 import { createSuite as createWordTrails } from './suites/word-trails-play.mjs';
+import { createSuite as createWordHop } from './suites/word-hop-play.mjs';
 import { createSuite as createVineSnip } from './suites/vine-snip-play.mjs';
 import { createSuite as createFarLights } from './suites/far-lights-play.mjs';
 import { createSuite as createBouncyLaunch } from './suites/bouncy-launch-play.mjs';
@@ -451,6 +452,7 @@ export const SUITES = [
   'lifestorylab',
   'rainbreak',
   'wordtrails',
+  'wordhop',
   'vinesnip',
   'farlights',
   'bouncylaunch',
@@ -677,6 +679,7 @@ export const ALL_SUITES = [
   'lifestorylab',
   'rainbreak',
   'wordtrails',
+  'wordhop',
   'vinesnip',
   'farlights',
   'bouncylaunch',
@@ -1111,6 +1114,7 @@ export function createChecks(fixture) {
   install(createLifeStoryLab(shared));
   install(createRainbreak(shared));
   install(createWordTrails(shared));
+  install(createWordHop(shared));
   install(createVineSnip(shared));
   install(createFarLights(shared));
   install(createBouncyLaunch(shared));
@@ -1414,6 +1418,7 @@ export async function runSuite(suite, fixture) {
     lifeStoryLabPlay,
     rainbreakPlay,
     wordTrailsPlay,
+    wordHopPlay,
     vineSnipPlay,
     farLightsPlay,
     bouncyLaunchPlay,
@@ -1697,6 +1702,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'lifestorylab') await lifeStoryLabPlay();
   if (suite === 'all' || suite === 'rainbreak') await rainbreakPlay();
   if (suite === 'all' || suite === 'wordtrails') await wordTrailsPlay();
+  if (suite === 'all' || suite === 'wordhop') await wordHopPlay();
   if (suite === 'all' || suite === 'vinesnip') await vineSnipPlay();
   if (suite === 'all' || suite === 'farlights') await farLightsPlay();
   if (suite === 'all' || suite === 'bouncylaunch') await bouncyLaunchPlay();

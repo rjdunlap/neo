@@ -823,6 +823,7 @@ describe('game registry', () => {
       'who-am-i',
       'word-code',
       'word-glue',
+      'word-hop',
       'word-monsters',
       'word-search',
       'word-trails',
