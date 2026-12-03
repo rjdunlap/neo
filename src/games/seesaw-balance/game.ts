@@ -55,7 +55,7 @@ import {
   sunSpot,
   WeighIt,
 } from './logic';
-import { drawPlank, line } from './common';
+import { drawBoxLook, drawPlank, line } from './common';
 
 /** How far a tray stands above the plank. (The arm and the tray's width come from `seesawGeo`.) */
 const POST = 64;
@@ -216,18 +216,8 @@ function thingNode(
       }
       if (thing.shape === 'round') {
         // Level 11's round box: an orange hatbox with a lid, the same footprint as the square box.
-        const sw = swatch.orange;
-        const g = new Graphics()
-          .roundRect(-46, -80, 92, 80, 30)
-          .fill(sw.fill)
-          .stroke(line(sw.line, 6))
-          .ellipse(0, -80, 52, 16)
-          .fill(sw.light)
-          .stroke(line(sw.line, 6))
-          .moveTo(-46, -62)
-          .quadraticCurveTo(0, -48, 46, -62)
-          .stroke(line(sw.line, 4));
-        const sign = label('?', 56, sw.line);
+        const g = drawBoxLook(new Graphics(), 'hatbox');
+        const sign = label('?', 56, swatch.orange.line);
         sign.y = -34;
         node.addChild(g, sign);
         node.hitArea = new Rectangle(-55, -105, 110, 115);
@@ -235,16 +225,7 @@ function thingNode(
       }
       if (thing.look === 'parcel' || thing.look === 'crate') {
         // Levels 6-7: a paper parcel tied with string, or a slatted crate; the same footprint as the plain box.
-        const g = new Graphics();
-        if (thing.look === 'parcel') {
-          g.roundRect(-50, -92, 100, 92, 10).fill(0xd9b98a).stroke(line(0x9a7448, 6));
-          g.moveTo(0, -92).lineTo(0, 0).moveTo(-50, -46).lineTo(50, -46).stroke(line(0x8a4b2a, 5));
-          g.ellipse(-12, -98, 12, 8).ellipse(12, -98, 12, 8).stroke(line(0x8a4b2a, 4));
-        } else {
-          g.roundRect(-50, -92, 100, 92, 6).fill(wood.fill).stroke(line(wood.line, 6));
-          for (const y of [-62, -31]) g.moveTo(-50, y).lineTo(50, y).stroke(line(wood.line, 4));
-          g.moveTo(-44, -86).lineTo(44, -6).moveTo(44, -86).lineTo(-44, -6).stroke(line(wood.line, 4));
-        }
+        const g = drawBoxLook(new Graphics(), thing.look);
         const sign = label('?', 60, swatch.purple.line);
         sign.style.stroke = { color: 0xffffff, width: 8, join: 'round' };
         sign.y = -48;

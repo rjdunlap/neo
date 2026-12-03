@@ -44,6 +44,7 @@ import { layout as welcomeLayout } from './welcome-ways/layout';
 import { planFor as welcomePlan } from './welcome-ways/logic';
 import { LEVELS as gemLevels, planFor as gemPlan } from './gem-swap/logic';
 import { layout as harborLayout } from './harbor-orders/layout';
+import { layout as boxBalanceLayout } from './box-balance/layout';
 import { songLayout } from './hat-band/logic';
 import {
   LEVELS as bridgeLevels,
@@ -499,6 +500,21 @@ const MEASURE: Record<string, () => Size[]> = {
     ...grown(gemLevels.grownup!).map((level): Size => ['gem', gemLayout(v, gemPlan(level).size).pitch]),
     ['button', 88],
   ],
+  'box-balance': () =>
+    // Levels 1–2: one and two seesaws, four piles and the edge on each tray, Share, and Back, Start over and Help.
+    [1, 2].flatMap((n) => {
+      const l = boxBalanceLayout(v, n);
+      return [
+        ...l.seesaws.flatMap(({ trays, share }) => [
+          ...trays.flatMap((t) => [
+            ...t.piles.map((p): Size => ['pile', side(p)]),
+            ['tray edge', side(t.strip)] as Size,
+          ]),
+          ['Share', side(share)] as Size,
+        ]),
+        ...l.buttons.map((b): Size => ['button', side(b)]),
+      ];
+    }),
   'harbor-orders': () => {
     const l = harborLayout(v);
     return [
@@ -879,6 +895,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'fence-the-field': { px: 50.8, what: 'rail' },
   'frog-hop': { px: 52.8, what: 'lily pad' },
   'gem-swap': { px: 44.7, what: 'button' },
+  'box-balance': { px: 44.7, what: 'pile' },
   'harbor-orders': { px: 44.7, what: 'workshop sign' },
   'hat-band': { px: 50.8, what: 'song card' },
   'jar-clues': { px: 37.6, what: 'number cell' },

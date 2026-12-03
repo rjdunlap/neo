@@ -623,6 +623,7 @@ describe('game registry', () => {
       'bond-beads',
       'bounce-back',
       'bouncy-launch',
+      'box-balance',
       'brain-break',
       'bubble-pop',
       'bug-builder',

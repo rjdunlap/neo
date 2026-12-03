@@ -461,6 +461,7 @@ export const LANDS: readonly Land[] = [
       'observatory-files',
       'workshop-cases',
       'water-commissioner',
+      'box-balance',
     ],
   },
 ];
