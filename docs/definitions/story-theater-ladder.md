@@ -1,6 +1,6 @@
 # Story Theater ladder: a pre-K show and *Which comes first?*
 
-Status: **slice A built** (2026-12-02, [PR #2658](https://github.com/rjdunlap/neo/pull/2658)); slice B **ready** (defined 2026-12-02, docs only). Two build slices in order, both inside `story-steps`: (A) the picnic show at pre-K, then (B) level 17, *Which comes first?*, at school. This settles [ROADMAP](../ROADMAP.md#chunks) chunk 5's remaining "broader Story Theater" define and the [IDEAS](../IDEAS.md#candidates) row's "younger placement" and "arranged events". More authored stage stories, more viewpoints and kept books stay out of scope (see the end).
+Status: **slice A built** (2026-12-02, [PR #2658](https://github.com/rjdunlap/neo/pull/2658)); slice B **built** (2026-12-02, [PR #2665](https://github.com/rjdunlap/neo/pull/2665)). Two build slices in order, both inside `story-steps`: (A) the picnic show at pre-K, then (B) level 17, *Which comes first?*, at school. This settles [ROADMAP](../ROADMAP.md#chunks) chunk 5's remaining "broader Story Theater" define and the [IDEAS](../IDEAS.md#candidates) row's "younger placement" and "arranged events". More authored stage stories, more viewpoints and kept books stay out of scope (see the end).
 
 ## What exists
 
@@ -69,7 +69,7 @@ Every ending is gentle: nothing breaks, no one is hurt or scolded, the picnic al
 
 ### Voice (`voice.ts`)
 
-`theater.arrange.start` ("{cast}'s picnic! Put the two pictures in the numbered spaces, then tap the stage to watch. Then swap them and watch again."), one scene line per card (six), one ending line per pair and order (six), one comparison line per pair (three), `theater.arrange.fill`, `theater.arrange.swap`, `theater.arrange.bow`, and help lines for place, watch, swap and bow. All plain spoken sentences; navigation needs no reading.
+(Built as `arrange.*`, a prefix of its own on device speech, because every slot-free `theater.*` line needs a rendered clip.) `theater.arrange.start` ("{cast}'s picnic! Put the two pictures in the numbered spaces, then tap the stage to watch. Then swap them and watch again."), one scene line per card (six), one ending line per pair and order (six), one comparison line per pair (three), `theater.arrange.fill`, `theater.arrange.swap`, `theater.arrange.bow`, and help lines for place, watch, swap and bow. All plain spoken sentences; navigation needs no reading.
 
 ### Art
 

@@ -22,9 +22,14 @@ import { chipsFor, LEVELS, makeScene, mysteryChips, planFor, sightingPositions }
  * one that the nearest friend wins), the camera and thumbs buttons, the picture-word cards and the Tell button.
  */
 const views = { ...UPRIGHT_VIEWS, short: computeView(375, 601, NO_INSETS, true) };
+// Night Safari, Outside the frame and Pasted in use their own layouts instead of meadow targets.
+const meadowLevels = Array.from({ length: LEVELS.school!.max }, (_l, i) => i + 1).filter((level) => {
+  const { mode } = planFor(level);
+  return mode !== 'night' && mode !== 'frame' && mode !== 'pasted';
+});
 
 describe.each(Object.entries(views))('Photo Safari upright on %s', (_, v) => {
-  it.each(Array.from({ length: LEVELS.school!.max }, (_l, i) => i + 1))('level %s', (level) => {
+  it.each(meadowLevels)('level %s', (level) => {
     const plan = planFor(level);
     if (plan.mode === 'field') {
       // Field notes: the six notebook pages, the four photo spots and the three claim cards, all at once.

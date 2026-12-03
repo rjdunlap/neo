@@ -103,16 +103,16 @@ describe('game registry', () => {
         expect(landing(level, g.levels(band), g.entryLevels)).toBe(level);
   });
 
-  it('keeps Photo Safari 8–11 and 14–17 school only and the toddler entry 12 in the toddler order only', () => {
+  it('keeps Photo Safari 8–11, 14–17, 19 and 20 school only and the toddler entry 12 in the toddler order only', () => {
     const g = gameById('photo-safari')!;
     expect(g.levels('school')).toEqual({
       min: 4,
-      max: 17,
-      order: [4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 17],
+      max: 20,
+      order: [4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 17, 19, 20],
     });
-    // Mystery Friend (14–15) and Field notes (16, 17) are in no band but school.
+    // Mystery Friend (14–15), Field notes (16–17), Outside the frame (19) and Pasted in (20) are in no band but school.
     for (const band of g.bands)
-      for (const level of [14, 15, 16, 17])
+      for (const level of [14, 15, 16, 17, 19, 20])
         expect(levelsInOrder(g.levels(band)).includes(level)).toBe(band === 'school');
     // Night Safari (18) closes the four younger orders and is not school's.
     expect(g.levels('prek')).toEqual({ min: 3, max: 18, order: [3, 4, 5, 18] });
@@ -623,6 +623,7 @@ describe('game registry', () => {
       'bond-beads',
       'bounce-back',
       'bouncy-launch',
+      'box-balance',
       'brain-break',
       'bubble-pop',
       'bug-builder',
@@ -689,9 +690,11 @@ describe('game registry', () => {
       'lasso-loops',
       'last-pebble',
       'lemonade-stand',
+      'letter-bumpers',
       'letter-trails',
       'life-story-lab',
       'lift-it',
+      'lift-rounds',
       'light-lab',
       'little-conductor',
       'little-helpers',
@@ -710,6 +713,7 @@ describe('game registry', () => {
       'melt-freeze',
       'memory-desk',
       'memory-match',
+      'mixing-room',
       'monster-munch',
       'moon-window',
       'mossy-path',
@@ -724,6 +728,7 @@ describe('game registry', () => {
       'orchard-rows',
       'outcrop-detective',
       'owl-walk',
+      'pack-unpack',
       'paint-mixer',
       'pattern-train',
       'peekaboo-barn',
@@ -758,6 +763,7 @@ describe('game registry', () => {
       'ready-for-adventure',
       'recipe-workshop',
       'relay-woods',
+      'rhyme-rally',
       'rhyme-time',
       'rhythm-neighbors',
       'ribbon-workshop',
@@ -765,6 +771,7 @@ describe('game registry', () => {
       'robot-path',
       'roll-table',
       'roundup',
+      'row-together',
       'rule-machine',
       'sample-safari',
       'sand-table',
@@ -823,8 +830,13 @@ describe('game registry', () => {
       'who-am-i',
       'word-code',
       'word-glue',
+      'word-herd',
+      'word-hop',
+      'word-kitchen',
       'word-monsters',
       'word-search',
+      'word-stack',
+      'word-trails',
       'workshop-cases',
       'workshop-detective',
     ];

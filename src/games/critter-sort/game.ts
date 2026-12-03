@@ -23,6 +23,10 @@ import {
   makePlantRound,
   makeThingRound,
   makeGalaxyRound,
+  makeWhichRound,
+  separates,
+  whichAnswer,
+  WHICH_SORTED,
   accepts,
   roundMode,
   undecided,
@@ -102,6 +106,10 @@ class CritterSort implements Game {
   /** Set by the first drop on a part of the diagram: from then on her signs stay. */
   locked = false;
   private choosingSaid = -Infinity;
+  /** Which Example?: the waiting critters already tapped that both signs treat alike (each counts one miss once). */
+  private readonly tappedAlike = new Set<Sorter>();
+  /** Which Example?: the telling critter has been tapped and the true sign stands alone. */
+  private revealed = false;
 
   private readonly backdrop: Backdrop;
   private readonly hoops = new Graphics();
@@ -312,12 +320,14 @@ class CritterSort implements Game {
     this.backdrop.resize(v);
     if (!this.round) return;
     const loose = this.sorters.filter((s) => !s.placed);
+    // Which Example?'s waiting critters keep their places on the grass when the telling one leaves.
+    const homes = this.mode === 'which' ? this.sorters.slice(WHICH_SORTED) : loose;
     const outside = this.sorters.filter((s) => s.placed === 'out').length;
     const layout = (this.layout = sortLayout(
       v,
       this.mode,
       this.mode === 'butnot' ? 1 : this.mode === 'pick' ? 2 : this.round.rules.length,
-      loose.length,
+      homes.length,
       outside,
     ));
     const g = this.hoops.clear();
@@ -356,7 +366,24 @@ class CritterSort implements Game {
           .stroke({ width: 6, color: colors[i].fill }),
       );
       if (this.mode === 'guess') sign.addChild(label('?', 64, ink));
-      else if (this.mode === 'pick') {
+      else if (this.mode === 'which') {
+        // Two candidate signs on one wide board until the telling critter shows which one runs the hoop.
+        if (!this.revealed) {
+          sign.children[0].destroy();
+          sign.addChild(
+            new Graphics()
+              .roundRect(-112, -46, 224, 92, 20)
+              .fill(0xffffff)
+              .stroke({ width: 6, color: colors[i].fill }),
+          );
+          this.round.options!.forEach((rule, k) => {
+            const icon = ruleIcon(rule);
+            icon.x = k ? 62 : -62;
+            sign.addChild(icon);
+          });
+          sign.addChild(label('or', 26, ink));
+        } else sign.addChild(ruleIcon(this.round.rules[0]));
+      } else if (this.mode === 'pick') {
         // A blank board: the sign she picks sits on it as its own tappable tile.
       } else {
         sign.addChild(ruleIcon(this.round.rules[i]));
@@ -393,12 +420,14 @@ class CritterSort implements Game {
       this.signs.addChild(sign);
     });
     this.bigPlant.position.copyFrom(layout.parent);
-    loose.forEach((s, i) => {
-      s.home = layout.loose[i];
+    loose.forEach((s) => {
+      s.home = layout.loose[homes.indexOf(s)];
       if (s.drag) s.drag.home = s.home;
       if (!s.drag?.dragging) {
         this.ctx.tw.kill(s.node);
         s.node.position.copyFrom(s.home);
+        // A killed wiggle would leave a waiting critter tilted.
+        if (this.mode === 'which') s.node.rotation = 0;
       }
     });
     const placedCounts: Record<Place, number> = { left: 0, right: 0, both: 0, out: 0 };
@@ -498,8 +527,11 @@ class CritterSort implements Game {
     this.nudgeLesson(dt);
     if (!this.hinting || (this.busy && !this.lesson.hers)) return;
     const pulse = 6 + 2 * Math.sin(this.clock * 5);
-    const target = this.spotFor(placeOf(this.hinting.c, this.round.rules, this.ruleMode));
-    g.circle(target.x, target.y - 50, 60).stroke({ width: pulse, color: swatch.yellow.fill });
+    // Which Example? glows only the telling critter: its place would give the hoop's rule away.
+    if (this.mode !== 'which') {
+      const target = this.spotFor(placeOf(this.hinting.c, this.round.rules, this.ruleMode));
+      g.circle(target.x, target.y - 50, 60).stroke({ width: pulse, color: swatch.yellow.fill });
+    }
     g.circle(this.hinting.node.x, this.hinting.node.y - 50, 70).stroke({
       width: pulse,
       color: swatch.yellow.fill,
@@ -519,6 +551,10 @@ class CritterSort implements Game {
       if (next) return { tap: { on: next.node, y: -120 } };
       const right = this.comparisons.find((o) => o.place === morePart(this.totals()));
       return right ? { tap: { on: right.node } } : null;
+    }
+    if (this.mode === 'which') {
+      const answer = this.sorters[whichAnswer(this.round)];
+      return answer && !answer.placed ? { tap: { on: answer.node, y: CRITTER_HIT.y / CRITTER_SCALE } } : null;
     }
     if (this.mode === 'guess') {
       const option = this.options.find((o) => o.rule === ruleToTap(this.round));
@@ -628,8 +664,14 @@ class CritterSort implements Game {
     this.chosen.fill(null);
     this.botPick = null;
     this.locked = false;
+    this.tappedAlike.clear();
+    this.revealed = false;
+    this.signs.scale.x = 1;
     if (lessonRound) this.round = lessonRound;
-    else if (this.mode === 'pick') {
+    else if (this.mode === 'which') {
+      this.round = makeWhichRound(this.ctx.rng, this.offer);
+      this.offer = offerKey(this.round.options!);
+    } else if (this.mode === 'pick') {
       this.round = makePickRound(this.plan, this.ctx.rng, this.offer);
       this.offer = offerKey(this.round.options!);
       this.phase = 'choose';
@@ -676,7 +718,13 @@ class CritterSort implements Game {
       this.ctx.track(node);
       this.ctx.stage.addChild(node);
       const s: Sorter = { c, node, placed: null, home: { x: 0, y: 0 } };
-      if (this.mode === 'guess' || (this.plan.newcomer && i !== this.round.newcomer)) {
+      if (this.mode === 'which') {
+        // The sorted three are the evidence; the waiting three are tapped, never dragged.
+        if (i < WHICH_SORTED) {
+          node.eventMode = 'none';
+          s.placed = this.round.placed![i];
+        } else onTap(node, () => void this.tell(s), { cooldown: 350 });
+      } else if (this.mode === 'guess' || (this.plan.newcomer && i !== this.round.newcomer)) {
         // The sorted diagram is a reference, leaving only the newcomer movable.
         node.eventMode = 'none';
         s.placed = this.round.placed?.[i] ?? placeOf(c, this.round.rules);
@@ -752,6 +800,10 @@ class CritterSort implements Game {
   }
 
   private instruct() {
+    if (this.mode === 'which') {
+      const [a, b] = this.round.options!.map((r) => RULE_WORDS[r]);
+      return this.ctx.instruct('sortwhich.ask', { a, b });
+    }
     const [a, b] = this.round.rules.map((r) => RULE_WORDS[r]);
     if (this.plan.cast === 'things') return this.ctx.instruct('sort.matter.one', { prop: a });
     if (this.plan.cast === 'galaxies')
@@ -905,6 +957,72 @@ class CritterSort implements Game {
         ? 'sort.butnot.onlyb'
         : 'sort.butnot.neither';
     return this.ctx.say(key, { who: KIND_WORDS[s.c.kind], a: RULE_WORDS[a], b: RULE_WORDS[b] });
+  }
+
+  /**
+   * Which Example?: a tapped waiting critter. One both signs treat alike is explained (one miss the first time it is
+   * tapped; two misses glow the telling critter, one hint). The telling critter hops to its real place while the board
+   * turns over to the true sign alone.
+   */
+  private async tell(s: Sorter) {
+    if (this.busy || this.finished || this.mode !== 'which' || s.placed) return;
+    const [a, b] = this.round.options!;
+    const who = KIND_WORDS[s.c.kind];
+    if (!separates(s.c, a, b)) {
+      if (!this.tappedAlike.has(s)) {
+        this.tappedAlike.add(s);
+        this.misses++;
+        this.wrongs++;
+      }
+      sfx.boing();
+      s.node.setMood('surprised', 0.9);
+      void this.ctx.tw
+        .to(s.node, { rotation: 0.12 }, { duration: 0.12 })
+        .then(() => this.ctx.tw.to(s.node, { rotation: -0.12 }, { duration: 0.18 }))
+        .then(() => this.ctx.tw.to(s.node, { rotation: 0 }, { duration: 0.12 }));
+      if (this.wrongs >= 2 && !this.hinting) {
+        this.hints++;
+        this.hinting = this.sorters[whichAnswer(this.round)];
+      }
+      return this.ctx.say(fits(s.c, a) ? 'sortwhich.both' : 'sortwhich.neither', {
+        who,
+        a: RULE_WORDS[a],
+        b: RULE_WORDS[b],
+      });
+    }
+    this.busy = true;
+    this.hinting = null;
+    const index = this.index;
+    const [rule, other] = [this.round.rules[0], a === this.round.rules[0] ? b : a];
+    const place: Place = fits(s.c, rule) ? 'left' : 'out';
+    const to = this.spotFor(place, this.sorters.filter((x) => x.placed === place).length);
+    s.placed = place;
+    s.node.eventMode = 'none';
+    sfx.pop(7);
+    if (place === 'out') sfx.whoosh();
+    this.ctx.tw.kill(s.node);
+    s.node.rotation = 0;
+    await Promise.all([
+      this.ctx.tw.to(s.node, { x: to.x, y: to.y }, { duration: 0.5 }),
+      this.ctx.tw.to(this.signs.scale, { x: 0 }, { duration: 0.25 }).then(() => {
+        this.revealed = true;
+        this.resize(this.view);
+        return this.ctx.tw.to(this.signs.scale, { x: 1 }, { duration: 0.25 });
+      }),
+    ]);
+    if (this.index !== index || this.finished) return;
+    s.node.cheer();
+    this.ctx.pet.cheer();
+    sfx.sparkle();
+    await this.ctx.say(place === 'left' ? 'sortwhich.in' : 'sortwhich.out', {
+      who,
+      rule: RULE_WORDS[rule],
+      other: RULE_WORDS[other],
+    });
+    if (this.index !== index || this.finished) return;
+    await this.ctx.tw.wait(0.6);
+    if (this.index !== index || this.finished) return;
+    return this.next();
   }
 
   private async guess(rule: Rule) {
@@ -1100,7 +1218,13 @@ class CritterSort implements Game {
     if (this.finished) return;
     this.finished = true;
     sfx.tada();
-    await this.ctx.say(this.plan.cast === 'galaxies' ? 'sortgalaxy.done' : 'sort.done');
+    await this.ctx.say(
+      this.plan.cast === 'galaxies'
+        ? 'sortgalaxy.done'
+        : this.plan.mode === 'which'
+          ? 'sortwhich.done'
+          : 'sort.done',
+    );
     await this.ctx.tw.wait(0.4);
     this.ctx.finish({ misses: this.misses, hints: this.hints });
   }

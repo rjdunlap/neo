@@ -1914,7 +1914,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       // Level 7, Our two cards (pre-K top, school): give each card to an owl, then go. The session's first pair is unscored.
       await launch('owl-walk', 7);
       await page.setViewportSize({ width: 768, height: 1024 });
-      await page.evaluate(async () => (await import('/src/games/owl-walk/index.ts')).resetPairsSeen());
+      await page.evaluate(async () => (await import('/src/games/owl-walk/game.ts')).resetPairsSeen());
       await page.waitForFunction(() => neo.scene.game.pair && !neo.scene.game.busy, null, { timeout: 40000 });
       const plan = (worst) =>
         page.evaluate(async (worst) => {

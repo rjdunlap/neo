@@ -81,4 +81,28 @@ export const VOICE = {
   ],
   'fieldnotes.hint.spot': ["Look at a spot we haven't photographed."],
   'fieldnotes.hint.done': ['We have every photo. Can we tell? Tap the magnifier.'],
+  'frame.claim': ['Look at my photo: {claim}! Tap the photo to see all of it.'],
+  'frame.judge': [
+    'Now you can see the whole photo. Is it true that {claim}? Thumbs up for true, thumbs down for not true.',
+  ],
+  'frame.left-out': ['Right! The photo left out the {other}. {shows}!'],
+  'frame.still-true': ['Yes! Even the whole photo shows it: {claim}.'],
+  'frame.look': ['Look at the whole photo. {shows}.'],
+  'pasted.ask': [
+    "Two friends took photos from opposite sides! One photo has something pasted in. Tap what doesn't belong!",
+  ],
+  'pasted.both': ['Both photos show the {animal}! Look for something that is only in one photo.'],
+  'pasted.hint': ['Compare both photos side by side. Look for the thing with no shadow or reflection!'],
+  'pasted.found.fish': [
+    "You spotted the giant fish! It isn't in the other photo, and it has no reflection in the pond.",
+  ],
+  'pasted.found.apple': [
+    "You spotted the giant apple! It isn't in the other photo, and it has no shadow on the ground.",
+  ],
+  'pasted.found.balloon': [
+    "You spotted the floating balloon! It isn't in the other photo, and nothing is holding it.",
+  ],
+  'pasted.found.friend': [
+    "You spotted the extra {animal}! The {animal} isn't in the other photo, and it has no shadow.",
+  ],
 } satisfies Record<string, string[]>;

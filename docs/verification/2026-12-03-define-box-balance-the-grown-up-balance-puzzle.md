@@ -1,0 +1,5 @@
+# 2026-12-03 — Define Box Balance, the grown-up balance puzzle (PR #2688)
+
+**Changed:** Defined algebra-balance slice 6 in `docs/definitions/box-balance.md`: a new grown-up Lantern Lake game, levels 1–4 (one box; pass the tag; swap what balances; three boxes), with the tray and pile model, three moves (the same off both trays, share by the greatest common divisor, swap a group for what it balances on another seesaw), found tags, dead ends with free Back, fewest moves by breadth-first search shown only at the finish, no misses, search-led hints, a level 4 prebuilt pool and two build batches. Updated the study's slice row, IDEAS, the study backlog, the roadmap row, the docs map and a dated note in the Weights Case packet (kept separate); swapped the Next ten define line for the batch 1 build line.
+**Ran:** `node scripts/check-links.mjs` and `git diff --check`. A throwaway prototype of the model, generator and search (not committed) produced the keep rates, fewest-move counts and dead-end shares quoted on the page and checked every worked example.
+**Not run:** Typecheck, unit, build and browser checks (docs-only tier; no code changed).

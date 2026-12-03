@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest';
 import { GAMES } from '../games/registry';
 import type { GameModule } from '../games/types';
 import { BANDS, type Band } from '../progress/bands';
-import { AT_HOME_NOTES, KIT, atHomeCard, atHomeNoteFor, kitFor, type AtHomeNotes } from './athome';
+import {
+  AT_HOME_CHALLENGES,
+  AT_HOME_NOTES,
+  KIT,
+  atHomeCard,
+  atHomeChallengeFor,
+  atHomeNoteFor,
+  kitFor,
+  type AtHomeNotes,
+} from './athome';
 import { LANDS, landOf, visibleGames } from './lands';
 import { NO_NAME, offScreenFor } from './offscreen';
 import { DEFERRED_CLASSES, EVERY_BAND, UNDER_3, wordPattern } from './offscreen-rules';
@@ -294,5 +303,87 @@ describe('the At-home card', () => {
   it('is the same card for the same inputs', () => {
     const played = { 'size-parade': NOW - DAY };
     for (const band of ALL_BANDS) expect(card(band, played)).toEqual(card(band, played));
+  });
+});
+
+describe('Going further lines', () => {
+  const challenged = Object.keys(AT_HOME_CHALLENGES).map(byId);
+  const BENEFIT = ['brain', 'attention', 'smarter', 'school readiness', 'clever'];
+
+  it('keys only registered school games with a Try, one short line each', () => {
+    expect(Object.keys(AT_HOME_CHALLENGES).sort()).toEqual([
+      'block-tower',
+      'bouncy-launch',
+      'chain-reaction',
+      'light-lab',
+      'seesaw-balance',
+    ]);
+    for (const g of challenged) {
+      expect(g.bands, g.id).toContain('school');
+      expect(g.offScreen, g.id).toBeTruthy();
+      const line = AT_HOME_CHALLENGES[g.id];
+      expect(line.trim().length, g.id).toBeGreaterThan(0);
+      expect(line.length, g.id).toBeLessThanOrEqual(140);
+    }
+  });
+
+  it('holds every line to the wording rules, a younger child nearby included', () => {
+    const bad: string[] = [];
+    for (const [id, line] of Object.entries(AT_HOME_CHALLENGES)) {
+      for (const re of EVERY_BAND) if (re.test(line)) bad.push(`${id}: ${re}`);
+      for (const w of [
+        ...hits(line, UNDER_3),
+        ...hits(line, DEFERRED_CLASSES),
+        ...hits(line, MEASURING),
+        ...hits(line, PRONOUNS),
+        ...hits(line, BENEFIT),
+      ])
+        bad.push(`${id}: "${w}"`);
+    }
+    expect(bad).toEqual([]);
+  });
+
+  it('stands on a school Try that avoids every deferred class', () => {
+    const bad: string[] = [];
+    for (const g of challenged) {
+      const line = offScreenFor(g, 'school', NAME) ?? '';
+      for (const w of hits(line, DEFERRED_CLASSES)) bad.push(`${g.id}: "${w}" in "${line}"`);
+    }
+    expect(bad).toEqual([]);
+    const lightLab = byId('light-lab');
+    expect(offScreenFor(lightLab, 'school', NAME)).toBe(
+      'Hold a toy under a ceiling light and lift it toward the light. Guess first: will its shadow on the table grow or shrink?',
+    );
+    expect(offScreenFor(lightLab, 'prek', NAME)).toMatch(/^Use a hand mirror/);
+  });
+
+  it('resolves at school only, never for a grown-up, an unlisted game or a withheld Try', () => {
+    for (const g of challenged)
+      expect(atHomeChallengeFor(g, 'school', NAME), g.id).toBe(AT_HOME_CHALLENGES[g.id]);
+    expect(atHomeChallengeFor(byId('chain-reaction'), 'prek', NAME)).toBeNull();
+    expect(atHomeChallengeFor(byId('light-lab'), 'prek', NAME)).toBeNull();
+    expect(atHomeChallengeFor(byId('block-tower'), 'lap', NAME)).toBeNull();
+    for (const g of challenged) expect(atHomeChallengeFor(g, 'grownup', NAME), g.id).toBeNull();
+    expect(atHomeChallengeFor(byId('bounce-back'), 'school', NAME)).toBeNull();
+    const stub = {
+      id: 'stub',
+      bands: ['prek', 'school'] as Band[],
+      offScreen: { all: 'Roll a ball.', school: null },
+    };
+    expect(atHomeChallengeFor(stub, 'school', NAME, { stub: 'Make a table.' })).toBeNull();
+    expect(
+      atHomeChallengeFor({ ...stub, offScreen: 'Roll a ball.' }, 'school', 'Ana', { stub: '{name} leads.' }),
+    ).toBe('Ana leads.');
+  });
+
+  it('appears on the card only for a played game at school', () => {
+    const school = card('school', { 'block-tower': NOW - 2 * DAY });
+    expect(school.ideas[0].game.id).toBe('block-tower');
+    expect(school.ideas[0].challenge).toBe(AT_HOME_CHALLENGES['block-tower']);
+    const prek = card('prek', { 'block-tower': NOW - 2 * DAY });
+    expect(prek.ideas[0].game.id).toBe('block-tower');
+    expect(prek.ideas[0].challenge).toBeNull();
+    for (const band of ALL_BANDS)
+      for (const i of card(band).ideas) expect(i.challenge, `${i.game.id} at ${band}`).toBeNull();
   });
 });

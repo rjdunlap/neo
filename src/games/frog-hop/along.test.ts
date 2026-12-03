@@ -65,7 +65,11 @@ describe('Hop along (level 16): bands and numbering', () => {
     expect(planFor(ALONG_LEVEL).mode).toBe('along');
     expect(frogHop.levels('lap')).toEqual({ min: 16, max: 16 });
     expect(frogHop.levels('toddler')?.min).toBe(16);
-    expect(frogHop.levels('school')).toEqual({ min: 3, max: 15 });
+    expect(frogHop.levels('school')).toEqual({
+      min: 3,
+      max: 21,
+      order: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 21],
+    });
     expect(frogHop.bands).toEqual(['lap', 'toddler', 'preschool', 'prek', 'school', 'grownup']);
     expect(frogHop.entryLevels).toContain(16);
     expect(frogHop.describeLevel(16)).toMatch(/^Hop along/);

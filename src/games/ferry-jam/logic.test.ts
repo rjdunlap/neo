@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { cpuNow } from '../../test-support/cpu-time';
 import { HARBORS } from './harbors';
 import { landing } from '../../progress/difficulty';
 import { ferryJam } from './index';
@@ -159,9 +160,9 @@ describe('Ferry Jam', () => {
     let worst = 0;
     let most = 0;
     for (const h of [...harborsFor(5), ...harborsFor(6)]) {
-      const t0 = performance.now();
+      const t0 = cpuNow();
       most = Math.max(most, distanceTable(h).size);
-      worst = Math.max(worst, performance.now() - t0);
+      worst = Math.max(worst, cpuNow() - t0);
     }
     // The cost is the number of layouts the table visits: the largest harbor has 42,009. Guard that count exactly;
     // a harbor that would blow it up fails here on any machine.
@@ -253,9 +254,9 @@ describe('Ferry Jam', () => {
   });
 
   it('a hint is quick even in the biggest, busiest harbor', () => {
-    const t0 = performance.now();
+    const t0 = cpuNow();
     for (const h of harborsFor(6)) expect(hintSlide(h, start(h))).not.toBeNull();
-    expect((performance.now() - t0) / HARBORS[6].length).toBeLessThan(1500);
+    expect((cpuNow() - t0) / HARBORS[6].length).toBeLessThan(1500);
   });
 
   it('can still make new harbors for the early levels from a seed, within the planned range', () => {

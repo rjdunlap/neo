@@ -20,6 +20,8 @@ export async function createFixture(browser, suite) {
     suite === 'jarclues' ||
     suite === 'countballots' ||
     suite === 'harbororders' ||
+    suite === 'boxbalance' ||
+    suite === 'mixingroom' ||
     suite === 'workshopdetective' ||
     suite === 'outcropdetective' ||
     suite === 'dominopond' ||
@@ -28,6 +30,8 @@ export async function createFixture(browser, suite) {
     suite === 'orbitgarden' ||
     suite === 'pollinator' ||
     suite === 'foodweb' ||
+    (suite === 'forecastdetective' && process.env.FORECAST_LEVEL === '6') ||
+    (suite === 'batch' && ['19', '20'].some((l) => process.env.SAFARI_LEVELS?.split(',').includes(l))) ||
     (suite === 'circuitgarden' && process.env.CIRCUIT_LEVELS === '4') ||
     (suite === 'swingpals' && (process.env.SWING_LEVELS === '9' || process.env.SWING_LEVELS === '10')) ||
     (suite === 'gardenrows' && process.env.GARDEN_ROWS_ONLY === 'bee') ||
@@ -68,8 +72,10 @@ export async function createFixture(browser, suite) {
     (suite === 'orchard' && process.env.ORCHARD_LEVELS === '10') ||
     (suite === 'sealift' && process.env.SEALIFT_LEVELS === '6') ||
     (suite === 'memorydesk' && process.env.MEMORY_DESK_LEVELS === '4') ||
-    (suite === 'measuringpost' && process.env.MEASURING_LEVELS === '5') ||
+    (suite === 'measuringpost' && ['5', '6'].includes(process.env.MEASURING_LEVELS)) ||
     (suite === 'bondbeads' && process.env.BOND_LEVELS === '8') ||
+    // Story Steps' Which comes first? (17) and Neighbor Visits (18) are played upright on a 390 × 844 touch phone.
+    (suite === 'storytheater' && ['17', '18'].includes(process.env.THEATER_LEVELS)) ||
     (suite === 'circuitgarden' && ['4', '6'].includes(process.env.CIRCUIT_LEVELS)) ||
     // Monster Munch's Lunch boxes (level 14) is played upright on a 390 × 844 touch phone.
     (suite === 'third' && process.env.MUNCH_LEVELS === '14') ||
@@ -89,6 +95,9 @@ export async function createFixture(browser, suite) {
     suite === 'timelinetraillong' ||
     // Water Road levels 6, 7 and 8 are played upright on a 390 × 844 touch phone.
     (suite === 'waterflow' && ['6', '7', '8'].includes(process.env.WATER_LEVELS)) ||
+    // Lift Rounds plays upright on a 390 × 844 touch phone.
+    suite === 'liftrounds' ||
+    suite === 'rowtogether' ||
     // The Mixed-Up Invitations is checked on a touch phone, upright and short, as well as turned.
     suite === 'invitations'
       ? { hasTouch: true, isMobile: true }

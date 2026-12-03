@@ -87,6 +87,16 @@ export const HOW_TO: GameHowTo = {
       to: 18,
       text: 'Night sky: listen for the Moon, the cloud or the star, and tap it. Last, find the brightest light.',
     },
+    {
+      from: 19,
+      to: 19,
+      text: "A friend's photo shows only part of the meadow. Tap it to see all of it, then thumbs up if what they said is still true.",
+    },
+    {
+      from: 20,
+      to: 20,
+      text: 'Two friends took photos from opposite sides. Compare both pictures and tap the thing that was pasted into only one photo.',
+    },
   ],
   finish: [
     { from: 16, to: 16, text: 'The round ends when she taps the friend the photos show brought the pollen.' },
@@ -95,7 +105,9 @@ export const HOW_TO: GameHowTo = {
       to: 17,
       text: "The round ends when she taps the friend a photo shows brought the pollen, or taps Can't tell with every photo taken when none decides.",
     },
-    { text: 'The round ends when the photos asked for are taken.' },
+    { from: 19, to: 19, text: 'Judge four photos to fill the album.' },
+    { from: 20, to: 20, text: 'Peel the pasted-in thing off four photos to fill the album.' },
+    { to: 18, text: 'The round ends when the photos asked for are taken.' },
   ],
   note: [
     {
@@ -109,6 +121,11 @@ export const HOW_TO: GameHowTo = {
       text: "Can't tell is a good answer: an idea can fit the photos without being shown by them. Checking an idea while both still fit is free; only claiming against a deciding photo counts as a miss. These photos file nothing in the journal.",
     },
     { from: 18, to: 18, text: 'The night photos file nothing in the journal.' },
-    { text: 'Each action she successfully photographs is added to her discovery journal in the treehouse.' },
+    { from: 19, to: 19, text: 'The visitor took these photos, so they file nothing in the journal.' },
+    { from: 20, to: 20, text: 'These photos file nothing in the journal.' },
+    {
+      to: 15,
+      text: 'Each action she successfully photographs is added to her discovery journal in the treehouse.',
+    },
   ],
 };

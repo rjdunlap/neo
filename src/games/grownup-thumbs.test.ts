@@ -19,6 +19,7 @@ import {
   LEVELS as hopLevels,
   PAD_HIT as HOP_PAD,
   planFor as hopPlan,
+  twoLayout,
 } from './frog-hop/logic';
 import { gemLayout } from './gem-swap/game';
 import { BUTTON as ORBIT_BUTTON, orbitLayout } from './orbit-garden/layout';
@@ -43,6 +44,9 @@ import { layout as welcomeLayout } from './welcome-ways/layout';
 import { planFor as welcomePlan } from './welcome-ways/logic';
 import { LEVELS as gemLevels, planFor as gemPlan } from './gem-swap/logic';
 import { layout as harborLayout } from './harbor-orders/layout';
+import { layout as boxBalanceLayout } from './box-balance/layout';
+import { layout as mixingRoomLayout } from './mixing-room/layout';
+import { layout as liftRoundsLayout } from './lift-rounds/layout';
 import { songLayout } from './hat-band/logic';
 import {
   LEVELS as bridgeLevels,
@@ -96,7 +100,7 @@ import { frameFor } from './ribbon-workshop/frame';
 import { UNIT } from './ribbon-workshop/logic';
 import { flatLayout, flatTargets } from './sorting-machine/flat';
 import { isFlat, LEVELS as machineLevels, machineLayout } from './sorting-machine/logic';
-import { comebackLayout } from './species-comeback/game';
+import { comebackLayout } from './species-comeback/layout';
 import { makeRound as makeComeback, PLANS as comebackPlans } from './species-comeback/logic';
 import { touchLayout as bedLayout } from './sudoku-garden/layout';
 import { LEVELS as bedLevels, planFor as bedPlan } from './sudoku-garden/logic';
@@ -186,11 +190,17 @@ import { plannerLayout } from './village-planner/layout';
 import { outcropLayout } from './outcrop-detective/layout';
 import { commissionerLayout } from './water-commissioner/layout';
 import { CASES as COMMISSIONER_CASES } from './water-commissioner/logic';
+import { planRound as trailPlan, trailLayout } from './word-trails/logic';
 import { wordLayout } from './word-code/layout';
 import { PLANS as codePlans } from './word-code/logic';
 import { PAD, touchFrame as wordFrame, touchSquare } from './word-search/layout';
 import { LEVELS as wordLevels, planFor as wordPlan } from './word-search/logic';
 
+import { planRound as rainPlan, rainLayout } from './rainbreak/logic';
+import { hopLayout as wordHopLayout, planRound as wordHopPlan } from './word-hop/logic';
+import { bumperLayout } from './letter-bumpers/logic';
+import { rallyLayout } from './rhyme-rally/logic';
+import { herdLayout, planRound as herdPlan } from './word-herd/logic';
 /**
  * The smallest thing a thumb has to hit in each upright grown-up game, at the grown-up band's levels on a 390 × 844 phone
  * (roadmap recommendation 6, docs/definitions/phone-portrait.md#thumb-sizes-of-the-upright-grown-up-games-measured-2026-11-18). Each entry
@@ -207,6 +217,68 @@ const side = (r: { w: number; h: number }) => Math.min(r.w, r.h);
 const grown = (levels: Parameters<typeof levelsInOrder>[0]) => levelsInOrder(levels);
 
 const MEASURE: Record<string, () => Size[]> = {
+  rainbreak: () =>
+    // Levels 4–6, both mirrors: the cloud, the circles, the helper cards, the word line and the nine letters.
+    [4, 5, 6].flatMap((level) =>
+      [0.1, 0.9].flatMap((r) => {
+        const l = rainLayout(
+          v,
+          rainPlan(level, () => r),
+        )!;
+        return [
+          ['cloud', side(l.cloud)] as Size,
+          ...l.spots.map((b): Size => ['circle', side(b)]),
+          ...l.book.map((b): Size => ['card', side(b)]),
+          ...[...l.word, ...l.tiles].map((b): Size => ['letter', side(b)]),
+        ];
+      }),
+    ),
+  'word-hop': () =>
+    // Levels 4–6, both boards and every part: the platforms, the back arrow and Jump.
+    [4, 5, 6].flatMap((level) =>
+      [0.1, 0.9].flatMap((r) =>
+        wordHopPlan(level, () => r).sections.flatMap((s) => {
+          const l = wordHopLayout(v, s)!;
+          return [
+            ...l.spots.map((b): Size => ['platform', side(b)]),
+            ['back arrow', side(l.back)] as Size,
+            ['jump', side(l.jump)] as Size,
+          ];
+        }),
+      ),
+    ),
+  'rhyme-rally': () => {
+    // Level 4: three whole-line cards stacked, the drum, Play and Next.
+    const l = rallyLayout(v, 3, 1, true)!;
+    return [
+      ...l.cards.map((b): Size => ['line card', side(b)]),
+      ['drum', side(l.drum)],
+      ['play', side(l.play)],
+      ['next', side(l.next)],
+    ];
+  },
+  'word-herd': () =>
+    // Level 4, both pens: the letter tiles, the four bells, the back arrow and the stumps (pen squares).
+    [0.1, 0.9].flatMap((r) => {
+      const p = herdPlan(4, () => r);
+      const l = herdLayout(v, p.board.rack.length)!;
+      return [
+        ...l.tiles.map((b): Size => ['letter tile', side(b)]),
+        ...Object.values(l.bells).map((b): Size => ['bell', side(b)]),
+        ['back arrow', side(l.back)] as Size,
+        ...p.board.stumps.map((s): Size => ['stump', side(l.cells[s])]),
+      ];
+    }),
+  'letter-bumpers': () => {
+    // Levels 4–5 keep the school table: the three launch pads, the tilt arrows and Shoot.
+    const l = bumperLayout(v)!;
+    return [
+      ...l.pads.map((b): Size => ['launch pad', side(b)]),
+      ['tilt arrow', side(l.left)],
+      ['tilt arrow', side(l.right)],
+      ['shoot', side(l.shoot)],
+    ];
+  },
   'bond-beads': () => {
     // Level 8: nine beads (their touch circle is the body's radius plus 14, at the bead scale), Check, Undo, Start again.
     const l = bondLayout(v, 9, 3)!;
@@ -421,6 +493,10 @@ const MEASURE: Record<string, () => Size[]> = {
         return [l.big, l.small, l.back].map((b): Size => ['hop button', side(b)]);
       }
       if (mode === 'estimate') return [['placing band', estimateLayout(v).band.h]];
+      if (mode === 'two') {
+        const l = twoLayout(v);
+        return [['lily pad', Math.min(l.hit.w, l.hit.h)]];
+      }
       const pads = hopLayout(v, mode).pads;
       const pitch = Math.min(...pads.slice(1).map((p, i) => Math.abs(p.x - pads[i].x) || Infinity));
       return [['lily pad', Math.min(HOP_PAD.w, HOP_PAD.h, pitch)]];
@@ -450,6 +526,40 @@ const MEASURE: Record<string, () => Size[]> = {
     ...grown(gemLevels.grownup!).map((level): Size => ['gem', gemLayout(v, gemPlan(level).size).pitch]),
     ['button', 88],
   ],
+  'mixing-room': () =>
+    // Levels 1–2: four and six jars, the sample card, and Undo, Empty and Check.
+    [4, 6].flatMap((n) => {
+      const l = mixingRoomLayout(v, n);
+      return [
+        ...l.jars.map((j): Size => ['jar', side(j)]),
+        ['sample', side(l.sample)] as Size,
+        ...l.buttons.map((b): Size => ['button', side(b)]),
+      ];
+    }),
+  'lift-rounds': () => {
+    // Levels 1–2: eleven landings, up to three waiting riders on the lift's landing, and Back, Start over and Help.
+    const l = liftRoundsLayout(v, 2)!;
+    return [
+      ...[...l.landings.values()].map((b): Size => ['landing', side(b)]),
+      ...[...l.slots.values()].flat().map((b): Size => ['waiting rider', side(b)]),
+      ...l.buttons.map((b): Size => ['button', side(b)]),
+    ];
+  },
+  'box-balance': () =>
+    // Levels 1–2: one and two seesaws, four piles and the edge on each tray, Share, and Back, Start over and Help.
+    [1, 2].flatMap((n) => {
+      const l = boxBalanceLayout(v, n);
+      return [
+        ...l.seesaws.flatMap(({ trays, share }) => [
+          ...trays.flatMap((t) => [
+            ...t.piles.map((p): Size => ['pile', side(p)]),
+            ['tray edge', side(t.strip)] as Size,
+          ]),
+          ['Share', side(share)] as Size,
+        ]),
+        ...l.buttons.map((b): Size => ['button', side(b)]),
+      ];
+    }),
   'harbor-orders': () => {
     const l = harborLayout(v);
     return [
@@ -782,6 +892,21 @@ const MEASURE: Record<string, () => Size[]> = {
         ...f.btn.map((b): Size => ['button', side(b)]),
       ] as Size[];
     }),
+  'word-trails': () =>
+    // Levels 4–6, both maps of each: the map squares, Go, the back arrow, the word line and the letters.
+    [4, 5, 6].flatMap((level) =>
+      [0.25, 0.75].flatMap((r) => {
+        const l = trailLayout(
+          v,
+          trailPlan(level, () => r),
+        )!;
+        return [
+          ...l.cells.flat().map((b): Size => ['map square', side(b)]),
+          ...[l.go, l.undo].map((b): Size => ['button', side(b)]),
+          ...[...l.word, ...l.tiles].map((b): Size => ['letter', side(b)]),
+        ];
+      }),
+    ),
 };
 
 /**
@@ -815,6 +940,9 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'fence-the-field': { px: 50.8, what: 'rail' },
   'frog-hop': { px: 52.8, what: 'lily pad' },
   'gem-swap': { px: 44.7, what: 'button' },
+  'box-balance': { px: 44.7, what: 'pile' },
+  'mixing-room': { px: 48.8, what: 'button' },
+  'lift-rounds': { px: 44.7, what: 'button' },
   'harbor-orders': { px: 44.7, what: 'workshop sign' },
   'hat-band': { px: 50.8, what: 'song card' },
   'jar-clues': { px: 37.6, what: 'number cell' },
@@ -824,6 +952,8 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'lantern-lights': { px: 50.8, what: 'button' },
   'last-pebble': { px: 65, what: 'stepping spot' },
   'lemonade-stand': { px: 50.8, what: 'change batch' },
+  'letter-bumpers': { px: 60.9, what: 'tilt arrow' },
+  'rhyme-rally': { px: 76.2, what: 'line card' },
   'log-roll': { px: 50.8, what: 'direction button' },
   'logic-grid': { px: 44.7, what: 'case-file clue card', slides: 44.7 },
   'marble-jump': { px: 44.7, what: 'hole' },
@@ -842,6 +972,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'pond-conga': { px: 44.7, what: 'button' },
   'puddle-lens': { px: 55.9, what: 'stop' },
   'pyramid-solitaire': { px: 50.8, what: 'card' },
+  rainbreak: { px: 50.8, what: 'cloud' },
   'relay-woods': { px: 50.8, what: 'button' },
   'ribbon-workshop': { px: 49.8, what: 'bow, scissors and Undo' },
   'snowball-merge': { px: 50.8, what: 'arrow' },
@@ -856,7 +987,10 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'wave-ribbon': { px: 50.8, what: 'button' },
   'welcome-ways': { px: 50.8, what: 'socket' },
   'word-code': { px: 44.7, what: 'key' },
+  'word-herd': { px: 52.8, what: 'letter tile' },
+  'word-hop': { px: 60.9, what: 'back arrow' },
   'word-search': { px: 44.2, what: 'letter square', slides: 32.5 },
+  'word-trails': { px: 63, what: 'map square' },
   'workshop-detective': { px: 45.7, what: 'mark toggle' },
 };
 

@@ -926,6 +926,71 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         );
       }
 
+    // Level 21, Two frogs (school top and grown-up): watch [2, 3] first, pad 0 free, product trap on [4, 6] + second
+    // miss for the glow, and a 390×844 phone screenshot after a right answer.
+    if ((!only || only === 'hop') && (process.env.HOP_LEVELS?.split(',').map(Number) ?? [21]).includes(21)) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('frog-hop', 21);
+      await page.waitForFunction(() => !neo.scene.game.busy, null, { timeout: 30000 });
+      await page.waitForTimeout(150);
+      assert.equal(await page.evaluate(() => neo.scene.instruction?.id), 'hop.two.watch');
+      await page.evaluate(() => {
+        const g = neo.scene.game;
+        window.twoSaid = [];
+        const say = g.ctx.say.bind(g.ctx);
+        g.ctx.say = (id, vars) => {
+          window.twoSaid.push([String(id), vars?.n]);
+          const p = say(id, vars);
+          if (id === 'hop.two.again') return Promise.all([p, new Promise((r) => setTimeout(r, 800))]);
+          return p;
+        };
+      });
+      const tapPad = async (n) => {
+        await page.evaluate((n) => kit.tapOn(neo.scene.game.pads[n]), n);
+        await page.waitForTimeout(250);
+        await page.waitForFunction(() => !neo.scene.game.busy || neo.scene.finished, null, {
+          timeout: 30000,
+        });
+      };
+      // Pad 0 is never a miss.
+      await tapPad(0);
+      assert.equal(await page.evaluate(() => neo.scene.game.misses), 0, 'pad 0 is free');
+      // Question 1: tap 6, catch the twinkle on 12 for the phone screenshot.
+      await page.evaluate((n) => kit.tapOn(neo.scene.game.pads[n]), 6);
+      await page.waitForFunction(() => neo.scene.game.twinklePad === 12, null, { timeout: 20000 });
+      await screenshot('frog-hop-21-phone');
+      await page.waitForFunction(() => !neo.scene.game.busy && neo.scene.game.qi === 1, null, {
+        timeout: 20000,
+      });
+      // Questions 2–5: on [4, 6] tap the product 24 (later) and a non-landing for the glow, then solve all.
+      let sawProductTrap = false;
+      for (let i = 1; i < 5; i++) {
+        const q = await page.evaluate(() => {
+          const { hopA, hopB, target } = neo.scene.game.q;
+          return { hopA, hopB, target };
+        });
+        if (q.hopA * q.hopB === 24) {
+          sawProductTrap = true;
+          await page.evaluate(() => (window.twoSaid = []));
+          await tapPad(24);
+          await tapPad(5);
+          const said = await page.evaluate(() => twoSaid.map(([id, v]) => `${id}:${v}`));
+          assert.ok(said.includes('hop.two.later:24'), said.join(' '));
+          assert.ok(said.includes('hop.two.none:5'), said.join(' '));
+          assert.ok(said.includes('hop.two.hint:undefined'), said.join(' '));
+          assert.equal(await page.evaluate(() => neo.scene.game.glowing), 12, 'two misses glow 12');
+        }
+        await tapPad(q.target);
+      }
+      assert.ok(sawProductTrap, 'saw [4, 6] question');
+      await finished('frog-hop');
+      assert.deepEqual(await score('frog-hop'), [2, 1]);
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Frog Hop 21: Two frogs watch-first [2,3], pad 0 free, [4,6] product trap on 24 and glow on 12, 2 misses 1 hint saved, phone screenshot',
+      );
+    }
+
     // Level 20, Hops of a hundred (grown-up): 340 + 300 with markers under the pads; a pad a hundred too far, then the
     // wrong side (the hint counts 440, 540, 640 and glows 640), then the answers.
     if ((!only || only === 'hop') && (process.env.HOP_LEVELS?.split(',').map(Number) ?? [20]).includes(20)) {
@@ -1717,6 +1782,13 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         (await page.evaluate(async () => (await import('/src/games/market-stall/logic.ts')).PLANS.length));
         level++
       ) {
+        // Level 18, the shelf you cannot pay, is its own round (`shelf.ts`) with no plan or orders; it was verified by its
+        // own scripted play, so this loop, which drives the counter levels, stops before it.
+        const shelf = await page.evaluate(
+          async (l) => (await import('/src/games/market-stall/logic.ts')).PLANS[l - 1].mode === 'shelf',
+          level,
+        );
+        if (shelf) continue;
         const twoBaskets = level === 10;
         const oddCoins = level === 17;
         const stickerCount = await page.evaluate(() => kit.store.data.stickers.length);
@@ -2255,7 +2327,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
               await page.setViewportSize({ width: 390, height: 844 });
               await page.waitForTimeout(400);
               await page.evaluate(async () => {
-                const { tagArt } = await import('/src/games/market-stall/index.ts');
+                const { tagArt } = await import('/src/games/market-stall/art.ts');
                 const g = neo.scene.game;
                 const row = new g.goods.constructor();
                 [11, 15, 20].forEach((p, i) => {
@@ -2616,12 +2688,12 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         // CLOCK_BAND=preschool plays level 1 at preschool: the little model clock shows each target hour from the start.
         await launch('clock-tower', level, 'Mia', process.env.CLOCK_BAND);
         const mode = await page.evaluate(() => neo.scene.game.plan.mode);
-        const copying = await page.evaluate(() => neo.scene.game.copying);
-        assert.equal(
-          copying,
-          process.env.CLOCK_BAND === 'preschool' && level === 1,
-          'the model only at preschool 1',
-        );
+        const { copying, band } = await page.evaluate(() => ({
+          copying: neo.scene.game.copying,
+          band: neo.scene.game.ctx.band,
+        }));
+        // Level 1 opens at preschool unless CLOCK_BAND says otherwise, since preschool is its youngest band.
+        assert.equal(copying, band === 'preschool' && level === 1, 'the model only at preschool 1');
         // U7 R4: a right answer's line (`clock.yay`, `clock.itis`, level 6's example) never holds the tower. Each is
         // stretched to at least 6 s of game time (the chime and sweep run on game time too, so a slow headless frame rate
         // cannot blur them), and the next task must open before the line ends; its instruction is still said (at the
@@ -3862,7 +3934,8 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         } else if (mode === 'match') {
           const pairs = await page.evaluate(async () => {
             const L = await import('/src/games/animal-snack/logic.ts');
-            return neo.scene.game.snacks.map((s) => [s.food, L.eaterOf(s.food)]);
+            const present = neo.scene.game.friends.map((f) => f.name);
+            return neo.scene.game.snacks.map((s) => [s.food, L.eaterOf(s.food, present)]);
           });
           const others = await page.evaluate(() => neo.scene.game.friends.map((f) => f.name));
           const [food0, eater0] = pairs[0];
@@ -4105,9 +4178,9 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         );
       }
 
-    // The pet's turn at the end (dive slice 9): with a friend saved, the finale waits for one touch, an apple goes to
-    // the corner guide and the round ends with nothing counted. The levels above ran without a friend, so they
-    // covered the skip.
+    // The pet's turn at the end (dive slice 9): with a friend saved, the pet walks in (the guide is otherwise off game
+    // scenes), the finale waits for one touch, an apple goes to the pet, it walks off and the round ends with nothing
+    // counted. The levels above ran without a friend, so they covered the skip.
     if (((!only || only === 'snack') && process.env.TO_LEVEL === undefined) || process.env.SNACK_PET) {
       const before = await page.evaluate(() => {
         const was = kit.store.data.creatures;
@@ -4117,11 +4190,12 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
               id: 'pip0',
               species: 'sprout',
               name: 'Clover',
-              look: { color: 'pink', worn: [] },
+              look: { color: 'pink', worn: [], form: null },
               metAt: 'start',
             },
           ],
           companion: 'pip0',
+          forms: [],
         };
         return was;
       });
@@ -4139,6 +4213,10 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         false,
         "the round waits for the pet's turn",
       );
+      assert.ok(
+        await page.evaluate(() => neo.scene.pet.visible && neo.scene.pet.parent !== null),
+        'the pet walks in for its turn',
+      );
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(300);
       await page.evaluate(() => kit.tap(innerWidth * 0.6, innerHeight * 0.45));
@@ -4148,6 +4226,11 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       await page.setViewportSize({ width: 1024, height: 768 });
       await finished('animal-snack');
       assert.deepEqual(await score('animal-snack'), [0, 0], "the pet's turn counts nothing");
+      assert.equal(
+        await page.evaluate(() => neo.scene.pet?.visible ?? false),
+        false,
+        'the pet walked off again',
+      );
       await page.evaluate((was) => {
         kit.store.data.creatures = was;
       }, before);
@@ -5194,7 +5277,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
 
     if (!only || only === 'sort')
       for (let level = fromLevel; level <= Number(process.env.TO_LEVEL || 5); level++) {
-        if (level === 15) await page.setViewportSize({ width: 390, height: 844 });
+        if (level >= 15) await page.setViewportSize({ width: 390, height: 844 });
         await launch('critter-sort', level);
         const { mode, rounds } = await page.evaluate(() => neo.scene.game.plan);
         const settle = async () => {
@@ -5219,6 +5302,77 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         };
         for (let n = 0; n < rounds; n++) {
           await idle(n);
+          if (level === 16) {
+            // Which Example?: tap the one waiting critter the two signs split; alike critters explain and count once.
+            const info = await page.evaluate(async () => {
+              const L = await import('/src/games/critter-sort/logic.ts');
+              const g = neo.scene.game;
+              const [a, b] = g.round.options;
+              return {
+                answer: L.whichAnswer(g.round),
+                alike: g.sorters.flatMap((s, i) =>
+                  i >= L.WHICH_SORTED && !L.separates(s.c, a, b) ? [i] : [],
+                ),
+                sorted: g.sorters
+                  .slice(0, L.WHICH_SORTED)
+                  .every((s) => s.placed && s.node.eventMode === 'none'),
+                twoSigns:
+                  L.consistent(g.round.critters.slice(0, L.WHICH_SORTED), g.round.placed, a) &&
+                  L.consistent(g.round.critters.slice(0, L.WHICH_SORTED), g.round.placed, b),
+              };
+            });
+            assert.equal(info.sorted, true, 'the sorted three start placed and still');
+            assert.equal(info.twoSigns, true, 'both signs fit the sorted three');
+            assert.equal(info.alike.length, 2);
+            const tapCritter = async (i) => {
+              await page.evaluate((i) => {
+                const p = neo.scene.game.sorters[i].node.toGlobal({ x: 0, y: -120 });
+                kit.tap(p.x, p.y);
+              }, i);
+              await page.waitForTimeout(400);
+            };
+            if (n === 0) {
+              await screenshot('critter-sort-16-phone');
+              await tapCritter(info.alike[0]);
+              await settle();
+              assert.deepEqual(await counts(), [1, 0]);
+              await tapCritter(info.alike[0]);
+              await settle();
+              assert.deepEqual(await counts(), [1, 0], 'the same alike critter counts once');
+              await tapCritter(info.alike[1]);
+              await settle();
+              assert.deepEqual(await counts(), [2, 1]);
+              assert.equal(
+                await page.evaluate((i) => neo.scene.game.hinting === neo.scene.game.sorters[i], info.answer),
+                true,
+                'two misses glow the telling critter',
+              );
+              await screenshot('critter-sort-16-hint');
+            }
+            await tapCritter(info.answer);
+            await page.waitForFunction(
+              (n) => neo.scene.finished || neo.scene.game.index > n || neo.scene.game.revealed,
+              n,
+              { timeout: 15000 },
+            );
+            if (n === 0) {
+              const after = await page.evaluate((i) => {
+                const g = neo.scene.game;
+                const s = g.sorters[i];
+                return { placed: s.placed, rule: g.round.rules[0] };
+              }, info.answer);
+              assert.ok(
+                after.placed === 'left' || after.placed === 'out',
+                'the telling critter takes its place',
+              );
+              await page.waitForTimeout(600);
+              await screenshot('critter-sort-16-reveal');
+            }
+            await page.waitForFunction((n) => neo.scene.finished || neo.scene.game.index > n, n, {
+              timeout: 20000,
+            });
+            continue;
+          }
           if (level === 15) {
             // Galaxy shapes: round 0 sorts on one hoop and the leaf mat; the edge-on galaxy is right on either.
             const info = await page.evaluate(async () => {
@@ -5592,7 +5746,9 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         await finished('critter-sort');
         assert.deepEqual(await score('critter-sort'), level === 15 ? [3, 1] : [2, 1]);
         log(
-          `Critter Sort ${level} (${mode}): critters dragged into hoops, the middle and the leaf mat where present, bare-grass drops free, wrong places explained as misses, glow hint, ${mode === 'guess' ? 'rules guessed, ' : ''}saved score and sticker passed`,
+          mode === 'which'
+            ? `Critter Sort 16 (which): sorted three fit both signs, an alike critter explained and counted once, two misses glow the telling critter, the board turns to the true sign, three rounds, saved score and sticker passed`
+            : `Critter Sort ${level} (${mode}): critters dragged into hoops, the middle and the leaf mat where present, bare-grass drops free, wrong places explained as misses, glow hint, ${mode === 'guess' ? 'rules guessed, ' : ''}saved score and sticker passed`,
         );
       }
 

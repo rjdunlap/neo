@@ -51,6 +51,10 @@ import { createSuite as createOutcropDetective } from './suites/outcrop-detectiv
 import { createSuite as createShadowPlay } from './suites/shadow-play-play.mjs';
 import { createSuite as createFenceTheField } from './suites/fence-the-field-play.mjs';
 import { createSuite as createHarborOrders } from './suites/harbor-orders-play.mjs';
+import { createSuite as createBoxBalance } from './suites/box-balance-play.mjs';
+import { createSuite as createMixingRoom } from './suites/mixing-room-play.mjs';
+import { createSuite as createLiftRounds } from './suites/lift-rounds-play.mjs';
+import { createSuite as createRowTogether } from './suites/row-together-play.mjs';
 import { createSuite as createKeyItOut } from './suites/key-it-out-play.mjs';
 import { createSuite as createJarClues } from './suites/jar-clues-play.mjs';
 import { createSuite as createCountTheBallots } from './suites/count-the-ballots-play.mjs';
@@ -71,6 +75,14 @@ import { createSuite as createForecastDetective } from './suites/forecast-detect
 import { createSuite as createSampleSafari } from './suites/sample-safari-play.mjs';
 import { createSuite as createLifeStoryLab } from './suites/life-story-lab-play.mjs';
 import { createSuite as createRainbreak } from './suites/rainbreak-play.mjs';
+import { createSuite as createWordTrails } from './suites/word-trails-play.mjs';
+import { createSuite as createWordHop } from './suites/word-hop-play.mjs';
+import { createSuite as createLetterBumpers } from './suites/letter-bumpers-play.mjs';
+import { createSuite as createWordHerd } from './suites/word-herd-play.mjs';
+import { createSuite as createWordKitchen } from './suites/word-kitchen-play.mjs';
+import { createSuite as createPackUnpack } from './suites/pack-unpack-play.mjs';
+import { createSuite as createRhymeRally } from './suites/rhyme-rally-play.mjs';
+import { createSuite as createWordStack } from './suites/word-stack-play.mjs';
 import { createSuite as createVineSnip } from './suites/vine-snip-play.mjs';
 import { createSuite as createFarLights } from './suites/far-lights-play.mjs';
 import { createSuite as createBouncyLaunch } from './suites/bouncy-launch-play.mjs';
@@ -438,6 +450,10 @@ export const SUITES = [
   'jarclues',
   'countballots',
   'harbororders',
+  'boxbalance',
+  'mixingroom',
+  'liftrounds',
+  'rowtogether',
   'driftcards',
   'blocktopple',
   'drawaramp',
@@ -449,6 +465,14 @@ export const SUITES = [
   'samplesafari',
   'lifestorylab',
   'rainbreak',
+  'wordtrails',
+  'wordhop',
+  'letterbumpers',
+  'wordherd',
+  'wordkitchen',
+  'packunpack',
+  'rhymerally',
+  'wordstack',
   'vinesnip',
   'farlights',
   'bouncylaunch',
@@ -663,6 +687,10 @@ export const ALL_SUITES = [
   'jarclues',
   'countballots',
   'harbororders',
+  'boxbalance',
+  'mixingroom',
+  'liftrounds',
+  'rowtogether',
   'driftcards',
   'blocktopple',
   'drawaramp',
@@ -674,6 +702,14 @@ export const ALL_SUITES = [
   'samplesafari',
   'lifestorylab',
   'rainbreak',
+  'wordtrails',
+  'wordhop',
+  'letterbumpers',
+  'wordherd',
+  'wordkitchen',
+  'packunpack',
+  'rhymerally',
+  'wordstack',
   'vinesnip',
   'farlights',
   'bouncylaunch',
@@ -1091,6 +1127,10 @@ export function createChecks(fixture) {
   install(createJarClues(shared));
   install(createCountTheBallots(shared));
   install(createHarborOrders(shared));
+  install(createBoxBalance(shared));
+  install(createMixingRoom(shared));
+  install(createLiftRounds(shared));
+  install(createRowTogether(shared));
   install(createDriftCards(shared));
   install(createBlockTopple(shared));
   install(createDrawARamp(shared));
@@ -1107,6 +1147,14 @@ export function createChecks(fixture) {
   install(createSampleSafari(shared));
   install(createLifeStoryLab(shared));
   install(createRainbreak(shared));
+  install(createWordTrails(shared));
+  install(createWordHop(shared));
+  install(createLetterBumpers(shared));
+  install(createWordHerd(shared));
+  install(createWordKitchen(shared));
+  install(createPackUnpack(shared));
+  install(createRhymeRally(shared));
+  install(createWordStack(shared));
   install(createVineSnip(shared));
   install(createFarLights(shared));
   install(createBouncyLaunch(shared));
@@ -1402,6 +1450,10 @@ export async function runSuite(suite, fixture) {
     jarCluesPlay,
     countTheBallotsPlay,
     harborOrdersPlay,
+    boxBalancePlay,
+    mixingRoomPlay,
+    liftRoundsPlay,
+    rowTogetherPlay,
     driftCardsPlay,
     gardenRowsPlay,
     dropsJourneyPlay,
@@ -1409,6 +1461,14 @@ export async function runSuite(suite, fixture) {
     sampleSafariPlay,
     lifeStoryLabPlay,
     rainbreakPlay,
+    wordTrailsPlay,
+    wordHopPlay,
+    letterBumpersPlay,
+    wordHerdPlay,
+    wordKitchenPlay,
+    packUnpackPlay,
+    rhymeRallyPlay,
+    wordStackPlay,
     vineSnipPlay,
     farLightsPlay,
     bouncyLaunchPlay,
@@ -1679,6 +1739,10 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'jarclues') await jarCluesPlay();
   if (suite === 'all' || suite === 'countballots') await countTheBallotsPlay();
   if (suite === 'all' || suite === 'harbororders') await harborOrdersPlay();
+  if (suite === 'all' || suite === 'boxbalance') await boxBalancePlay();
+  if (suite === 'all' || suite === 'mixingroom') await mixingRoomPlay();
+  if (suite === 'all' || suite === 'liftrounds') await liftRoundsPlay();
+  if (suite === 'all' || suite === 'rowtogether') await rowTogetherPlay();
   if (suite === 'all' || suite === 'driftcards') await driftCardsPlay();
   if (suite === 'all' || suite === 'blocktopple') await blockTopplePlay();
   if (suite === 'all' || suite === 'drawaramp') await drawARampPlay();
@@ -1691,6 +1755,14 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'samplesafari') await sampleSafariPlay();
   if (suite === 'all' || suite === 'lifestorylab') await lifeStoryLabPlay();
   if (suite === 'all' || suite === 'rainbreak') await rainbreakPlay();
+  if (suite === 'all' || suite === 'wordtrails') await wordTrailsPlay();
+  if (suite === 'all' || suite === 'wordhop') await wordHopPlay();
+  if (suite === 'all' || suite === 'letterbumpers') await letterBumpersPlay();
+  if (suite === 'all' || suite === 'wordherd') await wordHerdPlay();
+  if (suite === 'all' || suite === 'wordkitchen') await wordKitchenPlay();
+  if (suite === 'all' || suite === 'packunpack') await packUnpackPlay();
+  if (suite === 'all' || suite === 'rhymerally') await rhymeRallyPlay();
+  if (suite === 'all' || suite === 'wordstack') await wordStackPlay();
   if (suite === 'all' || suite === 'vinesnip') await vineSnipPlay();
   if (suite === 'all' || suite === 'farlights') await farLightsPlay();
   if (suite === 'all' || suite === 'bouncylaunch') await bouncyLaunchPlay();

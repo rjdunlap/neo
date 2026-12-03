@@ -321,6 +321,25 @@ it('the two-piece broom joins its handle to its brush and belongs only to the ea
   // exercised above for every pool entry; low levels require zero turns.
 });
 
+// The farmhouse's shed leans on the house: its wall meets the house wall, its sloped roof stands on the shed and
+// against the house's eave, and the slope falls away from the house.
+it('the four-piece farmhouse joins its shed to the house and belongs to levels 5 and 6', () => {
+  const [wall, roof, shed, slope] = PICTURES.farmhouse.map(world),
+    xs = (p: number[][]) => p.map(([x]) => x),
+    ys = (p: number[][]) => p.map(([, y]) => y);
+  expect(PICTURES.farmhouse.map((t) => t.shape)).toEqual(['square', 'roof', 'rectangle', 'triangle']);
+  // The roof sits on the house wall; the shed shares the wall's right edge and its floor.
+  expect(Math.max(...ys(roof))).toBe(Math.min(...ys(wall)));
+  expect(Math.min(...xs(shed))).toBe(Math.max(...xs(wall)));
+  expect(Math.max(...ys(shed))).toBe(Math.max(...ys(wall)));
+  // The slope stands on the shed, its upright side at the eave's corner, high by the house and low away from it.
+  expect(Math.max(...ys(slope))).toBe(Math.min(...ys(shed)));
+  expect(Math.min(...xs(slope))).toBe(Math.max(...xs(roof)));
+  const top = slope.find(([, y]) => y === Math.min(...ys(slope)))!;
+  expect(top[0]).toBe(Math.min(...xs(slope)));
+  expect(PLANS.flatMap((p, i) => (p.pool.includes('farmhouse') ? [i + 1] : []))).toEqual([5, 6]);
+});
+
 it('a flip makes a mirror that no turn can, and only the parallelogram needs one', () => {
   const lean = { shape: 'parallelogram', turns: 0 } as const;
   const mirrored = { ...lean, flip: true };

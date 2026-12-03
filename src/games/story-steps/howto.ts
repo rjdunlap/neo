@@ -29,6 +29,26 @@ export const HOW_TO: GameHowTo = {
       to: 14,
       text: 'The curved arrow undoes your last choice; the lightbulb speaks help and glows a useful control.',
     },
+    {
+      from: 17,
+      to: 17,
+      text: 'Tap the two pictures (something that happens and something our friend does) into the numbered spaces, then tap the stage to watch.',
+    },
+    {
+      from: 17,
+      to: 17,
+      text: 'Tap the swap arrows to put the other picture first, and watch again: the same two pictures make a different story. Tap a placed picture to send it back.',
+    },
+    {
+      from: 18,
+      to: 18,
+      text: 'Tap the neighbor to hear their wish, pick a response and a goodbye, then tap the stage to watch.',
+    },
+    {
+      from: 18,
+      to: 18,
+      text: 'Saying not today is always fine too. The curved arrow undoes a pick, and the lightbulb glows a helpful next step.',
+    },
     { to: 2, text: 'Drag the picture that comes next into the glowing space.' },
     {
       from: 15,
@@ -94,6 +114,16 @@ export const HOW_TO: GameHowTo = {
       from: 14,
       to: 14,
       text: 'Watch an ending that works for both friends, then tap the green check to take a bow. Trying a one-sided ending once is free; repeating it counts a miss, and Help highlights a working next step.',
+    },
+    {
+      from: 17,
+      to: 17,
+      text: 'After watching both orders, tap the green check to take a bow. Both orders are good stories, so there are no misses; each lightbulb request counts one hint.',
+    },
+    {
+      from: 18,
+      to: 18,
+      text: 'After watching your visit story, tap the green check to take a bow. Every response is welcome, with no misses; each lightbulb request counts one hint.',
     },
     { to: 7, text: 'The round ends when the story pictures are in a sensible order.' },
     {

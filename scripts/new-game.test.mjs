@@ -78,7 +78,7 @@ describe('new-game scaffold', () => {
     );
     const lands = readFileSync(join(root, 'src/content/lands.ts'), 'utf8');
     expect(lands.match(/'test-starter'/g)).toHaveLength(1);
-    expect(lands).toMatch(/id: 'puzzle-peaks',[\s\S]*?games: \[[^\]]*'test-starter'\]/);
+    expect(lands).toMatch(/id: 'puzzle-peaks',[\s\S]*?games: \[[^\]]*'test-starter',?\s*\]/);
     expect(barrels(root).every((b) => !b.stale)).toBe(true);
     expect(readFileSync(join(root, 'src/content/voice-script.ts'), 'utf8')).toContain(
       "import { VOICE as testStarterVoice } from '../games/test-starter/voice.ts'",
@@ -179,7 +179,10 @@ describe('new-game scaffold', () => {
       writeFileSync(target, text);
     }
     scaffold(root, options);
-    expect(readFileSync(join(root, 'src/content/lands.ts'), 'utf8')).not.toContain(',, ');
+    const lands = readFileSync(join(root, 'src/content/lands.ts'), 'utf8');
+    expect(lands).not.toContain(',, ');
+    // A land written one game per line gains the new game on a line of its own, as Prettier keeps it.
+    expect(lands).toMatch(/,\n( +)'test-starter',\n/);
     expect(barrels(root).every((b) => !b.stale)).toBe(true);
   });
 

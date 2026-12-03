@@ -9,6 +9,7 @@ import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
 import type { Game, GameContext, TouchIntent } from '../types';
+import { drawSignBoard, pondSky } from './art';
 import {
   closeness,
   estimateLayout,
@@ -26,14 +27,7 @@ import {
  * never wrong. The last question is on a line marked in tens (no numbers but the ends): a wrong mark is a miss, from the
  * second the right mark glows (one counted hint), and the third is a supported finish.
  */
-const SKY = {
-  sky: [0x8fd3f7, 0xe9f7ff],
-  hills: [0x7fd0e8, 0x5bb8d8, 0x4aa8c9],
-  horizon: 0.42,
-  clouds: 2,
-  sun: true,
-  seed: 67,
-} satisfies ConstructorParameters<typeof Backdrop>[0];
+const SKY = pondSky(67);
 
 /** The frog's feet sit this far above the line. */
 const PERCH = 10;
@@ -149,11 +143,7 @@ export class EstimateLine implements Game {
   private setSign(text: string) {
     this.signText.text = text;
     const w = Math.max(200, this.signText.width + 80);
-    this.signBoard
-      .clear()
-      .roundRect(-w / 2, -52, w, 104, 26)
-      .fill(wood.light)
-      .stroke({ width: 6, color: wood.line });
+    drawSignBoard(this.signBoard, -w / 2, -52, w, 104, 26);
   }
 
   /** The line, its end labels, and the marks by tens when the question has them (or once a guess is shown). */

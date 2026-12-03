@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { levelsInOrder } from '../../progress/difficulty';
 import { Rng } from '../../engine/random';
 import {
   canPairStories,
@@ -278,7 +279,8 @@ describe('One picture grows (level 15)', () => {
   it('is the lap top level and the toddler entry, played first in toddler without renumbering', () => {
     expect(LEVELS.lap).toEqual({ min: GROW_LEVEL, max: WATCH_LEVEL, order: [WATCH_LEVEL, GROW_LEVEL] });
     expect(LEVELS.toddler!.order).toEqual([GROW_LEVEL, 1, 2]);
-    expect(LEVELS.school!.max).toBeLessThan(GROW_LEVEL);
+    expect(levelsInOrder(LEVELS.school!)).not.toContain(GROW_LEVEL);
+    expect(levelsInOrder(LEVELS.school!)).not.toContain(WATCH_LEVEL);
     expect(stripPlan(GROW_LEVEL)).toBe(GROW_PLAN);
     expect(stripPlan(1)).toBe(LEVEL_PLANS[0]);
   });
@@ -310,7 +312,7 @@ describe('Press the picture to watch (level 16)', () => {
     expect(LEVELS.toddler!.order).toEqual([GROW_LEVEL, 1, 2]);
     expect(LEVELS.preschool).toEqual({ min: 2, max: 5 });
     expect(LEVELS.prek).toEqual({ min: 4, max: 12, order: [4, 5, 6, 7, 8, 12] });
-    expect(LEVELS.school).toEqual({ min: 6, max: 14 });
+    expect(LEVELS.school).toEqual({ min: 6, max: 18, order: [6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 18] });
     expect(WATCH_LEVEL).toBe(16);
   });
 

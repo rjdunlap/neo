@@ -25,7 +25,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [IDEAS.md](IDEAS.md) | The idea notebook: proposals, not a mandate |
 | [WAITING-ON-DEVELOPER.md](WAITING-ON-DEVELOPER.md) | Only before work that depends on a call the developer alone can make |
 | [DEVICE-CHECKS.md](DEVICE-CHECKS.md) | The parked device and child checks, and what a phone playtest can answer |
-| [device-checks/](device-checks/ROTATION.md) | The twice-weekly phone and controller check: its rotation of games and one dated report per run |
+| [device-checks/](device-checks/ROTATION.md) | The daily phone and controller check: its rotation of games and one dated report per run |
 
 ## What exists and how it works
 
@@ -45,10 +45,14 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | --- | --- |
 | [`rework/`](rework/README.md) | The creature-world target, its work items (RW10 packet: [collection book](rework/COLLECTION-BOOK.md); RW11 packet: [forms and talents](rework/FORMS-AND-TALENTS.md)) and the concept art (proposed until delivered) |
 | [`definitions/`](definitions/) | One buildable definition per game or feature; read only the section for the level being built |
+| [Bubble Cannon, levels 1–5](definitions/bubble-cannon.md) | Chunk 26, a new upright-ready Bubble Beach game: point and let go to send a bubble up at a hanging hex cluster; three of a colour pop, anything left hanging drifts down with its friend, posts bounce it; nothing descends or runs out |
+| [Row Together, levels 1–3](definitions/row-together.md) | Chunk 16, a new upright-ready Bubble Beach game for two: a grown-up and she each row one oar of a raft carrying a picnic across a river; one side turns it, together goes straight; the river always delivers the basket |
+| [Tangram Town, level 12: Build and keep](definitions/tangram-town-build-and-keep.md) | Dive slice 7, school top `[5, 6, 7, 8, 9, 12]`: four reusable shape stacks on a blank board with edge/vertex snapping (`22`/`26` units), free turn/flip/removal, a two-piece gentle ending on the green arrow, and a bounded, repaired `TangramCreation` slot in `creations.ts` |
 | [Life Story Lab, levels 1–3](definitions/life-story-lab.md) | Life-science slice 4, a new game replacing Caterpillar Week: slide a time ribbon through a monarch's egg, caterpillar, chrysalis and butterfly, snapshot each stage, and find what changed between two; source-checked wording, nothing can be wrong |
 | [Story Weaver, level 4: My favorite](definitions/story-weaver-4.md) | Writing-composition study WC4, school: a one-page opinion for the owl (a favorite place or friend, a reason that must be true of it, an optional *also*, a closing); the favorite is never judged and no topic is food |
 | [Feelings Faces, level 14: Picture post](definitions/picture-post.md) | Networks study NC5, Feelings Faces level 14 (pre-K top): a picture postcard arrives, the pet shows an expression `CompanionRig` already draws, and she chooses a kind reply picture, a hug, or showing Hazel at the door (never counting showing a grown-up as a miss) |
 | [Size Parade, level 18: Nose to tail](definitions/size-parade-dinosaur-lengths.md) | Deep time D7, school top: four painted dinosaur cutouts drawn to one scale roll nose to a start post, shortest first then longest first; NHM lengths with a margin, a second source checked at build |
+| [Challenge lines on the At-home card](definitions/challenge-lines.md) | Off-screen companions slice 6: a *Going further* line under a school child's idea for five build games (a table of three tries, or teaching someone younger), and a ceiling-light school *Try* for Light Lab; strings and one card field, no new band |
 | [Moon Window, levels 7–8: Notes and the model](definitions/moon-window-evidence.md) | Space slice 5, school top: move Moons until every side-free lit-amount note agrees; keep two places until a note from some days before or after decides |
 | [Moon Window, levels 9–10: Eclipses](definitions/moon-window-9-10.md) | Astronomy slice 4, school top: separate Moon phases from Earth's shadow (level 9, plus solar alignment model only) and visit the four stops around the year with a labelled exaggerated edge-on tilt (level 10) |
 | [Water Road, levels 6–8](definitions/water-road-6-8.md) | Greece and Rome AM4, school top: round the hill vs. tunnel with stretch and fall budgets (level 6), inverted siphon height comparison (level 7), and dry/full fountains-first outlets (level 8) |
@@ -87,6 +91,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [River Tablets 7–8](definitions/river-tablets-7-8.md) | Ancient river civilizations AR4, River Tablets levels 7–8: Say it with pictures (rebus sound-signs) and Which one do I mean? (mute determinatives); school |
 | [Under the Soil](definitions/under-the-soil.md) | Life-science step 5, Garden Grow levels 14–15: lift a window to see roots below the shoot, a leaf window in three steps, then two matched beds read above and below (reuses the Growing Conditions table); toddler–pre-K 14, school 15 |
 | [Paper Sprouts](definitions/paper-sprouts.md) | Genetics G8, grown-ups' plain-HTML talk card under At home → Something to talk about: draw two of Sprout Shuffle's plants and their copy tiles, every sprout they could make, could-be against always, and different is not worse; shows on a school profile after `sprout-shuffle` |
+| [Paper Sorter](definitions/paper-sorter.md) | Data and AI literacy D8, grown-ups' plain-HTML talk card under At home → Something to talk about: draw Example Express's eight parcels, one player chooses examples for the tree or the house, the sorter says a rule from them, a new parcel tests it, then swap; shows on a school profile after `example-express` |
 | [Magnet Fishing](definitions/magnet-fishing.md) | Energy and waves E8, Sink or Float level 13 (pre-K and school): guess whether a magnet on a line picks up material-named samples (steel yes; aluminum, copper, wood and shell no), test each, then answer which one it picked up; why Sink or Float owns it |
 | [Growing Conditions](definitions/growing-conditions.md) | Genetics G8, Garden Grow levels 12–13: two beds from the same seeds, name the one difference and run a one-change fair test (toy sun/shade and water table); pre-K 12, school 12–13 |
 | [Laundry Day](definitions/laundry-day.md) | Daily life long ago H7, Story Steps' eleventh story: scrub, hang and dry a picnic blanket in order; a fictional chore, no real history |
@@ -105,6 +110,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Common Ground, level 4: Three residents](definitions/common-ground-4.md) | Level 4: a drawer, a drummer and a reader on a 3 × 3 floor with a walkway from the doorway; any two wishes fit, never all three; grown-up |
 | [Story Theater ladder](definitions/story-theater-ladder.md) | ROADMAP chunk 5, Story Steps: the picnic show (level 12) at pre-K, then school level 17 *Which comes first?*, one event and one action watched in both orders |
 | [Two Viewpoints](definitions/two-viewpoints.md) | Social-emotional slice 3, Story Steps level 14: Bunny and Bear hear unexpected picnic music, state differing wishes, and she enacts a Story Theater ending that keeps both; school only |
+| [Neighbor Visits](definitions/neighbor-visits.md) | Social-emotional follow-up 5, Story Steps level 18: a visiting neighbor shares a wish, and she acts out joining, offering another cozy porch activity, or a kind rain check with a chosen farewell; school only, no misses |
 | [Word Code](definitions/word-code.md) | Puzzle-pages PP9, levels 1–3: guess the hidden word by letter marks, picture words at school and five letters at grown-up |
 | [Domino Pond](definitions/domino-pond.md) | Puzzle-pages PP2, levels 1–3, from dot matching to exact totals and comparisons |
 | [Tide Tables](definitions/tide-tables.md) | Assign three jobs to a fictional harbor day using tide heights and job order, with multiple working schedules; grown-up, Lantern Lake |
@@ -113,6 +119,8 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Forecast Detective 3](definitions/forecast-detective-3.md) | Level 3, fewest clues: a friend sends only two flaps, picked one at a time; a pair that cannot decide is a miss and the friend sends two more; school and grown-up; built |
 | [Forecast Detective 4](definitions/forecast-detective-4.md) | Level 4, rain or snow: a friend sends three flaps over the 12 rain-upwind worlds, where the thermometer always matters; a three that cannot decide is a miss; school and grown-up |
 | [Forecast Detective 5](definitions/forecast-detective-5.md) | Level 5, three islands: Windmill Isle to the north, 162 worlds, a friend sends three flaps and the wind names the one postcard that matters; five-flap boards sideways and upright; school and grown-up |
+| [Forecast Detective 6](definitions/forecast-detective-6.md) | Level 6, Lantern Lake: two days and three rules (the open lake makes a far island's sky one step wetter), 324 worlds, a friend sends four of six flaps, one Check for both days; grown-up only |
+| [Zoom Walk](definitions/zoom-walk.md) | Levels 1–3: a big slider pulls the view back from a garden ant to the Sun through seven source-checked stops; tap to hear rounded comparisons, guess how many fit, then answer; school only, upright from the start |
 | [Relay Woods 5–7](definitions/relay-woods-5-7.md) | Levels 5–7, pieces and reassembly: three numbered pieces dragged into numbered spaces, a lost piece sent again from the pet's copies, and four pieces with ticks; pre-K and school |
 | [Relay Woods 8–10](definitions/relay-woods-8-10.md) | Levels 8–10: a surprise goes in an envelope because carriers read postcards, locked with the receiver's padlock, then one new path so no washed-out path cuts a friend off (three frozen boards); school |
 | [Relay Cases](definitions/relay-cases.md) | Relay Woods levels 11–13 for grown-ups: ask who carried a postcard, build the fewest dotted paths that survive any wash-out, and the two-padlock exchange; six frozen cases with pars by exhaustive search; `grownup` |
@@ -120,6 +128,8 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Truth Bridge](definitions/truth-bridge.md) | Mark each islander Straight or Topsy until every sentence fits its speaker, then cross; levels 1–4 (the top adds planks), in two batches; grown-up, Lantern Lake |
 | [Key It Out](definitions/key-it-out.md) | Name six or nine sketched invented creatures from a field guide's yes-or-no key (later with hidden parts, margin notes and a habits table); right names are stamped three at a time; levels 1–4, both batches built; grown-up, Lantern Lake |
 | [Jar Clues](definitions/jar-clues.md) | Guess how many pebbles a jar holds, cross off the numbers each clue rules out on a 1–60 board, and choose between the last two or three by eye before the jar is poured and counted; levels 1–4, both batches built; grown-up, Lantern Lake |
+| [Lift Rounds](definitions/lift-rounds.md) | Take every rider to their stop above or below the water two or three at a time in a lift, counting every stop travelled; fewest stops shown at the finish; levels 1–4 in two batches; grown-up, Lantern Lake |
+| [Box Balance](definitions/box-balance.md) | Find what each lettered box weighs on one to three level seesaws by taking the same off both trays, sharing, and swapping in what balances on another seesaw; fewest moves shown at the finish; levels 1–4, defined; grown-up, Lantern Lake |
 | [Harbor Orders](definitions/harbor-orders.md) | Lay out what each of two or three workshops makes each morning (crates, boats and lanterns) on a planning board so the order is filled in the fewest mornings; levels 1–4, both batches built; grown-up, Lantern Lake |
 | [Workshop Detective](definitions/workshop-detective.md) | Inquiry Q6, one case: mark what two records of a made-up bench lamp can show, then try the lever setting that tells two notes apart; grown-up, Lantern Lake |
 | [Workshop Detective 2](definitions/workshop-detective-2.md) | Level 2, the three-note case: three levers, one test can leave two notes, a second tells them apart; grown-up |
@@ -133,9 +143,11 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Fruit Sums 8](definitions/fruit-sums-8.md) | Level 8, join the fruit: the four-number puzzle with plus, take away, times and divide, two trees a round; grown-up |
 | [Meadow Pens 8](definitions/meadow-pens-8.md) | Level 8, most grass for the fence: rocks block the plain rectangle, so find the biggest pen the stack can fence; grown-up |
 | [Orchard Rows 10](definitions/orchard-rows-10.md) | Level 10, most ways: which of three baskets plants the most different equal orchards (factor pairs); grown-up |
+| [Mixing Room](definitions/mixing-room.md) | Pour whole jars to match a recipe; a third ingredient and vat capacity deepen the puzzle; par is the fewest jars; levels 1–2, defined; grown-up, Lantern Lake |
 | [Paint Mixer 9](definitions/paint-mixer-9.md) | Level 9, rescue the bucket: add the fewest drops to fix a wrong mix when nothing comes out; grown-up |
 | [Bond Beads 8](definitions/bond-beads.md#level-8-built-for-grown-ups-2026-11-29) | Level 8, bigger rearrangements: methane burning (nine beads) and two H–O–O–H splitting; grown-up (a section of the Bond Beads definition) |
 | [Measuring Post 5](definitions/measuring-post-5.md) | Level 5, mixed units: the biggest of three things labelled in m and cm, kg and g or L and mL, then by how much; grown-up |
+| [Measuring Post 6](definitions/measuring-post-6.md) | Level 6, together and left: add two amounts in m and cm, kg and g or L and mL across the unit, then take a piece away; grown-up, built |
 | [Memory Desk 4](definitions/memory-desk-4.md) | Level 4, picture hatches: one hatch per kind of picture, set from a sign row that shows the window after some steps; grown-up |
 | [Sea Lift 6](definitions/sea-lift-6.md) | Level 6, the ride log: legs up and down across the water to where a friend ends, or back to where one got on; grown-up |
 | [Garden Rows level 11](definitions/garden-rows-bee.md) | Puzzle-pages PP4, The bee counts tall flowers: a 3×3 bed with visibility clues viewed from each gate |
@@ -192,8 +204,10 @@ Each is dated and keeps its numbered proposals (P1…, U1…); what was adopted 
 | [UX-REVIEW-2026-11-09.md](reviews/UX-REVIEW-2026-11-09.md) | Our own screens and navigation |
 | [FIRST-PLAY-AUDIT-2026-11-28.md](reviews/FIRST-PLAY-AUDIT-2026-11-28.md) | Which games are hard to figure out without reading the how-to card, and guided first play (a hand showing the move on the real board) with its rollout order |
 | [ART-POLISH.md](reviews/ART-POLISH.md) | The daily art polish task's running list: generic-looking art found in audits, open and done |
+| [TEACHING-ROLLOUT.md](reviews/TEACHING-ROLLOUT.md) | Which games get a pet lesson next, ranked by how much a new idea needs showing; kept by the daily teaching rollout |
 | [PROJECT-REVIEW-2026-11-28.md](reviews/PROJECT-REVIEW-2026-11-28.md) | 2026-11-28 audit of phone playtest/voice reliability, Crossword mobile ergonomics, PWA precache/boot/bundle weight, and docs/lint hygiene (items G1–G4) |
 | [CODEBASE-REVIEW-2026-11-07.md](reviews/CODEBASE-REVIEW-2026-11-07.md) | Our own code structure |
+| [BUGHUNT-2026-12-03.md](reviews/BUGHUNT-2026-12-03.md) | Nightly bug hunt: what merged in the last day played on a phone, found, fixed and left |
 | [CLAUDE-3D-ANIMATION-2026-11-22.md](reviews/CLAUDE-3D-ANIMATION-2026-11-22.md) | Tools and practices for 3D models and animation made with Claude, with a verdict on each for our creature art |
 | [WORKFLOW-REVIEWS.md](reviews/WORKFLOW-REVIEWS.md) | How sessions work here: what was measured, what changed and why (the reasons behind the session guide) |
 

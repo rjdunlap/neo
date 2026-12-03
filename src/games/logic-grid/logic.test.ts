@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { cpuNow } from '../../test-support/cpu-time';
 import {
   LEVELS,
   answerOf,
@@ -1344,9 +1345,9 @@ describe('level 8: who came first?', () => {
   it('same seed, same puzzle; a board takes well under a second', () => {
     for (const seed of seeds8.slice(0, 5))
       expect(makeRound(plan, new Rng(seed))).toEqual(makeRound(plan, new Rng(seed)));
-    const t0 = performance.now();
+    const t0 = cpuNow();
     for (let i = 0; i < 10; i++) makeBoard(plan, new Rng(1000 + i));
-    expect((performance.now() - t0) / 10).toBeLessThan(500);
+    expect((cpuNow() - t0) / 10).toBeLessThan(500);
   });
 });
 
@@ -1485,8 +1486,8 @@ describe('level 9: side by side', () => {
   it('same seed, same puzzle; a board takes well under a second', () => {
     for (const seed of seeds9.slice(0, 5))
       expect(makeRound(plan, new Rng(seed))).toEqual(makeRound(plan, new Rng(seed)));
-    const t0 = performance.now();
+    const t0 = cpuNow();
     for (let i = 0; i < 10; i++) makeBoard(plan, new Rng(2000 + i));
-    expect((performance.now() - t0) / 10).toBeLessThan(500);
+    expect((cpuNow() - t0) / 10).toBeLessThan(500);
   });
 });

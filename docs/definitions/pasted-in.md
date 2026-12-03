@@ -1,6 +1,6 @@
 # Photo Safari level 20: Pasted in (definition)
 
-**Status:** defined 2026-12-02 (docs only); build queued in [Next ten](../ready/next/), after *Outside the frame* (level 19).
+**Status:** built 2026-12-02 (PR #2670) as level 20, after [*Outside the frame*](outside-the-frame.md) (level 19). Built as defined, except that only the fish stands at the pond: the apple, balloon and extra friend always stand on dry ground, so every spoken clue (no shadow on the ground) can be seen. The layout also differs from the numbers below: each photo is level 19's 640-wide meadow picture cut to a 300-tall band (not a 580 × 290 window); upright, the cards are up to 680 wide and the pair is centred in the height above the guide; sideways, the card height follows from its width, and below 1,324 units wide (no caption rail) the cards sit above the caption bubble. `pastedLayout` and `pasted.test.ts` hold the built numbers. The scene is `pasted-scene.ts` and the rules `pasted.ts`.
 
 *Game `photo-safari` · school only (top of school, about 9 and up) · the second half of the [media-literacy study's ML5](../deep-dives/subjects/media-literacy.md#candidates-and-recommended-order) hand-off ("two friends' photos of one moment from two sides; one has something stuck on, a giant fish with no reflection; find it by comparing, as level 8 does").*
 
@@ -11,7 +11,7 @@
 Checked against `origin/main` at `69dfc39ec` (`logic.ts`, `game.ts`, `layout.ts`, `common.ts`, `upright.test.ts`, `howto.ts`, `voice.ts`, `docs/games/photo-safari.md`, the media-literacy study, [Outside the frame](outside-the-frame.md), and the Photo Safari dive).
 
 - **Level 8, *What changed?*** owns comparing a whole-meadow photo with the live meadow after one friend moves or changes action. Level 20 uses the same visual-comparison act on **two photos of one moment from opposite sides**, where the difference is an added cutout rather than a real friend moving. Same comparison act, same game, as the study says.
-- **Level 19, *Outside the frame*** (ML5's first half, defined) owns widening a cropped single photo and judging a spoken claim with thumbs. Level 20 has no thumbs and no spoken claim to judge true or false: every round has one pasted-in item to find.
+- **Level 19, *Outside the frame*** (ML5's first half, built) owns widening a cropped single photo and judging a spoken claim with thumbs. Level 20 has no thumbs and no spoken claim to judge true or false: every round has one pasted-in item to find.
 - **Notice Board 4, *What did it leave out?*** compares a village poster with the real stall; **Photo Safari 16–17, *Field notes*** own *Can't tell*. Level 20 always resolves to one pasted-in item.
 
 ## Bands and level ID

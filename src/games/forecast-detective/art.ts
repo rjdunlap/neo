@@ -489,7 +489,7 @@ export function paintCheck(g: Graphics, s: number, active: boolean) {
 }
 
 /** Night over the scene, with a moon. */
-export function nightArt(l: Layout, view: { w: number; h: number }): Container {
+export function nightArt(l: Pick<Layout, 'scene'>, view: { w: number; h: number }): Container {
   const c = new Container();
   const g = new Graphics().rect(0, 0, view.w, view.h).fill({ color: shadow, alpha: 0.62 });
   g.circle(view.w * 0.7, l.scene.y - l.scene.h * 0.3, 34).fill(0xfff6c8);

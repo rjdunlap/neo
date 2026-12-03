@@ -2,6 +2,223 @@ import { selectValue } from '../selection.mjs';
 import assert from 'node:assert/strict';
 
 export function createSuite({ page, context, log, ready, scene, tap, screenshot, launch, finished }) {
+  async function playFrame() {
+    const originalView = page.viewportSize();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => (kit.store.data.settings.showWords = true));
+    await launch('photo-safari', 19, 'Mia', 'school');
+
+    const waitFor = (photo, phase) =>
+      page.waitForFunction(
+        ([photo, phase]) => {
+          const g = neo.scene.game;
+          return g.photos === photo && g.phase === phase && !g.busy && !g.unasked;
+        },
+        [photo, phase],
+      );
+    const touch = async (target) => {
+      const xy = await page.evaluate((target) => {
+        const g = neo.scene.game;
+        const on = target === 'photo' ? g.framePhoto : g.thumbs[target];
+        const p = on.getGlobalPosition();
+        const rect = neo.pixi.canvas.getBoundingClientRect();
+        return [rect.left + p.x, rect.top + p.y];
+      }, target);
+      await page.touchscreen.tap(...xy);
+    };
+    const before = await page.evaluate(() => ({
+      stickers: kit.store.data.stickers.length,
+      journal: JSON.stringify(kit.store.data.journal),
+    }));
+    await page.evaluate(async () => {
+      const { frozenFrameActor, FRAME_CROP_TOP, FRAME_GROUND } =
+        await import('/src/games/photo-safari/frame-photo.ts');
+      const { ANIMALS, ACTIONS, FRAME_BODY_HALF } = await import('/src/games/photo-safari/logic.ts');
+      for (const animal of ANIMALS) {
+        for (const action of ACTIONS) {
+          const actor = frozenFrameActor({ animal, action, spot: 'pond' });
+          const bounds = actor.getLocalBounds();
+          actor.destroy({ children: true });
+          if (Math.max(-bounds.minX, bounds.maxX) > FRAME_BODY_HALF)
+            throw new Error(`Crop doesn't fit ${animal} ${action}: ${bounds.minX} to ${bounds.maxX}`);
+          if (FRAME_GROUND + bounds.minY < FRAME_CROP_TOP)
+            throw new Error(`Crop cuts off ${animal} ${action}: ${bounds.minY}`);
+        }
+      }
+    });
+    for (let i = 0; i < 4; i++) {
+      await waitFor(i, 'crop');
+      const crop = await page.evaluate(() => {
+        const g = neo.scene.game;
+        const { width, height } = g.framePhoto.hitArea;
+        return {
+          size: [g.framePhoto.scale.x * width, g.framePhoto.scale.y * height],
+          upright: g.view.upright,
+          thumbs: g.thumbs.some((b) => b.visible),
+          truth: g.frameRound.truth,
+          kind: g.frameRound.kind,
+        };
+      });
+      assert.equal(crop.upright, true);
+      assert.equal(crop.thumbs, false);
+      assert.ok(crop.size.every((size) => size >= 100));
+      if (i === 0) {
+        await page.touchscreen.tap(200, 660);
+        assert.equal(await page.evaluate(() => neo.scene.game.misses), 0);
+        await screenshot('photo-safari-19-crop-portrait');
+      }
+      await touch('photo');
+      await waitFor(i, 'judge');
+      const right = crop.truth ? 0 : 1;
+      if (i === 0) {
+        for (let miss = 1; miss <= 2; miss++) {
+          await touch(1 - right);
+          await page.waitForFunction((n) => neo.scene.game.misses === n && !neo.scene.game.busy, miss);
+        }
+        assert.equal(
+          await page.evaluate((right) => {
+            const g = neo.scene.game;
+            return g.hints === 1 && g.thumbs[right].children[0].visible;
+          }, right),
+          true,
+        );
+        await page.setViewportSize({ width: 844, height: 390 });
+        await page.waitForFunction(() => !neo.scene.game.view.upright);
+        assert.equal(await page.evaluate(() => neo.scene.game.phase), 'judge');
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.waitForFunction(() => neo.scene.game.view.upright);
+      }
+      if (!crop.truth && crop.kind === 'alone') await screenshot('photo-safari-19-whole-portrait');
+      assert.equal(
+        await page.evaluate((right) => {
+          const g = neo.scene.game;
+          const intent = g.autotouch();
+          return intent?.receiver === g.thumbs[right] && g.thumbs.every((b) => b.hitArea.height >= 100);
+        }, right),
+        true,
+      );
+      await touch(right);
+    }
+    await finished('photo-safari');
+    const result = await page.evaluate(() => {
+      const { misses, hints } = kit.store.stats('photo-safari').history.at(-1);
+      return {
+        misses,
+        hints,
+        stickers: kit.store.data.stickers.length,
+        journal: JSON.stringify(kit.store.data.journal),
+      };
+    });
+    assert.deepEqual(result, { ...before, stickers: before.stickers + 1, misses: 2, hints: 1 });
+    await page.setViewportSize(originalView);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    log('Photo Safari 19: cropped and whole photos, rotation, thumb hint, and one sticker passed');
+  }
+
+  /** Level 20, Pasted in, upright on a phone: one real-friend miss, a hint, four cutouts peeled, the album, one sticker. */
+  async function playPasted() {
+    const originalView = page.viewportSize();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await launch('photo-safari', 20, 'Mia', 'school');
+    const waitFor = (photos) =>
+      page.waitForFunction(
+        (photos) => {
+          const g = neo.scene.game;
+          return g.photos === photos && g.cards.length === 2 && !g.busy && !g.unasked;
+        },
+        photos,
+        { timeout: 20000 },
+      );
+    /** A board point (in game units) as a screen point. */
+    const touchAt = async (where) => {
+      const xy = await page.evaluate((where) => {
+        const g = neo.scene.game;
+        const { pastedTargets, pastedCentre } = window.__pasted;
+        const r = g.current;
+        const p =
+          where === 'pasted'
+            ? pastedCentre(g.at, r)
+            : pastedTargets(g.at, r).find((t) => t.subject === 'real' && t.photo === 1 - r.pastedPhoto);
+        const q = g.board.toGlobal(p);
+        const rect = neo.pixi.canvas.getBoundingClientRect();
+        return [rect.left + q.x, rect.top + q.y];
+      }, where);
+      await page.touchscreen.tap(...xy);
+    };
+    await page.evaluate(async () => {
+      window.__pasted = await import('/src/games/photo-safari/pasted.ts');
+    });
+    const before = await page.evaluate(() => ({
+      stickers: kit.store.data.stickers.length,
+      journal: JSON.stringify(kit.store.data.journal),
+    }));
+    for (let i = 0; i < 4; i++) {
+      await waitFor(i);
+      const round = await page.evaluate(() => {
+        const g = neo.scene.game;
+        return { upright: g.view.upright, kind: g.current.pasted.kind, target: g.at.target };
+      });
+      assert.equal(round.upright, true);
+      assert.ok(round.target >= 100);
+      if (i === 0) {
+        await screenshot('photo-safari-20-portrait');
+        // Paper is free.
+        await page.touchscreen.tap(195, 120);
+        assert.equal(await page.evaluate(() => neo.scene.game.misses), 0);
+        for (let miss = 1; miss <= 2; miss++) {
+          // Past the board's tap cooldown.
+          await page.waitForTimeout(300);
+          await touchAt('real');
+          await page.waitForFunction((n) => neo.scene.game.misses === n, miss);
+        }
+        assert.deepEqual(
+          await page.evaluate(() => {
+            const g = neo.scene.game;
+            return [g.hints, g.glowing];
+          }),
+          [1, true],
+        );
+        // Asking for a hint while the cutout already glows counts nothing more.
+        await page.evaluate(() => neo.scene.game.askForHint());
+        assert.equal(await page.evaluate(() => neo.scene.game.hints), 1);
+        await screenshot('photo-safari-20-hint-portrait');
+        await page.waitForTimeout(300);
+      }
+      assert.equal(
+        await page.evaluate(() => {
+          const g = neo.scene.game;
+          const intent = g.autotouch();
+          const c = window.__pasted.pastedCentre(g.at, g.current);
+          return intent?.receiver === g.board && intent.tap.x === c.x && intent.tap.y === c.y;
+        }),
+        true,
+      );
+      await touchAt('pasted');
+    }
+    await finished('photo-safari');
+    const result = await page.evaluate(() => {
+      const { misses, hints } = kit.store.stats('photo-safari').history.at(-1);
+      return {
+        misses,
+        hints,
+        stickers: kit.store.data.stickers.length,
+        journal: JSON.stringify(kit.store.data.journal),
+      };
+    });
+    assert.deepEqual(result, { ...before, stickers: before.stickers + 1, misses: 2, hints: 1 });
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await launch('photo-safari', 20, 'Mia', 'school');
+    await waitFor(0);
+    await screenshot('photo-safari-20-wide');
+    await page.setViewportSize(originalView);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    log(
+      'Photo Safari 20: two photos upright, a real-friend miss, the glow hint, four cutouts, wide layout and one sticker passed',
+    );
+  }
+
   async function batch() {
     const only = process.env.BATCH_ONLY;
     if (only !== undefined)
@@ -1932,6 +2149,14 @@ export function createSuite({ page, context, log, ready, scene, tap, screenshot,
         (l) => l >= Number(process.env.FROM_LEVEL || 1) && l <= Number(process.env.TO_LEVEL || 7),
       );
     for (const level of safariLevels.filter(() => !only || only === 'safari')) {
+      if (level === 19) {
+        await playFrame();
+        continue;
+      }
+      if (level === 20) {
+        await playPasted();
+        continue;
+      }
       await launch('photo-safari', level);
       await page.waitForTimeout(600);
       const mode = await page.evaluate(() => neo.scene.game.plan.mode);

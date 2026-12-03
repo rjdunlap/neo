@@ -1,0 +1,5 @@
+# 2026-12-03 — Define the school and upper-school challenge lines (PR #2694)
+
+**Changed:** Defined off-screen companions slice 6 in `docs/definitions/challenge-lines.md`: a *Going further* line on the At-home card under a school child's idea for Chain Reaction, Light Lab, Seesaw Balance, Bouncy Launch and Block Tower (a table of three tries, or teaching someone younger), offered to the whole school band because no finer age is read; a ceiling-light school *Try* for Light Lab, whose current line names deferred classes; the `AT_HOME_CHALLENGES` table, `atHomeChallengeFor` resolver, card field, panel line and rule tests the build adds. Updated the study's slice row, IDEAS, the docs map, and swapped the Next ten define line for the build line.
+**Ran:** `node scripts/check-links.mjs` and `git diff --check`. Every proposed line was run through the existing `EVERY_BAND`, `UNDER_3`, `DEFERRED_CLASSES` patterns and the notes' measuring words with `wordPattern` from `src/content/offscreen-rules.ts` (throwaway script, not committed): all pass, all at most 140 characters.
+**Not run:** Typecheck, unit, build and browser checks (docs-only tier; no code changed).

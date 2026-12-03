@@ -24,15 +24,7 @@ A playtest fix goes in Next ten under the phone lines.
 
 ### Word and arcade playtest builds
 
-Build one phone prototype per session. Word Trails is next (in Next ten), then try Word Hop to compare a word ladder with a shared tile rack. Use the [rounds and playtest prompts](IDEAS.md#word-and-arcade-hybrids), and use feedback to reorder later builds.
-
-- **Word Hop** (`word-hop`, new interaction): change one letter per step to plan a route, then hop across the word platforms.
-- **Letter Bumpers** (`letter-bumpers`, new interaction): aim a pinball shot to collect the letters you need, then build a word from the catch tray.
-- **Rhyme Rally** (`rhyme-rally`, new interaction): choose rhyming lines between short music phrases and tap along when the band plays them back.
-- **Word Herd** (`word-herd`, new interaction): build calls from a shared rack to guide critters through a pen.
-- **Word Stack** (`word-stack`, new interaction): make word blocks and choose how to stack them into a stable perch.
-- **Word Kitchen** (`word-kitchen`, new interaction): make ingredient words from a shared rack and choose an order the letters can serve.
-- **Pack & Unpack** (`pack-unpack`, new interaction): add prefixes to action cards and sequence them for a delivery.
+Build one phone prototype per session. Word Hop ([its page](games/word-hop.md)), Letter Bumpers ([its page](games/letter-bumpers.md)), Rhyme Rally ([its page](games/rhyme-rally.md)), Word Herd ([its page](games/word-herd.md)), Word Stack ([its page](games/word-stack.md)), Word Kitchen ([its page](games/word-kitchen.md)) and Pack & Unpack ([its page](games/pack-unpack.md)) are built. Use the [rounds and playtest prompts](IDEAS.md#word-and-arcade-hybrids), and use feedback to reorder later builds.
 
 ### Unblocked by the decisions of 2026-11-17
 
@@ -59,6 +51,8 @@ Refilled 2026-11-29 from the dives' slice lists, checked against `LEVELS` on `or
 
 
 Refilled 2026-12-02 from the studies' hand-offs to game dives ([entry](verification/2026-12-02-refill-next-ten-from-the-study-hand-offs.md)).
+
+Refilled 2026-12-03 from the dives and studies: the grown-up rungs of Rainbreak, Word Trails and Word Hop, and definitions of Box Balance, Lift Rounds, Mixing Room and the school challenge lines ([entry](verification/2026-12-02-refill-next-ten-from-the-dives-and-studies.md)).
 
 ### Project review (2026-11-28)
 
