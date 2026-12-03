@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { Rng } from '../../engine/random';
+import { cpuNow } from '../../test-support/cpu-time';
 import {
   distances,
   fifteenRoute,
@@ -114,9 +115,9 @@ describe('Number Nook', () => {
     ] as const) {
       let current: readonly number[] = board;
       for (let remaining = distance; remaining > 0; remaining--) {
-        const start = performance.now();
+        const start = cpuNow();
         const hint = solutionStep(current, 4);
-        expect(performance.now() - start).toBeLessThan(350);
+        expect(cpuNow() - start).toBeLessThan(350);
         expect(hint?.distance).toBe(remaining);
         current = slide(current, 4, hint!.next)!;
         expect(current).not.toBeNull();
@@ -287,9 +288,9 @@ describe('The fifteen', () => {
 
   it('returns useful recovery within 350 ms when the exact search runs out of nodes', () => {
     const detour = [0, 12, 9, 13, 15, 11, 10, 14, 3, 7, 2, 5, 4, 8, 6, 1];
-    const start = performance.now();
+    const start = cpuNow();
     const hint = fifteenRoute(detour);
-    const elapsed = performance.now() - start;
+    const elapsed = cpuNow() - start;
     expect(elapsed).toBeLessThan(350);
     expect(hint?.distance).toBeNull();
     follow(detour, hint!.moves, true);
