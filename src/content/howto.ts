@@ -213,6 +213,7 @@ import { HOW_TO as welcomeWaysHowTo } from '../games/welcome-ways/howto.ts';
 import { HOW_TO as whoAmIHowTo } from '../games/who-am-i/howto.ts';
 import { HOW_TO as wordCodeHowTo } from '../games/word-code/howto.ts';
 import { HOW_TO as wordGlueHowTo } from '../games/word-glue/howto.ts';
+import { HOW_TO as wordHerdHowTo } from '../games/word-herd/howto.ts';
 import { HOW_TO as wordHopHowTo } from '../games/word-hop/howto.ts';
 import { HOW_TO as wordMonstersHowTo } from '../games/word-monsters/howto.ts';
 import { HOW_TO as wordSearchHowTo } from '../games/word-search/howto.ts';
@@ -449,6 +450,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'who-am-i': whoAmIHowTo,
   'word-code': wordCodeHowTo,
   'word-glue': wordGlueHowTo,
+  'word-herd': wordHerdHowTo,
   'word-hop': wordHopHowTo,
   'word-monsters': wordMonstersHowTo,
   'word-search': wordSearchHowTo,
