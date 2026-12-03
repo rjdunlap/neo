@@ -22,11 +22,12 @@ import {
 import {
   HELPERS,
   RainRound,
-  SPOT,
   TILE,
   WORD,
   planRound,
   rainLayout,
+  stoppedAt,
+  twoPaths,
   type Box,
   type Helper,
   type Move,
@@ -46,6 +47,8 @@ class Rainbreak implements Game {
   private readonly fx = new Container();
   private readonly glowRing = new Graphics();
   private friend: Graphics | null = null;
+  /** The second friend, on the bridge of a two-path layout. */
+  private bridgeFriend: Graphics | null = null;
   private tiles: Container[] = [];
   private wordSlots: Container[] = [];
   private spots: Container[] = [];
@@ -81,6 +84,8 @@ class Rainbreak implements Game {
       level: r.plan.level,
       lanes: [...r.plan.lanes],
       spots: [...r.plan.spots],
+      rows: [...r.plan.rows],
+      upper: [...r.plan.upper],
       rack: [...r.plan.rack],
       word: r.word.map((t) => r.plan.rack[t]).join(''),
       held: r.held?.helper ?? null,
@@ -99,9 +104,9 @@ class Rainbreak implements Game {
 
   private opening() {
     const level = this.round.plan.level;
-    void this.ctx.instruct(
-      level === 3 ? 'rainbreak.start.3' : level === 2 ? 'rainbreak.start.2' : 'rainbreak.start',
-    );
+    const line: LineId =
+      level >= 2 && level <= 6 ? (`rainbreak.start.${level}` as LineId) : 'rainbreak.start';
+    void this.ctx.instruct(line);
   }
 
   destroy() {
@@ -168,7 +173,8 @@ class Rainbreak implements Game {
       r.tapSpot(i);
       sfx.clunk();
       this.changed(() => this.spots[i]);
-      void this.ctx.say(r.full ? 'rainbreak.full' : 'rainbreak.placed', { word: helper });
+      const full: LineId = r.placed.length > 2 ? 'rainbreak.full.all' : 'rainbreak.full';
+      void this.ctx.say(r.full ? full : 'rainbreak.placed', { word: helper });
       return;
     }
     if (r.takeBack(i)) {
@@ -205,13 +211,15 @@ class Rainbreak implements Game {
     if (preview) void this.ctx.say('rainbreak.preview');
     const l = this.layoutNow;
     const plan = r.plan;
-    const spotY = l.spots[0].y;
+    const spotH = l.spots[0].h;
     const top = l.cloud.y + l.cloud.h / 2;
     const fall = 1.3;
     plan.lanes.forEach((t, lane) => {
       const x = l.laneX[lane];
       const reaches = t === 'water' ? out.water[lane] : out.leaves[lane];
-      const stopY = reaches ? l.pathY : spotY - SPOT / 2 + 10;
+      // It stops at the first circle down its lane that holds it back (a high one before a low one).
+      const at = stoppedAt(plan, r.helpers, lane);
+      const stopY = reaches || !at ? l.pathY : l.rowY[at] - spotH / 2 + 10;
       // Which helper stops it, and a fan's push to the side.
       const fanLane = plan.spots.findIndex(
         (s, i) => r.placed[i]?.helper === 'fan' && (s === lane || s + plan.fanDir === lane),
@@ -244,36 +252,39 @@ class Rainbreak implements Game {
     if (this.gone) return;
     // A resize while it rained moved the board: mark the path where it is now.
     const now = this.layoutNow;
-    // What reached the path stays as a puddle or a little leaf pile until the next change.
+    // What reached a path stays as a puddle or a little leaf pile until the next change.
     this.clearFx();
-    plan.lanes.forEach((t, lane) => {
-      const x = now.laneX[lane];
-      if (t === 'water' && out.water[lane]) {
-        const p = puddleArt(46);
-        p.position.set(x, now.pathY + 4);
+    const mark = (t: 'water' | 'leaves', x: number, y: number) => {
+      if (t === 'water') {
+        const p = puddleArt(40);
+        p.position.set(x, y + 4);
         this.fx.addChild(p);
         sfx.splash();
+        return;
       }
-      if (t === 'leaves' && out.leaves[lane]) {
-        const g = new Graphics();
-        for (let k = 0; k < 4; k++)
-          leaf(
-            g,
-            x - 30 + k * 20,
-            l.pathY + (k % 2 ? 6 : -4),
-            15,
-            k * 0.9,
-            k % 2 ? swatch.yellow : swatch.orange,
-          );
-        this.fx.addChild(g);
-      }
+      const g = new Graphics();
+      for (let k = 0; k < 4; k++)
+        leaf(g, x - 30 + k * 20, y + (k % 2 ? 6 : -4), 15, k * 0.9, k % 2 ? swatch.yellow : swatch.orange);
+      this.fx.addChild(g);
+    };
+    plan.lanes.forEach((t, lane) => {
+      const x = now.laneX[lane];
+      if (t === 'water' ? out.water[lane] : out.leaves[lane]) mark(t, x, now.pathY);
+      if (now.bridge && (t === 'water' ? out.upperWater[lane] : out.upperLeaves[lane]))
+        mark(t, x, now.bridge.y);
     });
     if (out.clear) return this.walk();
     if (out.counted) sfx.boing();
     const water = out.water.some(Boolean),
       leaves = out.leaves.some(Boolean);
     const line: LineId =
-      water && leaves ? 'rainbreak.miss.both' : water ? 'rainbreak.miss.water' : 'rainbreak.miss.leaves';
+      water && leaves
+        ? 'rainbreak.miss.both'
+        : water
+          ? 'rainbreak.miss.water'
+          : leaves
+            ? 'rainbreak.miss.leaves'
+            : 'rainbreak.miss.bridge';
     await this.ctx.say(line);
     if (this.gone) return;
     this.busy = false;
@@ -285,7 +296,10 @@ class Rainbreak implements Game {
     sfx.tada();
     const f = this.friend;
     if (f) void this.ctx.tw.to(f, { x: this.friendEnd() }, { duration: 1.4, ease: ease.inOutSine });
-    await this.ctx.say('rainbreak.clear');
+    const b = this.bridgeFriend;
+    const end = this.bridgeEnd();
+    if (b && end !== null) void this.ctx.tw.to(b, { x: end }, { duration: 1.4, ease: ease.inOutSine });
+    await this.ctx.say(twoPaths(this.round.plan) ? 'rainbreak.clear.both' : 'rainbreak.clear');
     if (this.gone) return;
     this.ctx.finish({ misses: this.round.misses, hints: this.round.hints });
   }
@@ -304,6 +318,17 @@ class Rainbreak implements Game {
   private friendEnd() {
     const l = this.layoutNow;
     return l.scene.x + l.scene.w / 2 - 56;
+  }
+
+  /** Where the bridge friend starts and ends: the bridge's two ends. */
+  private bridgeStart() {
+    const b = this.layoutNow.bridge;
+    return b ? b.x - b.w / 2 + 26 : null;
+  }
+
+  private bridgeEnd() {
+    const b = this.layoutNow.bridge;
+    return b ? b.x + b.w / 2 - 26 : null;
   }
 
   private clearFx() {
@@ -353,6 +378,14 @@ class Rainbreak implements Game {
     this.friend.position.set(r.done ? this.friendEnd() : l.scene.x - l.scene.w / 2 + 50, l.pathY - 12);
     this.friend.eventMode = 'none';
     this.board.addChild(this.friend);
+
+    this.bridgeFriend = null;
+    if (l.bridge) {
+      this.bridgeFriend = friendArt(56, swatch.lavender);
+      this.bridgeFriend.position.set((r.done ? this.bridgeEnd() : this.bridgeStart())!, l.bridge.y - 14);
+      this.bridgeFriend.eventMode = 'none';
+      this.board.addChild(this.bridgeFriend);
+    }
 
     this.book = HELPERS.map((h, i) => {
       const b = l.book[i];
