@@ -15,21 +15,38 @@ import type { BandLevels } from '../../progress/difficulty';
 export const LEVELS: BandLevels = { school: { min: 1, max: 3 } };
 
 /**
- * Reviewed everyday words of four and five letters a six-to-eight-year-old reads, beside the shared three-letter list.
- * Only these make blocks; any of them a rack can spell is accepted.
+ * Common three-letter sight words beside the shared picturable list, since this game is about length rather than
+ * pictures: a player who reads THE or NOT on the rack hears it accepted.
+ */
+export const COMMON_THREE: ReadonlySet<string> = new Set(
+  (
+    'AGO AND ARE BOX BOY BUT DAY FOR GET HAS HER HIM HIS HOW LET MAY MET NEW NOD NOT NOW OAT OFF OLD ONE OUR OUT OWN ' +
+    'PUT SAW SAY SEE SET SHE SON TEA THE TOO TWO USE WAS WAY WHO WHY YES YOU'
+  ).split(' '),
+);
+
+/**
+ * Reviewed everyday words of four and five letters a six-to-eight-year-old reads: picturable words, plurals and common
+ * sight words. Any of them a rack can spell is accepted.
  */
 export const LONGER: ReadonlySet<string> = new Set(
   (
-    'ANTS BAGS BATS BEDS BOAT BUGS BUNS CAKE CAMP CANS CAPS CARS CART CATS COAT COLD COST COWS CUBS CUPS DOGS DOTS ' +
-    'DUCK DUST FARM FISH FROG GATE GOAT HATS HENS HOPS HUGS HUTS JAMS LAMP LOGS MAPS MATS MOON MOPS NEST NETS NUTS ' +
-    'OATS PANS PETS PIGS PINS POND POTS RAIN RATS ROAD ROOF RUGS SAND SEAT SHIP SHOP SNOW SNUG SOAP SOCK SOUP SPIN ' +
-    'SPOT STAR STEP STOP STUB SUNS TACO TENT TOAD TOPS TOYS TUBS TUGS WAND WIND WING ' +
-    'BOATS CAMPS COATS GOATS PAINT PLANT SNACK SOUND SPOON STAMP STAND STONE TACOS TOADS TOAST TRAIN'
+    'ANTS AUNT BAGS BATS BEDS BEST BOAT BOTH BUGS BUNS BUSH CAKE CAMP CANS CAPS CARS CART CAST CATS COAT COLD COST ' +
+    'COWS CUBS CUPS DOGS DONE DOTS DUCK DUST FARM FISH FROG GATE GOAT GOES GONE GUST HAND HATS HENS HERE HINT HOPS ' +
+    'HUGS HUNT HUTS INTO JAMS JUMP JUST KIND LAMP LAND LAST LIKE LOGS LONG LOST MADE MAKE MANY MAPS MATS MOON MOPS ' +
+    'MORE MOST MUST NAME NEAR NEST NETS NEXT NICE NONE NOSE NOTE NUTS OATS ONCE ONES ONTO OPEN OVER PANS PAST PETS ' +
+    'PIGS PINE PINS POND POTS PUSH RAIN RATS ROAD ROOF RUGS SAID SAME SAND SEAT SENT SHIN SHIP SHOP SHUT SING SNOW ' +
+    'SNUG SOAP SOCK SOME SONG SOON SOUP SPIN SPOT SPUN STAR STEP STOP STUB SUNS TACO TELL TENT THAN THAT THEM THEN ' +
+    'THEY THIN THIS TOAD TOLD TOOK TOPS TOWN TOYS TUBE TUBS TUGS TUNA TUNE UNDO WAND WANT WENT WHAT WHEN WIND WING ' +
+    'WITH ' +
+    'ABOUT AFTER AGAIN BEING BOATS CAMPS COAST COATS DONUT FROGS GIANT GOATS GOING HOUSE MOUSE NIGHT OCEAN OTHER ' +
+    'PAINT PANTS PLANT SNACK SNOUT SOUND SPENT SPINE SPOON STAMP STAND STONE TACOS THERE THESE THING THINK THOSE ' +
+    'THREE TOADS TOAST TRAIN UNTIL WATER WHERE WHICH WHITE'
   ).split(' '),
 );
 
 /** Every word a block can be. */
-export const WORDS: ReadonlySet<string> = new Set([...EVERYDAY_THREE, ...LONGER]);
+export const WORDS: ReadonlySet<string> = new Set([...EVERYDAY_THREE, ...COMMON_THREE, ...LONGER]);
 
 /** The shortest word a block can be. */
 export const MIN_WORD = 3;

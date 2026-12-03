@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EVERYDAY_THREE } from '../../content/everyday-words';
 import {
   BOARDS,
+  COMMON_THREE,
   LEVELS,
   LONGER,
   StackRound,
@@ -71,11 +72,33 @@ describe('Word Stack ladder', () => {
   });
 
   it('only reviewed everyday words make blocks, three to five letters', () => {
+    for (const w of COMMON_THREE) {
+      expect(w).toMatch(/^[A-Z]{3}$/);
+      expect(EVERYDAY_THREE.has(w)).toBe(false);
+    }
     for (const w of LONGER) {
       expect(w).toMatch(/^[A-Z]{4,5}$/);
       expect(EVERYDAY_THREE.has(w)).toBe(false);
     }
-    expect([...WORDS].every((w) => EVERYDAY_THREE.has(w) || LONGER.has(w))).toBe(true);
+    expect([...WORDS].every((w) => EVERYDAY_THREE.has(w) || COMMON_THREE.has(w) || LONGER.has(w))).toBe(true);
+  });
+
+  it('the obvious reads on each rack are accepted words', () => {
+    const reads: Record<string, string[]> = {
+      CATSON: ['CAT', 'CATS', 'NOT', 'SON', 'COAST', 'COAT'],
+      BUSOAT: ['BUS', 'BOAT', 'BOATS', 'OUT', 'ABOUT'],
+      BOATSUNP: ['BOAT', 'BOATS', 'SUN', 'PANTS', 'PUT', 'BUT', 'OUT'],
+      FROGSUNT: ['FROG', 'FROGS', 'SUN', 'NUT', 'FUN'],
+      CATSDOGUNE: ['CAT', 'CATS', 'DOG', 'DOGS', 'SUN', 'AND', 'ONE', 'USE', 'NOT', 'OCEAN'],
+      PIGSHENBUT: ['PIG', 'PIGS', 'HEN', 'BUT', 'THE', 'SHE', 'HIS', 'THEN', 'THIN', 'HUNT', 'PUSH'],
+    };
+    for (const [rack, words] of Object.entries(reads)) {
+      expect(
+        all.some(([, , b]) => b.rack === rack),
+        rack,
+      ).toBe(true);
+      for (const w of words) expect(rackWords(rack), `${w} on ${rack}`).toContain(w);
+    }
   });
 });
 
