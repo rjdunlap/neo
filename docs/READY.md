@@ -24,9 +24,8 @@ A playtest fix goes in Next ten under the phone lines.
 
 ### Word and arcade playtest builds
 
-Build one phone prototype per session. Next is Word Hop, to compare a word ladder with Word Trails' shared tile rack. Use the [rounds and playtest prompts](IDEAS.md#word-and-arcade-hybrids), and use feedback to reorder later builds.
+Build one phone prototype per session. Word Hop, to compare a word ladder with Word Trails' shared tile rack, moved to Next ten 2026-12-02. Use the [rounds and playtest prompts](IDEAS.md#word-and-arcade-hybrids), and use feedback to reorder later builds.
 
-- **Word Hop** (`word-hop`, new interaction): change one letter per step to plan a route, then hop across the word platforms.
 - **Letter Bumpers** (`letter-bumpers`, new interaction): aim a pinball shot to collect the letters you need, then build a word from the catch tray.
 - **Rhyme Rally** (`rhyme-rally`, new interaction): choose rhyming lines between short music phrases and tap along when the band plays them back.
 - **Word Herd** (`word-herd`, new interaction): build calls from a shared rack to guide critters through a pen.

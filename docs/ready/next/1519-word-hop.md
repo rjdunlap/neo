@@ -1,0 +1,1 @@
+**Word Hop** (`word-hop`, new game, new interaction; [rounds and playtest prompts](../../IDEAS.md#word-and-arcade-hybrids)): change one letter per step to plan a route, then hop across the word platforms; a phone prototype to compare a word ladder with Word Trails' shared tile rack.
