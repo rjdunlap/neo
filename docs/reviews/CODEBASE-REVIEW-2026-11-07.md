@@ -117,6 +117,8 @@ Each game writes the "boing, spoken hint, glow after two misses" rule itself: Fi
 
 **Pet Kitchen dishes split built 2026-12-03 ([PR #2738](https://github.com/rjdunlap/neo/pull/2738)).** The plate, pizza, pie and pie slices, the cut pieces, the fraction ask bubble and level 15's scoop strip, cup card and jug live in `src/games/pet-kitchen/dishes.ts`, imported only by `game.ts` so they stay in the lazy chunk; `art.ts` keeps the journal's picture, which the journal imports eagerly. `game.ts` keeps the one game class and fell from 1,719 to 1,524 lines (65,414 to 57,649 bytes). Moved code is unchanged; the jug's loose doc comment was reattached ([entry](../verification/2026-12-03-pet-kitchen-dishes-split.md)).
 
+**Example Express parts split claimed 2026-12-03 (`claude/example-express-art-split`).** The buttons, button icons, request rows, example pictures, level 4's dock frames and lesson cards and level 5's small rule cards and fit marks move from `src/games/example-express/game.ts` to `parts.ts`, imported only by `game.ts`; `art.ts` stays the hub emblem's eager drawing.
+
 Game files of 40–80 KB (Caravan Days, River Tablets, Pet Kitchen and others) often hold several modes in one class or as separate classes. Fill and Dump's modes already live in their own files (`cups.ts`, `pour.ts`, `pair.ts`, `compare.ts`, `basket.ts`). Split by mode (one file per mode beside `game.ts`, such as `row-game.ts`, since tests read `src/games/*/*.ts`) and art (`art.ts`, as Caravan Days and Measuring Post do). The shell scenes `GameScene.ts` (49 KB) and `CouchScene.ts` (63 KB) are next. Do it when each file next comes up for work, not as a sweep.
 
 ## 10. A formatter and a minimal lint
