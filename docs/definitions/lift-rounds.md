@@ -1,6 +1,6 @@
 # Lift Rounds, levels 1–4 (definition)
 
-**Built:** levels 1–2 (PR [#2697](https://github.com/rjdunlap/neo/pull/2697), batch `lift-rounds 1`); to build levels 3–4, read “Build batches”, item 2.
+**Built:** levels 1–4 (PR [#2703](https://github.com/rjdunlap/neo/pull/2703) completes the defined ladder).
 
 Documentation packet, 2026-12-03, branch `claude/define-lift-rounds`, [PR #2692](https://github.com/rjdunlap/neo/pull/2692). Slice 5 of the [integers study](../deep-dives/subjects/integers.md#build-slices-in-order), its grown-up row: "deliver every rider to their stop with the fewest stops travelled, two riders at a time; par by search". The study held it for the Lantern Lake capacity test, and the [2026-11-17 record](../archive/DECISIONS-2026-11-17.md#games) says that test is met, so it is an ordinary new grown-up game. Two build batches follow below.
 
@@ -25,7 +25,7 @@ Keep the model in `logic.ts`. It is small and closed.
 
 **Stops.** The eleven stops from 5 to −5, Sea Lift's `STOPS`. The lift starts each round at the water (0).
 
-**A rider** has a stop where they wait (`from`) and a stop they are going to (`to`), different stops. In a case no two riders share both, and nobody waits at the water, so the first tap is always a ride.
+**A rider** has a stop where they wait (`from`) and a stop they are going to (`to`), different stops. Each case has distinct start-and-destination pairs and at most three waiting riders per landing. Everyone waits above or below the water, so the first tap sends the lift to a rider.
 
 **A position** is the lift's stop and each rider's state: waiting, riding or delivered.
 
@@ -71,7 +71,7 @@ One case is a round at every level. Redisplay the same riders, lift and meter th
 
 - **Tapping a landing.** Touch-down squashes the landing at once and the lift starts moving, with Sea Lift's pentatonic tick per stop (rising going up, falling going down) and its splash as it passes the water. The meter counts up stop by stop as the lift moves. A rider getting off steps onto their landing, says their stop ("Two below the water. My stop!"), waves and walks off; their tag stays on the landing as a small delivered mark.
 - **Tapping a waiting rider** at the lift's landing: they hop into a free seat. With no free seat, the rider shakes their head, free: "The lift is full."
-- **Level 4 refusals** are free and spoken once per round each: a landing the rule forbids is drawn faded while anyone is on board, and tapping it says "We're going up. Not that way yet." (or down); a rider going the other way says "I'm going down. I'll wait."
+- **Level 4 refusals** are free and spoken once per round each: a landing the rule forbids is drawn faded while anyone is on board, and tapping it says "We’re going up. Let the nearest rider off first." (or down); a rider going the other way says "I'm going down. I'll wait."
 - **Trip meter** on the top bar: "Stops: 12", the seats beside it filled or empty. **Back** takes the last ride or get-on away (and takes its stops off the meter); **Start over** restores the case. Both are free and uncounted.
 - **Finish.** When the last rider is off, the delivered tags ring in turn on pentatonic notes and the note under the shaft says the count and the fewest: "Delivered in 21 stops. It can be done in 17." or "Delivered in 17 stops, the fewest there is." Any finish completes the round through the normal shell with its hints. The fewest is never shown before the finish.
 - **No misses.** Every allowed action is true play, so nothing counts as a miss. The game reports 0 misses, as Box Balance and Lantern Lights do.
@@ -90,11 +90,11 @@ One case is a round at every level. Redisplay the same riders, lift and meter th
 - **Reading.** The tags and meter are numerals beside drawn things, as befits a grown-up puzzle. The instruction, every hint, each rider's stop and the finish are spoken, so the round never depends on print alone. Navigation to the game requires no reading.
 - **Art.** Draw the pier, shaft, car, seats, tags, meter and the new hub icon (the glass lift with two riders and a tag) in Pixi `Graphics` with palette colours, in the paper cut-out and crayon outline style ([art style](../ART-STYLE.md)), reusing Sea Lift's shaft drawing where it can be shared. Lantern Lake's evening light suits a dusk sky over the same sea.
 
-**Voice.** Keep the voice lines in `voice.ts` under the game's own unrendered prefix (`liftrounds.*`, not in the clip renderer's prefixes), so they stay on device speech; slot every stop through `stopName`. The lines are:
+**Voice.** Keep the voice lines in `voice.ts` under the game's own unrendered prefix (`lift-rounds.*`, outside the clip renderer’s prefixes), so they stay on device speech; slot every stop through `stopName`. The lines are:
 
 - **Stage lines:** the instruction; the get-off line "{stop}. My stop!"; the finish lines "Delivered in {n} stops. It can be done in {m}." and "Delivered in {n} stops, the fewest there is."
 - **Hint lines:** two ("Go to {stop}." "Let the rider for {stop} on.").
-- **Cues:** "The lift is full."; level 4's "We're going {way}. Not that way yet." and "I'm going {way}. I'll wait."
+- **Cues:** "The lift is full."; level 4's "We’re going {way}. Let the nearest rider off first." and "I'm going {way}. I'll wait."
 
 A unit test checks that every hint the search can produce has a voice line. The instruction is `ctx.instruct`: "Take every rider to their stop. The lift holds two at a time. Use as few stops as you can." (three at level 3; level 4 adds "Nobody rides away from their stop.").
 
