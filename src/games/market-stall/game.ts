@@ -1,7 +1,6 @@
 import { Circle, Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
 import { Critter, CRITTERS } from '../../art/critter';
-import { ink, swatch, wood, type ColorName } from '../../art/palette';
-import { prop } from '../../art/props';
+import { ink, swatch } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { lessonStyle } from '../../app/lesson';
 import { sfx } from '../../audio/sfx';
@@ -14,11 +13,8 @@ import { tile } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
   CARD_HIT,
-  COIN_R,
   matCoinScale,
   matSlot,
-  TAG,
-  tagMarks,
   countOn,
   purseCards,
   purseMiss,
@@ -28,11 +24,8 @@ import {
   purseFor,
   goodPlacement,
   type StallId,
-  hasPips,
   coinWord,
   pipCount,
-  PIP_NUMERAL,
-  pips,
   teachLine,
   coinToName,
   countsUp,
@@ -62,11 +55,9 @@ import {
   affordHint,
   affordSlot,
   chooseTap,
-  GOOD_HIT,
   shelfX,
   spendBell,
   spendHint,
-  compareDots,
   dearer,
   moreShelfX,
   moreTap,
@@ -88,119 +79,27 @@ import {
 import { ShelfRound } from './shelf';
 import { TradeCounter } from './trade-counter';
 import { tradeButtons, tradeLayout, TRADE_MAT } from './trade-logic';
-import { GOODS, coinArt } from './common';
-
-/** Round-only scenery and stock; GOODS above remains the six-fruit sticker recipe. */
-export const STALLS = {
-  fruit: { awning: 'red', keeper: 'pig', goods: GOODS },
-  flower: {
-    awning: 'purple',
-    keeper: 'cat',
-    goods: [
-      { kind: 'flower', color: 'pink', name: 'pink flower' },
-      { kind: 'flower', color: 'yellow', name: 'yellow flower' },
-      { kind: 'flower', color: 'purple', name: 'purple flower' },
-      { kind: 'flower', color: 'blue', name: 'blue flower' },
-    ],
-  },
-  balloon: {
-    awning: 'teal',
-    keeper: 'bear',
-    goods: [
-      { kind: 'balloon', color: 'red', name: 'red balloon' },
-      { kind: 'balloon', color: 'yellow', name: 'yellow balloon' },
-      { kind: 'balloon', color: 'blue', name: 'blue balloon' },
-      { kind: 'balloon', color: 'pink', name: 'pink balloon' },
-    ],
-  },
-  bakery: {
-    awning: 'orange',
-    keeper: 'dog',
-    goods: [
-      { kind: 'loaf', color: 'orange', name: 'loaf of bread' },
-      { kind: 'bun', color: 'yellow', name: 'bun' },
-      { kind: 'cupcake', color: 'pink', name: 'cupcake' },
-      { kind: 'cookie', color: 'orange', name: 'cookie' },
-    ],
-  },
-} satisfies Record<StallId, { awning: ColorName; keeper: keyof typeof CRITTERS; goods: typeof GOODS }>;
-
-/** A coin for the stall: at the first levels it also shows its value as pips, on a layer of its own (fresh 2). */
-function shopCoin(value: number, level: number): Container {
-  const c = coinArt(value);
-  if (!hasPips(level)) return c;
-  const r = COIN_R[value];
-  // Shrink and lift the numeral so the pips sit clear of it.
-  c.children[1].scale.set(PIP_NUMERAL.scale);
-  c.children[1].y = r * PIP_NUMERAL.y;
-  const g = new Graphics();
-  for (const d of pips(value, r)) g.circle(d.x, d.y, d.r).fill(ink);
-  c.addChild(g);
-  return c;
-}
-
-/** A price tag: the numeral and counting dots; from 11, a ten bar for the first ten and dots for the ones (`tagMarks`). */
-export function tagArt(price: number): Container {
-  const c = new Container();
-  c.addChild(
-    new Graphics()
-      .roundRect(-TAG.w / 2, -TAG.h / 2, TAG.w, TAG.h, 16)
-      .fill(0xffffff)
-      .stroke({ width: 5, color: wood.line })
-      .circle(0, TAG.hole.y, TAG.hole.r)
-      .fill(wood.line),
-  );
-  const marks = tagMarks(price);
-  const n = label(String(price), marks.numeral.size, ink);
-  n.y = marks.numeral.y;
-  c.addChild(n);
-  const g = new Graphics();
-  if (marks.bar) {
-    const { x, y, cell, h } = marks.bar;
-    for (let i = 0; i < 10; i++)
-      g.rect(x + i * cell, y, cell, h)
-        .fill(swatch.green.fill)
-        .stroke({ width: 1.5, color: swatch.green.line });
-    g.rect(x, y, cell * 10, h).stroke({ width: 3, color: swatch.green.line });
-  }
-  for (const d of marks.dots) g.circle(d.x, d.y, d.r).fill(swatch.green.fill);
-  c.addChild(g);
-  return c;
-}
-
-/** The purse the coins were tipped out of, open on the counter (purse levels). */
-function pouchArt(): Graphics {
-  const sw = swatch.brown;
-  const g = new Graphics();
-  g.moveTo(-50, -30)
-    .bezierCurveTo(-80, 10, -60, 50, 0, 50)
-    .bezierCurveTo(60, 50, 80, 10, 50, -30)
-    .closePath()
-    .fill(sw.fill)
-    .stroke({ width: 5, color: sw.line, join: 'round' });
-  g.ellipse(0, -32, 54, 14).fill(sw.line);
-  g.roundRect(-58, -16, 116, 12, 6).fill(swatch.red.fill);
-  g.position.set(0, -48);
-  return g;
-}
-
-/** The More, please button's drawing: an open shell purse with a plus beside it. */
-function morePurseArt(): Container {
-  const c = new Container();
-  const purse = pouchArt();
-  purse.scale.set(0.8);
-  purse.position.set(-14, 22);
-  const plus = new Graphics()
-    .circle(0, 0, 24)
-    .fill(swatch.green.fill)
-    .stroke({ width: 4, color: swatch.green.line })
-    .rect(-12, -4, 24, 8)
-    .rect(-4, -12, 8, 24)
-    .fill(0xffffff);
-  plus.position.set(38, -34);
-  c.addChild(purse, plus);
-  return c;
-}
+import { coinArt } from './common';
+import {
+  addGood,
+  bellArt,
+  cardArt,
+  compareArt,
+  drawCardGlow,
+  drawCoinGlow,
+  drawCounterMat,
+  drawMoreGlow,
+  drawShelfGlow,
+  drawStall,
+  drawTenStrip,
+  goodArt,
+  morePurseArt,
+  pickRingArt,
+  pouchArt,
+  shopCoin,
+  slateArt,
+  STALLS,
+} from './art';
 
 /** Seconds of quiet in her step of a lesson before the coin that fits glows and the pet asks for it. */
 const LESSON_NUDGE = 5;
@@ -295,17 +194,11 @@ class MarketStall implements Game {
     this.keeper = new Critter(CRITTERS[STALLS[this.stallId].keeper]);
     this.keeper.scale.set(0.5);
     ctx.track(this.keeper);
-    this.bell = new RoundButton(this.bellArt(), swatch.white, 56, () => void this.pay());
+    this.bell = new RoundButton(bellArt(), swatch.white, 56, () => void this.pay());
     this.ghost.eventMode = 'none';
     this.slate.eventMode = 'none';
     this.slate.position.set(TOTAL_SLATE.x, TOTAL_SLATE.y);
-    this.slate.addChild(
-      new Graphics()
-        .roundRect(-TOTAL_SLATE.w / 2, -TOTAL_SLATE.h / 2, TOTAL_SLATE.w, TOTAL_SLATE.h, 12)
-        .fill(0xffffff)
-        .stroke({ width: 5, color: wood.line }),
-      this.slateNumber,
-    );
+    this.slate.addChild(slateArt(), this.slateNumber);
     this.slate.visible = false;
     this.mat.addChild(this.slate);
     ctx.stage.addChild(this.backdrop, this.keeper, this.stall, this.goods, this.mat, this.ghost, this.bell);
@@ -318,13 +211,11 @@ class MarketStall implements Game {
     } else {
       onTap(this.mat, (e) => this.takeBack(e), { cooldown: 120 });
     }
-    this.glow
-      .roundRect(-CARD_HIT.w / 2 - 14, -CARD_HIT.h / 2 - 14, CARD_HIT.w + 28, CARD_HIT.h + 28, 26)
-      .fill({ color: swatch.yellow.fill, alpha: 0.85 });
+    drawCardGlow(this.glow);
     this.glow.visible = false;
     this.glow.eventMode = 'none';
     ctx.stage.addChild(this.glow);
-    this.coinGlow.circle(0, 0, 66).fill({ color: swatch.yellow.fill, alpha: 0.85 });
+    drawCoinGlow(this.coinGlow);
     this.coinGlow.visible = false;
     this.coinGlow.eventMode = 'none';
     ctx.stage.addChild(this.coinGlow);
@@ -351,9 +242,7 @@ class MarketStall implements Game {
     // The sell level has one button at the foot instead of a purse: an open purse with a plus, to ask for more.
     if (selling) {
       const b = new Container();
-      this.moreGlow
-        .roundRect(-MORE_BUTTON / 2 - 14, -MORE_BUTTON / 2 - 14, MORE_BUTTON + 28, MORE_BUTTON + 28, 32)
-        .fill({ color: swatch.yellow.fill, alpha: 0.85 });
+      drawMoreGlow(this.moreGlow);
       this.moreGlow.visible = false;
       b.addChild(this.moreGlow, tile(MORE_BUTTON - 8, MORE_BUTTON - 8, 'white'), morePurseArt());
       b.hitArea = new Rectangle(-MORE_BUTTON / 2, -MORE_BUTTON / 2, MORE_BUTTON, MORE_BUTTON);
@@ -361,15 +250,6 @@ class MarketStall implements Game {
       this.moreButton = b;
       ctx.stage.addChild(b);
     }
-  }
-
-  private bellArt() {
-    const g = new Graphics();
-    g.poly([-26, 14, -20, -14, 0, -26, 20, -14, 26, 14])
-      .fill(swatch.yellow.fill)
-      .stroke({ width: 4, color: swatch.yellow.line, join: 'round' });
-    g.roundRect(-32, 12, 64, 10, 5).fill(swatch.yellow.line).circle(0, -30, 6).fill(swatch.yellow.line);
-    return g;
   }
 
   get order() {
@@ -384,32 +264,7 @@ class MarketStall implements Game {
     this.view = v;
     this.backdrop.resize(v);
     const { cx, cy, stockX, awningTop } = this.tradeCounter ? tradeLayout(v) : stallLayout(v);
-    const s = this.stall.clear();
-    const awning = swatch[STALLS[this.stallId].awning];
-    // An awning with stripes, two posts and a counter.
-    s.rect(cx - 330, awningTop + 10, 20, cy - awningTop - 10)
-      .rect(cx + 310, awningTop + 10, 20, cy - awningTop - 10)
-      .fill(wood.fill);
-    for (let i = 0; i < 8; i++)
-      s.rect(cx - 340 + i * 85, awningTop, 85, 56).fill(i % 2 ? 0xffffff : awning.fill);
-    s.rect(cx - 340, awningTop, 680, 56).stroke({ width: 5, color: awning.line });
-    // Scalloped edge hanging below the stripes.
-    for (let i = 0; i < 8; i++)
-      s.moveTo(cx - 340 + i * 85, awningTop + 56).arc(
-        cx - 297.5 + i * 85,
-        awningTop + 56,
-        42.5,
-        Math.PI,
-        0,
-        true,
-      );
-    s.fill(awning.fill);
-    s.roundRect(cx - 360, cy, 720, 50, 14)
-      .fill(wood.fill)
-      .stroke({ width: 6, color: wood.line });
-    s.rect(cx - 340, cy + 50, 680, 200)
-      .fill(wood.light)
-      .stroke({ width: 5, color: wood.line });
+    drawStall(this.stall.clear(), cx, cy, awningTop, swatch[STALLS[this.stallId].awning]);
     this.keeper.position.set(cx + 200, cy + (this.tradeCounter ? 45 : 20));
     this.goods.position.set(stockX, cy);
     // The mat where coins go, on the front of the stall.
@@ -454,11 +309,7 @@ class MarketStall implements Game {
 
   private drawMat(w: number, h: number) {
     if (!this.matArt.parent) this.mat.addChildAt(this.matArt, 0);
-    this.matArt
-      .clear()
-      .roundRect(-w / 2, -h / 2, w, h, 26)
-      .fill(swatch.green.light)
-      .stroke({ width: 5, color: swatch.green.line });
+    drawCounterMat(this.matArt.clear(), w, h);
   }
 
   /** Coins sit on the mat in rows of six; at the afford level the purse lies in one row, 160 apart. */
@@ -559,13 +410,7 @@ class MarketStall implements Game {
     o.prices.forEach((price, i) => {
       const good = this.ctx.rng.pick(STALLS[this.stallId].goods.filter((g) => !this.names.includes(g.name)));
       this.names.push(good.name);
-      const art = prop(good.kind, good.color);
-      const place = goodPlacement(good.kind, o.prices.length, i);
-      art.scale.set(place.scale);
-      art.position.set(place.x, place.y);
-      const tag = tagArt(price);
-      tag.position.set(art.x, -150);
-      this.goods.addChild(art, tag);
+      addGood(this.goods, good, goodPlacement(good.kind, o.prices.length, i), price);
     });
     if (o.purse) this.goods.addChild(pouchArt());
     if (this.plan.mode === 'change') {
@@ -725,8 +570,7 @@ class MarketStall implements Game {
     }
     this.layoutMat();
     for (const n of purseCards(purse, this.ctx.rng)) {
-      const node = new Container();
-      node.addChild(tile(104, 110, 'white'), label(String(n), 52, ink));
+      const node = cardArt(n);
       node.hitArea = new Rectangle(-CARD_HIT.w / 2, -CARD_HIT.h / 2, CARD_HIT.w, CARD_HIT.h);
       onTap(node, () => void this.tapCard(n), { cooldown: 300 });
       this.cards.push({ n, node });
@@ -759,20 +603,9 @@ class MarketStall implements Game {
     o.prices.forEach((price, i) => {
       const good = this.ctx.rng.pick(STALLS[this.stallId].goods.filter((g) => !this.names.includes(g.name)));
       this.names.push(good.name);
-      const node = new Container();
+      const ring = pickRingArt();
+      const node = goodArt(good, goodPlacement(good.kind, 3, i), price, ring);
       node.x = shelfX(i);
-      const place = goodPlacement(good.kind, 3, i);
-      const ring = new Graphics()
-        .roundRect(-GOOD_HIT.w / 2, GOOD_HIT.y - GOOD_HIT.h / 2, GOOD_HIT.w, GOOD_HIT.h, 24)
-        .stroke({ width: 8, color: swatch.green.line });
-      ring.visible = false;
-      const art = prop(good.kind, good.color);
-      art.scale.set(place.scale);
-      art.y = place.y;
-      const tag = tagArt(price);
-      tag.y = -150;
-      node.addChild(ring, art, tag);
-      node.hitArea = new Rectangle(-GOOD_HIT.w / 2, GOOD_HIT.y - GOOD_HIT.h / 2, GOOD_HIT.w, GOOD_HIT.h);
       onTap(node, () => void this.tapGood(i), { cooldown: 250 });
       this.shelf.push({ price, node, ring });
       this.goods.addChild(node);
@@ -794,17 +627,9 @@ class MarketStall implements Game {
     o.prices.forEach((price, i) => {
       const good = this.ctx.rng.pick(STALLS[this.stallId].goods.filter((g) => !this.names.includes(g.name)));
       this.names.push(good.name);
-      const node = new Container();
-      node.x = moreShelfX(i);
-      const place = goodPlacement(good.kind, 2, i);
       const ring = new Graphics();
-      const art = prop(good.kind, good.color);
-      art.scale.set(place.scale);
-      art.y = place.y;
-      const tag = tagArt(price);
-      tag.y = -150;
-      node.addChild(ring, art, tag);
-      node.hitArea = new Rectangle(-GOOD_HIT.w / 2, GOOD_HIT.y - GOOD_HIT.h / 2, GOOD_HIT.w, GOOD_HIT.h);
+      const node = goodArt(good, goodPlacement(good.kind, 2, i), price, ring);
+      node.x = moreShelfX(i);
       onTap(node, () => void this.tapMore(i), { cooldown: 250 });
       this.shelf.push({ price, node, ring });
       this.goods.addChild(node);
@@ -877,17 +702,10 @@ class MarketStall implements Game {
     this.goods.addChild(this.shelfGlow);
     const good = this.ctx.rng.pick(STALLS[this.stallId].goods);
     this.names.push(good.name);
-    const node = new Container();
-    const place = goodPlacement(good.kind, 1, 0);
-    const art = prop(good.kind, good.color);
-    art.scale.set(place.scale);
-    art.y = place.y;
-    const tag = tagArt(o.prices[0]);
-    tag.y = -150;
-    node.addChild(new Graphics(), art, tag);
-    node.hitArea = new Rectangle(-GOOD_HIT.w / 2, GOOD_HIT.y - GOOD_HIT.h / 2, GOOD_HIT.w, GOOD_HIT.h);
+    const ring = new Graphics();
+    const node = goodArt(good, goodPlacement(good.kind, 1, 0), o.prices[0], ring);
     onTap(node, () => void this.sellTap('sell'), { cooldown: 300 });
-    this.shelf.push({ price: o.prices[0], node, ring: node.children[0] as Graphics });
+    this.shelf.push({ price: o.prices[0], node, ring });
     this.goods.addChild(node);
     this.goods.alpha = 0;
     await this.ctx.tw.to(this.goods, { alpha: 1 }, { duration: 0.3 });
@@ -985,17 +803,7 @@ class MarketStall implements Game {
 
   private showCompare(prices: readonly number[]) {
     if (this.compare) return;
-    const c = new Container();
-    c.eventMode = 'none';
-    const g = new Graphics();
-    for (const row of compareDots(prices)) {
-      for (const d of row.dots)
-        g.circle(d.x, d.y, 14).fill(swatch.green.fill).stroke({ width: 3, color: swatch.green.line });
-      const n = label(String(row.dots.length), 34, ink);
-      n.position.set(row.numeral.x, row.numeral.y);
-      c.addChild(n);
-    }
-    c.addChildAt(g, 0);
+    const c = compareArt(prices);
     c.alpha = 0;
     this.mat.addChild(c);
     this.compare = c;
@@ -1011,14 +819,10 @@ class MarketStall implements Game {
   private lightShelf(indices: readonly number[], xFor: (i: number) => number = shelfX) {
     const g = this.shelfGlow?.clear();
     if (!g) return;
-    for (const i of indices)
-      g.roundRect(
-        xFor(i) - GOOD_HIT.w / 2 - 12,
-        GOOD_HIT.y - GOOD_HIT.h / 2 - 12,
-        GOOD_HIT.w + 24,
-        GOOD_HIT.h + 24,
-        30,
-      ).fill({ color: swatch.yellow.fill, alpha: 0.85 });
+    drawShelfGlow(
+      g,
+      indices.map((i) => xFor(i)),
+    );
   }
 
   /** A picked good lifts and wears a green ring. */
@@ -1366,18 +1170,11 @@ class MarketStall implements Game {
   private drawStrip() {
     if (!this.strip || !this.order) return;
     const paid = paidFor(this.plan);
-    const { cells, over } = tenStrip(this.order.prices[0], sum(this.onMat.map((c) => c.value)), paid);
-    const at = stripLayout(paid);
-    const g = this.strip.clear();
-    cells.forEach((cell, i) => {
-      const fill = cell === 'price' ? swatch.green.fill : cell === 'change' ? swatch.yellow.fill : 0xffffff;
-      const r = at.cells[i];
-      g.rect(r.x, r.y, r.w, r.h).fill(fill).stroke({ width: 2, color: ink });
-    });
-    g.roundRect(at.frame.x, at.frame.y, at.frame.w, at.frame.h, 6).stroke({
-      width: 4,
-      color: over ? swatch.red.line : wood.line,
-    });
+    drawTenStrip(
+      this.strip.clear(),
+      tenStrip(this.order.prices[0], sum(this.onMat.map((c) => c.value)), paid),
+      stripLayout(paid),
+    );
   }
 
   /** The slate shows what is on the counter so far, so the count survives a missed or muted voice. It never judges the amount. */
@@ -1463,13 +1260,7 @@ class MarketStall implements Game {
   private async lessonGood(price: number) {
     this.goods.removeChildren().forEach((c) => c.destroy({ children: true }));
     const good = STALLS[this.stallId].goods[0];
-    const art = prop(good.kind, good.color);
-    const place = goodPlacement(good.kind, 1, 0);
-    art.scale.set(place.scale);
-    art.position.set(place.x, place.y);
-    const tag = tagArt(price);
-    tag.position.set(art.x, -150);
-    this.goods.addChild(art, tag);
+    addGood(this.goods, good, goodPlacement(good.kind, 1, 0), price);
     this.goods.alpha = 0;
     await this.ctx.tw.to(this.goods, { alpha: 1 }, { duration: 0.3 });
   }
@@ -1570,4 +1361,4 @@ class MarketStall implements Game {
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
 export const create: GameModule['create'] = (ctx) =>
-  planFor(ctx.level).mode === 'shelf' ? new ShelfRound(ctx, { coinArt, tagArt }) : new MarketStall(ctx);
+  planFor(ctx.level).mode === 'shelf' ? new ShelfRound(ctx) : new MarketStall(ctx);
