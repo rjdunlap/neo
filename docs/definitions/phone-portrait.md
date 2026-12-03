@@ -184,6 +184,7 @@ The upright `grownup` games below are measured from its own layout function at t
 | `pond-conga` | 44.7 | Hint and Start over, 88 units high | The pond is one swipe surface, so only the buttons are targets. Fixed 2026-11-18 (was 76 units, 38.6). |
 | `puddle-lens` | 55.9 | stop button | |
 | `pyramid-solitaire` | 50.8 | card | Level 8's covered back-card strips (36.6) are not targets until the card stands whole. |
+| `rainbreak` | 50.8 | cloud, 100 units | Levels 4–6, added 2026-12-03: circles and letters are 104 units (52.8); the nine letters go five to a row upright. |
 | `ribbon-workshop` | 49.8 | bow, scissors and Undo | |
 | `snowball-merge` | 50.8 | arrow | |
 | `sorting-machine` | 52.8 | machine button | |

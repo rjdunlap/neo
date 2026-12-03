@@ -9,6 +9,7 @@ import {
   planRound,
   reaching,
   solutions,
+  twoPaths,
   spellable,
   type Helper,
   type Move,
@@ -21,6 +22,7 @@ const plan = (level: number, seed: number) => {
 };
 const SEEDS = Array.from({ length: 200 }, (_, i) => i * 7919 + 1);
 const LEVEL_IDS = [1, 2, 3];
+const GROWN_IDS = [4, 5, 6];
 const waterLane = (p: Plan) => p.lanes.indexOf('water');
 
 function apply(r: RainRound, m: Move) {
@@ -58,10 +60,11 @@ function runHints(r: RainRound, limit = 20) {
 }
 
 describe('Rainbreak levels', () => {
-  it('school covers levels 1 to 3 and each layout is named', () => {
+  it('school covers levels 1 to 3, grown-up 4 to 6, and each layout is named', () => {
     expect(LEVELS.school).toEqual({ min: 1, max: 3 });
-    const names = LEVEL_IDS.map(describeLevel);
-    expect(new Set(names).size).toBe(3);
+    expect(LEVELS.grownup).toEqual({ min: 4, max: 6 });
+    const names = [...LEVEL_IDS, ...GROWN_IDS].map(describeLevel);
+    expect(new Set(names).size).toBe(6);
     for (const n of names) expect(n.length).toBeGreaterThan(0);
   });
 });
@@ -339,5 +342,133 @@ describe('Rainbreak hints', () => {
     const before = d.hints;
     expect(d.takeHint()).toBeNull();
     expect(d.hints).toBe(before);
+  });
+});
+
+describe('Rainbreak grown-up: two paths', () => {
+  const plans = GROWN_IDS.flatMap((level) => SEEDS.slice(0, 40).map((seed) => plan(level, seed)));
+
+  it('school plans have one path and every circle low; grown-up plans have a high path and both heights', () => {
+    for (const level of LEVEL_IDS) {
+      const p = plan(level, 1);
+      expect(twoPaths(p)).toBe(false);
+      expect(p.rows.every((r) => r === 'low')).toBe(true);
+    }
+    for (const p of plans) {
+      expect(twoPaths(p)).toBe(true);
+      expect(p.rows).toContain('high');
+      expect(p.rows).toContain('low');
+      expect(p.rows).toHaveLength(p.spots.length);
+    }
+  });
+
+  it('mirroring keeps each circle with its height and moves the high path with the lanes', () => {
+    for (const level of GROWN_IDS) {
+      const a = LAYOUTS[level];
+      const seen = new Set<number>();
+      for (const seed of SEEDS.slice(0, 40)) {
+        const p = plan(level, seed);
+        seen.add(p.fanDir);
+        const flip = (l: number) => (p.fanDir > 0 ? l : p.lanes.length - 1 - l);
+        expect(p.upper).toEqual(a.upper!.map(flip).sort((x, y) => x - y));
+        const authored = a.spots.map((l, i) => `${flip(l)}${a.rows![i]}`).sort();
+        expect(p.spots.map((l, i) => `${l}${p.rows[i]}`).sort()).toEqual(authored);
+        expect(p.lanes.map((t) => t)).toEqual(p.fanDir > 0 ? a.lanes : [...a.lanes].reverse());
+      }
+      expect(seen.size).toBe(2);
+    }
+  });
+
+  it('a helper acts from its circle down: a low one never keeps the high path dry', () => {
+    for (const p of plans)
+      for (const h of ['dam', 'net', 'fan'] as Helper[])
+        p.spots.forEach((_, i) => {
+          const placed: (Helper | null)[] = p.spots.map(() => null);
+          placed[i] = h;
+          const none = reaching(
+            p,
+            p.spots.map(() => null),
+          );
+          const r = reaching(p, placed);
+          if (p.rows[i] === 'low') {
+            expect(r.upperWater).toEqual(none.upperWater);
+            expect(r.upperLeaves).toEqual(none.upperLeaves);
+          }
+          // Whatever is stopped high is stopped for the lower path too.
+          r.upperWater.forEach((w, lane) => {
+            if (!w && none.upperWater[lane]) expect(r.water[lane]).toBe(false);
+          });
+        });
+  });
+
+  it('each layout has exactly one clear setup, every helper in it is needed, and the rack decides', () => {
+    for (const p of plans) {
+      const sols = solutions(p);
+      expect(sols).toHaveLength(1);
+      const [sol] = sols;
+      expect(
+        spellable(
+          p.rack,
+          sol.map((h) => h.toUpperCase()),
+        ),
+      ).toBe(true);
+      sol.forEach((_, i) => {
+        const less: (Helper | null)[] = [...sol];
+        less[i] = null;
+        expect(clears(p, less)).toBe(false);
+      });
+      // With letters to spare there is another way, so which letters a helper spends matters.
+      expect(solutions({ ...p, rack: [...'DAMDAMNETNETFANFAN'] }).length).toBeGreaterThan(1);
+    }
+  });
+
+  it('the same helpers at the wrong heights clear the lower path but leave the high path wet', () => {
+    for (const p of plans) {
+      const [sol] = solutions(p);
+      const high = p.rows.map((r, i) => (r === 'high' ? i : -1)).filter((i) => i >= 0);
+      const low = p.rows.map((r, i) => (r === 'low' ? i : -1)).filter((i) => i >= 0);
+      // Swapping a high helper with a low one must give a setup that keeps the bottom path dry but not the bridge.
+      let tempting = 0;
+      for (const a of high)
+        for (const b of low) {
+          const t = [...sol];
+          [t[a], t[b]] = [t[b], t[a]];
+          const r = reaching(p, t);
+          const lowerDry = !r.water.some(Boolean) && !r.leaves.some(Boolean);
+          if (lowerDry && !clears(p, t)) tempting++;
+        }
+      expect(tempting).toBeGreaterThan(0);
+    }
+  });
+
+  it('level 4 dams the stream high; level 5 puts the fan high; level 6 puts the fan and the net high', () => {
+    for (const p of plans) {
+      const [sol] = solutions(p);
+      const highHelpers = sol.filter((_, i) => p.rows[i] === 'high').sort();
+      if (p.level === 4) expect(highHelpers).toEqual(['dam']);
+      if (p.level === 5) expect(highHelpers).toEqual(['fan']);
+      if (p.level === 6) expect(highHelpers).toEqual(['fan', 'net']);
+    }
+  });
+
+  it('hints reach a clear path without a miss from a fresh round and after a wrong full rain', () => {
+    for (const p of plans) {
+      const r = new RainRound(p);
+      expect(runHints(r, 30)).toBeLessThanOrEqual(30);
+      expect(r.done).toBe(true);
+      expect(r.misses).toBe(0);
+      // The right helpers at the wrong heights: a counted miss, then the hints still finish.
+      const w = new RainRound(p);
+      const [sol] = solutions(p);
+      const hi = p.rows.indexOf('high');
+      const lo = p.rows.findIndex((row, i) => row === 'low' && sol[i] !== sol[hi]);
+      const order = sol.map((h, i) => (i === hi ? sol[lo] : i === lo ? sol[hi] : h));
+      order.forEach((h, i) => put(w, h, i));
+      const out = w.rain();
+      expect(out.counted).toBe(true);
+      expect(w.misses).toBe(1);
+      runHints(w, 40);
+      expect(w.done).toBe(true);
+    }
   });
 });

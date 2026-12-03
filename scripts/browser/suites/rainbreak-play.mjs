@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 /**
  * Rainbreak by touch: level 1 with a free preview rain, the wrong helpers on the circles (one miss), a shown hint, then
  * the next moves to a clear path; level 3 on a phone held upright: FAN spends the only A, it comes back, and the round
- * clears with NET and DAM (no miss, no hint).
+ * clears with NET and DAM (no miss, no hint). Grown-up: level 4 with the right helpers at the wrong heights (the bottom
+ * path stays dry, the bridge does not: one miss) and a hint, then level 6 upright played clean.
  */
 export function createSuite({ page, launch, finished, screenshot }) {
   async function rainbreakPlay() {
@@ -38,7 +39,7 @@ export function createSuite({ page, launch, finished, screenshot }) {
     const circleFor = (s, threat) => s.spots.findIndex((lane) => s.lanes[lane] === threat);
     /** Follows the round's own next moves (as the hint would) until the path clears. */
     const playOut = async () => {
-      for (let k = 0; k < 20; k++) {
+      for (let k = 0; k < 40; k++) {
         await ready();
         const s = await state();
         if (s.finished) return;
@@ -104,6 +105,47 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await playOut();
     await finished('rainbreak');
     assert.deepEqual(await score(), [0, 0], 'level 3 saved no miss, no hint');
+
+    // Grown-up level 4, sideways: the bridge crosses the stream, so the dam belongs up high.
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(600);
+    await launch('rainbreak', 4, 'Sam', 'grownup');
+    s = await state();
+    assert.equal(s.level, 4);
+    assert.equal(s.rows.length, 3);
+    const water = s.lanes.indexOf('water');
+    const high = s.spots.findIndex((lane, i) => lane === water && s.rows[i] === 'high');
+    const low = s.spots.findIndex((lane, i) => lane === water && s.rows[i] === 'low');
+    const other = [0, 1, 2].find((i) => i !== high && i !== low);
+    // FAN up high and DAM down low: the bottom path stays dry, the bridge gets wet.
+    await spell('FAN');
+    await tapNode('spots', high);
+    await spell('DAM');
+    await tapNode('spots', low);
+    await spell('NET');
+    await tapNode('spots', other);
+    await tapNode('cloud');
+    await ready();
+    s = await state();
+    assert.equal(s.misses, 1, 'a full rain that wets the bridge is one miss');
+    assert.equal(s.finished, false);
+    await screenshot('rainbreak-4-bridge-wet');
+    await page.evaluate(() => neo.scene.game.askForHint());
+    assert.equal((await state()).hints, 1, 'Show a hint counts one');
+    await playOut();
+    await finished('rainbreak');
+    assert.deepEqual(await score(), [1, 1], 'level 4 saved 1 miss, 1 hint');
+
+    // Grown-up level 6 on a phone held upright: two leaf lanes under the bridge.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(600);
+    await launch('rainbreak', 6, 'Sam', 'grownup');
+    s = await state();
+    assert.equal(s.level, 6);
+    await screenshot('rainbreak-6-upright');
+    await playOut();
+    await finished('rainbreak');
+    assert.deepEqual(await score(), [0, 0], 'level 6 saved no miss, no hint');
   }
   return { rainbreakPlay };
 }

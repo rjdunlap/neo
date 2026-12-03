@@ -11,7 +11,9 @@ const GROUND = 0xc9e6a8,
   STONE_LINE = 0xa8946f,
   WATER = swatch.blue,
   RAIN_CLOUD = 0xb9c4d6,
-  RAIN_UNDER = 0x8d9ab0;
+  RAIN_UNDER = 0x8d9ab0,
+  PLANK = swatch.brown.light,
+  PLANK_LINE = swatch.brown.line;
 
 /** A leaf about 2r long, turned by `rot`. */
 export function leaf(g: Graphics, x: number, y: number, r: number, rot = -0.5, tint = swatch.orange) {
@@ -178,18 +180,18 @@ export function cloudArt(w: number, h: number) {
 }
 
 /** A little round friend who wants to cross the path, about `s` tall. */
-export function friendArt(s: number) {
+export function friendArt(s: number, tint = swatch.pink) {
   const g = new Graphics();
   const k = s / 100;
   g.ellipse(-16 * k, -34 * k, 9 * k, 20 * k)
-    .fill(swatch.pink.fill)
-    .stroke({ width: 3 * k, color: swatch.pink.line });
+    .fill(tint.fill)
+    .stroke({ width: 3 * k, color: tint.line });
   g.ellipse(14 * k, -34 * k, 9 * k, 20 * k)
-    .fill(swatch.pink.fill)
-    .stroke({ width: 3 * k, color: swatch.pink.line });
+    .fill(tint.fill)
+    .stroke({ width: 3 * k, color: tint.line });
   g.circle(0, 8 * k, 34 * k)
-    .fill(swatch.pink.fill)
-    .stroke({ width: 4 * k, color: swatch.pink.line });
+    .fill(tint.fill)
+    .stroke({ width: 4 * k, color: tint.line });
   g.circle(-11 * k, 2 * k, 4 * k).fill(ink);
   g.circle(11 * k, 2 * k, 4 * k).fill(ink);
   g.moveTo(-7 * k, 16 * k)
@@ -236,6 +238,7 @@ export function gardenArt(l: RainLayout, plan: Plan) {
       }
     }
   });
+  if (l.bridge) bridgeArt(g, l.bridge);
   // The path: a band of stones across the garden, from the friend on one side to the blanket on the other.
   const py = l.pathY;
   g.roundRect(x0 + 16, py - 26, scene.w - 32, 52, 26)
@@ -259,6 +262,27 @@ export function gardenArt(l: RainLayout, plan: Plan) {
       .lineTo(bx + i * 20, by + 20)
       .stroke({ width: 3, color: swatch.red.fill, alpha: 0.7 });
   return g;
+}
+
+/** The bridge on a two-path layout: planks across its lanes, with a rail and a post at each end. */
+function bridgeArt(g: Graphics, b: { x: number; y: number; w: number; h: number }) {
+  const x0 = b.x - b.w / 2,
+    y0 = b.y - b.h / 2;
+  g.roundRect(x0, y0, b.w, b.h, 10).fill(PLANK).stroke({ width: 3, color: PLANK_LINE });
+  const planks = Math.max(3, Math.round(b.w / 28));
+  for (let i = 1; i < planks; i++) {
+    const x = x0 + (b.w * i) / planks;
+    g.moveTo(x, y0 + 4)
+      .lineTo(x, y0 + b.h - 4)
+      .stroke({ width: 2, color: PLANK_LINE, alpha: 0.6 });
+  }
+  g.moveTo(x0 + 6, y0 - 12)
+    .lineTo(x0 + b.w - 6, y0 - 12)
+    .stroke({ width: 4, color: PLANK_LINE, cap: 'round' });
+  for (const x of [x0 + 6, x0 + b.w - 6])
+    g.moveTo(x, y0 - 18)
+      .lineTo(x, y0 + b.h + 6)
+      .stroke({ width: 6, color: PLANK_LINE, cap: 'round' });
 }
 
 /** A puddle on the path. */
