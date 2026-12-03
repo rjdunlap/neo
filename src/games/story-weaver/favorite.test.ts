@@ -129,7 +129,9 @@ describe('Story Weaver level 4: things and reasons', () => {
       ...Object.values(REASONS).flatMap((r) => [r.one, r.base]),
       ...THINGS.flatMap((t) => (['why', 'come'] as const).map((c) => favClause('closing', c, t))),
       ...Object.entries(VOICE)
-        .filter(([k]) => k.startsWith('weaverfav.'))
+        .filter(([k]) =>
+          /^weaver\.(four\.|needfavorite|owl\.(reason|closing|favorite)|untrue|fav|thatsmypage)/.test(k),
+        )
         .flatMap(([, v]) => v),
     ];
     for (const t of texts) expect(t, t).not.toMatch(words);
