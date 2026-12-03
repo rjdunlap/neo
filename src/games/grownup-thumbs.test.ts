@@ -200,6 +200,7 @@ import { planRound as rainPlan, rainLayout } from './rainbreak/logic';
 import { hopLayout as wordHopLayout, planRound as wordHopPlan } from './word-hop/logic';
 import { bumperLayout } from './letter-bumpers/logic';
 import { rallyLayout } from './rhyme-rally/logic';
+import { herdLayout, planRound as herdPlan } from './word-herd/logic';
 /**
  * The smallest thing a thumb has to hit in each upright grown-up game, at the grown-up band's levels on a 390 × 844 phone
  * (roadmap recommendation 6, docs/definitions/phone-portrait.md#thumb-sizes-of-the-upright-grown-up-games-measured-2026-11-18). Each entry
@@ -256,6 +257,18 @@ const MEASURE: Record<string, () => Size[]> = {
       ['next', side(l.next)],
     ];
   },
+  'word-herd': () =>
+    // Level 4, both pens: the letter tiles, the four bells, the back arrow and the stumps (pen squares).
+    [0.1, 0.9].flatMap((r) => {
+      const p = herdPlan(4, () => r);
+      const l = herdLayout(v, p.board.rack.length)!;
+      return [
+        ...l.tiles.map((b): Size => ['letter tile', side(b)]),
+        ...Object.values(l.bells).map((b): Size => ['bell', side(b)]),
+        ['back arrow', side(l.back)] as Size,
+        ...p.board.stumps.map((s): Size => ['stump', side(l.cells[s])]),
+      ];
+    }),
   'letter-bumpers': () => {
     // Levels 4–5 keep the school table: the three launch pads, the tilt arrows and Shoot.
     const l = bumperLayout(v)!;
@@ -974,6 +987,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'wave-ribbon': { px: 50.8, what: 'button' },
   'welcome-ways': { px: 50.8, what: 'socket' },
   'word-code': { px: 44.7, what: 'key' },
+  'word-herd': { px: 52.8, what: 'letter tile' },
   'word-hop': { px: 60.9, what: 'back arrow' },
   'word-search': { px: 44.2, what: 'letter square', slides: 32.5 },
   'word-trails': { px: 63, what: 'map square' },

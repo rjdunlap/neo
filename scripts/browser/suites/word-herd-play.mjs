@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
  * Word Herd by touch: level 1 with a bell tapped before a call is spelled (free), a letter that does not come next
  * (one miss), a bell with the fence right there (free), a walk and the back arrow undoing it (free), a shown hint, then
  * the round's own next moves into the barn; level 3 on a phone held upright: the round's next moves, a WAIT among them,
- * into the barn (no miss, no hint).
+ * into the barn (no miss, no hint); level 4 (grown-up) on the phone: two herds, a WAIT keeping its tiles, both herds
+ * home (no miss, no hint).
  */
 export function createSuite({ page, launch, finished, screenshot }) {
   async function wordHerdPlay() {
@@ -117,6 +118,33 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await finished('word-herd');
     assert.deepEqual(await score(), [0, 0], 'level 3 saved no miss, no hint');
     assert.equal(await page.evaluate(() => kit.store.stats('word-herd').history.length), 2);
+
+    // Level 4 (grown-up) on the phone: two herds; a standing WAIT keeps its four tiles; the round's next moves bring
+    // both herds into the barn, one before the other (no miss, no hint).
+    await launch('word-herd', 4, 'Sam', 'grownup');
+    s = await state();
+    assert.equal(s.level, 4);
+    assert.equal(s.herds.length, 2, 'two herds');
+    assert.equal(s.rack.length, 8);
+    await screenshot('word-herd-4-start-phone');
+    let kept = false;
+    let oneHome = false;
+    let shot4 = false;
+    await playOut(async (now) => {
+      if (now.kept.length) {
+        assert.equal(now.kept.length, 4, 'a standing WAIT keeps four tiles');
+        kept = true;
+        if (!shot4) {
+          shot4 = true;
+          await screenshot('word-herd-4-wait-phone');
+        }
+      }
+      if (now.herds.filter((h) => h === now.shelter).length === 1) oneHome = true;
+    });
+    assert.ok(kept, 'a WAIT kept its letters on the way');
+    assert.ok(oneHome, 'one herd went in before the other');
+    await finished('word-herd');
+    assert.deepEqual(await score(), [0, 0], 'level 4 saved no miss, no hint');
   }
   return { wordHerdPlay };
 }

@@ -650,7 +650,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Word Herd
 
-*school* · [Word Herd](games/word-herd.md)
+*school–grown-up* · [Word Herd](games/word-herd.md)
 
 ### Word Kitchen
 

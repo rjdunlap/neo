@@ -9,7 +9,7 @@ import type { BandLevels } from '../../progress/difficulty';
  * (docs/IDEAS.md#word-and-arcade-hybrids): does she use the layout to choose a call?
  */
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 4, max: 4 } };
 
 export const COLS = 4;
 export const ROWS = 5;
@@ -31,8 +31,8 @@ export const cellIndex = ({ c, r }: Cell) => r * COLS + c;
 export const cellAt = (i: number): Cell => ({ c: i % COLS, r: Math.floor(i / COLS) });
 
 /**
- * A pen as written, top row first: `.` grass, `R` a rock, `H` where the herd starts, `S` the shelter, `o` a stump that can
- * hold a WAIT. `rack` is the letter tiles, in the order they lie.
+ * A pen as written, top row first: `.` grass, `R` a rock, `H` where the herd starts, `G` where a second herd starts (the
+ * grown-up rung), `S` the shelter, `o` a stump that can hold a WAIT. `rack` is the letter tiles, in the order they lie.
  */
 interface Authored {
   rows: [string, string, string, string, string];
@@ -42,31 +42,35 @@ interface Authored {
 export interface Board {
   rocks: Set<number>;
   stumps: number[];
-  herd: number;
+  /** Where the herds start: one at school, two on the grown-up rung. */
+  herds: number[];
   shelter: number;
   rack: string[];
 }
 
 function board({ rows, rack }: Authored): Board {
-  const b: Board = { rocks: new Set(), stumps: [], herd: -1, shelter: -1, rack: [...rack] };
+  const b: Board = { rocks: new Set(), stumps: [], herds: [], shelter: -1, rack: [...rack] };
+  let second = -1;
   rows.forEach((row, r) =>
     [...row].forEach((ch, c) => {
       const i = cellIndex({ c, r });
       if (ch === 'R') b.rocks.add(i);
       else if (ch === 'o') b.stumps.push(i);
-      else if (ch === 'H') b.herd = i;
+      else if (ch === 'H') b.herds.unshift(i);
+      else if (ch === 'G') second = i;
       else if (ch === 'S') b.shelter = i;
     }),
   );
+  if (second >= 0) b.herds.push(second);
   return b;
 }
 
 /**
  * Two pens per level, so a replay is a fresh pen. Each is solvable, and the fewest calls (counted in logic.test.ts) shows
  * what the level asks: level 1 needs two CALLs around a rock; levels 2 and 3 cannot be done without a WAIT, and level 3
- * needs a walk before the WAIT is any use.
+ * needs a walk before the WAIT is any use. Level 4 needs a WAIT to hold one herd while the other walks on.
  */
-export const LEVEL_PENS: Record<number, { name: string; calls: Call[]; pens: Authored[] }> = {
+export const LEVEL_PENS: Record<number, { name: string; calls: Call[]; pens: Authored[]; keep?: boolean }> = {
   1: {
     name: 'Call the herd around a rock',
     calls: ['CALL'],
@@ -91,6 +95,17 @@ export const LEVEL_PENS: Record<number, { name: string; calls: Call[]; pens: Aut
       { rows: ['....', '..SR', '....', '.R.o', 'H..o'], rack: 'ALTCWLIB' },
     ],
   },
+  // The grown-up rung: two herds that stop each other, and a rack of exactly C A L L W A I T, where a standing WAIT keeps
+  // its four tiles. With letters coming back after every call each pen would take fewer calls, using two WAITs at once.
+  4: {
+    name: 'Two herds: one waits while the other crosses',
+    calls: ['CALL', 'WAIT'],
+    keep: true,
+    pens: [
+      { rows: ['R..G', '..Ho', 'S.o.', 'R...', '..R.'], rack: 'LACWTALI' },
+      { rows: ['R.RG', '...H', 'RSR.', '.o..', '.o..'], rack: 'AWLCITLA' },
+    ],
+  },
 };
 
 export const describeLevel = (level: number) => LEVEL_PENS[level]?.name ?? LEVEL_PENS[1].name;
@@ -99,27 +114,38 @@ export interface Plan {
   level: number;
   calls: Call[];
   board: Board;
+  /** The grown-up rung: a standing WAIT keeps its letter tiles until a herd stops on it or it is taken back. */
+  keep: boolean;
 }
 
 /** A seeded round: one of the level's pens. */
 export function planRound(level: number, rng: () => number): Plan {
   const lv = LEVEL_PENS[level] ? level : 1;
-  const { pens, calls } = LEVEL_PENS[lv];
+  const { pens, calls, keep = false } = LEVEL_PENS[lv];
   const pick = pens[Math.min(pens.length - 1, Math.floor(rng() * pens.length))];
-  return { level: lv, calls, board: board(pick) };
+  return { level: lv, calls, board: board(pick), keep };
 }
 
 const inside = ({ c, r }: Cell) => c >= 0 && c < COLS && r >= 0 && r < ROWS;
 
-/** Where the herd ends up when called toward `side`: the cells it walks through, and whether a WAIT stopped it. */
-export function walk(b: Board, from: number, side: Side, waits: ReadonlySet<number>) {
+/**
+ * Where a herd ends up when called toward `side`: the cells it walks through, and whether a WAIT stopped it. `blocked`
+ * holds cells the other herd stands on, which stop it like a rock.
+ */
+export function walk(
+  b: Board,
+  from: number,
+  side: Side,
+  waits: ReadonlySet<number>,
+  blocked: ReadonlySet<number> = new Set(),
+) {
   const [dc, dr] = STEP[side];
   const path: number[] = [];
   let at = cellAt(from);
   let held = -1;
   for (;;) {
     const next = { c: at.c + dc, r: at.r + dr };
-    if (!inside(next) || b.rocks.has(cellIndex(next))) break;
+    if (!inside(next) || b.rocks.has(cellIndex(next)) || blocked.has(cellIndex(next))) break;
     at = next;
     const i = cellIndex(at);
     path.push(i);
@@ -132,6 +158,52 @@ export function walk(b: Board, from: number, side: Side, waits: ReadonlySet<numb
   return { path, to: path.length ? path[path.length - 1] : from, held };
 }
 
+export interface HerdStep {
+  path: number[];
+  to: number;
+  held: number;
+}
+
+/**
+ * Every herd called toward `side` at once. The herd nearest that side walks first, and a herd still in the pen stops the
+ * other like a rock; a herd in the shelter is inside and stops nothing. A WAIT holds the first herd to reach it.
+ */
+export function walkAll(b: Board, herds: readonly number[], side: Side, waits: ReadonlySet<number>) {
+  const [dc, dr] = STEP[side];
+  const ahead = (h: number) => {
+    const { c, r } = cellAt(h);
+    return dc * c + dr * r;
+  };
+  const at = [...herds];
+  const left = new Set(waits);
+  const steps: HerdStep[] = herds.map((h) => ({ path: [], to: h, held: -1 }));
+  const order = herds.map((_, i) => i).sort((x, y) => ahead(herds[y]) - ahead(herds[x]));
+  for (const i of order) {
+    if (at[i] === b.shelter) continue;
+    const others = new Set(at.filter((h, j) => j !== i && h !== b.shelter));
+    const m = walk(b, at[i], side, left, others);
+    if (m.held >= 0) left.delete(m.held);
+    at[i] = m.to;
+    steps[i] = m;
+  }
+  return { steps, to: at, waits: left, moved: steps.some((s) => s.path.length > 0) };
+}
+
+/** The letters a word takes from a rack, or null when the rack (less what standing WAITs keep) cannot spell it. */
+export function canSpell(rack: readonly string[], word: string, standing: number) {
+  const left = [...rack];
+  const take = (w: string) => {
+    for (const ch of w) {
+      const i = left.indexOf(ch);
+      if (i < 0) return false;
+      left.splice(i, 1);
+    }
+    return true;
+  };
+  for (let k = 0; k < standing; k++) if (!take('WAIT')) return false;
+  return take(word);
+}
+
 /** A whole move, for the solver, hints and the ghost finger. */
 export type Action = { call: 'CALL'; side: Side } | { call: 'WAIT'; stump: number };
 
@@ -139,17 +211,20 @@ export type Action = { call: 'CALL'; side: Side } | { call: 'WAIT'; stump: numbe
 export function solve(
   b: Board,
   calls: readonly Call[],
-  herd: number,
+  herds: readonly number[],
   waits: ReadonlySet<number>,
+  keep = false,
 ): Action[] | null {
-  const key = (h: number, w: ReadonlySet<number>) => `${h}|${[...w].sort((x, y) => x - y).join(',')}`;
+  const key = (h: readonly number[], w: ReadonlySet<number>) =>
+    `${h.join(',')}|${[...w].sort((x, y) => x - y).join(',')}`;
   const seen = new Map<string, { prev: string | null; act: Action | null }>();
-  const start = key(herd, waits);
+  const start = key(herds, waits);
   seen.set(start, { prev: null, act: null });
-  const queue: [number, Set<number>, string][] = [[herd, new Set(waits), start]];
+  const queue: [number[], Set<number>, string][] = [[[...herds], new Set(waits), start]];
+  const spell = (word: Call, w: ReadonlySet<number>) => !keep || canSpell(b.rack, word, w.size);
   while (queue.length) {
     const [h, w, k] = queue.shift()!;
-    if (h === b.shelter) {
+    if (h.every((x) => x === b.shelter)) {
       const out: Action[] = [];
       for (let at: string | null = k; at; at = seen.get(at)!.prev) {
         const { act } = seen.get(at)!;
@@ -157,17 +232,15 @@ export function solve(
       }
       return out;
     }
-    const nexts: [number, Set<number>, Action][] = [];
-    for (const side of SIDES) {
-      const m = walk(b, h, side, w);
-      if (m.to === h) continue;
-      const nw = new Set(w);
-      if (m.held >= 0) nw.delete(m.held);
-      nexts.push([m.to, nw, { call: 'CALL', side }]);
-    }
-    if (calls.includes('WAIT'))
+    const nexts: [number[], Set<number>, Action][] = [];
+    if (spell('CALL', w))
+      for (const side of SIDES) {
+        const m = walkAll(b, h, side, w);
+        if (m.moved) nexts.push([m.to, m.waits, { call: 'CALL', side }]);
+      }
+    if (calls.includes('WAIT') && spell('WAIT', w))
       for (const s of b.stumps)
-        if (s !== h && !w.has(s)) nexts.push([h, new Set([...w, s]), { call: 'WAIT', stump: s }]);
+        if (!h.includes(s) && !w.has(s)) nexts.push([h, new Set([...w, s]), { call: 'WAIT', stump: s }]);
     for (const [nh, nw, act] of nexts) {
       const nk = key(nh, nw);
       if (seen.has(nk)) continue;
@@ -193,9 +266,10 @@ export type BellOutcome =
   | { kind: 'none' }
   /** The tray does not spell CALL yet. */
   | { kind: 'spellcall' }
-  /** A rock or the fence is right there: nothing moves, and the call stays in the tray. */
-  | { kind: 'blocked'; side: Side; by: 'rock' | 'fence' }
-  | { kind: 'walk'; side: Side; from: number; path: number[]; held: number; home: boolean };
+  /** A rock, the fence or the other herd is right there: nothing moves, and the call stays in the tray. */
+  | { kind: 'blocked'; side: Side; by: 'rock' | 'fence' | 'herd' }
+  /** Every herd that could walk did: `steps` by herd, `held` the stumps whose WAIT stopped one, `home` all in the barn. */
+  | { kind: 'walk'; side: Side; from: number[]; steps: HerdStep[]; held: number[]; home: boolean };
 
 export type StumpOutcome =
   | { kind: 'none' }
@@ -208,16 +282,21 @@ export type BackOutcome =
   | { kind: 'none' }
   | { kind: 'nothing' }
   | { kind: 'letter'; letter: string }
-  | { kind: 'unwalk'; from: number; to: number; restored: number }
+  | { kind: 'unwalk'; from: number[]; to: number[]; restored: number[] }
   | { kind: 'unwait'; stump: number };
 
-type Done = { kind: 'walk'; from: number; to: number; held: number } | { kind: 'wait'; stump: number };
+type Done =
+  | { kind: 'walk'; from: number[]; to: number[]; used: [stump: number, tiles: number[]][] }
+  | { kind: 'wait'; stump: number };
 
 /** The round's state, free of Pixi. */
 export class HerdRound implements Tally {
-  herd: number;
+  /** Where each herd stands; a herd in the shelter is home. */
+  herds: number[];
   /** Stumps holding a WAIT. */
   waits = new Set<number>();
+  /** On the grown-up rung, the rack tiles each standing WAIT keeps, by stump. */
+  keeps = new Map<number, number[]>();
   /** Rack tiles in the tray, in order. */
   tray: number[] = [];
   /** Moves made, for the back arrow. */
@@ -229,11 +308,25 @@ export class HerdRound implements Tally {
   glowing = false;
 
   constructor(readonly plan: Plan) {
-    this.herd = plan.board.herd;
+    this.herds = [...plan.board.herds];
   }
 
   get board() {
     return this.plan.board;
+  }
+
+  /** The first herd (the only one at school). */
+  get herd() {
+    return this.herds[0];
+  }
+
+  /** Rack tiles a standing WAIT keeps: they cannot be spelled with until it is used or taken back. */
+  get kept() {
+    return new Set([...this.keeps.values()].flat());
+  }
+
+  private free(i: number) {
+    return !this.tray.includes(i) && !this.kept.has(i);
   }
 
   get spelled() {
@@ -248,7 +341,7 @@ export class HerdRound implements Tally {
 
   /** Tap a rack tile: it goes in the tray when some call goes on with it. */
   tapTile(i: number): TileOutcome {
-    if (this.done || i < 0 || i >= this.board.rack.length || this.tray.includes(i) || this.ready)
+    if (this.done || i < 0 || i >= this.board.rack.length || !this.free(i) || this.ready)
       return { kind: 'none' };
     const letter = this.board.rack[i];
     const next = this.spelled + letter;
@@ -270,30 +363,36 @@ export class HerdRound implements Tally {
   tapBell(side: Side): BellOutcome {
     if (this.done) return { kind: 'none' };
     if (this.ready !== 'CALL') return { kind: 'spellcall' };
-    const m = walk(this.board, this.herd, side, this.waits);
-    if (m.to === this.herd) {
+    const b = this.board;
+    const m = walkAll(b, this.herds, side, this.waits);
+    if (!m.moved) {
       const [dc, dr] = STEP[side];
-      const at = cellAt(this.herd);
+      const at = cellAt(this.herds.find((h) => h !== b.shelter)!);
       const next = { c: at.c + dc, r: at.r + dr };
-      return { kind: 'blocked', side, by: inside(next) ? 'rock' : 'fence' };
+      const by = !inside(next) ? 'fence' : b.rocks.has(cellIndex(next)) ? 'rock' : 'herd';
+      return { kind: 'blocked', side, by };
     }
-    const from = this.herd;
-    this.herd = m.to;
-    if (m.held >= 0) this.waits.delete(m.held);
+    const from = this.herds;
+    const held = m.steps.map((s) => s.held).filter((h) => h >= 0);
+    const used: [number, number[]][] = held.map((h) => [h, this.keeps.get(h) ?? []]);
+    for (const h of held) this.keeps.delete(h);
+    this.herds = m.to;
+    this.waits = m.waits;
     this.tray = [];
     this.glowing = false;
-    this.history.push({ kind: 'walk', from, to: m.to, held: m.held });
-    const home = m.to === this.board.shelter;
+    this.history.push({ kind: 'walk', from, to: m.to, used });
+    const home = m.to.every((h) => h === b.shelter);
     if (home) this.done = true;
-    return { kind: 'walk', side, from, path: m.path, held: m.held, home };
+    return { kind: 'walk', side, from, steps: m.steps, held, home };
   }
 
   /** Tap a stump: with WAIT in the tray, the stump holds it. */
   tapStump(stump: number): StumpOutcome {
     if (this.done || !this.board.stumps.includes(stump)) return { kind: 'none' };
-    if (this.waits.has(stump) || stump === this.herd) return { kind: 'taken' };
+    if (this.waits.has(stump) || this.herds.includes(stump)) return { kind: 'taken' };
     if (this.ready !== 'WAIT') return { kind: 'spellwait' };
     this.waits.add(stump);
+    if (this.plan.keep) this.keeps.set(stump, [...this.tray]);
     this.tray = [];
     this.glowing = false;
     this.history.push({ kind: 'wait', stump });
@@ -309,11 +408,15 @@ export class HerdRound implements Tally {
     if (!last) return { kind: 'nothing' };
     if (last.kind === 'wait') {
       this.waits.delete(last.stump);
+      this.keeps.delete(last.stump);
       return { kind: 'unwait', stump: last.stump };
     }
-    this.herd = last.from;
-    if (last.held >= 0) this.waits.add(last.held);
-    return { kind: 'unwalk', from: last.to, to: last.from, restored: last.held };
+    this.herds = last.from;
+    for (const [stump, tiles] of last.used) {
+      this.waits.add(stump);
+      if (this.plan.keep) this.keeps.set(stump, tiles);
+    }
+    return { kind: 'unwalk', from: last.to, to: last.from, restored: last.used.map(([s]) => s) };
   }
 
   /** Show a hint: counts one and lights the next helpful touch. */
@@ -329,7 +432,7 @@ export class HerdRound implements Tally {
   /** The next helpful move along a fewest-calls way to the shelter, from here. */
   nextAction(): Action | null {
     if (this.done) return null;
-    return solve(this.board, this.plan.calls, this.herd, this.waits)?.[0] ?? null;
+    return solve(this.board, this.plan.calls, this.herds, this.waits, this.plan.keep)?.[0] ?? null;
   }
 
   /** The next helpful touch: the next letter of the call wanted, its bell or stump, or back when the tray or pen is off. */
@@ -343,7 +446,7 @@ export class HerdRound implements Tally {
     if (!want.startsWith(s)) return { back: true };
     if (s === want) return act.call === 'CALL' ? { side: act.side } : { stump: act.stump };
     const letter = want[s.length];
-    const tile = this.board.rack.findIndex((l, i) => l === letter && !this.tray.includes(i));
+    const tile = this.board.rack.findIndex((l, i) => l === letter && this.free(i));
     return tile < 0 ? { back: true } : { tile };
   }
 
@@ -352,7 +455,7 @@ export class HerdRound implements Tally {
     if (this.done || this.ready) return null;
     const s = this.spelled;
     const i = this.board.rack.findIndex(
-      (l, j) => !this.tray.includes(j) && !this.plan.calls.some((c) => c.startsWith(s + l)),
+      (l, j) => this.free(j) && !this.plan.calls.some((c) => c.startsWith(s + l)),
     );
     return i < 0 ? null : i;
   }
