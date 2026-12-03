@@ -11,7 +11,7 @@ import { FAMILIES, familyOf, rhymes } from '../rhyme-time/logic';
  * READY "Word and arcade playtest builds"): does she replay to hear a different rhyme she found?
  */
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 4, max: 4 } };
 
 export interface Plan {
   level: number;
@@ -19,22 +19,39 @@ export interface Plan {
   cards: number;
   /** The first line offers two endings to choose from (level 3). */
   chooseLead: boolean;
+  /** The blank takes a whole second line, chosen for its rhyme and its beats (the grown-up rung). */
+  lines: boolean;
   name: string;
 }
 
 export const PLANS: readonly Plan[] = [
-  { level: 1, cards: 3, chooseLead: false, name: 'Finish the song: one of three pictures rhymes' },
+  {
+    level: 1,
+    cards: 3,
+    chooseLead: false,
+    lines: false,
+    name: 'Finish the song: one of three pictures rhymes',
+  },
   {
     level: 2,
     cards: 4,
     chooseLead: false,
+    lines: false,
     name: 'Two of four pictures rhyme, and one starts like the line ends',
   },
   {
     level: 3,
     cards: 3,
     chooseLead: true,
+    lines: false,
     name: 'Your verse: choose how the first line ends, then find its rhyme',
+  },
+  {
+    level: 4,
+    cards: 3,
+    chooseLead: false,
+    lines: true,
+    name: 'Choose a whole second line that rhymes and keeps the beat',
   },
 ];
 
@@ -112,6 +129,126 @@ export const ONSET: Record<string, string> = {
   rock: 'r',
 };
 
+// ---- the grown-up rung: whole lines ----
+
+/**
+ * A couplet for the grown-up rung, written with its syllables apart (spaces and hyphens), so its beats are counted
+ * rather than declared. The first line has eight beats; `good` rhymes and keeps them; `off` rhymes but has at least four
+ * beats more or fewer; `decoy` keeps the beats but does not rhyme (`look`: its ending is spelled like a rhyme).
+ * Words whose syllable count varies by speaker (every, quiet, hours, fire) and accent-dependent rhymes are left out.
+ */
+export interface Couplet {
+  lead: string;
+  good: string;
+  off: string;
+  decoy: string;
+  look?: boolean;
+}
+
+export const COUPLETS: readonly Couplet[] = [
+  {
+    lead: 'The ket-tle whis-tled on the stove',
+    good: 'and filled the house with smells of clove',
+    off: 'and smelled of clove',
+    decoy: 'as warm as an-y win-ter glove',
+    look: true,
+  },
+  {
+    lead: 'I wan-dered down the road a-lone',
+    good: 'and found a smooth and speck-led stone',
+    off: 'and found a stone',
+    decoy: 'un-til the sun-ny day was done',
+    look: true,
+  },
+  {
+    lead: 'We drove to town in-side a car',
+    good: 'and stopped to buy a hon-ey jar',
+    off: 'and then we stopped and bought a great big hon-ey jar',
+    decoy: 'and waved to friends a-long the way',
+  },
+  {
+    lead: 'The snow came drift-ing through the night',
+    good: 'and turned the sleep-ing gar-den white',
+    off: 'and all was white',
+    decoy: 'and lay there soft-ly, cold and deep',
+  },
+  {
+    lead: 'My grand-ma baked a loaf of bread',
+    good: 'and spread it thick with jam in-stead',
+    off: 'and spread it thick with sweet and stick-y jam in-stead',
+    decoy: 'and called us in from out of doors',
+  },
+  {
+    lead: 'The cat curled up up-on the mat',
+    good: 'and purred and dreamed and grew quite fat',
+    off: 'and dreamed of all the fish she ev-er chased, and that was that',
+    decoy: "and did-n't care for who or what",
+    look: true,
+  },
+  {
+    lead: 'A lit-tle boat went out to sea',
+    good: 'and brought a fish back home for tea',
+    off: 'and home for tea',
+    decoy: 'and sailed be-yond the rock-y shore',
+  },
+  {
+    lead: 'The wind blew hard a-cross the plain',
+    good: 'and brought the clouds and then the rain',
+    off: 'and brought the dark grey clouds and then the cold and heav-y rain',
+    decoy: 'and shook the branch-es of the trees',
+  },
+];
+
+/** How each line ending sounds at its end: two endings rhyme when their sounds match, however they are spelled. */
+export const SOUNDS: Record<string, string> = {
+  stove: 'ohv',
+  clove: 'ohv',
+  glove: 'uhv',
+  alone: 'ohn',
+  stone: 'ohn',
+  done: 'uhn',
+  car: 'ar',
+  jar: 'ar',
+  way: 'ay',
+  night: 'ite',
+  white: 'ite',
+  deep: 'eep',
+  bread: 'ed',
+  instead: 'ed',
+  doors: 'orz',
+  mat: 'at',
+  fat: 'at',
+  that: 'at',
+  what: 'ut',
+  sea: 'ee',
+  tea: 'ee',
+  shore: 'or',
+  plain: 'ayn',
+  rain: 'ayn',
+  trees: 'eez',
+};
+
+/** A line as it is read and sung: the syllable marks taken out. */
+export const plain = (line: string) => line.replace(/-/g, '');
+/** A line's beats: one per syllable. */
+export const beatsOf = (line: string) => line.split(/[\s-]+/).filter(Boolean).length;
+/** A line's last word, lower case and without punctuation. */
+export const endOf = (line: string) =>
+  plain(line)
+    .toLowerCase()
+    .replace(/[^a-z' ]/g, '')
+    .trim()
+    .split(/\s+/)
+    .pop()!;
+
+/** Why a second line does or does not fit the first: its rhyme and its beats. */
+export function lineFit(lead: string, line: string) {
+  const rhyme = SOUNDS[endOf(lead)] === SOUNDS[endOf(line)];
+  const beats = beatsOf(line),
+    target = beatsOf(lead);
+  return { rhyme, beats, target, fits: rhyme && beats === target };
+}
+
 export interface Verse {
   /** The first line, without its ending. */
   lead: string;
@@ -119,8 +256,10 @@ export interface Verse {
   leadEnds: string[];
   /** The second line, without its ending. */
   stem: string;
-  /** Picture cards for the blank, in screen order. */
+  /** Picture cards for the blank, in screen order (whole lines, with their syllable marks, on the grown-up rung). */
   cards: string[];
+  /** The grown-up rung: `lead` is the whole first line (with its ending), and each card is a whole second line. */
+  lines?: boolean;
 }
 
 const others = (word: string) => FAMILIES[familyOf(word)].filter((w) => w !== word);
@@ -129,6 +268,14 @@ const take = <T>(rng: Rng, items: readonly T[], n: number) => rng.shuffle([...it
 /** A seeded song: two verses on different families, with different second lines. */
 export function makeSong(level: number, rng: Rng): Verse[] {
   const plan = planFor(level);
+  if (plan.lines)
+    return take(rng, COUPLETS, VERSES).map((c) => ({
+      lead: c.lead,
+      leadEnds: [endOf(c.lead)],
+      stem: '',
+      cards: rng.shuffle([c.good, c.off, c.decoy]),
+      lines: true,
+    }));
   const families = take(rng, SONG_FAMILIES, plan.chooseLead ? 4 : 2);
   const stems = take(rng, STEMS, VERSES);
   const leads = take(rng, OPEN_LEADS, VERSES);
@@ -175,7 +322,15 @@ export type PlayOutcome =
   /** A rhyme: the band plays and the couplet is sung. */
   | { kind: 'sung'; lead: string; end: string; first: boolean }
   /** Not a rhyme. `miss` is false once the verse is already sung (exploring is free). */
-  | { kind: 'off'; lead: string; end: string; miss: boolean; glow: boolean };
+  | {
+      kind: 'off';
+      lead: string;
+      end: string;
+      miss: boolean;
+      glow: boolean;
+      /** Whole lines: it rhymes but has `beats` beats where the first line has `target`; or it only looks like a rhyme. */
+      why?: { rhyme: boolean; look: boolean; beats: number; target: number };
+    };
 
 /** One song's state: which verse, what fills each blank, and the round's misses and hints. */
 export class Song implements Tally {
@@ -194,7 +349,10 @@ export class Song implements Tally {
   readonly heard: string[][] = [];
   /** Rhymes sung in each verse. */
   readonly rhymed: string[][] = [];
-  /** The couplet each verse was last sung with: its first-line ending and its rhyme (for the whole song at the end). */
+  /**
+   * The couplet each verse was last sung with: its first-line ending and its rhyme, or on the grown-up rung the whole
+   * second line (for the whole song at the end).
+   */
   readonly sungAs: ([string, string] | null)[] = [];
   glowing = false;
 
@@ -242,26 +400,45 @@ export class Song implements Tally {
     return true;
   }
 
+  /** Whether card `i` finishes the verse: it rhymes with the ending `lead` (and, a whole line, keeps the beat). */
+  private fits(lead: string, i: number) {
+    const v = this.current;
+    return v.lines ? lineFit(v.lead, v.cards[i]).fits : rhymes(lead, v.cards[i]);
+  }
+
   /** Play: sings the couplet when the ending rhymes; otherwise one miss, unless the verse is already sung. */
   play(): PlayOutcome {
     const lead = this.leadWord,
-      end = this.cardWord;
-    if (this.done || lead === null || end === null) return { kind: 'none' };
-    if (rhymes(lead, end)) {
+      card = this.cardWord;
+    if (this.done || lead === null || card === null || this.card === null) return { kind: 'none' };
+    const v = this.current;
+    const end = v.lines ? endOf(card) : card;
+    if (this.fits(lead, this.card)) {
       const first = !this.sung;
       this.sung = true;
       this.glowing = false;
-      if (!this.rhymed[this.verse].includes(end)) this.rhymed[this.verse].push(end);
-      this.sungAs[this.verse] = [lead, end];
+      if (!this.rhymed[this.verse].includes(card)) this.rhymed[this.verse].push(card);
+      this.sungAs[this.verse] = [lead, card];
       return { kind: 'sung', lead, end, first };
     }
-    if (this.sung) return { kind: 'off', lead, end, miss: false, glow: false };
+    let why: { rhyme: boolean; look: boolean; beats: number; target: number } | undefined;
+    if (v.lines) {
+      const f = lineFit(v.lead, card);
+      // Spelled like a rhyme (the same last two letters) but sounding different.
+      why = {
+        rhyme: f.rhyme,
+        look: !f.rhyme && lead.slice(-2) === end.slice(-2),
+        beats: f.beats,
+        target: f.target,
+      };
+    }
+    if (this.sung) return { kind: 'off', lead, end, miss: false, glow: false, why };
     const glow = missEvery(this);
     if (glow) {
       hinted(this);
       this.glowing = true;
     }
-    return { kind: 'off', lead, end, miss: true, glow };
+    return { kind: 'off', lead, end, miss: true, glow, why };
   }
 
   /** On to the next verse once this one is sung; the last one ends the song. */
@@ -282,7 +459,7 @@ export class Song implements Tally {
   /** The cards that rhyme with the first line's ending (or with either choice, before she has made one). */
   rhymingCards(): number[] {
     const leads = this.lead === null ? this.current.leadEnds : [this.current.leadEnds[this.lead]];
-    return this.current.cards.flatMap((c, i) => (leads.some((l) => rhymes(l, c)) ? [i] : []));
+    return this.current.cards.flatMap((_, i) => (leads.some((l) => this.fits(l, i)) ? [i] : []));
   }
 
   /** The next helpful touch: an ending for the first line, a rhyming card, Play, then Next. */
@@ -314,8 +491,9 @@ export class Song implements Tally {
   }
 }
 
-/** The couplet as it is sung, with whatever is in the blanks. */
-export const couplet = (v: Verse, lead: string, end: string) => `${v.lead} ${lead}, ${v.stem} ${end}.`;
+/** The couplet as it is sung, with whatever is in the blanks (on the grown-up rung, `end` is the whole second line). */
+export const couplet = (v: Verse, lead: string, end: string) =>
+  v.lines ? `${plain(v.lead)}, ${plain(end)}.` : `${v.lead} ${lead}, ${v.stem} ${end}.`;
 
 // ---- the band's phrase ----
 
@@ -370,20 +548,59 @@ function row(n: number, x0: number, x1: number, y: number, max: number, h: numbe
   return Array.from({ length: n }, (_, i) => box(start + i * (w + gap), y, w, h));
 }
 
+/** Whole-line cards: as tall as this, at most. */
+const LINE_MAX = 150;
+
+/** A column of `n` equal boxes from y0 down to y1, as tall as fits up to `max`, centred in that span. */
+function column(n: number, x: number, w: number, y0: number, y1: number, max: number, gap = 18): Box[] {
+  const h = Math.min(max, (y1 - y0 - gap * (n - 1)) / n);
+  const total = n * h + gap * (n - 1);
+  const start = (y0 + y1) / 2 - total / 2 + h / 2;
+  return Array.from({ length: n }, (_, i) => box(x, start + i * (h + gap), w, h));
+}
+
 /**
  * Lays the stage out from the view. Upright: the song sheet under Home, the lead choices, the cards, and the drum, Play
  * and Next along the bottom clear of the guide. Sideways: the sheet and cards to the right of Home, the buttons in a
- * column at the right edge. Null when a target would not fit.
+ * column at the right edge. `stacked` (the grown-up rung's whole lines): the cards are full-width rows, one above
+ * another, upright; sideways they stand in a column beside the sheet. Null when a target would not fit.
  */
 export function rallyLayout(
   view: { w: number; h: number },
   cards: number,
   leads: number,
+  stacked = false,
 ): RallyLayout | null {
   const { w, h } = view;
   const upright = h > w;
   let sheet: Box, leadBoxes: Box[], cardBoxes: Box[], drum: Box, play: Box, next: Box;
-  if (upright) {
+  if (stacked && upright) {
+    const by = h - 24 - BTN / 2;
+    [drum, play, next] = row(3, GUIDE_W + 14, w - 16, by, BTN + 40, BTN, 22);
+    const sheetTop = HOME_H + 10;
+    const foot = by - BTN / 2 - 30;
+    // The cards take what the sheet (at least 240 tall) leaves, up to LINE_MAX each.
+    const cardH = Math.min(LINE_MAX, (foot - sheetTop - 240 - 30 - 14 * (cards - 1)) / cards);
+    // On a tall screen the cards rise clear of the grown-ups' caption bubble above the guide.
+    const spare = foot - sheetTop - 240 - 30 - cards * cardH - 14 * (cards - 1);
+    const bottom = foot - Math.max(0, Math.min(130, spare - 200));
+    const cardsTop = bottom - cards * cardH - 14 * (cards - 1);
+    cardBoxes = column(cards, w / 2, w - 32, cardsTop, bottom, cardH, 14);
+    const sheetBottom = cardsTop - 30;
+    sheet = box(w / 2, (sheetTop + sheetBottom) / 2, w - 32, sheetBottom - sheetTop);
+    leadBoxes = [];
+  } else if (stacked) {
+    const bx = w - 24 - BTN / 2;
+    [next, play, drum] = [0, 1, 2].map((i) => box(bx, h - 24 - BTN / 2 - i * (BTN + 22), BTN, BTN));
+    const x0 = GUIDE_W + 20,
+      x1 = bx - BTN / 2 - 26;
+    // The sheet on the left, clear of Home and the guide, the lines in a column on the right.
+    const mid = x0 + (x1 - x0) * 0.36;
+    sheet = box((x0 + mid) / 2, h / 2, mid - x0, h - 32);
+    const cx0 = mid + 20;
+    cardBoxes = column(cards, (cx0 + x1) / 2, x1 - cx0, 16, h - 16, LINE_MAX);
+    leadBoxes = [];
+  } else if (upright) {
     const by = h - 24 - BTN / 2;
     [drum, play, next] = row(3, GUIDE_W + 14, w - 16, by, BTN + 40, BTN, 22);
     const cardH = Math.min(CARD_MAX + 30, (h - HOME_H - 24 - BTN - 60) / 3);

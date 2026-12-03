@@ -5,7 +5,14 @@ import { FAMILIES, familyOf, rhymes } from '../rhyme-time/logic';
 import { uprightProblems, UPRIGHT_VIEWS, thumbPx, type Target } from '../upright-check';
 import {
   BEAT,
+  COUPLETS,
   LEADS,
+  SOUNDS,
+  beatsOf,
+  couplet,
+  endOf,
+  lineFit,
+  plain,
   ONSET,
   PHRASE,
   SONG_FAMILIES,
@@ -98,8 +105,76 @@ describe('Rhyme Rally songs', () => {
   });
 });
 
+describe('Rhyme Rally grown-up lines (level 4)', () => {
+  it('every couplet: eight beats to match, a good line that fits, a rhyme off the beat, and a decoy on the beat', () => {
+    for (const c of COUPLETS) {
+      expect(beatsOf(c.lead), c.lead).toBe(8);
+      for (const line of [c.lead, c.good, c.off, c.decoy]) expect(SOUNDS[endOf(line)], line).toBeTruthy();
+      expect(lineFit(c.lead, c.good)).toMatchObject({ rhyme: true, fits: true });
+      const off = lineFit(c.lead, c.off);
+      expect(off.rhyme, c.off).toBe(true);
+      expect(Math.abs(off.beats - off.target), c.off).toBeGreaterThanOrEqual(4);
+      expect(lineFit(c.lead, c.decoy)).toMatchObject({ rhyme: false, beats: 8, fits: false });
+    }
+  });
+
+  it('the endings that sound alike are the ones that rhyme, whatever their spelling', () => {
+    // Look-alike decoys share their last two letters with the first line's ending; every other decoy does not.
+    for (const c of COUPLETS) {
+      const [a, d] = [endOf(c.lead), endOf(c.decoy)];
+      expect(a.slice(-2) === d.slice(-2), `${a}/${d}`).toBe(!!c.look);
+    }
+    expect(COUPLETS.filter((c) => c.look).length).toBeGreaterThanOrEqual(3);
+    // A rhyme spelled differently is still a rhyme.
+    expect(lineFit('a loaf of bread', 'and jam in-stead').rhyme).toBe(true);
+  });
+
+  it('lines read without their syllable marks', () => {
+    expect(plain('The ket-tle whis-tled on the stove')).toBe('The kettle whistled on the stove');
+    expect(beatsOf("and did-n't care for who or what")).toBe(8);
+  });
+
+  it('a song is two different couplets, each with its three lines in a seeded order', () => {
+    const orders = new Set<string>();
+    for (const song of songs(4)) {
+      expect(song).toHaveLength(VERSES);
+      expect(song[0].lead).not.toBe(song[1].lead);
+      for (const v of song) {
+        const c = COUPLETS.find((k) => k.lead === v.lead)!;
+        expect(v.lines).toBe(true);
+        expect([...v.cards].sort()).toEqual([c.good, c.off, c.decoy].sort());
+        orders.add(String(v.cards.indexOf(c.good)));
+      }
+    }
+    expect(orders.size).toBe(3);
+  });
+
+  it('only the line that rhymes and keeps the beat sings; the others say why', () => {
+    const song = new Song(4, makeSong(4, new Rng(21)));
+    const v = song.current;
+    const c = COUPLETS.find((k) => k.lead === v.lead)!;
+    song.chooseCard(v.cards.indexOf(c.off));
+    expect(song.play()).toMatchObject({ kind: 'off', miss: true, why: { rhyme: true, target: 8 } });
+    song.chooseCard(v.cards.indexOf(c.decoy));
+    expect(song.play()).toMatchObject({
+      kind: 'off',
+      miss: true,
+      glow: true,
+      why: { rhyme: false, look: !!c.look },
+    });
+    expect([song.misses, song.hints]).toEqual([2, 1]);
+    expect(song.nextMove()).toEqual({ card: v.cards.indexOf(c.good) });
+    song.chooseCard(v.cards.indexOf(c.good));
+    expect(song.play()).toMatchObject({ kind: 'sung', end: endOf(c.good), first: true });
+    expect(couplet(v, ...song.sungAs[0]!)).toBe(`${plain(c.lead)}, ${plain(c.good)}.`);
+    song.chooseCard(v.cards.indexOf(c.off));
+    expect(song.play()).toMatchObject({ kind: 'off', miss: false });
+    expect(song.misses).toBe(2);
+  });
+});
+
 describe('Rhyme Rally play', () => {
-  it.each([1, 2, 3])('level %i: the hint path finishes the song with no misses', (level) => {
+  it.each([1, 2, 3, 4])('level %i: the hint path finishes the song with no misses', (level) => {
     for (const s of SEEDS.slice(0, 20)) {
       const song = playThrough(new Song(level, makeSong(level, new Rng(s))));
       expect(song.done).toBe(true);
@@ -178,9 +253,9 @@ const views = {
 };
 
 describe.each(Object.entries(views))('Rhyme Rally on %s', (name, v) => {
-  it.each([1, 2, 3])('level %i: every target fits, apart, clear of Home and the guide', (level) => {
+  it.each([1, 2, 3, 4])('level %i: every target fits, apart, clear of Home and the guide', (level) => {
     const plan = planFor(level);
-    const l = rallyLayout(v, plan.cards, plan.chooseLead ? 2 : 1);
+    const l = rallyLayout(v, plan.cards, plan.chooseLead ? 2 : 1, plan.lines);
     expect(l, name).not.toBeNull();
     expect(l!.upright).toBe(v.h > v.w);
     const targets = [
@@ -192,8 +267,17 @@ describe.each(Object.entries(views))('Rhyme Rally on %s', (name, v) => {
     ];
     expect(uprightProblems(v, targets)).toEqual([]);
     // The sheet sits inside the view, above the cards.
-    expect(l!.sheet.h).toBeGreaterThan(250);
-    expect(l!.sheet.y + l!.sheet.h / 2).toBeLessThanOrEqual(Math.min(...l!.cards.map((b) => b.y - b.h / 2)));
+    expect(l!.sheet.h).toBeGreaterThan(plan.lines ? 230 : 250);
+    if (plan.lines && !l!.upright)
+      expect(l!.sheet.x + l!.sheet.w / 2).toBeLessThanOrEqual(
+        Math.min(...l!.cards.map((b) => b.x - b.w / 2)),
+      );
+    else
+      expect(l!.sheet.y + l!.sheet.h / 2).toBeLessThanOrEqual(
+        Math.min(...l!.cards.map((b) => b.y - b.h / 2)),
+      );
+    // A whole line needs room: wide cards, at least 380 across.
+    if (plan.lines) for (const b of l!.cards) expect(b.w).toBeGreaterThanOrEqual(380);
   });
 });
 
