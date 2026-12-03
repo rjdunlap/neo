@@ -125,6 +125,13 @@ export const PICTURES = {
     { shape: 'hull', x: -110, y: 55, turns: 2 },
     { shape: 'hull', x: 110, y: 55, turns: 2 },
   ],
+  /** A house with a lean-to shed: the shed's sloped triangle roof stands against the house's eave at x = 10. */
+  farmhouse: [
+    { shape: 'square', x: -80, y: 70, turns: 0 },
+    { shape: 'roof', x: -80, y: -60, turns: 0 },
+    { shape: 'rectangle', x: 90, y: 90, turns: 0 },
+    { shape: 'triangle', x: 80, y: -30, turns: 3 },
+  ],
   houseboat: [
     { shape: 'hull', x: 0, y: 100, turns: 0 },
     { shape: 'triangle', x: 0, y: -15, turns: 0 },
@@ -213,10 +220,10 @@ export const PLANS: readonly Plan[] = [
     name: 'Two triangles make a square; three shapes fill a picture',
   },
   {
-    pool: ['rocket', 'houseboat', 'castle', 'robot', 'ship'],
+    pool: ['rocket', 'houseboat', 'castle', 'robot', 'ship', 'farmhouse'],
     rotate: true,
     outlines: true,
-    name: 'Build a rocket, houseboat, castle, robot or ship from four shapes',
+    name: 'Build a rocket, houseboat, castle, robot, ship or farmhouse from four shapes',
   },
   {
     pool: [
@@ -232,6 +239,7 @@ export const PLANS: readonly Plan[] = [
       'lighthouse',
       'pine',
       'bridge',
+      'farmhouse',
     ],
     rotate: true,
     outlines: false,
