@@ -18,7 +18,7 @@ Opened 2026-10-17. NGSS pages were read from their page source, since the render
 
 Reused, not re-opened: Head Start ELOF **P-SCI 1–6** (observation, description, comparison, supported investigation), opened in the [life-science study](life-science.md#anchors-and-evidence-limits).
 
-**Recalled, not opened (reviewer items):** that the unaided eye resolves roughly a tenth of a millimetre; that a paramecium is roughly 0.1–0.3 mm long (a speck at the edge of sight); yeast cells are a few micrometres; many bacteria are one to a few micrometres, near a light microscope's limit; viruses are below what a light microscope shows; onion skin (epidermal) cells have no chloroplasts, which level 7 relies on. Puddle Lens uses **ordered lens stops, not numbers**, so no figure is spoken before the [science and scale facts review](../../WAITING-ON-DEVELOPER.md) already listed for Zoom Walk.
+**Recalled, not opened (reviewer items):** that the unaided eye resolves roughly a tenth of a millimetre; that a paramecium is roughly 0.1–0.3 mm long (a speck at the edge of sight); yeast cells are a few micrometres; many bacteria are one to a few micrometres, near a light microscope's limit; viruses are below what a light microscope shows; onion skin (epidermal) cells have no chloroplasts, which level 7 relies on. Puddle Lens uses **ordered lens stops, not numbers**, so no figure is spoken; a figure that is ever spoken goes through the building session's source check ([S1, 2026-10-23](../../archive/DECISIONS-2026-10-23.md)), as Zoom Walk's sizes did ([definition](../../definitions/zoom-walk.md#sources-checked-2026-12-02)).
 
 ## What people can do, and what remains uncertain
 
@@ -94,7 +94,7 @@ Effort as in the other studies (S small mode, M bounded new interaction, L model
 | **2. Puddle Lens 5–6** | Alive or can't tell yet; one cell or many | S | M; adds evidence answers and gentle, self-directed swimmer motion |
 | **3. Puddle Lens 7–8** | Wall as evidence; which view decides why a puddle is green | U, 12 at top of `school` | M; after biology review |
 | **4. Slide Files** (Puddle Lens grown-up levels) | Choose the next view until one candidate survives; scale bars | 13+ / G | M; enumerated candidate tables |
-| **Small stops** (Zoom Walk scope) | Slide below an ant to a hair's width, a cell and a bacterium | S–G | Within Zoom Walk's own definition |
+| **Small stops** (Zoom Walk scope) | Slide below an ant to a hair's width, a cell and a bacterium | S–G | Within Zoom Walk's own definition ([levels 1–3](../../definitions/zoom-walk.md#what-comes-next) defined 2026-12-02 start at the ant; these stops are its new left end) |
 | **Lens on the litter** (Leaf Litter Window borrow) | One lens tap shows fungal threads on a decaying leaf | T–S | S; ecosystems' F5 owns it |
 | **Drop Safari** (Photo Safari content) | Photograph the swimmer that is spinning / resting in a pictured drop | P–S | S; content in an existing game |
 
