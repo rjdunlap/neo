@@ -29,4 +29,4 @@
 - Rules, layouts and hints are in `logic.ts` (`RainRound`, `solutions`, `nextMove`); the hint and the ghost finger follow the setup closest to what is on the circles now.
 - Each round is the authored layout, sometimes mirrored (the fan then blows the other way), with the tray shuffled.
 - Lines use the unrendered `rainbreak.*` prefix and stay on device speech.
-- Left for later: a grown-up rung where two routes interact and letters must be saved for a second crossing ([proposal](../IDEAS.md#word-and-arcade-hybrids)).
+- In progress (claimed 2026-12-03, branch `claude/rainbreak-grownup`): a grown-up rung where two routes interact and letters must be saved for a second crossing ([proposal](../IDEAS.md#word-and-arcade-hybrids)).
