@@ -6,10 +6,12 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
-import { cardArt, drumArt, nextArt, playArt, sheetArt } from './art';
+import { cardArt, drumArt, lineCardArt, lineSheetArt, nextArt, playArt, sheetArt } from './art';
 import {
   BEAT,
   PHRASE,
+  beatsOf,
+  plain,
   Song,
   couplet,
   makeSong,
@@ -69,7 +71,7 @@ class RhymeRally implements Game {
 
   private layoutFor(view: View) {
     const v = this.song.current;
-    return rallyLayout(view, v.cards.length, v.leadEnds.length);
+    return rallyLayout(view, v.cards.length, v.leadEnds.length, !!v.lines);
   }
 
   private get dead() {
@@ -105,7 +107,13 @@ class RhymeRally implements Game {
   start() {
     const level = planFor(this.song.level).level;
     void this.ctx.instruct(
-      level === 1 ? 'rhyme-rally.start' : level === 2 ? 'rhyme-rally.start.2' : 'rhyme-rally.start.3',
+      level === 1
+        ? 'rhyme-rally.start'
+        : level === 2
+          ? 'rhyme-rally.start.2'
+          : level === 3
+            ? 'rhyme-rally.start.3'
+            : 'rhyme-rally.start.4',
     );
   }
 
@@ -129,7 +137,8 @@ class RhymeRally implements Game {
     const lead = s.leadWord,
       end = s.cardWord;
     if (lead === null) return void this.ctx.say('rhyme-rally.lead');
-    const line = end === null ? `${s.current.lead} ${lead}.` : couplet(s.current, lead, end);
+    const first = s.current.lines ? plain(s.current.lead) : `${s.current.lead} ${lead}`;
+    const line = end === null ? `${first}.` : couplet(s.current, lead, end);
     void this.ctx.say('rhyme-rally.line', { line });
   }
 
@@ -176,9 +185,25 @@ class RhymeRally implements Game {
       sfx.boing();
       if (out.glow) this.hintGlow = s.nextMove();
       this.build();
-      return void this.ctx.say(out.miss ? 'rhyme-rally.off' : 'rhyme-rally.off.free', {
+      const w = out.why;
+      // Whole lines say which part does not fit: the beats (both counts), a look-alike ending, or the rhyme.
+      const key = !w
+        ? 'rhyme-rally.off'
+        : w.rhyme
+          ? 'rhyme-rally.beats'
+          : w.look
+            ? 'rhyme-rally.look'
+            : 'rhyme-rally.off';
+      if (!out.miss)
+        return void this.ctx.say(w?.rhyme ? 'rhyme-rally.beats.free' : 'rhyme-rally.off.free', {
+          lead: out.lead,
+          end: out.end,
+        });
+      return void this.ctx.say(key, {
         lead: out.lead,
         end: out.end,
+        beats: String(w?.beats ?? 0),
+        target: String(w?.target ?? 0),
       });
     }
     const line = couplet(s.current, out.lead, out.end);
@@ -269,17 +294,29 @@ class RhymeRally implements Game {
     old.destroy({ children: true });
 
     const leadRow = l.leads.length ? l.leads[0].h + 30 : 0;
-    const { node: sheet, band } = sheetArt(
-      l.sheet,
-      [
-        { text: v.lead, end: s.leadWord },
-        { text: v.stem, end: s.cardWord },
-      ],
-      s.sung || this.finished,
-      s.verse,
-      s.verses.length,
-      leadRow,
-    );
+    const card = s.cardWord;
+    const { node: sheet, band } = v.lines
+      ? lineSheetArt(
+          l.sheet,
+          plain(v.lead),
+          beatsOf(v.lead),
+          card === null ? null : plain(card),
+          card === null ? 0 : beatsOf(card),
+          s.sung || this.finished,
+          s.verse,
+          s.verses.length,
+        )
+      : sheetArt(
+          l.sheet,
+          [
+            { text: v.lead, end: s.leadWord },
+            { text: v.stem, end: s.cardWord },
+          ],
+          s.sung || this.finished,
+          s.verse,
+          s.verses.length,
+          leadRow,
+        );
     this.bandNodes = band;
     this.bandRest = band.map((n) => n.y);
     sheet.eventMode = 'none';
@@ -289,8 +326,16 @@ class RhymeRally implements Game {
       this.button(cardArt(v.leadEnds[i], b.w, b.h, s.lead === i, s.sung), b, () => this.tapLead(i)),
     );
     this.cardNodes = l.cards.map((b, i) =>
-      this.button(cardArt(v.cards[i], b.w, b.h, s.card === i, s.sung && s.card === i), b, () =>
-        this.tapCard(i),
+      this.button(
+        (v.lines ? lineCardArt : cardArt)(
+          v.lines ? plain(v.cards[i]) : v.cards[i],
+          b.w,
+          b.h,
+          s.card === i,
+          s.sung && s.card === i,
+        ),
+        b,
+        () => this.tapCard(i),
       ),
     );
     this.drumNode = this.button(drumArt(l.drum.w, !!this.playing), l.drum, () => this.tapDrum());
