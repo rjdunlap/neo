@@ -341,3 +341,17 @@ describe('Little Helpers', () => {
     expect(seen.size).toBe(most);
   });
 });
+
+describe("level 5's lesson (docs/definitions/pet-lessons.md)", () => {
+  it('opens How many more? only, on a fruit with helpers already holding on and at least one more to count on', async () => {
+    const { littleHelpers } = await import('./index');
+    const { makeFruits, planFor } = await import('./logic');
+    expect(littleHelpers.lessons).toEqual([5]);
+    expect(planFor(5).mode).toBe('more');
+    for (let seed = 1; seed <= 40; seed++) {
+      const first = makeFruits(planFor(5), new Rng(seed))[0];
+      expect(first.already).toBeGreaterThanOrEqual(1);
+      expect(first.need - first.already).toBeGreaterThanOrEqual(1);
+    }
+  });
+});
