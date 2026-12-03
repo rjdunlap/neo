@@ -216,6 +216,7 @@ import { HOW_TO as wordCodeHowTo } from '../games/word-code/howto.ts';
 import { HOW_TO as wordGlueHowTo } from '../games/word-glue/howto.ts';
 import { HOW_TO as wordHerdHowTo } from '../games/word-herd/howto.ts';
 import { HOW_TO as wordHopHowTo } from '../games/word-hop/howto.ts';
+import { HOW_TO as wordKitchenHowTo } from '../games/word-kitchen/howto.ts';
 import { HOW_TO as wordMonstersHowTo } from '../games/word-monsters/howto.ts';
 import { HOW_TO as wordSearchHowTo } from '../games/word-search/howto.ts';
 import { HOW_TO as wordStackHowTo } from '../games/word-stack/howto.ts';
@@ -455,6 +456,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'word-glue': wordGlueHowTo,
   'word-herd': wordHerdHowTo,
   'word-hop': wordHopHowTo,
+  'word-kitchen': wordKitchenHowTo,
   'word-monsters': wordMonstersHowTo,
   'word-search': wordSearchHowTo,
   'word-stack': wordStackHowTo,

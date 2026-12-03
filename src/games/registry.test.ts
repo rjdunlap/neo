@@ -827,6 +827,7 @@ describe('game registry', () => {
       'word-glue',
       'word-herd',
       'word-hop',
+      'word-kitchen',
       'word-monsters',
       'word-search',
       'word-stack',
