@@ -9,7 +9,7 @@ export const HOW_TO: GameHowTo = {
   ],
   finish: 'A box alone across from blocks shows its weight. Find every letter.',
   note: [
-    { to: 1, text: 'Same off both sides keeps it level. Back and Start over are free; Help shows a move.' },
+    { to: 1, text: 'Same off both sides keeps it balanced. Back and Start over are free; Help shows a move.' },
     {
       from: 2,
       text: 'A found tag can be swapped in for its blocks. Back and Start over are free; Help shows a move.',

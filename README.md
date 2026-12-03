@@ -55,7 +55,7 @@ For when there is one; nothing has been tried on an iPad yet.
 
 <!-- generated: land counts (npm run game-docs) -->
 
-The island is a world of **11 themed lands**: **Bubble Beach** (16), **Music Mountain** (8), **Painted Canyon** (12), **Barnyard** (15), **Counting Cove** (14), **Cozy Village** (23), **Rainbow Meadow** (19), **Puzzle Peaks** (21), **Story Grove** (31), **Tinker Lab** (34) and **Lantern Lake** (31, grown-up puzzles, shown to a child behind its signpost).
+The island is a world of **11 themed lands**: **Bubble Beach** (16), **Music Mountain** (8), **Painted Canyon** (12), **Barnyard** (15), **Counting Cove** (14), **Cozy Village** (23), **Rainbow Meadow** (19), **Puzzle Peaks** (21), **Story Grove** (31), **Tinker Lab** (34) and **Lantern Lake** (32, grown-up puzzles, shown to a child behind its signpost).
 
 <!-- end generated -->
 
@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 224 games; the 191 child games are listed below and the 33 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 190 games, and "grown-up" (13 and up) is played by 72 games: the 33 grown-up puzzles and 39 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 225 games; the 191 child games are listed below and the 34 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 190 games, and "grown-up" (13 and up) is played by 73 games: the 34 grown-up puzzles and 39 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -311,7 +311,7 @@ A separate route for grown-ups (two taking turns, or **Just me** with a puzzle s
 
 <!-- generated: grown-up count (npm run game-docs) -->
 
-These 33 are island games for the grown-up band: Marble Jump in Puzzle Peaks, Log Roll in Tinker Lab and 31 in Lantern Lake. All play by touch on the island; 25 are touch-only, and 8 also play with a controller on the couch.
+These 34 are island games for the grown-up band: Marble Jump in Puzzle Peaks, Log Roll in Tinker Lab and 32 in Lantern Lake. All play by touch on the island; 26 are touch-only, and 8 also play with a controller on the couch.
 
 <!-- end generated -->
 
@@ -354,6 +354,7 @@ Pond Conga was the last that took only a controller; the island's route to a con
 | [Observatory Files](docs/games/observatory-files.md) | Lantern Lake | 5 | turn an invented sky chart and switch between the dock and the hilltop until one lettered setting fits two watchers' drawings; say Can't tell while two still fit (the worked case, school's top and grown-ups) |
 | [Workshop Cases](docs/games/workshop-cases.md) | Lantern Lake | 3 | read three neighbors' tested prototype carts in a results table (a tick or cross for each of four conditions), then build one cart from a six-part workshop tray that passes all four; copying each condition's winner clashes on one socket, so she swaps in the part that does both jobs (school, about 10 and up, and grown-ups) |
 | [The Water Commissioner](docs/games/water-commissioner.md) | Lantern Lake | 2 | A spring sits at the top of a hillside town, with two public fountains, a bath, a house and a few stone basins below it, each stone showing its height. She taps faint marks to lay stone channels and taps again to lift them, then opens the spring for a dry day and a full day. The town's rule is the old one: every public fountain runs before any bath or house, every channel falls, and the fewest channels win. The learning is planning a network under an order constraint. |
+| [Box Balance](docs/games/box-balance.md) | Lantern Lake | 2 | One seesaw with lettered A boxes and blocks on both trays: take the same off both trays and share until one A box stands alone across from blocks, which is its weight. |
 
 <!-- end generated -->
 
