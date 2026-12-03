@@ -50,7 +50,7 @@ export function lakePostcard(id: LakeIsland) {
   flap.picture.removeChildren().forEach((child) => child.destroy({ children: true }));
   const mark = new Graphics();
   island(mark, id, 0, 0, 0.76);
-  flap.picture.addChild(mark, label(LAKE_ISLAND[id], 17, 29));
+  flap.picture.addChild(mark, label(LAKE_ISLAND[id], 21, 31));
   return flap;
 }
 
@@ -58,7 +58,7 @@ export function postcardSky(id: LakeIsland, sky: Sky) {
   const c = new Container();
   const picture = weatherArt(sky, 70);
   picture.y = -8;
-  c.addChild(picture, label(LAKE_ISLAND[id], 17, 33));
+  c.addChild(picture, label(LAKE_ISLAND[id], 21, 35));
   return c;
 }
 
@@ -70,7 +70,7 @@ export function dayMarker(day: Day) {
     g.circle(x, -12, 11).fill(swatch.purple.line);
     g.circle(x + 4, -15, 8).cut();
   }
-  c.addChild(g, label(day === 0 ? 'Tomorrow' : 'Day after', 14, 17));
+  c.addChild(g, label(day === 0 ? 'Tomorrow' : 'Day after', 18, 19));
   return c;
 }
 
@@ -104,9 +104,9 @@ export function lakeScene(l: LakeLayout) {
       .fill(swatch.yellow.light)
       .stroke({ width: 3, color: swatch.orange.line });
   }
-  g.roundRect(x - 54, ty + 20, 108, 23, 10).fill(cream);
+  g.roundRect(x - 64, ty + 19, 128, 26, 11).fill(cream);
   const c = new Container();
-  const title = label('Lantern Lake', 17, ty + 31);
+  const title = label('Lantern Lake', 21, ty + 32);
   title.x = x;
   c.addChild(g, title);
   return c;
