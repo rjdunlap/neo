@@ -100,7 +100,7 @@ import { frameFor } from './ribbon-workshop/frame';
 import { UNIT } from './ribbon-workshop/logic';
 import { flatLayout, flatTargets } from './sorting-machine/flat';
 import { isFlat, LEVELS as machineLevels, machineLayout } from './sorting-machine/logic';
-import { comebackLayout } from './species-comeback/game';
+import { comebackLayout } from './species-comeback/layout';
 import { makeRound as makeComeback, PLANS as comebackPlans } from './species-comeback/logic';
 import { touchLayout as bedLayout } from './sudoku-garden/layout';
 import { LEVELS as bedLevels, planFor as bedPlan } from './sudoku-garden/logic';
