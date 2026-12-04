@@ -60,6 +60,11 @@ Refilled again 2026-12-04 (midday) from the definitions' *What comes next* secti
 
 Refilled 2026-12-04 after Define Puppet Workshop *A second cam shape*: queued `puppet-workshop` level 5 to build and added Define Gear Garden 4–5 from its definition's *What comes next* (checked against `LEVELS` on `origin/main` and open PRs) to keep five unclaimed lines in Next ten.
 
+Refilled 2026-12-04 evening from the game pages' and definitions' open items (each checked against `LEVELS` on `origin/main` and the open pull requests): Define Campsite's school middle rung, Define Orbit Garden's toss-speed slider and Define Bunny Patches' 8 × 8 par rung went to Next ten. Queued here:
+
+- **Define `orbit-garden` *Two worlds, one toss*** (docs only; from [Orbit Garden's *Later*](definitions/orbit-garden.md#later); school/grown-up), after the toss-speed slider define: the same toss on two worlds with different pulls, side by side, and which one goes round; no new bodies, fuel or timers.
+- **Define `photo-safari` *Night Garden* cast** (docs only; from [Night Safari's *Left for later*](definitions/night-safari.md#left-for-later)), once the game has gone 24 hours without a commit: owl, bat and fireflies in place of level 18's cast, from the zoo-animals study's packet; no off-screen sky line (that needs the study's named reviewer).
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.

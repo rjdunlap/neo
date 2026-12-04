@@ -1,6 +1,6 @@
 # Drift Cards, level 7: A wider fog (definition)
 
-**Not built yet.** Grown-up level 7, after grown-up level 4 *[Fewest cards](drift-cards-4.md)*; the build line is in [READY](../READY.md#next-ten). This is the grown-up Lantern Lake case named in [the first definition's What comes next](drift-cards.md#what-comes-next): a bigger case at the grown-up size, with a larger fog.
+**Built:** grown-up level 7, *A wider fog* ([PR #2802](https://github.com/rjdunlap/neo/pull/2802)), after grown-up level 4 *[Fewest cards](drift-cards-4.md)*. The [game page](../games/drift-cards.md#design-notes) records the shipped rules.
 
 ## Why this rung
 
