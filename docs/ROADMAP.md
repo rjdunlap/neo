@@ -57,6 +57,8 @@ Implementation queue items are [same-game batches](SESSION-GUIDE.md#same-game-ba
 
 The list lives in [READY.md](READY.md): **Next ten** in priority order, then **Queued** slices grouped by game, one bounded session per line with its check tier. Pick from it as the steps above say; a landed slice's line is deleted there at closeout.
 
+**In flight:** Sand Table rendering split (codebase review item 9, `codex/neo-ready-sand-table-art`). Move the tray surface, breeze marks and dune markings into game-only drawing helpers. Depends on the shipped levels 1–6. Expected files: `src/games/sand-table/game.ts`, `src/games/sand-table/terrain-art.ts`, the codebase review and verification.
+
 ### Chunks
 
 Chunk numbers are stable IDs that other documents cite; rows are grouped by status, not by number: the rework first, then ready, define, research when selected, decision and person, and inside a group the chunk a session would take first comes first. Detail and history live behind the links.
