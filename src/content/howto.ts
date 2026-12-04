@@ -228,6 +228,7 @@ import { HOW_TO as wordStackHowTo } from '../games/word-stack/howto.ts';
 import { HOW_TO as wordTrailsHowTo } from '../games/word-trails/howto.ts';
 import { HOW_TO as workshopCasesHowTo } from '../games/workshop-cases/howto.ts';
 import { HOW_TO as workshopDetectiveHowTo } from '../games/workshop-detective/howto.ts';
+import { HOW_TO as zoomWalkHowTo } from '../games/zoom-walk/howto.ts';
 // END game imports
 
 /**
@@ -473,6 +474,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'word-trails': wordTrailsHowTo,
   'workshop-cases': workshopCasesHowTo,
   'workshop-detective': workshopDetectiveHowTo,
+  'zoom-walk': zoomWalkHowTo,
   // END game entries
 };
 

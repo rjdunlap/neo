@@ -55,7 +55,7 @@ For when there is one; nothing has been tried on an iPad yet.
 
 <!-- generated: land counts (npm run game-docs) -->
 
-The island is a world of **11 themed lands**: **Bubble Beach** (17), **Music Mountain** (8), **Painted Canyon** (12), **Barnyard** (15), **Counting Cove** (14), **Cozy Village** (23), **Rainbow Meadow** (19), **Puzzle Peaks** (21), **Story Grove** (31), **Tinker Lab** (34) and **Lantern Lake** (34, grown-up puzzles, shown to a child behind its signpost).
+The island is a world of **11 themed lands**: **Bubble Beach** (17), **Music Mountain** (8), **Painted Canyon** (12), **Barnyard** (15), **Counting Cove** (14), **Cozy Village** (23), **Rainbow Meadow** (19), **Puzzle Peaks** (21), **Story Grove** (31), **Tinker Lab** (35) and **Lantern Lake** (34, grown-up puzzles, shown to a child behind its signpost).
 
 <!-- end generated -->
 
@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 228 games; the 192 child games are listed below and the 36 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 190 games, and "grown-up" (13 and up) is played by 78 games: the 36 grown-up puzzles and 42 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 229 games; the 193 child games are listed below and the 36 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 191 games, and "grown-up" (13 and up) is played by 78 games: the 36 grown-up puzzles and 42 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -267,6 +267,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Pond Merge](docs/games/pond-merge.md) | pre-K–school | Tinker Lab | 3 | drop sleepy friends into a round pond; two of the same size that touch pop into the next size up, from egg to chick to duckling to duck |
 | [Orbit Garden](docs/games/orbit-garden.md) | school–grown-up | Tinker Lab | 3 | toss a seed pod soft, middle or hard round a tiny garden world: too soft falls in and grows a flower, too hard flies away, just right goes all the way round through the hoop and back to the basket (level 1) |
 | [Roll Table](docs/games/roll-table.md) | pre-K–school | Tinker Lab | 3 | pull back a ball on a wooden table and let go: it rolls the other way and clacks into a rack of six pins |
+| [Zoom Walk](docs/games/zoom-walk.md) | school | Tinker Lab | 3 | a big slider pulls the view back from a garden ant on a leaf, past a grown-up, a blue whale, the tallest mountain, the Moon and the Earth, out to the Sun; she taps each thing to hear its name and a rounded comparison with the thing before it. |
 
 <!-- end generated -->
 
@@ -618,6 +619,7 @@ BROWSER_SUITE=woods WOODS_ONLY=penguin npm run test:browser       # one game's o
 | `rainbreak` | Rainbreak by touch: level 1 a free preview rain, the wrong helpers on the circles (one miss), a shown hint, then a clear path (1 miss/1 hint); level 3 on a phone upright: FAN spends the only A, comes back, NET and DAM clear the path (0/0) | Ghost finger: `FINGER_ONLY=rainbreak` |
 | `wordtrails` | Word Trails by touch: level 1 a non-word given back, a crossing that does not reach and a free short walk, the back arrow, a shown hint, then the trail to the friend (0 miss/1 hint); level 3 on a phone upright: a word up through the trail, a word across it, Go (0/0) | Ghost finger: `FINGER_ONLY=word-trails` |
 | `wordhop` | Word Hop by touch: level 1 a two-letter tap (a miss), a hop into a way that stops short and back, a shown hint, then the climb to the friend (1 miss/1 hint); level 3 on a phone upright: planned hops to the rest ledge, the next part, the friend (0/0); grown-up level 4 upright: a miss, the longer way kept by a hint, one hop over the shortest (1/1); level 6 in the fewest hops (0/0) | Ghost finger: `FINGER_ONLY=word-hop` |
+| `zoomwalk` | Zoom Walk by touch: level 1 drags the slider out stop by stop to the Sun and taps it (0/0); level 3 on a phone upright: a wrong tick (one miss, the copies line up), Show a hint twice (counts one), then the help to the end (1 miss/1 hint) | Ghost finger: `FINGER_ONLY=zoom-walk` |
 | `wordstack` | Word Stack by touch: level 1 a non-word given back, a short word that tips at Go (a miss), a shown hint, then the bridge across (1 miss/1 hint); level 3 on a phone upright: the words between the posts, Go (0/0) | Ghost finger: `FINGER_ONLY=word-stack` |
 | `letterbumpers` | Letter Bumpers by touch: level 1 a shot that catches nothing new twice (two misses, the second lights a hint), a shown hint, then the round's next moves until the sign lights; level 3 on a phone upright: two family words by the round's next moves (0/0) | Ghost finger: `FINGER_ONLY=letter-bumpers` |
 | `wordherd` | Word Herd by touch: level 1 a bell before a call (free), a letter that does not come next (a miss), the fence right there (free), a walk and the back arrow (free), a shown hint, then into the barn (1 miss/1 hint); level 3 on a phone upright: the round's next moves with a WAIT on a stump (0/0) | Ghost finger: `FINGER_ONLY=word-herd` |

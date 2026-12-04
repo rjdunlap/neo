@@ -78,6 +78,7 @@ import { createSuite as createRainbreak } from './suites/rainbreak-play.mjs';
 import { createSuite as createWordTrails } from './suites/word-trails-play.mjs';
 import { createSuite as createWordHop } from './suites/word-hop-play.mjs';
 import { createSuite as createLetterBumpers } from './suites/letter-bumpers-play.mjs';
+import { createSuite as createZoomWalk } from './suites/zoom-walk-play.mjs';
 import { createSuite as createWordHerd } from './suites/word-herd-play.mjs';
 import { createSuite as createWordKitchen } from './suites/word-kitchen-play.mjs';
 import { createSuite as createPackUnpack } from './suites/pack-unpack-play.mjs';
@@ -468,6 +469,7 @@ export const SUITES = [
   'wordtrails',
   'wordhop',
   'letterbumpers',
+  'zoomwalk',
   'wordherd',
   'wordkitchen',
   'packunpack',
@@ -705,6 +707,7 @@ export const ALL_SUITES = [
   'wordtrails',
   'wordhop',
   'letterbumpers',
+  'zoomwalk',
   'wordherd',
   'wordkitchen',
   'packunpack',
@@ -1150,6 +1153,7 @@ export function createChecks(fixture) {
   install(createWordTrails(shared));
   install(createWordHop(shared));
   install(createLetterBumpers(shared));
+  install(createZoomWalk(shared));
   install(createWordHerd(shared));
   install(createWordKitchen(shared));
   install(createPackUnpack(shared));
@@ -1464,6 +1468,7 @@ export async function runSuite(suite, fixture) {
     wordTrailsPlay,
     wordHopPlay,
     letterBumpersPlay,
+    zoomWalkPlay,
     wordHerdPlay,
     wordKitchenPlay,
     packUnpackPlay,
@@ -1759,6 +1764,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'wordtrails') await wordTrailsPlay();
   if (suite === 'all' || suite === 'wordhop') await wordHopPlay();
   if (suite === 'all' || suite === 'letterbumpers') await letterBumpersPlay();
+  if (suite === 'all' || suite === 'zoomwalk') await zoomWalkPlay();
   if (suite === 'all' || suite === 'wordherd') await wordHerdPlay();
   if (suite === 'all' || suite === 'wordkitchen') await wordKitchenPlay();
   if (suite === 'all' || suite === 'packunpack') await packUnpackPlay();
