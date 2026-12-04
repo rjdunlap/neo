@@ -1,5 +1,5 @@
-import { Circle, Container, Graphics, Rectangle } from 'pixi.js';
-import { swatch, wood } from '../../art/palette';
+import { Circle, Container, Graphics } from 'pixi.js';
+import { swatch } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import type { LineVars } from '../../audio/voice';
 import type { LineId } from '../../content/voice-script';
@@ -9,7 +9,6 @@ import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import { lessonStyle } from '../../app/lesson';
 import { RoundButton } from '../../ui/buttons';
-import { label } from '../../ui/text';
 import { symbol } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
@@ -22,7 +21,18 @@ import {
   MUNCH_PLACES,
   type MunchPlace,
 } from './art';
-import { BASKET_COOKIE, BOX_H, BOX_W, munchLayout, STACK_H, STACK_W } from './layout';
+import { BASKET_COOKIE, munchLayout } from './layout';
+import {
+  BOX_SPOTS,
+  BOXED_COOKIE,
+  boxArt,
+  caveDoorArt,
+  drawBoxSign,
+  drawOrderSign,
+  drawTray,
+  padArt,
+  stackArt,
+} from './parts';
 import {
   BOX_SIZE,
   canPack,
@@ -68,47 +78,6 @@ interface Snack {
 
 /** Seconds of a quiet table in the sharing lesson before the next monster glows and the pet asks for it. */
 const LESSON_NUDGE = 6;
-
-/** Lunch boxes: where the four cookies sit in a box (a 2 × 2 grid of places), and how big they are there. */
-const BOX_SPOTS = [
-  { x: -27, y: -10 },
-  { x: 27, y: -10 },
-  { x: -27, y: 28 },
-  { x: 27, y: 28 },
-];
-const BOXED_COOKIE = 0.4;
-
-/** An open lunch box with four cookie places; its lid (child `lid`) shuts across the top edge once it is packed. */
-function boxArt(): Container {
-  const box = new Container();
-  const body = new Graphics()
-    .roundRect(-BOX_W / 2, -BOX_H / 2, BOX_W, BOX_H, 14)
-    .fill(wood.light)
-    .stroke({ width: 5, color: wood.line });
-  for (const p of BOX_SPOTS) body.circle(p.x, p.y, 19).fill({ color: wood.fill, alpha: 0.35 });
-  const lid = new Graphics()
-    .roundRect(-BOX_W / 2 - 4, -BOX_H / 2 - 12, BOX_W + 8, 22, 8)
-    .fill(swatch.red.fill)
-    .stroke({ width: 4, color: swatch.red.line });
-  lid.label = 'lid';
-  lid.visible = false;
-  box.addChild(body, lid);
-  return box;
-}
-
-/** The stack of empty lunch boxes, three high. */
-function stackArt(): Container {
-  const c = new Container();
-  for (let i = 0; i < 3; i++) {
-    const b = boxArt();
-    b.scale.set(1.1, 0.42);
-    b.position.set((i % 2) * 6 - 3, 40 - i * 40);
-    b.getChildByLabel('lid')!.visible = true;
-    c.addChild(b);
-  }
-  c.hitArea = new Rectangle(-STACK_W / 2, -STACK_H / 2, STACK_W, STACK_H);
-  return c;
-}
 
 class MonsterMunch implements Game {
   readonly plan: MunchPlan;
@@ -175,16 +144,7 @@ class MonsterMunch implements Game {
       this.plan.mode === 'leftover' ||
       this.plan.mode === 'friends' ||
       this.plan.mode === 'even';
-    const door = new Graphics()
-      .roundRect(-40, -45, 80, 95, 38)
-      .fill(wood.line)
-      .circle(0, -10, 18)
-      .fill(swatch.green.fill)
-      .circle(-6, -14, 3)
-      .fill(wood.line)
-      .circle(6, -14, 3)
-      .fill(wood.line);
-    this.cave = new RoundButton(door, swatch.purple, 60, () => this.callFriend());
+    this.cave = new RoundButton(caveDoorArt(), swatch.purple, 60, () => this.callFriend());
     this.cave.visible = this.plan.mode === 'friends';
     ctx.stage.addChild(this.background, this.tray, this.sign, this.bell, this.cave, this.stack, this.glow);
     this.stack.visible = this.plan.mode === 'boxes';
@@ -415,62 +375,8 @@ class MonsterMunch implements Game {
         this.plan.mode === 'friends' ||
         this.plan.mode === 'boxes');
     if (!this.sign.visible) return;
-    if (this.plan.mode === 'boxes') return this.drawBoxSign();
-    const board = new Graphics()
-      .roundRect(-12, 60, 24, 90, 6)
-      .fill(wood.fill)
-      .stroke({ width: 5, color: wood.line })
-      .roundRect(-140, -80, 280, 160, 22)
-      .fill(wood.light)
-      .stroke({ width: 7, color: wood.line });
-    this.sign.addChild(board);
-    // In FOODS order, as orderWords says them.
-    const items: [number, Food][] = FOODS.filter((f) => want[f] > 0).map((f) => [want[f], f]);
-    items.forEach(([n, food], i) => {
-      const one = items.length === 1;
-      const x = one ? 0 : -68 + i * 136;
-      const y = this.plan.dots ? -22 : 0;
-      const text = label(String(n), 68, wood.line);
-      text.position.set(one ? -45 : x - 28, y);
-      const art = foodArt(food);
-      art.scale.set(one ? 0.75 : 0.5);
-      art.position.set(one ? 50 : x + 30, y);
-      this.sign.addChild(text, art);
-    });
-    if (this.plan.mode === 'friends') {
-      const each = label('each', 30, wood.line);
-      each.position.set(0, -108);
-      this.sign.addChild(each);
-    }
-    if (this.plan.dots) {
-      const g = new Graphics();
-      const n = want[this.kind];
-      for (let i = 0; i < n; i++)
-        g.circle((i - (n - 1) / 2) * 34, 46, 12)
-          .fill(wood.fill)
-          .stroke({ width: 3, color: wood.line });
-      this.sign.addChild(g);
-    }
-  }
-
-  /** Lunch boxes' sign: a box with its four cookie places filled, beside a 4. */
-  private drawBoxSign() {
-    const board = new Graphics()
-      .roundRect(-130, -72, 260, 144, 22)
-      .fill(wood.light)
-      .stroke({ width: 7, color: wood.line });
-    const four = label(String(BOX_SIZE), 68, wood.line);
-    four.position.set(-62, 0);
-    const box = boxArt();
-    box.position.set(50, 4);
-    box.scale.set(0.9);
-    for (const p of BOX_SPOTS) {
-      const c = foodArt('cookie');
-      c.scale.set(BOXED_COOKIE);
-      c.position.set(p.x, p.y);
-      box.addChild(c);
-    }
-    this.sign.addChild(board, four, box);
+    if (this.plan.mode === 'boxes') return drawBoxSign(this.sign);
+    drawOrderSign(this.sign, want, this.plan.mode === 'friends', this.plan.dots ? want[this.kind] : null);
   }
 
   // Lunch boxes (level 14) ------------------------------------------------------
@@ -1001,16 +907,7 @@ class MonsterMunch implements Game {
     this.clearPads();
     this.sign.visible = false;
     for (const value of values) {
-      const node = new Container();
-      node.addChild(
-        new Graphics()
-          .circle(0, 6, 62)
-          .fill({ color: swatch.blue.line, alpha: 0.25 })
-          .circle(0, 0, 62)
-          .fill(swatch.white.fill)
-          .stroke({ width: 7, color: swatch.blue.fill }),
-        label(String(value), 64, swatch.blue.line),
-      );
+      const node = padArt(value);
       onTap(node, () => this.pick(value, answer), { radius: 70 });
       node.scale.set(0);
       void this.ctx.tw.to(
@@ -1275,11 +1172,7 @@ class MonsterMunch implements Game {
     this.view = v;
     const lay = this.munchLayout();
     drawPlace(this.background, this.place, v.w, v.h);
-    this.tray
-      .clear()
-      .roundRect(lay.tray.x, lay.tray.y, lay.tray.w, lay.tray.h, 32)
-      .fill({ color: wood.light, alpha: 0.85 })
-      .stroke({ width: 5, color: wood.fill });
+    drawTray(this.tray, lay.tray);
 
     this.monsters.forEach((m, i) => {
       m.scale.set(lay.scale);
