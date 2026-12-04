@@ -1,0 +1,1 @@
+**Define `bunny-patches` *Big meadow par*, an 8 × 8 grown-up rung** (docs only; from [Bunny Patches' open items](../../definitions/bunny-patches.md)): an 8 × 8 meadow from an audited bank (the seeded search is too slow on a phone, as level 4 found) with a par in hints or crossings and a shelf for finished meadows; then queue its build.
