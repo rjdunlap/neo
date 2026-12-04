@@ -60,9 +60,7 @@ Refilled again 2026-12-04 (midday) from the definitions' *What comes next* secti
 
 Refilled 2026-12-04 after Define Puppet Workshop *A second cam shape*: queued `puppet-workshop` level 5 to build and added Define Gear Garden 4–5 from its definition's *What comes next* (checked against `LEVELS` on `origin/main` and open PRs) to keep five unclaimed lines in Next ten.
 
-Refilled 2026-12-04 evening from the game pages' and definitions' open items (each checked against `LEVELS` on `origin/main` and the open pull requests): Define Campsite's school middle rung (defined the same day as [level 3](definitions/campsite-3.md)), Define Orbit Garden's toss-speed slider and Define Bunny Patches' 8 × 8 par rung went to Next ten. Queued here:
-
-- **Define `orbit-garden` *Two worlds, one toss*** (docs only; from [Orbit Garden's *Later*](definitions/orbit-garden.md#later); school/grown-up), after the toss-speed slider define: the same toss on two worlds with different pulls, side by side, and which one goes round; no new bodies, fuel or timers.
+Refilled 2026-12-04 evening from the game pages' and definitions' open items (each checked against `LEVELS` on `origin/main` and the open pull requests): Define Campsite's school middle rung (defined the same day as [level 3](definitions/campsite-3.md)), Define Orbit Garden's toss-speed slider (defined 2026-12-04; its build and *Two worlds, one toss* define moved to Next ten) and Define Bunny Patches' 8 × 8 par rung went to Next ten.
 
 ### Project review (2026-11-28)
 

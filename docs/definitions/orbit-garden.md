@@ -1,6 +1,6 @@
 # Orbit Garden: the first path toy (definition)
 
-Defined 2026-11-30 as slice 6 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order). The study asked for one fixed body, three authored launch choices, reversible trials, a finite trajectory, an exact finish, the solver and its tolerances, and the difference from Planet Hop. This file holds those, two buildable levels and the checks the build must pass. Built 2026-12-01 as [levels 1–2](../games/orbit-garden.md) ([PR #2586](https://github.com/rjdunlap/neo/pull/2586)).
+Defined 2026-11-30 as slice 6 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order). The study asked for one fixed body, three authored launch choices, reversible trials, a finite trajectory, an exact finish, the solver and its tolerances, and the difference from Planet Hop. This file holds those, two buildable levels and the checks the build must pass. **Built:** levels 1–3 ([levels 1–2](../games/orbit-garden.md), [PR #2586](https://github.com/rjdunlap/neo/pull/2586); level 3, [PR #2599](https://github.com/rjdunlap/neo/pull/2599)); to build level 4, read “[Level 4, *Speed slider*](#level-4-speed-slider-grownup)”.
 
 **Fun action and purpose:** the pet stands on a floating basket above a tiny round garden world and tosses a seed pod sideways: a soft, a middle or a hard toss. The pod's trail stays drawn. Too soft and it curves down and lands, and a flower grows where it touched. Too hard and it sails off past the edge. Just right and it goes all the way round and drops back into the basket. The learning: the pull points at the middle of the world, and how fast you go sideways decides whether you fall in, go round, or get away. A softer toss dips closer on the far side.
 
@@ -128,6 +128,72 @@ Trails from the first garden stay faint into the second, so she can read the sec
 
 **Check tier for the build:** a new interaction on an existing game (four buttons, two hoops): typecheck, unit tests, one filtered scripted play of level 3 (a free wrong toss, one hint), one upright phone screenshot, `fingerdemo` at 3; `npm run build` is not needed unless shared files change.
 
+## Level 4, *Speed slider* (`grownup`)
+
+Defined 2026-12-04, docs only, from [Later](#later): a continuous toss-speed slider with a stated tolerance band in place of levels 1–3's preset buttons. A **`grownup`-only** rung; school stays 1–3, and the game stays in Tinker Lab. One same-game build batch: the model and tests, the slider layout/art/playback, then voice, how-to card, ghost finger and play. Not built yet.
+
+**Fun action and purpose:** instead of tapping one of three or four preset toss buttons, the player dials in a launch speed `v` (`0.50` to `1.50` in `0.01` steps) on a slider, nudges by `0.01` with `−` / `+` if wanted, and presses **Toss**. Every speed across `0.50..1.50` runs the exact same velocity Verlet solver (`flightSpeed(v, dir)`). Below `0.64`, the pod falls onto the world and grows a flower; from `0.64` to `1.08`, it loops all the way round and returns to the basket — dipping close below `1.00`, holding the circle at `1.00`, and swinging **wider** than `1.00` for `1.01..1.08`; from `1.09` up, it leaves the garden past `EDGE_R = 1.4` (`v >= √2 ≈ 1.414` is unbound). The player reads previous trails and brackets the hoop's gate into its passing speed band. No fuel, countdowns, timers or extra bodies.
+
+### The model (`logic.ts`)
+
+Levels 1–3 keep their `TOSSES` buttons unchanged. Level 4 adds continuous slider constants and helpers using the same Verlet integrator:
+
+- **Constants:**
+  - `V_MIN = 0.50`, `V_MAX = 1.50`, `V_STEP = 0.01` (101 discrete slider speeds, rounded to integer hundredths `Math.round(v * 100) / 100`), `V_START = 0.60`.
+  - **`HOOP_HALF_4 = 0.06`** (model units in radius, tighter than levels 1–2's `0.08` and level 3's `0.14`).
+- **Solver (`flightSpeed(v, dir, stepsPerCircle = STEPS_PER_CIRCLE)`):** runs the existing velocity Verlet loop (`WORLD_R = 0.25`, `EDGE_R = 1.4`, `dt = 2π / stepsPerCircle`, limit `1.5 * stepsPerCircle`) for any speed `v`, memoised by `${Math.round(v * 100)}:${dir}:${stepsPerCircle}`. `flight(toss, dir, stepsPerCircle)` delegates to `flightSpeed(SPEED[toss], dir, stepsPerCircle)` so the loop is never duplicated.
+- **Verification across `0.50..1.50` at 2000 and 4000 steps** (scratch run 2026-12-04):
+  - `0.50..0.63` → `'landed'` (`r <= 0.25`); `0.64..1.08` → `'round'` (far-side `r(180°)` spans `0.2575` at `0.64` to `1.3992` at `1.08`); `1.09..1.50` → `'away'` (`r >= 1.4`).
+  - Zero `'limit'` endings and identical endings at 2000 and 4000 steps for all 101 speeds; energy drift `< 1e-3` everywhere.
+- **Tolerance band & judgement:**
+  - `judgeSpeed(garden, v, dir)` runs `flightSpeed(v, dir)`; returns `f.ending` if `!== 'round'`, else `passHoop(f, garden.hoops[0])` (`'through' | 'inside' | 'wide'`).
+  - `speedBand(hoop, dir = 1)` scans all 101 discrete speeds in `[V_MIN, V_MAX]` and returns `{ min, max, speeds }` where `f.ending === 'round'` and `passHoop(f, hoop) === 'through'`. Because `r(θ)` is strictly increasing in `v` for bound orbits, the passing speeds always form one contiguous interval `[min, max]`.
+  - `hintSpeed(garden)` returns `garden.targetSpeed` (always inside `speedBand(garden.hoops[0])`).
+- **Targets and stated tolerance bands (`HOOP_HALF_4 = 0.06`):**
+
+  | Regime | Target speeds | Angles | Hoop `rh` range | Passing speed band width |
+  | --- | --- | --- | --- | --- |
+  | Deep dip | `0.72`, `0.78` | `120°..240°` | `0.350..0.509` | `7–9` steps (`[0.68..0.76]`, `[0.75..0.81]`) |
+  | Gentle dip | `0.85`, `0.92` | `120°..240°` | `0.566..0.786` | `5–6` steps (`[0.82..0.87]`, `[0.90..0.94]`) |
+  | Circle / wide | `1.00`, `1.04` | `120°..240°` | `1.000..1.178` | `3–4` steps (`[0.98..1.01]` / `[0.99..1.01]`, `[1.03..1.05]`) |
+
+  Checked across all 30 `(targetV, angle)` pairs (`[0.72, 0.78, 0.85, 0.92, 1.00, 1.04]` × `[120°, 150°, 180°, 210°, 240°]`): `radiusAt` matches `formulaR` within `2e-5`, and the passing `[min..max]` set is identical at 2000 and 4000 steps. The three regimes' passing bands are disjoint (`<= 0.81`, `0.82..0.94`, `>= 0.98`), so a garden's previous winning speed never sits inside the next garden's band.
+- **Round structure (`makeRound(4, rng)`):**
+  - One seeded `dir` (`1 | -1`) per round.
+  - **Three gardens** per round: one picked from each regime (`[0.72, 0.78]`, `[0.85, 0.92]`, `[1.00, 1.04]`) in seeded order (`rng.shuffle`), at three **distinct** seeded angles drawn from `[120°, 150°, 180°, 210°, 240°]`. Each hoop has `{ theta, r: formulaR(targetSpeed, theta), half: HOOP_HALF_4 }`.
+
+### Controls, screen and trails (`layout.ts`, `art.ts`, `game.ts`)
+
+- **Controls:**
+  - **Speed slider:** `88 × 88` handle moved with `draggable(..., { lift: 0, ... })` constrained to the track, plus `onTap` along the track to jump directly to any `0.01` step. Non-interactive tick marks at `0.50`, `0.75`, `1.00`, `1.25`, `1.50` and a crisp numeric speed readout pill (`0.xx`, plus `±0.06 hoop` badge).
+  - **`−` and `+` nudge buttons (`84 × 84`):** step the slider by `∓0.01` so thumb lift never spoils a precise `1.00` or `1.04` setting.
+  - **`Toss` button (`180 × 104`):** launches the seed pod at the current slider speed (`v`).
+  - Garden 0 starts at `V_START = 0.60`; gardens 1–2 keep the player's last speed so they adjust directly from the faint trails already on screen.
+- **Layout (`sliderLayout(view)`):** every target is at least `84` logical units (well over `grownup`'s `64`-unit floor and `42.7` CSS px on a `390 × 844` phone), clear of `Home and help` (`0..115, 0..210`), `the guide` (`0..150, h - 170..h`), and the garden circle (`EDGE_R * scale >= 280 > 200` on all views):
+  - **Upright (`view.h > view.w`):** horizontal slider at `sliderY = view.h - 230` (`x0 = 84` to `x1 = view.w - 84`, `600` units wide on `768` = `6.0` units per `0.01` step); bottom action row at `rowY = view.h - 76` right of the guide (`−` at `x = 212`, `Toss` at `(170 + view.w - 24) / 2 = 457`, `+` at `view.w - 66`); garden centred in `top = 40` to `bottom = sliderY - 94` (`radius = 330` on `768 × 1024`, `364` on taller phones).
+  - **Sideways (`view.w >= view.h`):** right control column (`sliderX = view.w - 152`), vertical slider from `y = 420` (`0.50`) to `y = 100` (`1.50`), readout pill above at `y = 42`, `−` and `+` at `(sliderX ± 60, 524)`, `Toss` at `(sliderX, 656)`; garden left (`left = 130`, `right = view.w - 300`, `radius = 297` on `1024 × 768`).
+- **Trails:** keep up to the **4** most recent live trails in the current garden (cycling four distinct palette swatches; the latest at `0.9` alpha, older ones at `0.45`, destroying trails older than 4). On finishing a garden, its winning trail moves to `faint` (`0.35` alpha) for comparison in the next garden.
+
+### Free tries, hints, words and registration
+
+- **Free tries and hints (`misses` always `0`, at most 1 hint per garden):**
+  - Any toss outside the hoop gets no boing and no miss (`misses = 0`), and plays the existing directional line (`orbit-garden.landed`, `orbit-garden.away`, `orbit-garden.inside`, `orbit-garden.wide`).
+  - `Show a hint` glows the exact passing `[band.min, band.max]` segment on the slider track (drawn from `speedBand(here.hoops[0], plan.dir)`), counts at most once per garden, and says `orbit-garden.hint.4`.
+- **Voice (`voice.ts`, `orbit-garden.*` device speech):**
+  - `orbit-garden.start.4`: `"Slide to pick a toss speed, then press Toss to send the pod through the hoop."`
+  - `orbit-garden.next.4`: `"A new hoop! Adjust the speed and toss again."`
+  - `orbit-garden.hint.4`: `"Try a speed inside the glowing band on the slider."`
+- **Registration & help (`index.ts`, `howto.ts`, `game.ts`):**
+  - `LEVELS` becomes `{ school: { min: 1, max: 3 }, grownup: { min: 1, max: 4 } }`. `describeLevel(4)`: `"Speed slider: dial in a toss speed that sweeps through the hoop"`.
+  - `howto.ts`: level 3's step gets `to: 3`; add `{ from: 4, text: 'Slide or nudge − / + to pick a speed, then tap Toss. The hoop gate is ±0.06 wide.' }`, level 4 finish `{ from: 4, text: 'The round ends after the third hoop.' }`, and note `{ from: 4, text: 'Every toss is a free try, never a mistake. Show a hint glows the passing speed band on the slider.' }`.
+  - `autotouch()` at level 4: on garden 0, if no toss has been made yet at `V_START = 0.60`, taps `Toss` once (a free landed try), then moves the slider to `hintSpeed(here)` (tapping the track / nudging) and taps `Toss`; on gardens 1–2, moves to `hintSpeed(here)` and taps `Toss`. `showMove()` taps `Toss` when already in `speedBand`, else moves to `hintSpeed(here)`.
+- **Rule & layout tests (`logic.test.ts`, `upright.test.ts`, `grownup-thumbs.test.ts`):**
+  - All 101 speeds `0.50..1.50` have identical endings (`landed` for `0.50..0.63`, `round` for `0.64..1.08`, `away` for `1.09..1.50`) at 2000 and 4000 steps, zero `'limit'`, energy drift `< 1e-3`.
+  - For every `(targetV, angle)` in the 3 regimes × 5 angles: `speedBand` is contiguous, matches at 2000 and 4000 steps, has width `>= 3` ticks, and contains `targetV`.
+  - Across 120 seeds of `makeRound(4, rng)`: 3 gardens, one per regime, 3 distinct angles, disjoint passing bands across gardens, `hintSpeed` finishes every garden (`judgeSpeed === 'through'`), and `V_START = 0.60` never sits in any garden's band.
+  - `upright.test.ts` & `grownup-thumbs.test.ts`: `sliderLayout(v)` passes `uprightProblems(v, targets, 64)` (all targets `>= 84`) and `EDGE_R * scale > 200` on every view in `UPRIGHT_VIEWS`, `minimum`, `sideways`, and `wide`.
+- **Check tier for the build:** new interaction on an existing game (slider + nudge + Toss): `npm run typecheck`, unit tests (`orbit-garden` + `grownup-thumbs`), one filtered scripted play of level 4 (free try, hint glow, finish), one upright phone screenshot, `fingerdemo` at `FINGER_ONLY=orbit-garden FINGER_LEVELS=4 FINGER_BAND=grownup`; `npm run build` not needed unless shared files change.
+
 ## How she plays
 
 - **The scene:** the round garden world in the middle, the edge as a soft dotted ring, the basket above it with the pet, and the hoop. Three large toss buttons, each a hand with one, two or three swoosh marks and a swatch of its trail colour. Touch-down presses the button and the pet winds up at once; the pod flies on release.
@@ -158,4 +224,4 @@ Trails from the first garden stay faint into the second, so she can read the sec
 
 ## Later
 
-Each needs its own definition (two hoops on one trail is [level 3](#level-3-two-hoops-one-trail-school-grownup), defined 2026-12-01): a grown-up slider of toss speed with a stated tolerance band in place of three buttons; comparing two worlds' pulls on the same toss; and a starting height other than 1. Moving or extra bodies, fuel, timers and crew stay out.
+Each needs its own definition (two hoops on one trail is [level 3](#level-3-two-hoops-one-trail-school-grownup), defined 2026-12-01; the grown-up toss-speed slider is [level 4](#level-4-speed-slider-grownup), defined 2026-12-04): comparing two worlds' pulls on the same toss (*Two worlds, one toss*); and a starting height other than 1. Moving or extra bodies, fuel, timers and crew stay out.
