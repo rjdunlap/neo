@@ -1,1 +1,0 @@
-**Define `bubble-cannon` *Fewest shots*, a grown-up par rung** (docs only; from [Bubble Cannon's build slices](../../definitions/bubble-cannon.md#build-slices) proposals): a grown-up rung that brings every friend down in as few shots as a reference player, after Memory Match's par course; frozen boards, the par from the solver, no clock or score beyond the par.

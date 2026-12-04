@@ -1,6 +1,6 @@
 # Bubble Cannon, levels 1–5 (definition)
 
-**Built:** levels 1–3 (PR #2711) and levels 4–5 (PR #2799); the proposals under “Build slices” are not defined.
+**Built:** levels 1–3 (PR #2711) and levels 4–5 (PR #2799). Level 6, *Fewest shots*, the grown-up par rung, is [defined separately](bubble-cannon-fewest-shots.md) (2026-12-04, not built); the other proposals under “Build slices” are not defined.
 
 Defined 2026-12-03 for [chunk 26](../ROADMAP.md#chunks) (gaps against popular mobile games), from its [IDEAS row](../IDEAS.md#candidates) ("the circle-only second use of Block Topple's pull", promoted 2026-10-14). **Ready to build:** every call below has a default the build uses under the [October 23 standing rules](../archive/DECISIONS-2026-10-23.md#standing-rules) (S4: a small hand-written deterministic model in the game's own `logic.ts`, no physics library; S8: the definition's identity, land, band and accounting). None needs a content reviewer or the developer. Proposed game ID `bubble-cannon`; it is **upright-ready from its first build** (`upright: true`), since a shooter aimed upward is a tall game.
 
@@ -124,7 +124,7 @@ Made with a throwaway script while writing this definition (the build's rule tes
 1. **Levels 1–3 as a registered, upright-ready game** (built; new-game tier): `logic.ts` with the grid, path, sticking, popping, dropping, loading, windows, solver and layout, their rule tests and `upright.test.ts`, the scene, art, sound, voice lines, how-to card with ghost finger, registry and land, plus a `browser-check.mjs` case and its README row. Its `BandLevels` caps the table at 3 (`prek: { min: 1, max: 3 }`, `school: { min: 2, max: 3 }`). One filtered scripted play upright at 390 × 844 (level 1, then level 3 with one miss and one hint) and one upright screenshot.
 2. **Levels 4–5** (new rules on the existing interaction): the bunch boards, the neck filter, the short path at level 5 with its full-path hint, voice and how-to steps, and the full ranges above.
 
-Later, as proposals only: a swap between the loaded and waiting bubble (a school choice), a grown-up rung that brings every friend down in as few shots as a reference player (like Memory Match's par course) (being defined: claimed 2026-12-04, branch `claude/define-bubble-cannon-fewest-shots`), boards she builds for the pet to solve, and stone bubbles that never pop and only come down in a drop.
+Later, as proposals only: a swap between the loaded and waiting bubble (a school choice), a grown-up rung that brings every friend down in as few shots as a reference player (like Memory Match's par course; [defined](bubble-cannon-fewest-shots.md) as level 6, *Fewest shots*, not built), boards she builds for the pet to solve, and stone bubbles that never pop and only come down in a drop.
 
 ## Phone playtest questions
 
