@@ -51,4 +51,18 @@ export const VOICE = {
   'fsums8.right': ['Yes! All four fruit make {n}!'],
   'fsums8.next': ['A new tree! Make {n} with all four fruit.'],
   'fsums8.done': ['Two trees, and every fruit used! Great thinking!'],
+  // The pet's lesson at level 1 and the see-why at levels 1–2 (docs/definitions/pet-lessons.md): device speech until
+  // `fsumslesson` is rendered.
+  'fsumslesson.think': [
+    'I need {n}. I could try fruit at random, but I start with one fruit, the {a}, and ask: {a} and how many more make {n}? Count on.',
+  ],
+  'fsumslesson.watch': ['I need {n}. I start with the {a}. How many more make {n}? Count on.'],
+  'fsumslesson.gap': ['From {a} to {n} is {b} more. Is there a {b}? Yes!'],
+  'fsumslesson.why': [
+    '{a} plus {b} makes {n}. Start with one fruit, then find the fruit that fills the gap.',
+  ],
+  'fsumslesson.start': ['Now a different way. I start with the {a}. Which fruit makes {n} with it?'],
+  'fsumslesson.finish': ['You finish: count on from {a} to {n}, tap that fruit, then the check.'],
+  'fsumslesson.over': ['That is {d} too many. Keep the {a}, and swap the {b} for a smaller fruit.'],
+  'fsumslesson.under': ['That is {d} too few. Keep the {a}, and swap the {b} for a bigger fruit.'],
 } satisfies Record<string, string[]>;

@@ -58,6 +58,8 @@ export const fruitSums: GameModule = {
   bands: ['school', 'grownup'],
   upright: true,
   levels: (b) => rangeFor(LEVELS, b),
+  // Level 1 brings making a number from two parts: start with one fruit and count on to fill the gap (docs/definitions/pet-lessons.md).
+  lessons: [1],
   describeLevel: (l) => planFor(l).name,
   music: STYLES.stickers,
   coplayHint:

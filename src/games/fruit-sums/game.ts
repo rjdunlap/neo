@@ -6,6 +6,7 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
+import { lessonStyle } from '../../app/lesson';
 import { tile } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
@@ -103,6 +104,11 @@ const SCENES: Record<Look, { sky: [number, number]; hills: number[] }> = {
   },
 };
 
+/** A lesson's way starts from its bigger fruit, so the count on to the sign is the short one. */
+function bigFirst<W extends { a: number; b: number }>(way: W | null, tray: readonly number[]): W | null {
+  return way && tray[way.b] > tray[way.a] ? { ...way, a: way.b, b: way.a } : way;
+}
+
 class FruitSums implements Game {
   readonly plan;
   readonly signs: boolean;
@@ -144,6 +150,11 @@ class FruitSums implements Game {
   readonly landed: boolean[] = [];
   busy = false;
   finished = false;
+  /**
+   * Level 1's lesson (docs/definitions/pet-lessons.md): `on` while it plays (taps wait, nothing is counted), `queued` by "Show
+   * me how" or the round's opening.
+   */
+  private readonly lesson = { on: false, queued: false };
   /** The tree's "another way" ask, waiting behind a found way's line (U7 R4), or said at her first touch. */
   private unasked = false;
   misses = 0;
@@ -292,6 +303,11 @@ class FruitSums implements Game {
 
   start() {
     this.drop();
+    if (this.lessonLevel() && this.ctx.lesson && !this.ctx.demo) {
+      // The lesson opens the round once the fruit have landed; it ends with the round's own ask.
+      this.lesson.queued = true;
+      return;
+    }
     if (this.signSum) void this.ctx.instruct('fsums.start4', this.signWords());
     else if (this.clear) void this.ctx.instruct('fsums.start5', { n: this.target });
     else if (this.three) void this.ctx.instruct('fsums.start6', { n: this.target });
@@ -649,6 +665,7 @@ class FruitSums implements Game {
 
   private async hearWrong(words: Record<string, string | number>, hint: boolean) {
     await this.ctx.say(this.signSum ? 'fsums.wrong4' : this.three ? 'fsums.wrong6' : 'fsums.wrong', words);
+    if (this.lessonLevel() && !this.finished) await this.seeWhy(words);
     if (hint && !this.finished) await this.ctx.say('fsums.hint');
   }
 
@@ -709,6 +726,113 @@ class FruitSums implements Game {
     this.unasked = true;
     await line;
     if (this.found.length === at) this.askNow();
+  }
+
+  // ---- level 1: the pet's lesson and see-why ----
+
+  /** Adding two fruit to a number on the sign, the plain plus levels (1 and 2): where the lesson's idea is the whole game. */
+  private lessonLevel(): boolean {
+    return !this.signs && !this.signSum && !this.clear && !this.three && !this.chain && this.ctx.level <= 2;
+  }
+
+  /**
+   * The pause sheet's "Show me how" at level 1: the boxes empty and the pet teaches on this tree as soon as it is waiting for
+   * her. Never during a lesson.
+   */
+  showLesson() {
+    if (this.finished || this.lesson.on || this.ctx.level !== 1) return;
+    this.lesson.queued = true;
+  }
+
+  /**
+   * The pet makes the number on the real tree (school, `explain`): it starts from one fruit and asks how many more fill the gap
+   * to the sign, counts on, finds that fruit and reads the sum; the fruit go home. Then a faded example: it boxes the first
+   * fruit of a different way and she finds its partner. Nothing in it is a miss, a hint or a found way.
+   */
+  private async teachAdding() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    this.busy = true;
+    this.unasked = false;
+    this.slotA = this.slotB = null;
+    this.afterChange();
+    const n = this.target;
+    const watch = bigFirst(hintWay(this.tray, this.plan.ops, n, this.taken(), null, this.gone), this.tray);
+    const alive = () => !this.finished;
+    await this.ctx.teach?.(true);
+    if (watch && alive()) {
+      const a = this.tray[watch.a],
+        b = this.tray[watch.b];
+      this.slotA = watch.a;
+      this.afterChange();
+      sfx.marimba(a % 8, 0.4);
+      // The guided style (not a band this game has yet) and explain say the same here: one fruit, then the gap.
+      const think = lessonStyle(this.ctx.band) === 'explain' ? 'fsumslesson.think' : 'fsumslesson.watch';
+      await this.ctx.say(think, { n, a });
+      for (let k = a + 1; k <= n && alive(); k++) {
+        sfx.pop(Math.min(9, 3 + k - a));
+        await this.ctx.say('count', { n: k });
+      }
+      if (!alive()) return;
+      await this.ctx.say('fsumslesson.gap', { a, b, n });
+      this.slotB = watch.b;
+      this.afterChange();
+      this.hop(watch.b);
+      sfx.marimba(b % 8, 0.4);
+      await this.ctx.say('fsumslesson.why', { a, b, n });
+      if (!alive()) return;
+      this.slotA = this.slotB = null;
+      this.afterChange();
+      await this.ctx.tw.wait(0.4);
+    }
+    if (!alive()) return;
+    // Faded: the pet boxes the first fruit of a different way, and she finds its partner.
+    const fade = bigFirst(
+      hintWay(
+        this.tray,
+        this.plan.ops,
+        n,
+        watch ? [...this.taken(), wayKey(this.tray[watch.a], 'plus', this.tray[watch.b])] : this.taken(),
+        null,
+        this.gone,
+      ),
+      this.tray,
+    );
+    if (fade) {
+      this.slotA = fade.a;
+      this.afterChange();
+      sfx.marimba(this.tray[fade.a] % 8, 0.4);
+      await this.ctx.say('fsumslesson.start', { a: this.tray[fade.a], n });
+    }
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+    this.busy = false;
+    if (!alive()) return;
+    if (fade) void this.ctx.instruct('fsumslesson.finish', { a: this.tray[fade.a], n });
+    else void this.ctx.instruct('fsums.start', { n });
+  }
+
+  /**
+   * See why, at the plain plus levels: a sum that misses says how far off it is and which way to swap, keeping the first fruit
+   * and changing its partner (too many wants a smaller one, too few a bigger one).
+   */
+  private async seeWhy(words: Record<string, string | number>) {
+    const m = Number(words.m),
+      n = this.target;
+    const boxed = [this.slotA, this.slotB];
+    if (!Number.isFinite(m) || m === n || boxed.includes(null)) return;
+    // Keep the fruit that has a partner on the tree; swapping the other one is a change that can work.
+    const keep = boxed.find((i) =>
+      this.tray.some((v, j) => j !== i && !this.gone[j] && v === n - this.tray[i!]),
+    );
+    if (keep === undefined || keep === null) return;
+    const other = boxed.find((i) => i !== keep)!;
+    await this.ctx.say(m > n ? 'fsumslesson.over' : 'fsumslesson.under', {
+      a: this.tray[keep],
+      b: this.tray[other],
+      d: Math.abs(m - n),
+    });
   }
 
   /** Says the "another way" ask if it is still waiting behind a found way's line. */
@@ -825,6 +949,8 @@ class FruitSums implements Game {
 
   update(dt: number) {
     this.clock += dt;
+    if (this.lesson.queued && !this.lesson.on && !this.busy && !this.finished && this.landed.every(Boolean))
+      void this.teachAdding();
     this.glow.clear();
     if (!this.hinted || this.busy || this.finished) return;
     const at = this.glowing();
@@ -848,7 +974,7 @@ class FruitSums implements Game {
   }
 
   autotouch(): TouchIntent | null {
-    if (this.busy || this.finished || !this.landed.every(Boolean)) return null;
+    if (this.busy || this.finished || this.lesson.on || !this.landed.every(Boolean)) return null;
     if (this.chain) {
       // Joining: the bot follows the hint's own steps, and regrows the tree if the fruit left cannot make the number.
       const at = this.glowing();
