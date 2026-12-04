@@ -118,11 +118,15 @@ export function planGame(root, options) {
   const matches = [...before.matchAll(new RegExp(pattern.source, 'g'))];
   if (matches.length !== 1 || new RegExp(`["']${id}["']`).test(before))
     throw new Error(`Cannot safely place ${id} in ${land}`);
-  const text = before.replace(
-    pattern,
-    (_, start, entries, end) =>
-      `${start}${entries.trimEnd().replace(/,\s*$/, '')}${entries.trim() ? ', ' : ''}'${id}'${end}`,
-  );
+  const text = before.replace(pattern, (_, start, entries, end) => {
+    // One entry per line (the file as Prettier keeps it): add the ID on its own line, in the same indent.
+    if (entries.includes('\n') && entries.trim()) {
+      const close = entries.slice(entries.lastIndexOf('\n') + 1);
+      const indent = entries.trimEnd().split('\n').at(-1).match(/^\s*/)[0];
+      return `${start}${entries.trimEnd().replace(/,?$/, ',')}\n${indent}'${id}',\n${close}${end}`;
+    }
+    return `${start}${entries.trimEnd().replace(/,\s*$/, '')}${entries.trim() ? ', ' : ''}'${id}'${end}`;
+  });
   return [...writes, { path, text, before }];
 }
 

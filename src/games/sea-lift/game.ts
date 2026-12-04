@@ -4,7 +4,7 @@ import { paperRect, U } from '../../art/paper';
 import { sfx } from '../../audio/sfx';
 import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
-import { FONT } from '../../ui/text';
+import { FONT, label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
   apply,
@@ -120,6 +120,13 @@ class SeaLift implements Game {
   waiting: Waiting[] = [];
   /** Where the lift is drawn (it can differ from the logic's start stop mid-ride). */
   carAt = 0;
+  /**
+   * Level 4's lesson (docs/definitions/pet-lessons.md): `on` while it plays (touches only squash, no move is shown, nothing is
+   * counted), `queued` by "Show me how" while the lift was busy.
+   */
+  private readonly lesson = { on: false, queued: false };
+  /** The lesson's written sum, above the number cards while the pet explains. */
+  private sum: Container | null = null;
   private gen = 0;
   private destroyed = false;
   private t = 0;
@@ -193,8 +200,11 @@ class SeaLift implements Game {
       5: 'sealift.instruct.twin',
       6: 'sealift6.instruct',
     } as const;
-    void this.ctx.say(opener[this.level]);
+    const teach = this.level === 4 && !!this.ctx.lesson && !this.ctx.demo;
+    if (teach) this.lesson.on = true;
+    else void this.ctx.say(opener[this.level]);
     this.present();
+    if (teach) void this.teachHowFar();
   }
 
   private get item(): Item | undefined {
@@ -597,7 +607,7 @@ class SeaLift implements Game {
 
   private ask() {
     const it = this.item;
-    if (!it) return;
+    if (!it || this.lesson.on) return;
     if (it.kind === 'ride' && it.ride.legs)
       void this.ctx.instruct(it.ride.back ? 'sealift6.ask.back' : 'sealift6.ask.end', {
         legs: legWords(it.ride.legs),
@@ -617,6 +627,11 @@ class SeaLift implements Game {
 
   private touch(e: FederatedPointerEvent) {
     const p = this.ctx.stage.toLocal(e.global);
+    if (this.lesson.on) {
+      const stop = nearestLanding(this.L, p.x, p.y);
+      if (stop !== null) this.squash(stop);
+      return;
+    }
     const c = this.cardBox;
     if (p.x >= c.x && p.x <= c.x + c.w && p.y >= c.y && p.y <= c.y + c.h) {
       this.replay();
@@ -919,6 +934,100 @@ class SeaLift implements Game {
     }
   }
 
+  /* Level 4: the pet's lesson ----------------------------------------------------------------------- */
+
+  /**
+   * The pause sheet's "Show me how" at level 4: now if the case is waiting for her, otherwise once the lift is back. Never
+   * during a lesson.
+   */
+  showLesson() {
+    if (this.level !== 4 || this.state.done || this.lesson.on) return;
+    if (this.busy) {
+      this.lesson.queued = true;
+      return;
+    }
+    this.lesson.on = true;
+    void this.teachHowFar();
+  }
+
+  /**
+   * School (explain): how far across the water is two rides, split at the water. The pet rides a fixed example from two above
+   * to three below, counting to the water (a green bracket) and then on past it (an orange one), writes 2 + 3 = 5 and says
+   * why: the water is where the counting turns over, so the two parts add. Then it rides her friend's first part to the water
+   * (faded example) and she finishes by picking the card. Nothing in it is a miss or a hint.
+   */
+  private async teachHowFar() {
+    const it = this.item;
+    const gen = this.gen;
+    this.lesson.queued = false;
+    if (it?.kind !== 'howfar') {
+      this.lesson.on = false;
+      return;
+    }
+    const f = it.howfar;
+    this.busy = true;
+    await this.ctx.teach?.(true);
+    if (!this.live(gen)) return;
+    const [a, b] = [2, -3];
+    await this.ride(a, gen, false);
+    await this.ctx.say('sealiftlesson.think', { a: word(a), b: word(b) });
+    if (!this.live(gen)) return;
+    await this.ride(0, gen);
+    this.bracket(this.brackets, a, -1, swatch.green.line);
+    await this.ctx.say('sealiftlesson.part', { n: word(a) });
+    if (!this.live(gen)) return;
+    await this.ride(b, gen);
+    this.bracket(this.brackets, b, -1, swatch.orange.fill);
+    await this.ctx.say('sealiftlesson.more', { n: word(b) });
+    if (!this.live(gen)) return;
+    this.showSum(`${a} + ${-b} = ${a - b}`);
+    await this.ctx.say('sealiftlesson.why', { a: word(a), b: word(b), n: word(a - b) });
+    if (!this.live(gen)) return;
+    this.showSum(null);
+    this.brackets.clear();
+    // Faded: the pet rides her friend's first part, to the water, and she finishes.
+    await this.ride(f.from.stop, gen, false);
+    if (!this.live(gen)) return;
+    if (!sameSide(f) && f.from.stop !== 0) {
+      await this.ride(0, gen);
+      this.bracket(this.brackets, f.from.stop, -1, swatch.green.line);
+      await this.ctx.say('sealiftlesson.start', { n: word(f.from.stop), a: it.howfar.from.friend });
+      if (!this.live(gen)) return;
+      await this.ride(f.from.stop, gen, false);
+      if (!this.live(gen)) return;
+    }
+    await this.ctx.teach?.(false);
+    if (!this.live(gen)) return;
+    this.lesson.on = false;
+    this.busy = false;
+    // A case on one side of the water (only from "Show me how") is counted straight through.
+    if (sameSide(f)) void this.ctx.instruct('sealiftlesson.you.same', { a: f.from.friend, b: f.to.friend });
+    else void this.ctx.instruct('sealiftlesson.you', { b: f.to.friend });
+  }
+
+  /** The written sum above the number cards; null takes it away. */
+  private showSum(text: string | null) {
+    this.sum?.destroy({ children: true });
+    this.sum = null;
+    if (!text) return;
+    // On a white pill over the request card: the pictures come back when the pet hands over.
+    const c = this.cardBox;
+    const pill = new Container();
+    const t = label(text, 60);
+    t.anchor.set(0.5);
+    pill.addChild(
+      new Graphics()
+        .roundRect(-t.width / 2 - 24, -48, t.width + 48, 96, 30)
+        .fill(0xffffff)
+        .stroke({ width: 5, color: swatch.orange.line }),
+      t,
+    );
+    pill.eventMode = 'none';
+    pill.position.set(c.x + c.w / 2, c.y + c.h / 2);
+    this.ctx.stage.addChild(pill);
+    this.sum = pill;
+  }
+
   private hop(node: Container) {
     if (this.ctx.tw.busy(node)) return;
     const y = node.y;
@@ -957,7 +1066,7 @@ class SeaLift implements Game {
   /* Help --------------------------------------------------------------------------------------------- */
 
   askForHint() {
-    if (this.state.done) return;
+    if (this.state.done || this.lesson.on) return;
     if (giveHint(this.state)) void this.ctx.say('sealift.hint');
   }
 
@@ -965,6 +1074,13 @@ class SeaLift implements Game {
   restart() {
     if (this.state.done) return;
     this.gen++;
+    // Start over during the lesson: it stops, and the pet goes back to its corner.
+    if (this.lesson.on) {
+      this.lesson.on = false;
+      this.showSum(null);
+      void this.ctx.teach?.(false);
+    }
+    this.lesson.queued = false;
     this.ctx.tw.kill(this.car);
     this.brackets.clear();
     const keep = { misses: this.state.misses, hints: this.state.hints };
@@ -978,6 +1094,11 @@ class SeaLift implements Game {
 
   update(dt: number) {
     this.t += dt;
+    // "Show me how" while the lift was busy: the lesson starts once it is back.
+    if (this.lesson.queued && !this.lesson.on && !this.busy && !this.state.done) {
+      this.lesson.on = true;
+      void this.teachHowFar();
+    }
     this.drawGlow();
   }
 
@@ -991,7 +1112,7 @@ class SeaLift implements Game {
   }
 
   autotouch(): TouchIntent | null {
-    if (this.busy || this.state.done) return null;
+    if (this.busy || this.state.done || this.lesson.on) return null;
     if (this.level === 1 && !this.replayShown) {
       const c = this.L.card;
       return { tap: { on: this.tapLayer, x: c.x + 64, y: c.y + 100 }, pause: 1.2 };

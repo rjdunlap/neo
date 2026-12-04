@@ -76,6 +76,10 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *toddler–school* · [Stir and See](games/stir-see.md)
 
+### Row Together
+
+*lap–toddler* · [Row Together](games/row-together.md)
+
 ## Music Mountain
 
 ### Jelly Drums
@@ -630,11 +634,39 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Rainbreak
 
-*school* · [Rainbreak](games/rainbreak.md)
+*school–grown-up* · [Rainbreak](games/rainbreak.md)
 
 ### Word Trails
 
-*school* · [Word Trails](games/word-trails.md)
+*school–grown-up* · [Word Trails](games/word-trails.md)
+
+### Word Hop
+
+*school–grown-up* · [Word Hop](games/word-hop.md)
+
+### Letter Bumpers
+
+*school–grown-up* · [Letter Bumpers](games/letter-bumpers.md)
+
+### Rhyme Rally
+
+*school–grown-up* · [Rhyme Rally](games/rhyme-rally.md)
+
+### Word Herd
+
+*school–grown-up* · [Word Herd](games/word-herd.md)
+
+### Word Kitchen
+
+*school* · [Word Kitchen](games/word-kitchen.md)
+
+### Word Stack
+
+*school* · [Word Stack](games/word-stack.md)
+
+### Pack & Unpack
+
+*school* · [Pack & Unpack](games/pack-unpack.md)
 
 ## Tinker Lab
 
@@ -774,6 +806,10 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *pre-K–school* · [Roll Table](games/roll-table.md)
 
+### Zoom Walk
+
+*school* · [Zoom Walk](games/zoom-walk.md)
+
 ## Lantern Lake
 
 ### Snowball Merge
@@ -899,5 +935,17 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 ### The Water Commissioner
 
 *grown-up* · [The Water Commissioner](games/water-commissioner.md)
+
+### Box Balance
+
+*grown-up* · [Box Balance](games/box-balance.md)
+
+### Mixing Room
+
+*grown-up* · [Mixing Room](games/mixing-room.md)
+
+### Lift Rounds
+
+*grown-up* · [Lift Rounds](games/lift-rounds.md)
 
 <!-- end generated -->

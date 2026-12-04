@@ -1,0 +1,599 @@
+import { Container, Graphics, Rectangle } from 'pixi.js';
+import { cream, ink, swatch, wood } from '../../art/palette';
+import { paperRect, U } from '../../art/paper';
+import { sfx } from '../../audio/sfx';
+import { onTap } from '../../engine/input';
+import type { View } from '../../engine/view';
+import { hinted, newTally, tally } from '../../progress/coach';
+import { finish, spring, squash } from '../../ui/buttons';
+import { label } from '../../ui/text';
+import { STOPS, TOP, path, stopName } from '../sea-lift/logic';
+import type { Game, GameContext, GameModule, TouchIntent } from '../types';
+import { carArt, riderArt, riderKind, seatsArt, tagArt } from './art';
+import { layout, type Box, type Layout } from './layout';
+import {
+  apply,
+  canGetOn,
+  DELIVERED,
+  fewest,
+  finished,
+  finishWords,
+  generate,
+  getsOff,
+  hintFor,
+  hintWords,
+  onBoard,
+  positionKey,
+  RIDING,
+  rideAllowed,
+  start,
+  WAITING,
+  type Action,
+  type Case,
+  type Position,
+} from './logic';
+
+// The gameplay: a chunk of its own, loaded when a round opens. Never import ./index from here.
+
+const BUTTONS = ['Back', 'Start over', 'Help'] as const;
+const STEP_SECONDS = 0.22;
+
+type Control = { node: Container; face: Container };
+
+function control(parent: Container, action: () => void): Control {
+  const node = new Container();
+  const face = new Container();
+  face.eventMode = 'none';
+  node.addChild(face);
+  parent.addChild(node);
+  onTap(node, () => {
+    squash(face);
+    spring(face);
+    action();
+  });
+  return { node, face };
+}
+
+function replace(parent: Container, ...children: Container[]) {
+  for (const child of parent.removeChildren()) child.destroy({ children: true });
+  if (children.length) parent.addChild(...children);
+}
+
+function place(c: Control, b: Box, ...children: Container[]) {
+  c.node.position.set(b.x, b.y);
+  c.node.hitArea = new Rectangle(-b.w / 2, -b.h / 2, b.w, b.h);
+  replace(c.face, ...children);
+}
+
+const slab = (b: Box, color: number, edge: number) =>
+  new Graphics()
+    .roundRect(-b.w / 2, -b.h / 2, b.w, b.h, 14)
+    .fill(color)
+    .stroke({ width: 3, color: edge });
+
+function ring(b: Box): Graphics {
+  return new Graphics()
+    .roundRect(-b.w / 2 + 2, -b.h / 2 + 2, b.w - 4, b.h - 4, 13)
+    .stroke({ width: 6, color: swatch.yellow.line })
+    .roundRect(-b.w / 2 + 6, -b.h / 2 + 6, b.w - 12, b.h - 12, 10)
+    .stroke({ width: 3, color: cream });
+}
+
+interface Step {
+  pos: Position;
+  meter: number;
+}
+
+class Round implements Game {
+  private readonly root = new Container();
+  private readonly backdrop = new Graphics();
+  private readonly shaft = new Graphics();
+  private readonly marks = new Container();
+  private readonly bar = new Container();
+  private readonly note = new Container();
+  private readonly car = new Container();
+  private readonly landings = new Map<number, Control>();
+  private readonly riders: Control[];
+  private readonly buttons: Control[];
+  private readonly score = newTally();
+  private readonly shownHints = new Set<string>();
+  private readonly solved = new Map<string, Action | null>();
+  private readonly case: Case;
+  private readonly best: number;
+  private readonly refused = new Set<'ride' | 'on'>();
+  private L: Layout;
+  /** The position the rules are in; `shown` is what is drawn, a step behind while the lift moves. */
+  private pos: Position;
+  private shown: Position;
+  private meter = 0;
+  private shownMeter = 0;
+  private history: Step[] = [];
+  private hint: Action | null = null;
+  private noteText = '';
+  private busy = false;
+  private done = false;
+  private gen = 0;
+
+  constructor(private readonly ctx: GameContext) {
+    this.case = generate(ctx.level, ctx.rng);
+    this.best = fewest(this.case);
+    this.pos = start(this.case);
+    this.shown = this.pos;
+    this.L = layout(ctx.view, this.case.seats)!;
+    ctx.stage.addChild(this.root);
+    this.root.addChild(this.backdrop, this.shaft, this.marks);
+    for (const stop of STOPS)
+      this.landings.set(
+        stop,
+        control(this.root, () => this.tapLanding(stop)),
+      );
+    this.root.addChild(this.car);
+    this.riders = this.case.riders.map((_, i) => control(this.root, () => this.tapRider(i)));
+    this.root.addChild(this.bar, this.note);
+    this.buttons = [
+      control(this.root, () => this.back()),
+      control(this.root, () => this.startOver()),
+      control(this.root, () => this.askForHint()),
+    ];
+    this.noteText = this.idleNote();
+    this.resize(ctx.view);
+  }
+
+  start() {
+    const line =
+      this.ctx.level === 4
+        ? 'lift-rounds.start.direction'
+        : this.case.seats === 3
+          ? 'lift-rounds.start.three'
+          : 'lift-rounds.start';
+    void this.ctx.instruct(line);
+  }
+
+  private idleNote() {
+    if (this.case.directional)
+      return 'Go toward the riders’ stops. Let off the nearest rider before going farther.';
+    if (this.ctx.level === 2 && !this.history.length)
+      return 'Three wait on one landing, and only two fit. Choose who goes first.';
+    return 'Tap a landing to send the lift. At the lift, tap a rider to let them on.';
+  }
+
+  // Input.
+
+  private tapLanding(stop: number) {
+    if (this.done || this.busy) return;
+    if (stop === this.pos.lift) {
+      sfx.tick();
+      return;
+    }
+    if (!rideAllowed(this.case, this.pos, stop)) {
+      this.refuse(
+        'ride',
+        this.landings.get(stop)!.face,
+        this.case.riders[this.pos.riders.indexOf(RIDING)].to,
+      );
+      return;
+    }
+    void this.ride(stop);
+  }
+
+  private tapRider(i: number) {
+    if (this.done || this.busy) return;
+    if (this.pos.riders[i] !== WAITING || this.case.riders[i].from !== this.pos.lift) return;
+    if (!canGetOn(this.case, this.pos, i)) {
+      if (onBoard(this.pos) >= this.case.seats) {
+        this.wobble(this.riders[i].face);
+        void this.ctx.say('lift-rounds.full');
+      } else {
+        this.refuse('on', this.riders[i].face, this.case.riders[i].to);
+      }
+      return;
+    }
+    this.record();
+    this.pos = apply(this.case, this.pos, { kind: 'on', rider: i });
+    this.shown = this.pos;
+    sfx.pluck(4 + i, 0.2);
+    this.afterMove();
+  }
+
+  private wobble(face: Container) {
+    sfx.tick();
+    this.ctx.tw.kill(face);
+    void this.ctx.tw
+      .to(face, { x: -8 }, { duration: 0.06 })
+      .then(() => this.ctx.tw.to(face, { x: 8 }, { duration: 0.08 }))
+      .then(() => this.ctx.tw.to(face, { x: 0 }, { duration: 0.06 }));
+  }
+
+  private refuse(kind: 'ride' | 'on', face: Container, destination: number) {
+    this.wobble(face);
+    const way = destination > this.pos.lift ? 'up' : 'down';
+    if (kind === 'ride') {
+      this.noteText = `Going ${way}. Stop for the nearest rider before going farther.`;
+      if (!this.refused.has(kind)) void this.ctx.say('lift-rounds.refuse.ride', { way });
+    } else {
+      this.noteText = `This rider is going ${way} and will wait.`;
+      if (!this.refused.has(kind)) void this.ctx.say('lift-rounds.refuse.on', { way });
+    }
+    this.refused.add(kind);
+    this.drawNote();
+  }
+
+  private record() {
+    this.history.push({ pos: this.pos, meter: this.meter });
+  }
+
+  private afterMove() {
+    this.hint = null;
+    this.noteText = this.idleNote();
+    this.draw();
+  }
+
+  private async ride(to: number) {
+    const gen = ++this.gen;
+    this.record();
+    const from = this.pos;
+    this.pos = apply(this.case, from, { kind: 'ride', stop: to });
+    this.meter += Math.abs(to - from.lift);
+    this.hint = null;
+    this.busy = true;
+    this.draw();
+    let shown = from;
+    for (const s of path(from.lift, to)) {
+      await this.ctx.tw.to(this.car, { y: this.carY(s) }, { duration: STEP_SECONDS, ease: (t) => t });
+      if (!this.ctx.alive || gen !== this.gen) return;
+      const off = getsOff(this.case, shown, s).filter((i) => this.case.riders[i].to === s);
+      shown = { lift: s, riders: shown.riders.map((st, i) => (off.includes(i) ? DELIVERED : st)) };
+      this.shown = shown;
+      this.shownMeter++;
+      sfx.marimba(s + 7, 0.35);
+      if (s === 0) {
+        sfx.splash();
+        this.ctx.particles.burst(this.car.x, this.car.y - 12, {
+          kind: 'ring',
+          colors: [0xffffff, 0xcde6ff],
+          count: 10,
+          speed: [80, 200],
+          gravity: 300,
+          life: [0.4, 0.7],
+        });
+      }
+      for (const i of off) {
+        this.stepOff(i, s);
+        void this.ctx.say('lift-rounds.off', { stop: cap(stopName(s)) });
+      }
+      this.drawBar();
+      this.drawCar();
+      this.drawMarks();
+    }
+    this.shown = this.pos;
+    this.shownMeter = this.meter;
+    this.busy = false;
+    this.noteText = this.idleNote();
+    this.draw();
+    if (finished(this.pos)) void this.finishRound();
+  }
+
+  /** A delivered rider steps onto their landing, hops and fades away; their tag stays as a mark. */
+  private stepOff(i: number, stop: number) {
+    const b = this.L.landings.get(stop)!;
+    const r = this.case.riders[i];
+    const node = riderArt(riderKind(r.from, i), r.to, i);
+    node.position.set(b.x, b.y + b.h / 2 - 8);
+    this.root.addChild(node);
+    void this.ctx.tw
+      .to(node, { y: node.y - 20 }, { duration: 0.15 })
+      .then(() => this.ctx.tw.to(node, { y: node.y + 20, alpha: 0 }, { duration: 0.6 }))
+      .then(() => {
+        if (!node.destroyed) node.destroy({ children: true });
+      });
+  }
+
+  private back() {
+    if (this.done || this.busy) return;
+    const last = this.history.pop();
+    sfx.tick();
+    if (!last) return;
+    this.restore(last.pos, last.meter);
+  }
+
+  private startOver() {
+    if (this.done || this.busy || !this.history.length) return;
+    sfx.whoosh();
+    this.history = [];
+    this.restore(start(this.case), 0);
+  }
+
+  private restore(pos: Position, meter: number) {
+    this.pos = pos;
+    this.shown = pos;
+    this.meter = meter;
+    this.shownMeter = meter;
+    this.afterMove();
+    this.car.y = this.carY(pos.lift);
+  }
+
+  restart() {
+    if (this.done) return;
+    // A ride in flight stops where it is: its tween never resolves, and its loop is a generation behind.
+    this.gen++;
+    this.ctx.tw.kill(this.car);
+    this.busy = false;
+    this.history = [];
+    this.restore(start(this.case), 0);
+  }
+
+  readonly hintLabel = 'Help';
+
+  private hintHere(): Action | null {
+    const key = positionKey(this.pos);
+    if (!this.solved.has(key)) this.solved.set(key, hintFor(this.case, this.pos));
+    return this.solved.get(key)!;
+  }
+
+  askForHint() {
+    if (this.done || this.busy) return;
+    sfx.tick();
+    const hint = this.hintHere();
+    if (!hint) return;
+    this.hint = hint;
+    // One hint counts once for each position; asking again with nothing changed replays it free.
+    const key = positionKey(this.pos);
+    if (!this.shownHints.has(key)) {
+      this.shownHints.add(key);
+      hinted(this.score);
+    }
+    const words = hintWords(this.case, hint);
+    this.noteText = words.text;
+    void this.ctx.say(words.line, words.slots);
+    this.draw();
+  }
+
+  private async finishRound() {
+    this.done = true;
+    const n = this.meter;
+    this.noteText = finishWords(n, this.best);
+    this.draw();
+    for (const [i] of this.case.riders.entries()) {
+      await this.ctx.tw.wait(0.22);
+      if (!this.ctx.alive) return;
+      sfx.bell(3 + i * 2, 0.26);
+    }
+    await (n <= this.best
+      ? this.ctx.say('lift-rounds.best', { n: String(n) })
+      : this.ctx.say('lift-rounds.moves', { n: String(n), fewest: String(this.best) }));
+    if (!this.ctx.alive) return;
+    this.ctx.pet.cheer();
+    // Every action is true play, so a round reports no misses; Help presses count as hints.
+    this.ctx.finish(tally(this.score));
+  }
+
+  // Drawing.
+
+  update() {}
+
+  resize(view: View) {
+    this.L = layout(view, this.case.seats) ?? this.L;
+    this.drawScene(view);
+    this.draw();
+  }
+
+  private drawScene(view: View) {
+    const L = this.L;
+    const y0 = L.stopY(0) + 20;
+    const shaftTop = L.stopY(TOP) - L.pitch;
+    const bottom = L.stopY(-TOP) + L.pitch * 0.7;
+    // Lantern Lake at dusk: a lilac sky, the sea in bands deepening below the water line, sand at the foot of the shaft.
+    const g = this.backdrop.clear();
+    g.rect(0, 0, view.w, y0).fill(0xe7dcf5);
+    g.rect(0, y0 * 0.55, view.w, y0 * 0.45).fill(0xf6d9d2);
+    // A low evening sun beside the top stop, on the side with no landing.
+    const sun = L.landings.get(TOP)!;
+    g.circle(2 * L.shaftX - sun.x, sun.y, 30).fill(swatch.yellow.light);
+    const shades = [0x8fd0ef, 0x74c0e8, 0x5aaedc, 0x4797cc, 0x3a84bb];
+    for (let i = 0; i < TOP; i++) g.rect(0, y0 + i * L.pitch, view.w, L.pitch + 1).fill(shades[i]);
+    g.rect(0, y0 + TOP * L.pitch, view.w, view.h).fill(0x3a84bb);
+    g.moveTo(0, bottom)
+      .bezierCurveTo(view.w * 0.3, bottom - 14, view.w * 0.6, bottom + 12, view.w, bottom - 6)
+      .lineTo(view.w, view.h)
+      .lineTo(0, view.h)
+      .fill(0xf3dcb0);
+    g.moveTo(0, y0);
+    for (let x = 0; x <= view.w; x += 60)
+      g.quadraticCurveTo(x + 15, y0 - 8, x + 30, y0).quadraticCurveTo(x + 45, y0 + 8, x + 60, y0);
+    g.stroke({ width: 6, color: 0xffffff });
+
+    const s = this.shaft.clear();
+    const half = L.car.w / 2 + 6;
+    s.rect(L.shaftX - half, shaftTop, 2 * half, bottom - shaftTop).fill({ color: 0xffffff, alpha: 0.28 });
+    for (const x of [L.shaftX - half - 6, L.shaftX + half - 6])
+      paperRect(s, x, shaftTop, 12, bottom - shaftTop, 6, swatch.teal.fill, { amp: 0.5 * U, seed: x });
+    paperRect(s, L.shaftX - half - 14, shaftTop - 8, 2 * half + 28, 16, 8, swatch.teal.fill, {
+      amp: 0.5 * U,
+      seed: 5,
+    });
+  }
+
+  private draw() {
+    this.drawLandings();
+    this.drawMarks();
+    this.drawCar();
+    this.drawRiders();
+    this.drawBar();
+    this.drawNote();
+    this.buttons.forEach((c, i) => {
+      const b = this.L.buttons[i];
+      const off = (i < 2 && !this.history.length) || this.done;
+      c.node.alpha = off ? 0.55 : 1;
+      place(
+        c,
+        b,
+        finish({ w: b.w, h: b.h, corner: 17 }, [swatch.brown, swatch.white, swatch.yellow][i]),
+        label(BUTTONS[i], 25),
+      );
+    });
+  }
+
+  private drawLandings() {
+    for (const stop of STOPS) {
+      const b = this.L.landings.get(stop)!;
+      const sw =
+        stop === 0
+          ? { fill: wood.fill, line: wood.line, light: wood.light }
+          : stop > 0
+            ? swatch.brown
+            : swatch.white;
+      const floor = b.h / 2 - 16;
+      const g = new Graphics();
+      if (this.pos.lift === stop)
+        g.roundRect(-b.w / 2, -b.h / 2, b.w, b.h, 16).fill({ color: cream, alpha: 0.5 });
+      g.roundRect(-b.w / 2, floor, b.w, 22, 9)
+        .fill(stop < 0 ? 0xb8c2cc : sw.fill)
+        .stroke({ width: 4, color: stop < 0 ? 0x7d8894 : sw.line });
+      if (stop > 0)
+        g.roundRect(-b.w / 2 - 2, floor - 6, b.w + 4, 12, 6)
+          .fill(swatch.green.fill)
+          .stroke({ width: 3, color: swatch.green.line });
+      // Below the water a bubble mark, so the minus sign is never the only cue.
+      const side = b.x < this.L.shaftX ? -1 : 1;
+      const ox = side * (b.w / 2 - 18);
+      if (stop < 0)
+        g.circle(ox, floor - 30, 6)
+          .circle(ox - side * 10, floor - 44, 4)
+          .stroke({ width: 3, color: 0xffffff });
+      // The stop's numeral on a paper tab at the landing's outer end, under its bubble mark.
+      const tab = new Graphics()
+        .roundRect(-26, -20, 52, 40, 10)
+        .fill(stop < 0 ? swatch.blue.light : stop === 0 ? wood.light : swatch.yellow.light)
+        .stroke({
+          width: 3,
+          color: stop < 0 ? swatch.blue.line : stop === 0 ? wood.line : swatch.yellow.line,
+        });
+      const n = label(stop < 0 ? `−${-stop}` : String(stop), 28, ink);
+      const tx = side * (b.w / 2 - 30);
+      tab.position.set(tx, floor + 11);
+      n.position.set(tx, floor + 11);
+      const lit = this.hint?.kind === 'ride' && this.hint.stop === stop;
+      const landing = this.landings.get(stop)!;
+      const faded =
+        this.case.directional &&
+        !this.busy &&
+        stop !== this.pos.lift &&
+        !rideAllowed(this.case, this.pos, stop);
+      landing.face.alpha = faded ? 0.48 : 1;
+      place(landing, b, g, tab, n, ...(lit ? [ring(b)] : []));
+    }
+  }
+
+  /** Delivered riders' tags stay small on their landing, along its outer edge. */
+  private drawMarks() {
+    const tags: Container[] = [];
+    const count = new Map<number, number>();
+    this.case.riders.forEach((r, i) => {
+      if (this.shown.riders[i] !== DELIVERED) return;
+      const b = this.L.landings.get(r.to)!;
+      const k = count.get(r.to) ?? 0;
+      count.set(r.to, k + 1);
+      const side = b.x < this.L.shaftX ? -1 : 1;
+      const t = tagArt(r.to, 0.55, true);
+      t.position.set(b.x + side * (b.w / 2 - 80 - k * 34), b.y + b.h / 2 - 76);
+      tags.push(t);
+    });
+    replace(this.marks, ...tags);
+  }
+
+  /** The car's floor level with a landing's floor. */
+  private carY(stop: number) {
+    return this.L.stopY(stop) + this.L.landings.get(stop)!.h / 2 - 6;
+  }
+
+  private drawCar() {
+    const L = this.L;
+    const inside: Container[] = [carArt(L.car.w, L.car.h, this.case.seats, onBoard(this.shown))];
+    let seat = 0;
+    const step = (L.car.w - 20) / this.case.seats;
+    this.case.riders.forEach((r, i) => {
+      if (this.shown.riders[i] !== RIDING) return;
+      const thirdSeat = this.case.seats === 3;
+      const node = riderArt(riderKind(r.from, i), r.to, i, thirdSeat);
+      node.scale.set(Math.min(0.85, (L.car.h - 16) / (thirdSeat ? 88 : 80), step / (thirdSeat ? 80 : 64)));
+      node.position.set(-L.car.w / 2 + 10 + step * (seat + 0.5), -14);
+      seat++;
+      inside.push(node);
+    });
+    replace(this.car, ...inside);
+    this.car.x = L.shaftX;
+    if (!this.busy) this.car.y = this.carY(this.shown.lift);
+  }
+
+  private drawRiders() {
+    const slotsUsed = new Map<number, number>();
+    this.case.riders.forEach((r, i) => {
+      const c = this.riders[i];
+      const state = this.shown.riders[i];
+      c.node.visible = state === WAITING;
+      if (state !== WAITING) return;
+      const k = slotsUsed.get(r.from) ?? 0;
+      slotsUsed.set(r.from, k + 1);
+      const b = this.L.slots.get(r.from)![k];
+      const atLift = r.from === this.shown.lift && !this.busy && !this.done;
+      // Riders on other landings are part of their landing: a tap there sends the lift.
+      c.node.eventMode = atLift ? 'static' : 'none';
+      const art = riderArt(riderKind(r.from, i), r.to, i);
+      const k2 = Math.min(1.3, (b.h - 30) / 64, b.w / 84);
+      art.scale.set(k2);
+      art.position.set(-8 * k2, b.h / 2 - 22);
+      const lit = this.hint?.kind === 'on' && this.hint.rider === i;
+      place(c, b, ...(atLift ? [slab(b, 0xffffff, swatch.teal.line)] : []), art, ...(lit ? [ring(b)] : []));
+      if (atLift) c.face.children[0].alpha = 0.55;
+    });
+  }
+
+  private drawBar() {
+    const b = this.L.bar;
+    const meter = label(`Stops: ${this.shownMeter}`, 30, ink);
+    const seats = seatsArt(this.case.seats, onBoard(this.shown));
+    if (b.w > 300) {
+      meter.position.set(-b.w / 2 + 110, 0);
+      seats.position.set(b.w / 2 - 40 - (this.case.seats - 1) * 40, 0);
+    } else {
+      meter.position.set(0, -16);
+      seats.position.set(-((this.case.seats - 1) * 40) / 2, 22);
+    }
+    this.bar.position.set(b.x, b.y);
+    replace(this.bar, slab(b, swatch.white.light, swatch.teal.line), meter, seats);
+  }
+
+  private drawNote() {
+    const b = this.L.note;
+    const t = label(this.noteText, 24, ink, '500');
+    t.style.wordWrap = true;
+    t.style.wordWrapWidth = b.w - 24;
+    if (t.height > b.h - 12) t.scale.set((b.h - 12) / t.height);
+    this.note.position.set(b.x, b.y);
+    replace(this.note, slab(b, swatch.white.light, swatch.teal.line), t);
+  }
+
+  // The ghost finger and guided first play: the first action of a shortest finish, one tap at a time.
+
+  showMove(): TouchIntent | null {
+    if (this.busy) return null;
+    return this.autotouch();
+  }
+
+  autotouch(): TouchIntent | null {
+    if (this.done) return null;
+    const hint = this.hintHere();
+    if (!hint) return null;
+    const node = hint.kind === 'ride' ? this.landings.get(hint.stop)!.node : this.riders[hint.rider].node;
+    return { tap: { on: node, x: node.x, y: node.y }, pause: 0.35, when: () => !this.busy };
+  }
+
+  destroy() {
+    this.gen++;
+    this.root.destroy({ children: true });
+  }
+}
+
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export const create: GameModule['create'] = (ctx) => new Round(ctx);

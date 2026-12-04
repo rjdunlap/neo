@@ -1,5 +1,6 @@
-// Twice-weekly device check driver (docs/device-checks/). Dev server running; usage:
+// Daily device check driver (docs/device-checks/). Dev server running; usage:
 //   node scripts/device-check.cjs <up|side|laptop|pad> <url> <out.json> <game-id|@daily>...
+// Screens: @daily (Today's six), @home (the yard), @map (the island map), @land:<id> (a place).
 // Env: SHOTS=<dir> saves a screenshot per run, DSF=2 for 2x pictures, WAIT=<ms> before measuring (default 4000).
 const { chromium } = require('playwright');
 const [setup, url, out, ...ids] = process.argv.slice(2);
@@ -83,7 +84,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const plan = await page.evaluate(async (ids) => {
     const { gameById } = await import('/src/games/registry.ts');
     return ids.map((id) => {
-      if (id === '@daily') return { id, runs: [{ level: 0, band: null }] };
+      if (id.startsWith('@')) return { id, runs: [{ level: 0, band: null }] };
       const g = gameById(id);
       if (!g) return { id, missing: true };
       let top = { level: 0, band: null },
@@ -133,7 +134,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
           .evaluate(
             ({ id, band, level }) => {
               window.__errs = [];
-              if (id !== '@daily') {
+              if (!id.startsWith('@')) {
                 const s = kit.store.stats(id);
                 s.level = level;
                 s.pinned = level;
@@ -141,13 +142,20 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
               if (id === '@daily') {
                 neo.go.hub();
                 setTimeout(() => neo.go.daily(), 1500);
-              } else neo.go.game(id, band, undefined, false, undefined, level);
+              } else if (id === '@home') {
+                // The first place on "Who's playing?" plays as a guest, and a guest's Home is the six: adopt it.
+                const e = kit.store.entry;
+                if (e?.guest) kit.store.setGuest(e.id, false);
+                neo.go.hub();
+              } else if (id === '@map') neo.go.explore('places');
+              else if (id.startsWith('@land:')) neo.go.land(id.slice(6));
+              else neo.go.game(id, band, undefined, false, undefined, level);
             },
             { id: p.id, band: run.band, level: run.level },
           )
           .catch(() => {});
-        if (p.id === '@daily') {
-          await sleep(1700);
+        if (p.id.startsWith('@')) {
+          await sleep(p.id === '@daily' ? 1700 : 300);
           await page.waitForFunction(
             () => !neo.switching && neo.scene && neo.scene.constructor.name !== 'GameScene',
             null,

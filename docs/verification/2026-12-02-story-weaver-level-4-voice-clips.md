@@ -1,0 +1,5 @@
+# 2026-12-02 — Story Weaver level 4 voice clips (PR #2678)
+
+**Changed:** Story Weaver level 4's lines renamed from `weaverfav.*` to the definition's `weaver.*` names (`weaver.four.place`/`friend`, `weaver.needfavorite`, `weaver.owl.reason`/`closing`/`favorite`, `weaver.untruefree`/`untruenudge`, `weaver.favhint`, `weaver.favcleared`, `weaver.thatsmypage`); the six slot-free lines rendered with `scripts/voice-clips/render.mjs` (Kokoro, pinned settings) and committed with `src/content/voice-clips.json` (7226 entries). The no-food/no-judging-word test now selects level 4's lines by name.
+**Ran:** `npm run typecheck`, `npm run format:check`, `npm run lint`, `node scripts/content-barrels.mjs` (current), vitest on `src/games/story-weaver`, `scripts/voice-clips` (clips test, 4 passed), `src/content/barrels.test.ts` and `src/content/game-docs.test.ts` (66 passed).
+**Not run:** browser play (only line IDs changed; the clips play through the existing clip lookup), the build and the full `npm test` (left to PR CI); listening to the clips on a phone.

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { cpuNow } from '../../test-support/cpu-time';
 import {
   ANY,
   BIG,
@@ -245,13 +246,13 @@ describe('Marble Jump', () => {
     expect(fewestMoves((1 << 0) | (1 << 14))).toBeNull();
   });
   it('works out the fewest moves on a full triangle quickly, never above the jump count', () => {
-    const started = performance.now();
+    const started = cpuNow();
     for (const { board, goal } of starPairs().slice(0, 15)) {
       const fewest = fewestMoves(board, goal)!;
       expect(fewest).toBeGreaterThan(0);
       expect(fewest).toBeLessThanOrEqual(movesIn(solve(board, goal)!));
     }
-    expect(performance.now() - started).toBeLessThan(3000);
+    expect(cpuNow() - started).toBeLessThan(3000);
   });
   it('agrees with independent reachability for every board and gold marble', () => {
     // can[board * 16 + gold]: the board can clear with the gold marble last, never jumping it.
@@ -383,9 +384,9 @@ describe('Marble Jump', () => {
       }
       history.push(board);
       BIG.memo.clear();
-      const t = performance.now();
+      const t = cpuNow();
       const back = recovery(history, ANY, undefined, BIG);
-      worst = Math.max(worst, performance.now() - t);
+      worst = Math.max(worst, cpuNow() - t);
       expect(back).not.toBeNull();
       expect(solve(history[back!], ANY, NONE, BIG)).not.toBeNull();
       for (let i = back! + 1; i < history.length; i++) expect(solve(history[i], ANY, NONE, BIG)).toBeNull();

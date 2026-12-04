@@ -1,22 +1,41 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
-import { computeView } from '../../engine/view';
+import { computeView, NO_INSETS } from '../../engine/view';
+import { levelsInOrder, rangeFor } from '../../progress/difficulty';
 import {
   AUTHORED_1,
   AUTHORED_2,
   AUTHORED_3,
+  AUTHORED_4,
+  AUTHORED_5,
+  BAND_LEVELS,
+  ISLAND,
+  besideIsland,
+  islandBoat,
+  islandSea,
+  isLand,
+  parseSea,
+  sideOf,
+  BOAT,
   CHECK,
   COAST,
   PATCH_CARD,
   PatchTurn,
+  blind,
+  confusedBy,
   contradictedBy,
+  decides,
+  decidingPair,
   filled,
   fits,
   fitsReturn,
   inPatch,
+  landings,
   patchCase,
   patchCells,
   patchRound,
+  planCase,
+  planReturns,
   shownSea,
   traceShown,
   validCase,
@@ -71,7 +90,11 @@ function expectSound(sea: Sea) {
 }
 
 function expectNoCrossing(sea: Sea, boats: readonly number[]) {
-  const ranks = boats.map((b) => COAST[drift(sea, b).beach]);
+  // Island landings are not on the coast, so they are left out of the coast order.
+  const ranks = boats.flatMap((b) => {
+    const beach = drift(sea, b).beach;
+    return beach === 'I' ? [] : [COAST[beach]];
+  });
   for (let i = 1; i < ranks.length; i++) expect(ranks[i]).toBeGreaterThanOrEqual(ranks[i - 1]);
 }
 
@@ -519,6 +542,303 @@ describe('level 3: the fogged patch', () => {
         expect(L!.check!.h).toBeGreaterThanOrEqual(CHECK);
         expect(Object.keys(L!.beaches).sort()).toEqual([...beachesFor(true)].sort());
         nonOverlap(L, view);
+      }
+    }
+  });
+});
+
+describe('level 4: fewest cards', () => {
+  const pairs: [number, number][] = [
+    [0, 1],
+    [0, 2],
+    [1, 2],
+  ];
+  const cases = seeds.map((seed) => planCase(new Rng(seed)));
+
+  it('extends only the grown-up ladder and keeps the existing levels in place', () => {
+    expect(levelsInOrder(rangeFor(BAND_LEVELS, 'school'))).toEqual([1, 2, 5, 3]);
+    expect(levelsInOrder(rangeFor(BAND_LEVELS, 'grownup'))).toEqual([3, 4]);
+  });
+
+  it('the authored puzzle separates A, B and C only with boats 1 and 2', () => {
+    const A = AUTHORED_4;
+    expect(A.at).toEqual({ r: 1, c: 1 });
+    expect(A.boats).toEqual([0, 2, 4]);
+    expect(A.options).toEqual([
+      ['s', 'w', 's', 'w'],
+      ['s', 'e', 's', 's'],
+      ['e', 'e', 's', 'w'],
+    ]);
+    expect(A.answer).toBe(0);
+    expect(A.options.map((_, i) => landings(A, i))).toEqual([
+      ['SW', 'SW', 'SE'],
+      ['SW', 'SE', 'SE'],
+      ['SE', 'SE', 'SE'],
+    ]);
+    expect(decidingPair(A)).toEqual([0, 2]);
+    expect(decides(A, [0, 2])).toBe(true);
+    expect(decides(A, [2, 0])).toBe(true);
+    expect(decides(A, [0, 4])).toBe(false);
+    expect(decides(A, [2, 4])).toBe(false);
+    for (const pair of [[], [0], [0, 0], [0, 3], [0, 2, 4]]) expect(decides(A, pair)).toBe(false);
+    expect(confusedBy(A, [0, 2])).toBeUndefined();
+    expect(confusedBy(A, [0, 4])).toEqual([0, 1]);
+    expect(confusedBy(A, [2, 4])).toEqual([1, 2]);
+    expect(A.boats.map((boat) => blind(A, boat))).toEqual([false, false, true]);
+
+    const returns = planReturns(A, [0, 2]);
+    expect(returns).toEqual([
+      { col: 0, beach: 'SW' },
+      { col: 2, beach: 'SW' },
+    ]);
+    expect(planReturns(A, [2, 0])).toEqual(returns);
+    const read = { ...A, returns };
+    expect(fits(read, 0)).toBe(true);
+    expect(contradictedBy(read, 1)?.card).toBe(2);
+    expect(contradictedBy(read, 2)?.card).toBe(1);
+  });
+
+  it('the first round shuffles the authored options without moving the fog, boats or solution', () => {
+    const orders = new Set<string>();
+    for (const seed of seeds.slice(0, 30)) {
+      const pc = planCase(new Rng(seed), true);
+      expect(pc.sea).toEqual(AUTHORED_4.sea);
+      expect(pc.at).toEqual(AUTHORED_4.at);
+      expect(pc.boats).toEqual(AUTHORED_4.boats);
+      expect(pc.options).toHaveLength(3);
+      expect(pc.options).toEqual(expect.arrayContaining(AUTHORED_4.options));
+      expect(pc.options[pc.answer]).toEqual(AUTHORED_4.options[AUTHORED_4.answer]);
+      expect(decidingPair(pc)).toEqual(decidingPair(AUTHORED_4));
+      orders.add(pc.options.map((p) => p.join('')).join('|'));
+    }
+    expect(orders.size).toBeGreaterThan(1);
+  });
+
+  it('300 seeded rounds give three valid patches and one informative pair per round', () => {
+    const seenPairs = new Map<string, Set<string>>();
+    for (const [k, pc] of cases.entries()) {
+      const seed = `seed ${seeds[k]}`;
+      expect(pc.options, seed).toHaveLength(3);
+      expect(new Set(pc.options.map((patch) => patch.join(''))).size, seed).toBe(3);
+      expect(pc.sea, seed).toMatchObject({ rows: 4, cols: 6, split: true });
+      expect(pc.at.r, seed).toBe(1);
+      expect(pc.at.c, seed).toBeGreaterThanOrEqual(0);
+      expect(pc.at.c, seed).toBeLessThanOrEqual(4);
+      const answer = patchCells(pc.at).map(({ r, c }) => pc.sea.cells[r][c]);
+      expect(pc.options[pc.answer], seed).toEqual(answer);
+      const boatSet = pc.boats.join(',');
+      expect(['0,2,4', '1,3,5'], seed).toContain(boatSet);
+
+      const paths = pc.options.map((patch, index) => {
+        const sea = filled(pc.sea, pc.at, patch);
+        expect(validSea(sea), seed).toBe(true);
+        const changed = patch.filter((dir, cell) => dir !== answer[cell]).length;
+        if (index !== pc.answer) expect(changed, seed).toBeLessThanOrEqual(2);
+        return pc.boats.map((col) => drift(sea, col));
+      });
+      const outcomes = paths.map((drifts) => drifts.map((d) => d.beach));
+      outcomes.forEach((outcome, index) => expect(landings(pc, index), seed).toEqual(outcome));
+
+      pc.boats.forEach((boat, index) => {
+        expect(new Set(outcomes.map((outcome) => outcome[index])).size, seed).toBeLessThan(3);
+        const entersFog = paths.some((drifts) => drifts[index].path.some((cell) => inPatch(pc.at, cell)));
+        expect(blind(pc, boat), seed).toBe(!entersFog);
+      });
+
+      const separating = pairs.filter(([a, b]) => {
+        const pair: [number, number] = [pc.boats[a], pc.boats[b]];
+        const evidence = outcomes.map((outcome) => outcome[a] + ',' + outcome[b]);
+        const unique = new Set(evidence).size === 3;
+        expect(decides(pc, pair), seed).toBe(unique);
+        const ambiguity = confusedBy(pc, pair);
+        if (unique) {
+          expect(ambiguity, seed).toBeUndefined();
+        } else {
+          expect(ambiguity, seed).toBeDefined();
+          const [x, y] = ambiguity!;
+          expect(x, seed).toBeLessThan(y);
+          expect(evidence[x], seed).toBeDefined();
+          expect(evidence[x], seed).toBe(evidence[y]);
+        }
+        return unique;
+      });
+      expect(separating, seed).toHaveLength(1);
+      const [a, b] = separating[0];
+      const chosen: [number, number] = [pc.boats[a], pc.boats[b]];
+      expect(decidingPair(pc), seed).toEqual(chosen);
+
+      const returns = planReturns(pc, chosen);
+      expect(returns, seed).toEqual(chosen.map((col) => ({ col, beach: drift(pc.sea, col).beach })));
+      for (const ret of returns) {
+        expect(
+          drift(pc.sea, ret.col).path.some((cell) => inPatch(pc.at, cell)),
+          seed,
+        ).toBe(true);
+      }
+      const read = { ...pc, returns };
+      expect(
+        pc.options.map((_, i) => fits(read, i)),
+        seed,
+      ).toEqual(pc.options.map((_, i) => i === pc.answer));
+
+      const seen = seenPairs.get(boatSet) ?? new Set<string>();
+      seen.add(`${a},${b}`);
+      seenPairs.set(boatSet, seen);
+    }
+    expect(seenPairs.size).toBe(2);
+    for (const seen of seenPairs.values()) {
+      expect(seen.has('0,1')).toBe(true);
+      expect(seen.has('1,2')).toBe(true);
+    }
+  });
+
+  it('the same seed gives the same puzzle', () => {
+    for (const [k, pc] of cases.entries())
+      expect(planCase(new Rng(seeds[k])), `seed ${seeds[k]}`).toEqual(pc);
+  });
+
+  it('both three-boat sets and all patch controls fit in five views', () => {
+    for (const view of [...views, computeView(390, 844, NO_INSETS, true)]) {
+      for (const boats of [
+        [0, 2, 4],
+        [1, 3, 5],
+      ]) {
+        const L = driftLayout(view, 4, boats);
+        expect(L, `${view.w}x${view.h} boats ${boats.join(',')}`).not.toBeNull();
+        expect(L!.cell).toBeGreaterThanOrEqual(MIN_CELL);
+        expect(L!.boats).toHaveLength(3);
+        expect(L!.cards).toHaveLength(3);
+        for (const boat of L!.boats) {
+          expect(boat.w).toBeGreaterThanOrEqual(BOAT);
+          expect(boat.h).toBeGreaterThanOrEqual(BOAT);
+        }
+        for (const card of L!.cards) {
+          expect(card.w).toBeGreaterThanOrEqual(PATCH_CARD);
+          expect(card.h).toBeGreaterThanOrEqual(PATCH_CARD);
+        }
+        expect(L!.check!.w).toBeGreaterThanOrEqual(CHECK);
+        expect(L!.check!.h).toBeGreaterThanOrEqual(CHECK);
+        nonOverlap(L, view);
+      }
+    }
+  });
+});
+
+describe('level 5: an island in the sea', () => {
+  const P5 = PLANS[4];
+  const seas = seeds.map((seed) => islandSea(new Rng(seed)));
+
+  it('sits between levels 2 and 3 for school and leaves the grown-up ladder alone', () => {
+    expect(P5).toMatchObject({ level: 5, mode: 'predict', cols: 6, rows: 4, boats: [1, 3, 5], split: true });
+    expect(P5.island).toBe(true);
+    expect(levelsInOrder(rangeFor(BAND_LEVELS, 'school'))).toEqual([1, 2, 5, 3]);
+    expect(levelsInOrder(rangeFor(BAND_LEVELS, 'grownup'))).toEqual([3, 4]);
+  });
+
+  it('the authored sea: West round the west side, the island, South-east round the east side', () => {
+    expect(AUTHORED_5.land).toEqual({ r: 2, c: 2 });
+    expectSound(AUTHORED_5);
+    const rows = P5.boats.map((b) => drift(AUTHORED_5, b));
+    expect(rows.map((d) => pathStr(d.path))).toEqual([
+      '(0,1) (1,1) (2,1) (2,0)',
+      '(0,3) (1,3) (1,2)',
+      '(0,5) (0,4) (1,4) (2,4) (2,3) (3,3)',
+    ]);
+    expect(rows.map((d) => d.beach)).toEqual(['W', 'I', 'SE']);
+    expect(rows.map((d) => besideIsland(AUTHORED_5, d))).toEqual([true, true, true]);
+    expect(islandBoat(AUTHORED_5, P5.boats)).toBe(1);
+    expect(sideOf('W')).toBe('left');
+    expect(sideOf('SE')).toBe('right');
+  });
+
+  it('a drift into the island ends on its shore, without the land cell', () => {
+    const sea = parseSea(['↓ ↓ ↓', '↓ X ←', '↓ ↓ ↓'], false);
+    expect(driftFrom(sea, { r: 0, c: 1 })).toEqual({ path: [{ r: 0, c: 1 }], beach: 'I' });
+    expect(driftFrom(sea, { r: 1, c: 2 })).toEqual({ path: [{ r: 1, c: 2 }], beach: 'I' });
+    expect(driftFrom(sea, { r: 0, c: 0 }).beach).toBe('S');
+    for (const cell of cellsOf(AUTHORED_5).filter((c) => !isLand(AUTHORED_5, c)))
+      expect(driftFrom(AUTHORED_5, cell).path.some((p) => isLand(AUTHORED_5, p))).toBe(false);
+  });
+
+  it('nextStep and traceAhead stop at the island, which traces nothing itself', () => {
+    expect(nextStep(AUTHORED_5, { r: 1, c: 2 }).next).toBeNull();
+    expect(traceAhead(AUTHORED_5, { r: 0, c: 3 })).toEqual([
+      { r: 0, c: 3 },
+      { r: 1, c: 3 },
+      { r: 1, c: 2 },
+    ]);
+    expect(traceAhead(AUTHORED_5, { r: 1, c: 3 })).toEqual([
+      { r: 1, c: 3 },
+      { r: 1, c: 2 },
+    ]);
+    expect(traceAhead(AUTHORED_5, { r: 2, c: 2 })).toEqual([]);
+  });
+
+  it('validSea skips the island when checking facing currents', () => {
+    // East just left of the island, and west just right of it: no water pair faces.
+    const ok = parseSea(['↓ ↓ ↓ ↓', '→ X ← ↓', '↓ ↓ ↓ ↓'], false);
+    expect(validSea(ok)).toBe(true);
+    const bad = parseSea(['↓ → ← ↓', '↓ X ↓ ↓', '↓ ↓ ↓ ↓'], false);
+    expect(validSea(bad)).toBe(false);
+    expect(() => parseSea(['X X'], false)).toThrow();
+  });
+
+  it('seeded seas keep every guarantee over 300 seeds', () => {
+    let fallbacks = 0;
+    for (const sea of seas) {
+      if (sea === AUTHORED_5) fallbacks++;
+      expectSound(sea);
+      const land = sea.land!;
+      expect(land.r === 1 || land.r === 2).toBe(true);
+      expect(land.c).toBeGreaterThanOrEqual(1);
+      expect(land.c).toBeLessThanOrEqual(4);
+      const drifts = P5.boats.map((b) => drift(sea, b));
+      const beaches = drifts.map((d) => d.beach);
+      expect(new Set(beaches).size).toBe(3);
+      expect(beaches.filter((b) => b === 'I')).toHaveLength(1);
+      expect(beaches.filter((b) => b === 'W' || b === 'SW')).toHaveLength(1);
+      expect(beaches.filter((b) => b === 'SE' || b === 'E')).toHaveLength(1);
+      for (const d of drifts) expect(d.path.length).toBeGreaterThanOrEqual(3);
+      expect(drifts.some((d) => d.beach !== 'I' && besideIsland(sea, d))).toBe(true);
+      expectNoCrossing(sea, P5.boats);
+    }
+    expect(fallbacks).toBeLessThanOrEqual(3);
+  });
+
+  it('every boat sometimes reaches the island, so no one boat is the rule', () => {
+    const counts = [0, 0, 0];
+    for (const sea of seas) counts[islandBoat(sea, P5.boats)]++;
+    for (const n of counts) expect(n).toBeGreaterThan(50);
+  });
+
+  it('the first round is the authored sea, and the same seed gives the same sea', () => {
+    expect(predictRound(new Rng(1), true, 5)).toBe(AUTHORED_5);
+    expect(sameSea(predictRound(new Rng(9), false, 5), islandSea(new Rng(9)))).toBe(true);
+    expect(sameSea(islandSea(new Rng(42)), islandSea(new Rng(42)))).toBe(true);
+    expect(predictRound(new Rng(1), true)).toBe(AUTHORED_1);
+  });
+
+  it('the island box is big and clear of every other target in five views, for every island cell', () => {
+    for (const view of [...views, computeView(390, 844)]) {
+      for (const r of [1, 2]) {
+        for (let c = 1; c <= 4; c++) {
+          const L = driftLayout(view, 5, P5.boats, { r, c });
+          expect(L).not.toBeNull();
+          expect(L!.cell).toBeGreaterThanOrEqual(MIN_CELL);
+          const isl = L!.island!;
+          expect(isl.w).toBeGreaterThanOrEqual(ISLAND);
+          expect(isl.h).toBeGreaterThanOrEqual(ISLAND);
+          const centre = cellCentre(L!, { r, c });
+          expect(isl.x + isl.w / 2).toBeCloseTo(centre.x);
+          expect(isl.y + isl.h / 2).toBeCloseTo(centre.y);
+          expect(Object.keys(L!.beaches).sort()).toEqual([...beachesFor(true)].sort());
+          for (const b of [...L!.boats, ...Object.values(L!.beaches)]) {
+            expect(b.w).toBeGreaterThanOrEqual(110);
+            expect(overlaps(isl, b)).toBe(false);
+          }
+          for (const k of [...cornerButtons(view), petCorner(view)]) expect(overlaps(isl, k)).toBe(false);
+          nonOverlap(L, view);
+        }
       }
     }
   });

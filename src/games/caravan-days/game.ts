@@ -1,12 +1,10 @@
-import { Circle, Container, Graphics, Rectangle } from 'pixi.js';
+import { Container, Graphics, Rectangle } from 'pixi.js';
 import { Critter, CRITTERS } from '../../art/critter';
 import { swatch } from '../../art/palette';
-import { Backdrop } from '../../art/scenery';
 import { sfx } from '../../audio/sfx';
 import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
-import type { View } from '../../engine/view';
-import type { Game, GameContext, GameModule, TouchIntent } from '../types';
+import type { GameContext, GameModule, TouchIntent } from '../types';
 import type { LineId } from '../../content/voice-script';
 import {
   baleArt,
@@ -14,52 +12,20 @@ import {
   bubbleArt,
   Camel,
   cityArt,
-  coatArt,
-  counterArt,
-  dayCardArt,
-  dayStickArt,
   flagArt,
   goArt,
   goodArt,
   homeArt,
-  hoofArt,
-  hutArt,
   loadArt,
   oasisArt,
   offerArt,
-  peaksArt,
   SAND,
   shellRow,
-  siteArt,
   skinArt,
-  snowArt,
-  sunArt,
-  treeArt,
-  wellArt,
 } from './art';
 import {
   afterTooLong,
   BALE_COLORS,
-  checkWells,
-  DAY,
-  DAY_CARDS,
-  days,
-  ghostFor,
-  goPass,
-  minWells,
-  nextPassMove,
-  nextWellMove,
-  passHint,
-  passPlan,
-  passStart,
-  wellHint,
-  wellsPlan,
-  type PassMap,
-  type PassPlan,
-  type PassRoad,
-  type PassState,
-  type WellRoad,
-  type WellsPlan,
   better,
   camelAt,
   centre,
@@ -70,7 +36,6 @@ import {
   hintFor,
   legSuns,
   legsOf,
-  loadPlan,
   nextWant,
   loadStart,
   nextLoad,
@@ -79,24 +44,18 @@ import {
   offersAt,
   pickOffer,
   planFor,
-  planPlan,
   planStart,
   price,
   reachable,
-  reachPlan,
-  roadLayout,
   sell,
   SKIN,
   sunPoints,
   swapHint,
-  swapPlan,
   swapStart,
-  Tally,
   tapBale,
   tapCamel,
   tapStop,
   total,
-  worthPlan,
   worthStart,
   type CaravanMap,
   type Good,
@@ -115,20 +74,19 @@ import {
   type WorthState,
   type WorthStop,
 } from './logic';
+import { CaravanBase, countLine } from './base';
+import { CaravanFar } from './far-game';
 
 /** The next useful thing glows when nothing has been tapped for this long at level 1 (uncounted). */
 const IDLE_GLOW = 8;
-/** A spoken count comes from a bounded slot. */
-const countLine = (prefix: string, n: number, max: number) =>
-  `${prefix}.${Math.max(1, Math.min(n, max))}` as LineId;
 
-class CaravanDays implements Game {
-  readonly plan: LoadPlan | ReachPlan | PlanPlan | SwapPlan | WorthPlan | PassPlan | WellsPlan;
-  readonly level: number;
+/**
+ * Levels 1–5: kneel and load the camel (1), which oasis is in reach (2), plan the stops across a map (3), swap goods along
+ * the road (4) and pick the load worth more (5). Levels 6–7 play in `CaravanFar` (`far-game.ts`).
+ */
+class CaravanDays extends CaravanBase {
   /** Level 1. */
   load: LoadState | null = null;
-  /** Level 2's road or level 3's map in play. */
-  roadIndex = 0;
   /** Level 3. */
   state: PlanState | null = null;
   /** Level 4: where the camel stands and what it carries; false until the camel has walked in to oasis 1. */
@@ -137,49 +95,11 @@ class CaravanDays implements Game {
   /** Level 5: the load last looked at, and every load looked at in this case (they keep their shells showing). */
   worth: WorthState | null = null;
   seen = new Set<number>();
-  /** Level 6: the chosen road and day card. */
-  pass: PassState | null = null;
-  /** Level 7: the marks with a well dug. */
-  wells: number[] = [];
-  bandNodes: Container[] = [];
-  cardNodes: Container[] = [];
-  siteNodes: Container[] = [];
-  stickNode: Container | null = null;
-  private counter: Container | null = null;
-  readonly tallies = new Tally();
-  /** An animation is running; inputs wait. */
-  busy = false;
-  finished = false;
-  private alive = true;
-  private epoch = 0;
-  private clock = 0;
   private idle = 0;
   /** A short glow on the thing a rejected tap pointed at (level 1). */
   private nudge: { node: Container; until: number } | null = null;
-  private walking = false;
-  private view: View;
-  private relayout = false;
-  layoutNow: RoadLayout | null = null;
-  /** Drops left in the skin. */
-  skinFull = SKIN;
-  private cityOpen = false;
-  private readonly stepSeconds: number;
-
-  private readonly backdrop: Backdrop;
-  private readonly board = new Container();
-  private readonly roadLayer = new Container();
-  private readonly flagLayer = new Container();
-  /** The numbered flags, above the camel so none hides behind it. */
-  private readonly markLayer = new Container();
-  private readonly glow = new Graphics();
-  camel: Camel | null = null;
   camelNode: Container | null = null;
   baleNodes: Container[] = [];
-  stopNodes: Container[] = [];
-  goNode: Container | null = null;
-  private skinNode: Container | null = null;
-  private cityNode: Container | null = null;
-  private sunNodes: Container[][] = [];
   offerNodes: Container[] = [];
   private bubbleNodes: Container[] = [];
   loadNodes: Container[] = [];
@@ -187,46 +107,116 @@ class CaravanDays implements Game {
   /** Shells poured out beside the camel at level 5 (decoration, cleared at the next case or the walk home). */
   private poured: Container | null = null;
 
-  constructor(private readonly ctx: GameContext) {
-    this.view = ctx.view;
-    this.level = planFor(ctx.level).level;
-    this.plan =
-      this.level === 1
-        ? loadPlan(ctx.band, ctx.rng)
-        : this.level === 2
-          ? reachPlan(ctx.rng)
-          : this.level === 3
-            ? planPlan(ctx.rng)
-            : this.level === 4
-              ? swapPlan(ctx.rng)
-              : this.level === 5
-                ? worthPlan(ctx.rng)
-                : this.level === 6
-                  ? passPlan(ctx.rng)
-                  : wellsPlan(ctx.rng);
+  constructor(ctx: GameContext) {
+    super(ctx);
     if (this.plan.level === 1) this.load = loadStart(this.plan);
     if (this.plan.level === 3) this.state = planStart();
     if (this.plan.level === 4) this.swap = swapStart();
     if (this.plan.level === 5) this.worth = worthStart();
-    if (this.plan.level === 6) this.pass = passStart();
-    const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    this.stepSeconds = ctx.demo || reduce ? 0.22 : 0.7;
-    this.backdrop = new Backdrop(
-      {
-        sky: [0xbfe3f7, 0xfff1d6],
-        hills: [0xf2d9a4, 0xe6c48a, 0xd9b472],
-        horizon: 0.44,
-        clouds: 1,
-        sun: true,
-        seed: 233,
-      },
-      ctx.view,
-    );
-    this.glow.eventMode = 'none';
-    this.roadLayer.eventMode = 'none';
-    this.flagLayer.eventMode = 'none';
-    this.markLayer.eventMode = 'none';
-    ctx.stage.addChild(this.backdrop, this.board);
+  }
+
+  protected clearMode() {
+    this.camelNode = null;
+    this.baleNodes = [];
+    this.offerNodes = [];
+    this.bubbleNodes = [];
+    this.loadNodes = [];
+    this.friendNodes = [];
+    this.poured = null;
+    this.nudge = null;
+  }
+
+  protected buildMode(l: RoadLayout) {
+    if (this.plan.level === 1) this.buildLoad(l, this.plan);
+    else if (this.plan.level === 2) this.buildReach(l);
+    else if (this.plan.level === 3) this.buildPlan(l);
+    else if (this.plan.level === 4) this.buildSwap(l);
+    else this.buildWorth(l);
+  }
+
+  protected roadCount() {
+    const p = this.plan;
+    return p.level === 2 || p.level === 4
+      ? p.roads.length
+      : p.level === 3
+        ? p.maps.length
+        : p.level === 5
+          ? p.named.length
+          : 1;
+  }
+
+  protected resetRoad(): LineId {
+    const p = this.plan;
+    if (p.level === 3) this.state = planStart();
+    if (p.level === 4) {
+      this.swap = swapStart();
+      this.walkedIn = false;
+    }
+    if (p.level === 5) {
+      this.worth = worthStart();
+      this.seen.clear();
+    }
+    return p.level === 2
+      ? 'cd.next-road'
+      : p.level === 3
+        ? 'cd.next-map'
+        : p.level === 4
+          ? 'cd.next-swap'
+          : 'cd.next-case';
+  }
+
+  protected roadBegins() {
+    if (this.level === 4) void this.walkIn();
+  }
+
+  protected goOn() {
+    if (this.plan.level === 4) {
+      if (!this.walkedIn || !this.swap) return;
+      const r = goSwap(this.swapRoad, this.swap);
+      if (r.event === 'pick-first') {
+        void this.ctx.say('cd.pick-first');
+        return;
+      }
+      void this.walkSwap(r.event === 'wanted');
+      return;
+    }
+    const w = this.worth!;
+    if (w.looked === null) {
+      void this.ctx.say('cd.look-first');
+      return;
+    }
+    void this.walkSell(w.looked);
+  }
+
+  update(dt: number) {
+    if (this.plan.level === 1 && !this.busy && !this.finished) this.idle += dt;
+    super.update(dt);
+  }
+
+  protected glowMode(ring: (node: Container, w: number, h: number) => void) {
+    if (this.plan.level === 1) {
+      const l = this.layoutNow!;
+      let target = this.nudge && this.nudge.until > this.clock ? this.nudge.node : null;
+      if (!target && this.idle >= IDLE_GLOW) {
+        const next = nextLoad(this.plan, this.load!);
+        target = next ? ('camel' in next ? this.camelNode : this.baleNodes[next.bale]) : null;
+      }
+      if (target === this.camelNode && this.camelNode) ring(this.camelNode, l.camel.w, l.camel.h);
+      else if (target) ring(target, 110, 110);
+    } else if (this.plan.level === 3 && this.tallies.glowing && this.state) {
+      const h = hintFor(this.map, this.state);
+      if ('go' in h) {
+        if (this.goNode) ring(this.goNode, 140, 110);
+      } else ring(this.stopNodes['flag' in h ? h.flag : h.takeOut], 120, 120);
+    } else if (this.plan.level === 4 && this.tallies.glowing && this.swap && this.walkedIn) {
+      const h = swapHint(this.swapRoad, this.swap);
+      if (h && 'go' in h) {
+        if (this.goNode) ring(this.goNode, 140, 110);
+      } else if (h && this.offerNodes[h.side]) ring(this.offerNodes[h.side], 120, 120);
+    } else if (this.plan.level === 5 && this.tallies.glowing) {
+      const node = this.loadNodes[better(this.plan, this.roadIndex)];
+      if (node) ring(node, 230, 150);
+    }
   }
 
   get road() {
@@ -245,171 +235,6 @@ class CaravanDays implements Game {
   /** Level 5: the stop named in this case. */
   get named(): WorthStop {
     return (this.plan as WorthPlan).named[this.roadIndex];
-  }
-
-  /** Level 6's map in play. */
-  get passMap(): PassMap {
-    return (this.plan as PassPlan).maps[this.roadIndex];
-  }
-
-  /** Level 7's road in play. */
-  get wellRoad(): WellRoad {
-    return (this.plan as WellsPlan).roads[this.roadIndex];
-  }
-
-  /** Round totals so far, for a check or the finish. */
-  get tally() {
-    return { misses: this.tallies.misses, hints: this.tallies.hints };
-  }
-
-  start() {
-    this.build();
-    const ask = this.ctx.instruct(`cd.instruct.${this.level}` as LineId);
-    if (this.level >= 2)
-      void ask.then(() => {
-        if (this.alive) void this.ctx.say(`cd.history.${this.level}` as LineId);
-      });
-    if (this.level === 4) void this.walkIn();
-  }
-
-  destroy() {
-    this.alive = false;
-  }
-
-  resize(v: View) {
-    this.view = v;
-    this.backdrop.resize(v);
-    if (!this.layoutNow) return;
-    if (this.busy || this.finished) {
-      this.relayout = true;
-      return;
-    }
-    this.build();
-  }
-
-  /** A guard after every await: the scene is alive and nothing rebuilt the board meanwhile. */
-  private live(epoch: number) {
-    return this.alive && epoch === this.epoch && !this.finished;
-  }
-
-  // ——— Building ———
-
-  private build() {
-    this.epoch++;
-    this.relayout = false;
-    this.camel = this.camelNode = this.goNode = this.skinNode = this.cityNode = null;
-    this.baleNodes = [];
-    this.stopNodes = [];
-    this.sunNodes = [];
-    this.offerNodes = [];
-    this.bubbleNodes = [];
-    this.loadNodes = [];
-    this.friendNodes = [];
-    this.bandNodes = [];
-    this.cardNodes = [];
-    this.siteNodes = [];
-    this.stickNode = this.counter = null;
-    this.poured = null;
-    this.nudge = null;
-    this.glow.removeFromParent();
-    this.roadLayer.removeFromParent();
-    this.flagLayer.removeFromParent();
-    this.markLayer.removeFromParent();
-    for (const c of this.roadLayer.removeChildren()) c.destroy({ children: true });
-    for (const c of this.flagLayer.removeChildren()) c.destroy({ children: true });
-    for (const c of this.markLayer.removeChildren()) c.destroy({ children: true });
-    for (const c of this.board.removeChildren()) c.destroy({ children: true });
-    if (this.finished) return;
-    const l = roadLayout(this.level, this.plan, this.view, this.roadIndex);
-    this.layoutNow = l;
-    if (!l) return;
-    this.board.addChild(this.roadLayer);
-    this.drawRoads(l);
-    this.board.addChild(this.flagLayer);
-    if (this.plan.level === 1) this.buildLoad(l, this.plan);
-    else if (this.plan.level === 2) this.buildReach(l);
-    else if (this.plan.level === 3) this.buildPlan(l);
-    else if (this.plan.level === 4) this.buildSwap(l);
-    else if (this.plan.level === 5) this.buildWorth(l);
-    else if (this.plan.level === 6) this.buildPass(l);
-    else this.buildWells(l);
-    this.board.addChild(this.markLayer, this.glow);
-  }
-
-  /** The sand roads with their suns; a sun or a road is a free look that counts its suns aloud. */
-  private drawRoads(l: RoadLayout) {
-    l.roads.forEach((r, i) => {
-      const g = new Graphics();
-      g.moveTo(r.from.x, r.from.y)
-        .lineTo(r.to.x, r.to.y)
-        .stroke({ width: 34, color: SAND.line, cap: 'round' });
-      g.moveTo(r.from.x, r.from.y)
-        .lineTo(r.to.x, r.to.y)
-        .stroke({ width: 24, color: SAND.fill, cap: 'round' });
-      g.eventMode = 'none';
-      this.roadLayer.addChild(g);
-      const suns = sunPoints(r).map((p) => {
-        const s = new Container();
-        s.position.copyFrom(p);
-        s.addChild(sunArt());
-        // Levels 2–3 count a road's suns on a tap; at 4–5 every leg is within the skin and the suns are scenery.
-        if (this.level === 2 || this.level === 3) {
-          s.hitArea = new Circle(0, 0, 46);
-          onTap(s, () => this.lookAt(r.suns), { cooldown: 300 });
-        } else s.eventMode = 'none';
-        this.board.addChild(s);
-        return s;
-      });
-      this.sunNodes[i] = suns;
-    });
-  }
-
-  private placeCamel(at: Pt, scale: number): Camel {
-    const camel = new Camel();
-    camel.scale.set(scale);
-    camel.position.copyFrom(at);
-    this.board.addChild(camel);
-    this.camel = camel;
-    return camel;
-  }
-
-  private placeSkin(l: RoadLayout) {
-    const skin = new Container();
-    skin.position.copyFrom(l.skin);
-    skin.addChild(skinArt(this.skinFull));
-    skin.hitArea = new Rectangle(-90, -40, 180, 80);
-    onTap(
-      skin,
-      () => {
-        void this.ctx.say('cd.skin');
-      },
-      { cooldown: 400 },
-    );
-    this.board.addChild(skin);
-    this.skinNode = skin;
-  }
-
-  private redrawSkin() {
-    const s = this.skinNode;
-    if (!s) return;
-    for (const c of s.removeChildren()) c.destroy({ children: true });
-    s.addChild(skinArt(this.skinFull));
-  }
-
-  private stopNode(
-    r: { x: number; y: number; w: number; h: number },
-    art: Container,
-    onTapFn: (() => void) | null,
-  ): Container {
-    const node = new Container();
-    node.position.copyFrom(centre(r));
-    node.addChild(art);
-    if (onTapFn) {
-      node.hitArea = new Rectangle(-r.w / 2, -r.h / 2, r.w, r.h);
-      onTap(node, onTapFn, { cooldown: 200 });
-    } else node.eventMode = 'none';
-    this.board.addChild(node);
-    return node;
   }
 
   private buildLoad(l: RoadLayout, plan: LoadPlan) {
@@ -473,7 +298,7 @@ class CaravanDays implements Game {
       if (stop.kind === 'city') this.cityNode = node;
       return node;
     });
-    const camel = this.placeCamel(this.standAt(camelAt(map, s)), 0.55);
+    const camel = this.placeCamel(this.groundAt(camelAt(map, s)), 0.55);
     this.loadBales(camel, 2);
     this.placeSkin(l);
     const g = l.go!;
@@ -485,12 +310,6 @@ class CaravanDays implements Game {
     this.board.addChild(node);
     this.goNode = node;
     this.redrawPlan();
-  }
-
-  /** Where the camel stands at a level-3 stop: a little below the water. */
-  private standAt(stop: number): Pt {
-    const c = centre(this.layoutNow!.stops[stop]);
-    return { x: c.x, y: c.y + 48 };
   }
 
   private loadBales(camel: Camel, n: number) {
@@ -541,39 +360,20 @@ class CaravanDays implements Game {
     }
   }
 
-  private redrawCity() {
-    const n = this.cityNode;
-    if (!n) return;
-    for (const c of n.removeChildren()) c.destroy({ children: true });
-    n.addChild(cityArt(120, this.cityOpen));
-  }
-
-  // ——— Shared motion ———
-
-  private bob(node: Container) {
-    node.scale.set(1.08, 0.92);
-    void this.ctx.tw.to(node.scale, { x: 1, y: 1 }, { duration: 0.25, ease: ease.outBack });
-  }
-
-  private wobble(node: Container) {
-    const x = node.x;
-    void this.ctx.tw
-      .to(node.position, { x: x + 10 }, { duration: 0.08 })
-      .then(() => this.ctx.tw.to(node.position, { x: x - 10 }, { duration: 0.08 }))
-      .then(() => this.ctx.tw.to(node.position, { x }, { duration: 0.08 }));
-  }
-
-  /** The camel sways along to a point; it faces the way it goes. */
-  private async walkTo(p: Pt, seconds: number) {
-    const camel = this.camel;
-    if (!camel) return;
-    const s = Math.abs(camel.scale.x);
-    camel.scale.x = p.x < camel.x - 4 ? -s : s;
-    this.walking = true;
-    await this.ctx.tw.to(camel.position, { x: p.x, y: p.y }, { duration: seconds, ease: ease.inOutSine });
-    this.walking = false;
-    camel.sway = 0;
-    camel.pose();
+  private placeSkin(l: RoadLayout) {
+    const skin = new Container();
+    skin.position.copyFrom(l.skin);
+    skin.addChild(skinArt(this.skinFull));
+    skin.hitArea = new Rectangle(-90, -40, 180, 80);
+    onTap(
+      skin,
+      () => {
+        void this.ctx.say('cd.skin');
+      },
+      { cooldown: 400 },
+    );
+    this.board.addChild(skin);
+    this.skinNode = skin;
   }
 
   /** One day's walk to the next sun: a note, dust, and a drop out of the skin. */
@@ -589,36 +389,6 @@ class CaravanDays implements Game {
     this.skinFull = Math.max(0, this.skinFull - 1);
     this.redrawSkin();
   }
-
-  /** The long drink: the neck dips, a slow slide, the skin refills. */
-  private async drink(epoch: number) {
-    const camel = this.camel;
-    if (!camel) return;
-    sfx.splash();
-    await this.ctx.tw.to(camel, { dip: 1 }, { duration: this.stepSeconds, ease: ease.inOutSine });
-    if (!this.live(epoch)) return;
-    void this.ctx.say('cd.drink');
-    sfx.sigh();
-    await this.ctx.tw.wait(this.stepSeconds * 1.5);
-    if (!this.live(epoch)) return;
-    this.skinFull = SKIN;
-    this.redrawSkin();
-    await this.ctx.tw.to(camel, { dip: 0 }, { duration: this.stepSeconds * 0.6, ease: ease.inOutSine });
-  }
-
-  private async emptySkin(epoch: number) {
-    const camel = this.camel;
-    if (!camel) return;
-    sfx.marimba(-3, 0.4);
-    camel.sway = 0;
-    await this.ctx.tw.to(camel, { sway: 0.6 }, { duration: 0.12 });
-    if (!this.live(epoch)) return;
-    await this.ctx.tw.to(camel, { sway: -0.6 }, { duration: 0.16 });
-    if (!this.live(epoch)) return;
-    await this.ctx.tw.to(camel, { sway: 0 }, { duration: 0.12 });
-  }
-
-  // ——— Level 1: kneel and load ———
 
   tapCamel() {
     const s = this.load;
@@ -713,14 +483,6 @@ class CaravanDays implements Game {
     this.celebrate();
   }
 
-  // ——— Level 2: can we reach it? ———
-
-  /** A free look: the pet counts a road's suns. */
-  private lookAt(suns: number) {
-    if (this.finished) return;
-    void this.ctx.say(countLine('cd.suns', suns, 5));
-  }
-
   tapOasis(b: 0 | 1) {
     const node = this.stopNodes[b];
     if (!node || this.finished || this.plan.level !== 2) return;
@@ -790,56 +552,6 @@ class CaravanDays implements Game {
     });
   }
 
-  /** The second road or map starts with its own counts; after the last, the celebration. */
-  private nextRoad() {
-    this.tallies.next();
-    this.roadIndex++;
-    const p = this.plan;
-    const count =
-      p.level === 2 || p.level === 4 || p.level === 7
-        ? p.roads.length
-        : p.level === 3 || p.level === 6
-          ? p.maps.length
-          : p.level === 5
-            ? p.named.length
-            : 1;
-    if (this.roadIndex >= count) {
-      this.celebrate();
-      return;
-    }
-    this.skinFull = SKIN;
-    this.cityOpen = false;
-    if (p.level === 3) this.state = planStart();
-    if (p.level === 4) {
-      this.swap = swapStart();
-      this.walkedIn = false;
-    }
-    if (p.level === 5) {
-      this.worth = worthStart();
-      this.seen.clear();
-    }
-    if (p.level === 6) this.pass = passStart();
-    if (p.level === 7) this.wells = [];
-    this.busy = false;
-    this.build();
-    const line: LineId =
-      p.level === 2
-        ? 'cd.next-road'
-        : p.level === 3
-          ? 'cd.next-map'
-          : p.level === 4
-            ? 'cd.next-swap'
-            : p.level === 5
-              ? 'cd.next-case'
-              : p.level === 6
-                ? 'cd.next-pass'
-                : 'cd.next-wells';
-    void this.ctx.say(line);
-    if (p.level === 4) void this.walkIn();
-  }
-
-  // ——— Level 3: day by day across the map ———
-
   tapStop(stop: number) {
     const node = this.stopNodes[stop];
     const s = this.state;
@@ -857,7 +569,7 @@ class CaravanDays implements Game {
       this.redrawPlan();
       // Taking out a flag the camel has reached: it ambles back to the last flag that stays (or home).
       const now = camelAt(this.map, state);
-      if (now !== stood && this.camel) void this.amble(this.standAt(now));
+      if (now !== stood && this.camel) void this.amble(this.groundAt(now));
     } else if (event === 'not-adjacent') {
       this.wobble(node);
       void this.ctx.say('cd.not-straight');
@@ -926,7 +638,7 @@ class CaravanDays implements Game {
         void this.ctx.say(countLine('cd.too-long', legs[i], 5));
         await this.emptySkin(epoch);
         if (!this.live(epoch)) return;
-        await this.walkTo(this.standAt(from), this.stepSeconds * 1.4);
+        await this.walkTo(this.groundAt(from), this.stepSeconds * 1.4);
         if (!this.live(epoch)) return;
         camel.scale.x = Math.abs(camel.scale.x);
         this.skinFull = SKIN;
@@ -943,7 +655,7 @@ class CaravanDays implements Game {
         await this.walkDay(days[d], d);
         if (!this.live(epoch)) return;
       }
-      await this.walkTo(this.standAt(to), this.stepSeconds);
+      await this.walkTo(this.groundAt(to), this.stepSeconds);
       if (!this.live(epoch)) return;
       s.walked = i + 1;
       const stop = map.stops[to];
@@ -968,20 +680,10 @@ class CaravanDays implements Game {
     this.nextRoad();
   }
 
-  // ——— Levels 4–5: the road of stops ———
-
-  /** Where the camel stands at a level 4–5 stop: on the road, a little below the water. */
+  /** Where the camel stands at a stop (levels 3–5): on the road, a little below the water. */
   private groundAt(stop: number): Pt {
     const c = centre(this.layoutNow!.stops[stop]);
     return { x: c.x, y: c.y + 48 };
-  }
-
-  /** Speak a line built from slots, one after another; stops if the scene goes. */
-  private async sayAll(ids: LineId[]) {
-    for (const id of ids) {
-      if (!this.alive) return;
-      await this.ctx.say(id);
-    }
   }
 
   /** Home, the oases and the city, as scenery: at levels 4–5 the offers, bubbles, boards and loads are the inputs. */
@@ -998,8 +700,6 @@ class CaravanDays implements Game {
   private goodLine(g: Good): LineId {
     return `cd.good.${g}` as LineId;
   }
-
-  // Level 4: swap at the stop.
 
   private buildSwap(l: RoadLayout) {
     const road = this.swapRoad;
@@ -1045,24 +745,6 @@ class CaravanDays implements Game {
     } else if (this.plan.level === 5) this.loadBales(camel, 2);
   }
 
-  private placeGo(l: RoadLayout, live: boolean) {
-    const g = l.go!;
-    const node = new Container();
-    node.position.copyFrom(centre(g));
-    node.addChild(goArt(g.w, g.h, live, this.level === 7 ? 'Done' : 'Go'));
-    node.hitArea = new Rectangle(-g.w / 2, -g.h / 2, g.w, g.h);
-    onTap(node, () => this.tapGoRoad(), { cooldown: 300 });
-    this.board.addChild(node);
-    this.goNode = node;
-  }
-
-  private redrawGo(live: boolean) {
-    const g = this.layoutNow?.go;
-    if (!this.goNode || !g) return;
-    for (const c of this.goNode.removeChildren()) c.destroy({ children: true });
-    this.goNode.addChild(goArt(g.w, g.h, live, this.level === 7 ? 'Done' : 'Go'));
-  }
-
   /** The offers where the camel stands (hidden on the walk in and at the city), the carried good, Go live once one is picked. */
   private redrawSwap() {
     const s = this.swap;
@@ -1098,47 +780,6 @@ class CaravanDays implements Game {
     sfx.pop(6 + side);
     if (this.swap.carried) void this.ctx.say(this.goodLine(this.swap.carried));
     this.redrawSwap();
-  }
-
-  /** Go, at levels 4–6, and Done at level 7. */
-  tapGoRoad() {
-    const node = this.goNode;
-    if (!node || this.finished || this.plan.level < 4) return;
-    this.bob(node);
-    if (this.busy) return;
-    if (this.plan.level === 6) {
-      const s = this.pass!;
-      if (!s.road || s.guess === null) {
-        void this.ctx.say('cd.choose-first');
-        return;
-      }
-      void this.walkPass(s.road, s.guess);
-      return;
-    }
-    if (this.plan.level === 7) {
-      if (this.wells.length === 0) {
-        void this.ctx.say('cd.dig-first');
-        return;
-      }
-      void this.walkWells();
-      return;
-    }
-    if (this.plan.level === 4) {
-      if (!this.walkedIn || !this.swap) return;
-      const r = goSwap(this.swapRoad, this.swap);
-      if (r.event === 'pick-first') {
-        void this.ctx.say('cd.pick-first');
-        return;
-      }
-      void this.walkSwap(r.event === 'wanted');
-      return;
-    }
-    const w = this.worth!;
-    if (w.looked === null) {
-      void this.ctx.say('cd.look-first');
-      return;
-    }
-    void this.walkSell(w.looked);
   }
 
   /** The camel walks the leg after `stop`, a sun a day, then up to the next stop. */
@@ -1232,8 +873,6 @@ class CaravanDays implements Game {
     if (this.relayout) this.build();
     else this.redrawSwap();
   }
-
-  // Level 5: worth more far away.
 
   /** The goods of a load's three bales, up goods first. */
   private loadGoods(load: 0 | 1): Good[] {
@@ -1409,433 +1048,7 @@ class CaravanDays implements Game {
     else this.redrawLoads();
   }
 
-  // Level 6: mountains or sand.
-
-  private buildPass(l: RoadLayout) {
-    const map = this.passMap;
-    const [passBand, sandBand] = l.bands!;
-    // Peaks behind the pass road, dunes under the sand road: scenery.
-    const peaks = peaksArt(passBand.w * 0.62, 90);
-    peaks.position.set(l.hut!.x, passBand.y + passBand.h - 6);
-    peaks.eventMode = 'none';
-    this.board.addChildAt(peaks, 0);
-    // The two roads' tap bands: a road chooses itself, free and unlimited.
-    this.bandNodes = [passBand, sandBand].map((r, i) => {
-      const node = new Container();
-      node.position.set(r.x + r.w / 2, r.y + r.h / 2);
-      node.hitArea = new Rectangle(-r.w / 2, -r.h / 2, r.w, r.h);
-      onTap(node, () => this.tapRoad(i === 0 ? 'pass' : 'sand'), { cooldown: 250 });
-      this.board.addChildAt(node, 1);
-      return node;
-    });
-    this.stopNodes = [
-      this.stopNode(l.stops[0], homeArt(), null),
-      this.stopNode(l.stops[1], cityArt(120, this.cityOpen), null),
-    ];
-    this.cityNode = this.stopNodes[1];
-    // Inns: small huts close together on the pass (the hut at the top bigger), oases far apart round the sand.
-    l.pass!.slice(1).forEach((leg) => {
-      const top = leg.from === l.hut;
-      const hut = hutArt(top ? 76 : 48);
-      hut.position.set(leg.from.x, leg.from.y - (top ? 34 : 22));
-      hut.eventMode = 'none';
-      this.board.addChild(hut);
-    });
-    l.sand!.slice(1).forEach((leg, i) => {
-      const o = oasisArt(map.landmarks[i % 2], 74);
-      o.position.set(leg.from.x, leg.from.y - 18);
-      o.eventMode = 'none';
-      this.board.addChild(o);
-    });
-    if (map.snow) {
-      const snow = snowArt(92);
-      snow.position.set(l.hut!.x + 30, l.hut!.y - 104);
-      this.board.addChild(snow);
-    }
-    const coat = coatArt(46);
-    coat.position.set(l.hut!.x - 70, l.hut!.y - 30);
-    coat.eventMode = 'none';
-    this.board.addChild(coat);
-    this.placeCamel({ x: l.start.x + 10, y: l.start.y + 50 }, 0.45);
-    this.cardNodes = l.cards!.map((r, i) => {
-      const node = new Container();
-      node.position.copyFrom(centre(r));
-      node.hitArea = new Rectangle(-r.w / 2, -r.h / 2, r.w, r.h);
-      onTap(node, () => this.tapCard(DAY_CARDS[i]), { cooldown: 200 });
-      this.board.addChild(node);
-      return node;
-    });
-    this.placeGo(l, false);
-    this.redrawPass();
-  }
-
-  private redrawPass() {
-    const s = this.pass;
-    const l = this.layoutNow;
-    if (!s || !l?.bands || this.plan.level !== 6) return;
-    this.bandNodes.forEach((node, i) => {
-      for (const c of node.removeChildren()) c.destroy({ children: true });
-      const chosen = s.road === (i === 0 ? 'pass' : 'sand');
-      const r = l.bands![i];
-      const g = new Graphics();
-      g.roundRect(-r.w / 2, -r.h / 2, r.w, r.h, 40).fill({
-        color: chosen ? swatch.yellow.fill : 0xffffff,
-        alpha: chosen ? 0.4 : 0.12,
-      });
-      if (chosen)
-        g.roundRect(-r.w / 2, -r.h / 2, r.w, r.h, 40).stroke({
-          width: 5,
-          color: swatch.orange.fill,
-          alpha: 0.8,
-        });
-      node.addChild(g);
-    });
-    this.cardNodes.forEach((node, i) => {
-      for (const c of node.removeChildren()) c.destroy({ children: true });
-      node.addChild(dayCardArt(DAY_CARDS[i], 110, s.guess === DAY_CARDS[i]));
-    });
-    this.redrawGo(!!s.road && s.guess !== null);
-  }
-
-  /** Choose a road: free, unlimited; the pet names it (and the snow day, which is drawn). */
-  tapRoad(road: PassRoad) {
-    const s = this.pass;
-    if (!s || this.finished || this.plan.level !== 6) return;
-    const node = this.bandNodes[road === 'pass' ? 0 : 1];
-    if (node) this.bob(node);
-    if (this.busy) return;
-    this.pass = { ...s, road };
-    sfx.pop(road === 'pass' ? 8 : 5);
-    void this.sayAll(
-      road === 'pass'
-        ? this.passMap.snow
-          ? ['cd.pass', 'cd.snow-day']
-          : ['cd.pass', 'cd.coat']
-        : ['cd.sand'],
-    );
-    this.redrawPass();
-  }
-
-  /** Set the day card: free, and tapping another moves it. */
-  tapCard(n: number) {
-    const s = this.pass;
-    if (!s || this.finished || this.plan.level !== 6) return;
-    const node = this.cardNodes[DAY_CARDS.indexOf(n)];
-    if (node) this.bob(node);
-    if (this.busy) return;
-    this.pass = { ...s, guess: n };
-    sfx.marimba(n, 0.3);
-    void this.ctx.say(countLine('cd.days', n, 7));
-    this.redrawPass();
-  }
-
-  /** The help at level 6: the chosen road's suns counted aloud (the snow day too), with the right card glowing. */
-  private async passCount() {
-    const h = passHint(this.passMap, this.pass?.road ?? null);
-    const map = this.passMap;
-    const suns = h.road === 'pass' ? map.passLegs : days(map, 'sand');
-    const ids: LineId[] = [
-      'cd.help.pass',
-      h.road === 'pass' ? 'cd.pass' : 'cd.sand',
-      countLine('cd.suns', suns, 6),
-    ];
-    if (h.road === 'pass' && map.snow) ids.push('cd.snow-day');
-    ids.push(countLine('cd.days', h.days, 7));
-    await this.sayAll(ids);
-  }
-
-  private showCounter(n: number) {
-    this.counter?.destroy({ children: true });
-    const camel = this.camel;
-    if (!camel) return;
-    const c = counterArt(n, 'sun');
-    c.position.set(camel.x, camel.y - 120);
-    this.board.addChild(c);
-    this.counter = c;
-  }
-
-  /** Go at level 6: the camel walks the chosen road a day at a time, the counter ticking; the snow day waits at the hut. */
-  private async walkPass(road: PassRoad, guess: number) {
-    const epoch = this.epoch;
-    const l = this.layoutNow;
-    const camel = this.camel;
-    if (!l || !camel) return;
-    this.busy = true;
-    const map = this.passMap;
-    const total = days(map, road);
-    const result = goPass(map, road, guess);
-    const stopAt = !result.right && result.short ? guess : total;
-    const legs = road === 'pass' ? l.pass! : l.sand!;
-    const foot = (p: Pt) => ({ x: p.x, y: p.y + 30 });
-    if (road === 'pass') {
-      const coat = coatArt(70);
-      coat.position.set(-10, -40);
-      camel.load.addChild(coat);
-    }
-    let day = 0;
-    this.showCounter(0);
-    walk: for (const leg of legs) {
-      for (const p of sunPoints(leg)) {
-        if (day >= stopAt) break walk;
-        await this.walkTo(foot(p), this.stepSeconds);
-        if (!this.live(epoch)) return;
-        day++;
-        sfx.marimba(3 + day, 0.35);
-        this.showCounter(day);
-      }
-      if (day >= stopAt && leg !== legs[legs.length - 1]) break;
-      await this.walkTo(foot(leg.to), this.stepSeconds * 0.6);
-      if (!this.live(epoch)) return;
-      if (road === 'pass' && map.snow && leg.to === l.hut && day < stopAt) {
-        this.ctx.particles.burst(camel.x, camel.y - 80, {
-          colors: [0xffffff, 0xd6dde4],
-          count: 10,
-          speed: [10, 50],
-        });
-        void this.ctx.say('cd.snow-day');
-        await this.ctx.tw.wait(this.stepSeconds * 1.6);
-        if (!this.live(epoch)) return;
-        day++;
-        sfx.marimba(3 + day, 0.35);
-        this.showCounter(day);
-      }
-    }
-    camel.scale.x = Math.abs(camel.scale.x);
-    if (result.right) {
-      this.cityOpen = true;
-      this.redrawCity();
-      sfx.bell(5, 0.25);
-      sfx.bell(9, 0.25);
-      this.ctx.particles.burst(camel.x, camel.y - 60, {
-        colors: [swatch.yellow.fill, 0x9fd3f2, 0xffffff],
-        count: 12,
-      });
-      const other: PassRoad = road === 'pass' ? 'sand' : 'pass';
-      await this.sayAll([
-        'cd.took-days',
-        countLine('cd.days', total, 7),
-        other === 'sand' ? 'cd.round-the-sand-was' : 'cd.over-the-pass-was',
-        countLine('cd.days', days(map, other), 7),
-      ]);
-      if (!this.live(epoch)) return;
-      await this.drink(epoch);
-      if (!this.live(epoch)) return;
-      this.nextRoad();
-      return;
-    }
-    // Short: the city still ahead on the guessed day; long: here before then. Either way the camel walks home.
-    if (result.short) await this.sayAll([countLine('cd.days', guess, 7), 'cd.still-ahead']);
-    else await this.sayAll(['cd.got-here-before', countLine('cd.days', total, 7)]);
-    if (!this.live(epoch)) return;
-    await this.emptySkin(epoch);
-    if (!this.live(epoch)) return;
-    this.counter?.destroy({ children: true });
-    this.counter = null;
-    await this.walkTo({ x: l.start.x + 10, y: l.start.y + 50 }, this.stepSeconds * 2.5);
-    if (!this.live(epoch)) return;
-    camel.scale.x = Math.abs(camel.scale.x);
-    for (const c of camel.load.removeChildren()) c.destroy({ children: true });
-    this.tallies.miss();
-    this.busy = false;
-    if (this.tallies.glowing) void this.passCount();
-    if (this.relayout) this.build();
-    else this.redrawPass();
-  }
-
-  // Level 7: a well every day's walk.
-
-  private buildWells(l: RoadLayout) {
-    const road = this.wellRoad;
-    const marks = l.marks!;
-    const g = new Graphics();
-    g.moveTo(marks[0].x, marks[0].y);
-    for (let t = 1; t < marks.length; t++) g.lineTo(marks[t].x, marks[t].y);
-    g.stroke({ width: 34, color: SAND.line, cap: 'round', join: 'round' });
-    g.moveTo(marks[0].x, marks[0].y);
-    for (let t = 1; t < marks.length; t++) g.lineTo(marks[t].x, marks[t].y);
-    g.stroke({ width: 24, color: SAND.fill, cap: 'round', join: 'round' });
-    this.roadLayer.addChild(g);
-    marks.slice(1, -1).forEach((p) => {
-      const h = hoofArt();
-      h.position.copyFrom(p);
-      this.roadLayer.addChild(h);
-    });
-    this.stopNodes = [
-      this.stopNode(l.stops[0], homeArt(100), null),
-      this.stopNode(l.stops[1], cityArt(110, this.cityOpen), null),
-    ];
-    this.cityNode = this.stopNodes[1];
-    this.stickNode = this.stopNode(l.stick!, dayStickArt(l.stick!.w, l.stick!.h, DAY), () => {
-      void this.ctx.say('cd.day-stick');
-    });
-    this.siteNodes = road.sites.map((_, i) => {
-      const node = new Container();
-      node.position.copyFrom(centre(l.sites![i]));
-      node.hitArea = new Circle(0, 0, 55);
-      onTap(node, () => this.tapSite(i), { cooldown: 200 });
-      this.board.addChild(node);
-      return node;
-    });
-    this.placeCamel({ x: marks[0].x, y: marks[0].y + 20 }, 0.45);
-    this.placeGo(l, true);
-    this.redrawWells();
-  }
-
-  private redrawWells() {
-    if (this.plan.level !== 7) return;
-    const road = this.wellRoad;
-    this.siteNodes.forEach((node, i) => {
-      for (const c of node.removeChildren()) c.destroy({ children: true });
-      node.addChild(siteArt(110));
-      if (this.wells.includes(road.sites[i])) {
-        const w = wellArt(84);
-        w.y = -6;
-        node.addChild(w);
-      }
-    });
-    this.counter?.destroy({ children: true });
-    const go = this.layoutNow?.go;
-    if (!go) return;
-    const c = counterArt(this.wells.length, 'well');
-    c.position.set(go.x - 80, go.y + go.h / 2);
-    this.board.addChild(c);
-    this.counter = c;
-  }
-
-  /** Dig a well on a site, or take it off: free and unlimited. */
-  tapSite(i: number) {
-    const node = this.siteNodes[i];
-    if (!node || this.finished || this.plan.level !== 7) return;
-    const site = this.wellRoad.sites[i];
-    if (this.busy) {
-      this.bob(node);
-      return;
-    }
-    if (this.wells.includes(site)) {
-      this.wobble(node);
-      this.wells = this.wells.filter((w) => w !== site);
-      sfx.pop(4);
-    } else {
-      this.bob(node);
-      this.wells = [...this.wells, site].sort((a, b) => a - b);
-      sfx.marimba(2 + i, 0.35);
-    }
-    this.redrawWells();
-  }
-
-  /** Done at level 7: the camel walks mark by mark, drinking at each well; a stretch longer than a day empties the skin. */
-  private async walkWells() {
-    const epoch = this.epoch;
-    const l = this.layoutNow;
-    const camel = this.camel;
-    if (!l?.marks || !camel) return;
-    this.busy = true;
-    const road = this.wellRoad;
-    const wells = this.wells.slice();
-    const check = checkWells(road, wells);
-    const end = check.ok ? road.length : check.from + DAY;
-    const foot = (m: number) => ({ x: l.marks![m].x, y: l.marks![m].y + 20 });
-    for (let m = 1; m <= end; m++) {
-      await this.walkTo(foot(m), this.stepSeconds * 0.5);
-      if (!this.live(epoch)) return;
-      if (wells.includes(m)) {
-        sfx.splash();
-        if (check.ok) {
-          const tree = treeArt(70);
-          const p = centre(l.sites![road.sites.indexOf(m)]);
-          tree.position.set(p.x + 46, p.y - 36);
-          tree.scale.set(0.1);
-          tree.eventMode = 'none';
-          this.board.addChildAt(tree, this.board.getChildIndex(this.roadLayer) + 1);
-          void this.ctx.tw.to(tree.scale, { x: 1, y: 1 }, { duration: 0.4, ease: ease.outBack });
-        }
-      }
-    }
-    camel.scale.x = Math.abs(camel.scale.x);
-    if (check.ok) {
-      this.cityOpen = true;
-      this.redrawCity();
-      sfx.bell(5, 0.25);
-      sfx.bell(9, 0.25);
-      this.ctx.particles.burst(camel.x, camel.y - 60, {
-        colors: [swatch.yellow.fill, 0x9fd3f2, 0xffffff],
-        count: 12,
-      });
-      await this.drink(epoch);
-      if (!this.live(epoch)) return;
-      if (check.extra > 0) {
-        // Valid with extra wells: not a miss; a fewest placement shows faintly for a moment.
-        const ghosts = ghostFor(road, wells)
-          .filter((s) => !wells.includes(s))
-          .map((s) => {
-            const w = wellArt(84, true);
-            const p = centre(l.sites![road.sites.indexOf(s)]);
-            w.position.set(p.x, p.y - 6);
-            w.eventMode = 'none';
-            this.board.addChild(w);
-            return w;
-          });
-        await this.sayAll(['cd.it-works', 'cd.planners-could', countLine('cd.wells', minWells(road), 7)]);
-        if (!this.live(epoch)) return;
-        await this.ctx.tw.wait(this.stepSeconds * 2);
-        if (!this.live(epoch)) return;
-        for (const w of ghosts) w.destroy();
-      } else {
-        await this.ctx.say('cd.it-works');
-        if (!this.live(epoch)) return;
-      }
-      this.nextRoad();
-      return;
-    }
-    // The long stretch: the skin runs dry a day past the last water; the stretch glows red-gold and the camel walks home.
-    await this.emptySkin(epoch);
-    if (!this.live(epoch)) return;
-    const red = new Graphics();
-    red.eventMode = 'none';
-    red.moveTo(l.marks[check.from].x, l.marks[check.from].y);
-    for (let m = check.from + 1; m <= check.to; m++) red.lineTo(l.marks[m].x, l.marks[m].y);
-    red.stroke({ width: 18, color: 0xe0703a, alpha: 0.75, cap: 'round', join: 'round' });
-    this.board.addChildAt(red, this.board.getChildIndex(this.roadLayer) + 1);
-    await this.sayAll(['cd.too-long-stretch', countLine('cd.marks', check.to - check.from, 16)]);
-    if (!this.live(epoch)) return;
-    for (let m = end - 1; m >= 0; m--) {
-      await this.walkTo(foot(m), this.stepSeconds * 0.22);
-      if (!this.live(epoch)) return;
-    }
-    red.destroy();
-    camel.scale.x = Math.abs(camel.scale.x);
-    this.skinFull = SKIN;
-    this.tallies.miss();
-    if (this.tallies.glowing) void this.ctx.say('cd.help.wells');
-    this.busy = false;
-    if (this.relayout) this.build();
-    else this.redrawWells();
-  }
-
-  // ——— Finishing and help ———
-
-  private celebrate() {
-    if (this.finished) return;
-    this.busy = true;
-    sfx.tada();
-    this.ctx.pet.cheer();
-    const camel = this.camel;
-    if (camel)
-      this.ctx.particles.burst(camel.x, camel.y - 80, {
-        colors: [swatch.yellow.fill, swatch.orange.fill, 0xffffff],
-        count: 14,
-      });
-    const result = this.tally;
-    void this.ctx.say('cd.done').then(() => {
-      if (!this.alive || this.finished) return;
-      this.finished = true;
-      this.ctx.finish(result);
-    });
-  }
-
-  hintLabel = 'Help';
-
-  /** The pet's Help: at level 1 the ask again (free); at levels 2–3 the glow, the road's or map's one hint if not yet spent. */
+  /** The pet's Help: at level 1 the ask again (free); at levels 2–5 the glow, the road's, map's or case's one hint if not yet spent. */
   askForHint() {
     if (this.finished) return;
     if (this.plan.level === 1) {
@@ -1849,11 +1062,7 @@ class CaravanDays implements Game {
           ? 'cd.help.plan'
           : this.plan.level === 4
             ? 'cd.help.swap'
-            : this.plan.level === 5
-              ? 'cd.help.worth'
-              : this.plan.level === 6
-                ? 'cd.help.pass'
-                : 'cd.help.wells';
+            : 'cd.help.worth';
     // During a walk the answer is spoken but the glow (and its one hint) waits for the road to be hers again.
     if (this.busy || (this.plan.level === 4 && !this.walkedIn)) {
       void this.ctx.say(line);
@@ -1861,76 +1070,13 @@ class CaravanDays implements Game {
     }
     this.tallies.help();
     if (this.plan.level === 2) this.redrawOases();
-    if (this.plan.level === 6) {
-      void this.passCount();
-      return;
-    }
     void this.ctx.say(line);
-  }
-
-  update(dt: number) {
-    this.clock += dt;
-    if (this.relayout && !this.busy && !this.finished) this.build();
-    const camel = this.camel;
-    if (camel && this.walking) {
-      camel.sway = Math.sin(this.clock * 11);
-      camel.pose();
-    } else if (camel && camel.dip > 0) camel.pose();
-    else if (camel && this.ctx.tw.busy(camel)) camel.pose();
-    if (this.plan.level === 1 && !this.busy && !this.finished) this.idle += dt;
-    this.glow.clear();
-    if (this.finished || !this.layoutNow || this.busy) return;
-    const r = 1 + 0.05 * Math.sin(this.clock * 5);
-    const ring = (node: Container, w: number, h: number) => {
-      this.glow
-        .roundRect(node.x - w / 2 - 10 * r, node.y - h / 2 - 10 * r, w + 20 * r, h + 20 * r, 30)
-        .stroke({ width: 8, color: swatch.yellow.fill });
-    };
-    if (this.plan.level === 1) {
-      const l = this.layoutNow;
-      let target = this.nudge && this.nudge.until > this.clock ? this.nudge.node : null;
-      if (!target && this.idle >= IDLE_GLOW) {
-        const next = nextLoad(this.plan, this.load!);
-        target = next ? ('camel' in next ? this.camelNode : this.baleNodes[next.bale]) : null;
-      }
-      if (target === this.camelNode && this.camelNode) ring(this.camelNode, l.camel.w, l.camel.h);
-      else if (target) ring(target, 110, 110);
-    } else if (this.plan.level === 3 && this.tallies.glowing && this.state) {
-      const h = hintFor(this.map, this.state);
-      if ('go' in h) {
-        if (this.goNode) ring(this.goNode, 140, 110);
-      } else ring(this.stopNodes['flag' in h ? h.flag : h.takeOut], 120, 120);
-    } else if (this.plan.level === 4 && this.tallies.glowing && this.swap && this.walkedIn) {
-      const h = swapHint(this.swapRoad, this.swap);
-      if (h && 'go' in h) {
-        if (this.goNode) ring(this.goNode, 140, 110);
-      } else if (h && this.offerNodes[h.side]) ring(this.offerNodes[h.side], 120, 120);
-    } else if (this.plan.level === 5 && this.tallies.glowing) {
-      const node = this.loadNodes[better(this.plan, this.roadIndex)];
-      if (node) ring(node, 230, 150);
-    } else if (this.plan.level === 6 && this.tallies.glowing && this.pass) {
-      const node = this.cardNodes[DAY_CARDS.indexOf(passHint(this.passMap, this.pass.road).days)];
-      if (node) ring(node, 110, 110);
-    } else if (this.plan.level === 7 && this.tallies.glowing) {
-      const h = wellHint(this.wellRoad, this.wells);
-      if ('done' in h) {
-        if (this.goNode) ring(this.goNode, 140, 110);
-      } else {
-        const node = this.siteNodes[this.wellRoad.sites.indexOf(h.site)];
-        if (node) ring(node, 110, 110);
-      }
-    }
   }
 
   /**
    * The ghost finger: kneel, each bale, the camel; the reachable water; the safe plan to the city, then Go; the good the next
    * stop wants, then Go; both loads, the better last, then Go. Never a far oasis, a decoy or the smaller load.
    */
-  /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
-  showMove(): TouchIntent | null {
-    return this.autotouch();
-  }
-
   autotouch(): TouchIntent | null {
     if (this.finished || this.busy || !this.layoutNow) return null;
     if (this.plan.level === 1) {
@@ -1947,17 +1093,6 @@ class CaravanDays implements Game {
       if ('go' in h) return this.goNode ? { tap: { on: this.goNode }, pause: 0.8 } : null;
       return { tap: { on: this.offerNodes[h.side] }, pause: 0.6 };
     }
-    if (this.plan.level === 6) {
-      const move = nextPassMove(this.passMap, this.pass!);
-      if ('go' in move) return this.goNode ? { tap: { on: this.goNode }, pause: 0.8 } : null;
-      if ('road' in move) return { tap: { on: this.bandNodes[move.road === 'pass' ? 0 : 1] }, pause: 0.9 };
-      return { tap: { on: this.cardNodes[DAY_CARDS.indexOf(move.card)] }, pause: 0.7 };
-    }
-    if (this.plan.level === 7) {
-      const move = nextWellMove(this.wellRoad, this.wells);
-      if ('done' in move) return this.goNode ? { tap: { on: this.goNode }, pause: 0.8 } : null;
-      return { tap: { on: this.siteNodes[this.wellRoad.sites.indexOf(move.site)] }, pause: 0.5 };
-    }
     if (this.plan.level === 5) {
       const move = nextWorthMove(this.plan, this.roadIndex, this.worth!, this.seen);
       if ('go' in move) return this.goNode ? { tap: { on: this.goNode }, pause: 0.8 } : null;
@@ -1969,5 +1104,6 @@ class CaravanDays implements Game {
   }
 }
 
-/** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => new CaravanDays(ctx);
+/** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`); levels 6–7 play in `CaravanFar`. */
+export const create: GameModule['create'] = (ctx) =>
+  planFor(ctx.level).level >= 6 ? new CaravanFar(ctx) : new CaravanDays(ctx);

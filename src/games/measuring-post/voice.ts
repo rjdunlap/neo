@@ -106,4 +106,18 @@ export const VOICE = {
   'mp5.help.pick': ['In {unit} they are {all}.'],
   'mp5.help.diff': ['In {unit}: {big} take away {small}.'],
   'mp5.done': ['Every friend has an answer, all in one unit at last!'],
+  'mp6.instruct': [
+    'Three friends each bring two things in two units. Tap how much they make together, then how much is left when a piece is used.',
+  ],
+  'mp6.ask.join': ['Two {things}. {how} are they together?'],
+  'mp6.ask.left': ['We use {piece} {use}. How much is left?'],
+  'mp6.wrong.join': ['{l1} and {l2} {little} make {lsum} {little}. That is one more {bigOne}.'],
+  'mp6.wrong.left': [
+    '{tl} {little} is too few to take {pl} away. Change one {bigOne} into {per} {little} first.',
+  ],
+  'mp6.right.join': ['Yes! Together they make {total}.'],
+  'mp6.right.left': ['Yes! {rest} is left.'],
+  'mp6.help.join': ['{l1} and {l2} {little} make {lsum}: one {bigOne} and {carry} {little}.'],
+  'mp6.help.left': ['{total} is the same as {exch}. Take away {piece}.'],
+  'mp6.done': ['Every piece is used, and every friend knows what is left!'],
 } satisfies Record<string, string[]>;

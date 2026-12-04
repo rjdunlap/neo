@@ -1,6 +1,6 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
 import { frogArt } from '../../art/animals';
-import { swatch, wood } from '../../art/palette';
+import { swatch } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { sfx } from '../../audio/sfx';
 import { GUIDE_CORNER } from '../../creatures/home-layout';
@@ -8,7 +8,8 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import type { Game, GameContext, TouchIntent } from '../types';
-import { PAD_SCALE, PERCH, POND_SKY } from './along-scene';
+import { PAD_SCALE, PERCH } from './along-scene';
+import { drawSignBoard, POND_SKY } from './art';
 import {
   ALONG_PADS,
   ALONG_PITCH,
@@ -255,11 +256,7 @@ export class DotsPond implements Game {
     const box = dotsSign(this.view);
     const cx = box.x + box.w / 2;
     const cy = box.y + box.h / 2;
-    const sign = this.sign
-      .clear()
-      .roundRect(box.x, box.y, box.w, box.h, 24)
-      .fill(wood.light)
-      .stroke({ width: 6, color: wood.line });
+    const sign = drawSignBoard(this.sign, box.x, box.y, box.w, box.h);
     const dots = signDots(this.q.target);
     const mid = (Math.min(...dots.map((d) => d.x)) + Math.max(...dots.map((d) => d.x))) / 2;
     for (const d of dots) sign.circle(cx + d.x - mid, cy + d.y, SIGN_DOT_R).fill(swatch.blue.fill);

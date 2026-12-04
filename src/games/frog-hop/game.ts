@@ -1,6 +1,6 @@
 import { Container, Graphics, Rectangle, type Text } from 'pixi.js';
 import { frogArt } from '../../art/animals';
-import { grass, ink, swatch, wood } from '../../art/palette';
+import { ink, swatch } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { lessonStyle } from '../../app/lesson';
 import { sfx } from '../../audio/sfx';
@@ -64,58 +64,17 @@ import { AlongPond } from './along-scene';
 import { DotsPond } from './dots-scene';
 import { TwoFrogs } from './two-scene';
 import { DOTS_Y, drawDots, Pad } from './pad-art';
-
-/** A small code-drawn bloom at the front edge of a landmark pad: five petals round a yellow middle. */
-function drawFlower(g: Graphics, x: number, y: number) {
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
-    g.circle(x + Math.cos(a) * 9, y + Math.sin(a) * 9, 8)
-      .fill(swatch.pink.fill)
-      .stroke({ width: 2, color: swatch.pink.line });
-  }
-  g.circle(x, y, 6).fill(swatch.yellow.fill);
-}
-
-/** Each scene's sky and ground. The ground stays light in every scene, so the ink numerals and dots read on it. */
-const SKIES: Record<HopScene, ConstructorParameters<typeof Backdrop>[0]> = {
-  pond: {
-    sky: [0x8fd3f7, 0xe9f7ff],
-    hills: [0x7fd0e8, 0x5bb8d8, 0x4aa8c9],
-    horizon: 0.42,
-    clouds: 2,
-    sun: true,
-    seed: 61,
-  },
-  brook: {
-    sky: [0x8fd3f7, 0xe9f7ff],
-    hills: [swatch.green.light, swatch.green.fill, swatch.teal.light],
-    horizon: 0.42,
-    clouds: 2,
-    sun: true,
-    seed: 62,
-  },
-  flowers: {
-    sky: [0x8fd3f7, 0xe9f7ff],
-    hills: [swatch.teal.light, swatch.green.fill, grass],
-    horizon: 0.42,
-    clouds: 3,
-    sun: true,
-    seed: 63,
-  },
-  evening: {
-    sky: [swatch.purple.line, swatch.orange.light],
-    hills: [swatch.purple.fill, swatch.blue.line, swatch.purple.light],
-    horizon: 0.42,
-    seed: 64,
-  },
-};
-
-/** The evening's fireflies: a place in the sky as a fraction of the view, and a phase for their slow drift and glow. */
-const FIREFLIES = Array.from({ length: 8 }, (_, i) => ({
-  fx: 0.06 + i * 0.125,
-  fy: (i * 37) % 10,
-  phase: i * 1.7,
-}));
+import {
+  drawBracket,
+  drawFireflies,
+  drawFlag,
+  drawFlower,
+  drawLeaf,
+  drawSceneArt,
+  drawSignBoard,
+  drawTally,
+  SKIES,
+} from './art';
 
 /** Seconds of quiet in her step of a lesson before the next pad glows and the pet asks for it. */
 const LESSON_NUDGE = 5;
@@ -218,13 +177,7 @@ class FrogHop implements Game {
     this.flag.eventMode = 'none';
     this.flag.visible = false;
     // A little code-drawn flag planted behind the pad, so the frog can land beside it.
-    this.flag
-      .moveTo(30, 6)
-      .lineTo(30, -96)
-      .stroke({ width: 6, color: wood.line })
-      .poly([33, -96, 76, -82, 33, -66])
-      .fill(swatch.red.fill)
-      .stroke({ width: 4, color: swatch.red.line });
+    drawFlag(this.flag, 30);
     const whole = label('one whole', 28, ink);
     whole.y = 30;
     this.bracket.addChild(this.bracketLine, whole);
@@ -321,11 +274,7 @@ class FrogHop implements Game {
       const x = this.signText.x + this.signText.width / 2 + gap + dotsW / 2;
       drawDots(this.signDots, dots, x, dots > 5 ? -DOT_GAP / 2 : 0);
     }
-    this.signBoard
-      .clear()
-      .roundRect(-w / 2, -46, w, 92, 24)
-      .fill(wood.light)
-      .stroke({ width: 6, color: wood.line });
+    drawSignBoard(this.signBoard, -w / 2, -46, w, 92);
   }
 
   /** On the fraction line only the wholes are numbered; the other pads stay blank until the frog lands there. */
@@ -393,40 +342,7 @@ class FrogHop implements Game {
 
   /** The scene's still touches, laid out for the view: ripples in the brook, tufts on the flower path, the evening moon. */
   private drawScene(v: View) {
-    const g = this.sceneArt.clear();
-    const y = this.padY();
-    if (this.scene === 'brook')
-      for (let i = 0; i < 6; i++) {
-        const x = ((i + 0.5) / 6) * v.w;
-        const yy = y + (i % 2 ? 140 : -96);
-        g.moveTo(x - 36, yy)
-          .quadraticCurveTo(x - 18, yy - 8, x, yy)
-          .quadraticCurveTo(x + 18, yy + 8, x + 36, yy)
-          .stroke({ width: 4, color: swatch.teal.fill });
-      }
-    else if (this.scene === 'flowers')
-      for (let i = 0; i < 10; i++) {
-        const x = ((i + 0.5) / 10) * v.w;
-        const yy = y + (i % 2 ? 150 : -100);
-        g.moveTo(x - 10, yy)
-          .lineTo(x - 14, yy - 16)
-          .moveTo(x, yy)
-          .lineTo(x, yy - 20)
-          .moveTo(x + 10, yy)
-          .lineTo(x + 14, yy - 16)
-          .stroke({ width: 4, color: swatch.green.line });
-      }
-    else if (this.scene === 'evening') {
-      // Out of the sign's band, above the line.
-      const mx = v.w - 90;
-      // Above the line in a short view as well.
-      const my = Math.min(262, y - 130);
-      g.circle(mx, my, 36).fill(swatch.yellow.light).stroke({ width: 4, color: swatch.yellow.line });
-      g.circle(mx - 10, my - 8, 6)
-        .fill(swatch.yellow.fill)
-        .circle(mx + 12, my + 10, 4)
-        .fill(swatch.yellow.fill);
-    }
+    drawSceneArt(this.sceneArt.clear(), this.scene, v.w, this.padY());
   }
 
   resize(v: View) {
@@ -444,13 +360,7 @@ class FrogHop implements Game {
     const x1 = this.padX(4);
     this.bracket.position.set((x0 + x1) / 2, this.padPos(0).y + 92);
     const half = (x1 - x0) / 2;
-    this.bracketLine
-      .clear()
-      .moveTo(-half, -14)
-      .lineTo(-half, 0)
-      .lineTo(half, 0)
-      .lineTo(half, -14)
-      .stroke({ width: 5, color: ink });
+    drawBracket(this.bracketLine, half);
     if (this.q?.target !== undefined)
       this.flag.position.set(this.padX(this.q.target), this.padPos(this.q.target).y);
     this.sign.position.set(v.w / 2, this.layout.sign.y + this.layout.sign.h / 2);
@@ -472,19 +382,9 @@ class FrogHop implements Game {
   update(dt: number) {
     this.clock += dt;
     if (this.scene === 'evening') {
-      // Fireflies drift and glow in the sky between the sign and the line.
-      const f = this.fireflies.clear();
-      // Between the sign and the line; a view too short for that band shows none.
-      const top = this.layout.sign.y + this.layout.sign.h + 24,
-        bottom = this.padY() - 110;
-      for (const fly of bottom - top < 40 ? [] : FIREFLIES) {
-        const t = this.clock * 0.6 + fly.phase;
-        const x = fly.fx * this.view.w + 24 * Math.sin(t);
-        const y = top + ((bottom - top) * fly.fy) / 10 + 12 * Math.sin(t * 1.3);
-        const glow = 0.5 + 0.5 * Math.sin(t * 2);
-        f.circle(x, y, 12).fill({ color: swatch.yellow.light, alpha: 0.35 * glow });
-        f.circle(x, y, 5).fill({ color: swatch.yellow.fill, alpha: 0.6 + 0.4 * glow });
-      }
+      // Fireflies drift and glow in the sky between the sign and the line; a view too short for that band shows none.
+      const top = this.layout.sign.y + this.layout.sign.h + 24;
+      drawFireflies(this.fireflies.clear(), this.clock, this.view.w, top, this.padY() - 110);
     }
     this.tally.position.set(this.frog.x, this.frog.y - 112);
     if (this.lesson.to !== null && !this.frogMoving && (this.lesson.idle += dt) >= LESSON_NUDGE) {
@@ -902,11 +802,7 @@ class FrogHop implements Game {
   /** One more tally dot over the frog, in a centred row. */
   private addTally() {
     this.tallied++;
-    const g = this.tally.clear();
-    for (let i = 0; i < this.tallied; i++)
-      g.circle((i - (this.tallied - 1) / 2) * 22, 0, 8)
-        .fill(swatch.yellow.fill)
-        .stroke({ width: 3, color: swatch.yellow.line });
+    drawTally(this.tally, this.tallied);
   }
 
   /** Fraction hops: each as long as its size, saying the landing names, or on the card stage counting the hops. */
@@ -1349,23 +1245,6 @@ class FrogHop implements Game {
     await this.ctx.tw.wait(0.5);
     this.ctx.finish({ misses: this.misses, hints: this.hints });
   }
-}
-
-/** A lily leaf with a notch and veins, drawn round its centre, wide enough to cover a pad's numeral. */
-function drawLeaf(g: Graphics) {
-  g.ellipse(0, 0, 40, 30)
-    .fill(swatch.green.fill)
-    .stroke({ width: 4, color: swatch.green.line })
-    .moveTo(-34, 0)
-    .lineTo(30, 0)
-    .moveTo(-6, 0)
-    .lineTo(10, -18)
-    .moveTo(-6, 0)
-    .lineTo(10, 18)
-    .stroke({ width: 3, color: swatch.green.line })
-    .moveTo(30, 0)
-    .lineTo(44, -6)
-    .stroke({ width: 5, color: wood.line });
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */

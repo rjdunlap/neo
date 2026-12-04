@@ -2,7 +2,7 @@ import type { GameHowTo } from '../types';
 
 /** The grown-ups' how-to card for this game; src/content/howto.ts gathers every card into HOW_TO. */
 export const HOW_TO: GameHowTo = {
-  goal: "Work out tomorrow's weather from clues, say when the clues can't tell, or pick the clues that will.",
+  goal: "Work out what the sky will bring, say when the clues can't tell, or pick the clues that will.",
   steps: [
     'Tap a flap to see a clue: the wind vane, a postcard from each island, the thermometer.',
     "Tomorrow's sky comes on the wind from one island; freezing turns rain to snow.",
@@ -27,8 +27,16 @@ export const HOW_TO: GameHowTo = {
       to: 5,
       text: 'Five flaps, three islands. The wind names one island; open its postcard. Three flaps come, but two can be enough. Pick the weather and press Check.',
     },
+    {
+      from: 6,
+      to: 6,
+      text: "Six flaps, two days. The wind names a side. Its near island's sky comes tomorrow. Its far island's sky crosses the lake the day after and gets one step wetter. Open up to four flaps, pick a weather in each row and press Check.",
+    },
   ],
-  finish: "A right Check shows tomorrow's sky arriving.",
+  finish: [
+    { from: 1, to: 5, text: "A right Check shows tomorrow's sky arriving." },
+    { from: 6, to: 6, text: "A right Check shows both days' skies arriving." },
+  ],
   note: [
     {
       from: 1,
@@ -54,6 +62,11 @@ export const HOW_TO: GameHowTo = {
       from: 5,
       to: 5,
       text: "The wind can blow from three islands, so most postcards don't matter. Three clues that can't decide, or a ruled-out weather, is a miss; two misses or Show a hint light the flaps to open (one hint). Moving up means she chose clues with the valley's pretend rule, not that she can forecast real weather.",
+    },
+    {
+      from: 6,
+      to: 6,
+      text: "Grown-ups only. The day after is never sunny. Check the temperature if either day could bring rain. Four clues that can't decide or a ruled-out pair count as a miss. Two misses light a hint. The rules are pretend.",
     },
   ],
 };

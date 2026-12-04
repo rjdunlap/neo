@@ -9,6 +9,7 @@ import {
   theaterLayout,
   untangleLayout,
   viewpointsLayout,
+  visitLayout,
   watchLayout,
 } from './layout';
 import type { Point } from './layout';
@@ -111,5 +112,22 @@ describe.each(Object.entries(UPRIGHT_VIEWS))('Which comes first? upright on %s',
     expect(L.caption.y + 16).toBeLessThan(L.compare[0].y - 29);
     expect(L.compare[0].y + 56).toBeLessThan(Math.min(...L.slots.map((p) => p.y - p.h / 2)));
     expect(L.compare[1].x - L.compare[0].x).toBeGreaterThan(160);
+  });
+});
+
+describe.each(Object.entries(UPRIGHT_VIEWS))('Neighbor Visits upright on %s', (_, v) => {
+  it('level 18: the visitor, responses, farewells and buttons fit, with the stage and caption whole and apart', () => {
+    const L = visitLayout(v);
+    const t: Target[] = [L.visitor, ...L.responses, ...L.farewells, ...L.buttons].map((p, i) => ({
+      what: `target ${i}`,
+      ...p,
+    }));
+    expect(uprightProblems(v, t)).toEqual([]);
+    const stageHalf = 310 * L.stageScale;
+    expect(L.stage.x - stageHalf).toBeGreaterThanOrEqual(0);
+    expect(L.stage.x + stageHalf).toBeLessThanOrEqual(v.w);
+    expect(L.stage.y + 120 * L.stageScale).toBeLessThan(L.caption.y - 14);
+    expect(L.caption.y + 16).toBeLessThan(L.visitor.y - L.visitor.h / 2 - 14);
+    expect(L.title.y).toBeGreaterThan(60);
   });
 });

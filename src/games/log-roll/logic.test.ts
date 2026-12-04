@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { cpuNow } from '../../test-support/cpu-time';
 import { rangeFor } from '../../progress/difficulty';
 import { FLOORS } from './floors';
 import {
@@ -306,9 +307,9 @@ describe('Log Roll', () => {
         totalStates++;
         const exact = forwardDistance(state, floor);
         expect(exact).not.toBeNull();
-        const t0 = performance.now(),
+        const t0 = cpuNow(),
           hint = solutionStep(state, floor);
-        worstHint = Math.max(worstHint, performance.now() - t0);
+        worstHint = Math.max(worstHint, cpuNow() - t0);
         expect(hint?.distance).toBe(exact);
         if (!exact) expect(hint?.next).toBeNull();
         else {

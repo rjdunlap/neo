@@ -26,7 +26,7 @@ const levels = [
   ...new Set((Object.keys(LEVELS) as Band[]).flatMap((band) => levelsInOrder(rangeFor(LEVELS, band)))),
 ]
   .sort((a, b) => a - b)
-  // Level 5 has its own scene and layout, checked at the end of this file.
+  // Levels 5 and 6 share their own layout (mixedLayout), checked at the end of this file.
   .filter((l) => l <= 4);
 
 const pad = (what: string, p: Pt, size: { w: number; h: number } = TOOL_PAD): Target => ({
@@ -145,7 +145,7 @@ describe('Measuring Post on other views', () => {
   });
 });
 
-describe.each(Object.entries(views))('Measuring Post level 5 upright on %s', (_, v) => {
+describe.each(Object.entries(views))('Measuring Post levels 5 and 6 upright on %s', (_, v) => {
   it('the cards, the pads, Help and Replay are whole, apart, in view and in a thumb’s reach', () => {
     const l = mixedLayout(v);
     const always = [square('Help', l.help, BUTTON), square('Replay', l.replay, BUTTON)];

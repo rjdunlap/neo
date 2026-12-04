@@ -4,7 +4,7 @@ import { prop } from '../../art/props';
 import { computeView } from '../../engine/view';
 import { marketStall } from './index';
 import { coinArt } from './common';
-import { STALLS } from './game';
+import { STALLS } from './art';
 import {
   STALL_IDS,
   article,

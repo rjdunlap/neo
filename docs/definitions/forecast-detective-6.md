@@ -1,5 +1,7 @@
 # Forecast Detective, level 6: Lantern Lake (definition)
 
+**Built:** level 6, Lantern Lake ([PR #2676](https://github.com/rjdunlap/neo/pull/2676), [game page](../games/forecast-detective.md#lantern-lake-level-6)). Further cases need their own definition.
+
 Defined 2026-12-02, docs only, as the **grown-up Lantern Lake case** that [levels 1–2](forecast-detective.md#what-comes-next) and [level 5](forecast-detective-5.md#still-later) list: three rules, a forecast for two days, and a friend who sends four of six flaps. It is a `grownup`-only rung. Its scene is themed after Lantern Lake, the grown-ups' land, but the game stays in Tinker Lab (every game is in exactly one land). One same-game build batch with three subtasks: the model and its tests, the board, scene and reveal, then the voice, how-to card, bot and play.
 
 ## Why this rung

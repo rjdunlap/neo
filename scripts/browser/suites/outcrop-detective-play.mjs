@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 
 /**
  * Outcrop Detective at 390 × 625 with captions, through Lantern Lake's page. Level 1: a wrong Check (one miss), Show a
- * hint (one hint), taps to the fitting ribbon, Play, Check and Yes. Level 2: a fitting ribbon, Yes (a miss; the ribbon
+ * hint (one hint), taps to the fitting ribbon, Play, Check and Yes. Level 2: two drags that return their card (off the ribbon, and a cancelled touch), drags to a fitting ribbon, Yes (a miss; the ribbon
  * becomes the other story), Not enough to tell, an uninformative look (a miss; misses glow per step, so nothing glows yet),
  * the lens closed by a tap, the sand look, the one fitting ribbon and Check. One sticker each, back to the same page.
  */
@@ -24,6 +24,30 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       await page.touchscreen.tap(x, y);
       await page.waitForTimeout(145);
     };
+    const centre = (expression) =>
+      page.evaluate((expression) => {
+        const node = Function(`return (${expression})`)();
+        const area = node.hitArea;
+        const p = node.toGlobal({ x: area.x + area.width / 2, y: area.y + area.height / 2 });
+        return { x: p.x, y: p.y };
+      }, expression);
+    /** Drags with the mouse from one node to another node (or a point); `cancel` ends it with a system pointercancel. */
+    const drag = async (from, to, { cancel = false } = {}) => {
+      const a = await centre(from);
+      const b = typeof to === 'string' ? await centre(to) : to;
+      await page.mouse.move(a.x, a.y);
+      await page.mouse.down();
+      await page.mouse.move((a.x + b.x) / 2, (a.y + b.y) / 2, { steps: 4 });
+      await page.mouse.move(b.x, b.y, { steps: 4 });
+      if (cancel)
+        await page.evaluate(() =>
+          document
+            .querySelector('canvas')
+            .dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1, bubbles: true })),
+        );
+      await page.mouse.up();
+      await page.waitForTimeout(600);
+    };
     const game = 'neo.scene.game';
     const state = () =>
       page.evaluate(() => {
@@ -42,10 +66,14 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
           built: g.built,
         };
       });
-    const swapTo = async (target) => {
+    const swapTo = async (target, how = 'tap') => {
       for (let i = 0; i < target.length; i++) {
         const r = (await state()).ribbon;
         if (r[i] === target[i]) continue;
+        if (how === 'drag') {
+          await drag(`${game}.cards[${r.indexOf(target[i])}].node`, `${game}.cards[${i}].node`);
+          continue;
+        }
         await tap(`${game}.cards[${i}].node`);
         await tap(`${game}.cards[${r.indexOf(target[i])}].node`);
       }
@@ -140,7 +168,21 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       landPage = await launch(2);
       s = await state();
       assert.deepEqual([s.step, s.record], ['order', 'sand']);
-      await swapTo('ABXC');
+      // Drag-to-swap: a release off the ribbon and a cancelled touch return the card; a drag onto a card swaps the two.
+      const r2 = s.ribbon;
+      await drag(`${game}.cards[0].node`, await centre(`${game}.play.node`));
+      await drag(`${game}.cards[0].node`, `${game}.cards[2].node`, { cancel: true });
+      s = await state();
+      assert.deepEqual([s.ribbon, s.misses], [r2, 0], 'an off-ribbon or cancelled drag changes nothing');
+      assert.deepEqual(
+        await page.evaluate(() =>
+          neo.scene.game.cards.map((b, i) => b.node.x === neo.scene.game.cardDrags[i].home.x),
+        ),
+        [true, true, true, true],
+        'every card is back in its place',
+      );
+      await swapTo('ABXC', 'drag');
+      assert.equal((await state()).misses, 0, 'a drag is never a miss');
       await tap(`${game}.checkButton.node`);
       assert.equal((await state()).step, 'sure');
       await tap(`${game}.answers[0].node`); // Yes: a miss, and the ribbon becomes the other story that fits

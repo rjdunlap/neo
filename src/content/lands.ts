@@ -81,6 +81,7 @@ export const LANDS: readonly Land[] = [
       'drift-cards',
       'down-we-go',
       'stir-see',
+      'row-together',
     ],
   },
   {
@@ -353,6 +354,13 @@ export const LANDS: readonly Land[] = [
       'dream-cards',
       'rainbreak',
       'word-trails',
+      'word-hop',
+      'letter-bumpers',
+      'rhyme-rally',
+      'word-herd',
+      'word-kitchen',
+      'word-stack',
+      'pack-unpack',
     ],
   },
   {
@@ -404,6 +412,7 @@ export const LANDS: readonly Land[] = [
       'pond-merge',
       'orbit-garden',
       'roll-table',
+      'zoom-walk',
     ],
   },
   {
@@ -454,6 +463,9 @@ export const LANDS: readonly Land[] = [
       'observatory-files',
       'workshop-cases',
       'water-commissioner',
+      'box-balance',
+      'mixing-room',
+      'lift-rounds',
     ],
   },
 ];

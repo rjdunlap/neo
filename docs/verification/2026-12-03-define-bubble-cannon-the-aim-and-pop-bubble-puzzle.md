@@ -1,0 +1,5 @@
+# 2026-12-03 — Define Bubble Cannon, the aim-and-pop bubble puzzle (PR #2709)
+
+**Changed:** Defined chunk 26's next game in `docs/definitions/bubble-cannon.md`: a new upright-ready Bubble Beach game, levels 1–5 (same colours pop; three colours; off the post; drop the bunch; guess the bounce), with point-and-let-go aiming instead of Block Topple's pull, a closed-form straight path with mirror bounces, the hex snap, pop and drop rules, a loading rule (only a colour that can pop, else a rainbow bubble) and an overflow rule so the board never jams, a precision floor per level, miss and hint accounting, and two build slices. Updated the IDEAS row, the roadmap's chunk 26 cell and the docs map, and added the slice 1 build line to Next ten.
+**Ran:** `node scripts/check-links.mjs` and `git diff --check`. A throwaway model of the path, snap, pop, drop, loading and solver (not committed) produced the sampled windows, shot counts and keep rates quoted on the page.
+**Not run:** Typecheck, unit, build and browser checks (docs-only tier; no code changed).

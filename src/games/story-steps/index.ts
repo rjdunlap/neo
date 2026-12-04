@@ -7,6 +7,7 @@ import {
   ARRANGE_LEVEL,
   GROW_LEVEL,
   LEVELS,
+  NEIGHBOR_LEVEL,
   REPAIR_PLAN,
   stripPlan,
   UNTANGLE_PLAN,
@@ -14,7 +15,7 @@ import {
   WATCH_PLAN,
 } from './logic';
 import { PREDICTION_PLAN } from './predictions';
-import { ARRANGE_NAME, THEATER_PLANS, VIEWPOINTS_NAME } from './theater-logic';
+import { ARRANGE_NAME, NEIGHBOR_NAME, THEATER_PLANS, VIEWPOINTS_NAME } from './theater-logic';
 import { placePicture } from '../../art/place-objects';
 
 export const storySteps: GameModule = {
@@ -28,23 +29,25 @@ export const storySteps: GameModule = {
   levels: (b) => rangeFor(LEVELS, b),
   entryLevels: [GROW_LEVEL, WATCH_LEVEL],
   describeLevel: (l) =>
-    l === ARRANGE_LEVEL
-      ? ARRANGE_NAME
-      : l === WATCH_LEVEL
-        ? WATCH_PLAN.name
-        : l === GROW_LEVEL
-          ? stripPlan(l).name
-          : l >= 14
-            ? VIEWPOINTS_NAME
-            : l >= 12
-              ? THEATER_PLANS[l >= 13 ? 1 : 0].name
-              : l >= 11
-                ? PREDICTION_PLAN.name
-                : l === 10
-                  ? UNTANGLE_PLAN.name
-                  : l === 9
-                    ? REPAIR_PLAN.name
-                    : stripPlan(l).name,
+    l === NEIGHBOR_LEVEL
+      ? NEIGHBOR_NAME
+      : l === ARRANGE_LEVEL
+        ? ARRANGE_NAME
+        : l === WATCH_LEVEL
+          ? WATCH_PLAN.name
+          : l === GROW_LEVEL
+            ? stripPlan(l).name
+            : l >= 14
+              ? VIEWPOINTS_NAME
+              : l >= 12
+                ? THEATER_PLANS[l >= 13 ? 1 : 0].name
+                : l >= 11
+                  ? PREDICTION_PLAN.name
+                  : l === 10
+                    ? UNTANGLE_PLAN.name
+                    : l === 9
+                      ? REPAIR_PLAN.name
+                      : stripPlan(l).name,
   music: STYLES.paint,
   touchDemo: true,
   upright: true,

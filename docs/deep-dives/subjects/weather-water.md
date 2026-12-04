@@ -87,7 +87,7 @@ Do not combine all the subject into a large weather dashboard. Rain Garden inves
 | S | Revise a garden so both its pictured bed and pond receive water | Inspect why water stopped or traveled; Rain Garden 4–5; Drop's Journey offers another pathway, not more counters |
 | U | Find a design that works for both disclosed rain cards | Compare fresh and already-wet ground; Rain Garden 6–7, later Forecast Detective |
 | M | Choose which experiment distinguishes two possible material rules | Rain Garden 8 or an evidence case. Proposed school top levels at 11–12 and grown-up entry at 13+; no new runtime band |
-| G: play for themselves | Solve a compact watershed layout with two valid solutions | Rain Garden 7–8 and Forecast Detective cases in Lantern Lake if defined and approved; no obligation to play children's rounds first |
+| G: play for themselves | Solve a compact watershed layout with two valid solutions | Rain Garden 7–8 and [Forecast Detective's Lantern Lake case](../../games/forecast-detective.md#lantern-lake-level-6), a grown-up level in Tinker Lab |
 | G: play with child | One person predicts, the other changes one patch; replay, explain and swap | A shared-device role in the same round, with a solo pet fallback. No second-profile credit or simultaneous-controller work in slice 1 |
 | G: page tool | Open a plain-HTML “What can we notice from the window?” conversation card | Discuss what was seen versus inferred; an optional paper picture record. No location collection, alerts, streaks or real weather/safety advice |
 

@@ -118,7 +118,7 @@ describe('Which comes first? (level 17)', () => {
       }
   });
   it('is school only, after 14, with its own how-to card', () => {
-    expect(levelsInOrder(rangeFor(LEVELS, 'school')).at(-1)).toBe(ARRANGE_LEVEL);
+    expect(levelsInOrder(rangeFor(LEVELS, 'school')).slice(-3)).toEqual([14, ARRANGE_LEVEL, 18]);
     expect(levelsInOrder(rangeFor(LEVELS, 'school'))).not.toContain(15);
     expect(levelsInOrder(rangeFor(LEVELS, 'school'))).not.toContain(16);
     for (const band of ['lap', 'toddler', 'preschool', 'prek'] as const)
