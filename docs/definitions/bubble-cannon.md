@@ -1,6 +1,6 @@
 # Bubble Cannon, levels 1–5 (definition)
 
-**Built:** levels 1–3 (PR #2711); to build levels 4–5, read “Build slices” (slice 2).
+**Built:** levels 1–3 (PR #2711). **Claimed 2026-12-04:** levels 4–5 (slice 2) on `claude/bubble-cannon-4-5`.
 
 Defined 2026-12-03 for [chunk 26](../ROADMAP.md#chunks) (gaps against popular mobile games), from its [IDEAS row](../IDEAS.md#candidates) ("the circle-only second use of Block Topple's pull", promoted 2026-10-14). **Ready to build:** every call below has a default the build uses under the [October 23 standing rules](../archive/DECISIONS-2026-10-23.md#standing-rules) (S4: a small hand-written deterministic model in the game's own `logic.ts`, no physics library; S8: the definition's identity, land, band and accounting). None needs a content reviewer or the developer. Proposed game ID `bubble-cannon`; it is **upright-ready from its first build** (`upright: true`), since a shooter aimed upward is a tall game.
 
