@@ -239,7 +239,7 @@ New level on an existing interaction (taps on a crank, two cams and two pictures
 
 - **Level 3, two riders:** [defined above](#level-3-two-riders) and built 2026-12-01.
 - **Level 4, one rider anchored:** [defined above](#level-4-this-bird-that-bird) as *This bird, that bird* (2026-12-04) and built the same day.
-- **A second cam shape** (a two-bump cam, so the rider bobs twice a turn): [defined 2026-12-04](puppet-workshop-5.md) as level 5 (*A second cam shape*; `R0 = 64, A2 = 15`, convexity `r₀ + s + s″ >= 34 > 0` verified across 3,600 angles, build queued in [READY](../READY.md)).
+- **A second cam shape** (a two-bump cam, so the rider bobs twice a turn): [defined 2026-12-04](puppet-workshop-5.md) as level 5 (*A second cam shape*; `R0 = 64, A2 = 15`, convexity `r₀ + s + s″ >= 34 > 0` verified across 3,600 angles) and built the same day.
 - **Grown-up design cases** (M and G rows): repair a mis-timed scene for someone else and show a second working fit, if the developer adds a grown-up range (decision 2).
 - **Kept scenes** wait on the rework's creature-home collection rules (the study's 2026-10-23 decision).
 
