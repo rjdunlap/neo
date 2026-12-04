@@ -180,7 +180,7 @@ New levels on an existing interaction (taps on a crank and a cam): typecheck, th
 ## What comes next
 
 - **Level 3, two riders:** [defined above](#level-3-two-riders) and built 2026-12-01.
-- **One rider anchored** (after level 3): an ask that pins both riders ("this bird stretches while that one bows"), so exactly one fit pair meets it and some starts need both cams flipped.
+- **One rider anchored** (after level 3; being defined as level 4 on branch `claude/nightly-define-puppet-one-rider`, claimed 2026-12-04): an ask that pins both riders ("this bird stretches while that one bows"), so exactly one fit pair meets it and some starts need both cams flipped.
 - **A second cam shape** (a two-bump cam, so the rider bobs twice a turn): needs its profile and the convexity condition (`r₀ + s + s″ > 0` for the flat-footed follower) tested before it is drawn.
 - **Grown-up design cases** (M and G rows): repair a mis-timed scene for someone else and show a second working fit, if the developer adds a grown-up range (decision 2).
 - **Kept scenes** wait on the rework's creature-home collection rules (the study's 2026-10-23 decision).
