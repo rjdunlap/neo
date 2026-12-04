@@ -1,0 +1,1 @@
+**Define `photo-safari` *Night Garden* cast** (docs only; from [Night Safari's *Left for later*](../../definitions/night-safari.md#left-for-later)), once the game has gone 24 hours without a commit: owl, bat and fireflies in place of level 18's cast, from the zoo-animals study's packet; no off-screen sky line (that needs the study's named reviewer).
