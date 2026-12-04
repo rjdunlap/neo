@@ -54,6 +54,8 @@ Refilled 2026-12-02 from the studies' hand-offs to game dives ([entry](verificat
 
 Refilled 2026-12-03 from the dives and studies: the grown-up rungs of Rainbreak, Word Trails and Word Hop, and definitions of Box Balance, Lift Rounds, Mixing Room and the school challenge lines ([entry](verification/2026-12-02-refill-next-ten-from-the-dives-and-studies.md)).
 
+Refilled 2026-12-03 again with the grown-up rungs of Word Stack, Word Kitchen and Pack & Unpack ([entry](verification/2026-12-03-refill-next-ten-word-game-grown-up-rungs.md)).
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
