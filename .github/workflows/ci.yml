@@ -26,5 +26,8 @@ jobs:
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint
+        # Typed lint peaks near 4.7 GB on the whole of src/, at the runner's default heap limit.
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
       - run: npm test
       - run: npm run build
