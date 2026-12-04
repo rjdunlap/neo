@@ -8,6 +8,7 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import type { Game, GameContext, TouchIntent } from '../types';
+import { atticRoom, leggedShelf, WALL } from './art';
 import {
   addToCart,
   CART_H,
@@ -51,8 +52,6 @@ import {
  * still and the corner pet keeps its corner.
  */
 
-const WALL = 0xecd9b8;
-const BEAM = 0x9c6b3c;
 const RUG = swatch.red.fill;
 /** The rug under the things: the rug's red, softened toward the floor. */
 const RUG_SOFT = lighten(RUG, 0.22);
@@ -509,32 +508,7 @@ export class AtticJobs implements Game {
   private layout() {
     const v = this.view,
       L = this.L;
-    this.bg.clear().rect(0, 0, v.w, v.h).fill(WALL);
-    this.bg.rect(0, v.h - 150, v.w, 150).fill(wood.light);
-    for (let x = 0; x < v.w; x += 120)
-      this.bg
-        .moveTo(x, v.h - 150)
-        .lineTo(x - 40, v.h)
-        .stroke({ width: 3, color: wood.line, alpha: 0.35 });
-    this.bg.poly([0, 0, v.w * 0.32, 0, 0, v.h * 0.42]).fill({ color: BEAM, alpha: 0.35 });
-    this.bg.poly([v.w, 0, v.w * 0.68, 0, v.w, v.h * 0.42]).fill({ color: BEAM, alpha: 0.35 });
-    this.bg
-      .moveTo(v.w * 0.32, 0)
-      .lineTo(0, v.h * 0.42)
-      .moveTo(v.w * 0.68, 0)
-      .lineTo(v.w, v.h * 0.42)
-      .stroke({ width: 14, color: BEAM });
-    const wx = v.w / 2,
-      wy = 52;
-    this.bg
-      .circle(wx, wy, 34)
-      .fill(0xcfeeff)
-      .stroke({ width: 7, color: BEAM })
-      .moveTo(wx - 34, wy)
-      .lineTo(wx + 34, wy)
-      .moveTo(wx, wy - 34)
-      .lineTo(wx, wy + 34)
-      .stroke({ width: 4, color: BEAM });
+    atticRoom(this.bg, v, { floor: 150, boards: true, window: true });
     // The rug the things sit on.
     const x0 = L.tools[0].x - TOOL_BOX / 2 - 30,
       x1 = L.tools[2].x + TOOL_BOX / 2 + 30,
@@ -544,14 +518,7 @@ export class AtticJobs implements Game {
     this.bg.hitArea = new Rectangle(0, 0, v.w, v.h);
     const sx0 = L.shelf[0].x - 90,
       sx1 = L.shelf[2].x + 90;
-    this.shelfArt
-      .clear()
-      .roundRect(sx0, L.shelfY + 38, sx1 - sx0, 18, 6)
-      .fill(wood.fill)
-      .stroke({ width: 4, color: wood.line })
-      .poly([sx0 + 20, L.shelfY + 56, sx0 + 44, L.shelfY + 56, sx0 + 20, L.shelfY + 84])
-      .poly([sx1 - 20, L.shelfY + 56, sx1 - 44, L.shelfY + 56, sx1 - 20, L.shelfY + 84])
-      .fill(wood.line);
+    leggedShelf(this.shelfArt, sx0, sx1, L.shelfY);
     this.shelved.forEach((n, i) => n.position.set(L.shelf[i].x, L.shelfY + 20));
     this.card.position.set(L.card.x, L.card.y);
     this.cart.position.set(L.cart.x, L.cart.y);
