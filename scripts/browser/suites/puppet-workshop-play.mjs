@@ -6,7 +6,10 @@ export function createSuite({ page, log, screenshot, launch, finished }) {
    * with the unmet fit (a stretch), Show a hint (the cam refits itself, one hint), turned to the bow, an upright phone
    * screenshot of the next case, then every case and the free show played out (0/1); level 3's first case turned with
    * both birds moving together, cam 1 flipped so they take turns, Show a hint on the next case (cam 2 refits itself), an
-   * upright phone screenshot, then played out (0/1). PUPPET_LEVELS=3 (comma list) plays only those levels.
+   * upright phone screenshot, then played out (0/1); level 4 on an upright phone: the first case's far cam flipped, a
+   * picture tapped twice before a turn (that bird's pose toggles and back), a distance-2 case with one flip, one look and
+   * the second flip, Show a hint on the other case, a screenshot, then played out (0/1). PUPPET_LEVELS=4 (comma list)
+   * plays only those levels.
    */
   async function puppetWorkshopPlay() {
     const score = () =>
@@ -60,7 +63,7 @@ export function createSuite({ page, log, screenshot, launch, finished }) {
     await page.evaluate(() => {
       kit.store.data.settings.howToCards = false;
     });
-    const only = (process.env.PUPPET_LEVELS ?? '1,2,3').split(',').map(Number);
+    const only = (process.env.PUPPET_LEVELS ?? '1,2,3,4').split(',').map(Number);
 
     if (only.includes(1)) {
       await launch('puppet-workshop', 1);
@@ -173,6 +176,88 @@ export function createSuite({ page, log, screenshot, launch, finished }) {
       await playOut();
       await finished('puppet-workshop');
       assert.deepEqual(await score(), [0, 1]);
+    }
+    if (only.includes(4)) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('puppet-workshop', 4);
+      await settle();
+      const show = () =>
+        page.evaluate(() => {
+          const s = neo.scene.game.show;
+          return {
+            ask: s.ask,
+            fits: [s.fit, s.fit2],
+            wrong: s.wrong,
+            index: s.index,
+            hints: s.hints,
+            k: s.k,
+          };
+        });
+      const flip = async (n) => {
+        await page.evaluate((c) => kit.tapOn(c === 1 ? neo.scene.game.camHit : neo.scene.game.cam2Hit), n);
+        await settle();
+      };
+      const look = async () => {
+        await wheel();
+        await wheel();
+      };
+      assert.deepEqual(
+        (({ ask, fits, wrong }) => ({ ask, fits, wrong }))(await show()),
+        { ask: ['stretch', 'bow'], fits: ['down', 'down'], wrong: [2] },
+        'the first ask: the bird by the flower stretches, the far bird bows, from both bumps down',
+      );
+      await look();
+      assert.deepEqual((await show()).index, 0, 'both stretched: still the first case');
+      await flip(2);
+      await look();
+      assert.equal((await show()).index, 1, 'flipping the far cam meets the first ask');
+      // The role swap: a picture tap before the first turn toggles that bird's pose and flips its cam.
+      const before = await show();
+      await page.evaluate(() => kit.tapOn(neo.scene.game.pictures[0]));
+      await settle();
+      const swapped = await show();
+      assert.notDeepEqual(swapped.ask, before.ask, 'a picture tap changes one bird’s asked pose');
+      assert.equal(swapped.wrong.length, before.wrong.length, 'the case keeps its distance');
+      await page.evaluate(() => kit.tapOn(neo.scene.game.pictures[0]));
+      await settle();
+      assert.deepEqual((await show()).ask, before.ask, 'a second tap toggles it back');
+      let manual = false;
+      for (const i of [1, 2]) {
+        const s = await show();
+        assert.equal(s.index, i);
+        if (s.wrong.length === 2 && !manual) {
+          manual = true;
+          await flip(s.wrong[0]);
+          await look();
+          const mid = await show();
+          assert.deepEqual(
+            [mid.index, mid.wrong.length, mid.hints],
+            [i, 1, 0],
+            'one right flip: one bird still wrong',
+          );
+          await flip(mid.wrong[0]);
+          await look();
+          assert.equal((await show()).index, i + 1, 'the second flip meets the ask');
+        } else {
+          await page.evaluate(() => neo.scene.game.askForHint());
+          await settle();
+          assert.equal((await show()).hints, 1, 'Show a hint counts one');
+          await screenshot('puppet-workshop-4-upright');
+          for (let t = 0; t < 12 && (await show()).index === i; t++) {
+            await page.evaluate(() => {
+              const m = neo.scene.game.autotouch();
+              if (m) kit.tapOn(m.tap.on);
+            });
+            await settle();
+          }
+          assert.equal((await show()).index, i + 1, 'the ghost finger finishes the hinted case');
+        }
+      }
+      assert.ok(manual, 'one later case starts with both cams wrong');
+      await playOut();
+      await finished('puppet-workshop');
+      assert.deepEqual(await score(), [0, 1]);
+      await page.setViewportSize({ width: 1024, height: 768 });
     }
     log(
       `Puppet Workshop ${only.join(', ')}: turns and refits, unmet looks, Show a hint, met asks, upright shots, Take a bow passed`,

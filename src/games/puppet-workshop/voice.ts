@@ -22,4 +22,15 @@ export const VOICE = {
   'workshop.not.turns': ['They moved together. Can you make them take turns?'],
   'workshop.not.together': ['They took turns. Can you make them move together?'],
   'workshop.hint.two': ['Try one cam the other way round.'],
+  // Level 4, this bird, that bird: each bird's pose is pinned ("by the flower" and "far" hold mirrored and upright).
+  'workshop.instruct.poses.ss': ['Make both birds stretch up when the flower looks!'],
+  'workshop.instruct.poses.sb': ['Make the bird by the flower stretch up and the far bird bow!'],
+  'workshop.instruct.poses.bs': ['Make the bird by the flower bow and the far bird stretch up!'],
+  'workshop.instruct.poses.bb': ['Make both birds bow when the flower looks!'],
+  'workshop.not.near.bow': ['The bird by the flower stretched. Can you make it bow?'],
+  'workshop.not.near.stretch': ['The bird by the flower bowed. Can you make it stretch up?'],
+  'workshop.not.far.bow': ['The far bird stretched. Can you make it bow?'],
+  'workshop.not.far.stretch': ['The far bird bowed. Can you make it stretch up?'],
+  'workshop.not.both': ['Both birds did the other thing. Can you fix them both?'],
+  'workshop.hint.which': ['Which bird did the other thing? Try its cam.'],
 } satisfies Record<string, string[]>;

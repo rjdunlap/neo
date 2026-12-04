@@ -1,0 +1,1 @@
+**Define `puppet-workshop` *A second cam shape*** (docs only; school; level 4 *This bird, that bird* is built; [definition's What comes next](../../definitions/puppet-workshop.md#what-comes-next)): a two-bump cam so the rider bobs twice a turn; test its profile and the flat-follower convexity condition (`r₀ + s + s″ > 0`) before it is drawn.

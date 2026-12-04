@@ -36,6 +36,8 @@ import {
   phi,
   R,
   isPair,
+  isPoses,
+  pictureRiders,
   roundFor,
   secondChainRuns,
   SHAFT,
@@ -45,6 +47,7 @@ import {
   workshopLayout,
   type Ask,
   type Pair,
+  type Poses,
   type Request,
   type RoundPlan,
   type WorkshopLayout,
@@ -66,26 +69,42 @@ interface Motion {
   flips: [boolean, boolean];
 }
 
+/** A one-word ask (levels 2–3); level 4's asks are pairs of poses. */
+type Word = Ask | Pair;
+
 /** The line for what the birds did at the flower's look. */
-const LOOK_LINE: Record<Request, LineId> = {
+const LOOK_LINE: Record<Word, LineId> = {
   bow: 'workshop.bowed',
   stretch: 'workshop.stretched',
   together: 'workshop.together',
   turns: 'workshop.turns',
 };
 /** The nudge when the look did the other thing than the ask. */
-const NOT_LINE: Record<Request, LineId> = {
+const NOT_LINE: Record<Word, LineId> = {
   bow: 'workshop.not.bow',
   stretch: 'workshop.not.stretch',
   together: 'workshop.not.together',
   turns: 'workshop.not.turns',
 };
-const ASK_LINE: Record<Request, LineId> = {
+const ASK_LINE: Record<Word, LineId> = {
   bow: 'workshop.instruct.ask.bow',
   stretch: 'workshop.instruct.ask.stretch',
   together: 'workshop.instruct.ask.together',
   turns: 'workshop.instruct.ask.turns',
 };
+/** Level 4: the ask for each bird's pose, near bird first (s stretch, b bow). */
+const POSES_LINE: Record<string, LineId> = {
+  ss: 'workshop.instruct.poses.ss',
+  sb: 'workshop.instruct.poses.sb',
+  bs: 'workshop.instruct.poses.bs',
+  bb: 'workshop.instruct.poses.bb',
+};
+/** Level 4's nudge for one wrong bird, by which bird and what it should do instead. */
+const NOT_BIRD_LINE: Record<'near' | 'far', Record<Ask, LineId>> = {
+  near: { bow: 'workshop.not.near.bow', stretch: 'workshop.not.near.stretch' },
+  far: { bow: 'workshop.not.far.bow', stretch: 'workshop.not.far.stretch' },
+};
+const posesLine = (a: Poses) => POSES_LINE[a[0][0] + a[1][0]];
 
 class PuppetWorkshop implements Game {
   readonly plan: RoundPlan;
@@ -125,6 +144,8 @@ class PuppetWorkshop implements Game {
   camHit: Container | null = null;
   cam2Hit: Container | null = null;
   pictures: Container[] = [];
+  /** Level 4: which rider each picture shows (null below level 4). */
+  private pictureRiders: [1 | 2, 1 | 2] | null = null;
   bowButton: Container | null = null;
   private wheelGlow = 0;
 
@@ -156,7 +177,7 @@ class PuppetWorkshop implements Game {
 
   private instruction() {
     const a = this.show.ask;
-    if (a) return ASK_LINE[a];
+    if (a) return isPoses(a) ? posesLine(a) : ASK_LINE[a];
     return this.plan.level >= 2 ? 'workshop.instruct.show' : 'workshop.instruct.turn';
   }
 
@@ -285,18 +306,23 @@ class PuppetWorkshop implements Game {
     }
 
     this.pictures = [];
+    this.pictureRiders = level >= 4 ? pictureRiders(l) : null;
     if (l.pictures)
-      this.pictureAsks().forEach((ask, i) => {
-        const r = l.pictures![i];
+      l.pictures.forEach((r, i) => {
         const p = new Container();
-        p.addChild(
-          isPair(ask)
-            ? pairRequestArt(ask, [this.plan.birdColor, this.plan.birdColor2], r.w)
-            : requestArt(ask, this.plan.birdColor, r.w),
-        );
         p.position.set(r.x + r.w / 2, r.y + r.h / 2);
         p.hitArea = new Rectangle(-r.w / 2, -r.h / 2, r.w, r.h);
-        onTap(p, () => this.pickAsk(ask));
+        const rider = this.pictureRiders?.[i];
+        if (rider) onTap(p, () => this.pickPose(rider));
+        else {
+          const ask = this.pictureAsks()[i];
+          p.addChild(
+            isPair(ask)
+              ? pairRequestArt(ask, [this.plan.birdColor, this.plan.birdColor2], r.w)
+              : requestArt(ask, this.plan.birdColor, r.w),
+          );
+          onTap(p, () => this.pickAsk(ask));
+        }
         this.ui.addChild(p);
         this.pictures.push(p);
       });
@@ -312,7 +338,7 @@ class PuppetWorkshop implements Game {
   }
 
   /** The request card's two pictures, in order: bow and stretch, or (level 3) together and take turns. */
-  private pictureAsks(): Request[] {
+  private pictureAsks(): Word[] {
     return this.show.twoRiders
       ? (['together', 'turns'] satisfies Pair[])
       : (['bow', 'stretch'] satisfies Ask[]);
@@ -321,6 +347,20 @@ class PuppetWorkshop implements Game {
   /** The request card's ring, the pictures' visibility and Take a bow. */
   private refreshUi() {
     const ask = this.show.ask;
+    if (this.bowButton) this.bowButton.visible = this.show.canBow;
+    const riders = this.pictureRiders;
+    if (riders) {
+      // Level 4: each picture is one bird in its own colour, in the pose asked of it; both are the ask, so neither dims.
+      this.pictures.forEach((p, i) => {
+        p.visible = ask !== null;
+        p.removeChildren().forEach((c) => c.destroy({ children: true }));
+        if (!ask || !isPoses(ask)) return;
+        const rider = riders[i];
+        const w = this.lay?.pictures?.[i].w ?? 0;
+        p.addChild(requestArt(ask[rider - 1], rider === 1 ? this.plan.birdColor : this.plan.birdColor2, w));
+      });
+      return;
+    }
     const asks = this.pictureAsks();
     this.pictures.forEach((p, i) => {
       p.visible = ask !== null;
@@ -328,7 +368,6 @@ class PuppetWorkshop implements Game {
       p.alpha = picked ? 1 : 0.55;
       p.scale.set(picked ? 1 : 0.9);
     });
-    if (this.bowButton) this.bowButton.visible = this.show.canBow;
   }
 
   /** One rider on its cam: the follower rests on the cam, and the bird bows low or stands tall. */
@@ -356,10 +395,9 @@ class PuppetWorkshop implements Game {
     drawChain(this.chain, chainRuns(false), th * SPROCKET_R);
     if (this.cam2) drawChain(this.chain2, secondChainRuns(false), th * SPROCKET_R);
     this.glow.clear();
-    // At level 3 both cams glow: flipping either one fixes it.
-    if (this.show.glowing && !this.show.done)
-      for (const c of this.cam2 ? [SHAFT, SHAFT2] : [SHAFT])
-        this.glow.circle(c.x, c.y, R + E + 12).stroke({ color: swatch.yellow.fill, width: 10, alpha: 0.8 });
+    // At level 3 both cams glow (flipping either one fixes it); at level 4 only the wrong ones.
+    for (const c of this.show.glowCams.map((n) => (n === 1 ? SHAFT : SHAFT2)))
+      this.glow.circle(c.x, c.y, R + E + 12).stroke({ color: swatch.yellow.fill, width: 10, alpha: 0.8 });
     if (this.wheelGlow > 0)
       this.glow
         .circle(CRANK.x, CRANK.y, 110)
@@ -433,16 +471,20 @@ class PuppetWorkshop implements Game {
         void this.ctx.tw.wait(0.18).then(() => {
           if (this.alive) sfx.chirp(note(look2));
         });
-      const what: Request = r.pair ?? r.look;
-      if (r.met) return void this.met(what);
-      void this.ctx.say(LOOK_LINE[what]).then(() => {
-        if (!this.alive || !r.unmet || this.show.done) return;
-        if (r.autoRefit) return;
-        const a = this.show.ask;
-        if (a) void this.ctx.say(NOT_LINE[a]);
-      });
+      const what: Word = r.pair ?? r.look;
+      if (r.met) return void this.met(this.plan.level >= 4 ? null : what);
+      if (this.plan.level >= 4) {
+        // The nudge itself says what the wrong bird did; the cam fitting itself speaks for itself.
+        if (!r.autoRefit) void this.ctx.say(this.notPosesLine());
+      } else
+        void this.ctx.say(LOOK_LINE[what]).then(() => {
+          if (!this.alive || !r.unmet || this.show.done) return;
+          if (r.autoRefit) return;
+          const a = this.show.ask;
+          if (a && !isPoses(a)) void this.ctx.say(NOT_LINE[a]);
+        });
       if (r.glow) void this.ctx.say(this.hintLine());
-      if (r.autoRefit) return void this.refit(true, this.show.twoRiders ? 2 : 1);
+      if (r.autoRefit) return void this.refit(true, this.show.help() === 'refit' ? 1 : 2);
     }
     if (this.queued) {
       this.queued = false;
@@ -451,7 +493,16 @@ class PuppetWorkshop implements Game {
   }
 
   private hintLine() {
+    if (this.plan.level >= 4) return 'workshop.hint.which';
     return this.show.twoRiders ? 'workshop.hint.two' : 'workshop.hint';
+  }
+
+  /** Level 4's nudge after an unmet look: which bird did the other thing, or both. */
+  private notPosesLine(): LineId {
+    const a = this.show.ask;
+    const wrong = this.show.wrong;
+    if (!a || !isPoses(a) || wrong.length !== 1) return 'workshop.not.both';
+    return NOT_BIRD_LINE[wrong[0] === 1 ? 'near' : 'far'][a[wrong[0] - 1]];
   }
 
   /** A press on a cam: fit it the other way round (any time no turn is running). */
@@ -499,6 +550,15 @@ class PuppetWorkshop implements Game {
     };
   }
 
+  /** Level 4: a picture tap toggles that bird's asked pose before the crank first turns, and its cam flips with it. */
+  private pickPose(rider: 1 | 2) {
+    if (!this.still || !this.show.pickPose(rider)) return;
+    sfx.pop();
+    this.glide();
+    this.refreshUi();
+    void this.ctx.instruct(this.instruction());
+  }
+
   /** The friend picks the other ask before the crank first turns; a cam flips so the case still starts unmet. */
   private pickAsk(ask: Request) {
     if (!this.still || this.show.ask === ask) return;
@@ -511,13 +571,13 @@ class PuppetWorkshop implements Game {
   }
 
   /** The ask was met: the friend claps, then the next ask (or the free show) begins. */
-  private async met(look: Request) {
+  private async met(look: Word | null) {
     this.busy = true;
     this.queued = false;
     sfx.clap();
     this.friend?.cheer();
     this.ctx.pet.cheer();
-    await this.ctx.say(LOOK_LINE[look]);
+    if (look) await this.ctx.say(LOOK_LINE[look]);
     if (!this.alive) return;
     await this.ctx.say('workshop.met');
     if (!this.alive) return;
@@ -610,7 +670,9 @@ class PuppetWorkshop implements Game {
     if (s.canBow && this.bowButton) return { tap: { on: this.bowButton } };
     if (s.ask) {
       const h = s.help();
-      if (h === 'turn' || s.unmetLooks < 1) return wheel;
+      // At level 4 a second wrong cam is flipped straight after the first, before turning again.
+      const flipping = s.unmetLooks >= 1 || (this.plan.level >= 4 && s.turnedInCase && s.k === 0);
+      if (h === 'turn' || !flipping) return wheel;
       if (h === 'refit2' && this.cam2Hit && l.cam2)
         return { tap: { on: this.cam2Hit, ...centre(l.cam2) }, pause: 0.8 };
       return cam;
