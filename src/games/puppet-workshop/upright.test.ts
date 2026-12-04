@@ -9,7 +9,7 @@ import { R, workshopLayout, type Rect } from './logic';
 const box = (what: string, r: Rect): Target => ({ what, x: r.x + r.w / 2, y: r.y + r.h / 2, w: r.w, h: r.h });
 
 describe.each(Object.entries(UPRIGHT_VIEWS))('Puppet Workshop upright on %s', (_, v) => {
-  it.each([1, 2, 3, 4])(
+  it.each([1, 2, 3, 4, 5])(
     'level %i: the handwheel, cam, pictures and Take a bow fit and are clear',
     (level) => {
       const l = workshopLayout(v, level);
