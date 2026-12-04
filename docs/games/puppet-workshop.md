@@ -9,7 +9,7 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | pre-K | 1 |
-| school | 1–4 |
+| school | 1–5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -17,6 +17,7 @@
 | 2 | Bow or stretch: three asks to make the bird bow or stretch up when the flower looks at it, by fitting the cam the right way round, then a free show |
 | 3 | Two riders: three asks to make two birds take turns or move together by flipping either cam, then a free show |
 | 4 | This bird, that bird: three asks that set what each of two birds does at the look, by fitting each cam the right way round, then a free show |
+| 5 | A second cam shape: three asks to make the bird bob once or twice a turn and bow or stretch when the flower looks, then a free show |
 
 <!-- end generated -->
 
