@@ -59,7 +59,8 @@ export function tokenArt(token: Token, r = 40): Graphics {
       .lineTo(r * 0.12, -r * 1.12)
       .stroke(line(swatch.brown.line, 6));
   } else if (token === 'feather') {
-    const f = new Graphics();
+    // Drawn tilted into the token's own Graphics: a Graphics cannot hold a child in Pixi v8.
+    const f = g.rotateTransform(0.6);
     f.ellipse(0, -r * 0.15, r * 0.48, r * 1.0)
       .fill(swatch.blue.fill)
       .stroke(line(swatch.blue.line));
@@ -72,8 +73,7 @@ export function tokenArt(token: Token, r = 40): Graphics {
         .moveTo(0, r * (y + 0.22))
         .lineTo(-r * 0.4, r * y)
         .stroke(line(swatch.blue.light, 3));
-    f.rotation = 0.6;
-    g.addChild(f);
+    g.setTransform(1, 0, 0, 1, 0, 0);
   } else {
     // A pebble: a lopsided smooth stone with a band.
     g.moveTo(-r * 1.05, r * 0.1)

@@ -58,8 +58,7 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     // LENS_LEVELS=upright only the phone held upright.
     const onlyLap = process.env.LENS_LEVELS === 'lap';
     const onlyUpright = process.env.LENS_LEVELS === 'upright';
-    if (!process.env.LENS_LEVELS || onlyUpright) await upright(auto, settle);
-    if (onlyUpright) return;
+    if (onlyUpright) return upright(auto, settle);
     if (!process.env.LENS_LEVELS || onlyLap) await lap();
     if (onlyLap) return;
     const only = (process.env.LENS_LEVELS ?? '').split(',').filter(Boolean).map(Number);
@@ -286,6 +285,9 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
         'Puddle Lens 11: a ruled-out card, free answers at stop 3, cork closed, a named survivor on the open dot (a miss), not enough evidence closes it, a counted hint, a wrong not-enough-evidence, tiny-dot portrait, saved 3/1',
       );
     }
+    // The phone held upright comes last: a level shows its authored round once per page load (game.ts, authoredShown), and
+    // the levels above check theirs, so playing 4, 9 or 11 upright first would hand them a generated round instead.
+    if (!process.env.LENS_LEVELS) await upright(auto, settle);
   }
   // A phone held upright (390 × 844, touch emulated; chunk 31): no turn prompt, every button and the lens inside the view
   // and off Home, "?" and the guide at the first level, the hand-lens table, the dial and both ends of the grown-up

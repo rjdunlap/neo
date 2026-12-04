@@ -41,4 +41,5 @@ export const VOICE = {
   'zoom.hint': ['Try the one that glows.'],
   'zoom.hint.slide': ['Slide this way to see something bigger.'],
   'zoom.done': ['We walked all the way from an ant to the Sun!'],
+  'zoom.done.sky': ['We walked all the way from an ant to all the galaxies we can see!'],
 };
