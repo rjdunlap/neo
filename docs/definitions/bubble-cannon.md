@@ -1,6 +1,6 @@
 # Bubble Cannon, levels 1–5 (definition)
 
-**Built:** levels 1–3 (PR #2711). **Claimed 2026-12-04:** levels 4–5 (slice 2) on `claude/bubble-cannon-4-5`.
+**Built:** levels 1–3 (PR #2711) and levels 4–5 (PR #2799); the proposals under “Build slices” are not defined.
 
 Defined 2026-12-03 for [chunk 26](../ROADMAP.md#chunks) (gaps against popular mobile games), from its [IDEAS row](../IDEAS.md#candidates) ("the circle-only second use of Block Topple's pull", promoted 2026-10-14). **Ready to build:** every call below has a default the build uses under the [October 23 standing rules](../archive/DECISIONS-2026-10-23.md#standing-rules) (S4: a small hand-written deterministic model in the game's own `logic.ts`, no physics library; S8: the definition's identity, land, band and accounting). None needs a content reviewer or the developer. Proposed game ID `bubble-cannon`; it is **upright-ready from its first build** (`upright: true`), since a shooter aimed upward is a tall game.
 
@@ -111,7 +111,7 @@ Made with a throwaway script while writing this definition (the build's rule tes
 
 - **Ghost finger:** `touchDemo: true`. `autotouch()` presses on `solve`'s first leg 300 units from the cannon, holds 0.4 s so the path shows, and lifts. It never demonstrates a miss. The same bot drives the scripted play and `fingerdemo`.
 - **How-to card** (`src/content/howto.ts`). Goal: "Pop the bubbles to bring every friend down to the water."
-  - Steps: "Point where the bubble should go and let go" `{ from: 1, to: 5 }`; "Three of a colour pop" `{ from: 1, to: 5 }`; "Bounce it off a post to reach around" `{ from: 3, to: 5 }`; "Pop the one that holds a bunch, and the whole bunch comes down" `{ from: 4, to: 5 }`; "It leaves the post at the same slant it came in" `{ from: 5, to: 5 }`.
+  - Steps: "Point where the bubble should go and let go" `{ from: 1, to: 5 }`; "Three of a colour pop" `{ from: 1, to: 5 }`; "Bounce it off a post to reach around" `{ from: 3, to: 5 }`; "Pop the one that holds a bunch, and the whole bunch comes down" `{ from: 4, to: 4 }` (built at 4 only: a card holds at most four steps); "It leaves the post at the same slant it came in" `{ from: 5, to: 5 }`.
   - Finish: "Every friend is in the tide pool."
   - Note `{ from: 2, to: 5 }`: "A bubble that lands touching none of its colour counts as a miss; building a pair never does. After two misses the path to a good shot glows, which counts as a hint." Always: "Nothing comes down from the top and nothing runs out; the cannon only loads a colour that can pop something."
 - **Voice lines** under `bubble-cannon.*`: `intro`, `instruct-match` (1–2), `instruct-post` (3), `instruct-bunch` (4), `instruct-bounce` (5), `colour` ("A {colour} one!"), `rainbow`, `find` ("That's a {colour} one. Find the {colour}s!"), `holds`, `watch-post`, `drift`, `splash` ("{friend} is down!"), `hint`, `done`. `{colour}` and `{friend}` are filled from the board.

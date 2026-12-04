@@ -352,8 +352,8 @@ export function keepOrLoad(b: Board, waiting: Load, rng: Rng): Load {
 export interface Plan {
   level: number;
   name: string;
-  kind: 'match' | 'post';
-  /** Full rows hanging from the beam. */
+  kind: 'match' | 'post' | 'bunch';
+  /** Rows the board may fill: full rows for match and post boards, the deepest bunch row + 1 for bunch boards. */
   rows: number;
   colours: number;
   /** Narrowest working interval the board's intended shot must have (the precision floor). */
@@ -362,6 +362,16 @@ export interface Plan {
   cap: number;
   /** Shots count as misses (level 1 never does). */
   counts: boolean;
+  /** Friends on each board. */
+  friends: number;
+  /** Level 5: the aiming path stops at the first post, and the landing ghost hides on a bounced aim. */
+  shortPath?: boolean;
+  /** The voice line the corner pet repeats. */
+  instruct:
+    | 'bubble-cannon.instruct-match'
+    | 'bubble-cannon.instruct-post'
+    | 'bubble-cannon.instruct-bunch'
+    | 'bubble-cannon.instruct-bounce';
 }
 
 export const PLANS: readonly Plan[] = [
@@ -374,15 +384,64 @@ export const PLANS: readonly Plan[] = [
     floor: 15,
     cap: 4,
     counts: false,
+    friends: 3,
+    instruct: 'bubble-cannon.instruct-match',
   },
-  { level: 2, name: 'Three colours', kind: 'match', rows: 4, colours: 3, floor: 15, cap: 8, counts: true },
-  { level: 3, name: 'Off the post', kind: 'post', rows: 4, colours: 3, floor: 6, cap: 10, counts: true },
+  {
+    level: 2,
+    name: 'Three colours',
+    kind: 'match',
+    rows: 4,
+    colours: 3,
+    floor: 15,
+    cap: 8,
+    counts: true,
+    friends: 3,
+    instruct: 'bubble-cannon.instruct-match',
+  },
+  {
+    level: 3,
+    name: 'Off the post',
+    kind: 'post',
+    rows: 4,
+    colours: 3,
+    floor: 6,
+    cap: 10,
+    counts: true,
+    friends: 3,
+    instruct: 'bubble-cannon.instruct-post',
+  },
+  {
+    level: 4,
+    name: 'Drop the bunch',
+    kind: 'bunch',
+    rows: 5,
+    colours: 3,
+    floor: 10,
+    cap: 6,
+    counts: true,
+    friends: 2,
+    instruct: 'bubble-cannon.instruct-bunch',
+  },
+  {
+    level: 5,
+    name: 'Guess the bounce',
+    kind: 'post',
+    rows: 4,
+    colours: 4,
+    floor: 6,
+    cap: 10,
+    counts: true,
+    friends: 3,
+    shortPath: true,
+    instruct: 'bubble-cannon.instruct-bounce',
+  },
 ];
 
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 2 },
-  prek: { min: 1, max: 3 },
-  school: { min: 2, max: 3 },
+  prek: { min: 1, max: 4 },
+  school: { min: 2, max: 5 },
 };
 
 export const planFor = (level: number): Plan => PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
@@ -394,8 +453,10 @@ export interface Round {
   board: Board;
   /** The first colour the cannon holds. */
   first: Colour;
-  /** Level 3: the friend reachable only off the far post. */
+  /** Levels 3 and 5: the friend reachable only off the far post. */
   pocket?: Cell;
+  /** Level 4: the two row-1 bubbles that each hold a bunch. */
+  necks?: Cell[];
   /** True when every seeded try failed and the authored board stood in (a test asserts this never happens). */
   fallback?: boolean;
 }
@@ -432,6 +493,19 @@ export const AUTHORED: Record<number, Round> = {
     first: 'blue',
     pocket: { r: 1, c: 0 },
   },
+  4: {
+    board: parseBoard(['R Y B R Y B Y', '. B . . . B', 'R Y . . . R Y', 'B Y . . . B', '. Bm . . B Yd .']),
+    first: 'blue',
+    necks: [
+      { r: 1, c: 1 },
+      { r: 1, c: 5 },
+    ],
+  },
+  5: {
+    board: parseBoard(['Y R G B B Y R', 'Bc B Y G R B', '. . B R Y G B', '. R Rd G B Rh']),
+    first: 'blue',
+    pocket: { r: 1, c: 0 },
+  },
 };
 
 /** Can a straight (no-bounce) shot land in a cell next to `cell`? */
@@ -463,11 +537,33 @@ export function widestRun(aims: number[]): number {
   return widest(runs((a) => set.has(a)));
 }
 
-/** Does a round meet its plan's filter (the precision floor and, at level 3, the pocket)? */
+/** Aims for `load` that pop one of `necks` and bring down at least four bubbles with a friend (level 4's intended shot). */
+export function neckAims(b: Board, load: Load, necks: Cell[]): number[] {
+  return AIMS.filter((a) => {
+    const s = shoot(b, load, a);
+    return (
+      s.popped.some((x) => necks.some((n) => n.r === x.r && n.c === x.c)) &&
+      s.dropped.length >= 4 &&
+      s.dropped.some((x) => x.friend)
+    );
+  });
+}
+
+/** Level 5's aiming path: the path up to where it first meets a post (the whole path when it meets none). */
+export function pathToPost(path: Path): Pt[] {
+  return path.bounces ? path.points.slice(0, 2) : path.points;
+}
+
+/** Does a round meet its plan's filter (the precision floor and, at levels 3–5, the pocket or the necks)? */
 export function meetsPlan(plan: Plan, round: Round): boolean {
   const b = round.board;
   const friends = friendsOn(b);
-  if (friends.length !== 3) return false;
+  if (friends.length !== plan.friends) return false;
+  if (plan.kind === 'bunch') {
+    const necks = round.necks;
+    if (!necks || necks.length !== 2 || !necks.some((n) => at(b, n)?.colour === round.first)) return false;
+    return widestRun(neckAims(b, round.first, necks)) >= plan.floor;
+  }
   if (plan.kind === 'post') {
     const p = round.pocket;
     if (!p || !at(b, p)?.friend || at(b, p)!.colour !== round.first) return false;
@@ -481,7 +577,59 @@ export function meetsPlan(plan: Plan, round: Round): boolean {
 
 const pick = <T>(rng: Rng, xs: readonly T[]) => xs[Math.floor(rng.next() * xs.length)];
 
-function seeded(plan: Plan, rng: Rng): Round {
+/**
+ * Level 4 (definition, sampled estimates): row 0 full; two necks in row 1, each the only bubble holding a bunch of five
+ * below it (grown at random through rows 2 to `plan.rows - 1`, never touching the other neck or bunch), with a friend in
+ * the bunch's lowest row. Each neck takes the colour of one of its two row-0 parents, so a bubble of that colour sent
+ * beside it pops three and the bunch comes down. Null when a bunch cannot grow to five (a failed try).
+ */
+function seededBunch(plan: Plan, rng: Rng): Round | null {
+  const palette = rng.shuffle([...COLOURS]).slice(0, plan.colours);
+  const kinds = rng.shuffle([...FRIENDS]);
+  const b = emptyBoard();
+  for (let c = 0; c < rowLength(0); c++) b.cells[0][c] = { colour: pick(rng, palette) };
+  const pairs: [number, number][] = [];
+  for (let u = 0; u < rowLength(1); u++) for (let v = u + 3; v < rowLength(1); v++) pairs.push([u, v]);
+  const necks = pick(rng, pairs).map((c) => ({ r: 1, c }));
+  const bunches: Cell[][] = [[], []];
+  const touches = (cell: Cell, cells: Cell[]) =>
+    neighbours(cell.r, cell.c, ROWS).some((n) => cells.some((x) => x.r === n.r && x.c === n.c));
+  for (const [i, neck] of necks.entries()) {
+    const other = necks[1 - i];
+    const ok = (cell: Cell) =>
+      cell.r >= 2 &&
+      cell.r < plan.rows &&
+      !bunches[i].some((x) => x.r === cell.r && x.c === cell.c) &&
+      !touches(cell, [other, ...bunches[1 - i]]);
+    let frontier = neighbours(neck.r, neck.c).filter(ok);
+    while (bunches[i].length < 5) {
+      if (!frontier.length) return null;
+      const next = pick(rng, frontier);
+      bunches[i].push(next);
+      frontier = bunches[i].flatMap((x) => neighbours(x.r, x.c, ROWS).filter(ok));
+    }
+  }
+  for (const [i, neck] of necks.entries()) {
+    const parents = neighbours(neck.r, neck.c).filter((n) => n.r === 0);
+    b.cells[neck.r][neck.c] = { colour: at(b, pick(rng, parents))!.colour };
+    for (const x of bunches[i]) b.cells[x.r][x.c] = { colour: pick(rng, palette) };
+    const low = Math.max(...bunches[i].map((x) => x.r));
+    const f = pick(
+      rng,
+      bunches[i].filter((x) => x.r === low),
+    );
+    b.cells[f.r][f.c] = { ...at(b, f)!, friend: kinds[i] };
+  }
+  // The first load is a neck's colour: the neck with the wider drop window.
+  const first = necks
+    .map((n) => at(b, n)!.colour)
+    .map((k) => ({ k, w: widestRun(neckAims(b, k, necks)) }))
+    .sort((u, v) => v.w - u.w)[0].k;
+  return { board: b, first, necks };
+}
+
+function seeded(plan: Plan, rng: Rng): Round | null {
+  if (plan.kind === 'bunch') return seededBunch(plan, rng);
   const palette = rng.shuffle([...COLOURS]).slice(0, plan.colours);
   const kinds = rng.shuffle([...FRIENDS]);
   const b = emptyBoard();
@@ -535,7 +683,7 @@ export function makeBoard(level: number, index: number, rng: Rng): Round {
   if (index === 0) return { ...authored, board: cloneBoard(authored.board) };
   for (let t = 0; t < 50; t++) {
     const round = seeded(plan, rng);
-    if (meetsPlan(plan, round)) return round;
+    if (round && meetsPlan(plan, round)) return round;
   }
   return { ...authored, board: cloneBoard(authored.board), fallback: true };
 }
