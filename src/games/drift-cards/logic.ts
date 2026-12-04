@@ -44,6 +44,8 @@ export interface Plan {
   split: boolean;
   /** Level 5: the sea has one island cell. */
   island?: boolean;
+  /** Level 6: the sideways currents can reverse. */
+  wind?: boolean;
 }
 
 export const PLANS: readonly Plan[] = [
@@ -93,14 +95,24 @@ export const PLANS: readonly Plan[] = [
     split: true,
     island: true,
   },
+  {
+    level: 6,
+    mode: 'predict',
+    name: 'The wind changes: watch summer’s cards, turn the wind, then tap where each card washes up now',
+    cols: 6,
+    rows: 4,
+    boats: [1, 3, 5],
+    split: true,
+    wind: true,
+  },
 ];
 
 export const dcPlan = (level: number): Plan =>
   PLANS[Math.max(1, Math.min(PLANS.length, Math.round(level))) - 1];
 
 export const BAND_LEVELS: BandLevels = {
-  // Level 5 sits between levels 2 and 3; level 4 is grown-up only.
-  school: { min: 1, max: 5, order: [1, 2, 5, 3] },
+  // The prediction rounds lead to level 3’s inference; level 4 is grown-up only.
+  school: { min: 1, max: 6, order: [1, 2, 5, 6, 3] },
   grownup: { min: 3, max: 4 },
 };
 
@@ -298,9 +310,12 @@ export function sendRound(rng: Rng, authored: boolean, plan: Plan = PLANS[1]): R
   return out;
 }
 
-/** Level 1's (or level 5's) sea for a round: the authored one first. */
-export const predictRound = (rng: Rng, authored: boolean, level = 1): Sea =>
-  level === 5 ? (authored ? AUTHORED_5 : islandSea(rng)) : authored ? AUTHORED_1 : predictSea(rng);
+/** Start each prediction mode on its authored sea. */
+export function predictRound(rng: Rng, authored: boolean, level = 1): Sea {
+  if (level === 6) return authored ? AUTHORED_6 : windSea(rng);
+  if (level === 5) return authored ? AUTHORED_5 : islandSea(rng);
+  return authored ? AUTHORED_1 : predictSea(rng);
+}
 
 // Level 5: an island in the sea ---------------------------------------------------------------------
 
@@ -362,6 +377,55 @@ export function islandSea(rng: Rng, plan: Plan = PLANS[4]): Sea {
     }
   }
   return AUTHORED_5;
+}
+
+// Level 6: the wind changes ------------------------------------------------------------------------
+
+export const AUTHORED_6 = parseSea(['→ ↓ ↓ ↓ → ↓', '→ ↓ → ↓ ↓ ↓', '↓ → ↓ → → ↓', '→ → ↓ ↓ ↓ ↓'], true);
+
+/** Wind reversal affects sideways arrows only and leaves the summer sea intact. */
+export function turnWind(sea: Sea): Sea {
+  return {
+    ...sea,
+    cells: sea.cells.map((row) => row.map((d) => (d === 'e' ? 'w' : d === 'w' ? 'e' : d))),
+  };
+}
+
+const MIRROR: Record<Beach, Beach> = { W: 'E', E: 'W', SW: 'SE', SE: 'SW', S: 'S', I: 'I' };
+
+function windCandidate(rng: Rng, { cols, rows, split }: Plan): Sea {
+  const cells: Dir[][] = [];
+  for (let r = 0; r < rows; r++) {
+    const row: Dir[] = [];
+    for (let c = 0; c < cols; c++) {
+      const left = row[c - 1];
+      const roll = rng.next();
+      let dir: Dir = roll < 0.4 ? 's' : roll < 0.8 ? 'e' : 'w';
+      // A pair pointing apart in summer would point into each other in winter.
+      if (left && left !== 's' && dir !== 's' && left !== dir) dir = rng.chance(0.5) ? left : 's';
+      row.push(dir);
+    }
+    cells.push(row);
+  }
+  return { cols, rows, cells, split };
+}
+
+export function windSea(rng: Rng, plan: Plan = PLANS[5]): Sea {
+  for (let i = 0; i < 5000; i++) {
+    const summer = windCandidate(rng, plan);
+    const winter = turnWind(summer);
+    const arrows = summer.cells.flat();
+    const east = arrows.filter((d) => d === 'e').length;
+    const west = arrows.filter((d) => d === 'w').length;
+    if (east < 2 * west || !validSea(summer) || !validSea(winter)) continue;
+    const warm = plan.boats.map((col) => drift(summer, col));
+    const cold = plan.boats.map((col) => drift(winter, col));
+    if ([...warm, ...cold].some(({ path }) => path.length < 3)) continue;
+    if ([warm, cold].some((rides) => new Set(rides.map(({ beach }) => beach)).size < 2)) continue;
+    const moved = warm.map(({ beach }, k) => [beach, cold[k].beach]).filter(([a, b]) => a !== b);
+    if (moved.length === 2 && moved.some(([a, b]) => MIRROR[a] !== b)) return summer;
+  }
+  return AUTHORED_6;
 }
 
 // Level 3: the fogged patch ------------------------------------------------------------------------
@@ -772,6 +836,7 @@ export interface DriftLayout {
   check: Box | null;
   /** Level 5: the island's tap box, its cell grown to at least `ISLAND` about its centre. */
   island: Box | null;
+  windFlag: Box | null;
 }
 
 export const cellCentre = (L: DriftLayout, cell: Cell) => ({
@@ -807,6 +872,12 @@ export function driftLayout(
         const L = layoutAt(plan, cell, x0, y0);
         if (patch) placeRow(L);
         if (land) L.island = islandBox(L, land);
+        if (plan.wind) {
+          // Above the West beach; use the other corner if the shell covers this one.
+          const flag = { x: x0 + (BEACH - 100) / 2, y: y0 + (BOAT - 100) / 2, w: 100, h: 100 };
+          L.windFlag = flag;
+          if (!layoutFits(L, view)) L.windFlag = { ...flag, x: L.grid.x + L.grid.w + (BEACH - 100) / 2 };
+        }
         if (layoutFits(L, view)) return L;
       }
     }
@@ -855,6 +926,7 @@ function layoutAt(plan: Plan, cell: number, x0: number, y0: number): DriftLayout
     cards: [],
     check: null,
     island: null,
+    windFlag: null,
   };
 }
 
@@ -865,6 +937,7 @@ export const targetsOf = (L: DriftLayout): Box[] => [
   L.grid,
   ...L.cards,
   ...(L.check ? [L.check] : []),
+  ...(L.windFlag ? [L.windFlag] : []),
 ];
 
 function layoutFits(L: DriftLayout, view: View): boolean {
