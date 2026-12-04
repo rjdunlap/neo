@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
-import { rangeFor } from '../../progress/difficulty';
+import { levelsInOrder, rangeFor } from '../../progress/difficulty';
 import {
   AUTHORED,
   DIAL_POOL,
@@ -30,8 +30,8 @@ describe('Down We Go rules', () => {
   });
 
   it('keeps the bands as defined', () => {
-    expect(rangeFor(LEVELS, 'prek')).toEqual({ min: 1, max: 2 });
-    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 2, max: 4 });
+    expect(levelsInOrder(rangeFor(LEVELS, 'prek'))).toEqual([1, 2, 5]);
+    expect(levelsInOrder(rangeFor(LEVELS, 'school'))).toEqual([2, 5, 3, 4]);
   });
 
   it.each([1, 2])('level %i: every seeded dive is fair', (level) => {

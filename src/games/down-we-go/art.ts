@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import { ink, swatch } from '../../art/palette';
+import type { Kind } from './glow';
 import { PETALS } from './logic';
 
 /** A sun dial: eight petals round a centre. Open petals are raised and filled, shut ones flat outlines, so the count reads by shape. */
@@ -157,5 +158,114 @@ export function plateArt(deeper: boolean, w: number, h: number): Container {
     .lineTo(w * 0.3 + 16, dir * h * 0.25 - dir * 16)
     .stroke({ width: 8, color: swatch.blue.line, cap: 'round', join: 'round' });
   c.addChild(sp, arrow);
+  return c;
+}
+
+/** How a level-5 friend looks: warm in the lantern's light, blue-green by its own light, or a pale outline in the dark. */
+export type FriendLook = 'lit' | 'glow' | 'outline';
+
+const GLOW = 0x7ff5e0;
+const GLOW_LINE = 0x2fbfae;
+
+/**
+ * A friend of the deep (level 5), drawn about 90 across in a 110 box, centred on (0, 0): a round fish, a squid or a jelly,
+ * friendly, no teeth. Its own light is drawn in spots (fish), along the arms (squid) or round the bell (jelly).
+ */
+export function friendArt(kind: Kind, look: FriendLook): Container {
+  const c = new Container();
+  const g = new Graphics();
+  const outline = look === 'outline';
+  const glow = look === 'glow';
+  const body = glow ? 0x2c6f8f : swatch.yellow.light;
+  const line = outline ? 0xd8dcf2 : glow ? GLOW_LINE : swatch.orange.line;
+  const fill = (shape: Graphics) =>
+    outline
+      ? shape.stroke({ width: 4, color: line, alpha: 0.85 })
+      : shape.fill(body).stroke({ width: 4, color: line });
+  if (glow)
+    g.circle(0, 0, 52).fill({ color: GLOW, alpha: 0.18 }).circle(0, 0, 40).fill({ color: GLOW, alpha: 0.18 });
+  const spots: [number, number, number][] = [];
+  if (kind === 'fish') {
+    fill(g.poly([-22, 0, -44, -18, -44, 18]));
+    fill(g.ellipse(0, 0, 30, 22));
+    g.circle(12, -5, 4.5).fill(outline ? line : ink);
+    spots.push([-8, 8, 5], [4, 12, 4], [16, 8, 4], [-14, -4, 4]);
+  } else if (kind === 'squid') {
+    for (let i = -2; i <= 2; i++)
+      g.moveTo(i * 8, 10)
+        .quadraticCurveTo(i * 12, 30, i * 9, 42)
+        .stroke({ width: 6, color: outline ? line : glow ? body : swatch.yellow.light, cap: 'round' });
+    fill(g.poly([0, -44, 20, -6, 16, 14, -16, 14, -20, -6]));
+    g.circle(-7, 0, 4)
+      .fill(outline ? line : ink)
+      .circle(7, 0, 4)
+      .fill(outline ? line : ink);
+    spots.push([-18, 42, 4], [-9, 42, 4], [0, 42, 4], [9, 42, 4], [18, 42, 4], [0, -26, 5]);
+  } else {
+    for (let i = -2; i <= 2; i++)
+      g.moveTo(i * 9, 4)
+        .quadraticCurveTo(i * 9 + 8, 24, i * 9, 44)
+        .stroke({ width: 4, color: outline ? line : glow ? GLOW_LINE : swatch.pink.line, cap: 'round' });
+    fill(g.moveTo(-30, 6).arc(0, 6, 30, Math.PI, 0).lineTo(-30, 6));
+    g.circle(-9, -6, 3.5)
+      .fill(outline ? line : ink)
+      .circle(9, -6, 3.5)
+      .fill(outline ? line : ink);
+    spots.push([-24, 4, 4], [-12, 6, 4], [0, 6, 4], [12, 6, 4], [24, 4, 4]);
+  }
+  if (glow)
+    for (const [x, y, r] of spots)
+      g.circle(x, y, r + 4)
+        .fill({ color: GLOW, alpha: 0.35 })
+        .circle(x, y, r)
+        .fill(GLOW);
+  // A soft smile on every look, so no friend reads as fierce.
+  if (kind === 'fish') g.arc(18, 6, 6, 0.2, Math.PI - 0.2).stroke({ width: 3, color: outline ? line : ink });
+  else
+    g.arc(0, kind === 'squid' ? 6 : 0, 6, 0.2, Math.PI - 0.2).stroke({
+      width: 3,
+      color: outline ? line : ink,
+    });
+  c.addChild(g);
+  return c;
+}
+
+/** Kept evidence on a friend: a blue spark ("glows") or a plain ring ("does not"), drawn small at the friend's corner. */
+export function markArt(glows: boolean): Graphics {
+  const g = new Graphics();
+  if (!glows) return g.circle(0, 0, 13).stroke({ width: 5, color: 0xffffff, alpha: 0.9 });
+  const pts: number[] = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+    const r = i % 2 ? 6 : 16;
+    pts.push(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  return g.poly(pts).fill(GLOW).stroke({ width: 3, color: swatch.blue.line });
+}
+
+/** The hood button (level 5), `size` square: the lantern with its little cap, up (lit) or down (hooded). */
+export function hoodArt(size: number, hooded: boolean): Container {
+  const c = new Container();
+  c.addChild(
+    new Graphics()
+      .roundRect(-size / 2, -size / 2, size, size, 26)
+      .fill(hooded ? 0x35508f : 0xffffff)
+      .stroke({ width: 5, color: swatch.teal.line }),
+  );
+  const lamp = lanternArt();
+  lamp.children[0].visible = !hooded;
+  lamp.scale.set(0.95);
+  lamp.position.set(0, 12);
+  const cap = new Graphics()
+    .moveTo(-30, 0)
+    .quadraticCurveTo(0, -34, 30, 0)
+    .closePath()
+    .fill(swatch.purple.fill)
+    .stroke({ width: 4, color: swatch.purple.line })
+    .circle(0, -20, 6)
+    .fill(swatch.purple.line);
+  cap.position.set(0, hooded ? 4 : -36);
+  cap.scale.set(hooded ? 1.25 : 0.9);
+  c.addChild(lamp, cap);
   return c;
 }

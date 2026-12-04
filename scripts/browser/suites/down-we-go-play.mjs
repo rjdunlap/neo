@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 export function createSuite({ page, screenshot, launch, finished }) {
-  /** Down We Go by touch: level 1 (pre-K) with a ledge tapped before the ride (free), the ride, a measured too-dark ledge twice (two misses, one glow hint), a lit ledge that is not the deepest (free), then the right ledge, and the other two dives; level 2 (school) with an unmeasured ledge (free), a requested hint, a portrait screenshot with the lantern at the darkest knot, then the right ledge on all three dives; level 3 with the other prediction first (free) and a screenshot of the plates; level 4 with the free first question wrong, one counted wrong dial and the right ones. */
+  /** Down We Go by touch: level 1 (pre-K) with a ledge tapped before the ride (free), the ride, a measured too-dark ledge twice (two misses, one glow hint), a lit ledge that is not the deepest (free), then the right ledge, and the other two dives; level 2 (school) with an unmeasured ledge (free), a requested hint, a portrait screenshot with the lantern at the darkest knot, then the right ledge on all three dives; level 3 with the other prediction first (free) and a screenshot of the plates; level 4 with the free first question wrong, one counted wrong dial and the right ones; level 5 (pre-K) with a free prediction on a dull friend, two counted taps on it once its ring shows (one glow hint), the glowing friends found hooded and a glowing friend found by a free prediction; level 5 (school) with a daylight friend tapped (free), a requested hint, a portrait screenshot hooded at the darkest knot, then the targets. */
   async function downWeGoPlay() {
     const settle = async () => {
       await page.waitForTimeout(300);
@@ -157,6 +157,149 @@ export function createSuite({ page, screenshot, launch, finished }) {
     await settle();
     await tapCard(await cardOf(true));
     await finished('down-we-go');
+    await whoGlows();
+  }
+
+  /** Level 5, Who glows: pre-K then school (docs/definitions/down-we-go-who-glows.md#check-tier). */
+  async function whoGlows() {
+    const glow = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        return {
+          idx: g.idx,
+          misses: g.misses,
+          hints: g.hints,
+          ride: g.ride,
+          hooded: g.hooded,
+          found: g.found,
+          seen: g.seen,
+          glowFriend: g.glowFriend,
+          light: g.g5.light,
+          friends: g.g5.friends,
+        };
+      });
+    const tapFriend = (i) => page.evaluate((i) => kit.tapOn(neo.scene.game.friendNodes[i]), i);
+    const tapHood = () => page.evaluate(() => kit.tapOn(neo.scene.game.hood));
+    const tapKnot = (k) => page.evaluate((k) => kit.tapOn(neo.scene.game.knotHits[k]), k);
+    const targetsOf = (s) => s.friends.flatMap((f, i) => (f.glows === true ? [i] : []));
+    const settle = async () => {
+      await page.waitForTimeout(300);
+      await page.waitForFunction(
+        () => neo.scene.finished || (!neo.scene.game.busy && !neo.scene.game.moving),
+        null,
+        { timeout: 25000 },
+      );
+      await page.waitForTimeout(250);
+    };
+    const nextDive = (d) => page.waitForFunction((d) => neo.scene.game.idx === d, d, { timeout: 25000 });
+    // Pre-K: the authored dive first (fish at 2 glows, jelly at 2 does not, squid at 3 glows).
+    await launch('down-we-go', 5, 'Mia', 'prek');
+    await settle();
+    let s = await glow();
+    assert.deepEqual(s.light, [8, 4, 0, 0]);
+    assert.equal(s.ride, true);
+    for (let k = 1; k < 4; k++) {
+      await tapKnot(k);
+      await settle();
+    }
+    await tapFriend(1); // not looked at in the dark yet: a free prediction, the lantern hoods by itself
+    await settle();
+    s = await glow();
+    assert.equal(s.misses, 0);
+    assert.equal(s.seen[2], true);
+    assert.equal(s.hooded, false);
+    await tapFriend(1); // its ring shows it did not shine: one miss
+    await settle();
+    await tapFriend(1);
+    await settle();
+    s = await glow();
+    assert.deepEqual([s.misses, s.hints], [2, 1]);
+    assert.equal(s.friends[s.glowFriend].glows, true);
+    await tapHood();
+    await settle();
+    assert.equal((await glow()).hooded, true);
+    await tapFriend(0);
+    await settle();
+    await tapFriend(2);
+    await nextDive(1);
+    await settle();
+    // Dive 2: a glowing friend tapped before looking is found by the prediction, free; then the hood for the other.
+    s = await glow();
+    for (let k = 1; k < 4; k++) {
+      await tapKnot(k);
+      await settle();
+    }
+    const [first, second] = targetsOf(s);
+    await tapFriend(first);
+    await settle();
+    s = await glow();
+    assert.equal(s.found[first], true);
+    assert.equal(s.misses, 2);
+    await tapHood();
+    await settle();
+    await tapFriend(second);
+    await nextDive(2);
+    await settle();
+    s = await glow();
+    for (let k = 1; k < 4; k++) {
+      await tapKnot(k);
+      await settle();
+    }
+    await tapHood();
+    await settle();
+    for (const i of targetsOf(s)) {
+      await tapFriend(i);
+      await settle();
+    }
+    await finished('down-we-go');
+    let h = await page.evaluate(() => kit.store.stats('down-we-go').history.at(-1));
+    assert.deepEqual([h.level, h.misses, h.hints], [5, 2, 1]);
+    // School: the authored dive (fish at 0 and jelly at 2 in daylight; squid at 3 glows, fish at 3 does not, jelly at 4 glows).
+    // School on a 390 × 844 phone held upright, where the hooded dark must stay readable.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(600);
+    await launch('down-we-go', 5, 'Mia', 'school');
+    await settle();
+    s = await glow();
+    assert.deepEqual(s.light, [8, 4, 1, 0, 0]);
+    assert.equal(s.ride, false);
+    await tapFriend(1); // daylight reaches it: can't be tested, free
+    await settle();
+    assert.equal((await glow()).misses, 0);
+    await page.evaluate(() => neo.scene.game.askForHint());
+    await settle();
+    s = await glow();
+    assert.equal(s.hints, 1);
+    assert.equal(s.hooded, true);
+    assert.equal(s.glowFriend, 2);
+    await tapKnot(4);
+    await settle();
+    await page.waitForTimeout(500);
+    await screenshot('down-we-go-who-glows-hooded');
+    for (const i of [2, 4]) {
+      await tapFriend(i);
+      await settle();
+    }
+    for (let dive = 1; dive < 3; dive++) {
+      await nextDive(dive);
+      await settle();
+      s = await glow();
+      for (let k = 1; k < s.light.length; k++) {
+        await tapKnot(k);
+        await settle();
+      }
+      await tapHood();
+      await settle();
+      for (const i of targetsOf(s)) {
+        await tapFriend(i);
+        await settle();
+      }
+    }
+    await finished('down-we-go');
+    h = await page.evaluate(() => kit.store.stats('down-we-go').history.at(-1));
+    assert.deepEqual([h.level, h.misses, h.hints], [5, 0, 1]);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(400);
   }
   return { downWeGoPlay };
 }
