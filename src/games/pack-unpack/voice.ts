@@ -30,4 +30,19 @@ export const VOICE = {
   'pack-unpack.unmet': ['{friend} wanted {goods}.'],
   'pack-unpack.delivered': ['Everything is delivered. Thank you!'],
   'pack-unpack.hint': ['Try the one that glows.'],
+  // Level 4, Which way round: the cards are printed and she plans the order of the stops.
+  'pack-unpack.route.start': [
+    'Plan the trip! Tap each stop twice in the order the cart should visit, then tap go. Only the top of the crate comes out.',
+  ],
+  'pack-unpack.route.tile.market': ['The {place}: pack {a}, then {b}. {b} ends up on top.'],
+  'pack-unpack.route.tile.stall': ['The {place}: pack {a}.'],
+  'pack-unpack.route.tile.friend': ['{friend} wants {goods}. Unpack from the top until {goods} comes out.'],
+  'pack-unpack.route.tile.bench': ['The bench: repack what came off, the last one first.'],
+  'pack-unpack.route.number': ['Stop {n}.'],
+  'pack-unpack.route.needNumbers': ['Give every stop a number first.'],
+  'pack-unpack.route.digOut': ['{goods} came off the top. Here you go, {friend}!'],
+  'pack-unpack.route.notInCrate': ['{friend} needs {goods}, but {them} not in the crate.'],
+  'pack-unpack.route.benchEmpty': [
+    'Nothing is loose yet, so there is nothing to repack. Try the bench later.',
+  ],
 };

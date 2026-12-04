@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { uprightProblems, UPRIGHT_VIEWS, thumbPx, type Target } from '../upright-check';
-import { LEVEL_BOARDS, packLayout, type Box } from './logic';
+import { LEVEL_BOARDS, packLayout, routeLayout, type Box } from './logic';
 
 const t = (what: string, b: Box): Target => ({ what, ...b });
 
@@ -43,5 +43,28 @@ describe('Pack & Unpack sizes on the phone', () => {
       for (const b of [...l.slots, ...l.stamps, l.go])
         expect(thumbPx(Math.min(b.w, b.h))).toBeGreaterThanOrEqual(52);
     }
+  });
+});
+
+describe.each(Object.entries({ ...upright, ...sideways }))('Pack & Unpack level 4 on %s', (name, v) => {
+  it('the six tiles and Go fit, apart, clear of Home and the guide, each tile at least 140 wide', () => {
+    const l = routeLayout(v);
+    expect(l, name).not.toBeNull();
+    expect(l!.upright).toBe(v.h > v.w);
+    expect(l!.tiles).toHaveLength(6);
+    for (const b of l!.tiles) expect(b.w).toBeGreaterThanOrEqual(140);
+    expect(uprightProblems(v, [...l!.tiles.map((b, i) => t(`tile ${i}`, b)), t('go', l!.go)])).toEqual([]);
+  });
+});
+
+describe('Pack & Unpack level 4 layout at 390 × 844 and sideways', () => {
+  it('upright the grid is 2 wide and 3 tall under the depot; sideways 3 wide and 2 tall', () => {
+    const up = routeLayout(UPRIGHT_VIEWS.phone)!;
+    expect(new Set(up.tiles.map((b) => b.x)).size).toBe(2);
+    expect(new Set(up.tiles.map((b) => b.y)).size).toBe(3);
+    expect(up.depot.y).toBeLessThan(up.tiles[0].y);
+    const side = routeLayout(computeView(844, 390))!;
+    expect(new Set(side.tiles.map((b) => b.x)).size).toBe(3);
+    expect(new Set(side.tiles.map((b) => b.y)).size).toBe(2);
   });
 });
