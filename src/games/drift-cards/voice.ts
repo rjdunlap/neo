@@ -34,4 +34,9 @@ export const VOICE = {
   'drift4.real': [
     'Researchers dropped drift cards from several places and used the reported finds to learn where the water went.',
   ],
+  'drift5.instruct': [
+    "There's an island in the sea, and {friend} lives on it. Where will the card wash up? Tap a beach or the island.",
+  ],
+  'drift5.shore': ['It ran into the island! {friend} found it on the shore.'],
+  'drift5.round': ['The island split the current. This card went round it on the {side}.'],
 } satisfies Record<string, string[]>;

@@ -100,8 +100,91 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     );
   }
 
+  /** Level 5, the authored island sea at phone size: West, the island, South-east (docs/definitions/drift-cards-5.md). */
+  async function driftCards5() {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const stickerCount = () =>
+      page.evaluate(() => kit.store.data.stickers.filter((s) => s.game === 'drift-cards').length);
+    const before = await stickerCount();
+    await page.evaluate(() => {
+      kit.store.data.settings.howToCards = false;
+    });
+    await launch('drift-cards', 5, 'Mia', 'school');
+    const wait = (test, value) => page.waitForFunction(test, value, { timeout: 30000, polling: 50 });
+    const ready = () =>
+      wait(
+        () =>
+          neo.scene.finished ||
+          (!neo.scene.game.busy &&
+            neo.scene.game.held &&
+            neo.scene.game.held.scale.x > 0.99 &&
+            !neo.switching),
+      );
+    // Real touches at the middle of each plate's hit area; the island's sits on the sea, so this also shows it wins.
+    const tap = async (beach) => {
+      const at = await page.evaluate((beach) => {
+        const node = neo.scene.game.plates.get(beach);
+        const h = node.hitArea;
+        return node.toGlobal({ x: h.x + h.width / 2, y: h.y + h.height / 2 });
+      }, beach);
+      await page.touchscreen.tap(at.x, at.y);
+    };
+    const state = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        return {
+          index: g.index,
+          misses: g.misses,
+          hints: g.hints,
+          land: g.sea.land,
+          found: Object.fromEntries([...g.friends].map(([b, f]) => [b, f.found])),
+        };
+      });
+    await wait(() => neo.view.upright && neo.scene.game?.held && !neo.switching);
+    await ready();
+    let s = await state();
+    assert.deepEqual(s.land, { r: 2, c: 2 }, 'the first level-5 round is the authored sea');
+    // Card 1 goes round the island's west side to the turtle; guessing the island is the free first guess.
+    await tap('I');
+    await ready();
+    s = await state();
+    assert.deepEqual(
+      [s.index, s.misses, s.hints, s.found.W],
+      [1, 0, 0, 1],
+      'card 1: a free guess, found on West',
+    );
+    // Card 2 runs into the island: West is one miss and the card stays; then the island.
+    await tap('W');
+    await page.waitForTimeout(500);
+    s = await state();
+    assert.deepEqual([s.index, s.misses, s.hints], [1, 1, 0], 'card 2: a wrong beach is one miss');
+    await tap('I');
+    await ready();
+    s = await state();
+    assert.deepEqual(
+      [s.index, s.found.I],
+      [2, 1],
+      'card 2 washes up on the island and the platypus holds it',
+    );
+    await screenshot('drift-cards-5-phone-island');
+    // Card 3: Show me traces its whole drift round the east side (one hint), then South-east.
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Show me', exact: true }).click();
+    await wait(() => neo.scene.game.hints === 1);
+    await ready();
+    await tap('SE');
+    await finished('drift-cards');
+    const round = await page.evaluate(() => kit.store.stats('drift-cards').history.at(-1));
+    assert.deepEqual([round.level, round.misses, round.hints], [5, 1, 1]);
+    assert.equal(await stickerCount(), before + 1);
+    log(
+      'Drift Cards 5: phone upright, authored island sea, free first guess on the island, a wrong beach then the island, Show me, saved 1/1 and one sticker',
+    );
+  }
+
   async function driftCardsPlay() {
     if (process.env.DRIFT_LEVELS === '4') return driftCards4();
+    if (process.env.DRIFT_LEVELS === '5') return driftCards5();
     const score = () =>
       page.evaluate(() => {
         const r = kit.store.stats('drift-cards').history.at(-1);

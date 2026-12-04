@@ -10,6 +10,7 @@ import {
   boatArt,
   cardArt,
   checkArt,
+  drawIsland,
   fogArt,
   friendArt,
   patchCardArt,
@@ -39,17 +40,22 @@ import {
   traceShown,
   cellCentre,
   dcPlan,
+  besideIsland,
   DIR_WORD,
   drift,
   driftLayout,
   FRIEND,
+  isLand,
+  nextStep,
   predict,
   predictRound,
   sendRound,
+  sideOf,
   tally,
   traceAhead,
   Turn,
   type Beach,
+  type Box,
   type Cell,
   type Drift,
   type DriftLayout,
@@ -126,6 +132,8 @@ class DriftCards implements Game {
   private ridingCard: Container | null = null;
   private readonly returnCards: { node: Container; beach: Beach; k: number }[] = [];
   private demoOpt = 0;
+  /** Level 5: has this round's "the island split the current" line been said? */
+  private splitSaid = false;
 
   private readonly bg = new Graphics();
   private readonly seaG = new Graphics();
@@ -161,20 +169,21 @@ class DriftCards implements Game {
       this.turns.push(new PatchTurn());
     } else if (this.plan.mode === 'patch') this.pc = patchRound(ctx.rng, authored);
     this.boatCols = this.planningCase?.boats ?? this.pc?.returns.map((r) => r.col) ?? this.plan.boats;
-    this.L = this.layoutFor(ctx.view);
     if (this.pc) {
       const shown = shownSea(this.pc, null);
       this.sea = shown.sea;
       this.fog = shown.fog;
       this.turns.push(new PatchTurn());
     } else if (this.plan.mode === 'predict') {
-      this.sea = predictRound(ctx.rng, authored);
+      this.sea = predictRound(ctx.rng, authored, this.level);
       for (let i = 0; i < CARDS; i++) this.turns.push(new Turn());
     } else {
       this.requests.push(...sendRound(ctx.rng, authored));
       this.sea = this.requests[0].sea;
       for (let i = 0; i < this.requests.length; i++) this.turns.push(new Turn());
     }
+    // Level 5's island target depends on where this round's island is.
+    this.L = this.layoutFor(ctx.view);
     this.askForHint = () => this.hint();
     for (const g of [this.bg, this.seaG, this.shimmer, this.traceG, this.glowG]) g.eventMode = 'none';
     this.cardLayer.eventMode = 'none';
@@ -190,7 +199,8 @@ class DriftCards implements Game {
     this.ctx.listen(window, 'pointerup', this.onSeaUp);
     this.ctx.listen(window, 'pointercancel', this.onSeaUp, true);
 
-    for (const beach of beachesFor(this.plan.split)) {
+    // Level 5's island is a place a card can wash up, so it is a plate too; added after the sea, it wins over a trace.
+    for (const beach of [...beachesFor(this.plan.split), ...(this.sea.land ? (['I'] as const) : [])]) {
       // The plate draws its own sand, so a touch-down press shows on it.
       const plate = new Container();
       plate.addChild(new Graphics());
@@ -269,8 +279,8 @@ class DriftCards implements Game {
   private layoutFor(v: View): DriftLayout {
     // The layout fits every view the island has; at an untried shape, the iPad's layout is the fallback.
     return (
-      driftLayout(v, this.level, this.boatCols) ??
-      driftLayout({ w: 1024, h: 768, scale: 1 }, this.level, this.boatCols)!
+      driftLayout(v, this.level, this.boatCols, this.sea.land) ??
+      driftLayout({ w: 1024, h: 768, scale: 1 }, this.level, this.boatCols, this.sea.land)!
     );
   }
 
@@ -278,9 +288,14 @@ class DriftCards implements Game {
     if (this.planning) void this.ctx.instruct('drift4.instruct');
     else if (this.pc) void this.ctx.instruct('drift.instruct.3');
     else if (this.plan.mode === 'predict') {
-      void this.ctx.instruct('drift.instruct.1');
+      this.instructPredict();
       this.holdCard();
     } else this.askFriend();
+  }
+
+  private instructPredict() {
+    if (this.sea.land) void this.ctx.instruct('drift5.instruct', { friend: FRIEND.I });
+    else void this.ctx.instruct('drift.instruct.1');
   }
 
   // The free trace ----------------------------------------------------------------------------------
@@ -349,11 +364,24 @@ class DriftCards implements Game {
     g.circle(tip.x, tip.y, 9).fill(swatch.orange.line);
   }
 
-  /** Where a drift ending at `cell` leaves the sea, if that cell's current leaves it. */
+  /** Where a drift ending at `cell` leaves the sea (or reaches the island's shore), if that cell's current leaves it. */
   private exitPoint(cell: Cell): { x: number; y: number } | null {
     const d = this.sea.cells[cell.r][cell.c];
     const c = cellCentre(this.L, cell);
     const h = this.L.cell * 0.75;
+    const ahead = nextStep(this.sea, cell);
+    if (!ahead.next && this.sea.land) {
+      const raw =
+        d === 'e'
+          ? { r: cell.r, c: cell.c + 1 }
+          : d === 'w'
+            ? { r: cell.r, c: cell.c - 1 }
+            : { r: cell.r + 1, c: cell.c };
+      if (isLand(this.sea, raw)) {
+        const q = this.L.cell * 0.35;
+        return { x: c.x + (d === 'e' ? q : d === 'w' ? -q : 0), y: c.y + (d === 's' ? q : 0) };
+      }
+    }
     if (d === 'e' && cell.c === this.plan.cols - 1) return { x: c.x + h, y: c.y };
     if (d === 'w' && cell.c === 0) return { x: c.x - h, y: c.y };
     if (d === 's' && cell.r === this.plan.rows - 1) return { x: c.x, y: c.y + h };
@@ -452,9 +480,20 @@ class DriftCards implements Game {
     // at once, and at level 2 the friend's ask is spoken when it ends. On the last card it is heard out, because
     // the closing line would cut it. The free first drop's line is a result with what to do next time, so it holds.
     let landed: Promise<unknown> | undefined;
-    if (why === 'first') await this.ctx.say('drift.first');
+    // Level 5: the first coast card that went round the island says so, once a round, after its own line.
+    const split = !!this.sea.land && !this.splitSaid && d.beach !== 'I' && besideIsland(this.sea, d);
+    if (split) this.splitSaid = true;
+    const thenSplit = (p: Promise<unknown>) =>
+      split
+        ? p.then(() => (this.finished ? undefined : this.ctx.say('drift5.round', { side: sideOf(d.beach) })))
+        : p;
+    if (why === 'first') await thenSplit(this.ctx.say('drift.first'));
     else {
-      landed = this.ctx.say('drift.landed', { friend: FRIEND[d.beach], beach: BEACH_NAME[d.beach] });
+      landed = thenSplit(
+        d.beach === 'I'
+          ? this.ctx.say('drift5.shore', { friend: FRIEND.I })
+          : this.ctx.say('drift.landed', { friend: FRIEND[d.beach], beach: BEACH_NAME[d.beach] }),
+      );
       if (this.index + 1 >= this.turns.length) await landed;
     }
     if (this.finished) return;
@@ -570,7 +609,7 @@ class DriftCards implements Game {
       // An asked hint at level 1 is the traced drift, not a glow.
       if (!turn.glow) return;
       const beach = drift(this.sea, this.plan.boats[this.index]).beach;
-      const b = this.L.beaches[beach]!;
+      const b = this.placeBox(beach);
       g.roundRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8, 18).stroke({ color: swatch.orange.line, width: 10 });
     } else {
       if (!turn.glow && !turn.hinted && !asked) return;
@@ -610,8 +649,9 @@ class DriftCards implements Game {
       this.cardLayer.removeChildren().forEach((c) => c.destroy({ children: true }));
       this.held = null;
       for (const f of this.friends.values()) f.found = 0;
+      this.splitSaid = false;
       this.holdCard();
-      void this.ctx.instruct('drift.instruct.1');
+      this.instructPredict();
     } else this.askFriend();
     this.drawGlow();
   }
@@ -1071,6 +1111,11 @@ class DriftCards implements Game {
 
   // Layout and drawing ----------------------------------------------------------------------------------
 
+  /** The tap box of a beach plate, or of level 5's island. */
+  private placeBox(beach: Beach): Box {
+    return beach === 'I' ? this.L.island! : this.L.beaches[beach]!;
+  }
+
   private press(node: Container) {
     if (this.ctx.tw.busy(node.scale)) return;
     void this.ctx.tw
@@ -1110,6 +1155,17 @@ class DriftCards implements Game {
       plate.pivot.set(0, 0);
       const f = this.friends.get(beach)!;
       f.node.position.set(b.x + b.w / 2, b.y + b.h / 2 + 34);
+    }
+    const isl = L.island;
+    const islandPlate = this.plates.get('I');
+    if (isl && islandPlate && this.sea.land) {
+      // The island is drawn the size of its cell; its tap box may be wider (at least 100) when the cells are small.
+      const at = cellCentre(L, this.sea.land);
+      const g = (islandPlate.children[0] as Graphics).clear();
+      drawIsland(g, L.cell);
+      islandPlate.position.set(at.x, at.y);
+      islandPlate.hitArea = new Rectangle(isl.x - at.x, isl.y - at.y, isl.w, isl.h);
+      this.friends.get('I')!.node.position.set(at.x - L.cell * 0.2, at.y + L.cell * 0.2);
     }
     this.boatCols.forEach((_, i) => {
       const b = L.boats[i];
@@ -1154,8 +1210,9 @@ class DriftCards implements Game {
         const x = L.grid.x + c * L.cell,
           y = L.grid.y + r * L.cell;
         g.rect(x + 2, y + 2, L.cell - 4, L.cell - 4).stroke({ color: SEA_DARK, width: 1.5, alpha: 0.35 });
-        // A fogged cell's entry is a placeholder: never drawn.
-        if (!this.fogged(r, c)) arrow(g, x + L.cell / 2, y + L.cell / 2, L.cell * 0.9, this.sea.cells[r][c]);
+        // A fogged cell's entry is a placeholder, as is the island's: never drawn.
+        if (!this.fogged(r, c) && !isLand(this.sea, { r, c }))
+          arrow(g, x + L.cell / 2, y + L.cell / 2, L.cell * 0.9, this.sea.cells[r][c]);
       }
     }
     this.fogG.removeChildren().forEach((c) => c.destroy({ children: true }));
@@ -1202,7 +1259,7 @@ class DriftCards implements Game {
     const g = this.shimmer.clear();
     for (let r = 0; r < this.plan.rows; r++) {
       for (let c = 0; c < this.plan.cols; c++) {
-        if (this.fogged(r, c)) continue;
+        if (this.fogged(r, c) || isLand(this.sea, { r, c })) continue;
         const d = this.sea.cells[r][c];
         const k = ((this.clock * 0.5 + (r * 0.37 + c * 0.23)) % 1) - 0.5;
         const ctr = { x: L.grid.x + (c + 0.5) * L.cell, y: L.grid.y + (r + 0.5) * L.cell };
