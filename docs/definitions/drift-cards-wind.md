@@ -1,6 +1,6 @@
 # Drift Cards, level 6: The wind changes (definition)
 
-**Defined 2026-12-04, not built.** School level 6, *The wind changes*, from the [first definition](drift-cards.md#what-comes-next)'s *What comes next* ("two seasons' seas on one map, with cards landing differently"). Level 6 is the next free level ID ([level 4](drift-cards-4.md) is grown-up, [level 5](drift-cards-5.md) is school). The [game page](../games/drift-cards.md) records what levels 1–5 ship.
+**Built:** school level 6, *The wind changes* ([PR #2782](https://github.com/rjdunlap/neo/pull/2782)), from the [first definition’s seasonal sea](drift-cards.md#what-comes-next). The [game page](../games/drift-cards.md#design-notes) records the shipped rules.
 
 ## Why this rung
 

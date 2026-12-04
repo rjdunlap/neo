@@ -182,9 +182,147 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     );
   }
 
+  async function driftCards6() {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const stickerCount = () =>
+      page.evaluate(() => kit.store.data.stickers.filter((s) => s.game === 'drift-cards').length);
+    const before = await stickerCount();
+    await launch('drift-cards', 6, 'Mia', 'school');
+    const wait = (test, value) => page.waitForFunction(test, value, { timeout: 30000, polling: 50 });
+    const winterReady = (index) =>
+      wait((index) => {
+        const g = neo.scene.game;
+        return g.season === 'winter' && !g.busy && g.index === index && g.held?.scale.x >= 1;
+      }, index);
+    const tap = async (target) => {
+      const at = await page.evaluate((target) => {
+        const g = neo.scene.game;
+        const node = target === 'flag' ? g.windFlag : g.plates.get(target);
+        const h = node.hitArea;
+        return node.toGlobal({ x: h.x + h.width / 2, y: h.y + h.height / 2 });
+      }, target);
+      await page.touchscreen.tap(at.x, at.y);
+    };
+    const state = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        return {
+          index: g.index,
+          season: g.season,
+          summerCards: g.summerCards.map(({ beach }) => beach),
+          misses: g.misses,
+          hints: g.hints,
+          glow: g.turn?.glow ?? false,
+          found: Object.fromEntries([...g.friends].map(([b, f]) => [b, f.found])),
+          sea: g.sea.cells.map((row) => row.join('')),
+          said: g.windTestLines,
+        };
+      });
+    await wait(() => neo.view.upright && neo.scene.game?.season === 'summer' && !neo.switching);
+    await page.evaluate(() => {
+      const g = neo.scene.game;
+      g.windTestLines = [];
+      const { say } = g.ctx;
+      g.ctx.say = (id, ...args) => {
+        g.windTestLines.push(id);
+        return say(id, ...args);
+      };
+    });
+    const summer = (await state()).sea;
+    assert.deepEqual(summer, ['essses', 'esesss', 'sesees', 'eessss'], 'the authored summer sea');
+    // Summer's own cards ride to the beaches while touches to the plates are free.
+    await tap('E');
+    await wait(() => neo.scene.game.windFlag.eventMode === 'static' && !neo.scene.game.busy);
+    let s = await state();
+    assert.deepEqual([s.season, s.summerCards, s.misses, s.hints], ['summer', ['SW', 'SE', 'SE'], 0, 0]);
+    await tap('SW');
+    assert.deepEqual(await state(), s, 'a beach tap while the flag waits has no effect');
+    assert.equal(
+      await page.evaluate(() => {
+        const g = neo.scene.game;
+        return g.showMove()?.tap?.on === g.windFlag;
+      }),
+      true,
+      'Guided First Play targets the flag',
+    );
+
+    await tap('flag');
+    await winterReady(0);
+    s = await state();
+    assert.deepEqual(
+      s.sea,
+      summer.map((row) => row.replaceAll('e', 'w')),
+    );
+    assert.deepEqual(s.summerCards, ['SW', 'SE', 'SE'], 'the summer cards stay beside the finders');
+    // Card 1 guesses its summer beach but rides to West, without a miss.
+    await tap('SW');
+    await winterReady(1);
+    s = await state();
+    assert.deepEqual([s.misses, s.hints, s.found.W], [0, 0, 1]);
+    assert.ok(s.said.includes('drift.first'));
+    assert.ok(s.said.includes('drift6.moved'));
+    await screenshot('drift-cards-6-phone-turned-wind');
+
+    // Card 2 picks last season's South-east, triggering the comparison line; a second miss glows South-west.
+    await tap('SE');
+    await wait(() => neo.scene.game.misses === 1);
+    s = await state();
+    assert.deepEqual([s.index, s.hints, s.glow, s.said.at(-1)], [1, 0, false, 'drift6.wrong']);
+    await tap('W');
+    await wait(() => neo.scene.game.misses === 2);
+    s = await state();
+    assert.deepEqual([s.index, s.hints, s.glow], [1, 1, true]);
+
+    await page.setViewportSize({ width: 844, height: 390 });
+    await wait(() => !neo.view.upright && !neo.switching);
+    await winterReady(1);
+    s = await state();
+    assert.deepEqual([s.summerCards, s.misses, s.hints, s.glow], [['SW', 'SE', 'SE'], 2, 1, true]);
+    await tap('SW');
+    await winterReady(2);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await wait(() => neo.view.upright && !neo.switching);
+    await winterReady(2);
+
+    // Card 3 follows the same beach in both seasons; Show me traces the winter route.
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Show me', exact: true }).click();
+    await wait(() => neo.scene.game.hints === 2);
+    assert.equal((await state()).said.at(-1), 'drift.hint.1');
+
+    // Start again returns to the same summer sea, and keeps both the misses and the shown hints.
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Start again', exact: true }).click();
+    s = await state();
+    assert.deepEqual(
+      [s.season, s.index, s.summerCards, s.sea, s.misses, s.hints],
+      ['summer', 0, [], summer, 2, 2],
+    );
+    await wait(() => neo.scene.game.windFlag.eventMode === 'static' && !neo.scene.game.busy);
+    await tap('flag');
+    await winterReady(0);
+    await tap('W');
+    await winterReady(1);
+    await tap('SW');
+    await winterReady(2);
+
+    await tap('SE');
+    await finished('drift-cards');
+    s = await state();
+    assert.ok(s.said.includes('drift6.same'));
+    assert.ok(s.said.includes('drift6.real'));
+    const round = await page.evaluate(() => kit.store.stats('drift-cards').history.at(-1));
+    assert.deepEqual([round.level, round.misses, round.hints], [6, 2, 2]);
+    assert.equal(await stickerCount(), before + 1);
+    log(
+      'Drift Cards 6: upright native touch, summer cards, one wind turn, free guess, glow after two misses, rotation, Show me, same-sea restart and one sticker',
+    );
+  }
+
   async function driftCardsPlay() {
     if (process.env.DRIFT_LEVELS === '4') return driftCards4();
     if (process.env.DRIFT_LEVELS === '5') return driftCards5();
+    if (process.env.DRIFT_LEVELS === '6') return driftCards6();
     const score = () =>
       page.evaluate(() => {
         const r = kit.store.stats('drift-cards').history.at(-1);

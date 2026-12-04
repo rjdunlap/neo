@@ -779,7 +779,7 @@ export class GameScene extends Scene {
     const labels = pauseLabels(
       this.mod.bands,
       { restart: !!game.restart, hint: !!game.askForHint },
-      game.hintLabel ? { ...couch, hint: game.hintLabel } : couch,
+      { restart: game.restartLabel ?? couch?.restart, hint: game.hintLabel ?? couch?.hint },
     );
     const actions: PauseAction[] = [];
     if (labels.restart) actions.push({ label: labels.restart, run: () => game.restart?.() });
