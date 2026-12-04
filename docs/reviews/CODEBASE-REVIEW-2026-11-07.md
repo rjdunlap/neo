@@ -151,6 +151,8 @@ Each game writes the "boing, spoken hint, glow after two misses" rule itself: Fi
 
 **Ramp Race art split built 2026-12-04 ([PR #2774](https://github.com/rjdunlap/neo/pull/2774)).** The lanes' ramps and floors, the hint glows, the star, the question sign, the Trial Shelf's flags, paw, badge and record cards, the claim tiles and the card-part glow live in `src/games/ramp-race/art.ts` as helpers that draw into a given `Graphics`, imported only by `game.ts` so they stay in the lazy chunk; three copies of the floor color, two of each hint glow and four of the star burst became one each. `game.ts` keeps the one game class and the `Lane` container and fell from 1,275 to 1,021 lines (46,234 to 36,192 bytes). Moved code is unchanged ([entry](../verification/2026-12-04-ramp-race-art-split.md)).
 
+**Relay Woods rules split claimed 2026-12-04.** `src/games/relay-woods/logic.ts` (1,690 lines) keeps levels 1–9 and the level table; level 10's joining rules, level 11's asking cases, level 12's path building and level 13's locks move to their own rule files beside it, re-exported from `logic.ts` so no importer changes. Rules unchanged.
+
 Game files of 40–80 KB (Duck Pond, Bouncy Launch, Seesaw Balance and others) often hold several modes in one class or as separate classes. Fill and Dump's modes already live in their own files (`cups.ts`, `pour.ts`, `pair.ts`, `compare.ts`, `basket.ts`). Split by mode (one file per mode beside `game.ts`, such as `row-game.ts`, since tests read `src/games/*/*.ts`) and art (`art.ts`, as Caravan Days and Measuring Post do). The shell scenes `GameScene.ts` (49 KB) and `CouchScene.ts` (63 KB) are next. Do it when each file next comes up for work, not as a sweep.
 
 ## 10. A formatter and a minimal lint
