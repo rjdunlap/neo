@@ -1,1 +1,0 @@
-**Define `drops-journey` level 4, *Many routes*** (docs only; pre-K–school; [definition's What comes next](../../definitions/drops-journey.md#what-comes-next)): send the drop to the same postcard by two different lawful routes, the second shown beside the first; take the next free level ID, check the route count on the built water map with a test, then queue its build line.
