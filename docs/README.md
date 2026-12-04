@@ -149,7 +149,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Measuring Post 5](definitions/measuring-post-5.md) | Level 5, mixed units: the biggest of three things labelled in m and cm, kg and g or L and mL, then by how much; grown-up |
 | [Measuring Post 6](definitions/measuring-post-6.md) | Level 6, together and left: add two amounts in m and cm, kg and g or L and mL across the unit, then take a piece away; grown-up, built |
 | [Memory Desk 4](definitions/memory-desk-4.md) | Level 4, picture hatches: one hatch per kind of picture, set from a sign row that shows the window after some steps; grown-up |
-| [Memory Desk 5](definitions/memory-desk-5.md) | Level 5, old pictures: eight arrivals, four picture hatches, and a sign row with a picture kept from three or more steps back; grown-up; defined, not built |
+| [Memory Desk 5](definitions/memory-desk-5.md) | Level 5, old pictures: eight arrivals, four picture hatches, and a sign row with a picture kept from three or more steps back; grown-up |
 | [Sea Lift 6](definitions/sea-lift-6.md) | Level 6, the ride log: legs up and down across the water to where a friend ends, or back to where one got on; grown-up |
 | [Garden Rows level 11](definitions/garden-rows-bee.md) | Puzzle-pages PP4, The bee counts tall flowers: a 3×3 bed with visibility clues viewed from each gate |
 | [Garden Rows level 12](definitions/garden-rows-two-flower-beds.md) | Two-flower beds: a 4×4 bed with two packets, two of each flower in every row and column; school 11–12 |

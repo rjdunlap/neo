@@ -323,7 +323,7 @@ export function signArt(token: Token, size: number): Container {
  * picture the window must show after that step, or a question mark where the sign does not say. The first cell
  * carries the sign's star pin.
  */
-export function wantedArt(slot: Slot, w: number, h: number, pin = false): Container {
+export function wantedArt(slot: Slot, w: number, h: number, pin = false, old = false): Container {
   const c = new Container();
   const g = new Graphics();
   g.roundRect(-w / 2, -h / 2, w, h, 12)
@@ -345,8 +345,26 @@ export function wantedArt(slot: Slot, w: number, h: number, pin = false): Contai
     star.position.set(-w / 2 + 4, -h / 2 + 4);
     c.addChild(star);
   }
+  if (old) {
+    const clock = clockArt(13);
+    clock.position.set(w / 2 - 6, -h / 2 + 6);
+    c.addChild(clock);
+  }
   c.eventMode = 'none';
   return c;
+}
+
+/** Level 5's paper clock sticker for a sign cell whose picture has been in the drawer a while: a reading aid only. */
+export function clockArt(r: number): Graphics {
+  const g = new Graphics();
+  g.circle(0, 0, r).fill(swatch.white.fill).stroke(line(ink, 3));
+  g.moveTo(0, 0)
+    .lineTo(0, -r * 0.62)
+    .moveTo(0, 0)
+    .lineTo(r * 0.5, r * 0.18)
+    .stroke(line(swatch.blue.line, 3));
+  g.circle(0, 0, 2).fill(ink);
+  return g;
 }
 
 /** A turtle for the Slow toggle: a filled shell when Slow is on. */

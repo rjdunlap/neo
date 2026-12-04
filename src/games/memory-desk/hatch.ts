@@ -4,7 +4,9 @@
  * drawer after the write. Level 2, *Open or shut*: make the window end on the sign's picture, twice. Level 3, *Fix the
  * desk*: the hatches come set and wrong, and its failed run stays as a dim row above hers. Only a Check that fails
  * after a hatch change is a miss. Level 4, *Picture hatches* (grown-up): one hatch per kind of picture, six steps, and a
- * sign row that shows the window after some of the steps; set the four hatches so her window row meets it. Rules: ./logic.ts; definition: docs/definitions/memory-desk.md.
+ * sign row that shows the window after some of the steps; set the four hatches so her window row meets it. Level 5,
+ * *Old pictures*: eight steps, and a clock sticker on each sign cell whose picture was kept from three or more steps
+ * back. Rules: ./logic.ts; definitions: docs/definitions/memory-desk.md, memory-desk-4.md, memory-desk-5.md.
  */
 import { Container, Graphics } from 'pixi.js';
 import { cream, swatch } from '../../art/palette';
@@ -41,6 +43,7 @@ import {
   helpFor,
   KIND_CARD,
   layoutFor,
+  oldSign,
   run,
   stepHatches,
   SIGN,
@@ -182,13 +185,18 @@ export class HatchDesk implements Game {
     }
   }
 
+  /** The line prefix of a picture-hatch rung: level 4's lines, or level 5's. */
+  private get rung(): 'md4' | 'md5' {
+    return this.brief.level >= 5 ? 'md5' : 'md4';
+  }
+
   private say(...ids: LineId[]) {
     void this.sayAll(ids);
   }
 
   private announce() {
     if (this.brief.kinds) {
-      void this.sayAll([this.bi ? 'md4.next' : 'md4.instruct'], true);
+      void this.sayAll([this.bi ? `${this.rung}.next` : `${this.rung}.instruct`], true);
       return;
     }
     const first: LineId =
@@ -259,9 +267,10 @@ export class HatchDesk implements Game {
 
     if (brief.wanted) {
       // The sign row: what the window must show after each step, where it says.
+      const old = oldSign(brief);
       brief.wanted.forEach((slot, i) => {
         const r = l.presetTrace[i];
-        this.place(centre(r), rk, wantedArt(slot, r.w / rk, r.h / rk, i === 0));
+        this.place(centre(r), rk, wantedArt(slot, r.w / rk, r.h / rk, i === 0, old[i]));
       });
     } else if (brief.level >= 3) {
       // The wrong desk's own run, kept on screen so hers can be compared with it step by step.
@@ -498,7 +507,11 @@ export class HatchDesk implements Game {
       sfx.pluck(0);
       for (const [i, n] of this.hatchNodes.entries()) spring(n, i * 80);
       this.say(
-        this.brief.kinds ? 'md4.untouched' : this.brief.level >= 3 ? 'md.untouched.3' : 'md.untouched.2',
+        this.brief.kinds
+          ? `${this.rung}.untouched`
+          : this.brief.level >= 3
+            ? 'md.untouched.3'
+            : 'md.untouched.2',
       );
       return;
     }
@@ -536,7 +549,13 @@ export class HatchDesk implements Game {
         this.pos = 3 * n;
         this.refresh();
         const mine = ++this.talk;
-        void this.ctx.say('md4.check-fail', { n }).then(() => {
+        // At level 5 an old picture's cell is named with its picture, so she looks back to when it went in.
+        const thing = wanted[n - 1];
+        const said =
+          oldSign(brief)[n - 1] && thing
+            ? this.ctx.say('md5.check-old', { n, thing })
+            : this.ctx.say(`${this.rung}.check-fail`, { n });
+        void said.then(() => {
           if (at !== null && this.ctx.alive && mine === this.talk) void this.ctx.say('md.glow');
         });
         return;
@@ -569,14 +588,14 @@ export class HatchDesk implements Game {
     if (last) {
       sfx.tada();
       this.ctx.pet.cheer();
-      await this.ctx.say(brief.kinds ? 'md4.done' : brief.level >= 3 ? 'md.done.3' : 'md.done.2');
+      await this.ctx.say(brief.kinds ? `${this.rung}.done` : brief.level >= 3 ? 'md.done.3' : 'md.done.2');
       if (!this.ctx.alive) return;
       this.finished = true;
       this.ctx.finish(tally(this.tally));
       return;
     }
     sfx.sparkle();
-    await this.ctx.say(brief.kinds ? 'md4.check-pass' : 'md.check-pass');
+    await this.ctx.say(brief.kinds ? `${this.rung}.check-pass` : 'md.check-pass');
     if (!this.ctx.alive) return;
     this.bi++;
     this.hatches = [...this.brief.preset];
