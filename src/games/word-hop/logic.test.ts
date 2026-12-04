@@ -17,6 +17,22 @@ import {
 const plans: Plan[] = Object.keys(BOARDS).flatMap((k) =>
   [0.1, 0.9].map((r) => planRound(Number(k), () => r)),
 );
+const school = plans.filter((p) => p.level <= 3);
+const grownup = plans.filter((p) => p.level >= 4);
+const named = (ps: Plan[]) => ps.map((p) => [`level ${p.level} ${p.sections[0].spots[0].word}`, p] as const);
+
+/** Every way from the start to the goal that never stands on a platform twice, as spot lists. */
+function ways(s: Section): number[][] {
+  const goal = s.spots.length - 1;
+  const out: number[][] = [];
+  const walk = (path: number[]) => {
+    const at = path[path.length - 1];
+    if (at === goal) return void out.push(path);
+    for (const j of neighbours(s, at)) if (!path.includes(j)) walk([...path, j]);
+  };
+  walk([0]);
+  return out;
+}
 
 /** Plays the round's own next moves (as the hint and the ghost finger do) until it ends. */
 function playOut(r: HopRound, limit = 60) {
@@ -41,15 +57,16 @@ function reachWithoutStart(s: Section) {
 }
 
 describe('Word Hop boards', () => {
-  it('two boards per level, three levels, the third in two parts', () => {
-    expect(Object.keys(BOARDS)).toEqual(['1', '2', '3']);
+  it('two boards per level, six levels, the third and sixth in two parts', () => {
+    expect(Object.keys(BOARDS)).toEqual(['1', '2', '3', '4', '5', '6']);
     for (const lv of Object.values(BOARDS)) expect(lv.boards).toHaveLength(2);
-    for (const b of BOARDS[3].boards) expect(b).toHaveLength(2);
+    for (const k of [3, 6]) for (const b of BOARDS[k].boards) expect(b).toHaveLength(2);
+    for (const k of [1, 2, 4, 5]) for (const b of BOARDS[k].boards) expect(b).toHaveLength(1);
     expect(BOARDS[1].preview).toBe(true);
-    expect(BOARDS[2].preview || BOARDS[3].preview).toBe(false);
+    for (const k of [2, 3, 4, 5, 6]) expect(BOARDS[k].preview).toBe(false);
   });
 
-  it.each(plans.map((p) => [`level ${p.level} ${p.sections[0].spots[0].word}`, p] as const))(
+  it.each(named(plans))(
     '%s: reviewed words, one per platform, in lanes, and a part starts where the last one ended',
     (_, plan) => {
       plan.sections.forEach((s, k) => {
@@ -65,7 +82,7 @@ describe('Word Hop boards', () => {
     },
   );
 
-  it.each(plans.map((p) => [`level ${p.level} ${p.sections[0].spots[0].word}`, p] as const))(
+  it.each(named(school))(
     '%s: every part is solvable from every platform, and one valid first hop leads where the goal cannot be reached',
     (_, plan) => {
       for (const s of plan.sections) {
@@ -80,6 +97,64 @@ describe('Word Hop boards', () => {
       }
     },
   );
+});
+
+describe('the grown-up rung', () => {
+  it.each(named(grownup))(
+    '%s: each part has two ways that part at the first hop, one of them alone the shortest',
+    (_, plan) => {
+      for (const s of plan.sections) {
+        const all = ways(s);
+        const firsts = new Set(all.map((w) => w[1]));
+        expect(firsts.size, s.spots[0].word).toBeGreaterThanOrEqual(2);
+        const fewest = Math.min(...all.map((w) => w.length));
+        expect(all.filter((w) => w.length === fewest)).toHaveLength(1);
+        // Every first hop still reaches the friend without coming back through the start, so no branch is a trap.
+        const ahead = reachWithoutStart(s);
+        for (const j of neighbours(s, 0)) expect(ahead[j], s.spots[j].word).toBeLessThan(Infinity);
+        // The longer way is a real choice: at least one hop more.
+        expect(Math.max(...all.map((w) => w.length))).toBeGreaterThan(fewest);
+        expect(distances(s)[0]).toBe(fewest - 1);
+      }
+    },
+  );
+
+  it('on level 5 the shortest way lands lower on the climb at least once', () => {
+    for (const plan of grownup.filter((p) => p.level === 5)) {
+      const s = plan.sections[0];
+      const all = ways(s);
+      const best = all.reduce((a, b) => (b.length < a.length ? b : a));
+      expect(best.some((j, k) => k > 0 && s.spots[j].step < s.spots[best[k - 1]].step)).toBe(true);
+    }
+  });
+
+  it('a longer way is kept: the hint carries on from it rather than taking it back', () => {
+    const r = new HopRound(planRound(4, () => 0.1));
+    const s = r.section;
+    const at = (w: string) => s.spots.findIndex((p) => p.word === w);
+    // CAT to PIG: CAN starts the longer way (CAN, PAN, PIN, PIG).
+    r.tap(at('CAN'));
+    expect(r.nextMove()).toEqual({ spot: at('PAN') });
+    r.tap(at('PAN'));
+    expect(r.nextMove()).toEqual({ spot: at('PIN') });
+    playOut(r);
+    expect([r.misses, r.hints, r.hops, r.shortest]).toEqual([0, 0, 4, 3]);
+  });
+
+  it.each(named(grownup))('%s: the next moves climb in the fewest hops', (_, plan) => {
+    const r = new HopRound(plan);
+    playOut(r);
+    expect(r.hops).toBe(r.shortest);
+    expect(r.shortest).toBe(plan.sections.reduce((n, s) => n + distances(s)[0], 0));
+  });
+
+  it('hopping back does not count as a hop', () => {
+    const r = new HopRound(planRound(4, () => 0.1));
+    r.tap(r.section.spots.findIndex((p) => p.word === 'CAN'));
+    r.jump();
+    r.back();
+    expect([r.hops, r.frog]).toEqual([1, 0]);
+  });
 });
 
 describe('one letter at a time', () => {
@@ -169,7 +244,7 @@ describe('one letter at a time', () => {
     expect(r.jump()).toEqual({ kind: 'none' });
   });
 
-  it.each(plans.map((p) => [`level ${p.level} ${p.sections[0].spots[0].word}`, p] as const))(
+  it.each(named(school))(
     '%s: the next moves finish the round with no miss, from a fresh round and from a wrong turn',
     (_, plan) => {
       const fresh = new HopRound(plan);

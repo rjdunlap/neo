@@ -165,12 +165,13 @@ export const PET_TURN_WAIT = 5;
 export const PET_TREAT: Food = 'apple';
 /**
  * Whether the finale offers the pet a turn (dive slice 9). Only for a pet she has: before her first friend hatches the
- * corner guide is a stand-in, so there is nobody to name. Not in the how-to card's demonstration, which has no one
- * to tap for it, and not in couch play, which has no touch and no corner guide of hers. It is never a need: it adds
- * no miss or hint, files nothing, and waiting it out ends the round the same way.
+ * guide is a stand-in, so there is nobody to name. The guide stays off game scenes (2026-11-27), so the pet walks in
+ * for its turn the way it does for a lesson (`ctx.teach`); a round that cannot bring it in skips the turn. Not in the
+ * how-to card's demonstration, which has no one to tap for it, and not in couch play, which has no touch and no pet of
+ * hers. It is never a need: it adds no miss or hint, files nothing, and waiting it out ends the round the same way.
  */
-export function petTurn(at: { saved: boolean; guideShown: boolean; demo: boolean; couch: boolean }): boolean {
-  return at.saved && at.guideShown && !at.demo && !at.couch;
+export function petTurn(at: { saved: boolean; canWalkIn: boolean; demo: boolean; couch: boolean }): boolean {
+  return at.saved && at.canWalkIn && !at.demo && !at.couch;
 }
 
 /** Where snack time happens: the round's seed picks one. The food, the animals and the rules are the same everywhere. */
@@ -633,7 +634,8 @@ export function boardLines(round: SnackRound): BoardLine[] {
  * wooden frame ends at `boardBox(lines).bottom` below that center. */
 export const BOARD_LINE_H = 104;
 export const boardBox = (lines: number) => {
-  const top = lines > 1 ? -105 : -60;
+  // Two lines reach nearly to the top of a tall phone; the frame's outer stroke stays a few units below it.
+  const top = lines > 1 ? -100 : -60;
   const height = lines * BOARD_LINE_H + 24;
   return { top, height, bottom: top + height + 10 };
 };

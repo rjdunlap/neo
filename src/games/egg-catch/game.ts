@@ -1,6 +1,6 @@
 import { Circle, Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
 import type { Critter } from '../../art/critter';
-import { swatch, wood } from '../../art/palette';
+import { swatch } from '../../art/palette';
 import { Backdrop, drawFarBarn } from '../../art/scenery';
 import { sfx } from '../../audio/sfx';
 import { idle, type CouchControls } from '../../engine/controller';
@@ -18,7 +18,6 @@ import {
   laneChoice,
   HEN_NOTES,
   HEN_SHELLS,
-  SHELL,
   shelfHens,
   pairBoards,
   pairNeeds,
@@ -29,9 +28,7 @@ import {
   HEN_HIT_UP,
   BIN_HIT,
   GATE_HIT,
-  GO_RADIUS,
   farBarnAt,
-  HORIZON,
   caught,
   glowLane,
   HenPace,
@@ -56,34 +53,29 @@ import {
   type EggPlan,
   type Shell,
 } from './logic';
+import {
+  chickArt,
+  crackShellArt,
+  drawBigNest,
+  drawChutesArt,
+  drawGoButton,
+  drawLaneGlowArt,
+  drawPredictGates,
+  drawRouteGates,
+  drawShelfBar,
+  drawSorterDisc,
+  drawSorterHintArt,
+  drawTraceArt,
+  EGG_BACKDROP,
+  endingPanelArt,
+  glowBrownEgg,
+  hayArt,
+  nestArt,
+} from './art';
 import { eggArt, hen, basketArt } from './common';
 
-const HAY = { fill: 0xf3dc8a, line: 0xd9b95a };
 /** Level 12's one big hen, nearly twice the size of the four in a row. */
 const BIG_HEN = 0.75;
-
-function chickArt() {
-  return new Graphics()
-    .circle(0, 0, 22)
-    .fill(swatch.yellow.fill)
-    .stroke({ width: 3, color: swatch.yellow.line })
-    .circle(8, -4, 4)
-    .fill(0x2b2b3a)
-    .poly([18, 0, 30, 4, 18, 8])
-    .fill(swatch.orange.fill);
-}
-
-function hayArt(w = 150): Graphics {
-  const g = new Graphics();
-  g.ellipse(0, 0, w / 2, 26)
-    .fill(HAY.fill)
-    .stroke({ width: 4, color: HAY.line });
-  for (let i = 0; i < 9; i++)
-    g.moveTo(-w / 2 + 12 + (i * (w - 24)) / 8, -6)
-      .lineTo(-w / 2 + 20 + (i * (w - 24)) / 8, -24)
-      .stroke({ width: 3, color: HAY.line });
-  return g;
-}
 
 interface Falling {
   egg: Egg;
@@ -170,10 +162,7 @@ class EggCatch implements Game {
     this.plan = planFor(ctx.level);
     this.eggs = makeEggs(this.plan, ctx.rng);
     this.targets = targetsFor(this.plan, ctx.rng);
-    this.backdrop = new Backdrop(
-      { sky: [0xf6d1b8, 0xfff1e3], hills: [0xc8ecb0, 0x9edb86], horizon: HORIZON, clouds: 2, seed: 9 },
-      ctx.view,
-    );
+    this.backdrop = new Backdrop(EGG_BACKDROP, ctx.view);
     this.laneGlow.eventMode = 'none';
     this.farBarn.eventMode = 'none';
     ctx.stage.addChild(
@@ -241,12 +230,7 @@ class EggCatch implements Game {
         this.plan.eggs,
       );
     if (this.arrowed) {
-      this.goButton
-        .circle(0, 0, GO_RADIUS)
-        .fill(swatch.green.fill)
-        .stroke({ width: 5, color: swatch.green.line })
-        .poly([-14, -25, 25, 0, -14, 25])
-        .fill(0xffffff);
+      drawGoButton(this.goButton);
       this.goButton.alpha = 0.4;
       onTap(
         this.goButton,
@@ -365,9 +349,7 @@ class EggCatch implements Game {
     if (this.routing) {
       const L = this.L;
       this.hens[0].position.set(v.w / 2, L.top - 60);
-      s.roundRect(v.w / 2 - 110, L.top - 60, 220, 24, 10)
-        .fill(wood.fill)
-        .stroke({ width: 5, color: wood.line });
+      drawShelfBar(s, v.w / 2 - 110, L.top - 60, 220);
       this.drawChutes();
       if (this.arrowed) this.goButton.position.copyFrom(L.go);
       if (this.paired) {
@@ -378,13 +360,9 @@ class EggCatch implements Game {
       }
       if (this.plan.mode === 'sorter') this.layoutSorter();
     } else if (this.plan.oneHen) {
-      s.roundRect(150, this.L.shelfY - 2, v.w - 190, 24, 10)
-        .fill(wood.fill)
-        .stroke({ width: 5, color: wood.line });
+      drawShelfBar(s, 150, this.L.shelfY - 2, v.w - 190);
       // Her nest, a round of straw she stands in.
-      s.ellipse(v.w / 2, this.bigHenY + 6, 130, 30)
-        .fill(HAY.fill)
-        .stroke({ width: 5, color: HAY.line });
+      drawBigNest(s, v.w / 2, this.bigHenY + 6);
       this.hens[0].position.set(v.w / 2, this.bigHenY);
       for (let i = 1; i < LANES; i++) this.hens[i].position.set(this.shelfX(i), this.L.shelfY);
       this.hay.removeChildren().forEach((c) => c.destroy());
@@ -394,9 +372,7 @@ class EggCatch implements Game {
       this.basketTarget = v.w / 2;
       this.basket.position.set(v.w / 2, this.floor - 50);
     } else {
-      s.roundRect(150, this.L.shelfY - 2, v.w - 190, 24, 10)
-        .fill(wood.fill)
-        .stroke({ width: 5, color: wood.line });
+      drawShelfBar(s, 150, this.L.shelfY - 2, v.w - 190);
       const L = this.L;
       this.hens.forEach((h, i) => {
         h.position.set(this.laneX(i), L.shelfY);
@@ -675,8 +651,7 @@ class EggCatch implements Game {
     sfx.pop(HEN_NOTES[egg.lane]);
     const node = eggArt(egg.shell);
     // Brown eggs glow while a hint is on.
-    if (this.hinting && egg.shell === 'brown' && this.plan.mode === 'brown')
-      node.circle(0, 0, 40).stroke({ width: 6, color: 0xfff3a0 });
+    if (this.hinting && egg.shell === 'brown' && this.plan.mode === 'brown') glowBrownEgg(node);
     const top = this.plan.oneHen ? this.bigHenY - 60 : this.L.eggTop;
     node.position.set(this.eggX(egg.lane), top);
     this.ctx.stage.addChildAt(node, this.ctx.stage.getChildIndex(this.basket));
@@ -770,9 +745,7 @@ class EggCatch implements Game {
       .filter((f) => !f.done)
       .map((f) => ({ lane: f.egg.lane, shell: f.egg.shell, t: f.t }));
     const x = this.laneX(this.plan.mode === 'lane' ? this.callingLane : glowLane(air, this.eggs, this.next));
-    g.ellipse(x, this.floor + 18, 96 + 8 * Math.sin(this.clock * 6), 40)
-      .fill({ color: 0xfff3a0, alpha: 0.6 })
-      .stroke({ width: 6, color: 0xffc83a, alpha: 0.9 });
+    drawLaneGlowArt(g, x, this.floor, this.clock);
   }
 
   private miss(
@@ -797,32 +770,14 @@ class EggCatch implements Game {
   }
 
   private drawChutes() {
-    const g = this.chutes.clear();
     const o = this.geo();
-    const seg = (a: { x: number; y: number }, b: { x: number; y: number }) => {
-      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 34, color: wood.line, cap: 'round' });
-      g.moveTo(a.x, a.y).lineTo(b.x, b.y).stroke({ width: 24, color: wood.light, cap: 'round' });
-    };
-    seg(o.entry, o.gate[0]);
-    if (!this.plan.singleGate) {
-      seg(o.gate[0], o.gate[1]);
-      seg(o.gate[0], o.gate[2]);
-    }
-    for (let i = 0; i < o.exit.length; i++) {
-      seg(o.gate[this.plan.singleGate ? 0 : i < 2 ? 1 : 2], o.exit[i]);
-      seg(o.exit[i], o.bin[i]);
-    }
-    if (this.plan.mode === 'sorter') {
-      // The sorting gate's peg, its home beside the entry.
-      const peg = this.pegAt();
-      g.circle(peg.x, peg.y, 58)
-        .fill({ color: wood.light, alpha: 0.7 })
-        .stroke({ width: 5, color: wood.line });
-    }
-    if (this.plan.mode === 'pair') {
-      const b = this.pairBoards[this.routed]?.whiteBranch ?? 2;
-      seg({ x: o.gate[b].x + (b === 1 ? -100 : 100), y: o.gate[b].y - 110 }, o.gate[b]);
-    }
+    drawChutesArt(
+      this.chutes.clear(),
+      o,
+      !!this.plan.singleGate,
+      this.plan.mode === 'sorter' ? this.pegAt() : null,
+      this.plan.mode === 'pair' ? (this.pairBoards[this.routed]?.whiteBranch ?? 2) : null,
+    );
     this.gateHits.forEach((h, i) => h.position.copyFrom(o.gate[i]));
     this.drawExits();
   }
@@ -839,7 +794,7 @@ class EggCatch implements Game {
                 this.plan.mode === 'repair' ||
                 this.plan.mode === 'sorter' ||
                 this.paired)
-            ? this.nestArt()
+            ? nestArt()
             : hayArt(150);
       node.position.set(o.bin[i].x, o.bin[i].y + 20);
       // Predict levels: tap a bin to say where the egg will land.
@@ -851,44 +806,19 @@ class EggCatch implements Game {
     }
   }
 
-  private nestArt(): Graphics {
-    const g = hayArt(170);
-    g.ellipse(0, -6, 52, 14).fill(0xc9a46a);
-    return g;
-  }
-
   private drawGates() {
     if (!this.routing) return;
     const g = this.gateArt.clear();
     const o = this.geo();
     this.drawTrace();
     if (this.plan.mode === 'predict') {
-      // Gates are locked; after two misses the egg's whole path glows.
-      for (let i = 0; i < 3; i++) {
-        const p = o.gate[i];
-        const right = this.gates[i];
-        const to = {
-          x: p.x + (right ? (i === 0 ? 190 : 95) : -(i === 0 ? 190 : 95)) * 0.42,
-          y: p.y + 130 * 0.42,
-        };
-        g.circle(p.x, p.y, 40)
-          .fill({ color: 0xffffff, alpha: 0.8 })
-          .stroke({ width: 5, color: swatch.purple.line });
-        g.moveTo(p.x, p.y).lineTo(to.x, to.y).stroke({ width: 18, color: swatch.purple.fill, cap: 'round' });
-      }
-      if (this.hinting && this.waiting) {
-        const exit = exitFor(this.gates);
-        const path = [o.entry, o.gate[0], o.gate[exit >= 2 ? 2 : 1], o.exit[exit], o.bin[exit]];
-        g.moveTo(path[0].x, path[0].y);
-        for (const q of path.slice(1)) g.lineTo(q.x, q.y);
-        g.stroke({
-          width: 14,
-          color: swatch.yellow.fill,
-          alpha: 0.6 + 0.3 * Math.sin(this.clock * 6),
-          cap: 'round',
-          join: 'round',
-        });
-      }
+      drawPredictGates(
+        g,
+        o,
+        this.gates,
+        this.hinting && this.waiting ? exitFor(this.gates) : null,
+        this.clock,
+      );
       return;
     }
     const want = !this.hinting
@@ -898,52 +828,15 @@ class EggCatch implements Game {
         : this.paired
           ? pairNeeds(this.pairBoards[this.routed])
           : this.wanted();
-    for (let i = 0; i < o.gate.length; i++) {
-      const p = o.gate[i];
-      // Level 13: the sorting gate covers the plain gate at its junction (whose setting waits under it).
-      if (i === this.sorterAt) continue;
-      const right = this.gates[i];
-      const dx = i === 0 ? 190 : 95;
-      const to = { x: p.x + (right ? dx : -dx) * 0.42, y: p.y + (i === 0 ? 130 : 130) * 0.42 };
-      const glow = want.find((w) => w.gate === i);
-      if (glow && this.plan.singleGate) {
-        const end = o.exit[glow.right ? 1 : 0];
-        g.moveTo(p.x, p.y)
-          .lineTo(end.x, end.y)
-          .stroke({
-            width: 18,
-            color: swatch.yellow.fill,
-            alpha: 0.65 + 0.2 * Math.sin(this.clock * 7),
-            cap: 'round',
-          });
-      }
-      if (glow)
-        g.circle(p.x, p.y, 62 + 5 * Math.sin(this.clock * 7)).fill({
-          color: 0xfff3a0,
-          alpha: glow.right === right ? 0.35 : 0.85,
-        });
-      g.circle(p.x, p.y, 40)
-        .fill({ color: 0xffffff, alpha: 0.8 })
-        .stroke({ width: 5, color: swatch.purple.line });
-      g.moveTo(p.x, p.y).lineTo(to.x, to.y).stroke({ width: 18, color: swatch.purple.fill, cap: 'round' });
-      g.circle(p.x, p.y, 10).fill(swatch.purple.line);
-      if (i === 0 && this.plan.mode === 'flipflop') {
-        const bounce = this.clock < this.springUntil ? 6 * Math.sin((this.springUntil - this.clock) * 22) : 0;
-        for (let j = 0; j < 3; j++) {
-          const y = p.y - 54 - j * 8 + bounce;
-          g.moveTo(p.x - 18, y)
-            .quadraticCurveTo(p.x, y - 14, p.x + 18, y)
-            .stroke({ width: 5, color: swatch.purple.line });
-        }
-        if (this.hinting) {
-          // A curved arrow shows the automatic change after the first egg.
-          g.moveTo(p.x + 62, p.y - 35)
-            .quadraticCurveTo(p.x + 105, p.y, p.x + 62, p.y + 35)
-            .stroke({ width: 6, color: swatch.purple.line });
-          g.poly([p.x + 62, p.y + 35, p.x + 80, p.y + 31, p.x + 68, p.y + 17]).fill(swatch.purple.line);
-        }
-      }
-    }
+    drawRouteGates(g, o, this.gates, {
+      sorterAt: this.sorterAt,
+      singleGate: !!this.plan.singleGate,
+      flipflop: this.plan.mode === 'flipflop',
+      springUntil: this.springUntil,
+      clock: this.clock,
+      hinting: this.hinting,
+      want,
+    });
   }
 
   /** The gates this egg needs, for the hint. */
@@ -1043,18 +936,7 @@ class EggCatch implements Game {
   }
 
   private drawTrace() {
-    const g = this.traceArt.clear();
-    if (this.traceExit === null) return;
-    const o = this.geo();
-    const exit = this.traceExit;
-    const path = [o.entry, o.gate[0], o.gate[exit < 2 ? 1 : 2], o.exit[exit], o.bin[exit]];
-    for (let i = 1; i < path.length; i++) {
-      const a = path[i - 1],
-        b = path[i];
-      const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 19);
-      for (let j = 0; j < n; j++)
-        g.circle(a.x + ((b.x - a.x) * j) / n, a.y + ((b.y - a.y) * j) / n, 5).fill(swatch.purple.line);
-    }
+    drawTraceArt(this.traceArt.clear(), this.geo(), this.traceExit);
   }
 
   private holdRepair() {
@@ -1278,26 +1160,7 @@ class EggCatch implements Game {
   /** A gate disc split in two: brown (with a brown egg) on the side brown rolls to, white on the other. Drawn brown-right; a
    * turn mirrors it. */
   private makeSorter() {
-    const g = this.sorterArt;
-    const half = (side: 1 | -1, shell: 'brown' | 'white') => {
-      const c = SHELL[shell];
-      g.moveTo(0, -52)
-        .arc(0, 0, 52, -Math.PI / 2, Math.PI / 2, side === -1)
-        .closePath()
-        .fill(c.fill)
-        .stroke({ width: 5, color: shell === 'brown' ? c.line : swatch.purple.line });
-      g.ellipse(side * 24, -16, 10, 13)
-        .fill(c.fill)
-        .stroke({ width: 3, color: c.line });
-      // Its arrow, down and out the way that shell rolls.
-      g.moveTo(side * 10, 10)
-        .lineTo(side * 34, 34)
-        .stroke({ width: 7, color: swatch.purple.line, cap: 'round' });
-      g.poly([side * 40, 40, side * 22, 38, side * 38, 22]).fill(swatch.purple.line);
-    };
-    half(1, 'brown');
-    half(-1, 'white');
-    g.circle(0, 0, 9).fill(swatch.purple.line);
+    drawSorterDisc(this.sorterArt);
     this.sorterArt.addChild(this.sorterGlow);
     this.sorterGlow.eventMode = 'none';
     this.sorter.addChild(this.sorterArt);
@@ -1387,18 +1250,7 @@ class EggCatch implements Game {
     const lit = this.sorterLit && this.clock < this.sorterLit.until ? this.sorterLit : null;
     const board = this.sorterRound[this.routed];
     const hint = this.hinting && this.sorterReady && board ? sorterHint(board, this.setup()) : null;
-    const face = (brown: boolean, alpha: number) =>
-      glow
-        .moveTo(0, -52)
-        .arc(0, 0, 52, -Math.PI / 2, Math.PI / 2, !brown)
-        .closePath()
-        .fill({ color: 0xfff3a0, alpha });
-    if (lit) face(lit.brown, 0.7);
-    else if (hint && 'turn' in hint) face(true, 0.35 + 0.3 * Math.sin(this.clock * 7));
-    if (hint && 'place' in hint) {
-      const p = this.geo().gate[hint.place];
-      this.gateArt.circle(p.x, p.y, 70 + 6 * Math.sin(this.clock * 7)).fill({ color: 0xfff3a0, alpha: 0.85 });
-    }
+    drawSorterHintArt(glow, this.gateArt, this.clock, lit, hint, this.geo().gate);
   }
 
   /** The green arrow: the gates lock and the four eggs roll in turn, each starting when the one before reaches its chute. */
@@ -1503,10 +1355,7 @@ class EggCatch implements Game {
     const rows = Math.ceil(this.gathered.length / Math.max(1, cols));
     const extra = (rows - 1) * 70;
     const width = Math.max(360, cols * 64 + 60);
-    const panel = new Graphics()
-      .roundRect(-width / 2, -150 - extra, width, 290 + 2 * extra, 40)
-      .fill({ color: 0xfff1e3, alpha: 0.97 })
-      .stroke({ color: wood.line, width: 5 });
+    const panel = endingPanelArt(width, extra);
     this.ending.addChild(panel);
     const eggs = this.gathered.map((shell, i) => {
       const node = eggArt(shell);
@@ -1529,14 +1378,7 @@ class EggCatch implements Game {
       chick.position.copyFrom(node.position);
       this.ending.addChild(chick);
       // The lower shell stays in the basket, with a visible zig-zag crack.
-      node
-        .clear()
-        .poly([-24, -5, -12, 3, 0, -5, 12, 3, 24, -5])
-        .lineTo(19, 22)
-        .quadraticCurveTo(0, 40, -19, 22)
-        .closePath()
-        .fill(SHELL[this.gathered[i]].fill)
-        .stroke({ width: 3, color: SHELL[this.gathered[i]].line });
+      crackShellArt(node, this.gathered[i]);
       sfx.chirp(HEN_NOTES[i % LANES]);
       const row = Math.floor(i / cols);
       await this.ctx.tw.to(chick, { y: 85 + row * 60 }, { duration: 0.25, ease: ease.outBack });

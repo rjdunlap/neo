@@ -45,8 +45,9 @@ class WordHerd implements Game {
   /** Everything drawn from the layout and the state; rebuilt on any change. */
   private board = new Container();
   private readonly glowRing = new Graphics();
-  /** The herd sits above the board so a walk survives a rebuild. */
+  /** The herds sit above the board so a walk survives a rebuild: white, and brown on the grown-up rung. */
   private readonly herd: Container;
+  private herdNodes: Container[] = [];
   private herdSize = 0;
   private tiles: Container[] = [];
   private bells = new Map<Side, Container>();
@@ -85,8 +86,11 @@ class WordHerd implements Game {
       rack: r.board.rack.join(''),
       spelled: r.spelled,
       herd: r.herd,
+      herds: [...r.herds],
       shelter: r.board.shelter,
       waits: [...r.waits],
+      /** Rack tiles a standing WAIT keeps (the grown-up rung). */
+      kept: [...r.kept],
       moves: r.history.length,
       misses: r.misses,
       hints: r.hints,
@@ -100,9 +104,8 @@ class WordHerd implements Game {
 
   start() {
     const level = this.round.plan.level;
-    void this.ctx.instruct(
-      level === 3 ? 'word-herd.start.3' : level === 2 ? 'word-herd.start.2' : 'word-herd.start',
-    );
+    const lines = ['word-herd.start', 'word-herd.start.2', 'word-herd.start.3', 'word-herd.start.4'] as const;
+    void this.ctx.instruct(lines[Math.min(level, lines.length) - 1] ?? lines[0]);
   }
 
   destroy() {
@@ -171,7 +174,7 @@ class WordHerd implements Game {
       case 'blocked':
         this.press(node());
         sfx.clunk();
-        return void this.ctx.say(out.by === 'rock' ? 'word-herd.blocked.rock' : 'word-herd.blocked.fence');
+        return void this.ctx.say(`word-herd.blocked.${out.by}`);
       case 'walk':
         this.hintGlow = null;
         sfx.bell(7);
@@ -225,22 +228,35 @@ class WordHerd implements Game {
     }
   }
 
-  /** The herd walks along its path, a cell at a time; a WAIT stops it, the barn takes it in. */
-  private async walk(out: Extract<BellOutcome, { kind: 'walk' }>) {
-    this.busy = true;
-    this.herd.position.copyFrom(this.centre(out.from));
-    for (const [k, cell] of out.path.entries()) {
-      sfx.pop(STEPS[k % STEPS.length]);
+  /** One herd along its path, a cell at a time; the barn takes it in. */
+  private async walkOne(n: Container, from: number, path: number[], sound: boolean) {
+    n.position.copyFrom(this.centre(from));
+    for (const [k, cell] of path.entries()) {
+      if (sound) sfx.pop(STEPS[k % STEPS.length]);
       const p = this.centre(cell);
-      await this.ctx.tw.to(this.herd, { x: p.x, y: p.y }, { duration: PACE, ease: ease.inOutSine });
+      await this.ctx.tw.to(n, { x: p.x, y: p.y }, { duration: PACE, ease: ease.inOutSine });
       if (this.gone) return;
     }
+    if (path.at(-1) === this.round.board.shelter) {
+      sfx.animal('baa');
+      void this.ctx.tw.to(n.scale, { x: 0.6, y: 0.6 }, { duration: 0.4, ease: ease.inQuad });
+      await this.ctx.tw.to(n, { alpha: 0 }, { duration: 0.4 });
+    }
+  }
+
+  /** Every herd walks at once; a WAIT stops one, the barn takes them in. */
+  private async walk(out: Extract<BellOutcome, { kind: 'walk' }>) {
+    this.busy = true;
+    const longest = Math.max(...out.steps.map((s) => s.path.length));
+    await Promise.all(
+      out.steps.map((s, i) =>
+        this.walkOne(this.herdNodes[i], out.from[i], s.path, s.path.length === longest),
+      ),
+    );
+    if (this.gone) return;
     if (out.home) {
       this.finished = true;
-      sfx.animal('baa');
       sfx.tada();
-      void this.ctx.tw.to(this.herd.scale, { x: 0.6, y: 0.6 }, { duration: 0.4, ease: ease.inQuad });
-      void this.ctx.tw.to(this.herd, { alpha: 0 }, { duration: 0.4 });
       await this.ctx.say('word-herd.home');
       if (this.gone) return;
       this.ctx.finish({ misses: this.round.misses, hints: this.round.hints });
@@ -248,17 +264,24 @@ class WordHerd implements Game {
     }
     this.busy = false;
     this.build();
-    if (out.held >= 0) {
+    if (out.held.length) {
       sfx.animal('baa');
       void this.ctx.say('word-herd.held');
-    }
+    } else if (out.steps.some((s) => s.path.length && s.to === this.round.board.shelter))
+      void this.ctx.say('word-herd.onehome');
   }
 
-  private async walkBack(from: number, to: number) {
+  private async walkBack(from: number[], to: number[]) {
     this.busy = true;
-    this.herd.position.copyFrom(this.centre(from));
-    const p = this.centre(to);
-    await this.ctx.tw.to(this.herd, { x: p.x, y: p.y }, { duration: 0.35, ease: ease.inOutSine });
+    await Promise.all(
+      this.herdNodes.map((n, i) => {
+        n.scale.set(1);
+        n.alpha = 1;
+        n.position.copyFrom(this.centre(from[i]));
+        const p = this.centre(to[i]);
+        return this.ctx.tw.to(n, { x: p.x, y: p.y }, { duration: 0.35, ease: ease.inOutSine });
+      }),
+    );
     if (this.gone) return;
     this.busy = false;
     this.build();
@@ -320,7 +343,11 @@ class WordHerd implements Game {
         pen.addChild(barn);
       } else if (b.stumps.includes(i)) {
         const n = new Container();
-        const art = stumpArt(l.cell, r.waits.has(i), r.ready === 'WAIT' && !r.waits.has(i) && i !== r.herd);
+        const art = stumpArt(
+          l.cell,
+          r.waits.has(i),
+          r.ready === 'WAIT' && !r.waits.has(i) && !r.herds.includes(i),
+        );
         art.position.set(0, l.cell * 0.18);
         n.addChild(art);
         this.hit(n, box);
@@ -345,9 +372,11 @@ class WordHerd implements Game {
     tray.position.set(l.tray.x, l.tray.y);
     this.board.addChild(tray);
 
+    const kept = r.kept;
     this.tiles = b.rack.map((letter, i) => {
       const n = new Container();
-      n.addChild(tileArt(letter, l.tiles[i].w, r.tray.includes(i)));
+      // A tile in the tray, or kept by a standing WAIT, shows as used.
+      n.addChild(tileArt(letter, l.tiles[i].w, r.tray.includes(i) || kept.has(i)));
       this.hit(n, l.tiles[i]);
       onTap(n, () => this.tapTile(i));
       this.board.addChild(n);
@@ -366,12 +395,22 @@ class WordHerd implements Game {
   private placeHerd(l: HerdLayout) {
     if (this.herdSize !== l.cell) {
       this.herd.removeChildren().forEach((c) => c.destroy({ children: true }));
-      this.herd.addChild(herdArt(l.cell));
+      this.herdNodes = this.round.herds.map((_, i) => {
+        const n = new Container();
+        n.addChild(herdArt(l.cell, 3, i ? 'brown' : 'white'));
+        return this.herd.addChild(n);
+      });
       this.herdSize = l.cell;
     }
     // Mid-walk the walk under way carries on (killing it would leave its promise, and the walk, waiting forever).
     if (this.busy) return;
-    this.herd.position.copyFrom(this.centre(this.round.herd));
+    this.round.herds.forEach((h, i) => {
+      const n = this.herdNodes[i];
+      n.position.copyFrom(this.centre(h));
+      // A herd in the barn is inside it.
+      n.alpha = h === this.round.board.shelter ? 0 : 1;
+      n.scale.set(1);
+    });
   }
 
   resize(view: View) {

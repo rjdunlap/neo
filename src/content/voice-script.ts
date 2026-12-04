@@ -11,6 +11,7 @@ import { VOICE as boltBoardsVoice } from '../games/bolt-boards/voice.ts';
 import { VOICE as bondBeadsVoice } from '../games/bond-beads/voice.ts';
 import { VOICE as bounceBackVoice } from '../games/bounce-back/voice.ts';
 import { VOICE as bouncyLaunchVoice } from '../games/bouncy-launch/voice.ts';
+import { VOICE as boxBalanceVoice } from '../games/box-balance/voice.ts';
 import { VOICE as brainBreakVoice } from '../games/brain-break/voice.ts';
 import { VOICE as bubblePopVoice } from '../games/bubble-pop/voice.ts';
 import { VOICE as bugBuilderVoice } from '../games/bug-builder/voice.ts';
@@ -81,6 +82,7 @@ import { VOICE as letterBumpersVoice } from '../games/letter-bumpers/voice.ts';
 import { VOICE as letterTrailsVoice } from '../games/letter-trails/voice.ts';
 import { VOICE as lifeStoryLabVoice } from '../games/life-story-lab/voice.ts';
 import { VOICE as liftItVoice } from '../games/lift-it/voice.ts';
+import { VOICE as liftRoundsVoice } from '../games/lift-rounds/voice.ts';
 import { VOICE as lightLabVoice } from '../games/light-lab/voice.ts';
 import { VOICE as littleConductorVoice } from '../games/little-conductor/voice.ts';
 import { VOICE as littleHelpersVoice } from '../games/little-helpers/voice.ts';
@@ -99,6 +101,7 @@ import { VOICE as measuringPostVoice } from '../games/measuring-post/voice.ts';
 import { VOICE as meltFreezeVoice } from '../games/melt-freeze/voice.ts';
 import { VOICE as memoryDeskVoice } from '../games/memory-desk/voice.ts';
 import { VOICE as memoryMatchVoice } from '../games/memory-match/voice.ts';
+import { VOICE as mixingRoomVoice } from '../games/mixing-room/voice.ts';
 import { VOICE as monsterMunchVoice } from '../games/monster-munch/voice.ts';
 import { VOICE as moonWindowVoice } from '../games/moon-window/voice.ts';
 import { VOICE as mossyPathVoice } from '../games/mossy-path/voice.ts';
@@ -113,6 +116,7 @@ import { VOICE as orbitGardenVoice } from '../games/orbit-garden/voice.ts';
 import { VOICE as orchardRowsVoice } from '../games/orchard-rows/voice.ts';
 import { VOICE as outcropDetectiveVoice } from '../games/outcrop-detective/voice.ts';
 import { VOICE as owlWalkVoice } from '../games/owl-walk/voice.ts';
+import { VOICE as packUnpackVoice } from '../games/pack-unpack/voice.ts';
 import { VOICE as paintMixerVoice } from '../games/paint-mixer/voice.ts';
 import { VOICE as patternTrainVoice } from '../games/pattern-train/voice.ts';
 import { VOICE as peekabooBarnVoice } from '../games/peekaboo-barn/voice.ts';
@@ -155,6 +159,7 @@ import { VOICE as riverTabletsVoice } from '../games/river-tablets/voice.ts';
 import { VOICE as robotPathVoice } from '../games/robot-path/voice.ts';
 import { VOICE as rollTableVoice } from '../games/roll-table/voice.ts';
 import { VOICE as roundupVoice } from '../games/roundup/voice.ts';
+import { VOICE as rowTogetherVoice } from '../games/row-together/voice.ts';
 import { VOICE as ruleMachineVoice } from '../games/rule-machine/voice.ts';
 import { VOICE as sampleSafariVoice } from '../games/sample-safari/voice.ts';
 import { VOICE as sandTableVoice } from '../games/sand-table/voice.ts';
@@ -215,6 +220,7 @@ import { VOICE as wordCodeVoice } from '../games/word-code/voice.ts';
 import { VOICE as wordGlueVoice } from '../games/word-glue/voice.ts';
 import { VOICE as wordHerdVoice } from '../games/word-herd/voice.ts';
 import { VOICE as wordHopVoice } from '../games/word-hop/voice.ts';
+import { VOICE as wordKitchenVoice } from '../games/word-kitchen/voice.ts';
 import { VOICE as wordMonstersVoice } from '../games/word-monsters/voice.ts';
 import { VOICE as wordSearchVoice } from '../games/word-search/voice.ts';
 import { VOICE as wordStackVoice } from '../games/word-stack/voice.ts';
@@ -742,6 +748,7 @@ export const SCRIPT = {
   ...bondBeadsVoice,
   ...bounceBackVoice,
   ...bouncyLaunchVoice,
+  ...boxBalanceVoice,
   ...brainBreakVoice,
   ...bubblePopVoice,
   ...bugBuilderVoice,
@@ -812,6 +819,7 @@ export const SCRIPT = {
   ...letterTrailsVoice,
   ...lifeStoryLabVoice,
   ...liftItVoice,
+  ...liftRoundsVoice,
   ...lightLabVoice,
   ...littleConductorVoice,
   ...littleHelpersVoice,
@@ -830,6 +838,7 @@ export const SCRIPT = {
   ...meltFreezeVoice,
   ...memoryDeskVoice,
   ...memoryMatchVoice,
+  ...mixingRoomVoice,
   ...monsterMunchVoice,
   ...moonWindowVoice,
   ...mossyPathVoice,
@@ -844,6 +853,7 @@ export const SCRIPT = {
   ...orchardRowsVoice,
   ...outcropDetectiveVoice,
   ...owlWalkVoice,
+  ...packUnpackVoice,
   ...paintMixerVoice,
   ...patternTrainVoice,
   ...peekabooBarnVoice,
@@ -886,6 +896,7 @@ export const SCRIPT = {
   ...robotPathVoice,
   ...rollTableVoice,
   ...roundupVoice,
+  ...rowTogetherVoice,
   ...ruleMachineVoice,
   ...sampleSafariVoice,
   ...sandTableVoice,
@@ -946,6 +957,7 @@ export const SCRIPT = {
   ...wordGlueVoice,
   ...wordHerdVoice,
   ...wordHopVoice,
+  ...wordKitchenVoice,
   ...wordMonstersVoice,
   ...wordSearchVoice,
   ...wordStackVoice,

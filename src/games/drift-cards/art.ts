@@ -1,6 +1,6 @@
 import { Container, Graphics, Text } from 'pixi.js';
 import { CRITTERS, Critter } from '../../art/critter';
-import { frogArt, penguinArt, turtleArt } from '../../art/animals';
+import { frogArt, penguinArt, platypusArt, turtleArt } from '../../art/animals';
 import { ink, swatch } from '../../art/palette';
 import { Rng } from '../../engine/random';
 import type { Beach, Dir } from './logic';
@@ -83,6 +83,12 @@ export function friendArt(beach: Beach): Container {
     f.scale.set(1.1);
     f.y = -8;
     c.addChild(f);
+  } else if (beach === 'I') {
+    // The island's finder, smaller than the coast friends (about 55 units, so the sand and palm still show on a phone).
+    const p = platypusArt();
+    p.scale.set(0.72);
+    p.y = -24;
+    c.addChild(p);
   } else if (beach === 'E') {
     const p = penguinArt();
     p.scale.set(1.1);
@@ -130,6 +136,45 @@ export function iconArt(seed = 0): Container {
   return c;
 }
 
+/**
+ * Level 5's paper island, centred on (0, 0) and filling about 80% of a `cell`-wide square: a thin pale ring of shallow
+ * water, a sand blob with a darker crayon outline of its own colour, and a two-leaf palm toward the back.
+ */
+export function drawIsland(g: Graphics, cell: number) {
+  const r = cell * 0.4;
+  g.ellipse(0, 0, r * 1.08, r * 0.98).fill({ color: 0xffffff, alpha: 0.45 });
+  g.poly([
+    -r,
+    0.1 * r,
+    -0.7 * r,
+    -0.72 * r,
+    0.1 * r,
+    -0.88 * r,
+    0.82 * r,
+    -0.55 * r,
+    r * 0.95,
+    0.25 * r,
+    0.5 * r,
+    0.86 * r,
+    -0.4 * r,
+    0.82 * r,
+  ])
+    .fill(SAND)
+    .stroke({ color: SAND_LINE, width: 4, join: 'round' });
+  // The palm leans up and right from the back of the sand, behind where the platypus stands.
+  const bx = r * 0.45,
+    by = -r * 0.2;
+  g.moveTo(bx, by)
+    .quadraticCurveTo(bx + r * 0.05, by - r * 0.5, bx + r * 0.22, by - r * 0.85)
+    .stroke({ color: swatch.brown.line, width: 6, cap: 'round' });
+  const tx = bx + r * 0.22,
+    ty = by - r * 0.85;
+  g.ellipse(tx - r * 0.3, ty + r * 0.02, r * 0.34, r * 0.13)
+    .ellipse(tx + r * 0.3, ty + r * 0.04, r * 0.34, r * 0.13)
+    .fill(swatch.green.fill)
+    .stroke({ color: swatch.green.line, width: 3 });
+}
+
 /** Level 3's fog over a 2×2 patch, its top-left at (0, 0): soft clouds, or with her patch laid in, only a dashed edge. */
 export function fogArt(cell: number, open: boolean): Graphics {
   const g = new Graphics();
@@ -166,7 +211,7 @@ export function fogArt(cell: number, open: boolean): Graphics {
 }
 
 /** A 160-unit patch card centred on (0, 0) showing its four arrows large; `children[0]` is the ring shown while it is in the fog. */
-export function patchCardArt(patch: readonly Dir[]): Container {
+export function patchCardArt(patch: readonly Dir[], label?: string): Container {
   const c = new Container();
   const ring = new Graphics()
     .roundRect(-86, -86, 172, 172, 26)
@@ -181,13 +226,33 @@ export function patchCardArt(patch: readonly Dir[]): Container {
     .stroke({ color: SEA_DARK, width: 2, alpha: 0.5 });
   patch.forEach((d, i) => arrow(g, (i % 2 ? 1 : -1) * 36, (i < 2 ? -1 : 1) * 36, 66, d));
   c.addChild(ring, g);
+  if (label) {
+    const badge = new Graphics().circle(-64, -64, 16).fill(0xffffff).stroke({ color: SEA_DARK, width: 2 });
+    const letter = new Text({
+      text: label,
+      style: { fontFamily: 'Nunito, sans-serif', fontSize: 22, fontWeight: '800', fill: ink },
+    });
+    letter.anchor.set(0.5);
+    letter.position.set(-64, -64);
+    c.addChild(badge, letter);
+  }
   return c;
 }
 
 /** Check: a 130-unit green button with a tick, centred on (0, 0). */
-export function checkArt(): Graphics {
+export function checkArt(drop = false): Graphics {
   const g = new Graphics();
   g.roundRect(-62, -62, 124, 124, 28).fill(swatch.green.fill).stroke({ color: swatch.green.line, width: 5 });
+  if (drop) {
+    g.roundRect(-23, -36, 46, 30, 6).fill(WOOD).stroke({ color: WOOD_LINE, width: 3 });
+    g.moveTo(0, 5)
+      .lineTo(0, 34)
+      .moveTo(-13, 22)
+      .lineTo(0, 35)
+      .lineTo(13, 22)
+      .stroke({ color: 0xffffff, width: 8, cap: 'round', join: 'round' });
+    return g;
+  }
   g.moveTo(-30, 2)
     .lineTo(-8, 26)
     .lineTo(32, -24)

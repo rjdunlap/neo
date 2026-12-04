@@ -57,7 +57,7 @@ export const sceneGround = (scene: PlaceScene, v: { w: number; h: number }) =>
 
 /**
  * Lantern Lake, five scenes walking right from Counting Cove to Story Grove: the lake itself (its water games), the
- * boathouse lawn (the table games), the cottage garden (the word and garden puzzles), the lookout under the stars (the
+ * boathouse lawn (the table games), the cottage garden (the word, garden and paint-mixing puzzles), the lookout under the stars (the
  * detective puzzles) and the market (the town's puzzles).
  */
 const LAKE: readonly PlaceScene[] = [
@@ -72,6 +72,7 @@ const LAKE: readonly PlaceScene[] = [
       { id: 'pond-conga', tall: [0.42, 0.545, 1.5], wide: [0.46, 0.59, 1.0] },
       { id: 'species-comeback', tall: [0.27, 0.66, 1.35], wide: [0.27, 0.75, 0.95] },
       { id: 'harbor-orders', tall: [0.76, 0.67, 1.3], wide: [0.75, 0.7, 0.95] },
+      { id: 'lift-rounds', tall: [0.64, 0.84, 1.2], wide: [0.6, 0.86, 0.9] },
     ],
     host: { tall: [0.2, 0.84], wide: [0.2, 0.97] },
     sign: { tall: [0.8, 0.84], wide: [0.8, 0.97] },
@@ -91,6 +92,7 @@ const LAKE: readonly PlaceScene[] = [
       { id: 'pyramid-solitaire', tall: [0.24, 0.75, 1.45], wide: [0.36, 0.9, 0.95] },
       { id: 'brain-break', tall: [0.77, 0.73, 1.45], wide: [0.64, 0.9, 0.95] },
       { id: 'snowball-merge', tall: [0.5, 0.84, 1], wide: [0.92, 0.71, 0.8] },
+      { id: 'box-balance', tall: [0.5, 0.38, 1.3], wide: [0.46, 0.5, 0.9] },
     ],
     host: { tall: [0.2, 0.84], wide: [0.2, 0.97] },
     sign: { tall: [0.8, 0.84], wide: [0.8, 0.97] },
@@ -107,6 +109,7 @@ const LAKE: readonly PlaceScene[] = [
       { id: 'word-code', tall: [0.24, 0.74, 1.5], wide: [0.36, 0.92, 1] },
       { id: 'fence-the-field', tall: [0.76, 0.72, 1.5], wide: [0.64, 0.87, 0.95] },
       { id: 'key-it-out', tall: [0.54, 0.84, 1.1], wide: [0.62, 0.6, 0.9] },
+      { id: 'mixing-room', tall: [0.5, 0.36, 1.2], wide: [0.88, 0.78, 0.85] },
     ],
     host: { tall: [0.2, 0.84], wide: [0.2, 0.97] },
     sign: { tall: [0.8, 0.84], wide: [0.8, 0.97] },

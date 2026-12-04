@@ -665,6 +665,7 @@ function atHomeSection(): string {
     (i) => `<div class="parent__idea" data-at-home-idea="${esc(i.game.id)}">
       <p><strong>Try:</strong> ${esc(i.try)}</p>
       ${i.note ? `<p><strong>Notice:</strong> ${esc(i.note.notice)}</p><p><strong>Say:</strong> “${esc(i.note.say)}”</p>` : ''}
+      ${i.challenge ? `<p data-at-home-challenge><strong>Going further:</strong> ${esc(i.challenge)}</p>` : ''}
       <p class="muted">From ${esc(i.game.name)}${i.played ? ', played this week' : ''}.</p>
     </div>`,
   );

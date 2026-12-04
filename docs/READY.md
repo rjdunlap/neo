@@ -24,7 +24,7 @@ A playtest fix goes in Next ten under the phone lines.
 
 ### Word and arcade playtest builds
 
-Build one phone prototype per session. Word Hop ([its page](games/word-hop.md)), Letter Bumpers ([its page](games/letter-bumpers.md)), Rhyme Rally ([its page](games/rhyme-rally.md)), Word Herd ([its page](games/word-herd.md)) and Word Stack ([its page](games/word-stack.md)) are built; Word Kitchen and Pack & Unpack are in Next ten. Use the [rounds and playtest prompts](IDEAS.md#word-and-arcade-hybrids), and use feedback to reorder later builds.
+Build one phone prototype per session. Word Hop ([its page](games/word-hop.md)), Letter Bumpers ([its page](games/letter-bumpers.md)), Rhyme Rally ([its page](games/rhyme-rally.md)), Word Herd ([its page](games/word-herd.md)), Word Stack ([its page](games/word-stack.md)), Word Kitchen ([its page](games/word-kitchen.md)) and Pack & Unpack ([its page](games/pack-unpack.md)) are built. Use the [rounds and playtest prompts](IDEAS.md#word-and-arcade-hybrids), and use feedback to reorder later builds.
 
 ### Unblocked by the decisions of 2026-11-17
 
@@ -51,6 +51,8 @@ Refilled 2026-11-29 from the dives' slice lists, checked against `LEVELS` on `or
 
 
 Refilled 2026-12-02 from the studies' hand-offs to game dives ([entry](verification/2026-12-02-refill-next-ten-from-the-study-hand-offs.md)).
+
+Refilled 2026-12-03 from the dives and studies: the grown-up rungs of Rainbreak, Word Trails and Word Hop, and definitions of Box Balance, Lift Rounds, Mixing Room and the school challenge lines ([entry](verification/2026-12-02-refill-next-ten-from-the-dives-and-studies.md)).
 
 ### Project review (2026-11-28)
 

@@ -12,6 +12,7 @@ import { HOW_TO as boltBoardsHowTo } from '../games/bolt-boards/howto.ts';
 import { HOW_TO as bondBeadsHowTo } from '../games/bond-beads/howto.ts';
 import { HOW_TO as bounceBackHowTo } from '../games/bounce-back/howto.ts';
 import { HOW_TO as bouncyLaunchHowTo } from '../games/bouncy-launch/howto.ts';
+import { HOW_TO as boxBalanceHowTo } from '../games/box-balance/howto.ts';
 import { HOW_TO as brainBreakHowTo } from '../games/brain-break/howto.ts';
 import { HOW_TO as bubblePopHowTo } from '../games/bubble-pop/howto.ts';
 import { HOW_TO as bugBuilderHowTo } from '../games/bug-builder/howto.ts';
@@ -82,6 +83,7 @@ import { HOW_TO as letterBumpersHowTo } from '../games/letter-bumpers/howto.ts';
 import { HOW_TO as letterTrailsHowTo } from '../games/letter-trails/howto.ts';
 import { HOW_TO as lifeStoryLabHowTo } from '../games/life-story-lab/howto.ts';
 import { HOW_TO as liftItHowTo } from '../games/lift-it/howto.ts';
+import { HOW_TO as liftRoundsHowTo } from '../games/lift-rounds/howto.ts';
 import { HOW_TO as lightLabHowTo } from '../games/light-lab/howto.ts';
 import { HOW_TO as littleConductorHowTo } from '../games/little-conductor/howto.ts';
 import { HOW_TO as littleHelpersHowTo } from '../games/little-helpers/howto.ts';
@@ -100,6 +102,7 @@ import { HOW_TO as measuringPostHowTo } from '../games/measuring-post/howto.ts';
 import { HOW_TO as meltFreezeHowTo } from '../games/melt-freeze/howto.ts';
 import { HOW_TO as memoryDeskHowTo } from '../games/memory-desk/howto.ts';
 import { HOW_TO as memoryMatchHowTo } from '../games/memory-match/howto.ts';
+import { HOW_TO as mixingRoomHowTo } from '../games/mixing-room/howto.ts';
 import { HOW_TO as monsterMunchHowTo } from '../games/monster-munch/howto.ts';
 import { HOW_TO as moonWindowHowTo } from '../games/moon-window/howto.ts';
 import { HOW_TO as mossyPathHowTo } from '../games/mossy-path/howto.ts';
@@ -114,6 +117,7 @@ import { HOW_TO as orbitGardenHowTo } from '../games/orbit-garden/howto.ts';
 import { HOW_TO as orchardRowsHowTo } from '../games/orchard-rows/howto.ts';
 import { HOW_TO as outcropDetectiveHowTo } from '../games/outcrop-detective/howto.ts';
 import { HOW_TO as owlWalkHowTo } from '../games/owl-walk/howto.ts';
+import { HOW_TO as packUnpackHowTo } from '../games/pack-unpack/howto.ts';
 import { HOW_TO as paintMixerHowTo } from '../games/paint-mixer/howto.ts';
 import { HOW_TO as patternTrainHowTo } from '../games/pattern-train/howto.ts';
 import { HOW_TO as peekabooBarnHowTo } from '../games/peekaboo-barn/howto.ts';
@@ -156,6 +160,7 @@ import { HOW_TO as riverTabletsHowTo } from '../games/river-tablets/howto.ts';
 import { HOW_TO as robotPathHowTo } from '../games/robot-path/howto.ts';
 import { HOW_TO as rollTableHowTo } from '../games/roll-table/howto.ts';
 import { HOW_TO as roundupHowTo } from '../games/roundup/howto.ts';
+import { HOW_TO as rowTogetherHowTo } from '../games/row-together/howto.ts';
 import { HOW_TO as ruleMachineHowTo } from '../games/rule-machine/howto.ts';
 import { HOW_TO as sampleSafariHowTo } from '../games/sample-safari/howto.ts';
 import { HOW_TO as sandTableHowTo } from '../games/sand-table/howto.ts';
@@ -216,6 +221,7 @@ import { HOW_TO as wordCodeHowTo } from '../games/word-code/howto.ts';
 import { HOW_TO as wordGlueHowTo } from '../games/word-glue/howto.ts';
 import { HOW_TO as wordHerdHowTo } from '../games/word-herd/howto.ts';
 import { HOW_TO as wordHopHowTo } from '../games/word-hop/howto.ts';
+import { HOW_TO as wordKitchenHowTo } from '../games/word-kitchen/howto.ts';
 import { HOW_TO as wordMonstersHowTo } from '../games/word-monsters/howto.ts';
 import { HOW_TO as wordSearchHowTo } from '../games/word-search/howto.ts';
 import { HOW_TO as wordStackHowTo } from '../games/word-stack/howto.ts';
@@ -252,6 +258,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'bond-beads': bondBeadsHowTo,
   'bounce-back': bounceBackHowTo,
   'bouncy-launch': bouncyLaunchHowTo,
+  'box-balance': boxBalanceHowTo,
   'brain-break': brainBreakHowTo,
   'bubble-pop': bubblePopHowTo,
   'bug-builder': bugBuilderHowTo,
@@ -322,6 +329,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'letter-trails': letterTrailsHowTo,
   'life-story-lab': lifeStoryLabHowTo,
   'lift-it': liftItHowTo,
+  'lift-rounds': liftRoundsHowTo,
   'light-lab': lightLabHowTo,
   'little-conductor': littleConductorHowTo,
   'little-helpers': littleHelpersHowTo,
@@ -340,6 +348,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'melt-freeze': meltFreezeHowTo,
   'memory-desk': memoryDeskHowTo,
   'memory-match': memoryMatchHowTo,
+  'mixing-room': mixingRoomHowTo,
   'monster-munch': monsterMunchHowTo,
   'moon-window': moonWindowHowTo,
   'mossy-path': mossyPathHowTo,
@@ -354,6 +363,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'orchard-rows': orchardRowsHowTo,
   'outcrop-detective': outcropDetectiveHowTo,
   'owl-walk': owlWalkHowTo,
+  'pack-unpack': packUnpackHowTo,
   'paint-mixer': paintMixerHowTo,
   'pattern-train': patternTrainHowTo,
   'peekaboo-barn': peekabooBarnHowTo,
@@ -396,6 +406,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'robot-path': robotPathHowTo,
   'roll-table': rollTableHowTo,
   'roundup': roundupHowTo,
+  'row-together': rowTogetherHowTo,
   'rule-machine': ruleMachineHowTo,
   'sample-safari': sampleSafariHowTo,
   'sand-table': sandTableHowTo,
@@ -456,6 +467,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'word-glue': wordGlueHowTo,
   'word-herd': wordHerdHowTo,
   'word-hop': wordHopHowTo,
+  'word-kitchen': wordKitchenHowTo,
   'word-monsters': wordMonstersHowTo,
   'word-search': wordSearchHowTo,
   'word-stack': wordStackHowTo,

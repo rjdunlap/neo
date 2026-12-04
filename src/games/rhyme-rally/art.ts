@@ -52,18 +52,8 @@ function slot(word: string | null, w: number, h: number, sung: boolean) {
   return c;
 }
 
-/**
- * The song sheet: the band along the top, then the verse's two lines, each ending in its slot. `bounce` (0 to 1)
- * hops the band while it plays.
- */
-export function sheetArt(
-  b: Box,
-  lines: readonly { text: string; end: string | null }[],
-  sung: boolean,
-  verse: number,
-  verses: number,
-  leadRow: number,
-) {
+/** The sheet's paper, its band of three critters along the top and its verse dots. */
+function paper(b: Box, sung: boolean, verse: number, verses: number, bandShare: number) {
   const c = new Container();
   c.position.set(b.x, b.y);
   const g = new Graphics();
@@ -75,7 +65,7 @@ export function sheetArt(
 
   // The band: three critters that hop on the beat while it plays (the round moves them).
   const band: Container[] = [];
-  const bandH = Math.min(170, b.h * 0.28);
+  const bandH = Math.min(170, b.h * bandShare);
   const top = -b.h / 2;
   (['bear', 'cat', 'bunny'] as const).forEach((name, i) => {
     const cr = new Critter(CRITTERS[name]);
@@ -99,6 +89,22 @@ export function sheetArt(
               : PAPER_LINE,
         ),
     );
+  return { c, band, top, bandH };
+}
+
+/**
+ * The song sheet: the band along the top, then the verse's two lines, each ending in its slot. `bounce` (0 to 1)
+ * hops the band while it plays.
+ */
+export function sheetArt(
+  b: Box,
+  lines: readonly { text: string; end: string | null }[],
+  sung: boolean,
+  verse: number,
+  verses: number,
+  leadRow: number,
+) {
+  const { c, band, top, bandH } = paper(b, sung, verse, verses, 0.28);
 
   // The two lines, under the band and above the lead choices (when there are any).
   const slotH = Math.min(150, (b.h - bandH - leadRow - 60) / 2.3);
@@ -205,5 +211,91 @@ export function iconArt(word: string = 'star') {
   const p = pic(word, 68);
   p.position.set(0, 26);
   c.addChild(p);
+  return c;
+}
+
+/** A row of beat dots, one per syllable, left-aligned at x: filled for a line's beats, hollow where `want` has more. */
+function beatDots(
+  beats: number,
+  want: number,
+  x: number,
+  y: number,
+  r: number,
+  col: { fill: number; line: number },
+) {
+  const g = new Graphics();
+  for (let i = 0; i < Math.max(beats, want); i++) {
+    const cx = x + r + i * r * 2.7;
+    if (i < beats)
+      g.circle(cx, y, r)
+        .fill(i < want ? col.fill : swatch.red.fill)
+        .stroke({ width: 3, color: i < want ? col.line : swatch.red.line });
+    else g.circle(cx, y, r).stroke({ width: 3, color: PAPER_LINE });
+  }
+  return g;
+}
+
+/**
+ * The grown-up song sheet: the band, the first line with its beats as dots, and the second line (the chosen card, or a
+ * gap) over hollow dots for the beats it should have; a line's extra beats show red past the end of the pattern.
+ */
+export function lineSheetArt(
+  b: Box,
+  lead: string,
+  leadBeats: number,
+  line: string | null,
+  lineBeats: number,
+  sung: boolean,
+  verse: number,
+  verses: number,
+) {
+  const { c, band, top, bandH } = paper(b, sung, verse, verses, 0.22);
+  const x = -b.w / 2 + 28;
+  const textW = b.w - 56;
+  const room = b.h / 2 - (top + bandH + 16);
+  const size = Math.max(24, Math.min(46, Math.round(room / 6)));
+  // Dots small enough that the longest line's beats fit across the sheet.
+  const r = Math.max(4, Math.min(12, textW / (Math.max(leadBeats, lineBeats) * 2.7 + 1)));
+  const parts: Container[] = [];
+  const add = (text: string, beats: number, col: { fill: number; line: number }, faint: boolean) => {
+    const block = new Container();
+    const t = words(text, size, textW);
+    t.anchor.set(0, 0);
+    if (faint) t.alpha = 0.45;
+    block.addChild(t, beatDots(beats, leadBeats, 0, t.height + r + 8, r, col));
+    parts.push(block);
+  };
+  add(lead, leadBeats, swatch.purple, false);
+  add(line ?? '…', line ? lineBeats : 0, sung ? swatch.green : swatch.yellow, !line);
+  const total = parts.reduce((n, p) => n + p.height, 0);
+  const gap = Math.max(12, Math.min(40, (room - total) / 3));
+  // Just under the band, so the lines read first; a short sheet squeezes them below.
+  let y = top + bandH + 16 + Math.min(30, Math.max(0, room - total - gap));
+  for (const p of parts) {
+    // Squeeze a block that is taller than its share (a very short sheet).
+    const share = (room - gap) / parts.length;
+    if (p.height > share && total + gap > room) p.scale.set(share / p.height);
+    p.position.set(x, y);
+    y += p.height + gap;
+    c.addChild(p);
+  }
+  return { node: c, band };
+}
+
+/** A whole-line card for the blank (the grown-up rung): the line's words, lifted and yellow when chosen. */
+export function lineCardArt(text: string, w: number, h: number, chosen: boolean, sung: boolean) {
+  const c = new Container();
+  const col = chosen ? (sung ? swatch.green : swatch.yellow) : { fill: cream, line: PAPER_LINE };
+  const g = new Graphics();
+  g.roundRect(-w / 2, -h / 2 + 7, w, h, 22).fill(col.line);
+  g.roundRect(-w / 2, -h / 2, w, h, 22)
+    .fill(col.fill)
+    .stroke({ width: 5, color: col.line });
+  c.addChild(g);
+  const t = words(text, Math.round(Math.min(44, h * 0.3)), w - 44);
+  const fit = Math.min(1, (h - 24) / t.height, (w - 44) / t.width);
+  t.scale.set(fit);
+  t.position.set(-w / 2 + 22, 0);
+  c.addChild(t);
   return c;
 }

@@ -11,7 +11,7 @@ import type { BandLevels } from '../../progress/difficulty';
  * builds"): does she plan a bank shot for a letter she needs?
  */
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 4, max: 5 } };
 
 /** Only reviewed everyday words are asked for or accepted (checked in logic.test.ts). */
 export const WORDS = EVERYDAY_THREE;
@@ -154,8 +154,14 @@ export const ALL_SHOTS: Shot[] = PADS.flatMap((_, pad) => TILTS.map((tilt) => ({
 
 // ---- the levels ----
 
-/** What a table asks for: one word to spell, or (a word family) a few words that share an ending. */
-export type Goal = { kind: 'word'; word: string } | { kind: 'family'; ending: string; count: number };
+/**
+ * What a table asks for: one word to spell, a few words that share an ending (a word family), or two signs where
+ * finishing either one ends the round (the grown-up rung).
+ */
+export type Goal =
+  | { kind: 'word'; word: string }
+  | { kind: 'family'; ending: string; count: number }
+  | { kind: 'pair'; words: readonly [string, string] };
 
 export interface Table {
   goal: Goal;
@@ -232,6 +238,64 @@ export const PLANS: Record<number, LevelPlan> = {
       },
     ],
   },
+  // The grown-up rung: two signs on one table, and the letters one sign needs on different shots from the other's.
+  4: {
+    name: 'Two signs: finish either one',
+    guide: 'first',
+    tables: [
+      {
+        goal: { kind: 'pair', words: ['FOX', 'DOG'] },
+        bumpers: [
+          B('F', 65, 195),
+          B('O', 485, 190),
+          B('X', 265, 320),
+          B('D', 120, 600),
+          B('G', 340, 460),
+          B('E', 260, 595),
+        ],
+      },
+      {
+        goal: { kind: 'pair', words: ['CUP', 'PEN'] },
+        bumpers: [
+          B('C', 265, 325),
+          B('U', 55, 465),
+          B('P', 480, 455),
+          B('E', 335, 460),
+          B('N', 265, 595),
+          B('A', 115, 590),
+        ],
+      },
+    ],
+  },
+  5: {
+    name: 'Two signs, each needing a bank off a bumper',
+    guide: 'first',
+    tables: [
+      {
+        goal: { kind: 'pair', words: ['WEB', 'TUB'] },
+        bumpers: [
+          B('W', 125, 600),
+          B('E', 345, 460),
+          B('B', 395, 600),
+          B('T', 540, 330),
+          B('U', 65, 460),
+          B('A', 265, 595),
+          B('I', 540, 595),
+        ],
+      },
+      {
+        goal: { kind: 'pair', words: ['MAP', 'JAM'] },
+        bumpers: [
+          B('M', 255, 595),
+          B('A', 255, 325),
+          B('P', 115, 320),
+          B('J', 55, 195),
+          B('O', 405, 590),
+          B('E', 55, 465),
+        ],
+      },
+    ],
+  },
 };
 
 export const describeLevel = (level: number) => PLANS[level]?.name ?? PLANS[1].name;
@@ -286,13 +350,19 @@ export class BumperRound implements Tally {
   done = false;
   /** A hint is showing (after a due miss or Show a hint) until the next shot that catches something. */
   glowing = false;
-  /** The catch tray, one slot per letter of the word in hand ('' while empty). */
+  /** The catch tray, one slot per letter of the word in hand ('' while empty); a pair's first sign. */
   tray: string[];
+  /** A pair's second sign ([] for the other goals). */
+  second: string[] = [];
+  /** Which of a pair's signs lit first and ended the round. */
+  winner: 0 | 1 | null = null;
   /** Family words made so far. */
   made: string[] = [];
 
   constructor(readonly plan: Plan) {
     this.tray = this.freshTray();
+    const g = this.goal;
+    if (g.kind === 'pair') this.second = [...g.words[1]].map(() => '');
   }
 
   get goal() {
@@ -306,39 +376,69 @@ export class BumperRound implements Tally {
   /** The word the tray is spelling, with '_' for a letter still to catch (a family's first letter). */
   get target() {
     const g = this.goal;
-    return g.kind === 'word' ? g.word : `_${g.ending}`;
+    return g.kind === 'word' ? g.word : g.kind === 'pair' ? g.words[0] : `_${g.ending}`;
+  }
+
+  /** Every sign on the table: its slots and the word it spells (one, or a pair's two). */
+  get signs(): { tray: string[]; target: string }[] {
+    const g = this.goal;
+    const first = { tray: this.tray, target: this.target };
+    return g.kind === 'pair' ? [first, { tray: this.second, target: g.words[1] }] : [first];
   }
 
   private freshTray() {
     const g = this.goal;
-    return g.kind === 'word' ? [...g.word].map(() => '') : ['', ...g.ending];
+    return g.kind === 'word'
+      ? [...g.word].map(() => '')
+      : g.kind === 'pair'
+        ? [...g.words[0]].map(() => '')
+        : ['', ...g.ending];
   }
 
-  /** Letters the tray still wants (a family: any first letter that makes a new word). */
+  /** Letters the tray still wants (a family: any first letter that makes a new word; a pair: either sign). */
   wants(letter: string) {
     const g = this.goal;
-    if (g.kind === 'word') return [...g.word].some((ch, i) => ch === letter && !this.tray[i]);
-    const w = letter + g.ending;
-    return WORDS.has(w) && !this.made.includes(w);
+    if (g.kind === 'family') {
+      const w = letter + g.ending;
+      return WORDS.has(w) && !this.made.includes(w);
+    }
+    return this.signs.some((s) => slotFor(s.tray, s.target, letter) >= 0);
+  }
+
+  /** The letters of each sign still to catch. */
+  needs(): string[][] {
+    return this.signs.map((s) => [...s.target].filter((_, i) => !s.tray[i]));
+  }
+
+  /** What a shot would do, without taking it: the letters it drops in, and the signs' trays after it. */
+  private preview(shot: Shot) {
+    const trace = traceShot(this.bumpers, shot);
+    const got: string[] = [];
+    const trays = this.signs.map((s) => [...s.tray]);
+    const g = this.goal;
+    for (const i of trace.hits) {
+      const ch = this.bumpers[i].letter;
+      if (g.kind === 'family') {
+        if (!got.length && this.wants(ch)) got.push(ch);
+        continue;
+      }
+      // A letter drops into every sign that still wants it (a letter both signs share fills both).
+      let fit = false;
+      this.signs.forEach((s, k) => {
+        const at = slotFor(trays[k], s.target, ch);
+        if (at >= 0) {
+          trays[k][at] = ch;
+          fit = true;
+        }
+      });
+      if (fit) got.push(ch);
+    }
+    return { trace, got, trays };
   }
 
   /** What a shot from here would bring, without taking it: the letters it would drop into the tray. */
   wouldCatch(shot: Shot): string[] {
-    const trace = traceShot(this.bumpers, shot);
-    const got: string[] = [];
-    const g = this.goal;
-    const tray = [...this.tray];
-    for (const i of trace.hits) {
-      const ch = this.bumpers[i].letter;
-      if (g.kind === 'word') {
-        const at = [...g.word].findIndex((c, k) => c === ch && !tray[k]);
-        if (at >= 0) {
-          tray[at] = ch;
-          got.push(ch);
-        }
-      } else if (!got.length && this.wants(ch)) got.push(ch);
-    }
-    return got;
+    return this.preview(shot).got;
   }
 
   choosePad(i: number) {
@@ -378,12 +478,19 @@ export class BumperRound implements Tally {
       const ch = this.bumpers[i].letter;
       if (!bumped.includes(ch)) bumped.push(ch);
     }
-    const caught = this.wouldCatch(this.shot);
+    const { got: caught, trays } = this.preview(this.shot);
     let made: string | null = null;
     const g = this.goal;
     if (g.kind === 'word') {
-      for (const ch of caught) this.tray[this.tray.findIndex((c, k) => !c && g.word[k] === ch)] = ch;
+      this.tray = trays[0];
       if (this.tray.every(Boolean)) this.done = true;
+    } else if (g.kind === 'pair') {
+      [this.tray, this.second] = trays;
+      const full = trays.findIndex((t) => t.every(Boolean));
+      if (full >= 0) {
+        this.winner = full as 0 | 1;
+        this.done = true;
+      }
     } else if (caught.length) {
       made = caught[0] + g.ending;
       this.made.push(made);
@@ -407,13 +514,21 @@ export class BumperRound implements Tally {
     if (this.goal.kind === 'family' && !this.done) this.tray = this.freshTray();
   }
 
-  /** The nearest shot (fewest taps from the current aim) that catches something new. */
+  /**
+   * The nearest shot (fewest taps from the current aim) that catches something new. With two signs it keeps to the sign
+   * nearer done (the first on a tie), so following the hints finishes one sign rather than wandering between them.
+   */
   bestShot(): Shot | null {
     let best: Shot | null = null,
       cost = Infinity;
+    const needs = this.needs();
+    const focus = needs.length > 1 && needs[1].length < needs[0].length ? 1 : 0;
     for (const s of ALL_SHOTS) {
-      if (!this.wouldCatch(s).length) continue;
-      const c = (s.pad === this.pad ? 0 : 1) + Math.abs(s.tilt - this.tilt);
+      const p = this.preview(s);
+      if (!p.got.length) continue;
+      const helpsFocus =
+        p.trays[focus].filter(Boolean).length > this.signs[focus].tray.filter(Boolean).length;
+      const c = (s.pad === this.pad ? 0 : 1) + Math.abs(s.tilt - this.tilt) + (helpsFocus ? 0 : 10);
       if (c < cost) {
         cost = c;
         best = s;
@@ -447,6 +562,11 @@ export class BumperRound implements Tally {
     if (this.done) return null;
     return ALL_SHOTS.find((s) => !this.wouldCatch(s).length) ?? null;
   }
+}
+
+/** The first empty slot of a sign that takes this letter, or -1. */
+function slotFor(tray: readonly string[], word: string, letter: string) {
+  return [...word].findIndex((c, k) => c === letter && !tray[k]);
 }
 
 // ---- layout ----

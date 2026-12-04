@@ -9,7 +9,7 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–3 |
-| grown-up | 4 |
+| grown-up | 4–5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -17,12 +17,13 @@
 | 2 | Open or shut |
 | 3 | Fix the desk |
 | 4 | Picture hatches |
+| 5 | Old pictures |
 
 <!-- end generated -->
 
 **Starts as:** put a pictured token on a toy desk's tray, Keep a copy in the drawer, change the tray, and Show what the drawer kept in the window
 
-**Grows into:** level 1 is a free try-out round (two pictures, Keep, Show, Undo and a tick that lights once the window has shown the kept token beside a different tray; nothing is counted as wrong); level 2 gives each step of a two-picture queue a hatch she opens or shuts so the desk ends on a named picture; level 3 starts with a kept token and hatches already set wrong, and she repairs them, seeing the failed run stay as a dim trace row above hers; grown-ups (level 4, [definition](../definitions/memory-desk-4.md)) get one hatch per kind of picture and a sign row that shows the window after only some of six steps, and work out the one setting that fits
+**Grows into:** level 1 is a free try-out round (two pictures, Keep, Show, Undo and a tick that lights once the window has shown the kept token beside a different tray; nothing is counted as wrong); level 2 gives each step of a two-picture queue a hatch she opens or shuts so the desk ends on a named picture; level 3 starts with a kept token and hatches already set wrong, and she repairs them, seeing the failed run stay as a dim trace row above hers; grown-ups (level 4, [definition](../definitions/memory-desk-4.md)) get one hatch per kind of picture and a sign row that shows the window after only some of six steps, and work out the one setting that fits; level 5 ([definition](../definitions/memory-desk-5.md)) stretches the queue to eight steps with only two or three shown cells, at least one a picture kept from three or more steps back
 
 ## Design notes
 
@@ -41,3 +42,5 @@ Level 1 "Keep one": two of six pictured tokens (shell, leaf, star, acorn, feathe
 Level 2 "Open or shut": a queue of two pictures and two hatches that start shut; two briefs a round (end on the second picture, then on the first), with a "next" sign and desk line between them. Level 3 "Fix the desk": the drawer starts with a kept token, there are three steps and the hatches are preset and wrong; two different repairs a round (the sign wants the kept token, the first arrival or the second), with the preset's failed run left as a dim trace row above hers. The "held" repair uses the queue [a, b, a], so only all-shut passes.
 
 **Misses and help.** Check with no change is a nudge, not a miss. A failed Check after a hatch change is one miss, and the same wrong hatches checked again play again without a second miss; every second failed Check on a brief glows the hatch `helpFor` names and counts one hint. Help is one hint a press: the first runs slowly to that hatch's write with it glowing, the second sets it and points at Check. Check-fail speech is four short lines naming what ended up in the window and what the sign wants. The ghost finger sets the `helpFor` hatch, Steps the queue through at level 2 and Checks. Exposure accounting follows level 1: a clean round is not evidence she understands stored state.
+
+*Level 5 · Old pictures · [definition](../definitions/memory-desk-5.md).* Level 4's picture hatches with eight arrivals (built one at a time, never the same kind twice in a row, every kind at least once), a hidden setting that opens one or two kinds, and a sign row of two or three cells, always the last, with at least one **old picture**: a picture that went into the drawer three or more steps before that cell, or the starting picture from step 3 on (`oldBrief`, sharing level 4's row search `fairRow`; `pictureAges` and `oldSign` in `logic.ts`). An old cell carries a small drawn paper clock in its top-right corner, a reading aid that never says which hatches are shut. Misses, the glow and Help work as at level 4; when the first step that differs is an old cell, the fail line names the step and the picture ("After step 7, the window should still show the shell"). Lines use the `md5.` prefix and stay on device speech. **Layout:** the eight columns fit upright on the phone at 88-unit cards; in landscape the definition's measurement was wrong (the row ran under the home corner and the Step button), so for eight steps only the row closes to a 108 gap and moves right just far enough to clear the home corner, and the four buttons drop 80 units under it. Six-step layouts are unchanged. ![Level 5 on a 390 × 844 phone](../screenshots/memory-desk-5/memory-desk-5-phone.png)

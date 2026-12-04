@@ -191,8 +191,8 @@ export function backArt(s: number, live: boolean) {
   return g;
 }
 
-/** The herd: `n` sheep huddled together, fitting a cell of `size`. */
-export function herdArt(size: number, n = 3) {
+/** The herd: `n` sheep huddled together, fitting a cell of `size`; the grown-up rung's second herd is brown. */
+export function herdArt(size: number, n = 3, coat: 'white' | 'brown' = 'white') {
   const c = new Container();
   const spots: [number, number][] = [
     [-0.18, -0.08],
@@ -201,7 +201,7 @@ export function herdArt(size: number, n = 3) {
     [0.2, 0.26],
   ];
   for (let i = 0; i < n; i++) {
-    const s = sheepArt('white', size * 0.42);
+    const s = sheepArt(coat, size * 0.42);
     s.position.set(spots[i][0] * size, spots[i][1] * size + size * 0.1);
     if (i % 2) s.scale.x = -1;
     c.addChild(s);

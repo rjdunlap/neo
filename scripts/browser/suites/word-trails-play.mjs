@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
  * Word Trails by touch: level 1 with a third rack letter refused until a map letter is in the word, crossings that lay fine
  * but do not reach until no word is left (the walk then counts one miss), a shown hint, then the round's own next moves
  * (the back arrow first) to the friend; level 3 on a phone held upright: up through the trail, across the new word, Go
- * (no miss, no hint).
+ * (no miss, no hint). Grown-up: level 6 upright played clean to both friends, then level 4 sideways with the trap word (it
+ * reaches one friend and spends a letter the other needs: the walk counts one miss), a hint, and the back arrow first.
  */
 export function createSuite({ page, launch, finished, screenshot }) {
   async function wordTrailsPlay() {
@@ -121,6 +122,40 @@ export function createSuite({ page, launch, finished, screenshot }) {
     assert.deepEqual(await score(), [0, 0], 'level 3 saved no miss, no hint');
     s = await page.evaluate(() => kit.store.stats('word-trails').history.length);
     assert.equal(s, 2);
+
+    // Grown-up level 6 on a phone held upright: two friends, four words.
+    await launch('word-trails', 6, 'Sam', 'grownup');
+    s = await state();
+    assert.equal(s.level, 6);
+    assert.equal(s.friends.length, 2);
+    await screenshot('word-trails-6-start-phone');
+    await playOut();
+    await finished('word-trails');
+    assert.deepEqual(await score(), [0, 0], 'level 6 saved no miss, no hint');
+
+    // Grown-up level 4 sideways: the trap word reaches one friend and spends a letter the other needs.
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(600);
+    await launch('word-trails', 4, 'Sam', 'grownup');
+    s = await state();
+    assert.equal(s.level, 4);
+    const trap = s.decoy;
+    await spell(trap.word, trap.cell, trap.at);
+    s = await state();
+    assert.equal(s.laid.length, 1, `${trap.word} was laid`);
+    assert.ok('undo' in s.next, `after ${trap.word} the next move is the back arrow`);
+    for (let d = s.decoy; d; d = (await state()).decoy) await spell(d.word, d.cell, d.at);
+    await screenshot('word-trails-4-trap');
+    await tapNode('go');
+    await ready();
+    s = await state();
+    assert.equal(s.misses, 1, 'a walk that reaches one friend with no word left for the other is one miss');
+    assert.equal(s.finished, false);
+    await page.evaluate(() => neo.scene.game.askForHint());
+    assert.equal((await state()).hints, 1, 'Show a hint counts one');
+    await playOut();
+    await finished('word-trails');
+    assert.deepEqual(await score(), [1, 1], 'level 4 saved 1 miss, 1 hint');
   }
   return { wordTrailsPlay };
 }

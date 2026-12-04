@@ -23,4 +23,20 @@ export const VOICE = {
   'drift.hint.3fit': ['These arrows send every card home. Press the green check.'],
   'drift.right.3': ['Yes! These arrows send every card to the beach where it was found.'],
   'drift.limits': ['Real currents change with the wind and the tides. This pretend sea stays still.'],
+  'drift4.instruct': ['We only have two cards. Which two boats would tell us which patch is under the fog?'],
+  'drift4.drop': ['These two land somewhere different for every patch, so whatever they show tells us.'],
+  'drift4.same': [
+    "With patch {a} or patch {b}, both cards land in the same places, so we still couldn't tell.",
+  ],
+  'drift4.blind': ["This boat's card never goes into the fog."],
+  'drift4.hint': ["Start with this boat. Which other card splits the patches it can't?"],
+  'drift4.read': ['The cards came back. Which patch sends both where they were found?'],
+  'drift4.real': [
+    'Researchers dropped drift cards from several places and used the reported finds to learn where the water went.',
+  ],
+  'drift5.instruct': [
+    "There's an island in the sea, and {friend} lives on it. Where will the card wash up? Tap a beach or the island.",
+  ],
+  'drift5.shore': ['It ran into the island! {friend} found it on the shore.'],
+  'drift5.round': ['The island split the current. This card went round it on the {side}.'],
 } satisfies Record<string, string[]>;

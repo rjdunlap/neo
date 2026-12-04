@@ -1,0 +1,29 @@
+import { silenced, STYLES } from '../../audio/music';
+import { rangeFor } from '../../progress/difficulty';
+import { lazyCreate } from '../lazy';
+import { WigglyIcon } from '../shared';
+import type { GameModule } from '../types';
+import { picture } from './art';
+import { LEVELS, describeLevel } from './logic';
+
+export const game: GameModule = {
+  id: 'row-together',
+  name: 'Row Together',
+  titleLine: 'row-together.title',
+  region: 'bubble-beach',
+  challenge: 'hands',
+  skills: ['Notice how a tap moves the raft', 'Row in time with a partner', 'Choose left or right to steer'],
+  bands: ['lap', 'toddler'],
+  levels: (band) => rangeFor(LEVELS, band),
+  describeLevel,
+  music: silenced(STYLES.bubbles),
+  touchDemo: true,
+  upright: true,
+  hubIcon: () => new WigglyIcon(picture()),
+  sticker: () => picture(true),
+  create: lazyCreate('row-together', () => import('./game')),
+  coplayHint: 'Take the left oar while she rows on the right. Try patting both oars at the same time.',
+  offScreen: {
+    all: 'Sit facing each other, hold hands and rock gently to a rowing song. Lean together to turn the pretend raft.',
+  },
+};

@@ -9,7 +9,7 @@ import type { BandLevels } from '../../progress/difficulty';
  * The second word and arcade playtest prototype (docs/IDEAS.md#word-and-arcade-hybrids, READY "Word and arcade playtest builds").
  */
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 4, max: 6 } };
 
 export const COLS = 5,
   ROWS = 5;
@@ -30,7 +30,8 @@ export const WORDS = EVERYDAY_THREE;
 
 interface Authored {
   start: Laid;
-  friend: Cell;
+  /** One friend at school; two at grown-up, and the trail has to reach both. */
+  friends: Cell[];
   rack: string;
 }
 
@@ -39,22 +40,93 @@ export const MAPS: Record<number, { name: string; maps: Authored[] }> = {
   1: {
     name: 'One crossing: a word up or down to the friend',
     maps: [
-      { start: { word: 'SAND', col: 0, row: 2, dir: 'across' }, friend: [2, 0], rack: 'PATI' },
-      { start: { word: 'PET', col: 1, row: 2, dir: 'across' }, friend: [2, 4], rack: 'ANDT' },
+      { start: { word: 'SAND', col: 0, row: 2, dir: 'across' }, friends: [[2, 0]], rack: 'PATI' },
+      { start: { word: 'PET', col: 1, row: 2, dir: 'across' }, friends: [[2, 4]], rack: 'ANDT' },
     ],
   },
   2: {
     name: 'The same word, a different place',
     maps: [
-      { start: { word: 'MOSS', col: 0, row: 2, dir: 'across' }, friend: [3, 4], rack: 'UNBI' },
-      { start: { word: 'BOOK', col: 0, row: 2, dir: 'across' }, friend: [2, 3], rack: 'PTHG' },
+      { start: { word: 'MOSS', col: 0, row: 2, dir: 'across' }, friends: [[3, 4]], rack: 'UNBI' },
+      { start: { word: 'BOOK', col: 0, row: 2, dir: 'across' }, friends: [[2, 3]], rack: 'PTHG' },
     ],
   },
   3: {
     name: 'Two crossings: up, then across',
     maps: [
-      { start: { word: 'LOG', col: 0, row: 4, dir: 'across' }, friend: [4, 2], rack: 'PIANTU' },
-      { start: { word: 'CUP', col: 0, row: 4, dir: 'across' }, friend: [4, 2], rack: 'TAMINE' },
+      { start: { word: 'LOG', col: 0, row: 4, dir: 'across' }, friends: [[4, 2]], rack: 'PIANTU' },
+      { start: { word: 'CUP', col: 0, row: 4, dir: 'across' }, friends: [[4, 2]], rack: 'TAMINE' },
+    ],
+  },
+  // Grown-up: two friends on one map, and the trail has to reach both. Each map has an obvious word that reaches one friend
+  // and spends a letter the other friend's crossing needs (checked in logic.test.ts).
+  4: {
+    name: 'Two friends: a word for each',
+    maps: [
+      // PAD down to one friend, TIN up to the other; PAT or PIT reaches the first and spends the T or I that TIN needs.
+      {
+        start: { word: 'POND', col: 1, row: 2, dir: 'across' },
+        friends: [
+          [1, 4],
+          [3, 1],
+        ],
+        rack: 'ITARD',
+      },
+      // TUB up to one friend, APE or MAP down to the other; TAP or MAT spends the T that TUB needs.
+      {
+        start: { word: 'BOAT', col: 1, row: 2, dir: 'across' },
+        friends: [
+          [3, 3],
+          [1, 1],
+        ],
+        rack: 'ETMPU',
+      },
+    ],
+  },
+  5: {
+    name: 'Save a letter for the far friend',
+    maps: [
+      // HID down to the near friend; HOT, HOP or HAT get there too but spend a letter the far one needs: EAT down, then TOP across.
+      {
+        start: { word: 'HEN', col: 1, row: 2, dir: 'across' },
+        friends: [
+          [1, 4],
+          [4, 4],
+        ],
+        rack: 'DITOAP',
+      },
+      // CAT down to the near friend; PAT or TAP get there too but spend the P the far one needs: DOT up, then PAD across.
+      {
+        start: { word: 'BOAT', col: 0, row: 2, dir: 'across' },
+        friends: [
+          [2, 3],
+          [2, 0],
+        ],
+        rack: 'CPATDO',
+      },
+    ],
+  },
+  6: {
+    name: 'Four words: the long way round',
+    maps: [
+      // COT or GOT down to the near friend (CAT, PAT or POT there spend a letter); the far one is TAN up, ANT across, then GAP or CAP down.
+      {
+        start: { word: 'NUT', col: 2, row: 3, dir: 'across' },
+        friends: [
+          [0, 0],
+          [4, 2],
+        ],
+        rack: 'ATOGANCP',
+      },
+      // TAG down to the near friend; the far one is PIN down, NET across, then MAT down.
+      {
+        start: { word: 'TOP', col: 0, row: 1, dir: 'across' },
+        friends: [
+          [4, 1],
+          [0, 2],
+        ],
+        rack: 'AMAEINGT',
+      },
     ],
   },
 };
@@ -66,7 +138,8 @@ export interface Plan {
   start: Laid;
   /** The frog's square: the starting word's first letter. */
   frog: Cell;
-  friend: Cell;
+  /** Every friend the trail has to reach (one at school, two at grown-up). */
+  friends: Cell[];
   rack: string[];
 }
 
@@ -80,7 +153,7 @@ export function planRound(level: number, rng: () => number): Plan {
     const j = Math.floor(rng() * (i + 1));
     [rack[i], rack[j]] = [rack[j], rack[i]];
   }
-  return { level: lv, start: { ...a.start }, frog: [a.start.col, a.start.row], friend: a.friend, rack };
+  return { level: lv, start: { ...a.start }, frog: [a.start.col, a.start.row], friends: a.friends, rack };
 }
 
 /** The squares a laid word covers, first letter first. */
@@ -162,11 +235,11 @@ export function moves(words: readonly Laid[], letters: readonly string[]): { lai
   return out;
 }
 
-/** The squares the frog can hop to from its own, letter to letter (up, down, left, right). */
-export function reachable(plan: Plan, words: readonly Laid[]) {
+/** The squares the frog can hop to from `from` (its own square), letter to letter (up, down, left, right). */
+export function reachable(plan: Plan, words: readonly Laid[], from: Cell = plan.frog) {
   const b = board(words);
-  const seen = new Map<string, string | null>([[key(plan.frog), null]]);
-  const queue: Cell[] = [plan.frog];
+  const seen = new Map<string, string | null>([[key(from), null]]);
+  const queue: Cell[] = [from];
   while (queue.length) {
     const [c, r] = queue.shift()!;
     for (const n of [
@@ -185,28 +258,65 @@ export function reachable(plan: Plan, words: readonly Laid[]) {
   return seen;
 }
 
-export const reaches = (plan: Plan, words: readonly Laid[]) => reachable(plan, words).has(key(plan.friend));
+/** The friends the stones reach from the frog's square. */
+export const friendsReached = (plan: Plan, words: readonly Laid[]) => {
+  const seen = reachable(plan, words);
+  return plan.friends.filter((f) => seen.has(key(f)));
+};
+
+/** The trail is done when the stones reach every friend. */
+export const reaches = (plan: Plan, words: readonly Laid[]) =>
+  friendsReached(plan, words).length === plan.friends.length;
 
 /**
- * The frog's hops: to the friend when the stones reach, otherwise to the reachable stone nearest the friend.
- * First square is the frog's own.
+ * The frog's hops: to each friend the stones reach, nearest first, then on toward the nearest friend still out of reach,
+ * stopping on the reachable stone closest to it. First square is the frog's own.
  */
 export function hops(plan: Plan, words: readonly Laid[]): Cell[] {
-  const seen = reachable(plan, words);
-  const dist = (k: string) => {
+  const all = reachable(plan, words);
+  const dist = (k: string, to: Cell) => {
     const [c, r] = k.split(',').map(Number);
-    return Math.abs(c - plan.friend[0]) + Math.abs(r - plan.friend[1]);
+    return Math.abs(c - to[0]) + Math.abs(r - to[1]);
   };
-  let end = key(plan.frog);
-  for (const k of seen.keys()) if (dist(k) < dist(end)) end = k;
+  const path: Cell[] = [plan.frog];
+  let at: Cell = plan.frog;
+  const left = [...plan.friends];
+  while (left.length) {
+    // The next stop: the nearest friend the stones reach (by hops), or the stone nearest the nearest friend left.
+    const seen = reachable(plan, words, at);
+    const near = left
+      .filter((f) => all.has(key(f)))
+      .sort((a, b) => legOf(seen, a).length - legOf(seen, b).length)[0];
+    let end: string;
+    if (near) {
+      end = key(near);
+      left.splice(left.indexOf(near), 1);
+    } else {
+      const goal = left.reduce((a, b) => (dist(key(at), a) <= dist(key(at), b) ? a : b));
+      end = key(at);
+      for (const k of seen.keys()) if (dist(k, goal) < dist(end, goal)) end = k;
+      left.length = 0;
+    }
+    const leg = legOf(seen, end.split(',').map(Number) as unknown as Cell);
+    path.push(...leg.slice(1));
+    at = path[path.length - 1];
+  }
+  return path;
+}
+
+/** The hops from a breadth-first search's start to `to`, start first. */
+function legOf(seen: Map<string, string | null>, to: Cell): Cell[] {
   const path: Cell[] = [];
-  for (let k: string | null = end; k; k = seen.get(k) ?? null)
+  for (let k: string | null = key(to); k; k = seen.get(k) ?? null)
     path.unshift(k.split(',').map(Number) as unknown as Cell);
   return path;
 }
 
-/** Every set of laid words (up to three) that reaches the friend from the full rack, each as the order it can be laid in. */
-export function solutions(plan: Plan, depth = 3): Laid[][] {
+/**
+ * Every set of laid words that reaches every friend from the full rack, each as the order it can be laid in. Each word takes
+ * two rack letters, so the search goes no deeper than the rack allows.
+ */
+export function solutions(plan: Plan, depth = Math.floor(plan.rack.length / 2)): Laid[][] {
   const out: Laid[][] = [];
   const seen = new Set<string>();
   const walk = (laid: Laid[], letters: string[]) => {
@@ -223,16 +333,25 @@ export function solutions(plan: Plan, depth = 3): Laid[][] {
       return;
     }
     if (laid.length >= depth) return;
-    for (const m of moves(words, letters)) {
-      const left = [...letters];
-      [...m.laid.word].forEach((ch, i) => {
-        if (i !== m.at) left.splice(left.indexOf(ch), 1);
-      });
-      walk([...laid, m.laid], left);
-    }
+    for (const m of moves(words, letters)) walk([...laid, m.laid], spend(letters, m));
   };
   walk([], plan.rack);
   return out;
+}
+
+/** Can the letters left still lay a trail that reaches every friend from the map as it is now? */
+export function canFinish(plan: Plan, words: readonly Laid[], letters: readonly string[]): boolean {
+  if (reaches(plan, words)) return true;
+  return moves(words, letters).some((m) => canFinish(plan, [...words, m.laid], spend(letters, m)));
+}
+
+/** The letters left after laying a move: its letters bar the one it crosses. */
+export function spend(letters: readonly string[], m: { laid: Laid; at: number }) {
+  const left = [...letters];
+  [...m.laid.word].forEach((ch, i) => {
+    if (i !== m.at) left.splice(left.indexOf(ch), 1);
+  });
+  return left;
 }
 
 /** One space of the word line: a rack tile, or the map letter the word crosses. */
@@ -248,7 +367,8 @@ export type SpellOutcome =
   | { kind: 'crossed' }
   | { kind: 'notword' }
   | { kind: 'noroom'; word: string }
-  | { kind: 'placed'; word: string; reaches: boolean }
+  /** `reaches`: every friend now; `more`: the word brought another friend within reach (with two friends, one of them). */
+  | { kind: 'placed'; word: string; reaches: boolean; more: boolean }
   | { kind: 'none' };
 
 /** The round's state, free of Pixi. Rack letters are tiles by index into `plan.rack`. */
@@ -324,8 +444,10 @@ export class TrailRound {
     if (!WORDS.has(word)) return { kind: 'notword' };
     const laid = layAt(this.words, cell, word, at);
     if (!laid) return { kind: 'noroom', word };
+    const before = friendsReached(this.plan, this.words).length;
     this.laid.push({ laid, tiles });
-    return { kind: 'placed', word, reaches: reaches(this.plan, this.words) };
+    const more = friendsReached(this.plan, this.words).length > before;
+    return { kind: 'placed', word, reaches: reaches(this.plan, this.words), more };
   }
 
   /** Tap a space of the word line: that letter and the ones after it go back. */

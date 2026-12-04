@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle, type Text, type FederatedPointerEvent } from 'pixi.js';
-import { ink, swatch, type ColorName } from '../../art/palette';
+import { ink, swatch } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { HeldDirection, idle, type CouchControls } from '../../engine/controller';
 import { onTap, palmOnGlass } from '../../engine/input';
@@ -8,7 +8,6 @@ import { label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { courseGrids, courseMinimum, isWordCourse } from './course';
 import { clampSlide, slideCentering } from '../../engine/slide';
-import { typingPicture } from '../../art/word-pictures';
 import {
   blankFor,
   cellsOfWord,
@@ -25,14 +24,27 @@ import {
 } from './logic';
 import { MSG_H, PAD, SCHOOL_TOUCH, touchFrame, touchSquare, type Slot, type Viewport } from './layout';
 import { themeById } from '../../learning/words/themes';
-import { PAPER } from './common';
+import {
+  drawBand,
+  drawBlank,
+  drawButton,
+  drawCursor,
+  drawHintRing,
+  drawListDot,
+  drawListMarker,
+  drawLit,
+  drawMark,
+  drawPaper,
+  drawPressed,
+  drawSlideEdges,
+  drawStone,
+  FOUND_GREY,
+  GREY,
+  paintTile,
+  tileArt,
+  type TileArt,
+} from './art';
 
-const BAND_COLORS: ColorName[] = ['pink', 'blue', 'green', 'orange', 'purple', 'teal', 'yellow', 'red'];
-
-/** The smallest touch target in a grown-up game, in logical units: a letter's square is never smaller. */
-/** A small grid's squares are at least this big on every view, and grow up to the cap where the view has room. */
-/** An unfound picture tile's paper: pale green, since some pictures (the hen, the rain cloud) are white. */
-const TILE_FILL = 0xe6f3d8;
 /** The gap between two picture tiles. */
 const TILE_GAP = 10;
 /** The paper around a grid, and half of it: the margin kept at each edge of the window when the grid slides. */
@@ -42,14 +54,9 @@ const SLIDE = 14;
 /** The narrowest a message blank may be before the row wraps (level 6). */
 const MSG_MIN_SLOT = 24;
 
-/** A picture word's tile: the tile itself (the target), what sinks on a tap, its paper, its picture and the picture's own scale. */
-interface Tile {
+/** A picture word's tile: the tile itself (the target) and its art. */
+interface Tile extends TileArt {
   node: Container;
-  inner: Container;
-  bg: Graphics;
-  pic: Container;
-  scale: number;
-  word: Text;
 }
 
 /** "FROG" read aloud and shown in the list as "frog". */
@@ -123,7 +130,7 @@ class WordSearch implements Game {
   private readonly edges = new Graphics();
   private readonly buttonsG = new Graphics();
   private readonly buttonText = new Container();
-  private readonly slideNote = label('', 20, 0x7a746a, '500');
+  private readonly slideNote = label('', 20, GREY, '500');
   private pressed: { slot: number; until: number } | null = null;
   private edgesDirty = true;
   /** The geometry of the word list, so the list's marks and words agree: columns, rows' step, the first row, a column's width. */
@@ -314,11 +321,7 @@ class WordSearch implements Game {
     // The paper hugs a grid that is all in view, and fills the window when the grid slides.
     const fw = this.maxX > 0 ? vp.w : size + pad,
       fh = this.maxY > 0 ? vp.h : size + pad;
-    this.frame
-      .clear()
-      .roundRect(vp.x + (vp.w - fw) / 2 - 6, vp.y + (vp.h - fh) / 2 - 6, fw + 12, fh + 12, 18)
-      .fill(PAPER)
-      .stroke({ width: 5, color: 0x9c6b3c });
+    drawPaper(this.frame.clear(), vp.x + (vp.w - fw) / 2 - 6, vp.y + (vp.h - fh) / 2 - 6, fw + 12, fh + 12);
     this.clipMask.clear().roundRect(vp.x, vp.y, vp.w, vp.h, 12).fill(0xffffff);
     this.clip.mask = this.clipMask;
     this.frame.visible = true;
@@ -435,9 +438,7 @@ class WordSearch implements Game {
       [...line].forEach((ch, i) => {
         if (ch === ' ') return;
         const cx = left + i * slot + slot / 2;
-        g.moveTo(cx - slot * 0.36, base)
-          .lineTo(cx + slot * 0.36, base)
-          .stroke({ width: 3, color: 0x7a746a, cap: 'round' });
+        drawBlank(g, cx, base, slot);
         const t = this.messageSlots[k++];
         t.style.fontSize = Math.round(Math.min(28, slot * 0.8));
         t.position.set(cx, base - t.style.fontSize * 0.6);
@@ -479,33 +480,12 @@ class WordSearch implements Game {
     if (!this.plan.pictures) return;
     this.tiles = this.grid.words.map((p) => {
       const node = new Container(),
-        inner = new Container(),
-        bg = new Graphics();
-      const pic = new Container();
-      pic.addChild(typingPicture(p.word.toLowerCase()));
-      // Fit the drawing, whatever its own size and origin, into the tile's top 64 units.
-      const b = pic.getLocalBounds(),
-        scale = Math.min(82 / Math.max(1, b.width), 58 / Math.max(1, b.height));
-      pic.pivot.set(b.x + b.width / 2, b.y + b.height / 2);
-      pic.scale.set(scale);
-      pic.position.set(SCHOOL_TOUCH / 2, 36);
-      const word = label(p.word, 28, ink);
-      word.position.set(SCHOOL_TOUCH / 2, 82);
-      const speaker = new Graphics()
-        .rect(78, 10, 5, 8)
-        .fill(0x7a746a)
-        .poly([83, 10, 90, 5, 90, 23, 83, 18])
-        .fill(0x7a746a)
-        .moveTo(91 + 6 * Math.cos(-0.9), 14 + 6 * Math.sin(-0.9))
-        .arc(91, 14, 6, -0.9, 0.9)
-        .stroke({ width: 2, color: 0x7a746a });
-      for (const part of [inner, bg, pic, word, speaker]) part.eventMode = 'none';
-      inner.addChild(bg, pic, word, speaker);
-      node.addChild(inner);
+        art = tileArt(p.word);
+      node.addChild(art.inner);
       node.hitArea = new Rectangle(0, 0, SCHOOL_TOUCH, SCHOOL_TOUCH);
-      onTap(node, () => this.tapTile(p.word, inner), { cooldown: 250 });
+      onTap(node, () => this.tapTile(p.word, art.inner), { cooldown: 250 });
       this.tileLayer.addChild(node);
-      return { node, inner, bg, pic, scale, word };
+      return { node, ...art };
     });
   }
 
@@ -529,24 +509,11 @@ class WordSearch implements Game {
     });
   }
 
-  /** Unfound: a pale meadow green, so a white hen or cloud still shows. Hinted (or ringed after two misses): the yellow marker. Found: the word's band colour, the word struck through. */
+  /** Each tile as found, hinted (or ringed after two misses) or still to find. */
   private paintTiles() {
     this.tiles.forEach((t, i) => {
-      const done = this.found.has(i),
-        hinted = this.hinted?.word === i && !done,
-        col = swatch[BAND_COLORS[i % BAND_COLORS.length]];
-      const fill = done ? col.light : hinted ? swatch.yellow.light : TILE_FILL,
-        line = done ? col.line : hinted ? swatch.yellow.line : 0xb9b0a0;
-      const g = t.bg
-        .clear()
-        .roundRect(0, 0, SCHOOL_TOUCH, SCHOOL_TOUCH, 14)
-        .fill(fill)
-        .stroke({ width: 3, color: line });
-      if (done)
-        g.moveTo(SCHOOL_TOUCH / 2 - t.word.width / 2 - 4, 82)
-          .lineTo(SCHOOL_TOUCH / 2 + t.word.width / 2 + 4, 82)
-          .stroke({ width: 3, color: 0x7a746a, cap: 'round' });
-      t.word.style.fill = done ? 0x7a746a : ink;
+      const done = this.found.has(i);
+      paintTile(t, i, done, this.hinted?.word === i && !done);
     });
   }
 
@@ -601,7 +568,7 @@ class WordSearch implements Game {
       const { x, y } = this.entryAt(i),
         t = this.entries[i],
         done = this.found.has(i);
-      t.style.fill = done ? 0x9a948a : ink;
+      t.style.fill = done ? FOUND_GREY : ink;
       if (this.plan.hidden) {
         // Blanks stand apart, so a word's length can be counted at a glance; a found word reads as a word.
         t.text = this.entryText(this.grid.words[i].word, done, this.clues.get(i) ?? 0);
@@ -612,18 +579,8 @@ class WordSearch implements Game {
         if (t.width > room)
           t.style.fontSize = Math.max(18, Math.floor((Number(t.style.fontSize) * room) / t.width));
       }
-      if ((this.hinted?.word === i || this.clueWord === i) && !done)
-        g.roundRect(x - 42, y - step / 2 + 2, Math.min(220, colW - 16), step - 4, 10)
-          .fill({ color: swatch.yellow.light, alpha: 0.95 })
-          .stroke({ width: 2, color: swatch.yellow.line });
-      const col = swatch[BAND_COLORS[i % BAND_COLORS.length]];
-      g.circle(x - 24, y, 7)
-        .fill(done ? col.fill : swatch.white.light)
-        .stroke({ width: 2, color: done ? col.line : 0xb9b0a0 });
-      if (done)
-        g.moveTo(x - 8, y)
-          .lineTo(x + t.width + 6, y)
-          .stroke({ width: 3, color: 0x7a746a, cap: 'round' });
+      if ((this.hinted?.word === i || this.clueWord === i) && !done) drawListMarker(g, x, y, step, colW);
+      drawListDot(g, x, y, i, done, t.width);
     });
     this.tally.text = this.touch
       ? `${this.found.size} of ${this.grid.words.length} found`
@@ -636,37 +593,16 @@ class WordSearch implements Game {
     const w = this.n * this.cell,
       r = this.cell * 0.42;
     // Touch play has the window's own paper; the grid slides over it.
-    if (this.touch) this.paper.clear();
-    else
-      this.paper
-        .clear()
-        .roundRect(-14, -14, w + 28, w + 28, 18)
-        .fill(PAPER)
-        .stroke({ width: 5, color: 0x9c6b3c });
+    this.paper.clear();
+    if (!this.touch) drawPaper(this.paper, -14, -14, w + 28, w + 28);
     const s = this.stones.clear();
     this.grid.letters.forEach((ch, i) => {
-      if (ch !== STONE) return;
-      const c = this.center(i),
-        rx = this.cell * 0.3,
-        ry = this.cell * 0.22;
-      s.ellipse(c.x, c.y + 2, rx, ry)
-        .fill(0xb9b0a0)
-        .stroke({ width: 2, color: 0x8f8676 });
-      s.ellipse(c.x - rx * 0.3, c.y - ry * 0.25, rx * 0.35, ry * 0.25).fill({ color: 0xffffff, alpha: 0.45 });
+      if (ch === STONE) drawStone(s, this.center(i), this.cell);
     });
     const g = this.bands.clear();
     this.found.forEach((idx) => {
-      const cells = cellsOfWord(this.n, this.grid.words[idx]),
-        a = this.center(cells[0]),
-        b = this.center(cells[cells.length - 1]);
-      g.moveTo(a.x, a.y)
-        .lineTo(b.x, b.y)
-        .stroke({
-          width: r * 2,
-          color: swatch[BAND_COLORS[idx % BAND_COLORS.length]].fill,
-          alpha: 0.5,
-          cap: 'round',
-        });
+      const cells = cellsOfWord(this.n, this.grid.words[idx]);
+      drawBand(g, this.center(cells[0]), this.center(cells[cells.length - 1]), r, idx);
     });
   }
 
@@ -686,36 +622,18 @@ class WordSearch implements Game {
     const cell = this.cell,
       r = cell * 0.42;
     if (this.anchor !== null) {
-      const line = lineBetween(this.n, this.anchor, this.cursor),
-        a = this.center(this.anchor);
-      if (line) {
-        const b = this.center(this.cursor);
-        g.moveTo(a.x, a.y)
-          .lineTo(b.x, b.y)
-          .stroke({ width: r * 2, color: swatch.yellow.fill, alpha: 0.55, cap: 'round' });
-      } else g.circle(a.x, a.y, r).fill({ color: swatch.yellow.fill, alpha: 0.55 });
+      const line = lineBetween(this.n, this.anchor, this.cursor);
+      drawMark(g, this.center(this.anchor), line ? this.center(this.cursor) : null, r);
     }
-    if (this.hinted && !this.found.has(this.hinted.word)) {
-      const m = this.center(this.hinted.cell);
-      g.circle(m.x, m.y, cell * 0.5 + 2 * Math.sin(this.clock * 6)).stroke({
-        width: 5,
-        color: swatch.orange.fill,
-      });
-    }
+    if (this.hinted && !this.found.has(this.hinted.word))
+      drawHintRing(g, this.center(this.hinted.cell), cell, this.clock);
     if (this.touch) {
       // The square under a finger lights at once.
       const d = this.drag;
-      if (d && !d.moved && d.cell >= 0) {
-        const at = this.center(d.cell);
-        g.circle(at.x, at.y, r).fill({ color: swatch.orange.fill, alpha: 0.45 });
-      }
+      if (d && !d.moved && d.cell >= 0) drawPressed(g, this.center(d.cell), r);
       return;
     }
-    const at = this.center(this.cursor);
-    g.roundRect(at.x - cell / 2 + 2, at.y - cell / 2 + 2, cell - 4, cell - 4, 10).stroke({
-      width: 4,
-      color: ink,
-    });
+    drawCursor(g, this.center(this.cursor), cell);
   }
 
   destroy() {
@@ -731,38 +649,14 @@ class WordSearch implements Game {
   /** A soft strip along each edge that has more of the grid beyond it. */
   private paintEdges() {
     this.edgesDirty = false;
-    const g = this.edges.clear(),
-      { x, y, w, h } = this.vp,
-      t = 12,
-      col = swatch.orange.fill;
+    const g = this.edges.clear();
     if (!this.touch || (this.maxX <= 0 && this.maxY <= 0)) return;
-    const tri = (cx: number, cy: number, dx: number, dy: number) =>
-      g
-        .poly([
-          cx + dx * 9 - dy * 12,
-          cy + dy * 9 + dx * 12,
-          cx + dx * 9 + dy * 12,
-          cy + dy * 9 - dx * 12,
-          cx - dx * 9,
-          cy - dy * 9,
-        ])
-        .fill({ color: swatch.orange.line, alpha: 0.9 });
-    if (this.scrollX > 1) {
-      g.rect(x, y, t, h).fill({ color: col, alpha: 0.3 });
-      tri(x + t / 2, y + h / 2, -1, 0);
-    }
-    if (this.scrollX < this.maxX - 1) {
-      g.rect(x + w - t, y, t, h).fill({ color: col, alpha: 0.3 });
-      tri(x + w - t / 2, y + h / 2, 1, 0);
-    }
-    if (this.scrollY > 1) {
-      g.rect(x, y, w, t).fill({ color: col, alpha: 0.3 });
-      tri(x + w / 2, y + t / 2, 0, -1);
-    }
-    if (this.scrollY < this.maxY - 1) {
-      g.rect(x, y + h - t, w, t).fill({ color: col, alpha: 0.3 });
-      tri(x + w / 2, y + h - t / 2, 0, 1);
-    }
+    drawSlideEdges(g, this.vp, {
+      left: this.scrollX > 1,
+      right: this.scrollX < this.maxX - 1,
+      up: this.scrollY > 1,
+      down: this.scrollY < this.maxY - 1,
+    });
   }
 
   /** Touch play's two buttons: Hint and Start over. A button sinks while it is pressed. */
@@ -771,17 +665,7 @@ class WordSearch implements Game {
     this.buttonText.removeChildren().forEach((c) => c.destroy());
     this.slots.forEach((s, k) => {
       const down = this.pressed?.slot === k && this.clock < this.pressed.until ? 3 : 0;
-      const sw = s.kind === 'hint' ? swatch.blue : swatch.teal,
-        text = s.kind === 'hint' ? 'Hint ◇' : s.w < 150 ? 'Start\nover ↺' : 'Start over ↺';
-      g.roundRect(s.x, s.y + 4, s.w, s.h, 14).fill(sw.line);
-      g.roundRect(s.x, s.y + down, s.w, s.h, 14)
-        .fill(sw.light)
-        .stroke({ width: 3, color: sw.line });
-      const t = label(text, 22, ink);
-      t.style.align = 'center';
-      if (t.width > s.w - 14) t.scale.set((s.w - 14) / t.width);
-      t.position.set(s.x + s.w / 2, s.y + s.h / 2 + down);
-      this.buttonText.addChild(t);
+      this.buttonText.addChild(drawButton(g, s, down));
     });
   }
 
@@ -933,7 +817,7 @@ class WordSearch implements Game {
     for (const [k, i] of cells.entries()) {
       const c = this.center(i),
         slot = this.messageSlots[k];
-      g.circle(c.x, c.y, r).fill({ color: swatch.yellow.fill, alpha: 0.6 });
+      drawLit(g, c, r);
       if (slot) {
         slot.text = this.grid.letters[i];
         slot.scale.set(1.4);
@@ -1089,7 +973,9 @@ class WordSearch implements Game {
     this.edges.visible = false;
     this.slideNote.visible = false;
     this.tileLayer.visible = false;
+    // Without its mask the window's shape would draw as a white sheet over the grid; the touch layout redraws it on return.
     this.clip.mask = null;
+    this.clipMask.clear();
     this.scrollX = 0;
     this.scrollY = 0;
     this.board.position.set(0, 0);
@@ -1276,12 +1162,12 @@ class WordSearch implements Game {
   /* The "watch me" demo                                                                           */
   /* -------------------------------------------------------------------------------------------- */
 
-  /** The ghost finger on the how-to card: tap a word's first letter and its last, sliding the grid first when a letter is out of view. */
   /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
   showMove(): TouchIntent | null {
     return this.autotouch();
   }
 
+  /** The ghost finger on the how-to card: tap a word's first letter and its last, sliding the grid first when a letter is out of view. */
   autotouch(): TouchIntent | null {
     if (this.busy || this.finished || !this.grid || !this.touch) return null;
     const i = this.grid.words.findIndex((_, k) => !this.found.has(k));

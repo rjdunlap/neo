@@ -43,3 +43,33 @@ describe('Rainbreak sizes on the phone', () => {
     expect(thumbPx(l.tiles[0].w)).toBeGreaterThanOrEqual(52);
   });
 });
+
+describe('Rainbreak two paths', () => {
+  it.each(Object.entries({ ...upright, ...sideways }))(
+    'on %s the bridge lies between the high and low circles, across its lanes',
+    (_, v) => {
+      for (const plan of plans.filter((p) => p.upper.length)) {
+        const l = rainLayout(v, plan)!;
+        const b = l.bridge!;
+        const spotH = l.spots[0].h;
+        expect(b.y - b.h / 2).toBeGreaterThanOrEqual(l.rowY.high + spotH / 2);
+        expect(b.y + b.h / 2).toBeLessThanOrEqual(l.rowY.low - spotH / 2);
+        expect(l.rowY.low).toBeLessThan(l.pathY - 26);
+        expect(l.rowY.high).toBeGreaterThan(l.cloud.y + l.cloud.h / 2);
+        for (const lane of plan.upper) {
+          expect(l.laneX[lane]).toBeGreaterThan(b.x - b.w / 2);
+          expect(l.laneX[lane]).toBeLessThan(b.x + b.w / 2);
+        }
+        plan.spots.forEach((_, i) => expect(l.spots[i].y).toBe(l.rowY[plan.rows[i]]));
+      }
+    },
+  );
+
+  it('grown-up circles are comfortable to a thumb at 390 × 844', () => {
+    const l = rainLayout(
+      UPRIGHT_VIEWS.phone,
+      plans.find((p) => p.upper.length)!,
+    )!;
+    expect(thumbPx(l.spots[0].w)).toBeGreaterThanOrEqual(44);
+  });
+});

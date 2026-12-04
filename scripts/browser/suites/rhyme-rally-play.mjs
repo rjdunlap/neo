@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 /**
  * Rhyme Rally by touch: level 1 with a card that does not rhyme played twice (two misses, the second lights a hint), a
  * drum tap that is never judged, then the round's own next moves through both verses and the whole song; level 3 on a
- * phone held upright: a first-line ending chosen, then the round's own next moves (no miss, no hint).
+ * phone held upright: a first-line ending chosen, then the round's own next moves (no miss, no hint); then the grown-up
+ * rung upright: level 4's whole lines, one that does not fit played twice (two misses, a hint), then played out.
  */
 export function createSuite({ page, launch, finished, screenshot }) {
   async function rhymeRallyPlay() {
@@ -105,6 +106,28 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await finished('rhyme-rally');
     assert.deepEqual(await score(), [0, 0], 'level 3 saved no miss, no hint');
     assert.equal(await page.evaluate(() => kit.store.stats('rhyme-rally').history.length), 2);
+
+    // The grown-up rung, upright: three whole lines for the blank; one rhymes and keeps the beat.
+    await launch('rhyme-rally', 4, 'Sam', 'grownup');
+    s = await state();
+    assert.equal(s.level, 4);
+    assert.equal(s.cards.length, 3);
+    assert.ok(
+      s.cards.every((c) => c.split(' ').length >= 3),
+      'the cards are whole lines',
+    );
+    await tapNode('card', s.wrong);
+    await screenshot('rhyme-rally-4-wrong-line-phone');
+    await tapNode('play');
+    await ready();
+    await tapNode('play');
+    await ready();
+    s = await state();
+    assert.deepEqual([s.misses, s.hints], [2, 1], 'the second miss lights a hint');
+    assert.ok(s.next && 'card' in s.next && s.next.card !== s.wrong, 'the hint points at another line');
+    await playOut();
+    await finished('rhyme-rally');
+    assert.deepEqual(await score(), [2, 1], 'level 4 saved 2 misses, 1 hint');
   }
   return { rhymeRallyPlay };
 }

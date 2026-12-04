@@ -19,6 +19,10 @@ import {
   keep,
   layoutFor,
   meetsRow,
+  oldCells,
+  oldSign,
+  OLD,
+  pictureAges,
   pictureLayout,
   PICTURE,
   stepHatches,
@@ -435,13 +439,14 @@ describe('Memory Desk levels 2–3: layout', () => {
 });
 
 describe('Memory Desk ladder', () => {
-  it('is three school levels and a grown-up one, each with a name', () => {
-    expect(LEVELS).toEqual({ school: { min: 1, max: 3 }, grownup: { min: 4, max: 4 } });
-    expect([1, 2, 3, 4].map(describeLevel)).toEqual([
+  it('is three school levels and two grown-up ones, each with a name', () => {
+    expect(LEVELS).toEqual({ school: { min: 1, max: 3 }, grownup: { min: 4, max: 5 } });
+    expect([1, 2, 3, 4, 5].map(describeLevel)).toEqual([
       'Keep one',
       'Open or shut',
       'Fix the desk',
       'Picture hatches',
+      'Old pictures',
     ]);
   });
 });
@@ -606,40 +611,122 @@ describe('Memory Desk level 4, picture hatches', () => {
     ...UPRIGHT_VIEWS,
   };
 
-  it.each(Object.entries(views))(
-    'on %s every part is full size, in view, apart and clear of the corners',
-    (_, v) => {
-      const l = pictureLayout(PICTURE.steps, PICTURE.kinds, v);
-      expect(layoutFor(briefs[0], v)).toEqual(l);
-      expect(l.stacked).toBe(v.h > v.w);
-      for (const p of [l.tray, l.drawer, l.window]) expect(Math.min(p.w, p.h)).toBeGreaterThanOrEqual(140);
-      for (const h of l.hatches) expect(Math.min(h.w, h.h)).toBeGreaterThanOrEqual(116);
-      for (const row of [l.cards, l.presetTrace, l.trace]) expect(row).toHaveLength(PICTURE.steps);
-      expect(l.hatches).toHaveLength(PICTURE.kinds);
-      expect(l.kindCards).toHaveLength(PICTURE.kinds);
-      const pictures = [
-        ...[l.tray, l.drawer, l.window].map((p, i) => target(['tray', 'drawer', 'window'][i], p)),
-        ...l.cards.map((r, i) => target(`card ${i + 1}`, r)),
-        ...l.presetTrace.map((r, i) => target(`sign ${i + 1}`, r)),
-        ...l.trace.map((r, i) => target(`trace ${i + 1}`, r)),
-        ...l.kindCards!.map((r, i) => target(`kind ${i + 1}`, r)),
-      ];
-      const targets = [
-        ...l.hatches.map((r, i) => target(`hatch ${i + 1}`, r)),
-        target('Step', l.step),
-        target('Slow', l.slow),
-        target('Undo', l.undo),
-        target('Check', l.check),
-      ];
-      expect(uprightProblems(v, targets)).toEqual([]);
-      expect(uprightProblems(v, [...targets, ...pictures], 0)).toEqual([]);
-      const corners: Rect[] = [
-        { x: 0, y: 0, w: 130, h: 215 },
-        { x: 0, y: v.h - 170, w: 160, h: 170 },
-      ];
-      for (const t of [...targets, ...pictures])
-        for (const c of corners)
-          expect(hit({ x: t.x - t.w / 2, y: t.y - t.h / 2, w: t.w, h: t.h }, c), t.what).toBe(false);
-    },
-  );
+  const level5 = hatchBriefs(5, new Rng(1))[0];
+  it.each(
+    Object.entries(views).flatMap(([name, v]) => [
+      [`${name}, six steps`, v, briefs[0]] as const,
+      [`${name}, eight steps`, v, level5] as const,
+    ]),
+  )('on %s every part is full size, in view, apart and clear of the corners', (_, v, brief) => {
+    const steps = brief.queue.length;
+    const l = pictureLayout(steps, PICTURE.kinds, v);
+    expect(layoutFor(brief, v)).toEqual(l);
+    expect(l.stacked).toBe(v.h > v.w);
+    for (const p of [l.tray, l.drawer, l.window]) expect(Math.min(p.w, p.h)).toBeGreaterThanOrEqual(140);
+    for (const h of l.hatches) expect(Math.min(h.w, h.h)).toBeGreaterThanOrEqual(116);
+    for (const row of [l.cards, l.presetTrace, l.trace]) expect(row).toHaveLength(steps);
+    expect(l.hatches).toHaveLength(PICTURE.kinds);
+    expect(l.kindCards).toHaveLength(PICTURE.kinds);
+    const pictures = [
+      ...[l.tray, l.drawer, l.window].map((p, i) => target(['tray', 'drawer', 'window'][i], p)),
+      ...l.cards.map((r, i) => target(`card ${i + 1}`, r)),
+      ...l.presetTrace.map((r, i) => target(`sign ${i + 1}`, r)),
+      ...l.trace.map((r, i) => target(`trace ${i + 1}`, r)),
+      ...l.kindCards!.map((r, i) => target(`kind ${i + 1}`, r)),
+    ];
+    const targets = [
+      ...l.hatches.map((r, i) => target(`hatch ${i + 1}`, r)),
+      target('Step', l.step),
+      target('Slow', l.slow),
+      target('Undo', l.undo),
+      target('Check', l.check),
+    ];
+    expect(uprightProblems(v, targets)).toEqual([]);
+    expect(uprightProblems(v, [...targets, ...pictures], 0)).toEqual([]);
+    const corners: Rect[] = [
+      { x: 0, y: 0, w: 130, h: 215 },
+      { x: 0, y: v.h - 170, w: 160, h: 170 },
+    ];
+    for (const t of [...targets, ...pictures])
+      for (const c of corners)
+        expect(hit({ x: t.x - t.w / 2, y: t.y - t.h / 2, w: t.w, h: t.h }, c), t.what).toBe(false);
+  });
+});
+
+describe('Memory Desk level 5, old pictures', () => {
+  const briefs = Array.from({ length: 300 }, (_, seed) => hatchBriefs(5, new Rng(seed))).flat();
+
+  it('deals two briefs from different pictures, each eight steps of four kinds with no repeat in a row', () => {
+    expect(briefs).toHaveLength(600);
+    for (let i = 0; i < briefs.length; i += 2)
+      expect(briefs[i].initialStored).not.toBe(briefs[i + 1].initialStored);
+    for (const b of briefs) {
+      expect(b.level).toBe(5);
+      expect(b.queue).toHaveLength(OLD.steps);
+      expect(b.kinds).toHaveLength(OLD.kinds);
+      expect(new Set(b.queue)).toEqual(new Set(b.kinds));
+      expect(b.kinds).toEqual(b.queue.filter((t, i) => b.queue.indexOf(t) === i));
+      expect(b.kinds).not.toContain(b.initialStored);
+      expect(b.preset).toEqual([false, false, false, false]);
+      b.queue.forEach((t, i) => i && expect(t).not.toBe(b.queue[i - 1]));
+    }
+  });
+
+  it('has exactly one answer, opening one or two kinds', () => {
+    for (const b of briefs) {
+      const sols = solutions(b);
+      expect(sols).toHaveLength(1);
+      const open = sols[0].filter(Boolean).length;
+      expect(open).toBeGreaterThanOrEqual(1);
+      expect(open).toBeLessThanOrEqual(OLD.maxOpen);
+    }
+  });
+
+  it('shows two or three cells, always the last, none settling the row alone, and at least one old picture', () => {
+    for (const b of briefs) {
+      const wanted = b.wanted!;
+      const shown = wanted.flatMap((w, i) => (w === null ? [] : [i]));
+      expect(shown.length).toBeGreaterThanOrEqual(2);
+      expect(shown.length).toBeLessThanOrEqual(OLD.maxShown);
+      expect(shown).toContain(OLD.steps - 1);
+      expect(b.target).toBe(wanted[OLD.steps - 1]);
+      for (const i of shown) {
+        const one = wanted.map((w, j) => (j === i ? w : null));
+        expect(solutions({ ...b, wanted: one }).length).toBeGreaterThan(1);
+      }
+      const old = oldSign(b);
+      expect(old.some(Boolean)).toBe(true);
+      old.forEach((o, i) => o && expect(wanted[i]).not.toBeNull());
+    }
+  });
+
+  it('counts a picture old from three steps after it went in, and the starting picture from step 3', () => {
+    const b: HatchBrief = {
+      level: 5,
+      initialStored: 'pebble',
+      queue: ['shell', 'leaf', 'star', 'acorn', 'shell', 'leaf', 'star', 'acorn'],
+      target: 'pebble',
+      preset: [false, false, false, false],
+      kinds: ['shell', 'leaf', 'star', 'acorn'],
+    };
+    // Only the star's hatch is open: the pebble stays for steps 1–2, the star goes in at steps 3 and 7.
+    const h = [false, false, true, false];
+    expect(pictureAges(b, h)).toEqual([1, 2, 0, 1, 2, 3, 0, 1]);
+    expect(oldCells(b, h)).toEqual([false, false, false, false, false, true, false, false]);
+    expect(pictureAges(b, [false, false, false, false])).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    // Level 4 never marks a cell.
+    expect(oldSign(hatchBriefs(4, new Rng(3))[0]).some(Boolean)).toBe(false);
+  });
+
+  it('helps toward the one answer from the all-shut start', () => {
+    for (const b of briefs.slice(0, 100)) {
+      let h = [...b.preset];
+      for (let n = 0; n < 5; n++) {
+        const at = helpFor(h, b);
+        if (at === null) break;
+        h = h.map((v, i) => (i === at ? !v : v));
+      }
+      expect(passes(b, h)).toBe(true);
+    }
+  });
 });

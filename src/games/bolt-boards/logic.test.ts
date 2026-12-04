@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { cpuNow } from '../../test-support/cpu-time';
 import { computeView } from '../../engine/view';
 import {
   apply,
@@ -433,9 +434,9 @@ describe('Bolt Boards level 8, Plenty of holes', () => {
           expect(hintMove(p, s, plan)).toBeNull();
           continue;
         }
-        const t0 = performance.now();
+        const t0 = cpuNow();
         const h = hintMove(p, s, plan);
-        worst = Math.max(worst, performance.now() - t0);
+        worst = Math.max(worst, cpuNow() - t0);
         expect(h && 'move' in h && removed(remove(p, s, h.move.bolt, true, h.move.hole))).toBe(true);
       }
       let s: State = startState(p);
@@ -495,9 +496,9 @@ describe('Bolt Boards hints', () => {
     for (const { plan, p } of all().filter((x) => x.plan.holes && x.plan.par)) {
       for (const s of reachable(p, true, 120)) {
         if (done(p, s, plan.goal)) continue;
-        const t0 = performance.now();
+        const t0 = cpuNow();
         const h = hintMove(p, s, plan);
-        worst = Math.max(worst, performance.now() - t0);
+        worst = Math.max(worst, cpuNow() - t0);
         const len = solve(p, s, plan);
         expect(len).not.toBeUndefined();
         if (len === null) {

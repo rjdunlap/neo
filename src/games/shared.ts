@@ -85,28 +85,64 @@ export function trainArt(): Container {
   return c;
 }
 
+/**
+ * Robot Path's wind-up toy robot, cut from paper: a boxy head with a dark face screen, bolt ears and a spring antenna, a
+ * body with a chest panel and two buttons, little arms with mitten hands, and a tread on three wheels. Drawn around its
+ * feet (the tread's bottom sits on y = 0) in a 100-unit box, so `size` is its width; it stands about 1.45 sizes tall.
+ */
 export function robotArt(size = 100): Container {
   const c = new Container();
+  const t = swatch.teal;
+  const screen = 0x2c4a54;
   const g = new Graphics()
-    .roundRect(-50, -105, 100, 80, 18)
-    .fill(swatch.teal.fill)
-    .stroke({ width: 5, color: swatch.teal.line })
-    .circle(-20, -70, 11)
-    .circle(20, -70, 11)
+    // Tread and wheels.
+    .roundRect(-44, -24, 88, 22, 11)
+    .fill(swatch.purple.fill)
+    .stroke({ width: 4, color: swatch.purple.line });
+  for (const x of [-26, 0, 26]) g.circle(x, -13, 7).fill(swatch.purple.line).circle(x, -13, 2.5).fill(cream);
+  // Arms (behind the body) with mitten hands.
+  for (const side of [-1, 1])
+    g.poly([side * 34, -62, side * 52, -50, side * 50, -34, side * 40, -36, side * 41, -46, side * 30, -52])
+      .fill(t.line)
+      .circle(side * 46, -30, 9)
+      .fill(swatch.yellow.fill);
+  g
+    // Neck, then body with its chest panel and buttons.
+    .rect(-10, -70, 20, 10)
+    .fill(t.line)
+    .roundRect(-36, -64, 72, 42, 12)
+    .fill(t.fill)
+    .stroke({ width: 4, color: t.line })
+    .roundRect(-22, -57, 44, 26, 6)
     .fill(cream)
-    .circle(-18, -70, 5)
-    .circle(22, -70, 5)
-    .fill(ink)
-    .roundRect(-20, -45, 40, 8, 4)
-    .fill(swatch.teal.line)
-    .moveTo(0, -105)
-    .lineTo(0, -125)
-    .stroke({ width: 6, color: swatch.teal.line })
-    .circle(0, -130, 8)
+    .circle(-9, -44, 5)
+    .fill(swatch.red.fill)
+    .circle(9, -44, 5)
     .fill(swatch.yellow.fill)
-    .roundRect(-40, -20, 30, 18, 7)
-    .roundRect(10, -20, 30, 18, 7)
-    .fill(swatch.purple.fill);
+    // Bolt ears, then the head and its face screen.
+    .roundRect(-55, -104, 12, 22, 5)
+    .roundRect(43, -104, 12, 22, 5)
+    .fill(swatch.yellow.fill)
+    .roundRect(-46, -118, 92, 52, 16)
+    .fill(t.fill)
+    .stroke({ width: 4, color: t.line })
+    .roundRect(-34, -110, 68, 36, 11)
+    .fill(screen)
+    .ellipse(-14, -94, 6, 8)
+    .ellipse(14, -94, 6, 8)
+    .fill(cream)
+    .moveTo(-8, -83)
+    .quadraticCurveTo(0, -77, 8, -83)
+    .stroke({ width: 3, color: cream, cap: 'round' })
+    // Spring antenna with its bead.
+    .moveTo(0, -118)
+    .lineTo(-5, -122)
+    .lineTo(5, -127)
+    .lineTo(-5, -132)
+    .lineTo(0, -135)
+    .stroke({ width: 4, color: t.line, cap: 'round', join: 'round' })
+    .circle(0, -140, 8)
+    .fill(swatch.yellow.fill);
   c.addChild(g);
   c.scale.set(size / 100);
   return c;

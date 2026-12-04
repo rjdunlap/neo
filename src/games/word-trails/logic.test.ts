@@ -7,14 +7,17 @@ import {
   TrailRound,
   WORDS,
   board,
+  canFinish,
   cellsOf,
   describeLevel,
+  friendsReached,
   hops,
   layAt,
   moves,
   planRound,
   reaches,
   solutions,
+  spend,
   stickerWord,
   type Move,
   type Plan,
@@ -69,9 +72,9 @@ function spell(r: TrailRound, word: string, cross: readonly [number, number]) {
 }
 
 describe('Word Trails ladder', () => {
-  it('is school levels 1–3, each with a name and two maps', () => {
-    expect(LEVELS).toEqual({ school: { min: 1, max: 3 } });
-    for (const lv of [1, 2, 3]) {
+  it('is school levels 1–3 and grown-up 4–6, each with a name and two maps', () => {
+    expect(LEVELS).toEqual({ school: { min: 1, max: 3 }, grownup: { min: 4, max: 6 } });
+    for (const lv of [1, 2, 3, 4, 5, 6]) {
       expect(describeLevel(lv)).toBe(MAPS[lv].name);
       expect(MAPS[lv].maps).toHaveLength(2);
     }
@@ -89,18 +92,22 @@ describe('Word Trails ladder', () => {
 });
 
 describe.each(plans.map((p) => [name(p), p] as const))('%s', (_, plan) => {
-  it('fits the map: the starting word on it, the friend on an empty square', () => {
+  it('fits the map: the starting word on it, each friend on its own empty square', () => {
     const cells = cellsOf(plan.start);
     expect(cells.every(([c, r]) => c >= 0 && c < COLS && r >= 0 && r < ROWS)).toBe(true);
-    const [fc, fr] = plan.friend;
-    expect(fc >= 0 && fc < COLS && fr >= 0 && fr < ROWS).toBe(true);
-    expect(board([plan.start]).has(`${fc},${fr}`)).toBe(false);
-    expect(reaches(plan, [plan.start])).toBe(false);
+    expect(plan.friends).toHaveLength(plan.level >= 4 ? 2 : 1);
+    expect(new Set(plan.friends.map(String)).size).toBe(plan.friends.length);
+    for (const [fc, fr] of plan.friends) {
+      expect(fc >= 0 && fc < COLS && fr >= 0 && fr < ROWS).toBe(true);
+      expect(board([plan.start]).has(`${fc},${fr}`)).toBe(false);
+    }
+    expect(friendsReached(plan, [plan.start])).toEqual([]);
   });
 
-  it('is solvable, with more than one accepted trail', () => {
+  it('is solvable; school maps accept more than one trail', () => {
     const all = solutions(plan);
-    expect(all.length).toBeGreaterThanOrEqual(2);
+    // A grown-up map may have one way through: finding it, and keeping its letters, is the puzzle.
+    expect(all.length).toBeGreaterThanOrEqual(plan.level >= 4 ? 1 : 2);
     for (const s of all) expect(reaches(plan, [plan.start, ...s])).toBe(true);
     // Every accepted word is a reviewed trail word.
     for (const s of all) for (const w of s) expect(WORDS.has(w.word)).toBe(true);
@@ -113,7 +120,7 @@ describe.each(plans.map((p) => [name(p), p] as const))('%s', (_, plan) => {
 
   it('the next moves from a fresh round finish it with no miss', () => {
     const r = new TrailRound(plan);
-    expect(playOut(r)).toBeLessThanOrEqual(12);
+    expect(playOut(r)).toBeLessThanOrEqual(3 * Math.floor(plan.rack.length / 2) + 1);
     expect(r.done).toBe(true);
     expect(r.misses).toBe(0);
   });
@@ -145,7 +152,7 @@ describe('spelling a crossing', () => {
   it('a word crossing the trail is laid down through its letter', () => {
     const r = new TrailRound(sand);
     const out = spell(r, 'PAN', [2, 2]);
-    expect(out).toEqual({ kind: 'placed', word: 'PAN', reaches: true });
+    expect(out).toEqual({ kind: 'placed', word: 'PAN', reaches: true, more: true });
     expect(r.laid[0].laid).toEqual({ word: 'PAN', col: 2, row: 0, dir: 'down' });
     expect(r.lettersLeft.sort()).toEqual(['I', 'T']);
   });
@@ -279,5 +286,93 @@ describe('walking the trail', () => {
   it('the sticker word is one of its three', () => {
     expect(['MAP', 'SUN', 'POT']).toContain(stickerWord(7));
     expect(stickerWord(-3)).toBe(stickerWord(3));
+  });
+});
+
+describe('the grown-up rung: two friends', () => {
+  const grown = plans.filter((p) => p.level >= 4);
+
+  it('no single word reaches both friends', () => {
+    for (const p of grown)
+      expect(moves([p.start], p.rack).some((m) => reaches(p, [p.start, m.laid]))).toBe(false);
+  });
+
+  it('level 5 has a near friend one word away and a far one that is not; level 6 needs four words', () => {
+    for (const p of grown.filter((x) => x.level === 5)) {
+      const one = p.friends.filter((f) =>
+        moves([p.start], p.rack).some((m) =>
+          friendsReached(p, [p.start, m.laid]).some((x) => String(x) === String(f)),
+        ),
+      );
+      expect(one, name(p)).toHaveLength(1);
+      expect(Math.min(...solutions(p).map((s) => s.length))).toBe(3);
+    }
+    for (const p of grown.filter((x) => x.level === 6))
+      expect(Math.min(...solutions(p).map((s) => s.length)), name(p)).toBe(4);
+  });
+
+  it('has a tile to save: a first word that reaches one friend and spends a letter the other one needs', () => {
+    for (const p of grown) {
+      const reachOne = moves([p.start], p.rack).filter(
+        (m) => friendsReached(p, [p.start, m.laid]).length === 1,
+      );
+      const traps = reachOne.filter((m) => !canFinish(p, [p.start, m.laid], spend(p.rack, m)));
+      expect(traps.length, name(p)).toBeGreaterThan(0);
+      // And the trail itself never needs the trap: every solution finishes from its own first word.
+      for (const s of solutions(p))
+        expect(
+          traps.some((t) =>
+            s.some(
+              (w) =>
+                w.word === t.laid.word &&
+                w.col === t.laid.col &&
+                w.row === t.laid.row &&
+                w.dir === t.laid.dir,
+            ),
+          ),
+        ).toBe(false);
+    }
+  });
+
+  it('the next moves recover from every trap: the back arrow first, then the trail, with no miss', () => {
+    for (const p of grown)
+      for (const m of moves([p.start], p.rack).filter(
+        (x) => !canFinish(p, [p.start, x.laid], spend(p.rack, x)),
+      )) {
+        const r = new TrailRound(p);
+        expect(spell(r, m.laid.word, cellsOf(m.laid)[m.at]).kind).toBe('placed');
+        expect(r.nextMove()).toEqual({ undo: true });
+        playOut(r);
+        expect(r.done, `${name(p)} after ${m.laid.word}`).toBe(true);
+        expect(r.misses).toBe(0);
+      }
+  });
+
+  it('a word that reaches one friend says so; the walk visits it and stops short of the other', () => {
+    const pond = grown.find((p) => p.start.word === 'POND')!;
+    const r = new TrailRound(pond);
+    // PAT reaches the lower friend and spends the T that TIN needs.
+    expect(spell(r, 'PAT', [1, 2])).toEqual({ kind: 'placed', word: 'PAT', reaches: false, more: true });
+    expect(canFinish(pond, r.words, r.lettersLeft)).toBe(false);
+    const walk = r.go();
+    expect(walk.reached).toBe(false);
+    expect(walk.path).toContainEqual([1, 4]);
+    // Nothing left to lay toward the other friend: a counted walk.
+    expect(walk.counted).toBe(moves(r.words, r.lettersLeft).length === 0);
+    r.undo();
+    spell(r, 'PAD', [1, 2]);
+    expect(spell(r, 'TIN', [3, 2])).toEqual({ kind: 'placed', word: 'TIN', reaches: true, more: true });
+    const done = r.go();
+    expect(done.reached).toBe(true);
+    // The frog hops to both friends, ending on the second.
+    expect(done.path).toContainEqual([1, 4]);
+    expect(done.path).toContainEqual([3, 1]);
+    expect(pond.friends.map(String)).toContain(String(done.path.at(-1)));
+  });
+
+  it('the solver stays quick on the biggest rack', () => {
+    const t = performance.now();
+    for (const p of grown.filter((x) => x.level === 6)) solutions(p);
+    expect(performance.now() - t).toBeLessThan(1500);
   });
 });

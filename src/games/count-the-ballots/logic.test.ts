@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { cpuNow } from '../../test-support/cpu-time';
 import {
   ALL_DEALS,
   CANDIDATES,
@@ -265,11 +266,11 @@ describe('Count the Ballots level 3: four rides, twelve ballots, two run-offs', 
   });
 
   it('deals quickly and varies with the seed', () => {
-    const t0 = performance.now();
+    const t0 = cpuNow();
     const seen = new Set(
       Array.from({ length: 50 }, (_, s) => JSON.stringify(makeRound(3, new Rng(s + 1)).hand)),
     );
-    expect(performance.now() - t0).toBeLessThan(2000);
+    expect(cpuNow() - t0).toBeLessThan(2000);
     expect(seen.size).toBe(50);
   });
 

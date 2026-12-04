@@ -1,5 +1,5 @@
 import { Container, Graphics } from 'pixi.js';
-import { cream, ink, swatch } from '../../art/palette';
+import { cream, ink, swatch, type Swatch } from '../../art/palette';
 import { label } from '../../ui/text';
 
 const WATER = 0xa9d8ea,
@@ -104,12 +104,12 @@ export function undoArt(s: number, live: boolean) {
   return g;
 }
 
-/** A soft ring on the friend's square, so the goal reads before the friend is spotted. */
-export function goalArt(s: number) {
+/** A soft ring on a friend's square in that friend's colour, so the goal reads before the friend is spotted. */
+export function goalArt(s: number, col: Swatch = swatch.pink) {
   return new Graphics()
     .circle(0, 0, s / 2 - 12)
-    .fill({ color: swatch.pink.light, alpha: 0.5 })
-    .stroke({ width: 4, color: swatch.pink.line, alpha: 0.7 });
+    .fill({ color: col.light, alpha: 0.5 })
+    .stroke({ width: 4, color: col.line, alpha: 0.7 });
 }
 
 /** The island and sticker picture: a little map with a word crossing another. */

@@ -12,6 +12,9 @@ export const VOICE = {
   'word-herd.start.3': [
     'Two rocks! Look at the pen first. You may need to walk the sheep somewhere before a wait can help.',
   ],
+  'word-herd.start.4': [
+    'Two herds! Both walk when you call, and one herd stops the other. A wait keeps its letters until a herd stops on it, so only one can stand at a time.',
+  ],
   'word-herd.letter': ['{letter}.'],
   'word-herd.call': ['Call! Now tap a bell.'],
   'word-herd.wait': ['Wait! Now tap a stump.'],
@@ -22,6 +25,9 @@ export const VOICE = {
   'word-herd.blocked.fence': [
     'The fence is right there, so the sheep cannot walk that way. Try another bell.',
   ],
+  'word-herd.blocked.herd': [
+    'The other herd is right there, so nothing can walk that way. Try another bell.',
+  ],
   'word-herd.taken': ['The sheep cannot wait on that stump right now.'],
   'word-herd.waitset': ['The sheep will stop on this stump.'],
   'word-herd.held': ['The sheep stopped to wait on the stump.'],
@@ -29,5 +35,6 @@ export const VOICE = {
   'word-herd.unwait': ['The wait comes off the stump.'],
   'word-herd.nothing': ['Spell a call with the letters.'],
   'word-herd.home': ['The sheep are home in the barn!'],
+  'word-herd.onehome': ['One herd is in the barn. Now the other!'],
   'word-herd.hint': ['Try the one that glows.'],
 };

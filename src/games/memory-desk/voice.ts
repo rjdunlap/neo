@@ -60,4 +60,13 @@ export const VOICE = {
   'md4.check-fail': ['After step {n}, the window shows something different from the sign row.'],
   'md4.check-pass': ['Every marked step matches the sign row!'],
   'md4.done': ['You worked out each picture hatch from the window alone, twice!'],
+  'md5.instruct': [
+    'Now eight pictures come in, through the four picture hatches. Some windows on the sign row show a picture kept from long ago. Set the hatches so the window matches every step it marks.',
+  ],
+  'md5.next': ['A new queue of eight and a new sign row. Set the picture hatches again.'],
+  'md5.untouched': ['Every hatch is shut. Open the hatches for the pictures that should go in.'],
+  'md5.check-fail': ['After step {n}, the window shows something different from the sign row.'],
+  'md5.check-old': ['After step {n}, the window should still show the {thing}.'],
+  'md5.check-pass': ['All eight steps fit the sign row!'],
+  'md5.done': ['You followed old pictures back through eight steps, twice!'],
 };

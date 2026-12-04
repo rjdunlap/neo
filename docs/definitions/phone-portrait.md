@@ -184,6 +184,7 @@ The upright `grownup` games below are measured from its own layout function at t
 | `pond-conga` | 44.7 | Hint and Start over, 88 units high | The pond is one swipe surface, so only the buttons are targets. Fixed 2026-11-18 (was 76 units, 38.6). |
 | `puddle-lens` | 55.9 | stop button | |
 | `pyramid-solitaire` | 50.8 | card | Level 8's covered back-card strips (36.6) are not targets until the card stands whole. |
+| `rainbreak` | 50.8 | cloud, 100 units | Levels 4–6, added 2026-12-03: circles and letters are 104 units (52.8); the nine letters go five to a row upright. |
 | `ribbon-workshop` | 49.8 | bow, scissors and Undo | |
 | `snowball-merge` | 50.8 | arrow | |
 | `sorting-machine` | 52.8 | machine button | |
@@ -195,7 +196,12 @@ The upright `grownup` games below are measured from its own layout function at t
 | `tile-pairs` | 50.8 | button, 100 units | Tiles are 108 units (54.8). |
 | `truth-bridge` | 52.8 | Help button | Levels 1–2, upright at 2 and 3 islanders. Sideways, the islanders stack as rows right of the caption bubble. |
 | `word-search` | 44.2 | letter square, 87 units, on a grid that fits; a 10 × 10 grid slides at 86 units (43.7) | Hint and Start over are 88 units high (44.7), fixed 2026-11-18 (were 72, 36.6). The larger grids (12 × 12 and 14 × 14) slide at 64-unit squares (32.5), which the band rule allows; the 10 × 10 grids were fixed 2026-11-18 (were 69 units, 35.0). The square size is `touchSquare` in `src/games/word-search/layout.ts`. |
+| `word-trails` | 63.0 | map square, 124 units | Levels 4–6, added 2026-12-03: the letters and the word line are the same size; Go and the back arrow are bigger. |
 | `word-code` | 44.7 | keyboard key, 96 × 88 units | The grown-up five-letter level 3 (7 × 4 keys). School tray keys and picture cards are larger. |
+| `letter-bumpers` | 60.9 | tilt arrow, 120 units | Levels 4–5, added 2026-12-03: the grown-up rung keeps the school table, so the launch pads (160 units, 81.4) and Shoot (140 units, 71.1) are larger than the tilt arrows. |
+| `rhyme-rally` | 76.2 | line card, 150 units | Level 4, added 2026-12-03: three whole-line cards stacked full width; the drum, Play and Next are 150 units too. |
+| `word-herd` | 52.8 | letter tile, 104 units | Level 4, added 2026-12-03: the grown-up rung keeps the school layout with an eight-tile rack, so the bells and stumps are larger than the tiles; the back arrow is 110 units. |
+| `word-hop` | 60.9 | back arrow, 120 units | Levels 4–6, added 2026-12-03: the climb keeps the school layout, so platforms are larger than the back arrow; Jump is 140 units (71.1). |
 
 Most games are at about 44 pixels or more (`pond-conga`, `block-garden` and the Sudoku Garden buttons and 6 × 6 beds were fixed 2026-11-18, as were the buttons of `island-bridges`, `marble-jump` and `word-search`, the 10 × 10 grids of `word-search` and the seas of `island-bridges`). Marble Jump’s holes grew to 44.7 pixels on 2026-11-19. Sudoku Garden keeps its 42.7 px 9 × 9 bed.
 

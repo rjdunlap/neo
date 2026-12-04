@@ -342,7 +342,9 @@ class DayByDay implements Game {
           .stroke({ width: active ? 4 : 2, color: active ? swatch.teal.line : wood.line }),
       );
       const named = placed && !this.skies;
-      const name = label(named ? DAYS[i] : String(i + 1), named ? 17 : 28);
+      // Day names 20 units (about 10 px on a phone), held inside the 108-unit card for "Wednesday".
+      const name = label(named ? DAYS[i] : String(i + 1), named ? 20 : 28);
+      if (name.width > 94) name.scale.set(94 / name.width);
       name.y = -30;
       node.addChild(name);
       if (i < this.recorded) {

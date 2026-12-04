@@ -5,19 +5,8 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import type { Game, GameContext, TouchIntent } from '../types';
-import {
-  BEAM,
-  birdBox,
-  claimPicture,
-  heart,
-  hilltopHouse,
-  PAPER,
-  paperArt,
-  paw,
-  seasideHouse,
-  shop,
-  WALL,
-} from './case';
+import { atticRoom } from './art';
+import { birdBox, claimPicture, heart, hilltopHouse, PAPER, paperArt, paw, seasideHouse, shop } from './case';
 import {
   captionPaper,
   CAPTIONS,
@@ -394,16 +383,7 @@ export class AtticExhibit implements Game {
   private layout() {
     const v = this.view,
       L = this.L;
-    this.bg.clear().rect(0, 0, v.w, v.h).fill(WALL);
-    this.bg.rect(0, v.h - 120, v.w, 120).fill(wood.light);
-    this.bg.poly([0, 0, v.w * 0.32, 0, 0, v.h * 0.42]).fill({ color: BEAM, alpha: 0.35 });
-    this.bg.poly([v.w, 0, v.w * 0.68, 0, v.w, v.h * 0.42]).fill({ color: BEAM, alpha: 0.35 });
-    this.bg
-      .moveTo(v.w * 0.32, 0)
-      .lineTo(0, v.h * 0.42)
-      .moveTo(v.w * 0.68, 0)
-      .lineTo(v.w, v.h * 0.42)
-      .stroke({ width: 14, color: BEAM });
+    atticRoom(this.bg, v, { floor: 120 });
     // The museum card the captions hang on.
     const r0 = L.rows[0],
       r2 = L.rows[2];
