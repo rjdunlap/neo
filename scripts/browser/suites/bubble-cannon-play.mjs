@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 
 // Bubble Cannon upright on a 390 × 844 touch phone: level 1 played by the solver's aims, then level 3 with two shots that
-// stick touching none of their colour (two misses, then the glow: one hint), finished by the solver. One sticker a round.
+// stick touching none of their colour (two misses, then the glow: one hint), finished by the solver; level 4 (the bunch
+// boards) played by the solver; level 5 held on a bounced aim (the path stops at the post and the landing ghost hides),
+// let go, then finished by the solver. One sticker a round.
 export function createSuite({ page, launch, finished, screenshot }) {
   const id = 'bubble-cannon';
   const idle = () =>
@@ -9,9 +11,9 @@ export function createSuite({ page, launch, finished, screenshot }) {
       timeout: 20000,
     });
 
-  /** Tap the board 300 units from the cannon along `angle`, as a quick tap that fires toward it. */
-  async function tapAim(angle) {
-    const at = await page.evaluate(async (angle) => {
+  /** The page point 300 units from the cannon along `angle`. */
+  const aimPoint = (angle) =>
+    page.evaluate(async (angle) => {
       const { CANNON } = await import('/src/games/bubble-cannon/logic.ts');
       const g = neo.scene.game;
       const rad = (angle * Math.PI) / 180;
@@ -22,6 +24,10 @@ export function createSuite({ page, launch, finished, screenshot }) {
         y: rect.top + (p.y * rect.height) / neo.pixi.screen.height,
       };
     }, angle);
+
+  /** Tap the board 300 units from the cannon along `angle`, as a quick tap that fires toward it. */
+  async function tapAim(angle) {
+    const at = await aimPoint(angle);
     await page.touchscreen.tap(at.x, at.y);
     await page.waitForTimeout(150);
     await idle();
@@ -90,6 +96,47 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await playOut();
     await finished(id);
     assert.deepEqual(await lastRound(), { misses: 2, hints: 1, level: 3 });
+
+    await launch(id, 4);
+    await idle();
+    await page.waitForTimeout(600);
+    await screenshot('bubble-cannon-4-portrait');
+    assert.equal(
+      await page.evaluate(() => neo.scene.game.rounds[0].necks.length),
+      2,
+      'two bunches hang by their necks',
+    );
+    await playOut();
+    await finished(id);
+    assert.deepEqual(await lastRound(), { misses: 0, hints: 0, level: 4 });
+
+    await launch(id, 5);
+    await idle();
+    await page.waitForTimeout(600);
+    // Hold on an aim that bounces: the path stops at the post with an arrow, and no landing ghost shows.
+    const bounced = await page.evaluate(async () => {
+      const { AIMS, trace } = await import('/src/games/bubble-cannon/logic.ts');
+      const g = neo.scene.game;
+      return AIMS.find((a) => a > 120 && trace(g.state, a).bounces > 0) ?? null;
+    });
+    assert.notEqual(bounced, null, 'an aim that bounces exists');
+    const at = await aimPoint(bounced);
+    await page.mouse.move(at.x, at.y);
+    await page.mouse.down();
+    await page.waitForTimeout(250);
+    const held = await page.evaluate(() => {
+      const g = neo.scene.game;
+      return { aiming: !!g.aiming, ghost: g.ghost.children.length, bounces: g.preview?.path.bounces ?? 0 };
+    });
+    assert.ok(held.aiming && held.bounces > 0, 'the press aims along a bounced path');
+    assert.equal(held.ghost, 0, 'a bounced aim hides its landing');
+    await screenshot('bubble-cannon-5-guess');
+    await page.mouse.up();
+    await page.waitForTimeout(150);
+    await idle();
+    await playOut();
+    await finished(id);
+    assert.equal((await lastRound()).level, 5);
   }
   return { bubbleCannonPlay };
 }

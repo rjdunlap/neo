@@ -4,9 +4,15 @@ import type { GameHowTo } from '../types';
 export const HOW_TO: GameHowTo = {
   goal: 'Pop the bubbles to bring every friend down to the water.',
   steps: [
-    { from: 1, to: 3, text: 'Point where the bubble should go and let go.' },
-    { from: 1, to: 3, text: 'Three of a colour pop, and anything left hanging from nothing drifts down.' },
-    { from: 3, to: 3, text: 'Bounce it off a post to reach around.' },
+    { from: 1, to: 5, text: 'Point where the bubble should go and let go.' },
+    { from: 1, to: 5, text: 'Three of a colour pop, and anything left hanging from nothing drifts down.' },
+    { from: 3, to: 5, text: 'Bounce it off a post to reach around.' },
+    { from: 4, to: 4, text: 'Pop the one that holds a bunch, and the whole bunch comes down.' },
+    {
+      from: 5,
+      to: 5,
+      text: 'The path stops at the post: it leaves the post at the same slant it came in.',
+    },
   ],
   finish: 'Every friend is in the tide pool.',
   note: [
@@ -17,7 +23,7 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 2,
-      to: 3,
+      to: 5,
       text: 'A bubble that lands touching none of its colour counts as a miss; building a pair never does. After two misses the path to a good shot glows, which counts as a hint.',
     },
     {

@@ -18,6 +18,7 @@ import {
   friendsOn,
   keepOrLoad,
   loadNext,
+  pathToPost,
   planFor,
   POOL,
   roundBoards,
@@ -153,9 +154,7 @@ class BubbleCannon implements Game {
 
   start() {
     this.showBoard(0);
-    void this.ctx.instruct(
-      this.plan.kind === 'post' ? 'bubble-cannon.instruct-post' : 'bubble-cannon.instruct-match',
-    );
+    void this.ctx.instruct(this.plan.instruct);
   }
 
   resize(v: View) {
@@ -274,15 +273,34 @@ class BubbleCannon implements Game {
     this.cannon.rotation = this.loaded.rotation * 0.5;
     const shot = shoot(this.state, this.load, angle);
     this.preview = shot;
-    this.drawPath(this.pathG.clear(), shot, 0xffffff, 0.9);
+    // Level 5: a bounced aim shows the path only to the first post, with an arrow, and hides where it lands.
+    const guess = !!this.plan.shortPath && shot.path.bounces > 0;
+    this.pathG.clear();
+    if (guess) this.drawToPost(this.pathG, shot);
+    else this.drawPath(this.pathG, shot, 0xffffff, 0.9);
     this.ghost.removeChildren().forEach((c) => c.destroy({ children: true }));
-    if (shot.cell) {
+    if (shot.cell && !guess) {
       const g = bubbleArt(this.load === 'rainbow' ? 'rainbow' : this.load);
       const p = centre(shot.cell);
       g.position.set(p.x, p.y);
       this.ghost.addChild(g);
     }
-    this.setShimmer(shot);
+    this.setShimmer(guess ? null : shot);
+  }
+
+  /** The dotted path up to the first post, and a small arrow there pointing the way it came in. */
+  private drawToPost(g: Graphics, shot: Shot) {
+    const [a, b] = pathToPost(shot.path);
+    this.dotted(g, [a, b], 0xffffff, 0.9);
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    const ux = (b.x - a.x) / len,
+      uy = (b.y - a.y) / len;
+    const tip = { x: b.x - ux * 6, y: b.y - uy * 6 };
+    const back = { x: tip.x - ux * 34, y: tip.y - uy * 34 };
+    g.poly([tip.x, tip.y, back.x - uy * 18, back.y + ux * 18, back.x + uy * 18, back.y - ux * 18]).fill({
+      color: 0xffffff,
+      alpha: 0.95,
+    });
   }
 
   private setShimmer(shot: Shot | null) {
@@ -391,7 +409,8 @@ class BubbleCannon implements Game {
       // Awaited, so the next colour's name does not cut the hint off.
       await this.ctx.say('bubble-cannon.find', { colour });
       if (this.finished) return;
-      if (this.plan.kind === 'post' && shot.path.bounces) await this.ctx.say('bubble-cannon.watch-post');
+      if (this.plan.kind === 'bunch') await this.ctx.say('bubble-cannon.holds');
+      else if (this.plan.kind === 'post' && shot.path.bounces) await this.ctx.say('bubble-cannon.watch-post');
       if (this.finished) return;
     }
     void this.afterShot(shot);
