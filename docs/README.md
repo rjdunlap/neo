@@ -158,6 +158,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Pack & Unpack 4](definitions/pack-unpack-grownup.md) | Level 4, which way round: six stops in any order, a crate that empties from the top and a bench to repack; grown-up; defined, not built |
 | [Sea Lift 6](definitions/sea-lift-6.md) | Level 6, the ride log: legs up and down across the water to where a friend ends, or back to where one got on; grown-up |
 | [Garden Rows level 11](definitions/garden-rows-bee.md) | Puzzle-pages PP4, The bee counts tall flowers: a 3×3 bed with visibility clues viewed from each gate |
+| [Adventure Walk 6](definitions/adventure-walk-6.md) | Level 6, a longer map: the friend calls three ways, then two, and she taps each way on its place along a five-place map; school, after level 5; defined, not built |
 | [Garden Rows level 12](definitions/garden-rows-two-flower-beds.md) | Two-flower beds: a 4×4 bed with two packets, two of each flower in every row and column; school 11–12 |
 | [Campsite](definitions/campsite.md) | Puzzle-pages PP6, school level 1: pitch three tents using row and column counts and one shared-edge pairing per tree |
 | [Campsite 2](definitions/campsite-2.md) | Level 2, big camp: a 7 × 7 camp with eight trees for grown-ups, an audited bank and a rule solver for help |

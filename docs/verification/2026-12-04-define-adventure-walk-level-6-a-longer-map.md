@@ -1,0 +1,6 @@
+# 2026-12-04 — Define Adventure Walk level 6, A longer map (PR #2786)
+
+**Changed:** docs only. A new [definition](../definitions/adventure-walk-6.md) for school level 6, from the first definition's *What comes next*: the friend's calls on a five-place map, three ways then two, each way tapped on its tile, an out-of-order tile free. Its build line is `docs/ready/next/2059-adventure-walk-level-6-a-longer-map.md`; the define line is removed. The first definition's status and *What comes next* now point to it.
+**Probed while defining:** a scratch script (not committed) placed the definition's wide and tall map points with 260×200 tiles, the door, the picnic and the badge at seven views (1024×768, 1662×768, 1024×1365, 768×1662, 768×1366, 768×1206, 768×1231): all inside, no overlaps, tiles 30 apart, the home button and guide's corner clear. The walker's tap area, the footprint lanes and the notch view were not probed; the build's layout test covers them.
+**Ran:** `node scripts/check-links.mjs`, `node scripts/ready.mjs`, `git diff --check`, `npm run format:check`, `npx vitest run scripts/ready.test.mjs scripts/docs-map.test.mjs scripts/verification.test.mjs`.
+**Not run:** typecheck, unit tests, build, browser and offline checks (docs only; no game changed). No coverage row, since no suite ran.
