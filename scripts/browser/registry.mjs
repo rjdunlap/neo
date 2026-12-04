@@ -1504,6 +1504,7 @@ export async function runSuite(suite, fixture) {
       kit.store.flush();
       neo.go.start();
     });
+    await scene('ChooserScene');
     await pickFirst();
     // Since the cutover (#2336) the hub is Home's yard, or the day's six first on a phone (`src/rework.ts`).
     await page.waitForFunction(

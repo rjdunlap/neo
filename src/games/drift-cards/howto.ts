@@ -12,6 +12,11 @@ export const HOW_TO: GameHowTo = {
       to: 3,
       text: 'Lay a patch of arrows into the fog and press Check: it fits if every returned card would land where it was found.',
     },
+    {
+      from: 4,
+      to: 4,
+      text: 'Tap two boats whose cards would land somewhere different for every patch. Press Drop, then lay in the patch that fits the returned cards and press Check.',
+    },
   ],
   finish: 'The round ends when every card has been found.',
   note: [
@@ -30,6 +35,11 @@ export const HOW_TO: GameHowTo = {
       from: 3,
       to: 3,
       text: 'Trying patches in the fog is free. A Check that a card rules out is a miss (that card rides her arrows to the wrong beach), once per patch; after two, the right patch glows (one hint). Show me names the card that rules out her patch (one hint). The fog never shows its arrows until she lays a patch in. About 9 and up.',
+    },
+    {
+      from: 4,
+      to: 4,
+      text: 'Laying patches, tracing and raising cards are free. Drop tests the pair and Check tests the patch.',
     },
     {
       text: 'A pretend sea whose currents stay still. Real currents are driven by wind, tides and differences in the water, so they shift; scientists really do learn about them from drift cards that finders report.',

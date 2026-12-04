@@ -166,7 +166,7 @@ export function fogArt(cell: number, open: boolean): Graphics {
 }
 
 /** A 160-unit patch card centred on (0, 0) showing its four arrows large; `children[0]` is the ring shown while it is in the fog. */
-export function patchCardArt(patch: readonly Dir[]): Container {
+export function patchCardArt(patch: readonly Dir[], label?: string): Container {
   const c = new Container();
   const ring = new Graphics()
     .roundRect(-86, -86, 172, 172, 26)
@@ -181,13 +181,33 @@ export function patchCardArt(patch: readonly Dir[]): Container {
     .stroke({ color: SEA_DARK, width: 2, alpha: 0.5 });
   patch.forEach((d, i) => arrow(g, (i % 2 ? 1 : -1) * 36, (i < 2 ? -1 : 1) * 36, 66, d));
   c.addChild(ring, g);
+  if (label) {
+    const badge = new Graphics().circle(-64, -64, 16).fill(0xffffff).stroke({ color: SEA_DARK, width: 2 });
+    const letter = new Text({
+      text: label,
+      style: { fontFamily: 'Nunito, sans-serif', fontSize: 22, fontWeight: '800', fill: ink },
+    });
+    letter.anchor.set(0.5);
+    letter.position.set(-64, -64);
+    c.addChild(badge, letter);
+  }
   return c;
 }
 
 /** Check: a 130-unit green button with a tick, centred on (0, 0). */
-export function checkArt(): Graphics {
+export function checkArt(drop = false): Graphics {
   const g = new Graphics();
   g.roundRect(-62, -62, 124, 124, 28).fill(swatch.green.fill).stroke({ color: swatch.green.line, width: 5 });
+  if (drop) {
+    g.roundRect(-23, -36, 46, 30, 6).fill(WOOD).stroke({ color: WOOD_LINE, width: 3 });
+    g.moveTo(0, 5)
+      .lineTo(0, 34)
+      .moveTo(-13, 22)
+      .lineTo(0, 35)
+      .lineTo(13, 22)
+      .stroke({ color: 0xffffff, width: 8, cap: 'round', join: 'round' });
+    return g;
+  }
   g.moveTo(-30, 2)
     .lineTo(-8, 26)
     .lineTo(32, -24)
