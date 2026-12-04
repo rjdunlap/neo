@@ -67,6 +67,15 @@ export const PLANS: readonly Plan[] = [
     boats: [1, 4],
     split: true,
   },
+  {
+    level: 4,
+    mode: 'patch',
+    name: 'Fewest cards: pick two boats whose returns can tell every patch apart',
+    cols: 6,
+    rows: 4,
+    boats: [0, 2, 4],
+    split: true,
+  },
 ];
 
 export const dcPlan = (level: number): Plan =>
@@ -74,7 +83,7 @@ export const dcPlan = (level: number): Plan =>
 
 export const BAND_LEVELS: BandLevels = {
   school: { min: 1, max: 3 },
-  grownup: { min: 3, max: 3 },
+  grownup: { min: 3, max: 4 },
 };
 
 /** The longest drift any cell may have, in cells (about 3.5 s at the drift's pace). */
@@ -305,7 +314,7 @@ export interface ShownSea {
 }
 
 /** The sea the screen draws and traces: her patch in the fog, or the fogged cells masked (all 's' placeholders). */
-export function shownSea(pc: PatchCase, option: number | null): ShownSea {
+export function shownSea(pc: Pick<PatchCase, 'sea' | 'at' | 'options'>, option: number | null): ShownSea {
   if (option !== null) return { sea: filled(pc.sea, pc.at, pc.options[option]), fog: [] };
   return { sea: filled(pc.sea, pc.at, ['s', 's', 's', 's']), fog: patchCells(pc.at) };
 }
@@ -318,7 +327,8 @@ export function traceShown(shown: ShownSea, cell: Cell, ahead = 2): Cell[] {
   return stop < 0 ? out : out.slice(0, stop);
 }
 
-const optionSea = (pc: PatchCase, option: number) => filled(pc.sea, pc.at, pc.options[option]);
+const optionSea = (pc: Pick<PatchCase, 'sea' | 'at' | 'options'>, option: number) =>
+  filled(pc.sea, pc.at, pc.options[option]);
 
 /** The first return (in boat order) that lands elsewhere with this option in the fog, and where; null when it fits. */
 export function contradictedBy(
@@ -440,6 +450,108 @@ export function patchRound(rng: Rng, authored: boolean): PatchCase {
   // The authored case's options in a seeded order on screen.
   const options = rng.shuffle([...AUTHORED_3.options]);
   return { ...AUTHORED_3, options, answer: options.indexOf(AUTHORED_3.options[AUTHORED_3.answer]) };
+}
+
+// Level 4: plan the drops -------------------------------------------------------------------------
+
+export interface PlanCase extends Omit<PatchCase, 'returns'> {
+  boats: number[];
+}
+
+export const AUTHORED_4: PlanCase = {
+  sea: parseSea(['→ ↓ ↓ ↓ ↓ →', '↓ ↓ ← ↓ ← ↓', '→ ↓ ← → → ↓', '← ↓ ← ← → ↓'], true),
+  at: { r: 1, c: 1 },
+  boats: [0, 2, 4],
+  options: [
+    ['s', 'w', 's', 'w'],
+    ['s', 'e', 's', 's'],
+    ['e', 'e', 's', 'w'],
+  ],
+  answer: 0,
+};
+
+const PLAN_PAIRS = [
+  [0, 1],
+  [0, 2],
+  [1, 2],
+] as const;
+type BoatPair = readonly [number, number];
+
+function decidingPairs(outcomes: readonly Beach[][]) {
+  return PLAN_PAIRS.filter(([a, b]) => new Set(outcomes.map((row) => [row[a], row[b]].join())).size === 3);
+}
+
+/** The beaches all three boats would reach under the given patch, in boat order. */
+export function landings(pc: PlanCase, option: number): Beach[] {
+  const sea = optionSea(pc, option);
+  return pc.boats.map((col) => drift(sea, col).beach);
+}
+
+export function confusedBy(pc: PlanCase, pair: readonly number[]): [number, number] | undefined {
+  const columns = pair.map((col) => pc.boats.indexOf(col));
+  const outcomes = pc.options.map((_, option) => {
+    const row = landings(pc, option);
+    return columns.map((i) => row[i]).join();
+  });
+  for (const [a, b] of PLAN_PAIRS) if (outcomes[a] === outcomes[b]) return [a, b];
+}
+
+export const decides = (pc: PlanCase, pair: readonly number[]): boolean =>
+  pair.length === 2 &&
+  pair[0] !== pair[1] &&
+  pair.every((col) => pc.boats.includes(col)) &&
+  !confusedBy(pc, pair);
+
+export function decidingPair(pc: PlanCase): BoatPair {
+  const [[a, b]] = decidingPairs(pc.options.map((_, i) => landings(pc, i)));
+  return [pc.boats[a], pc.boats[b]];
+}
+
+export const blind = (pc: PlanCase, col: number): boolean =>
+  pc.options.every((_, i) => !drift(optionSea(pc, i), col).path.some((cell) => inPatch(pc.at, cell)));
+
+export const planReturns = (pc: PlanCase, pair: readonly number[]): Return[] =>
+  pc.boats.filter((col) => pair.includes(col)).map((col) => ({ col, beach: drift(pc.sea, col).beach }));
+
+/** Choose from legal patches and reuse their three landings while checking pairs. */
+export function planCase(rng: Rng, authored = false): PlanCase {
+  if (!authored) {
+    const boats = [
+      ...rng.pick([
+        [0, 2, 4],
+        [1, 3, 5],
+      ]),
+    ];
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const sea = randomSea(rng, 6, 4, true);
+      if (!validSea(sea)) continue;
+      const at = { r: 1, c: rng.int(0, sea.cols - 2) };
+      const answer = patchCells(at).map(({ r, c }) => sea.cells[r][c]) as unknown as Patch;
+      const paths = boats.map((col) => drift(sea, col));
+      const actual = paths.map((path) => path.beach);
+      const candidates = rng.shuffle([...ALL_PATCHES]).flatMap((patch) => {
+        const distance = differ(patch, answer);
+        if (distance === 0 || distance > 2) return [];
+        const trial = filled(sea, at, patch);
+        if (!validSea(trial)) return [];
+        const beaches = boats.map((col) => drift(trial, col).beach);
+        return beaches.some((beach, i) => beach !== actual[i]) ? [{ patch, beaches }] : [];
+      });
+      for (let x = 0; x < candidates.length; x++) {
+        for (let y = x + 1; y < candidates.length; y++) {
+          const outcomes = [actual, candidates[x].beaches, candidates[y].beaches];
+          if (boats.some((_, i) => new Set(outcomes.map((row) => row[i])).size === 3)) continue;
+          const pairs = decidingPairs(outcomes);
+          if (pairs.length !== 1 || !pairs[0].every((i) => paths[i].path.some((cell) => inPatch(at, cell))))
+            continue;
+          const options = rng.shuffle([answer, candidates[x].patch, candidates[y].patch]);
+          return { sea, at, boats, options, answer: options.indexOf(answer) };
+        }
+      }
+    }
+  }
+  const options = rng.shuffle([...AUTHORED_4.options]);
+  return { ...AUTHORED_4, options, answer: options.indexOf(AUTHORED_4.options[AUTHORED_4.answer]) };
 }
 
 // Accounting --------------------------------------------------------------------------------------
