@@ -54,6 +54,10 @@ Refilled 2026-12-02 from the studies' hand-offs to game dives ([entry](verificat
 
 Refilled 2026-12-03 from the dives and studies: the grown-up rungs of Rainbreak, Word Trails and Word Hop, and definitions of Box Balance, Lift Rounds, Mixing Room and the school challenge lines ([entry](verification/2026-12-02-refill-next-ten-from-the-dives-and-studies.md)).
 
+Refilled 2026-12-04 from the definitions' *What comes next* sections, checked against `LEVELS` on `origin/main` and the open pull requests: Define Drift Cards *The wind changes* went to Next ten, and Define Puppet Workshop level 4 was done the same day ([PR #2776](https://github.com/rjdunlap/neo/pull/2776)); this one waits for Puppet Workshop level 4 to be built, since it takes the next free ID:
+
+- **Define `puppet-workshop` *A second cam shape*** (docs only; school; after level 4 *One rider anchored* is built; [definition's What comes next](definitions/puppet-workshop.md#what-comes-next)): a two-bump cam so the rider bobs twice a turn; test its profile and the flat-follower convexity condition (`r₀ + s + s″ > 0`) before it is drawn.
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.

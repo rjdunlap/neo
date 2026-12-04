@@ -1,4 +1,4 @@
-# Puppet Workshop: levels 1–2, first scene, and level 3, two riders (definition)
+# Puppet Workshop: levels 1–2, first scene, level 3, two riders, and level 4, this bird, that bird (definition)
 
 Defined 2026-11-30 as slice 4 of the [machines-and-tools study](../deep-dives/subjects/machines-tools.md#build-slices-in-order), from its [candidate row](../deep-dives/subjects/machines-tools.md#candidates-and-fit) and the [recommendation row](../deep-dives/subjects/RECOMMENDATIONS.md#machines-and-tools-recommendations). Docs only: no game, ID registration, voice line, save field or band exists yet.
 
@@ -177,10 +177,68 @@ Defined 2026-12-01 from the [READY line](../READY.md) and the study's U row ("se
 
 New levels on an existing interaction (taps on a crank and a cam): typecheck, the rule and upright tests above plus registry, lands, how-to and barrels tests, one filtered scripted play of level 3 (a case turned with an unmet pair, a cam-1 flip that meets it, Show a hint on the next case, finish), one upright phone screenshot of level 3, and `fingerdemo` at level 3. `npm run build` only if shared files change.
 
+## Level 4 *This bird, that bird*
+
+Defined 2026-12-04 from the [READY line](../READY.md) (its working title *One rider anchored*) and this page's [What comes next](#what-comes-next). Not built yet; its build line is in [Next ten](../ready/next/1989-puppet-workshop-level-4-this-bird-that-bird.md). Everything in levels 1–3 stays as it is; this section adds to it.
+
+**Fun action and purpose:** the same two-bird box as level 3. The friend's ask now names **what each bird does** at the look: "make the bird by the flower stretch up and the far bird bow", or both stretch, or both bow. At level 3 either flip was right, because *together* and *take turns* only care how the two cams sit against each other. Here each bird's pose is pinned, so **exactly one of the four fit pairs** meets the ask, and some starts need **both** cams flipped. The learning purpose is the study's U row taken one step on: she still reads the phase between two riders, and now also has to set each cam's own phase against the shared crank, which means working out **which** cam to flip, not just that one should flip.
+
+### What changes in the model
+
+- **The asks:** a new request kind `Poses = [Ask, Ask]` (rider 1's pose at the look, rider 2's), so `Request = Ask | Pair | Poses`, with `isPoses(r)` beside `isPair`. All four poses are possible asks: `[stretch, stretch]`, `[stretch, bow]`, `[bow, stretch]`, `[bow, bow]`.
+- **Meeting it:** `metPoses(fit1, fit2, [a1, a2])` is `meets(fit1, a1) && meets(fit2, a2)`, reusing level 2's `meets`. Exactly one fit pair meets each ask (`fitFor(a)` is `unmetFit`'s opposite: stretch needs bump down, bow bump up). As at level 3, a case completes **the first time the crank reaches a look** (`k ≡ 2 (mod 4)`) with fits that meet the ask. At odd quarter turns both birds sit at `1·E` under every pair, so the look is still the judge.
+- **Wrong cams:** `wrongCams(fit1, fit2, ask)` lists the cams whose fit does not meet their bird's pose: none, `[1]`, `[2]` or `[1, 2]`. A case's **distance** is its length at the start.
+- **Box, riders, chains, colours and layout:** exactly level 3's (`boxFor`, `collarsFor`, `extentFor` and `workshopLayout` already take `level >= 3`), so **no geometry changes** and no new layout probe is needed; the rule tests re-run level 3's layout checks at level 4.
+
+### Rounds
+
+- **Level 4 round:** three asks, then a free show, as at levels 2–3.
+- **Authored first case:** ask `[stretch, bow]` from `(down, down)`. She turns twice: both birds stretch. The friend says "The far bird stretched. Can you make it bow?" Flipping cam 2 meets it. Flipping cam 1 instead is an experiment like any other: both birds now do the wrong thing at the look and the line says so. Distance 1, but the first case where only **one** of the two flips is right.
+- **Cases 2–3, seeded:** two asks drawn from the four poses, not both the same, and not the authored ask again as case 2. **At least one of the two starts at distance 2** (both cams wrong); the other starts at distance 1 or 2, drawn evenly. A distance-1 start flips the cam of a seeded bird (near or far), so over 500 seeds both cams are the wrong one in some first-flip cases. No case ever starts met.
+- **Free show:** "Your show!", both cams flip freely, Take a bow after `BOW_AFTER` (eight) quarter turns, as at levels 1 and 3.
+
+### Accounting and help
+
+- **Accounting** exactly as levels 2–3: misses always 0; at most **one hint per case**, shared by Show a hint, the glow and the supported finish. The free show counts nothing.
+- **Help order:** `help()` at level 4 returns `refit` (cam 1) when cam 1 is wrong, else `refit2` when cam 2 is wrong, else `turn`. Deterministic near-bird-first, so Show a hint, the supported finish and the ghost finger agree.
+- **Show a hint:** refits the first wrong cam (or turns once if the fits already meet the ask). At distance 2 a second Show a hint refits the other cam and is **not** a second hint (the case has already counted one).
+- **The glow:** after `GLOW_AFTER` looks with unchanged unmet fits, **only the wrong cams** glow and wiggle (level 3 glowed both, since either flip worked; here a glow on a right cam would mislead). A flip of a wrong cam that leaves the other still wrong resets the looks and the glow as any refit does, and the next glow shows only the one left.
+- **Supported finish:** `REFIT_AFTER` more looks after the glow refit the first wrong cam. At distance 2 the same cycle (glow, then refit) then fixes the second, still inside the case's one counted hint, so every case can finish untouched: at most two refits and, after each, two looks plus `REFIT_AFTER`. If she flips a **right** cam, that cam is now wrong, and help fixes it in the same order.
+
+### Role swap and the request card
+
+- **Two pictures, one per bird.** Level 3's two-picture card (`l.pictures`, same rects) shows **rider 1's bird** in its colour in its asked pose beside a looking flower, and **rider 2's bird** likewise. Where the two pictures sit side by side, their order follows the birds' order on screen (mirrored with the box), so the left picture is the left bird. Both pictures are always fully shown (no ring and no dimming: neither is "the pick"; both together are the ask).
+- **Swapping roles:** until the crank first turns in a case, a tap on a picture **toggles that bird's asked pose** (stretch ↔ bow) and **flips that bird's cam**, so the case keeps its distance and still starts unmet. `pickAsk` gains this form at level 4 (`pickPose(rider)`); a tap after the first turn does nothing, as at levels 2–3. One player sets each bird's pose, the other fits the cams.
+- **Sound at the look:** each bird chirps its own note, as at level 3.
+
+### Speech, how-to card and ghost finger
+
+- **Voice** (`workshop.*`, all new, every line about this box, never a colour, decision 3): the four instructions `instruct.poses.ss` ("Make both birds stretch up when the flower looks!"), `instruct.poses.sb` ("Make the bird by the flower stretch up and the far bird bow!"), `instruct.poses.bs` ("Make the bird by the flower bow and the far bird stretch up!"), `instruct.poses.bb` ("Make both birds bow when the flower looks!"); the not-yet lines `not.near.bow` ("The bird by the flower stretched. Can you make it bow?"), `not.near.stretch` ("The bird by the flower bowed. Can you make it stretch up?"), `not.far.bow` ("The far bird stretched. Can you make it bow?"), `not.far.stretch` ("The far bird bowed. Can you make it stretch up?") and `not.both` ("Both birds did the other thing. Can you fix them both?"); and `hint.which` ("Which bird did the other thing? Try its cam."). A met look reuses `workshop.met`. "By the flower" and "far" are relative to the flower, so they hold mirrored and upright. The `workshop` prefix is on device speech only, so **no clip needs rendering**; run `node scripts/content-barrels.mjs` after `voice.ts` and `howto.ts` change.
+- **How-to card:** the level-3 step becomes `{ from: 3, to: 3 }`; add `{ from: 4, text: 'Fit each cam so each bird does what the friend asked.' }`. The level-3 note becomes `{ from: 3, to: 3 }`, and a level-4 note `{ from: 4 }`: "Each bird's pose is pinned, so only one way of fitting the cams is right, and some asks need both cams flipped. Show a hint, the glowing cams and a cam fitting itself count as one hint per ask. Take turns: one taps the pictures to set each bird, the other fits the cams." Keep the card under its 840-character limit, and no line names another level.
+- **Ghost finger:** `autotouch()` follows `help()`, as at level 3: handwheel taps to the look, then a tap on each wrong cam in help's order, then handwheel taps to the look; then the free show.
+- **Names:** `LEVEL_NAMES[4] = 'This bird, that bird'`; `describeLevel(4)`: "This bird, that bird: three asks that set what each of two birds does at the look, by fitting each cam the right way round, then a free show".
+
+### Bands
+
+School `{1, 4}`; pre-K stays `{1, 1}`; still no grown-up range (decision 2 stands: a grown-up variant waits on the design cases).
+
+### Rule tests (`logic.test.ts`, `upright.test.ts`)
+
+- **Asks:** for every one of the 16 (ask, fit pair) combinations, `metPoses` holds for exactly one fit pair per ask, and `wrongCams` lists exactly the cams whose bird's pose at the look differs from the ask.
+- **Rounds:** 500 seeds of level 4: three asks, the first `[stretch, bow]` from `(down, down)`; cases 2–3 not the same ask, case 2 not the authored ask; at least one of cases 2–3 at distance 2; every case starts unmet; over the seeds, distance-1 starts make cam 1 and cam 2 each the wrong one at least once. Start again restores the plan.
+- **Role swap:** `pickPose(r)` before the first turn toggles rider `r`'s asked pose and flips cam `r`, keeping the distance; it does nothing after the first turn, in the free show or once done.
+- **Help:** from every reachable state `help()` reaches a met case within two refits and, after the last, two quarter turns; it never refits a right cam; the scripted case (look, look, Show a hint, Show a hint at distance 2) counts one hint; glow plus supported finish at distance 2 counts one and finishes; the glow lists only wrong cams.
+- **Free show and levels 1–3:** Take a bow only after eight quarter turns; misses 0 and hints 0 in the show; level 1–3 rounds and asks unchanged for the same seeds.
+- **Layout:** level 4 at the four `lands.test.ts` views and every `UPRIGHT_VIEWS` entry, mirrored and not, through the same checks as level 3 (cam 2 at least 130 and 40 clear; nothing over the Home column or guide corner), and the two pictures in bird order where they sit side by side.
+
+### Level 4 check tier
+
+New level on an existing interaction (taps on a crank, two cams and two pictures): typecheck, the rule and upright tests above plus registry, lands, how-to and barrels tests, one filtered scripted play of level 4 (`BROWSER_SUITE` for this game at level 4 on a 390 × 844 touch phone: a distance-2 case with one right flip, one look, the second flip; Show a hint on the next case; finish), one 390 × 844 screenshot at deviceScaleFactor 2 in `docs/screenshots/puppet-workshop-4/`, and `fingerdemo` at level 4. `npm run build` only if shared files change.
+
 ## What comes next
 
 - **Level 3, two riders:** [defined above](#level-3-two-riders) and built 2026-12-01.
-- **One rider anchored** (after level 3): an ask that pins both riders ("this bird stretches while that one bows"), so exactly one fit pair meets it and some starts need both cams flipped.
+- **Level 4, one rider anchored:** [defined above](#level-4-this-bird-that-bird) as *This bird, that bird* (2026-12-04); not built yet.
 - **A second cam shape** (a two-bump cam, so the rider bobs twice a turn): needs its profile and the convexity condition (`r₀ + s + s″ > 0` for the flat-footed follower) tested before it is drawn.
 - **Grown-up design cases** (M and G rows): repair a mis-timed scene for someone else and show a second working fit, if the developer adds a grown-up range (decision 2).
 - **Kept scenes** wait on the rework's creature-home collection rules (the study's 2026-10-23 decision).
