@@ -1,12 +1,26 @@
 import assert from 'node:assert/strict';
 
 export function createSuite({ page, launch, finished, screenshot, log }) {
-  async function driftCards4() {
+  async function driftCardsPlanning(level) {
     await page.setViewportSize({ width: 390, height: 844 });
     const stickerCount = () =>
       page.evaluate(() => kit.store.data.stickers.filter((s) => s.game === 'drift-cards').length);
     const before = await stickerCount();
-    await launch('drift-cards', 4, 'Mia', 'grownup');
+    if (level === 7) {
+      await page.evaluate(() => {
+        kit.store.entry.birth = null;
+        kit.store.entry.startBand = 'grownup';
+        kit.store.data.profile.band = 'grownup';
+        kit.store.data.profile.name = 'Mia';
+        kit.store.data.settings.howToCards = true;
+        kit.store.stats('drift-cards').pinned = 7;
+        neo.go.game('drift-cards', 'grownup');
+      });
+      await page.waitForFunction(() => !neo.switching && neo.scene.helpCard?.intro?.demo?.game);
+      await page.evaluate(() => neo.scene.helpCard.intro.play());
+    } else {
+      await launch('drift-cards', level, 'Mia', 'grownup');
+    }
     await page.waitForFunction(() => neo.view.upright && neo.scene.game?.planning && !neo.switching);
     const tap = async (kind, value) => {
       const at = await page.evaluate(
@@ -41,6 +55,73 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       });
     const wait = (test, value) => page.waitForFunction(test, value, { timeout: 30000, polling: 50 });
     const idle = () => wait(() => !neo.scene.game.busy);
+    const frame = () =>
+      page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+    if (level === 7) {
+      const right = 'ssesee';
+      assert.deepEqual(
+        await page.evaluate(() => neo.scene.game.pc.options.map((patch) => patch.join('')).sort()),
+        ['ssewes', 'ssewse', 'ssesee', 'sswses'].sort(),
+        'the how-to demonstration leaves the authored case for the first live round',
+      );
+      const indistinguishable = ['sswses', 'ssewes'];
+      await tap('patch', 'ssewse');
+      await tap('boat', 0);
+      await tap('boat', 2);
+      assert.deepEqual([(await state()).misses, (await state()).raised], [0, [0, 2]]);
+      await frame();
+      await screenshot('drift-cards-7-portrait-planning');
+      await tap('check');
+      await wait(() => neo.scene.game.misses === 1 && neo.scene.game.busy);
+      const order = await page.evaluate(
+        (patches) =>
+          neo.scene.game.pc.options
+            .map((option) => option.join(''))
+            .filter((patch) => patches.includes(patch)),
+        indistinguishable,
+      );
+      for (const patch of order) {
+        await wait((arrows) => {
+          const g = neo.scene.game;
+          return g.busy && g.option !== null && g.pc.options[g.option].join('') === arrows;
+        }, patch);
+      }
+      await idle();
+      assert.deepEqual((await state()).returns, []);
+
+      await tap('boat', 0);
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: 'Show me', exact: true }).click();
+      await wait(() => neo.scene.game.hints === 1 && neo.scene.game.planHintCol === 2);
+      await tap('boat', 4);
+      await tap('check');
+      await wait(() => !neo.scene.game.planning && !neo.scene.game.busy);
+      assert.deepEqual((await state()).returns, [
+        [2, 'E'],
+        [4, 'E'],
+      ]);
+      assert.equal((await state()).option, null);
+      assert.equal(await page.evaluate(() => neo.scene.game.fog.length), 6);
+      await frame();
+      await screenshot('drift-cards-7-portrait-returns');
+
+      await tap('patch', 'ssewse');
+      await tap('check');
+      await wait(() => neo.scene.game.misses === 2 && neo.scene.game.busy);
+      await idle();
+      await tap('patch', right);
+      await tap('check');
+      await finished('drift-cards');
+      const round = await page.evaluate(() => kit.store.stats('drift-cards').history.at(-1));
+      assert.deepEqual([round.level, round.misses, round.hints], [7, 2, 1]);
+      assert.equal(await stickerCount(), before + 1);
+      log(
+        'Drift Cards 7: upright native touch, ambiguous Drop and two replayed patches, Show me, two returns, wrong Check and one sticker',
+      );
+      return;
+    }
     const wrong = 'sess';
     await tap('check');
     await tap('patch', wrong);
@@ -320,7 +401,8 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
   }
 
   async function driftCardsPlay() {
-    if (process.env.DRIFT_LEVELS === '4') return driftCards4();
+    if (['4', '7'].includes(process.env.DRIFT_LEVELS))
+      return driftCardsPlanning(Number(process.env.DRIFT_LEVELS));
     if (process.env.DRIFT_LEVELS === '5') return driftCards5();
     if (process.env.DRIFT_LEVELS === '6') return driftCards6();
     const score = () =>
