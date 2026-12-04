@@ -39,4 +39,9 @@ export const VOICE = {
     'This column has just as many open squares as the tents it still needs, so a tent goes here.',
   ],
   'campsite2.hint-tree': ['This tree has only one open square left beside it, so its tent goes here.'],
+  // Level 3 (school and grown-up), a bigger 5 × 5 camp: its own prefix, device speech until the clips are rendered.
+  'campsite3.start': [
+    'A bigger camp: five trees, the same rules. Pitch one tent beside each tree, match every count, and keep tents apart, even at the corners.',
+  ],
+  'campsite3.full': ['All five tents are up. Pack up a tent to move it.'],
 } satisfies Record<string, string[]>;
