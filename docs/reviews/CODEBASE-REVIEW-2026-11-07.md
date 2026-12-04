@@ -141,6 +141,8 @@ Each game writes the "boing, spoken hint, glow after two misses" rule itself: Fi
 
 **Sand Table terrain drawing split built 2026-12-03 ([PR #2763](https://github.com/rjdunlap/neo/pull/2763)).** The tray surface and rim, breeze shimmer and trace, and level 6’s path stones, dune flag, fences and spot markers live in `src/games/sand-table/terrain-art.ts`. The helpers draw into the game's existing layers. Only `game.ts` imports them, so they load with the playable round. `game.ts` fell from 1,578 to 1,474 lines ([entry](../verification/2026-12-03-sand-table-terrain-drawing-split.md)).
 
+**Puddle Lens rules split by level claimed 2026-12-04.** `src/games/puddle-lens/logic.ts` (60 KB) splits into `basics.ts` (the stops, the features and level 3's swimmers), `cells.ts` (levels 5–8) and `files.ts` (levels 9–11); `logic.ts` keeps levels 1–4, help, layout, the tally and the plans, and re-exports the rest so no importer changes. Rules unchanged.
+
 Game files of 40–80 KB (Duck Pond, Bouncy Launch, Seesaw Balance and others) often hold several modes in one class or as separate classes. Fill and Dump's modes already live in their own files (`cups.ts`, `pour.ts`, `pair.ts`, `compare.ts`, `basket.ts`). Split by mode (one file per mode beside `game.ts`, such as `row-game.ts`, since tests read `src/games/*/*.ts`) and art (`art.ts`, as Caravan Days and Measuring Post do). The shell scenes `GameScene.ts` (49 KB) and `CouchScene.ts` (63 KB) are next. Do it when each file next comes up for work, not as a sweep.
 
 ## 10. A formatter and a minimal lint
