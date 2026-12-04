@@ -106,11 +106,13 @@ export function tableHeader(columns: readonly Cell[], cup: Swatch): Container[] 
       tick.position.set(x + 12, 40);
       nodes.push(icon, tick);
     } else nodes.push(icon);
-    const t = label(names[col], 14, ink, '600');
+    // 20 units (was 14, about 7 px on a phone), shrunk only to fit its column.
+    const t = label(names[col], 20, ink, '600');
+    t.scale.set(Math.min(1, (COL_W - 10) / t.width));
     t.position.set(x, 64);
     nodes.push(t);
   });
-  const day = label('DAY', 14, ink);
+  const day = label('DAY', 20, ink);
   day.position.set(DAY_W / 2, 64);
   nodes.push(day);
   return nodes;
