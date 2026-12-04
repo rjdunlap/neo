@@ -1,6 +1,6 @@
 # Drift Cards, level 5: An island in the sea (definition)
 
-**Status:** defined 2026-12-04, docs only, not built. From the [first definition](drift-cards.md#what-comes-next)'s *What comes next*. School, between levels 2 and 3 in the school ladder.
+**Built:** school level 5, *An island in the sea* ([PR #2762](https://github.com/rjdunlap/neo/pull/2762)), between levels 2 and 3 in the school ladder; defined 2026-12-04 from the [first definition](drift-cards.md#what-comes-next)'s *What comes next*. The [game page](../games/drift-cards.md#design-notes) records the shipped rules and the one art change (a smaller platypus).
 
 ## Why this rung
 
