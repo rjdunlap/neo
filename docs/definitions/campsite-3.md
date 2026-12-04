@@ -1,6 +1,6 @@
 # Campsite, level 3: A bigger camp (definition)
 
-**Status:** defined 2026-12-04, docs only; not built. Builds on [level 1](campsite.md) and reuses [level 2](campsite-2.md)'s rule solver, bank turns and help. Build line: Next ten `2189`.
+**Status:** defined 2026-12-04, docs only; not built; being built on branch `claude/nightly-campsite-bigger-camp` (claimed 2026-12-04). Builds on [level 1](campsite.md) and reuses [level 2](campsite-2.md)'s rule solver, bank turns and help. Build line: Next ten `2189`.
 
 *Game `campsite` · school and grown-up · the school middle rung that level 1's definition and the game page left open ("a school ladder still needs its own definition").*
 
