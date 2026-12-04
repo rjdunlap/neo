@@ -7,7 +7,28 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
-import { dialArt, glowFishArt, ledgeArt, lanternArt, plateArt, shellArt, sproutArt } from './art';
+import {
+  dialArt,
+  friendArt,
+  glowFishArt,
+  hoodArt,
+  ledgeArt,
+  lanternArt,
+  markArt,
+  plateArt,
+  shellArt,
+  sproutArt,
+} from './art';
+import {
+  allFound,
+  findsFriend,
+  glowHint,
+  glowRound,
+  glowTap,
+  targets,
+  testable,
+  type GlowDive,
+} from './glow';
 import { downLayout, type DownLayout } from './layout';
 import {
   aboveKnot,
@@ -28,6 +49,8 @@ import {
 let whySaid = false;
 let cloudySaid = false;
 let limitsSaid = false;
+let blueSaid = false;
+let why5Said = false;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 function water(t: number, cloudy = false): number {
@@ -76,11 +99,26 @@ class DownWeGo implements Game {
   private sproutAt = -1;
   private friends: { node: Container; y: number; phase: number }[] = [];
   private glow = new Graphics();
+  // Level 5, Who glows (glow.ts): the round's dives, the hood, and which knots she has seen hooded and which friends are found.
+  private readonly glowDives: GlowDive[] = [];
+  private g5!: GlowDive;
+  private hooded = false;
+  private hoodSaid = false;
+  private seen: boolean[] = [];
+  private found: boolean[] = [];
+  private swimming = new Set<number>();
+  /** Found friends in the order they swam up, which is their order beside the boat. */
+  private foundOrder: number[] = [];
+  private glowFriend: number | null = null;
+  private hood: Container | null = null;
+  private shade = new Graphics();
+  private friendNodes: Container[] = [];
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
-    this.dives = ctx.level === 4 ? [] : roundFor(ctx.level, ctx.rng, !!ctx.demo);
+    this.dives = ctx.level >= 4 ? [] : roundFor(ctx.level, ctx.rng, !!ctx.demo);
     if (ctx.level === 4) this.qs = questionsFor(ctx.rng);
+    if (ctx.level === 5) this.glowDives = glowRound(ctx.band === 'prek' ? 'prek' : 'school', ctx.rng);
     ctx.stage.addChild(this.root);
   }
 
@@ -90,6 +128,7 @@ class DownWeGo implements Game {
 
   private begin() {
     if (this.ctx.level === 4) return this.beginQuestion();
+    if (this.ctx.level === 5) return this.beginGlow();
     this.d = this.dives[this.idx];
     this.predicting = this.ctx.level === 3 && this.idx === 1 && !this.predicted;
     this.measured = this.d.light.map((_, k) => k === 0);
@@ -112,6 +151,27 @@ class DownWeGo implements Game {
     } else if (this.ctx.level === 1) {
       if (this.idx === 0) void this.ctx.instruct('down.instruct.1');
     } else void this.ctx.instruct('down.instruct.2', { need: this.d.need });
+  }
+
+  /** Level 5: a dive with friends. Pre-K rides the lantern past every knot first, as level 1; school opens dials only where it goes. */
+  private beginGlow() {
+    const g = (this.g5 = this.glowDives[this.idx]);
+    this.d = { light: g.light, need: 0, water: 'clear' };
+    this.measured = g.light.map((_, k) => k === 0);
+    this.seen = g.light.map(() => false);
+    this.found = g.friends.map(() => false);
+    this.swimming.clear();
+    this.foundOrder = [];
+    this.hooded = false;
+    this.hoodSaid = false;
+    this.at = 0;
+    this.wrongs = 0;
+    this.glowed = false;
+    this.glowFriend = null;
+    this.ride = this.ctx.band === 'prek';
+    this.busy = false;
+    this.build();
+    if (this.idx === 0) void this.ctx.instruct('down.instruct.5');
   }
 
   private beginQuestion() {
@@ -145,7 +205,9 @@ class DownWeGo implements Game {
     for (let k = 0; k < n; k++)
       sea.rect(0, L.seaTop + k * L.band, v.w, L.band + 1).fill(water(n === 1 ? 0 : k / (n - 1), cloudy));
     sea.rect(0, L.seaTop + n * L.band, v.w, v.h).fill(water(1, cloudy));
-    sea.rect(L.wallX, L.seaTop, v.w - L.wallX, v.h).fill(0x6e5a66);
+    const lvl5 = this.ctx.level === 5;
+    const wallX = lvl5 ? v.w - 36 : L.wallX;
+    sea.rect(wallX, L.seaTop, v.w - wallX, v.h).fill(0x6e5a66);
     sea
       .moveTo(L.ropeX, L.boat.y + 30)
       .lineTo(L.ropeX, L.knots[n - 1].y + 40)
@@ -174,6 +236,9 @@ class DownWeGo implements Game {
           .circle(((i * 197) % v.w) | 0, L.seaTop + ((i * 83) % (n * L.band)), 3 + (i % 3))
           .fill({ color: 0xe8e0c8, alpha: 0.5 });
     this.root.addChild(sea);
+    this.shade = new Graphics();
+    this.shade.eventMode = 'none';
+    this.root.addChild(this.shade);
     const card = new Container();
     card.addChild(
       new Graphics()
@@ -190,7 +255,7 @@ class DownWeGo implements Game {
     card.addChild(cs, cd);
     card.position.set(L.needCard.x, L.needCard.y);
     card.eventMode = 'none';
-    if (this.ctx.level !== 4) this.root.addChild(card);
+    if (this.ctx.level < 4) this.root.addChild(card);
     else card.destroy({ children: true });
 
     // Friends: a fish near the top, a turtle in the middle, a small fish that glows by itself at the darkest knot.
@@ -201,11 +266,13 @@ class DownWeGo implements Game {
       this.root.addChild(node);
       this.friends.push({ node, y: L.knots[k].y, phase: k * 1.7 });
     };
-    const fish = fishArt(swatch.orange);
-    fish.scale.set(0.8);
-    mk(fish, 0, 130);
-    if (n >= 4) mk(turtleArt(60), 1, 140);
-    mk(glowFishArt(), n - 1, 120);
+    if (!lvl5) {
+      const fish = fishArt(swatch.orange);
+      fish.scale.set(0.8);
+      mk(fish, 0, 130);
+      if (n >= 4) mk(turtleArt(60), 1, 140);
+      mk(glowFishArt(), n - 1, 120);
+    }
 
     // Dials, then ledges, knot hit areas and the lantern.
     this.dials = L.dials.map((p) => {
@@ -215,7 +282,7 @@ class DownWeGo implements Game {
       this.root.addChild(g);
       return g;
     });
-    this.ledges = (this.ctx.level === 4 ? [] : L.ledges).map((p, k) => {
+    this.ledges = (this.ctx.level >= 4 ? [] : L.ledges).map((p, k) => {
       const c = new Container();
       c.position.set(p.x, p.y);
       c.hitArea = new Rectangle(-L.ledge.w / 2, -L.ledge.h / 2, L.ledge.w, L.ledge.h);
@@ -233,6 +300,16 @@ class DownWeGo implements Game {
       return c;
     });
     this.lantern = lanternArt();
+    const cap = new Graphics()
+      .moveTo(-26, -10)
+      .quadraticCurveTo(0, -52, 26, -10)
+      .lineTo(24, 22)
+      .lineTo(-24, 22)
+      .closePath()
+      .fill(swatch.purple.fill)
+      .stroke({ width: 4, color: swatch.purple.line });
+    cap.visible = false;
+    this.lantern.addChild(cap);
     this.lantern.position.set(L.ropeX, L.knots[this.at].y);
     this.glow = new Graphics();
     this.root.addChild(this.glow, this.lantern);
@@ -255,6 +332,72 @@ class DownWeGo implements Game {
     this.drawDials();
     this.drawLedges();
     this.buildExtras();
+    if (lvl5) this.buildGlow();
+  }
+
+  /** Level 5's hood and friends; their looks are redrawn by `drawFriends`, so hooding never rebuilds the lantern's drag. */
+  private buildGlow() {
+    const L = this.L;
+    this.hood = new Container();
+    this.hood.position.set(L.hood.x, L.hood.y);
+    this.hood.hitArea = new Rectangle(-L.hoodSize / 2, -L.hoodSize / 2, L.hoodSize, L.hoodSize);
+    onTap(this.hood, () => void this.onHood(), { cooldown: 250 });
+    this.root.addChild(this.hood);
+    this.friendNodes = this.g5.friends.map((_, i) => {
+      const c = new Container();
+      c.hitArea = new Rectangle(-L.friend / 2, -L.friend / 2, L.friend, L.friend);
+      onTap(c, () => void this.onFriend(i), { cooldown: 250 });
+      this.root.addChild(c);
+      return c;
+    });
+    this.drawFriends();
+  }
+
+  /** Where friend `i` waits on the rope: its knot's left or right slot, in table order. */
+  private slotOf(i: number) {
+    const k = this.g5.friends[i].knot;
+    const before = this.g5.friends.slice(0, i).filter((x) => x.knot === k).length;
+    return this.L.friendSlots[k][before];
+  }
+
+  /** The hood, the lantern's cap and glow, the deep shade, and each friend's look and kept mark. */
+  private drawFriends() {
+    if (this.ctx.level !== 5 || !this.hood) return;
+    const L = this.L;
+    const g = this.g5;
+    this.hood.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.hood.addChild(hoodArt(L.hoodSize, this.hooded));
+    this.lantern.children[0].visible = !this.hooded;
+    this.lantern.children[2].visible = this.hooded;
+    const sh = this.shade.clear();
+    if (this.hooded)
+      g.light.forEach((v, k) => {
+        if (v === 0 && this.measured[k])
+          sh.rect(0, L.seaTop + k * L.band, this.view.w, L.band + 1).fill({ color: 0x1c1d5e, alpha: 0.55 });
+      });
+    this.friendNodes.forEach((node, i) => {
+      const x = g.friends[i];
+      node.removeChildren().forEach((c) => c.destroy({ children: true }));
+      if (this.found[i]) {
+        node.addChild(friendArt(x.kind, 'glow'));
+        node.scale.set(0.6);
+        node.eventMode = 'none';
+        const spot = L.waiting[this.foundOrder.indexOf(i)] ?? L.waiting[0];
+        if (!this.swimming.has(i)) node.position.set(spot.x, spot.y);
+        return;
+      }
+      const dark = this.hooded && this.measured[x.knot] && testable(g, x.knot);
+      const look = dark ? (x.glows ? 'glow' : 'outline') : 'lit';
+      node.addChild(friendArt(x.kind, look));
+      if (this.seen[x.knot] && !dark) {
+        const m = markArt(!!x.glows);
+        m.position.set(40, -38);
+        node.addChild(m);
+      }
+      const p = this.slotOf(i);
+      node.position.set(p.x, p.y);
+      node.scale.set(1);
+    });
   }
 
   /** Level 3's logbook, answer plates; level 4's dial cards. */
@@ -377,6 +520,143 @@ class DownWeGo implements Game {
       this.drawLedges();
       sfx.sparkle();
     }
+    if (this.ctx.level === 5) {
+      this.markSeen();
+      this.drawFriends();
+    }
+  }
+
+  /** With the lantern hooded, every dark knot whose dial is open is seen: its friends' glow (or none) is evidence from now on. */
+  private markSeen() {
+    if (!this.hooded) return;
+    this.g5.light.forEach((_, k) => {
+      if (this.measured[k] && testable(this.g5, k)) this.seen[k] = true;
+    });
+    if (!blueSaid && this.g5.friends.some((x) => x.glows && this.seen[x.knot])) {
+      blueSaid = true;
+      void this.ctx.say('down.blue');
+    }
+  }
+
+  private setHood(on: boolean) {
+    this.hooded = on;
+    this.markSeen();
+    this.drawFriends();
+  }
+
+  /** The hood: always free, as often as she likes, even while the lantern moves. */
+  private async onHood() {
+    if (this.finished) return;
+    const hood = this.hood;
+    if (hood) {
+      hood.scale.set(0.92);
+      void this.ctx.tw.to(hood.scale, { x: 1, y: 1 }, { duration: 0.2, ease: ease.outBack });
+    }
+    if (this.hooded) {
+      sfx.pop(7);
+      return this.setHood(false);
+    }
+    sfx.whoosh();
+    this.setHood(true);
+    if (!this.hoodSaid) {
+      this.hoodSaid = true;
+      await this.ctx.say('down.hooded');
+    }
+  }
+
+  /** A friend tapped: free unless her own hooded look already showed it does not glow (`glowTap` in glow.ts). */
+  private async onFriend(i: number) {
+    if (this.busy || this.finished || this.found[i]) return;
+    const node = this.friendNodes[i];
+    void this.ctx.tw.to(node, { rotation: 0.18 }, { duration: 0.08 }).then(() => {
+      if (this.ctx.alive && !node.destroyed)
+        void this.ctx.tw.to(node, { rotation: 0 }, { duration: 0.2, ease: ease.outBack });
+    });
+    if (this.ride) {
+      sfx.boing();
+      return void this.ctx.say('down.ride');
+    }
+    const x = this.g5.friends[i];
+    const t = glowTap(this.g5, i, this.seen, this.found);
+    this.busy = true;
+    if (t === 'daylit') {
+      sfx.pop(5);
+      if (!this.measured[x.knot]) await this.moveTo(x.knot);
+      if (!this.ctx.alive) return;
+      await this.ctx.say('down.daylit');
+      if (this.ctx.alive) this.busy = false;
+      return;
+    }
+    if (t === 'predict-own' || t === 'predict-lit') {
+      // A prediction: the lantern goes there and hoods itself for a moment, so she sees.
+      if (!this.measured[x.knot] || this.at !== x.knot) await this.moveTo(x.knot);
+      if (!this.ctx.alive) return;
+      const was = this.hooded;
+      sfx.whoosh();
+      this.setHood(true);
+      await this.ctx.tw.wait(0.9);
+      if (!this.ctx.alive) return;
+      if (t === 'predict-own') {
+        await this.swimUp(i);
+        if (!this.ctx.alive) return;
+      } else {
+        await this.ctx.say('down.lit');
+        if (!this.ctx.alive) return;
+      }
+      this.setHood(was);
+      if (t === 'predict-own') return this.afterFound();
+      this.busy = false;
+      return;
+    }
+    if (findsFriend(t)) {
+      await this.swimUp(i);
+      if (!this.ctx.alive) return;
+      return this.afterFound();
+    }
+    // A friend her own hooded look showed not glowing: one miss.
+    sfx.boing();
+    this.misses++;
+    this.wrongs++;
+    await this.ctx.say('down.wrongGlow');
+    if (!this.ctx.alive) return;
+    if (this.wrongs >= 2 && !this.glowed) {
+      this.glowed = true;
+      this.hints++;
+      this.glowFriend = glowHint(this.g5, this.found, this.at);
+    }
+    this.busy = false;
+  }
+
+  /** A found friend swims up the rope, a pentatonic step per knot, and waits beside the boat, waving. */
+  private async swimUp(i: number) {
+    const x = this.g5.friends[i];
+    this.found[i] = true;
+    this.foundOrder.push(i);
+    if (this.glowFriend === i) this.glowFriend = null;
+    this.swimming.add(i);
+    this.drawFriends();
+    const node = this.friendNodes[i];
+    sfx.tada();
+    void this.ctx.say('down.own');
+    for (let k = x.knot; k >= 0; k--) {
+      sfx.pop(5 + (x.knot - k));
+      await this.ctx.tw.to(
+        node,
+        { x: this.L.ropeX + 90, y: this.L.knots[k].y },
+        { duration: 0.22, ease: ease.inOutSine },
+      );
+      if (!this.ctx.alive || node.destroyed) return;
+    }
+    const spot = this.L.waiting[this.foundOrder.indexOf(i)] ?? this.L.waiting[0];
+    await this.ctx.tw.to(node, { x: spot.x, y: spot.y }, { duration: 0.3, ease: ease.outBack });
+    if (!this.ctx.alive) return;
+    this.swimming.delete(i);
+    await this.ctx.tw.wait(0.8);
+  }
+
+  private afterFound() {
+    if (allFound(this.g5, this.found)) return void this.nextDive();
+    this.busy = false;
   }
 
   private async moveTo(k: number) {
@@ -518,13 +798,15 @@ class DownWeGo implements Game {
     await this.ctx.tw.wait(0.5);
     if (!this.ctx.alive) return;
     this.idx++;
-    if (this.idx < this.dives.length) return void this.begin();
+    const dives = this.ctx.level === 5 ? this.glowDives.length : this.dives.length;
+    if (this.idx < dives) return void this.begin();
     this.finished = true;
     await this.ctx.tw.to(this.lantern, { y: this.L.knots[0].y }, { duration: 0.7 });
     if (!this.ctx.alive) return;
-    if (!whySaid) {
-      whySaid = true;
-      await this.ctx.say('down.why');
+    if (this.ctx.level === 5 ? !why5Said : !whySaid) {
+      if (this.ctx.level === 5) why5Said = true;
+      else whySaid = true;
+      await this.ctx.say(this.ctx.level === 5 ? 'down.why.5' : 'down.why');
       if (!this.ctx.alive) return;
     }
     this.ctx.finish({ misses: this.misses, hints: this.hints });
@@ -540,6 +822,23 @@ class DownWeGo implements Game {
       this.hintSplit = true;
       this.drawDials();
       void this.ctx.say('down.hint.4', { n: above, half: halfOf(above) });
+      return;
+    }
+    if (this.ctx.level === 5) {
+      const i = glowHint(this.g5, this.found, this.at);
+      if (i === null) return;
+      this.hints++;
+      this.glowFriend = i;
+      if (this.ride) {
+        this.ride = false;
+        this.measured = this.measured.map(() => true);
+        this.drawDials();
+      }
+      const k = this.g5.friends[i].knot;
+      void this.moveTo(k).then(() => {
+        if (this.ctx.alive && !this.finished) this.setHood(true);
+      });
+      void this.ctx.say('down.hint.5');
       return;
     }
     this.hints++;
@@ -567,7 +866,21 @@ class DownWeGo implements Game {
         color: swatch.yellow.line,
       });
     }
-    if (this.glowKnot !== null && !this.finished && this.ctx.level !== 4) {
+    if (this.ctx.level === 5) {
+      this.friendNodes.forEach((n, i) => {
+        if (this.found[i] && !this.swimming.has(i) && !n.destroyed)
+          n.rotation = Math.sin(this.t * 4 + i) * 0.15;
+      });
+      if (this.glowFriend !== null && !this.finished && !this.found[this.glowFriend]) {
+        const p = this.slotOf(this.glowFriend);
+        const r = this.L.friend / 2 + 6;
+        g.roundRect(p.x - r, p.y - r, r * 2, r * 2, 24).stroke({
+          width: 7 + Math.sin(this.t * 5) * 2,
+          color: swatch.yellow.line,
+        });
+      }
+    }
+    if (this.glowKnot !== null && !this.finished && this.ctx.level < 4) {
       const p = this.L.ledges[this.glowKnot];
       g.roundRect(p.x - 95, p.y - 60, 190, 120, 24).stroke({
         width: 7 + Math.sin(this.t * 5) * 2,
@@ -600,12 +913,28 @@ class DownWeGo implements Game {
       const q = this.qs[this.qi];
       return { tap: { on: this.cards[q.options.indexOf(q.answer)] }, pause: 0.8 };
     }
+    if (this.ctx.level === 5) return this.glowMove();
     const d = this.d;
     for (let k = 0; k < d.light.length; k++) {
       if (!this.measured[k]) return { tap: { on: this.knotHits[k] }, pause: 0.5 };
       if (!this.ride && !canGrow(d, k)) break;
     }
     return { tap: { on: this.ledges[deepest(d)] }, pause: 0.8 };
+  }
+
+  /** Level 5's ghost finger: down to the first knot whose dial is shut (opening dials on the way), hood, then each glowing friend. */
+  private glowMove(): TouchIntent | null {
+    const g = this.g5;
+    const next = this.measured.findIndex((m) => !m);
+    if (this.ride && next >= 0) return { tap: { on: this.knotHits[next] }, pause: 0.5 };
+    const dark = g.light.findIndex((v, k) => v === 0 && this.measured[k]);
+    if (dark < 0) return next >= 0 ? { tap: { on: this.knotHits[next] }, pause: 0.5 } : null;
+    if (!this.hooded) return { tap: { on: this.hood! }, pause: 0.9 };
+    const i = targets(g).find((t) => !this.found[t]);
+    if (i === undefined) return null;
+    const k = g.friends[i].knot;
+    if (!this.measured[k]) return { tap: { on: this.knotHits[k] }, pause: 0.5 };
+    return { tap: { on: this.friendNodes[i] }, pause: 0.8 };
   }
 }
 

@@ -44,6 +44,25 @@ describe.each(Object.entries(views))('Down We Go layout on %s', (_, v) => {
     expect(uprightProblems(v, plates, 100)).toEqual([]);
     expect(uprightProblems(v, cards, 100)).toEqual([]);
   });
+
+  it.each([4, 5])(
+    'fits level 5 with %i knots: the hood and every friend slot clear of each other, the knots and the chrome',
+    (n) => {
+      const L = downLayout(v, n)!;
+      const t: Target[] = [
+        { what: 'hood', x: L.hood.x, y: L.hood.y, w: L.hoodSize, h: L.hoodSize },
+        ...L.knots.map((p, k) => ({ what: `knot ${k}`, x: p.x, y: p.y, w: 120, h: L.band })),
+        ...L.friendSlots.flatMap((pair, k) =>
+          pair.map((p, i) => ({ what: `friend ${k}.${i}`, x: p.x, y: p.y, w: L.friend, h: L.friend })),
+        ),
+      ];
+      expect(L.hoodSize).toBeGreaterThanOrEqual(120);
+      expect(L.friend).toBeGreaterThanOrEqual(110);
+      expect(uprightProblems(v, t, 100)).toEqual([]);
+      // The friends waiting by the boat stay clear of the hood.
+      for (const w of L.waiting) expect(w.x + 40).toBeLessThan(L.hood.x - L.hoodSize / 2);
+    },
+  );
 });
 
 it('returns null rather than squeeze a band under 112 units', () => {

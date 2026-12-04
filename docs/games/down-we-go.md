@@ -8,8 +8,8 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| pre-K | 1–2 |
-| school | 2–4 |
+| pre-K | 1, 2, 5 |
+| school | 2, 5, 3, 4 |
 
 | Level | Plays like |
 | --- | --- |
@@ -17,12 +17,13 @@
 | 2 | Measure first: choose which knots to measure on a five-knot rope, then plant the seaweed as deep as it can live |
 | 3 | Clear water, cloudy water: guess whether the seaweed lives deeper or not as deep in the next cove, then find its deepest ledge |
 | 4 | Half each knot: choose the sun dial that fits a covered knot, from the rule that each knot leaves half the light |
+| 5 | Who glows: hood the lantern where daylight is gone and find the friends who make their own light |
 
 <!-- end generated -->
 
 **Starts as:** a boat on a calm sea lowers a lantern down a knotted rope; at each knot a sun dial opens as many petals as there is daylight left and the water deepens in colour, then she plants a seaweed sprout on the deepest ledge where enough light still reaches.
 
-**Grows into:** measuring first (level 2: choose which knots of a five-knot rope to measure before planting). clear and cloudy coves (level 3: a free guess on two plates, then the deepest ledge in that cove) and each knot leaves half (level 4: a covered dial and three dial cards). All four levels are built: [definition](../definitions/down-we-go.md).
+**Grows into:** measuring first (level 2: choose which knots of a five-knot rope to measure before planting). clear and cloudy coves (level 3: a free guess on two plates, then the deepest ledge in that cove) each knot leaves half (level 4: a covered dial and three dial cards) and who glows (level 5, pre-K and school: hood the lantern where the dial is shut and tap the friends who make their own light; [definition](../definitions/down-we-go-who-glows.md)). Levels 1–4: [definition](../definitions/down-we-go.md).
 
 ## Design notes
 
@@ -34,3 +35,6 @@ Built from the [definition](../definitions/down-we-go.md) (batch `down-we-go 1`,
 - **Level 3 (coves).** Two coves per round, clear then cloudy or the reverse (authored clear-to-cloudy needs 2); cloudy water is drawn murkier. Before the first cove's dive she guesses Deeper or Not as deep on two plates for the next cove: the guess is free either way, never a miss. The first cove's dials stay in a 4-dial logbook column (4 of the 5 knots: the last is always 0 and the pet's corner is clear, a departure from the definition's five). The four predict-result voice lines are keys `rightClear`, `rightCloudy`, `otherClear`, `otherCloudy`, so each is true for its water.
 - **Level 4 (half each knot).** A dial sits covered under a shell and she picks one of three dial cards. The first question is free; a later wrong card is 1 miss; two misses on a question glow the right card (1 hint). The pause sheet's hint is 1 hint and splits the dial above. The lantern is display only (not draggable) and drops to the covered knot after the right answer. The pool is the definition's four questions.
 - **Source check, batch 2 (S1).** Re-read 2026-11-20: the University of Hawai'i page supports clear tropical water's lit zone of about 80 m against turbid water's "a few centimeters", and NOAA's turbidity page supports "light-blocking particles", so `down.cloudy` stands. No source stating the halving or exponential rule was found, so `down.limits` ends at "The real sea is far deeper." and the halving stays the game's own toy rule, never claimed as how the sea works.
+- **Level 5 (who glows).** Rules in `glow.ts`: a dive's friends (fish, squid, jelly) sit two to a knot; a friend where daylight reaches has `glows: null` and tapping it is free; at a dark knot not yet seen hooded a tap is a free prediction (the lantern goes there and hoods itself for a moment: a glowing friend is found, a dull one gets "Now we know"); once she has seen a knot hooded its friends keep a blue spark or a ring, and tapping a ring-marked friend is the only miss. Two misses in a dive glow a target (one hint); the pause sheet's hint takes the lantern to the nearest dark knot with an unfound target and hoods it. Hooding is a button where the need card sits in the other levels; with it on, every dark knot whose dial is open deepens to blue-violet and shows each friend glowing or as a pale outline, while lit knots stay drawn as they are. Found friends swim up the rope a pentatonic step per knot and wait by the boat, waving. Ladder: pre-K `[1, 2, 5]`, school `[2, 5, 3, 4]` (no level renumbered).
+- **Level 5 departures.** (1) The how-to card's `goal` is one line for every level (the type has no per-level goal), so it now names both aims instead of a level-5 goal of its own. (2) A dark knot she has not lowered the lantern to (school) is drawn lantern-lit even when hooded, so the friends' looks never leak which knots are dark before the dial says so. (3) The note is shortened to fit the card limit: it keeps "free", "pretend friends change every dive" and "moving up means she used the test".
+- **Source check, level 5 (S1).** Re-read 2026-12-04, NOAA Ocean Exploration's [What is bioluminescence?](https://oceanexplorer.noaa.gov/facts/bioluminescence.html) (last updated 2020-09-29): light "produced by an organism using a chemical reaction"; very common in the water column, 80 percent of animals between 200 and 1,000 m; "most common among fish, squid" and gelatinous zooplankton; usually blue, the light "that travels best through the water"; may help find food, reproduce or defend, and its main purpose is not known. All nine level-5 lines stand.

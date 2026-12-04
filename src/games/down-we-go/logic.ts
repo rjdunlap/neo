@@ -15,13 +15,18 @@ export interface Dive {
   water: Water;
 }
 
-export const LEVELS: BandLevels = { prek: { min: 1, max: 2 }, school: { min: 2, max: 4 } };
+/** Level 5 (Who glows, `glow.ts`) asks no arithmetic, so it follows level 2 in both bands (docs/definitions/down-we-go-who-glows.md). */
+export const LEVELS: BandLevels = {
+  prek: { min: 1, max: 5, order: [1, 2, 5] },
+  school: { min: 2, max: 5, order: [2, 5, 3, 4] },
+};
 
 export const LEVEL_NAMES: Record<number, string> = {
   1: 'Down we go: ride the lantern past every knot, then plant the seaweed on the deepest ledge it can grow',
   2: 'Measure first: choose which knots to measure on a five-knot rope, then plant the seaweed as deep as it can live',
   3: 'Clear water, cloudy water: guess whether the seaweed lives deeper or not as deep in the next cove, then find its deepest ledge',
   4: 'Half each knot: choose the sun dial that fits a covered knot, from the rule that each knot leaves half the light',
+  5: 'Who glows: hood the lantern where daylight is gone and find the friends who make their own light',
 };
 export const describeLevel = (level: number): string => LEVEL_NAMES[level] ?? LEVEL_NAMES[1];
 

@@ -27,4 +27,17 @@ export const VOICE = {
   'down.hint': ['Count the petals here.'],
   'down.why': ['Seaweed needs sunlight to make its food, so it lives where the light reaches.'],
   'down.glow': ['Some animals in the dark sea make their own light.'],
+  'down.instruct.5': [
+    'Some friends make their own light. Hood the lantern where the daylight is gone, and tap the friends who glow.',
+  ],
+  'down.hooded': ['Lantern off. Who is still shining?'],
+  'down.own': ['It makes its own light!'],
+  'down.lit': ['It was only shining in our lantern light. Now we know.'],
+  'down.daylit': ["Daylight shines on everyone here, so we can't tell. Look where the dial is shut."],
+  'down.wrongGlow': ["In the dark it didn't shine. Find one that glows."],
+  'down.hint.5': ['Hood the lantern down here.'],
+  'down.blue': ['Their light is blue. Blue light travels best through water.'],
+  'down.why.5': [
+    'Their light may help them find food, find a partner or stay safe. Scientists are still finding out.',
+  ],
 };

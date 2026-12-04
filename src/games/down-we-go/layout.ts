@@ -28,6 +28,14 @@ export interface DownLayout {
   /** Level 3's logbook: the first cove's dials as small displays down the left edge. */
   logbook: Spot[];
   logR: number;
+  /** Level 5's hood (a target, `hoodSize` square) where the need card sits in the other levels. */
+  hood: Spot;
+  hoodSize: number;
+  /** Level 5's friends (targets, `friend` square): two side by side per knot between the rope and the right edge. */
+  friendSlots: [Spot, Spot][];
+  friend: number;
+  /** Where found friends wait beside the boat, waving (display only). */
+  waiting: Spot[];
 }
 
 /**
@@ -63,5 +71,17 @@ export function downLayout(v: { w: number; h: number }, knots: number): DownLayo
     card: { w: 150, h: 150 },
     logbook: ys.slice(0, 4).map((y) => ({ x: 118, y })),
     logR: 22,
+    hood: { x: v.w - 90, y: 80 },
+    hoodSize: 130,
+    friendSlots: ys.map((y) => {
+      const a = ropeX + 75;
+      const span = v.w - 20 - a;
+      return [
+        { x: Math.round(a + span / 4), y },
+        { x: Math.round(a + (span * 3) / 4), y },
+      ] as [Spot, Spot];
+    }),
+    friend: 110,
+    waiting: [0, 1].map((i) => ({ x: ropeX + 125 + i * 80, y: 88 })),
   };
 }
