@@ -972,12 +972,12 @@ class DriftCards implements Game {
       for (const col of pc.boats) {
         if (this.demoTraced.has(col)) continue;
         this.demoTraced.add(col);
-        const route = drift(this.sea, col).path;
-        const key = route.map(({ r, c }) => `${r},${c}`).join('/');
+        const { path, beach } = drift(this.sea, col);
+        const key = [beach, ...path.map(({ r, c }) => `${r},${c}`)].join('/');
         // A boat following the same cells under another patch has already shown that route.
         if (this.demoPlanRoutes.has(key)) continue;
         this.demoPlanRoutes.add(key);
-        return this.traceIntent(route);
+        return this.traceIntent(path);
       }
       this.demoOpt++;
       return null;
