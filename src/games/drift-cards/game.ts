@@ -1,4 +1,5 @@
 import { Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
+import { summerMark, windFlagArt } from './wind-art';
 import { swatch } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { onTap, palmOnGlass } from '../../engine/input';
@@ -51,6 +52,8 @@ import {
   predictRound,
   sendRound,
   sideOf,
+  sideways,
+  turnWind,
   tally,
   traceAhead,
   Turn,
@@ -72,6 +75,7 @@ const authoredShown = new Set<number>();
 /** The real-science line is said once a session, after the first finish. */
 let realSaid = false;
 let planRealSaid = false;
+let windRealSaid = false;
 /** Level 3's line about real currents changing is said once a session, after its replay. */
 let limitsSaid = false;
 
@@ -111,6 +115,12 @@ class DriftCards implements Game {
   /** Level 1: has she seen a card drift on this sea yet? The first card of a round is a free guess. */
   seenDrift = false;
   sea: Sea;
+  private readonly summerSea: Sea | null;
+  season: 'summer' | 'turning' | 'winter' | null = null;
+  readonly windFlag = new Container();
+  private readonly flagArt: ReturnType<typeof windFlagArt> | null;
+  readonly summerCards: { node: Container; beach: Beach; slot: number }[] = [];
+  private windTime = 0;
   readonly requests: Request[] = [];
   /** Level 3: the case (its true sea stays inside it), the patch card in the fog, and the fogged cells while none is. */
   readonly pc: PatchCase | null = null;
@@ -182,9 +192,16 @@ class DriftCards implements Game {
       this.sea = this.requests[0].sea;
       for (let i = 0; i < this.requests.length; i++) this.turns.push(new Turn());
     }
+    this.summerSea = this.plan.wind ? this.sea : null;
+    this.flagArt = this.summerSea ? windFlagArt() : null;
+    if (this.flagArt) {
+      this.windFlag.addChild(this.flagArt.art);
+      onTap(this.windFlag, () => void this.changeWind());
+      this.windFlag.eventMode = 'none';
+    }
     // Level 5's island target depends on where this round's island is.
     this.L = this.layoutFor(ctx.view);
-    this.askForHint = () => this.hint();
+    if (!this.summerSea) this.askForHint = () => this.hint();
     for (const g of [this.bg, this.seaG, this.shimmer, this.traceG, this.glowG]) g.eventMode = 'none';
     this.cardLayer.eventMode = 'none';
     this.fogG.eventMode = 'none';
@@ -253,7 +270,12 @@ class DriftCards implements Game {
       ctx.stage.addChild(this.checkBtn);
     }
     ctx.stage.addChild(this.traceG, this.glowG, this.cardLayer);
+    if (this.flagArt) ctx.stage.addChild(this.windFlag);
     this.layoutAll();
+  }
+
+  get restartLabel() {
+    return this.summerSea && !this.busy ? 'Start again' : undefined;
   }
 
   get planning() {
@@ -285,7 +307,8 @@ class DriftCards implements Game {
   }
 
   start() {
-    if (this.planning) void this.ctx.instruct('drift4.instruct');
+    if (this.summerSea) void this.showSummer();
+    else if (this.planning) void this.ctx.instruct('drift4.instruct');
     else if (this.pc) void this.ctx.instruct('drift.instruct.3');
     else if (this.plan.mode === 'predict') {
       this.instructPredict();
@@ -301,7 +324,7 @@ class DriftCards implements Game {
   // The free trace ----------------------------------------------------------------------------------
 
   private readonly onSeaDown = (e: FederatedPointerEvent) => {
-    if (this.finished || this.tracing || palmOnGlass()) return;
+    if (this.finished || this.season === 'turning' || this.tracing || palmOnGlass()) return;
     const p = this.ctx.stage.toLocal(e.global);
     const cell = cellAt(this.L, this.plan, p.x, p.y);
     this.tracing = { id: e.pointerId, key: `${cell.r},${cell.c}` };
@@ -388,6 +411,105 @@ class DriftCards implements Game {
     return null;
   }
 
+  // Level 6: watch summer, then turn the wind ---------------------------------------------------------
+
+  private async showSummer() {
+    this.season = 'summer';
+    this.askForHint = undefined;
+    this.busy = true;
+    this.sea = this.summerSea!;
+    this.windTime = 0;
+    this.drawWind();
+    this.drawSea();
+    await this.ctx.instruct('drift6.summer');
+    for (const [i, col] of this.boatCols.entries()) {
+      const d = drift(this.sea, col);
+      const slot = this.summerCards.filter((entry) => entry.beach === d.beach).length;
+      const card = cardArt(i + 1);
+      if (!(await this.ride(card, col, d, slot))) return;
+      card.destroy({ children: true });
+      const node = summerMark(i + 1);
+      node.position.copyFrom(this.summerCardPoint(d.beach, slot));
+      this.cardLayer.addChild(node);
+      this.summerCards.push({ node, beach: d.beach, slot });
+      this.wobble(this.friends.get(d.beach)!.art);
+      await this.ctx.say('drift.landed', { friend: FRIEND[d.beach], beach: BEACH_NAME[d.beach] });
+    }
+    if (!this.ctx.alive) return;
+    this.busy = false;
+    this.windFlag.eventMode = 'static';
+    void this.ctx.instruct('drift6.flag');
+  }
+
+  private summerCardPoint(beach: Beach, slot: number) {
+    const b = this.placeBox(beach);
+    if (beach === 'W' || beach === 'E') {
+      return { x: b.x + b.w / 2 - 24 + slot * 46, y: b.y + b.h / 2 - 103 };
+    }
+    return { x: b.x + 30, y: b.y + 28 + slot * 45 };
+  }
+
+  private async changeWind() {
+    if (this.busy || this.season !== 'summer') return;
+    this.busy = true;
+    this.season = 'turning';
+    this.press(this.windFlag);
+    this.windFlag.eventMode = 'none';
+    this.tracing = null;
+    this.clearTrace();
+    sfx.whoosh();
+    const columns = this.plan.cols;
+    const total = 0.4 + (columns - 1) * 0.08;
+    const game = this;
+    await this.ctx.tw.to(
+      {
+        get time() {
+          return 0;
+        },
+        set time(t: number) {
+          const column = Math.min(columns - 1, Math.floor(t / 0.08));
+          if (!game.windTime || column > Math.floor(game.windTime / 0.08)) {
+            sfx.marimba(2 + column, 0.2);
+          }
+          game.windTime = t;
+          game.drawWind();
+          game.drawSea();
+        },
+      },
+      { time: total },
+      { duration: total, ease: ease.linear },
+    );
+    if (!this.ctx.alive) return;
+    this.sea = turnWind(this.sea);
+    this.season = 'winter';
+    this.askForHint = () => this.hint();
+    this.seenDrift = false;
+    this.drawWind();
+    this.drawSea();
+    void this.ctx.instruct('drift6.instruct');
+    this.holdCard();
+    this.busy = false;
+  }
+
+  private flagInWest() {
+    return this.L.windFlag!.x < this.L.grid.x;
+  }
+
+  private drawWind() {
+    const flag = this.flagArt!;
+    const progress = this.season === 'winter' ? 1 : Math.min(1, this.windTime / 0.6);
+    const winter = progress >= 0.5;
+    flag.pennant.scale.x = Math.cos(Math.PI * progress);
+    flag.summer.visible = !winter;
+    flag.winter.visible = winter;
+  }
+
+  private windFeedback(d: Drift) {
+    const summer = this.summerCards[this.index];
+    if (summer.beach !== d.beach) return 'drift6.moved';
+    return sideways(this.sea, d) ? 'drift6.same.2' : 'drift6.same';
+  }
+
   // Level 1: where will it wash up? -------------------------------------------------------------------
 
   private boatOf(col: number): Boat {
@@ -408,7 +530,7 @@ class DriftCards implements Game {
 
   private pickBeach(beach: Beach) {
     const turn = this.turn;
-    if (this.finished || this.busy || !turn) return;
+    if (this.finished || this.busy || !turn || (this.summerSea && this.season !== 'winter')) return;
     const plate = this.plates.get(beach)!;
     this.press(plate);
     const col = this.plan.boats[this.index];
@@ -425,7 +547,8 @@ class DriftCards implements Game {
     const cells = traceAhead(this.sea, { r: 0, c: col }, 1);
     const dirs = cells.map((c) => DIR_WORD[this.sea.cells[c.r][c.c]]);
     this.showTrace(cells);
-    void this.ctx.say('drift.wrong.1', { dir: dirs[0], dir2: dirs[1] ?? dirs[0] });
+    if (this.summerCards[this.index]?.beach === beach) void this.ctx.say('drift6.wrong');
+    else void this.ctx.say('drift.wrong.1', { dir: dirs[0], dir2: dirs[1] ?? dirs[0] });
     if (out.glow) this.drawGlow();
   }
 
@@ -437,27 +560,10 @@ class DriftCards implements Game {
     const d = drift(this.sea, col);
     const boat = this.boatOf(col);
     const tw = this.ctx.tw;
-    let card = this.held;
+    const card = this.held ?? cardArt(this.index + 1);
     this.held = null;
-    if (!card) {
-      card = cardArt(this.index + 1);
-      card.position.set(boat.node.x - 40, boat.node.y - 66);
-      this.cardLayer.addChild(card);
-    }
-    const first = cellCentre(this.L, d.path[0]);
-    await tw.to(card, { x: first.x, y: first.y }, { duration: 0.4, ease: ease.inOutSine });
-    sfx.splash();
-    for (let i = 1; i < d.path.length; i++) {
-      const p = cellCentre(this.L, d.path[i]);
-      sfx.marimba(2 + (i % 8), 0.25);
-      await tw.to(card, { x: p.x, y: p.y }, { duration: STEP, ease: ease.inOutSine });
-    }
-    sfx.wave(false);
     const f = this.friends.get(d.beach)!;
-    const hand = { x: f.node.x + (f.found % 3) * 16 - 16, y: f.node.y - 70 - Math.floor(f.found / 3) * 10 };
-    await tw.to(card, { x: hand.x, y: hand.y, rotation: -0.15 }, { duration: 0.5, ease: ease.inOutSine });
-    if (this.finished) return;
-    sfx.sparkle();
+    if (!(await this.ride(card, col, d, f.found))) return;
     this.wobble(f.art);
     this.seenDrift = true;
     if (why === 'wrong') {
@@ -470,11 +576,12 @@ class DriftCards implements Game {
         { duration: 0.6, ease: ease.inOutSine },
       );
       if (this.finished) return;
-      card.destroy();
+      card.destroy({ children: true });
       this.busy = false;
       this.drawGlow();
       return;
     }
+    if (this.summerSea) this.returnCards.push({ node: card, beach: d.beach, k: f.found });
     f.found++;
     // "Found by …" never holds the next card or sea (U7 R4): it starts, the next card is held or the next sea shown
     // at once, and at level 2 the friend's ask is spoken when it ends. On the last card it is heard out, because
@@ -487,7 +594,11 @@ class DriftCards implements Game {
       split
         ? p.then(() => (this.finished ? undefined : this.ctx.say('drift5.round', { side: sideOf(d.beach) })))
         : p;
-    if (why === 'first') await thenSplit(this.ctx.say('drift.first'));
+    if (this.summerSea) {
+      if (why === 'first') await this.ctx.say('drift.first');
+      landed = this.ctx.say(this.windFeedback(d));
+      if (this.index + 1 >= this.turns.length) await landed;
+    } else if (why === 'first') await thenSplit(this.ctx.say('drift.first'));
     else {
       landed = thenSplit(
         d.beach === 'I'
@@ -562,7 +673,7 @@ class DriftCards implements Game {
   /** Show me: level 1 traces the whole drift from the boat; level 2 glows a right boat. One hint per card or request. */
   private hint() {
     const turn = this.turn;
-    if (this.finished || this.busy || !turn) return;
+    if (this.finished || this.busy || !turn || (this.summerSea && this.season !== 'winter')) return;
     turn.ask();
     if (this.planning) return this.planHint();
     if (this.pc) return this.patchHint();
@@ -621,6 +732,7 @@ class DriftCards implements Game {
 
   restart() {
     if (this.finished || this.busy) return;
+    this.tracing = null;
     this.clearTrace();
     if (this.pc) {
       // The same case with the fog back. Keep ruled-out choices and their progress toward each glow.
@@ -650,8 +762,16 @@ class DriftCards implements Game {
       this.held = null;
       for (const f of this.friends.values()) f.found = 0;
       this.splitSaid = false;
-      this.holdCard();
-      this.instructPredict();
+      if (this.summerSea) {
+        this.summerCards.length = 0;
+        this.returnCards.length = 0;
+        this.demoTraced.clear();
+        this.windFlag.eventMode = 'none';
+        void this.showSummer();
+      } else {
+        this.holdCard();
+        this.instructPredict();
+      }
     } else this.askFriend();
     this.drawGlow();
   }
@@ -894,9 +1014,11 @@ class DriftCards implements Game {
     sfx.wave(false);
     void tw.to(card, { rotation: -0.15 }, { duration: 0.5, ease: ease.inOutSine });
     const last = d.path.length - 1;
-    await this.rideLeg(card, point(last), () => this.handOf(d.beach, slot), 0.5, hidden(last));
+    const landing = () =>
+      this.season === 'summer' ? this.summerCardPoint(d.beach, slot) : this.handOf(d.beach, slot);
+    await this.rideLeg(card, point(last), landing, 0.5, hidden(last));
     this.ridingCard = null;
-    if (this.finished) return false;
+    if (this.finished || !this.ctx.alive) return false;
     sfx.sparkle();
     return true;
   }
@@ -933,6 +1055,13 @@ class DriftCards implements Game {
 
   private handOf(beach: Beach, slot: number) {
     const f = this.friends.get(beach)!;
+    if (this.summerSea) {
+      const b = this.placeBox(beach);
+      if (beach === 'W' || beach === 'E') {
+        return { x: f.node.x + slot * 54 - 27, y: b.y + b.h / 2 - 51 };
+      }
+      return { x: b.x + b.w - 32, y: b.y + 28 + slot * 45 };
+    }
     if (this.planningCase) return { x: f.node.x + slot * 56 - 28, y: f.node.y - 70 };
     return { x: f.node.x + (slot % 3) * 16 - 16, y: f.node.y - 70 - Math.floor(slot / 3) * 10 };
   }
@@ -978,6 +1107,7 @@ class DriftCards implements Game {
   /** Guided first play: the right answer's touch, without the demonstration's tracing of every boat first. */
   showMove(): TouchIntent | null {
     if (this.finished || this.busy) return null;
+    if (this.season === 'summer') return { tap: { on: this.windFlag } };
     if (this.planningCase && this.planning) {
       const pair = decidingPair(this.planningCase);
       const missing = pair.find((col) => !this.raisedCols.includes(col));
@@ -1002,6 +1132,7 @@ class DriftCards implements Game {
 
   autotouch(): TouchIntent | null {
     if (this.finished || this.busy) return null;
+    if (this.season === 'summer') return this.showMove();
     if (this.planningCase && this.planning) {
       const pc = this.planningCase;
       if (this.demoOpt >= pc.options.length) return this.showMove();
@@ -1050,7 +1181,7 @@ class DriftCards implements Game {
       const d = drift(this.sea, col);
       if (!this.demoTraced.has(this.index)) {
         this.demoTraced.add(this.index);
-        return this.traceIntent(d.path);
+        return this.traceIntent(this.summerSea ? d.path.slice(0, 2) : d.path);
       }
       return { tap: { on: this.plates.get(d.beach)! } };
     }
@@ -1099,14 +1230,17 @@ class DriftCards implements Game {
     for (const f of this.friends.values()) f.ask.visible = false;
     this.ctx.pet.cheer();
     sfx.tada();
-    if (this.planningCase && !planRealSaid) {
+    if (this.summerSea) {
+      await this.ctx.say(windRealSaid ? 'drift.done' : 'drift6.real');
+      windRealSaid = true;
+    } else if (this.planningCase && !planRealSaid) {
       planRealSaid = true;
       await this.ctx.say('drift4.real');
     } else if (!realSaid && !this.planningCase) {
       realSaid = true;
       await this.ctx.say('drift.real');
     } else await this.ctx.say('drift.done');
-    this.ctx.finish({ misses: this.misses, hints: this.hints });
+    if (this.ctx.alive) this.ctx.finish({ misses: this.misses, hints: this.hints });
   }
 
   // Layout and drawing ----------------------------------------------------------------------------------
@@ -1184,6 +1318,13 @@ class DriftCards implements Game {
       this.checkBtn.position.set(L.check.x + L.check.w / 2, L.check.y + L.check.h / 2);
       this.checkBtn.hitArea = new Rectangle(-L.check.w / 2, -L.check.h / 2, L.check.w, L.check.h);
     }
+    if (L.windFlag) {
+      const { x, y, w, h } = L.windFlag;
+      this.windFlag.position.set(x + w / 2, y + h / 2);
+      this.windFlag.hitArea = new Rectangle(-w / 2, -h / 2, w, h);
+    }
+    for (const { node, beach, slot } of this.summerCards)
+      node.position.copyFrom(this.summerCardPoint(beach, slot));
     for (const rc of this.returnCards) {
       if (rc.node === this.ridingCard) continue;
       const hand = this.handOf(rc.beach, rc.k);
@@ -1204,15 +1345,23 @@ class DriftCards implements Game {
   private drawSea() {
     const L = this.L;
     const g = this.seaG.clear();
-    g.roundRect(L.grid.x - 6, L.grid.y, L.grid.w + 12, L.grid.h + 6, 10).fill(SEA);
+    const turning = this.season === 'turning';
+    const cool = this.season === 'winter' ? 1 : Math.min(1, this.windTime / 0.6);
+    const water = () => g.roundRect(L.grid.x - 6, L.grid.y, L.grid.w + 12, L.grid.h + 6, 10);
+    water().fill(SEA);
+    if (cool) water().fill({ color: swatch.blue.fill, alpha: cool * 0.55 });
     for (let r = 0; r < this.plan.rows; r++) {
       for (let c = 0; c < this.plan.cols; c++) {
         const x = L.grid.x + c * L.cell,
           y = L.grid.y + r * L.cell;
         g.rect(x + 2, y + 2, L.cell - 4, L.cell - 4).stroke({ color: SEA_DARK, width: 1.5, alpha: 0.35 });
         // A fogged cell's entry is a placeholder, as is the island's: never drawn.
-        if (!this.fogged(r, c) && !isLand(this.sea, { r, c }))
-          arrow(g, x + L.cell / 2, y + L.cell / 2, L.cell * 0.9, this.sea.cells[r][c]);
+        if (this.fogged(r, c) || isLand(this.sea, { r, c })) continue;
+        const dir = this.sea.cells[r][c];
+        const fromFlag = turning && !this.flagInWest() ? this.plan.cols - 1 - c : c;
+        const fraction =
+          turning && dir !== 's' ? Math.min(1, Math.max(0, (this.windTime - fromFlag * 0.08) / 0.4)) : 0;
+        arrow(g, x + L.cell / 2, y + L.cell / 2, L.cell * 0.9, dir, 1, Math.PI * ease.inOutSine(fraction));
       }
     }
     this.fogG.removeChildren().forEach((c) => c.destroy({ children: true }));
@@ -1257,6 +1406,7 @@ class DriftCards implements Game {
     // A soft shimmer runs along every arrow so the currents look like moving water.
     const L = this.L;
     const g = this.shimmer.clear();
+    if (this.season === 'turning') return;
     for (let r = 0; r < this.plan.rows; r++) {
       for (let c = 0; c < this.plan.cols; c++) {
         if (this.fogged(r, c) || isLand(this.sea, { r, c })) continue;

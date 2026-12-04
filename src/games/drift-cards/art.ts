@@ -16,8 +16,8 @@ export const WOOD_LINE = 0x9b6a3a;
 export const FOG = 0xf4f7fb;
 
 /** A broad chevron for a current, drawn round (x, y) in a cell of size `s`: shape, never colour alone. */
-export function arrow(g: Graphics, x: number, y: number, s: number, d: Dir, alpha = 1) {
-  const a = d === 'e' ? 0 : d === 's' ? Math.PI / 2 : Math.PI;
+export function arrow(g: Graphics, x: number, y: number, s: number, d: Dir, alpha = 1, turn = 0) {
+  const a = (d === 'e' ? 0 : d === 's' ? Math.PI / 2 : Math.PI) + turn;
   const cos = Math.cos(a),
     sin = Math.sin(a);
   const p = (u: number, v: number) => [x + u * cos - v * sin, y + u * sin + v * cos];
