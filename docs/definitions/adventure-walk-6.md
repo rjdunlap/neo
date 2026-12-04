@@ -1,6 +1,8 @@
 # Adventure Walk, level 6: A longer map (definition)
 
-**Defined 2026-12-04, not built.** School level 6, *A longer map*, from the [first definition](adventure-walk.md#what-comes-next)'s *What comes next* ("a longer map … would need its own definition"). Level 6 is the next free level ID, so no saved level or pin moves. The [game page](../games/adventure-walk.md) records what levels 1–5 ship; the first definition's model, landmarks, map and accounting are not repeated here.
+**Built:** level 6 (2026-12-04). Two departures from this text: `walk.follow` is slotted ("Follow the path to {place}.", it names the next place and plays on device speech, so no Kokoro render), and the tall map's y range is `205 + p.y·(h − 485)` so tile 1 clears Home/help on short upright phones.
+
+**Defined 2026-12-04.** School level 6, *A longer map*, from the [first definition](adventure-walk.md#what-comes-next)'s *What comes next* ("a longer map … would need its own definition"). Level 6 is the next free level ID, so no saved level or pin moves. The [game page](../games/adventure-walk.md) records what levels 1–5 ship; the first definition's model, landmarks, map and accounting are not repeated here.
 
 ## Why this rung
 

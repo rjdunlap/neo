@@ -93,6 +93,10 @@ export interface Plan {
   home?: boolean;
   /** The whole round is on the map: three drawn trails, and the friend calls one there and another home (level 5). */
   trails?: boolean;
+  /** How many landmarks the walk passes (3 unless set). */
+  stops?: number;
+  /** The whole round is on a longer map, each way tapped on its landmark's tile (level 6). */
+  long?: boolean;
 }
 
 export const PLANS: readonly Plan[] = [
@@ -101,16 +105,29 @@ export const PLANS: readonly Plan[] = [
   { level: 3, name: 'Two at once', calls: true, groups: [[0, 1], [2]] },
   { level: 4, name: 'The way home', calls: false, groups: [], home: true },
   { level: 5, name: 'Which trail?', calls: false, groups: [], trails: true },
+  {
+    level: 6,
+    name: 'A longer map',
+    calls: true,
+    groups: [
+      [0, 1, 2],
+      [3, 4],
+    ],
+    stops: 5,
+    long: true,
+  },
 ];
 
 export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 1 },
   preschool: { min: 1, max: 2 },
   prek: { min: 2, max: 4 },
-  school: { min: 3, max: 5 },
+  school: { min: 3, max: 6 },
 };
 
 export const planFor = (level: number): Plan => PLANS[Math.max(1, Math.min(PLANS.length, level)) - 1];
+/** How many landmarks a round at `level` passes: five on level 6's longer map, three everywhere else. */
+export const stopsFor = (level: number): number => planFor(level).stops ?? STOPS;
 
 export interface Stop {
   landmark: LandmarkId;
@@ -137,12 +154,24 @@ const shuffle = <T>(rng: Rng, items: readonly T[]): T[] => {
 
 const sideOf = (s: Stop): 0 | 1 => (s.asked === s.first ? 0 : 1);
 
-/** Three different landmarks; at levels 2-3 the asked ways differ in word and sit on both sides over the round. */
+/** A level-6 route asks at least three words, both sides at least twice, and two words in each call. */
+export function longFair(route: Route): boolean {
+  const word = (i: number) => askedWay(route.stops[i])!.word;
+  const all = route.stops.map((_, i) => i);
+  if (new Set(all.map(word)).size < 3) return false;
+  for (const side of [0, 1]) if (route.stops.filter((s) => sideOf(s) === side).length < 2) return false;
+  return planFor(route.level).groups.every((g) => new Set(g.map(word)).size >= 2);
+}
+
+/**
+ * Different landmarks (three, or all five on level 6's longer map); at levels 2-3 the asked ways differ in word and sit on
+ * both sides over the round, and level 6 asks for more of both (`longFair`).
+ */
 export function makeRoute(level: number, rng: Rng): Route {
   const plan = planFor(level);
-  const lands = shuffle(rng, LANDMARKS).slice(0, STOPS);
+  const lands = shuffle(rng, LANDMARKS).slice(0, stopsFor(level));
   const friend = FRIENDS[Math.floor(rng.next() * FRIENDS.length)];
-  for (let tries = 0; tries < 50; tries++) {
+  for (let tries = 0; tries < (plan.long ? 400 : 50); tries++) {
     const stops: Stop[] = lands.map((l) => ({
       landmark: l.id,
       first: rng.next() < 0.5 ? 0 : 1,
@@ -152,16 +181,27 @@ export function makeRoute(level: number, rng: Rng): Route {
       const words = new Set(stops.map((s) => landmarkOf(s.landmark).ways[s.asked!].word));
       const sides = new Set(stops.map(sideOf));
       if (words.size < 2 || sides.size < 2) continue;
+      if (plan.long && !longFair({ level, friend, stops })) continue;
     }
     return { level, friend, stops };
   }
   // Practically unreachable; a fixed fair route keeps the round playable.
+  if (plan.long) return { level, friend, stops: LONG_FALLBACK };
   return {
     level,
     friend,
     stops: lands.map((l, i) => ({ landmark: l.id, first: (i % 2) as 0 | 1, asked: plan.calls ? 0 : null })),
   };
 }
+
+/** Level 6's safety net: five landmarks, four words, both sides twice, two words in each call. */
+const LONG_FALLBACK: readonly Stop[] = [
+  { landmark: 'brook', first: 0, asked: 0 },
+  { landmark: 'reeds', first: 0, asked: 1 },
+  { landmark: 'log', first: 0, asked: 0 },
+  { landmark: 'boulder', first: 1, asked: 0 },
+  { landmark: 'puddle', first: 0, asked: 0 },
+];
 
 export const waysAt = (stop: Stop): readonly [Way, Way] => landmarkOf(stop.landmark).ways;
 /** The way in drawn position `slot` (0 = left or top). */
@@ -250,7 +290,7 @@ export function startWalk(level: number, rng: Rng): WalkState {
     stopMisses: 0,
     hinted: false,
     glow: false,
-    taken: Array.from({ length: STOPS }, () => null),
+    taken: Array.from({ length: route.stops.length }, () => null),
     shape,
     home: 0,
     legMisses: 0,
@@ -273,7 +313,7 @@ export type Step =
 
 /** She taps the way in drawn `slot`. A wrong way is a miss; two misses at one stop light the asked way, once (a hint). */
 export function step(s: WalkState, slot: 0 | 1): Step {
-  if (s.stop >= STOPS) return { kind: 'ignored' };
+  if (s.stop >= s.route.stops.length) return { kind: 'ignored' };
   const stop = s.route.stops[s.stop];
   const which = wayInSlot(stop, slot);
   const r = choose(s.route, s.stop, which);
@@ -294,7 +334,19 @@ export function step(s: WalkState, slot: 0 | 1): Step {
   s.stopMisses = 0;
   s.hinted = false;
   s.glow = false;
-  return { kind: 'go', way: waysAt(stop)[which], arrived: s.stop >= STOPS };
+  return { kind: 'go', way: waysAt(stop)[which], arrived: s.stop >= s.route.stops.length };
+}
+
+export type TileStep = Step | { kind: 'follow'; next: number };
+
+/**
+ * Level 6: she taps the way in drawn `slot` on landmark `stop`'s tile. The next landmark along the path is `step`; any other
+ * tile (ahead or behind) is free, `follow`, and changes no count.
+ */
+export function tapTile(s: WalkState, stop: number, slot: 0 | 1): TileStep {
+  if (s.stop >= s.route.stops.length || stop < 0 || stop >= s.route.stops.length) return { kind: 'ignored' };
+  if (stop !== s.stop) return { kind: 'follow', next: s.stop };
+  return step(s, slot);
 }
 
 /** Show a hint: light the asked way (a hint, once per stop); asked again at that stop, say the request again. */
@@ -314,7 +366,7 @@ export function askHint(s: WalkState): 'glow' | 'repeat' | 'none' {
     s.homeGlow = true;
     return 'glow';
   }
-  if (s.stop >= STOPS || s.route.stops[s.stop].asked === null) return 'none';
+  if (s.stop >= s.route.stops.length || s.route.stops[s.stop].asked === null) return 'none';
   if (s.hinted) return 'repeat';
   s.hinted = true;
   s.hints++;
@@ -597,6 +649,30 @@ export const UPRIGHT_SHAPES: Record<MapShape, readonly Pt[]> = {
   ],
 };
 
+/**
+ * Level 6's longer map, seven points each (door, the five landmarks in route order, picnic). `LONG_WIDE` sits in a box from
+ * x 140 to the view's width less 144 and y 150 to its height less 150 (a tablet held upright swaps the axes, as levels 4-5
+ * do); `LONG_TALL`, on a phone held upright (x 140 to the width less 140, y 205 to the height less 280), zigzags down the screen below Home and help and keeps the fifth tile above the guide.
+ */
+export const LONG_WIDE: readonly Pt[] = [
+  { x: 0.16, y: 0 },
+  { x: 0, y: 0.385 },
+  { x: 0.392, y: 0.385 },
+  { x: 0.784, y: 0.385 },
+  { x: 1, y: 1 },
+  { x: 0.57, y: 1 },
+  { x: 0.23, y: 1 },
+];
+export const LONG_TALL: readonly Pt[] = [
+  { x: 0.5, y: 0 },
+  { x: 0, y: 0.15 },
+  { x: 1, y: 0.36 },
+  { x: 0, y: 0.57 },
+  { x: 1, y: 0.78 },
+  { x: 0, y: 1 },
+  { x: 0.9, y: 1.12 },
+];
+
 export const TILE = { w: 260, h: 200 };
 /** A trail's flag at level 5. */
 export const FLAG = { w: 140, h: 120, gap: 50 };
@@ -625,7 +701,13 @@ export function mapLayout(view: View, level: number, shape: MapShape): MapLayout
   let x1 = view.w - 150;
   let y0 = 160;
   let y1 = view.h - 140;
-  if (trails && upright) {
+  const n = stopsFor(level);
+  if (planFor(level).long) {
+    x0 = 140;
+    x1 = view.w - 144;
+    y0 = 150;
+    y1 = view.h - 150;
+  } else if (trails && upright) {
     // The sweep runs down the screen: tiles against both sides, the row of flags under the picnic.
     const dx = (view.w - 280) / 0.9;
     x0 = 140 - 0.05 * dx;
@@ -639,17 +721,20 @@ export function mapLayout(view: View, level: number, shape: MapShape): MapLayout
     y0 = 98;
     y1 = view.h - 238;
   }
+  const long = !!planFor(level).long;
   const path =
-    isTall(view) && !trails
-      ? UPRIGHT_SHAPES[shape].map((p) => ({ x: 140 + p.x * (view.w - 280), y: 95 + p.y * (view.h - 160) }))
-      : MAP_SHAPES[shape].map((p) => {
-          const u = upright ? p.y : p.x;
-          const v = upright ? p.x : p.y;
-          return { x: x0 + u * (x1 - x0), y: y0 + v * (y1 - y0) };
-        });
-  const tiles = path.slice(1, 1 + STOPS).map((p) => ({ x: p.x - TILE.w / 2, y: p.y - TILE.h / 2, ...TILE }));
+    long && isTall(view)
+      ? LONG_TALL.map((p) => ({ x: 140 + p.x * (view.w - 280), y: 205 + p.y * (view.h - 485) }))
+      : isTall(view) && !trails && !long
+        ? UPRIGHT_SHAPES[shape].map((p) => ({ x: 140 + p.x * (view.w - 280), y: 95 + p.y * (view.h - 160) }))
+        : (long ? LONG_WIDE : MAP_SHAPES[shape]).map((p) => {
+            const u = upright ? p.y : p.x;
+            const v = upright ? p.x : p.y;
+            return { x: x0 + u * (x1 - x0), y: y0 + v * (y1 - y0) };
+          });
+  const tiles = path.slice(1, 1 + n).map((p) => ({ x: p.x - TILE.w / 2, y: p.y - TILE.h / 2, ...TILE }));
   const h = path[0];
-  const p = path[STOPS + 1];
+  const p = path[n + 1];
   // The flags sit in a row along the bottom, right of the guide's corner.
   const row = TRAILS * FLAG.w + (TRAILS - 1) * FLAG.gap;
   const fx = 180 + (view.w - 200 - row) / 2;
@@ -666,7 +751,7 @@ export function mapLayout(view: View, level: number, shape: MapShape): MapLayout
           h: FLAG.h,
         }))
       : [],
-    badge: trails ? { x: view.w - 20 - BADGE, y: 80, w: BADGE, h: BADGE } : null,
+    badge: trails || long ? { x: view.w - 20 - BADGE, y: 80, w: BADGE, h: BADGE } : null,
   };
 }
 
@@ -674,10 +759,10 @@ export function mapLayout(view: View, level: number, shape: MapShape): MapLayout
 export const laneX = (tile: Rect, slot: 0 | 1): number =>
   tile.x + tile.w / 2 + (slot === 0 ? -1 : 1) * (tile.w / 4 - 2);
 
-/** Where the companion's feet are on the map: `-1` at home, a stop's landmark, or `STOPS` at the picnic. */
+/** Where the companion's feet are on the map: `-1` at home, a stop's landmark, or past the last landmark at the picnic. */
 export function mapSpot(l: MapLayout, at: number): Pt {
   if (at < 0) return { x: l.path[0].x, y: l.path[0].y + 50 };
-  if (at >= STOPS) return { x: l.picnic.x + 65, y: l.picnic.y + 105 };
+  if (at >= l.tiles.length) return { x: l.picnic.x + 65, y: l.picnic.y + 105 };
   const t = l.tiles[at];
   return { x: t.x + t.w / 2, y: t.y + t.h - 10 };
 }
@@ -750,5 +835,7 @@ export function describeWalk(level: number): string {
         ? 'Follow two of the friend’s calls in order, then a third'
         : level === 4
           ? 'Walk to the picnic, then lead the way home on the map'
-          : 'Pick the drawn trail the friend describes, there and back';
+          : level === 5
+            ? 'Pick the drawn trail the friend describes, there and back'
+            : 'Follow the friend’s calls along a longer map, five places in two parts';
 }
