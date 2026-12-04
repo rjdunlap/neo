@@ -6,6 +6,7 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import type { Game, GameContext, TouchIntent } from '../types';
+import { atticRoom } from './art';
 import {
   answerFor,
   CASE_CARD_H,
@@ -42,8 +43,6 @@ import { planFor, type Plan } from './logic';
  * show it" or "can't tell". Check lights what a paper shows; anything wrong hops back with the pet's reason.
  */
 
-export const WALL = 0xecd9b8;
-export const BEAM = 0x9c6b3c;
 export const PAPER = 0xfffaf0;
 /** A copy in a slot is drawn small enough to sit inside it (200 × 0.55 = 110 units). */
 const IN_SLOT = 0.55;
@@ -420,16 +419,7 @@ export class AtticCase implements Game {
   private layout() {
     const v = this.view,
       L = this.L;
-    this.bg.clear().rect(0, 0, v.w, v.h).fill(WALL);
-    this.bg.rect(0, v.h - 120, v.w, 120).fill(wood.light);
-    this.bg.poly([0, 0, v.w * 0.32, 0, 0, v.h * 0.42]).fill({ color: BEAM, alpha: 0.35 });
-    this.bg.poly([v.w, 0, v.w * 0.68, 0, v.w, v.h * 0.42]).fill({ color: BEAM, alpha: 0.35 });
-    this.bg
-      .moveTo(v.w * 0.32, 0)
-      .lineTo(0, v.h * 0.42)
-      .moveTo(v.w * 0.68, 0)
-      .lineTo(v.w, v.h * 0.42)
-      .stroke({ width: 14, color: BEAM });
+    atticRoom(this.bg, v, { floor: 120 });
     // The table the papers lie on.
     const t0 = L.papers[0].x - PAPER_W / 2 - 24,
       t1 = L.papers[2].x + PAPER_W / 2 + 24,
