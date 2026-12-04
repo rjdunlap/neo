@@ -197,7 +197,7 @@ The building session's S1 check of every line in [Speech](#speech-voice-scriptts
 
 ## What comes next
 
-**Fewest cards** is [grown-up level 4](drift-cards-4.md) and **an island in the sea** is [school level 5](drift-cards-5.md) (one land cell that splits the current, with the island's shore as a fifth place to land). **The wind changes** is [school level 6](drift-cards-wind.md) (summer's cards ride, she turns the wind, and every sideways current reverses for the winter predictions); its definition records the seasonal note's sources. A **grown-up Lantern Lake case** at the 64-unit minimum with a larger fog still needs its own definition. Any real ocean (a gyre, a named current) needs its own sourced definition and must still avoid spills and rubbish.
+**Fewest cards** is [grown-up level 4](drift-cards-4.md) and **an island in the sea** is [school level 5](drift-cards-5.md) (one land cell that splits the current, with the island's shore as a fifth place to land). **The wind changes** is [school level 6](drift-cards-wind.md) (summer's cards ride, she turns the wind, and every sideways current reverses for the winter predictions); its definition records the seasonal note's sources. The **grown-up Lantern Lake case** with a larger fog is [grown-up level 7](drift-cards-7.md), *A wider fog* (defined 2026-12-04, not built): a 7-wide sea, a 3 × 2 fog, four suspect patches and four boats, and two cards whose one right pair tells all four apart. Any real ocean (a gyre, a named current) needs its own sourced definition and must still avoid spills and rubbish.
 
 ## Open decisions
 
