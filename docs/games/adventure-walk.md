@@ -11,7 +11,7 @@
 | toddler | 1 |
 | preschool | 1–2 |
 | pre-K | 2–4 |
-| school | 3–5 |
+| school | 3–6 |
 
 | Level | Plays like |
 | --- | --- |
@@ -20,6 +20,7 @@
 | 3 | Follow two of the friend’s calls in order, then a third |
 | 4 | Walk to the picnic, then lead the way home on the map |
 | 5 | Pick the drawn trail the friend describes, there and back |
+| 6 | Follow the friend’s calls along a longer map, five places in two parts |
 
 <!-- end generated -->
 
