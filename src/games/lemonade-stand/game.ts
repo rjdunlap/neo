@@ -1,6 +1,6 @@
 import { Circle, Container, Graphics, Rectangle, type Text } from 'pixi.js';
 import { Critter, CRITTERS, FIRST_CAST, type CritterName } from '../../art/critter';
-import { ink, swatch, wood } from '../../art/palette';
+import { ink, swatch } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { sfx } from '../../audio/sfx';
 import type { LineVars } from '../../audio/voice';
@@ -25,6 +25,23 @@ import {
   type StandLook,
 } from './art';
 import {
+  batchChipArt,
+  batchFace,
+  drawJettyWater,
+  drawStand,
+  drawTowerPad,
+  drawWash,
+  paintCard,
+  paintCoin,
+  picnicRug,
+  purseArt,
+  rowArt,
+  tableHeader,
+  tallyChipArt,
+  typicalLine,
+  woodPanel,
+} from './stand-art';
+import {
   affordable,
   BATCHES,
   BATCH_CHIP_H,
@@ -39,8 +56,6 @@ import {
   COIN_HIT_R,
   COIN_SCALE,
   CUPS_PER_LEMON,
-  COL_W,
-  DAY_W,
   HEAD_H,
   ROW_H,
   standColumns,
@@ -82,7 +97,6 @@ import {
 const CUP_SCALE = 0.8;
 /** The seven first friends, pinned so animals added to `CRITTERS` for other games never change a seed's customers. */
 const FRIENDS: CritterName[] = FIRST_CAST.filter((n) => n !== 'pip');
-const line = (color: number, width = 4) => ({ width, color, join: 'round' as const, cap: 'round' as const });
 /** The two boats' sail colours, seeded per morning. */
 const SAILS = [swatch.red, swatch.blue, swatch.green, swatch.purple, swatch.orange, swatch.teal];
 /** "2 lemons for 1 shell", for the spoken offer. */
@@ -207,14 +221,10 @@ class LemonadeStand implements Game {
     this.jetty.visible = false;
     this.lemonCrate.eventMode = 'none';
     if (this.plan.boats === 'lots') {
-      const lemon = lemonArt();
-      lemon.scale.set(1.6);
-      lemon.position.set(-28, -8);
       this.batchLemons = label('', 42, ink);
       this.batchLemons.position.set(18, -8);
-      const edit = label('Change', 20, ink);
-      edit.y = 30;
-      this.batchChip.addChild(boardArt(BATCH_CHIP_W, BATCH_CHIP_H), lemon, this.batchLemons, edit);
+      const [board, lemon, edit] = batchChipArt();
+      this.batchChip.addChild(board, lemon, this.batchLemons, edit);
       this.batchChip.hitArea = new Rectangle(
         -BATCH_CHIP_W / 2,
         -BATCH_CHIP_H / 2,
@@ -243,8 +253,7 @@ class LemonadeStand implements Game {
     const chip = (y: number, icon: Container) => {
       const c = new Container();
       c.position.set(0, y);
-      icon.position.set(-34, 0);
-      c.addChild(boardArt(124, 56), icon);
+      c.addChild(...tallyChipArt(icon));
       this.tally.addChild(c);
       const t = label('0', 40, ink);
       t.position.set(24, 0);
@@ -267,42 +276,15 @@ class LemonadeStand implements Game {
     this.banner.addChild(this.bannerBox, this.dayText, this.weatherSlot, this.eventSlot);
     this.purseText = label(String(START_PURSE), 40, ink);
     if (this.plan.purse) {
-      const pouch = new Graphics();
-      pouch.ellipse(0, 6, 24, 22).fill(swatch.brown.fill).stroke(line(swatch.brown.line, 4));
-      pouch
-        .poly([-10, -12, 10, -12, 6, -22, -6, -22])
-        .fill(swatch.brown.light)
-        .stroke(line(swatch.brown.line, 3));
-      const shell = coinArt(1);
-      shell.scale.set(0.42);
-      shell.position.set(0, 8);
-      this.purseChip.addChild(pouch, shell, this.purseText);
+      this.purseChip.addChild(...purseArt(), this.purseText);
       this.banner.addChild(this.purseChip);
     }
 
     // The table of days.
-    this.table.addChild(this.tableBox, this.tableBody);
-    this.drawHeader();
+    this.table.addChild(this.tableBox, this.tableBody, ...tableHeader(this.columns(), this.look.cup));
 
     // The friends having a picnic share what is left.
-    const rug = new Graphics();
-    rug.poly([-70, -6, 70, -6, 92, 30, -92, 30]).fill(swatch.red.fill).stroke(line(swatch.red.line, 4));
-    for (let i = 0; i < 5; i++)
-      for (let j = 0; j < 2; j++)
-        if ((i + j) % 2 === 0)
-          rug
-            .poly([
-              -60 + i * 24 - j * 4,
-              -2 + j * 16,
-              -38 + i * 24 - j * 4,
-              -2 + j * 16,
-              -38 + i * 24 - j * 8,
-              14 + j * 16,
-              -60 + i * 24 - j * 8,
-              14 + j * 16,
-            ])
-            .fill({ color: 0xffffff, alpha: 0.8 });
-    this.blanket.addChild(rug);
+    this.blanket.addChild(picnicRug());
     for (const [name, x] of [
       ['bear', -34],
       ['bunny', 34],
@@ -320,31 +302,8 @@ class LemonadeStand implements Game {
       const node = new Container();
       const box = new Graphics();
       node.addChild(box);
-      const rows = Math.ceil(n / 4);
-      const cup = (i: number) => {
-        const c = cupArt(true, this.look.cup);
-        c.scale.set(0.5);
-        c.position.set(
-          ((i % 4) - 1.5) * 25,
-          (this.plan.purse ? -22 : -14) + (Math.floor(i / 4) - (rows - 1) / 2) * 25,
-        );
-        return c;
-      };
-      for (let i = 0; i < n; i++) node.addChild(cup(i));
-      const num = label(String(n), 36, ink);
-      num.position.set(0, this.plan.purse ? 36 : 44);
-      node.addChild(num);
-      let cost: Text | null = null;
-      if (this.plan.purse) {
-        const lots = this.plan.boats === 'lots';
-        const symbol = lots ? lemonArt() : coinArt(1);
-        symbol.scale.set(lots ? 0.86 : 0.4);
-        symbol.position.set(-18, 66);
-        const value = label(String(lots ? n / CUPS_PER_LEMON : batchCost(n)), 26, ink);
-        value.position.set(10, 66);
-        node.addChild(symbol, value);
-        if (!lots) cost = value;
-      }
+      const { nodes, cost } = batchFace(n, this.look.cup, this.plan.purse, this.plan.boats === 'lots');
+      node.addChild(...nodes);
       node.hitArea = new Rectangle(
         -CARD_W / 2 - CARD_PAD,
         -this.cardH() / 2 - CARD_PAD,
@@ -422,13 +381,7 @@ class LemonadeStand implements Game {
     // Banner
     const bw = m.bannerRight - 150;
     this.banner.position.set(150 + bw / 2, 24 + 48);
-    this.bannerBox
-      .clear()
-      .roundRect(-bw / 2, -48 + 5, bw, 96, 22)
-      .fill(wood.line)
-      .roundRect(-bw / 2, -48, bw, 96, 22)
-      .fill(0xfffaf0)
-      .stroke(line(wood.line, 5));
+    woodPanel(this.bannerBox.clear(), -bw / 2, -48, bw, 96, 22);
     this.dayText.position.set(-bw / 2 + 70, 0);
     this.weatherSlot.position.set(-bw / 2 + 170, 0);
     this.eventSlot.position.set(-bw / 2 + 262, 0);
@@ -437,13 +390,7 @@ class LemonadeStand implements Game {
     // The table
     this.table.position.set(m.panelX, m.panelY);
     const rows = Math.max(this.plan.days, 1);
-    this.tableBox
-      .clear()
-      .roundRect(0, 5, m.panelW, HEAD_H + rows * ROW_H + 8, 24)
-      .fill(wood.line)
-      .roundRect(0, 0, m.panelW, HEAD_H + rows * ROW_H + 8, 24)
-      .fill(0xfff1d6)
-      .stroke(line(wood.line, 5));
+    woodPanel(this.tableBox.clear(), 0, 0, m.panelW, HEAD_H + rows * ROW_H + 8, 24, 0xfff1d6);
     this.tableBody.position.set(0, HEAD_H);
     // Controls
     this.cards.forEach((c, i) => c.node.position.copyFrom(m.cards[i]));
@@ -451,12 +398,7 @@ class LemonadeStand implements Game {
     this.coins.forEach((c, i) => c.node.position.copyFrom(m.coins[i]));
     this.help.position.copyFrom(m.help);
     // The jetty: a strip of water under the two boats, in the controls' place while the boats wait.
-    const wy = m.boats[0].y;
-    this.water
-      .clear()
-      .roundRect(m.boats[0].x - 130, wy + 8, m.boats[1].x - m.boats[0].x + 260, 56, 26)
-      .fill({ color: swatch.blue.light, alpha: 0.85 })
-      .stroke(line(swatch.blue.fill, 4));
+    drawJettyWater(this.water.clear(), m.boats);
     this.boats.forEach((b, i) => b.node.position.copyFrom(m.boats[i]));
     this.batchChip.position.copyFrom(m.batchChip);
     this.arrangeLotScene();
@@ -464,72 +406,11 @@ class LemonadeStand implements Game {
   }
 
   private drawWash() {
-    const day = this.week[Math.max(0, this.index)];
-    const v = this.view;
-    const w = this.wash.clear();
-    if (!day || day.weather === 'sunny') return;
-    w.rect(0, 0, v.w, v.h).fill({
-      color: day.weather === 'rainy' ? 0x5c6f8f : 0x9aa6b8,
-      alpha: day.weather === 'rainy' ? 0.3 : 0.16,
-    });
+    drawWash(this.wash.clear(), this.view, this.week[Math.max(0, this.index)]?.weather);
   }
 
   private drawStand() {
-    const m = this.m;
-    const s = this.standArt.clear();
-    const cx = m.cx;
-    s.rect(cx - 142, m.top + 30, 14, m.counterY - m.top - 30)
-      .rect(cx + 128, m.top + 30, 14, m.counterY - m.top - 30)
-      .fill(wood.fill);
-    const stripe = 280 / 6;
-    const awning = this.look.awning;
-    for (let i = 0; i < 6; i++)
-      s.rect(cx - 140 + i * stripe, m.top, stripe, 30).fill(i % 2 ? 0xffffff : awning.fill);
-    s.rect(cx - 140, m.top, 280, 30).stroke(line(awning.line, 5));
-    for (let i = 0; i < 6; i++) {
-      s.moveTo(cx - 140 + i * stripe, m.top + 30)
-        .arc(cx - 140 + i * stripe + stripe / 2, m.top + 30, stripe / 2, Math.PI, 0, true)
-        .fill(i % 2 ? 0xffffff : awning.fill);
-    }
-    s.roundRect(cx - 160, m.counterY, 320, 34, 12)
-      .fill(wood.fill)
-      .stroke(line(wood.line, 6));
-    s.rect(cx - 145, m.counterY + 34, 290, 74)
-      .fill(wood.light)
-      .stroke(line(wood.line, 5));
-  }
-
-  private drawHeader() {
-    const h = this.table;
-    const names: Record<Cell, string> = {
-      came: 'CAME',
-      made: 'MADE',
-      sold: 'SOLD',
-      left: 'LEFT',
-      shells: 'SHELLS',
-    };
-    this.columns().forEach((col, i) => {
-      const x = DAY_W + i * COL_W + COL_W / 2;
-      const icon =
-        col === 'shells' ? coinArt(1) : col === 'came' ? friendIcon() : cupArt(col !== 'left', this.look.cup);
-      if (col !== 'came') icon.scale.set(col === 'shells' ? 0.55 : 0.62);
-      icon.position.set(x, col === 'came' ? 48 : 28);
-      if (col === 'sold') {
-        const tick = new Graphics()
-          .moveTo(-9, 2)
-          .lineTo(-2, 10)
-          .lineTo(11, -8)
-          .stroke(line(swatch.green.line, 5));
-        tick.position.set(x + 12, 40);
-        h.addChild(icon, tick);
-      } else h.addChild(icon);
-      const t = label(names[col], 14, ink, '600');
-      t.position.set(x, 64);
-      h.addChild(t);
-    });
-    const day = label('DAY', 14, ink);
-    day.position.set(DAY_W / 2, 64);
-    h.addChild(day);
+    drawStand(this.standArt.clear(), this.m, this.look.awning);
   }
 
   private columns(): Cell[] {
@@ -538,25 +419,7 @@ class LemonadeStand implements Game {
 
   private drawCards() {
     const h = this.cardH();
-    for (const c of this.cards) this.paintCard(c.box, false, true, h);
-  }
-
-  private paintCard(box: Graphics, selected: boolean, ok: boolean, h = this.cardH()) {
-    box.clear();
-    box.roundRect(-CARD_W / 2, -h / 2 + 5, CARD_W, h, 18).fill(swatch.white.line);
-    box
-      .roundRect(-CARD_W / 2, -h / 2, CARD_W, h, 18)
-      .fill(ok ? 0xffffff : 0xe4e4ea)
-      .stroke(selected ? { width: 8, color: swatch.green.fill } : { width: 4, color: swatch.white.line });
-  }
-
-  private paintCoin(c: { value: number; ring: Graphics }, selected: boolean) {
-    c.ring.clear();
-    if (selected)
-      c.ring
-        .circle(0, 0, 64)
-        .fill({ color: swatch.green.light, alpha: 0.9 })
-        .stroke({ width: 8, color: swatch.green.fill });
+    for (const c of this.cards) paintCard(c.box, false, true, h);
   }
 
   // ---------------------------------------------------------------- the round
@@ -895,19 +758,10 @@ class LemonadeStand implements Game {
     this.towerFaces.removeChildren().forEach((c) => c.destroy({ children: true }));
     for (const c of this.towerLayer.children.slice(2)) c.destroy({ children: true });
     const { xs, baseY, step, gap, board } = this.towerSpots();
-    this.towerBoard
-      .clear()
-      .roundRect(board.x, board.y + 5, board.w, board.h, 26)
-      .fill(wood.line)
-      .roundRect(board.x, board.y, board.w, board.h, 26)
-      .fill(0xfffaf0)
-      .stroke(line(wood.line, 5));
+    woodPanel(this.towerBoard.clear(), board.x, board.y, board.w, board.h, 26);
     const size = (step * 1.35) / 250;
     xs.forEach((x, t) => {
-      this.towerBoard
-        .roundRect(x - gap * 0.4, baseY - 4, gap * 0.8, 14, 7)
-        .fill(swatch.green.fill)
-        .stroke(line(swatch.green.line, 3));
+      drawTowerPad(this.towerBoard, x, baseY, gap);
       const names = this.towerFriends[t];
       names.forEach((name, k) => {
         const c = new Critter(CRITTERS[name]);
@@ -981,9 +835,7 @@ class LemonadeStand implements Game {
     const n = typicalCrowd(this.towers);
     const { xs, baseY, step, gap } = this.towerSpots();
     const y = baseY - n * step + step * 0.2;
-    const dots = new Graphics();
-    for (let x = xs[0] - gap * 0.45; x < xs[2] + gap * 0.45; x += 22) dots.moveTo(x, y).lineTo(x + 11, y);
-    dots.stroke(line(swatch.red.line, 5));
+    const dots = typicalLine(xs[0] - gap * 0.45, xs[2] + gap * 0.45, y);
     dots.alpha = 0;
     this.towerLayer.addChild(dots);
     [4, 6, 8, 10].forEach((s, k) => void this.ctx.tw.wait(k * 0.12).then(() => sfx.bell(s, 0.22)));
@@ -1035,11 +887,11 @@ class LemonadeStand implements Game {
     for (const c of this.cards) {
       const ok = affordable(this.plan, this.purse, c.n, day);
       if (c.cost) c.cost.text = String(batchCost(c.n, day));
-      this.paintCard(c.box, this.made === c.n, ok);
+      paintCard(c.box, this.made === c.n, ok, this.cardH());
       c.node.alpha = ok ? 1 : 0.6;
       c.node.scale.set(1);
     }
-    for (const c of this.coins) this.paintCoin(c, this.price === c.value);
+    for (const c of this.coins) paintCoin(c.ring, this.price === c.value);
     this.open.alpha = this.made !== null && this.price !== null ? 1 : 0.6;
   }
 
@@ -1328,40 +1180,8 @@ class LemonadeStand implements Game {
   // ---------------------------------------------------------------- the table
 
   private makeRow(row: Row): Container {
-    const c = new Container();
     const w = this.m.panelW;
-    c.addChild(
-      new Graphics()
-        .roundRect(5, 4, w - 10, ROW_H - 8, 16)
-        .fill(row.day % 2 ? 0xfff7e6 : 0xffffff)
-        .stroke(line(wood.line, 3)),
-    );
-    const wi = forecastIcon(row.weather, 44);
-    wi.position.set(DAY_W / 2, 32);
-    c.addChild(wi);
-    if (row.event) {
-      const ev = eventIcon(row.event, 30);
-      ev.position.set(DAY_W / 2 - (priceChoice(this.plan) ? 22 : 0), 78);
-      c.addChild(ev);
-    }
-    if (priceChoice(this.plan)) {
-      const coin = coinArt(row.price);
-      coin.scale.set(0.45);
-      coin.position.set(DAY_W / 2 + (row.event ? 22 : 0), 78);
-      c.addChild(coin);
-    }
-    const values: Record<Cell, number> = {
-      came: row.wanted,
-      made: row.made,
-      sold: row.sold,
-      left: row.left,
-      shells: row.shells,
-    };
-    this.columns().forEach((col, i) => {
-      const t = label(String(values[col]), 40, ink);
-      t.position.set(DAY_W + i * COL_W + COL_W / 2, ROW_H / 2);
-      c.addChild(t);
-    });
+    const c = rowArt(row, w, this.columns(), priceChoice(this.plan));
     c.hitArea = new Rectangle(0, 0, w, ROW_H);
     onTap(c, () => void this.readRow(row), { cooldown: 300 });
     return c;
@@ -1535,17 +1355,6 @@ class LemonadeStand implements Game {
     await this.ctx.tw.wait(0.5);
     this.ctx.finish({ misses: this.misses, hints: this.hints });
   }
-}
-
-/** The table's CAME column head: a friend's face in a circle, standing for the friends who came. */
-function friendIcon(): Container {
-  const c = new Container();
-  c.addChild(new Graphics().circle(0, -22, 24).fill(swatch.green.light).stroke(line(swatch.green.line, 3)));
-  const f = new Critter(CRITTERS.cat);
-  f.scale.set(0.17);
-  f.y = -2;
-  c.addChild(f);
-  return c;
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
