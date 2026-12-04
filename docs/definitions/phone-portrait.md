@@ -201,6 +201,7 @@ The upright `grownup` games below are measured from its own layout function at t
 | `letter-bumpers` | 60.9 | tilt arrow, 120 units | Levels 4–5, added 2026-12-03: the grown-up rung keeps the school table, so the launch pads (160 units, 81.4) and Shoot (140 units, 71.1) are larger than the tilt arrows. |
 | `rhyme-rally` | 76.2 | line card, 150 units | Level 4, added 2026-12-03: three whole-line cards stacked full width; the drum, Play and Next are 150 units too. |
 | `word-herd` | 52.8 | letter tile, 104 units | Level 4, added 2026-12-03: the grown-up rung keeps the school layout with an eight-tile rack, so the bells and stumps are larger than the tiles; the back arrow is 110 units. |
+| `word-kitchen` | 52.8 | tray slot, 104 units | Level 4, added 2026-12-04: the grown-up rung has a thirteen- or fourteen-tile rack, three rows of five upright; tiles and tray slots are both 104 units. |
 | `word-stack` | 52.8 | letter tile, 104 units | Level 4, added 2026-12-04: the grown-up rung has a twelve-tile rack and one deck per gap; sideways the tiles may take three rows. |
 | `word-hop` | 60.9 | back arrow, 120 units | Levels 4–6, added 2026-12-03: the climb keeps the school layout, so platforms are larger than the back arrow; Jump is 140 units (71.1). |
 

@@ -202,6 +202,7 @@ import { bumperLayout } from './letter-bumpers/logic';
 import { rallyLayout } from './rhyme-rally/logic';
 import { herdLayout, planRound as herdPlan } from './word-herd/logic';
 import { planRound as stackPlan, stackLayout } from './word-stack/logic';
+import { kitchenLayout, planRound as kitchenPlan } from './word-kitchen/logic';
 /**
  * The smallest thing a thumb has to hit in each upright grown-up game, at the grown-up band's levels on a 390 × 844 phone
  * (roadmap recommendation 6, docs/definitions/phone-portrait.md#thumb-sizes-of-the-upright-grown-up-games-measured-2026-11-18). Each entry
@@ -279,6 +280,17 @@ const MEASURE: Record<string, () => Size[]> = {
         ['back arrow', side(l.back)] as Size,
         ['block button', side(l.make)] as Size,
         ['go', side(l.go)] as Size,
+      ];
+    }),
+  'word-kitchen': () =>
+    // Level 4, both boards: the two order cards, the tray slots, the back arrow and every letter tile.
+    [0.1, 0.9].flatMap((r) => {
+      const l = kitchenLayout(v, kitchenPlan(4, () => r).rack.length)!;
+      return [
+        ...l.cards.map((b): Size => ['order card', side(b)]),
+        ...l.slots.map((b): Size => ['tray slot', side(b)]),
+        ['back arrow', side(l.back)] as Size,
+        ...l.tiles.map((b): Size => ['letter tile', side(b)]),
       ];
     }),
   'letter-bumpers': () => {
@@ -1001,6 +1013,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'word-code': { px: 44.7, what: 'key' },
   'word-herd': { px: 52.8, what: 'letter tile' },
   'word-hop': { px: 60.9, what: 'back arrow' },
+  'word-kitchen': { px: 52.8, what: 'tray slot' },
   'word-stack': { px: 52.8, what: 'letter tile' },
   'word-search': { px: 44.2, what: 'letter square', slides: 32.5 },
   'word-trails': { px: 63, what: 'map square' },
