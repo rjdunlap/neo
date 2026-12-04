@@ -1,1 +1,0 @@
-**Define `adventure-walk` *A fourth trail*** (docs only; from [Adventure Walk's What comes next](../../definitions/adventure-walk.md#what-comes-next)): a fourth trail on the five-place map of level 6 (built 2026-12-04, [PR #2791](https://github.com/rjdunlap/neo/pull/2791)), or the trail she draws herself for the friend to follow; pick one and define it as level 7.

@@ -4,7 +4,7 @@ Defined 2026-10-22 as the first packet of the [movement study's](../deep-dives/s
 
 **Status: levels 1–3 built 2026-10-23; levels 4–5 [defined 2026-11-17](#levels-45-aw3); levels 4 and 5 built 2026-11-17 (AW4, AW5).**
 
-**Built:** levels 1–5 (PRs #1751 for level 5); nothing in this definition is unbuilt. Level 6, *A longer map*, is [defined separately](adventure-walk-6.md) (2026-12-04, not built). The level 5 as-built note follows.
+**Built:** levels 1–5 (PRs #1751 for level 5); nothing in this definition is unbuilt. Level 6, *A longer map*, is [defined separately](adventure-walk-6.md) and built (2026-12-04, PR #2791); level 7, *My trail*, is [defined separately](adventure-walk-7.md) (2026-12-04, not built). The level 5 as-built note follows.
 
 **Level 5 as built (2026-11-17), departures from the definition below:** school is now 3–5. Each ribbon runs along the map path between tiles (three side by side) and, on a tile, enters at the bottom and leaves at the top of its way's half, leaving the way's own picture visible in between, rather than tracing the way's curve; two trails sharing a way sit side by side. The badge replays the call at any time except while the companion is walking (the next call is not due until it arrives). The turned-back mark sits in the middle of that trail's lane on the tile. Flags are 140×120 with 50 between, in a row along the bottom, and level 5's map uses its own margins (badge top-right, flags bottom) in `mapLayout`. The cream dotted path is not drawn at level 5 (the ribbons are the path). Tile pulses during a call are timed (about 0.9 s apart), not tied to the speech. On arrival the existing `walk.arrive` line plays before the call home. Show a hint is the same single hint as the glow. `makePicnic`, `buildMap` and `homeAgain` were extracted in `index.ts` and are shared by levels 4 and 5.
 
@@ -174,7 +174,7 @@ Device and person checks stay open: whether a toddler reads the two dotted paths
 
 ## What comes next
 
-**AW3, levels 4–5, is defined [above](#levels-45-aw3)** (2026-11-17): AW4 (level 4, the way home) is built; AW5 (level 5, which trail?) is built too. Level 6, *A longer map*, is [defined](adventure-walk-6.md) (2026-12-04, not built): the friend's calls on a five-place map, three ways then two, each way tapped on its tile. A fourth trail or a trail she draws herself for the friend to follow would each need their own definition. Movement invitations, if ever, follow decision 4.
+**AW3, levels 4–5, is defined [above](#levels-45-aw3)** (2026-11-17): AW4 (level 4, the way home) is built; AW5 (level 5, which trail?) is built too. Level 6, *A longer map*, is [defined](adventure-walk-6.md) and built (2026-12-04): the friend's calls on a five-place map, three ways then two, each way tapped on its tile. Level 7, *My trail*, is [defined](adventure-walk-7.md) (2026-12-04, not built): she draws a way past each of the five places, the friend calls her trail back, and the pet walks it; a fourth trail is that definition's open alternative. Movement invitations, if ever, follow decision 4.
 
 ## Open decisions
 
