@@ -1,0 +1,5 @@
+# 2026-12-04 — Define Puppet Workshop level 5, A second cam shape (PR #2787)
+
+**Changed:** Defined Puppet Workshop school level 5 (*A second cam shape*, two-bump harmonic cam `R0 = 64, A2 = 15`, convexity `r₀ + s + s″ >= 34 > 0`, spare-peg swap at `SHAFT2`, full-turn judgement, role-swap pictures, voice, how-to, ghost finger, and rule/upright tests) in `docs/definitions/puppet-workshop-5.md`; updated `docs/definitions/puppet-workshop.md`, `docs/README.md`, `docs/ROADMAP.md`, `docs/STUDY-BACKLOG.md`, and `docs/READY.md`; removed `docs/ready/next/2009-define-puppet-workshop-a-second-cam-shape.md` and added `2059-puppet-workshop-level-5-a-second-cam-shape.md` and `2069-define-gear-garden-4-5.md`.
+**Ran:** Scratch Node numeric check of two-bump cam curvature, max radius (`94`), contact offset (`<= 30`), lid/floor clearances, and rotated envelope across 3,600 / 72 angles (`maxErrY < 2e-14`); `node scripts/check-links.mjs` and `git diff --check` (docs-only tier).
+**Not run:** `npm run typecheck`, `npm test`, `npm run build`, browser suites, device speech, and real-device play (docs-only slice; CI runs formatting, lint, `npm test`, and build on the PR).
