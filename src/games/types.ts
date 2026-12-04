@@ -351,11 +351,13 @@ export interface Game {
   showLesson?(): void;
   /**
    * The couch pause menu's "start this again", and the island pause sheet's (`GameScene.pauseActions`, labelled the
-   * couch's way, or plainly for a game made only for grown-ups): put the board in the round's current part back to its first
+   * couch's way, plainly for a grown-up-only game, or with an explicit label): put the board back to its first
    * position. Tries already made keep counting, so a restart is never a way to improve a score. May be
    * called mid-animation; the game finishes what it is doing first.
    */
   restart?(): void;
+  /** Explicit island pause label for restarting the current level. */
+  restartLabel?: string;
   /** Optional typing coach, changed only in the couch pause menu; round-local, never saved. */
   keyCoach?: { shown: boolean; toggle(): void };
   /**

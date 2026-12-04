@@ -39,4 +39,14 @@ export const VOICE = {
   ],
   'drift5.shore': ['It ran into the island! {friend} found it on the shore.'],
   'drift5.round': ['The island split the current. This card went round it on the {side}.'],
+  'drift6.summer': ['In summer the wind blows this way. Watch where the cards wash up.'],
+  'drift6.flag': ["Now it's winter, and the wind turns round. Tap the flag."],
+  'drift6.instruct': ['The currents turned with the wind. Where will each card wash up now? Tap a beach.'],
+  'drift6.moved': ['Same boat, new beach! The wind turned the current.'],
+  'drift6.same': ['Same beach as in summer. This card only rode the currents going down.'],
+  'drift6.same.2': ['Same beach as in summer, by a different way.'],
+  'drift6.wrong': ["That's where it went in summer. The arrows have turned. Follow them now."],
+  'drift6.real': [
+    'In some seas the wind turns round with the seasons, and the currents near the top of the water turn round with it.',
+  ],
 } satisfies Record<string, string[]>;
