@@ -58,6 +58,8 @@ Refilled 2026-12-04 from the definitions' *What comes next* sections, checked ag
 
 Refilled again 2026-12-04 (midday) from the definitions' *What comes next* sections, each checked against the game's level table and `LEVELS` on `origin/main` and the open pull requests: Define Adventure Walk *A longer map* and Define Down We Go *Who glows* went to Next ten. Define Drop's Journey level 4 *Many routes* was done the same day ([PR #2785](https://github.com/rjdunlap/neo/pull/2785)); *Where it waits* follows its build, since both take the next free ID.
 
+Refilled 2026-12-04 after Define Puppet Workshop *A second cam shape*: queued `puppet-workshop` level 5 to build and added Define Gear Garden 4–5 from its definition's *What comes next* (checked against `LEVELS` on `origin/main` and open PRs) to keep five unclaimed lines in Next ten.
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
