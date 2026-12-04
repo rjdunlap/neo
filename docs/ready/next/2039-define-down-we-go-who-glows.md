@@ -1,1 +1,0 @@
-**Define `down-we-go` *Who glows*** (docs only; pre-K–school; [definition's What comes next](../../definitions/down-we-go.md#what-comes-next)): the friends of the dark knots and their own light; open the bioluminescence page at its source first, take the next free level ID, then queue its build line.
