@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { cpuNow } from '../../test-support/cpu-time';
 import {
   COLS,
   LEVELS,
@@ -371,8 +372,8 @@ describe('the grown-up rung: two friends', () => {
   });
 
   it('the solver stays quick on the biggest rack', () => {
-    const t = performance.now();
+    const t = cpuNow();
     for (const p of grown.filter((x) => x.level === 6)) solutions(p);
-    expect(performance.now() - t).toBeLessThan(1500);
+    expect(cpuNow() - t).toBeLessThan(1500);
   });
 });

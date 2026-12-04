@@ -2,6 +2,7 @@ import { Container, Graphics, Rectangle, type Text } from 'pixi.js';
 import { cream, ink, swatch, wood } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import type { LineId } from '../../content/voice-script';
+import { draggable, type DragHandle } from '../../engine/drag';
 import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
@@ -154,6 +155,18 @@ function button(root: Container, run: () => void, size = 26) {
 }
 type Button = ReturnType<typeof button>;
 
+/** A ribbon card: like a button, but its touches come through its drag handle. */
+function cardButton(root: Container): Button {
+  const node = new Container();
+  const panel = new Graphics();
+  const text = label('', 22);
+  panel.eventMode = text.eventMode = 'none';
+  text.style.wordWrap = true;
+  node.addChild(panel, text);
+  root.addChild(node);
+  return { node, panel, text };
+}
+
 function place({ node }: Button, { x, y, w, h }: Box) {
   node.position.set(x, y);
   node.hitArea = new Rectangle(-w / 2, -h / 2, w, h);
@@ -185,6 +198,10 @@ class Round implements Game {
   private readonly lens = new Container();
   private readonly lensArt = new Graphics();
   private readonly cards: Button[];
+  /** Each card's drag handle: a still tap goes to `tapCard`, a drag onto another card swaps the two. */
+  private readonly cardDrags: DragHandle[];
+  /** The finger carrying a card was cancelled by the system: its release returns the card. */
+  private dragCancelled = false;
   private readonly play: Button;
   private readonly checkButton: Button;
   private readonly answers: Button[];
@@ -228,7 +245,22 @@ class Round implements Game {
         return t;
       }),
     );
-    this.cards = round.opening.map((_, i) => button(this.root, () => this.tapCard(i), 22));
+    this.cards = round.opening.map(() => cardButton(this.root));
+    this.cardDrags = this.cards.map((b, i) =>
+      draggable(b.node, ctx.tw, {
+        lift: 0,
+        onDrop: (x, y) => this.dropCard(i, x, y),
+      }),
+    );
+    // Pixi does not pass a cancelled touch on, and the drag ends it as a release: the window is watched first.
+    ctx.listen(
+      window,
+      'pointercancel',
+      () => {
+        if (this.cardDrags.some((d) => d.dragging)) this.dragCancelled = true;
+      },
+      { capture: true },
+    );
     this.play = button(this.root, () => void this.playStory(), 30);
     this.play.text.text = '▶ Play';
     this.checkButton = button(this.root, () => this.check(), 30);
@@ -282,6 +314,37 @@ class Round implements Game {
     return this.s.step === 'order' || this.s.step === 'again';
   }
 
+  /** A card came down at (x, y): a still tap is a tap; a drag onto another card on the ribbon swaps the two. */
+  private dropCard(i: number, x: number, y: number): boolean {
+    const cancelled = this.dragCancelled;
+    this.dragCancelled = false;
+    if (this.cardDrags[i].tapped && !cancelled) this.tapCard(i);
+    else if (!cancelled && !this.busy && this.ordering()) {
+      const l = outcropLayout(this.view, this.ribbon.length);
+      const onto = l.cards.findIndex(
+        (b, j) => j !== i && Math.abs(x - b.x) <= b.w / 2 + 12 && Math.abs(y - b.y) <= b.h / 2 + 24,
+      );
+      if (onto >= 0) {
+        this.touched();
+        this.swapCards(i, onto);
+        return true;
+      }
+    }
+    // Anywhere else (or a cancelled touch) the card goes back to its place; a drag is never a miss.
+    this.render();
+    return true;
+  }
+
+  private swapCards(a: number, b: number) {
+    this.s = swap(this.s, a, b);
+    this.lifted = null;
+    this.built = 0;
+    this.glow = {};
+    sfx.marimba(3);
+    void this.ctx.tw.wait(0.12).then(() => this.ctx.alive && sfx.marimba(5));
+    this.render();
+  }
+
   private tapCard(i: number) {
     if (this.busy) return;
     this.touched();
@@ -304,13 +367,7 @@ class Round implements Game {
       this.render();
       return;
     }
-    this.s = swap(this.s, this.lifted, i);
-    this.lifted = null;
-    this.built = 0;
-    this.glow = {};
-    sfx.marimba(3);
-    void this.ctx.tw.wait(0.12).then(() => this.ctx.alive && sfx.marimba(5));
-    this.render();
+    this.swapCards(this.lifted, i);
   }
 
   /** Builds the story's cliff card by card. Free; any touch stops it. */
@@ -626,12 +683,17 @@ class Round implements Game {
     this.cards.forEach((b, i) => {
       const box = l.cards[i];
       const card = this.ribbon[i];
-      place(b, box);
       const lifted = this.lifted === i;
+      const drag = this.cardDrags[i];
+      drag.enabled = !this.busy;
+      drag.home = { x: box.x, y: box.y - (lifted ? 12 : 0) };
+      // A card under a finger stays there; it is put in its place when it comes down.
+      if (!drag.dragging) place(b, box);
+      else b.node.hitArea = new Rectangle(-box.w / 2, -box.h / 2, box.w, box.h);
       const glow = this.glow.card === card || this.glow.slot === i;
       const helped = this.s.helped.includes(card);
       frame(b, box, glow ? swatch.yellow : lifted ? swatch.teal : swatch.white, glow || lifted);
-      b.node.position.y = box.y - (lifted ? 12 : 0);
+      if (!drag.dragging) b.node.position.y = drag.home.y;
       drawCard(b.panel, card, box.w, box.h, this.look);
       if (helped)
         b.panel
@@ -752,6 +814,7 @@ class Round implements Game {
 
   destroy() {
     this.turn++;
+    for (const d of this.cardDrags) d.destroy();
     this.root.destroy({ children: true });
   }
 }

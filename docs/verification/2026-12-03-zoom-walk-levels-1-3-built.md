@@ -1,0 +1,5 @@
+# 2026-12-03 — Zoom Walk levels 1-3 built
+
+**Changed:** Built Zoom Walk levels 1–3 (`zoom-walk`, school) as [defined](../definitions/zoom-walk.md): slide out through seven stops, guess the ratio, then answer it with Check. Deviations are on the definition's Built line. 2x phone screenshots are in `docs/screenshots/zoom-walk/`.
+**Ran:** `npm run typecheck`; `npx vitest run src/games/zoom-walk src/games/registry.test.ts src/content scripts/voice-clips`, all pass (45 zoom-walk tests: facts table with source ranges and buckets at both ends, view, rounds over 500 seeds, accounting, layout in upright views including iPad and four sideways views); `BROWSER_SUITE=zoomwalk` pass (level 1 real drags stop by stop then tap the Sun, 0 misses/0 hints; level 3 at 390x844 a wrong tick, hint twice counts one, help to the end, saved 1 miss/1 hint); `BROWSER_SUITE=fingerdemo FINGER_ONLY=zoom-walk FINGER_BAND=school` pass (levels 1 and 3, 14.1 s and 16.8 s).
+**Not run:** the definition's sources were not re-fetched this session (the cloud container cannot reach outside sites); the facts rest on the 2026-12-02 source check. Full `npm test` and `npm run build` (CI runs both).

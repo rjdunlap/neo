@@ -59,7 +59,8 @@ export function tokenArt(token: Token, r = 40): Graphics {
       .lineTo(r * 0.12, -r * 1.12)
       .stroke(line(swatch.brown.line, 6));
   } else if (token === 'feather') {
-    const f = new Graphics();
+    // Drawn tilted into the token's own Graphics: a Graphics cannot hold a child in Pixi v8.
+    const f = g.rotateTransform(0.6);
     f.ellipse(0, -r * 0.15, r * 0.48, r * 1.0)
       .fill(swatch.blue.fill)
       .stroke(line(swatch.blue.line));
@@ -72,8 +73,7 @@ export function tokenArt(token: Token, r = 40): Graphics {
         .moveTo(0, r * (y + 0.22))
         .lineTo(-r * 0.4, r * y)
         .stroke(line(swatch.blue.light, 3));
-    f.rotation = 0.6;
-    g.addChild(f);
+    g.setTransform(1, 0, 0, 1, 0, 0);
   } else {
     // A pebble: a lopsided smooth stone with a band.
     g.moveTo(-r * 1.05, r * 0.1)
@@ -323,7 +323,7 @@ export function signArt(token: Token, size: number): Container {
  * picture the window must show after that step, or a question mark where the sign does not say. The first cell
  * carries the sign's star pin.
  */
-export function wantedArt(slot: Slot, w: number, h: number, pin = false): Container {
+export function wantedArt(slot: Slot, w: number, h: number, pin = false, old = false): Container {
   const c = new Container();
   const g = new Graphics();
   g.roundRect(-w / 2, -h / 2, w, h, 12)
@@ -345,8 +345,26 @@ export function wantedArt(slot: Slot, w: number, h: number, pin = false): Contai
     star.position.set(-w / 2 + 4, -h / 2 + 4);
     c.addChild(star);
   }
+  if (old) {
+    const clock = clockArt(13);
+    clock.position.set(w / 2 - 6, -h / 2 + 6);
+    c.addChild(clock);
+  }
   c.eventMode = 'none';
   return c;
+}
+
+/** Level 5's paper clock sticker for a sign cell whose picture has been in the drawer a while: a reading aid only. */
+export function clockArt(r: number): Graphics {
+  const g = new Graphics();
+  g.circle(0, 0, r).fill(swatch.white.fill).stroke(line(ink, 3));
+  g.moveTo(0, 0)
+    .lineTo(0, -r * 0.62)
+    .moveTo(0, 0)
+    .lineTo(r * 0.5, r * 0.18)
+    .stroke(line(swatch.blue.line, 3));
+  g.circle(0, 0, 2).fill(ink);
+  return g;
 }
 
 /** A turtle for the Slow toggle: a filled shell when Slow is on. */

@@ -772,6 +772,7 @@ describe('game registry', () => {
       'robot-path',
       'roll-table',
       'roundup',
+      'row-together',
       'rule-machine',
       'sample-safari',
       'sand-table',
@@ -839,6 +840,7 @@ describe('game registry', () => {
       'word-trails',
       'workshop-cases',
       'workshop-detective',
+      'zoom-walk',
     ];
     expect(
       GAMES.filter((g) => g.upright)

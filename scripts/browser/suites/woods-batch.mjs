@@ -1782,6 +1782,13 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         (await page.evaluate(async () => (await import('/src/games/market-stall/logic.ts')).PLANS.length));
         level++
       ) {
+        // Level 18, the shelf you cannot pay, is its own round (`shelf.ts`) with no plan or orders; it was verified by its
+        // own scripted play, so this loop, which drives the counter levels, stops before it.
+        const shelf = await page.evaluate(
+          async (l) => (await import('/src/games/market-stall/logic.ts')).PLANS[l - 1].mode === 'shelf',
+          level,
+        );
+        if (shelf) continue;
         const twoBaskets = level === 10;
         const oddCoins = level === 17;
         const stickerCount = await page.evaluate(() => kit.store.data.stickers.length);
@@ -2320,7 +2327,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
               await page.setViewportSize({ width: 390, height: 844 });
               await page.waitForTimeout(400);
               await page.evaluate(async () => {
-                const { tagArt } = await import('/src/games/market-stall/index.ts');
+                const { tagArt } = await import('/src/games/market-stall/art.ts');
                 const g = neo.scene.game;
                 const row = new g.goods.constructor();
                 [11, 15, 20].forEach((p, i) => {
@@ -2681,12 +2688,12 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         // CLOCK_BAND=preschool plays level 1 at preschool: the little model clock shows each target hour from the start.
         await launch('clock-tower', level, 'Mia', process.env.CLOCK_BAND);
         const mode = await page.evaluate(() => neo.scene.game.plan.mode);
-        const copying = await page.evaluate(() => neo.scene.game.copying);
-        assert.equal(
-          copying,
-          process.env.CLOCK_BAND === 'preschool' && level === 1,
-          'the model only at preschool 1',
-        );
+        const { copying, band } = await page.evaluate(() => ({
+          copying: neo.scene.game.copying,
+          band: neo.scene.game.ctx.band,
+        }));
+        // Level 1 opens at preschool unless CLOCK_BAND says otherwise, since preschool is its youngest band.
+        assert.equal(copying, band === 'preschool' && level === 1, 'the model only at preschool 1');
         // U7 R4: a right answer's line (`clock.yay`, `clock.itis`, level 6's example) never holds the tower. Each is
         // stretched to at least 6 s of game time (the chime and sweep run on game time too, so a slow headless frame rate
         // cannot blur them), and the next task must open before the line ends; its instruction is still said (at the
@@ -3927,7 +3934,8 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         } else if (mode === 'match') {
           const pairs = await page.evaluate(async () => {
             const L = await import('/src/games/animal-snack/logic.ts');
-            return neo.scene.game.snacks.map((s) => [s.food, L.eaterOf(s.food)]);
+            const present = neo.scene.game.friends.map((f) => f.name);
+            return neo.scene.game.snacks.map((s) => [s.food, L.eaterOf(s.food, present)]);
           });
           const others = await page.evaluate(() => neo.scene.game.friends.map((f) => f.name));
           const [food0, eater0] = pairs[0];
@@ -4170,9 +4178,9 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         );
       }
 
-    // The pet's turn at the end (dive slice 9): with a friend saved, the finale waits for one touch, an apple goes to
-    // the corner guide and the round ends with nothing counted. The levels above ran without a friend, so they
-    // covered the skip.
+    // The pet's turn at the end (dive slice 9): with a friend saved, the pet walks in (the guide is otherwise off game
+    // scenes), the finale waits for one touch, an apple goes to the pet, it walks off and the round ends with nothing
+    // counted. The levels above ran without a friend, so they covered the skip.
     if (((!only || only === 'snack') && process.env.TO_LEVEL === undefined) || process.env.SNACK_PET) {
       const before = await page.evaluate(() => {
         const was = kit.store.data.creatures;
@@ -4182,11 +4190,12 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
               id: 'pip0',
               species: 'sprout',
               name: 'Clover',
-              look: { color: 'pink', worn: [] },
+              look: { color: 'pink', worn: [], form: null },
               metAt: 'start',
             },
           ],
           companion: 'pip0',
+          forms: [],
         };
         return was;
       });
@@ -4204,6 +4213,10 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         false,
         "the round waits for the pet's turn",
       );
+      assert.ok(
+        await page.evaluate(() => neo.scene.pet.visible && neo.scene.pet.parent !== null),
+        'the pet walks in for its turn',
+      );
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(300);
       await page.evaluate(() => kit.tap(innerWidth * 0.6, innerHeight * 0.45));
@@ -4213,6 +4226,11 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       await page.setViewportSize({ width: 1024, height: 768 });
       await finished('animal-snack');
       assert.deepEqual(await score('animal-snack'), [0, 0], "the pet's turn counts nothing");
+      assert.equal(
+        await page.evaluate(() => neo.scene.pet?.visible ?? false),
+        false,
+        'the pet walked off again',
+      );
       await page.evaluate((was) => {
         kit.store.data.creatures = was;
       }, before);
@@ -5065,6 +5083,8 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
             });
           for (let n = 0; n < 2; n++) {
             await idle(n);
+            // The pair's instruction waits behind the last pair's lesson line (U7 R4); a Go before it is heard only hears it.
+            await page.waitForFunction(() => !neo.scene.game.waiting, null, { timeout: 20000 });
             if (n === 0) {
               await page.evaluate(() => {
                 const g = neo.scene.game,
@@ -5101,10 +5121,10 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
               await touch(0, 'ramp');
               // A guess on the side the taller-goes-farther rule says, placed in the guess zone.
               await page.evaluate(async () => {
-                const R = await import('/src/games/ramp-race/logic.ts');
+                const { shelfLayout } = await import('/src/games/ramp-race/layout.ts');
                 const g = neo.scene.game;
                 const side = g.lanes[0].setup.height > g.records[0].setup.height ? 'past' : 'before';
-                const z = R.shelfLayout(neo.view, g.records[0].stop).guess[side];
+                const z = shelfLayout(neo.view, g.records[0].stop, g.lanes.length).guess[side];
                 const p = g.guessHit.toGlobal({ x: z.x + z.w / 2, y: g.lanes[0].floorY - 40 });
                 kit.tap(p.x, p.y);
               });

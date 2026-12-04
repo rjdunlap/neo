@@ -160,6 +160,7 @@ import { VOICE as riverTabletsVoice } from '../games/river-tablets/voice.ts';
 import { VOICE as robotPathVoice } from '../games/robot-path/voice.ts';
 import { VOICE as rollTableVoice } from '../games/roll-table/voice.ts';
 import { VOICE as roundupVoice } from '../games/roundup/voice.ts';
+import { VOICE as rowTogetherVoice } from '../games/row-together/voice.ts';
 import { VOICE as ruleMachineVoice } from '../games/rule-machine/voice.ts';
 import { VOICE as sampleSafariVoice } from '../games/sample-safari/voice.ts';
 import { VOICE as sandTableVoice } from '../games/sand-table/voice.ts';
@@ -227,6 +228,7 @@ import { VOICE as wordStackVoice } from '../games/word-stack/voice.ts';
 import { VOICE as wordTrailsVoice } from '../games/word-trails/voice.ts';
 import { VOICE as workshopCasesVoice } from '../games/workshop-cases/voice.ts';
 import { VOICE as workshopDetectiveVoice } from '../games/workshop-detective/voice.ts';
+import { VOICE as zoomWalkVoice } from '../games/zoom-walk/voice.ts';
 // END game imports
 
 /**
@@ -896,6 +898,7 @@ export const SCRIPT = {
   ...robotPathVoice,
   ...rollTableVoice,
   ...roundupVoice,
+  ...rowTogetherVoice,
   ...ruleMachineVoice,
   ...sampleSafariVoice,
   ...sandTableVoice,
@@ -963,6 +966,7 @@ export const SCRIPT = {
   ...wordTrailsVoice,
   ...workshopCasesVoice,
   ...workshopDetectiveVoice,
+  ...zoomWalkVoice,
   // END game entries
 } satisfies Record<string, string[]>;
 

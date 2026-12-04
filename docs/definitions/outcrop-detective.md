@@ -111,7 +111,7 @@ So the hidden contact decides between the two stories either way, and the seed d
    **As built, deviations from the sections above:**
    - The bottom row shows only the current step's controls, not every control at once.
    - The sideways layout puts the ribbon in two numbered rows of two in a right column. Both changes were forced by the caption bubble and the 768-wide upright screen.
-   - Drag-to-swap is not built: she taps a card to lift it and taps another to swap.
+   - Drag-to-swap was built later (2026-12-03, branch `claude/outcrop-drag-swap`), beside the tap-to-swap: a card dragged onto another swaps the two, and a release off the ribbon or a cancelled touch puts it back.
 
    **As built, decisions:**
    - At level 1 a wrong *Not enough to tell* plays the first ribbon in the fixed order, with the A, B, C stack that breaks a contact, and her ribbon stays as she left it.

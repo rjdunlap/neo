@@ -36,7 +36,7 @@ import {
   type Slot,
 } from './logic';
 import { robotLayout, type RobotLayout } from './layout';
-import { arrow } from './art';
+import { arrow, playroom } from './art';
 import { courseBoards, courseMinimum, isRobotCourse } from './course';
 import { endRoutineVisit } from './routine';
 import { RoutineRound } from './routine-scene';
@@ -565,10 +565,15 @@ class RobotPath implements Game {
   }
 
   resize(v: View) {
-    this.background.clear().rect(0, 0, v.w, v.h).fill(cream);
     this.place = robotLayout(v, this.plan.size, this.plan.limit, this.mode);
     this.cell = this.place.cell;
     this.origin = this.place.origin;
+    playroom(this.background, v, {
+      x: this.origin[0],
+      y: this.origin[1],
+      w: this.cell * this.plan.size,
+      h: this.cell * this.plan.size,
+    });
     const g = this.grid.clear();
     for (let y = 0; y < this.plan.size; y++)
       for (let x = 0; x < this.plan.size; x++) {

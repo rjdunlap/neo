@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { uprightProblems, UPRIGHT_VIEWS, thumbPx, type Target } from '../upright-check';
-import { BOARDS, stackLayout, SPARE, type Board, type Box } from './logic';
+import { BOARDS, stackLayout, spansOf, SPARE, type Board, type Box } from './logic';
 
 const t = (what: string, b: Box): Target => ({ what, ...b });
 
@@ -37,7 +37,14 @@ describe.each(Object.entries({ ...upright, ...sideways }))('Word Stack on %s', (
       // The near cliff's two letters and the far cliff's run fit inside the scene, which is clear of Home and help.
       const sLeft = l!.scene.x - l!.scene.w / 2;
       expect(l!.x0 - 2 * l!.cell).toBeGreaterThanOrEqual(sLeft - 0.5);
-      expect(l!.x0 + (b.gap + SPARE + 1) * l!.cell).toBeLessThanOrEqual(l!.scene.x + l!.scene.w / 2 + 0.5);
+      const widest = Math.max(...spansOf(b).map((sp) => sp.gap));
+      expect(l!.x0 + (widest + SPARE + 1) * l!.cell).toBeLessThanOrEqual(l!.scene.x + l!.scene.w / 2 + 0.5);
+      // One deck per span, top first, each with room for its frogs above it inside the scene.
+      expect(l!.decks.length).toBe(spansOf(b).length);
+      for (const [i, d] of l!.decks.entries()) {
+        expect(d - l!.cell * 1.2).toBeGreaterThanOrEqual(l!.scene.y - l!.scene.h / 2);
+        if (i > 0) expect(d - l!.cell * 1.3).toBeGreaterThan(l!.decks[i - 1] + l!.cell * 0.3);
+      }
       expect(l!.scene.y + l!.scene.h / 2).toBeLessThan(l!.tray.y - l!.tray.h / 2);
       if (l!.upright) expect(l!.scene.y - l!.scene.h / 2).toBeGreaterThanOrEqual(210);
       else expect(sLeft).toBeGreaterThanOrEqual(115);

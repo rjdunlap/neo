@@ -7,7 +7,7 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
-import { backArt, cardArt, counterArt, foodArt, slotArt, tileArt } from './art';
+import { backArt, cardArt, counterArt, foodArt, slotArt, swapCardArt, tileArt } from './art';
 import {
   KitchenRound,
   kitchenLayout,
@@ -70,6 +70,9 @@ class WordKitchen implements Game {
     return {
       level: r.plan.level,
       orders: r.plan.orders.map((o) => o.join('+')),
+      swaps: r.plan.swaps,
+      both: r.both,
+      plated: [r.plated(0), r.plated(1)],
       servable: r.servable,
       rack: r.rack.join(''),
       chosen: r.chosen,
@@ -90,7 +93,13 @@ class WordKitchen implements Game {
   start() {
     const level = this.round.plan.level;
     void this.ctx.instruct(
-      level === 3 ? 'word-kitchen.start.3' : level === 2 ? 'word-kitchen.start.2' : 'word-kitchen.start',
+      level === 4
+        ? 'word-kitchen.start.4'
+        : level === 3
+          ? 'word-kitchen.start.3'
+          : level === 2
+            ? 'word-kitchen.start.2'
+            : 'word-kitchen.start',
     );
   }
 
@@ -116,7 +125,9 @@ class WordKitchen implements Game {
 
   private sayOrder(o: number) {
     const [a, b] = this.round.plan.orders[o];
-    void this.ctx.say('word-kitchen.order', { a: word(a), b: word(b) });
+    const swap = this.round.plan.swaps?.[o];
+    if (swap) void this.ctx.say('word-kitchen.orderOr', { a: word(a), b: word(b), c: word(swap) });
+    else void this.ctx.say('word-kitchen.order', { a: word(a), b: word(b) });
   }
 
   private tapOrder(o: number) {
@@ -208,11 +219,17 @@ class WordKitchen implements Game {
         sfx.sparkle();
         if (res.served) return void this.serve();
         this.friend.hop(0.8);
-        void this.ctx.say('word-kitchen.made', { word: word(res.word) }).then(() => {
-          if (this.gone || !res.stuck || this.round.made.length === 0) return;
-          this.friend.setMood('sad', 1.5);
-          void this.ctx.say('word-kitchen.stuck', { letter: res.stuck.letter, word: word(res.stuck.word) });
-        });
+        if (res.plated) this.friend.setMood('happy', 1.2);
+        void this.ctx
+          .say(res.plated ? 'word-kitchen.plated' : 'word-kitchen.made', { word: word(res.word) })
+          .then(() => {
+            if (this.gone || !res.stuck || this.round.made.length === 0) return;
+            this.friend.setMood('sad', 1.5);
+            void this.ctx.say(this.round.both ? 'word-kitchen.stuck.4' : 'word-kitchen.stuck', {
+              letter: res.stuck.letter,
+              word: word(res.stuck.word),
+            });
+          });
     }
   }
 
@@ -237,17 +254,24 @@ class WordKitchen implements Game {
     }
   }
 
-  /** Both foods fly from the card to the friend, who eats them; then the round ends. */
+  /** Both foods (at level 4, all four) fly from the cards to the friend, who eats them; then the round ends. */
   private async serve() {
     this.busy = true;
-    const o = this.round.chosen;
-    const [a, b] = this.round.plan.orders[o] as readonly Ingredient[];
-    const card = this.layoutNow.cards[o];
+    const r = this.round;
+    const o = r.chosen;
+    const [a, b] = r.plan.orders[o] as readonly Ingredient[];
     const f = this.layoutNow.friend;
     const mouth = { x: f.x, y: f.y - f.size * 0.55 };
-    const flying = [a, b].map((w, k) => {
+    const plates = r.both
+      ? r.made.map((m) => ({
+          word: m.word,
+          card: this.layoutNow.cards[m.order],
+          side: m.slot === 0 ? -1 : 1,
+        }))
+      : [a, b].map((w, k) => ({ word: w, card: this.layoutNow.cards[o], side: k === 0 ? -1 : 1 }));
+    const flying = plates.map(({ word: w, card, side }) => {
       const g = foodArt(w, 110);
-      g.position.set(card.x + (k === 0 ? -1 : 1) * card.w * 0.25, card.y - card.h * 0.1);
+      g.position.set(card.x + side * card.w * 0.25, card.y - card.h * 0.1);
       this.ctx.stage.addChild(g);
       return g;
     });
@@ -266,7 +290,8 @@ class WordKitchen implements Game {
     sfx.pop(STEPS[4]);
     this.friend.cheer();
     sfx.tada();
-    await this.ctx.say('word-kitchen.served', { a: word(a), b: word(b) });
+    if (r.both) await this.ctx.say('word-kitchen.served.4');
+    else await this.ctx.say('word-kitchen.served', { a: word(a), b: word(b) });
     if (this.gone) return;
     this.ctx.finish({ misses: this.round.misses, hints: this.round.hints });
   }
@@ -297,8 +322,13 @@ class WordKitchen implements Game {
 
     this.cards = r.plan.orders.map((order, o) => {
       const n = new Container();
-      const made = o === r.chosen ? r.made.map((m) => m.word) : [];
-      n.addChild(cardArt(l.cards[o].w, l.cards[o].h, order, made, o === r.chosen));
+      const swap = r.plan.swaps?.[o];
+      const made = r.made.filter((m) => m.order === o).map((m) => m.word);
+      n.addChild(
+        swap
+          ? swapCardArt(l.cards[o].w, l.cards[o].h, order, swap, made, o === r.chosen, r.plated(o))
+          : cardArt(l.cards[o].w, l.cards[o].h, order, o === r.chosen ? made : [], o === r.chosen),
+      );
       this.hit(n, l.cards[o]);
       onTap(n, () => this.tapOrder(o));
       this.board.addChild(n);

@@ -8,8 +8,14 @@ export const HOW_TO: GameHowTo = {
     { from: 1, to: 1, text: 'A word long enough to rest on both cliffs holds; a short one tips in.' },
     { from: 2, to: 2, text: 'A post holds the middle: the first word decides where the next one rests.' },
     { from: 3, to: 3, text: 'Two posts: words that fit between two supports make steady blocks.' },
+    {
+      from: 4,
+      to: 4,
+      text: 'Two gaps share one rack: the top bridge is built first, and the lower one only from the letters left over.',
+    },
     'Tap Go to settle the blocks. The back arrow takes the last letter, or block, back.',
   ],
-  finish: 'The round ends when every block holds and the bridge reaches the far cliff.',
-  note: 'A block holds when something is under it on both sides of its middle. A block that tips at Go is a miss; every second miss lights the next step. A word not on the list, or a bridge that stops short, is free.',
+  finish:
+    'The round ends when every block holds and the bridge reaches the far cliff, or both bridges reach where there are two gaps.',
+  note: 'A block holds when something is under it on both sides of its middle. A block that tips at Go is a miss; every second miss lights the next step. A word not on the list, a bridge that stops short, and a top bridge that leaves too few letters (the back arrow takes it apart) are free.',
 };

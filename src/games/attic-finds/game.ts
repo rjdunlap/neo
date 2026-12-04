@@ -1,12 +1,11 @@
 import { Circle, Container, Graphics, Rectangle, Text, type FederatedPointerEvent } from 'pixi.js';
-import { cream, ink, swatch, wood } from '../../art/palette';
+import { swatch } from '../../art/palette';
 import { lighten, paperEllipse, U } from '../../art/paper';
 import { sfx } from '../../audio/sfx';
 import { draggable, type DragHandle } from '../../engine/drag';
 import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
-import { FONT } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { AtticCase } from './case';
 import { isCase, isExhibit } from './cases';
@@ -21,8 +20,6 @@ import {
   CHECK_R,
   CHIP_R,
   CLAIM,
-  CLAIM_H,
-  CLAIM_W,
   clueOf,
   CRANK_HIT,
   DOOR_AT,
@@ -52,7 +49,6 @@ import {
   TURN_R,
   turnEnded,
   tryIt,
-  WINDOW_R,
   type AtticLayout,
   type Clue,
   type ClueId,
@@ -65,140 +61,29 @@ import {
   type Round,
   type Side,
 } from './logic';
+import { RISE, REST, TURN_TIME, type ObjectParts, buildObject, drawRod } from './common';
 import {
-  BRASS,
-  GLASS,
-  RISE,
-  REST,
-  TURN_TIME,
-  starPath,
-  birdArt,
-  fishArt,
-  crankArm,
-  type ObjectParts,
-  buildObject,
-  drawRod,
-} from './common';
+  atticRoom,
+  checkButtonArt,
+  claimArt,
+  clueChip,
+  drawPeekRod,
+  finishButtonArt,
+  leggedShelf,
+  magnifierArt,
+  peekDoor,
+  slotArt,
+  trialCard,
+  turnButtonArt,
+} from './art';
 
 /** Each level's authored first round leads its first round of a session. */
 const authoredShown = new Set<number>();
-const WALL = 0xecd9b8;
-const BEAM = 0x9c6b3c;
 const IDLE_WIGGLE = 6;
 /** Levels 3-4: one half turn of the giant handle, and how long a dip lasts after touch-down. */
 const HALF_TURN = 0.6;
 const DIP = 0.12;
 const FLASH_TIME = 0.7;
-
-/** A part seen large, for the magnifier (about 110 units across) and, shrunk, the chips. */
-function clueArt(clue: Clue): Container {
-  const c = new Container();
-  const g = new Graphics();
-  c.addChild(g);
-  if (clue.kind === 'star') {
-    g.circle(0, 0, 105).fill(wood.fill);
-    starPath(g, 0, 0, 80)
-      .fill(swatch.yellow.fill)
-      .stroke({ width: 6, color: swatch.yellow.line, join: 'round' });
-    g.moveTo(-40, -10).lineTo(-10, -20).stroke({ width: 5, color: 0xffffff, alpha: 0.6, cap: 'round' });
-  } else if (clue.kind === 'handle') {
-    g.circle(0, 0, 105).fill(wood.light);
-    g.moveTo(-90, 70).lineTo(-10, 0).stroke({ width: 28, color: wood.line, cap: 'round' });
-    g.circle(15, -15, 55).fill(swatch.red.fill).stroke({ width: 6, color: swatch.red.line });
-    g.ellipse(0, -35, 24, 12)
-      .fill({ color: 0xffffff, alpha: 0.9 })
-      .ellipse(36, -2, 10, 6)
-      .fill({ color: 0xffffff, alpha: 0.7 });
-  } else if (clue.kind === 'door') {
-    g.circle(0, 0, 105).fill(GLASS.fill);
-    g.roundRect(-55, -50, 110, 100, 10)
-      .fill(swatch.green.light)
-      .stroke({ width: 6, color: swatch.green.line });
-    g.circle(35, 0, 10).fill(BRASS.fill).stroke({ width: 4, color: BRASS.line });
-    g.moveTo(55, -2)
-      .arc(55, 16, 18, -Math.PI / 2, Math.PI / 2)
-      .stroke({ width: 5, color: BRASS.line });
-  } else {
-    g.circle(0, 0, 105).fill(clue.id.startsWith('bird') ? 0x7a5434 : GLASS.fill);
-    g.moveTo(-95, 30)
-      .lineTo(-10, 30)
-      .lineTo(10, 0)
-      .lineTo(25, -80)
-      .stroke({ width: 18, color: BRASS.line, cap: 'round', join: 'round' });
-    g.moveTo(-95, 30)
-      .lineTo(-10, 30)
-      .lineTo(10, 0)
-      .lineTo(25, -80)
-      .stroke({ width: 9, color: BRASS.fill, cap: 'round', join: 'round' });
-    g.circle(10, 0, 20).fill(BRASS.fill).stroke({ width: 5, color: BRASS.line });
-    const m = clue.id.startsWith('bird') ? birdArt() : fishArt();
-    m.scale.set(0.55);
-    m.position.set(clue.id.startsWith('bird') ? 25 : 40, clue.id.startsWith('bird') ? -78 : -85);
-    c.addChild(m);
-  }
-  return c;
-}
-
-/** A picture of the object doing a trial: bobbing (raised, with an up-down arrow) or rolling on wheels it does not have. */
-function trialArt(id: ObjectId, effect: Effect): Container {
-  const c = new Container();
-  const p = buildObject(id, 'front', { wheels: effect === 'roll' });
-  if (effect === 'bob') p.mover.y = REST[id] - RISE[id];
-  p.root.scale.set(0.28);
-  p.root.y = effect === 'roll' ? -4 : 6;
-  c.addChild(p.root);
-  const a = new Graphics();
-  if (effect === 'bob') {
-    const x = 46,
-      y0 = -38,
-      y1 = 18;
-    a.moveTo(x, y0)
-      .lineTo(x, y1)
-      .stroke({ width: 5, color: ink, cap: 'round' })
-      .poly([x - 9, y0 + 8, x, y0 - 4, x + 9, y0 + 8])
-      .poly([x - 9, y1 - 8, x, y1 + 4, x + 9, y1 - 8])
-      .fill(ink);
-  } else {
-    a.moveTo(-40, 52)
-      .lineTo(36, 52)
-      .stroke({ width: 5, color: ink, cap: 'round' })
-      .poly([30, 43, 46, 52, 30, 61])
-      .fill(ink);
-  }
-  c.addChild(a);
-  return c;
-}
-
-function claimArt(mover: 'bird' | 'fish'): Container {
-  const c = new Container();
-  c.addChild(
-    new Graphics()
-      .roundRect(-CLAIM_W / 2, -CLAIM_H / 2, CLAIM_W, CLAIM_H, 18)
-      .fill(0xffffff)
-      .stroke({ width: 5, color: wood.line }),
-  );
-  const crank = crankArm({ x: 0, y: 34 }, { x: 0, y: 0 });
-  crank.position.set(-100, -16);
-  crank.scale.set(1.1);
-  const arrow = new Graphics()
-    .moveTo(-50, 0)
-    .lineTo(-6, 0)
-    .stroke({ width: 6, color: ink, cap: 'round' })
-    .poly([-14, -11, 4, 0, -14, 11])
-    .fill(ink);
-  const m = mover === 'bird' ? birdArt() : fishArt();
-  m.scale.set(0.8);
-  m.position.set(55, mover === 'bird' ? 30 : 0);
-  const ud = new Graphics()
-    .moveTo(115, -34)
-    .lineTo(115, 34)
-    .stroke({ width: 5, color: ink, cap: 'round' })
-    .poly([106, -26, 115, -40, 124, -26])
-    .poly([106, 26, 115, 40, 124, 26])
-    .fill(ink);
-  c.addChild(crank, arrow, m, ud);
-  return c;
-}
 
 /* The game --------------------------------------------------------------------------------------- */
 
@@ -321,23 +206,7 @@ class AtticFinds implements Game {
       this.bg.cursor = 'default';
     } else onTap(this.objNode, (e) => this.tapObject(e), { cooldown: 150 });
 
-    this.turnBtn.addChild(
-      this.turnGlow,
-      new Graphics()
-        .circle(0, 0, TURN_R)
-        .fill(swatch.purple.fill)
-        .stroke({ width: 5, color: swatch.purple.line }),
-    );
-    const arrow = new Graphics()
-      .roundRect(-16, -12, 32, 30, 5)
-      .fill(wood.light)
-      .stroke({ width: 3, color: wood.line })
-      .moveTo(-28, -4)
-      .arc(0, -4, 28, Math.PI, Math.PI * 1.9)
-      .stroke({ width: 6, color: 0xffffff, cap: 'round' })
-      .poly([22, -26, 32, -8, 14, -10])
-      .fill(0xffffff);
-    this.turnBtn.addChild(arrow);
+    this.turnBtn.addChild(this.turnGlow, turnButtonArt());
     onTap(
       this.turnBtn,
       () => {
@@ -348,30 +217,13 @@ class AtticFinds implements Game {
     );
 
     if (this.plan.mode === 'prove') {
-      this.slotNode.addChild(
-        new Graphics()
-          .roundRect(-SLOT / 2, -SLOT / 2, SLOT, SLOT, 20)
-          .fill(cream)
-          .stroke({ width: 5, color: wood.line }),
-      );
+      this.slotNode.addChild(slotArt());
       this.slotNode.hitArea = new Rectangle(-SLOT / 2, -SLOT / 2, SLOT, SLOT);
       onTap(this.slotNode, () => {
         this.touched();
         this.tapSlot();
       });
-      this.checkBtn.addChild(
-        new Graphics()
-          .circle(0, 0, CHECK_R)
-          .fill(swatch.green.fill)
-          .stroke({ width: 5, color: swatch.green.line }),
-      );
-      this.checkBtn.addChild(
-        new Graphics()
-          .moveTo(-20, 0)
-          .lineTo(-6, 16)
-          .lineTo(22, -16)
-          .stroke({ width: 9, color: 0xffffff, cap: 'round', join: 'round' }),
-      );
+      this.checkBtn.addChild(checkButtonArt());
       onTap(
         this.checkBtn,
         () => {
@@ -434,54 +286,19 @@ class AtticFinds implements Game {
   private buildPeek(root: Container) {
     const w = DOOR_W / this.L.scale,
       h = DOOR_H / this.L.scale;
-    const recess = new Container();
+    const { recess, rod, flap } = peekDoor(w, h);
     recess.position.set(DOOR_AT.x, DOOR_AT.y);
-    recess.addChild(
-      new Graphics()
-        .roundRect(-w / 2, -h / 2, w, h, 12)
-        .fill(0x4a321d)
-        .stroke({ width: 5, color: wood.line }),
-    );
-    this.peekRod = new Graphics();
-    recess.addChild(this.peekRod);
-    const flap = new Container();
-    flap.position.set(-w / 2, 0);
-    flap.addChild(
-      new Graphics()
-        .roundRect(0, -h / 2, w, h, 12)
-        .fill(wood.light)
-        .stroke({ width: 5, color: wood.line })
-        .circle(w - 28, 0, 13)
-        .fill(BRASS.fill)
-        .stroke({ width: 4, color: BRASS.line }),
-    );
-    recess.addChild(flap);
+    this.peekRod = rod;
     this.doorFlap = flap;
     const at = root.children.length - 1;
     root.addChildAt(recess, at);
-    this.drawPeekRod(0);
   }
 
-  private drawPeekRod(k: number) {
+  private setPeekRod(k: number) {
     if (!this.peekRod) return;
     const w = DOOR_W / this.L.scale,
       h = DOOR_H / this.L.scale;
-    const bottom = h / 2 - 14,
-      top = bottom - 36 - (h - 90) * k;
-    this.peekRod
-      .clear()
-      .moveTo(0, bottom)
-      .lineTo(0, top)
-      .stroke({ width: 16, color: BRASS.line, cap: 'round' })
-      .moveTo(0, bottom)
-      .lineTo(0, top)
-      .stroke({ width: 8, color: BRASS.fill, cap: 'round' })
-      .circle(0, top, 14)
-      .fill(BRASS.fill)
-      .stroke({ width: 4, color: BRASS.line })
-      .moveTo(-w / 2 + 14, bottom)
-      .lineTo(0, bottom)
-      .stroke({ width: 8, color: BRASS.line, cap: 'round' });
+    drawPeekRod(this.peekRod, w, h, k);
   }
 
   private tapFree(e: FederatedPointerEvent) {
@@ -565,7 +382,7 @@ class AtticFinds implements Game {
       else p.crank.scale.x = Math.cos(angle);
       const f = ease.inOutSine(this.goingUp ? k : 1 - k);
       p.mover.y = REST[id] - RISE[id] * f;
-      this.drawPeekRod(f);
+      this.setPeekRod(f);
       if (k >= 1) {
         this.halfT = null;
         this.baseRot += Math.PI;
@@ -608,28 +425,7 @@ class AtticFinds implements Game {
   }
 
   private showFinish() {
-    const btn = new Container();
-    btn.addChild(
-      new Graphics().circle(0, 0, FINISH_R).fill(0xffffff).stroke({ width: 6, color: swatch.green.line }),
-    );
-    btn.addChild(
-      new Graphics().roundRect(-46, 18, 92, 10, 4).fill(wood.fill).stroke({ width: 3, color: wood.line }),
-    );
-    const mini = buildObject(this.leverRound!.object, 'front');
-    mini.root.scale.set(0.2);
-    mini.root.y = 18 - 0.2 * 140;
-    mini.mover.y = REST[this.leverRound!.object] - RISE[this.leverRound!.object];
-    btn.addChild(mini.root);
-    btn.addChild(
-      new Graphics()
-        .circle(34, -34, 20)
-        .fill(swatch.green.fill)
-        .stroke({ width: 3, color: 0xffffff })
-        .moveTo(25, -34)
-        .lineTo(32, -26)
-        .lineTo(44, -42)
-        .stroke({ width: 5, color: 0xffffff, cap: 'round', join: 'round' }),
-    );
+    const btn = finishButtonArt(this.leverRound!.object);
     btn.hitArea = new Circle(0, 0, FINISH_R + 6);
     onTap(
       btn,
@@ -712,32 +508,7 @@ class AtticFinds implements Game {
   private drawBackdrop() {
     const v = this.view,
       L = this.L;
-    this.bg.clear().rect(0, 0, v.w, v.h).fill(WALL);
-    this.bg.rect(0, v.h - 150, v.w, 150).fill(wood.light);
-    for (let x = 0; x < v.w; x += 120)
-      this.bg
-        .moveTo(x, v.h - 150)
-        .lineTo(x - 40, v.h)
-        .stroke({ width: 3, color: wood.line, alpha: 0.35 });
-    this.bg.poly([0, 0, v.w * 0.32, 0, 0, v.h * 0.42]).fill({ color: BEAM, alpha: 0.35 });
-    this.bg.poly([v.w, 0, v.w * 0.68, 0, v.w, v.h * 0.42]).fill({ color: BEAM, alpha: 0.35 });
-    this.bg
-      .moveTo(v.w * 0.32, 0)
-      .lineTo(0, v.h * 0.42)
-      .moveTo(v.w * 0.68, 0)
-      .lineTo(v.w, v.h * 0.42)
-      .stroke({ width: 14, color: BEAM });
-    const wx = v.w / 2,
-      wy = 52;
-    this.bg
-      .circle(wx, wy, 34)
-      .fill(0xcfeeff)
-      .stroke({ width: 7, color: BEAM })
-      .moveTo(wx - 34, wy)
-      .lineTo(wx + 34, wy)
-      .moveTo(wx, wy - 34)
-      .lineTo(wx, wy + 34)
-      .stroke({ width: 4, color: BEAM });
+    atticRoom(this.bg, v, { floor: 150, boards: true, window: true });
     const r = OBJ * L.scale;
     // A solid paper rug in a soft red (a see-through wash would stay flat, with no edge).
     paperEllipse(this.bg, L.object.x, L.object.y + r + 4, r * 1.15, 26, lighten(swatch.red.fill, 0.22), {
@@ -747,14 +518,7 @@ class AtticFinds implements Game {
     this.bg.hitArea = new Rectangle(0, 0, v.w, v.h);
     const x0 = Math.min(...L.shelf.map((p) => p.x)) - 110,
       x1 = Math.max(...L.shelf.map((p) => p.x)) + 110;
-    this.shelfArt
-      .clear()
-      .roundRect(x0, L.shelfY + 38, x1 - x0, 18, 6)
-      .fill(wood.fill)
-      .stroke({ width: 4, color: wood.line })
-      .poly([x0 + 20, L.shelfY + 56, x0 + 44, L.shelfY + 56, x0 + 20, L.shelfY + 84])
-      .poly([x1 - 20, L.shelfY + 56, x1 - 44, L.shelfY + 56, x1 - 20, L.shelfY + 84])
-      .fill(wood.line);
+    leggedShelf(this.shelfArt, x0, x1, L.shelfY);
   }
 
   private buildEncounter() {
@@ -776,24 +540,7 @@ class AtticFinds implements Game {
     this.claim = null;
     if (this.plan.mode === 'try') {
       for (const effect of this.cur.cards) {
-        const node = new Container();
-        const badge = new Graphics()
-          .circle(CARD / 2 - 14, -CARD / 2 + 14, 16)
-          .fill(swatch.green.fill)
-          .stroke({ width: 3, color: 0xffffff })
-          .moveTo(CARD / 2 - 22, -CARD / 2 + 14)
-          .lineTo(CARD / 2 - 16, -CARD / 2 + 20)
-          .lineTo(CARD / 2 - 6, -CARD / 2 + 7)
-          .stroke({ width: 4, color: 0xffffff, cap: 'round' });
-        badge.visible = false;
-        node.addChild(
-          new Graphics()
-            .roundRect(-CARD / 2, -CARD / 2, CARD, CARD, 18)
-            .fill(0xffffff)
-            .stroke({ width: 5, color: wood.line }),
-          trialArt(this.cur.object, effect),
-          badge,
-        );
+        const { node, badge } = trialCard(this.cur.object, effect);
         node.hitArea = new Rectangle(-CARD / 2, -CARD / 2, CARD, CARD);
         onTap(
           node,
@@ -811,19 +558,7 @@ class AtticFinds implements Game {
       this.claim.eventMode = 'none';
       this.controls.addChildAt(this.claim, 0);
       for (const id of this.cur.order) {
-        const node = new Container();
-        node.addChild(
-          new Graphics().circle(0, 0, CHIP_R).fill(0xffffff).stroke({ width: 5, color: wood.line }),
-        );
-        const art = clueArt(clueOf(id));
-        art.scale.set(0.42);
-        art.visible = false;
-        const mark = new Text({
-          text: '?',
-          style: { fontFamily: FONT, fontSize: 56, fontWeight: '700', fill: wood.line },
-        });
-        mark.anchor.set(0.5);
-        node.addChild(art, mark);
+        const { node, art, mark } = clueChip(clueOf(id));
         node.hitArea = new Circle(0, 0, CHIP_R + 4);
         this.controls.addChild(node);
         const chip: Chip = {
@@ -967,18 +702,8 @@ class AtticFinds implements Game {
     look(this.state, id);
     this.open = id;
     this.windowArt?.destroy({ children: true });
-    this.windowNode.removeChildren();
-    const ring = new Graphics()
-      .moveTo(WINDOW_R * 0.7, WINDOW_R * 0.7)
-      .lineTo(WINDOW_R * 1.0, WINDOW_R * 1.0)
-      .stroke({ width: 22, color: wood.line, cap: 'round' })
-      .circle(0, 0, WINDOW_R)
-      .fill(cream)
-      .stroke({ width: 12, color: BRASS.line });
-    this.windowArt = clueArt(clue);
-    this.windowArt.scale.set((WINDOW_R - 18) / 105);
-    const shine = new Graphics().ellipse(-60, -80, 40, 18).fill({ color: 0xffffff, alpha: 0.35 });
-    this.windowNode.addChild(ring, this.windowArt, shine);
+    this.windowArt = magnifierArt(clue);
+    this.windowNode.addChild(this.windowArt);
     this.windowNode.visible = true;
     this.windowNode.scale.set(0.6);
     void this.ctx.tw.to(this.windowNode.scale, { x: 1, y: 1 }, { duration: 0.25, ease: ease.outBack });

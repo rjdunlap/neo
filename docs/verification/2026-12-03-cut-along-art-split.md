@@ -1,0 +1,9 @@
+# 2026-12-03 — Cut Along art split (PR #2728)
+
+**Changed:** codebase review item 9 for `src/games/cut-along/game.ts`. The host's picture behind the pieces (`drawScene`), every piece drawn in it or as a soft outline (`drawPiece`, with its spiral path `coil`), the dashed cutting lines (`dashes`, now a function given the paper scale) and the hint bee (`drawBee`) live in `src/games/cut-along/art.ts`, imported only by `game.ts` so they stay in the lazy chunk; the scissors and paper colours stay in `common.ts`, which the listing shares. `game.ts` keeps the one game class and fell from 1,435 to 1,036 lines (48,881 to 35,055 bytes). Moved drawing is unchanged.
+
+**Fixed on the way:** at levels 8 and 10, a redraw of the paper after the last sheet was cut (the browser check's viewport change while the last piece's line plays) threw `Cannot read properties of undefined (reading 'fits')`, three page errors per run, on `origin/main` too. `fitTrack` now returns no track once the sheets are used up.
+
+**Ran:** `npm run typecheck`, `npm run format:check`, `npm run lint`, `npx vitest run src/games/cut-along src/content/barrels.test.ts src/content/game-docs.test.ts src/games/lazy.test.ts src/games/registry.test.ts src/ui/caption-layout.test.ts src/audio/notes.test.ts src/games/ladders.test.ts`. `BROWSER_SUITE=cutalong` on a Vite server with speech off: levels 1–11 passed with no page errors (taps at level 1, strays and the glow, the circle both ways, the garland, a wrong outline at 8, spirals, a wrong line and a hint at 10, level 11's chosen shapes placed in the picture, upright layouts). Before the fix the same run failed only on the page errors, and did so on `origin/main`'s `game.ts` too (probed once).
+
+**Not run:** `npm run build` and the full unit suite (no shared files changed; PR CI runs both), `fingerdemo` (the bot and the demonstrated actions are unchanged), a before/after screenshot comparison, offline checks.

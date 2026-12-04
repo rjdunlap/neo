@@ -71,11 +71,11 @@ export async function createFixture(browser, suite) {
     (suite === 'paintmixer' && process.env.PAINT_LEVELS === '9') ||
     (suite === 'orchard' && process.env.ORCHARD_LEVELS === '10') ||
     (suite === 'sealift' && process.env.SEALIFT_LEVELS === '6') ||
-    (suite === 'memorydesk' && process.env.MEMORY_DESK_LEVELS === '4') ||
-    (suite === 'measuringpost' && process.env.MEASURING_LEVELS === '5') ||
+    (suite === 'memorydesk' && ['4', '5'].includes(process.env.MEMORY_DESK_LEVELS)) ||
+    (suite === 'measuringpost' && ['5', '6'].includes(process.env.MEASURING_LEVELS)) ||
     (suite === 'bondbeads' && process.env.BOND_LEVELS === '8') ||
-    // Story Steps' Which comes first? (level 17) is played upright on a 390 × 844 touch phone.
-    (suite === 'storytheater' && process.env.THEATER_LEVELS === '17') ||
+    // Story Steps' Which comes first? (17) and Neighbor Visits (18) are played upright on a 390 × 844 touch phone.
+    (suite === 'storytheater' && ['17', '18'].includes(process.env.THEATER_LEVELS)) ||
     (suite === 'circuitgarden' && ['4', '6'].includes(process.env.CIRCUIT_LEVELS)) ||
     // Monster Munch's Lunch boxes (level 14) is played upright on a 390 × 844 touch phone.
     (suite === 'third' && process.env.MUNCH_LEVELS === '14') ||
@@ -99,6 +99,10 @@ export async function createFixture(browser, suite) {
     suite === 'liftrounds' ||
     // Bubble Cannon plays upright on a 390 × 844 touch phone.
     suite === 'bubblecannon' ||
+    suite === 'rowtogether' ||
+    (suite === 'driftcards' && ['4', '5', '6'].includes(process.env.DRIFT_LEVELS)) ||
+    // Drop's Journey level 4 alone (DROPS_LEVELS=4) plays upright on a 390 × 844 touch phone.
+    (suite === 'dropsjourney' && process.env.DROPS_LEVELS === '4') ||
     // The Mixed-Up Invitations is checked on a touch phone, upright and short, as well as turned.
     suite === 'invitations'
       ? { hasTouch: true, isMobile: true }

@@ -13,6 +13,8 @@ export interface MetricUnit {
   short: string;
   /** As spoken after a number. */
   long: string;
+  /** As spoken after the number one (level 6). */
+  one: string;
 }
 
 export interface MetricPair {
@@ -29,24 +31,24 @@ export interface MetricPair {
 
 export const METRIC: Record<Attribute, MetricPair> = {
   length: {
-    big: { short: 'm', long: 'metres' },
-    little: { short: 'cm', long: 'centimetres' },
+    big: { short: 'm', long: 'metres', one: 'metre' },
+    little: { short: 'cm', long: 'centimetres', one: 'centimetre' },
     per: 100,
     step: 5,
     min: 40,
     max: 320,
   },
   mass: {
-    big: { short: 'kg', long: 'kilograms' },
-    little: { short: 'g', long: 'grams' },
+    big: { short: 'kg', long: 'kilograms', one: 'kilogram' },
+    little: { short: 'g', long: 'grams', one: 'gram' },
     per: 1000,
     step: 25,
     min: 150,
     max: 2600,
   },
   capacity: {
-    big: { short: 'L', long: 'litres' },
-    little: { short: 'mL', long: 'millilitres' },
+    big: { short: 'L', long: 'litres', one: 'litre' },
+    little: { short: 'mL', long: 'millilitres', one: 'millilitre' },
     per: 1000,
     step: 25,
     min: 150,

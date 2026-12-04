@@ -197,7 +197,7 @@ The building session's S1 check of every line in [Speech](#speech-voice-scriptts
 
 ## What comes next
 
-Later levels, each needing its own definition: **the wind changes** (two seasons' seas on one map; a card dropped in each lands differently, reading the study's seasonal note once it is opened at source), **an island in the sea** (a land cell that splits a current, with a second shore), **fewest cards** (choose which two boats to drop from so their returns decide the fog, the experiment-design step), and a **grown-up Lantern Lake case** at the 64-unit minimum with a larger fog. Any real ocean (a gyre, a named current) needs its own sourced definition and must still avoid spills and rubbish.
+**Fewest cards** is [grown-up level 4](drift-cards-4.md) and **an island in the sea** is [school level 5](drift-cards-5.md) (one land cell that splits the current, with the island's shore as a fifth place to land). **The wind changes** is [school level 6](drift-cards-wind.md) (summer's cards ride, she turns the wind, and every sideways current reverses for the winter predictions); its definition records the seasonal note's sources. A **grown-up Lantern Lake case** at the 64-unit minimum with a larger fog still needs its own definition. Any real ocean (a gyre, a named current) needs its own sourced definition and must still avoid spills and rubbish.
 
 ## Open decisions
 

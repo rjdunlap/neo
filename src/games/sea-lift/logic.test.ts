@@ -586,3 +586,20 @@ describe('level 6, the ride log (grown-ups)', () => {
   });
   it('says the log in words', () => expect(legWords([-5, 6, -4])).toBe('down five, up six, down four'));
 });
+
+describe("level 4's lesson (docs/definitions/pet-lessons.md)", () => {
+  it('opens How far? only, with an example on the lift and a first case across the water for the faded part', async () => {
+    const { seaLift } = await import('./index');
+    const { makeRound, sameSide, STOPS } = await import('./logic');
+    expect(seaLift.lessons).toEqual([4]);
+    // The pet's fixed example rides 2 above to 3 below: both stops are on the lift.
+    expect(STOPS).toContain(2);
+    expect(STOPS).toContain(-3);
+    for (const authored of [true, false])
+      for (let seed = 1; seed <= 40; seed++) {
+        const first = makeRound(4, new Rng(seed), authored)[0];
+        expect(first.kind).toBe('howfar');
+        if (first.kind === 'howfar') expect(sameSide(first.howfar)).toBe(false);
+      }
+  });
+});

@@ -41,6 +41,7 @@ import {
   pathsFixture,
 } from './relay-woods/logic';
 import { layout as welcomeLayout } from './welcome-ways/layout';
+import { row as zoomRow, zoomLayout } from './zoom-walk/logic';
 import { planFor as welcomePlan } from './welcome-ways/logic';
 import { LEVELS as gemLevels, planFor as gemPlan } from './gem-swap/logic';
 import { layout as harborLayout } from './harbor-orders/layout';
@@ -100,7 +101,7 @@ import { frameFor } from './ribbon-workshop/frame';
 import { UNIT } from './ribbon-workshop/logic';
 import { flatLayout, flatTargets } from './sorting-machine/flat';
 import { isFlat, LEVELS as machineLevels, machineLayout } from './sorting-machine/logic';
-import { comebackLayout } from './species-comeback/game';
+import { comebackLayout } from './species-comeback/layout';
 import { makeRound as makeComeback, PLANS as comebackPlans } from './species-comeback/logic';
 import { touchLayout as bedLayout } from './sudoku-garden/layout';
 import { LEVELS as bedLevels, planFor as bedPlan } from './sudoku-garden/logic';
@@ -201,6 +202,9 @@ import { hopLayout as wordHopLayout, planRound as wordHopPlan } from './word-hop
 import { bumperLayout } from './letter-bumpers/logic';
 import { rallyLayout } from './rhyme-rally/logic';
 import { herdLayout, planRound as herdPlan } from './word-herd/logic';
+import { planRound as stackPlan, stackLayout } from './word-stack/logic';
+import { kitchenLayout, planRound as kitchenPlan } from './word-kitchen/logic';
+import { routeLayout as packRouteLayout } from './pack-unpack/logic';
 /**
  * The smallest thing a thumb has to hit in each upright grown-up game, at the grown-up band's levels on a 390 × 844 phone
  * (roadmap recommendation 6, docs/definitions/phone-portrait.md#thumb-sizes-of-the-upright-grown-up-games-measured-2026-11-18). Each entry
@@ -269,6 +273,33 @@ const MEASURE: Record<string, () => Size[]> = {
         ...p.board.stumps.map((s): Size => ['stump', side(l.cells[s])]),
       ];
     }),
+  'word-stack': () =>
+    // Level 4, both boards: the twelve letter tiles, the back arrow, the block button and Go.
+    [0.1, 0.9].flatMap((r) => {
+      const l = stackLayout(v, stackPlan(4, () => r).board)!;
+      return [
+        ...l.tiles.map((b): Size => ['letter tile', side(b)]),
+        ['back arrow', side(l.back)] as Size,
+        ['block button', side(l.make)] as Size,
+        ['go', side(l.go)] as Size,
+      ];
+    }),
+  'word-kitchen': () =>
+    // Level 4, both boards: the two order cards, the tray slots, the back arrow and every letter tile.
+    [0.1, 0.9].flatMap((r) => {
+      const l = kitchenLayout(v, kitchenPlan(4, () => r).rack.length)!;
+      return [
+        ...l.cards.map((b): Size => ['order card', side(b)]),
+        ...l.slots.map((b): Size => ['tray slot', side(b)]),
+        ['back arrow', side(l.back)] as Size,
+        ...l.tiles.map((b): Size => ['letter tile', side(b)]),
+      ];
+    }),
+  'pack-unpack': () => {
+    // Level 4: the six stop tiles (each tile is the tap target) and Go.
+    const l = packRouteLayout(v)!;
+    return [...l.tiles.map((b): Size => ['stop tile', side(b)]), ['go', side(l.go)]];
+  },
   'letter-bumpers': () => {
     // Levels 4–5 keep the school table: the three launch pads, the tilt arrows and Shoot.
     const l = bumperLayout(v)!;
@@ -818,6 +849,20 @@ const MEASURE: Record<string, () => Size[]> = {
       ['button', side(l.cross)],
     ];
   },
+  'zoom-walk': () => {
+    // Levels 4–5 (the grown-up band): the slider handle, level 5's five cards and Check, and the things in the scene.
+    return [4, 5].flatMap((level) => {
+      const l = zoomLayout(v, level)!;
+      return [
+        ['handle', l.handle],
+        ...l.cards.map((c): Size => ['card', side(c)]),
+        ...(l.check ? [['button', side(l.check)] as Size] : []),
+        ...Array.from({ length: l.stops }, (_, i) => zoomRow(l.scene, i + 1, l.stops).touch).flatMap((t) =>
+          t.map((x): Size => ['thing', side(x.box)]),
+        ),
+      ] as Size[];
+    });
+  },
   'workshop-detective': () => {
     const l = workshopDetectiveLayout(v);
     return [
@@ -989,9 +1034,13 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'word-code': { px: 44.7, what: 'key' },
   'word-herd': { px: 52.8, what: 'letter tile' },
   'word-hop': { px: 60.9, what: 'back arrow' },
+  'word-kitchen': { px: 52.8, what: 'tray slot' },
+  'pack-unpack': { px: 56.9, what: 'go' },
+  'word-stack': { px: 52.8, what: 'letter tile' },
   'word-search': { px: 44.2, what: 'letter square', slides: 32.5 },
   'word-trails': { px: 63, what: 'map square' },
   'workshop-detective': { px: 45.7, what: 'mark toggle' },
+  'zoom-walk': { px: 48.8, what: 'card' },
 };
 
 /** About a comfortable thumb, in CSS pixels (roadmap recommendation 6). */

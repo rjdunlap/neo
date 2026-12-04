@@ -82,6 +82,7 @@ export const LANDS: readonly Land[] = [
       'down-we-go',
       'stir-see',
       'bubble-cannon',
+      'row-together',
     ],
   },
   {
@@ -412,6 +413,7 @@ export const LANDS: readonly Land[] = [
       'pond-merge',
       'orbit-garden',
       'roll-table',
+      'zoom-walk',
     ],
   },
   {

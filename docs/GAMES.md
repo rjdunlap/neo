@@ -80,6 +80,10 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *preschool–school* · [Bubble Cannon](games/bubble-cannon.md)
 
+### Row Together
+
+*lap–toddler* · [Row Together](games/row-together.md)
+
 ## Music Mountain
 
 ### Jelly Drums
@@ -658,15 +662,15 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Word Kitchen
 
-*school* · [Word Kitchen](games/word-kitchen.md)
+*school–grown-up* · [Word Kitchen](games/word-kitchen.md)
 
 ### Word Stack
 
-*school* · [Word Stack](games/word-stack.md)
+*school–grown-up* · [Word Stack](games/word-stack.md)
 
 ### Pack & Unpack
 
-*school* · [Pack & Unpack](games/pack-unpack.md)
+*school–grown-up* · [Pack & Unpack](games/pack-unpack.md)
 
 ## Tinker Lab
 
@@ -805,6 +809,10 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 ### Roll Table
 
 *pre-K–school* · [Roll Table](games/roll-table.md)
+
+### Zoom Walk
+
+*school–grown-up* · [Zoom Walk](games/zoom-walk.md)
 
 ## Lantern Lake
 

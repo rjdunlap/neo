@@ -45,8 +45,8 @@ describe('Story Steps clue endings', () => {
   it('preserves level 11 and younger ranges when theater is appended', () => {
     expect(storySteps.levels('school')).toEqual({
       min: 6,
-      max: 17,
-      order: [6, 7, 8, 9, 10, 11, 12, 13, 14, 17],
+      max: 18,
+      order: [6, 7, 8, 9, 10, 11, 12, 13, 14, 17, 18],
     });
     expect(storySteps.levels('toddler')).toEqual({ min: 1, max: 15, order: [15, 1, 2] });
     expect(storySteps.levels('preschool')).toEqual({ min: 2, max: 5 });

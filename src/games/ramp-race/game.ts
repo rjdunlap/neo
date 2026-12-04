@@ -1,6 +1,5 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
-import { ink, swatch, wood } from '../../art/palette';
-import { starPoints } from '../../art/shapes';
+import { swatch } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { sfx } from '../../audio/sfx';
 import { onTap } from '../../engine/input';
@@ -64,82 +63,28 @@ import {
   type TellCase,
   type TrialRecord,
 } from './logic';
-import { carGraphic, carArt } from './common';
-
-/** Trial Shelf card art: a mark on a card's ruler, and where the ruler and the mini ramp's foot sit. */
-const CARD_MARK = 29;
-const CARD_RULER = 150;
-const CARD_FLOOR = 84;
-const CARD_STEP = 18;
-
-/** Repaint a car (decorative: colors only match the card it will fill, and never change a result). */
-function paintCar(c: Container, color: number) {
-  c.removeChildren().forEach((ch) => ch.destroy());
-  c.addChild(carGraphic(color));
-}
-
-/** A record's pennant flag: a pole standing on `y` with a triangle at its top. */
-function flag(g: Graphics, x: number, y: number, tall: number, color: number) {
-  g.moveTo(x, y)
-    .lineTo(x, y - tall)
-    .stroke({ width: 4, color: ink, alpha: 0.7 });
-  g.poly([x, y - tall, x + tall * 0.5, y - tall * 0.8, x, y - tall * 0.6])
-    .fill(color)
-    .stroke({ width: 3, color: ink, alpha: 0.5, join: 'round' });
-}
-
-const floorColor = (f: Setup['floor']) =>
-  f === 'carpet' ? swatch.red.fill : f === 'wood' ? wood.fill : 0xbfe6fb;
-
-/** A small ramp at its height on its floor swatch, with the swatch's texture (the cards' visual language, for the claim tiles). */
-function miniSetup(g: Graphics, x: number, floorY: number, s: Setup) {
-  const h = s.height * 11;
-  g.poly([x, floorY, x + 48, floorY, x, floorY - h])
-    .fill(wood.light)
-    .stroke({ width: 3, color: wood.line, join: 'round' });
-  const w = TILE_W - 32 - 48;
-  g.roundRect(x + 48, floorY, w, 12, 4).fill(floorColor(s.floor));
-  if (s.floor === 'carpet')
-    for (let k = x + 56; k < x + 48 + w - 4; k += 14) g.circle(k, floorY + 6, 2).fill(swatch.red.light);
-  else if (s.floor === 'wood')
-    for (let k = x + 78; k < x + 48 + w; k += 34)
-      g.moveTo(k, floorY)
-        .lineTo(k, floorY + 12)
-        .stroke({ width: 2, color: wood.line });
-  else
-    for (let k = x + 58; k < x + 48 + w - 10; k += 36)
-      g.moveTo(k, floorY + 10)
-        .lineTo(k + 12, floorY + 2)
-        .stroke({ width: 3, color: 0xffffff });
-}
-
-/** The three claim tiles' pictures: same ramps on different floors, different ramps on the same floor, and both different. */
-const TILE_SETUPS: Record<Claim, [Setup, Setup]> = {
-  floor: [
-    { height: 3, floor: 'carpet' },
-    { height: 3, floor: 'ice' },
-  ],
-  height: [
-    { height: 2, floor: 'wood' },
-    { height: 4, floor: 'wood' },
-  ],
-  both: [
-    { height: 2, floor: 'carpet' },
-    { height: 4, floor: 'ice' },
-  ],
-};
-
-/** A guess's paw print: a pad and four toes, a different shape from any flag. */
-function paw(g: Graphics, x: number, y: number, r: number) {
-  g.ellipse(x, y + r * 0.35, r, r * 0.8).fill(swatch.purple.fill);
-  for (const [dx, dy] of [
-    [-1.05, -0.55],
-    [-0.38, -1.05],
-    [0.38, -1.05],
-    [1.05, -0.55],
-  ])
-    g.circle(x + dx * r, y + dy * r, r * 0.36).fill(swatch.purple.fill);
-}
+import { carArt } from './common';
+import {
+  CARD_FLOOR,
+  CARD_MARK,
+  CARD_RULER,
+  CARD_STEP,
+  cardPartGlow,
+  drawBadge,
+  drawLaneFloor,
+  drawLaneRamp,
+  drawStarMarker,
+  flag,
+  floorGlow,
+  ghostRamp,
+  paintCar,
+  paw,
+  pulseAt,
+  recordCardArt,
+  signArt,
+  STAR_BURST,
+  tileArt,
+} from './art';
 
 /** One ramp, its floor and its car. */
 class Lane extends Container {
@@ -169,45 +114,17 @@ class Lane extends Container {
     this.reset();
   }
 
+  /** Where this lane's ramp starts and ends, its floor and its unit. */
+  spot(): LaneSpot {
+    return { x0: this.rampEnd - RAMP_W, rampEnd: this.rampEnd, unit: this.unit, floorY: this.floorY };
+  }
+
   draw() {
-    const h = this.setup.height * HEIGHT_PX;
-    const x0 = this.rampEnd - RAMP_W;
-    const a = this.art.clear();
-    a.poly([x0, this.floorY, this.rampEnd, this.floorY, x0, this.floorY - h])
-      .fill(wood.light)
-      .stroke({ width: 5, color: wood.line, join: 'round' });
-    for (let k = 1; k < this.setup.height; k++)
-      a.moveTo(x0, this.floorY - k * HEIGHT_PX)
-        .lineTo(x0 + 18, this.floorY - k * HEIGHT_PX)
-        .stroke({ width: 4, color: wood.line });
-    const at: LaneSpot = { x0, rampEnd: this.rampEnd, unit: this.unit, floorY: this.floorY };
+    const at = this.spot();
+    drawLaneRamp(this.art.clear(), at, this.setup.height);
     const pad = rampPad(at);
     this.ramp.hitArea = new Rectangle(pad.x, pad.y, pad.w, pad.h);
-    const f = this.floorArt.clear();
-    const w = floorLength(at);
-    const color =
-      this.setup.floor === 'carpet' ? swatch.red.fill : this.setup.floor === 'wood' ? wood.fill : 0xbfe6fb;
-    f.roundRect(this.rampEnd - 4, this.floorY, w + 8, 34, 8)
-      .fill(color)
-      .stroke({ width: 4, color: ink, alpha: 0.25 });
-    if (this.setup.floor === 'carpet')
-      for (let x = this.rampEnd + 10; x < this.rampEnd + w; x += 22)
-        f.circle(x, this.floorY + 17, 3).fill(swatch.red.light);
-    else if (this.setup.floor === 'wood')
-      for (let x = this.rampEnd + 60; x < this.rampEnd + w; x += 80)
-        f.moveTo(x, this.floorY)
-          .lineTo(x, this.floorY + 34)
-          .stroke({ width: 3, color: wood.line });
-    else
-      for (let x = this.rampEnd + 30; x < this.rampEnd + w; x += 90)
-        f.moveTo(x, this.floorY + 26)
-          .lineTo(x + 26, this.floorY + 8)
-          .stroke({ width: 4, color: 0xffffff });
-    // Floor marks, one per unit.
-    for (let k = 0; k <= MAX_DISTANCE; k++)
-      f.moveTo(this.rampEnd + k * this.unit, this.floorY + 34)
-        .lineTo(this.rampEnd + k * this.unit, this.floorY + 44)
-        .stroke({ width: 3, color: ink, alpha: 0.4 });
+    drawLaneFloor(this.floorArt.clear(), at, floorLength(at), this.setup.floor);
     const strip = floorPad(at);
     this.floorHit.hitArea = new Rectangle(strip.x, strip.y, strip.w, strip.h);
   }
@@ -378,25 +295,15 @@ class RampRace implements Game {
     if (this.hint && !this.busy) {
       // A ghost ramp at the suggested height, and the floor to choose.
       const l = this.lanes[0];
-      const x0 = l.rampEnd - RAMP_W;
-      const pulse = 0.35 + 0.25 * Math.sin(this.clock * 5);
-      g.poly([x0, l.floorY, l.rampEnd, l.floorY, x0, l.floorY - this.hint.height * HEIGHT_PX]).stroke({
-        width: 7,
-        color: swatch.yellow.fill,
-        alpha: 0.5 + pulse,
-      });
-      if (this.hint.floor !== l.setup.floor)
-        g.roundRect(l.rampEnd, l.floorY - 6, MAX_DISTANCE * l.unit, 46, 10).stroke({
-          width: 6,
-          color: swatch.yellow.fill,
-          alpha: 0.4 + pulse,
-        });
+      const pulse = pulseAt(this.clock);
+      ghostRamp(g, l.spot(), this.hint.height, pulse);
+      if (this.hint.floor !== l.setup.floor) floorGlow(g, l.spot(), pulse);
     }
     if (this.fairGlow && !this.busy) this.drawFairGlow(g);
     if (this.plan.mode === 'tell') this.drawTellGlow(g);
     if (this.ring && this.phase === 'ask' && !this.busy && this.records.length === 2) {
       const box = this.cardBoxes()[farther(this.records[0], this.records[1])];
-      const pulse = 0.35 + 0.25 * Math.sin(this.clock * 5);
+      const pulse = pulseAt(this.clock);
       g.roundRect(box.x - 9, box.y - 9, box.w + 18, box.h + 18, 26).stroke({
         width: 8,
         color: swatch.yellow.fill,
@@ -414,25 +321,16 @@ class RampRace implements Game {
     const q = this.questions[this.index];
     const [a, b] = this.lanes;
     if (!b || (!q && this.plan.mode !== 'tell')) return;
-    const pulse = 0.35 + 0.25 * Math.sin(this.clock * 5);
+    const pulse = pulseAt(this.clock);
     const fix = this.plan.mode === 'tell' ? tellRepair(a.setup, b.setup) : fairRepair(q, a.setup, b.setup);
     if (fix === 'ramp') {
-      const x0 = b.rampEnd - RAMP_W;
       const height =
         b.setup.height !== a.setup.height
           ? a.setup.height
           : HEIGHTS[(HEIGHTS.indexOf(b.setup.height as 2 | 3 | 4) + 1) % HEIGHTS.length];
-      g.poly([x0, b.floorY, b.rampEnd, b.floorY, x0, b.floorY - height * HEIGHT_PX]).stroke({
-        width: 7,
-        color: swatch.yellow.fill,
-        alpha: 0.5 + pulse,
-      });
+      ghostRamp(g, b.spot(), height, pulse);
     } else if (fix === 'floor') {
-      g.roundRect(b.rampEnd, b.floorY - 6, MAX_DISTANCE * b.unit, 46, 10).stroke({
-        width: 6,
-        color: swatch.yellow.fill,
-        alpha: 0.4 + pulse,
-      });
+      floorGlow(g, b.spot(), pulse);
     } else {
       g.circle(this.go.x, this.go.y, 74).stroke({ width: 7, color: swatch.yellow.fill, alpha: 0.5 + pulse });
     }
@@ -486,43 +384,14 @@ class RampRace implements Game {
     const s = this.stars[this.index];
     if (s === undefined || this.plan.mode === 'fair' || this.plan.mode === 'explore') return;
     const l = this.lanes[0];
-    const x = l.rampEnd + s * l.unit;
-    g.poly(starPoints(26, 11).map((n, i) => n + (i % 2 ? l.floorY - 60 : x)))
-      .fill(swatch.yellow.fill)
-      .stroke({ width: 4, color: swatch.yellow.line });
-    g.moveTo(x, l.floorY - 30)
-      .lineTo(x, l.floorY)
-      .stroke({ width: 4, color: swatch.yellow.line });
+    drawStarMarker(g, l.rampEnd + s * l.unit, l.floorY);
   }
 
   private drawSign() {
     this.sign.removeChildren().forEach((c) => c.destroy({ children: true }));
     const q = this.questions[this.index];
     if (!q) return;
-    const g = new Graphics()
-      .roundRect(-170, -50, 340, 100, 26)
-      .fill(0xffffff)
-      .stroke({ width: 5, color: wood.line });
-    if (q.compare === 'floor') {
-      for (const [x, color] of [
-        [-90, swatch.red.fill],
-        [0, wood.fill],
-        [90, 0xbfe6fb],
-      ] as const)
-        g.roundRect(x - 34, -22, 68, 44, 10)
-          .fill(color)
-          .stroke({ width: 3, color: ink, alpha: 0.3 });
-    } else {
-      for (const [x, h] of [
-        [-80, 20],
-        [10, 34],
-        [100, 48],
-      ])
-        g.poly([x - 30, 26, x + 30, 26, x - 30, 26 - h])
-          .fill(wood.light)
-          .stroke({ width: 3, color: wood.line, join: 'round' });
-    }
-    this.sign.addChild(g);
+    this.sign.addChild(signArt(q.compare));
   }
 
   /**
@@ -690,14 +559,7 @@ class RampRace implements Game {
     if (onStar(d, star)) {
       sfx.sparkle();
       this.ctx.pet.cheer();
-      this.ctx.particles.burst(this.lanes[0].car.x, this.lanes[0].car.y - 40, {
-        kind: 'star',
-        colors: [0xffffff, 0xfff3a0],
-        count: 16,
-        speed: [100, 260],
-        gravity: 0,
-        life: [0.5, 0.9],
-      });
+      this.ctx.particles.burst(this.lanes[0].car.x, this.lanes[0].car.y - 40, STAR_BURST);
       // The line starts and the same lane opens for the next star at once (U7 R4); the last star's is heard out.
       return void this.next(this.ctx.say('ramp.yay'));
     }
@@ -759,14 +621,7 @@ class RampRace implements Game {
     }
     const winner = da > db ? a : b;
     sfx.sparkle();
-    this.ctx.particles.burst(winner.car.x, winner.car.y - 40, {
-      kind: 'star',
-      colors: [0xffffff, 0xfff3a0],
-      count: 16,
-      speed: [100, 260],
-      gravity: 0,
-      life: [0.5, 0.9],
-    });
+    this.ctx.particles.burst(winner.car.x, winner.car.y - 40, STAR_BURST);
     const what =
       q.compare === 'floor'
         ? winner.setup.floor
@@ -855,14 +710,7 @@ class RampRace implements Game {
       this.count('free');
       sfx.sparkle();
       this.ctx.pet.cheer();
-      this.ctx.particles.burst(card.x + CARD_W / 2, card.y + CARD_H / 2, {
-        kind: 'star',
-        colors: [0xffffff, 0xfff3a0],
-        count: 16,
-        speed: [100, 260],
-        gravity: 0,
-        life: [0.5, 0.9],
-      });
+      this.ctx.particles.burst(card.x + CARD_W / 2, card.y + CARD_H / 2, STAR_BURST);
       if (this.plan.mode === 'change') {
         const winner = this.records[right].setup;
         const what =
@@ -907,27 +755,7 @@ class RampRace implements Game {
     this.cards.forEach((c, k) => c.position.set(L.cards[k].x, L.cards[k].y));
     const z = L.guess;
     this.guessHit.hitArea = new Rectangle(z.before.x, z.before.y, z.before.w + z.past.w, z.before.h);
-    const g = this.badge.clear();
-    const { x, y, w, h } = L.badge;
-    g.roundRect(x, y, w, h, 24).fill({ color: 0xffffff, alpha: 0.85 }).stroke({ width: 4, color: wood.line });
-    g.poly([
-      x + 16,
-      y + 40,
-      x + 56,
-      y + 40,
-      x + 56,
-      y + 22,
-      x + 86,
-      y + 50,
-      x + 56,
-      y + 78,
-      x + 56,
-      y + 60,
-      x + 16,
-      y + 60,
-    ])
-      .fill(swatch.yellow.fill)
-      .stroke({ width: 4, color: swatch.yellow.line, join: 'round' });
+    drawBadge(this.badge.clear(), L.badge);
     this.drawMarks();
   }
 
@@ -944,55 +772,7 @@ class RampRace implements Game {
 
   /** One record card: a color stripe with its car, the ramp at its height, the floor, and a ruler with the flag at the stop. */
   private cardArt(k: 0 | 1, r: TrialRecord): Container {
-    const c = new Container();
-    const color = k ? swatch.orange.fill : swatch.blue.fill;
-    const g = new Graphics();
-    g.roundRect(0, 0, CARD_W, CARD_H, 18).fill(0xffffff).stroke({ width: 5, color: wood.line });
-    g.roundRect(0, 0, 46, CARD_H, 18).fill(color);
-    const h = r.setup.height * CARD_STEP;
-    g.poly([56, CARD_FLOOR, 126, CARD_FLOOR, 56, CARD_FLOOR - h])
-      .fill(wood.light)
-      .stroke({ width: 3, color: wood.line, join: 'round' });
-    for (let s = 1; s < r.setup.height; s++)
-      g.moveTo(56, CARD_FLOOR - s * CARD_STEP)
-        .lineTo(66, CARD_FLOOR - s * CARD_STEP)
-        .stroke({ width: 3, color: wood.line });
-    // The floor swatch carries its texture, so surfaces never depend on color alone.
-    const floorColor =
-      r.setup.floor === 'carpet' ? swatch.red.fill : r.setup.floor === 'wood' ? wood.fill : 0xbfe6fb;
-    g.roundRect(126, CARD_FLOOR, CARD_W - 140, 12, 4).fill(floorColor);
-    if (r.setup.floor === 'carpet')
-      for (let x = 134; x < CARD_W - 16; x += 14) g.circle(x, CARD_FLOOR + 6, 2).fill(swatch.red.light);
-    else if (r.setup.floor === 'wood')
-      for (let x = 160; x < CARD_W - 16; x += 40)
-        g.moveTo(x, CARD_FLOOR)
-          .lineTo(x, CARD_FLOOR + 12)
-          .stroke({ width: 2, color: wood.line });
-    else
-      for (let x = 140; x < CARD_W - 16; x += 46)
-        g.moveTo(x, CARD_FLOOR + 10)
-          .lineTo(x + 12, CARD_FLOOR + 2)
-          .stroke({ width: 3, color: 0xffffff });
-    for (let m = 0; m <= 10; m++)
-      g.moveTo(CARD_RULER + m * CARD_MARK, CARD_FLOOR)
-        .lineTo(CARD_RULER + m * CARD_MARK, CARD_FLOOR - (m % 5 ? 6 : 12))
-        .stroke({ width: 2, color: ink, alpha: 0.45 });
-    flag(g, CARD_RULER + r.stop * CARD_MARK, CARD_FLOOR, 52, color);
-    if (r.guess && this.records[0]) {
-      const at = this.records[0].stop;
-      const x =
-        r.guess === 'before' ? CARD_RULER + (at * CARD_MARK) / 2 : CARD_RULER + ((at + 10) * CARD_MARK) / 2;
-      // Above the flags' pennants (they reach up to y 32), so a guess never touches or looks like a record.
-      paw(g, x, 16, 9);
-    }
-    const icon = carArt(color);
-    icon.scale.set(0.5);
-    icon.position.set(23, 28);
-    const mini = carArt(color);
-    mini.scale.set(0.38);
-    mini.label = 'mini';
-    mini.position.set(60, CARD_FLOOR - h);
-    c.addChild(g, icon, mini);
+    const c = recordCardArt(k ? swatch.orange.fill : swatch.blue.fill, r, this.records[0]?.stop);
     c.hitArea = new Rectangle(0, 0, CARD_W, CARD_H);
     onTap(c, () => void this.tapCard(k), { cooldown: 250 });
     return c;
@@ -1098,14 +878,7 @@ class RampRace implements Game {
     sfx.sparkle();
     this.ctx.pet.cheer();
     const right = this.tiles[CLAIMS.indexOf(actual)];
-    this.ctx.particles.burst(right.x + TILE_W / 2, right.y + TILE_H / 2, {
-      kind: 'star',
-      colors: [0xffffff, 0xfff3a0],
-      count: 16,
-      speed: [100, 260],
-      gravity: 0,
-      life: [0.5, 0.9],
-    });
+    this.ctx.particles.burst(right.x + TILE_W / 2, right.y + TILE_H / 2, STAR_BURST);
     this.claimGlow = false;
     this.pulse = null;
     if (actual === 'both') {
@@ -1199,29 +972,13 @@ class RampRace implements Game {
       const on = this.claim === claim;
       t.position.set(L.tiles[k].x, L.tiles[k].y - (on ? 8 : 0));
       t.removeChildren().forEach((ch) => ch.destroy());
-      const g = new Graphics();
-      g.roundRect(0, 0, TILE_W, TILE_H, 22)
-        .fill(on ? 0xfffbe6 : 0xffffff)
-        .stroke({ width: on ? 8 : 5, color: on ? swatch.green.line : wood.line });
-      const [top, bottom] = TILE_SETUPS[claim];
-      miniSetup(g, 16, 64, top);
-      miniSetup(g, 16, 128, bottom);
-      if (claim === 'both') {
-        const [x, y] = [TILE_W - 30, 28];
-        g.circle(x, y, 19).fill(0xffffff).stroke({ width: 4, color: ink, alpha: 0.6 });
-        g.moveTo(x + 6 * Math.cos(Math.PI * 1.05), y - 5 + 6 * Math.sin(Math.PI * 1.05))
-          .arc(x, y - 5, 6, Math.PI * 1.05, Math.PI * 2.45)
-          .lineTo(x, y + 5)
-          .stroke({ width: 4, color: ink, cap: 'round' });
-        g.circle(x, y + 11, 2.6).fill(ink);
-      }
-      t.addChild(g);
+      t.addChild(tileArt(claim, on));
     });
   }
 
   /** The tile help ring, and a wrong claim's named part pulsing on both cards (drawn over the cards). */
   private drawTellGlow(g: Graphics) {
-    const pulse = 0.35 + 0.25 * Math.sin(this.clock * 5);
+    const pulse = pulseAt(this.clock);
     if (this.claimGlow && this.step === 'claim' && !this.busy && this.records.length === 2) {
       const t = this.tiles[CLAIMS.indexOf(changed(this.records[0].setup, this.records[1].setup) as Claim)];
       g.roundRect(t.x - 10, t.y - 10, TILE_W + 20, TILE_H + 20, 28).stroke({
@@ -1234,18 +991,7 @@ class RampRace implements Game {
     if (!this.pulse || this.clock > this.pulse.until || this.step !== 'claim') return;
     for (const c of this.cards) {
       if (!c || c.destroyed) continue;
-      if (this.pulse.part === 'ramp')
-        o.roundRect(c.x + 48, c.y + CARD_FLOOR - 4 * CARD_STEP - 8, 88, 4 * CARD_STEP + 16, 10).stroke({
-          width: 6,
-          color: swatch.yellow.fill,
-          alpha: 0.5 + pulse,
-        });
-      else
-        o.roundRect(c.x + 120, c.y + CARD_FLOOR - 5, CARD_W - 130, 22, 8).stroke({
-          width: 6,
-          color: swatch.yellow.fill,
-          alpha: 0.5 + pulse,
-        });
+      cardPartGlow(o, c, this.pulse.part, pulse);
     }
   }
 

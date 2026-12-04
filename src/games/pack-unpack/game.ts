@@ -31,7 +31,9 @@ import {
   type Move,
   type Stamp,
   type Step,
+  ROUTE_LEVEL,
 } from './logic';
+import { PackRoute } from './route';
 
 /** A pentatonic step per stamp, so PACK, UN and RE each have their own note. */
 const NOTE: Record<Stamp, number> = { PACK: 0, UN: 4, RE: 7 };
@@ -471,4 +473,5 @@ class PackUnpack implements Game {
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => new PackUnpack(ctx);
+export const create: GameModule['create'] = (ctx) =>
+  ctx.level === ROUTE_LEVEL ? new PackRoute(ctx) : new PackUnpack(ctx);
