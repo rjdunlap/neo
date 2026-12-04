@@ -174,7 +174,7 @@ Device and person checks stay open: whether a toddler reads the two dotted paths
 
 ## What comes next
 
-**AW3, levels 4–5, is defined [above](#levels-45-aw3)** (2026-11-17): AW4 (level 4, the way home) is built; AW5 (level 5, which trail?) is built too. Level 6, *A longer map*, is [defined](adventure-walk-6.md) (2026-12-04, not built): the friend's calls on a five-place map, three ways then two, each way tapped on its tile. A fourth trail or a trail she draws herself for the friend to follow would each need their own definition. Movement invitations, if ever, follow decision 4.
+**AW3, levels 4–5, is defined [above](#levels-45-aw3)** (2026-11-17): AW4 (level 4, the way home) is built; AW5 (level 5, which trail?) is built too. Level 6, *A longer map*, is [defined](adventure-walk-6.md) (2026-12-04, not built): the friend's calls on a five-place map, three ways then two, each way tapped on its tile. A fourth trail or a trail she draws herself for the friend to follow would each need their own definition. Level 7, one of these, is being defined (claimed 2026-12-04, branch `claude/define-adventure-walk-fourth-trail`). Movement invitations, if ever, follow decision 4.
 
 ## Open decisions
 
