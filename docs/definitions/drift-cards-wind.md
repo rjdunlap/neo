@@ -2,6 +2,8 @@
 
 **Defined 2026-12-04, not built.** School level 6, *The wind changes*, from the [first definition](drift-cards.md#what-comes-next)'s *What comes next* ("two seasons' seas on one map, with cards landing differently"). Level 6 is the next free level ID ([level 4](drift-cards-4.md) is grown-up, [level 5](drift-cards-5.md) is school). The [game page](../games/drift-cards.md) records what levels 1–5 ship.
 
+**Implementation claim:** `codex/neo-ready-drift-cards-wind` is building school level 6 from this packet.
+
 ## Why this rung
 
 Levels 1, 2 and 5 treat the arrows as fixed, and every level's how-to note says so: "a pretend sea whose currents stay still". Level 3's spoken limit already tells her that real currents change with the wind. This rung lets her see that change happen on one map. The same boat drops a card in summer and again in winter. The wind has turned round, the sideways currents have turned with it, and the card washes up on a different beach.
