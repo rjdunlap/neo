@@ -46,6 +46,10 @@ export interface Plan {
   island?: boolean;
   /** Level 6: the sideways currents can reverse. */
   wind?: boolean;
+  /** Planning rounds ask the player to choose the drops before reading the returns. */
+  planning?: boolean;
+  patchWidth?: 2 | 3;
+  maxPath?: number;
 }
 
 export const PLANS: readonly Plan[] = [
@@ -80,6 +84,7 @@ export const PLANS: readonly Plan[] = [
     level: 4,
     mode: 'patch',
     name: 'Fewest cards: pick two boats whose returns can tell every patch apart',
+    planning: true,
     cols: 6,
     rows: 4,
     boats: [0, 2, 4],
@@ -105,15 +110,27 @@ export const PLANS: readonly Plan[] = [
     split: true,
     wind: true,
   },
+  {
+    level: 7,
+    mode: 'patch',
+    name: 'A wider fog: choose two boats that can tell all four patches apart',
+    cols: 7,
+    rows: 4,
+    boats: [0, 2, 4, 6],
+    split: true,
+    planning: true,
+    patchWidth: 3,
+    maxPath: 12,
+  },
 ];
 
 export const dcPlan = (level: number): Plan =>
   PLANS[Math.max(1, Math.min(PLANS.length, Math.round(level))) - 1];
 
 export const BAND_LEVELS: BandLevels = {
-  // The prediction rounds lead to level 3’s inference; level 4 is grown-up only.
+  // The prediction rounds lead to level 3’s inference; levels 4 and 7 are grown-up only.
   school: { min: 1, max: 6, order: [1, 2, 5, 6, 3] },
-  grownup: { min: 3, max: 4 },
+  grownup: { min: 3, max: 7, order: [3, 4, 7] },
 };
 
 /** The longest drift any cell may have, in cells (about 3.5 s at the drift's pace). */
@@ -228,8 +245,8 @@ export function traceAhead(sea: Sea, cell: Cell, ahead = 2): Cell[] {
 /** The sideways (east or west) steps in a drift. */
 export const sideways = (sea: Sea, d: Drift) => d.path.filter((p) => sea.cells[p.r][p.c] !== 's').length;
 
-/** No water neighbours face each other (east just left of west), and every water cell reaches a beach within `MAX_PATH` cells. */
-export function validSea(sea: Sea): boolean {
+/** No water neighbours face each other (east just left of west), and every water cell reaches a beach within the path cap. */
+export function validSea(sea: Sea, maxPath = MAX_PATH): boolean {
   for (let r = 0; r < sea.rows; r++) {
     for (let c = 0; c + 1 < sea.cols; c++) {
       if (isLand(sea, { r, c }) || isLand(sea, { r, c: c + 1 })) continue;
@@ -238,7 +255,7 @@ export function validSea(sea: Sea): boolean {
   }
   for (let r = 0; r < sea.rows; r++)
     for (let c = 0; c < sea.cols; c++)
-      if (!isLand(sea, { r, c }) && driftFrom(sea, { r, c }).path.length > MAX_PATH) return false;
+      if (!isLand(sea, { r, c }) && driftFrom(sea, { r, c }).path.length > maxPath) return false;
   return true;
 }
 
@@ -430,8 +447,8 @@ export function windSea(rng: Rng, plan: Plan = PLANS[5]): Sea {
 
 // Level 3: the fogged patch ------------------------------------------------------------------------
 
-/** The four arrows of a 2×2 patch, top-left, top-right, bottom-left, bottom-right. */
-export type Patch = readonly [Dir, Dir, Dir, Dir];
+/** The arrows of a two-row patch, in row order. */
+export type Patch = readonly Dir[];
 
 export interface Return {
   /** The boat the card was dropped from. */
@@ -443,27 +460,28 @@ export interface Return {
 export interface PatchCase {
   /** The true sea. Only `fits`, `contradictedBy` and the tests read it; the screen reads `shownSea`. */
   sea: Sea;
-  /** The patch's top-left cell; the patch is that cell and the three to its right and below. */
+  /** The patch's top-left cell; it extends down one row and right by its width. */
   at: Cell;
+  patchWidth?: 2 | 3;
   options: Patch[];
   answer: number;
   /** In boat order; card n is `returns[n - 1]`. */
   returns: Return[];
 }
 
-export const patchCells = (at: Cell): Cell[] => [
-  at,
-  { r: at.r, c: at.c + 1 },
-  { r: at.r + 1, c: at.c },
-  { r: at.r + 1, c: at.c + 1 },
-];
-export const inPatch = (at: Cell, cell: Cell) =>
-  cell.r >= at.r && cell.r <= at.r + 1 && cell.c >= at.c && cell.c <= at.c + 1;
+export const patchCells = (at: Cell, width = 2): Cell[] =>
+  Array.from({ length: width * 2 }, (_, i) => ({
+    r: at.r + Math.floor(i / width),
+    c: at.c + (i % width),
+  }));
+
+export const inPatch = (at: Cell, cell: Cell, width = 2) =>
+  cell.r >= at.r && cell.r <= at.r + 1 && cell.c >= at.c && cell.c < at.c + width;
 
 /** The sea with `patch` laid into the fog. */
 export function filled(sea: Sea, at: Cell, patch: Patch): Sea {
   const cells = sea.cells.map((row) => [...row]);
-  patchCells(at).forEach((p, i) => (cells[p.r][p.c] = patch[i]));
+  patchCells(at, patch.length / 2).forEach((p, i) => (cells[p.r][p.c] = patch[i]));
   return { ...sea, cells };
 }
 
@@ -475,9 +493,20 @@ export interface ShownSea {
 }
 
 /** The sea the screen draws and traces: her patch in the fog, or the fogged cells masked (all 's' placeholders). */
-export function shownSea(pc: Pick<PatchCase, 'sea' | 'at' | 'options'>, option: number | null): ShownSea {
+export function shownSea(
+  pc: Pick<PatchCase, 'sea' | 'at' | 'options' | 'patchWidth'>,
+  option: number | null,
+): ShownSea {
   if (option !== null) return { sea: filled(pc.sea, pc.at, pc.options[option]), fog: [] };
-  return { sea: filled(pc.sea, pc.at, ['s', 's', 's', 's']), fog: patchCells(pc.at) };
+  const fog = patchCells(pc.at, pc.patchWidth);
+  return {
+    sea: filled(
+      pc.sea,
+      pc.at,
+      fog.map(() => 's'),
+    ),
+    fog,
+  };
 }
 
 /** The free trace in a fogged sea stops before the fog. */
@@ -549,7 +578,7 @@ export const AUTHORED_3: PatchCase = {
 
 const DIRS: readonly Dir[] = ['e', 's', 'w'];
 const ALL_PATCHES: Patch[] = DIRS.flatMap((a) =>
-  DIRS.flatMap((b) => DIRS.flatMap((c) => DIRS.map((d) => [a, b, c, d] as Patch))),
+  DIRS.flatMap((b) => DIRS.flatMap((c) => DIRS.map((d) => [a, b, c, d]))),
 );
 const differ = (a: Patch, b: Patch) => a.filter((d, i) => d !== b[i]).length;
 
@@ -570,7 +599,7 @@ export function patchCase(rng: Rng, plan: Plan = PLANS[2]): PatchCase {
     const sea = randomSea(rng, plan.cols, plan.rows, plan.split);
     if (!validSea(sea)) continue;
     const at = { r: 1, c: rng.int(0, plan.cols - 2) };
-    const answer = patchCells(at).map((p) => sea.cells[p.r][p.c]) as unknown as Patch;
+    const answer = patchCells(at).map((p) => sea.cells[p.r][p.c]);
     const through = new Set(
       Array.from({ length: plan.cols }, (_, c) => c).filter((c) =>
         drift(sea, c).path.some((p) => inPatch(at, p)),
@@ -631,18 +660,35 @@ export const AUTHORED_4: PlanCase = {
   answer: 0,
 };
 
-const PLAN_PAIRS = [
-  [0, 1],
-  [0, 2],
-  [1, 2],
-] as const;
+export const AUTHORED_7: PlanCase = {
+  sea: parseSea(['→ ↓ → ↓ ↓ → ↓', '↓ → ↓ ↓ → ↓ ←', '← ↓ ↓ → → → →', '→ ↓ ↓ ↓ → → ↓'], true),
+  at: { r: 1, c: 2 },
+  patchWidth: 3,
+  boats: [0, 2, 4, 6],
+  options: [
+    ['s', 's', 'e', 's', 'e', 'e'],
+    ['s', 's', 'e', 'w', 's', 'e'],
+    ['s', 's', 'w', 's', 'e', 's'],
+    ['s', 's', 'e', 'w', 'e', 's'],
+  ],
+  answer: 0,
+};
+
 type BoatPair = readonly [number, number];
 
-function decidingPairs(outcomes: readonly Beach[][]) {
-  return PLAN_PAIRS.filter(([a, b]) => new Set(outcomes.map((row) => [row[a], row[b]].join())).size === 3);
+function indexPairs(count: number): BoatPair[] {
+  const pairs: BoatPair[] = [];
+  for (let a = 0; a < count; a++) for (let b = a + 1; b < count; b++) pairs.push([a, b]);
+  return pairs;
 }
 
-/** The beaches all three boats would reach under the given patch, in boat order. */
+function decidingPairs(outcomes: readonly Beach[][], pairs: readonly BoatPair[]) {
+  return pairs.filter(
+    ([a, b]) => new Set(outcomes.map((row) => [row[a], row[b]].join())).size === outcomes.length,
+  );
+}
+
+/** The beaches all boats would reach under the given patch, in boat order. */
 export function landings(pc: PlanCase, option: number): Beach[] {
   const sea = optionSea(pc, option);
   return pc.boats.map((col) => drift(sea, col).beach);
@@ -654,7 +700,7 @@ export function confusedBy(pc: PlanCase, pair: readonly number[]): [number, numb
     const row = landings(pc, option);
     return columns.map((i) => row[i]).join();
   });
-  for (const [a, b] of PLAN_PAIRS) if (outcomes[a] === outcomes[b]) return [a, b];
+  for (const [a, b] of indexPairs(outcomes.length)) if (outcomes[a] === outcomes[b]) return [a, b];
 }
 
 export const decides = (pc: PlanCase, pair: readonly number[]): boolean =>
@@ -664,30 +710,40 @@ export const decides = (pc: PlanCase, pair: readonly number[]): boolean =>
   !confusedBy(pc, pair);
 
 export function decidingPair(pc: PlanCase): BoatPair {
-  const [[a, b]] = decidingPairs(pc.options.map((_, i) => landings(pc, i)));
+  const [[a, b]] = decidingPairs(
+    pc.options.map((_, i) => landings(pc, i)),
+    indexPairs(pc.boats.length),
+  );
   return [pc.boats[a], pc.boats[b]];
 }
 
 export const blind = (pc: PlanCase, col: number): boolean =>
-  pc.options.every((_, i) => !drift(optionSea(pc, i), col).path.some((cell) => inPatch(pc.at, cell)));
+  pc.options.every(
+    (_, i) => !drift(optionSea(pc, i), col).path.some((cell) => inPatch(pc.at, cell, pc.patchWidth)),
+  );
 
 export const planReturns = (pc: PlanCase, pair: readonly number[]): Return[] =>
   pc.boats.filter((col) => pair.includes(col)).map((col) => ({ col, beach: drift(pc.sea, col).beach }));
 
 /** Choose from legal patches and reuse their three landings while checking pairs. */
-export function planCase(rng: Rng, authored = false): PlanCase {
-  if (!authored) {
+export function planCase(rng: Rng, authored = false, plan: Plan = PLANS[3]): PlanCase {
+  const first = plan.patchWidth === 3 ? AUTHORED_7 : AUTHORED_4;
+  if (!authored && plan.patchWidth === 3) {
+    const wider = widerPlanCase(rng, plan);
+    if (wider) return wider;
+  } else if (!authored) {
     const boats = [
       ...rng.pick([
         [0, 2, 4],
         [1, 3, 5],
       ]),
     ];
+    const boatPairs = indexPairs(boats.length);
     for (let attempt = 0; attempt < 200; attempt++) {
-      const sea = randomSea(rng, 6, 4, true);
+      const sea = randomSea(rng, plan.cols, plan.rows, plan.split);
       if (!validSea(sea)) continue;
       const at = { r: 1, c: rng.int(0, sea.cols - 2) };
-      const answer = patchCells(at).map(({ r, c }) => sea.cells[r][c]) as unknown as Patch;
+      const answer = patchCells(at).map(({ r, c }) => sea.cells[r][c]);
       const paths = boats.map((col) => drift(sea, col));
       const actual = paths.map((path) => path.beach);
       const candidates = rng.shuffle([...ALL_PATCHES]).flatMap((patch) => {
@@ -702,7 +758,7 @@ export function planCase(rng: Rng, authored = false): PlanCase {
         for (let y = x + 1; y < candidates.length; y++) {
           const outcomes = [actual, candidates[x].beaches, candidates[y].beaches];
           if (boats.some((_, i) => new Set(outcomes.map((row) => row[i])).size === 3)) continue;
-          const pairs = decidingPairs(outcomes);
+          const pairs = decidingPairs(outcomes, boatPairs);
           if (pairs.length !== 1 || !pairs[0].every((i) => paths[i].path.some((cell) => inPatch(at, cell))))
             continue;
           const options = rng.shuffle([answer, candidates[x].patch, candidates[y].patch]);
@@ -711,8 +767,77 @@ export function planCase(rng: Rng, authored = false): PlanCase {
       }
     }
   }
-  const options = rng.shuffle([...AUTHORED_4.options]);
-  return { ...AUTHORED_4, options, answer: options.indexOf(AUTHORED_4.options[AUTHORED_4.answer]) };
+  const options = rng.shuffle([...first.options]);
+  return { ...first, options, answer: options.indexOf(first.options[first.answer]) };
+}
+
+/** Every patch with exactly one or two changed arrows. */
+function nearbyPatches(answer: Patch): Patch[] {
+  const patches: Patch[] = [];
+  for (let i = 0; i < answer.length; i++) {
+    for (const dir of DIRS) {
+      if (dir === answer[i]) continue;
+      const one = [...answer];
+      one[i] = dir;
+      patches.push(one);
+      for (let j = i + 1; j < answer.length; j++) {
+        for (const other of DIRS) {
+          if (other === answer[j]) continue;
+          const two = [...one];
+          two[j] = other;
+          patches.push(two);
+        }
+      }
+    }
+  }
+  return patches;
+}
+
+/** Find a bounded four-suspect case. Patches with identical landings cannot both be in a deciding case. */
+function widerPlanCase(rng: Rng, plan: Plan): PlanCase | undefined {
+  const patchWidth = 3;
+  const boats = [...plan.boats];
+  const boatPairs = indexPairs(boats.length);
+  for (let attempt = 0; attempt < 600; attempt++) {
+    const sea = randomSea(rng, plan.cols, plan.rows, plan.split);
+    if (!validSea(sea, plan.maxPath)) continue;
+    const at = { r: 1, c: rng.int(0, sea.cols - patchWidth) };
+    const through = (path: readonly Cell[]) => path.some((cell) => inPatch(at, cell, patchWidth));
+    const actual = boats.map((col) => drift(sea, col));
+    const actualVisits = actual.map(({ path }) => through(path));
+    if (actualVisits.filter(Boolean).length < 2) continue;
+    const beaches = actual.map(({ beach }) => beach);
+    const answer = patchCells(at, patchWidth).map(({ r, c }) => sea.cells[r][c]);
+    const seen = new Set<string>();
+    const candidates = rng.shuffle(nearbyPatches(answer)).flatMap((patch) => {
+      const trial = filled(sea, at, patch);
+      if (!validSea(trial, plan.maxPath)) return [];
+      const drifts = boats.map((col) => drift(trial, col));
+      const outcomes = drifts.map(({ beach }) => beach);
+      if (outcomes.every((beach, i) => beach === beaches[i])) return [];
+      const visits = drifts.map(({ path }) => through(path));
+      const key = [...outcomes, ...visits].join();
+      if (seen.has(key)) return [];
+      seen.add(key);
+      return [{ patch, outcomes, visits }];
+    });
+    for (let x = 0; x < candidates.length; x++) {
+      for (let y = x + 1; y < candidates.length; y++) {
+        for (let z = y + 1; z < candidates.length; z++) {
+          const wrong = [candidates[x], candidates[y], candidates[z]];
+          const outcomes = [beaches, ...wrong.map((candidate) => candidate.outcomes)];
+          if (new Set(outcomes.map((row) => [row[0], row[boats.length - 1]].join())).size > 2) continue;
+          if (boats.some((_, i) => new Set(outcomes.map((row) => row[i])).size === outcomes.length)) continue;
+          const pairs = decidingPairs(outcomes, boatPairs);
+          if (pairs.length !== 1 || !pairs[0].every((i) => actualVisits[i])) continue;
+          if (boats.filter((_, i) => actualVisits[i] || wrong.some(({ visits }) => visits[i])).length < 3)
+            continue;
+          const options = rng.shuffle([answer, ...wrong.map(({ patch }) => patch)]);
+          return { sea, at, patchWidth, boats, options, answer: options.indexOf(answer) };
+        }
+      }
+    }
+  }
 }
 
 // Accounting --------------------------------------------------------------------------------------
@@ -819,6 +944,7 @@ export const BEACH = 110;
 export const WALL = 18;
 /** Level 3's patch cards and Check button. */
 export const PATCH_CARD = 160;
+export const WIDE_PATCH_CARD = 140;
 /** Level 5's island target, wider than the cell it sits in when the cells are small. */
 export const ISLAND = 100;
 export const CHECK = 130;
@@ -864,13 +990,15 @@ export function driftLayout(
 ): DriftLayout | null {
   const plan = { ...dcPlan(level), boats };
   const patch = plan.mode === 'patch';
+  const cardCount = (plan.patchWidth ?? 2) + 1;
+  const cardSize = plan.patchWidth === 3 ? WIDE_PATCH_CARD : PATCH_CARD;
   for (let cell = MAX_CELL; cell >= MIN_CELL; cell -= 2) {
     const boardW = 2 * BEACH + plan.cols * cell;
-    const stackH = BOAT + WALL + plan.rows * cell + BEACH + (patch ? GAP + PATCH_CARD : 0);
+    const stackH = BOAT + WALL + plan.rows * cell + BEACH + (patch ? GAP + cardSize : 0);
     for (const y0 of [Math.max(8, (view.h - stackH) / 2), 8]) {
       for (const x0 of [(view.w - boardW) / 2, PET.w + 6, CORNER + 6]) {
         const L = layoutAt(plan, cell, x0, y0);
-        if (patch) placeRow(L);
+        if (patch) placeRow(L, cardCount, cardSize);
         if (land) L.island = islandBox(L, land);
         if (plan.wind) {
           // Above the West beach; use the other corner if the shell covers this one.
@@ -886,12 +1014,12 @@ export function driftLayout(
 }
 
 /** The patch cards in a row under the bottom beaches, centred on the sea, with Check at its end. */
-function placeRow(L: DriftLayout) {
-  const rowW = 3 * PATCH_CARD + 3 * GAP + CHECK;
+function placeRow(L: DriftLayout, count: number, size: number) {
+  const rowW = count * (size + GAP) + CHECK;
   const y = L.grid.y + L.grid.h + BEACH + GAP;
   const x = L.grid.x + L.grid.w / 2 - rowW / 2;
-  L.cards = [0, 1, 2].map((i) => ({ x: x + i * (PATCH_CARD + GAP), y, w: PATCH_CARD, h: PATCH_CARD }));
-  L.check = { x: x + 3 * (PATCH_CARD + GAP), y: y + (PATCH_CARD - CHECK) / 2, w: CHECK, h: CHECK };
+  L.cards = Array.from({ length: count }, (_, i) => ({ x: x + i * (size + GAP), y, w: size, h: size }));
+  L.check = { x: x + count * (size + GAP), y: y + (size - CHECK) / 2, w: CHECK, h: CHECK };
 }
 
 /** The island's tap box: the land cell, grown to at least `ISLAND` about its centre. */

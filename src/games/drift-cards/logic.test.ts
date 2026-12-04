@@ -10,6 +10,7 @@ import {
   AUTHORED_4,
   AUTHORED_5,
   AUTHORED_6,
+  AUTHORED_7,
   BAND_LEVELS,
   ISLAND,
   besideIsland,
@@ -172,7 +173,7 @@ describe('no crossing', () => {
       for (const plan of PLANS) {
         for (let k = 0; k < 20; k++) {
           const sea = randomSea(new Rng(seed * 100 + k), plan.cols, plan.rows, plan.split);
-          if (!validSea(sea)) continue;
+          if (!validSea(sea, plan.maxPath)) continue;
           expectNoCrossing(sea, plan.boats);
           checked++;
         }
@@ -561,7 +562,7 @@ describe('level 4: fewest cards', () => {
 
   it('puts level 4 on the grown-up ladder and keeps it out of school', () => {
     expect(levelsInOrder(rangeFor(BAND_LEVELS, 'school'))).not.toContain(4);
-    expect(levelsInOrder(rangeFor(BAND_LEVELS, 'grownup'))).toEqual([3, 4]);
+    expect(levelsInOrder(rangeFor(BAND_LEVELS, 'grownup'))).toEqual([3, 4, 7]);
   });
 
   it('the authored puzzle separates A, B and C only with boats 1 and 2', () => {
@@ -854,7 +855,7 @@ describe('level 6: the wind changes', () => {
     expect(P6.wind).toBe(true);
     expect(P6.island).toBeFalsy();
     expect(levelsInOrder(rangeFor(BAND_LEVELS, 'school'))).toEqual([1, 2, 5, 6, 3]);
-    expect(levelsInOrder(rangeFor(BAND_LEVELS, 'grownup'))).toEqual([3, 4]);
+    expect(levelsInOrder(rangeFor(BAND_LEVELS, 'grownup'))).toEqual([3, 4, 7]);
   });
 
   it('plays the authored paths in both seasons', () => {
@@ -967,6 +968,222 @@ describe('level 6: the wind changes', () => {
       expect(flag.x).toBeGreaterThanOrEqual(coast.x);
       expect(flag.x + flag.w).toBeLessThanOrEqual(coast.x + coast.w);
       expect(flag.y + flag.h).toBeLessThanOrEqual(coast.y);
+    }
+  });
+});
+
+describe('level 7: a wider fog', () => {
+  const A = AUTHORED_7;
+  const P7 = PLANS[6];
+  const pairs = [
+    [0, 2],
+    [0, 4],
+    [0, 6],
+    [2, 4],
+    [2, 6],
+    [4, 6],
+  ];
+
+  it('adds the new planning case to grown-ups and leaves the earlier cap at ten', () => {
+    expect(P7).toMatchObject({
+      level: 7,
+      mode: 'patch',
+      cols: 7,
+      rows: 4,
+      boats: [0, 2, 4, 6],
+      split: true,
+      maxPath: 12,
+    });
+    expect(levelsInOrder(rangeFor(BAND_LEVELS, 'grownup'))).toEqual([3, 4, 7]);
+    expect(levelsInOrder(rangeFor(BAND_LEVELS, 'school'))).toEqual([1, 2, 5, 6, 3]);
+
+    const sea = parseSea(['→ → → → → → ↓', '↓ ↓ ↓ ↓ ↓ ← ←', '↓ ↓ ↓ ↓ ↓ ↓ ↓', '↓ ↓ ↓ ↓ ↓ ↓ ↓'], true);
+    expect(drift(sea, 0).path).toHaveLength(12);
+    expect(validSea(sea, P7.maxPath)).toBe(true);
+    for (const plan of PLANS.slice(0, 6)) {
+      expect(plan.maxPath ?? MAX_PATH).toBe(10);
+      expect(validSea(sea, plan.maxPath)).toBe(false);
+    }
+  });
+
+  it('the authored case reveals only A after dropping boats 2 and 3', () => {
+    expect(A.at).toEqual({ r: 1, c: 2 });
+    expect(A.boats).toEqual([0, 2, 4, 6]);
+    expect(A.answer).toBe(0);
+    expect(A.options).toEqual([
+      ['s', 's', 'e', 's', 'e', 'e'],
+      ['s', 's', 'e', 'w', 's', 'e'],
+      ['s', 's', 'w', 's', 'e', 's'],
+      ['s', 's', 'e', 'w', 'e', 's'],
+    ]);
+    expect(A.options.map((_, i) => landings(A, i))).toEqual([
+      ['SW', 'E', 'E', 'E'],
+      ['SW', 'SW', 'E', 'E'],
+      ['SW', 'SE', 'SE', 'E'],
+      ['SW', 'SE', 'E', 'E'],
+    ]);
+    expect(A.boats.map((col) => pathStr(drift(A.sea, col).path))).toEqual([
+      '(0,0) (0,1) (1,1) (1,2) (2,2) (3,2)',
+      '(0,2) (0,3) (1,3) (2,3) (2,4) (2,5) (2,6)',
+      '(0,4) (1,4) (1,5) (2,5) (2,6)',
+      '(0,6) (1,6) (1,5) (2,5) (2,6)',
+    ]);
+    expect(A.boats.map((col) => blind(A, col))).toEqual([false, false, false, true]);
+    expect(decidingPair(A)).toEqual([2, 4]);
+    expect(decides(A, [4, 2])).toBe(true);
+    expect(pairs.map((pair) => confusedBy(A, pair))).toEqual([
+      [2, 3],
+      [0, 1],
+      [0, 1],
+      undefined,
+      [2, 3],
+      [0, 1],
+    ]);
+    const returns = planReturns(A, [4, 2]);
+    expect(returns).toEqual([
+      { col: 2, beach: 'E' },
+      { col: 4, beach: 'E' },
+    ]);
+    const read = { ...A, returns };
+    expect(A.options.map((_, i) => fits(read, i))).toEqual([true, false, false, false]);
+    expect(A.options.slice(1).map((_, i) => contradictedBy(read, i + 1)?.card)).toEqual([1, 1, 1]);
+    expect(fitsReturn(read, 2, returns[1])).toBe(false);
+  });
+
+  it('the first round shuffles the four authored patches and keeps the same solution', () => {
+    const orders = new Set<string>();
+    for (const seed of seeds.slice(0, 30)) {
+      const pc = planCase(new Rng(seed), true, P7);
+      expect(pc.sea).toEqual(A.sea);
+      expect(pc.at).toEqual(A.at);
+      expect(pc.boats).toEqual(A.boats);
+      expect(pc.options).toHaveLength(4);
+      expect(pc.options).toEqual(expect.arrayContaining(A.options));
+      expect(pc.options[pc.answer]).toEqual(A.options[A.answer]);
+      expect(decidingPair(pc)).toEqual([2, 4]);
+      orders.add(JSON.stringify(pc.options));
+    }
+    expect(orders.size).toBeGreaterThan(1);
+  });
+
+  it('300 seeded cases hide four valid patches, with one informative pair and a useful replay for any other pair', () => {
+    const deciding = new Set<string>();
+    const fogColumns = new Set<number>();
+    let fallbacks = 0;
+    for (const seed of seeds) {
+      const pc = planCase(new Rng(seed), false, P7);
+      const label = `seed ${seed}`;
+      if (pc.sea === A.sea) fallbacks++;
+      expect(pc.sea, label).toMatchObject({ rows: 4, cols: 7, split: true });
+      expect(pc.boats, label).toEqual([0, 2, 4, 6]);
+      expect(pc.at.r, label).toBe(1);
+      expect(pc.at.c, label).toBeGreaterThanOrEqual(0);
+      expect(pc.at.c, label).toBeLessThanOrEqual(4);
+      expect(pc.options, label).toHaveLength(4);
+      expect(new Set(pc.options.map((patch) => patch.join(''))).size, label).toBe(4);
+
+      const fog = patchCells(pc.at, 3);
+      const answer = fog.map(({ r, c }) => pc.sea.cells[r][c]);
+      expect(pc.options[pc.answer], label).toEqual(answer);
+      const shown = shownSea(pc, null);
+      expect(shown.fog, label).toEqual(fog);
+      expect(shown.fog, label).toHaveLength(6);
+      for (const cell of cellsOf(pc.sea)) {
+        if (inPatch(pc.at, cell, 3)) {
+          expect(shown.sea.cells[cell.r][cell.c], label).toBe('s');
+          expect(traceShown(shown, cell), label).toEqual([]);
+        } else {
+          expect(shown.sea.cells[cell.r][cell.c], label).toBe(pc.sea.cells[cell.r][cell.c]);
+          expect(
+            traceShown(shown, cell).some((p) => inPatch(pc.at, p, 3)),
+            label,
+          ).toBe(false);
+        }
+      }
+
+      const paths = pc.options.map((patch, i) => {
+        expect(patch, label).toHaveLength(6);
+        const trial = filled(pc.sea, pc.at, patch);
+        expect(validSea(trial, 12), label).toBe(true);
+        expect(facing(trial), label).toBe(false);
+        expect(
+          Math.max(...cellsOf(trial).map((cell) => driftFrom(trial, cell).path.length)),
+          label,
+        ).toBeLessThanOrEqual(12);
+        const changes = patch.filter((dir, j) => dir !== answer[j]).length;
+        if (i !== pc.answer) {
+          expect(changes, label).toBeGreaterThan(0);
+          expect(changes, label).toBeLessThanOrEqual(2);
+        }
+        expect(shownSea(pc, i), label).toEqual({ sea: trial, fog: [] });
+        return pc.boats.map((col) => drift(trial, col));
+      });
+
+      const land = paths.map((row) => row.map((d) => d.beach));
+      land.forEach((row, i) => expect(landings(pc, i), label).toEqual(row));
+      const blindBoats = pc.boats.filter((col, i) => {
+        expect(new Set(land.map((row) => row[i])).size, label).toBeLessThan(4);
+        const entersFog = paths.some((row) => row[i].path.some((cell) => inPatch(pc.at, cell, 3)));
+        expect(blind(pc, col), label).toBe(!entersFog);
+        return !entersFog;
+      });
+      expect(blindBoats.length, label).toBeLessThanOrEqual(1);
+      expect(new Set(land.map((row) => [row[0], row[3]].join())).size, label).toBeLessThanOrEqual(2);
+      const separating = pairs.filter((pair) => {
+        const indices = pair.map((col) => pc.boats.indexOf(col));
+        const evidence = land.map((row) => indices.map((i) => row[i]).join());
+        const unique = new Set(evidence).size === 4;
+        expect(decides(pc, pair), label).toBe(unique);
+        expect(decides(pc, [...pair].reverse()), label).toBe(unique);
+        const firstRepeat = evidence.flatMap((key, i) =>
+          evidence.flatMap((other, j) => (i < j && key === other ? [[i, j]] : [])),
+        )[0];
+        expect(confusedBy(pc, pair), label).toEqual(firstRepeat);
+        return unique;
+      });
+      expect(separating, label).toHaveLength(1);
+      const [chosen] = separating;
+      expect(decidingPair(pc), label).toEqual(chosen);
+      for (const col of chosen) {
+        const actual = paths[pc.answer][pc.boats.indexOf(col)];
+        expect(
+          actual.path.some((cell) => inPatch(pc.at, cell, 3)),
+          label,
+        ).toBe(true);
+      }
+      const read = { ...pc, returns: planReturns(pc, chosen) };
+      expect(
+        pc.options.map((_, i) => fits(read, i)),
+        label,
+      ).toEqual(pc.options.map((_, i) => i === pc.answer));
+      deciding.add(chosen.join());
+      fogColumns.add(pc.at.c);
+      if (seed % 10 === 0) expect(planCase(new Rng(seed), false, P7), label).toEqual(pc);
+    }
+    expect(fallbacks).toBeLessThanOrEqual(6);
+    expect(deciding.size).toBeGreaterThanOrEqual(4);
+    expect(fogColumns.size).toBeGreaterThan(1);
+  }, 60_000);
+
+  it('fits four boats, four patch cards and Drop or Check clear of the shell', () => {
+    for (const view of [...views, ...Object.values(UPRIGHT_VIEWS)]) {
+      const layout = driftLayout(view, 7);
+      expect(layout, `${view.w}x${view.h}`).not.toBeNull();
+      const L = layout!;
+      expect(L.cell).toBeGreaterThanOrEqual(MIN_CELL);
+      expect(L.boats).toHaveLength(4);
+      expect(L.cards).toHaveLength(4);
+      for (const boat of L.boats) {
+        expect(boat.w).toBeGreaterThanOrEqual(BOAT);
+        expect(boat.h).toBeGreaterThanOrEqual(BOAT);
+      }
+      for (const card of L.cards) {
+        expect(card.w).toBeGreaterThanOrEqual(140);
+        expect(card.h).toBeGreaterThanOrEqual(140);
+      }
+      expect(L.check!.w).toBeGreaterThanOrEqual(CHECK);
+      expect(L.check!.h).toBeGreaterThanOrEqual(CHECK);
+      nonOverlap(L, view);
     }
   });
 });
