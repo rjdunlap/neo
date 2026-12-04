@@ -187,9 +187,7 @@ If the batch cannot finish in one run, the model and tests land first as a draft
 
 ## Still later
 
-**Active definition claim:** *A third day at Lantern Lake*, grown-up level 7, on `claude/nightly-define-forecast-third-day` (levels scheduled task).
-
-A third day (a second far island on each side, eight flaps) or a wind that turns overnight would each need its own definition. So would any real forecast language (fronts, pressure, lake-effect snow), with sources.
+A third day (a second far island on each side, eight flaps) is now defined in [forecast-detective-7.md](forecast-detective-7.md). A wind that turns overnight would need its own definition. So would any real forecast language (fronts, pressure, lake-effect snow), with sources.
 
 ## Open decisions
 
