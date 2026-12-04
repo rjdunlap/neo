@@ -1,6 +1,6 @@
 # Memory Desk, level 5: Old pictures (definition)
 
-**Defined:** 2026-12-04, grown-up band, docs only. Level 5 is the second grown-up rung, after [level 4](memory-desk-4.md) *Picture hatches*. The build makes the `grownup` range 4–5. **Built 2026-12-04** ([game page](../games/memory-desk.md)); the landscape layout departs from the Screen section below, as the game page explains.
+**Defined:** 2026-12-04, grown-up band, docs only. Level 5 is the second grown-up rung, after [level 4](memory-desk-4.md) *Picture hatches*. The build makes the `grownup` range 4–5. **Built 2026-12-03** ([game page](../games/memory-desk.md)); the landscape layout departs from the Screen section below, as the game page explains.
 
 ## Why this rung
 

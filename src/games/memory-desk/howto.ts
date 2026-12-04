@@ -12,7 +12,7 @@ export const HOW_TO: GameHowTo = {
     { from: 3, to: 3, text: 'One hatch is wrong. Find it.' },
     {
       from: 4,
-      to: 4,
+      to: 5,
       text: 'Each kind of picture has its own hatch. The yellow sign row shows the window after some steps; set the four hatches so every shown cell matches.',
     },
     {
@@ -31,13 +31,13 @@ export const HOW_TO: GameHowTo = {
     { from: 2, to: 3, text: 'Trying things is never counted. A wrong Check only costs a gentle hint.' },
     {
       from: 4,
-      to: 4,
+      to: 5,
       text: 'Reading state backwards from output: exactly one setting of the four hatches fits each sign row. A failed Check says the first step that differs; every second one glows a hatch.',
     },
     {
       from: 5,
       to: 5,
-      text: 'Eight steps and two or three shown cells, at least one an old picture, so she reads back over several steps. A failed Check at an old picture names the step and the picture.',
+      text: 'Eight steps and two or three shown cells, at least one an old picture, so she reads back over several steps. A failed Check at an old picture also names the picture.',
     },
   ],
 };
