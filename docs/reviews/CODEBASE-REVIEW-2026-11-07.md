@@ -133,6 +133,8 @@ Each game writes the "boing, spoken hint, glow after two misses" rule itself: Fi
 
 **Attic Finds art split built 2026-12-03 ([PR #2754](https://github.com/rjdunlap/neo/pull/2754)).** The part, trial and claim pictures, the trial card and part chip, the magnifier, the turn, slot, check and Finish faces, level 4's peek door and the attic room and legged shelf live in `src/games/attic-finds/art.ts`, imported only by `game.ts` and the classes it picks so they stay in the lazy chunk; the room the four classes each drew and the shelf two drew became one helper each. `game.ts` fell from 1,465 to 1,190 lines (49,183 to 39,580 bytes). Moved drawing is unchanged ([entry](../verification/2026-12-03-attic-finds-art-split.md)).
 
+**Duck Pond split by mode claimed 2026-12-04.** Level 16 (every way) and level 18 (which side has more?) move out of `src/games/duck-pond/game.ts` into their own classes, `every-game.ts` and `compare-game.ts`, over the shared class in `base.ts`; `create()` picks the class by level. Gameplay unchanged.
+
 Game files of 40–80 KB (Duck Pond, Bouncy Launch, Seesaw Balance and others) often hold several modes in one class or as separate classes. Fill and Dump's modes already live in their own files (`cups.ts`, `pour.ts`, `pair.ts`, `compare.ts`, `basket.ts`). Split by mode (one file per mode beside `game.ts`, such as `row-game.ts`, since tests read `src/games/*/*.ts`) and art (`art.ts`, as Caravan Days and Measuring Post do). The shell scenes `GameScene.ts` (49 KB) and `CouchScene.ts` (63 KB) are next. Do it when each file next comes up for work, not as a sweep.
 
 ## 10. A formatter and a minimal lint
