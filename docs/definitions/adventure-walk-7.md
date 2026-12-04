@@ -1,6 +1,6 @@
 # Adventure Walk, level 7: My trail (definition)
 
-**Defined 2026-12-04, not built.** School level 7, *My trail*, from the [first definition](adventure-walk.md#what-comes-next)'s *What comes next* ("a fourth trail or a trail she draws herself for the friend to follow would each need their own definition"). This definition picks the drawn trail; the fourth trail is [open decision 1](#open-decisions). Level 7 is the next free level ID, so no saved level or pin moves. The [game page](../games/adventure-walk.md) records what levels 1–6 ship, and [level 6's definition](adventure-walk-6.md) owns the five-place map this level reuses; neither is repeated here.
+**Defined 2026-12-04, claimed (`agy/adventure-walk-7`, AW7).** School level 7, *My trail*, from the [first definition](adventure-walk.md#what-comes-next)'s *What comes next* ("a fourth trail or a trail she draws herself for the friend to follow would each need their own definition"). This definition picks the drawn trail; the fourth trail is [open decision 1](#open-decisions). Level 7 is the next free level ID, so no saved level or pin moves. The [game page](../games/adventure-walk.md) records what levels 1–6 ship, and [level 6's definition](adventure-walk-6.md) owns the five-place map this level reuses; neither is repeated here.
 
 ## Why this rung
 
