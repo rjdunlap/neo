@@ -335,3 +335,66 @@ export function iconArt(goods: Goods = 'APPLES') {
   c.addChild(t);
   return c;
 }
+
+// ---- level 4, Which way round ----
+
+/**
+ * Goods one above another, bottom first, the bottom one centred on (0, 0) and each next one `s * 0.9` higher; `topRing`
+ * puts the top one on a darker-outlined tile so what comes out next is plain. The crate's stack and the market's sign.
+ */
+export function goodsStack(goods: readonly Goods[], s: number, topRing = false) {
+  const c = new Container();
+  goods.forEach((g, k) => {
+    const y = -k * s * 0.9;
+    if (topRing && k === goods.length - 1)
+      c.addChild(
+        new Graphics()
+          .roundRect(-s * 0.6, y - s * 0.48, s * 1.2, s * 0.96, s * 0.24)
+          .fill(cream)
+          .stroke({ width: 4, color: ink }),
+      );
+    const a = goodsArt(g, s);
+    a.position.set(0, y);
+    c.addChild(a);
+  });
+  return c;
+}
+
+/** The bench where loose goods are repacked: a slatted seat on two legs, about `w` wide. */
+export function benchArt(w: number) {
+  const g = new Graphics();
+  const bw = Math.min(w, 150);
+  for (const x of [-bw * 0.36, bw * 0.36])
+    g.rect(x - 6, -bw * 0.04, 12, bw * 0.26).fill(wood.line);
+  g.roundRect(-bw / 2, -bw * 0.32, bw, bw * 0.12, 6)
+    .fill(wood.fill)
+    .stroke({ width: 3, color: wood.line });
+  g.roundRect(-bw / 2, -bw * 0.12, bw, bw * 0.12, 6)
+    .fill(wood.light)
+    .stroke({ width: 3, color: wood.line });
+  return g;
+}
+
+/** A tile's visiting-order number: a yellow disc with the number. */
+export function badgeArt(n: number, r: number) {
+  const c = new Container();
+  c.addChild(
+    new Graphics()
+      .circle(0, 0, r)
+      .fill(swatch.yellow.light)
+      .stroke({ width: 4, color: swatch.yellow.line }),
+  );
+  const t = label(String(n), r * 1.15, ink);
+  t.position.set(0, -1);
+  c.addChild(t);
+  return c;
+}
+
+/** A stop's tile on the map: paper with a rim, green once the cart has done its stop, red where a trip stopped. */
+export function tileArt(w: number, h: number, state: 'plain' | 'done' | 'trouble') {
+  const line = state === 'trouble' ? swatch.red.line : state === 'done' ? swatch.green.line : CARD_LINE;
+  return new Graphics()
+    .roundRect(-w / 2, -h / 2, w, h, 18)
+    .fill(state === 'trouble' ? 0xffe4e0 : state === 'done' ? 0xe8f6dc : 0xfffdf7)
+    .stroke({ width: 4, color: line });
+}

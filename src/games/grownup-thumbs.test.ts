@@ -204,6 +204,7 @@ import { rallyLayout } from './rhyme-rally/logic';
 import { herdLayout, planRound as herdPlan } from './word-herd/logic';
 import { planRound as stackPlan, stackLayout } from './word-stack/logic';
 import { kitchenLayout, planRound as kitchenPlan } from './word-kitchen/logic';
+import { routeLayout as packRouteLayout } from './pack-unpack/logic';
 /**
  * The smallest thing a thumb has to hit in each upright grown-up game, at the grown-up band's levels on a 390 × 844 phone
  * (roadmap recommendation 6, docs/definitions/phone-portrait.md#thumb-sizes-of-the-upright-grown-up-games-measured-2026-11-18). Each entry
@@ -294,6 +295,11 @@ const MEASURE: Record<string, () => Size[]> = {
         ...l.tiles.map((b): Size => ['letter tile', side(b)]),
       ];
     }),
+  'pack-unpack': () => {
+    // Level 4: the six stop tiles (each tile is the tap target) and Go.
+    const l = packRouteLayout(v)!;
+    return [...l.tiles.map((b): Size => ['stop tile', side(b)]), ['go', side(l.go)]];
+  },
   'letter-bumpers': () => {
     // Levels 4–5 keep the school table: the three launch pads, the tilt arrows and Shoot.
     const l = bumperLayout(v)!;
@@ -1029,6 +1035,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'word-herd': { px: 52.8, what: 'letter tile' },
   'word-hop': { px: 60.9, what: 'back arrow' },
   'word-kitchen': { px: 52.8, what: 'tray slot' },
+  'pack-unpack': { px: 56.9, what: 'go' },
   'word-stack': { px: 52.8, what: 'letter tile' },
   'word-search': { px: 44.2, what: 'letter square', slides: 32.5 },
   'word-trails': { px: 63, what: 'map square' },

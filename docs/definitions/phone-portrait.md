@@ -202,6 +202,7 @@ The upright `grownup` games below are measured from its own layout function at t
 | `rhyme-rally` | 76.2 | line card, 150 units | Level 4, added 2026-12-03: three whole-line cards stacked full width; the drum, Play and Next are 150 units too. |
 | `word-herd` | 52.8 | letter tile, 104 units | Level 4, added 2026-12-03: the grown-up rung keeps the school layout with an eight-tile rack, so the bells and stumps are larger than the tiles; the back arrow is 110 units. |
 | `word-kitchen` | 52.8 | tray slot, 104 units | Level 4, added 2026-12-04: the grown-up rung has a thirteen- or fourteen-tile rack, three rows of five upright; tiles and tray slots are both 104 units. |
+| `pack-unpack` | 56.9 | Go, 112 units | Level 4, added 2026-12-04: the grown-up rung's six stop tiles are 172 × 135 units in a 2 × 3 grid; Go, 112 units tall, is the smallest target. |
 | `word-stack` | 52.8 | letter tile, 104 units | Level 4, added 2026-12-04: the grown-up rung has a twelve-tile rack and one deck per gap; sideways the tiles may take three rows. |
 | `word-hop` | 60.9 | back arrow, 120 units | Levels 4–6, added 2026-12-03: the climb keeps the school layout, so platforms are larger than the back arrow; Jump is 140 units (71.1). |
 
