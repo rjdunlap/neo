@@ -1,5 +1,5 @@
-import { Circle, Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
-import { ink, swatch, wood } from '../../art/palette';
+import { Container, Graphics, Rectangle, type FederatedPointerEvent, type Text } from 'pixi.js';
+import { swatch } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { sfx } from '../../audio/sfx';
 import { onTap, palmOnGlass } from '../../engine/input';
@@ -8,16 +8,13 @@ import type { View } from '../../engine/view';
 import { lessonStyle } from '../../app/lesson';
 import { RoundButton } from '../../ui/buttons';
 import { checkIcon } from '../../ui/icons';
-import { label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
   DONE_R,
-  GUESS_HIT,
   JAR_H,
   JAR_W,
   LEAF_HIT,
   LESSON_FIVES,
-  RANGE_HIT,
   choices,
   compareGuess,
   demoLoop,
@@ -49,72 +46,22 @@ import {
   type MakeState,
   type Point,
 } from './logic';
-import { line, Firefly, Jar } from './common';
+import {
+  GuessCard,
+  LASSO_BACKDROP,
+  Pad,
+  createGuessSign,
+  createLeafGlow,
+  drawLeaf,
+  drawLeafDots,
+  drawRangeBand,
+  drawTrail,
+  jarOutline,
+} from './art';
+import { Firefly, Jar } from './common';
 
-/** The jar's pale paper and its crayon edge. */
 /** Seconds of a quiet meadow in the lesson before a group of five is ringed and the pet asks for it. */
 const LESSON_NUDGE = 6;
-
-class Pad extends Container {
-  readonly glow = new Graphics().circle(0, 0, 76).fill({ color: 0xfff3a0, alpha: 0.85 });
-
-  constructor(readonly value: number) {
-    super();
-    this.glow.visible = false;
-    const n = label(String(value), 52, 0xffffff);
-    n.style.stroke = { color: swatch.purple.line, width: 8, join: 'round' };
-    this.addChild(
-      this.glow,
-      new Graphics().circle(0, 0, 60).fill(swatch.purple.fill).stroke(line(swatch.purple.line, 6)),
-      n,
-    );
-    this.hitArea = new Circle(0, 0, 70);
-  }
-}
-
-/** Estimates use wooden signs, distinct from the purple count pads; level 7's five number cards are a smaller size. */
-class GuessCard extends Container {
-  readonly glow: Graphics;
-
-  constructor(
-    readonly value: number,
-    selected: boolean,
-    /** Level 7: the card's place in the row of five, kept as cards leave. */
-    readonly slot = -1,
-  ) {
-    super();
-    const small = slot >= 0;
-    const w = small ? 120 : 130;
-    this.glow = new Graphics()
-      .roundRect(-w / 2 - 14, -69, w + 28, 138, 22)
-      .fill({ color: 0xfff3a0, alpha: 0.85 });
-    this.glow.visible = false;
-    this.addChild(
-      this.glow,
-      new Graphics()
-        .roundRect(-w / 2, -55, w, 110, 12)
-        .fill(wood.fill)
-        .stroke(line(wood.line, 5)),
-      label(String(value), small ? 48 : 52, ink),
-    );
-    if (selected) this.addChild(new Graphics().roundRect(-70, -60, 140, 120, 16).stroke(line(0xffffff, 5)));
-    const hit = small ? RANGE_HIT : GUESS_HIT;
-    this.hitArea = new Rectangle(-hit.w / 2, -hit.h / 2, hit.w, hit.h);
-  }
-}
-
-/** An empty jar drawn in dots: room on level 7's shelf. A picture, never a target. */
-function jarOutline(): Graphics {
-  const g = new Graphics();
-  const x0 = -JAR_W / 2;
-  const y0 = -JAR_H;
-  const dots: Point[] = [];
-  for (let x = x0; x <= -x0; x += 18) dots.push({ x, y: y0 }, { x, y: 0 });
-  for (let y = y0 + 18; y < 0; y += 18) dots.push({ x: x0, y }, { x: -x0, y });
-  for (const d of dots) g.circle(d.x, d.y, 4);
-  g.fill({ color: 0xffffff, alpha: 0.75 });
-  return g;
-}
 
 class LassoLoops implements Game {
   readonly plan: LassoPlan;
@@ -124,8 +71,8 @@ class LassoLoops implements Game {
   pads: Pad[] = [];
   guessCards: GuessCard[] = [];
   guess: number | null = null;
-  readonly guessSign = new Container();
-  private readonly guessNumber = label('', 44, ink);
+  readonly guessSign: Container;
+  private readonly guessNumber: Text | null;
   private estimates?: { cards: number[]; near: number };
   /** Level 7's five number cards and the one that could be right. */
   private ranges?: { cards: number[]; possible: number };
@@ -154,7 +101,7 @@ class LassoLoops implements Game {
   readonly leafFlies: Firefly[] = [];
   /** Level 8: nine hollow places on the leaf, its hint glow, the tick, and the wrong ticks so far. */
   private readonly leafDots = new Graphics();
-  readonly leafGlow = new Graphics().ellipse(0, -8, 112, 74).fill({ color: 0xfff3a0, alpha: 0.85 });
+  readonly leafGlow = createLeafGlow();
   doneButton: RoundButton | null = null;
   private makeWrongs = 0;
   private makeHinted = false;
@@ -187,19 +134,7 @@ class LassoLoops implements Game {
   constructor(private readonly ctx: GameContext) {
     this.plan = planFor(ctx.level);
     this.round = makeRound(this.plan, ctx.rng);
-    this.backdrop = ctx.track(
-      new Backdrop(
-        {
-          sky: [swatch.purple.line, swatch.blue.line],
-          hills: [swatch.teal.line, swatch.green.line, 0x3f7f2e],
-          horizon: 0.72,
-          clouds: 0,
-          sun: false,
-          seed: 19,
-        },
-        ctx.view,
-      ),
-    );
+    this.backdrop = ctx.track(new Backdrop(LASSO_BACKDROP, ctx.view));
     this.L = this.layout(ctx.view);
     // An upright phone's field is taller than wide, so the grid turns with it (the same number of cells).
     this.grid = gridFor(this.round.fireflies, tallField(this.L));
@@ -225,14 +160,12 @@ class LassoLoops implements Game {
     }
     const make = this.plan.mode === 'make';
     if (this.plan.guess || this.plan.range || make) {
-      const bug = new Firefly({ x: 0, y: 0 });
-      bug.position.set(-52, 0);
-      this.guessNumber.x = 24;
-      this.guessSign.addChild(
-        new Graphics().roundRect(-85, -45, 170, 90, 12).fill(wood.fill).stroke(line(wood.line, 4)),
-        bug,
-        this.guessNumber,
-      );
+      const created = createGuessSign();
+      this.guessSign = created.sign;
+      this.guessNumber = created.number;
+    } else {
+      this.guessSign = new Container();
+      this.guessNumber = null;
     }
     this.guessSign.visible = false;
     this.guessSign.eventMode = 'none';
@@ -244,11 +177,10 @@ class LassoLoops implements Game {
     if (make) {
       // The sign says the number; the leaf is out from the start with nine places, and a jar or the leaf is tapped to
       // let its fireflies go. They stand below the loop layer, whose touch area ends above them.
-      this.guessNumber.text = String(this.round.target);
+      this.guessNumber!.text = String(this.round.target);
       this.guessSign.visible = true;
       this.leaf.visible = true;
-      for (let k = 0; k < 9; k++) this.leafDots.circle(leafSlot(k).x, leafSlot(k).y, 11);
-      this.leafDots.stroke({ width: 3, color: 0xffffff, alpha: 0.7 });
+      drawLeafDots(this.leafDots);
       this.leaf.hitArea = new Rectangle(-LEAF_HIT.w / 2, -8 - LEAF_HIT.h / 2, LEAF_HIT.w, LEAF_HIT.h);
       onTap(this.leaf, () => void this.release(this.leafFlies));
       for (const jar of this.jars) {
@@ -319,16 +251,7 @@ class LassoLoops implements Game {
         f.position.set(j.x + s.x, j.y + s.y);
       });
     });
-    this.leaf
-      .clear()
-      .moveTo(-90, 0)
-      .bezierCurveTo(-60, -70, 60, -70, 90, 0)
-      .bezierCurveTo(60, 50, -60, 50, -90, 0)
-      .fill(swatch.green.fill)
-      .stroke(line(swatch.green.line, 5))
-      .moveTo(-80, 0)
-      .lineTo(80, 0)
-      .stroke(line(swatch.green.line, 4));
+    drawLeaf(this.leaf);
     this.leaf.position.copyFrom(L.leaf);
     this.leafDots.position.copyFrom(L.leaf);
     this.leafGlow.position.copyFrom(L.leaf);
@@ -506,18 +429,8 @@ class LassoLoops implements Game {
       for (const c of this.guessCards)
         if (!this.ctx.tw.busy(c)) c.position.copyFrom(this.L.rangeCards[c.slot]);
       // Upright the cards have their own row; sideways they stand over the fireflies.
-      const spots = this.L.rangeCards;
       this.rangeBand?.clear();
-      if (this.rangeBand && !this.L.upright)
-        this.rangeBand
-          .roundRect(
-            spots[0].x - RANGE_HIT.w / 2 - 24,
-            spots[0].y - RANGE_HIT.h / 2 - 16,
-            spots[4].x - spots[0].x + RANGE_HIT.w + 48,
-            RANGE_HIT.h + 32,
-            28,
-          )
-          .fill({ color: swatch.purple.line, alpha: 0.55 });
+      if (this.rangeBand && !this.L.upright) drawRangeBand(this.rangeBand, this.L.rangeCards);
       return;
     }
     const spots = this.guessPhase === 'revise' ? this.L.guessRevise : this.L.guessFirst;
@@ -594,7 +507,7 @@ class LassoLoops implements Game {
     card.glow.visible = false;
     const line = this.ctx.say('lasso.sensible', { g: card.value });
     await this.ctx.tw.to(card, { x: this.guessSign.x, y: this.guessSign.y }, { duration: 0.4 });
-    this.guessNumber.text = String(this.guess);
+    this.guessNumber!.text = String(this.guess);
     this.guessSign.visible = true;
     this.guessCards = [];
     this.rangeBand = null;
@@ -652,7 +565,7 @@ class LassoLoops implements Game {
           : this.ctx.tw.to(c.scale, { x: 0, y: 0 }, { duration: 0.25 }),
       ),
     );
-    this.guessNumber.text = String(this.guess);
+    this.guessNumber!.text = String(this.guess);
     this.guessSign.visible = true;
     this.guessCards = [];
     this.guessLayer.removeChildren().forEach((c) => c.destroy());
@@ -709,7 +622,7 @@ class LassoLoops implements Game {
     const last = t.points[t.points.length - 1];
     if (Math.hypot(p.x - last.x, p.y - last.y) < 8) return;
     t.points.push({ x: p.x, y: p.y });
-    this.drawTrail(t.points);
+    drawTrail(this.trail, t.points);
   }
 
   private cancel(e: FederatedPointerEvent) {
@@ -725,19 +638,6 @@ class LassoLoops implements Game {
     void this.closeLoop(t.points);
   }
 
-  private drawTrail(points: Point[], closed = false) {
-    const g = this.trail.clear();
-    if (points.length < 2) return;
-    g.moveTo(points[0].x, points[0].y);
-    for (const p of points.slice(1)) g.lineTo(p.x, p.y);
-    if (closed) g.closePath();
-    g.stroke({ width: 16, color: swatch.yellow.fill, alpha: 0.35, cap: 'round', join: 'round' });
-    g.moveTo(points[0].x, points[0].y);
-    for (const p of points.slice(1)) g.lineTo(p.x, p.y);
-    if (closed) g.closePath();
-    g.stroke({ width: 6, color: 0xffffff, alpha: 0.9, cap: 'round', join: 'round' });
-  }
-
   /** The loop always closes back to where it started, so a nearly-closed loop still counts. */
   async closeLoop(points: Point[]) {
     if (this.busy || this.finished || this.guessCards.length) return;
@@ -749,7 +649,7 @@ class LassoLoops implements Game {
       return;
     }
     this.lastLoop = points;
-    this.drawTrail(points, true);
+    drawTrail(this.trail, points, true);
     void this.ctx.tw.wait(0.5).then(() => this.trail.clear());
     const got = this.free.filter((f) => inside(points, f.position));
     if (this.plan.mode === 'make') {
@@ -949,7 +849,7 @@ class LassoLoops implements Game {
 
   /** Level 9: the sign shows the ask's number and the pet says it (ten more or ten less than what is held now). */
   private askShift() {
-    this.guessNumber.text = String(this.target);
+    this.guessNumber!.text = String(this.target);
     return this.ctx.instruct(`lasso.shift-${this.round.asks![this.shiftIndex]}`, {
       n: makeTotal(this.shiftFrom),
       to: this.target,
@@ -1240,10 +1140,10 @@ class LassoLoops implements Game {
     path.push(corners[0]);
     sfx.tick();
     for (let i = 2; i <= path.length; i += 2) {
-      this.drawTrail(path.slice(0, i));
+      drawTrail(this.trail, path.slice(0, i));
       await this.ctx.tw.wait(0.03);
     }
-    this.drawTrail(path, true);
+    drawTrail(this.trail, path, true);
     void this.ctx.tw.wait(0.5).then(() => this.trail.clear());
     return move.indices.map((i) => free[i]);
   }
