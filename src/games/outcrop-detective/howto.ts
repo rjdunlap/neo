@@ -4,7 +4,7 @@ import type { GameHowTo } from '../types';
 export const HOW_TO: GameHowTo = {
   goal: 'Put four rock events in the order this made-up cliff shows, then say whether the rocks tell that order for sure.',
   steps: [
-    'Tap a card, then another, to swap them. Play builds the story’s cliff in the empty frame, card by card.',
+    'Tap a card, then another, to swap them, or drag one onto another. Play builds the story’s cliff in the empty frame, card by card.',
     'Tap Check when the story’s cliff matches the real one.',
     { from: 1, to: 1, text: 'Then answer: Yes, only this story, or Not enough to tell.' },
     {
