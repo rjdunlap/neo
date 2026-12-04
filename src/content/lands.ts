@@ -412,6 +412,7 @@ export const LANDS: readonly Land[] = [
       'pond-merge',
       'orbit-garden',
       'roll-table',
+      'zoom-walk',
     ],
   },
   {

@@ -100,8 +100,8 @@ export class Pad extends Container {
       .fill({ color: 0xffe066, alpha: 0.95 });
     this.hintGlow.visible = false;
     this.picture = strength ? drumArt(pace) : padArt(pace, mode);
-    const word = label(strength ? padWord(pace, 'strength') : padWord(pace, mode), 24, ink, '500');
-    word.y = PAD / 2 - 24;
+    const word = label(strength ? padWord(pace, 'strength') : padWord(pace, mode), 30, ink, '500');
+    word.y = PAD / 2 - 26;
     this.lift.addChild(this.frame, this.picture, word, this.ring);
     this.addChild(this.hintGlow, this.glow, this.lift, this.marks);
     onTap(this, onPress, { cooldown: 150 });

@@ -1,0 +1,32 @@
+// What Zoom Walk says, keyed by line id; src/content/voice-script.ts gathers every game's lines into SCRIPT.
+// The `zoom.*` prefix is not rendered, so every line stays on device speech until a voice session renders it.
+// The six comparisons are the only size claims (docs/definitions/zoom-walk.md): no units, no powers of ten.
+export const VOICE = {
+  'zoom.title': ['Zoom walk'],
+  'zoom.intro': ['Slide to see bigger things!'],
+  'zoom.instruct.guess': ['How many {small} would fit {along} {big}? Guess!'],
+  'zoom.instruct.check': ['How many {small} fit {along} {big}? Pick one, then press the check.'],
+  'zoom.name.ant': ['A garden ant.'],
+  'zoom.name.grownup': ['A grown-up.'],
+  'zoom.name.whale': ['A big blue whale.'],
+  'zoom.name.mountain': ['The tallest mountain on Earth.'],
+  'zoom.name.moon': ['The Moon.'],
+  'zoom.name.earth': ['The Earth.'],
+  'zoom.name.sun': ['The Sun!'],
+  'zoom.cmp.1': ['A grown-up is as tall as hundreds of ants in a line.'],
+  'zoom.cmp.2': ['A big blue whale is as long as fifteen to twenty grown-ups.'],
+  'zoom.cmp.3': ['The tallest mountain is as high as about three hundred blue whales.'],
+  'zoom.cmp.4': ['The Moon is as wide as about four hundred of the tallest mountain.'],
+  'zoom.cmp.5': ['The Earth is almost four Moons wide.'],
+  'zoom.cmp.6': ['The Sun is more than a hundred Earths wide.'],
+  'zoom.few': ['A few!'],
+  'zoom.tens': ['Tens!'],
+  'zoom.hundreds': ['Hundreds!'],
+  'zoom.side-by-side': ["They're side by side to compare. Really, they're very far apart."],
+  'zoom.lets-see': ["Let's see."],
+  'zoom.pick': ['Pick how many first.'],
+  'zoom.sun-end': ['The Sun! The biggest thing on our walk.'],
+  'zoom.hint': ['Try the one that glows.'],
+  'zoom.hint.slide': ['Slide this way to see something bigger.'],
+  'zoom.done': ['We walked all the way from an ant to the Sun!'],
+};
