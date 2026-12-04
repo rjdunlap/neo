@@ -157,11 +157,13 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Drop's Journey 4](definitions/drops-journey-4.md) | Level 4, many routes: get the drop to the postcard's place, then find a different way there, with both trips shown together; school, after level 3; defined, not built |
 | [Drift Cards 4](definitions/drift-cards-4.md) | Level 4, fewest cards: pick the two boats whose cards would land somewhere different for every patch under the fog, then read the returns; grown-up; built |
 | [Drift Cards 5](definitions/drift-cards-5.md) | Level 5, an island in the sea: tap the beach, or the island, each card reaches, as a single land cell splits the current; school, between levels 2 and 3; built |
-| [Drift Cards 6](definitions/drift-cards-wind.md) | Level 6, the wind changes: summer's cards ride, she taps the flag to turn the wind, every sideways current reverses, and she predicts where each card washes up in winter; school, after level 5; defined, not built |
+| [Drift Cards 6](definitions/drift-cards-wind.md) | Level 6, the wind changes: summer's cards ride, she taps the flag to turn the wind, every sideways current reverses, and she predicts where each card washes up in winter; school, after level 5; built 2026-12-04 |
+| [Adventure Walk 7](definitions/adventure-walk-7.md) | Level 7, my trail: she draws a way past each of the five places, the friend calls her trail back and the pet walks it; school, before level 6; defined, not built |
 | [Pack & Unpack 4](definitions/pack-unpack-grownup.md) | Level 4, which way round: six stops in any order, a crate that empties from the top and a bench to repack; grown-up; defined, not built |
 | [Sea Lift 6](definitions/sea-lift-6.md) | Level 6, the ride log: legs up and down across the water to where a friend ends, or back to where one got on; grown-up |
 | [Garden Rows level 11](definitions/garden-rows-bee.md) | Puzzle-pages PP4, The bee counts tall flowers: a 3×3 bed with visibility clues viewed from each gate |
-| [Adventure Walk 6](definitions/adventure-walk-6.md) | Level 6, a longer map: the friend calls three ways, then two, and she taps each way on its place along a five-place map; school, after level 5; defined, not built |
+| [Adventure Walk 6](definitions/adventure-walk-6.md) | Level 6, a longer map: the friend calls three ways, then two, and she taps each way on its place along a five-place map; school, after level 5; built 2026-12-04 |
+| [Adventure Walk 7](definitions/adventure-walk-7.md) | Level 7, my trail: she draws a way past each of the five places, the friend calls her trail back and the pet walks it; school, before level 6; defined, not built |
 | [Garden Rows level 12](definitions/garden-rows-two-flower-beds.md) | Two-flower beds: a 4×4 bed with two packets, two of each flower in every row and column; school 11–12 |
 | [Campsite](definitions/campsite.md) | Puzzle-pages PP6, school level 1: pitch three tents using row and column counts and one shared-edge pairing per tree |
 | [Campsite 2](definitions/campsite-2.md) | Level 2, big camp: a 7 × 7 camp with eight trees for grown-ups, an audited bank and a rule solver for help |
