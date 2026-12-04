@@ -7,6 +7,7 @@ export const VOICE = {
 
   'paint.pots': ['Pick a color and paint!'],
   'paint.fold': ['Paint one side. Then press fold!'],
+  'paint.crease': ['Paint one side. The other side paints too!'],
   'paint.folded': ['Squish… open! It matches!', 'Look, two sides the same!', 'A butterfly print!'],
   'paint.rainbow': ['Rainbow!'],
   'paint.ask': ['Paint the {thing} {color}!'],

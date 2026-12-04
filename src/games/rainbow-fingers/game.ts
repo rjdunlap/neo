@@ -19,6 +19,7 @@ import {
   capMarks,
   fillPath,
   FOLD_RADIUS,
+  creaseCopy,
   foldButtonPlace,
   foldMarks,
   foldScribbleArea,
@@ -240,14 +241,15 @@ class RainbowFingers implements Game {
   }
 
   start() {
-    if (this.plan.mode === 'free') this.opening('paint.start');
+    if (this.plan.mode === 'free') this.opening(this.kind === 'crease' ? 'paint.crease' : 'paint.start');
     else if (this.kind === 'fold') this.opening('paint.fold');
+    else if (this.kind === 'crease') this.opening('paint.crease');
     else if (this.plan.mode === 'pots') this.opening('paint.pots');
     else void this.ask();
   }
 
   /** The free levels' instruction; a color echo waits until it is said rather than cutting it off. */
-  private opening(line: 'paint.start' | 'paint.fold' | 'paint.pots') {
+  private opening(line: 'paint.start' | 'paint.fold' | 'paint.crease' | 'paint.pots') {
     this.instructing = true;
     void this.ctx.instruct(line).then(() => (this.instructing = false));
   }
@@ -696,8 +698,8 @@ class RainbowFingers implements Game {
     if (this.foldButton) {
       const at = foldButtonPlace(v.w, v.h);
       this.foldButton.position.set(at.x, at.y);
-      this.drawCrease(v);
     }
+    if (this.kind !== 'plain') this.drawCrease(v);
     this.layoutPots(v);
     this.layoutPictures(v);
 
@@ -830,6 +832,7 @@ class RainbowFingers implements Game {
     if (this.done || this.folding || this.strokes.size > 0) return null;
     const pic = this.picture;
     const fold = this.kind === 'fold';
+    const halfPage = this.kind !== 'plain';
     const move = paintStep({
       mode: this.plan.mode,
       strokes: this.touches.length,
@@ -851,9 +854,10 @@ class RainbowFingers implements Game {
     }
     const [start, ...via] = pic
       ? fillPath(pic.thing.circles, pic.scale).map((p) => ({ on: pic.node, x: p.x, y: p.y }))
-      : scribble(this.touches.length, (fold ? foldScribbleArea : scribbleArea)(this.view.w, this.view.h)).map(
-          (p) => ({ on: this.paper, x: p.x, y: p.y }),
-        );
+      : scribble(
+          this.touches.length,
+          (halfPage ? foldScribbleArea : scribbleArea)(this.view.w, this.view.h),
+        ).map((p) => ({ on: this.paper, x: p.x, y: p.y }));
     return { trace: start, via, receiver: this.paper };
   }
 
@@ -1103,6 +1107,22 @@ class RainbowFingers implements Game {
 
   private stamp(x: number, y: number, tint: number) {
     this.recordDab(x, y, tint);
+    this.lay(x, y, tint);
+    // A crease page paints the other side at the same moment; a dab on the crease is not doubled.
+    const mx = this.mirrored(x, BRUSH_RADIUS);
+    if (mx !== null) this.lay(mx, y, tint);
+  }
+
+  /** On a crease page, where a mark at x (with radius r) shows on the other side, or null on any other page or on the crease itself. */
+  private mirrored(x: number, r: number): number | null {
+    if (this.kind !== 'crease') return null;
+    const w = Math.max(1, this.view.w - MARGIN * 2);
+    const copy = creaseCopy({ x: (x - MARGIN) / w, r: r / w });
+    return copy && MARGIN + copy.x * w;
+  }
+
+  /** One brush stamp, baked into the painting on the next flush. */
+  private lay(x: number, y: number, tint: number) {
     const s = this.pool.pop() ?? new Sprite(textures().brush);
     s.anchor.set(0.5);
     s.position.set(x, y);
@@ -1124,6 +1144,14 @@ class RainbowFingers implements Game {
   private bloom(x: number, y: number, quiet = false) {
     const colorName = FLOWER_COLORS[Math.floor(Math.random() * FLOWER_COLORS.length)];
     if (!quiet) this.echo(colorName);
+    sfx.bell(this.stepAt(y) + 2, 0.2);
+    this.splat(x, y, colorName);
+    const mx = this.mirrored(x, SPLAT_RADIUS);
+    if (mx !== null) this.splat(mx, y, colorName);
+  }
+
+  /** One flower splat, recorded, growing on the live layer and then baked into the painting. */
+  private splat(x: number, y: number, colorName: ColorName) {
     const color = swatch[colorName];
     this.recordMark({
       shape: 'flower',
@@ -1137,7 +1165,6 @@ class RainbowFingers implements Game {
     f.position.set(x, y);
     f.scale.set(0);
     this.live.addChild(f);
-    sfx.bell(this.stepAt(y) + 2, 0.2);
     this.ctx.particles.burst(x, y, {
       colors: [color.fill, 0xffffff],
       count: 14,
@@ -1161,7 +1188,17 @@ class RainbowFingers implements Game {
   /** Free levels can be kept without storing a bitmap: sample and normalize the marks the child actually made. */
   private recordDab(x: number, y: number, color: number) {
     if (this.plan.count !== 0 || this.dabCount++ % this.dabEvery !== 0) return;
-    this.recordMark({ shape: 'dab', ...this.normalized(x, y), r: BRUSH_RADIUS / this.paperSize(), color });
+    const mark: PaintingMark = {
+      shape: 'dab',
+      ...this.normalized(x, y),
+      r: BRUSH_RADIUS / this.paperSize(),
+      color,
+    };
+    this.recordMark(mark);
+    // A crease page keeps both sides, so the kept painting matches what she saw.
+    const copy =
+      this.kind === 'crease' ? creaseCopy(mark, (this.view.w - MARGIN * 2) / this.paperSize()) : null;
+    if (copy) this.recordMark(copy);
   }
 
   private recordMark(mark: PaintingMark) {

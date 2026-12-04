@@ -10,6 +10,7 @@ import {
   FOLD_AFTER,
   FOLD_RADIUS,
   foldButtonPlace,
+  creaseCopy,
   foldMarks,
   foldScribbleArea,
   halvedIndex,
@@ -495,22 +496,57 @@ describe('Rainbow Fingers', () => {
       }
     });
 
-    it('draws fold pages only at level 2, about half of them, the same for the same seed', () => {
-      for (const level of [1, 3, 4, 5, 6, 7])
+    it('draws crease pages at levels 1–2 and fold pages at level 2, about a third each, the same for the same seed', () => {
+      for (const level of [3, 4, 5, 6, 7, 13, 14])
         for (let seed = 1; seed <= 50; seed++) expect(pageKind(level, new Rng(seed))).toBe('plain');
-      let folds = 0;
-      for (let seed = 1; seed <= 300; seed++) {
-        const kind = pageKind(2, new Rng(seed));
-        expect(pageKind(2, new Rng(seed))).toBe(kind);
-        if (kind === 'fold') folds++;
+      const share = (level: number) => {
+        const n = { plain: 0, fold: 0, crease: 0 };
+        for (let seed = 1; seed <= 600; seed++) {
+          const kind = pageKind(level, new Rng(seed));
+          expect(pageKind(level, new Rng(seed))).toBe(kind);
+          n[kind]++;
+        }
+        return { plain: n.plain / 600, fold: n.fold / 600, crease: n.crease / 600 };
+      };
+      const one = share(1);
+      expect(one.fold).toBe(0);
+      expect(one.crease).toBeGreaterThan(0.25);
+      expect(one.crease).toBeLessThan(0.42);
+      for (const part of Object.values(share(2))) {
+        expect(part).toBeGreaterThan(0.25);
+        expect(part).toBeLessThan(0.42);
       }
-      expect(folds / 300).toBeGreaterThan(0.4);
-      expect(folds / 300).toBeLessThan(0.6);
       // Other levels take nothing from the round's random numbers, so their pictures do not change.
       const a = new Rng(7);
       const b = new Rng(7);
       pageKind(4, a);
       expect(a.next()).toBe(b.next());
+    });
+
+    it('copies a mark across the crease as a mirror (twice is back where it was) and never doubles one on the crease', () => {
+      for (let x = 0; x <= 1; x += 0.01) {
+        const copy = creaseCopy(dab(x, 0.3, 0.03));
+        if (Math.abs(x - 0.5) < 0.03) {
+          expect(copy).toBeNull();
+          continue;
+        }
+        expect(copy).toEqual({ ...dab(x, 0.3, 0.03), x: mirrorX(x) });
+        expect(creaseCopy(copy!)!.x).toBeCloseTo(x, 10);
+        expect(copy!.x >= 0 && copy!.x <= 1).toBe(true);
+      }
+      // The axis maps to itself, so a dab right on it is one dab.
+      expect(mirrorX(0.5)).toBe(0.5);
+      expect(creaseCopy(dab(0.5))).toBeNull();
+      // Measured in paper units: on wide paper the same fraction is farther from the crease.
+      expect(creaseCopy(dab(0.48, 0.5, 0.03), 1)).toBeNull();
+      expect(creaseCopy(dab(0.48, 0.5, 0.03), 2)).not.toBeNull();
+      expect(creaseCopy({ shape: 'flower', x: 0.2, y: 0.4, r: 0.05, color: 'pink' })).toEqual({
+        shape: 'flower',
+        x: 0.8,
+        y: 0.4,
+        r: 0.05,
+        color: 'pink',
+      });
     });
 
     const views = [
@@ -553,6 +589,19 @@ describe('Rainbow Fingers', () => {
           const len = path.slice(1).reduce((n, p, k) => n + Math.hypot(p.x - path[k].x, p.y - path[k].y), 0);
           expect(len).toBeGreaterThan(40);
         }
+      }
+    });
+
+    it("leaves the ghost finger's crease-page scribble on both sides: every stamp on the left has its copy on the right", () => {
+      for (const { w, h } of views) {
+        const paper = w - MARGIN * 2;
+        for (let i = 0; i < 5; i++)
+          for (const p of scribble(i, foldScribbleArea(w, h))) {
+            const copy = creaseCopy({ x: (p.x - MARGIN) / paper, r: BRUSH_RADIUS / paper });
+            expect(copy).not.toBeNull();
+            expect(MARGIN + copy!.x * paper).toBeGreaterThanOrEqual(w / 2 + BRUSH_RADIUS - 1e-6);
+            expect(MARGIN + copy!.x * paper).toBeCloseTo(w - p.x, 6);
+          }
       }
     });
 
