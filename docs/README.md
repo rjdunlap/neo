@@ -153,6 +153,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Memory Desk 5](definitions/memory-desk-5.md) | Level 5, old pictures: eight arrivals, four picture hatches, and a sign row with a picture kept from three or more steps back; grown-up |
 | [Drift Cards 4](definitions/drift-cards-4.md) | Level 4, fewest cards: pick the two boats whose cards would land somewhere different for every patch under the fog, then read the returns; grown-up; defined, not built |
 | [Drift Cards 5](definitions/drift-cards-5.md) | Level 5, an island in the sea: tap the beach, or the island, each card reaches, as a single land cell splits the current; school, between levels 2 and 3; defined, not built |
+| [Pack & Unpack 4](definitions/pack-unpack-grownup.md) | Level 4, which way round: six stops in any order, a crate that empties from the top and a bench to repack; grown-up; defined, not built |
 | [Sea Lift 6](definitions/sea-lift-6.md) | Level 6, the ride log: legs up and down across the water to where a friend ends, or back to where one got on; grown-up |
 | [Garden Rows level 11](definitions/garden-rows-bee.md) | Puzzle-pages PP4, The bee counts tall flowers: a 3×3 bed with visibility clues viewed from each gate |
 | [Garden Rows level 12](definitions/garden-rows-two-flower-beds.md) | Two-flower beds: a 4×4 bed with two packets, two of each flower in every row and column; school 11–12 |
