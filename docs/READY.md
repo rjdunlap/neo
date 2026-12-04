@@ -56,6 +56,8 @@ Refilled 2026-12-03 from the dives and studies: the grown-up rungs of Rainbreak,
 
 Refilled 2026-12-04 from the definitions' *What comes next* sections, checked against `LEVELS` on `origin/main` and the open pull requests: Define Drift Cards *The wind changes* went to Next ten, and Define Puppet Workshop level 4 was done the same day ([PR #2776](https://github.com/rjdunlap/neo/pull/2776)); Define Puppet Workshop *A second cam shape* went to Next ten when level 4 was built the same day.
 
+Refilled again 2026-12-04 (midday) from the definitions' *What comes next* sections, each checked against the game's level table and `LEVELS` on `origin/main` and the open pull requests: Define Drops Journey *Many routes*, Define Adventure Walk *A longer map* and Define Down We Go *Who glows* went to Next ten. Drops Journey's *Where it waits* follows *Many routes*, since both take the next free ID.
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
