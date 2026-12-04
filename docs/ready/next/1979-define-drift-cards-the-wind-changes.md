@@ -1,0 +1,1 @@
+**Define `drift-cards` *The wind changes*** (docs only; school; [definition's What comes next](../../definitions/drift-cards.md#what-comes-next)): two seasons' seas on one map, so the same card lands somewhere different; open the seasonal note at its source first, take the next free level ID, then queue its build line.
