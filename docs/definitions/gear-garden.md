@@ -118,6 +118,8 @@ Device and person checks stay open: whether a lap child connects a tap to the fa
 
 ## What comes next
 
+**Claimed:** `codex/neo-ready-gear-garden-4-5` defines levels 4–5 together (study slice 5); the game build is a follow-up.
+
 **Gear Garden 4–5** (study slice 5, after first play): *Turn this way* (an arrow request) and *Big and small* (12 and 24 teeth), defined and then built with geometry-backed ratio rules; the mechanism reviewer reads the drawn ratios first. Levels 6–8 or Mobile Maker follow audience observation (slice 6).
 
 ## Open decisions
