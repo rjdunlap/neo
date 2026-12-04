@@ -32,4 +32,4 @@
 - Rules, counters, the order check (`canServe`) and hints are in `logic.ts` (`KitchenRound`, `nextMove`). The hint and the ghost finger choose an order the rack can make, spell each food in order, and swap a jumbled tray back one pair at a time.
 - Upright, the two cards sit across the top, the friend stands at the counter below them, then the tray with the back arrow and the rack (five tiles a row). Sideways, the friend stands right of the cards, and a rack row that would reach the guide's corner moves right of it.
 - Lines use the unrendered `word-kitchen.*` prefix and stay on device speech. Food words are written in lower case in the lines so speech says the word rather than spelling it.
-- Left for later: a grown-up rung that serves two orders from one rack, with useful substitutions ([proposal](../IDEAS.md#word-and-arcade-hybrids)).
+- Left for later: a grown-up rung that serves two orders from one rack, with useful substitutions ([proposal](../IDEAS.md#word-and-arcade-hybrids)). Claimed 2026-12-04 as level 4 (branch `claude/word-kitchen-grownup`).
