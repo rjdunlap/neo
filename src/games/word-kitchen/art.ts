@@ -207,6 +207,67 @@ export function cardArt(
   return c;
 }
 
+/**
+ * Level 4's order card: the first food, a plus, then the second food and its swap with an "or" between, each with its word
+ * written small (grown-ups plan by counting letters). A made food's word turns green and the slot's other choice fades; a
+ * plated order is pale green with a tick.
+ */
+export function swapCardArt(
+  w: number,
+  h: number,
+  order: readonly Ingredient[],
+  swap: Ingredient,
+  made: readonly Ingredient[],
+  chosen: boolean,
+  plated: boolean,
+) {
+  const c = new Container();
+  const g = new Graphics();
+  const rim = plated ? swatch.green.line : chosen ? swatch.orange.line : CARD_LINE;
+  g.roundRect(-w / 2, -h / 2 + 6, w, h - 6, 24).fill(rim);
+  g.roundRect(-w / 2, -h / 2, w, h - 6, 24)
+    .fill(plated ? 0xe8f6dc : chosen ? 0xfff0d6 : CARD)
+    .stroke({
+      width: chosen || plated ? 6 : 4,
+      color: plated ? swatch.green.fill : chosen ? swatch.orange.fill : CARD_LINE,
+    });
+  c.addChild(g);
+  const pic = Math.min(w * 0.27, h * 0.42);
+  const col = w * 0.33;
+  const second = made.find((m) => m === order[1] || m === swap);
+  const foods: [Ingredient, number, boolean][] = [
+    [order[0], -col, made.includes(order[0])],
+    [order[1], 0, second === order[1]],
+    [swap, col, second === swap],
+  ];
+  for (const [word, x, done] of foods) {
+    const faded = (x !== -col && second !== undefined && !done) || (plated && !done);
+    const f = foodArt(word, pic);
+    f.position.set(x, -h * 0.14);
+    f.alpha = faded ? 0.3 : 1;
+    c.addChild(f);
+    const l = label(word, done ? 28 : 24, done ? swatch.green.line : chosen ? swatch.orange.line : 0xa8957a);
+    l.position.set(x, h * 0.28);
+    l.alpha = faded ? 0.35 : 1;
+    c.addChild(l);
+  }
+  const plus = label('+', 30, CARD_LINE);
+  plus.position.set(-col / 2, -h * 0.14);
+  const or = label('or', 22, CARD_LINE);
+  or.position.set(col / 2, -h * 0.14);
+  c.addChild(plus, or);
+  if (plated) {
+    const t = new Graphics();
+    t.circle(w / 2 - 26, -h / 2 + 26, 18).fill(swatch.green.fill);
+    t.moveTo(w / 2 - 35, -h / 2 + 26)
+      .lineTo(w / 2 - 28, -h / 2 + 33)
+      .lineTo(w / 2 - 16, -h / 2 + 18)
+      .stroke({ width: 5, color: 0xffffff, cap: 'round', join: 'round' });
+    c.addChild(t);
+  }
+  return c;
+}
+
 /** The counter the friend stands behind. */
 export function counterArt(w: number) {
   const g = new Graphics();
