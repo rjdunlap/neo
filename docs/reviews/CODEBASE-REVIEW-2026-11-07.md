@@ -123,6 +123,8 @@ Each game writes the "boing, spoken hint, glow after two misses" rule itself: Fi
 
 **River Tablets split by mode built 2026-12-03 ([PR #2742](https://github.com/rjdunlap/neo/pull/2742)).** Levels 7–8 (the picture-sign sentences and the meaning-sign pick) live in their own class, `SignTablets` in `src/games/river-tablets/sign-game.ts`, and what both classes share (backdrop, board and glow, scene guards, relayout and the finish) in `base.ts` (`TabletBase`); `create()` draws the brief once and picks the class, and only `game.ts` imports the new files, so they stay in the lazy chunk. `game.ts` keeps levels 1–6 and fell from 2,286 to 1,797 lines (79,094 to 62,956 bytes). Moved code is unchanged ([entry](../verification/2026-12-03-river-tablets-split-by-mode.md)). Levels 1–6 still share one class; a further split would separate the yard levels (4–6) from the pen, envelope and rows (1–3).
 
+**Fruit Slice art split claimed 2026-12-04.** The wedge, board decor, basket, bowl, lid, sign and strip drawing move out of `src/games/fruit-slice/game.ts` into `art.ts`, imported only by `game.ts`; gameplay unchanged.
+
 Game files of 40–80 KB (Caravan Days, River Tablets, Pet Kitchen and others) often hold several modes in one class or as separate classes. Fill and Dump's modes already live in their own files (`cups.ts`, `pour.ts`, `pair.ts`, `compare.ts`, `basket.ts`). Split by mode (one file per mode beside `game.ts`, such as `row-game.ts`, since tests read `src/games/*/*.ts`) and art (`art.ts`, as Caravan Days and Measuring Post do). The shell scenes `GameScene.ts` (49 KB) and `CouchScene.ts` (63 KB) are next. Do it when each file next comes up for work, not as a sweep.
 
 ## 10. A formatter and a minimal lint
