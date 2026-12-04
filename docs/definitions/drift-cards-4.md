@@ -1,6 +1,6 @@
 # Drift Cards, level 4: Fewest cards (definition)
 
-**Defined:** 2026-12-04, grown-up band, docs only. Level 4 is the second grown-up rung, after [level 3](drift-cards.md#levels) *Find the hidden current*, and the *fewest cards* item in the first definition's [What comes next](drift-cards.md#what-comes-next). The build makes the `grownup` range 3–4; `school` stays 1–3. No saved level or pin moves.
+**Built:** grown-up level 4, *Fewest cards* ([PR #2753](https://github.com/rjdunlap/neo/pull/2753)), after level 3 *Find the hidden current*. The [game page](../games/drift-cards.md#design-notes) records the shipped rules and demo.
 
 ## Why this rung
 
