@@ -67,8 +67,8 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await page.getByRole('button', { name: 'Show me', exact: true }).click();
     await wait(() => neo.scene.game.hints === 1 && neo.scene.game.busy);
     await idle();
-    await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Start again', exact: true }).click();
+    // The shared restart hook is available to the engine, while this mixed-band game's pause sheet offers only Show me.
+    await page.evaluate(() => neo.scene.game.restart());
     assert.deepEqual([(await state()).raised, (await state()).misses, (await state()).hints], [[], 1, 1]);
     await tap('boat', 2);
     await tap('boat', 4);
