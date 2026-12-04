@@ -6,12 +6,15 @@ import type { BandLevels } from '../../progress/difficulty';
  * Drift Cards (docs/definitions/drift-cards.md): a pretend sea painted with current arrows carries a numbered wooden card,
  * cell by cell, to a beach where a friend finds it. Level 1 predicts the beach; level 2 chooses the boat that reaches a friend.
  * Level 3 works back from returned cards: which of three patches of arrows fills the fog so every card lands where it was found.
+ * Level 5 (docs/definitions/drift-cards-5.md) puts one island in level 2's sea: a card that runs into it washes up on its shore.
  */
 
 /** East, south, west. No current points north, toward the harbour wall. */
 export type Dir = 'e' | 's' | 'w';
-/** Beaches round the sea; level 1 has one south beach, level 2 splits it into south-west and south-east. */
-export type Beach = 'W' | 'S' | 'SW' | 'SE' | 'E';
+/** Beaches round the sea; level 1 has one south beach, level 2 splits it into south-west and south-east. `I` is level 5's island. */
+export type Beach = 'W' | 'S' | 'SW' | 'SE' | 'E' | 'I';
+/** The beaches on the coast, which excludes the island. */
+export type CoastBeach = Exclude<Beach, 'I'>;
 export type Mode = 'predict' | 'send' | 'patch';
 
 export interface Cell {
@@ -26,6 +29,8 @@ export interface Sea {
   cells: Dir[][];
   /** The bottom beach is split at the middle column into south-west and south-east. */
   split: boolean;
+  /** Level 5's island: one land cell, never in row 0. Its `cells` entry is a placeholder, never drawn or traced. */
+  land?: Cell;
 }
 
 export interface Plan {
@@ -37,6 +42,8 @@ export interface Plan {
   /** The columns the boats sit over, left to right (level 3: its case's return columns). */
   boats: readonly number[];
   split: boolean;
+  /** Level 5: the sea has one island cell. */
+  island?: boolean;
 }
 
 export const PLANS: readonly Plan[] = [
@@ -76,13 +83,24 @@ export const PLANS: readonly Plan[] = [
     boats: [0, 2, 4],
     split: true,
   },
+  {
+    level: 5,
+    mode: 'predict',
+    name: 'An island in the sea: tap the beach, or the island, each card reaches',
+    cols: 6,
+    rows: 4,
+    boats: [1, 3, 5],
+    split: true,
+    island: true,
+  },
 ];
 
 export const dcPlan = (level: number): Plan =>
   PLANS[Math.max(1, Math.min(PLANS.length, Math.round(level))) - 1];
 
 export const BAND_LEVELS: BandLevels = {
-  school: { min: 1, max: 3 },
+  // Level 5 sits between levels 2 and 3; level 4 is grown-up only.
+  school: { min: 1, max: 5, order: [1, 2, 5, 3] },
   grownup: { min: 3, max: 4 },
 };
 
@@ -94,26 +112,34 @@ export const REQUESTS = 3;
 export const beachesFor = (split: boolean): readonly Beach[] =>
   split ? ['W', 'SW', 'SE', 'E'] : ['W', 'S', 'E'];
 /** Order round the coast, west to east along the bottom. */
-export const COAST: Record<Beach, number> = { W: 0, S: 1, SW: 1, SE: 2, E: 3 };
+export const COAST: Record<CoastBeach, number> = { W: 0, S: 1, SW: 1, SE: 2, E: 3 };
 
 // The sea ---------------------------------------------------------------------------------------
 
 const ARROW: Record<string, Dir> = { '→': 'e', '↓': 's', '←': 'w' };
 
-/** Arrows written row by row, top first (→ east, ↓ south, ← west), as in the definition. */
+/** Arrows written row by row, top first (→ east, ↓ south, ← west, X the island), as in the definitions. */
 export function parseSea(rows: readonly string[], split: boolean): Sea {
-  const cells = rows.map((row) =>
+  let land: Cell | undefined;
+  const cells = rows.map((row, r) =>
     row
       .split(/\s+/)
       .filter(Boolean)
-      .map((a) => {
+      .map((a, c) => {
+        if (a === 'X') {
+          if (land) throw new Error('one island only');
+          land = { r, c };
+          return 's';
+        }
         const d = ARROW[a];
         if (!d) throw new Error(`not an arrow: ${a}`);
         return d;
       }),
   );
-  return { cols: cells[0].length, rows: cells.length, cells, split };
+  return { cols: cells[0].length, rows: cells.length, cells, split, ...(land ? { land } : {}) };
 }
+
+export const isLand = (sea: Sea, cell: Cell) => !!sea.land && sea.land.r === cell.r && sea.land.c === cell.c;
 
 export const AUTHORED_1 = parseSea(['↓ ↓ ↓ ↓ ←', '→ ↓ ↓ → →', '↓ ↓ → → ↓', '← ← ← ← ↓'], false);
 export const AUTHORED_2 = parseSea(['← ↓ ← ← ↓ ↓', '↓ ↓ → → ↓ ↓', '↓ → ↓ ← ← →', '↓ ↓ ← ↓ ← →'], true);
@@ -127,11 +153,15 @@ export interface Drift {
 
 const bottomBeach = (sea: Sea, c: number): Beach => (sea.split ? (c < sea.cols / 2 ? 'SW' : 'SE') : 'S');
 
-/** The card follows the currents from `start` until a step leaves the sea; the side it leaves by names the beach. */
+/**
+ * The card follows the currents from `start` until a step leaves the sea; the side it leaves by names the beach. A step
+ * into the island ends the drift on its shore (`I`), and the land cell is not in the path.
+ */
 export function driftFrom(sea: Sea, start: Cell): Drift {
   const path: Cell[] = [];
   let { r, c } = start;
   for (let guard = 0; guard < sea.cols * sea.rows + 1; guard++) {
+    if (path.length && isLand(sea, { r, c })) return { path, beach: 'I' };
     path.push({ r, c });
     const d = sea.cells[r][c];
     if (d === 'e') {
@@ -158,7 +188,7 @@ export const predict = (sea: Sea, col: number, beach: Beach) => drift(sea, col).
 export const boatsFor = (sea: Sea, boats: readonly number[], beach: Beach) =>
   boats.filter((b) => drift(sea, b).beach === beach);
 
-/** The free trace and the hint: the current at a cell and the cell it leads to (null when it leaves the sea). */
+/** The free trace and the hint: the current at a cell and the cell it leads to (null when it leaves the sea or meets the island). */
 export function nextStep(sea: Sea, cell: Cell): { dir: Dir; next: Cell | null } {
   const dir = sea.cells[cell.r][cell.c];
   const next =
@@ -167,12 +197,13 @@ export function nextStep(sea: Sea, cell: Cell): { dir: Dir; next: Cell | null } 
       : dir === 'w'
         ? { r: cell.r, c: cell.c - 1 }
         : { r: cell.r + 1, c: cell.c };
-  const inside = next.r < sea.rows && next.c >= 0 && next.c < sea.cols;
+  const inside = next.r < sea.rows && next.c >= 0 && next.c < sea.cols && !isLand(sea, next);
   return { dir, next: inside ? next : null };
 }
 
-/** The free trace: `ahead` cells along the current from `cell`, the cell itself first. */
+/** The free trace: `ahead` cells along the current from `cell`, the cell itself first; the island has no arrow and traces nothing. */
 export function traceAhead(sea: Sea, cell: Cell, ahead = 2): Cell[] {
+  if (isLand(sea, cell)) return [];
   const out: Cell[] = [cell];
   let at: Cell | null = cell;
   for (let i = 0; i < ahead && at; i++) {
@@ -185,14 +216,17 @@ export function traceAhead(sea: Sea, cell: Cell, ahead = 2): Cell[] {
 /** The sideways (east or west) steps in a drift. */
 export const sideways = (sea: Sea, d: Drift) => d.path.filter((p) => sea.cells[p.r][p.c] !== 's').length;
 
-/** No neighbours face each other (east just left of west), and every cell reaches a beach within `MAX_PATH` cells. */
+/** No water neighbours face each other (east just left of west), and every water cell reaches a beach within `MAX_PATH` cells. */
 export function validSea(sea: Sea): boolean {
   for (let r = 0; r < sea.rows; r++) {
-    for (let c = 0; c + 1 < sea.cols; c++)
+    for (let c = 0; c + 1 < sea.cols; c++) {
+      if (isLand(sea, { r, c }) || isLand(sea, { r, c: c + 1 })) continue;
       if (sea.cells[r][c] === 'e' && sea.cells[r][c + 1] === 'w') return false;
+    }
   }
   for (let r = 0; r < sea.rows; r++)
-    for (let c = 0; c < sea.cols; c++) if (driftFrom(sea, { r, c }).path.length > MAX_PATH) return false;
+    for (let c = 0; c < sea.cols; c++)
+      if (!isLand(sea, { r, c }) && driftFrom(sea, { r, c }).path.length > MAX_PATH) return false;
   return true;
 }
 
@@ -264,8 +298,71 @@ export function sendRound(rng: Rng, authored: boolean, plan: Plan = PLANS[1]): R
   return out;
 }
 
-/** Level 1's sea for a round: the authored one first. */
-export const predictRound = (rng: Rng, authored: boolean): Sea => (authored ? AUTHORED_1 : predictSea(rng));
+/** Level 1's (or level 5's) sea for a round: the authored one first. */
+export const predictRound = (rng: Rng, authored: boolean, level = 1): Sea =>
+  level === 5 ? (authored ? AUTHORED_5 : islandSea(rng)) : authored ? AUTHORED_1 : predictSea(rng);
+
+// Level 5: an island in the sea ---------------------------------------------------------------------
+
+/** The authored island sea: boats over columns 1, 3 and 5 reach West, the island and South-east. */
+export const AUTHORED_5 = parseSea(['→ ↓ ← ↓ ↓ ←', '↓ ↓ ↓ ← ↓ ↓', '← ← X ↓ ← ↓', '↓ ↓ ↓ ↓ ↓ ↓'], true);
+
+const WEST: readonly Beach[] = ['W', 'SW'];
+const EAST: readonly Beach[] = ['SE', 'E'];
+
+/** Does the drift pass beside the island (a path cell left, right, above or below it)? */
+export function besideIsland(sea: Sea, d: Drift): boolean {
+  const land = sea.land;
+  if (!land) return false;
+  return d.path.some((p) => Math.abs(p.r - land.r) + Math.abs(p.c - land.c) === 1);
+}
+
+/** The side of the island a coast card went round, by where it washed up: left for the west side, right for the east. */
+export const sideOf = (beach: Beach): 'left' | 'right' => (WEST.includes(beach) ? 'left' : 'right');
+
+/**
+ * Level 5's guarantees (definition, "Seeded seas"): valid, three different landings with exactly one the island, one
+ * coast card on each side, every drift at least three cells, and a coast card passing beside the island. Returns the
+ * index of the boat that reaches the island, or -1.
+ */
+export function islandBoat(sea: Sea, boats: readonly number[]): number {
+  if (!sea.land || sea.land.r < 1 || !validSea(sea)) return -1;
+  const drifts = boats.map((b) => drift(sea, b));
+  const beaches = drifts.map((d) => d.beach);
+  if (new Set(beaches).size !== boats.length) return -1;
+  if (beaches.filter((b) => b === 'I').length !== 1) return -1;
+  if (beaches.filter((b) => WEST.includes(b)).length !== 1) return -1;
+  if (beaches.filter((b) => EAST.includes(b)).length !== 1) return -1;
+  if (drifts.some((d) => d.path.length < 3)) return -1;
+  if (!drifts.some((d) => d.beach !== 'I' && besideIsland(sea, d))) return -1;
+  return beaches.indexOf('I');
+}
+
+/**
+ * Level 5's seeded sea. The boat whose card reaches the island is chosen from the seed first, so no one boat becomes the
+ * rule, and the island is drawn in row 1 or 2 within one column of it, kept to columns 1–4. 5,000 draws for that boat,
+ * then 2,000 for any boat, then the authored sea.
+ */
+export function islandSea(rng: Rng, plan: Plan = PLANS[4]): Sea {
+  const want = rng.int(0, plan.boats.length - 1);
+  for (const [tries, fixed] of [
+    [5000, true],
+    [2000, false],
+  ] as const) {
+    for (let i = 0; i < tries; i++) {
+      const k = fixed ? want : rng.int(0, plan.boats.length - 1);
+      const land = {
+        r: rng.int(1, 2),
+        c: Math.max(1, Math.min(plan.cols - 2, plan.boats[k] + rng.int(-1, 1))),
+      };
+      const sea: Sea = { ...randomSea(rng, plan.cols, plan.rows, plan.split), land };
+      sea.cells[land.r][land.c] = 's';
+      const got = islandBoat(sea, plan.boats);
+      if (got >= 0 && (!fixed || got === k)) return sea;
+    }
+  }
+  return AUTHORED_5;
+}
 
 // Level 3: the fogged patch ------------------------------------------------------------------------
 
@@ -615,6 +712,7 @@ export const FRIEND: Record<Beach, string> = {
   SW: 'the frog',
   SE: 'the duck',
   E: 'the penguin',
+  I: 'the platypus',
 };
 export const BEACH_NAME: Record<Beach, string> = {
   W: 'west',
@@ -622,6 +720,7 @@ export const BEACH_NAME: Record<Beach, string> = {
   SW: 'south-west',
   SE: 'south-east',
   E: 'east',
+  I: 'island',
 };
 export const DIR_WORD: Record<Dir, string> = { e: 'right', s: 'down', w: 'left' };
 
@@ -656,6 +755,8 @@ export const BEACH = 110;
 export const WALL = 18;
 /** Level 3's patch cards and Check button. */
 export const PATCH_CARD = 160;
+/** Level 5's island target, wider than the cell it sits in when the cells are small. */
+export const ISLAND = 100;
 export const CHECK = 130;
 const GAP = 14;
 
@@ -669,6 +770,8 @@ export interface DriftLayout {
   /** Level 3: the three patch cards, and Check. */
   cards: Box[];
   check: Box | null;
+  /** Level 5: the island's tap box, its cell grown to at least `ISLAND` about its centre. */
+  island: Box | null;
 }
 
 export const cellCentre = (L: DriftLayout, cell: Cell) => ({
@@ -692,6 +795,7 @@ export function driftLayout(
   view: View,
   level: number,
   boats: readonly number[] = dcPlan(level).boats,
+  land?: Cell,
 ): DriftLayout | null {
   const plan = { ...dcPlan(level), boats };
   const patch = plan.mode === 'patch';
@@ -702,6 +806,7 @@ export function driftLayout(
       for (const x0 of [(view.w - boardW) / 2, PET.w + 6, CORNER + 6]) {
         const L = layoutAt(plan, cell, x0, y0);
         if (patch) placeRow(L);
+        if (land) L.island = islandBox(L, land);
         if (layoutFits(L, view)) return L;
       }
     }
@@ -716,6 +821,13 @@ function placeRow(L: DriftLayout) {
   const x = L.grid.x + L.grid.w / 2 - rowW / 2;
   L.cards = [0, 1, 2].map((i) => ({ x: x + i * (PATCH_CARD + GAP), y, w: PATCH_CARD, h: PATCH_CARD }));
   L.check = { x: x + 3 * (PATCH_CARD + GAP), y: y + (PATCH_CARD - CHECK) / 2, w: CHECK, h: CHECK };
+}
+
+/** The island's tap box: the land cell, grown to at least `ISLAND` about its centre. */
+export function islandBox(L: DriftLayout, land: Cell): Box {
+  const s = Math.max(ISLAND, L.cell);
+  const c = cellCentre(L, land);
+  return { x: c.x - s / 2, y: c.y - s / 2, w: s, h: s };
 }
 
 function layoutAt(plan: Plan, cell: number, x0: number, y0: number): DriftLayout {
@@ -742,6 +854,7 @@ function layoutAt(plan: Plan, cell: number, x0: number, y0: number): DriftLayout
     beaches,
     cards: [],
     check: null,
+    island: null,
   };
 }
 
@@ -761,5 +874,11 @@ function layoutFits(L: DriftLayout, view: View): boolean {
   if (all.some((b) => keepClear.some((k) => overlaps(b, k)))) return false;
   for (let i = 0; i < all.length; i++)
     for (let j = i + 1; j < all.length; j++) if (overlaps(all[i], all[j])) return false;
+  // The island sits on the sea (it wins over a water trace inside its box) but clear of every other target.
+  const isl = L.island;
+  if (isl) {
+    if (!inside(isl, view)) return false;
+    if ([...L.boats, ...Object.values(L.beaches), ...keepClear].some((b) => overlaps(isl, b))) return false;
+  }
   return true;
 }
