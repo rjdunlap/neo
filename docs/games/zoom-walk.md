@@ -8,7 +8,7 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1–4 |
+| school | 1, 2, 3, 6, 7, 4 |
 | grown-up | 4–5 |
 
 | Level | Plays like |
@@ -18,6 +18,8 @@
 | 3 | Pick how many fit (a few, tens or hundreds) and press the tick (three pairs) |
 | 4 | Slide on past the Sun to the planets' paths, our galaxy and all the galaxies we can see, tapping each |
 | 5 | Pick how many fit, from a few to millions, and press the tick (three pairs, some past the Sun) |
+| 6 | Slide the other way from the ant, to a pond swimmer, a red blood cell and a tiny living thing, tapping each |
+| 7 | Pick how many fit (a few, tens or hundreds) and press the tick (three pairs, two of them smaller than an ant) |
 
 <!-- end generated -->
 

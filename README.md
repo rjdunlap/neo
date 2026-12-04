@@ -268,7 +268,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Pond Merge](docs/games/pond-merge.md) | pre-K–school | Tinker Lab | 3 | drop sleepy friends into a round pond; two of the same size that touch pop into the next size up, from egg to chick to duckling to duck |
 | [Orbit Garden](docs/games/orbit-garden.md) | school–grown-up | Tinker Lab | 3 | toss a seed pod soft, middle or hard round a tiny garden world: too soft falls in and grows a flower, too hard flies away, just right goes all the way round through the hoop and back to the basket (level 1) |
 | [Roll Table](docs/games/roll-table.md) | pre-K–school | Tinker Lab | 3 | pull back a ball on a wooden table and let go: it rolls the other way and clacks into a rack of six pins |
-| [Zoom Walk](docs/games/zoom-walk.md) | school–grown-up | Tinker Lab | 5 | a big slider pulls the view back from a garden ant on a leaf, past a grown-up, a blue whale, the tallest mountain, the Moon and the Earth, out to the Sun; she taps each thing to hear its name and a rounded comparison with the thing before it. |
+| [Zoom Walk](docs/games/zoom-walk.md) | school–grown-up | Tinker Lab | 7 | a big slider pulls the view back from a garden ant on a leaf, past a grown-up, a blue whale, the tallest mountain, the Moon and the Earth, out to the Sun; she taps each thing to hear its name and a rounded comparison with the thing before it. |
 
 <!-- end generated -->
 
