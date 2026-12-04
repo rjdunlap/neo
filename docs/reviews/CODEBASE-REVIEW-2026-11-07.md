@@ -147,6 +147,8 @@ Each game writes the "boing, spoken hint, glow after two misses" rule itself: Fi
 
 **Moon Window rules split built 2026-12-04 ([PR #2772](https://github.com/rjdunlap/neo/pull/2772)).** The shared lunar model lives in `cycle.ts`. Level-pair rules live in `linked-rules.ts` (5–6), `evidence-rules.ts` (7–8) and `eclipse-rules.ts` (9–10). `logic.ts` keeps the first four levels, level plans, layouts and existing exports. It fell from 1,508 to 728 lines ([entry](../verification/2026-12-04-moon-window-rules-split-by-level.md)).
 
+**Bouncy Launch mode split claimed 2026-12-04 (`agy/bouncy-launch-mode-split`).** Move level 9 (`between-game.ts`), level 10 (`line-game.ts`), level 11 (`spring-game.ts`), level 12 (`planet-game.ts`), and level 13 (`meadow-game.ts`) out of `src/games/bouncy-launch/game.ts` into mode subclasses over `BouncyLaunch` in `base.ts`, with `game.ts` keeping `create()`. Expected: `src/games/bouncy-launch/{base,between-game,line-game,spring-game,planet-game,meadow-game,game}.ts` and verification docs. Gameplay unchanged.
+
 Game files of 40–80 KB (Duck Pond, Bouncy Launch, Seesaw Balance and others) often hold several modes in one class or as separate classes. Fill and Dump's modes already live in their own files (`cups.ts`, `pour.ts`, `pair.ts`, `compare.ts`, `basket.ts`). Split by mode (one file per mode beside `game.ts`, such as `row-game.ts`, since tests read `src/games/*/*.ts`) and art (`art.ts`, as Caravan Days and Measuring Post do). The shell scenes `GameScene.ts` (49 KB) and `CouchScene.ts` (63 KB) are next. Do it when each file next comes up for work, not as a sweep.
 
 ## 10. A formatter and a minimal lint
