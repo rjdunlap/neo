@@ -1,1 +1,0 @@
-**Define `gear-garden` 4–5** (docs only; study slice 5; [definition's What comes next](../../definitions/gear-garden.md#what-comes-next)): *Turn this way* (an arrow request) and *Big and small* (12 and 24 teeth) with geometry-backed ratio rules and source check for any real-world line (2026-10-23 delegation); take the next free level IDs (4–5), then queue the build slice.
