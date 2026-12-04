@@ -1,6 +1,6 @@
 # Drop's Journey, level 4: Many routes (definition)
 
-**Defined 2026-12-04, not built.** School level 4, *Many routes*, from the [first definition](drops-journey.md#what-comes-next)'s *What comes next* ("count two different routes to the same postcard, the second shown beside the first"). Level 4 is the next free level ID; the [game page](../games/drops-journey.md) records what levels 1–3 ship.
+**Defined 2026-12-04; built 2026-12-04 ([PR #2789](https://github.com/rjdunlap/neo/pull/2789)).** School level 4, *Many routes*, from the [first definition](drops-journey.md#what-comes-next)'s *What comes next* ("count two different routes to the same postcard, the second shown beside the first"). Level 4 is the next free level ID; the [game page](../games/drops-journey.md) records what levels 1–3 ship.
 
 ## Why this rung
 

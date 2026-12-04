@@ -185,7 +185,7 @@ Device and person checks stay open: whether a four-year-old follows the dotted d
 
 ## What comes next
 
-**Many routes** is [school level 4](drops-journey-4.md) (defined 2026-12-04): after the first trip reaches the postcard, a different second trip to the same place, both strips shown together. Later levels, each needing its own definition: **where it waits** (sort stops by how long water stays, a comparison without numbers of years), and plants (water taken up by roots and given off by leaves), which needs its own source check and a biology overlap review with Garden Grow and Sprout Shuffle. A grown-up or upper-school case could follow Forecast Detective. **Drift Cards** (oceans study) is now eligible for its own docs-only definition.
+**Many routes** is [school level 4](drops-journey-4.md) (defined 2026-12-04): after the first trip reaches the postcard, a different second trip to the same place, both strips shown together; built 2026-12-04 ([PR #2789](https://github.com/rjdunlap/neo/pull/2789)). Later levels, each needing its own definition: **where it waits** (sort stops by how long water stays, a comparison without numbers of years), and plants (water taken up by roots and given off by leaves), which needs its own source check and a biology overlap review with Garden Grow and Sprout Shuffle. A grown-up or upper-school case could follow Forecast Detective. **Drift Cards** (oceans study) is now eligible for its own docs-only definition.
 
 ## Open decisions
 

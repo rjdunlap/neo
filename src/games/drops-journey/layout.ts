@@ -5,6 +5,8 @@
  * the land in the middle, the cards along the bottom. Held upright the cards stay at the bottom and the strip, the book
  * and the leaf (or the postcard) sit in a row just above them, in a thumb's reach; the land sits on that row and keeps
  * its shape (no taller than `LAND_TALL` times its width), leaving the sky above it on a tall phone.
+ * Level 4 (`twoStrips`) adds the first trip's strip, not a target: below the strip sideways, above it held upright; the
+ * land gives up that height.
  */
 import { PLACES, type Place } from './logic';
 
@@ -24,6 +26,8 @@ export interface Layout {
   sun: { x: number; y: number };
   cards: Box[];
   strip: Box;
+  /** Level 4 only: the first way's strip, the same width as `strip`. */
+  firstStrip: Box | null;
   book: Box;
   leaf: Box;
   postcard: Box;
@@ -36,6 +40,9 @@ export const CARD_W = 150,
   BOOK = 110,
   /** One stop on the journey strip, edge to edge. */
   STRIP_STEP = 80,
+  /** Level 4's first-way strip is this tall, with this gap to the strip it sits beside. */
+  FIRST_H = 76,
+  FIRST_GAP = 4,
   /** Held upright, the land is no taller than this times its width: a picture, not a ribbon up a tall phone. */
   LAND_TALL = 1.25;
 /** The shell's corners: Home and help down the top-left, the pet bottom-left. */
@@ -78,6 +85,7 @@ export function stripRoom(strip: Box): number {
 export function journeyLayout(
   view: { w: number; h: number; upright?: true },
   cardCount: number,
+  twoStrips = false,
 ): Layout | null {
   const { w, h } = view;
   const portrait = h > w;
@@ -105,9 +113,21 @@ export function journeyLayout(
   const stripLeft = upright ? 20 : LEFT_COLUMN + 10,
     stripRight = book.x - BOOK / 2 - 16;
   const strip = box((stripLeft + stripRight) / 2, rowTop + 50, stripRight - stripLeft, 92);
+  const firstStrip = twoStrips
+    ? box(
+        strip.x,
+        upright
+          ? strip.y - strip.h / 2 - FIRST_GAP - FIRST_H / 2
+          : strip.y + strip.h / 2 + FIRST_GAP + FIRST_H / 2,
+        strip.w,
+        FIRST_H,
+      )
+    : null;
   // The land: between the top row and the cards; held upright, on the row above the cards and no taller than its shape.
-  const landFloor = upright ? rowTop - 14 : cardsTop - 10;
-  const landRoom = landFloor - 128;
+  // The first-way strip, where there is one, takes its height from the land's top (sideways) or floor (upright).
+  const below = firstStrip ? FIRST_H + FIRST_GAP + 10 : 0;
+  const landFloor = upright ? rowTop - 14 - (firstStrip ? FIRST_H : 0) : cardsTop - 10;
+  const landRoom = landFloor - 128 - (upright ? 0 : below);
   const landH = upright ? Math.min(landRoom, LAND_TALL * w) : landRoom;
   const land = box(w / 2, landFloor - landH / 2, w, landH);
   const places = {} as Record<Place, Box>;
@@ -120,5 +140,5 @@ export function journeyLayout(
     y: land.y - land.h / 2 + (portrait ? 70 : 60),
   };
   const seaFloor = landFloor + (upright ? 0 : 44);
-  return { portrait, land, seaFloor, places, sun, cards, strip, book, leaf, postcard: leaf };
+  return { portrait, land, seaFloor, places, sun, cards, strip, firstStrip, book, leaf, postcard: leaf };
 }
