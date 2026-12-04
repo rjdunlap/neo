@@ -13,6 +13,7 @@ import {
   SPACE_GROUND,
   UNIT,
   apartArt,
+  bigArt,
   cardArt,
   checkArt,
   dotArt,
@@ -25,8 +26,9 @@ import {
   BUCKETS,
   SPACE_FROM,
   STOPS,
-  STOP_COUNT,
+  SUN,
   ZoomRound,
+  bucketsFor,
   fitLine,
   nearestStop,
   planRound,
@@ -42,9 +44,20 @@ import {
 } from './logic';
 
 /** A rising pentatonic step per stop, so sliding out plays a little climbing tune. */
-const STEPS = [0, 2, 4, 7, 9, 12, 14];
+const STEPS = [0, 2, 4, 7, 9, 12, 14, 15, 16, 17];
 /** How the smaller thing of a pair is named in a question, and the bigger one. */
-const SMALL = ['', 'ants', 'grown-ups', 'blue whales', 'tallest mountains', 'Moons', 'Earths'];
+const SMALL = [
+  '',
+  'ants',
+  'grown-ups',
+  'blue whales',
+  'tallest mountains',
+  'Moons',
+  'Earths',
+  'Suns',
+  "planets' paths",
+  'Milky Ways',
+];
 const BIG = [
   '',
   'a grown-up',
@@ -53,6 +66,9 @@ const BIG = [
   'the Moon',
   'the Earth',
   'the Sun',
+  "the planets' paths",
+  'our galaxy',
+  'all the space we can see',
 ];
 const FIT_SECONDS = 1.5;
 
@@ -64,7 +80,7 @@ class ZoomWalk implements Game {
   readonly round: ZoomRound;
   private readonly backdrop: Backdrop;
   private l: ZoomLayout;
-  /** The slider position, 1 (the ant) to 7 (the Sun). */
+  /** The slider position, 1 (the ant) to 7 (the Sun), or 10 (all the galaxies we can see) at levels 4–5. */
   private readonly pos = { p: 1 };
   private rowNow: RowView | null = null;
   private lastStop = 1;
@@ -76,6 +92,7 @@ class ZoomWalk implements Game {
   private readonly dots: Graphics[] = [];
   private readonly fitLayer = new Graphics();
   private readonly apart = apartArt();
+  private readonly big = bigArt();
   private readonly sceneHit = new Container();
 
   private controls = new Container();
@@ -91,6 +108,7 @@ class ZoomWalk implements Game {
   private gone = false;
   private sliding = false;
   private saidSpace = false;
+  private saidBig = false;
   /** Level 3: the right card pulses from Show a hint until the pair is done. */
   private hintPulse = false;
   private clock = 0;
@@ -102,7 +120,7 @@ class ZoomWalk implements Game {
       { sky: [0xc8f0ec, 0xfff6e0], hills: [0xa9e0d6, 0xc5e7a8], horizon: 0.9, clouds: 2, seed: 731 },
       ctx.view,
     );
-    STOPS.forEach((s) => {
+    STOPS.slice(0, this.round.stops).forEach((s) => {
       const t = thingArt(s.thing);
       t.eventMode = 'none';
       this.things.push(t);
@@ -112,13 +130,22 @@ class ZoomWalk implements Game {
     });
     this.fitLayer.eventMode = 'none';
     this.apart.eventMode = 'none';
+    this.big.eventMode = 'none';
     this.sky.eventMode = 'none';
-    this.scene.addChild(this.sky, ...this.things, ...this.dots, this.fitLayer, this.apart, this.sceneHit);
+    this.scene.addChild(
+      this.sky,
+      ...this.things,
+      ...this.dots,
+      this.fitLayer,
+      this.apart,
+      this.big,
+      this.sceneHit,
+    );
     this.scene.mask = this.sceneMask;
     onTap(this.sceneHit, (e) => this.tapScene(e));
     this.glow.eventMode = 'none';
     ctx.stage.addChild(this.backdrop, this.sceneMask, this.scene, this.controls, this.glow);
-    if (this.round.level > 1) this.pos.p = this.round.pair + 1;
+    this.pos.p = this.round.startStop;
     this.lastStop = nearestStop(this.pos.p);
     this.resize(ctx.view);
   }
@@ -134,10 +161,11 @@ class ZoomWalk implements Game {
       level: r.level,
       p: this.pos.p,
       stop: nearestStop(this.pos.p),
-      pair: r.level > 1 ? r.pair : null,
+      stops: r.stops,
+      pair: r.mode !== 'walk' ? r.pair : null,
       pairs: r.plan.pairs,
       index: r.index,
-      answer: r.level > 1 ? r.answer : null,
+      answer: r.mode !== 'walk' ? r.answer : null,
       pick: r.pick,
       misses: r.misses,
       hints: r.hints,
@@ -151,19 +179,19 @@ class ZoomWalk implements Game {
     void this.begin();
   }
 
-  /** A first pair already past the Moon says the side-by-side line before the question. */
+  /** A start already past the Moon says the side-by-side line (and past the Sun the drawn-big one) first. */
   private async begin() {
-    if (this.round.level > 1) await this.rest(this.round.pair + 1);
+    if (this.round.startStop >= SPACE_FROM) await this.rest(this.round.startStop);
     if (this.gone) return;
     void this.instruct();
   }
 
   private instruct() {
     const r = this.round;
-    if (r.level === 1) return this.ctx.instruct('zoom.intro');
+    if (r.mode === 'walk') return this.ctx.instruct(r.level === 4 ? 'zoom.instruct.past' : 'zoom.intro');
     const k = r.pair;
     const vars = { small: SMALL[k], big: BIG[k], along: STOPS[k].axis === 'round' ? 'across' : 'along' };
-    return this.ctx.instruct(r.level === 2 ? 'zoom.instruct.guess' : 'zoom.instruct.check', vars);
+    return this.ctx.instruct(r.mode === 'guess' ? 'zoom.instruct.guess' : 'zoom.instruct.check', vars);
   }
 
   destroy() {
@@ -185,6 +213,10 @@ class ZoomWalk implements Game {
     if (stop >= SPACE_FROM && !this.saidSpace && !this.dead) {
       this.saidSpace = true;
       await this.ctx.say('zoom.side-by-side');
+    }
+    if (stop > SUN && !this.saidBig && !this.dead) {
+      this.saidBig = true;
+      await this.ctx.say('zoom.drawn-big');
     }
   }
 
@@ -231,7 +263,7 @@ class ZoomWalk implements Game {
     if (r.tapThing(stop, here)) {
       this.busy = true;
       sfx.tada();
-      await this.ctx.say('zoom.sun-end');
+      await this.ctx.say(r.level === 4 ? 'zoom.sky-end' : 'zoom.sun-end');
       if (this.gone) return;
       await this.ctx.tw.wait(1);
       if (this.gone) return;
@@ -257,7 +289,7 @@ class ZoomWalk implements Game {
     if (this.dead || this.busy) return;
     const r = this.round;
     this.press(this.cards[i]);
-    if (r.level === 2) {
+    if (r.mode === 'guess') {
       const k = r.pair;
       const shown = r.shown;
       const out = r.guess(b);
@@ -336,7 +368,7 @@ class ZoomWalk implements Game {
     this.finished = true;
     sfx.tada();
     const back = this.pos.p;
-    await this.glide(STOP_COUNT, 1);
+    await this.glide(this.round.stops, 1);
     if (this.gone) return;
     await this.glide(back, 1);
     if (this.gone) return;
@@ -357,18 +389,18 @@ class ZoomWalk implements Game {
     await this.ctx.tw.to(f, { t: 1 }, { duration: FIT_SECONDS, ease: ease.linear });
   }
 
-  /** The pause sheet's Show a hint: counted once per pair (once per round at level 1); asking again repeats it free. */
+  /** The pause sheet's Show a hint: counted once per pair (once per round when walking); asking again repeats it free. */
   askForHint() {
     if (this.dead || this.busy) return;
     const r = this.round;
     r.takeHint();
-    if (r.level === 1) {
-      const next = Math.min(STOP_COUNT, nearestStop(this.pos.p) + 1);
+    if (r.mode === 'walk') {
+      const next = Math.min(r.stops, nearestStop(this.pos.p) + 1);
       void this.ctx.say('zoom.hint.slide');
       void this.glideToStop(next);
       return;
     }
-    if (r.level === 2) {
+    if (r.mode === 'guess') {
       // The copies line up without a guess; her next guess moves on.
       const k = r.pair;
       this.busy = true;
@@ -388,9 +420,9 @@ class ZoomWalk implements Game {
   restart() {
     if (this.dead || this.busy) return;
     const r = this.round;
-    if (r.level > 1) r.pick = null;
+    if (r.mode !== 'walk') r.pick = null;
     this.buildControls();
-    void this.glideToStop(r.level === 1 ? 1 : r.pair + 1);
+    void this.glideToStop(r.mode === 'walk' ? r.startStop : r.pair + 1);
   }
 
   // ---- drawing ----
@@ -416,7 +448,7 @@ class ZoomWalk implements Game {
     this.ctx.stage.addChildAt(this.controls, idx);
     old.destroy({ children: true });
     const l = this.l;
-    const ticks = STOPS.map((_, i) => tickX(l, i + 1));
+    const ticks = Array.from({ length: l.stops }, (_, i) => tickX(l, i + 1));
 
     // The track, with a tiny picture of each stop's thing under its tick. A tap on it glides the handle to that tick.
     const track = new Container();
@@ -429,7 +461,7 @@ class ZoomWalk implements Game {
       void this.glideToStop(nearestStop(positionAt(l, at.x)));
     });
     this.controls.addChild(track);
-    STOPS.forEach((s, i) => {
+    STOPS.slice(0, l.stops).forEach((s, i) => {
       const icon = thingIcon(s.thing, 34, s.aspect);
       icon.eventMode = 'none';
       icon.position.set(ticks[i], l.track.y - 80);
@@ -471,12 +503,12 @@ class ZoomWalk implements Game {
       },
     });
 
-    if (this.round.level >= 2) {
+    if (this.round.mode !== 'walk') {
       const r = this.round;
-      this.cards = BUCKETS.map((b, i) => {
+      this.cards = bucketsFor(r.level).map((b, i) => {
         const box = l.cards[i];
         const n = new Container();
-        n.addChild(cardArt(b, box.w, box.h, r.level === 3 && r.pick === b));
+        n.addChild(cardArt(b, box.w, box.h, r.mode === 'check' && r.pick === b));
         n.position.set(box.x, box.y);
         n.hitArea = new Rectangle(-box.w / 2, -box.h / 2, box.w, box.h);
         onTap(n, () => this.tapCard(b, i));
@@ -498,14 +530,14 @@ class ZoomWalk implements Game {
 
   private handleX() {
     const l = this.l;
-    return l.track.x0 + ((l.track.x1 - l.track.x0) * (this.pos.p - 1)) / (STOP_COUNT - 1);
+    return l.track.x0 + ((l.track.x1 - l.track.x0) * (this.pos.p - 1)) / (l.stops - 1);
   }
 
   /** Places the things at the slider position: cheap, so it runs every frame. */
   private drawScene() {
     const s = this.l.scene;
     const p = this.pos.p;
-    const r = row(s, p);
+    const r = row(s, p, this.l.stops);
     this.rowNow = r;
     const space = Math.min(1, Math.max(0, p - (SPACE_FROM - 1)));
     this.sky.clear();
@@ -541,9 +573,13 @@ class ZoomWalk implements Game {
       }
     });
 
-    // The side-by-side badge sits over the round bodies once they are in view.
-    this.apart.visible = space >= 1;
+    // The side-by-side badge sits over the round bodies once they are in view; past the Sun the drawn-big frame
+    // (a magnifier, no words) takes its place.
+    const past = p > SUN + 0.5;
+    this.apart.visible = space >= 1 && !past;
     this.apart.position.set(s.x + s.w - 70, s.y + 40);
+    this.big.visible = past;
+    this.big.position.set(s.x + s.w - 70, s.y + 48);
 
     this.drawFit(r);
   }
@@ -620,7 +656,7 @@ class ZoomWalk implements Game {
     this.crossTicks();
     this.drawScene();
     this.glow.clear();
-    if (this.dead || this.busy || this.round.level === 1) return;
+    if (this.dead || this.busy || this.round.mode === 'walk') return;
     const r = this.round;
     if (!(r.glowing || this.hintPulse)) return;
     const b = this.l.cards[BUCKETS.indexOf(r.answer)];
@@ -636,14 +672,14 @@ class ZoomWalk implements Game {
     return this.autotouch();
   }
 
-  /** Level 1 slides out a stop at a time, then taps the Sun; levels 2–3 tap the right card (and then the tick). */
+  /** Walking, slides out a stop at a time, then taps the last thing; otherwise taps the right card (then the tick). */
   autotouch(): TouchIntent | null {
     if (this.dead || this.busy || this.sliding || !this.handle || this.handle.destroyed) return null;
     const r = this.round;
-    if (r.level === 1) {
+    if (r.mode === 'walk') {
       const here = nearestStop(this.pos.p);
       if (Math.abs(this.pos.p - here) > 1e-3) return null;
-      if (here < STOP_COUNT) {
+      if (here < r.stops) {
         const to = this.controls.toGlobal({ x: tickX(this.l, here + 1), y: this.l.track.y });
         const local = this.controls.toLocal(to);
         return {
@@ -653,9 +689,9 @@ class ZoomWalk implements Game {
           pause: 0.4,
         };
       }
-      const sun = this.rowNow?.touch.find((t) => t.stop === STOP_COUNT);
-      if (!sun) return null;
-      return { tap: { on: this.sceneHit, x: sun.box.x, y: sun.box.y }, pause: 1 };
+      const last = this.rowNow?.touch.find((t) => t.stop === r.stops);
+      if (!last) return null;
+      return { tap: { on: this.sceneHit, x: last.box.x, y: last.box.y }, pause: 1 };
     }
     const help = r.helpFor(this.pos.p);
     if (!help) return null;
@@ -663,7 +699,7 @@ class ZoomWalk implements Game {
     if ('card' in help) {
       const i = BUCKETS.indexOf(help.card);
       const n = this.cards[i];
-      return n && !n.destroyed ? { tap: { on: n }, pause: r.level === 3 ? 0.8 : 1.2 } : null;
+      return n && !n.destroyed ? { tap: { on: n }, pause: r.mode === 'check' ? 0.8 : 1.2 } : null;
     }
     return null;
   }

@@ -19,7 +19,7 @@ export const describeLevel = (level: number): string =>
       : level === 3
         ? 'Pick how many fit (a few, tens or hundreds) and press the tick (three pairs)'
         : level === 4
-          ? 'Slide on past the Sun to the planets\' paths, our galaxy and all the galaxies we can see, tapping each'
+          ? "Slide on past the Sun to the planets' paths, our galaxy and all the galaxies we can see, tapping each"
           : 'Pick how many fit, from a few to millions, and press the tick (three pairs, some past the Sun)';
 
 /** What a level asks: slide and tap (1, 4), guess with no wrong answers (2) or pick and Check (3, 5). */
@@ -79,7 +79,7 @@ export const STOPS: readonly StopFact[] = [
   {
     thing: 'paths',
     length: 9.03e12,
-    range: [8.94210e12, 9.117714e12],
+    range: [8.9421e12, 9.117714e12],
     axis: 'round',
     aspect: { w: 1, h: 1 },
   },

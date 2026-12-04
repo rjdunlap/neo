@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 /**
  * Zoom Walk by touch: level 1 drags the slider handle out a stop at a time to the Sun and taps it (0 misses, 0 hints);
  * level 3 on a phone held upright: a wrong card and the tick (one miss, the copies line up), Show a hint (one), then
- * the round's own help to the end (1 miss/1 hint).
+ * the round's own help to the end (1 miss/1 hint). Then upright, level 4 slides on from the Sun to all the galaxies
+ * we can see and taps the last stop (0/0), and level 5 (grown-up) does a wrong tick, a hint and the help to the end
+ * (1/1).
  */
 export function createSuite({ page, launch, finished, screenshot }) {
   async function zoomWalkPlay() {
@@ -101,6 +103,65 @@ export function createSuite({ page, launch, finished, screenshot }) {
     }
     await finished('zoom-walk');
     assert.deepEqual(await score(), [1, 1], 'level 3 saved 1 miss, 1 hint');
+
+    // Level 4 upright: from the Sun out to the end of the walk with real drags, then tap the last stop.
+    await launch('zoom-walk', 4, 'Mia', 'school');
+    await page.waitForTimeout(800);
+    s = await state();
+    assert.equal(s.level, 4);
+    assert.equal(s.stops, 10);
+    assert.equal(s.stop, 7, 'level 4 starts at the Sun');
+    for (let stop = 8; stop <= 10; stop++) {
+      await ready();
+      const h = await page.evaluate(() => neo.scene.game.boxOf('handle'));
+      const to = await page.evaluate((st) => {
+        const l = neo.scene.game.l;
+        return { x: l.track.x0 + ((l.track.x1 - l.track.x0) * (st - 1)) / 9, y: l.track.y };
+      }, stop);
+      const a = await css(h.x, h.y);
+      const b = await css(to.x, to.y);
+      await page.evaluate(([a, b]) => kit.drag(kit.line(a, b, 10)), [a, b]);
+      await page.waitForTimeout(500);
+      s = await state();
+      assert.equal(s.stop, stop, `the handle rests at stop ${stop}`);
+      if (stop === 9) {
+        await page.waitForTimeout(400);
+        await screenshot('zoom-walk-4-galaxy-phone');
+      }
+    }
+    assert.equal((await state()).finished, false, 'reaching the end alone does not finish');
+    await tapBox(10);
+    await finished('zoom-walk');
+    assert.deepEqual(await score(), [0, 0], 'level 4 saved no miss, no hint');
+
+    // Level 5 (grown-up) upright: five cards, the first pair the Sun and the planets' paths.
+    await launch('zoom-walk', 5, 'Mia', 'grownup');
+    await page.waitForTimeout(800);
+    s = await state();
+    assert.equal(s.level, 5);
+    assert.equal(s.pair, 7, "the first pair is the Sun and the planets' paths");
+    assert.equal(s.answer, 'thousands');
+    await tapBox('millions');
+    await tapBox('check');
+    assert.equal((await state()).misses, 1, 'a wrong tick is one miss');
+    await page.waitForTimeout(900);
+    await screenshot('zoom-walk-5-cards-phone');
+    await ready();
+    await page.evaluate(() => neo.scene.game.askForHint());
+    await page.evaluate(() => neo.scene.game.askForHint());
+    assert.equal((await state()).hints, 1, 'Show a hint counts once per pair');
+    const seen = new Set();
+    for (let k = 0; k < 20; k++) {
+      await ready();
+      s = await state();
+      if (s.finished) break;
+      seen.add(s.pair);
+      if (s.pick === s.answer) await tapBox('check');
+      else await tapBox(s.answer);
+    }
+    await finished('zoom-walk');
+    assert.equal(seen.size, 3, 'three pairs');
+    assert.deepEqual(await score(), [1, 1], 'level 5 saved 1 miss, 1 hint');
   }
   return { zoomWalkPlay };
 }

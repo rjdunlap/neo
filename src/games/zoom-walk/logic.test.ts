@@ -157,7 +157,7 @@ describe('Zoom Walk rounds', () => {
     }
   });
 
-  it('level 5: Sun and planets\' paths first, a pair on each side of the Sun, all nine pairs reachable', () => {
+  it("level 5: Sun and planets' paths first, a pair on each side of the Sun, all nine pairs reachable", () => {
     expect(seededPlan(4, 1)).toEqual({ level: 4, pairs: [] });
     const seen = new Set<number>();
     for (const seed of seeds) {
@@ -174,7 +174,7 @@ describe('Zoom Walk rounds', () => {
     expect(seen.size).toBe(9);
   });
 
-  it('level 5 judges exactly the pair\'s bucket from five, and the scripted pair counts two misses and one hint', () => {
+  it("level 5 judges exactly the pair's bucket from five, and the scripted pair counts two misses and one hint", () => {
     for (const seed of seeds.slice(0, 50)) {
       const r = new ZoomRound(seededPlan(5, seed));
       expect(r.startStop).toBe(SUN + 1);
@@ -315,7 +315,8 @@ describe('Zoom Walk layout', () => {
       const five = zoomLayout(v, 5)!;
       expect(five.stops).toBe(10);
       expect(five.cards).toHaveLength(5);
-      for (const c of five.cards) expect(Math.min(c.w - SMALL_CARD.w, c.h - SMALL_CARD.h)).toBeGreaterThanOrEqual(0);
+      for (const c of five.cards)
+        expect(Math.min(c.w - SMALL_CARD.w, c.h - SMALL_CARD.h)).toBeGreaterThanOrEqual(0);
       expect(five.check!.w).toBe(120);
     }
   });

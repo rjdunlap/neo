@@ -280,7 +280,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `wordsearchtouch` | 2026-12-03 · [Word Search art split (PR #2756)](verification/2026-12-03-word-search-art-split.md); earlier: 2026-11-25 · [Shared sliding-board helper](verification/2026-11-25-shared-sliding-board-helper.md) | Levels 1, 4 and 5 after the drawing moved to `art.ts`; earlier: Level 8, portrait and landscape |
 | `workshopdetective` | 2026-11-29 · [Workshop Detective level 2, three notes](verification/2026-11-29-workshop-detective-level-2-three-notes.md) | `WORKSHOP_LEVELS=2`: level 2 portrait play and `fingerdemo` at level 2; earlier: [level 1](verification/2026-11-23-workshop-detective-level-1.md) |
 | `world` | 2026-11-29 · [Retire the island RoomScene (PR #2531)](verification/2026-11-29-retire-the-island-roomscene.md) | Hatching, reload, Home, island map, land return, birthdays and parent settings |
-| `zoomwalk` | 2026-12-03 · [Zoom Walk levels 1-3 built](verification/2026-12-03-zoom-walk-levels-1-3-built.md) | Levels 1 and 3 by real drags and taps at phone size, plus the ghost-finger demo; facts, rounds and layout by unit tests. Sources not re-fetched this session |
+| `zoomwalk` | 2026-12-03 · [Zoom Walk levels 4–5, Galaxy stops (PR #2768)](verification/2026-12-03-zoom-walk-levels-4-5-galaxy-stops.md), 2026-12-03 · [Zoom Walk levels 1-3 built](verification/2026-12-03-zoom-walk-levels-1-3-built.md) | Levels 1, 3, 4 and 5 by real drags and taps (3–5 upright at phone size), plus the ghost-finger demo at 1, 3, 4 and 5; facts, rounds and layout by unit tests. Galaxy-stop sources re-opened except Britannica (refused the fetch) |
 
 ### Other verification areas
 
