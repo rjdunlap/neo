@@ -1,1 +1,0 @@
-**Define `adventure-walk` level 6, *A longer map*** (docs only; school; [definition's What comes next](../../definitions/adventure-walk.md#what-comes-next)): a longer trail map than level 5's, past more landmarks, reusing the built walk and the friend's calls; take the next free level ID, then queue its build line.
