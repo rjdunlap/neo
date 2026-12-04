@@ -132,6 +132,8 @@ function floatingSeed(): Container {
 /** Seed Travelers: a dandelion clock in the grass, its seeds drifting away on the wind. */
 function dandelion(): PlaceIcon {
   const g = new Graphics();
+  // Leaves sit in the wrapping container: a Graphics cannot hold children in Pixi v8.
+  const leaves: Graphics[] = [];
   g.ellipse(-10, -4, 70, 12).fill(meadow);
   g.moveTo(-30, -2).quadraticCurveTo(-36, -60, -26, -100).stroke({ width: 4, color: swatch.green.line });
   for (const [x, y, r] of [
@@ -141,7 +143,7 @@ function dandelion(): PlaceIcon {
     const leaf = new Graphics().ellipse(0, -14, 7, 18).fill(swatch.green.fill);
     leaf.position.set(x, y);
     leaf.rotation = r;
-    g.addChild(leaf);
+    leaves.push(leaf);
   }
   // The clock: a round head of seeds, each on its own spoke.
   g.circle(-26, -112, 26).fill({ color: 0xffffff, alpha: 0.55 });
@@ -156,7 +158,7 @@ function dandelion(): PlaceIcon {
   }
   g.circle(-26, -112, 5).fill(0xc9b98a);
   const c = new Container();
-  c.addChild(g);
+  c.addChild(g, ...leaves);
   const seeds = [
     [24, -116],
     [50, -86],
@@ -174,6 +176,7 @@ function dandelion(): PlaceIcon {
 /** Life Story Lab: a milkweed stalk with a green chrysalis hanging from a leaf and a monarch on the bloom. */
 function milkweed(): PlaceIcon {
   const g = new Graphics();
+  const leaves: Graphics[] = [];
   g.ellipse(0, -4, 70, 12).fill(meadow);
   g.moveTo(-6, -2).quadraticCurveTo(-12, -60, -2, -122).stroke({ width: 5, color: swatch.green.line });
   for (const [x, y, r] of [
@@ -183,7 +186,7 @@ function milkweed(): PlaceIcon {
     const leaf = new Graphics().ellipse(0, -20, 10, 26).fill(swatch.green.fill);
     leaf.position.set(x, y);
     leaf.rotation = r;
-    g.addChild(leaf);
+    leaves.push(leaf);
   }
   // The chrysalis under the right leaf.
   g.moveTo(40, -80).lineTo(40, -74).stroke({ width: 2, color: 0x2b2b3a });
@@ -195,7 +198,7 @@ function milkweed(): PlaceIcon {
     g.circle(-2 + Math.cos(a) * 11, -128 + Math.sin(a) * 9, 6).fill(0xf2a7c3);
   }
   const c = new Container();
-  c.addChild(g);
+  c.addChild(g, ...leaves);
   // The butterfly, its wings gently opening and closing on the bloom.
   const b = new Graphics();
   for (const side of [-1, 1]) {

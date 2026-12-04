@@ -187,11 +187,14 @@ export function rippleRingArt(): Graphics {
   return new Graphics().circle(0, 0, 30).stroke({ width: 8, color: 0xffffff, alpha: 0.9 });
 }
 
-export function previewRing(owl: number, count: number): Graphics {
-  const ring = new Graphics()
-    .circle(0, -28, 30)
-    .fill({ color: swatch[OWL_COLORS[owl]].light, alpha: 0.85 })
-    .stroke(line(swatch[OWL_COLORS[owl]].line, 4));
+export function previewRing(owl: number, count: number): Container {
+  const ring = new Container();
+  ring.addChild(
+    new Graphics()
+      .circle(0, -28, 30)
+      .fill({ color: swatch[OWL_COLORS[owl]].light, alpha: 0.85 })
+      .stroke(line(swatch[OWL_COLORS[owl]].line, 4)),
+  );
   const n = label(String(count), 26, ink);
   n.y = -28;
   ring.addChild(n);

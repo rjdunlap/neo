@@ -372,7 +372,8 @@ class ZoomWalk implements Game {
     if (this.gone) return;
     await this.glide(back, 1);
     if (this.gone) return;
-    await this.ctx.say('zoom.done');
+    // Levels 4–5 run past the Sun to all the galaxies we can see.
+    await this.ctx.say(this.round.stops > 7 ? 'zoom.done.sky' : 'zoom.done');
     if (this.gone) return;
     this.ctx.finish({ misses: this.round.misses, hints: this.round.hints });
   }
