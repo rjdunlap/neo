@@ -1,5 +1,5 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
-import { cream, ink, swatch } from '../../art/palette';
+import { ink, swatch } from '../../art/palette';
 import { starPoints } from '../../art/shapes';
 import { sfx } from '../../audio/sfx';
 import { onTap } from '../../engine/input';
@@ -9,7 +9,7 @@ import { playIcon, undoIcon } from '../../ui/icons';
 import { label } from '../../ui/text';
 import { robotArt, tile } from '../shared';
 import type { Game, GameContext, TouchIntent } from '../types';
-import { arrow, callMark } from './art';
+import { arrow, callMark, playroom } from './art';
 import { routineLayout, type Point } from './layout';
 import { DIRECTIONS, type Cell } from './logic';
 import {
@@ -304,9 +304,14 @@ export class RoutineRound implements Game {
   }
 
   resize(v: View) {
-    this.background.clear().rect(0, 0, v.w, v.h).fill(cream);
     this.place = routineLayout(v);
     const L = this.place;
+    playroom(this.background, v, {
+      x: this.place.origin[0],
+      y: this.place.origin[1],
+      w: this.place.cell * 4,
+      h: this.place.cell * 4,
+    });
     const g = this.grid.clear();
     const open = new Set(this.plan.corridor.map((c) => c.join(',')));
     for (let y = 0; y < 4; y++)
