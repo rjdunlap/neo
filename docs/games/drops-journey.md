@@ -10,13 +10,14 @@
 | --- | --- |
 | preschool | 1 |
 | pre-K | 1–2 |
-| school | 2–3 |
+| school | 2–4 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Where can the drop go? Three places, finish after three stops |
 | 2 | Send it to the postcard's place, any lawful route |
 | 3 | Can it go there? One uphill place it can't reach is a miss |
+| 4 | Many routes: two different ways to the same postcard |
 
 <!-- end generated -->
 
