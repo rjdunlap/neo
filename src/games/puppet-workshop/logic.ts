@@ -10,15 +10,18 @@ import type { BandLevels } from '../../progress/difficulty';
  * Everything here is pure: the scene reads it and never decides a rule itself.
  */
 
-export const LEVELS: BandLevels = { prek: { min: 1, max: 1 }, school: { min: 1, max: 3 } };
+export const LEVELS: BandLevels = { prek: { min: 1, max: 1 }, school: { min: 1, max: 4 } };
 
 export const LEVEL_NAMES: Record<number, string> = {
   1: 'Make it move',
   2: 'Bow or stretch',
   3: 'Two riders',
+  4: 'This bird, that bird',
 };
 
 export function describeLevel(level: number): string {
+  if (level >= 4)
+    return 'This bird, that bird: three asks that set what each of two birds does at the look, by fitting each cam the right way round, then a free show';
   if (level >= 3)
     return 'Two riders: three asks to make two birds take turns or move together by flipping either cam, then a free show';
   return level >= 2
@@ -71,9 +74,12 @@ export type Fit = 'down' | 'up';
 export type Ask = 'bow' | 'stretch';
 /** Level 3's asks for the two riders. */
 export type Pair = 'together' | 'turns';
+/** Level 4's asks: what rider 1 (by the flower) and rider 2 (the far bird) each do at the look. */
+export type Poses = readonly [Ask, Ask];
 /** Anything a friend can ask for. */
-export type Request = Ask | Pair;
+export type Request = Ask | Pair | Poses;
 export const isPair = (r: Request): r is Pair => r === 'together' || r === 'turns';
+export const isPoses = (r: Request): r is Poses => Array.isArray(r);
 
 /** The shaft angle at which the cam's bump points straight down. */
 export const phi = (fit: Fit) => (fit === 'down' ? 0 : Math.PI);
@@ -116,6 +122,18 @@ export const unmetFit = (ask: Ask): Fit => (ask === 'bow' ? 'down' : 'up');
 export const pairOf = (fit1: Fit, fit2: Fit): Pair => (fit1 === fit2 ? 'together' : 'turns');
 /** Both fit pairs that give the asked relation meet it: flipping either cam toggles it. */
 export const metPair = (fit1: Fit, fit2: Fit, ask: Pair) => pairOf(fit1, fit2) === ask;
+
+/** The fit that meets an ask: bump down for a stretch, bump up for a bow. */
+export const fitFor = (ask: Ask): Fit => flip(unmetFit(ask));
+/** Level 4: each bird does its own asked pose at the look, so exactly one fit pair meets each ask. */
+export const metPoses = (fit1: Fit, fit2: Fit, [a1, a2]: Poses) => meets(fit1, a1) && meets(fit2, a2);
+/** Level 4: the cams whose bird does the other thing at the look, near bird first (none, one or both). */
+export function wrongCams(fit1: Fit, fit2: Fit, [a1, a2]: Poses): (1 | 2)[] {
+  const out: (1 | 2)[] = [];
+  if (!meets(fit1, a1)) out.push(1);
+  if (!meets(fit2, a2)) out.push(2);
+  return out;
+}
 
 /** All three sprockets turn by the same angle the same way (an ideal chain over equal teeth). */
 export function sprocketAngles(theta: number): { crank: number; shaft: number; flower: number } {
@@ -185,9 +203,12 @@ export interface RoundPlan {
   /** Level 3's second rider, a different colour from the first. */
   birdColor2: ColorName;
   friend: CritterName;
-  /** The three asks, in order (bow or stretch at level 2, together or take turns at level 3); empty at level 1. */
+  /**
+   * The three asks, in order (bow or stretch at level 2, together or take turns at level 3, each bird's pose at level
+   * 4); empty at level 1.
+   */
   asks: Request[];
-  /** Level 3: each case's starting fits (cam 1, cam 2), seeded so the case starts unmet; empty below level 3. */
+  /** Levels 3–4: each case's starting fits (cam 1, cam 2), seeded so the case starts unmet; empty below level 3. */
   starts: [Fit, Fit][];
 }
 
@@ -213,6 +234,33 @@ const UNMET_PAIRS: Record<Pair, [Fit, Fit][]> = {
     ['up', 'up'],
   ],
 };
+
+/** Level 4's four asks, and the authored first one: the bird by the flower stretches, the far bird bows. */
+export const ALL_POSES: Poses[] = [
+  ['stretch', 'stretch'],
+  ['stretch', 'bow'],
+  ['bow', 'stretch'],
+  ['bow', 'bow'],
+];
+const FIRST_POSES = ALL_POSES[1];
+
+/** A start for a pose ask at a distance: the fits that meet it, with the wrong cams flipped. */
+function startFor(ask: Poses, wrong: (1 | 2)[]): [Fit, Fit] {
+  const fits: [Fit, Fit] = [fitFor(ask[0]), fitFor(ask[1])];
+  for (const c of wrong) fits[c - 1] = flip(fits[c - 1]);
+  return fits;
+}
+
+/** Level 4's cases 2–3: two different asks (case 2 not the authored one), at least one starting with both cams wrong. */
+function posesCases(rng: Rng): { asks: Poses[]; starts: [Fit, Fit][] } {
+  const a2 = rng.pick(ALL_POSES.filter((p) => p !== FIRST_POSES));
+  const a3 = rng.pick(ALL_POSES.filter((p) => p !== a2));
+  const both = rng.next() < 0.5 ? 0 : 1;
+  const wrong = [0, 1].map((i): (1 | 2)[] =>
+    i === both || rng.next() < 0.5 ? [1, 2] : [rng.next() < 0.5 ? 1 : 2],
+  );
+  return { asks: [a2, a3], starts: [startFor(a2, wrong[0]), startFor(a3, wrong[1])] };
+}
 
 export function roundFor(level: number, rng: Rng): RoundPlan {
   const friend = rng.pick(FRIENDS);
@@ -246,6 +294,22 @@ export function roundFor(level: number, rng: Rng): RoundPlan {
       asks: ['bow', ...rng.pick(LATER)],
       starts: [],
     };
+  if (level >= 4) {
+    const birdColor2 = rng.pick(BIRD_COLORS.filter((c) => c !== birdColor));
+    // The authored first case asks for a stretch by the flower and a bow far away from both bumps down (cam 2 is wrong).
+    const later = posesCases(rng);
+    return {
+      level: 4,
+      mirror,
+      flower,
+      flowerColor,
+      birdColor,
+      birdColor2,
+      friend,
+      asks: [FIRST_POSES, ...later.asks],
+      starts: [['down', 'down'], ...later.starts],
+    };
+  }
   // Level 3: the authored first case asks them to take turns from both bumps down; the next two are seeded with at
   // least one together, each from a pair that does not meet it.
   const later = rng.pick(LATER_PAIRS);
@@ -268,7 +332,10 @@ export const BOW_AFTER = 8;
 export const GLOW_AFTER = 2;
 export const REFIT_AFTER = 2;
 
-/** Refit cam 1, refit cam 2 (level 3's deterministic choice; flipping cam 1 is equally right) or turn the crank. */
+/**
+ * Refit cam 1, refit cam 2 (level 3's deterministic choice, where flipping cam 1 is equally right; level 4's when only
+ * cam 2 is wrong) or turn the crank.
+ */
 export type Help = 'refit' | 'refit2' | 'turn';
 
 /** What a turn of the crank did. */
@@ -333,7 +400,22 @@ export class Show {
 
   /** The current fits meet the case's ask. */
   private metNow(a: Request) {
+    if (isPoses(a)) return metPoses(this.fit, this.fit2, a);
     return isPair(a) ? metPair(this.fit, this.fit2, a) : meets(this.fit, a);
+  }
+
+  /** Level 4: the cams that are wrong for the case's ask, near bird first (empty otherwise). */
+  get wrong(): (1 | 2)[] {
+    const a = this.ask;
+    return a && isPoses(a) ? wrongCams(this.fit, this.fit2, a) : [];
+  }
+
+  /** The cams that glow: the one cam, both at level 3 (either flip is right), only the wrong ones at level 4. */
+  get glowCams(): (1 | 2)[] {
+    if (!this.glowing || this.done) return [];
+    const a = this.ask;
+    if (a && isPoses(a)) return this.wrong;
+    return this.twoRiders ? [1, 2] : [1];
   }
 
   get canBow() {
@@ -344,6 +426,7 @@ export class Show {
   help(): Help {
     const a = this.ask;
     if (!a || this.metNow(a)) return 'turn';
+    if (isPoses(a)) return this.wrong[0] === 1 ? 'refit' : 'refit2';
     return this.twoRiders ? 'refit2' : 'refit';
   }
 
@@ -353,7 +436,7 @@ export class Show {
     this.unmetLooks = 0;
     this.glowing = false;
     const a = this.ask;
-    if (a && isPair(a)) [this.fit, this.fit2] = this.plan.starts[this.index];
+    if (a && (isPair(a) || isPoses(a))) [this.fit, this.fit2] = this.plan.starts[this.index];
     else if (a) this.fit = unmetFit(a);
     else if (this.plan.level <= 1) this.fit = 'down';
   }
@@ -429,10 +512,27 @@ export class Show {
    */
   pickAsk(ask: Request): boolean {
     if (this.inShow || this.turnedInCase || this.done || ask === this.ask) return false;
-    if (isPair(ask) !== this.twoRiders) return false;
+    if (isPoses(ask) || this.plan.level >= 4 || isPair(ask) !== this.twoRiders) return false;
     this.asks[this.index] = ask;
     if (isPair(ask)) this.fit2 = flip(this.fit2);
     else this.fit = unmetFit(ask);
+    this.k = 0;
+    this.unmetLooks = 0;
+    this.glowing = false;
+    return true;
+  }
+
+  /**
+   * Level 4's role swap: before the first turn of a case, toggle one bird's asked pose and flip its cam, so the case
+   * keeps its distance and still starts unmet.
+   */
+  pickPose(rider: 1 | 2): boolean {
+    const a = this.ask;
+    if (this.inShow || this.turnedInCase || this.done || !a || !isPoses(a)) return false;
+    const toggle = (x: Ask): Ask => (x === 'bow' ? 'stretch' : 'bow');
+    this.asks[this.index] = rider === 1 ? [toggle(a[0]), a[1]] : [a[0], toggle(a[1])];
+    if (rider === 1) this.fit = flip(this.fit);
+    else this.fit2 = flip(this.fit2);
     this.k = 0;
     this.unmetLooks = 0;
     this.glowing = false;
@@ -505,7 +605,7 @@ export interface WorkshopLayout {
   cam: Rect;
   /** Level 3's second cam's swept circle; null below level 3. */
   cam2: Rect | null;
-  /** The request card's two pictures (level 2: bow, stretch; level 3: together, take turns). */
+  /** The request card's two pictures (level 2: bow, stretch; level 3: together, take turns; level 4: one per bird). */
   pictures: [Rect, Rect] | null;
   bow: Rect;
 }
@@ -514,6 +614,16 @@ export const toScreen = (l: WorkshopLayout, p: Pt): Pt => ({
   x: l.origin.x + l.s * (l.mirror ? -p.x : p.x),
   y: l.origin.y + l.s * p.y,
 });
+
+/**
+ * Level 4's request card: which rider each picture shows. Where the two sit side by side they follow the birds' order on
+ * screen, so the left picture is the left bird; stacked, the bird by the flower comes first.
+ */
+export function pictureRiders(l: WorkshopLayout): [1 | 2, 1 | 2] {
+  const p = l.pictures;
+  if (!p || p[0].y !== p[1].y) return [1, 2];
+  return toScreen(l, SHAFT).x < toScreen(l, SHAFT2).x ? [1, 2] : [2, 1];
+}
 
 const circleBox = (c: Pt, r: number): Rect => ({ x: c.x - r, y: c.y - r, w: 2 * r, h: 2 * r });
 const overlaps = (a: Rect, b: Rect) =>

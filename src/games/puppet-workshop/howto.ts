@@ -7,7 +7,8 @@ export const HOW_TO: GameHowTo = {
     'Tap the crank: the chain turns the cam and the flower, and the bump lifts the bird.',
     'Tap the cam to fit it the other way round.',
     { from: 2, to: 2, text: 'Make the bird bow or stretch when the flower looks at it.' },
-    { from: 3, text: 'Flip either cam so the two birds take turns or move together.' },
+    { from: 3, to: 3, text: 'Flip either cam so the two birds take turns or move together.' },
+    { from: 4, text: 'Fit each cam so each bird does what the friend asked.' },
     'Take a bow when the show is ready.',
   ],
   finish: 'She took a bow.',
@@ -24,7 +25,12 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 3,
+      to: 3,
       text: 'Nothing here is ever wrong, and flipping either cam is right. Show a hint, the glowing cams and a cam fitting itself count as one hint per ask. Take turns: one picks the ask, the other fits the cams.',
+    },
+    {
+      from: 4,
+      text: "Each bird's pose is pinned, so only one way of fitting the cams is right, and some asks need both cams flipped. Show a hint, the glowing cams and a cam fitting itself count as one hint per ask. Take turns: one taps the pictures to set each bird, the other fits the cams.",
     },
   ],
 };
