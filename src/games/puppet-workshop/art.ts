@@ -20,6 +20,7 @@ import {
   type FlowerKind,
   type Pt,
 } from './logic';
+import { A2, contour2, R0 } from './second-cam';
 
 /** Puppet Workshop's drawings, all in the model's units (origin at the cam shaft, y down, the flower on the right). */
 
@@ -326,5 +327,67 @@ export function pairRequestArt(
   head.rotation = Math.PI;
   head.position.set(size / 2 - 26, -size / 2 + 36);
   c.addChild(head);
+  return c;
+}
+
+/**
+ * Level 5's two-bump cam (local origin at the shaft): the convex outline from `contour2`, teal, with a dot on each bump.
+ * At rotation 0 its bumps point across, so a flat foot rests on its waist.
+ */
+export function twoBumpCamArt(): Container {
+  const c = new Container();
+  const g = new Graphics();
+  const pts: number[] = [];
+  for (let i = 0; i < 72; i++) {
+    const p = contour2((i / 72) * 2 * Math.PI);
+    pts.push(p.x, p.y);
+  }
+  g.poly(pts).fill(swatch.teal.fill).stroke({ color: swatch.teal.line, width: 5 });
+  g.poly(pts.map((v) => v * 0.8)).stroke({ color: swatch.teal.light, width: 4 });
+  const tip = R0 + 2 * A2 - 18;
+  g.circle(-tip, 0, 8).fill(ink);
+  g.circle(tip, 0, 8).fill(ink);
+  g.circle(0, 0, 11).fill(STEEL.fill).stroke({ color: STEEL.line, width: 3 });
+  c.addChild(g);
+  return c;
+}
+
+/** Level 5's wooden peg on the back wall at SHAFT2, where the spare cam waits. */
+export function pegArt(at: Pt): Graphics {
+  return new Graphics().circle(at.x, at.y, 13).fill(WOOD.fill).stroke({ color: WOOD.line, width: 3 });
+}
+
+/**
+ * Level 5's first request picture: the path of one full turn with one or two crests and a little bird at each, and one
+ * or two dots, like the dots on the cam that makes them.
+ */
+export function bobRequestArt(bobs: 1 | 2, birdColor: ColorName, size: number): Container {
+  const c = new Container();
+  const g = new Graphics();
+  g.roundRect(-size / 2, -size / 2, size, size, 18)
+    .fill(cream)
+    .stroke({ color: WOOD.line, width: 4 });
+  const x0 = -size / 2 + 16;
+  const w = size - 32;
+  const base = size / 2 - 30;
+  const amp = 26;
+  const pts: number[] = [];
+  for (let i = 0; i <= 40; i++) {
+    const t = i / 40;
+    pts.push(x0 + t * w, base - (amp * (1 - Math.cos(2 * Math.PI * bobs * t))) / 2 - 2);
+  }
+  g.moveTo(pts[0], pts[1]);
+  for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]);
+  g.stroke({ color: swatch[birdColor].line, width: 5, cap: 'round' });
+  // The dots, as on the cam.
+  const dots = bobs === 1 ? [0] : [-14, 14];
+  for (const dx of dots) g.circle(dx, -size / 2 + 26, 8).fill(ink);
+  c.addChild(g);
+  for (let b = 0; b < bobs; b++) {
+    const bird = birdArt(birdColor);
+    bird.scale.set(0.34);
+    bird.position.set(x0 + ((b + 0.5) / bobs) * w, base - amp - 2);
+    c.addChild(bird);
+  }
   return c;
 }

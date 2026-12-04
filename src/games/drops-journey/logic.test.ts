@@ -8,8 +8,16 @@ import {
   LEVEL1_PLACES,
   MOVES,
   PAIRS,
+  PAIRS_4,
   PLACES,
   canFinish,
+  completions,
+  hint4,
+  offer4,
+  partsAt,
+  routeOf,
+  simplePaths,
+  stillOpen,
   distance,
   here,
   hintFor,
@@ -241,6 +249,117 @@ describe('rounds', () => {
       const two = makeRound(2, r, false);
       expect(PAIRS.some(([a, b]) => a === two.start && b === two.goal)).toBe(true);
       expect(['sea', 'river', 'ground']).toContain(makeRound(3, r, false).start);
+    }
+  });
+});
+
+describe('level 4: many routes', () => {
+  const key = (r: readonly Place[]) => r.join('>');
+  /** Every trip `offer4` allows from `start` to `goal` (given `first`), as routes. */
+  function trips(start: Place, goal: Place, first: Place[] | null): Place[][] {
+    const out: Place[][] = [];
+    const walk = (route: Place[]) => {
+      const cards = offer4(route, goal, first);
+      if (route.length > 1 && route[route.length - 1] === goal) {
+        expect(cards).toEqual([]);
+        out.push(route);
+        return;
+      }
+      // Never stuck before the goal.
+      expect(cards.length, key(route)).toBeGreaterThan(0);
+      for (const c of cards) {
+        if (c.kind !== 'move') throw new Error('only move cards');
+        // Every card is a real move in the table, to a place not yet visited.
+        expect(MOVES[route[route.length - 1]].some((m) => m.to === c.to && m.process === c.process)).toBe(
+          true,
+        );
+        expect(route).not.toContain(c.to);
+        walk([...route, c.to]);
+      }
+    };
+    walk([start]);
+    return out;
+  }
+
+  it('six fixed postcards, sea → river first, never the cloud, each with at least two simple paths', () => {
+    expect(PAIRS_4.map((p) => p.join('>'))).toEqual([
+      'sea>river',
+      'river>sea',
+      'snow>river',
+      'snow>sea',
+      'cloud>sea',
+      'ground>sea',
+    ]);
+    expect(PAIRS_4.map(([a, b]) => simplePaths(a, b).length)).toEqual([3, 2, 3, 5, 4, 2]);
+    for (const [, goal] of PAIRS_4) expect(goal).not.toBe('cloud');
+  });
+
+  it('every first trip is a simple path, never stuck; every second trip differs from its first', () => {
+    const combos: number[] = [];
+    for (const [start, goal] of PAIRS_4) {
+      const firsts = trips(start, goal, null);
+      expect(firsts.map(key).sort()).toEqual(simplePaths(start, goal).map(key).sort());
+      let n = 0;
+      for (const first of firsts) {
+        const seconds = trips(start, goal, first);
+        expect(seconds.length).toBeGreaterThan(0);
+        for (const second of seconds) expect(key(second)).not.toBe(key(first));
+        n += seconds.length;
+      }
+      combos.push(n);
+    }
+    expect(combos).toEqual([6, 2, 6, 20, 12, 2]);
+  });
+
+  it('the authored round: after sea → cloud → river the cloud offers the ground and the snow; after the snow way, the river and the ground', () => {
+    const viaCloud = offer4(['sea', 'cloud'], 'river', ['sea', 'cloud', 'river']).map((c) =>
+      c.kind === 'move' ? c.to : '?',
+    );
+    expect(viaCloud).toEqual(['ground', 'snow']);
+    const viaSnow = offer4(['sea', 'cloud'], 'river', ['sea', 'cloud', 'snow', 'river']).map((c) =>
+      c.kind === 'move' ? c.to : '?',
+    );
+    expect(viaSnow).toEqual(['river', 'ground']);
+    expect(stillOpen(['sea', 'cloud', 'snow'], 'river', ['sea', 'cloud', 'snow', 'river'])).toBe(false);
+  });
+
+  it('following the hint reaches the goal by a shortest open route, first trip and second', () => {
+    for (const [start, goal] of PAIRS_4)
+      for (const first of [null, ...simplePaths(start, goal)]) {
+        let route: Place[] = [start];
+        let n = 0;
+        while (!(route.length > 1 && route[route.length - 1] === goal) && n < 10) {
+          const cards = offer4(route, goal, first);
+          const c = cards[hint4(route, goal, first, cards)];
+          if (c.kind !== 'move') throw new Error('only move cards');
+          route = [...route, c.to];
+          n++;
+        }
+        const open = completions([start], goal).filter((r) => !first || key(r) !== key(first));
+        expect(n, `${start}>${goal} after ${first && key(first)}`).toBe(
+          Math.min(...open.map((r) => r.length - 1)),
+        );
+        if (first) expect(key(route)).not.toBe(key(first));
+      }
+  });
+
+  it('finishes only after the second trip, and the strips part where the routes do', () => {
+    const r = makeRound(4, new Rng(1), true);
+    expect(r).toEqual({ level: 4, start: 'sea', goal: 'river' });
+    let j: Journey = { start: 'sea', stops: [] };
+    j = go(go(j, toCard('sea', 'cloud')), toCard('cloud', 'river'));
+    expect(canFinish(r, j)).toBe(false);
+    const first = routeOf(j);
+    expect(first).toEqual(['sea', 'cloud', 'river']);
+    let k: Journey = { start: 'sea', stops: [] };
+    k = go(go(k, toCard('sea', 'cloud')), toCard('cloud', 'ground'));
+    expect(canFinish(r, k, first)).toBe(false);
+    k = go(k, toCard('ground', 'river'));
+    expect(canFinish(r, k, first)).toBe(true);
+    expect(partsAt(first, routeOf(k))).toBe(2);
+    for (let s = 1; s <= 100; s++) {
+      const four = makeRound(4, new Rng(s), false);
+      expect(PAIRS_4.some(([a, b]) => a === four.start && b === four.goal)).toBe(true);
     }
   });
 });

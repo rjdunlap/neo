@@ -4,6 +4,9 @@ export const VOICE = {
   'drop.instruct.1': ['Where can the drop go? Tap a picture.'],
   'drop.instruct.2': ['Our friend wants the drop at the {place}. Tap pictures to get it there.'],
   'drop.instruct.3': ['Can water really go there? Tap a place it can go.'],
+  'drop.instruct.4': ['Our friend wants the drop at the {place}. Find a way there.'],
+  'drop.another': ['Now find a different way to the {place}.'],
+  'drop.twoways': ['Two different ways to the {place}! Water can take more than one path.'],
   'drop.vapour': ['We draw dots so you can follow it. Real water vapour is invisible.'],
   'drop.evaporate': ['Up it goes!'],
   'drop.evaporate.why': [

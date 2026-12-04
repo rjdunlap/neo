@@ -47,9 +47,9 @@ const all = Array.from(
 );
 
 describe.each(Object.entries(views))('Adventure Walk upright on %s', (_, v) => {
-  it('covers levels 1 to 5', () => expect(all).toEqual([1, 2, 3, 4, 5]));
+  it('covers levels 1 to 6', () => expect(all).toEqual([1, 2, 3, 4, 5, 6]));
 
-  it.each(all.filter((l) => !planFor(l).trails))(
+  it.each(all.filter((l) => !planFor(l).trails && !planFor(l).long))(
     'level %i, a stop: the two ways, the friend’s picture and the companion stand apart',
     (level) => {
       const l = stopLayout(v, level);
@@ -95,6 +95,25 @@ describe.each(Object.entries(views))('Adventure Walk upright on %s', (_, v) => {
         v,
         [
           ...l.flags.map((f, i) => rect(`flag ${i + 1}`, f)),
+          rect('friend', l.badge!),
+          rect('companion', walkerArea(mapSpot(l, at))),
+        ],
+        `at ${at}`,
+      );
+  });
+
+  it('level 6: both halves of the five tiles, the friend’s picture and the companion wherever it stands', () => {
+    const l = mapLayout(v, 6, 'sweep');
+    expect(l.tiles).toHaveLength(5);
+    const halves = l.tiles.flatMap((t, i) => [
+      { i, r: { x: t.x, y: t.y, w: t.w / 2, h: t.h } },
+      { i, r: { x: t.x + t.w / 2, y: t.y, w: t.w / 2, h: t.h } },
+    ]);
+    for (let at = -1; at <= 5; at++)
+      check(
+        v,
+        [
+          ...halves.filter((h) => h.i !== at).map((h, k) => rect(`way ${k + 1}`, h.r)),
           rect('friend', l.badge!),
           rect('companion', walkerArea(mapSpot(l, at))),
         ],

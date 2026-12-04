@@ -5083,6 +5083,8 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
             });
           for (let n = 0; n < 2; n++) {
             await idle(n);
+            // The pair's instruction waits behind the last pair's lesson line (U7 R4); a Go before it is heard only hears it.
+            await page.waitForFunction(() => !neo.scene.game.waiting, null, { timeout: 20000 });
             if (n === 0) {
               await page.evaluate(() => {
                 const g = neo.scene.game,
@@ -5119,10 +5121,10 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
               await touch(0, 'ramp');
               // A guess on the side the taller-goes-farther rule says, placed in the guess zone.
               await page.evaluate(async () => {
-                const R = await import('/src/games/ramp-race/logic.ts');
+                const { shelfLayout } = await import('/src/games/ramp-race/layout.ts');
                 const g = neo.scene.game;
                 const side = g.lanes[0].setup.height > g.records[0].setup.height ? 'past' : 'before';
-                const z = R.shelfLayout(neo.view, g.records[0].stop).guess[side];
+                const z = shelfLayout(neo.view, g.records[0].stop, g.lanes.length).guess[side];
                 const p = g.guessHit.toGlobal({ x: z.x + z.w / 2, y: g.lanes[0].floorY - 40 });
                 kit.tap(p.x, p.y);
               });

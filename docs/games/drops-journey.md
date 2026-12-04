@@ -10,19 +10,20 @@
 | --- | --- |
 | preschool | 1 |
 | pre-K | 1–2 |
-| school | 2–3 |
+| school | 2–4 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Where can the drop go? Three places, finish after three stops |
 | 2 | Send it to the postcard's place, any lawful route |
 | 3 | Can it go there? One uphill place it can't reach is a miss |
+| 4 | Many routes: two different ways to the same postcard |
 
 <!-- end generated -->
 
 **Starts as:** tap a picture card to send a water drop between the sea, a cloud, a river, snow on the mountain top and the ground
 
-**Grows into:** levels 1–3: three places and a leaf after three stops (nothing wrong; the sun lifts the drop as dotted vapour, rain and snow fall, it runs downhill or soaks in); reach a postcard place such as the snow by any lawful route, with the pet replaying the trip in the book; then one uphill can't-go card per stop (the sea, the river and the ground each have one) is a miss and greys, and the second miss glows the cause with its driver badges (one hint). Show me points at a lawful card (level 2: the next on a shortest route). Tinker Lab
+**Grows into:** levels 1–4: three places and a leaf after three stops (nothing wrong; the sun lifts the drop as dotted vapour, rain and snow fall, it runs downhill or soaks in); reach a postcard place such as the snow by any lawful route, with the pet replaying the trip in the book; then one uphill can't-go card per stop (the sea, the river and the ground each have one) is a miss and greys, and the second miss glows the cause with its driver badges (one hint). Show me points at a lawful card (level 2: the next on a shortest route). Level 4, *Many routes* (school): get the drop to the postcard's place, then find a different way there; both trips stay on screen, the first under a one-dot flag, and the second way's stops from where it parted are outlined in gold. Tinker Lab
 
 ## Design notes
 
@@ -30,6 +31,6 @@
 
 Levels (preschool 1, pre-K 1–2, school 2–3): 1 "Where can the drop go?": three places, a leaf after three stops, nothing wrong. 2 "Send it to the postcard's place": a postcard names a goal (authored sea to snow) and any lawful route reaches it; the cloud offers five cards (four moves and stay), wrapping to two rows in portrait; the leaf comes when the goal is reached. 3 "Can it go there?": one uphill can't-go card per stop where one exists (the sea, the river and the ground); tapping it is a miss, the card greys and the drop stays. The book replays the trip.
 
-Misses and hints: levels 1–2 have no misses. At level 3 a can't-go card is one miss; the second miss lights the causal glow with the driver badges (sun, rain, snow, downhill; one hint). The pause sheet's Show me points at a lawful card (level 2: the next on a shortest route), one hint per pointed card. The idle cue pointing the definition describes is not built; the shell's idle repeat of the instruction stays. Nothing is kept. Two lines follow their sources rather than the definition: groundwater "can seep back out into the river" (no "slowly") and the sublimation line "The sun can turn a little snow straight into vapour." Tinker Lab.
+Misses and hints: levels 1–2 have no misses. At level 3 a can't-go card is one miss; the second miss lights the causal glow with the driver badges (sun, rain, snow, downhill; one hint). The pause sheet's Show me points at a lawful card (level 2: the next on a shortest route), one hint per pointed card. The idle cue pointing the definition describes is not built; the shell's idle repeat of the instruction stays. Level 4 ([definition](../definitions/drops-journey-4.md), [PR #2789](https://github.com/rjdunlap/neo/pull/2789)) has no misses and no stay card: `offer4` shows only moves to places not yet on the trip that still lead to the postcard, and on the second trip only ones that still lead there a different way, so she can never get stuck or repeat the first way; Show me points along the first shortest way still open. Held upright, the first way's strip sits above the strip of the trip in progress and the land gives up that height; sideways it sits below. Starting over starts both ways over; the book replays the first way, then the second. Nothing is kept. Two lines follow their sources rather than the definition: groundwater "can seep back out into the river" (no "slowly") and the sublimation line "The sun can turn a little snow straight into vapour." Tinker Lab.
 
 **Upright on a phone (2026-11-18).** Plays held upright at every level 1–3. The layout moved from `logic.ts` into a pure `layout.ts` (`journeyLayout`, `stripRoom`, `STRIP_STEP` and the sizes). Held upright (`view.upright`) the journey strip, the book and the leaf (level 2: the postcard) sit in one row just above the cards, so every touch is within the bottom 450 units (about 229 px of a 390 × 844 phone); the strip starts at the screen edge there and shows five stops (sideways up to six). The sweep called all three levels "fits" and the size checks passed, but a screenshot showed the book and the leaf, the tap that finishes the round, at the very top of a tall phone and the land stretched the full height. The land now sits on that row and is no taller than 1.25 times its width (`LAND_TALL`), leaving sky above on a tall phone, and the sea is drawn only to the land's floor (`Layout.seaFloor`) so the row lies on the meadow, not the water. Sideways and an upright tablet are unchanged, pinned by tests of exact values. `upright.test.ts` checks every level, every number of cards a stop deals (2, 3 or 5), on the three upright phone views, the captioned one and a short 375 × 601 one.

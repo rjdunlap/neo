@@ -99,8 +99,9 @@ export class EclipseGame extends Linked {
     }
     this.modelMoon = modelMoonArt(MODEL_MOON_R);
     this.modelMoon.eventMode = 'none';
-    this.modelMoon.addChild(this.modelTint);
-    this.picture.addChild(this.modelMoon);
+    this.modelTint.eventMode = 'none';
+    // The copper tint rides beside the Moon, not inside it: a Graphics cannot hold a child in Pixi v8.
+    this.picture.addChild(this.modelMoon, this.modelTint);
     this.requestSolar = solarCardArt();
     const reqArt = new Container();
     reqArt.addChild(frameArt(60), this.requestMoon, this.requestSolar);
@@ -240,6 +241,7 @@ export class EclipseGame extends Linked {
     const a = (this.pos.k * Math.PI) / 4;
     const p = { x: O.R * Math.cos(a), y: -O.R * Math.sin(a) };
     this.modelMoon.position.set(p.x, p.y);
+    this.modelTint.position.set(p.x, p.y);
     const inShadow = Math.abs(this.pos.k - SHADOW_STOP) < 0.35;
     if (inShadow) drawCopperMoon(this.modelTint, MODEL_MOON_R);
     else this.modelTint.clear();

@@ -50,7 +50,9 @@ import {
   stepHome,
   stopLayout,
   stopOrder,
+  stopsFor,
   tapFlag,
+  tapTile,
   trailWays,
   walkedThere,
   waysAt,
@@ -112,10 +114,17 @@ class AdventureWalk implements Game {
   /** Level 5: the companion has reached the picnic, so the trail it came by shows footprints. */
   private arrived = false;
   private callRun = 0;
+  /** How many landmarks this round passes (five on level 6's longer map). */
+  private readonly n: number;
+  /** Level 6: each tile's two halves, the way she taps (drawn slot 0 on the left). */
+  halfNodes: [Container, Container][] = [];
+  /** Level 6: each tile's picture, redrawn with footprints once its way is walked. */
+  private readonly tileArt: Container[] = [];
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
     this.plan = planFor(ctx.level);
+    this.n = stopsFor(ctx.level);
     this.state = startWalk(ctx.level, ctx.rng);
     this.lay = stopLayout(this.view, ctx.level);
     this.trail.eventMode = 'none';
@@ -154,6 +163,7 @@ class AdventureWalk implements Game {
     this.layout(this.view);
     this.drawStop(0);
     if (this.plan.trails) this.openTrails();
+    if (this.plan.long) this.openLong();
   }
 
   start() {
@@ -167,7 +177,7 @@ class AdventureWalk implements Game {
     else {
       void this.ctx.instruct('walk.instruct-follow', { friend });
       void this.ctx.tw.wait(2.6).then(() => {
-        if (!this.gone && !this.busy && !this.finished) void this.sayCall(0);
+        if (!this.gone && !this.busy && !this.finished && this.state.stop === 0) void this.sayCall(0);
       });
     }
   }
@@ -211,11 +221,11 @@ class AdventureWalk implements Game {
   }
 
   private drawTrailNow() {
-    drawTrail(this.trail, this.lay.trail.w, STOPS, this.shown);
+    drawTrail(this.trail, this.lay.trail.w, this.n, this.shown);
   }
 
   private stopAt(i: number): Stop {
-    return this.state.route.stops[Math.min(i, STOPS - 1)];
+    return this.state.route.stops[Math.min(i, this.n - 1)];
   }
 
   /** Put stop `i`'s two ways on the zones. */
@@ -233,6 +243,20 @@ class AdventureWalk implements Game {
   }
 
   update(_dt: number) {
+    if (this.plan.long) {
+      // Glow pulse on the asked way's half of the next tile once it is lit.
+      const lit = this.state.glow && !this.finished && this.state.stop < this.n;
+      this.tileGlow.visible = lit;
+      if (lit && this.mapLay) {
+        const t = this.mapLay.tiles[this.state.stop];
+        const x = askedSlot(this.stopAt(this.state.stop)) === 0 ? t.x : t.x + t.w / 2;
+        this.tileGlow
+          .clear()
+          .roundRect(x - 6, t.y - 8, t.w / 2 + 12, t.h + 16, 26)
+          .stroke({ width: 10, color: 0xfff08a, alpha: 0.6 + 0.3 * Math.sin(performance.now() / 180) });
+      }
+      return;
+    }
     if (this.plan.trails) {
       // Glow pulse on the called trail's flag once it is lit.
       const lit = this.state.trailGlow !== null && onTrails(this.state) && !this.finished;
@@ -290,6 +314,9 @@ class AdventureWalk implements Game {
 
   private speakGroup(group: readonly number[]) {
     const ways = this.callWays(group);
+    if (this.plan.long) this.pulseTiles(group);
+    if (ways.length === 3)
+      return this.ctx.say('walk.call.three', { first: ways[0], second: ways[1], third: ways[2] });
     if (ways.length === 2) return this.ctx.say('walk.call.two', { first: ways[0], second: ways[1] });
     return this.ctx.say('walk.call.one', { way: ways[0] });
   }
@@ -302,11 +329,11 @@ class AdventureWalk implements Game {
       if (onTrails(this.state) && !this.busy) void this.sayTrailCall();
       return;
     }
-    if (this.map) {
+    if (this.map && !this.plan.long) {
       if (onMap(this.state)) void this.ctx.say('walk.home-start');
       return;
     }
-    if (this.state.stop >= STOPS) return;
+    if (this.state.stop >= this.n) return;
     if (!this.plan.calls) {
       void this.ctx.say('walk.instruct-pick', { friend: FRIEND_NAMES[this.state.route.friend] });
       return;
@@ -325,7 +352,7 @@ class AdventureWalk implements Game {
   // ---- Touches ----------------------------------------------------------------------------------------------------
 
   private touchZone(slot: 0 | 1) {
-    if (this.busy || this.finished || this.state.stop >= STOPS) return;
+    if (this.busy || this.finished || this.state.stop >= this.n) return;
     const r = this.lay.zones[slot];
     const node = this.zoneNodes[slot];
     sfx.tick();
@@ -475,6 +502,13 @@ class AdventureWalk implements Game {
     this.mapPath.clear();
     // At level 5 the three ribbons are the path.
     if (!this.plan.trails) dotted(this.mapPath, [...l.path], 0xfff7d6, 7);
+    // Each half sits at its own way's centre, so a tap aimed at the half's origin (the ghost finger, the guided hand) lands on it.
+    this.halfNodes.forEach((pair) =>
+      pair.forEach((h, slot) => {
+        h.position.set((slot === 0 ? -1 : 1) * (TILE.w / 4), 0);
+        h.hitArea = new Rectangle(-TILE.w / 4, -TILE.h / 2, TILE.w / 2, TILE.h);
+      }),
+    );
     this.door.position.set(l.path[0].x, l.path[0].y);
     this.tileNodes.forEach((n, i) => {
       const t = l.tiles[i];
@@ -487,7 +521,7 @@ class AdventureWalk implements Game {
     if (this.plan.trails) this.drawRibbons();
     if (this.busy) return;
     this.sizeMapWalker();
-    const end = l.path[STOPS + 1];
+    const end = l.path[this.n + 1];
     this.picnic?.position.set(end.x, end.y);
     const feet = this.mapFeet();
     this.walker.position.set(feet.x, feet.y);
@@ -510,6 +544,32 @@ class AdventureWalk implements Game {
     this.tileGlow.visible = false;
     map.addChild(this.mapPath, this.door);
     const trails = !!this.plan.trails;
+    if (this.plan.long) {
+      this.tileNodes = this.state.route.stops.map((_, i) => {
+        const node = new Container();
+        node.eventMode = 'passive';
+        const art = new Container();
+        art.eventMode = 'none';
+        this.tileArt[i] = art;
+        node.addChild(art);
+        this.drawTileArt(i);
+        const halves = [0, 1].map((slot) => {
+          const h = new Container();
+          h.label = `stop ${i + 1} way ${slot + 1}`;
+          onTap(h, () => this.touchHalf(i, slot as 0 | 1), { cooldown: 120 });
+          node.addChild(h);
+          return h;
+        }) as [Container, Container];
+        this.halfNodes[i] = halves;
+        map.addChild(node);
+        return node;
+      });
+      map.addChild(this.tileGlow);
+      this.layoutMap();
+      this.ctx.stage.addChildAt(map, this.ctx.stage.getChildIndex(this.walker));
+      this.sizeMapWalker();
+      return map;
+    }
     if (trails)
       for (let t = 0; t < TRAILS; t++) {
         const u = new Graphics();
@@ -908,6 +968,196 @@ class AdventureWalk implements Game {
     this.ctx.finish({ misses: this.state.misses, hints: this.state.hints });
   }
 
+  // ---- A longer map (level 6) -------------------------------------------------------------------------------------
+
+  /** Level 6 is on the map from the start: the companion at its door, the friend waiting on the blanket at the far end. */
+  private openLong() {
+    this.zoneNodes.forEach((n) => (n.visible = false));
+    this.trail.visible = false;
+    this.makePicnic();
+    this.picnic!.scale.set(0.5);
+    this.at = -1;
+    this.buildMap();
+    this.ctx.stage.addChildAt(this.picnic!, this.ctx.stage.getChildIndex(this.walker));
+  }
+
+  /** Stop `i`'s tile with both of its ways, and footprints on the one walked. */
+  private drawTileArt(i: number) {
+    const art = this.tileArt[i];
+    const stop = this.stopAt(i);
+    const ways = waysAt(stop);
+    const taken = this.state.taken[i];
+    art.removeChildren().forEach((c) => c.destroy({ children: true }));
+    art.addChild(
+      mapTile(
+        stop.landmark,
+        [ways[stop.first].key, ways[1 - stop.first].key],
+        taken === null ? null : taken === stop.first ? 0 : 1,
+        TILE.w,
+        TILE.h,
+      ),
+    );
+  }
+
+  /** Each named landmark's tile pulses as the friend calls its way. */
+  private pulseTiles(group: readonly number[]) {
+    const run = ++this.callRun;
+    group.forEach((stop, k) => {
+      void this.ctx.tw.wait(0.5 + k * 0.9).then(() => {
+        if (this.gone || run !== this.callRun) return;
+        const node = this.tileNodes[stop];
+        if (!node) return;
+        this.ctx.tw.kill(node.scale);
+        node.scale.set(1.1);
+        void this.ctx.tw.to(node.scale, { x: 1, y: 1 }, { duration: 0.5, ease: ease.outBack });
+      });
+    });
+  }
+
+  private touchHalf(i: number, slot: 0 | 1) {
+    if (this.busy || this.finished || !this.map) return;
+    const res = tapTile(this.state, i, slot);
+    if (res.kind === 'ignored') return;
+    sfx.tick();
+    const node = this.tileNodes[i];
+    this.ctx.tw.kill(node.scale);
+    node.scale.set(0.95);
+    void this.ctx.tw.to(node.scale, { x: 1, y: 1 }, { duration: 0.25, ease: ease.outBack });
+    if (res.kind === 'follow') {
+      // Not the next place along the path: a wiggle, a shimmer along the path to it, nothing counted.
+      this.ctx.tw.kill(node);
+      node.rotation = -0.06;
+      void this.ctx.tw.to(node, { rotation: 0 }, { duration: 0.35, ease: ease.outBack });
+      this.shimmer(res.next);
+      void this.ctx.say('walk.follow', { place: LANDMARK_NAMES[this.stopAt(res.next).landmark] });
+      return;
+    }
+    this.busy = true;
+    if (res.kind === 'other') void this.wrongHalf(i, slot, res.took.phrase, res.asked.phrase, res.glow);
+    else if (res.kind === 'go') void this.walkHalf(i, slot, res.way, res.arrived);
+  }
+
+  /** Sparkles along the dotted path from the companion to the next landmark's tile. */
+  private shimmer(next: number) {
+    const l = this.mapLay;
+    if (!l) return;
+    const from = mapSpot(l, this.at);
+    const t = l.tiles[next];
+    const to = { x: t.x + t.w / 2, y: t.y + t.h / 2 };
+    for (let k = 1; k <= 5; k++)
+      void this.ctx.tw.wait(k * 0.08).then(() => {
+        if (this.gone) return;
+        const p = lerp(from, to, k / 5);
+        this.ctx.particles.burst(p.x, p.y, {
+          kind: 'dot',
+          colors: [0xffffff, 0xfff3a0],
+          count: 6,
+          speed: [30, 90],
+          gravity: 0,
+          life: [0.3, 0.5],
+        });
+      });
+  }
+
+  /** Where the companion goes in at stop `i`'s tile and comes out, on the side it arrives from and leaves by. */
+  private passYs(i: number): [number, number, number] {
+    const l = this.mapLay!;
+    const t = l.tiles[i];
+    const cy = t.y + t.h / 2;
+    const before = l.path[i];
+    const after = l.path[i + 2];
+    const top = t.y + 70;
+    const bottom = t.y + t.h - 10;
+    // In from the side the path arrives on; where it arrives level, out towards the side it leaves by.
+    const fromAbove = Math.abs(before.y - cy) > 40 ? before.y < cy : after.y > cy;
+    return fromAbove ? [top, cy + 35, bottom] : [bottom, cy + 35, top];
+  }
+
+  /** The other way: the companion walks to the tile, starts that way, stops and turns back; the friend names both ways. */
+  private async wrongHalf(i: number, slot: 0 | 1, took: string, asked: string, glow: boolean) {
+    const { tw } = this.ctx;
+    const x = laneX(this.mapLay!.tiles[i], slot);
+    const [y0, y1] = this.passYs(i);
+    sfx.boing();
+    await tw.to(this.walker, { x, y: y0 }, { duration: 0.5, ease: ease.inOutSine });
+    if (this.gone) return;
+    await tw.to(this.walker, { x, y: y0 + (y1 - y0) * 0.3 }, { duration: 0.2, ease: ease.outQuad });
+    if (this.gone) return;
+    const back = mapSpot(this.mapLay!, this.at);
+    await tw.to(this.walker, { x: back.x, y: back.y }, { duration: 0.6, ease: ease.inOutSine });
+    if (this.gone) return;
+    this.busy = false;
+    this.layoutMap();
+    await this.ctx.say('walk.other', { took, asked });
+    if (glow && !this.gone) void this.ctx.say('walk.hint-glow');
+  }
+
+  /** The asked way: along the path to the tile and through that way, footprints left on it; the second call after the third. */
+  private async walkHalf(i: number, slot: 0 | 1, way: Way, arrived: boolean) {
+    const { tw } = this.ctx;
+    const x = laneX(this.mapLay!.tiles[i], slot);
+    const ys = this.passYs(i);
+    this.callRun++;
+    await tw.to(this.walker, { x, y: ys[0] }, { duration: 0.5, ease: ease.inOutSine });
+    if (this.gone) return;
+    for (const y of ys.slice(1)) {
+      sfx[way.sound]();
+      await tw.to(this.walker, { x, y }, { duration: 0.35, ease: ease.inOutSine });
+      if (this.gone) return;
+    }
+    this.drawTileArt(i);
+    const said = this.ctx.say('walk.went', { text: cap(way.phrase) });
+    this.at = i;
+    const feet = mapSpot(this.mapLay!, i);
+    await tw.to(this.walker, { x: feet.x, y: feet.y }, { duration: 0.3, ease: ease.inOutSine });
+    if (this.gone) return;
+    if (arrived) {
+      await said;
+      if (this.gone) return;
+      await this.picnicAgain();
+      return;
+    }
+    this.busy = false;
+    this.layoutMap();
+    if (callAt(this.state.route, this.state.stop)) {
+      // Halfway: the companion waits on the path while the friend calls the last ways.
+      this.busy = true;
+      await said;
+      if (this.gone) return;
+      this.busy = false;
+      await this.sayCall(this.state.stop);
+    }
+  }
+
+  /** After the fifth landmark: on to the blanket, sit beside the friend, and the round is done. */
+  private async picnicAgain() {
+    const { tw } = this.ctx;
+    this.at = this.n;
+    await tw.to(this.walker, mapSpot(this.mapLay!, this.n), { duration: 0.8, ease: ease.inOutSine });
+    if (this.gone) return;
+    this.finished = true;
+    this.busy = false;
+    this.layoutMap();
+    const spot = mapSpot(this.mapLay!, this.n);
+    [4, 5, 6, 8, 9].forEach((s, i) => void tw.wait(i * 0.12).then(() => !this.gone && sfx.pluck(s, 0.25)));
+    this.ctx.particles.burst(spot.x, spot.y - 40, {
+      kind: 'dot',
+      colors: [0xfff3a0, 0xffffff, 0xff9ac1],
+      count: 26,
+      speed: [120, 300],
+      gravity: 200,
+      life: [0.6, 1],
+    });
+    this.friend?.setMood('happy');
+    this.walker.cheer();
+    await this.ctx.say('walk.arrive', { friend: FRIEND_NAMES[this.state.route.friend] });
+    if (this.gone) return;
+    sfx.tada();
+    await tw.wait(1);
+    if (this.gone) return;
+    this.ctx.finish({ misses: this.state.misses, hints: this.state.hints });
+  }
+
   // ---- Help -------------------------------------------------------------------------------------------------------
 
   /** The pause sheet's Show a hint: light the asked way (a hint, once per stop); asked again, say the request. */
@@ -915,6 +1165,12 @@ class AdventureWalk implements Game {
     if (this.finished || this.busy) return;
     const next = nextHome(this.state);
     const r = askHint(this.state);
+    if (this.plan.long) {
+      // The asked way on the next tile glows (once per stop); asked again, the friend calls again.
+      if (r === 'glow') void this.ctx.say('walk.hint-glow');
+      else this.replay();
+      return;
+    }
     if (this.plan.trails) {
       // The called trail's flag glows (the pick's one hint); asked again, the friend calls again.
       if (r === 'glow') void this.ctx.say('walk.hint-glow');
@@ -936,6 +1192,15 @@ class AdventureWalk implements Game {
   restart() {
     if (this.finished || this.busy) return;
     restart(this.state);
+    if (this.plan.long) {
+      // Back at the door with every footprint cleared: the same route and the same calls.
+      this.callRun++;
+      this.at = -1;
+      for (let i = 0; i < this.n; i++) this.drawTileArt(i);
+      this.layoutMap();
+      void this.sayCall(0);
+      return;
+    }
     if (this.plan.trails) {
       // Home again with every mark and footprint cleared, the same trails and calls.
       this.lookRun++;
@@ -962,6 +1227,14 @@ class AdventureWalk implements Game {
 
   autotouch(): TouchIntent | null {
     if (this.finished || this.busy) return null;
+    if (this.plan.long) {
+      if (this.state.stop >= this.n) return null;
+      if (this.badgeNode && !this.shownReplay) {
+        this.shownReplay = true;
+        return { tap: { on: this.badgeNode } };
+      }
+      return { tap: { on: this.halfNodes[this.state.stop][botSlot(this.state)] } };
+    }
     if (this.plan.trails) {
       if (!onTrails(this.state)) return null;
       if (this.badgeNode && !this.shownReplay) {
@@ -971,7 +1244,7 @@ class AdventureWalk implements Game {
       return { tap: { on: this.flagNodes[calledTrail(this.state)] } };
     }
     if (this.map) return onMap(this.state) ? { tap: { on: this.tileNodes[nextHome(this.state)] } } : null;
-    if (this.state.stop >= STOPS) return null;
+    if (this.state.stop >= this.n) return null;
     if (this.ctx.level === 3 && this.state.stop === 1 && this.badgeNode && !this.shownReplay) {
       this.shownReplay = true;
       return { tap: { on: this.badgeNode } };

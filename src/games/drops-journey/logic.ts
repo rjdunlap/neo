@@ -70,22 +70,24 @@ export interface Journey {
   stops: Stop[];
 }
 
+export type Level = 1 | 2 | 3 | 4;
 export interface Plan {
-  level: 1 | 2 | 3;
+  level: Level;
   name: string;
 }
 export const PLANS: readonly Plan[] = [
   { level: 1, name: 'Where can the drop go? Three places, finish after three stops' },
   { level: 2, name: "Send it to the postcard's place, any lawful route" },
   { level: 3, name: "Can it go there? One uphill place it can't reach is a miss" },
+  { level: 4, name: 'Many routes: two different ways to the same postcard' },
 ];
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 1 },
   prek: { min: 1, max: 2 },
-  school: { min: 2, max: 3 },
+  school: { min: 2, max: 4 },
 };
 export function planFor(level: number): Plan {
-  return PLANS[Math.max(1, Math.min(3, Math.round(level))) - 1];
+  return PLANS[Math.max(1, Math.min(4, Math.round(level))) - 1];
 }
 
 /** Level 1 plays among three places only; the snow and the ground are scenery. */
@@ -100,8 +102,21 @@ export const PAIRS: readonly (readonly [Place, Place])[] = [
   ['river', 'snow'],
 ];
 
+/**
+ * Level 4's postcards: (start, goal), each with at least two simple paths (no place twice), so a different second way
+ * always exists. The cloud is never the postcard; the first pair is the authored round.
+ */
+export const PAIRS_4: readonly (readonly [Place, Place])[] = [
+  ['sea', 'river'],
+  ['river', 'sea'],
+  ['snow', 'river'],
+  ['snow', 'sea'],
+  ['cloud', 'sea'],
+  ['ground', 'sea'],
+];
+
 export interface Round {
-  level: 1 | 2 | 3;
+  level: Level;
   start: Place;
   goal: Place | null;
 }
@@ -114,7 +129,10 @@ export function makeRound(level: number, rng: Rng, authored: boolean): Round {
     const [start, goal] = authored ? PAIRS[0] : rng.pick(PAIRS);
     return { level: 2, start, goal };
   }
-  return { level: 3, start: authored ? 'sea' : rng.pick(['sea', 'river', 'ground'] as const), goal: null };
+  if (plan.level === 3)
+    return { level: 3, start: authored ? 'sea' : rng.pick(['sea', 'river', 'ground'] as const), goal: null };
+  const [start, goal] = authored ? PAIRS_4[0] : rng.pick(PAIRS_4);
+  return { level: 4, start, goal };
 }
 
 /** Every lawful choice from a place at a level (moves, then stay). Level 1 keeps to its three places. */
@@ -151,7 +169,8 @@ export function offer(level: number, from: Place, rng: Rng, authored = false): C
 
 /** The most cards any stop offers at a level (the land keeps one size for the round). */
 export function maxCards(level: number): number {
-  return planFor(level).level === 2 ? 5 : 3;
+  const l = planFor(level).level;
+  return l === 2 ? 5 : l === 4 ? 4 : 3;
 }
 
 export function isLawful(c: Choice): boolean {
@@ -177,10 +196,83 @@ export function moves(j: Journey): number {
   return j.stops.filter((s) => s.via !== 'stay').length;
 }
 
-export function canFinish(round: Round, j: Journey): boolean {
+/**
+ * Level 4 passes `first`, the first trip's route once it has reached the postcard: the round finishes when a second,
+ * different trip gets there too (`offer4` never lets it repeat the first).
+ */
+export function canFinish(round: Round, j: Journey, first: readonly Place[] | null = null): boolean {
   if (round.level === 1) return j.stops.length >= 3;
   if (round.level === 2) return round.goal !== null && here(j) === round.goal && j.stops.length > 0;
+  if (round.level === 4)
+    return first !== null && round.goal !== null && here(j) === round.goal && j.stops.length > 0;
   return moves(j) >= 4;
+}
+
+// ---- level 4: many routes ----
+
+/** The places a trip has visited, start first. */
+export function routeOf(j: Journey): Place[] {
+  return [j.start, ...j.stops.map((s) => s.place)];
+}
+
+const sameRoute = (a: readonly Place[], b: readonly Place[]) =>
+  a.length === b.length && a.every((p, i) => p === b[i]);
+
+/**
+ * Every whole route that carries `route` on to `goal` by moves to places not yet on it, in table order (so the first
+ * of the shortest is always the same one). A route already at the goal is its own only completion.
+ */
+export function completions(route: readonly Place[], goal: Place): Place[][] {
+  const end = route[route.length - 1];
+  if (end === goal) return route.length > 1 ? [route.slice()] : [];
+  return MOVES[end].filter((m) => !route.includes(m.to)).flatMap((m) => completions([...route, m.to], goal));
+}
+
+/** Every simple path from `start` to `goal` (no place twice). */
+export function simplePaths(start: Place, goal: Place): Place[][] {
+  return completions([start], goal);
+}
+
+/** True when the route can still reach `goal` without revisiting a place, and (given `first`) by a different way. */
+export function stillOpen(
+  route: readonly Place[],
+  goal: Place,
+  first: readonly Place[] | null = null,
+): boolean {
+  return completions(route, goal).some((r) => !first || !sameRoute(r, first));
+}
+
+/** Level 4's cards: every move from the route's end that keeps a (new) way open, in table order. No stay. */
+export function offer4(
+  route: readonly Place[],
+  goal: Place,
+  first: readonly Place[] | null = null,
+): Choice[] {
+  const end = route[route.length - 1];
+  if (end === goal && route.length > 1) return [];
+  return MOVES[end]
+    .filter((m) => !route.includes(m.to) && stillOpen([...route, m.to], goal, first))
+    .map((m): Choice => ({ kind: 'move', ...m }));
+}
+
+/** Level 4's hint: the next place on the first shortest route still open (different from `first` once it is set). */
+export function hint4(
+  route: readonly Place[],
+  goal: Place,
+  first: readonly Place[] | null,
+  cards: readonly Choice[],
+): number {
+  const open = completions(route, goal).filter((r) => !first || !sameRoute(r, first));
+  const best = open.reduce<Place[] | null>((a, r) => (a && a.length <= r.length ? a : r), null);
+  const next = best?.[route.length];
+  const i = cards.findIndex((c) => c.kind === 'move' && c.to === next);
+  return i >= 0 ? i : 0;
+}
+
+/** The index of the first stop where two routes part (both start at the same place), or -1 if one contains the other. */
+export function partsAt(a: readonly Place[], b: readonly Place[]): number {
+  for (let i = 0; i < Math.min(a.length, b.length); i++) if (a[i] !== b[i]) return i;
+  return -1;
 }
 
 /** When the leaf glows to suggest stopping (not a hint): six stops at level 1, six moves at level 3. */

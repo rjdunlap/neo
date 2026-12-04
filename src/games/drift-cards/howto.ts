@@ -18,6 +18,11 @@ export const HOW_TO: GameHowTo = {
       text: 'Tap two boats whose cards would land somewhere different for every patch. Press Drop, then lay in the patch that fits the returned cards and press Check.',
     },
     { from: 5, to: 5, text: 'Tap where each card will wash up: a beach, or the island if it runs into it.' },
+    {
+      from: 6,
+      to: 6,
+      text: 'Watch where the summer cards wash up, tap the flag to make it winter, then tap where each card will wash up now.',
+    },
   ],
   finish: 'The round ends when every card has been found.',
   note: [
@@ -48,6 +53,18 @@ export const HOW_TO: GameHowTo = {
       text: 'Water that meets the island goes round it; a card that runs straight into it lands on its shore. Misses and hints count as at level 1: the first card is a free guess.',
     },
     {
+      from: 6,
+      to: 6,
+      text: 'In winter, sideways currents turn with the wind and downward ones stay. Summer is for watching. The first winter card is a free guess; then misses and hints count as at level 1.',
+    },
+    {
+      from: 6,
+      to: 6,
+      text: 'Some real surface currents turn with the seasonal wind, though rarely as neatly as in this pretend sea.',
+    },
+    {
+      from: 1,
+      to: 5,
       text: 'A pretend sea whose currents stay still. Real currents are driven by wind, tides and differences in the water, so they shift; scientists really do learn about them from drift cards that finders report.',
     },
     {

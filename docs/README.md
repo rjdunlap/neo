@@ -45,6 +45,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | --- | --- |
 | [`rework/`](rework/README.md) | The creature-world target, its work items (RW10 packet: [collection book](rework/COLLECTION-BOOK.md); RW11 packet: [forms and talents](rework/FORMS-AND-TALENTS.md)) and the concept art (proposed until delivered) |
 | [`definitions/`](definitions/) | One buildable definition per game or feature; read only the section for the level being built |
+| [Down We Go, level 5: Who glows](definitions/down-we-go-who-glows.md) | Oceans study, from Down We Go's *What comes next* (pre-K and school): hood the lantern where the sun dial is shut and tap the friends still shining by their own light; daylight, lantern light and a friend's glow kept apart, no seaweed, NOAA-sourced wording |
 | [Bubble Cannon, levels 1–5](definitions/bubble-cannon.md) | Chunk 26, a new upright-ready Bubble Beach game: point and let go to send a bubble up at a hanging hex cluster; three of a colour pop, anything left hanging drifts down with its friend, posts bounce it; nothing descends or runs out |
 | [Row Together, levels 1–3](definitions/row-together.md) | Chunk 16, a new upright-ready Bubble Beach game for two: a grown-up and she each row one oar of a raft carrying a picnic across a river; one side turns it, together goes straight; the river always delivers the basket |
 | [Tangram Town, level 12: Build and keep](definitions/tangram-town-build-and-keep.md) | Dive slice 7, school top `[5, 6, 7, 8, 9, 12]`: four reusable shape stacks on a blank board with edge/vertex snapping (`22`/`26` units), free turn/flip/removal, a two-piece gentle ending on the green arrow, and a bounded, repaired `TangramCreation` slot in `creations.ts` |
@@ -128,6 +129,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Sand Table 5–6](definitions/sand-table-5-6.md) | Levels 5–6: blow the same hill bare and with a grass mat and compare the blown grains; then place two of four grass mats and sand fences so a path stays clear and a dune grows at the flag; school |
 | [Truth Bridge](definitions/truth-bridge.md) | Mark each islander Straight or Topsy until every sentence fits its speaker, then cross; levels 1–4 (the top adds planks), in two batches; grown-up, Lantern Lake |
 | [Key It Out](definitions/key-it-out.md) | Name six or nine sketched invented creatures from a field guide's yes-or-no key (later with hidden parts, margin notes and a habits table); right names are stamped three at a time; levels 1–4, both batches built; grown-up, Lantern Lake |
+| [Puppet Workshop, level 5: A second cam shape](definitions/puppet-workshop-5.md) | Machines and tools slice 4 follow-up, school level 5: swap between a 1-bump and a convex 2-bump cam (`r₀ + s + s″ >= 34 > 0`) on a spare peg, turn/flip the mounted cam, and crank one full turn to match bob count and bow/stretch at the look |
 | [Jar Clues](definitions/jar-clues.md) | Guess how many pebbles a jar holds, cross off the numbers each clue rules out on a 1–60 board, and choose between the last two or three by eye before the jar is poured and counted; levels 1–4, both batches built; grown-up, Lantern Lake |
 | [Lift Rounds](definitions/lift-rounds.md) | Take every rider to their stop above or below the water two or three at a time in a lift, counting every stop travelled; fewest stops shown at the finish; levels 1–4 in two batches; grown-up, Lantern Lake |
 | [Box Balance](definitions/box-balance.md) | Find what each lettered box weighs on one to three level seesaws by taking the same off both trays, sharing, and swapping in what balances on another seesaw; fewest moves shown at the finish; levels 1–4, defined; grown-up, Lantern Lake |
@@ -151,11 +153,14 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Measuring Post 6](definitions/measuring-post-6.md) | Level 6, together and left: add two amounts in m and cm, kg and g or L and mL across the unit, then take a piece away; grown-up, built |
 | [Memory Desk 4](definitions/memory-desk-4.md) | Level 4, picture hatches: one hatch per kind of picture, set from a sign row that shows the window after some steps; grown-up |
 | [Memory Desk 5](definitions/memory-desk-5.md) | Level 5, old pictures: eight arrivals, four picture hatches, and a sign row with a picture kept from three or more steps back; grown-up |
-| [Drift Cards 4](definitions/drift-cards-4.md) | Level 4, fewest cards: pick the two boats whose cards would land somewhere different for every patch under the fog, then read the returns; grown-up; defined, not built |
-| [Drift Cards 5](definitions/drift-cards-5.md) | Level 5, an island in the sea: tap the beach, or the island, each card reaches, as a single land cell splits the current; school, between levels 2 and 3; defined, not built |
+| [Drop's Journey 4](definitions/drops-journey-4.md) | Level 4, many routes: get the drop to the postcard's place, then find a different way there, with both trips shown together; school, after level 3; defined, not built |
+| [Drift Cards 4](definitions/drift-cards-4.md) | Level 4, fewest cards: pick the two boats whose cards would land somewhere different for every patch under the fog, then read the returns; grown-up; built |
+| [Drift Cards 5](definitions/drift-cards-5.md) | Level 5, an island in the sea: tap the beach, or the island, each card reaches, as a single land cell splits the current; school, between levels 2 and 3; built |
+| [Drift Cards 6](definitions/drift-cards-wind.md) | Level 6, the wind changes: summer's cards ride, she taps the flag to turn the wind, every sideways current reverses, and she predicts where each card washes up in winter; school, after level 5; defined, not built |
 | [Pack & Unpack 4](definitions/pack-unpack-grownup.md) | Level 4, which way round: six stops in any order, a crate that empties from the top and a bench to repack; grown-up; defined, not built |
 | [Sea Lift 6](definitions/sea-lift-6.md) | Level 6, the ride log: legs up and down across the water to where a friend ends, or back to where one got on; grown-up |
 | [Garden Rows level 11](definitions/garden-rows-bee.md) | Puzzle-pages PP4, The bee counts tall flowers: a 3×3 bed with visibility clues viewed from each gate |
+| [Adventure Walk 6](definitions/adventure-walk-6.md) | Level 6, a longer map: the friend calls three ways, then two, and she taps each way on its place along a five-place map; school, after level 5; defined, not built |
 | [Garden Rows level 12](definitions/garden-rows-two-flower-beds.md) | Two-flower beds: a 4×4 bed with two packets, two of each flower in every row and column; school 11–12 |
 | [Campsite](definitions/campsite.md) | Puzzle-pages PP6, school level 1: pitch three tents using row and column counts and one shared-edge pairing per tree |
 | [Campsite 2](definitions/campsite-2.md) | Level 2, big camp: a 7 × 7 camp with eight trees for grown-ups, an audited bank and a rule solver for help |
@@ -212,6 +217,7 @@ Each is dated and keeps its numbered proposals (P1…, U1…); what was adopted 
 | [PROJECT-REVIEW-2026-11-28.md](reviews/PROJECT-REVIEW-2026-11-28.md) | 2026-11-28 audit of phone playtest/voice reliability, Crossword mobile ergonomics, PWA precache/boot/bundle weight, and docs/lint hygiene (items G1–G4) |
 | [CODEBASE-REVIEW-2026-11-07.md](reviews/CODEBASE-REVIEW-2026-11-07.md) | Our own code structure |
 | [BUGHUNT-2026-12-03.md](reviews/BUGHUNT-2026-12-03.md) | Nightly bug hunt: what merged in the last day played on a phone, found, fixed and left |
+| [BUGHUNT-2026-12-04.md](reviews/BUGHUNT-2026-12-04.md) | Nightly bug hunt: what merged in the last day played on a phone, found, fixed and left |
 | [CLAUDE-3D-ANIMATION-2026-11-22.md](reviews/CLAUDE-3D-ANIMATION-2026-11-22.md) | Tools and practices for 3D models and animation made with Claude, with a verdict on each for our creature art |
 | [WORKFLOW-REVIEWS.md](reviews/WORKFLOW-REVIEWS.md) | How sessions work here: what was measured, what changed and why (the reasons behind the session guide) |
 

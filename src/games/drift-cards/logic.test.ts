@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { levelsInOrder, rangeFor } from '../../progress/difficulty';
+import { UPRIGHT_VIEWS } from '../upright-check';
 import {
   AUTHORED_1,
   AUTHORED_2,
   AUTHORED_3,
   AUTHORED_4,
   AUTHORED_5,
+  AUTHORED_6,
   BAND_LEVELS,
   ISLAND,
   besideIsland,
@@ -63,7 +65,9 @@ import {
   tally,
   targetsOf,
   traceAhead,
+  turnWind,
   validSea,
+  windSea,
   type Beach,
   type Box,
   type Cell,
@@ -555,8 +559,8 @@ describe('level 4: fewest cards', () => {
   ];
   const cases = seeds.map((seed) => planCase(new Rng(seed)));
 
-  it('extends only the grown-up ladder and keeps the existing levels in place', () => {
-    expect(levelsInOrder(rangeFor(BAND_LEVELS, 'school'))).toEqual([1, 2, 5, 3]);
+  it('puts level 4 on the grown-up ladder and keeps it out of school', () => {
+    expect(levelsInOrder(rangeFor(BAND_LEVELS, 'school'))).not.toContain(4);
     expect(levelsInOrder(rangeFor(BAND_LEVELS, 'grownup'))).toEqual([3, 4]);
   });
 
@@ -728,11 +732,9 @@ describe('level 5: an island in the sea', () => {
   const P5 = PLANS[4];
   const seas = seeds.map((seed) => islandSea(new Rng(seed)));
 
-  it('sits between levels 2 and 3 for school and leaves the grown-up ladder alone', () => {
+  it('uses a split coast with an island', () => {
     expect(P5).toMatchObject({ level: 5, mode: 'predict', cols: 6, rows: 4, boats: [1, 3, 5], split: true });
     expect(P5.island).toBe(true);
-    expect(levelsInOrder(rangeFor(BAND_LEVELS, 'school'))).toEqual([1, 2, 5, 3]);
-    expect(levelsInOrder(rangeFor(BAND_LEVELS, 'grownup'))).toEqual([3, 4]);
   });
 
   it('the authored sea: West round the west side, the island, South-east round the east side', () => {
@@ -840,6 +842,131 @@ describe('level 5: an island in the sea', () => {
           nonOverlap(L, view);
         }
       }
+    }
+  });
+});
+
+describe('level 6: the wind changes', () => {
+  const P6 = PLANS[5];
+
+  it('adds school prediction after the island and before the fog', () => {
+    expect(P6).toMatchObject({ level: 6, mode: 'predict', cols: 6, rows: 4, boats: [1, 3, 5], split: true });
+    expect(P6.wind).toBe(true);
+    expect(P6.island).toBeFalsy();
+    expect(levelsInOrder(rangeFor(BAND_LEVELS, 'school'))).toEqual([1, 2, 5, 6, 3]);
+    expect(levelsInOrder(rangeFor(BAND_LEVELS, 'grownup'))).toEqual([3, 4]);
+  });
+
+  it('plays the authored paths in both seasons', () => {
+    expect(predictRound(new Rng(1), true, 6)).toBe(AUTHORED_6);
+    const cases = [
+      {
+        sea: AUTHORED_6,
+        paths: [
+          '(0,1) (1,1) (2,1) (2,2) (3,2)',
+          '(0,3) (1,3) (2,3) (2,4) (2,5) (3,5)',
+          '(0,5) (1,5) (2,5) (3,5)',
+        ],
+        beaches: ['SW', 'SE', 'SE'],
+      },
+      {
+        sea: turnWind(AUTHORED_6),
+        paths: ['(0,1) (1,1) (2,1) (2,0) (3,0)', '(0,3) (1,3) (2,3) (2,2) (3,2)', '(0,5) (1,5) (2,5) (3,5)'],
+        beaches: ['W', 'SW', 'SE'],
+      },
+    ];
+    for (const { sea, paths, beaches } of cases) {
+      expectSound(sea);
+      const drifts = P6.boats.map((boat) => drift(sea, boat));
+      expect(drifts.map((d) => pathStr(d.path))).toEqual(paths);
+      expect(drifts.map((d) => d.beach)).toEqual(beaches);
+    }
+  });
+
+  it('reverses only sideways currents without mutating summer', () => {
+    const summer = parseSea(['→ ↓ ←', '↓ ↓ ↓'], true);
+    const winter = parseSea(['← ↓ →', '↓ ↓ ↓'], true);
+    expect(turnWind(summer)).toEqual(winter);
+    expect(turnWind(winter)).toEqual(summer);
+    expect(summer.cells).toEqual([
+      ['e', 's', 'w'],
+      ['s', 's', 's'],
+    ]);
+  });
+
+  it('a diverging pair is invalid for a sea with two seasons', () => {
+    const diverging = parseSea(['← →', '↓ ↓'], true);
+    expect(validSea(diverging)).toBe(true);
+    expect(validSea(turnWind(diverging))).toBe(false);
+  });
+
+  it('keeps both seasons playable and makes players read the current over 300 seeds', () => {
+    const mirror: Record<Beach, Beach> = { W: 'E', SW: 'SE', S: 'S', SE: 'SW', E: 'W', I: 'I' };
+    const stays = new Set<number>();
+    const layouts = new Set<string>();
+    for (const seed of seeds) {
+      const summer = windSea(new Rng(seed));
+      const winter = turnWind(summer);
+      expect(predictRound(new Rng(seed), false, 6), `seed ${seed}`).toEqual(summer);
+      expect(summer).toMatchObject({ cols: 6, rows: 4, split: true });
+      expect(summer.land).toBeUndefined();
+      expectSound(summer);
+      expectSound(winter);
+      const sidewaysCurrents = summer.cells.flat().filter((dir) => dir !== 's');
+      expect(sidewaysCurrents.filter((dir) => dir === 'e').length * 3).toBeGreaterThanOrEqual(
+        sidewaysCurrents.length * 2,
+      );
+
+      const summerDrifts = P6.boats.map((boat) => drift(summer, boat));
+      const winterDrifts = P6.boats.map((boat) => drift(winter, boat));
+      for (const drifts of [summerDrifts, winterDrifts]) {
+        expect(new Set(drifts.map((d) => d.beach)).size).toBeGreaterThanOrEqual(2);
+        for (const d of drifts) expect(d.path.length).toBeGreaterThanOrEqual(3);
+      }
+
+      const moved = winterDrifts.filter((d, i) => d.beach !== summerDrifts[i].beach);
+      expect(moved).toHaveLength(2);
+      expect(
+        winterDrifts.some(
+          (d, i) => d.beach !== summerDrifts[i].beach && d.beach !== mirror[summerDrifts[i].beach],
+        ),
+      ).toBe(true);
+      stays.add(winterDrifts.findIndex((d, i) => d.beach === summerDrifts[i].beach));
+      layouts.add(JSON.stringify(summer.cells));
+
+      P6.boats.forEach((boat, i) => {
+        const d = winterDrifts[i];
+        for (const beach of beachesFor(true)) expect(predict(winter, boat, beach)).toBe(beach === d.beach);
+        expect(traceAhead(winter, { r: 0, c: boat }, 1)).toEqual(d.path.slice(0, 2));
+      });
+    }
+    expect(stays).toEqual(new Set([0, 1, 2]));
+    expect(layouts.size).toBeGreaterThan(1);
+  });
+
+  it('fits a large flag above a coast, clear of every board target and the shell', () => {
+    for (const view of [...views, ...Object.values(UPRIGHT_VIEWS)]) {
+      const layout = driftLayout(view, 6);
+      expect(layout, `${view.w}x${view.h}`).not.toBeNull();
+      const L = layout!;
+      expect(L.cell).toBeGreaterThanOrEqual(MIN_CELL);
+      expect(L.island).toBeNull();
+      expect(L.boats).toHaveLength(3);
+      expect(Object.keys(L.beaches).sort()).toEqual([...beachesFor(true)].sort());
+      for (const b of [...L.boats, ...Object.values(L.beaches)]) {
+        expect(b.w).toBeGreaterThanOrEqual(100);
+        expect(b.h).toBeGreaterThanOrEqual(100);
+      }
+      nonOverlap(L, view);
+      expect(L.windFlag).not.toBeNull();
+      const flag = L.windFlag!;
+      expect(targetsOf(L)).toContain(flag);
+      expect(flag.w).toBeGreaterThanOrEqual(100);
+      expect(flag.h).toBeGreaterThanOrEqual(100);
+      const coast = flag.x < L.grid.x ? L.beaches.W! : L.beaches.E!;
+      expect(flag.x).toBeGreaterThanOrEqual(coast.x);
+      expect(flag.x + flag.w).toBeLessThanOrEqual(coast.x + coast.w);
+      expect(flag.y + flag.h).toBeLessThanOrEqual(coast.y);
     }
   });
 });

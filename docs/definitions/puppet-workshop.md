@@ -179,7 +179,7 @@ New levels on an existing interaction (taps on a crank and a cam): typecheck, th
 
 ## Level 4 *This bird, that bird*
 
-Defined 2026-12-04 from the [READY line](../READY.md) (its working title *One rider anchored*) and this page's [What comes next](#what-comes-next). Not built yet; its build line is in [Next ten](../ready/next/1989-puppet-workshop-level-4-this-bird-that-bird.md). Everything in levels 1–3 stays as it is; this section adds to it.
+Defined 2026-12-04 from the [READY line](../READY.md) (its working title *One rider anchored*) and this page's [What comes next](#what-comes-next). Built 2026-12-04 ([game page](../games/puppet-workshop.md)). Everything in levels 1–3 stays as it is; this section adds to it.
 
 **Fun action and purpose:** the same two-bird box as level 3. The friend's ask now names **what each bird does** at the look: "make the bird by the flower stretch up and the far bird bow", or both stretch, or both bow. At level 3 either flip was right, because *together* and *take turns* only care how the two cams sit against each other. Here each bird's pose is pinned, so **exactly one of the four fit pairs** meets the ask, and some starts need **both** cams flipped. The learning purpose is the study's U row taken one step on: she still reads the phase between two riders, and now also has to set each cam's own phase against the shared crank, which means working out **which** cam to flip, not just that one should flip.
 
@@ -238,8 +238,8 @@ New level on an existing interaction (taps on a crank, two cams and two pictures
 ## What comes next
 
 - **Level 3, two riders:** [defined above](#level-3-two-riders) and built 2026-12-01.
-- **Level 4, one rider anchored:** [defined above](#level-4-this-bird-that-bird) as *This bird, that bird* (2026-12-04); not built yet.
-- **A second cam shape** (a two-bump cam, so the rider bobs twice a turn): needs its profile and the convexity condition (`r₀ + s + s″ > 0` for the flat-footed follower) tested before it is drawn.
+- **Level 4, one rider anchored:** [defined above](#level-4-this-bird-that-bird) as *This bird, that bird* (2026-12-04) and built the same day.
+- **A second cam shape** (a two-bump cam, so the rider bobs twice a turn): [defined 2026-12-04](puppet-workshop-5.md) as level 5 (*A second cam shape*; `R0 = 64, A2 = 15`, convexity `r₀ + s + s″ >= 34 > 0` verified across 3,600 angles) and built the same day.
 - **Grown-up design cases** (M and G rows): repair a mis-timed scene for someone else and show a second working fit, if the developer adds a grown-up range (decision 2).
 - **Kept scenes** wait on the rework's creature-home collection rules (the study's 2026-10-23 decision).
 

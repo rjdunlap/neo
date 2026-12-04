@@ -1260,8 +1260,14 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
           await page.evaluate(() => {
             const g = neo.scene.game;
             const say = g.ctx.say;
+            const instruct = g.ctx.instruct;
             g.saidForCheck = [];
             g.ctx.say = (id, slots) => (g.saidForCheck.push([id, g.mover.pet.alive]), say(id, slots));
+            // "Music! Freeze!" is the instruction the guide repeats (since 2026-11-18), so it comes through `instruct`.
+            g.ctx.instruct = (id, slots) => (
+              g.saidForCheck.push([id, g.mover.pet.alive]),
+              instruct(id, slots)
+            );
           });
         if (level === 2) {
           await page.setViewportSize({ width: 390, height: 844 });
@@ -1414,7 +1420,12 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
               const g = neo.scene.game;
               return { said: g.saidForCheck, alive: g.mover.pet.alive, segments: g.turn.segments };
             });
-            assert.deepEqual(quiet.said, [['says.music', false]], 'the pet is still while the music plays');
+            const music = quiet.said.filter(([id]) => id === 'says.music');
+            assert.ok(music.length > 0, `"Music! Freeze!" was said (${JSON.stringify(quiet.said)})`);
+            assert.ok(
+              music.every(([, alive]) => alive === false),
+              'the pet is still while the music plays',
+            );
             assert.equal(quiet.alive, false, 'still for the arrow');
             log(`Pet Says 7 first dance: ${JSON.stringify(quiet.segments)}`);
             await screenshot('pet-says-7-portrait');

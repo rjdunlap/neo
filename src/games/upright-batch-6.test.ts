@@ -33,13 +33,13 @@ import { square, uprightProblems, UPRIGHT_VIEWS, type Target } from './upright-c
  * a short one.
  */
 const views = { ...UPRIGHT_VIEWS, short: computeView(375, 601, NO_INSETS, true) };
-/** A layout's box as a target, trimmed by a hair so boxes that only touch (a beach against the sea) are not read as overlapping. */
+/** Round-off guard for shared edges, smaller than uprightProblems' size tolerance. */
 const box = (what: string, b: Box): Target => ({
   what,
   x: b.x + b.w / 2,
   y: b.y + b.h / 2,
-  w: b.w - 0.01,
-  h: b.h - 0.01,
+  w: b.w - 1e-7,
+  h: b.h - 1e-7,
 });
 
 /** Targets of at least 100 units; about 51 px on a 390-wide phone, never under 44. */
