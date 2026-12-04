@@ -174,6 +174,8 @@ class ZoomWalk implements Game {
       p: this.pos.p,
       stop: nearestStop(this.pos.p),
       stops: r.stops,
+      first: r.first,
+      goal: r.mode === 'walk' ? r.goal : null,
       pair: r.mode !== 'walk' ? r.pair : null,
       pairs: r.plan.pairs,
       index: r.index,
@@ -271,7 +273,7 @@ class ZoomWalk implements Game {
     if (this.dead || this.busy || this.sliding || !this.rowNow) return;
     const at = this.scene.toLocal(e.global);
     const stop = thingAt(this.rowNow, at.x, at.y);
-    if (!stop) return;
+    if (stop === null) return;
     void this.tapThing(stop);
   }
 
