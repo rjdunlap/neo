@@ -55,7 +55,7 @@ For when there is one; nothing has been tried on an iPad yet.
 
 <!-- generated: land counts (npm run game-docs) -->
 
-The island is a world of **11 themed lands**: **Bubble Beach** (17), **Music Mountain** (8), **Painted Canyon** (12), **Barnyard** (15), **Counting Cove** (14), **Cozy Village** (23), **Rainbow Meadow** (19), **Puzzle Peaks** (21), **Story Grove** (31), **Tinker Lab** (35) and **Lantern Lake** (34, grown-up puzzles, shown to a child behind its signpost).
+The island is a world of **11 themed lands**: **Bubble Beach** (18), **Music Mountain** (8), **Painted Canyon** (12), **Barnyard** (15), **Counting Cove** (14), **Cozy Village** (23), **Rainbow Meadow** (19), **Puzzle Peaks** (21), **Story Grove** (31), **Tinker Lab** (35) and **Lantern Lake** (34, grown-up puzzles, shown to a child behind its signpost).
 
 <!-- end generated -->
 
@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 229 games; the 193 child games are listed below and the 36 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 191 games, and "grown-up" (13 and up) is played by 82 games: the 36 grown-up puzzles and 46 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 230 games; the 194 child games are listed below and the 36 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 192 games, and "grown-up" (13 and up) is played by 82 games: the 36 grown-up puzzles and 46 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -91,6 +91,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Drift Cards](docs/games/drift-cards.md) | school–grown-up | Bubble Beach | 6 | numbered wooden cards ride the arrows of a pretend sea from boats at the harbour wall; touch the sea and a dotted line shows two cells of the current ahead |
 | [Down We Go](docs/games/down-we-go.md) | pre-K–school | Bubble Beach | 4 | a boat on a calm sea lowers a lantern down a knotted rope; at each knot a sun dial opens as many petals as there is daylight left and the water deepens in colour, then she plants a seaweed sprout on the deepest ledge where enough light still reaches. |
 | [Stir and See](docs/games/stir-see.md) | toddler–school | Bubble Beach | 5 | a clear cup of water and a big spoon: each tap stirs something in, and she sees sugar vanish into the water (a faint shimmer says it is still in there) and sand sink to the bottom and stay. |
+| [Bubble Cannon](docs/games/bubble-cannon.md) | preschool–school | Bubble Beach | 3 | press on the beach board to see a dotted path, a faint ghost bubble and the bubbles it would pop shimmering, then let go and the cannon sends a bubble up at a hanging cluster; three of a colour pop and the friends riding inside land in the tide pool |
 | [Row Together](docs/games/row-together.md) | lap–toddler | Bubble Beach | 3 | Tap anywhere to dip both oars, splash and play a note as a log raft carries a picnic to a friend. |
 | [Jelly Drums](docs/games/jelly-drums.md) | lap–grown-up | Music Mountain | 22 | free play on five notes (lap starts with one big jelly that wakes its friends) |
 | [Song Maker](docs/games/song-maker.md) | lap–school | Music Mountain | 14 | at lap, one big jelly where a touch anywhere lights it; otherwise tap jellies on a looping beat |

@@ -625,6 +625,7 @@ describe('game registry', () => {
       'bouncy-launch',
       'box-balance',
       'brain-break',
+      'bubble-cannon',
       'bubble-pop',
       'bug-builder',
       'bumper-garden',

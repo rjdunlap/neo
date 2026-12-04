@@ -76,6 +76,10 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *toddler–school* · [Stir and See](games/stir-see.md)
 
+### Bubble Cannon
+
+*preschool–school* · [Bubble Cannon](games/bubble-cannon.md)
+
 ### Row Together
 
 *lap–toddler* · [Row Together](games/row-together.md)
