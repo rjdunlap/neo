@@ -1,8 +1,7 @@
 import { Container, Graphics, Rectangle, Sprite } from 'pixi.js';
 import { Critter, CRITTERS, type CritterName } from '../../art/critter';
-import { cheek, ink, RAINBOW, swatch, wood, type ColorName } from '../../art/palette';
+import { RAINBOW, swatch, type ColorName } from '../../art/palette';
 import { gradientTexture } from '../../art/scenery';
-import { domePath } from '../../art/shapes';
 import { music } from '../../audio/music';
 import { sfx, type AnimalSound } from '../../audio/sfx';
 import { HeldDirection, idle, type CouchControls } from '../../engine/controller';
@@ -16,11 +15,23 @@ import { entryId } from '../../content/journal';
 import { Jelly } from './jelly';
 import { drawBackdrop, STAGES, type StageLook } from './stages';
 import {
+  BULBS,
+  dotsArt,
+  drawFocus,
+  drawGarland,
+  drawHintRing,
+  drawOrderShelf,
+  drawOrderSlots,
+  drawRewind,
+  drawRipples,
+  drawSleeper,
+  drawStage,
+  drawTicks,
+} from './art';
+import {
   CHOICE_RADIUS,
   HIT_PAD,
   jellyLayout,
-  ORDER_HW,
-  ORDER_SLOT_RADIUS,
   orderHalfWidth,
   orderRowFor,
   type Layout,
@@ -70,8 +81,6 @@ import {
 } from './logic';
 import { COLORS } from './common';
 
-const BULBS = 8;
-
 const FANS: CritterName[] = ['duck', 'bunny', 'cat', 'pig'];
 /** Each fan's own voice when it answers on level 2. */
 const FAN_VOICES: AnimalSound[] = ['quack', 'hop', 'meow', 'oink'];
@@ -83,20 +92,6 @@ interface OrderItem {
   placed: boolean;
   slot: number;
   rowIndex: number;
-}
-
-/** The picture on an answer button: two matching dots for "same", two unlike ones (a big round one and a small square one) for "different". */
-function dotsArt(same: boolean): Graphics {
-  const g = new Graphics();
-  if (same) {
-    g.circle(-22, 0, 17).fill(0xffffff).stroke({ width: 5, color: swatch.green.line });
-    g.circle(22, 0, 17).fill(0xffffff).stroke({ width: 5, color: swatch.green.line });
-  } else {
-    g.circle(-22, 0, 20).fill(0xffffff).stroke({ width: 5, color: swatch.orange.line });
-    g.roundRect(8, -11, 22, 22, 4).fill(swatch.purple.fill).stroke({ width: 5, color: swatch.purple.line });
-  }
-  g.scale.set(1.35);
-  return g;
 }
 
 class JellyDrums implements Game {
@@ -327,24 +322,12 @@ class JellyDrums implements Game {
   resize(v: View) {
     this.view = v;
     const l = (this.lay = jellyLayout(v));
-    const top = l.mountainBase;
     this.sky.width = v.w;
     this.sky.height = v.h;
 
     drawBackdrop(this.skyThings, this.mountains, this.look, l, v);
 
-    const { x: sx, w: sw, skirt } = l.stage;
-    this.stageG
-      .clear()
-      .roundRect(sx, top - 12, sw, 40, 18)
-      .fill(wood.fill)
-      .stroke({ width: 6, color: wood.line })
-      .rect(sx + 18, top + 26, sw - 36, skirt)
-      .fill(wood.line);
-    for (let i = 0; i < 8; i++)
-      this.stageG
-        .rect(sx + 18 + i * ((sw - 36) / 8) + 54, top + 26, 5, skirt)
-        .fill({ color: 0x000000, alpha: 0.12 });
+    drawStage(this.stageG, l);
 
     this.jellies.forEach((j, i) => j.position.set(l.jellies[i].x, l.jellies[i].y));
     this.again.position.set(l.again.x, l.again.y);
@@ -353,7 +336,7 @@ class JellyDrums implements Game {
     this.ticks.position.set(l.again.x, l.again.y - 85);
     if (this.couchOn) this.drawFocus();
     this.rewind.position.set(l.again.x - 150, l.again.y);
-    this.drawRewind();
+    drawRewind(this.rewind);
     if (this.plan.mode === 'order') {
       this.drawOrderShelf();
       this.drawOrderSlots();
@@ -462,12 +445,7 @@ class JellyDrums implements Game {
   /** The ring around the jelly the bottom button plays, faint while the jellies sing. */
   private drawFocus() {
     const j = this.jellies[this.cursor];
-    const hw = (82 - this.cursor * 7) * j.scale.x;
-    const h = hw * 1.55;
-    this.focus
-      .clear()
-      .roundRect(j.x - hw - 22, j.y - h - 34, hw * 2 + 44, h + 58, 28)
-      .stroke({ width: 8, color: swatch.teal.line, alpha: this.phase === 'turn' ? 1 : 0.4 });
+    drawFocus(this.focus, j.x, j.y, (82 - this.cursor * 7) * j.scale.x, this.phase === 'turn');
   }
 
   /** The "watch me" demo: wait for the tune, then walk the ring to each jelly of it in turn and press. */
@@ -657,26 +635,8 @@ class JellyDrums implements Game {
     this.drawGarland();
   }
 
-  /** A string of bulbs over the stage; each one lit is a bit of progress. */
   private drawGarland() {
-    const cx = this.view.w / 2;
-    const { x0, x1, y, sag } = this.lay.garland;
-    const g = this.garland.clear();
-    g.moveTo(x0, y)
-      .quadraticCurveTo(cx, y + sag * 2, x1, y)
-      .stroke({ width: 4, color: this.look.string });
-    for (let k = 0; k < BULBS; k++) {
-      const t = (k + 0.5) / BULBS;
-      const bx = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x1;
-      const by = (1 - t) * (1 - t) * y + 2 * (1 - t) * t * (y + sag * 2) + t * t * y;
-      const on = k < this.lit;
-      const color = swatch[RAINBOW[k % RAINBOW.length]];
-      g.rect(bx - 6, by - 4, 12, 10).fill(this.look.string);
-      if (on) g.circle(bx, by + 20, 26).fill({ color: color.fill, alpha: 0.25 });
-      g.circle(bx, by + 20, 15)
-        .fill(on ? color.fill : this.look.bulbOff[0])
-        .stroke({ width: 4, color: on ? color.line : this.look.bulbOff[1] });
-    }
+    drawGarland(this.garland, this.lay, this.look, this.view.w / 2, this.lit);
   }
 
   // ----- Copy-the-tune mode -----
@@ -717,15 +677,6 @@ class JellyDrums implements Game {
     }
   }
 
-  /** A big arrow pointing back, so "backwards" is something she can see beside the listen-again button. */
-  private drawRewind() {
-    this.rewind
-      .clear()
-      .poly([-60, 0, -10, -42, -10, -18, 60, -18, 60, 18, -10, 18, -10, 42])
-      .fill(swatch.purple.fill)
-      .stroke({ width: 6, color: swatch.purple.line, join: 'round' });
-  }
-
   /** The listen-again button: the whole tune again from the top, slowly once she has needed help. Nothing is counted. */
   private async listenAgain() {
     if (this.phase !== 'turn') return;
@@ -762,20 +713,8 @@ class JellyDrums implements Game {
   /** Long tunes keep her place after a miss, so a row of dots ticks off the notes she has right (all empty on a restart). */
   private drawTicks() {
     const n = this.tune.length;
-    this.ticks.clear();
-    if (this.plan.mode !== 'echo' || this.ctx.couch || n < RESUME_FROM_LENGTH) return;
-    // A grown-up's long tune (up to sixteen notes) packs its dots closer so the row stays on screen.
-    const room = Math.min(this.ticks.x, this.view.w - this.ticks.x) - 24;
-    const gap = Math.min(44, (2 * room) / Math.max(1, n - 1));
-    const r = Math.min(15, gap * 0.36);
-    for (let k = 0; k < n; k++) {
-      const x = (k - (n - 1) / 2) * gap;
-      const done = k < this.at;
-      this.ticks
-        .circle(x, 0, r)
-        .fill(done ? swatch.green.fill : 0xffffff)
-        .stroke({ width: 4, color: swatch.green.line });
-    }
+    if (this.plan.mode !== 'echo' || this.ctx.couch || n < RESUME_FROM_LENGTH) return void this.ticks.clear();
+    drawTicks(this.ticks, n, this.at, Math.min(this.ticks.x, this.view.w - this.ticks.x) - 24);
   }
 
   private async copied() {
@@ -875,10 +814,7 @@ class JellyDrums implements Game {
     // After two tries, light the way: a ring on the right button.
     if (this.wrongThisTune >= 2) {
       const b = this.choices[verdictOf(pair)];
-      this.ring
-        .clear()
-        .circle(b.x, b.y, CHOICE_RADIUS + 12)
-        .stroke({ width: 9, color: 0xffd23f });
+      drawHintRing(this.ring, b.x, b.y, CHOICE_RADIUS);
     }
   }
 
@@ -961,20 +897,13 @@ class JellyDrums implements Game {
     this.ctx.pet.cheer();
   }
 
-  /** Draws and ages the answer ripples: rings that widen and fade over about a second. */
+  /** Ages the answer ripples, drops those older than a second and draws the rest. */
   private drawRipples(dt: number) {
-    this.rippleG.clear();
     for (let k = this.ripples.length - 1; k >= 0; k--) {
-      const r = this.ripples[k];
-      r.age += dt;
-      if (r.age >= 1) {
-        this.ripples.splice(k, 1);
-        continue;
-      }
-      this.rippleG
-        .circle(r.x, r.y, 40 + r.age * 100)
-        .stroke({ width: 8, color: swatch.purple.line, alpha: 1 - r.age });
+      this.ripples[k].age += dt;
+      if (this.ripples[k].age >= 1) this.ripples.splice(k, 1);
     }
+    drawRipples(this.rippleG, this.ripples);
   }
 
   // ----- Follow-the-glow mode (level 15) -----
@@ -1125,72 +1054,27 @@ class JellyDrums implements Game {
   }
 
   private drawOrderShelf() {
-    const slots = this.lay.orderSlots;
-    if (this.plan.mode !== 'order' || !slots.length) return;
-    const s = this.lay.scale;
-    const left = slots[0].x - (ORDER_HW + 24) * s;
-    const right = slots[slots.length - 1].x + (ORDER_HW + 24) * s;
-    const y = slots[0].y;
-    this.orderShelf
-      .clear()
-      .roundRect(left, y - 8 * s, right - left, 24 * s, 12 * s)
-      .fill(wood.fill)
-      .stroke({ width: 5, color: wood.line });
+    if (this.plan.mode === 'order') drawOrderShelf(this.orderShelf, this.lay.orderSlots, this.lay.scale);
   }
 
   private drawOrderSlots() {
-    const g = this.orderSlots.clear();
-    if (this.plan.mode !== 'order') return;
-    const s = this.lay.scale;
-    const r = ORDER_SLOT_RADIUS * s;
-    this.lay.orderSlots.forEach((p, k) => {
-      const lit = k === this.placedCount && this.phase === 'turn';
-      const filled = k < this.placedCount;
-      const cy = p.y - 40 * s;
-      if (lit) {
-        const ringR = r + (this.slotPulse > 0 ? 14 : 8);
-        g.circle(p.x, cy, ringR).fill({ color: 0xffd23f, alpha: 0.25 });
-      }
-      g.circle(p.x, cy, r)
-        .fill({ color: filled ? 0xfff8e6 : 0xffffff, alpha: lit ? 0.55 : filled ? 0.25 : 0.2 })
-        .stroke({
-          width: lit ? 6 : 4,
-          color: lit ? 0xffd23f : filled ? swatch.green.line : wood.line,
-        });
-    });
+    if (this.plan.mode !== 'order') return void this.orderSlots.clear();
+    const lit = this.phase === 'turn' ? this.placedCount : -1;
+    drawOrderSlots(
+      this.orderSlots,
+      this.lay.orderSlots,
+      this.lay.scale,
+      this.placedCount,
+      lit,
+      this.slotPulse > 0,
+    );
   }
 
   private drawSleeper(color: ColorName) {
-    const g = this.sleeperG.clear();
-    if (this.plan.mode !== 'order') return;
-    const hw = 52;
-    const h = 68;
-    const sw = swatch[color];
-    g.position.set(this.lay.sleeper.x, this.lay.sleeper.y);
-    g.scale.set(this.lay.scale);
-    domePath(g, hw, h)
-      .fill({ color: sw.fill, alpha: 0.85 })
-      .stroke({ width: 5, color: sw.line, join: 'round' });
-    // Closed sleepy eyes and soft cheeks.
-    for (const side of [-1, 1]) {
-      const ex = side * hw * 0.3;
-      const ey = -h * 0.45;
-      g.moveTo(ex - 9, ey)
-        .quadraticCurveTo(ex, ey + 7, ex + 9, ey)
-        .stroke({ width: 4, color: ink, cap: 'round' });
-      g.ellipse(side * hw * 0.52, -h * 0.3, hw * 0.12, h * 0.06).fill({ color: cheek, alpha: 0.45 });
-    }
-    // Little "z"s floating above the sleeping jelly.
-    for (const [zx, zy, sz] of [
-      [18, -h - 14, 10],
-      [34, -h - 32, 13],
-    ]) {
-      g.moveTo(zx, zy)
-        .lineTo(zx + sz, zy)
-        .lineTo(zx, zy + sz)
-        .lineTo(zx + sz, zy + sz)
-        .stroke({ width: 3, color: sw.line, cap: 'round', join: 'round' });
-    }
+    if (this.plan.mode !== 'order') return void this.sleeperG.clear();
+    this.sleeperG.position.set(this.lay.sleeper.x, this.lay.sleeper.y);
+    this.sleeperG.scale.set(this.lay.scale);
+    drawSleeper(this.sleeperG, color);
   }
 
   private slotAt(x: number, y: number): number | null {
