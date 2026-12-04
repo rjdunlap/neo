@@ -251,7 +251,7 @@ class RainbowFingers implements Game {
   /** The free levels' instruction; a color echo waits until it is said rather than cutting it off. */
   private opening(line: 'paint.start' | 'paint.fold' | 'paint.crease' | 'paint.pots') {
     this.instructing = true;
-    void this.ctx.instruct(line).then(() => (this.instructing = false));
+    void this.ctx.instruct(line, { name: this.ctx.childName }).then(() => (this.instructing = false));
   }
 
   /** At the free levels, say the color just painted ("Orange!"), at most once every few seconds. */

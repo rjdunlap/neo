@@ -7,7 +7,8 @@ export const VOICE = {
 
   'paint.pots': ['Pick a color and paint!'],
   'paint.fold': ['Paint one side. Then press fold!'],
-  'paint.crease': ['Paint one side. The other side paints too!'],
+  // Slotted with her name, so device speech says it (no rendered clip), as the Copy the picture lines below.
+  'paint.crease': ['{name}, paint one side. The other side paints too!'],
   'paint.folded': ['Squish… open! It matches!', 'Look, two sides the same!', 'A butterfly print!'],
   'paint.rainbow': ['Rainbow!'],
   'paint.ask': ['Paint the {thing} {color}!'],
