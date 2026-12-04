@@ -145,6 +145,7 @@ class DriftCards implements Game {
   private clock = 0;
   private demoStep = -1;
   private demoTraced = new Set<number>();
+  private readonly demoPlanRoutes = new Set<string>();
   askForHint?: () => void;
   hintLabel = 'Show me';
 
@@ -598,6 +599,7 @@ class DriftCards implements Game {
       this.dimmed = -1;
       this.checkGlow = false;
       this.demoOpt = 0;
+      this.demoPlanRoutes.clear();
       this.setPatch(null);
       void this.ctx.instruct(this.planning ? 'drift4.instruct' : 'drift.instruct.3');
     } else if (this.plan.mode === 'predict') {
@@ -967,10 +969,15 @@ class DriftCards implements Game {
         this.demoTraced.clear();
         return { tap: { on: this.patchCards[this.demoOpt] } };
       }
-      const next = pc.boats.find((col) => !this.demoTraced.has(col));
-      if (next !== undefined) {
-        this.demoTraced.add(next);
-        return this.traceIntent(drift(this.sea, next).path);
+      for (const col of pc.boats) {
+        if (this.demoTraced.has(col)) continue;
+        this.demoTraced.add(col);
+        const route = drift(this.sea, col).path;
+        const key = route.map(({ r, c }) => `${r},${c}`).join('/');
+        // A boat following the same cells under another patch has already shown that route.
+        if (this.demoPlanRoutes.has(key)) continue;
+        this.demoPlanRoutes.add(key);
+        return this.traceIntent(route);
       }
       this.demoOpt++;
       return null;
@@ -984,7 +991,11 @@ class DriftCards implements Game {
         this.demoTraced.clear();
         return { tap: { on: this.patchCards[k] } };
       }
-      const next = pc.returns.findIndex((_, i) => !this.demoTraced.has(i));
+      // After planning, one contradiction is enough to rule out a patch. Trace both on a fit.
+      const against = this.planningCase ? contradictedBy(pc, k) : null;
+      const next = pc.returns.findIndex(
+        (_, i) => !this.demoTraced.has(i) && (!against || i === against.card - 1),
+      );
       if (next >= 0) {
         this.demoTraced.add(next);
         return this.traceIntent(drift(this.sea, pc.returns[next].col).path);
