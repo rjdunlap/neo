@@ -1016,7 +1016,20 @@ class DriftCards implements Game {
   }
 
   private traceIntent(path: Cell[]): TouchIntent {
-    const pts = path.map((c) => cellCentre(this.L, c));
+    // In the two-part demo, one continuous gesture covers each straight run of the same route.
+    const route = this.planningCase
+      ? path.filter((cell, i) => {
+          const before = path[i - 1];
+          const after = path[i + 1];
+          return (
+            !before ||
+            !after ||
+            !((before.r === cell.r && cell.r === after.r) || (before.c === cell.c && cell.c === after.c))
+          );
+        })
+      : path;
+    const pts = route.map((c) => cellCentre(this.L, c));
+    if (pts.length === 1) return { tap: { on: this.seaHit, x: pts[0].x, y: pts[0].y } };
     return {
       trace: { on: this.seaHit, x: pts[0].x, y: pts[0].y },
       via: pts.slice(1).map((p) => ({ on: this.seaHit, x: p.x, y: p.y })),
