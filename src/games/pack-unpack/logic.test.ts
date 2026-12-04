@@ -240,14 +240,23 @@ describe('level 4, Which way round', () => {
   });
 
   it('a friend whose good is loose or not packed yet, or the bench with nothing loose, stops the trip', () => {
-    expect(runRoute(S, named('cat')).at(-1)!.result).toEqual({ kind: 'unmet', friend: 'cat', goods: ['FISH'] });
+    expect(runRoute(S, named('cat')).at(-1)!.result).toEqual({
+      kind: 'unmet',
+      friend: 'cat',
+      goods: ['FISH'],
+    });
     expect(runRoute(S, named('market', 'bear', 'cat')).at(-1)!.result).toMatchObject({ kind: 'unmet' });
     expect(runRoute(S, named('bench')).at(-1)!.result).toEqual({ kind: 'idle', card: 'REPACK' });
   });
 
   it('over seeds 1–300: boards deliver in 1 to 14 orders, reading order fails, three different goods, each wanted good on the board', () => {
     for (let seed = 1; seed <= 300; seed++) {
-      const b = routeBoard(((g) => () => g.next())(new Rng(seed)));
+      const b = routeBoard(
+        (
+          (g) => () =>
+            g.next()
+        )(new Rng(seed)),
+      );
       const n = deliveringOrders(b.stops).length;
       expect(n, `seed ${seed}`).toBeGreaterThanOrEqual(1);
       expect(n, `seed ${seed}`).toBeLessThanOrEqual(14);
@@ -277,7 +286,7 @@ describe('level 4, Which way round', () => {
 
   it('a stopped trip is one miss and every second lights the next tap; the hint leads to delivery from any plan', () => {
     const r = new RouteRound(AUTHORED_ROUTE);
-    for (const i of r.wrongOrder) r.tapTile(i), r.tapTile(i);
+    for (const i of r.wrongOrder) (r.tapTile(i), r.tapTile(i));
     expect(r.go()).toMatchObject({ delivered: false, glow: false });
     expect(r.go()).toMatchObject({ delivered: false, glow: true });
     expect([r.misses, r.hints]).toEqual([2, 1]);

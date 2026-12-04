@@ -31,7 +31,10 @@ export const HOW_TO: GameHowTo = {
       from: 4,
       text: 'The crate is a stack: a friend’s good comes out only from the top, and the bench repacks what came off.',
     },
-    { from: 4, text: 'Tap a number to take it and the later ones off. Tap Go once all six have numbers.' },
+    {
+      from: 4,
+      text: 'Tap a number to take it, and every number after it, off. Tap Go once all six have numbers.',
+    },
   ],
   finish: 'The round ends when one trip brings every friend what it wants.',
   note: [

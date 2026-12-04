@@ -364,8 +364,7 @@ export function goodsStack(goods: readonly Goods[], s: number, topRing = false) 
 export function benchArt(w: number) {
   const g = new Graphics();
   const bw = Math.min(w, 150);
-  for (const x of [-bw * 0.36, bw * 0.36])
-    g.rect(x - 6, -bw * 0.04, 12, bw * 0.26).fill(wood.line);
+  for (const x of [-bw * 0.36, bw * 0.36]) g.rect(x - 6, -bw * 0.04, 12, bw * 0.26).fill(wood.line);
   g.roundRect(-bw / 2, -bw * 0.32, bw, bw * 0.12, 6)
     .fill(wood.fill)
     .stroke({ width: 3, color: wood.line });
@@ -379,10 +378,7 @@ export function benchArt(w: number) {
 export function badgeArt(n: number, r: number) {
   const c = new Container();
   c.addChild(
-    new Graphics()
-      .circle(0, 0, r)
-      .fill(swatch.yellow.light)
-      .stroke({ width: 4, color: swatch.yellow.line }),
+    new Graphics().circle(0, 0, r).fill(swatch.yellow.light).stroke({ width: 4, color: swatch.yellow.line }),
   );
   const t = label(String(n), r * 1.15, ink);
   t.position.set(0, -1);

@@ -46,7 +46,12 @@ let authoredShown = false;
 
 const CRITTER_H = 300;
 const NOTE = { PACK: 0, UNPACK: 4, REPACK: 7 } as const;
-const GOODS_SAY: Record<Goods, string> = { APPLES: 'apples', BUN: 'the bun', CARROTS: 'carrots', FISH: 'fish' };
+const GOODS_SAY: Record<Goods, string> = {
+  APPLES: 'apples',
+  BUN: 'the bun',
+  CARROTS: 'carrots',
+  FISH: 'fish',
+};
 /** "but {them} not in the crate". */
 const THEM: Record<Goods, string> = { APPLES: 'they are', BUN: 'it is', CARROTS: 'they are', FISH: 'it is' };
 const FRIEND_SAY: Record<Friend, string> = { bear: 'Bear', dog: 'Dog', bunny: 'Bunny', cat: 'Cat' };
@@ -305,7 +310,7 @@ export class PackRoute implements Game {
         a.position.set(0, picY);
         n.addChild(a);
         if (!sh.packed.has(i)) {
-          const size = Math.min(picH * 0.3, 44);
+          const size = Math.min(picH * 0.3, 80);
           const stack = goodsStack(s.goods, size);
           stack.position.set(0, picY + picH * 0.02);
           n.addChild(stack);
@@ -315,7 +320,7 @@ export class PackRoute implements Game {
         a.position.set(0, picY + picH * 0.28);
         n.addChild(a);
       } else {
-        const size = Math.min(picH * 0.32, 40);
+        const size = Math.min(picH * 0.3, 64);
         const want = wantArt(s.goods, sh.served.has(i), size);
         want.position.set(b.w * 0.2, picY - picH * 0.18);
         n.addChild(want);
@@ -326,7 +331,7 @@ export class PackRoute implements Game {
       n.addChild(card);
       const at = r.order.indexOf(i);
       if (at >= 0) {
-        const rad = Math.min(24, b.h * 0.16);
+        const rad = Math.min(34, b.h * 0.13);
         const badge = badgeArt(at + 1, rad);
         badge.position.set(b.w / 2 - rad - 6, -b.h / 2 + rad + 6);
         n.addChild(badge);
@@ -350,7 +355,7 @@ export class PackRoute implements Game {
 
   private get cartSize() {
     const d = this.layoutNow.depot;
-    return Math.min(150, d.w * 0.6, d.h * 0.75, Math.min(...this.layoutNow.tiles.map((t) => t.w)) * 0.7);
+    return Math.min(280, d.w * 0.6, d.h * 0.7, Math.min(...this.layoutNow.tiles.map((t) => t.w)) * 0.7);
   }
 
   /** Where the cart waits: low in the depot, so its crate's stack has room above. */

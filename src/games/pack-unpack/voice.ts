@@ -42,5 +42,7 @@ export const VOICE = {
   'pack-unpack.route.needNumbers': ['Give every stop a number first.'],
   'pack-unpack.route.digOut': ['{goods} came off the top. Here you go, {friend}!'],
   'pack-unpack.route.notInCrate': ['{friend} needs {goods}, but {them} not in the crate.'],
-  'pack-unpack.route.benchEmpty': ['Nothing is loose yet, so there is nothing to repack. Try the bench later.'],
+  'pack-unpack.route.benchEmpty': [
+    'Nothing is loose yet, so there is nothing to repack. Try the bench later.',
+  ],
 };

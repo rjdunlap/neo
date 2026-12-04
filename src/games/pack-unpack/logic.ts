@@ -773,28 +773,29 @@ export function routeLayout(view: { w: number; h: number }): RouteLayout | null 
   const tiles: Box[] = [];
   let depot: Box, go: Box;
   if (upright) {
-    const top = HOME_H + 16;
     const goH = 112;
-    const gridBottom = h - GUIDE_H - GAP;
-    const left = 16;
-    const tw = Math.min(260, (w - 32 - GAP) / 2);
-    const th = Math.min(220, (gridBottom - top - 2 * GAP) / 3);
-    const x0 = left + (w - 32 - (2 * tw + GAP)) / 2;
+    const tw = Math.min(360, (w - 32 - GAP) / 2);
+    // The grid sits between Home's band and the guide's corner; spare height goes half to the depot, half below.
+    const room = h - GUIDE_H - GAP - (HOME_H + 16);
+    const th = Math.min(tw * 1.05, (room - 2 * GAP) / 3);
+    const spare = Math.max(0, room - (3 * th + 2 * GAP) - goH - 2 * GAP);
+    const top = HOME_H + 16 + spare / 2;
+    const x0 = 16 + (w - 32 - (2 * tw + GAP)) / 2;
     for (let r = 0; r < 3; r++)
       for (let c = 0; c < 2; c++)
         tiles.push(box(x0 + c * (tw + GAP) + tw / 2, top + r * (th + GAP) + th / 2, tw, th));
     const gx0 = GUIDE_W + 16;
-    const gw = Math.min(260, w - 16 - gx0);
-    const gy = Math.min(h - 16 - goH / 2, top + 3 * th + 2 * GAP + GAP + goH / 2 + 8);
+    const gw = Math.min(300, w - 16 - gx0);
+    const gy = Math.min(h - 16 - goH / 2, top + 3 * th + 2 * GAP + GAP + goH / 2);
     go = box(gx0 + (w - 16 - gx0) / 2, gy, gw, goH);
     const dx0 = HOME_W + 16;
-    depot = box((dx0 + w - 16) / 2, (16 + HOME_H) / 2, w - 16 - dx0, HOME_H - 16);
+    depot = box((dx0 + w - 16) / 2, (16 + top - GAP) / 2, w - 16 - dx0, top - GAP - 16);
   } else {
     const left = GUIDE_W + 16;
-    const side = Math.min(240, Math.max(180, w * 0.24));
+    const side = Math.min(320, Math.max(180, w * 0.24));
     const right = w - 16 - side - GAP;
-    const tw = Math.min(240, (right - left - 2 * GAP) / 3);
-    const th = Math.min(220, (h - 32 - GAP) / 2);
+    const th = Math.min(360, (h - 32 - GAP) / 2);
+    const tw = Math.min(th * 1.25, (right - left - 2 * GAP) / 3);
     const x0 = left + (right - left - (3 * tw + 2 * GAP)) / 2;
     const y0 = (h - (2 * th + GAP)) / 2;
     for (let r = 0; r < 2; r++)
