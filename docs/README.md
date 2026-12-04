@@ -218,6 +218,7 @@ Each is dated and keeps its numbered proposals (P1…, U1…); what was adopted 
 | [CRITTER-DAILY.md](reviews/CRITTER-DAILY.md), [TYPING-LAND.md](reviews/TYPING-LAND.md), [SPARK-AI-GAMES.md](reviews/SPARK-AI-GAMES.md), [POK-POK.md](reviews/POK-POK.md), [TOTOLOGIC.md](reviews/TOTOLOGIC.md) | Other games and apps, played as references |
 | [UX-REVIEW-2026-11-09.md](reviews/UX-REVIEW-2026-11-09.md) | Our own screens and navigation |
 | [FIRST-PLAY-AUDIT-2026-11-28.md](reviews/FIRST-PLAY-AUDIT-2026-11-28.md) | Which games are hard to figure out without reading the how-to card, and guided first play (a hand showing the move on the real board) with its rollout order |
+| [ART-POLISH.md](reviews/ART-POLISH.md) | The daily art polish task's running list: generic-looking art found in audits, open and done |
 | [TEACHING-ROLLOUT.md](reviews/TEACHING-ROLLOUT.md) | Which games get a pet lesson next, ranked by how much a new idea needs showing; kept by the daily teaching rollout |
 | [PROJECT-REVIEW-2026-11-28.md](reviews/PROJECT-REVIEW-2026-11-28.md) | 2026-11-28 audit of phone playtest/voice reliability, Crossword mobile ergonomics, PWA precache/boot/bundle weight, and docs/lint hygiene (items G1–G4) |
 | [CODEBASE-REVIEW-2026-11-07.md](reviews/CODEBASE-REVIEW-2026-11-07.md) | Our own code structure |
