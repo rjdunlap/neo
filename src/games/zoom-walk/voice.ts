@@ -1,6 +1,7 @@
 // What Zoom Walk says, keyed by line id; src/content/voice-script.ts gathers every game's lines into SCRIPT.
 // The `zoom.*` prefix is not rendered, so every line stays on device speech until a voice session renders it.
-// The six comparisons are the only size claims (docs/definitions/zoom-walk.md): no units, no powers of ten.
+// The nine comparisons are the only size claims (docs/definitions/zoom-walk.md, zoom-walk-galaxy-stops.md): no units,
+// no powers of ten, no distances, and "all we can see" rather than "the whole universe".
 export const VOICE = {
   'zoom.title': ['Zoom walk'],
   'zoom.intro': ['Slide to see bigger things!'],
@@ -13,15 +14,26 @@ export const VOICE = {
   'zoom.name.moon': ['The Moon.'],
   'zoom.name.earth': ['The Earth.'],
   'zoom.name.sun': ['The Sun!'],
+  'zoom.instruct.past': ['Slide on, past the Sun!'],
+  'zoom.name.paths': ['The paths of the planets around the Sun.'],
+  'zoom.name.galaxy': ["Our galaxy, the Milky Way. It's full of stars!"],
+  'zoom.name.sky': ['All the galaxies we can see.'],
   'zoom.cmp.1': ['A grown-up is as tall as hundreds of ants in a line.'],
   'zoom.cmp.2': ['A big blue whale is as long as fifteen to twenty grown-ups.'],
   'zoom.cmp.3': ['The tallest mountain is as high as about three hundred blue whales.'],
   'zoom.cmp.4': ['The Moon is as wide as about four hundred of the tallest mountain.'],
   'zoom.cmp.5': ['The Earth is almost four Moons wide.'],
   'zoom.cmp.6': ['The Sun is more than a hundred Earths wide.'],
+  'zoom.cmp.7': ["The planets' paths around the Sun are thousands of Suns wide."],
+  'zoom.cmp.8': ["Our galaxy is as wide as more than a hundred million of the planets' paths."],
+  'zoom.cmp.9': ['All the space we can see is as wide as hundreds of thousands of Milky Ways.'],
   'zoom.few': ['A few!'],
   'zoom.tens': ['Tens!'],
   'zoom.hundreds': ['Hundreds!'],
+  'zoom.thousands': ['Thousands!'],
+  'zoom.millions': ['Millions!'],
+  'zoom.drawn-big': ['The stars and planets here are drawn much too big, so you can see them.'],
+  'zoom.sky-end': ["All the galaxies we can see! That's the end of our walk."],
   'zoom.side-by-side': ["They're side by side to compare. Really, they're very far apart."],
   'zoom.lets-see': ["Let's see."],
   'zoom.pick': ['Pick how many first.'],

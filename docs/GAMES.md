@@ -808,7 +808,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Zoom Walk
 
-*school* · [Zoom Walk](games/zoom-walk.md)
+*school–grown-up* · [Zoom Walk](games/zoom-walk.md)
 
 ## Lantern Lake
 

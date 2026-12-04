@@ -120,7 +120,91 @@ function sun(g: Graphics) {
   g.circle(50, -50, 36).fill({ color: 0xffe98a, alpha: 0.5 });
 }
 
-const DRAW: Record<Thing, (g: Graphics) => void> = { ant, grownup, whale, mountain, moon, earth, sun };
+// Past the Sun (levels 4–5) the small parts are drawn far too big so she can see them: the planets as dots on their
+// rings, the stars as dots in the swirl, the galaxies as tiny swirls. The outer size of each stays on the true scale.
+
+const STAR = 0xfff3c0,
+  RING = 0x8f95c8,
+  DEEP = 0x15183a,
+  DEEP_LINE = 0x5b5f9a;
+
+/** A tiny rough-but-repeatable spread of numbers in [0, 1). */
+const spread = (i: number, k: number) => {
+  const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+function paths(g: Graphics) {
+  // Eight thin rings round a sun dot, a planet dot on each.
+  const radii = [9, 13, 17, 22, 29, 36, 43, 50];
+  for (const r of radii) g.circle(50, -50, r).stroke({ width: 1.2, color: RING, alpha: 0.85 });
+  g.circle(50, -50, 4.5).fill(SUN).stroke({ width: 1, color: SUN_LINE });
+  const colors = [MOON, 0xf2c98a, SEA, 0xd9734a, 0xe0b27a, 0xe8d39a, 0x9fe0e8, 0x6f93f0];
+  radii.forEach((r, i) => {
+    const a = i * 2.39 + 0.6;
+    g.circle(50 + r * Math.cos(a), -50 + r * Math.sin(a), i < 4 ? 1.8 : 2.8)
+      .fill(colors[i])
+      .stroke({ width: 0.6, color: ink, alpha: 0.6 });
+  });
+}
+
+function galaxy(g: Graphics) {
+  // A two-armed swirl of pale dots round a bright middle.
+  g.circle(50, -50, 50).fill({ color: 0x8f86d8, alpha: 0.18 });
+  g.circle(50, -50, 30).fill({ color: 0xb8a8f0, alpha: 0.2 });
+  for (let arm = 0; arm < 2; arm++)
+    for (let t = 0; t < 34; t++) {
+      const r = 7 + t * 1.25;
+      const a = t * 0.19 + arm * Math.PI;
+      const j = (spread(t, arm) - 0.5) * 5;
+      g.circle(50 + (r + j) * Math.cos(a), -50 + (r + j) * Math.sin(a), 0.9 + spread(t, arm + 3) * 1.2).fill({
+        color: STAR,
+        alpha: 0.6 + 0.4 * spread(t, arm + 7),
+      });
+    }
+  g.circle(50, -50, 10).fill({ color: STAR, alpha: 0.55 });
+  g.circle(50, -50, 5.5).fill(0xfffbe8);
+}
+
+function sky(g: Graphics) {
+  // A round patch of dark sky holding about thirty tiny swirls, ovals and patches.
+  g.circle(50, -50, 50).fill(DEEP).stroke({ width: 2, color: DEEP_LINE });
+  const tints = [0xfff3c0, 0xc9b8ff, 0xffc9a8, 0xb8e0ff];
+  for (let i = 0; i < 32; i++) {
+    const r = 46 * Math.sqrt(spread(i, 1));
+    const a = spread(i, 2) * Math.PI * 2;
+    const x = 50 + r * Math.cos(a);
+    const y = -50 + r * Math.sin(a);
+    const color = tints[i % 4];
+    const size = 1.6 + spread(i, 3) * 2;
+    const kind = i % 3;
+    if (kind === 0) {
+      g.circle(x, y, size * 0.5).fill(color);
+      g.moveTo(x - size, y - size * 0.4)
+        .quadraticCurveTo(x, y - size * 1.1, x + size, y)
+        .moveTo(x + size, y + size * 0.4)
+        .quadraticCurveTo(x, y + size * 1.1, x - size, y)
+        .stroke({ width: 0.6, color, alpha: 0.85 });
+    } else if (kind === 1) {
+      g.ellipse(x, y, size, size * 0.55).fill({ color, alpha: 0.85 });
+    } else {
+      g.circle(x, y, size * 0.7).fill({ color, alpha: 0.55 });
+    }
+  }
+}
+
+const DRAW: Record<Thing, (g: Graphics) => void> = {
+  ant,
+  grownup,
+  whale,
+  mountain,
+  moon,
+  earth,
+  sun,
+  paths,
+  galaxy,
+  sky,
+};
 
 /** A thing at its 100-unit model length, standing on (0, 0) with its left edge at x = 0. */
 export function thingArt(thing: Thing): Container {
@@ -178,7 +262,7 @@ export function handleArt(size: number, lit: boolean): Container {
   return c;
 }
 
-/** A guess card: one, two or three little rows of dots for a few, tens and hundreds. */
+/** A guess card: one to five little rows of dots for a few, tens, hundreds, thousands and millions. */
 export function cardArt(b: Bucket, w: number, h: number, picked: boolean): Container {
   const c = new Container();
   const g = new Graphics();
@@ -186,21 +270,34 @@ export function cardArt(b: Bucket, w: number, h: number, picked: boolean): Conta
   g.roundRect(-w / 2, -h / 2, w, h, 22)
     .fill(picked ? tone.light : cream)
     .stroke({ width: picked ? 7 : 5, color: picked ? tone.line : swatch.brown.light });
-  const rows = b === 'few' ? 1 : b === 'tens' ? 2 : 3;
+  const rows = BUCKET_ROWS[b];
   const dots = b === 'few' ? 3 : 8;
-  const gap = 22;
+  // Five rows on a 96-high card sit closer.
+  const gap = Math.min(22, (h - 26) / Math.max(1, rows - 1));
+  const r6 = Math.min(6, gap * 0.36);
+  const step = Math.min(17, (w - 30) / (dots - 1));
+  const fill =
+    b === 'few'
+      ? swatch.purple.fill
+      : b === 'tens'
+        ? swatch.teal.line
+        : b === 'hundreds'
+          ? swatch.pink.line
+          : b === 'thousands'
+            ? swatch.blue.line
+            : swatch.orange.line;
   for (let r = 0; r < rows; r++) {
     const y = (r - (rows - 1) / 2) * gap;
     for (let i = 0; i < dots; i++) {
-      const x = (i - (dots - 1) / 2) * (b === 'few' ? 34 : 17);
-      g.circle(x, y, b === 'few' ? 11 : 6).fill(
-        b === 'few' ? swatch.purple.fill : b === 'tens' ? swatch.teal.line : swatch.pink.line,
-      );
+      const x = (i - (dots - 1) / 2) * (b === 'few' ? Math.min(34, (w - 40) / 2) : step);
+      g.circle(x, y, b === 'few' ? 11 : r6).fill(fill);
     }
   }
   c.addChild(g);
   return c;
 }
+
+const BUCKET_ROWS: Record<Bucket, number> = { few: 1, tens: 2, hundreds: 3, thousands: 4, millions: 5 };
 
 /** The check: a big tick on a green tile. */
 export function checkArt(size: number, ready: boolean): Container {
@@ -243,6 +340,26 @@ export function apartArt(): Graphics {
   return g;
 }
 
+/** The drawn-big frame: a dashed frame holding a magnifier, no words (levels 4–5, from the planets' paths on). */
+export function bigArt(): Graphics {
+  const g = new Graphics();
+  const w = 96,
+    h = 60;
+  for (let x = -w / 2; x < w / 2; x += 12) {
+    g.moveTo(x, -h / 2).lineTo(Math.min(x + 7, w / 2), -h / 2);
+    g.moveTo(x, h / 2).lineTo(Math.min(x + 7, w / 2), h / 2);
+  }
+  for (let y = -h / 2; y < h / 2; y += 12) {
+    g.moveTo(-w / 2, y).lineTo(-w / 2, Math.min(y + 7, h / 2));
+    g.moveTo(w / 2, y).lineTo(w / 2, Math.min(y + 7, h / 2));
+  }
+  g.stroke({ width: 3, color: 0xf3efe0 });
+  g.circle(-6, -5, 15).fill({ color: 0xdff1ff, alpha: 0.35 }).stroke({ width: 5, color: swatch.yellow.fill });
+  g.circle(-6, -5, 4).fill(STAR);
+  g.moveTo(5, 6).lineTo(18, 19).stroke({ width: 8, color: swatch.yellow.fill, cap: 'round' });
+  return g;
+}
+
 const ORDER: Thing[] = ['ant', 'grownup', 'whale', 'mountain', 'moon', 'earth', 'sun'];
 const ASPECT: Record<Thing, { w: number; h: number }> = {
   ant: { w: 1, h: 0.5 },
@@ -252,6 +369,9 @@ const ASPECT: Record<Thing, { w: number; h: number }> = {
   moon: { w: 1, h: 1 },
   earth: { w: 1, h: 1 },
   sun: { w: 1, h: 1 },
+  paths: { w: 1, h: 1 },
+  galaxy: { w: 1, h: 1 },
+  sky: { w: 1, h: 1 },
 };
 
 /** The hub icon: the slider handle between a tiny ant and a sun. */

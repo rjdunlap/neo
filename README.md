@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 229 games; the 193 child games are listed below and the 36 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 191 games, and "grown-up" (13 and up) is played by 80 games: the 36 grown-up puzzles and 44 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 229 games; the 193 child games are listed below and the 36 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 191 games, and "grown-up" (13 and up) is played by 81 games: the 36 grown-up puzzles and 45 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -267,7 +267,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Pond Merge](docs/games/pond-merge.md) | pre-K–school | Tinker Lab | 3 | drop sleepy friends into a round pond; two of the same size that touch pop into the next size up, from egg to chick to duckling to duck |
 | [Orbit Garden](docs/games/orbit-garden.md) | school–grown-up | Tinker Lab | 3 | toss a seed pod soft, middle or hard round a tiny garden world: too soft falls in and grows a flower, too hard flies away, just right goes all the way round through the hoop and back to the basket (level 1) |
 | [Roll Table](docs/games/roll-table.md) | pre-K–school | Tinker Lab | 3 | pull back a ball on a wooden table and let go: it rolls the other way and clacks into a rack of six pins |
-| [Zoom Walk](docs/games/zoom-walk.md) | school | Tinker Lab | 3 | a big slider pulls the view back from a garden ant on a leaf, past a grown-up, a blue whale, the tallest mountain, the Moon and the Earth, out to the Sun; she taps each thing to hear its name and a rounded comparison with the thing before it. |
+| [Zoom Walk](docs/games/zoom-walk.md) | school–grown-up | Tinker Lab | 5 | a big slider pulls the view back from a garden ant on a leaf, past a grown-up, a blue whale, the tallest mountain, the Moon and the Earth, out to the Sun; she taps each thing to hear its name and a rounded comparison with the thing before it. |
 
 <!-- end generated -->
 

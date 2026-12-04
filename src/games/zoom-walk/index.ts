@@ -14,15 +14,15 @@ export const game: GameModule = {
   region: 'tinker-lab',
   challenge: 'numbers',
   skills: ['scale', 'comparison', 'measurement', 'science'],
-  bands: ['school'],
+  bands: ['school', 'grownup'],
   upright: true,
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel,
   music: STYLES.hub,
   coplayHint:
-    'Hand guess: before the things line up, you and she each hold up one, two or three fingers for a few, tens or hundreds.',
+    'Hand guess: before the things line up, you and she each hold up one to five fingers for a few, tens, hundreds, thousands or millions.',
   offScreen:
-    'Find something small and something big at home. How many small ones would fit along the big one?',
+    'Find something small and something big at home. How many small ones would fit along the big one? On a clear night far from city lights, look for the Milky Way, a pale band across the sky.',
   hubIcon: () => new WigglyIcon(iconArt()),
   sticker: () => stickerArt(),
   create: lazyCreate('zoom-walk', () => import('./game')),

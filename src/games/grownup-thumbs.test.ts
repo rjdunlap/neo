@@ -41,6 +41,7 @@ import {
   pathsFixture,
 } from './relay-woods/logic';
 import { layout as welcomeLayout } from './welcome-ways/layout';
+import { row as zoomRow, zoomLayout } from './zoom-walk/logic';
 import { planFor as welcomePlan } from './welcome-ways/logic';
 import { LEVELS as gemLevels, planFor as gemPlan } from './gem-swap/logic';
 import { layout as harborLayout } from './harbor-orders/layout';
@@ -842,6 +843,20 @@ const MEASURE: Record<string, () => Size[]> = {
       ['button', side(l.cross)],
     ];
   },
+  'zoom-walk': () => {
+    // Levels 4–5 (the grown-up band): the slider handle, level 5's five cards and Check, and the things in the scene.
+    return [4, 5].flatMap((level) => {
+      const l = zoomLayout(v, level)!;
+      return [
+        ['handle', l.handle],
+        ...l.cards.map((c): Size => ['card', side(c)]),
+        ...(l.check ? [['button', side(l.check)] as Size] : []),
+        ...Array.from({ length: l.stops }, (_, i) => zoomRow(l.scene, i + 1, l.stops).touch).flatMap((t) =>
+          t.map((x): Size => ['thing', side(x.box)]),
+        ),
+      ] as Size[];
+    });
+  },
   'workshop-detective': () => {
     const l = workshopDetectiveLayout(v);
     return [
@@ -1018,6 +1033,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'word-search': { px: 44.2, what: 'letter square', slides: 32.5 },
   'word-trails': { px: 63, what: 'map square' },
   'workshop-detective': { px: 45.7, what: 'mark toggle' },
+  'zoom-walk': { px: 48.8, what: 'card' },
 };
 
 /** About a comfortable thumb, in CSS pixels (roadmap recommendation 6). */
