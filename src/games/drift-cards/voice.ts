@@ -49,4 +49,11 @@ export const VOICE = {
   'drift6.real': [
     'In some seas the wind turns round with the seasons, and the currents near the top of the water turn round with it.',
   ],
+  'drift7.instruct': [
+    'Four patches could be under the fog, and we only have two cards. Which two boats would tell all four apart?',
+  ],
+  'drift7.drop': ['These two land a different way for every patch, so whatever they show tells us.'],
+  'drift7.hint': [
+    'This card tells some patches apart. Which other card splits the patches that still look the same?',
+  ],
 } satisfies Record<string, string[]>;

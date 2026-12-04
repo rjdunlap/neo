@@ -34,6 +34,7 @@ import {
   decidingPair,
   fits,
   patchRound,
+  landings,
   planCase,
   planReturns,
   PatchTurn,
@@ -172,9 +173,9 @@ class DriftCards implements Game {
     this.plan = dcPlan(ctx.level);
     this.level = this.plan.level;
     const authored = !!ctx.demo || !authoredShown.has(this.level);
-    authoredShown.add(this.level);
-    if (this.level === 4) {
-      this.planningCase = planCase(ctx.rng, authored);
+    if (!ctx.demo) authoredShown.add(this.level);
+    if (this.plan.planning) {
+      this.planningCase = planCase(ctx.rng, authored, this.plan);
       this.pc = { ...this.planningCase, returns: [] };
       this.turns.push(new PatchTurn());
     } else if (this.plan.mode === 'patch') this.pc = patchRound(ctx.rng, authored);
@@ -308,7 +309,7 @@ class DriftCards implements Game {
 
   start() {
     if (this.summerSea) void this.showSummer();
-    else if (this.planning) void this.ctx.instruct('drift4.instruct');
+    else if (this.planning) void this.ctx.instruct(this.level === 7 ? 'drift7.instruct' : 'drift4.instruct');
     else if (this.pc) void this.ctx.instruct('drift.instruct.3');
     else if (this.plan.mode === 'predict') {
       this.instructPredict();
@@ -752,7 +753,13 @@ class DriftCards implements Game {
       this.demoOpt = 0;
       this.demoPlanRoutes.clear();
       this.setPatch(null);
-      void this.ctx.instruct(this.planning ? 'drift4.instruct' : 'drift.instruct.3');
+      void this.ctx.instruct(
+        this.planning && this.level === 7
+          ? 'drift7.instruct'
+          : this.planning
+            ? 'drift4.instruct'
+            : 'drift.instruct.3',
+      );
     } else if (this.plan.mode === 'predict') {
       // The same sea from its first card; tries already made keep counting.
       this.banked = { misses: this.misses, hints: this.hints };
@@ -779,7 +786,7 @@ class DriftCards implements Game {
   // Level 4: choose where to drop ---------------------------------------------------------------------
 
   private patchName(option: number) {
-    return 'ABC'[option];
+    return 'ABCD'[option];
   }
 
   private cardNumber(col: number) {
@@ -825,7 +832,7 @@ class DriftCards implements Game {
     this.press(this.checkBtn);
     const pair = pc.boats.filter((col) => this.raisedCols.includes(col));
     const confused = confusedBy(pc, pair);
-    const selection = pc.boats.findIndex((col) => !pair.includes(col));
+    const selection = pair[0] * pc.sea.cols + pair[1];
     const { counted } = turn.check(selection, !confused);
     if (confused) {
       if (counted) sfx.boing();
@@ -835,7 +842,7 @@ class DriftCards implements Game {
     this.busy = true;
     this.setPatch(null);
     sfx.pop(7);
-    const line = this.ctx.say('drift4.drop');
+    const line = this.ctx.say(this.level === 7 ? 'drift7.drop' : 'drift4.drop');
     for (const ret of planReturns(pc, pair)) {
       const card = cardArt(this.cardNumber(ret.col));
       const slot = this.friends.get(ret.beach)!.found;
@@ -864,9 +871,15 @@ class DriftCards implements Game {
         return;
       }
     }
-    this.planHintCol = decidingPair(pc)[0];
+    const [left, right] = decidingPair(pc);
+    this.planHintCol = left;
+    if (this.level === 7) {
+      const distinct = (col: number) =>
+        new Set(pc.options.map((_, i) => landings(pc, i)[pc.boats.indexOf(col)])).size;
+      if (distinct(right) > distinct(left)) this.planHintCol = right;
+    }
     this.drawGlow();
-    void this.ctx.say('drift4.hint');
+    void this.ctx.say(this.level === 7 ? 'drift7.hint' : 'drift4.hint');
   }
 
   private async comparePatches(pair: readonly number[], [a, b]: readonly [number, number]) {
@@ -1140,7 +1153,8 @@ class DriftCards implements Game {
         this.demoTraced.clear();
         return { tap: { on: this.patchCards[this.demoOpt] } };
       }
-      for (const col of pc.boats) {
+      const demoBoats = this.level === 7 ? decidingPair(pc) : pc.boats;
+      for (const col of demoBoats) {
         if (this.demoTraced.has(col)) continue;
         this.demoTraced.add(col);
         const { path, beach } = drift(this.sea, col);
@@ -1233,7 +1247,7 @@ class DriftCards implements Game {
     if (this.summerSea) {
       await this.ctx.say(windRealSaid ? 'drift.done' : 'drift6.real');
       windRealSaid = true;
-    } else if (this.planningCase && !planRealSaid) {
+    } else if (this.planningCase && this.level === 4 && !planRealSaid) {
       planRealSaid = true;
       await this.ctx.say('drift4.real');
     } else if (!realSaid && !this.planningCase) {
@@ -1367,7 +1381,7 @@ class DriftCards implements Game {
     this.fogG.removeChildren().forEach((c) => c.destroy({ children: true }));
     if (this.pc) {
       const at = cellCentre(this.L, this.pc.at);
-      const fog = fogArt(L.cell, this.option !== null);
+      const fog = fogArt(L.cell, this.option !== null, this.pc.patchWidth);
       fog.position.set(at.x - L.cell / 2, at.y - L.cell / 2);
       this.fogG.addChild(fog);
     }

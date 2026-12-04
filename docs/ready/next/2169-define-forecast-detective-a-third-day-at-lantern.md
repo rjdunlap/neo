@@ -1,0 +1,1 @@
+**Define `forecast-detective` *A third day at Lantern Lake*** (docs only; [Still later](../../definitions/forecast-detective-6.md#still-later), after built level 6): use a second far island each side and eight flaps. Freeze a disclosed pretend rule card, finite cases, deciding clue sets, and readable portrait targets.

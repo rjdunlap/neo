@@ -100,7 +100,7 @@ export async function createFixture(browser, suite) {
     // Bubble Cannon plays upright on a 390 × 844 touch phone.
     suite === 'bubblecannon' ||
     suite === 'rowtogether' ||
-    (suite === 'driftcards' && ['4', '5', '6'].includes(process.env.DRIFT_LEVELS)) ||
+    (suite === 'driftcards' && ['4', '5', '6', '7'].includes(process.env.DRIFT_LEVELS)) ||
     // Drop's Journey level 4 alone (DROPS_LEVELS=4) plays upright on a 390 × 844 touch phone.
     (suite === 'dropsjourney' && process.env.DROPS_LEVELS === '4') ||
     // The Mixed-Up Invitations is checked on a touch phone, upright and short, as well as turned.
