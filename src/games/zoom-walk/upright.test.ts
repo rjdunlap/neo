@@ -15,19 +15,23 @@ const sideways = {
 };
 
 describe.each(Object.entries({ ...UPRIGHT_VIEWS, ...ipad, ...sideways }))('Zoom Walk on %s', (name, v) => {
-  it.each([1, 2, 3])('level %i: every target fits, apart, clear of Home and the guide', (level) => {
+  it.each([1, 2, 3, 4, 5])('level %i: every target fits, apart, clear of Home and the guide', (level) => {
     const l = zoomLayout(v, level);
     expect(l, name).not.toBeNull();
     expect(l!.upright).toBe(v.h > v.w);
-    for (let s = 1; s <= 7; s++) {
+    // Level 5 is grown-up only, so its cards may go under 100 (to 96); level 4 is also a school level.
+    const min = level === 5 ? 64 : 100;
+    for (let s = 1; s <= l!.stops; s++) {
       const handle = t(`handle at tick ${s}`, { x: tickX(l!, s), y: l!.track.y, w: l!.handle, h: l!.handle });
-      expect(uprightProblems(v, [handle])).toEqual([]);
+      expect(uprightProblems(v, [handle], min)).toEqual([]);
+      // Check sits under the slider upright at level 5: never under the handle.
+      if (l!.check) expect(uprightProblems(v, [handle, t('check', l!.check)], min)).toEqual([]);
     }
     const fixed = [...l!.cards.map((c, i) => t(`card ${i}`, c)), ...(l!.check ? [t('check', l!.check)] : [])];
-    expect(uprightProblems(v, fixed)).toEqual([]);
-    for (let p = 1; p <= 7; p++) {
-      const touch = row(l!.scene, p).touch.map((x) => t(`thing ${x.stop} at ${p}`, x.box));
-      expect(uprightProblems(v, touch)).toEqual([]);
+    expect(uprightProblems(v, fixed, min)).toEqual([]);
+    for (let p = 1; p <= l!.stops; p++) {
+      const touch = row(l!.scene, p, l!.stops).touch.map((x) => t(`thing ${x.stop} at ${p}`, x.box));
+      expect(uprightProblems(v, touch, min)).toEqual([]);
     }
   });
 });
@@ -35,17 +39,22 @@ describe.each(Object.entries({ ...UPRIGHT_VIEWS, ...ipad, ...sideways }))('Zoom 
 describe('Zoom Walk sizes on the phone', () => {
   it('records the smallest target at 390 x 844', () => {
     let smallest = Infinity;
-    for (const level of [1, 2, 3]) {
+    for (const level of [1, 2, 3, 4]) {
       const l = zoomLayout(UPRIGHT_VIEWS.phone, level)!;
       const boxes: Box[] = [
         { x: 0, y: 0, w: l.handle, h: l.handle },
         ...l.cards,
         ...(l.check ? [l.check] : []),
       ];
-      for (let p = 1; p <= 7; p++) boxes.push(...row(l.scene, p).touch.map((x) => x.box));
+      for (let p = 1; p <= l.stops; p++) boxes.push(...row(l.scene, p, l.stops).touch.map((x) => x.box));
       for (const b of boxes) smallest = Math.min(smallest, thumbPx(Math.min(b.w, b.h)));
     }
     console.log(`Zoom Walk smallest target at 390x844: ${smallest} CSS px`);
     expect(smallest).toBeGreaterThanOrEqual(52);
+  });
+
+  it('keeps level 5 (grown-up only) at least 96 units, about 48 CSS px', () => {
+    const l = zoomLayout(UPRIGHT_VIEWS.phone, 5)!;
+    for (const b of [...l.cards, l.check!]) expect(Math.min(b.w, b.h)).toBeGreaterThanOrEqual(96);
   });
 });
