@@ -789,3 +789,19 @@ describe('Fruit Sums level 8, Join the fruit', () => {
     expect(['times', 'divide']).toContain(chainStep([8, 3, 1, 1], ops, 24)!.op);
   });
 });
+
+describe("level 1's lesson (docs/definitions/pet-lessons.md)", () => {
+  it('has two different adding ways on every tree, one for the pet to show and one to start for her', async () => {
+    const { fruitSums } = await import('./index');
+    const { hintWay, makeRound, wayKey } = await import('./logic');
+    expect(fruitSums.lessons).toEqual([1]);
+    for (let seed = 1; seed <= 40; seed++) {
+      const round = makeRound(1, new Rng(seed));
+      const first = hintWay(round.tray, ['plus'], round.target, []);
+      expect(first).not.toBeNull();
+      const key = wayKey(round.tray[first!.a], 'plus', round.tray[first!.b]);
+      const second = hintWay(round.tray, ['plus'], round.target, [key]);
+      expect(second).not.toBeNull();
+    }
+  });
+});

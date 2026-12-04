@@ -7,10 +7,11 @@ Not candidates: Word Monsters and Letter Trails (decided against, see pet lesson
 ## Done
 
 - 2026-12-03: Little Helpers 5 (counting on), Sea Lift 4 (how far across the water: split at the water).
+- 2026-12-04: Domino Pond 1–2 (matching ends; adding a row), Fruit Sums 1 (count on from one fruit to the sign; see why at 1–2). Little Helpers and Sea Lift were skipped this run (touched on `main` within 24 hours).
 
 ## Next, most need of showing first
 
-1. **Number sense:** Little Helpers 6 (equal groups, skip count) and 8 (a big helper counts two); Sea Lift 1–2 (stops below the water, rides that cross it); Domino Pond 1–2 (count dots, rows that add up); River Tablets (one mark for each thing); Number Trails (numerals); Fruit Sums; Paint Mixer; Puddle Gobble (compare and add); Village Vote and Spinner Fair (tallies and graphs); Mail Carrier (numerals).
+1. **Number sense:** Little Helpers 6 (equal groups, skip count) and 8 (a big helper counts two); Sea Lift 1–2 (stops below the water, rides that cross it); River Tablets (one mark for each thing); Number Trails (numerals); Fruit Sums 4 (same as the sign) and 6 (three fruit); Paint Mixer; Puddle Gobble (compare and add); Village Vote and Spinner Fair (tallies and graphs); Mail Carrier (numerals).
 2. **Measuring and space:** Measuring Post (unit size), Ribbon Workshop (equivalent fractions), Meadow Pens (area and perimeter), Toy Drawer (area), Bouncy Launch, Quick Tricks (length).
 3. **Reading and words:** Read and Do (sentences), Word Glue (compound words), Look It Up (text features), Crossword (school).
 4. **Science cause and effect:** Ramp Race (fair test), Rain Garden (fair test), Drops Journey (water cycle), Stir and See (mixtures), Seed Travelers, Pollinator Post, Wave Ribbon, Orbit Garden, Down We Go (light under water), Far Lights.
