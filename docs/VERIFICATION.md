@@ -12,7 +12,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 
 | Suite | Latest recorded pass | Scope |
 | --- | --- | --- |
-| `adventurewalk` | 2026-11-17 · [Adventure Walk level 5 Which trail? (AW5, PR #1751)](verification/2026-11-17-adventure-walk-level-5-which-trail-aw5-pr-1751.md) | — |
+| `adventurewalk` | 2026-12-04 · [Adventure Walk level 6, A longer map](verification/2026-12-04-adventure-walk-level-6-a-longer-map.md); earlier: 2026-11-17 · [level 5 (AW5, PR #1751)](verification/2026-11-17-adventure-walk-level-5-which-trail-aw5-pr-1751.md) | Levels 1, 3, 4, 5 and 6 at 768×1024 (level 6: out-of-order tile free, wrong way, hint, second call, picnic); `fingerdemo` `FINGER_ONLY=adventure-walk FINGER_LEVELS=6 FINGER_BAND=school` |
 | `arcade` | 2026-11-28 · [Duckling Parade level 12, Keep it going (PR #2381)](verification/2026-11-28-duckling-parade-level-12-keep-it-going.md) | `ARCADE_ONLY=parade ARCADE_LEVELS=9,12` |
 | `athome` | 2026-11-21 · [Puzzle page card at home](verification/2026-11-21-puzzle-page-card-at-home.md) | — |
 | `atticcase` | 2026-12-03 · [Attic Finds art split (PR #2754)](verification/2026-12-03-attic-finds-art-split.md); earlier: 2026-11-03 · [Attic Finds level 9 Mend the exhibit (batch attic-finds 4)](archive/VERIFICATION-2026-11-03.md#2026-11-03--attic-finds-level-9-mend-the-exhibit-batch-attic-finds-4) | Levels 7–9 and the exhibit after the drawing moved to `art.ts`; earlier: Level 9 |

@@ -11,6 +11,11 @@ import {
   PATH_WORDS,
   SHAPE_IDS,
   STOPS,
+  LONG_TALL,
+  LONG_WIDE,
+  longFair,
+  stopsFor,
+  tapTile,
   TRAILS,
   TRAIL_SETS,
   allTrailSets,
@@ -305,11 +310,11 @@ describe('Adventure Walk: the way home (level 4)', () => {
     for (const slot of slots) step(s, slot);
     return s;
   };
-  it('bands: pre-K 2-4 and school 3-5, toddler and preschool unchanged', () => {
+  it('bands: pre-K 2-4 and school 3-6, toddler and preschool unchanged', () => {
     expect(LEVELS.toddler).toEqual({ min: 1, max: 1 });
     expect(LEVELS.preschool).toEqual({ min: 1, max: 2 });
     expect(LEVELS.prek).toEqual({ min: 2, max: 4 });
-    expect(LEVELS.school).toEqual({ min: 3, max: 5 });
+    expect(LEVELS.school).toEqual({ min: 3, max: 6 });
   });
   it('the walk out counts nothing whatever is tapped, and records the ways taken', () => {
     for (const seed of seeds) {
@@ -682,6 +687,168 @@ describe('Adventure Walk: which trail? (level 5)', () => {
         expect(w.x).toBeGreaterThanOrEqual(0);
         expect(w.y + w.h).toBeLessThanOrEqual(view.h);
         for (const r of [...l.tiles, ...l.flags, badge, pet, home]) expect(hit(w, r)).toBe(false);
+      }
+    });
+  }
+});
+
+describe('Adventure Walk: a longer map (level 6)', () => {
+  const asked = (s: WalkState) => askedSlot(s.route.stops[s.stop])!;
+  const other = (s: WalkState) => (1 - asked(s)) as 0 | 1;
+
+  it('the plan: school only, five stops called three then two, levels 1-5 keep three', () => {
+    expect(planFor(6)).toMatchObject({ level: 6, name: 'A longer map', calls: true, stops: 5, long: true });
+    expect(planFor(6).groups).toEqual([
+      [0, 1, 2],
+      [3, 4],
+    ]);
+    expect([1, 2, 3, 4, 5].map(stopsFor)).toEqual([3, 3, 3, 3, 3]);
+    expect(stopsFor(6)).toBe(5);
+    expect(describeWalk(6)).toBe('Follow the friend’s calls along a longer map, five places in two parts');
+    expect(describeWalk(5)).toBe('Pick the drawn trail the friend describes, there and back');
+  });
+
+  it('a fixed seed gives the same round at levels 1-5 as before the longer map', () => {
+    const pins: Record<number, string> = {
+      1: 'boulder 0 -, reeds 0 -, log 0 -',
+      2: 'boulder 0 0, reeds 0 1, log 1 0',
+      3: 'boulder 0 0, reeds 0 1, log 1 0',
+      4: 'boulder 0 -, reeds 0 -, log 0 -',
+      5: 'boulder 0 -, reeds 0 -, log 0 -',
+    };
+    for (const level of [1, 2, 3, 4, 5]) {
+      const r = startWalk(level, new Rng(7)).route;
+      expect(r.friend).toBe('cow');
+      expect(r.stops.map((s) => `${s.landmark} ${s.first} ${s.asked ?? '-'}`).join(', ')).toBe(pins[level]);
+    }
+  });
+
+  it('every seeded route: all five landmarks, three words, both sides twice, two words in each call', () => {
+    for (const seed of seeds) {
+      const r = makeRoute(6, new Rng(seed));
+      expect(new Set(r.stops.map((s) => s.landmark)).size).toBe(5);
+      expect(longFair(r), `seed ${seed}`).toBe(true);
+      const words = r.stops.map((s) => waysAt(s)[s.asked!].word);
+      expect(new Set(words).size).toBeGreaterThanOrEqual(3);
+      for (const side of [0, 1])
+        expect(r.stops.filter((s) => askedSlot(s) === side).length).toBeGreaterThanOrEqual(2);
+      expect(new Set(words.slice(0, 3)).size).toBeGreaterThanOrEqual(2);
+      expect(new Set(words.slice(3)).size).toBe(2);
+    }
+  });
+
+  it('a tile that is not next is free and changes nothing; the next tile steps', () => {
+    for (const seed of seeds.slice(0, 100)) {
+      const s = startWalk(6, new Rng(seed));
+      expect(s.taken).toHaveLength(5);
+      for (const stop of [1, 2, 3, 4]) {
+        expect(tapTile(s, stop, 0)).toEqual({ kind: 'follow', next: 0 });
+        expect(tapTile(s, stop, 1)).toEqual({ kind: 'follow', next: 0 });
+      }
+      expect([s.misses, s.hints, s.stop, s.stopMisses]).toEqual([0, 0, 0, 0]);
+      expect(tapTile(s, 0, asked(s)).kind).toBe('go');
+      expect(tapTile(s, 0, 0)).toEqual({ kind: 'follow', next: 1 });
+      expect([s.misses, s.hints, s.stop]).toEqual([0, 0, 1]);
+      expect(tapTile(s, 9, 0).kind).toBe('ignored');
+    }
+  });
+
+  it('a wrong way is a miss; the second at one stop glows once and counts one hint', () => {
+    for (const seed of seeds.slice(0, 100)) {
+      const s = startWalk(6, new Rng(seed));
+      for (let i = 0; i < 5; i++) {
+        const a = tapTile(s, i, other(s));
+        expect(a.kind).toBe('other');
+        expect(a.kind === 'other' && a.glow).toBe(false);
+        const b = tapTile(s, i, other(s));
+        expect(b.kind === 'other' && b.glow).toBe(true);
+        expect(s.glow).toBe(true);
+        const c = tapTile(s, i, other(s));
+        expect(c.kind === 'other' && c.glow).toBe(false);
+        const go = tapTile(s, i, asked(s));
+        expect(go.kind === 'go' && go.arrived).toBe(i === 4);
+      }
+      expect(s.misses).toBe(15);
+      expect(s.hints).toBe(5);
+      expect(tapTile(s, 4, 0).kind).toBe('ignored');
+    }
+  });
+
+  it('following the glow at every stop arrives with hints equal to the glows', () => {
+    for (const seed of seeds.slice(0, 100)) {
+      const s = startWalk(6, new Rng(seed));
+      for (let i = 0; i < 5; i++) {
+        expect(askHint(s)).toBe('glow');
+        expect(askHint(s)).toBe('repeat');
+        tapTile(s, i, asked(s));
+      }
+      expect(s.stop).toBe(5);
+      expect([s.misses, s.hints]).toEqual([0, 5]);
+      expect(askHint(s)).toBe('none');
+    }
+  });
+
+  it('the second call is due exactly when the third stop is passed, and the badge replays the current call', () => {
+    const s = startWalk(6, new Rng(3));
+    expect([0, 1, 2, 3, 4].map((i) => callAt(s.route, i))).toEqual([[0, 1, 2], null, null, [3, 4], null]);
+    expect([0, 1, 2, 3, 4].map((i) => groupOf(s.route, i))).toEqual([
+      [0, 1, 2],
+      [0, 1, 2],
+      [0, 1, 2],
+      [3, 4],
+      [3, 4],
+    ]);
+    expect(onMap(s)).toBe(false);
+    expect(onTrails(s)).toBe(false);
+  });
+
+  it('start again keeps the route and the counts', () => {
+    const s = startWalk(6, new Rng(11));
+    const route = JSON.stringify(s.route);
+    tapTile(s, 0, other(s));
+    tapTile(s, 0, asked(s));
+    tapTile(s, 1, asked(s));
+    restart(s);
+    expect(JSON.stringify(s.route)).toBe(route);
+    expect([s.stop, s.misses, s.hints]).toEqual([0, 1, 0]);
+    expect(s.taken).toEqual([null, null, null, null, null]);
+  });
+
+  it('the two point lists: door, five landmarks, picnic', () => {
+    expect(LONG_WIDE).toHaveLength(7);
+    expect(LONG_TALL).toHaveLength(7);
+  });
+
+  for (const [name, view] of Object.entries(VIEWS)) {
+    it(`fits ${name}: five big tiles 30 apart, halves at least 100, nothing overlapping, corners clear`, () => {
+      const l = mapLayout(view, 6, 'sweep');
+      expect(l.tiles).toHaveLength(5);
+      expect(l.flags).toHaveLength(0);
+      const badge = l.badge!;
+      const pet: Rect = { x: 0, y: view.h - 170, w: 160, h: 170 };
+      const home: Rect = { x: 0, y: 0, w: 110, h: 110 };
+      const all = [...l.tiles, l.home, l.picnic, badge];
+      for (const r of all) {
+        expect(r.x).toBeGreaterThanOrEqual(0);
+        expect(r.y).toBeGreaterThanOrEqual(0);
+        expect(r.x + r.w).toBeLessThanOrEqual(view.w);
+        expect(r.y + r.h).toBeLessThanOrEqual(view.h);
+        expect(hit(r, pet)).toBe(false);
+        expect(hit(r, home)).toBe(false);
+      }
+      for (const t of l.tiles) expect([t.w / 2, t.h]).toEqual([130, 200]);
+      for (let a = 0; a < all.length; a++)
+        for (let b = a + 1; b < all.length; b++)
+          expect(hit(all[a], all[b], a < 5 && b < 5 ? 29 : 0), `${a} and ${b}`).toBe(false);
+      for (let at = -1; at <= 5; at++) {
+        const w = walkerArea(mapSpot(l, at));
+        expect(w.x).toBeGreaterThanOrEqual(0);
+        expect(w.y).toBeGreaterThanOrEqual(0);
+        expect(w.x + w.w).toBeLessThanOrEqual(view.w);
+        expect(w.y + w.h).toBeLessThanOrEqual(view.h);
+        expect(hit(w, pet)).toBe(false);
+        expect(hit(w, home)).toBe(false);
+        expect(hit(w, badge)).toBe(false);
       }
     });
   }

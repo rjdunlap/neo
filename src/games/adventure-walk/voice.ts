@@ -19,4 +19,5 @@ export const VOICE = {
   'walk.home-call': ["Let's go home a different way: {first}, {second}, then {third}!"],
   'walk.came': ['We came that way.'],
   'walk.home-other': ['Home again, by a different way!'],
+  'walk.follow': ['Follow the path to {place}.'],
 } satisfies Record<string, string[]>;
