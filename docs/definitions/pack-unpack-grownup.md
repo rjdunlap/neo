@@ -1,6 +1,6 @@
 # Pack & Unpack, level 4: Which way round (definition)
 
-**Status:** defined 2026-12-04, not built. The grown-up rung that [the proposal](../IDEAS.md#word-and-arcade-hybrids) and [the game page](../games/pack-unpack.md#design-notes) leave for later: "a route where the same actions in a different order change what arrives". Its build line is [`1959`](../ready/next/1959-pack-unpack-level-4-which-way-round.md).
+**Status:** defined 2026-12-04; building in claude/pack-unpack-which-way-round. The grown-up rung that [the proposal](../IDEAS.md#word-and-arcade-hybrids) and [the game page](../games/pack-unpack.md#design-notes) leave for later: "a route where the same actions in a different order change what arrives". Its build line is [`1959`](../ready/next/1959-pack-unpack-level-4-which-way-round.md).
 
 ## Why this rung, and why a free route
 
