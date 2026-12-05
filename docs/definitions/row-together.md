@@ -1,6 +1,6 @@
-# Row Together, levels 1–3 (definition)
+# Row Together, levels 1–4 (definition)
 
-**Built:** levels 1–3 ([PR #2714](https://github.com/rjdunlap/neo/pull/2714)); the [game page](../games/row-together.md) records the shipped rules.
+**Built:** levels 1–4 ([PR #2714](https://github.com/rjdunlap/neo/pull/2714), [PR #2834](https://github.com/rjdunlap/neo/pull/2834)); the [game page](../games/row-together.md) records the shipped rules.
 
 Defined 2026-12-03 for [chunk 16](../ROADMAP.md#chunks) (the family table), from its [IDEAS row](../IDEAS.md#candidates-for-two) and the family table's [suggested order](../IDEAS.md#order-and-decisions-for-the-family-table) (step 3: "Row Together's lap and toddler slice: she is about one, and a grown-up-led rowing song is the first thing here she can use"). Every call below follows a decision already recorded on [2026-10-23](../archive/DECISIONS-2026-10-23.md#decisions): where games for two live, the second seat's contract, and cooperative play by default. None needs the developer, a reviewer or a device. Game ID `row-together`; **upright-ready from its first build** (`upright: true`), since a river running up the screen is a tall scene.
 
@@ -112,13 +112,13 @@ From a throwaway script of the model above while writing this page (the build's 
 
 1. **Built: levels 1–3 as a registered, upright-ready game** (new-game and new-interaction tier): `logic.ts` with the model, the other oar, the berth and the layout, its rule tests and `upright.test.ts`; the scene, oars, chant, voice lines, how-to card with ghost finger, registry and land, plus a `browser-check.mjs` case and its README row. The [verification entry](../verification/2026-12-03-row-together-levels-1-3.md) records the filtered play and ghost finger.
 
-Next: [Lily pads](#lily-pads-preschool-level-4), one preschool build.
+2. **Built: [Lily pads](#lily-pads-preschool-level-4), preschool level 4** ([PR #2834](https://github.com/rjdunlap/neo/pull/2834)): authored trips and swept leaf contact in `logic.ts`, the scene, dock arrows, level-4 how-to card and ghost finger, with a filtered browser play and `fingerdemo` run.
 
 Later, as proposals only (each needs its own definition): pre-K forks where a picture clue says which way (Mail Carrier's map reading), a school counted load and a loop, and the couch's Raft Delivery reusing `step`. Two grown-ups' fingers on one oar, or a profile in the second seat, stay out under the 2026-10-23 seat contract.
 
 ## Lily pads (preschool level 4)
 
-**Ready to build.** Preserve the lap and toddler windows and add `preschool: { min: 3, max: 4 }`. *Row to the jetty* introduces steering toward a friend. *Lily pads* asks her to look ahead, choose open water, and use the same two oars to steer around one floating leaf. Deliver four baskets to full-width jetties, with a friend waving at each arrival.
+**Built** (level 4, [PR #2834](https://github.com/rjdunlap/neo/pull/2834); [verification entry](../verification/2026-12-05-row-together-level-4-lily-pads.md); shipped rules on the [game page](../games/row-together.md)). Spec as built: Preserve the lap and toddler windows and add `preschool: { min: 3, max: 4 }`. *Row to the jetty* introduces steering toward a friend. *Lily pads* asks her to look ahead, choose open water, and use the same two oars to steer around one floating leaf. Deliver four baskets to full-width jetties, with a friend waving at each arrival.
 
 ### Trips and steering
 
@@ -153,4 +153,4 @@ Use the new-interaction tier. Filter the Row Together browser play to preschool 
 
 ## Phone playtest questions
 
-Whether two 200-unit oar pads below the river are comfortable for two people holding one phone, whether ten seconds for an untouched trip feels too slow to a grown-up, and whether a one-year-old notices the chant answering her touch are for the [phone playtest](../OBSERVATIONS.md).
+Whether two 200-unit oar pads below the river are comfortable for two people holding one phone, whether ten seconds for an untouched trip feels too slow to a grown-up, and whether a one-year-old notices the chant answering her touch, and whether the 124-unit dock arrow reads as "go on" to a preschooler are for the [phone playtest](../OBSERVATIONS.md).

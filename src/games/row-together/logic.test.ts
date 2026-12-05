@@ -2,7 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { hinted, missEvery, newTally } from '../../progress/coach';
 import { isSmooth, isStruggle, levelsInOrder } from '../../progress/difficulty';
-import { farSide, initialState, LEVELS, needsGlow, newTrip, outcome, planFor, step } from './logic';
+import {
+  farSide,
+  initialState,
+  LEAF_RADIUS,
+  LEVELS,
+  LILY_TRIPS,
+  needsGlow,
+  newTrip,
+  openSide,
+  outcome,
+  planFor,
+  step,
+  sweepTouches,
+} from './logic';
 
 type Trip = ReturnType<typeof newTrip>;
 type Input = Parameters<typeof step>[1][number];
@@ -314,4 +327,208 @@ it('counts two missed berths then two displayed glows as a struggling round', ()
   expect(isStruggle(record)).toBe(true);
   expect(isSmooth(record)).toBe(false);
   for (const level of [1, 2]) expect(needsGlow(planFor(level), tally)).toBe(false);
+});
+
+describe('Row Together level 4, Lily pads', () => {
+  const plan = planFor(4);
+  const rng = new Rng(1);
+  const segmentDistance = (
+    a: { x: number; y: number },
+    b: { x: number; y: number },
+    c: { x: number; y: number },
+  ) => {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = dx * dx + dy * dy;
+    const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.y - a.y) * dy) / len));
+    return Math.hypot(a.x + t * dx - c.x, a.y + t * dy - c.y);
+  };
+  function trace(trip: Trip, inputs: StrokeList) {
+    const state = initialState();
+    let previous = { x: 0, y: 0 };
+    let minDistance = Infinity;
+    let contacts = 0;
+    const xs: number[] = [];
+    for (let frame = 0; frame < MAX_TRIP_FRAMES && state.phase !== 'docked'; frame++) {
+      step(state, inputs(frame), plan, trip);
+      minDistance = Math.min(minDistance, segmentDistance(previous, state, trip.pad!));
+      previous = { x: state.x, y: state.y };
+      if (state.leafTouched) contacts++;
+      xs.push(state.x);
+    }
+    return { state, minDistance, contacts, xs };
+  }
+  const at =
+    (frames: readonly number[], side: Side): StrokeList =>
+    (frame) =>
+      frames.includes(frame) ? [side] : [];
+  const pads = [0, 1, 2, 3].map((i) => LILY_TRIPS[i]);
+
+  it('has four authored pads with the open side opposite the steering oar', () => {
+    expect(levelsInOrder(LEVELS.preschool!)).toEqual([3, 4]);
+    expect(plan.trips).toBe(4);
+    expect(pads.map((t) => t.pad)).toEqual([
+      { x: 75, y: 260 },
+      { x: -75, y: 260 },
+      { x: 65, y: 310 },
+      { x: -65, y: 310 },
+    ]);
+    for (const trip of pads) {
+      expect(trip.berth).toBeNull();
+      expect(farSide(trip)).toBe(trip.pad!.x > 0 ? 'right' : 'left');
+      expect(openSide(trip)).toBe(opposite(farSide(trip)!));
+    }
+    expect(LEAF_RADIUS).toBe(91);
+  });
+
+  it('docks every trip with no strokes, and watching only touches the leaf as watched', () => {
+    for (const trip of pads) {
+      const { state, contacts } = trace(trip, () => []);
+      expect(state.phase).toBe('docked');
+      expect(state.leaf).toBe('watched');
+      expect(contacts).toBe(1);
+      expect(outcome(state, plan)).toBe('direct');
+    }
+  });
+
+  it('docks every trip for 500 seeded stroke patterns with at most one contact', () => {
+    for (let seed = 1; seed <= 500; seed++) {
+      const trip = pads[seed % 4];
+      const { state, contacts } = trace(trip, seededInputs(seed));
+      expect(state.phase, String(seed)).toBe('docked');
+      expect(contacts, String(seed)).toBeLessThanOrEqual(1);
+      expect(contacts === 1, String(seed)).toBe(state.leaf !== null);
+    }
+  });
+
+  it('clears every pad by 20 units when the steering oar taps at 0.4, 1.2 and 2.0 seconds', () => {
+    for (const trip of pads) {
+      const { state, minDistance, contacts } = trace(trip, at([24, 72, 120], farSide(trip)!));
+      expect(state.phase).toBe('docked');
+      expect(state.leaf).toBeNull();
+      expect(contacts).toBe(0);
+      expect(minDistance - LEAF_RADIUS).toBeGreaterThanOrEqual(20);
+      expect(outcome(state, plan)).toBe('direct');
+    }
+  });
+
+  it('counts the wrong oar rowed three times as a miss that still docks', () => {
+    for (const trip of pads) {
+      const { state } = trace(trip, at([24, 72, 120], openSide(trip)!));
+      expect(state.phase).toBe('docked');
+      expect(state.leaf).toBe('miss');
+      expect(outcome(state, plan)).toBe('miss');
+    }
+  });
+
+  it.each([
+    [0, 1],
+    [2, 3],
+  ])('mirrors trips %i and %i: mirrored x and the same leaf result', (a, b) => {
+    expect(pads[b].pad).toEqual({ x: -pads[a].pad!.x, y: pads[a].pad!.y });
+    for (let seed = 1; seed <= 100; seed++) {
+      const list = seededInputs(seed);
+      const first = trace(pads[a], list);
+      const second = trace(pads[b], (f) => list(f).map(mirror));
+      expect(second.xs.length).toBe(first.xs.length);
+      first.xs.forEach((x, i) => expect(second.xs[i] + x).toBeCloseTo(0, 9));
+      expect(second.state.leaf, String(seed)).toBe(first.state.leaf);
+    }
+  });
+
+  it('counts tangency and a segment that passes through between frames', () => {
+    const c = { x: 0, y: 100 };
+    expect(sweepTouches({ x: 91, y: 0 }, { x: 91, y: 200 }, c, 91)).toBe(true);
+    expect(sweepTouches({ x: 91.01, y: 0 }, { x: 91.01, y: 200 }, c, 91)).toBe(false);
+    expect(sweepTouches({ x: 0, y: 0 }, { x: 0, y: 300 }, c, 10)).toBe(true);
+    expect(sweepTouches({ x: 0, y: 0 }, { x: 0, y: 50 }, c, 10)).toBe(false);
+    expect(sweepTouches({ x: 5, y: 5 }, { x: 5, y: 5 }, c, 91)).toBe(false);
+    expect(sweepTouches({ x: 0, y: 100 }, { x: 0, y: 100 }, c, 0)).toBe(true);
+  });
+
+  const nearPad = (trip: Trip) => {
+    const state = initialState();
+    state.x = trip.pad!.x;
+    state.y = trip.pad!.y - 50;
+    return state;
+  };
+
+  it('scores a stroke on the contact frame as a miss, and a watched touch as watched', () => {
+    const trip = pads[0];
+    const hit = nearPad(trip);
+    step(hit, ['left'], plan, trip);
+    expect(hit.leafTouched).toBe(true);
+    expect(hit.leaf).toBe('miss');
+    const quiet = nearPad(trip);
+    step(quiet, [], plan, trip);
+    expect(quiet.leafTouched).toBe(true);
+    expect(quiet.leaf).toBe('watched');
+  });
+
+  it('keeps a watched touch watched after a later stroke and never touches twice', () => {
+    const trip = pads[0];
+    const state = nearPad(trip);
+    step(state, [], plan, trip);
+    expect(state.leaf).toBe('watched');
+    let touches = 0;
+    for (let frame = 0; frame < MAX_TRIP_FRAMES && state.phase !== 'docked'; frame++) {
+      step(state, frame % 10 === 0 ? [INPUTS[frame % 3]] : [], plan, trip);
+      if (state.leafTouched) touches++;
+      expect(state.leaf).toBe('watched');
+    }
+    expect(touches).toBe(0);
+    expect(outcome(state, plan)).toBe('direct');
+  });
+
+  it('never sets the leaf from a bank bump', () => {
+    for (const trip of pads) {
+      for (const side of [-1, 1]) {
+        const state = initialState();
+        state.x = 209 * side;
+        let bumped = false;
+        for (let frame = 0; frame < 20; frame++) {
+          step(state, [side > 0 ? 'left' : 'right'], plan, trip);
+          bumped ||= state.bump;
+          expect(state.leafTouched).toBe(false);
+        }
+        expect(bumped).toBe(true);
+        expect(state.leaf).toBeNull();
+      }
+    }
+  });
+
+  it('counts two misses then two glowing trips as a struggling round', () => {
+    const tally = newTally();
+    const glowing: boolean[] = [];
+    for (const [index, trip] of pads.entries()) {
+      const glow = needsGlow(plan, tally);
+      glowing.push(glow);
+      if (glow) hinted(tally);
+      const side = index < 2 ? openSide(trip)! : farSide(trip)!;
+      const { state } = trace(trip, at([24, 72, 120], side));
+      expect(state.phase).toBe('docked');
+      if (outcome(state, plan) === 'miss') missEvery(tally);
+    }
+    expect(glowing).toEqual([false, false, true, true]);
+    expect(tally).toEqual({ misses: 2, hints: 2 });
+    expect(isStruggle({ level: 4, seconds: 30, at: 0, ...tally })).toBe(true);
+  });
+
+  it('replays the same four trips in order whatever the rng', () => {
+    const first = [0, 1, 2, 3].map((i) => newTrip(plan, new Rng(i + 5), i));
+    const again = [0, 1, 2, 3].map((i) => newTrip(plan, new Rng(i + 900), i));
+    expect(first).toEqual(again);
+    expect(first).toEqual(pads);
+    expect(newTrip(plan, rng, 0)).toEqual(newTrip(plan, rng, 0));
+  });
+
+  it.each([1, 2, 3])('never sets the leaf at level %i', (level) => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const trip = roundTrips(level, seed)[0];
+      const { state } = play(level, trip, seededInputs(seed));
+      expect(state.leaf).toBeNull();
+      expect(state.leafTouched).toBe(false);
+    }
+    expect(needsGlow(planFor(level), { misses: 0 })).toBe(false);
+  });
 });
