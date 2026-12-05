@@ -11,6 +11,7 @@ import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
   basketArt,
   dottedRing,
+  drawFlightTrail,
   drawNudgeButton,
   drawReadoutPill,
   drawSliderHandle,
@@ -21,6 +22,7 @@ import {
   flowerArt,
   podArt,
 } from './art';
+import { OrbitComparison } from './compare-game';
 import {
   NUDGE_BUTTON,
   orbitLayout,
@@ -43,6 +45,7 @@ import {
   judge,
   judgeSpeed,
   makeRound,
+  PLAYBACK_RATE,
   type Point,
   pointAt,
   polar,
@@ -51,7 +54,6 @@ import {
   snapSpeed,
   speedBand,
   type SpeedBand,
-  STEPS_PER_CIRCLE,
   type Toss,
   V_START,
   V_STEP,
@@ -60,8 +62,6 @@ import {
 
 // The gameplay: a chunk of its own, loaded when a round opens (G3c). Never import ./index from here.
 
-/** Model time per second of play: one circle every five seconds. */
-const RATE = (2 * Math.PI) / 5;
 /** Each toss's trail colour. */
 const COLOR: Record<Toss, Swatch> = {
   soft: swatch.orange,
@@ -465,7 +465,7 @@ class OrbitGarden implements Game {
     }
     if (this.phase === 'flying' && this.flying) {
       const trail = this.flying;
-      trail.t = Math.min(trail.f.duration, trail.t + dt * RATE);
+      trail.t = Math.min(trail.f.duration, trail.t + dt * PLAYBACK_RATE);
       this.drawTrail(trail);
       this.placePod(pointAt(trail.f, trail.t));
       if (trail.t >= trail.f.duration) this.ended(trail);
@@ -514,18 +514,7 @@ class OrbitGarden implements Game {
   }
 
   private drawTrail(trail: { f: Flight; color: Swatch; t: number; g: Graphics }) {
-    const { f, color, t, g } = trail;
-    g.clear();
-    const upto = Math.min(f.points.length - 1, Math.ceil(t / ((2 * Math.PI) / STEPS_PER_CIRCLE)));
-    const start = toScreen(this.viewLayout, f.points[0]);
-    g.moveTo(start.x, start.y);
-    for (let i = 4; i < upto; i += 4) {
-      const p = toScreen(this.viewLayout, f.points[i]);
-      g.lineTo(p.x, p.y);
-    }
-    const end = toScreen(this.viewLayout, pointAt(f, t));
-    g.lineTo(end.x, end.y);
-    g.stroke({ width: 7, color: color.fill, cap: 'round', join: 'round', alpha: 0.9 });
+    drawFlightTrail(trail.g, this.viewLayout, trail.f, trail.t, trail.color);
   }
 
   private drawHoop() {
@@ -685,4 +674,5 @@ class OrbitGarden implements Game {
   }
 }
 
-export const create: GameModule['create'] = (ctx) => new OrbitGarden(ctx);
+export const create: GameModule['create'] = (ctx) =>
+  ctx.level === 5 ? new OrbitComparison(ctx) : new OrbitGarden(ctx);

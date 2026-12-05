@@ -130,3 +130,34 @@ export function speedAtPos(L: SliderLayout, p: Point): number {
   const t = ((p.x - L.track.a.x) * dx + (p.y - L.track.a.y) * dy) / (dx * dx + dy * dy);
   return snapSpeed(V_MIN + Math.max(0, Math.min(1, t)) * (V_MAX - V_MIN));
 }
+
+export const COMPARE_BUTTON = 116;
+export const COMPARE_ADVANCE = 180;
+
+/** A common scale for both worlds, with reserved space for every control and for spoken captions on short views. */
+export function comparisonLayout({ w, h }: Pick<View, 'w' | 'h'>) {
+  const left = 136;
+  const right = w - 24;
+  const gap = 24;
+  const width = (right - left - gap) / 2;
+  const top = 108;
+  const bottom = h - 464;
+  const radius = Math.min(width / 2 - 8, (bottom - top) / 2);
+  const cy = (top + bottom) / 2;
+  const scale = radius / EDGE_R;
+  const worlds = [
+    { cx: left + width / 2, cy, scale },
+    { cx: right - width / 2, cy, scale },
+  ];
+
+  const buttonGap = 16;
+  const rowWidth = 3 * COMPARE_BUTTON + COMPARE_ADVANCE + 3 * buttonGap;
+  const rowLeft = (168 + right - rowWidth) / 2;
+  const y = h - 88;
+  return {
+    worlds,
+    radius,
+    tosses: [0, 1, 2].map((i) => ({ x: rowLeft + COMPARE_BUTTON / 2 + i * (COMPARE_BUTTON + buttonGap), y })),
+    advance: { x: rowLeft + rowWidth - COMPARE_ADVANCE / 2, y },
+  };
+}

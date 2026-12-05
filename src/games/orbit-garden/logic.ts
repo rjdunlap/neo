@@ -8,16 +8,21 @@ import type { BandLevels } from '../../progress/difficulty';
  * the garden's edge 1.4. Nothing in a flight is random.
  */
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 1, max: 4 } };
+export const LEVELS: BandLevels = {
+  school: { min: 1, max: 5, order: [1, 2, 3, 5] },
+  grownup: { min: 1, max: 5 },
+};
 
 export const describeLevel = (level: number) =>
-  level >= 4
-    ? 'Speed slider: dial in a toss speed that sweeps through the hoop'
-    : level === 3
-      ? 'Two hoops, one trail: find the toss that goes through both'
-      : level === 2
-        ? 'Three hoops: dip closer or stay wider'
-        : 'Soft, middle or hard: which toss goes all the way round?';
+  level >= 5
+    ? 'Two worlds, one toss: compare what goes round.'
+    : level === 4
+      ? 'Speed slider: dial in a toss speed that sweeps through the hoop'
+      : level === 3
+        ? 'Two hoops, one trail: find the toss that goes through both'
+        : level === 2
+          ? 'Three hoops: dip closer or stay wider'
+          : 'Soft, middle or hard: which toss goes all the way round?';
 
 /** The world's radius, the garden's edge, a hoop's half-width (level 3 wider, level 4 tighter) and the solver's step/limit. */
 export const WORLD_R = 0.25;
@@ -26,6 +31,8 @@ export const HOOP_HALF = 0.08;
 export const HOOP_HALF_3 = 0.14;
 export const HOOP_HALF_4 = 0.06;
 export const STEPS_PER_CIRCLE = 2000;
+/** Model time per second of playback: one unit-speed circle takes five seconds. */
+export const PLAYBACK_RATE = (2 * Math.PI) / 5;
 export const STEP_LIMIT = 3000;
 
 /** Continuous toss-speed slider range and starting value for level 4. */
@@ -76,6 +83,8 @@ export interface Flight {
   points: Point[];
   /** Swept angle at each point, in radians, always positive. */
   swept: number[];
+  /** Time between full solver steps. */
+  dt: number;
   /** Model time of the last point (the step is 2π / steps per circle). */
   duration: number;
   ending: Ending;
@@ -103,17 +112,16 @@ export function polar(theta: number, r: number, dir: Dir): Point {
 const memo = new Map<string, Flight & { drift: number }>();
 
 /**
- * The whole flight of any launch speed `v`: velocity Verlet with a fixed step, ending at the first of landing
+ * The whole flight at an exact normalized launch speed: velocity Verlet with a fixed step, ending at the first of landing
  * (r ≤ 0.25), leaving (r ≥ 1.4), a full turn (interpolated, then put back exactly in the basket) or the step limit.
  * Pure and memoised.
  */
-export function flightSpeed(
-  v: number,
+export function normalizedFlight(
+  speed: number,
   dir: Dir,
   stepsPerCircle = STEPS_PER_CIRCLE,
 ): Flight & { drift: number } {
-  const speed = Math.round(v * 100) / 100;
-  const key = `${Math.round(v * 100)}:${dir}:${stepsPerCircle}`;
+  const key = `${speed}:${dir}:${stepsPerCircle}`;
   const hit = memo.get(key);
   if (hit) return hit;
   const dt = (2 * Math.PI) / stepsPerCircle;
@@ -175,10 +183,14 @@ export function flightSpeed(
     swept.push(after);
     duration = k * dt;
   }
-  const out = { speed, dir, points, swept, duration, ending, gap, drift };
+  const out = { speed, dir, points, swept, dt, duration, ending, gap, drift };
   memo.set(key, out);
   return out;
 }
+
+/** Keep the original hundredth-step speed for the slider and preset flights. */
+export const flightSpeed = (v: number, dir: Dir, stepsPerCircle = STEPS_PER_CIRCLE) =>
+  normalizedFlight(Math.round(v * 100) / 100, dir, stepsPerCircle);
 
 /** The whole flight of one preset toss button, delegating to `flightSpeed`. */
 export const flight = (toss: Toss, dir: Dir, stepsPerCircle = STEPS_PER_CIRCLE) =>
@@ -199,7 +211,7 @@ export function radiusAt(f: Flight, theta: number): number | null {
 
 /** Where the pod is at model time t (clamped to the flight). */
 export function pointAt(f: Flight, t: number): Point {
-  const dt = (2 * Math.PI) / STEPS_PER_CIRCLE;
+  const { dt } = f;
   const steps = f.points.length - 1;
   const at = Math.max(0, Math.min(t / dt, f.duration / dt));
   const i = Math.min(Math.floor(at), steps - 1);
