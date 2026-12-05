@@ -1,1 +1,0 @@
-**Define `lost-layers` level 3, *A third cliff*** (docs only; from [Lost Layers' later cases](../../definitions/lost-layers.md); school): a third site laid beside the two records, or a thick plain layer, appended above level 2; source-check the layers as levels 1–2 did.
