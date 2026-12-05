@@ -47,3 +47,26 @@ describe.each(Object.entries({ ...views, sideways: { w: 1024, h: 768 }, wide: { 
     });
   },
 );
+
+describe.each(Object.entries({ ...views, sideways: { w: 1024, h: 768 }, wide: { w: 1366, h: 768 } }))(
+  'Lantern Lake level 7 on %s',
+  (_, v) => {
+    it('fits its eight flaps, rule, twelve cards and Check around the shell, every target at least 90', () => {
+      const l = lakeLayout(v, 3);
+      const targets = [
+        box('rule', l.rule),
+        ...Object.entries(l.flaps).map(([clue, b]) => box(clue, b)),
+        ...l.cards.map((b, i) => box(`card ${i}`, b)),
+        box('check', l.check),
+      ];
+      expect(Object.keys(l.flaps)).toHaveLength(8);
+      expect(l.cards).toHaveLength(12);
+      expect(targets).toHaveLength(22);
+      for (const t of targets) expect(Math.min(t.w, t.h)).toBeGreaterThanOrEqual(90);
+      // Grown-up only, so the 64-unit grown-up floor applies; every target is 90 or more anyway.
+      expect(uprightProblems(v, targets, 64)).toEqual([]);
+      expect(l.scene.h).toBeGreaterThanOrEqual(180);
+      if (v.w < v.h) expect(v.h - l.check.y - l.check.h / 2).toBe(UPRIGHT_FLOOR);
+    });
+  },
+);

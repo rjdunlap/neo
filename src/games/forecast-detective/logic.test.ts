@@ -950,10 +950,12 @@ describe('level 5: three islands', () => {
   });
 });
 
-it('adds Lantern Lake as the grown-up top without extending the school ladder', () => {
+it('adds Lantern Lake and its third day as the grown-up top without extending the school ladder', () => {
   expect(planFor(6).level).toBe(6);
-  expect(planFor(9).level).toBe(6);
+  expect(planFor(7).level).toBe(7);
+  expect(planFor(9).level).toBe(7);
   expect(budgetFor(6)).toBe(4);
+  expect(budgetFor(7)).toBe(5);
   expect(LEVELS.school?.max).toBe(5);
-  expect(LEVELS.grownup?.max).toBe(6);
+  expect(LEVELS.grownup?.max).toBe(7);
 });
