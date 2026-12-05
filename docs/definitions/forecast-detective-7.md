@@ -69,7 +69,8 @@ A Check needs one card in each row. With a row empty, Check plays `forecast.pick
 
 | Open clues | Triples still possible | At level 7 |
 | --- | --- | --- |
-| any one flap | 22 | |
+| any one flap but the thermometer | 22 | |
+| the thermometer alone (freezing) | 12: no rain on any day | |
 | wind + Bell Isle | 7: cloudy, then any | |
 | wind + Bell + Owl | cloudy, cloudy, then cloudy, rainy or snowy | |
 | wind + Bell + Owl + Gull | cloudy, cloudy, then rainy or snowy | the thermometer decides |
