@@ -106,4 +106,6 @@ New interaction (a scaled line, windows, the close-up window and the ropes are n
 
 ## Later
 
+**Claimed 2026-12-05 (`agy/docs-timeline-trail-second-long-line`, docs only):** defining `timeline-trail` *A second long line* (`docs/definitions/timeline-trail-second-long-line.md`, updating `docs/definitions/deep-time-window.md`, `docs/deep-dives/subjects/deep-time.md`, `docs/README.md`, `docs/READY.md`, `docs/ready/next/`, and `docs/verification/`).
+
 A second interval (a zoom from the whole of Earth's history down to this one, or one with a non-dinosaur recent anchor such as a woolly mammoth) needs its own definition and source check, and is where reframing could become the action and earn a separate game. Anything with people waits for the study's deferred human-history research.
