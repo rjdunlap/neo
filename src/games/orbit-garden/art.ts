@@ -1,6 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { cream, ink, shadow, swatch, type Swatch } from '../../art/palette';
-import type { Point } from './logic';
+import { toScreen, type OrbitLayout } from './layout';
+import { type Flight, type Point, pointAt } from './logic';
 
 /** The little round garden world: a green disk with a few tufts, drawn at radius r around (0, 0). */
 export function drawWorld(g: Graphics, r: number) {
@@ -185,4 +186,25 @@ export function drawReadoutPill(g: Graphics, w: number, h: number) {
   g.roundRect(-w / 2, -h / 2, w, h, h / 2)
     .fill(cream)
     .stroke({ width: 4, color: swatch.blue.line });
+}
+
+/** Draw the travelled part of a precomputed path in its current view. */
+export function drawFlightTrail(
+  g: Graphics,
+  layout: Pick<OrbitLayout, 'cx' | 'cy' | 'scale'>,
+  flight: Flight,
+  t: number,
+  color: Swatch,
+) {
+  g.clear();
+  const upto = Math.min(flight.points.length - 1, Math.ceil(t / flight.dt));
+  const start = toScreen(layout, flight.points[0]);
+  g.moveTo(start.x, start.y);
+  for (let i = 4; i < upto; i += 4) {
+    const p = toScreen(layout, flight.points[i]);
+    g.lineTo(p.x, p.y);
+  }
+  const end = toScreen(layout, pointAt(flight, t));
+  g.lineTo(end.x, end.y);
+  g.stroke({ width: 7, color: color.fill, cap: 'round', join: 'round', alpha: 0.9 });
 }

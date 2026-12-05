@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { captionPlace } from '../../ui/caption-layout';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { square, thumbPx, uprightProblems, UPRIGHT_VIEWS } from '../upright-check';
 import {
   BUTTON,
   BUTTON_4,
+  COMPARE_ADVANCE,
+  COMPARE_BUTTON,
+  comparisonLayout,
   NUDGE_BUTTON,
   orbitLayout,
   SLIDER_HANDLE,
@@ -95,3 +99,33 @@ describe.each(Object.entries({ ...views, ...sideways }))(
     });
   },
 );
+
+const comparisonViews = {
+  ...views,
+  ...sideways,
+  shortPhone: computeView(390, 625, NO_INSETS, true),
+};
+
+describe.each(Object.entries(comparisonViews))('Orbit Garden level 5 layout on %s', (_, view) => {
+  it('preserves equal world scales and leaves room for both results, the caption and four controls', () => {
+    const place = captionPlace(view, true);
+    const v = place.game;
+    const L = comparisonLayout(v);
+    const targets = [
+      ...L.tosses.map((p, i) => square(`toss ${i + 1}`, p, COMPARE_BUTTON)),
+      { what: 'advance', ...L.advance, w: COMPARE_ADVANCE, h: COMPARE_BUTTON },
+    ];
+    expect(uprightProblems(v, targets, 100)).toEqual([]);
+    const [left, right] = L.worlds;
+    expect(left.scale).toBe(right.scale);
+    expect(left.cy).toBe(right.cy);
+    expect(L.radius).toBeGreaterThanOrEqual(98);
+    expect(left.cx - L.radius).toBeGreaterThan(130);
+    expect(right.cx + L.radius).toBeLessThan(v.w - 24);
+    expect(right.cx - left.cx - 2 * L.radius).toBeGreaterThanOrEqual(24);
+    expect(left.cy - L.radius - 49).toBeGreaterThan(0);
+    const resultsBottom = left.cy + L.radius + 37;
+    const bottom = place.mode === 'bubble' ? place.band!.y : v.h - 170;
+    expect(resultsBottom).toBeLessThan(bottom);
+  });
+});
