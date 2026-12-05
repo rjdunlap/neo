@@ -2,6 +2,8 @@
 
 Defined 2026-12-05 from [Common Ground 3's later cases](common-ground-3.md#open-decisions) and the [social-emotional study](../deep-dives/subjects/social-emotional.md#common-ground-first-older-family-case) (deeper session 2: separate a character's assumption from a confirmed requirement). Docs only: no code, voice line, art or test exists yet. Levels 1–4 are unchanged and every new rule sits beside theirs in `src/games/common-ground/`.
 
+**Claimed:** `agy/common-ground-5` — building `common-ground` level 5 (*Guess or ask*) in `src/games/common-ground/`.
+
 **Fun action and purpose:** three friends share level 4's 3 × 3 room, and three statement cards sit above the empty floor. Some cards are a friend's real need, and one or two are another friend's *guess* about what someone wants. Before placing anything on the floor, she listens to each card and sorts it as **Real need** or **Ask first**. Asking a friend reveals what they actually need (and lifts the guessed extra rule), then the tray unlocks so she arranges the easel, drums and reading chair on the floor and presses *Visit*. The learning purpose is **checking an assumption before acting on it**: tell a friend's own stated requirement from another friend's guess, notice that asking is always safe, and avoid treating an unchecked guess as a rule.
 
 ## Overlap
