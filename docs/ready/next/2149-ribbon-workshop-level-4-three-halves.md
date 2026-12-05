@@ -1,0 +1,1 @@
+**`ribbon-workshop` level 4, *Three halves*** (school; new level on the existing gift interaction plus a whole card; [definition](../../definitions/ribbon-workshop-three-halves.md)): build the gift whose tag says 3⁄2 by running the ribbon past the one-whole spool, then the same length as 1½ with a whole card in the tray.
