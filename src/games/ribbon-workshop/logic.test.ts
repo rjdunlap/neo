@@ -3,7 +3,8 @@ import { SCRIPT } from '../../content/voice-script';
 import { Rng } from '../../engine/random';
 import {
   actions,
-  AMOUNTS,
+  askLine,
+  madeLine,
   apply,
   CAPACITY,
   compositionKey,
@@ -107,16 +108,20 @@ function reachable(c: GiftCase, canSnip: boolean): RibbonState[] {
 
 /** Brute force: every multiset of pieces the tray can give (halves kept or snipped into quarters) that sums to the target. */
 function bruteCompositions(c: GiftCase, canSnip: boolean): string[] {
-  const halves = c.tray.filter((s) => s === 2).length,
+  const wholes = c.tray.filter((s) => s === 4).length,
+    halves = c.tray.filter((s) => s === 2).length,
     quarters = c.tray.filter((s) => s === 1).length,
     out = new Set<string>();
-  for (let keep = 0; keep <= halves; keep++) {
-    const maxQ = quarters + (canSnip ? 2 * (halves - keep) : 0);
-    for (let h = 0; h <= keep; h++)
-      for (let q = 0; q <= maxQ; q++)
-        if (h + q > 0 && 2 * h + q === c.target && 2 * h + q <= CAPACITY)
-          out.add('h'.repeat(h) + 'q'.repeat(q));
-  }
+  for (let w = 0; w <= wholes; w++)
+    for (let keep = 0; keep <= halves; keep++) {
+      const maxQ = quarters + (canSnip ? 2 * (halves - keep) : 0);
+      for (let h = 0; h <= keep; h++)
+        for (let q = 0; q <= maxQ; q++) {
+          const len = 4 * w + 2 * h + q;
+          if (w + h + q > 0 && len === c.target && len <= CAPACITY)
+            out.add('w'.repeat(w) + 'h'.repeat(h) + 'q'.repeat(q));
+        }
+    }
   return [...out].sort();
 }
 
@@ -281,13 +286,16 @@ describe('Ribbon Workshop', () => {
   });
 
   it('has a spoken line for every accepted composition and every target', () => {
-    for (const level of GIFT_LEVELS)
+    for (const level of GIFT_LEVELS) {
+      const plan = planFor(level);
       for (const c of casesOf(level)) {
-        expect(SCRIPT).toHaveProperty([`ribbon.ask.${AMOUNTS[c.target]}`]);
-        for (const s of reachable(c, planFor(level).snip))
-          if (judge(s, c.target) === 'right')
-            expect(SCRIPT).toHaveProperty([`ribbon.made.${compositionKey(s.bench)}`]);
+        // Gift 1 comes from `first`, gift 2 is `second` when there is one.
+        for (const i of plan.second ? [c === plan.second ? 1 : 0] : [0, 1])
+          expect(SCRIPT).toHaveProperty([askLine(plan, i, c.target)]);
+        for (const s of reachable(c, plan.snip))
+          if (judge(s, c.target) === 'right') expect(SCRIPT).toHaveProperty([madeLine(plan, s.bench)]);
       }
+    }
   });
 
   it('lays every reachable tray in at most two rows, clear of the pet and the button column', () => {
@@ -487,22 +495,28 @@ describe('Whole Switch (level 6)', () => {
           "3:122 3:22",
           "3:1111 3:22",
         ],
+        [
+          "6:12122 6:4112",
+          "6:12122 6:4112",
+          "6:211112 6:4112",
+        ],
       ]
     `);
   });
 
-  it('is the top of the school order, leaves saved levels 1–3 alone, and has every line it speaks', () => {
-    expect(LEVEL_IDS).toEqual([1, 2, 3, 6, 7, 8]);
-    expect(LEVELS.school).toEqual({ min: 1, max: 8, order: [1, 2, 3, 6, 7, 8] });
+  it('is the top of the school order, leaves saved levels 1–4 alone, and has every line it speaks', () => {
+    expect(LEVEL_IDS).toEqual([1, 2, 3, 4, 6, 7, 8]);
+    expect(LEVELS.school).toEqual({ min: 1, max: 8, order: [1, 2, 3, 4, 6, 7, 8] });
     const range = LEVELS.school!;
-    // A saved or pinned level is clamped by a step of nothing: 1–3 and 6 stay, and a reserved 4 or 5 lands on a listed ID.
+    // A saved or pinned level is clamped by a step of nothing: 1–4 and 6 stay, and a reserved 5 lands on a listed ID.
     for (const l of LEVEL_IDS) expect(stepLevel(l, 0, range)).toBe(l);
     expect(stepLevel(6, 1, range)).toBe(7);
     expect(stepLevel(7, 1, range)).toBe(8);
-    expect(stepLevel(4, 0, range)).toBe(3);
-    expect(stepLevel(5, 0, range)).toBe(6);
-    expect(stepLevel(3, 1, range)).toBe(6);
-    expect(stepLevel(6, -1, range)).toBe(3);
+    expect(stepLevel(4, 0, range)).toBe(4);
+    expect(stepLevel(5, 0, range)).toBe(4);
+    expect(stepLevel(3, 1, range)).toBe(4);
+    expect(stepLevel(4, 1, range)).toBe(6);
+    expect(stepLevel(6, -1, range)).toBe(4);
     for (const id of [
       'ask',
       'ask2',
@@ -816,7 +830,7 @@ describe('Ribbon Cases (level 7)', () => {
   });
 
   it('is the top of both ladders, leaves saved levels alone, and has every line it speaks', () => {
-    expect(LEVELS.school!.order).toEqual([1, 2, 3, 6, 7, 8]);
+    expect(LEVELS.school!.order).toEqual([1, 2, 3, 4, 6, 7, 8]);
     expect(LEVELS.grownup).toEqual({ min: 6, max: 8, order: [6, 7, 8] });
     for (const l of [1, 2, 3, 6, 7]) expect(stepLevel(l, 0, LEVELS.school!)).toBe(l);
     expect(stepLevel(6, 1, LEVELS.grownup!)).toBe(7);
@@ -1002,7 +1016,7 @@ describe('How Many Pieces Fit? (level 8)', () => {
   });
 
   it('is at the top of both ladders, leaves levels 1–3, 6 and 7 as they were, and every line it speaks keeps its units', () => {
-    expect(LEVELS.school!.order).toEqual([1, 2, 3, 6, 7, 8]);
+    expect(LEVELS.school!.order).toEqual([1, 2, 3, 4, 6, 7, 8]);
     expect(LEVELS.grownup!.order).toEqual([6, 7, 8]);
     for (const l of [1, 2, 3, 6, 7]) expect(stepLevel(l, 0, LEVELS.school!)).toBe(l);
     const ids = [

@@ -2,16 +2,16 @@ import type { GameHowTo } from '../types';
 
 /** The grown-ups' how-to card for this game; src/content/howto.ts gathers every card into HOW_TO. */
 export const HOW_TO: GameHowTo = {
-  goal: "Make the ribbon each gift's tag asks for: a length from halves and quarters, a name for a spool at Whole Switch, two ribbons at Ribbon Cases, or the count of half-spool pieces that fit at How Many Pieces Fit?.",
+  goal: "Make the ribbon each gift's tag asks for: a length from halves and quarters (at Three halves, longer than one whole), a name for a spool at Whole Switch, two ribbons at Ribbon Cases, or the count of half-spool pieces that fit at How Many Pieces Fit?.",
   steps: [
-    { from: 1, to: 3, text: 'Tap a piece and it joins the ribbon.' },
+    { from: 1, to: 4, text: 'Tap a piece and it joins the ribbon.' },
     { from: 7, to: 7, text: "Tap a gift, then tap pieces: each one joins that gift's ribbon." },
     {
       from: 7,
       to: 7,
       text: 'Tap a piece on a ribbon to take it back. The scissors snip a half into two quarters.',
     },
-    { from: 1, to: 3, text: 'Tap a piece on the ribbon to take it back.' },
+    { from: 1, to: 4, text: 'Tap a piece on the ribbon to take it back.' },
     { from: 2, to: 3, text: 'Tap the scissors, then a half, to snip it into two quarters.' },
     { from: 6, to: 6, text: 'Tap a spool to make it the whole.' },
     { from: 6, to: 6, text: 'Tap a name card: a quarter, a half or three quarters.' },
@@ -28,7 +28,7 @@ export const HOW_TO: GameHowTo = {
     { from: 8, to: 8, text: 'Two steps, one sticker.' },
     { from: 7, to: 7, text: 'Two orders, one sticker.' },
     { from: 6, to: 6, text: 'Two names, one sticker.' },
-    { from: 1, to: 3, text: 'Two gifts, one sticker.' },
+    { from: 1, to: 4, text: 'Two gifts, one sticker.' },
   ],
   note: [
     {
@@ -45,6 +45,11 @@ export const HOW_TO: GameHowTo = {
       from: 6,
       to: 6,
       text: 'Both names are right. A half of the short spool and a quarter of the long spool are the same ribbon.',
+    },
+    {
+      from: 4,
+      to: 4,
+      text: 'Make a ribbon longer than one whole: three halves, then one and a half. They are the same length with two names.',
     },
     { from: 1, to: 3, text: 'Any way that makes the length counts: two quarters are as long as a half.' },
   ],

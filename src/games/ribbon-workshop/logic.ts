@@ -13,8 +13,10 @@ export const TICKS = 4;
 export const CAPACITY = 6;
 export const HALF = 2;
 export const QUARTER = 1;
+/** A whole card: only level 4 (Three halves) stocks one, so one whole and a half can be built literally. */
+export const WHOLE = 4;
 
-export type Size = typeof HALF | typeof QUARTER;
+export type Size = typeof WHOLE | typeof HALF | typeof QUARTER;
 export interface Piece {
   id: number;
   size: Size;
@@ -41,10 +43,19 @@ export interface RibbonPlan {
   first: readonly GiftCase[];
   /** Gift 2 is this case (the snip gift), or null to pick another from `first`. */
   second: GiftCase | null;
+  /**
+   * Level 4 only: each gift's tag by name (its instruction `ribbonlong.ask.<name>` and its written tag in `LONG_WRITTEN`).
+   * Levels 1–3 leave it out and name the tag from `AMOUNTS` and `WRITTEN`.
+   */
+  tags?: { first: LongTag; second: LongTag };
 }
+/** Level 4's two names for one length past one whole. */
+export type LongTag = 'threeHalves' | 'oneAndHalf';
+export const LONG_WRITTEN: Record<LongTag, string> = { threeHalves: '3⁄2', oneAndHalf: '1½' };
 
 const H = HALF,
-  Q = QUARTER;
+  Q = QUARTER,
+  W = WHOLE;
 export const PLANS: Record<number, RibbonPlan> = {
   1: {
     name: 'A whole ribbon',
@@ -76,10 +87,25 @@ export const PLANS: Record<number, RibbonPlan> = {
       { target: 3, tray: [Q, Q, Q, Q] },
     ],
   },
+  // Past the end of the spool: three halves, then the same length named one and a half with a whole card. The bench's
+  // six ticks are exactly three halves, so a fourth half is refused (free). See docs/definitions/ribbon-workshop-three-halves.md.
+  4: {
+    name: 'Three halves',
+    snip: false,
+    tags: { first: 'threeHalves', second: 'oneAndHalf' },
+    second: { target: 6, tray: [W, H, Q, Q] },
+    first: [
+      { target: 6, tray: [H, H, H, H] },
+      { target: 6, tray: [H, H, H, Q, Q] },
+      { target: 6, tray: [H, H, Q, Q, Q, Q] },
+    ],
+  },
 };
 /** The levels that compose a gift's ribbon from a tray. Level 6 (Whole Switch) has its own small model below. */
-export const GIFT_LEVELS = [1, 2, 3] as const;
-/** Whole Switch. IDs 4 (Three halves) and 5 (Five sixths) are reserved and undefined. */
+export const GIFT_LEVELS = [1, 2, 3, 4] as const;
+/** Three halves: the gift scene with a target past one whole. */
+export const LONG_LEVEL = 4;
+/** Whole Switch. ID 5 (Five sixths) is reserved and undefined. */
 export const SWITCH_LEVEL = 6;
 /** Ribbon Cases: two gifts share one tray, then the order changes. Its model is at the end of this file. */
 export const CASES_LEVEL = 7;
@@ -97,6 +123,23 @@ export const AMOUNTS: Record<number, 'quarter' | 'half' | 'threeQuarters' | 'who
 };
 /** The written fraction on the tag and the cards. */
 export const WRITTEN: Record<number, string> = { 1: '¼', 2: '½', 3: '¾', 4: '1' };
+
+/** Gift `i`'s tag name at level 4, or null at levels 1–3. */
+export const longTag = (plan: RibbonPlan, i: number): LongTag | null =>
+  plan.tags ? (i === 0 ? plan.tags.first : plan.tags.second) : null;
+/** The instruction for gift `i` (0 or 1 in the full round) of a plan. */
+export function askLine(plan: RibbonPlan, i: number, target: number): string {
+  const tag = longTag(plan, i);
+  return tag ? `ribbonlong.ask.${tag}` : `ribbon.ask.${AMOUNTS[target]}`;
+}
+/** The written tag for gift `i` of a plan. */
+export function tagWritten(plan: RibbonPlan, i: number, target: number): string {
+  const tag = longTag(plan, i);
+  return tag ? LONG_WRITTEN[tag] : WRITTEN[target];
+}
+/** The line a made gift says: `ribbon.made.<key>` at levels 1–3, `ribbonlong.made.<key>` past one whole. */
+export const madeLine = (plan: RibbonPlan, pieces: readonly Piece[]) =>
+  `${plan.tags ? 'ribbonlong' : 'ribbon'}.made.${compositionKey(pieces)}`;
 
 export function startState(c: GiftCase): RibbonState {
   return { tray: c.tray.map((size, id) => ({ id, size })), bench: [], nextId: c.tray.length };
@@ -132,11 +175,11 @@ export function judge(s: RibbonState, target: number): Verdict {
   return t === target ? 'right' : t < target ? 'short' : 'long';
 }
 
-/** The bench's pieces as a multiset, longest first: 'hq' is a half and a quarter. Names the composition line `ribbon.made.<key>`. */
+/** The bench's pieces as a multiset, longest first: 'hq' is a half and a quarter, 'wh' a whole and a half. Names the composition line `ribbon.made.<key>`. */
 export const compositionKey = (pieces: readonly Piece[]) =>
-  pieces
-    .map((p) => (p.size === HALF ? 'h' : 'q'))
-    .sort()
+  [...pieces]
+    .sort((a, b) => b.size - a.size)
+    .map((p) => (p.size === WHOLE ? 'w' : p.size === HALF ? 'h' : 'q'))
     .join('');
 
 /** Every action from a state, in the solver's preference order: places in tray order, snips in tray order, returns from the end. An overfull bench offers only returns, since nothing added can help. */
