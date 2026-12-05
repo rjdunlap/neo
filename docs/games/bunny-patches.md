@@ -23,7 +23,7 @@
 
 **Starts as:** a 4×4 meadow of coloured patches with one bunny already sitting: she taps squares to put one bunny in every row, column and patch, and the shaded reach of each bunny shows what it rules out.
 
-**Grows into:** a 5×5 meadow where the reach is shown, then a 6×6 meadow (school and grown-up) with paw marks to cross out squares and a reach "Lamp" that starts off and is hers to turn on, then *The big meadow* (level 4, grown-up): 7×7 with seven patches. A par is not defined.
+**Grows into:** a 5×5 meadow where the reach is shown, then a 6×6 meadow (school and grown-up) with paw marks to cross out squares and a reach "Lamp" that starts off and is hers to turn on, then *The big meadow* (level 4, grown-up): 7×7 with seven patches. The 8×8 grown-up follow-up [Big meadow par](../definitions/bunny-patches.md#big-meadow-par-level-5-grown-up) defines a hint comparison and a shelf for completed meadows.
 
 ## Design notes
 
