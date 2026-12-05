@@ -9,9 +9,9 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | lap | 13, 1, 2, 18 |
-| toddler | 1, 2, 12, 18 |
-| preschool | 2, 3, 4, 18 |
-| pre-K | 3, 4, 5, 18 |
+| toddler | 1, 2, 12, 18, 21 |
+| preschool | 2, 3, 4, 18, 21 |
+| pre-K | 3, 4, 5, 18, 21 |
 | school | 4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 17, 19, 20 |
 
 | Level | Plays like |
@@ -36,6 +36,7 @@
 | 18 | Night Safari: photograph the Moon, the cloud, the star, then the brightest light |
 | 19 | Outside the frame: open the friend's photo to see all of it, then thumbs up or down: is what they said still true? |
 | 20 | Pasted in: compare two photos of the same moment and tap what was stuck onto one |
+| 21 | Night Garden: photograph the owl, the bat and the fireflies, then the friend who is asleep |
 
 <!-- end generated -->
 
