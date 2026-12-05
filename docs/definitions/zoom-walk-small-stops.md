@@ -1,5 +1,7 @@
 # Zoom Walk, levels 6–7: Small stops (definition)
 
+**Built 2026-12-04** ([PR #2806](https://github.com/rjdunlap/neo/pull/2806)): as defined, with open decision 1 at its default (grown-up stays 4–5); the four sources were re-opened the same day and still give the figures below. The ant's leg is not drawn as a separate close-up (the ant is cropped as it grows).
+
 Defined 2026-12-04, docs only, as the [cells-microbes study](../deep-dives/subjects/cells-microbes.md#build-slices-in-order)'s slice-6 content borrow for Zoom Walk. It extends [Zoom Walk levels 1–3](zoom-walk.md) (built 2026-12-03, [PR #2680](https://github.com/rjdunlap/neo/pull/2680)) and [levels 4–5, Galaxy stops](zoom-walk-galaxy-stops.md) (built 2026-12-03, [PR #2768](https://github.com/rjdunlap/neo/pull/2768)) exactly where its [what comes next](zoom-walk.md#what-comes-next) says: a new **left end** of the slider below the ant, new levels with their own ranges rather than a renumbering, and signed stop numbers so the built stops keep theirs. Nothing here changes levels 1–5. The figures below were source-checked in this session under the [October 23 content rule](../archive/DECISIONS-2026-10-23.md) (S1); the build re-reads the same sources before any line is spoken.
 
 **Departures from the pick-list line** (defaults, not decisions for the developer):
