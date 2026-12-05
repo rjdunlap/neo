@@ -4,6 +4,10 @@ import { Rng } from '../../engine/random';
 import {
   actions,
   askLine,
+  tagWritten,
+  longTag,
+  LONG_LEVEL,
+  WHOLE,
   madeLine,
   apply,
   CAPACITY,
@@ -1046,5 +1050,92 @@ describe('How Many Pieces Fit? (level 8)', () => {
     expect(SCRIPT['ribbonfit.done' as keyof typeof SCRIPT].join(' ')).toMatch(
       /one and a half half-spool pieces/i,
     );
+  });
+});
+
+describe('Three halves (level 4)', () => {
+  const plan = planFor(4);
+  const bench = (c: GiftCase) =>
+    [
+      ...new Set(
+        reachable(c, plan.snip)
+          .filter((s) => judge(s, c.target) === 'right')
+          .map((s) => compositionKey(s.bench)),
+      ),
+    ].sort();
+  const lines = (id: string): string[] => {
+    const v = (SCRIPT as Record<string, string | readonly string[]>)[id];
+    return typeof v === 'string' ? [v] : [...v];
+  };
+
+  it('accepts exactly the multisets in the definition, longest piece first', () => {
+    expect(plan.snip).toBe(false);
+    expect(plan.first.map(bench)).toEqual([['hhh'], ['hhh', 'hhqq'], ['hhqq', 'hqqqq']]);
+    expect(bench(plan.second!)).toEqual(['wh', 'wqq']);
+  });
+
+  it('is not capped at one whole: every case can reach a whole, and none of those benches is accepted', () => {
+    for (const c of casesOf(4)) {
+      const wholes = reachable(c, plan.snip).filter((s) => total(s.bench) === 4);
+      expect(wholes.length, c.tray.join('')).toBeGreaterThan(0);
+      for (const s of wholes) {
+        expect(judge(s, c.target)).toBe('short');
+        expect(bench(c)).not.toContain(compositionKey(s.bench));
+      }
+      // The target is past the whole, and the bench holds exactly the target.
+      expect(c.target).toBeGreaterThan(4);
+      expect(c.target).toBe(CAPACITY);
+    }
+  });
+
+  it('gift 1 is the three halves tag and gift 2 the one and a half tag with the whole card, for seeds 0-199', () => {
+    expect(plan.tags).toEqual({ first: 'threeHalves', second: 'oneAndHalf' });
+    for (let seed = 0; seed < 200; seed++) {
+      const [g1, g2] = roundFor(4, new Rng(seed));
+      expect(askLine(plan, 0, g1.target)).toBe('ribbonlong.ask.threeHalves');
+      expect(askLine(plan, 1, g2.target)).toBe('ribbonlong.ask.oneAndHalf');
+      expect(tagWritten(plan, 0, g1.target)).toBe('3⁄2');
+      expect(tagWritten(plan, 1, g2.target)).toBe('1½');
+      expect(g1.tray).not.toContain(WHOLE);
+      expect(g2.tray).toContain(WHOLE);
+      expect(g2.tray.filter((s) => s === WHOLE)).toHaveLength(1);
+      expect(g1.target).toBe(g2.target);
+      for (const g of [g1, g2]) expect(solve(startState(g), g.target, plan.snip)).not.toBeNull();
+    }
+    expect(LONG_LEVEL).toBe(4);
+    expect(longTag(planFor(3), 0)).toBeNull();
+  });
+
+  it('every made line says three halves and one and a half (or one whole and a half), and the asks exist', () => {
+    for (const c of casesOf(4))
+      for (const k of bench(c)) {
+        const id = `ribbonlong.made.${k}`;
+        expect(SCRIPT, id).toHaveProperty([id]);
+        const said = lines(id).join(' ').toLowerCase();
+        expect(said, id).toContain('three halves');
+        expect(said.includes('one and a half') || said.includes('one whole and a half'), id).toBe(true);
+      }
+    for (const [i, c] of [
+      [0, plan.first[0]],
+      [1, plan.second!],
+    ] as const)
+      expect(SCRIPT).toHaveProperty([askLine(plan, i, c.target)]);
+  });
+
+  it('refuses a fourth half at capacity, free and unchanged', () => {
+    const c = plan.first[0];
+    const w = new Workbench(c);
+    for (const id of [0, 1, 2]) expect(w.act({ kind: 'place', id })).toBe(true);
+    expect(total(w.state.bench)).toBe(CAPACITY);
+    expect(judge(w.state, c.target)).toBe('right');
+    const before = structuredClone(w.state);
+    expect(apply(w.state, { kind: 'place', id: 3 })).toBeNull();
+    expect(w.act({ kind: 'place', id: 3 })).toBe(false);
+    expect(w.state).toEqual(before);
+  });
+
+  it('the same seed gives the same round', () => {
+    for (let seed = 0; seed < 50; seed++)
+      expect(roundFor(4, new Rng(seed))).toEqual(roundFor(4, new Rng(seed)));
   });
 });

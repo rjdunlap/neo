@@ -8,7 +8,7 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1, 2, 3, 6, 7, 8 |
+| school | 1, 2, 3, 4, 6, 7, 8 |
 | grown-up | 6, 7, 8 |
 
 | Level | Plays like |
@@ -16,6 +16,7 @@
 | 1 | A whole ribbon: a whole from halves and quarters |
 | 2 | Snip a half: a half, then a quarter that needs the scissors |
 | 3 | Three quarters: ¾ as ½ + ¼, then from two halves with a snip |
+| 4 | Three halves: a ribbon past one whole, then the same length as one and a half |
 | 6 | Whole Switch: one ribbon is a half of the short spool and a quarter of the long one; choose the whole, then name the part |
 | 7 | Ribbon Cases: two gifts share one tray; make three quarters twice, then repair it when the order changes to a whole and a half |
 | 8 | How Many Pieces Fit?: measure a three-quarter ribbon with half-spool pieces, then count one and a half pieces |
