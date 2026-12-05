@@ -1,1 +1,0 @@
-**`common-ground` level 5, *Guess or ask*** (school and grown-up; new interaction tier; [definition](../../definitions/common-ground-5.md)): before placing on level 4's 3 × 3 floor, check three statement cards with *Real need* and *Ask first* (asking is free; guessing an assumption is a miss), then arrange all three pieces with a clear walkway and press *Visit*.

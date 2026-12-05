@@ -908,6 +908,7 @@ export function createChecks(fixture) {
     'commonGroundChangePlay',
     'commonGroundTwoPlay',
     'commonGroundThreePlay',
+    'commonGroundGuessPlay',
     'dreamCardsPlay',
     'animalCharadesPlay',
     'adventureWalkPlay',
@@ -1349,6 +1350,7 @@ export async function runSuite(suite, fixture) {
     commonGroundChangePlay,
     commonGroundTwoPlay,
     commonGroundThreePlay,
+    commonGroundGuessPlay,
     dreamCardsPlay,
     animalCharadesPlay,
     adventureWalkPlay,
@@ -1817,12 +1819,13 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'dreamcards') await dreamCardsPlay();
   if (suite === 'all' || suite === 'animalcharades') await animalCharadesPlay();
   if (suite === 'all' || suite === 'commonground') {
-    // COMMON_LEVELS=4 plays only level 4 (grown-up, three residents).
-    const levels = (process.env.COMMON_LEVELS ?? '1,2,3,4').split(',');
+    // COMMON_LEVELS=5 plays only level 5 (school/grown-up, Guess or ask).
+    const levels = (process.env.COMMON_LEVELS ?? '1,2,3,4,5').split(',');
     if (levels.includes('1')) await commonGroundPlay();
     if (levels.includes('2')) await commonGroundChangePlay();
     if (levels.includes('3')) await commonGroundTwoPlay();
     if (levels.includes('4')) await commonGroundThreePlay();
+    if (levels.includes('5')) await commonGroundGuessPlay();
   }
   if (suite === 'all' || suite === 'fingerdemo') await fingerDemos();
   if (suite === 'all' || suite === 'lands') await landsTour();
