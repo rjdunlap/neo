@@ -62,6 +62,8 @@ Refilled 2026-12-04 after Define Puppet Workshop *A second cam shape*: queued `p
 
 Refilled 2026-12-04 evening from the game pages' and definitions' open items (each checked against `LEVELS` on `origin/main` and the open pull requests): Define Campsite's school middle rung (defined the same day as [level 3](definitions/campsite-3.md)), Define Orbit Garden's toss-speed slider (defined 2026-12-04; its build and *Two worlds, one toss* define moved to Next ten) and Define Bunny Patches' 8 × 8 par rung went to Next ten.
 
+Refilled 2026-12-05 (early) from the definitions' later proposals and *Later* notes, each checked against the game's level table, `LEVELS` on `origin/main`, its last commit (none within 24 hours) and the open pull requests: Define Workshop Detective 3, Row Together *Lily pads*, Lost Layers 3, Size Parade's second dinosaur pack and Common Ground 5 went to Next ten.
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.

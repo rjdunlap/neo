@@ -1,0 +1,1 @@
+**Define `row-together` *Lily pads*, a preschool rung** (docs only; from [Row Together's later proposals](../../definitions/row-together.md); preschool, new band on a built game): lily pads to steer round with the same two-oar `step`, keeping the 2026-10-23 seat contract (no grown-up finger on an oar).

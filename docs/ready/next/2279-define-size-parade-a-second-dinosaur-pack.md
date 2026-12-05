@@ -1,0 +1,1 @@
+**Define `size-parade` *A second dinosaur pack*** (docs only; from [the dinosaur lengths definition](../../definitions/size-parade-dinosaur-lengths.md); school): another set of long-ago animals, or a living bird at the same scale, lined up by length nose to tail, with its own source check; height and mass stay out.

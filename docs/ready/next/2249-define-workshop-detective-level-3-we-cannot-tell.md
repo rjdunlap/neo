@@ -1,0 +1,1 @@
+**Define `workshop-detective` level 3, *We cannot tell*** (docs only; from [Workshop Detective's later proposals](../../definitions/workshop-detective.md#build-batch); school): a case where no available test separates the notes, so "we cannot tell" is the honest final answer; check it against level 2's three-note rules and keep one meaning per level.

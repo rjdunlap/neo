@@ -1,0 +1,1 @@
+**Define `common-ground` level 5, *Guess or ask*** (docs only; from [Common Ground 3's later cases](../../definitions/common-ground-3.md#open-decisions); school): separate a character's assumption from a confirmed requirement before placing, on level 4's floor.
