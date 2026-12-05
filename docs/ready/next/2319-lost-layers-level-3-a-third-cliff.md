@@ -1,1 +1,0 @@
-**`lost-layers` level 3, *A third cliff*** (school and grown-up; new levels on the existing cliffs scene; [definition](../../definitions/lost-layers-3.md)): find both rows for a creature Gull Cliff never kept, then pick the one other cliff that shares a creature with Gull Cliff and kept the new one, lay it, and claim the row it ties to
