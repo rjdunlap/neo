@@ -140,6 +140,50 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
     st = await state();
     assert.deepEqual([st.misses, st.hints], [1, 0]);
 
+    // Level 3: the authored third-cliff round. A red It fits, both rows, then Kelp Ledge (one miss), a requested hint, and the bot lays Driftwood Point and claims.
+    await launch('lost-layers', 3);
+    await idle();
+    n = await page.evaluate(() => kit.store.data.stickers.length);
+    assert.equal(
+      await page.evaluate(() => neo.scene.game.looks.some((l) => l.node.visible)),
+      false,
+      'the cliff cards wait until both rows are stamped',
+    );
+    await tapNode('g.actionBtn');
+    await idle();
+    assert.deepEqual(
+      [(await state()).misses, (await state()).stamped],
+      [1, 0],
+      'It fits on row 2 squeezes a wavy line',
+    );
+    for (const r of [3, 4]) {
+      await dragNode('g.pieces[1].node', await rowAt(r));
+      await page.waitForTimeout(700);
+      await tapNode('g.actionBtn');
+      await idle();
+    }
+    assert.equal((await state()).stamped, 2, 'both rows stamp');
+    await tapNode('g.cantTellBtn');
+    await idle();
+    assert.equal((await state()).misses, 1, "Can't tell before another cliff is free");
+    await screenshot('lost-layers-3-cliffs');
+    await dragNode(
+      "g.looks.find((l) => l.look === 'cliff-new').node",
+      await page.evaluate(() => neo.scene.game.L.slot),
+    );
+    await page.waitForTimeout(600);
+    await tapNode('g.actionBtn');
+    await idle();
+    st = await state();
+    assert.deepEqual([st.misses, st.looked, st.open], [2, false, 'cliff-new'], 'Kelp Ledge floats: one miss');
+    await tapNode('g.lens');
+    await page.waitForTimeout(200);
+    assert.equal((await state()).open, null, 'a tap closes Kelp Ledge');
+    await page.evaluate(() => neo.scene.game.askForHint());
+    await playOut(n);
+    st = await state();
+    assert.deepEqual([st.misses, st.hints, st.looked], [2, 1, true]);
+
     // Level 2 upright, the lens open on the mud.
     await page.setViewportSize({ width: 768, height: 1024 });
     await launch('lost-layers', 2);
@@ -152,7 +196,7 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
     await page.setViewportSize({ width: 1024, height: 768 });
     assert.deepEqual(errors, [], 'page errors');
     log(
-      'Lost Layers: level 1 with a red It fits, a one-story claim and a requested hint, level 2 with an uninformative look, level 2 upright with the lens',
+      'Lost Layers: level 1 with a red It fits, a one-story claim and a requested hint, level 2 with an uninformative look, level 3 with a floating cliff and a hint, level 2 upright with the lens',
     );
   }
 

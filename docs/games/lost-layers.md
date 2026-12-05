@@ -8,19 +8,20 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1–2 |
-| grown-up | 1–2 |
+| school | 1–3 |
+| grown-up | 1–3 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Two stories: every way the broken cliff fits, then whether the rocks can tell |
 | 2 | One more look: pick the look that tells two stories apart, then the story that still fits |
+| 3 | A third cliff: a creature Gull Cliff never kept, and the cliff that can tie it in |
 
 <!-- end generated -->
 
 **Starts as:** drag Shell Cove's broken rock pieces beside Gull Cliff's six layers until the fossil twins go green and no wavy line is squeezed, stamp each fit as a story card, then claim a story or Can't tell
 
-**Grows into:** level 2 starts with both stories stamped: preview three looks (free), put one in the slot and Look, then claim the story that survives; a look that cannot tell them apart or a claim the rock does not support is a gentle miss Grown-ups play levels 1–2 (band added 2026-11-29, with no new level; Outcrop Detective's level 3 is the harder grown-up case). Level 3, *A third cliff* (a creature Gull Cliff never kept, and the one other cliff that can tie it in), is [defined](../definitions/lost-layers-3.md) (2026-12-05), not built yet.
+**Grows into:** level 2 starts with both stories stamped: preview three looks (free), put one in the slot and Look, then claim the story that survives; a look that cannot tell them apart or a claim the rock does not support is a gentle miss Grown-ups play levels 1–3 (band added 2026-11-29; Outcrop Detective's level 3 is the harder grown-up case). Level 3, *A third cliff* (built 2026-12-05, [definition](../definitions/lost-layers-3.md)): Shell Cove's middle piece carries a creature Gull Cliff never kept, so it fits two rows and stamps two cards; then she lays one of three other cliffs beside Gull Cliff and claims the row the one that ties it in settles on.
 
 ## Design notes
 
@@ -29,3 +30,5 @@
 Misses: level 1, It fits with anything red, and claiming one story while the other also fits (the other fit is then shown and stamped with help); Can't tell with one card is free. Level 2, a useless look, and after the look Can't tell or the ruled-out story; Can't tell or a story claim before the look is free ("not yet"). Two misses on a step (arrange, look, claim) glow its answer, one hint per step; "Show a hint" (the pause sheet's label) counts at most once per step, and Start again keeps misses and hints. Four invented creatures, two layouts, nothing saved or filed in the journal; no couch play. Layout deviations from the definition: the story cards are the claim buttons (no separate buttons), cards are 200x110, the level-2 right column stacks slot, Look, cards and Can't tell, and the look cards sit left of Gull Cliff. The ghost-finger bot plays both levels. Music: bubbles style. Co-play: one slides the pieces, the other says which fossils match; at the end say what the rock can and cannot tell. Off-screen: lay two strips of striped paper side by side with a torn gap and ask "what could be missing?"
 
 **What the guide repeats.** At level 1 the question after the first story is stamped (`lost-layers.instruct-tell`) is an instruction (`ctx.instruct`). At level 2, once a look has told the stories apart, a short `lost-layers.instruct-which` ("Now, which story is true? Tap it.") is instructed, because the look is spent and the opening instruction still asked her to pick a look; it is one extra spoken line per round, with device speech until clips are re-rendered. Replies to a press (`maybe-another`, `not-yet-look`, `already-stamped`), look previews and hints stay `say`.
+
+**Level 3, *A third cliff* (design notes).** Same screen as level 2, with three cliff cards (Driftwood Point, Kelp Ledge, Pebble Bluff, in `case.looks`) instead of look cards and **Lay it** instead of Look. The new creature is `q` on Shell Cove's middle piece with its row `qRow` (3 or 4); it has no twin on Gull Cliff, so It fits works as at level 1 and both rows stamp. Only Driftwood Point (it kept `q` and a creature Gull Cliff also kept) settles beside its tie rows and draws a `q` tie across to the piece: green on `qRow`, red otherwise. Kelp Ledge (kept `q`, shares nothing) bobs with dashed grey ties and Pebble Bluff (shares a creature, never kept `q`) settles but says nothing about `q`; both are a miss, and a tap closes them. Previewing a cliff card, closing a cliff, and Can't tell before the lay (once both cards are stamped) are free; after the lay, the wrong row's card or Can't tell (`tied-now`) is a miss. Two misses on a step glow its answer (stamp, Driftwood Point card, `qRow` card), one hint per step; Show a hint counts once per step. At landscape the main columns shift right (Shell Cove at `ox + 600`, not the definition's 580) and the laid column sits at `ox + 200` to `ox + 320`. Four invented creatures, nothing saved. The first round is authored; later rounds shuffle pictures, layout (`early` or `late`), `qRow` and card order.
