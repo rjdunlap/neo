@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
-// Orbit Garden levels 1–4 on an upright phone: free wrong tosses, one hint, finish and a sticker each.
-// ORBIT_LEVELS=3 plays level 3 alone; ORBIT_LEVELS=4 plays level 4 (grownup speed slider).
+// Orbit Garden levels 1–5 on an upright phone: free wrong tosses, one hint, finish and a sticker each.
+// ORBIT_LEVELS=3 plays level 3 alone; use 4 for the speed slider or 5 for the paired toss.
 export function createSuite({ page, launch, finished, screenshot }) {
   async function orbitGardenPlay() {
     const state = () =>
@@ -43,6 +43,7 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await page.setViewportSize({ width: 390, height: 844 });
     if (process.env.ORBIT_LEVELS === '3') return levelThree();
     if (process.env.ORBIT_LEVELS === '4') return levelFour();
+    if (process.env.ORBIT_LEVELS === '5') return levelFive();
     await launch('orbit-garden', 1, 'Mia', 'school');
     await page.waitForFunction(() => neo.view.upright === true, null, { timeout: 5000 }).catch(() => {});
     const first = await state();
@@ -87,6 +88,112 @@ export function createSuite({ page, launch, finished, screenshot }) {
     assert.equal((await state()).stickers, first.stickers + 2);
     await levelThree();
 
+    async function levelFive() {
+      const stickers = () => page.evaluate(() => kit.store.data.stickers.length);
+      const before = await stickers();
+      await page.evaluate(() => {
+        kit.store.data.settings.showWords = true;
+      });
+      await launch('orbit-garden', 5, 'Mia', 'school');
+      const comparison = () =>
+        page.evaluate(() => {
+          const { worlds, progress, advanceButton, glow, selected, flights } = neo.scene.game;
+          return {
+            upright: neo.view.upright,
+            board: progress.board,
+            pulled: Object.fromEntries(worlds.map((w) => [w.pull, w.ending.visible ? w.result.text : ''])),
+            order: worlds.map((w) => w.pull),
+            active: progress.active,
+            tried: [...progress.tried],
+            score: progress.result,
+            advance: advanceButton.visible,
+            glow,
+            selected,
+            times: flights.map((f) => f.duration),
+          };
+        });
+      const tap = async (index) => {
+        const point = await page.evaluate((index) => {
+          const { tosses, advanceButton } = neo.scene.game;
+          const target = index === null ? advanceButton : tosses[index].node;
+          const p = target.toGlobal({ x: 0, y: 0 });
+          const canvas = document.querySelector('canvas').getBoundingClientRect();
+          return { x: p.x + canvas.left, y: p.y + canvas.top };
+        }, index);
+        await page.touchscreen.tap(point.x, point.y);
+      };
+      const waitForFlights = () =>
+        page.waitForFunction(() => neo.scene.game?.progress.active === null, null, { timeout: 12000 });
+      const hint = () => page.evaluate(() => neo.scene.game.askForHint());
+      const play = async (index) => {
+        await tap(index);
+        assert.equal((await comparison()).active, index);
+        await waitForFlights();
+        return comparison();
+      };
+
+      assert.equal((await comparison()).upright, true);
+      await hint();
+      assert.equal((await comparison()).glow, 1);
+      await hint();
+      assert.deepEqual((await comparison()).score, { misses: 0, hints: 1 });
+
+      await tap(1);
+      await tap(2);
+      let s = await comparison();
+      assert.equal(s.active, 1, 'an extra tap cannot cut a paired flight short');
+      assert.deepEqual(s.tried, [], 'neither arrival alone counts as a tried speed');
+      assert.notEqual(s.times[0], s.times[1], 'the shared clock preserves the different arrival times');
+      await waitForFlights();
+      s = await comparison();
+      assert.deepEqual(s.pulled, { weaker: 'Went round', stronger: 'Landed' });
+      assert.deepEqual(s.tried, [1]);
+      const initialOrder = s.order;
+
+      s = await play(1);
+      assert.deepEqual(s.tried, [1], 'replaying a toss contributes no extra progress');
+      assert.equal(s.advance, false);
+      assert.deepEqual(s.pulled, { weaker: 'Went round', stronger: 'Landed' });
+
+      await page.setViewportSize({ width: 844, height: 390 });
+      await page.waitForFunction(() => !neo.view.upright);
+      s = await comparison();
+      assert.deepEqual(s.pulled, { weaker: 'Went round', stronger: 'Landed' });
+      assert.deepEqual(s.tried, [1]);
+      assert.deepEqual(s.order, initialOrder);
+      assert.equal(s.selected, 1);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForFunction(() => neo.view.upright === true);
+
+      s = await play(2);
+      assert.deepEqual(s.pulled, { weaker: 'Left the garden', stronger: 'Went round' });
+      s = await play(0);
+      assert.deepEqual(s.pulled, { weaker: 'Landed', stronger: 'Landed' });
+      assert.equal(s.advance, true);
+      await tap(null);
+      s = await comparison();
+      assert.equal(s.board, 1);
+      assert.deepEqual(s.tried, []);
+      assert.deepEqual(s.order, initialOrder);
+
+      s = await play(0);
+      assert.deepEqual(s.pulled, { weaker: 'Landed', stronger: 'Landed' });
+      s = await play(2);
+      assert.deepEqual(s.pulled, { weaker: 'Left the garden', stronger: 'Went round' });
+      s = await play(1);
+      assert.deepEqual(s.pulled, { weaker: 'Went round', stronger: 'Went round' });
+      assert.equal(s.advance, true);
+      await screenshot('orbit-garden-5-upright');
+      await hint();
+      s = await comparison();
+      assert.equal(s.glow, null, 'once all tosses are tried the hint lights up Finish');
+      assert.deepEqual(s.score, { misses: 0, hints: 2 });
+      await tap(null);
+      await finished('orbit-garden');
+      assert.deepEqual(await savedScore(), [0, 2]);
+      assert.equal(await stickers(), before + 1);
+    }
+
     async function levelThree() {
       const before = (await page.evaluate(() => kit.store.data.stickers.length)) ?? 0;
       await launch('orbit-garden', 3, 'Mia', 'school');
@@ -120,6 +227,7 @@ export function createSuite({ page, launch, finished, screenshot }) {
     }
 
     await levelFour();
+    await levelFive();
 
     async function levelFour() {
       const before = (await page.evaluate(() => kit.store.data.stickers.length)) ?? 0;

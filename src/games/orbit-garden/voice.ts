@@ -22,4 +22,24 @@ export const VOICE = {
   'orbit-garden.hint.2': ['This toss goes through the hoop. Look where the other trails went.'],
   'orbit-garden.hint.3': ['This toss goes through both hoops.'],
   'orbit-garden.hint.4': ['Try a speed inside the glowing band on the slider.'],
+  'orbit-garden.compare.weak-left': [
+    'One toss sends both pods. The weaker pull is on the left. See which pod goes all the way round.',
+  ],
+  'orbit-garden.compare.weak-right': [
+    'One toss sends both pods. The weaker pull is on the right. See which pod goes all the way round.',
+  ],
+  'orbit-garden.compare.hint': ['Try the glowing toss. Guess which pod will go all the way round.'],
+  'orbit-garden.compare.hint-next': ['Tap the arrow to try the next garden pair.'],
+  'orbit-garden.compare.hint-finish': ['Tap the check to finish your round.'],
+  'orbit-garden.compare.both-landed': ['Both pods landed.'],
+  'orbit-garden.compare.both-round': ['Both pods went all the way round.'],
+  'orbit-garden.compare.round-landed': [
+    'On the world with the weaker pull, it went round. On the world with the stronger pull, it landed.',
+  ],
+  'orbit-garden.compare.away-round': [
+    'On the world with the weaker pull, it left the garden. On the world with the stronger pull, it went round.',
+  ],
+  'orbit-garden.compare.split': [
+    'On the world with the weaker pull, it {weaker}. On the world with the stronger pull, it {stronger}.',
+  ],
 };
