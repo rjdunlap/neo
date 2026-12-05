@@ -251,6 +251,8 @@ class LostLayers implements Game {
   private readonly third = new Container();
   private readonly thirdArt = new Graphics();
   private thirdBob = 0;
+  /** The "older" word beside Gull Cliff's arrow, hidden while a laid cliff covers that strip. */
+  private older: Text | null = null;
   private readonly fitsFace = new Container();
   private readonly layFace = new Container();
   private readonly labels = new Container();
@@ -547,6 +549,7 @@ class LostLayers implements Game {
     older.rotation = -Math.PI / 2;
     older.position.set(ax - 16, ay + 30);
     this.labels.addChild(older);
+    this.older = older;
     const cs = this.cardSlots.clear();
     for (const p of L.cards)
       cs.roundRect(p.x - CARD_W / 2, p.y - CARD_H / 2, CARD_W, CARD_H, 18).stroke({
@@ -583,16 +586,19 @@ class LostLayers implements Game {
     this.slotNode.visible = show;
     this.layFace.visible = step !== 'arrange';
     this.fitsFace.visible = step === 'arrange';
+    // Once Driftwood Point is laid, the answer is a row card: the spent Lay it button steps aside.
+    this.actionBtn.visible = step !== 'claim';
   }
 
   /** Level 3: the laid cliff beside Gull Cliff, settled on its tie row (or bobbing, when it shares nothing). */
   private drawThird() {
     const id = this.laid;
     this.third.visible = !!id;
+    if (this.older) this.older.visible = !id;
     if (!id) return;
     const L = this.L,
       g = this.thirdArt.clear();
-    this.third.removeChildren(1).forEach((c) => c.destroy());
+    while (this.third.children.length > 1) this.third.removeChildAt(1).destroy();
     const col = cliffColumn(this.c, id);
     const base = col.base ?? 2;
     const x = L.third.x,
@@ -748,7 +754,7 @@ class LostLayers implements Game {
       });
     } else if (target.kind === 'look') {
       const lc = this.looks.find((x) => x.look === target.look);
-      if (lc) ring(lc.node.x, lc.node.y, LOOK_W, LOOK_H);
+      if (lc && lc.node.visible) ring(lc.node.x, lc.node.y, LOOK_W, LOOK_H);
     } else if (target.claim === 'cant-tell') ring(L.cantTell.x, L.cantTell.y, BTN_W, BTN_H);
     else {
       const sc = this.cards.find((x) => x.story === target.claim);
@@ -981,16 +987,18 @@ class LostLayers implements Game {
     this.showCliffCards();
     this.drawThird();
     this.third.y = -400;
+    this.thirdBob = -1;
     sfx.brush();
     await this.ctx.tw.to(this.third, { y: 0 }, { duration: 0.5, ease: ease.outBack });
-    if (this.destroyed) return;
+    if (this.destroyed || this.laid !== id) return;
+    this.thirdBob = 0;
     const lc = this.looks.find((c) => c.look === id)!;
     this.slot = null;
     lc.drag.home = { ...this.L.looks[this.looks.indexOf(lc)] };
     lc.node.position.set(lc.drag.home.x, lc.drag.home.y);
     if (r.kind === 'informative') {
-      sfx.pluck(7);
-      sfx.pluck(9, 0.2);
+      // drawMarks plays the green pair if the new creature's piece already sits on its row.
+      this.showCliffCards();
       this.drawMarks();
       await this.say('lost-layers.cliff-ties', { creature: this.creature });
       if (this.destroyed) return;
@@ -1006,7 +1014,7 @@ class LostLayers implements Game {
     await this.say(id === 'cliff-new' ? 'lost-layers.cliff-floats' : 'lost-layers.cliff-no-new', {
       creature: this.creature,
     });
-    if (this.destroyed) return;
+    if (this.destroyed || this.laid !== id) return;
     if (r.kind === 'useless' && r.glow)
       void this.say('lost-layers.hint-cliff', { cliff: CLIFF_NAME['cliff-both'] });
   }
@@ -1095,7 +1103,7 @@ class LostLayers implements Game {
 
   update(dt: number) {
     this.t += dt;
-    if (this.laid === 'cliff-new' && this.third.visible) {
+    if (this.laid === 'cliff-new' && this.third.visible && this.thirdBob >= 0) {
       // Kelp Ledge shares nothing with Gull Cliff, so it never settles.
       this.thirdBob += dt;
       this.third.y = Math.sin(this.thirdBob * 2.2) * 40;
