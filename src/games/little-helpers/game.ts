@@ -66,6 +66,8 @@ class LittleHelpers implements Game {
   private readonly lesson = { on: false, queued: false, played: false };
   /** The lesson's written sum (school), above the badge while the pet explains. */
   private sum: Container | null = null;
+  /** Level 6's lesson counts by whole teams, so each arrival keeps quiet. */
+  private hushCount = false;
 
   private readonly backdrop: Backdrop;
   private readonly scenery = new Graphics();
@@ -284,6 +286,7 @@ class LittleHelpers implements Game {
   private async next() {
     this.busy = true;
     this.index++;
+    this.hushCount = false;
     this.wrongs = 0;
     this.hinting = false;
     this.ghosts.clear();
@@ -516,8 +519,8 @@ class LittleHelpers implements Game {
         h.moving = false;
         if (this.fruit === f) this.drawBadge(f);
         if (quiet) return;
-        // The pet counts what the team adds up to: a big helper makes it jump by two.
-        void this.ctx.say('count', { n });
+        // The pet counts what the team adds up to: a big helper makes it jump by two. Level 6's lesson counts by teams instead.
+        if (!this.hushCount) void this.ctx.say('count', { n });
         // Only the arrival that completes the team starts the lift (two can land in the same moment).
         if (
           !usesWhistle(this.plan) &&
@@ -844,15 +847,17 @@ class LittleHelpers implements Game {
     this.ghosts.clear();
     await this.ctx.teach?.(true);
     await this.ctx.say(explain ? 'helperslesson.groups.think' : 'helperslesson.groups.watch', { n, m, list });
+    this.hushCount = true;
     for (let g = 0; g < n && alive(); g++) {
       for (let k = 0; k < m && alive(); k++) {
         this.send(g, false);
         await this.ctx.tw.wait(0.55);
       }
-      // Each team bobs as it is finished: one more group of m.
+      // Each team bobs as it is finished, and the count goes up by a whole team.
       this.bob(this.carrying.filter((h) => h.team === g));
-      await this.ctx.tw.wait(0.4);
+      await this.ctx.say('count', { n: (g + 1) * m });
     }
+    this.hushCount = false;
     if (!alive()) return;
     this.showSum(`${Array.from({ length: n }, () => m).join(' + ')} = ${f.need}`, explain);
     await this.ctx.say('helperslesson.groups.made', { n, m, list, total: f.need });
@@ -864,10 +869,14 @@ class LittleHelpers implements Game {
     if (explain) {
       // Faded: the pet sends the first team and she finishes.
       await this.ctx.say('helperslesson.groups.start', { m });
+      this.hushCount = true;
       for (let k = 0; k < m && alive(); k++) {
         this.send(0, false);
         await this.ctx.tw.wait(0.5);
       }
+      this.hushCount = false;
+      this.bob(this.carrying);
+      await this.ctx.say('count', { n: m });
     }
     await this.ctx.teach?.(false);
     lesson.on = false;

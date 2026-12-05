@@ -22,4 +22,7 @@ export const VOICE = {
   'ntlesson.why': [
     '{n} is one full ten and {d} more. So we write a 1 for the ten, and a {d} beside it for the ones.',
   ],
+  'ntlesson.ten': [
+    '{n} is one full ten and no more. So we write a 1 for the ten, and a 0 beside it: no ones.',
+  ],
 } satisfies Record<string, string[]>;

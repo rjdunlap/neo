@@ -87,6 +87,7 @@ class NumberTrails implements Game {
   private size = 420;
   private view: View;
   private busy = false;
+  private destroyed = false;
   private misses = 0;
   private hints = 0;
   private wrong = 0;
@@ -606,7 +607,7 @@ class NumberTrails implements Game {
   }
 
   private async teachTeens() {
-    const alive = () => this.phase === 'lesson';
+    const alive = () => this.phase === 'lesson' && !this.destroyed;
     const ones = this.digits[1];
     this.phase = 'lesson';
     this.busy = true;
@@ -631,6 +632,7 @@ class NumberTrails implements Game {
       void this.ctx.tw.to(t.scale, { x: s, y: s }, { duration: 0.3, ease: ease.outBack });
       await this.ctx.tw.wait(0.14);
     }
+    if (!alive()) return;
     await this.ctx.say('nt.ten', { things: this.thing.plural });
     for (const [i, t] of this.things.slice(10).entries()) {
       if (!alive()) return;
@@ -640,9 +642,11 @@ class NumberTrails implements Game {
     }
     if (!alive()) return;
     this.heading.text = `10 + ${ones} = ${this.n}`;
-    await this.ctx.say('ntlesson.why', { n: this.n, d: ones });
+    // Ten itself has no ones: the 0 beside the 1 says so.
+    await this.ctx.say(ones === 0 ? 'ntlesson.ten' : 'ntlesson.why', { n: this.n, d: ones });
     if (!alive()) return;
     await Promise.all(this.things.map((t) => this.ctx.tw.to(t.scale, { x: 0, y: 0 }, { duration: 0.25 })));
+    if (!alive()) return;
     for (const t of this.things) t.destroy({ children: true });
     this.things = [];
     this.frames = null;
@@ -651,6 +655,7 @@ class NumberTrails implements Game {
     this.heading.text = `${this.n}`;
     this.canvas.visible = true;
     await this.ctx.teach?.(false);
+    if (!alive()) return;
     this.phase = 'trace';
     this.busy = false;
     this.handle.enabled = true;
@@ -924,6 +929,7 @@ class NumberTrails implements Game {
   }
 
   destroy() {
+    this.destroyed = true;
     this.handle.destroy();
   }
 }

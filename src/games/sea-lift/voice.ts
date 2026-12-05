@@ -66,8 +66,10 @@ export const VOICE = {
   'sealiftlesson1.think': [
     'The water is zero. I count every stop from the water: up from it is above, down from it is below.',
   ],
-  'sealiftlesson1.above': ['{count}. {n} above the water, so this stop is {n}.'],
-  'sealiftlesson1.below': ['{count}. {n} below the water. Below the water, the number wears a minus sign.'],
+  'sealiftlesson1.above': ['{count}. That is {n} above the water, so this stop is {n}.'],
+  'sealiftlesson1.below': [
+    '{count}. That is {n} below the water. Below the water, the number wears a minus sign.',
+  ],
   'sealiftlesson1.why': ['Up or down, I count the same way from the water. Minus {n} just means {n} below.'],
   'sealiftlesson1.you': ['Your turn! Start at the water and count.'],
   'sealiftlesson1.seewhy': ['Start at the water and count to {want}.'],

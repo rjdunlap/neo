@@ -996,7 +996,7 @@ class SeaLift implements Game {
     this.bracket(this.brackets, down, -1, swatch.orange.fill);
     await this.ctx.say('sealiftlesson1.below', { count: countAloud(0, down), n: word(down) });
     if (!this.live(gen)) return;
-    this.showSum(`${numeral(down)} = ${word(down)} below`);
+    this.showSum(`${numeral(down)} is ${-down} below`, true);
     await this.ctx.say('sealiftlesson1.why', { n: word(down) });
     if (!this.live(gen)) return;
     this.showSum(null);
@@ -1068,7 +1068,7 @@ class SeaLift implements Game {
   }
 
   /** The written sum above the number cards; null takes it away. */
-  private showSum(text: string | null) {
+  private showSum(text: string | null, above = false) {
     this.sum?.destroy({ children: true });
     this.sum = null;
     if (!text) return;
@@ -1085,7 +1085,9 @@ class SeaLift implements Game {
       t,
     );
     pill.eventMode = 'none';
-    pill.position.set(c.x + c.w / 2, c.y + c.h / 2);
+    // Level 1: just above the card's left half, clear of the teaching pet and the right-hand landings; level 4: over the card.
+    if (above) pill.position.set(c.x + t.width / 2 + 24, c.y - 60);
+    else pill.position.set(c.x + c.w / 2, c.y + c.h / 2);
     this.ctx.stage.addChild(pill);
     this.sum = pill;
   }
