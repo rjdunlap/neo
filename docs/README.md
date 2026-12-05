@@ -169,7 +169,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Garden Rows level 12](definitions/garden-rows-two-flower-beds.md) | Two-flower beds: a 4×4 bed with two packets, two of each flower in every row and column; school 11–12 |
 | [Campsite](definitions/campsite.md) | Puzzle-pages PP6, school level 1: pitch three tents using row and column counts and one shared-edge pairing per tree |
 | [Campsite 2](definitions/campsite-2.md) | Level 2, big camp: a 7 × 7 camp with eight trees for grown-ups, an audited bank and a rule solver for help |
-| [Bunny Patches](definitions/bunny-patches.md) | Puzzle-pages PP3, levels 1–3: one bunny in every row, column and patch, none touching; pre-K 4×4 to school 6×6 |
+| [Bunny Patches](definitions/bunny-patches.md) | Puzzle-pages PP3, levels 1–3, plus the grown-up 8×8 [Big meadow par](definitions/bunny-patches.md#big-meadow-par-level-5-grown-up) definition |
 | [Market Stall levels 12–13](definitions/market-stall-12-13.md) | Can I buy it? (does a purse cover a price, then spend it on two things) and Trade up (swap small coins for a bigger one); school, built after levels 8–11 |
 | [Market Stall G2: The shelf you cannot pay](definitions/market-stall-g2-shelf.md) | Grown-up exact-payment puzzle with 3- and 5-shell coins, fifteen prices and visible proof of gaps |
 | [Lemonade Stand level 8](definitions/lemonade-stand-8.md) | Grown-up *Cheapest for what you need*: boats sell whole lots, so the player chooses the batch, then the boat cheapest for that many lemons; an audited eight-pair pool |
