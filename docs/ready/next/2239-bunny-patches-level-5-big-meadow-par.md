@@ -1,1 +1,0 @@
-**`bunny-patches` level 5, *Big meadow par*** (grown-up; shell/save tier; [definition](../../definitions/bunny-patches.md#big-meadow-par-level-5-grown-up)): solve one of twelve audited 8×8 meadows at a hint par and replay completed boards from the profile’s finished-meadow shelf; keep the board, par and shelf in one build.
