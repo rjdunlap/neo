@@ -488,8 +488,8 @@ const MEASURE: Record<string, () => Size[]> = {
     ] as Size[];
   },
   'bunny-patches': () => {
-    // Level 3, the grown-up band's only level: the 6 × 6 meadow, Hint and Lamp. A board that fits never slides.
-    const l = bunnyLayout(v, bunnySize(3));
+    // The smallest squares of grown-up levels 3–5 and the Hint/Lamp controls.
+    const l = bunnyLayout(v, bunnySize(5));
     return [
       ['meadow square', l.cell],
       ['button', Math.min(bunnyButton.w, bunnyButton.h)],
@@ -972,7 +972,7 @@ const MEASURE: Record<string, () => Size[]> = {
  * smallest square of a board that slides (allowed under the comfort line by the grown-up band rule).
  */
 const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
-  'bunny-patches': { px: 50.8, what: 'button' },
+  'bunny-patches': { px: 40.6, what: 'meadow square' },
   campsite: { px: 47.2, what: 'big camp square' },
   'drift-cards': { px: 55.9, what: 'drift target' },
   'fruit-sums': { px: 55.9, what: 'fruit' },
@@ -1059,7 +1059,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
 /** About a comfortable thumb, in CSS pixels (roadmap recommendation 6). */
 const COMFORT = 44;
 /** The games with a fixed target under the comfort line. */
-const UNDER = ['crossword', 'jar-clues', 'sudoku-garden'];
+const UNDER = ['bunny-patches', 'crossword', 'jar-clues', 'sudoku-garden'];
 /** Under the line but eased: a lens lifts the touched number above the thumb (Jar Clues and Sudoku Garden, 2026-11-24), so READY no longer queues a fix for it. */
 const LENSED = ['jar-clues', 'sudoku-garden'];
 
@@ -1099,7 +1099,7 @@ describe('Thumb sizes of the upright grown-up games at 390 × 844', () => {
     for (const t of Object.values(THUMBS))
       expect(Math.min(t.px, t.slides ?? t.px)).toBeGreaterThanOrEqual(thumbPx(64));
     expect(Object.keys(THUMBS).filter((id) => THUMBS[id].px < COMFORT - 0.5)).toEqual(UNDER);
-    // Ten familiar columns fit upright at 69 units per key. Clue controls and board squares retain 88 units here.
-    expect(UNDER.filter((id) => !LENSED.includes(id))).toEqual(['crossword']);
+    // Bunny Patches fits all eight columns at 80 units. Crossword fits ten familiar keys at 69 units each.
+    expect(UNDER.filter((id) => !LENSED.includes(id))).toEqual(['bunny-patches', 'crossword']);
   });
 });
