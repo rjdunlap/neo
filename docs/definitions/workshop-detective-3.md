@@ -1,6 +1,6 @@
 # Workshop Detective, level 3: we cannot tell (definition)
 
-**Status:** defined 2026-12-05 (docs only). Build line in [Next ten](../ready/next/2299-workshop-detective-level-3-we-cannot-tell.md). **Claimed:** `agy/workshop-detective-3` for level 3. Adds level 3 after [the three-note case](workshop-detective-2.md), so grown-ups run 1–3 (`LEVELS.grownup = { min: 1, max: 3 }`). Levels 1 and 2 keep their rules, looks and lines. This is the last of [level 1's later proposals](workshop-detective.md#build-batch) that does not need Sorting Machine checked first. The band stays `grownup` only, so the READY line's "school" is out of date: the game has no school band.
+**Built:** 2026-12-05 (PR #2826). Adds level 3 after [the three-note case](workshop-detective-2.md), so grown-ups run 1–3 (`LEVELS.grownup = { min: 1, max: 3 }`). Levels 1 and 2 keep their rules, looks and lines. This is the last of [level 1's later proposals](workshop-detective.md#build-batch) that does not need Sorting Machine checked first. The band stays `grownup` only, so the READY line's "school" is out of date: the game has no school band.
 
 `describeLevel(3)`: "Two levers joined: decide when no test can tell the notes apart".
 
