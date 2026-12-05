@@ -14,7 +14,7 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 3,
-      text: 'Three levers and three notes — and on some lamps, a wooden peg joins two levers so they move together.',
+      text: 'Three levers and notes; on some lamps, a wooden peg joins two levers so they move together.',
     },
     {
       to: 1,
@@ -32,12 +32,12 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 3,
-      text: 'Set the levers and tap Try it. A pegged pair moves together, so one test rules out the free note and leaves those two.',
+      text: 'Set the levers and tap Try it. A pegged pair moves together, so one test rules out the free note.',
     },
     { to: 2, text: 'Mark the note that fits every record, rule out the others, and tap Check.' },
     {
       from: 3,
-      text: 'Mark what the records show. Tap Check if one note fits, or We cannot tell if only the joined pair fits and no test can separate them.',
+      text: 'Mark what fits. Tap Check if one note fits, or We cannot tell if only the joined pair fits.',
     },
   ],
   finish: [
@@ -47,7 +47,7 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 3,
-      text: 'The case closes on Check when one fitting note is marked fits, or on We cannot tell when no setting can separate the joined pair.',
+      text: 'Check closes on one fitting note; We cannot tell closes when no setting separates the joined pair.',
     },
   ],
   note: 'Tries, repeats and marks are free. A wrong Check shows the record that decides it; Help shows the next step.',
