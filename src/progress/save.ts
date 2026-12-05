@@ -30,6 +30,7 @@ import { cleanSixes, emptySixes, type SixesSave } from '../content/sixes';
 import { cleanSeasons, emptySeasons, type SeasonsSave } from '../content/seasons';
 import { cleanLodge, emptyLodge, type LodgeSave } from '../content/lodge';
 import { cleanGift, emptyGift, type GiftSave } from '../content/gift';
+import { cleanFinishedMeadows, type FinishedMeadows } from '../content/finished-meadows';
 import { cleanMyWords } from '../learning/words/my-words';
 
 /** The second languages the pet can add a word in (WL2); only European Portuguese so far. */
@@ -146,6 +147,8 @@ export interface SaveData {
     language2: Language2;
   };
   games: Record<string, GameStats>;
+  /** Bunny Patches level 5: each completed meadow's best hint count, keyed by immutable board ID. */
+  finishedMeadows: FinishedMeadows;
   stickers: StickerRecord[];
   stories: {
     picnic: StoryProgress<'picnic'>;
@@ -223,6 +226,7 @@ export function defaults(): SaveData {
       language2: 'none',
     },
     games: {},
+    finishedMeadows: {},
     stickers: [],
     stories: {
       picnic: { steps: [], ended: false, keepsake: false },
@@ -448,6 +452,7 @@ export function migrate(raw: unknown): SaveData {
       language2: settings.language2 === 'pt-PT' ? 'pt-PT' : 'none',
     },
     games,
+    finishedMeadows: cleanFinishedMeadows(raw.finishedMeadows),
     stickers,
     stories: {
       picnic: story('picnic', stories.picnic),

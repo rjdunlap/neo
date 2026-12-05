@@ -4,6 +4,7 @@ import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
 import type { GameModule } from '../types';
 import { LEVELS, describeLevel } from './logic';
+import { PAR_BUBBLE_W } from './layout';
 import { lazyCreate } from '../lazy';
 import { bunnyShape } from './common';
 import { placePicture } from '../../art/place-objects';
@@ -32,6 +33,8 @@ export const game: GameModule = {
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel,
   upright: true,
+  demoNarration: (level) => (level === 5 ? 'bunny.meadow-demo' : undefined),
+  captionBubbleWidth: (level) => (level === 5 ? PAR_BUBBLE_W : undefined),
   coplayHint: 'One of you names a patch by its colour or pattern and the other finds where its bunny can go.',
   offScreen:
     'Draw a four-by-four grid on paper and colour in four patches; place one counter in every row, column and patch with none touching.',
