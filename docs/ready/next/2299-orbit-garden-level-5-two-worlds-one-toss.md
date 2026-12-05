@@ -1,0 +1,1 @@
+**`orbit-garden` level 5, *Two worlds, one toss*** (school and grown-up; new interaction tier; [definition](../../definitions/orbit-garden.md#level-5-two-worlds-one-toss-school-grown-up)): one shared toss launches two visible pods under different pulls. Try three speeds on each of two boards, compare both outcomes, and keep the comparison, hints, and replay in one build.

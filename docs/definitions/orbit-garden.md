@@ -22,7 +22,7 @@ The view, the model and the question are all different, and the study's ladder (
 
 ## The model (`logic.ts`)
 
-Model units, fixed for every level:
+Model units for levels 1–4:
 
 - **The world:** a fixed disk at the origin, radius **R = 0.25**, pull strength **GM = 1**. The pod feels acceleration `−(x, y) / r³`. Nothing else moves; the world does not spin.
 - **The start:** the pod at **(0, 1)**, straight above the world, moving sideways at speed **v** (+x, or −x in a mirrored case). Model y points up; drawing flips it (`screenY = cy − y·scale`), so +x is clockwise on screen.
@@ -222,6 +222,43 @@ Levels 1–3 keep their `TOSSES` buttons unchanged. Level 4 adds continuous slid
 
 **Check tier for the build:** new game: typecheck, unit tests, one filtered scripted play of levels 1 and 2 (a free wrong toss in each, one hint), one upright phone screenshot, `fingerdemo`, and `npm run build` (registration and lands change).
 
+## Level 5, *Two worlds, one toss* (school, grown-up)
+
+**Ready to build.** One shared toss button starts two seed pods at the same speed and starting height. Watch a weaker-pull garden and a stronger-pull garden side by side. Find which pod goes all the way round, then try another speed to see whether the result changes. The worlds have the same size and are separate copies of the experiment. Each pod feels only its own world's pull. Tinker Lab keeps the existing game. School plays levels `[1, 2, 3, 5]` through `BandLevels.order`; grown-up plays `1..5`. Level 4 remains the grown-up slider. Use level 5's own description, "Two worlds, one toss: compare what goes round."
+
+### Two gardens to compare
+
+Each row below is a preset shared toss. The two boards appear in this order so the first shows a result changing with pull and the second shows that both can go round. Within each board, place the three buttons softest to hardest, with one, two or three swooshes. Seed the direction and which side shows the weaker pull once per round. Hold both steady across both boards. The outcomes below follow world identity when its position swaps.
+
+| Board | Toss | Shared speed | Weaker pull | Stronger pull |
+| --- | --- | --- | --- | --- |
+| 1 | Soft | 0.45 | Lands | Lands |
+| 1 | Middle | 0.64 | Goes round | Lands |
+| 1 | Hard | 1.20 | Leaves the garden | Goes round |
+| 2 | Soft | 0.48 | Lands | Lands |
+| 2 | Middle | 0.82 | Goes round | Goes round |
+| 2 | Hard | 1.26 | Leaves the garden | Goes round |
+
+- All tosses are free experiments. Invite the player to guess which pod will go round before tapping. Any order counts, and repeats replay both paths without advancing progress twice. Lock the controls during flight playback, wait for both outcomes, then restore input. Keep the latest trail and ending on each world until the next launch or board change. Mark which toss buttons have been tried.
+- After all three paired flights finish on a board, reveal **Next garden**, then **Finish** on the last board. The player can replay any toss before moving on. Finish once through `ctx.finish({ misses: 0, hints })` after the player taps **Finish**. One sticker, including with help.
+- Show a hint glows one untried toss in order middle, hard, soft and speaks an invitation. Once all three are tried, point to the advance button instead. Count the first displayed hint per board at most once. Time spent watching carries no penalty.
+- In `voice.ts`, introduce "One toss sends both pods. See which one goes all the way round." Name each world by its pull, including when their sides swap. Group matching results ("Both pods went all the way round") and name both sides on a split ("On the world with the weaker pull, it went round. On the world with the stronger pull, it landed"). Keep the same outcome icons and words across trials. The how-to card shows the shared toss and paired trails. The ghost finger tries each button on both boards and taps the two advance buttons.
+- All comparison progress is round-local. No new saved field, hoop, slider, fuel, timer, or interacting bodies.
+
+### Model and playback
+
+Keep radius `0.25`, start `(0, 1)`, and edge `1.4` on both boards. Give the weaker world `μ = GM = 0.64` and the stronger world `μ = 1.44` in model units. Each world uses inverse-square acceleration toward its own centre. At the same starting distance, the circular speed is `√μ`, so the same absolute sideways speed can produce two different paths. The labelled edge is a screen boundary. Here every flight that crosses it also has positive energy. Explain the visible outcome as "left the garden." Background on sideways motion and central pull comes from [NASA's orbit explainer](https://www.nasa.gov/learning-resources/for-kids-and-students/what-is-an-orbit/) and the circular-speed derivation in [NASA's orbit workbook](https://www.nasa.gov/wp-content/uploads/2023/09/nw-10182021.pdf#page=7). The two worlds and speeds are authored for the toy model.
+
+Reuse the same velocity Verlet path loop. Solve in its existing `GM = 1` units with exact normalized speed `u = v / √μ` and translate playback time with `t_model = t_solver / √μ`. A simultaneous start and one model clock preserve the timing difference. Use the existing five playback seconds per `2π` model time. Keep each completed pod at its ending while the other finishes. Preserve level 4's hundredth-step rounding for its slider helper. The comparison path must bypass that rounding and cache by exact solver speed, direction and step resolution. Keep the existing step bound in normalized units and the existing basket interpolation. The far-side radius for a bound path is `u² / (2 − u²)`. Analytic and solver probes agree on all listed outcomes. The closest returning path's far-side clearance from either edge is over `0.05`, and the longest flight lasts under seven playback seconds.
+
+### Layout and build checks
+
+Keep the pair side by side upright and sideways. Use one drawing scale for both worlds. As a layout starting point, split `x = 136..w−24` into two equal panels with a 24-unit gap. Fit the two edge circles between `y = 108` and `h−464`, with room for labels 30 units above each circle and ending icons 22 units below each circle. Give the worlds distinct pull marks as well as colour so the player can match labels to trails. This keeps the results above the shell’s caption bubble on short views. Centre one control row in `x = 168..w−24` at `y = h−88`: three `116 × 116` toss targets and a reserved `180 × 116` advance target, with 16-unit gaps. Keep the toss positions fixed when the advance button appears. Keep the selected toss, tried markers, trails, both endings and the advance state through resize. Use touch-down feedback and the existing tap handling.
+
+- Rule tests assert all 12 speed/pull outcomes in both directions at 2000 and 4000 steps. Check return to the basket, analytic margins, positive exit energy, no solver-limit endings, normalized energy error below `1e-3`, and each flight under seven playback seconds on the shared clock. Verify the displayed outcome follows world identity after a swap.
+- Exercise distinct-toss completion, replay, hints that lead to an untried toss or the advance button, and single finish. Check target clearance and the equal-size, separated world panels on `UPRIGHT_VIEWS`, minimum upright, short phone and sideways. Check the school order skips level 4 and the grown-up order retains it.
+- New interaction tier. Run typecheck and unit tests, extend the filtered `orbitgarden` scripted play at `ORBIT_LEVELS=5` to cover the contrasting toss, a repeat, hint and finish, inspect one upright phone screenshot, and run `fingerdemo` at school level 5. Run the build if shared code or assets change.
+
 ## Later
 
-Each needs its own definition (two hoops on one trail is [level 3](#level-3-two-hoops-one-trail-school-grownup), defined 2026-12-01; the grown-up toss-speed slider is [level 4](#level-4-speed-slider-grownup), defined 2026-12-04): comparing two worlds' pulls on the same toss (*Two worlds, one toss*); and a starting height other than 1. Moving or extra bodies, fuel, timers and crew stay out.
+A starting height other than 1 needs its own definition. Moving or extra bodies, fuel, timers and crew stay out.
