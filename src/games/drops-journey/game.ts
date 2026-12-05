@@ -51,6 +51,7 @@ import {
 } from './logic';
 import { HINT, LONG, SHORT, SPOKEN, stayLine } from './lines';
 import { FirstWay, outlineFrom } from './two-ways';
+import { SunsetSort } from './sunset';
 
 /** Each level's authored first round leads its first round of a session. */
 const authoredShown = new Set<number>();
@@ -674,4 +675,5 @@ class DropsJourney implements Game {
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => new DropsJourney(ctx);
+export const create: GameModule['create'] = (ctx) =>
+  ctx.level === 5 ? new SunsetSort(ctx) : new DropsJourney(ctx);

@@ -84,7 +84,7 @@ export const PLANS: readonly Plan[] = [
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 1 },
   prek: { min: 1, max: 2 },
-  school: { min: 2, max: 4 },
+  school: { min: 2, max: 5 },
 };
 export function planFor(level: number): Plan {
   return PLANS[Math.max(1, Math.min(4, Math.round(level))) - 1];

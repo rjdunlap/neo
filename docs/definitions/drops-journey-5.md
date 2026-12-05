@@ -1,6 +1,6 @@
 # Drop's Journey, level 5 — Where it waits
 
-**Defined 2026-12-04.** School level 5, after [Many routes](drops-journey-4.md). The [game page](../games/drops-journey.md) records the shipped levels. Level 5 adds a sort to the existing Drop's Journey map in Tinker Lab.
+**Built:** school level 5, *Where it waits* ([PR #2819](https://github.com/rjdunlap/neo/pull/2819)). Defined 2026-12-04 after [Many routes](drops-journey-4.md). The [game page](../games/drops-journey.md) records the shipped levels.
 
 ## What she does
 
@@ -48,8 +48,8 @@ The level-scoped how-to shows one card and both shelves, then advances to the au
 
 - The water pools, cloud-to-rain transition and flow into or out of surface and underground pools are supported by the [USGS water cycle overview](https://www.usgs.gov/special-topics/water-science-school/water-cycle). The river picture is a short moving reach at its mouth, an authored scene consistent with [USGS streamflow](https://www.usgs.gov/water-science-school/science/streamflow-and-water-cycle).
 - Seasonal snow can store water while cold and release it as temperatures warm. NOAA also describes snow with very different persistence depending on conditions. The two cards are a pictured frozen drop that remains and a pictured melting drop that runs off. [USGS snowmelt](https://www.usgs.gov/water-science-school/science/snowmelt-runoff-and-water-cycle), [NOAA JetStream](https://www.noaa.gov/jetstream/max-what-cycle).
-- Groundwater travels through the spaces in rock and soil at rates that vary with the setting. The deep-ground card shows the slow example as still moving. The sea example illustrates a deep drop staying within the sea through the pictured afternoon, consistent with ocean circulation and the capacity for long ocean storage. [USGS groundwater flow](https://www.usgs.gov/water-science-school/science/groundwater-flow-and-water-cycle), [USGS groundwater age](https://www.usgs.gov/mission-areas/water-resources/science/groundwater-age), [NOAA JetStream](https://www.noaa.gov/jetstream/max-what-cycle).
-- The sunset outcomes are authored examples, so the sources need only support the processes and plausible conditions. Reopen the sources at build time and record the line-by-line check under [S1](../archive/DECISIONS-2026-10-23.md#standing-rules). The broader curriculum anchor is the [water-cycle model in MS-ESS2-4](https://www.nextgenscience.org/pe/ms-ess2-4-earths-systems).
+- Groundwater travels through the spaces in rock and soil at rates that vary with the setting. The deep-ground card shows the slow example as still moving. The sea example illustrates a deep drop staying within the sea through the pictured afternoon, consistent with ocean circulation and the capacity for long ocean storage. [USGS groundwater flow](https://www.usgs.gov/water-science-school/science/groundwater-flow-and-water-cycle), [USGS Circular 1186](https://pubs.usgs.gov/circ/circ1186/pdf/circ1186.pdf#page=17), [NOAA deep ocean circulation](https://oceanservice.noaa.gov/education/tutorial_currents/05conveyor1.html), [NOAA JetStream](https://www.noaa.gov/jetstream/max-what-cycle).
+- The sunset outcomes are authored examples of the conditions in each picture. The build checked each claim against the sources above under [S1](../archive/DECISIONS-2026-10-23.md#standing-rules). The broader curriculum anchor is the [water-cycle model in MS-ESS2-4](https://www.nextgenscience.org/pe/ms-ess2-4-earths-systems).
 
 ## Build proof
 
