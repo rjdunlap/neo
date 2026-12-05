@@ -1,6 +1,6 @@
 # Ribbon Workshop, Three halves: level 4 (definition)
 
-**Status:** defined 2026-12-05 (docs only, branch `claude/nightly-define-ribbon-three-halves`) as the fractions study's ladder row 5, *make three halves*, in the ID 4 that the [levels 1–3 definition](ribbon-workshop.md#levels) reserved for it. Not built.
+**Status:** defined 2026-12-05 (docs only, branch `claude/nightly-define-ribbon-three-halves`) as the fractions study's ladder row 5, *make three halves*, in the ID 4 that the [levels 1–3 definition](ribbon-workshop.md#levels) reserved for it. **Built** 2026-12-05 (PR #2841, branch `claude/nightly-ribbon-three-halves`): nothing in this definition is unbuilt. As-built notes are in the game's [design notes](../games/ribbon-workshop.md#design-notes).
 
 Defined from the [fractions study's proposed ladder](../deep-dives/subjects/fractions.md#first-games-proposed-ladder-ribbon-workshop) (row 5: "Make three halves on a 0–2 rail. Label both complete wholes and remaining part; do not cap answer at 1. Mixed/improper names refer to same rational value; no hidden whole change.") and its [anchors](../deep-dives/subjects/fractions.md#anchors-and-evidence-limits). It is one new level of `ribbon-workshop` in Counting Cove, not a new game.
 

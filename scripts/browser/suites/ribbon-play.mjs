@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 export function createSuite({ page, log, scene, tap, screenshot, launch, finished }) {
-  /** Ribbon Workshop: level 1 with two wrong checks (the glow and its one hint), both gifts by real taps; level 3's snip gift with its tempting too-long ribbon; level 6 Whole Switch with two wrong checks, a free same check and undo; level 7 Ribbon Cases with a refused place, two wrong checks and the tag-2 repair; portrait. */
+  /** Ribbon Workshop: level 1 with two wrong checks (the glow and its one hint), both gifts by real taps; level 3's snip gift with its tempting too-long ribbon; level 4's three halves with its tempting one-whole stop; level 6 Whole Switch with two wrong checks, a free same check and undo; level 7 Ribbon Cases with a refused place, two wrong checks and the tag-2 repair; portrait. */
   async function ribbonPlay() {
     // Follow the hint path with real taps until the round finishes (the ghost finger's rule).
     const playOut = () =>
@@ -101,6 +101,51 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         return [r.level, r.misses, r.hints];
       }),
       [3, 1, 0],
+    );
+    // Level 4, Three halves (portrait): a ribbon that stops at the spool's end is a short miss; the made gift is
+    // bracketed one whole and a half; gift 2's tag is 1½ with a whole card, and both gifts finish.
+    await launch('ribbon-workshop', 4);
+    const long = await page.evaluate(async () => {
+      const g = neo.scene.game,
+        out = [g.target, g.tag.children.at(-1).text];
+      for (const p of [...g.state.tray].sort((a, b) => b.size - a.size)) {
+        const t = g.state.bench.reduce((s, q) => s + q.size, 0);
+        if (t + p.size > 4) continue;
+        kit.tapOn(g.trayCards.get(p.id));
+        await kit.sleep(300);
+      }
+      out.push(g.state.bench.reduce((s, q) => s + q.size, 0));
+      kit.tapOn(g.bow);
+      await kit.sleep(500);
+      out.push(g.misses);
+      for (let i = 0; i < 20 && !g.busy; i++) {
+        const t = g.autotouch();
+        if (t) kit.tapOn(t.tap.on);
+        for (let j = 0; j < 6 && !g.busy; j++) await kit.sleep(50);
+      }
+      await kit.sleep(50);
+      out.push(g.brackets.children.filter((c) => c.text).map((c) => c.text));
+      for (let i = 0; i < 80 && !(g.gift === 1 && !g.busy); i++) await kit.sleep(100);
+      out.push(
+        g.tag.children.at(-1).text,
+        g.state.tray.some((p) => p.size === 4),
+      );
+      return out;
+    });
+    assert.deepEqual(
+      long,
+      [6, '3⁄2', 4, 1, ['1 whole', '½'], '1½', true],
+      'one whole is short of three halves; brackets; gift 2 is one and a half with a whole card',
+    );
+    await screenshot('ribbon-workshop-4-portrait');
+    await playOut();
+    await finished('ribbon-workshop');
+    assert.deepEqual(
+      await page.evaluate(() => {
+        const r = kit.store.stats('ribbon-workshop').history.at(-1);
+        return [r.level, r.misses, r.hints];
+      }),
+      [4, 1, 0],
     );
     // Level 6, Whole Switch (portrait): free touches, two wrong checks (the glow and its one hint), tag 1, a free "same" check, undo, tag 2.
     await launch('ribbon-workshop', 6);
@@ -344,7 +389,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
     );
     await page.setViewportSize({ width: 1024, height: 768 });
     log(
-      'Ribbon Workshop: level 1 glow and both gifts, level 3 snip gift, level 6 Whole Switch (misses, glow, same, undo, both tags), level 7 Ribbon Cases (refused place, misses, glow, the changed order repaired), level 8 How Many Pieces Fit? (long miss, snip, unit-mistake miss, glow), portrait passed',
+      'Ribbon Workshop: level 1 glow and both gifts, level 3 snip gift, level 4 three halves (one-whole stop, brackets, 1½ with a whole card), level 6 Whole Switch (misses, glow, same, undo, both tags), level 7 Ribbon Cases (refused place, misses, glow, the changed order repaired), level 8 How Many Pieces Fit? (long miss, snip, unit-mistake miss, glow), portrait passed',
     );
   }
 
