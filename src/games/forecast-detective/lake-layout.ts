@@ -75,7 +75,9 @@ export function lakeLayout({ w, h }: { w: number; h: number }, days: LakeDays = 
   const sceneBottom = cardTop - 12;
   let sceneTop: number;
   if (upright) {
-    sceneTop = sceneBottom - (days === 3 ? 180 : 240);
+    // Level 7 hangs its block from the bottom; a tall phone gives the spare height to the lake, up to 300.
+    const room = sceneBottom - 12 - FLAP - GAP - FLAP - 12 - 110;
+    sceneTop = sceneBottom - (days === 3 ? Math.max(180, Math.min(300, room)) : 240);
     const secondY = sceneTop - 12 - FLAP / 2;
     const topY = secondY - GAP - FLAP;
     if (days === 3) {
