@@ -1,0 +1,1 @@
+**`row-together` level 4, *Lily pads*** (preschool; new interaction tier on the existing raft; [definition](../../definitions/row-together.md#lily-pads-preschool-level-4)): steer past one floating leaf on four authored trips with the same two oars, full-width jetties, a dock arrow between trips and route help after two scored contacts.
