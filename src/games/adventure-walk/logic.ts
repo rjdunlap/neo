@@ -97,6 +97,8 @@ export interface Plan {
   stops?: number;
   /** The whole round is on a longer map, each way tapped on its landmark's tile (level 6). */
   long?: boolean;
+  /** She draws a way past each place in path order, then the friend calls her trail back (level 7). */
+  draw?: boolean;
 }
 
 export const PLANS: readonly Plan[] = [
@@ -116,13 +118,25 @@ export const PLANS: readonly Plan[] = [
     stops: 5,
     long: true,
   },
+  {
+    level: 7,
+    name: 'My trail',
+    calls: false,
+    groups: [
+      [0, 1, 2],
+      [3, 4],
+    ],
+    stops: 5,
+    long: true,
+    draw: true,
+  },
 ];
 
 export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 1 },
   preschool: { min: 1, max: 2 },
   prek: { min: 2, max: 4 },
-  school: { min: 3, max: 6 },
+  school: { min: 3, max: 7, order: [3, 4, 5, 7, 6] },
 };
 
 export const planFor = (level: number): Plan => PLANS[Math.max(1, Math.min(PLANS.length, level)) - 1];
@@ -246,6 +260,8 @@ export interface WalkState {
   glow: boolean;
   /** The way index she chose at each stop on the walk out, null until walked. */
   taken: (0 | 1 | null)[];
+  /** Level 7: the way index drawn at each stop, null until drawn. */
+  drawn: (0 | 1 | null)[];
   /** The map's shape (level 4 draws one of the three with the round's seed; the others never show a map). */
   shape: MapShape;
   /** Landmarks passed on the walk home (level 4), 0 to STOPS. */
@@ -291,6 +307,7 @@ export function startWalk(level: number, rng: Rng): WalkState {
     hinted: false,
     glow: false,
     taken: Array.from({ length: route.stops.length }, () => null),
+    drawn: Array.from({ length: route.stops.length }, () => null),
     shape,
     home: 0,
     legMisses: 0,
@@ -349,6 +366,41 @@ export function tapTile(s: WalkState, stop: number, slot: 0 | 1): TileStep {
   return step(s, slot);
 }
 
+export type DrawStep =
+  | { kind: 'drew'; stop: number; way: Way }
+  | { kind: 'redrew'; stop: number; way: Way }
+  | { kind: 'again'; stop: number }
+  | { kind: 'follow'; next: number }
+  | { kind: 'ignored' };
+
+/**
+ * Level 7: she draws a way in `slot` on `stop`. The next tile records it (`drew`); a tile already drawn moves to the
+ * other way (`redrew`) or replays (`again`) while all five are not yet drawn; a tile ahead returns `follow`. Never counts
+ * misses or hints.
+ */
+export function drawWay(s: WalkState, stop: number, slot: 0 | 1): DrawStep {
+  if (s.stop >= s.route.stops.length || stop < 0 || stop >= s.route.stops.length) return { kind: 'ignored' };
+  if (stop > s.stop) return { kind: 'follow', next: s.stop };
+  const which = wayInSlot(s.route.stops[stop], slot);
+  const way = waysAt(s.route.stops[stop])[which];
+  if (stop === s.stop) {
+    s.drawn[stop] = which;
+    s.stop++;
+    return { kind: 'drew', stop, way };
+  }
+  if (s.drawn[stop] === which) return { kind: 'again', stop };
+  s.drawn[stop] = which;
+  return { kind: 'redrew', stop, way };
+}
+
+/** The drawn route with each stop's `asked` set to `drawn[i]` so the call lines name her drawn ways in order. */
+export function drawnRoute(s: WalkState): Route {
+  return {
+    ...s.route,
+    stops: s.route.stops.map((st, i) => ({ ...st, asked: s.drawn[i] })),
+  };
+}
+
 /** Show a hint: light the asked way (a hint, once per stop); asked again at that stop, say the request again. */
 export function askHint(s: WalkState): 'glow' | 'repeat' | 'none' {
   if (planFor(s.route.level).trails) {
@@ -381,6 +433,7 @@ export function restart(s: WalkState) {
   s.hinted = false;
   s.glow = false;
   s.taken.fill(null);
+  s.drawn.fill(null);
   s.home = 0;
   s.legMisses = 0;
   s.legHinted = false;
@@ -837,5 +890,7 @@ export function describeWalk(level: number): string {
           ? 'Walk to the picnic, then lead the way home on the map'
           : level === 5
             ? 'Pick the drawn trail the friend describes, there and back'
-            : 'Follow the friend’s calls along a longer map, five places in two parts';
+            : level === 6
+              ? 'Follow the friend’s calls along a longer map, five places in two parts'
+              : 'Draw a trail past five places; the friend calls it back';
 }
