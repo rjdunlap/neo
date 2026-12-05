@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
-// Orbit Garden levels 1–3 on an upright phone: free wrong tosses, one hint, finish and a sticker each.
-// ORBIT_LEVELS=3 plays level 3 alone (four buttons, two hoops).
+// Orbit Garden levels 1–4 on an upright phone: free wrong tosses, one hint, finish and a sticker each.
+// ORBIT_LEVELS=3 plays level 3 alone; ORBIT_LEVELS=4 plays level 4 (grownup speed slider).
 export function createSuite({ page, launch, finished, screenshot }) {
   async function orbitGardenPlay() {
     const state = () =>
@@ -42,6 +42,7 @@ export function createSuite({ page, launch, finished, screenshot }) {
     });
     await page.setViewportSize({ width: 390, height: 844 });
     if (process.env.ORBIT_LEVELS === '3') return levelThree();
+    if (process.env.ORBIT_LEVELS === '4') return levelFour();
     await launch('orbit-garden', 1, 'Mia', 'school');
     await page.waitForFunction(() => neo.view.upright === true, null, { timeout: 5000 }).catch(() => {});
     const first = await state();
@@ -112,6 +113,123 @@ export function createSuite({ page, launch, finished, screenshot }) {
         assert.equal(t.garden, garden);
         if (garden === 1) await screenshot('orbit-garden-3-upright');
         await toss(t.target);
+      }
+      await finished('orbit-garden');
+      assert.deepEqual(await savedScore(), [0, 1]);
+      assert.equal((await state()).stickers, before + 1);
+    }
+
+    await levelFour();
+
+    async function levelFour() {
+      const before = (await page.evaluate(() => kit.store.data.stickers.length)) ?? 0;
+      await launch('orbit-garden', 4, 'Mia', 'grownup');
+      await page.waitForFunction(() => neo.view.upright === true, null, { timeout: 5000 }).catch(() => {});
+      await ready();
+      const s0 = await page.evaluate(() => {
+        const g = neo.scene.game;
+        return {
+          upright: neo.view.upright,
+          speed: g.speed,
+          gardens: g.plan.gardens.length,
+          buttons: g.buttons.length,
+        };
+      });
+      assert.equal(s0.upright, true);
+      assert.equal(s0.speed, 0.6);
+      assert.equal(s0.gardens, 3);
+      assert.equal(s0.buttons, 0);
+
+      const tapObj = async (pick) => {
+        const pt = await page.evaluate((pick) => {
+          const g = neo.scene.game;
+          const obj = g[pick];
+          const p = obj.toGlobal({ x: 0, y: 0 });
+          const canvas = document.querySelector('canvas').getBoundingClientRect();
+          return { x: p.x + canvas.left, y: p.y + canvas.top };
+        }, pick);
+        await page.touchscreen.tap(pt.x, pt.y);
+        await page.waitForTimeout(120);
+      };
+
+      // Free try at V_START = 0.60: lands and grows a flower with zero misses.
+      await tapObj('tossBtn');
+      await ready();
+      let s4 = await page.evaluate(() => {
+        const g = neo.scene.game;
+        return {
+          flowers: g.flowerSpots.length,
+          score: [g.score.misses, g.score.hints],
+          live: g.live4.length,
+        };
+      });
+      assert.equal(s4.flowers, 1, '0.60 landed and grew a flower');
+      assert.deepEqual(s4.score, [0, 0], 'a landing on level 4 is a free try');
+      assert.equal(s4.live, 1);
+
+      // Nudge + and − buttons step by 0.01.
+      await tapObj('plusBtn');
+      assert.equal(await page.evaluate(() => neo.scene.game.speed), 0.61);
+      await tapObj('minusBtn');
+      assert.equal(await page.evaluate(() => neo.scene.game.speed), 0.6);
+
+      // Show a hint glows the passing speed band once per garden.
+      await page.evaluate(() => neo.scene.game.askForHint());
+      const hintInfo = await page.evaluate(() => {
+        const g = neo.scene.game;
+        return {
+          band: g.hintBand,
+          target: g.here.targetSpeed,
+          score: [g.score.misses, g.score.hints],
+        };
+      });
+      assert.ok(
+        hintInfo.band && hintInfo.band.min <= hintInfo.target && hintInfo.target <= hintInfo.band.max,
+      );
+      assert.deepEqual(hintInfo.score, [0, 1]);
+      await page.evaluate(() => neo.scene.game.askForHint());
+      assert.deepEqual(
+        await page.evaluate(() => [neo.scene.game.score.misses, neo.scene.game.score.hints]),
+        [0, 1],
+      );
+      await screenshot('orbit-garden-4-upright');
+
+      // Solve all 3 gardens by dragging the slider handle (garden 0) and tapping/nudging (gardens 1–2).
+      for (let garden = 0; garden < 3; garden++) {
+        await ready();
+        const coords = await page.evaluate(() => {
+          const g = neo.scene.game;
+          const L = g.sliderL;
+          const target = g.here.targetSpeed;
+          const t = (target - 0.5) / 1.0;
+          const localTo = {
+            x: L.track.a.x + (L.track.b.x - L.track.a.x) * t,
+            y: L.track.a.y + (L.track.b.y - L.track.a.y) * t,
+          };
+          const from = g.sliderHandle.toGlobal({ x: 0, y: 0 });
+          const to = g.sliderGroup.toGlobal(localTo);
+          const canvas = document.querySelector('canvas').getBoundingClientRect();
+          return {
+            garden: g.garden,
+            target,
+            from: { x: from.x + canvas.left, y: from.y + canvas.top },
+            to: { x: to.x + canvas.left, y: to.y + canvas.top },
+          };
+        });
+        assert.equal(coords.garden, garden);
+        await page.mouse.move(coords.from.x, coords.from.y);
+        await page.mouse.down();
+        await page.mouse.move(coords.to.x, coords.to.y, { steps: 8 });
+        await page.mouse.up();
+        await page.waitForTimeout(100);
+        // Fine-nudge if pointer rounding left speed 0.01 off target.
+        for (let i = 0; i < 6; i++) {
+          const cur = await page.evaluate(() => neo.scene.game.speed);
+          if (Math.round(cur * 100) === Math.round(coords.target * 100)) break;
+          await tapObj(cur < coords.target ? 'plusBtn' : 'minusBtn');
+        }
+        assert.equal(await page.evaluate(() => neo.scene.game.speed), coords.target);
+        await tapObj('tossBtn');
       }
       await finished('orbit-garden');
       assert.deepEqual(await savedScore(), [0, 1]);

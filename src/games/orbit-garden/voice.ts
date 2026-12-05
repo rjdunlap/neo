@@ -5,8 +5,10 @@ export const VOICE = {
     'Three hoops! Toss the pod round through each one. A softer toss dips closer to the world.',
   ],
   'orbit-garden.start.3': ['Toss the pod so one trail goes through both hoops.'],
+  'orbit-garden.start.4': ['Slide to pick a toss speed, then press Toss to send the pod through the hoop.'],
   'orbit-garden.next': ['A new hoop. Which toss goes through this one?'],
   'orbit-garden.next.3': ['Two new hoops. Which toss goes through both?'],
+  'orbit-garden.next.4': ['A new hoop! Adjust the speed and toss again.'],
   'orbit-garden.landed': ['Too soft! It fell down and a flower grew. Try a harder toss.'],
   'orbit-garden.away': ['Too hard! It flew right away. Try a softer toss.'],
   'orbit-garden.wide': ['It went round, but wide of the hoop. A softer toss dips closer.'],
@@ -19,4 +21,5 @@ export const VOICE = {
   'orbit-garden.hint.1': ['Not too soft, not too hard: the middle toss goes round.'],
   'orbit-garden.hint.2': ['This toss goes through the hoop. Look where the other trails went.'],
   'orbit-garden.hint.3': ['This toss goes through both hoops.'],
+  'orbit-garden.hint.4': ['Try a speed inside the glowing band on the slider.'],
 };
