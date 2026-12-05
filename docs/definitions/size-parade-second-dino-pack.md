@@ -1,6 +1,6 @@
 # Size Parade, level 19: Little claws to long necks (definition)
 
-**Status:** defined 2026-12-05 (docs only). Not built.
+**Built:** level 19 (built 2026-12-05, [PR #2835](https://github.com/rjdunlap/neo/pull/2835)); no later level of this definition is open, see “Later”.
 
 Defined 2026-12-05 from the [dinosaur lengths definition](size-parade-dinosaur-lengths.md)'s "Later" ("a second pack … needs its own definition and source check"). It is a second content pack on level 18's built scene (`DinoParade` in `src/games/size-parade/dinos.ts`), with its own source check and the same margin rule, so the order a child builds is one no reputable figure contradicts.
 
