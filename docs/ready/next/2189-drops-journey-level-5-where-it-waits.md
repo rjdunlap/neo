@@ -1,1 +1,0 @@
-**`drops-journey` level 5, *Where it waits*** (school; new interaction; [definition](../../definitions/drops-journey-5.md)): sort four pictured examples by whether the marked drop leaves its stop by sunset, then Check, see the outcomes and revise.

@@ -1,0 +1,7 @@
+# 2026-12-04 — Drop's Journey level 5, Where it waits (PR #2819)
+
+**Changed:** School level 5 sorts four pictured drops by where they are at sunset. The reveal highlights the narrated picture, and warm snow follows its pictured trickle. A wrong Check keeps correct placements, and a correct sort unlocks replay and the leaf. The how-to previews one card. Sources for the six pictured conditions were checked under [S1](../definitions/drops-journey-5.md#source-check).
+
+**Ran:** Tested code commit `9c612d1f8`. Typecheck, repository format check, focused ESLint, game docs and 138 focused unit tests (one skipped). The 126 game tests cover all 243 partial and full assignments, seeded boards across 100 four-block sequences, and 18 caption and screen layouts. The production build bundled 17 new Kokoro clips for caching on playback. Filtered `BROWSER_SUITE=dropsjourney DROPS_LEVELS=5` touch play at `http://127.0.0.1:5391` with captions at 390 × 625 and 390 × 844, plus rotation at 844 × 390, covered free empty shelf and partial Check taps, all four tentative cards on one shelf, two wrong Checks, automatic and requested hints, free help before a correct Check, replay, both snow outcomes and one sticker per finish. Inspected the short portrait screenshot. `BROWSER_SUITE=fingerdemo FINGER_ONLY=drops-journey FINGER_LEVELS=5 FINGER_BAND=school` finished in 2.5 seconds. One run invalidated by a Vite reload was repeated successfully. Links and diff checks passed.
+
+**Not run:** Separate offline or other browser suites.
