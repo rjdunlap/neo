@@ -130,7 +130,7 @@ Trails from the first garden stay faint into the second, so she can read the sec
 
 ## Level 4, *Speed slider* (`grownup`)
 
-Defined 2026-12-04, docs only, from [Later](#later): a continuous toss-speed slider with a stated tolerance band in place of levels 1–3's preset buttons. A **`grownup`-only** rung; school stays 1–3, and the game stays in Tinker Lab. One same-game build batch: the model and tests, the slider layout/art/playback, then voice, how-to card, ghost finger and play. Not built yet.
+Defined 2026-12-04, docs only, from [Later](#later): a continuous toss-speed slider with a stated tolerance band in place of levels 1–3's preset buttons. A **`grownup`-only** rung; school stays 1–3, and the game stays in Tinker Lab. One same-game build batch: the model and tests, the slider layout/art/playback, then voice, how-to card, ghost finger and play. Claimed 2026-12-04 on `agy/orbit-garden-4`.
 
 **Fun action and purpose:** instead of tapping one of three or four preset toss buttons, the player dials in a launch speed `v` (`0.50` to `1.50` in `0.01` steps) on a slider, nudges by `0.01` with `−` / `+` if wanted, and presses **Toss**. Every speed across `0.50..1.50` runs the exact same velocity Verlet solver (`flightSpeed(v, dir)`). Below `0.64`, the pod falls onto the world and grows a flower; from `0.64` to `1.08`, it loops all the way round and returns to the basket — dipping close below `1.00`, holding the circle at `1.00`, and swinging **wider** than `1.00` for `1.01..1.08`; from `1.09` up, it leaves the garden past `EDGE_R = 1.4` (`v >= √2 ≈ 1.414` is unbound). The player reads previous trails and brackets the hoop's gate into its passing speed band. No fuel, countdowns, timers or extra bodies.
 
