@@ -1,6 +1,8 @@
 # Orbit Garden: the first path toy (definition)
 
-Defined 2026-11-30 as slice 6 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order). The study asked for one fixed body, three authored launch choices, reversible trials, a finite trajectory, an exact finish, the solver and its tolerances, and the difference from Planet Hop. This file holds those, two buildable levels and the checks the build must pass. **Built:** levels 1–4 ([levels 1–2](../games/orbit-garden.md), [PR #2586](https://github.com/rjdunlap/neo/pull/2586); level 3, [PR #2599](https://github.com/rjdunlap/neo/pull/2599); level 4, [PR #2816](https://github.com/rjdunlap/neo/pull/2816)).
+**Built:** levels 1–5 ([game](../games/orbit-garden.md), [PR #2832](https://github.com/rjdunlap/neo/pull/2832) for level 5).
+
+Defined 2026-11-30 as slice 6 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order). The study asked for one fixed body, three authored launch choices, reversible trials, a finite trajectory, an exact finish, the solver and its tolerances, and the difference from Planet Hop. This packet records the model, all five levels and the checks for each.
 
 **Fun action and purpose:** the pet stands on a floating basket above a tiny round garden world and tosses a seed pod sideways: a soft, a middle or a hard toss. The pod's trail stays drawn. Too soft and it curves down and lands, and a flower grows where it touched. Too hard and it sails off past the edge. Just right and it goes all the way round and drops back into the basket. The learning: the pull points at the middle of the world, and how fast you go sideways decides whether you fall in, go round, or get away. A softer toss dips closer on the far side.
 
@@ -130,7 +132,7 @@ Trails from the first garden stay faint into the second, so she can read the sec
 
 ## Level 4, *Speed slider* (`grownup`)
 
-**Built:** level 4 (2026-12-04, PR #2816), from [Later](#later): a continuous toss-speed slider with a stated tolerance band in place of levels 1–3's preset buttons. A **`grownup`-only** rung; school stays 1–3, and the game stays in Tinker Lab. One same-game build batch: the model and tests, the slider layout/art/playback, then voice, how-to card, ghost finger and play.
+This **`grownup`-only** rung uses a continuous toss-speed slider with a stated tolerance band in place of the preset buttons. The game stays in Tinker Lab. One same-game build batch: the model and tests, the slider layout/art/playback, then voice, how-to card, ghost finger and play.
 
 **Fun action and purpose:** instead of tapping one of three or four preset toss buttons, the player dials in a launch speed `v` (`0.50` to `1.50` in `0.01` steps) on a slider, nudges by `0.01` with `−` / `+` if wanted, and presses **Toss**. Every speed across `0.50..1.50` runs the exact same velocity Verlet solver (`flightSpeed(v, dir)`). Below `0.64`, the pod falls onto the world and grows a flower; from `0.64` to `1.08`, it loops all the way round and returns to the basket — dipping close below `1.00`, holding the circle at `1.00`, and swinging **wider** than `1.00` for `1.01..1.08`; from `1.09` up, it leaves the garden past `EDGE_R = 1.4` (`v >= √2 ≈ 1.414` is unbound). The player reads previous trails and brackets the hoop's gate into its passing speed band. No fuel, countdowns, timers or extra bodies.
 
@@ -224,7 +226,7 @@ Levels 1–3 keep their `TOSSES` buttons unchanged. Level 4 adds continuous slid
 
 ## Level 5, *Two worlds, one toss* (school, grown-up)
 
-**Ready to build.** One shared toss button starts two seed pods at the same speed and starting height. Watch a weaker-pull garden and a stronger-pull garden side by side. Find which pod goes all the way round, then try another speed to see whether the result changes. The worlds have the same size and are separate copies of the experiment. Each pod feels only its own world's pull. Tinker Lab keeps the existing game. School plays levels `[1, 2, 3, 5]` through `BandLevels.order`; grown-up plays `1..5`. Level 4 remains the grown-up slider. Use level 5's own description, "Two worlds, one toss: compare what goes round."
+One shared toss button starts two seed pods at the same speed and starting height. Watch a weaker-pull garden and a stronger-pull garden side by side. Find which pod goes all the way round, then try another speed to see whether the result changes. The worlds have the same size and are separate copies of the experiment. Each pod feels only its own world's pull. Tinker Lab keeps the existing game. School plays levels `[1, 2, 3, 5]` through `BandLevels.order`; grown-up plays `1..5`. Level 4 remains the grown-up slider. Use level 5's own description, "Two worlds, one toss: compare what goes round."
 
 ### Two gardens to compare
 
@@ -242,7 +244,7 @@ Each row below is a preset shared toss. The two boards appear in this order so t
 - All tosses are free experiments. Invite the player to guess which pod will go round before tapping. Any order counts, and repeats replay both paths without advancing progress twice. Lock the controls during flight playback, wait for both outcomes, then restore input. Keep the latest trail and ending on each world until the next launch or board change. Mark which toss buttons have been tried.
 - After all three paired flights finish on a board, reveal **Next garden**, then **Finish** on the last board. The player can replay any toss before moving on. Finish once through `ctx.finish({ misses: 0, hints })` after the player taps **Finish**. One sticker, including with help.
 - Show a hint glows one untried toss in order middle, hard, soft and speaks an invitation. Once all three are tried, point to the advance button instead. Count the first displayed hint per board at most once. Time spent watching carries no penalty.
-- In `voice.ts`, introduce "One toss sends both pods. See which one goes all the way round." Name each world by its pull, including when their sides swap. Group matching results ("Both pods went all the way round") and name both sides on a split ("On the world with the weaker pull, it went round. On the world with the stronger pull, it landed"). Keep the same outcome icons and words across trials. The how-to card shows the shared toss and paired trails. The ghost finger tries each button on both boards and taps the two advance buttons.
+- The introductory line says one toss sends both pods, names which side has the weaker pull and invites the player to see which pod goes all the way round. Group matching results ("Both pods went all the way round") and name both sides on a split ("On the world with the weaker pull, it went round. On the world with the stronger pull, it landed"). Keep the same outcome icons and words across trials. The how-to card shows the shared toss and paired trails. The ghost finger tries each button on both boards and taps the two advance buttons.
 - All comparison progress is round-local. No new saved field, hoop, slider, fuel, timer, or interacting bodies.
 
 ### Model and playback
