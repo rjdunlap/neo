@@ -9,7 +9,7 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–5 |
-| grown-up | 1–6 |
+| grown-up | 1–7 |
 
 | Level | Plays like |
 | --- | --- |
@@ -19,6 +19,7 @@
 | 4 | Rain or snow: your friend sends three flaps, and the thermometer matters |
 | 5 | Three islands: the wind can blow from three ways, and your friend sends three flaps |
 | 6 | Lantern Lake: two days, three rules, and your friend sends four flaps |
+| 7 | A third day at Lantern Lake: three days, the same three rules, and your friend sends five flaps |
 
 <!-- end generated -->
 
