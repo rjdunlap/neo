@@ -182,7 +182,7 @@ export class SunsetSort implements Game {
     );
     this.scenery.eventMode = 'none';
 
-    const checkText = label('Check', 19);
+    const checkText = label('Check', 22);
     checkText.y = 28;
     const checkMark = new Graphics()
       .moveTo(-23, -11)
