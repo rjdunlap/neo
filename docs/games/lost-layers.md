@@ -8,13 +8,14 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1–2 |
-| grown-up | 1–2 |
+| school | 1–3 |
+| grown-up | 1–3 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Two stories: every way the broken cliff fits, then whether the rocks can tell |
 | 2 | One more look: pick the look that tells two stories apart, then the story that still fits |
+| 3 | A third cliff: a creature Gull Cliff never kept, and the cliff that can tie it in |
 
 <!-- end generated -->
 
