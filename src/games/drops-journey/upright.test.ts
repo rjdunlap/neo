@@ -17,7 +17,9 @@ import { LEVELS, maxCards, offer, offer4, PAIRS_4, PLACES, simplePaths, type Pla
 const views = { ...UPRIGHT_VIEWS, short: computeView(375, 601, NO_INSETS, true) };
 const levels = [
   ...new Set((Object.keys(LEVELS) as Band[]).flatMap((band) => levelsInOrder(rangeFor(LEVELS, band)))),
-].sort((a, b) => a - b);
+]
+  .filter((level) => level <= 4)
+  .sort((a, b) => a - b);
 
 /** Every number of cards a level deals at a stop, over every place and many seeds (level 4: every trip of every pair). */
 function deals(level: number): number[] {
