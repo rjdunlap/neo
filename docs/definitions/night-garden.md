@@ -1,6 +1,8 @@
 # Photo Safari level 21: Night Garden (definition)
 
-**Status:** defined 2026-12-05; being built on branch `claude/nightly-photo-safari-night-garden` (claimed 2026-12-05 by the levels scheduled task). Docs only until that PR merges.
+**Built:** level 21; nothing further to build from this definition (read “Left for later” for the parts not built).
+
+**Status:** defined 2026-12-05; **built 2026-12-05** (level 21 in `logic.ts` and `night.ts`; tests in `garden.test.ts`). What is left is under “Left for later”.
 
 *Game `photo-safari` · toddler, preschool and pre-K · the cast swap left for later by [Night Safari](night-safari.md#left-for-later) (level 18), from the [zoo-animals study's Night Garden kit](../deep-dives/subjects/zoo-animals.md#habitat-kits-order-lands-and-cast-swaps) and its slice [Z5](../deep-dives/subjects/zoo-animals.md#build-slices-in-order) ("swap the cast in Photo Safari … owl, bat, fireflies"). Only Photo Safari's half of Z5 is defined here; dressing Rainbow Meadow and Peekaboo Barn's swap stay with the study.*
 
