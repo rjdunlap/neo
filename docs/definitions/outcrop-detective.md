@@ -201,6 +201,10 @@ New interaction (a fifth card, the crossing drawing and a new look): typecheck, 
 
 **Source check.** Nothing new was opened. The study recorded on 2026-11-24 that the USGS *Geologic Time, Then and Now* page states cross-cutting in general terms, and that covers one rock cutting another. The rule stays labelled as the island's. The counts in this section were enumerated over all 120 ribbons with the rules exactly as written here.
 
+## Level 4, *Nothing to change*
+
+*Claimed 2026-12-05 (branch `agy/docs-outcrop-detective-4`, READY line 2159 from refill #2837, docs only): defining `outcrop-detective` level 4, *Nothing to change* (grown-up, after level 3).*
+
 ## Source check
 
 Nothing new was opened for this packet. The study's opened anchors stand as it recorded them: NGSS 4-ESS1-1 (rock patterns as evidence of landscape change), NGSS MS-ESS2-2 (compressed time must be disclosed, so Play is a story, not a rate) and the USGS *Geologic Time, Then and Now* page (layer relationships order events; numerical ages need other evidence; *older is lower* belongs to the stated undisturbed model only). The cliff, its rules, the cards and the accounting are invented game rules, checked here by enumerating all 24 ribbons in each observation state. Solving the case shows that the player ordered this cliff's events and said what its visible contacts support; it is not evidence about geology understanding in general.
