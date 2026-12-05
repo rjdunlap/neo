@@ -112,7 +112,44 @@ From a throwaway script of the model above while writing this page (the build's 
 
 1. **Built: levels 1–3 as a registered, upright-ready game** (new-game and new-interaction tier): `logic.ts` with the model, the other oar, the berth and the layout, its rule tests and `upright.test.ts`; the scene, oars, chant, voice lines, how-to card with ghost finger, registry and land, plus a `browser-check.mjs` case and its README row. The [verification entry](../verification/2026-12-03-row-together-levels-1-3.md) records the filtered play and ghost finger.
 
-Later, as proposals only (each needs its own definition): preschool lily pads to steer round, pre-K forks where a picture clue says which way (Mail Carrier's map reading), a school counted load and a loop, and the couch's Raft Delivery reusing `step`. Two grown-ups' fingers on one oar, or a profile in the second seat, stay out under the 2026-10-23 seat contract.
+Next: [Lily pads](#lily-pads-preschool-level-4), one preschool build.
+
+Later, as proposals only (each needs its own definition): pre-K forks where a picture clue says which way (Mail Carrier's map reading), a school counted load and a loop, and the couch's Raft Delivery reusing `step`. Two grown-ups' fingers on one oar, or a profile in the second seat, stay out under the 2026-10-23 seat contract.
+
+## Lily pads (preschool level 4)
+
+**Ready to build.** Preserve the lap and toddler windows and add `preschool: { min: 3, max: 4 }`. *Row to the jetty* introduces steering toward a friend. *Lily pads* asks her to look ahead, choose open water, and use the same two oars to steer around one floating leaf. Deliver four baskets to full-width jetties, with a friend waving at each arrival.
+
+### Trips and steering
+
+Use the built level-3 steering physics without the sideways pull and with no pet strokes. The full-width berth accepts every route. Both pads belong to the child in this rung, as in solo level 3. A grown-up may point to the opening or say “Row this way” while she chooses an oar. This rung has no second seat and adds no touch ownership, profile or co-play accounting.
+
+The raft starts at `(0, 0)` each trip. Use these four authored pad centres in order. The sign reversals let her practise turning both ways. Keep the same order on replay so she can try the route again.
+
+| Trip | Friend | Pad centre in river units | Open water | Steering oar |
+| --- | --- | --- | --- | --- |
+| 1 | Duck | (75, 260) | Left | Right |
+| 2 | Bunny | (−75, 260) | Right | Left |
+| 3 | Duck | (65, 310) | Left | Right |
+| 4 | Bunny | (−65, 310) | Right | Left |
+
+Use a round leaf with a notch and a visible 91-unit ripple boundary around its centre. Give the raft a contrasting water marker at its steering centre. The marker touching the ripple is contact. Check the segment between consecutive raft positions against the circle, including tangency. A contact rustles and folds the leaf aside, with the raft's heading, boost and position unchanged. Draw the next leaf only when its trip starts. Bank bumps keep their existing response and never count as leaf contacts.
+
+Use the existing river layout and two 200-unit controls. Show the pad, water opening and dock together. Briefly trace the opening in the water before the raft sets out on the first trip, and say “See the lily pad? Row through the open water.” Keep the trip-one introduction separate from scored aid. At the dock, show a 100-unit arrow within the river for the next trip and use the same arrow to finish on the fourth. Waiting there stops progression until she taps. The first trip uses the existing instruction and departure sequence.
+
+### Feedback, help and completion
+
+Score one miss when a leaf first folds after an oar stroke, including a stroke on that frame. A leaf that folds while she only watches gets a quiet rustle with no miss. Later rowing on that trip leaves the recorded outcome alone. A miss plays the gentle boing and names the opening (“Open water is on the left. Try your right oar next time”). Every trip finishes at its jetty, even with a leaf contact or no strokes.
+
+After two misses, each remaining trip starts with the opening traced and the steering oar glowing, plus “Try this oar to go around.” Count one hint per trip that presents this help. The oar remains hers to tap. The ordinary how-to card can replay the explanation without starting a trip. Docking for the fourth time and tapping the finish arrow calls `ctx.finish({ misses, hints })` once for one sticker. Replay starts the same four trips and clears the tally.
+
+### Build and proof
+
+Implement authored trip data and swept contact in `logic.ts` with the existing fixed step, and keep feedback and art in the scene. Use the built layout, pentatonic strokes and device-speech voice prefix. Add a level-4 how-to card and a ghost-finger run. The finger can clear every pad by tapping the named oar at 0.4, 1.2 and 2.0 seconds after departure, then tap the dock arrows.
+
+The definition probe used the shipped fixed step with the full-width berth and level-3 current. It checked 60 three-stroke schedules (first taps at 0, 0.3, 0.6, 0.9 and 1.2 seconds, at 0.6, 0.8 and 1.0-second intervals) and eight watch/toward-pad schedules. The clean paths cleared the ripple by at least 20 river units. Watch and toward-pad routes touched the leaf and still docked. The build tests should also prove mirrored outcomes, tangency, one contact per trip, late-stroke and bank-bump accounting, two misses followed by two hints, and no interference with levels 1–3.
+
+Use the new-interaction tier. Filter the Row Together browser play to preschool level 4 and cover a clean pass on each side, two contacts, the two assisted trips and one sticker. Include one portrait screenshot, the level-4 ghost finger, and layout assertions for the dock arrow, two oars and unobstructed leaf at upright, short captioned and sideways views. Verify that waiting at a dock keeps the next trip still.
 
 ## Phone playtest questions
 
