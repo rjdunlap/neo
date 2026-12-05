@@ -8,18 +8,19 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| grown-up | 1–2 |
+| grown-up | 1–3 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Two notes, one bench lamp: find the test that tells them apart |
 | 2 | Three notes, three levers: one test rules a note out, a second tells the last two apart |
+| 3 | Two levers joined: decide when no test can tell the notes apart |
 
 <!-- end generated -->
 
 **Starts as:** mark two notes about a made-up bench lamp against two records, then try the lever setting that tells them apart.
 
-**Grows into:** level 2 (grown-up), the three-note case: three levers, where one test can rule out one note and leave two, so a second test tells those apart ([definition](../definitions/workshop-detective-2.md)). Later proposals, each needing its own definition: a lever interaction, a scoped-claim step ("in this lamp" against "in every lamp") and a case no test can settle (now [defined as level 3, *We cannot tell*](../definitions/workshop-detective-3.md): two levers joined by a peg, not built yet). See [the definition](../definitions/workshop-detective.md).
+**Grows into:** level 2 (grown-up), the three-note case: three levers, where one test can rule out one note and leave two, so a second test tells those apart ([definition](../definitions/workshop-detective-2.md)); and level 3 (grown-up), *We cannot tell*: on some lamps a wooden peg joins two neighbouring levers so they move together, and when only the joined pair still fits, only pressing **We cannot tell** closes the case ([definition](../definitions/workshop-detective-3.md)). Later proposals, each needing its own definition: a lever interaction and a scoped-claim step ("in this lamp" against "in every lamp"). See [the definition](../definitions/workshop-detective.md).
 
 ## Design notes
 
