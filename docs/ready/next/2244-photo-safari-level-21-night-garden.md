@@ -1,0 +1,1 @@
+**`photo-safari` level 21, *Night Garden*** (toddler, preschool, pre-K; new level on the existing night scene; [definition](../../definitions/night-garden.md)): photograph the owl, the bat and the fireflies on the night meadow, then the friend who is asleep; no new voice lines
