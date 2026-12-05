@@ -67,7 +67,8 @@ export const littleHelpers: GameModule = {
   touchDemo: true,
   sticker,
   upright: true,
-  // Level 5 brings counting on: the pet starts at the helpers already holding on (docs/definitions/pet-lessons.md).
-  lessons: [5],
+  // Level 5 brings counting on, 6 equal groups (count by the team size) and 8 a big helper that counts two
+  // (docs/definitions/pet-lessons.md).
+  lessons: [5, 6, 8],
   create: lazyCreate('little-helpers', () => import('./game')),
 };

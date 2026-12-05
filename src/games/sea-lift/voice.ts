@@ -62,4 +62,13 @@ export const VOICE = {
     'These two are on the same side of the water. Count the stops from the {a} to the {b}, then tap the number.',
   ],
   'sealiftlesson.you': ['Count on from the water to the {b}, then tap the number for the whole ride.'],
+  // The pet's lesson at level 1 (stops counted from the water both ways) and its see-why.
+  'sealiftlesson1.think': [
+    'The water is zero. I count every stop from the water: up from it is above, down from it is below.',
+  ],
+  'sealiftlesson1.above': ['{count}. {n} above the water, so this stop is {n}.'],
+  'sealiftlesson1.below': ['{count}. {n} below the water. Below the water, the number wears a minus sign.'],
+  'sealiftlesson1.why': ['Up or down, I count the same way from the water. Minus {n} just means {n} below.'],
+  'sealiftlesson1.you': ['Your turn! Start at the water and count.'],
+  'sealiftlesson1.seewhy': ['Start at the water and count to {want}.'],
 } satisfies Record<string, string[]>;
