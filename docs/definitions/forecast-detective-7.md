@@ -1,5 +1,7 @@
 # Forecast Detective, level 7: A third day at Lantern Lake (definition)
 
+**Built:** levels 1–7, level 7 *A third day at Lantern Lake* built 2026-12-05 ([PR #2815](https://github.com/rjdunlap/neo/pull/2815), [game page](../games/forecast-detective.md#a-third-day-at-lantern-lake-level-7)). Further cases need their own definition. Build choices that differ from the defaults above: all eight flaps are 92 units in both orientations, cards are 110×104, and upright the lake takes spare height up to 300 (minimum 180).
+
 Defined 2026-12-04, docs only, as the **third day** that [level 6's *Still later*](forecast-detective-6.md#still-later) lists: a second far island on each side and eight flaps. It is a `grownup`-only rung after [Lantern Lake](forecast-detective-6.md), and the game stays in Tinker Lab. One same-game build batch with three subtasks: the model and its tests, the board and reveal, then the voice, how-to card, bot and play. Not built yet.
 
 ## Why this rung
