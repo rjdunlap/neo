@@ -1,1 +1,0 @@
-**`orbit-garden` level 4, *Speed slider*** (grown-up; new interaction on a built game; [definition](../../definitions/orbit-garden.md#level-4-speed-slider-grownup)): replace levels 1–3 preset buttons with a `0.50–1.50` toss-speed slider, `−`/`+` 0.01 nudges, and `Toss` button using the existing velocity Verlet solver (`HOOP_HALF_4 = 0.06`), glowing the passing speed band on hint.

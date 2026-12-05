@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { square, thumbPx, uprightProblems, UPRIGHT_VIEWS } from '../upright-check';
-import { BUTTON, BUTTON_4, orbitLayout } from './layout';
-import { EDGE_R } from './logic';
+import {
+  BUTTON,
+  BUTTON_4,
+  NUDGE_BUTTON,
+  orbitLayout,
+  SLIDER_HANDLE,
+  sliderLayout,
+  sliderPos,
+  TOSS_SIZE,
+} from './layout';
+import { EDGE_R, V_MAX, V_MIN, V_START } from './logic';
 
 const views = { ...UPRIGHT_VIEWS, minimum: computeView(768, 1024, NO_INSETS, true) };
 const sideways = { sideways: computeView(1024, 768, NO_INSETS), wide: computeView(1366, 768, NO_INSETS) };
@@ -46,5 +55,43 @@ describe('Orbit Garden upright phone', () => {
     expect(thumbPx(BUTTON)).toBeGreaterThanOrEqual(44);
     // Level 3's four 130-unit buttons are about 66 CSS pixels.
     expect(thumbPx(BUTTON_4)).toBeGreaterThanOrEqual(44);
+    // Level 4's nudge buttons and slider handle are 88 units (44.7 CSS pixels).
+    expect(thumbPx(NUDGE_BUTTON)).toBeGreaterThanOrEqual(44);
+    expect(thumbPx(SLIDER_HANDLE)).toBeGreaterThanOrEqual(44);
   });
 });
+
+describe.each(Object.entries({ ...views, ...sideways }))(
+  'Orbit Garden level 4 slider layout on %s',
+  (_, v) => {
+    it('slider handle (at min, start and max), −, + and Toss stay clear, on screen and >= 84 units', () => {
+      const L = sliderLayout(v);
+      for (const speed of [V_MIN, V_START, V_MAX]) {
+        const targets = [
+          square('handle', sliderPos(L, speed), SLIDER_HANDLE),
+          square('minus', L.minus, NUDGE_BUTTON),
+          square('plus', L.plus, NUDGE_BUTTON),
+          { what: 'toss', x: L.toss.x, y: L.toss.y, w: TOSS_SIZE.w, h: TOSS_SIZE.h },
+        ];
+        for (const t of targets) expect(Math.min(t.w, t.h)).toBeGreaterThanOrEqual(84);
+        expect(uprightProblems(v, targets, 64)).toEqual([]);
+      }
+    });
+
+    it('the whole garden edge fits with radius > 200 and clears every control', () => {
+      const L = sliderLayout(v);
+      const r = EDGE_R * L.scale;
+      expect(r).toBeGreaterThan(200);
+      expect(L.cx - r).toBeGreaterThanOrEqual(0);
+      expect(L.cx + r).toBeLessThanOrEqual(v.w);
+      expect(L.cy - r).toBeGreaterThanOrEqual(0);
+      for (const speed of [V_MIN, V_START, V_MAX]) {
+        const h = sliderPos(L, speed);
+        expect(Math.hypot(h.x - L.cx, h.y - L.cy)).toBeGreaterThan(r + SLIDER_HANDLE / 2);
+      }
+      expect(Math.hypot(L.minus.x - L.cx, L.minus.y - L.cy)).toBeGreaterThan(r + NUDGE_BUTTON / 2);
+      expect(Math.hypot(L.plus.x - L.cx, L.plus.y - L.cy)).toBeGreaterThan(r + NUDGE_BUTTON / 2);
+      expect(Math.hypot(L.toss.x - L.cx, L.toss.y - L.cy)).toBeGreaterThan(r + TOSS_SIZE.h / 2);
+    });
+  },
+);

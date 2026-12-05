@@ -1,5 +1,5 @@
 import type { View } from '../../engine/view';
-import { EDGE_R, type Point } from './logic';
+import { EDGE_R, snapSpeed, type Point, V_MAX, V_MIN } from './logic';
 
 /** A toss button's side and spacing in logical units (school's 100-unit floor, with room to spare): three buttons at
  * levels 1–2, four smaller ones at level 3. Buttons never scale with the view. */
@@ -49,7 +49,84 @@ export function orbitLayout(view: Pick<View, 'w' | 'h'>, count = 3): OrbitLayout
 }
 
 /** A model point on screen: model y points up. */
-export const toScreen = (L: OrbitLayout, p: Point): Point => ({
+export const toScreen = (L: Pick<OrbitLayout, 'cx' | 'cy' | 'scale'>, p: Point): Point => ({
   x: L.cx + p.x * L.scale,
   y: L.cy - p.y * L.scale,
 });
+
+/** Level 4 slider control sizes in logical units (every target >= 88, above grown-up's 64-unit floor and 44 px comfort line). */
+export const SLIDER_HANDLE = 88;
+export const NUDGE_BUTTON = 88;
+export const TOSS_SIZE = { w: 180, h: 104 };
+
+export interface SliderLayout {
+  cx: number;
+  cy: number;
+  scale: number;
+  upright: boolean;
+  /** Track endpoints: `a` is V_MIN (0.50), `b` is V_MAX (1.50). */
+  track: { a: Point; b: Point };
+  readout: Point;
+  minus: Point;
+  plus: Point;
+  toss: Point;
+}
+
+/**
+ * Level 4 layout: upright puts a horizontal slider above the `−` / `Toss` / `+` action row (clear of the guide);
+ * sideways puts a vertical slider and controls in a column on the right beside the garden.
+ */
+export function sliderLayout(view: Pick<View, 'w' | 'h'>): SliderLayout {
+  const upright = view.h > view.w;
+  const fit = EDGE_R + 0.08;
+  if (upright) {
+    const sliderY = view.h - 230;
+    const rowY = view.h - 76;
+    const top = 40;
+    const bottom = sliderY - 94;
+    const radius = Math.min((view.w - 40) / 2, (bottom - top) / 2);
+    return {
+      cx: view.w / 2,
+      cy: (top + bottom) / 2,
+      scale: radius / fit,
+      upright,
+      track: { a: { x: 84, y: sliderY }, b: { x: view.w - 84, y: sliderY } },
+      readout: { x: view.w / 2, y: sliderY - 70 },
+      minus: { x: 212, y: rowY },
+      toss: { x: (170 + view.w - 24) / 2, y: rowY },
+      plus: { x: view.w - 66, y: rowY },
+    };
+  }
+  const sliderX = view.w - 152;
+  const left = 130;
+  const right = view.w - 300;
+  const radius = Math.min((right - left) / 2, (view.h - 40) / 2);
+  return {
+    cx: (left + right) / 2,
+    cy: view.h / 2,
+    scale: radius / fit,
+    upright,
+    track: { a: { x: sliderX, y: 420 }, b: { x: sliderX, y: 100 } },
+    readout: { x: sliderX, y: 42 },
+    minus: { x: sliderX - 60, y: 524 },
+    plus: { x: sliderX + 60, y: 524 },
+    toss: { x: sliderX, y: 656 },
+  };
+}
+
+/** Screen point on the slider track for launch speed `v`. */
+export function sliderPos(L: SliderLayout, v: number): Point {
+  const t = (v - V_MIN) / (V_MAX - V_MIN);
+  return {
+    x: L.track.a.x + (L.track.b.x - L.track.a.x) * t,
+    y: L.track.a.y + (L.track.b.y - L.track.a.y) * t,
+  };
+}
+
+/** Snap a screen pointer point along the slider track to the nearest 0.01 step in `[V_MIN, V_MAX]`. */
+export function speedAtPos(L: SliderLayout, p: Point): number {
+  const dx = L.track.b.x - L.track.a.x;
+  const dy = L.track.b.y - L.track.a.y;
+  const t = ((p.x - L.track.a.x) * dx + (p.y - L.track.a.y) * dy) / (dx * dx + dy * dy);
+  return snapSpeed(V_MIN + Math.max(0, Math.min(1, t)) * (V_MAX - V_MIN));
+}

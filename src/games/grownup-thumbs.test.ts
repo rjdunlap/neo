@@ -22,7 +22,14 @@ import {
   twoLayout,
 } from './frog-hop/logic';
 import { gemLayout } from './gem-swap/game';
-import { BUTTON as ORBIT_BUTTON, orbitLayout } from './orbit-garden/layout';
+import {
+  BUTTON as ORBIT_BUTTON,
+  BUTTON_4 as ORBIT_BUTTON_4,
+  NUDGE_BUTTON as ORBIT_NUDGE,
+  orbitLayout,
+  SLIDER_HANDLE as ORBIT_SLIDER,
+  TOSS_SIZE as ORBIT_TOSS,
+} from './orbit-garden/layout';
 import {
   chartLayout as observatoryLayout,
   targetsOf as observatoryTargets,
@@ -360,8 +367,14 @@ const MEASURE: Record<string, () => Size[]> = {
     // Level 6: the eleven landings (the request card is a picture; tapping it replays the ask).
     return [...seaShaft(v)!.landings.values()].map((b): Size => ['landing', side(b)]);
   },
-  // Levels 1–2 share one layout: the three toss buttons (the garden is a picture).
-  'orbit-garden': () => orbitLayout(v).buttons.map((): Size => ['toss button', ORBIT_BUTTON]),
+  // Levels 1–3: toss buttons; level 4: slider handle, −/+ nudge buttons and Toss.
+  'orbit-garden': () => [
+    ...orbitLayout(v).buttons.map((): Size => ['toss button', ORBIT_BUTTON]),
+    ...orbitLayout(v, 4).buttons.map((): Size => ['toss button', ORBIT_BUTTON_4]),
+    ['slider handle', ORBIT_SLIDER] as Size,
+    ['nudge', ORBIT_NUDGE] as Size,
+    ['toss', Math.min(ORBIT_TOSS.w, ORBIT_TOSS.h)] as Size,
+  ],
   'orchard-rows': () => {
     // Level 10: the three baskets, fewer, more and Most ways (the row card is a picture).
     const l = orchardBaskets(v, 10)!;
@@ -970,7 +983,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'example-express': { px: 50.8, what: 'button' },
   'measuring-post': { px: 50.8, what: 'button' },
   'bond-beads': { px: 56.9, what: 'button' },
-  'orbit-garden': { px: 76.2, what: 'toss button' },
+  'orbit-garden': { px: 44.7, what: 'slider handle' },
   'orchard-rows': { px: 55.9, what: 'basket' },
   'paint-mixer': { px: 55.9, what: 'button' },
   'sprout-shuffle': { px: 65, what: 'close' },
