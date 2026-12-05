@@ -60,4 +60,25 @@ export const VOICE = {
   'common-ground.ok4.one': ['Every need is kept, {name}, and one wish too.'],
   'common-ground.ok4.none': ['Every need is kept, {name}. The wishes are for another plan.'],
   'common-ground.finish4': ['You found a plan for three friends and a way to walk through, {name}.'],
+  // Level 5, Guess or ask. Every line carries {name} so it stays on device speech.
+  'common-ground.start5': [
+    '{name}, three friends share this room. Some cards are real needs and some are guesses. Check each card before we place!',
+  ],
+  'common-ground.guess5.drawing': [
+    'I guess the easel can not go in the middle of the window, {name}. Did anyone ask?',
+  ],
+  'common-ground.guess5.drums': ['Maybe the drums have to stay by the door, {name}? I did not ask yet.'],
+  'common-ground.guess5.reading': [
+    'I think the reading chair must stay away from the window, {name}. That is my guess.',
+  ],
+  'common-ground.real5.drawing': ['I just need my easel anywhere by the window, {name}, even the middle.'],
+  'common-ground.real5.drums': ['I only need my drums not right next to the drawing, {name}.'],
+  'common-ground.real5.reading': [
+    'I only need my reading chair not right next to the drums, {name}. By the window is fine.',
+  ],
+  'common-ground.ask5.sure': ['I already told you for sure, {name}. Tap Real need for this one.'],
+  'common-ground.miss5.guess': ['Hold on, {name}, that was just a guess! Ask the friend first.'],
+  'common-ground.tray5': ['Check which cards are guesses first, {name}, then we will place them.'],
+  'common-ground.phase2.ready5': ['Every rule is checked, {name}! Now drag each piece onto the floor.'],
+  'common-ground.finish5': ['You checked every guess and made a room for all three friends, {name}.'],
 };
