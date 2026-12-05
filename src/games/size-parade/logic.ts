@@ -13,6 +13,8 @@ export interface SizePlan {
   middle?: boolean;
   /** *Big one, little one*: the big one, then the little one, then the big one again, in plain words. */
   bigLittle?: boolean;
+  /** *Nose to tail* only: which painted pack the round uses (`DINO_PACKS`); level 18's first pack when absent. */
+  dinoPack?: 1;
 }
 export const SIZE_PLANS: readonly SizePlan[] = [
   { count: 2, order: 'big', mode: 'pick', name: 'Find the bigger of two friends' },
@@ -97,6 +99,14 @@ export const NOSE_TO_TAIL: SizePlan = {
   mode: 'dino',
   name: 'Line up painted dinosaurs by length, nose to tail, shortest first then longest first',
 };
+/** 19 *Little claws to long necks* (school, after 18): level 18's yard with a second painted pack (`DINOS_2`). */
+export const LITTLE_TO_LONG: SizePlan = {
+  count: 3,
+  order: 'small',
+  mode: 'dino',
+  name: 'Line up a second set of painted dinosaurs by length, nose to tail, shortest first then longest first',
+  dinoPack: 1,
+};
 const HIGH_LEVELS: Record<number, SizePlan> = {
   9: BIG_LITTLE,
   10: MIDDLE_ONE,
@@ -108,6 +118,7 @@ const HIGH_LEVELS: Record<number, SizePlan> = {
   16: SIZE_CYCLE,
   17: TWO_IN_A_LINE,
   18: NOSE_TO_TAIL,
+  19: LITTLE_TO_LONG,
 };
 export const sizePlan = (level: number): SizePlan =>
   HIGH_LEVELS[level] ?? SIZE_PLANS[Math.max(0, Math.min(SIZE_PLANS.length - 1, level - 1))];
@@ -585,7 +596,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 17, order: [9, 1, 2, 3, 4, 17] },
   preschool: { min: 3, max: 17, order: [3, 4, 17, 10, 5, 6, 11] },
   prek: { min: 5, max: 15, order: [5, 6, 11, 7, 8, 12, 15] },
-  school: { min: 7, max: 18, order: [7, 8, 12, 13, 14, 15, 18] },
+  school: { min: 7, max: 19, order: [7, 8, 12, 13, 14, 15, 18, 19] },
 };
 
 /**
@@ -606,17 +617,40 @@ export function lessonTurns(
 
 // ----- level 18 *Nose to tail* (docs/definitions/size-parade-dinosaur-lengths.md) -----
 
-export type Dino = 'pachycephalosaurus' | 'stegosaurus' | 'tyrannosaurus' | 'diplodocus';
+export type Dino =
+  | 'pachycephalosaurus'
+  | 'stegosaurus'
+  | 'tyrannosaurus'
+  | 'diplodocus'
+  | 'velociraptor'
+  | 'triceratops'
+  | 'edmontosaurus'
+  | 'brachiosaurus';
+export type DinoPack = readonly { id: Dino; name: string; m: number; low: number; high: number }[];
 /**
  * The pack, shortest first. `m` is the length drawn (the Natural History Museum's Dino Directory); `low` and `high` are the
  * smallest and largest figures among the sources opened (NHM and a second reputable page each, listed in the definition).
  */
-export const DINOS: readonly { id: Dino; name: string; m: number; low: number; high: number }[] = [
+export const DINOS: DinoPack = [
   { id: 'pachycephalosaurus', name: 'Pachycephalosaurus', m: 3, low: 3, high: 4.6 },
   { id: 'stegosaurus', name: 'Stegosaurus', m: 9, low: 7.9, high: 9.1 },
   { id: 'tyrannosaurus', name: 'Tyrannosaurus', m: 12, low: 12, high: 14 },
   { id: 'diplodocus', name: 'Diplodocus', m: 26, low: 24.3, high: 28 },
 ];
+/**
+ * Level 19's pack (docs/definitions/size-parade-second-dino-pack.md), shortest first: NHM Dino Directory lengths, with a
+ * second source each (AMNH, Britannica, The Canadian Encyclopedia, Britannica Kids). Edmontosaurus's second source gives
+ * only a floor ("in excess of 13 m"), so its `high` stays 13.
+ */
+export const DINOS_2: DinoPack = [
+  { id: 'velociraptor', name: 'Velociraptor', m: 1.8, low: 1.8, high: 1.8 },
+  { id: 'triceratops', name: 'Triceratops', m: 9, low: 9, high: 9 },
+  { id: 'edmontosaurus', name: 'Edmontosaurus', m: 13, low: 13, high: 13 },
+  { id: 'brachiosaurus', name: 'Brachiosaurus', m: 22, low: 22, high: 23 },
+];
+export const DINO_PACKS: readonly DinoPack[] = [DINOS, DINOS_2];
+/** The pack a dinosaur level uses. */
+export const dinoPackOf = (plan: SizePlan): DinoPack => DINO_PACKS[plan.dinoPack ?? 0];
 /** The order is only taught where a fifth more than one animal's largest figure stays below the next one's smallest. */
 export const DINO_MARGIN = 1.2;
 /** The two lines of a round, as indices into `DINOS`: three each, leaving out different animals, so all four show. */
@@ -672,15 +706,23 @@ export function dinoLayout(v: { w: number; h: number; upright?: true }): DinoLay
   };
 }
 /** A cutout's drawn length (nose to tail tip) in units. */
-export const dinoLen = (dino: number, lay: Pick<DinoLayout, 'span'>): number =>
-  (DINOS[dino].m / DINOS[DINOS.length - 1].m) * lay.span;
+export const dinoLen = (dino: number, lay: Pick<DinoLayout, 'span'>, pack: DinoPack = DINOS): number =>
+  (pack[dino].m / pack[pack.length - 1].m) * lay.span;
 /** Waiting noses at least this far apart. */
 export const NOSE_GAP = 60;
 /** Tail tips, given noses: the order of reach is not the order of length. */
-export function tailsMisleading(line: readonly number[], noses: readonly number[], lay: DinoLayout): boolean {
+export function tailsMisleading(
+  line: readonly number[],
+  noses: readonly number[],
+  lay: DinoLayout,
+  pack: DinoPack = DINOS,
+): boolean {
   for (let a = 0; a < line.length; a++)
     for (let b = 0; b < line.length; b++)
-      if (line[a] < line[b] && noses[a] + dinoLen(line[a], lay) > noses[b] + dinoLen(line[b], lay))
+      if (
+        line[a] < line[b] &&
+        noses[a] + dinoLen(line[a], lay, pack) > noses[b] + dinoLen(line[b], lay, pack)
+      )
         return true;
   return false;
 }
@@ -690,11 +732,16 @@ export const nosesApart = (noses: readonly number[]): boolean =>
  * Where each waiting cutout's nose sits (row i holds line[i]): seeded within the room its length leaves, every pair of
  * noses at least `NOSE_GAP` apart, and some shorter tail reaching past a longer one, so the eye can lie until the noses meet.
  */
-export function waitingNoses(rng: { next(): number }, line: readonly number[], lay: DinoLayout): number[] {
-  const room = (d: number) => Math.max(0, lay.right - dinoLen(d, lay) - lay.post);
+export function waitingNoses(
+  rng: { next(): number },
+  line: readonly number[],
+  lay: DinoLayout,
+  pack: DinoPack = DINOS,
+): number[] {
+  const room = (d: number) => Math.max(0, lay.right - dinoLen(d, lay, pack) - lay.post);
   for (let tries = 0; tries < 400; tries++) {
     const noses = line.map((d) => lay.post + rng.next() * room(d));
-    if (nosesApart(noses) && tailsMisleading(line, noses, lay)) return noses;
+    if (nosesApart(noses) && tailsMisleading(line, noses, lay, pack)) return noses;
   }
   // Fallback: the longest at the post, the rest pushed right from the shortest, so the shortest reaches furthest.
   const long = Math.max(...line);

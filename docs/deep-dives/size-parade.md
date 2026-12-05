@@ -147,7 +147,7 @@ Each has a default the build uses:
 10. **(Built 2026-11-02, PR #1118.) Level 14 *The measuring ribbon*** (new interaction tier: typecheck, units, one scripted play of 14 with one prediction and one wrong tap after measuring, one portrait screenshot, `fingerdemo` at 14): the ribbon drag, bank and stump, school `order [7, 8, 12, 13, 14, 15]`.
 
 11. **Level 18 *Nose to tail*** (built 2026-12-01; defined 2026-11-30, [definition](../definitions/size-parade-dinosaur-lengths.md); new interaction tier: typecheck, units, one scripted play of 18 with one wrong cutout and one hint, one portrait screenshot, `fingerdemo` at 18): the dinosaur length pack from deep time D7, school `order [7, 8, 12, 13, 14, 15, 18]`. Its *Mixed animals* and *Units* reconciliation is in the definition.
-12. **Level 19 *Little claws to long necks*** (defined 2026-12-05, not built; [definition](../definitions/size-parade-second-dino-pack.md); content pack on a built scene: typecheck, units, `fingerdemo` at 19, two portrait screenshots): a second dinosaur pack on level 18's yard, school `order [7, 8, 12, 13, 14, 15, 18, 19]`.
+12. **Level 19 *Little claws to long necks*** (**built 2026-12-05, PR #2835**; [definition](../definitions/size-parade-second-dino-pack.md); content pack on a built scene: typecheck, units, `fingerdemo` at 19, two portrait screenshots): a second dinosaur pack on level 18's yard, school `order [7, 8, 12, 13, 14, 15, 18, 19]`.
 
 Slices 1–10 are built, on the defaults the 2026-10-23 decision kept. Casting her creatures (decision 4) waits for RW05 and is not a slice here.
 

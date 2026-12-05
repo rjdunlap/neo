@@ -1,1 +1,0 @@
-**`size-parade` level 19, *Little claws to long necks*** (school; content pack on a built scene; [definition](../../definitions/size-parade-second-dino-pack.md)): four new painted cutouts (Velociraptor, Triceratops, Edmontosaurus, Brachiosaurus) on level 18's yard, rolled nose to a start post, shortest first then longest first
