@@ -118,6 +118,8 @@ Later, as proposals only (each needs its own definition): pre-K forks where a pi
 
 ## Lily pads (preschool level 4)
 
+**Claimed:** `claude/nightly-row-together-lily-pads` — building `row-together` level 4 (*Lily pads*) in `src/games/row-together/`.
+
 **Ready to build.** Preserve the lap and toddler windows and add `preschool: { min: 3, max: 4 }`. *Row to the jetty* introduces steering toward a friend. *Lily pads* asks her to look ahead, choose open water, and use the same two oars to steer around one floating leaf. Deliver four baskets to full-width jetties, with a friend waving at each arrival.
 
 ### Trips and steering
