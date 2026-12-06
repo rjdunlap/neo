@@ -28,6 +28,24 @@ import {
   Workbench,
   fitsIn,
   LEVELS,
+  SIXTHS_HALF,
+  SIXTHS_LEVEL,
+  SIXTHS_SIXTH,
+  SIXTHS_STOCKS,
+  SIXTHS_TARGET,
+  SIXTHS_THIRD,
+  SIXTHS_WHOLE,
+  SixthsBench,
+  sixthsActions,
+  sixthsApply,
+  sixthsBenchPieces,
+  sixthsBenchTotal,
+  sixthsCompositionKey,
+  sixthsHint,
+  sixthsJudge,
+  sixthsSolve,
+  sixthsStart,
+  type SixthsState,
   SWITCH_CLAIMS,
   SWITCH_RIBBON,
   SWITCH_WHOLES,
@@ -509,18 +527,19 @@ describe('Whole Switch (level 6)', () => {
   });
 
   it('is the top of the school order, leaves saved levels 1–4 alone, and has every line it speaks', () => {
-    expect(LEVEL_IDS).toEqual([1, 2, 3, 4, 6, 7, 8]);
-    expect(LEVELS.school).toEqual({ min: 1, max: 8, order: [1, 2, 3, 4, 6, 7, 8] });
+    expect(LEVEL_IDS).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(LEVELS.school).toEqual({ min: 1, max: 8, order: [1, 2, 3, 4, 5, 6, 7, 8] });
+    expect(LEVELS.grownup).toEqual({ min: 6, max: 8, order: [6, 7, 8] });
     const range = LEVELS.school!;
-    // A saved or pinned level is clamped by a step of nothing: 1–4 and 6 stay, and a reserved 5 lands on a listed ID.
     for (const l of LEVEL_IDS) expect(stepLevel(l, 0, range)).toBe(l);
     expect(stepLevel(6, 1, range)).toBe(7);
     expect(stepLevel(7, 1, range)).toBe(8);
     expect(stepLevel(4, 0, range)).toBe(4);
-    expect(stepLevel(5, 0, range)).toBe(4);
+    expect(stepLevel(5, 0, range)).toBe(5);
     expect(stepLevel(3, 1, range)).toBe(4);
-    expect(stepLevel(4, 1, range)).toBe(6);
-    expect(stepLevel(6, -1, range)).toBe(4);
+    expect(stepLevel(4, 1, range)).toBe(5);
+    expect(stepLevel(5, 1, range)).toBe(6);
+    expect(stepLevel(6, -1, range)).toBe(5);
     for (const id of [
       'ask',
       'ask2',
@@ -834,7 +853,7 @@ describe('Ribbon Cases (level 7)', () => {
   });
 
   it('is the top of both ladders, leaves saved levels alone, and has every line it speaks', () => {
-    expect(LEVELS.school!.order).toEqual([1, 2, 3, 4, 6, 7, 8]);
+    expect(LEVELS.school!.order).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(LEVELS.grownup).toEqual({ min: 6, max: 8, order: [6, 7, 8] });
     for (const l of [1, 2, 3, 6, 7]) expect(stepLevel(l, 0, LEVELS.school!)).toBe(l);
     expect(stepLevel(6, 1, LEVELS.grownup!)).toBe(7);
@@ -1020,7 +1039,7 @@ describe('How Many Pieces Fit? (level 8)', () => {
   });
 
   it('is at the top of both ladders, leaves levels 1–3, 6 and 7 as they were, and every line it speaks keeps its units', () => {
-    expect(LEVELS.school!.order).toEqual([1, 2, 3, 4, 6, 7, 8]);
+    expect(LEVELS.school!.order).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     expect(LEVELS.grownup!.order).toEqual([6, 7, 8]);
     for (const l of [1, 2, 3, 6, 7]) expect(stepLevel(l, 0, LEVELS.school!)).toBe(l);
     const ids = [
@@ -1137,5 +1156,190 @@ describe('Three halves (level 4)', () => {
   it('the same seed gives the same round', () => {
     for (let seed = 0; seed < 50; seed++)
       expect(roundFor(4, new Rng(seed))).toEqual(roundFor(4, new Rng(seed)));
+  });
+});
+
+describe('Ribbon Workshop level 5, Five sixths', () => {
+  const canonKey = (s: SixthsState) => {
+    const tray = s.slots
+      .filter((p) => !p.onBench)
+      .map((p) => p.size)
+      .sort((a, b) => b - a)
+      .join('');
+    const bench = s.slots
+      .filter((p) => p.onBench)
+      .map((p) => p.size)
+      .sort((a, b) => b - a)
+      .join('');
+    return `${tray}|${bench}`;
+  };
+
+  function allReachable(stock: readonly (typeof SIXTHS_HALF | typeof SIXTHS_THIRD | typeof SIXTHS_SIXTH)[]) {
+    const start = sixthsStart(stock);
+    const out: SixthsState[] = [start];
+    const seen = new Set([canonKey(start)]);
+    for (let i = 0; i < out.length; i++) {
+      const cur = out[i];
+      for (const a of sixthsActions(cur)) {
+        const next = sixthsApply(cur, a);
+        if (!next) continue;
+        const k = canonKey(next);
+        if (!seen.has(k)) {
+          seen.add(k);
+          out.push(next);
+        }
+      }
+    }
+    return out;
+  }
+
+  function exactCompositions(
+    stock: readonly (typeof SIXTHS_HALF | typeof SIXTHS_THIRD | typeof SIXTHS_SIXTH)[],
+  ) {
+    const halves = stock.filter((s) => s === SIXTHS_HALF).length;
+    const thirds = stock.filter((s) => s === SIXTHS_THIRD).length;
+    const sixths = stock.filter((s) => s === SIXTHS_SIXTH).length;
+    const out = new Set<string>();
+    for (let h = 0; h <= halves; h++)
+      for (let t = 0; t <= thirds; t++)
+        for (let s = 0; s <= sixths; s++) {
+          if (h * 3 + t * 2 + s === SIXTHS_TARGET) {
+            out.add('h'.repeat(h) + 't'.repeat(t) + 's'.repeat(s));
+          }
+        }
+    return [...out].sort();
+  }
+
+  it('matches the stock and exchange forecast table for Gift 1 and Gift 2', () => {
+    expect(SIXTHS_LEVEL).toBe(5);
+    expect(SIXTHS_WHOLE).toBe(6);
+    expect(SIXTHS_TARGET).toBe(5);
+    expect(SIXTHS_STOCKS).toEqual([
+      [3, 2, 1, 1, 1],
+      [3, 3],
+    ]);
+    // Gift 1 stock rows: none, half split, third split, both split.
+    expect(exactCompositions([3, 2, 1, 1, 1])).toEqual(['hss', 'ht', 'tsss']);
+    expect(exactCompositions([2, 1, 1, 1, 1, 1, 1])).toEqual(['sssss', 'tsss']);
+    expect(exactCompositions([3, 1, 1, 1, 1, 1])).toEqual(['hss', 'sssss']);
+    expect(exactCompositions([1, 1, 1, 1, 1, 1, 1, 1])).toEqual(['sssss']);
+    // Gift 2 stock rows: none, one half split, both halves split.
+    expect(exactCompositions([3, 3])).toEqual([]);
+    expect(exactCompositions([3, 1, 1, 1])).toEqual(['hss']);
+    expect(exactCompositions([1, 1, 1, 1, 1, 1])).toEqual(['sssss']);
+  });
+
+  it('conserves total length, preserves bench play order, refuses > 1 whole and sixth snips, and restores on undo', () => {
+    const b = new SixthsBench(SIXTHS_STOCKS[0]);
+    const totalLen = (s: SixthsState) => s.slots.reduce((sum, p) => sum + p.size, 0);
+    expect(totalLen(b.state)).toBe(8);
+    expect(sixthsJudge(b.state)).toBe('empty');
+
+    // Place third (id 1), then half (id 0): bench preserves play order [1, 0].
+    expect(b.act({ kind: 'place', id: 1 })).toBe(true);
+    expect(b.act({ kind: 'place', id: 0 })).toBe(true);
+    expect(b.state.bench).toEqual([1, 0]);
+    expect(sixthsBenchPieces(b.state).map((p) => p.size)).toEqual([2, 3]);
+    expect(sixthsJudge(b.state)).toBe('right');
+
+    // Place a sixth (id 2): reaches 6 (1 whole); placing another sixth (id 3) is refused (> 6).
+    expect(b.act({ kind: 'place', id: 2 })).toBe(true);
+    expect(sixthsBenchTotal(b.state)).toBe(6);
+    expect(sixthsJudge(b.state)).toBe('long');
+    expect(b.act({ kind: 'place', id: 3 })).toBe(false);
+
+    // Undo return and sixth snip check.
+    expect(b.act({ kind: 'return', id: 0 })).toBe(true);
+    expect(sixthsJudge(b.state)).toBe('short');
+    // Sixth (id 3) cannot be split.
+    expect(b.act({ kind: 'snip', id: 3 })).toBe(false);
+    // Snip half (id 0) -> 3 sixths in place, total length still 8.
+    const beforeSnip = structuredClone(b.state);
+    expect(b.act({ kind: 'snip', id: 0 })).toBe(true);
+    expect(totalLen(b.state)).toBe(8);
+    expect(b.state.slots.length).toBe(7);
+    expect(b.state.slots.slice(0, 3).map((p) => p.size)).toEqual([1, 1, 1]);
+    // Undo restores the original half tile in-place!
+    expect(b.undo()).toBe(true);
+    expect(b.state).toEqual(beforeSnip);
+  });
+
+  it('has a finite shortest-path hint from every reachable state on Gift 1 and Gift 2, preferring place on ties', () => {
+    for (const stock of SIXTHS_STOCKS) {
+      for (const s of allReachable(stock)) {
+        const h = sixthsHint(s);
+        expect(h).not.toBeNull();
+        if (sixthsJudge(s) === 'right') {
+          expect(h).toEqual({ kind: 'check' });
+          continue;
+        }
+        const path = sixthsSolve(s);
+        expect(path).not.toBeNull();
+        expect(h).toEqual(path![0]);
+        // Following sixthsHint repeatedly terminates at bench total === 5 in exact path.length steps.
+        let cur = s;
+        let steps = 0;
+        while (sixthsJudge(cur) !== 'right' && steps < 12) {
+          const nextHint = sixthsHint(cur)!;
+          expect(nextHint.kind).not.toBe('check');
+          cur = sixthsApply(cur, nextHint as Action)!;
+          steps++;
+        }
+        expect(sixthsJudge(cur)).toBe('right');
+        expect(steps).toBe(path!.length);
+      }
+    }
+
+    // Gift 1 start: guided path places half, then third, then bow.
+    const g1 = sixthsStart(SIXTHS_STOCKS[0]);
+    expect(sixthsHint(g1)).toEqual({ kind: 'place', id: 0 });
+    const g1AfterHalf = sixthsApply(g1, { kind: 'place', id: 0 })!;
+    expect(sixthsHint(g1AfterHalf)).toEqual({ kind: 'place', id: 1 });
+
+    // Gift 2 start: places one half (3 steps total either way, prefers place), then snips the other half.
+    const g2 = sixthsStart(SIXTHS_STOCKS[1]);
+    expect(sixthsHint(g2)).toEqual({ kind: 'place', id: 0 });
+    const g2OneHalf = sixthsApply(g2, { kind: 'place', id: 0 })!;
+    expect(sixthsHint(g2OneHalf)).toEqual({ kind: 'snip', id: 1 });
+
+    // Gift 2 with both halves on bench: returns a placed half first.
+    const g2Both = sixthsApply(g2OneHalf, { kind: 'place', id: 1 })!;
+    expect(sixthsJudge(g2Both)).toBe('long');
+    expect(sixthsHint(g2Both)).toEqual({ kind: 'return', id: 1 });
+  });
+
+  it('has every ribbonsixths.* voice line in SCRIPT and valid composition lines', () => {
+    const lines = (id: string): string[] => {
+      const v = (SCRIPT as Record<string, string | readonly string[]>)[id];
+      return typeof v === 'string' ? [v] : [...v];
+    };
+    expect(sixthsCompositionKey([{ size: 2 }, { size: 3 }])).toBe('ht');
+    expect(sixthsCompositionKey([{ size: 1 }, { size: 3 }, { size: 1 }])).toBe('hss');
+    for (const k of ['ht', 'hss', 'tsss', 'sssss']) {
+      const id = `ribbonsixths.made.${k}`;
+      expect(SCRIPT, id).toHaveProperty([id]);
+      expect(lines(id).join(' ').toLowerCase()).toContain('five sixths');
+    }
+    for (const id of [
+      'ribbonsixths.ask1',
+      'ribbonsixths.ask2',
+      'ribbonsixths.piece.third',
+      'ribbonsixths.piece.sixth',
+      'ribbonsixths.piece.back',
+      'ribbonsixths.snip.on',
+      'ribbonsixths.snip.none',
+      'ribbonsixths.snip.sixth',
+      'ribbonsixths.snip.off',
+      'ribbonsixths.snip.half',
+      'ribbonsixths.snip.third',
+      'ribbonsixths.marks.on',
+      'ribbonsixths.marks.off',
+      'ribbonsixths.undo',
+      'ribbonsixths.long',
+      'ribbonsixths.both',
+    ])
+      expect(SCRIPT, id).toHaveProperty([id]);
+    expect(lines('ribbonsixths.snip.half')[0]).toBe('Three sixths are as long as that half.');
+    expect(lines('ribbonsixths.snip.third')[0]).toBe('Two sixths are as long as that third.');
   });
 });
