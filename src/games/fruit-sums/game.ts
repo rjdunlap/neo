@@ -27,6 +27,7 @@ import {
   dropStep,
   hintGlow,
   hintGlow3,
+  hintTriple,
   hintWay,
   judge,
   judge3,
@@ -46,6 +47,8 @@ import {
   type Op,
   type TreeLayout,
   type TreeRound,
+  LESSON_LEVELS,
+  tripleKey,
 } from './logic';
 import { FRUIT, fruit } from './common';
 
@@ -303,7 +306,7 @@ class FruitSums implements Game {
 
   start() {
     this.drop();
-    if (this.lessonLevel() && this.ctx.lesson && !this.ctx.demo) {
+    if (LESSON_LEVELS.includes(this.ctx.level) && this.ctx.lesson && !this.ctx.demo) {
       // The lesson opens the round once the fruit have landed; it ends with the round's own ask.
       this.lesson.queued = true;
       return;
@@ -664,9 +667,17 @@ class FruitSums implements Game {
   }
 
   private async hearWrong(words: Record<string, string | number>, hint: boolean) {
+    const boxed = `${this.slotA},${this.slotB},${this.slotC}`;
     await this.ctx.say(this.signSum ? 'fsums.wrong4' : this.three ? 'fsums.wrong6' : 'fsums.wrong', words);
-    if (this.lessonLevel() && !this.finished) await this.seeWhy(words);
-    if (hint && !this.finished) await this.ctx.say('fsums.hint');
+    // See why reads the boxes as they were at the miss: skipped once she has changed them or a lesson has started.
+    const still = () =>
+      !this.finished &&
+      !this.lesson.on &&
+      !this.lesson.queued &&
+      boxed === `${this.slotA},${this.slotB},${this.slotC}`;
+    if (this.lessonLevel() && still()) await this.seeWhy(words);
+    else if (this.three && still()) await this.seeWhyThree(words);
+    if (hint && !this.finished && !this.lesson.on && !this.lesson.queued) await this.ctx.say('fsums.hint');
   }
 
   private async celebrate(words: Record<string, string | number>, key: string) {
@@ -728,7 +739,7 @@ class FruitSums implements Game {
     if (this.found.length === at) this.askNow();
   }
 
-  // ---- level 1: the pet's lesson and see-why ----
+  // ---- the pet's lessons (levels 1, 4 and 6) and see-why ----
 
   /** Adding two fruit to a number on the sign, the plain plus levels (1 and 2): where the lesson's idea is the whole game. */
   private lessonLevel(): boolean {
@@ -740,7 +751,7 @@ class FruitSums implements Game {
    * her. Never during a lesson.
    */
   showLesson() {
-    if (this.finished || this.lesson.on || this.ctx.level !== 1) return;
+    if (this.finished || this.lesson.on || !LESSON_LEVELS.includes(this.ctx.level)) return;
     this.lesson.queued = true;
   }
 
@@ -749,6 +760,10 @@ class FruitSums implements Game {
    * to the sign, counts on, finds that fruit and reads the sum; the fruit go home. Then a faded example: it boxes the first
    * fruit of a different way and she finds its partner. Nothing in it is a miss, a hint or a found way.
    */
+  private teach() {
+    return this.three ? this.teachTen() : this.teachAdding();
+  }
+
   private async teachAdding() {
     const lesson = this.lesson;
     lesson.on = true;
@@ -758,9 +773,15 @@ class FruitSums implements Game {
     this.slotA = this.slotB = null;
     this.afterChange();
     const n = this.target;
+    // Level 4: the sign shows a sum, and the lesson is that equals means "the same as" (6 + 4 = 7 + 3), not "the answer is".
+    const same = this.signSum ? this.signWords() : null;
     const watch = bigFirst(hintWay(this.tray, this.plan.ops, n, this.taken(), null, this.gone), this.tray);
     const alive = () => !this.finished;
     await this.ctx.teach?.(true);
+    if (same && alive()) {
+      this.pulse(this.sign);
+      await this.ctx.say('fsumslesson.sign4', same);
+    }
     if (watch && alive()) {
       const a = this.tray[watch.a],
         b = this.tray[watch.b];
@@ -768,7 +789,11 @@ class FruitSums implements Game {
       this.afterChange();
       sfx.marimba(a % 8, 0.4);
       // The guided style (not a band this game has yet) and explain say the same here: one fruit, then the gap.
-      const think = lessonStyle(this.ctx.band) === 'explain' ? 'fsumslesson.think' : 'fsumslesson.watch';
+      const think = same
+        ? 'fsumslesson.same4'
+        : lessonStyle(this.ctx.band) === 'explain'
+          ? 'fsumslesson.think'
+          : 'fsumslesson.watch';
       await this.ctx.say(think, { n, a });
       for (let k = a + 1; k <= n && alive(); k++) {
         sfx.pop(Math.min(9, 3 + k - a));
@@ -780,7 +805,8 @@ class FruitSums implements Game {
       this.afterChange();
       this.hop(watch.b);
       sfx.marimba(b % 8, 0.4);
-      await this.ctx.say('fsumslesson.why', { a, b, n });
+      if (same) this.pulse(this.sign);
+      await this.ctx.say(same ? 'fsumslesson.why4' : 'fsumslesson.why', { ...same, a, b, n });
       if (!alive()) return;
       this.slotA = this.slotB = null;
       this.afterChange();
@@ -809,8 +835,112 @@ class FruitSums implements Game {
     lesson.on = false;
     this.busy = false;
     if (!alive()) return;
-    if (fade) void this.ctx.instruct('fsumslesson.finish', { a: this.tray[fade.a], n });
+    if (fade)
+      void this.ctx.instruct(same ? 'fsumslesson.finish4' : 'fsumslesson.finish', {
+        ...same,
+        a: this.tray[fade.a],
+        n,
+      });
+    else if (same) void this.ctx.instruct('fsums.start4', same);
     else void this.ctx.instruct('fsums.start', { n });
+  }
+
+  /** The sign (or any piece) swells and settles once, so the pet's words point at it. */
+  private pulse(on: Container) {
+    void this.ctx.tw.to(on.scale, { x: 1.12, y: 1.12 }, { duration: 0.18, ease: ease.outQuad }).then(() => {
+      if (!this.finished)
+        void this.ctx.tw.to(on.scale, { x: 1, y: 1 }, { duration: 0.25, ease: ease.outBack });
+    });
+  }
+
+  /**
+   * Level 6's lesson (school, `explain`): make ten first. The pet boxes a pair that makes ten ("7 and 3 make ten!"), then the
+   * third fruit, counting on from ten to the sign, and reads 7 + 3 + 4 = 14; the fruit go home. Faded: it boxes two fruit of a
+   * different way, says what they make, and she finds the third. Nothing in it is a miss, a hint or a found way.
+   */
+  private async teachTen() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    this.busy = true;
+    this.unasked = false;
+    this.slotA = this.slotB = this.slotC = null;
+    this.afterChange();
+    const n = this.target;
+    const watch = hintTriple(this.tray, n, this.found, []);
+    const alive = () => !this.finished;
+    await this.ctx.teach?.(true);
+    let shown: string | null = null;
+    if (watch && alive()) {
+      const [a, b, c] = watch.map((i) => this.tray[i]);
+      this.slotA = watch[0];
+      this.slotB = watch[1];
+      this.afterChange();
+      sfx.marimba(a % 8, 0.4);
+      // The hint puts a pair that makes ten first; a tray with none still teaches "two, then the third".
+      const ten = a + b === 10;
+      await this.ctx.say(ten ? 'fsumslesson.ten6' : 'fsumslesson.pair6', { n, a, b, s: a + b });
+      if (!alive()) return;
+      this.slotC = watch[2];
+      this.afterChange();
+      this.hop(watch[2]);
+      for (let k = a + b + 1; k <= n && alive(); k++) {
+        sfx.pop(Math.min(9, 3 + k - a - b));
+        await this.ctx.say('count', { n: k });
+      }
+      if (!alive()) return;
+      await this.ctx.say(ten ? 'fsumslesson.on6' : 'fsumslesson.on6b', { n, a, b, c, s: a + b });
+      shown = tripleKey([a, b, c]);
+      this.slotA = this.slotB = this.slotC = null;
+      this.afterChange();
+      await this.ctx.tw.wait(0.4);
+    }
+    if (!alive()) return;
+    // Faded: the pet boxes two fruit of a different way, and she finds the third.
+    const fade = hintTriple(this.tray, n, shown ? [...this.found, shown] : this.found, []);
+    const s = fade ? this.tray[fade[0]] + this.tray[fade[1]] : 0;
+    if (fade) {
+      this.slotA = fade[0];
+      this.slotB = fade[1];
+      this.afterChange();
+      sfx.marimba(this.tray[fade[0]] % 8, 0.4);
+      await this.ctx.say('fsumslesson.start6', { a: this.tray[fade[0]], b: this.tray[fade[1]], s, n });
+    }
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+    this.busy = false;
+    if (!alive()) return;
+    if (fade) void this.ctx.instruct('fsumslesson.finish6', { s, n });
+    else void this.ctx.instruct('fsums.start6', { n });
+  }
+
+  /**
+   * See why at level 6: a wrong three is read the make-ten way. When two of them make ten, they hop and the pet says ten and the
+   * third make the sum, against the ten and how many the sign needs; otherwise it points her to two that make ten first.
+   */
+  private async seeWhyThree(words: Record<string, string | number>) {
+    const m = Number(words.m),
+      n = this.target;
+    const boxed = [this.slotA, this.slotB, this.slotC];
+    if (!Number.isFinite(m) || m === n || boxed.includes(null)) return;
+    const [i, j, k] = boxed as number[];
+    const pair = [
+      [i, j, k],
+      [i, k, j],
+      [j, k, i],
+    ].find(([p, q]) => this.tray[p] + this.tray[q] === 10);
+    if (pair) {
+      this.hop(pair[0]);
+      this.hop(pair[1]);
+      await this.ctx.say('fsumslesson.ten6why', {
+        a: this.tray[pair[0]],
+        b: this.tray[pair[1]],
+        c: this.tray[pair[2]],
+        m,
+        d: n - 10,
+        n,
+      });
+    } else if (n > 10) await this.ctx.say('fsumslesson.noten6', { n, d: n - 10 });
   }
 
   /**
@@ -950,7 +1080,7 @@ class FruitSums implements Game {
   update(dt: number) {
     this.clock += dt;
     if (this.lesson.queued && !this.lesson.on && !this.busy && !this.finished && this.landed.every(Boolean))
-      void this.teachAdding();
+      void this.teach();
     this.glow.clear();
     if (!this.hinted || this.busy || this.finished) return;
     const at = this.glowing();

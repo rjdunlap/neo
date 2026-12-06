@@ -794,7 +794,7 @@ describe("level 1's lesson (docs/definitions/pet-lessons.md)", () => {
   it('has two different adding ways on every tree, one for the pet to show and one to start for her', async () => {
     const { fruitSums } = await import('./index');
     const { hintWay, makeRound, wayKey } = await import('./logic');
-    expect(fruitSums.lessons).toEqual([1]);
+    expect(fruitSums.lessons).toEqual([1, 4, 6]);
     for (let seed = 1; seed <= 40; seed++) {
       const round = makeRound(1, new Rng(seed));
       const first = hintWay(round.tray, ['plus'], round.target, []);
@@ -802,6 +802,37 @@ describe("level 1's lesson (docs/definitions/pet-lessons.md)", () => {
       const key = wayKey(round.tray[first!.a], 'plus', round.tray[first!.b]);
       const second = hintWay(round.tray, ['plus'], round.target, [key]);
       expect(second).not.toBeNull();
+    }
+  });
+});
+
+describe("level 4's and level 6's lessons (docs/definitions/pet-lessons.md)", () => {
+  it('level 4: two adding ways besides the sign, so the pet shows one and starts the other', async () => {
+    const { hintWay, makeRound, takenWays, wayKey } = await import('./logic');
+    for (let seed = 1; seed <= 40; seed++) {
+      const round = makeRound(4, new Rng(seed));
+      const taken = takenWays(round, []);
+      const first = hintWay(round.tray, ['plus'], round.target, taken);
+      expect(first).not.toBeNull();
+      const [p, q] = round.sign!;
+      // Never the sign's own sum: the lesson is the same amount with different fruit.
+      expect(wayKey(round.tray[first!.a], 'plus', round.tray[first!.b])).not.toBe(wayKey(p, 'plus', q));
+      const key = wayKey(round.tray[first!.a], 'plus', round.tray[first!.b]);
+      expect(hintWay(round.tray, ['plus'], round.target, [...taken, key])).not.toBeNull();
+    }
+  });
+
+  it('level 6: the pet shows a pair that makes ten and a third fruit, then starts a different way', async () => {
+    const { hintTriple, makeRound, tripleKey } = await import('./logic');
+    for (let seed = 1; seed <= 40; seed++) {
+      const round = makeRound(6, new Rng(seed));
+      const watch = hintTriple(round.tray, round.target, [], [])!;
+      const [a, b, c] = watch.map((i) => round.tray[i]);
+      expect(a + b).toBe(10);
+      expect(a + b + c).toBe(round.target);
+      const fade = hintTriple(round.tray, round.target, [tripleKey([a, b, c])], []);
+      expect(fade).not.toBeNull();
+      expect(tripleKey(fade!.map((i) => round.tray[i]))).not.toBe(tripleKey([a, b, c]));
     }
   });
 });
