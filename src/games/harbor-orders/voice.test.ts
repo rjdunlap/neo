@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Hint, Send } from './logic';
+import { Rng } from '../../engine/random';
+import { arrangement, emptyPlan, generate, nextHint, send, type Hint, type Send } from './logic';
 import { VOICE } from './voice';
 import clips from '../../content/voice-clips.json';
 
@@ -14,6 +15,19 @@ describe('Harbor Orders voice', () => {
       row: true,
     };
     for (const kind of Object.keys(outcomes)) expect(VOICE).toHaveProperty([`harbor-orders.${kind}`]);
+  });
+
+  it('has a line for every result and hint a level 5 board can give', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const { order, solution } = generate(5, new Rng(seed));
+      const empty = emptyPlan(2, 3);
+      const full = solution.plans[0].map((counts) => arrangement(counts, 3));
+      for (const kind of [send(order, solution, empty).kind, nextHint(order, solution, empty).kind]) {
+        if (kind !== 'ready') expect(VOICE).toHaveProperty([`harbor-orders.${kind}`]);
+      }
+      expect(send(order, solution, full).kind).toBe('ready');
+      expect(VOICE).toHaveProperty(['harbor-orders.done']);
+    }
   });
 
   it.each(Object.keys(VOICE))('precaches the recorded wording for %s', (id) => {

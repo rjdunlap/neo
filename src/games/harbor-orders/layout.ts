@@ -31,7 +31,8 @@ export function layout(view: View, workshops = 2, goods = 2, columns = MAX_MORNI
     const below = top + extraRows + extra;
     const controls = Array.from({ length: 4 }, (_, i) => box(w / 2 + (i - 1.5) * 186, below + 446, 178, 88));
     // Only Help and Send it are drawn on the school board: two wide buttons side by side.
-    if (big) for (const i of [2, 3]) controls[i] = box(w / 2 + (i - 2.5) * 230, below + 440, 220, BIG.buttonH);
+    if (big)
+      for (const i of [2, 3]) controls[i] = box(w / 2 + (i - 2.5) * 230, below + 440, 220, BIG.buttonH);
     return {
       order: box(w / 2 + 58, top + 57, 624, 114),
       note: box(w / 2, top + 156, 740, 78),
@@ -61,7 +62,14 @@ export function layout(view: View, workshops = 2, goods = 2, columns = MAX_MORNI
   };
 }
 
-function workshopRows(workshops: number, left: number, y: number, step: number, columns: number, big: boolean) {
+function workshopRows(
+  workshops: number,
+  left: number,
+  y: number,
+  step: number,
+  columns: number,
+  big: boolean,
+) {
   const signW = 156;
   const rowStep = big ? BIG.step : ROW_STEP;
   return Array.from({ length: workshops }, (_, row) => ({

@@ -124,7 +124,9 @@ class Round implements Game {
     const workshops = WORKSHOPS.slice(0, this.shape.workshops);
     this.signs = workshops.map((_, i) => control(this.root, () => this.readSign(i)));
     this.squares = workshops.map((_, i) =>
-      Array.from({ length: this.L.rows[0].squares.length }, (_, j) => control(this.root, () => this.choose(i, j))),
+      Array.from({ length: this.L.rows[0].squares.length }, (_, j) =>
+        control(this.root, () => this.choose(i, j)),
+      ),
     );
     this.buttons = [
       control(this.root, () => this.changeMornings(-1)),
@@ -394,18 +396,20 @@ class Round implements Game {
 
   private drawSign(i: number, b: Box) {
     const face = slab(b, swatch.teal.line, ink);
+    // The school board's taller signs spread their two lines apart.
+    const spread = b.h / 88;
     const sign = workshopArt(i);
-    sign.position.set(-52, -23);
+    sign.position.set(-52, -23 * spread);
     const title = label(WORKSHOPS[i], 24, cream);
-    title.position.set(13, -23);
+    title.position.set(13, -23 * spread);
     const n = this.shape.goods;
     const rates = this.goods.flatMap((good) => {
       const x = (good - (n - 1) / 2) * (n === 2 ? 76 : 50);
       const image = goodArt(good);
       image.scale.set(n === 2 ? 0.67 : 0.5);
-      image.position.set(x - (n === 2 ? 13 : 10), 16);
+      image.position.set(x - (n === 2 ? 13 : 10), 16 * spread);
       const rate = label(String(this.board.order.rates[i][good]), n === 2 ? 25 : 22, cream);
-      rate.position.set(x + (n === 2 ? 17 : 12), 16);
+      rate.position.set(x + (n === 2 ? 17 : 12), 16 * spread);
       return [image, rate];
     });
     const mark = this.hint?.kind === 'row' && this.hint.row === i;
