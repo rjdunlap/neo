@@ -1,0 +1,1 @@
+**Define `jar-clues` school form** (docs only; from [Jar Clues](../../definitions/jar-clues.md#build-batches)’ later proposals): a school form at the top of `school` with a 1–30 board, two clues and the ten line, with its own wording check (the study names Jar Clues at school level for ages 11 to 14).
