@@ -11,5 +11,6 @@ export const VOICE = {
   'box-balance.hint.same': ['Take {thing} off both trays.'],
   'box-balance.hint.share': ['Share this seesaw in {n}.'],
   'box-balance.hint.swap': ['This tray balances {what}. Swap it in here.'],
+  'box-balance.hint.double': ['Double this seesaw.'],
   'box-balance.hint.back': ['That way has no finish. Take a move back.'],
 };

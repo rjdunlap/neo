@@ -8,7 +8,7 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| grown-up | 1–4 |
+| grown-up | 1–5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -16,6 +16,7 @@
 | 2 | Pass the tag: find one letter, then swap it into the second seesaw to find the other. |
 | 3 | Swap what balances: neither seesaw solves alone, so swap a group with a box in it first. |
 | 4 | Three boxes: three seesaws and three letters—find one, pass its tag, and swap groups. |
+| 5 | Double: put the same again on both trays so a group fits, then swap and share. |
 
 <!-- end generated -->
 
