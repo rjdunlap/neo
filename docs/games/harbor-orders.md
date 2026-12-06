@@ -21,7 +21,7 @@
 
 **Starts as:** Give two workshops a few mornings to make crates and boats for a waiting order.
 
-**Grows into:** Find the fewest mornings the order needs when one workshop is better at making both goods, then share an order among three workshops (level 3) and add lanterns as a third good (level 4).
+**Grows into:** Find the fewest mornings the order needs when one workshop is better at making both goods, then share an order among three workshops (level 3) and add lanterns as a third good (level 4). A school level 5, *Three mornings*, is [defined](../definitions/harbor-orders-school.md) but not built.
 
 ## Design notes
 

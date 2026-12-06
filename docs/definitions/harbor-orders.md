@@ -143,7 +143,7 @@ The ghost finger adds mornings up to the fewest, sets each row of the first fewe
    **Checks:** typecheck and unit tests (`fewest` with three workshops and three goods against the brute-force walk on small boards, the generator and its rows at levels 3–4 with *most-of* failing and level 4's best-maker rule, the hint walk with three rows, voice coverage, the layout test at three rows and six mornings), one filtered play at level 4 with one spare-mornings send and one hint, one upright screenshot of a three-good board, `fingerdemo` at level 4, and a build. The batch runs after batch 1.
 
 Later proposals, not in these batches:
-- a school form at the top of `school` with two workshops, small rates and the mornings always given, which needs its own wording check (the study names Harbor Orders for ages 11 to 14 at `school`'s top level);
+- a school form at the top of `school` with two workshops, small rates and the mornings always given: now [defined](harbor-orders-school.md) (2026-12-06, level 5 *Three mornings*, not built);
 - two orders that leave on different mornings, from the study's upper-school row, which makes the order of the mornings matter and needs its own model;
 - the study's optional "could it take fewer mornings?" as a soft question after any filled plan, in place of the counted miss, if phone play shows the miss feels harsh;
 - a fourth workshop, which needs its own layout check.
