@@ -1,6 +1,6 @@
 # Jar Clues, Thirty pebbles: the school form, level 5 (definition)
 
-**Built:** level 5 (PR #…); nothing further in this definition to build.
+**Built:** level 5 (PR #2853); nothing further in this definition to build.
 
 **Status:** defined 2026-12-06 and built 2026-12-06 (level 5 *Thirty pebbles*, slice `jar-clues 3`) from the [levels 1–4 definition](jar-clues.md#build-batches)'s later proposal "a school form at the top of `school` with a 1–30 board, two clues and the ten line, which needs its own wording check". It is one new level of `jar-clues`, not a new game.
 

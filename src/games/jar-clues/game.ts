@@ -647,7 +647,8 @@ class JarClues implements Game {
       if (!on) return;
       const cbx = boxes[i];
       node.hitArea = new Rectangle(cbx.x - cbx.w / 2, cbx.y - cbx.h / 2, cbx.w, cbx.h);
-      drawCard(c, cbx.x, cbx.y, cbx.w, cbx.h, this.chosen === ns[i]);
+      // Over the board the cards draw above its faded cells; beside the jar they sit on the chrome.
+      drawCard(L.cardsOverBoard ? m : c, cbx.x, cbx.y, cbx.w, cbx.h, this.chosen === ns[i]);
       text(String(ns[i]), Math.min(64, cbx.h * 0.45), cbx.x, cbx.y, ink);
     });
     if (last && L.cardsOverBoard) {
