@@ -1,1 +1,0 @@
-**Define `life-story-lab` school rung** (docs only; from [Life Story Lab](../../definitions/life-story-lab.md#levels)'s later rung): a school level after *What changed?* that compares three stages or orders a second species' different life (its own source check, like the monarch's), so the school window is more than one level.
