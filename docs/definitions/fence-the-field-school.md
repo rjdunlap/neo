@@ -1,6 +1,6 @@
 # Fence the Field, levels 5–6: the school opening on a little field (definition)
 
-**Status:** defined 2026-12-06 (READY line 2289, docs only, branch `claude/nightly-define-fence-the-field-school`, [PR #2864](https://github.com/rjdunlap/neo/pull/2864)) from the [levels 1–4 definition](fence-the-field.md#build-batches)'s later proposal "a school opening for the study's M audience, with its own wording check". Not built.
+**Status:** defined 2026-12-06 (READY line 2289, docs only, branch `claude/nightly-define-fence-the-field-school`, [PR #2864](https://github.com/rjdunlap/neo/pull/2864)) from the [levels 1–4 definition](fence-the-field.md#build-batches)'s later proposal "a school opening for the study's M audience, with its own wording check". Not built (build claimed 2026-12-06 on `claude/nightly-fence-the-field-little-field`).
 
 **Fun action and purpose:** the same dots and boxes against the pet, on a **little field of six plots, three across and two down**, opened to the top of `school`. Level 5 *Little field: close it* starts with a plot or two ready to claim; level 6 *Little field: don't hand it over* starts with none ready, and the move is the rail that makes no plot ready. The learning is the first two ideas of the game (take what is ready; a third rail hands a plot over), with the runs and the leave-two kept for grown-ups.
 
