@@ -66,7 +66,10 @@ export const CARD_H = 420;
 export function packetBox(v: { w: number; h: number }) {
   const gap = 40;
   const promptH = 150;
-  const scale = Math.max(0.8, Math.min(1.5, (v.w - 120) / (2 * CARD_W + gap), (v.h - 220) / (CARD_H + promptH)));
+  const scale = Math.max(
+    0.8,
+    Math.min(1.5, (v.w - 120) / (2 * CARD_W + gap), (v.h - 220) / (CARD_H + promptH)),
+  );
   const groupH = promptH * scale + CARD_H * scale;
   const top = 90 + Math.max(0, (v.h - 220 - groupH) / 2);
   const cy = top + promptH * scale + (CARD_H * scale) / 2;
