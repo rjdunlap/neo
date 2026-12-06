@@ -1,5 +1,7 @@
 # Critter Sort levels 12–13: Same Kind, Different Sprouts (definition)
 
+**Built:** levels 12–13 (G4) and 17 (PR #2845); no further level is defined here.
+
 Defined 2026-10-22 on `claude/define-same-kind-sprouts` ([PR #772](https://github.com/rjdunlap/neo/pull/772)) as slice **G4** of the [genetics study](../deep-dives/subjects/genetics.md#build-slices-in-order). It draws on the study's [audience table](../deep-dives/subjects/genetics.md#an-answer-for-every-audience), its [candidate row](../deep-dives/subjects/genetics.md#candidates-and-overlap-decisions) and its [recommendation row](../deep-dives/subjects/RECOMMENDATIONS.md#genetics-recommendations). **Built 2026-10-23** on `claude/critter-sort-sprouts` ([PR #865](https://github.com/rjdunlap/neo/pull/865)): levels 12–13, plant art, `sort.plant.*` voice lines and how-to lines ([checks](../archive/VERIFICATION-2026-10-23.md#2026-10-23--critter-sort-levels-1213-same-kind-different-sprouts-g4)). It was one same-game batch, [critter-sort 1](../archive/GAME-BATCHES-2026-11-23.md#critter-sort-1-same-kind-different-sprouts). Every [open decision](#open-decisions) has a default the build uses.
 
 **What it adds:** two appended levels of `critter-sort` (`src/games/critter-sort/`) that sort **little plants grown from one big plant's seeds**. The family is always stated, never deduced. Level 12 *Like the big plant* uses one hoop and one feature. Level 13 *Same and different* uses overlapping hoops, the big plant's leaf shape on one and its petal marks on the other. Six little plants share some of the big plant's features and differ in others.
@@ -127,11 +129,11 @@ Each has a default the build uses. None waits on the developer before the build.
 2. **Owner.** Default: Critter Sort, per [ownership](#ownership-critter-sort-not-photo-safari). The alternative, a Photo Safari plant mode, was rejected because it needs one answer per request.
 3. **Ladder placement.** Default: 12 and 13 sit beside the critter level with the same diagram in both bands. The alternative is to append both at the school top (`…, 11, 12, 13`), which keeps the school order untouched but puts easy diagrams above harder ones.
 4. **Pre-K level 13.** Default: included, after 3. The overlapping diagram is already a pre-K level. The alternative is school only, if a person check of level 3 shows the middle confuses her.
-5. **Later packets, not here:** [*Whose seeds?*](#whose-seeds-school-level-17) now has a school-top build packet. Toddler and preschool openings wait on Critter Sort's decision 1 and a child observed. Growing Conditions and Paper Sprouts stay G8.
+5. **Later packets, not here:** [*Whose seeds?*](#whose-seeds-school-level-17) is built (2026-12-06, [PR #2845](https://github.com/rjdunlap/neo/pull/2845)). Toddler and preschool openings wait on Critter Sort's decision 1 and a child observed. Growing Conditions and Paper Sprouts stay G8.
 
 ## Whose seeds? (school level 17)
 
-**Defined 2026-12-05** ([PR #2840](https://github.com/rjdunlap/neo/pull/2840)). Add one school level after 16. Use `{ min: 2, max: 17, order: [2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11, 16, 17] }`. Earlier levels and pins keep their IDs and order.
+**Defined 2026-12-05** ([PR #2840](https://github.com/rjdunlap/neo/pull/2840)); **built 2026-12-06** ([PR #2845](https://github.com/rjdunlap/neo/pull/2845)). Add one school level after 16. Use `{ min: 2, max: 17, order: [2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11, 16, 17] }`. Earlier levels and pins keep their IDs and order.
 
 **Learning goal.** Sort sprouts by the features you see, then use the planting record to tell which seeds a sprout grew from. The [NGSS 1-LS3-1 observation standard](https://www.nextgenscience.org/pe/1-ls3-1-heredity-inheritance-and-variation-traits) supports comparing visible traits and finding variation within a kind. The seed packets are fictional records supplied by the game. The contrast shows that two plants can share the features we checked while coming from different seed packets. Keep the same invented garden flower, leaf shapes and petal marks as levels 12–13.
 
