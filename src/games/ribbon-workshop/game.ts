@@ -13,10 +13,12 @@ import type { LineId } from '../../content/voice-script';
 import { bowIcon, dashed, giftBox, ribbon, scissorsIcon, spoolBar } from './art';
 import { RibbonCases } from './cases';
 import { HowManyFit } from './fit';
+import { FiveSixths } from './sixths';
 import { WholeSwitch } from './switch';
 import {
   CASES_LEVEL,
   FIT_LEVEL,
+  SIXTHS_LEVEL,
   SWITCH_LEVEL,
   askLine,
   CAPACITY,
@@ -589,4 +591,6 @@ export const create: GameModule['create'] = (ctx) =>
       ? new RibbonCases(ctx)
       : ctx.level === SWITCH_LEVEL
         ? new WholeSwitch(ctx)
-        : new RibbonWorkshop(ctx);
+        : ctx.level === SIXTHS_LEVEL
+          ? new FiveSixths(ctx)
+          : new RibbonWorkshop(ctx);

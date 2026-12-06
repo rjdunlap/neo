@@ -2,9 +2,10 @@ import type { GameHowTo } from '../types';
 
 /** The grown-ups' how-to card for this game; src/content/howto.ts gathers every card into HOW_TO. */
 export const HOW_TO: GameHowTo = {
-  goal: "Make the ribbon each gift's tag asks for: a length from halves and quarters (at Three halves, longer than one whole), a name for a spool at Whole Switch, two ribbons at Ribbon Cases, or the count of half-spool pieces that fit at How Many Pieces Fit?.",
+  goal: "Make the ribbon each gift's tag asks for: a length from halves and quarters (at Three halves, longer than one whole; at Five sixths, from halves, thirds and sixths), a name for a spool at Whole Switch, two ribbons at Ribbon Cases, or the count of half-spool pieces that fit at How Many Pieces Fit?.",
   steps: [
     { from: 1, to: 4, text: 'Tap a piece and it joins the ribbon.' },
+    { from: 5, to: 5, text: 'Tap a piece tile to put it on the ribbon, and tap it again to take it back.' },
     { from: 7, to: 7, text: "Tap a gift, then tap pieces: each one joins that gift's ribbon." },
     {
       from: 7,
@@ -13,6 +14,8 @@ export const HOW_TO: GameHowTo = {
     },
     { from: 1, to: 4, text: 'Tap a piece on the ribbon to take it back.' },
     { from: 2, to: 3, text: 'Tap the scissors, then a half, to snip it into two quarters.' },
+    { from: 5, to: 5, text: 'Tap the scissors, then a half or third tile, to split it into sixths.' },
+    { from: 5, to: 5, text: 'Tap the six-stroke button to show or hide sixth marks.' },
     { from: 6, to: 6, text: 'Tap a spool to make it the whole.' },
     { from: 6, to: 6, text: 'Tap a name card: a quarter, a half or three quarters.' },
     { from: 8, to: 8, text: 'Tap a half-spool piece to lay it along the ribbon.' },
@@ -28,7 +31,7 @@ export const HOW_TO: GameHowTo = {
     { from: 8, to: 8, text: 'Two steps, one sticker.' },
     { from: 7, to: 7, text: 'Two orders, one sticker.' },
     { from: 6, to: 6, text: 'Two names, one sticker.' },
-    { from: 1, to: 4, text: 'Two gifts, one sticker.' },
+    { from: 1, to: 5, text: 'Two gifts, one sticker.' },
   ],
   note: [
     {
@@ -45,6 +48,11 @@ export const HOW_TO: GameHowTo = {
       from: 6,
       to: 6,
       text: 'Both names are right. A half of the short spool and a quarter of the long spool are the same ribbon.',
+    },
+    {
+      from: 5,
+      to: 5,
+      text: 'Any mix of halves, thirds and sixths that reaches five sixths counts. Splitting trades a piece for equal sixths without changing the total.',
     },
     {
       from: 4,
