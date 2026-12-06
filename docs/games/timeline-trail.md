@@ -10,7 +10,7 @@
 | --- | --- |
 | preschool | 1–2 |
 | pre-K | 1–4 |
-| school | 2–8 |
+| school | 2–9 |
 
 | Level | Plays like |
 | --- | --- |
@@ -22,12 +22,13 @@
 | 6 | We can’t tell |
 | 7 | Show me why |
 | 8 | The long line |
+| 9 | A second long line |
 
 <!-- end generated -->
 
 **Starts as:** hang pictures of one island place on the pet's clothesline between a long-ago post and a now post, then watch the place grow as a flipbook
 
-**Grows into:** levels 1–8: tap (or drag to its post) the older of two pictures, drag a loose third picture into the right one of three gaps, then grow a line of four from the first stage. Places: a shore, a tree and the pet's nest; stages are told by what the picture shows, never by numbers or dates. A wrong gap slides back with a spoken reason from the picture; after two misses on a card its gap glows (one hint). At level 4 the shore and the tree share one line and each card carries a little round picture of the other place at the same time, the only clue that orders one place's card against the other's. At level 5 two later places, a village green and a bread oven, grow a line of four, and she pins what never changed to a "still here" ribbon with one of three picture chips. At level 6 a misty picture, hung last, honestly fits two gaps: either is right, nothing is counted, and the line keeps the order she hung it in. At level 7, once a line of four is hung (on the tree, nest, village green or bread oven, never the shore), one picture grows big and the pet asks what in it shows it comes after the one before; she taps a spot, and only a thing that grows proves it. At level 8 the line is drawn to scale across the last 200 million years and three dinosaur cards hang where their museum dates fall, after a free guess that two measured ropes answer. Nothing is kept. Barnyard
+**Grows into:** levels 1–9: tap (or drag to its post) the older of two pictures, drag a loose third picture into the right one of three gaps, then grow a line of four from the first stage. Places: a shore, a tree and the pet's nest; stages are told by what the picture shows, never by numbers or dates. A wrong gap slides back with a spoken reason from the picture; after two misses on a card its gap glows (one hint). At level 4 the shore and the tree share one line and each card carries a little round picture of the other place at the same time, the only clue that orders one place's card against the other's. At level 5 two later places, a village green and a bread oven, grow a line of four, and she pins what never changed to a "still here" ribbon with one of three picture chips. At level 6 a misty picture, hung last, honestly fits two gaps: either is right, nothing is counted, and the line keeps the order she hung it in. At level 7, once a line of four is hung (on the tree, nest, village green or bread oven, never the shore), one picture grows big and the pet asks what in it shows it comes after the one before; she taps a spot, and only a thing that grows proves it. At level 8 the line is drawn to scale across the last 200 million years and three dinosaur cards hang where their museum dates fall, after a free guess that two measured ropes answer. At level 9 the same scene (`LongLine` runs both levels from a `DeepPlan` in `logic.ts`) draws the last 80 million years and hangs Triceratops, Basilosaurus and a woolly mammoth (painted cutouts in `deep-art.ts`), with a 12-million-year close look; its spoken lines are `deeptime2.*` (device speech) and the upright now-picture sits at x≈467 so the close look near now does not cover it. Nothing is kept. Barnyard
 
 ## Design notes
 

@@ -1,0 +1,6 @@
+# 2026-12-06 — Timeline Trail level 9, A second long line (PR #2848)
+
+**Changed:** `timeline-trail` level 9 *A second long line* ([definition](../definitions/timeline-trail-second-long-line.md)): level 8's `LongLine` now runs both levels from a `DeepPlan` in `logic.ts`; Basilosaurus and woolly mammoth cutouts in `deep-art.ts`; `deeptime2.*` voice lines (device speech); level 9 how-to lines; the upright now-picture moved to x≈467 so the close look near now does not cover it. School range 2–9.
+**Ran:** `npm run typecheck`; vitest on `src/games/timeline-trail` (111 tests) and the registry, content and voice-clip tests; `BROWSER_SUITE=timelinetraillong` passes levels 8 and 9 on a 390×844 phone; phone screenshots in `docs/screenshots/timeline-trail-9/`.
+**Dates:** the sources were not re-opened at build; the dates are as in the definition's table.
+**Not run:** the full `npm test` (left to PR CI) and `npm run build` (no shared files outside the game changed). Lint, format check and `BROWSER_SUITE=fingerdemo FINGER_ONLY=timeline-trail FINGER_LEVELS=9` passed. The `timelinetraillong` suite now puts the dragged card in the top tray slot first: its seeded tray order sometimes left that card under the open close-up window (a pre-existing flake on level 8).
