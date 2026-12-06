@@ -22,7 +22,7 @@ export const game: GameModule = {
   coplayHint:
     'Hand guess: before the things line up, you and she each hold up one to five fingers for a few, tens, hundreds, thousands or millions.',
   offScreen:
-    'Find something small and something big at home. How many small ones would fit along the big one? On a clear night far from city lights, look for the Milky Way, a pale band across the sky.',
+    "Find something small and something big at home. How many small ones would fit along the big one? On a clear night far from city lights, look for the Milky Way, a pale band across the sky. Look at a leaf or your skin with a magnifying glass, if you have one: what can you see that you couldn't before?",
   hubIcon: () => new WigglyIcon(iconArt()),
   sticker: () => stickerArt(),
   create: lazyCreate('zoom-walk', () => import('./game')),

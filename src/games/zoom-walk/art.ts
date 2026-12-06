@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import { cream, ink, swatch } from '../../art/palette';
+import { swimmerArt } from '../puddle-lens/art';
 import type { Bucket, Thing } from './logic';
 
 /** Every thing is drawn with its model length 100 units long, standing on (0, 0) with its left edge at x = 0. */
@@ -27,6 +28,26 @@ const ANT = 0x4a3530,
 
 export const SPACE = 0x23264a;
 export const SPACE_GROUND = 0x3a3d66;
+
+/** Levels 6–7's small stops: faceless, soft and round-edged, never a "germ" look. */
+function tiny(g: Graphics) {
+  // A short rounded rod, 100 long and 40 tall, with a paler middle.
+  g.roundRect(0, -40, 100, 40, 20).fill(0x9fd8c8).stroke({ width: 4, color: 0x4f9a88 });
+  g.roundRect(22, -28, 56, 16, 8).fill({ color: 0xd6f1e8, alpha: 0.8 });
+}
+
+function cell(g: Graphics) {
+  // A red disc seen face on, with a paler dimple in the middle.
+  g.circle(50, -50, 50).fill(0xe0605a).stroke({ width: 4, color: 0xa63a38 });
+  g.circle(50, -50, 24).fill({ color: 0xf2a49a, alpha: 0.85 });
+}
+
+/** The pond swimmer, drawn as Puddle Lens draws it (a bean with a fringe of hairs), 100 long and 48 tall. */
+function swimmer(_g: Graphics, c: Container) {
+  const art = swimmerArt('bean', 92, true);
+  art.position.set(50, -24);
+  c.addChild(art);
+}
 
 function ant(g: Graphics) {
   // On a leaf: the leaf lies under her body along the ground.
@@ -193,7 +214,10 @@ function sky(g: Graphics) {
   }
 }
 
-const DRAW: Record<Thing, (g: Graphics) => void> = {
+const DRAW: Record<Thing, (g: Graphics, c: Container) => void> = {
+  tiny,
+  cell,
+  swimmer,
   ant,
   grownup,
   whale,
@@ -210,8 +234,8 @@ const DRAW: Record<Thing, (g: Graphics) => void> = {
 export function thingArt(thing: Thing): Container {
   const c = new Container();
   const g = new Graphics();
-  DRAW[thing](g);
   c.addChild(g);
+  DRAW[thing](g, c);
   return c;
 }
 
@@ -362,6 +386,9 @@ export function bigArt(): Graphics {
 
 const ORDER: Thing[] = ['ant', 'grownup', 'whale', 'mountain', 'moon', 'earth', 'sun'];
 const ASPECT: Record<Thing, { w: number; h: number }> = {
+  tiny: { w: 1, h: 0.4 },
+  cell: { w: 1, h: 1 },
+  swimmer: { w: 1, h: 0.48 },
   ant: { w: 1, h: 0.5 },
   grownup: { w: 0.36, h: 1 },
   whale: { w: 1, h: 0.3 },
