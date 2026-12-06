@@ -1,1 +1,0 @@
-**Define `orbit-garden` *A second starting height*** (docs only; from [Orbit Garden](../../definitions/orbit-garden.md#later)’s Later note): a starting height other than 1 on the existing inverse-square path model, checking margins, speeds, and phone/landscape layout.
