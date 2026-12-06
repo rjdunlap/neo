@@ -263,7 +263,7 @@ Keep the pair side by side upright and sideways. Use one drawing scale for both 
 
 ## Level 6, *A second starting height* (school, grown-up)
 
-Defined 2026-12-05. One toss sends two pods sideways at the same speed from different heights above two identical garden copies. Compare the trails and see which pod comes all the way around. This follows level 5 by holding the world's pull and size fixed while varying the starting distance. At a lower starting distance, the pull is stronger and the speed for a circular path is higher. [NASA's catalog of satellite orbits](https://science.nasa.gov/earth/earth-observatory/catalog-of-earth-satellite-orbits/) gives the real-world context for the comparison.
+Defined 2026-12-05. Claimed 2026-12-06 on `agy/orbit-garden-6`. One toss sends two pods sideways at the same speed from different heights above two identical garden copies. Compare the trails and see which pod comes all the way around. This follows level 5 by holding the world's pull and size fixed while varying the starting distance. At a lower starting distance, the pull is stronger and the speed for a circular path is higher. [NASA's catalog of satellite orbits](https://science.nasa.gov/earth/earth-observatory/catalog-of-earth-satellite-orbits/) gives the real-world context for the comparison.
 
 Use one board. Seed the direction and the side that holds the lower basket once per round. Keep both throughout the trials. Show three shared toss buttons in speed order, with the existing swoosh marks. School plays `[1, 2, 3, 5, 6]` and grown-up plays `1..6`. Use the level description “A second starting height: compare a higher and a lower toss.”
 
