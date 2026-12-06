@@ -320,14 +320,20 @@ describe('Shadow Play level 5, a second lamp', () => {
     const rng = new Rng(55);
     for (let i = 0; i < 12; i++) {
       const board = boardFor(5, rng);
-      const open = [...openArrangements(board.solution.map((p) => p.cutout), 5)];
+      const open = [
+        ...openArrangements(
+          board.solution.map((p) => p.cutout),
+          5,
+        ),
+      ];
       expect(open).toHaveLength(512);
       const right = open.filter((arr) => accepted(board, arr));
       expect(right).toHaveLength(1);
       expect(boardKey(right[0])).toBe(boardKey(board.solution));
       expect(firstWrong(board, right[0])).toBeNull();
       for (const arr of open)
-        if (arr !== right[0] && !firstWrong(board, arr)) throw new Error('wrong shadow without an explanation');
+        if (arr !== right[0] && !firstWrong(board, arr))
+          throw new Error('wrong shadow without an explanation');
       for (let rail = 0; rail < 3; rail++)
         for (const mark of MARKS) {
           if (mark === board.solution[rail].mark) continue;
@@ -357,7 +363,12 @@ describe('Shadow Play level 5, a second lamp', () => {
     const rng = new Rng(21);
     for (let i = 0; i < 6; i++) {
       const board = boardFor(5, rng);
-      const open = [...openArrangements(board.solution.map((p) => p.cutout), 5)];
+      const open = [
+        ...openArrangements(
+          board.solution.map((p) => p.cutout),
+          5,
+        ),
+      ];
       for (const begin of open.filter((_, n) => n % 3 === 0)) {
         let arr: Arrangement = begin;
         let steps = 0;

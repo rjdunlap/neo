@@ -200,7 +200,12 @@ export function oneAnswer(solution: Arrangement, level = 2): boolean {
         [...new Set(cutouts)].map((cutout) => [
           cutout,
           settingsFor(level, cutout)
-            .map((p) => coverage(targets, sides.map((side) => partProfile(p, rail, side))))
+            .map((p) =>
+              coverage(
+                targets,
+                sides.map((side) => partProfile(p, rail, side)),
+              ),
+            )
             .filter((mask) => mask !== null),
         ]),
       ),
@@ -221,7 +226,8 @@ function differentCutoutsWithSharedShape(cutouts: readonly Cutout[]) {
 /** Pool geometry and allowed cut-outs, before checking the uniqueness of the shadow. */
 export function poolCandidate(level: number, solution: Arrangement): boolean {
   const turned = solution.some((p) => p.turned);
-  if ((level < 3 && turned) || ((level === 3 || level === 5) && !turned) || !wholeSquares(solution)) return false;
+  if ((level < 3 && turned) || ((level === 3 || level === 5) && !turned) || !wholeSquares(solution))
+    return false;
   if (level === 5 && !onScreen(solution, level)) return false;
   if (level === 1) return apart(solution);
   if (level === 4 && !differentCutoutsWithSharedShape(solution.map((p) => p.cutout))) return false;
