@@ -1,1 +1,1 @@
-**Define `key-it-out` school form** (docs only; from [Key It Out](../../definitions/key-it-out.md#build-batches)’s later proposals): a school form at the top of `school` with four sketches, nothing hidden and stamping in twos, with its own layout and wording check.
+**Define `key-it-out` school form** (docs only; from [Key It Out](../../definitions/key-it-out.md#build-batches)’s later proposals): a school form at the top of `school` with four sketches, nothing hidden and stamping in twos, with its own layout and wording check. Claimed on `codex/neo-ready-key-it-out-school`.
