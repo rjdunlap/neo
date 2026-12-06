@@ -146,6 +146,23 @@ const LINES = {
   'outcrop3.hint.later.X': 'The dark rock cuts the pale rock, so the dark rock came after it.',
   'outcrop3.hint.earlier.X': 'The pale rock cuts the dark rock, so the dark rock came first.',
   'outcrop3.hint.earlier.Y': 'The dark rock cuts the pale rock, so the pale rock came first.',
+  // Level 4 (grown-up), sand on the crossing, C decides: device speech until the clips are rendered.
+  'outcrop4.start':
+    'Two rocks pushed into this cliff, and sand hides where they cross. Can you still tell the one story from what shows?',
+  'outcrop4.why.cut.C': 'In this story the dark rock comes before C, so it couldn’t cut C. Here it cuts C.',
+  'outcrop4.why.pale.cut.C':
+    'In this story the pale rock comes before C, so it couldn’t cut C. Here it cuts C.',
+  'outcrop4.sure.wrong':
+    'Watch what happens if the rocks swap places: that breaks how they meet C. Only one story fits, even with sand on the crossing.',
+  'outcrop4.hint.sure': 'Even with sand on the crossing, look at C. Can only one story fit?',
+  'outcrop4.hint.C.pale': 'C lies over the dark rock, and the pale rock cuts C, so C came between them.',
+  'outcrop4.hint.C.dark': 'C lies over the pale rock, and the dark rock cuts C, so C came between them.',
+  'outcrop4.hint.X.cuts-C': 'The dark rock cuts C, so it came after C.',
+  'outcrop4.hint.Y.cuts-C': 'The pale rock cuts C, so it came after C.',
+  'outcrop4.close.pale':
+    'Case closed! Even with sand on the crossing, the pale rock cuts C while C covers the dark rock, so only this story fits.',
+  'outcrop4.close.dark':
+    'Case closed! Even with sand on the crossing, the dark rock cuts C while C covers the pale rock, so only this story fits.',
 } as const;
 
 export type OutcropLine = keyof typeof LINES;
@@ -193,13 +210,21 @@ export function whyLine(reason: Reason): OutcropLine {
   if (reason.rule === 'cross') return `outcrop3.why.cross.${reason.later}`;
   if (reason.rock === 'Y') {
     if (reason.rule === 'cut')
-      return reason.first ? 'outcrop3.why.cut.first' : `outcrop3.why.cut.${reason.layer as 'A' | 'B'}`;
+      return reason.first
+        ? 'outcrop3.why.cut.first'
+        : reason.layer === 'C'
+          ? 'outcrop4.why.pale.cut.C'
+          : `outcrop3.why.cut.${reason.layer as 'A' | 'B'}`;
     if (reason.layer === 'C' && reason.last) return 'outcrop3.why.cover.last';
     return `outcrop3.why.cover.${reason.layer as 'B' | 'C'}`;
   }
   if (reason.rule === 'cut') {
     if (reason.first) return 'outcrop.why.cut.first';
-    return reason.layer === 'A' ? 'outcrop.why.cut.A' : 'outcrop.why.cut.B';
+    return reason.layer === 'A'
+      ? 'outcrop.why.cut.A'
+      : reason.layer === 'B'
+        ? 'outcrop.why.cut.B'
+        : 'outcrop4.why.cut.C';
   }
   if (reason.layer === 'C' && reason.last) return 'outcrop.why.cover.last';
   return reason.layer === 'B' ? 'outcrop.why.cover.B' : 'outcrop.why.cover.C';
@@ -229,6 +254,16 @@ export function hintLine3(step: HintStep, cross: Cross | null): OutcropLine {
   const rock = card as Rock;
   if (!cross) return `outcrop3.hint.${rock}.between`;
   return laterOf(cross) === rock ? `outcrop3.hint.later.${rock}` : `outcrop3.hint.earlier.${rock}`;
+}
+
+/** Level 4's hint words: C came between the two rocks, and the later rock cuts C. */
+export function hintLine4(step: HintStep, cross: Cross): OutcropLine {
+  const { card } = step;
+  if (card === 'A') return 'outcrop3.hint.A';
+  if (card === 'B') return 'outcrop.hint.B.after-A';
+  if (card === 'C') return cross === 'pale-cuts-dark' ? 'outcrop4.hint.C.pale' : 'outcrop4.hint.C.dark';
+  const rock = card as Rock;
+  return laterOf(cross) === rock ? `outcrop4.hint.${rock}.cuts-C` : `outcrop3.hint.${rock}.between`;
 }
 
 export const previewLine = (id: LookId, level = 2): OutcropLine =>

@@ -35,7 +35,16 @@ import {
   type State,
   whyNot,
 } from './logic';
-import { cardLine, hintLine, hintLine3, playLines, previewLine, whyLine, type OutcropLine } from './voice';
+import {
+  cardLine,
+  hintLine,
+  hintLine3,
+  hintLine4,
+  playLines,
+  previewLine,
+  whyLine,
+  type OutcropLine,
+} from './voice';
 import {
   LAYER_COLOURS,
   DARK,
@@ -232,7 +241,7 @@ class Round implements Game {
     this.s = start(round);
     this.backdrop.eventMode = this.cliff.eventMode = this.story.eventMode = this.sign.eventMode = 'none';
     this.sign.text =
-      round.level === 3
+      round.level >= 3
         ? 'Lower is older. A rock cuts what was already there, even another rock.'
         : 'Lower is older. Dark rock cuts what was already there.';
     this.sign.style.wordWrap = true;
@@ -283,7 +292,15 @@ class Round implements Game {
   start() {
     const level = this.s.round.level;
     void this.ctx.instruct(
-      line(level === 1 ? 'outcrop.start.1' : level === 2 ? 'outcrop.start.2' : 'outcrop3.start'),
+      line(
+        level === 1
+          ? 'outcrop.start.1'
+          : level === 2
+            ? 'outcrop.start.2'
+            : level === 3
+              ? 'outcrop3.start'
+              : 'outcrop4.start',
+      ),
     );
   }
 
@@ -449,6 +466,10 @@ class Round implements Game {
       this.glow = {};
       this.render();
       if (level === 1) return void this.close('outcrop.sure.right.1');
+      if (level === 4)
+        return void this.close(
+          this.s.round.cross === 'pale-cuts-dark' ? 'outcrop4.close.pale' : 'outcrop4.close.dark',
+        );
       void this.sayAll(['outcrop.sure.right.2']);
       return;
     }
@@ -463,7 +484,7 @@ class Round implements Game {
       void this.playStory(turn).then((done) => done && this.sayAll([words], turn));
       return;
     }
-    // Level 1: the pet plays one other order in the story frame (her ribbon stays) and shows where it breaks.
+    // Levels 1 and 4: the pet plays one other order in the story frame (her ribbon stays) and shows where it breaks.
     const other = e.other;
     if (!other) return;
     this.storyRibbon = other;
@@ -471,7 +492,7 @@ class Round implements Game {
       if (!done) return;
       this.pulse = whyNot(other, obsOf(this.s));
       this.render();
-      await this.sayAll(['outcrop.sure.wrong.1'], turn);
+      await this.sayAll([level === 4 ? 'outcrop4.sure.wrong' : 'outcrop.sure.wrong.1'], turn);
     });
   }
 
@@ -576,9 +597,11 @@ class Round implements Game {
       sfx.marimba(5);
       this.render();
       void this.sayAll([
-        this.s.round.level === 3
-          ? hintLine3(e.step, this.s.record === 'sand' ? null : this.s.round.cross!)
-          : hintLine(e.step, this.s.record, this.s.round.truth),
+        this.s.round.level === 4
+          ? hintLine4(e.step, this.s.round.cross!)
+          : this.s.round.level === 3
+            ? hintLine3(e.step, this.s.record === 'sand' ? null : this.s.round.cross!)
+            : hintLine(e.step, this.s.record, this.s.round.truth),
       ]);
       return;
     }
@@ -587,7 +610,13 @@ class Round implements Game {
     const level = this.s.round.level;
     if (step === 'sure')
       void this.sayAll([
-        level === 1 ? 'outcrop.hint.sure.1' : level === 2 ? 'outcrop.hint.sure.2' : 'outcrop3.hint.sure',
+        level === 1
+          ? 'outcrop.hint.sure.1'
+          : level === 2
+            ? 'outcrop.hint.sure.2'
+            : level === 3
+              ? 'outcrop3.hint.sure'
+              : 'outcrop4.hint.sure',
       ]);
     else void this.sayAll([level === 3 ? 'outcrop3.hint.look' : 'outcrop.hint.look']);
   }
@@ -621,6 +650,16 @@ class Round implements Game {
 
   private sectionFor(record: State['record']): Section {
     const { truth, cross, level } = this.s.round;
+    // Level 4: both rocks cross under sand in B, while one stops under C and the other cuts C.
+    if (level === 4)
+      return {
+        layers: ['A', 'B', 'C'],
+        dark: cross === 'dark-cuts-pale' ? 3 : 2,
+        pale: cross === 'pale-cuts-dark' ? 3 : 2,
+        later: null,
+        sand: true,
+        pulse: this.pulse,
+      };
     // Level 3: both rocks cut A and B under C; the crossing shows once the sand is off.
     if (level === 3)
       return {
