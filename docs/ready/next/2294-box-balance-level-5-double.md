@@ -1,0 +1,1 @@
+**`box-balance` level 5, *Double*** (grown-up; new move on the built game; [definition](../../definitions/box-balance-double.md)): a **Double** button puts the same again on both trays of a seesaw, and level 5's two-seesaw cases cannot finish without it (double one seesaw so the other's group fits, then swap and share); a 48-case pool with fewest 6–9, levels 1–4 unchanged.
