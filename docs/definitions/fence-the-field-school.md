@@ -1,6 +1,8 @@
 # Fence the Field, levels 5–6: the school opening on a little field (definition)
 
-**Status:** defined 2026-12-06 (READY line 2289, docs only, branch `claude/nightly-define-fence-the-field-school`, [PR #2864](https://github.com/rjdunlap/neo/pull/2864)) from the [levels 1–4 definition](fence-the-field.md#build-batches)'s later proposal "a school opening for the study's M audience, with its own wording check". Not built.
+**Built:** levels 5–6 (PR #2869): all of this definition.
+
+**Status:** defined 2026-12-06 (READY line 2289, docs only, branch `claude/nightly-define-fence-the-field-school`, [PR #2864](https://github.com/rjdunlap/neo/pull/2864)) from the [levels 1–4 definition](fence-the-field.md#build-batches)'s later proposal "a school opening for the study's M audience, with its own wording check". Built 2026-12-06 (PR #2869, `claude/nightly-fence-the-field-little-field`). The pool script printed level 5: 3,963 classes tried, 3,555 pass, 60 kept; level 6: 13,928 tried, 376 pass, 60 kept (levels 1–4 pools byte-identical). One change from this definition: on the little field the hint names a give plainly ("Give this one: it costs least.") and never the run1/run2/run3/loop lines, because a hinted play-out reached those on turns where every rail is equally good (19 + 7 middle-rail hints across the pools); a unit test confirms only claim, safe and give hints occur at levels 5–6.
 
 **Fun action and purpose:** the same dots and boxes against the pet, on a **little field of six plots, three across and two down**, opened to the top of `school`. Level 5 *Little field: close it* starts with a plot or two ready to claim; level 6 *Little field: don't hand it over* starts with none ready, and the move is the rail that makes no plot ready. The learning is the first two ideas of the game (take what is ready; a third rail hands a plot over), with the runs and the leave-two kept for grown-ups.
 
@@ -59,7 +61,7 @@ Every string reachable at levels 5–6, from `voice.ts`, `game.ts` and the how-t
 | Score strip and target | "You can get *n*." | A promise, not a score to beat |
 | Cost replay | "That handed me *n*." / "Now you could only get *n*. Try another rail." | Says what the rail cost and what to do; never "lose", "wrong" or "beat" (the built packet's rule) |
 | Finish | "*n* for you, *6 − n* for me." | States the split without judging it |
-| Hints | "Close this plot: it has three rails." / "This rail makes no plot ready." / "Give this one: it costs least." (and "Every rail gives something. Give the run of one: it costs least." where a play-out reaches it) | Each names the thing that glows. "Ready" is the one game word: a plot with three rails, said in the level-5 hint the first time it matters |
+| Hints | "Close this plot: it has three rails." / "This rail makes no plot ready." / "Give this one: it costs least." (built: the give hint is always this plain line on the little field, never the run lines) | Each names the thing that glows. "Ready" is the one game word: a plot with three rails, said in the level-5 hint the first time it matters |
 | Turn lines | "Your turn." / "My turn again." / "That rail is down already." | Short, literal |
 | Never at 5–6 | the leave-two line, "Give the two by the middle rail…", "the loop" | Excluded by the play-out filters; a unit test confirms no hinted play-out from either pool produces them |
 

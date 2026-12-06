@@ -1,1 +1,0 @@
-**`fence-the-field` levels 5–6, *Little field*** (school opening, new levels on the built interaction with a new 3 × 2 field; [definition](../../definitions/fence-the-field-school.md)): close what is ready, then find the rail that hands nothing over, on six plots whose rails stay 100-unit targets on every screen; `school` 5–6 with `entryLevels`, voice on device speech.

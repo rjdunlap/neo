@@ -890,7 +890,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Fence the Field
 
-*grown-up* · [Fence the Field](games/fence-the-field.md)
+*school–grown-up* · [Fence the Field](games/fence-the-field.md)
 
 ### Key It Out
 

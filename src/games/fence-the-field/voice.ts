@@ -1,5 +1,6 @@
 /**
- * Fence the Field's spoken lines (docs/definitions/fence-the-field.md). The list is finite: a field has nine plots, so
+ * Fence the Field's spoken lines (docs/definitions/fence-the-field.md). The list is finite: a field has nine plots (the
+ * little field six), so
  * every count a line names is written out here, and `voice.test.ts` checks a line exists for each one play can reach.
  */
 const N = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
@@ -17,6 +18,8 @@ export const VOICE = {
   ...counted('fence.handed', 1, 9, (n) => `That handed me ${N[n]}.`),
   ...counted('fence.only', 0, 8, (n) => `Now you could only get ${N[n]}. Try another rail.`),
   ...counted('fence.score', 0, 9, (n) => `${cap(N[n])} for you, ${N[9 - n]} for me.`),
+  // The little field's split of six (levels 5–6).
+  ...counted('fence.score6', 0, 6, (n) => `${cap(N[n])} for you, ${N[6 - n]} for me.`),
   'fence.hint.claim': ['Close this plot: it has three rails.'],
   'fence.hint.safe': ['This rail makes no plot ready.'],
   'fence.hint.run1': ['Every rail gives something. Give the run of one: it costs least.'],
