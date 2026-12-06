@@ -1,8 +1,8 @@
 # Orbit Garden: the first path toy (definition)
 
-**Built:** levels 1–5 ([game](../games/orbit-garden.md), [PR #2832](https://github.com/rjdunlap/neo/pull/2832) for level 5).
+**Built:** levels 1–5 ([game](../games/orbit-garden.md), [PR #2832](https://github.com/rjdunlap/neo/pull/2832) for level 5). To build level 6, read [*A second starting height*](#level-6-a-second-starting-height-school-grown-up).
 
-Defined 2026-11-30 as slice 6 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order). The study asked for one fixed body, three authored launch choices, reversible trials, a finite trajectory, an exact finish, the solver and its tolerances, and the difference from Planet Hop. This packet records the model, all five levels and the checks for each.
+Defined 2026-11-30 as slice 6 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order). The study asked for one fixed body, three authored launch choices, reversible trials, a finite trajectory, an exact finish, the solver and its tolerances, and the difference from Planet Hop. This packet records the model, the level ladder and the checks for each rung.
 
 **Fun action and purpose:** the pet stands on a floating basket above a tiny round garden world and tosses a seed pod sideways: a soft, a middle or a hard toss. The pod's trail stays drawn. Too soft and it curves down and lands, and a flower grows where it touched. Too hard and it sails off past the edge. Just right and it goes all the way round and drops back into the basket. The learning: the pull points at the middle of the world, and how fast you go sideways decides whether you fall in, go round, or get away. A softer toss dips closer on the far side.
 
@@ -261,6 +261,34 @@ Keep the pair side by side upright and sideways. Use one drawing scale for both 
 - Exercise distinct-toss completion, replay, hints that lead to an untried toss or the advance button, and single finish. Check target clearance and the equal-size, separated world panels on `UPRIGHT_VIEWS`, minimum upright, short phone and sideways. Check the school order skips level 4 and the grown-up order retains it.
 - New interaction tier. Run typecheck and unit tests, extend the filtered `orbitgarden` scripted play at `ORBIT_LEVELS=5` to cover the contrasting toss, a repeat, hint and finish, inspect one upright phone screenshot, and run `fingerdemo` at school level 5. Run the build if shared code or assets change.
 
+## Level 6, *A second starting height* (school, grown-up)
+
+Defined 2026-12-05. One toss sends two pods sideways at the same speed from different heights above two identical garden copies. Compare the trails and see which pod comes all the way around. This follows level 5 by holding the world's pull and size fixed while varying the starting distance. At a lower starting distance, the pull is stronger and the speed for a circular path is higher. [NASA's catalog of satellite orbits](https://science.nasa.gov/earth/earth-observatory/catalog-of-earth-satellite-orbits/) gives the real-world context for the comparison.
+
+Use one board. Seed the direction and the side that holds the lower basket once per round. Keep both throughout the trials. Show three shared toss buttons in speed order, with the existing swoosh marks. School plays `[1, 2, 3, 5, 6]` and grown-up plays `1..6`. Use the level description “A second starting height: compare a higher and a lower toss.”
+
+| Toss | Shared speed | Higher basket (radius 1.00) | Lower basket (radius 0.60) |
+| --- | --- | --- | --- |
+| Soft | 0.45 | Lands | Lands |
+| Middle | 0.70 | Goes round | Lands |
+| Hard | 1.45 | Leaves the garden | Goes round |
+
+- Open with “These worlds are identical. One basket is closer to its world. One toss sends both pods. Which pod will go all the way round?” Name the lower basket's current side. Put “Higher basket” and “Lower basket” over the panels and use the same basket art. Name the basket heights in split outcomes and group matching outcomes. Keep both completed trails and their results until the next toss.
+- Tosses are free trials in any order. Wait for both flights before marking a toss tried, replaying or showing Finish. Repeats preserve progress. After three different tosses, reveal Finish in the reserved advance slot. Finish once through `ctx.finish({ misses: 0, hints })`. Count the first shown hint once. Highlight an untried toss in order middle, hard, soft, then highlight Finish. The preview shows the two starts and a shared toss. The ghost finger tries all three and taps Finish.
+- Reuse the paired layout and progress rules from level 5. Draw the common centre and edge at the same scale on both panels, upright and sideways. Draw the basket and ready pod at their actual launch points. Reserve 49 units above and 37 below the edge for labels and results. Keep the three 116-unit square toss targets and the 180 × 116 Finish slot, with the same positions before and after Finish appears. Preserve labels, tried markers, trails, results and progress on rotation.
+
+### Model and margins
+
+Use the same world radius `0.25`, garden edge `1.40` and `GM = 1` on both panels. Launch from `(0, r₀)` with tangential velocity `(±v, 0)`. The exact path is `r(θ) = r₀q / (1 + (q − 1) cos θ)`, where `q = r₀v²`. The circular speed is `1 / √r₀`. At the opposite side, a bound path reaches radius `r₀q / (2 − q)`. The middle toss from the higher basket dips to about 0.325, leaving at least 0.074 units above the world. The hard toss from the lower basket reaches about 1.025, leaving at least 0.37 units inside the edge. The soft tosses and lower middle toss would pass below 0.15 on unimpeded paths, so each lands first. The higher hard toss leaves the edge with positive launch energy (0.05125).
+
+Reuse the velocity Verlet loop with the existing fixed model step `2π / 2000` and 3000-step bound. Keep the same model clock and playback rate for both pods. The shorter flight holds its ending while the other finishes. Default the solver start radius to 1 and add it to the cache key. Full turns interpolate at the same angle and snap to the appropriate basket at `(0, r₀)`. Level 5 still applies its existing pull and playback normalization. The longest authored flight takes under 3.7 playback seconds.
+
+### Build checks
+
+- Probe all six height/speed combinations in both directions at 2000 and 4000 steps per reference circle. Check the table, round-trip endpoints, analytic clearances, positive energy for the one departure, energy drift below `1e-3`, and no solver-limit endings. Check that radius 1 reproduces the existing flight and that the lower launch uses its own cache entry. Verify that swapping panel sides preserves the outcomes by launch height.
+- Exercise free tries, a repeat, a hint and a single Finish. Check the short phone, upright minimum, 390 × 844 portrait and landscape with captions. Keep at least 28 logical units between basket heights at the common scale. Use the existing comparison controls and caption clearances.
+- New level on the existing interaction. Run typecheck, focused rules and layout tests, filtered `orbitgarden` scripted play (`ORBIT_LEVELS=6`) with a repeat, hint, rotation and one sticker, one upright screenshot and `fingerdemo` at school level 6. Build if shared files or assets change.
+
 ## Later
 
-A starting height other than 1 needs its own definition. Moving or extra bodies, fuel, timers and crew stay out.
+Moving or extra bodies, fuel, timers and crew stay out.
