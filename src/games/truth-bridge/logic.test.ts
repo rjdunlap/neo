@@ -3,6 +3,7 @@ import { Rng } from '../../engine/random';
 import { missEvery, newTally } from '../../progress/coach';
 import {
   KINDS,
+  LEVELS,
   NAMES,
   PLANKS,
   POOL_IDS,
@@ -79,10 +80,29 @@ describe('Truth Bridge pools', () => {
   });
 
   it('plays a flat board and then a chained one at level 1, and one board at each later level', () => {
+    expect(LEVELS).toEqual({ school: { min: 1, max: 2 }, grownup: { min: 1, max: 4 } });
     expect(roundPools(1)).toEqual(['gate-flat', 'gate-chained']);
     expect(roundPools(2)).toEqual(['bridge']);
     expect(roundPools(3)).toEqual(['suppose']);
     expect(roundPools(4)).toEqual(['planks']);
+  });
+
+  it('never asks for a supposition or a plank in school levels 1–2', () => {
+    for (const id of [...roundPools(1), ...roundPools(2)]) {
+      for (let i = 0; i < pool(id).length; i++) {
+        const board = boardOf(id, i);
+        expect(board.pattern.some((s) => s.k === 'plank')).toBe(false);
+        expect(board.solution.plank).toBeNull();
+        expect(suppositionCount(board.pattern)).toBe(0);
+        for (const start of markStates(board.seats.length)) {
+          const hint = hintFor(board, start);
+          if (hint) {
+            expect('seat' in hint).toBe(true);
+            expect(hint.suppose).toBeUndefined();
+          }
+        }
+      }
+    }
   });
 });
 
