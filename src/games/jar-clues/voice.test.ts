@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
-import { CLUES, clueLines, fault, faultLine, fresh, hint, hintLine, makeBoard, planFor, toggled } from './logic';
+import {
+  CLUES,
+  clueLines,
+  fault,
+  faultLine,
+  fresh,
+  hint,
+  hintLine,
+  makeBoard,
+  planFor,
+  toggled,
+} from './logic';
 import { VOICE } from './voice';
 
 const has = (key: string) => key in VOICE;

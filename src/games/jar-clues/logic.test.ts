@@ -384,7 +384,13 @@ describe('Jar Clues levels', () => {
     expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4, 5]);
     expect(PLANS.map((p) => p.tenLine)).toEqual([true, true, false, false, true]);
     expect(PLANS.map((p) => p.clues)).toEqual([3, 4, 4, 5, 2]);
-    expect(PLANS.map((p) => [p.top, p.across])).toEqual([[60, 10], [60, 10], [60, 10], [60, 10], [30, 5]]);
+    expect(PLANS.map((p) => [p.top, p.across])).toEqual([
+      [60, 10],
+      [60, 10],
+      [60, 10],
+      [60, 10],
+      [30, 5],
+    ]);
   });
 });
 

@@ -31,7 +31,11 @@ export const HOW_TO: GameHowTo = {
       to: 5,
       text: 'The board runs 1 to 30 in rows of five. "Fewer than 25" sweeps off 25 to 30; "it ends in 2" then leaves 2, 12 and 22.',
     },
-    { from: 5, to: 5, text: 'The line etched on the jar shows where ten pebbles reach: a third of the way up.' },
+    {
+      from: 5,
+      to: 5,
+      text: 'The line etched on the jar shows where ten pebbles reach: a third of the way up.',
+    },
     { from: 1, to: 4, text: 'A one-digit number has tens digit 0: 7 is "0 and 7".' },
   ],
   finish:

@@ -3,7 +3,17 @@ import { computeView, NO_INSETS } from '../../engine/view';
 import { captionPlace } from '../../ui/caption-layout';
 import { thumbPx, uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
 import { JAR_OUTER } from './art';
-import { MIN_CELL, SCHOOL_MIN, boardBox, cardBoxes, cellBox, gridFor, layout, numberAt, type Box } from './layout';
+import {
+  MIN_CELL,
+  SCHOOL_MIN,
+  boardBox,
+  cardBoxes,
+  cellBox,
+  gridFor,
+  layout,
+  numberAt,
+  type Box,
+} from './layout';
 import { NUMBERS, numbersTo } from './logic';
 
 /**
@@ -110,9 +120,9 @@ describe.each(Object.entries(views))('Jar Clues level 5 on %s', (name, v) => {
 
   it.each([2, 3])('lays out %i last-look cards at least 100 units', (n) => {
     const cards = cardBoxes(l, n).map((b, i) => target(`card ${i}`, b));
-    expect(uprightProblems(v, [...cards, target('Help', l.help), target('next', l.next)], SCHOOL_MIN)).toEqual(
-      [],
-    );
+    expect(
+      uprightProblems(v, [...cards, target('Help', l.help), target('next', l.next)], SCHOOL_MIN),
+    ).toEqual([]);
   });
 
   it('reads five across, with a wider gap after rows 2 and 4, and finds the number under each cell', () => {

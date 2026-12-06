@@ -30,7 +30,8 @@ import {
 
 const L = 5;
 const SEEDS = 400;
-const boards = (n = SEEDS, from = 7000) => Array.from({ length: n }, (_, s) => makeBoard(L, new Rng(from + s)));
+const boards = (n = SEEDS, from = 7000) =>
+  Array.from({ length: n }, (_, s) => makeBoard(L, new Rng(from + s)));
 const gaps = (ns: number[]) => ns.slice(1).map((n, i) => n - ns[i]);
 const ids = (b: Board) => b.clues.map((c) => c.id);
 const key = (b: Board) => `${b.count}|${ids(b).join(',')}`;
@@ -48,7 +49,15 @@ const clueTable = new Set<string>([
 describe('level 5 plan', () => {
   it('has the Thirty pebbles plan', () => {
     const p = planFor(L);
-    expect(p).toMatchObject({ top: 30, across: 5, clues: 2, cut: 4, gap: 10, tenLine: true, name: 'Thirty pebbles' });
+    expect(p).toMatchObject({
+      top: 30,
+      across: 5,
+      clues: 2,
+      cut: 4,
+      gap: 10,
+      tenLine: true,
+      name: 'Thirty pebbles',
+    });
     expect([...p.kinds].sort()).toEqual(['by', 'ends', 'parity', 'range']);
     expect(describeLevel(L)).toContain('Thirty pebbles');
     expect(numbersOf({ level: L })).toEqual(numbersTo(30));
@@ -126,7 +135,11 @@ describe('level 5 rows of five', () => {
     expect(rowOf(5, 5)).toBe(0);
     expect(rowOf(6, 5)).toBe(1);
     expect(rowOf(30, 5)).toBe(5);
-    expect(numbersTo(30).map((n) => rowOf(n, 5)).filter((r, i, a) => a.indexOf(r) === i)).toHaveLength(6);
+    expect(
+      numbersTo(30)
+        .map((n) => rowOf(n, 5))
+        .filter((r, i, a) => a.indexOf(r) === i),
+    ).toHaveLength(6);
   });
 
   it('a sweep never crosses a row of five and only covers wrong numbers at its ends', () => {
@@ -148,7 +161,9 @@ describe('level 5 rows of five', () => {
           expect(r.length).toBeLessThanOrEqual(5);
           r.forEach((n, i) => i && expect(n).toBe(r[i - 1] + 1));
           expect(r[0]).toBe(
-            numbersTo(30).find((n) => !holds(b, shown, m) && allowedBy(b.clues.slice(0, shown), 30).includes(n) === m[n - 1]),
+            numbersTo(30).find(
+              (n) => !holds(b, shown, m) && allowedBy(b.clues.slice(0, shown), 30).includes(n) === m[n - 1],
+            ),
           );
         }
       }
@@ -198,7 +213,11 @@ describe('level 5 hints', () => {
     for (const b of boards(150)) {
       for (const shown of [1, 2]) {
         const rng = new Rng(b.count * 13 + shown);
-        const marks = [fresh(30), fresh(30).map(() => rng.chance(0.5)), numbersTo(30).reduce<Marks>((m, n) => toggled(m, n, n % 2 === 0), fresh(30))];
+        const marks = [
+          fresh(30),
+          fresh(30).map(() => rng.chance(0.5)),
+          numbersTo(30).reduce<Marks>((m, n) => toggled(m, n, n % 2 === 0), fresh(30)),
+        ];
         for (const m of marks) {
           const f = fault(b, shown, m);
           const h = hint(b, shown, m);
