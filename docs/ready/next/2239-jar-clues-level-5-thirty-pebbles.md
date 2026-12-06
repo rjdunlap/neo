@@ -1,0 +1,1 @@
+**`jar-clues` level 5, *Thirty pebbles*** (school only, top of `school`; new level on the existing board interaction; [definition](../../definitions/jar-clues-school.md)): a 1–30 board in rows of five, two clues from the existing range/parity/counting-by/ends-in lines, ten line on a jar that holds thirty; no new voice lines.
