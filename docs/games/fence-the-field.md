@@ -21,7 +21,7 @@
 
 **Starts as:** dots and boxes against the pet on a field of nine plots that is already part-fenced. At level 1 (*Close it*) a plot has three rails: lay the fourth to claim it and go again, then play the field out. The strip says how many plots she can get against the pet's best play.
 
-**Grows into:** level 2 (*Don't hand it over*), where no plot is ready and the sound rail is the one that leaves every plot with two rails or fewer; level 3 (*Smallest first*), where every rail makes a plot ready and the sound give is the shortest run, a run of two by its middle rail; and level 4 (*Leave two*), where the pet has given her a run: she takes all but the last two and lays the far rail, so the pet has to take two and open the next run for her.
+**Grows into:** level 2 (*Don't hand it over*), where no plot is ready and the sound rail is the one that leaves every plot with two rails or fewer; level 3 (*Smallest first*), where every rail makes a plot ready and the sound give is the shortest run, a run of two by its middle rail; and level 4 (*Leave two*), where the pet has given her a run: she takes all but the last two and lays the far rail, so the pet has to take two and open the next run for her. A school opening, levels 5–6 on a little field of six plots (about 11 and up), is [defined](../definitions/fence-the-field-school.md) and not yet built.
 
 ## Design notes
 

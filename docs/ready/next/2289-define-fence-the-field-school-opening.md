@@ -1,1 +1,0 @@
-**Define `fence-the-field` school opening** (docs only; from [Fence the Field](../../definitions/fence-the-field.md#build-batches)’s later proposals): a school opening at the top of `school` for the study's M audience, with its own wording check and a small field whose positions a test solves quickly.
