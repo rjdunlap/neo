@@ -1,6 +1,8 @@
 # Shadow Play, A second lamp: level 5 (definition)
 
-**Status:** defined 2026-12-06 (docs only, branch `claude/nightly-define-shadow-play-second-lamp`, [PR #2859](https://github.com/rjdunlap/neo/pull/2859)) from the [levels 1–4 definition](shadow-play.md#build-batches)'s later proposal "a second lamp, or a lamp that slides". Not built yet; building in branch `claude/nightly-shadow-play-second-lamp` (2026-12-06).
+**Built:** level 5 (PR #2861); no later level is defined here, so a later builder reads “Open decisions”.
+
+**Status:** defined 2026-12-06 (docs only, branch `claude/nightly-define-shadow-play-second-lamp`, [PR #2859](https://github.com/rjdunlap/neo/pull/2859)) from the [levels 1–4 definition](shadow-play.md#build-batches)'s later proposal "a second lamp, or a lamp that slides". Built 2026-12-06 in [PR #2861](https://github.com/rjdunlap/neo/pull/2861).
 
 **Fun action and purpose:** tonight the show has **two lamps** standing side by side at the end of the table. Every cut-out now throws **two shadows**, one from each lamp, and where they overlap the screen is fully dark; where only one lamp is blocked it is a paler half-shadow. The outline on the screen shows both: the dark core and the pale edge around it. She sets each cut-out's mark and turn as at level 3 and lights both lamps to check. The new thing to see is that **the nearer a cut-out stands to the lamps, the further apart its two shadows sit**: at mark 6 they nearly cover each other, at mark 2 they are ten squares apart. That is why a shadow is crisp when the thing is near the wall and blurred when it is near the light. The learning goal is **two lights make two shadows, and their split grows with the same ratio as the size** (straight-line light and similar triangles, as at levels 1–4).
 

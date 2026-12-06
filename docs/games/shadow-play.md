@@ -22,7 +22,7 @@
 
 **Starts as:** a lit lamp, a cloth screen and three flat cut-outs on rails; slide each cut-out nearer the lamp or the screen until its shadow fills the outline of tonight's skyline.
 
-**Grows into:** read the skyline with the lamp out, set each cut-out's mark and turn, then swap cut-outs between rails to fit the outline. A level 5, *A second lamp*, is [defined](../definitions/shadow-play-second-lamp.md) but not built.
+**Grows into:** read the skyline with the lamp out, set each cut-out's mark and turn, then swap cut-outs between rails to fit the outline. Level 5, *A second lamp*, lights two lamps side by side, so every cut-out throws a dark core and a paler half-shadow.
 
 ## Design notes
 
@@ -33,3 +33,5 @@ A level 1 round is two boards whose three shadow parts stand apart (44,496 board
 Drag a cut-out along its rail or tap a mark to move it. At levels 1–2 a tap where the cut-out stands repeats its size. At levels 3–4 tap the handle to turn it, or tap the numbered marks below it to slide. At level 4 tap two chips to swap their cut-outs. Each cut-out carries its mark and turn to the new rail. Tap the selected chip again to clear it. These moves are free.
 
 Light on a wrong arrangement shows the real shadow over the dashed outline, with upright strokes where shadow falls outside the outline and level strokes where the outline is left uncovered. The voice names the first rail that differs. Level 2 speaks the calculation. At levels 3–4 a full numeric script would exceed 600 lines, so a short spoken reason accompanies a comparison on the highlighted rail. Each distinct wrong arrangement lit is one miss. Checking it again repeats the feedback for free. Help and the second counted miss lead from left to right, choosing the cut-out, mark or turn one step at a time. Repeating the same hint without changing the arrangement is free. [Definition](../definitions/shadow-play.md)
+
+Level 5, *A second lamp*, puts two lamps one square each side of centre, so each cut-out at mark *d* casts two shadows whose centres sit shifted 12 ÷ *d* − 1 squares each way (nearly together at mark 6, ten squares apart at mark 2). Where both lamps are blocked the screen is a dark core; where one is blocked it is a hatched pale half-shadow. The outline is dashed outside and dotted around the core, and Light lights both lamps. It keeps levels 2–3's set mark and turn (512 arrangements each), the lamps out until Light, and the same miss and hint accounting. Its pool is the 17,928 level-3 boards whose both shadows lie wholly on the screen, each with one answer; the rule test re-derives it. Its `shadowtwo.*` voice lines are unrendered, so they stay silent until the clips are made. Sliding works at levels 2–5 and the turn handle at levels 3–5, as before. [Definition](../definitions/shadow-play-second-lamp.md)
