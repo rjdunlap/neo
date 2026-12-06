@@ -1,6 +1,6 @@
 # Ribbon Workshop, Five sixths
 
-**Defined** 2026-12-05. School level 5, from [row 6 of the fractions study](../deep-dives/subjects/fractions.md#first-games-proposed-ladder-ribbon-workshop). [Three halves](ribbon-workshop-three-halves.md) is its prerequisite in the ladder.
+**Defined** 2026-12-05 (build claimed 2026-12-06 on `agy/ribbon-workshop-five-sixths`). School level 5, from [row 6 of the fractions study](../deep-dives/subjects/fractions.md#first-games-proposed-ladder-ribbon-workshop). [Three halves](ribbon-workshop-three-halves.md) is its prerequisite in the ladder.
 
 Make two ribbons for gifts whose tag says ⅚. She tries a half and a third on the first gift. The second gift has only halves, so she splits one half into three sixths, takes two and leaves one in the tray. The ribbon shows that the two builds reach the same point on the same spool. This practices composing a length from unlike parts and exchanging a piece for smaller pieces of the same total length. [CCSS 3.NF.A.1–3](https://www.thecorestandards.org/Math/Content/3/NF/) grounds the equal-part and visual equivalence models. [CCSS 5.NF.A.1–2](https://www.thecorestandards.org/Math/Content/5/NF/) informs the unlike-denominator extension. The round asks for a visible fit, with no written procedure required.
 
