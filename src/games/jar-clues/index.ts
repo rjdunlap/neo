@@ -49,7 +49,7 @@ export const game: GameModule = {
   region: 'counting-cove',
   challenge: 'logic',
   skills: ['estimating an amount by eye', 'applying a number clue to a whole board', 'odd, even and digits'],
-  bands: ['grownup'],
+  bands: ['school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel,
   music: STYLES.quiet,

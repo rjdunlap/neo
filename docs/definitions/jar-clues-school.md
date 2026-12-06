@@ -1,6 +1,8 @@
 # Jar Clues, Thirty pebbles: the school form, level 5 (definition)
 
-**Status:** defined 2026-12-06 (docs only, branch `claude/nightly-define-jar-clues-school`) from the [levels 1–4 definition](jar-clues.md#build-batches)'s later proposal "a school form at the top of `school` with a 1–30 board, two clues and the ten line, which needs its own wording check". Not built yet. It is one new level of `jar-clues`, not a new game.
+**Built:** level 5 (PR #2853); nothing further in this definition to build.
+
+**Status:** defined 2026-12-06 and built 2026-12-06 (level 5 *Thirty pebbles*, slice `jar-clues 3`) from the [levels 1–4 definition](jar-clues.md#build-batches)'s later proposal "a school form at the top of `school` with a 1–30 board, two clues and the ten line, which needs its own wording check". It is one new level of `jar-clues`, not a new game.
 
 **Fun action and purpose:** the same jar on the jetty at Lantern Lake, smaller: it holds thirty pebbles to the brim, with the ten line etched a third of the way up. Plant a first guess on a board of the numbers 1 to 30. Two clues arrive one at a time ("fewer than 25", then "it ends in 2"); after each, cross off what it rules out and press **Next clue**. Two or three numbers are left standing, ten apart ("2, 12 and 22"). Look at the jar and choose one, and the jar pours out and is counted by tens. The learning is the grown-up levels' routine at a size a top-of-school player can hold: apply one exact statement to a whole set of numbers, check it, then judge between far-apart amounts by eye against a benchmark (the ten line).
 
@@ -77,7 +79,7 @@ The study names Jar Clues "at school level" for ages 11 to 14; this vocabulary i
 
 ## Build slice
 
-**`jar-clues 3`, level 5 *Thirty pebbles*** (school). Plan fields `top` (60 or 30) and `across` (10 or 5) replace the `TOP`, `rowOf`, `colOf` constants; the jar's fill share and ten line take the plan's top; the layout takes the band's minimum target; `bands` and `LEVELS` change as above.
+**`jar-clues 3`, level 5 *Thirty pebbles*** (school; built). Plan fields `top` (60 or 30) and `across` (10 or 5) replace the `TOP`, `rowOf`, `colOf` constants; the jar's fill share and ten line take the plan's top; the layout takes the band's minimum target; `bands` and `LEVELS` change as above.
 
 **Checks:** typecheck; unit tests for the level 5 plan (over sampled seeds a valid board within 200 draws, count among the last numbers, gap ≥ 10, only the four kinds, no clue outside the table above; the generator reaches at least 120 of the 133 boards over 5,000 seeds), rows of five in `rowOf`/`numberAt`/`sweepRun`, the hint walk at level 5, the pile test with brim 30, the layout test above, voice coverage, registry and lands paging with `school`; one filtered `jarclues` browser play at school level 5 (one wrong check, one Help, rotate, finish with one sticker); one 390 × 844 phone screenshot mid-round; `fingerdemo` at level 5; a build.
 

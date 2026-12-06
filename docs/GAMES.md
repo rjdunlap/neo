@@ -898,7 +898,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Jar Clues
 
-*grown-up* · [Jar Clues](games/jar-clues.md)
+*school–grown-up* · [Jar Clues](games/jar-clues.md)
 
 ### Harbor Orders
 
