@@ -1,5 +1,7 @@
 # Harbor Orders, Three mornings: the school form, level 5 (definition)
 
+**Built:** level 5 (branch claude/nightly-harbor-orders-5).
+
 **Status:** defined 2026-12-06 (READY line 2259, docs only) from the [levels 1–4 definition](harbor-orders.md#build-batches)'s later proposal "a school form at the top of `school` with two workshops, small rates and the mornings always given, which needs its own wording check". It is one new level of `harbor-orders`, not a new game. Not built yet: see [Build slice](#build-slice).
 
 **Fun action and purpose:** the same jetty on Lantern Lake, a smaller order. Two workshops, the Oar and the Anchor, each with a sign that shows what it makes in one morning: never more than 3 crates or 3 boats. The order card asks for so many crates and so many boats, and the board always has three mornings. Tap each square to choose crates or boats, watch the order card fill, and send the boat. The catch is that the plan a player reaches for first, each workshop making what it makes most of, never fills the order: one workshop has to make the good it is worse at, or split its mornings. The learning is the grown-up levels' idea at a size a top-of-school player can hold: who should make what, when one workshop cannot do everything. The game does the arithmetic on the order card; the player's work is the plan.
