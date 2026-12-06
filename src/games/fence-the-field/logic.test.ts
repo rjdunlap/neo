@@ -3,6 +3,8 @@ import { Rng } from '../../engine/random';
 import {
   FULL,
   LEVELS,
+  LITTLE,
+  fieldFor,
   Misses,
   PLANS,
   PLOTS,
@@ -37,7 +39,8 @@ import {
 import pools from './pools.json';
 
 const POOLS = pools as Pools;
-const every = PLANS.flatMap((plan) => POOLS[plan.level].map((mask) => [plan.level, mask] as const));
+const BIG_PLANS = PLANS.filter((p) => p.field === 'big');
+const every = BIG_PLANS.flatMap((plan) => POOLS[plan.level].map((mask) => [plan.level, mask] as const));
 
 /** The solver's answer the slow way: plain minimax with no memory, counting plots for the mover. */
 function brute(mask: number): number {
@@ -117,8 +120,8 @@ describe('Fence the Field: the field and the solver', () => {
 
 describe('Fence the Field: the pools', () => {
   it('registers and describes all four levels', () => {
-    expect(LEVELS).toEqual({ grownup: { min: 1, max: 4 } });
-    expect(new Set(PLANS.map((p) => describeLevel(p.level))).size).toBe(4);
+    expect(LEVELS).toEqual({ school: { min: 5, max: 6 }, grownup: { min: 1, max: 4 } });
+    expect(new Set(PLANS.map((p) => describeLevel(p.level))).size).toBe(6);
   });
 
   it('holds 60 distinct classes a level, each its own representative', () => {
@@ -126,7 +129,7 @@ describe('Fence the Field: the pools', () => {
       const pool = POOLS[plan.level];
       expect(pool).toHaveLength(60);
       expect(new Set(pool).size).toBe(60);
-      for (const mask of pool) expect(canonical(mask)).toBe(mask);
+      for (const mask of pool) expect(fieldFor(plan.level).canonical(mask)).toBe(mask);
     }
   });
 
@@ -245,6 +248,104 @@ describe('Fence the Field: turns, misses and hints', () => {
         expect(handed).toBeGreaterThan(0);
         expect(m === FULL || who === 'her').toBe(true);
       }
+    }
+  });
+});
+
+describe('Fence the Field: the little field (school, levels 5–6)', () => {
+  const F = LITTLE;
+  const little = [5, 6].flatMap((level) => POOLS[level].map((mask) => [level, mask] as const));
+
+  /** Plain minimax on the little field, no memory. */
+  function bruteLittle(mask: number): number {
+    if (mask === F.FULL) return 0;
+    let top = -Infinity;
+    for (let e = 0; e < F.RAILS; e++) {
+      if (mask & (1 << e)) continue;
+      const k = F.completes(mask, e).length;
+      const after = bruteLittle(mask | (1 << e));
+      top = Math.max(top, k ? k + after : -after);
+    }
+    return top;
+  }
+
+  it('has six plots, 17 rails (9 across, 8 down) and four symmetries', () => {
+    expect([F.cols, F.rows, F.PLOTS, F.RAILS]).toEqual([3, 2, 6, 17]);
+    expect(F.PLOT_RAILS[0]).toEqual([0, 3, 9, 10]);
+    expect(F.PLOT_RAILS[5]).toEqual([5, 8, 15, 16]);
+    expect(F.RAIL_PLOTS.map((p) => p.length).filter((n) => n === 2)).toHaveLength(7);
+    expect(new Set(F.SYMMETRIES.map((s) => s.join())).size).toBe(4);
+    for (const s of F.SYMMETRIES) expect([...s].sort((a, b) => a - b)).toEqual([...Array(17).keys()]);
+    expect(fieldFor(5)).toBe(F);
+    expect(fieldFor(6)).toBe(F);
+    expect(fieldFor(4)).not.toBe(F);
+  });
+
+  it('agrees with a brute-force count, and keeps the value under its symmetries', () => {
+    const rng = new Rng(17);
+    for (const [, start] of little.filter((_, i) => i % 4 === 0)) {
+      let mask = start;
+      while (F.countOpen(mask) > 7) mask |= 1 << rng.pick(F.openRails(mask));
+      expect(F.value(mask)).toBe(bruteLittle(mask));
+      for (let s = 0; s < 4; s++) expect(F.value(F.transform(start, s))).toBe(F.value(start));
+    }
+  });
+
+  it.each(little)("level %i's position %i passes its level's test", (level, mask) => {
+    expect(F.fits(level, mask)).toBe(true);
+    expect(F.openPlots(mask)).toBe(6);
+  });
+
+  it("shows level 1's and level 2's lesson on the first rail", () => {
+    for (const mask of POOLS[5]) {
+      expect(F.readyPlots(mask).length).toBeGreaterThan(0);
+      expect(F.soundRails(mask).every((e) => F.kindOf(mask, e) === 'claim')).toBe(true);
+      expect(F.hint(mask, 5).kind).toBe('claim');
+    }
+    for (const mask of POOLS[6]) {
+      expect(F.readyPlots(mask)).toEqual([]);
+      expect(F.soundRails(mask).every((e) => F.kindOf(mask, e) === 'safe')).toBe(true);
+      expect(F.openRails(mask).some((e) => F.kindOf(mask, e) === 'give' && !F.sound(mask, e))).toBe(true);
+      expect(F.hint(mask, 6).kind).toBe('safe');
+    }
+  });
+
+  it('hints only sound rails to her target, and never names a run, a loop, the middle rail or a leave-two', () => {
+    const rng = new Rng(29);
+    const kinds = new Set<string>();
+    for (const [level, start] of little) {
+      for (const pet of [(m: number) => F.petChoices(m)[0], (m: number) => rng.pick(F.petChoices(m))]) {
+        let mask = start,
+          her = 0,
+          turn = true;
+        while (mask !== F.FULL) {
+          let e: number;
+          if (turn) {
+            const h = F.hint(mask, level);
+            expect(F.sound(mask, h.rail)).toBe(true);
+            kinds.add(h.kind);
+            e = h.rail;
+          } else e = pet(mask);
+          const k = F.completes(mask, e).length;
+          mask |= 1 << e;
+          if (turn) her += k;
+          if (!k) turn = !turn;
+        }
+        expect(her).toBe(F.best(start));
+      }
+    }
+    expect([...kinds].sort()).toEqual(['claim', 'give', 'safe']);
+  });
+
+  it('deals a little-field position under one of its four symmetries', () => {
+    const rng = new Rng(3);
+    let last: number | undefined;
+    for (let i = 0; i < 100; i++) {
+      const start = F.pickStart(POOLS[6], rng, last);
+      expect(start.klass).not.toBe(last);
+      expect(F.canonical(start.mask)).toBe(start.klass);
+      expect(F.fits(6, start.mask)).toBe(true);
+      last = start.klass;
     }
   });
 });
