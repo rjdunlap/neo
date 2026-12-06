@@ -1,1 +1,0 @@
-**Define `shadow-play` *A second lamp*** (docs only; from [Shadow Play](../../definitions/shadow-play.md#build-batches)’s later proposals): a grown-up rung with a second lamp (or a lamp that slides), checking that each case still has one answer and fits an upright phone.

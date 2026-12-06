@@ -1,0 +1,1 @@
+**`shadow-play` level 5, *A second lamp*** (grown-up; new level on the existing slide and turn interaction; [definition](../../definitions/shadow-play-second-lamp.md)): two lamps side by side, so every cut-out throws two shadows whose split grows nearer the lamps; set marks and turns, light both lamps; 17,928 boards.

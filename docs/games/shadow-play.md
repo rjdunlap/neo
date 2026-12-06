@@ -21,7 +21,7 @@
 
 **Starts as:** a lit lamp, a cloth screen and three flat cut-outs on rails; slide each cut-out nearer the lamp or the screen until its shadow fills the outline of tonight's skyline.
 
-**Grows into:** read the skyline with the lamp out, set each cut-out's mark and turn, then swap cut-outs between rails to fit the outline.
+**Grows into:** read the skyline with the lamp out, set each cut-out's mark and turn, then swap cut-outs between rails to fit the outline. A level 5, *A second lamp*, is [defined](../definitions/shadow-play-second-lamp.md) but not built.
 
 ## Design notes
 
