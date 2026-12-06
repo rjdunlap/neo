@@ -1,0 +1,1 @@
+**`harbor-orders` level 5, *Three mornings*** (school only, top of `school`; new level on the existing planning board; [definition](../../definitions/harbor-orders-school.md)): two workshops with rates of 1–3, the three mornings always given, an order the best-maker plan never fills; no new voice lines.

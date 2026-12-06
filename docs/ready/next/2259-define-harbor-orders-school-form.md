@@ -1,1 +1,0 @@
-**Define `harbor-orders` school form** (docs only; from [Harbor Orders](../../definitions/harbor-orders.md#build-batches)’ later proposals): a school form at the top of `school` with two workshops, small rates and the mornings always given, with its own wording check.
