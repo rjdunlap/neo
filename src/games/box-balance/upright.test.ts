@@ -15,7 +15,7 @@ const targets = (boxes: Box[], what = 't') => boxes.map((b, i) => ({ what: `${wh
 const all = (l: Layout) => [
   ...l.seesaws.flatMap((s, i) => [
     ...s.trays.flatMap((t, j) => targets([...t.piles, t.strip], `seesaw ${i} tray ${j} `)),
-    ...targets([s.share], `share ${i} `),
+    ...targets([s.share, s.double], `share ${i} `),
   ]),
   ...targets(l.buttons, 'button '),
 ];
