@@ -9,20 +9,22 @@ import type { BandLevels } from '../../progress/difficulty';
  */
 
 export const LEVELS: BandLevels = {
-  school: { min: 1, max: 5, order: [1, 2, 3, 5] },
-  grownup: { min: 1, max: 5 },
+  school: { min: 1, max: 6, order: [1, 2, 3, 5, 6] },
+  grownup: { min: 1, max: 6 },
 };
 
 export const describeLevel = (level: number) =>
-  level >= 5
-    ? 'Two worlds, one toss: compare what goes round.'
-    : level === 4
-      ? 'Speed slider: dial in a toss speed that sweeps through the hoop'
-      : level === 3
-        ? 'Two hoops, one trail: find the toss that goes through both'
-        : level === 2
-          ? 'Three hoops: dip closer or stay wider'
-          : 'Soft, middle or hard: which toss goes all the way round?';
+  level >= 6
+    ? 'A second starting height: compare a higher and a lower toss.'
+    : level === 5
+      ? 'Two worlds, one toss: compare what goes round.'
+      : level === 4
+        ? 'Speed slider: dial in a toss speed that sweeps through the hoop'
+        : level === 3
+          ? 'Two hoops, one trail: find the toss that goes through both'
+          : level === 2
+            ? 'Three hoops: dip closer or stay wider'
+            : 'Soft, middle or hard: which toss goes all the way round?';
 
 /** The world's radius, the garden's edge, a hoop's half-width (level 3 wider, level 4 tighter) and the solver's step/limit. */
 export const WORLD_R = 0.25;
@@ -92,14 +94,15 @@ export interface Flight {
   gap: number;
 }
 
-/** The exact path's radius after sweeping θ from the start: `v² / (1 + (v² − 1) cos θ)` (Infinity past an unbound asymptote). */
-export function formulaR(v: number, theta: number): number {
-  const d = 1 + (v * v - 1) * Math.cos(theta);
-  return d <= 0 ? Infinity : (v * v) / d;
+/** The exact path's radius after sweeping θ from `(0, r₀)`: `r₀q / (1 + (q − 1) cos θ)` where `q = r₀v²` (Infinity past an unbound asymptote). */
+export function formulaR(v: number, theta: number, startR = 1): number {
+  const q = startR * v * v;
+  const d = 1 + (q - 1) * Math.cos(theta);
+  return d <= 0 ? Infinity : (startR * q) / d;
 }
 
-/** Energy per unit mass at the start: `v²/2 − 1`. Positive is unbound: it never comes back. */
-export const startEnergy = (v: number) => (v * v) / 2 - 1;
+/** Energy per unit mass at `(0, r₀)`: `v²/2 − 1/r₀`. Positive is unbound: it never comes back. */
+export const startEnergy = (v: number, startR = 1) => (v * v) / 2 - 1 / startR;
 
 const energy = (p: Point, vx: number, vy: number) => (vx * vx + vy * vy) / 2 - 1 / Math.hypot(p.x, p.y);
 
@@ -120,14 +123,15 @@ export function normalizedFlight(
   speed: number,
   dir: Dir,
   stepsPerCircle = STEPS_PER_CIRCLE,
+  startR = 1,
 ): Flight & { drift: number } {
-  const key = `${speed}:${dir}:${stepsPerCircle}`;
+  const key = `${speed}:${dir}:${stepsPerCircle}:${startR}`;
   const hit = memo.get(key);
   if (hit) return hit;
   const dt = (2 * Math.PI) / stepsPerCircle;
   const limit = Math.round((STEP_LIMIT / STEPS_PER_CIRCLE) * stepsPerCircle);
   let x = 0;
-  let y = 1;
+  let y = startR;
   let vx = dir * speed;
   let vy = 0;
   const accel = (px: number, py: number) => {
@@ -175,8 +179,8 @@ export function normalizedFlight(
     }
     if (after >= 2 * Math.PI) {
       const f = (2 * Math.PI - before) / turn;
-      gap = Math.hypot(px + (x - px) * f, py + (y - py) * f - 1);
-      end(f, 'round', { x: 0, y: 1 });
+      gap = Math.hypot(px + (x - px) * f, py + (y - py) * f - startR);
+      end(f, 'round', { x: 0, y: startR });
       break;
     }
     points.push({ x, y });

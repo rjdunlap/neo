@@ -1,6 +1,6 @@
 # Orbit Garden: the first path toy (definition)
 
-**Built:** levels 1–5 ([game](../games/orbit-garden.md), [PR #2832](https://github.com/rjdunlap/neo/pull/2832) for level 5). To build level 6, read [*A second starting height*](#level-6-a-second-starting-height-school-grown-up).
+**Built:** levels 1–6 ([game](../games/orbit-garden.md), [PR #2857](https://github.com/rjdunlap/neo/pull/2857) for level 6).
 
 Defined 2026-11-30 as slice 6 of the [space study](../deep-dives/subjects/space.md#build-slices-in-order). The study asked for one fixed body, three authored launch choices, reversible trials, a finite trajectory, an exact finish, the solver and its tolerances, and the difference from Planet Hop. This packet records the model, the level ladder and the checks for each rung.
 
@@ -263,7 +263,7 @@ Keep the pair side by side upright and sideways. Use one drawing scale for both 
 
 ## Level 6, *A second starting height* (school, grown-up)
 
-Defined 2026-12-05. One toss sends two pods sideways at the same speed from different heights above two identical garden copies. Compare the trails and see which pod comes all the way around. This follows level 5 by holding the world's pull and size fixed while varying the starting distance. At a lower starting distance, the pull is stronger and the speed for a circular path is higher. [NASA's catalog of satellite orbits](https://science.nasa.gov/earth/earth-observatory/catalog-of-earth-satellite-orbits/) gives the real-world context for the comparison.
+Defined 2026-12-05; built 2026-12-06 ([PR #2857](https://github.com/rjdunlap/neo/pull/2857)). One toss sends two pods sideways at the same speed from different heights above two identical garden copies. Compare the trails and see which pod comes all the way around. This follows level 5 by holding the world's pull and size fixed while varying the starting distance. At a lower starting distance, the pull is stronger and the speed for a circular path is higher. [NASA's catalog of satellite orbits](https://science.nasa.gov/earth/earth-observatory/catalog-of-earth-satellite-orbits/) gives the real-world context for the comparison.
 
 Use one board. Seed the direction and the side that holds the lower basket once per round. Keep both throughout the trials. Show three shared toss buttons in speed order, with the existing swoosh marks. School plays `[1, 2, 3, 5, 6]` and grown-up plays `1..6`. Use the level description “A second starting height: compare a higher and a lower toss.”
 

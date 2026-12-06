@@ -9,11 +9,25 @@ export const COMPARE_SPEEDS = [
   [0.48, 0.82, 1.26],
 ] as const;
 
-export function makeComparison(rng: Rng): { dir: Dir; pulls: readonly [Pull, Pull] } {
+export const HEIGHTS = { higher: 1, lower: 0.6 } as const;
+export type Height = keyof typeof HEIGHTS;
+export const HEIGHT_SPEEDS = [[0.45, 0.7, 1.45]] as const;
+
+function pickPair<T>(rng: Rng, a: T, b: T): { dir: Dir; pair: readonly [T, T] } {
   return {
     dir: rng.chance(0.5) ? 1 : -1,
-    pulls: rng.chance(0.5) ? ['weaker', 'stronger'] : ['stronger', 'weaker'],
+    pair: rng.chance(0.5) ? [a, b] : [b, a],
   };
+}
+
+export function makeComparison(rng: Rng): { dir: Dir; pulls: readonly [Pull, Pull] } {
+  const { dir, pair: pulls } = pickPair<Pull>(rng, 'weaker', 'stronger');
+  return { dir, pulls };
+}
+
+export function makeHeightComparison(rng: Rng): { dir: Dir; heights: readonly [Height, Height] } {
+  const { dir, pair: heights } = pickPair<Height>(rng, 'higher', 'lower');
+  return { dir, heights };
 }
 
 /** Reuse the unit-pull path at the exact normalized speed. Each solver runs at its own rate on the same model clock. */
@@ -23,12 +37,20 @@ export function compareFlight(speed: number, pull: Pull, dir: Dir, stepsPerCircl
   return { path, clockScale, duration: path.duration / clockScale };
 }
 
+/** Identical worlds (GM = 1, clockScale = 1) with different starting radii. */
+export function heightFlight(speed: number, height: Height, dir: Dir, stepsPerCircle?: number) {
+  const path = normalizedFlight(speed, dir, stepsPerCircle, HEIGHTS[height]);
+  return { path, clockScale: 1, duration: path.duration };
+}
+
 export class ComparisonProgress {
   board = 0;
   active: number | null = null;
   readonly tried = new Set<number>();
   done = false;
   private readonly score = newRequestTally();
+
+  constructor(private readonly boards: readonly (readonly number[])[] = COMPARE_SPEEDS) {}
 
   get hints() {
     return this.score.hints;
@@ -39,11 +61,11 @@ export class ComparisonProgress {
   }
 
   get canAdvance() {
-    return !this.done && this.active === null && this.tried.size === COMPARE_SPEEDS[this.board].length;
+    return !this.done && this.active === null && this.tried.size === this.boards[this.board].length;
   }
 
   launch(toss: number) {
-    if (this.done || this.active !== null || COMPARE_SPEEDS[this.board][toss] === undefined) return false;
+    if (this.done || this.active !== null || this.boards[this.board][toss] === undefined) return false;
     this.active = toss;
     return true;
   }
@@ -69,7 +91,7 @@ export class ComparisonProgress {
 
   advance(): 'next' | 'finish' | null {
     if (!this.canAdvance) return null;
-    if (this.board === COMPARE_SPEEDS.length - 1) {
+    if (this.board === this.boards.length - 1) {
       this.done = true;
       return 'finish';
     }

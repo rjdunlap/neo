@@ -675,4 +675,4 @@ class OrbitGarden implements Game {
 }
 
 export const create: GameModule['create'] = (ctx) =>
-  ctx.level === 5 ? new OrbitComparison(ctx) : new OrbitGarden(ctx);
+  ctx.level >= 5 ? new OrbitComparison(ctx) : new OrbitGarden(ctx);

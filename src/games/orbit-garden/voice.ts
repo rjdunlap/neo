@@ -42,4 +42,17 @@ export const VOICE = {
   'orbit-garden.compare.split': [
     'On the world with the weaker pull, it {weaker}. On the world with the stronger pull, it {stronger}.',
   ],
+  'orbit-garden.height.lower-left': [
+    'These worlds are identical. One basket is closer to its world. The lower basket is on the left. One toss sends both pods. Which pod will go all the way round?',
+  ],
+  'orbit-garden.height.lower-right': [
+    'These worlds are identical. One basket is closer to its world. The lower basket is on the right. One toss sends both pods. Which pod will go all the way round?',
+  ],
+  'orbit-garden.height.round-landed': [
+    'From the higher basket, it went round. From the lower basket, it landed.',
+  ],
+  'orbit-garden.height.away-round': [
+    'From the higher basket, it left the garden. From the lower basket, it went round.',
+  ],
+  'orbit-garden.height.split': ['From the higher basket, it {higher}. From the lower basket, it {lower}.'],
 };

@@ -18,15 +18,32 @@ import {
 } from './art';
 import {
   COMPARE_SPEEDS,
-  type Pull,
   ComparisonProgress,
+  type Height,
+  HEIGHT_SPEEDS,
+  HEIGHTS,
+  type Pull,
   compareFlight,
+  heightFlight,
   makeComparison,
+  makeHeightComparison,
 } from './compare-logic';
 import { COMPARE_ADVANCE, COMPARE_BUTTON, comparisonLayout, toScreen } from './layout';
-import { type Ending, PLAYBACK_RATE, pointAt, WORLD_R } from './logic';
+import { type Dir, type Ending, PLAYBACK_RATE, pointAt, WORLD_R } from './logic';
 
-const COLORS = { weaker: swatch.blue, stronger: swatch.purple };
+type Side = Pull | Height;
+const COLORS = {
+  weaker: swatch.blue,
+  stronger: swatch.purple,
+  higher: swatch.blue,
+  lower: swatch.purple,
+};
+const TITLES: Record<Side, string> = {
+  weaker: 'Weaker pull',
+  stronger: 'Stronger pull',
+  higher: 'Higher basket',
+  lower: 'Lower basket',
+};
 const TOSS_COLORS = [swatch.orange, swatch.green, swatch.purple];
 const END_WORDS: Record<Ending, string> = {
   landed: 'Landed',
@@ -34,18 +51,19 @@ const END_WORDS: Record<Ending, string> = {
   round: 'Went round',
   limit: 'Stopped',
 };
-const START = { x: 0, y: 1 };
 
-function makeWorld(pull: Pull) {
-  const panel = new Container({ label: pull, eventMode: 'none' });
-  const color = COLORS[pull];
+function makeWorld(side: Side) {
+  const panel = new Container({ label: side, eventMode: 'none' });
+  const color = COLORS[side];
+  const start = side === 'lower' ? { x: 0, y: HEIGHTS.lower } : { x: 0, y: 1 };
   const ground = new Graphics();
   const trail = new Graphics();
   const basket = basketArt(23);
   const pod = podArt(11);
-  const title = label(pull === 'weaker' ? 'Weaker pull' : 'Stronger pull', 28, color.line);
+  const title = label(TITLES[side], 28, color.line);
   const marks = new Graphics().circle(-10, 0, 5).fill(color.line);
-  if (pull === 'stronger') marks.circle(6, 0, 5).fill(color.line);
+  if (side === 'stronger') marks.circle(6, 0, 5).fill(color.line);
+  marks.visible = side === 'weaker' || side === 'stronger';
   const heading = new Container();
   heading.addChild(title, marks);
   const ending = new Container({ visible: false });
@@ -57,7 +75,10 @@ function makeWorld(pull: Pull) {
   ending.addChild(flower, arrow, ring, result);
   panel.addChild(ground, trail, basket, pod, heading, ending);
   return {
-    pull,
+    side,
+    pull: side === 'weaker' || side === 'stronger' ? side : undefined,
+    height: side === 'higher' || side === 'lower' ? side : undefined,
+    start,
     color,
     panel,
     ground,
@@ -80,8 +101,10 @@ type PairedFlight = ReturnType<typeof compareFlight>;
 export class OrbitComparison implements Game {
   readonly hintLabel = 'Show a hint';
   private readonly root = new Container();
-  private readonly progress = new ComparisonProgress();
-  private readonly experiment;
+  private readonly mode: 'pull' | 'height';
+  private readonly speeds: readonly (readonly number[])[];
+  private readonly progress: ComparisonProgress;
+  private readonly experiment: { dir: Dir; sides: readonly [Side, Side] };
   private readonly worlds;
   private readonly tosses;
   private readonly advanceButton = new Container({ label: 'advance' });
@@ -98,8 +121,18 @@ export class OrbitComparison implements Game {
   private glow: number | null | undefined;
 
   constructor(private readonly ctx: GameContext) {
-    this.experiment = makeComparison(ctx.rng);
-    this.worlds = this.experiment.pulls.map(makeWorld);
+    this.mode = ctx.level >= 6 ? 'height' : 'pull';
+    if (this.mode === 'height') {
+      const pair = makeHeightComparison(ctx.rng);
+      this.experiment = { dir: pair.dir, sides: pair.heights };
+      this.speeds = HEIGHT_SPEEDS;
+    } else {
+      const pair = makeComparison(ctx.rng);
+      this.experiment = { dir: pair.dir, sides: pair.pulls };
+      this.speeds = COMPARE_SPEEDS;
+    }
+    this.progress = new ComparisonProgress(this.speeds);
+    this.worlds = this.experiment.sides.map(makeWorld);
     this.layout = comparisonLayout(ctx.view);
     for (const world of this.worlds) this.root.addChild(world.panel);
 
@@ -165,8 +198,16 @@ export class OrbitComparison implements Game {
   }
 
   start() {
+    if (this.mode === 'height') {
+      void this.ctx.instruct(
+        this.experiment.sides[0] === 'lower'
+          ? 'orbit-garden.height.lower-left'
+          : 'orbit-garden.height.lower-right',
+      );
+      return;
+    }
     void this.ctx.instruct(
-      this.experiment.pulls[0] === 'weaker'
+      this.experiment.sides[0] === 'weaker'
         ? 'orbit-garden.compare.weak-left'
         : 'orbit-garden.compare.weak-right',
     );
@@ -177,8 +218,12 @@ export class OrbitComparison implements Game {
     this.clock = 0;
     this.selected = toss;
     this.glow = undefined;
-    const speed = COMPARE_SPEEDS[this.progress.board][toss];
-    this.flights = this.experiment.pulls.map((pull) => compareFlight(speed, pull, this.experiment.dir));
+    const speed = this.speeds[this.progress.board][toss];
+    this.flights = this.experiment.sides.map((side) =>
+      side === 'higher' || side === 'lower'
+        ? heightFlight(speed, side, this.experiment.dir)
+        : compareFlight(speed, side, this.experiment.dir),
+    );
     this.ctx.pet.poke(true);
     sfx.whoosh();
     this.drawFlights();
@@ -193,8 +238,24 @@ export class OrbitComparison implements Game {
 
     this.progress.settle();
     this.drawControls();
-    const weaker = this.flights[this.experiment.pulls.indexOf('weaker')].path.ending;
-    const stronger = this.flights[this.experiment.pulls.indexOf('stronger')].path.ending;
+    if (this.mode === 'height') {
+      const higher = this.flights[this.experiment.sides.indexOf('higher')].path.ending;
+      const lower = this.flights[this.experiment.sides.indexOf('lower')].path.ending;
+      if (higher === lower) {
+        if (higher === 'landed') void this.ctx.say('orbit-garden.compare.both-landed');
+        else if (higher === 'round') void this.ctx.say('orbit-garden.compare.both-round');
+        else this.sayHeightSplit(higher, lower);
+      } else if (higher === 'round' && lower === 'landed') {
+        void this.ctx.say('orbit-garden.height.round-landed');
+      } else if (higher === 'away' && lower === 'round') {
+        void this.ctx.say('orbit-garden.height.away-round');
+      } else {
+        this.sayHeightSplit(higher, lower);
+      }
+      return;
+    }
+    const weaker = this.flights[this.experiment.sides.indexOf('weaker')].path.ending;
+    const stronger = this.flights[this.experiment.sides.indexOf('stronger')].path.ending;
     if (weaker === stronger) {
       if (weaker === 'landed') void this.ctx.say('orbit-garden.compare.both-landed');
       else if (weaker === 'round') void this.ctx.say('orbit-garden.compare.both-round');
@@ -215,11 +276,18 @@ export class OrbitComparison implements Game {
     });
   }
 
+  private sayHeightSplit(higher: Ending, lower: Ending) {
+    void this.ctx.say('orbit-garden.height.split', {
+      higher: END_WORDS[higher].toLowerCase(),
+      lower: END_WORDS[lower].toLowerCase(),
+    });
+  }
+
   private drawFlights() {
     this.worlds.forEach((world, i) => {
       const flight = this.flights[i];
       const layout = this.layout.worlds[i];
-      let at = START;
+      let at = world.start;
       const ending = flight && this.clock >= flight.duration ? flight.path.ending : undefined;
       if (flight) {
         const time = Math.min(flight.path.duration, this.clock * flight.clockScale);
@@ -255,7 +323,7 @@ export class OrbitComparison implements Game {
       toss.node.alpha = flying && !selected ? 0.65 : 1;
       toss.node.eventMode = flying || this.progress.done ? 'none' : 'static';
     });
-    const last = this.progress.board === COMPARE_SPEEDS.length - 1;
+    const last = this.progress.board === this.speeds.length - 1;
     this.advanceText.text = last ? 'Finish' : 'Next garden';
     this.advanceArrow.visible = !last;
     this.finishCheck.visible = last;
@@ -270,7 +338,7 @@ export class OrbitComparison implements Game {
     const line =
       this.glow !== null
         ? 'orbit-garden.compare.hint'
-        : this.progress.board === 0
+        : this.progress.board < this.speeds.length - 1
           ? 'orbit-garden.compare.hint-next'
           : 'orbit-garden.compare.hint-finish';
     void this.ctx.say(line);
@@ -303,11 +371,15 @@ export class OrbitComparison implements Game {
       world.ground.clear();
       dottedRing(world.ground, radius, world.color.line, 0.66);
       drawWorld(world.ground, WORLD_R * scale);
-      const start = toScreen(layout, START);
+      const start = toScreen(layout, world.start);
       world.basket.position.set(start.x, start.y + 8);
       world.heading.position.set(cx, cy - radius - 29);
-      world.title.x = 10;
-      world.marks.x = -world.title.width / 2 - 6;
+      if (world.marks.visible) {
+        world.title.x = 10;
+        world.marks.x = -world.title.width / 2 - 6;
+      } else {
+        world.title.x = 0;
+      }
       world.ending.position.set(cx, cy + radius + 22);
     });
     this.tosses.forEach((toss, i) => toss.node.position.copyFrom(this.layout.tosses[i]));

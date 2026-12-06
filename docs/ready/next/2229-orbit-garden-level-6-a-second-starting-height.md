@@ -1,1 +1,0 @@
-**`orbit-garden` level 6, *A second starting height*** (school and grown-up, new level on the paired toss interaction; [definition](../../definitions/orbit-garden.md#level-6-a-second-starting-height-school-grown-up)): share three toss speeds across higher and lower baskets with identical worlds, then compare where each pod goes.
