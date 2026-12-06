@@ -17,10 +17,16 @@ export const HOW_TO: GameHowTo = {
       to: 3,
       text: 'Five cards and two rocks: a rock that cuts another came after it. Sand hides where they cross, so two stories fit until you brush it off.',
     },
+    {
+      from: 4,
+      to: 4,
+      text: 'Sand still hides the crossing, but C shows which rock came later. Answer Yes when the visible layers already decide.',
+    },
   ],
   finish: [
     { from: 1, to: 1, text: 'The case closes when the story fits and the answer is given.' },
     { from: 2, to: 3, text: 'The case closes when the one story that still fits is checked.' },
+    { from: 4, to: 4, text: 'The case closes when the story fits and the answer is given.' },
   ],
   note: 'The island’s rules: layers laid flat, lower first; nothing flipped; dark rock cuts what was already there. Real cliffs can be bent or broken; this one is not. Swaps, Play and look cards are free; a wrong Check, answer or look is a miss.',
 };
