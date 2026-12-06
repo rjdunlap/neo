@@ -1,6 +1,6 @@
 # Harbor Orders, Three mornings: the school form, level 5 (definition)
 
-**Built:** level 5 (branch claude/nightly-harbor-orders-5).
+**Built:** level 5 (PR #2856).
 
 **Status:** defined 2026-12-06 (READY line 2259, docs only) from the [levels 1–4 definition](harbor-orders.md#build-batches)'s later proposal "a school form at the top of `school` with two workshops, small rates and the mornings always given, which needs its own wording check". It is one new level of `harbor-orders`, not a new game. Not built yet: see [Build slice](#build-slice).
 
