@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { captionPlace } from '../../ui/caption-layout';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { square, thumbPx, uprightProblems, UPRIGHT_VIEWS } from '../upright-check';
+import { HEIGHTS } from './compare-logic';
 import {
   BUTTON,
   BUTTON_4,
@@ -104,10 +105,11 @@ const comparisonViews = {
   ...views,
   ...sideways,
   shortPhone: computeView(390, 625, NO_INSETS, true),
+  landscapePhone: computeView(844, 390, NO_INSETS),
 };
 
-describe.each(Object.entries(comparisonViews))('Orbit Garden level 5 layout on %s', (_, view) => {
-  it('preserves equal world scales and leaves room for both results, the caption and four controls', () => {
+describe.each(Object.entries(comparisonViews))('Orbit Garden levels 5–6 layout on %s', (_, view) => {
+  it('preserves equal world scales, basket height separation and room for results, caption and controls', () => {
     const place = captionPlace(view, true);
     const v = place.game;
     const L = comparisonLayout(v);
@@ -119,6 +121,7 @@ describe.each(Object.entries(comparisonViews))('Orbit Garden level 5 layout on %
     const [left, right] = L.worlds;
     expect(left.scale).toBe(right.scale);
     expect(left.cy).toBe(right.cy);
+    expect((HEIGHTS.higher - HEIGHTS.lower) * left.scale).toBeGreaterThanOrEqual(28 - 1e-6);
     expect(L.radius).toBeGreaterThanOrEqual(98);
     expect(left.cx - L.radius).toBeGreaterThan(130);
     expect(right.cx + L.radius).toBeLessThan(v.w - 24);

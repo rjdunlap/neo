@@ -8,8 +8,8 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1, 2, 3, 5 |
-| grown-up | 1–5 |
+| school | 1, 2, 3, 5, 6 |
+| grown-up | 1–6 |
 
 | Level | Plays like |
 | --- | --- |
@@ -18,12 +18,13 @@
 | 3 | Two hoops, one trail: find the toss that goes through both |
 | 4 | Speed slider: dial in a toss speed that sweeps through the hoop |
 | 5 | Two worlds, one toss: compare what goes round. |
+| 6 | A second starting height: compare a higher and a lower toss. |
 
 <!-- end generated -->
 
 **Starts as:** toss a seed pod soft, middle or hard round a tiny garden world: too soft falls in and grows a flower, too hard flies away, just right goes all the way round through the hoop and back to the basket (level 1)
 
-**Grows into:** three gardens whose hoops sit on loops of three round-going tosses, read from the trails already made: a softer toss dips closer, a harder one stays wider (level 2); four tosses and two hoops on one trail, where the one toss through both is the second or third and the pet explains how to adjust the toss (level 3); a grown-up speed slider and a tighter hoop gate (level 4); and two worlds side by side to compare what a shared toss does under different pulls (level 5)
+**Grows into:** three gardens whose hoops sit on loops of three round-going tosses, read from the trails already made: a softer toss dips closer, a harder one stays wider (level 2); four tosses and two hoops on one trail, where the one toss through both is the second or third and the pet explains how to adjust the toss (level 3); a grown-up speed slider and a tighter hoop gate (level 4); two worlds side by side to compare what a shared toss does under different pulls (level 5); and two identical worlds with a higher and a lower basket to compare how starting height changes the path (level 6)
 
 ## Design notes
 
@@ -37,6 +38,8 @@
 
 **Level 5, *Two worlds, one toss*.** Launch both pods with the same toss and compare what happens under weaker and stronger pulls. Each world uses the same solver at its exact normalized speed and the two paths play from the same clock. The pod that ends first holds its result while the other flies. Across the two garden pairs, the spoken instruction identifies the weaker side, and world labels, pull marks and trails keep their identities through rotation. Try all three speeds in any order to reveal Next garden or Finish. Replays are free. Help lights up an untried toss or the advance button and counts once per garden. The ghost finger tries all six paired tosses and taps both advance buttons.
 
-**Every toss is a free try.** A landing, a leaving or a loop that misses the hoop gets no boing and no miss, only a line saying what happened and which way to change; `misses` is always 0. Show a hint (the pause sheet) glows the finishing toss at levels 1–3, the passing speed band at level 4 or the next action at level 5, with at most one counted hint per garden. Two choices made while building: the pod flies on touch-down rather than on release (`onTap` answers on touch-down, and a toss needs no aim); and the lines use the scaffold's `orbit-garden.` prefix rather than the definition's `orbit.` (still outside the rendered clip prefixes, so device speech carries them). The ghost finger tosses soft, then hard, then middle at level 1, and the hoop's toss at level 2. Off-screen: a talk prompt only.
+**Level 6, *A second starting height*** ([PR #2857](https://github.com/rjdunlap/neo/pull/2857)). One board with two identical worlds (`GM = 1`) and baskets at two heights: higher (`r₀ = 1.00`) and lower (`r₀ = 0.60`), with the lower side and toss direction seeded once per round. `normalizedFlight` accepts `startR = 1` (keyed into its memo cache) so the shared velocity Verlet solver runs at both radii; speeds `0.45`, `0.70`, and `1.45` produce matching landings (`0.45`), higher round / lower landed (`0.70`), and higher away / lower round (`1.45`). Try all three speeds in any order, then tap Finish.
 
-**Layout.** Upright: the garden in the top part and three 150-unit toss buttons in a row below it, shifted right of the guide's corner; sideways: the garden left and the buttons in a column on the right. The garden scales with the view; the buttons never scale with it (about 76 CSS pixels on a 390 × 844 phone). Level 3's four buttons are 130 units at a pitch of 150 (about 66 CSS pixels). `upright.test.ts` checks the buttons across upright and sideways views. Level 5 keeps both gardens side by side with a shared scale, three 116-unit toss buttons and a reserved 180 × 116 advance button.
+**Every toss is a free try.** A landing, a leaving or a loop that misses the hoop gets no boing and no miss, only a line saying what happened and which way to change; `misses` is always 0. Show a hint (the pause sheet) glows the finishing toss at levels 1–3, the passing speed band at level 4 or the next action at levels 5–6, with at most one counted hint per garden. Two choices made while building: the pod flies on touch-down rather than on release (`onTap` answers on touch-down, and a toss needs no aim); and the lines use the scaffold's `orbit-garden.` prefix rather than the definition's `orbit.` (still outside the rendered clip prefixes, so device speech carries them). The ghost finger tosses soft, then hard, then middle at level 1, and the hoop's toss at level 2. Off-screen: a talk prompt only.
+
+**Layout.** Upright: the garden in the top part and three 150-unit toss buttons in a row below it, shifted right of the guide's corner; sideways: the garden left and the buttons in a column on the right. The garden scales with the view; the buttons never scale with it (about 76 CSS pixels on a 390 × 844 phone). Level 3's four buttons are 130 units at a pitch of 150 (about 66 CSS pixels). `upright.test.ts` checks the buttons across upright and sideways views. Levels 5–6 keep both gardens side by side with a shared scale, three 116-unit toss buttons and a reserved 180 × 116 advance button, leaving at least 28 logical units between the higher and lower basket heights.

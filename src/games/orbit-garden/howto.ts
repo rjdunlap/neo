@@ -30,16 +30,28 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 5,
+      to: 5,
       text: 'Tap one toss to send two pods. Watch their trails on the weaker-pull and stronger-pull worlds.',
     },
-    { from: 5, text: 'Try all three tosses on each garden pair. Tap the arrow to visit the second pair.' },
+    {
+      from: 5,
+      to: 5,
+      text: 'Try all three tosses on each garden pair. Tap the arrow to visit the second pair.',
+    },
+    {
+      from: 6,
+      to: 6,
+      text: 'Tap one toss to send two pods from baskets at two starting heights above identical worlds.',
+    },
+    { from: 6, to: 6, text: 'Try all three tosses and compare where each pod goes.' },
   ],
   finish: [
     { text: 'The round ends when a pod goes round through the hoop.', to: 1 },
     { text: 'The round ends after the third hoop.', from: 2, to: 2 },
     { text: 'The round ends after the second garden, each with two hoops.', from: 3, to: 3 },
     { from: 4, to: 4, text: 'The round ends after the third hoop.' },
-    { from: 5, text: 'After all three tosses on the second pair, tap the Finish check.' },
+    { from: 5, to: 5, text: 'After all three tosses on the second pair, tap the Finish check.' },
+    { from: 6, to: 6, text: 'After all three tosses, tap the Finish check.' },
   ],
   note: [
     { text: 'Every toss is a free try, never a mistake. Show a hint makes the right toss glow.', to: 3 },
