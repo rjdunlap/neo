@@ -169,11 +169,11 @@ export function stonePiece(
   }
 
   // Keep spot number legible on a small bottom badge so working backwards from T stays easy
-  const badgeR = 14;
+  const badgeR = 19;
   g.circle(r * 0.62, r * 0.62, badgeR)
     .fill(cream)
     .stroke({ width: 2.5, color: owner === 'her' ? swatch.orange.line : PET_STONE.line });
-  const badgeText = label(String(spot), 16, ink);
+  const badgeText = label(String(spot), 22, ink);
   badgeText.position.set(r * 0.62, r * 0.62);
 
   c.addChild(g, badgeText);
