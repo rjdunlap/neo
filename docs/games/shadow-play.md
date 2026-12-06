@@ -8,7 +8,7 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| grown-up | 1–4 |
+| grown-up | 1–5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -16,6 +16,7 @@
 | 2 | Lamp out: work out each cut-out’s mark from the grid, then light the lamp to check |
 | 3 | Turn it: use the height to find the mark and turn a cut-out to make its shadow half as wide |
 | 4 | Which goes where?: swap cut-outs between rails, then set their marks and turns to fill the outline |
+| 5 | A second lamp: two lamps make two shadows; set the marks and turns so the dark and pale shadow fills the outline |
 
 <!-- end generated -->
 
