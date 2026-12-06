@@ -2,12 +2,13 @@
 
 <!-- generated: from src/games/jar-clues; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `jar-clues` · **Land:** Lantern Lake · **Ages:** grown-up · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `jar-clues` · **Land:** Lantern Lake · **Ages:** school–grown-up · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** estimating an amount by eye, applying a number clue to a whole board, odd, even and digits
 
 | Band | Levels, easiest first |
 | --- | --- |
+| school | 5 |
 | grown-up | 1–4 |
 
 | Level | Plays like |
@@ -16,6 +17,7 @@
 | 2 | Digit clues: four clues, at least one about what the digits add to or which digit is bigger |
 | 3 | Multiples and primes: four clues with no ten line on the jar, at least one about multiples, primes or squares |
 | 4 | One of two: five clues, one of them two statements of which exactly one is true |
+| 5 | Thirty pebbles: a board of 1 to 30, two clues about more or fewer, odd and even, counting by fives or tens and last digits, and a ten line on the jar |
 
 <!-- end generated -->
 

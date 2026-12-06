@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
-import { CLUES, clueLines, fault, faultLine, fresh, hint, hintLine, makeBoard, toggled } from './logic';
+import { CLUES, clueLines, fault, faultLine, fresh, hint, hintLine, makeBoard, planFor, toggled } from './logic';
 import { VOICE } from './voice';
 
 const has = (key: string) => key in VOICE;
@@ -33,13 +33,14 @@ describe('Jar Clues voice', () => {
   it('has a line for every clue, fault and hint a board can produce', () => {
     const used = new Set<string>([hintLine(null)]);
     const rng = new Rng(5);
-    for (const level of [1, 2, 3, 4])
+    for (const level of [1, 2, 3, 4, 5])
       for (let s = 0; s < 120; s++) {
         const b = makeBoard(level, new Rng(600 + s));
         for (const c of b.clues) for (const id of clueLines(c)) used.add(id);
         for (let k = 1; k <= b.clues.length; k++) {
-          let m = fresh();
-          for (let j = 0; j < 8; j++) m = toggled(m, rng.int(1, 60));
+          const top = planFor(level).top;
+          let m = fresh(top);
+          for (let j = 0; j < 8; j++) m = toggled(m, rng.int(1, top));
           const f = fault(b, k, m);
           if (f) used.add(faultLine(f));
           used.add(hintLine(hint(b, k, m)));
