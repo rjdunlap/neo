@@ -119,7 +119,7 @@ When a check passes, replace that suite or area's row with the new date, entry l
 | `howtolevel` | 2026-10-16 · [Bubble Pop mode gallery](archive/VERIFICATION-2026-10-15.md#2026-10-16--bubble-pop-mode-gallery) | Bubble Pop mode gallery |
 | `invitations` | 2026-11-30 · [The Mixed-Up Invitations story (PR #2574)](verification/2026-11-30-the-mixed-up-invitations-story.md) | Touch phone, upright and turned |
 | `island` | 2026-10-08 · [How-to card every time, with a bot demonstration](archive/VERIFICATION-2026-10-07-13.md#how-to-card-every-time-with-a-bot-demonstration-2026-10-08) | Island shelf and how-to entry |
-| `jarclues` | 2026-11-28 · [Jar Clues level 3 play and readable earlier clues](verification/2026-11-24-jar-clues-level-3-play-and-readable-earlier-clues.md) | — |
+| `jarclues` | 2026-12-06 · [Jar Clues level 5 Thirty pebbles](verification/2026-12-06-jar-clues-level-5-thirty-pebbles.md) (unit tests only; browser suite not run) | — |
 | `countballots` | 2026-11-29 · [Count the Ballots level 3 and twelve Crossword minis](verification/2026-11-29-count-the-ballots-level-3-and-crossword-minis.md) | levels 1–3; level 3 at 390×844 |
 | `jarsort` | 2026-11-09 · [Jar Sort slices 4–5: levels 11 and 12](archive/VERIFICATION-2026-11-09.md#2026-11-09--jar-sort-slices-45-levels-11-and-12-pr-1433) | `JAR_SORT_LEVELS=11,12` |
 | `journal` | 2026-11-30 · [The journal's new-find twinkle at the root (PR #2543)](verification/2026-11-30-the-journal-s-new-find-twinkle-at-the-root.md) | Creature play → library → journal, books and Journal card twinkle while unseen and clear once seen, five discovery sources, replay return, reload and portrait |
