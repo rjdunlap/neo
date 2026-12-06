@@ -1,6 +1,6 @@
 # Truth Bridge, levels 1–2: the school opening (definition)
 
-**Status:** defined 2026-12-06 (READY line 2279, docs only, branch `agy/docs-truth-bridge-school`, [PR #2860](https://github.com/rjdunlap/neo/pull/2860)) from the [levels 1–4 definition](truth-bridge.md#build-batches)’s later proposal "a school opening at the top of `school` (the study's M audience), which needs its own layout and wording check". Not built yet: see [Build slice](#build-slice).
+**Status:** defined 2026-12-06 (READY line 2279, docs only, branch `agy/docs-truth-bridge-school`, [PR #2860](https://github.com/rjdunlap/neo/pull/2860)) from the [levels 1–4 definition](truth-bridge.md#build-batches)’s later proposal "a school opening at the top of `school` (the study's M audience), which needs its own layout and wording check". Build claimed 2026-12-06 on `agy/truth-bridge-school`: see [Build slice](#build-slice).
 
 **Fun action and purpose:** the same Lantern Night bridge, opened to the top of `school` without supposition or planks: two islanders at the gate (level 1), then three islanders on the bridge (level 2). Every islander speaks straight or plays Topsy (saying the opposite of what is so), and each says one sentence about the group. Tap an islander to mark them **Straight** or **Topsy**, then tap **Cross**; if every sentence fits its speaker, they walk across together. The learning is consistency and chained direct deduction from one settled fact to the next, with no trial-and-contradiction guesses needed.
 
