@@ -1,0 +1,1 @@
+**`key-it-out` level 5, *Four sketches*** (school only; existing key interaction; [definition](../../definitions/key-it-out.md#level-5-four-sketches-school)): name four fully visible sketches from a three-question key, stamp in pairs, and keep the selected sketch, spoken questions and full-size controls accessible on phones.
