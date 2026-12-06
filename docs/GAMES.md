@@ -902,7 +902,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Harbor Orders
 
-*grown-up* · [Harbor Orders](games/harbor-orders.md)
+*school–grown-up* · [Harbor Orders](games/harbor-orders.md)
 
 ### Workshop Detective
 

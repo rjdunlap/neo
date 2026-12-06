@@ -16,7 +16,7 @@ export const game: GameModule = {
     'Assign work to fill an order in the fewest mornings',
     'Compare what each workshop gives up to make one good',
   ],
-  bands: ['grownup'],
+  bands: ['school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel,
   music: STYLES.quiet,
