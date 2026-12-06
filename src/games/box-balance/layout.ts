@@ -23,6 +23,8 @@ export interface SeesawPlace {
   pivot: { x: number; y: number };
   arm: number;
   share: Box;
+  /** Double (level 5 only): in the middle column above Share, as wide as it and a pile tall. */
+  double: Box;
 }
 export interface Layout {
   /** The top bar: the move count and the letters' tags. */
@@ -65,16 +67,18 @@ function seesaw(
   const trayW = rows === 1 ? 3 * cellW + 2 * GAP : 2 * cellW + GAP;
   const arm = trayW / 2 + middle / 2;
   const stripY = y0 + rows * cellH + rows * GAP + stripH / 2;
+  const doubleH = cellH;
   return {
     trays: [tray(cx - arm, y0, cellW, cellH, stripH, rows), tray(cx + arm, y0, cellW, cellH, stripH, rows)],
     pivot: { x: cx, y: stripY + stripH / 2 + (rows === 1 ? 12 : 14) },
     arm,
     share: box(cx, stripY, middle - 16, stripH),
+    double: box(cx, stripY - stripH / 2 - GAP - doubleH / 2, middle - 16, doubleH),
   };
 }
 
 /**
- * The board for one to three seesaws, each with Share between its trays. Upright: the bar and the note to the right of
+ * The board for one to three seesaws, each with Share (and at level 5 Double above it) between its trays. Upright: the bar and the note to the right of
  * Home, the seesaws stacked, the buttons in a row above the caption; piles, tray edges and Share grow from the grown-up
  * minimum of 64 units to 88 (a comfortable thumb on a 390 × 844 phone) as the height allows. When three seesaws would
  * shrink a 2 × 2 tray below 64 units on a short captioned phone or tablet, trays lay up to three piles in a single row.

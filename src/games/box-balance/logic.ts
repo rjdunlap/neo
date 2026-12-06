@@ -1,19 +1,20 @@
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
-import { LEVEL_4_POOL } from './pool';
+import { LEVEL_4_POOL, LEVEL_5_POOL } from './pool';
 
 // Box Balance's rules (docs/definitions/box-balance.md): lettered boxes and blocks on level seesaws, the three moves that
 // keep every seesaw level, found letters, the fewest moves by breadth-first search, hints, the seeded generator and
-// the level 4 pool.
+// the level 4 and 5 pools. Level 5 adds Double (docs/definitions/box-balance-double.md).
 
-export const LEVELS: BandLevels = { grownup: { min: 1, max: 4 } };
+export const LEVELS: BandLevels = { grownup: { min: 1, max: 5 } };
 const DESCRIPTIONS = [
   'One box: take the same off both trays and share until the lettered box stands alone.',
   'Pass the tag: find one letter, then swap it into the second seesaw to find the other.',
   'Swap what balances: neither seesaw solves alone, so swap a group with a box in it first.',
   'Three boxes: three seesaws and three letters—find one, pass its tag, and swap groups.',
+  'Double: put the same again on both trays so a group fits, then swap and share.',
 ];
-export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(Math.max(level, 1), 4) - 1];
+export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(Math.max(level, 1), 5) - 1];
 
 export const LETTERS = ['A', 'B', 'C'] as const;
 export const MAX_BLOCKS = 24;
@@ -43,7 +44,18 @@ export type Pile = 'blocks' | number;
 export type Move =
   | { kind: 'same'; seesaw: number; pile: Pile; count: number }
   | { kind: 'share'; seesaw: number; by: number }
+  | { kind: 'double'; seesaw: number }
   | { kind: 'swap'; from: number; side: Side; into: number; intoSide: Side; times: number };
+
+/**
+ * Which moves a level offers. `double` is on at level 5 only. `unlimited` lifts the 24-block and 5-box limits; only the
+ * pool check uses it (with a depth bound), to show a case needs Double because groups do not fit, not because of limits.
+ */
+export interface MoveOptions {
+  double?: boolean;
+  unlimited?: boolean;
+}
+export const optionsFor = (level: number): MoveOptions => ({ double: level >= 5 });
 
 /** A hint: the first move of a shortest finish, or Back from a position with no finish. */
 export type Hint = Move | { kind: 'back' };
@@ -126,7 +138,12 @@ function fits(group: Tray, tray: Tray): number {
 }
 
 /** Every tray a swap from `pos.seesaws[from][side]` can go into, with how many times the group comes off. */
-export function swapTargets(pos: Position, from: number, side: Side): Extract<Move, { kind: 'swap' }>[] {
+export function swapTargets(
+  pos: Position,
+  from: number,
+  side: Side,
+  opts: MoveOptions = {},
+): Extract<Move, { kind: 'swap' }>[] {
   const group = pos.seesaws[from][side];
   if (!boxCount(group)) return [];
   const out: Extract<Move, { kind: 'swap' }>[] = [];
@@ -136,7 +153,7 @@ export function swapTargets(pos: Position, from: number, side: Side): Extract<Mo
       const times = fits(group, s[intoSide]);
       if (!times) continue;
       const move = { kind: 'swap', from, side, into, intoSide, times } as const;
-      if (withinLimits(apply(pos, move).seesaws[into][intoSide])) out.push(move);
+      if (opts.unlimited || withinLimits(apply(pos, move).seesaws[into][intoSide])) out.push(move);
     }
   });
   return out;
@@ -155,6 +172,11 @@ export function apply(pos: Position, move: Move): Position {
       t.blocks /= move.by;
       t.boxes = t.boxes.map((n) => n / move.by);
     }
+  } else if (move.kind === 'double') {
+    for (const t of next.seesaws[move.seesaw]) {
+      t.blocks *= 2;
+      t.boxes = t.boxes.map((n) => n * 2);
+    }
   } else {
     const group = pos.seesaws[move.from][move.side];
     const swapIn = pos.seesaws[move.from][1 - move.side];
@@ -170,8 +192,17 @@ export function apply(pos: Position, move: Move): Position {
 export const newlyFound = (before: Position, after: Position) =>
   after.found.flatMap((f, i) => (f && !before.found[i] ? [i] : []));
 
-/** Every move the position offers. */
-export function moves(pos: Position): Move[] {
+/** Double, when every doubled pile on the seesaw stays within the limits (or the limits are lifted). */
+export function doubleMove(pos: Position, seesaw: number, opts: MoveOptions = { double: true }): Move | null {
+  if (!opts.double) return null;
+  const s = pos.seesaws[seesaw];
+  const fits =
+    opts.unlimited || s.every((t) => 2 * t.blocks <= MAX_BLOCKS && t.boxes.every((n) => 2 * n <= MAX_BOXES));
+  return fits ? { kind: 'double', seesaw } : null;
+}
+
+/** Every move the position offers; Double only when `opts.double` is on (level 5). */
+export function moves(pos: Position, opts: MoveOptions = {}): Move[] {
   const out: Move[] = [];
   pos.seesaws.forEach((s, i) => {
     const kinds: Pile[] = ['blocks', ...s[0].boxes.map((_, letter) => letter)];
@@ -181,7 +212,9 @@ export function moves(pos: Position): Move[] {
     }
     const by = shareBy(s);
     if (by) out.push({ kind: 'share', seesaw: i, by });
-    for (const side of [0, 1] as const) out.push(...swapTargets(pos, i, side));
+    const double = doubleMove(pos, i, opts);
+    if (double) out.push(double);
+    for (const side of [0, 1] as const) out.push(...swapTargets(pos, i, side, opts));
   });
   return out;
 }
@@ -198,11 +231,15 @@ export const searchStops = { count: 0 };
  * The fewest moves from `pos` to every letter found, and the first move of one shortest finish (null when already
  * finished). Null when no finish exists within `maxDepth` moves: a dead end, for the full search.
  */
-export function solve(pos: Position, maxDepth = Infinity): { depth: number; first: Move | null } | null {
+export function solve(
+  pos: Position,
+  maxDepth = Infinity,
+  opts: MoveOptions = {},
+): { depth: number; first: Move | null } | null {
   if (finished(pos)) return { depth: 0, first: null };
   const seen = new Set([positionKey(pos)]);
   let frontier: { pos: Position; first: Move }[] = [];
-  for (const move of moves(pos)) {
+  for (const move of moves(pos, opts)) {
     const next = apply(pos, move);
     const key = positionKey(next);
     if (seen.has(key)) continue;
@@ -213,7 +250,7 @@ export function solve(pos: Position, maxDepth = Infinity): { depth: number; firs
   for (let depth = 2; depth <= maxDepth && frontier.length; depth++) {
     const nextFrontier: typeof frontier = [];
     for (const { pos: p, first } of frontier) {
-      for (const move of moves(p)) {
+      for (const move of moves(p, opts)) {
         const next = apply(p, move);
         const key = positionKey(next);
         if (seen.has(key)) continue;
@@ -232,12 +269,13 @@ export function solve(pos: Position, maxDepth = Infinity): { depth: number; firs
 }
 
 /** The fewest moves a case can be finished in, from its start. */
-export const fewest = (c: Case, maxDepth = Infinity) => solve(start(c), maxDepth)?.depth ?? null;
+export const fewest = (c: Case, maxDepth = Infinity, opts: MoveOptions = {}) =>
+  solve(start(c), maxDepth, opts)?.depth ?? null;
 
 /** Help: the first move of a shortest finish, or Back when this position has no finish. Null once finished. */
-export function hintFor(pos: Position): Hint | null {
+export function hintFor(pos: Position, opts: MoveOptions = {}): Hint | null {
   if (finished(pos)) return null;
-  const found = solve(pos);
+  const found = solve(pos, Infinity, opts);
   return found?.first ?? { kind: 'back' };
 }
 
@@ -269,6 +307,8 @@ export function hintWords(
         line: 'box-balance.hint.share',
         slots: { n: String(hint.by) },
       };
+    case 'double':
+      return { text: 'Double this seesaw.', line: 'box-balance.hint.double', slots: {} };
     case 'swap': {
       const what = trayWords(pos.seesaws[hint.from][1 - hint.side]);
       return {
@@ -293,6 +333,7 @@ export const ROWS: Record<number, { min: number; max: number }> = {
   2: { min: 4, max: 6 },
   3: { min: 4, max: 7 },
   4: { min: 6, max: 8 },
+  5: { min: 6, max: 9 },
 };
 
 const emptyTray = (letters: number): Tray => ({ blocks: 0, boxes: Array<number>(letters).fill(0) });
@@ -407,7 +448,7 @@ export function shapeProblems(level: number, c: Case): string[] {
  * The largest number of piles any tray holds in any position reachable from `start(c)`, or null if the reachable
  * graph exceeds `cap` positions.
  */
-export function maxReachablePiles(c: Case, cap = SEARCH_CAP): number | null {
+export function maxReachablePiles(c: Case, cap = SEARCH_CAP, opts: MoveOptions = {}): number | null {
   const init = start(c);
   const seen = new Set([positionKey(init)]);
   const queue = [init];
@@ -415,7 +456,7 @@ export function maxReachablePiles(c: Case, cap = SEARCH_CAP): number | null {
   for (let head = 0; head < queue.length; head++) {
     const pos = queue[head];
     for (const s of pos.seesaws) for (const t of s) most = Math.max(most, piles(t).length);
-    for (const move of moves(pos)) {
+    for (const move of moves(pos, opts)) {
       const next = apply(pos, move);
       const key = positionKey(next);
       if (seen.has(key)) continue;
@@ -427,11 +468,29 @@ export function maxReachablePiles(c: Case, cap = SEARCH_CAP): number | null {
   return most;
 }
 
-/** A valid case for `level`, redrawn until it meets its row; `draws` reports how many it took. Level 4 uses `LEVEL_4_POOL`. */
+/**
+ * Whether a level-3-shaped case belongs in level 5's pool: no finish without Double (limits lifted, depth 14, no search
+ * stop), and a finish with Double in level 5's row. Returns that fewest, or null.
+ */
+export function needsDouble(c: Case): number | null {
+  if (shapeProblems(3, c).length) return null;
+  const row = ROWS[5];
+  const withDouble = fewest(c, row.max, optionsFor(5));
+  if (withDouble === null || withDouble < row.min) return null;
+  const stops = searchStops.count;
+  const without = solve(start(c), 14, { unlimited: true });
+  if (searchStops.count !== stops) {
+    searchStops.count = stops;
+    return null;
+  }
+  return without === null ? withDouble : null;
+}
+
+/** A valid case for `level`, redrawn until it meets its row; `draws` reports how many it took. Levels 4 and 5 use their pools. */
 export function generate(level: number, rng: Rng, stats?: { draws: number }): Case {
   if (level >= 4) {
     if (stats) stats.draws = 1;
-    return rng.pick(LEVEL_4_POOL);
+    return rng.pick(level === 4 ? LEVEL_4_POOL : LEVEL_5_POOL);
   }
   const lvl = level <= 1 ? 1 : level === 2 ? 2 : 3;
   const row = ROWS[lvl];

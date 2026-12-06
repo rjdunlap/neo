@@ -2,6 +2,7 @@ import { Container, Graphics, Rectangle } from 'pixi.js';
 import { cream, ink, swatch, wood } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { onTap } from '../../engine/input';
+import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import { hinted, newTally, tally } from '../../progress/coach';
 import { finish, spring, squash } from '../../ui/buttons';
@@ -12,12 +13,14 @@ import { layout, type Box, type Layout } from './layout';
 import {
   apply,
   boxCount,
+  doubleMove,
   fewest,
   finished,
   generate,
   hintFor,
   hintWords,
   LETTERS,
+  optionsFor,
   newlyFound,
   pileCount,
   piles,
@@ -31,6 +34,7 @@ import {
   type Case,
   type Hint,
   type Move,
+  type MoveOptions,
   type Pile,
   type Position,
   type Side,
@@ -93,6 +97,9 @@ class Round implements Game {
   private readonly note = new Container();
   private readonly trays: TrayControls[][];
   private readonly shares: Control[];
+  /** Level 5's Double buttons, one per seesaw; empty at levels 1–4. */
+  private readonly doubles: Control[];
+  private readonly opts: MoveOptions;
   private readonly buttons: Control[];
   private readonly score = newTally();
   private readonly shownHints = new Set<string>();
@@ -107,10 +114,12 @@ class Round implements Game {
   private pickSaid = false;
   private done = false;
   private readonly solved = new Map<string, Hint | null>();
+  private afterDraw: (() => void) | null = null;
 
   constructor(private readonly ctx: GameContext) {
     this.case = generate(ctx.level, ctx.rng);
-    this.best = fewest(this.case) ?? 0;
+    this.opts = optionsFor(ctx.level);
+    this.best = fewest(this.case, Infinity, this.opts) ?? 0;
     this.pos = start(this.case);
     const n = this.case.seesaws.length;
     this.L = layout(ctx.view, n);
@@ -126,6 +135,9 @@ class Round implements Game {
       })),
     );
     this.shares = Array.from({ length: n }, (_, s) => control(this.root, () => this.share(s)));
+    this.doubles = this.opts.double
+      ? Array.from({ length: n }, (_, s) => control(this.root, () => this.double(s)))
+      : [];
     this.buttons = [
       control(this.root, () => this.back()),
       control(this.root, () => this.startOver()),
@@ -143,6 +155,7 @@ class Round implements Game {
     if (this.ctx.level === 1) return 'Get the A box alone across from blocks alone.';
     if (this.ctx.level === 2) return 'Find A on the top seesaw, then swap it in to find B.';
     if (this.ctx.level === 3) return 'Neither seesaw solves alone. Tap a tray edge to swap a group.';
+    if (this.ctx.level >= 5) return 'No group fits yet. Double a seesaw so one does, then swap and share.';
     return 'One seesaw solves alone. Find it, pass its tag, and swap groups.';
   }
 
@@ -208,6 +221,19 @@ class Round implements Game {
     this.draw();
   }
 
+  private double(s: number) {
+    if (this.done) return;
+    this.armed = null;
+    const move = doubleMove(this.pos, s, this.opts);
+    if (move) return this.play(move);
+    // Doubling would pass 24 blocks or 5 boxes: a free wobble.
+    sfx.tick();
+    const face = this.doubles[s].face;
+    squash(face);
+    spring(face, 0.05);
+    this.draw();
+  }
+
   private play(move: Move) {
     const before = this.pos;
     this.history.push(before);
@@ -216,6 +242,32 @@ class Round implements Game {
     this.hint = null;
     this.noteText = this.idleNote();
     sfx.seesaw(true);
+    if (move.kind === 'double') {
+      sfx.pluck(7, 0.2);
+      // Each pile on the doubled seesaw gets a second copy sliding in beside it, then pops.
+      this.afterDraw = () =>
+        this.trays[move.seesaw].forEach((t, side) =>
+          t.piles.forEach((c, i) => {
+            const pile = piles(this.pos.seesaws[move.seesaw][side])[i];
+            const b = this.L.seesaws[move.seesaw].trays[side].piles[i];
+            if (!c.node.visible || pile === undefined || !b) return;
+            const copy = pile === 'blocks' ? blockArt() : boxArt(pile);
+            const scale = Math.min((b.h - 16) / (pile === 'blocks' ? 60 : 100), 0.5);
+            copy.scale.set(scale);
+            copy.position.set(b.x + b.w / 2 + 20, b.y + b.h / 2 - 8);
+            this.root.addChild(copy);
+            void this.ctx.tw
+              .to(copy, { x: b.x + b.w * 0.18, alpha: 0 }, { duration: 0.45, ease: ease.outQuad })
+              .then(() => {
+                if (!copy.destroyed) copy.destroy();
+                if (!c.face.destroyed) {
+                  squash(c.face);
+                  spring(c.face, 0.08);
+                }
+              });
+          }),
+        );
+    }
     const fresh = newlyFound(before, this.pos);
     for (const letter of fresh) {
       sfx.bell(2 + letter * 2, 0.24);
@@ -258,7 +310,7 @@ class Round implements Game {
 
   private hintHere(): Hint | null {
     const key = positionKey(this.pos);
-    if (!this.solved.has(key)) this.solved.set(key, hintFor(this.pos));
+    if (!this.solved.has(key)) this.solved.set(key, hintFor(this.pos, this.opts));
     return this.solved.get(key)!;
   }
 
@@ -365,8 +417,29 @@ class Round implements Game {
         text,
         ...(mark ? [ring(place.share)] : []),
       );
+      if (this.doubles[s]) {
+        const ready = doubleMove(this.pos, s, this.opts) !== null;
+        const d = place.double;
+        const small = d.w < 120;
+        const times = label('×2', small ? 24 : 30, ready ? ink : swatch.white.line);
+        const word = label('Double', small ? 18 : 22, ready ? ink : swatch.white.line);
+        times.y = -d.h * 0.17;
+        word.y = d.h * 0.2;
+        const lit = this.hint?.kind === 'double' && this.hint.seesaw === s;
+        position(
+          this.doubles[s],
+          d,
+          finish({ w: d.w, h: d.h, corner: 16 }, ready ? swatch.orange : swatch.white),
+          times,
+          word,
+          ...(lit ? [ring(d)] : []),
+        );
+      }
     });
     replace(this.frames, ...frames);
+    const after = this.afterDraw;
+    this.afterDraw = null;
+    after?.();
     this.buttons.forEach((c, i) => {
       const b = this.L.buttons[i];
       const off = (i < 2 && !this.history.length) || this.done;
@@ -441,6 +514,7 @@ class Round implements Game {
     if (!hint) return null;
     if (hint.kind === 'back') return this.tap(this.buttons[0].node);
     if (hint.kind === 'share') return this.tap(this.shares[hint.seesaw].node);
+    if (hint.kind === 'double') return this.tap(this.doubles[hint.seesaw].node);
     if (hint.kind === 'same') {
       const i = piles(this.pos.seesaws[hint.seesaw][0]).indexOf(hint.pile);
       return this.tap(this.trays[hint.seesaw][0].piles[i].node);

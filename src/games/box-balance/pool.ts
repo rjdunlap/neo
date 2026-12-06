@@ -820,3 +820,633 @@ export const LEVEL_4_POOL: readonly Case[] = [
     ],
   },
 ];
+
+// Written by scripts/box-balance-pool.mjs (seed 20261206, 3377 draws); do not edit by hand.
+// Every case passes shapeProblems(3), has no finish without Double (limits lifted, depth 14), has fewest with Double in
+// 6–9, and never puts more than three piles on a tray in any reachable position with Double.
+export const LEVEL_5_POOL: readonly Case[] = [
+  {
+    weights: [3, 2],
+    seesaws: [
+      [
+        { blocks: 0, boxes: [3, 2] },
+        { blocks: 10, boxes: [1, 0] },
+      ],
+      [
+        { blocks: 5, boxes: [0, 3] },
+        { blocks: 0, boxes: [3, 1] },
+      ],
+    ],
+  },
+  {
+    weights: [6, 3],
+    seesaws: [
+      [
+        { blocks: 13, boxes: [0, 0] },
+        { blocks: 4, boxes: [1, 1] },
+      ],
+      [
+        { blocks: 0, boxes: [2, 0] },
+        { blocks: 3, boxes: [0, 3] },
+      ],
+    ],
+  },
+  {
+    weights: [4, 2],
+    seesaws: [
+      [
+        { blocks: 0, boxes: [3, 0] },
+        { blocks: 8, boxes: [0, 2] },
+      ],
+      [
+        { blocks: 6, boxes: [0, 1] },
+        { blocks: 0, boxes: [1, 2] },
+      ],
+    ],
+  },
+  {
+    weights: [2, 4],
+    seesaws: [
+      [
+        { blocks: 4, boxes: [3, 3] },
+        { blocks: 18, boxes: [2, 0] },
+      ],
+      [
+        { blocks: 0, boxes: [2, 1] },
+        { blocks: 8, boxes: [0, 0] },
+      ],
+    ],
+  },
+  {
+    weights: [5, 3],
+    seesaws: [
+      [
+        { blocks: 7, boxes: [0, 1] },
+        { blocks: 0, boxes: [2, 0] },
+      ],
+      [
+        { blocks: 0, boxes: [1, 3] },
+        { blocks: 4, boxes: [2, 0] },
+      ],
+    ],
+  },
+  {
+    weights: [2, 6],
+    seesaws: [
+      [
+        { blocks: 8, boxes: [0, 2] },
+        { blocks: 0, boxes: [1, 3] },
+      ],
+      [
+        { blocks: 0, boxes: [0, 2] },
+        { blocks: 6, boxes: [3, 0] },
+      ],
+    ],
+  },
+  {
+    weights: [6, 3],
+    seesaws: [
+      [
+        { blocks: 12, boxes: [0, 0] },
+        { blocks: 0, boxes: [1, 2] },
+      ],
+      [
+        { blocks: 1, boxes: [3, 1] },
+        { blocks: 16, boxes: [1, 0] },
+      ],
+    ],
+  },
+  {
+    weights: [5, 2],
+    seesaws: [
+      [
+        { blocks: 0, boxes: [3, 2] },
+        { blocks: 17, boxes: [0, 1] },
+      ],
+      [
+        { blocks: 0, boxes: [2, 2] },
+        { blocks: 8, boxes: [0, 3] },
+      ],
+    ],
+  },
+  {
+    weights: [3, 7],
+    seesaws: [
+      [
+        { blocks: 10, boxes: [0, 0] },
+        { blocks: 0, boxes: [1, 1] },
+      ],
+      [
+        { blocks: 11, boxes: [1, 0] },
+        { blocks: 0, boxes: [0, 2] },
+      ],
+    ],
+  },
+  {
+    weights: [7, 3],
+    seesaws: [
+      [
+        { blocks: 4, boxes: [2, 1] },
+        { blocks: 14, boxes: [1, 0] },
+      ],
+      [
+        { blocks: 7, boxes: [0, 3] },
+        { blocks: 2, boxes: [2, 0] },
+      ],
+    ],
+  },
+  {
+    weights: [5, 2],
+    seesaws: [
+      [
+        { blocks: 4, boxes: [1, 3] },
+        { blocks: 0, boxes: [3, 0] },
+      ],
+      [
+        { blocks: 7, boxes: [1, 2] },
+        { blocks: 0, boxes: [2, 3] },
+      ],
+    ],
+  },
+  {
+    weights: [3, 2],
+    seesaws: [
+      [
+        { blocks: 7, boxes: [0, 0] },
+        { blocks: 0, boxes: [1, 2] },
+      ],
+      [
+        { blocks: 8, boxes: [0, 0] },
+        { blocks: 0, boxes: [2, 1] },
+      ],
+    ],
+  },
+  {
+    weights: [5, 6],
+    seesaws: [
+      [
+        { blocks: 0, boxes: [0, 2] },
+        { blocks: 7, boxes: [1, 0] },
+      ],
+      [
+        { blocks: 0, boxes: [2, 0] },
+        { blocks: 4, boxes: [0, 1] },
+      ],
+    ],
+  },
+  {
+    weights: [2, 8],
+    seesaws: [
+      [
+        { blocks: 0, boxes: [0, 2] },
+        { blocks: 14, boxes: [1, 0] },
+      ],
+      [
+        { blocks: 5, boxes: [1, 1] },
+        { blocks: 15, boxes: [0, 0] },
+      ],
+    ],
+  },
+  {
+    weights: [4, 7],
+    seesaws: [
+      [
+        { blocks: 16, boxes: [0, 1] },
+        { blocks: 5, boxes: [1, 2] },
+      ],
+      [
+        { blocks: 0, boxes: [0, 2] },
+        { blocks: 2, boxes: [3, 0] },
+      ],
+    ],
+  },
+  {
+    weights: [7, 2],
+    seesaws: [
+      [
+        { blocks: 8, boxes: [1, 3] },
+        { blocks: 0, boxes: [3, 0] },
+      ],
+      [
+        { blocks: 0, boxes: [1, 1] },
+        { blocks: 9, boxes: [0, 0] },
+      ],
+    ],
+  },
+  {
+    weights: [4, 3],
+    seesaws: [
+      [
+        { blocks: 12, boxes: [0, 1] },
+        { blocks: 2, boxes: [1, 3] },
+      ],
+      [
+        { blocks: 3, boxes: [2, 0] },
+        { blocks: 8, boxes: [0, 1] },
+      ],
+    ],
+  },
+  {
+    weights: [3, 5],
+    seesaws: [
+      [
+        { blocks: 1, boxes: [3, 0] },
+        { blocks: 0, boxes: [0, 2] },
+      ],
+      [
+        { blocks: 0, boxes: [1, 2] },
+        { blocks: 8, boxes: [0, 1] },
+      ],
+    ],
+  },
+  {
+    weights: [5, 6],
+    seesaws: [
+      [
+        { blocks: 4, boxes: [0, 2] },
+        { blocks: 0, boxes: [2, 1] },
+      ],
+      [
+        { blocks: 0, boxes: [2, 1] },
+        { blocks: 11, boxes: [1, 0] },
+      ],
+    ],
+  },
+  {
+    weights: [3, 5],
+    seesaws: [
+      [
+        { blocks: 7, boxes: [1, 0] },
+        { blocks: 0, boxes: [0, 2] },
+      ],
+      [
+        { blocks: 1, boxes: [3, 0] },
+        { blocks: 2, boxes: [1, 1] },
+      ],
+    ],
+  },
+  {
+    weights: [8, 3],
+    seesaws: [
+      [
+        { blocks: 11, boxes: [2, 0] },
+        { blocks: 0, boxes: [3, 1] },
+      ],
+      [
+        { blocks: 8, boxes: [0, 3] },
+        { blocks: 1, boxes: [2, 0] },
+      ],
+    ],
+  },
+  {
+    weights: [4, 8],
+    seesaws: [
+      [
+        { blocks: 12, boxes: [2, 0] },
+        { blocks: 0, boxes: [3, 1] },
+      ],
+      [
+        { blocks: 5, boxes: [3, 0] },
+        { blocks: 1, boxes: [0, 2] },
+      ],
+    ],
+  },
+  {
+    weights: [7, 3],
+    seesaws: [
+      [
+        { blocks: 15, boxes: [0, 3] },
+        { blocks: 0, boxes: [3, 1] },
+      ],
+      [
+        { blocks: 10, boxes: [0, 1] },
+        { blocks: 0, boxes: [1, 2] },
+      ],
+    ],
+  },
+  {
+    weights: [6, 4],
+    seesaws: [
+      [
+        { blocks: 0, boxes: [0, 2] },
+        { blocks: 2, boxes: [1, 0] },
+      ],
+      [
+        { blocks: 8, boxes: [0, 1] },
+        { blocks: 0, boxes: [2, 0] },
+      ],
+    ],
+  },
+  {
+    weights: [7, 2],
+    seesaws: [
+      [
+        { blocks: 0, boxes: [1, 3] },
+        { blocks: 9, boxes: [0, 2] },
+      ],
+      [
+        { blocks: 17, boxes: [0, 1] },
+        { blocks: 5, boxes: [2, 0] },
+      ],
+    ],
+  },
+  {
+    weights: [3, 2],
+    seesaws: [
+      [
+        { blocks: 0, boxes: [3, 0] },
+        { blocks: 4, boxes: [1, 1] },
+      ],
+      [
+        { blocks: 0, boxes: [3, 1] },
+        { blocks: 11, boxes: [0, 0] },
+      ],
+    ],
+  },
+  {
+    weights: [6, 9],
+    seesaws: [
+      [
+        { blocks: 14, boxes: [1, 0] },
+        { blocks: 2, boxes: [0, 2] },
+      ],
+      [
+        { blocks: 3, boxes: [0, 2] },
+        { blocks: 0, boxes: [2, 1] },
+      ],
+    ],
+  },
+  {
+    weights: [2, 8],
+    seesaws: [
+      [
+        { blocks: 15, boxes: [2, 0] },
+        { blocks: 1, boxes: [1, 2] },
+      ],
+      [
+        { blocks: 17, boxes: [0, 0] },
+        { blocks: 5, boxes: [2, 1] },
+      ],
+    ],
+  },
+  {
+    weights: [4, 2],
+    seesaws: [
+      [
+        { blocks: 12, boxes: [0, 0] },
+        { blocks: 4, boxes: [1, 2] },
+      ],
+      [
+        { blocks: 10, boxes: [0, 0] },
+        { blocks: 0, boxes: [2, 1] },
+      ],
+    ],
+  },
+  {
+    weights: [6, 5],
+    seesaws: [
+      [
+        { blocks: 11, boxes: [1, 0] },
+        { blocks: 0, boxes: [2, 1] },
+      ],
+      [
+        { blocks: 11, boxes: [0, 1] },
+        { blocks: 4, boxes: [2, 0] },
+      ],
+    ],
+  },
+  {
+    weights: [5, 4],
+    seesaws: [
+      [
+        { blocks: 10, boxes: [0, 0] },
+        { blocks: 1, boxes: [1, 1] },
+      ],
+      [
+        { blocks: 6, boxes: [0, 1] },
+        { blocks: 0, boxes: [2, 0] },
+      ],
+    ],
+  },
+  {
+    weights: [4, 3],
+    seesaws: [
+      [
+        { blocks: 0, boxes: [1, 2] },
+        { blocks: 10, boxes: [0, 0] },
+      ],
+      [
+        { blocks: 4, boxes: [2, 1] },
+        { blocks: 15, boxes: [0, 0] },
+      ],
+    ],
+  },
+  {
+    weights: [2, 3],
+    seesaws: [
+      [
+        { blocks: 8, boxes: [0, 1] },
+        { blocks: 3, boxes: [1, 2] },
+      ],
+      [
+        { blocks: 0, boxes: [0, 3] },
+        { blocks: 0, boxes: [3, 1] },
+      ],
+    ],
+  },
+  {
+    weights: [3, 4],
+    seesaws: [
+      [
+        { blocks: 0, boxes: [2, 0] },
+        { blocks: 2, boxes: [0, 1] },
+      ],
+      [
+        { blocks: 1, boxes: [1, 3] },
+        { blocks: 10, boxes: [2, 0] },
+      ],
+    ],
+  },
+  {
+    weights: [2, 3],
+    seesaws: [
+      [
+        { blocks: 1, boxes: [0, 2] },
+        { blocks: 5, boxes: [1, 0] },
+      ],
+      [
+        { blocks: 11, boxes: [0, 0] },
+        { blocks: 0, boxes: [1, 3] },
+      ],
+    ],
+  },
+  {
+    weights: [3, 4],
+    seesaws: [
+      [
+        { blocks: 0, boxes: [1, 3] },
+        { blocks: 15, boxes: [0, 0] },
+      ],
+      [
+        { blocks: 0, boxes: [0, 3] },
+        { blocks: 5, boxes: [1, 1] },
+      ],
+    ],
+  },
+  {
+    weights: [2, 3],
+    seesaws: [
+      [
+        { blocks: 0, boxes: [2, 3] },
+        { blocks: 7, boxes: [0, 2] },
+      ],
+      [
+        { blocks: 0, boxes: [0, 3] },
+        { blocks: 4, boxes: [1, 1] },
+      ],
+    ],
+  },
+  {
+    weights: [3, 5],
+    seesaws: [
+      [
+        { blocks: 13, boxes: [0, 0] },
+        { blocks: 0, boxes: [1, 2] },
+      ],
+      [
+        { blocks: 11, boxes: [1, 0] },
+        { blocks: 0, boxes: [3, 1] },
+      ],
+    ],
+  },
+  {
+    weights: [4, 3],
+    seesaws: [
+      [
+        { blocks: 10, boxes: [0, 1] },
+        { blocks: 5, boxes: [2, 0] },
+      ],
+      [
+        { blocks: 21, boxes: [0, 0] },
+        { blocks: 0, boxes: [3, 3] },
+      ],
+    ],
+  },
+  {
+    weights: [3, 2],
+    seesaws: [
+      [
+        { blocks: 0, boxes: [3, 0] },
+        { blocks: 5, boxes: [0, 2] },
+      ],
+      [
+        { blocks: 5, boxes: [1, 1] },
+        { blocks: 0, boxes: [2, 2] },
+      ],
+    ],
+  },
+  {
+    weights: [3, 7],
+    seesaws: [
+      [
+        { blocks: 0, boxes: [0, 2] },
+        { blocks: 5, boxes: [3, 0] },
+      ],
+      [
+        { blocks: 10, boxes: [0, 0] },
+        { blocks: 0, boxes: [1, 1] },
+      ],
+    ],
+  },
+  {
+    weights: [4, 6],
+    seesaws: [
+      [
+        { blocks: 4, boxes: [1, 2] },
+        { blocks: 12, boxes: [2, 0] },
+      ],
+      [
+        { blocks: 10, boxes: [0, 0] },
+        { blocks: 0, boxes: [1, 1] },
+      ],
+    ],
+  },
+  {
+    weights: [3, 5],
+    seesaws: [
+      [
+        { blocks: 11, boxes: [1, 1] },
+        { blocks: 0, boxes: [3, 2] },
+      ],
+      [
+        { blocks: 0, boxes: [1, 2] },
+        { blocks: 7, boxes: [2, 0] },
+      ],
+    ],
+  },
+  {
+    weights: [2, 3],
+    seesaws: [
+      [
+        { blocks: 0, boxes: [3, 1] },
+        { blocks: 9, boxes: [0, 0] },
+      ],
+      [
+        { blocks: 4, boxes: [1, 1] },
+        { blocks: 3, boxes: [3, 0] },
+      ],
+    ],
+  },
+  {
+    weights: [3, 4],
+    seesaws: [
+      [
+        { blocks: 2, boxes: [0, 2] },
+        { blocks: 0, boxes: [2, 1] },
+      ],
+      [
+        { blocks: 3, boxes: [0, 3] },
+        { blocks: 12, boxes: [1, 0] },
+      ],
+    ],
+  },
+  {
+    weights: [2, 7],
+    seesaws: [
+      [
+        { blocks: 0, boxes: [2, 1] },
+        { blocks: 11, boxes: [0, 0] },
+      ],
+      [
+        { blocks: 16, boxes: [1, 0] },
+        { blocks: 4, boxes: [0, 2] },
+      ],
+    ],
+  },
+  {
+    weights: [5, 2],
+    seesaws: [
+      [
+        { blocks: 13, boxes: [0, 3] },
+        { blocks: 2, boxes: [3, 1] },
+      ],
+      [
+        { blocks: 14, boxes: [0, 0] },
+        { blocks: 0, boxes: [2, 2] },
+      ],
+    ],
+  },
+  {
+    weights: [9, 8],
+    seesaws: [
+      [
+        { blocks: 1, boxes: [1, 2] },
+        { blocks: 8, boxes: [2, 0] },
+      ],
+      [
+        { blocks: 0, boxes: [2, 0] },
+        { blocks: 10, boxes: [0, 1] },
+      ],
+    ],
+  },
+];

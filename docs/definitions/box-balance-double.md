@@ -1,6 +1,8 @@
 # Box Balance level 5, *Double* (definition)
 
-Documentation packet, 2026-12-06, branch `claude/nightly-define-box-balance-double`, [PR #2865](https://github.com/rjdunlap/neo/pull/2865). From the [Box Balance definition](box-balance.md#build-batches)'s later proposals: "a **double** move (put the same again on both trays), the inverse of Share … it needs its own search check." This packet is that check and the level it leads to. Build batch: `box-balance 3`, one level. Not built yet.
+**Built:** level 5 (PR #2867); nothing further is defined here. The build's departures are noted in [the Box Balance page](../games/box-balance.md).
+
+Documentation packet, 2026-12-06, branch `claude/nightly-define-box-balance-double`, [PR #2865](https://github.com/rjdunlap/neo/pull/2865). From the [Box Balance definition](box-balance.md#build-batches)'s later proposals: "a **double** move (put the same again on both trays), the inverse of Share … it needs its own search check." This packet is that check and the level it leads to. Build batch: `box-balance 3`, one level. Built (PR #2867); the build's departures are noted below.
 
 ## What you do
 
@@ -43,7 +45,7 @@ Dead ends after one to four random moves (400 walks each, search depth 12): leve
 | --- | --- | --- | --- |
 | 5 · *Double* | A, B; two seesaws | 6–9 | Level 3's shape rules (on each seesaw both letters stay after taking the same off both trays); no finish without Double, searched with the limits lifted to depth 14; a finish with Double in the row |
 
-About 1 draw in 80 passes, too few to redraw live (the longest wait was 297 draws), so level 5 draws from a **prebuilt pool of 48 cases**, like level 4: extend `scripts/box-balance-pool.mjs` to write a second export, `LEVEL_5_POOL`, in `pool.ts` (seed 20261206, about 4,000 draws, a few seconds), with the same comment header style. `generate(level)` picks from it at level 5; note that today `generate` sends every `level >= 4` to the level 4 pool, so that test becomes `level === 4`. Add `5: { min: 6, max: 9 }` to `ROWS`. Two letters keep every tray at three piles or fewer, so the level-3 layout fits with the new button.
+About 1 draw in 80 passes, too few to redraw live (the longest wait was 297 draws), so level 5 draws from a **prebuilt pool of 48 cases** (built from 3,377 draws, seed 20261206), like level 4: extend `scripts/box-balance-pool.mjs` to write a second export, `LEVEL_5_POOL`, in `pool.ts` (seed 20261206, about 4,000 draws, a few seconds), with the same comment header style. `generate(level)` picks from it at level 5; note that today `generate` sends every `level >= 4` to the level 4 pool, so that test becomes `level === 4`. Add `5: { min: 6, max: 9 }` to `ROWS`. Two letters keep every tray at three piles or fewer, so the level-3 layout fits with the new button.
 
 **What level 5 asks.** Checked with the probe's search.
 - 2 A balance 3 B; 2 A and B balance A and 10 blocks. Take the A off both trays of the second seesaw (A and B against 10). **Double** it (2 A and 2 B against 20). Swap the first seesaw's 2 A for 3 B inside it (5 B against 20), share in 5: B weighs 4. Swap B for 4 blocks inside the first seesaw (2 A against 12) and share in 2: A weighs 6. Six moves.
@@ -52,7 +54,7 @@ About 1 draw in 80 passes, too few to redraw live (the longest wait was 297 draw
 ## Moving, feedback and credit
 
 As levels 1–4, plus:
-- **Double** sits between the two trays of each seesaw, above **Share**, in the same middle column, at least 64 units tall and as wide as Share. It is drawn ready when doubling is offered and dimmed otherwise (tapping a dimmed Double wobbles it, free). On tap every pile on both trays grows to its doubled count with a second copy sliding in beside it, the plank stays level, and a soft pentatonic note plays.
+- **Double** sits between the two trays of each seesaw, above **Share**, in the same middle column, a pile tall (`cellH`) and as wide as Share (as built). It is drawn ready when doubling is offered and dimmed otherwise (tapping a dimmed Double wobbles it, free). On tap every pile on both trays grows to its doubled count with a copy of each piece sliding in and then a pop, the plank stays level, and a soft pentatonic note plays.
 - **Help** can now light Double: "Double this seesaw." (new line `box-balance.hint.double`, no slots; the definition's unit test that every hint the search can produce has a voice line covers it).
 - Misses stay 0, hints count as before, Back and Start over stay free. The finish note and the fewest moves are unchanged.
 
@@ -61,7 +63,7 @@ As levels 1–4, plus:
 - **Layout.** Add a `double` box to `SeesawPlace` in `layout.ts`, in the middle column above `share`. Upright the middle is 156 units wide at two seesaws (112 in the compact single-row form); sideways 154. The layout test adds: at two seesaws, Double and Share are each at least 64 units, do not overlap each other, a tray, a pile or the plank, and stay out of the pet's corner, at 390 × 625 with captions, 390 × 844 and sideways. Levels 1–4 do not draw Double.
 - **Art.** The button is a paper tag in the Share button's style with "×2" and the word **Double**, crayon-outlined ([art style](../ART-STYLE.md)).
 - **Describe line.** "Double: put the same again on both trays so a group fits, then swap and share."
-- **How-to card, level 5.** Two seesaws; Double lights on the second and its piles double; then the first seesaw's group outlines and fits inside it. Note: "Twice as much on both sides keeps it level." (no word naming other levels; the how-to test forbids them).
+- **How-to card, level 5.** Two seesaws; Double lights on the second and its piles double; then the first seesaw's group outlines and fits inside it. Note (as built): "Twice as much on both sides keeps the seesaw balanced." (no word naming other levels; the how-to test forbids them).
 - **Voice.** One new line under the unrendered `box-balance.*` prefix: `box-balance.hint.double`, "Double this seesaw." No render is needed.
 - **Ghost finger.** Plays the first shortest finish at level 5, which always includes a Double.
 - **Grown-ups' wording** may add: "and by doubling a seesaw so what you know fits in." No claim beyond that.
@@ -80,3 +82,5 @@ As levels 1–4, plus:
 ## Source check
 
 Nothing new was opened. Multiplying an equation by a number so that two equations can be combined is the elimination method the [algebra-balance study](../deep-dives/subjects/algebra-balance.md) already places in the grown-ups' band (solving pairs of linear equations, Common Core 8.EE.C.8, which the grown-ups' wording does not cite). The moves, limits and counts are game rules checked by the probe; the boxes and blocks are invented. Whether Double reads as "the same again on both sides" on a phone is for the build's screenshot and the grown-ups' phone play.
+
+Built detail: the idle note at level 5 reads "No group fits yet. Double a seesaw so one does, then swap and share."
