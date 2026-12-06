@@ -882,7 +882,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Truth Bridge
 
-*grown-up* · [Truth Bridge](games/truth-bridge.md)
+*school–grown-up* · [Truth Bridge](games/truth-bridge.md)
 
 ### Shadow Play
 

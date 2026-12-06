@@ -555,6 +555,14 @@ describe('game registry', () => {
     expect(couchGameById('word-search')).toBe(g);
   });
 
+  it("opens Truth Bridge's two direct-deduction levels to school (about 10 and up) and all four levels to grown-ups", () => {
+    const g = gameById('truth-bridge')!;
+    expect(g.bands).toEqual(['school', 'grownup']);
+    expect(g.levels('school')).toEqual({ min: 1, max: 2 });
+    expect(g.levels('grownup')).toEqual({ min: 1, max: 4 });
+    expect(couchGameById('truth-bridge')).toBe(g);
+  });
+
   it('opens Welcome Ways to grown-ups at the rail-and-perch levels and the Plaza Cases (6–9)', () => {
     const g = gameById('welcome-ways')!;
     expect(g.bands).toEqual(['toddler', 'preschool', 'prek', 'school', 'grownup']);
