@@ -1,0 +1,1 @@
+**Define `tide-tables` *Two harbors*** (docs only; from [Tide Tables](../../definitions/tide-tables.md#build-checks)' later proposals): a grown-up rung comparing two fictional harbors' tide tables for the same jobs, with its own enumeration of fitting plans and one-answer check; real-shore advice stays behind the study's reviewer gate.
