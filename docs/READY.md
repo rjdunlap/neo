@@ -66,6 +66,8 @@ Refilled 2026-12-05 (early) from the definitions' later proposals and *Later* no
 
 Refilled 2026-12-05 (evening) from the definitions' later proposals and reserved IDs, each checked against the game's level table, `LEVELS` on `origin/main`, its last commit (none within 24 hours) and the open pull requests: Define Ribbon Workshop 4 *Three halves* and then 5 *Five sixths*, Outcrop Detective 4 *Nothing to change*, Critter Sort *Whose seeds?* and Timeline Trail *A second long line* went to Next ten. After Timeline Trail *A second long line* was defined (2026-12-05), `timeline-trail` level 9 and Define `orbit-garden` *A second starting height* (from its [Later](definitions/orbit-garden.md#later) note, checked unclaimed against `LEVELS` and open PRs) went to Next ten to keep five unclaimed lines.
 
+Refilled 2026-12-06 (night) from the definitions' later proposals, each checked against `LEVELS` on `origin/main`, its last commit (none within 24 hours) and the open pull requests: Define Jar Clues, Key It Out and Harbor Orders school forms, and Define Shadow Play *A second lamp* (Next ten 2239–2269).
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
