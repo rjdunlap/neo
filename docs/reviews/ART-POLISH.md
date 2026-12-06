@@ -8,12 +8,13 @@ Games looked at: animal-snack, block-tower, bubble-pop, bumper-garden, bunny-pat
 
 ## Open
 
-- **Empty paper-only backgrounds.** Bunny Patches and Tile Pairs sit on a bare cream sheet; a quiet table, wall or floor scene would read as a place. (Block Tower done 2026-12-04, Ferry Jam 2026-12-05; Robot Path already has a plank floor and rug.)
 - **Flat icon tiles in Tile Pairs.** Star, heart, square, triangle and circle tiles look like emoji or UI icons rather than cut paper pictures.
 - **Sea Lift's tower.** A bare pipe with plank ledges and a plain blue water column; few details for a game with a big scene.
 - **Text-label buttons in games.** Undo, Hint, Shuffle, Peek (Tile Pairs) and Hint, Start over (Pond Conga) are purple or yellow text slabs with a glyph; a picture on each would read without words.
 
 ## Done
+
+- 2026-12-06: **Bare sheets behind Tile Pairs and Bunny Patches** (new src/games/tile-pairs/table.ts and src/games/bunny-patches/garden.ts, every level of both), which closes the empty-backgrounds item. Tile Pairs' tiles now lie on a stitched sage felt mat on a honey wooden games table (plank seams, grain, knots), with a teacup and the tiles' red box with its lid propped open where the room between mat and buttons is clear (or a teacup beside the mat sideways). Bunny Patches' board is a raised garden bed with a wooden plank frame and corner posts on a lawn of grass tufts and daisies, with a row of carrots and a blue watering can below the bed on an upright phone; the 8 × 8 meadows, whose board reaches the screen's edge, keep the lawn without the frame. Scenery only, no tap areas moved. Before/after: [table-and-garden-before-after.png](../screenshots/art-polish-20261206/table-and-garden-before-after.png).
 
 - 2026-12-05: **Ferry Jam's bare sheet** (new src/games/ferry-jam/sea.ts, all of its levels): the harbor floated on the empty cream ground. Now it sits out in a cut-paper sea with rows of crayon ripples and a strip of sand along the bottom (foam edge, pebbles, a shell); a tall upright phone also gets sky above a horizon with a far island, a red-and-white lighthouse, a cloud and two gulls. The harbor wall has wooden mooring posts on its corners. Scenery only, no tap areas moved. Before/after: [ferry-jam-sea-before-after.png](../screenshots/art-polish-20261205/ferry-jam-sea-before-after.png).
 - 2026-12-05: **Robot Path's robot** dropped from the list: on today's main it is already a cut-paper wind-up toy (`robotArt` in src/games/shared.ts: screen face, bolt ears, spring antenna, tread on three wheels), so the 2026-12-02 note was stale.

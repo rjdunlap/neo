@@ -7,6 +7,7 @@ import { hinted, missEvery, newTally } from '../../progress/coach';
 import { label } from '../../ui/text';
 import { tile } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
+import { drawGarden } from './garden';
 import { BUTTON, bunnyLayout } from './layout';
 import {
   boardKey,
@@ -73,6 +74,8 @@ class Round implements Game {
   private readonly hintTally = label('', 29, ink);
   private readonly looks: (typeof LOOKS)[number][];
   private readonly ground = new Graphics();
+  /** The lawn and the bed's wooden frame round the board (scenery only). */
+  private readonly garden = new Graphics();
   private readonly over = new Graphics();
   private readonly bunnyLayer = new Container();
   private readonly markLayer = new Graphics();
@@ -130,7 +133,8 @@ class Round implements Game {
     }
     this.lampButton.addChild(this.lampText);
     this.lampButton.visible = ctx.level >= 3;
-    this.play.addChild(this.root, this.heading, this.hintButton, this.lampButton);
+    this.garden.eventMode = 'none';
+    this.play.addChild(this.garden, this.root, this.heading, this.hintButton, this.lampButton);
     if (this.meadow) this.play.addChild(this.hintTally);
     ctx.stage.addChild(this.play);
     if (this.meadow && !ctx.demo && ctx.finishedMeadows && Object.keys(ctx.finishedMeadows).length) {
@@ -437,6 +441,20 @@ class Round implements Game {
     }
     this.hintButton.position.set(lay.hint.x, lay.hint.y);
     this.lampButton.position.set(lay.lamp.x, lay.lamp.y);
+    const half = (n * lay.cell) / 2;
+    const cx = lay.first.x + half - lay.cell / 2;
+    const cy = lay.first.y + half - lay.cell / 2;
+    const board = { left: cx - half, top: cy - half, right: cx + half, bottom: cy + half };
+    const buttonsTop = Math.min(lay.hint.y, lay.lamp.y) - BUTTON.h / 2 - 16;
+    drawGarden(
+      this.garden,
+      view,
+      board,
+      lay.heading.y,
+      view.upright && buttonsTop - board.bottom > 60
+        ? { left: 30, top: board.bottom + 36, right: view.w - 30, bottom: buttonsTop }
+        : null,
+    );
     this.cells.forEach((node, at) => {
       const p = this.cellCenter(at);
       node.position.set(p.x, p.y);
