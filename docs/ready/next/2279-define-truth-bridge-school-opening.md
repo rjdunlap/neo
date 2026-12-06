@@ -1,0 +1,1 @@
+**Define `truth-bridge` school opening** (docs only; from [Truth Bridge](../../definitions/truth-bridge.md#build-batches)’s later proposals): a school opening at the top of `school` (the study's M audience), with its own layout and wording check so three islanders and their sentences read on an upright phone.

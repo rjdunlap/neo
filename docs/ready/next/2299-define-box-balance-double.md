@@ -1,0 +1,1 @@
+**Define `box-balance` *Double*** (docs only; from [Box Balance](../../definitions/box-balance.md#build-batches)’s later proposals): a grown-up rung with a double move (put the same again on both trays, the inverse of Share), with its own search check of the fewest counts it lowers.
