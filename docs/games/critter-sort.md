@@ -10,7 +10,7 @@
 | --- | --- |
 | preschool | 6, 1, 14 |
 | pre-K | 6, 1, 12, 14, 2, 3, 13 |
-| school | 2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11, 16 |
+| school | 2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11, 16, 17 |
 
 | Level | Plays like |
 | --- | --- |
@@ -30,6 +30,7 @@
 | 14 | Material Match: pick things up to see if they are soft, hard, bendy or see-through; put the ones like the sign in the hoop |
 | 15 | Galaxy shapes: sort galaxy pictures by arms, a bar, a smooth oval or no set shape, then guess the rule; one seen edge-on fits either way |
 | 16 | Which Example? Two signs fit these critters; tap the critter that tells them apart |
+| 17 | Whose seeds? Sort four little plants by the big plant’s leaves and petals, then use the seed packets to tell which look-alike grew from its seeds |
 
 <!-- end generated -->
 

@@ -54,3 +54,29 @@ export function sortLayout(view: View, mode: SortMode, hoops: number, loose: num
 }
 /** Galaxy shapes' cards: a 130-unit circle around the picture, which sits 50 above the feet. */
 export const GALAXY_HIT = { y: -50, radius: 65 };
+
+/** Whose seeds?'s card: its little plant on top and the opened packet below. */
+export const CARD_W = 280;
+export const CARD_H = 420;
+
+/**
+ * Where Whose seeds?'s packet check stands: a scale for the cards (0.8 to 1.5), the big plant's feet and
+ * the two card centres. The group sits between a 90-unit top band (home and help) and a 130-unit bottom band (the guide's row).
+ */
+export function packetBox(v: { w: number; h: number }) {
+  const gap = 40;
+  const promptH = 150;
+  const scale = Math.max(0.8, Math.min(1.5, (v.w - 120) / (2 * CARD_W + gap), (v.h - 220) / (CARD_H + promptH)));
+  const groupH = promptH * scale + CARD_H * scale;
+  const top = 90 + Math.max(0, (v.h - 220 - groupH) / 2);
+  const cy = top + promptH * scale + (CARD_H * scale) / 2;
+  const dx = ((CARD_W + gap) * scale) / 2;
+  return {
+    scale,
+    prompt: top + promptH * scale * 0.95,
+    cards: [
+      { x: v.w / 2 - dx, y: cy },
+      { x: v.w / 2 + dx, y: cy },
+    ],
+  };
+}
