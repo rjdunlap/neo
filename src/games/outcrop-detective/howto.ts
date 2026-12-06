@@ -20,7 +20,7 @@ export const HOW_TO: GameHowTo = {
     {
       from: 4,
       to: 4,
-      text: 'Sand still hides the crossing, but C shows which rock came later. Answer Yes when the visible layers already decide.',
+      text: 'Sand hides the crossing, while C shows which rock came second. Answer Yes when the visible layers already decide.',
     },
   ],
   finish: [
