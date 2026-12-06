@@ -4,7 +4,7 @@ import { STYLES } from '../../audio/music';
 import { rangeFor } from '../../progress/difficulty';
 import { WigglyIcon, tile } from '../shared';
 import type { GameModule } from '../types';
-import { LEVELS, planFor, stickerNumber } from './logic';
+import { LESSON_LEVELS, LEVELS, planFor, stickerNumber } from './logic';
 import { lazyCreate } from '../lazy';
 import { FRUIT, fruit } from './common';
 
@@ -58,8 +58,9 @@ export const fruitSums: GameModule = {
   bands: ['school', 'grownup'],
   upright: true,
   levels: (b) => rangeFor(LEVELS, b),
-  // Level 1 brings making a number from two parts: start with one fruit and count on to fill the gap (docs/definitions/pet-lessons.md).
-  lessons: [1],
+  // Level 1 brings making a number from two parts (start with one fruit, count on to fill the gap), level 4 that equals means
+  // "the same as" (7 + 3 = 6 + 4), level 6 making ten first with three fruit (docs/definitions/pet-lessons.md).
+  lessons: LESSON_LEVELS,
   describeLevel: (l) => planFor(l).name,
   music: STYLES.stickers,
   coplayHint:

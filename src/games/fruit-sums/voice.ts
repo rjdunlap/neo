@@ -65,4 +65,30 @@ export const VOICE = {
   'fsumslesson.finish': ['You finish: count on from {a} to {n}, tap that fruit, then the check.'],
   'fsumslesson.over': ['That is {d} too many. Keep the {a}, and swap the {b} for a smaller fruit.'],
   'fsumslesson.under': ['That is {d} too few. Keep the {a}, and swap the {b} for a bigger fruit.'],
+  // Level 4: equals means the same as.
+  'fsumslesson.sign4': ['The sign says {p} plus {q}. Together that makes {n}.'],
+  'fsumslesson.same4': [
+    'I need the same amount with other fruit. I start with the {a}, and count on to {n}.',
+  ],
+  'fsumslesson.why4': [
+    '{a} plus {b} makes {n} too. Different fruit, same amount: {a} + {b} = {p} + {q}. Equals means the same as.',
+  ],
+  'fsumslesson.finish4': [
+    'You finish: which fruit makes {n} with the {a}, the same as {p} plus {q}? Tap it, then the check.',
+  ],
+  // Level 6: make ten first, then add the third fruit.
+  'fsumslesson.ten6': [
+    'I need {n} with three fruit. My trick: find two that make ten first. {a} and {b} make ten!',
+  ],
+  'fsumslesson.pair6': ['I need {n} with three fruit. I start with two: {a} and {b} make {s}.'],
+  'fsumslesson.on6': ['{a} plus {b} plus {c} is {n}. Make ten first, then the last fruit is easy to add.'],
+  'fsumslesson.on6b': ['{s} and {c} more is {n}. So {a} plus {b} plus {c} is {n}.'],
+  'fsumslesson.start6': [
+    'Now a different way. I put in the {a} and the {b}. They make {s}. How many more to {n}?',
+  ],
+  'fsumslesson.finish6': ['You finish: count on from {s} to {n}, tap that fruit, then the check.'],
+  'fsumslesson.ten6why': ['{a} and {b} make ten, and {c} more makes {m}. {n} is ten and {d}.'],
+  'fsumslesson.noten6': [
+    'Look for two fruit that make ten first. {n} is ten and {d} more, so then find the {d}.',
+  ],
 } satisfies Record<string, string[]>;
