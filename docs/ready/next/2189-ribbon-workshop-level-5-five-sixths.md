@@ -1,0 +1,1 @@
+**`ribbon-workshop` level 5, *Five sixths*** (school, new level on the gift interaction; [definition](../../definitions/ribbon-workshop-five-sixths.md)): fit two gifts to five sixths, with full-size piece tiles, a length-preserving split, optional sixth marks and exact hints.
