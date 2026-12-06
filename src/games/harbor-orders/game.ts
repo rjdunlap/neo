@@ -14,6 +14,7 @@ import {
   emptyPlan,
   fills,
   generate,
+  givenMornings,
   goodsWords,
   listWords,
   MAX_MORNINGS,
@@ -103,14 +104,16 @@ class Round implements Game {
   private voyage = 0;
   private shipment = 0;
   readonly plan: Plan;
+  private readonly given: boolean;
 
   constructor(private readonly ctx: GameContext) {
     this.board = generate(ctx.level, ctx.rng);
     this.shape = shape(ctx.level);
     this.goods = Array.from({ length: this.shape.goods }, (_, good) => good);
     this.credit = new RoundCredit(this.shape.goods);
-    this.plan = emptyPlan(this.shape.workshops, ctx.level === 1 ? this.board.solution.mornings : 1);
-    this.L = layout(ctx.view, this.shape.workshops, this.shape.goods);
+    this.given = givenMornings(ctx.level);
+    this.plan = emptyPlan(this.shape.workshops, this.given ? this.board.solution.mornings : 1);
+    this.L = this.place(ctx.view);
     ctx.stage.addChild(this.root);
     this.root.addChild(this.jetty, this.headers, this.note);
     const hull = boat();
@@ -121,7 +124,7 @@ class Round implements Game {
     const workshops = WORKSHOPS.slice(0, this.shape.workshops);
     this.signs = workshops.map((_, i) => control(this.root, () => this.readSign(i)));
     this.squares = workshops.map((_, i) =>
-      Array.from({ length: MAX_MORNINGS }, (_, j) => control(this.root, () => this.choose(i, j))),
+      Array.from({ length: this.L.rows[0].squares.length }, (_, j) => control(this.root, () => this.choose(i, j))),
     );
     this.buttons = [
       control(this.root, () => this.changeMornings(-1)),
@@ -131,6 +134,13 @@ class Round implements Game {
     ];
     this.noteText = this.idleNote();
     this.resize(ctx.view);
+  }
+
+  /** The school form (level 5) lays out only its given columns, at 100-unit targets. */
+  private place(view: View) {
+    const big = this.ctx.level === 5;
+    const columns = big ? this.board.solution.mornings : MAX_MORNINGS;
+    return layout(view, this.shape.workshops, this.shape.goods, columns, big);
   }
 
   start() {
@@ -147,7 +157,7 @@ class Round implements Game {
 
   private idleNote() {
     const n = this.board.solution.mornings;
-    return this.ctx.level === 1
+    return this.given
       ? `The order needs ${n} mornings. Choose what each workshop makes.`
       : `Find the fewest mornings that can fill ${this.shape.goods === 2 ? 'both' : 'all three'} lines of the order.`;
   }
@@ -190,7 +200,7 @@ class Round implements Game {
   }
 
   private changeMornings(delta: -1 | 1) {
-    if (this.finished || this.ctx.level === 1) return;
+    if (this.finished || this.given) return;
     if (this.mornings + delta < 1 || this.mornings + delta > MAX_MORNINGS) {
       sfx.tick();
       return;
@@ -311,7 +321,7 @@ class Round implements Game {
   }
 
   resize(view: View) {
-    this.L = layout(view, this.shape.workshops, this.shape.goods);
+    this.L = this.place(view);
     const { jetty } = this.L;
     this.jetty.position.set(jetty.x, jetty.y);
     replace(this.jetty, dock(jetty.w, jetty.h));
@@ -423,7 +433,7 @@ class Round implements Game {
     const hints = ['remove', 'add', null, 'send'];
     this.buttons.forEach((button, i) => {
       const b = this.L.controls[i];
-      button.node.visible = this.ctx.level > 1 || i >= 2;
+      button.node.visible = !this.given || i >= 2;
       button.node.alpha =
         (i === 0 && this.mornings === 1) || (i === 1 && this.mornings === MAX_MORNINGS) ? 0.55 : 1;
       const face = finish({ w: b.w, h: b.h, corner: 17 }, colors[i]);
