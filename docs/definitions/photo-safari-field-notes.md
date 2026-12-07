@@ -16,7 +16,7 @@ Checked against `origin/main` at `aa0e5df00` (GAMES.md, IDEAS.md, the definition
 | Photo Safari 9, *Is it true?* | Judge one spoken claim against one photo | A claim there is true or false. Here an explanation can be neither shown nor ruled out, and *Can't tell* is the right answer |
 | [Trackway Tales](trackway-tales.md) 3, *Can we tell?* | Replay movement cards against a fixed trackway; *Can't tell* when two fit | Its evidence is given. Here she gathers the deciding evidence herself. Its accounting rule is reused (below) |
 | [Sense Detective](sense-detective.md) B3 (defined, not built) | Choose an investigation, then mark every toy still possible | Its evidence is a view or sound of a hidden toy and its answer is a multi-select. This needs no multi-select: two explanations and *Can't tell* cover every evidence state. IDEAS says to consolidate Sense Detective with Photo Safari only if its clues were purely visual; they are not, so both stay |
-| Seed Travelers rung 7, *What would tell us?* (proposed, not defined) | Choose a further trial between two mechanism explanations | The same reasoning on a run trial; this is the photo form. A later rung-7 definition should cite this page's accounting so the two agree |
+| Seed Travelers level 7, *What would tell us?* ([defined](seed-travelers-7.md) 2026-12-06, not built) | Choose a further trial between two mechanism explanations | The same reasoning on a run trial; this is the photo form. Its definition uses this page's accounting rule for rule |
 | Pollinator Post (ecosystems F4, not defined) | Carry pollen between flowers, preschool–school | It owns carrying pollen as an action. Here nobody carries anything; pollen is only a visible mark that shows which flower a visitor touched. If F4 is defined later, its reviewed pollen wording replaces this page's where they differ |
 
 **Identity: a new level of Photo Safari**, as both studies recommend: the meadow, camera, polaroid and album stay, and the new parts are the notebook, the claim cards and the two visitors. A pool of further cases is Photo Safari content, never a new registration.
@@ -153,7 +153,7 @@ Reviewed by the assistant on the delegation (no outside reviewer is named in eit
 
 ## Left for later
 
-A pool of further cases (one where the honest final answer stays *Can't tell*, as the content review notes, is now [level 17's definition](photo-safari-field-notes-2.md); a mirrored case where the bee is right), a grown-up placement, and any kept field-notes page are separate proposals. Seed Travelers rung 7 should be defined to agree with this accounting.
+A pool of further cases (one where the honest final answer stays *Can't tell*, as the content review notes, is now [level 17's definition](photo-safari-field-notes-2.md); a mirrored case where the bee is right), a grown-up placement, and any kept field-notes page are separate proposals. Seed Travelers level 7 ([definition](seed-travelers-7.md)) agrees with this accounting.
 
 ## Build checks
 
