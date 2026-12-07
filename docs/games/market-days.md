@@ -25,6 +25,7 @@
 
 ## Design notes
 
+- Level 4, *Four days*, a ten-town map that needs four days, defined 2026-12-07 and not built ([definition](../definitions/market-days-four.md)).
 - Definition: [market-days](../definitions/market-days.md). The rules (map, neighbours, solver, hint) are in `logic.ts`; the map has exactly six proper three-banner assignments, all the same partition, so a legal finish is the answer.
 - A miss is a placement that clashes with a joined town; the clash wobbles red and stays so she can see why. Two misses glow the Hint button. Hint glows a forced town (or a town of a triangle), and a second Hint on the same town places its banner. Why?, Undo and Restart are free.
 - A fourth banner in a finished level 3 round is neither a miss nor a finish: "Can you do it with fewer days?"

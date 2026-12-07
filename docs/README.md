@@ -105,6 +105,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Growing Conditions](definitions/growing-conditions.md) | Genetics G8, Garden Grow levels 12–13: two beds from the same seeds, name the one difference and run a one-change fair test (toy sun/shade and water table); pre-K 12, school 12–13 |
 | [Laundry Day](definitions/laundry-day.md) | Daily life long ago H7, Story Steps' eleventh story: scrub, hang and dry a picnic blanket in order; a fictional chore, no real history |
 | [Market Days](definitions/market-days.md) | Medieval life ML4, a map-colouring puzzle for Lantern Lake: give eight towns market days so towns a day apart differ, with the fewest days; grown-up, school levels 1–2 |
+| [Market Days 4](definitions/market-days-four.md) | Level 4, four days: a ten-town map with one square of four towns, four towns set and a forced chain to the one finish; grown-up; defined, not built |
 | [Two Tablets](definitions/two-tablets.md) | River civilizations AR5, a decipherment puzzle for Lantern Lake: line up a message written as pictures and as island signs, learn which sign makes which sound, and read a new line; grown-up, two levels |
 | [Two Tablets 3](definitions/two-tablets-3.md) | Level 3, a new tablet: new sounds and words, four unknown signs, and a group that reads two ways until another is read; grown-up |
 | [Logic Grid 9](definitions/logic-grid-9.md) | Mystery Grid level 9, side by side: level 8's case file with "right after each other" and "between" clues; grown-up |
