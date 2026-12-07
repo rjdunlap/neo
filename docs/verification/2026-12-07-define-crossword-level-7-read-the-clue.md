@@ -1,0 +1,5 @@
+# 2026-12-07 — Define Crossword level 7, Read the clue (PR #2889)
+
+**Changed:** wrote the [Crossword level 7 definition](../definitions/crossword-upper-school.md) (school top `order: [2, 3, 4, 7]`, six frozen fully checked 5 by 5 grids, written clues read aloud on selection, a letter bank of at most six 100-unit tiles, one new slot-free line `cw.seven`); updated [Crossword's definition](../definitions/crossword.md#what-comes-next), the [roadmap](../ROADMAP.md) puzzle-pages row and the [docs map](../README.md); removed READY line 2409 and queued the build as a new Next ten line.
+**Ran:** a scratch fill search (not committed) over 290 three-letter, 643 four-letter and 415 five-letter words with `BLOCKED` checked both ways: 260 fills of the first staircase pattern, 42 of its mirror, none of the open-corner pattern; 14 distinct word sets avoid a stricter weak-word list. `node scripts/check-links.mjs` and `git diff --check`.
+**Not run:** typecheck, unit tests, build and browser suites (docs only; CI runs format, lint, unit tests and build on the PR).
