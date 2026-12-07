@@ -1,6 +1,6 @@
 # Picnic Pantry, level 2: Batches for six (definition)
 
-**Status:** defined 2026-12-07 ([PR #2912](https://github.com/rjdunlap/neo/pull/2912)); **built 2026-12-07** ([PR #2916](https://github.com/rjdunlap/neo/pull/2916)). As built: places always close up when a batch is put back (level 1 now does the same, so place `k` is always the `k`th batch placed); the ghost finger follows the repair hint, which adds the dish screen order picks first rather than always the doubled dish first; the jars use a 3-by-2 stack only when a pantry count is above four. The six new lines ship as `pantrybatch.*` on device speech (the clips test wants a clip for every slot-free `pantry.*` line); a queued Better voice line renames them into `pantry.*` and renders the three slot-free ones.
+**Status:** defined 2026-12-07 ([PR #2912](https://github.com/rjdunlap/neo/pull/2912)); **built 2026-12-07** ([PR #2916](https://github.com/rjdunlap/neo/pull/2916)). As built: places always close up when a batch is put back (level 1 now does the same, so place `k` is always the `k`th batch placed); the ghost finger follows the repair hint, which adds the dish screen order picks first rather than always the doubled dish first; the jars use a 3-by-2 stack only when a pantry count is above four. The six new lines shipped as `pantrybatch.*` on device speech (the clips test wants a clip for every slot-free `pantry.*` line); on 2026-12-07 ([PR #2922](https://github.com/rjdunlap/neo/pull/2922)) they were renamed `pantry.batch.*` and the three slot-free ones got rendered clips.
 
 *Game `picnic-pantry` · `school` and `grownup` (`{ 1, 2 }` each) · from rung 2 of [Picnic Pantry's What comes next](picnic-pantry.md#what-comes-next) and the [cooking study's older ladder](../deep-dives/subjects/cooking-recipes.md#picnic-pantry-first-case-and-older-ladder) ("choose batch counts to reach a visible serving total"). Level 1's cases, rules, tests and pins stay unchanged; this page names only what level 2 adds or changes, and [the level 1 definition](picnic-pantry.md) still holds everywhere it is silent.*
 
@@ -53,9 +53,9 @@ As level 1: two picnics, two different cases drawn with `ctx.rng` from the four 
 Everything is level 1's except:
 
 - **Three dish places** on a wider blanket, each with **two cushions under it**, so the six seats are visibly three pairs and each batch fills one pair.
-- **A card tap always adds one batch** to the first empty place, even of a dish already on the blanket, and the card **never dims**: it shows a small count badge (×2, ×3) while that dish has more than one batch. A second batch of a dish speaks `pantrybatch.times` ("Swirl twice takes four berries and two oats."), the multiplying moment; a first batch speaks `pantry.dish` as at level 1.
+- **A card tap always adds one batch** to the first empty place, even of a dish already on the blanket, and the card **never dims**: it shows a small count badge (×2, ×3) while that dish has more than one batch. A second batch of a dish speaks `pantry.batch.times` ("Swirl twice takes four berries and two oats."), the multiplying moment; a first batch speaks `pantry.dish` as at level 1.
 - **Putting back is a tap on a placed batch** (level 1 also allowed the dimmed card; a card tap now always adds). It takes that place's batch off, its tokens fly home, the later places slide left to close the gap, and the trace is redrawn true.
-- **A full blanket:** a card tap wobbles the card and pulses the three placed batches with `pantrybatch.full`; free.
+- **A full blanket:** a card tap wobbles the card and pulses the three placed batches with `pantry.batch.full`; free.
 - **Jars hold up to six tokens** in a 3-by-2 stack inside the existing 140-unit glass (`JAR_SLOTS` grows from four slots to six, and the flight code's `Math.min(3, …)` clamp becomes `slots − 1`).
 - **Tokens beside a dish** keep level 1's 50-unit spacing: the dearest dish costs four tokens, a 194-unit row inside a 220-unit place.
 - **Layout** (`pantryLayout(w, h, upright, places)`; level 1 calls it with 2 and is unchanged; seats become `2 × places`). Proposed boxes, by center, checked on 2026-12-07 with `uprightProblems` at all four `UPRIGHT_VIEWS` (including the 768 × 1206 captioned view) and at 1024 × 768, 1366 × 768 and 1024 × 900, with every target counted at once (Next and *Another way?* included):
@@ -66,9 +66,9 @@ Everything is level 1's except:
 
 ### Ringing the bell
 
-- **Fewer than three batches:** a soft tick and `pantrybatch.need` ("Six friends need three dishes."), free.
+- **Fewer than three batches:** a soft tick and `pantry.batch.need` ("Six friends need three dishes."), free.
 - **A menu that fits:** six friends hop onto the cushions around exactly the three batches she placed (two Swirls are drawn as two Swirls), and the pet says what is left (`pantry.left`, level 1's line).
-- **A full blanket that does not fit:** the boing, the short jar or jars and that ingredient's tokens and outlines beside every batch pulse together, and the pet says `pantrybatch.short` with the real numbers ("Swirl, Crunch and Apple Bowl need three berries together. The pantry has two."), or `pantrybatch.short-two` when two jars are short ("Swirl twice and Crunch need four berries and three oats together. The pantry has two and two."). The plan stays editable. **One miss.**
+- **A full blanket that does not fit:** the boing, the short jar or jars and that ingredient's tokens and outlines beside every batch pulse together, and the pet says `pantry.batch.short` with the real numbers ("Swirl, Crunch and Apple Bowl need three berries together. The pantry has two."), or `pantry.batch.short-two` when two jars are short ("Swirl twice and Crunch need four berries and three oats together. The pantry has two and two."). The plan stays editable. **One miss.**
 
 ## Accounting, help and finishing
 
@@ -80,14 +80,14 @@ As level 1 (misses only on a full blanket that does not fit in a picnic's first 
 
 Level 2's instruction and the lines that name four friends or two dishes get their own ids; every other line is level 1's.
 
-- `pantrybatch.instruct` (repeated by the pet): "Six friends are coming. Pick three dishes the pantry can make. You can make a dish more than once."
-- `pantrybatch.need`: "Six friends need three dishes."
-- `pantrybatch.full`: "The blanket holds three dishes. Tap one to put it back."
-- `pantrybatch.times`: "{dish} {times} takes {cost}." ({times} is "twice" or "three times"; {cost} the multiplied need, "four berries and two oats")
-- `pantrybatch.short`: "{menu} need {sum} {ingredient} together. The pantry has {n}."
-- `pantrybatch.short-two`: "{menu} need {sum} {ingredient} and {sum2} {ingredient2} together. The pantry has {n} and {n2}."
+- `pantry.batch.instruct` (repeated by the pet): "Six friends are coming. Pick three dishes the pantry can make. You can make a dish more than once."
+- `pantry.batch.need`: "Six friends need three dishes."
+- `pantry.batch.full`: "The blanket holds three dishes. Tap one to put it back."
+- `pantry.batch.times`: "{dish} {times} takes {cost}." ({times} is "twice" or "three times"; {cost} the multiplied need, "four berries and two oats")
+- `pantry.batch.short`: "{menu} need {sum} {ingredient} together. The pantry has {n}."
+- `pantry.batch.short-two`: "{menu} need {sum} {ingredient} and {sum2} {ingredient2} together. The pantry has {n} and {n2}."
 
-{menu} comes from `menuPhrase`. The value-word test (no best, better, healthy, waste, wrong, bad, yummy) reads the new lines too. They play through device speech until a `Better voice` run makes clips; the build does not run the local voice model.
+{menu} comes from `menuPhrase`. The value-word test (no best, better, healthy, waste, wrong, bad, yummy) reads the new lines too. The three slot-free lines (`pantry.batch.instruct`, `.need`, `.full`) play rendered clips; the three with slots play through device speech.
 
 ## How-to card (`howto.ts`)
 

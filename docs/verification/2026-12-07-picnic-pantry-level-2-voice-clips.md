@@ -1,0 +1,5 @@
+# 2026-12-07 — Picnic Pantry level 2 voice clips (PR #2922)
+
+**Changed:** Picnic Pantry level 2's six device-speech lines renamed from `pantrybatch.*` to `pantry.batch.instruct`, `.need`, `.full`, `.times`, `.short` and `.short-two` in `voice.ts`, `game.ts` and the [definition](../definitions/picnic-pantry-batches.md#speech-voicets); the three slot-free lines (instruct, need, full) rendered with `scripts/voice-clips/render.mjs` (Kokoro, pinned settings; 2.5 s to 6.3 s) and committed with `src/content/voice-clips.json` (7276 entries; no clip deleted). The three lines with slots stay on device speech. Next ten line 2609 removed.
+**Ran:** `npm run typecheck`, Prettier and ESLint on `src/games/picnic-pantry`, `node scripts/content-barrels.mjs` (current), vitest on `scripts/voice-clips`, `src/games/picnic-pantry`, `src/content/barrels.test.ts` and `src/content/game-docs.test.ts` (40 passed, 1 skipped).
+**Not run:** browser play (only line ids changed; the clips play through the existing clip lookup), the build and the full `npm test` (left to PR CI); listening to the clips on a phone.
