@@ -431,7 +431,11 @@ describe('Size Parade', () => {
   it('level 11 sits at the top of the preschool order and after 6 in pre-K, and is described', () => {
     expect(sizeParade.levels('preschool')).toEqual({ min: 3, max: 17, order: [3, 4, 17, 10, 5, 6, 11] });
     expect(sizeParade.levels('prek')).toEqual({ min: 5, max: 15, order: [5, 6, 11, 7, 8, 12, 15] });
-    expect(sizeParade.levels('school')).toEqual({ min: 7, max: 20, order: [7, 8, 12, 13, 14, 15, 18, 19, 20] });
+    expect(sizeParade.levels('school')).toEqual({
+      min: 7,
+      max: 20,
+      order: [7, 8, 12, 13, 14, 15, 18, 19, 20],
+    });
     expect(sizeParade.describeLevel(11)).toMatch(/bed, chair, bowl and door/);
   });
 
@@ -598,7 +602,11 @@ describe('Size Parade', () => {
       expect(HIDDEN_HEIGHTS.mode).toBe('hidden');
       expect(HIDDEN_HEIGHTS.order).toBe('small');
       expect(sizeParade.describeLevel(13).length).toBeGreaterThan(0);
-      expect(sizeParade.levels('school')).toEqual({ min: 7, max: 20, order: [7, 8, 12, 13, 14, 15, 18, 19, 20] });
+      expect(sizeParade.levels('school')).toEqual({
+        min: 7,
+        max: 20,
+        order: [7, 8, 12, 13, 14, 15, 18, 19, 20],
+      });
       expect(new Set(HIDDEN_LINES)).toEqual(new Set([4, 5]));
       expect(new Set(BOOT_COLORS).size).toBeGreaterThanOrEqual(Math.max(...HIDDEN_LINES));
     });

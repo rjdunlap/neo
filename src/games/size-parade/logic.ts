@@ -680,7 +680,8 @@ export const dinoPackOf = (plan: SizePlan): DinoPack => DINO_PACKS[plan.dinoPack
 /** Each pack's end line, by `DINO_PACKS` index: the swan's pack names the swan as the living dinosaur. */
 export const DINO_PACK_ENDS = ['sizedino.birds', 'sizedino.birds', 'sizedino.birdsSwan'] as const;
 /** The pet's line after the second line. */
-export const dinoEndLine = (plan: SizePlan): (typeof DINO_PACK_ENDS)[number] => DINO_PACK_ENDS[plan.dinoPack ?? 0];
+export const dinoEndLine = (plan: SizePlan): (typeof DINO_PACK_ENDS)[number] =>
+  DINO_PACK_ENDS[plan.dinoPack ?? 0];
 /** The order is only taught where a fifth more than one animal's largest figure stays below the next one's smallest. */
 export const DINO_MARGIN = 1.2;
 /** The two lines of a round, as indices into `DINOS`: three each, leaving out different animals, so all four show. */
