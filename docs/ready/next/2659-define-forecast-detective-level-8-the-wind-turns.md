@@ -1,1 +1,0 @@
-**Define `forecast-detective` level 8, the wind turns overnight** (docs only; from [Forecast Detective 6](../../definitions/forecast-detective-6.md)'s later note): a Lantern Lake case where the wind changes direction between two days, using the game's own three rules and no real forecast language, with a unique-answer enumeration, layout and how-to wording.
