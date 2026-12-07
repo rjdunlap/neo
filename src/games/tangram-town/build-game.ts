@@ -125,7 +125,7 @@ export class TangramBuild implements Game {
         if (bit.onBoard) {
           this.selected = bit;
           this.ring.clear();
-        } else if (this.placed.length >= TANGRAM_MAX_PIECES) void this.ctx.say('tangrambuild.full');
+        } else if (this.placed.length >= TANGRAM_MAX_PIECES) void this.ctx.say('tangram.build-full');
       },
       onDrop: (x, y) => (bit.onBoard ? this.moveOnBoard(bit, x, y) : this.dropFromTray(bit, x, y)),
     });
@@ -245,7 +245,7 @@ export class TangramBuild implements Game {
     if (this.done) return;
     if (this.placed.length < TANGRAM_MIN_PIECES) {
       sfx.tick();
-      void this.ctx.say('tangrambuild.more');
+      void this.ctx.say('tangram.build-more');
       return;
     }
     this.done = true;
@@ -259,7 +259,7 @@ export class TangramBuild implements Game {
   }
 
   start() {
-    void this.ctx.instruct('tangrambuild.start');
+    void this.ctx.instruct('tangram.build');
   }
 
   resize(v: View) {

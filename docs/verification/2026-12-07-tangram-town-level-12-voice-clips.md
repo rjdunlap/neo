@@ -1,0 +1,5 @@
+# 2026-12-07 — Tangram Town level 12 voice clips (PR #2914)
+
+**Changed:** Tangram Town level 12's three device-speech lines renamed from `tangrambuild.start`/`more`/`full` to the definition's `tangram.build`, `tangram.build-more` and `tangram.build-full` (in `voice.ts`, `build-game.ts` and the definition); the three slot-free lines rendered with `scripts/voice-clips/render.mjs` (Kokoro, pinned settings; 5.4 s, 3.3 s and 6.7 s) and committed with `src/content/voice-clips.json` (7259 entries; no clip deleted).
+**Ran:** `npm run typecheck`, `npm run format:check`, `node scripts/content-barrels.mjs` (current), eslint on `src/games/tangram-town` (the whole-`src` `npm run lint` ran out of memory locally; CI runs it), vitest on `scripts/voice-clips`, `src/games/tangram-town`, `src/content/barrels.test.ts` and `src/content/game-docs.test.ts` (127 passed, 1 skipped).
+**Not run:** browser play (only line IDs changed; the clips play through the existing clip lookup), the build and the full `npm test` (left to PR CI); listening to the clips on a phone.

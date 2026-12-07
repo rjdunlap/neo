@@ -1,6 +1,6 @@
 # Tangram Town, level 12: Build and keep (definition)
 
-*Game `tangram-town` · school top · defined 2026-12-03 from [dive slice 7](../deep-dives/tangram-town.md#build-slices-in-order) and [decision 2 (2026-10-23)](../deep-dives/tangram-town.md#decisions-for-the-developer) · [PR #2708](https://github.com/rjdunlap/neo/pull/2708).* **Built 2026-12-03 ([PR #2710](https://github.com/rjdunlap/neo/pull/2710)); see the [game page](../games/tangram-town.md). Built as defined, except that the finish line reuses the rendered "Look at your picture!".**
+*Game `tangram-town` · school top · defined 2026-12-03 from [dive slice 7](../deep-dives/tangram-town.md#build-slices-in-order) and [decision 2 (2026-10-23)](../deep-dives/tangram-town.md#decisions-for-the-developer) · [PR #2708](https://github.com/rjdunlap/neo/pull/2708).* **Built 2026-12-03 ([PR #2710](https://github.com/rjdunlap/neo/pull/2710)); see the [game page](../games/tangram-town.md). Built as defined, except that the finish line reuses the rendered "Look at your picture!". The other three lines shipped on device speech as `tangrambuild.*` and got their clips under these names on 2026-12-07 ([PR #2914](https://github.com/rjdunlap/neo/pull/2914)).**
 
 **Fun action and learning purpose.** She gets a blank board and a tray of colored shape stacks. She drags shapes onto the board, moves or removes placed shapes, quarter-turns and flips them freely, feels shapes snap gently along matching edges or corners when brought close, and taps the green arrow when she likes what she built—then may choose to hang it on the treehouse picture board. Learning purpose: open-ended spatial composition—combining, turning, mirroring, and aligning geometric shapes into a self-chosen figure without a prescribed template. Nothing she builds is wrong, and nothing is scored.
 
@@ -52,9 +52,9 @@ Pure data and functions, zero Pixi dependencies. Existing `PICTURES`, `VERTICES`
 ## Gentle ending, accounting, and treehouse Keep (`creations.ts`, `creation-art.ts`)
 
 - **No misses, no hints:** `misses` and `hints` stay `0`. There is no yellow help button (`help` is omitted at level 12; its column slot holds `flip`).
-- **Tray capacity & removal:** At most `TANGRAM_MAX_PIECES = 12` shapes sit on the board at once. While `placed.length === 12`, tray stacks stay visible but slightly dimmed (`alpha = 0.5`) and tapping/dragging a stack speaks `tangrambuild.full` without spawning a 13th piece. Dragging a placed shape off the board (`local.y > PICTURE_BOX.bottom + 40`) deletes it cleanly (`sfx.tick()`, updates selection to the last remaining board piece or `null`).
+- **Tray capacity & removal:** At most `TANGRAM_MAX_PIECES = 12` shapes sit on the board at once. While `placed.length === 12`, tray stacks stay visible but slightly dimmed (`alpha = 0.5`) and tapping/dragging a stack speaks `tangram.build-full` without spawning a 13th piece. Dragging a placed shape off the board (`local.y > PICTURE_BOX.bottom + 40`) deletes it cleanly (`sfx.tick()`, updates selection to the last remaining board piece or `null`).
 - **Gentle ending rule:**
-  - If `placed.length < TANGRAM_MIN_PIECES` (`0` or `1` shape on the board): tapping the green arrow plays a soft `sfx.tick()`, speaks `tangrambuild.more` (`"Put at least two shapes on the board to make your picture!"`), counts **0 misses** and **0 hints**, and keeps the round open.
+  - If `placed.length < TANGRAM_MIN_PIECES` (`0` or `1` shape on the board): tapping the green arrow plays a soft `sfx.tick()`, speaks `tangram.build-more` (`"Put at least two shapes on the board to make your picture!"`), counts **0 misses** and **0 hints**, and keeps the round open.
   - If `placed.length >= TANGRAM_MIN_PIECES` (`2..12` shapes): tapping the green arrow sets `done = true`, freezes drags/buttons, plays `sfx.bell(7, 0.4)` + `sfx.sparkle()`, speaks `tangram.build-done`, pulses each placed shape gently, and calls `ctx.finish({ misses: 0, hints: 0, creation })`.
   - Leaving via Home saves nothing and keeps nothing; keeping happens only on explicit request through `GameScene.celebrate`'s treehouse button.
 
@@ -124,10 +124,10 @@ export interface TangramCreation {
 
 ## Speech, how-to card, and ghost finger
 
-- **Voice lines (`src/games/tangram-town/voice.ts`, device speech fallback until next Kokoro batch):**
-  - `tangrambuild.start`: `['Build any picture you like! Drag shapes onto the board, turn or flip them, then tap the green arrow.']`
-  - `tangrambuild.more`: `['Put at least two shapes on the board to make your picture!']`
-  - `tangrambuild.full`: `['Your board is full! Move or remove a shape, or tap the green arrow to finish.']`
+- **Voice lines (`src/games/tangram-town/voice.ts`; rendered clips since 2026-12-07):**
+  - `tangram.build`: `['Build any picture you like! Drag shapes onto the board, turn or flip them, then tap the green arrow.']`
+  - `tangram.build-more`: `['Put at least two shapes on the board to make your picture!']`
+  - `tangram.build-full`: `['Your board is full! Move or remove a shape, or tap the green arrow to finish.']`
   - `tangram.build-done`: `['Look at the picture you built!']`
 - **How-to card (`src/games/tangram-town/howto.ts`, `{ from: 12, to: 12 }`):**
   - Steps:
