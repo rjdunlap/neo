@@ -1,6 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
 import { ink, swatch, wood, type ColorName } from '../../art/palette';
-import { sizeAt, TOY_SIZE, type ToyKind } from './logic';
+import { sizeAt, TOY_SIZE, type Cell, type ToyKind } from './logic';
 
 const COLOR: Record<ToyKind, ColorName> = {
   train: 'red',
@@ -100,8 +100,17 @@ export function toyBody(kind: ToyKind, turns: number, s: number): Container {
   return outer;
 }
 
-/** The drawer: a wooden box with a lit floor of cells. Origin at its top-left. */
-export function drawerArt(rows: number, cols: number, cell: number): Container {
+/**
+ * The drawer: a wooden box with a lit floor of cells, and at level 5 its fixture (`blocked`): one built-in lidded box
+ * across those cells, darker wood with a raised rim and a knob so it reads as furniture, not a toy. Origin at its
+ * top-left. The fixture is drawn over the floor, so its cells show no cell light; it has no hit area.
+ */
+export function drawerArt(
+  rows: number,
+  cols: number,
+  cell: number,
+  blocked: readonly Cell[] = [],
+): Container {
   const c = new Container();
   const W = cols * cell;
   const H = rows * cell;
@@ -114,6 +123,24 @@ export function drawerArt(rows: number, cols: number, cell: number): Container {
     for (let k = 0; k < cols; k++) {
       g.roundRect(k * cell + 4, r * cell + 4, cell - 8, cell - 8, 10).fill({ color: 0xffffff, alpha: 0.35 });
     }
+  if (blocked.length) {
+    const r0 = Math.min(...blocked.map(([r]) => r));
+    const r1 = Math.max(...blocked.map(([r]) => r)) + 1;
+    const c0 = Math.min(...blocked.map(([, k]) => k));
+    const c1 = Math.max(...blocked.map(([, k]) => k)) + 1;
+    const x = c0 * cell;
+    const y = r0 * cell;
+    const w = (c1 - c0) * cell;
+    const h = (r1 - r0) * cell;
+    // The box's sides, then its lid inset on top, then a knob in the middle of the lid.
+    g.roundRect(x, y, w, h, 12).fill(wood.line).stroke({ width: 6, color: ink, alpha: 0.35 });
+    g.roundRect(x + 14, y + 14, w - 28, h - 28, 10)
+      .fill(wood.fill)
+      .stroke({ width: 4, color: wood.line });
+    g.circle(x + w / 2, y + h / 2, cell * 0.11)
+      .fill(wood.light)
+      .stroke({ width: 4, color: wood.line });
+  }
   c.addChild(g);
   return c;
 }
