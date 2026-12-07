@@ -31,3 +31,5 @@
 Levels (toddler 1, preschool 1-2, pre-K 2-3): 1 *My bowl* any non-empty bowl serves, nothing is a miss or hint; 2 *Follow the picture* one fruit and the base in either order, mixed after the last, with Undo (no topper); 3 *Bowls for two* the pet and a seeded friend each want a star or leaf on top; tap a bowl to choose it, and mixing folds a topper in.
 
 Misses and hints: adding, mixing and Undo are always free; only a Serve that does not match the card is a miss (an empty Serve at level 1 is free). Two misses on one bowl glow the next step and count one hint; Show a hint counts at most one per bowl. Drags (a pot, topper or spoon onto either bowl) act there and select it; a missed drag floats home.
+
+- Levels 4, *Mend the bowl*, and 5, *Same ingredients, different result*, a school rung (school 3–5), defined 2026-12-07 and not built ([definition](../definitions/recipe-workshop-school.md)).
