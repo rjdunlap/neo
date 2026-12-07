@@ -1,0 +1,1 @@
+**Define `crossword` upper-school 5×5 rung** (docs only; from [Crossword's What comes next](../../definitions/crossword.md#what-comes-next)): a 5 by 5 grid at the top of `school` with written clues read aloud and 100-unit squares, with its own grid, word-set and layout check.

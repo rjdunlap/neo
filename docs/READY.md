@@ -70,6 +70,8 @@ Refilled 2026-12-06 (night) from the definitions' later proposals, each checked 
 
 Refilled 2026-12-06 after Define `life-story-lab` school rung: queued `life-story-lab` level 4 *Two kinds of growing* (`2339`), plus Define `seed-travelers` level 7 *What would tell us?* (`2349`, from the life-science study) and Define `size-parade` living bird with long-ago dinosaurs (`2359`, from Size Parade's Later note), each checked against `LEVELS`, open PRs and commits (>24h).
 
+Weekly reconciliation 2026-12-06: checked `docs/ready/next/` against `origin/main` (all nine present lines are still unlanded, with four claimed by open PRs and two blocked/overlapping, leaving fewer than five routine-eligible lines), and added five unclaimed study-backed `Define` lines (`2409`–`2449`: `crossword` 5×5, `two-tablets` level 4, `market-days` level 4, `common-ground` level 6, `recipe-workshop` levels 4–5), each checked against `LEVELS`, open PRs, worktrees and commits (>24h).
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
