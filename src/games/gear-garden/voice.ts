@@ -12,6 +12,12 @@ export const VOICE = {
   'gears.hint': ['Look at the gap. The gear goes there.'],
   'gears.done': ['Every flower bloomed. What a garden!'],
 
+  // Level 4, Turn this way (a prefix without rendered clips yet, so device speech says these until a voice batch adds it).
+  'gearway.instruct': ['Mend it, then turn the flower the way its sign points!'],
+  'gearway.opposite': ['The flower went this way. Try the other turn arrow.'],
+  'gearway.hint.turn': ['Tap the machine. Watch the flower turn the way its sign points.'],
+  'gearway.hint.back': ['Tap the round arrow. Watch the flower turn the way its sign points.'],
+
   // The pet's lesson at level 3 (docs/definitions/pet-lessons.md): touching gears turn opposite ways.
   'gearlesson.watch': ['Watch me! I turn the handle.'],
   'gearlesson.two': ['The handle gear goes this way. The gear it touches goes the other way!'],
