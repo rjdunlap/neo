@@ -1,6 +1,6 @@
 # Size Parade, level 20: A swan in the parade (definition)
 
-**Built:** not yet; defined 2026-12-06 on branch `claude/define-size-parade-bird`. The build is one Next ten line (see “Check tier”).
+**Built:** level 20 built 2026-12-07 (PR #2880); the pack is Archaeopteryx, mute swan, Deinonychus and **Iguanodon**, because the build's second source showed Gallimimus fails the margin (see “Built 2026-12-07: sources and the swap”). Nothing is left to build here; “Later” holds the only follow-ups.
 
 Defined 2026-12-06 from the "Later" notes of [level 18](size-parade-dinosaur-lengths.md#later) and [level 19](size-parade-second-dino-pack.md#later), which ask for a living bird lined up with long-ago animals at one scale, with its own source check and the same margin rule. It is a third content pack on level 18's built scene (`DinoParade` in `src/games/size-parade/dinos.ts`), read through the pack parameter level 19 added (`DINO_PACKS`, `dinoPackOf`).
 
@@ -77,6 +77,21 @@ School only, straight after 19: `school: { min: 7, max: 20, order: [7, 8, 12, 13
 ## Check tier
 
 Content pack on a built scene (new art and one end line, no new interaction): typecheck, unit tests, `fingerdemo` at 20 (`FINGER_ONLY=size-parade FINGER_LEVELS=20`), and one 390×844 phone screenshot of a waiting line (the swan's wings within the lane) and one of a finished line. No browser suite unless the shared scene's code changes beyond reading the pack and its end line. Record the re-opened sources, the second source for each dinosaur and the bird-length measurement source in the verification entry.
+
+## Built 2026-12-07: sources and the swap
+
+Level 20 was built with this pack (PR #2880), opened 2026-12-07. Sources found by the build, with the `low` / `high` the code keeps (`DINOS_3`):
+
+| Cutout | Length drawn | Sources | `low` / `high` |
+| --- | --- | --- | --- |
+| Archaeopteryx | 0.5 m | NHM Dino Directory; [Britannica Kids](https://kids.britannica.com/students/article/Archaeopteryx/316485), "reached 2 feet (60 centimeters)" and "completely feathered body" | 0.5 / 0.6 |
+| Mute swan | 1.5 m | The Wildlife Trusts, 1.5 m; Audubon, 1.4 to 1.6 m | 1.4 / 1.6 |
+| Deinonychus | 3.4 m | NHM; [Museums Victoria](https://calico-prod.museumsvictoria.com.au/media/3446/deinonychus.pdf), "3–4 metres long" | 3 / 4 |
+| Iguanodon | 10 m | [NHM](https://www.nhm.ac.uk/discover/dino-directory/iguanodon.html), "10.0m"; [Royal Belgian Institute of Natural Sciences](https://collections.naturalsciences.be/ssh-paleontology/masterpieces/bernissart), "adults measured between 9 and 11 metres long" | 9 / 11 |
+
+- **Gallimimus failed and Iguanodon replaced it.** [Museums Victoria](https://calico-prod.museumsvictoria.com.au/media/3441/gallimimus.pdf) gives "4–6 metres long"; with Deinonychus now at 4 m high, 4 × 1.2 = 4.8 is above 4, so the order is not safe. With Iguanodon the pairs hold: 0.6 × 1.2 = 0.72 < 1.4, 1.6 × 1.2 = 1.92 < 3, 4 × 1.2 = 4.8 < 9. This is the fallback above; 10 m fills the span, so upright Archaeopteryx is 30 units, the swan 90, Deinonychus 204 and Iguanodon 600, with hit areas at the 140-wide minimum.
+- **Archaeopteryx is drawn with feathers**, as tail vanes, because Britannica Kids states a completely feathered body. Deinonychus is plain.
+- **How a bird's length is measured (the open check above).** The [Naturalis Biodiversity Center glossary](https://bris.linnaeus.naturalis.nl/linnaeus_ng/app/views/glossary/term.php?id=37440) defines total length as "from tip of bill to end of tail ... with the neck extended and the bill in line, as in a museum specimen"; Rasmussen and Anderton, *Birds of South Asia: The Ripley Guide* vol. 2, pp. 18 to 19 (quoted on Wikipedia, "Bird measurement") lay the bird on its back, neck stretched, bill to tail tip. So the flying swan's horizontal extent equals its length and the swan is built.
 
 ## Later
 
