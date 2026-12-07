@@ -6,20 +6,22 @@ import type { BandLevels } from '../../progress/difficulty';
  * (docs/definitions/common-ground.md). Everything is integers on cells numbered row-major `0 1 2 / 3 4 5`.
  */
 export const LEVELS: BandLevels = {
-  school: { min: 1, max: 5, order: [1, 2, 3, 5] },
-  grownup: { min: 3, max: 5 },
+  school: { min: 1, max: 6, order: [1, 2, 3, 5, 6] },
+  grownup: { min: 3, max: 6 },
 };
 
 export const describeLevel = (level: number) =>
-  level >= 5
-    ? 'Guess or ask: check which cards are guesses before arranging the room'
-    : level >= 4
-      ? 'Three residents: a drawing, drums and a reading chair on a bigger floor, a clear way from the door, and three wishes that cannot all be kept'
-      : level >= 3
-        ? 'Two residents: place a drawing and a drum so both friends’ needs are kept, then choose a plan'
-        : level >= 2
-          ? 'A request changed: the friend asks for the basket on a different side, so revise the room'
-          : 'A place for you: arrange two things so a friend’s two requests are kept';
+  level >= 6
+    ? 'Will it all fit: arrange the room, or show it cannot hold every need and choose a porch or taking turns'
+    : level >= 5
+      ? 'Guess or ask: check which cards are guesses before arranging the room'
+      : level >= 4
+        ? 'Three residents: a drawing, drums and a reading chair on a bigger floor, a clear way from the door, and three wishes that cannot all be kept'
+        : level >= 3
+          ? 'Two residents: place a drawing and a drum so both friends’ needs are kept, then choose a plan'
+          : level >= 2
+            ? 'A request changed: the friend asks for the basket on a different side, so revise the room'
+            : 'A place for you: arrange two things so a friend’s two requests are kept';
 
 export const COLS = 3;
 export const ROWS = 2;
