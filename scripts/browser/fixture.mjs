@@ -107,6 +107,8 @@ export async function createFixture(browser, suite) {
     (suite === 'driftcards' && ['4', '5', '6', '7'].includes(process.env.DRIFT_LEVELS)) ||
     // Filtered Drop's Journey plays in a touch-phone context.
     (suite === 'dropsjourney' && ['4', '5', '6'].includes(process.env.DROPS_LEVELS)) ||
+    // Island Bridges level 8 (Molecule seas) is played upright on a 390 × 844 touch phone.
+    (suite === 'bridgestouch' && process.env.BRIDGES_ONLY === '8') ||
     // The Mixed-Up Invitations is checked on a touch phone, upright and short, as well as turned.
     suite === 'invitations'
       ? { hasTouch: true, isMobile: true }
