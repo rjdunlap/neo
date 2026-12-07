@@ -148,7 +148,7 @@ All future work, one session each. Definitions use links and `git diff --check`;
 2. **Build Bond Beads 1–2** (**built 2026-10-24**, [PR #941](https://github.com/rjdunlap/neo/pull/941); the "Tidy" move and the 6–7-bead layout are cut for now): graph model and canonical matcher in `logic.ts` with rule tests; new-game check tier.
 3. **Build Bond Beads 3–4** (**built 2026-10-26**, [PR #1003](https://github.com/rjdunlap/neo/pull/1003)): rearrangement, the tally, alternative acceptance.
 4. **Define Bond Beads 5–8** (docs; **defined 2026-11-06**, [definition](../../definitions/bond-beads.md#levels-58-definition), with the session's source check of the molecule list in place of an educator review); then build 5–6 (**built 2026-11-06**) and 7 (**built 2026-11-06**, [PR #1322](https://github.com/rjdunlap/neo/pull/1322)); level 8 (9 beads) **cut 2026-11-06** because the landscape layout audit failed ([definition](../../definitions/bond-beads.md#level-8-cut-2026-11-06)).
-5. **Define Island Bridges molecule seas** after the same review: three authored seas with unique solutions (checked with the game's existing solver), a skin and naming; existing levels and pins preserved.
+5. **Define Island Bridges molecule seas** (in progress on `agy/docs-island-bridges-molecule-seas`) after the same review: three authored seas with unique solutions (checked with the game's existing solver), a skin and naming; existing levels and pins preserved.
 6. **Weigh It sealed-bag fizz** and **Stir and See "something new?"**: define after those Matter games exist and their reviewer is named.
 7. **Later:** "what's left?" for grown-ups; a reviewed model-kit card; acids and bases only after review.
 
