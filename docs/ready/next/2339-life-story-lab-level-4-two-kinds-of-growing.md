@@ -1,1 +1,0 @@
-**`life-story-lab` level 4, *Two kinds of growing*** (school; new interaction on a built game; [definition](../../definitions/life-story-lab-4.md)): slide the three-stage grasshopper ribbon (`egg`, `nymph`, `adult`) and snap its three-slot strip, compare `nymph` to `adult` (`wings`, `size`), then compare the four-stage butterfly and three-stage grasshopper strips.
