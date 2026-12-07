@@ -1,6 +1,6 @@
 # Recipe Workshop, levels 4–5: the school rung (definition)
 
-**Defined 2026-12-07, not built.** School levels 4, *Mend the bowl*, and 5, *Same ingredients, different result*, from the [first definition's What comes next](recipe-workshop.md#what-comes-next) and the [cooking-and-recipes study](../deep-dives/subjects/cooking-recipes.md#first-games-proposed-ladder)'s rows 4 and 5 (slice C7). Levels 1–3 and their rules are unchanged. Docs only: no code, voice line, art or save field exists yet.
+**Defined 2026-12-07; level 4 built 2026-12-07 (school 3–4 until level 5 lands and widens it to 3–5), level 5 not built.** School levels 4, *Mend the bowl*, and 5, *Same ingredients, different result*, from the [first definition's What comes next](recipe-workshop.md#what-comes-next) and the [cooking-and-recipes study](../deep-dives/subjects/cooking-recipes.md#first-games-proposed-ladder)'s rows 4 and 5 (slice C7). Levels 1–3 and their rules are unchanged. Docs only: no code, voice line, art or save field exists yet.
 
 ## Why this rung
 
