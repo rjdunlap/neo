@@ -72,7 +72,7 @@ A round pairs two different shapes over the same three pots: S with Y, S with H,
 
 ## Speech
 
-Lines use the `recipe.` prefix, which **is** rendered (`scripts/voice-clips/clips.mjs` lists it in `PREFIXES`; corrected 2026-12-07 when level 4 was built), so a new slot-free line needs a Better voice render. Level 4's instruction names the friend with a `{friend}` slot instead, which device speech says and needs no clip. Level 5's lines shipped as `recipesame.instruct`, `recipesame.stirred`, `recipesame.mixfirst`, `recipesame.order` and `recipesame.compare` on device speech (a prefix not yet rendered); a Better voice line renames them to `recipe.*` with clips. Instructions use `ctx.instruct`.
+Lines use the `recipe.` prefix, which **is** rendered (`scripts/voice-clips/clips.mjs` lists it in `PREFIXES`; corrected 2026-12-07 when level 4 was built), so a new slot-free line needs a Better voice render. Level 4's instruction names the friend with a `{friend}` slot instead, which device speech says and needs no clip. Level 5's lines shipped as `recipesame.*` on device speech and were renamed to `recipe.instruct.5`, `recipe.stirred`, `recipe.mixfirst`, `recipe.order` and `recipe.compare` with rendered clips on 2026-12-07. Instructions use `ctx.instruct`.
 
 - `recipe.instruct.4` (as built): "{friend} made this bowl, but it doesn't match the card yet. The pictures show what was done. Can you mend it?"
 - `recipe.instruct.5`: "Same pots, two different bowls. Make each one look like its picture."
