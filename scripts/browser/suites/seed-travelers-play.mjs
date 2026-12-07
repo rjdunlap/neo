@@ -319,10 +319,73 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     }
     await finished('seed-travelers');
     assert.deepEqual(await score(), [0, 1], 'level 6 saved 0 misses, 1 hint');
+
+    // Level 7, What would tell us?, still upright: a free "might" mark, Both, the no-helper test, Both again, the
+    // a requested hint (asked twice, counted once), the together test (three cards in the strip), the deciding test, one miss, then the helper that fits.
+    await launch('seed-travelers', 7, 'Mia', 'school');
+    await idle();
+    const claim7 = (m) => page.evaluate((m) => kit.tapOn(neo.scene.game.claims[m]), m);
+    const test7 = async (t) => {
+      await page.evaluate((t) => kit.tapOn(neo.scene.game.tests[t]), t);
+      await page.waitForFunction(() => neo.scene.game.busy, null, { timeout: 4000 });
+      await idle();
+    };
+    const pair7 = await page.evaluate(() => [...neo.scene.game.pair]);
+    await claim7(pair7[0]);
+    await page.waitForTimeout(400);
+    await page.evaluate(() => kit.tapOn(neo.scene.game.tests.onlyA));
+    await page.waitForTimeout(400);
+    assert.deepEqual(
+      await page.evaluate(() => [neo.scene.game.state.step, neo.scene.game.state.record.length]),
+      ['first', 0],
+      'a helper first is free, and a test waits for Both',
+    );
+    await claim7('both');
+    await page.waitForTimeout(400);
+    await test7('none');
+    await claim7('both');
+    await page.waitForTimeout(400);
+    const target7 = await page.evaluate(() => {
+      const g = neo.scene.game;
+      g.askForHint();
+      g.askForHint();
+      return [g.state.hintAction(), g.state.hints];
+    });
+    assert.ok(['onlyA', 'onlyB'].includes(target7[0].test), 'the hint points at a one-helper test');
+    assert.equal(target7[1], 1, 'a requested hint counts once');
+    await test7('together');
+    assert.deepEqual(
+      await page.evaluate(() => {
+        const g = neo.scene.game;
+        return [
+          g.state.step,
+          g.state.record,
+          g.state.misses,
+          g.state.stillFits().length,
+          g.stripCards.length,
+        ];
+      }),
+      ['test', ['none', 'together'], 0, 2, 3],
+      'two tests that tell nothing: still both, nothing counted, three cards in the strip',
+    );
+    await screenshot('seed-travelers-7-upright');
+    await test7(target7[0].test);
+    const fit7 = await page.evaluate(() => neo.scene.game.state.stillFits());
+    assert.equal(fit7.length, 1, 'a one-helper test tells them apart');
+    await claim7(pair7.find((h) => h !== fit7[0]));
+    await page.waitForTimeout(400);
+    assert.equal(
+      await page.evaluate(() => neo.scene.game.state.misses),
+      1,
+      'the ruled-out helper is one miss',
+    );
+    await claim7(fit7[0]);
+    await finished('seed-travelers');
+    assert.deepEqual(await score(), [1, 1], 'level 7 saved 1 miss, 1 hint');
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.waitForTimeout(400);
     log(
-      'Seed Travelers 1 and 3: level 1 bellows, one Replay, basket 0/0; level 3 portrait a plume-and-critter stay, Show a hint twice (counted once), both seeds delivered 0/1; level 4 both-changed test, one unsupported claim, a hint, the fair test 1/1; level 5 upright corky close-up, corky + bellows and hooky + stream stays, a hint, island and meadow deliveries 0/1; level 6 upright a not-joined tap, a run that stops, an undo hint counted once, both seeds planned and delivered 0/1; passed',
+      'Seed Travelers 1 and 3: level 1 bellows, one Replay, basket 0/0; level 3 portrait a plume-and-critter stay, Show a hint twice (counted once), both seeds delivered 0/1; level 4 both-changed test, one unsupported claim, a hint, the fair test 1/1; level 5 upright corky close-up, corky + bellows and hooky + stream stays, a hint, island and meadow deliveries 0/1; level 6 upright a not-joined tap, a run that stops, an undo hint counted once, both seeds planned and delivered 0/1; level 7 upright a free might, Both, two tests that tell nothing, a hint counted once, the deciding test, one miss, the helper that fits 1/1; passed',
     );
   }
   return { seedTravelersPlay };
