@@ -1,1 +1,0 @@
-**Define `observatory-files` seeded cluster and dust-cloud files** (docs only; from [its definition's Later note](../../definitions/observatory-files.md#later)): a unique-answer rule for seeded Cluster and Two-view files, whose models single out one of three candidates but never one of all sixteen settings, with the pool counts enumerated as level 6's table does.
