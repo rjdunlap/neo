@@ -73,4 +73,16 @@ export const VOICE = {
   'sealiftlesson1.why': ['Up or down, I count the same way from the water. Minus {n} just means {n} below.'],
   'sealiftlesson1.you': ['Your turn! Start at the water and count.'],
   'sealiftlesson1.seewhy': ['Start at the water and count to {want}.'],
+  // The pet's lesson at level 2 (a ride through the water, split at the water) and its see-why.
+  'sealiftlesson2.think': [
+    'My friend wants {n} down from {a} above. The water is in the way, so I split the ride there.',
+  ],
+  'sealiftlesson2.part': ['Going down {n} gets me to the water. Still {left} more to go.'],
+  'sealiftlesson2.more': ['{count}. That is {n} below the water.'],
+  'sealiftlesson2.why': ['So going down {n} is {a} to the water and {b} past it. I land {b} below.'],
+  'sealiftlesson2.start': [
+    'Now your friend wants to go {way} {n}. The first {a} take us to the water. You count the {left} more!',
+  ],
+  'sealiftlesson2.you': ['Your turn: count on past the water to finish {n} {way}.'],
+  'sealiftlesson2.seewhy': ['Split it at the water: {a} to get there, then {b} more. That is {want}.'],
 } satisfies Record<string, string[]>;
