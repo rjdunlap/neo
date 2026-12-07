@@ -1,0 +1,5 @@
+# 2026-12-07 — Define Pixel Pictures Two keys (PR #2907)
+
+**Changed:** Defined `pixel-pictures` level 14 *Two keys* (`docs/definitions/pixel-pictures-two-keys.md`), the how-computers-work study's first later rung after Picture Bytes: level 11's four cards under two shown keys (filled/empty and an authored two-colour pair), lit B, A, B across three rows, with the same cards read again through the other key after each right row. Queued the build line (`2559`) and removed the define line (`2529`) in `docs/ready/next/`; pointed `docs/definitions/picture-bytes.md` and `docs/deep-dives/subjects/how-computers-work.md` at the definition; added a docs-map line in `docs/README.md`.
+**Ran:** Read `src/games/pixel-pictures/logic.ts` for the next free level ID (14), the current school order, `BIT_COLORS` and `bitsLayout`; computed contrast ratios of the palette fills in `src/art/palette.ts` for the authored colour pairs (purple/yellow 2.57, red/yellow 2.40, blue/yellow 1.88, purple/pink 1.84); `node scripts/check-links.mjs` and `git diff --check`.
+**Not run:** `npm run typecheck`, unit tests, `npm run build` and browser suites (docs-only slice; no code or assets changed).
