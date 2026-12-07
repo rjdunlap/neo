@@ -19,6 +19,7 @@ import {
   type Unit,
 } from './logic';
 import { GO_H, GO_W, PATCH_HIT, PLAN_SEED, planLayout, STOP_HIT } from './plan';
+import { CLAIM, TEST_H, whyLayout } from './why';
 
 /** The critter's body centre above its feet (index.ts `BODY_Y`), where its tap circle sits. */
 const BODY_Y = -125;
@@ -178,4 +179,71 @@ it('level 6 matches the definition at 1024x768 and 768x1024', () => {
   expect(Math.round(up.at.bank.x)).toBe(538);
   expect(Math.round(up.at.garden.y)).toBe(696);
   expect(Math.round(up.go.y)).toBe(881);
+});
+
+/**
+ * Level 7 (docs/definitions/seed-travelers-7.md): four test cards and three claim cards are big enough, inside, apart and
+ * clear of the chrome and the pet's square, upright and sideways; the strip and diorama clear every target.
+ */
+describe.each(
+  Object.entries({
+    ...views,
+    '768x1024': { w: 768, h: 1024, scale: 1 },
+    '1024x768': computeView(1024, 768),
+    '1366x768': computeView(1366, 768),
+    'wide phone 844x390': computeView(844, 390),
+  }),
+)('Seed Travelers level 7 on %s', (_, v) => {
+  const L = whyLayout(v);
+  const targets = [
+    ...L.tests.map((p, i) => ({ what: `test ${i}`, x: p.x, y: p.y, w: L.testW, h: TEST_H })),
+    ...L.claims.map((p, i) => square(`claim ${i}`, p, CLAIM)),
+  ];
+  it('every target is big enough, inside, apart and clear of the chrome', () => {
+    expect(uprightProblems(v, targets)).toEqual([]);
+  });
+  it("the claims clear the pet's square, and the strip and diorama clear every target", () => {
+    for (const c of L.claims) expect(c.x - CLAIM / 2 > 220 || c.y + CLAIM / 2 < v.h - 220).toBe(true);
+    const strip = {
+      what: 'strip',
+      x: (L.strip[0].x + L.strip[4].x) / 2,
+      y: L.strip[0].y,
+      w: L.strip[4].x - L.strip[0].x + L.stripW,
+      h: L.stripH,
+    };
+    const diorama = {
+      what: 'diorama',
+      x: (L.hill.x + L.stop.x) / 2,
+      y: (L.top + L.bottom) / 2,
+      w: L.stop.x - L.hill.x,
+      h: L.bottom - L.top,
+    };
+    expect(
+      uprightProblems(v, [...targets, strip, diorama], 0).filter(
+        (p) => /strip|diorama/.test(p) && /overlaps/.test(p),
+      ),
+    ).toEqual([]);
+    expect(L.strip[4].x + L.stripW / 2).toBeLessThanOrEqual(v.w);
+  });
+});
+
+it('level 7 matches the definition at 768x1024 and 1024x768', () => {
+  const up = whyLayout({ w: 768, h: 1024 });
+  expect(up.tests.map((p) => Math.round(p.x))).toEqual([120, 296, 472, 648]);
+  expect(up.claims.map((p) => Math.round(p.x))).toEqual([320, 490, 660]);
+  expect(up.strip.map((p) => Math.round(p.x))).toEqual([92, 238, 384, 530, 676]);
+  expect([up.tests[0].y, up.claims[0].y].map(Math.round)).toEqual([625, 805]);
+  const side = whyLayout({ w: 1024, h: 768 });
+  expect(side.tests.map((p) => [Math.round(p.x), Math.round(p.y)])).toEqual([
+    [765, 180],
+    [925, 180],
+    [765, 330],
+    [925, 330],
+  ]);
+  expect(side.claims.map((p) => [Math.round(p.x), Math.round(p.y)])).toEqual([
+    [420, 645],
+    [590, 645],
+    [760, 645],
+  ]);
+  expect([side.hill.x, side.stop.x].map(Math.round)).toEqual([170, 520]);
 });

@@ -11,7 +11,7 @@
 | toddler | 1–2 |
 | preschool | 1–3 |
 | pre-K | 2–4 |
-| school | 3–6 |
+| school | 3–7 |
 
 | Level | Plays like |
 | --- | --- |
@@ -21,6 +21,7 @@
 | 4 | Change one thing |
 | 5 | A new way to travel |
 | 6 | Two patches, several plans |
+| 7 | What would tell us? |
 
 <!-- end generated -->
 
