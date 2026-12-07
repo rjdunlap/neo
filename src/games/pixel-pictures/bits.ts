@@ -303,6 +303,7 @@ export class BitsRound implements Game {
     if (this.index === 0)
       void this.ctx.instruct(
         this.keys ? 'pixel.keys.row' : this.whole ? 'pixel.bits.picture' : 'pixel.bits.row',
+        this.vars,
       );
     else if (this.keys && this.rows[this.index].lit !== this.rows[this.index - 1].lit)
       void this.ctx.say('pixel.keys.switch', this.vars);
@@ -631,15 +632,15 @@ export class BitsRound implements Game {
       const g = new Graphics();
       const c = new Container();
       c.addChild(g);
-      c.alpha = on ? 1 : 0.42;
+      c.alpha = on ? 1 : 0.55;
       g.roundRect(half.x - half.w / 2 + 8, half.y - half.h / 2 + 5, half.w - 16, half.h - 10, 14).stroke({
         width: on ? 6 : 2,
         color: on ? ink : LINE,
       });
       if (on)
-        g.moveTo(half.x - half.w / 2 + 16, half.y - 12)
-          .lineTo(half.x - half.w / 2 + 32, half.y)
-          .lineTo(half.x - half.w / 2 + 16, half.y + 12)
+        g.moveTo(half.x - half.w / 2 + 18, half.y - 14)
+          .lineTo(half.x - half.w / 2 + 38, half.y)
+          .lineTo(half.x - half.w / 2 + 18, half.y + 14)
           .closePath()
           .fill(ink);
       [true, false].forEach((one, n) => {
