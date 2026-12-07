@@ -185,7 +185,7 @@ Device and person checks stay open: whether a four-year-old follows the dotted d
 
 ## What comes next
 
-**Many routes** is [school level 4](drops-journey-4.md) (defined 2026-12-04): after the first trip reaches the postcard, a different second trip to the same place, both strips shown together; built 2026-12-04 ([PR #2789](https://github.com/rjdunlap/neo/pull/2789)). **Where it waits** at [school level 5](drops-journey-5.md) sorts pictured examples by whether a drop leaves its stop by sunset. Plants are [school level 6, *Through a tree*](drops-journey-6.md) (defined 2026-12-07): a tree on the hill takes the drop in through its roots and lets it out of its leaves as invisible vapour, with its own source check and overlap review. A grown-up or upper-school case could follow Forecast Detective. **Drift Cards** (oceans study) is now eligible for its own docs-only definition.
+**Many routes** is [school level 4](drops-journey-4.md) (defined 2026-12-04): after the first trip reaches the postcard, a different second trip to the same place, both strips shown together; built 2026-12-04 ([PR #2789](https://github.com/rjdunlap/neo/pull/2789)). **Where it waits** at [school level 5](drops-journey-5.md) sorts pictured examples by whether a drop leaves its stop by sunset. Plants are [school level 6, *Through a tree*](drops-journey-6.md) (defined 2026-12-06): a tree on the hill takes the drop in through its roots and lets it out of its leaves as invisible vapour, with its own source check and overlap review. A grown-up or upper-school case could follow Forecast Detective. **Drift Cards** (oceans study) is now eligible for its own docs-only definition.
 
 ## Open decisions
 
