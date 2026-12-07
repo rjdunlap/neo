@@ -32,6 +32,8 @@ import {
   firstWrong,
   hintFor,
   hintLine,
+  lampShift,
+  lampsAt,
   missLine,
   nearestMark,
   part,
@@ -49,7 +51,7 @@ import {
   type Step,
   type Wrong,
 } from './logic';
-import { SHADE, CLOTH, lamp } from './common';
+import { SHADE, CLOTH, PALE, lamp } from './common';
 
 /** The size, miss and hint ids are computed in `voice.ts`; `voice.test.ts` checks each one the pools produce has a line. */
 const line = (id: string) => id as LineId;
@@ -189,7 +191,8 @@ class Round implements Game {
       }),
     );
     this.sizes = [0, 1, 2].map(() => {
-      const t = label('', 18);
+      // 21 so the chip's size reads at about 10 px on a sideways phone (18 was 8.6 px).
+      const t = label('', 21);
       t.eventMode = 'none';
       this.root.addChild(t);
       return t;
@@ -292,7 +295,9 @@ class Round implements Game {
           ? 'shadow.start.dark'
           : level === 3
             ? 'shadow.start.turn'
-            : 'shadow.start.swap';
+            : level === 4
+              ? 'shadow.start.swap'
+              : 'shadowtwo.start';
     void this.ctx.instruct(instruction);
   }
 
@@ -436,7 +441,7 @@ class Round implements Game {
       void ctx.say('shadow.next');
       return;
     }
-    await ctx.say('shadow.done');
+    await ctx.say(ctx.level === 5 ? 'shadowtwo.done' : 'shadow.done');
     if (ctx.alive) ctx.finish(tally(this.counts));
   }
 
@@ -457,18 +462,30 @@ class Round implements Game {
     // The cloth's paper card is drawn on the backdrop; this layer stays flat so shadows match the dashed outline exactly.
     g.rect(x0, py(GRID_H), screen.w, screen.h).fill(CLOTH);
     if (this.hint) {
-      const want = part(this.board.solution[this.hint.rail]);
-      g.rect(px(SPOTS[this.hint.rail] - want.w / 2), py(want.h), want.w * sq, want.h * sq).fill({
+      const solved = this.board.solution[this.hint.rail];
+      const want = part(solved);
+      // With two lamps the part's two shadows sit `spread` squares to each side of its spot.
+      const spread = this.ctx.level === 5 ? lampShift(solved.mark) : 0;
+      const left = SPOTS[this.hint.rail] - spread - want.w / 2;
+      g.rect(px(left), py(want.h), (want.w + spread * 2) * sq, want.h * sq).fill({
         color: swatch.yellow.fill,
         alpha: 0.45,
       });
     }
     const now = this.standing();
-    if (this.lit)
+    const sides = lampsAt(this.ctx.level);
+    const two = sides.length > 1;
+    /** Height at `x` of the arrangement's shadow from each lamp: [dark core, whole shadow]. One lamp: both the same. */
+    const heights = (arr: Arrangement, x: number) => {
+      const hs = sides.map((side) => Math.max(...arr.map((p, rail) => partHeight(p, rail, x, side))));
+      return [Math.min(...hs), Math.max(...hs)] as const;
+    };
+    if (this.lit && !two)
       now.forEach((p, rail) => {
         const { shape, w, h } = part(p);
         drawCutout(g, { shape, w, h }, px(SPOTS[rail]), y0, sq, SHADE);
       });
+    if (this.lit && two) this.drawTwoShadows(g, (x) => heights(now, x), px, py);
     for (let i = 0; i <= GRID_W; i++)
       g.moveTo(px(i), py(0))
         .lineTo(px(i), py(GRID_H))
@@ -488,33 +505,38 @@ class Round implements Game {
     for (const spot of SPOTS)
       g.poly([px(spot) - 7, y0 + 12, px(spot), y0 + 2, px(spot) + 7, y0 + 12]).fill(wood.line);
 
-    const want = (x: number) => shadowHeight(this.board.solution, x);
+    const wantBoth = (x: number) => heights(this.board.solution, x);
+    const want = (x: number) => (two ? wantBoth(x)[1] : shadowHeight(this.board.solution, x));
     if (this.lit && this.wrong) {
-      const got = (x: number) => Math.max(...now.map((p, rail) => partHeight(p, rail, x)));
-      // Shadow outside the outline: upright strokes. Outline left uncovered: level strokes. Hatching as well as colour.
-      // A stroke with no new path would redraw the last shape, so each group strokes only what it added.
-      let strokes = 0;
-      for (let x = 0.25; x < GRID_W; x += 0.5)
-        if (got(x) > want(x) + 1e-6) {
-          g.moveTo(px(x), py(want(x))).lineTo(px(x), py(got(x)));
-          strokes++;
-        }
-      if (strokes) g.stroke({ color: swatch.orange.fill, width: 3 });
-      strokes = 0;
-      for (let h = 0.25; h < GRID_H; h += 0.5) {
-        let from: number | null = null;
-        for (let i = 0; i <= GRID_W * 8; i++) {
-          const x = i / 8;
-          const open = i < GRID_W * 8 && got(x) < h && h < want(x);
-          if (open && from === null) from = x;
-          if (!open && from !== null) {
-            g.moveTo(px(from), py(h)).lineTo(px(x), py(h));
+      // Judged on the whole shadow, and with two lamps on the dark core as well.
+      for (const edge of two ? [1, 0] : [1]) {
+        const got = (x: number) => heights(now, x)[edge];
+        const goal = (x: number) => wantBoth(x)[edge];
+        // Shadow outside the outline: upright strokes. Outline left uncovered: level strokes. Hatching as well as colour.
+        // A stroke with no new path would redraw the last shape, so each group strokes only what it added.
+        let strokes = 0;
+        for (let x = 0.25; x < GRID_W; x += 0.5)
+          if (got(x) > goal(x) + 1e-6) {
+            g.moveTo(px(x), py(goal(x))).lineTo(px(x), py(got(x)));
             strokes++;
-            from = null;
+          }
+        if (strokes) g.stroke({ color: swatch.orange.fill, width: 3 });
+        strokes = 0;
+        for (let h = 0.25; h < GRID_H; h += 0.5) {
+          let from: number | null = null;
+          for (let i = 0; i <= GRID_W * 8; i++) {
+            const x = i / 8;
+            const open = i < GRID_W * 8 && got(x) < h && h < goal(x);
+            if (open && from === null) from = x;
+            if (!open && from !== null) {
+              g.moveTo(px(from), py(h)).lineTo(px(x), py(h));
+              strokes++;
+              from = null;
+            }
           }
         }
+        if (strokes) g.stroke({ color: swatch.blue.line, width: 3 });
       }
-      if (strokes) g.stroke({ color: swatch.blue.line, width: 3 });
     }
     const pts = [{ x: px(0), y: py(0) }];
     for (let i = 0; i <= GRID_W * 32; i++)
@@ -525,11 +547,73 @@ class Round implements Game {
     g.stroke({ color: CLOTH, width: 8, cap: 'round' });
     dashed(g, pts, 12, 8);
     g.stroke({ color: ink, width: 4, cap: 'round' });
+    if (two) {
+      // The dark core's edge: a dotted line inside the dashed one, drawn only where both lamps are blocked.
+      const runs: { x: number; y: number }[][] = [];
+      let run: { x: number; y: number }[] | null = null;
+      for (let i = 0; i <= GRID_W * 32; i++) {
+        const x = Math.min(GRID_W - 1e-9, i / 32);
+        const core = wantBoth(x)[0];
+        if (core > 1e-6) {
+          if (!run) runs.push((run = [{ x: px(x), y: py(0) }]));
+          run.push({ x: px(x), y: py(core) });
+        } else if (run) {
+          run.push({ x: px(x), y: py(0) });
+          run = null;
+        }
+      }
+      for (const dots of runs) dashed(g, dots, 0.1, 9);
+      if (runs.length) g.stroke({ color: CLOTH, width: 9, cap: 'round' });
+      for (const dots of runs) dashed(g, dots, 0.1, 9);
+      if (runs.length) g.stroke({ color: ink, width: 5, cap: 'round' });
+    }
     for (let rail = 0; rail < this.windows; rail++) {
       const { h } = part(this.board.solution[rail]);
       const s = Math.max(0.3, Math.min(0.8, h * 0.14)) * sq;
       g.rect(px(SPOTS[rail]) - s / 2, py(h * 0.4) - s / 2, s, s).fill(swatch.yellow.fill);
     }
+  }
+
+  /**
+   * Two lamps' shadow: the pale half-shadow where one lamp is blocked, hatched on the diagonal so it reads apart from
+   * the dark core without colour, then the dark core where both are.
+   */
+  private drawTwoShadows(
+    g: Graphics,
+    at: (x: number) => readonly [number, number],
+    px: (x: number) => number,
+    py: (h: number) => number,
+  ) {
+    const steps = GRID_W * 32;
+    const xs = Array.from({ length: steps + 1 }, (_, i) => Math.min(GRID_W - 1e-9, i / 32));
+    const hs = xs.map(at);
+    const region = (edge: 0 | 1) => [
+      px(0),
+      py(0),
+      ...xs.flatMap((x, i) => [px(x), py(hs[i][edge])]),
+      px(GRID_W),
+      py(0),
+    ];
+    g.poly(region(1)).fill(PALE);
+    // Hatching: lines rising to the right every half square, kept to where only one lamp is blocked.
+    let strokes = 0;
+    for (let c = -GRID_H; c < GRID_W; c += 0.5) {
+      let from: number | null = null;
+      for (let i = 0; i <= GRID_H * 16; i++) {
+        const h = i / 16;
+        const x = c + h;
+        const k = Math.round(x * 32);
+        const open = k >= 0 && k <= steps && i < GRID_H * 16 && hs[k][0] < h && h < hs[k][1];
+        if (open && from === null) from = h;
+        if (!open && from !== null) {
+          g.moveTo(px(c + from), py(from)).lineTo(px(c + h), py(h));
+          strokes++;
+          from = null;
+        }
+      }
+    }
+    if (strokes) g.stroke({ color: SHADE, width: 2, alpha: 0.7 });
+    g.poly(region(0)).fill(SHADE);
   }
 
   /** Where a rail's table line and mark numbers sit under its handle. */
@@ -570,7 +654,13 @@ class Round implements Game {
       const at = this.railLine(r);
       g.moveTo(r.lampX, at.y).lineTo(r.screenX, at.y).stroke({ color: wood.line, width: 5, cap: 'round' });
       g.roundRect(r.screenX - 4, at.y - 50, 8, 56, 3).fill(swatch.lavender.line);
-      lamp(g, r.lampX, at.y - 12, 0.8, this.lit);
+      if (this.ctx.level === 5) {
+        // Two lamps side by side, smaller, so the pair fits where the single lamp stands.
+        // Sideways the chip ends right at the rail's start, so the pair stands just inside the rail there.
+        const [a, b] = layout.upright ? [-9, 9] : [5, 19];
+        lamp(g, r.lampX + a, at.y - 10, 0.6, this.lit);
+        lamp(g, r.lampX + b, at.y - 10, 0.6, this.lit);
+      } else lamp(g, r.lampX, at.y - 12, 0.8, this.lit);
       MARKS.forEach((mark, i) => {
         const x = markX(r, mark);
         const target = pointed && this.hint?.kind === 'mark' && this.hint.mark === mark;
@@ -600,7 +690,7 @@ class Round implements Game {
         });
       drawCutout(g, cutout, chip.x, chip.y + 6, 13, swatch.coral.line);
       this.sizes[rail].text = `${cutout.w} × ${cutout.h}`;
-      this.sizes[rail].position.set(chip.x, chip.y + chip.h / 2 - 12);
+      this.sizes[rail].position.set(chip.x, chip.y + chip.h / 2 - 13);
       place(this.chips[rail], chip);
 
       const diagnostic = this.diagnostics[rail];

@@ -61,7 +61,7 @@ export interface CaptionPlace {
 }
 
 /** The band's place for a screen: never over the view the game lays out in. */
-export function captionPlace(view: View, on: boolean): CaptionPlace {
+export function captionPlace(view: View, on: boolean, bubbleWidth = BUBBLE_W): CaptionPlace {
   const none: CaptionPlace = { mode: 'none', game: view, dx: 0, band: null };
   if (!on) return none;
   const bubbleH = BUBBLE_TEXT_H + 2 * BUBBLE.railPadY + BUBBLE.tail;
@@ -69,7 +69,7 @@ export function captionPlace(view: View, on: boolean): CaptionPlace {
     mode: 'bubble',
     game: view,
     dx: 0,
-    band: { x: 0, y: view.h - BUBBLE_FOOT - bubbleH, w: Math.min(view.w, BUBBLE_W), h: bubbleH },
+    band: { x: 0, y: view.h - BUBBLE_FOOT - bubbleH, w: Math.min(view.w, BUBBLE_W, bubbleWidth), h: bubbleH },
   };
   if (view.upright) {
     // Half a unit of slack: a 375 × 667 phone is 1,366.016 units tall.

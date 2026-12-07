@@ -15,7 +15,17 @@ import {
   type Rect,
 } from './puddle-lens/logic';
 import { frameFor, UPRIGHT_DESIGN } from './ribbon-workshop/frame';
-import { CAPACITY, ROW_TICKS, trayLayout, UNIT, type Piece } from './ribbon-workshop/logic';
+import {
+  CAPACITY,
+  ROW_TICKS,
+  SIXTHS_CONTROL_X,
+  SIXTHS_TILE_SIZE,
+  SIXTHS_TILE_XS,
+  SIXTHS_TILE_YS,
+  trayLayout,
+  UNIT,
+  type Piece,
+} from './ribbon-workshop/logic';
 import { uprightProblems, UPRIGHT_VIEWS, type Target } from './upright-check';
 
 /**
@@ -149,6 +159,30 @@ describe.each(Object.entries(views))('Ribbon Workshop upright on %s', (name, v) 
     ] as const)
       out.push(real(what, x, y, 120, 120));
     expect(uprightProblems(v, out, 64)).toEqual([]);
+  });
+
+  it('keeps Five sixths (level 5) 8 tiles and 4 controls >= 100 logical units, apart and off corners', () => {
+    const out: Target[] = [];
+    for (let row = 0; row < 2; row++)
+      for (let col = 0; col < 4; col++)
+        out.push(
+          real(
+            `tile ${row * 4 + col}`,
+            SIXTHS_TILE_XS[col] + SIXTHS_TILE_SIZE / 2,
+            SIXTHS_TILE_YS[row],
+            SIXTHS_TILE_SIZE,
+            SIXTHS_TILE_SIZE,
+          ),
+        );
+    const ctrlX = SIXTHS_CONTROL_X + SIXTHS_TILE_SIZE / 2;
+    for (const [what, y] of [
+      ['undo', 76],
+      ['marks', 228],
+      ['bow', 380],
+      ['scissors', 560],
+    ] as const)
+      out.push(real(what, ctrlX, y, SIXTHS_TILE_SIZE, SIXTHS_TILE_SIZE));
+    expect(uprightProblems(v, out, 100)).toEqual([]);
   });
 
   it('keeps every target a thumb wide on a 390-wide phone', () => {

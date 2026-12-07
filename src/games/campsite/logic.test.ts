@@ -4,7 +4,10 @@ import {
   BIG_CAMPS,
   CAMP,
   LEVELS,
+  MID_CAMPS,
   bigCamp,
+  campFrom,
+  midCamp,
   bigHint,
   campKey,
   solveAll,
@@ -175,8 +178,11 @@ describe('Campsite pack-up reasons', () => {
 describe('level 2: big camps', () => {
   const all = BIG_CAMPS.flatMap((_, pick) => [0, 1, 2, 3, 4, 5, 6, 7].map((turn) => bigCamp(pick, turn)));
 
-  it('grown-ups play levels 1 and 2; school keeps level 1', () => {
-    expect(LEVELS).toEqual({ school: { min: 1, max: 1 }, grownup: { min: 1, max: 2 } });
+  it('school plays levels 1 then 3; grown-ups 1, 3, then 2', () => {
+    expect(LEVELS).toEqual({
+      school: { min: 1, max: 3, order: [1, 3] },
+      grownup: { min: 1, max: 3, order: [1, 3, 2] },
+    });
   });
 
   it('every bank camp, in every turn, is 7 × 7 with eight trees and exactly one answer', () => {
@@ -226,5 +232,72 @@ describe('level 2: big camps', () => {
       expect(judge(camp, tents)).toEqual({ kind: 'solved' });
       expect(bigHint(camp, tents)).toBeNull();
     }
+  });
+});
+
+describe('level 3: a bigger camp', () => {
+  const all = MID_CAMPS.flatMap((_, pick) => [0, 1, 2, 3, 4, 5, 6, 7].map((turn) => midCamp(pick, turn)));
+
+  it('every bank camp, in every turn, is 5 × 5 with five trees, exactly one answer and a zero line to open on', () => {
+    expect(MID_CAMPS).toHaveLength(8);
+    for (const camp of all) {
+      expect(camp.n).toBe(5);
+      expect(camp.trees).toHaveLength(5);
+      const answers = solveAll(camp, 3);
+      expect(answers).toHaveLength(1);
+      expect(campKey(answers[0])).toBe(campKey(camp.solution));
+      expect(judge(camp, camp.solution)).toEqual({ kind: 'solved' });
+      expect([...camp.rows, ...camp.cols]).toContain(0);
+    }
+  });
+
+  it('the rule solver finishes every camp in five steps, each written camp uses two reasons, and the bank uses all three', () => {
+    const whys = new Set<string>();
+    for (const camp of all) {
+      const { steps, done } = solveBig(camp);
+      expect(done).toBe(true);
+      expect(steps).toHaveLength(5);
+      for (const st of steps) whys.add(st.why);
+    }
+    expect([...whys].sort()).toEqual(['col', 'row', 'tree']);
+    for (const rows of MID_CAMPS)
+      expect(new Set(solveBig(campFrom(rows)).steps.map((st) => st.why)).size).toBeGreaterThanOrEqual(2);
+  });
+
+  it('no two bank camps share a turn, and each turns into eight different camps', () => {
+    const seen = new Set<string>();
+    for (const rows of MID_CAMPS) {
+      const mine = new Set([0, 1, 2, 3, 4, 5, 6, 7].map((t) => turned(rows, t).join('/')));
+      expect(mine.size).toBe(8);
+      for (const k of mine) {
+        expect(seen.has(k)).toBe(false);
+        seen.add(k);
+      }
+    }
+  });
+
+  it('help reaches the answer from scrambled starts and is null once solved', () => {
+    const rng = new Rng(23);
+    for (const camp of all) {
+      const grass = Array.from({ length: 25 }, (_, s) => s).filter((s) => !camp.trees.includes(s));
+      let tents: number[] = rng.shuffle([...grass]).slice(0, 3);
+      for (let n = 0; n < 12 && judge(camp, tents).kind !== 'solved'; n++) {
+        const h = bigHint(camp, tents)!;
+        expect(h).not.toBeNull();
+        if (h.kind === 'pack') {
+          expect(camp.solution).not.toContain(h.cell);
+          tents = tents.filter((t) => t !== h.cell);
+        } else {
+          expect(camp.solution).toContain(h.cell);
+          tents = [...tents, h.cell];
+        }
+      }
+      expect(judge(camp, tents)).toEqual({ kind: 'solved' });
+      expect(bigHint(camp, tents)).toBeNull();
+    }
+  });
+
+  it('level 2’s bank is unchanged by the shared bank picker', () => {
+    expect(bigCamp(2, 5)).toEqual(bigCamp(2, 5, BIG_CAMPS));
   });
 });

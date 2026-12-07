@@ -1,0 +1,5 @@
+# 2026-12-04 — Adventure Walk level 7, My trail (PR #2809)
+
+**Changed:** school level 7 *My trail* (`order: [3, 4, 5, 7, 6]`): `drawWay` and `drawnRoute` in `logic.ts`; ribbon and lit-half drawing in `art.ts` (`mapTile(..., walked)`) and `game.ts`; level 7 card steps/note in `howto.ts`; `adventurewalk` browser case extended with level 7 upright phone play and screenshot.
+**Ran:** `npm run typecheck`, `npm run format:check`, `npm run lint`, `npx vitest run src/games/adventure-walk src/content/barrels.test.ts src/content/howto.test.ts` (176 tests passed: 91 rule tests including 500 seeds and all 32 drawn trails, 60 upright layout tests across levels 1–7, 3 barrels, 22 howto), `npm run game-docs`, `BROWSER_SUITE=adventurewalk,fingerdemo FINGER_ONLY=adventure-walk FINGER_LEVELS=7` with `VITE_SPEECH=off` (PASS: `adventurewalk` levels 1, 3, 4, 5, 6 and 7 with 390×844 phone screenshot inspected; PASS: `fingerdemo` level 7 in 19.6 s), `node scripts/check-links.mjs`, `git diff --check`.
+**Not run:** full `npm test` and `npm run build` (CI runs both).

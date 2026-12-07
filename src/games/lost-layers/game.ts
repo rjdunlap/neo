@@ -13,6 +13,9 @@ import {
   CARD_H,
   CARD_W,
   claim,
+  CLIFF_NAME,
+  cliffColumn,
+  cliffCreatures,
   COL_W,
   commitLook,
   cove,
@@ -22,6 +25,7 @@ import {
   glowing,
   gull,
   help,
+  isCliff,
   layersLayout,
   LENS_R,
   LOOK_H,
@@ -38,12 +42,15 @@ import {
   SLOT_H,
   SLOT_W,
   story,
+  THIRD_W,
   ties,
   type Case,
+  type CliffId,
   type Claim,
   type LayersLayout,
   type Layer,
   type LookId,
+  type Picture,
   type Placement,
   type Reason,
   type RoundState,
@@ -146,6 +153,61 @@ function lookArt(c: Case, look: LookId): Graphics {
   return g;
 }
 
+/** A level-3 cliff card: a tiny column of the cliff's layers over its name. */
+function cliffArt(c: Case, id: CliffId): Container {
+  const box = new Container();
+  const g = new Graphics();
+  const layers = cliffColumn(c, id).layers;
+  const lh = 18,
+    w = 60;
+  layers.forEach((l, i) => {
+    const y = -4 - (i + 0.5) * lh;
+    g.rect(-w / 2, y - lh / 2, w, lh)
+      .fill(l.picture ? ROCK[l.picture] : MUD)
+      .stroke({ width: 2, color: l.picture ? ROCK_LINE : MUD_LINE });
+    if (l.picture) drawPicture(g, l.picture, 0, y, 0.24);
+  });
+  const name = new Text({
+    text: CLIFF_NAME[id].replace(' ', '\n'),
+    style: { fontFamily: FONT, fontSize: 21, fontWeight: '700', fill: ink, align: 'center', lineHeight: 22 },
+  });
+  name.anchor.set(0.5, 0);
+  name.y = 2;
+  box.addChild(g, name);
+  return box;
+}
+
+/** A level-3 row card: a small Gull Cliff with the new creature's ghost on the row its piece fits. */
+function rowArt(c: Case, rows: Placement): Container {
+  const box = new Container();
+  const g = new Graphics();
+  const rh = 14,
+    w = 44,
+    x = -50,
+    bottom = (ROWS * rh) / 2;
+  const ry = (r: number) => bottom - (r - 0.5) * rh;
+  gull(c).forEach((l, i) =>
+    g
+      .rect(x - w / 2, ry(i + 1) - rh / 2, w, rh)
+      .fill(l.picture ? ROCK[l.picture] : MUD)
+      .stroke({ width: 2, color: MUD_LINE }),
+  );
+  const q = c.q!;
+  const gy = ry(rows[1]);
+  g.rect(x - w / 2, gy - rh / 2, w, rh).fill({ color: ROCK[q], alpha: 0.8 });
+  g.circle(x, gy, 5).fill({ color: ink, alpha: 0.6 });
+  g.roundRect(8, -32, 80, 64, 18).fill(ROCK[q]).stroke({ width: 3, color: ROCK_LINE });
+  drawPicture(g, q, 48, -4, 0.7, 0.55);
+  g.moveTo(x + w / 2 + 4, gy)
+    .lineTo(8, 0)
+    .stroke({ width: 3, color: ink, alpha: 0.5 });
+  box.addChild(g);
+  return box;
+}
+
+/** "a fan fern and a dot snail" */
+const kept = (ps: Picture[]): string => ps.map((p) => `a ${CREATURE[p]}`).join(' and ');
+
 /* The game --------------------------------------------------------------------------------------- */
 
 interface Piece {
@@ -178,11 +240,21 @@ class LostLayers implements Game {
   slot: LookId | null = null;
   /** The stripe the look found on Shell Cove's mud, once seen. */
   stripeSeen = false;
+  /** Level 3: the cliff laid beside Gull Cliff, if one is showing. */
+  laid: CliffId | null = null;
 
   private L: LayersLayout;
   private view: View;
   private readonly bg = new Graphics();
   private readonly cliffs = new Graphics();
+  /** Level 3: the laid cliff's column, its name and its ties to Gull Cliff. */
+  private readonly third = new Container();
+  private readonly thirdArt = new Graphics();
+  private thirdBob = 0;
+  /** The "older" word beside Gull Cliff's arrow, hidden while a laid cliff covers that strip. */
+  private older: Text | null = null;
+  private readonly fitsFace = new Container();
+  private readonly layFace = new Container();
   private readonly labels = new Container();
   private readonly marks = new Graphics();
   private readonly glow = new Graphics();
@@ -220,12 +292,16 @@ class LostLayers implements Game {
     for (const g of [this.cliffs, this.marks, this.glow, this.cardSlots]) g.eventMode = 'none';
     this.labels.eventMode = 'none';
     this.lens.addChild(this.lensArt);
+    this.third.addChild(this.thirdArt);
+    this.third.eventMode = 'none';
+    this.third.visible = false;
     this.lens.visible = false;
     this.lens.hitArea = new Rectangle(-4000, -4000, 8000, 8000);
     onTap(this.lens, () => this.closeLens(), { cooldown: 300 });
     s.addChild(
       this.bg,
       this.cliffs,
+      this.third,
       this.labels,
       this.cardSlots,
       this.marks,
@@ -254,7 +330,8 @@ class LostLayers implements Game {
   }
 
   start() {
-    if (this.level >= 2) void this.ctx.instruct('lost-layers.look-intro');
+    if (this.level >= 3) void this.ctx.instruct('lost-layers.l3-intro', { creature: this.creature });
+    else if (this.level >= 2) void this.ctx.instruct('lost-layers.look-intro');
     else
       void this.ctx.instruct('lost-layers.intro', {
         first: CREATURE[this.c.pictures[0]],
@@ -273,23 +350,45 @@ class LostLayers implements Game {
         .fill(swatch.green.fill)
         .stroke({ width: 5, color: swatch.green.line }),
     );
-    const icon = new Graphics();
-    if (this.level >= 2) lensIcon(icon, -52, -6, 20);
-    else
-      icon
+    const face = (into: Container, text: string, drawIcon: (g: Graphics) => void) => {
+      const icon = new Graphics();
+      drawIcon(icon);
+      const label = new Text({
+        text,
+        style: { fontFamily: FONT, fontSize: 34, fontWeight: '700', fill: 0xffffff },
+      });
+      label.anchor.set(0.5);
+      label.x = 22;
+      into.addChild(icon, label);
+      a.addChild(into);
+    };
+    const tick = (g: Graphics) =>
+      g
         .moveTo(-72, 0)
         .lineTo(-58, 16)
         .lineTo(-34, -16)
         .stroke({ width: 9, color: 0xffffff, cap: 'round', join: 'round' });
-    const label = new Text({
-      text: this.level >= 2 ? 'Look' : 'It fits',
-      style: { fontFamily: FONT, fontSize: 34, fontWeight: '700', fill: 0xffffff },
-    });
-    label.anchor.set(0.5);
-    label.x = 22;
-    a.addChild(icon, label);
+    if (this.level === 2) face(this.layFace, 'Look', (g) => lensIcon(g, -52, -6, 20));
+    else face(this.fitsFace, 'It fits', tick);
+    if (this.level >= 3) {
+      // Level 3 lays a cliff once both rows are stamped: three small layers stand for it.
+      face(this.layFace, 'Lay it', (g) => {
+        for (let i = 0; i < 3; i++)
+          g.rect(-78, 8 - i * 16, 46, 14)
+            .fill(i === 1 ? 0xffffff : swatch.green.line)
+            .stroke({ width: 3, color: 0xffffff });
+      });
+      this.layFace.visible = false;
+    }
     a.hitArea = new Rectangle(-BTN_W / 2, -BTN_H / 2, BTN_W, BTN_H);
-    onTap(a, () => void (this.level >= 2 ? this.pressLook() : this.pressFits()), { cooldown: 400 });
+    onTap(
+      a,
+      () =>
+        void (this.level === 2 || (this.level >= 3 && currentStep(this.state) !== 'arrange')
+          ? this.pressLook()
+          : this.pressFits()),
+      { cooldown: 400 },
+    );
 
     const b = this.cantTellBtn;
     b.addChild(
@@ -316,7 +415,12 @@ class LostLayers implements Game {
           .stroke({ width: 5, color: wood.line }),
       );
       const g = new Graphics();
-      lensIcon(g, 0, -6, 26);
+      if (this.level >= 3)
+        for (let i = 0; i < 3; i++)
+          g.rect(-30, 14 - i * 22, 60, 20)
+            .fill(MUD)
+            .stroke({ width: 3, color: MUD_LINE });
+      else lensIcon(g, 0, -6, 26);
       g.alpha = 0.25;
       this.slotNode.addChild(g);
       this.slotNode.eventMode = 'none';
@@ -363,7 +467,7 @@ class LostLayers implements Game {
   private buildLooks() {
     for (const look of this.c.looks) {
       const node = new Container();
-      node.addChild(card(LOOK_W, LOOK_H), lookArt(this.c, look));
+      node.addChild(card(LOOK_W, LOOK_H), isCliff(look) ? cliffArt(this.c, look) : lookArt(this.c, look));
       node.hitArea = new Rectangle(-LOOK_W / 2, -LOOK_H / 2, LOOK_W, LOOK_H);
       this.controls.addChild(node);
       const lc: LookCard = { look, node, drag: null as unknown as DragHandle };
@@ -378,7 +482,10 @@ class LostLayers implements Game {
   private addCard(placement: Placement, animate: boolean) {
     const st = story(this.c, placement);
     const node = new Container();
-    node.addChild(card(CARD_W, CARD_H, swatch.yellow.line), storyArt(this.c, placement));
+    node.addChild(
+      card(CARD_W, CARD_H, swatch.yellow.line),
+      this.level >= 3 ? rowArt(this.c, placement) : storyArt(this.c, placement),
+    );
     node.hitArea = new Rectangle(-CARD_W / 2, -CARD_H / 2, CARD_W, CARD_H);
     onTap(node, () => void this.pressClaim(st), { cooldown: 400 });
     this.controls.addChild(node);
@@ -442,6 +549,7 @@ class LostLayers implements Game {
     older.rotation = -Math.PI / 2;
     older.position.set(ax - 16, ay + 30);
     this.labels.addChild(older);
+    this.older = older;
     const cs = this.cardSlots.clear();
     for (const p of L.cards)
       cs.roundRect(p.x - CARD_W / 2, p.y - CARD_H / 2, CARD_W, CARD_H, 18).stroke({
@@ -464,7 +572,68 @@ class LostLayers implements Game {
       lc.node.position.set(lc.drag.home.x, lc.drag.home.y);
     });
     this.lens.position.set(L.lens.x, L.lens.y);
+    this.showCliffCards();
+    this.drawThird();
     this.drawMarks();
+  }
+
+  /** Level 3: the cliff cards and slot wait until both rows are stamped, and hide while a laid cliff shows. */
+  private showCliffCards() {
+    if (this.level < 3) return;
+    const step = currentStep(this.state);
+    const show = step === 'look' && !this.laid;
+    for (const lc of this.looks) lc.node.visible = show;
+    this.slotNode.visible = show;
+    this.layFace.visible = step !== 'arrange';
+    this.fitsFace.visible = step === 'arrange';
+    // Once Driftwood Point is laid, the answer is a row card: the spent Lay it button steps aside.
+    this.actionBtn.visible = step !== 'claim';
+  }
+
+  /** Level 3: the laid cliff beside Gull Cliff, settled on its tie row (or bobbing, when it shares nothing). */
+  private drawThird() {
+    const id = this.laid;
+    this.third.visible = !!id;
+    if (this.older) this.older.visible = !id;
+    if (!id) return;
+    const L = this.L,
+      g = this.thirdArt.clear();
+    while (this.third.children.length > 1) this.third.removeChildAt(1).destroy();
+    const col = cliffColumn(this.c, id);
+    const base = col.base ?? 2;
+    const x = L.third.x,
+      gx = L.gullX;
+    const shared = new Set([this.c.pictures[1], this.c.pictures[2]]);
+    col.layers.forEach((layer, k) => {
+      const y = rowY(L, base + k);
+      drawLayer(g, layer, x + THIRD_W / 2, y, THIRD_W, ROW_H, false);
+      const tieShared = col.base !== null && layer.picture && shared.has(layer.picture);
+      if (tieShared)
+        g.moveTo(x + THIRD_W + 2, y)
+          .lineTo(gx - 2, y)
+          .stroke({ width: 7, color: swatch.green.line, cap: 'round' });
+      else if (col.base === null && layer.picture)
+        for (let d = x + THIRD_W + 2; d < gx - 2; d += 8)
+          g.moveTo(d, y)
+            .lineTo(Math.min(d + 4, gx - 2), y)
+            .stroke({ width: 4, color: 0x8a8a8a });
+    });
+    const top = rowY(L, base + col.layers.length - 1) - ROW_H / 2;
+    g.rect(x, top, THIRD_W, col.layers.length * ROW_H).stroke({ width: 4, color: ROCK_LINE });
+    const t = new Text({
+      text: CLIFF_NAME[id].replace(' ', '\n'),
+      style: {
+        fontFamily: FONT,
+        fontSize: 22,
+        fontWeight: '700',
+        fill: ink,
+        align: 'center',
+        lineHeight: 24,
+      },
+    });
+    t.anchor.set(0.5, 1);
+    t.position.set(x + THIRD_W / 2, top - 6);
+    this.third.addChild(t);
   }
 
   private placePiece(p: Piece, animate: boolean) {
@@ -534,11 +703,15 @@ class LostLayers implements Game {
       const y0 = rowY(L, tie.to),
         y1 = rowY(L, tie.from);
       const red = !tie.green;
-      const w = (red && this.pulse?.reason === 'picture-off-twin' ? 10 : 7) * (red ? pulsing : 1);
-      g.moveTo(gx + 4, y0)
+      const w =
+        (red && (this.pulse?.reason === 'picture-off-twin' || this.pulse?.reason === 'claim') ? 10 : 7) *
+        (red ? pulsing : 1);
+      // Level 3: the new creature's tie starts at Driftwood Point and reaches across Gull Cliff.
+      const sx = this.level >= 3 && tie.piece === 1 ? L.third.x + THIRD_W + 4 : gx + 4;
+      g.moveTo(sx, y0)
         .lineTo(cx - 4, y1)
         .stroke({ width: w, color: red ? swatch.red.line : swatch.green.line, cap: 'round' });
-      g.circle(gx + 4, y0, 7)
+      g.circle(sx, y0, 7)
         .circle(cx - 4, y1, 7)
         .fill(red ? swatch.red.fill : swatch.green.fill);
     }
@@ -581,7 +754,7 @@ class LostLayers implements Game {
       });
     } else if (target.kind === 'look') {
       const lc = this.looks.find((x) => x.look === target.look);
-      if (lc) ring(lc.node.x, lc.node.y, LOOK_W, LOOK_H);
+      if (lc && lc.node.visible) ring(lc.node.x, lc.node.y, LOOK_W, LOOK_H);
     } else if (target.claim === 'cant-tell') ring(L.cantTell.x, L.cantTell.y, BTN_W, BTN_H);
     else {
       const sc = this.cards.find((x) => x.story === target.claim);
@@ -595,8 +768,9 @@ class LostLayers implements Game {
     return this.ctx.say(id, vars);
   }
 
+  /** The creature the round is about: the lost one (levels 1–2) or the one Gull Cliff never kept (level 3). */
   private get creature() {
-    return CREATURE[this.c.pictures[1]];
+    return CREATURE[this.level >= 3 && this.c.q ? this.c.q : this.c.pictures[1]];
   }
 
   private async pressFits() {
@@ -607,9 +781,14 @@ class LostLayers implements Game {
       sfx.boing();
       this.pulse = { reason: r.reason, t: 0 };
       this.busy = true;
-      await this.say(`lost-layers.${r.reason === 'stripe' ? 'wavy-squeezed' : r.reason}`);
+      await this.say(`lost-layers.${r.reason === 'stripe' ? 'wavy-squeezed' : r.reason}`, {
+        creature: this.creature,
+      });
       if (this.destroyed) return;
-      if (r.glow) void this.say('lost-layers.hint-slide');
+      if (r.glow)
+        void (this.level >= 3
+          ? this.say('lost-layers.hint-slide-row', { creature: this.creature })
+          : this.say('lost-layers.hint-slide'));
       this.busy = false;
       return;
     }
@@ -626,11 +805,26 @@ class LostLayers implements Game {
     const firstCard = this.cards.length === 0;
     this.addCard(this.state.stamped[r.index], true);
     this.busy = true;
-    await this.say(r.story === 'in-the-mud' ? 'lost-layers.fits-mud' : 'lost-layers.fits-gap', {
-      creature: this.creature,
-    });
+    await this.say(
+      this.level >= 3
+        ? 'lost-layers.fits-row'
+        : r.story === 'in-the-mud'
+          ? 'lost-layers.fits-mud'
+          : 'lost-layers.fits-gap',
+      { creature: this.creature },
+    );
     if (this.destroyed) return;
-    if (firstCard) void this.ctx.instruct('lost-layers.instruct-tell');
+    if (this.level >= 3) {
+      if (firstCard) void this.ctx.instruct('lost-layers.another-row', { creature: this.creature });
+      else {
+        this.showCliffCards();
+        for (const lc of this.looks) {
+          lc.node.scale.set(0.3);
+          void this.ctx.tw.to(lc.node.scale, { x: 1, y: 1 }, { duration: 0.3, ease: ease.outBack });
+        }
+        void this.ctx.instruct('lost-layers.cliff-intro', { creature: this.creature });
+      }
+    } else if (firstCard) void this.ctx.instruct('lost-layers.instruct-tell');
     else if (this.state.stamped.length === 2) void this.ctx.instruct('lost-layers.both-still-fit');
     this.busy = false;
   }
@@ -645,7 +839,9 @@ class LostLayers implements Game {
       return;
     }
     if (r.kind === 'not-yet') {
-      void this.say('lost-layers.not-yet-look');
+      void (this.level >= 3
+        ? this.say('lost-layers.not-yet-cliff', { creature: this.creature })
+        : this.say('lost-layers.not-yet-look'));
       return;
     }
     if (r.kind === 'right') {
@@ -663,12 +859,16 @@ class LostLayers implements Game {
       await this.say('lost-layers.other-fits-too', { creature: this.creature });
     } else if (r.kind === 'both-fit') {
       await this.say('lost-layers.other-fits-too', { creature: this.creature });
+    } else if (r.kind === 'tied-now') {
+      await this.say('lost-layers.tied-now', { creature: this.creature });
     } else {
       await Promise.all(this.pieces.map((p) => this.placePiece(p, true)));
       if (this.destroyed) return;
       this.pulse = { reason: 'claim', t: 0 };
       this.drawMarks();
-      await this.say('lost-layers.claim-wrong', { creature: this.creature });
+      await this.say(this.level >= 3 ? 'lost-layers.claim-wrong-row' : 'lost-layers.claim-wrong', {
+        creature: this.creature,
+      });
     }
     if (this.destroyed) return;
     if (r.glow) void this.say('lost-layers.hint-claim');
@@ -683,9 +883,11 @@ class LostLayers implements Game {
     await this.say(
       what === 'cant-tell'
         ? 'lost-layers.cant-tell-right'
-        : what === 'in-the-mud'
-          ? 'lost-layers.claim-right-mud'
-          : 'lost-layers.claim-right-gap',
+        : this.level >= 3
+          ? 'lost-layers.claim-right-row'
+          : what === 'in-the-mud'
+            ? 'lost-layers.claim-right-mud'
+            : 'lost-layers.claim-right-gap',
       { creature: this.creature },
     );
     if (this.destroyed) return;
@@ -703,7 +905,14 @@ class LostLayers implements Game {
     const L = this.L;
     const tapped = Math.hypot(x - lc.drag.home.x, y - lc.drag.home.y) < 25;
     if (tapped) {
-      // A tap previews: the pet says what that look can see. Free.
+      // A tap previews: the pet says what that look can see (or which creatures that cliff kept). Free.
+      if (isCliff(lc.look)) {
+        void this.say('lost-layers.preview-cliff', {
+          cliff: CLIFF_NAME[lc.look],
+          creatures: kept(cliffCreatures(this.c, lc.look)),
+        });
+        return false;
+      }
       const line =
         lc.look === 'lens-mud'
           ? 'lost-layers.preview-mud'
@@ -730,13 +939,19 @@ class LostLayers implements Game {
     if (this.busy || this.finished || this.state.looked) return;
     if (!this.slot) {
       sfx.boing();
-      void this.say('lost-layers.hint-look');
+      void (this.level >= 3 ? this.say('lost-layers.pick-cliff') : this.say('lost-layers.hint-look'));
       return;
     }
     const look = this.slot;
     const r = commitLook(this.state, look);
     if (r.kind === 'ignored') return;
     this.busy = true;
+    if (isCliff(look)) {
+      await this.layCliff(look, r);
+      if (this.destroyed) return;
+      this.busy = false;
+      return;
+    }
     this.openLens(look);
     if (r.kind === 'informative') {
       sfx.bell(12);
@@ -764,6 +979,44 @@ class LostLayers implements Game {
     }
     if (this.destroyed) return;
     this.busy = false;
+  }
+
+  /** Level 3: lay a cliff card's cliff beside Gull Cliff. Driftwood Point stays; another shows why it cannot help until a tap closes it. */
+  private async layCliff(id: CliffId, r: ReturnType<typeof commitLook>) {
+    this.laid = id;
+    this.showCliffCards();
+    this.drawThird();
+    this.third.y = -400;
+    this.thirdBob = -1;
+    sfx.brush();
+    await this.ctx.tw.to(this.third, { y: 0 }, { duration: 0.5, ease: ease.outBack });
+    if (this.destroyed || this.laid !== id) return;
+    this.thirdBob = 0;
+    const lc = this.looks.find((c) => c.look === id)!;
+    this.slot = null;
+    lc.drag.home = { ...this.L.looks[this.looks.indexOf(lc)] };
+    lc.node.position.set(lc.drag.home.x, lc.drag.home.y);
+    if (r.kind === 'informative') {
+      // drawMarks plays the green pair if the new creature's piece already sits on its row.
+      this.showCliffCards();
+      this.drawMarks();
+      await this.say('lost-layers.cliff-ties', { creature: this.creature });
+      if (this.destroyed) return;
+      void this.ctx.instruct('lost-layers.instruct-row', { creature: this.creature });
+      return;
+    }
+    sfx.boing();
+    // An uninformative cliff stays until a tap anywhere closes it, like the lens.
+    this.open = id;
+    this.lensArt.clear();
+    this.lens.scale.set(1);
+    this.lens.visible = true;
+    await this.say(id === 'cliff-new' ? 'lost-layers.cliff-floats' : 'lost-layers.cliff-no-new', {
+      creature: this.creature,
+    });
+    if (this.destroyed || this.laid !== id) return;
+    if (r.kind === 'useless' && r.glow)
+      void this.say('lost-layers.hint-cliff', { cliff: CLIFF_NAME['cliff-both'] });
   }
 
   private openLens(look: LookId) {
@@ -802,6 +1055,11 @@ class LostLayers implements Game {
     if (!this.open) return;
     this.open = null;
     this.lens.visible = false;
+    if (this.level >= 3 && !this.state.looked) {
+      this.laid = null;
+      this.showCliffCards();
+      this.drawThird();
+    }
   }
 
   /* Help ------------------------------------------------------------------------------------------- */
@@ -810,13 +1068,18 @@ class LostLayers implements Game {
     if (this.finished) return;
     help(this.state);
     const step = currentStep(this.state);
-    void this.say(
-      step === 'arrange'
-        ? 'lost-layers.hint-slide'
-        : step === 'look'
-          ? 'lost-layers.hint-look'
-          : 'lost-layers.hint-claim',
-    );
+    if (this.level >= 3 && step === 'arrange')
+      void this.say('lost-layers.hint-slide-row', { creature: this.creature });
+    else if (this.level >= 3 && step === 'look')
+      void this.say('lost-layers.hint-cliff', { cliff: CLIFF_NAME['cliff-both'] });
+    else
+      void this.say(
+        step === 'arrange'
+          ? 'lost-layers.hint-slide'
+          : step === 'look'
+            ? 'lost-layers.hint-look'
+            : 'lost-layers.hint-claim',
+      );
   }
 
   restart() {
@@ -831,6 +1094,7 @@ class LostLayers implements Game {
     this.stripeSeen = false;
     for (const p of this.pieces) this.drawPiece(p);
     this.closeLens();
+    this.laid = null;
     this.layout();
     this.busy = false;
   }
@@ -839,6 +1103,11 @@ class LostLayers implements Game {
 
   update(dt: number) {
     this.t += dt;
+    if (this.laid === 'cliff-new' && this.third.visible && this.thirdBob >= 0) {
+      // Kelp Ledge shares nothing with Gull Cliff, so it never settles.
+      this.thirdBob += dt;
+      this.third.y = Math.sin(this.thirdBob * 2.2) * 40;
+    }
     if (this.pulse) {
       this.pulse.t += dt;
       if (this.pulse.t > PULSE) this.pulse = null;
@@ -881,6 +1150,24 @@ class LostLayers implements Game {
         pause: 0.8,
       };
     };
+    if (s.level !== 2 && s.stamped.length < 2) {
+      const target = [
+        [1, 3, 6],
+        [1, 4, 6],
+      ].find((p) => !s.stamped.some((x) => x[1] === p[1])) as unknown as Placement;
+      return dragTo(target) ?? { tap: { on: this.actionBtn }, pause: 1.6 };
+    }
+    if (s.level >= 3) {
+      if (!s.looked) {
+        if (this.slot !== 'cliff-both') {
+          const lc = this.looks.find((x) => x.look === 'cliff-both')!;
+          return { drag: { on: lc.node }, to: { on: this.ctx.stage, x: L.slot.x, y: L.slot.y }, pause: 0.6 };
+        }
+        return { tap: { on: this.actionBtn }, pause: 1.6 };
+      }
+      const sc = this.cards.find((x) => x.story === (this.c.qRow === 3 ? 'row-3' : 'row-4'))!;
+      return dragTo(sc.placement) ?? { tap: { on: sc.node } };
+    }
     if (s.level < 2) {
       if (s.stamped.length < 2) {
         const target = [

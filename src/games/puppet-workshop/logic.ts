@@ -10,16 +10,19 @@ import type { BandLevels } from '../../progress/difficulty';
  * Everything here is pure: the scene reads it and never decides a rule itself.
  */
 
-export const LEVELS: BandLevels = { prek: { min: 1, max: 1 }, school: { min: 1, max: 4 } };
+export const LEVELS: BandLevels = { prek: { min: 1, max: 1 }, school: { min: 1, max: 5 } };
 
 export const LEVEL_NAMES: Record<number, string> = {
   1: 'Make it move',
   2: 'Bow or stretch',
   3: 'Two riders',
   4: 'This bird, that bird',
+  5: 'A second cam shape',
 };
 
 export function describeLevel(level: number): string {
+  if (level >= 5)
+    return 'A second cam shape: three asks to make the bird bob once or twice a turn and bow or stretch when the flower looks, then a free show';
   if (level >= 4)
     return 'This bird, that bird: three asks that set what each of two birds does at the look, by fitting each cam the right way round, then a free show';
   if (level >= 3)
@@ -67,8 +70,11 @@ export const SHAFT2: Pt = { x: -240, y: 0 };
 
 /** The box at a level: level 3 widens it on the side away from the flower to hold the second cam. */
 export const boxFor = (level: number) => (level >= 3 ? { ...BOX, x0: SHAFT2.x - 130 } : BOX);
+/** Levels 3–4 have two riders; level 5 keeps the wide box but has one rider and a spare cam on a peg at SHAFT2. */
+export const hasTwoRiders = (level: number) => level === 3 || level === 4;
 /** The rods' collars in the lid at a level (their x; the rods stand over the cam shafts). */
-export const collarsFor = (level: number): number[] => (level >= 3 ? [SHAFT.x, SHAFT2.x] : [SHAFT.x]);
+export const collarsFor = (level: number): number[] =>
+  hasTwoRiders(level) ? [SHAFT.x, SHAFT2.x] : [SHAFT.x];
 
 export type Fit = 'down' | 'up';
 export type Ask = 'bow' | 'stretch';
@@ -76,10 +82,16 @@ export type Ask = 'bow' | 'stretch';
 export type Pair = 'together' | 'turns';
 /** Level 4's asks: what rider 1 (by the flower) and rider 2 (the far bird) each do at the look. */
 export type Poses = readonly [Ask, Ask];
+/** Level 5's asks: how many times the bird bobs in one full turn, and what it does at the look. */
+export interface BobAsk {
+  readonly bobs: 1 | 2;
+  readonly pose: Ask;
+}
 /** Anything a friend can ask for. */
-export type Request = Ask | Pair | Poses;
+export type Request = Ask | Pair | Poses | BobAsk;
 export const isPair = (r: Request): r is Pair => r === 'together' || r === 'turns';
 export const isPoses = (r: Request): r is Poses => Array.isArray(r);
+export const isBobs = (r: Request): r is BobAsk => typeof r === 'object' && !Array.isArray(r);
 
 /** The shaft angle at which the cam's bump points straight down. */
 export const phi = (fit: Fit) => (fit === 'down' ? 0 : Math.PI);
@@ -210,6 +222,64 @@ export interface RoundPlan {
   asks: Request[];
   /** Levels 3–4: each case's starting fits (cam 1, cam 2), seeded so the case starts unmet; empty below level 3. */
   starts: [Fit, Fit][];
+  /** Level 5: each case's cam on the shaft and both cams' fits (second-cam.ts), seeded so the case starts unmet. */
+  cams?: CamStart[];
+}
+
+/**
+ * Level 5's two cams: the round cam (one bump, `Fit`) and the two-bump cam, whose fit is a quarter turn: bumps across
+ * at the start pose (low at the look, a bow) or up and down (high at the look, a stretch). Geometry is in second-cam.ts.
+ */
+export type CamShape = 'one' | 'two';
+export type Fit2 = 'across' | 'updown';
+export const otherShape = (s: CamShape): CamShape => (s === 'one' ? 'two' : 'one');
+export const turnFit2 = (f: Fit2): Fit2 => (f === 'across' ? 'updown' : 'across');
+export const poseAtLookTwo = (f: Fit2): Ask => (f === 'across' ? 'bow' : 'stretch');
+export const fitTwoFor = (ask: Ask): Fit2 => (ask === 'bow' ? 'across' : 'updown');
+export const shapeFor = (bobs: 1 | 2): CamShape => (bobs === 1 ? 'one' : 'two');
+export const bobsOf = (s: CamShape): 1 | 2 => (s === 'one' ? 1 : 2);
+
+/** Level 5's start for a case: which cam is on the shaft, the round cam's fit and the two-bump cam's fit. */
+export interface CamStart {
+  shape: CamShape;
+  fit: Fit;
+  fitTwo: Fit2;
+}
+
+/** Level 5's four asks, and the authored first one: bob twice and bow. */
+export const ALL_BOBS: readonly BobAsk[] = [
+  { bobs: 1, pose: 'stretch' },
+  { bobs: 1, pose: 'bow' },
+  { bobs: 2, pose: 'stretch' },
+  { bobs: 2, pose: 'bow' },
+];
+export const FIRST_BOBS = ALL_BOBS[3];
+
+/** How a level-5 case starts unmet: the wrong cam on the shaft, the right cam fitted wrong, or both. */
+export type BobsMiss = 'shape' | 'fit' | 'both';
+
+/** A level-5 start for an ask: the target cam's fit is right unless the fit is wrong; the other cam's fit is free. */
+export function camStartFor(ask: BobAsk, miss: BobsMiss, rng: Rng): CamStart {
+  const target = shapeFor(ask.bobs);
+  const fitWrong = miss !== 'shape';
+  let fit: Fit = rng.next() < 0.5 ? 'down' : 'up';
+  let fitTwo: Fit2 = rng.next() < 0.5 ? 'across' : 'updown';
+  if (target === 'one') fit = fitWrong ? flip(fitFor(ask.pose)) : fitFor(ask.pose);
+  else fitTwo = fitWrong ? turnFit2(fitTwoFor(ask.pose)) : fitTwoFor(ask.pose);
+  return { shape: miss === 'fit' ? target : otherShape(target), fit, fitTwo };
+}
+
+/**
+ * Level 5's cases 2–3: two different asks (case 2 not the authored one), at least one asking for a single bob; one
+ * starts two steps away (wrong cam and its fit wrong), the other one step (either the cam or the fit).
+ */
+function bobCases(rng: Rng): { asks: BobAsk[]; cams: CamStart[] } {
+  const a2 = rng.pick(ALL_BOBS.filter((p) => p !== FIRST_BOBS));
+  const a3 = rng.pick(ALL_BOBS.filter((p) => p !== a2 && (a2.bobs === 1 || p.bobs === 1)));
+  const far = rng.next() < 0.5 ? 0 : 1;
+  const near: BobsMiss = rng.next() < 0.5 ? 'shape' : 'fit';
+  const misses: BobsMiss[] = far === 0 ? ['both', near] : [near, 'both'];
+  return { asks: [a2, a3], cams: [camStartFor(a2, misses[0], rng), camStartFor(a3, misses[1], rng)] };
 }
 
 const LATER: Ask[][] = [
@@ -294,6 +364,23 @@ export function roundFor(level: number, rng: Rng): RoundPlan {
       asks: ['bow', ...rng.pick(LATER)],
       starts: [],
     };
+  if (level >= 5) {
+    // Level 5: one bird, the round cam and the two-bump cam. The authored first case asks for two bobs and a bow from the
+    // round cam on the shaft, with the two-bump cam on the peg already fitted to bow (one swap away).
+    const later = bobCases(rng);
+    return {
+      level: 5,
+      mirror,
+      flower,
+      flowerColor,
+      birdColor,
+      birdColor2: birdColor,
+      friend,
+      asks: [FIRST_BOBS, ...later.asks],
+      starts: [],
+      cams: [{ shape: 'one', fit: 'down', fitTwo: 'across' }, ...later.cams],
+    };
+  }
   if (level >= 4) {
     const birdColor2 = rng.pick(BIRD_COLORS.filter((c) => c !== birdColor));
     // The authored first case asks for a stretch by the flower and a bow far away from both bumps down (cam 2 is wrong).
@@ -336,7 +423,7 @@ export const REFIT_AFTER = 2;
  * Refit cam 1, refit cam 2 (level 3's deterministic choice, where flipping cam 1 is equally right; level 4's when only
  * cam 2 is wrong) or turn the crank.
  */
-export type Help = 'refit' | 'refit2' | 'turn';
+export type Help = 'refit' | 'refit2' | 'turn' | 'swap';
 
 /** What a turn of the crank did. */
 export interface TurnResult {
@@ -395,11 +482,12 @@ export class Show {
   }
 
   get twoRiders() {
-    return this.plan.level >= 3;
+    return hasTwoRiders(this.plan.level);
   }
 
   /** The current fits meet the case's ask. */
   private metNow(a: Request) {
+    if (isBobs(a)) return false;
     if (isPoses(a)) return metPoses(this.fit, this.fit2, a);
     return isPair(a) ? metPair(this.fit, this.fit2, a) : meets(this.fit, a);
   }
@@ -430,18 +518,18 @@ export class Show {
     return this.twoRiders ? 'refit2' : 'refit';
   }
 
-  private startCase() {
+  protected startCase() {
     this.k = 0;
     this.turnedInCase = false;
     this.unmetLooks = 0;
     this.glowing = false;
     const a = this.ask;
     if (a && (isPair(a) || isPoses(a))) [this.fit, this.fit2] = this.plan.starts[this.index];
-    else if (a) this.fit = unmetFit(a);
+    else if (a && !isBobs(a)) this.fit = unmetFit(a);
     else if (this.plan.level <= 1) this.fit = 'down';
   }
 
-  private count() {
+  protected count() {
     if (this.inShow || this.counted.has(this.index)) return;
     this.counted.add(this.index);
     this.hints++;
@@ -512,7 +600,7 @@ export class Show {
    */
   pickAsk(ask: Request): boolean {
     if (this.inShow || this.turnedInCase || this.done || ask === this.ask) return false;
-    if (isPoses(ask) || this.plan.level >= 4 || isPair(ask) !== this.twoRiders) return false;
+    if (isPoses(ask) || isBobs(ask) || this.plan.level >= 4 || isPair(ask) !== this.twoRiders) return false;
     this.asks[this.index] = ask;
     if (isPair(ask)) this.fit2 = flip(this.fit2);
     else this.fit = unmetFit(ask);

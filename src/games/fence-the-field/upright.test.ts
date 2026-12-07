@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { captionPlace } from '../../ui/caption-layout';
 import { thumbPx, uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
-import { layout, railAt, railTarget, railUnder, type Box } from './layout';
-import { PLOT_RAILS, RAILS } from './logic';
+import { layout, plotAt, railAt, railTarget, railUnder, type Box } from './layout';
+import { LITTLE, PLOT_RAILS, RAILS } from './logic';
 
 /**
  * Fence the Field held upright. `layout` takes only the view, so both levels and every field share these boxes: the 24
@@ -70,5 +70,43 @@ describe('Fence the Field target sizes', () => {
   it('records the smallest target in CSS pixels at 390 x 844: a rail, 50.8', () => {
     const l = layout(UPRIGHT_VIEWS.phone);
     expect(thumbPx(Math.min(l.s / 2, l.help.w, l.help.h))).toBe(50.8);
+  });
+});
+
+/** The little field (school, levels 5–6): 17 rails, every target 100 units on every view, turned on sideways screens. */
+describe.each(Object.entries(views))('Fence the Field, little field, on %s', (name, v) => {
+  const l = layout(v, LITTLE);
+  const all = [
+    ...Array.from({ length: LITTLE.RAILS }, (_, e) => target(`rail ${e}`, railTarget(l, e))),
+    target('Help', l.help),
+  ];
+
+  it('lays out 17 rail targets and Help at 100 units, apart, in view, clear of Home and the guide', () => {
+    expect(l.s).toBe(200);
+    expect(l.turned).toBe(!v.upright);
+    expect(uprightProblems(v, all, 100), `${Math.round(v.w)} x ${Math.round(v.h)}`).toEqual([]);
+    expect(
+      uprightProblems(v, [target('score', l.score), target('field', l.field), target('Help', l.help)], 0),
+    ).toEqual([]);
+    const caption = captionPlace(v, true);
+    if (caption.mode === 'bubble' && caption.band && name !== 'tablet') {
+      const { x, y, w } = caption.band;
+      const f = l.field;
+      expect(f.y + f.h / 2 - l.s / 4 <= y || f.x - f.w / 2 + l.s / 4 - l.s * 0.1 >= x + w).toBe(true);
+      expect(l.help.y + l.help.h / 2 <= y || l.help.x - l.help.w / 2 >= x + w).toBe(true);
+    }
+  });
+
+  it('has no dead part of the field, turned or not', () => {
+    for (let p = 0; p < LITTLE.PLOTS; p++) {
+      const at = plotAt(l, p);
+      const hit = railUnder(l, 0, at.x + 3, at.y - 20);
+      expect(hit && LITTLE.PLOT_RAILS[p].includes(hit.rail) && !hit.laid).toBe(true);
+    }
+    for (let e = 0; e < LITTLE.RAILS; e++) {
+      const at = railAt(l, e);
+      expect(railUnder(l, 0, at.x, at.y)).toEqual({ rail: e, laid: false });
+      expect(railUnder(l, 1 << e, at.x, at.y)).toEqual({ rail: e, laid: true });
+    }
   });
 });

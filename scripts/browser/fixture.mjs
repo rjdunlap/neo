@@ -43,7 +43,7 @@ export async function createFixture(browser, suite) {
     (suite === 'movienight' && process.env.MOVIE_PHONE === '1') ||
     (suite === 'mossypath' && process.env.MOSSY_ONLY === 'upright') ||
     (suite === 'raingarden' && Number(process.env.FROM_LEVEL) >= 5) ||
-    (suite === 'bunnypatches' && process.env.BUNNY_ONLY === 'upright') ||
+    (suite === 'bunnypatches' && ['upright', 'par'].includes(process.env.BUNNY_ONLY)) ||
     (suite === 'sumcrates' && process.env.SUMCRATES_ONLY === 'upright') ||
     (suite === 'conductor' && process.env.CONDUCTOR_UPRIGHT === '1') ||
     (suite === 'originals' &&
@@ -69,7 +69,7 @@ export async function createFixture(browser, suite) {
     (suite === 'fruitsums' && process.env.FROM_LEVEL === '8') ||
     (suite === 'meadow' && process.env.MEADOW_LEVELS === '8') ||
     (suite === 'paintmixer' && process.env.PAINT_LEVELS === '9') ||
-    (suite === 'orchard' && process.env.ORCHARD_LEVELS === '10') ||
+    (suite === 'orchard' && ['10', '11'].includes(process.env.ORCHARD_LEVELS)) ||
     (suite === 'sealift' && process.env.SEALIFT_LEVELS === '6') ||
     (suite === 'memorydesk' && ['4', '5'].includes(process.env.MEMORY_DESK_LEVELS)) ||
     (suite === 'measuringpost' && ['5', '6'].includes(process.env.MEASURING_LEVELS)) ||
@@ -97,10 +97,16 @@ export async function createFixture(browser, suite) {
     (suite === 'waterflow' && ['6', '7', '8'].includes(process.env.WATER_LEVELS)) ||
     // Lift Rounds plays upright on a 390 × 844 touch phone.
     suite === 'liftrounds' ||
+    // FROM_LEVEL=4 plays Recipe Workshop's Mend the bowl upright on a 390 × 844 touch phone.
+    (suite === 'recipeworkshop' && process.env.FROM_LEVEL === '4') ||
+    // MARKET_PHONE=1 plays Market Days level 4 upright on a 390 × 844 touch phone.
+    (suite === 'marketdays' && process.env.MARKET_PHONE === '1') ||
+    // Bubble Cannon plays upright on a 390 × 844 touch phone.
+    suite === 'bubblecannon' ||
     suite === 'rowtogether' ||
-    (suite === 'driftcards' && ['4', '5', '6'].includes(process.env.DRIFT_LEVELS)) ||
-    // Drop's Journey level 4 alone (DROPS_LEVELS=4) plays upright on a 390 × 844 touch phone.
-    (suite === 'dropsjourney' && process.env.DROPS_LEVELS === '4') ||
+    (suite === 'driftcards' && ['4', '5', '6', '7'].includes(process.env.DRIFT_LEVELS)) ||
+    // Filtered Drop's Journey plays in a touch-phone context.
+    (suite === 'dropsjourney' && ['4', '5', '6'].includes(process.env.DROPS_LEVELS)) ||
     // The Mixed-Up Invitations is checked on a touch phone, upright and short, as well as turned.
     suite === 'invitations'
       ? { hasTouch: true, isMobile: true }

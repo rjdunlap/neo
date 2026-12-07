@@ -5,6 +5,11 @@ export const HOW_TO: GameHowTo = {
   goal: 'Sort critters, and little plants, by pictured rules and explore the groups you made.',
   steps: [
     {
+      from: 17,
+      to: 17,
+      text: 'Sort the four little plants by the big plant’s leaves and petals. Then look at the seed packets under the two look-alikes and tap the one grown from the big plant’s seeds.',
+    },
+    {
       from: 16,
       to: 16,
       text: 'Two signs fit the critters already sorted. Tap the critter on the grass that goes one way under the first sign and the other way under the second.',
@@ -86,6 +91,11 @@ export const HOW_TO: GameHowTo = {
   ],
   finish: [
     {
+      from: 17,
+      to: 17,
+      text: 'Pick the big plant’s seedling in each of two rounds for one sticker.',
+    },
+    {
       from: 16,
       to: 16,
       text: 'Find the telling critter in each of three rounds for one sticker.',
@@ -141,6 +151,11 @@ export const HOW_TO: GameHowTo = {
     },
   ],
   note: [
+    {
+      from: 17,
+      to: 17,
+      text: 'The seed packets are made-up records. Back on the grass is a free try; two wrong drops in a row glow a plant and its place. A tap on the neighbour’s card counts one miss; two glow the right packet and card (one hint).',
+    },
     {
       from: 16,
       to: 16,

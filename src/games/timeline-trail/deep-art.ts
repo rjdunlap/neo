@@ -1,11 +1,165 @@
 import { Container, Graphics, Text } from 'pixi.js';
-import { dinoCutout, DINO_PAINT } from '../../art/dinosaurs';
-import { cream, ink, swatch, wood } from '../../art/palette';
+import { dinoCutout, DINO_PAINT, STAND } from '../../art/dinosaurs';
+import { cream, ink, swatch, wood, type Swatch } from '../../art/palette';
 import { picture } from './art';
 import type { DeepCard } from './logic';
 
-// Level 8, The long line: painted dinosaur cards with their dates, the question's chips, the *now* post's bird, and
-// the line's numbers. The cutouts are shared with Size Parade (src/art/dinosaurs.ts).
+// Levels 8 and 9, the long lines: painted animal cards with their dates, the question's chips, the *now* post's bird,
+// and the line's numbers. The dinosaur cutouts are shared with Size Parade (src/art/dinosaurs.ts); level 9's
+// Basilosaurus and woolly mammoth are drawn here, as flat cutouts on the same little stand.
+
+/** Level 9's two animals that are not dinosaurs: Basilosaurus (an early whale) and the woolly mammoth. */
+const OTHER_PAINT: Record<'basilosaurus' | 'mammoth', Swatch> = {
+  basilosaurus: swatch.teal,
+  mammoth: swatch.brown,
+};
+
+/** A card's paint: its outline, range bracket and rope. */
+export function cardPaint(card: DeepCard): Swatch {
+  return card.id === 'basilosaurus' || card.id === 'mammoth' ? OTHER_PAINT[card.id] : DINO_PAINT[card.id];
+}
+
+/** The stand under a cutout `len` long: a plank and two wheels, like the dinosaurs' (`STAND` tall, origin at the nose). */
+function stand(g: Graphics, len: number) {
+  const a = Math.max(8, len * 0.18),
+    b = Math.min(len - 8, len * 0.82),
+    r = Math.max(5, Math.min(9, len * 0.06));
+  g.roundRect(a - 6, -STAND + 2, b - a + 12, 7, 3)
+    .fill(wood.fill)
+    .stroke({ width: 3, color: wood.line });
+  for (const x of [a, b]) g.circle(x, -r, r).fill(wood.light).stroke({ width: 3, color: wood.line });
+}
+
+/**
+ * Basilosaurus on its stand, `len` nose to fluke and up to `h` tall (stand included): a long slender early whale with
+ * a tail fluke, small front flippers and tiny hind flippers, nose at the left like the dinosaurs.
+ */
+function basilosaurus(len: number, h: number): Container {
+  const p = OTHER_PAINT.basilosaurus;
+  const node = new Container(),
+    g = new Graphics();
+  const body = Math.min(h - STAND - 6, len * 0.16),
+    y0 = -STAND - 4 - body / 2;
+  const at = (x: number, y: number): [number, number] => [x * len, y0 + y * body];
+  stand(g, len);
+  // Front and hind flippers under the body, in the darker shade.
+  g.poly([...at(0.24, 0.3), ...at(0.34, 0.95), ...at(0.38, 0.3)])
+    .fill(p.line)
+    .stroke({ width: 3, color: p.line, join: 'round' });
+  g.poly([...at(0.66, 0.25), ...at(0.7, 0.6), ...at(0.73, 0.2)])
+    .fill(p.line)
+    .stroke({ width: 3, color: p.line, join: 'round' });
+  // The long body: a pointed snout, a slow taper to the tail, a two-lobed fluke.
+  g.poly([
+    ...at(0, 0.05),
+    ...at(0.08, -0.35),
+    ...at(0.3, -0.55),
+    ...at(0.6, -0.45),
+    ...at(0.84, -0.18),
+    ...at(0.94, -0.7),
+    ...at(1, -0.6),
+    ...at(0.95, 0),
+    ...at(1, 0.6),
+    ...at(0.94, 0.7),
+    ...at(0.84, 0.18),
+    ...at(0.6, 0.42),
+    ...at(0.3, 0.5),
+    ...at(0.08, 0.3),
+  ])
+    .fill(p.fill)
+    .stroke({ width: 4, color: p.line, join: 'round' });
+  // Mouth line and eye.
+  g.moveTo(...at(0.01, 0.08))
+    .lineTo(...at(0.12, 0.12))
+    .stroke({ width: 2, color: p.line });
+  const [ex, ey] = at(0.11, -0.12),
+    er = Math.max(2.5, Math.min(4, body * 0.12));
+  g.circle(ex, ey, er)
+    .fill(cream)
+    .circle(ex - er * 0.2, ey, er * 0.55)
+    .fill(ink);
+  node.addChild(g);
+  return node;
+}
+
+/**
+ * The woolly mammoth on its stand, `len` trunk to tail and up to `h` tall (stand included): a shaggy brown body with a
+ * high domed head, a curled trunk and cream tusks, facing left like the dinosaurs.
+ */
+function mammoth(len: number, h: number): Container {
+  const p = OTHER_PAINT.mammoth;
+  const node = new Container(),
+    g = new Graphics();
+  const tall = Math.min(h - STAND, len * 0.78);
+  const at = (x: number, y: number): [number, number] => [x * len, -STAND - y * tall];
+  stand(g, len);
+  // Four thick legs, the far ones in the darker shade.
+  for (const [x, dark] of [
+    [0.3, true],
+    [0.7, true],
+    [0.22, false],
+    [0.62, false],
+  ] as const)
+    g.roundRect(...at(x, 0.42), len * 0.12, tall * 0.42, 5)
+      .fill(dark ? p.line : p.fill)
+      .stroke({ width: 3, color: p.line });
+  // The shaggy body with a sloping back, a high domed head, the trunk curling down at the front.
+  g.poly([
+    ...at(0.12, 0.98),
+    ...at(0.26, 1),
+    ...at(0.36, 0.86),
+    ...at(0.7, 0.8),
+    ...at(0.88, 0.7),
+    ...at(0.96, 0.52),
+    ...at(0.9, 0.42),
+    ...at(0.8, 0.36),
+    ...at(0.7, 0.4),
+    ...at(0.6, 0.34),
+    ...at(0.5, 0.4),
+    ...at(0.4, 0.34),
+    ...at(0.3, 0.4),
+    ...at(0.2, 0.36),
+    ...at(0.14, 0.44),
+    ...at(0.08, 0.3),
+    ...at(0.04, 0.12),
+    ...at(0.0, 0.14),
+    ...at(0.02, 0.36),
+    ...at(0.06, 0.62),
+    ...at(0.07, 0.84),
+  ])
+    .fill(p.fill)
+    .stroke({ width: 4, color: p.line, join: 'round' });
+  // Shaggy fringe under the belly.
+  for (let x = 0.2; x <= 0.84; x += 0.08)
+    g.moveTo(...at(x, 0.42))
+      .lineTo(...at(x + 0.03, 0.34))
+      .stroke({ width: 2, color: p.line });
+  // The tusk, a cream curve forward and up, and the small ear and eye.
+  g.moveTo(...at(0.14, 0.5))
+    .quadraticCurveTo(...at(-0.02, 0.36), ...at(0.06, 0.62))
+    .stroke({ width: Math.max(4, len * 0.04), color: cream, cap: 'round' })
+    .moveTo(...at(0.14, 0.5))
+    .quadraticCurveTo(...at(-0.02, 0.36), ...at(0.06, 0.62))
+    .stroke({ width: 2, color: swatch.white.line, cap: 'round' });
+  g.ellipse(...at(0.26, 0.74), len * 0.05, tall * 0.11)
+    .fill(p.line)
+    .stroke({ width: 2, color: p.line });
+  const [ex, ey] = at(0.14, 0.78),
+    er = Math.max(2.5, Math.min(4, tall * 0.05));
+  g.circle(ex, ey, er)
+    .fill(cream)
+    .circle(ex - er * 0.2, ey, er * 0.55)
+    .fill(ink);
+  node.addChild(g);
+  return node;
+}
+
+/** A card's cutout, `len` long and at most `maxH` tall, origin at the nose on the ground. */
+function cutout(card: DeepCard, len: number, perM: number, maxH: number): Container {
+  if (card.id === 'basilosaurus') return basilosaurus(len, maxH);
+  if (card.id === 'mammoth') return mammoth(len, maxH);
+  return dinoCutout(card.id, len, perM, maxH);
+}
 
 /** Big, bold numerals and words in ink. */
 export function label(text: string, size: number, color: number = ink): Text {
@@ -20,16 +174,19 @@ export function label(text: string, size: number, color: number = ink): Text {
 
 /** The cutout scaled to fit a `w` × `h` box, its stand on the box's bottom edge, centred. */
 function fitted(card: DeepCard, w: number, h: number): Container {
-  const c = dinoCutout(card.id, w, h / 4.5, h);
+  const c = cutout(card, w, h / 4.5, h);
   const b = c.getLocalBounds();
   c.position.set(-w / 2, h / 2 - (b.y + b.height));
   return c;
 }
 
-/** A painted dinosaur card, `size` square: the cutout above its dates ("152–145" big, "million years ago" smaller, on two lines). */
+/**
+ * A painted animal card, `size` square: the cutout above its dates ("152–145" big, "million years ago" smaller, on two
+ * lines; the woolly mammoth's "400–4" over "thousand years ago").
+ */
 export function dinoCard(card: DeepCard, size: number): Container {
   const c = new Container();
-  const paint = DINO_PAINT[card.id];
+  const paint = cardPaint(card);
   c.addChild(
     new Graphics()
       .roundRect(-size / 2, -size / 2, size, size, size * 0.1)
@@ -39,10 +196,10 @@ export function dinoCard(card: DeepCard, size: number): Container {
   const art = fitted(card, size * 0.84, size * 0.42);
   art.y = -size * 0.19;
   c.addChild(art);
-  const dates = label(`${card.from}–${card.to}`, size * 0.18);
+  const dates = label(card.face, size * 0.18);
   dates.y = size * 0.12;
   // Two lines, so the words stay readable on a phone (one line at 0.085 of the card was about 6 px there).
-  const words = label('million\nyears ago', size * 0.11);
+  const words = label(`${card.unit}\nyears ago`, size * 0.11);
   words.style.align = 'center';
   words.style.lineHeight = size * 0.12;
   words.y = size * 0.345;
@@ -97,14 +254,14 @@ export function nowPicture(size: number): Container {
   return c;
 }
 
-/** A question chip, `w` × `h`: Stegosaurus's card face or the *now* picture, lit when chosen and faded when not. */
+/** A question chip, `w` × `h`: the far card's cutout or the *now* picture, lit when chosen and faded when not. */
 export function guessChip(
-  which: 'stegosaurus' | 'today',
+  which: 'far' | 'today',
   w: number,
   h: number,
   lit: boolean,
   faded: boolean,
-  steg: DeepCard,
+  far: DeepCard,
 ): Container {
   const c = new Container();
   c.addChild(
@@ -113,8 +270,8 @@ export function guessChip(
       .fill(lit ? swatch.yellow.light : cream)
       .stroke({ width: lit ? 7 : 4, color: lit ? swatch.yellow.fill : wood.line }),
   );
-  if (which === 'stegosaurus') {
-    const art = fitted(steg, w * 0.8, h * 0.7);
+  if (which === 'far') {
+    const art = fitted(far, w * 0.8, h * 0.7);
     c.addChild(art);
   } else {
     const pic = nowPicture(h * 0.8);

@@ -11,7 +11,7 @@
 | toddler | 1 |
 | preschool | 1–2 |
 | pre-K | 2–4 |
-| school | 3–6 |
+| school | 3, 4, 5, 7, 6 |
 
 | Level | Plays like |
 | --- | --- |
@@ -21,12 +21,13 @@
 | 4 | Walk to the picnic, then lead the way home on the map |
 | 5 | Pick the drawn trail the friend describes, there and back |
 | 6 | Follow the friend’s calls along a longer map, five places in two parts |
+| 7 | Draw a trail past five places; the friend calls it back |
 
 <!-- end generated -->
 
 **Starts as:** tap one of two glowing ways (over or under, through, across, around) past each landmark on the companion's walk to a friend's picnic, then follow the friend's call
 
-**Grows into:** level 1 free choices past three landmarks with a duck, cow or pig waiting; level 2 follows one spoken way, level 3 two calls at once, with a badge to replay them; level 4 walks out freely, then leads the way home on a map; level 5 picks among three drawn trails the friend calls, there and back; level 6 lays all five landmarks on one long map, with the ways tapped on the map tiles and the friend's second call arriving mid-walk; a wrong tap is a miss, two at one stop light the asked way and a hint shows it
+**Grows into:** level 1 free choices past three landmarks with a duck, cow or pig waiting; level 2 follows one spoken way, level 3 two calls at once, with a badge to replay them; level 4 walks out freely, then leads the way home on a map; level 5 picks among three drawn trails the friend calls, there and back; level 6 lays all five landmarks on one long map, with the ways tapped on the map tiles and the friend's second call arriving mid-walk; level 7 lets her draw a trail past all five places and change any way until the last, then hears the friend call it back and watches the pet walk it; a wrong tap is a miss, two at one stop light the asked way and a hint shows it
 
 ## Design notes
 
@@ -37,3 +38,5 @@
 **Upright on a phone (2026-11-18, upright batch 8):** every level plays upright at every band. Level 4's map had tiles overlapping each other and the companion on every upright view, so `UPRIGHT_SHAPES` puts the tiles in two columns with the door and picnic between, and the map companion is drawn at 0.42 instead of 0.35 (`mapWalkerScale`; its tap area was already 120). `standArea` is in `logic.ts`. Layout test: `upright.test.ts` in the game folder.
 
 **Level 6, *A longer map* (built 2026-12-04; [definition](../definitions/adventure-walk-6.md)).** Five landmark tiles along one winding path; each tile shows its two ways, tapped on the map, and an out-of-order tile is free. Two calls: three ways, then the last two mid-walk. The ghost finger's two tap halves sit at each way's centre (not the shared tile origin), with the entry direction on level rows. `walk.follow` is slotted ("Follow the path to {place}.") and plays on device speech. The tall map's y range is `205 + p.y·(h − 485)` so tile 1 clears Home/help on short upright phones. Levels 1–5 start the walk exactly as before.
+
+**Level 7, *My trail* (built 2026-12-04, PR #2809; [definition](../definitions/adventure-walk-7.md)).** School sits at `3, 4, 5, 7, 6` so level 7 introduces the five-place map before level 6 asks her to follow calls on it. She taps one half of each tile in path order to draw her ribbon (one of level 5's trail styles, chosen by seed) and may move a drawn tile to its other half until the fifth is drawn; nothing is counted (always 0 misses, 0 hints). Once the fifth is drawn, the friend calls her trail back in two parts (`walk.call.three`, `walk.call.two`) while the tiles pulse, and the companion walks her trail with footprints to the picnic. No new voice lines.

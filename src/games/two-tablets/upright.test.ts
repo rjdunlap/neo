@@ -22,7 +22,7 @@ export function targets(level: number, v: Parameters<typeof tabletsLayout>[0]): 
 }
 
 describe.each(Object.entries(views))('Two Tablets upright on %s', (_, v) => {
-  [1, 2, 3].forEach((level) => {
+  [1, 2, 3, 4].forEach((level) => {
     it(`level ${level}: pictures, signs, cards and buttons fit, stand apart and clear the corners`, () => {
       expect(uprightProblems(v, targets(level, v), 100)).toEqual([]);
       // The key strip (display only) sits below the last group and above the buttons.
@@ -37,7 +37,7 @@ describe.each(Object.entries(views))('Two Tablets upright on %s', (_, v) => {
 });
 
 describe('Two Tablets sideways (1024 × 768)', () => {
-  [1, 2, 3].forEach((level) => {
+  [1, 2, 3, 4].forEach((level) => {
     it(`level ${level} fits and stands apart`, () => {
       expect(uprightProblems(sideways, targets(level, sideways), 100)).toEqual([]);
     });

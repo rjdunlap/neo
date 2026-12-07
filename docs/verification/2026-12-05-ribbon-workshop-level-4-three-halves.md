@@ -1,0 +1,5 @@
+# 2026-12-05 — Ribbon Workshop level 4 Three halves (PR #2841)
+
+**Changed:** Ribbon Workshop gains level 4 on the existing gift scene plus a whole card: a ribbon past the 1-whole spool for tag 3⁄2, then the same length as 1½ with a whole card; a `tags` field on the plan, `compositionKey` longest first with `w`, the `ribbonlong.*` voice prefix, how-to card and school order `[1, 2, 3, 4, 6, 7, 8]`.
+**Ran:** `npx tsc --noEmit`; `npx vitest run src/games/ribbon-workshop src/content/howto.test.ts src/content/game-docs.test.ts scripts/voice-clips/clips.test.mjs src/games/upright-catch-up.test.ts` (5 files, 156 passed, 1 skipped); `BROWSER_SUITE=ribbon npm run test:browser` (new level 4 case: one-whole stop is a short miss, brackets 1 whole and ½, gift 2 tag 1½ with the whole card, both gifts finish, history `[4, 1, 0]`); 390×844 phone and sideways screenshots in `docs/screenshots/ribbon-workshop-4/`.
+**Not run:** `BROWSER_SUITE=fingerdemo`, the full suite, `npm run build`, the voice-clip renderer (`ribbonlong.*` is unrendered; device speech is the fallback).

@@ -1,0 +1,5 @@
+# 2026-12-07 — Nightly bug hunt 2026-12-07: Draw the Pattern suite
+
+**Changed:** `scripts/browser/suites/draw-pattern-play.mjs` level 4 holds the circle's own track before the drag and checks its direction there, since the next strip now unrolls during the circle's line (U7 R4) and `tracks[0]` was already the next strip's. Findings: [BUGHUNT-2026-12-07](../reviews/BUGHUNT-2026-12-07.md).
+**Ran:** `npm test` (730 files, 28,343 pass); `npm run build` and `npm run test:offline` (both pass); `drawpattern` `DRAW_LEVELS=4` (failed before the fix, as on `origin/main` since 2026-12-03; passes after) and the whole `drawpattern` suite (pass); play suites `bubblecannon`, `fencethefield`, `orchard`, `shadowplay`, `tidetables`, `truthbridge`, `boxbalance`, `lifestorylab`, `zoomwalk`, `ribbon`, `orbitgarden`, `harbororders`, `seeds` (all pass); `fingerdemo` at the levels merged in the last day (all pass); `smoke` for seven games (pass); `discovery` `DISCOVERY_ONLY=daily` (passes now).
+**Not run:** `phone` suite this run; real device speech.

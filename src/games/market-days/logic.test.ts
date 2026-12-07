@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import {
+  CROSSROADS,
   EMPTY,
   FAIR,
   LEVELS,
   PRESET_TRIANGLE,
   bannersUsed,
   clashes,
+  deadAhead,
   deadEnd,
   describeLevel,
   hintFor,
@@ -16,8 +18,10 @@ import {
   mirror,
   neighbourLists,
   neighbourPairs,
+  options,
   planFor,
   solve,
+  squares,
   townToward,
   tooManyDays,
   triangles,
@@ -126,10 +130,10 @@ describe('solve and clashes', () => {
 });
 
 describe('rounds and levels', () => {
-  it('lists the ladder: three for grown-ups, two for school', () => {
-    expect(LEVELS.grownup).toEqual({ min: 1, max: 3 });
+  it('lists the ladder: four for grown-ups, two for school', () => {
+    expect(LEVELS.grownup).toEqual({ min: 1, max: 4 });
     expect(LEVELS.school).toEqual({ min: 1, max: 2 });
-    for (let l = 1; l <= 3; l++) expect(describeLevel(l).length).toBeGreaterThan(10);
+    for (let l = 1; l <= 4; l++) expect(describeLevel(l).length).toBeGreaterThan(10);
   });
 
   it('seeds the same round the same way and differs between seeds', () => {
@@ -172,6 +176,9 @@ describe('rounds and levels', () => {
     expect(clashes(FAIR, a)).toEqual([]);
     expect(deadEnd(FAIR, plan, a)).toBe(4);
     expect(deadEnd(FAIR, plan, blank())).toBeNull();
+    // deadAhead only speaks when no town shows it yet, and never on a board that can still be finished.
+    expect(deadAhead(FAIR, plan, a)).toBeNull();
+    expect(deadAhead(FAIR, plan, blank())).toBeNull();
   });
 });
 
@@ -179,7 +186,7 @@ describe('the hint', () => {
   const plan2 = planFor(2);
 
   it('names a forced town, never a placed one, and a repeated hint finishes the round', () => {
-    for (const level of [1, 2, 3]) {
+    for (const level of [1, 2, 3, 4]) {
       const r = makeRound(level, new Rng(level * 11));
       let a = [...r.start];
       for (let guard = 0; guard < 12 && a.some((v) => v === EMPTY); guard++) {
@@ -256,5 +263,108 @@ describe('townToward (the key ring)', () => {
     const right = townToward(map, left, 0);
     expect(right).not.toBeNull();
     expect(map.towns[right!].x).toBeGreaterThan(map.towns[left].x);
+  });
+});
+
+describe('level 4, Four days: the crossroads map', () => {
+  const plan = planFor(4);
+  const ANSWER = [0, 2, 0, 3, 3, 1, 2, 2, 0, 3];
+  const MIRRORS = [false, true].flatMap((fx) => [false, true].map((fy) => mirror(CROSSROADS, fx, fy)));
+  const key = (pairs: [number, number][]) => pairs.map((p) => p.join('-')).sort();
+  const PAIRS = '0-1 0-4 1-2 1-4 1-5 2-3 2-4 2-5 3-5 3-6 4-5 4-7 5-7 5-8 6-8 7-8 7-9 8-9'.split(' ');
+  const start = () => {
+    const a = Array<number>(10).fill(EMPTY);
+    plan.preset.forEach((t, i) => (a[t] = i));
+    return a;
+  };
+  /** Every proper assignment with `days` banners, counted exhaustively. */
+  const count = (map: typeof CROSSROADS, days: number) =>
+    solve(map, days, Array<number>(10).fill(EMPTY), 200000).length;
+
+  it('has the eighteen pairs, the degrees, one square and nine triangles in every mirror', () => {
+    for (const map of MIRRORS) {
+      expect(key(neighbourPairs(map))).toEqual([...PAIRS].sort());
+      expect(neighbourLists(map).map((l) => l.length)).toEqual([2, 4, 4, 3, 5, 6, 2, 4, 4, 2]);
+      expect(squares(map)).toEqual([[1, 2, 4, 5]]);
+      expect(triangles(map)).toHaveLength(9);
+    }
+  });
+
+  it('cannot be done in three days and has 1,824 four-day finishes, in every mirror', () => {
+    for (const map of MIRRORS) {
+      expect(count(map, 3)).toBe(0);
+      expect(count(map, 4)).toBe(1824);
+    }
+  });
+
+  it('the four set towns, one of each day, leave exactly one finish', () => {
+    expect(plan.map).toBe(CROSSROADS);
+    expect(start()).toEqual([0, -1, -1, -1, -1, 1, 2, -1, -1, 3]);
+    for (const map of MIRRORS) expect(solve(map, 4, start(), 5)).toEqual([ANSWER]);
+  });
+
+  it('is a chain of one forced town at a time: 8, 7, 4, 1, 2, 3', () => {
+    let a = start();
+    const order: number[] = [];
+    for (let step = 0; step < 6; step++) {
+      const forced = a.flatMap((v, t) =>
+        v === EMPTY && options(CROSSROADS, a, t, 4).length === 1 ? [t] : [],
+      );
+      expect(forced).toHaveLength(1);
+      const h = hintFor(CROSSROADS, plan, a)!;
+      expect(h).toEqual({ kind: 'forced', town: forced[0], banner: ANSWER[forced[0]] });
+      order.push(forced[0]);
+      a = a.map((v, i) => (i === forced[0] ? ANSWER[i] : v));
+    }
+    expect(order).toEqual([8, 7, 4, 1, 2, 3]);
+    expect(isDone(CROSSROADS, plan, a)).toBe(true);
+  });
+
+  it('every legal wrong first placement is a dead end straight away', () => {
+    let wrong = 0;
+    for (let t = 0; t < 10; t++) {
+      if (start()[t] !== EMPTY) continue;
+      for (const b of options(CROSSROADS, start(), t, 4)) {
+        if (b === ANSWER[t]) continue;
+        wrong++;
+        const a = start().map((v, i) => (i === t ? b : v));
+        expect(solve(CROSSROADS, 4, a, 1), `town ${t} banner ${b}`).toEqual([]);
+        // The game names the town that runs out: at once (deadEnd) or by following the towns with one day left (deadAhead).
+        const town = deadEnd(CROSSROADS, plan, a) ?? deadAhead(CROSSROADS, plan, a);
+        expect(town, `town ${t} banner ${b}`).not.toBeNull();
+        const h = hintFor(CROSSROADS, plan, a)!;
+        expect(h.kind === 'stuck' && h.town).toBe(town);
+      }
+    }
+    expect(wrong).toBe(6);
+  });
+
+  it('keeps levels 1–3 on fair, where Why? still has no square', () => {
+    expect(squares(FAIR)).toEqual([]);
+    for (const l of [1, 2, 3]) expect(planFor(l).map).toBe(FAIR);
+    expect(planFor(9).map).toBe(CROSSROADS);
+  });
+
+  it('is done only for the one finish, and never has too many days', () => {
+    expect(isDone(CROSSROADS, plan, ANSWER)).toBe(true);
+    const other = solve(CROSSROADS, 4, Array<number>(10).fill(EMPTY), 50).find(
+      (a) => a.join() !== ANSWER.join(),
+    )!;
+    expect(isDone(CROSSROADS, plan, other)).toBe(true); // a legal four-day finish is still legal…
+    expect(solve(CROSSROADS, 4, start(), 5)).not.toContainEqual(other); // …but cannot be reached from the set towns
+    for (let seed = 1; seed <= 20; seed++) {
+      const r = makeRound(4, new Rng(seed));
+      expect(r.map.towns).toHaveLength(10);
+      const finish = solve(r.map, 4, r.start, 5);
+      expect(finish).toHaveLength(1);
+      expect(tooManyDays(r.map, r.plan, finish[0])).toBe(false);
+      expect(
+        isDone(
+          r.map,
+          r.plan,
+          finish[0].map((v, i) => (i === 3 ? EMPTY : v)),
+        ),
+      ).toBe(false);
+    }
   });
 });

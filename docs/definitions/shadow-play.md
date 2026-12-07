@@ -139,7 +139,7 @@ The ghost finger follows the hint order on the seeded board and, at levels 2–4
 
 Later proposals, not in these batches:
 - picture silhouettes (an animal or a boat that comes alive), which need authored cut-out sets and their own one-answer check;
-- a second lamp, or a lamp that slides, from the review's later rungs;
+- a second lamp, or a lamp that slides, from the review's later rungs: the second lamp is **built** as level 5, [*A second lamp*](shadow-play-second-lamp.md) (2026-12-06); a sliding lamp needs its own marks;
 - a school opening at the top of `school`, with whole-number scales only and the lamp lit;
 - a younger form of the notebook's Shadow Stage ("turn it until you see the bunny"), which the review places beside Peekaround Island.
 

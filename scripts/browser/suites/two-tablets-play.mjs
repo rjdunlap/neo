@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 export function createSuite({ page, launch, finished, screenshot }) {
   /** Two Tablets by touch and keys: level 1 with a crib sign (stamps the key), an unknown sign (not yet), one wrong reading (the one miss), one Show me (dims a card), a portrait screenshot, then the ghost finger to a finish; level 2 with a wrong reading and a Show me, then a finish. */
   async function twoTabletsPlay() {
-    // TABLETS_LEVELS=3 plays only level 3 (a new tablet).
-    const levels = (process.env.TABLETS_LEVELS ?? '1,2,3').split(',');
+    // TABLETS_LEVELS=3 plays only level 3 (a new tablet); TABLETS_LEVELS=4 only level 4 (follow the trail).
+    const levels = (process.env.TABLETS_LEVELS ?? '1,2,3,4').split(',');
     const state = () =>
       page.evaluate(() => {
         const g = neo.scene.game;
@@ -48,6 +48,7 @@ export function createSuite({ page, launch, finished, screenshot }) {
       kit.store.data.settings.howToCards = false;
     });
     if (levels.includes('3')) await levelThree();
+    if (levels.includes('4')) await levelFour();
     if (!levels.includes('1') && !levels.includes('2')) return;
     await launch('two-tablets', 1, 'Mia', 'grownup');
     await page.waitForTimeout(400);
@@ -139,6 +140,68 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await finished('two-tablets');
     const r = await page.evaluate(() => kit.store.stats('two-tablets').history.at(-1));
     assert.deepEqual([r.misses, r.hints, r.level], [1, 0, 3]);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(400);
+  }
+  /**
+   * Level 4 upright: the snowflake trap on the second group is a miss while the first and third read rightly. Show me on
+   * the second group dims snowman, then dims the trap and glows the flake sign in the first group (the `used` hint).
+   */
+  async function levelFour() {
+    const g = () =>
+      page.evaluate(() => {
+        const t = neo.scene.game;
+        return {
+          misses: t.misses,
+          hints: t.hints,
+          right: [...t.right],
+          dimmed: t.dimmed.map((d) =>
+            [...d].map((c) => t.round.def.groups[t.dimmed.indexOf(d)].candidates[c]),
+          ),
+          glow: { ...t.glow },
+        };
+      });
+    const pick = (group, word) =>
+      page.evaluate(
+        ([group, word]) => {
+          const t = neo.scene.game;
+          kit.tapOn(t.cards[group][t.round.def.groups[group].candidates.indexOf(word)]);
+        },
+        [group, word],
+      );
+    const press = async (b) => {
+      await page.evaluate((b) => kit.tapOn(neo.scene.game.buttons[b]), b);
+      await page.waitForTimeout(700);
+    };
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(400);
+    await launch('two-tablets', 4, 'Mia', 'grownup');
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => neo.scene.game.round.def.groups.length), 3);
+    await pick(0, 'snowflake');
+    await pick(1, 'snowflake');
+    await pick(2, 'footprint');
+    await press(0);
+    let s = await g();
+    assert.equal(s.misses, 1, 'snowflake fits the first tablet on the second group, but not the first group');
+    assert.deepEqual(s.right.sort(), [0, 2]);
+    await press(1);
+    s = await g();
+    assert.deepEqual(
+      s.dimmed[1],
+      ['snowman'],
+      'the first Show me dims the card no key allows, never the trap',
+    );
+    await press(1);
+    s = await g();
+    assert.deepEqual(s.dimmed[1].sort(), ['snowflake', 'snowman'], 'the second dims the trap');
+    assert.deepEqual(s.glow.groupSign, [0, 1], 'and glows the flake sign in the first group');
+    await screenshot('two-tablets-level4-used-portrait');
+    await pick(1, 'snowball');
+    await press(0);
+    await finished('two-tablets');
+    const r = await page.evaluate(() => kit.store.stats('two-tablets').history.at(-1));
+    assert.deepEqual([r.misses, r.hints, r.level], [1, 2, 4]);
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.waitForTimeout(400);
   }

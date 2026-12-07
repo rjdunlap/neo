@@ -1,6 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { cream, ink, RAINBOW, swatch, wood, type ColorName } from '../../art/palette';
 import type { View } from '../../engine/view';
+import { cutCloud } from '../../art/scenery';
 import { label } from '../../ui/text';
 import { blockArt, line } from './common';
 import { BH, BW, edgeX, SPARE_TAB_R, type TowerLayout } from './layout';
@@ -34,25 +35,157 @@ export function dashed(
   g.stroke(line(color, width));
 }
 
-/** The playroom: wall, floor and a window. */
+/** The playroom wall's lower panel, its rail, the skirting board and the floor's plank seams. */
+const PANEL = 0xdcebd8;
+const PANEL_RAIL = 0xa9c7a2;
+const STRIPE = 0xf3e2c8;
+const CURTAIN = swatch.red;
+const PANEL_UP = 150;
+
+/**
+ * The playroom, in cut paper: a striped wall over a sage panel and skirting board, a plank floor, and a window with a
+ * cloud, tied-back curtains and a sprout on its sill. A tall upright view also gets a bunting garland and a crayon
+ * drawing pinned to the wall, kept above the leaning towers' beam. Scenery only: nothing here takes a tap.
+ */
 export function drawRoom(g: Graphics, v: View, L: TowerLayout) {
   const f = L.floor;
-  g.clear()
-    .rect(0, 0, v.w, v.h)
-    .fill(cream)
-    .rect(0, f, v.w, v.h - f)
-    .fill(wood.light)
-    .rect(0, f - 6, v.w, 8)
-    .fill(wood.fill);
-  // A window, for a playroom feel.
-  g.roundRect(L.window.x, L.window.y, 170, 130, 12)
-    .fill(swatch.blue.light)
-    .stroke(line(wood.line, 6))
-    .moveTo(L.window.x + 85, L.window.y)
-    .lineTo(L.window.x + 85, L.window.y + 130)
-    .moveTo(L.window.x, L.window.y + 65)
-    .lineTo(L.window.x + 170, L.window.y + 65)
-    .stroke(line(wood.line, 5));
+  g.clear().rect(0, 0, v.w, v.h).fill(cream);
+  // Faint wallpaper stripes (under the paper pass's alpha floor, so they stay flat).
+  for (let x = 18; x < v.w; x += 56) g.rect(x, 0, 20, f - PANEL_UP).fill({ color: STRIPE, alpha: 0.4 });
+  // The sage panel with its rail, then the skirting board.
+  g.rect(-8, f - PANEL_UP, v.w + 16, PANEL_UP)
+    .fill(PANEL)
+    .rect(-8, f - PANEL_UP - 10, v.w + 16, 14)
+    .fill(PANEL_RAIL);
+  for (let x = 40; x < v.w; x += 120) g.moveTo(x, f - PANEL_UP + 16).lineTo(x, f - 26);
+  g.stroke({ width: 2.5, color: PANEL_RAIL, alpha: 0.6, cap: 'round' });
+  g.rect(-8, f - 22, v.w + 16, 24).fill(wood.fill);
+  // The plank floor.
+  g.rect(-8, f, v.w + 16, v.h - f + 8).fill(wood.light);
+  for (let x = 70, row = 0; x < v.w; x += 150, row++)
+    g.moveTo(x + (row % 2) * 30, f + 8).lineTo(x + (row % 2) * 30, v.h);
+  g.moveTo(0, f + (v.h - f) / 2).lineTo(v.w, f + (v.h - f) / 2);
+  g.stroke({ width: 2.5, color: wood.fill, alpha: 0.5, cap: 'round' });
+
+  drawWindow(g, Math.min(L.window.x, v.w - 205), L.window.y);
+  // Room above the beam (a tall upright phone): a garland and a picture on the wall.
+  const above = L.beamY - 60;
+  if (above > 360) {
+    drawBunting(g, v.w, Math.min(above * 0.32, 230));
+    drawPicture(g, v.w * 0.2, Math.min(above * 0.62, above - 110));
+  }
+}
+
+function drawWindow(g: Graphics, x: number, y: number) {
+  const W = 170;
+  const H = 130;
+  // Frame, sky and a cloud drifting behind the glazing bars.
+  g.roundRect(x - 10, y - 10, W + 20, H + 20, 14).fill(wood.fill);
+  g.roundRect(x, y, W, H, 8).fill(swatch.blue.light);
+  cutCloud(g, x + 112, y + 40, 0.28);
+  g.moveTo(x + W / 2, y + 2)
+    .lineTo(x + W / 2, y + H - 2)
+    .moveTo(x + 2, y + H / 2)
+    .lineTo(x + W - 2, y + H / 2)
+    .stroke(line(wood.line, 6));
+  // The sill, and a sprout in a clay pot on it.
+  g.roundRect(x - 22, y + H + 4, W + 44, 16, 6).fill(wood.fill);
+  const px = x + W - 34;
+  const py = y + H + 4;
+  g.moveTo(px, py - 14)
+    .quadraticCurveTo(px - 3, py - 30, px - 1, py - 44)
+    .stroke({ width: 3.5, color: swatch.green.line, cap: 'round' });
+  g.ellipse(px - 12, py - 40, 13, 7).fill(swatch.green.fill);
+  g.ellipse(px + 11, py - 46, 13, 7).fill(swatch.green.fill);
+  g.poly([px - 17, py - 22, px + 17, py - 22, px + 12, py, px - 12, py]).fill(swatch.orange.fill);
+  // A curtain rod across the top, and a curtain tied back on each side.
+  g.roundRect(x - 34, y - 26, W + 68, 9, 4).fill(wood.line);
+  g.circle(x - 36, y - 22, 9)
+    .circle(x + W + 36, y - 22, 9)
+    .fill(swatch.yellow.fill);
+  for (const side of [-1, 1] as const) {
+    const out = side === -1 ? x - 30 : x + W + 30;
+    const inner = side === -1 ? x + 30 : x + W - 30;
+    const tie = y + H * 0.62;
+    const edge = side === -1 ? x - 8 : x + W + 8;
+    g.moveTo(out, y - 20)
+      .lineTo(inner, y - 20)
+      .quadraticCurveTo(edge + side * 2, tie - 30, edge, tie)
+      .quadraticCurveTo(out - side * 4, tie + 36, out - side * 6, y + H + 2)
+      .lineTo(out, y + H + 2)
+      .closePath()
+      .fill(CURTAIN.light);
+    // Two soft folds and the tie band.
+    for (const k of [0.35, 0.68])
+      g.moveTo(out + (inner - out) * k, y - 16).quadraticCurveTo(
+        out + (edge - out) * k * 0.9,
+        tie - 20,
+        out + (edge - out) * k * 0.7,
+        tie - 4,
+      );
+    g.stroke({ width: 2.5, color: CURTAIN.fill, alpha: 0.6, cap: 'round' });
+    g.roundRect(Math.min(edge, out) - 4, tie - 6, Math.abs(edge - out) + 8, 13, 6).fill(CURTAIN.fill);
+  }
+}
+
+/** A swag of paper flags strung across the wall, low in the middle. */
+function drawBunting(g: Graphics, w: number, y: number) {
+  const sag = 46;
+  const at = (x: number) => y + sag * (1 - ((2 * x) / w - 1) ** 2);
+  g.moveTo(-10, at(-10));
+  for (let x = 0; x <= w + 10; x += 20) g.lineTo(x, at(x));
+  g.stroke({ width: 3, color: wood.line, cap: 'round' });
+  let i = 0;
+  for (let x = 34; x < w - 20; x += 84, i++) {
+    const c = swatch[RAINBOW[(i * 2) % RAINBOW.length]];
+    const a = at(x);
+    const b = at(x + 58);
+    g.poly([x, a + 1, x + 58, b + 1, x + 29 + (b - a) * 0.3, (a + b) / 2 + 62]).fill(c.fill);
+  }
+}
+
+/** A child's crayon drawing (a house under a sun) taped to the wall. */
+function drawPicture(g: Graphics, cx: number, cy: number) {
+  const W = 150;
+  const H = 116;
+  g.roundRect(cx - W / 2, cy - H / 2, W, H, 4).fill(0xfffdf6);
+  // The sun, then the house, as a small child would scribble them.
+  g.circle(cx - 40, cy - 28, 15).fill(swatch.yellow.fill);
+  g.poly([cx - 4, cy - 6, cx + 30, cy - 34, cx + 64, cy - 6]).fill(swatch.red.fill);
+  g.rect(cx + 4, cy - 6, 52, 44).fill(swatch.blue.fill);
+  g.moveTo(cx - W / 2 + 10, cy + 44).lineTo(cx + W / 2 - 10, cy + 42);
+  g.stroke({ width: 5, color: swatch.green.fill, cap: 'round' });
+  for (let r = 0; r < 8; r++) {
+    const a = (r * Math.PI) / 4;
+    g.moveTo(cx - 40 + Math.cos(a) * 20, cy - 28 + Math.sin(a) * 20).lineTo(
+      cx - 40 + Math.cos(a) * 28,
+      cy - 28 + Math.sin(a) * 28,
+    );
+  }
+  g.stroke({ width: 3, color: swatch.yellow.line, cap: 'round' });
+  g.rect(cx + 22, cy + 12, 14, 26).fill(wood.fill);
+  // Two strips of tape at the top corners.
+  g.poly([
+    cx - W / 2 - 8,
+    cy - H / 2 + 4,
+    cx - W / 2 + 22,
+    cy - H / 2 - 12,
+    cx - W / 2 + 30,
+    cy - H / 2 + 2,
+    cx - W / 2,
+    cy - H / 2 + 18,
+  ])
+    .poly([
+      cx + W / 2 + 8,
+      cy - H / 2 + 4,
+      cx + W / 2 - 22,
+      cy - H / 2 - 12,
+      cx + W / 2 - 30,
+      cy - H / 2 + 2,
+      cx + W / 2,
+      cy - H / 2 + 18,
+    ])
+    .fill({ color: 0xfff6c8, alpha: 0.85 });
 }
 
 /** The icons of the round buttons: Watch again, Continue, and level 7's Undo, Let go and Try again. */

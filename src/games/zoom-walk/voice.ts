@@ -1,6 +1,7 @@
 // What Zoom Walk says, keyed by line id; src/content/voice-script.ts gathers every game's lines into SCRIPT.
 // The `zoom.*` prefix is not rendered, so every line stays on device speech until a voice session renders it.
-// The nine comparisons are the only size claims (docs/definitions/zoom-walk.md, zoom-walk-galaxy-stops.md): no units,
+// The twelve comparisons are the only size claims (docs/definitions/zoom-walk.md, zoom-walk-galaxy-stops.md,
+// zoom-walk-small-stops.md): no units,
 // no powers of ten, no distances, and "all we can see" rather than "the whole universe".
 export const VOICE = {
   'zoom.title': ['Zoom walk'],
@@ -41,5 +42,16 @@ export const VOICE = {
   'zoom.hint': ['Try the one that glows.'],
   'zoom.hint.slide': ['Slide this way to see something bigger.'],
   'zoom.done': ['We walked all the way from an ant to the Sun!'],
+  'zoom.instruct.in': ['Slide the other way to see smaller things!'],
+  'zoom.name.swimmer': ["A pond swimmer. It's just one cell!"],
+  'zoom.name.cell': ['A red blood cell. Your body is made of tiny cells.'],
+  'zoom.name.tiny': ["A tiny living thing. It's just one cell, too small to see without a microscope."],
+  'zoom.cmp.swimmer-ant': ['A garden ant is as long as ten to thirty pond swimmers in a line.'],
+  'zoom.cmp.cell-swimmer': ['A pond swimmer is as long as twenty to fifty red blood cells in a line.'],
+  'zoom.cmp.tiny-cell': ['A red blood cell is as wide as three or four of the tiny living things.'],
+  'zoom.side-by-side.small': ["They're side by side to compare. Really, they live in very different places."],
+  'zoom.tiny-end': ['A tiny living thing! The smallest thing on our walk.'],
+  'zoom.hint.slide.in': ['Slide this way to see something smaller.'],
+  'zoom.done.small': ['We walked all the way from an ant down to a tiny living thing!'],
   'zoom.done.sky': ['We walked all the way from an ant to all the galaxies we can see!'],
 };

@@ -28,9 +28,15 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await page.evaluate(() => {
       kit.store.data.settings.howToCards = false;
     });
-    // DROPS_LEVELS=4 plays level 4 alone, on a touch phone (the fixture's upright context).
-    if (process.env.DROPS_LEVELS !== '4') await levelsOneToThree();
+    const level = process.env.DROPS_LEVELS;
+    if (level === '5') return levelFive();
+    if (level === '6') return levelSix();
+    if (level !== '4') await levelsOneToThree();
     await levelFour();
+    if (level !== '4') {
+      await levelFive();
+      await levelSix();
+    }
   }
 
   async function levelsOneToThree() {
@@ -186,6 +192,182 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await page.waitForTimeout(400);
     log(
       "Drop's Journey level 4: phone upright, sea → cloud → river kept, the second way by the ground after a hint, both strips, 0/1; passed",
+    );
+  }
+
+  async function levelFive() {
+    const phone = process.env.DROPS_LEVELS === '5';
+    const short = { width: 390, height: 625 };
+    const wide = { width: 844, height: 390 };
+    const tall = { width: 390, height: 844 };
+    const id = 'drops-journey';
+    const authored = ['rain-cloud', 'cold-snow', 'river-mouth', 'deep-ground'];
+    const correct = new Set(['rain-cloud', 'river-mouth', 'thawing-snow']);
+    const count = () =>
+      page.evaluate(() => kit.store.data.stickers.filter((s) => s.game === 'drops-journey').length);
+    const boardPhase = (phase) =>
+      page.waitForFunction((phase) => neo.scene.game.state.phase === phase, phase, { timeout: 35000 });
+    const tapSunset = async (key, i) => {
+      const at = await page.evaluate(
+        ({ key, i }) => {
+          const node = i === undefined ? neo.scene.game[key] : neo.scene.game[key][i];
+          const p = node.toGlobal({ x: 0, y: 0 });
+          return { x: p.x, y: p.y };
+        },
+        { key, i },
+      );
+      if (phone) await page.touchscreen.tap(at.x, at.y);
+      else await page.mouse.click(at.x, at.y);
+      // A shelf or Check control can be pressed more than once on consecutive actions.
+      await page.waitForTimeout(140);
+    };
+    const place = async (i, shelf) => {
+      await tapSunset('cardNodes', i);
+      await tapSunset('shelfNodes', shelf === 'moves' ? 0 : 1);
+    };
+    const solve = async () => {
+      const { cards, assignments } = await state();
+      for (const [i, card] of cards.entries()) {
+        const answer = correct.has(card) ? 'moves' : 'stays';
+        if (answer !== assignments[i]) await place(i, answer);
+      }
+      assert.equal((await state()).canCheck, true);
+    };
+    const play = async () => {
+      await launch(id, 5, 'Mia', 'school');
+      await boardPhase('sort');
+      await page.waitForFunction(() => !neo.switching && neo.scene.game.cardNodes[0].visible);
+      await page.waitForTimeout(450);
+    };
+    const finishRound = async (misses, hints) => {
+      const before = await count();
+      await tapSunset('leaf');
+      await finished(id);
+      assert.deepEqual(await score(), [misses, hints]);
+      assert.equal(await count(), before + 1);
+    };
+    const resize = async (screen, upright) => {
+      await page.setViewportSize(screen);
+      if (phone) await page.waitForFunction((upright) => !!neo.view.upright === upright, upright);
+      await page.waitForTimeout(300);
+    };
+
+    await page.evaluate(() => {
+      kit.store.data.settings.showWords = true;
+      kit.store.data.settings.speech = false;
+    });
+    await resize(short, true);
+    await play();
+    assert.deepEqual((await state()).cards, authored);
+    await tapSunset('shelfNodes', 0);
+    await tapSunset('check');
+    assert.deepEqual((await state()).assignments, [null, null, null, null]);
+    await screenshot('drops-journey-5-short-upright');
+    for (let i = 0; i < authored.length; i++) await place(i, 'stays');
+    assert.deepEqual((await state()).assignments, ['stays', 'stays', 'stays', 'stays']);
+    await tapSunset('check');
+    await boardPhase('reveal');
+    await tapSunset('cardNodes', 1); // A card tap during the reveal cannot change the selection.
+    assert.equal((await state()).selected, null);
+    await boardPhase('sort');
+    assert.deepEqual((await state()).assignments, [null, 'stays', null, 'stays']);
+    assert.deepEqual([(await state()).misses, (await state()).hints], [1, 0]);
+
+    await place(0, 'stays');
+    await place(2, 'moves');
+    await tapSunset('check');
+    await resize(wide, false);
+    await boardPhase('sort');
+    assert.deepEqual((await state()).assignments, [null, 'stays', 'moves', 'stays']);
+    assert.deepEqual([(await state()).misses, (await state()).hints, (await state()).glow], [2, 1, 0]);
+    await resize(short, true);
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Show a hint', exact: true }).click();
+    assert.deepEqual([(await state()).hints, (await state()).glow], [2, 0]);
+    await solve();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Show a hint', exact: true }).click();
+    assert.equal((await state()).hints, 2, 'a fully correct sort can Check for free');
+    await tapSunset('check');
+    await boardPhase('done');
+    await tapSunset('replay');
+    await boardPhase('replay');
+    await boardPhase('done');
+    await finishRound(2, 2);
+
+    await resize(tall, true);
+    // The first repeat block contains all three boards. Play to the board with both snow scenes.
+    for (let n = 0; n < 3; n++) {
+      await play();
+      const { board, cards } = await state();
+      await solve();
+      await tapSunset('check');
+      await boardPhase('done');
+      if (board === 'two-peaks') {
+        const snow = (await state()).assignments;
+        assert.equal(snow[cards.indexOf('cold-snow')], 'stays');
+        assert.equal(snow[cards.indexOf('thawing-snow')], 'moves');
+        await finishRound(0, 0);
+        log(
+          "Drop's Journey 5: authored sort, two misses, automatic and requested help, rotation, replay, both snow outcomes and one sticker per finish passed",
+        );
+        return;
+      }
+      await finishRound(0, 0);
+    }
+    assert.fail('the seeded repeat block must include both snow scenes');
+  }
+
+  async function levelSix() {
+    let s;
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(500);
+    await launch('drops-journey', 6, 'Mia', 'school');
+    await settle();
+    s = await state();
+    assert.deepEqual([s.start, s.goal, s.at, s.leaf, s.canFinish], ['sea', 'tree', 'sea', false, false]);
+    await page.evaluate(() => neo.scene.game.askForHint());
+    s = await state();
+    assert.equal(s.hints, 1, 'requested hint counts one');
+    assert.equal(s.cards[s.pointing], 'cloud', 'hint leads toward the tree');
+    await card('cloud');
+    await settle();
+    await card('ground');
+    await settle();
+    s = await state();
+    assert.ok(s.cards.includes('tree'), 'ground offers the tree at level 6');
+    await card('tree');
+    await page.waitForTimeout(700);
+    await screenshot('drops-journey-6-phone-uptake');
+    await settle();
+    s = await state();
+    assert.deepEqual(
+      [s.at, s.canFinish, s.leaf],
+      ['tree', false, false],
+      'being in the tree does not finish',
+    );
+    await card('stay');
+    await settle();
+    s = await state();
+    assert.deepEqual(
+      [s.at, s.canFinish, s.leaf],
+      ['tree', false, false],
+      'staying in the tree does not finish',
+    );
+    await card('cloud');
+    await settle();
+    s = await state();
+    assert.deepEqual([s.at, s.canFinish, s.leaf], ['cloud', true, true], 'transpire brings the leaf');
+    await page.evaluate(() => neo.scene.game.askForHint());
+    s = await state();
+    assert.equal(s.hints, 2, 'hint after finish points at the leaf and counts one');
+    await leaf();
+    await finished('drops-journey');
+    assert.deepEqual(await score(), [0, 2], 'level 6 saved 0 misses, 2 hints');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(400);
+    log(
+      "Drop's Journey level 6: phone upright, hint to cloud → ground → tree (uptake screenshot), stay in tree, transpire to leaf, 0/2; passed",
     );
   }
 

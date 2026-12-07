@@ -63,4 +63,41 @@ export const VOICE = {
   'seedplan.other': ['It got there, but the garden asked for the other seed.'],
   'seedplan.undo': ['Take this one off.'],
   'seedplan.done': ['Both seeds made it! In this game, each path needs a helper that suits the seed.'],
+  // Level 7, What would tell us? Their own prefix, not a rendered one, so they stay on device speech until clips are made.
+  'seedwhy.ask.breeze-fur': [
+    'Last night, a seed went from the hill to the stump. The wind blew, and the critter walked by. Can we tell which one carried it?',
+  ],
+  'seedwhy.ask.fur-stream': [
+    'Last night, a seed went from the hill to the bank. The critter walked by, and the stream flowed. Can we tell which one carried it?',
+  ],
+  'seedwhy.ask.breeze-stream': [
+    'Last night, a seed went from the hill to the bank. The wind blew, and the stream flowed. Can we tell which one carried it?',
+  ],
+  'seedwhy.right': ["Right! Both could have carried it. It's too dark to see its coat, so pick a test."],
+  'seedwhy.might': ['It might have. But the other one could have too. Can we tell yet?'],
+  'seedwhy.first': ['First: can we tell yet?'],
+  'seedwhy.got': ['The seed got there!'],
+  'seedwhy.stayed': ['The seed stayed on the hill.'],
+  'seedwhy.what': ['What still fits?'],
+  'seedwhy.still': ['Right, still both. Try a test that could tell them apart.'],
+  'seedwhy.still.together': [
+    'Right, still both. Both helpers were there again, so either one could have carried it.',
+  ],
+  'seedwhy.still.none': [
+    "Right, still both. With no helper, any seed stays. This test can't tell them apart.",
+  ],
+  'seedwhy.alone.got.breeze': ['With only the wind, it got there. So the wind carried it.'],
+  'seedwhy.alone.got.fur': ['With only the critter, it got there. So the critter carried it.'],
+  'seedwhy.alone.got.stream': ['With only the stream, it got there. So the stream carried it.'],
+  'seedwhy.alone.stayed.breeze': ["With only the wind, it stayed. So it wasn't the wind."],
+  'seedwhy.alone.stayed.fur': ["With only the critter, it stayed. So it wasn't the critter."],
+  'seedwhy.alone.stayed.stream': ["With only the stream, it stayed. So it wasn't the stream."],
+  'seedwhy.tells': ['This test tells us. Look where the seed ended up.'],
+  'seedwhy.hint.both': ['Both fit so far. Tap this one.'],
+  'seedwhy.hint.test': ['Try a test with just one helper.'],
+  'seedwhy.hint.mark': ['Look at this test. Which one still fits?'],
+  'seedwhy.reveal.plume': ["Let's look! It's the fluffy seed! Its fluff catches the wind."],
+  'seedwhy.reveal.burr': ["Let's look! It's the hooky seed! Its hooks hold on to fur."],
+  'seedwhy.reveal.corky': ["Let's look! It's the corky seed! Its thick, airy coat floats."],
+  'seedwhy.done': ['A test with just one helper told us. In this game, each seed has its own helper.'],
 } satisfies Record<string, string[]>;

@@ -28,6 +28,25 @@ export const FAIR: MarketMap = {
 };
 export const LATTICE = { w: 5, h: 4 } as const;
 
+/**
+ * Level 4's map, `crossroads` (docs/definitions/market-days-four.md): ten towns on the same lattice, eighteen neighbour pairs
+ * and exactly one square of four towns (1, 2, 4 and 5), so the least number of days is 4.
+ */
+export const CROSSROADS: MarketMap = {
+  towns: [
+    { x: 0, y: 0 },
+    { x: 1, y: 0 },
+    { x: 2, y: 0 },
+    { x: 3, y: 0 },
+    { x: 1, y: 1 },
+    { x: 2, y: 1 },
+    { x: 4, y: 1 },
+    { x: 2, y: 2 },
+    { x: 3, y: 2 },
+    { x: 2, y: 3 },
+  ],
+};
+
 /** The map seen in a mirror: left-right, top-bottom, both or neither. Neighbours and degrees do not change. */
 export function mirror(map: MarketMap, flipX: boolean, flipY: boolean): MarketMap {
   return {
@@ -65,6 +84,16 @@ export function triangles(map: MarketMap): [number, number, number][] {
     for (const b of near[a])
       if (b > a) for (const c of near[b]) if (c > b && near[a].includes(c)) out.push([a, b, c]);
   return out;
+}
+
+/** Four towns that are all a day apart (with this neighbour rule, a lattice square): they need four different days. */
+export function squares(map: MarketMap): [number, number, number, number][] {
+  const near = neighbourLists(map);
+  return triangles(map).flatMap(([a, b, c]) =>
+    near[c]
+      .filter((d) => d > c && near[a].includes(d) && near[b].includes(d))
+      .map((d) => [a, b, c, d] as [number, number, number, number]),
+  );
 }
 
 /** A banner per town, or -1 for none yet. */
@@ -130,9 +159,12 @@ export const placedCount = (assign: Assignment): number => assign.filter((v) => 
 
 /** One level's plan. `offered` banners are on the tray; the round is won with at most `target` of them. */
 export interface MarketPlan {
+  /** The map before its seeded mirror: `FAIR` for levels 1–3, `CROSSROADS` for level 4. */
+  map: MarketMap;
   offered: number;
   target: number;
-  /** Towns set at the start (level 1: a triangle on the map's lower left, so the rest follow). */
+  /** Towns set at the start, given banners 0, 1, 2… in order (level 1: a triangle on the map's lower left; level 4: one
+   * town of each day, which makes the four-day finish unique). */
   preset: readonly number[];
 }
 
@@ -140,20 +172,22 @@ export interface MarketPlan {
 export const PRESET_TRIANGLE: readonly number[] = [3, 4, 6];
 
 const PLANS: Record<number, MarketPlan> = {
-  1: { offered: 3, target: 3, preset: PRESET_TRIANGLE },
-  2: { offered: 3, target: 3, preset: [] },
-  3: { offered: 4, target: 3, preset: [] },
+  1: { map: FAIR, offered: 3, target: 3, preset: PRESET_TRIANGLE },
+  2: { map: FAIR, offered: 3, target: 3, preset: [] },
+  3: { map: FAIR, offered: 4, target: 3, preset: [] },
+  4: { map: CROSSROADS, offered: 4, target: 4, preset: [0, 5, 6, 9] },
 };
-export const LEVELS: BandLevels = { grownup: { min: 1, max: 3 }, school: { min: 1, max: 2 } };
+export const LEVELS: BandLevels = { grownup: { min: 1, max: 4 }, school: { min: 1, max: 2 } };
 
 export function planFor(level: number): MarketPlan {
-  return PLANS[Math.max(1, Math.min(3, Math.round(level)))];
+  return PLANS[Math.max(1, Math.min(4, Math.round(level)))];
 }
 
 export function describeLevel(level: number): string {
   if (level <= 1) return 'Three days: give each town a market day, three towns already set';
   if (level === 2) return 'Start from nothing: three market days for every town';
-  return 'Fewest days: four banners offered, finish with only three';
+  if (level === 3) return 'Fewest days: four banners offered, finish with only three';
+  return 'Four days: a bigger map with a square of four towns, four towns already set';
 }
 
 /** A seeded round: the map's mirror, and which style each banner takes (see `STYLE_ORDER` in the game). */
@@ -168,7 +202,7 @@ export interface MarketRound {
 
 export function makeRound(level: number, rng: Rng): MarketRound {
   const plan = planFor(level);
-  const map = mirror(FAIR, rng.chance(0.5), rng.chance(0.5));
+  const map = mirror(plan.map, rng.chance(0.5), rng.chance(0.5));
   const looks = rng.shuffle([0, 1, 2, 3]);
   const start = map.towns.map(() => EMPTY);
   plan.preset.forEach((t, i) => (start[t] = i));
@@ -205,6 +239,27 @@ export function deadEnd(map: MarketMap, plan: MarketPlan, assign: Assignment): n
   return null;
 }
 
+/**
+ * A dead end no town shows yet: the placed towns cannot be finished, but every empty town still has a day. Follows the towns
+ * with only one day left (giving each that day, on a copy) until some town has none, and returns that town; null when the
+ * board can still be finished, already shows a town with no day (`deadEnd`), or the towns with one day left run out first.
+ * Level 4's set towns make most wrong first moves this kind (docs/definitions/market-days-four.md).
+ */
+export function deadAhead(map: MarketMap, plan: MarketPlan, assign: Assignment): number | null {
+  if (clashes(map, assign).length || deadEnd(map, plan, assign) !== null) return null;
+  if (solve(map, plan.offered, assign, 1).length) return null;
+  const a = [...assign];
+  for (let guard = 0; guard < a.length; guard++) {
+    const empty = a.flatMap((v, t) => (v === EMPTY ? [t] : []));
+    const none = empty.find((t) => !options(map, a, t, plan.offered).length);
+    if (none !== undefined) return none;
+    const one = empty.find((t) => options(map, a, t, plan.offered).length === 1);
+    if (one === undefined) return null;
+    a[one] = options(map, a, one, plan.offered)[0];
+  }
+  return null;
+}
+
 export type HintKind =
   /** A town the placed banners decide; `banner` is its only banner. */
   | { kind: 'forced'; town: number; banner: number }
@@ -212,11 +267,12 @@ export type HintKind =
   | { kind: 'triangle'; town: number; banner: number; triangle: [number, number, number] }
   /** Level 3 with too many banners placed: the towns that hold the extra banner. */
   | { kind: 'fewer'; towns: number[] }
-  /** The placed towns cannot be finished. */
-  | { kind: 'stuck'; town: number | null };
+  /** The placed towns cannot be finished: a town with no day left, or (`ahead`) the town that runs out once the towns with
+   * one day left are filled. */
+  | { kind: 'stuck'; town: number | null; ahead?: true };
 
 /**
- * The help she is shown: a forced town when the solver finds one (the same banner in every finish), otherwise a town of a
+ * The help she is shown: a town with one day left, else a forced town the solver finds (the same banner in every finish), otherwise a town of a
  * triangle with a banner the solver can finish with. Never names a placed town.
  */
 export function hintFor(map: MarketMap, plan: MarketPlan, assign: Assignment): HintKind | null {
@@ -224,7 +280,16 @@ export function hintFor(map: MarketMap, plan: MarketPlan, assign: Assignment): H
   const over = assign.flatMap((v, i) => (v >= plan.target ? [i] : []));
   if (over.length) return { kind: 'fewer', towns: over };
   const ext = solve(map, plan.target, assign, 2000);
-  if (!ext.length) return { kind: 'stuck', town: deadEnd(map, plan, assign) };
+  if (!ext.length) {
+    const now = deadEnd(map, plan, assign);
+    const ahead = now === null ? deadAhead(map, plan, assign) : null;
+    return ahead === null ? { kind: 'stuck', town: now } : { kind: 'stuck', town: ahead, ahead: true };
+  }
+  // A town with one day left comes first, so "This town only has one day left" is true of the town it names.
+  for (let t = 0; t < map.towns.length; t++)
+    if (assign[t] === EMPTY && options(map, assign, t, plan.target).length === 1)
+      return { kind: 'forced', town: t, banner: ext[0][t] };
+  // Otherwise a town the same in every finish (its neighbours alone do not show it yet).
   for (let t = 0; t < map.towns.length; t++) {
     if (assign[t] !== EMPTY) continue;
     const b = ext[0][t];

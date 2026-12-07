@@ -519,3 +519,18 @@ describe('level 7, Ten, and some more', () => {
     }
   });
 });
+
+describe("level 7's lesson (docs/definitions/pet-lessons.md)", () => {
+  it('opens Ten, and some more only, where every round is a two-digit teen with a 1 for the ten', async () => {
+    const { numberTrails } = await import('./index');
+    const { roundFor, planFor, digitsOf } = await import('./logic');
+    expect(numberTrails.lessons).toEqual([7]);
+    expect(planFor(7).teens).toBe(true);
+    for (let seed = 1; seed <= 40; seed++) {
+      const { n } = roundFor(7, new Rng(seed));
+      expect(n).toBeGreaterThanOrEqual(10);
+      expect(n).toBeLessThanOrEqual(19);
+      expect(digitsOf(n)).toEqual([1, n - 10]);
+    }
+  });
+});

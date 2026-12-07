@@ -11,7 +11,17 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 4,
+      to: 4,
       text: 'Listen to the three friends; tap a card to hear one again. The top row is a need, the star row is a wish.',
+    },
+    {
+      from: 5,
+      to: 5,
+      text: 'Listen to the three cards; solid cards are real needs and dotted ? cards are another friend’s guess.',
+    },
+    {
+      from: 6,
+      text: 'Listen to the three friends; tap a card to hear one again. A plus row is an extra need.',
     },
     {
       to: 2,
@@ -21,6 +31,11 @@ export const HOW_TO: GameHowTo = {
       from: 3,
       to: 3,
       text: 'Drag the easel to the top row by the window, and the drum to a spot that is not right next to the easel.',
+    },
+    {
+      from: 5,
+      to: 5,
+      text: 'Tap Real need on a confirmed card or Ask first on a guess before dragging the pieces onto the floor.',
     },
     {
       from: 4,
@@ -34,7 +49,13 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 4,
+      to: 4,
       text: 'Press Visit. Then keep the plan, or try another. Two wishes can be kept together, never all three.',
+    },
+    { from: 5, to: 5, text: 'Press Visit once all three pieces are on the floor.' },
+    {
+      from: 6,
+      text: 'Press Visit, or Won’t fit if the room cannot hold every need. Then pick the porch or the moon (another time) and tap a friend who needs the same spot.',
     },
     { to: 1, text: 'Press Visit to let the friend in.' },
     {
@@ -45,11 +66,22 @@ export const HOW_TO: GameHowTo = {
   ],
   finish: [
     {
+      from: 6,
+      text: 'The friends walk in once every need in the room is kept; a friend on the porch or coming this evening gets a turn too. A round gives one sticker.',
+    },
+    {
+      from: 5,
+      to: 5,
+      text: 'All three friends walk along the path once every rule is kept. A round gives one sticker.',
+    },
+    {
       from: 4,
+      to: 4,
       text: 'Press Keep this plan once every need is kept. A round gives one sticker, whichever wishes the plan serves.',
     },
     {
       from: 3,
+      to: 3,
       text: 'Press Keep this plan once both needs are kept. A round gives one sticker, whichever wish the plan serves.',
     },
     { from: 2, text: 'The friend sits down once the basket is on a new side. A round gives one sticker.' },
@@ -57,7 +89,17 @@ export const HOW_TO: GameHowTo = {
   ],
   note: [
     {
+      from: 6,
+      text: 'Trying Visit is free until a friend leaves. Won’t fit in a room that fits is one miss, and the glow shows a step that helps.',
+    },
+    {
+      from: 5,
+      to: 5,
+      text: 'Asking a friend first is always free. If a rule is not kept yet, the friend says which one, and the glow shows a step that helps.',
+    },
+    {
       from: 3,
+      to: 4,
       text: 'A wish is a nice extra, never a mistake. If a need is not kept the friend says which one, and the glow shows a move that helps.',
     },
     {

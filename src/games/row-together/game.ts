@@ -7,8 +7,22 @@ import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { hinted, missEvery, newTally, tally } from '../../progress/coach';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
-import { basketArt, drawJetty, oarArt, padArt, raftArt, rippleArt, riverArt, START_Y } from './art';
 import {
+  arrowArt,
+  basketArt,
+  drawJetty,
+  drawOpening,
+  lilyArt,
+  markerArt,
+  oarArt,
+  padArt,
+  raftArt,
+  rippleArt,
+  riverArt,
+  START_Y,
+} from './art';
+import {
+  ARROW_HIT,
   BERTH_X,
   PAD_SIZE,
   SCENE_W,
@@ -17,6 +31,7 @@ import {
   initialState,
   needsGlow,
   newTrip,
+  openSide,
   outcome,
   planFor,
   riverLayout,
@@ -54,6 +69,13 @@ class RowTogether implements Game {
     .stroke({ color: swatch.yellow.light, width: 6 });
   private readonly hand = drawHand();
   private readonly ring = new Graphics().circle(0, 0, 19).stroke({ color: cream, width: 4 });
+  private readonly lily = lilyArt();
+  private readonly opening = new Graphics();
+  private readonly marker = markerArt();
+  private readonly arrow = new Container();
+  private fold = 0;
+  private showOpening = false;
+  private fingerTaps = 0;
   private readonly plan;
   private readonly score = newTally();
   private readonly previous: Side[] = [];
@@ -78,15 +100,18 @@ class RowTogether implements Game {
     this.pet.position.set(5, 13);
     this.raft.addChild(this.oars.left, this.oars.right, raftArt(), this.pet, this.basket);
     this.basket.position.set(-39, -15);
-    this.scene.addChild(
-      this.river,
-      ...this.ripples,
-      this.jetty,
-      this.raft,
-      ...Object.values(this.friends),
-      this.delivered,
-    );
+    this.scene.addChild(this.river, ...this.ripples);
+    if (this.plan.level === 4) {
+      this.scene.addChild(this.opening, this.lily.lily);
+      this.raft.addChild(this.marker);
+      this.arrow.addChild(arrowArt());
+      this.arrow.hitArea = new Rectangle(-ARROW_HIT / 2, -ARROW_HIT / 2, ARROW_HIT, ARROW_HIT);
+      this.arrow.visible = false;
+      onTap(this.arrow, () => this.tapArrow());
+    }
+    this.scene.addChild(this.jetty, this.raft, ...Object.values(this.friends), this.delivered);
     this.root.addChild(this.background, this.scene);
+    if (this.plan.level === 4) this.root.addChild(this.arrow);
     this.scene.eventMode = 'none';
     this.background.eventMode = 'none';
     for (const friend of Object.values(this.friends)) {
@@ -114,6 +139,7 @@ class RowTogether implements Game {
   start() {
     if (this.plan.level === 1) void this.ctx.instruct('row-together.instruct-tap');
     if (this.plan.level === 2) void this.ctx.instruct('row-together.instruct-each');
+    if (this.plan.level === 4) void this.ctx.instruct('row-together.instruct-lily');
     this.startTrip();
   }
 
@@ -121,7 +147,8 @@ class RowTogether implements Game {
     this.trip = newTrip(this.plan, this.ctx.rng, this.tripIndex, this.previous);
     this.state = initialState();
     this.elapsed = 0;
-    this.gap = this.tripIndex === 0 ? 1.05 : 0.65;
+    this.gap = this.tripIndex === 0 ? (this.trip.pad ? 2.4 : 1.05) : 0.65;
+    this.fingerTaps = 0;
     this.phase = 'rowing';
     this.queued.length = 0;
     this.splash.left = this.splash.right = 0;
@@ -135,6 +162,7 @@ class RowTogether implements Game {
       void this.ctx.instruct('row-together.instruct-jetty', { friend, side, other: farSide(this.trip)! });
       if (this.glowSide) hinted(this.score);
     }
+    if (this.trip.pad) this.startLily(this.trip.pad);
     const destination = side ? (side === 'left' ? -BERTH_X : BERTH_X) : 0;
     this.jetty.x = SCENE_W / 2 + destination;
     drawJetty(this.jetty, side === null);
@@ -142,6 +170,38 @@ class RowTogether implements Game {
     this.friends[this.trip.friend].position.set(this.jetty.x, 90);
     this.delivered.position.set(this.jetty.x + (side === 'right' ? -45 : 45), 92);
     this.drawMotion();
+  }
+
+  /** Level 4: place this trip's lily pad, trace the open water on the first trip and on helped trips. */
+  private startLily(pad: { x: number; y: number }) {
+    this.fold = 0;
+    this.lily.lily.position.set(SCENE_W / 2 + pad.x, START_Y - pad.y);
+    drawOpening(this.opening, pad);
+    this.showOpening = this.tripIndex === 0 || this.glowSide !== null;
+    if (this.glowSide) {
+      hinted(this.score);
+      void this.ctx.say('row-together.lily-glow');
+    }
+  }
+
+  private tapArrow() {
+    if (this.phase !== 'delivered' || !this.arrow.visible) return;
+    this.arrow.visible = false;
+    sfx.pop();
+    this.nextTrip();
+  }
+
+  /** Start the next trip, or finish the round; false once finished. */
+  private nextTrip() {
+    if (++this.tripIndex < this.plan.trips) {
+      this.startTrip();
+      return true;
+    }
+    this.phase = 'done';
+    this.drawMotion();
+    void this.ctx.say('row-together.done');
+    this.ctx.finish(tally(this.score));
+    return false;
   }
 
   private row(side: Stroke) {
@@ -195,7 +255,8 @@ class RowTogether implements Game {
     if (this.state.petJoined) void this.ctx.say('row-together.pet-joins');
     for (const stroke of this.state.strokes) this.hearStroke(stroke);
     if (this.state.bump) sfx.squish();
-    if (before === 'rowing' && outcome(this.state, this.plan) === 'miss') {
+    if (this.state.leafTouched) this.touchLeaf();
+    if (this.plan.level === 3 && before === 'rowing' && outcome(this.state, this.plan) === 'miss') {
       missEvery(this.score);
       sfx.boing();
       this.explainingMiss = true;
@@ -206,6 +267,21 @@ class RowTogether implements Game {
         });
     }
     if (this.state.phase === 'docked') this.dock();
+  }
+
+  /** Level 4: the raft's marker reached the ripple. The leaf folds aside; after a stroke it is a miss. */
+  private touchLeaf() {
+    this.fold = 0.001;
+    sfx.brush();
+    if (this.state.leaf !== 'miss') return;
+    missEvery(this.score);
+    sfx.boing();
+    this.explainingMiss = true;
+    void this.ctx
+      .say('row-together.lily-miss', { open: openSide(this.trip)!, oar: farSide(this.trip)! })
+      .then(() => {
+        if (this.ctx.alive) this.explainingMiss = false;
+      });
   }
 
   private dock() {
@@ -228,19 +304,14 @@ class RowTogether implements Game {
   update(dt: number) {
     if (this.phase === 'waiting' || this.phase === 'done') return;
     this.clock += dt;
+    if (this.fold > 0) this.fold = Math.min(1, this.fold + dt * 2.4);
     for (const side of SIDES) this.splash[side] = Math.max(0, this.splash[side] - dt);
     this.gap = Math.max(0, this.gap - dt);
     if (this.phase === 'delivered') {
       if (this.gap === 0 && !this.explainingMiss) {
-        if (++this.tripIndex < this.plan.trips) {
-          this.startTrip();
-        } else {
-          this.phase = 'done';
-          this.drawMotion();
-          void this.ctx.say('row-together.done');
-          this.ctx.finish(tally(this.score));
-          return;
-        }
+        // Level 4 waits at the dock until she taps the arrow.
+        if (this.trip.pad) this.arrow.visible = true;
+        else if (!this.nextTrip()) return;
       }
     } else if (this.gap === 0) {
       this.elapsed += Math.min(dt, 0.1);
@@ -257,6 +328,18 @@ class RowTogether implements Game {
       const travel = (i * 64 + this.clock * 25) % 516;
       ripple.position.set(RIPPLE_X[i], 98 + travel);
       ripple.alpha = Math.min(0.85, travel / 40, (516 - travel) / 40);
+    }
+    if (this.trip?.pad) {
+      const away = this.trip.pad.x > 0 ? 1 : -1;
+      this.lily.pad.position.set(away * 34 * this.fold, -10 * this.fold);
+      this.lily.pad.rotation = away * 0.9 * this.fold;
+      this.lily.pad.scale.set(1 - 0.35 * this.fold, 1 - 0.1 * this.fold);
+      this.lily.ripple.alpha = 1 - 0.6 * this.fold;
+      const departing = this.tripIndex === 0 && this.gap > 0;
+      this.opening.visible =
+        this.showOpening && this.phase === 'rowing' && (departing || this.glowSide !== null);
+      this.opening.alpha = departing ? 0.55 + 0.45 * Math.abs(Math.sin(this.clock * 4)) : 0.8;
+      this.arrow.scale.set(this.scene.scale.x * (1 + 0.05 * Math.sin(this.clock * 5)));
     }
     this.raft.position.set(SCENE_W / 2 + this.state.x, START_Y - this.state.y + Math.sin(this.clock * 3) * 2);
     this.raft.angle = this.state.heading;
@@ -286,6 +369,7 @@ class RowTogether implements Game {
     this.scene.position.set(layout.x, layout.y);
     this.scene.scale.set(layout.scale);
     for (const side of SIDES) this.pads[side].position.copyFrom(layout.pads[side]);
+    this.arrow.position.copyFrom(layout.arrow);
     this.anywhere.position.set(view.w / 2, view.h / 2);
     this.anywhere.hitArea = new Rectangle(-view.w / 2, -view.h / 2, view.w, view.h);
     this.background
@@ -297,9 +381,20 @@ class RowTogether implements Game {
   }
 
   autotouch(): TouchIntent | null {
+    if (this.trip?.pad) return this.lilyTouch();
     if (this.phase !== 'rowing' || this.state.phase !== 'rowing') return null;
     const side = farSide(this.trip) ?? 'right';
     return { tap: { on: this.plan.level === 1 ? this.anywhere : this.pads[side] }, pause: 0.05 };
+  }
+
+  /** Level 4's finger: the steering oar at 0.4, 1.2 and 2.0 s after departure, then the dock arrow. */
+  private lilyTouch(): TouchIntent | null {
+    if (this.phase === 'delivered')
+      return this.arrow.visible ? { tap: { on: this.arrow }, pause: 0.6 } : null;
+    if (this.phase !== 'rowing' || this.gap > 0 || this.fingerTaps >= 3) return null;
+    if (this.state.frame < [24, 72, 120][this.fingerTaps]) return null;
+    this.fingerTaps++;
+    return { tap: { on: this.pads[farSide(this.trip)!] }, pause: 0.05 };
   }
 
   destroy() {
@@ -309,6 +404,10 @@ class RowTogether implements Game {
     // These objects only join the display tree on the levels that use them.
     for (const node of [
       this.anywhere,
+      this.arrow,
+      this.lily.lily,
+      this.opening,
+      this.marker,
       ...Object.values(this.pads),
       ...Object.values(this.faces),
       this.glow,

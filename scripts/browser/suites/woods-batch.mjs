@@ -5375,6 +5375,84 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
             });
             continue;
           }
+          if (level === 17) {
+            // Whose seeds?: sort four plants by the big plant's two signs, then tap the look-alike from its seeds.
+            const info = await page.evaluate(async () => {
+              const L = await import('/src/games/critter-sort/logic.ts');
+              const g = neo.scene.game;
+              return {
+                places: g.sorters.map((s) => L.placeOf(s.c, g.round.rules)),
+                answer: L.seedAnswer(g.round),
+                other: g.round.packets.find((i) => i !== L.seedAnswer(g.round)),
+              };
+            });
+            assert.deepEqual(
+              info.places.filter((p) => p === 'both').length,
+              2,
+              'two look-alikes belong in the middle',
+            );
+            if (n === 0) {
+              // Two wrong drops in a row glow the plant and its place.
+              await dropTo(info.answer, 'out');
+              await dropTo(info.answer, 'left');
+              assert.deepEqual(await counts(), [2, 1]);
+              assert.equal(
+                await page.evaluate((i) => neo.scene.game.hinting === neo.scene.game.sorters[i], info.answer),
+                true,
+                'two wrong drops glow the plant',
+              );
+            }
+            for (const [i, place] of info.places.entries()) await dropTo(i, place);
+            await page.waitForFunction(() => neo.scene.game.packetCheck && !neo.scene.game.busy, null, {
+              timeout: 30000,
+            });
+            assert.equal(
+              await page.evaluate(() => neo.scene.game.sorters.every((s) => !s.drag && !s.node.visible)),
+              true,
+              'the sorting board and its drag handles are gone',
+            );
+            const tapCard = async (i) => {
+              await page.evaluate((i) => {
+                const card = neo.scene.game.cards.find((c) => c.i === i);
+                const p = card.node.toGlobal({ x: 0, y: -60 });
+                kit.tap(p.x, p.y);
+              }, i);
+              await page.waitForTimeout(400);
+              await settle();
+            };
+            if (n === 0) {
+              await page.waitForTimeout(1500);
+              await screenshot('critter-sort-17-packets-phone');
+              await tapCard(info.other);
+              assert.deepEqual(await counts(), [3, 1]);
+              await tapCard(info.other);
+              assert.deepEqual(await counts(), [4, 2]);
+              assert.equal(
+                await page.evaluate(() => neo.scene.game.packetHint),
+                true,
+                'two misses glow the packet',
+              );
+              await screenshot('critter-sort-17-hint-phone');
+              // A turn keeps the packet check, its cards and their packets.
+              const look = () =>
+                page.evaluate(() => [
+                  neo.scene.game.packetCheck,
+                  neo.scene.game.index,
+                  neo.scene.game.cards.map((c) => c.i),
+                ]);
+              const before = await look();
+              await page.setViewportSize({ width: 844, height: 390 });
+              await page.waitForTimeout(800);
+              assert.deepEqual(await look(), before, 'a turn keeps the round and packets');
+              await page.setViewportSize({ width: 390, height: 844 });
+              await page.waitForTimeout(800);
+            }
+            await tapCard(info.answer);
+            await page.waitForFunction((n) => neo.scene.finished || neo.scene.game.index > n, n, {
+              timeout: 20000,
+            });
+            continue;
+          }
           if (level === 15) {
             // Galaxy shapes: round 0 sorts on one hoop and the leaf mat; the edge-on galaxy is right on either.
             const info = await page.evaluate(async () => {
@@ -5746,11 +5824,13 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
           }
         }
         await finished('critter-sort');
-        assert.deepEqual(await score('critter-sort'), level === 15 ? [3, 1] : [2, 1]);
+        assert.deepEqual(await score('critter-sort'), level === 17 ? [4, 2] : level === 15 ? [3, 1] : [2, 1]);
         log(
-          mode === 'which'
-            ? `Critter Sort 16 (which): sorted three fit both signs, an alike critter explained and counted once, two misses glow the telling critter, the board turns to the true sign, three rounds, saved score and sticker passed`
-            : `Critter Sort ${level} (${mode}): critters dragged into hoops, the middle and the leaf mat where present, bare-grass drops free, wrong places explained as misses, glow hint, ${mode === 'guess' ? 'rules guessed, ' : ''}saved score and sticker passed`,
+          level === 17
+            ? `Critter Sort 17 (Whose seeds?): two wrong drops glow a plant, four plants sorted, the board turns to two packet cards, two neighbour taps glow the packet, a turn keeps the packet check, the big plant's seedling tapped in two rounds, saved score and sticker passed`
+            : mode === 'which'
+              ? `Critter Sort 16 (which): sorted three fit both signs, an alike critter explained and counted once, two misses glow the telling critter, the board turns to the true sign, three rounds, saved score and sticker passed`
+              : `Critter Sort ${level} (${mode}): critters dragged into hoops, the middle and the leaf mat where present, bare-grass drops free, wrong places explained as misses, glow hint, ${mode === 'guess' ? 'rules guessed, ' : ''}saved score and sticker passed`,
         );
       }
 

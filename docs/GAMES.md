@@ -76,9 +76,13 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *toddler–school* · [Stir and See](games/stir-see.md)
 
+### Bubble Cannon
+
+*preschool–grown-up* · [Bubble Cannon](games/bubble-cannon.md)
+
 ### Row Together
 
-*lap–toddler* · [Row Together](games/row-together.md)
+*lap–preschool* · [Row Together](games/row-together.md)
 
 ## Music Mountain
 
@@ -150,7 +154,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Recipe Workshop
 
-*toddler–pre-K* · [Recipe Workshop](games/recipe-workshop.md)
+*toddler–school* · [Recipe Workshop](games/recipe-workshop.md)
 
 ### Gear Garden
 
@@ -878,7 +882,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Truth Bridge
 
-*grown-up* · [Truth Bridge](games/truth-bridge.md)
+*school–grown-up* · [Truth Bridge](games/truth-bridge.md)
 
 ### Shadow Play
 
@@ -886,7 +890,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Fence the Field
 
-*grown-up* · [Fence the Field](games/fence-the-field.md)
+*school–grown-up* · [Fence the Field](games/fence-the-field.md)
 
 ### Key It Out
 
@@ -894,11 +898,11 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Jar Clues
 
-*grown-up* · [Jar Clues](games/jar-clues.md)
+*school–grown-up* · [Jar Clues](games/jar-clues.md)
 
 ### Harbor Orders
 
-*grown-up* · [Harbor Orders](games/harbor-orders.md)
+*school–grown-up* · [Harbor Orders](games/harbor-orders.md)
 
 ### Workshop Detective
 

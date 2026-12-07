@@ -9,12 +9,11 @@ import type { View } from '../../engine/view';
 import { hinted, missEvery, newTally, tally } from '../../progress/coach';
 import { label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
-import { JAR_OUTER, drawCard, drawCross, drawFlag, drawJar, tenLabelAt } from './art';
-import { boardBox, cardBoxes, cellBox, layout, numberAt, type Box, type Layout } from './layout';
+import { JAR_OUTER, drawCard, drawCross, drawFlag, drawJar, tenBadgeScale, tenLabelAt } from './art';
+import { boardBox, cardBoxes, cellBox, gridFor, layout, numberAt, type Box, type Layout } from './layout';
 import {
-  BOT_GUESS,
   Misses,
-  NUMBERS,
+  botGuess,
   clueLines,
   fault,
   faultLine,
@@ -26,6 +25,7 @@ import {
   makeBoard,
   marksKey,
   nearestByEye,
+  numbersOf,
   pile,
   planFor,
   rowOf,
@@ -71,12 +71,14 @@ interface Stroke {
 class JarClues implements Game {
   readonly level: number;
   readonly board: Board;
+  /** The level's plan: the board's top and row width, the jar's brim and ten line. */
+  private readonly plan: ReturnType<typeof planFor>;
   readonly pebbles: Pebble[];
   phase: Phase = 'guess';
   finished = false;
   /** Clues shown so far. */
   shown = 0;
-  marks: Marks = fresh();
+  marks: Marks;
   guess: number | null = null;
   chosen: number | null = null;
   /** The number a fault lit, and the hint showing with the board it was given on. */
@@ -121,7 +123,9 @@ class JarClues implements Game {
   constructor(private readonly ctx: GameContext) {
     this.level = planFor(ctx.level).level;
     this.board = makeBoard(this.level, ctx.rng);
-    this.pebbles = pile(this.board.count, new Rng(ctx.rng.int(1, 2 ** 30)));
+    this.plan = planFor(this.level);
+    this.marks = fresh(this.plan.top);
+    this.pebbles = pile(this.board.count, new Rng(ctx.rng.int(1, 2 ** 30)), this.plan.top);
     this.backdrop = new Backdrop(
       {
         sky: [0xd9c8f2, 0xffe9c4],
@@ -133,7 +137,7 @@ class JarClues implements Game {
       },
       ctx.view,
     );
-    this.L = layout(ctx.view);
+    this.L = layout(ctx.view, gridFor(this.level));
     for (const g of [this.chrome, this.jarArt, this.boardArt, this.marksArt, this.glow]) g.eventMode = 'none';
     this.texts.eventMode = 'none';
     this.lens.eventMode = 'none';
@@ -145,7 +149,7 @@ class JarClues implements Game {
       t.style.wordWrap = true;
     }
     this.note.style.fontWeight = '500';
-    for (const n of NUMBERS) {
+    for (const n of numbersOf(this.board)) {
       const t = label(String(n), 30);
       t.eventMode = 'none';
       this.numbers.push(t);
@@ -200,7 +204,7 @@ class JarClues implements Game {
       shown: this.shown,
       guess: this.guess,
       chosen: this.chosen,
-      crossed: NUMBERS.filter((n) => this.marks[n - 1]),
+      crossed: numbersOf(this.board).filter((n) => this.marks[n - 1]),
       wrong: this.phase === 'clues' ? wrongNumbers(this.board, this.shown, this.marks) : [],
       last: lastStanding(this.board),
       misses: this.score.misses,
@@ -557,18 +561,18 @@ class JarClues implements Game {
       .fill({ color: cream, alpha: 0.9 })
       .stroke({ width: 3, color: wood.light });
     const k = Math.min((jb.w - 16) / JAR_OUTER.w, (jb.h - 16) / JAR_OUTER.h);
-    const tenLine = planFor(this.level).tenLine;
+    const { tenLine, top } = this.plan;
     this.jarArt.clear();
-    drawJar(this.jarArt, jb.x, jb.y, k, this.pebbles, tenLine, this.poured > 0);
+    drawJar(this.jarArt, jb.x, jb.y, k, this.pebbles, tenLine, this.poured > 0, top);
     if (tenLine) {
-      const p = tenLabelAt(jb.x, jb.y, k);
-      text('10', Math.round(20 * k), p.x, p.y, swatch.red.line);
+      const p = tenLabelAt(jb.x, jb.y, k, top);
+      text('10', Math.round(20 * tenBadgeScale(k)), p.x, p.y, swatch.red.line);
     }
 
     // The clue card, the earlier clues and the note.
     const last = this.phase === 'last' || this.phase === 'reveal' || this.phase === 'done';
     const cb = L.clue;
-    const showClueCard = !(last && L.upright);
+    const showClueCard = !(last && !L.cardsOverBoard);
     this.clueCard.visible = showClueCard;
     if (showClueCard) {
       card(c, cb, this.phase === 'clues' ? 0xffffff : 0xf6f1e6, swatch.purple.line, 4);
@@ -611,13 +615,13 @@ class JarClues implements Game {
         ? this.hintNow.lit.filter((n) => wrongNumbers(this.board, this.shown, this.marks).includes(n))
         : [],
     );
-    for (const n of NUMBERS) {
+    for (const n of numbersOf(this.board)) {
       const x = cellBox(L, n);
       const crossed = this.marks[n - 1];
       const inTray = this.poured >= n;
       const faded = crossed || (last && !standing.has(n));
       b.roundRect(x.x - cell / 2 + 2, x.y - cell / 2 + 2, cell - 4, cell - 4, 8).fill(
-        inTray ? 0xf3e9d6 : faded ? 0xeee9e0 : rowOf(n) % 2 ? 0xffffff : 0xfbf8f1,
+        inTray ? 0xf3e9d6 : faded ? 0xeee9e0 : rowOf(n, this.plan.across) % 2 ? 0xffffff : 0xfbf8f1,
       );
       const t = this.numbers[n - 1];
       t.position.set(x.x, x.y);
@@ -643,10 +647,11 @@ class JarClues implements Game {
       if (!on) return;
       const cbx = boxes[i];
       node.hitArea = new Rectangle(cbx.x - cbx.w / 2, cbx.y - cbx.h / 2, cbx.w, cbx.h);
-      drawCard(c, cbx.x, cbx.y, cbx.w, cbx.h, this.chosen === ns[i]);
+      // Over the board the cards draw above its faded cells; beside the jar they sit on the chrome.
+      drawCard(L.cardsOverBoard ? m : c, cbx.x, cbx.y, cbx.w, cbx.h, this.chosen === ns[i]);
       text(String(ns[i]), Math.min(64, cbx.h * 0.45), cbx.x, cbx.y, ink);
     });
-    if (last && !L.upright) {
+    if (last && L.cardsOverBoard) {
       // Sideways the cards stand over the faded board.
       b.roundRect(bb.x - bb.w / 2, bb.y - bb.h / 2, bb.w, bb.h, 12).fill({
         color: cream,
@@ -676,7 +681,7 @@ class JarClues implements Game {
   }
 
   resize(view: View) {
-    this.L = layout(view);
+    this.L = layout(view, gridFor(this.level));
     const L = this.L;
     this.backdrop.resize(view);
     const hit = (node: Container, b: Box) =>
@@ -721,7 +726,7 @@ class JarClues implements Game {
     if (this.finished || this.stroke) return null;
     const at = (b: Box) => ({ x: b.x, y: b.y });
     if (this.phase === 'guess') {
-      if (this.guess === null) return { tap: this.spotOf(BOT_GUESS) };
+      if (this.guess === null) return { tap: this.spotOf(botGuess(this.level)) };
       return { tap: { on: this.next, ...at(this.L.next) } };
     }
     if (this.phase === 'last') {

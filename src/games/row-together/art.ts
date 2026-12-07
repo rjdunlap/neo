@@ -1,7 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { CRITTERS, Critter } from '../../art/critter';
 import { cream, grass, ink, shadow, swatch, wood } from '../../art/palette';
-import { PAD_SIZE, SCENE_H, SCENE_W, type Side } from './logic';
+import { LEAF_RADIUS, PAD_SIZE, SCENE_H, SCENE_W, type Side } from './logic';
 
 export const START_Y = 600;
 export const END_Y = 100;
@@ -177,4 +177,85 @@ export function picture(sticker = false) {
   art.scale.set(0.55);
   root.addChild(art);
   return root;
+}
+
+/** Level 4: a round lily pad with a notch, inside its ripple boundary (radius `LEAF_RADIUS`, the part the raft's marker must not touch). */
+export function lilyArt() {
+  const ripple = new Graphics();
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    ripple.arc(0, 0, LEAF_RADIUS, a, a + 0.17).stroke({ color: swatch.blue.light, width: 5, cap: 'round' });
+  }
+  const leaf = new Graphics()
+    .ellipse(3, 7, 60, 56)
+    .fill({ color: shadow, alpha: 0.18 })
+    .moveTo(0, 0)
+    .arc(0, 0, 58, -Math.PI / 2 + 0.32, -Math.PI / 2 - 0.32 + Math.PI * 2)
+    .closePath()
+    .fill(swatch.green.fill)
+    .stroke({ color: swatch.green.line, width: 4, join: 'round' });
+  for (const a of [-0.2, 0.9, 2.0, 3.1, 4.2]) {
+    const angle = -Math.PI / 2 + 0.6 + a;
+    leaf.moveTo(0, 0).lineTo(Math.cos(angle) * 44, Math.sin(angle) * 44);
+  }
+  leaf.stroke({ color: swatch.green.line, width: 2.5, cap: 'round', alpha: 0.7 });
+  const flower = new Graphics();
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    flower
+      .ellipse(Math.cos(a) * 9, Math.sin(a) * 9, 9, 6)
+      .fill(swatch.pink.light)
+      .stroke({ color: swatch.pink.line, width: 2 });
+  }
+  flower.circle(0, 0, 6).fill(swatch.yellow.fill).stroke({ color: swatch.yellow.line, width: 2 });
+  flower.position.set(-18, 14);
+  const pad = new Container();
+  pad.addChild(leaf, flower);
+  const lily = new Container();
+  lily.addChild(ripple, pad);
+  return { lily, ripple, pad };
+}
+
+/** Level 4: the contrasting water marker at the raft's steering centre. */
+export function markerArt() {
+  return new Graphics()
+    .circle(0, 0, 12)
+    .fill(swatch.yellow.light)
+    .stroke({ color: swatch.yellow.line, width: 4 })
+    .circle(0, 0, 4)
+    .fill(swatch.yellow.line);
+}
+
+/** Level 4: the dock arrow, 100 river units long, pointing up the river. */
+export function arrowArt() {
+  return new Graphics()
+    .circle(0, 4, 62)
+    .fill({ color: shadow, alpha: 0.16 })
+    .circle(0, 0, 62)
+    .fill(swatch.yellow.light)
+    .stroke({ color: swatch.yellow.line, width: 5 })
+    .poly([0, -50, 38, -6, 15, -6, 15, 50, -15, 50, -15, -6, -38, -6])
+    .fill(swatch.orange.fill)
+    .stroke({ color: swatch.orange.line, width: 4, join: 'round' });
+}
+
+/** Level 4: a dotted route through the open water, from the start dock past the lily pad to the jetty (scene units). */
+export function drawOpening(g: Graphics, pad: { x: number; y: number }) {
+  g.clear();
+  const side = pad.x > 0 ? -1 : 1;
+  const cx = SCENE_W / 2;
+  const px = cx + pad.x + side * (LEAF_RADIUS + 52);
+  const py = START_Y - pad.y;
+  for (let i = 0; i <= 14; i++) {
+    const t = i / 14;
+    // Quadratic through the start dock, beside the pad on the open side, and the jetty.
+    const x = (1 - t) * (1 - t) * cx + 2 * (1 - t) * t * (2 * px - cx) + t * t * cx;
+    const y =
+      (1 - t) * (1 - t) * (START_Y - 30) +
+      2 * (1 - t) * t * (2 * py - (START_Y + END_Y) / 2) +
+      t * t * (END_Y + 40);
+    g.circle(x, y, i % 2 ? 6 : 8)
+      .fill({ color: cream, alpha: 0.9 })
+      .stroke({ color: swatch.blue.line, width: 2 });
+  }
 }

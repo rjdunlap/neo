@@ -1,0 +1,5 @@
+# 2026-12-07 — Define Market Days level 4, Four days (PR #2891)
+
+**Changed:** Defined Market Days level 4, *Four days* ([definition](../definitions/market-days-four.md)), for grown-ups. A scratch Python enumeration over the 5 × 4 lattice found that no connected map of 8 to 12 towns (each with at least two paths, at least one square of four) has a unique four-day answer, so level 4 sets four towns, as level 1 does. The chosen ten-town `crossroads` map has 18 pairs, one square (towns 1, 2, 4, 5), no three-day assignment, 1,824 four-day assignments, exactly one completion from the set towns 0, 5, 6, 9 (banners 0–3), a six-step chain with exactly one forced town per step, and every wrong legal first move is an immediate dead end; all four mirrors give the same counts. No layout change: same lattice and four banners as level 3. Next ten: the define line is replaced by build line 2459.
+**Ran:** Links (`node scripts/check-links.mjs`), `git diff --check`, `npx prettier --check` on the changed Markdown, and `npx vitest run scripts/ready.test.mjs scripts/verification.test.mjs scripts/docs-map.test.mjs`.
+**Not run:** Code checks (docs only).

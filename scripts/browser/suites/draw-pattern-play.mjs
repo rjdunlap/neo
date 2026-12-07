@@ -181,9 +181,12 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
         await launch('draw-the-pattern', 4);
         await idle();
         n = await stickers();
+        // Hold the circle's own track: since R4 the next strip unrolls during the circle's line, so by the time the
+        // drag returns `tracks` may already be the next strip's.
+        await page.evaluate(() => (window.drawCircle = neo.scene.game.tracks[0]));
         await drawOn(way);
         assert.equal(
-          await page.evaluate(() => neo.scene.game.tracks[0].order),
+          await page.evaluate(() => window.drawCircle.order),
           way,
           `the circle went ${way ? 'clockwise' : 'counterclockwise'}`,
         );

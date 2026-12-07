@@ -808,4 +808,4 @@ class TimelineTrail implements Game {
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
 export const create: GameModule['create'] = (ctx) =>
-  ctx.level === 8 ? new LongLine(ctx) : new TimelineTrail(ctx);
+  ctx.level >= 8 ? new LongLine(ctx) : new TimelineTrail(ctx);

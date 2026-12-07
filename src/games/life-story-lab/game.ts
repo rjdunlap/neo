@@ -27,6 +27,7 @@ import {
   snapshotArt,
   stageIcon,
 } from './art';
+import { HopperLab } from './hopper-game';
 import {
   BASKET,
   CAMERA,
@@ -45,6 +46,7 @@ import {
   lifeLayout,
   moultsBy,
   type MoveNews,
+  planFor,
   RIBBON_H,
   SHOW_H,
   SHOW_W,
@@ -607,5 +609,6 @@ class LifeStoryLab implements Game {
   }
 }
 
-/** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => new LifeStoryLab(ctx);
+/** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`); level 4 is the grasshopper's own scene. */
+export const create: GameModule['create'] = (ctx) =>
+  planFor(ctx.level).level === 4 ? new HopperLab(ctx) : new LifeStoryLab(ctx);

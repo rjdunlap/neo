@@ -52,5 +52,38 @@ export const VOICE = {
   'lost-layers.hint-slide': ['Try the mud piece on the glowing row, then tap It fits.'],
   'lost-layers.hint-look': ['The glowing look peeks inside the mud. Drag it into the slot and tap Look.'],
   'lost-layers.hint-claim': ['Tap the glowing answer.'],
+  'lost-layers.cliff-tie': ['Look at the {creature} tie. It goes red there.'],
+  'lost-layers.l3-intro': [
+    "Gull Cliff never kept a {creature}. Where can Shell Cove's {creature} go? Leave room at the wavy lines.",
+  ],
+  'lost-layers.fits-row': ["This fits! Then the {creature} lived in this layer's time."],
+  'lost-layers.another-row': ['Is there another row the {creature} piece fits?'],
+  'lost-layers.cliff-intro': [
+    'Two fits, and Gull Cliff never kept a {creature}. Could another cliff tell? Tap a cliff to see what it kept, then drag one into the slot and tap Lay it.',
+  ],
+  'lost-layers.preview-cliff': ['{cliff} kept {creatures}.'],
+  'lost-layers.cliff-floats': [
+    'That cliff has a {creature}, but nothing it shares with Gull Cliff, so it could sit anywhere.',
+  ],
+  'lost-layers.cliff-no-new': [
+    'That cliff lines up with Gull Cliff, but it never kept a {creature}, so it cannot tell us.',
+  ],
+  'lost-layers.cliff-ties': [
+    'This cliff lines up with Gull Cliff and kept a {creature} too. So {creature} time is here.',
+  ],
+  'lost-layers.claim-right-row': ['Yes. The new cliff ties {creature} time to this layer.'],
+  'lost-layers.claim-wrong-row': [
+    'Look at the {creature} tie. It goes red there. That row does not fit any more.',
+  ],
+  'lost-layers.not-yet-cliff': [
+    'Not from these two cliffs. Could another cliff tell where the {creature} goes?',
+  ],
+  'lost-layers.tied-now': [
+    'The new cliff tied the {creature} in, so now we can tell. Tap the row it ties to.',
+  ],
+  'lost-layers.instruct-row': ['Now, which row is {creature} time? Tap its card.'],
+  'lost-layers.hint-slide-row': ['Try the {creature} piece on the glowing row, then tap It fits.'],
+  'lost-layers.hint-cliff': ['{cliff} glows. Drag it into the slot and tap Lay it.'],
+  'lost-layers.pick-cliff': ['Drag a cliff into the slot first, then tap Lay it, {pet}.'],
   'lost-layers.done': ['We read two cliffs together. Good thinking, {pet}!'],
 } satisfies Record<string, string[]>;
