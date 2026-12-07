@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 export function createSuite({ page, errors, log, scene, tap, screenshot, launch, finished }) {
-  /** Recipe Workshop: level 1's free empty Serve and uncounted hint, level 2's two failed Serves (glow, one hint) and a requested hint, level 3 dragging into the right bowl and serving it first, portrait; level 4 mending the friend's bowl on a phone held upright (FROM_LEVEL=4 plays only that). */
+  /** Recipe Workshop: level 1's free empty Serve and uncounted hint, level 2's two failed Serves (glow, one hint) and a requested hint, level 3 dragging into the right bowl and serving it first, portrait; level 4 mending the friend's bowl on a phone held upright (FROM_LEVEL=4 plays from there); level 5's stirred miss, Undo and the replay upright (FROM_LEVEL=5 plays only that). */
   async function recipeWorkshopPlay() {
     const state = () =>
       page.evaluate(() => {
@@ -125,50 +125,103 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
       assert.deepEqual([st.misses, st.hints, st.served], [1, 0, [true, true]]);
     }
 
-    // Level 4 on a phone held upright: the duck's bowl (yogurt, mix, star) with its three steps in the strip; two failed
-    // Serves glow the next step and count one hint; Undo takes the right-most picture back; the hints finish it.
+    if (from <= 4) {
+      // Level 4 on a phone held upright: the duck's bowl (yogurt, mix, star) with its three steps in the strip; two failed
+      // Serves glow the next step and count one hint; Undo takes the right-most picture back; the hints finish it.
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('recipe-workshop', 4);
+      await page.waitForTimeout(400);
+      const strip = () =>
+        page.evaluate(() => {
+          const g = neo.scene.game;
+          return {
+            steps: g.stripLayer.children.length,
+            mend: g.round.mend,
+            friend: g.round.friend,
+            top: g.state.slots[0].bowl.top,
+          };
+        });
+      let sp = await strip();
+      assert.deepEqual(
+        [sp.steps, sp.mend, sp.friend, sp.top],
+        [3, 'A', 'duck', 'star'],
+        "the friend's bowl opens with its three steps",
+      );
+      await tapBox('serves');
+      await page.waitForTimeout(250);
+      await tapBox('serves');
+      await page.waitForTimeout(250);
+      st = await state();
+      assert.deepEqual(
+        [st.misses, st.hints, st.glow[0], st.served[0]],
+        [2, 1, true, false],
+        'two failed Serves glow and count one hint',
+      );
+      await screenshot('recipe-workshop-4-portrait');
+      await tapBox('undo');
+      await page.waitForTimeout(200);
+      sp = await strip();
+      assert.deepEqual([sp.steps, sp.top], [2, null], 'Undo takes the last picture and the topper back');
+      await playOut();
+      await finished('recipe-workshop');
+      st = await state();
+      assert.deepEqual([st.misses, st.hints, st.served], [2, 1, [true]]);
+    }
+
+    // Level 5 upright: the authored round (stirred on the left, striped berries, base, orange on the right). Stirring the
+    // striped bowl is a 'stirred' miss; Undo brings the stripes back and it is served; the bot makes the stirred bowl; the
+    // two strips then play back over the cards and the round finishes.
     await page.setViewportSize({ width: 390, height: 844 });
-    await launch('recipe-workshop', 4);
+    await launch('recipe-workshop', 5);
     await page.waitForTimeout(400);
-    const strip = () =>
-      page.evaluate(() => {
-        const g = neo.scene.game;
-        return {
-          steps: g.stripLayer.children.length,
-          mend: g.round.mend,
-          friend: g.round.friend,
-          top: g.state.slots[0].bowl.top,
-        };
-      });
-    let sp = await strip();
-    assert.deepEqual(
-      [sp.steps, sp.mend, sp.friend, sp.top],
-      [3, 'A', 'duck', 'star'],
-      "the friend's bowl opens with its three steps",
+    const shapes = await page.evaluate(() =>
+      neo.scene.game.state.slots.map((x) => x.request.picture.shape).join(''),
     );
-    await tapBox('serves');
+    assert.equal(shapes, 'SY', 'the authored round is stirred, then striped');
+    await tapBox('bowls', 1);
+    await page.waitForTimeout(150);
+    for (const i of [0, 1, 2]) {
+      await tapBox('pots', i);
+      await page.waitForTimeout(150);
+    }
+    await tapBox('spoon');
+    await page.waitForTimeout(200);
+    await tapBox('serves', 1);
     await page.waitForTimeout(250);
-    await tapBox('serves');
-    await page.waitForTimeout(250);
-    st = await state();
-    assert.deepEqual(
-      [st.misses, st.hints, st.glow[0], st.served[0]],
-      [2, 1, true, false],
-      'two failed Serves glow and count one hint',
-    );
-    await screenshot('recipe-workshop-4-portrait');
+    const verdict = await page.evaluate(() => {
+      const s = neo.scene.game.state.slots[1];
+      return [s.misses, s.bowl.loose.length, s.served];
+    });
+    assert.deepEqual(verdict, [1, 0, false], 'stirring the striped bowl is one miss');
+    await screenshot('recipe-workshop-5-portrait');
     await tapBox('undo');
     await page.waitForTimeout(200);
-    sp = await strip();
-    assert.deepEqual([sp.steps, sp.top], [2, null], 'Undo takes the last picture and the topper back');
-    await playOut();
+    await tapBox('serves', 1);
+    await page.waitForTimeout(250);
+    st = await state();
+    assert.deepEqual([st.misses, st.hints, st.served], [1, 0, [false, true]], 'Undo brings the stripes back');
+    // The bot makes the stirred bowl; the replay then runs for a few seconds before the round finishes.
+    await page.evaluate(async () => {
+      for (let i = 0; i < 40 && !neo.scene.game.finished; i++) {
+        const t = neo.scene.game.autotouch();
+        if (t) {
+          const p = t.tap.on.toGlobal({ x: t.tap.x, y: t.tap.y });
+          kit.tap(p.x, p.y);
+        }
+        await kit.sleep(250);
+      }
+    });
+    await page.waitForTimeout(2600);
+    const strips = await page.evaluate(() => neo.scene.game.replayLayer.children.length);
+    assert.ok(strips >= 6, `both strips play back (${strips} pictures)`);
+    await screenshot('recipe-workshop-5-replay');
     await finished('recipe-workshop');
     st = await state();
-    assert.deepEqual([st.misses, st.hints, st.served], [2, 1, [true]]);
+    assert.deepEqual([st.misses, st.hints, st.served], [1, 0, [true, true]]);
     await page.setViewportSize({ width: 1024, height: 768 });
     assert.deepEqual(errors, [], 'page errors');
     log(
-      `Recipe Workshop: ${from <= 3 ? 'level 1 free empty Serve and uncounted hint, level 2 two misses with glow and one hint, level 3 upright drag into the right bowl, a miss there and both bowls served right first; ' : ''}level 4 upright, the friend's bowl with three strip steps, two misses with glow and one hint, Undo, mended and served`,
+      `Recipe Workshop: ${from <= 3 ? 'level 1 free empty Serve and uncounted hint, level 2 two misses with glow and one hint, level 3 upright drag into the right bowl, a miss there and both bowls served right first; ' : ''}${from <= 4 ? "level 4 upright, the friend's bowl with three strip steps, two misses with glow and one hint, Undo, mended and served; " : ''}level 5 upright, a stirred miss on the striped bowl, Undo, both served and the replay`,
     );
   }
 

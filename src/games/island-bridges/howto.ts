@@ -16,7 +16,7 @@ export const HOW_TO: GameHowTo = {
     { from: 5, to: 5, text: 'Hint shows a bridge to try; Start over clears the sea.' },
     {
       from: 6,
-      to: 7,
+      to: 8,
       text: 'Hint shows a bridge to try; Start over clears the sea. On a phone, drag to slide the sea.',
     },
     {
@@ -29,7 +29,23 @@ export const HOW_TO: GameHowTo = {
       to: 7,
       text: 'A bridge can carry up to three planks here: tap the water a third time for a third. A fourth bumps. Numbers run to twelve.',
     },
+    {
+      from: 8,
+      to: 8,
+      text: 'Each island is an atom (C 4, N 3, O 2, H 1). Lay single or double planks so every atom has its bonds and all atoms join into one molecule.',
+    },
   ],
   finish: 'The puzzle is done when every island has its planks and all the islands are joined.',
-  note: 'Only a hint counts, as help: a plank that is not in the answer is not a miss, and taking a plank off is free. At school she plays the two small seas, 5 by 5 then 7 by 7 (about 9 and up), with bigger cells and buttons.',
+  note: [
+    {
+      from: 8,
+      to: 8,
+      text: 'Only a hint counts, as help; taking a plank off is free. A flat 2D puzzle model: real molecules have 3D shapes and angles, and planks stand only for bond counts, not electrons.',
+    },
+    {
+      from: 1,
+      to: 7,
+      text: 'Only a hint counts, as help: a plank that is not in the answer is not a miss, and taking a plank off is free. At school she plays the two small seas, 5 by 5 then 7 by 7 (about 9 and up), with bigger cells and buttons.',
+    },
+  ],
 };

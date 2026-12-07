@@ -1,6 +1,6 @@
 # Recipe Workshop, levels 4–5: the school rung (definition)
 
-**Defined 2026-12-07; level 4 built 2026-12-07 (school 3–4 until level 5 lands and widens it to 3–5), level 5 not built.** School levels 4, *Mend the bowl*, and 5, *Same ingredients, different result*, from the [first definition's What comes next](recipe-workshop.md#what-comes-next) and the [cooking-and-recipes study](../deep-dives/subjects/cooking-recipes.md#first-games-proposed-ladder)'s rows 4 and 5 (slice C7). Levels 1–3 and their rules are unchanged. Docs only: no code, voice line, art or save field exists yet.
+**Defined 2026-12-07; levels 4 and 5 built 2026-12-07 (school 3–5).** School levels 4, *Mend the bowl*, and 5, *Same ingredients, different result*, from the [first definition's What comes next](recipe-workshop.md#what-comes-next) and the [cooking-and-recipes study](../deep-dives/subjects/cooking-recipes.md#first-games-proposed-ladder)'s rows 4 and 5 (slice C7). Levels 1–3 and their rules are unchanged. Docs only: no code, voice line, art or save field exists yet.
 
 ## Why this rung
 
@@ -59,6 +59,8 @@ A round pairs two different shapes over the same three pots: S with Y, S with H,
 
 **Probe** (the built `act`, every add and mix sequence up to 5 actions from an empty bowl, three pots): 359 distinct bowl states; 18 sequences make S (any of the 6 orders, then a mix, with harmless extra mixes), 2 make Y (its one order, with or without a mix after the first pot) and 4 make H. So S rewards any order and Y only one, which is the contrast the level is for.
 
+**As built (level 5).** Four departures, each kept small. `stirred` is checked before `notMixed`, so a layer pot stirred into a partial blend is named as stirred. `notMixed` is given only when the spoon would finish the picture; a stirred bottom still partly loose under a layer that is already on gets a new verdict, `mixFirst` ("The bottom gets stirred before the top goes on. Undo steps back."), since the spoon would then stir the layer in too. `hint5` follows the shortest add-and-mix path to the picture in the preference order above, and gives Undo when only Undo can get there. The replay plays once and the round then finishes (no tap-to-replay, decision 3's alternative in part); upright, the picture cards are 330 × 200 under the pots, which move to the top.
+
 **Finishing and the replay.** Each bowl has its own Serve and misses, as level 3; Undo and the spoon work on the active bowl. When both are served, the two bowls slide together under their history strips, and the strips play back one step at a time in step: the same pots go in, and the spoon picture in one strip lights while the other bowl keeps its stripes. The companion says `recipe.compare`. The replay is shown once per round; tapping either strip plays it again. It never says which bowl is nicer or tastier.
 
 ## Screen and controls
@@ -70,7 +72,7 @@ A round pairs two different shapes over the same three pots: S with Y, S with H,
 
 ## Speech
 
-Lines use the `recipe.` prefix, which **is** rendered (`scripts/voice-clips/clips.mjs` lists it in `PREFIXES`; corrected 2026-12-07 when level 4 was built), so a new slot-free line needs a Better voice render in its PR. Level 4's instruction names the friend with a `{friend}` slot instead, which device speech says and needs no clip. Instructions use `ctx.instruct`.
+Lines use the `recipe.` prefix, which **is** rendered (`scripts/voice-clips/clips.mjs` lists it in `PREFIXES`; corrected 2026-12-07 when level 4 was built), so a new slot-free line needs a Better voice render. Level 4's instruction names the friend with a `{friend}` slot instead, which device speech says and needs no clip. Level 5's lines shipped as `recipesame.instruct`, `recipesame.stirred`, `recipesame.mixfirst`, `recipesame.order` and `recipesame.compare` on device speech (a prefix not yet rendered); a Better voice line renames them to `recipe.*` with clips. Instructions use `ctx.instruct`.
 
 - `recipe.instruct.4` (as built): "{friend} made this bowl, but it doesn't match the card yet. The pictures show what was done. Can you mend it?"
 - `recipe.instruct.5`: "Same pots, two different bowls. Make each one look like its picture."

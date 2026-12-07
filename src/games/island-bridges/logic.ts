@@ -294,6 +294,32 @@ export function byreasoning(layout: Layout): boolean {
   return found.length === 1;
 }
 
+export type ElementSymbol = 'C' | 'N' | 'O' | 'H';
+
+export const ELEMENT_VALENCE: Record<ElementSymbol, number> = {
+  C: 4,
+  N: 3,
+  O: 2,
+  H: 1,
+};
+
+export interface MoleculeInfo {
+  id: 'glycine' | 'maleic' | 'tartaric';
+  name: string;
+  formula: string;
+  summary: string;
+  /** Element symbol for each island, in reading order matching `layout.islands`. */
+  symbols: readonly ElementSymbol[];
+}
+
+export interface MoleculeSeaDef {
+  id: MoleculeInfo['id'];
+  name: string;
+  formula: string;
+  summary: string;
+  rows: readonly string[];
+}
+
 export interface Puzzle {
   size: number;
   layout: Layout;
@@ -301,6 +327,8 @@ export interface Puzzle {
   solution: number[];
   /** The planks in the solution: the fewest a finished puzzle can take. */
   par: number;
+  /** Present on level 8's authored molecule seas: atom symbols and naming info for the skin and completion banner. */
+  molecule?: MoleculeInfo;
 }
 
 /**
@@ -349,6 +377,90 @@ export interface BridgePlan {
   joined?: boolean;
   /** Up to three planks a bridge (level 7), and the sea must use a triple somewhere; two otherwise. */
   maxPlanks?: 3;
+  /** Deal from the authored molecule seas (`MOLECULE_SEAS`) instead of generating a random numbered sea. */
+  molecules?: boolean;
+}
+
+export const MOLECULE_SEAS: readonly MoleculeSeaDef[] = [
+  {
+    id: 'glycine',
+    name: 'Glycine',
+    formula: 'C₂H₅NO₂',
+    summary: 'simplest amino acid',
+    rows: [
+      '..H......',
+      '.........',
+      'H.N......',
+      '.........',
+      'H.C..C.O.',
+      '.........',
+      '..H..O...',
+      '.........',
+      '.....H...',
+    ],
+  },
+  {
+    id: 'maleic',
+    name: 'Maleic acid',
+    formula: 'C₄H₄O₄',
+    summary: 'dicarboxylic acid',
+    rows: [
+      '..H...H..',
+      '.........',
+      '..C...C..',
+      '.........',
+      'O.C...C.O',
+      '.........',
+      '..O...O..',
+      '.........',
+      '..H...H..',
+    ],
+  },
+  {
+    id: 'tartaric',
+    name: 'Tartaric acid',
+    formula: 'C₄H₆O₆',
+    summary: 'fruit acid in grapes',
+    rows: [
+      '......O....',
+      '...........',
+      '....H.C.O.H',
+      '...........',
+      'O.C.C.C.O.H',
+      '...........',
+      '..O.O.H....',
+      '...........',
+      '..H.H......',
+      '...........',
+      '...........',
+    ],
+  },
+];
+
+/** Build a `Puzzle` from an authored molecule grid, keeping each atom's element symbol in reading order. */
+export function moleculePuzzle(sea: MoleculeSeaDef): Puzzle {
+  const symbols: ElementSymbol[] = [];
+  const digitRows = sea.rows.map((row) =>
+    [...row]
+      .map((ch) => {
+        if (ch === '.') return '.';
+        if (ch !== 'C' && ch !== 'N' && ch !== 'O' && ch !== 'H')
+          throw new Error(`unknown element symbol "${ch}" in ${sea.id}`);
+        symbols.push(ch);
+        return String(ELEMENT_VALENCE[ch]);
+      })
+      .join(''),
+  );
+  return {
+    ...parsePuzzle(digitRows),
+    molecule: {
+      id: sea.id,
+      name: sea.name,
+      formula: sea.formula,
+      summary: sea.summary,
+      symbols,
+    },
+  };
 }
 
 export const PLANS: BridgePlan[] = [
@@ -395,18 +507,28 @@ export const PLANS: BridgePlan[] = [
     puzzles: 1,
     maxPlanks: 3,
   },
+  // Level 8, Molecule seas: grown-up only, after level 4 by the order.
+  {
+    name: 'Molecule seas: join lettered atoms into real molecules',
+    size: 11,
+    islands: { min: 10, max: 16 },
+    counting: false,
+    puzzles: 1,
+    joined: true,
+    molecules: true,
+  },
 ];
 
 /**
- * The levels in play order, easiest first: the small sea (level 5) comes before level 1, Keep them joined (6) after 2, and Up
- * to three planks (7) after 6.
+ * The levels in play order, easiest first: the small sea (level 5) comes before level 1, Keep them joined (6) after 2, Up to
+ * three planks (7) after 6, and Molecule seas (8) after 4.
  */
-export const LEVEL_ORDER = [5, 1, 2, 6, 7, 3, 4] as const;
+export const LEVEL_ORDER = [5, 1, 2, 6, 7, 3, 4, 8] as const;
 
 /** Grown-ups get every sea; school plays the two small ones, 5 by 5 then 7 by 7, at 100-unit cells. */
 export const LEVELS: BandLevels = {
   school: { min: 1, max: 5, order: [5, 1] },
-  grownup: { min: 1, max: 7, order: [...LEVEL_ORDER] },
+  grownup: { min: 1, max: 8, order: [...LEVEL_ORDER] },
 };
 
 export const planFor = (level: number): BridgePlan => PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
@@ -417,6 +539,7 @@ export const planFor = (level: number): BridgePlan => PLANS[Math.min(PLANS.lengt
  * the planks each island ended up with. A puzzle is kept only if it has exactly one solution.
  */
 export function makePuzzle(plan: BridgePlan, rng: Rng): Puzzle {
+  if (plan.molecules) return moleculePuzzle(rng.pick(MOLECULE_SEAS));
   const { size } = plan,
     max = plan.maxPlanks ?? MAX_PLANKS;
   // How many planks a bridge being grown gets: one or two, or on a three-plank sea one to three.
