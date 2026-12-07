@@ -1,6 +1,6 @@
-# Outcrop Detective, levels 1–4 (definition)
+# Outcrop Detective, levels 1–5 (definition)
 
-**Built:** levels 1–2 (branch `claude/outcrop-detective-1`, [PR #2067](https://github.com/rjdunlap/neo/pull/2067)). Deviations and decisions are under “Build batch”. **Level 3, *Which rock came first?*,** is [built](#level-3-which-rock-came-first) (2026-11-29, grown-up only, branch `claude/project-thread-53xrdp`). Deviations: the pale rock's contacts sit in their own `pale` record beside level 1–2's `contacts` rather than keys like `AX`; the pale rock's colour is one of the two layer colours this round left unused; two lumps on the floor are drawn side by side rather than touching; level 3's top look says "Look where C lies over the two rocks"; `sfx.rumble` takes a `lift` for the pale rock's higher rumble. **Level 4, *Nothing to change*,** is [built](#level-4-nothing-to-change) (2026-12-05, grown-up only, branch `agy/outcrop-detective-4`, [PR #2846](https://github.com/rjdunlap/neo/pull/2846)). Deviation: the level-4 how-to step says `"second"` instead of `"later"` so `howto.test.ts` never flags it as a cross-level word.
+**Built:** levels 1–2 (branch `claude/outcrop-detective-1`, [PR #2067](https://github.com/rjdunlap/neo/pull/2067)). Deviations and decisions are under “Build batch”. **Level 3, *Which rock came first?*,** is [built](#level-3-which-rock-came-first) (2026-11-29, grown-up only, branch `claude/project-thread-53xrdp`). Deviations: the pale rock's contacts sit in their own `pale` record beside level 1–2's `contacts` rather than keys like `AX`; the pale rock's colour is one of the two layer colours this round left unused; two lumps on the floor are drawn side by side rather than touching; level 3's top look says "Look where C lies over the two rocks"; `sfx.rumble` takes a `lift` for the pale rock's higher rumble. **Level 4, *Nothing to change*,** is [built](#level-4-nothing-to-change) (2026-12-05, grown-up only, branch `agy/outcrop-detective-4`, [PR #2846](https://github.com/rjdunlap/neo/pull/2846)). Deviation: the level-4 how-to step says `"second"` instead of `"later"` so `howto.test.ts` never flags it as a cross-level word. **Level 5, *Two sandy places*,** is [defined](#level-5-two-sandy-places) (2026-12-07, grown-up only), not built.
 
 Documentation packet, 2026-11-23, branch `claude/define-outcrop-detective`, [PR #2064](https://github.com/rjdunlap/neo/pull/2064). Earth-materials slice **E6** from the [study](../deep-dives/subjects/earth-materials.md#build-slices-in-order) and its [older and parent case](../deep-dives/subjects/earth-materials.md#outcrop-detective-one-older-and-parent-case). Proposed game `outcrop-detective`; nothing is registered or implemented. **Docs only.** One build batch follows below.
 
@@ -121,7 +121,7 @@ So the hidden contact decides between the two stories either way, and the seed d
 
    **Browser and build:** one filtered `outcropdetective` play at 390 × 625 with captions, reaching Lantern Lake through the grown-up route and its page: level 1 with one wrong Check and one Show a hint, then level 2 with *Yes* (a miss), *Not enough to tell*, one uninformative look and the sand look, finishing with one sticker. One upright screenshot of the cliff, the story frame and the ribbon at level 2, `fingerdemo` at level 2, and a build with the generated voice assets.
 
-Later proposals, not in this batch: a wavy erosion surface, a fault, a case where two hidden contacts need two looks, or a case where no look can decide. Each needs its own definition; faults and erosion need the study's model reviewer first. The second dark rock is level 3, below, and the case where the hidden contact changes nothing is level 4, below them.
+Later proposals, not in this batch: a wavy erosion surface, a fault, or a case where no look can decide (two rocks that never touch, so nothing on the cliff orders them). Each needs its own definition; faults and erosion need the study's model reviewer first. The second dark rock is level 3, below, and the case where the hidden contact changes nothing is level 4, and the case where two hidden contacts need two looks is level 5, below them.
 
 ## Level 3, *Which rock came first?*
 
@@ -267,6 +267,95 @@ Because `fitting(obsOf(s)).length === 1`, `rightAnswer(s)` returns `'yes'` (*Yes
   - `makeRound(4, rng)` draws `opening` from `openingSet(4, round.cross!)` and generates both `cross` truths across seeds; levels 1–3 tests remain green and unchanged.
 - **Check tier:** new-level tier on the existing five-card interaction (`npm run typecheck`, `outcrop-detective` logic/voice/howto/game-docs tests, one filtered `outcropdetective` browser play at level 4 at `390 × 625` including one wrong Check, one wrong *Not enough to tell* showing the swapped story and red C ring, *Yes, only this story* and sticker, `fingerdemo` at level 4, and one upright screenshot).
 
+## Level 5, *Two sandy places*
+
+Defined 2026-12-07 (branch `claude/define-outcrop-detective-5`, READY line 2649, docs only). This is the later proposal where two hidden contacts need two looks. It uses only the island's stated laying and cutting rules, so the study's model reviewer is not needed first; faults and erosion surfaces stay later proposals.
+
+**What you do.** The cliff is level 3's: layers A, B and C, and the dark rock and the pale rock both push up through A and B and cross inside B. This time sand hides **two** places. One drift covers the crossing, as at level 3. A second, taller drift, the **cap**, covers the top of one rock: from just below where B meets C, up through C to the cliff top. So she cannot see whether that rock stops under C or runs on up through it. The other rock is in full view, and C lies over it. Three stories fit what she can see, so the honest answer is *not enough to tell*. She brushes one drift off. Two stories still fit, so the answer is *not enough to tell* again. She brushes the second drift off, and now one story fits.
+
+The new step is the second *for sure?*: one look made things clearer, but did it decide? Levels 2 and 3 teach that a look can decide; level 4 teaches that sand does not always matter; level 5 teaches that one look may not be enough. Stable level ID 5, **grown-up band only**: `LEVELS` becomes `school: { min: 1, max: 2 }` and `grownup: { min: 1, max: 5 }` (no `order`). Two smooth grown-up rounds at level 4 step up to 5 by `src/progress/difficulty.ts`.
+
+`describeLevel(5)`: `"Sand hides two places: look twice before you are sure"`. The instruction (`outcrop5.start`): `"Sand hides two places on this cliff. Make a story that fits what we can see."`
+
+**The island's rules at level 5.** Level 3's sign and rules, verbatim: **"Layers were laid flat, lower first. Nothing has been flipped. A rock that pushes in cuts whatever was already there, even another rock."** The how-to line about real cliffs stays.
+
+### The case, and why its truth is fixed
+
+Call the rock under the cap the **hidden rock** and the other one the **open rock**. The seed picks only which rock is hidden, half the seeds each: the dark rock (`hidden: 'X'`) or the pale rock (`hidden: 'Y'`).
+
+- **The real cliff:** stack A, B, C. Both rocks cut A and B. C lies over the open rock, in view. The crossing is under the first drift; the hidden rock's contact with C is under the cap.
+- **The truth is always A → B → open rock → hidden rock → C.** The hidden rock came later, so it cuts the open rock at the crossing, and C lies over the hidden rock's flat top.
+- **Why only that truth.** With both drifts in place, three stories fit (table below). In the other two, one look decides alone: if the open rock came last of the two rocks, the crossing look settles it; if the hidden rock cut C, the cap look settles it. A seed that picked one of those would make the second look a pretence, so the truth is not a separate draw. The `cross` value is derived: `pale-cuts-dark` when the pale rock is hidden, `dark-cuts-pale` when the dark rock is hidden.
+- **What the looks reveal:** `look-cross` shows the hidden rock running unbroken through the open rock (`obs.cross` set). `look-cap` shows C lying across the hidden rock's flat top (the hidden rock's `C: 'covers'` set). Each one, alone, leaves two stories.
+
+**Every accepted history** (enumerated over all 120 ribbons with `whyNot` exactly as it is on `main`; the rule tests assert these):
+
+| Hidden rock | Both drifts | Crossing brushed off | Cap brushed off | Both brushed off |
+| --- | --- | --- | --- | --- |
+| Dark (`X`) | A→B→X→Y→C, A→B→Y→X→C, A→B→Y→C→X | A→B→Y→X→C, A→B→Y→C→X | A→B→X→Y→C, A→B→Y→X→C | A→B→Y→X→C only |
+| Pale (`Y`) | A→B→X→Y→C, A→B→Y→X→C, A→B→X→C→Y | A→B→X→Y→C, A→B→X→C→Y | A→B→X→Y→C, A→B→Y→X→C | A→B→X→Y→C only |
+
+Either look can come first; after one, the other is the only informative look left, and it leaves one story. With the cap off, the record is level 3's sand record; with both off, it is level 3's sand-off record.
+
+**The first broken rule** uses level 3's fixed order unchanged (stack, cuts dark then pale, covers dark then pale, crossing); no new `Reason` kind. With both drifts in place, 117 wrong ribbons in each case: 100 stack (60 A/B, 40 B/C), 14 cut (5 dark on A, 5 dark on B, 2 pale on A, 2 pale on B), 3 cover (the open rock on C), 0 crossing. Crossing brushed off: the same plus one crossing reason (118). Cap brushed off: 4 covers (3 on the hidden rock, 1 on the open rock), 118 in all. Both off: level 3's sand-off counts. Every reason has a wording already (`outcrop.why.*`, `outcrop3.why.*`); a hidden rock cutting C is never visible at level 5, so `outcrop4.why.*` lines never play.
+
+### Steps, answers and accounting at level 5
+
+The steps run order, for sure?, look, order again, for sure?, look, order again. The second half is the first half again with one drift gone.
+
+- **Order** (three stories fit): Check any fitting ribbon. Fit line `outcrop.fit.sand` ("This story fits everything we can see."), then *for sure?*.
+- **For sure?** *Not enough to tell* is right both times. A wrong *Yes* is one miss for that step, once. The ribbon becomes the first other fitting story in fixed ribbon order and Play runs. The pet says `outcrop5.sure.wrong.2` ("This story fits too! Sand hides two places that could tell.") the first time and, the second time, `outcrop5.sure.wrong.cap` ("This story fits too! The sand on top of the dark rock hides the place that would tell.", pale version too) or level 3's crossing line, by whichever drift is left. A second wrong *Yes* at the same step swaps again, free. `sureMissed` resets when the step comes round again. *Yes* is never right at level 5, so `brokenNeighbour` is not used.
+- **Look:** three look cards: `look-cross`, `look-cap` ("Brush the sand off the top of the dark rock." or the pale rock) and `look-low` (where the dark rock meets A). A card already brushed is dimmed and is not a target. While either drift is in place, both sand cards are informative. `look-low` is one miss, once per round, as at levels 2–3 (`lookMissed` unchanged). Committing a sand card opens the lens on what it shows and moves to order again.
+- **Order again:** if her ribbon still fits, one Check passes it. Then:
+  - When two stories still fit, the step goes to *for sure?* with `outcrop5.fit.still` ("This story still fits everything we can see."). Never "it was this story" here.
+  - When one story fits, the round closes with `outcrop5.close.X` ("Case closed! The dark rock cuts the pale rock, and C lies over the dark rock. So the pale rock, then the dark rock, then C.") or `outcrop5.close.Y`.
+  - If her ribbon no longer fits, the newly seen contact pulses and she swaps; wrong Checks count as in order.
+- **Wrong ribbons** count one miss per distinct ribbon per **set of brushed drifts** (none, crossing, cap, both), replacing the three record states as the key.
+- **Glow and Show a hint** as at level 3, per step: the order steps use the hint walk below. The first *for sure?* says `outcrop5.hint.sure.1` ("Sand hides two places. Could either one change the story?") and the second says `outcrop5.hint.sure.2` ("There is still sand on the cliff. Could it tell these two stories apart?"); *Not enough to tell* glows. The first look glows both sand cards with `outcrop5.hint.look.1` ("What is under the sand? Either drift could tell."). The second look glows the one left with `outcrop5.hint.look.2` ("What is under the other drift?").
+- Nothing is filed or saved; one ordinary sticker from `ctx.finish({ misses, hints })`.
+
+### Hints that never outrun the evidence
+
+**The hint walk** is level 3's: the target is the fitting ribbon sharing the longest opening run (ties: first in ribbon order). Ribbons needing 0, 1, 2, 3, 4 hints:
+
+| Hidden rock | Both drifts | Crossing off | Cap off | Both off |
+| --- | --- | --- | --- | --- |
+| Dark (`X`) | 3, 23, 51, 31, 12 | 2, 18, 52, 48, 0 | 2, 17, 46, 43, 12 | 1, 10, 35, 50, 24 |
+| Pale (`Y`) | 3, 24, 57, 36, 0 | 2, 18, 52, 48, 0 | 2, 17, 46, 43, 12 | 1, 10, 35, 50, 24 |
+
+At most four hints from any ribbon in any state. **Opening ribbon:** one of the two-hint ribbons with both drifts in place: **51** when the dark rock is hidden, **57** when the pale rock is. `openingObs(5, hidden)` and `openingSet(5, hidden)` take the hidden rock; `makeRound(5, rng)` picks it first.
+
+**Hint words** (`hintLine5`) are keyed to the moved card and to which drifts are off, so a hint never claims what the sand still hides, and never says "the story" while more than one fits:
+
+- **A:** `outcrop3.hint.A`. **B:** `outcrop.hint.B.after-A`.
+- **C:** with the cap in place, `outcrop5.hint.C.after.<open>` ("C lies over the pale rock, so C came after it."). `outcrop3.hint.C` ("C came last") is false here, because one fitting story has C before the hidden rock. Once the cap is off, `outcrop3.hint.C` is true and is used.
+- **The open rock:** `outcrop3.hint.<open>.between`; once the crossing is off, `outcrop3.hint.earlier.<open>`.
+- **The hidden rock:** with both drifts on, only "cuts B": `outcrop.hint.X.cut` or a new `outcrop5.hint.Y.cut` ("The pale rock cuts B, so it came after B."). With only the crossing off, `outcrop3.hint.later.<hidden>`. With only the cap off, `outcrop3.hint.<hidden>.between`. With both off, `outcrop3.hint.later.<hidden>`.
+
+### What the build changes in `logic.ts`
+
+- `Level` gains 5; `LEVELS.grownup.max` becomes 5; `ribbons(5)` is `RIBBONS5`.
+- `Round` gains `hidden?: Rock` (level 5) and derives `cross` from it. `LookId` gains `look-cap`, and `LOOKS5` is `look-cross`, `look-cap`, `look-low` (shuffled per round).
+- `State` gains `brushed: ('cross' | 'cap')[]`. `obsOf` at level 5 builds the record from `hidden` and `brushed`: the open rock `{ A: cut, B: cut, C: covers }`, the hidden rock `{ A: cut, B: cut }` plus `C: 'covers'` once the cap is brushed, and `cross` once the crossing is brushed. The wrong-ribbon key uses the brushed set at level 5.
+- `afterLook` handles `look-cap` (sets the hidden rock's C contact to `covers`). `look()` at level 5 accepts either unbrushed sand card instead of one `decidingLook`, ignores a brushed card, and emits `look-cross` or a new `look-cap` event with `stillFits`.
+- `check()` in `again` goes to `sure` while `fitting(obsOf(next)).length > 1` and to `done` at one (levels 2–3 always reach one, so they are unchanged). `answer()` sends a right *Not enough to tell* to `look` and resets `sureMissed` on entering `sure` again.
+
+### Screen, voice and how-to at level 5
+
+- **Layout:** level 3's five-card layout and three look cards, unchanged. A brushed look card is dimmed and drops out of hit-testing.
+- **Drawing:** `drawSection` gains a `cap` drift for one rock, beside the existing crossing drift. The cap runs from just below the B/C contact to the cliff top and is wider than the rock, so its edges show only C and sky; if the hidden rock reached the top it would otherwise give the answer away. A visible strip of the hidden rock inside B must sit between the two drifts. It shows that the rock cuts B and keeps the two drifts reading as two places at 390 px.
+- **Lens:** `look-cap` shows C lying flat across the hidden rock's top; `look-cross` shows the crossing as at level 3, with the hidden rock unbroken.
+- **Voice (`outcrop5.*`):** the instruction; `outcrop5.preview.look-cap.X` / `.Y` and their results ("C lies across the top of the dark rock. It stopped under C." and the pale version); `outcrop5.fit.still`; `outcrop5.sure.wrong.2` and `.cap.X` / `.cap.Y`; the two sure hints and two look hints; `outcrop5.hint.C.after.X` / `.Y` and `outcrop5.hint.Y.cut`; `outcrop5.close.X` / `.Y`. Then `node scripts/content-barrels.mjs`.
+- **How-to (`howto.ts`):** a level-5 step (`"Sand hides two places. After one look, ask again: can you tell yet?"`). `autotouch()` at level 5: one wrong Check, one hint, a fitting ribbon, *Not enough to tell*, the first sand card, fix the ribbon if needed, *Not enough to tell* again, the other sand card, the final Check.
+- **Grown-ups' wording** gains nothing.
+
+### Rule tests and check tier for the level 5 build
+
+- **Rule tests (`logic5.test.ts`):** the accepted-history table, exactly, in all four brushed states for both hidden rocks; the `whyNot` counts above; the hint histograms and opening sets (51 and 57); from every seeded opening, each single look leaves exactly two fitting stories and both looks leave one; `makeRound(5, rng)` gives both hidden rocks across seeds and its truth is always the middle story; the step flow (order → sure → look → again → sure → look → again → done, either look first), a wrong *Yes* once per sure step, `look-low` once per round, a brushed card ignored, misses keyed by brushed set; `hintLine5` never uses `outcrop3.hint.C` with the cap in place and never claims the hidden rock's C contact before the cap is off. Levels 1–4 tests stay unchanged.
+- **Check tier:** new interaction (a second drift, a second look and a repeated sure step): typecheck, unit tests, one filtered `outcropdetective` play at level 5 at 390 × 625 with captions (one wrong Check, one Show a hint, a wrong *Yes* at the first sure, `look-low`, both sand looks, the finish with one sticker), `fingerdemo` at level 5, and one upright screenshot showing both drifts. `npm run build` only if shared files or assets change.
+
+**Source check.** Nothing new was opened; level 3's note stands (the USGS page states cross-cutting in general terms). All counts in this section were enumerated by a throwaway vitest file (deleted) over all 120 ribbons, both hidden rocks and all four brushed states, using `fitting`, `whyNot` and `hintsToFit` from `logic.ts` on `origin/main` as of 2026-12-07.
+
 ## Source check
 
-Nothing new was opened for this packet. The study's opened anchors stand as it recorded them: NGSS 4-ESS1-1 (rock patterns as evidence of landscape change), NGSS MS-ESS2-2 (compressed time must be disclosed, so Play is a story, not a rate) and the USGS *Geologic Time, Then and Now* page (layer relationships order events; numerical ages need other evidence; *older is lower* belongs to the stated undisturbed model only). The cliff, its rules, the cards and the accounting are invented game rules, checked here by enumerating all 24 ribbons in each observation state (levels 1–2) and all 120 ribbons in each level-3 and level-4 observation state. Solving the case shows that the player ordered this cliff's events and said what its visible contacts support; it is not evidence about geology understanding in general.
+Nothing new was opened for this packet. The study's opened anchors stand as it recorded them: NGSS 4-ESS1-1 (rock patterns as evidence of landscape change), NGSS MS-ESS2-2 (compressed time must be disclosed, so Play is a story, not a rate) and the USGS *Geologic Time, Then and Now* page (layer relationships order events; numerical ages need other evidence; *older is lower* belongs to the stated undisturbed model only). The cliff, its rules, the cards and the accounting are invented game rules, checked here by enumerating all 24 ribbons in each observation state (levels 1–2) and all 120 ribbons in each level-3, level-4 and level-5 observation state. Solving the case shows that the player ordered this cliff's events and said what its visible contacts support; it is not evidence about geology understanding in general.
