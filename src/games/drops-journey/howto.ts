@@ -21,7 +21,18 @@ export const HOW_TO: GameHowTo = {
       to: 4,
       text: "Get the drop to the postcard's place, then find a different way there.",
     },
+    {
+      from: 6,
+      to: 6,
+      text: 'Tap a picture to choose where the drop goes next; dots show it rising, because real water vapour is invisible.',
+    },
+    {
+      from: 6,
+      to: 6,
+      text: 'Get the drop into the tree and out through its leaves; a tree takes in water through its roots, from the ground, so rain on the hill comes first.',
+    },
     { from: 1, to: 4, text: 'The book button replays the whole trip with the pet telling it.' },
+    { from: 6, to: 6, text: 'The book button replays the whole trip with the pet telling it.' },
     { from: 5, to: 5, text: 'Tap a picture for a clue, then choose Moves on or Still here.' },
     {
       from: 5,
@@ -43,8 +54,14 @@ export const HOW_TO: GameHowTo = {
       to: 5,
       text: 'Once all four pictures are sorted, tap the book to replay or the leaf to finish.',
     },
+    { from: 6, to: 6, text: 'Tap the leaf; it appears when the drop leaves the tree as vapour.' },
   ],
   note: [
+    {
+      from: 6,
+      to: 6,
+      text: 'No wrong answers here: every picture shown is a real move. Real trees let out a lot of water this way. Rounds without hints mean she found the way through the tree, not that she can explain it.',
+    },
     {
       from: 5,
       to: 5,

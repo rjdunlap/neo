@@ -7,8 +7,10 @@
  * its shape (no taller than `LAND_TALL` times its width), leaving the sky above it on a tall phone.
  * Level 4 (`twoStrips`) adds the first trip's strip, not a target: below the strip sideways, above it held upright; the
  * land gives up that height.
+ * Level 6 (`withTree`) adds the tree's ring: on the hill's crest sideways, right of the river's upper bend held upright.
+ * Its spot is always computed (so `places` covers every place) but it is drawn and tested only at level 6.
  */
-import { PLACES, type Place } from './logic';
+import { TREE_PLACES, type Place } from './logic';
 
 export interface Box {
   x: number;
@@ -18,6 +20,8 @@ export interface Box {
 }
 export interface Layout {
   portrait: boolean;
+  /** Level 6: the tree is drawn and has a ring. */
+  withTree: boolean;
   /** The land picture's area. */
   land: Box;
   /** How far down the sea is drawn: under the cards sideways, to the land's own floor held upright (the row is below it). */
@@ -75,6 +79,10 @@ const SPOTS: Record<Place, [[number, number], [number, number]]> = {
     [0.78, 0.8],
     [0.72, 0.86],
   ],
+  tree: [
+    [0.29, 0.4],
+    [0.68, 0.34],
+  ],
 };
 
 /** How many stops of the journey the strip shows at once (at most six; older ones slide off the left). */
@@ -86,6 +94,7 @@ export function journeyLayout(
   view: { w: number; h: number; upright?: true },
   cardCount: number,
   twoStrips = false,
+  withTree = false,
 ): Layout | null {
   const { w, h } = view;
   const portrait = h > w;
@@ -131,7 +140,7 @@ export function journeyLayout(
   const landH = upright ? Math.min(landRoom, LAND_TALL * w) : landRoom;
   const land = box(w / 2, landFloor - landH / 2, w, landH);
   const places = {} as Record<Place, Box>;
-  for (const p of PLACES) {
+  for (const p of TREE_PLACES) {
     const [fx, fy] = SPOTS[p][portrait ? 1 : 0];
     places[p] = box(land.x - land.w / 2 + fx * land.w, land.y - land.h / 2 + fy * land.h, RING, RING);
   }
@@ -140,5 +149,18 @@ export function journeyLayout(
     y: land.y - land.h / 2 + (portrait ? 70 : 60),
   };
   const seaFloor = landFloor + (upright ? 0 : 44);
-  return { portrait, land, seaFloor, places, sun, cards, strip, firstStrip, book, leaf, postcard: leaf };
+  return {
+    portrait,
+    withTree,
+    land,
+    seaFloor,
+    places,
+    sun,
+    cards,
+    strip,
+    firstStrip,
+    book,
+    leaf,
+    postcard: leaf,
+  };
 }

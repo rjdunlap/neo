@@ -30,9 +30,67 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     });
     const level = process.env.DROPS_LEVELS;
     if (level === '5') return levelFive();
+    if (level === '6') return levelSix();
     if (level !== '4') await levelsOneToThree();
     await levelFour();
     if (level !== '4') await levelFive();
+    if (level !== '4') await levelSix();
+  }
+
+  async function levelSix() {
+    let s;
+    // Level 6 on a 390 × 844 phone held upright (authored: from the sea, through the tree): a requested hint points at
+    // the cloud, the cloud has no tree card, rain on the hill, a screenshot mid-uptake, a stay in the tree that does not
+    // finish, out through the leaves brings the leaf, a hint after the finish points at the leaf (counted once), 0/2.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(600);
+    await launch('drops-journey', 6, 'Mia', 'school');
+    await settle();
+    s = await state();
+    assert.deepEqual([s.level, s.start, s.goal, s.leaf], [6, 'sea', 'tree', false]);
+    assert.deepEqual(s.cards, ['cloud', 'stay']);
+    await page.evaluate(() => neo.scene.game.askForHint());
+    s = await state();
+    assert.equal(s.cards[s.pointing], 'cloud', 'the hint starts the way to the tree');
+    await card('cloud');
+    await settle();
+    s = await state();
+    assert.ok(!s.cards.includes('tree'), 'no rain onto the tree');
+    await card('ground');
+    await settle();
+    assert.deepEqual((await state()).cards, ['river', 'tree', 'stay'], 'the ground offers the tree');
+    await card('tree');
+    await page.waitForTimeout(700);
+    await screenshot('drops-journey-6-phone-uptake');
+    await settle();
+    await card('stay');
+    await settle();
+    s = await state();
+    assert.deepEqual(
+      [s.at, s.leaf, s.canFinish],
+      ['tree', false, false],
+      'staying in the tree does not finish',
+    );
+    assert.deepEqual(s.cards, ['cloud', 'stay']);
+    await card('cloud');
+    await settle();
+    s = await state();
+    assert.deepEqual(
+      [s.at, s.leaf, s.canFinish, s.misses],
+      ['cloud', true, true, 0],
+      'out of the leaves: the leaf',
+    );
+    await page.evaluate(() => neo.scene.game.askForHint());
+    await page.evaluate(() => neo.scene.game.askForHint());
+    await screenshot('drops-journey-6-phone-through');
+    await leaf();
+    await finished('drops-journey');
+    assert.deepEqual(await score(), [0, 2], 'level 6 saved 0 misses, 2 hints');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(400);
+    log(
+      "Drop's Journey level 6: phone upright, a hint, sea → cloud → ground → tree (uptake screenshot) → stay → cloud, the leaf hint counted once, 0/2; passed",
+    );
   }
 
   async function levelsOneToThree() {

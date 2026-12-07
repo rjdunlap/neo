@@ -37,6 +37,21 @@ export const VOICE = {
   'drop.hint.cold': ["It's cold on the mountain top. It can fall there as snow."],
   'drop.hint.down': ['Water falls and runs downhill. It can go there.'],
   'drop.hint.stay': ['It can stay right here for a while.'],
+  'drop.tree.instruct': [
+    'Our friend is waiting by the tree. Can you get the drop into the tree, and out through its leaves?',
+  ],
+  'drop.tree.uptake': ['Up the roots!'],
+  'drop.tree.uptake.why': [
+    "The tree's roots took in water from the ground, and the tree drew it up to its leaves.",
+  ],
+  'drop.tree.transpire': ['Out of the leaves!'],
+  'drop.tree.transpire.why': [
+    'Tiny openings in the leaves let it out as invisible vapour, and it rose into the cloud.',
+  ],
+  'drop.tree.stay': ['It stays in the tree for now.'],
+  'drop.tree.hint.roots': ["The tree's roots can take in water from the ground."],
+  'drop.tree.hint.leaves': ['Leaves let water out into the air as invisible vapour.'],
+  'drop.tree.done': ["It went through the tree and out of its leaves! Tap the leaf when you're all done."],
   'drop.sunset.ask': ['Tap a picture to see its clue. Will the drop still be there at sunset, or move on?'],
   'drop.sunset.moves': ['Moves on.'],
   'drop.sunset.stays': ['Still here.'],

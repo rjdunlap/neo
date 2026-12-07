@@ -1,25 +1,42 @@
 /**
  * Drop's Journey: one water drop moves between five places on a little land. Every move has a process and a driver
  * (the sun's warmth, the cold, or gravity); level 3 also offers one uphill place it can't reach from where it is.
+ * Level 6 adds a sixth place, a tree on the hill, with its own two moves (`TREE_MOVES`): only there can the drop go up
+ * through the roots and out of the leaves.
  * The model, the cards offered and finishing are here; where things sit is in layout.ts, drawing and timing in index.ts.
  */
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
 
+/** The five places of levels 1–5 (level 1 keeps to three of them). */
 export const PLACES = ['sea', 'cloud', 'river', 'snow', 'ground'] as const;
-export type Place = (typeof PLACES)[number];
-export type Process = 'evaporate' | 'flow' | 'seep' | 'melt' | 'sublimate' | 'rain' | 'rainsoak' | 'snowfall';
-export type Driver = 'warm' | 'cold' | 'down';
+/** Level 6's six: the five and the tree on the hill. */
+export const TREE_PLACES = [...PLACES, 'tree'] as const;
+export type Place = (typeof TREE_PLACES)[number];
+export type Process =
+  | 'evaporate'
+  | 'flow'
+  | 'seep'
+  | 'melt'
+  | 'sublimate'
+  | 'rain'
+  | 'rainsoak'
+  | 'snowfall'
+  | 'uptake'
+  | 'transpire';
+/** `plant`: the tree draws water up from its roots to its leaves (level 6's one move to a higher place that is not warm). */
+export type Driver = 'warm' | 'cold' | 'down' | 'plant';
 export type State = 'liquid' | 'ice' | 'cloud';
 
 /** Heights on the picture: up is higher. */
-export const HEIGHT: Record<Place, number> = { cloud: 4, snow: 3, ground: 2, river: 1, sea: 0 };
+export const HEIGHT: Record<Place, number> = { cloud: 4, snow: 3, tree: 3, ground: 2, river: 1, sea: 0 };
 export const STATE: Record<Place, State> = {
   sea: 'liquid',
   river: 'liquid',
   ground: 'liquid',
   snow: 'ice',
   cloud: 'cloud',
+  tree: 'liquid',
 };
 
 export interface Move {
@@ -27,7 +44,7 @@ export interface Move {
   process: Process;
   driver: Driver;
 }
-/** The whole lawful table. Staying put is lawful everywhere and is a separate choice. */
+/** The lawful table of levels 1–5 (the tree has no moves here). Staying put is lawful everywhere and is a separate choice. */
 export const MOVES: Record<Place, readonly Move[]> = {
   sea: [{ to: 'cloud', process: 'evaporate', driver: 'warm' }],
   river: [
@@ -45,7 +62,28 @@ export const MOVES: Record<Place, readonly Move[]> = {
     { to: 'ground', process: 'rainsoak', driver: 'down' },
     { to: 'snow', process: 'snowfall', driver: 'cold' },
   ],
+  tree: [],
 };
+
+/**
+ * Level 6's two extra moves, the only ways into and out of the tree: its roots take water in from the ground and draw
+ * it up to the leaves, and the leaves let it out as invisible vapour that rises into the cloud. No rain onto the tree.
+ */
+export const TREE_MOVES: Partial<Record<Place, readonly Move[]>> = {
+  ground: [{ to: 'tree', process: 'uptake', driver: 'plant' }],
+  tree: [{ to: 'cloud', process: 'transpire', driver: 'warm' }],
+};
+
+/** The moves from a place at a level: the table, and at level 6 the tree's two. */
+export function movesAt(from: Place, level: number): readonly Move[] {
+  return planFor(level).level === 6 ? [...MOVES[from], ...(TREE_MOVES[from] ?? [])] : MOVES[from];
+}
+
+/** The places in play at a level. */
+export function placesFor(level: number): readonly Place[] {
+  const l = planFor(level).level;
+  return l === 1 ? LEVEL1_PLACES : l === 6 ? TREE_PLACES : PLACES;
+}
 
 /** The only unlawful destinations ever offered (level 3): uphill as liquid, wrong in any picture of this land. */
 export const CANT: Record<Place, readonly Place[]> = {
@@ -54,6 +92,7 @@ export const CANT: Record<Place, readonly Place[]> = {
   ground: ['snow'],
   snow: [],
   cloud: [],
+  tree: [],
 };
 
 export type Choice =
@@ -70,7 +109,7 @@ export interface Journey {
   stops: Stop[];
 }
 
-export type Level = 1 | 2 | 3 | 4;
+export type Level = 1 | 2 | 3 | 4 | 6;
 export interface Plan {
   level: Level;
   name: string;
@@ -80,14 +119,17 @@ export const PLANS: readonly Plan[] = [
   { level: 2, name: "Send it to the postcard's place, any lawful route" },
   { level: 3, name: "Can it go there? One uphill place it can't reach is a miss" },
   { level: 4, name: 'Many routes: two different ways to the same postcard' },
+  { level: 6, name: 'Through a tree: roots take the drop in, leaves let it out as vapour' },
 ];
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 1 },
   prek: { min: 1, max: 2 },
-  school: { min: 2, max: 5 },
+  school: { min: 2, max: 6 },
 };
+/** Level 5 is the sunset sort (`sunset-logic.ts`), not a trip; it reads as level 4 here, as it always has. */
 export function planFor(level: number): Plan {
-  return PLANS[Math.max(1, Math.min(4, Math.round(level))) - 1];
+  const l = Math.round(level);
+  return l >= 6 ? PLANS[4] : PLANS[Math.max(1, Math.min(4, l)) - 1];
 }
 
 /** Level 1 plays among three places only; the snow and the ground are scenery. */
@@ -115,6 +157,9 @@ export const PAIRS_4: readonly (readonly [Place, Place])[] = [
   ['ground', 'sea'],
 ];
 
+/** Level 6's seeded starts, each four moves from a finished trip (start → cloud → ground → tree → cloud). */
+export const TREE_STARTS: readonly Place[] = ['sea', 'river', 'snow'];
+
 export interface Round {
   level: Level;
   start: Place;
@@ -131,25 +176,29 @@ export function makeRound(level: number, rng: Rng, authored: boolean): Round {
   }
   if (plan.level === 3)
     return { level: 3, start: authored ? 'sea' : rng.pick(['sea', 'river', 'ground'] as const), goal: null };
+  if (plan.level === 6) return { level: 6, start: authored ? 'sea' : rng.pick(TREE_STARTS), goal: 'tree' };
   const [start, goal] = authored ? PAIRS_4[0] : rng.pick(PAIRS_4);
   return { level: 4, start, goal };
 }
 
 /** Every lawful choice from a place at a level (moves, then stay). Level 1 keeps to its three places. */
 export function lawful(level: number, from: Place): Choice[] {
-  const inPlay = (p: Place) => planFor(level).level !== 1 || LEVEL1_PLACES.includes(p);
+  const inPlay = placesFor(level);
   return [
-    ...MOVES[from].filter((m) => inPlay(m.to)).map((m): Choice => ({ kind: 'move', ...m })),
+    ...movesAt(from, level)
+      .filter((m) => inPlay.includes(m.to))
+      .map((m): Choice => ({ kind: 'move', ...m })),
     { kind: 'stay' },
   ];
 }
 
+/** The move between two places at any level (the tree's moves are only ever offered at level 6). */
 export function moveTo(from: Place, to: Place): Move | undefined {
-  return MOVES[from].find((m) => m.to === to);
+  return movesAt(from, 6).find((m) => m.to === to);
 }
 
 /**
- * The cards offered at a stop. Levels 1–2: every lawful choice, in table order. Level 3: three cards, exactly one of
+ * The cards offered at a stop. Levels 1, 2 and 6: every lawful choice, in table order. Level 3: three cards, exactly one of
  * them a can't-go card where the place has one (seeded among its uphill places), the rest lawful (seeded among them);
  * `authored` gives the first round's first stop as defined: cloud, river (can't go), stay.
  */
@@ -170,7 +219,7 @@ export function offer(level: number, from: Place, rng: Rng, authored = false): C
 /** The most cards any stop offers at a level (the land keeps one size for the round). */
 export function maxCards(level: number): number {
   const l = planFor(level).level;
-  return l === 2 ? 5 : l === 4 ? 4 : 3;
+  return l === 2 || l === 6 ? 5 : l === 4 ? 4 : 3;
 }
 
 export function isLawful(c: Choice): boolean {
@@ -205,6 +254,7 @@ export function canFinish(round: Round, j: Journey, first: readonly Place[] | nu
   if (round.level === 2) return round.goal !== null && here(j) === round.goal && j.stops.length > 0;
   if (round.level === 4)
     return first !== null && round.goal !== null && here(j) === round.goal && j.stops.length > 0;
+  if (round.level === 6) return throughTree(j);
   return moves(j) >= 4;
 }
 
@@ -275,21 +325,43 @@ export function partsAt(a: readonly Place[], b: readonly Place[]): number {
   return -1;
 }
 
-/** When the leaf glows to suggest stopping (not a hint): six stops at level 1, six moves at level 3. */
+// ---- level 6: through a tree ----
+
+/** True once the drop has left the tree through its leaves (level 6's finish). */
+export function throughTree(j: Journey): boolean {
+  return j.stops.some((s) => s.via === 'transpire');
+}
+
+/** Moves made after the drop first left the tree's leaves. */
+function movesAfterTree(j: Journey): number {
+  const i = j.stops.findIndex((s) => s.via === 'transpire');
+  return i < 0 ? 0 : j.stops.slice(i + 1).filter((s) => s.via !== 'stay').length;
+}
+
+/** Fewest moves to a finished level 6 trip: to the tree, then out through its leaves (0 once it has been through). */
+export function treeDistance(from: Place, done: boolean): number {
+  return done ? 0 : from === 'tree' ? 1 : distance(from, 'tree', 6) + 1;
+}
+
+/**
+ * When the leaf glows to suggest stopping (not a hint): six stops at level 1, six moves at level 3, six moves after the
+ * drop has gone through the tree at level 6.
+ */
 export function enough(round: Round, j: Journey): boolean {
   if (round.level === 1) return j.stops.length >= 6;
   if (round.level === 3) return moves(j) >= 6;
+  if (round.level === 6) return movesAfterTree(j) >= 6;
   return false;
 }
 
-/** Fewest moves from a place to a goal by lawful moves (all five places). */
-export function distance(from: Place, goal: Place): number {
+/** Fewest moves from a place to a goal by lawful moves (the five places; at level 6 the tree too). */
+export function distance(from: Place, goal: Place, level = 2): number {
   const seen = new Map<Place, number>([[from, 0]]);
   const queue: Place[] = [from];
   while (queue.length) {
     const p = queue.shift()!;
     if (p === goal) return seen.get(p)!;
-    for (const m of MOVES[p])
+    for (const m of movesAt(p, level))
       if (!seen.has(m.to)) {
         seen.set(m.to, seen.get(p)! + 1);
         queue.push(m.to);
@@ -299,16 +371,25 @@ export function distance(from: Place, goal: Place): number {
 }
 
 /**
- * The card the hint points at: at level 2 the next card on a shortest route to the postcard; otherwise the first
- * lawful move (so the drop travels and the finish comes nearer). Never a can't-go card.
+ * The card the hint points at: at level 2 the next card on a shortest route to the postcard; at level 6, until the drop
+ * has been through the tree, the next card on a shortest route into the tree and out of its leaves (`done`: it has);
+ * otherwise the first lawful move (so the drop travels and the finish comes nearer). Never a can't-go card.
  */
 export function hintFor(
   round: Round,
   from: Place,
   cards: readonly Choice[],
   tapped: ReadonlySet<number> = new Set(),
+  done = false,
 ): number {
   const live = cards.map((c, i) => ({ c, i })).filter(({ c, i }) => isLawful(c) && !tapped.has(i));
+  if (round.level === 6 && !done) {
+    const d = treeDistance(from, false);
+    const next = live.find(
+      ({ c }) => c.kind === 'move' && treeDistance(c.to, c.process === 'transpire') === d - 1,
+    );
+    if (next) return next.i;
+  }
   if (round.level === 2 && round.goal) {
     const d = distance(from, round.goal);
     const next = live.find(({ c }) => c.kind === 'move' && distance(c.to, round.goal!) === d - 1);

@@ -20,12 +20,15 @@ import {
   ringArt,
   stripCard,
   sunArt,
+  TRUNK,
 } from './art';
 import { BOOK, CARD_H, CARD_W, LEAF, STRIP_STEP, journeyLayout, stripRoom, type Layout } from './layout';
 import {
   maxCards,
   PLACES,
   STATE,
+  TREE_PLACES,
+  throughTree,
   canFinish,
   enough,
   here,
@@ -99,6 +102,12 @@ class DropsJourney implements Game {
   private readonly strip = new Container();
   private readonly firstWay = new FirstWay();
   private readonly glowRing = new Graphics();
+  /** Level 6's uptake: small drops climbing inside the trunk behind the drop. */
+  private readonly sap = new Graphics();
+  /** The places with a ring: level 6 adds the tree. */
+  private readonly ringPlaces: readonly Place[];
+  /** Level 6: a hint asked after the finish has already pointed at the leaf (counted once). */
+  private leafHinted = false;
   private readonly chevron = chevronArt();
   private readonly dropNode = new Container();
   private readonly postcard: Container | null;
@@ -112,6 +121,8 @@ class DropsJourney implements Game {
     cx: number;
     cy: number;
     t: number;
+    /** Level 6's uptake: sap drops follow the drop up the trunk. */
+    sap?: true;
   } | null = null;
 
   constructor(private readonly ctx: GameContext) {
@@ -143,8 +154,24 @@ class DropsJourney implements Game {
     this.leaf.visible = false;
     onTap(this.leaf, () => this.tapLeaf());
     this.postcard = this.round.goal ? postcardArt(this.round.goal, frogArt(), LEAF) : null;
+    if (this.postcard && this.plan.level === 6) {
+      // Through the tree and out into the air: the sun's badge on the tree's postcard.
+      const b = badgeArt('warm', 34);
+      b.position.set(LEAF / 2 - 22, -LEAF / 2 + 22);
+      this.postcard.addChild(b);
+    }
     if (this.postcard) this.postcard.eventMode = 'none';
-    for (const n of [this.land, this.sun, this.rings, this.strip, this.glowRing, this.chevron, this.dropNode])
+    this.ringPlaces = this.plan.level === 6 ? TREE_PLACES : PLACES;
+    for (const n of [
+      this.land,
+      this.sun,
+      this.rings,
+      this.strip,
+      this.glowRing,
+      this.chevron,
+      this.dropNode,
+      this.sap,
+    ])
       n.eventMode = 'none';
     this.chevron.visible = false;
     ctx.stage.addChild(
@@ -159,10 +186,11 @@ class DropsJourney implements Game {
       this.cardLayer,
       this.glowRing,
       this.chevron,
+      this.sap,
       this.dropNode,
     );
     if (this.postcard) ctx.stage.addChild(this.postcard);
-    for (let i = 0; i < PLACES.length; i++) this.rings.addChild(ringArt());
+    for (let i = 0; i < this.ringPlaces.length; i++) this.rings.addChild(ringArt());
     this.setLook(STATE[this.round.start]);
     this.dealCards();
     this.resize(ctx.view);
@@ -203,7 +231,7 @@ class DropsJourney implements Game {
   }
 
   private layoutFor(view: View) {
-    return journeyLayout(view, maxCards(this.plan.level), this.plan.level === 4);
+    return journeyLayout(view, maxCards(this.plan.level), this.plan.level === 4, this.plan.level === 6);
   }
 
   start() {
@@ -214,6 +242,7 @@ class DropsJourney implements Game {
     const p = this.plan.level;
     const place = { place: SPOKEN[this.round.goal ?? 'sea'] };
     if (p === 4) return this.ctx.instruct(this.firstTrip ? 'drop.another' : 'drop.instruct.4', place);
+    if (p === 6) return this.ctx.instruct('drop.tree.instruct');
     return p === 2
       ? this.ctx.instruct('drop.instruct.2', place)
       : this.ctx.instruct(p === 1 ? 'drop.instruct.1' : 'drop.instruct.3');
@@ -355,6 +384,7 @@ class DropsJourney implements Game {
     const a = l.places[from],
       b = l.places[to];
     const rising = driver === 'warm' && to === 'cloud';
+    const uptake = process === 'uptake';
     this.setLook(
       rising
         ? 'vapour'
@@ -371,8 +401,34 @@ class DropsJourney implements Game {
       this.sun.scale.set(1.25);
       void this.ctx.tw.to(this.sun.scale, { x: 1, y: 1 }, { duration: time, ease: ease.outQuad });
     }
-    this.chevron.visible = driver !== 'warm' || process === 'melt';
-    this.notes(rising || process === 'sublimate' ? 'up' : process === 'snowfall' ? 'chime' : 'down', time);
+    this.chevron.visible = (driver !== 'warm' && !uptake) || process === 'melt';
+    this.notes(
+      uptake ? 'roots' : rising || process === 'sublimate' ? 'up' : process === 'snowfall' ? 'chime' : 'down',
+      time,
+    );
+    if (uptake) {
+      // Into the roots, then up inside the trunk to the leaves: smaller, with sap drops following.
+      this.ctx.tw.kill(this.dropNode.scale);
+      this.dropNode.scale.set(0.6);
+      this.flight = {
+        ax: a.x,
+        ay: a.y,
+        bx: b.x,
+        by: b.y,
+        cx: b.x,
+        cy: b.y + TRUNK.bottom + 60,
+        t: 0,
+        sap: true,
+      };
+      await this.ctx.tw.to(this.flight, { t: 1 }, { duration: time, ease: ease.inOutSine });
+      if (this.finished) return;
+      this.flight = null;
+      this.sap.clear();
+      this.dropNode.scale.set(1);
+      this.dropNode.position.set(b.x, b.y);
+      this.setLook(STATE[to]);
+      return;
+    }
     const midX = (a.x + b.x) / 2,
       midY = Math.min(a.y, b.y) - (rising ? 40 : 10);
     this.flight = {
@@ -396,13 +452,15 @@ class DropsJourney implements Game {
     this.setLook(STATE[to]);
   }
 
-  private notes(kind: 'up' | 'down' | 'chime', time: number) {
-    const steps = kind === 'up' ? [2, 4, 6, 8] : kind === 'down' ? [8, 6, 4, 2] : [10, 12];
+  /** `roots` is the tree's uptake: a short soft rising run, quieter than the evaporate run. */
+  private notes(kind: 'up' | 'down' | 'chime' | 'roots', time: number) {
+    const steps =
+      kind === 'up' ? [2, 4, 6, 8] : kind === 'down' ? [8, 6, 4, 2] : kind === 'roots' ? [2, 3, 4] : [10, 12];
     steps.forEach((s, k) => {
       void this.ctx.tw.wait((k * time) / (steps.length + 1)).then(() => {
         if (this.finished) return;
         if (kind === 'chime') sfx.bell(s, 0.2);
-        else sfx.pluck(s, 0.25);
+        else sfx.pluck(s, kind === 'roots' ? 0.14 : 0.25);
       });
     });
   }
@@ -410,8 +468,10 @@ class DropsJourney implements Game {
   /** `said` is the stop's own line: the postcard, a repeated request or the leaf line waits for it rather than cut it off. */
   private async afterStop(said: Promise<void>) {
     if (this.round.level === 4 && here(this.journey) === this.round.goal) return this.arrived(said);
-    if (this.round.level === 2 && !this.reached && this.canFinish) {
+    let justThrough = false;
+    if ((this.round.level === 2 || this.round.level === 6) && !this.reached && this.canFinish) {
       this.reached = true;
+      justThrough = this.round.level === 6;
       this.cheer();
       if (this.postcard) this.postcard.visible = false;
     }
@@ -429,6 +489,16 @@ class DropsJourney implements Game {
       here(this.journey) === this.round.goal
     ) {
       await this.ctx.say('drop.postcard', { place: SPOKEN[this.round.goal!] });
+    } else if (justThrough) {
+      await this.ctx.say('drop.tree.done');
+    } else if (
+      this.round.level === 6 &&
+      !this.reached &&
+      !this.journey.stops.some((s) => s.place === 'tree') &&
+      this.journey.stops.length % 4 === 0
+    ) {
+      // Every fourth stop without the tree, the pet repeats the request (not a hint).
+      await this.instruct();
     } else if (this.round.level === 2 && !this.reached && this.journey.stops.length % 4 === 0) {
       // A long wander: the postcard stays pinned and the pet repeats the request.
       await this.instruct();
@@ -562,6 +632,15 @@ class DropsJourney implements Game {
 
   askForHint() {
     if (this.busy || this.finished || this.replaying || !this.cards.length) return;
+    if (this.round.level === 6 && this.canFinish) {
+      // Through the tree already: the hint is the leaf.
+      if (!this.leafHinted) this.hints++;
+      this.leafHinted = true;
+      this.saidEnough = true;
+      this.pointing = null;
+      void this.ctx.say('drop.tree.done');
+      return;
+    }
     const i = this.hintCard();
     if (this.pointing !== i) this.hints++;
     this.pointing = i;
@@ -572,7 +651,7 @@ class DropsJourney implements Game {
   private hintCard() {
     return this.round.level === 4
       ? hint4(routeOf(this.journey), this.round.goal!, this.first, this.cards)
-      : hintFor(this.round, here(this.journey), this.cards, this.tried);
+      : hintFor(this.round, here(this.journey), this.cards, this.tried, throughTree(this.journey));
   }
 
   restart() {
@@ -588,6 +667,7 @@ class DropsJourney implements Game {
       this.firstWay.clear();
       this.reached = false;
       this.saidEnough = false;
+      this.leafHinted = false;
       this.leaf.visible = false;
       if (this.postcard) this.postcard.visible = true;
       this.newTrip();
@@ -606,7 +686,7 @@ class DropsJourney implements Game {
     this.ctx.stage.addChildAt(this.land, this.ctx.stage.getChildIndex(old));
     old.destroy();
     this.sun.position.set(l.sun.x, l.sun.y);
-    PLACES.forEach((p, i) => this.rings.children[i].position.set(l.places[p].x, l.places[p].y));
+    this.ringPlaces.forEach((p, i) => this.rings.children[i].position.set(l.places[p].x, l.places[p].y));
     if (!this.flight) {
       const p = l.places[here(this.journey)];
       this.dropNode.position.set(p.x, p.y);
@@ -630,6 +710,21 @@ class DropsJourney implements Game {
         u * u * f.ay + 2 * u * t * f.cy + t * t * f.by,
       );
       this.chevron.position.set(this.dropNode.x, this.dropNode.y + 58);
+      if (f.sap) {
+        // Three small drops a little behind on the same path, inside the trunk once they reach it.
+        this.sap.clear();
+        for (const lag of [0.1, 0.2, 0.3]) {
+          const s = Math.max(0, t - lag),
+            v = 1 - s;
+          this.sap
+            .circle(
+              v * v * f.ax + 2 * v * s * f.cx + s * s * f.bx,
+              v * v * f.ay + 2 * v * s * f.cy + s * s * f.by,
+              7,
+            )
+            .fill(swatch.blue.fill);
+        }
+      }
     }
     this.glowRing.clear();
     if (this.finished || this.busy || this.replaying) return;
@@ -659,7 +754,7 @@ class DropsJourney implements Game {
       return { tap: { on: this.leaf }, pause: 0.6 };
     if (!this.cards.length) return null;
     let i: number;
-    if (level === 2 || level === 4) i = this.hintCard();
+    if (level === 2 || level === 4 || level === 6) i = this.hintCard();
     else {
       // Keep travelling: a lawful move away from where the drop just came from.
       const prev =

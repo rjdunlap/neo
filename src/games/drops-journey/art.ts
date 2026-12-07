@@ -99,7 +99,60 @@ export function landArt(l: Layout): Graphics {
     [0, 22, 44],
   ];
   paperPoints(g, cloudOutline(c.x, c.y, puffs, 50), 0xffffff, { line: 0xb4c4d4, seed: 'drops-cloud' });
+  if (l.withTree) treeOnLand(g, p.tree.x, p.tree.y);
   return g;
+}
+
+/** Where the tree's trunk runs, from its crown (the ring's middle) down to where its roots start (level 6). */
+export const TRUNK = { top: 30, bottom: 112 };
+
+/**
+ * Level 6's tree, its crown on the ring: a grassy mound, a soil cutaway where its roots reach among ground-water dots,
+ * a brown trunk and a round green crown. Never thirsty, bare or harmed; it never changes.
+ */
+function treeOnLand(g: Graphics, x: number, y: number) {
+  g.ellipse(x, y + TRUNK.bottom, 96, 30)
+    .fill(HILL.fill)
+    .stroke({ width: 4, color: HILL.line });
+  g.roundRect(x - 84, y + TRUNK.bottom, 168, 60, 18)
+    .fill(swatch.brown.light)
+    .stroke({ width: 3, color: swatch.brown.line });
+  for (const [dx, dy] of [
+    [-58, 26],
+    [44, 42],
+  ])
+    g.ellipse(x + dx, y + TRUNK.bottom + dy, 12, 8).fill(0xa49384);
+  // Roots spread down and out from the trunk's foot, reaching the water dots.
+  for (const [dx, dy] of [
+    [-50, 40],
+    [-18, 50],
+    [20, 48],
+    [54, 34],
+  ])
+    g.moveTo(x, y + TRUNK.bottom + 2)
+      .quadraticCurveTo(x + dx * 0.3, y + TRUNK.bottom + dy * 0.8, x + dx, y + TRUNK.bottom + dy)
+      .stroke({ width: 5, color: 0x7a5236, cap: 'round' });
+  for (const [dx, dy] of [
+    [-62, 46],
+    [-22, 56],
+    [26, 54],
+    [64, 40],
+    [0, 30],
+  ])
+    g.circle(x + dx, y + TRUNK.bottom + dy, 5).fill(SEA.fill);
+  g.roundRect(x - 13, y + TRUNK.top, 26, TRUNK.bottom - TRUNK.top + 6, 8)
+    .fill(0x9b6a43)
+    .stroke({ width: 3, color: 0x7a5236 });
+  for (const [dx, dy, r] of [
+    [-34, 6, 38],
+    [30, 4, 40],
+    [0, -26, 44],
+    [0, 16, 40],
+  ])
+    g.circle(x + dx, y + dy, r).fill(HILL.fill);
+  g.circle(x - 30, y - 30, 4).fill(HILL.line);
+  g.circle(x + 26, y - 20, 4).fill(HILL.line);
+  g.circle(x + 6, y + 24, 4).fill(HILL.line);
 }
 
 type Pt = [number, number];
@@ -303,6 +356,22 @@ export function placeIcon(place: Place | 'stay', size: number): Graphics {
       ])
         g.circle(dx * s, dy * s, 5 * s).fill(SEA.fill);
       break;
+    case 'tree':
+      g.roundRect(-40 * s, 18 * s, 80 * s, 18 * s, 6 * s)
+        .fill(swatch.brown.light)
+        .stroke({ width: 2, color: swatch.brown.line });
+      for (const dx of [-22, 0, 22])
+        g.moveTo(0, 18 * s)
+          .lineTo(dx * s, 32 * s)
+          .stroke({ width: 3 * s, color: 0x7a5236, cap: 'round' });
+      g.roundRect(-7 * s, -6 * s, 14 * s, 26 * s, 4 * s).fill(0x9b6a43);
+      for (const [dx, dy, r] of [
+        [-16, -10, 18],
+        [16, -10, 18],
+        [0, -24, 20],
+      ])
+        g.circle(dx * s, dy * s, r * s).fill(HILL.fill);
+      break;
     case 'stay':
       g.ellipse(0, 12 * s, 40 * s, 20 * s)
         .fill(wood.fill)
@@ -317,7 +386,7 @@ export function placeIcon(place: Place | 'stay', size: number): Graphics {
   return g;
 }
 
-/** A process badge: sun for warm, snowflake for cold, arrow for down, nest for stay. */
+/** A process badge: sun for warm, snowflake for cold, arrow for down, roots for the tree's uptake, nest for stay. */
 export function badgeArt(kind: Driver | 'stay', size = 34): Graphics {
   const g = new Graphics();
   const r = size / 2;
@@ -342,6 +411,15 @@ export function badgeArt(kind: Driver | 'stay', size = 34): Graphics {
       .lineTo(0, r * 0.5)
       .stroke({ width: 4, color: SEA.line });
     g.poly([-r * 0.42, r * 0.1, 0, r * 0.62, r * 0.42, r * 0.1]).fill(SEA.line);
+  } else if (kind === 'plant') {
+    g.moveTo(0, -r * 0.62)
+      .lineTo(0, r * 0.05)
+      .stroke({ width: 3.5, color: 0x7a5236, cap: 'round' });
+    for (const dx of [-0.5, 0, 0.5])
+      g.moveTo(0, r * 0.05)
+        .lineTo(dx * r, r * 0.58)
+        .stroke({ width: 3, color: 0x7a5236, cap: 'round' });
+    g.circle(0, -r * 0.3, r * 0.14).fill(SEA.fill);
   } else {
     g.ellipse(0, r * 0.15, r * 0.6, r * 0.32)
       .fill(wood.fill)

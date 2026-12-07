@@ -53,11 +53,11 @@ const inverse = (shelf: NonNullable<Shelf>): NonNullable<Shelf> => (shelf === 'm
 const answersFor = (round: Round) => round.cards.map((card) => solutions[card]);
 
 describe('Drop’s Journey: Where it waits', () => {
-  it('opens only at school level 5 and uses the authored afternoon outcomes', () => {
+  it('opens at school level 5 (level 6 follows it) and uses the authored afternoon outcomes', () => {
     expect(LEVELS).toEqual({
       preschool: { min: 1, max: 1 },
       prek: { min: 1, max: 2 },
-      school: { min: 2, max: 5 },
+      school: { min: 2, max: 6 },
     });
     expect(dropsJourney.describeLevel(5)).toMatch(/Where it waits/i);
 

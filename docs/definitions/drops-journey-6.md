@@ -1,6 +1,6 @@
 # Drop's Journey, level 6: Through a tree (definition)
 
-**Defined 2026-12-06; being built on `claude/drops-journey-through-a-tree` (2026-12-07).** School level 6, *Through a tree*, from the [first definition](drops-journey.md#what-comes-next)'s *What comes next* (plants: water taken up by roots and given off by leaves). Level 6 is the next free level ID; levels 1–5 are unchanged. The [game page](../games/drops-journey.md) records what ships.
+**Defined 2026-12-06; built 2026-12-07 (PR #2896).** School level 6, *Through a tree*, from the [first definition](drops-journey.md#what-comes-next)'s *What comes next* (plants: water taken up by roots and given off by leaves). Level 6 is the next free level ID; levels 1–5 are unchanged. The [game page](../games/drops-journey.md) records what ships.
 
 ## Why this rung
 
