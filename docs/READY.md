@@ -76,6 +76,8 @@ Refilled 2026-12-07 after Define `island-bridges` level 8 *Molecule seas*: queue
 
 Refilled 2026-12-07 after Define `picnic-pantry` level 2: queued its build, `picnic-pantry` level 2 *Batches for six* (`2579`).
 
+Refilled 2026-12-07 after Define `garden-rows` level 13: queued its build, `garden-rows` level 13 *Four tall flowers* (`2589`).
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.

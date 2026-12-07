@@ -104,6 +104,7 @@ None are new. Under the 2026-10-23 standing rule S8, the identity, band and land
 3. **Batch garden-rows 3: level 10 One row (preschool opening)** (new band). Checks: typecheck; unit tests including the lands and registry band tests; one play of level 10 at preschool; `fingerdemo` at 10; the preschool Puzzle Peaks page screenshot. **Built 2026-11-03 ([PR #1171](https://github.com/rjdunlap/neo/pull/1171)); [build note](../archive/COMPLETED-2026-10-09.md#garden-rows-level-10-one-row-garden-rows-3-2026-11-03).**
 4. **PP4: level 11, The bee counts tall flowers** (school, new interaction). Built 2026-11-22 from the [3×3 sightline definition](../definitions/garden-rows-bee.md). [Game page](../games/garden-rows.md#design-notes) and [verification](../verification/2026-11-22-garden-rows-level-11-bee-sightlines.md).
 5. **Level 12, Two-flower beds** (school, new rule on the existing interaction): defined 2026-11-28 ([definition](../definitions/garden-rows-two-flower-beds.md)); built 2026-11-28.
+6. **Level 13, Four tall flowers** (school top, the level 11 bee at 4×4 with four heights, from the Skyscrapers row above): defined 2026-12-07 ([definition](../definitions/garden-rows-tall-flowers-4.md)); build queued in [Next ten](../ready/next/).
 
 ## What was built in this session
 
