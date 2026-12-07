@@ -11,7 +11,7 @@
 | toddler | 1 |
 | preschool | 1–2 |
 | pre-K | 2–3 |
-| school | 3–4 |
+| school | 3–5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -19,6 +19,7 @@
 | 2 | Follow the picture: one of each, then mix |
 | 3 | Bowls for two: mix, then each friend's topping |
 | 4 | Mend the bowl: fix it from what was done |
+| 5 | Same pots, different bowls: stripes or stirred |
 
 <!-- end generated -->
 

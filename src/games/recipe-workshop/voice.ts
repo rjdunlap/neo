@@ -35,4 +35,13 @@ export const VOICE = {
   'recipe.hint.bowl': ['Try the glowing bowl.'],
   'recipe.served': ['Here it is!'],
   'recipe.all': ['A bowl for everyone!'],
+  // Level 5's slot-free lines use their own prefix, which scripts/voice-clips does not render yet: device speech says them
+  // until a Better voice run renames them to recipe.* with clips (READY: level 5's voice clips).
+  'recipesame.instruct': ['Same pots, two different bowls. Make each one look like its picture.'],
+  'recipesame.stirred': ['That got stirred in, so the stripes are gone. Undo steps back.'],
+  'recipesame.mixfirst': ['The bottom gets stirred before the top goes on. Undo steps back.'],
+  'recipesame.order': ['The stripes are in a different order. Undo steps back.'],
+  'recipesame.compare': [
+    'Same pots, different bowls! Stirring made one new color. Leaving them made stripes.',
+  ],
 } satisfies Record<string, string[]>;
