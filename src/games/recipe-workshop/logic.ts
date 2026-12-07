@@ -693,16 +693,19 @@ export function workshopLayout(
   } else if (lv === 5) {
     // Level 5 is level 3's two bowls with three pots and no tray; the shared card becomes a picture card over each bowl.
     // Upright, the pots move to the top (clear of Home) and the cards come under them, a little inward of the bowls.
+    // Upright, the cards grow (a phone has the height) and the whole stack, about 730 tall, is centred above the guide.
     const up = !!v.upright,
+      top = up ? Math.max(0, Math.min(500, (v.h - 730) / 2, v.h - PET_CORNER - 730)) : oy,
+      card = up ? { w: 330, h: 200 } : { w: 220, h: 140 },
       bowlW = 230,
       bowlH = 160,
       apart = 65 + GAP + bowlW / 2,
-      bowlY = oy + 360;
-    const pots = row([130, 130, 130], up ? oy + 20 : oy + 190);
+      bowlY = up ? top + 180 + card.h + 40 : oy + 360;
+    const pots = row([130, 130, 130], up ? top + 20 : oy + 190);
     const bowls = [-1, 1].map((d) => ({ x: cx + d * apart - bowlW / 2, y: bowlY, w: bowlW, h: bowlH }));
     const pictures = up
-      ? [-1, 1].map((d) => ({ x: d < 0 ? cx - 15 - 210 : cx + 15, y: oy + 180, w: 210, h: 140 }))
-      : bowls.map((b) => ({ x: b.x + b.w / 2 - 110, y: oy + 20, w: 220, h: 140 }));
+      ? [-1, 1].map((d) => ({ x: d < 0 ? cx - 15 - card.w : cx + 15, y: top + 180, ...card }))
+      : bowls.map((b) => ({ x: b.x + b.w / 2 - card.w / 2, y: oy + 20, ...card }));
     const spoon = { x: cx - 65, y: bowlY + 15, w: 130, h: 130 };
     const undo = { x: cx - 55, y: spoon.y + spoon.h + 30, w: 110, h: 110 };
     const serves = bowls.map((b, i) => ({

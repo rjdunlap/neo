@@ -217,19 +217,20 @@ export function pictureCard(p: Picture, w: number, h: number): Container {
   drawBowl(bowl, pictureBowl(p), w * 0.5, h * 0.62);
   bowl.position.set(-w / 2 + w * 0.29, h * 0.06);
   c.addChild(bowl);
-  const colX = w * 0.25,
-    rowH = Math.min(40, (h - 20) / p.bands.length);
+  const zoom = w / 220,
+    colX = w * 0.25,
+    rowH = Math.min(40 * zoom, (h - 20) / p.bands.length);
   p.bands.forEach((band, k) => {
     const y = (rowH * (p.bands.length - 1)) / 2 - k * rowH;
-    const step = Math.min(30, (w * 0.42) / band.length);
+    const step = Math.min(30 * zoom, (w * 0.42) / band.length);
     if (band.length > 1) {
       // The swirl: these were stirred together.
-      g.moveTo(colX - (step * band.length) / 2, y + 14)
-        .quadraticCurveTo(colX, y + 24, colX + (step * band.length) / 2, y + 14)
+      g.moveTo(colX - (step * band.length) / 2, y + 14 * zoom)
+        .quadraticCurveTo(colX, y + 24 * zoom, colX + (step * band.length) / 2, y + 14 * zoom)
         .stroke({ width: 4, color: swatch.pink.line, cap: 'round' });
     }
     band.forEach((ing, j) => {
-      const pic = picture(ing, ing === 'base' ? 0.32 : 0.22);
+      const pic = picture(ing, (ing === 'base' ? 0.32 : 0.22) * zoom);
       pic.position.set(colX + (j - (band.length - 1) / 2) * step, y);
       c.addChild(pic);
     });
