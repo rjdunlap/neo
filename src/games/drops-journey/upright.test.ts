@@ -5,20 +5,20 @@ import type { Band } from '../../progress/bands';
 import { levelsInOrder, rangeFor } from '../../progress/difficulty';
 import { uprightProblems, UPRIGHT_VIEWS, type Target } from '../upright-check';
 import { journeyLayout, LAND_TALL, stripRoom, type Box } from './layout';
-import { LEVELS, maxCards, offer, offer4, PAIRS_4, PLACES, simplePaths, type Place } from './logic';
+import { LEVELS, maxCards, offer, offer4, PAIRS_4, placesFor, simplePaths, type Place } from './logic';
 
 /**
- * Drop's Journey held upright (chunk 31, docs/definitions/phone-portrait.md): every level, every number of cards a stop
- * can deal, on the three upright phone views, the captioned one and a short one. The targets are the cards, the book and
- * the leaf (level 2's postcard sits where the leaf will). As in the scene, the land, the strip, the book and the leaf are
- * laid out once for the most cards the level deals, and each stop's cards for the number it has. Level 4 adds the first
- * way's strip (`twoStrips`), which is not a target.
+ * Drop's Journey held upright (chunk 31, docs/definitions/phone-portrait.md): every route level (1–4, 6), every number
+ * of cards a stop can deal, on the three upright phone views, the captioned one and a short one. The targets are the
+ * cards, the book and the leaf (level 2's and 6's postcard sits where the leaf will). As in the scene, the land, the
+ * strip, the book and the leaf are laid out once for the most cards the level deals, and each stop's cards for the
+ * number it has. Level 4 adds the first way's strip (`twoStrips`), which is not a target.
  */
 const views = { ...UPRIGHT_VIEWS, short: computeView(375, 601, NO_INSETS, true) };
 const levels = [
   ...new Set((Object.keys(LEVELS) as Band[]).flatMap((band) => levelsInOrder(rangeFor(LEVELS, band)))),
 ]
-  .filter((level) => level <= 4)
+  .filter((level) => level !== 5)
   .sort((a, b) => a - b);
 
 /** Every number of cards a level deals at a stop, over every place and many seeds (level 4: every trip of every pair). */
@@ -35,7 +35,7 @@ function deals(level: number): number[] {
       for (const first of [null, ...simplePaths(start, goal)]) walk([start], goal, first);
     return [...seen].sort((a, b) => a - b);
   }
-  for (const from of PLACES)
+  for (const from of placesFor(level))
     for (let seed = 1; seed <= 60; seed++) {
       seen.add(offer(level, from, new Rng(seed)).length);
       seen.add(offer(level, from, new Rng(seed), true).length);
@@ -48,14 +48,15 @@ const overlap = (a: Box, b: Box) =>
   Math.abs(a.x - b.x) * 2 < a.w + b.w && Math.abs(a.y - b.y) * 2 < a.h + b.h;
 
 const layout = (v: Parameters<typeof journeyLayout>[0], level: number) =>
-  journeyLayout(v, maxCards(level), level === 4);
+  journeyLayout(v, maxCards(level), level === 4, level);
 
-it('covers levels 1 to 4, and every deal from one card to five', () => {
-  expect(levels).toEqual([1, 2, 3, 4]);
+it('covers levels 1 to 4 and 6, and every deal from one card to five', () => {
+  expect(levels).toEqual([1, 2, 3, 4, 6]);
   expect(deals(1)).toEqual([2, 3]);
   expect(deals(2)).toEqual([2, 3, 5]);
   expect(deals(3)).toEqual([3]);
   expect(deals(4)).toEqual([1, 2, 3, 4]);
+  expect(deals(6)).toEqual([2, 3, 5]);
   for (const level of levels) expect(Math.max(...deals(level))).toBeLessThanOrEqual(maxCards(level));
 });
 
@@ -139,15 +140,17 @@ describe.each(Object.entries(views))("Drop's Journey upright on %s", (_, v) => {
       expect(l.seaFloor - (l.places.sea.y + l.places.sea.h / 2)).toBeGreaterThanOrEqual(
         level === 4 ? 12 : 20,
       );
-      for (const p of PLACES) {
-        const ring = l.places[p];
+      const active = placesFor(level === 6 ? 6 : 2);
+      expect(Boolean(l.places.tree)).toBe(level === 6);
+      for (const p of active) {
+        const ring = l.places[p]!;
         expect(ring.w).toBeGreaterThanOrEqual(100);
         expect(ring.x - ring.w / 2).toBeGreaterThanOrEqual(0);
         expect(ring.x + ring.w / 2).toBeLessThanOrEqual(v.w);
         // Level 4's shorter land on the shortest phones lets the cloud's ring rise a little into the sky above it.
         expect(ring.y - ring.h / 2).toBeGreaterThanOrEqual(top - (level === 4 && p === 'cloud' ? 10 : 0));
         expect(ring.y + ring.h / 2).toBeLessThanOrEqual(bottom);
-        for (const q of PLACES) if (q !== p) expect(overlap(ring, l.places[q]), `${p}/${q}`).toBe(false);
+        for (const q of active) if (q !== p) expect(overlap(ring, l.places[q]!), `${p}/${q}`).toBe(false);
         // The top-left ring (the snow) stays out from under Home and help.
         expect(
           uprightProblems(v, [target(p, ring)]).filter((x) => x.includes('Home')),
@@ -187,11 +190,11 @@ describe("Drop's Journey sideways", () => {
       expect(stripRoom(l.strip)).toBeGreaterThanOrEqual(5);
       // Clear of Home and help down the top-left, every target, and the rings.
       expect(f.x - f.w / 2).toBeGreaterThanOrEqual(125);
-      for (const t of [l.book, l.leaf, ...l.cards, ...PLACES.map((p) => l.places[p])])
+      for (const t of [l.book, l.leaf, ...l.cards, ...placesFor(2).map((p) => l.places[p]!)])
         expect(overlap(f, t)).toBe(false);
-      for (const p of PLACES)
-        for (const q of PLACES)
-          if (q !== p) expect(overlap(l.places[p], l.places[q]), `${p}/${q}`).toBe(false);
+      for (const p of placesFor(2))
+        for (const q of placesFor(2))
+          if (q !== p) expect(overlap(l.places[p]!, l.places[q]!), `${p}/${q}`).toBe(false);
     }
   });
 

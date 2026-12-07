@@ -28,6 +28,12 @@ export const HOW_TO: GameHowTo = {
       to: 5,
       text: 'Sort all four, then tap Check to see what happens by sunset. Move any returned pictures.',
     },
+    {
+      from: 6,
+      to: 6,
+      text: 'Get the drop into the tree and out through its leaves; a tree takes in water through its roots, from the ground, so rain on the hill comes first.',
+    },
+    { from: 6, to: 6, text: 'The book button replays the whole trip with the pet telling it.' },
   ],
   finish: [
     { from: 1, to: 1, text: 'Tap the leaf; it appears after three stops.' },
@@ -43,12 +49,18 @@ export const HOW_TO: GameHowTo = {
       to: 5,
       text: 'Once all four pictures are sorted, tap the book to replay or the leaf to finish.',
     },
+    { from: 6, to: 6, text: 'Tap the leaf; it appears when the drop leaves the tree as vapour.' },
   ],
   note: [
     {
       from: 5,
       to: 5,
       text: 'These are drops in particular scenes. How long water stays depends on the conditions. Compare the two snow pictures and point to what changes. A wrong Check counts once and keeps the right placements.',
+    },
+    {
+      from: 6,
+      to: 6,
+      text: 'Real trees let out a lot of water this way. Rounds without hints mean she found the way through the tree, not that she can explain it.',
     },
     {
       from: 1,

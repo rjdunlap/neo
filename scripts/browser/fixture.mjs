@@ -104,7 +104,7 @@ export async function createFixture(browser, suite) {
     suite === 'rowtogether' ||
     (suite === 'driftcards' && ['4', '5', '6', '7'].includes(process.env.DRIFT_LEVELS)) ||
     // Filtered Drop's Journey plays in a touch-phone context.
-    (suite === 'dropsjourney' && ['4', '5'].includes(process.env.DROPS_LEVELS)) ||
+    (suite === 'dropsjourney' && ['4', '5', '6'].includes(process.env.DROPS_LEVELS)) ||
     // The Mixed-Up Invitations is checked on a touch phone, upright and short, as well as turned.
     suite === 'invitations'
       ? { hasTouch: true, isMobile: true }
