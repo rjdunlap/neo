@@ -187,12 +187,69 @@ export function createSuite({ page, launch, finished, screenshot }) {
     assert.deepEqual(await lastRound(), { misses: 0, hints: 1, level: 2 });
   }
 
+  /** Level 7, Stone bubbles, at school: one shot that sticks against a stone (a miss, the stone line), one asked-for hint. */
+  async function stonePlay() {
+    await launch(id, 7, 'Mia', 'school');
+    await page.waitForFunction(() => neo.view.upright && neo.scene.game);
+    await idle();
+    await page.waitForTimeout(600);
+    await page.evaluate(() => {
+      const ctx = neo.scene.game.ctx;
+      const say = ctx.say.bind(ctx);
+      window.__said = [];
+      ctx.say = (line, vars) => {
+        window.__said.push(line);
+        return say(line, vars);
+      };
+    });
+    assert.equal(
+      await page.evaluate(
+        () => neo.scene.game.state.cells.flat().filter((x) => x?.colour === 'stone').length,
+      ),
+      8,
+      'the authored board hangs eight stones',
+    );
+    await screenshot('bubble-cannon-7-portrait');
+    // A shot that sticks touching a stone and none of its colour.
+    const a = await page.evaluate(async () => {
+      const { AIMS, at, neighbours, shoot } = await import('/src/games/bubble-cannon/logic.ts');
+      const g = neo.scene.game;
+      const ok = (a) => {
+        const s = shoot(g.state, g.load, a);
+        return (
+          !s.popped.length &&
+          !s.touchedOwn &&
+          !!s.cell &&
+          neighbours(s.cell.r, s.cell.c).some((n) => at(g.state, n)?.colour === 'stone')
+        );
+      };
+      const hits = AIMS.filter(ok);
+      // The middle of the run, so a tap's rounding stays inside it.
+      return hits.length ? hits[Math.floor(hits.length / 2)] : null;
+    });
+    assert.notEqual(a, null, 'a shot that sticks against a stone exists');
+    await tapAim(a);
+    assert.ok(
+      await page.evaluate(() => window.__said.includes('bubble-cannon.stone')),
+      'the pet names the stone',
+    );
+    assert.equal(await page.evaluate(() => neo.scene.game.misses), 1, 'sticking against a stone is a miss');
+    await page.evaluate(() => neo.scene.game.askForHint());
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => neo.scene.game.hints), 1, 'the asked-for hint counts once');
+    await screenshot('bubble-cannon-7-hint');
+    await playOut();
+    await finished(id);
+    assert.deepEqual(await lastRound(), { misses: 1, hints: 1, level: 7 });
+  }
+
   async function bubbleCannonPlay() {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.evaluate(() => {
       kit.store.data.settings.howToCards = false;
     });
     if (process.env.BUBBLE_LETGO) return letGoPlay();
+    if (Number(process.env.BUBBLE_FROM ?? 1) >= 7) return stonePlay();
     if (Number(process.env.BUBBLE_FROM ?? 1) >= 6) return fewestShots();
     await launch(id, 1);
     await page.waitForFunction(() => neo.view.upright && neo.scene.game);
@@ -260,6 +317,7 @@ export function createSuite({ page, launch, finished, screenshot }) {
     assert.equal((await lastRound()).level, 5);
 
     await fewestShots();
+    await stonePlay();
   }
   return { bubbleCannonPlay };
 }
