@@ -7,17 +7,18 @@ import type { BandLevels } from '../../progress/difficulty';
  * its own layer; the spoon swirls everything loose (and any topper on top) into one blend. Level 1 serves any bowl; level 2
  * serves the bowl on the card (one of each, in either order, mixed after the last); level 3 makes two friends' bowls, each
  * mixed before its own topper goes on; level 4 mends a friend's bowl that does not match the card yet, its steps shown as
- * a strip of pictures. Only a Serve that does not match counts as a miss.
+ * a strip of pictures; level 5 makes two bowls from the same three pots, one to each picture card (stirred, striped or half
+ * and half). Only a Serve that does not match counts as a miss.
  */
 
 export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 1 },
   preschool: { min: 1, max: 2 },
   prek: { min: 2, max: 3 },
-  school: { min: 3, max: 4 },
+  school: { min: 3, max: 5 },
 };
 
-export type LevelId = 1 | 2 | 3 | 4;
+export type LevelId = 1 | 2 | 3 | 4 | 5;
 export interface Plan {
   id: LevelId;
   name: string;
@@ -27,6 +28,7 @@ export const PLANS: readonly Plan[] = [
   { id: 2, name: 'Follow the picture: one of each, then mix' },
   { id: 3, name: "Bowls for two: mix, then each friend's topping" },
   { id: 4, name: 'Mend the bowl: fix it from what was done' },
+  { id: 5, name: 'Same pots, different bowls: stripes or stirred' },
 ];
 export const planFor = (level: number): Plan =>
   PLANS[Math.max(0, Math.min(PLANS.length - 1, Math.round(level) - 1))];
@@ -134,6 +136,8 @@ export function blendColor(b: Bowl): number | null {
 export interface Request {
   fruit: Fruit;
   topper?: Topper;
+  /** Level 5: the finished bowl's picture, which replaces the one-of-each card. */
+  picture?: Picture;
 }
 
 export interface Slot {
@@ -211,13 +215,20 @@ export type Verdict =
   | { kind: 'missing'; ing: Ingredient }
   | { kind: 'notMixed' }
   | { kind: 'noTopper'; topper: Topper }
-  | { kind: 'wrongTopper'; topper: Topper };
+  | { kind: 'wrongTopper'; topper: Topper }
+  /** Level 5: a pot the picture wants as its own layer got stirred in. */
+  | { kind: 'stirred' }
+  /** Level 5: the picture's stirred bottom is still partly loose with a layer already over it, so the spoon alone cannot fix it. */
+  | { kind: 'mixFirst' }
+  /** Level 5: the layers are all there, unstirred, in a different order. */
+  | { kind: 'order' };
 
 /** What the card wants of each ingredient. */
 export const wants = (r: Request, i: Ingredient) => (i === r.fruit || i === 'base' ? 1 : 0);
 
 /** The first reason a bowl does not match its request, in the order the companion explains them. */
 export function check(b: Bowl, r: Request): Verdict {
+  if (r.picture) return check5(b, r.picture);
   if (portions(b) === 0) return { kind: 'empty' };
   const order: Ingredient[] = [r.fruit, 'base', ...INGREDIENTS.filter((i) => i !== r.fruit && i !== 'base')];
   for (const i of order) if (countOf(b, i) > wants(r, i)) return { kind: 'extra', ing: i };
@@ -237,6 +248,7 @@ export type Hint =
 
 /** One next step from the bowl's current state; following it always reaches a bowl that passes. */
 export function hintFor(b: Bowl, r: Request): Hint {
+  if (r.picture) return hint5(b, r.picture);
   const order: Ingredient[] = [r.fruit, 'base', ...INGREDIENTS.filter((i) => i !== r.fruit && i !== 'base')];
   if (order.some((i) => countOf(b, i) > wants(r, i))) return { kind: 'undo' };
   for (const i of [r.fruit, 'base'] as const) if (countOf(b, i) < 1) return { kind: 'add', ing: i };
@@ -244,6 +256,116 @@ export function hintFor(b: Bowl, r: Request): Hint {
   if (r.topper && b.top !== r.topper) return { kind: 'topper', topper: r.topper };
   return { kind: 'serve' };
 }
+
+/* Level 5: pictures of finished bowls ------------------------------------------------------------------ */
+
+/**
+ * A level-5 picture: the finished bowl's bands, bottom to top, using each of its three pots once. A band of one pot is a
+ * layer; a band of several is stirred together, and only the bottom band can be (a mix stirs everything in the bowl).
+ * S is stirred (one band of all three), Y striped (three layers), H half and half (two stirred, one layer on top).
+ */
+export type Shape = 'S' | 'Y' | 'H';
+export interface Picture {
+  shape: Shape;
+  bands: Ingredient[][];
+}
+export const picturePots = (p: Picture): Ingredient[] => p.bands.flat();
+
+/** A bowl's bands, bottom to top: its blend (if anything is mixed), then each loose portion. A one-portion blend is a layer. */
+export function bandsOf(b: Bowl): Ingredient[][] {
+  const blend: Ingredient[] = [];
+  for (const i of INGREDIENTS) for (let k = 0; k < (b.mixed[i] ?? 0); k++) blend.push(i);
+  return [...(blend.length ? [blend] : []), ...b.loose.map((i) => [i])];
+}
+
+const bandKey = (bands: Ingredient[][]) => bands.map((x) => [...x].sort().join('+')).join('|');
+/** Whether the bowl looks like the picture: the same bands in the same order (a stirred band's pots in any order). */
+export const matches = (b: Bowl, p: Picture) => bandKey(bandsOf(b)) === bandKey(p.bands);
+const mixedCount = (b: Bowl) => INGREDIENTS.reduce((n, i) => n + (b.mixed[i] ?? 0), 0);
+
+/** The fewest adds and mixes from this bowl to one that matches the picture, or Infinity when only Undo can get there. */
+export function distance5(b: Bowl, p: Picture): number {
+  const seen = new Set([keyOf(b)]);
+  let frontier = [b];
+  for (let d = 0; frontier.length; d++) {
+    const next: Bowl[] = [];
+    for (const x of frontier) {
+      if (matches(x, p)) return d;
+      for (const a of forward5(p)) {
+        const n = act(x, a);
+        if (!n || seen.has(keyOf(n))) continue;
+        seen.add(keyOf(n));
+        next.push(n);
+      }
+    }
+    frontier = next;
+  }
+  return Infinity;
+}
+
+/** The forward steps in the order the hint prefers them: the stirred band's pots in card order, the spoon, then the layers. */
+function forward5(p: Picture): Action[] {
+  const [bottom, ...layers] = p.bands;
+  const add = (ing: Ingredient): Action => ({ kind: 'add', ing });
+  return bottom.length > 1
+    ? [...bottom.map(add), { kind: 'mix' }, ...layers.flat().map(add)]
+    : [...p.bands.flat().map(add), { kind: 'mix' }];
+}
+
+/**
+ * The first reason a level-5 bowl does not look like its picture: empty, an extra pot, a missing pot, then the shape. A pot
+ * the picture wants as a layer stirred into a blend is `stirred`; a stirred bottom still partly loose is `notMixed` when the
+ * spoon would finish the picture and `mixFirst` when a layer already sits over it; otherwise the layers are in another `order`.
+ */
+export function check5(b: Bowl, p: Picture): Verdict {
+  if (portions(b) === 0) return { kind: 'empty' };
+  const pots = picturePots(p);
+  const order: Ingredient[] = [...pots, ...INGREDIENTS.filter((i) => !pots.includes(i))];
+  for (const i of order) if (countOf(b, i) > (pots.includes(i) ? 1 : 0)) return { kind: 'extra', ing: i };
+  for (const i of pots) if (countOf(b, i) < 1) return { kind: 'missing', ing: i };
+  if (matches(b, p)) return { kind: 'ok' };
+  const layers = p.bands.filter((x) => x.length === 1).map((x) => x[0]);
+  if (mixedCount(b) > 1 && layers.some((i) => (b.mixed[i] ?? 0) > 0)) return { kind: 'stirred' };
+  const bottom = p.bands[0];
+  if (bottom.length > 1 && bottom.some((i) => b.loose.includes(i)))
+    return distance5(b, p) < Infinity ? { kind: 'notMixed' } : { kind: 'mixFirst' };
+  return { kind: 'order' };
+}
+
+/** One next step toward the picture: Undo while only Undo can get there, else the first preferred step that gets closer. */
+export function hint5(b: Bowl, p: Picture): Hint {
+  if (matches(b, p)) return { kind: 'serve' };
+  const d = distance5(b, p);
+  if (d === Infinity) return { kind: 'undo' };
+  for (const a of forward5(p)) {
+    const n = act(b, a);
+    if (n && distance5(n, p) === d - 1)
+      return a.kind === 'add' ? { kind: 'add', ing: a.ing } : { kind: 'mix' };
+  }
+  return { kind: 'undo' };
+}
+
+/** Level 5's requests: S with Y, S with H, or Y with H, over two fruits and the base (18 + 9 + 54 = 81 rounds). */
+export function fivePairs(): [Picture, Picture][] {
+  const out: [Picture, Picture][] = [];
+  const perms = <T>(xs: T[]): T[][] =>
+    xs.length <= 1 ? [xs] : xs.flatMap((x, i) => perms(xs.filter((_, k) => k !== i)).map((r) => [x, ...r]));
+  for (let a = 0; a < FRUITS.length; a++)
+    for (let c = a + 1; c < FRUITS.length; c++) {
+      const pots: Ingredient[] = [FRUITS[a], 'base', FRUITS[c]];
+      const S: Picture = { shape: 'S', bands: [pots] };
+      const Ys: Picture[] = perms(pots).map((o) => ({ shape: 'Y', bands: o.map((i) => [i]) }));
+      const Hs: Picture[] = pots.map((top) => ({
+        shape: 'H',
+        bands: [pots.filter((i) => i !== top), [top]],
+      }));
+      for (const y of Ys) out.push([S, y]);
+      for (const h of Hs) out.push([S, h]);
+      for (const y of Ys) for (const h of Hs) out.push([y, h]);
+    }
+  return out;
+}
+export const pairKey = (pair: readonly Picture[]) => pair.map((p) => bandKey(p.bands)).join('/');
 
 /* The round -------------------------------------------------------------------------------------------- */
 
@@ -322,6 +444,7 @@ export function makeRound(
   rng: Rng,
   authored: boolean,
   lastCase: MendCase | null = null,
+  lastPair: string | null = null,
 ): { round: Round; requests: (Request | null)[] } {
   if (level === 1) {
     const pots: Ingredient[] = authored
@@ -332,6 +455,30 @@ export function makeRound(
           return [a, b];
         })();
     return { round: { level, pots, toppers: [], friend: null, history: [], mend: null }, requests: [null] };
+  }
+  if (level === 5) {
+    // Authored: berries, base and orange, the companion's bowl stirred and the friend's striped berries, base, orange.
+    const all = fivePairs();
+    const pair: Picture[] = authored
+      ? [...all.find((x) => pairKey(x) === 'base+berries+orange/berries|base|orange')!]
+      : (() => {
+          const p = [
+            ...rng.pick(all.filter((x) => pairKey(x) !== lastPair && pairKey([...x].reverse()) !== lastPair)),
+          ];
+          return rng.next() < 0.5 ? p : p.reverse();
+        })();
+    const fruits = FRUITS.filter((f) => pair[0].bands.flat().includes(f));
+    return {
+      round: {
+        level,
+        pots: [fruits[0], 'base', fruits[1]],
+        toppers: [],
+        friend: authored ? 'duck' : rng.pick(FRIENDS),
+        history: [],
+        mend: null,
+      },
+      requests: pair.map((picture) => ({ fruit: fruits[0], picture })),
+    };
   }
   const fruit: Fruit = authored ? 'berries' : rng.pick(FRUITS);
   const pots: Ingredient[] = [fruit, 'base'];
@@ -464,6 +611,10 @@ export interface WorkshopLayout {
   friends: { x: number; y: number }[];
   /** Level 4's history strip, between the item row and the bowl: pictures only, not a touch target. */
   strip: Box | null;
+  /** Level 5: each bowl's picture card, over its bowl (a tap reads the card again). */
+  pictures: Box[];
+  /** Level 5: where each bowl's history strip plays back once both are served (pictures only, shown after play). */
+  replay: Box[];
 }
 
 /** The history strip's pictures: at least 56 across, with a small gap. */
@@ -536,6 +687,52 @@ export function workshopLayout(
       serves: [serve],
       friends: o.friends,
       strip: o.strip,
+      pictures: [],
+      replay: [],
+    };
+  } else if (lv === 5) {
+    // Level 5 is level 3's two bowls with three pots and no tray; the shared card becomes a picture card over each bowl.
+    // Upright, the pots move to the top (clear of Home) and the cards come under them, a little inward of the bowls.
+    const up = !!v.upright,
+      bowlW = 230,
+      bowlH = 160,
+      apart = 65 + GAP + bowlW / 2,
+      bowlY = oy + 360;
+    const pots = row([130, 130, 130], up ? oy + 20 : oy + 190);
+    const bowls = [-1, 1].map((d) => ({ x: cx + d * apart - bowlW / 2, y: bowlY, w: bowlW, h: bowlH }));
+    const pictures = up
+      ? [-1, 1].map((d) => ({ x: d < 0 ? cx - 15 - 210 : cx + 15, y: oy + 180, w: 210, h: 140 }))
+      : bowls.map((b) => ({ x: b.x + b.w / 2 - 110, y: oy + 20, w: 220, h: 140 }));
+    const spoon = { x: cx - 65, y: bowlY + 15, w: 130, h: 130 };
+    const undo = { x: cx - 55, y: spoon.y + spoon.h + 30, w: 110, h: 110 };
+    const serves = bowls.map((b, i) => ({
+      x: i === 0 ? b.x + b.w - 120 : b.x,
+      y: b.y + b.h + 30,
+      w: 120,
+      h: 120,
+    }));
+    // The replay strips sit where nothing is needed any more: the pots row sideways, the cards' row upright.
+    const band = up ? pictures[0] : pots[0],
+      half = Math.min(400, v.w / 2 - 34);
+    const replay = [-1, 1].map((d) => ({
+      x: d < 0 ? cx - 10 - half : cx + 10,
+      y: band.y + band.h / 2 - STRIP_STEP / 2,
+      w: half,
+      h: STRIP_STEP,
+    }));
+    L = {
+      card: null,
+      bubbles: [],
+      pots,
+      toppers: [],
+      bowls,
+      spoon,
+      undo,
+      serves,
+      friends: bowls.map((b) => ({ x: b.x + b.w / 2, y: b.y + b.h * 0.42 + 10 })),
+      strip: null,
+      pictures,
+      replay,
     };
   } else if (v.upright) {
     // Upright: each bowl's request bubble moves from beside the card to over its bowl, and the bowls come down to make room.
@@ -565,6 +762,8 @@ export function workshopLayout(
       serves,
       friends: bowls.map((b) => ({ x: b.x + b.w / 2, y: b.y + b.h * 0.42 + 10 })),
       strip: null,
+      pictures: [],
+      replay: [],
     };
   } else if (lv < 3 || mend) {
     const bowl = { x: cx - 150, y: oy + 400, w: 300, h: 200 };
@@ -583,6 +782,8 @@ export function workshopLayout(
       serves: [serve],
       friends: o.friends,
       strip: o.strip,
+      pictures: [],
+      replay: [],
     };
   } else {
     const card = { x: cx - 140, y: oy + 20, w: 280, h: 140 };
@@ -617,6 +818,8 @@ export function workshopLayout(
       serves,
       friends: bowls.map((b) => ({ x: b.x + b.w / 2, y: b.y + b.h * 0.42 + 10 })),
       strip: null,
+      pictures: [],
+      replay: [],
     };
   }
   for (const b of targets(L)) {
@@ -625,6 +828,7 @@ export function workshopLayout(
     const clearPet = b.x >= PET_CORNER || b.y + b.h <= v.h - PET_CORNER;
     if (!inside || !clearHome || !clearPet) return null;
   }
+  for (const r of L.replay) if (r.x < 0 || r.x + r.w > v.w || stripFits(r) < 4) return null;
   // The strip is pictures, not a target, but it stays in view and off every target.
   const st = L.strip;
   if (st) {
@@ -641,6 +845,7 @@ export function targets(L: WorkshopLayout): Box[] {
   return [
     ...(L.card ? [L.card] : []),
     ...L.bubbles,
+    ...L.pictures,
     ...L.pots,
     ...L.toppers,
     ...L.bowls,
