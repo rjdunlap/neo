@@ -37,7 +37,7 @@ describe('Down We Go rules', () => {
 
   it('keeps the bands as defined', () => {
     expect(levelsInOrder(rangeFor(LEVELS, 'prek'))).toEqual([1, 2, 5]);
-    expect(levelsInOrder(rangeFor(LEVELS, 'school'))).toEqual([2, 5, 3, 4, 6]);
+    expect(levelsInOrder(rangeFor(LEVELS, 'school'))).toEqual([2, 5, 3, 7, 4, 6]);
   });
 
   it.each([1, 2])('level %i: every seeded dive is fair', (level) => {

@@ -145,7 +145,7 @@ describe('Down We Go level 5, Who glows', () => {
 
   it('puts level 5 after level 2 in both bands and keeps levels 1–4', () => {
     expect(levelsInOrder(rangeFor(LEVELS, 'prek'))).toEqual([1, 2, 5]);
-    expect(levelsInOrder(rangeFor(LEVELS, 'school'))).toEqual([2, 5, 3, 4, 6]);
+    expect(levelsInOrder(rangeFor(LEVELS, 'school'))).toEqual([2, 5, 3, 7, 4, 6]);
     expect(LEVEL_NAMES[5]).toBe(
       'Who glows: hood the lantern where daylight is gone and find the friends who make their own light',
     );
