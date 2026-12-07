@@ -89,7 +89,7 @@ Level 5 is the appended easy entry (stable ID, placed first by `order`, declared
 - **A non-bridge marker and island locking** (Tatham): note-taking tools that add a third touch mode beside Take off; revisit only if a person check shows grown-ups want them.
 - **A 13 by 13 sea**: 13 cells at 64 units is 832, past the short side, so it needs pan or zoom that does not steal taps from the water; it needs its own definition and is not queued.
 - **Stars, timers, weekly drops, ads, paid packs** from the apps.
-- **Molecule seas**: the chemistry study's definition, not this dive's.
+- **Molecule seas**: defined 2026-12-07 as level 8 in the chemistry study's [molecule seas packet](../definitions/island-bridges-molecule-seas.md), not this dive.
 
 ## Decisions for the developer
 

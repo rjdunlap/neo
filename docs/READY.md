@@ -72,6 +72,8 @@ Refilled 2026-12-06 after Define `life-story-lab` school rung: queued `life-stor
 
 Weekly reconciliation 2026-12-06: checked `docs/ready/next/` against `origin/main` (all nine present lines are still unlanded, with four claimed by open PRs and two blocked/overlapping, leaving fewer than five routine-eligible lines), and added five unclaimed study-backed `Define` lines (`2409`–`2449`: `crossword` 5×5, `two-tablets` level 4, `market-days` level 4, `common-ground` level 6, `recipe-workshop` levels 4–5), each checked against `LEVELS`, open PRs, worktrees and commits (>24h).
 
+Refilled 2026-12-07 after Define `island-bridges` level 8 *Molecule seas*: queued `island-bridges` level 8 (`2519`), plus three unclaimed study-backed `Define` lines (`2529`–`2549`: `pixel-pictures` *Two keys*, `picnic-pantry` level 2, `garden-rows` 4×4 tall flowers), each checked against `LEVELS`, open PRs, worktrees and commits (>48h).
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
