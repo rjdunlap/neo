@@ -67,4 +67,4 @@ Content pack on a built scene (new art, no new interaction): typecheck, unit tes
 
 ## Later
 
-A third pack, a living bird at one scale with long-ago animals (needs a bird length that is a horizontal extent), or a mixed line drawn from both packs at one scale (needs the 26 m and 22 m packs on one span, which shrinks Velociraptor to about 41 units) each need their own definition.
+A third pack, or a mixed line drawn from both packs at one scale (needs the 26 m and 22 m packs on one span, which shrinks Velociraptor to about 41 units) each need their own definition. A living bird at one scale with long-ago animals is [defined as level 20](size-parade-living-bird.md) (2026-12-06): a mute swan drawn in flight, neck outstretched, beside smaller long-ago animals, which answers the objection above for that pack (its build still confirms how a bird's length is measured).
