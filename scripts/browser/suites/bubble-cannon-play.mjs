@@ -43,17 +43,22 @@ export function createSuite({ page, launch, finished, screenshot }) {
       return solve(g.state, g.load);
     });
 
-  /** An aim whose bubble sticks touching none of its colour (a miss), or null. */
+  /**
+   * An aim whose bubble sticks touching none of its colour (a miss), or null: the middle of the widest such stretch, so a
+   * tap's rounding cannot carry it over an edge into a different cell.
+   */
   const offColour = () =>
     page.evaluate(async () => {
-      const { AIMS, shoot } = await import('/src/games/bubble-cannon/logic.ts');
+      const { AIMS, AIM_STEP, runs, shoot } = await import('/src/games/bubble-cannon/logic.ts');
       const g = neo.scene.game;
-      return (
-        AIMS.find((a) => {
-          const s = shoot(g.state, g.load, a);
-          return !s.popped.length && !s.drifted && !s.touchedOwn && s.cell;
-        }) ?? null
-      );
+      const off = (a) => {
+        const s = shoot(g.state, g.load, a);
+        return !s.popped.length && !s.drifted && !s.touchedOwn && !!s.cell;
+      };
+      const best = runs(off).sort((u, v) => v.width - u.width)[0];
+      if (!best) return null;
+      const mid = Math.round((best.from + best.to) / 2 / AIM_STEP) * AIM_STEP;
+      return AIMS.includes(mid) && off(mid) ? mid : best.from;
     });
 
   const lastRound = () =>
@@ -107,7 +112,16 @@ export function createSuite({ page, launch, finished, screenshot }) {
     assert.equal(await page.evaluate(() => neo.scene.game.hints), 1, 'two misses light the glow');
     await screenshot('bubble-cannon-6-glow');
     // Start this board again: the board as drawn and the count from 0; the hint still counts once.
-    await page.evaluate(() => neo.scene.game.restart());
+    const button = await page.evaluate(() => {
+      const p = neo.scene.game.restartButton.toGlobal({ x: 0, y: 0 });
+      const rect = document.querySelector('canvas').getBoundingClientRect();
+      return {
+        x: rect.left + (p.x * rect.width) / neo.pixi.screen.width,
+        y: rect.top + (p.y * rect.height) / neo.pixi.screen.height,
+      };
+    });
+    await page.touchscreen.tap(button.x, button.y);
+    await page.waitForTimeout(150);
     await idle();
     assert.equal(await tally(), `Shots 0 · par ${par[0]}`);
     assert.equal(
