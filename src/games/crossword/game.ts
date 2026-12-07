@@ -561,7 +561,7 @@ class Crossword implements Game {
     if (this.bank.some((t) => t.drag?.dragging)) return;
     const letters = wordRight(p, this.fills, this.active)
       ? []
-      : bankFor(p, this.fills, this.active, this.decoys[this.active]);
+      : bankFor(p, this.fills, this.active, this.decoys[this.active], this.plan.bank);
     // The same letters stay put rather than popping again.
     const same = (a: string[]) => [...a].sort().join('');
     if (this.bank.length && same(letters) === same(this.bank.map((t) => t.letter))) return this.drawGlow();

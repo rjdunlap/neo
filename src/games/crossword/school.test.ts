@@ -125,10 +125,14 @@ describe('Crossword level 7 play', () => {
       const p = grids[s % grids.length];
       p.words.forEach((w, i) => {
         const decoys = decoysFor(plan, p, i, rng);
-        const bank = bankFor(p, new Map(), i, decoys);
+        expect(decoys).toHaveLength(2);
+        const bank = bankFor(p, new Map(), i, decoys, plan.bank);
         expect(bank.length).toBeLessThanOrEqual(6);
-        expect(decoys).toHaveLength(w.word.length === 5 ? 1 : 2);
+        // One decoy while all five letters are missing, two once a crossing has filled one.
+        expect(bank.length - w.word.length).toBe(w.word.length === 5 ? 1 : 2);
         for (const s of squaresOf(w)) expect(bank).toContain(s.letter);
+        const one = new Map([[squaresOf(w)[0].key, w.word[0]]]);
+        expect(bankFor(p, one, i, decoys, plan.bank).length - (w.word.length - 1)).toBe(2);
         for (const d of decoys) {
           expect(w.word).not.toContain(d);
           for (const sq of squaresOf(w)) {

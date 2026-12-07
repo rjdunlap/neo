@@ -57,7 +57,7 @@ export interface Plan {
   grown?: 'free' | 'mini';
   /** Level 7, the school mini (`school.ts`): a frozen 5 by 5 with written clues, in the children's drag scene. */
   school?: boolean;
-  /** The most tiles the bank holds: fewer decoys when the active word's missing letters would pass it. */
+  /** The most tiles the bank holds: decoys drop out while the active word's missing letters would pass it. */
   bank?: number;
 }
 
@@ -465,15 +465,16 @@ const ALPHABET = 'abcdefghijklmnoprstuwy'.split('');
 
 /**
  * The decoys for word `i`: letters not among its missing letters. A decoy in any of its blanks must not spell a level word,
- * a word of this grid or a blocked word in either direction, so a wrong tile never makes another real answer. With a
- * `plan.bank` cap, a word missing many letters gets fewer decoys (level 7: one for a five-letter word).
+ * a word of this grid or a blocked word in either direction, so a wrong tile never makes another real answer.
  */
 export function decoysFor(plan: Plan, p: Puzzle, i: number, rng: Rng): string[] {
-  const blanks = squaresOf(p.words[i]).filter((s) => p.blanks.includes(s.key));
-  const missing = new Set(blanks.map((s) => s.letter));
+  const missing = new Set(
+    squaresOf(p.words[i])
+      .filter((s) => p.blanks.includes(s.key))
+      .map((s) => s.letter),
+  );
   const pool = ALPHABET.filter((l) => !missing.has(l) && !spellsWord(plan, p, i, l));
-  const n = plan.bank ? Math.max(0, Math.min(plan.decoys, plan.bank - blanks.length)) : plan.decoys;
-  return rng.shuffle(pool).slice(0, n);
+  return rng.shuffle(pool).slice(0, plan.decoys);
 }
 
 /** Whether a letter in word `i`'s blanks would make any word through those blanks into a level, grid or blocked word. */
@@ -495,9 +496,18 @@ function spellsWord(plan: Plan, p: Puzzle, i: number, letter: string): boolean {
   return false;
 }
 
-/** The bank while word `i` is active: the right letters for its empty blanks, then the decoys. */
-export function bankFor(p: Puzzle, fills: Fills, i: number, decoys: readonly string[]): string[] {
-  return [...emptyBlanks(p, fills, i).map((s) => s.letter), ...decoys];
+/**
+ * The bank while word `i` is active: the right letters for its empty blanks, then the decoys, at most `cap` tiles (level 7's
+ * six: one decoy while all five letters of a five-letter word are missing, two once one is in).
+ */
+export function bankFor(
+  p: Puzzle,
+  fills: Fills,
+  i: number,
+  decoys: readonly string[],
+  cap = Infinity,
+): string[] {
+  return [...emptyBlanks(p, fills, i).map((s) => s.letter), ...decoys].slice(0, cap);
 }
 
 /** The nearest square to (x, y) within `reach`, from `centers`; null if none is close enough. */
