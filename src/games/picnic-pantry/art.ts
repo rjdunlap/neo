@@ -75,6 +75,19 @@ export const JAR_SLOTS = [
   { x: 30, y: -46 },
 ] as const;
 
+/** Level 2's jars hold up to six tokens: three across and two up, clear of the lid and the picture tag. */
+export const JAR_SLOTS_SIX = [
+  { x: -46, y: 2 },
+  { x: 0, y: 2 },
+  { x: 46, y: 2 },
+  { x: -46, y: -46 },
+  { x: 0, y: -46 },
+  { x: 46, y: -46 },
+] as const;
+
+/** The token slots for a case's jars: four while every pantry count fits in four, else six. */
+export const jarSlots = (c: Case) => (c.pantry.some((n) => n > 4) ? JAR_SLOTS_SIX : JAR_SLOTS);
+
 /** A glass jar 150 wide and 170 tall with a lid and a picture tag on its front, centered on (0, 0). Tokens are added by the game. */
 export function jarArt(kind: Ingredient): Container {
   const c = new Container();
@@ -188,6 +201,22 @@ export function cardArt(c: Case, dish: Dish): Container {
   return out;
 }
 
+/** A card's batch count at level 2: a round tag reading ×2 or ×3, hidden at one batch or none. */
+export function badgeArt(): Container & { setCount(n: number): void } {
+  const disc = new Graphics().circle(0, 0, 26).fill(swatch.yellow.fill).stroke(round(swatch.yellow.line, 4));
+  const words = [label('×2', 24, ink), label('×3', 24, ink)];
+  const out = Object.assign(new Container(), {
+    setCount(n: number) {
+      out.visible = n > 1;
+      words.forEach((w, i) => (w.visible = n === i + 2));
+    },
+  });
+  out.addChild(disc, ...words);
+  out.setCount(0);
+  out.eventMode = 'none';
+  return out;
+}
+
 /** The picnic blanket with a soft edge, centered on (0, 0). */
 export function picnicBlanket(w: number, h: number): Container {
   const c = new Container();
@@ -279,7 +308,7 @@ export function iconArt(c: Case): Container {
   return out;
 }
 
-export function stickerArt(c: Case, pair: readonly [number, number]): Container {
+export function stickerArt(c: Case, pair: readonly number[]): Container {
   const out = new Container();
   const basket = new Graphics()
     .moveTo(-52, 4)
