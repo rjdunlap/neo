@@ -19,6 +19,7 @@ Two baskets of saplings stand in the top strip (pictures, not buttons). Below th
 
 - the greatest common factor is at least 4 and at most half the smaller basket (so it is inside the arrows' range and neither basket divides the other);
 - some row count above the answer, inside the range, fits exactly one of the two baskets (a near miss she can find by exploring: for 20 and 24, 5 rows suits 20 and 6 rows suits 24).
+- the answer is not prime (no 5- or 7-row pairs; without this rule the two above give 20 pairs).
 
 That gives 14 pairs with answers 4, 6, 8 and 9: 18 & 24, 18 & 30, 20 & 24, 20 & 28, 20 & 32, 20 & 36, 24 & 28, 24 & 30, 24 & 32, 27 & 36, 28 & 32, 28 & 36, 30 & 36 and 32 & 36. A round picks two pairs with different answers and puts the smaller basket first or second by the seed. Baskets above 36 are left out on purpose: at 3 rows a 40 or 48 side by side with another orchard falls under `MIN_CELL` in the 1024 × 768 view.
 
