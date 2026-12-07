@@ -1,8 +1,8 @@
 import { Container, Graphics } from 'pixi.js';
 import { Critter, CRITTERS } from '../../art/critter';
-import { swatch, wood } from '../../art/palette';
+import { ink, swatch, wood } from '../../art/palette';
 import { drawBubble, drawRainbowBubble } from '../bubble-pop/bubble';
-import { R, type Colour, type FriendKind, type Load } from './logic';
+import { R, STONE, type Colour, type FriendKind, type Load } from './logic';
 
 /** Each colour also carries a mark, so colour is never the only cue (red a dot, blue a ring, yellow a star, green a leaf). */
 function drawMark(g: Graphics, colour: Colour, r: number) {
@@ -26,9 +26,50 @@ function drawMark(g: Graphics, colour: Colour, r: number) {
   }
 }
 
-/** A bubble of a colour with its mark, a friend riding inside if there is one; a rainbow for the pet's sparkle. */
-export function bubbleArt(load: Load, friend?: FriendKind, r = R): Container {
+/**
+ * Level 7's stone: a matte grey pebble with brown speckles and two short cracks and no shine, the size of a bubble, so it
+ * reads as "not a bubble" by its texture as well as its colour.
+ */
+export function stoneArt(r = R): Graphics {
+  const g = new Graphics();
+  const s = r / 50;
+  const pts: number[] = [];
+  // A slightly lumpy outline, the same every time.
+  for (let k = 0; k < 12; k++) {
+    const a = (k * Math.PI) / 6;
+    const rr = (k % 3 === 0 ? 46 : k % 2 ? 48 : 44) * s;
+    pts.push(Math.cos(a) * rr, Math.sin(a) * rr);
+  }
+  g.poly(pts)
+    .fill(swatch.white.line)
+    .stroke({ width: 5 * s, color: swatch.brown.line, join: 'round' });
+  g.ellipse(4 * s, 14 * s, 30 * s, 18 * s).fill({ color: swatch.brown.line, alpha: 0.18 });
+  for (const [x, y, d] of [
+    [-20, -16, 4],
+    [14, -24, 3],
+    [24, 4, 4],
+    [-8, 20, 3],
+    [-28, 8, 3],
+    [6, -4, 2.5],
+  ])
+    g.circle(x * s, y * s, d * s).fill(swatch.brown.line);
+  g.moveTo(-6 * s, -36 * s)
+    .lineTo(2 * s, -20 * s)
+    .lineTo(-4 * s, -10 * s)
+    .stroke({ width: 3 * s, color: ink, alpha: 0.55, cap: 'round', join: 'round' });
+  g.moveTo(30 * s, 18 * s)
+    .lineTo(18 * s, 26 * s)
+    .stroke({ width: 3 * s, color: ink, alpha: 0.55, cap: 'round' });
+  return g;
+}
+
+/** A bubble of a colour with its mark, a friend riding inside if there is one; a rainbow for the pet's sparkle; a stone. */
+export function bubbleArt(load: Load | typeof STONE, friend?: FriendKind, r = R): Container {
   const c = new Container();
+  if (load === STONE) {
+    c.addChild(stoneArt(r));
+    return c;
+  }
   const g = new Graphics();
   if (load === 'rainbow') drawRainbowBubble(g, r);
   else drawBubble(g, r, load, 0.85);

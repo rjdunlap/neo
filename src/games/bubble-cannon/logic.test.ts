@@ -27,6 +27,7 @@ import {
   friendAims,
   friendsOn,
   group,
+  jammed,
   loadNext,
   makeBoard,
   meetsPlan,
@@ -520,8 +521,9 @@ describe('generation', () => {
           expect(coloursOn(board)).toContain(round.first);
           const held = anchored(board);
           for (const x of bubbles(board)) expect(held.has(key(x))).toBe(true);
-          // Nothing hangs below the plan's rows.
-          for (const x of bubbles(board)) expect(x.r).toBeLessThan(plan.rows);
+          // Nothing hangs below the plan's rows, except level 7's stone shelf, one row lower.
+          for (const x of bubbles(board))
+            expect(x.r).toBeLessThan(plan.rows + (plan.kind === 'stone' && x.colour === 'stone' ? 1 : 0));
         }
       }
     }
@@ -689,7 +691,8 @@ describe('the solver', () => {
         const start = seededBoard(level, seed).board;
         const b = randomPlay(start, rng, 40);
         const left = friendsOn(b).length;
-        if (!left) continue;
+        // Stones can jam a board in random play; the beam then lets go (stone.test.ts), so there is nothing to solve.
+        if (!left || (planFor(level).kind === 'stone' && jammed(b))) continue;
         played++;
         expect(solverShots(b, null, rng, 30), `level ${level} seed ${seed}`).toBeLessThanOrEqual(30);
       }

@@ -12,6 +12,7 @@ import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { bubbleArt, cannonArt, frameArt, poolArt } from './art';
 import {
   aimToward,
+  at,
   BOARD_H,
   BOARD_W,
   boardLayout,
@@ -19,10 +20,12 @@ import {
   centre,
   cloneBoard,
   friendsOn,
+  isStone,
   jammed,
   keepOrLoad,
   letGo,
   loadNext,
+  neighbours,
   parAim,
   parControls,
   parStart,
@@ -34,6 +37,7 @@ import {
   roundBoards,
   shoot,
   solve,
+  STONE,
   WAITING,
   type Board,
   type Bubble,
@@ -475,8 +479,11 @@ class BubbleCannon implements Game {
       this.offColour++;
       if (this.plan.counts) this.misses++;
       const colour = shot.colour!;
-      // Awaited, so the next colour's name does not cut the hint off.
-      await this.ctx.say('bubble-cannon.find', { colour });
+      // Awaited, so the next colour's name does not cut the hint off. Against a stone, the useful hint is the chain.
+      const cell = shot.cell;
+      if (neighbours(cell.r, cell.c).some((n) => isStone(at(this.state, n))))
+        await this.ctx.say('bubble-cannon.stone');
+      else await this.ctx.say('bubble-cannon.find', { colour });
       if (this.finished) return;
       if (this.plan.kind === 'bunch') await this.ctx.say('bubble-cannon.holds');
       else if (this.plan.kind === 'post' && shot.path.bounces) await this.ctx.say('bubble-cannon.watch-post');
@@ -495,7 +502,8 @@ class BubbleCannon implements Game {
       this.nodes.delete(k);
       sfx.marimba(Math.min(9, step++));
       const p = { x: n.art.x, y: n.art.y };
-      this.burst(p, n.bubble.colour === 'yellow' ? swatch.yellow.fill : swatch[n.bubble.colour].fill);
+      // Only coloured bubbles pop (a stone never does).
+      if (n.bubble.colour !== STONE) this.burst(p, swatch[n.bubble.colour].fill);
       if (n.bubble.friend) this.toPool(n.bubble.friend, p);
       const art = n.art;
       void this.ctx.tw
@@ -505,11 +513,17 @@ class BubbleCannon implements Game {
       if (this.finished) return;
     }
     if (shot.dropped.length) {
+      let clunked = false;
       for (const [i, x] of shot.dropped.entries()) {
         const n = this.nodes.get(key(x));
         if (!n) continue;
         this.nodes.delete(key(x));
         sfx.marimba(Math.max(0, 8 - i));
+        // Level 7: falling stones sink into the tide pool with one low clunk, on the scale.
+        if (n.bubble.colour === STONE && !clunked) {
+          clunked = true;
+          void this.ctx.tw.wait(0.6).then(() => !this.finished && sfx.marimba(-5, 0.6));
+        }
         const p = { x: n.art.x, y: n.art.y };
         if (n.bubble.friend) {
           n.art.destroy({ children: true });
