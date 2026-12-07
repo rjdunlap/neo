@@ -12,7 +12,12 @@ export const HOW_TO: GameHowTo = {
       to: 4,
       text: 'Mend a machine, then turn the flower the way the purple arrow on its sign points.',
     },
-    'The round arrow turns it the other way.',
+    {
+      from: 5,
+      to: 5,
+      text: 'Pick a machine and tap the green arrow: the handle turns once. Then try the other machine and compare.',
+    },
+    { from: 1, to: 4, text: 'The round arrow turns it the other way.' },
   ],
   finish: 'Every flower has bloomed.',
   note: [
@@ -35,6 +40,11 @@ export const HOW_TO: GameHowTo = {
       from: 4,
       to: 4,
       text: 'A turn the wrong way is a free try: the blue arrow shows where the flower went. Three gears need the machine and four the round arrow for a clockwise sign. Help counts as one hint per machine.',
+    },
+    {
+      from: 5,
+      to: 5,
+      text: 'A small gear turns a big one half a turn; a big gear turns a small one two turns. Replays are free. Show me counts one hint per machine.',
     },
   ],
 };

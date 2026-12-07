@@ -8,6 +8,7 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import { lessonStyle } from '../../app/lesson';
+import { createBigSmall } from './big-small-game';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
   arrowArt,
@@ -977,4 +978,5 @@ class GearGarden implements Game {
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => new GearGarden(ctx);
+export const create: GameModule['create'] = (ctx) =>
+  planFor(ctx.level).level === 5 ? createBigSmall(ctx) : new GearGarden(ctx);

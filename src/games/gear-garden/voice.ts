@@ -18,6 +18,14 @@ export const VOICE = {
   'gearway.hint.turn': ['Tap the machine. Watch the flower turn the way its sign points.'],
   'gearway.hint.back': ['Tap the round arrow. Watch the flower turn the way its sign points.'],
 
+  // Level 5, Big and small (also a prefix without rendered clips yet).
+  'gearsize.choose': ['Pick a machine to try!'],
+  'gearsize.instruct': ['Turn the handle all the way once.'],
+  'gearsize.other': ['Try the other machine.'],
+  'gearsize.half': ['The flower made half a turn.'],
+  'gearsize.two': ['The flower made two turns.'],
+  'gearsize.finish': ['You tried both machines! Look again, or tap the green tick.'],
+
   // The pet's lesson at level 3 (docs/definitions/pet-lessons.md): touching gears turn opposite ways.
   'gearlesson.watch': ['Watch me! I turn the handle.'],
   'gearlesson.two': ['The handle gear goes this way. The gear it touches goes the other way!'],

@@ -630,6 +630,9 @@ export function gearLayout(
   return null;
 }
 
+/** Level 5's machine: the other machine's card, Turn in Turn-back's place and room for Finish where the tray goes. */
+export const compareLayout = (v: View, board: Board) => gearLayout(v, board, true, false, true);
+
 /** Level 3's choice: two pictured panels side by side (stacked when upright), at least 300×220, clear of the corners. */
 export function choiceLayout(v: View): [Rect, Rect] | null {
   const wide = v.w >= v.h;

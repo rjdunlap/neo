@@ -32,19 +32,25 @@ import {
 const all = (b: Board) => b.sockets.map(() => true);
 
 describe('Big and small: the pairs', () => {
-  it.each([false, true])('both pairs mesh at centre distance 3 with radii 1 and 2 (mirrored %s)', (mirror) => {
-    for (const d of DRIVERS) {
-      const b = pairBoard(d, mirror);
-      expect(validate(b)).toBe(true);
-      const [a, o] = b.sockets;
-      expect(Math.hypot(a.x - o.x, a.y - o.y)).toBeCloseTo(3, 9);
-      expect(radiusOf(a) + radiusOf(o)).toBe(3);
-      expect([radiusOf(a), radiusOf(o)].sort()).toEqual([1, 2]);
-      expect(contacts(b, all(b))).toEqual([[0, 1]]);
-      // Same circular pitch: pitch-circle circumference per tooth is equal on both wheels.
-      expect((2 * Math.PI * radiusOf(a)) / a.teeth!).toBeCloseTo((2 * Math.PI * radiusOf(o)) / o.teeth!, 12);
-    }
-  });
+  it.each([false, true])(
+    'both pairs mesh at centre distance 3 with radii 1 and 2 (mirrored %s)',
+    (mirror) => {
+      for (const d of DRIVERS) {
+        const b = pairBoard(d, mirror);
+        expect(validate(b)).toBe(true);
+        const [a, o] = b.sockets;
+        expect(Math.hypot(a.x - o.x, a.y - o.y)).toBeCloseTo(3, 9);
+        expect(radiusOf(a) + radiusOf(o)).toBe(3);
+        expect([radiusOf(a), radiusOf(o)].sort()).toEqual([1, 2]);
+        expect(contacts(b, all(b))).toEqual([[0, 1]]);
+        // Same circular pitch: pitch-circle circumference per tooth is equal on both wheels.
+        expect((2 * Math.PI * radiusOf(a)) / a.teeth!).toBeCloseTo(
+          (2 * Math.PI * radiusOf(o)) / o.teeth!,
+          12,
+        );
+      }
+    },
+  );
 
   it('rejects an overlapping or clashing mixed pair, and unintended contacts', () => {
     const b = pairBoard('small');
