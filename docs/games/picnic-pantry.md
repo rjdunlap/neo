@@ -19,7 +19,7 @@
 
 **Starts as:** tap two of three dish cards and watch their tokens hop out of three pantry jars; ring the basket bell to lay a picnic for four friends when the pantry can cover both dishes
 
-**Grows into:** level 1 is the whole game so far: four frozen cases where exactly two of the three pairs fit, a round of two picnics, and an optional, unjudged Another way? after each that compares the leftovers of the two menus. Deeper rungs (batch counts, guest preferences, a changed pantry, making a case for a partner) each need their own definition Grown-ups play level 1 (band added 2026-11-29, with no new level).
+**Grows into:** level 1 is the whole game so far: four frozen cases where exactly two of the three pairs fit, a round of two picnics, and an optional, unjudged Another way? after each that compares the leftovers of the two menus. Level 2, *Batches for six* (three batches for six friends, a dish can be made twice), is [defined](../definitions/picnic-pantry-batches.md) and queued to build; the other deeper rungs (guest preferences, a changed pantry, making a case for a partner) each need their own definition. Grown-ups play level 1 (band added 2026-11-29, with no new level).
 
 ## Design notes
 

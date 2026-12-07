@@ -74,6 +74,8 @@ Weekly reconciliation 2026-12-06: checked `docs/ready/next/` against `origin/mai
 
 Refilled 2026-12-07 after Define `island-bridges` level 8 *Molecule seas*: queued `island-bridges` level 8 (`2519`), plus three unclaimed study-backed `Define` lines (`2529`–`2549`: `pixel-pictures` *Two keys*, `picnic-pantry` level 2, `garden-rows` 4×4 tall flowers), each checked against `LEVELS`, open PRs, worktrees and commits (>48h).
 
+Refilled 2026-12-07 after Define `picnic-pantry` level 2: queued its build, `picnic-pantry` level 2 *Batches for six* (`2579`).
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
