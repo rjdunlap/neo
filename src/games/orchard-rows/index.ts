@@ -51,7 +51,7 @@ export const orchardRows: GameModule = {
   upright: true,
   touchDemo: true,
   coplayHint:
-    'Count one row together, then add that same number for each new row. Ask what changes when the orchard turns. At the new levels, guess before pressing the arrow: will any be left over? At the path levels, count the part you know first, then add the other.',
+    'Count one row together, then add that same number for each new row. Ask what changes when the orchard turns. At the new levels, guess before pressing the arrow: will any be left over? At the path levels, count the part you know first, then add the other. Side by side, take a basket each and say whether yours has a short row.',
   offScreen:
     'Arrange blocks in three rows of four. Count by rows, then look from the side and count by columns. Did any blocks appear?',
   hubIcon: () => placePicture('orchard-rows'),

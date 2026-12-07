@@ -4,7 +4,7 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
   async function orchardPlay() {
     const all = (process.env.ORCHARD_LEVELS || '1,3').split(',').map(Number);
     const levels = all.filter((l) => l <= 3);
-    const basket = (l) => (l >= 4 && l <= 6) || l === 10;
+    const basket = (l) => (l >= 4 && l <= 6) || l === 10 || l === 11;
     if (all.some(basket)) await orchardBaskets(all.filter(basket));
     if (all.some((l) => l >= 7 && l <= 9)) await orchardPath(all.filter((l) => l >= 7 && l <= 9));
     if (!levels.length) {
@@ -170,11 +170,11 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
         await page.setViewportSize({ width: 768, height: 1024 });
         await page.waitForTimeout(400);
       }
-      if (level === 10) {
+      if (level >= 10) {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.waitForTimeout(400);
       }
-      if (level === 10) await launch('orchard-rows', 10, 'Mia', 'grownup');
+      if (level >= 10) await launch('orchard-rows', level, 'Mia', 'grownup');
       else await launch('orchard-rows', level);
       await idle();
       let s = await st();
@@ -243,6 +243,37 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
         await bot(() => neo.scene.finished || neo.scene.game.state.index === 1);
         await bot(() => neo.scene.game.state.loaded !== null || neo.scene.finished);
         await screenshot('orchard-rows-10-phone-second-set');
+        await bot(() => neo.scene.finished);
+        await finished('orchard-rows');
+        assert.deepEqual(await saved(), [2, 1]);
+      } else if (level === 11) {
+        // Side by side: claim the opening count (a short row: one miss, again free), arrows are free, then claim
+        // another count that is not the most (the glow: one hint); the bot finishes both pairs.
+        const pair = await page.evaluate(() => neo.scene.game.state.tasks[0].baskets);
+        const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+        const g = gcd(pair[0], pair[1]);
+        const open = s.rows;
+        await press('act');
+        s = await st();
+        assert.deepEqual([s.misses, s.hints], [1, 0], 'a count with a short row is one miss');
+        await press('act');
+        assert.equal((await st()).misses, 1, 'claiming it again is free');
+        const other = [3, 4, 5, 6, 7, 8, 9].find((r) => r !== g && r !== open);
+        while ((await st()).rows < other) await press('up');
+        while ((await st()).rows > other) await press('down');
+        await page.waitForTimeout(700);
+        await screenshot('orchard-rows-11-phone-deal');
+        await press('act');
+        s = await st();
+        assert.deepEqual(
+          [s.misses, s.hints, s.glowing],
+          [2, 1, true],
+          'a second wrong count glows: one hint',
+        );
+        await bot(() => neo.scene.finished || neo.scene.game.state.index === 1);
+        // The long answer lines outlast the bot's guard, so wait for each pair's lines to finish.
+        await idle();
+        await screenshot('orchard-rows-11-phone-second-pair');
         await bot(() => neo.scene.finished);
         await finished('orchard-rows');
         assert.deepEqual(await saved(), [2, 1]);

@@ -77,4 +77,17 @@ export const VOICE = {
   'orchard10.most': ['{n} plants the most: {ways} ways. {list}.'],
   'orchard10.nextset': ['Three new baskets. Which one plants the most equal orchards?'],
   'orchard10.done': ['You found the baskets with the most ways!'],
+  'orchard11.instruct': [
+    "Two baskets: {a} and {b} saplings. Tap the arrows to plant both in the same number of rows. What's the most rows they can share, with no sapling left over? Then tap the side by side button.",
+  ],
+  'orchard11.deal': ['{rows} rows: {a} makes rows of {ea} and {b} makes rows of {eb}, none left over.'],
+  'orchard11.dealleft': ['{rows} rows: {n} leaves {left} over.'],
+  'orchard11.dealleft2': ['{rows} rows: {a} leaves {la} over and {b} leaves {lb} over.'],
+  'orchard11.leftover': ['{n} leaves {left} over in {rows} rows. Both need full rows.'],
+  'orchard11.fewer': ['{rows} rows fit both. Can they share more rows?'],
+  'orchard11.most': [
+    "{rows} rows: {a} is {rows} rows of {ea} and {b} is {rows} rows of {eb}. That's the most rows they can share.",
+  ],
+  'orchard11.nextpair': ["Two new baskets: {a} and {b}. What's the most rows they can share?"],
+  'orchard11.done': ['You found the most rows each pair can share!'],
 } satisfies Record<string, string[]>;

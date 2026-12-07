@@ -68,6 +68,7 @@ import {
   type PlayState,
   type Round,
 } from './logic';
+import { gcd, oneSided, paired, SIDE_PAIRS, sideAnswer, sideCell, sideRange } from './logic';
 
 describe('Orchard Rows', () => {
   it('draws two distinct valid arrays deterministically, with variety across seeds', () => {
@@ -935,7 +936,7 @@ describe('Orchard Rows levels 7-9: a path through the orchard', () => {
 describe('Orchard Rows level 10: most ways (grown-ups)', () => {
   const SEEDS = Array.from({ length: 200 }, (_, i) => i * 7919 + 3);
   it('is a grown-up basket level that chooses among three', () => {
-    expect(LEVELS).toEqual({ school: { min: 1, max: 9 }, grownup: { min: 10, max: 10 } });
+    expect(LEVELS).toEqual({ school: { min: 1, max: 9 }, grownup: { min: 10, max: 11 } });
     expect(isBasketLevel(10) && choosing(10) && !isPathLevel(10)).toBe(true);
     expect(planFor(10).mode).toBe('most');
   });
@@ -1010,4 +1011,153 @@ describe('Orchard Rows level 10: most ways (grown-ups)', () => {
     }
   });
   it('names every way', () => expect(wayList(36)).toBe('1 by 36, 2 by 18, 3 by 12, 4 by 9 and 6 by 6'));
+});
+
+describe('Orchard Rows level 11: side by side', () => {
+  const SEEDS = Array.from({ length: 200 }, (_, i) => i * 7919 + 5);
+  const bot = (s: PlayState) => {
+    for (let i = 0; i < 60 && !s.done; i++) s = step(s, botStep(s)!).state;
+    return s;
+  };
+  it('is a grown-up two-basket level', () => {
+    expect(isBasketLevel(11) && paired(11) && !choosing(11) && !isPathLevel(11)).toBe(true);
+    expect(planFor(11).mode).toBe('side');
+  });
+  it("every pair's answer is its greatest common factor, inside the arrows, with a one-basket near miss above it", () => {
+    // Every pair from 18 to 36 that meets the rules, found by brute force.
+    const want: string[] = [];
+    for (let a = 18; a <= 36; a++)
+      for (let b = a + 1; b <= 36; b++) {
+        let g = 1;
+        for (let d = 1; d <= a; d++) if (a % d === 0 && b % d === 0) g = d;
+        let near = false;
+        for (let r = g + 1; r <= Math.floor(a / 2); r++) if ((a % r === 0) !== (b % r === 0)) near = true;
+        if (g >= 4 && g <= a / 2 && near) want.push(`${a}&${b}`);
+      }
+    expect(SIDE_PAIRS.map((p) => p.join('&'))).toEqual(want);
+    expect(SIDE_PAIRS).toHaveLength(20);
+    expect(new Set(SIDE_PAIRS.map(sideAnswer))).toEqual(new Set([4, 5, 6, 7, 8, 9]));
+    for (const p of SIDE_PAIRS) {
+      const g = sideAnswer(p);
+      const { min, max } = sideRange(p);
+      expect(g).toBe(gcd(p[1], p[0]));
+      expect(g >= min && g <= max, p.join()).toBe(true);
+      expect(p.every((n) => n % g === 0)).toBe(true);
+      for (let r = g + 1; r <= max; r++) expect(p.every((n) => n % r === 0)).toBe(false);
+      expect(oneSided(p).some((r) => r > g)).toBe(true);
+      expect(p.every((n) => n >= 18 && n <= 36 && n / max >= 2)).toBe(true);
+    }
+  });
+  it('a round is two pairs with different answers, seeded, opening off the answer with a leftover', () => {
+    for (const seed of SEEDS) {
+      const r = makeRound(11, new Rng(seed));
+      expect(r.tasks).toHaveLength(2);
+      for (const t of r.tasks) {
+        expect(SIDE_PAIRS.some((p) => [...p].sort().join() === [...t.baskets].sort().join())).toBe(true);
+        expect(t.baskets.some((n) => n % t.open !== 0)).toBe(true);
+        const { min, max } = sideRange(t.baskets);
+        expect(t.open >= min && t.open <= max).toBe(true);
+      }
+      expect(sideAnswer(r.tasks[0].baskets)).not.toBe(sideAnswer(r.tasks[1].baskets));
+      expect(makeRound(11, new Rng(seed))).toEqual(r);
+    }
+    const firsts = new Set(SEEDS.map((seed) => makeRound(11, new Rng(seed)).tasks[0].baskets[0]));
+    expect(firsts.size).toBeGreaterThan(8);
+  });
+  const at = (s: PlayState, rows: number) => {
+    while (s.rows < rows) s = step(s, { kind: 'up' }).state;
+    while (s.rows > rows) s = step(s, { kind: 'down' }).state;
+    return s;
+  };
+  it('a short row and a smaller common count are misses (again is free); the answer finishes the pair', () => {
+    const round: Round = {
+      level: 11,
+      sapling: 'apple',
+      tasks: [
+        { baskets: [24, 18], open: 4 },
+        { baskets: [20, 24], open: 5 },
+      ],
+    };
+    let s = startPlay(round);
+    expect(step(s, { kind: 'plant' }).outcome).toBe('ignored');
+    expect(step(s, { kind: 'load', basket: 1 }).outcome).toBe('ignored');
+    s = at(s, 3);
+    expect(step(s, { kind: 'down' }).outcome).toBe('end');
+    s = at(s, 9);
+    expect(step(s, { kind: 'up' }).outcome).toBe('end');
+    s = at(s, 4);
+    let o = step(s, { kind: 'claim' });
+    expect([o.outcome, o.state.misses, o.state.glowing]).toEqual(['sideleftover', 1, false]);
+    o = step(o.state, { kind: 'claim' });
+    expect([o.outcome, o.state.misses]).toEqual(['claimagain', 1]);
+    s = at(o.state, 3);
+    o = step(s, { kind: 'claim' });
+    expect([o.outcome, o.state.misses, o.state.hints, o.state.glowing]).toEqual(['sidefewer', 2, 1, true]);
+    expect(hintTarget(o.state)).toBe('up');
+    s = at(o.state, 6);
+    expect(hintTarget(s)).toBe('claim');
+    o = step(s, { kind: 'claim' });
+    expect([o.outcome, o.state.index, o.state.rows, o.state.glowing, o.state.shown]).toEqual([
+      'sideright',
+      1,
+      5,
+      false,
+      [],
+    ]);
+    s = at(o.state, 6);
+    o = step(s, { kind: 'claim' });
+    expect(o.outcome).toBe('sideleftover');
+    s = bot(o.state);
+    expect([s.done, s.misses, s.hints]).toEqual([true, 3, 1]);
+  });
+  it('the hint walks the arrows to the answer from every start, and the bot finishes every round cleanly', () => {
+    for (const p of SIDE_PAIRS) {
+      const { min, max } = sideRange(p);
+      for (let open = min; open <= max; open++) {
+        let s = startPlay({ level: 11, sapling: 'pear', tasks: [{ baskets: [...p], open }] });
+        for (let i = 0; i < 20 && !s.done; i++) {
+          const h = hintTarget(s);
+          if (s.rows !== sideAnswer(p)) expect(h).toBe(sideAnswer(p) > s.rows ? 'up' : 'down');
+          s = step(s, botStep(s)!).state;
+        }
+        expect([s.done, s.misses], `${p} from ${open}`).toEqual([true, 0]);
+      }
+    }
+    for (const seed of SEEDS.slice(0, 50))
+      expect(bot(startPlay(makeRound(11, new Rng(seed)))).misses).toBe(0);
+  });
+  it('splits the bed into two orchards with a cell of at least the minimum for every pair and row count', () => {
+    const views = [
+      computeView(390, 844),
+      computeView(768, 1024),
+      computeView(1024, 768),
+      computeView(844, 390),
+    ];
+    const overlap = (a: Box, b: Box) =>
+      a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    for (const v of views) {
+      const L = basketLayout(v, 11);
+      expect(L).not.toBeNull();
+      if (!L) continue;
+      const tag = `${v.w}x${v.h}`;
+      expect(L.baskets).toHaveLength(2);
+      expect(L.beds).toHaveLength(2);
+      for (const b of [L.up, L.down, L.card, L.act]) expect(Math.min(b.w, b.h)).toBeGreaterThanOrEqual(100);
+      const [a, b] = L.beds;
+      expect(overlap(a, b), tag).toBe(false);
+      if (L.portrait) expect([a.x, a.w]).toEqual([b.x, b.w]);
+      else expect([a.y, a.h]).toEqual([b.y, b.h]);
+      for (const bed of L.beds) {
+        for (const c of [L.up, L.down, L.card, L.act, ...L.baskets]) expect(overlap(bed, c), tag).toBe(false);
+        expect(bed.x >= 0 && bed.x + bed.w <= v.w && bed.y + bed.h <= v.h, tag).toBe(true);
+      }
+      for (const box of L.baskets) expect(box.y).toBeGreaterThanOrEqual(TOP_CLEAR);
+      for (const p of SIDE_PAIRS) {
+        const { min, max } = sideRange(p);
+        for (let r = min; r <= max; r++)
+          expect(sideCell(L.beds, p, r), `${tag} ${p} r${r}`).toBeGreaterThanOrEqual(MIN_CELL);
+      }
+    }
+    expect(basketLayout(computeView(1024, 768), 10)!.beds).toEqual([]);
+  });
 });

@@ -157,7 +157,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Fruit Sums 8](definitions/fruit-sums-8.md) | Level 8, join the fruit: the four-number puzzle with plus, take away, times and divide, two trees a round; grown-up |
 | [Meadow Pens 8](definitions/meadow-pens-8.md) | Level 8, most grass for the fence: rocks block the plain rectangle, so find the biggest pen the stack can fence; grown-up |
 | [Orchard Rows 10](definitions/orchard-rows-10.md) | Level 10, most ways: which of three baskets plants the most different equal orchards (factor pairs); grown-up |
-| [Orchard Rows 11](definitions/orchard-rows-11.md) | Level 11, side by side: two baskets dealt into the same number of rows; find the most rows both share with none left over (greatest common factor); grown-up, not built |
+| [Orchard Rows 11](definitions/orchard-rows-11.md) | Level 11, side by side: two baskets dealt into the same number of rows; find the most rows both share with none left over (greatest common factor); grown-up, built 2026-12-06 |
 | [Mixing Room](definitions/mixing-room.md) | Pour whole jars to match a recipe; a third ingredient and vat capacity deepen the puzzle; par is the fewest jars; levels 1–2, defined; grown-up, Lantern Lake |
 | [Paint Mixer 9](definitions/paint-mixer-9.md) | Level 9, rescue the bucket: add the fewest drops to fix a wrong mix when nothing comes out; grown-up |
 | [Bond Beads 8](definitions/bond-beads.md#level-8-built-for-grown-ups-2026-11-29) | Level 8, bigger rearrangements: methane burning (nine beads) and two H–O–O–H splitting; grown-up (a section of the Bond Beads definition) |

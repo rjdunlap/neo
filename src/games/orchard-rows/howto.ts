@@ -36,6 +36,11 @@ export const HOW_TO: GameHowTo = {
       text: 'Tap a basket to try it in rows (the heading shows rows × each, plus any left over). Find the basket that plants the most different equal orchards, then tap the most-ways button.',
     },
     {
+      from: 11,
+      to: 11,
+      text: 'Tap the arrows to plant both baskets in the same number of rows (the heading shows each, plus any left over in its basket). Find the most rows both can share with none left over, then tap the side-by-side button.',
+    },
+    {
       from: 8,
       to: 8,
       text: 'First tap the up and down arrows to move the path between rows, then tap the path button to lay it there. Anywhere works.',
@@ -53,6 +58,7 @@ export const HOW_TO: GameHowTo = {
     { from: 6, to: 6, text: 'Two sets of baskets make a round; one sticker.' },
     { from: 7, to: 9, text: 'Two orchards split and counted make a round; one sticker.' },
     { from: 10, to: 10, text: 'Two sets of baskets make a round; one sticker.' },
+    { from: 11, to: 11, text: 'Two pairs of baskets make a round; one sticker.' },
   ],
   note: [
     {
@@ -73,6 +79,11 @@ export const HOW_TO: GameHowTo = {
       from: 10,
       to: 10,
       text: "Arrows and trying baskets are free; claiming a basket that doesn't plant the most is a miss (the pet says how many it plants), and a second glows the way. Ways are factor pairs (3 × 4 and 4 × 3 are one); the biggest basket is never the answer, and each set's winner has exactly one way more than the next.",
+    },
+    {
+      from: 11,
+      to: 11,
+      text: "Arrows are free. A short row in either orchard means that row count doesn't work: claiming it is a miss, as is a count both share when a bigger one exists (claiming the same count again is free); a second miss glows the way. The answer is the two baskets' greatest common factor.",
     },
   ],
 };

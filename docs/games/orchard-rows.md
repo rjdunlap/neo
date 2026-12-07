@@ -9,7 +9,7 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–9 |
-| grown-up | 10 |
+| grown-up | 10–11 |
 
 | Level | Plays like |
 | --- | --- |
@@ -23,12 +23,13 @@
 | 8 | Choose the path: split the orchard, count each part and the whole |
 | 9 | A path at ten: rows of ten and the rest, then the whole |
 | 10 | Most ways: find the basket that plants the most equal orchards |
+| 11 | Side by side: the most rows two baskets can share |
 
 <!-- end generated -->
 
 **Starts as:** plant equal rows and count by groups
 
-**Grows into:** turn the same orchard to count by columns, find and plant a missing row, then choose how many rows a basket of saplings deals into with none left over, plant every way, and find the basket that only makes one long row, then split a grown orchard with a path, count each part and the whole, choose where the path goes, and count with ten in each row; grown-ups (level 10, [definition](../definitions/orchard-rows-10.md)) find which of three baskets plants the most different equal orchards
+**Grows into:** turn the same orchard to count by columns, find and plant a missing row, then choose how many rows a basket of saplings deals into with none left over, plant every way, and find the basket that only makes one long row, then split a grown orchard with a path, count each part and the whole, choose where the path goes, and count with ten in each row; grown-ups (level 10, [definition](../definitions/orchard-rows-10.md)) find which of three baskets plants the most different equal orchards, then (level 11, [definition](../definitions/orchard-rows-11.md)) deal two baskets into the same rows and find the most rows both share with none left over
 
 ## Design notes
 
@@ -37,3 +38,5 @@
 **Counting lines never hold the next tap (U7 fix batch 7, 2026-11-12).** Levels 1–3: a tapped row's planted or counted line starts with input open, so the next row's line cuts it as a running count (the sentence on screen keeps the total) and the last row's is heard out before the total's ask; at levels 2–3 the turn button shows as the right total's line starts and the turn line follows it, or is dropped if she presses Turn first. Level 5: the grown orchard's line and the new-shape line play as one sequence with the arrows live, so she can deal the next shape at once. Levels 7–9: a part's right answer starts and the next question's pads show at once; its spoken question waits for the line or her first press, which only says the question and is not judged. Between-board lines (`orchard.same`, level 1's `orchard.yes`) are unchanged.
 
 *Upright layout (2026-11-18).* Plays upright at every level (`upright: true`). Levels 1–3: `rowsLayout` in `layout.ts` gives the rows the 768-wide area's width (558 units, so five trees are over 100 each), drawn 104 units tall on a 112 pitch with a 108-unit tap strip, and puts the answer pads and the turn button in a line under the rows; sideways still uses `orchardLayout`, unchanged. Levels 4–6 and 8: `controlRow(w)` in `logic.ts` closes the four bottom controls (fewer, card, more, Plant / Lay the path) to x 203, 343, 483 and 623 on a view narrower than 810 and leaves wider portrait views alone. `layout.test.ts` checks every orchard of levels 1–3 planted and turned, the basket levels and the path levels on three phone views, the captioned view and a 375 × 601 one. Levels 7 and 9 were already upright and are unchanged.
+
+*Level 11, Side by side (grown-ups, 2026-12-06).* Two baskets of 18 to 36 stand in the top strip as pictures (each shows its number, and any saplings left over wait in it, as at levels 4–5). The arrows set one row count, from 3 to half the smaller basket, and both orchards redeal together into the bed, which `basketLayout` splits in two with a 30-unit gap: side by side in a wide view, one above the other upright. Both orchards share one cell (`sideCell`), so their rows line up and trees compare one for one; the heading reads like "24: 6 × 4 · 30: 6 × 5", with "+ 1" for a leftover. The yellow *Side by side* button (two small three-row orchards) claims the count. A count with a short row in either orchard, or a count both share when a bigger one exists, is one miss with its reason; claiming the same count again replays the reason for free, and a second miss on a pair glows the arrow toward the answer, then the button (one hint). The answer is the greatest common factor. `SIDE_PAIRS` is every pair from 18 to 36 whose common factor is at least 4 and at most half the smaller basket, with a row count above it that fits only one basket: 20 pairs with answers 4 to 9 (the definition listed 14; the six more have answers 5 and 7). A round is two pairs with different answers, each opening on a seeded count that leaves some over. The tests check every pair against brute force, the misses and the glow, a hint that walks the arrows from every start, the bot over 50 seeds, and a cell of at least `MIN_CELL` for every pair and row count in four views. New lines use the `orchard11.` prefix, which stays on device speech (no rendered clips).

@@ -1,6 +1,6 @@
 # Orchard Rows, level 11: Side by side (definition)
 
-**Status: defined 2026-12-03, grown-up band; not built.** The build makes Orchard Rows list `school` (levels 1–9, unchanged) and `grownup` (levels 10–11). It reuses levels 4–6's `BasketOrchard` scene (`baskets.ts`) and its controls; the new rules go in `src/games/orchard-rows/logic.ts` beside level 10's.
+**Status: defined 2026-12-03, grown-up band; built 2026-12-06 ([verification](../verification/2026-12-06-orchard-rows-level-11-side-by-side.md)).** The bank is the 20 pairs the rules below give, not the 14 listed under [The pairs](#the-pairs): the six more (20 & 25, 20 & 35, 25 & 30, 25 & 35, 28 & 35 and 30 & 35) meet every rule, with answers 5 or 7. The build makes Orchard Rows list `school` (levels 1–9, unchanged) and `grownup` (levels 10–11). It reuses levels 4–6's `BasketOrchard` scene (`baskets.ts`) and its controls; the new rules go in `src/games/orchard-rows/logic.ts` beside level 10's.
 
 ## Why this rung
 
