@@ -3,7 +3,7 @@ import { ruleIcon } from '../../art/sort-rule-icon';
 import { Circle, Container, Graphics, Rectangle } from 'pixi.js';
 import { Critter, CRITTERS } from '../../art/critter';
 import { hatArt, scarfArt } from '../../art/props';
-import { ink, swatch, wood } from '../../art/palette';
+import { cream, ink, swatch, wood } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { sfx } from '../../audio/sfx';
 import { draggable, type DragHandle } from '../../engine/drag';
@@ -24,6 +24,8 @@ import {
   makeThingRound,
   makeGalaxyRound,
   makeWhichRound,
+  makeSeedRound,
+  seedAnswer,
   separates,
   whichAnswer,
   WHICH_SORTED,
@@ -67,8 +69,20 @@ import {
   type PlantRule,
   type Rule,
   type SortCritter,
+  type Leaves,
+  type Petals,
 } from '../../learning/sorting/rules';
-import { CRITTER_HIT, CRITTER_SCALE, GALAXY_HIT, PLANT_HIT, THING_HIT, sortLayout } from './layout';
+import {
+  CARD_H,
+  CARD_W,
+  CRITTER_HIT,
+  CRITTER_SCALE,
+  GALAXY_HIT,
+  PLANT_HIT,
+  THING_HIT,
+  packetBox,
+  sortLayout,
+} from './layout';
 
 /** A chosen Pick the signs tile at this scale covers its 104 x 92 board and keeps a 118 x 102 touch area. */
 const BOARD_SCALE = 0.8;
@@ -110,6 +124,14 @@ class CritterSort implements Game {
   private readonly tappedAlike = new Set<Sorter>();
   /** Which Example?: the telling critter has been tapped and the true sign stands alone. */
   private revealed = false;
+  /** Whose seeds?: the board has turned to the two look-alikes' cards and their seed packets. */
+  packetCheck = false;
+  /** Whose seeds?: one card per look-alike (`i` indexes the sorters), its plant above its opened packet. */
+  readonly cards: { i: number; node: Container; packet: Container }[] = [];
+  /** Whose seeds?: the packet glowing while its source is spoken, and whether the two-miss hint glows the answer. */
+  private packetLit: number | null = null;
+  private packetHint = false;
+  private readonly prompt = new Container();
 
   private readonly backdrop: Backdrop;
   private readonly hoops = new Graphics();
@@ -166,6 +188,7 @@ class CritterSort implements Game {
       this.glow,
       this.badges,
     );
+    this.prompt.eventMode = 'none';
   }
 
   start() {
@@ -331,6 +354,7 @@ class CritterSort implements Game {
       outside,
     ));
     const g = this.hoops.clear();
+    if (this.packetCheck) return this.layoutPackets(v);
     const colors = [swatch.orange, swatch.teal];
     this.layout.centers.forEach((c, i) =>
       g
@@ -525,6 +549,28 @@ class CritterSort implements Game {
       });
     }
     this.nudgeLesson(dt);
+    if (this.packetCheck) {
+      const pulse = 6 + 2 * Math.sin(this.clock * 5);
+      for (const card of this.cards) {
+        const lit = this.packetLit === card.i || (this.packetHint && card.i === seedAnswer(this.round));
+        if (!lit) continue;
+        const k = card.node.scale.x;
+        const p = { x: card.node.x, y: card.node.y + card.packet.y * k };
+        g.roundRect(p.x - 102 * k, p.y - 108 * k, 204 * k, 202 * k, 20).stroke({
+          width: pulse,
+          color: swatch.yellow.fill,
+        });
+        if (this.packetHint && card.i === seedAnswer(this.round))
+          g.roundRect(
+            card.node.x - (CARD_W / 2 + 8) * k,
+            card.node.y - (CARD_H / 2 + 8) * k,
+            (CARD_W + 16) * k,
+            (CARD_H + 16) * k,
+            30,
+          ).stroke({ width: pulse, color: swatch.yellow.fill });
+      }
+      return;
+    }
     if (!this.hinting || (this.busy && !this.lesson.hers)) return;
     const pulse = 6 + 2 * Math.sin(this.clock * 5);
     // Which Example? glows only the telling critter: its place would give the hoop's rule away.
@@ -551,6 +597,10 @@ class CritterSort implements Game {
       if (next) return { tap: { on: next.node, y: -120 } };
       const right = this.comparisons.find((o) => o.place === morePart(this.totals()));
       return right ? { tap: { on: right.node } } : null;
+    }
+    if (this.packetCheck) {
+      const card = this.cards.find((c) => c.i === seedAnswer(this.round));
+      return card ? { tap: { on: card.node } } : null;
     }
     if (this.mode === 'which') {
       const answer = this.sorters[whichAnswer(this.round)];
@@ -590,6 +640,7 @@ class CritterSort implements Game {
 
   destroy() {
     for (const s of this.sorters) s.drag?.destroy();
+    this.clearPackets();
   }
 
   /** Picking a thing up is its test: it squashes or knocks (or, neither soft nor hard, wobbles) with its sound. */
@@ -653,6 +704,7 @@ class CritterSort implements Game {
     this.comparisonHint = false;
     this.badges.removeChildren().forEach((c) => c.destroy({ children: true }));
     for (const o of this.comparisons.splice(0)) o.node.destroy({ children: true });
+    this.clearPackets();
     if (!lessonRound && this.index >= this.plan.rounds) return void this.finale();
     for (const s of this.sorters.splice(0)) {
       s.drag?.destroy();
@@ -668,6 +720,7 @@ class CritterSort implements Game {
     this.revealed = false;
     this.signs.scale.x = 1;
     if (lessonRound) this.round = lessonRound;
+    else if (this.plan.seeds) this.round = makeSeedRound(this.ctx.rng, this.index);
     else if (this.mode === 'which') {
       this.round = makeWhichRound(this.ctx.rng, this.offer);
       this.offer = offerKey(this.round.options!);
@@ -785,7 +838,7 @@ class CritterSort implements Game {
       const thing = examples[0]?.c.thing;
       return thing && this.ctx.say(`sort.matter.example.${rule}`, { thing: THING_WORDS[thing.kind] });
     }
-    if (this.plan.cast === 'plants') return this.ctx.say('sort.plant.example');
+    if (this.plan.cast === 'plants') return examples.length > 0 && this.ctx.say('sort.plant.example');
     if (this.plan.cast === 'galaxies') {
       const rule = this.round.rules[0];
       return (
@@ -800,6 +853,7 @@ class CritterSort implements Game {
   }
 
   private instruct() {
+    if (this.plan.seeds) return this.ctx.instruct(this.packetCheck ? 'sortseed.tap' : 'sortseed.sort');
     if (this.mode === 'which') {
       const [a, b] = this.round.options!.map((r) => RULE_WORDS[r]);
       return this.ctx.instruct('sortwhich.ask', { a, b });
@@ -867,6 +921,7 @@ class CritterSort implements Game {
         )
       ) {
         if (this.plan.count) this.startCounting();
+        else if (this.plan.seeds) void this.startPackets();
         else void this.roundDone();
       }
       return true;
@@ -1023,6 +1078,144 @@ class CritterSort implements Game {
     await this.ctx.tw.wait(0.6);
     if (this.index !== index || this.finished) return;
     return this.next();
+  }
+
+  // ----- level 17, Whose seeds?: the packet check -----
+
+  /**
+   * All four plants are sorted: the board turns to the two look-alikes from the middle, each above its opened seed
+   * packet, with a small big plant as the prompt picture. Each packet glows while its source is spoken, then she taps
+   * the card of the little plant that grew from the big plant's seeds.
+   */
+  private async startPackets() {
+    this.busy = true;
+    this.hinting = null;
+    this.wrongs = 0;
+    const index = this.index;
+    sfx.sparkle();
+    for (const s of this.sorters) if (s.placed && s.placed !== 'out') s.node.cheer();
+    await this.ctx.tw.wait(0.9);
+    if (this.index !== index || this.finished) return;
+    for (const s of this.sorters) {
+      // The sorting board is replaced, so its drag handles go with it.
+      s.drag?.destroy();
+      s.drag = undefined;
+      s.node.visible = false;
+    }
+    const round = this.round;
+    const color = PETAL_COLORS[round.petalColor!];
+    for (const i of round.packets!) {
+      const plant = round.critters[i].plant!;
+      const node = new Container();
+      node.addChild(
+        new Graphics()
+          .roundRect(-CARD_W / 2, -CARD_H / 2, CARD_W, CARD_H, 26)
+          .fill(0xffffff)
+          .stroke({ width: 6, color: swatch.green.line }),
+      );
+      const little = drawPlant(new Graphics(), { ...plant, petalColor: color });
+      little.y = -14;
+      node.addChild(little);
+      const source = round.sources![i] === 'big' ? round.parent! : round.neighbour!;
+      const packet = seedPacket(source, color, round.sources![i] === 'big');
+      packet.y = 112;
+      node.addChild(packet);
+      node.hitArea = new Rectangle(-CARD_W / 2, -CARD_H / 2, CARD_W, CARD_H);
+      onTap(node, () => void this.tapCard(i), { cooldown: 350 });
+      this.ctx.stage.addChild(node);
+      this.cards.push({ i, node, packet });
+    }
+    this.prompt.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.prompt.addChild(
+      drawPlant(new Graphics(), { ...round.parent!, petalColor: color, pot: 5, big: true }),
+    );
+    this.ctx.stage.addChild(this.prompt);
+    this.packetCheck = true;
+    this.resize(this.view);
+    await this.ctx.say('sortseed.match');
+    if (this.index !== index || this.finished) return;
+    const answer = seedAnswer(round);
+    const other = round.packets!.find((i) => i !== answer)!;
+    this.packetLit = answer;
+    await this.ctx.say('sortseed.big');
+    if (this.index !== index || this.finished) return;
+    this.packetLit = other;
+    await this.ctx.say('sortseed.neighbour');
+    if (this.index !== index || this.finished) return;
+    this.packetLit = null;
+    this.busy = false;
+    await this.instruct();
+  }
+
+  /** A tapped card: the neighbour's packet is one miss (two glow the answer, one hint); the big plant's ends the round. */
+  private async tapCard(i: number) {
+    if (this.busy || this.finished || !this.packetCheck) return;
+    const card = this.cards.find((c) => c.i === i)!;
+    const index = this.index;
+    if (i !== seedAnswer(this.round)) {
+      this.busy = true;
+      this.misses++;
+      this.wrongs++;
+      sfx.boing();
+      void this.ctx.tw
+        .to(card.node, { rotation: 0.05 }, { duration: 0.1 })
+        .then(() => this.ctx.tw.to(card.node, { rotation: -0.05 }, { duration: 0.14 }))
+        .then(() => this.ctx.tw.to(card.node, { rotation: 0 }, { duration: 0.1 }));
+      if (this.wrongs >= 2 && !this.packetHint) {
+        this.hints++;
+        this.packetHint = true;
+      }
+      await this.ctx.say('sortseed.wrong');
+      if (this.index !== index || this.finished) return;
+      this.busy = false;
+      return;
+    }
+    this.busy = true;
+    this.packetHint = false;
+    const k = packetBox(this.view).scale;
+    sfx.sparkle();
+    this.ctx.pet.cheer();
+    void this.ctx.tw
+      .to(card.node.scale, { x: k * 1.08, y: k * 1.08 }, { duration: 0.18 })
+      .then(() => this.ctx.tw.to(card.node.scale, { x: k, y: k }, { duration: 0.18 }));
+    await this.ctx.say('sortseed.yes');
+    if (this.index !== index || this.finished) return;
+    await this.ctx.tw.wait(0.5);
+    if (this.index !== index || this.finished) return;
+    return this.next();
+  }
+
+  /**
+   * Cards side by side under the small big plant, as large as the view allows (never below their drawn size), the
+   * group centred between the top controls and the corner guide's row.
+   */
+  private layoutPackets(v: View) {
+    this.mat.clear();
+    this.stripes.clear();
+    this.signs.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.bigPlant.visible = false;
+    const box = packetBox(v);
+    this.prompt.position.set(v.w / 2, box.prompt);
+    this.prompt.scale.set(box.scale * 0.8);
+    this.cards.forEach((card, k) => {
+      card.node.position.copyFrom(box.cards[k]);
+      this.ctx.tw.kill(card.node.scale);
+      card.node.scale.set(box.scale);
+    });
+  }
+
+  private clearPackets() {
+    for (const card of this.cards.splice(0)) {
+      this.ctx.tw.kill(card.node);
+      this.ctx.tw.kill(card.node.scale);
+      card.node.destroy({ children: true });
+    }
+    this.prompt.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.prompt.removeFromParent();
+    this.packetCheck = false;
+    this.packetLit = null;
+    this.packetHint = false;
+    this.bigPlant.visible = true;
   }
 
   private async guess(rule: Rule) {
@@ -1228,6 +1421,32 @@ class CritterSort implements Game {
     await this.ctx.tw.wait(0.4);
     this.ctx.finish({ misses: this.misses, hints: this.hints });
   }
+}
+
+/** An opened paper seed packet with a picture of the plant its seeds came from (the big plant keeps its tagged pot). */
+function seedPacket(look: { leaves: Leaves; petals: Petals }, petalColor: number, big: boolean): Container {
+  const packet = new Container();
+  packet.addChild(
+    new Graphics()
+      .poly([-92, -70, -70, -88, 70, -88, 92, -70, 92, 84, -92, 84])
+      .fill(cream)
+      .stroke({ width: 5, color: swatch.brown.line, join: 'round' })
+      .moveTo(-92, -70)
+      .lineTo(92, -70)
+      .stroke({ width: 3, color: swatch.brown.line, alpha: 0.6 }),
+  );
+  for (const [dx, dy] of [
+    [-76, -80],
+    [-60, -94],
+    [62, -96],
+    [78, -82],
+  ])
+    packet.addChild(new Graphics().ellipse(dx, dy, 5, 3.2).fill(swatch.brown.fill));
+  const picture = drawPlant(new Graphics(), { ...look, petalColor, pot: 5, big });
+  picture.scale.set(0.82);
+  picture.y = 76;
+  packet.addChild(picture);
+  return packet;
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */

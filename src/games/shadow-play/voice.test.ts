@@ -24,6 +24,8 @@ it('covers the detailed size, miss and mark lines for levels 1–2', () => {
     'shadow.next',
     'shadow.hint.done',
     'shadow.done',
+    'shadowtwo.start',
+    'shadowtwo.done',
   ]);
   for (const cutout of CUTOUTS) ids.add(sizeLine(cutout));
   // A miss or a hint is about one rail's cut-out, where it stands and where the outline wants it: gather each such
@@ -62,7 +64,7 @@ it('covers turns, swaps and all five mismatch reasons in the new levels', () => 
   const rng = new Rng(82);
   const steps = new Set<string>();
   const faults = new Set<string>();
-  for (const level of [3, 4]) {
+  for (const level of [3, 4, 5]) {
     for (let i = 0; i < 24; i++) {
       const board = boardFor(level, rng);
       for (const start of openArrangements(

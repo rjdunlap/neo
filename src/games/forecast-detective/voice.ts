@@ -86,6 +86,27 @@ export const VOICE = {
     "Yes! {near}'s sky arrives tomorrow, and {far}'s crosses the lake the day after. {first}, then {second}.",
   ],
   'forecast.reveal.6': ['Here come {count} days!'],
+  'forecast.lake3': [
+    'Welcome back to Lantern Lake! Now you forecast {count} days, with the same three rules.',
+  ],
+  'forecast.rules.lake3': [
+    'The outer islands are one more day away. Their skies walk the sandbar, then cross the lake one step wetter, {count} days from now.',
+  ],
+  'forecast.instruct.7': [
+    'Your friend can send {count} clues. Pick a weather for each day, then press Check.',
+  ],
+  'forecast.wind.lake3': ['The wind is blowing from the {side}, past {near}, from {far} and {outer}.'],
+  'forecast.notyet.days': ['The clues settle {when}. Another day could still be more than one weather.'],
+  'forecast.ruledout.far3': [
+    "The {when} brings {island}'s {sky} across the lake, one step wetter, so it can't be {weather}.",
+  ],
+  'forecast.ruledout.lake3': [
+    "The {when} can't be {weather}. Its sky crosses the open lake and gets one step wetter.",
+  ],
+  'forecast.ruledout.all3': [
+    "All {count} days share one wind and one thermometer, so it can't be {first}, {second}, then {third}.",
+  ],
+  'forecast.right.7': ['Yes! {near}, then {far}, then {outer}: {first}, {second}, {third}.'],
   'forecast.real': [
     'Real weather is trickier. Forecasters use lots of measurements and computer models, and forecasts are still sometimes wrong.',
   ],

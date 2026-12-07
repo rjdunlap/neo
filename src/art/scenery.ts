@@ -15,6 +15,15 @@ export interface BackdropStyle {
   clouds?: number;
   sun?: boolean;
   seed?: number;
+  /** Little cut-paper bushes and trees along the far hills' ridges (default on); the ground stays clear for play. */
+  ridgeTrees?: boolean;
+}
+
+/** One bush or tree on a far ridge: its x in design units from the left, its kind and its size. */
+interface RidgeThing {
+  x: number;
+  tree: boolean;
+  k: number;
 }
 
 const skies = new Map<string, Texture>();
@@ -183,6 +192,35 @@ export class Sun extends Container {
   }
 }
 
+/** A lumpy cut-paper bush about 56 × 30 at scale 1, its flat foot at (x, y). */
+function ridgeBush(g: Graphics, x: number, y: number, k: number, color: number) {
+  const pts: number[] = [];
+  const lumps = [
+    [-28, 0],
+    [-27, -12],
+    [-16, -24],
+    [-4, -22],
+    [6, -31],
+    [19, -24],
+    [27, -12],
+    [28, 0],
+  ];
+  for (const [px, py] of lumps) pts.push(x + px * k, y + py * k);
+  g.poly(pts).fill(color);
+}
+
+/** A far lollipop tree about 40 × 66 at scale 1: a little trunk under a round cut crown, its foot at (x, y). */
+function ridgeTree(g: Graphics, x: number, y: number, k: number, crown: number, trunk: number) {
+  g.rect(x - 4 * k, y - 34 * k, 8 * k, 34 * k).fill(trunk);
+  const pts: number[] = [];
+  for (let a = 0; a < 12; a++) {
+    const t = (a / 12) * Math.PI * 2;
+    const r = (a % 2 ? 19 : 22) * k;
+    pts.push(x + Math.cos(t) * r, y - 46 * k + Math.sin(t) * r * 1.05);
+  }
+  g.poly(pts).fill(crown);
+}
+
 /** Sky, sun, drifting clouds and rolling hills, rebuilt to fit any view. */
 export class Backdrop extends Container {
   readonly clouds: Cloud[] = [];
@@ -192,6 +230,8 @@ export class Backdrop extends Container {
   private readonly sky = new Sprite();
   private readonly hills = new Graphics();
   private readonly phases: number[];
+  /** Per hill layer, the bushes and trees on its ridge (none on the ground). */
+  private readonly ridges: RidgeThing[][];
   private view: View;
 
   constructor(
@@ -202,6 +242,24 @@ export class Backdrop extends Container {
     this.view = view;
     const rng = new Rng(style.seed ?? 7);
     this.phases = style.hills.flatMap(() => [rng.range(0, 6.28), rng.range(0, 6.28)]);
+    this.ridges = style.hills.map((_, i) => {
+      const depth = style.hills.length - 1 - i;
+      if (depth === 0 || style.ridgeTrees === false) return [];
+      const r = new Rng((style.seed ?? 7) * 31 + i * 7 + 3);
+      const things: RidgeThing[] = [];
+      // Clumps with gaps, out to the widest view; nearer ridges get bigger, sparser things.
+      for (let x = r.range(-30, 90); x < 3200; x += r.range(140, 320) * (depth === 1 ? 1.15 : 0.9)) {
+        const clump = r.chance(0.45) ? 2 : 1;
+        for (let c = 0; c < clump; c++) {
+          things.push({
+            x: x + c * r.range(44, 64),
+            tree: r.chance(0.4),
+            k: (1.7 * r.range(0.8, 1.15)) / (1 + (depth - 1) * 0.35),
+          });
+        }
+      }
+      return things;
+    });
     this.sky.texture = gradientTexture(style.sky[0], style.sky[1]);
     this.addChild(this.sky);
     if (style.sun) {
@@ -240,6 +298,15 @@ export class Backdrop extends Container {
       g.lineTo(view.w + 20, view.h + 20)
         .closePath()
         .fill(color);
+      // The next layer forward is drawn after these, so it hides their feet: they stand behind its ridge.
+      const dark = toward(color, 0x1f3a24, 0.2);
+      for (const t of this.ridges[i]) {
+        if (t.x > view.w + 60) break;
+        const y =
+          base + amp * (0.6 * Math.sin(t.x * 0.004 + p1) + 0.4 * Math.sin(t.x * 0.011 + p2)) + 10 * t.k;
+        if (t.tree) ridgeTree(g, t.x, y, t.k, dark, toward(color, 0x6b4a30, 0.55));
+        else ridgeBush(g, t.x, y, t.k, toward(color, 0x1f3a24, 0.12));
+      }
     });
     bakePaper(this.hills, view);
   }

@@ -1,3 +1,4 @@
+import type { FinishedMeadows } from '../content/finished-meadows';
 import type { WordKey } from '../content/words/pt-PT';
 import type { LifetimeContext } from '../engine/lifetime';
 import type { Container, Renderer } from 'pixi.js';
@@ -134,6 +135,10 @@ export interface GameModule {
    * the turn prompt. A registry test lists these games.
    */
   upright?: true;
+  /** Optional maximum width of the landscape caption bubble when the board needs the opposite side. */
+  captionBubbleWidth?(level: number): number | undefined;
+  /** When the full intro has a demonstration, speak this level’s opening explanation with it. */
+  demoNarration?(level: number): LineId | undefined;
   /** Levels with an upright layout in a game whose other levels still use the turn prompt. */
   uprightLevels?: readonly number[];
   /** A prompt for the grown-up in early bands (lap and toddler). `{name}` is the child's name. Read through `tipFor`. */
@@ -196,6 +201,8 @@ export interface GameModule {
 export interface RoundResult {
   misses: number;
   hints: number;
+  /** The immutable board ID of a finished Bunny Patches level-5 meadow. */
+  meadowId?: string;
   /**
    * Couch face-off only (the child's shell ignores it). One player's result on their own board, as
    * a number the game says how to compare in `COUCH_INFO`: for example slides over the best route.
@@ -270,6 +277,8 @@ export interface GameContext extends LifetimeContext {
   petName?: string | null;
   /** "Words that matter": the words a grown-up typed on the grown-ups' page (`SaveData.myWords`, Letter Trails level 18). Absent in couch play. */
   myWords?: readonly string[];
+  /** This profile's finished boards and best hint counts, supplied to Bunny Patches level 5. */
+  finishedMeadows?: FinishedMeadows;
   track<T extends Updatable>(obj: T): T;
   untrack(obj: Updatable): void;
   /** Speak an instruction; the pet repeats the latest one when tapped. */

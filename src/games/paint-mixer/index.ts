@@ -57,6 +57,8 @@ export const paintMixer: GameModule = {
   bands: ['school', 'grownup'],
   upright: true,
   levels: (b) => rangeFor(LEVELS, b),
+  // Level 3 brings filling to a line by a "for every" rule (docs/definitions/pet-lessons.md).
+  lessons: [3],
   describeLevel: (l) => planFor(l).name,
   music: STYLES.paint,
   coplayHint:

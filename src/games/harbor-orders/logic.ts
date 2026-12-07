@@ -2,14 +2,18 @@ import type { Rng } from '../../engine/random';
 import { hinted, missEvery, newTally } from '../../progress/coach';
 import type { BandLevels } from '../../progress/difficulty';
 
-export const LEVELS: BandLevels = { grownup: { min: 1, max: 4 } };
+export const LEVELS: BandLevels = { school: { min: 5, max: 5 }, grownup: { min: 1, max: 4 } };
 const DESCRIPTIONS = [
   'Two workshops: fill the order in the given number of mornings.',
   'Better at both: give each workshop work that helps the order leave as soon as possible.',
   'Three workshops: some may split their mornings between crates and boats.',
   'Lanterns too: three workshops share crates, boats and lanterns.',
+  'Three mornings: two workshops with small numbers; give each one the work that fills the order.',
 ];
-export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(Math.max(level, 1), 4) - 1];
+export const describeLevel = (level: number) => DESCRIPTIONS[Math.min(Math.max(level, 1), 5) - 1];
+
+/** Levels whose board opens at the fewest mornings, with no morning buttons and no misses. */
+export const givenMornings = (level: number) => level === 1 || level === 5;
 
 export const GOODS = ['crate', 'boat', 'lantern'] as const;
 export const WORKSHOPS = ['Oar', 'Anchor', 'Bell'] as const;
@@ -30,7 +34,8 @@ export interface Solution {
 }
 
 /** Workshops and goods on a level's board. */
-export const shape = (level: number) => ({ workshops: level >= 3 ? 3 : 2, goods: level >= 4 ? 3 : 2 });
+export const shape = (level: number) =>
+  level === 5 ? { workshops: 2, goods: 2 } : { workshops: level >= 3 ? 3 : 2, goods: level >= 4 ? 3 : 2 };
 
 export const emptyPlan = (rows: number, mornings: number): Plan =>
   Array.from({ length: rows }, () => Array<Good | null>(mornings).fill(null));
@@ -138,6 +143,7 @@ const LEVEL_RULES = [
   { topRate: 5, mornings: [3, 4], cut: 2, maxPlans: 2 },
   { topRate: 5, mornings: [3, 4], cut: 2, maxPlans: 4 },
   { topRate: 5, mornings: [3, 4], cut: 2, maxPlans: 6 },
+  { topRate: 3, mornings: [3, 3], cut: 1, maxPlans: Infinity },
 ] as const;
 
 /** Fewest-morning plans that use every morning of every workshop; the level's row caps these. */
@@ -146,6 +152,8 @@ export const fullPlans = (solution: Solution) =>
 
 /** The level's own rule about who is best at what. */
 function bestMakerRule(level: number, order: Order): boolean {
+  // The school form has no best-maker rule: most-of failing is its catch.
+  if (level === 5) return true;
   if (level > 2) return level === 3 || !eachGoodHasItsOwnBest(order);
   const [a, b] = order.rates;
   const product = (a[0] - b[0]) * (a[1] - b[1]);
@@ -190,10 +198,17 @@ const FALLBACKS: Order[] = [
     ],
     wanted: [11, 11, 7],
   },
+  {
+    rates: [
+      [3, 2],
+      [3, 1],
+    ],
+    wanted: [5, 6],
+  },
 ];
 
 export function generate(level: number, rng: Rng): { order: Order; solution: Solution; draws: number } {
-  level = Math.min(Math.max(level, 1), 4);
+  level = Math.min(Math.max(level, 1), 5);
   const { workshops, goods } = shape(level);
   const rules = LEVEL_RULES[level - 1];
   for (let draws = 1; draws <= 3000; draws++) {

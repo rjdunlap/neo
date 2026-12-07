@@ -101,6 +101,17 @@ export const LEVEL3_OBS: Obs = {
   pale: { A: 'cut', B: 'cut', C: 'covers' },
 };
 export const crossObs = (cross: Cross): Obs => ({ ...LEVEL3_OBS, cross });
+/** Level 4: both rocks cross under sand in B, while one stops under C and the other cuts C. */
+export const LEVEL4_PALE_LAST: Obs = {
+  contacts: { A: 'cut', B: 'cut', C: 'covers' },
+  pale: { A: 'cut', B: 'cut', C: 'cut' },
+};
+export const LEVEL4_DARK_LAST: Obs = {
+  contacts: { A: 'cut', B: 'cut', C: 'cut' },
+  pale: { A: 'cut', B: 'cut', C: 'covers' },
+};
+export const level4Obs = (cross: Cross): Obs =>
+  cross === 'pale-cuts-dark' ? LEVEL4_PALE_LAST : LEVEL4_DARK_LAST;
 
 export type Reason =
   | { rule: 'stack'; lower: Deposit; upper: Deposit }
@@ -226,12 +237,12 @@ export function hintsToFit(r: Ribbon, obs: Obs): number {
 
 /* Levels and the seeded round ----------------------------------------------------------------- */
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 1, max: 3 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 1, max: 4 } };
 
 export const PATTERNS = ['dotted', 'striped', 'pebbled', 'wavy', 'checked'] as const;
 export type Pattern = (typeof PATTERNS)[number];
 
-export type Level = 1 | 2 | 3;
+export type Level = 1 | 2 | 3 | 4;
 
 export interface Round {
   level: Level;
@@ -246,32 +257,33 @@ export interface Round {
   looks: LookId[];
   /** Level 2 only: what the sand hides. */
   truth: Truth;
-  /** Level 3 only: which rock cuts the other under the sand, and the pale rock's colour (never a layer's). */
+  /** Levels 3–4: which rock cuts the other under the sand, and the pale rock's colour (never a layer's). */
   cross?: Cross;
   paleColour?: number;
 }
 
-export const openingObs = (level: Level): Obs =>
-  level === 1 ? LEVEL1_OBS : level === 2 ? SAND_OBS : LEVEL3_OBS;
+export const openingObs = (level: Level, cross?: Cross): Obs =>
+  level === 1 ? LEVEL1_OBS : level === 2 ? SAND_OBS : level === 3 ? LEVEL3_OBS : level4Obs(cross!);
 
 /** Ribbons that need exactly two hints from the opening record: the round never opens nearly solved. */
-export const openingSet = (level: Level): Ribbon[] =>
-  ribbons(level).filter((r) => hintsToFit(r, openingObs(level)) === 2);
+export const openingSet = (level: Level, cross?: Cross): Ribbon[] =>
+  ribbons(level).filter((r) => hintsToFit(r, openingObs(level, cross)) === 2);
 
 export function makeRound(level: number, rng: Rng): Round {
-  const lv: Level = level >= 3 ? 3 : level >= 2 ? 2 : 1;
+  const lv: Level = level >= 4 ? 4 : level >= 3 ? 3 : level >= 2 ? 2 : 1;
   const pats = rng.shuffle([...PATTERNS]);
   const cols = rng.shuffle([0, 1, 2, 3, 4]);
+  const cross = lv >= 3 ? rng.pick(CROSSES) : undefined;
   return {
     level: lv,
     pattern: { A: pats[0], B: pats[1], C: pats[2] },
     colour: { A: cols[0], B: cols[1], C: cols[2] },
     side: rng.chance(0.5) ? 'left' : 'right',
     outline: [0, 1, 2, 3, 4].map(() => rng.range(-1, 1)),
-    opening: [...rng.pick(openingSet(lv))],
-    looks: rng.shuffle([...(lv === 3 ? LOOKS3 : LOOKS)]),
+    opening: [...rng.pick(openingSet(lv, cross))],
+    looks: rng.shuffle([...(lv >= 3 ? LOOKS3 : LOOKS)]),
     truth: rng.chance(0.5) ? 'cut' : 'covers',
-    ...(lv === 3 ? { cross: rng.pick(CROSSES), paleColour: cols[3 + rng.int(0, 1)] } : {}),
+    ...(lv >= 3 ? { cross, paleColour: cols[3 + rng.int(0, 1)] } : {}),
   };
 }
 
@@ -300,15 +312,17 @@ export interface State {
 }
 
 export const obsOf = (s: State): Obs =>
-  s.round.level === 3
-    ? s.record === 'sand'
-      ? LEVEL3_OBS
-      : crossObs(s.round.cross!)
-    : s.record === 'seen'
-      ? LEVEL1_OBS
-      : s.record === 'sand'
-        ? SAND_OBS
-        : sandOffObs(s.round.truth);
+  s.round.level === 4
+    ? level4Obs(s.round.cross!)
+    : s.round.level === 3
+      ? s.record === 'sand'
+        ? LEVEL3_OBS
+        : crossObs(s.round.cross!)
+      : s.record === 'seen'
+        ? LEVEL1_OBS
+        : s.record === 'sand'
+          ? SAND_OBS
+          : sandOffObs(s.round.truth);
 
 export function start(round: Round): State {
   return {
@@ -385,18 +399,28 @@ export function check(s: State): Result {
 export const rightAnswer = (s: State): Answer => (fitting(obsOf(s)).length === 1 ? 'yes' : 'unsure');
 
 /** An order with the cliff's stack (A, B, C) that breaks a visible contact: the one the pet plays to show why only one fits. */
-export const brokenNeighbour = (obs: Obs): Ribbon | undefined =>
-  RIBBONS.find((r) => whyNot(r, obs)?.rule === 'cut' || whyNot(r, obs)?.rule === 'cover');
+export const brokenNeighbour = (obs: Obs, level = 1): Ribbon | undefined => {
+  if (level === 4) {
+    const fit = fitting(obs)[0];
+    return fit ? fit.map((c) => (c === 'X' ? 'Y' : c === 'Y' ? 'X' : c)) : undefined;
+  }
+  return RIBBONS.find((r) => whyNot(r, obs)?.rule === 'cut' || whyNot(r, obs)?.rule === 'cover');
+};
 
 export function answer(s: State, a: Answer): Result {
   if (s.step !== 'sure') return { state: s, events: [{ kind: 'ignored' }] };
   if (a === rightAnswer(s)) {
-    return { state: nextStep(s, s.round.level === 1 ? 'done' : 'look'), events: [{ kind: 'sure-right' }] };
+    return {
+      state: nextStep(s, s.round.level === 1 || s.round.level === 4 ? 'done' : 'look'),
+      events: [{ kind: 'sure-right' }],
+    };
   }
-  // A wrong Yes (level 2) swaps to the other story that fits; a second wrong Yes swaps back, free. A wrong Not enough
-  // to tell (level 1) shows one other order that keeps the stack but breaks a contact, and her ribbon stays.
+  // A wrong Yes (levels 2–3) swaps to the other story that fits; a second wrong Yes swaps back, free. A wrong Not
+  // enough to tell (levels 1, 4) shows one other order that keeps the stack but breaks a contact, and her ribbon stays.
   const other =
-    a === 'yes' ? fitting(obsOf(s)).find((r) => !sameRibbon(r, s.ribbon)) : brokenNeighbour(obsOf(s));
+    a === 'yes'
+      ? fitting(obsOf(s)).find((r) => !sameRibbon(r, s.ribbon))
+      : brokenNeighbour(obsOf(s), s.round.level);
   const ribbon = a === 'yes' && other ? [...other] : s.ribbon;
   if (s.sureMissed)
     return { state: { ...s, ribbon }, events: [{ kind: 'sure-wrong', counted: false, other }] };
@@ -446,8 +470,10 @@ export function hint(s: State): Result {
 }
 
 export const describeLevel = (level: number): string =>
-  level >= 3
-    ? 'Two dark rocks: find which one pushed in first'
-    : level >= 2
-      ? 'Two stories fit: find the look that tells them apart'
-      : 'Put four rock events in the order the cliff shows';
+  level >= 4
+    ? 'Sand on the cliff, one story fits: say when a hidden place changes nothing'
+    : level >= 3
+      ? 'Two dark rocks: find which one pushed in first'
+      : level >= 2
+        ? 'Two stories fit: find the look that tells them apart'
+        : 'Put four rock events in the order the cliff shows';

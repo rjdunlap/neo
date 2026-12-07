@@ -1,6 +1,6 @@
 import type { Graphics } from 'pixi.js';
 import { cream, ink, swatch, wood } from '../../art/palette';
-import { JAR, tenLineAt, type Pebble } from './logic';
+import { JAR, TOP, tenLineAt, type Pebble } from './logic';
 
 /** The pebbles' three colours: lake greys and browns from the palette. */
 export const PEBBLE_TONES = [
@@ -14,7 +14,7 @@ export const JAR_OUTER = { w: JAR.w + 24, h: JAR.h + 56 };
 
 /**
  * The jar, its pile and (levels 1–2) the ten line, fitted in a box centred at (cx, cy) with scale `k`. The inside's
- * floor is at the bottom; the brim line (sixty) at the top of the inside, under the neck.
+ * floor is at the bottom; the brim line (`brimAt`: sixty, or thirty at level 5) at the top of the inside, under the neck.
  */
 export function drawJar(
   g: Graphics,
@@ -24,6 +24,7 @@ export function drawJar(
   pebbles: readonly Pebble[],
   tenLine: boolean,
   poured = false,
+  brimAt = TOP,
 ) {
   const w = JAR.w * k,
     h = JAR.h * k;
@@ -53,11 +54,11 @@ export function drawJar(
     .stroke({ width: Math.max(2, 4 * k), color: wood.line });
   if (tenLine) {
     // The ten line, etched on the glass where ten pebbles reach, with a small 10 beside it.
-    const y = floor - tenLineAt() * k;
+    const y = floor - tenLineAt(brimAt) * k;
     g.moveTo(left - 10 * k, y)
       .lineTo(left + w + 10 * k, y)
       .stroke({ width: Math.max(2, 3.5 * k), color: swatch.red.line, cap: 'round', alpha: 0.8 });
-    const l = tenLabelAt(cx, cy, k);
+    const l = tenLabelAt(cx, cy, k, brimAt);
     g.roundRect(l.x - 18 * k, l.y - 14 * k, 36 * k, 28 * k, 10 * k)
       .fill(cream)
       .stroke({ width: Math.max(1.5, 2.5 * k), color: swatch.red.line });
@@ -65,9 +66,9 @@ export function drawJar(
 }
 
 /** Where the ten line's label goes: on a small card at the line's right end, inside the glass. */
-export function tenLabelAt(cx: number, cy: number, k: number) {
+export function tenLabelAt(cx: number, cy: number, k: number, brim = TOP) {
   const floor = cy + (JAR_OUTER.h * k) / 2 - 12 * k;
-  return { x: cx + (JAR.w * k) / 2 - 20 * k, y: floor - tenLineAt() * k };
+  return { x: cx + (JAR.w * k) / 2 - 20 * k, y: floor - tenLineAt(brim) * k };
 }
 
 /** The player's first-guess flag on a cell: a pole and a pennant in the cell's top-right corner. */

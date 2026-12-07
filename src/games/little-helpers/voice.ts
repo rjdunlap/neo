@@ -50,4 +50,27 @@ export const VOICE = {
   'helperslesson.you': ['Your turn! Start at {m}, count on to {n}, then blow the whistle.'],
   'helperslesson.seewhy': ['Start at the ones holding on, {m}, and count on to {n}.'],
   'helperslesson.gap': ['{gap} more!', 'It needs {gap} more!'],
+  // Level 6's lesson (equal groups) and see-why.
+  'helperslesson.groups.watch': [
+    'Look! {n} of them, and each one needs {m} helpers. I send a team of {m} to each one.',
+  ],
+  'helperslesson.groups.made': ['{n} teams of {m}. Count by {m}: {list}. That makes {total}!'],
+  'helperslesson.groups.think': [
+    'Each one needs {m}. Every team is the same size, so I do not count from one. I count by {m}: {list}.',
+  ],
+  'helperslesson.groups.start': [
+    'Your turn. I send the first team of {m}. You send the others, then blow the whistle.',
+  ],
+  'helperslesson.groups.you': ['Your turn! A team of {m} for each one, then blow the whistle.'],
+  'helperslesson.groups.seewhy': ['Each one needs {m}. Count by {m}: {list}.'],
+  // Level 8's lesson (a big helper counts two).
+  'helperslesson.strong.watch': ['It needs {n}. Watch: a big helper is as strong as two little ones!'],
+  'helperslesson.strong.think': [
+    'It needs {n}. A big helper is as strong as two little ones, so I count two for each big one, then one for each little one.',
+  ],
+  'helperslesson.strong.made': ['Big ones count two, little ones count one. That makes {n}!'],
+  'helperslesson.strong.start': [
+    'Your turn. I send one big helper: that is two already. You make {n}, then blow the whistle.',
+  ],
+  'helperslesson.strong.you': ['Your turn! Make {n}: a big helper counts two. Then blow the whistle.'],
 } satisfies Record<string, string[]>;

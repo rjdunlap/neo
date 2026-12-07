@@ -108,6 +108,9 @@ export const LEVELS: BandLevels = {
   grownup: { min: 7, max: 8 },
 };
 
+/** The levels whose first round opens with the pet's lesson (the module's `lessons`, docs/definitions/pet-lessons.md): two fruit, same as the sign, three fruit. */
+export const LESSON_LEVELS: readonly number[] = [1, 4, 6];
+
 export const planFor = (level: number): TreePlan =>
   PLANS[Math.min(PLANS.length, Math.max(1, Math.floor(level))) - 1];
 export const choosesSign = (level: number) => planFor(level).ops.length > 1;

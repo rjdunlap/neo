@@ -1,1 +1,0 @@
-**Define `drops-journey` *Where it waits*** (docs only; [What comes next](../../definitions/drops-journey.md#what-comes-next), after the built level 4): compare how long water stays at pictured stops using a source-checked sort with no fixed years, and settle which comparisons the round can fairly ask.

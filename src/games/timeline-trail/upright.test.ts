@@ -35,8 +35,8 @@ const rect = (what: string, r: Rect): Target => ({ what, ...centre(r), w: r.w - 
 /** A picked-up thing's touch box: its rectangle and the rim the scene's hit area adds. */
 const held = (what: string, r: Rect): Target => ({ what, ...centre(r), w: CARD_HIT, h: CARD_HIT });
 const top = Math.max(...(['preschool', 'prek', 'school'] as const).map((b) => rangeFor(LEVELS, b).max));
-/** Level 8's scaled line has its own layout, checked below. */
-const levels = Array.from({ length: top - 1 }, (_, i) => i + 1);
+/** Levels 8 and 9's scaled lines have their own layout, checked below (level 8 is covered there). */
+const levels = Array.from({ length: top - 2 }, (_, i) => i + 1);
 
 function check(v: View, targets: Target[], where: string) {
   expect(uprightProblems(v, targets), `${where} at ${Math.round(v.w)} x ${Math.round(v.h)}`).toEqual([]);
@@ -44,7 +44,7 @@ function check(v: View, targets: Target[], where: string) {
 
 describe.each(Object.entries(views))('Timeline Trail upright on %s', (_, v) => {
   it('lists every level of every band', () => {
-    expect(top).toBe(8);
+    expect(top).toBe(9);
     expect(levels).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect(v.h).toBeGreaterThan(v.w);
   });

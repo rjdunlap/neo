@@ -8,7 +8,7 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1, 2, 3, 6, 7, 8 |
+| school | 1, 2, 3, 4, 5, 6, 7, 8 |
 | grown-up | 6, 7, 8 |
 
 | Level | Plays like |
@@ -16,6 +16,8 @@
 | 1 | A whole ribbon: a whole from halves and quarters |
 | 2 | Snip a half: a half, then a quarter that needs the scissors |
 | 3 | Three quarters: ¾ as ½ + ¼, then from two halves with a snip |
+| 4 | Three halves: a ribbon past one whole, then the same length as one and a half |
+| 5 | Five sixths: fit two gifts to ⅚ from halves, thirds and sixths, splitting pieces into sixths when needed |
 | 6 | Whole Switch: one ribbon is a half of the short spool and a quarter of the long one; choose the whole, then name the part |
 | 7 | Ribbon Cases: two gifts share one tray; make three quarters twice, then repair it when the order changes to a whole and a half |
 | 8 | How Many Pieces Fit?: measure a three-quarter ribbon with half-spool pieces, then count one and a half pieces |
@@ -27,6 +29,10 @@
 **Grows into:** two gifts a round; the scissors snip a half into two quarters from level 2; every combination that makes the length is accepted, and a too-long or too-short check shows the gap or overhang
 
 ## Design notes
+
+Level 5 *Five sixths* ([definition](../definitions/ribbon-workshop-five-sixths.md), its own scene in `sixths.ts`; school only): fits two gifts to ⅚ on a 6-tick scale (600 design units per whole = 100 units per sixth). Gift 1 stocks `½, ⅓, ⅙ × 3`; Gift 2 stocks `½ × 2`. Placed pieces stay in a unified 4 × 2 grid of 124 × 124 tiles (`On ribbon` mark, proportional miniature strip, fraction name, and position marker matching the display-only bench segment); tapping a placed tile returns its segment. Scissors split a tray half into three sixths or a third into two sixths (showing the pieces edge to edge inside the original outline before settling into slots; sixths cannot be split, and invalid/other taps disarm scissors). A **Show sixth marks** toggle with a six-stroke icon draws the five interior marks on the spool and faint guides below the bench without scoring as a hint or triggering a split, starting off on each gift. Help uses a breadth-first shortest path over place, return and split (`sixthsHint`, preferring place on ties) and recomputes after every edit.
+
+Level 4 *Three halves* ([definition](../definitions/ribbon-workshop-three-halves.md), the existing gift scene plus a whole card; school only): tag 1 says 3⁄2 and the dashed outline runs past the end of the 1-whole spool. A bench that stops at one whole is a short miss (check, never a trap). A right bench is labelled **1 whole** over its first part and **½** over the rest, and the pet says both names. Tag 2 says 1½ for the same length, and its tray adds a **whole** card, so one whole and a half can be built literally. The plan carries a `tags` field, the voice and tag text key on `compositionKey` (longest first, `w` for the whole card), and the `ribbonlong.*` voice prefix is not rendered (device speech is the fallback). The gift box keeps its end-of-bench spot: it fits on a 390×844 phone and sideways, so the definition's "above the bench" fallback was not needed.
 
 Level 8 *How Many Pieces Fit?* ([definition](../definitions/how-many-pieces-fit.md), its own scene in `fit.ts`; school and `grownup`): a ¾-spool order lies on the bench under the 1-whole spool, and the tray holds two ½-spool pieces. Tag 1 accepts any bench that adds to three ticks: one piece and a snipped half of the other (or three halves of pieces). A second whole piece hangs past the order and misses as `long`; the scissors snip a tray piece into two bits, each half of a piece. Tag 2 keeps the bench with unit brackets (`1 piece`, `½ piece`) and asks how many pieces fit with four answer cards in a seeded order: `1½` is right, `1¼` plays the unit-comparison pulse (two bits make one piece, so the leftover quarter of the spool is half of a piece), `1` and `2` are plain misses. Misses and the glow count per tag; one sticker, also with help. The model is `FitBench` in `logic.ts`.
 

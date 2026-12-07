@@ -329,5 +329,137 @@ export function createSuite({ page, log, launch, finished, screenshot }) {
       'Common Ground 4: window miss, three-wish clash not a miss, blocked way, hints, accepted plan, Try another, Keep passed',
     );
   }
-  return { commonGroundPlay, commonGroundChangePlay, commonGroundTwoPlay, commonGroundThreePlay };
+
+  /**
+   * Common Ground level 5 (school), in portrait: dimmed tray bounce (0 misses), free Ask on a confirmed card (0 misses),
+   * Real need on a guess (1 miss), Phase 1 hint, resolving Phase 1, Phase 2 path miss (2nd miss triggers hint), then ok Visit.
+   */
+  async function commonGroundGuessPlay() {
+    const state = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        return {
+          order: [...g.state.order],
+          guesses: { ...g.state.guesses },
+          resolved: { ...g.state.resolved },
+          selected: g.state.selected,
+          room: [...g.room],
+          misses: g.t.misses,
+          hints: g.t.hints,
+          hint: g.hint,
+          needVisible: g.needBtn.visible,
+          askVisible: g.askBtn.visible,
+          goVisible: g.go.visible,
+          pieceAlpha: g.pieces[0].node.alpha,
+        };
+      });
+    const dragToCell = (piece, cell) =>
+      page.evaluate(
+        async ([piece, cell]) => {
+          const g = neo.scene.game;
+          const node = g.pieces.find((p) => p.piece === piece).node;
+          const c = g.layout.cells[cell];
+          const p = node.parent.toGlobal({ x: c.x, y: c.y });
+          await kit.dragTo(node, { x: p.x, y: p.y + 30 * neo.view.scale }, 18);
+        },
+        [piece, cell],
+      );
+    const selectCard = (piece) =>
+      page.evaluate((piece) => {
+        const card = neo.scene.game.cards.find((c) => c.piece === piece);
+        kit.tapOn(card.root);
+      }, piece);
+    await page.evaluate(() => {
+      kit.store.data.settings.howToCards = false;
+    });
+    await page.setViewportSize({ width: 768, height: 1024 });
+    await launch('common-ground', 5, 'Mia', 'school');
+    await page.waitForTimeout(700);
+    let s = await state();
+    assert.deepEqual([s.needVisible, s.askVisible, s.goVisible], [true, true, false]);
+    assert.ok(s.pieceAlpha < 0.6, 'tray pieces start dimmed in Phase 1');
+    await screenshot('common-ground-guess-portrait');
+
+    // Dragging a dimmed tray piece in Phase 1 bounces back with 0 misses.
+    await dragToCell('drawing', 0);
+    await page.waitForTimeout(300);
+    s = await state();
+    assert.equal(s.misses, 0, 'Phase 1 tray drag gives 0 misses');
+    assert.ok(
+      s.room.every((x) => x === null),
+      'Phase 1 tray piece stays off the floor',
+    );
+
+    // Free Ask on a confirmed card: 0 misses, card remains unresolved.
+    const realPiece = s.order.find((p) => !s.guesses[p]);
+    await selectCard(realPiece);
+    await page.waitForTimeout(150);
+    await page.evaluate(() => kit.tapOn(neo.scene.game.askBtn));
+    await page.waitForTimeout(300);
+    s = await state();
+    assert.equal(s.misses, 0, 'Ask first on a confirmed card is free');
+    assert.equal(s.resolved[realPiece], false, 'confirmed card still needs Real need');
+
+    // Real need on a guess: 1 miss.
+    const guessPiece = s.order.find((p) => s.guesses[p]);
+    await selectCard(guessPiece);
+    await page.waitForTimeout(150);
+    await page.evaluate(() => kit.tapOn(neo.scene.game.needBtn));
+    await page.waitForTimeout(300);
+    s = await state();
+    assert.equal(s.misses, 1, 'Real need on a guess is 1 miss');
+    assert.equal(s.resolved[guessPiece], false);
+
+    // Ask for a hint in Phase 1.
+    await page.evaluate(() => neo.scene.game.askForHint());
+    await page.waitForTimeout(200);
+    s = await state();
+    assert.equal(s.hints, 1);
+    assert.equal(s.hint?.phase, 1);
+
+    // Resolve all cards properly.
+    for (const p of s.order) {
+      s = await state();
+      if (s.resolved[p]) continue;
+      await selectCard(p);
+      await page.waitForTimeout(150);
+      if (s.guesses[p]) await page.evaluate(() => kit.tapOn(neo.scene.game.askBtn));
+      else await page.evaluate(() => kit.tapOn(neo.scene.game.needBtn));
+      await page.waitForTimeout(250);
+    }
+    s = await state();
+    assert.deepEqual([s.needVisible, s.askVisible, s.goVisible], [false, false, true]);
+    assert.equal(s.pieceAlpha, 1, 'tray brightens in Phase 2');
+
+    // Phase 2 path miss (chair on door 6): 2nd miss triggers hint.
+    await dragToCell('drawing', 0);
+    await dragToCell('drums', 2);
+    await dragToCell('reading', 6);
+    await page.evaluate(() => kit.tapOn(neo.scene.game.go));
+    await page.waitForFunction(() => neo.scene.game.hint !== null, null, { timeout: 15000 });
+    s = await state();
+    assert.deepEqual([s.misses, s.hints], [2, 2], 'blocked path is 2nd miss and triggers 2nd hint');
+
+    // Accepted plan (0, 8, 2) -> Visit finishes round.
+    await dragToCell('drawing', 0);
+    await dragToCell('drums', 8);
+    await dragToCell('reading', 2);
+    await page.evaluate(() => kit.tapOn(neo.scene.game.go));
+    await finished('common-ground');
+    const saved = await page.evaluate(() => {
+      const h = kit.store.stats('common-ground').history.at(-1);
+      return [h.level, h.misses, h.hints];
+    });
+    assert.deepEqual(saved, [5, 2, 2], 'level 5 misses and hints are saved');
+    await page.setViewportSize({ width: 1024, height: 768 });
+    log('Common Ground 5: tray bounce, free Ask, guess miss, Phase 1 hint, path miss, and ok Visit passed');
+  }
+
+  return {
+    commonGroundPlay,
+    commonGroundChangePlay,
+    commonGroundTwoPlay,
+    commonGroundThreePlay,
+    commonGroundGuessPlay,
+  };
 }

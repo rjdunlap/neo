@@ -908,6 +908,7 @@ export function createChecks(fixture) {
     'commonGroundChangePlay',
     'commonGroundTwoPlay',
     'commonGroundThreePlay',
+    'commonGroundGuessPlay',
     'dreamCardsPlay',
     'animalCharadesPlay',
     'adventureWalkPlay',
@@ -1349,6 +1350,7 @@ export async function runSuite(suite, fixture) {
     commonGroundChangePlay,
     commonGroundTwoPlay,
     commonGroundThreePlay,
+    commonGroundGuessPlay,
     dreamCardsPlay,
     animalCharadesPlay,
     adventureWalkPlay,
@@ -1451,6 +1453,7 @@ export async function runSuite(suite, fixture) {
     truthBridgePlay,
     workshopDetectivePlay,
     workshopDetectiveThreePlay,
+    workshopDetectiveFourPlay,
     outcropDetectivePlay,
     shadowPlayPlay,
     fenceTheFieldPlay,
@@ -1738,10 +1741,11 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'tidetables') await tideTablesPlay();
   if (suite === 'all' || suite === 'truthbridge') await truthBridgePlay();
   if (suite === 'all' || suite === 'workshopdetective') {
-    // WORKSHOP_LEVELS=2 plays only level 2 (three notes).
-    const levels = (process.env.WORKSHOP_LEVELS ?? '1,2').split(',');
+    // WORKSHOP_LEVELS=3 plays only level 3 (we cannot tell).
+    const levels = (process.env.WORKSHOP_LEVELS ?? '1,2,3').split(',');
     if (levels.includes('1')) await workshopDetectivePlay();
     if (levels.includes('2')) await workshopDetectiveThreePlay();
+    if (levels.includes('3')) await workshopDetectiveFourPlay();
   }
   if (suite === 'all' || suite === 'outcropdetective') await outcropDetectivePlay();
   if (suite === 'all' || suite === 'shadowplay') await shadowPlayPlay();
@@ -1815,12 +1819,13 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'dreamcards') await dreamCardsPlay();
   if (suite === 'all' || suite === 'animalcharades') await animalCharadesPlay();
   if (suite === 'all' || suite === 'commonground') {
-    // COMMON_LEVELS=4 plays only level 4 (grown-up, three residents).
-    const levels = (process.env.COMMON_LEVELS ?? '1,2,3,4').split(',');
+    // COMMON_LEVELS=5 plays only level 5 (school/grown-up, Guess or ask).
+    const levels = (process.env.COMMON_LEVELS ?? '1,2,3,4,5').split(',');
     if (levels.includes('1')) await commonGroundPlay();
     if (levels.includes('2')) await commonGroundChangePlay();
     if (levels.includes('3')) await commonGroundTwoPlay();
     if (levels.includes('4')) await commonGroundThreePlay();
+    if (levels.includes('5')) await commonGroundGuessPlay();
   }
   if (suite === 'all' || suite === 'fingerdemo') await fingerDemos();
   if (suite === 'all' || suite === 'lands') await landsTour();

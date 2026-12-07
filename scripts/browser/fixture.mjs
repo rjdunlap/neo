@@ -43,7 +43,7 @@ export async function createFixture(browser, suite) {
     (suite === 'movienight' && process.env.MOVIE_PHONE === '1') ||
     (suite === 'mossypath' && process.env.MOSSY_ONLY === 'upright') ||
     (suite === 'raingarden' && Number(process.env.FROM_LEVEL) >= 5) ||
-    (suite === 'bunnypatches' && process.env.BUNNY_ONLY === 'upright') ||
+    (suite === 'bunnypatches' && ['upright', 'par'].includes(process.env.BUNNY_ONLY)) ||
     (suite === 'sumcrates' && process.env.SUMCRATES_ONLY === 'upright') ||
     (suite === 'conductor' && process.env.CONDUCTOR_UPRIGHT === '1') ||
     (suite === 'originals' &&
@@ -101,8 +101,8 @@ export async function createFixture(browser, suite) {
     suite === 'bubblecannon' ||
     suite === 'rowtogether' ||
     (suite === 'driftcards' && ['4', '5', '6', '7'].includes(process.env.DRIFT_LEVELS)) ||
-    // Drop's Journey level 4 alone (DROPS_LEVELS=4) plays upright on a 390 × 844 touch phone.
-    (suite === 'dropsjourney' && process.env.DROPS_LEVELS === '4') ||
+    // Filtered Drop's Journey plays in a touch-phone context.
+    (suite === 'dropsjourney' && ['4', '5'].includes(process.env.DROPS_LEVELS)) ||
     // The Mixed-Up Invitations is checked on a touch phone, upright and short, as well as turned.
     suite === 'invitations'
       ? { hasTouch: true, isMobile: true }

@@ -591,7 +591,7 @@ describe("level 4's lesson (docs/definitions/pet-lessons.md)", () => {
   it('opens How far? only, with an example on the lift and a first case across the water for the faded part', async () => {
     const { seaLift } = await import('./index');
     const { makeRound, sameSide, STOPS } = await import('./logic');
-    expect(seaLift.lessons).toEqual([4]);
+    expect(seaLift.lessons).toEqual([1, 4]);
     // The pet's fixed example rides 2 above to 3 below: both stops are on the lift.
     expect(STOPS).toContain(2);
     expect(STOPS).toContain(-3);
@@ -601,5 +601,16 @@ describe("level 4's lesson (docs/definitions/pet-lessons.md)", () => {
         expect(first.kind).toBe('howfar');
         if (first.kind === 'howfar') expect(sameSide(first.howfar)).toBe(false);
       }
+  });
+});
+
+describe("level 1's lesson", () => {
+  it('counts its examples from the water: two above reads 2, three below reads −3, counted one by one', async () => {
+    const { countAloud, numeral, stopName } = await import('./logic');
+    expect(countAloud(0, 2)).toBe('One, two');
+    expect(countAloud(0, -3)).toBe('One, two, three');
+    expect(numeral(2)).toBe('2');
+    expect(numeral(-3)).toBe('−3');
+    expect(stopName(-3)).toBe('three below the water');
   });
 });

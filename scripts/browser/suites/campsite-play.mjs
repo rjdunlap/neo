@@ -24,8 +24,8 @@ export function createSuite({ page, launch, finished, screenshot }) {
           finished: g.finished,
         };
       });
-    // CAMPSITE_LEVELS=2 plays level 2 alone; the default plays both.
-    const levels = (process.env.CAMPSITE_LEVELS ?? '1,2').split(',').map(Number);
+    // CAMPSITE_LEVELS=3 plays level 3 alone; the default plays all three.
+    const levels = (process.env.CAMPSITE_LEVELS ?? '1,2,3').split(',').map(Number);
     if (levels.includes(1)) {
       // Squares counted row by row from 0: R1C2 = 1, R1C3 = 2, R1C4 = 3, R3C3 = 10, R3C4 = 11, R4C1 = 12.
       await page.setViewportSize({ width: 390, height: 844 });
@@ -113,6 +113,43 @@ export function createSuite({ page, launch, finished, screenshot }) {
       b = await state();
       assert.equal(b.finished, true);
       assert.deepEqual([b.misses, b.hints], [1, 1]);
+      await finished('campsite');
+      await page.setViewportSize({ width: 1024, height: 768 });
+    }
+
+    if (levels.includes(3)) {
+      // Level 3 (school and grown-up): a 5 × 5 bigger camp. Five tents refused past the supply, a wrong full camp (one
+      // miss), Hint (one) glowing a stray to pack up, then the rule solver's tents in order and Check camp.
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('campsite', 3);
+      await page.waitForTimeout(400);
+      const mid = await page.evaluate(() => {
+        const g = neo.scene.game;
+        return { n: g.camp.n, trees: g.camp.trees, solution: g.camp.solution, cell: g.cell };
+      });
+      assert.equal(mid.n, 5);
+      assert.equal(mid.trees.length, 5);
+      assert.ok(mid.cell >= 64, `bigger camp squares are ${mid.cell} units`);
+      await screenshot('campsite-3-portrait');
+      const wrong = [...Array(25).keys()]
+        .filter((s) => !mid.trees.includes(s) && !mid.solution.includes(s))
+        .slice(0, 6);
+      for (const s of wrong) await tap(s);
+      assert.equal((await state()).tents.length, 5, 'a sixth tent is refused');
+      await check();
+      let m = await state();
+      assert.equal(m.misses, 1, 'a full wrong bigger camp is one miss');
+      await page.evaluate(() => kit.tapOn(neo.scene.game.hintButton));
+      await page.waitForTimeout(200);
+      assert.equal((await state()).hints, 1, 'Hint counts one');
+      for (const s of wrong.slice(0, 5)) await tap(s);
+      assert.deepEqual((await state()).tents, [], 'every stray tent packed up');
+      for (const s of mid.solution) await tap(s);
+      await check();
+      await page.waitForTimeout(300);
+      m = await state();
+      assert.equal(m.finished, true);
+      assert.deepEqual([m.misses, m.hints], [1, 1]);
       await finished('campsite');
       await page.setViewportSize({ width: 1024, height: 768 });
     }

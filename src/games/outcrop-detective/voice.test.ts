@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  CROSSES,
   LEVEL3_OBS,
   LOOKS,
   LOOKS3,
@@ -9,6 +10,7 @@ import {
   SAND_OBS,
   LEVEL1_OBS,
   hintStep,
+  level4Obs,
   sandOffObs,
   whyNot,
   type Cross,
@@ -20,6 +22,7 @@ import {
   cardLine,
   hintLine,
   hintLine3,
+  hintLine4,
   playLines,
   previewLine,
   whyLine,
@@ -126,5 +129,39 @@ describe('Outcrop Detective voice, level 3', () => {
   it('has the pale card and level 3 previews', () => {
     has(cardLine('Y'));
     LOOKS3.forEach((l) => has(previewLine(l, 3)));
+  });
+});
+
+describe('Outcrop Detective voice, level 4', () => {
+  it('has a reason for every wrong ribbon and a valid hint line for every step without claiming C came last', () => {
+    for (const cross of CROSSES) {
+      const obs = level4Obs(cross);
+      for (const r of RIBBONS5) {
+        const reason = whyNot(r, obs);
+        if (reason) has(whyLine(reason));
+        const step = hintStep(r, obs);
+        if (!step) continue;
+        const id = hintLine4(step, cross);
+        has(id);
+        expect(id).not.toBe('outcrop3.hint.C');
+      }
+    }
+  });
+
+  it('has all level 4 start, wrong-answer, hint and closing lines', () => {
+    for (const id of [
+      'outcrop4.start',
+      'outcrop4.why.cut.C',
+      'outcrop4.why.pale.cut.C',
+      'outcrop4.sure.wrong',
+      'outcrop4.hint.sure',
+      'outcrop4.hint.C.pale',
+      'outcrop4.hint.C.dark',
+      'outcrop4.hint.X.cuts-C',
+      'outcrop4.hint.Y.cuts-C',
+      'outcrop4.close.pale',
+      'outcrop4.close.dark',
+    ] as const)
+      has(id);
   });
 });

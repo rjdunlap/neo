@@ -1,0 +1,5 @@
+# 2026-12-05 — Size Parade level 19 Little claws to long necks (PR #2835)
+
+**Changed:** Size Parade level 19 (school, `order [7, 8, 12, 13, 14, 15, 18, 19]`) from [the definition](../definitions/size-parade-second-dino-pack.md): `DINOS_2` pack, `pack` parameter on `DinoParade` (`dinoPackOf`, `LITTLE_TO_LONG`), four cutouts in `src/art/dinosaurs.ts`, four `sizedino.name.*` lines, the how-to card. Lengths are the definition's table (NHM, AMNH, Britannica, The Canadian Encyclopedia, Britannica Kids); the sources were not re-fetched this session.
+**Ran:** `tsc --noEmit` clean; `npx vitest run src/games/size-parade` (57 pass, 7 new level-19 rule tests: margin, pack choice, nose gap and misleading tails over 120 seeds on 3 layouts, scale, fit and hit areas, school-only range, ghost order, determinism) plus the registry, content and voice-clips suites; `fingerdemo` with `FINGER_ONLY=size-parade FINGER_LEVELS=18,19` PASS (24.5 s, 25.0 s); phone screenshots 390×844 @2x in `docs/screenshots/size-parade-19/` (waiting, line-done, second-line).
+**Not run:** the full browser suites.
