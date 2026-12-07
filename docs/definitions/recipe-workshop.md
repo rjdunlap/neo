@@ -152,7 +152,7 @@ Device and person checks stay open: whether a two-year-old reads the dollop laye
 
 ## What comes next
 
-The study's **C7** chooses one deeper mode after observation; levels 4 (*Mend the bowl*) and 5 (*Same ingredients, different result*) are the school window's candidates and need their own definition. Pet Kitchen's equivalent measures (C5) and Picnic Pantry (C6) proceed independently.
+The study's **C7** chooses one deeper mode after observation; levels 4 (*Mend the bowl*) and 5 (*Same ingredients, different result*) are the school window's candidates and need their own definition (being defined on `claude/nightly-define-recipe-school`). Pet Kitchen's equivalent measures (C5) and Picnic Pantry (C6) proceed independently.
 
 ## Open decisions
 
