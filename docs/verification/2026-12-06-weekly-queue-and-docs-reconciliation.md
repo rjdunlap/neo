@@ -1,0 +1,5 @@
+# 2026-12-06 — Weekly queue and docs reconciliation (PR #2888)
+
+**Changed:** Reconciled `docs/ready/next/`, [READY](../READY.md), and [STUDY-BACKLOG](../STUDY-BACKLOG.md) against `origin/main` (`7121d6a58`). Verified all 9 present `Next ten` items remain unlanded (4 claimed by open PRs, 2 blocked/overlapping), added 5 unclaimed study-backed `Define` lines (`2409`–`2449`: `crossword` 5×5, `two-tablets` level 4, `market-days` level 4, `common-ground` level 6, `recipe-workshop` levels 4–5), and updated stale queue/built notes across `STUDY-BACKLOG.md`.
+**Ran:** `scripts/overlap.sh`, `node scripts/ready.mjs`, `node scripts/sync-agents.mjs --check`, `node scripts/check-links.mjs`, `npm run game-docs`, `npx vitest run scripts/ready.test.mjs scripts/docs-map.test.mjs scripts/verification.test.mjs` (3 files, 12 tests passed), and `git diff --check`.
+**Not run:** `npm run typecheck`, full `npm test`, `npm run build`, and browser/offline suites (docs-only session; CI runs format, lint, `npm test`, and `npm run build`).

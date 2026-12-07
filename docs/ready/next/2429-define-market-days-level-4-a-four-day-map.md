@@ -1,0 +1,1 @@
+**Define `market-days` level 4, a four-day map** (docs only; from [Market Days' Open decisions](../../definitions/market-days.md#open-decisions)): a second map needing four market days, with its own exhaustive uniqueness, chromatic-number and layout check.
