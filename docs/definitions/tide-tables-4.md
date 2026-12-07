@@ -1,6 +1,6 @@
 # Tide Tables, level 4: two harbors
 
-**Defined** 2026-12-07 from the [levels 1–2 definition](tide-tables.md#build-checks)'s later proposals (comparing places). Not built yet. Same three jobs, same tap-a-job-then-a-time interaction as [levels 1–2](tide-tables.md); level 3 is [the falling tide](tide-tables-3.md).
+**Defined** 2026-12-07 from the [levels 1–2 definition](tide-tables.md#build-checks)'s later proposals (comparing places). Built 2026-12-06 (PR #2873). Same three jobs, same tap-a-job-then-a-time interaction as [levels 1–2](tide-tables.md); level 3 is [the falling tide](tide-tables-3.md).
 
 ## What changes
 

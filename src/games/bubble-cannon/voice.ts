@@ -6,6 +6,8 @@ export const VOICE = {
   'bubble-cannon.instruct-post': ['Bounce it off the post to reach your friend!'],
   'bubble-cannon.instruct-bunch': ['Pop the bubble that holds them up!'],
   'bubble-cannon.instruct-bounce': ['Where will it go after the post?'],
+  'bubble-cannon.instruct-par': ['Bring every friend down in as few shots as you can!'],
+  'bubble-cannon.par-board': ['{shots} shots. Par was {par}.'],
   'bubble-cannon.colour': ['A {colour} one!'],
   'bubble-cannon.rainbow': ['A rainbow bubble! It pops whatever it touches.'],
   'bubble-cannon.find': ["That's a {colour} one. Find the {colour}s!"],
@@ -13,6 +15,7 @@ export const VOICE = {
   'bubble-cannon.holds': ['Which bubble holds them up?'],
   'bubble-cannon.drift': ['Bloop! That one floated away.'],
   'bubble-cannon.splash': ['{friend} is down!', 'Splash! {friend} is in the pool!'],
+  'bubble-cannon.let-go': ['Everything lets go! Down they come.'],
   'bubble-cannon.hint': ['See the shining path? Let go along it.'],
   'bubble-cannon.done': ['Every friend is in the tide pool!'],
 } satisfies Record<string, string[]>;

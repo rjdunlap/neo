@@ -1,1 +1,0 @@
-**Define `size-parade` living bird with long-ago dinosaurs** (docs only; from [Size Parade](../../definitions/size-parade-dinosaur-lengths.md#later)'s later note): line up a living bird beside long-ago dinosaurs at one scale, with its own NHM/second-source check and one-fifth margin rule.

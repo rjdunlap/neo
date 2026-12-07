@@ -3,9 +3,11 @@ import { Critter, CRITTERS } from '../../art/critter';
 import { swatch } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { sfx } from '../../audio/sfx';
-import { palmOnGlass } from '../../engine/input';
+import { onTap, palmOnGlass } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
+import { label } from '../../ui/text';
+import { tile } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { bubbleArt, cannonArt, frameArt, poolArt } from './art';
 import {
@@ -15,12 +17,20 @@ import {
   boardLayout,
   CANNON,
   centre,
+  cloneBoard,
   friendsOn,
+  jammed,
   keepOrLoad,
+  letGo,
   loadNext,
+  parAim,
+  parControls,
+  parStart,
+  parStep,
   pathToPost,
   planFor,
   POOL,
+  RESTART,
   roundBoards,
   shoot,
   solve,
@@ -29,6 +39,7 @@ import {
   type Bubble,
   type Cell,
   type Load,
+  type ParLoads,
   type Plan,
   type Pt,
   type Round as BoardRound,
@@ -89,6 +100,13 @@ class BubbleCannon implements Game {
   private hinted = false;
   private clock = 0;
   private landed: Critter[] = [];
+  /** Level 6: the cannon's places and queue position, the shots on this board, the tally and the restart button. */
+  private parLoads: ParLoads | null = null;
+  private shots = 0;
+  private readonly tally = label('', 30);
+  private readonly verdict = label('', 26, swatch.blue.line);
+  private readonly restartButton = new Container();
+  private stacked = false;
 
   constructor(private readonly ctx: GameContext) {
     this.plan = planFor(ctx.level);
@@ -149,6 +167,16 @@ class BubbleCannon implements Game {
       this.touch,
     );
     ctx.stage.addChild(this.back, this.board);
+    if (this.plan.kind === 'par') {
+      this.tally.eventMode = this.verdict.eventMode = 'none';
+      const art = tile(RESTART.w, RESTART.h, 'purple');
+      const text = label('Start\nagain ↺', 24);
+      art.eventMode = text.eventMode = 'none';
+      this.restartButton.addChild(art, text);
+      this.restartButton.hitArea = new Rectangle(-RESTART.w / 2, -RESTART.h / 2, RESTART.w, RESTART.h);
+      onTap(this.restartButton, () => this.restart());
+      ctx.stage.addChild(this.tally, this.verdict, this.restartButton);
+    }
     this.resize(ctx.view);
   }
 
@@ -161,6 +189,14 @@ class BubbleCannon implements Game {
     this.back.resize(v);
     const o = boardLayout(v);
     this.board.position.set(o.x, o.y);
+    if (this.plan.kind === 'par') {
+      const c = parControls(v);
+      this.stacked = c.stacked;
+      this.tally.position.set(c.tally.x, c.tally.y);
+      this.verdict.position.set(c.tally.x, c.tally.y + (c.stacked ? 62 : 34));
+      this.restartButton.position.set(c.button.x, c.button.y);
+      this.drawTally();
+    }
   }
 
   update(dt: number) {
@@ -206,16 +242,19 @@ class BubbleCannon implements Game {
   // ---- Boards ----
 
   private solution(): number | null {
-    if (this.solved === undefined) this.solved = solve(this.state, this.load);
+    if (this.solved === undefined)
+      this.solved = this.plan.kind === 'par' ? parAim(this.state, this.load) : solve(this.state, this.load);
     return this.solved;
   }
 
-  private showBoard(i: number) {
+  /** Show board `i` as drawn; `again` is a restart, which keeps the board's hint (it counts once a board). */
+  private showBoard(i: number, again = false) {
     this.index = i;
     const round = this.rounds[i];
-    this.state = round.board;
+    // A copy, so Start this board again can restore it as drawn.
+    this.state = cloneBoard(round.board);
     this.offColour = 0;
-    this.hinted = false;
+    if (!again) this.hinted = false;
     this.clearGlow();
     for (const n of this.nodes.values()) n.art.destroy({ children: true });
     this.nodes.clear();
@@ -224,10 +263,35 @@ class BubbleCannon implements Game {
     this.poolFriends.removeChildren().forEach((c) => c.destroy({ children: true }));
     for (const [r, row] of this.state.cells.entries())
       for (const [c, b] of row.entries()) if (b) this.addNode({ r, c }, b);
-    this.load = round.first;
-    this.waiting = loadNext(this.state, this.ctx.rng);
+    if (round.par) {
+      // Level 6 loads from the board's queue, never at random, so the reference player sees the same colours.
+      this.parLoads = parStart(this.state, round.par.queue);
+      this.load = this.parLoads.load;
+      this.waiting = this.parLoads.waiting;
+      this.shots = 0;
+      this.verdict.text = '';
+      this.drawTally();
+    } else {
+      this.load = round.first;
+      this.waiting = loadNext(this.state, this.ctx.rng);
+    }
     this.drawLoads();
     this.busy = false;
+  }
+
+  private drawTally() {
+    const par = this.rounds[this.index]?.par;
+    if (!par) return;
+    this.tally.text = this.stacked
+      ? `Shots ${this.shots}\npar ${par.par}`
+      : `Shots ${this.shots} · par ${par.par}`;
+  }
+
+  /** Start this board again: the board as drawn, the queue from its start, the count from 0. Nothing is saved. */
+  restart() {
+    if (this.busy || this.finished || this.aiming) return;
+    sfx.squeak(4);
+    this.showBoard(this.index, true);
   }
 
   private addNode(cell: Cell, b: Bubble): Node {
@@ -360,6 +424,11 @@ class BubbleCannon implements Game {
   private async fire(angle: number) {
     this.busy = true;
     const load = this.load;
+    // Level 6: every bubble fired is a shot, whatever it does.
+    if (this.parLoads) {
+      this.shots++;
+      this.drawTally();
+    }
     const shot = shoot(this.state, load, angle);
     this.clearGlow();
     sfx.whoosh();
@@ -497,9 +566,19 @@ class BubbleCannon implements Game {
   private afterShot(shot: Shot) {
     if (this.finished) return;
     if (!friendsOn(this.state).length) return this.boardDone();
+    if (jammed(this.state)) return this.letGo();
     const prev = this.load;
-    this.load = keepOrLoad(this.state, this.waiting, this.ctx.rng);
-    this.waiting = loadNext(this.state, this.ctx.rng);
+    const queue = this.rounds[this.index].par?.queue;
+    if (this.parLoads && queue) {
+      this.parLoads = parStep(this.state, queue, this.parLoads);
+      // A waiting colour that no longer works is dropped with a soft bloop.
+      if (this.parLoads.dropped) sfx.pop(1);
+      this.load = this.parLoads.load;
+      this.waiting = this.parLoads.waiting;
+    } else {
+      this.load = keepOrLoad(this.state, this.waiting, this.ctx.rng);
+      this.waiting = loadNext(this.state, this.ctx.rng);
+    }
     this.drawLoads();
     if (this.load === 'rainbow') void this.ctx.say('bubble-cannon.rainbow');
     else if (this.load !== prev) void this.ctx.say('bubble-cannon.colour', { colour: this.load });
@@ -508,7 +587,49 @@ class BubbleCannon implements Game {
     this.busy = false;
   }
 
-  private async boardDone() {
+  /**
+   * No load, not even the rainbow, can pop anything while a friend remains (random play can fill row 5 edge to edge): the
+   * beam lets go, everything left comes down, the friends into the tide pool, and the board ends. It counts as the board's
+   * hint (assisted, never a miss); at level 6 the tally stands and par goes unsaid.
+   */
+  private async letGo() {
+    this.clearGlow();
+    const out = letGo(this.state);
+    this.state = out.board;
+    if (!this.hinted) {
+      this.hinted = true;
+      this.hints++;
+    }
+    this.loaded.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.waitingArt.removeChildren().forEach((c) => c.destroy({ children: true }));
+    const said = this.ctx.say('bubble-cannon.let-go');
+    for (const [i, x] of [...out.others, ...out.friends].entries()) {
+      const n = this.nodes.get(key(x));
+      if (!n) continue;
+      this.nodes.delete(key(x));
+      sfx.marimba(Math.max(0, 8 - (i % 9)));
+      const art = n.art;
+      if (n.bubble.friend) {
+        const p = { x: art.x, y: art.y };
+        art.destroy({ children: true });
+        this.toPool(n.bubble.friend, p);
+        continue;
+      }
+      void this.ctx.tw
+        .to(art, { y: BOARD_H + 80, alpha: 0.2 }, { duration: 0.7 + 0.03 * i, ease: ease.inQuad })
+        .then(() => !art.destroyed && art.destroy({ children: true }));
+    }
+    await this.ctx.tw.wait(0.9);
+    if (this.finished) return;
+    sfx.splash();
+    sfx.giggle();
+    await said;
+    if (this.finished) return;
+    return this.boardDone(true);
+  }
+
+  /** Every friend is down (`afterLetGo`: the beam let go, so par goes unsaid). */
+  private async boardDone(afterLetGo = false) {
     this.clearGlow();
     for (const k of this.landed) k.cheer();
     // The bubbles left on the beam pop in a ripple from the middle: a celebration, not a requirement.
@@ -525,6 +646,13 @@ class BubbleCannon implements Game {
     }
     await this.ctx.tw.wait(0.6 + 0.04 * left.length);
     if (this.finished) return;
+    const par = this.rounds[this.index].par;
+    if (par && !afterLetGo) {
+      // Under, on or over par, said in the same voice: nothing marks over par as worse.
+      this.verdict.text = this.shots < par.par ? 'under par' : this.shots === par.par ? 'on par' : 'over par';
+      await this.ctx.say('bubble-cannon.par-board', { shots: this.shots, par: par.par });
+      if (this.finished) return;
+    }
     if (this.index + 1 < this.rounds.length) {
       await this.ctx.tw.wait(0.6);
       if (this.finished) return;

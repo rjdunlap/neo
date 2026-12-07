@@ -69,7 +69,7 @@ export async function createFixture(browser, suite) {
     (suite === 'fruitsums' && process.env.FROM_LEVEL === '8') ||
     (suite === 'meadow' && process.env.MEADOW_LEVELS === '8') ||
     (suite === 'paintmixer' && process.env.PAINT_LEVELS === '9') ||
-    (suite === 'orchard' && process.env.ORCHARD_LEVELS === '10') ||
+    (suite === 'orchard' && ['10', '11'].includes(process.env.ORCHARD_LEVELS)) ||
     (suite === 'sealift' && process.env.SEALIFT_LEVELS === '6') ||
     (suite === 'memorydesk' && ['4', '5'].includes(process.env.MEMORY_DESK_LEVELS)) ||
     (suite === 'measuringpost' && ['5', '6'].includes(process.env.MEASURING_LEVELS)) ||

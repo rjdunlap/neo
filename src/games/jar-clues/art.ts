@@ -59,13 +59,17 @@ export function drawJar(
       .lineTo(left + w + 10 * k, y)
       .stroke({ width: Math.max(2, 3.5 * k), color: swatch.red.line, cap: 'round', alpha: 0.8 });
     const l = tenLabelAt(cx, cy, k, brimAt);
-    g.roundRect(l.x - 18 * k, l.y - 14 * k, 36 * k, 28 * k, 10 * k)
+    const b = tenBadgeScale(k);
+    g.roundRect(l.x - 18 * b, l.y - 14 * b, 36 * b, 28 * b, 10 * b)
       .fill(cream)
-      .stroke({ width: Math.max(1.5, 2.5 * k), color: swatch.red.line });
+      .stroke({ width: Math.max(1.5, 2.5 * b), color: swatch.red.line });
   }
 }
 
 /** Where the ten line's label goes: on a small card at the line's right end, inside the glass. */
+/** The 10 badge's scale: never below 1.1, so its number stays about 10 px on a phone when the jar is drawn small. */
+export const tenBadgeScale = (k: number) => Math.max(k, 1.1);
+
 export function tenLabelAt(cx: number, cy: number, k: number, brim = TOP) {
   const floor = cy + (JAR_OUTER.h * k) / 2 - 12 * k;
   return { x: cx + (JAR.w * k) / 2 - 20 * k, y: floor - tenLineAt(brim) * k };

@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
  * level 3 on a phone held upright: a wrong card and the tick (one miss, the copies line up), Show a hint (one), then
  * the round's own help to the end (1 miss/1 hint). Then upright, level 4 slides on from the Sun to all the galaxies
  * we can see and taps the last stop (0/0), and level 5 (grown-up) does a wrong tick, a hint and the help to the end
- * (1/1).
+ * (1/1). Levels 6–7 (Small stops, upright): level 6 slides in from the ant to the tiny living thing, tapping the pond
+ * swimmer on the way (stop 0) and the tiny thing to finish (0/0); level 7 does a wrong tick, a hint and the help to the
+ * end over three pairs, the first the tiny thing across a red blood cell (1/1).
  */
 export function createSuite({ page, launch, finished, screenshot }) {
   async function zoomWalkPlay() {
@@ -162,6 +164,77 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await finished('zoom-walk');
     assert.equal(seen.size, 3, 'three pairs');
     assert.deepEqual(await score(), [1, 1], 'level 5 saved 1 miss, 1 hint');
+
+    // Level 6 upright: from the ant in to the tiny living thing with real drags; tap the pond swimmer (stop 0) on the way.
+    await launch('zoom-walk', 6, 'Mia', 'school');
+    await page.waitForTimeout(800);
+    s = await state();
+    assert.equal(s.level, 6);
+    assert.deepEqual(
+      [s.stops, s.first, s.goal, s.stop],
+      [10, -2, -2, 1],
+      'level 6 starts at the ant, ten ticks from -2',
+    );
+    const tickOf = (st) =>
+      page.evaluate((st) => {
+        const l = neo.scene.game.l;
+        return { x: l.track.x0 + ((l.track.x1 - l.track.x0) * (st - l.first)) / (l.stops - 1), y: l.track.y };
+      }, st);
+    for (let stop = 0; stop >= -2; stop--) {
+      await ready();
+      const h = await page.evaluate(() => neo.scene.game.boxOf('handle'));
+      const to = await tickOf(stop);
+      const a = await css(h.x, h.y);
+      const b = await css(to.x, to.y);
+      await page.evaluate(([a, b]) => kit.drag(kit.line(a, b, 10)), [a, b]);
+      await page.waitForTimeout(500);
+      s = await state();
+      assert.equal(s.stop, stop, `the handle rests at stop ${stop}`);
+      if (stop === 0) {
+        await tapBox(0); // the pond swimmer: its name, then the comparison
+        await page.waitForTimeout(300);
+      }
+      if (stop === -1) {
+        await page.waitForTimeout(400);
+        await screenshot('zoom-walk-6-cell-phone');
+      }
+    }
+    assert.equal((await state()).finished, false, 'reaching the tiny thing alone does not finish');
+    await tapBox(-2);
+    await finished('zoom-walk');
+    assert.deepEqual(await score(), [0, 0], 'level 6 saved no miss, no hint');
+
+    // Level 7 upright: the tiny thing across a red blood cell first (a few), then two more pairs.
+    await launch('zoom-walk', 7, 'Mia', 'school');
+    await page.waitForTimeout(800);
+    s = await state();
+    assert.equal(s.level, 7);
+    assert.equal(s.pair, -2, 'the first pair is the tiny thing and the red blood cell');
+    assert.equal(s.answer, 'few');
+    assert.equal(s.stop, -1, 'the handle starts at the red blood cell');
+    await tapBox('tens');
+    await tapBox('check');
+    assert.equal((await state()).misses, 1, 'a wrong tick is one miss');
+    await page.waitForTimeout(900);
+    await screenshot('zoom-walk-7-fit-phone');
+    await ready();
+    await page.evaluate(() => neo.scene.game.askForHint());
+    await page.evaluate(() => neo.scene.game.askForHint());
+    assert.equal((await state()).hints, 1, 'Show a hint counts once per pair');
+    const asked = [];
+    for (let k = 0; k < 20; k++) {
+      await ready();
+      s = await state();
+      if (s.finished) break;
+      if (asked.at(-1) !== s.pair) asked.push(s.pair);
+      if (s.pick === s.answer) await tapBox('check');
+      else await tapBox(s.answer);
+    }
+    await finished('zoom-walk');
+    assert.equal(asked.length, 3, 'three pairs');
+    assert.ok([-1, 0].includes(asked[1]), 'the second pair is below the ant');
+    assert.ok(asked[2] >= 1, 'the third pair is from the ant up');
+    assert.deepEqual(await score(), [1, 1], 'level 7 saved 1 miss, 1 hint');
   }
   return { zoomWalkPlay };
 }

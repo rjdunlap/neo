@@ -17,7 +17,11 @@ import {
   framesFor,
   frameKey,
   hintTarget,
+  isSide,
   makeRound,
+  sideAnswer,
+  sideBeds,
+  sideCell,
   shapeOf,
   startPlay,
   waysOf,
@@ -100,6 +104,8 @@ export class BasketOrchard implements Game {
   speaking = 0;
   /** What the bed shows: the dealt saplings, grown trees, or a shape the pet planted. */
   shown: (Deal & { grown: boolean }) | null = null;
+  /** Level 11: the pair a right claim grew, kept while the pet names it (the state has already moved on). */
+  private shownPair: readonly number[] | null = null;
   readonly up = new Container();
   readonly down = new Container();
   readonly card = new Container();
@@ -229,7 +235,9 @@ export class BasketOrchard implements Game {
           ? 'orchard.every'
           : this.level === 10
             ? 'orchard10.instruct'
-            : 'orchard.onerow';
+            : this.level === 11
+              ? 'orchard11.instruct'
+              : 'orchard.onerow';
     await this.talk(this.ctx.instruct(line, { n: this.n ?? 0 }));
     this.busy = false;
     if (!choosing(this.level)) this.redeal();
@@ -280,6 +288,7 @@ export class BasketOrchard implements Game {
       return;
     }
     this.shown = { ...deal(n, this.state.rows), grown: false };
+    this.shownPair = null;
     // A tap during a deal finishes it at once and applies the new count.
     this.drawBed(!this.dealing());
     // After a spoken basket line the deal line waits its turn (see `update`).
@@ -288,7 +297,8 @@ export class BasketOrchard implements Game {
 
   private dealLine() {
     const s = this.shown;
-    if (!s || s.grown || this.finished) return;
+    // Level 11's two deals are in the heading; the pet speaks only claims there.
+    if (!s || s.grown || this.finished || isSide(this.level)) return;
     const id = s.left ? 'orchard.deal' : s.rows === 1 ? 'orchard.dealone' : 'orchard.dealeven';
     void this.talk(this.ctx.say(id, { rows: s.rows, each: s.each, left: s.left }));
   }
@@ -366,8 +376,46 @@ export class BasketOrchard implements Game {
         if (glowed) await this.talk(this.ctx.say('orchard.followglow'));
         break;
       }
+      case 'sideleft':
+      case 'sidefewer': {
+        sfx.boing();
+        this.wobbleStart = this.clock;
+        const pair = before.tasks[before.index].baskets;
+        const short = pair.find((b) => b % before.rows !== 0);
+        // The reason plays while the arrows stay live, so following the glow at once works.
+        this.busy = false;
+        void this.talk(
+          (short === undefined
+            ? this.ctx.say('orchard11.fewer', { rows: before.rows })
+            : this.ctx.say('orchard11.leftover', { n: short, left: short % before.rows, rows: before.rows })
+          ).then(() => (glowed && !this.finished ? this.ctx.say('orchard.followglow') : undefined)),
+        );
+        return;
+      }
       case 'claimright': {
         sfx.sparkle();
+        if (isSide(this.level)) {
+          const pair = before.tasks[before.index].baskets;
+          const rows = sideAnswer(pair);
+          this.shown = { ...deal(pair[0], rows), grown: true };
+          this.shownPair = pair;
+          this.drawBed(false, true);
+          await this.talk(
+            this.ctx.say('orchard11.most', {
+              rows,
+              a: pair[0],
+              ea: pair[0] / rows,
+              b: pair[1],
+              eb: pair[1] / rows,
+            }),
+          );
+          if (state.done) return this.end();
+          this.drawCard();
+          await this.talk(this.ctx.instruct('orchard11.nextpair'));
+          this.busy = false;
+          this.redeal();
+          return;
+        }
         if (this.level === 10) {
           // The squarest of its orchards grows, and the pet names every way.
           const [a] = framesFor(n).at(-1)!;
@@ -412,7 +460,9 @@ export class BasketOrchard implements Game {
             ? 'orchard.done.equal'
             : this.level === 10
               ? 'orchard10.done'
-              : 'orchard.done.prime',
+              : this.level === 11
+                ? 'orchard11.done'
+                : 'orchard.done.prime',
         ),
       );
     this.ctx.finish({ misses: this.state.misses, hints: this.state.hints });
@@ -424,9 +474,19 @@ export class BasketOrchard implements Game {
     onTap(this.up, () => this.press({ kind: 'up' }, this.up));
     onTap(this.down, () => this.press({ kind: 'down' }, this.down));
     this.card.eventMode = 'none';
-    onTap(this.act, () => this.press({ kind: choosing(this.level) ? 'claim' : 'plant' }, this.act));
+    const claims = choosing(this.level) || isSide(this.level);
+    onTap(this.act, () => this.press({ kind: claims ? 'claim' : 'plant' }, this.act));
     this.act.addChild(tile(130, 110, 'yellow'));
-    if (this.level === 10) {
+    if (isSide(this.level)) {
+      // Side by side: two small orchards of the same height, 3 rows each.
+      const g = new Graphics();
+      const grid = (x: number, cols: number) => {
+        for (let r = 0; r < 3; r++) for (let c = 0; c < cols; c++) g.circle(x + c * 11, -22 + r * 22, 4.5);
+      };
+      grid(-46, 3);
+      grid(6, 4);
+      this.act.addChild(g.fill(ink));
+    } else if (this.level === 10) {
       // Most ways: three small orchards of different shapes, a picture of "many ways".
       const g = new Graphics();
       const grid = (x: number, y: number, rows: number, cols: number) => {
@@ -486,7 +546,12 @@ export class BasketOrchard implements Game {
     for (const c of this.card.removeChildren()) c.destroy({ children: true });
     this.card.addChild(tile(this.layout?.portrait ? 120 : 130, 120, 'white'));
     const s = this.shown;
-    const rows = this.n === null ? 0 : s?.grown && choosing(this.level) ? s.rows : this.state.rows;
+    const rows =
+      this.n === null
+        ? 0
+        : s?.grown && (choosing(this.level) || isSide(this.level))
+          ? s.rows
+          : this.state.rows;
     const g = new Graphics();
     const gap = Math.min(16, 96 / Math.max(1, rows));
     for (let r = 0; r < rows; r++)
@@ -518,6 +583,7 @@ export class BasketOrchard implements Game {
 
   /** Lay out the bed's saplings (or trees) and the basket's leftover; `fresh` deals them in from the basket. */
   private drawBed(fresh: boolean, growNow = false) {
+    if (isSide(this.level)) return this.drawSide(fresh, growNow);
     const l = this.layout;
     const s = this.shown;
     for (const c of this.bed.removeChildren()) c.destroy({ children: true });
@@ -580,6 +646,80 @@ export class BasketOrchard implements Game {
     if (growNow) this.growStart = this.clock;
     if (!s.grown) this.heading.text = `${s.rows} × ${s.each}${s.left ? ` + ${s.left}` : ''}`;
     else this.heading.text = `${s.rows} × ${s.each} = ${s.rows * s.each}`;
+    this.animate();
+  }
+
+  /** Level 11: both baskets dealt into the same row count, one cell for both so the rows line up. */
+  private drawSide(fresh: boolean, growNow: boolean) {
+    const l = this.layout;
+    const s = this.shown;
+    for (const c of this.bed.removeChildren()) c.destroy({ children: true });
+    for (const c of this.leftover.removeChildren()) c.destroy({ children: true });
+    this.pieces = [];
+    this.drawCard();
+    if (!l || !s) {
+      this.heading.text = '';
+      return;
+    }
+    const pair = this.shownPair ?? this.state.tasks[this.state.index].baskets;
+    const beds = sideBeds(l);
+    const cell = sideCell(l, pair, s.rows);
+    const scale = cell / 80;
+    const fruit = FRUIT[this.round.sapling];
+    const all = pair.reduce((t, n) => t + n - (n % s.rows), 0);
+    const parts: string[] = [];
+    let k = 0;
+    pair.forEach((n, i) => {
+      const d = deal(n, s.rows);
+      const bed = beds[i],
+        box = l.baskets[i];
+      // The basket: its number, and any saplings left over waiting in it.
+      this.leftover.addChild(
+        new Graphics()
+          .roundRect(box.x, box.y, box.w, box.h, 16)
+          .fill(wood.light)
+          .stroke({ width: 4, color: wood.line }),
+      );
+      const t = label(String(n), 26);
+      t.position.set(box.x + box.w / 2, box.y + 24);
+      this.leftover.addChild(t);
+      const cols = Math.max(1, Math.ceil(d.left / 2)),
+        sp = Math.min(28, (box.w - 30) / cols);
+      for (let j = 0; j < d.left; j++) {
+        const g = sapling();
+        g.scale.set(0.42);
+        g.position.set(
+          box.x + box.w / 2 - ((cols - 1) * sp) / 2 + (j % cols) * sp,
+          box.y + (d.left > cols ? 54 : 70) + Math.floor(j / cols) * 28,
+        );
+        this.leftover.addChild(g);
+      }
+      const ox = bed.x + bed.w / 2 - ((d.each - 1) * cell) / 2,
+        oy = bed.y + bed.h / 2 - ((s.rows - 1) * cell) / 2;
+      const origin = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
+      for (let r = 0; r < s.rows; r++)
+        for (let c = 0; c < d.each; c++, k++) {
+          const node = s.grown ? tree(fruit) : sapling();
+          node.scale.set(scale);
+          const to = { x: ox + c * cell, y: oy + r * cell };
+          node.position.set(to.x, to.y);
+          this.bed.addChild(node);
+          this.pieces.push({
+            node,
+            from: origin,
+            to,
+            delay: (k * (DEAL_TIME - 0.15)) / Math.max(1, all),
+            row: r,
+          });
+        }
+      parts.push(`${n}: ${s.rows} rows of ${d.each}${d.left ? ` + ${d.left}` : ''}`);
+    });
+    this.heading.text = parts.join(' · ');
+    if (fresh) {
+      this.dealStart = this.clock;
+      sfx.marimba(3);
+    } else this.dealStart = -Infinity;
+    if (growNow) this.growStart = this.clock;
     this.animate();
   }
 

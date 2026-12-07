@@ -25,10 +25,11 @@ import {
 import {
   BUCKETS,
   SPACE_FROM,
-  STOPS,
   SUN,
+  WATER_FROM,
   ZoomRound,
   bucketsFor,
+  factAt,
   fitLine,
   nearestStop,
   planRound,
@@ -43,44 +44,54 @@ import {
   type ZoomLayout,
 } from './logic';
 
-/** A rising pentatonic step per stop, so sliding out plays a little climbing tune. */
-const STEPS = [0, 2, 4, 7, 9, 12, 14, 15, 16, 17];
-/** How the smaller thing of a pair is named in a question, and the bigger one. */
-const SMALL = [
-  '',
-  'ants',
-  'grown-ups',
-  'blue whales',
-  'tallest mountains',
-  'Moons',
-  'Earths',
-  'Suns',
-  "planets' paths",
-  'Milky Ways',
-];
-const BIG = [
-  '',
-  'a grown-up',
-  'a big blue whale',
-  'the tallest mountain',
-  'the Moon',
-  'the Earth',
-  'the Sun',
-  "the planets' paths",
-  'our galaxy',
-  'all the space we can see',
-];
+/** A rising pentatonic step per stop from −2, so sliding out plays a little climbing tune and sliding in a falling one. */
+const STEPS = [-3, -2, -1, 0, 2, 4, 7, 9, 12, 14, 15, 16, 17];
+const step = (stop: number) => STEPS[stop + 2];
+/** How the smaller thing of a pair is named in a question, and the bigger one, by the pair's smaller stop (−2 to 9). */
+const SMALL: Record<number, string> = {
+  [-2]: 'tiny living things',
+  [-1]: 'red blood cells',
+  0: 'pond swimmers',
+  1: 'ants',
+  2: 'grown-ups',
+  3: 'blue whales',
+  4: 'tallest mountains',
+  5: 'Moons',
+  6: 'Earths',
+  7: 'Suns',
+  8: "planets' paths",
+  9: 'Milky Ways',
+};
+const BIG: Record<number, string> = {
+  [-2]: 'a red blood cell',
+  [-1]: 'a pond swimmer',
+  0: 'a garden ant',
+  1: 'a grown-up',
+  2: 'a big blue whale',
+  3: 'the tallest mountain',
+  4: 'the Moon',
+  5: 'the Earth',
+  6: 'the Sun',
+  7: "the planets' paths",
+  8: 'our galaxy',
+  9: 'all the space we can see',
+};
 const FIT_SECONDS = 1.5;
+/** The pale band of water under the small stops. */
+const WATER = 0xbfe6f0;
 
-const nameLine = (stop: number) => `zoom.name.${STOPS[stop - 1].thing}` as LineId;
-const cmpLine = (k: number) => `zoom.cmp.${k}` as LineId;
+const nameLine = (stop: number) => `zoom.name.${factAt(stop).thing}` as LineId;
+/** The comparison of pair `k`: numbered from the ant up, named by its things below it. */
+const cmpLine = (k: number) =>
+  (k >= 1 ? `zoom.cmp.${k}` : `zoom.cmp.${factAt(k).thing}-${factAt(k + 1).thing}`) as LineId;
 const bucketLine = (b: Bucket) => `zoom.${b}` as LineId;
 
 class ZoomWalk implements Game {
   readonly round: ZoomRound;
   private readonly backdrop: Backdrop;
   private l: ZoomLayout;
-  /** The slider position, 1 (the ant) to 7 (the Sun), or 10 (all the galaxies we can see) at levels 4–5. */
+  /** The slider position, 1 (the ant) to 7 (the Sun), or 10 (all the galaxies we can see) at levels 4–5; from −2 (the
+   * tiny living thing) at levels 6–7. */
   private readonly pos = { p: 1 };
   private rowNow: RowView | null = null;
   private lastStop = 1;
@@ -109,6 +120,7 @@ class ZoomWalk implements Game {
   private sliding = false;
   private saidSpace = false;
   private saidBig = false;
+  private saidSmall = false;
   /** Level 3: the right card pulses from Show a hint until the pair is done. */
   private hintPulse = false;
   private clock = 0;
@@ -120,14 +132,14 @@ class ZoomWalk implements Game {
       { sky: [0xc8f0ec, 0xfff6e0], hills: [0xa9e0d6, 0xc5e7a8], horizon: 0.9, clouds: 2, seed: 731 },
       ctx.view,
     );
-    STOPS.slice(0, this.round.stops).forEach((s) => {
-      const t = thingArt(s.thing);
+    for (let stop = this.round.first; stop <= this.round.last; stop++) {
+      const t = thingArt(factAt(stop).thing);
       t.eventMode = 'none';
       this.things.push(t);
       const d = dotArt(false);
       d.eventMode = 'none';
       this.dots.push(d);
-    });
+    }
     this.fitLayer.eventMode = 'none';
     this.apart.eventMode = 'none';
     this.big.eventMode = 'none';
@@ -162,6 +174,8 @@ class ZoomWalk implements Game {
       p: this.pos.p,
       stop: nearestStop(this.pos.p),
       stops: r.stops,
+      first: r.first,
+      goal: r.mode === 'walk' ? r.goal : null,
       pair: r.mode !== 'walk' ? r.pair : null,
       pairs: r.plan.pairs,
       index: r.index,
@@ -181,16 +195,20 @@ class ZoomWalk implements Game {
 
   /** A start already past the Moon says the side-by-side line (and past the Sun the drawn-big one) first. */
   private async begin() {
-    if (this.round.startStop >= SPACE_FROM) await this.rest(this.round.startStop);
+    const at = this.round.startStop;
+    if (at >= SPACE_FROM || at <= WATER_FROM) await this.rest(at);
     if (this.gone) return;
     void this.instruct();
   }
 
   private instruct() {
     const r = this.round;
-    if (r.mode === 'walk') return this.ctx.instruct(r.level === 4 ? 'zoom.instruct.past' : 'zoom.intro');
+    if (r.mode === 'walk')
+      return this.ctx.instruct(
+        r.level === 4 ? 'zoom.instruct.past' : r.way < 0 ? 'zoom.instruct.in' : 'zoom.intro',
+      );
     const k = r.pair;
-    const vars = { small: SMALL[k], big: BIG[k], along: STOPS[k].axis === 'round' ? 'across' : 'along' };
+    const vars = { small: SMALL[k], big: BIG[k], along: factAt(k + 1).axis === 'round' ? 'across' : 'along' };
     return this.ctx.instruct(r.mode === 'guess' ? 'zoom.instruct.guess' : 'zoom.instruct.check', vars);
   }
 
@@ -214,6 +232,10 @@ class ZoomWalk implements Game {
       this.saidSpace = true;
       await this.ctx.say('zoom.side-by-side');
     }
+    if (stop <= WATER_FROM && !this.saidSmall && !this.dead) {
+      this.saidSmall = true;
+      await this.ctx.say('zoom.side-by-side.small');
+    }
     if (stop > SUN && !this.saidBig && !this.dead) {
       this.saidBig = true;
       await this.ctx.say('zoom.drawn-big');
@@ -232,7 +254,7 @@ class ZoomWalk implements Game {
   private crossTicks() {
     const s = nearestStop(this.pos.p);
     if (s === this.lastStop) return;
-    sfx.bell(STEPS[s - 1], 0.22);
+    sfx.bell(step(s), 0.22);
     this.lastStop = s;
   }
 
@@ -251,19 +273,19 @@ class ZoomWalk implements Game {
     if (this.dead || this.busy || this.sliding || !this.rowNow) return;
     const at = this.scene.toLocal(e.global);
     const stop = thingAt(this.rowNow, at.x, at.y);
-    if (!stop) return;
+    if (stop === null) return;
     void this.tapThing(stop);
   }
 
   private async tapThing(stop: number) {
     const r = this.round;
     const here = nearestStop(this.pos.p);
-    sfx.pop(STEPS[stop - 1]);
+    sfx.pop(step(stop));
     this.bob(stop);
     if (r.tapThing(stop, here)) {
       this.busy = true;
       sfx.tada();
-      await this.ctx.say(r.level === 4 ? 'zoom.sky-end' : 'zoom.sun-end');
+      await this.ctx.say(r.level === 4 ? 'zoom.sky-end' : r.way < 0 ? 'zoom.tiny-end' : 'zoom.sun-end');
       if (this.gone) return;
       await this.ctx.tw.wait(1);
       if (this.gone) return;
@@ -272,12 +294,12 @@ class ZoomWalk implements Game {
       return;
     }
     await this.ctx.say(nameLine(stop));
-    if (this.gone || stop < 2) return;
+    if (this.gone || stop <= r.first) return;
     void this.ctx.say(cmpLine(stop - 1));
   }
 
   private bob(stop: number) {
-    const t = this.things[stop - 1];
+    const t = this.things[stop - this.round.first];
     const y = t.y;
     this.ctx.tw.kill(t);
     void this.ctx.tw.to(t, { y: y - 10 }, { duration: 0.12, ease: ease.outQuad }).then(() => {
@@ -300,7 +322,7 @@ class ZoomWalk implements Game {
       return;
     }
     r.choose(b);
-    sfx.pop(STEPS[i * 2]);
+    sfx.pop(STEPS[i * 2 + 3]);
     void this.ctx.say(bucketLine(b));
     this.buildControls();
   }
@@ -368,12 +390,13 @@ class ZoomWalk implements Game {
     this.finished = true;
     sfx.tada();
     const back = this.pos.p;
-    await this.glide(this.round.stops, 1);
+    await this.glide(this.round.endStop, 1);
     if (this.gone) return;
     await this.glide(back, 1);
     if (this.gone) return;
-    // Levels 4–5 run past the Sun to all the galaxies we can see.
-    await this.ctx.say(this.round.stops > 7 ? 'zoom.done.sky' : 'zoom.done');
+    // Level 5 runs past the Sun to all the galaxies we can see; level 7 down to the tiny living thing.
+    const r = this.round;
+    await this.ctx.say(r.way < 0 ? 'zoom.done.small' : r.last > SUN ? 'zoom.done.sky' : 'zoom.done');
     if (this.gone) return;
     this.ctx.finish({ misses: this.round.misses, hints: this.round.hints });
   }
@@ -396,9 +419,9 @@ class ZoomWalk implements Game {
     const r = this.round;
     r.takeHint();
     if (r.mode === 'walk') {
-      const next = Math.min(r.stops, nearestStop(this.pos.p) + 1);
-      void this.ctx.say('zoom.hint.slide');
-      void this.glideToStop(next);
+      const help = r.helpFor(this.pos.p);
+      void this.ctx.say(r.way < 0 ? 'zoom.hint.slide.in' : 'zoom.hint.slide');
+      if (help && 'stop' in help) void this.glideToStop(help.stop);
       return;
     }
     if (r.mode === 'guess') {
@@ -449,7 +472,7 @@ class ZoomWalk implements Game {
     this.ctx.stage.addChildAt(this.controls, idx);
     old.destroy({ children: true });
     const l = this.l;
-    const ticks = Array.from({ length: l.stops }, (_, i) => tickX(l, i + 1));
+    const ticks = Array.from({ length: l.stops }, (_, i) => tickX(l, l.first + i));
 
     // The track, with a tiny picture of each stop's thing under its tick. A tap on it glides the handle to that tick.
     const track = new Container();
@@ -462,10 +485,11 @@ class ZoomWalk implements Game {
       void this.glideToStop(nearestStop(positionAt(l, at.x)));
     });
     this.controls.addChild(track);
-    STOPS.slice(0, l.stops).forEach((s, i) => {
+    ticks.forEach((x, i) => {
+      const s = factAt(l.first + i);
       const icon = thingIcon(s.thing, 34, s.aspect);
       icon.eventMode = 'none';
-      icon.position.set(ticks[i], l.track.y - 80);
+      icon.position.set(x, l.track.y - 80);
       this.controls.addChild(icon);
     });
 
@@ -531,16 +555,18 @@ class ZoomWalk implements Game {
 
   private handleX() {
     const l = this.l;
-    return l.track.x0 + ((l.track.x1 - l.track.x0) * (this.pos.p - 1)) / (l.stops - 1);
+    return tickX(l, this.pos.p);
   }
 
   /** Places the things at the slider position: cheap, so it runs every frame. */
   private drawScene() {
     const s = this.l.scene;
     const p = this.pos.p;
-    const r = row(s, p, this.l.stops);
+    const r = row(s, p, this.round.last, this.round.first);
     this.rowNow = r;
     const space = Math.min(1, Math.max(0, p - (SPACE_FROM - 1)));
+    // From the pond swimmer down, the ground is a pale band of water.
+    const water = Math.min(1, Math.max(0, WATER_FROM + 1 - p));
     this.sky.clear();
     this.sky.rect(s.x, s.y, s.w, s.h).fill(0xd9f0fb);
     if (space > 0) this.sky.rect(s.x, s.y, s.w, s.h).fill({ color: SPACE, alpha: space });
@@ -554,6 +580,8 @@ class ZoomWalk implements Game {
       .fill(space >= 1 ? SPACE_GROUND : space > 0 ? 0x6f8f5f : 0x9fd27f);
     if (space > 0 && space < 1)
       this.sky.rect(s.x, r.ground, s.w, s.y + s.h - r.ground).fill({ color: SPACE_GROUND, alpha: space });
+    if (water > 0)
+      this.sky.rect(s.x, r.ground, s.w, s.y + s.h - r.ground).fill({ color: WATER, alpha: water });
 
     r.things.forEach((t, i) => {
       const art = this.things[i];
@@ -577,7 +605,7 @@ class ZoomWalk implements Game {
     // The side-by-side badge sits over the round bodies once they are in view; past the Sun the drawn-big frame
     // (a magnifier, no words) takes its place.
     const past = p > SUN + 0.5;
-    this.apart.visible = space >= 1 && !past;
+    this.apart.visible = (space >= 1 && !past) || water >= 1;
     this.apart.position.set(s.x + s.w - 70, s.y + 40);
     this.big.visible = past;
     this.big.position.set(s.x + s.w - 70, s.y + 48);
@@ -590,23 +618,29 @@ class ZoomWalk implements Game {
     g.clear();
     const f = this.fit;
     if (!f) return;
-    const big = r.things[f.k];
+    const big = r.things[f.k + 1 - this.round.first];
     const line = fitLine(f.k, this.l.scene.h);
-    const axis = STOPS[f.k].axis;
+    const axis = factAt(f.k + 1).axis;
     const len = axis === 'up' ? big.h : big.w;
     const shown = len * f.t;
     const color =
-      f.k === 1
-        ? 0x4a3530
-        : f.k === 2
-          ? swatch.orange.fill
-          : f.k === 3
-            ? 0x6f93c9
-            : f.k === 4
-              ? 0x9a8fb4
-              : f.k === 5
-                ? 0xd8d6d0
-                : swatch.blue.fill;
+      f.k === -2
+        ? 0x9fd8c8
+        : f.k === -1
+          ? 0xe0605a
+          : f.k === 0
+            ? 0xe7f3c8
+            : f.k === 1
+              ? 0x4a3530
+              : f.k === 2
+                ? swatch.orange.fill
+                : f.k === 3
+                  ? 0x6f93c9
+                  : f.k === 4
+                    ? 0x9a8fb4
+                    : f.k === 5
+                      ? 0xd8d6d0
+                      : swatch.blue.fill;
     const line2 = f.k === 5 ? 0x9c9a92 : 0x2b2b3a;
     // Where the copies run: up beside a standing thing, along above the whale, across the middle of a round body.
     const start =
@@ -634,7 +668,7 @@ class ZoomWalk implements Game {
     for (let i = 0; i < n; i++) {
       const c = at(line.each * (i + 0.5));
       const e = line.each;
-      if (STOPS[f.k - 1].axis === 'round') {
+      if (factAt(f.k).axis === 'round') {
         g.circle(c.x, c.y, e / 2 - 1)
           .fill({ color, alpha: 0.9 })
           .stroke({ width: 3, color: line2 });
@@ -673,15 +707,15 @@ class ZoomWalk implements Game {
     return this.autotouch();
   }
 
-  /** Walking, slides out a stop at a time, then taps the last thing; otherwise taps the right card (then the tick). */
+  /** Walking, slides a stop at a time toward the goal, then taps its thing; otherwise taps the right card (then the tick). */
   autotouch(): TouchIntent | null {
     if (this.dead || this.busy || this.sliding || !this.handle || this.handle.destroyed) return null;
     const r = this.round;
     if (r.mode === 'walk') {
       const here = nearestStop(this.pos.p);
       if (Math.abs(this.pos.p - here) > 1e-3) return null;
-      if (here < r.stops) {
-        const to = this.controls.toGlobal({ x: tickX(this.l, here + 1), y: this.l.track.y });
+      if (here !== r.goal) {
+        const to = this.controls.toGlobal({ x: tickX(this.l, here + r.way), y: this.l.track.y });
         const local = this.controls.toLocal(to);
         return {
           drag: { on: this.handle, x: 0, y: 0 },
@@ -690,7 +724,7 @@ class ZoomWalk implements Game {
           pause: 0.4,
         };
       }
-      const last = this.rowNow?.touch.find((t) => t.stop === r.stops);
+      const last = this.rowNow?.touch.find((t) => t.stop === r.goal);
       if (!last) return null;
       return { tap: { on: this.sceneHit, x: last.box.x, y: last.box.y }, pause: 1 };
     }

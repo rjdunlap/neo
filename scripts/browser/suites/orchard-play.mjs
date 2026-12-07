@@ -4,7 +4,7 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
   async function orchardPlay() {
     const all = (process.env.ORCHARD_LEVELS || '1,3').split(',').map(Number);
     const levels = all.filter((l) => l <= 3);
-    const basket = (l) => (l >= 4 && l <= 6) || l === 10;
+    const basket = (l) => (l >= 4 && l <= 6) || l === 10 || l === 11;
     if (all.some(basket)) await orchardBaskets(all.filter(basket));
     if (all.some((l) => l >= 7 && l <= 9)) await orchardPath(all.filter((l) => l >= 7 && l <= 9));
     if (!levels.length) {
@@ -170,11 +170,11 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
         await page.setViewportSize({ width: 768, height: 1024 });
         await page.waitForTimeout(400);
       }
-      if (level === 10) {
+      if (level >= 10) {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.waitForTimeout(400);
       }
-      if (level === 10) await launch('orchard-rows', 10, 'Mia', 'grownup');
+      if (level >= 10) await launch('orchard-rows', level, 'Mia', 'grownup');
       else await launch('orchard-rows', level);
       await idle();
       let s = await st();
@@ -243,6 +243,47 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
         await bot(() => neo.scene.finished || neo.scene.game.state.index === 1);
         await bot(() => neo.scene.game.state.loaded !== null || neo.scene.finished);
         await screenshot('orchard-rows-10-phone-second-set');
+        await bot(() => neo.scene.finished);
+        await finished('orchard-rows');
+        assert.deepEqual(await saved(), [2, 1]);
+      } else if (level === 11) {
+        // Side by side: arrows are free, a row count with a short row is one miss (again free), a second wrong count
+        // glows (one hint); the bot finishes both pairs.
+        await screenshot('orchard-rows-11-phone-start');
+        const pair = await page.evaluate(() => neo.scene.game.state.tasks[0].baskets);
+        const g = (a, b) => (b === 0 ? a : g(b, a % b));
+        const answer = g(pair[0], pair[1]);
+        const max = Math.floor(Math.min(...pair) / 2);
+        const fits = (r) => pair.every((n) => n % r === 0);
+        const goTo = async (r) => {
+          while ((await st()).rows !== r) await press((await st()).rows < r ? 'up' : 'down');
+        };
+        const short = [...Array(max - 2).keys()].map((i) => i + 3).filter((r) => !fits(r));
+        await goTo(short[0]);
+        assert.equal((await st()).misses, 0, 'arrows are free');
+        await press('act');
+        s = await st();
+        assert.deepEqual([s.misses, s.hints], [1, 0], 'a short row is one miss');
+        await press('act');
+        assert.equal((await st()).misses, 1, 'claiming it again is free');
+        await goTo([...Array(max - 2).keys()].map((i) => i + 3).find((r) => r !== answer && r !== short[0]));
+        await press('act');
+        s = await st();
+        assert.deepEqual(
+          [s.misses, s.hints, s.glowing],
+          [2, 1, true],
+          'a second wrong count glows: one hint',
+        );
+        await screenshot('orchard-rows-11-phone-glow');
+        await goTo(answer);
+        await page.evaluate(() => kit.tapOn(neo.scene.game.act));
+        await page.waitForTimeout(1500);
+        await screenshot('orchard-rows-11-phone-shared');
+        await page.waitForFunction(() => neo.scene.game.state.index === 1 && !neo.scene.game.busy, null, {
+          timeout: 30000,
+        });
+        await idle();
+        await screenshot('orchard-rows-11-phone-second-pair');
         await bot(() => neo.scene.finished);
         await finished('orchard-rows');
         assert.deepEqual(await saved(), [2, 1]);

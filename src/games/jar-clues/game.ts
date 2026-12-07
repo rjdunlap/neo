@@ -9,7 +9,7 @@ import type { View } from '../../engine/view';
 import { hinted, missEvery, newTally, tally } from '../../progress/coach';
 import { label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
-import { JAR_OUTER, drawCard, drawCross, drawFlag, drawJar, tenLabelAt } from './art';
+import { JAR_OUTER, drawCard, drawCross, drawFlag, drawJar, tenBadgeScale, tenLabelAt } from './art';
 import { boardBox, cardBoxes, cellBox, gridFor, layout, numberAt, type Box, type Layout } from './layout';
 import {
   Misses,
@@ -566,7 +566,7 @@ class JarClues implements Game {
     drawJar(this.jarArt, jb.x, jb.y, k, this.pebbles, tenLine, this.poured > 0, top);
     if (tenLine) {
       const p = tenLabelAt(jb.x, jb.y, k, top);
-      text('10', Math.round(20 * k), p.x, p.y, swatch.red.line);
+      text('10', Math.round(20 * tenBadgeScale(k)), p.x, p.y, swatch.red.line);
     }
 
     // The clue card, the earlier clues and the note.

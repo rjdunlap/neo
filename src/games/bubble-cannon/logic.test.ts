@@ -52,7 +52,8 @@ import {
 } from './logic';
 
 const key = (c: Cell) => c.r * 10 + c.c;
-const LEVEL_IDS = PLANS.map((p) => p.level);
+// Level 6 draws from the frozen bank and has its own tests (par.test.ts).
+const LEVEL_IDS = PLANS.filter((p) => p.kind !== 'par').map((p) => p.level);
 /** A spread of aims including both clamps and the vertical. */
 const SPOT_AIMS = [15, 16.3, 30, 45.5, 60, 75, 89.9, 90, 90.1, 105, 120, 134.5, 150, 163.7, 165];
 

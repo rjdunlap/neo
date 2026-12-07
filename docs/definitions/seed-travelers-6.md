@@ -1,6 +1,6 @@
 # Seed Travelers level 6: Two patches, several plans (definition)
 
-**Status: built 2026-12-02 (PR #2660); see the [game page](../games/seed-travelers.md).** Rung 7 (an evidence mystery) stays as the study records it, one definition per later session.
+**Status: built 2026-12-02 (PR #2660); see the [game page](../games/seed-travelers.md).** Rung 7, *What would tell us?*, is [defined](seed-travelers-7.md) (2026-12-06) on three of this map's paths.
 
 *Game `seed-travelers` · school · defined 2026-12-02 as rung 6 of slice 6 of the [life-science study](../deep-dives/subjects/life-science.md#build-slices-in-order), from the rung 6 row of its [proposed ladder](../deep-dives/subjects/life-science.md#seed-travelers-first-games-proposed-ladder) ("Two arrivals request different units; choose compatible carriers and transfer points on a small visible graph. Plan edits, runs and resets are free; any feasible completed plan wins. Help identifies one useful relocation from a real solution, including undo if needed"), under the decisions delegated on 2026-10-23 (the study's [decided paragraph](../deep-dives/subjects/life-science.md#decisions-for-the-developer)). It reuses the three seeds, the three helpers and the seed–helper table of [level 5](seed-travelers-5.md) unchanged; levels [1–3](seed-travelers.md), [4](seed-travelers-change-one-thing.md) and 5 are unchanged.*
 
