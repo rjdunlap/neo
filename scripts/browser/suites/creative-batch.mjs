@@ -1465,8 +1465,94 @@ export function createSuite({ page, log, ready, scene, tap, screenshot, launch, 
       );
     }
     if ((!only || only === 'tangram') && tangramTap !== 'only')
-      for (let level = fromLevel; level <= Number(process.env.TO_LEVEL || 11); level++) {
+      for (let level = fromLevel; level <= Number(process.env.TO_LEVEL || 12); level++) {
         await launch('tangram-town', level);
+        if (level === 12) {
+          await page.setViewportSize({ width: 768, height: 1024 });
+          await page.waitForTimeout(350);
+          await page.evaluate(async () => {
+            const g = neo.scene.game,
+              L = await import('/src/games/tangram-town/logic.ts');
+            if (g.tops.length !== 4 || g.placed.length !== 0)
+              throw new Error('A blank board and four stacks');
+            // Under two shapes the green arrow only asks for more: no miss, no finish.
+            kit.tapOn(g.finishButton);
+            await kit.sleep(200);
+            if (g.done) throw new Error('The green arrow waits for two shapes');
+            // The node rides 40 units above the finger, so the finger aims 40 lower.
+            const to = (x, y) => g.board.toGlobal({ x, y: y + 40 });
+            await kit.dragTo(g.tops[0].node, to(0, 70), 18);
+            await kit.sleep(300);
+            const square = g.placed[0];
+            if (!square || square.piece.shape !== 'square') throw new Error('The square is on the board');
+            const sq = { ...square.piece };
+            // A roof dropped a little high and to the side snaps flush onto the square's top edge.
+            await kit.dragTo(g.tops[1].node, to(sq.x + 3, sq.y - 118), 18);
+            await kit.sleep(300);
+            const roof = g.placed[1];
+            if (!roof || Math.abs(roof.piece.y - (sq.y - 130)) > 0.5 || Math.abs(roof.piece.x - sq.x) > 0.5)
+              throw new Error(
+                `The roof snaps flush: ${JSON.stringify(roof?.piece)} on ${JSON.stringify(sq)}`,
+              );
+            // Turn and flip the picked roof freely (a button takes one tap per 400 ms), then back to how it was.
+            const press = async (b) => {
+              kit.tapOn(b);
+              await kit.sleep(450);
+            };
+            await press(g.turn);
+            await press(g.flip);
+            if (roof.piece.turns !== 1 || roof.piece.flip !== true)
+              throw new Error('Turn and flip the picked shape');
+            for (const b of [g.turn, g.turn, g.turn, g.flip]) await press(b);
+            if (roof.piece.turns !== 0 || roof.piece.flip !== false)
+              throw new Error('Turned and flipped back');
+            // A tap on a stack puts its shape on the board; dragged back down, it leaves.
+            kit.tapOn(g.tops[2].node);
+            await kit.sleep(300);
+            if (g.placed.length !== 3) throw new Error('A tapped stack places a shape');
+            const third = g.placed[2];
+            await kit.dragTo(
+              third.node,
+              g.board.toGlobal({ x: third.piece.x, y: L.PICTURE_BOX.bottom + 160 }),
+              18,
+            );
+            await kit.sleep(300);
+            if (g.placed.length !== 2 || g.placed.includes(third))
+              throw new Error('Dragged off, a shape leaves');
+          });
+          await screenshot('tangram-town-12-portrait');
+          await tap('neo.scene.game.finishButton');
+          await finished('tangram-town');
+          assert.deepEqual(await score('tangram-town'), [0, 0]);
+          const made = await page.evaluate(() => neo.scene.made);
+          assert.equal(made?.medium, 'tangram', 'the built picture is offered for the treehouse');
+          assert.equal(made.pieces.length, 2);
+          // Kept on request, it hangs on the picture board in creature play.
+          await page.waitForFunction(() => !!neo.scene.after?.keep, null, { timeout: 25000 });
+          await page.waitForTimeout(600);
+          await tap('neo.scene.after.keep');
+          await page.waitForTimeout(300);
+          assert.equal(
+            await page.evaluate(() => kit.store.data.creations.picture.current?.medium),
+            'tangram',
+            'the built picture is kept',
+          );
+          await page.evaluate(async () => {
+            neo.go.room();
+            await kit.until(() => neo.scene.constructor.name === 'PlayScene', 10000);
+          });
+          await page.waitForTimeout(800);
+          assert.ok(
+            await page.evaluate(() => neo.scene.board.children[0]?.children.length === 3),
+            'the board draws its frame and two shapes',
+          );
+          await screenshot('tangram-town-12-kept');
+          await page.setViewportSize({ width: 1024, height: 768 });
+          log(
+            'Tangram Town 12: build and keep, early arrow asked for more, roof snapped flush, turn and flip, tap place, drag off, finished with a picture to keep, portrait passed',
+          );
+          continue;
+        }
         if (level === 11) {
           await page.setViewportSize({ width: 768, height: 1024 });
           await page.waitForTimeout(350);

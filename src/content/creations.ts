@@ -3,8 +3,8 @@ import { ROW_STEPS } from '../games/song-maker/logic';
 
 /**
  * Things she made that can hang in the pet's treehouse: one visual work and one tune. A game hands one over when a
- * round of free making ends; she chooses whether to keep it. A visual work can be a Stamp Studio picture or a
- * Rainbow Fingers painting, and both share the picture board. Keeping is the only way in, and each kind has two
+ * round of free making ends; she chooses whether to keep it. A visual work (a Stamp Studio picture, a Rainbow
+ * Fingers painting, a Pixel Pictures design, a Little Loom cloth or a Tangram Town build) shares the picture board. Keeping is the only way in, and each kind has two
  * places: the one on display and the one before it, so a replaced picture, painting or tune is one touch away.
  * Taking one down leaves the wall empty and keeps that work as the one to bring back. Nothing here is scored,
  * expires or needs her to come back.
@@ -142,8 +142,37 @@ export interface ClothCreation {
   cells: number[];
 }
 
-/** The one picture-board slot is shared by stamped pictures, finger paintings, pixel pictures and rectangular cloth. */
-export type PictureCreation = StampPictureCreation | PaintingCreation | PixelPictureCreation | ClothCreation;
+/** Tangram Town's shapes and tray colors, in the order a saved piece names them (append only). */
+export const TANGRAM_SHAPES = ['square', 'roof', 'triangle', 'rectangle', 'hull', 'parallelogram'] as const;
+export type TangramShapeId = (typeof TANGRAM_SHAPES)[number];
+export const TANGRAM_COLORS = ['pink', 'teal', 'yellow', 'purple'] as const;
+export type TangramColorName = (typeof TANGRAM_COLORS)[number];
+/** A built picture has at least two shapes and at most twelve (Tangram Town's board limit). */
+export const TANGRAM_MIN_PIECES = 2;
+export const TANGRAM_MAX_PIECES = 12;
+
+export interface TangramPieceItem {
+  shape: TangramShapeId;
+  color: TangramColorName;
+  /** Fractions of the board (0 to 1), so the picture draws uniformly on the treehouse board. */
+  x: number;
+  y: number;
+  turns: number;
+  /** Mirrored left to right before turning; omitted when false. */
+  flip?: true;
+}
+
+/** A picture built from shapes in Tangram Town's Build and keep (level 12). */
+export interface TangramCreation {
+  kind: 'picture';
+  medium: 'tangram';
+  version: 1;
+  pieces: TangramPieceItem[];
+}
+
+/** The one picture-board slot is shared by stamped pictures, finger paintings, pixel pictures, cloth and tangrams. */
+export type PictureCreation =
+  StampPictureCreation | PaintingCreation | PixelPictureCreation | ClothCreation | TangramCreation;
 
 /** A song on a loop: which beat (column) and pitch (row, 0 = top) each jelly sits on. */
 export interface TuneCreation {
@@ -238,11 +267,32 @@ function cleanPixelPicture(raw: Record<string, unknown>): PixelPictureCreation |
   return pixels.length ? { kind: 'picture', size, pixels } : null;
 }
 
+function cleanTangramPicture(raw: Record<string, unknown>): TangramCreation | null {
+  if (raw.kind !== 'picture' || raw.version !== 1 || !Array.isArray(raw.pieces)) return null;
+  const pieces: TangramPieceItem[] = [];
+  for (const p of raw.pieces) {
+    if (!isObj(p)) continue;
+    const shape = TANGRAM_SHAPES.find((s) => s === p.shape);
+    const color = TANGRAM_COLORS.find((c) => c === p.color);
+    const x = fraction(p.x);
+    const y = fraction(p.y);
+    if (!shape || !color || x === null || y === null) continue;
+    const turns =
+      typeof p.turns === 'number' && Number.isFinite(p.turns) ? ((Math.round(p.turns) % 4) + 4) % 4 : 0;
+    pieces.push({ shape, color, x, y, turns, ...(p.flip === true ? { flip: true as const } : {}) });
+  }
+  const kept = pieces.slice(0, TANGRAM_MAX_PIECES);
+  return kept.length >= TANGRAM_MIN_PIECES
+    ? { kind: 'picture', medium: 'tangram', version: 1, pieces: kept }
+    : null;
+}
+
 /** A visual work from anything: damaged marks are dropped and the rest bounded; null if too little remains. */
 export function cleanPicture(raw: unknown): PictureCreation | null {
   if (!isObj(raw)) return null;
-  // A malformed tagged cloth never falls through to a different picture representation.
+  // A malformed tagged picture (cloth or tangram) never falls through to a different picture representation.
   if ('medium' in raw || 'cells' in raw) {
+    if (raw.medium === 'tangram') return cleanTangramPicture(raw);
     if (
       raw.kind !== 'picture' ||
       raw.medium !== 'cloth' ||

@@ -18,3 +18,25 @@ it('draws a Butterfly paper copy flipped on the treehouse board, before its turn
   expect(flipped.x).toBeCloseTo(-plain.x);
   board.destroy({ children: true });
 });
+
+it('draws a kept tangram at one uniform scale, mirrored before it turns', () => {
+  const board = pictureBoard({
+    kind: 'picture',
+    medium: 'tangram',
+    version: 1,
+    pieces: [
+      { shape: 'square', color: 'pink', x: 0.5, y: 0.5, turns: 0 },
+      { shape: 'roof', color: 'teal', x: 0.25, y: 0.5, turns: 1, flip: true },
+    ],
+  });
+  const [square, roof] = board.children.slice(-2);
+  expect(square.x).toBeCloseTo(0);
+  expect(square.y).toBeCloseTo(0);
+  expect(square.scale.x).toBeCloseTo(square.scale.y);
+  expect(roof.scale.x).toBeCloseTo(-square.scale.x);
+  expect(roof.scale.y).toBeCloseTo(square.scale.y);
+  expect(roof.rotation).toBeCloseTo(Math.PI / 2);
+  // A quarter of the board left of the middle: 105 board units, scaled.
+  expect(roof.x).toBeCloseTo(-105 * square.scale.y);
+  board.destroy({ children: true });
+});

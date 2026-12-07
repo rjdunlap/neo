@@ -1,5 +1,11 @@
 import type { BandLevels } from '../../progress/difficulty';
 import type { Rng } from '../../engine/random';
+import {
+  TANGRAM_MAX_PIECES,
+  TANGRAM_MIN_PIECES,
+  type TangramColorName,
+  type TangramCreation,
+} from '../../content/creations';
 export type Shape = 'square' | 'roof' | 'triangle' | 'rectangle' | 'hull' | 'parallelogram';
 export interface Piece {
   shape: Shape;
@@ -193,6 +199,11 @@ export interface Plan {
    * shape (DECOYS) that fits nowhere; dropping it on the open shadow is a gentle miss.
    */
   pick?: boolean;
+  /**
+   * Build and keep (level 12, school): a blank board and four reusable shape stacks; she builds any picture, shapes snap
+   * along edges and corners, and the green arrow finishes once two or more sit on the board. Nothing is wrong.
+   */
+  freeBuild?: boolean;
 }
 export const PLANS: readonly Plan[] = [
   {
@@ -281,6 +292,13 @@ export const PLANS: readonly Plan[] = [
     pick: true,
     name: 'Pick the missing piece: one shape is missing; choose it from two in the tray and move it onto its shadow',
   },
+  {
+    pool: ['house'],
+    rotate: true,
+    outlines: false,
+    freeBuild: true,
+    name: 'Build and keep: arrange shapes into your own picture on the board, then tap the green arrow',
+  },
 ];
 /**
  * The wrong shape a pick round may offer for each missing one: never the same shape, never its look-alike (a roof and a
@@ -309,10 +327,19 @@ export interface Build extends Plan {
   preset?: readonly number[];
   /** Pick the missing piece: the wrong shape waiting in the tray beside the right one, the right way up. */
   decoy?: Piece;
+  /** Build and keep: the four reusable stacks in the tray, in tray order (pink, teal, yellow, purple). */
+  trayShapes?: readonly Shape[];
 }
 export function buildFor(level: number, rng: Rng): Build {
   const plan = planFor(level),
     picture = rng.pick(plan.pool);
+  if (plan.freeBuild)
+    return {
+      ...plan,
+      picture,
+      targets: [],
+      trayShapes: ['square', 'roof', 'triangle', rng.pick(['rectangle', 'hull', 'parallelogram'] as const)],
+    };
   return plan.alternatives
     ? {
         ...plan,
@@ -520,5 +547,146 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 11, order: [10, 11, 1, 2] },
   preschool: { min: 2, max: 4 },
   prek: { min: 3, max: 6 },
-  school: { min: 5, max: 9 },
+  school: { min: 5, max: 12, order: [5, 6, 7, 8, 9, 12] },
 };
+
+// ——— Build and keep (level 12) ———
+
+/** The colors of the four tray stacks, in tray order. */
+export const TRAY_COLORS: readonly TangramColorName[] = ['pink', 'teal', 'yellow', 'purple'];
+/** How near (in board units) an edge, a sliding edge, or a corner pulls a dropped shape flush. */
+export const SNAP_EDGE = 22;
+export const SNAP_TANGENT = 26;
+export const SNAP_VERTEX = 26;
+export interface Pt {
+  x: number;
+  y: number;
+}
+/** A shape on the build board: where its centre sits, in board units. */
+export interface PlacedPiece extends Piece {
+  x: number;
+  y: number;
+}
+export interface PlacedTangramPiece extends PlacedPiece {
+  color: TangramColorName;
+}
+type Box = typeof PICTURE_BOX;
+
+/** A shape's corners on the board: mirrored first (if flipped), then quarter-turned, then moved to (x, y), as drawn. */
+export function pieceVertices(piece: Piece, x: number, y: number): Pt[] {
+  const turns = ((piece.turns % 4) + 4) % 4,
+    cos = [1, 0, -1, 0][turns],
+    sin = [0, 1, 0, -1][turns],
+    v = VERTICES[piece.shape],
+    out: Pt[] = [];
+  for (let i = 0; i < v.length; i += 2) {
+    const vx = piece.flip ? -v[i] : v[i];
+    out.push({ x: x + vx * cos - v[i + 1] * sin, y: y + vx * sin + v[i + 1] * cos });
+  }
+  return out;
+}
+
+/** The nearest centre to (x, y) that keeps every corner of the shape on the board. */
+export function clampToBoard(piece: Piece, x: number, y: number, box: Box = PICTURE_BOX): Pt {
+  const vs = pieceVertices(piece, x, y),
+    xs = vs.map((p) => p.x),
+    ys = vs.map((p) => p.y),
+    x0 = Math.min(...xs),
+    x1 = Math.max(...xs),
+    y0 = Math.min(...ys),
+    y1 = Math.max(...ys);
+  const dx = x0 < -box.x ? -box.x - x0 : x1 > box.x ? box.x - x1 : 0;
+  const dy = y0 < box.top ? box.top - y0 : y1 > box.bottom ? box.bottom - y1 : 0;
+  return { x: x + dx, y: y + dy };
+}
+
+/** Each edge of a convex shape with its outward unit normal (pointing away from the shape's middle). */
+function edges(vs: readonly Pt[]) {
+  const cx = vs.reduce((a, p) => a + p.x, 0) / vs.length,
+    cy = vs.reduce((a, p) => a + p.y, 0) / vs.length;
+  return vs.map((a, i) => {
+    const b = vs[(i + 1) % vs.length],
+      len = Math.hypot(b.x - a.x, b.y - a.y);
+    const n = { x: (b.y - a.y) / len, y: -(b.x - a.x) / len },
+      out = ((a.x + b.x) / 2 - cx) * n.x + ((a.y + b.y) / 2 - cy) * n.y >= 0 ? 1 : -1;
+    return { a, b, n: { x: n.x * out, y: n.y * out } };
+  });
+}
+
+/**
+ * Where a dropped shape settles: kept on the board, then pulled flush against the nearest facing edge of another shape
+ * (sliding along it to line up a middle or an end) or onto a nearby corner, whichever moves it least. Away from every
+ * edge and corner it stays where it was dropped; overlapping is never refused, so nothing bounces back as wrong.
+ */
+export function snapPlacement(
+  piece: Piece,
+  x: number,
+  y: number,
+  others: readonly PlacedPiece[],
+  box: Box = PICTURE_BOX,
+): Pt & { snapped: boolean } {
+  const base = clampToBoard(piece, x, y, box);
+  let best: { p: Pt; shift: number; edge: boolean } | null = null;
+  const offer = (p: Pt, edge: boolean) => {
+    const kept = clampToBoard(piece, p.x, p.y, box);
+    if (Math.hypot(kept.x - p.x, kept.y - p.y) > 0.5) return;
+    const shift = Math.hypot(p.x - base.x, p.y - base.y);
+    // Strictly smaller wins, so on a tie an edge (offered before corners) and an earlier shape keep it.
+    if (!best || shift < best.shift - 1e-9 || (edge && !best.edge && Math.abs(shift - best.shift) <= 1e-9))
+      best = { p, shift, edge };
+  };
+  const mine = pieceVertices(piece, base.x, base.y);
+  for (const other of others) {
+    const theirs = pieceVertices(other, other.x, other.y);
+    for (const ea of edges(mine))
+      for (const eb of edges(theirs)) {
+        const nA = ea.n;
+        if (nA.x * eb.n.x + nA.y * eb.n.y > -0.99) continue;
+        const perp = (eb.a.x - ea.a.x) * nA.x + (eb.a.y - ea.a.y) * nA.y;
+        if (Math.abs(perp) > SNAP_EDGE) continue;
+        const t = { x: -nA.y, y: nA.x },
+          on = (p: Pt) => p.x * t.x + p.y * t.y,
+          [a0, a1] = [on(ea.a), on(ea.b)].sort((m, n) => m - n),
+          [b0, b1] = [on(eb.a), on(eb.b)].sort((m, n) => m - n);
+        if (Math.max(b0 - a1, a0 - b1) > SNAP_TANGENT) continue;
+        const shifts = [(b0 + b1) / 2 - (a0 + a1) / 2, b0 - a0, b0 - a1, b1 - a0, b1 - a1];
+        const tan = shifts
+          .filter((d) => Math.abs(d) <= SNAP_TANGENT)
+          .reduce<number | null>((m, d) => (m === null || Math.abs(d) < Math.abs(m) ? d : m), null);
+        offer(
+          { x: base.x + nA.x * perp + t.x * (tan ?? 0), y: base.y + nA.y * perp + t.y * (tan ?? 0) },
+          true,
+        );
+      }
+  }
+  for (const other of others) {
+    const theirs = pieceVertices(other, other.x, other.y);
+    for (const v of mine)
+      for (const u of theirs)
+        if (Math.hypot(u.x - v.x, u.y - v.y) <= SNAP_VERTEX)
+          offer({ x: base.x + (u.x - v.x), y: base.y + (u.y - v.y) }, false);
+  }
+  const won = best as { p: Pt } | null;
+  return won ? { x: won.p.x, y: won.p.y, snapped: true } : { ...base, snapped: false };
+}
+
+/** The built picture as a creation the treehouse can keep: board fractions, at most twelve shapes; null under two. */
+export function toCreation(
+  placed: readonly PlacedTangramPiece[],
+  box: Box = PICTURE_BOX,
+): TangramCreation | null {
+  if (placed.length < TANGRAM_MIN_PIECES) return null;
+  return {
+    kind: 'picture',
+    medium: 'tangram',
+    version: 1,
+    pieces: placed.slice(0, TANGRAM_MAX_PIECES).map((p) => ({
+      shape: p.shape,
+      color: p.color,
+      x: Math.min(1, Math.max(0, (p.x + box.x) / (2 * box.x))),
+      y: Math.min(1, Math.max(0, (p.y - box.top) / (box.bottom - box.top))),
+      turns: ((p.turns % 4) + 4) % 4,
+      ...(p.flip ? { flip: true as const } : {}),
+    })),
+  };
+}
