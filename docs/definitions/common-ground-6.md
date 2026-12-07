@@ -1,6 +1,6 @@
 # Common Ground, level 6: Will it all fit? (definition)
 
-**Defined:** 2026-12-07, docs only, from [Common Ground 5's open decision 4](common-ground-5.md#open-decisions) and the [social-emotional study](../deep-dives/subjects/social-emotional.md#common-ground-first-older-family-case) (deeper session 3: a genuinely infeasible case where showing the conflict and choosing an extra space or a separate scene is a valid ending). Not built. Levels 1–5 are unchanged; every new rule sits beside theirs in `src/games/common-ground/`.
+**Defined:** 2026-12-07, docs only. **Built:** 2026-12-07 (PR #2906) in `src/games/common-ground/` (`logic6.ts`, `round6.ts`, `art.ts`, `layout.ts`, `voice.ts`, `howto.ts`, `game.ts`, `logic6.test.ts`, `play6.test.ts`, `layout4.test.ts`); departures are listed under [As built](#as-built). Defined from [Common Ground 5's open decision 4](common-ground-5.md#open-decisions) and the [social-emotional study](../deep-dives/subjects/social-emotional.md#common-ground-first-older-family-case) (deeper session 3: a genuinely infeasible case where showing the conflict and choosing an extra space or a separate scene is a valid ending). Levels 1–5 are unchanged; every new rule sits beside theirs in `src/games/common-ground/`.
 
 **Fun action and purpose:** level 4's three friends and 3 × 3 floor return, and each round one or two friends' cards ask for a little more. Some rounds the room can hold every need; some rounds it cannot. She arranges the easel, drums and reading chair and presses *Visit*, or she presses **Won't fit**. When the room truly cannot hold everyone, the game shows the conflict, and she chooses an ending: **Porch** (an extra space outside) or **Later** (one friend has the room at another time), then picks a friend whose leaving ends the conflict and arranges the other two. The learning purpose is **telling a hard arrangement from an impossible one, and solving an impossible one with one extra resource** (space or time) instead of breaking someone's need. Neither ending is better, and nobody's need is dropped.
 
@@ -141,3 +141,13 @@ New interaction on an existing game: `npm run typecheck`, `common-ground` rule t
 2. **Free Visits before claiming.** Default: free, because trying the room is how she finds out it cannot fit. Fallback: count failed Visits in fit cases as misses (as level 4) if rounds turn into blind shuffling.
 3. **Two endings with the same rule.** *Porch* and *Later* differ only in the scene and the words; both are accepted, by design (the study names both). A later level could make them differ (the porch holds only quiet things, so the drums cannot go out there).
 4. **Showing the reason.** Default: the game shows the conflict after a right claim. A harder later rung could ask her to point at the clash (the shared spot) before the endings appear.
+
+## As built
+
+- **Rules file.** The level-6 rules live in a new `logic6.ts` beside `logic.ts` (which only gained the level table), rather than in `logic.ts` itself.
+- **Porch position.** Sideways there is no room under the waiting friends, so the porch step sits under the last waiting spot and the friend standing there stands on it; `layout4.test.ts` checks it touches no card, tray piece, button or the other two waiting friends in every view.
+- **Card rows.** An extra need is drawn as a second solid row with a plus (the piece, an arrow and the window, or the window with its middle marked); the star is left off, since a star means a wish at level 4. `veryQuiet` shows the chair, a crossed ring and the drums.
+- **Extra voice lines.** Level 6 cards speak their own need lines (`need6.*`) because level 4's lines mention wishes; *Pick a friend* (`pick6`) follows the first ending, and non-move hints say `hint6`. Every line carries `{name}`.
+- **How-to wording.** The card calls *Later* "the moon (another time)", because the how-to test reserves the word "later" for other levels.
+- **Conflict for `W1`.** The three window cells are outlined and stepping stones show on the door cell and the cell above it.
+- **Repeats.** "Never the same case twice running" holds within a session (module state); it is not saved.

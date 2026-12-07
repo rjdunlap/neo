@@ -34,8 +34,8 @@ for (let a = 0; a < 9; a++)
 
 describe('Common Ground level 5, Guess or ask', () => {
   it('places level 5 at the top of school (skipping 4) and grown-up, with stepLevel and description', () => {
-    expect(LEVELS.school).toEqual({ min: 1, max: 5, order: [1, 2, 3, 5] });
-    expect(LEVELS.grownup).toEqual({ min: 3, max: 5 });
+    expect(LEVELS.school).toEqual({ min: 1, max: 6, order: [1, 2, 3, 5, 6] });
+    expect(LEVELS.grownup).toEqual({ min: 3, max: 6 });
     expect(stepLevel(3, 1, LEVELS.school!)).toBe(5);
     expect(stepLevel(5, -1, LEVELS.school!)).toBe(3);
     expect(describeLevel(5)).toBe('Guess or ask: check which cards are guesses before arranging the room');
