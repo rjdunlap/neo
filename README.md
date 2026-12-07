@@ -65,7 +65,7 @@ Each is one screen with a host who greets her and suggests a game, and shows its
 
 <!-- generated: game counts (npm run game-docs) -->
 
-There are 230 games; the 194 child games are listed below and the 36 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 196 games, and "grown-up" (13 and up) is played by 83 games: the 36 grown-up puzzles and 47 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
+There are 230 games; the 194 child games are listed below and the 36 grown-up puzzles in their own table. "Ages" lists the bands each game has levels for; a person younger or older than those still finds it in its land (behind the signpost if it is for bigger kids) and plays its nearest band. "school" is the early-school band (ages 6–12, made for 6 to 8), played by 197 games, and "grown-up" (13 and up) is played by 83 games: the 36 grown-up puzzles and 47 child games that grow up to it. Each name links to the game's page: its levels, what it starts as and grows into, and its design notes.
 
 <!-- end generated -->
 
@@ -109,7 +109,7 @@ The [verification log](docs/VERIFICATION.md) records which checks each one has p
 | [Pixel Pictures](docs/games/pixel-pictures.md) | preschool–school | Painted Canyon | 13 | copy a small picture square by square |
 | [Cut Along](docs/games/cut-along.md) | toddler–school | Painted Canyon | 11 | tap each thick mark and a pair of big scissors snips it, or put the scissors on the green ring and move them along a dashed line, and the cut piece floats into the host's paper picture |
 | [Draw the Pattern](docs/games/draw-the-pattern.md) | lap–school | Painted Canyon | 12 | the pet starts a line or pattern on a long paper strip with a crayon and she carries on from the green ring, and the strip rolls up into the host's picture |
-| [Recipe Workshop](docs/games/recipe-workshop.md) | toddler–pre-K | Painted Canyon | 3 | tap pots of pretend fruit mash and a white base into a bowl, stir with the spoon until it blends, add a star or leaf and Serve |
+| [Recipe Workshop](docs/games/recipe-workshop.md) | toddler–school | Painted Canyon | 4 | tap pots of pretend fruit mash and a white base into a bowl, stir with the spoon until it blends, add a star or leaf and Serve |
 | [Gear Garden](docs/games/gear-garden.md) | lap–school | Painted Canyon | 5 | tap a machine of equal gears to spin a flower, drop the loose gear into a gap, then choose one of two broken machines, mend it and turn it, hearing whether the last flower turns the same way or the other way |
 | [Gadget Bench](docs/games/gadget-bench.md) | preschool–school | Painted Canyon | 7 | help a neighbor's cart through a pictured path (bumps, a puddle, rain, the dark) by trying wooden parts: big wheels, a float, an umbrella, a lantern, and a flag that does nothing |
 | [Puppet Workshop](docs/games/puppet-workshop.md) | pre-K–school | Painted Canyon | 5 | a little wooden show box: tap the crank and one chain turns the cam inside the box and a flower on the lid together, while a songbird on a rod rises and dips as the cam's bump passes under its flat foot; tap the cam to fit it the other way round and watch the bird bow or stretch when the flower looks at it |

@@ -49,7 +49,7 @@ export const recipeWorkshop: GameModule = {
   challenge: 'logic',
   skills: ['sequencing', 'following-directions', 'cause-and-effect', 'everyday-life'],
   upright: true,
-  bands: ['toddler', 'preschool', 'prek'],
+  bands: ['toddler', 'preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
   music: STYLES.hub,

@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/recipe-workshop; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `recipe-workshop` · **Land:** Painted Canyon · **Ages:** toddler–pre-K · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `recipe-workshop` · **Land:** Painted Canyon · **Ages:** toddler–school · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** sequencing, following-directions, cause-and-effect, everyday-life
 
@@ -11,12 +11,14 @@
 | toddler | 1 |
 | preschool | 1–2 |
 | pre-K | 2–3 |
+| school | 3–4 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | My bowl: any bowl is right |
 | 2 | Follow the picture: one of each, then mix |
 | 3 | Bowls for two: mix, then each friend's topping |
+| 4 | Mend the bowl: fix it from what was done |
 
 <!-- end generated -->
 

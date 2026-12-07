@@ -154,7 +154,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Recipe Workshop
 
-*toddler–pre-K* · [Recipe Workshop](games/recipe-workshop.md)
+*toddler–school* · [Recipe Workshop](games/recipe-workshop.md)
 
 ### Gear Garden
 
