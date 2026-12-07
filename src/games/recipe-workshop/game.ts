@@ -25,6 +25,7 @@ import {
   centre,
   doAction,
   emptyBowl,
+  FRIEND_NAMES,
   grow,
   isFull,
   makeRound,
@@ -192,7 +193,8 @@ class RecipeWorkshop implements Game {
     }
     const first: LineId =
       this.level === 2 ? 'recipe.instruct.2' : this.level === 3 ? 'recipe.instruct.3' : 'recipe.instruct.4';
-    void this.ctx.say(first).then(() => {
+    const friend = FRIEND_NAMES[this.round.friend ?? 'duck'] ?? 'A friend';
+    void this.ctx.say(first, this.level === 4 ? { friend } : undefined).then(() => {
       if (!this.destroyed && r) this.sayRequest(r);
     });
   }

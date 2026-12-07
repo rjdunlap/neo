@@ -5,7 +5,7 @@ export const VOICE = {
   'recipe.instruct.2': ['Make the bowl on the card: one of each, then mix.'],
   'recipe.instruct.3': ['Make a bowl for each friend: one of each, mix, then their topping on top.'],
   'recipe.instruct.4': [
-    "This bowl doesn't match the card yet. The pictures show what was done. Can you mend it?",
+    "{friend} made this bowl, but it doesn't match the card yet. The pictures show what was done. Can you mend it?",
   ],
   'recipe.request.berries': ['One spoon of berries, one spoon of yogurt, then mix.'],
   'recipe.request.apple': ['One spoon of apple, one spoon of yogurt, then mix.'],

@@ -270,6 +270,15 @@ export interface RoundState {
 }
 
 export const FRIENDS: readonly CritterName[] = ['duck', 'bunny', 'cat', 'pig', 'bear', 'dog'];
+/** How a friend is named aloud (level 4's instruction names who made the bowl). */
+export const FRIEND_NAMES: Partial<Record<CritterName, string>> = {
+  duck: 'Duck',
+  bunny: 'Bunny',
+  cat: 'Cat',
+  pig: 'Pig',
+  bear: 'Bear',
+  dog: 'Dog',
+};
 
 /**
  * Level 4's five friend's bowls, as steps over the round's fruit `F`, the card's topper `T` and the other topper `T'`:
