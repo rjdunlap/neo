@@ -1,1 +1,0 @@
-**Define `observatory-files` seeded cases** (docs only; from [Observatory Files](../../definitions/observatory-files.md#later)' later note): a generator for grown-up files beyond the four authored ones that proves a unique answer or a true ambiguity, with its seed rules and pool counts.

@@ -276,4 +276,4 @@ As at level 4, `CaseRound`'s accounting stays unchanged and the case is a third 
 
 ## Later
 
-The Cluster and Two-view files from the [astronomy study](../deep-dives/subjects/astronomy.md#candidates-and-recommended-order) are defined above as levels 4 and 5, which completes the study's three case types. Any tilted-globe daylight seasons case stays separate. Seeded cases (beyond these four authored ones) need a generator that proves a unique answer or a true ambiguity; that is the build's choice to defer.
+The Cluster and Two-view files from the [astronomy study](../deep-dives/subjects/astronomy.md#candidates-and-recommended-order) are defined above as levels 4 and 5, which completes the study's three case types. Any tilted-globe daylight seasons case stays separate. Seeded cases for the chart levels 1–3 are [defined](observatory-files-seeded.md) (2026-12-07): replays deal a fresh case from pools enumerated under rules that prove a unique answer (level 1) or a true ambiguity that one question decides (levels 2–3). Seeds for the cluster and two-view files (levels 4–5) stay later.
