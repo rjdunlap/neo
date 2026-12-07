@@ -185,6 +185,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Adventure Walk 6](definitions/adventure-walk-6.md) | Level 6, a longer map: the friend calls three ways, then two, and she taps each way on its place along a five-place map; school, after level 5; built 2026-12-04 |
 | [Adventure Walk 7](definitions/adventure-walk-7.md) | Level 7, my trail: she draws a way past each of the five places, the friend calls her trail back and the pet walks it; school, before level 6; defined, not built |
 | [Garden Rows level 12](definitions/garden-rows-two-flower-beds.md) | Two-flower beds: a 4×4 bed with two packets, two of each flower in every row and column; school 11–12 |
+| [Garden Rows level 13](definitions/garden-rows-tall-flowers-4.md) | Four tall flowers: the level 11 bee on a 4×4 bed with four heights, two authored boards with all sixteen clues proved unique, school top |
 | [Campsite](definitions/campsite.md) | Puzzle-pages PP6, school level 1: pitch three tents using row and column counts and one shared-edge pairing per tree |
 | [Campsite 2](definitions/campsite-2.md) | Level 2, big camp: a 7 × 7 camp with eight trees for grown-ups, an audited bank and a rule solver for help |
 | [Bunny Patches](definitions/bunny-patches.md) | Puzzle-pages PP3, levels 1–3, plus the grown-up 8×8 [Big meadow par](definitions/bunny-patches.md#big-meadow-par-level-5-grown-up) definition |
