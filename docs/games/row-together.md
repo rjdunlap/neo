@@ -25,7 +25,7 @@
 
 **Starts as:** Tap anywhere to dip both oars, splash and play a note as a log raft carries a picnic to a friend.
 
-**Grows into:** Row one oar each with a grown-up or the pet, then choose the oar opposite the jetty to steer there, then steer around a floating lily pad.
+**Grows into:** Row one oar each with a grown-up or the pet, then choose the oar opposite the jetty to steer there, then steer around a floating lily pad, then match a picture on a board to the sign at one of two jetties.
 
 ## Design notes
 
@@ -36,3 +36,6 @@
 - The 200-unit pads stay full size in portrait and landscape. Pixi draws the river, oars and raft. The chant uses pentatonic synthesized notes, and the game’s speech uses device voices.
 - Level 4, *Lily pads* (preschool 3 to 4): four authored trips, each with one leaf and alternating open water (left, then right), to full-width jetties. The leaf's ripple is 91 units; contact is swept at the fixed step, so a fast pass cannot skip it. A miss is the leaf folding after a stroke touches it, once per trip; watching is never a miss, and the current still delivers the raft. After two misses, each new trip traces the opening, glows the steering oar and counts one hint.
 - A dock arrow (124 units) waits for a tap between trips, and the next trip stays still until she taps it. The round finishes after the fourth arrow, with one sticker, assisted play included.
+- Level 5, *Follow the picture* (pre-K 4 to 5): the river splits round a sandy island into two channels, each ending at a jetty with a sign (star, shell, crab or feather). A picture board stands on a post on the island, where the river splits, and says which sign gets the basket; the basket carries a small picture tag too. The board is not on the start dock as the definition said, because a 120-unit board below the raft collides with the two 200-unit oar pads on phones. Board 96 and signs 104 scene units stay at least 70 view units at the smallest scale (`upright.test.ts`); signs sit beside the friend on each jetty.
+- Four authored trips with a seeded round mirror. A miss is reaching the island's nose after rowing into the wrong channel, once per trip, with a spoken explanation; the other friend shakes its sign and the raft drifts round to the right jetty. Watching is never a miss. After two misses, each new trip starts with the board and matching sign pulsing, a dotted line into the channel and the steering oar glowing, counted as one hint per trip.
+- The four picture names are device speech with the name passed as plain slot text, not separate voice lines. The dock arrow between trips shows the next trip's board and signs while it waits. The ghost finger touches at 0.5, 1.3 and 2.1 seconds, then the arrow.
