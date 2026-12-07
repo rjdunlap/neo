@@ -55,7 +55,9 @@ describe('Garden Rows', () => {
     ]);
     for (const p of PLANS) {
       expect(p.size, p.name).toBeLessThanOrEqual(FLOWER_NAMES.length);
-      expect(p.blanks, p.name).toBeLessThan(p.size * p.size);
+      // The 4 by 4 bee bed (13) starts empty: its sixteen gates decide it.
+      if (p.bee) expect(p.blanks, p.name).toBeLessThanOrEqual(p.size * p.size);
+      else expect(p.blanks, p.name).toBeLessThan(p.size * p.size);
       if (p.mend) expect(p.blanks, p.name).toBe(0);
       expect(p.beds, p.name).toBeGreaterThanOrEqual(1);
     }
@@ -580,11 +582,13 @@ describe('Garden Rows', () => {
     const lines = (bed: Bed) => [...bed, ...bed[0].map((_, c) => bed.map((row) => row[c]))];
 
     it('is appended after the bee as school’s last step, with the earlier plans and bands unchanged', () => {
-      expect(PLANS).toHaveLength(12);
+      expect(PLANS).toHaveLength(13);
+      expect(PLANS[11]).toBe(PAIRS);
       expect(PAIRS).toMatchObject({ size: 4, kinds: 2, rule: 'pairs', blanks: 8, beds: 2 });
       expect(kindsOf(PAIRS)).toBe(2);
       for (const plan of PLANS.slice(0, 11)) expect(kindsOf(plan)).toBe(plan.size);
-      expect(LEVELS.school).toEqual({ min: 3, max: 12, order: [3, 4, 5, 6, 7, 8, 9, 11, 12] });
+      // Four tall flowers (13) is the new top, after Two-flower beds.
+      expect(LEVELS.school).toEqual({ min: 3, max: 13, order: [3, 4, 5, 6, 7, 8, 9, 11, 12, 13] });
       expect(LEVELS.prek).toEqual({ min: 1, max: 3 });
       expect(LEVELS.preschool).toEqual({ min: 1, max: 10, order: [10, 1] });
     });

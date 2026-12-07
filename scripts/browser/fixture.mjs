@@ -34,7 +34,7 @@ export async function createFixture(browser, suite) {
     (suite === 'batch' && ['19', '20'].some((l) => process.env.SAFARI_LEVELS?.split(',').includes(l))) ||
     (suite === 'circuitgarden' && process.env.CIRCUIT_LEVELS === '4') ||
     (suite === 'swingpals' && (process.env.SWING_LEVELS === '9' || process.env.SWING_LEVELS === '10')) ||
-    (suite === 'gardenrows' && process.env.GARDEN_ROWS_ONLY === 'bee') ||
+    (suite === 'gardenrows' && ['bee', 'bee4'].includes(process.env.GARDEN_ROWS_ONLY)) ||
     (suite === 'boltboards' && process.env.BOLT_BOARDS_CASE === 'lap') ||
     (suite === 'logicgrid' && process.env.LOGICGRID_PHONE === '1') ||
     (suite === 'comeback' && process.env.COMEBACK_PHONE === '1') ||

@@ -105,14 +105,22 @@ export const PLANS: RowsPlan[] = [
     blanks: 8,
     beds: 2,
   },
+  {
+    name: 'Four tall flowers: plant four heights to match each gate’s view (4 by 4)',
+    size: 4,
+    rule: 'both',
+    blanks: 16,
+    beds: 1,
+    bee: true,
+  },
 ];
 
 export const LEVELS: BandLevels = {
   // One row (10) opens preschool, then the 3 by 3 rows-only bed.
   preschool: { min: 1, max: 10, order: [10, 1] },
   prek: { min: 1, max: 3 },
-  // Two-flower beds (12) comes after the bee, so the steps she has already reached stay as they are.
-  school: { min: 3, max: 12, order: [3, 4, 5, 6, 7, 8, 9, 11, 12] },
+  // Two-flower beds (12) comes after the bee, so the steps she has already reached stay as they are; the 4 by 4 bee (13) tops it.
+  school: { min: 3, max: 13, order: [3, 4, 5, 6, 7, 8, 9, 11, 12, 13] },
 };
 
 /** How many rows the plan's beds have. */
@@ -363,7 +371,7 @@ export function makeMend(plan: RowsPlan, rng: Rng): Puzzle {
  */
 export function makePuzzle(plan: RowsPlan, rng: Rng): Puzzle {
   if (plan.mend) return makeMend(plan, rng);
-  if (plan.bee) return beePuzzle(rng.int(0, 1));
+  if (plan.bee) return beePuzzle(rng.int(0, 1), plan.size);
   const kinds = chooseKinds(kindsOf(plan), rng);
   for (let attempt = 0; attempt < 60; attempt++) {
     const solution = fullBed(plan.size, plan.rule, rng, rowsOf(plan));
@@ -488,14 +496,27 @@ export function nextMove(
 export type Spot = { r: number; c: number };
 export type Side = 'top' | 'bottom' | 'left' | 'right';
 export const SIDES: readonly Side[] = ['top', 'bottom', 'left', 'right'];
-export const HEIGHTS = ['short', 'medium', 'tall'] as const;
-const INDICES = [0, 1, 2] as const;
-const SPOTS = INDICES.flatMap((r) => INDICES.map((c) => ({ r, c })));
+/** Spoken heights, shortest first; only the 4 by 4 bed (level 13) reaches the giant flower. */
+export const HEIGHTS = ['short', 'medium', 'tall', 'giant'] as const;
+const indices = (n: number) => Array.from({ length: n }, (_, i) => i);
+const spots = (n: number) => indices(n).flatMap((r) => indices(n).map((c) => ({ r, c })));
+
+/** Every order of the heights 0 to n − 1 along one line. */
+function permutations(n: number): number[][] {
+  if (n === 0) return [[]];
+  return permutations(n - 1).flatMap((rest) =>
+    indices(n).map((at) => [...rest.slice(0, at), n - 1, ...rest.slice(at)]),
+  );
+}
+const PERMUTATIONS: Record<number, number[][]> = {};
+const permutationsOf = (n: number) => (PERMUTATIONS[n] ??= permutations(n));
 
 export interface Gate {
   side: Side;
   index: number;
   goal: number;
+  /** The bed's width; 3 when left out (level 11). */
+  size?: number;
 }
 
 export interface BeePuzzle extends Puzzle {
@@ -503,8 +524,17 @@ export interface BeePuzzle extends Puzzle {
   teachingGate: number;
 }
 
-// Flower IDs run from 0 (short) to 2 (tall).
-const BOARDS = [
+interface BeeBoard {
+  solution: number[][];
+  /** A flower planted from the start; the 4 by 4 boards need none. */
+  given?: Spot;
+  /** Top, bottom, left and right, each counted from its own gate inward. */
+  clues: number[][];
+  teachingGate: number;
+}
+
+// Flower IDs run from 0 (short) to 2 (tall), and at 4 by 4 to 3 (giant).
+const BOARDS_3: BeeBoard[] = [
   {
     solution: [
       [0, 1, 2],
@@ -537,29 +567,74 @@ const BOARDS = [
   },
 ];
 
-export function beePuzzle(board: number): BeePuzzle {
-  const { solution, given, clues, teachingGate } = BOARDS[board];
-  const start = emptyBed(3);
-  start[given.r][given.c] = solution[given.r][given.c];
+/**
+ * Four tall flowers (level 13, docs/definitions/garden-rows-tall-flowers-4.md): each board's sixteen clues fit one of
+ * the 576 Latin squares with no flower given, and its one gate of 4 is the teaching gate (a row on A, a column on B).
+ */
+const BOARDS_4: BeeBoard[] = [
+  {
+    solution: [
+      [0, 1, 2, 3],
+      [2, 3, 1, 0],
+      [1, 0, 3, 2],
+      [3, 2, 0, 1],
+    ],
+    clues: [
+      [3, 2, 2, 1],
+      [1, 2, 2, 3],
+      [4, 2, 2, 1],
+      [1, 3, 2, 3],
+    ],
+    teachingGate: 8,
+  },
+  {
+    solution: [
+      [0, 3, 1, 2],
+      [1, 2, 0, 3],
+      [2, 0, 3, 1],
+      [3, 1, 2, 0],
+    ],
+    clues: [
+      [4, 1, 2, 2],
+      [1, 3, 2, 3],
+      [2, 3, 2, 1],
+      [2, 1, 2, 3],
+    ],
+    teachingGate: 0,
+  },
+];
+
+export function beePuzzle(board: number, size = 3): BeePuzzle {
+  const { solution, given, clues, teachingGate } = (size === 4 ? BOARDS_4 : BOARDS_3)[board];
+  const start = emptyBed(size);
+  if (given) start[given.r][given.c] = solution[given.r][given.c];
   return {
     start,
     solution: solution.map((row) => [...row]),
-    kinds: [0, 1, 2],
-    gates: SIDES.flatMap((side, rank) => INDICES.map((index) => ({ side, index, goal: clues[rank][index] }))),
+    kinds: indices(size),
+    gates: SIDES.flatMap((side, rank) =>
+      indices(size).map((index) => ({
+        side,
+        index,
+        goal: clues[rank][index],
+        ...(size === 3 ? {} : { size }),
+      })),
+    ),
     teachingGate,
   };
 }
 
-export function gateLine({ side, index }: Gate): Spot[] {
+export function gateLine({ side, index, size = 3 }: Gate): Spot[] {
+  const far = size - 1;
   switch (side) {
     case 'top':
-      return INDICES.map((r) => ({ r, c: index }));
+      return indices(size).map((r) => ({ r, c: index }));
     case 'bottom':
-      return INDICES.map((r) => ({ r: 2 - r, c: index }));
+      return indices(size).map((r) => ({ r: far - r, c: index }));
     case 'left':
-      return INDICES.map((c) => ({ r: index, c }));
+      return indices(size).map((c) => ({ r: index, c }));
     case 'right':
-      return INDICES.map((c) => ({ r: index, c: 2 - c }));
+      return indices(size).map((c) => ({ r: index, c: far - c }));
   }
 }
 
@@ -593,60 +668,56 @@ export function checkBeeBed(bed: Bed, puzzle: BeePuzzle, rejected: Set<string>) 
 }
 
 type HintReason =
-  | { reason: 'three' | 'one' | 'line'; gate: number }
+  | { reason: 'three' | 'four' | 'one' | 'line'; gate: number }
   | { reason: 'cross'; gate: number; otherGate: number }
   | { reason: 'missing-row' | 'missing-column'; gate: number };
 
 export type BeeHint =
   (Spot & HintReason & { kind: 'fix' }) | (Spot & HintReason & { kind: 'plant'; flower: number });
 
-const PERMUTATIONS = [
-  [0, 1, 2],
-  [0, 2, 1],
-  [1, 0, 2],
-  [1, 2, 0],
-  [2, 0, 1],
-  [2, 1, 0],
-];
-
 function lineChoices(bed: Bed, puzzle: BeePuzzle, gateIndex: number, otherIndex: number, spot: Spot) {
   const gate = puzzle.gates[gateIndex];
   const line = gateLine(gate);
   const at = line.findIndex(({ r, c }) => r === spot.r && c === spot.c);
   return new Set(
-    PERMUTATIONS.filter((flowers) => {
-      if (sightline(flowers).count !== gate.goal) return false;
-      if (sightline([...flowers].reverse()).count !== puzzle.gates[otherIndex].goal) return false;
-      return line.every(({ r, c }, i) =>
-        bed[r][c] === null ? !clash(bed, 'both', r, c, flowers[i]) : bed[r][c] === flowers[i],
-      );
-    }).map((flowers) => flowers[at]),
+    permutationsOf(line.length)
+      .filter((flowers) => {
+        if (sightline(flowers).count !== gate.goal) return false;
+        if (sightline([...flowers].reverse()).count !== puzzle.gates[otherIndex].goal) return false;
+        return line.every(({ r, c }, i) =>
+          bed[r][c] === null ? !clash(bed, 'both', r, c, flowers[i]) : bed[r][c] === flowers[i],
+        );
+      })
+      .map((flowers) => flowers[at]),
   );
 }
 
 function hintReason(bed: Bed, puzzle: BeePuzzle, spot: Spot): HintReason {
   const { r, c } = spot;
+  const n = bed.length;
   const teaching = puzzle.teachingGate;
   if (gateLine(puzzle.gates[teaching]).some((p) => p.r === r && p.c === c))
-    return { gate: teaching, reason: 'three' };
-  const row = 6 + r;
+    return { gate: teaching, reason: n === 4 ? 'four' : 'three' };
+  const row = 2 * n + r;
   const column = c;
-  const ends = [row, row + 3, column, column + 3];
+  const ends = [row, row + n, column, column + n];
   const one = ends.find((gate) => {
     const clue = puzzle.gates[gate];
     const [near] = gateLine(clue);
     return clue.goal === 1 && near.r === r && near.c === c;
   });
   if (one !== undefined) return { gate: one, reason: 'one' };
-  if (bed[r].filter((flower) => flower !== null).length === 2) return { gate: row, reason: 'missing-row' };
-  if (bed.filter((line) => line[c] !== null).length === 2) return { gate: column, reason: 'missing-column' };
-  if (lineChoices(bed, puzzle, row, row + 3, spot).size === 1) return { gate: row, reason: 'line' };
-  if (lineChoices(bed, puzzle, column, column + 3, spot).size === 1) return { gate: column, reason: 'line' };
+  if (bed[r].filter((flower) => flower !== null).length === n - 1)
+    return { gate: row, reason: 'missing-row' };
+  if (bed.filter((line) => line[c] !== null).length === n - 1)
+    return { gate: column, reason: 'missing-column' };
+  if (lineChoices(bed, puzzle, row, row + n, spot).size === 1) return { gate: row, reason: 'line' };
+  if (lineChoices(bed, puzzle, column, column + n, spot).size === 1) return { gate: column, reason: 'line' };
   return { gate: row, otherGate: column, reason: 'cross' };
 }
 
 export function beeHint(bed: Bed, puzzle: BeePuzzle): BeeHint | null {
-  const order = [...gateLine(puzzle.gates[puzzle.teachingGate]), ...SPOTS];
+  const order = [...gateLine(puzzle.gates[puzzle.teachingGate]), ...spots(bed.length)];
   const wrong = order.find(({ r, c }) => bed[r][c] !== null && bed[r][c] !== puzzle.solution[r][c]);
   if (wrong) {
     // Ignore all misplaced flowers while explaining the deduction that will replace this one.
@@ -669,23 +740,25 @@ export function beeHint(bed: Bed, puzzle: BeePuzzle): BeeHint | null {
 /** Keep a shown step until its spot is acted on or the deduction no longer holds. */
 export function beeHintValid(bed: Bed, puzzle: BeePuzzle, hint: BeeHint): boolean {
   const { r, c } = hint;
+  const n = bed.length;
   if (hint.kind === 'fix') return bed[r][c] !== null && bed[r][c] !== puzzle.solution[r][c];
   if (bed[r][c] !== null || clash(bed, 'both', r, c, hint.flower)) return false;
   switch (hint.reason) {
     case 'three':
+    case 'four':
     case 'one':
       return true;
     case 'missing-row':
-      return bed[r].filter((flower) => flower !== null).length === 2;
+      return bed[r].filter((flower) => flower !== null).length === n - 1;
     case 'missing-column':
-      return bed.filter((row) => row[c] !== null).length === 2;
+      return bed.filter((row) => row[c] !== null).length === n - 1;
     case 'line': {
-      const choices = lineChoices(bed, puzzle, hint.gate, hint.gate + 3, hint);
+      const choices = lineChoices(bed, puzzle, hint.gate, hint.gate + n, hint);
       return choices.size === 1 && choices.has(hint.flower);
     }
     case 'cross': {
-      const row = lineChoices(bed, puzzle, hint.gate, hint.gate + 3, hint);
-      const column = lineChoices(bed, puzzle, hint.otherGate, hint.otherGate + 3, hint);
+      const row = lineChoices(bed, puzzle, hint.gate, hint.gate + n, hint);
+      const column = lineChoices(bed, puzzle, hint.otherGate, hint.otherGate + n, hint);
       const shared = [...row].filter((flower) => column.has(flower));
       return shared.length === 1 && shared[0] === hint.flower;
     }

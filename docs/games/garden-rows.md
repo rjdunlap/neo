@@ -10,7 +10,7 @@
 | --- | --- |
 | preschool | 10, 1 |
 | pre-K | 1–3 |
-| school | 3, 4, 5, 6, 7, 8, 9, 11, 12 |
+| school | 3, 4, 5, 6, 7, 8, 9, 11, 12, 13 |
 
 | Level | Plays like |
 | --- | --- |
@@ -26,12 +26,13 @@
 | 10 | One row of three flowers: plant the missing one (three rows in turn) |
 | 11 | The bee counts tall flowers: plant three heights to match each gate’s view |
 | 12 | Two-flower beds: two of each flower in every row and column (4 by 4) |
+| 13 | Four tall flowers: plant four heights to match each gate’s view (4 by 4) |
 
 <!-- end generated -->
 
 **Starts as:** plant a 3 by 3 flower bed so each row has one of every flower
 
-**Grows into:** preschool opens on level 10, One row, before the 3×3 beds. Plant across rows and columns, work up to 5×5, mend swapped flowers and fill hedge boxes. At school level 11, plant three flower heights so the bee sees the right number of tops from every gate; at level 12, fill 4 by 4 beds of just two flowers with two of each in every row and column.
+**Grows into:** preschool opens on level 10, One row, before the 3×3 beds. Plant across rows and columns, work up to 5×5, mend swapped flowers and fill hedge boxes. At school level 11, plant three flower heights so the bee sees the right number of tops from every gate; at level 12, fill 4 by 4 beds of just two flowers with two of each in every row and column; at level 13, plant four flower heights in 4 by 4 beds with the bee at all four sides.
 
 ## Design notes
 
@@ -39,7 +40,7 @@
 
 **Seeded flower sets (levels 1–10).** Each bed draws `size` of the five flowers (daisy, tulip, rose, bluebell, sunflower) from the seed (`Puzzle.kinds`, kept in palette order), so beds no longer always leave out the sunflower; the packets are redrawn per bed and the spoken flower names follow the kinds. Couch twin beds stay identical by seed.
 
-**Levels.** 1 rows only, 3 by 3; 2 rows and columns, 3 by 3; 3 4 by 4, 6 empty; 4 4 by 4, 9 empty; 5 4 by 4, 11 empty; 6 5 by 5, 14 empty; 7 *Mend the bed*. 8 *Hedge boxes*, 4 by 4, 6 empty, two beds; 9 *Hedge boxes*, 4 by 4, 10 empty, one bed; 10 *One row*; 11 *The bee counts tall flowers*; 12 *Two-flower beds*, 4 by 4, two kinds, 8 empty, two beds. Preschool plays 10 then 1. Pre-K plays 1–3. School plays 3–9, then 11, then 12.
+**Levels.** 1 rows only, 3 by 3; 2 rows and columns, 3 by 3; 3 4 by 4, 6 empty; 4 4 by 4, 9 empty; 5 4 by 4, 11 empty; 6 5 by 5, 14 empty; 7 *Mend the bed*. 8 *Hedge boxes*, 4 by 4, 6 empty, two beds; 9 *Hedge boxes*, 4 by 4, 10 empty, one bed; 10 *One row*; 11 *The bee counts tall flowers*; 12 *Two-flower beds*, 4 by 4, two kinds, 8 empty, two beds. Preschool plays 10 then 1. Pre-K plays 1–3. School plays 3–9, then 11, then 12, then 13.
 
 **Level 10, One row (preschool).** A single row of three spots with two flowers planted and one spot empty, three packets, three beds a round with the gap in a different place each bed. She plants the flower the row is missing; planting one that repeats is a miss with the row clash line (`rows.clash`), and after two misses the empty spot and the right packet glow (a hint). The instruction is `rows.one`. The beds are non-square (`rows` plan field, `rowsOf`). Garden Rows now shows on the preschool Puzzle Peaks page. Couch range unchanged (3–6).
 
@@ -51,8 +52,8 @@
 
 **Level 12, Two-flower beds (school).** A 4 by 4 bed with only two seed packets, and the rule is two of each flower in every row and every column (rule `'pairs'`, `kinds: 2`, `kindsOf(plan)`). There is no "no two rows alike" rule: counting alone gives each bed one solution, and line counting alone finishes every generated bed (rule-tested over 300 seeds). Solutions are drawn from the 90 balanced beds (`balancedBeds`). Planting a third of one flower in a row (checked first) or column is one miss with `rows.clash-pairs-row` or `rows.clash-pairs-col`, and all three spots flash red: the new one and the two already there (`clash` returns them as `r/c` and `also`). Dead ends, hints, lifting and the finish are unchanged; every planting hint names the only flower that fits its spot. The scene's `cols` (bed width) and `packetCount` (kinds) are now separate. Upright, the two packets stand in a column beside the bed. The instruction `rows.pairs` names the bed's two flowers ("Two daisies and two roses in every row and every column!"), so it is said again on each bed; the clash lines name the flower too (`FLOWER_PLURALS`). Every new line has a slot, so it uses device speech and needs no rendered clip. Couch range unchanged (3–6). [Definition](../definitions/garden-rows-two-flower-beds.md).
 
-**Level 13, Four tall flowers (school, defined 2026-12-07, not built).** The level 11 bee on a 4 by 4 bed with short, medium, tall and giant flowers, two authored boards with all sixteen gate clues and no fixed flower. [Definition](../definitions/garden-rows-tall-flowers-4.md).
+**Level 13, Four tall flowers (school, built 2026-12-07, PR #2920).** The level 11 bee on a 4 by 4 bed with short, medium, tall and giant flowers, two authored boards with all sixteen gate clues and no fixed flower. [Definition](../definitions/garden-rows-tall-flowers-4.md).
 
 **On the couch.** Grown-ups play its 4 by 4 and 5 by 5 beds (levels 3 to 6) with a controller: the stick, D-pad or arrow keys move a teal ring over the bed one spot at a time; the bottom button on an empty spot opens the seed packets, the stick steps through them, and the bottom button plants the chosen flower on the ringed spot; the left button closes the packets without planting. The bottom button on a flower the player planted takes it out, as a tap does (flowers the bed started with stay), and taps and the ring share one `act(r, c)`. A clash or a dead end counts as a wrong planting; the score is wrong plantings (lower wins), so a face-off gives both players the same seeded bed. A bot walks the columns then the rows, opens the packets, steps to the right one and plants (`nextPlanting`). No course yet.
 
-**Upright on a phone (2026-11-18, upright batch 10):** every level plays upright. Bed and seed-packet placing moved unchanged from the scene into a pure `gardenLayout(view, plan)` in `logic.ts` (with `CELL`, `PACKET` and `PACKET_REACH` exported), so positions are identical to before and a sideways test pins the tablet numbers. Upright, levels 1–10 use a column of seed packets beside the bed where it fits. The 5×5 bed at level 6 puts them underneath. Level 11 has gates on all four sides and puts the packets, check button and side view below the upright bed. Layout tests: `upright.test.ts` and `bee.test.ts`.
+**Upright on a phone (2026-11-18, upright batch 10):** every level plays upright. Bed and seed-packet placing moved unchanged from the scene into a pure `gardenLayout(view, plan)` in `logic.ts` (with `CELL`, `PACKET` and `PACKET_REACH` exported), so positions are identical to before and a sideways test pins the tablet numbers. Upright, levels 1–10 use a column of seed packets beside the bed where it fits. The 5×5 bed at level 6 puts them underneath. Levels 11 and 13 have gates on all four sides. Level 11 puts the packets, check button and side view below the upright bed. At level 13 the four packets sit at the foot under the bubble band on short phones. On 1024×768 (4:3 sideways) the side view and Ask the bee sit in a column left of the bed and the packets two by two; the bubble caption can overlap the bed's lower-left there, level 11 is not measured at that size either, and the bubble has no width cap. Layout tests: `upright.test.ts` and `bee.test.ts`.
