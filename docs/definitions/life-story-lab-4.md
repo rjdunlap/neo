@@ -1,6 +1,6 @@
 # Life Story Lab, level 4: Two kinds of growing (definition)
 
-**Status:** defined 2026-12-06 as the school rung proposed in [Life Story Lab, levels 1–3](life-story-lab.md#levels); ready to build.
+**Status:** defined 2026-12-06 as the school rung proposed in [Life Story Lab, levels 1–3](life-story-lab.md#levels); being built on `claude/life-story-lab-two-kinds` (2026-12-07).
 
 *Game `life-story-lab` · `school` (`{ 3, 4 }`) · defined 2026-12-06 from [Life Story Lab](life-story-lab.md#levels)'s later school rung ("compares three stages or orders a second species' different life, so the school window is more than one level") and the [life-science study](../deep-dives/subjects/life-science.md#anchors-and-evidence-limits) (NGSS 3-LS1-1: compare actual life-pattern sequences and functional features; never assert that all organisms have one four-stage life cycle). Levels 1–3 and their tests stay unchanged.*
 
