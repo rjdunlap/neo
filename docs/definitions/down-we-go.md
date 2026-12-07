@@ -1,6 +1,6 @@
 # Down We Go, levels 1–4 (definition)
 
-**Built:** levels 1–4 (PRs #1909, #1918). Level 5 is defined separately ([Who glows](down-we-go-who-glows.md)); later levels are in “What comes next”.
+**Built:** levels 1–4 (PRs #1909, #1918) and level 5, defined and built separately ([Who glows](down-we-go-who-glows.md)); level 6 is defined ([Sixteen petals](down-we-go-sixteen-petals.md)); later levels are in “What comes next”.
 
 Defined 2026-11-18 as slice 5 of the [oceans study](../deep-dives/subjects/oceans.md#build-slices-in-order), from its [candidate row](../deep-dives/subjects/oceans.md#candidates-and-recommended-order) and the [recommendation row](../deep-dives/subjects/RECOMMENDATIONS.md#oceans-recommendations). The slice's condition, Tide Line's shore art, is built. Docs only: no game, ID registration, voice line, art or save field exists yet.
 
