@@ -80,6 +80,8 @@ Refilled 2026-12-07 after Define `garden-rows` level 13: queued its build, `gard
 
 Refilled 2026-12-07 after Define `down-we-go` level 6: queued its build, `down-we-go` level 6 *Sixteen petals* (`2599`).
 
+Refilled 2026-12-07 after `down-we-go` level 5's voice clips: Define `down-we-go` *Colours fade too*, from its definition's *What comes next*, after level 6 lands (checked against `LEVELS` on `origin/main` and the open pull requests).
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.

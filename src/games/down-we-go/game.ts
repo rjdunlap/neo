@@ -171,7 +171,7 @@ class DownWeGo implements Game {
     this.ride = this.ctx.band === 'prek';
     this.busy = false;
     this.build();
-    if (this.idx === 0) void this.ctx.instruct('downglow.instruct');
+    if (this.idx === 0) void this.ctx.instruct('down.instruct.5');
   }
 
   private beginQuestion() {
@@ -534,7 +534,7 @@ class DownWeGo implements Game {
     });
     if (!blueSaid && this.g5.friends.some((x) => x.glows && this.seen[x.knot])) {
       blueSaid = true;
-      void this.ctx.say('downglow.blue');
+      void this.ctx.say('down.blue');
     }
   }
 
@@ -560,7 +560,7 @@ class DownWeGo implements Game {
     this.setHood(true);
     if (!this.hoodSaid) {
       this.hoodSaid = true;
-      await this.ctx.say('downglow.hooded');
+      await this.ctx.say('down.hooded');
     }
   }
 
@@ -583,7 +583,7 @@ class DownWeGo implements Game {
       sfx.pop(5);
       if (!this.measured[x.knot]) await this.moveTo(x.knot);
       if (!this.ctx.alive) return;
-      await this.ctx.say('downglow.daylit');
+      await this.ctx.say('down.daylit');
       if (this.ctx.alive) this.busy = false;
       return;
     }
@@ -600,7 +600,7 @@ class DownWeGo implements Game {
         await this.swimUp(i);
         if (!this.ctx.alive) return;
       } else {
-        await this.ctx.say('downglow.lit');
+        await this.ctx.say('down.lit');
         if (!this.ctx.alive) return;
       }
       this.setHood(was);
@@ -617,7 +617,7 @@ class DownWeGo implements Game {
     sfx.boing();
     this.misses++;
     this.wrongs++;
-    await this.ctx.say('downglow.wrongGlow');
+    await this.ctx.say('down.wrongGlow');
     if (!this.ctx.alive) return;
     if (this.wrongs >= 2 && !this.glowed) {
       this.glowed = true;
@@ -637,7 +637,7 @@ class DownWeGo implements Game {
     this.drawFriends();
     const node = this.friendNodes[i];
     sfx.tada();
-    void this.ctx.say('downglow.own');
+    void this.ctx.say('down.own');
     for (let k = x.knot; k >= 0; k--) {
       sfx.pop(5 + (x.knot - k));
       await this.ctx.tw.to(
@@ -806,7 +806,7 @@ class DownWeGo implements Game {
     if (this.ctx.level === 5 ? !why5Said : !whySaid) {
       if (this.ctx.level === 5) why5Said = true;
       else whySaid = true;
-      await this.ctx.say(this.ctx.level === 5 ? 'downglow.why' : 'down.why');
+      await this.ctx.say(this.ctx.level === 5 ? 'down.why.5' : 'down.why');
       if (!this.ctx.alive) return;
     }
     this.ctx.finish({ misses: this.misses, hints: this.hints });
@@ -838,7 +838,7 @@ class DownWeGo implements Game {
       void this.moveTo(k).then(() => {
         if (this.ctx.alive && !this.finished) this.setHood(true);
       });
-      void this.ctx.say('downglow.hint');
+      void this.ctx.say('down.hint.5');
       return;
     }
     this.hints++;
