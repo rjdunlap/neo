@@ -213,7 +213,7 @@ class RiverTablets extends TabletBase<LedgerBrief> implements Game {
       });
       return;
     }
-    if (this.brief.id === 'tens' && this.ctx.lesson && !this.ctx.demo) {
+    if (this.brief.id === 'tens' && this.ctx.lesson && !this.ctx.demo && this.cart.crates >= 1) {
       void this.begin();
       void this.teachTens();
       return;
@@ -1404,7 +1404,7 @@ class RiverTablets extends TabletBase<LedgerBrief> implements Game {
   showLesson() {
     if (this.brief.id !== 'tens' || this.finished || this.busy) return;
     const t = this.tensNow;
-    if (t.tens || t.ones) return;
+    if (t.tens || t.ones || this.cart.crates < 1) return;
     void this.teachTens();
   }
 

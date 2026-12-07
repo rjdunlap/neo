@@ -1010,10 +1010,12 @@ class SeaLift implements Game {
     await this.ctx.say('sealiftlesson2.think', { n: word(a - b), a: word(a) });
     if (!this.live(gen)) return;
     await this.ride(0, gen);
+    if (!this.live(gen)) return;
     this.bracket(this.brackets, a, -1, swatch.green.line);
     await this.ctx.say('sealiftlesson2.part', { n: word(a), left: word(a - b - a) });
     if (!this.live(gen)) return;
     await this.ride(b, gen);
+    if (!this.live(gen)) return;
     this.bracket(this.brackets, b, -1, swatch.orange.fill);
     await this.ctx.say('sealiftlesson2.more', { count: countAloud(0, b), n: word(b) });
     if (!this.live(gen)) return;
@@ -1029,6 +1031,7 @@ class SeaLift implements Game {
       first = Math.abs(r.from);
     if (crossesZero(r)) {
       await this.ride(0, gen);
+      if (!this.live(gen)) return;
       this.bracket(this.brackets, r.from, -1, swatch.green.line);
       await this.ctx.say('sealiftlesson2.start', {
         n: word(d),
@@ -1114,10 +1117,12 @@ class SeaLift implements Game {
     await this.ctx.say('sealiftlesson.think', { a: word(a), b: word(b) });
     if (!this.live(gen)) return;
     await this.ride(0, gen);
+    if (!this.live(gen)) return;
     this.bracket(this.brackets, a, -1, swatch.green.line);
     await this.ctx.say('sealiftlesson.part', { n: word(a) });
     if (!this.live(gen)) return;
     await this.ride(b, gen);
+    if (!this.live(gen)) return;
     this.bracket(this.brackets, b, -1, swatch.orange.fill);
     await this.ctx.say('sealiftlesson.more', { n: word(b) });
     if (!this.live(gen)) return;
@@ -1131,6 +1136,7 @@ class SeaLift implements Game {
     if (!this.live(gen)) return;
     if (!sameSide(f) && f.from.stop !== 0) {
       await this.ride(0, gen);
+      if (!this.live(gen)) return;
       this.bracket(this.brackets, f.from.stop, -1, swatch.green.line);
       await this.ctx.say('sealiftlesson.start', { n: word(f.from.stop), a: it.howfar.from.friend });
       if (!this.live(gen)) return;

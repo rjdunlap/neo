@@ -51,7 +51,7 @@ export const VOICE = {
   'rtlesson.slow': ['{n} small marks for one crate. That takes so long!'],
   'rtlesson.big': ['So one big mark means {n}. One crate, one big mark: the same ten, much faster.'],
   'rtlesson.you': [
-    'That big mark is for the first crate. Your turn: mark the rest of the {n} baskets, then hand it in.',
+    'That big mark is for the first crate. Your turn: mark the others, so the tablet says {n}. Then hand it in.',
   ],
   'rt.tens.help': ['Follow the glow until your tablet says what the cart brought.'],
   'rt.next-cart': ['Here comes another cart.'],

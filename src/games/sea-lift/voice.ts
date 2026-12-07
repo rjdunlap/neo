@@ -77,11 +77,11 @@ export const VOICE = {
   'sealiftlesson2.think': [
     'My friend wants {n} down from {a} above. The water is in the way, so I split the ride there.',
   ],
-  'sealiftlesson2.part': ['{n} down gets me to the water. {left} more to go.'],
+  'sealiftlesson2.part': ['Going down {n} gets me to the water. Still {left} more to go.'],
   'sealiftlesson2.more': ['{count}. That is {n} below the water.'],
-  'sealiftlesson2.why': ['{n} down is {a} to the water and {b} past it. So I land {b} below.'],
+  'sealiftlesson2.why': ['So going down {n} is {a} to the water and {b} past it. I land {b} below.'],
   'sealiftlesson2.start': [
-    'Now your friend: {n} {way}. {a} of them get to the water. You count the {left} more!',
+    'Now your friend wants to go {way} {n}. The first {a} take us to the water. You count the {left} more!',
   ],
   'sealiftlesson2.you': ['Your turn: count on past the water to finish {n} {way}.'],
   'sealiftlesson2.seewhy': ['Split it at the water: {a} to get there, then {b} more. That is {want}.'],
