@@ -124,6 +124,8 @@ export class WhyTrips implements Game {
   /** Fit marks under the strip: after a two-miss glow and at the finish. */
   marks = false;
   anim: Anim | null = null;
+  /** The finale's lantern move toward the seed (0 at the stop, 1 beside the seed). */
+  lampMove: { t: number } | null = null;
 
   private alive = true;
   private view: View;
@@ -194,7 +196,8 @@ export class WhyTrips implements Game {
     // Night: a dusk-blue layer over the sky and meadow, and a paper moon.
     const night = new Graphics().rect(0, 0, v.w, v.h).fill({ color: NIGHT, alpha: 0.32 });
     night.circle(v.w - 130, 120, 50).fill(0xfff6d8);
-    night.circle(v.w - 108, 108, 44).fill({ color: NIGHT, alpha: 0.85 });
+    // The crescent's cut-out in the night sky's own tint.
+    night.circle(v.w - 108, 108, 44).fill(0x90afd0);
     this.world.addChild(night);
     this.world.addChild(this.dioramaArt(l));
     this.lamps = [l.hill, l.stop].map((p) => {
@@ -405,6 +408,12 @@ export class WhyTrips implements Game {
         this.seedAt === 'stayed' ? { x: l.hill.x, y: l.hill.y - 6 } : { x: l.stop.x, y: l.stop.y - 26 };
       this.seed.position.set(at.x, at.y);
     }
+    const lamp = this.lamps[1];
+    if (lamp && this.lampMove && this.seed) {
+      const home = { x: l.stop.x + 70, y: l.stop.y - 70 };
+      const k = ease.inOutSine(this.lampMove.t);
+      lamp.position.set(lerp(home.x, this.seed.x + 50, k), lerp(home.y, this.seed.y - 40, k));
+    }
     for (const lamp of this.lamps)
       lamp.children[0].alpha = this.dark ? 0.12 : 0.75 + 0.2 * Math.sin(this.clock * 3);
     const testing = s.step === 'test' && !this.busy;
@@ -579,9 +588,9 @@ export class WhyTrips implements Game {
     await this.ctx.say(this.aloneLine(by));
     if (!ok()) return;
     // The pet brings the lantern close: the stop's lamp moves to the seed, and its coat shows.
-    const lamp = this.lamps[1];
-    const seed = this.seed;
-    if (lamp && seed) await this.ctx.tw.to(lamp, { x: seed.x + 50, y: seed.y - 40 }, { duration: 0.6 });
+    // A plain progress object, so a resize's rebuild never kills the tween the finale waits on.
+    const move = (this.lampMove = { t: 0 });
+    await this.ctx.tw.to(move, { t: 1 }, { duration: 0.6 });
     if (!ok()) return;
     this.revealed = true;
     this.marks = true;
