@@ -508,7 +508,7 @@ export class Round6 implements Game {
     if (this.ctx.alive) this.ctx.finish(tally(this.t));
   }
 
-  /** Later: the scene dims to evening, the two friends go, and the friend out has the room alone at the middle of the window. */
+  /** Later: the scene dims to evening, the two friends and their things go, and the friend out has the room alone at the middle of the window. */
   private async evening(out: Piece4) {
     const v = this.ctx.view;
     this.dusk.clear().rect(0, 0, v.w, v.h).fill({ color: swatch.blue.line, alpha: 0.3 });
@@ -523,7 +523,7 @@ export class Round6 implements Game {
           { x: l.wait[i].x, y: l.wait[i].y + 40 },
           { duration: 0.6, ease: ease.inOutSine },
         ),
-        this.ctx.tw.to(this.pieces.find((x) => x.piece === p)!.node, { alpha: 0.25 }, { duration: 0.6 }),
+        this.ctx.tw.to(this.pieces.find((x) => x.piece === p)!.node, { alpha: 0 }, { duration: 0.6 }),
       ]),
     );
     if (!this.ctx.alive) return;
@@ -583,7 +583,8 @@ export class Round6 implements Game {
     this.laterBtn.position.set(l.visit.x, l.visit.y);
     this.go.position.set(l.visit.x, l.visit.y);
     this.placeFriends();
-    if (this.done || this.busy)
+    const evening = this.done && this.s.ending === 'later' && this.dusk.alpha > 0;
+    if ((this.done || this.busy) && !evening)
       PIECES4.forEach((p, i) => {
         if (p === this.s.out) return;
         const c = l.cells[this.s.room.indexOf(p)];
@@ -591,6 +592,7 @@ export class Round6 implements Game {
         this.friends[i].position.set(c.x + 40, c.y + 44);
       });
     this.sync();
+    if (evening && this.s.out) this.placeEvening(this.s.out);
   }
 
   /** Ghost finger: follow hintAction6 (claim only when the room cannot fit, the porch, a clashing friend, moves), then Visit. */
