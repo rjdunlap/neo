@@ -270,11 +270,16 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
           [2, 1, true],
           'a second wrong count glows: one hint',
         );
-        await bot(() => neo.scene.finished || neo.scene.game.state.index === 1);
-        // The long answer lines outlast the bot's guard, so wait for each pair's lines to finish.
-        await idle();
-        await screenshot('orchard-rows-11-phone-second-pair');
-        await bot(() => neo.scene.finished);
+        // Each pair by the arrows (every press waits for its deal line), so no seed outlasts the bot's guard.
+        for (let index = 0; index < 2; index++) {
+          const [a, b] = await page.evaluate((k) => neo.scene.game.state.tasks[k].baskets, index);
+          const most = gcd(a, b);
+          while ((await st()).rows < most) await press('up');
+          while ((await st()).rows > most) await press('down');
+          if (index === 1) await screenshot('orchard-rows-11-phone-second-pair');
+          await press('act');
+        }
+        await page.waitForFunction(() => neo.scene.finished, null, { timeout: 30000 });
         await finished('orchard-rows');
         assert.deepEqual(await saved(), [2, 1]);
       } else {
