@@ -6,29 +6,85 @@ import type { View } from '../../engine/view';
  * real things, each with one rounded model length checked against its sources on 2026-12-02. Levels 2–3 ask how many of
  * a smaller neighbour fit along the bigger one, in three buckets: a few, tens or hundreds. Levels 4–5
  * (docs/definitions/zoom-walk-galaxy-stops.md) run on past the Sun to the planets' paths, our galaxy and all the galaxies
- * we can see (sources checked 2026-12-03), with two more buckets: thousands and millions.
+ * we can see (sources checked 2026-12-03), with two more buckets: thousands and millions. Levels 6–7
+ * (docs/definitions/zoom-walk-small-stops.md) run the other way from the ant, to a pond swimmer, a red blood cell and a
+ * tiny living thing: stops 0, −1 and −2, so the built stops keep their numbers (sources checked 2026-12-04).
  */
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 4 }, grownup: { min: 4, max: 5 } };
+export const LEVELS: BandLevels = {
+  school: { min: 1, max: 7, order: [1, 2, 3, 6, 7, 4] },
+  grownup: { min: 4, max: 5 },
+};
 
-export const describeLevel = (level: number): string =>
-  level <= 1
-    ? 'Slide from a garden ant out to the Sun, tapping each thing to hear how it compares'
-    : level === 2
-      ? 'Guess how many of a smaller thing fit along a bigger one, then watch them line up (three pairs, never wrong)'
-      : level === 3
-        ? 'Pick how many fit (a few, tens or hundreds) and press the tick (three pairs)'
-        : level === 4
-          ? "Slide on past the Sun to the planets' paths, our galaxy and all the galaxies we can see, tapping each"
-          : 'Pick how many fit, from a few to millions, and press the tick (three pairs, some past the Sun)';
-
-/** What a level asks: slide and tap (1, 4), guess with no wrong answers (2) or pick and Check (3, 5). */
+/** What a level asks: slide and tap (1, 4, 6), guess with no wrong answers (2) or pick and Check (3, 5, 7). */
 export type Mode = 'walk' | 'guess' | 'check';
-export const modeOf = (level: number): Mode =>
-  level === 1 || level === 4 ? 'walk' : level === 2 ? 'guess' : 'check';
+
+export interface LevelPlan {
+  mode: Mode;
+  /** The slider's first and last stop. */
+  first: number;
+  last: number;
+  /** Walking levels: where the handle starts, and the stop she taps to finish. */
+  start: number;
+  goal: number;
+  /** How many cards (BUCKETS' prefix); 0 when walking. */
+  cards: number;
+  /** The pairs a level can ask, by their smaller stop. */
+  pairs: readonly number[];
+}
+
+/** Every level's plan in one table: what each function reads, so an appended level never falls through a threshold. */
+export const PLANS: Readonly<Record<number, LevelPlan>> = {
+  1: { mode: 'walk', first: 1, last: 7, start: 1, goal: 7, cards: 0, pairs: [] },
+  2: { mode: 'guess', first: 1, last: 7, start: 1, goal: 7, cards: 3, pairs: [1, 2, 3, 4, 5, 6] },
+  3: { mode: 'check', first: 1, last: 7, start: 1, goal: 7, cards: 3, pairs: [1, 2, 3, 4, 5, 6] },
+  4: { mode: 'walk', first: 1, last: 10, start: 7, goal: 10, cards: 0, pairs: [] },
+  5: { mode: 'check', first: 1, last: 10, start: 1, goal: 10, cards: 5, pairs: [1, 2, 3, 4, 5, 6, 7, 8, 9] },
+  6: { mode: 'walk', first: -2, last: 7, start: 1, goal: -2, cards: 0, pairs: [] },
+  7: {
+    mode: 'check',
+    first: -2,
+    last: 7,
+    start: 1,
+    goal: -2,
+    cards: 3,
+    pairs: [-2, -1, 0, 1, 2, 3, 4, 5, 6],
+  },
+};
+export const LAST_LEVEL = 7;
+
+/** A level's plan; anything outside 1–7 reads as the nearest end. */
+export const planOf = (level: number): LevelPlan =>
+  PLANS[Math.min(LAST_LEVEL, Math.max(1, Math.round(level)))];
+
+const DESCRIPTIONS = [
+  'Slide from a garden ant out to the Sun, tapping each thing to hear how it compares',
+  'Guess how many of a smaller thing fit along a bigger one, then watch them line up (three pairs, never wrong)',
+  'Pick how many fit (a few, tens or hundreds) and press the tick (three pairs)',
+  "Slide on past the Sun to the planets' paths, our galaxy and all the galaxies we can see, tapping each",
+  'Pick how many fit, from a few to millions, and press the tick (three pairs, some past the Sun)',
+  'Slide the other way from the ant, to a pond swimmer, a red blood cell and a tiny living thing, tapping each',
+  'Pick how many fit (a few, tens or hundreds) and press the tick (three pairs, two of them smaller than an ant)',
+];
+export const describeLevel = (level: number): string =>
+  DESCRIPTIONS[Math.min(LAST_LEVEL, Math.max(1, Math.round(level))) - 1];
+
+export const modeOf = (level: number): Mode => planOf(level).mode;
 
 export type Thing =
-  'ant' | 'grownup' | 'whale' | 'mountain' | 'moon' | 'earth' | 'sun' | 'paths' | 'galaxy' | 'sky';
+  | 'tiny'
+  | 'cell'
+  | 'swimmer'
+  | 'ant'
+  | 'grownup'
+  | 'whale'
+  | 'mountain'
+  | 'moon'
+  | 'earth'
+  | 'sun'
+  | 'paths'
+  | 'galaxy'
+  | 'sky';
 
 /** How the model length lies: along the ground (length), up (height) or across a round body (width). */
 export type Axis = 'along' | 'up' | 'round';
@@ -90,15 +146,33 @@ export const STOPS: readonly StopFact[] = [
   { thing: 'sky', length: 93e9 * LY, range: [93e9 * LY, 93e9 * LY], axis: 'round', aspect: { w: 1, h: 1 } },
 ];
 
-/** The stops on the slider: seven (the ant to the Sun) at levels 1–3, ten at levels 4–5. */
-export const stopCount = (level: number): number => (level >= 4 ? STOPS.length : 7);
+/** Levels 6–7's stops below the ant, smallest first: stop −2 is index 0 (sources opened 2026-12-04). */
+export const SMALL_STOPS: readonly StopFact[] = [
+  // E. coli cells "are about 2.0 μm long" (Wikipedia, Escherichia coli); never named in a line or on a card.
+  { thing: 'tiny', length: 2e-6, range: [2e-6, 2e-6], axis: 'along', aspect: { w: 1, h: 0.4 } },
+  // "a disk diameter of approximately 6.2–8.2 μm" (Wikipedia, Red blood cell); seen face on.
+  { thing: 'cell', length: 7.5e-6, range: [6.2e-6, 8.2e-6], axis: 'round', aspect: { w: 1, h: 1 } },
+  // Paramecium caudatum "is 170–330 micrometres long" (Wikipedia); 200 µm, as Puddle Lens's Slide Files draws it.
+  { thing: 'swimmer', length: 2e-4, range: [1.7e-4, 3.3e-4], axis: 'along', aspect: { w: 1, h: 0.48 } },
+];
+/** The smallest stop, the tiny living thing. */
+export const FIRST_STOP = -2;
+/** The biggest stop, all the galaxies we can see. */
+export const LAST_STOP = 10;
+
+/** The fact for a signed stop, −2 to 10. */
+export const factAt = (stop: number): StopFact =>
+  stop >= 1 ? STOPS[stop - 1] : SMALL_STOPS[stop - FIRST_STOP];
+
+/** The stops on the slider: seven (the ant to the Sun) at levels 1–3, ten at levels 4–7. */
+export const stopCount = (level: number): number => planOf(level).last - planOf(level).first + 1;
 /** The Sun's stop, where level 4 starts. */
 export const SUN = 7;
 
 /** Prefix-stable: levels 2–3 use the first three cards, level 5 all five. */
 export type Bucket = 'few' | 'tens' | 'hundreds' | 'thousands' | 'millions';
 export const BUCKETS: readonly Bucket[] = ['few', 'tens', 'hundreds', 'thousands', 'millions'];
-export const bucketsFor = (level: number): readonly Bucket[] => BUCKETS.slice(0, level >= 5 ? 5 : 3);
+export const bucketsFor = (level: number): readonly Bucket[] => BUCKETS.slice(0, planOf(level).cards);
 
 /** thousands and millions each span three powers of ten: past the Sun the honest question is which, not the decade. */
 export function bucket(ratio: number): Bucket {
@@ -109,33 +183,35 @@ export function bucket(ratio: number): Bucket {
   return 'millions';
 }
 
-/** The model ratio of a neighbour pair, `k` the smaller stop (1–9). */
-export const ratio = (k: number): number => STOPS[k].length / STOPS[k - 1].length;
+/** The model ratio of a neighbour pair, `k` the smaller stop (−2 to 9). */
+export const ratio = (k: number): number => factAt(k + 1).length / factAt(k).length;
 
 /** The ratio's range at both ends of the sources' figures. */
 export const ratioRange = (k: number): [number, number] => [
-  STOPS[k].range[0] / STOPS[k - 1].range[1],
-  STOPS[k].range[1] / STOPS[k - 1].range[0],
+  factAt(k + 1).range[0] / factAt(k).range[1],
+  factAt(k + 1).range[1] / factAt(k).range[0],
 ];
 
 /** The answer for a pair: which bucket the bigger thing's length holds of the smaller one. */
 export const pairBucket = (k: number): Bucket => bucket(ratio(k));
 
+/** The pairs from the ant up; levels 6–7 add SMALL_PAIRS below it. */
 export const PAIRS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
-/** The pairs a level can ask: up to the Sun at levels 2–3, all nine at level 5. */
-export const pairsFor = (level: number): number[] => PAIRS.filter((k) => k < stopCount(level));
+export const SMALL_PAIRS = [-2, -1, 0] as const;
+/** The pairs a level can ask: up to the Sun at levels 2–3, all nine at level 5, from the tiny thing at level 7. */
+export const pairsFor = (level: number): number[] => [...planOf(level).pairs];
 
 // ---- the view ----
 
-const stopIndex = (p: number) => Math.min(STOPS.length, Math.max(1, p));
+const stopIndex = (p: number) => Math.min(LAST_STOP, Math.max(FIRST_STOP, p));
 
-/** The length shown at 60% of the scene's height for slider position `p` (1–10), interpolated in log length. */
+/** The length shown at 60% of the scene's height for slider position `p` (−2 to 10), interpolated in log length. */
 export function viewLength(p: number): number {
   const q = stopIndex(p);
   const lo = Math.floor(q);
   const hi = Math.ceil(q);
   const f = q - lo;
-  return STOPS[lo - 1].length ** (1 - f) * STOPS[hi - 1].length ** f;
+  return factAt(lo).length ** (1 - f) * factAt(hi).length ** f;
 }
 
 /** The stop nearest to a slider position. */
@@ -153,9 +229,9 @@ const GAP = 70;
 /** How far past the scene's height a bigger thing still coming into view is drawn: a cropped peek, never a huge scale. */
 export const PEEK = 3;
 
-/** The drawn model length of stop `i` (1–10) at position `p` in a scene `sceneH` tall. */
+/** The drawn model length of stop `i` (−2 to 10) at position `p` in a scene `sceneH` tall. */
 export function drawnLength(i: number, p: number, sceneH: number): number {
-  return (FILL * sceneH * STOPS[i - 1].length) / viewLength(p);
+  return (FILL * sceneH * factAt(i).length) / viewLength(p);
 }
 
 export interface Rect {
@@ -196,17 +272,21 @@ export interface RowView {
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 
 /**
- * Lays the first `count` things (7 at levels 1–3, 10 at 4–5) out left to right on one ground line in `scene` at
+ * Lays stops `first` to `last` (1–7 at levels 1–3, 1–10 at 4–5, −2 to 7 at 6–7) out left to right, smallest first, on
+ * one ground line in `scene` at
  * slider position `p`, and the touch areas of the nearest stop's thing and the one just below it. The view is centred
  * between the nearest stops, a little right of the middle so the smaller neighbour has room on the left; a big thing
  * coming into view is cropped, and drawn no bigger than PEEK scene-heights (past the Sun the next thing is millions of
  * times bigger, far past what a drawing can scale to).
  */
-export function row(scene: Rect, p: number, count = 7): RowView {
-  const stops = STOPS.slice(0, count);
-  const q = Math.min(count, Math.max(1, p));
+export function row(scene: Rect, p: number, last = 7, first = 1): RowView {
+  const stops: StopFact[] = [];
+  for (let s = first; s <= last; s++) stops.push(factAt(s));
+  const q = Math.min(last, Math.max(first, p));
   const ground = scene.y + scene.h - 26;
-  const sizes = stops.map((_, i) => Math.min(PEEK * scene.h, Math.max(DOT, drawnLength(i + 1, q, scene.h))));
+  const sizes = stops.map((_, i) =>
+    Math.min(PEEK * scene.h, Math.max(DOT, drawnLength(first + i, q, scene.h))),
+  );
   const dims = stops.map((s, i) => {
     const d = sizes[i];
     if (d <= DOT) return { w: DOT, h: DOT };
@@ -223,17 +303,18 @@ export function row(scene: Rect, p: number, count = 7): RowView {
   const lo = Math.floor(q);
   const hi = Math.ceil(q);
   const f = q - lo;
+  // Indexes into the row are stop − first.
   const anchor = (i: number) => {
-    const s = stops[i - 1];
-    return lefts[i - 1] + Math.min(dims[i - 1].w, FILL * scene.h * s.aspect.w) / 2;
+    const s = stops[i - first];
+    return lefts[i - first] + Math.min(dims[i - first].w, FILL * scene.h * s.aspect.w) / 2;
   };
   const focus = anchor(lo) * (1 - f) + anchor(hi) * f;
   let shift = scene.x + scene.w * 0.58 - focus;
 
   const k = nearestStop(q);
   const touchOf = (i: number, sh: number): Box => {
-    const d = dims[i - 1];
-    const l = lefts[i - 1] + sh;
+    const d = dims[i - first];
+    const l = lefts[i - first] + sh;
     // The part of it inside the scene.
     const x0 = Math.max(scene.x, l);
     const x1 = Math.min(scene.x + scene.w, l + d.w);
@@ -246,13 +327,13 @@ export function row(scene: Rect, p: number, count = 7): RowView {
     return { x: cx, y: cy, w, h };
   };
   // Keep the smaller neighbour's touch area inside the scene: slide the row right if it would leave on the left.
-  if (k > 1) {
+  if (k > first) {
     const b = touchOf(k - 1, shift);
-    const l = lefts[k - 2] + shift + dims[k - 2].w / 2 - b.w / 2;
+    const l = lefts[k - 1 - first] + shift + dims[k - 1 - first].w / 2 - b.w / 2;
     if (l < scene.x + 4) shift += scene.x + 4 - l;
   }
   const things: Placed[] = stops.map((_, i) => ({
-    stop: i + 1,
+    stop: first + i,
     size: sizes[i],
     dot: sizes[i] <= DOT,
     left: lefts[i] + shift,
@@ -261,7 +342,7 @@ export function row(scene: Rect, p: number, count = 7): RowView {
     h: dims[i].h,
   }));
   const touch = [{ stop: k, box: touchOf(k, shift) }];
-  if (k > 1) {
+  if (k > first) {
     const big = touch[0].box;
     const b = touchOf(k - 1, shift);
     // The smaller neighbour's area is centred on it; trimmed away from the bigger one's if they would meet.
@@ -283,6 +364,8 @@ export function thingAt(r: RowView, x: number, y: number): number | null {
 
 /** Where the side-by-side note starts: the round bodies sit on a dark band from the Moon on. */
 export const SPACE_FROM = 5;
+/** Where the small side-by-side note starts: from the pond swimmer down, the ground is a pale band of water. */
+export const WATER_FROM = 0;
 
 // ---- the fit line ----
 
@@ -311,12 +394,18 @@ export interface RoundPlan {
 }
 
 /**
- * Levels 1 and 4 walk the slider; levels 2, 3 and 5 open on an authored pair and add two seeded ones. Level 5 opens on
- * the Sun and the planets' paths and includes a pair before the Sun.
+ * Levels 1, 4 and 6 walk the slider; levels 2, 3, 5 and 7 open on an authored pair and add two seeded ones. Level 5
+ * opens on the Sun and the planets' paths and includes a pair before the Sun. Level 7 opens on the tiny living thing
+ * and the red blood cell (a few), then one of the two other small pairs (tens), then one from the ant to the Sun.
  */
 export function planRound(level: number, rnd: () => number): RoundPlan {
-  const lv = Math.min(5, Math.max(1, Math.round(level)));
+  const lv = Math.min(LAST_LEVEL, Math.max(1, Math.round(level)));
   if (modeOf(lv) === 'walk') return { level: lv, pairs: [] };
+  if (lv === 7) {
+    const second = rnd() < 0.5 ? -1 : 0;
+    const big = [1, 2, 3, 4, 5, 6];
+    return { level: lv, pairs: [-2, second, big[Math.floor(rnd() * big.length) % big.length]] };
+  }
   const first = lv === 2 ? 1 : lv === 3 ? 5 : SUN;
   const rest = pairsFor(lv).filter((k) => k !== first);
   // Level 5: three buckets, unless it asks pair 9 (galaxy to all we can see), the only other thousands pair; with a
@@ -354,13 +443,13 @@ export class ZoomRound {
   pick: Bucket | null = null;
   /** Level 2: the fit line already ran from a hint, so her next guess just moves on. */
   shown = false;
-  /** Levels 1 and 4: the farthest stop reached; and whether the round is over. */
+  /** Walking levels: the stop reached nearest the goal; and whether the round is over. */
   reached: number;
   done = false;
   private hinted = new Set<number>();
 
   constructor(readonly plan: RoundPlan) {
-    this.reached = plan.level === 4 ? SUN : 1;
+    this.reached = planOf(plan.level).start;
   }
 
   get level() {
@@ -376,9 +465,33 @@ export class ZoomRound {
     return stopCount(this.plan.level);
   }
 
+  /** The slider's first and last stop. */
+  get first(): number {
+    return planOf(this.plan.level).first;
+  }
+
+  get last(): number {
+    return planOf(this.plan.level).last;
+  }
+
+  /** Walking levels: the stop she taps to finish (the Sun, all we can see, or the tiny living thing). */
+  get goal(): number {
+    return planOf(this.plan.level).goal;
+  }
+
+  /** Walking toward the goal: +1 out to bigger things, −1 in to smaller ones. */
+  get way(): 1 | -1 {
+    return this.goal < planOf(this.plan.level).start ? -1 : 1;
+  }
+
   /** Where the handle starts: the ant, the Sun (level 4) or the first pair's bigger thing. */
   get startStop(): number {
-    return this.mode === 'walk' ? (this.level === 4 ? SUN : 1) : this.plan.pairs[0] + 1;
+    return this.mode === 'walk' ? planOf(this.plan.level).start : this.plan.pairs[0] + 1;
+  }
+
+  /** Where a check round's closing slide runs to and back: the slider's far end, the tiny thing at level 7. */
+  get endStop(): number {
+    return this.way < 0 ? this.first : this.last;
   }
 
   /** The smaller stop of the pair up now. */
@@ -397,13 +510,13 @@ export class ZoomRound {
 
   /** Walking levels: the handle came to rest at a stop. */
   rest(stop: number) {
-    this.reached = Math.max(this.reached, stop);
+    this.reached = this.way > 0 ? Math.max(this.reached, stop) : Math.min(this.reached, stop);
   }
 
-  /** Walking levels: a tap on a thing. Returns true when it ends the round (the last thing at the last stop). */
+  /** Walking levels: a tap on a thing. Returns true when it ends the round (the goal's thing at the goal's stop). */
   tapThing(stop: number, at: number): boolean {
     if (this.mode !== 'walk' || this.done) return false;
-    if (stop === this.stops && at === this.stops) this.done = true;
+    if (stop === this.goal && at === this.goal) this.done = true;
     return this.done;
   }
 
@@ -459,10 +572,13 @@ export class ZoomRound {
     return { counted };
   }
 
-  /** What the help points at: walking, the next stop out; otherwise the right card (then Check). */
+  /** What the help points at: walking, the next stop toward the goal; otherwise the right card (then Check). */
   helpFor(at: number): { stop: number } | { card: Bucket } | { check: true } | null {
     if (this.done) return null;
-    if (this.mode === 'walk') return { stop: Math.min(this.stops, Math.max(1, Math.round(at)) + 1) };
+    if (this.mode === 'walk') {
+      const here = Math.min(this.last, Math.max(this.first, Math.round(at)));
+      return { stop: Math.min(this.last, Math.max(this.first, here + this.way)) };
+    }
     if (this.mode === 'check' && this.pick === this.answer) return { check: true };
     return { card: this.answer };
   }
@@ -472,8 +588,10 @@ export class ZoomRound {
 
 export interface ZoomLayout {
   upright: boolean;
-  /** The ticks on the slider: 7 at levels 1–3, 10 at levels 4–5. */
+  /** The ticks on the slider: 7 at levels 1–3, 10 at levels 4–7. */
   stops: number;
+  /** The first tick's stop: 1, or −2 at levels 6–7. */
+  first: number;
   scene: Rect;
   /** The handle's centre runs from x0 to x1 along y. */
   track: { x0: number; x1: number; y: number };
@@ -495,10 +613,10 @@ const GUIDE = { w: 150, h: 170 };
 const HOME = { w: 115, h: 210 };
 
 export const tickX = (l: ZoomLayout, stop: number) =>
-  l.track.x0 + ((l.track.x1 - l.track.x0) * (stop - 1)) / (l.stops - 1);
+  l.track.x0 + ((l.track.x1 - l.track.x0) * (stop - l.first)) / (l.stops - 1);
 
 export const positionAt = (l: ZoomLayout, x: number) =>
-  1 + ((clamp(x, l.track.x0, l.track.x1) - l.track.x0) / (l.track.x1 - l.track.x0)) * (l.stops - 1);
+  l.first + ((clamp(x, l.track.x0, l.track.x1) - l.track.x0) / (l.track.x1 - l.track.x0)) * (l.stops - 1);
 
 /**
  * The screen for a level in a view: null rather than any target under its size. Level 5's five cards sit in one row
@@ -514,6 +632,7 @@ export function zoomLayout(view: Pick<View, 'w' | 'h'>, level: number): ZoomLayo
   const five = nCards === 5;
   const check = mode === 'check';
   const stops = stopCount(level);
+  const first = planOf(level).first;
   let out: ZoomLayout;
   if (upright) {
     // The slider sits just above the guide's corner, so it can run the full width.
@@ -557,6 +676,7 @@ export function zoomLayout(view: Pick<View, 'w' | 'h'>, level: number): ZoomLayo
     out = {
       upright,
       stops,
+      first,
       scene: { x: sx, y: bottom - sh, w: sw, h: sh },
       track,
       handle: HANDLE,
@@ -606,6 +726,7 @@ export function zoomLayout(view: Pick<View, 'w' | 'h'>, level: number): ZoomLayo
     out = {
       upright,
       stops,
+      first,
       scene: { x: sx, y: top, w: sw, h: Math.min(bottom - top, sw * 0.85) },
       track,
       handle: HANDLE,
