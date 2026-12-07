@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 export function createSuite({ page, log, scene, tap, screenshot, launch, finished }) {
-  /** Ribbon Workshop: level 1 with two wrong checks (the glow and its one hint), both gifts by real taps; level 3's snip gift with its tempting too-long ribbon; level 6 Whole Switch with two wrong checks, a free same check and undo; level 7 Ribbon Cases with a refused place, two wrong checks and the tag-2 repair; portrait. */
+  /** Ribbon Workshop: level 1 with two wrong checks (the glow and its one hint), both gifts by real taps; level 3's snip gift with its tempting too-long ribbon; level 4's three halves with its tempting one-whole stop; level 6 Whole Switch with two wrong checks, a free same check and undo; level 7 Ribbon Cases with a refused place, two wrong checks and the tag-2 repair; portrait. */
   async function ribbonPlay() {
     // Follow the hint path with real taps until the round finishes (the ghost finger's rule).
     const playOut = () =>
@@ -12,8 +12,13 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
           await kit.sleep(t ? 300 : 400);
         }
       });
-    // RIBBON_LEVELS=upright plays only the phone held upright.
+    // RIBBON_LEVELS=upright plays only the phone held upright; RIBBON_LEVELS=5 plays only level 5.
     const onlyUpright = process.env.RIBBON_LEVELS === 'upright';
+    const onlyFive = process.env.RIBBON_LEVELS === '5';
+    if (onlyFive) {
+      await fiveSixths(playOut);
+      return;
+    }
     if (!process.env.RIBBON_LEVELS || onlyUpright) await upright(playOut);
     if (onlyUpright) return;
     await launch('ribbon-workshop', 1);
@@ -101,6 +106,51 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         return [r.level, r.misses, r.hints];
       }),
       [3, 1, 0],
+    );
+    // Level 4, Three halves (portrait): a ribbon that stops at the spool's end is a short miss; the made gift is
+    // bracketed one whole and a half; gift 2's tag is 1½ with a whole card, and both gifts finish.
+    await launch('ribbon-workshop', 4);
+    const long = await page.evaluate(async () => {
+      const g = neo.scene.game,
+        out = [g.target, g.tag.children.at(-1).text];
+      for (const p of [...g.state.tray].sort((a, b) => b.size - a.size)) {
+        const t = g.state.bench.reduce((s, q) => s + q.size, 0);
+        if (t + p.size > 4) continue;
+        kit.tapOn(g.trayCards.get(p.id));
+        await kit.sleep(300);
+      }
+      out.push(g.state.bench.reduce((s, q) => s + q.size, 0));
+      kit.tapOn(g.bow);
+      await kit.sleep(500);
+      out.push(g.misses);
+      for (let i = 0; i < 20 && !g.busy; i++) {
+        const t = g.autotouch();
+        if (t) kit.tapOn(t.tap.on);
+        for (let j = 0; j < 6 && !g.busy; j++) await kit.sleep(50);
+      }
+      await kit.sleep(50);
+      out.push(g.brackets.children.filter((c) => c.text).map((c) => c.text));
+      for (let i = 0; i < 80 && !(g.gift === 1 && !g.busy); i++) await kit.sleep(100);
+      out.push(
+        g.tag.children.at(-1).text,
+        g.state.tray.some((p) => p.size === 4),
+      );
+      return out;
+    });
+    assert.deepEqual(
+      long,
+      [6, '3⁄2', 4, 1, ['1 whole', '½'], '1½', true],
+      'one whole is short of three halves; brackets; gift 2 is one and a half with a whole card',
+    );
+    await screenshot('ribbon-workshop-4-portrait');
+    await playOut();
+    await finished('ribbon-workshop');
+    assert.deepEqual(
+      await page.evaluate(() => {
+        const r = kit.store.stats('ribbon-workshop').history.at(-1);
+        return [r.level, r.misses, r.hints];
+      }),
+      [4, 1, 0],
     );
     // Level 6, Whole Switch (portrait): free touches, two wrong checks (the glow and its one hint), tag 1, a free "same" check, undo, tag 2.
     await launch('ribbon-workshop', 6);
@@ -342,10 +392,167 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       }),
       [8, 3, 1],
     );
+    await fiveSixths(playOut);
     await page.setViewportSize({ width: 1024, height: 768 });
     log(
-      'Ribbon Workshop: level 1 glow and both gifts, level 3 snip gift, level 6 Whole Switch (misses, glow, same, undo, both tags), level 7 Ribbon Cases (refused place, misses, glow, the changed order repaired), level 8 How Many Pieces Fit? (long miss, snip, unit-mistake miss, glow), portrait passed',
+      'Ribbon Workshop: level 1 glow and both gifts, level 3 snip gift, level 4 three halves (one-whole stop, brackets, 1½ with a whole card), level 5 Five sixths (marks off/on, long check, hint, 8-tile split + portrait + rotation, undo, both gifts), level 6 Whole Switch (misses, glow, same, undo, both tags), level 7 Ribbon Cases (refused place, misses, glow, the changed order repaired), level 8 How Many Pieces Fit? (long miss, snip, unit-mistake miss, glow), portrait passed',
     );
+  }
+
+  /** Level 5, Five sixths: initial marks off, long check, marks toggle, hint glow, full 8-tile split portrait + rotation, undo, and one sticker after both gifts. */
+  async function fiveSixths(playOut) {
+    const device = await page.context().newCDPSession(page);
+    await device.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.evaluate(() => {
+      kit.store.data.settings.howToCards = false;
+    });
+    const stickersBefore = await page.evaluate(() => kit.store.data.stickers.length);
+    await launch('ribbon-workshop', 5);
+    await page.waitForFunction(() => neo.view.upright === true && !!neo.scene.game, null, { timeout: 8000 });
+    await page.waitForTimeout(400);
+
+    // Check initial marks off, long check (1 miss), toggle marks (0 hints), second miss (glow + 1 hint), full 8-tile split, rotation, and undo.
+    const step1 = await page.evaluate(async () => {
+      const g = neo.scene.game;
+      const out = { initialMarks: g.showMarks };
+      // Place half (0), third (1), sixth (2) = 6 ticks -> long Check.
+      for (const id of [0, 1, 2]) {
+        kit.tapOn(g.trayCards.get(id));
+        await kit.sleep(260);
+      }
+      kit.tapOn(g.bow);
+      await kit.sleep(500);
+      out.afterLong = [g.misses, g.hints, g.tally.glow];
+      // Return third (1) and sixth (2) by tapping their On-ribbon tiles.
+      for (const id of [1, 2]) {
+        kit.tapOn(g.trayCards.get(id));
+        await kit.sleep(260);
+      }
+      // Toggle sixth marks on (free: does not change hints or misses).
+      kit.tapOn(g.marksToggle);
+      await kit.sleep(300);
+      out.marksOn = [g.showMarks, g.misses, g.hints];
+      // Short check (only half on bench) triggers 2nd miss + glow + 1 hint.
+      kit.tapOn(g.bow);
+      await kit.sleep(500);
+      out.afterHint = [g.misses, g.hints, g.tally.glow];
+      // Return half (0), snip third (1), snip half (0) -> 8 tiles total in grid.
+      kit.tapOn(g.trayCards.get(0));
+      await kit.sleep(260);
+      kit.tapOn(g.scissors);
+      await kit.sleep(260);
+      kit.tapOn(g.trayCards.get(1));
+      await kit.sleep(300);
+      kit.tapOn(g.scissors);
+      await kit.sleep(260);
+      kit.tapOn(g.trayCards.get(0));
+      await kit.sleep(350);
+      out.splitCount = g.state.slots.length;
+      // Turn sixth marks off for portrait screenshot of the fully split 8-tile stock.
+      kit.tapOn(g.marksToggle);
+      await kit.sleep(260);
+      out.marksOff = g.showMarks;
+      return out;
+    });
+    assert.deepEqual(
+      step1,
+      {
+        initialMarks: false,
+        afterLong: [1, 0, false],
+        marksOn: [true, 1, 0],
+        afterHint: [2, 1, true],
+        splitCount: 8,
+        marksOff: false,
+      },
+      'level 5 checks: marks off initially, long miss, free marks toggle, 2nd miss hint glow, 8-tile split',
+    );
+
+    const checkFits = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        const v = neo.view;
+        const out = [];
+        const nodes = [g.bow, g.undo, g.marksToggle, g.scissors, ...g.trayCards.values()];
+        const corners = [
+          { x0: 0, y0: 0, x1: 115, y1: 210 },
+          { x0: 0, y0: v.h - 170, x1: 150, y1: v.h },
+        ];
+        for (const n of nodes) {
+          const b = n.getBounds();
+          const x0 = b.x / v.scale,
+            y0 = b.y / v.scale,
+            x1 = (b.x + b.width) / v.scale,
+            y1 = (b.y + b.height) / v.scale;
+          if (x0 < -1 || y0 < -1 || x1 > v.w + 1 || y1 > v.h + 1) out.push('a target leaves the view');
+          if (v.upright && corners.some((k) => x0 < k.x1 && k.x0 < x1 && y0 < k.y1 && k.y0 < y1))
+            out.push('a target covers a corner');
+          if (Math.min(b.width, b.height) < 43)
+            out.push(`a target is ${Math.round(Math.min(b.width, b.height))} px`);
+        }
+        return [...new Set(out)];
+      });
+    assert.deepEqual(await checkFits(), [], 'all 8 tiles and 4 controls fit 390x844 portrait');
+    await screenshot('ribbon-workshop-5-split-portrait');
+
+    // Rotate to landscape (844 x 390) and back to portrait (390 x 844), verifying all 8 tiles stay visible.
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(300);
+    assert.deepEqual(await checkFits(), [], 'all 8 tiles and 4 controls fit 844x390 landscape');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(300);
+    assert.equal(
+      await page.evaluate(() => neo.scene.game.state.slots.length),
+      8,
+      '8 tiles stay visible after rotation',
+    );
+
+    // Undo restores the split half tile.
+    const afterUndo = await page.evaluate(async () => {
+      const g = neo.scene.game;
+      kit.tapOn(g.undo);
+      await kit.sleep(300);
+      return [g.state.slots.length, g.state.slots.some((p) => p.size === 3)];
+    });
+    assert.deepEqual(afterUndo, [6, true], 'undo restores the split half tile');
+
+    // Finish Gift 1, then on Gift 2 verify marks start off, try both halves (long check), and finish.
+    await page.evaluate(async () => {
+      for (let i = 0; i < 40 && neo.scene.game.gift === 0; i++) {
+        const t = neo.scene.game.autotouch();
+        if (t) kit.tapOn(t.tap.on);
+        await kit.sleep(t ? 280 : 350);
+      }
+    });
+    await page.waitForFunction(() => neo.scene.game.gift === 1 && !neo.scene.game.busy, null, {
+      timeout: 10000,
+    });
+    const g2 = await page.evaluate(async () => {
+      const g = neo.scene.game;
+      const marksStart = g.showMarks;
+      // Try both halves -> 6 ticks -> long check.
+      for (const p of g.state.slots) {
+        kit.tapOn(g.trayCards.get(p.id));
+        await kit.sleep(260);
+      }
+      kit.tapOn(g.bow);
+      await kit.sleep(500);
+      return [marksStart, g.misses];
+    });
+    assert.deepEqual(g2, [false, 3], 'gift 2 starts with marks off and flags both halves as long');
+    await playOut();
+    await finished('ribbon-workshop');
+    assert.deepEqual(
+      await page.evaluate((before) => {
+        const r = kit.store.stats('ribbon-workshop').history.at(-1);
+        return [r.level, kit.store.data.stickers.length - before];
+      }, stickersBefore),
+      [5, 1],
+      'finishes level 5 and awards one sticker after both gifts',
+    );
+    await device.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await device.detach();
+    await page.setViewportSize({ width: 1024, height: 768 });
   }
 
   // A phone held upright (390 × 844, touch emulated; chunk 31): no turn prompt, the bench, the tray, the cards and every

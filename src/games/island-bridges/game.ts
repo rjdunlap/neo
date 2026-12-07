@@ -99,7 +99,7 @@ class IslandBridges implements Game {
   } | null = null;
   private readonly clipMask = new Graphics();
   private readonly frame = new Graphics();
-  private readonly slideNote = label('', 18, ink, '500');
+  private readonly slideNote = label('', 20, ink, '500');
 
   private readonly puzzles: Puzzle[];
   private readonly board = new Container();
@@ -335,7 +335,12 @@ class IslandBridges implements Game {
       g.roundRect(s.x, s.y + down, s.w, s.h, 14)
         .fill(s.kind === 'take' && this.taking ? sw.fill : sw.light)
         .stroke({ width: 3, color: sw.line });
-      const t = label(text, 22, ink);
+      let t = label(text, 22, ink);
+      // A narrow button (sideways phone) breaks its words onto two lines rather than shrinking them past reading.
+      if (t.width > s.w - 14 && text.includes(' ')) {
+        t.destroy();
+        t = label(text.replace(' ', '\n'), 22, ink);
+      }
       if (t.width > s.w - 14) t.scale.set((s.w - 14) / t.width);
       t.position.set(s.x + s.w / 2, s.y + s.h / 2 + down);
       this.buttonText.addChild(t);
@@ -420,7 +425,7 @@ class IslandBridges implements Game {
     this.tally.text = this.touch
       ? `Planks: ${this.entries}`
       : `${this.entries} ${this.entries === 1 ? 'plank' : 'planks'} laid`;
-    if (this.touch) this.tally.style.fontSize = 20;
+    if (this.touch) this.tally.style.fontSize = 22;
   }
 
   /** A row of small dots along a stretch of water between two islands. */

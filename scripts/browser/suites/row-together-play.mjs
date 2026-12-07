@@ -97,8 +97,54 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     await finished(id);
     assert.deepEqual(await round(), { level: 3, misses: 2, hints: 2 });
     assert.equal(await stickers(), before + 3);
+
+    // Level 4, Lily pads: two contacts after rowing, then two helped trips that clear the pad on each side.
+    await page.setViewportSize(upright);
+    await page.waitForFunction(() => neo.view.upright);
+    await launch(id, 4, 'Mia', 'preschool');
+    const lilyTrip = async (index, oarFor) => {
+      await waitForTrip(index);
+      await page.waitForFunction(() => neo.scene.game.gap === 0, null, { timeout: 6000 });
+      for (const at of [400, 800, 800]) {
+        await page.waitForTimeout(at);
+        await padTap(await page.evaluate(oarFor));
+      }
+      await page.waitForFunction(() => neo.scene.game.arrow.visible, null, { timeout: 15000 });
+      // Waiting at the dock keeps the next trip still.
+      await page.waitForTimeout(1200);
+      assert.equal(await page.evaluate(() => neo.scene.game.tripIndex), index);
+      return page.evaluate(() => ({ leaf: neo.scene.game.state.leaf, score: { ...neo.scene.game.score } }));
+    };
+    const tapArrow = async () => {
+      const at = await page.evaluate(() => neo.scene.game.arrow.toGlobal({ x: 0, y: 0 }));
+      await page.touchscreen.tap(at.x, at.y);
+    };
+    const wrongOar = () => (neo.scene.game.trip.pad.x > 0 ? 'left' : 'right');
+    const steeringOar = () => (neo.scene.game.trip.pad.x > 0 ? 'right' : 'left');
+    for (let i = 0; i < 2; i++) {
+      const trip = await lilyTrip(i, wrongOar);
+      assert.equal(trip.leaf, 'miss');
+      assert.equal(trip.score.misses, i + 1);
+      await tapArrow();
+    }
+    await waitForTrip(2);
+    assert.equal(
+      await page.evaluate(() => neo.scene.game.glow.visible && neo.scene.game.opening.visible),
+      true,
+    );
+    await screenshot('row-together-lily-pads-help');
+    for (let i = 2; i < 4; i++) {
+      const trip = await lilyTrip(i, steeringOar);
+      assert.equal(trip.leaf, null);
+      assert.deepEqual([trip.score.misses, trip.score.hints], [2, i - 1]);
+      if (i === 3) await screenshot('row-together-lily-pads-dock');
+      await tapArrow();
+    }
+    await finished(id);
+    assert.deepEqual(await round(), { level: 4, misses: 2, hints: 2 });
+    assert.equal(await stickers(), before + 4);
     log(
-      'Row Together: free watching, both oars, pet fallback, two misses and two glows, rotation and three stickers',
+      'Row Together: free watching, both oars, pet fallback, two misses and two glows, rotation, lily pads with two contacts and two helped trips, four stickers',
     );
   }
   return { rowTogetherPlay };

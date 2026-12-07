@@ -1,5 +1,7 @@
 import { Container, Graphics } from 'pixi.js';
 import { cream, ink, shadow, swatch, type Swatch } from '../../art/palette';
+import { toScreen, type OrbitLayout } from './layout';
+import { type Flight, type Point, pointAt } from './logic';
 
 /** The little round garden world: a green disk with a few tufts, drawn at radius r around (0, 0). */
 export function drawWorld(g: Graphics, r: number) {
@@ -91,4 +93,118 @@ export function picture(size = 90): Container {
   pod.position.set(size * 0.39, -size * 0.39);
   c.addChild(pod);
   return c;
+}
+
+/** Slider track between `a` (0.50) and `b` (1.50), with 0.25 tick marks and an optional glowing hint band. */
+export function drawSliderTrack(
+  g: Graphics,
+  a: Point,
+  b: Point,
+  hint?: { a: Point; b: Point; glow: number },
+) {
+  g.clear();
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const nx = -dy / len;
+  const ny = dx / len;
+  // Shadow and cream track groove.
+  g.moveTo(a.x + 2, a.y + 5)
+    .lineTo(b.x + 2, b.y + 5)
+    .stroke({ width: 22, color: shadow, alpha: 0.16, cap: 'round' })
+    .moveTo(a.x, a.y)
+    .lineTo(b.x, b.y)
+    .stroke({ width: 22, color: swatch.blue.line, cap: 'round' })
+    .moveTo(a.x, a.y)
+    .lineTo(b.x, b.y)
+    .stroke({ width: 14, color: cream, cap: 'round' });
+  // Non-interactive ticks at 0.50, 0.75, 1.00, 1.25, 1.50.
+  for (let i = 0; i <= 4; i++) {
+    const t = i / 4;
+    const tx = a.x + dx * t;
+    const ty = a.y + dy * t;
+    const span = i === 2 ? 16 : 11;
+    g.moveTo(tx - nx * span, ty - ny * span)
+      .lineTo(tx + nx * span, ty + ny * span)
+      .stroke({ width: i === 2 ? 4 : 3, color: swatch.blue.line, alpha: 0.65, cap: 'round' });
+  }
+  if (hint) {
+    g.moveTo(hint.a.x, hint.a.y)
+      .lineTo(hint.b.x, hint.b.y)
+      .stroke({ width: 28, color: swatch.yellow.light, alpha: 0.55 + 0.35 * hint.glow, cap: 'round' })
+      .moveTo(hint.a.x, hint.a.y)
+      .lineTo(hint.b.x, hint.b.y)
+      .stroke({ width: 14, color: swatch.yellow.fill, alpha: 0.85, cap: 'round' });
+  }
+}
+
+/** Slider handle thumb: rounded tactile puck with a tiny seed accent. */
+export function drawSliderHandle(g: Graphics, size: number, active: boolean) {
+  const r = size * 0.4;
+  g.clear();
+  g.circle(2, 5, r).fill({ color: shadow, alpha: 0.22 });
+  g.circle(0, 0, r)
+    .fill(active ? swatch.blue.light : cream)
+    .stroke({ width: 6, color: swatch.blue.line });
+  g.ellipse(0, 0, r * 0.34, r * 0.26)
+    .fill(swatch.brown.fill)
+    .stroke({ width: 2.5, color: swatch.brown.line });
+}
+
+/** Square `−` or `+` nudge button. */
+export function drawNudgeButton(g: Graphics, size: number, kind: 'minus' | 'plus', pressed: boolean) {
+  const h = size / 2;
+  const lift = pressed ? 4 : 0;
+  g.clear();
+  g.roundRect(-h + 3, -h + 6, size, size, 22).fill({ color: shadow, alpha: 0.18 });
+  g.roundRect(-h, -h + lift, size, size, 22)
+    .fill(pressed ? swatch.blue.light : cream)
+    .stroke({ width: 6, color: swatch.blue.line });
+  const arm = size * 0.22;
+  g.moveTo(-arm, lift).lineTo(arm, lift).stroke({ width: 7, color: ink, cap: 'round' });
+  if (kind === 'plus') {
+    g.moveTo(0, -arm + lift)
+      .lineTo(0, arm + lift)
+      .stroke({ width: 7, color: ink, cap: 'round' });
+  }
+}
+
+/** Wide `Toss` launch button for level 4. */
+export function drawTossActionButton(g: Graphics, w: number, h: number, pressed: boolean) {
+  const lift = pressed ? 5 : 0;
+  g.clear();
+  g.roundRect(-w / 2 + 4, -h / 2 + 7, w, h, 28).fill({ color: shadow, alpha: 0.18 });
+  g.roundRect(-w / 2, -h / 2 + lift, w, h, 28)
+    .fill(pressed ? swatch.green.light : cream)
+    .stroke({ width: 7, color: swatch.green.line });
+  g.roundRect(-w / 2 + 16, h / 2 - 22 + lift, w - 32, 10, 5).fill(swatch.green.fill);
+}
+
+/** Pill backing behind the numeric speed readout. */
+export function drawReadoutPill(g: Graphics, w: number, h: number) {
+  g.clear();
+  g.roundRect(-w / 2, -h / 2, w, h, h / 2)
+    .fill(cream)
+    .stroke({ width: 4, color: swatch.blue.line });
+}
+
+/** Draw the travelled part of a precomputed path in its current view. */
+export function drawFlightTrail(
+  g: Graphics,
+  layout: Pick<OrbitLayout, 'cx' | 'cy' | 'scale'>,
+  flight: Flight,
+  t: number,
+  color: Swatch,
+) {
+  g.clear();
+  const upto = Math.min(flight.points.length - 1, Math.ceil(t / flight.dt));
+  const start = toScreen(layout, flight.points[0]);
+  g.moveTo(start.x, start.y);
+  for (let i = 4; i < upto; i += 4) {
+    const p = toScreen(layout, flight.points[i]);
+    g.lineTo(p.x, p.y);
+  }
+  const end = toScreen(layout, pointAt(flight, t));
+  g.lineTo(end.x, end.y);
+  g.stroke({ width: 7, color: color.fill, cap: 'round', join: 'round', alpha: 0.9 });
 }

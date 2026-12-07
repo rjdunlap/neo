@@ -5,13 +5,14 @@ import type { BandLevels } from '../../progress/difficulty';
  * a screen 12 marks away: a cut-out at mark d casts a shadow 12 ÷ d times its size. Everything here is exact and
  * Pixi-free; the pools are never stored, a board is sampled by rejection and the tests re-derive the pool counts.
  */
-export const LEVELS: BandLevels = { grownup: { min: 1, max: 4 } };
+export const LEVELS: BandLevels = { grownup: { min: 1, max: 5 } };
 
 const descriptions = [
   'Near and far: the lamp is lit; slide three cut-outs along their rails until the shadow fills the outline',
   'Lamp out: work out each cut-out’s mark from the grid, then light the lamp to check',
   'Turn it: use the height to find the mark and turn a cut-out to make its shadow half as wide',
   'Which goes where?: swap cut-outs between rails, then set their marks and turns to fill the outline',
+  'A second lamp: two lamps make two shadows; set the marks and turns so the dark and pale shadow fills the outline',
 ];
 
 export const describeLevel = (level: number) => descriptions[level - 1] ?? descriptions[0];
@@ -46,6 +47,14 @@ export type RailName = (typeof RAILS)[number];
 /** How many times its size a cut-out's shadow is at a distance from the lamp (any distance, so a slide can show it). */
 export const scaleAt = (distance: number) => SCREEN_AT / distance;
 
+/**
+ * Level 5's two lamps stand one square to each side of the single lamp's place (shadow-play-second-lamp.md). A lamp on
+ * one side moves a shadow 12 ÷ d − 1 squares to the other side, a whole number at every mark.
+ */
+export const lampShift = (distance: number) => SCREEN_AT / distance - 1;
+/** The lamps lit at a level, by side: −1 left, 1 right, 0 the single lamp in the middle. */
+export const lampsAt = (level: number): readonly number[] => (level === 5 ? [-1, 1] : [0]);
+
 /** One rail's cut-out, where it stands and whether it is turned on its stick (60° to the screen: half as wide). */
 export interface Placed {
   cutout: Cutout;
@@ -61,54 +70,66 @@ export function part({ cutout, mark, turned }: Placed) {
   return { shape: cutout.shape, w: (cutout.w * k) / (turned ? 2 : 1), h: cutout.h * k };
 }
 
-/** A part's height at `x` squares from the screen's left edge, the part centred on its rail's spot. */
-export function partHeight(placed: Placed, rail: number, x: number): number {
+/** Where a part's shadow is centred, in squares from the screen's left edge, for the lamp on `side`. */
+export const partCentre = (placed: Placed, rail: number, side = 0) =>
+  SPOTS[rail] - side * lampShift(placed.mark);
+
+/** A part's height at `x` squares from the screen's left edge, from the lamp on `side` (0: the single lamp). */
+export function partHeight(placed: Placed, rail: number, x: number, side = 0): number {
   const { shape, w, h } = part(placed);
-  const t = Math.abs(x - SPOTS[rail]) / (w / 2);
+  const t = Math.abs(x - partCentre(placed, rail, side)) / (w / 2);
   if (t >= 1) return 0;
   return shape === 'block' ? h : shape === 'tent' ? h * (1 - t) : h * Math.sqrt(1 - t * t);
 }
 
-/** The whole shadow's height at `x`: the tallest part there. */
-export const shadowHeight = (arr: Arrangement, x: number) =>
-  Math.max(...arr.map((placed, rail) => partHeight(placed, rail, x)));
+/** The whole shadow's height at `x` from the lamp on `side`: the tallest part there. */
+export const shadowHeight = (arr: Arrangement, x: number, side = 0) =>
+  Math.max(...arr.map((placed, rail) => partHeight(placed, rail, x, side)));
 
 /** The columns two shadows are compared at: the middle of each quarter-square along the bottom line. */
 export const COLUMNS = GRID_W * 4;
 const round4 = (n: number) => Math.round(n * 1e4) / 1e4;
 
 const partCache = new Map<string, Float64Array>();
-function partProfile(placed: Placed, rail: number): Float64Array {
+function partProfile(placed: Placed, rail: number, side = 0): Float64Array {
   const { cutout, mark, turned } = placed;
-  const key = `${rail}${cutout.shape}${cutout.w}${cutout.h}@${mark}${turned ? 't' : ''}`;
+  const key = `${rail}${cutout.shape}${cutout.w}${cutout.h}@${mark}${turned ? 't' : ''}~${side}`;
   let out = partCache.get(key);
   if (!out) {
     out = new Float64Array(COLUMNS);
-    for (let i = 0; i < COLUMNS; i++) out[i] = round4(partHeight(placed, rail, (i + 0.5) / 4));
+    for (let i = 0; i < COLUMNS; i++) out[i] = round4(partHeight(placed, rail, (i + 0.5) / 4, side));
     partCache.set(key, out);
   }
   return out;
 }
 
-/** The shadow as the rules compare it: its height at each column, to four decimal places. */
-export function profile(arr: Arrangement): Float64Array {
-  const parts = arr.map(partProfile);
+/** The shadow from the lamp on `side` as the rules compare it: its height at each column, to four decimal places. */
+export function profile(arr: Arrangement, side = 0): Float64Array {
+  const parts = arr.map((p, rail) => partProfile(p, rail, side));
   const out = new Float64Array(COLUMNS);
   for (let i = 0; i < COLUMNS; i++) for (const p of parts) if (p[i] > out[i]) out[i] = p[i];
   return out;
 }
 
-/** Two shadows are the same when they cover the same region of the screen. */
-export function sameShadow(a: Arrangement, b: Arrangement): boolean {
-  const pa = profile(a);
-  const parts = b.map(partProfile);
-  for (let i = 0; i < COLUMNS; i++) {
-    let h = 0;
-    for (const p of parts) if (p[i] > h) h = p[i];
-    if (h !== pa[i]) return false;
-  }
-  return true;
+/** Two shadows are the same when every lamp's shadow covers the same region of the screen. */
+export function sameShadow(a: Arrangement, b: Arrangement, level = 1): boolean {
+  return lampsAt(level).every((side) => {
+    const pa = profile(a, side);
+    const pb = profile(b, side);
+    for (let i = 0; i < COLUMNS; i++) if (pa[i] !== pb[i]) return false;
+    return true;
+  });
 }
+
+/** Level 5's pool keeps both lamps' shadows wholly on the screen. */
+export const onScreen = (arr: Arrangement, level: number) =>
+  arr.every((placed, rail) => {
+    const { w } = part(placed);
+    return lampsAt(level).every((side) => {
+      const centre = partCentre(placed, rail, side);
+      return centre - w / 2 >= 0 && centre + w / 2 <= GRID_W;
+    });
+  });
 
 /** Filter: every part's width and height is a whole number of squares, so every edge sits on a grid line. */
 export const wholeSquares = (arr: Arrangement) =>
@@ -150,19 +171,28 @@ export function* openArrangements(cutouts: readonly Cutout[], level = 2): Genera
         for (const right of settingsFor(level, c)) yield [left, middle, right];
 }
 
-/** A part can only contribute to this outline if it stays inside it. Record where it fills the outline to the edge. */
-function coverage(target: Float64Array, part: Float64Array): Uint32Array | null {
-  const mask = new Uint32Array(COLUMNS / 32);
-  for (let i = 0; i < COLUMNS; i++) {
-    if (part[i] > target[i]) return null;
-    if (part[i] === target[i]) mask[i >>> 5] |= 1 << (i & 31);
+/**
+ * A part can only contribute to this outline if it stays inside it under every lamp. Record where it fills each lamp's
+ * outline to the edge, one run of `COLUMNS` bits per lamp.
+ */
+function coverage(targets: Float64Array[], parts: Float64Array[]): Uint32Array | null {
+  const mask = new Uint32Array((COLUMNS / 32) * targets.length);
+  for (let lamp = 0; lamp < targets.length; lamp++) {
+    const target = targets[lamp];
+    const part = parts[lamp];
+    for (let i = 0; i < COLUMNS; i++) {
+      if (part[i] > target[i]) return null;
+      const bit = lamp * COLUMNS + i;
+      if (part[i] === target[i]) mask[bit >>> 5] |= 1 << (bit & 31);
+    }
   }
   return mask;
 }
 
 /** Only one combination of legal settings can both stay inside and fill the entire outline. */
 export function oneAnswer(solution: Arrangement, level = 2): boolean {
-  const target = profile(solution);
+  const sides = lampsAt(level);
+  const targets = sides.map((side) => profile(solution, side));
   const cutouts = solution.map((p) => p.cutout);
   const masks = SPOTS.map(
     (_, rail) =>
@@ -170,7 +200,12 @@ export function oneAnswer(solution: Arrangement, level = 2): boolean {
         [...new Set(cutouts)].map((cutout) => [
           cutout,
           settingsFor(level, cutout)
-            .map((p) => coverage(target, partProfile(p, rail)))
+            .map((p) =>
+              coverage(
+                targets,
+                sides.map((side) => partProfile(p, rail, side)),
+              ),
+            )
             .filter((mask) => mask !== null),
         ]),
       ),
@@ -191,7 +226,9 @@ function differentCutoutsWithSharedShape(cutouts: readonly Cutout[]) {
 /** Pool geometry and allowed cut-outs, before checking the uniqueness of the shadow. */
 export function poolCandidate(level: number, solution: Arrangement): boolean {
   const turned = solution.some((p) => p.turned);
-  if ((level < 3 && turned) || (level === 3 && !turned) || !wholeSquares(solution)) return false;
+  if ((level < 3 && turned) || ((level === 3 || level === 5) && !turned) || !wholeSquares(solution))
+    return false;
+  if (level === 5 && !onScreen(solution, level)) return false;
   if (level === 1) return apart(solution);
   if (level === 4 && !differentCutoutsWithSharedShape(solution.map((p) => p.cutout))) return false;
   return joined(solution);
@@ -240,7 +277,7 @@ export function startFor(solution: Arrangement, rng: Picker, level = 2): Arrange
     const others = MARKS.filter((mark) => mark !== p.mark);
     return { ...p, turned: false, mark: others[rng.int(0, others.length - 1)] };
   });
-  if (level < 4) return start;
+  if (level !== 4) return start;
   return railOrders[rng.int(1, railOrders.length - 1)].map((i) => start[i]);
 }
 
@@ -281,6 +318,13 @@ export function demoBoard(level: number): Board {
       [cut('dome', 2, 2), 4, 4],
     ]);
   }
+  if (level === 5) {
+    return board(5, [
+      [cut('block', 2, 1), 3, 3, true],
+      [cut('tent', 2, 2), 3, 6],
+      [cut('dome', 2, 2), 4, 4],
+    ]);
+  }
   if (level === 4) {
     return board(
       4,
@@ -309,7 +353,7 @@ export function demoBoard(level: number): Board {
 export const boardsPerRound = (level: number) => (level === 1 ? 2 : 1);
 
 /** An arrangement is accepted when its shadow is the outline, whichever arrangement made it. */
-export const accepted = (b: Board, arr: Arrangement) => sameShadow(b.solution, arr);
+export const accepted = (b: Board, arr: Arrangement) => sameShadow(b.solution, arr, b.level);
 
 /** The arrangement with one rail's cut-out moved to a mark. Always allowed; nothing is refused. */
 export const slide = (arr: Arrangement, rail: number, mark: Mark): Arrangement =>
@@ -389,7 +433,7 @@ export function follow(arr: Arrangement, step: Step): Arrangement {
   }
 }
 
-export const valuesAt = (level: number) => 3 * (level === 4 ? 3 : level === 3 ? 2 : 1);
+export const valuesAt = (level: number) => 3 * (level === 4 ? 3 : level >= 3 ? 2 : 1);
 
 /** One miss per distinct wrong arrangement lit in a round: true the first time this one is lit. */
 export function countsAsMiss(seen: Set<string>, boardAt: number, arr: Arrangement): boolean {

@@ -1072,8 +1072,13 @@ export function createSuite({ page, log, ready, scene, tap, screenshot, launch, 
             while (right() < n) await cross('left');
             while (right() > n) await cross('right');
           };
+          // The Check button ignores a second tap within its 400 ms cooldown (RoundButton). Headless speech ends at once, so
+          // the game can be ready again sooner: wait out the cooldown, or a repeat keep is silently dropped.
+          let keptAt = 0;
           const keep = async () => {
+            await kit.sleep(Math.max(0, keptAt + 450 - performance.now()));
             kit.tapOn(g.check);
+            keptAt = performance.now();
             await kit.sleep(300);
             await ready();
           };

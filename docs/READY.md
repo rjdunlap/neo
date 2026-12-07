@@ -60,10 +60,15 @@ Refilled again 2026-12-04 (midday) from the definitions' *What comes next* secti
 
 Refilled 2026-12-04 after Define Puppet Workshop *A second cam shape*: queued `puppet-workshop` level 5 to build and added Define Gear Garden 4–5 from its definition's *What comes next* (checked against `LEVELS` on `origin/main` and open PRs) to keep five unclaimed lines in Next ten.
 
-Refilled 2026-12-04 evening from the game pages' and definitions' open items (each checked against `LEVELS` on `origin/main` and the open pull requests): Define Campsite's school middle rung (defined the same day as [level 3](definitions/campsite-3.md)), Define Orbit Garden's toss-speed slider and Define Bunny Patches' 8 × 8 par rung went to Next ten. Queued here:
+Refilled 2026-12-04 evening from the game pages' and definitions' open items (each checked against `LEVELS` on `origin/main` and the open pull requests): Define Campsite's school middle rung (defined the same day as [level 3](definitions/campsite-3.md)), Define Orbit Garden's toss-speed slider (defined 2026-12-04; its build and *Two worlds, one toss* define moved to Next ten) and Define Bunny Patches' 8 × 8 par rung went to Next ten.
 
-- **Define `orbit-garden` *Two worlds, one toss*** (docs only; from [Orbit Garden's *Later*](definitions/orbit-garden.md#later); school/grown-up), after the toss-speed slider define: the same toss on two worlds with different pulls, side by side, and which one goes round; no new bodies, fuel or timers.
-- **Define `photo-safari` *Night Garden* cast** (docs only; from [Night Safari's *Left for later*](definitions/night-safari.md#left-for-later)), once the game has gone 24 hours without a commit: owl, bat and fireflies in place of level 18's cast, from the zoo-animals study's packet; no off-screen sky line (that needs the study's named reviewer).
+Refilled 2026-12-05 (early) from the definitions' later proposals and *Later* notes, each checked against the game's level table, `LEVELS` on `origin/main`, its last commit (none within 24 hours) and the open pull requests: Define Workshop Detective 3, Row Together *Lily pads*, Lost Layers 3, Size Parade's second dinosaur pack and Common Ground 5 went to Next ten.
+
+Refilled 2026-12-05 (evening) from the definitions' later proposals and reserved IDs, each checked against the game's level table, `LEVELS` on `origin/main`, its last commit (none within 24 hours) and the open pull requests: Define Ribbon Workshop 4 *Three halves* and then 5 *Five sixths*, Outcrop Detective 4 *Nothing to change*, Critter Sort *Whose seeds?* and Timeline Trail *A second long line* went to Next ten. After Timeline Trail *A second long line* was defined (2026-12-05), `timeline-trail` level 9 and Define `orbit-garden` *A second starting height* (from its [Later](definitions/orbit-garden.md#later) note, checked unclaimed against `LEVELS` and open PRs) went to Next ten to keep five unclaimed lines.
+
+Refilled 2026-12-06 (night) from the definitions' later proposals, each checked against `LEVELS` on `origin/main`, its last commit (none within 24 hours) and the open pull requests: Define Jar Clues, Key It Out and Harbor Orders school forms, and Define Shadow Play *A second lamp* (Next ten 2239–2269).
+
+Refilled 2026-12-06 after Define `life-story-lab` school rung: queued `life-story-lab` level 4 *Two kinds of growing* (`2339`), plus Define `seed-travelers` level 7 *What would tell us?* (`2349`, from the life-science study) and Define `size-parade` living bird with long-ago dinosaurs (`2359`, from Size Parade's Later note), each checked against `LEVELS`, open PRs and commits (>24h).
 
 ### Project review (2026-11-28)
 

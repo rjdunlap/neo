@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 
 // Box Balance levels 1–2 on Lantern Lake, upright at 390 × 625 with captions: level 1 played by its shortest moves,
-// level 2 taken into a dead end, Help lighting Back, then Help followed to the finish through a rotation.
+// level 2 taken into a dead end, Help lighting Back, then Help followed to the finish through a rotation; level 4's three
+// seesaws; level 5 played to a Double by its shortest moves, then Help to the finish.
 export function createSuite({ page, ready, scene, finished, screenshot, log }) {
   const id = 'box-balance';
   const portrait = { width: 390, height: 625 };
@@ -43,6 +44,7 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
   /** Tap the controls that make `move`, as a player would. */
   async function play(move) {
     if (move.kind === 'share') return tapAt(`${game}.shares[${move.seesaw}].node`);
+    if (move.kind === 'double') return tapAt(`${game}.doubles[${move.seesaw}].node`);
     if (move.kind === 'same') {
       const i = await page.evaluate(
         async ({ s, pile }) => {
@@ -244,6 +246,44 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     assert.ok(round4.hints >= 1);
     assert.equal(round4.level, 4);
     assert.equal(await stickers(), before + 3);
+    await leave();
+
+    // Level 5: the shortest finish's moves up to and including its Double, a screenshot, then Help to the finish.
+    await open(5);
+    const start5 = await state();
+    assert.equal(start5.pos.seesaws.length, 2);
+    assert.ok(start5.best >= 6 && start5.best <= 9, `level 5 fewest ${start5.best}`);
+    assert.equal(await page.evaluate(() => neo.scene.game.doubles.length), 2);
+    let doubled = null;
+    for (let i = 0; i < 9 && !doubled; i++) {
+      const move = await page.evaluate(async () => {
+        const { hintFor, optionsFor } = await import('/src/games/box-balance/logic.ts');
+        return hintFor(neo.scene.game.pos, optionsFor(5));
+      });
+      const before5 = (await state()).pos;
+      await play(move);
+      if (move.kind === 'double') doubled = { move, before5 };
+    }
+    assert.ok(doubled, 'the shortest finish uses Double');
+    const after5 = (await state()).pos;
+    doubled.before5.seesaws[doubled.move.seesaw].forEach((t, side) => {
+      const now = after5.seesaws[doubled.move.seesaw][side];
+      assert.equal(now.blocks, 2 * t.blocks);
+      assert.deepEqual(
+        now.boxes,
+        t.boxes.map((n) => 2 * n),
+      );
+    });
+    await page.waitForTimeout(600);
+    await screenshot('box-balance-double');
+    for (let i = 0; i < 12 && !(await state()).done; i++) await followHelp();
+    assert.ok((await state()).done, 'Help finishes level 5');
+    await finished(id);
+    const round5 = await lastRound();
+    assert.equal(round5.misses, 0);
+    assert.ok(round5.hints >= 1);
+    assert.equal(round5.level, 5);
+    assert.equal(await stickers(), before + 4);
     await leave();
   }
   return { boxBalancePlay };

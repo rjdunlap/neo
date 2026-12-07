@@ -1251,7 +1251,7 @@ export const create: GameModule['create'] = (ctx) => {
   const mode = planFor(ctx.level).mode;
   return mode === 'field'
     ? new FieldNotes(ctx)
-    : mode === 'night'
+    : mode === 'night' || mode === 'garden'
       ? new NightSafari(ctx)
       : mode === 'pasted'
         ? new PastedIn(ctx)

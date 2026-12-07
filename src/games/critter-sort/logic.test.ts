@@ -54,6 +54,10 @@ import {
   separates,
   whichAnswer,
   SCARF_OVERLAPPING,
+  SEEDS_PLAN,
+  SEED_CASES,
+  makeSeedRound,
+  seedAnswer,
   type SortRound,
 } from './logic';
 import {
@@ -136,7 +140,7 @@ describe('Critter Sort', () => {
   it('preserves the younger ladder and stable school IDs, with 10 between 9 and 11', () => {
     expect(critterSort.levels('preschool').order).toEqual([6, 1, 14]);
     expect(critterSort.levels('prek').order).toEqual([6, 1, 12, 14, 2, 3, 13]);
-    expect(critterSort.levels('school').order).toEqual([2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11, 16]);
+    expect(critterSort.levels('school').order).toEqual([2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11, 16, 17]);
     expect(critterSort.entryLevels).toEqual([6]);
     expect(PLANS).toHaveLength(9);
   });
@@ -770,7 +774,7 @@ describe('Critter Sort level 10: Pick the signs', () => {
     expect(planFor(10)).toBe(PICK_PLAN);
     expect(planFor(9)).toBe(PLANS[8]);
     expect(planFor(11)).toBe(COUNT_PLAN);
-    expect(critterSort.levels('school').order).toEqual([2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11, 16]);
+    expect(critterSort.levels('school').order).toEqual([2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11, 16, 17]);
     expect(critterSort.levels('prek').order).toEqual([6, 1, 12, 14, 2, 3, 13]);
     expect(critterSort.levels('preschool').order).toEqual([6, 1, 14]);
   });
@@ -1001,13 +1005,14 @@ describe('Which Example? (level 16)', () => {
   };
   const key = (c: SortCritter) => `${c.kind}${c.hat}${!!c.scarf}`;
 
-  it('is level 16, school only, at the top of school, without moving other levels', () => {
+  it('is level 16, school only, in school, without moving other levels', () => {
     expect(planFor(16)).toBe(WHICH_PLAN);
     expect(planFor(15)).toBe(GALAXY_PLAN);
     expect(planFor(10)).toBe(PICK_PLAN);
     expect(PLANS).toHaveLength(9);
     const order = levelsInOrder(rangeFor(LEVELS, 'school'));
-    expect(order[order.length - 1]).toBe(16);
+    expect(order).toContain(16);
+    expect(order[order.length - 1]).toBe(17);
     expect(levelsInOrder(rangeFor(LEVELS, 'prek'))).not.toContain(16);
     expect(levelsInOrder(rangeFor(LEVELS, 'preschool'))).not.toContain(16);
     expect(hasNeitherMat('which')).toBe(true);
@@ -1063,5 +1068,84 @@ describe('Which Example? (level 16)', () => {
     for (let seed = 1; seed <= 400; seed++)
       for (const round of deal(seed)) seen.add(offerKey(round.options!));
     expect(seen.size).toBe(OVERLAPPING.length + SCARF_OVERLAPPING.length);
+  });
+});
+
+describe('Whose seeds? (level 17)', () => {
+  const seeds = Array.from({ length: 200 }, (_, i) => i + 1);
+  const leafRule = (l: string) => (l === 'round' ? 'round' : 'pointyleaf');
+
+  it('is level 17, school only, last in school order', () => {
+    expect(planFor(17)).toBe(SEEDS_PLAN);
+    const order = levelsInOrder(rangeFor(LEVELS, 'school'));
+    expect(order[order.length - 1]).toBe(17);
+    expect(levelsInOrder(rangeFor(LEVELS, 'prek'))).not.toContain(17);
+    expect(levelsInOrder(rangeFor(LEVELS, 'preschool'))).not.toContain(17);
+    expect(critterSort.describeLevel(17)).toBe(SEEDS_PLAN.name);
+  });
+
+  it.each([0, 1])('case %i matches the definition table for every seed', (index) => {
+    const answers = new Set<number>();
+    const cards = new Set<number>();
+    for (const seed of seeds) {
+      const r = makeSeedRound(new Rng(seed), index);
+      const data = SEED_CASES[index];
+      expect(r.critters).toHaveLength(4);
+      const pots = r.critters.map((c) => c.plant!.pot);
+      expect(new Set(pots).size).toBe(4);
+      expect(pots).not.toContain(5);
+      expect(r.rules).toEqual([leafRule(data.parent.leaves), data.parent.petals]);
+      expect(r.parent).toEqual(data.parent);
+      const places = r.critters.map((c) => placeOf(c, r.rules));
+      expect(places.filter((p) => p === 'both')).toHaveLength(2);
+      expect(places.filter((p) => p === (index === 0 ? 'left' : 'right'))).toHaveLength(1);
+      expect(places.filter((p) => p === 'out')).toHaveLength(1);
+      expect(places.filter((p) => p === (index === 0 ? 'right' : 'left'))).toHaveLength(0);
+      const both = places.map((p, i) => (p === 'both' ? i : -1)).filter((i) => i >= 0);
+      expect([...r.packets!].sort()).toEqual(both);
+      const src = r.sources!;
+      expect(src).toHaveLength(4);
+      expect(r.packets!.filter((i) => src[i] === 'big')).toHaveLength(1);
+      src.forEach((s, i) => {
+        if (!both.includes(i)) expect(s).toBe('big');
+      });
+      const ans = seedAnswer(r);
+      expect(both).toContain(ans);
+      expect(src[ans]).toBe('big');
+      answers.add(ans);
+      cards.add(r.packets!.indexOf(ans));
+      expect(r.neighbour!.leaves).not.toBe(r.parent!.leaves);
+      expect(r.neighbour!.petals).not.toBe(r.parent!.petals);
+    }
+    expect(cards.size).toBe(2);
+    expect(answers.size).toBeGreaterThan(1);
+  });
+
+  it('is deterministic per seed', () => {
+    for (const seed of seeds.slice(0, 30))
+      for (const i of [0, 1])
+        expect(makeSeedRound(new Rng(seed), i)).toEqual(makeSeedRound(new Rng(seed), i));
+  });
+
+  it('hoop placement ignores the recorded sources', () => {
+    for (const seed of seeds) {
+      const r = makeSeedRound(new Rng(seed), 1);
+      const before = r.critters.map((c) => placeOf(c, r.rules));
+      const swapped = {
+        ...r,
+        sources: r.sources!.map((s) => (s === 'big' ? 'neighbour' : 'big')),
+      } as SortRound;
+      expect(swapped.critters.map((c) => placeOf(c, swapped.rules))).toEqual(before);
+    }
+  });
+
+  it('levels 12-13 plant rounds carry no seed sources', () => {
+    for (const level of [12, 13] as const)
+      for (const seed of seeds.slice(0, 50)) {
+        const r = makePlantRound(SPROUT_PLANS[level], new Rng(seed));
+        expect(r.sources).toBeUndefined();
+        expect(r.packets).toBeUndefined();
+        expect(r.neighbour).toBeUndefined();
+      }
   });
 });

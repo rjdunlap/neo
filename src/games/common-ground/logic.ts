@@ -5,16 +5,21 @@ import type { BandLevels } from '../../progress/difficulty';
  * Common Ground, levels 1–3 (level 3 is at the end of this file): a friend states two requests and she arranges a 2 × 3 room to keep both
  * (docs/definitions/common-ground.md). Everything is integers on cells numbered row-major `0 1 2 / 3 4 5`.
  */
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 3, max: 4 } };
+export const LEVELS: BandLevels = {
+  school: { min: 1, max: 5, order: [1, 2, 3, 5] },
+  grownup: { min: 3, max: 5 },
+};
 
 export const describeLevel = (level: number) =>
-  level >= 4
-    ? 'Three residents: a drawing, drums and a reading chair on a bigger floor, a clear way from the door, and three wishes that cannot all be kept'
-    : level >= 3
-      ? 'Two residents: place a drawing and a drum so both friends’ needs are kept, then choose a plan'
-      : level >= 2
-        ? 'A request changed: the friend asks for the basket on a different side, so revise the room'
-        : 'A place for you: arrange two things so a friend’s two requests are kept';
+  level >= 5
+    ? 'Guess or ask: check which cards are guesses before arranging the room'
+    : level >= 4
+      ? 'Three residents: a drawing, drums and a reading chair on a bigger floor, a clear way from the door, and three wishes that cannot all be kept'
+      : level >= 3
+        ? 'Two residents: place a drawing and a drum so both friends’ needs are kept, then choose a plan'
+        : level >= 2
+          ? 'A request changed: the friend asks for the basket on a different side, so revise the room'
+          : 'A place for you: arrange two things so a friend’s two requests are kept';
 
 export const COLS = 3;
 export const ROWS = 2;
@@ -428,4 +433,108 @@ export function pickVisit4(rng: Rng): Visit4 {
     order: rng.shuffle([...PIECES4]),
     tint: rng.int(0, TINTS - 1),
   };
+}
+
+// ---- Level 5, Guess or ask (docs/definitions/common-ground-5.md) ----
+
+/** The six non-empty proper subsets of PIECES4 (three with 1 guess, three with 2 guesses). */
+export const GUESS_SUBSETS5: readonly Record<Piece4, boolean>[] = [
+  { drawing: true, drums: false, reading: false },
+  { drawing: false, drums: true, reading: false },
+  { drawing: false, drums: false, reading: true },
+  { drawing: true, drums: true, reading: false },
+  { drawing: true, drums: false, reading: true },
+  { drawing: false, drums: true, reading: true },
+];
+
+export function pickGuesses5(rng: Rng): Record<Piece4, boolean> {
+  return { ...GUESS_SUBSETS5[rng.int(0, GUESS_SUBSETS5.length - 1)] };
+}
+
+/** For each role, a seeded other friend (distinct from `visit.friends[piece]`) who voices a guess. */
+export function pickGuessers5(rng: Rng, visit: Visit4): Record<Piece4, Friend> {
+  const pick = (piece: Piece4) => {
+    const others = FRIENDS.filter((f) => f !== visit.friends[piece]);
+    return others[rng.int(0, others.length - 1)];
+  };
+  return { drawing: pick('drawing'), drums: pick('drums'), reading: pick('reading') };
+}
+
+export interface State5 {
+  order: readonly Piece4[];
+  guesses: Record<Piece4, boolean>;
+  guesser: Record<Piece4, Friend>;
+  resolved: Record<Piece4, boolean>;
+  selected: Piece4;
+}
+
+export function createState5(rng: Rng, visit: Visit4): State5 {
+  return {
+    order: visit.order,
+    guesses: pickGuesses5(rng),
+    guesser: pickGuessers5(rng, visit),
+    resolved: { drawing: false, drums: false, reading: false },
+    selected: visit.order[0],
+  };
+}
+
+export const allResolved = (s: State5): boolean => PIECES4.every((p) => s.resolved[p]);
+
+const nextUnresolved = (s: State5, resolved: Record<Piece4, boolean>, fallback: Piece4): Piece4 =>
+  s.order.find((p) => !resolved[p]) ?? fallback;
+
+export type NeedOutcome5 = 'already-resolved' | 'confirmed' | 'was-guess';
+
+export function chooseNeed(s: State5, piece: Piece4): { state: State5; ok: boolean; outcome: NeedOutcome5 } {
+  if (s.resolved[piece]) return { state: s, ok: true, outcome: 'already-resolved' };
+  if (!s.guesses[piece]) {
+    const resolved = { ...s.resolved, [piece]: true };
+    return {
+      state: { ...s, resolved, selected: nextUnresolved(s, resolved, piece) },
+      ok: true,
+      outcome: 'confirmed',
+    };
+  }
+  return { state: s.selected === piece ? s : { ...s, selected: piece }, ok: false, outcome: 'was-guess' };
+}
+
+export type AskOutcome5 = 'already-resolved' | 'revealed' | 'already-sure';
+
+export function chooseAsk(s: State5, piece: Piece4): { state: State5; ok: boolean; outcome: AskOutcome5 } {
+  if (s.resolved[piece]) return { state: s, ok: true, outcome: 'already-resolved' };
+  if (s.guesses[piece]) {
+    const resolved = { ...s.resolved, [piece]: true };
+    return {
+      state: { ...s, resolved, selected: nextUnresolved(s, resolved, piece) },
+      ok: true,
+      outcome: 'revealed',
+    };
+  }
+  return { state: s.selected === piece ? s : { ...s, selected: piece }, ok: true, outcome: 'already-sure' };
+}
+
+/** Phase 2 verdicts: same needs and walkway as level 4, without `'clash'` (no wishes). */
+export type Verdict5 = 'unplaced' | 'ok' | 'window' | 'beside' | 'quiet' | 'path';
+
+export function check5(room: Room4): Verdict5 {
+  const v = check4(room);
+  return v === 'clash' ? 'path' : v;
+}
+
+export const needsKept5 = needsKept4;
+
+export type Hint5 =
+  { phase: 1; piece: Piece4; action: 'ask' | 'need' } | { phase: 2; piece: Piece4; cell: number };
+
+/**
+ * In Phase 1, targets `s.selected` (if unresolved, else the first unresolved role in `order`). In Phase 2, delegates to
+ * `hintAction4(room)`. Returns null only when Phase 1 and Phase 2 are both complete.
+ */
+export function hintAction5(s: State5, room: Room4): Hint5 | null {
+  if (!allResolved(s)) {
+    const piece = !s.resolved[s.selected] ? s.selected : s.order.find((p) => !s.resolved[p])!;
+    return { phase: 1, piece, action: s.guesses[piece] ? 'ask' : 'need' };
+  }
+  const move = hintAction4(room);
+  return move ? { phase: 2, piece: move.piece, cell: move.cell } : null;
 }

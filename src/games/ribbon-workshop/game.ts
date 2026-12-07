@@ -9,19 +9,24 @@ import { arrowIcon } from '../../ui/icons';
 import { label } from '../../ui/text';
 import { frameFor, toReal, type Frame } from './frame';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
+import type { LineId } from '../../content/voice-script';
 import { bowIcon, dashed, giftBox, ribbon, scissorsIcon, spoolBar } from './art';
 import { RibbonCases } from './cases';
 import { HowManyFit } from './fit';
+import { FiveSixths } from './sixths';
 import { WholeSwitch } from './switch';
 import {
   CASES_LEVEL,
   FIT_LEVEL,
+  SIXTHS_LEVEL,
   SWITCH_LEVEL,
-  AMOUNTS,
+  askLine,
   CAPACITY,
-  compositionKey,
   GiftTally,
   HALF,
+  madeLine,
+  tagWritten,
+  WHOLE,
   hintAction,
   judge,
   planFor,
@@ -30,7 +35,6 @@ import {
   trayLayout,
   UNIT,
   Workbench,
-  WRITTEN,
   type GiftCase,
   type Hint,
   type Piece,
@@ -50,6 +54,8 @@ class RibbonWorkshop implements Game {
   }
   readonly plan;
   readonly gifts: GiftCase[];
+  /** Each gift's place in the full round (0 or 1), which names its tag at level 4 even in the one-gift demonstration. */
+  private readonly giftNo: number[];
   gift = 0;
   bench!: Workbench;
   readonly tally = new GiftTally();
@@ -89,6 +95,7 @@ class RibbonWorkshop implements Game {
     const gifts = roundFor(ctx.level, ctx.rng);
     // The how-to card's demonstration plays one gift: the snip gift where there is one.
     this.gifts = ctx.demo ? gifts.slice(-1) : gifts;
+    this.giftNo = ctx.demo ? [gifts.length - 1] : gifts.map((_, i) => i);
     this.colorRng = new Rng(ctx.rng.int(0, 2 ** 30));
     this.catcher.eventMode = 'static';
     this.catcher.on('pointerdown', () => this.snipOff());
@@ -116,8 +123,10 @@ class RibbonWorkshop implements Game {
     });
     this.scissors.visible = this.plan.snip;
     ctx.stage.addChild(this.catcher, this.world);
+    this.brackets.eventMode = 'none';
     this.world.addChild(
       this.decor,
+      this.brackets,
       this.giftLayer,
       this.tag,
       this.flash,
@@ -145,6 +154,7 @@ class RibbonWorkshop implements Game {
     this.bench = new Workbench(this.gifts[i]);
     this.tally.nextGift();
     this.snipping = false;
+    for (const c of this.brackets.removeChildren()) c.destroy({ children: true });
     this.giftColor = RAINBOW[this.colorRng.int(0, RAINBOW.length - 1)];
     for (const p of this.state.tray)
       this.colors.set(p.id + i * 100, RAINBOW[this.colorRng.int(0, RAINBOW.length - 1)]);
@@ -160,7 +170,7 @@ class RibbonWorkshop implements Game {
   private lastSnipColor: ColorName | null = null;
 
   private ask() {
-    void this.ctx.instruct(`ribbon.ask.${AMOUNTS[this.target]}`);
+    void this.ctx.instruct(askLine(this.plan, this.giftNo[this.gift], this.target) as LineId);
   }
 
   /** Turn the scissors off; true when they were on, so the touch that did it does nothing else. */
@@ -213,7 +223,13 @@ class RibbonWorkshop implements Game {
       return;
     }
     sfx.pop(total(this.state.bench) + 2);
-    void this.ctx.say(p.size === HALF ? 'ribbon.piece.half' : 'ribbon.piece.quarter');
+    void this.ctx.say(
+      p.size === WHOLE
+        ? 'ribbonlong.piece.whole'
+        : p.size === HALF
+          ? 'ribbon.piece.half'
+          : 'ribbon.piece.quarter',
+    );
     this.draw(p.id);
   }
 
@@ -283,9 +299,10 @@ class RibbonWorkshop implements Game {
   private succeed() {
     this.busy = true;
     this.snipping = false;
-    const key = compositionKey(this.state.bench),
+    const line = madeLine(this.plan, this.state.bench) as LineId,
       len = total(this.state.bench) * UNIT;
     this.draw();
+    this.drawBrackets(len);
     // The pieces join into one ribbon and tie round the gift.
     const fused = ribbon(len, this.giftColor);
     fused.position.set(this.x0 + len / 2, BENCH_Y);
@@ -303,7 +320,7 @@ class RibbonWorkshop implements Game {
     this.tallyHints += this.tally.hints;
     this.tally.misses = this.tally.hints = 0;
     void this.ctx
-      .say(`ribbon.made.${key}` as 'ribbon.made.hh')
+      .say(line)
       .then(() => this.ctx.tw.wait(0.4))
       .then(() => {
         if (this.gift + 1 < this.gifts.length) {
@@ -313,10 +330,42 @@ class RibbonWorkshop implements Game {
             this.ask();
           });
         }
-        this.done = true;
-        this.ctx.finish({ misses: this.misses, hints: this.hints });
+        // Past one whole, both names are said together once both gifts are made.
+        const both =
+          this.plan.tags && this.gifts.length > 1 ? this.ctx.say('ribbonlong.both') : Promise.resolve();
+        return both.then(() => {
+          this.done = true;
+          this.ctx.finish({ misses: this.misses, hints: this.hints });
+        });
       });
   }
+
+  /** Level 4: a made ribbon past one whole gets a `1 whole` bracket over the spool's length and a `½` over the rest. */
+  private drawBrackets(len: number) {
+    for (const c of this.brackets.removeChildren()) c.destroy({ children: true });
+    const whole = 4 * UNIT;
+    if (!this.plan.tags || len <= whole) return;
+    const y = BENCH_Y - 70;
+    const part = (a: number, b: number, text: string) => {
+      const g = new Graphics();
+      g.moveTo(a + 6, y + 14)
+        .lineTo(a + 6, y)
+        .lineTo(b - 6, y)
+        .lineTo(b - 6, y + 14)
+        .stroke({ width: 5, color: swatch.brown.line, cap: 'round', join: 'round' });
+      const t = label(text, 34);
+      t.anchor?.set(0.5, 1);
+      t.position.set((a + b) / 2, y - 6);
+      const tw = Math.max(70, t.width + 24);
+      g.roundRect((a + b) / 2 - tw / 2, y - 50, tw, 44, 12)
+        .fill(cream)
+        .stroke({ width: 3, color: swatch.brown.line });
+      this.brackets.addChild(g, t);
+    };
+    part(this.x0, this.x0 + whole, '1 whole');
+    part(this.x0 + whole, this.x0 + len, '½');
+  }
+  private readonly brackets = new Container();
 
   /** The hint glow's target for an action (or the bow). */
   private targetOf(h: Hint): Container | null {
@@ -362,14 +411,20 @@ class RibbonWorkshop implements Game {
     g.roundRect(-150, -52, 300, 104, 18).fill(cream).stroke({ width: 5, color: swatch.brown.line });
     g.circle(-132, 0, 7).fill(swatch.brown.line);
     // A mini spool: the whole, with the asked-for part in the gift's colour.
-    g.roundRect(-110, -14, 160, 28, 6)
+    // Past one whole the mini spool is shorter, so a whole and a half fits on the tag beside its name.
+    const wholeW = this.plan.tags ? 100 : 160;
+    g.roundRect(-110, -14, wholeW, 28, 6)
       .fill(swatch.white.light)
       .stroke({ width: 3, color: swatch.white.line });
-    g.roundRect(-110, -14, (160 * this.target) / 4, 28, 6)
+    g.roundRect(-110, -14, (wholeW * this.target) / 4, 28, 6)
       .fill(swatch[this.giftColor].fill)
       .stroke({ width: 3, color: swatch[this.giftColor].line });
+    if (this.plan.tags)
+      g.moveTo(-110 + wholeW, -22)
+        .lineTo(-110 + wholeW, 22)
+        .stroke({ width: 3, color: swatch.brown.line });
     this.tag.addChild(g);
-    const t = label(WRITTEN[this.target], 54);
+    const t = label(tagWritten(this.plan, this.giftNo[this.gift], this.target), this.plan.tags ? 46 : 54);
     t.anchor?.set(0.5);
     t.position.set(105, 0);
     this.tag.addChild(t);
@@ -391,17 +446,21 @@ class RibbonWorkshop implements Game {
       const p = s.tray.find((q) => q.id === spot.id)!,
         len = p.size * UNIT,
         card = new Container();
-      const wiggle = this.snipping && p.size === HALF;
+      const wiggle = this.snipping && p.size === HALF,
+        whole = p.size === WHOLE;
       card.addChild(
         new Graphics()
           .roundRect(-len / 2, -55, len, 110, 16)
-          .fill(wiggle ? swatch.yellow.light : cream)
-          .stroke({ width: 4, color: wiggle ? swatch.yellow.line : swatch.brown.line }),
+          .fill(wiggle ? swatch.yellow.light : whole ? swatch.blue.light : cream)
+          .stroke({
+            width: 4,
+            color: wiggle ? swatch.yellow.line : whole ? swatch.blue.line : swatch.brown.line,
+          }),
       );
       const bar = ribbon(len - 20, this.colorOf(p), 38);
       bar.y = 22;
       card.addChild(bar);
-      const t = label(p.size === HALF ? '½' : '¼', 34);
+      const t = label(whole ? '1' : p.size === HALF ? '½' : '¼', 34);
       t.anchor?.set(0.5);
       t.y = -22;
       card.addChild(t);
@@ -455,6 +514,19 @@ class RibbonWorkshop implements Game {
     g.moveTo(end, BENCH_Y - 46)
       .lineTo(end, BENCH_Y + 46)
       .stroke({ width: 6, color: swatch.brown.line });
+    // Past one whole: a small `1` under the bench rail where the spool ends.
+    if (this.plan.tags) {
+      const one = this.x0 + 4 * UNIT;
+      g.moveTo(one, BENCH_Y + 38)
+        .lineTo(one, BENCH_Y + 72)
+        .stroke({ width: 5, color: swatch.brown.line, cap: 'round' });
+      if (!this.oneMark) {
+        this.oneMark = label('1', 28);
+        this.oneMark.anchor?.set(0.5, 0);
+        this.world.addChildAt(this.oneMark, 1);
+      }
+      this.oneMark.position.set(one, BENCH_Y + 72);
+    }
     if (!this.spoolLabel) {
       this.spoolLabel = label('1 whole', 30);
       this.spoolLabel.anchor?.set(0.5);
@@ -473,6 +545,7 @@ class RibbonWorkshop implements Game {
     this.draw();
   }
   private spoolLabel: ReturnType<typeof label> | null = null;
+  private oneMark: ReturnType<typeof label> | null = null;
 
   start() {
     this.ask();
@@ -518,4 +591,6 @@ export const create: GameModule['create'] = (ctx) =>
       ? new RibbonCases(ctx)
       : ctx.level === SWITCH_LEVEL
         ? new WholeSwitch(ctx)
-        : new RibbonWorkshop(ctx);
+        : ctx.level === SIXTHS_LEVEL
+          ? new FiveSixths(ctx)
+          : new RibbonWorkshop(ctx);

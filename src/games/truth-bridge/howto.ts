@@ -27,5 +27,5 @@ export const HOW_TO: GameHowTo = {
   ],
   finish:
     'Mark every islander and choose a plank when the board shows planks. Then tap Cross. If every sentence fits its speaker, they all walk over the bridge.',
-  note: 'Marks are free to change. A wrong crossing shows the first sentence that does not fit; Help shows what the sentences let you settle.',
+  note: 'Marks are free to change. A wrong crossing shows the first sentence that does not fit; Help shows what settles next. At school (about 10 and up): direct deduction only.',
 };

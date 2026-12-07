@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { captionPlace } from '../../ui/caption-layout';
 import { square, thumbPx, UPRIGHT_VIEWS, uprightProblems } from '../upright-check';
-import { PAD_SIZE, riverLayout, SCENE_H, SCENE_W } from './logic';
+import { ARROW_HIT, LEAF_RADIUS, LILY_TRIPS, PAD_SIZE, riverLayout, SCENE_H, SCENE_W } from './logic';
 
 const views = {
   ...UPRIGHT_VIEWS,
@@ -30,6 +30,31 @@ describe.each(Object.entries(views))('Row Together layout on %s', (_, view) => {
       ),
     ).toEqual([]);
     expect(layout.pads.left.x).toBeLessThan(view.w / 2);
+  });
+
+  it('keeps level 4’s dock arrow and every lily pad in the river, clear of the oars and the shell', () => {
+    const layout = riverLayout(view);
+    const arrow = square('dock arrow', layout.arrow, ARROW_HIT * layout.scale);
+    expect(uprightProblems(view, [arrow], 100)).toEqual([]);
+    expect(
+      uprightProblems(
+        view,
+        [
+          arrow,
+          square('left oar', layout.pads.left, PAD_SIZE),
+          square('right oar', layout.pads.right, PAD_SIZE),
+        ],
+        100,
+      ),
+    ).toEqual([]);
+    // The arrow's drawn circle (124 units) stays inside the river, above the start dock.
+    const sceneY = (layout.arrow.y - layout.y) / layout.scale;
+    expect(sceneY + 62).toBeLessThan(610);
+    for (const { pad } of LILY_TRIPS) {
+      const x = SCENE_W / 2 + pad!.x;
+      expect(x - LEAF_RADIUS).toBeGreaterThan(42);
+      expect(x + LEAF_RADIUS).toBeLessThan(SCENE_W - 42);
+    }
     expect(layout.pads.right.x).toBeGreaterThan(view.w / 2);
   });
 });

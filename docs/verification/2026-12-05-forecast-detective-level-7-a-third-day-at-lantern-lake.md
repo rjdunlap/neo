@@ -1,0 +1,5 @@
+# 2026-12-05 — Forecast Detective level 7, A third day at Lantern Lake (PR #2815)
+
+**Changed:** Grown-up level 7 adds a third day: eight flaps, two outer islands on sandbars, a third answer row and a five-flap budget under level 6's unchanged rule card. Level 6's board was generalised with a `LakeModel` adapter. Phone screenshots (start, decided, reveal) are in `docs/screenshots/forecast-detective-7/`.
+**Ran:** Typecheck; `vitest src/games/forecast-detective` (every file, including `lake3.test.ts` with 11 tests, whose hint and Check sweeps are sampled rather than all 475,308 states, and the upright level 7 layout in 7 views) plus the registry, how-to, lands and content tests. `BROWSER_SUITE=forecastdetective FORECAST_LEVEL=7` passed: a five-flap dead end, an empty-row Check that is free, a lake-rule miss, a free repeat, the thermometer glow and the three-day reveal, finishing with 2 misses and 1 hint. `BROWSER_SUITE=fingerdemo FINGER_ONLY=forecast-detective FINGER_LEVELS=7 FINGER_BAND=grownup` passed in 23.7 s.
+**Not run:** The full `npm test`, `npm run build` and a real phone.

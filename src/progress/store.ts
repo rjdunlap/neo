@@ -1,3 +1,4 @@
+import { finishMeadow } from '../content/finished-meadows';
 import { del, get, set } from 'idb-keyval';
 import type { Band } from './bands';
 import { firstLevel, landing, nextLevel, type LevelRange } from './difficulty';
@@ -222,6 +223,14 @@ export class Store {
     stats.plays++;
     stats.history = [...stats.history, round].slice(-HISTORY_LENGTH);
     if (adapt) stats.level = nextLevel(round.level, stats.history, range);
+    this.save();
+  }
+
+  /** Called during the shell's round settlement, before the round and sticker are flushed together. */
+  recordMeadow(id: string, hints: number) {
+    const next = finishMeadow(this.data.finishedMeadows, id, hints);
+    if (next === this.data.finishedMeadows) return;
+    this.data.finishedMeadows = next;
     this.save();
   }
 

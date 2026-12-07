@@ -1,6 +1,6 @@
 # Campsite, level 3: A bigger camp (definition)
 
-**Status:** defined 2026-12-04, docs only; not built. Builds on [level 1](campsite.md) and reuses [level 2](campsite-2.md)'s rule solver, bank turns and help. Build line: Next ten `2189`.
+**Built:** 2026-12-04, on top of levels 1 and 2. Campsite now lists `school` (order 1, 3) and `grownup` (order 1, 3, 2); the bank and `midCamp` are in `src/games/campsite/logic.ts`. Defined 2026-12-04. Builds on [level 1](campsite.md) and reuses [level 2](campsite-2.md)'s rule solver, bank turns and help. Build line: Next ten `2189`.
 
 *Game `campsite` · school and grown-up · the school middle rung that level 1's definition and the game page left open ("a school ladder still needs its own definition").*
 

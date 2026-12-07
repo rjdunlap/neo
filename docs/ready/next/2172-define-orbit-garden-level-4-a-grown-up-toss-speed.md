@@ -1,1 +1,0 @@
-**Define `orbit-garden` level 4, a grown-up toss-speed slider** (docs only; from [Orbit Garden's *Later*](../../definitions/orbit-garden.md#later)): a slider of toss speed with a stated tolerance band in place of level 1–3's three buttons; the band from the built orbit model, no fuel, timers or extra bodies; then queue its build.

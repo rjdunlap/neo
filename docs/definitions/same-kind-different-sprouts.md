@@ -1,5 +1,7 @@
 # Critter Sort levels 12–13: Same Kind, Different Sprouts (definition)
 
+**Built:** levels 12–13 (G4) and 17 (PR #2845); no further level is defined here.
+
 Defined 2026-10-22 on `claude/define-same-kind-sprouts` ([PR #772](https://github.com/rjdunlap/neo/pull/772)) as slice **G4** of the [genetics study](../deep-dives/subjects/genetics.md#build-slices-in-order). It draws on the study's [audience table](../deep-dives/subjects/genetics.md#an-answer-for-every-audience), its [candidate row](../deep-dives/subjects/genetics.md#candidates-and-overlap-decisions) and its [recommendation row](../deep-dives/subjects/RECOMMENDATIONS.md#genetics-recommendations). **Built 2026-10-23** on `claude/critter-sort-sprouts` ([PR #865](https://github.com/rjdunlap/neo/pull/865)): levels 12–13, plant art, `sort.plant.*` voice lines and how-to lines ([checks](../archive/VERIFICATION-2026-10-23.md#2026-10-23--critter-sort-levels-1213-same-kind-different-sprouts-g4)). It was one same-game batch, [critter-sort 1](../archive/GAME-BATCHES-2026-11-23.md#critter-sort-1-same-kind-different-sprouts). Every [open decision](#open-decisions) has a default the build uses.
 
 **What it adds:** two appended levels of `critter-sort` (`src/games/critter-sort/`) that sort **little plants grown from one big plant's seeds**. The family is always stated, never deduced. Level 12 *Like the big plant* uses one hoop and one feature. Level 13 *Same and different* uses overlapping hoops, the big plant's leaf shape on one and its petal marks on the other. Six little plants share some of the big plant's features and differ in others.
@@ -127,4 +129,41 @@ Each has a default the build uses. None waits on the developer before the build.
 2. **Owner.** Default: Critter Sort, per [ownership](#ownership-critter-sort-not-photo-safari). The alternative, a Photo Safari plant mode, was rejected because it needs one answer per request.
 3. **Ladder placement.** Default: 12 and 13 sit beside the critter level with the same diagram in both bands. The alternative is to append both at the school top (`…, 11, 12, 13`), which keeps the school order untouched but puts easy diagrams above harder ones.
 4. **Pre-K level 13.** Default: included, after 3. The overlapping diagram is already a pre-K level. The alternative is school only, if a person check of level 3 shows the middle confuses her.
-5. **Later packets, not here:** *Whose seeds?* (school top: a look-alike plant from a neighbour's seeds, so looks alone cannot tell a family) needs its own definition. Toddler and preschool openings wait on Critter Sort's decision 1 and a child observed. Growing Conditions and Paper Sprouts stay G8.
+5. **Later packets, not here:** [*Whose seeds?*](#whose-seeds-school-level-17) is built (2026-12-06, [PR #2845](https://github.com/rjdunlap/neo/pull/2845)). Toddler and preschool openings wait on Critter Sort's decision 1 and a child observed. Growing Conditions and Paper Sprouts stay G8.
+
+## Whose seeds? (school level 17)
+
+**Defined 2026-12-05** ([PR #2840](https://github.com/rjdunlap/neo/pull/2840)); **built 2026-12-06** ([PR #2845](https://github.com/rjdunlap/neo/pull/2845)). Add one school level after 16. Use `{ min: 2, max: 17, order: [2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11, 16, 17] }`. Earlier levels and pins keep their IDs and order.
+
+**Learning goal.** Sort sprouts by the features you see, then use the planting record to tell which seeds a sprout grew from. The [NGSS 1-LS3-1 observation standard](https://www.nextgenscience.org/pe/1-ls3-1-heredity-inheritance-and-variation-traits) supports comparing visible traits and finding variation within a kind. The seed packets are fictional records supplied by the game. The contrast shows that two plants can share the features we checked while coming from different seed packets. Keep the same invented garden flower, leaf shapes and petal marks as levels 12–13.
+
+### Two rounds
+
+Each round starts with the big plant and the level-13 hoop signs for its leaf shape and petal marks. Sort four little plants by appearance. Keep the two cases below in order on first play. A seeded shuffle places pots on the grass and varies the order of the two cards in the packet check. The big plant and all four sprouts share a petal colour. Pots use the existing designs as identifiers, with no association between pot design and seed source. Slot and pot IDs stay stable until the round ends.
+
+| Case | Plant | Leaves | Petals | Seed packet | Place |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Big plant (reference) | Round | Spotted | — | — |
+| 1 | A | Round | Spotted | Big plant | Middle |
+| 1 | B | Round | Spotted | Neighbour | Middle |
+| 1 | C | Round | Plain | Big plant | Left |
+| 1 | D | Pointy | Plain | Big plant | Leaf mat |
+| 2 | Big plant (reference) | Pointy | Plain | — | — |
+| 2 | A | Pointy | Plain | Neighbour | Middle |
+| 2 | B | Pointy | Plain | Big plant | Middle |
+| 2 | C | Round | Plain | Big plant | Right |
+| 2 | D | Round | Spotted | Big plant | Leaf mat |
+
+1. The big plant starts above the hoops. All four pots start on the grass so both look-alikes get the same task. Say “Match the big plant's leaves and petals. If a plant matches both signs, put it in the middle.” Reuse the leaf mat and existing spoken reasons for drops based on appearance. Returning to grass is free. A wrong drop is one miss, and two wrong drops in a row glow the plant and its correct place. Reset the miss streak after a successful placement.
+2. When all four plants are placed, switch to a focused view of the two pots from the middle. Keep their pot markings. Under each, show its opened seed packet with a picture of its source plant. The neighbour picture has the same flower style but distinct leaves and petals from the big plant. Include a small picture of the big plant in the prompt for direct matching. At reveal say “These two plants match both signs. This packet shows seeds from the big plant. This one shows seeds from its neighbour.” Highlight each packet while its source is spoken. The pet replays that cue and ends with “Tap the little plant that grew from the big plant's seeds.” The packets stay visible and the player can tap either plant card as soon as the prompt starts. Use the whole pot-and-packet card as the single target.
+3. A tap on the neighbour card is one miss with a gentle boing and “That packet shows the neighbour's seeds. Look for the big plant on the packet.” After two misses, glow the matching packet and its card as one counted hint. Let the player keep trying with the cue visible. On the correct tap say “Both plants looked alike. The packets showed whose seeds they grew from.” Move to the next round or call the shell's finish after case 2, using the existing level accounting for two rounds and one sticker. Playing the instruction back is free.
+
+Use the existing plant art and Venn placement logic. Store each plant's seed source as explicit round data, separate from its sortable features. Derive placement only from the two signs and the packet answer only from the case's recorded source. Keep the two phase layouts within the live view, using the existing Critter Sort target and clearance rules. In portrait the packet check can replace the board with two stacked cards. Each card has a target at least 100 logical units after scaling. Rotation retains the round, sorted pots and packet associations. Release the drag handles when the board is replaced. Keep the pet and home controls clear of both phases.
+
+**How to play.** “Sort the sprouts by leaves and petals. Then look at the packets and tap the sprout grown from the big plant's seeds.” For co-play, compare one matching pair in the hoops, then point out which packet shows the big plant. Away from the screen, compare two leaves of the same shape and see whether their labels tell which plant they came from.
+
+### Build checks
+
+Use the new interaction tier for the packet check. Rule tests cover both cases, all positions under the seeded shuffle, and independence of hoop placement from the packet answer. In each case, both look-alikes belong in the middle, exactly one of their packets is from the big plant, and one differently shaped or marked sprout also came from the big plant. Verify the answer works on either side or row, hint and replay preserve source associations, and levels 12–13 still use all-big-plant families.
+
+Run typecheck, scoped rule and card tests and one filtered scripted play through both cases, including a wrong drop, the neighbour feedback, the two-miss packet hint and supported completion. Review one upright screenshot of the packet check and verify phase and association hold across a rotation. Extend the level-scoped ghost finger to sort by the sign and tap by the packet, and run its filtered level 17 play. Build locally if shared files or assets change. Expected build files are the Critter Sort round logic, layout and scene, voice and how-to, along with its focused tests and browser case.

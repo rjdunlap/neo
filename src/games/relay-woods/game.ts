@@ -887,7 +887,7 @@ export class RelayWoods implements Game {
       r.plan.level === 4
         ? `${r.hops} ${r.hops === 1 ? 'hop' : 'hops'} • fewest ${r.optimum}`
         : `${r.hops} ${r.hops === 1 ? 'hop' : 'hops'}`,
-      19,
+      22,
     );
     t.position.set(0, r.plan.level === 4 ? 50 : 22);
     n.addChild(t);

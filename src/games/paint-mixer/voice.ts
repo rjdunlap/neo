@@ -50,4 +50,15 @@ export const VOICE = {
   'pm9.fewer': ["That's the colour, but fewer drops would do it. Undo some."],
   'pm9.full': ["It's full. Undo some."],
   'pm9.done': ['Three buckets rescued, and no paint wasted!'],
+  // The pet's lesson at level 3 and its see-why (docs/definitions/pet-lessons.md): device speech until `pmlesson` is rendered.
+  'pmlesson.rule': [
+    'To keep the same colour, I read the sample as a rule: for every {a} {potA}, {b} {potB}. I pour it one row at a time.',
+  ],
+  'pmlesson.one': ['One row: {x} {potA}, {y} {potB}. The table says so too. Not at the line yet.'],
+  'pmlesson.again': [
+    'The same row again: now {x} {potA} and {y} {potB}. Each row adds {a} and {b}, so the colour stays.',
+  ],
+  'pmlesson.finish': ['You finish: one more row the same way, to {x} {potA} and {y} {potB}. Then tap Check.'],
+  'pmlesson.why': ['{x} {potX} is {k} rows, and {k} rows need {y} {potY}. You have {has}.'],
+  'pmlesson.why1': ['{x} {potX} is one row, and one row needs {y} {potY}. You have {has}.'],
 } satisfies Record<string, string[]>;
