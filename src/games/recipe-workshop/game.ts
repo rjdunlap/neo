@@ -207,7 +207,7 @@ class RecipeWorkshop implements Game {
   start() {
     const r = this.state.slots[0].request;
     if (this.level === 1 || this.level === 5) {
-      void this.ctx.instruct(this.level === 1 ? 'recipe.instruct.1' : 'recipesame.instruct');
+      void this.ctx.instruct(this.level === 1 ? 'recipe.instruct.1' : 'recipe.instruct.5');
       return;
     }
     const first: LineId =
@@ -588,7 +588,7 @@ class RecipeWorkshop implements Game {
         // A picture card picks its bowl and says the instruction again.
         sfx.pop(9);
         this.select(t.i);
-        void this.ctx.instruct('recipesame.instruct');
+        void this.ctx.instruct('recipe.instruct.5');
         break;
     }
   }
@@ -790,7 +790,7 @@ class RecipeWorkshop implements Game {
       await this.ctx.tw.wait(0.75);
     }
     if (this.destroyed) return;
-    await this.ctx.say('recipesame.compare');
+    await this.ctx.say('recipe.compare');
     if (this.destroyed) return;
     await this.ctx.tw.wait(1);
     if (!this.destroyed) this.ctx.finish({ misses: this.state.misses, hints: this.state.hints });
@@ -970,11 +970,11 @@ function missLine(v: Verdict): LineId {
     case 'notMixed':
       return 'recipe.notmixed';
     case 'stirred':
-      return 'recipesame.stirred';
+      return 'recipe.stirred';
     case 'mixFirst':
-      return 'recipesame.mixfirst';
+      return 'recipe.mixfirst';
     case 'order':
-      return 'recipesame.order';
+      return 'recipe.order';
     case 'noTopper':
     case 'wrongTopper':
       return `recipe.notopper.${v.topper}` as LineId;
