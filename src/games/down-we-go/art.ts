@@ -3,25 +3,81 @@ import { ink, swatch } from '../../art/palette';
 import type { Kind } from './glow';
 import { PETALS } from './logic';
 
-/** A sun dial: eight petals round a centre. Open petals are raised and filled, shut ones flat outlines, so the count reads by shape. */
-export function dialArt(open: number, r: number, faded = false): Graphics {
+const BUNCH_STEP = (16 * Math.PI) / 180;
+
+/** Logical width of one sun-dial petal at radius `r`. Sixteen-petal dials use narrower petals (at least 7 units at level 6). */
+export const dialPetalWidth = (r: number, petals = PETALS): number => (petals === 16 ? r * 0.15 : r * 0.4);
+
+function petalAngle(i: number, petals: number): number {
+  if (petals === 16) {
+    const q = Math.floor(i / 4);
+    const j = i % 4;
+    return q * (Math.PI / 2) - Math.PI / 2 + (j - 1.5) * BUNCH_STEP;
+  }
+  return (i / petals) * Math.PI * 2 - Math.PI / 2;
+}
+
+/**
+ * A sun dial: eight petals round a centre, or sixteen in four bunches of four (`petals = 16`).
+ * Open petals are raised and filled, shut ones flat outlines, so the count reads by shape.
+ */
+export function dialArt(
+  open: number,
+  r: number,
+  faded = false,
+  petals = PETALS,
+  brightCount?: number,
+): Graphics {
   const g = new Graphics();
   g.circle(0, 0, r).fill({ color: 0xffffff, alpha: faded ? 0.15 : 0.35 });
-  for (let i = 0; i < PETALS; i++) {
-    const a = (i / PETALS) * Math.PI * 2 - Math.PI / 2;
+  const sixteen = petals === 16;
+  const w = dialPetalWidth(r, petals) / 2;
+  for (let i = 0; i < petals; i++) {
+    const a = petalAngle(i, petals);
     const raised = i < open;
-    const len = raised ? r * 0.78 : r * 0.5;
-    const w = r * 0.2;
-    const x = Math.cos(a) * r * 0.5;
-    const y = Math.sin(a) * r * 0.5;
+    const len = sixteen ? (raised ? r * 0.68 : r * 0.44) : raised ? r * 0.78 : r * 0.5;
+    const dist = r * (sixteen ? 0.58 : 0.5) * (raised ? (sixteen ? 1.06 : 1.1) : 1);
     const p = new Graphics().ellipse(0, 0, w, len / 2);
-    if (raised) p.fill(swatch.yellow.fill).stroke({ width: 3, color: swatch.yellow.line });
-    else p.stroke({ width: 3, color: 0xffffff, alpha: 0.7 });
+    if (raised) {
+      const dim = brightCount !== undefined && i >= brightCount;
+      p.fill({
+        color: brightCount !== undefined && !dim ? 0xffe966 : swatch.yellow.fill,
+        alpha: dim ? 0.25 : 1,
+      }).stroke({
+        width: sixteen ? 2 : 3,
+        color: brightCount !== undefined && !dim ? swatch.orange.line : swatch.yellow.line,
+        alpha: dim ? 0.3 : 1,
+      });
+    } else {
+      p.stroke({ width: sixteen ? 2 : 3, color: 0xffffff, alpha: brightCount !== undefined ? 0.4 : 0.7 });
+    }
     p.rotation = a + Math.PI / 2;
-    p.position.set(x * (raised ? 1.1 : 1), y * (raised ? 1.1 : 1));
+    p.position.set(Math.cos(a) * dist, Math.sin(a) * dist);
     g.addChild(p);
   }
   g.circle(0, 0, r * 0.16).fill(open > 0 ? swatch.orange.fill : 0xffffff);
+  return g;
+}
+
+/** Hint split picture for level 6: brightens the staying share (`open / parts`) and splits the dial into halves or quarters. */
+export function dialHintArt(open: number, r: number, parts: 2 | 4): Graphics {
+  const g = dialArt(open, r, false, 16, Math.floor(open / parts));
+  const lines = new Graphics();
+  const d = r * 0.72;
+  if (parts === 2) {
+    if (open === 16) lines.moveTo(-d, -d).lineTo(d, d);
+    else if (open === 8) lines.moveTo(d, -d).lineTo(-d, d);
+    else lines.moveTo(0, -r).lineTo(0, r);
+  } else if (open >= 16) {
+    lines.moveTo(-d, -d).lineTo(d, d).moveTo(d, -d).lineTo(-d, d);
+  } else {
+    for (let k = 0; k <= 4; k++) {
+      const a = -Math.PI / 2 + (k - 2) * BUNCH_STEP;
+      lines.moveTo(0, 0).lineTo(Math.cos(a) * r * 0.96, Math.sin(a) * r * 0.96);
+    }
+  }
+  lines.stroke({ width: 4, color: swatch.blue.line, cap: 'round' });
+  g.addChild(lines);
   return g;
 }
 

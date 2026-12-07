@@ -9,9 +9,10 @@ export interface DownLayout {
   seaTop: number;
   ropeX: number;
   knots: Spot[];
-  /** Each knot's sun dial (display, 96 across) and its radius. */
+  /** Each knot's sun dial (display, 96 across) and its radius; level 6 draws 16-petal dials at `dialR6`. */
   dials: Spot[];
   dialR: number;
+  dialR6: number;
   /** Ledges are targets: `w` × `h` boxes centered on each spot. */
   ledges: Spot[];
   ledge: { w: number; h: number };
@@ -59,6 +60,7 @@ export function downLayout(v: { w: number; h: number }, knots: number): DownLayo
     knots: ys.map((y) => ({ x: ropeX, y })),
     dials: ys.map((y) => ({ x: ropeX - 135, y })),
     dialR: 48,
+    dialR6: Math.min(60, Math.floor(band / 2) - 4),
     ledges: ys.map((y) => ({ x: v.w - 110, y })),
     ledge: { w: 170, h: 110 },
     wallX: v.w - 215,

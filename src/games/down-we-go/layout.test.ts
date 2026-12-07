@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { UPRIGHT_VIEWS, uprightProblems, type Target } from '../upright-check';
+import { dialPetalWidth } from './art';
 import { downLayout } from './layout';
 
 const views = {
@@ -43,6 +44,18 @@ describe.each(Object.entries(views))('Down We Go layout on %s', (_, v) => {
     expect(L.card.h).toBeGreaterThanOrEqual(150);
     expect(uprightProblems(v, plates, 100)).toEqual([]);
     expect(uprightProblems(v, cards, 100)).toEqual([]);
+    // Level 6: 16-petal dials fit inside their band and view, and petals are narrower than 8-petal yet >= 7 units wide.
+    expect(L.dialR6).toBe(Math.min(60, Math.floor(L.band / 2) - 4));
+    expect(L.dialR6).toBeLessThanOrEqual(Math.floor(L.band / 2) - 4);
+    expect(dialPetalWidth(L.dialR6, 16)).toBeGreaterThanOrEqual(7);
+    expect(dialPetalWidth(L.dialR6, 16)).toBeLessThan(dialPetalWidth(L.dialR6, 8));
+    expect(dialPetalWidth(62, 16)).toBeGreaterThanOrEqual(7);
+    for (const d of L.dials) {
+      expect(d.x - L.dialR6).toBeGreaterThanOrEqual(0);
+      expect(d.x + L.dialR6).toBeLessThan(L.ropeX - L.lantern / 2);
+      expect(d.y - L.dialR6).toBeGreaterThanOrEqual(L.seaTop);
+      expect(d.y + L.dialR6).toBeLessThanOrEqual(v.h);
+    }
   });
 
   it.each([4, 5])(

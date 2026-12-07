@@ -32,6 +32,7 @@ export function createSuite({ page, screenshot, launch, finished }) {
     await page.evaluate(() => {
       kit.store.data.settings.howToCards = false;
     });
+    if (process.env.DOWN_WE_GO_ONLY === '6') return await sixteenPetals();
     // Pre-K, level 1.
     await launch('down-we-go', 1, 'Mia', 'prek');
     await settle();
@@ -298,6 +299,84 @@ export function createSuite({ page, screenshot, launch, finished }) {
     await finished('down-we-go');
     h = await page.evaluate(() => kit.store.stats('down-we-go').history.at(-1));
     assert.deepEqual([h.level, h.misses, h.hints], [5, 0, 1]);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(400);
+    await sixteenPetals();
+  }
+
+  /** Level 6, Sixteen petals: clear then cloudy cove on a 390 × 844 upright phone. */
+  async function sixteenPetals() {
+    const settle = async () => {
+      await page.waitForTimeout(300);
+      await page.waitForFunction(
+        () => neo.scene.finished || (!neo.scene.game.busy && !neo.scene.game.moving),
+        null,
+        { timeout: 25000 },
+      );
+      await page.waitForTimeout(250);
+    };
+    const state = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        return {
+          qi: g.qi,
+          misses: g.misses,
+          hints: g.hints,
+          revealed: g.revealed,
+          peek: g.peek,
+          hintSplit: g.hintSplit,
+          glowCard: g.glowCard,
+          water: g.d.water,
+          waters: g.qs.map((q) => q.water),
+          answerIdx: g.qs[g.qi]?.options.indexOf(g.qs[g.qi].answer),
+        };
+      });
+    const cardOf = (right) =>
+      page.evaluate((right) => {
+        const g = neo.scene.game;
+        const q = g.qs[g.qi];
+        return q.options.findIndex((o) => (o === q.answer) === right);
+      }, right);
+    const tapCard = (i) => page.evaluate((i) => kit.tapOn(neo.scene.game.cards[i]), i);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(600);
+    await launch('down-we-go', 6, 'Mia', 'school');
+    await settle();
+    let s = await state();
+    assert.deepEqual(s.waters, ['clear', 'clear', 'cloudy', 'cloudy']);
+    assert.equal(s.water, 'clear');
+    // Q0 (clear, free): wrong card lifts the cover and reveals the real dial with 0 misses.
+    await tapCard(await cardOf(false));
+    await settle();
+    s = await state();
+    assert.deepEqual([s.misses, s.hints, s.revealed], [0, 0, true]);
+    await tapCard(await cardOf(true));
+    await page.waitForFunction(() => neo.scene.game.qi === 1, null, { timeout: 20000 });
+    await settle();
+    // Q1 (clear, counted): right card advances into the cloudy cove.
+    await tapCard(await cardOf(true));
+    await page.waitForFunction(() => neo.scene.game.qi === 2, null, { timeout: 20000 });
+    await settle();
+    s = await state();
+    assert.equal(s.water, 'cloudy');
+    await screenshot('down-we-go-sixteen-petals-cloudy');
+    // Q2 (cloudy, free): right card advances to the counted cloudy question.
+    await tapCard(await cardOf(true));
+    await page.waitForFunction(() => neo.scene.game.qi === 3, null, { timeout: 20000 });
+    await settle();
+    // Q3 (cloudy, counted): wrong card counts 1 miss and shows hint split + peek; 2nd wrong card glows the right card (1 hint).
+    await tapCard(await cardOf(false));
+    await settle();
+    s = await state();
+    assert.deepEqual([s.misses, s.hints, s.hintSplit, s.peek], [1, 0, true, true]);
+    await tapCard(await cardOf(false));
+    await settle();
+    s = await state();
+    assert.deepEqual([s.misses, s.hints, s.glowCard], [2, 1, s.answerIdx]);
+    await tapCard(await cardOf(true));
+    await finished('down-we-go');
+    const h = await page.evaluate(() => kit.store.stats('down-we-go').history.at(-1));
+    assert.deepEqual([h.level, h.misses, h.hints], [6, 2, 1]);
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.waitForTimeout(400);
   }
