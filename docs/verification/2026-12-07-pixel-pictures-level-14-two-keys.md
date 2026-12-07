@@ -1,0 +1,5 @@
+# 2026-12-07 — Pixel Pictures level 14, Two keys
+
+**Changed:** Pixel Pictures level 14 *Two keys* (`logic.ts`, `bits.ts`, voice, how-to, school order 3, 4, 5, 6, 7, 8, 11, 12, 14, 13, 10), built from [its definition](../definitions/pixel-pictures-two-keys.md); a `WOODS_ONLY=keys` case in the woods suite.
+**Ran:** `npm run typecheck` clean; vitest `src/games/pixel-pictures`, `src/content`, `scripts/voice-clips`: 445 passed. `BROWSER_SUITE=woods WOODS_ONLY=keys` passed (upright 390×844: lit keys B, A, B; two failed checks under key B = [2,1] misses/hints with the glow; a failed check under the other key never a miss; a card flip during the other-key run ends it onto the next row and counts there; saved score [2,1] and sticker). `BROWSER_SUITE=fingerdemo FINGER_ONLY=pixel-pictures FINGER_LEVELS=14` passed (28.6 s). game-reviewer found no bugs (fixed: the rowdone line no longer overlaps the switch line). Phone screenshots in `docs/screenshots/pixel-pictures-14/`.
+**Not run:** `npm run build` (no shared files changed), full `npm test`, other browser suites.

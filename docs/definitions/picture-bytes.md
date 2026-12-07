@@ -100,7 +100,7 @@ Not run in this definition: everything but `node scripts/check-links.mjs` and `g
 
 ## Later rungs (not defined here)
 
-- **Two keys:** **defined 2026-12-07** as level 14 in [its own definition](pixel-pictures-two-keys.md) (not built): the same four cards read through two shown keys, filled/empty and two colours, so the same digits make different rows.
+- **Two keys:** **built 2026-12-07** as level 14, defined in [its own definition](pixel-pictures-two-keys.md): the same four cards read through two shown keys, filled/empty and two colours, so the same digits make different rows.
 - **Weights 4, 2, 1** beside three cards, only if it teaches representation and not a sum puzzle; the study's caution stands.
 
 ## Open decisions
