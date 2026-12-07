@@ -107,6 +107,7 @@ import {
   type TabletLayout,
   type TabletState,
   type TensState,
+  cartCount,
 } from './logic';
 
 /** Spoken counts come from bounded slots, never free text. */
@@ -210,6 +211,11 @@ class RiverTablets extends TabletBase<LedgerBrief> implements Game {
         if (this.alive && !this.finished && this.pairCase.cart === null)
           void this.ctx.say('rt.disagree.gone');
       });
+      return;
+    }
+    if (this.brief.id === 'tens' && this.ctx.lesson && !this.ctx.demo) {
+      void this.begin();
+      void this.teachTens();
       return;
     }
     void this.ctx.instruct(`rt.instruct.${this.level}` as LineId);
@@ -1390,6 +1396,69 @@ class RiverTablets extends TabletBase<LedgerBrief> implements Game {
     this.tens[this.cartIndex] = lift(before, mark);
     sfx.pop(5);
     this.redrawTablet();
+  }
+
+  /**
+   * "Show me how" at level 4 replays the lesson only while her tablet is empty, so it never wipes her marks.
+   */
+  showLesson() {
+    if (this.brief.id !== 'tens' || this.finished || this.busy) return;
+    const t = this.tensNow;
+    if (t.tens || t.ones) return;
+    void this.teachTens();
+  }
+
+  /**
+   * School (explain), level 4 (docs/definitions/pet-lessons.md): a ten is one big mark. The pet opens the first crate and
+   * presses a small mark for each of its ten baskets, counting, then says that is slow; it lifts the ten small marks and
+   * presses one big mark in their place, "the same ten". That big mark stays as the first crate's mark (a faded example)
+   * and she marks the rest. Nothing in it is a miss or a hint; touches wait while it plays.
+   */
+  private async teachTens() {
+    if (this.brief.id !== 'tens') return;
+    const epoch = this.epoch;
+    this.busy = true;
+    await this.ctx.teach?.(true);
+    if (!this.live(epoch)) return;
+    const n = cartCount(this.cart);
+    await this.ctx.say('rtlesson.think', { n });
+    if (!this.live(epoch)) return;
+    const crate = this.crateNodes[0];
+    if (crate) {
+      this.openCrate = 0;
+      this.redrawCrate(crate, true);
+    }
+    // Ten small marks, one for each basket in the crate.
+    for (let i = 1; i <= 10; i++) {
+      this.tens[this.cartIndex] = { ...this.tensNow, ones: i };
+      sfx.marimba(7, 0.3);
+      this.redrawTablet();
+      await this.ctx.tw.wait(0.28);
+      if (!this.live(epoch)) return;
+    }
+    await this.ctx.say('rtlesson.slow', { n: 10 });
+    if (!this.live(epoch)) return;
+    // The ten small marks lift, and one big mark stands for them.
+    for (let i = 9; i >= 0; i--) {
+      this.tens[this.cartIndex] = { ...this.tensNow, ones: i };
+      this.redrawTablet();
+      await this.ctx.tw.wait(0.06);
+      if (!this.live(epoch)) return;
+    }
+    sfx.whoosh();
+    this.tens[this.cartIndex] = { ...this.tensNow, tens: 1, ones: 0 };
+    sfx.marimba(0, 0.4);
+    this.redrawTablet();
+    await this.ctx.say('rtlesson.big', { n: 10 });
+    if (!this.live(epoch)) return;
+    if (crate && !crate.destroyed) this.redrawCrate(crate, false);
+    this.openCrate = -1;
+    await this.ctx.say('rtlesson.you', { n });
+    if (!this.live(epoch)) return;
+    await this.ctx.teach?.(false);
+    if (!this.live(epoch)) return;
+    this.busy = false;
+    if (this.relayout) this.build();
   }
 
   /** Hand in is level 4's one commit: the goods line up under the marks while the pet reads both. */

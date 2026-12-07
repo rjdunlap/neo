@@ -30,6 +30,7 @@ import {
   STOPS,
   TOP,
   word,
+  crossesZero,
   giveHint,
   type Box,
   type Friend,
@@ -777,6 +778,19 @@ class SeaLift implements Game {
           if (!this.live(gen)) return;
           this.brackets.clear();
         }
+        // Level 2's see-why: the ride split at the water, a green bracket for the part to the water, an orange one past it.
+        if (this.level === 2 && crossesZero(r)) {
+          this.brackets.clear();
+          this.bracket(this.brackets, r.from, -1, swatch.green.line);
+          this.bracket(this.brackets, r.to, -1, swatch.orange.fill);
+          await this.ctx.say('sealiftlesson2.seewhy', {
+            a: word(r.from),
+            b: word(r.to),
+            want: stopName(r.to),
+          });
+          if (!this.live(gen)) return;
+          this.brackets.clear();
+        }
         if (c.support) {
           await this.supported(it, c.right, gen);
           return;
@@ -945,15 +959,15 @@ class SeaLift implements Game {
     }
   }
 
-  /* Levels 1 and 4: the pet's lessons ---------------------------------------------------------------- */
+  /* Levels 1, 2 and 4: the pet's lessons ------------------------------------------------------------- */
 
-  /** Level 1 brings stops counted from the water both ways; level 4 how far across it. */
+  /** Level 1 brings stops counted from the water both ways, level 2 rides through it, level 4 how far across it. */
   private get teaches() {
-    return this.level === 1 || this.level === 4;
+    return this.level === 1 || this.level === 2 || this.level === 4;
   }
 
   /**
-   * The pause sheet's "Show me how" at levels 1 and 4: now if the request is waiting for her, otherwise once the lift is
+   * The pause sheet's "Show me how" at levels 1, 2 and 4: now if the request is waiting for her, otherwise once the lift is
    * back. Never during a lesson.
    */
   showLesson() {
@@ -967,7 +981,72 @@ class SeaLift implements Game {
   }
 
   private teach() {
-    return this.level === 1 ? this.teachFromWater() : this.teachHowFar();
+    if (this.level === 1) return this.teachFromWater();
+    return this.level === 2 ? this.teachThrough() : this.teachHowFar();
+  }
+
+  /**
+   * School (explain), level 2: a ride through the water is two parts, split at the water. The pet takes a fixed example,
+   * five down from two above: it rides to the water counting two (a green bracket), then on past it counting three (an
+   * orange one), writes 5 = 2 + 3 and says why: the water uses up the first part of the ride and the rest goes below. Then
+   * it rides her friend's first part, to the water (faded example), rides back, and she finishes by tapping the landing.
+   * Nothing in it is a miss or a hint.
+   */
+  private async teachThrough() {
+    const it = this.item;
+    const gen = this.gen;
+    this.lesson.queued = false;
+    if (it?.kind !== 'ride' || it.ride.legs) {
+      this.lesson.on = false;
+      return;
+    }
+    const r = it.ride;
+    this.busy = true;
+    await this.ctx.teach?.(true);
+    if (!this.live(gen)) return;
+    const [a, b] = [2, -3];
+    this.brackets.clear();
+    await this.ride(a, gen, false);
+    await this.ctx.say('sealiftlesson2.think', { n: word(a - b), a: word(a) });
+    if (!this.live(gen)) return;
+    await this.ride(0, gen);
+    this.bracket(this.brackets, a, -1, swatch.green.line);
+    await this.ctx.say('sealiftlesson2.part', { n: word(a), left: word(a - b - a) });
+    if (!this.live(gen)) return;
+    await this.ride(b, gen);
+    this.bracket(this.brackets, b, -1, swatch.orange.fill);
+    await this.ctx.say('sealiftlesson2.more', { count: countAloud(0, b), n: word(b) });
+    if (!this.live(gen)) return;
+    this.showSum(`${a - b} = ${a} + ${-b}`);
+    await this.ctx.say('sealiftlesson2.why', { n: word(a - b), a: word(a), b: word(b) });
+    if (!this.live(gen)) return;
+    this.showSum(null);
+    this.brackets.clear();
+    // Faded: the pet rides her friend's first part, to the water, and leaves her the rest.
+    await this.ride(r.from, gen, false);
+    if (!this.live(gen)) return;
+    const d = Math.abs(r.to - r.from),
+      first = Math.abs(r.from);
+    if (crossesZero(r)) {
+      await this.ride(0, gen);
+      this.bracket(this.brackets, r.from, -1, swatch.green.line);
+      await this.ctx.say('sealiftlesson2.start', {
+        n: word(d),
+        way: r.to > r.from ? 'up' : 'down',
+        a: word(first),
+        left: word(d - first),
+      });
+      if (!this.live(gen)) return;
+      await this.ride(r.from, gen, false);
+      if (!this.live(gen)) return;
+    }
+    await this.ctx.teach?.(false);
+    if (!this.live(gen)) return;
+    this.lesson.on = false;
+    this.busy = false;
+    void this.ctx.say('sealiftlesson2.you', { n: word(d), way: r.to > r.from ? 'up' : 'down' }).then(() => {
+      if (this.live(gen) && !this.lesson.on) this.ask();
+    });
   }
 
   /**
