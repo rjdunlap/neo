@@ -110,7 +110,11 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await page.evaluate(() => neo.scene.game.restart());
     await idle();
     assert.equal(await tally(), `Shots 0 · par ${par[0]}`);
-    assert.equal(await page.evaluate(() => JSON.stringify(neo.scene.game.state)), drawn, 'the board as drawn');
+    assert.equal(
+      await page.evaluate(() => JSON.stringify(neo.scene.game.state)),
+      drawn,
+      'the board as drawn',
+    );
     for (let i = 0; i < 30 && !(await page.evaluate(() => neo.scene.game.finished)); i++) {
       const a = await parBest();
       assert.notEqual(a, null, 'the reference player always has a wide aim');

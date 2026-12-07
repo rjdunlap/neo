@@ -1,6 +1,6 @@
 # Bubble Cannon, level 6: Fewest shots (definition)
 
-**Defined 2026-12-04, not built.** Grown-up level 6, *Fewest shots*, from the proposals under [Bubble Cannon's build slices](bubble-cannon.md#build-slices) ("a grown-up rung that brings every friend down in as few shots as a reference player, like Memory Match's par course"). Level 6 is the next free level ID, so no saved level or pin moves. The [first definition](bubble-cannon.md) owns the board, path, sticking, popping, dropping, loading and layout this rung reuses, and the [game page](../games/bubble-cannon.md) records what levels 1–5 ship; neither is repeated here.
+**Defined 2026-12-04, built 2026-12-06** ([game page](../games/bubble-cannon.md)). Grown-up level 6, *Fewest shots*, from the proposals under [Bubble Cannon's build slices](bubble-cannon.md#build-slices) ("a grown-up rung that brings every friend down in as few shots as a reference player, like Memory Match's par course"). Level 6 is the next free level ID, so no saved level or pin moves. The [first definition](bubble-cannon.md) owns the board, path, sticking, popping, dropping, loading and layout this rung reuses, and the [game page](../games/bubble-cannon.md) records what levels 1–5 ship; neither is repeated here.
 
 ## Why this rung
 
