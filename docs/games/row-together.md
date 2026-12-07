@@ -2,15 +2,16 @@
 
 <!-- generated: from src/games/row-together; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `row-together` · **Land:** Bubble Beach · **Ages:** lap–preschool · **Challenge:** hands · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `row-together` · **Land:** Bubble Beach · **Ages:** lap–pre-K · **Challenge:** hands · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
-**Skills:** Notice how a tap moves the raft, Row in time with a partner, Choose left or right to steer, Look ahead and steer around a lily pad
+**Skills:** Notice how a tap moves the raft, Row in time with a partner, Choose left or right to steer, Look ahead and steer around a lily pad, Match a picture to a sign and steer to it
 
 | Band | Levels, easiest first |
 | --- | --- |
 | lap | 1–2 |
 | toddler | 2–3 |
 | preschool | 3–4 |
+| pre-K | 4–5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -18,6 +19,7 @@
 | 2 | One oar each |
 | 3 | Row to the jetty |
 | 4 | Lily pads |
+| 5 | Follow the picture |
 
 <!-- end generated -->
 

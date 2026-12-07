@@ -2,7 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { computeView, NO_INSETS } from '../../engine/view';
 import { captionPlace } from '../../ui/caption-layout';
 import { square, thumbPx, UPRIGHT_VIEWS, uprightProblems } from '../upright-check';
-import { ARROW_HIT, LEAF_RADIUS, LILY_TRIPS, PAD_SIZE, riverLayout, SCENE_H, SCENE_W } from './logic';
+import {
+  ARROW_HIT,
+  BERTH_X,
+  BOARD,
+  CARD_RATIO,
+  LEAF_RADIUS,
+  LILY_TRIPS,
+  PAD_SIZE,
+  riverLayout,
+  SCENE_H,
+  SCENE_W,
+  SIGN,
+} from './logic';
 
 const views = {
   ...UPRIGHT_VIEWS,
@@ -56,6 +68,40 @@ describe.each(Object.entries(views))('Row Together layout on %s', (_, view) => {
       expect(x + LEAF_RADIUS).toBeLessThan(SCENE_W - 42);
     }
     expect(layout.pads.right.x).toBeGreaterThan(view.w / 2);
+  });
+
+  it('keeps level 5’s picture board and both jetty signs inside the river scene, readable and clear of each other', () => {
+    const layout = riverLayout(view);
+    const card = (what: string, x: number, y: number, size: number) => ({
+      what,
+      x: layout.x + x * layout.scale,
+      y: layout.y + y * layout.scale,
+      w: size * layout.scale,
+      h: size * CARD_RATIO * layout.scale,
+    });
+    const cards = [
+      card('picture board', BOARD.x, BOARD.y, BOARD.size),
+      card('left sign', SCENE_W / 2 - BERTH_X - SIGN.dx, SIGN.y, SIGN.size),
+      card('right sign', SCENE_W / 2 + BERTH_X + SIGN.dx, SIGN.y, SIGN.size),
+    ];
+    for (const c of cards) {
+      expect(c.y - c.h / 2, c.what).toBeGreaterThanOrEqual(layout.y);
+      expect(c.x - c.w / 2, c.what).toBeGreaterThanOrEqual(layout.x);
+      expect(c.x + c.w / 2, c.what).toBeLessThanOrEqual(layout.x + SCENE_W * layout.scale);
+      // Pictures, not tap targets: at least 70 view units across at the smallest scale.
+      expect(c.w, c.what).toBeGreaterThanOrEqual(70);
+    }
+    expect(
+      uprightProblems(
+        view,
+        [
+          ...cards,
+          square('left oar', layout.pads.left, PAD_SIZE),
+          square('right oar', layout.pads.right, PAD_SIZE),
+        ],
+        70,
+      ),
+    ).toEqual([]);
   });
 });
 
