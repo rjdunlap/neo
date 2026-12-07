@@ -8,6 +8,7 @@ import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
 import { tile } from '../shared';
+import { toolIcon } from '../../art/tool-icons';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
   flowersIn,
@@ -57,7 +58,7 @@ class TilePairs implements Game {
   readonly hintButton = new Container();
   readonly shuffleButton = new Container();
   readonly peekButton = new Container();
-  private readonly peekLabel = label('Peek', 24);
+  private readonly peekLabel = label('Peek', 21);
   private peeking = false;
   nodes: ReturnType<typeof tileArt>[] = [];
   private readonly peekPictures = new Container<Container>();
@@ -96,13 +97,17 @@ class TilePairs implements Game {
     this.peekPictures.eventMode = 'none';
     this.table.eventMode = 'none';
     ctx.stage.addChild(this.table, this.board, this.peekPictures, this.ring, this.tally, this.help);
-    for (const [node, text, act] of [
-      [this.undoButton, label('Undo ↶', 24), () => this.undo()],
-      [this.hintButton, label('Hint ◇', 24), () => this.askForHint()],
-      [this.shuffleButton, label('Shuffle ↺', 24), () => this.restart()],
-      [this.peekButton, this.peekLabel, () => this.togglePeek()],
+    for (const [node, text, kind, act] of [
+      [this.undoButton, label('Undo', 21), 'undo', () => this.undo()],
+      [this.hintButton, label('Hint', 21), 'hint', () => this.askForHint()],
+      [this.shuffleButton, label('Shuffle', 21), 'shuffle', () => this.restart()],
+      [this.peekButton, this.peekLabel, 'peek', () => this.togglePeek()],
     ] as const) {
-      node.addChild(tile(160, 100, 'purple'), text);
+      // A cut-paper picture on a cream badge above the word, so each button reads without reading.
+      const icon = toolIcon(kind, 50);
+      icon.y = -15;
+      text.y = 31;
+      node.addChild(tile(160, 100, 'purple'), icon, text);
       node.hitArea = new Rectangle(-80, -50, 160, 100);
       node.visible = this.touch;
       onTap(node, act);
