@@ -6,7 +6,7 @@ Defined 2026-12-07, docs only, from the parent [definition's What comes next](do
 
 ## Identity and overlap
 
-Checked 2026-12-07 against the game page and the catalog. Levels 1–3 own measuring how much daylight reaches a knot and planting at the deepest ledge that has enough; level 7 keeps that interaction and asks *which colours* reach, so the need becomes a colour and the rule becomes an order. Level 3 owns the free Deeper or Not as deep plates; level 7 reuses them once per session. **Light Lab** and **Paint Mixer** own mixing light and paint; **Color Garden** names colours for younger bands. No game has colours of light fading in order with depth.
+Checked 2026-12-07 against the game page and the catalog. Levels 1–3 own measuring how much daylight reaches a knot and planting at the deepest ledge that has enough; level 7 keeps that interaction and asks *which colours* reach, so the need becomes a colour and the rule becomes an order. Level 3 owns the free Deeper or Not as deep plates; level 7 reuses them once per session. **Light Lab** owns shining light through coloured glass (its level 5) and **Paint Mixer** mixing paint, neither with depth; **Color Garden** names colours for younger bands. No game has colours of light fading in order with depth.
 
 ## The model (`logic.ts`)
 
@@ -14,7 +14,7 @@ Checked 2026-12-07 against the game page and the catalog. Levels 1–3 own measu
 - **A colour dive** is the parent's `Dive` with `light` as those counts: `need` for a fish of colour `c` is `5 - COLOURS.indexOf(c)` (red 5, orange 4, yellow 3, green 2, blue 1). So the parent's `canGrow`, `deepest` and `plantResult` answer "does this colour still show here?" unchanged. A thin `colourDive(light, fish)` builds one, and `showsAt(light, k, colour)` names the reading for tests and speech.
 - **The pretend rope:** five knots; the top knot shows all five colours and the bottom knot is shut. Each knot down takes away **none, one or two** more colours, always from the red end. That gives **16 ropes** (`COLOUR_ROPES`): `55420 55320 55310 54420 54320 54310 54220 54210 54200 53320 53310 53220 53210 53200 53110 53100`.
 - **A round** is one rope and three fish on it, in this order: **red**, a **middle fish** (orange, yellow or green), then **blue**. A pair (rope, middle colour) is fair when the three deepest knots are strictly deeper each time: red's above the middle fish's above blue's. Computed before writing this (a scratch enumeration, not committed): **30 fair pairs**; yellow fits all 16 ropes, orange 7 (`55420 54420 54320 54310 54220 54210 54200`) and green 7 (`55310 54310 54210 53310 53210 53110 53100`). The bottom knot is shut on every rope, so the blue fish's answer is never simply the bottom.
-- **The authored round:** rope `[5, 3, 2, 1, 0]` with a yellow middle fish. Red shows only at knot 0; yellow at knots 0–1; blue at knots 0–3. A seeded round picks a fair pair with `ctx.rng`, and the middle colour differs from the round before (`History`-free: the scene keeps the last colour for the session).
+- **The authored round:** rope `[5, 3, 2, 1, 0]` with a yellow middle fish. Red shows only at knot 0; yellow at knots 0–1; blue at knots 0–3. A seeded round picks a fair pair with `ctx.rng`, and the middle colour differs from the round before: `colourRound(rng, previous)` takes the last middle colour as an argument, and the scene keeps it for the session.
 
 ## Level
 
@@ -41,6 +41,7 @@ Level 2's scene, rope, lantern, ledges and layout, with these changes:
 
 As level 2, with colours for petals:
 
+- **A ledge that already holds a fish** is not a target for the next fish: it shows its hung fish and a tap on it repeats that fish's line, free.
 - **Free, never a miss:** moving the lantern; hanging a fish on a ledge where its colour shows but which is not the deepest (it keeps its colour and the pet asks whether it can show deeper still); hanging a fish on a ledge whose knot she has **not measured** (a prediction: the lantern drops there, the dial opens, and the fish shows or turns grey with "Now we know"); the once-per-session plates.
 - **Counted, one miss and a gentle `boing`:** hanging a fish on a measured ledge whose dial has its petal grey.
 - **Two misses on one fish** glow the right ledge; the shell counts **one hint**, once per fish.
@@ -53,7 +54,7 @@ As level 2, with colours for petals:
 `ctx.instruct` for the instruction; `ctx.say` otherwise. **Voice plan:** the new slot-free lines use the prefix `downcolour.`, which `scripts/voice-clips` does not render, so the build passes `clips.test.mjs` on device speech (as levels 5 and 6 did with `downglow.` and `downsixteen.`); a later Better voice line renames them to `down.` and renders their clips. Slotted lines keep the `down.` prefix, since slotted lines never get clips. The building session opens the sources below again (S1) and records the check in its verification entry.
 
 - `downcolour.instruct`: "Sunlight has colours. Going down, the sea takes them away, red first. Hang each fish as deep as its colour still shows."
-- `down.colour.fish` (slotted): "Here comes a {colour} fish."
+- `down.colour.fish` (slotted): "Here comes the {colour} fish."
 - `down.colour.right` (slotted): "Yes! That is the deepest knot where {colour} light still reaches."
 - `down.colour.shallow` (slotted, free): "The {colour} fish shows here. Can it show deeper still?"
 - `down.colour.gone` (slotted, a miss): "No {colour} light reaches this knot, so the {colour} fish looks grey."
@@ -76,7 +77,10 @@ Each page was read on 2026-12-07 through a fetch that returns quoted passages.
 | The colours go in order, longer waves first, so orange, yellow and green go between red and blue | The same page: "Light with longer wavelengths is absorbed more quickly than that with shorter wavelengths." The order of the five petals from red to blue is the order of their wavelengths, which the page does not list colour by colour |
 | Blue reaches deepest | The same page: short-wavelength light "such as blue, is able to penetrate more deeply", and only about 1 percent of visible light, "mostly in the blue range", reaches 100 m in clear tropical water |
 | A red thing looks dark where red light is gone | The same page: "This is why red fish appear nearly black at 20 m." (The game draws grey, never black, by the parent's art rule.) |
+| Red is the longest wavelength of visible light and violet the shortest | The same page: "The color red has the longest wavelength within the visible light spectrum" and "the color violet has the shortest wavelength". NASA Science, [Visible Light](https://science.nasa.gov/ems/09_visiblelight/): the wavelengths "separate into the colors of the rainbow because each color is a different wavelength"; "Violet has the shortest wavelength … and red has the longest" |
 | That is why deep water looks blue | NOAA Ocean Service, [Why is the ocean blue?](https://oceanservice.noaa.gov/facts/oceanblue.html): "The ocean is blue because water absorbs colors in the red part of the light spectrum." |
+
+**Gap, for the build's S1 re-check:** neither page lists orange, yellow, green and blue in wavelength order; both give only the two ends (red longest, violet shortest) and the rainbow. The middle petals' order is the standard rainbow order, but it is **not sourced this session**. The building session finds one page that lists the visible colours in wavelength order and adds it here. Until then (and if none is found), no spoken line or how-to text says that orange, yellow or green go in a particular order in the real sea: the speech already claims only red first and blue deepest, and the how-to note calls the middle order part of the pretend rope.
 
 **Could not be read:** NOAA Ocean Exploration's *Light and Color in the Deep Sea* (the 2004 DeepScope page, 404) and the University of Washington *Absorption* chapter level 6 used (403 to the fetch this session). Nothing here depends on either.
 
@@ -97,8 +101,8 @@ Each page was read on 2026-12-07 through a fetch that returns quoted passages.
 ## Ghost finger, how-to card and registration
 
 - **Ghost finger:** `autotouch()` at level 7 lowers the lantern to each knot from the top until a dial's petal for the fish's colour is grey, then hangs the fish on the knot above it; on the plates it taps Deeper. `fingerdemo` runs at level 7.
-- **How-to card** (`howto.ts`, `{ from: 7, to: 7 }` entries): step "Lower the lantern to see which colours of daylight reach each knot. Hang each fish on the deepest ledge where its colour's petal still shows." Finish: "The round ends when the third fish is hung." Note: "About 6 and up. Hanging a fish where she has not measured is a free try. In the real sea red light goes first and blue reaches deepest; the knots and how many colours each one takes are pretend."
-- **Co-play:** one person calls out the colours still on each dial, the other hangs the fish. **Off-screen:** look at a red and a blue toy through a glass of water, or in the bath, and talk about which colour divers lose first (the spoken tip stays the parent's torch and paper).
+- **How-to card** (`howto.ts`, `{ from: 7, to: 7 }` entries): step "Lower the lantern to see which colours of daylight reach each knot. Hang each fish on the deepest ledge where its colour's petal still shows." Finish: "The round ends when the third fish is hung." Note: "About 6 and up. Hanging a fish where she has not measured is a free try. In the real sea red light goes first and blue reaches deepest; the knots, how many colours each one takes and the middle colours' order are pretend."
+- **Co-play:** one person calls out the colours still on each dial, the other hangs the fish. **Off-screen:** the parent's torch-and-paper tip stays; a grown-up may also look at underwater photos together and notice how blue they are.
 - **Unchanged:** ID, land (Bubble Beach), region, `challenge`, skills (add nothing: `light` already covers it), music, hub icon and sticker. A new level adds no game to a land page. **Journal:** nothing filed. **Saves:** nothing new.
 
 ## Check tier
