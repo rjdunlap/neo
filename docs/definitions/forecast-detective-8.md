@@ -1,6 +1,6 @@
 # Forecast Detective, level 8: The wind turns overnight (definition)
 
-Defined 2026-12-07, docs only, as the turning wind that [level 6's *Still later*](forecast-detective-6.md#still-later) says needs its own definition. It is a `grownup`-only rung after [A third day](forecast-detective-7.md), and the game stays in Tinker Lab. One same-game build batch with three subtasks: the model and its tests, the board and reveal, then the voice, how-to card, bot and play. Not built yet.
+Defined 2026-12-07, docs only, as the turning wind that [level 6's *Still later*](forecast-detective-6.md#still-later) says needs its own definition. It is a `grownup`-only rung after [A third day](forecast-detective-7.md), and the game stays in Tinker Lab. One same-game build batch with three subtasks: the model and its tests, the board and reveal, then the voice, how-to card, bot and play. Not built yet; claimed by branch `claude/forecast-wind-turns` (2026-12-07).
 
 ## Why this rung
 
