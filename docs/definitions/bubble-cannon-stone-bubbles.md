@@ -26,7 +26,7 @@ Level 4, *Drop the bunch*, teaches that a bubble holds up everything hanging fro
 - **The stone.** `Bubble` gains a stone form; the build may write it as `colour: Colour | 'stone'` with a `STONE` constant, or as a separate `stone: true` kind, whichever keeps the types honest. `parseBoard` reads `S` as a stone. `coloursOn` never lists it, so the cannon never loads it, and `group` never grows through it. `anchored` already counts any occupied cell, so nothing changes there.
 - **The rainbow.** The rainbow takes the colour of the first bubble it touches. A rainbow whose first contact is a **stone bursts against it**, like a rainbow that only touches the beam: nothing sticks, nothing pops, and it is not a miss. `useful`, `windows`, `solve` and the solver all go through `shoot`, so this one rule in `shoot` keeps them stone-aware.
 - **Let go (the no-jam rule, every level).** The first definition promises that nothing runs out. Stones can break that: random play can leave a board where no colour and no rainbow aim pops or drops anything while a friend remains (measured below). When the cannon would load and **no load has a useful aim**, the beam **lets go**: everything still on the board drifts down into the tide pool, friends splash, the pet says **`let-go`** ("Everything lets go! Down they come."), and the board ends. It counts as **one hint** (assisted, not independent) and never as a miss. It applies at **every level**, because the same jam already exists without stones (see [a jam found at every level](#a-jam-found-at-every-level)). At level 6 it ends the board with the tally as it stands and says nothing about par.
-- **The generator** (`seededStone`, after `seededBunch`): grow level 4's board with `plan.rows` 5 for the bunches; then, for each friend, turn every empty cell in the row below it that touches it into a stone (the shelf, in row 5 at most), and turn up to two non-friend bunch bubbles that touch the friend, in its own row or above and at row 2 or lower, into stones.
+- **The generator** (`seededStone`, after `seededBunch`): grow level 4's board exactly as `seededBunch` does with `plan.rows` 5 (bunches in rows 2–4); then, for each friend, turn every empty cell in the row below it that touches it into a stone (the shelf, which may sit in row 5, one below `plan.rows`), and turn up to two non-friend bunch bubbles that touch the friend, in its own row or above and at row 2 or lower, into stones.
 - **The board filter** (`meetsPlan` for kind `'stone'`): two friends; **every friend is drop-only**, meaning no single shot of a colour on the board pops that friend's own bubble; the first colour has a neck window at least 10° wide (`neckAims`, which must stay stone-aware through `shoot`); and the solver brings every friend down within the cap (6) from `first`. A board that fails is redrawn (at most 50 tries, then the authored board, as at every level).
 - **The authored first board** (level 4's, with stones):
 
@@ -40,7 +40,7 @@ Level 4, *Drop the bunch*, teaches that a bubble holds up everything hanging fro
   ```
 
   `first` is blue, and `necks` are `(1,1)` and `(1,5)`. Measured with a throwaway test while writing this definition: neither friend can be popped directly, the blue neck window is 11° wide, and the solver brings both friends down in 2 shots without a rainbow.
-- **Level 7's plan:** `{ level: 7, name: 'Stone bubbles', kind: 'stone', rows: 6, colours: 3, floor: 10, cap: 6, counts: true, friends: 2, instruct: 'bubble-cannon.instruct-stone' }`. Here `rows` 6 covers the shelf in row 5.
+- **Level 7's plan:** `{ level: 7, name: 'Stone bubbles', kind: 'stone', rows: 5, colours: 3, floor: 10, cap: 6, counts: true, friends: 2, instruct: 'bubble-cannon.instruct-stone' }`. `rows` keeps its meaning for bunch boards (the deepest bunch row + 1); only the shelf goes one row lower.
 
 ### Sampled estimates
 
@@ -67,7 +67,7 @@ The line asked for a check against level 6's par bank before choosing a band. Ea
 
 ### A jam found at every level
 
-While sampling, plain level 4 boards (no stones) jammed once in 180 random runs: random shots had filled row 5 edge to edge, so every aim met row 5 from below and drifted away, and no load (not even the rainbow) could pop anything. The first definition's rule test ("the rainbow always has a working aim while any bubble remains") did not catch it, because its random aims never built a full row 5. The let-go rule above fixes it at every level. The build adds a rule test that builds that board and checks the beam lets go.
+While sampling, plain level 4 boards (no stones) jammed once in 180 random runs: random shots had filled row 5 edge to edge, so every aim met row 5 from below and drifted away, and no load (not even the rainbow) could pop anything. The first definition's rule test ("the rainbow always has a working aim while any bubble remains") did not catch it: it draws aims the same way, and its seeds simply never filled row 5. The let-go rule above fixes it at every level. Because levels 1–6 can hit it today, the fix has its own Next ten line at the existing-game bug-fix tier (let-go at levels 1–6 and a rule test built on the full-row-5 board), ahead of this rung's build; if it lands first, the level 7 build only extends it to stones.
 
 ## References
 
