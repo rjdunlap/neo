@@ -49,6 +49,17 @@ export const HOW_TO: GameHowTo = {
     },
     { from: 11, to: 12, text: 'Tap the green check when the row matches.' },
     { from: 12, to: 12, text: 'Write the picture one row at a time, from the top.' },
+    { from: 14, to: 14, text: 'Two keys, the same cards. The lit key says what a 1 and a 0 make.' },
+    {
+      from: 14,
+      to: 14,
+      text: 'Flip the cards to make the row with the lit key; the arrow shows it, and looking is never counted.',
+    },
+    {
+      from: 14,
+      to: 14,
+      text: 'Tap the green check when the row matches. Then watch the same cards make a different row with the other key.',
+    },
     {
       from: 13,
       to: 13,
@@ -65,6 +76,11 @@ export const HOW_TO: GameHowTo = {
       from: 13,
       to: 13,
       text: 'One round is two questions about one window. It ends after the colored panes have slid across.',
+    },
+    {
+      from: 14,
+      to: 14,
+      text: 'Each row is finished by a right check; the round ends after three rows, the first and last with the two-color key.',
     },
     { from: 11, to: 11, text: 'Each row is finished by a right check; the round ends after three rows.' },
     {

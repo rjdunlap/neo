@@ -23,6 +23,7 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
           'pixels',
           'bits',
           'bits12',
+          'keys',
           'night',
           'snack',
           'beat',
@@ -3330,6 +3331,101 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       await page.setViewportSize({ width: 1024, height: 768 });
       log(
         'Pixel Pictures 11 (ones and zeros): upright, failed checks as misses, the glowing card, a card flipped as help, free flips and arrow, three rows, saved score and sticker passed',
+      );
+    }
+
+    if (!only || only === 'keys') {
+      // Level 14, two keys, on an upright phone: the same cards read through the lit key, then through the other one.
+      await page.setViewportSize({ width: 390, height: 844 });
+      await launch('pixel-pictures', 14);
+      const read = () =>
+        page.evaluate(() => {
+          const g = neo.scene.game;
+          return {
+            bits: [...g.bits],
+            target: [...g.target],
+            glowing: g.glowing,
+            decoded: g.decoded,
+            index: g.index,
+            lit: g.litKey,
+            demo: !!g.demo,
+            shown: g.shown,
+          };
+        });
+      const settled = async () => {
+        await page.waitForFunction(
+          () => neo.scene.finished || (!neo.scene.game.run && !neo.scene.game.busy),
+          null,
+          { timeout: 20000 },
+        );
+        await page.waitForTimeout(450);
+      };
+      const press = async (what) => {
+        await tap(`neo.scene.game.${what}`);
+        await settled();
+      };
+      const flip = async (i) => {
+        await tap(`neo.scene.game.cards[${i}]`);
+        await page.waitForTimeout(140);
+      };
+      const makeRow = async () => {
+        const { bits, target } = await read();
+        for (let i = 0; i < 4; i++) if (bits[i] !== target[i]) await flip(i);
+        const before = await counts();
+        await press('arrow');
+        const seen = await read();
+        assert.ok(seen.decoded, 'the arrow shows the row the cards make');
+        assert.deepEqual(await counts(), before, 'flips and the arrow are never misses');
+        await tap('neo.scene.game.check');
+      };
+      assert.deepEqual(
+        await page.evaluate(() => neo.scene.game.rows.map((r) => r.lit)),
+        ['B', 'A', 'B'],
+        'the new key, the familiar key, the new key again',
+      );
+      // Row 1, key B: 0000 is four squares in the zero color, never the row; two checks, then the glow.
+      await idle(0);
+      assert.equal((await read()).lit, 'B');
+      const first = (await read()).target.indexOf(true);
+      await press('check');
+      assert.deepEqual(await counts(), [1, 0]);
+      await press('check');
+      assert.deepEqual(await counts(), [2, 1]);
+      assert.equal((await read()).glowing, first, 'the first card that differs glows');
+      await screenshot('pixel-pictures-14-two-keys-glow');
+      await makeRow();
+      // After a right row the same cards are read again through the other key; no tap waits on it.
+      await page.waitForFunction(
+        () => {
+          const g = neo.scene.game;
+          return g.demo && g.litKey === 'A' && g.shown === 4;
+        },
+        null,
+        { timeout: 20000 },
+      );
+      await page.waitForTimeout(300);
+      await screenshot('pixel-pictures-14-other-key');
+      assert.deepEqual(await counts(), [2, 1], 'the other-key run is never a miss');
+      // Row 2, key A: let the run play out to the shelf.
+      await idle(1);
+      assert.equal((await read()).lit, 'A');
+      await screenshot('pixel-pictures-14-key-a');
+      await makeRow();
+      // A card flip during the run ends it at once, and counts on the next row.
+      await page.waitForFunction(() => !!neo.scene.game.demo, null, { timeout: 20000 });
+      await flip(2);
+      const skipped = await read();
+      assert.equal(skipped.index, 2, 'a flip ends the run and moves to the next row');
+      assert.equal(skipped.demo, false);
+      assert.deepEqual(skipped.bits, [false, false, true, false], 'the flip counts on the new row');
+      assert.equal(skipped.lit, 'B');
+      await idle(2);
+      await makeRow();
+      await finished('pixel-pictures');
+      assert.deepEqual(await score('pixel-pictures'), [2, 1]);
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Pixel Pictures 14 (two keys): upright, lit keys B, A, B, failed checks under key B as misses, the glow, the other-key run (never a miss), a flip ending it onto the next row, saved score and sticker passed',
       );
     }
 

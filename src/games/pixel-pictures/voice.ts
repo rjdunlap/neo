@@ -39,6 +39,17 @@ export const VOICE = {
   'pixel.bits.emptyrow': ['Four zeros make an empty row.'],
   'pixel.bits.same': ['Sixteen ones and zeros, and the same picture.'],
   'pixel.bits.done': ['Four cards, one row. Any row can be written that way!'],
+  'pixel.keys.row': [
+    'Two keys now, {name}. The lit key says what each card makes. Flip the cards to make this row with the lit key, press the arrow to see it, then tap the check.',
+  ],
+  'pixel.keys.switch': ['Now the other key is lit, {name}.'],
+  'pixel.keys.differ.one': ["Look at the lit key, {name}. This square's color goes with one."],
+  'pixel.keys.differ.zero': ["Look at the lit key, {name}. This square's color goes with zero."],
+  'pixel.keys.same': [
+    'Same cards, the other key, a different row, {name}.',
+    'The same ones and zeros, read with the other key, {name}.',
+  ],
+  'pixel.keys.done': ['The same ones and zeros made different rows. The key says what they mean, {name}.'],
   'pixel.mosaic.color': [
     'Color this window so the same amount is colored, {name}. Make the shape different! Then tap the green check.',
   ],
