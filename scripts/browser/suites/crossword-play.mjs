@@ -290,75 +290,161 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       );
     }
 
+    if (from <= 4) await levelFour();
+    await levelSeven();
+
     // Level 4: speakers instead of pictures. Tapping one says its riddle (free); Show me reveals the active word's picture (one
     // hint, once); a wrong full word is one miss; Show me and the bank sit clear of Help and the grid in both orientations.
-    await launch('crossword', 4);
-    await idle();
-    await page.waitForTimeout(400);
-    s = await page.evaluate(() => {
-      const g = neo.scene.game,
-        p = g.puzzle;
-      return { words: p.words.length, revealed: g.revealed.size, show: g.show.visible, theme: p.theme };
-    });
-    assert.deepEqual(
-      s,
-      { words: 4, revealed: 0, show: true, theme: undefined },
-      'level 4: four riddle words, every picture hidden, Show me on screen',
-    );
-    await page.evaluate(() => {
-      const g = neo.scene.game,
-        w = g.puzzle.words[1];
-      const c = w.dir === 'across' ? { row: w.row, col: w.col - 1 } : { row: w.row - 1, col: w.col };
-      kit.tapOn(g.grid, (c.col * 104 + 50) * neo.view.scale, (c.row * 104 + 50) * neo.view.scale);
-    });
-    await page.waitForTimeout(400);
-    s = await page.evaluate(() => ({
-      active: neo.scene.game.active,
-      revealed: neo.scene.game.revealed.size,
-    }));
-    assert.deepEqual(
-      s,
-      { active: 1, revealed: 0 },
-      'tapping a speaker picks its word and keeps the picture hidden',
-    );
-    assert.deepEqual(await tally(), [0, 0], 'hearing a riddle is free');
-    await page.evaluate(() => kit.tapOn(neo.scene.game.show));
-    await page.waitForTimeout(400);
-    assert.deepEqual(await tally(), [0, 1], 'Show me counts one hint');
-    assert.equal(
-      await page.evaluate(() => neo.scene.game.revealed.has(1)),
-      true,
-      'Show me reveals the active word',
-    );
-    await page.evaluate(() => kit.tapOn(neo.scene.game.show));
-    await page.waitForTimeout(400);
-    assert.deepEqual(await tally(), [0, 1], 'Show me again on a shown picture is not another hint');
-    gm = await geom();
-    assert.deepEqual(
-      [gm.overlaps, gm.onGrid, gm.inView],
-      [0, 0, true],
-      `landscape Show me, bank and Help clear (${JSON.stringify(gm)})`,
-    );
-    await wrongLast();
-    assert.deepEqual(await tally(), [1, 1], 'a wrong full riddle word is one miss');
-    await idle();
-    await page.setViewportSize({ width: 768, height: 1024 });
-    await page.waitForTimeout(800);
-    gm = await geom();
-    assert.deepEqual(
-      [gm.overlaps, gm.onGrid, gm.inView],
-      [0, 0, true],
-      `portrait Show me, bank and Help clear (${JSON.stringify(gm)})`,
-    );
-    await screenshot('crossword-4-portrait');
-    await page.setViewportSize({ width: 1024, height: 768 });
-    await page.waitForTimeout(500);
-    await playOut();
-    await finished('crossword');
-    assert.deepEqual(await score(), [1, 1], 'level 4 saved 1 miss, 1 hint');
-    log(
-      'Crossword 4: speakers hide the pictures, a riddle tap is free, Show me one hint once, a wrong full word one miss, Show me clear in both orientations, to the sticker, passed',
-    );
+    async function levelFour() {
+      await launch('crossword', 4);
+      await idle();
+      await page.waitForTimeout(400);
+      s = await page.evaluate(() => {
+        const g = neo.scene.game,
+          p = g.puzzle;
+        return { words: p.words.length, revealed: g.revealed.size, show: g.show.visible, theme: p.theme };
+      });
+      assert.deepEqual(
+        s,
+        { words: 4, revealed: 0, show: true, theme: undefined },
+        'level 4: four riddle words, every picture hidden, Show me on screen',
+      );
+      await page.evaluate(() => {
+        const g = neo.scene.game,
+          w = g.puzzle.words[1];
+        const c = w.dir === 'across' ? { row: w.row, col: w.col - 1 } : { row: w.row - 1, col: w.col };
+        kit.tapOn(g.grid, (c.col * 104 + 50) * neo.view.scale, (c.row * 104 + 50) * neo.view.scale);
+      });
+      await page.waitForTimeout(400);
+      s = await page.evaluate(() => ({
+        active: neo.scene.game.active,
+        revealed: neo.scene.game.revealed.size,
+      }));
+      assert.deepEqual(
+        s,
+        { active: 1, revealed: 0 },
+        'tapping a speaker picks its word and keeps the picture hidden',
+      );
+      assert.deepEqual(await tally(), [0, 0], 'hearing a riddle is free');
+      await page.evaluate(() => kit.tapOn(neo.scene.game.show));
+      await page.waitForTimeout(400);
+      assert.deepEqual(await tally(), [0, 1], 'Show me counts one hint');
+      assert.equal(
+        await page.evaluate(() => neo.scene.game.revealed.has(1)),
+        true,
+        'Show me reveals the active word',
+      );
+      await page.evaluate(() => kit.tapOn(neo.scene.game.show));
+      await page.waitForTimeout(400);
+      assert.deepEqual(await tally(), [0, 1], 'Show me again on a shown picture is not another hint');
+      gm = await geom();
+      assert.deepEqual(
+        [gm.overlaps, gm.onGrid, gm.inView],
+        [0, 0, true],
+        `landscape Show me, bank and Help clear (${JSON.stringify(gm)})`,
+      );
+      await wrongLast();
+      assert.deepEqual(await tally(), [1, 1], 'a wrong full riddle word is one miss');
+      await idle();
+      await page.setViewportSize({ width: 768, height: 1024 });
+      await page.waitForTimeout(800);
+      gm = await geom();
+      assert.deepEqual(
+        [gm.overlaps, gm.onGrid, gm.inView],
+        [0, 0, true],
+        `portrait Show me, bank and Help clear (${JSON.stringify(gm)})`,
+      );
+      await screenshot('crossword-4-portrait');
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await page.waitForTimeout(500);
+      await playOut();
+      await finished('crossword');
+      assert.deepEqual(await score(), [1, 1], 'level 4 saved 1 miss, 1 hint');
+      log(
+        'Crossword 4: speakers hide the pictures, a riddle tap is free, Show me one hint once, a wrong full word one miss, Show me clear in both orientations, to the sticker, passed',
+      );
+    }
+
+    // Level 7: a school 5 by 5 with written clues and no clue squares. A first tap on a square picks its across word, a second
+    // its down word, and both are free; a wrong full word is one miss; Help is one hint; the bank holds at most six tiles and
+    // sits clear of the grid and Help on an upright phone and sideways.
+    async function levelSeven() {
+      await launch('crossword', 7, 'Mia', 'school');
+      await idle();
+      await page.waitForTimeout(400);
+      let s = await page.evaluate(() => {
+        const g = neo.scene.game,
+          p = g.puzzle;
+        return {
+          words: p.words.length,
+          clues: p.clues?.length,
+          blanks: p.blanks.length,
+          w: p.w,
+          h: p.h,
+          bar: g.clueText.text,
+        };
+      });
+      assert.equal(s.words, 10, 'level 7: ten words');
+      assert.equal(s.clues, 10, 'every word has a written clue');
+      assert.ok(s.w === 5 && s.h === 5, 'a 5 by 5 grid');
+      assert.match(s.bar, /^1 Across: /, 'the bar names 1 Across first');
+      // Tap the first square of the first down word twice: across first, then down. Hearing clues is free.
+      const tapAt = (k) =>
+        page.evaluate((k) => {
+          const g = neo.scene.game;
+          const [r, c] = k.split(',').map(Number);
+          kit.tapOn(g.grid, (c * 104 + 50) * neo.view.scale, (r * 104 + 50) * neo.view.scale);
+        }, k);
+      const down = await page.evaluate(() => {
+        const p = neo.scene.game.puzzle;
+        const i = p.words.findIndex((w) => w.dir === 'down' && w.row > 0);
+        return { i, k: `${p.words[i].row},${p.words[i].col}` };
+      });
+      await tapAt(down.k);
+      await page.waitForTimeout(450);
+      const first = await page.evaluate(() => neo.scene.game.puzzle.words[neo.scene.game.active].dir);
+      await tapAt(down.k);
+      await page.waitForTimeout(450);
+      s = await page.evaluate(() => ({ active: neo.scene.game.active, bar: neo.scene.game.clueText.text }));
+      assert.equal(first, 'across', 'a first tap picks the across word');
+      assert.equal(s.active, down.i, 'a second tap on the same square picks the down word');
+      assert.match(s.bar, / Down: /, 'the bar shows the down clue');
+      assert.deepEqual(await tally(), [0, 0], 'selecting and hearing clues are free');
+      const gm7 = async () => {
+        const g = await geom();
+        const bank = await page.evaluate(() => neo.scene.game.bank.length);
+        return { ...g, bank };
+      };
+      let gm = await gm7();
+      assert.ok(gm.bank <= 6, `at most six tiles (${gm.bank})`);
+      assert.deepEqual(
+        [gm.overlaps, gm.onGrid, gm.inView],
+        [0, 0, true],
+        `sideways bank clear (${JSON.stringify(gm)})`,
+      );
+      await wrongLast();
+      assert.deepEqual(await tally(), [1, 0], 'a wrong full word is one miss');
+      await idle();
+      await page.evaluate(() => kit.tapOn(neo.scene.game.help));
+      await page.waitForTimeout(400);
+      assert.deepEqual(await tally(), [1, 1], 'Help counts one hint');
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(900);
+      gm = await gm7();
+      assert.deepEqual(
+        [gm.overlaps, gm.onGrid, gm.inView],
+        [0, 0, true],
+        `upright phone bank clear (${JSON.stringify(gm)})`,
+      );
+      await screenshot('crossword-7-portrait');
+      await playOut();
+      await finished('crossword');
+      assert.deepEqual(await score(), [1, 1], 'level 7 saved 1 miss, 1 hint');
+      await page.setViewportSize({ width: 1024, height: 768 });
+      log(
+        'Crossword 7: a school 5 by 5 with written clues, across then down on a second tap, a wrong full word one miss, Help one hint, six-tile bank clear sideways and on an upright phone, to the sticker, passed',
+      );
+    }
   }
   return { crosswordPlay };
 }

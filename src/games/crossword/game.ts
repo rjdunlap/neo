@@ -273,8 +273,8 @@ class Crossword implements Game {
       .stroke({ width: 4, color: swatch.blue.line });
     this.clueText.position.set(l.text.x, l.text.y);
     this.clueText.style.wordWrapWidth = l.text.w;
-    this.clueText.style.fontSize = l.text.w < 400 ? 24 : 26;
-    this.clueText.style.lineHeight = l.text.w < 400 ? 26 : 30;
+    this.clueText.style.fontSize = l.text.w < 400 ? 24 : 28;
+    this.clueText.style.lineHeight = l.text.w < 400 ? 26 : 32;
     this.speaker.position.set(l.speaker.x, l.speaker.y);
   }
 
