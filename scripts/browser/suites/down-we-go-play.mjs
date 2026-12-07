@@ -33,6 +33,7 @@ export function createSuite({ page, screenshot, launch, finished }) {
       kit.store.data.settings.howToCards = false;
     });
     if (process.env.DOWN_WE_GO_ONLY === '6') return await sixteenPetals();
+    if (process.env.DOWN_WE_GO_ONLY === '7') return await coloursFade();
     // Pre-K, level 1.
     await launch('down-we-go', 1, 'Mia', 'prek');
     await settle();
@@ -302,6 +303,99 @@ export function createSuite({ page, screenshot, launch, finished }) {
     await page.setViewportSize({ width: 1024, height: 768 });
     await page.waitForTimeout(400);
     await sixteenPetals();
+    await coloursFade();
+  }
+
+  /**
+   * Level 7, Colours fade too, on a 390 × 844 upright phone: the red fish hung on an unmeasured ledge (free, grey), then on
+   * that measured grey ledge (one miss), a requested hint, the right ledge; the middle fish after measuring; the free guess
+   * plates before the blue fish; the blue fish's right ledge and a portrait screenshot with all three fish hung.
+   */
+  async function coloursFade() {
+    const settle = async () => {
+      await page.waitForTimeout(300);
+      await page.waitForFunction(
+        () => neo.scene.finished || (!neo.scene.game.busy && !neo.scene.game.moving),
+        null,
+        { timeout: 25000 },
+      );
+      await page.waitForTimeout(250);
+    };
+    const tapLedge = (k) => page.evaluate((k) => kit.tapOn(neo.scene.game.ledges[k]), k);
+    const tapKnot = (k) => page.evaluate((k) => kit.tapOn(neo.scene.game.knotHits[k]), k);
+    const state = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        return {
+          idx: g.idx,
+          misses: g.misses,
+          hints: g.hints,
+          glow: g.glowKnot,
+          light: g.d.light,
+          need: g.d.need,
+          fish: g.d.fish,
+          measured: g.measured,
+          hung: g.hung,
+          predicting: g.predicting,
+        };
+      });
+    const deepestOf = (s) => s.light.reduce((best, n, k) => (n >= s.need ? k : best), 0);
+    const measureAll = async () => {
+      const s = await state();
+      for (let k = 1; k < s.light.length; k++)
+        if (!s.measured[k]) {
+          await tapKnot(k);
+          await settle();
+        }
+    };
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(600);
+    await launch('down-we-go', 7, 'Mia', 'school');
+    await settle();
+    let s = await state();
+    assert.equal(s.fish, 'red');
+    assert.equal(s.light.length, 5);
+    assert.equal(s.measured[3], false);
+    await tapLedge(3); // unmeasured: red never reaches knot 3 on a fair rope, a free try
+    await settle();
+    s = await state();
+    assert.deepEqual([s.misses, s.measured[3], s.hung[3]], [0, true, null]);
+    await tapLedge(3); // now measured and grey: one miss
+    await settle();
+    assert.equal((await state()).misses, 1);
+    await page.evaluate(() => neo.scene.game.askForHint());
+    await settle();
+    s = await state();
+    assert.deepEqual([s.hints, s.glow], [1, deepestOf(s)]);
+    await tapLedge(deepestOf(s));
+    await page.waitForFunction(() => neo.scene.game.idx === 1, null, { timeout: 20000 });
+    await settle();
+    s = await state();
+    assert.ok(['orange', 'yellow', 'green'].includes(s.fish));
+    assert.equal(s.hung.filter(Boolean).length, 1);
+    await measureAll();
+    await tapLedge(deepestOf(await state()));
+    await page.waitForFunction(() => neo.scene.game.idx === 2, null, { timeout: 20000 });
+    await settle();
+    s = await state();
+    assert.equal(s.fish, 'blue');
+    assert.equal(s.predicting, true);
+    await page.evaluate(() => kit.tapOn(neo.scene.game.plates[1])); // "not as deep": free either way
+    await settle();
+    s = await state();
+    assert.deepEqual([s.predicting, s.misses], [false, 1]);
+    await measureAll();
+    s = await state();
+    const before = s.hung.findLastIndex(Boolean);
+    assert.ok(deepestOf(s) > before, 'blue hangs deeper than the middle fish');
+    await tapLedge(deepestOf(s));
+    await page.waitForTimeout(300);
+    await screenshot('down-we-go-colours-fade-three-fish');
+    await finished('down-we-go');
+    const h = await page.evaluate(() => kit.store.stats('down-we-go').history.at(-1));
+    assert.deepEqual([h.level, h.misses, h.hints], [7, 1, 1]);
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(400);
   }
 
   /** Level 6, Sixteen petals: clear then cloudy cove on a 390 × 844 upright phone. */
