@@ -1,0 +1,1 @@
+**Define `observatory-files` seeded worked case** (docs only; from [Observatory Files](../../definitions/observatory-files.md#later)'s *Later* note): a seeded file with level 1's face-down second drawing, with its own unique-answer rule and pool counts proved against `logic.ts` as level 6's were.
