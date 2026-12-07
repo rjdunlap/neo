@@ -75,13 +75,14 @@ export const targets = (l: BenchLayout) => [
  * ruled-out toggles, then Help and Check, all above the caption bubble on the captioned small phone. Sideways: lamp,
  * levers and Try it on the left above the caption bubble; records, notes, toggles and buttons in a column on the right.
  */
-export function benchLayout3({ w, h, upright }: Pick<View, 'w' | 'h' | 'upright'>) {
+export function benchLayout3({ w, h, upright }: Pick<View, 'w' | 'h' | 'upright'>, withClaim = false) {
   if (upright) {
     const d = Math.min(220, Math.max(0, (h - 1240) / 2));
     const cx = w / 2;
     const grow = Math.min(18, d / 6);
     const noteXs = [cx - 248, cx, cx + 248];
     const recordY = [394 + d * 0.5, 471 + d * 0.5];
+    const buttonY = 730 + d;
     return {
       lamp: box(cx - 174, 115 + d * 0.15, 150, 170),
       levers: [0, 1, 2].map((i) => box(cx - 14 + i * 140, 125 + d * 0.15, 120, 150)),
@@ -93,8 +94,9 @@ export function benchLayout3({ w, h, upright }: Pick<View, 'w' | 'h' | 'upright'
         box(x - 59, 640 + d * 0.85, 112, 66 + grow),
         box(x + 59, 640 + d * 0.85, 112, 66 + grow),
       ]),
-      help: box(cx - 150, 730 + d, 230, 72 + grow),
-      check: box(cx + 150, 730 + d, 290, 72 + grow),
+      help: withClaim ? box(cx - 266, buttonY, 170, 72 + grow) : box(cx - 150, buttonY, 230, 72 + grow),
+      cannotTell: withClaim ? box(cx, buttonY, 310, 72 + grow) : undefined,
+      check: withClaim ? box(cx + 266, buttonY, 190, 72 + grow) : box(cx + 150, buttonY, 290, 72 + grow),
       text: 22,
     };
   }
@@ -102,15 +104,18 @@ export function benchLayout3({ w, h, upright }: Pick<View, 'w' | 'h' | 'upright'
   const cx = left + 842;
   const noteXs = [cx - 120, cx, cx + 120];
   return {
-    lamp: box(left + 440, 135, 150, 200),
-    levers: [box(left + 180, 150, 110, 150), box(left + 300, 150, 110, 150), box(left + 580, 150, 110, 150)],
-    tryIt: box(left + 380, 290, 240, 100),
-    status: { x: cx, y: 660, wrap: 350, size: 20 },
+    lamp: withClaim ? box(left + 195, 135, 150, 200) : box(left + 440, 135, 150, 200),
+    levers: withClaim
+      ? [box(left + 340, 150, 110, 150), box(left + 460, 150, 110, 150), box(left + 580, 150, 110, 150)]
+      : [box(left + 180, 150, 110, 150), box(left + 300, 150, 110, 150), box(left + 580, 150, 110, 150)],
+    tryIt: box(left + (withClaim ? 390 : 380), 290, 240, 100),
+    status: { x: cx, y: withClaim ? 645 : 660, wrap: 350, size: 20 },
     records: Array.from({ length: 8 }, (_, i) => box(cx + ((i % 4) - 1.5) * 90, i < 4 ? 70 : 166, 84, 90)),
     notes: noteXs.map((x) => box(x, 290, 112, 110)),
     toggles: noteXs.map((x) => [box(x, 385, 112, 68), box(x, 460, 112, 68)]),
-    help: box(cx - 92, 565, 170, 90),
-    check: box(cx + 92, 565, 170, 90),
+    help: withClaim ? box(cx - 138, 560, 88, 76) : box(cx - 92, 565, 170, 90),
+    cannotTell: withClaim ? box(cx - 2, 560, 172, 76) : undefined,
+    check: withClaim ? box(cx + 136, 560, 92, 76) : box(cx + 92, 565, 170, 90),
     text: 18,
   };
 }
@@ -127,5 +132,6 @@ export const targets3 = (l: BenchLayout3) => [
     pair.map((b, j) => ({ ...b, what: `note ${i} ${j ? 'ruled out' : 'fits'}`, min: 64 })),
   ),
   { ...l.help, what: 'Help', min: 64 },
+  ...(l.cannotTell ? [{ ...l.cannotTell, what: 'We cannot tell', min: 64 }] : []),
   { ...l.check, what: 'Check', min: 64 },
 ];

@@ -234,11 +234,8 @@ export function createSuite({ page, browser, errors, output, islandUrl, log, sce
         way.addBottom <= way.tall && way.addHeight >= 80,
         `Add a player is on the screen (${JSON.stringify(way)})`,
       );
-      const family = await p.locator('.chooser__family').boundingBox();
-      assert.ok(
-        family.height >= 80 && family.y + family.height <= way.tall,
-        `Family play is on the screen (${JSON.stringify(family)})`,
-      );
+      // Family play lives in the yard's picnic area now, not on Who's playing? (#2489).
+      assert.equal(await p.locator('.chooser__family').count(), 0, 'no Family play tile on the chooser');
       await p.locator('.chooser__play').first().tap();
       // At the root an upright phone opens Today's six, laid out upright: no prompt.
       await p.waitForFunction(() => neo.scene.constructor.name === 'DailyScene' && !neo.switching);
@@ -248,30 +245,32 @@ export function createSuite({ page, browser, errors, output, islandUrl, log, sce
         { turning: false, shown: false, scene: 'DailyScene' },
         'the six suit an upright phone: no prompt',
       );
-      // A game that still plays sideways asks an upright phone to turn.
+      // A screen that still plays sideways asks an upright phone to turn. Since the upright rollout finished every game lays
+      // out upright, so this falls back to the Woodland (it keeps the wide area) when no game is left sideways.
       const turnFor = sidewaysGame();
-      assert.ok(turnFor, 'some game still plays sideways');
+      const sidewaysScene = turnFor ? 'GameScene' : 'WoodlandScene';
       await p.evaluate((g) => {
         kit.store.data.settings.howToCards = false;
-        neo.go.game(g);
+        if (g) neo.go.game(g);
+        else neo.go.woodland();
       }, turnFor);
-      await p.waitForFunction(() => neo.scene.constructor.name === 'GameScene' && !neo.switching);
+      await p.waitForFunction((name) => neo.scene.constructor.name === name && !neo.switching, sidewaysScene);
       await p.waitForTimeout(500);
       assert.deepEqual(
         await asked(),
-        { turning: true, shown: true, scene: 'GameScene' },
-        'an upright phone is asked to turn for a sideways game',
+        { turning: true, shown: true, scene: sidewaysScene },
+        `an upright phone is asked to turn for a sideways screen (${turnFor ?? 'the Woodland'})`,
       );
       await p.screenshot({ path: `${output}/phone-turn-prompt.png` });
       await p.touchscreen.tap(195, 422);
       await p.waitForTimeout(500);
-      assert.equal((await asked()).scene, 'GameScene', 'a tap on the prompt starts nothing');
+      assert.equal((await asked()).scene, sidewaysScene, 'a tap on the prompt starts nothing');
       // Turned sideways, the prompt goes.
       await p.setViewportSize({ width: 844, height: 390 });
       await p.waitForTimeout(500);
       assert.deepEqual(
         await asked(),
-        { turning: false, shown: false, scene: 'GameScene' },
+        { turning: false, shown: false, scene: sidewaysScene },
         'the prompt goes when the phone is sideways',
       );
       // Tablet shapes in either direction, and a tall phone again.
@@ -422,15 +421,24 @@ export function createSuite({ page, browser, errors, output, islandUrl, log, sce
       await p.waitForFunction(() => neo.scene.resultVeil && neo.scene.resultSticker, null, {
         timeout: 15000,
       });
+      // Timed in game time, as App.tick steps it (a frame counts at most 0.05 s): a slow headless renderer (about 6 fps
+      // at deviceScaleFactor 2 in a cloud container) stretches the same pauses to several wall-clock seconds.
       const skipFrom = await p.evaluate(() => {
+        const ticker = neo.pixi.ticker;
+        window.__skipGame = 0;
+        const count = (t) => {
+          window.__skipGame += Math.min(t.deltaMS / 1000, 0.05);
+          if (neo.scene.resultReady) ticker.remove(count);
+        };
+        ticker.add(count);
         kit.tap(innerWidth / 2, innerHeight * 0.6);
-        return { t: performance.now(), ready: neo.scene.resultReady };
+        return { ready: neo.scene.resultReady };
       });
       await p.waitForFunction(() => neo.scene.resultReady, null, { timeout: 15000 });
-      const skipMs = (await p.evaluate(() => performance.now())) - skipFrom.t;
+      const skipMs = await p.evaluate(() => window.__skipGame * 1000);
       assert.ok(
         !skipFrom.ready && skipMs < 1200,
-        `a tap skips to the daily result (${Math.round(skipMs)} ms)`,
+        `a tap skips to the daily result (${Math.round(skipMs)} ms of game time)`,
       );
       await p.waitForFunction(() => neo.scene.after?.home && !neo.scene.navigating, null, { timeout: 30000 });
       await p.waitForTimeout(900);
@@ -502,24 +510,24 @@ export function createSuite({ page, browser, errors, output, islandUrl, log, sce
         true,
         'back on the six, the card has its tick',
       );
-      // A game that is not upright-ready yet keeps the prompt, and the view stays on the wide area.
-      // (Toddler: by now every lap game is upright at its lap levels, `sink-float` through `uprightLevels`.)
+      // A screen that is not upright-ready yet keeps the prompt, and the view stays on the wide area. Every toddler game is
+      // upright now (sink-float's lap levels through `uprightLevels`), so with none left this falls back to the Woodland.
       const sideways = sidewaysGame('toddler');
-      assert.ok(sideways, 'some toddler game is not yet upright-ready');
-      await p.evaluate((g) => neo.go.game(g, 'toddler'), sideways);
-      await at('GameScene');
+      const notReady = sideways ? 'GameScene' : 'WoodlandScene';
+      await p.evaluate((g) => (g ? neo.go.game(g, 'toddler') : neo.go.woodland()), sideways);
+      await at(notReady);
       await p.waitForTimeout(400);
       assert.deepEqual(
         await asked(),
-        { turning: true, upright: false, w: 1024, scene: 'GameScene' },
-        `a game not yet upright-ready (${sideways}) keeps the turn prompt`,
+        { turning: true, upright: false, w: 1024, scene: notReady },
+        `a screen not yet upright-ready (${sideways ?? 'the Woodland'}) keeps the turn prompt`,
       );
     } finally {
       await phone.close();
     }
     assert.deepEqual(bad, []);
     log(
-      'Upright root: the same four grown-up and two school cards on a turn, an upright round and its result laid out at 768 wide with no prompt, back to the six with a tick, and a not-ready game still asked to turn passed',
+      'Upright root: the same four grown-up and two school cards on a turn, an upright round and its result laid out at 768 wide with no prompt, back to the six with a tick, and a not-ready screen still asked to turn passed',
     );
   }
 

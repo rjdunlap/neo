@@ -5,6 +5,8 @@ import { cream, shadow, swatch, toward, wood } from '../../art/palette';
 
 export const SHADE = toward(shadow, 0xffffff, 0.28);
 export const CLOTH = toward(cream, 0xffffff, 0.5);
+/** Level 5's half-shadow, where only one of the two lamps is blocked. */
+export const PALE = toward(SHADE, CLOTH, 0.62);
 
 export function lamp(g: Graphics, x: number, y: number, s: number, lit: boolean) {
   const glass = lit ? swatch.yellow : swatch.white;

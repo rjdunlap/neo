@@ -15,6 +15,8 @@ export const game: GameModule = {
   skills: ['Count dots', 'Add pairs', 'Compare totals'],
   bands: ['prek', 'school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
+  // Level 1 brings matching ends (turn a stone so its dots line up) and level 2 adding a row (docs/definitions/pet-lessons.md).
+  lessons: [1, 2],
   describeLevel,
   music: STYLES.quiet,
   upright: true,

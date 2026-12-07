@@ -31,8 +31,10 @@ import {
   makeBoard,
   meetsPlan,
   nearestWorking,
+  neckAims,
   neighbours,
   parseBoard,
+  pathToPost,
   planFor,
   roundBoards,
   rowLength,
@@ -511,8 +513,8 @@ describe('generation', () => {
           expect(board.cells).toHaveLength(ROWS);
           board.cells.forEach((row, r) => expect(row).toHaveLength(rowLength(r)));
           const friends = friendsOn(board);
-          expect(friends).toHaveLength(3);
-          expect(new Set(friends.map((f) => f.friend)).size).toBe(3);
+          expect(friends).toHaveLength(plan.friends);
+          expect(new Set(friends.map((f) => f.friend)).size).toBe(plan.friends);
           expect(coloursOn(board).length).toBeLessThanOrEqual(plan.colours);
           expect(coloursOn(board)).toContain(round.first);
           const held = anchored(board);
@@ -563,23 +565,76 @@ describe('generation', () => {
     },
   );
 
-  it('level 3: the pocket friend matches the first colour, has no straight working aim and a bounced run of at least 6', () => {
-    const plan = planFor(3);
+  it.each([3, 5])(
+    'level %i: the pocket friend matches the first colour, has no straight working aim and a bounced run of at least 6',
+    (level) => {
+      const plan = planFor(level);
+      for (let seed = 1; seed <= 60; seed++) {
+        const round = seededBoard(level, seed);
+        const p = round.pocket!;
+        expect(p).toBeDefined();
+        expect(at(round.board, p)?.friend).toBeDefined();
+        expect(at(round.board, p)!.colour).toBe(round.first);
+        const aims = friendAims(round.board, round.first, p);
+        expect(aims.straight).toEqual([]);
+        expect(widestRun(aims.bounced)).toBeGreaterThanOrEqual(plan.floor);
+        // Every other friend can be reached without a bounce.
+        for (const f of friendsOn(round.board))
+          if (f.r !== p.r || f.c !== p.c) expect(straightReach(round.board, f)).toBe(true);
+        // The pocket is at a wall cell of row 1.
+        expect([0, rowLength(1) - 1]).toContain(p.c);
+        expect(p.r).toBe(1);
+      }
+    },
+  );
+
+  it('level 5: boards use four colours and the path stops at the first post', () => {
+    let four = 0;
+    for (let seed = 1; seed <= 30; seed++) if (coloursOn(seededBoard(5, seed).board).length === 4) four++;
+    expect(four).toBeGreaterThan(20);
+    expect(planFor(5).shortPath).toBe(true);
+    for (const level of [1, 2, 3, 4]) expect(planFor(level).shortPath).toBeFalsy();
+    const b = AUTHORED[5].board;
+    for (const a of AIMS.filter((_, i) => i % 7 === 0)) {
+      const p = trace(b, a);
+      const short = pathToPost(p);
+      if (p.bounces) {
+        expect(short).toHaveLength(2);
+        expect([WALL_L, WALL_R]).toContain(short[1].x);
+      } else expect(short).toEqual(p.points);
+    }
+  });
+
+  it('level 4: row 0 full, row 1 only the two necks, each the only hold of a bunch of five with a friend in its lowest row', () => {
+    const plan = planFor(4);
     for (let seed = 1; seed <= 60; seed++) {
-      const round = seededBoard(3, seed);
-      const p = round.pocket!;
-      expect(p).toBeDefined();
-      expect(at(round.board, p)?.friend).toBeDefined();
-      expect(at(round.board, p)!.colour).toBe(round.first);
-      const aims = friendAims(round.board, round.first, p);
-      expect(aims.straight).toEqual([]);
-      expect(widestRun(aims.bounced)).toBeGreaterThanOrEqual(plan.floor);
-      // Every other friend can be reached without a bounce.
-      for (const f of friendsOn(round.board))
-        if (f.r !== p.r || f.c !== p.c) expect(straightReach(round.board, f)).toBe(true);
-      // The pocket is at a wall cell of row 1.
-      expect([0, rowLength(1) - 1]).toContain(p.c);
-      expect(p.r).toBe(1);
+      const round = seededBoard(4, seed);
+      const b = round.board;
+      expect(b.cells[0].every((x) => x)).toBe(true);
+      const necks = round.necks!;
+      expect(necks).toHaveLength(2);
+      expect(bubbles(b).filter((x) => x.r === 1)).toEqual(necks.map((n) => ({ ...n, ...at(b, n)! })));
+      // Each neck takes the colour of one of its beam-row parents.
+      for (const n of necks)
+        expect(
+          neighbours(n.r, n.c)
+            .filter((x) => x.r === 0)
+            .map((x) => at(b, x)!.colour),
+        ).toContain(at(b, n)!.colour);
+      // Without its neck, exactly five bubbles (the bunch) fall, with one friend at the bunch's lowest row.
+      for (const n of necks) {
+        const cut = cloneBoard(b);
+        cut.cells[n.r][n.c] = null;
+        const held = anchored(cut);
+        const bunch = bubbles(cut).filter((x) => !held.has(key(x)));
+        expect(bunch).toHaveLength(5);
+        const friends = bunch.filter((x) => x.friend);
+        expect(friends).toHaveLength(1);
+        expect(friends[0].r).toBe(Math.max(...bunch.map((x) => x.r)));
+      }
+      // The intended shot: a neck of the first colour pops and drops four or more with a friend, over at least 10°.
+      expect(necks.map((n) => at(b, n)!.colour)).toContain(round.first);
+      expect(widestRun(neckAims(b, round.first, necks))).toBeGreaterThanOrEqual(plan.floor);
     }
   });
 
@@ -602,7 +657,7 @@ describe('the solver', () => {
   };
   // The definition's sampled cap for level 2 was 7; the build measured 8 over 100 seeds (seed 14's second board), so
   // the plan raises it to 8, as the definition allows ("may ... raise a shot cap").
-  it.each([1, 2, 3])(
+  it.each(LEVEL_IDS)(
     'level %i: from the plan first colour it finishes every shipped board within the plan cap',
     (level) => capSweep(level, 25),
   );
@@ -699,6 +754,28 @@ describe('the authored first boards', () => {
     expect(r.first).toBe('yellow');
     expect(solve(r.board, 'yellow')).not.toBeNull();
     expect(solverShots(r.board, 'yellow', new Rng(3), planFor(2).cap)).toBeLessThanOrEqual(planFor(2).cap);
+  });
+
+  it('level 4: a blue sent beside the left neck pops three and the bunch comes down with the mouse', () => {
+    const r = AUTHORED[4];
+    expect(r.first).toBe('blue');
+    const aims = neckAims(r.board, 'blue', [r.necks![0]]);
+    expect(widestRun(aims)).toBeGreaterThanOrEqual(planFor(4).floor);
+    const s = shoot(r.board, 'blue', aims[Math.floor(aims.length / 2)]);
+    expect(s.popped.length + 1).toBe(3);
+    expect(s.dropped).toHaveLength(5);
+    expect(s.friendsDown.map((f) => f.friend)).toEqual(['mouse']);
+    // A quiet board: nothing already sits in a group of three.
+    for (const x of bubbles(r.board)) expect(group(r.board, x).length).toBeLessThan(3);
+  });
+
+  it('level 5: level 3 with four colours, and the pocket cat comes down only with a bounce', () => {
+    const r = AUTHORED[5];
+    expect(coloursOn(r.board)).toHaveLength(4);
+    expect(at(r.board, r.pocket!)?.friend).toBe('cat');
+    const aims = friendAims(r.board, 'blue', r.pocket!);
+    expect(aims.straight).toEqual([]);
+    expect(widestRun(aims.bounced)).toBeGreaterThanOrEqual(planFor(5).floor);
   });
 
   it('level 3: the pocket cat comes down only with a bounce', () => {

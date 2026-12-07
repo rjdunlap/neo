@@ -56,7 +56,7 @@ As levels 1–3 (slider handle 120, track at least 560, thing touch areas at lea
 | 4 | **Past the Sun** | Slides on from the Sun to all the galaxies we can see, tapping what she finds | Reach the last stop and tap it | school, grown-up |
 | 5 | **Way out** | Picks how many fit from five cards, presses Check, then sees them line up | Three pairs | grown-up |
 
-Ranges (the `BandLevels` table): school `{1, 4}` (was `{1, 3}`), and a new `grownup` `{4, 5}`. The registration gains `'grownup'` in `bands` (as Forecast Detective's does); the game stays in Tinker Lab, since every game lives in exactly one land. Appending levels renumbers nothing, so saved levels and pins keep their meaning. The cells-microbes **small stops** take later level numbers when they are defined; the signed stop offset in [what comes next](zoom-walk.md#what-comes-next) is unchanged.
+Ranges (the `BandLevels` table): school `{1, 4}` (was `{1, 3}`), and a new `grownup` `{4, 5}`. The registration gains `'grownup'` in `bands` (as Forecast Detective's does); the game stays in Tinker Lab, since every game lives in exactly one land. Appending levels renumbers nothing, so saved levels and pins keep their meaning. The cells-microbes **small stops** take later level numbers: [defined 2026-12-04](zoom-walk-small-stops.md) as levels 6–7, with signed stop numbers 0 to −2.
 
 ### First rounds
 

@@ -266,6 +266,12 @@ export function strongMixes(need: number): { small: number; big: number }[] {
   return out;
 }
 
+/** Level 8's lesson team: a mix with at least one big and one little helper where the need allows, so both are shown. */
+export function lessonMix(need: number): { small: number; big: number } {
+  const mixes = strongMixes(need);
+  return mixes.find((m) => m.big >= 1 && m.small >= 1) ?? mixes[0];
+}
+
 /** The next helper a capable child sends toward `need` when `small` and `big` are already holding on: null once exactly enough. */
 export function nextStrong(need: number, small: number, big: number): 'big' | 'small' | null {
   const mix = strongMixes(need).find((m) => m.small >= small && m.big >= big);

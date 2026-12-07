@@ -247,9 +247,9 @@ group('telling a listener', () => {
     expect(planFor(14)).toBe(MYSTERY_PLAN);
     expect(planFor(15)).toBe(BEST_PLAN);
     expect(photoSafari.levels('lap')).toEqual({ min: 1, max: 18, order: [BIG_LEVEL, 1, 2, 18] });
-    expect(photoSafari.levels('toddler')).toEqual({ min: 1, max: 18, order: [1, 2, 12, 18] });
-    expect(photoSafari.levels('preschool')).toEqual({ min: 2, max: 18, order: [2, 3, 4, 18] });
-    expect(photoSafari.levels('prek')).toEqual({ min: 3, max: 18, order: [3, 4, 5, 18] });
+    expect(photoSafari.levels('toddler')).toEqual({ min: 1, max: 21, order: [1, 2, 12, 18, 21] });
+    expect(photoSafari.levels('preschool')).toEqual({ min: 2, max: 21, order: [2, 3, 4, 18, 21] });
+    expect(photoSafari.levels('prek')).toEqual({ min: 3, max: 21, order: [3, 4, 5, 18, 21] });
     expect(photoSafari.describeLevel(14)).toBe(MYSTERY_PLAN.name);
     expect(photoSafari.describeLevel(15)).toBe(BEST_PLAN.name);
   });

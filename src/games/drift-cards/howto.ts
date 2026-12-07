@@ -23,6 +23,11 @@ export const HOW_TO: GameHowTo = {
       to: 6,
       text: 'Watch where the summer cards wash up, tap the flag to make it winter, then tap where each card will wash up now.',
     },
+    {
+      from: 7,
+      to: 7,
+      text: 'Four patches, two cards. Raise the two boats whose cards would land a different way for every patch, then press Drop. Lay in the patch that fits the returns and press Check.',
+    },
   ],
   finish: 'The round ends when every card has been found.',
   note: [
@@ -61,6 +66,11 @@ export const HOW_TO: GameHowTo = {
       from: 6,
       to: 6,
       text: 'Some real surface currents turn with the seasonal wind, though rarely as neatly as in this pretend sea.',
+    },
+    {
+      from: 7,
+      to: 7,
+      text: 'Laying patches, tracing and raising cards are free. Drop tests the pair and Check tests the patch.',
     },
     {
       from: 1,

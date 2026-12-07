@@ -134,8 +134,8 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     };
 
     const before = await stickers();
-    // OUTCROP_LEVELS=3 plays level 3 alone; the default plays levels 1, 2 and 3.
-    const levels = (process.env.OUTCROP_LEVELS ?? '1,2,3').split(',').map(Number);
+    // OUTCROP_LEVELS=4 plays level 4 alone; the default plays levels 1, 2, 3 and 4.
+    const levels = (process.env.OUTCROP_LEVELS ?? '1,2,3,4').split(',').map(Number);
     let landPage;
     let s;
     if (levels.includes(1) || levels.includes(2)) {
@@ -259,6 +259,46 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       assert.equal(await stickers(), stickers0 + 1);
       log(
         'outcrop detective level 3: five cards and two rocks at 390 × 625, a wrong Check, a hint, a wrong Yes, an uninformative look, the crossing look, three misses one hint, one sticker',
+      );
+    }
+
+    if (levels.includes(4)) {
+      // Level 4 (grown-up): sand on the crossing, but C decides. A wrong Check, a hint, swap to the fitting
+      // ribbon, Play, Check, a wrong Not enough to tell (plays swapped story + red C ring), Yes, one sticker.
+      const stickers0 = await stickers();
+      landPage = await launch(4);
+      s = await state();
+      assert.deepEqual([s.step, s.record, s.ribbon.length], ['order', 'sand', 5]);
+      await tap(`${game}.checkButton.node`);
+      s = await state();
+      assert.deepEqual([s.misses, s.hints], [1, 0]);
+      await page.evaluate(() => neo.scene.game.askForHint());
+      assert.equal((await state()).hints, 1);
+      const fit4 = s.cross === 'pale-cuts-dark' ? 'ABXCY' : 'ABYCX';
+      await swapTo(fit4);
+      await tap(`${game}.play.node`);
+      await page.waitForFunction(() => neo.scene.game.built === 5 && !neo.scene.game.playing, null, {
+        timeout: 40000,
+      });
+      await tap(`${game}.checkButton.node`);
+      assert.equal((await state()).step, 'sure');
+      await tap(`${game}.answers[1].node`); // Not enough to tell: a miss, plays swapped story and pulses C
+      await page.waitForFunction(
+        () =>
+          neo.scene.game.pulse?.rule === 'cut' &&
+          neo.scene.game.pulse?.layer === 'C' &&
+          !neo.scene.game.playing,
+        null,
+        { timeout: 40000 },
+      );
+      s = await state();
+      assert.deepEqual([s.misses, s.step, s.ribbon], [2, 'sure', fit4]);
+      await screenshot('outcrop-detective-4-portrait');
+      await tap(`${game}.answers[0].node`); // Yes, only this story: closes directly
+      await done(landPage, { misses: 2, hints: 1, level: 4 });
+      assert.equal(await stickers(), stickers0 + 1);
+      log(
+        'outcrop detective level 4: sand on the crossing while C decides at 390 × 625, wrong Check, hint, wrong Not enough to tell with C ring, Yes, one sticker',
       );
     }
   }

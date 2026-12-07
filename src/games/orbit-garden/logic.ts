@@ -8,22 +8,41 @@ import type { BandLevels } from '../../progress/difficulty';
  * the garden's edge 1.4. Nothing in a flight is random.
  */
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 3 }, grownup: { min: 1, max: 3 } };
+export const LEVELS: BandLevels = {
+  school: { min: 1, max: 6, order: [1, 2, 3, 5, 6] },
+  grownup: { min: 1, max: 6 },
+};
 
 export const describeLevel = (level: number) =>
-  level >= 3
-    ? 'Two hoops, one trail: find the toss that goes through both'
-    : level === 2
-      ? 'Three hoops: dip closer or stay wider'
-      : 'Soft, middle or hard: which toss goes all the way round?';
+  level >= 6
+    ? 'A second starting height: compare a higher and a lower toss.'
+    : level === 5
+      ? 'Two worlds, one toss: compare what goes round.'
+      : level === 4
+        ? 'Speed slider: dial in a toss speed that sweeps through the hoop'
+        : level === 3
+          ? 'Two hoops, one trail: find the toss that goes through both'
+          : level === 2
+            ? 'Three hoops: dip closer or stay wider'
+            : 'Soft, middle or hard: which toss goes all the way round?';
 
-/** The world's radius, the garden's edge, a hoop's half-width (level 3's wider) and the solver's fixed step and limit. */
+/** The world's radius, the garden's edge, a hoop's half-width (level 3 wider, level 4 tighter) and the solver's step/limit. */
 export const WORLD_R = 0.25;
 export const EDGE_R = 1.4;
 export const HOOP_HALF = 0.08;
 export const HOOP_HALF_3 = 0.14;
+export const HOOP_HALF_4 = 0.06;
 export const STEPS_PER_CIRCLE = 2000;
+/** Model time per second of playback: one unit-speed circle takes five seconds. */
+export const PLAYBACK_RATE = (2 * Math.PI) / 5;
 export const STEP_LIMIT = 3000;
+
+/** Continuous toss-speed slider range and starting value for level 4. */
+export const V_MIN = 0.5;
+export const V_MAX = 1.5;
+export const V_STEP = 0.01;
+export const V_START = 0.6;
+export const snapSpeed = (v: number) => Math.round(Math.max(V_MIN, Math.min(V_MAX, v)) * 100) / 100;
 
 export type Toss = 'soft' | 'middle' | 'hard' | 'dip' | 'lowDip' | 'middleDip' | 'highDip' | 'round';
 
@@ -39,13 +58,14 @@ export const SPEED: Record<Toss, number> = {
   round: 1,
 };
 
-export type Level = 1 | 2 | 3;
+export type Level = 1 | 2 | 3 | 4;
 
-/** Each level's buttons, left to right (or top to bottom), always in speed order: three, or four at level 3. */
+/** Each level's buttons, left to right (or top to bottom), always in speed order: three at 1–2, four at 3, slider at 4. */
 export const TOSSES: Record<Level, readonly Toss[]> = {
   1: ['soft', 'middle', 'hard'],
   2: ['dip', 'middleDip', 'round'],
   3: ['lowDip', 'middleDip', 'highDip', 'round'],
+  4: [],
 };
 
 /** +1 tosses toward +x from the top (clockwise on screen); -1 is the mirrored garden. */
@@ -59,12 +79,14 @@ export interface Point {
 }
 
 export interface Flight {
-  toss: Toss;
+  speed: number;
   dir: Dir;
   /** One point per step from the start, the last one the interpolated ending (exactly the start for a round trail). */
   points: Point[];
   /** Swept angle at each point, in radians, always positive. */
   swept: number[];
+  /** Time between full solver steps. */
+  dt: number;
   /** Model time of the last point (the step is 2π / steps per circle). */
   duration: number;
   ending: Ending;
@@ -72,14 +94,15 @@ export interface Flight {
   gap: number;
 }
 
-/** The exact path's radius after sweeping θ from the start: `v² / (1 + (v² − 1) cos θ)` (Infinity past an unbound asymptote). */
-export function formulaR(v: number, theta: number): number {
-  const d = 1 + (v * v - 1) * Math.cos(theta);
-  return d <= 0 ? Infinity : (v * v) / d;
+/** The exact path's radius after sweeping θ from `(0, r₀)`: `r₀q / (1 + (q − 1) cos θ)` where `q = r₀v²` (Infinity past an unbound asymptote). */
+export function formulaR(v: number, theta: number, startR = 1): number {
+  const q = startR * v * v;
+  const d = 1 + (q - 1) * Math.cos(theta);
+  return d <= 0 ? Infinity : (startR * q) / d;
 }
 
-/** Energy per unit mass at the start: `v²/2 − 1`. Positive is unbound: it never comes back. */
-export const startEnergy = (v: number) => (v * v) / 2 - 1;
+/** Energy per unit mass at `(0, r₀)`: `v²/2 − 1/r₀`. Positive is unbound: it never comes back. */
+export const startEnergy = (v: number, startR = 1) => (v * v) / 2 - 1 / startR;
 
 const energy = (p: Point, vx: number, vy: number) => (vx * vx + vy * vy) / 2 - 1 / Math.hypot(p.x, p.y);
 
@@ -92,19 +115,24 @@ export function polar(theta: number, r: number, dir: Dir): Point {
 const memo = new Map<string, Flight & { drift: number }>();
 
 /**
- * The whole flight of one toss: velocity Verlet with a fixed step, ending at the first of landing (r ≤ 0.25), leaving
- * (r ≥ 1.4), a full turn (interpolated, then put back exactly in the basket) or the step limit. Pure and memoised.
+ * The whole flight at an exact normalized launch speed: velocity Verlet with a fixed step, ending at the first of landing
+ * (r ≤ 0.25), leaving (r ≥ 1.4), a full turn (interpolated, then put back exactly in the basket) or the step limit.
+ * Pure and memoised.
  */
-export function flight(toss: Toss, dir: Dir, stepsPerCircle = STEPS_PER_CIRCLE): Flight & { drift: number } {
-  const key = `${toss}:${dir}:${stepsPerCircle}`;
+export function normalizedFlight(
+  speed: number,
+  dir: Dir,
+  stepsPerCircle = STEPS_PER_CIRCLE,
+  startR = 1,
+): Flight & { drift: number } {
+  const key = `${speed}:${dir}:${stepsPerCircle}:${startR}`;
   const hit = memo.get(key);
   if (hit) return hit;
-  const v = SPEED[toss];
   const dt = (2 * Math.PI) / stepsPerCircle;
   const limit = Math.round((STEP_LIMIT / STEPS_PER_CIRCLE) * stepsPerCircle);
   let x = 0;
-  let y = 1;
-  let vx = dir * v;
+  let y = startR;
+  let vx = dir * speed;
   let vy = 0;
   const accel = (px: number, py: number) => {
     const r3 = Math.hypot(px, py) ** 3;
@@ -151,18 +179,26 @@ export function flight(toss: Toss, dir: Dir, stepsPerCircle = STEPS_PER_CIRCLE):
     }
     if (after >= 2 * Math.PI) {
       const f = (2 * Math.PI - before) / turn;
-      gap = Math.hypot(px + (x - px) * f, py + (y - py) * f - 1);
-      end(f, 'round', { x: 0, y: 1 });
+      gap = Math.hypot(px + (x - px) * f, py + (y - py) * f - startR);
+      end(f, 'round', { x: 0, y: startR });
       break;
     }
     points.push({ x, y });
     swept.push(after);
     duration = k * dt;
   }
-  const out = { toss, dir, points, swept, duration, ending, gap, drift };
+  const out = { speed, dir, points, swept, dt, duration, ending, gap, drift };
   memo.set(key, out);
   return out;
 }
+
+/** Keep the original hundredth-step speed for the slider and preset flights. */
+export const flightSpeed = (v: number, dir: Dir, stepsPerCircle = STEPS_PER_CIRCLE) =>
+  normalizedFlight(Math.round(v * 100) / 100, dir, stepsPerCircle);
+
+/** The whole flight of one preset toss button, delegating to `flightSpeed`. */
+export const flight = (toss: Toss, dir: Dir, stepsPerCircle = STEPS_PER_CIRCLE) =>
+  flightSpeed(SPEED[toss], dir, stepsPerCircle);
 
 /** The trail's radius where it first sweeps θ (interpolated), or null if it ended first. */
 export function radiusAt(f: Flight, theta: number): number | null {
@@ -179,7 +215,7 @@ export function radiusAt(f: Flight, theta: number): number | null {
 
 /** Where the pod is at model time t (clamped to the flight). */
 export function pointAt(f: Flight, t: number): Point {
-  const dt = (2 * Math.PI) / STEPS_PER_CIRCLE;
+  const { dt } = f;
   const steps = f.points.length - 1;
   const at = Math.max(0, Math.min(t / dt, f.duration / dt));
   const i = Math.min(Math.floor(at), steps - 1);
@@ -195,15 +231,17 @@ export interface Hoop {
   /** Swept angle from the start, radians. */
   theta: number;
   r: number;
-  /** Half the gate's width: 0.08, or 0.14 at level 3. */
+  /** Half the gate's width: 0.08, 0.14 at level 3, or 0.06 at level 4. */
   half: number;
 }
 
 export interface Garden {
-  /** One hoop (levels 1–2) or two on one trail (level 3); the finisher passes them all. */
+  /** One hoop (levels 1–2, 4) or two on one trail (level 3); the finisher passes them all. */
   hoops: Hoop[];
-  /** The toss that finishes it. */
-  target: Toss;
+  /** The toss button that finishes it (levels 1–3). */
+  target?: Toss;
+  /** Target speed (all levels; level 4's hint speed). */
+  targetSpeed: number;
 }
 
 export interface Round {
@@ -215,6 +253,14 @@ export interface Round {
 
 const deg = (d: number) => (d * Math.PI) / 180;
 
+/** Level 4's three regimes (deep dip, gentle dip, circle/wide) and five hoop angles. */
+const REGIMES_4: readonly (readonly [number, number])[] = [
+  [0.72, 0.78],
+  [0.85, 0.92],
+  [1, 1.04],
+];
+const ANGLES_4 = [120, 150, 180, 210, 240] as const;
+
 /** A level 3 hoop straddling two neighbouring trails: centred on the mean of their formula radii at its angle. */
 function straddle(a: Toss, b: Toss, theta: number): Hoop {
   return { theta, r: (formulaR(SPEED[a], theta) + formulaR(SPEED[b], theta)) / 2, half: HOOP_HALF_3 };
@@ -223,10 +269,11 @@ function straddle(a: Toss, b: Toss, theta: number): Hoop {
 /**
  * A seeded round: level 1 is one garden with its hoop on the circle; level 2 is three, each toss's hoop once; level 3
  * is two gardens, one finished by the 2nd button and one by the 3rd, each with a near hoop (105° or 120°) and a far one
- * (240° or 255°) straddling the finisher and one neighbour each.
+ * (240° or 255°) straddling the finisher and one neighbour each; level 4 is three gardens across the three speed
+ * regimes at three distinct angles with HOOP_HALF_4.
  */
 export function makeRound(level: number, rng: Rng): Round {
-  const lv: Level = level >= 3 ? 3 : level === 2 ? 2 : 1;
+  const lv: Level = level >= 4 ? 4 : level === 3 ? 3 : level === 2 ? 2 : 1;
   const dir: Dir = rng.chance(0.5) ? 1 : -1;
   const tosses = TOSSES[lv];
   if (lv === 1) {
@@ -235,7 +282,7 @@ export function makeRound(level: number, rng: Rng): Round {
       level: 1,
       dir,
       tosses,
-      gardens: [{ hoops: [{ theta, r: 1, half: HOOP_HALF }], target: 'middle' }],
+      gardens: [{ hoops: [{ theta, r: 1, half: HOOP_HALF }], target: 'middle', targetSpeed: SPEED.middle }],
     };
   }
   if (lv === 3) {
@@ -249,14 +296,27 @@ export function makeRound(level: number, rng: Rng): Round {
         straddle(near[0], near[1], deg(rng.pick([105, 120]))),
         straddle(far[0], far[1], deg(rng.pick([240, 255]))),
       ];
-      return { hoops, target: tosses[i] };
+      return { hoops, target: tosses[i], targetSpeed: SPEED[tosses[i]] };
     });
     return { level: 3, dir, tosses, gardens };
+  }
+  if (lv === 4) {
+    const speeds = rng.shuffle(REGIMES_4.map((pair) => rng.pick([...pair])));
+    const angles = rng.shuffle([...ANGLES_4]).slice(0, 3);
+    const gardens = speeds.map((targetSpeed, i) => {
+      const theta = deg(angles[i]);
+      return { hoops: [{ theta, r: formulaR(targetSpeed, theta), half: HOOP_HALF_4 }], targetSpeed };
+    });
+    return { level: 4, dir, tosses, gardens };
   }
   const order = rng.shuffle([...tosses]);
   const gardens = order.map((target) => {
     const theta = deg(rng.pick([120, 180, 240]));
-    return { hoops: [{ theta, r: formulaR(SPEED[target], theta), half: HOOP_HALF }], target };
+    return {
+      hoops: [{ theta, r: formulaR(SPEED[target], theta), half: HOOP_HALF }],
+      target,
+      targetSpeed: SPEED[target],
+    };
   });
   return { level: 2, dir, tosses, gardens };
 }
@@ -275,9 +335,7 @@ export function passHoop(f: Flight, hoop: Hoop): 'through' | 'wide' | 'inside' |
   return r > hoop.r ? 'wide' : 'inside';
 }
 
-/** What one toss does in a garden: lands, leaves, or goes round through its hoops or wide of or inside them. */
-export function judge(garden: Garden, toss: Toss, dir: Dir): Result {
-  const f = flight(toss, dir);
+function judgeFlight(garden: Garden, f: Flight): Result {
   if (f.ending !== 'round') return f.ending;
   const each = garden.hoops.map((h) => passHoop(f, h));
   if (each.includes('limit')) return 'limit';
@@ -289,5 +347,32 @@ export function judge(garden: Garden, toss: Toss, dir: Dir): Result {
   return way;
 }
 
-/** The toss a hint shows: the one that finishes the garden. */
-export const hintFor = (garden: Garden) => garden.target;
+/** What one preset toss does in a garden: lands, leaves, or goes round through its hoops or wide of or inside them. */
+export const judge = (garden: Garden, toss: Toss, dir: Dir): Result => judgeFlight(garden, flight(toss, dir));
+
+/** What any continuous slider speed does in a garden. */
+export const judgeSpeed = (garden: Garden, v: number, dir: Dir): Result =>
+  judgeFlight(garden, flightSpeed(v, dir));
+
+export interface SpeedBand {
+  min: number;
+  max: number;
+  speeds: number[];
+}
+
+/** Contiguous passing speed interval `[min, max]` across all 101 discrete slider speeds `[V_MIN, V_MAX]`. */
+export function speedBand(hoop: Hoop, dir: Dir = 1, stepsPerCircle = STEPS_PER_CIRCLE): SpeedBand {
+  const speeds: number[] = [];
+  for (let k = Math.round(V_MIN * 100); k <= Math.round(V_MAX * 100); k++) {
+    const v = k / 100;
+    const f = flightSpeed(v, dir, stepsPerCircle);
+    if (f.ending === 'round' && passHoop(f, hoop) === 'through') speeds.push(v);
+  }
+  return { min: speeds[0], max: speeds[speeds.length - 1], speeds };
+}
+
+/** The toss a hint shows for levels 1–3: the one that finishes the garden. */
+export const hintFor = (garden: Garden) => garden.target!;
+
+/** The target speed a hint points to (always inside `speedBand(garden.hoops[0])`). */
+export const hintSpeed = (garden: Garden) => garden.targetSpeed;

@@ -183,7 +183,9 @@ export class LocksWoods implements Game {
     const icon = lockbox(locks, 66);
     icon.position.set(-152, 2);
     const names = this.receivers.map((r) => this.name(r)).join(' and ');
-    const ask = label(`A surprise for ${names}`, 20);
+    const ask = label(`A surprise for ${names}`, 22);
+    // Fit two long names beside the padlock icon (the sign's text room is about 300 units).
+    if (ask.width > 300) ask.scale.set(300 / ask.width);
     ask.x = 36;
     sign.addChild(icon, ask);
     sign.eventMode = 'none';

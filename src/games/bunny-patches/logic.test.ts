@@ -19,6 +19,7 @@ import {
   sizeOf,
   type Board,
 } from './logic';
+import { PAR_MEADOWS } from './par-meadows';
 
 const SEEDS = [1, 2, 3, 7, 42, 99, 123, 2024];
 
@@ -48,7 +49,11 @@ describe('Bunny Patches rules', () => {
   it('lists the ladder by band', () => {
     expect(LEVELS.prek).toEqual({ min: 1, max: 1 });
     expect(LEVELS.school).toEqual({ min: 2, max: 3 });
-    expect(LEVELS.grownup).toEqual({ min: 3, max: 4 });
+    expect(LEVELS.grownup).toEqual({ min: 3, max: 5 });
+  });
+
+  it('always starts a fresh level 5 on the authored Meadow 01', () => {
+    for (const seed of SEEDS) expect(makeBoard(5, new Rng(seed))).toEqual(PAR_MEADOWS[0].board);
   });
 
   describe.each([1, 2, 3, 4])('level %i', (level) => {

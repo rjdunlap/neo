@@ -5,7 +5,7 @@ import type { BandLevels } from '../../progress/difficulty';
  * everything they say is the opposite of what is so. Each says one sentence about the group, and a board is valid
  * when exactly one marking of kinds makes every sentence fit its speaker.
  */
-export const LEVELS: BandLevels = { grownup: { min: 1, max: 4 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 1, max: 4 } };
 
 const descriptions = [
   'Two at the gate: two islanders, one sentence each; mark who speaks straight and who is Topsy',

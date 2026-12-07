@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import { computeView } from '../../engine/view';
+import { levelsInOrder, rangeFor } from '../../progress/difficulty';
 import { WHERE_WORDS } from '../peekaround-island/logic';
 import {
   FLAG,
@@ -26,6 +27,8 @@ import {
   calledTrail,
   choose,
   describeWalk,
+  drawWay,
+  drawnRoute,
   goTrail,
   groupOf,
   laneX,
@@ -310,11 +313,12 @@ describe('Adventure Walk: the way home (level 4)', () => {
     for (const slot of slots) step(s, slot);
     return s;
   };
-  it('bands: pre-K 2-4 and school 3-6, toddler and preschool unchanged', () => {
+  it('bands: pre-K 2-4 and school 3-7 (order 3, 4, 5, 7, 6), toddler and preschool unchanged', () => {
     expect(LEVELS.toddler).toEqual({ min: 1, max: 1 });
     expect(LEVELS.preschool).toEqual({ min: 1, max: 2 });
     expect(LEVELS.prek).toEqual({ min: 2, max: 4 });
-    expect(LEVELS.school).toEqual({ min: 3, max: 6 });
+    expect(LEVELS.school).toEqual({ min: 3, max: 7, order: [3, 4, 5, 7, 6] });
+    expect(levelsInOrder(rangeFor(LEVELS, 'school'))).toEqual([3, 4, 5, 7, 6]);
   });
   it('the walk out counts nothing whatever is tapped, and records the ways taken', () => {
     for (const seed of seeds) {
@@ -850,6 +854,130 @@ describe('Adventure Walk: a longer map (level 6)', () => {
         expect(hit(w, home)).toBe(false);
         expect(hit(w, badge)).toBe(false);
       }
+    });
+  }
+});
+
+describe('Adventure Walk: my trail (level 7)', () => {
+  it('the plan, the bands order, and the description for grown-ups', () => {
+    expect(planFor(7)).toMatchObject({
+      level: 7,
+      name: 'My trail',
+      calls: false,
+      groups: [
+        [0, 1, 2],
+        [3, 4],
+      ],
+      stops: 5,
+      long: true,
+      draw: true,
+    });
+    expect(describeWalk(6)).toBe('Follow the friend’s calls along a longer map, five places in two parts');
+    expect(describeWalk(7)).toBe('Draw a trail past five places; the friend calls it back');
+    expect(levelsInOrder(rangeFor(LEVELS, 'school'))).toEqual([3, 4, 5, 7, 6]);
+  });
+
+  it('a fixed seed gives the same round at levels 1-6 as before level 7', () => {
+    const pins: Record<number, string> = {
+      1: 'boulder 0 -, reeds 0 -, log 0 -',
+      2: 'boulder 0 0, reeds 0 1, log 1 0',
+      3: 'boulder 0 0, reeds 0 1, log 1 0',
+      4: 'boulder 0 -, reeds 0 -, log 0 -',
+      5: 'boulder 0 -, reeds 0 -, log 0 -',
+      6: 'boulder 0 0, reeds 1 0, log 1 0, puddle 1 0, brook 0 0',
+    };
+    for (const level of [1, 2, 3, 4, 5, 6]) {
+      const r = startWalk(level, new Rng(7)).route;
+      expect(r.friend).toBe('cow');
+      expect(r.stops.map((s) => `${s.landmark} ${s.first} ${s.asked ?? '-'}`).join(', ')).toBe(pins[level]);
+    }
+  });
+
+  it('over 500 seeds: five different landmarks, every asked null, drawn starts empty', () => {
+    for (const seed of seeds) {
+      const s = startWalk(7, new Rng(seed));
+      expect(s.route.stops).toHaveLength(5);
+      expect(new Set(s.route.stops.map((st) => st.landmark)).size).toBe(5);
+      expect(s.route.stops.every((st) => st.asked === null)).toBe(true);
+      expect(s.drawn).toEqual([null, null, null, null, null]);
+      expect(askHint(s)).toBe('none');
+    }
+  });
+
+  it('drawing, tiles ahead, changing a way, replaying a drawn half, and fixing after the fifth', () => {
+    const s = startWalk(7, new Rng(12));
+    // Ahead returns follow without counting anything.
+    for (const ahead of [1, 2, 3, 4]) {
+      expect(drawWay(s, ahead, 0)).toEqual({ kind: 'follow', next: 0 });
+    }
+    expect([s.stop, s.misses, s.hints]).toEqual([0, 0, 0]);
+    // Draw the first four stops.
+    for (let i = 0; i < 4; i++) {
+      const slot = (i % 2) as 0 | 1;
+      const r = drawWay(s, i, slot);
+      expect(r.kind).toBe('drew');
+      if (r.kind === 'drew') {
+        expect(r.stop).toBe(i);
+        expect(r.way).toBe(waysAt(s.route.stops[i])[wayInSlot(s.route.stops[i], slot)]);
+      }
+      expect(s.stop).toBe(i + 1);
+      expect(s.drawn[i]).toBe(wayInSlot(s.route.stops[i], slot));
+    }
+    // Tapping the already drawn half replays it; tapping the other half moves only that stop.
+    expect(drawWay(s, 1, 1)).toEqual({ kind: 'again', stop: 1 });
+    const snapshot = [...s.drawn];
+    const moved = drawWay(s, 1, 0);
+    expect(moved.kind).toBe('redrew');
+    if (moved.kind === 'redrew') expect(moved.stop).toBe(1);
+    expect(s.drawn[1]).toBe(wayInSlot(s.route.stops[1], 0));
+    expect(s.drawn[0]).toBe(snapshot[0]);
+    expect(s.drawn[2]).toBe(snapshot[2]);
+    expect(s.drawn[3]).toBe(snapshot[3]);
+    expect(s.stop).toBe(4);
+    // Tapping the fifth fixes the trail: any tap afterwards is ignored.
+    expect(drawWay(s, 4, 0).kind).toBe('drew');
+    expect(s.stop).toBe(5);
+    for (let i = 0; i < 5; i++) {
+      expect(drawWay(s, i, 0)).toEqual({ kind: 'ignored' });
+      expect(drawWay(s, i, 1)).toEqual({ kind: 'ignored' });
+    }
+    expect([s.misses, s.hints]).toEqual([0, 0]);
+    expect(askHint(s)).toBe('none');
+  });
+
+  it('all 32 drawn trails give a drawnRoute whose two call parts name her ways in order', () => {
+    for (let mask = 0; mask < 32; mask++) {
+      const s = startWalk(7, new Rng(mask + 1));
+      const slots = [0, 1, 2, 3, 4].map((i) => ((mask >> i) & 1) as 0 | 1);
+      for (let i = 0; i < 5; i++) drawWay(s, i, slots[i]);
+      const r = drawnRoute(s);
+      expect(callAt(r, 0)).toEqual([0, 1, 2]);
+      expect(callAt(r, 3)).toEqual([3, 4]);
+      const expected = slots.map(
+        (slot, i) => waysAt(s.route.stops[i])[wayInSlot(s.route.stops[i], slot)].phrase,
+      );
+      const part1 = callAt(r, 0)!.map((i) => waysAt(r.stops[i])[r.stops[i].asked!].phrase);
+      const part2 = callAt(r, 3)!.map((i) => waysAt(r.stops[i])[r.stops[i].asked!].phrase);
+      expect([...part1, ...part2]).toEqual(expected);
+      expect([s.misses, s.hints]).toEqual([0, 0]);
+    }
+  });
+
+  it('start again clears drawn and keeps the route', () => {
+    const s = startWalk(7, new Rng(19));
+    const route = JSON.stringify(s.route);
+    drawWay(s, 0, 0);
+    drawWay(s, 1, 1);
+    restart(s);
+    expect(JSON.stringify(s.route)).toBe(route);
+    expect(s.stop).toBe(0);
+    expect(s.drawn).toEqual([null, null, null, null, null]);
+    expect([s.misses, s.hints]).toEqual([0, 0]);
+  });
+
+  for (const [name, view] of Object.entries(VIEWS)) {
+    it(`mapLayout(view, 7) equals mapLayout(view, 6) in ${name}`, () => {
+      expect(mapLayout(view, 7, 'sweep')).toEqual(mapLayout(view, 6, 'sweep'));
     });
   }
 });

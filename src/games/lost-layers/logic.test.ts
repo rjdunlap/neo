@@ -10,6 +10,8 @@ import {
   CARD_H,
   CARD_W,
   claim,
+  cliffColumn,
+  CLIFFS,
   COL_W,
   commitLook,
   cove,
@@ -298,4 +300,172 @@ describe('layout', () => {
       });
     }
   }
+});
+
+describe('level 3: a third cliff', () => {
+  const L3 = cases(3);
+  const qOf = (c: Case) => c.q!;
+  const nonNull = (ls: { picture: string | null }[]) => ls.map((l) => l.picture).filter(Boolean);
+
+  it('draws all four pictures in every role, both layouts and qRows, and permuted cards', () => {
+    const roles = [new Set<string>(), new Set<string>(), new Set<string>(), new Set<string>()];
+    const layouts = new Set<string>(),
+      qRows = new Set<number>();
+    for (const c of L3) {
+      expect(c.level).toBe(3);
+      expect(new Set([...c.pictures, c.q]).size).toBe(4);
+      [...c.pictures, c.q!].forEach((p, i) => roles[i].add(p));
+      layouts.add(c.layout);
+      qRows.add(c.qRow!);
+      expect([...c.looks].sort()).toEqual([...CLIFFS].sort());
+    }
+    for (const r of roles) expect(r).toEqual(new Set(PICTURES));
+    expect(layouts).toEqual(new Set(['early', 'late']));
+    expect(qRows).toEqual(new Set([3, 4]));
+  });
+
+  it('has an authored first round and is deterministic', () => {
+    const a = authored(3);
+    expect(a.pictures).toEqual(['curl', 'fan', 'ribbon']);
+    expect(a.q).toBe('dot');
+    expect(a.layout).toBe('early');
+    expect(a.qRow).toBe(4);
+    expect(a.looks).toEqual(['cliff-new', 'cliff-both', 'cliff-old']);
+    expect(makeCase(3, new Rng(1), true)).toEqual(a);
+    for (let i = 1; i <= 50; i++) expect(makeCase(3, new Rng(i))).toEqual(makeCase(3, new Rng(i)));
+  });
+
+  it('builds the columns', () => {
+    for (const c of L3) {
+      const [p1, p2, p3] = c.pictures;
+      const g = gull(c);
+      expect(g[0].picture).toBe(p1);
+      expect(g[5].picture).toBe(p3);
+      expect(g[lostRow(c) - 1].picture).toBe(p2);
+      expect([2, 5]).toContain(lostRow(c));
+      expect(g[2].picture).toBeNull();
+      expect(g[3].picture).toBeNull();
+      expect(g.some((l) => l.stripe)).toBe(false);
+      expect(g.map((l) => l.picture)).not.toContain(qOf(c));
+      expect(cove(c).map((l) => l.picture)).toEqual([p1, qOf(c), p3]);
+
+      const both = cliffColumn(c, 'cliff-both');
+      const lo = Math.min(lostRow(c), c.qRow!),
+        hi = Math.max(lostRow(c), c.qRow!);
+      expect(both.layers).toHaveLength(hi - lo + 1);
+      expect(both.layers.length).toBeGreaterThanOrEqual(2);
+      expect(both.layers.length).toBeLessThanOrEqual(3);
+      expect(both.base).toBe(lo);
+      expect(lo).toBeGreaterThanOrEqual(2);
+      expect(hi).toBeLessThanOrEqual(5);
+      expect(both.layers[lostRow(c) - lo].picture).toBe(p2);
+      expect(both.layers[c.qRow! - lo].picture).toBe(qOf(c));
+      expect(nonNull(both.layers)).toHaveLength(2);
+
+      const kelp = cliffColumn(c, 'cliff-new');
+      expect(nonNull(kelp.layers)).toEqual([qOf(c)]);
+      expect(kelp.base).toBeNull();
+      const pebble = cliffColumn(c, 'cliff-old');
+      expect(nonNull(pebble.layers)).toEqual([p3]);
+    }
+  });
+
+  it('resolves alignments before and after the lay', () => {
+    for (const c of L3) {
+      const before = [
+        [1, 3, 6],
+        [1, 4, 6],
+      ];
+      expect(alignments(c)).toEqual(before);
+      expect(alignments(c, true)).toEqual([[1, c.qRow!, 6]]);
+      expect(informative(c, 'cliff-both')).toBe(true);
+      expect(informative(c, 'cliff-new')).toBe(false);
+      expect(informative(c, 'cliff-old')).toBe(false);
+      for (const r of [2, 5])
+        expect(problems(c, [1, r, 6], true).map((p) => p.reason)).not.toContain('picture-off-twin');
+      for (const r of [2, 5]) expect(problems(c, [1, r, 6]).map((p) => p.reason)).toEqual(['wavy-squeezed']);
+      expect(story(c, [1, 3, 6])).toBe('row-3');
+      expect(story(c, [1, 4, 6])).toBe('row-4');
+    }
+  });
+
+  it('draws the q tie only after Driftwood Point, and valid means nothing red', () => {
+    for (const c of L3.slice(0, 100)) {
+      for (const p of triples()) {
+        const t0 = ties(c, p);
+        expect(t0.ties.some((x) => x.piece === 1)).toBe(false);
+        for (const looked of [false, true]) {
+          const t = ties(c, p, looked);
+          expect(valid(c, p, looked)).toBe(allGreen(t));
+          if (looked) {
+            const q = t.ties.find((x) => x.piece === 1)!;
+            expect(q.to).toBe(c.qRow);
+            expect(q.green).toBe(p[1] === c.qRow);
+          }
+        }
+      }
+    }
+  });
+
+  it('plays the scripted round with misses 2 and hints 0', () => {
+    const s = roundState(authored(3));
+    expect(s.rows).toEqual([1, 2, 6]);
+    expect(currentStep(s)).toBe('arrange');
+    expect(fits(s).kind).toBe('red');
+    put(s, [1, 3, 6]);
+    expect(fits(s).kind).toBe('stamped');
+    put(s, [1, 4, 6]);
+    expect(fits(s).kind).toBe('stamped');
+    expect(currentStep(s)).toBe('look');
+    expect(commitLook(s, 'cliff-new').kind).toBe('useless');
+    expect(commitLook(s, 'cliff-both').kind).toBe('informative');
+    expect(s.looked).toBe(true);
+    expect(currentStep(s)).toBe('claim');
+    expect(claim(s, 'row-4')).toEqual({ kind: 'right', claim: 'row-4' });
+    expect(s.done).toBe(true);
+    expect(s.misses).toBe(2);
+    expect(s.hints).toBe(0);
+  });
+
+  it("counts a hint after two useless lays, and treats Can't tell by timing", () => {
+    for (const c of L3.slice(0, 100)) {
+      const s = roundState(c);
+      expect(claim(s, 'cant-tell').kind).toBe('ignored');
+      put(s, [1, 3, 6]);
+      fits(s);
+      expect(claim(s, 'cant-tell').kind).toBe('maybe');
+      put(s, [1, 4, 6]);
+      fits(s);
+      expect(claim(s, 'cant-tell').kind).toBe('not-yet');
+      expect(claim(s, 'row-3').kind).toBe('not-yet');
+      expect(s.misses).toBe(0);
+      expect(commitLook(s, 'cliff-new').kind).toBe('useless');
+      expect(commitLook(s, 'cliff-old').kind).toBe('useless');
+      expect(s.misses).toBe(2);
+      expect(s.hints).toBe(1);
+      expect(commitLook(s, 'cliff-both').kind).toBe('informative');
+      expect(claim(s, 'cant-tell').kind).toBe('tied-now');
+      expect(s.misses).toBe(3);
+      const wrong = c.qRow === 3 ? 'row-4' : 'row-3';
+      expect(claim(s, wrong).kind).toBe('ruled-out');
+      expect(s.misses).toBe(4);
+      expect(claim(s, c.qRow === 3 ? 'row-3' : 'row-4').kind).toBe('right');
+      expect(s.hints).toBe(2); // two claim-step misses add the claim hint
+    }
+  });
+
+  it('leaves levels 1 and 2 untouched', () => {
+    for (const level of [1, 2])
+      for (let i = 1; i <= 50; i++) {
+        const c = makeCase(level, new Rng(i));
+        expect(c.q).toBeUndefined();
+        expect(c.qRow).toBeUndefined();
+        const r = new Rng(i);
+        const pool = r.shuffle([...PICTURES]);
+        expect(c.pictures).toEqual([pool[0], pool[1], pool[2]]);
+        expect(c.layout).toBe(r.chance(0.5) ? 'low' : 'high');
+        if (level === 2) expect(c.stripe).toBe(r.chance(0.5));
+        expect(c.looks).toEqual(r.shuffle([...LOOKS]));
+      }
+  });
 });

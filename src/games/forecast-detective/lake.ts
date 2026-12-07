@@ -12,7 +12,9 @@ import {
 
 export const LAKE_ISLANDS = ['farWest', 'nearWest', 'nearEast', 'farEast'] as const;
 export type LakeIsland = (typeof LAKE_ISLANDS)[number];
-export const LAKE_ISLAND: Record<LakeIsland, string> = {
+export const LAKE_ISLAND: Record<Lake3Island, string> = {
+  outerWest: 'Fern Isle',
+  outerEast: 'Gull Isle',
   farWest: 'Pine Isle',
   nearWest: 'Reed Isle',
   nearEast: 'Bell Isle',
@@ -157,4 +159,157 @@ const threeFlapWorlds = LAKE_WORLDS.filter(hasThreeFlapAnswer);
 export function makeLakeCase(rng: Rng, authored: boolean, h: History): { c: LakeWorld; next: History } {
   const c = { ...(authored ? LAKE_AUTHORED : rng.pick(h.sinceMatch >= 2 ? threeFlapWorlds : LAKE_WORLDS)) };
   return { c, next: { ...h, sinceMatch: hasThreeFlapAnswer(c) ? 0 : h.sinceMatch + 1 } };
+}
+
+// ---- level 7: a third day, with an outer island on each side ----
+
+/** Level 7's six islands in map order, west to east. */
+export const LAKE3_ISLANDS = [
+  'outerWest',
+  'farWest',
+  'nearWest',
+  'nearEast',
+  'farEast',
+  'outerEast',
+] as const;
+export type Lake3Island = (typeof LAKE3_ISLANDS)[number];
+export const LAKE3_CLUES = ['wind', ...LAKE3_ISLANDS, 'temp'] as const;
+export type Lake3Clue = (typeof LAKE3_CLUES)[number];
+export const LAKE3_BUDGET = 5;
+
+export interface Lake3World extends LakeWorld {
+  outerWest: Sky;
+  outerEast: Sky;
+}
+
+export type Day3 = 0 | 1 | 2;
+export type WeatherTriple = readonly [Weather, Weather, Weather];
+export type TripleKey = `${Weather}/${Weather}/${Weather}`;
+
+/** Wind from the east: Bell Isle's cloud, Owl Isle's sun one step wetter, Gull Isle's cloud as rain, frozen to snow. */
+export const LAKE3_AUTHORED: Lake3World = {
+  wind: 'east',
+  outerWest: 'sun',
+  farWest: 'rain',
+  nearWest: 'cloud',
+  nearEast: 'cloud',
+  farEast: 'sun',
+  outerEast: 'cloud',
+  temp: 'freezing',
+};
+
+export const LAKE3_WORLDS: readonly Lake3World[] = LAKE_WORLDS.flatMap((w) =>
+  SKIES.flatMap((outerWest) => SKIES.map((outerEast) => ({ ...w, outerWest, outerEast }))),
+);
+
+/** The wind's side, from the town outward: near, far, outer. */
+export function upwind3(w: Pick<LakeWorld, 'wind'>): readonly [Lake3Island, Lake3Island, Lake3Island] {
+  return w.wind === 'west' ? ['nearWest', 'farWest', 'outerWest'] : ['nearEast', 'farEast', 'outerEast'];
+}
+
+/** Tomorrow the near sky; the day after and the third day the far and outer skies, one lake crossing wetter. */
+export function forecast3(w: Lake3World): WeatherTriple {
+  const [near, far, outer] = upwind3(w);
+  return [weatherOf(w[near], w.temp), weatherOf(wetter(w[far]), w.temp), weatherOf(wetter(w[outer]), w.temp)];
+}
+
+export const tripleKey = ([a, b, c]: WeatherTriple): TripleKey => `${a}/${b}/${c}`;
+const outcomes3 = LAKE3_WORLDS.map((world) => ({ world, triple: tripleKey(forecast3(world)) }));
+
+export function possible3(c: Lake3World, open: readonly Lake3Clue[]): Set<TripleKey> {
+  const triples = new Set<TripleKey>();
+  for (const { world, triple } of outcomes3) {
+    if (open.every((clue) => c[clue] === world[clue])) triples.add(triple);
+  }
+  return triples;
+}
+
+/** The weathers still possible on one day. */
+export function dayOf3(triples: ReadonlySet<TripleKey>, day: Day3): Set<Weather> {
+  const weathers = new Set<Weather>();
+  for (const triple of triples) weathers.add((triple.split('/') as Weather[])[day]);
+  return weathers;
+}
+
+export function lake3Order(c: Pick<LakeWorld, 'wind'>): Lake3Clue[] {
+  const mine = upwind3(c);
+  const other = upwind3({ wind: c.wind === 'west' ? 'east' : 'west' });
+  return ['wind', ...mine, 'temp', ...other];
+}
+
+const fiveFlapSets = subsets(LAKE3_BUDGET, LAKE3_CLUES);
+const decidingFives = new Map<string, Lake3Clue[][]>();
+function decidingFivesOf(c: Lake3World): Lake3Clue[][] {
+  const id = LAKE3_CLUES.map((k) => c[k]).join();
+  let sets = decidingFives.get(id);
+  if (!sets) {
+    sets = fiveFlapSets.filter((flaps) => possible3(c, flaps).size === 1);
+    decidingFives.set(id, sets);
+  }
+  return sets;
+}
+
+export function lake3Clue(c: Lake3World, open: readonly Lake3Clue[]) {
+  return budgetStep(
+    lake3Order(c),
+    () => decidingFivesOf(c),
+    () => possible3(c, open).size === 1,
+    open,
+    LAKE3_BUDGET,
+  );
+}
+
+export type Lake3Reason =
+  { kind: 'clue'; day: Day3; by: Lake3Clue } | { kind: 'lake'; day: 1 | 2 } | { kind: 'shared' };
+
+export type Lake3Verdict =
+  { kind: 'right' } | { kind: 'not-yet'; settled: Day3[] } | { kind: 'ruled-out'; reason: Lake3Reason };
+
+const DAYS3 = [0, 1, 2] as const;
+
+function exclusion3(
+  c: Lake3World,
+  open: readonly Lake3Clue[],
+  triple: WeatherTriple,
+  left: ReadonlySet<TripleKey>,
+) {
+  const day = DAYS3.find((d) => !dayOf3(left, d).has(triple[d]));
+  if (day === undefined) return { kind: 'shared' } as const;
+  if (day > 0 && triple[day] === 'sunny') return { kind: 'lake', day: day as 1 | 2 } as const;
+  const seen: Lake3Clue[] = [];
+  for (const by of lake3Order(c)) {
+    if (!open.includes(by)) continue;
+    seen.push(by);
+    if (!dayOf3(possible3(c, seen), day).has(triple[day])) return { kind: 'clue', day, by } as const;
+  }
+  throw new Error('An excluded weather must be ruled out by a flap or the lake rule');
+}
+
+export function ruledOut3(
+  c: Lake3World,
+  open: readonly Lake3Clue[],
+  triple: WeatherTriple,
+): Lake3Reason | null {
+  const left = possible3(c, open);
+  return left.has(tripleKey(triple)) ? null : exclusion3(c, open, triple, left);
+}
+
+export function check3(c: Lake3World, open: readonly Lake3Clue[], triple: WeatherTriple): Lake3Verdict {
+  const left = possible3(c, open);
+  if (!left.has(tripleKey(triple))) return { kind: 'ruled-out', reason: exclusion3(c, open, triple, left) };
+  if (left.size === 1) return { kind: 'right' };
+  return { kind: 'not-yet', settled: DAYS3.filter((d) => dayOf3(left, d).size === 1) };
+}
+
+/** Four flaps (the wind and its three postcards) decide when no day can bring rain. */
+export function hasFourFlapAnswer(c: Lake3World): boolean {
+  const [near, far, outer] = upwind3(c);
+  return c[near] !== 'rain' && c[far] === 'sun' && c[outer] === 'sun';
+}
+
+const fourFlapWorlds = LAKE3_WORLDS.filter(hasFourFlapAnswer);
+
+export function makeLake3Case(rng: Rng, authored: boolean, h: History): { c: Lake3World; next: History } {
+  const c = { ...(authored ? LAKE3_AUTHORED : rng.pick(h.sinceMatch >= 2 ? fourFlapWorlds : LAKE3_WORLDS)) };
+  return { c, next: { ...h, sinceMatch: hasFourFlapAnswer(c) ? 0 : h.sinceMatch + 1 } };
 }

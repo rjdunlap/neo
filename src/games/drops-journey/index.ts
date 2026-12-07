@@ -49,7 +49,8 @@ export const dropsJourney: GameModule = {
   skills: ['water', 'states-of-matter', 'cause-and-effect', 'sequencing'],
   bands: ['preschool', 'prek', 'school'],
   levels: (b) => rangeFor(LEVELS, b),
-  describeLevel: (l) => planFor(l).name,
+  describeLevel: (l) =>
+    l === 5 ? 'Where it waits: sort pictured drops by what happens before sunset' : planFor(l).name,
   music: STYLES.bubbles,
   coplayHint:
     'One of you chooses the card; the other tells what made the drop move: the sun, the cold, or downhill. Then swap.',

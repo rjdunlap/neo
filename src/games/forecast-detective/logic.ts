@@ -163,7 +163,7 @@ export function usefulClue(c: Case, open: readonly ClueId[]): ClueId | null {
 type HarbourLevel = 1 | 2 | 3 | 4 | 5;
 
 export interface Plan {
-  level: HarbourLevel | 6;
+  level: HarbourLevel | 6 | 7;
   name: string;
 }
 export const PLANS: readonly Plan[] = [
@@ -176,8 +176,12 @@ export const PLANS: readonly Plan[] = [
     name: 'Three islands: the wind can blow from three ways, and your friend sends three flaps',
   },
   { level: 6, name: 'Lantern Lake: two days, three rules, and your friend sends four flaps' },
+  {
+    level: 7,
+    name: 'A third day at Lantern Lake: three days, the same three rules, and your friend sends five flaps',
+  },
 ];
-export const LEVELS: BandLevels = { school: { min: 1, max: 5 }, grownup: { min: 1, max: 6 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 5 }, grownup: { min: 1, max: 7 } };
 export function planFor(level: number): Plan {
   return PLANS[Math.max(1, Math.min(PLANS.length, Math.round(level))) - 1];
 }
@@ -203,6 +207,7 @@ export const LEVEL1_WORLDS: readonly World[] = WORLDS.filter((w) => w.west !== w
 /** How many flaps the friend can send at the budgeted levels. */
 export function budgetFor(level: number): number {
   const lv = planFor(level).level;
+  if (lv === 7) return 5;
   if (lv === 6) return 4;
   return lv >= 4 ? 3 : 2;
 }

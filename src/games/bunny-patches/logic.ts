@@ -1,11 +1,12 @@
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
+import { PAR_MEADOWS } from './par-meadows';
 
-/** Pre-K plays level 1; school 2 then 3; grown-up 3 then 4. */
+/** Pre-K plays level 1; school 2 then 3; grown-up 3 through 5. */
 export const LEVELS: BandLevels = {
   prek: { min: 1, max: 1 },
   school: { min: 2, max: 3 },
-  grownup: { min: 3, max: 4 },
+  grownup: { min: 3, max: 5 },
 };
 
 export const describeLevel = (level: number) =>
@@ -15,16 +16,19 @@ export const describeLevel = (level: number) =>
       ? 'Rule it out: 5×5 meadow, reach shown'
       : level === 3
         ? 'Where is it forced?: 6×6 meadow, paw marks, reach lamp off until she turns it on'
-        : 'The big meadow: 7×7, seven patches, paw marks, reach lamp off';
+        : level === 4
+          ? 'The big meadow: 7×7, seven patches, paw marks, reach lamp off'
+          : 'Big meadow par: twelve fixed 8×8 meadows with a hint par and a finished-meadow shelf';
 
-export const sizeOf = (level: number) => (level <= 1 ? 4 : level === 2 ? 5 : level === 3 ? 6 : 7);
+export const sizeOf = (level: number) =>
+  level <= 1 ? 4 : level === 2 ? 5 : level === 3 ? 6 : level === 4 ? 7 : 8;
 
 export interface Board {
   n: number;
   /** Patch id (0..n-1) of every square, row by row. */
-  patch: number[];
+  patch: readonly number[];
   /** The one answer: the column of the bunny in each row. */
-  solution: number[];
+  solution: readonly number[];
   /** Level 1: a locked bunny already sitting (square index). */
   given?: number;
 }
@@ -106,9 +110,18 @@ export function countSolutions(n: number, patch: readonly number[], given?: numb
   return found;
 }
 
+export interface Reservation {
+  axis: 'row' | 'column';
+  lines: number[];
+  patches: number[];
+  candidates: number[];
+  crossedOut: number[];
+}
+
 export interface Step {
   cell: number;
   why: 'patch' | 'row' | 'column';
+  reservations?: Reservation[];
 }
 
 /**
@@ -124,6 +137,7 @@ export function humanSolve(
   const open = new Array<boolean>(n * n).fill(true);
   const bunnies: number[] = [];
   const steps: Step[] = [];
+  let reservations: Reservation[] = [];
   const put = (cell: number) => {
     bunnies.push(cell);
     open[cell] = false;
@@ -147,7 +161,10 @@ export function humanSolve(
         if (has(kind, id)) continue;
         const free = lines(kind, id).filter((s) => open[s]);
         if (free.length === 1) {
-          steps.push({ cell: free[0], why: kind });
+          const step: Step = { cell: free[0], why: kind };
+          if (reservations.length) step.reservations = reservations;
+          steps.push(step);
+          reservations = [];
           put(free[0]);
           moved = true;
         }
@@ -177,11 +194,19 @@ export function humanSolve(
           const union = new Set<number>();
           for (const g of group) for (const l of spans.get(g)!) union.add(l);
           if (union.size !== group.length) continue;
+          const candidates: number[] = [];
+          const crossedOut: number[] = [];
           for (let s = 0; s < n * n; s++) {
-            if (open[s] && union.has(lineOf(s)) && !group.includes(patch[s])) {
+            if (!open[s] || !union.has(lineOf(s))) continue;
+            if (group.includes(patch[s])) candidates.push(s);
+            else {
               open[s] = false;
-              moved = true;
+              crossedOut.push(s);
             }
+          }
+          if (crossedOut.length) {
+            moved = true;
+            reservations.push({ axis, lines: [...union], patches: group, candidates, crossedOut });
           }
         }
         if (moved) break;
@@ -211,7 +236,8 @@ const FALLBACK: Record<number, Board> = {
   },
 };
 export const fallbackBoard = (level: number): Board => {
-  if (level >= 4) return bigMeadow(0);
+  if (level >= 5) return PAR_MEADOWS[0].board;
+  if (level === 4) return bigMeadow(0);
   const b = FALLBACK[Math.min(3, Math.max(1, level))];
   return { ...b, patch: [...b.patch], solution: [...b.solution] };
 };
@@ -392,7 +418,8 @@ export function attempt(level: number, rng: Rng, gate = true): Board | null {
 
 /** The round's meadow, drawn from `rng`; a bounded search, then the audited board. */
 export function makeBoard(level: number, rng: Rng): Board {
-  if (level >= 4) return bigMeadow(rng.int(0, BIG_MEADOWS.length * 8 - 1));
+  if (level >= 5) return fallbackBoard(level);
+  if (level === 4) return bigMeadow(rng.int(0, BIG_MEADOWS.length * 8 - 1));
   for (let i = 0; i < 12000; i++) {
     const b = attempt(level, rng);
     if (b) return b;
@@ -410,7 +437,7 @@ export function countsMiss(board: Board, bunnies: readonly number[], lastJudged:
   return bunnies.length === board.n && !isSolved(board, bunnies) && boardKey(bunnies) !== lastJudged;
 }
 
-export type Hint = { kind: 'remove'; cell: number } | { kind: 'place'; cell: number; why: Step['why'] };
+export type Hint = { kind: 'remove'; cell: number } | ({ kind: 'place' } & Step);
 
 /** The next help: a bunny that cannot be in the answer comes back first; otherwise the next forced square. */
 export function hintFor(board: Board, bunnies: readonly number[]): Hint | null {
@@ -419,7 +446,7 @@ export function hintFor(board: Board, bunnies: readonly number[]): Hint | null {
   if (wrong !== undefined) return { kind: 'remove', cell: wrong };
   const plan = humanSolve(board.n, board.patch, bunnies, board.n >= 5);
   const next = plan.steps[0];
-  if (next) return { kind: 'place', cell: next.cell, why: next.why };
+  if (next) return { kind: 'place', ...next };
   const missing = [...answer].find((s) => !bunnies.includes(s));
   return missing === undefined ? null : { kind: 'place', cell: missing, why: 'patch' };
 }

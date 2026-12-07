@@ -7,11 +7,22 @@ export const HOW_TO: GameHowTo = {
     { from: 2, to: 2, text: 'Tap the right oar. Your grown-up can tap the left oar.' },
     { from: 2, to: 2, text: 'Tap both oars together to go straight.' },
     { from: 3, to: 3, text: 'Tap the oar opposite the friend to turn toward the jetty.' },
+    {
+      from: 4,
+      to: 4,
+      text: 'Find the open water beside the lily pad. Tap the oar on the lily pad’s side to row around it.',
+    },
+    { from: 4, to: 4, text: 'At the jetty, tap the arrow for the next trip.' },
   ],
   finish: 'The basket reaches the friend on the jetty.',
   note: [
     { from: 1, to: 2, text: 'The current carries the raft across even when you watch.' },
     { from: 2, to: 2, text: 'The pet joins on the left if you are playing by yourself.' },
+    {
+      from: 4,
+      to: 4,
+      text: 'Touching the lily pad after rowing counts as a miss. After two, each new trip shows the open water and lights the oar to use.',
+    },
     {
       from: 3,
       to: 3,

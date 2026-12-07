@@ -145,3 +145,18 @@ export function arrow(g: Graphics, x: number, y: number, s: number, up: boolean)
   g.poly([x - 8 * s, y + 2 * d * s, x + 8 * s, y + 2 * d * s, x, y + 12 * d * s]).fill(ink);
   g.rect(x - 3 * s, Math.min(y - 10 * d * s, y + 2 * d * s), 6 * s, 12 * s).fill(ink);
 }
+
+/** A carved wooden peg joining two neighbouring lever handles, with an optional hint glow. */
+export function drawPeg(g: Graphics, ax: number, bx: number, y: number, glow: boolean) {
+  if (glow) {
+    g.roundRect(ax - 22, y - 15, bx - ax + 44, 30, 14)
+      .fill(swatch.yellow.light)
+      .stroke({ color: swatch.yellow.line, width: 4 });
+  }
+  g.roundRect(ax - 16, y - 9, bx - ax + 32, 18, 8)
+    .fill(wood.fill)
+    .stroke({ color: wood.line, width: 3 });
+  for (const x of [ax, bx]) {
+    g.circle(x, y, 5).fill(swatch.brown.fill).stroke({ color: wood.line, width: 2 });
+  }
+}

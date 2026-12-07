@@ -20,6 +20,7 @@ import {
 import { entryId } from '../../content/journal';
 import {
   BUTTON_H,
+  batchesFor,
   BUTTON_W,
   capFor,
   JAR_H,
@@ -188,7 +189,86 @@ class PaintMixer implements Game {
   }
 
   start() {
-    void this.instruct();
+    if (this.lessonLevel() && this.ctx.lesson && !this.ctx.demo) void this.teachForEvery();
+    else void this.instruct();
+  }
+
+  // ---- level 3: the pet's lesson and see-why (docs/definitions/pet-lessons.md) ----
+
+  /** Level 3 brings filling to a line by a "for every" rule: the same row again and again, read off the table. */
+  private lessonLevel() {
+    return this.plan.level === 3;
+  }
+
+  /** The pause sheet's "Show me how" at level 3: the bucket is tipped out and the pet teaches on this sample. */
+  showLesson() {
+    if (!this.lessonLevel() || this.finished || this.busy || this.pouring) return;
+    void this.teachForEvery();
+  }
+
+  /**
+   * The pet fills to the line on the real bucket (school, `explain`): it reads the sample as "for every 2 red, 1 yellow",
+   * pours one row, says what the table now holds, pours the same row again and says the table's next column, then leaves the
+   * last row for her (a faded example). Its pours are ghost pours: never a miss, a hint or a match.
+   */
+  private async teachForEvery() {
+    const turn = this.turn;
+    const s = this.sample;
+    const alive = () => !this.finished && !this.busy && turn === this.turn;
+    this.pouring = true;
+    // A replay mid-round starts the bucket afresh: empty, no glow, no misses towards the hint.
+    this.glow = null;
+    this.bucketMisses = 0;
+    if (this.drops.length > 0) this.tipOut(true);
+    await this.ctx.teach?.(true);
+    const words = recipeWords(s);
+    const row = rowOf(s);
+    const deep = batchesFor(this.plan, s);
+    if (alive()) await this.ctx.say('pmlesson.rule', words);
+    // Every row but the last: she pours that one.
+    for (let k = 1; k < deep && alive(); k++) {
+      for (const pot of row) {
+        if (!alive()) break;
+        this.pour(pot, true);
+        await this.ctx.tw.wait(0.5);
+      }
+      if (!alive()) break;
+      await this.ctx.say(k === 1 ? 'pmlesson.one' : 'pmlesson.again', {
+        ...words,
+        x: k * s.counts[0],
+        y: k * s.counts[1],
+      });
+    }
+    await this.ctx.teach?.(false);
+    this.pouring = false;
+    if (!alive()) return;
+    const x = deep * s.counts[0],
+      y = deep * s.counts[1];
+    void this.ctx.instruct('pmlesson.finish', { ...words, x, y });
+  }
+
+  /**
+   * See why at level 3: a bucket out of step is read against the rule from the pot she has a whole number of rows of, "3 red
+   * means 3 rows, so 6 yellow". Nothing when no pot fits the rule yet.
+   */
+  private async seeWhy() {
+    const s = this.sample;
+    if (!this.lessonLevel() || s.pots.length !== 2) return;
+    const counts = this.counts;
+    // The pot she has poured in whole rows leads; the other one is the one to fix.
+    const lead = [0, 1].find((i) => counts[s.pots[i]] > 0 && counts[s.pots[i]] % s.counts[i] === 0);
+    if (lead === undefined) return;
+    const other = 1 - lead;
+    const k = counts[s.pots[lead]] / s.counts[lead];
+    if (counts[s.pots[other]] === k * s.counts[other]) return;
+    await this.ctx.say(k === 1 ? 'pmlesson.why1' : 'pmlesson.why', {
+      x: counts[s.pots[lead]],
+      potX: s.pots[lead],
+      k,
+      y: k * s.counts[other],
+      potY: s.pots[other],
+      has: counts[s.pots[other]],
+    });
   }
 
   /** The level's one ask, and from level 3 the recipe as "for every". */
@@ -447,7 +527,12 @@ class PaintMixer implements Game {
     words: Record<string, string | number>,
   ) {
     const turn = this.turn;
+    const poured = this.drops.length;
     await this.ctx.say(line, words);
+    // A lesson (Show me how) or a changed bucket since the miss: no see-why or hint about a bucket she no longer has.
+    if (this.pouring || this.finished || this.busy || turn !== this.turn) return;
+    if (this.drops.length === poured) await this.seeWhy();
+    if (this.pouring) return;
     // She may have fixed the bucket and matched while the line played: no hint for a bucket she solved unaided.
     if (this.finished || this.busy || turn !== this.turn) return;
     if (check(this.plan, this.sample, this.counts, this.done).kind === 'match') return;

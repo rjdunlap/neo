@@ -12,7 +12,7 @@ import { againIcon } from '../../ui/icons';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { courseHarbors, courseMinimum, isHarborCourse } from './course';
 import { HARBORS } from './harbors';
-import { CELL, harborLayout } from './layout';
+import { CELL, DOCK, harborLayout } from './layout';
 import {
   blockers,
   boatToward,
@@ -38,6 +38,7 @@ import {
   type Slide,
 } from './logic';
 import { HULLS, boatArt } from './common';
+import { drawSea } from './sea';
 
 /** A rounded grey boulder in a ring of foam, filling one cell and drawn about its middle. */
 function rockArt(): Graphics {
@@ -73,6 +74,8 @@ class FerryJam implements Game {
   grab: { boat: number; p: number; min: number; max: number } | null = null;
 
   private readonly board = new Container();
+  /** The sea, sky and shore round the harbor (scenery only, behind everything). */
+  private readonly sea = new Graphics();
   private readonly water = new Graphics();
   private readonly boatLayer = new Container();
   private readonly glow = new Graphics();
@@ -138,7 +141,8 @@ class FerryJam implements Game {
     // The couch screen takes no pointer input, so the round arrow there would look like an undo and do nothing: the left button undoes.
     this.touch = !ctx.couch;
     this.undoButton.visible = this.touch;
-    ctx.stage.addChild(this.board, this.undoButton);
+    this.sea.eventMode = 'none';
+    ctx.stage.addChild(this.sea, this.board, this.undoButton);
   }
 
   get n() {
@@ -153,6 +157,7 @@ class FerryJam implements Game {
     const lay = harborLayout(v, this.n, !!this.harbor?.yellow);
     this.board.position.set(lay.x, lay.y);
     this.undoButton.position.set(lay.undo.x, lay.undo.y);
+    drawSea(this.sea, v, lay.x, lay.y, this.n * CELL + DOCK);
     this.drawWater();
   }
 
@@ -801,6 +806,18 @@ class FerryJam implements Game {
           color: swatch.blue.fill,
           alpha: (r + c) % 2 ? 0.18 : 0.28,
         });
+    // Mooring posts on the wall's corners.
+    for (const [px, py] of [
+      [-12, -12],
+      [w + 12, -12],
+      [-12, w + 12],
+      [w + 12, w + 12],
+    ])
+      g.circle(px, py, 14)
+        .fill(wood.fill)
+        .stroke({ width: 4, color: wood.line })
+        .circle(px, py, 6)
+        .fill(wood.light);
     // The dock: a gap in the wall on the ferry's row, with planks running out of the harbor.
     const exit = this.harbor ? this.harbor.boats[FERRY].row : 1;
     g.rect(w + 4, exit * CELL + 10, 24, CELL - 20).fill(swatch.blue.light);
