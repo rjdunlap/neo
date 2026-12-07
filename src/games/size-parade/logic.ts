@@ -14,7 +14,7 @@ export interface SizePlan {
   /** *Big one, little one*: the big one, then the little one, then the big one again, in plain words. */
   bigLittle?: boolean;
   /** *Nose to tail* only: which painted pack the round uses (`DINO_PACKS`); level 18's first pack when absent. */
-  dinoPack?: 1;
+  dinoPack?: 1 | 2;
 }
 export const SIZE_PLANS: readonly SizePlan[] = [
   { count: 2, order: 'big', mode: 'pick', name: 'Find the bigger of two friends' },
@@ -107,6 +107,14 @@ export const LITTLE_TO_LONG: SizePlan = {
   name: 'Line up a second set of painted dinosaurs by length, nose to tail, shortest first then longest first',
   dinoPack: 1,
 };
+/** 20 *A swan in the parade* (school, after 19): a flying mute swan with three painted dinosaurs (`DINOS_3`). */
+export const SWAN_PARADE: SizePlan = {
+  count: 3,
+  order: 'small',
+  mode: 'dino',
+  name: 'Line up a flying swan with painted dinosaurs by length, nose to tail, shortest first then longest first',
+  dinoPack: 2,
+};
 const HIGH_LEVELS: Record<number, SizePlan> = {
   9: BIG_LITTLE,
   10: MIDDLE_ONE,
@@ -119,6 +127,7 @@ const HIGH_LEVELS: Record<number, SizePlan> = {
   17: TWO_IN_A_LINE,
   18: NOSE_TO_TAIL,
   19: LITTLE_TO_LONG,
+  20: SWAN_PARADE,
 };
 export const sizePlan = (level: number): SizePlan =>
   HIGH_LEVELS[level] ?? SIZE_PLANS[Math.max(0, Math.min(SIZE_PLANS.length - 1, level - 1))];
@@ -596,7 +605,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 17, order: [9, 1, 2, 3, 4, 17] },
   preschool: { min: 3, max: 17, order: [3, 4, 17, 10, 5, 6, 11] },
   prek: { min: 5, max: 15, order: [5, 6, 11, 7, 8, 12, 15] },
-  school: { min: 7, max: 19, order: [7, 8, 12, 13, 14, 15, 18, 19] },
+  school: { min: 7, max: 20, order: [7, 8, 12, 13, 14, 15, 18, 19, 20] },
 };
 
 /**
@@ -625,7 +634,11 @@ export type Dino =
   | 'velociraptor'
   | 'triceratops'
   | 'edmontosaurus'
-  | 'brachiosaurus';
+  | 'brachiosaurus'
+  | 'archaeopteryx'
+  | 'swan'
+  | 'deinonychus'
+  | 'iguanodon';
 export type DinoPack = readonly { id: Dino; name: string; m: number; low: number; high: number }[];
 /**
  * The pack, shortest first. `m` is the length drawn (the Natural History Museum's Dino Directory); `low` and `high` are the
@@ -648,9 +661,27 @@ export const DINOS_2: DinoPack = [
   { id: 'edmontosaurus', name: 'Edmontosaurus', m: 13, low: 13, high: 13 },
   { id: 'brachiosaurus', name: 'Brachiosaurus', m: 22, low: 22, high: 23 },
 ];
-export const DINO_PACKS: readonly DinoPack[] = [DINOS, DINOS_2];
+/**
+ * Level 20's pack (docs/definitions/size-parade-living-bird.md), shortest first: a living mute swan (bill tip to tail tip,
+ * neck stretched, as bird lengths are measured; it flies that way) with three dinosaurs. NHM Dino Directory lengths drawn,
+ * `low`/`high` widened by The Wildlife Trusts and Audubon (swan), Britannica Kids (Archaeopteryx), Museums Victoria
+ * (Deinonychus) and the Royal Belgian Institute of Natural Sciences (Iguanodon). Museums Victoria's 4–6 m Gallimimus broke
+ * the margin with its 3–4 m Deinonychus, so the definition's fallback, Iguanodon, closes the line.
+ */
+export const DINOS_3: DinoPack = [
+  { id: 'archaeopteryx', name: 'Archaeopteryx', m: 0.5, low: 0.5, high: 0.6 },
+  { id: 'swan', name: 'swan', m: 1.5, low: 1.4, high: 1.6 },
+  { id: 'deinonychus', name: 'Deinonychus', m: 3.4, low: 3, high: 4 },
+  { id: 'iguanodon', name: 'Iguanodon', m: 10, low: 9, high: 11 },
+];
+export const DINO_PACKS: readonly DinoPack[] = [DINOS, DINOS_2, DINOS_3];
 /** The pack a dinosaur level uses. */
 export const dinoPackOf = (plan: SizePlan): DinoPack => DINO_PACKS[plan.dinoPack ?? 0];
+/** Each pack's end line, by `DINO_PACKS` index: the swan's pack names the swan as the living dinosaur. */
+export const DINO_PACK_ENDS = ['sizedino.birds', 'sizedino.birds', 'sizedino.birdsSwan'] as const;
+/** The pet's line after the second line. */
+export const dinoEndLine = (plan: SizePlan): (typeof DINO_PACK_ENDS)[number] =>
+  DINO_PACK_ENDS[plan.dinoPack ?? 0];
 /** The order is only taught where a fifth more than one animal's largest figure stays below the next one's smallest. */
 export const DINO_MARGIN = 1.2;
 /** The two lines of a round, as indices into `DINOS`: three each, leaving out different animals, so all four show. */
