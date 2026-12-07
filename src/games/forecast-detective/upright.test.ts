@@ -70,3 +70,35 @@ describe.each(Object.entries({ ...views, sideways: { w: 1024, h: 768 }, wide: { 
     });
   },
 );
+
+describe.each(Object.entries({ ...views, sideways: { w: 1024, h: 768 }, wide: { w: 1366, h: 768 } }))(
+  'Lantern Lake level 8 on %s',
+  (_, v) => {
+    it('fits its seven flaps, rule, eight cards and Check around the shell, every target at least 90', () => {
+      const l = lakeLayout(v, 2, true);
+      const targets = [
+        box('rule', l.rule),
+        ...Object.entries(l.flaps).map(([clue, b]) => box(clue, b)),
+        ...l.cards.map((b, i) => box(`card ${i}`, b)),
+        box('check', l.check),
+      ];
+      expect(Object.keys(l.flaps).sort()).toEqual(
+        ['farEast', 'farWest', 'nearEast', 'nearWest', 'temp', 'turn', 'wind'].sort(),
+      );
+      expect(targets).toHaveLength(17);
+      for (const t of targets) expect(Math.min(t.w, t.h)).toBeGreaterThanOrEqual(90);
+      expect(uprightProblems(v, targets, 64)).toEqual([]);
+      expect(l.scene.h).toBeGreaterThanOrEqual(200);
+      if (v.w < v.h) {
+        expect(v.h - l.check.y - l.check.h / 2).toBe(UPRIGHT_FLOOR);
+        // The two vanes sit side by side in the second row, tonight's first.
+        expect(l.flaps.turn.y).toBe(l.flaps.wind.y);
+        expect(l.flaps.turn.x).toBeGreaterThan(l.flaps.wind.x);
+      }
+      // Level 6's board is unchanged by the turning variant.
+      const six = lakeLayout(v);
+      expect(l.cards).toEqual(six.cards);
+      expect(l.check).toEqual(six.check);
+    });
+  },
+);
