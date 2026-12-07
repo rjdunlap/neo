@@ -145,12 +145,16 @@ export interface MachineSpec {
   flower: FlowerKind;
   color: FlowerColor;
   visitor: CritterName;
+  /** Level 4: the way the flower is asked to turn (+1 clockwise on screen, -1 anticlockwise); only matching turns bloom it. */
+  want?: 1 | -1;
 }
 
 /** A level-3 case: a three-gear machine A and a four-gear machine B, each with one gap. */
 export interface Case {
   a: MachineSpec;
   b: MachineSpec;
+  /** Level 4: show the four-gear panel first. */
+  swap?: boolean;
 }
 
 export type Step = { kind: 'one'; machine: MachineSpec } | { kind: 'choice'; pair: Case };
@@ -166,14 +170,19 @@ export const PLANS: readonly Plan[] = [
   { level: 1, name: 'Turn a flower: tap two gears until the flower blooms', anywhere: true },
   { level: 2, name: 'Bridge the gap: put the missing gear in, then turn', anywhere: false },
   { level: 3, name: 'Two machines: pick one, mend it and see which way the flower turns', anywhere: false },
+  {
+    level: 4,
+    name: 'Turn this way: mend a machine and turn the flower the way its arrow asks',
+    anywhere: false,
+  },
 ];
 
 export const LEVELS: BandLevels = {
   lap: { min: 1, max: 1 },
   toddler: { min: 1, max: 1 },
   preschool: { min: 1, max: 2 },
-  prek: { min: 2, max: 3 },
-  school: { min: 3, max: 3 },
+  prek: { min: 2, max: 4 },
+  school: { min: 3, max: 4 },
 };
 
 export function planFor(level: number): Plan {
@@ -186,6 +195,17 @@ const spec = (board: Board, flower: FlowerKind, color: FlowerColor, visitor: Cri
   color,
   visitor,
 });
+
+const withWant = (s: MachineSpec, want?: 1 | -1): MachineSpec => (want ? { ...s, want } : s);
+
+/**
+ * Level 4: the handle input (+1 Turn, −1 Turn-back) that turns this board's flower the `want` way once every socket is
+ * filled. Screen directions, so a mirrored board needs the same control: an odd number of gears keeps the handle's way.
+ */
+export function controlFor(board: Board, want: 1 | -1): 1 | -1 {
+  const all = board.sockets.map(() => true);
+  return propagate(board, all, 1)[outputOf(board)] * want > 0 ? 1 : -1;
+}
 
 /** The round: three machines (levels 1–2) or three cases (level 3). The first of each is authored; the rest follow the definition's stories with seeded art. */
 export function roundFor(level: number, rng: Rng): Step[] {
@@ -211,26 +231,40 @@ export function roundFor(level: number, rng: Rng): Step[] {
       ),
     ];
   }
-  const caseOf = (bGap: 1 | 2, t: number, m: boolean): Step => ({
+  const caseOf = (bGap: 1 | 2, t: number, m: boolean, want?: 1 | -1, swap = false): Step => ({
     kind: 'choice',
     pair: {
-      a: spec(lineBoard(['input', 'gap', 'output'], t, m), rng.pick(FLOWERS), color(), visitor()),
-      b: spec(
-        lineBoard(
-          bGap === 1 ? ['input', 'gap', 'idler', 'output'] : ['input', 'idler', 'gap', 'output'],
-          t,
-          m,
+      ...(swap ? { swap } : {}),
+      a: withWant(
+        spec(lineBoard(['input', 'gap', 'output'], t, m), rng.pick(FLOWERS), color(), visitor()),
+        want,
+      ),
+      b: withWant(
+        spec(
+          lineBoard(
+            bGap === 1 ? ['input', 'gap', 'idler', 'output'] : ['input', 'idler', 'gap', 'output'],
+            t,
+            m,
+          ),
+          rng.pick(FLOWERS),
+          color(),
+          visitor(),
         ),
-        rng.pick(FLOWERS),
-        color(),
-        visitor(),
+        want,
       ),
     },
   });
-  const first = caseOf(1, 0, false);
+  const four = lv === 4;
+  const first = caseOf(1, 0, false, four ? 1 : undefined);
   if (first.kind === 'choice') {
     first.pair.a.flower = 'tulip';
     first.pair.b.flower = 'daisy';
+  }
+  if (four) {
+    // Both request directions appear: clockwise first (authored), anticlockwise next, the third seeded.
+    const later = (want: 1 | -1) =>
+      caseOf(rng.pick([1, 2] as const), tilt(), rng.chance(0.5), want, rng.chance(0.5));
+    return [first, later(-1), later(rng.pick([1, -1] as const))];
   }
   return [
     first,
@@ -289,13 +323,18 @@ export class Machine {
     return this.spec.board.sockets.map(() => true);
   }
 
-  /** One quarter turn of the handle (+1 clockwise, −1 back). Returns each socket's change and whether the flower moved. */
-  turn(dir: 1 | -1): { delta: number[]; moved: boolean } {
+  /**
+   * One quarter turn of the handle (+1 clockwise, −1 back). Returns each socket's change, whether the flower moved and
+   * whether that move counts toward the bloom (any move, or at level 4 only a move the way the arrow asks).
+   */
+  turn(dir: 1 | -1): { delta: number[]; moved: boolean; matched: boolean } {
     const delta = propagate(this.spec.board, this.filled, dir);
     for (let i = 0; i < delta.length; i++) this.turns[i] += delta[i];
-    const moved = delta[outputOf(this.spec.board)] !== 0;
-    if (moved && !this.bloomed) this.progress++;
-    return { delta, moved };
+    const out = delta[outputOf(this.spec.board)];
+    const moved = out !== 0;
+    const matched = moved && (!this.spec.want || Math.sign(out) === this.spec.want);
+    if (matched && !this.bloomed) this.progress++;
+    return { delta, moved, matched };
   }
 
   place(inGap: boolean) {
@@ -309,13 +348,14 @@ export class Machine {
   }
 }
 
-export type Help = 'choose' | 'place' | 'turn';
+export type Help = 'choose' | 'place' | 'turn' | 'back';
 
-/** The move that completes the open board from here. */
+/** The move that completes the open board from here: at level 4 the turn is the control that reaches the asked way. */
 export function helpFor(machine: Machine | null): Help {
   if (!machine) return 'choose';
   if (machine.hasGap && !machine.looseIn) return 'place';
-  return 'turn';
+  const want = machine.spec.want;
+  return want && controlFor(machine.spec.board, want) < 0 ? 'back' : 'turn';
 }
 
 /** Still trials on one machine before the gap glows, and further still trials before the gear goes in by itself. */
