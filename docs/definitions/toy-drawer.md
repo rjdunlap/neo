@@ -99,7 +99,7 @@ Later, each its own definition: irregular shapes and compartments (a drawer with
 
 ## Level 5: An odd-shaped drawer (school)
 
-Defined 2026-12-07 on `claude/define-toy-drawer-odd-drawer` (docs only), from this definition's *Later* list under [Build slices](#build-slices); being built on `claude/toy-drawer-odd-shaped` (claimed 2026-12-07). It is new levels on an existing interaction: the same drag, tap, Turn, Undo, Start over, Hint and Close drawer, in a drawer whose shape is no longer a plain rectangle.
+Defined 2026-12-07 on `claude/define-toy-drawer-odd-drawer` (docs only), from this definition's *Later* list under [Build slices](#build-slices); built 2026-12-07 on `claude/toy-drawer-odd-shaped` ([game](../games/toy-drawer.md)). It is new levels on an existing interaction: the same drag, tap, Turn, Undo, Start over, Hint and Close drawer, in a drawer whose shape is no longer a plain rectangle.
 
 **What is new and why.** The drawer has a **fixture**: a built-in part of the furniture (a lidded cubby in a corner, a short divider wall, a post) that takes some cells and never moves. The toys stay the rectangles of levels 1–4. An L-shaped *toy* would add a footprint with four distinct turns as well as a new drawer, two new things at once, so irregular toys stay later. She already knows toys can be moved and turned; level 5 asks her to see that the room itself has a shape, and that a layout which worked in a plain drawer can run into the fixture here.
 
