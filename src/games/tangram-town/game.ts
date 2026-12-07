@@ -1,6 +1,6 @@
 import { Circle, Container, Graphics } from 'pixi.js';
 import { cream, swatch, type ColorName } from '../../art/palette';
-import { ellipsePoints, paperLine, paperRect, U } from '../../art/paper';
+import { paperRect, U } from '../../art/paper';
 import { sfx } from '../../audio/sfx';
 import type { LineId } from '../../content/voice-script';
 import { draggable, type DragHandle } from '../../engine/drag';
@@ -32,12 +32,9 @@ import {
   type Shape,
 } from './logic';
 import { shape } from './common';
+import { selectRing } from './ring';
+import { TangramBuild } from './build-game';
 
-/** The ring round the picked piece or slot: a soft crayon-blue paper line, a little thicker than a vector hairline. */
-function selectRing(g: Graphics, x: number, y: number, r: number) {
-  const pts = ellipsePoints(x, y, r, r);
-  paperLine(g, [...pts, pts[0], pts[1]], swatch.blue.line, 7);
-}
 /** Name the geometry, even when the picture uses a triangle as a roof or a trapezoid as a hull. */
 const SHAPE_LINES = {
   square: 'tangram.square',
@@ -500,5 +497,7 @@ class TangramRepair implements Game {
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) =>
-  planFor(ctx.level).repair ? new TangramRepair(ctx) : new TangramTown(ctx);
+export const create: GameModule['create'] = (ctx) => {
+  const plan = planFor(ctx.level);
+  return plan.freeBuild ? new TangramBuild(ctx) : plan.repair ? new TangramRepair(ctx) : new TangramTown(ctx);
+};

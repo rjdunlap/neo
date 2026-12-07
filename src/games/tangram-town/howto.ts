@@ -43,6 +43,16 @@ export const HOW_TO: GameHowTo = {
       to: 7,
       text: 'Fill the whole silhouette; the yellow button shows outlines and the next turn.',
     },
+    {
+      from: 12,
+      to: 12,
+      text: 'Drag shapes from the tray onto the board to make your own picture. Shapes near each other snap neatly along their edges.',
+    },
+    {
+      from: 12,
+      to: 12,
+      text: 'Tap a shape on the board, then use the blue arrow to turn it or the purple arrows to flip it. Drag a shape back to the tray to take it off.',
+    },
   ],
   finish: [
     { to: 7, text: 'The round ends when the shapes fill the picture.' },
@@ -56,6 +66,11 @@ export const HOW_TO: GameHowTo = {
       from: 11,
       to: 11,
       text: 'The round ends when the right shape is home. The other shape dropped on the shadow bounces back with a hint; after two, the right one glows.',
+    },
+    {
+      from: 12,
+      to: 12,
+      text: 'Tap the green arrow once you have at least two shapes on the board. Nothing here is wrong.',
     },
   ],
   note: 'For toddler, preschool and pre-K play, each piece says its shape name the first time you pick it up.',
