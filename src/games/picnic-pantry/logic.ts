@@ -5,9 +5,11 @@ import type { BandLevels } from '../../progress/difficulty';
  * Picnic Pantry's rules (docs/definitions/picnic-pantry.md): three dish cards draw on one pantry of three jars, a plan is two
  * different dishes, and every pair the pantry can cover is accepted. Every dish and count is invented puzzle data, not a recipe.
  */
-export const LEVELS: BandLevels = { school: { min: 1, max: 1 }, grownup: { min: 1, max: 1 } };
-export const describeLevel = (_level: number) =>
-  'Two dishes, one pantry: pick two of three dishes that three jars can cover (about 9 and up)';
+export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 1, max: 2 } };
+export const describeLevel = (level: number) =>
+  level >= 2
+    ? 'Batches for six: make a dish more than once so one pantry covers three dishes (about 9 and up)'
+    : 'Two dishes, one pantry: pick two of three dishes that three jars can cover (about 9 and up)';
 
 /** A token kind: eight fruit pictures from `src/art/props.ts` and the game's own oat. */
 export type Ingredient =
@@ -43,7 +45,15 @@ export interface Case {
   ingredients: readonly [Ingredient, Ingredient, Ingredient];
   pantry: Triple;
   dishes: readonly [Dish, Dish, Dish];
+  /**
+   * Dish places on the blanket. Level 1 has two (absent means two) and a menu is two different dishes; level 2 has three
+   * (docs/definitions/picnic-pantry-batches.md) and a dish may be made more than once.
+   */
+  batches?: 2 | 3;
 }
+
+/** How many dish places a case's blanket has. */
+export const placesOf = (c: Case) => c.batches ?? 2;
 
 /** The four frozen cases. Exactly two of each case's three pairs fit; the rule tests repeat the enumeration. */
 export const CASES: readonly Case[] = [
@@ -89,7 +99,28 @@ export const CASES: readonly Case[] = [
   },
 ];
 
-/** Dishes on the blanket, as indexes into the case's dishes, in the order she placed them. The blanket has two places. */
+/**
+ * Level 2's four frozen cases: level 1's dishes and costs with new pantries. Exactly two of each case's ten full menus fit,
+ * one of each never does, and each menu that fits makes one dish twice; the rule tests repeat the enumeration.
+ */
+export const BATCH_CASES: readonly Case[] = CASES.map((c, i) => ({
+  ...c,
+  batches: 3 as const,
+  pantry: ([
+    [2, 2, 6],
+    [4, 4, 4],
+    [2, 2, 5],
+    [5, 3, 2],
+  ] as const)[i],
+}));
+
+/** The cases a level draws from. */
+export const casesFor = (level: number) => (level >= 2 ? BATCH_CASES : CASES);
+
+/**
+ * Batches on the blanket, as indexes into the case's dishes, in the order she placed them. Places fill left to right and
+ * close up when one is put back, so the `k`th entry is the dish on place `k`. Level 1 never repeats a dish; level 2 may.
+ */
 export type Selection = readonly number[];
 
 const JARS = [0, 1, 2] as const;
@@ -115,8 +146,8 @@ export function shortages(c: Case, sel: Selection): Shortage[] {
   return JARS.filter((j) => left[j] < 0).map((j) => ({ jar: j, short: -left[j] }));
 }
 
-/** A plan: two dishes and nothing short. Every plan that fits is accepted; leftovers are not scored. */
-export const fits = (c: Case, sel: Selection) => sel.length === 2 && shortages(c, sel).length === 0;
+/** A plan: every place filled and nothing short. Every plan that fits is accepted; leftovers are not scored. */
+export const fits = (c: Case, sel: Selection) => sel.length === placesOf(c) && shortages(c, sel).length === 0;
 
 /** The pairs of the case, as dish indexes in card-table order. */
 export const PAIRS: readonly (readonly [number, number])[] = [
@@ -124,9 +155,21 @@ export const PAIRS: readonly (readonly [number, number])[] = [
   [0, 2],
   [1, 2],
 ];
-export const menusThatFit = (c: Case) => PAIRS.filter((p) => fits(c, p));
-export const sameMenu = (a: Selection, b: Selection) =>
-  a.length === b.length && a.every((d) => b.includes(d));
+/** Level 2's ten full menus: three batches, repeats allowed, each in nondecreasing dish order. */
+export const TRIPLES: readonly (readonly [number, number, number])[] = [0, 1, 2].flatMap((a) =>
+  [0, 1, 2].filter((b) => b >= a).flatMap((b) => [0, 1, 2].filter((d) => d >= b).map((d) => [a, b, d] as const)),
+);
+/** Every full menu of a case: level 1's three pairs of different dishes, or level 2's ten triples. */
+export const fullMenus = (c: Case): readonly (readonly number[])[] => (placesOf(c) === 3 ? TRIPLES : PAIRS);
+export const menusThatFit = (c: Case) => fullMenus(c).filter((p) => fits(c, p));
+const sorted = (a: Selection) => [...a].sort((x, y) => x - y);
+/** The same batches in any order: menus compare as multisets. */
+export const sameMenu = (a: Selection, b: Selection) => {
+  const sa = sorted(a),
+    sb = sorted(b);
+  return sa.length === sb.length && sa.every((d, i) => d === sb[i]);
+};
+const countOf = (sel: Selection, d: number) => sel.filter((x) => x === d).length;
 
 /**
  * How the tokens lie: each placed dish, in placement order, takes what its jar can still give; the rest of its cost shows as
@@ -154,9 +197,11 @@ export interface RepairOptions {
 }
 
 /**
- * The first step of a shortest path of edits to a plan that fits. Ties keep the dish she placed first, then prefer a menu
- * she has not laid yet, then follow screen order. An empty blanket starts with a dish that is in every menu that fits.
- * The path only ever adds a dish of the menu it is heading for, so it never passes through the pair that does not fit.
+ * The first step of a shortest path of edits to a plan that fits. Ties keep the batches she placed earliest, then prefer a
+ * menu she has not laid yet, then follow screen order. An empty blanket starts with a dish that is in every menu that fits.
+ * The path only ever adds a batch of the menu it is heading for, so a full blanket it reaches always fits. A batch the
+ * target needs fewer of counts as extra; `putBack` names the dish of the most recently placed extra batch, which is always
+ * that dish's last batch on the blanket.
  */
 export function repair(c: Case, sel: Selection, opts: RepairOptions = {}): Repair {
   if (fits(c, sel)) return 'lay';
@@ -164,14 +209,18 @@ export function repair(c: Case, sel: Selection, opts: RepairOptions = {}): Repai
   const laid = opts.laid ?? [];
   const rank = (d: number) => order.indexOf(d);
   const menus = menusThatFit(c);
+  /** Which placed batches a target has no room for: each dish's last ones beyond the target's count. */
+  const removed = (m: readonly number[]) => {
+    const room = [0, 1, 2].map((d) => countOf(m, d));
+    return sel.map((d) => (room[d]-- > 0 ? 0 : 1));
+  };
   const edits = (m: readonly number[]) =>
-    sel.filter((d) => !m.includes(d)).length + m.filter((d) => !sel.includes(d)).length;
+    [0, 1, 2].reduce((sum, d) => sum + Math.abs(countOf(sel, d) - countOf(m, d)), 0);
   const key = (m: readonly number[]) => [
     edits(m),
-    sel.length && m.includes(sel[0]) ? 0 : 1,
+    ...removed(m),
     laid.some((l) => sameMenu(l, m)) ? 1 : 0,
-    Math.min(...m.map(rank)),
-    Math.max(...m.map(rank)),
+    ...m.map(rank).sort((a, b) => a - b),
   ];
   const target = [...menus].sort((a, b) => {
     const ka = key(a),
@@ -179,10 +228,11 @@ export function repair(c: Case, sel: Selection, opts: RepairOptions = {}): Repai
     for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i];
     return 0;
   })[0];
-  // The dish placed last goes back first, so the one she chose first stays whenever it can.
-  const extra = [...sel].reverse().find((d) => !target.includes(d));
-  if (extra !== undefined) return { putBack: extra };
-  const missing = target.filter((d) => !sel.includes(d));
+  // The batch placed last goes back first, so the ones she chose first stay whenever they can.
+  const gone = removed(target);
+  const last = gone.lastIndexOf(1);
+  if (last >= 0) return { putBack: sel[last] };
+  const missing = [0, 1, 2].filter((d) => countOf(target, d) > countOf(sel, d));
   const inEvery = (d: number) => menus.every((m) => m.includes(d));
   missing.sort((a, b) => Number(inEvery(b)) - Number(inEvery(a)) || rank(a) - rank(b));
   return { add: missing[0] };
@@ -190,18 +240,18 @@ export function repair(c: Case, sel: Selection, opts: RepairOptions = {}): Repai
 
 export interface ShortReason {
   jar: number;
-  /** What each of the two placed dishes needs from this jar, in placement order. */
-  needs: readonly [number, number];
+  /** What each placed batch needs from this jar, in placement order. */
+  needs: readonly number[];
   sum: number;
   pantry: number;
 }
 
-/** Why a pair does not fit: each short jar with the two needs, their sum and what the pantry holds. Empty for any other selection. */
+/** Why a full blanket does not fit: each short jar with every batch's need, their sum and what the pantry holds. Empty for any other selection. */
 export function explain(c: Case, sel: Selection): ShortReason[] {
-  if (sel.length !== 2) return [];
+  if (sel.length !== placesOf(c)) return [];
   return shortages(c, sel).map(({ jar }) => {
-    const needs = [c.dishes[sel[0]].cost[jar], c.dishes[sel[1]].cost[jar]] as const;
-    return { jar, needs, sum: needs[0] + needs[1], pantry: c.pantry[jar] };
+    const needs = sel.map((d) => c.dishes[d].cost[jar]);
+    return { jar, needs, sum: needs.reduce((a, b) => a + b, 0), pantry: c.pantry[jar] };
   });
 }
 
@@ -211,9 +261,9 @@ export interface Picnic {
   order: number[];
 }
 
-/** A round is two picnics: two different cases, each with its cards in a seeded order. Nothing carries between them. */
-export function makeRound(rng: Rng): [Picnic, Picnic] {
-  const [first, second] = rng.shuffle([...CASES]);
+/** A round is two picnics: two different cases of the level, each with its cards in a seeded order. Nothing carries between them. */
+export function makeRound(rng: Rng, level = 1): [Picnic, Picnic] {
+  const [first, second] = rng.shuffle([...casesFor(level)]);
   const picnic = (c: Case): Picnic => ({ case: c, order: rng.shuffle([0, 1, 2]) });
   return [picnic(first), picnic(second)];
 }
@@ -232,6 +282,25 @@ export function countPhrase(c: Case, counts: Triple): string {
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }
 
+/** "twice", "three times": how many batches of one dish. */
+export const timesWord = (n: number) => (n === 2 ? 'twice' : `${numberWord(n)} times`);
+const listPhrase = (parts: string[]) =>
+  parts.length <= 1 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
+
+/** The spoken menu, repeats grouped in first-placed order: "Swirl twice and Crunch", "Plum Cup three times". */
+export function menuPhrase(c: Case, sel: Selection): string {
+  const firsts = sel.filter((d, i) => sel.indexOf(d) === i);
+  return listPhrase(
+    firsts.map((d) => {
+      const n = countOf(sel, d);
+      return n > 1 ? `${c.dishes[d].name} ${timesWord(n)}` : c.dishes[d].name;
+    }),
+  );
+}
+
+/** A dish's cost times a number of batches. */
+export const times = (cost: Triple, n: number) => cost.map((v) => v * n) as unknown as Triple;
+
 /** The same phrase starting a sentence. */
 export const countSentence = (c: Case, counts: Triple) => capital(countPhrase(c, counts));
 export const jarName = (c: Case, jar: number) => capital(INGREDIENT_WORDS[c.ingredients[jar]][1]);
@@ -246,9 +315,9 @@ export interface Box {
 export interface PantryLayout {
   jars: Box[];
   blanket: Box;
-  /** The two dish places on the blanket. */
+  /** The dish places on the blanket, left to right: two at level 1, three at level 2. */
   places: Box[];
-  /** Four cushions around the blanket's dishes. */
+  /** Two cushions per place: around the blanket at level 1, two under each place at level 2. */
   seats: { x: number; y: number }[];
   cards: Box[];
   bell: Box;
@@ -258,40 +327,66 @@ export interface PantryLayout {
 
 const seatsAround = (b: Box) =>
   [-1, 1].flatMap((side) => [-40, 130].map((dy) => ({ x: b.x + side * 255, y: b.y + dy })));
+/** Two cushions under each place, so six seats read as three pairs. */
+const seatsUnder = (places: Box[], y: number) => places.flatMap((p) => [-55, 55].map((dx) => ({ x: p.x + dx, y })));
 
 /**
- * Where everything sits, by center, for a view of `w` × `h` units. Sideways: the shelf across the top, the cards in a column
- * at the right, the bell bottom-right. Upright: shelf, blanket with the bell beside it, then the cards in one row. Both keep
- * clear of Home and help (top-left) and the guide (bottom-left), and both sit in the guaranteed design rectangle.
+ * Where everything sits, by center, for a view of `w` × `h` units, with two dish places (level 1) or three (level 2).
+ * Sideways: the shelf across the top, the cards in a column at the right, the bell bottom-right. Upright: shelf, blanket
+ * with the bell beside it (at three places, at the shelf's right end), then the cards in one row. Both keep clear of Home
+ * and help (top-left) and the guide (bottom-left), and both sit in the guaranteed design rectangle.
  */
-export function pantryLayout(w: number, h: number, upright: boolean): PantryLayout {
+export function pantryLayout(w: number, h: number, upright: boolean, places: 2 | 3 = 2): PantryLayout {
   const box = (x: number, y: number, bw: number, bh: number): Box => ({ x, y, w: bw, h: bh });
   if (upright) {
     const ox = (w - 768) / 2,
       oy = (h - 1024) / 2;
+    const another = box(ox + 320, oy + 940, 280, 110),
+      next = box(ox + 620, oy + 940, 260, 110);
+    const cards = (y: number) => [128, 384, 640].map((x) => box(ox + x, oy + y, 236, 150));
+    if (places === 3) {
+      const spots = [139, 384, 629].map((x) => box(ox + x, oy + 450, 230, 230));
+      return {
+        jars: [200, 360, 520].map((x) => box(ox + x, oy + 150, 160, 180)),
+        blanket: box(ox + 384, oy + 450, 744, 400),
+        places: spots,
+        seats: seatsUnder(spots, oy + 600),
+        cards: cards(760),
+        bell: box(ox + 683, oy + 150, 150, 150),
+        another,
+        next,
+      };
+    }
     const blanket = box(ox + 300, oy + 455, 560, 390);
     return {
       jars: [230, 420, 610].map((x) => box(ox + x, oy + 150, 170, 180)),
       blanket,
       places: [-115, 115].map((dx) => box(blanket.x + dx, blanket.y, 220, 230)),
       seats: seatsAround(blanket),
-      cards: [128, 384, 640].map((x) => box(ox + x, oy + 745, 236, 150)),
+      cards: cards(745),
       bell: box(ox + 678, oy + 455, 150, 150),
-      another: box(ox + 320, oy + 940, 280, 110),
-      next: box(ox + 620, oy + 940, 260, 110),
+      another,
+      next,
     };
   }
   const ox = (w - 1024) / 2,
     oy = (h - 768) / 2;
-  const blanket = box(ox + 450, oy + 420, 560, 390);
-  return {
+  const shared = {
     jars: [270, 450, 630].map((x) => box(ox + x, oy + 120, 170, 180)),
-    blanket,
-    places: [-115, 115].map((dx) => box(blanket.x + dx, blanket.y, 220, 230)),
-    seats: seatsAround(blanket),
     cards: [100, 260, 420].map((y) => box(ox + 885, oy + y, 236, 150)),
     bell: box(ox + 885, oy + 610, 150, 150),
     another: box(ox + 330, oy + 695, 280, 110),
     next: box(ox + 620, oy + 695, 260, 110),
+  };
+  if (places === 3) {
+    const spots = [130, 365, 600].map((x) => box(ox + x, oy + 400, 220, 230));
+    return { ...shared, blanket: box(ox + 365, oy + 405, 720, 340), places: spots, seats: seatsUnder(spots, oy + 550) };
+  }
+  const blanket = box(ox + 450, oy + 420, 560, 390);
+  return {
+    ...shared,
+    blanket,
+    places: [-115, 115].map((dx) => box(blanket.x + dx, blanket.y, 220, 230)),
+    seats: seatsAround(blanket),
   };
 }
