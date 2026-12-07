@@ -42,4 +42,14 @@ export const VOICE = {
   'bridges.done': ['A whole archipelago, joined.'],
   'bridges.done-school': ["Every island has its planks, and they're all joined!"],
   'bridges.trouble': ["The red island can't reach its number now. Take a plank off a bridge next to it."],
+  // Level 8 (Molecule seas): outside PREFIXES so device speech speaks them without pre-rendered clips.
+  'bridgesmol.go': [
+    'Each island is an atom with its bond number. Lay single or double planks with no crossing to join them into one molecule.',
+  ],
+  'bridgesmol.go-slide': [
+    'Each island is an atom with its bond number. Lay single or double planks with no crossing to join them into one molecule. Drag the sea to slide it.',
+  ],
+  'bridgesmol.glycine': ['Glycine! Two carbons, five hydrogens, one nitrogen, and two oxygens.'],
+  'bridgesmol.maleic': ['Maleic acid! Four carbons, four hydrogens, and four oxygens.'],
+  'bridgesmol.tartaric': ['Tartaric acid! Four carbons, six hydrogens, and six oxygens.'],
 } satisfies Record<string, string[]>;

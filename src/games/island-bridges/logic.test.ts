@@ -10,15 +10,19 @@ import {
   connected,
   edgeAt,
   edgeToward,
+  focusPath,
   headStart,
   forcedPlank,
   hintFor,
   isSolved,
   islandToward,
+  LEVELS,
   LEVEL_ORDER,
   layoutOf,
   makePuzzle,
   makePuzzles,
+  MOLECULE_SEAS,
+  moleculePuzzle,
   otherEnd,
   parsePuzzle,
   picture,
@@ -174,7 +178,8 @@ describe('making puzzles', () => {
       for (let s = 1; s <= 8; s++) {
         const p = makePuzzle(plan, new Rng(s * 977 + i));
         const label = `${plan.name} seed ${s}`;
-        expect(p.size, label).toBe(plan.size);
+        if (plan.molecules) expect([9, 11], label).toContain(p.size);
+        else expect(p.size, label).toBe(plan.size);
         expect(p.layout.islands.length, label).toBeGreaterThanOrEqual(plan.islands.min);
         expect(p.layout.islands.length, label).toBeLessThanOrEqual(plan.islands.max);
         expect(p.layout.max, label).toBe(plan.maxPlanks ?? 2);
@@ -199,11 +204,10 @@ describe('making puzzles', () => {
     expect(makePuzzle(PLANS[1], new Rng(5)).layout.islands).not.toEqual(
       makePuzzle(PLANS[1], new Rng(6)).layout.islands,
     );
-    expect(PLANS.map((p) => p.size)).toEqual([7, 9, 9, 11, 5, 9, 9]);
-    for (let i = 1; i < LEVEL_ORDER.length; i++)
-      expect(PLANS[LEVEL_ORDER[i] - 1].islands.min).toBeGreaterThanOrEqual(
-        PLANS[LEVEL_ORDER[i - 1] - 1].islands.min,
-      );
+    expect(PLANS.map((p) => p.size)).toEqual([7, 9, 9, 11, 5, 9, 9, 11]);
+    const classic = LEVEL_ORDER.filter((id) => id <= 7);
+    for (let i = 1; i < classic.length; i++)
+      expect(PLANS[classic[i] - 1].islands.min).toBeGreaterThanOrEqual(PLANS[classic[i - 1] - 1].islands.min);
     expect([...LEVEL_ORDER].sort()).toEqual(PLANS.map((_, i) => i + 1));
     expect(planFor(0)).toBe(PLANS[0]);
     expect(planFor(99)).toBe(PLANS[PLANS.length - 1]);
@@ -285,7 +289,7 @@ describe('level 6, keep them joined', () => {
   it('makes seas that counting alone cannot finish, that keeping them joined can, and whose hints teach it', () => {
     const plan = planFor(6);
     expect(plan.size).toBe(9);
-    expect(LEVEL_ORDER).toEqual([5, 1, 2, 6, 7, 3, 4]);
+    expect(LEVEL_ORDER).toEqual([5, 1, 2, 6, 7, 3, 4, 8]);
     for (let s = 1; s <= 200; s++) {
       const p = makePuzzle(plan, new Rng(s * 173 + 11)),
         label = `seed ${s}`;
@@ -871,5 +875,154 @@ describe('Island Bridges on a phone held upright (chunk 31)', () => {
     expect(inWindow(win, { x: 0, y: 0 }, x, y, THUMB_CELL / 2)).toBe(false);
     expect(inWindow(win, { x: win.maxX, y: 0 }, x, y, THUMB_CELL / 2)).toBe(true);
     expect(inWindow(win, { x: win.maxX, y: 0 }, THUMB_CELL / 2, y, THUMB_CELL / 2)).toBe(false);
+  });
+});
+
+describe('level 8, molecule seas', () => {
+  const EXPECTED: Record<
+    string,
+    {
+      size: number;
+      par: number;
+      atoms: Record<'C' | 'N' | 'O' | 'H', number>;
+      symbols: readonly string[];
+      bonds: [string, string, number][];
+    }
+  > = {
+    glycine: {
+      size: 9,
+      par: 10,
+      atoms: { C: 2, N: 1, O: 2, H: 5 },
+      symbols: ['H', 'H', 'N', 'H', 'C', 'C', 'O', 'H', 'O', 'H'],
+      bonds: [
+        ['0,2', '2,2', 1],
+        ['2,0', '2,2', 1],
+        ['2,2', '4,2', 1],
+        ['4,0', '4,2', 1],
+        ['4,2', '4,5', 1],
+        ['4,2', '6,2', 1],
+        ['4,5', '4,7', 2],
+        ['4,5', '6,5', 1],
+        ['6,5', '8,5', 1],
+      ],
+    },
+    maleic: {
+      size: 9,
+      par: 14,
+      atoms: { C: 4, N: 0, O: 4, H: 4 },
+      symbols: ['H', 'H', 'C', 'C', 'O', 'C', 'C', 'O', 'O', 'O', 'H', 'H'],
+      bonds: [
+        ['0,2', '2,2', 1],
+        ['0,6', '2,6', 1],
+        ['2,2', '2,6', 2],
+        ['2,2', '4,2', 1],
+        ['2,6', '4,6', 1],
+        ['4,0', '4,2', 2],
+        ['4,2', '6,2', 1],
+        ['4,6', '4,8', 2],
+        ['4,6', '6,6', 1],
+        ['6,2', '8,2', 1],
+        ['6,6', '8,6', 1],
+      ],
+    },
+    tartaric: {
+      size: 11,
+      par: 17,
+      atoms: { C: 4, N: 0, O: 6, H: 6 },
+      symbols: ['O', 'H', 'C', 'O', 'H', 'O', 'C', 'C', 'C', 'O', 'H', 'O', 'O', 'H', 'H', 'H'],
+      bonds: [
+        ['0,6', '2,6', 2],
+        ['2,4', '4,4', 1],
+        ['2,6', '2,8', 1],
+        ['2,6', '4,6', 1],
+        ['2,8', '2,10', 1],
+        ['4,0', '4,2', 2],
+        ['4,2', '4,4', 1],
+        ['4,2', '6,2', 1],
+        ['4,4', '4,6', 1],
+        ['4,4', '6,4', 1],
+        ['4,6', '4,8', 1],
+        ['4,6', '6,6', 1],
+        ['4,8', '4,10', 1],
+        ['6,2', '8,2', 1],
+        ['6,4', '8,4', 1],
+      ],
+    },
+  };
+
+  it('parses all three authored molecule seas with exact atoms, unique solutions, joined hints, and full focus paths', () => {
+    expect(MOLECULE_SEAS).toHaveLength(3);
+    for (const sea of MOLECULE_SEAS) {
+      const p = moleculePuzzle(sea),
+        spec = EXPECTED[sea.id],
+        mol = p.molecule!;
+      expect(p.size, sea.id).toBe(spec.size);
+      expect(p.par, sea.id).toBe(spec.par);
+      expect(mol.symbols, sea.id).toEqual(spec.symbols);
+      const counts = { C: 0, N: 0, O: 0, H: 0 };
+      for (const s of mol.symbols) counts[s]++;
+      expect(counts, sea.id).toEqual(spec.atoms);
+      const bonds = p.layout.edges
+        .map((e, k) => {
+          const a = p.layout.islands[e.a],
+            b = p.layout.islands[e.b];
+          return [`${a.r},${a.c}`, `${b.r},${b.c}`, p.solution[k]] as [string, string, number];
+        })
+        .filter(([, , n]) => n > 0);
+      expect(bonds, sea.id).toEqual(spec.bonds);
+      expect(solve(p.layout, undefined, 2, false, true).found, sea.id).toEqual([p.solution]);
+      expect(bycounting(p.layout), sea.id).toBe(false);
+      expect(byreasoning(p.layout), sea.id).toBe(true);
+      const kinds = hintWalk(p.layout, p.solution, true);
+      expect(kinds, sea.id).toContain('joined');
+      expect(kinds, sea.id).not.toContain('next');
+      expect(kinds.length, sea.id).toBe(p.par);
+      for (let i = 0; i < p.layout.islands.length; i++)
+        expect(focusPath(p.layout, 0, i), `${sea.id} focus ${i}`).not.toBeNull();
+    }
+  });
+
+  it('deals from the three molecule seas deterministically and covers all three across seeds 0..49', () => {
+    const plan = planFor(8);
+    expect(makePuzzles(plan, new Rng(17))).toEqual(makePuzzles(plan, new Rng(17)));
+    const seen = new Set<string>();
+    for (let s = 0; s < 50; s++) {
+      const [p] = makePuzzles(plan, new Rng(s));
+      expect(p.molecule).toBeDefined();
+      seen.add(p.molecule!.id);
+    }
+    expect([...seen].sort()).toEqual(['glycine', 'maleic', 'tartaric']);
+  });
+
+  it('adds level 8 to grownup only, keeping school at [5, 1] and a distinct description', () => {
+    expect(LEVELS.grownup).toEqual({ min: 1, max: 8, order: [5, 1, 2, 6, 7, 3, 4, 8] });
+    expect(LEVELS.school).toEqual({ min: 1, max: 5, order: [5, 1] });
+    const names = PLANS.map((p) => p.name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it('fits level 8 sizes (9 and 11) and stacked symbol+number labels at 64 and 86 logical units', () => {
+    for (const size of [9, 11]) {
+      for (const [w, h] of [
+        [1024, 768],
+        [1024, 1365],
+      ]) {
+        const fit = touchLayout(size, w, h, false);
+        expect(fit.cell).toBeGreaterThanOrEqual(64);
+        expect(fit.window).toBeNull();
+      }
+      for (const v of Object.values(UPRIGHT_VIEWS)) {
+        const fit = touchLayout(size, v.w, v.h, false);
+        expect(fit.cell).toBe(THUMB_CELL);
+        expect(fit.window).not.toBeNull();
+      }
+    }
+    for (const cell of [64, 86]) {
+      const rad = cell * 0.38;
+      const symTop = -0.14 * cell - Math.round(cell * 0.24) / 2;
+      const numBot = 0.16 * cell + Math.round(cell * 0.28) / 2;
+      expect(symTop).toBeGreaterThan(-rad);
+      expect(numBot).toBeLessThan(rad);
+    }
   });
 });
