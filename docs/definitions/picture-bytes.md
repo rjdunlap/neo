@@ -100,7 +100,7 @@ Not run in this definition: everything but `node scripts/check-links.mjs` and `g
 
 ## Later rungs (not defined here)
 
-- **Two keys:** the same four cards read through two shown keys (for example filled/empty and two colours), so the same digits make different rows. An authored toy key, as the study says; it takes the next free level ID when defined.
+- **Two keys** (definition in progress on `claude/define-pixel-two-keys`): the same four cards read through two shown keys (for example filled/empty and two colours), so the same digits make different rows. An authored toy key, as the study says; it takes the next free level ID when defined.
 - **Weights 4, 2, 1** beside three cards, only if it teaches representation and not a sum puzzle; the study's caution stands.
 
 ## Open decisions
