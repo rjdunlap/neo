@@ -11,6 +11,7 @@ import {
   MASSES,
   PATTERNS,
   SEEDED_LETTERS,
+  WORKED_LETTERS,
   STAGES,
   angleOf,
   asDrawn,
@@ -25,6 +26,8 @@ import {
   sameSetting,
   seededBank,
   seededCase,
+  seededWorkedBank,
+  seededWorkedCase,
   type Fact,
   type Pattern,
   type Setting,
@@ -82,16 +85,21 @@ describe('Observatory Files model', () => {
     expect(PATTERNS).toHaveLength(3);
   });
 
-  it('school plays the worked case only; grown-ups all six, each with a description', () => {
+  it('school plays the worked case only; grown-ups all seven, the new worked case second, each with a description', () => {
     expect(LEVELS.school).toEqual({ min: 1, max: 1 });
-    expect(LEVELS.grownup).toEqual({ min: 1, max: 6 });
+    expect(LEVELS.grownup).toEqual({ min: 1, max: 7, order: [1, 7, 2, 3, 4, 5, 6] });
     expect(describeLevel(1)).toMatch(/worked case/);
     expect(describeLevel(2)).toMatch(/open case/);
     expect(describeLevel(3)).toMatch(/season file/);
     expect(describeLevel(4)).toMatch(/cluster file/);
     expect(describeLevel(5)).toMatch(/two-view file/);
     expect(describeLevel(6)).toMatch(/new file/);
-    expect(caseFor(9).level).toBe(6);
+    expect(describeLevel(7)).toMatch(/new worked case/);
+    expect(describeLevel(9)).toBe(describeLevel(7));
+    expect(caseFor(6).level).toBe(6);
+    expect(caseFor(6).letters).toEqual(SEEDED_LETTERS);
+    expect(caseFor(7).level).toBe(7);
+    expect(caseFor(9).level).toBe(7);
     expect(caseFor(0).level).toBe(1);
   });
 });
@@ -591,6 +599,124 @@ describe('Level 6, The new file: seeded sky-chart files', () => {
     expect(a.c).toBe(before);
     const files = new Set(
       Array.from({ length: 20 }, (_, s) => JSON.stringify(new CaseRound(6, new Rng(s)).c)),
+    );
+    expect(files.size).toBeGreaterThan(1);
+  });
+});
+
+describe('Level 7, The new worked case: seeded files with a face-down drawing', () => {
+  const bank = seededWorkedBank();
+
+  it('holds exactly 955 files over 397 sets of three and 8 truths, with drawing 2 kinds and patterns as defined', () => {
+    expect(bank).toHaveLength(955);
+    expect(new Set(bank.map((f) => [f.truth, f.decoy, f.outlier].map(key).sort().join())).size).toBe(397);
+    expect([...new Set(bank.map((f) => key(f.truth)))].sort()).toEqual([
+      '0/dock',
+      '0/hilltop',
+      '2/dock',
+      '3/dock',
+      '3/hilltop',
+      '5/dock',
+      '5/hilltop',
+      '7/dock',
+    ]);
+    const kinds = { above: 0, tree: 0, not: 0 };
+    const patterns = { zigzag: 0, ring: 0, ladder: 0 };
+    for (const { down } of bank) {
+      expect(down.cover === 'hill').toBe(false);
+      expect(down.at === 0 || down.cover === 'tree' || down.show === false).toBe(true);
+      kinds[down.at === 0 ? 'above' : down.cover === 'tree' ? 'tree' : 'not']++;
+      patterns[down.p]++;
+    }
+    expect(kinds).toEqual({ above: 638, tree: 194, not: 123 });
+    expect(patterns).toEqual({ zigzag: 349, ring: 331, ladder: 275 });
+  });
+
+  it('every file meets the four rules, checked directly', () => {
+    const authored = [1, 2, 3].map((l) => CASES[l].candidates.map(key).sort().join());
+    const counts: Record<number, number> = {};
+    for (const f of bank) {
+      const { truth: T, decoy: D, outlier: X, open, down } = f;
+      expect(open[0].p).not.toBe(open[1].p);
+      expect([open[0].at, open[0].cover, open[1].at, open[1].cover]).toEqual([
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+      ]);
+      // 1. The opening narrows to two.
+      expect([T, D, X].map((s) => fits(open, s))).toEqual([true, true, false]);
+      // 2. A true ambiguity: three to eight of sixteen fit drawing 1.
+      const n = survivorsOf([open]).length;
+      counts[n] = (counts[n] ?? 0) + 1;
+      // 3. Drawing 2 holds at T, not at D, and both drawings leave T alone of sixteen.
+      expect([fits([down], T), fits([down], D)]).toEqual([true, false]);
+      expect(survivorsOf([open, [down]])).toEqual([key(T)]);
+      // 4. Never an authored candidate set.
+      expect(authored).not.toContain([T, D, X].map(key).sort().join());
+    }
+    expect(counts).toEqual({ 3: 127, 4: 393, 7: 323, 8: 112 });
+  });
+
+  it('every file plays like the worked case: the outlier misses, Can’t tell’s second miss turns drawing 2, hints finish clean', () => {
+    for (const f of bank) {
+      // Drive the file through seededWorkedCase with a stubbed rng: it picks this file, no shuffle (U, V, W = T, D, X).
+      const stub = {
+        pick: <T>(xs: readonly T[]) => (xs === bank ? (f as T) : xs[0]),
+        shuffle: <T>(xs: T[]) => xs,
+      };
+      const c = seededWorkedCase(stub as unknown as Rng);
+      expect(c.candidates).toEqual([f.truth, f.decoy, f.outlier]);
+      const r = new CaseRound(1);
+      Object.assign(r, { c, revealed: c.openAtStart });
+      expect(r.claim(2)).toEqual({ kind: 'wrong', record: 0, opened: false });
+      expect(r.claim(0)).toEqual({ kind: 'might' });
+      expect(r.claim(1)).toEqual({ kind: 'might' });
+      expect(r.claim(2)).toEqual({ kind: 'wrong', record: 0, opened: true });
+      expect(r.hints).toBe(1);
+      expect(r.claim(1)).toEqual({ kind: 'wrong', record: 1, opened: false });
+      expect(r.claim(0)).toEqual({ kind: 'right' });
+      expect({ misses: r.misses, hints: r.hints }).toEqual({ misses: 3, hints: 1 });
+
+      const clean = new CaseRound(1);
+      Object.assign(clean, { c, revealed: c.openAtStart });
+      for (let step = 0; step < 4 && !clean.finished; step++) {
+        const a = clean.hintAction()!;
+        expect(a.kind).not.toBe('ask');
+        if (a.kind === 'cant') expect(clean.cantTell()).toEqual({ kind: 'right', opened: true });
+        else if (a.kind === 'claim') expect(clean.claim(a.i)).toEqual({ kind: 'right' });
+      }
+      expect(clean.finished).toBe(true);
+      expect({ misses: clean.misses, hints: clean.hints }).toEqual({ misses: 0, hints: 0 });
+    }
+  });
+
+  it('over seeds 0–999 the answer lands on each of U, V and W, one drawing open and no questions', () => {
+    const answers = [0, 0, 0];
+    for (let seed = 0; seed < 1000; seed++) {
+      const c = new CaseRound(7, new Rng(seed)).c;
+      expect(c.level).toBe(7);
+      expect(c.kind).toBe('chart');
+      expect(c.letters).toEqual(WORKED_LETTERS);
+      expect(c.openAtStart).toBe(1);
+      expect(c.records).toHaveLength(2);
+      expect(c.questions).toEqual([]);
+      answers[c.answer]++;
+    }
+    for (const n of answers) expect(n).toBeGreaterThanOrEqual(250);
+  });
+
+  it('a seed always names the same file, and Start again keeps it with drawing 2 face down again', () => {
+    const a = new CaseRound(7, new Rng(42));
+    expect(new CaseRound(7, new Rng(42)).c).toEqual(a.c);
+    const before = a.c;
+    a.cantTell();
+    expect(a.revealed).toBe(2);
+    a.restart();
+    expect(a.c).toBe(before);
+    expect(a.revealed).toBe(1);
+    const files = new Set(
+      Array.from({ length: 20 }, (_, s) => JSON.stringify(new CaseRound(7, new Rng(s)).c)),
     );
     expect(files.size).toBeGreaterThan(1);
   });

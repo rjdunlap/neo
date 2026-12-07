@@ -20,6 +20,9 @@ export const VOICE = {
   'observatory.instruct.6': [
     'A new file. Two watchers drew what they saw. Turn the sky and switch where you stand: which setting fits both drawings, or can’t you tell yet?',
   ],
+  'observatory.instruct.7': [
+    'A new file. One drawing is open and one is face down. Turn the sky and switch where you stand: which setting fits, or can’t you tell yet?',
+  ],
   'observatory.age': ['A model: millions of years squeezed into a slide.'],
   'observatory.depth': ['A model: how much dust the light must cross.'],
   'observatory.instruct.look': ['Which star would tell the two ages apart?'],
