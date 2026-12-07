@@ -107,6 +107,17 @@ export const VOICE = {
     "All {count} days share one wind and one thermometer, so it can't be {first}, {second}, then {third}.",
   ],
   'forecast.right.7': ['Yes! {near}, then {far}, then {outer}: {first}, {second}, {third}.'],
+  'forecast.lake.turn': ['Back at Lantern Lake, the wind can turn in the night. Forecast {count} days.'],
+  'forecast.rules.turn': [
+    "The wind can turn in the night, so there are {count} wind vanes. Tonight's wind brings its near island's sky tomorrow. Tomorrow night's wind brings its far island's sky across the lake, one step wetter: sun to cloud, cloud to rain. Freezing turns rain to snow.",
+  ],
+  'forecast.wind.tonight': ['Tonight the wind blows from the {side}, past {near}.'],
+  'forecast.wind.turns': ['Tomorrow night the wind turns. It blows from the {side}, from {far}.'],
+  'forecast.wind.holds': ['Tomorrow night the wind blows from the {side}, from {far}.'],
+  'forecast.ruledout.thermo': ["Both days share one thermometer, so it can't be {first} and then {second}."],
+  'forecast.right.8': [
+    "Yes! Tonight's wind brings {near}'s sky, and tomorrow night's brings {far}'s across the lake. {first}, then {second}.",
+  ],
   'forecast.real': [
     'Real weather is trickier. Forecasters use lots of measurements and computer models, and forecasts are still sometimes wrong.',
   ],
