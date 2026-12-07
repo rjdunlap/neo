@@ -124,7 +124,7 @@ Made with a throwaway script while writing this definition (the build's rule tes
 1. **Levels 1–3 as a registered, upright-ready game** (built; new-game tier): `logic.ts` with the grid, path, sticking, popping, dropping, loading, windows, solver and layout, their rule tests and `upright.test.ts`, the scene, art, sound, voice lines, how-to card with ghost finger, registry and land, plus a `browser-check.mjs` case and its README row. Its `BandLevels` caps the table at 3 (`prek: { min: 1, max: 3 }`, `school: { min: 2, max: 3 }`). One filtered scripted play upright at 390 × 844 (level 1, then level 3 with one miss and one hint) and one upright screenshot.
 2. **Levels 4–5** (new rules on the existing interaction): the bunch boards, the neck filter, the short path at level 5 with its full-path hint, voice and how-to steps, and the full ranges above.
 
-Later, as proposals only: a swap between the loaded and waiting bubble (a school choice), a grown-up rung that brings every friend down in as few shots as a reference player (like Memory Match's par course; [defined](bubble-cannon-fewest-shots.md) and built as level 6, *Fewest shots*), boards she builds for the pet to solve, and stone bubbles that never pop and only come down in a drop.
+Later, as proposals only: a swap between the loaded and waiting bubble (a school choice), a grown-up rung that brings every friend down in as few shots as a reference player (like Memory Match's par course; [defined](bubble-cannon-fewest-shots.md) and built as level 6, *Fewest shots*), boards she builds for the pet to solve, and stone bubbles that never pop and only come down in a drop ([defined](bubble-cannon-stone-bubbles.md) as school level 7, *Stone bubbles*).
 
 ## Phone playtest questions
 
