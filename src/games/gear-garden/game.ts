@@ -18,12 +18,14 @@ import {
   handleArt,
   miniMachine,
   panelArt,
+  requestArt,
   socketArt,
   trayArt,
 } from './art';
 import {
   centre,
   choiceLayout,
+  controlFor,
   dropsInGap,
   FLOWER_COLORS,
   gapOf,
@@ -38,6 +40,7 @@ import {
   phases,
   planFor,
   roundFor,
+  SIGN_DROP,
   TIP,
   toScreen,
   type GearLayout,
@@ -61,6 +64,8 @@ interface Anim {
   delta: number[];
   t: number;
   moved: boolean;
+  /** Level 4: the flower turned the way its sign asks (always true when nothing is asked). */
+  matched: boolean;
 }
 
 class GearGarden implements Game {
@@ -84,6 +89,7 @@ class GearGarden implements Game {
   private layoutNow: GearLayout | null = null;
   private stillSaid = false;
   private directionSaid = false;
+  private oppositeSaid = false;
   private backShown = false;
   private relayout = false;
 
@@ -155,13 +161,16 @@ class GearGarden implements Game {
   start() {
     if (this.plan.level === 3 && this.ctx.lesson && !this.lesson.played) return void this.playLesson();
     this.openStep();
-    void this.ctx.instruct(
-      this.plan.level === 1
-        ? 'gears.instruct.turn'
-        : this.plan.level === 2
-          ? 'gears.instruct.gap'
-          : 'gears.instruct.choose',
-    );
+    void this.ctx.instruct(this.firstLine);
+  }
+
+  /** What the round asks first: turn (level 1), mend (level 2) or pick a machine (levels 3–4). */
+  private get firstLine() {
+    return this.plan.level === 1
+      ? 'gears.instruct.turn'
+      : this.plan.level === 2
+        ? 'gears.instruct.gap'
+        : 'gears.instruct.choose';
   }
 
   destroy() {
@@ -210,6 +219,7 @@ class GearGarden implements Game {
     this.tally.next(this.index);
     this.stillSaid = false;
     this.directionSaid = false;
+    this.oppositeSaid = false;
     this.opened = null;
     const s = this.step;
     this.machine = s.kind === 'one' ? new Machine(s.machine) : null;
@@ -224,9 +234,10 @@ class GearGarden implements Game {
     this.tally.touched();
     this.stillSaid = false;
     this.directionSaid = false;
+    this.oppositeSaid = false;
     // The first pick answers "Pick a machine to fix!": what to do with the open machine becomes the instruction the
-    // guide repeats. A switch to the other machine keeps it (each has one gap).
-    if (!this.opened) void this.ctx.instruct('gears.instruct.gap');
+    // guide repeats (at level 4, mend it and turn the flower the way its sign points). A switch keeps it.
+    if (!this.opened) void this.ctx.instruct(s.pair.a.want ? 'gearway.instruct' : 'gears.instruct.gap');
     this.opened = which;
     this.machine = new Machine(which === 'a' ? s.pair.a : s.pair.b);
     sfx.whoosh();
@@ -251,7 +262,7 @@ class GearGarden implements Game {
     if (this.finished) return;
     const { open, other } = this.specs;
     if (!open || !this.machine) return this.buildChoice();
-    const l = gearLayout(this.view, open.board, other !== null);
+    const l = gearLayout(this.view, open.board, other !== null, open.want !== undefined);
     this.layoutNow = l;
     if (!l) return;
     const m = this.machine;
@@ -295,6 +306,12 @@ class GearGarden implements Game {
     this.flower = flowerArt(open.flower, open.color, l.r, m.progress);
     this.flower.position.set(outAt.x, outAt.y);
     deco.addChild(this.flower);
+    // Level 4: the flower's sign, standing still under it, asks which way to turn.
+    if (open.want) {
+      const sign = requestArt(l.r, open.want);
+      sign.position.set(outAt.x, outAt.y + SIGN_DROP * l.r);
+      deco.addChild(sign);
+    }
     this.syncAngles(m.turns);
 
     if (gapIdx >= 0) {
@@ -480,8 +497,8 @@ class GearGarden implements Game {
   private turn(dir: 1 | -1) {
     const m = this.machine!;
     const from = [...m.turns];
-    const { delta, moved } = m.turn(dir);
-    this.anim = { from, delta, t: 0, moved };
+    const { delta, moved, matched } = m.turn(dir);
+    this.anim = { from, delta, t: 0, moved, matched };
     this.arrows.removeChildren().forEach((c) => c.destroy({ children: true }));
     sfx.ratchet(dir === 1 ? 3 : 1);
   }
@@ -537,6 +554,15 @@ class GearGarden implements Game {
         .stroke({ width: 8, color: swatch.yellow.fill });
       if (this.loose && !this.drag?.dragging) this.loose.rotation = Math.sin(this.clock * 9) * 0.12;
     }
+    // Level 4, mended: the glow goes on the control that turns the flower the way its sign asks.
+    if (this.tally.glowing && m?.spec.want && m.looseIn && l && !this.finished) {
+      const back = helpFor(m) === 'back';
+      const at = back ? centre(l.back) : this.handle ? { x: this.handle.x, y: this.handle.y } : null;
+      if (at)
+        this.glow
+          .circle(at.x, at.y, (back ? l.back.w / 2 + 10 : l.r * 1.2) * (1 + 0.05 * Math.sin(this.clock * 5)))
+          .stroke({ width: 8, color: swatch.yellow.fill });
+    }
   }
 
   /** A quarter turn has finished: arrows, sounds, the accounting, a bloom or the next queued turn. */
@@ -562,14 +588,22 @@ class GearGarden implements Game {
         void this.ctx.say(m.sameWay ? 'gears.same' : 'gears.other');
       }
     }
-    const verdict = this.tally.turned(a.moved);
+    // Level 4: a connected turn the other way from the sign moves the flower but adds no bloom; it is a free trial.
+    const opposite = a.moved && !a.matched;
+    const verdict = opposite ? this.tally.opposite() : this.tally.turned(a.moved);
     if (!a.moved && !this.stillSaid && verdict === null) {
       this.stillSaid = true;
       void this.ctx.say('gears.still');
     }
-    if (verdict === 'glow') void this.ctx.say('gears.hint');
+    if (opposite && !this.oppositeSaid && verdict === null) {
+      this.oppositeSaid = true;
+      void this.ctx.say('gearway.opposite');
+    }
+    if (verdict === 'glow') void this.ctx.say(m.looseIn ? this.turnHint(m) : 'gears.hint');
     if (verdict === 'install') {
       this.queued = null;
+      // Mended already (level 4): the machine turns once the way the sign asks, by itself.
+      if (m.looseIn && m.spec.want) return this.turn(controlFor(board, m.spec.want));
       void this.autoPlace();
     }
     if (m.bloomed) {
@@ -638,7 +672,7 @@ class GearGarden implements Game {
     this.busy = false;
     this.index++;
     this.openStep();
-    if (this.plan.level === 3) void this.ctx.instruct('gears.instruct.choose');
+    if (this.plan.level >= 3) void this.ctx.instruct('gears.instruct.choose');
   }
 
   /** A friend comes to sniff the flower. */
@@ -707,7 +741,7 @@ class GearGarden implements Game {
     const s = this.step;
     const rects = choiceLayout(this.view);
     if (s.kind !== 'choice' || !rects) return;
-    (['a', 'b'] as const).forEach((which, i) => {
+    (s.pair.swap ? (['b', 'a'] as const) : (['a', 'b'] as const)).forEach((which, i) => {
       const spec = s.pair[which];
       const r: Rect = rects[i];
       const node = new Container();
@@ -718,6 +752,13 @@ class GearGarden implements Game {
       pic.scale.set(Math.min(1, (r.w - 40) / Math.max(1, pic.width), (r.h - 40) / Math.max(1, pic.height)));
       bg.eventMode = pic.eventMode = 'none';
       node.addChild(bg, pic);
+      // Level 4: the sign that asks which way, in the panel's corner, so the request is seen before choosing.
+      if (spec.want) {
+        const sign = requestArt(44, spec.want);
+        sign.eventMode = 'none';
+        sign.position.set(r.w / 2 - 50, -r.h / 2 + 34);
+        node.addChild(sign);
+      }
       node.hitArea = new Rectangle(-r.w / 2, -r.h / 2, r.w, r.h);
       onTap(node, () => {
         void this.bounce(node);
@@ -874,9 +915,17 @@ class GearGarden implements Game {
     }
     // Lap's level: the handle turning by itself is a demonstration, not a hint.
     if (!this.plan.anywhere) this.tally.asked();
-    void this.ctx.say(help === 'place' ? 'gears.hint' : 'gears.instruct.turn');
+    const m = this.machine!;
+    void this.ctx.say(
+      help === 'place' ? 'gears.hint' : m.spec.want ? this.turnHint(m) : 'gears.instruct.turn',
+    );
     if (help === 'place') void this.autoPlace();
-    else this.pressTurn(1);
+    else this.pressTurn(help === 'back' ? -1 : 1);
+  }
+
+  /** Level 4's turning hint: the machine face or the round arrow, whichever turns the flower the sign's way. */
+  private turnHint(m: Machine) {
+    return helpFor(m) === 'back' ? 'gearway.hint.back' : 'gearway.hint.turn';
   }
 
   hintLabel = 'Show a hint';
@@ -889,16 +938,13 @@ class GearGarden implements Game {
     this.backShown = false;
     this.index = 0;
     this.openStep();
-    void this.ctx.instruct(
-      this.plan.level === 1
-        ? 'gears.instruct.turn'
-        : this.plan.level === 2
-          ? 'gears.instruct.gap'
-          : 'gears.instruct.choose',
-    );
+    void this.ctx.instruct(this.firstLine);
   }
 
-  /** The ghost finger: open machine B, carry the loose gear to the gap, then tap the face (one Turn-back on the second flower). */
+  /**
+   * The ghost finger: open machine B, carry the loose gear to the gap, then tap the face (one Turn-back on the second
+   * flower). At level 4 it turns with whichever control makes the flower go the way its sign asks.
+   */
   /** Guided first play: its demonstration turns the gear back once, so the hand shows the next real step. The bot's own flags are put back. */
   showMove(): TouchIntent | null {
     const backShown = this.backShown;
@@ -919,6 +965,7 @@ class GearGarden implements Game {
       const at = toScreen(l, m.spec.board.sockets[gapOf(m.spec.board)]);
       return { drag: { on: this.loose }, to: { on: this.ctx.stage, x: at.x, y: at.y } };
     }
+    if (help === 'back') return this.back ? { tap: { on: this.back } } : null;
     if (this.plan.level === 1 && this.index === 1 && m.progress === 2 && !this.backShown && this.back) {
       this.backShown = true;
       return { tap: { on: this.back } };

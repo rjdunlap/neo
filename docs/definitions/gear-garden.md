@@ -1,6 +1,6 @@
 # Gear Garden (definition)
 
-**Built:** levels 1–3 ([PR #933](https://github.com/rjdunlap/neo/pull/933)); to build levels 4–5, read [Turn this way and Big and small](#turn-this-way-and-big-and-small-levels-45).
+**Built:** levels 1–3 ([PR #933](https://github.com/rjdunlap/neo/pull/933)) and level 4 ([PR #2797](https://github.com/rjdunlap/neo/pull/2797)); to build level 5, read [Turn this way and Big and small](#turn-this-way-and-big-and-small-levels-45).
 
 Levels 1–3 were defined as slice 1 of the [machines-and-tools study](../deep-dives/subjects/machines-tools.md#build-slices-in-order). Gear Garden is a child game in Painted Canyon, the Treehouse fallback after Tinker Lab filled.
 

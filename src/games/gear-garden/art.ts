@@ -127,6 +127,32 @@ export function arrowArt(r: number, dir: 1 | -1, color: number): Graphics {
   return g;
 }
 
+/** The request arrow's colour (level 4), kept apart from the blue arrow that shows how the flower actually turned. */
+export const REQUEST_COLOR = swatch.purple.line;
+
+/**
+ * Level 4's request: a small signpost holding the same round-arrow symbol as `arrowArt` (+1 clockwise on screen),
+ * centred on the board, for a gear of pitch radius r. It stands still; only the blue arrow shows real turns.
+ */
+export function requestArt(r: number, want: 1 | -1): Container {
+  const c = new Container();
+  const w = 1.3 * r;
+  const h = 0.6 * r;
+  const post = new Graphics()
+    .moveTo(0, h / 2)
+    .lineTo(0, h / 2 + 0.2 * r)
+    .stroke(stroke(wood.line, Math.max(6, r * 0.1)));
+  const board = new Graphics()
+    .roundRect(-w / 2, -h / 2, w, h, Math.max(8, r * 0.14))
+    .fill(cream)
+    .stroke(stroke(wood.line, Math.max(3, r * 0.05)));
+  const arrow = arrowArt(0.36 * r, want, REQUEST_COLOR);
+  // arrowArt's arc sits above its centre (radius 1.38 of its r); this centres the arc on the board.
+  arrow.y = 0.36 * r * 1.38 * 0.85;
+  c.addChild(post, board, arrow);
+  return c;
+}
+
 /** The wooden machine face behind the gears. */
 export function panelArt(w: number, h: number): Graphics {
   return new Graphics()

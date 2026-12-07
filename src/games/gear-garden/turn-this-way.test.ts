@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
-import { BLOOM_TURNS, controlFor, helpFor, lineBoard, Machine, roundFor, type Role } from './logic';
+import { computeView, NO_INSETS } from '../../engine/view';
+import {
+  BLOOM_TURNS,
+  controlFor,
+  GearTally,
+  gearLayout,
+  helpFor,
+  lineBoard,
+  Machine,
+  outputOf,
+  roundFor,
+  SIGN_DROP,
+  type Role,
+} from './logic';
 
 /** Level 4, Turn this way: the flower's arrow asks for a direction, and only turns that way bloom it. */
 const BOARDS: Role[][] = [
@@ -82,5 +95,48 @@ describe('turn this way', () => {
     m.place(true);
     expect(m.turn(-1).matched).toBe(true);
     expect(helpFor(m)).toBe('turn');
+  });
+});
+
+describe('turn this way: help and layout', () => {
+  it('a connected opposite turn is its own trial: two glow (one hint), two more turn it for her, still one hint', () => {
+    const t = new GearTally();
+    t.next(0);
+    t.placed();
+    expect(t.opposite()).toBeNull();
+    expect(t.opposite()).toBe('glow');
+    expect(t.glowing).toBe(true);
+    expect(t.opposite()).toBeNull();
+    expect(t.opposite()).toBe('install');
+    expect(t.hints).toBe(1);
+  });
+
+  it('still trials before mending and opposite trials after share the one counted hint per case', () => {
+    const t = new GearTally();
+    t.next(0);
+    t.turned(false);
+    t.touched();
+    expect(t.turned(false)).toBe('glow');
+    t.touched();
+    t.placed();
+    expect(t.glowing).toBe(false);
+    expect(t.opposite()).toBe('glow');
+    expect(t.hints).toBe(1);
+  });
+
+  it('every level-4 machine fits with its sign on wide and upright phones, at least as large as the smallest gear', () => {
+    const views = [computeView(844, 390, NO_INSETS, true), computeView(390, 844, NO_INSETS, true)];
+    for (const v of views)
+      for (let seed = 1; seed <= 20; seed++)
+        for (const step of roundFor(4, new Rng(seed)))
+          if (step.kind === 'choice')
+            for (const m of [step.pair.a, step.pair.b]) {
+              const l = gearLayout(v, m.board, true, true);
+              expect(l, `${v.w} x ${v.h}`).not.toBeNull();
+              // The sign's foot stays on the machine face.
+              const out = m.board.sockets[outputOf(m.board)];
+              const foot = l!.origin.y + (out.y + SIGN_DROP + 0.5) * l!.r;
+              expect(foot).toBeLessThanOrEqual(l!.face.y + l!.face.h + 0.01);
+            }
   });
 });

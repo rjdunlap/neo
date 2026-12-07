@@ -413,6 +413,15 @@ export class GearTally {
     return null;
   }
 
+  /**
+   * Level 4: a connected turn the other way from the flower's sign. Each one is its own trial (she sees the actual arrow
+   * every time), so two of them glow the control that reaches the sign, and two more turn it for her.
+   */
+  opposite(): 'glow' | 'install' | null {
+    this.inTrial = false;
+    return this.turned(false);
+  }
+
   /** She touched the loose gear or opened the other machine: the trial in progress ends. */
   touched() {
     this.inTrial = false;
@@ -444,17 +453,20 @@ export const BACK_SIZE = 116;
 export const CARD_SIZE = 130;
 export const MAX_R = 90;
 export const MIN_R = 45;
+/** Level 4: board units kept below the flower for its request sign (the sign's centre is `SIGN_DROP` under the flower). */
+export const SIGN_ROOM = 0.95;
+export const SIGN_DROP = TIP + 0.42;
 const M = 20;
 
-/** Board extents in pitch radii, including tips and the flower's head over the output. */
-export function extent(board: Board) {
+/** Board extents in pitch radii, including tips and the flower's head over the output (and level 4's sign under it). */
+export function extent(board: Board, request = false) {
   const xs = board.sockets.map((s) => s.x);
   const ys = board.sockets.map((s) => s.y);
   return {
     x0: Math.min(...xs) - TIP,
     x1: Math.max(...xs) + TIP,
     y0: Math.min(...ys) - TIP,
-    y1: Math.max(...ys) + TIP,
+    y1: Math.max(...ys) + TIP + (request ? SIGN_ROOM : 0),
   };
 }
 
@@ -486,10 +498,11 @@ export function corners(v: View): Rect[] {
 /**
  * Where everything goes for one board: the largest gear radius up to 90 at which the machine, the tray (when the board has
  * a gap), Turn-back and (level 3) the other-machine card all fit clear of the corners. A wide view keeps a column on the
- * right; an upright one puts the tray at the bottom. Null rather than a radius below 45.
+ * right; an upright one puts the tray at the bottom. `request` (level 4) keeps room under the flower for its sign. Null
+ * rather than a radius below 45.
  */
-export function gearLayout(v: View, board: Board, withCard = false): GearLayout | null {
-  const e = extent(board);
+export function gearLayout(v: View, board: Board, withCard = false, request = false): GearLayout | null {
+  const e = extent(board, request);
   const bw = e.x1 - e.x0;
   const bh = e.y1 - e.y0;
   const hasGap = board.sockets.some((s) => s.role === 'gap');
