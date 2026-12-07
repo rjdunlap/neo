@@ -27,12 +27,18 @@ export const HOW_TO: GameHowTo = {
       to: 5,
     },
     { text: 'Tap each friend who glows.', from: 5, to: 5 },
+    {
+      text: 'Tap the dial that fits the covered knot: in clear water each knot leaves half the light, in cloudy water a quarter.',
+      from: 6,
+      to: 6,
+    },
   ],
   finish: [
     { text: 'The round ends when the third seaweed is growing.', from: 1, to: 2 },
     { text: 'The round ends when the seaweed is growing in both coves.', from: 3, to: 3 },
     { text: 'The round ends when the third dial is uncovered.', from: 4, to: 4 },
     { text: "The round ends when the third dive's glowing friends have swum up.", from: 5, to: 5 },
+    { text: 'The round ends when the fourth dial is uncovered.', from: 6, to: 6 },
   ],
   note: [
     {
@@ -49,6 +55,11 @@ export const HOW_TO: GameHowTo = {
       text: 'Hooding is free, and so is tapping a friend before she has looked in the dark or where daylight reaches. Which pretend friend glows changes every dive; in the real dark deep many fish, squid and jellies make their own light. Moving up means she used the test, not that she knows which real animals glow.',
       from: 5,
       to: 5,
+    },
+    {
+      text: 'About 8 and up. The first question in each cove never counts. Half and a quarter are pretend numbers; in the real sea light also fades by a share at each step, faster in cloudy water.',
+      from: 6,
+      to: 6,
     },
     {
       text: 'Moving the lantern is free, and so is planting where she has not measured. A lit ledge that is not the deepest is not a miss. Petals are pretend numbers: in the real sea, seaweed lives in the lit water near the top.',
