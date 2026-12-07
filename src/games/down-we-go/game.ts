@@ -9,6 +9,7 @@ import type { View } from '../../engine/view';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
   dialArt,
+  dialHintArt,
   friendArt,
   glowFishArt,
   hoodArt,
@@ -31,18 +32,24 @@ import {
 } from './glow';
 import { downLayout, type DownLayout } from './layout';
 import {
+  PETALS,
   aboveKnot,
   canGrow,
   compare,
   deepest,
-  fade,
+  fadeFrom,
   halfOf,
   hintKnot,
+  isFreeDialQuestion,
   lightKind,
+  quarterOf,
   questionsFor,
   roundFor,
+  shareOf,
+  sixteenQuestions,
   type DialQ,
   type Dive,
+  type Water,
 } from './logic';
 
 /** Spoken once a session: the first finish's reason, and the glowing fish. */
@@ -51,6 +58,7 @@ let cloudySaid = false;
 let limitsSaid = false;
 let blueSaid = false;
 let why5Said = false;
+let share16Said = false;
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 function water(t: number, cloudy = false): number {
@@ -62,11 +70,12 @@ function water(t: number, cloudy = false): number {
 
 class DownWeGo implements Game {
   private readonly dives: Dive[];
-  private readonly qs: DialQ[] = [];
+  private readonly qs: (DialQ & { water?: Water })[] = [];
   private qi = 0;
   private predicted = false;
   private predicting = false;
   private revealed = false;
+  private peek = false;
   private hintSplit = false;
   private glowCard: number | null = null;
   private cards: Container[] = [];
@@ -118,8 +127,21 @@ class DownWeGo implements Game {
     this.view = ctx.view;
     this.dives = ctx.level >= 4 ? [] : roundFor(ctx.level, ctx.rng, !!ctx.demo);
     if (ctx.level === 4) this.qs = questionsFor(ctx.rng);
+    if (ctx.level === 6) this.qs = sixteenQuestions(ctx.rng);
     if (ctx.level === 5) this.glowDives = glowRound(ctx.band === 'prek' ? 'prek' : 'school', ctx.rng);
     ctx.stage.addChild(this.root);
+  }
+
+  private isDialMode(): boolean {
+    return this.ctx.level === 4 || this.ctx.level === 6;
+  }
+
+  private isFreeQuestion(): boolean {
+    return isFreeDialQuestion(this.ctx.level, this.qi);
+  }
+
+  private currentQ(): DialQ & { water?: Water } {
+    return this.qs[Math.min(this.qi, this.qs.length - 1)];
   }
 
   start() {
@@ -127,7 +149,7 @@ class DownWeGo implements Game {
   }
 
   private begin() {
-    if (this.ctx.level === 4) return this.beginQuestion();
+    if (this.isDialMode()) return this.beginQuestion();
     if (this.ctx.level === 5) return this.beginGlow();
     this.d = this.dives[this.idx];
     this.predicting = this.ctx.level === 3 && this.idx === 1 && !this.predicted;
@@ -176,7 +198,9 @@ class DownWeGo implements Game {
 
   private beginQuestion() {
     const q = this.qs[this.qi];
-    this.d = { light: fade('clear'), need: 1, water: 'clear' };
+    const w = q.water ?? 'clear';
+    const top = this.ctx.level === 6 ? 16 : PETALS;
+    this.d = { light: fadeFrom(top, w), need: 1, water: w };
     this.measured = this.d.light.map(() => true);
     this.at = 0;
     this.wrongs = 0;
@@ -184,10 +208,28 @@ class DownWeGo implements Game {
     this.glowCard = null;
     this.hintSplit = false;
     this.revealed = false;
+    this.peek = false;
     this.busy = false;
+    this.root.position.set(0, 0);
+    this.root.alpha = 1;
     this.build();
     this.lantern.y = this.L.knots[Math.max(0, aboveKnot(q))].y;
-    if (this.qi === 0) void this.ctx.instruct('down.instruct.4');
+    if (this.ctx.level === 4) {
+      if (this.qi === 0) void this.ctx.instruct('down.instruct.4');
+      return;
+    }
+    if (this.qi === 0) void this.ctx.instruct('downsixteen.instruct.clear');
+    else if (this.qi === 2) {
+      if (!cloudySaid) {
+        cloudySaid = true;
+        void this.ctx.say('down.cloudy').then(() => {
+          if (this.ctx.alive && !this.finished && this.qi === 2)
+            return this.ctx.instruct('downsixteen.instruct.cloudy');
+        });
+      } else {
+        void this.ctx.instruct('downsixteen.instruct.cloudy');
+      }
+    }
   }
 
   // Building -----------------------------------------------------------------------------
@@ -290,7 +332,7 @@ class DownWeGo implements Game {
       this.root.addChild(c);
       return c;
     });
-    this.knotHits = (this.ctx.level === 4 ? [] : L.knots).map((p, k) => {
+    this.knotHits = (this.isDialMode() ? [] : L.knots).map((p, k) => {
       const c = new Container();
       c.position.set(p.x, p.y);
       c.addChild(new Graphics().rect(-60, -L.band / 2, 120, L.band).fill({ color: 0xffffff, alpha: 0.001 }));
@@ -313,7 +355,7 @@ class DownWeGo implements Game {
     this.lantern.position.set(L.ropeX, L.knots[this.at].y);
     this.glow = new Graphics();
     this.root.addChild(this.glow, this.lantern);
-    if (this.ctx.level !== 4)
+    if (!this.isDialMode())
       this.drag = draggable(this.lantern, this.ctx.tw, {
         lift: 0,
         keepGrab: true,
@@ -428,8 +470,9 @@ class DownWeGo implements Game {
         this.plates.push(c);
       });
     }
-    if (lvl === 4) {
-      const q = this.qs[this.qi];
+    if (this.isDialMode()) {
+      const q = this.currentQ();
+      const six = lvl === 6;
       this.cards = q.options.map((opt, i) => {
         const c = new Container();
         c.addChild(
@@ -437,7 +480,7 @@ class DownWeGo implements Game {
             .roundRect(-L.card.w / 2, -L.card.h / 2, L.card.w, L.card.h, 22)
             .fill(0x35508f)
             .stroke({ width: 4, color: swatch.teal.line }),
-          dialArt(opt, 52),
+          dialArt(opt, six ? 62 : 52, false, six ? 16 : PETALS),
         );
         c.position.set(L.cards[i].x, L.cards[i].y);
         c.hitArea = new Rectangle(-L.card.w / 2, -L.card.h / 2, L.card.w, L.card.h);
@@ -457,21 +500,36 @@ class DownWeGo implements Game {
   }
 
   private drawDials() {
+    const six = this.ctx.level === 6;
+    const dialR = six ? this.L.dialR6 : this.L.dialR;
+    const petals = six ? 16 : PETALS;
     this.dials.forEach((g, k) => {
       g.removeChildren().forEach((c) => c.destroy());
-      if (this.ctx.level === 4) {
-        const q = this.qs[this.qi];
+      if (this.isDialMode()) {
+        const q = this.currentQ();
         const val = q.shown[k];
         if (val === undefined) return;
-        if (val === null && !this.revealed) return void g.addChild(shellArt(this.L.dialR));
-        g.addChild(dialArt(val ?? q.answer, this.L.dialR));
-        if (this.hintSplit && k === aboveKnot(q))
+        if (val === null && !this.revealed) {
+          if (this.peek) {
+            g.addChild(dialArt(q.answer, dialR, false, petals));
+            const sh = shellArt(dialR);
+            sh.position.set(dialR * 0.45, -dialR * 0.45);
+            sh.alpha = 0.85;
+            g.addChild(sh);
+            return;
+          }
+          return void g.addChild(shellArt(dialR));
+        }
+        if (this.hintSplit && k === aboveKnot(q)) {
+          if (six)
+            return void g.addChild(dialHintArt(val ?? q.answer, dialR, shareOf(q.water ?? 'clear') as 2 | 4));
+          g.addChild(dialArt(val ?? q.answer, dialR, false, petals));
           g.addChild(
-            new Graphics()
-              .moveTo(0, -this.L.dialR)
-              .lineTo(0, this.L.dialR)
-              .stroke({ width: 5, color: swatch.blue.line }),
+            new Graphics().moveTo(0, -dialR).lineTo(0, dialR).stroke({ width: 5, color: swatch.blue.line }),
           );
+          return;
+        }
+        g.addChild(dialArt(val ?? q.answer, dialR, false, petals));
         return;
       }
       g.addChild(dialArt(this.measured[k] ? this.d.light[k] : 0, this.L.dialR, !this.measured[k]));
@@ -748,22 +806,40 @@ class DownWeGo implements Game {
     this.begin();
   }
 
-  /** Level 4: a dial card. The first question never counts; from the second a wrong card is one miss. */
+  private sayHintFor(w: Water, above: number) {
+    return w === 'cloudy'
+      ? this.ctx.say('down.hint.6', { n: above, quarter: quarterOf(above) })
+      : this.ctx.say('down.hint.4', { n: above, half: halfOf(above) });
+  }
+
+  /** Levels 4 and 6: a dial card. The first question in each cove never counts; later questions count 1 miss per wrong card. */
   private async onCard(i: number) {
     if (this.busy || this.finished) return;
     const q = this.qs[this.qi];
+    const w = q.water ?? 'clear';
     const opt = q.options[i];
+    const free = this.isFreeQuestion();
     this.busy = true;
     if (opt !== q.answer) {
-      sfx.boing();
       const above = q.shown[aboveKnot(q)] as number;
-      if (this.qi > 0) {
+      if (this.ctx.level === 6 && free) {
+        sfx.pop(5);
+        this.revealed = true;
+        this.drawDials();
+        await this.sayHintFor(w, above);
+        if (!this.ctx.alive) return;
+        this.busy = false;
+        return;
+      }
+      sfx.boing();
+      if (!free) {
         this.misses++;
         this.wrongs++;
       }
       this.hintSplit = true;
+      if (this.ctx.level === 6) this.peek = true;
       this.drawDials();
-      await this.ctx.say('down.hint.4', { n: above, half: halfOf(above) });
+      await this.sayHintFor(w, above);
       if (!this.ctx.alive) return;
       if (this.wrongs >= 2 && !this.glowed) {
         this.glowed = true;
@@ -775,17 +851,35 @@ class DownWeGo implements Game {
     }
     sfx.tada();
     this.glowCard = null;
+    this.peek = false;
     this.revealed = true;
     this.drawDials();
     await this.ctx.tw.to(this.lantern, { y: this.L.knots[q.at].y }, { duration: 0.5, ease: ease.outBack });
     if (!this.ctx.alive) return;
-    await this.ctx.say('down.dial.right');
+    await this.ctx.say(
+      this.ctx.level === 6 && w === 'cloudy' ? 'downsixteen.right.cloudy' : 'down.dial.right',
+    );
     if (!this.ctx.alive) return;
     await this.ctx.tw.wait(0.4);
     if (!this.ctx.alive) return;
     this.qi++;
-    if (this.qi < this.qs.length) return void this.beginQuestion();
+    if (this.qi < this.qs.length) {
+      if (this.ctx.level === 6 && this.qi === 2) {
+        await this.ctx.tw.to(this.root, { x: -120, alpha: 0.2 }, { duration: 0.3, ease: ease.inOutSine });
+        if (!this.ctx.alive) return;
+      }
+      return void this.beginQuestion();
+    }
     this.finished = true;
+    if (this.ctx.level === 6) {
+      await this.ctx.tw.to(this.lantern, { y: this.L.knots[0].y }, { duration: 0.7 });
+      if (!this.ctx.alive) return;
+      if (!share16Said) {
+        share16Said = true;
+        await this.ctx.say('downsixteen.share');
+        if (!this.ctx.alive) return;
+      }
+    }
     if (!limitsSaid) {
       limitsSaid = true;
       await this.ctx.say('down.limits');
@@ -815,13 +909,13 @@ class DownWeGo implements Game {
   /** The pause sheet's "show a hint": the lantern goes to the deepest ledge's knot and its ledge glows. Counted once a press. */
   askForHint() {
     if (this.finished || this.busy || this.predicting) return;
-    if (this.ctx.level === 4) {
-      const q = this.qs[this.qi];
+    if (this.isDialMode()) {
+      const q = this.currentQ();
       const above = q.shown[aboveKnot(q)] as number;
       this.hints++;
       this.hintSplit = true;
       this.drawDials();
-      void this.ctx.say('down.hint.4', { n: above, half: halfOf(above) });
+      void this.sayHintFor(q.water ?? 'clear', above);
       return;
     }
     if (this.ctx.level === 5) {
@@ -909,9 +1003,11 @@ class DownWeGo implements Game {
       const deeper = compare(this.dives[0], this.dives[1]) === 'deeper';
       return { tap: { on: this.plates[deeper ? 0 : 1] }, pause: 0.8 };
     }
-    if (this.ctx.level === 4) {
-      const q = this.qs[this.qi];
-      return { tap: { on: this.cards[q.options.indexOf(q.answer)] }, pause: 0.8 };
+    if (this.isDialMode()) {
+      const q = this.currentQ();
+      const above = q.shown[aboveKnot(q)] as number;
+      const target = Math.floor(above / shareOf(q.water ?? 'clear'));
+      return { tap: { on: this.cards[q.options.indexOf(target)] }, pause: 0.8 };
     }
     if (this.ctx.level === 5) return this.glowMove();
     const d = this.d;

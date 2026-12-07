@@ -40,4 +40,15 @@ export const VOICE = {
   'down.why.5': [
     'Their light may help them find food, find a partner or stay safe. Scientists are still finding out.',
   ],
+  'downsixteen.instruct.clear': [
+    'This sun dial has sixteen petals. Each knot leaves half the light. Which dial is hiding?',
+  ],
+  'downsixteen.instruct.cloudy': [
+    'Now the water is cloudy. Each knot leaves only a quarter of the light. Which dial is hiding?',
+  ],
+  'downsixteen.right.cloudy': ['That is the one. In cloudy water each knot leaves a quarter.'],
+  'down.hint.6': ['A quarter of {n} is {quarter}.'],
+  'downsixteen.share': [
+    'In the real sea too, each step down leaves only part of the light, and cloudy water leaves less.',
+  ],
 };

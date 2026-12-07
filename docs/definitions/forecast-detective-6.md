@@ -187,7 +187,7 @@ If the batch cannot finish in one run, the model and tests land first as a draft
 
 ## Still later
 
-A third day (a second far island on each side, eight flaps) is now defined in [forecast-detective-7.md](forecast-detective-7.md). A wind that turns overnight would need its own definition. So would any real forecast language (fronts, pressure, lake-effect snow), with sources.
+A third day (a second far island on each side, eight flaps) is now defined in [forecast-detective-7.md](forecast-detective-7.md). A wind that turns overnight is now defined in [forecast-detective-8.md](forecast-detective-8.md). Any real forecast language (fronts, pressure, lake-effect snow) would need its own definition, with sources.
 
 ## Open decisions
 
