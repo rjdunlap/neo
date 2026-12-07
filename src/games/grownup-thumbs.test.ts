@@ -21,6 +21,7 @@ import {
   planFor as hopPlan,
   twoLayout,
 } from './frog-hop/logic';
+import { R as BUBBLE_R, RESTART as BUBBLE_RESTART } from './bubble-cannon/logic';
 import { gemLayout } from './gem-swap/game';
 import {
   BUTTON as ORBIT_BUTTON,
@@ -566,6 +567,11 @@ const MEASURE: Record<string, () => Size[]> = {
       ['button', Math.min(side(l.tabs.key), side(l.tabs.help), side(l.prev))],
     ];
   },
+  // Levels 5–6: bubbles 100 across on a board that is never scaled, and level 6's Start again button.
+  'bubble-cannon': () => [
+    ['bubble', BUBBLE_R * 2],
+    ['button', Math.min(BUBBLE_RESTART.w, BUBBLE_RESTART.h)],
+  ],
   'gem-swap': () => [
     ...grown(gemLevels.grownup!).map((level): Size => ['gem', gemLayout(v, gemPlan(level).size).pitch]),
     ['button', 88],
@@ -997,6 +1003,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'domino-pond': { px: 50.8, what: 'tray' },
   'fence-the-field': { px: 50.8, what: 'rail' },
   'frog-hop': { px: 52.8, what: 'lily pad' },
+  'bubble-cannon': { px: 48.8, what: 'button' },
   'gem-swap': { px: 44.7, what: 'button' },
   'box-balance': { px: 44.7, what: 'pile' },
   'mixing-room': { px: 48.8, what: 'button' },

@@ -1,6 +1,7 @@
 import type { View } from '../../engine/view';
 import type { Rng } from '../../engine/random';
 import type { BandLevels } from '../../progress/difficulty';
+import { PAR_BANK } from './par';
 
 /**
  * Bubble Cannon's rules (docs/definitions/bubble-cannon.md): a hex cluster hangs from a beam; the cannon sends a bubble
@@ -347,12 +348,157 @@ export function keepOrLoad(b: Board, waiting: Load, rng: Rng): Load {
   return loadNext(b, rng);
 }
 
+// ---- Level 6, Fewest shots (docs/definitions/bubble-cannon-fewest-shots.md) ----
+
+/** The reference player's precision floor: it only takes an outcome reachable over a stretch of aims this wide. */
+export const PAR_FLOOR = 6;
+/** The reference player finishes every bank board within this many shots (the board filter). */
+export const PAR_CAP = 12;
+export const PAR_RANGE = { min: 4, max: 9 } as const;
+
+/** A colour on the board with a working aim (`keepOrLoad`'s test). */
+export const works = (b: Board, load: Load): boolean =>
+  load !== 'rainbow' && coloursOn(b).includes(load) && AIMS.some((a) => useful(b, load, a));
+
+/**
+ * The loading rule: the next colour in the queue, from `pos`, that works on this board, skipping the others and wrapping
+ * round; the position moves past the colour it takes. The rainbow, position unchanged, when nothing in the queue works.
+ */
+export function parLoad(b: Board, queue: readonly Colour[], pos: number): { load: Load; pos: number } {
+  for (let i = 0; i < queue.length; i++) {
+    const at = (pos + i) % queue.length;
+    if (works(b, queue[at])) return { load: queue[at], pos: (at + 1) % queue.length };
+  }
+  return { load: 'rainbow', pos };
+}
+
+/** The cannon's two places at level 6: the loaded bubble, the waiting one, and where the queue stands. */
+export interface ParLoads {
+  load: Load;
+  waiting: Load;
+  pos: number;
+  /** The waiting colour no longer worked and was dropped (a soft bloop). */
+  dropped?: boolean;
+}
+
+/** A board's start: the rule loads the cannon, then fills the waiting place. */
+export function parStart(b: Board, queue: readonly Colour[]): ParLoads {
+  const first = parLoad(b, queue, 0);
+  const next = parLoad(b, queue, first.pos);
+  return { load: first.load, waiting: next.load, pos: next.pos };
+}
+
+/** After a shot (`b` the board it left): load the waiting colour if it still works, else drop it and run the rule; refill. */
+export function parStep(b: Board, queue: readonly Colour[], s: ParLoads): ParLoads {
+  const kept = works(b, s.waiting);
+  const first = kept ? { load: s.waiting, pos: s.pos } : parLoad(b, queue, s.pos);
+  const next = parLoad(b, queue, first.pos);
+  return { load: first.load, waiting: next.load, pos: next.pos, dropped: !kept && s.waiting !== 'rainbow' };
+}
+
+/** What an aim does, as one key: aims with the same key leave the same board. */
+const outcomeKey = (s: Shot) =>
+  s.drifted ? 'drift' : s.cell ? `${s.cell.r},${s.cell.c},${s.colour}` : 'burst';
+
+export interface Outcome {
+  /** The sampled aim at the middle of the stretch. */
+  aim: number;
+  width: number;
+  shot: Shot;
+}
+
+/** Every stretch of aims at least PAR_FLOOR wide that gives one outcome that pops something, with its middle aim. */
+export function wideOutcomes(b: Board, load: Load): Outcome[] {
+  const shots = AIMS.map((a) => shoot(b, load, a));
+  const out: Outcome[] = [];
+  let i = 0;
+  while (i < shots.length) {
+    let j = i;
+    const k = outcomeKey(shots[i]);
+    while (j + 1 < shots.length && outcomeKey(shots[j + 1]) === k) j++;
+    const width = (j - i + 1) * AIM_STEP;
+    const mid = i + Math.floor((j - i) / 2);
+    if (width >= PAR_FLOOR && shots[i].popped.length) out.push({ aim: AIMS[mid], width, shot: shots[mid] });
+    i = j + 1;
+  }
+  return out;
+}
+
+/**
+ * The reference player's aim: among outcomes reachable over at least PAR_FLOOR degrees, the most friends down, then the
+ * most bubbles, then the fewest bounces (`solve`'s order), then the widest stretch, then the smallest aim. Null when no
+ * stretch that wide pops anything (the board filter rejects such boards).
+ */
+export function parAim(b: Board, load: Load): number | null {
+  let best: Outcome | null = null;
+  for (const o of wideOutcomes(b, load))
+    if (
+      !best ||
+      score(o.shot) > score(best.shot) ||
+      (score(o.shot) === score(best.shot) && o.width > best.width)
+    )
+      best = o;
+  return best ? best.aim : null;
+}
+
+/** A bank entry: rows in `parseBoard`'s form and twelve queue letters (R B Y G). */
+export interface ParEntry {
+  rows: string[];
+  queue: string;
+}
+
+const QUEUE_COLOUR: Record<string, Colour> = { R: 'red', B: 'blue', Y: 'yellow', G: 'green' };
+export const parQueue = (e: ParEntry): Colour[] => [...e.queue].map((ch) => QUEUE_COLOUR[ch]);
+
+/** The reference player's aims through a board, or null when it needs an aim narrower than the floor or passes PAR_CAP. */
+export function parPlay(e: ParEntry): number[] | null {
+  const queue = parQueue(e);
+  let b = parseBoard(e.rows);
+  let s = parStart(b, queue);
+  const aims: number[] = [];
+  while (friendsOn(b).length) {
+    if (aims.length >= PAR_CAP) return null;
+    const a = parAim(b, s.load);
+    if (a === null) return null;
+    aims.push(a);
+    b = shoot(b, s.load, a).board;
+    if (friendsOn(b).length) s = parStep(b, queue, s);
+  }
+  return aims;
+}
+
+/** Par: how many shots the reference player takes. */
+export const parShots = (e: ParEntry): number | null => parPlay(e)?.length ?? null;
+
+/** Every bubble hangs from the beam, four colours, four friends of different kinds, rows 0–4 only. */
+export function parWellFormed(e: ParEntry): boolean {
+  const b = parseBoard(e.rows);
+  const held = anchored(b);
+  const friends = friendsOn(b);
+  return (
+    e.rows.length <= ROWS - 1 &&
+    e.queue.length === 12 &&
+    bubbles(b).every((x) => held.has(key(x)) && x.r < ROWS - 1) &&
+    coloursOn(b).length === 4 &&
+    friends.length === 4 &&
+    new Set(friends.map((f) => f.friend)).size === 4
+  );
+}
+
+/** The bank's filter: well formed, the first load is a colour, and par is in range with every shot at least 6° wide. */
+export function meetsPar(e: ParEntry): boolean {
+  if (!parWellFormed(e)) return false;
+  if (parStart(parseBoard(e.rows), parQueue(e)).load === 'rainbow') return false;
+  const par = parShots(e);
+  return par !== null && par >= PAR_RANGE.min && par <= PAR_RANGE.max;
+}
+
 // ---- Levels ----
 
 export interface Plan {
   level: number;
   name: string;
-  kind: 'match' | 'post' | 'bunch';
+  kind: 'match' | 'post' | 'bunch' | 'par';
   /** Rows the board may fill: full rows for match and post boards, the deepest bunch row + 1 for bunch boards. */
   rows: number;
   colours: number;
@@ -371,7 +517,8 @@ export interface Plan {
     | 'bubble-cannon.instruct-match'
     | 'bubble-cannon.instruct-post'
     | 'bubble-cannon.instruct-bunch'
-    | 'bubble-cannon.instruct-bounce';
+    | 'bubble-cannon.instruct-bounce'
+    | 'bubble-cannon.instruct-par';
 }
 
 export const PLANS: readonly Plan[] = [
@@ -436,12 +583,25 @@ export const PLANS: readonly Plan[] = [
     shortPath: true,
     instruct: 'bubble-cannon.instruct-bounce',
   },
+  {
+    level: 6,
+    name: 'Fewest shots',
+    kind: 'par',
+    rows: 5,
+    colours: 4,
+    floor: PAR_FLOOR,
+    cap: PAR_CAP,
+    counts: true,
+    friends: 4,
+    instruct: 'bubble-cannon.instruct-par',
+  },
 ];
 
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 2 },
   prek: { min: 1, max: 4 },
   school: { min: 2, max: 5 },
+  grownup: { min: 5, max: 6 },
 };
 
 export const planFor = (level: number): Plan => PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
@@ -459,6 +619,8 @@ export interface Round {
   necks?: Cell[];
   /** True when every seeded try failed and the authored board stood in (a test asserts this never happens). */
   fallback?: boolean;
+  /** Level 6: the bank board drawn, its colour queue and its par. */
+  par?: { index: number; queue: Colour[]; par: number };
 }
 
 /** Parse rows like `"R R B B. Y"`: R B Y G a colour, a lowercase friend initial after it (`Rd` a duck in red), `.` empty. */
@@ -679,6 +841,7 @@ function spreadPick<T extends Cell>(rng: Rng, spots: T[], n: number): T[] {
 /** One board: the authored first board, then seeded ones that meet the plan (at most 50 tries, then the authored one). */
 export function makeBoard(level: number, index: number, rng: Rng): Round {
   const plan = planFor(level);
+  if (plan.kind === 'par') return bankRound(rng.int(0, PAR_BANK.boards.length - 1));
   const authored = AUTHORED[plan.level];
   if (index === 0) return { ...authored, board: cloneBoard(authored.board) };
   for (let t = 0; t < 50; t++) {
@@ -688,7 +851,21 @@ export function makeBoard(level: number, index: number, rng: Rng): Round {
   return { ...authored, board: cloneBoard(authored.board), fallback: true };
 }
 
+/** Level 6: bank board `index` as drawn, with its queue and par (the reference player's count, worked out here). */
+export function bankRound(index: number): Round {
+  const e = PAR_BANK.boards[index];
+  const board = parseBoard(e.rows);
+  const queue = parQueue(e);
+  const first = parStart(board, queue).load as Colour;
+  return { board, first, par: { index, queue, par: parShots(e) ?? PAR_CAP } };
+}
+
 export function roundBoards(level: number, rng: Rng): Round[] {
+  if (planFor(level).kind === 'par')
+    return rng
+      .shuffle(PAR_BANK.boards.map((_, i) => i))
+      .slice(0, BOARDS_PER_ROUND)
+      .map(bankRound);
   return Array.from({ length: BOARDS_PER_ROUND }, (_, i) => makeBoard(level, i, rng));
 }
 
@@ -715,4 +892,31 @@ export function boardLayout(v: Pick<View, 'w' | 'h'>): Layout {
   }
   const x = Math.max(162, Math.round((v.w - BOARD_W) / 2));
   return { x, y: Math.max(24, Math.round((v.h - BOARD_H) / 2)) };
+}
+
+/** Level 6's restart button (the grown-up size, at least 64 across). */
+export const RESTART = { w: 140, h: 96 } as const;
+
+export interface ParControls {
+  /** The tally's centre, in view units. */
+  tally: Pt;
+  /** The Start this board again button's centre. */
+  button: Pt;
+  /** Sideways the left column is narrow, so the tally takes two lines. */
+  stacked: boolean;
+}
+
+/**
+ * Level 6's tally and restart button. Upright: in the strip above the board, right of the Home and "?" column, the button
+ * at the board's right edge. Sideways: in the left column, below the Home and "?" buttons and above the pet's corner.
+ */
+export function parControls(v: Pick<View, 'w' | 'h'>): ParControls {
+  const o = boardLayout(v);
+  if (v.h > v.w) {
+    const y = o.y - RESTART.h / 2 - 16;
+    const button = { x: o.x + BOARD_W - RESTART.w / 2, y };
+    return { tally: { x: (130 + button.x - RESTART.w / 2) / 2, y }, button, stacked: false };
+  }
+  const x = Math.round(o.x / 2);
+  return { tally: { x, y: 270 }, button: { x, y: 400 }, stacked: true };
 }

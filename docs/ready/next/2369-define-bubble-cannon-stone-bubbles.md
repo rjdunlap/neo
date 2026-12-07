@@ -1,0 +1,1 @@
+**Define `bubble-cannon` *Stone bubbles*** (docs only; from the proposals in [Bubble Cannon's definition](../../definitions/bubble-cannon.md#build-slices)): stone bubbles that never pop and only come down in a drop, as their own level with sources, sized for school or grown-up; check it against level 6's par bank before choosing a band.
