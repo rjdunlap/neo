@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 export function createSuite({ page, errors, log, scene, tap, screenshot, launch, finished }) {
-  /** Recipe Workshop: level 1's free empty Serve and uncounted hint, level 2's two failed Serves (glow, one hint) and a requested hint, level 3 dragging into the right bowl and serving it first, portrait. */
+  /** Recipe Workshop: level 1's free empty Serve and uncounted hint, level 2's two failed Serves (glow, one hint) and a requested hint, level 3 dragging into the right bowl and serving it first, portrait; level 4 mending the friend's bowl on a phone held upright (FROM_LEVEL=4 plays only that). */
   async function recipeWorkshopPlay() {
     const state = () =>
       page.evaluate(() => {
@@ -40,90 +40,135 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
         }
       });
 
-    // Level 1: an empty Serve only invites, a requested hint counts nothing, and any bowl is served.
-    await launch('recipe-workshop', 1);
-    await page.waitForTimeout(300);
-    let n = await stickers();
-    await tapBox('serves');
-    await page.waitForTimeout(200);
-    let st = await state();
-    assert.deepEqual([st.misses, st.done], [0, false], 'an empty Serve is free');
-    await page.evaluate(() => neo.scene.game.askForHint());
-    await page.waitForTimeout(100);
-    st = await state();
-    assert.deepEqual([st.hints, st.glow[0]], [0, true], 'level 1 glows a pot and counts nothing');
-    await tapBox('pots', 0);
-    await page.waitForTimeout(150);
-    await tapBox('pots', 0);
-    await page.waitForTimeout(150);
-    assert.equal((await state()).loose[0], 'berries,berries', 'each pot tap adds one dollop');
-    await screenshot('recipe-workshop-1');
-    await tapBox('serves');
-    await finished('recipe-workshop');
-    assert.equal(await stickers(), n + 1);
-    st = await state();
-    assert.deepEqual([st.misses, st.hints], [0, 0]);
+    const from = Number(process.env.FROM_LEVEL ?? 1);
+    let st;
+    if (from <= 3) {
+      // Level 1: an empty Serve only invites, a requested hint counts nothing, and any bowl is served.
+      await launch('recipe-workshop', 1);
+      await page.waitForTimeout(300);
+      let n = await stickers();
+      await tapBox('serves');
+      await page.waitForTimeout(200);
+      let st = await state();
+      assert.deepEqual([st.misses, st.done], [0, false], 'an empty Serve is free');
+      await page.evaluate(() => neo.scene.game.askForHint());
+      await page.waitForTimeout(100);
+      st = await state();
+      assert.deepEqual([st.hints, st.glow[0]], [0, true], 'level 1 glows a pot and counts nothing');
+      await tapBox('pots', 0);
+      await page.waitForTimeout(150);
+      await tapBox('pots', 0);
+      await page.waitForTimeout(150);
+      assert.equal((await state()).loose[0], 'berries,berries', 'each pot tap adds one dollop');
+      await screenshot('recipe-workshop-1');
+      await tapBox('serves');
+      await finished('recipe-workshop');
+      assert.equal(await stickers(), n + 1);
+      st = await state();
+      assert.deepEqual([st.misses, st.hints], [0, 0]);
 
-    // Level 2: the base alone, served twice, is two misses, a glow and one hint; asking again counts nothing more.
-    await launch('recipe-workshop', 2);
-    await page.waitForTimeout(300);
-    await tapBox('pots', 1);
-    await page.waitForTimeout(150);
-    await tapBox('serves');
-    await page.waitForTimeout(250);
-    await tapBox('serves');
-    await page.waitForTimeout(250);
-    st = await state();
-    assert.deepEqual(
-      [st.misses, st.hints, st.glow[0]],
-      [2, 1, true],
-      'two failed Serves glow the next step and count one hint',
-    );
-    await page.evaluate(() => neo.scene.game.askForHint());
-    assert.equal((await state()).hints, 1, 'a bowl counts one hint at most');
-    await screenshot('recipe-workshop-2-glow');
-    await playOut();
-    await finished('recipe-workshop');
-    st = await state();
-    assert.deepEqual([st.misses, st.hints], [2, 1]);
+      // Level 2: the base alone, served twice, is two misses, a glow and one hint; asking again counts nothing more.
+      await launch('recipe-workshop', 2);
+      await page.waitForTimeout(300);
+      await tapBox('pots', 1);
+      await page.waitForTimeout(150);
+      await tapBox('serves');
+      await page.waitForTimeout(250);
+      await tapBox('serves');
+      await page.waitForTimeout(250);
+      st = await state();
+      assert.deepEqual(
+        [st.misses, st.hints, st.glow[0]],
+        [2, 1, true],
+        'two failed Serves glow the next step and count one hint',
+      );
+      await page.evaluate(() => neo.scene.game.askForHint());
+      assert.equal((await state()).hints, 1, 'a bowl counts one hint at most');
+      await screenshot('recipe-workshop-2-glow');
+      await playOut();
+      await finished('recipe-workshop');
+      st = await state();
+      assert.deepEqual([st.misses, st.hints], [2, 1]);
 
-    // Level 3 upright: drag the fruit into the right-hand bowl, serve it unmixed (one miss on that bowl), then finish it first.
-    await page.setViewportSize({ width: 768, height: 1024 });
-    await launch('recipe-workshop', 3);
+      // Level 3 upright: drag the fruit into the right-hand bowl, serve it unmixed (one miss on that bowl), then finish it first.
+      await page.setViewportSize({ width: 768, height: 1024 });
+      await launch('recipe-workshop', 3);
+      await page.waitForTimeout(400);
+      const path = await page.evaluate(() => {
+        const g = neo.scene.game,
+          a = g.L.pots[0],
+          b = g.L.bowls[1];
+        const p = g.tapLayer.toGlobal({ x: a.x + a.w / 2, y: a.y + a.h / 2 }),
+          q = g.tapLayer.toGlobal({ x: b.x + b.w / 2, y: b.y + b.h / 2 + 30 });
+        return [p, q];
+      });
+      await page.evaluate(([p, q]) => kit.drag(kit.line([p.x, p.y], [q.x, q.y], 14)), path);
+      await page.waitForTimeout(300);
+      st = await state();
+      assert.deepEqual(
+        [st.active, st.loose[0], st.loose[1] !== ''],
+        [1, '', true],
+        'a dragged dollop lands in the bowl under it and selects it',
+      );
+      await tapBox('serves', 1);
+      await page.waitForTimeout(250);
+      st = await state();
+      assert.deepEqual(
+        [st.misses, st.served],
+        [1, [false, false]],
+        'a bowl that does not match stays, one miss',
+      );
+      await screenshot('recipe-workshop-3-portrait');
+      await playOut();
+      await finished('recipe-workshop');
+      st = await state();
+      assert.deepEqual([st.misses, st.hints, st.served], [1, 0, [true, true]]);
+    }
+
+    // Level 4 on a phone held upright: the duck's bowl (yogurt, mix, star) with its three steps in the strip; two failed
+    // Serves glow the next step and count one hint; Undo takes the right-most picture back; the hints finish it.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await launch('recipe-workshop', 4);
     await page.waitForTimeout(400);
-    const path = await page.evaluate(() => {
-      const g = neo.scene.game,
-        a = g.L.pots[0],
-        b = g.L.bowls[1];
-      const p = g.tapLayer.toGlobal({ x: a.x + a.w / 2, y: a.y + a.h / 2 }),
-        q = g.tapLayer.toGlobal({ x: b.x + b.w / 2, y: b.y + b.h / 2 + 30 });
-      return [p, q];
-    });
-    await page.evaluate(([p, q]) => kit.drag(kit.line([p.x, p.y], [q.x, q.y], 14)), path);
-    await page.waitForTimeout(300);
-    st = await state();
+    const strip = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        return {
+          steps: g.stripLayer.children.length,
+          mend: g.round.mend,
+          friend: g.round.friend,
+          top: g.state.slots[0].bowl.top,
+        };
+      });
+    let sp = await strip();
     assert.deepEqual(
-      [st.active, st.loose[0], st.loose[1] !== ''],
-      [1, '', true],
-      'a dragged dollop lands in the bowl under it and selects it',
+      [sp.steps, sp.mend, sp.friend, sp.top],
+      [3, 'A', 'duck', 'star'],
+      "the friend's bowl opens with its three steps",
     );
-    await tapBox('serves', 1);
+    await tapBox('serves');
+    await page.waitForTimeout(250);
+    await tapBox('serves');
     await page.waitForTimeout(250);
     st = await state();
     assert.deepEqual(
-      [st.misses, st.served],
-      [1, [false, false]],
-      'a bowl that does not match stays, one miss',
+      [st.misses, st.hints, st.glow[0], st.served[0]],
+      [2, 1, true, false],
+      'two failed Serves glow and count one hint',
     );
-    await screenshot('recipe-workshop-3-portrait');
+    await screenshot('recipe-workshop-4-portrait');
+    await tapBox('undo');
+    await page.waitForTimeout(200);
+    sp = await strip();
+    assert.deepEqual([sp.steps, sp.top], [2, null], 'Undo takes the last picture and the topper back');
     await playOut();
     await finished('recipe-workshop');
     st = await state();
-    assert.deepEqual([st.misses, st.hints, st.served], [1, 0, [true, true]]);
+    assert.deepEqual([st.misses, st.hints, st.served], [2, 1, [true]]);
     await page.setViewportSize({ width: 1024, height: 768 });
     assert.deepEqual(errors, [], 'page errors');
     log(
-      'Recipe Workshop: level 1 free empty Serve and uncounted hint, level 2 two misses with glow and one hint, level 3 upright drag into the right bowl, a miss there and both bowls served right first',
+      `Recipe Workshop: ${from <= 3 ? 'level 1 free empty Serve and uncounted hint, level 2 two misses with glow and one hint, level 3 upright drag into the right bowl, a miss there and both bowls served right first; ' : ''}level 4 upright, the friend's bowl with three strip steps, two misses with glow and one hint, Undo, mended and served`,
     );
   }
 

@@ -1,6 +1,6 @@
 # Recipe Workshop, levels 4–5: the school rung (definition)
 
-**Defined 2026-12-07, not built.** School levels 4, *Mend the bowl*, and 5, *Same ingredients, different result*, from the [first definition's What comes next](recipe-workshop.md#what-comes-next) and the [cooking-and-recipes study](../deep-dives/subjects/cooking-recipes.md#first-games-proposed-ladder)'s rows 4 and 5 (slice C7). Levels 1–3 and their rules are unchanged. Docs only: no code, voice line, art or save field exists yet.
+**Defined 2026-12-07; level 4 built 2026-12-07 (school 3–4 until level 5 lands and widens it to 3–5), level 5 not built.** School levels 4, *Mend the bowl*, and 5, *Same ingredients, different result*, from the [first definition's What comes next](recipe-workshop.md#what-comes-next) and the [cooking-and-recipes study](../deep-dives/subjects/cooking-recipes.md#first-games-proposed-ladder)'s rows 4 and 5 (slice C7). Levels 1–3 and their rules are unchanged. Docs only: no code, voice line, art or save field exists yet.
 
 ## Why this rung
 
@@ -70,9 +70,9 @@ A round pairs two different shapes over the same three pots: S with Y, S with H,
 
 ## Speech
 
-Lines use the `recipe.` prefix, which is not rendered (`scripts/voice-clips/clips.mjs`), so new unslotted lines pass the clips test without a clip. Instructions use `ctx.instruct`.
+Lines use the `recipe.` prefix, which **is** rendered (`scripts/voice-clips/clips.mjs` lists it in `PREFIXES`; corrected 2026-12-07 when level 4 was built), so a new slot-free line needs a Better voice render in its PR. Level 4's instruction names the friend with a `{friend}` slot instead, which device speech says and needs no clip. Instructions use `ctx.instruct`.
 
-- `recipe.instruct.4`: "This bowl doesn't match the card yet. The pictures show what was done. Can you mend it?"
+- `recipe.instruct.4` (as built): "{friend} made this bowl, but it doesn't match the card yet. The pictures show what was done. Can you mend it?"
 - `recipe.instruct.5`: "Same pots, two different bowls. Make each one look like its picture."
 - `recipe.stirred`: "That got stirred in, so the stripes are gone. Undo steps back."
 - `recipe.order`: "The stripes are in a different order. Undo steps back."

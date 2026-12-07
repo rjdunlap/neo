@@ -152,7 +152,7 @@ Device and person checks stay open: whether a two-year-old reads the dollop laye
 
 ## What comes next
 
-The study's **C7** chooses one deeper mode after observation; levels 4 (*Mend the bowl*) and 5 (*Same ingredients, different result*) are the school window's candidates, [defined](recipe-workshop-school.md) 2026-12-07 as the school rung (school 3–5), not built. Pet Kitchen's equivalent measures (C5) and Picnic Pantry (C6) proceed independently.
+The study's **C7** chooses one deeper mode after observation; levels 4 (*Mend the bowl*) and 5 (*Same ingredients, different result*) are the school window's candidates, [defined](recipe-workshop-school.md) 2026-12-07 as the school rung (school 3–5); level 4 built 2026-12-07 with school 3–4, level 5 not built. Pet Kitchen's equivalent measures (C5) and Picnic Pantry (C6) proceed independently.
 
 ## Open decisions
 
@@ -160,7 +160,7 @@ Each has a default the build uses; none blocks C2.
 
 1. **New game and land.** Default: a new game (the overlap section says why it is not Scoop Shop content), home land **Cozy Village**, region `cozy-village`. Cozy Village holds 12 games today and [Ready for Adventure](ready-for-adventure.md) and [Second Chance Shed](second-chance-shed.md) also default there; `village.test.ts` and `lands.test.ts` decide at build time. Fallback if its layout returns null: **Painted Canyon** (`treehouse` land, 6 games), where making a bowl sits beside the other making games; the region stays `cozy-village`. Alternative: fold levels 1–3 into Scoop Shop as a mixing counter, if the developer judges the mix rule too close.
 2. **Ingredient words.** Default: berries, apple, orange and a white base spoken as "yogurt", all drawn in pots, never as whole raw food to prepare. Alternative: the base is "cream" or "the white one", or any word the family prefers; changing a word changes only the voice lines.
-3. **Bands.** Default: toddler 1, preschool 1–2, pre-K 2–3; school waits for levels 4–5. Alternative: school 3 now, if school children should see it before 4–5 exist.
+3. **Bands.** Default: toddler 1, preschool 1–2, pre-K 2–3; school waits for levels 4–5 (school 3–4 since level 4 landed, 2026-12-07). Alternative: school 3 now, if school children should see it before 4–5 exist.
 4. **Topper at level 2.** Default: none, so the round shows only the tools its card uses. Alternative: an optional sprinkle shaker at level 2, unjudged (the study's "optional topping choice"), folding in when mixed.
 5. **Drag to stir.** Default: a tap mixes at every level; the spoon drag is an alternative from level 1. Alternative: drag only from level 3, if a toddler's drag of the spoon mostly cancels.
 
