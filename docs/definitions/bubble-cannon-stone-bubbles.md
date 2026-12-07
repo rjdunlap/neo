@@ -1,6 +1,6 @@
 # Bubble Cannon, level 7: Stone bubbles (definition)
 
-**Defined 2026-12-06, not built** ([game page](../games/bubble-cannon.md)). School level 7, *Stone bubbles*, from the proposals under [Bubble Cannon's build slices](bubble-cannon.md#build-slices) ("stone bubbles that never pop and only come down in a drop"). Level 7 is the next free level ID, so no saved level or pin moves. The [first definition](bubble-cannon.md) owns the board, path, sticking, popping, dropping, loading and layout; [level 6's definition](bubble-cannon-fewest-shots.md) owns the par bank. Neither is repeated here.
+**Defined 2026-12-06, being built on `claude/bubble-cannon-stone-bubbles`** ([game page](../games/bubble-cannon.md)). School level 7, *Stone bubbles*, from the proposals under [Bubble Cannon's build slices](bubble-cannon.md#build-slices) ("stone bubbles that never pop and only come down in a drop"). Level 7 is the next free level ID, so no saved level or pin moves. The [first definition](bubble-cannon.md) owns the board, path, sticking, popping, dropping, loading and layout; [level 6's definition](bubble-cannon-fewest-shots.md) owns the par bank. Neither is repeated here.
 
 ## Why this rung
 
