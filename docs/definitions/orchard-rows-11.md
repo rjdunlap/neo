@@ -1,6 +1,6 @@
 # Orchard Rows, level 11: Side by side (definition)
 
-**Status: defined 2026-12-03, grown-up band; not built.** The build makes Orchard Rows list `school` (levels 1–9, unchanged) and `grownup` (levels 10–11). It reuses levels 4–6's `BasketOrchard` scene (`baskets.ts`) and its controls; the new rules go in `src/games/orchard-rows/logic.ts` beside level 10's.
+**Built:** 2026-12-07, grown-up band. Orchard Rows now lists `school` (levels 1–9, unchanged) and `grownup` (levels 10–11). The rules are in `src/games/orchard-rows/logic.ts` (`SIDE_PAIRS`); the scene is levels 4–6's `BasketOrchard` (`baskets.ts`). One correction to “The pairs” below: its two rules alone give 20 pairs (also answers 5 and 7: 20 & 25, 20 & 35, 25 & 30, 25 & 35, 28 & 35, 30 & 35); the listed 14 also need a composite answer, which `SIDE_PAIRS` requires.
 
 ## Why this rung
 
@@ -19,6 +19,7 @@ Two baskets of saplings stand in the top strip (pictures, not buttons). Below th
 
 - the greatest common factor is at least 4 and at most half the smaller basket (so it is inside the arrows' range and neither basket divides the other);
 - some row count above the answer, inside the range, fits exactly one of the two baskets (a near miss she can find by exploring: for 20 and 24, 5 rows suits 20 and 6 rows suits 24).
+- the answer is not prime (no 5- or 7-row pairs; without this rule the two above give 20 pairs).
 
 That gives 14 pairs with answers 4, 6, 8 and 9: 18 & 24, 18 & 30, 20 & 24, 20 & 28, 20 & 32, 20 & 36, 24 & 28, 24 & 30, 24 & 32, 27 & 36, 28 & 32, 28 & 36, 30 & 36 and 32 & 36. A round picks two pairs with different answers and puts the smaller basket first or second by the seed. Baskets above 36 are left out on purpose: at 3 rows a 40 or 48 side by side with another orchard falls under `MIN_CELL` in the 1024 × 768 view.
 

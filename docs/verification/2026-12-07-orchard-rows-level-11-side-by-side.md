@@ -1,0 +1,5 @@
+# 2026-12-07 — Orchard Rows level 11: side by side
+
+**Changed:** Orchard Rows level 11 (grown-up, with level 10): two baskets dealt into one shared row count, claim the most rows both fill with none left over (greatest common factor) with the Side by side button ([definition](../definitions/orchard-rows-11.md)). Pairs come from `SIDE_PAIRS`. Finding: the definition's stated pair rules give 20 pairs (adding answers 5 and 7: 20 & 25, 20 & 35, 25 & 30, 25 & 35, 28 & 35, 30 & 35); its listed 14 are reproduced by also requiring a composite answer, which the code does and the definition now says.
+**Ran:** `npm run typecheck`; `npx vitest run src/games/orchard-rows src/games/registry.test.ts src/content` (new `side.test.ts`, 7 tests); `ORCHARD_LEVELS=11 BROWSER_SUITE=orchard` on a 390 × 844 touch phone (short row is one miss, again free, second wrong count glows one hint, bot finishes, saved [2,1]; screenshots in `docs/screenshots/orchard-rows-11/`); `fingerdemo` at level 11 (15.8 s).
+**Not run:** full `npm test` and `npm run build` (CI runs them).
