@@ -5,7 +5,7 @@
 // first load a colour, the 6° reference player finishing in 4–9 shots) and differs from those kept. Among the kept, boards
 // where a player held to the same 6° floor and looking two shots ahead beats par are preferred, up to two per shape.
 // Reproducible:
-//   node scripts/bubble-cannon-par.mjs
+//   node scripts/bubble-cannon-par.mjs && npx prettier --write src/games/bubble-cannon/par.ts
 import { writeFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 
@@ -30,7 +30,9 @@ const COLOURS = ['red', 'blue', 'yellow', 'green'];
 const toRows = (b, rows) =>
   b.cells
     .slice(0, rows)
-    .map((row) => row.map((x) => (x ? LETTER[x.colour] + (x.friend ? INITIAL[x.friend] : '') : '.')).join(' '));
+    .map((row) =>
+      row.map((x) => (x ? LETTER[x.colour] + (x.friend ? INITIAL[x.friend] : '') : '.')).join(' '),
+    );
 
 /** A colour that often repeats a neighbour above or to the left, so groups form. */
 function clumped(rng, b, r, c) {
@@ -52,7 +54,8 @@ function placeFriends(rng, b, spots) {
 
 function pocket(rng) {
   const b = L.emptyBoard();
-  for (let r = 0; r < 4; r++) for (let c = 0; c < L.rowLength(r); c++) b.cells[r][c] = { colour: clumped(rng, b, r, c) };
+  for (let r = 0; r < 4; r++)
+    for (let c = 0; c < L.rowLength(r); c++) b.cells[r][c] = { colour: clumped(rng, b, r, c) };
   const left = rng.next() < 0.5;
   const wall = (r) => (left ? 0 : L.rowLength(r) - 1);
   const inward = left ? 1 : -1;
@@ -60,7 +63,8 @@ function pocket(rng) {
   b.cells[2][wall(2)] = null;
   b.cells[2][wall(2) + inward] = null;
   // A short tail in row 4 under the middle.
-  for (let c = 2; c < 5; c++) if (rng.next() < 0.6 && b.cells[3][c]) b.cells[4][c] = { colour: clumped(rng, b, 4, c) };
+  for (let c = 2; c < 5; c++)
+    if (rng.next() < 0.6 && b.cells[3][c]) b.cells[4][c] = { colour: clumped(rng, b, 4, c) };
   const p = { r: 1, c: wall(1) };
   const spots = L.bubbles(b).filter((x) => x.r >= 2 && !(x.r === p.r && x.c === p.c));
   const kinds = rng.shuffle([...L.FRIENDS]).slice(0, 4);
@@ -173,7 +177,10 @@ for (const [name, make] of Object.entries(SHAPES)) {
   const rest = found.filter((f) => !beaten.includes(f));
   // The others from the richest two fifths, spread so the bank is not all one number.
   const need = 4 - beaten.length;
-  const pick = [...beaten, ...Array.from({ length: need }, (_, i) => rest[Math.floor(((i + 0.5) * rest.length * 0.4) / need)])];
+  const pick = [
+    ...beaten,
+    ...Array.from({ length: need }, (_, i) => rest[Math.floor(((i + 0.5) * rest.length * 0.4) / need)]),
+  ];
   console.log(
     `${name}: ${found.length} passed, ${found.filter((f) => f.beat).length} beatable; kept pars ${pick.map((f) => f.par + (f.beat ? '*' : '')).join(' ')}`,
   );

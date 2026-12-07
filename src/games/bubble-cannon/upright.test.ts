@@ -5,6 +5,8 @@ import {
   BOARD_H,
   BOARD_W,
   boardLayout,
+  parControls,
+  RESTART,
   CANNON,
   CANNON_SIZE,
   cellX,
@@ -87,5 +89,44 @@ describe.each(Object.entries(views))('Bubble Cannon layout on %s', (name, v) => 
     // The pool is wider than tall (a landing place, not a target), so no 100-unit minimum applies.
     expect(problems(pool, 0)).toEqual([]);
     expect(pool.x + pool.w / 2).toBeLessThanOrEqual(o.x + CANNON.x - CANNON_SIZE / 2);
+  });
+});
+
+/**
+ * Level 6's tally and restart button (docs/definitions/bubble-cannon-fewest-shots.md, "Layout"): inside the view, clear
+ * of Home and "?", the pet's corner and the board, the button at least 64 across (the grown-up size).
+ */
+describe.each(Object.entries(views))('Bubble Cannon level 6 controls on %s', (name, v) => {
+  const o = boardLayout(v);
+  const c = parControls(v);
+  const button: Target = { what: 'the restart button', ...c.button, w: RESTART.w, h: RESTART.h };
+  // The tally's text box: one line upright, two lines in the left column sideways.
+  const tally: Target = { what: 'the tally', ...c.tally, w: c.stacked ? 140 : 220, h: c.stacked ? 70 : 40 };
+  const board: Target = {
+    what: 'the board',
+    x: o.x + BOARD_W / 2,
+    y: o.y + BOARD_H / 2,
+    w: BOARD_W,
+    h: BOARD_H,
+  };
+  const hit = (a: Target, b: Target) =>
+    Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.y - b.y) < (a.h + b.h) / 2;
+
+  it('keeps the button at least 64 across and both inside the view, clear of the chrome', () => {
+    expect(Math.min(RESTART.w, RESTART.h)).toBeGreaterThanOrEqual(64);
+    if (name === 'sideways') {
+      for (const t of [button, tally]) {
+        expect(t.x - t.w / 2, t.what).toBeGreaterThanOrEqual(0);
+        // Below the Home and "?" buttons, above the pet's 170-tall corner.
+        expect(t.y - t.h / 2, t.what).toBeGreaterThanOrEqual(210);
+        expect(t.y + t.h / 2, t.what).toBeLessThanOrEqual(v.h - 170);
+      }
+    } else expect(uprightProblems(v, [button, tally], 0)).toEqual([]);
+  });
+
+  it('keeps them off the board and apart', () => {
+    expect(hit(button, board)).toBe(false);
+    expect(hit(tally, board)).toBe(false);
+    expect(hit(button, tally)).toBe(false);
   });
 });

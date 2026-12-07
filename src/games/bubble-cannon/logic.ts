@@ -432,7 +432,11 @@ export function wideOutcomes(b: Board, load: Load): Outcome[] {
 export function parAim(b: Board, load: Load): number | null {
   let best: Outcome | null = null;
   for (const o of wideOutcomes(b, load))
-    if (!best || score(o.shot) > score(best.shot) || (score(o.shot) === score(best.shot) && o.width > best.width))
+    if (
+      !best ||
+      score(o.shot) > score(best.shot) ||
+      (score(o.shot) === score(best.shot) && o.width > best.width)
+    )
       best = o;
   return best ? best.aim : null;
 }
@@ -888,4 +892,31 @@ export function boardLayout(v: Pick<View, 'w' | 'h'>): Layout {
   }
   const x = Math.max(162, Math.round((v.w - BOARD_W) / 2));
   return { x, y: Math.max(24, Math.round((v.h - BOARD_H) / 2)) };
+}
+
+/** Level 6's restart button (the grown-up size, at least 64 across). */
+export const RESTART = { w: 140, h: 96 } as const;
+
+export interface ParControls {
+  /** The tally's centre, in view units. */
+  tally: Pt;
+  /** The Start this board again button's centre. */
+  button: Pt;
+  /** Sideways the left column is narrow, so the tally takes two lines. */
+  stacked: boolean;
+}
+
+/**
+ * Level 6's tally and restart button. Upright: in the strip above the board, right of the Home and "?" column, the button
+ * at the board's right edge. Sideways: in the left column, below the Home and "?" buttons and above the pet's corner.
+ */
+export function parControls(v: Pick<View, 'w' | 'h'>): ParControls {
+  const o = boardLayout(v);
+  if (v.h > v.w) {
+    const y = o.y - RESTART.h / 2 - 16;
+    const button = { x: o.x + BOARD_W - RESTART.w / 2, y };
+    return { tally: { x: (130 + button.x - RESTART.w / 2) / 2, y }, button, stacked: false };
+  }
+  const x = Math.round(o.x / 2);
+  return { tally: { x, y: 270 }, button: { x, y: 400 }, stacked: true };
 }

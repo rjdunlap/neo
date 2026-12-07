@@ -2,7 +2,7 @@
 
 <!-- generated: from src/games/bubble-cannon; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `bubble-cannon` · **Land:** Bubble Beach · **Ages:** preschool–school · **Challenge:** space · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `bubble-cannon` · **Land:** Bubble Beach · **Ages:** preschool–grown-up · **Challenge:** space · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** colors, matching, cause-and-effect, planning
 
@@ -11,6 +11,7 @@
 | preschool | 1–2 |
 | pre-K | 1–4 |
 | school | 2–5 |
+| grown-up | 5–6 |
 
 | Level | Plays like |
 | --- | --- |
@@ -19,6 +20,7 @@
 | 3 | Off the post |
 | 4 | Drop the bunch |
 | 5 | Guess the bounce |
+| 6 | Fewest shots |
 
 <!-- end generated -->
 

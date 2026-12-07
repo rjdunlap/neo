@@ -68,7 +68,7 @@ export const game: GameModule = {
   region: 'bubble-beach',
   challenge: 'space',
   skills: ['colors', 'matching', 'cause-and-effect', 'planning'],
-  bands: ['preschool', 'prek', 'school'],
+  bands: ['preschool', 'prek', 'school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   upright: true,
   describeLevel,
