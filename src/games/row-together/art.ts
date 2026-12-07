@@ -1,7 +1,18 @@
 import { Container, Graphics } from 'pixi.js';
 import { CRITTERS, Critter } from '../../art/critter';
 import { cream, grass, ink, shadow, swatch, wood } from '../../art/palette';
-import { LEAF_RADIUS, PAD_SIZE, SCENE_H, SCENE_W, type Side } from './logic';
+import { crab, feather, shell, star } from '../../art/shore';
+import {
+  CARD_RATIO,
+  LEAF_RADIUS,
+  NOSE_Y,
+  PAD_SIZE,
+  SCENE_H,
+  SCENE_W,
+  TIP_Y,
+  type Picture,
+  type Side,
+} from './logic';
 
 export const START_Y = 600;
 export const END_Y = 100;
@@ -258,4 +269,118 @@ export function drawOpening(g: Graphics, pad: { x: number; y: number }) {
       .fill({ color: cream, alpha: 0.9 })
       .stroke({ color: swatch.blue.line, width: 2 });
   }
+}
+
+/** Level 5: one beach picture, about 64 units across, centred on (0, 0). */
+export function pictureArt(picture: Picture) {
+  const g = new Graphics();
+  if (picture === 'star') star(g, 0, 4, 3.6, swatch.orange);
+  if (picture === 'shell') shell(g, 0, 27, 2.6);
+  if (picture === 'crab') crab(g, -2, 30, 1);
+  if (picture === 'feather') feather(g, 2, 6, 1.05);
+  if (picture === 'crab') g.scale.set(1.9);
+  return g;
+}
+
+/** Level 5: a cream picture card with a crayon rim, `size` units across, drawn round (0, 0). */
+function card(size: number, rim: { fill: number; line: number }) {
+  const h = size * CARD_RATIO;
+  return new Graphics()
+    .roundRect(-size / 2 + 3, -h / 2 + 5, size, h, 16)
+    .fill({ color: shadow, alpha: 0.2 })
+    .roundRect(-size / 2, -h / 2, size, h, 16)
+    .fill(cream)
+    .stroke({ color: rim.line, width: 5 })
+    .roundRect(-size / 2 + 8, -h / 2 + 8, size - 16, h - 16, 11)
+    .stroke({ color: rim.fill, width: 3, alpha: 0.6 });
+}
+
+/**
+ * Level 5: a picture on a card on a short post. `size` is the card's width; `post` the post's length below the card.
+ * `setPicture` swaps the picture in place.
+ */
+export function pictureSign(size: number, post: number, rim = swatch.orange) {
+  const root = new Container();
+  const stand = new Graphics();
+  if (post > 0)
+    stand
+      .roundRect(-6, 0, 12, size * 0.43 + post, 5)
+      .fill(wood.fill)
+      .stroke({ color: wood.line, width: 3 });
+  const face = new Container();
+  face.addChild(card(size, rim));
+  const holder = new Container();
+  holder.scale.set(size / 110);
+  face.addChild(holder);
+  root.addChild(stand, face);
+  return {
+    root,
+    face,
+    setPicture(picture: Picture) {
+      for (const child of holder.removeChildren()) child.destroy();
+      holder.addChild(pictureArt(picture));
+    },
+  };
+}
+
+/** Level 5: the island's half-width at river distance `y`, drawn 90 inside the wall the raft's centre keeps to. */
+export function islandHalf(y: number) {
+  return y < NOSE_Y || y > TIP_Y + 20 ? 0 : Math.max(0, Math.min(150, 2 * (y - NOSE_Y)) - 90);
+}
+
+/** Level 5: the sandy island that splits the river, from its nose (river y 300) to its tip (y 440), in scene units. */
+export function islandArt() {
+  const g = new Graphics();
+  const cx = SCENE_W / 2;
+  const top = START_Y - TIP_Y;
+  const nose = START_Y - (NOSE_Y + 45);
+  // The beach: a pointed nose facing the start dock, a rounded tip toward the jetties.
+  const outline = (grow: number) => {
+    g.moveTo(cx, nose + grow)
+      .bezierCurveTo(cx + 40 + grow, nose - 14, cx + 60 + grow, nose - 40, cx + 60 + grow, top + 30)
+      .bezierCurveTo(cx + 60 + grow, top - 8 - grow, cx - 60 - grow, top - 8 - grow, cx - 60 - grow, top + 30)
+      .bezierCurveTo(cx - 60 - grow, nose - 40, cx - 40 - grow, nose - 14, cx, nose + grow)
+      .closePath();
+  };
+  outline(10);
+  g.fill({ color: swatch.blue.light, alpha: 0.7 });
+  outline(0);
+  g.fill(swatch.orange.light).stroke({ color: swatch.orange.line, width: 4, join: 'round' });
+  for (const [x, y] of [
+    [-22, top + 40],
+    [18, top + 22],
+    [26, top + 58],
+    [-6, top + 70],
+  ])
+    g.circle(cx + x, y, 2.5).fill({ color: swatch.orange.line, alpha: 0.6 });
+  for (const [x, y, lean] of [
+    [-30, top + 26, -1],
+    [-20, top + 18, 0],
+    [32, top + 34, 1],
+  ]) {
+    g.moveTo(cx + x, y + 6)
+      .quadraticCurveTo(cx + x + lean * 4, y - 14, cx + x + lean * 9, y - 30)
+      .stroke({ color: swatch.green.line, width: 4, cap: 'round' });
+    g.ellipse(cx + x + lean * 9, y - 30, 4, 9).fill(swatch.brown.line);
+  }
+  return g;
+}
+
+/** Level 5: a dotted route from the start dock down one channel to its jetty (scene units). */
+export function drawChannel(g: Graphics, side: Side) {
+  g.clear();
+  const sign = side === 'left' ? -1 : 1;
+  const cx = SCENE_W / 2;
+  const points: [number, number][] = [];
+  for (let i = 0; i <= 14; i++) {
+    const t = i / 14;
+    // A quadratic from the start dock, out round the island at the channel's middle, to the jetty.
+    const x = (1 - t) * (1 - t) * cx + 2 * (1 - t) * t * (cx + sign * 250) + t * t * (cx + sign * 170);
+    const y = (1 - t) * (1 - t) * (START_Y - 30) + 2 * (1 - t) * t * 260 + t * t * (END_Y + 40);
+    points.push([x, y]);
+  }
+  for (const [i, [x, y]] of points.entries())
+    g.circle(x, y, i % 2 ? 6 : 8)
+      .fill({ color: cream, alpha: 0.9 })
+      .stroke({ color: swatch.blue.line, width: 2 });
 }

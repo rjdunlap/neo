@@ -3,7 +3,14 @@ import { Rng } from '../../engine/random';
 import { hinted, missEvery, newTally } from '../../progress/coach';
 import { isSmooth, isStruggle, levelsInOrder } from '../../progress/difficulty';
 import {
+  describeLevel,
   farSide,
+  FORK_TRIPS,
+  forkMiss,
+  forkTrip,
+  FORK_DEAD,
+  NOSE_Y,
+  TIP_Y,
   initialState,
   LEAF_RADIUS,
   LEVELS,
@@ -530,5 +537,277 @@ describe('Row Together level 4, Lily pads', () => {
       expect(state.leafTouched).toBe(false);
     }
     expect(needsGlow(planFor(level), { misses: 0 })).toBe(false);
+  });
+});
+
+describe('Row Together level 5, Follow the picture', () => {
+  const plan = planFor(5);
+  const FPS = 60;
+  const at = (frames: readonly number[], input: Input): StrokeList => {
+    const set = new Set(frames);
+    return (frame) => (set.has(frame) ? [input] : []);
+  };
+  const mirrored =
+    (inputs: StrokeList): StrokeList =>
+    (frame) =>
+      inputs(frame).map(mirror);
+  const sign = (side: Side) => (side === 'left' ? -1 : 1);
+
+  /** Run a trip frame by frame, recording the invariants the wall and the nose promise. */
+  function trace(trip: Trip, inputs: StrokeList) {
+    const state = initialState();
+    let forks = 0;
+    let forkX = NaN;
+    let wallOk = true;
+    let crossed = false;
+    let channelChanged = false;
+    let taken: Side | null = null;
+    let rowing = 0;
+    let drift = 0;
+    let frame = 0;
+    for (; frame < MAX_TRIP_FRAMES && state.phase !== 'docked'; frame++) {
+      if (state.phase === 'rowing') rowing++;
+      else drift++;
+      step(state, inputs(frame), plan, trip);
+      if (state.forked) {
+        forks++;
+        forkX = state.x;
+      }
+      if (state.channel) {
+        if (taken && taken !== state.channel) channelChanged = true;
+        taken = state.channel;
+        if (state.phase === 'rowing' && state.y > NOSE_Y && state.y <= TIP_Y) {
+          const wall = Math.min(150, 2 * (state.y - NOSE_Y));
+          wallOk &&= state.x * sign(state.channel) >= wall - 1e-6;
+        }
+        if (state.y >= NOSE_Y && state.y <= TIP_Y && state.x * sign(state.channel) < -1e-9) crossed = true;
+      }
+    }
+    return { state, forks, forkX, wallOk, crossed, channelChanged, rowing, drift, trip };
+  }
+
+  const trips = (m: boolean) => [0, 1, 2, 3].map((i) => newTrip(plan, new Rng(i + 1), i, [], m));
+  const allTrips = [...trips(false), ...trips(true)];
+  const farStrokes = (trip: Trip, frames: readonly number[]) => at(frames, farSide(trip)!);
+  const nearStrokes = (trip: Trip, frames: readonly number[]) => at(frames, trip.berth!);
+
+  it('has four trips, the pre-K window and its title', () => {
+    expect(plan).toEqual({ level: 5, trips: 4 });
+    expect(LEVELS.prek).toEqual({ min: 4, max: 5 });
+    expect(describeLevel(5)).toBe('Follow the picture');
+    expect(LEVELS.preschool).toEqual({ min: 3, max: 4 });
+    expect(LEVELS.toddler).toEqual({ min: 2, max: 3 });
+    expect(LEVELS.lap).toEqual({ min: 1, max: 2 });
+  });
+
+  it('is deterministic whatever the rng, and replays the same trips', () => {
+    for (const m of [false, true]) {
+      expect(trips(m)).toEqual([0, 1, 2, 3].map((i) => newTrip(plan, new Rng(i * 77 + 9), i, ['left'], m)));
+    }
+    for (let seed = 1; seed <= 20; seed++) {
+      for (const trip of allTrips) {
+        const a = play(5, trip, seededInputs(seed));
+        const b = play(5, trip, seededInputs(seed));
+        expect(b.state).toEqual(a.state);
+      }
+    }
+  });
+
+  it('mirrors every side, friend and trajectory', () => {
+    for (let i = 0; i < 4; i++) {
+      const a = forkTrip(i, false);
+      const b = forkTrip(i, true);
+      expect(b.berth).toBe(opposite(a.berth!));
+      expect(b.signs!.left).toEqual(a.signs!.right);
+      expect(b.signs!.right).toEqual(a.signs!.left);
+      expect(b.picture).toBe(a.picture);
+      expect(b.friend).toBe(a.friend);
+      for (let seed = 1; seed <= 30; seed++) {
+        const inputs = seededInputs(seed);
+        const x = play(5, a, inputs).state;
+        const y = play(5, b, mirrored(inputs)).state;
+        expect(y.x).toBeCloseTo(-x.x, 9);
+        expect(y.y).toBeCloseTo(x.y, 9);
+        expect(y.channel).toBe(x.channel && opposite(x.channel));
+        expect(y.rowedAtFork).toBe(x.rowedAtFork);
+        expect(outcome(y, plan, b)).toBe(outcome(x, plan, a));
+      }
+    }
+  });
+
+  it('takes the picture channel for any single far-side stroke by 3 s', () => {
+    for (const trip of allTrips) {
+      for (let f = 0; f <= 3 * FPS; f += 6) {
+        const r = trace(trip, farStrokes(trip, [f]));
+        expect(r.state.channel).toBe(trip.berth);
+        expect(r.state.phase).toBe('docked');
+        expect(r.state.direct).toBe(true);
+        expect(outcome(r.state, plan, trip)).toBe('direct');
+      }
+    }
+  });
+
+  it('takes the other channel for any single near-side stroke by 3 s, scored once', () => {
+    for (const trip of allTrips) {
+      for (let f = 0; f <= 3 * FPS; f += 6) {
+        const r = trace(trip, nearStrokes(trip, [f]));
+        expect(r.state.channel).toBe(opposite(trip.berth!));
+        expect(r.forks).toBe(1);
+        expect(forkMiss(r.state, trip)).toBe(true);
+        expect(outcome(r.state, plan, trip)).toBe('miss');
+        expect(r.state.phase).toBe('docked');
+        expect(r.state.x).toBe(sign(trip.berth!) * 170);
+      }
+    }
+  });
+
+  it('docks directly for 2-3 far-side strokes, first at 0-5 s, 0.6-1.0 s apart', () => {
+    for (const trip of allTrips) {
+      for (let first = 0; first <= 5 * FPS; first += 15) {
+        for (const gap of [36, 42, 48, 54, 60]) {
+          for (const count of [2, 3]) {
+            const frames = Array.from({ length: count }, (_, k) => first + k * gap);
+            const r = trace(trip, farStrokes(trip, frames));
+            expect(r.state.channel).toBe(trip.berth);
+            expect(r.state.direct).toBe(true);
+            expect(outcome(r.state, plan, trip)).toBe('direct');
+            expect(r.drift).toBe(0);
+          }
+        }
+      }
+    }
+  });
+
+  it('sends a watched trip and same-frame both oars down the picture channel with no miss', () => {
+    for (const trip of allTrips) {
+      const watched = trace(trip, () => []);
+      expect(watched.state.channel).toBe(trip.berth);
+      expect(Math.abs(watched.forkX)).toBeLessThanOrEqual(FORK_DEAD + 2);
+      expect(watched.state.rowedAtFork).toBe(false);
+      expect(outcome(watched.state, plan, trip)).toBe('direct');
+      for (let f = 0; f <= 5 * FPS; f += 10) {
+        for (const frames of [[f], [f, f + 40], [f, f + 40, f + 80, f + 120]]) {
+          const r = trace(trip, at(frames, 'both'));
+          expect(r.state.channel).toBe(trip.berth);
+          // The wall's first push (2 per unit below the nose) may carry the centre a little past the dead zone.
+          expect(Math.abs(r.forkX)).toBeLessThanOrEqual(FORK_DEAD + 2 * 3.5);
+          expect(forkMiss(r.state, trip)).toBe(false);
+          expect(outcome(r.state, plan, trip)).not.toBe('miss');
+        }
+      }
+    }
+  });
+
+  it('never crosses the middle on the island and never changes channel', () => {
+    for (let seed = 1; seed <= 150; seed++) {
+      for (const trip of [allTrips[seed % 4], allTrips[4 + (seed % 4)]]) {
+        const r = trace(trip, seededInputs(seed));
+        expect(r.crossed).toBe(false);
+        expect(r.wallOk).toBe(true);
+        expect(r.channelChanged).toBe(false);
+        expect(r.state.channel).not.toBeNull();
+      }
+    }
+  });
+
+  it('arrives within 11.6 s of river travel plus 3.2 s of drift, at a jetty or the picture berth', () => {
+    for (let seed = 1; seed <= 200; seed++) {
+      for (const trip of [allTrips[seed % 4], allTrips[4 + (seed % 4)]]) {
+        const r = trace(trip, seededInputs(seed));
+        expect(r.state.phase).toBe('docked');
+        expect(r.rowing).toBeLessThanOrEqual(Math.ceil(11.6 * FPS));
+        expect(r.drift).toBeLessThanOrEqual(Math.ceil(3.2 * FPS));
+        expect(r.state.y).toBe(500);
+        if (r.state.direct) expect(r.state.channel).toBe(trip.berth);
+        else expect(r.state.x).toBe(sign(trip.berth!) * 170);
+        expect(r.state.channel === trip.berth || r.state.direct === false).toBe(true);
+      }
+    }
+  });
+
+  it('counts at most one miss, and strokes after the nose never add one', () => {
+    for (const trip of allTrips) {
+      // Rowing only after the nose is never a miss, whichever oar.
+      for (const side of SIDES) {
+        for (const start of [420, 480, 540]) {
+          const r = trace(trip, at([start, start + 40, start + 80], side));
+          expect(r.forks).toBe(1);
+          expect(r.state.channel).toBe(trip.berth);
+          expect(forkMiss(r.state, trip)).toBe(false);
+          expect(outcome(r.state, plan, trip)).not.toBe('miss');
+        }
+      }
+      // A wrong turn stays one miss, and fixing it later does not undo or repeat it.
+      const wrong = trace(trip, (f) =>
+        f === 20 ? [trip.berth!] : f >= 420 && f % 40 === 0 ? [farSide(trip)!] : [],
+      );
+      expect(wrong.forks).toBe(1);
+      expect(wrong.state.channel).toBe(opposite(trip.berth!));
+      expect(outcome(wrong.state, plan, trip)).toBe('miss');
+    }
+    for (let seed = 1; seed <= 100; seed++) {
+      const trip = allTrips[seed % 8];
+      const r = trace(trip, seededInputs(seed));
+      expect(r.forks).toBe(1);
+    }
+  });
+
+  it('records two misses then two helped trips as a struggling round', () => {
+    for (const m of [false, true]) {
+      const round = trips(m);
+      const tally = newTally();
+      const glowing: boolean[] = [];
+      for (const [index, trip] of round.entries()) {
+        const glow = needsGlow(plan, tally);
+        glowing.push(glow);
+        if (glow) hinted(tally);
+        const frames = [30, 90, 150];
+        const r = trace(trip, index < 2 ? nearStrokes(trip, frames) : farStrokes(trip, frames));
+        expect(r.state.phase).toBe('docked');
+        if (outcome(r.state, plan, trip) === 'miss') missEvery(tally);
+      }
+      expect(glowing).toEqual([false, false, true, true]);
+      expect(tally).toEqual({ misses: 2, hints: 2 });
+      expect(isStruggle({ level: 5, seconds: 30, at: 0, ...tally })).toBe(true);
+    }
+  });
+
+  it('authors the table: no crab with shell, no side three times, friends not tied to a side', () => {
+    expect(FORK_TRIPS).toHaveLength(4);
+    for (const m of [false, true]) {
+      const round = [0, 1, 2, 3].map((i) => forkTrip(i, m));
+      for (const trip of round) {
+        const pics = [trip.signs!.left.picture, trip.signs!.right.picture];
+        expect(pics).not.toContain(undefined);
+        expect(pics.includes('crab') && pics.includes('shell')).toBe(false);
+        expect(trip.picture === 'crab' && pics.includes('shell')).toBe(false);
+        expect(trip.picture === 'shell' && pics.includes('crab')).toBe(false);
+        expect(trip.signs![trip.berth!].picture).toBe(trip.picture);
+        expect(trip.signs![opposite(trip.berth!)].picture).not.toBe(trip.picture);
+        expect(trip.signs!.left.friend).not.toBe(trip.signs!.right.friend);
+        expect(trip.friend).toBe(trip.signs![trip.berth!].friend);
+      }
+      const sides = round.map((t) => t.berth);
+      for (let i = 2; i < sides.length; i++)
+        expect(sides[i] === sides[i - 1] && sides[i] === sides[i - 2]).toBe(false);
+      expect(new Set(sides).size).toBe(2);
+      const friendsBySide = { left: new Set<string>(), right: new Set<string>() };
+      for (const t of round) friendsBySide[t.berth!].add(t.friend);
+      expect(friendsBySide.left.size).toBe(2);
+      expect(friendsBySide.right.size).toBe(2);
+    }
+    expect([0, 1, 2, 3].map((i) => forkTrip(i, false).berth)).toEqual(['right', 'left', 'left', 'right']);
+    expect(forkTrip(0, false).picture).toBe(forkTrip(2, false).signs!.right.picture);
+    expect(forkTrip(4, false)).toEqual(forkTrip(0, false));
+  });
+
+  it('keeps the tip below the nose and the walls to level 5 only', () => {
+    expect(TIP_Y).toBeGreaterThan(NOSE_Y);
+    for (const level of [1, 2, 3, 4]) {
+      const trip = roundTrips(level, 3)[0];
+      const { state } = play(level, trip, seededInputs(3));
+      expect(state.channel).toBeNull();
+      expect(state.forked).toBe(false);
+    }
   });
 });
