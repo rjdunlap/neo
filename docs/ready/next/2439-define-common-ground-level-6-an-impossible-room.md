@@ -1,1 +1,0 @@
-**Define `common-ground` level 6, an impossible room** (docs only; from [Common Ground 5's Open decisions](../../definitions/common-ground-5.md#open-decisions)): the study's infeasible room showing a conflict and choosing an extra space or separate scene, with its own layout and hint check.

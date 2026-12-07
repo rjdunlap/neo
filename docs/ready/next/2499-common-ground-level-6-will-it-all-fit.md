@@ -1,0 +1,1 @@
+**`common-ground` level 6, *Will it all fit?*** (school top and grown-up; new interaction on an existing game; [definition](../../definitions/common-ground-6.md)): level 4's floor with two extra-need cards a round; some rooms fit and some cannot, and in those she presses *Won't fit*, sees the conflict, chooses *Porch* or *Later* and sends out a friend in the clash.
