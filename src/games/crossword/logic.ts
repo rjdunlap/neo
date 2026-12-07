@@ -29,6 +29,8 @@ export interface Puzzle {
   blanks: string[];
   /** The round's theme, for a themed level. */
   theme?: Theme;
+  /** Level 7: each word's written clue, by index (`school.ts`). */
+  clues?: string[];
 }
 
 export interface Plan {
@@ -53,6 +55,10 @@ export interface Plan {
   riddles?: boolean;
   /** Levels 5–6, the grown-ups' crosswords (`grown.ts`): a free criss-cross of a theme's words, or a frozen 5 by 5 mini. */
   grown?: 'free' | 'mini';
+  /** Level 7, the school mini (`school.ts`): a frozen 5 by 5 with written clues, in the children's drag scene. */
+  school?: boolean;
+  /** The most tiles the bank holds: fewer decoys when the active word's missing letters would pass it. */
+  bank?: number;
 }
 
 /** Level 1: the 13 three-letter words of Pond Typing's picture words. */
@@ -209,12 +215,28 @@ export const PLANS: readonly Plan[] = [
     decoys: 0,
     grown: 'mini',
   },
+  {
+    level: 7,
+    name: 'Read the clue',
+    words: [],
+    puzzles: 1,
+    count: 10,
+    layout: 'free',
+    max: 5,
+    blank: 'all',
+    decoys: 2,
+    bank: 6,
+    school: true,
+  },
 ];
 
-/** School starts one step above pre-K's opening; levels 5–6 are the grown-ups' written-clue grids (`grownup.ts`). */
+/**
+ * School starts one step above pre-K's opening and tops out at level 7's school mini; levels 5–6 are the grown-ups'
+ * written-clue grids (`grownup.ts`), so school's order skips them.
+ */
 export const LEVELS: BandLevels = {
   prek: { min: 1, max: 2 },
-  school: { min: 2, max: 4 },
+  school: { min: 2, max: 7, order: [2, 3, 4, 7] },
   grownup: { min: 5, max: 6 },
 };
 
@@ -442,20 +464,19 @@ export const emptyBlanks = (p: Puzzle, fills: Fills, i: number) =>
 const ALPHABET = 'abcdefghijklmnoprstuwy'.split('');
 
 /**
- * The decoys for word `i`: letters not among its missing letters. At level 1 a decoy in the crossing must not spell any
- * level word in either direction, so a wrong tile never makes another picture's name.
+ * The decoys for word `i`: letters not among its missing letters. A decoy in any of its blanks must not spell a level word,
+ * a word of this grid or a blocked word in either direction, so a wrong tile never makes another real answer. With a
+ * `plan.bank` cap, a word missing many letters gets fewer decoys (level 7: one for a five-letter word).
  */
 export function decoysFor(plan: Plan, p: Puzzle, i: number, rng: Rng): string[] {
-  const missing = new Set(
-    squaresOf(p.words[i])
-      .filter((s) => p.blanks.includes(s.key))
-      .map((s) => s.letter),
-  );
+  const blanks = squaresOf(p.words[i]).filter((s) => p.blanks.includes(s.key));
+  const missing = new Set(blanks.map((s) => s.letter));
   const pool = ALPHABET.filter((l) => !missing.has(l) && !spellsWord(plan, p, i, l));
-  return rng.shuffle(pool).slice(0, plan.decoys);
+  const n = plan.bank ? Math.max(0, Math.min(plan.decoys, plan.bank - blanks.length)) : plan.decoys;
+  return rng.shuffle(pool).slice(0, n);
 }
 
-/** Whether a letter in word `i`'s blanks would make any word through those blanks into a level word or a blocked word. */
+/** Whether a letter in word `i`'s blanks would make any word through those blanks into a level, grid or blocked word. */
 function spellsWord(plan: Plan, p: Puzzle, i: number, letter: string): boolean {
   const right = lettersOf(p.words);
   for (const s of squaresOf(p.words[i]).filter((s) => p.blanks.includes(s.key))) {
@@ -463,7 +484,12 @@ function spellsWord(plan: Plan, p: Puzzle, i: number, letter: string): boolean {
       const w = squaresOf(p.words[j])
         .map((t) => (t.key === s.key ? letter : right.get(t.key)!))
         .join('');
-      if (plan.words.includes(w) || reads(w).some((x) => BLOCKED.includes(x))) return true;
+      if (
+        plan.words.includes(w) ||
+        p.words.some((x) => x.word === w) ||
+        reads(w).some((x) => BLOCKED.includes(x))
+      )
+        return true;
     }
   }
   return false;

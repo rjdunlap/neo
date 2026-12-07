@@ -9,7 +9,7 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | pre-K | 1–2 |
-| school | 2–4 |
+| school | 2, 3, 4, 7 |
 | grown-up | 5–6 |
 
 | Level | Plays like |
@@ -20,6 +20,7 @@
 | 4 | Say what it is |
 | 5 | Written clues |
 | 6 | The mini |
+| 7 | Read the clue |
 
 <!-- end generated -->
 
