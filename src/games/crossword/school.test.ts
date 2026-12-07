@@ -22,7 +22,17 @@ import {
   wordsAt,
   type Fills,
 } from './logic';
-import { GRID, PITCH, SQ, acrossFirst, clueName, makeSchool, schoolLayout, schoolPuzzle, tapWord } from './school';
+import {
+  GRID,
+  PITCH,
+  SQ,
+  acrossFirst,
+  clueName,
+  makeSchool,
+  schoolLayout,
+  schoolPuzzle,
+  tapWord,
+} from './school';
 
 const plan = planFor(7);
 const reads = (s: string) => [s.toUpperCase(), s.toUpperCase().split('').reverse().join('')];
@@ -45,7 +55,8 @@ describe('Crossword level 7 grids', () => {
     expect(problems(p.words, { clueSquares: false })).toEqual([]);
     for (const w of p.words) expect(w.word.length).toBeGreaterThanOrEqual(3);
     // Every letter square is in an across and a down word.
-    for (const k of p.blanks) expect(acrossFirst(p.words, k).map((i) => p.words[i].dir)).toEqual(['across', 'down']);
+    for (const k of p.blanks)
+      expect(acrossFirst(p.words, k).map((i) => p.words[i].dir)).toEqual(['across', 'down']);
     expect(new Set(p.words.map((w) => w.word)).size).toBe(10);
     expect(Object.keys(m.clues).sort()).toEqual(p.words.map((w) => w.word).sort());
     for (const w of p.words) expect(reads(w.word).some((x) => BLOCKED.includes(x))).toBe(false);
@@ -79,8 +90,18 @@ describe('Crossword level 7 grids', () => {
   it('names words by their standard numbers', () => {
     const p = schoolPuzzle(SCHOOL_MINIS[0]); // ##ape / #clay / close / aunt# / bee##
     expect(p.words.map((_, i) => clueName(p.words, i))).toContain('1 Across');
-    expect(clueName(p.words, p.words.findIndex((w) => w.word === 'close'))).toBe('5 Across');
-    expect(clueName(p.words, p.words.findIndex((w) => w.word === 'alone'))).toBe('1 Down');
+    expect(
+      clueName(
+        p.words,
+        p.words.findIndex((w) => w.word === 'close'),
+      ),
+    ).toBe('5 Across');
+    expect(
+      clueName(
+        p.words,
+        p.words.findIndex((w) => w.word === 'alone'),
+      ),
+    ).toBe('1 Down');
   });
 });
 
@@ -191,7 +212,11 @@ function targets(l: ReturnType<typeof schoolLayout>): Target[] {
   for (let r = 0; r < 5; r++)
     for (let c = 0; c < 5; c++)
       out.push(
-        square(`square ${r},${c}`, { x: l.grid.x + c * PITCH + SQ / 2, y: l.grid.y + r * PITCH + SQ / 2 }, SQ),
+        square(
+          `square ${r},${c}`,
+          { x: l.grid.x + c * PITCH + SQ / 2, y: l.grid.y + r * PITCH + SQ / 2 },
+          SQ,
+        ),
       );
   out.push(square('speaker', l.speaker, 100));
   out.push({ what: 'Help', ...l.help, w: 120, h: 100 });
@@ -222,7 +247,12 @@ describe('Crossword level 7 sideways', () => {
     const view = { w, h };
     const l = schoolLayout(view);
     const ts = targets(l);
-    const box = (t: Target) => ({ x0: t.x - t.w / 2, y0: t.y - t.h / 2, x1: t.x + t.w / 2, y1: t.y + t.h / 2 });
+    const box = (t: Target) => ({
+      x0: t.x - t.w / 2,
+      y0: t.y - t.h / 2,
+      x1: t.x + t.w / 2,
+      y1: t.y + t.h / 2,
+    });
     ts.forEach((t, i) => {
       const b = box(t);
       expect(b.x0).toBeGreaterThanOrEqual(0);
