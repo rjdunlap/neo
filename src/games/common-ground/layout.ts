@@ -114,3 +114,12 @@ export function cellAt4(l: ReturnType<typeof roomLayout4>, x: number, y: number)
   });
   return best;
 }
+
+/**
+ * Level 6's porch: a drawing only, never a drop target, outside the floor's right wall under the last waiting spot, so the
+ * friend standing there stands on its step (sideways there is no room for it below the friends).
+ */
+export function porch6(l: ReturnType<typeof roomLayout4>) {
+  const w = 96;
+  return { x: l.wait[2].x, y: l.wait[2].y + 76, w, h: w / 2 };
+}

@@ -19,7 +19,7 @@ describe('Measuring Post level 5, mixed units', () => {
   const tasks = rounds.flat();
 
   it('is the grown-up band, with a name', () => {
-    expect(LEVELS.grownup).toEqual({ min: 5, max: 5 });
+    expect(LEVELS.grownup).toEqual({ min: 5, max: 6 });
     expect(describeLevel(5)).toBe('Mixed units: the biggest, and by how much');
     expect(describeLevel(4)).toMatch(/How many little ones/);
   });

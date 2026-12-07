@@ -66,6 +66,9 @@ export const seaLift: GameModule = {
   bands: ['school', 'grownup'],
   levels: (band) => rangeFor(LEVELS, band),
   upright: true,
+  // Level 1 brings stops counted from the water both ways (below wears a minus sign), level 4 distance across the water:
+  // split the ride at the water and add the parts (docs/definitions/pet-lessons.md).
+  lessons: [1, 4],
   describeLevel: (level) => planFor(level).name,
   music: STYLES.bubbles,
   coplayHint:

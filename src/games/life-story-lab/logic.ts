@@ -61,7 +61,7 @@ export function wingsOpen(t: number): number {
 // ----- the ladder -----
 
 export interface LevelPlan {
-  level: 1 | 2 | 3;
+  level: 1 | 2 | 3 | 4;
   name: string;
   /** Level 2's camera and four-slot strip. */
   snapshots: boolean;
@@ -88,13 +88,20 @@ export const PLANS: readonly LevelPlan[] = [
     snapshots: false,
     compare: true,
   },
+  // Level 4 is its own scene (hopper.ts, hopper-game.ts): a grasshopper's three stages, then both lives compared.
+  {
+    level: 4,
+    name: 'Two kinds of growing: watch a grasshopper and compare its three stages with a butterfly’s',
+    snapshots: false,
+    compare: false,
+  },
 ];
 
 export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 1 },
   preschool: { min: 1, max: 2 },
   prek: { min: 2, max: 3 },
-  school: { min: 3, max: 3 },
+  school: { min: 3, max: 4 },
 };
 
 // ----- level 3: what changed? -----
@@ -166,7 +173,7 @@ export function pairOrder(pick: (n: number) => number): CompareCase[] {
 }
 
 /** The change under a point in a frame's own units, or null where nothing changed (not a target). */
-export function changeAt(c: CompareCase, x: number, y: number): Change | null {
+export function changeAt(c: Pick<CompareCase, 'changes'>, x: number, y: number): Change | null {
   for (const ch of c.changes)
     if (ch.boxes.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1)) return ch.change;
   return null;

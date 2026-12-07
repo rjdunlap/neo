@@ -200,6 +200,122 @@ export function wordPicture(word: WordId, size: number): Container {
     g.circle(0, 0, 20 * u)
       .fill(swatch.yellow.fill)
       .stroke({ width: 3, color: swatch.yellow.line });
+  } else if (word === 'snowman') {
+    const snow = { fill: 0xf7fbff, line: 0x7f9ab0 };
+    for (const [y, r] of [
+      [24, 17],
+      [-2, 13],
+      [-24, 10],
+    ])
+      g.circle(0, y * u, r * u)
+        .fill(snow.fill)
+        .stroke({ width: 3, color: snow.line });
+    g.rect(-9 * u, -42 * u, 18 * u, 10 * u)
+      .rect(-13 * u, -33 * u, 26 * u, 4 * u)
+      .fill(0x3a3a48)
+      .stroke({ width: 2, color: 0x1f1f2a });
+    g.circle(-4 * u, -26 * u, 2 * u)
+      .fill(ink)
+      .circle(4 * u, -26 * u, 2 * u)
+      .fill(ink);
+    g.poly([0, -22 * u, 14 * u, -20 * u, 0, -18 * u])
+      .fill(swatch.orange.fill)
+      .stroke({ width: 2, color: swatch.orange.line });
+    for (const y of [-6, 2, 18, 28]) g.circle(0, y * u, 2.4 * u).fill(0x3a3a48);
+  } else if (word === 'snowball') {
+    const pts: number[] = [];
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      const r = (30 + (i % 3 === 0 ? 4 : i % 2 ? -1 : 2)) * u;
+      pts.push(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    g.poly(pts).fill(0xf7fbff).stroke({ width: 3, color: 0x7f9ab0 });
+    for (const [x, y] of [
+      [-12, -10],
+      [10, -16],
+      [14, 8],
+      [-6, 14],
+      [2, -2],
+    ])
+      g.circle(x * u, y * u, 2.5 * u).fill(swatch.blue.fill);
+  } else if (word === 'snowflake') {
+    const blue = swatch.blue.line;
+    for (let i = 0; i < 6; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 3;
+      const x = (d: number, t: number) => Math.cos(a) * d - Math.sin(a) * t;
+      const y = (d: number, t: number) => Math.sin(a) * d + Math.cos(a) * t;
+      g.moveTo(0, 0)
+        .lineTo(x(40, 0) * u, y(40, 0) * u)
+        .stroke({ width: 5, color: blue, cap: 'round' });
+      for (const [d, t] of [
+        [18, 10],
+        [28, 8],
+      ])
+        g.moveTo(x(d - 6, 0) * u, y(d - 6, 0) * u)
+          .lineTo(x(d, t) * u, y(d, t) * u)
+          .moveTo(x(d - 6, 0) * u, y(d - 6, 0) * u)
+          .lineTo(x(d, -t) * u, y(d, -t) * u)
+          .stroke({ width: 4, color: blue, cap: 'round' });
+    }
+    g.circle(0, 0, 6 * u)
+      .fill(swatch.blue.light)
+      .stroke({ width: 3, color: blue });
+  } else if (word === 'football') {
+    const pts: number[] = [];
+    for (let i = 0; i <= 20; i++) {
+      const t = -1 + i / 10;
+      pts.push(t * 42 * u, -Math.cos((t * Math.PI) / 2) * 24 * u);
+    }
+    for (let i = 19; i > 0; i--) {
+      const t = -1 + i / 10;
+      pts.push(t * 42 * u, Math.cos((t * Math.PI) / 2) * 24 * u);
+    }
+    g.poly(pts).fill(0xa8643a).stroke({ width: 3, color: 0x6e3b1e });
+    g.moveTo(-16 * u, 0)
+      .lineTo(16 * u, 0)
+      .stroke({ width: 3, color: 0xfff8e6, cap: 'round' });
+    for (const x of [-12, -4, 4, 12])
+      g.moveTo(x * u, -6 * u)
+        .lineTo(x * u, 6 * u)
+        .stroke({ width: 3, color: 0xfff8e6, cap: 'round' });
+  } else if (word === 'footprint') {
+    const print = { fill: 0x8f6142, line: 0x5e3d28 };
+    g.ellipse(0, 12 * u, 15 * u, 26 * u)
+      .fill(print.fill)
+      .stroke({ width: 3, color: print.line });
+    for (const [x, y, r] of [
+      [-12, -24, 7.5],
+      [-1, -29, 6],
+      [8, -27, 5],
+      [15, -22, 4.2],
+      [20, -15, 3.6],
+    ])
+      g.circle(x * u, y * u, r * u)
+        .fill(print.fill)
+        .stroke({ width: 2, color: print.line });
+  } else if (word === 'handprint') {
+    const paint = swatch.red;
+    g.roundRect(-16 * u, -4 * u, 32 * u, 36 * u, 12 * u)
+      .fill(paint.fill)
+      .stroke({ width: 3, color: paint.line });
+    for (const [x, h] of [
+      [-13, 30],
+      [-4, 36],
+      [5, 34],
+      [13, 26],
+    ])
+      g.roundRect((x - 3.5) * u, (-4 - h) * u, 7 * u, (h + 6) * u, 3.5 * u)
+        .fill(paint.fill)
+        .stroke({ width: 3, color: paint.line });
+    g.roundRect(-36 * u, 4 * u, 24 * u, 8 * u, 4 * u)
+      .fill(paint.fill)
+      .stroke({ width: 3, color: paint.line });
+  } else if (word === 'handbag') {
+    g.arc(0, -10 * u, 16 * u, Math.PI, 0).stroke({ width: 6, color: swatch.purple.line, cap: 'round' });
+    g.poly([-26 * u, -10 * u, 26 * u, -10 * u, 36 * u, 30 * u, -36 * u, 30 * u])
+      .fill(swatch.purple.fill)
+      .stroke({ width: 3, color: swatch.purple.line });
+    g.roundRect(-6 * u, -2 * u, 12 * u, 8 * u, 2 * u).fill(swatch.yellow.fill);
   } else {
     g.rect(-44 * u, -34 * u, 88 * u, 68 * u).fill(0xdff1f7);
     for (const y of [-14, 8, 28])

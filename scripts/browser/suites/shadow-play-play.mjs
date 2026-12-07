@@ -280,8 +280,28 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     assert.deepEqual(await lastRound(), { misses: 1, hints: 1, level: 4 });
     assert.equal(await stickers(), before + 4);
     await back(fourthPage);
+
+    // Level 5: two lamps. One wrong Light names a rail, Help shows one step, then the set board finishes.
+    const fifthPage = await landOpen(5);
+    await light();
+    s = await state();
+    assert.equal(s.lit, true);
+    assert.ok(s.wrong, 'a wrong two-lamp shadow names a rail');
+    assert.match(s.diagnostic, /→/);
+    await screenshot('shadow-play-level-5-wrong-portrait');
+    await help();
+    await help();
+    s = await state();
+    assert.deepEqual(s.counts, { misses: 1, hints: 1 });
+    assert.ok(s.hint);
+    await placeMarksAndTurns();
+    await light();
+    await finished(id);
+    assert.deepEqual(await lastRound(), { misses: 1, hints: 1, level: 5 });
+    assert.equal(await stickers(), before + 5);
+    await back(fifthPage);
     log(
-      'Shadow Play: levels 1–4 from Lantern Lake at 390×625 with captions, turns, swaps carrying settings, wrong Light and Help counted once, rotation, one sticker per round and return passed',
+      'Shadow Play: levels 1–5 from Lantern Lake at 390×625 with captions, turns, swaps carrying settings, wrong Light and Help counted once, rotation, one sticker per round and return passed',
     );
   }
 

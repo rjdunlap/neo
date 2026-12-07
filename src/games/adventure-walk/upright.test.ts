@@ -47,9 +47,9 @@ const all = Array.from(
 );
 
 describe.each(Object.entries(views))('Adventure Walk upright on %s', (_, v) => {
-  it('covers levels 1 to 5', () => expect(all).toEqual([1, 2, 3, 4, 5]));
+  it('covers levels 1 to 7', () => expect(all).toEqual([1, 2, 3, 4, 5, 6, 7]));
 
-  it.each(all.filter((l) => !planFor(l).trails))(
+  it.each(all.filter((l) => !planFor(l).trails && !planFor(l).long))(
     'level %i, a stop: the two ways, the friend’s picture and the companion stand apart',
     (level) => {
       const l = stopLayout(v, level);
@@ -101,6 +101,28 @@ describe.each(Object.entries(views))('Adventure Walk upright on %s', (_, v) => {
         `at ${at}`,
       );
   });
+
+  it.each([6, 7])(
+    'level %i: both halves of the five tiles, the friend’s picture and the companion wherever it stands',
+    (level) => {
+      const l = mapLayout(v, level, 'sweep');
+      expect(l.tiles).toHaveLength(5);
+      const halves = l.tiles.flatMap((t, i) => [
+        { i, r: { x: t.x, y: t.y, w: t.w / 2, h: t.h } },
+        { i, r: { x: t.x + t.w / 2, y: t.y, w: t.w / 2, h: t.h } },
+      ]);
+      for (let at = -1; at <= 5; at++)
+        check(
+          v,
+          [
+            ...halves.filter((h) => h.i !== at).map((h, k) => rect(`way ${k + 1}`, h.r)),
+            rect('friend', l.badge!),
+            rect('companion', walkerArea(mapSpot(l, at))),
+          ],
+          `at ${at}`,
+        );
+    },
+  );
 
   it('the companion on the map is drawn at least 100 units across', () => {
     // Its body is about 283 by 274 units at scale 1 (99 by 96 at 0.35, measured on a phone).

@@ -14,6 +14,7 @@ import { HOW_TO as bounceBackHowTo } from '../games/bounce-back/howto.ts';
 import { HOW_TO as bouncyLaunchHowTo } from '../games/bouncy-launch/howto.ts';
 import { HOW_TO as boxBalanceHowTo } from '../games/box-balance/howto.ts';
 import { HOW_TO as brainBreakHowTo } from '../games/brain-break/howto.ts';
+import { HOW_TO as bubbleCannonHowTo } from '../games/bubble-cannon/howto.ts';
 import { HOW_TO as bubblePopHowTo } from '../games/bubble-pop/howto.ts';
 import { HOW_TO as bugBuilderHowTo } from '../games/bug-builder/howto.ts';
 import { HOW_TO as bumperGardenHowTo } from '../games/bumper-garden/howto.ts';
@@ -160,6 +161,7 @@ import { HOW_TO as riverTabletsHowTo } from '../games/river-tablets/howto.ts';
 import { HOW_TO as robotPathHowTo } from '../games/robot-path/howto.ts';
 import { HOW_TO as rollTableHowTo } from '../games/roll-table/howto.ts';
 import { HOW_TO as roundupHowTo } from '../games/roundup/howto.ts';
+import { HOW_TO as rowTogetherHowTo } from '../games/row-together/howto.ts';
 import { HOW_TO as ruleMachineHowTo } from '../games/rule-machine/howto.ts';
 import { HOW_TO as sampleSafariHowTo } from '../games/sample-safari/howto.ts';
 import { HOW_TO as sandTableHowTo } from '../games/sand-table/howto.ts';
@@ -227,6 +229,7 @@ import { HOW_TO as wordStackHowTo } from '../games/word-stack/howto.ts';
 import { HOW_TO as wordTrailsHowTo } from '../games/word-trails/howto.ts';
 import { HOW_TO as workshopCasesHowTo } from '../games/workshop-cases/howto.ts';
 import { HOW_TO as workshopDetectiveHowTo } from '../games/workshop-detective/howto.ts';
+import { HOW_TO as zoomWalkHowTo } from '../games/zoom-walk/howto.ts';
 // END game imports
 
 /**
@@ -258,6 +261,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'bouncy-launch': bouncyLaunchHowTo,
   'box-balance': boxBalanceHowTo,
   'brain-break': brainBreakHowTo,
+  'bubble-cannon': bubbleCannonHowTo,
   'bubble-pop': bubblePopHowTo,
   'bug-builder': bugBuilderHowTo,
   'bumper-garden': bumperGardenHowTo,
@@ -404,6 +408,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'robot-path': robotPathHowTo,
   'roll-table': rollTableHowTo,
   'roundup': roundupHowTo,
+  'row-together': rowTogetherHowTo,
   'rule-machine': ruleMachineHowTo,
   'sample-safari': sampleSafariHowTo,
   'sand-table': sandTableHowTo,
@@ -471,6 +476,7 @@ export const HOW_TO: Record<string, GameHowTo> = {
   'word-trails': wordTrailsHowTo,
   'workshop-cases': workshopCasesHowTo,
   'workshop-detective': workshopDetectiveHowTo,
+  'zoom-walk': zoomWalkHowTo,
   // END game entries
 };
 

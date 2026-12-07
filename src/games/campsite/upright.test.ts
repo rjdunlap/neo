@@ -78,3 +78,31 @@ describe('Campsite level 2 sideways', () => {
     }
   });
 });
+
+describe.each(Object.entries(views))('Campsite level 3 (5 × 5) upright on %s', (_, view) => {
+  it('fits the bigger camp, its signs and buttons with squares of 64 units or more', () => {
+    const { t, lay } = targets(view, 5);
+    expect(uprightProblems(view, t, 64)).toEqual([]);
+    expect(lay.cell).toBeGreaterThanOrEqual(64);
+    expect(lay.rowSignX + SIGN.w / 2).toBeLessThanOrEqual(view.w);
+    expect(lay.colSignY - SIGN.h / 2).toBeGreaterThan(lay.supply.y);
+    const caption = captionPlace(view, true);
+    if (caption.mode === 'bubble' && caption.band)
+      expect(lay.first.y + 4.5 * lay.cell).toBeLessThan(caption.band.y);
+  });
+});
+
+describe('Campsite level 3 sideways', () => {
+  it('fits the bigger camp left of the buttons at 64 units or more', () => {
+    const { t, lay } = targets(sideways, 5);
+    expect(lay.cell).toBeGreaterThanOrEqual(64);
+    expect(lay.first.x - lay.cell / 2).toBeGreaterThan(115);
+    expect(lay.first.y + 4.5 * lay.cell).toBeLessThanOrEqual(sideways.h);
+    expect(lay.rowSignX + SIGN.w / 2).toBeLessThan(lay.check.x - BUTTON.w / 2);
+    for (const x of t) {
+      expect(x.x - x.w / 2).toBeGreaterThanOrEqual(0);
+      expect(x.x + x.w / 2).toBeLessThanOrEqual(sideways.w);
+      expect(x.y + x.h / 2).toBeLessThanOrEqual(sideways.h);
+    }
+  });
+});

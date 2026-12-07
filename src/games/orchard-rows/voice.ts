@@ -77,4 +77,14 @@ export const VOICE = {
   'orchard10.most': ['{n} plants the most: {ways} ways. {list}.'],
   'orchard10.nextset': ['Three new baskets. Which one plants the most equal orchards?'],
   'orchard10.done': ['You found the baskets with the most ways!'],
+  'orchard11.instruct': [
+    "Two baskets of saplings, planted side by side. Tap the arrows to change the rows. What's the most rows both baskets can share, with no sapling left over? Then tap the side by side button.",
+  ],
+  'orchard11.leftover': ['{n} leaves {left} over in {rows} rows. Both need full rows.'],
+  'orchard11.fewer': ['{rows} rows fit both. Can they share more rows?'],
+  'orchard11.most': [
+    "{rows} rows: {a} is {rows} rows of {ea} and {b} is {rows} rows of {eb}. That's the most rows they can share.",
+  ],
+  'orchard11.nextpair': ["Two new baskets. What's the most rows they can share?"],
+  'orchard11.done': ['You found the most rows each pair can share!'],
 } satisfies Record<string, string[]>;

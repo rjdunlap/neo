@@ -39,7 +39,7 @@ export const destination = (carrier: Carrier): 'tray' | 'island' =>
   carrier === 'stream' ? 'island' : 'tray';
 
 export interface Plan {
-  level: 1 | 2 | 3 | 4 | 5 | 6;
+  level: 1 | 2 | 3 | 4 | 5 | 6 | 7;
   name: string;
   units: readonly Unit[];
   carriers: readonly Carrier[];
@@ -64,13 +64,15 @@ export const PLANS: readonly Plan[] = [
   { level: 5, name: 'A new way to travel', units: ALL_UNITS, carriers: ALL_CARRIERS, finish: 'all' },
   // Level 6 (docs/definitions/seed-travelers-6.md) plans each seed's trip over a small map; its rules are in plan.ts.
   { level: 6, name: 'Two patches, several plans', units: ALL_UNITS, carriers: ALL_CARRIERS, finish: 'all' },
+  // Level 7 (docs/definitions/seed-travelers-7.md) picks tests that tell two explanations apart; its rules are in why.ts.
+  { level: 7, name: 'What would tell us?', units: ALL_UNITS, carriers: ALL_CARRIERS, finish: 'claim' },
 ];
 
 export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 2 },
   preschool: { min: 1, max: 3 },
   prek: { min: 2, max: 4 },
-  school: { min: 3, max: 6 },
+  school: { min: 3, max: 7 },
 };
 
 export function planFor(level: number): Plan {
@@ -91,6 +93,8 @@ export interface Round {
   meadow?: MeadowUnit;
   /** Level 6: which of the two frozen maps (`MAPS` in plan.ts). */
   board?: 'A' | 'B';
+  /** Level 7: the mystery case (`WHY_CASES` in why.ts) and the seeded order of its four test cards. */
+  why?: { case: number; tests: ('together' | 'onlyA' | 'onlyB' | 'none')[] };
 }
 
 export function roundFor(rng: Rng, level: number): Round {
@@ -103,6 +107,15 @@ export function roundFor(rng: Rng, level: number): Round {
   if (plan.level === 6) {
     const board = rng.pick(['A', 'B'] as const);
     return { order: rng.shuffle([...plan.units]), board, meadow: rng.pick(UNITS), critter: rng.pick(FURRY) };
+  }
+  if (plan.level === 7) {
+    const tests = rng.shuffle<'together' | 'onlyA' | 'onlyB' | 'none'>([
+      'together',
+      'onlyA',
+      'onlyB',
+      'none',
+    ]);
+    return { order: [...plan.units], why: { case: rng.int(0, 5), tests }, critter: rng.pick(FURRY) };
   }
   const order = rng.shuffle([...plan.units]);
   if (plan.level === 5) return { order, meadow: rng.pick(UNITS), critter: rng.pick(FURRY) };

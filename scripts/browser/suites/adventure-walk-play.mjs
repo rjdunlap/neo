@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 
 export function createSuite({ page, log, scene, screenshot, launch, finished }) {
-  /** Adventure Walk: level 1 (three free choices); level 3 in portrait (one wrong way, a replay, a requested hint, then the calls); level 4 in portrait (the walk out, then the way home on the hook map); level 5 in portrait (which trail, there and back). */
+  /** Adventure Walk: level 1 (three free choices); level 3 in portrait (one wrong way, a replay, a requested hint, then the calls); level 4 in portrait (the walk out, then the way home on the hook map); level 5 in portrait (which trail, there and back); level 6 in portrait (a longer map). */
   async function adventureWalkPlay() {
     const score = () =>
       page.evaluate(() => {
@@ -164,9 +164,69 @@ export function createSuite({ page, log, scene, screenshot, launch, finished }) 
     await flag(back);
     await finished('adventure-walk');
     assert.deepEqual(await score(), [1, 1]);
+    // Level 6 in portrait, a longer map: a tile out of order (free), a wrong way, a requested hint, the second call after
+    // the third place, then the picnic.
+    await launch('adventure-walk', 6);
+    await page.waitForTimeout(800);
+    const half = (i, k) => page.evaluate(([i, k]) => kit.tapOn(neo.scene.game.halfNodes[i][k]), [i, k]);
+    assert.equal(await page.evaluate(() => neo.scene.game.halfNodes.length), 5);
+    await screenshot('adventure-walk-6-portrait');
+    await half(3, 0);
+    await page.waitForTimeout(300);
+    a = await st();
+    assert.deepEqual([a.stop, a.misses, a.hints], [0, 0, 0]);
+    await half(0, 1 - (await asked()));
+    await idle();
+    a = await st();
+    assert.deepEqual([a.stop, a.misses], [0, 1]);
+    await page.evaluate(() => neo.scene.game.askForHint());
+    a = await st();
+    assert.deepEqual([a.hints, a.glow], [1, true]);
+    for (let i = 0; i < 5; i++) {
+      await half(i, await asked());
+      await page.waitForFunction((i) => neo.scene.game.state.stop === i + 1, i, { timeout: 4000 });
+      if (i < 4) await idle();
+    }
+    await finished('adventure-walk');
+    assert.deepEqual(await score(), [1, 1]);
+    // Level 7 on an upright phone, My trail: an out-of-order tile (free), four ways drawn, a screenshot, a changed way,
+    // the fifth way, the call back, the walk to the picnic.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await launch('adventure-walk', 7);
+    await page.waitForTimeout(800);
+    const drawn = () =>
+      page.evaluate(() => {
+        const s = neo.scene.game.state;
+        return { stop: s.stop, misses: s.misses, hints: s.hints, drawn: [...s.drawn] };
+      });
+    await half(3, 0);
+    await page.waitForTimeout(250);
+    a = await drawn();
+    assert.deepEqual([a.stop, a.misses, a.hints], [0, 0, 0]);
+    for (const [i, slot] of [
+      [0, 0],
+      [1, 1],
+      [2, 0],
+      [3, 1],
+    ]) {
+      await half(i, slot);
+      await page.waitForTimeout(200);
+    }
+    a = await drawn();
+    assert.equal(a.stop, 4);
+    const beforeChange = a.drawn[1];
+    await screenshot('adventure-walk-7-phone-portrait');
+    await half(1, 0);
+    await page.waitForTimeout(200);
+    a = await drawn();
+    assert.equal(a.stop, 4);
+    assert.notEqual(a.drawn[1], beforeChange);
+    await half(4, 0);
+    await finished('adventure-walk');
+    assert.deepEqual(await score(), [0, 0]);
     await page.setViewportSize({ width: 1024, height: 768 });
     log(
-      'Adventure Walk 1, 3, 4 and 5: free choices, wrong way, replay, requested hint, calls followed, portrait, the way home on the hook map (wrong tile, requested hint, passed tile), which trail (a look, a wrong trail turned back, its reason free, the called trail, the way she came, a requested hint, a different way home), saved scores passed',
+      'Adventure Walk 1, 3, 4, 5, 6 and 7: free choices, wrong way, replay, requested hint, calls followed, portrait, the way home on the hook map (wrong tile, requested hint, passed tile), which trail (a look, a wrong trail turned back, its reason free, the called trail, the way she came, a requested hint, a different way home), a longer map (a tile out of order free, a wrong way, a requested hint, the second call, the picnic), my trail (out-of-order tile free, upright phone drawn trail, changed way, call back, picnic), saved scores passed',
     );
   }
 

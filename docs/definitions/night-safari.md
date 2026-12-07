@@ -85,7 +85,7 @@ Session source check (October 23 standing rule): the Moon is the brightest objec
 ## Left for later
 
 - A lap touch-anywhere night scene (the study's "other lap entry") if lap players want more than this.
-- The Night Garden cast swap (owl, bat, fireflies) from the zoo-animals study.
+- The Night Garden cast swap (owl, bat, fireflies) from the zoo-animals study: defined in [night-garden.md](night-garden.md) (2026-12-05) as level 21.
 - An off-screen companion line for looking out of a window at night needs the study's named reviewer (practical sky content), so none is written.
 
 ## Build checks

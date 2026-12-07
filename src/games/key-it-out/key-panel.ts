@@ -151,7 +151,7 @@ export class KeyPanel extends ScrollRows<KeyTarget> {
             width: taken || hinted ? 6 : 3,
             color: hinted ? swatch.yellow.line : taken ? swatch.teal.line : named ? wood.line : wood.fill,
           });
-        text(end === 'yes' ? 'Yes' : 'No', 18, b.x - b.w / 2 + 26, b.y - b.h / 2 + 16, 0x6b6b78);
+        text(end === 'yes' ? 'Yes' : 'No', 22, b.x - b.w / 2 + 28, b.y - b.h / 2 + 18, 0x6b6b78);
         if (named) {
           text(NAMES[name!], 28, b.x, b.y + 8, stamped ? 0x9c98a6 : ink, b.w - 16);
           if (on >= 0) {

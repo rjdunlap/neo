@@ -1156,22 +1156,35 @@ export function fillPath(circles: Circle[], scale: number): Pt[] {
   return path;
 }
 
-/** A level-2 page is plain or a fold page (paint, then press the paper closed to print a mirror copy); every other level is plain. */
-export type PageKind = 'plain' | 'fold';
+/**
+ * A page at levels 1–2 can carry a crease down the middle. A fold page (level 2 only) keeps new paint wet until she presses the fold
+ * button to print a mirror copy; a crease page (decision 6, 2026-10-23) has no button: every dab on one side appears on the other
+ * at once. Level 1 is plain or crease; level 2 is plain, fold or crease, about a third each. Every other level is plain.
+ */
+export type PageKind = 'plain' | 'fold' | 'crease';
 export function pageKind(level: number, rng: Rng): PageKind {
-  // Only level 2 draws, so every other level's seeded pictures stay as they were.
-  if (level !== 2) return 'plain';
-  return rng.next() < 0.5 ? 'fold' : 'plain';
+  // Only levels 1 and 2 draw (after their pictures and pots), so every other level's seeded pictures stay as they were.
+  if (level !== 1 && level !== 2) return 'plain';
+  const r = rng.next();
+  if (level === 1) return r < 1 / 3 ? 'crease' : 'plain';
+  return r < 1 / 3 ? 'fold' : r < 2 / 3 ? 'crease' : 'plain';
 }
 
 /** The fold line is the middle of the paper: a mirror sends x (a fraction of the paper's width) to 1 - x. */
 export const mirrorX = (x: number) => Math.min(1, Math.max(0, 1 - x));
 
 /**
+ * The mirror copy of a mark across the crease, or null when the mark already sits on it (nearer to the crease than its own radius,
+ * in paper units, where `aspect` is the paper's width over the unit `r` is measured in), so a dab on the crease is not doubled.
+ */
+export function creaseCopy<T extends { x: number; r: number }>(mark: T, aspect = 1): T | null {
+  return Math.abs(mark.x - 0.5) * aspect >= mark.r ? { ...mark, x: mirrorX(mark.x) } : null;
+}
+
+/**
  * The painting after a fold: everything already there, plus a mirror copy of each mark made since index `since` (the marks before it
- * are dry and already printed). A mark that already sits across the crease (nearer to it than its own radius, in paper units, where
- * `aspect` is the paper's width over its shorter side) is not copied. The result keeps to `max` marks by the same halving the
- * painting uses while it grows.
+ * are dry and already printed). A mark that already sits across the crease is not copied (`creaseCopy`). The result keeps to `max`
+ * marks by the same halving the painting uses while it grows.
  */
 export function foldMarks(
   marks: readonly PaintingMark[],
@@ -1181,8 +1194,8 @@ export function foldMarks(
 ): PaintingMark[] {
   const copies = marks
     .slice(since)
-    .filter((m) => Math.abs(m.x - 0.5) * aspect >= m.r)
-    .map((m) => ({ ...m, x: mirrorX(m.x) }));
+    .map((m) => creaseCopy(m, aspect))
+    .filter((m): m is PaintingMark => m !== null);
   return capMarks([...marks, ...copies], max).marks;
 }
 
@@ -1212,7 +1225,7 @@ export function foldButtonPlace(w: number, h: number): Pt {
   return { x: w / 2, y: top - 126 };
 }
 
-/** Where the ghost finger paints on a fold page: the left half only, clear of the crease and the fold button, so the print makes the right. */
+/** Where the ghost finger paints on a fold or crease page: the left half only, clear of the crease (and the fold button), so the mirror makes the right. */
 export function foldScribbleArea(w: number, h: number) {
   const a = scribbleArea(w, h);
   const right = w / 2 - FOLD_RADIUS - BRUSH_RADIUS - 8;

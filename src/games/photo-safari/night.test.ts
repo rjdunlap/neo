@@ -168,9 +168,9 @@ describe('Night Safari positions', () => {
 describe('Night Safari levels', () => {
   it('orders the bands', () => {
     expect(LEVELS.lap!.order).toEqual([13, 1, 2, 18]);
-    expect(LEVELS.toddler!.order).toEqual([1, 2, 12, 18]);
-    expect(LEVELS.preschool!.order).toEqual([2, 3, 4, 18]);
-    expect(LEVELS.prek!.order).toEqual([3, 4, 5, 18]);
+    expect(LEVELS.toddler!.order).toEqual([1, 2, 12, 18, 21]);
+    expect(LEVELS.preschool!.order).toEqual([2, 3, 4, 18, 21]);
+    expect(LEVELS.prek!.order).toEqual([3, 4, 5, 18, 21]);
     expect(LEVELS.school!.order).not.toContain(18);
     expect(NIGHT_LEVEL).toBe(18);
   });

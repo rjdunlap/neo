@@ -9,6 +9,7 @@ import { RoundButton } from '../../ui/buttons';
 import { FONT } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { MixedUnits } from './mixed';
+import { TogetherAndLeft } from './together';
 import {
   cupArt,
   drawBalance,
@@ -1165,4 +1166,4 @@ class MeasuringPost implements Game {
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
 export const create: GameModule['create'] = (ctx) =>
-  ctx.level >= 5 ? new MixedUnits(ctx) : new MeasuringPost(ctx);
+  ctx.level >= 6 ? new TogetherAndLeft(ctx) : ctx.level === 5 ? new MixedUnits(ctx) : new MeasuringPost(ctx);

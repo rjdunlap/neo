@@ -25,10 +25,9 @@ export function stoneArt(stone: Stone, bold = false): Graphics {
     .ellipse(0, 0, 44, 22)
     .fill(sw.fill)
     .stroke(line(sw.line, 4));
-  const m = bold
-    ? shapePath(new Graphics(), stone.shape, 16).fill(0xffffff).stroke(line(ink, 3))
-    : shapePath(new Graphics(), stone.shape, 11).fill(sw.light);
-  m.scale.set(1, bold ? 0.8 : 0.7);
-  g.addChild(m);
-  return g;
+  // The mark is drawn squashed into the stone's own Graphics: a Graphics cannot hold a child in Pixi v8.
+  g.scaleTransform(1, bold ? 0.8 : 0.7);
+  if (bold) shapePath(g, stone.shape, 16).fill(0xffffff).stroke(line(ink, 3));
+  else shapePath(g, stone.shape, 11).fill(sw.light);
+  return g.setTransform(1, 0, 0, 1, 0, 0);
 }

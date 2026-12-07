@@ -37,6 +37,11 @@ export const HOW_TO: GameHowTo = {
       to: 5,
       text: 'Three things are labelled in two units (m and cm, kg and g, L and mL): tap the biggest, then how much bigger it is than the smallest.',
     },
+    {
+      from: 6,
+      to: 6,
+      text: 'Add the two, then take the piece away: tap how much.',
+    },
     'The speaker says it again. The hand points at what to do next; pressed again, it does it.',
   ],
   finish: [
@@ -44,6 +49,7 @@ export const HOW_TO: GameHowTo = {
     { from: 2, to: 3, text: 'The round ends when the third friend’s question is answered.' },
     { from: 4, to: 4, text: 'The round ends when the second row is sent.' },
     { from: 5, to: 5, text: 'The round ends when the third friend’s difference is found.' },
+    { from: 6, to: 6, text: 'The round ends when the third friend’s piece is taken.' },
   ],
   note: 'A wrong tool, friend, comparison or checked row is a miss and says why; a unit that does not fit both is no miss. Two misses make the useful choice glow; the hand is one hint per step. The measurements are made up.',
 };

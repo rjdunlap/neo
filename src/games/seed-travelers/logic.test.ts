@@ -344,8 +344,8 @@ describe('seeded rounds', () => {
     for (let seed = 0; seed < 200; seed++) firsts.add(roundFor(new Rng(seed), 3).order[0]);
     expect(firsts.size).toBe(2);
   });
-  it('plans are ordered 1..5', () => {
-    expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4, 5, 6]);
+  it('plans are ordered 1..7', () => {
+    expect(PLANS.map((p) => p.level)).toEqual([1, 2, 3, 4, 5, 6, 7]);
   });
 });
 
@@ -668,7 +668,7 @@ describe('level 4: seeded rounds', () => {
 describe('level 4: plan and levels 1-3', () => {
   it('level 4 is Change one thing and claims; planFor clamps and leaves 1-3 alone', () => {
     expect(planFor(4)).toMatchObject({ level: 4, name: 'Change one thing', finish: 'claim' });
-    expect(planFor(7).level).toBe(6);
+    expect(planFor(8).level).toBe(7);
     expect(planFor(1)).toMatchObject({ level: 1, finish: 'button', units: ['plume'], carriers: ['breeze'] });
     expect(planFor(2)).toMatchObject({ level: 2, finish: 'all', units: ['burr'], carriers: ['fur'] });
     expect(planFor(3)).toMatchObject({ level: 3, finish: 'all', units: ['plume', 'burr'] });
@@ -678,7 +678,7 @@ describe('level 4: plan and levels 1-3', () => {
       toddler: { min: 1, max: 2 },
       preschool: { min: 1, max: 3 },
       prek: { min: 2, max: 4 },
-      school: { min: 3, max: 6 },
+      school: { min: 3, max: 7 },
     });
   });
   it('levels 1-3 rounds do not carry a question', () => {

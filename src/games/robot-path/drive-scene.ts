@@ -1,5 +1,5 @@
 import { Graphics } from 'pixi.js';
-import { cream, swatch } from '../../art/palette';
+import { swatch } from '../../art/palette';
 import { starPoints } from '../../art/shapes';
 import { sfx } from '../../audio/sfx';
 import { idle, type CouchControls } from '../../engine/controller';
@@ -7,7 +7,7 @@ import type { View } from '../../engine/view';
 import { RoundButton } from '../../ui/buttons';
 import { robotArt } from '../shared';
 import type { Game, GameContext, TouchIntent } from '../types';
-import { arrow } from './art';
+import { arrow, playroom } from './art';
 import { robotLayout } from './layout';
 import {
   DIRECTIONS,
@@ -160,10 +160,15 @@ export class DriveRobot implements Game {
   }
 
   resize(v: View) {
-    this.background.clear().rect(0, 0, v.w, v.h).fill(cream);
     const place = robotLayout(v, this.plan.size, 0, 'steps');
     this.cell = place.cell;
     this.origin = place.origin;
+    playroom(this.background, v, {
+      x: this.origin[0],
+      y: this.origin[1],
+      w: this.cell * this.plan.size,
+      h: this.cell * this.plan.size,
+    });
     const g = this.grid.clear();
     for (let y = 0; y < this.plan.size; y++)
       for (let x = 0; x < this.plan.size; x++) {

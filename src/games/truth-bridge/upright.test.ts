@@ -28,11 +28,11 @@ describe('Truth Bridge upright', () => {
       ].map(([seats, planks]) => [name, Number(seats), Boolean(planks), view] as const),
     ),
   )(
-    'lays out %s with %i islanders (planks: %s): targets at least 100 units upright (64 sideways), apart, clear of the shell and the caption bubble',
+    'lays out %s with %i islanders (planks: %s): targets at least 100 units (64 sideways with planks), apart, clear of the shell and the caption bubble',
     (_, seats, planks, view) => {
       const layout = bridgeLayout(view, seats, planks);
       const boxes = targets(layout);
-      expect(uprightProblems(view, boxes, view.upright ? 100 : 64)).toEqual([]);
+      expect(uprightProblems(view, boxes, view.upright || !planks ? 100 : 64)).toEqual([]);
       const caption = captionPlace(view, true);
       if (caption.mode === 'bubble' && caption.band) {
         const { x, y, w } = caption.band;

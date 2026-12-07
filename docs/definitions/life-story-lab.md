@@ -1,6 +1,6 @@
 # Life Story Lab, levels 1–3 (definition)
 
-**Built:** levels 1–2 (PR #2650) and level 3 with the school band (PR #2657, 2026-12-02). The source check ran with level 3; see below.
+**Built:** levels 1–2 (PR #2650) and level 3 with the school band (PR #2657, 2026-12-02). The source check ran with level 3; see below. **Level 4** (*Two kinds of growing*, school) is defined in [life-story-lab-4.md](life-story-lab-4.md) and built (2026-12-07).
 
 Defined 2026-12-02 as slice **4** of the [life-science study](../deep-dives/subjects/life-science.md#build-slices-in-order), from its [candidate row](../deep-dives/subjects/life-science.md#candidates-and-recommended-order), [anchors](../deep-dives/subjects/life-science.md#anchors-and-evidence-limits), [experience notes](../deep-dives/subjects/life-science.md#experience-and-presentation) and the October 23 decision that confirmed it as a new game. It replaces the notebook's Caterpillar Week. Docs only: no game, ID registration, voice line or save field exists yet.
 

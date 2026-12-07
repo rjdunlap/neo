@@ -6,7 +6,17 @@ export interface Orchard {
   columns: number;
 }
 export type Mode =
-  'plant' | 'turn' | 'missing' | 'equal' | 'every' | 'prime' | 'path' | 'choosepath' | 'pathten' | 'most';
+  | 'plant'
+  | 'turn'
+  | 'missing'
+  | 'equal'
+  | 'every'
+  | 'prime'
+  | 'path'
+  | 'choosepath'
+  | 'pathten'
+  | 'most'
+  | 'side';
 export const PLANS: readonly { name: string; mode: Mode; shapes: readonly Orchard[] }[] = [
   {
     name: 'Plant equal rows and count by rows',
@@ -56,9 +66,11 @@ export const PLANS: readonly { name: string; mode: Mode; shapes: readonly Orchar
   { name: 'A path at ten: rows of ten and the rest, then the whole', mode: 'pathten', shapes: [] },
   // Level 10 (grown-ups): level 6's three baskets, but which plants the most equal orchards (`MOST_SETS`).
   { name: 'Most ways: find the basket that plants the most equal orchards', mode: 'most', shapes: [] },
+  // Level 11 (grown-ups): two baskets dealt into the same rows, the most rows both share (`SIDE_PAIRS`).
+  { name: 'Side by side: the most rows two baskets share with none left over', mode: 'side', shapes: [] },
 ];
 
-export const LEVELS: BandLevels = { school: { min: 1, max: 9 }, grownup: { min: 10, max: 10 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 9 }, grownup: { min: 10, max: 11 } };
 export const planFor = (level: number) => PLANS[Math.max(0, Math.min(PLANS.length - 1, level - 1))];
 export const total = (o: Orchard) => o.rows * o.columns;
 export const turn = (o: Orchard): Orchard => ({ rows: o.columns, columns: o.rows });
@@ -92,7 +104,9 @@ export function orchardLayout(w: number, h: number, o: Orchard) {
 // ---- Levels 4–6: a basket of saplings dealt into equal rows (number-structure NS1) ----
 
 /** The levels that deal a basket into rows rather than plant a given array. */
-export const isBasketLevel = (level: number) => (level >= 4 && level <= 6) || level === 10;
+export const isBasketLevel = (level: number) => (level >= 4 && level <= 6) || level === 10 || level === 11;
+/** Level 11: two baskets dealt side by side into one shared row count. */
+export const isSide = (level: number) => level === 11;
 /** Levels 6 and 10: three baskets to choose among, then a claim (one long row, or the most ways). */
 export const choosing = (level: number) => level === 6 || level === 10;
 
@@ -178,6 +192,37 @@ export function mostSets(): number[][] {
 export const mostOf = (set: readonly number[]) => set.reduce((b, n) => (waysOf(n) > waysOf(b) ? n : b));
 export const MOST_SETS = mostSets();
 
+// ---- Level 11: two baskets side by side, the most rows both share (greatest common factor) ----
+
+export const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+/** The shared row counts the arrows reach: from 3 to half the smaller basket, so every row holds at least two trees. */
+export const sideRange = (pair: readonly number[]) => ({ min: 3, max: Math.floor(Math.min(...pair) / 2) });
+/** The answer: the most rows both baskets plant with none left over. */
+export const sideAnswer = (pair: readonly number[]) => gcd(pair[0], pair[1]);
+/** Row counts in range that fit both baskets. */
+export const sharedRows = (pair: readonly number[]) =>
+  equalRows(pair[0], sideRange(pair)).filter((r) => pair[1] % r === 0);
+
+/**
+ * Every pair from 18 to 36 whose greatest common factor is 4 to half the smaller basket (inside the arrows, and
+ * neither basket divides the other) and not prime, with a near miss above it: a row count in range that fits only one basket.
+ */
+export function sidePairs(): [number, number][] {
+  const out: [number, number][] = [];
+  for (let a = 18; a <= 36; a++)
+    for (let b = a + 1; b <= 36; b++) {
+      const g = gcd(a, b),
+        { max } = sideRange([a, b]);
+      // The definition's list also keeps only composite answers (4, 6, 8, 9): no 5- or 7-row pairs.
+      if (g < 4 || g > max || isPrime(g)) continue;
+      let near = false;
+      for (let r = g + 1; r <= max; r++) if ((a % r === 0) !== (b % r === 0)) near = true;
+      if (near) out.push([a, b]);
+    }
+  return out;
+}
+export const SIDE_PAIRS = sidePairs();
+
 export const SAPLINGS = ['apple', 'pear', 'plum'] as const;
 export type Sapling = (typeof SAPLINGS)[number];
 
@@ -226,6 +271,22 @@ export function makeRound(level: number, rng: Rng): Round {
       tasks: [first, second].map((set) => ({ baskets: rng.shuffle([...set]), open: 2 })),
     };
   }
+  if (level === 11) {
+    const first = rng.pick(SIDE_PAIRS);
+    const second = rng.pick(SIDE_PAIRS.filter((p) => sideAnswer(p) !== sideAnswer(first)));
+    return {
+      level,
+      sapling,
+      tasks: [first, second].map((pair) => {
+        const baskets = rng.next() < 0.5 ? [...pair] : [pair[1], pair[0]];
+        // It opens on a row count that leaves some over in at least one orchard.
+        const { min, max } = sideRange(pair);
+        const opens: number[] = [];
+        for (let r = min; r <= max; r++) if (pair[0] % r !== 0 || pair[1] % r !== 0) opens.push(r);
+        return { baskets, open: rng.pick(opens) };
+      }),
+    };
+  }
   if (level !== 6) throw new Error(`makeRound has no baskets for level ${level}`);
   const second = rng.pick(PRIME_SETS.filter((s) => s[0] !== 13));
   return {
@@ -250,7 +311,7 @@ export interface PlayState {
   found: string[];
   /** The row counts that planted them, so the same rows again is "already" and its turn is "the same orchard". */
   planted: number[];
-  /** Level 6 baskets already claimed wrongly in this set (claiming them again only replays). */
+  /** Level 6 baskets (level 11: row counts) already claimed wrongly in this set (claiming them again only replays). */
   shown: number[];
   /** Misses on this basket (4–5) or set (6). */
   wrongs: number;
@@ -294,7 +355,9 @@ export type Outcome =
   | 'everydone'
   | 'claimwrong'
   | 'claimagain'
-  | 'claimright';
+  | 'claimright'
+  | 'sideleft'
+  | 'sidefewer';
 
 /** The task finished: the next basket or set starts fresh (its own misses toward the glow). */
 function advance(s: PlayState): PlayState {
@@ -327,7 +390,8 @@ export function step(s: PlayState, a: Action): { state: PlayState; outcome: Outc
     return { state: { ...s, loaded: a.basket, rows: s.tasks[s.index].open }, outcome: 'loaded' };
   }
   if (n === null) return { state: s, outcome: 'ignored' };
-  const range = rowRange(s.level, n);
+  const pair = s.tasks[s.index].baskets;
+  const range = isSide(s.level) ? sideRange(pair) : rowRange(s.level, n);
   if (a.kind === 'up' || a.kind === 'down') {
     const rows = s.rows + (a.kind === 'up' ? 1 : -1);
     if (rows < range.min || rows > range.max) return { state: s, outcome: 'end' };
@@ -344,6 +408,13 @@ export function step(s: PlayState, a: Action): { state: PlayState; outcome: Outc
     const state = { ...s, found: [...s.found, key], planted: [...s.planted, s.rows] };
     if (state.found.length === framesFor(n).length) return { state: advance(state), outcome: 'everydone' };
     return { state, outcome: 'newshape' };
+  }
+  if (isSide(s.level)) {
+    if (a.kind !== 'claim') return { state: s, outcome: 'ignored' };
+    if (s.rows === sideAnswer(pair)) return { state: advance(s), outcome: 'claimright' };
+    const outcome = pair.some((b) => b % s.rows !== 0) ? 'sideleft' : 'sidefewer';
+    if (s.shown.includes(s.rows)) return { state: s, outcome };
+    return { state: { ...miss(s), shown: [...s.shown, s.rows] }, outcome };
   }
   // claim
   if (!choosing(s.level) || s.loaded === null) return { state: s, outcome: 'ignored' };
@@ -362,6 +433,10 @@ export function hintTarget(s: PlayState): Hint | null {
   if (choosing(s.level)) {
     const answer = task.baskets.findIndex((n) => (s.level === 10 ? n === mostOf(task.baskets) : isPrime(n)));
     return s.loaded === answer ? 'claim' : { basket: answer };
+  }
+  if (isSide(s.level)) {
+    const answer = sideAnswer(task.baskets);
+    return answer === s.rows ? 'claim' : answer > s.rows ? 'up' : 'down';
   }
   const n = task.baskets[0];
   const range = rowRange(s.level, n);
@@ -425,9 +500,11 @@ export function basketLayout(view: { w: number; h: number }, level: number, fram
   const { w, h } = view;
   const portrait = h > w;
   const top = TOP_CLEAR + 5;
-  const baskets: Box[] = choosing(level)
-    ? [0, 1, 2].map((i) => ({ x: (portrait ? w / 2 - 230 : 230) + i * 160, y: top, w: 140, h: 110 }))
-    : [{ x: portrait ? w / 2 - 75 : 215, y: top + 10, w: 150, h: 90 }];
+  const baskets: Box[] = isSide(level)
+    ? [0, 2].map((i) => ({ x: (portrait ? w / 2 - 230 : 230) + i * 160, y: top, w: 140, h: 110 }))
+    : choosing(level)
+      ? [0, 1, 2].map((i) => ({ x: (portrait ? w / 2 - 230 : 230) + i * 160, y: top, w: 140, h: 110 }))
+      : [{ x: portrait ? w / 2 - 75 : 215, y: top + 10, w: 150, h: 90 }];
   let frameBoxes: Box[] = [];
   if (level === 5) {
     frameBoxes = portrait
@@ -464,6 +541,29 @@ export function basketLayout(view: { w: number; h: number }, level: number, fram
   if (all.some((b) => b.w < 100 || b.h < 100)) return null;
   if ([act.y + act.h, down.y + down.h].some((y) => y > h - 10)) return null;
   return { portrait, baskets, frames: frameBoxes, bed, up, down, card, act };
+}
+
+/** Level 11's bed split in two with a 30-unit gap: side by side when wide, one above the other when upright. */
+export const SIDE_GAP = 30;
+export function sideBeds(l: { portrait: boolean; bed: Box }): [Box, Box] {
+  const b = l.bed;
+  if (l.portrait) {
+    const h = (b.h - SIDE_GAP) / 2;
+    return [
+      { x: b.x, y: b.y, w: b.w, h },
+      { x: b.x, y: b.y + h + SIDE_GAP, w: b.w, h },
+    ];
+  }
+  const w = (b.w - SIDE_GAP) / 2;
+  return [
+    { x: b.x, y: b.y, w, h: b.h },
+    { x: b.x + w + SIDE_GAP, y: b.y, w, h: b.h },
+  ];
+}
+/** One cell for both orchards, so their rows line up across the bed. */
+export function sideCell(l: { portrait: boolean; bed: Box }, pair: readonly number[], rows: number) {
+  const beds = sideBeds(l);
+  return Math.min(...pair.map((n, i) => cellSize(beds[i], deal(n, rows))));
 }
 
 /** The cell a sapling or tree gets: trees are pictures here, sized to the shape. */

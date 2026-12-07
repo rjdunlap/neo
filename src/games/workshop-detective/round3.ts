@@ -6,7 +6,7 @@ import type { View } from '../../engine/view';
 import { hinted, missOnRequest, newRequestTally, tally } from '../../progress/coach';
 import { label } from '../../ui/text';
 import type { Game, GameContext, TouchIntent } from '../types';
-import { arrow, button, carve, drawLamp, frame, place, type Button } from './art';
+import { arrow, button, carve, drawLamp, drawPeg, frame, place, type Button } from './art';
 import { benchLayout3 } from './layout';
 import {
   LINE3,
@@ -36,26 +36,53 @@ import {
   type Note3,
   type Setup3,
 } from './logic3';
+import {
+  check4,
+  claim4,
+  firstSplittingSetup4,
+  fitting4,
+  flipSetting4,
+  hintFor4,
+  hintKey4,
+  hintWords4,
+  lampFor4,
+  lookPeg,
+  missKey4,
+  recordLines4,
+  rightMarks4,
+  verdictWords4,
+  type Hint4,
+  type Peg,
+  type Verdict4,
+} from './logic4';
 
 const line = (id: string) => id as LineId;
 
 /**
- * Level 2, the three-note case (docs/definitions/workshop-detective-2.md): three levers, three notes and up to eight
- * records. Same bench, marks and accounting as level 1; a right Check with two notes still fitting keeps the case open.
+ * Levels 2 and 3, the three-lever bench (docs/definitions/workshop-detective-2.md, workshop-detective-3.md): three
+ * levers, three notes and up to eight records. Level 3 adds a wooden peg joining two levers on some lamps and the
+ * "We cannot tell" button for cases no available test can separate.
  */
 export class Round3 implements Game {
   private readonly root = new Container();
   private readonly backdrop = new Graphics();
   private readonly lamp: Button;
   private readonly levers: Button[];
+  private readonly pegLayer = new Graphics();
+  private readonly pegTag = new Container();
+  private readonly pegTagBg = new Graphics();
+  private readonly pegTagText = label('These two move together.', 12);
   private readonly tryButton: Button;
   private readonly status = label('', 22);
   private readonly cards: Button[];
   private readonly notes: (Button & { name: Text })[];
   private readonly toggles: Button[][];
   private readonly helpButton: Button;
+  private readonly cannotTellButton: Button;
   private readonly checkButton: Button;
   private readonly look: Look3;
+  private readonly claimMode: boolean;
+  private readonly peg: Peg | null;
   private readonly counts = newRequestTally();
   private readonly rejected = new Set<string>();
   private readonly hintsShown = new Set<string>();
@@ -64,7 +91,7 @@ export class Round3 implements Game {
   private light: boolean | null = null;
   private marks: Marks3 = NO_MARKS3;
   private opened = false;
-  private hint: Hint3 | null = null;
+  private hint: Hint3 | Hint4 | null = null;
   private ringNotes = new Set<Note3>();
   private ringRecords = new Set<number>();
   private pulse: Note3[] = [];
@@ -76,12 +103,21 @@ export class Round3 implements Game {
 
   constructor(private readonly ctx: GameContext) {
     this.view = ctx.view;
+    this.claimMode = ctx.level >= 3;
     this.look = drawLook3(ctx.rng);
+    this.peg = this.claimMode ? lookPeg(this.look) : null;
     this.backdrop.eventMode = this.status.eventMode = 'none';
+    this.pegLayer.eventMode = this.pegTag.eventMode = 'none';
+    this.pegTagBg.eventMode = this.pegTagText.eventMode = 'none';
+    this.pegTagText.style.wordWrap = true;
+    this.pegTagText.style.wordWrapWidth = 126;
+    this.pegTagText.style.align = 'center';
+    this.pegTag.addChild(this.pegTagBg, this.pegTagText);
     this.status.style.wordWrap = true;
     this.root.addChild(this.backdrop, this.status);
     this.lamp = button(this.root, () => this.hearTag());
     this.levers = NOTES3.map((n) => button(this.root, () => this.flip(n)));
+    this.root.addChild(this.pegLayer, this.pegTag);
     this.tryButton = button(this.root, () => this.tryIt(), 32);
     this.tryButton.text.text = 'Try it';
     this.cards = Array.from({ length: 8 }, (_, i) => button(this.root, () => this.hearRecord(i)));
@@ -97,6 +133,12 @@ export class Round3 implements Game {
     );
     this.helpButton = button(this.root, () => this.askForHint(), 30);
     this.helpButton.text.text = 'Help';
+    this.cannotTellButton = button(this.root, () => this.claim(), 24);
+    this.cannotTellButton.text.text = 'We cannot tell';
+    if (!this.claimMode) {
+      this.cannotTellButton.node.visible = false;
+      this.cannotTellButton.node.eventMode = 'none';
+    }
     this.checkButton = button(this.root, () => this.check(), 30);
     this.checkButton.text.text = 'Check';
     ctx.stage.addChild(this.root);
@@ -110,8 +152,28 @@ export class Round3 implements Game {
       if (!this.ctx.alive || turn !== this.turn) return;
       await this.ctx.say('lamp.tag');
       if (!this.ctx.alive || turn !== this.turn) return;
-      await this.ctx.instruct(line('lamp3.start'));
+      if (this.claimMode && this.peg) {
+        await this.ctx.say(line('lamp4.peg-tag'));
+        if (!this.ctx.alive || turn !== this.turn) return;
+      }
+      await this.ctx.instruct(line(this.claimMode ? 'lamp4.start' : 'lamp3.start'));
     })();
+  }
+
+  private lampResult(s: Setup3): boolean {
+    return this.claimMode ? lampFor4(this.look, s) : lampFor3(this.look, s);
+  }
+
+  private fittingNotes(): Note3[] {
+    return this.claimMode ? fitting4(this.look, this.records) : fitting(this.look, this.records);
+  }
+
+  private expectedMarks(): Marks3 {
+    return this.claimMode ? rightMarks4(this.look, this.records) : rightMarks3(this.look, this.records);
+  }
+
+  private recordLines(s: Setup3): string[] {
+    return this.claimMode ? recordLines4(this.look, s) : recordLines3(this.look, s);
   }
 
   private async sayAll(lines: string[], turn = this.turn) {
@@ -150,7 +212,7 @@ export class Round3 implements Game {
     this.touched();
     this.lit = i;
     this.render();
-    void this.sayAll(recordLines3(this.look, this.records[i]));
+    void this.sayAll(this.recordLines(this.records[i]));
   }
 
   private hearNote(n: Note3) {
@@ -164,8 +226,10 @@ export class Round3 implements Game {
     this.show('Check the notes first.');
     this.render();
     void this.ctx.say('lamp.latched');
-    for (const b of this.levers) {
-      const node = b.node;
+    const nodes = this.claimMode
+      ? [...this.levers.map((b) => b.node), this.cannotTellButton.node]
+      : this.levers.map((b) => b.node);
+    for (const node of nodes) {
       void this.ctx.tw
         .to(node, { rotation: 0.08 }, { duration: 0.06 })
         .then(() => (this.ctx.alive ? this.ctx.tw.to(node, { rotation: 0 }, { duration: 0.12 }) : undefined));
@@ -176,7 +240,11 @@ export class Round3 implements Game {
     if (this.busy) return;
     this.touched();
     if (!this.opened) return this.latched();
-    this.setting[n] = this.setting[n] ? 0 : 1;
+    if (this.claimMode) {
+      this.setting = flipSetting4(this.look, this.setting, n);
+    } else {
+      this.setting[n] = this.setting[n] ? 0 : 1;
+    }
     this.light = null;
     this.lit = null;
     sfx.pop(this.setting[n] ? 7 : 3);
@@ -188,12 +256,12 @@ export class Round3 implements Game {
     this.touched();
     if (!this.opened) return this.latched();
     const setup: Setup3 = [...this.setting];
-    const bright = lampFor3(this.look, setup);
+    const bright = this.lampResult(setup);
     const result = tryOn3(this.records, setup);
     this.records = result.records;
     this.light = bright;
     sfx.bell(bright ? 9 : 4);
-    const lines = recordLines3(this.look, setup);
+    const lines = this.recordLines(setup);
     if (result.repeat !== null) {
       this.lit = result.repeat;
       this.show('Same setup, same light. A repeat adds nothing new.');
@@ -217,11 +285,31 @@ export class Round3 implements Game {
     this.render();
   }
 
+  private recordMiss(key: string, lines: string[], ringNote?: Note3, ringRecord?: number) {
+    const first = !this.rejected.has(key);
+    this.rejected.add(key);
+    const due = first && missOnRequest(this.counts);
+    if (first) sfx.boing();
+    if (ringNote !== undefined) this.ringNotes.add(ringNote);
+    if (ringRecord !== undefined) this.ringRecords.add(ringRecord);
+    else if (ringNote !== undefined && this.fittingNotes().length === 3) this.ringRecords = new Set([0, 1]);
+    this.render();
+    const turn = this.turn;
+    void this.sayAll(lines, turn).then(() => {
+      if (!due || !this.ctx.alive || this.busy) return;
+      this.giveHint(this.turn);
+    });
+  }
+
   private check() {
     if (this.busy) return;
     this.touched();
-    const verdict = check3(this.look, this.records, this.marks);
-    const words = verdictWords3(this.look, this.records, verdict);
+    const verdict = this.claimMode
+      ? check4(this.look, this.records, this.marks)
+      : check3(this.look, this.records, this.marks);
+    const words = this.claimMode
+      ? verdictWords4(this.look, this.records, verdict as Verdict4)
+      : verdictWords3(this.look, this.records, verdict as ReturnType<typeof check3>);
     this.clearRings();
     this.show(words.caption);
     if (verdict.kind === 'incomplete') {
@@ -242,20 +330,43 @@ export class Round3 implements Game {
       void this.close(words.lines);
       return;
     }
-    const key = missKey3(this.look, this.records, this.marks);
-    const first = !this.rejected.has(key);
-    this.rejected.add(key);
-    const due = first && missOnRequest(this.counts);
-    if (first) sfx.boing();
-    this.ringNotes.add(verdict.note);
-    if (verdict.kind === 'miss-ruled') this.ringRecords.add(verdict.record);
-    else if (fitting(this.look, this.records).length === 3) this.ringRecords = new Set([0, 1]);
-    this.render();
-    const turn = this.turn;
-    void this.sayAll(words.lines, turn).then(() => {
-      if (!due || !this.ctx.alive || this.busy) return;
-      this.giveHint(this.turn);
-    });
+    if (verdict.kind !== 'miss-ruled' && verdict.kind !== 'miss-fits') return;
+    const key = this.claimMode
+      ? missKey4('check', this.look, this.records, this.marks)
+      : missKey3(this.look, this.records, this.marks);
+    this.recordMiss(
+      key,
+      words.lines,
+      verdict.note,
+      verdict.kind === 'miss-ruled' ? verdict.record : undefined,
+    );
+  }
+
+  private claim() {
+    if (this.busy || !this.claimMode) return;
+    this.touched();
+    if (!this.opened) return this.latched();
+    const verdict = claim4(this.look, this.records, this.marks);
+    const words = verdictWords4(this.look, this.records, verdict);
+    this.clearRings();
+    this.show(words.caption);
+    if (verdict.kind === 'incomplete') {
+      this.pulse = verdict.unmarked;
+      this.render();
+      void this.ctx.say(line('lamp4.mark-all'));
+      return;
+    }
+    if (verdict.kind === 'close-cannot-tell') {
+      void this.close(words.lines);
+      return;
+    }
+    const key = missKey4('claim', this.look, this.records, this.marks);
+    const ringNote =
+      verdict.kind === 'miss-ruled' || verdict.kind === 'miss-fits' || verdict.kind === 'miss-only'
+        ? verdict.note
+        : undefined;
+    const ringRecord = verdict.kind === 'miss-ruled' ? verdict.record : undefined;
+    this.recordMiss(key, words.lines, ringNote, ringRecord);
   }
 
   askForHint() {
@@ -265,7 +376,9 @@ export class Round3 implements Game {
   }
 
   private giveHint(turn: number) {
-    const hint = hintFor3(this.look, this.records, this.marks, this.opened);
+    const hint = this.claimMode
+      ? hintFor4(this.look, this.records, this.marks, this.opened)
+      : hintFor3(this.look, this.records, this.marks, this.opened);
     this.clearRings();
     if (!hint) {
       this.show('These marks fit the records. Check them.');
@@ -273,7 +386,9 @@ export class Round3 implements Game {
       void this.ctx.say('lamp.marks-fit');
       return;
     }
-    const key = hintKey3(this.look, this.records, hint);
+    const key = this.claimMode
+      ? hintKey4(this.look, this.records, hint as Hint4)
+      : hintKey3(this.look, this.records, hint as Hint3);
     if (!this.hintsShown.has(key)) {
       this.hintsShown.add(key);
       hinted(this.counts);
@@ -284,7 +399,9 @@ export class Round3 implements Game {
       this.ringNotes.add(hint.note);
       if (hint.verdict.kind === 'miss-ruled') this.ringRecords.add(hint.verdict.record);
     }
-    const words = hintWords3(this.look, this.records, hint);
+    const words = this.claimMode
+      ? hintWords4(this.look, this.records, hint as Hint4)
+      : hintWords3(this.look, this.records, hint as Hint3);
     this.show(words.caption);
     this.render();
     void this.sayAll(words.lines, turn);
@@ -308,12 +425,12 @@ export class Round3 implements Game {
   }
 
   private render() {
-    const l = benchLayout3(this.view);
+    const l = benchLayout3(this.view, this.claimMode);
     const { look } = this;
     const shade = swatch[look.shade].fill;
     this.backdrop.clear().rect(0, 0, this.view.w, this.view.h).fill(cream);
-    const benchLeft = Math.min(l.lamp.x - l.lamp.w / 2, l.levers[0].x - l.levers[0].w / 2) - 10;
-    const benchRight = Math.max(...l.levers.map((b) => b.x + b.w / 2)) + 10;
+    const benchLeft = Math.min(l.lamp.x - l.lamp.w / 2, ...l.levers.map((b) => b.x - b.w / 2)) - 10;
+    const benchRight = Math.max(l.lamp.x + l.lamp.w / 2, ...l.levers.map((b) => b.x + b.w / 2)) + 10;
     this.backdrop
       .roundRect(benchLeft, l.lamp.y + l.lamp.h / 2 - 22, benchRight - benchLeft, 26, 10)
       .fill(wood.fill)
@@ -339,20 +456,28 @@ export class Round3 implements Game {
     this.lamp.text.position.set(0, -2 * s);
 
     const target = this.hintSetup;
+    const handleTip = (box: { h: number }, up: boolean) => {
+      const baseY = box.h / 2 - 28;
+      const angle = up ? -0.45 : 0.45;
+      const len = box.h * 0.55;
+      return {
+        baseY,
+        tipX: Math.sin(angle) * len * 0.3,
+        tipY: baseY - Math.cos(angle) * len * (up ? 1 : 0.35),
+      };
+    };
+
     this.levers.forEach((b, n) => {
       const box = l.levers[n];
       const up = this.setting[n] === 1;
-      const glow = target !== null && target[n] !== this.setting[n];
+      const pegGlow = this.hint?.step === 5 && this.peg?.includes(n as Note3);
+      const glow = (target !== null && target[n] !== this.setting[n]) || !!pegGlow;
       place(b, box);
       const g = b.panel.clear();
       g.roundRect(-box.w / 2 + 4, -box.h / 2 + 4, box.w - 8, box.h - 8, 18)
         .fill(glow ? swatch.yellow.light : swatch.white.light)
         .stroke({ color: glow ? swatch.yellow.line : wood.line, width: glow ? 6 : 3 });
-      const baseY = box.h / 2 - 28;
-      const angle = up ? -0.45 : 0.45;
-      const len = box.h * 0.55;
-      const tipX = Math.sin(angle) * len * 0.3;
-      const tipY = baseY - Math.cos(angle) * len * (up ? 1 : 0.35);
+      const { baseY, tipX, tipY } = handleTip(box, up);
       g.roundRect(-28, baseY - 6, 56, 18, 6).fill(wood.line);
       g.moveTo(0, baseY).lineTo(tipX, tipY).stroke({ color: wood.line, width: 9, cap: 'round' });
       g.circle(tipX, tipY, 25).fill(swatch.brown.light).stroke({ color: swatch.brown.line, width: 3 });
@@ -368,6 +493,27 @@ export class Round3 implements Game {
       b.text.style.fontSize = 20;
       b.text.position.set(0, -box.h / 2 + 18);
     });
+
+    this.pegLayer.clear();
+    this.pegTag.visible = !!this.peg;
+    if (this.peg) {
+      const [a, b] = this.peg;
+      const up = this.setting[a] === 1;
+      const { tipX, tipY } = handleTip(l.levers[a], up);
+      const ax = l.levers[a].x + tipX;
+      const bx = l.levers[b].x + tipX;
+      const py = l.levers[a].y + tipY;
+      drawPeg(this.pegLayer, ax, bx, py, this.hint?.step === 5);
+      const midX = (ax + bx) / 2;
+      const tagY = up ? py + 34 : py - 36;
+      this.pegLayer.moveTo(midX, py).lineTo(midX, tagY).stroke({ color: wood.line, width: 2 });
+      this.pegTag.position.set(midX, tagY);
+      this.pegTagBg
+        .clear()
+        .roundRect(-70, -19, 140, 38, 8)
+        .fill(swatch.white.fill)
+        .stroke({ color: wood.line, width: 2 });
+    }
 
     place(this.tryButton, l.tryIt);
     frame(this.tryButton, l.tryIt, this.opened ? swatch.teal : swatch.white, target !== null);
@@ -396,7 +542,7 @@ export class Round3 implements Game {
         carve(g, leverName3(look.trio, n), x, y, 0.4 * k);
         arrow(g, x, y + 20 * k, 0.6 * k, rec[n] === 1);
       });
-      const bright = lampFor3(look, rec);
+      const bright = this.lampResult(rec);
       drawLamp(g, wide ? box.w / 2 - 28 * k : 0, wide ? -4 : box.h / 2 - 26, 0.26 * k, shade, bright);
       b.text.text = `${i + 1}`;
       b.text.style.fontSize = 15;
@@ -451,7 +597,16 @@ export class Round3 implements Game {
     ] as const) {
       place(b, box);
       frame(b, box, main ? swatch.teal : swatch.white, main);
+      b.text.style.fontSize = box.w < 120 ? 22 : 30;
       b.node.alpha = this.busy ? 0.55 : 1;
+    }
+
+    if (this.claimMode && l.cannotTell) {
+      place(this.cannotTellButton, l.cannotTell);
+      const pegHint = this.hint?.step === 5;
+      frame(this.cannotTellButton, l.cannotTell, this.opened ? swatch.peach : swatch.white, pegHint);
+      this.cannotTellButton.text.style.fontSize = l.cannotTell.w < 200 ? 20 : 26;
+      this.cannotTellButton.node.alpha = this.opened ? (this.busy ? 0.55 : 1) : 0.6;
     }
   }
 
@@ -468,21 +623,26 @@ export class Round3 implements Game {
 
   /**
    * The ghost finger follows the hint walk: mark all three fits and Check, set the hinted test and Try it, mark what the
-   * records show, test the last two apart, then mark and Check.
+   * records show, test the last two apart (or tap We cannot tell when joined), then Check.
    */
   autotouch(): TouchIntent | null {
     if (this.busy) return null;
-    const want = rightMarks3(this.look, this.records);
-    const left = fitting(this.look, this.records).length;
+    const want = this.expectedMarks();
+    const fit = this.fittingNotes();
     const marksRight = NOTES3.every((n) => this.marks[n] === want[n]);
     if (!marksRight) {
       const n = NOTES3.find((m) => this.marks[m] !== want[m])!;
       return { tap: { on: this.toggles[n][want[n] === 'fits' ? 0 : 1].node } };
     }
-    if (left === 3 && !this.opened) return { tap: { on: this.checkButton.node } };
-    if (left > 1) {
-      const h = hintFor3(this.look, this.records, this.marks, true);
-      const setup = h && (h.step === 2 || h.step === 4) ? h.setup : null;
+    if (fit.length === 3 && !this.opened) return { tap: { on: this.checkButton.node } };
+    if (fit.length > 1) {
+      let setup: Setup3 | null = null;
+      if (this.claimMode) {
+        setup = firstSplittingSetup4(this.look, fit);
+      } else {
+        const h = hintFor3(this.look, this.records, this.marks, true);
+        setup = h && (h.step === 2 || h.step === 4) ? h.setup : null;
+      }
       if (setup) {
         if (!sameSetup3(this.setting, setup)) {
           const n = NOTES3.find((m) => this.setting[m] !== setup[m])!;
@@ -490,6 +650,7 @@ export class Round3 implements Game {
         }
         return { tap: { on: this.tryButton.node } };
       }
+      if (this.claimMode) return { tap: { on: this.cannotTellButton.node } };
     }
     return { tap: { on: this.checkButton.node } };
   }

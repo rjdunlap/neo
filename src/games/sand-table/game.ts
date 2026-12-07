@@ -8,18 +8,13 @@ import type { View } from '../../engine/view';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
   MOVED,
-  MOVED_LINE,
   SAND,
-  SAND_LINE,
   answerPad,
   breezeButton,
   cupPad,
   drawBreezeLines,
   drawCup,
-  drawDuneFlag,
   drawGrassMat,
-  drawPathStones,
-  drawSandFence,
   matCardArt,
   spotPad,
   otherMatButton,
@@ -44,7 +39,6 @@ import {
   duneHint,
   duneMarks,
   nearestSuccess,
-  pieceCols,
   planKey,
   spotQuarter,
   toggleSpot,
@@ -74,6 +68,16 @@ import {
   type SandResult,
   type SandState,
 } from './logic';
+import {
+  columnX,
+  drawBreezeTrace,
+  drawDuneMarks,
+  drawLiftableGrains,
+  drawSandSurface,
+  drawTrayRim,
+  placedPieceColumns,
+  surfaceY,
+} from './terrain-art';
 
 const IDLE_SECONDS = 6;
 
@@ -373,97 +377,43 @@ class SandTable implements Game {
     drawCup(g, this.cupX('mat'), y, this.cupCount.mat, true, this.cupLit.mat);
   }
 
-  /** x of a column's centre, and y of the sand's top over it at `h` grains. */
-  private colX = (c: number) => this.lay.tray.x + (c + 0.5) * this.lay.colW;
-  private topY = (h: number) => this.lay.tray.y + this.lay.tray.h - h * this.lay.rowH;
+  private colX = (c: number) => columnX(this.lay, c);
+  private topY = (h: number) => surfaceY(this.lay, h);
 
   private drawSurface() {
-    const l = this.lay;
-    const t = l.tray;
-    const g = this.surface.clear();
-    const pts = this.disp.map((h, c) => ({ x: this.colX(c), y: this.topY(h) }));
-    g.moveTo(t.x, t.y + t.h);
-    g.lineTo(t.x, pts[0].y);
-    g.lineTo(pts[0].x, pts[0].y);
-    for (let i = 0; i < pts.length - 1; i++) {
-      const mx = (pts[i].x + pts[i + 1].x) / 2;
-      const my = (pts[i].y + pts[i + 1].y) / 2;
-      g.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
-    }
-    g.lineTo(pts[pts.length - 1].x, pts[pts.length - 1].y);
-    g.lineTo(t.x + t.w, pts[pts.length - 1].y);
-    g.lineTo(t.x + t.w, t.y + t.h);
-    g.closePath().fill(SAND).stroke({ width: 4, color: SAND_LINE, join: 'round' });
-    for (const s of this.speckles) {
-      const x = t.x + s.x * t.w;
-      const col = Math.min(COLS - 1, Math.floor(s.x * COLS));
-      const y = t.y + t.h - s.y * (this.disp[col] * l.rowH);
-      if (this.disp[col] * l.rowH > 8) g.circle(x, y, 2.2).fill({ color: SAND_LINE, alpha: 0.55 });
-    }
-    // The tray's front lip, so the sand sits inside it.
-    this.rim
-      .clear()
-      .roundRect(t.x - 4, t.y + t.h - 10, t.w + 8, 16, 6)
-      .fill(wood.light)
-      .stroke({ width: 4, color: wood.line });
-    // Rim marks at the top of the tray: the line a column cannot pass.
-    this.rim
-      .moveTo(t.x, t.y)
-      .lineTo(t.x + t.w, t.y)
-      .stroke({ width: 3, color: SAND_LINE, alpha: 0.35 });
+    drawSandSurface(this.surface, this.lay, this.disp, this.speckles);
+    drawTrayRim(this.rim, this.lay);
     if (this.state.plan.breeze) this.drawMarks();
   }
 
-  /** Level 4's marks: the shimmering top grains before the puff; after it, the moved-grain tint, the dashed outline and any hint path. */
   private drawMarks() {
     const g = this.marks.clear();
     const l = this.lay;
     const fair = this.state.fair;
     const dune = this.state.dune;
-    const p: { before: readonly number[]; after: readonly number[] } | null = dune
-      ? this.duneShown
-      : fair
-        ? this.shown
-        : this.state.puff;
-    // levels 5 and 6: the grass mats lie on their columns, on the sand as drawn
-    const mat = fair ? laidCols(fair) : dune ? this.placedCols('mat') : [];
+    const wind = this.state.wind ?? 'left';
+    const duneSetup = this.state.plan.dune;
+    const puff = dune ? this.duneShown : fair ? this.shown : this.state.puff;
+
+    const mat = fair
+      ? laidCols(fair)
+      : dune && duneSetup
+        ? placedPieceColumns(duneSetup, dune.placed, wind, 'mat')
+        : [];
     for (const c of mat)
       drawGrassMat(g, this.colX(c) - l.colW / 2, this.colX(c) + l.colW / 2, this.topY(this.disp[c]) + 4);
-    if (dune) this.drawDune();
-    if (!p) {
-      const a = 0.55 + 0.45 * Math.sin(this.shimmer * 6);
-      for (const c of liftedColumns(this.state.h, this.state.wind ?? 'left', mat)) {
-        const x = this.colX(c);
-        const y = this.topY(this.disp[c]) + l.rowH * 0.45;
-        g.circle(x, y, 11).fill({ color: 0xfff3a0, alpha: a * 0.8 });
-        g.circle(x, y, 7).fill(SAND).stroke({ width: 2, color: MOVED_LINE, alpha: a });
-      }
+    if (dune && duneSetup)
+      drawDuneMarks(this.duneArt, l, this.disp, duneSetup, {
+        placed: dune.placed,
+        wind,
+        start: this.state.start,
+      });
+    if (!puff) {
+      const alpha = 0.55 + 0.45 * Math.sin(this.shimmer * 6);
+      drawLiftableGrains(g, l, this.disp, liftedColumns(this.state.h, wind, mat), alpha);
       return;
     }
-    // where the sand grew keeps a different tint: one tinted grain per grain gained, just under the surface
-    for (let c = 0; c < COLS; c++) {
-      const grew = Math.round(Math.min(this.disp[c], p.after[c]) - p.before[c]);
-      for (let k = 0; k < grew; k++)
-        g.circle(this.colX(c), this.topY(this.disp[c]) + (k + 0.75) * l.rowH, Math.min(16, l.rowH * 0.32))
-          .fill(MOVED)
-          .stroke({ width: 3, color: MOVED_LINE });
-    }
-    // the surface from before, dashed
-    const pts = p.before.map((h, c) => ({ x: this.colX(c), y: this.topY(h) }));
-    for (let i = 0; i < pts.length - 1; i++) {
-      const a = pts[i];
-      const b = pts[i + 1];
-      for (let k = 0; k < 3; k++) {
-        const t0 = k / 3;
-        const t1 = t0 + 0.2;
-        g.moveTo(a.x + (b.x - a.x) * t0, a.y + (b.y - a.y) * t0).lineTo(
-          a.x + (b.x - a.x) * t1,
-          a.y + (b.y - a.y) * t1,
-        );
-      }
-    }
-    g.stroke({ width: 4, color: wood.line, alpha: 0.8, cap: 'round' });
-    for (const d of this.path) g.circle(d.x, d.y, 5).fill(MOVED_LINE);
+    drawBreezeTrace(g, l, this.disp, puff.before, puff.after, this.path);
   }
 
   update(dt: number) {
@@ -1175,60 +1125,6 @@ class SandTable implements Game {
   }
 
   // ---- Level 6: keep a path, build a dune ------------------------------------------------------------------
-
-  /** The placed pieces' columns of one kind, on this tray. */
-  private placedCols(kind: 'mat' | 'fence'): number[] {
-    const d = this.state.plan.dune!;
-    const wind = this.state.wind ?? 'left';
-    return this.state
-      .dune!.placed.filter((k) => d.spots[k].kind === kind)
-      .flatMap((k) => pieceCols(d.spots[k], wind));
-  }
-
-  /** The path stones, the dune flag and its line, the placed fences, and a pointer under each spot. */
-  private drawDune() {
-    const d = this.state.plan.dune!;
-    const r = this.state.dune!;
-    const wind = this.state.wind ?? 'left';
-    const l = this.lay;
-    const start = this.state.start;
-    const g = this.duneArt.clear();
-    const { path, flag } = duneMarks(d, wind);
-    for (const c of path)
-      drawPathStones(
-        g,
-        this.colX(c) - l.colW / 2 + 6,
-        this.colX(c) + l.colW / 2 - 6,
-        this.topY(this.disp[c]),
-        this.disp[c] > start[c] + 0.5,
-      );
-    // the flag stands beside the fence spot at its column, so both show
-    const fx = this.colX(flag) + (wind === 'left' ? 1 : -1) * l.colW * 0.3;
-    drawDuneFlag(
-      g,
-      fx,
-      this.topY(this.disp[flag]),
-      this.topY(start[flag] + d.gain),
-      this.colX(flag) - l.colW * 0.7,
-      this.colX(flag) + l.colW * 0.7,
-      this.disp[flag] >= start[flag] + d.gain - 0.05,
-    );
-    for (const c of this.placedCols('fence'))
-      drawSandFence(g, this.colX(c), this.topY(this.disp[c]) + 4, l.rowH);
-    const by = l.tray.y + l.tray.h + 8;
-    d.spots.forEach((piece, k) => {
-      const cols = pieceCols(piece, wind);
-      const cx = (this.colX(cols[0]) + this.colX(cols[cols.length - 1])) / 2;
-      const on = r.placed.includes(k);
-      g.poly([cx, by, cx - 13, by + 16, cx + 13, by + 16]).fill(on ? 0xffd54a : 0xffffff);
-      if (!on)
-        g.circle(cx, this.topY(Math.max(...cols.map((c) => this.disp[c]))) - 16, 10).stroke({
-          width: 3,
-          color: SAND_LINE,
-          alpha: 0.8,
-        });
-    });
-  }
 
   private touchSpot(k: number) {
     if (this.finished) return;

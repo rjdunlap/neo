@@ -347,13 +347,14 @@ describe('rounds', () => {
     expect(rangeFor(LEVELS, 'toddler')).toEqual({ min: 1, max: 1 });
     expect(rangeFor(LEVELS, 'preschool')).toEqual({ min: 1, max: 2 });
     expect(rangeFor(LEVELS, 'prek')).toEqual({ min: 2, max: 3 });
+    expect(rangeFor(LEVELS, 'school')).toEqual({ min: 3, max: 4 });
   });
 });
 
 describe('layout', () => {
   it('fits every level in four views with large, separate targets clear of home and the guide', () => {
     for (const v of views)
-      for (const level of [1, 2, 3]) {
+      for (const level of [1, 2, 3, 4]) {
         const L = workshopLayout(v, level)!;
         expect(L, `${v.w}x${v.h} level ${level}`).not.toBeNull();
         const all = targets(L);

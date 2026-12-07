@@ -430,7 +430,7 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
         async ({ i, t }) => {
           const g = neo.scene.game;
           const l = g.layoutNow;
-          const k = (200 - t) / 200;
+          const k = (l.plan.span - t) / l.plan.span;
           const p = { x: l.a.x + (l.b.x - l.a.x) * k, y: l.a.y + (l.b.y - l.a.y) * k };
           const c = g.cards.find((d) => d.card === i);
           const at = g.board.toGlobal(p);
@@ -440,6 +440,17 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       );
       await page.waitForTimeout(700);
     };
+    /**
+     * The tray order is seeded per round; the close-up window opens over the tray side, so a card waiting under it is
+     * covered and a press there closes the window instead. Put the card the suite drags first in the top slot.
+     */
+    const firstInTray = (i) =>
+      page.evaluate((i) => {
+        const g = neo.scene.game;
+        g.order.sort((a, b) => (a === i ? -1 : b === i ? 1 : 0));
+        g.resize(g.ctx.view);
+      }, i);
+    await firstInTray(2);
     // The guess: Today. Free.
     await page.evaluate(() => {
       const g = neo.scene.game;
@@ -493,6 +504,65 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     );
     log(
       'Timeline Trail 8 upright on a phone: a guess, a close look, Tyrannosaurus at 100 (one miss) and again (nothing more), Show a hint, all three hung, the ropes, passed',
+    );
+
+    // Level 9, A second long line: 80 million years to now, the woolly mammoth dated in thousands.
+    await launch('timeline-trail', 9);
+    await page.waitForFunction(
+      () => neo.scene.game?.layoutNow && !neo.scene.game.busy && neo.scene.game.plan?.level === 9,
+      null,
+      { timeout: 15000 },
+    );
+    await page.waitForTimeout(500);
+    await firstInTray(2);
+    // The guess: Triceratops. Free, never wrong.
+    await page.evaluate(() => {
+      const g = neo.scene.game;
+      const r = g.layoutNow.chips[0];
+      const p = g.board.toGlobal({ x: r.x + r.w / 2, y: r.y + r.h / 2 });
+      kit.tap(p.x, p.y);
+    });
+    await page.waitForTimeout(400);
+    assert.equal(await page.evaluate(() => neo.scene.game.guess), 'far', 'a chip takes the guess');
+    // A close look near now: the window spans 12 million years to now.
+    await page.evaluate(() => {
+      const g = neo.scene.game;
+      const l = g.layoutNow;
+      const p = g.board.toGlobal({ x: l.b.x, y: l.b.y - 2 * l.per });
+      kit.tap(p.x, p.y);
+    });
+    await page.waitForTimeout(500);
+    assert.ok(
+      Math.abs((await page.evaluate(() => neo.scene.game.looking)) - 2) < 1,
+      'a tap near now opens the window there',
+    );
+    await screenshot('timeline-trail-9-window-portrait');
+    assert.deepEqual(await tally(), [0, 0], 'the guess and the look count nothing');
+    // The woolly mammoth (card 2) at 20 million years: a miss (nearer now than the 20 mark), then again: nothing more.
+    await hangAt(2, 22);
+    assert.deepEqual(await tally(), [1, 0], 'the woolly mammoth at 22 is a miss');
+    await hangAt(2, 24);
+    assert.deepEqual(await tally(), [1, 0], 'the same side of the same mark again counts nothing');
+    await page.evaluate(() => neo.scene.game.askForHint());
+    await page.waitForTimeout(300);
+    assert.deepEqual(await tally(), [1, 1], 'Show a hint counts one hint');
+    await hangAt(2, 0.2);
+    await hangAt(0, 67);
+    await hangAt(1, 37.5);
+    assert.deepEqual(await page.evaluate(() => neo.scene.game.hung), [true, true, true], 'all three hang');
+    await page.waitForTimeout(2200);
+    await screenshot('timeline-trail-9-portrait');
+    await finished('timeline-trail');
+    assert.deepEqual(
+      await page.evaluate(() => {
+        const r = kit.store.stats('timeline-trail').history.at(-1);
+        return [r.level, r.misses, r.hints];
+      }),
+      [9, 1, 1],
+      'level 9 saved 1 miss, 1 hint',
+    );
+    log(
+      'Timeline Trail 9 upright on a phone: a guess, a close look by now, the woolly mammoth at 22 (one miss) and again (nothing more), Show a hint, all three hung, the ropes, passed',
     );
   }
   return { timelineTrailPlay, timelineTrailProofPlay, timelineTrailLongPlay };

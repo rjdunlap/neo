@@ -935,7 +935,7 @@ describe('Orchard Rows levels 7-9: a path through the orchard', () => {
 describe('Orchard Rows level 10: most ways (grown-ups)', () => {
   const SEEDS = Array.from({ length: 200 }, (_, i) => i * 7919 + 3);
   it('is a grown-up basket level that chooses among three', () => {
-    expect(LEVELS).toEqual({ school: { min: 1, max: 9 }, grownup: { min: 10, max: 10 } });
+    expect(LEVELS).toEqual({ school: { min: 1, max: 9 }, grownup: { min: 10, max: 11 } });
     expect(isBasketLevel(10) && choosing(10) && !isPathLevel(10)).toBe(true);
     expect(planFor(10).mode).toBe('most');
   });

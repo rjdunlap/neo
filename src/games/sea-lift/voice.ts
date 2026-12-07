@@ -46,4 +46,31 @@ export const VOICE = {
   'sealift6.miss.end': ['{where}? Follow the log from where I start: {legs}.'],
   'sealift6.miss.back': ['{where}? If I got on there and rode {legs}, would I end up here?'],
   'sealift6.got-on': ['{where}. That is where I got on!'],
+  // The pet's lesson at level 4 (docs/definitions/pet-lessons.md): device speech until `sealiftlesson` is rendered.
+  'sealiftlesson.think': [
+    'How far from {a} above the water to {b} below? I split the ride at the water, because that is where the counting turns over.',
+  ],
+  'sealiftlesson.part': ['{n} stops up to the water.'],
+  'sealiftlesson.more': ['And {n} more below it.'],
+  'sealiftlesson.why': [
+    '{a} to the water and {b} past it. {a} plus {b} makes {n}, so the whole ride is {n} stops.',
+  ],
+  'sealiftlesson.start': [
+    'Now your friends. The {a} is {n} stops from the water. You finish: how far in all?',
+  ],
+  'sealiftlesson.you.same': [
+    'These two are on the same side of the water. Count the stops from the {a} to the {b}, then tap the number.',
+  ],
+  'sealiftlesson.you': ['Count on from the water to the {b}, then tap the number for the whole ride.'],
+  // The pet's lesson at level 1 (stops counted from the water both ways) and its see-why.
+  'sealiftlesson1.think': [
+    'The water is zero. I count every stop from the water: up from it is above, down from it is below.',
+  ],
+  'sealiftlesson1.above': ['{count}. That is {n} above the water, so this stop is {n}.'],
+  'sealiftlesson1.below': [
+    '{count}. That is {n} below the water. Below the water, the number wears a minus sign.',
+  ],
+  'sealiftlesson1.why': ['Up or down, I count the same way from the water. Minus {n} just means {n} below.'],
+  'sealiftlesson1.you': ['Your turn! Start at the water and count.'],
+  'sealiftlesson1.seewhy': ['Start at the water and count to {want}.'],
 } satisfies Record<string, string[]>;

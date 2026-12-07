@@ -7,22 +7,30 @@ import {
   LONGER,
   StackRound,
   WORDS,
+  bridges,
   describeLevel,
   finished,
   holds,
+  leftOver,
   planRound,
   rackWords,
   reachLimit,
   solve,
+  solveAll,
+  spanned,
   starts,
   stickerWord,
   type Board,
   type Move,
 } from './logic';
 
-const all = Object.entries(BOARDS).flatMap(([lv, { boards }]) =>
+const every = Object.entries(BOARDS).flatMap(([lv, { boards }]) =>
   boards.map((b) => [`level ${lv} ${b.rack}`, Number(lv), b] as [string, number, Board]),
 );
+/** The school levels: one gap each. */
+const all = every.filter(([, , b]) => !b.lower);
+/** The grown-up rung: two gaps sharing one rack. */
+const twoGaps = every.filter(([, , b]) => !!b.lower);
 
 /** The words a player reading the rack left to right tries first, which do not make a bridge. */
 const FIRST_TRIES: Record<string, string[]> = {
@@ -59,10 +67,10 @@ function follow(r: StackRound, limit = 60) {
 }
 
 describe('Word Stack ladder', () => {
-  it('is school levels 1 to 3, each described', () => {
-    expect(LEVELS).toEqual({ school: { min: 1, max: 3 } });
-    for (const lv of [1, 2, 3]) expect(describeLevel(lv)).toBe(BOARDS[lv].name);
-    expect(new Set([1, 2, 3].map(describeLevel)).size).toBe(3);
+  it('is school levels 1 to 3 and grown-up level 4, each described', () => {
+    expect(LEVELS).toEqual({ school: { min: 1, max: 3 }, grownup: { min: 4, max: 4 } });
+    for (const lv of [1, 2, 3, 4]) expect(describeLevel(lv)).toBe(BOARDS[lv].name);
+    expect(new Set([1, 2, 3, 4].map(describeLevel)).size).toBe(4);
   });
 
   it('a seeded round picks one of the level’s boards, and an unknown level plays level 1', () => {
@@ -91,10 +99,12 @@ describe('Word Stack ladder', () => {
       FROGSUNT: ['FROG', 'FROGS', 'SUN', 'NUT', 'FUN'],
       CATSDOGUNE: ['CAT', 'CATS', 'DOG', 'DOGS', 'SUN', 'AND', 'ONE', 'USE', 'NOT', 'OCEAN'],
       PIGSHENBUT: ['PIG', 'PIGS', 'HEN', 'BUT', 'THE', 'SHE', 'HIS', 'THEN', 'THIN', 'HUNT', 'PUSH'],
+      COATSPWONSOC: ['COATS', 'COAST', 'TACOS', 'SPOON', 'CAT', 'CATS', 'COW', 'COWS', 'SNOW', 'SOON', 'NOW'],
+      THREEPBGAWES: ['THREE', 'THERE', 'WHERE', 'WATER', 'BAG', 'GAP', 'PETS', 'BEST', 'WEB'],
     };
     for (const [rack, words] of Object.entries(reads)) {
       expect(
-        all.some(([, , b]) => b.rack === rack),
+        every.some(([, , b]) => b.rack === rack),
         rack,
       ).toBe(true);
       for (const w of words) expect(rackWords(rack), `${w} on ${rack}`).toContain(w);
@@ -181,7 +191,7 @@ describe('a round', () => {
     expect(r.tapTile(sTile)).toBe(false);
     r.tapTile(0);
     expect(r.back()).toEqual({ kind: 'letter' });
-    expect(r.back()).toEqual({ kind: 'unmake', word: 'SUN' });
+    expect(r.back()).toEqual({ kind: 'unmake', word: 'SUN', uncross: false });
     expect(r.free(sTile)).toBe(true);
     expect(r.back()).toEqual({ kind: 'nothing' });
   });
@@ -227,6 +237,76 @@ describe('a round', () => {
     expect(r.takeHint()).toEqual({ tile: 0 });
     expect(r.hints).toBe(1);
     expect(r.glowing).toBe(true);
+  });
+});
+
+/** The grown-up rung's first read: a five-letter word that spans the top gap but strands the lower one. */
+const TRAPS: Record<string, { trap: string; only: string }> = {
+  COATSPWONSOC: { trap: 'COATS', only: 'SPOON' },
+  THREEPBGAWES: { trap: 'THREE', only: 'WHERE' },
+};
+
+describe.each(twoGaps)('%s (two gaps, one rack)', (_, level, b) => {
+  const lower = b.lower!;
+
+  it('both gaps can be bridged from the one rack, the top by a five-letter word alone', () => {
+    const plan = solveAll(b)!;
+    expect(plan).not.toBeNull();
+    expect(spanned(b, plan[0]) && spanned(lower, plan[1])).toBe(true);
+    expect(leftOver(b.rack, [...plan[0], ...plan[1]]).length).toBe(
+      b.rack.length - plan.flat().join('').length,
+    );
+    expect(rackWords(b.rack).every((w) => WORDS.has(w))).toBe(true);
+    for (const row of bridges(b, b.rack)) expect(row.map((w) => w.length)).toEqual([5]);
+  });
+
+  it('several words span the top, but only one leaves letters for the lower bridge', () => {
+    const tops = [...bridges(b, b.rack)].map((r) => r.join('+'));
+    expect(tops.length).toBeGreaterThanOrEqual(4);
+    const good = tops.filter((t) => !bridges(lower, leftOver(b.rack, t.split('+'))).next().done);
+    expect(good).toEqual([TRAPS[b.rack].only]);
+    expect(tops).toContain(TRAPS[b.rack].trap);
+    expect(b.rack.startsWith(TRAPS[b.rack].trap)).toBe(true);
+  });
+
+  it('the first read crosses the top for free, then the hint takes it back and leads both frogs across', () => {
+    const r = roundOf(level, b);
+    expect(lay(r, TRAPS[b.rack].trap).kind).toBe('made');
+    expect(r.go()).toEqual({ kind: 'crossed' });
+    expect(r.crossed && r.span === 1 && !r.done).toBe(true);
+    expect(solveAll(b, [r.wordsOf(0), []], true)).toBeNull();
+    expect(r.nextMove()).toEqual({ back: true });
+    expect(r.back()).toEqual({ kind: 'unmake', word: TRAPS[b.rack].trap, uncross: true });
+    expect(r.crossed).toBe(false);
+    expect(follow(r)).toBe(true);
+    expect(r.misses).toBe(0);
+    expect(r.wordsOf(0)).toEqual([TRAPS[b.rack].only]);
+  });
+
+  it('the hint leads across both gaps from the start', () => {
+    const r = roundOf(level, b);
+    expect(follow(r)).toBe(true);
+    expect(r.wordsOf(1).length).toBeGreaterThan(0);
+    expect(r.misses + r.hints).toBe(0);
+  });
+
+  it('blocks go over the lower gap once the top is crossed, and a block that tips there is a miss', () => {
+    const r = roundOf(level, b);
+    lay(r, TRAPS[b.rack].only);
+    expect(r.go().kind).toBe('crossed');
+    expect(r.at).toBe(-1);
+    // A first block on the post, then a three-letter word that rests on the post alone.
+    const first = solveAll(b, [r.wordsOf(0), []], true)![1][0];
+    lay(r, first);
+    const w = r.wrongWord()!;
+    expect(holds(lower, r.at, w.length)).toBe(false);
+    expect(lay(r, w).kind).toBe('made');
+    expect(r.blocks.at(-1)!.span).toBe(1);
+    expect(r.go().kind).toBe('tip');
+    expect(r.misses).toBe(1);
+    expect(r.wordsOf(0)).toEqual([TRAPS[b.rack].only]);
+    expect(r.wordsOf(1)).toEqual([first]);
+    expect(r.crossed).toBe(true);
   });
 });
 

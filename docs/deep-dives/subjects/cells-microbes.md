@@ -94,7 +94,7 @@ Effort as in the other studies (S small mode, M bounded new interaction, L model
 | **2. Puddle Lens 5–6** | Alive or can't tell yet; one cell or many | S | M; adds evidence answers and gentle, self-directed swimmer motion |
 | **3. Puddle Lens 7–8** | Wall as evidence; which view decides why a puddle is green | U, 12 at top of `school` | M; after biology review |
 | **4. Slide Files** (Puddle Lens grown-up levels) | Choose the next view until one candidate survives; scale bars | 13+ / G | M; enumerated candidate tables |
-| **Small stops** (Zoom Walk scope) | Slide below an ant to a hair's width, a cell and a bacterium | S–G | Within Zoom Walk's own definition ([levels 1–3](../../definitions/zoom-walk.md#what-comes-next) defined 2026-12-02 start at the ant; these stops are its new left end) |
+| **Small stops** (Zoom Walk scope) | Slide below an ant to a hair's width, a cell and a bacterium | S–G | Within Zoom Walk's own definition ([levels 1–3](../../definitions/zoom-walk.md#what-comes-next) built 2026-12-03 start at the ant; these stops are its new left end) |
 | **Lens on the litter** (Leaf Litter Window borrow) | One lens tap shows fungal threads on a decaying leaf | T–S | S; ecosystems' F5 owns it |
 | **Drop Safari** (Photo Safari content) | Photograph the swimmer that is spinning / resting in a pictured drop | P–S | S; content in an existing game |
 
@@ -166,7 +166,7 @@ Each row is one future session. Definitions are docs only (links and `git diff -
 | **5b — Build Slide Files level 9, Name the slide (SF1) — built 2026-11-16** | `FILE_SAMPLES`, the cases, `survivors`, `judgeCase`, field-guide cards; `grownup` `{9,9}` | New-interaction tier as in the [build slices](../../definitions/puddle-lens.md#build-slices-and-check-tiers) |
 | **5c — Build Slide Files level 10, Measure it (SF2) — built 2026-11-17 ([PR #1736](https://github.com/rjdunlap/neo/pull/1736))** | The scale bar and length buttons; `grownup` `{9,10}` | New-interaction tier; the cheek cell is left out (no source for its length was opened) |
 | **5d — Build Slide Files level 11, Open cases (SF3) — built 2026-11-17 ([PR #1739](https://github.com/rjdunlap/neo/pull/1739))** | Cork, red onion, the tiny dot and the not-enough-evidence close; `grownup` `{9,11}` | New-levels tier with three new drawings |
-| **6 — Content borrows** | Small stops (Zoom Walk), Lens on the litter (Leaf Litter Window), Drop Safari (Photo Safari) | Each through its own game's claim/definition workflow; stable IDs and pins kept |
+| **6 — Content borrows** | Small stops (Zoom Walk; levels 1–3 [built 2026-12-03](../../definitions/zoom-walk.md); small stops [built 2026-12-04](../../definitions/zoom-walk-small-stops.md) as levels 6–7), Lens on the litter (Leaf Litter Window), Drop Safari (Photo Safari) | Each through its own game's claim/definition workflow; stable IDs and pins kept |
 
 ## What was built and what ran
 

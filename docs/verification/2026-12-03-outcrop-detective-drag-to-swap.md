@@ -1,0 +1,5 @@
+# 2026-12-03 — Outcrop Detective drag-to-swap (PR #2760)
+
+**Changed:** `outcrop-detective` ribbon cards are drag handles (`src/engine/drag.ts`): a still tap still lifts and swaps as before, a card dragged onto another swaps the two, and a release off the ribbon, a system `pointercancel` (watched on the window in the capture phase) or a drag while the case closes puts the card back. A drag is never a miss. The how-to step and the game page mention the drag.
+**Ran:** typecheck, lint, format; `npx vitest run src/games/outcrop-detective src/content/barrels.test.ts src/content/game-docs.test.ts src/content/howto*` (passed); `BROWSER_SUITE=outcropdetective` levels 1–3 at 390 × 625, with level 2 now ordering its ribbon by mouse drags after one drag released on Play and one cancelled mid-drag (ribbon and misses unchanged, every card back home; portrait screenshot); `BROWSER_SUITE=fingerdemo FINGER_ONLY=outcrop-detective FINGER_LEVELS=1,2,3` (13.9 s, 26.6 s, 25.3 s).
+**Not run:** the build and the full unit suite (left to PR CI; no shared files changed).

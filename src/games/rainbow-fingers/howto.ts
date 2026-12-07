@@ -16,6 +16,10 @@ export const HOW_TO: GameHowTo = {
       text: 'Some pages have a fold down the middle: paint, then tap the fold button to press the paper closed and print a matching copy on the other side.',
     },
     {
+      to: 2,
+      text: 'Some pages have a crease down the middle and no button: whatever she paints on one side appears on the other at once, and paint right on the crease stays single.',
+    },
+    {
       from: 3,
       to: 4,
       text: 'Tap the paint pot for the color asked, then drag a finger across the named part, like the sun.',

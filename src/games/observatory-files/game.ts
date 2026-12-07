@@ -1,5 +1,5 @@
-// Observatory Files levels 1–5 (docs/definitions/observatory-files.md): turn the invented sky and switch where the
-// watcher stood until one lettered setting fits every drawing; at level 4, set an invented cluster's age until it fits
+// Observatory Files levels 1–6 (docs/definitions/observatory-files.md): turn the invented sky and switch where the
+// watcher stood until one lettered setting fits every drawing (level 6 seeds a new file each round); at level 4, set an invented cluster's age until it fits
 // every snapshot; at level 5, set a dust cloud and switch between eye and infrared views until one setting fits every photo.
 // Never import ./index from here (G3c).
 import { Container, Graphics, Rectangle } from 'pixi.js';
@@ -48,6 +48,7 @@ const INSTRUCT: Record<number, LineId> = {
   3: 'observatory.instruct.3',
   4: 'observatory.instruct.4',
   5: 'observatory.instruct.5',
+  6: 'observatory.instruct.6',
 };
 /** The cluster file's reply to a Look closer that does not help: the look both surviving ages share. */
 const SAME: Record<Look, LineId> = {
@@ -96,7 +97,7 @@ class Round implements Game {
   private switchedLight = false;
 
   constructor(private readonly ctx: GameContext) {
-    this.round = new CaseRound(ctx.level);
+    this.round = new CaseRound(ctx.level, ctx.rng);
     this.L = chartLayout(ctx.view);
     ctx.stage.addChild(this.root);
     this.chartR = this.L.sky.r;
@@ -546,7 +547,7 @@ class Round implements Game {
         );
         this.setArt(b, viewArt(v, 1));
       }
-    // Notches, or (levels 2–5, asking) the questions in their places.
+    // Notches, or (levels 2–6, asking) the questions in their places.
     const asking = r.stage === 'ask';
     const cur = this.current;
     this.notches.forEach((b, i) => {

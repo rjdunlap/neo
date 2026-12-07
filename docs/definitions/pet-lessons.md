@@ -53,7 +53,18 @@ The `ducklesson.*` lines use device speech until they are rendered: add `duckles
 - Size Parade 17, 5 and 7 (line up by taking the littlest one left).
 - Monster Munch 3 (one for each) and 7 (share round and round).
 - Clock Tower 3 (half past is half a turn, and the short hand goes halfway).
+- Little Helpers 5 (count on from the helpers already holding on; school writes 3 + 2 = 5 and the pet sends the first helper, she finishes). See why: the holders bob, then each empty ring is ringed as the pet counts on and names the gap.
+- Sea Lift 4 (school only: how far across the water is two parts split at the water, 2 + 3 = 5, with a bracket per part; then the pet rides her case's first part and she picks the card). Its existing miss already counts "to the water, and on".
+- Domino Pond 1 (pre-K: a spot's dots say which stone end goes there; turn the stone so both ends match) and 2 (school: add each row a stone touches, and say what it still needs). See why names both counts, or adds the missed row.
+- Fruit Sums 1 (school: start with the bigger fruit and count on to the sign to find its partner; then the pet boxes the first fruit and she finishes). See why at 1–2 says how far off the sum is and which fruit to swap.
+- Little Helpers 6 (pre-K and school: equal groups; the pet sends a team of the same size to each fruit and counts by the team size, 2, 4, 6; school writes 2 + 2 + 2 = 6, then sends the first team and she finishes) and 8 (school: a big helper counts two; the pet mixes big and little to make the need, writes 2 + 2 + 1 = 5, then sends the first big one). See why at 6: each fruit's team places are ringed in turn as the pet counts by the team size.
+- Sea Lift 1 (school: the water is zero and every stop is counted from it; the pet rides two up and three down with a bracket each, and the sign reads −3 is 3 below). See why at 1: two brackets from the water, where the friend wanted to go and where the lift went.
+- Number Trails 7 (school: before she writes her teen, its own things fill a ten-frame, "a full ten", and the rest are counted on; the heading reads 10 + 3 = 13 and the pet says the 1 is the ten and the 3 the ones; 10 has "no ones"). Show me how replays it only before her first stroke, so it never wipes her ink.
+- Fruit Sums 4 (school: equals means "the same as"; the sign's sum is said as one amount, the pet makes it with other fruit and reads 3 + 3 = 2 + 4, then boxes the first fruit of another way and she finishes) and 6 (school: make ten first; the pet boxes two fruit that make ten, adds the third counting on from ten, then boxes two fruit of another way and she finds the third). See why at 6: two boxed fruit that make ten hop and the pet says ten and the third make the wrong sum, against "ten and {d}"; with no ten pair boxed it points her to two that make ten.
+- Paint Mixer 3 (school: a "for every" rule; the pet reads the sample as "for every 2 red, 3 yellow" and pours the same row again and again, saying what the table holds, and leaves her the last row to the line). See why at 3: a bucket out of step is read from the pot she has whole rows of ("4 red is 2 rows, and 2 rows need 6 yellow").
 - Skipped: Word Monsters (its letter sounds are device speech nobody has checked, so a lesson would claim a phonics skill), Letter Trails (its firefly and hint already show each stroke).
+
+The rollout order for games without lessons is [TEACHING-ROLLOUT](../reviews/TEACHING-ROLLOUT.md).
 
 A game whose bands start on different levels can open its lesson only where the player's band starts (Rhyme Time's and Pattern Train's `opensBand`).
 

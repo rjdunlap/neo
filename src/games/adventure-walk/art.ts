@@ -276,8 +276,8 @@ export function walkSticker(landmark: LandmarkId): Container {
 }
 
 /**
- * A landmark on the map: both of its ways side by side (`first` on the left, as on the stop screen), the walked one
- * (`taken`) on a lit half with footprints. Centred on (0, 0).
+ * A landmark on the map: both of its ways side by side (`first` on the left, as on the stop screen), the chosen one
+ * (`taken`) on a lit half, with footprints when `walked` matches it. Centred on (0, 0).
  */
 export function mapTile(
   landmark: LandmarkId,
@@ -285,6 +285,7 @@ export function mapTile(
   taken: 0 | 1 | null,
   w: number,
   h: number,
+  walked: 0 | 1 | null = taken,
 ): Container {
   const c = new Container();
   const g = new Graphics()
@@ -300,7 +301,7 @@ export function mapTile(
         color: swatch.yellow.light,
         alpha: 0.9,
       });
-    const pic = wayPicture(key, taken === i);
+    const pic = wayPicture(key, walked === i);
     pic.scale.set(Math.min(half / 250, (h - 20) / 220));
     pic.position.set(x, 0);
     c.addChild(pic);

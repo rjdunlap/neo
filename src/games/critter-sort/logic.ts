@@ -47,6 +47,8 @@ export interface SortPlan {
   sortFirst?: boolean;
   /** The third look: some critters wear a scarf and "wearing a scarf" joins the rules this plan may use. */
   scarf?: boolean;
+  /** Whose seeds? (level 17): after the sort, the two look-alikes' seed packets tell which grew from the big plant. */
+  seeds?: boolean;
 }
 
 /** The rules of the two-hoop and harder levels: each fits two animals (or the hat), so a part rarely holds one animal. */
@@ -124,7 +126,7 @@ export const PLANS: SortPlan[] = [
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 14, order: [6, 1, 14] },
   prek: { min: 1, max: 14, order: [6, 1, 12, 14, 2, 3, 13] },
-  school: { min: 2, max: 16, order: [2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11, 16] },
+  school: { min: 2, max: 17, order: [2, 12, 14, 3, 13, 4, 15, 5, 7, 8, 9, 10, 11, 16, 17] },
 };
 
 // Existing plan IDs never move: 10 and 11 sit beside PLANS rather than in it.
@@ -191,20 +193,34 @@ export const WHICH_PLAN: SortPlan = {
   scarf: true,
   name: 'Which Example? Two signs fit these critters; tap the critter that tells them apart',
 };
+/**
+ * Whose seeds? (level 17): four little plants sorted by the big plant's leaves and petal marks, then a packet check on
+ * the two look-alikes from the middle (docs/definitions/same-kind-different-sprouts.md#whose-seeds-school-level-17).
+ */
+export const SEEDS_PLAN: SortPlan = {
+  mode: 'venn',
+  critters: 4,
+  rounds: 2,
+  cast: 'plants',
+  seeds: true,
+  name: 'Whose seeds? Sort four little plants by the big plant\u2019s leaves and petals, then use the seed packets to tell which look-alike grew from its seeds',
+};
 export const planFor = (level: number) =>
-  level === 16
-    ? WHICH_PLAN
-    : level === 15
-      ? GALAXY_PLAN
-      : level === 10
-        ? PICK_PLAN
-        : level === 11
-          ? COUNT_PLAN
-          : level === 12 || level === 13
-            ? SPROUT_PLANS[level]
-            : level === 14
-              ? MATTER_PLAN
-              : PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
+  level === 17
+    ? SEEDS_PLAN
+    : level === 16
+      ? WHICH_PLAN
+      : level === 15
+        ? GALAXY_PLAN
+        : level === 10
+          ? PICK_PLAN
+          : level === 11
+            ? COUNT_PLAN
+            : level === 12 || level === 13
+              ? SPROUT_PLANS[level]
+              : level === 14
+                ? MATTER_PLAN
+                : PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
 
 /** The signs of Material Match by band: preschool meets the touch words first. */
 export const matterSigns = (band: string): MatterRule[] =>
@@ -386,7 +402,83 @@ export interface SortRound {
   /** Plant levels: the big plant's features, and the one petal colour the whole family shares. */
   parent?: { leaves: Leaves; petals: Petals };
   petalColor?: number;
+  /** Whose seeds?: each little plant's recorded seed packet, kept apart from the features it is sorted by. */
+  sources?: SeedSource[];
+  /** Whose seeds?: the neighbour plant pictured on its packet (other leaves and other petal marks than the big plant). */
+  neighbour?: { leaves: Leaves; petals: Petals };
+  /** Whose seeds?: the two look-alikes from the middle, in the order their cards stand in the packet check. */
+  packets?: [number, number];
 }
+
+export type SeedSource = 'big' | 'neighbour';
+
+interface SeedPlant {
+  leaves: Leaves;
+  petals: Petals;
+  source: SeedSource;
+}
+
+/**
+ * The two fixed cases of Whose seeds?, in play order. In each, two look-alikes (A, B) fit both signs and go in the
+ * middle, exactly one of them from the big plant's seeds; C matches one sign and D neither, both still from the big plant.
+ */
+export const SEED_CASES: { parent: { leaves: Leaves; petals: Petals }; plants: SeedPlant[] }[] = [
+  {
+    parent: { leaves: 'round', petals: 'spotted' },
+    plants: [
+      { leaves: 'round', petals: 'spotted', source: 'big' },
+      { leaves: 'round', petals: 'spotted', source: 'neighbour' },
+      { leaves: 'round', petals: 'plain', source: 'big' },
+      { leaves: 'pointy', petals: 'plain', source: 'big' },
+    ],
+  },
+  {
+    parent: { leaves: 'pointy', petals: 'plain' },
+    plants: [
+      { leaves: 'pointy', petals: 'plain', source: 'neighbour' },
+      { leaves: 'pointy', petals: 'plain', source: 'big' },
+      { leaves: 'round', petals: 'plain', source: 'big' },
+      { leaves: 'round', petals: 'spotted', source: 'big' },
+    ],
+  },
+];
+
+const leafRuleOf = (leaves: Leaves): PlantRule => (leaves === 'round' ? 'round' : 'pointyleaf');
+const otherLeaves = (leaves: Leaves): Leaves => (leaves === 'round' ? 'pointy' : 'round');
+const otherPetals = (petals: Petals): Petals => (petals === 'spotted' ? 'plain' : 'spotted');
+
+/**
+ * A Whose seeds? round for case `index` (0 or 1): the left hoop is the big plant's leaf shape and the right its petal
+ * marks. A seeded shuffle places the four pots on the grass, gives them different pot designs (never the big plant's),
+ * picks the family's petal colour and orders the two packet cards. Hoop places come only from the signs; the packet
+ * answer only from `sources`.
+ */
+export function makeSeedRound(rng: Rng, index: number): SortRound {
+  const data = SEED_CASES[Math.min(SEED_CASES.length - 1, Math.max(0, index))];
+  const { parent } = data;
+  const pots = rng.shuffle([0, 1, 2, 3, 4]);
+  const plants = rng.shuffle(data.plants.map((p, i) => ({ ...p, pot: pots[i] })));
+  const critters: SortCritter[] = plants.map(({ leaves, petals, pot }) => ({
+    kind: 'cow',
+    hat: false,
+    plant: { leaves, petals, pot },
+  }));
+  const rules: Rule[] = [leafRuleOf(parent.leaves), parent.petals];
+  const twins = critters.map((_, i) => i).filter((i) => placeOf(critters[i], rules) === 'both');
+  return {
+    rules,
+    critters,
+    parent: { ...parent },
+    petalColor: rng.int(0, 2),
+    sources: plants.map((p) => p.source),
+    neighbour: { leaves: otherLeaves(parent.leaves), petals: otherPetals(parent.petals) },
+    packets: rng.shuffle(twins) as [number, number],
+  };
+}
+
+/** The look-alike that grew from the big plant's seeds: read from the recorded packets, never from the picture. */
+export const seedAnswer = (round: SortRound): number =>
+  round.packets!.find((i) => round.sources![i] === 'big')!;
 
 /**
  * A family of little plants for levels 12-13. Level 12 shows one of the big plant's features on a single sign (a petal

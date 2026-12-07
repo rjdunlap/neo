@@ -16,6 +16,7 @@ import {
   type Room,
   type Side,
 } from './logic';
+import type { Extra6 } from './logic6';
 
 /** The cushion colours a seed picks from. */
 const TINT_NAMES: readonly ColorName[] = ['pink', 'purple', 'orange', 'blue'].slice(0, TINTS) as ColorName[];
@@ -602,9 +603,9 @@ export function floor4Art(cell: number): Graphics {
 
 /** The middle of the window: a window with a dot in its middle pane, for the drawer's wish. */
 function windowMiddle(s: number): Container {
-  const win = windowArt(s * 1.1, s * 0.8);
-  win.addChild(new Graphics().circle(0, 0, s * 0.12).fill(swatch.red.fill));
-  return win;
+  const c = new Container();
+  c.addChild(windowArt(s * 1.1, s * 0.8), new Graphics().circle(0, 0, s * 0.12).fill(swatch.red.fill));
+  return c;
 }
 
 /**
@@ -618,6 +619,7 @@ export function resident4CardArt(
   w: number,
   h: number,
   tint: number,
+  second: 'wish' | Extra6 | null = 'wish',
 ): { root: Container; needTick: Container; wishStar: Container } {
   const root = new Container();
   root.addChild(
@@ -653,14 +655,17 @@ export function resident4CardArt(
   const wishPic = new Container();
   const star = starArt(12, false);
   star.position.set(x0 - 2, wishY);
-  const small = piece4Art(piece, s * 0.7, tint);
-  small.position.set(x0 + 30, wishY);
-  const dots = new Graphics();
-  for (let i = 0; i < 3; i++) dots.circle(x0 + 54 + i * 8, wishY, 2.5).fill(swatch.teal.line);
-  const place =
-    piece === 'drawing' ? windowMiddle(s) : piece === 'drums' ? posterArt(s * 0.6) : lampArt(s * 1.1);
-  place.position.set(x0 + 98, wishY);
-  wishPic.addChild(small, dots, place);
+  star.visible = second === 'wish';
+  if (second === 'wish') {
+    const small = piece4Art(piece, s * 0.7, tint);
+    small.position.set(x0 + 30, wishY);
+    const dots = new Graphics();
+    for (let i = 0; i < 3; i++) dots.circle(x0 + 54 + i * 8, wishY, 2.5).fill(swatch.teal.line);
+    const place =
+      piece === 'drawing' ? windowMiddle(s) : piece === 'drums' ? posterArt(s * 0.6) : lampArt(s * 1.1);
+    place.position.set(x0 + 98, wishY);
+    wishPic.addChild(small, dots, place);
+  } else if (second) wishPic.addChild(extra6Row(second, piece, s, tint, x0, wishY));
   const needTick = tickArt();
   needTick.scale.set(0.5);
   needTick.position.set(w / 2 - 20, needY);
@@ -670,4 +675,309 @@ export function resident4CardArt(
   wishStar.visible = false;
   root.addChild(f, need, wishPic, star, needTick, wishStar);
   return { root, needTick, wishStar };
+}
+
+// ---- Level 5, Guess or ask ----
+
+/** Solid speech-bubble + checkmark icon for the Real need button, about 56 units across. */
+export function needIconArt(): Container {
+  const g = new Graphics()
+    .roundRect(-24, -20, 48, 34, 12)
+    .fill(0xffffff)
+    .poly([-12, 12, -20, 24, -2, 12])
+    .fill(0xffffff)
+    .moveTo(-11, -3)
+    .lineTo(-3, 5)
+    .lineTo(13, -11)
+    .stroke({ width: 6, color: swatch.green.line, cap: 'round', join: 'round' });
+  const c = new Container();
+  c.addChild(g);
+  return c;
+}
+
+/** Thought-cloud with `?` icon for the Ask first button, about 56 units across. */
+export function askIconArt(): Container {
+  const g = new Graphics()
+    .circle(-11, -4, 12)
+    .circle(0, -10, 14)
+    .circle(12, -4, 12)
+    .roundRect(-18, -5, 36, 18, 9)
+    .fill(0xffffff)
+    .circle(-14, 18, 4.5)
+    .fill(0xffffff)
+    .circle(-21, 24, 3)
+    .fill(0xffffff)
+    .arc(0, -7, 7, Math.PI, Math.PI * 2.25)
+    .lineTo(0, 1)
+    .stroke({ width: 4.5, color: swatch.orange.line, cap: 'round' })
+    .circle(0, 8, 2.8)
+    .fill(swatch.orange.line);
+  const c = new Container();
+  c.addChild(g);
+  return c;
+}
+
+/** A dotted/dashed rounded card outline `w` × `h` centred on (0, 0) for unconfirmed guess cards. */
+function dottedCardBorder(w: number, h: number): Graphics {
+  const g = new Graphics().roundRect(-w / 2, -h / 2, w, h, 26).fill(swatch.orange.light);
+  const rx = w / 2,
+    ry = h / 2,
+    dash = 10,
+    gap = 8;
+  const seg = (x0: number, y0: number, x1: number, y1: number) => {
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    for (let t = 0; t < len; t += dash + gap) {
+      const t1 = Math.min(len, t + dash);
+      g.moveTo(x0 + ((x1 - x0) * t) / len, y0 + ((y1 - y0) * t) / len).lineTo(
+        x0 + ((x1 - x0) * t1) / len,
+        y0 + ((y1 - y0) * t1) / len,
+      );
+    }
+  };
+  const r = 22;
+  seg(-rx + r, -ry, rx - r, -ry);
+  seg(rx, -ry + r, rx, ry - r);
+  seg(rx - r, ry, -rx + r, ry);
+  seg(-rx, ry - r, -rx, -ry + r);
+  return g.stroke({ width: 5, color: swatch.orange.line, cap: 'round' });
+}
+
+/** Small `?` badge for an unresolved assumption card header. */
+function questionBadge(): Graphics {
+  return new Graphics()
+    .circle(0, 0, 13)
+    .fill(swatch.orange.fill)
+    .stroke({ width: 3, color: swatch.orange.line })
+    .arc(0, -2, 5, Math.PI, Math.PI * 2.25)
+    .lineTo(0, 3)
+    .stroke({ width: 3, color: 0xffffff, cap: 'round' })
+    .circle(0, 8, 1.8)
+    .fill(0xffffff);
+}
+
+/** Small solid confirmation seal on the card header, distinct from Phase 2's room-rule green tick. */
+function confirmSealArt(): Graphics {
+  return new Graphics()
+    .circle(0, 0, 12)
+    .fill(swatch.blue.fill)
+    .stroke({ width: 3, color: swatch.blue.line })
+    .moveTo(-5, 0)
+    .lineTo(-1, 4)
+    .lineTo(6, -4)
+    .stroke({ width: 3.5, color: 0xffffff, cap: 'round', join: 'round' });
+}
+
+/**
+ * One level-5 statement card, `w` × `h` centred on (0, 0). An assumption starts with a dotted border, `?` badge, the
+ * guesser's mini-portrait and the guessed restriction; calling `showConfirmed()` flips it to the solid confirmed card
+ * with the resident's portrait and true need (no wish row).
+ */
+export function resident5CardArt(
+  piece: Piece4,
+  resident: Friend,
+  guesser: Friend,
+  isGuess: boolean,
+  w: number,
+  h: number,
+  tint: number,
+): {
+  root: Container;
+  selectOutline: Graphics;
+  seal: Container;
+  needTick: Container;
+  showConfirmed: () => void;
+} {
+  const root = new Container();
+  const s = h * 0.34;
+  const x0 = -w / 2 + 68;
+  const rowY = 2;
+
+  const guessView = new Container();
+  if (isGuess) {
+    guessView.addChild(dottedCardBorder(w, h));
+    const gf = friendArt(guesser, h * 0.3);
+    gf.position.set(-w / 2 + 30, h * 0.14);
+    const badge = questionBadge();
+    badge.position.set(w / 2 - 22, -h / 2 + 20);
+    const main = piece4Art(piece, s, tint);
+    main.position.set(x0 + 12, rowY);
+    guessView.addChild(gf, badge, main);
+    if (piece === 'drawing') {
+      const bar = notBeside(s * 0.72);
+      bar.position.set(x0 + 52, rowY);
+      const win = windowMiddle(s);
+      win.position.set(x0 + 98, rowY);
+      guessView.addChild(bar, win);
+    } else if (piece === 'drums') {
+      const a = arrow(s * 0.65);
+      a.position.set(x0 + 52, rowY);
+      const door = doorArt(s * 0.58, s * 0.92);
+      door.position.set(x0 + 98, rowY);
+      guessView.addChild(a, door);
+    } else {
+      const bar = notBeside(s * 0.72);
+      bar.position.set(x0 + 52, rowY);
+      const win = windowArt(s * 1.1, s * 0.8);
+      win.position.set(x0 + 98, rowY);
+      guessView.addChild(bar, win);
+    }
+  }
+  guessView.visible = isGuess;
+
+  const realView = new Container();
+  realView.addChild(
+    new Graphics()
+      .roundRect(-w / 2, -h / 2, w, h, 26)
+      .fill(cream)
+      .stroke({ width: 5, color: swatch.teal.line }),
+  );
+  const rf = friendArt(resident, h * 0.34);
+  rf.position.set(-w / 2 + 30, h * 0.14);
+  const realMain = piece4Art(piece, s, tint);
+  realMain.position.set(x0 + 12, rowY);
+  realView.addChild(rf, realMain);
+  if (piece === 'drawing') {
+    const a = arrow(s * 0.65);
+    a.position.set(x0 + 52, rowY);
+    const win = windowArt(s * 1.1, s * 0.8);
+    win.position.set(x0 + 98, rowY);
+    realView.addChild(a, win);
+  } else {
+    const other = piece === 'drums' ? easelArt(s * 0.8, tint) : drumsArt(s * 0.8);
+    other.position.set(x0 + 94, rowY);
+    const bar = notBeside(s * 0.78);
+    bar.position.set(x0 + 52, rowY);
+    realView.addChild(bar, other);
+  }
+  realView.visible = !isGuess;
+
+  const selectOutline = new Graphics()
+    .roundRect(-w / 2 - 5, -h / 2 - 5, w + 10, h + 10, 30)
+    .stroke({ width: 6, color: swatch.yellow.line });
+  selectOutline.visible = false;
+
+  const seal = new Container().addChild(confirmSealArt());
+  seal.position.set(w / 2 - 22, -h / 2 + 20);
+  seal.visible = false;
+
+  const needTick = tickArt();
+  needTick.scale.set(0.5);
+  needTick.position.set(w / 2 - 22, h / 2 - 24);
+  needTick.visible = false;
+
+  root.addChild(guessView, realView, selectOutline, seal, needTick);
+  return {
+    root,
+    selectOutline,
+    seal,
+    needTick,
+    showConfirmed: () => {
+      guessView.visible = false;
+      realView.visible = true;
+    },
+  };
+}
+
+// ---- Level 6, Will it all fit? ----
+
+/**
+ * A level-6 extra need, drawn as a second solid row: a plus, the piece, an arrow and the place (a window, or the window
+ * with its middle marked), or for `veryQuiet` the chair and the drums with a crossed ring between them (not even corner
+ * to corner).
+ */
+function extra6Row(e: Extra6, piece: Piece4, s: number, tint: number, x0: number, y: number): Container {
+  const c = new Container();
+  const plus = new Graphics()
+    .moveTo(-8, 0)
+    .lineTo(8, 0)
+    .moveTo(0, -8)
+    .lineTo(0, 8)
+    .stroke({ width: 5, color: swatch.teal.line, cap: 'round' });
+  plus.position.set(x0 - 4, y);
+  c.addChild(plus);
+  if (e === 'veryQuiet') {
+    const chair = chairArt(s * 0.7, tint);
+    chair.position.set(x0 + 26, y);
+    const ring = new Graphics()
+      .circle(0, 0, s * 0.32)
+      .stroke({ width: 4, color: swatch.teal.line })
+      .moveTo(-s * 0.32, -s * 0.32)
+      .lineTo(s * 0.32, s * 0.32)
+      .stroke({ width: 6, color: swatch.red.line, cap: 'round' });
+    ring.position.set(x0 + 62, y);
+    const drums = drumsArt(s * 0.62);
+    drums.position.set(x0 + 98, y);
+    c.addChild(chair, ring, drums);
+    return c;
+  }
+  const small = piece4Art(piece, s * 0.7, tint);
+  small.position.set(x0 + 26, y);
+  const a = arrow(s * 0.55);
+  a.position.set(x0 + 58, y);
+  const place = e.endsWith('Middle') ? windowMiddle(s * 0.9) : windowArt(s, s * 0.72);
+  place.position.set(x0 + 98, y);
+  c.addChild(small, a, place);
+  return c;
+}
+
+/** The Won't fit button's picture: a room outline with a fourth chair crossed out, about 56 units across. */
+export function wontFitIconArt(): Container {
+  const g = new Graphics()
+    .roundRect(-24, -20, 34, 40, 6)
+    .stroke({ width: 5, color: 0xffffff })
+    .rect(-18, -12, 9, 9)
+    .rect(-3, -12, 9, 9)
+    .rect(-18, 4, 9, 9)
+    .fill(0xffffff)
+    .rect(14, 2, 12, 12)
+    .fill(0xffffff)
+    .moveTo(10, -4)
+    .lineTo(30, 20)
+    .moveTo(30, -4)
+    .lineTo(10, 20)
+    .stroke({ width: 5, color: swatch.red.line, cap: 'round' });
+  return new Container().addChild(g);
+}
+
+/** The Porch button's picture: a little roofed step. */
+export function porchIconArt(): Container {
+  const g = new Graphics()
+    .poly([-26, -6, 0, -24, 26, -6])
+    .fill(0xffffff)
+    .rect(-20, -6, 4, 22)
+    .rect(16, -6, 4, 22)
+    .fill(0xffffff)
+    .roundRect(-26, 14, 52, 10, 3)
+    .fill(0xffffff);
+  return new Container().addChild(g);
+}
+
+/** The Later button's picture: a crescent moon over a little room. */
+export function laterIconArt(): Container {
+  const g = new Graphics()
+    .circle(-6, -10, 13)
+    .fill(0xffffff)
+    .circle(0, -15, 11)
+    .fill(swatch.blue.fill)
+    .roundRect(-6, 4, 30, 20, 4)
+    .stroke({ width: 5, color: 0xffffff })
+    .poly([-10, 6, 9, -8, 28, 6])
+    .fill(0xffffff);
+  return new Container().addChild(g);
+}
+
+/** The porch outside the floor's right wall: a roofed step, `w` wide, a drawing only (never a drop target). */
+export function porchArt(w: number): Container {
+  const h = w * 0.5;
+  const g = new Graphics()
+    .roundRect(-w / 2, h / 2 - 12, w, 14, 4)
+    .fill(wood.fill)
+    .stroke({ width: 3, color: wood.line })
+    .rect(-w / 2 + 6, -h / 2 + 8, 6, h - 16)
+    .rect(w / 2 - 12, -h / 2 + 8, 6, h - 16)
+    .fill(wood.line)
+    .poly([-w / 2 - 6, -h / 2 + 10, 0, -h / 2 - 8, w / 2 + 6, -h / 2 + 10])
+    .fill(swatch.red.fill)
+    .stroke({ width: 3, color: swatch.red.line });
+  return new Container().addChild(g);
 }

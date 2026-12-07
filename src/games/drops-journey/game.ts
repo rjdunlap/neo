@@ -3,7 +3,6 @@ import { frogArt } from '../../art/animals';
 import { swatch } from '../../art/palette';
 import { Backdrop } from '../../art/scenery';
 import { sfx } from '../../audio/sfx';
-import type { LineId } from '../../content/voice-script';
 import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
@@ -30,13 +29,17 @@ import {
   canFinish,
   enough,
   here,
+  hint4,
   hintFor,
   isLawful,
   makeRound,
   moveTo,
   moves,
   offer,
+  offer4,
+  partsAt,
   planFor,
+  routeOf,
   step,
   type Choice,
   type Driver,
@@ -46,51 +49,13 @@ import {
   type Process,
   type Round,
 } from './logic';
+import { HINT, LONG, SHORT, SPOKEN, stayLine } from './lines';
+import { FirstWay, outlineFrom } from './two-ways';
+import { SunsetSort } from './sunset';
 
 /** Each level's authored first round leads its first round of a session. */
 const authoredShown = new Set<number>();
 
-/** Spoken names, for "{place}". */
-const SPOKEN: Record<Place, string> = {
-  sea: 'sea',
-  cloud: 'cloud',
-  river: 'river',
-  snow: 'snowy mountain top',
-  ground: 'ground under the hill',
-};
-const SHORT: Record<Process, LineId> = {
-  evaporate: 'drop.evaporate',
-  rain: 'drop.rain',
-  rainsoak: 'drop.rainsoak',
-  snowfall: 'drop.snowfall',
-  melt: 'drop.melt',
-  sublimate: 'drop.sublimate',
-  flow: 'drop.flow',
-  seep: 'drop.seep',
-};
-const LONG: Record<Process, LineId> = {
-  evaporate: 'drop.evaporate.why',
-  rain: 'drop.rain.why',
-  rainsoak: 'drop.rainsoak.why',
-  snowfall: 'drop.snowfall.why',
-  melt: 'drop.melt.why',
-  sublimate: 'drop.sublimate.why',
-  flow: 'drop.flow.why',
-  seep: 'drop.seep.why',
-};
-const HINT: Record<Process | 'stay', LineId> = {
-  evaporate: 'drop.hint.up',
-  sublimate: 'drop.hint.up',
-  melt: 'drop.hint.melt',
-  snowfall: 'drop.hint.cold',
-  rain: 'drop.hint.down',
-  rainsoak: 'drop.hint.down',
-  flow: 'drop.hint.down',
-  seep: 'drop.hint.down',
-  stay: 'drop.hint.stay',
-};
-const stayLine = (p: Place): LineId =>
-  p === 'cloud' || p === 'river' ? 'drop.stay.while' : 'drop.stay.long';
 const MOVE_TIME = 1.5;
 
 function driverOf(c: Choice): Driver | 'stay' | null {
@@ -111,9 +76,13 @@ class DropsJourney implements Game {
   glowOn = false;
   /** The card the requested hint points at, until the next stop. */
   pointing: number | null = null;
+  private pointingLeaf = false;
+  private uptakeDrops: Container | null = null;
   busy = false;
   finished = false;
   replaying = false;
+  /** Level 4: the first trip, once it has reached the postcard; the trip in progress is then the second. */
+  firstTrip: Journey | null = null;
   readonly cardNodes: Container[] = [];
   readonly book: Container;
   readonly leaf: Container;
@@ -130,6 +99,7 @@ class DropsJourney implements Game {
   private readonly rings = new Container();
   private readonly cardLayer = new Container();
   private readonly strip = new Container();
+  private readonly firstWay = new FirstWay();
   private readonly glowRing = new Graphics();
   private readonly chevron = chevronArt();
   private readonly dropNode = new Container();
@@ -164,7 +134,7 @@ class DropsJourney implements Game {
       },
       ctx.view,
     );
-    this.layoutNow = journeyLayout(ctx.view, maxCards(this.plan.level))!;
+    this.layoutNow = this.layoutFor(ctx.view)!;
     this.land = landArt(this.layoutNow);
     this.sun = sunArt();
     this.book = bookArt(BOOK);
@@ -174,7 +144,9 @@ class DropsJourney implements Game {
     this.leaf.hitArea = new Rectangle(-LEAF / 2, -LEAF / 2, LEAF, LEAF);
     this.leaf.visible = false;
     onTap(this.leaf, () => this.tapLeaf());
-    this.postcard = this.round.goal ? postcardArt(this.round.goal, frogArt(), LEAF) : null;
+    this.postcard = this.round.goal
+      ? postcardArt(this.round.goal, frogArt(), LEAF, this.plan.level === 6 ? 'warm' : undefined)
+      : null;
     if (this.postcard) this.postcard.eventMode = 'none';
     for (const n of [this.land, this.sun, this.rings, this.strip, this.glowRing, this.chevron, this.dropNode])
       n.eventMode = 'none';
@@ -185,6 +157,7 @@ class DropsJourney implements Game {
       this.sun,
       this.rings,
       this.strip,
+      this.firstWay,
       this.book,
       this.leaf,
       this.cardLayer,
@@ -210,6 +183,7 @@ class DropsJourney implements Game {
       moves: moves(this.journey),
       cards: this.cards.map((c) => (c.kind === 'stay' ? 'stay' : c.kind === 'cant' ? `cant:${c.to}` : c.to)),
       tried: [...this.tried],
+      first: this.firstTrip ? routeOf(this.firstTrip) : null,
       misses: this.misses,
       hints: this.hints,
       glowOn: this.glowOn,
@@ -224,7 +198,16 @@ class DropsJourney implements Game {
 
   /** Level 2 stays finishable once the drop has reached the postcard's place, even if it wanders on. */
   get canFinish() {
-    return this.reached || canFinish(this.round, this.journey);
+    return this.reached || canFinish(this.round, this.journey, this.first);
+  }
+
+  /** Level 4's first route, once kept. */
+  private get first() {
+    return this.firstTrip ? routeOf(this.firstTrip) : null;
+  }
+
+  private layoutFor(view: View) {
+    return journeyLayout(view, maxCards(this.plan.level), this.plan.level === 4, this.plan.level);
   }
 
   start() {
@@ -233,15 +216,21 @@ class DropsJourney implements Game {
 
   private instruct() {
     const p = this.plan.level;
+    const place = { place: SPOKEN[this.round.goal ?? 'sea'] };
+    if (p === 4) return this.ctx.instruct(this.firstTrip ? 'drop.another' : 'drop.instruct.4', place);
+    if (p === 6) return this.ctx.instruct('drop.tree.instruct');
     return p === 2
-      ? this.ctx.instruct('drop.instruct.2', { place: SPOKEN[this.round.goal!] })
+      ? this.ctx.instruct('drop.instruct.2', place)
       : this.ctx.instruct(p === 1 ? 'drop.instruct.1' : 'drop.instruct.3');
   }
 
   destroy() {
     this.finished = true;
     this.flight = null;
+    this.uptakeDrops?.destroy({ children: true });
+    this.uptakeDrops = null;
     this.ctx.tw.kill(this.dropNode);
+    this.ctx.tw.kill(this.dropNode.scale);
     this.ctx.tw.kill(this.sun.scale);
     for (const n of this.cardNodes) this.ctx.tw.kill(n.scale);
   }
@@ -250,14 +239,18 @@ class DropsJourney implements Game {
 
   private dealCards() {
     const from = here(this.journey);
-    this.cards = offer(
-      this.plan.level,
-      from,
-      this.ctx.rng,
-      this.authoredFirstStop && this.journey.stops.length === 0,
-    );
+    this.cards =
+      this.round.level === 4
+        ? offer4(routeOf(this.journey), this.round.goal!, this.first)
+        : offer(
+            this.plan.level,
+            from,
+            this.ctx.rng,
+            this.authoredFirstStop && this.journey.stops.length === 0,
+          );
     this.tried.clear();
     this.pointing = null;
+    this.pointingLeaf = false;
     this.cardLayer.removeChildren().forEach((c) => c.destroy({ children: true }));
     this.cardNodes.length = 0;
     this.cardBacks.length = 0;
@@ -280,7 +273,7 @@ class DropsJourney implements Game {
   }
 
   private placeCards() {
-    const l = journeyLayout(this.ctx.view, this.cards.length) ?? this.layoutNow;
+    const l = journeyLayout(this.ctx.view, this.cards.length, false, this.plan.level) ?? this.layoutNow;
     this.cardNodes.forEach((n, i) => n.position.set(l.cards[i].x, l.cards[i].y));
   }
 
@@ -308,8 +301,8 @@ class DropsJourney implements Game {
     this.cardNodes[i].alpha = 0.6;
     if (this.pointing === i) this.pointing = null;
     // A short try: the drop starts up the slope and slides back.
-    const from = this.layoutNow.places[here(this.journey)],
-      to = this.layoutNow.places[c.to];
+    const from = this.layoutNow.places[here(this.journey)]!,
+      to = this.layoutNow.places[c.to]!;
     const sx = this.dropNode.x,
       sy = this.dropNode.y;
     await this.ctx.tw.to(
@@ -343,6 +336,7 @@ class DropsJourney implements Game {
   private async travel(c: Choice, next: Journey) {
     this.busy = true;
     this.pointing = null;
+    this.pointingLeaf = false;
     const from = here(this.journey);
     this.journey = next;
     const stop = next.stops[next.stops.length - 1];
@@ -351,7 +345,7 @@ class DropsJourney implements Game {
       c.kind === 'move' ? (this.plan.level === 3 ? LONG[c.process] : SHORT[c.process]) : stayLine(from);
     const said = this.ctx.say(line);
     if (c.kind === 'move') {
-      if (c.driver === 'warm' && c.to === 'cloud' && !this.saidVapour) {
+      if (c.driver === 'warm' && c.to === 'cloud' && c.process !== 'transpire' && !this.saidVapour) {
         this.saidVapour = true;
         void said.then(() => (this.finished ? undefined : this.ctx.say('drop.vapour')));
       }
@@ -368,9 +362,15 @@ class DropsJourney implements Game {
 
   private async animateMove(from: Place, to: Place, process: Process, driver: Driver, time: number) {
     const l = this.layoutNow;
-    const a = l.places[from],
-      b = l.places[to];
+    const a = l.places[from]!,
+      b = l.places[to]!;
+    if (process === 'uptake') {
+      await this.animateUptake(b, time);
+      return;
+    }
     const rising = driver === 'warm' && to === 'cloud';
+    const sx = process === 'transpire' ? a.x + 18 : a.x;
+    const sy = process === 'transpire' ? a.y - 26 : a.y;
     this.setLook(
       rising
         ? 'vapour'
@@ -384,23 +384,23 @@ class DropsJourney implements Game {
     );
     if (driver === 'warm') {
       this.ctx.tw.kill(this.sun.scale);
-      this.sun.scale.set(1.25);
+      this.sun.scale.set(process === 'transpire' ? 1.3 : 1.25);
       void this.ctx.tw.to(this.sun.scale, { x: 1, y: 1 }, { duration: time, ease: ease.outQuad });
     }
-    this.chevron.visible = driver !== 'warm' || process === 'melt';
+    this.chevron.visible = driver === 'down' || driver === 'cold' || process === 'melt';
     this.notes(rising || process === 'sublimate' ? 'up' : process === 'snowfall' ? 'chime' : 'down', time);
-    const midX = (a.x + b.x) / 2,
-      midY = Math.min(a.y, b.y) - (rising ? 40 : 10);
+    const midX = (sx + b.x) / 2,
+      midY = Math.min(sy, b.y) - (rising ? 40 : 10);
     this.flight = {
-      ax: a.x,
-      ay: a.y,
+      ax: sx,
+      ay: sy,
       bx: b.x,
       by: b.y,
-      cx: rising ? a.x : midX,
+      cx: rising ? sx : midX,
       cy: rising
         ? midY
         : process === 'flow' || process === 'melt' || process === 'seep'
-          ? (a.y + b.y) / 2 + 30
+          ? (sy + b.y) / 2 + 30
           : midY,
       t: 0,
     };
@@ -412,30 +412,70 @@ class DropsJourney implements Game {
     this.setLook(STATE[to]);
   }
 
-  private notes(kind: 'up' | 'down' | 'chime', time: number) {
-    const steps = kind === 'up' ? [2, 4, 6, 8] : kind === 'down' ? [8, 6, 4, 2] : [10, 12];
+  /** Level 6 uptake: the drop shrinks into the roots, then a short row of small blue drops climbs inside the trunk. */
+  private async animateUptake(b: { x: number; y: number }, time: number) {
+    this.chevron.visible = false;
+    this.setLook('liquid');
+    this.notes('uptake', time);
+    const rootY = b.y + 30;
+    await Promise.all([
+      this.ctx.tw.to(this.dropNode, { x: b.x, y: rootY }, { duration: time * 0.35, ease: ease.inOutSine }),
+      this.ctx.tw.to(
+        this.dropNode.scale,
+        { x: 0.25, y: 0.25 },
+        { duration: time * 0.35, ease: ease.outQuad },
+      ),
+    ]);
+    if (this.finished) return;
+    this.dropNode.visible = false;
+    const row = new Container();
+    row.eventMode = 'none';
+    for (let k = 0; k < 4; k++) {
+      const bead = new Graphics()
+        .circle(0, k * 8, 3.8)
+        .fill(swatch.blue.fill)
+        .stroke({ width: 1.5, color: swatch.blue.line });
+      row.addChild(bead);
+    }
+    row.position.set(b.x, b.y + 12);
+    this.uptakeDrops = row;
+    this.ctx.stage.addChildAt(row, this.ctx.stage.getChildIndex(this.dropNode));
+    await this.ctx.tw.to(row, { y: b.y - 8 }, { duration: time * 0.65, ease: ease.inOutSine });
+    row.destroy({ children: true });
+    this.uptakeDrops = null;
+    if (this.finished) return;
+    this.dropNode.visible = true;
+    this.dropNode.scale.set(1);
+    this.dropNode.position.set(b.x, b.y);
+    this.setLook(STATE.tree);
+  }
+
+  private notes(kind: 'up' | 'down' | 'chime' | 'uptake', time: number) {
+    const steps =
+      kind === 'up'
+        ? [2, 4, 6, 8]
+        : kind === 'uptake'
+          ? [2, 4, 6]
+          : kind === 'down'
+            ? [8, 6, 4, 2]
+            : [10, 12];
+    const gain = kind === 'uptake' ? 0.14 : 0.25;
     steps.forEach((s, k) => {
       void this.ctx.tw.wait((k * time) / (steps.length + 1)).then(() => {
         if (this.finished) return;
         if (kind === 'chime') sfx.bell(s, 0.2);
-        else sfx.pluck(s, 0.25);
+        else sfx.pluck(s, gain);
       });
     });
   }
 
   /** `said` is the stop's own line: the postcard, a repeated request or the leaf line waits for it rather than cut it off. */
   private async afterStop(said: Promise<void>) {
-    if (this.round.level === 2 && !this.reached && this.canFinish) {
+    if (this.round.level === 4 && here(this.journey) === this.round.goal) return this.arrived(said);
+    const wasReached = this.reached;
+    if ((this.round.level === 2 || this.round.level === 6) && !this.reached && this.canFinish) {
       this.reached = true;
-      sfx.bell(7, 0.3);
-      this.ctx.particles.burst(this.dropNode.x, this.dropNode.y, {
-        kind: 'star',
-        colors: [swatch.yellow.fill, swatch.blue.fill, 0xffffff],
-        count: 16,
-        speed: [100, 240],
-        gravity: 300,
-        life: [0.4, 0.8],
-      });
+      this.cheer();
       if (this.postcard) this.postcard.visible = false;
     }
     this.leaf.visible = this.canFinish;
@@ -445,14 +485,21 @@ class DropsJourney implements Game {
     await said;
     // She may already have tapped on to another stop; that stop speaks for itself.
     if (this.finished || this.journey.stops.length !== stops) return;
-    if (
+    if (!wasReached && this.reached && this.round.level === 6) {
+      await this.ctx.say('drop.tree.done');
+    } else if (
       this.reached &&
       this.round.level === 2 &&
       this.journey.stops.length &&
       here(this.journey) === this.round.goal
     ) {
       await this.ctx.say('drop.postcard', { place: SPOKEN[this.round.goal!] });
-    } else if (this.round.level === 2 && !this.reached && this.journey.stops.length % 4 === 0) {
+    } else if (
+      (this.round.level === 2 ||
+        (this.round.level === 6 && !this.journey.stops.some((s) => s.via === 'uptake'))) &&
+      !this.reached &&
+      this.journey.stops.length % 4 === 0
+    ) {
       // A long wander: the postcard stays pinned and the pet repeats the request.
       await this.instruct();
     }
@@ -461,6 +508,62 @@ class DropsJourney implements Game {
       this.saidEnough = true;
       await this.ctx.say('drop.done');
     }
+  }
+
+  private cheer() {
+    sfx.bell(7, 0.3);
+    this.ctx.particles.burst(this.dropNode.x, this.dropNode.y, {
+      kind: 'star',
+      colors: [swatch.yellow.fill, swatch.blue.fill, 0xffffff],
+      count: 16,
+      speed: [100, 240],
+      gravity: 300,
+      life: [0.4, 0.8],
+    });
+  }
+
+  /**
+   * Level 4, the drop at the postcard's place. After the first trip: the friend cheers, the trip lifts into the first
+   * way's strip and the drop turns back to the start for a different way. After the second: both strips, the gold
+   * outline where they part, the pet's line, then the leaf. Busy throughout, so nothing is tapped mid-change.
+   */
+  private async arrived(said: Promise<void>) {
+    const place = { place: SPOKEN[this.round.goal!] };
+    this.cheer();
+    this.dealCards();
+    if (!this.firstTrip) {
+      await said;
+      if (this.finished) return;
+      await this.ctx.say('drop.postcard', place);
+      if (this.finished) return;
+      this.firstTrip = this.journey;
+      this.firstWay.show(this.firstTrip, this.layoutNow.firstStrip!);
+      sfx.whoosh();
+      this.newTrip();
+      this.busy = false;
+      await this.instruct();
+      return;
+    }
+    this.reached = true;
+    if (this.postcard) this.postcard.visible = false;
+    outlineFrom(this.strip, partsAt(this.first!, routeOf(this.journey)));
+    await said;
+    if (this.finished) return;
+    await this.ctx.say('drop.twoways', place);
+    if (this.finished) return;
+    this.leaf.visible = true;
+    this.busy = false;
+  }
+
+  /** The drop back at the start with an empty strip (a page turn, not a move). */
+  private newTrip() {
+    this.journey = { start: this.round.start, stops: [] };
+    this.strip.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.layoutStrip();
+    const p = this.layoutNow.places[this.round.start]!;
+    this.dropNode.position.set(p.x, p.y);
+    this.setLook(STATE[this.round.start]);
+    this.dealCards();
   }
 
   private addStrip(place: Place, badge: Driver | 'stay' | null) {
@@ -483,28 +586,38 @@ class DropsJourney implements Game {
   // ---- the book and the leaf ----
 
   private async tapBook() {
-    if (this.busy || this.finished || this.replaying || this.journey.stops.length === 0) return;
+    // Level 4 replays the first way, then the second (so far).
+    const trips = [this.firstTrip, this.journey].filter((j): j is Journey => !!j && j.stops.length > 0);
+    if (this.busy || this.finished || this.replaying || trips.length === 0) return;
     this.replaying = true;
     this.pointing = null;
-    sfx.whoosh();
+    this.pointingLeaf = false;
     const l = this.layoutNow;
-    this.dropNode.position.set(l.places[this.journey.start].x, l.places[this.journey.start].y);
-    this.setLook(STATE[this.journey.start]);
-    let at = this.journey.start;
-    for (const s of this.journey.stops) {
-      if (this.finished) return;
-      if (s.via === 'stay') {
-        await this.ctx.say(stayLine(at));
-      } else {
-        const m = moveTo(at, s.place)!;
-        await Promise.all([
-          this.animateMove(at, s.place, m.process, m.driver, MOVE_TIME / 2),
-          this.ctx.say(LONG[m.process]),
-        ]);
+    for (const trip of trips) {
+      sfx.whoosh();
+      const startBox = l.places[trip.start]!;
+      this.dropNode.position.set(startBox.x, startBox.y);
+      this.setLook(STATE[trip.start]);
+      let at = trip.start;
+      for (const s of trip.stops) {
+        if (this.finished) return;
+        if (s.via === 'stay') {
+          await this.ctx.say(stayLine(at));
+        } else {
+          const m = moveTo(at, s.place, this.plan.level)!;
+          await Promise.all([
+            this.animateMove(at, s.place, m.process, m.driver, MOVE_TIME / 2),
+            this.ctx.say(LONG[m.process]),
+          ]);
+        }
+        at = s.place;
       }
-      at = s.place;
     }
     if (this.finished) return;
+    // Back where the trip in progress is (the start, if the second way has not begun).
+    const now = l.places[here(this.journey)]!;
+    this.dropNode.position.set(now.x, now.y);
+    this.setLook(STATE[here(this.journey)]);
     this.replaying = false;
   }
 
@@ -520,12 +633,26 @@ class DropsJourney implements Game {
   readonly hintLabel = 'Show me';
 
   askForHint() {
-    if (this.busy || this.finished || this.replaying) return;
-    const i = hintFor(this.round, here(this.journey), this.cards, this.tried);
+    if (this.busy || this.finished || this.replaying || !this.cards.length) return;
+    if (this.round.level === 6 && this.canFinish) {
+      if (!this.pointingLeaf) this.hints++;
+      this.pointing = null;
+      this.pointingLeaf = true;
+      void this.ctx.say('drop.done');
+      return;
+    }
+    this.pointingLeaf = false;
+    const i = this.hintCard();
     if (this.pointing !== i) this.hints++;
     this.pointing = i;
     const c = this.cards[i];
     void this.ctx.say(HINT[c.kind === 'move' ? c.process : 'stay']);
+  }
+
+  private hintCard() {
+    return this.round.level === 4
+      ? hint4(routeOf(this.journey), this.round.goal!, this.first, this.cards)
+      : hintFor(this.round, here(this.journey), this.cards, this.tried, this.canFinish);
   }
 
   restart() {
@@ -536,17 +663,14 @@ class DropsJourney implements Game {
         void this.ctx.tw.wait(0.2).then(go);
         return;
       }
-      this.journey = { start: this.round.start, stops: [] };
+      // Starting over at level 4 starts both ways over.
+      this.firstTrip = null;
+      this.firstWay.clear();
       this.reached = false;
       this.saidEnough = false;
       this.leaf.visible = false;
       if (this.postcard) this.postcard.visible = true;
-      this.strip.removeChildren().forEach((c) => c.destroy({ children: true }));
-      this.layoutStrip();
-      const p = this.layoutNow.places[this.round.start];
-      this.dropNode.position.set(p.x, p.y);
-      this.setLook(STATE[this.round.start]);
-      this.dealCards();
+      this.newTrip();
     };
     go();
   }
@@ -554,7 +678,7 @@ class DropsJourney implements Game {
   // ---- shell hooks ----
 
   resize(view: View) {
-    const l = (this.layoutNow = journeyLayout(view, maxCards(this.plan.level)) ?? this.layoutNow);
+    const l = (this.layoutNow = this.layoutFor(view) ?? this.layoutNow);
     this.backdrop.resize(view);
     const old = this.land;
     this.land = landArt(l);
@@ -562,15 +686,20 @@ class DropsJourney implements Game {
     this.ctx.stage.addChildAt(this.land, this.ctx.stage.getChildIndex(old));
     old.destroy();
     this.sun.position.set(l.sun.x, l.sun.y);
-    PLACES.forEach((p, i) => this.rings.children[i].position.set(l.places[p].x, l.places[p].y));
-    if (!this.flight) {
-      const p = l.places[here(this.journey)];
+    PLACES.forEach((p, i) => {
+      const b = l.places[p];
+      this.rings.children[i].visible = !!b;
+      if (b) this.rings.children[i].position.set(b.x, b.y);
+    });
+    if (!this.flight && !this.uptakeDrops) {
+      const p = l.places[here(this.journey)]!;
       this.dropNode.position.set(p.x, p.y);
     }
     this.book.position.set(l.book.x, l.book.y);
     this.leaf.position.set(l.leaf.x, l.leaf.y);
     this.postcard?.position.set(l.postcard.x, l.postcard.y);
     this.layoutStrip();
+    if (l.firstStrip) this.firstWay.place(l.firstStrip);
     this.placeCards();
   }
 
@@ -599,7 +728,7 @@ class DropsJourney implements Game {
       });
     else if (this.pointing !== null && this.cardNodes[this.pointing])
       ring(this.cardNodes[this.pointing], CARD_W, CARD_H);
-    if (this.leaf.visible && this.saidEnough) ring(this.leaf, LEAF, LEAF);
+    if (this.leaf.visible && (this.saidEnough || this.pointingLeaf)) ring(this.leaf, LEAF, LEAF);
   }
 
   /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
@@ -612,8 +741,9 @@ class DropsJourney implements Game {
     const level = this.round.level;
     if (this.canFinish && (level !== 3 || moves(this.journey) >= 4))
       return { tap: { on: this.leaf }, pause: 0.6 };
+    if (!this.cards.length) return null;
     let i: number;
-    if (level === 2) i = hintFor(this.round, here(this.journey), this.cards, this.tried);
+    if (level === 2 || level === 4 || level === 6) i = this.hintCard();
     else {
       // Keep travelling: a lawful move away from where the drop just came from.
       const prev =
@@ -629,4 +759,5 @@ class DropsJourney implements Game {
 }
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
-export const create: GameModule['create'] = (ctx) => new DropsJourney(ctx);
+export const create: GameModule['create'] = (ctx) =>
+  ctx.level === 5 ? new SunsetSort(ctx) : new DropsJourney(ctx);

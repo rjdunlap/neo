@@ -82,6 +82,13 @@ class Round implements Game {
   private crossed = false;
   private travel = 0;
   private layout: ReturnType<typeof pondLayout>;
+  /**
+   * Levels 1 and 2's lesson (docs/definitions/pet-lessons.md): `on` while it plays (her taps wait, nothing is counted),
+   * `queued` by "Show me how".
+   */
+  private readonly lesson = { on: false, queued: false };
+  /** The cells the pet is talking about while it teaches, ringed in yellow. */
+  private pointed: readonly number[] = [];
 
   constructor(private readonly ctx: GameContext) {
     const level = ctx.level === 2 || ctx.level === 3 || ctx.level === 4 ? ctx.level : 1;
@@ -107,7 +114,9 @@ class Round implements Game {
     const colors = [swatch.yellow, swatch.blue, swatch.purple, swatch.green];
     this.controls = ACTIONS.map((action, i) => {
       // The drawings are inset so neighboring controls keep their own full-size touch areas.
-      const button = new RoundButton(actionIcon(action), colors[i], CONTROL_RADIUS - 9, callbacks[i]);
+      const button = new RoundButton(actionIcon(action), colors[i], CONTROL_RADIUS - 9, () => {
+        if (!this.lesson.on) callbacks[i]();
+      });
       button.hitArea = new Rectangle(-CONTROL_RADIUS, -CONTROL_RADIUS, TARGET, TARGET);
       this.root.addChild(button);
       return button;
@@ -117,6 +126,14 @@ class Round implements Game {
   }
 
   start() {
+    if (this.board.level <= 2 && this.ctx.lesson && !this.ctx.demo) {
+      void this.teach();
+      return;
+    }
+    this.ask();
+  }
+
+  private ask() {
     const [left, middle, right] = this.board.clues;
     void this.ctx.instruct(INSTRUCTIONS[this.board.level - 1], {
       left: left.target,
@@ -129,7 +146,9 @@ class Round implements Game {
     const target = new Container();
     target.hitArea = new Rectangle(-w / 2, -h / 2, w, h);
     target.interactiveChildren = false;
-    onTap(target, press);
+    onTap(target, () => {
+      if (!this.lesson.on) press();
+    });
     this.root.addChild(target);
     return target;
   }
@@ -172,7 +191,7 @@ class Round implements Game {
     const next = [...this.placed, move];
     if (this.board.level === 1) {
       const missed = unmetClues(this.board, next)[0];
-      if (missed) return this.wrong(missed);
+      if (missed) return this.wrong(missed, next);
     }
     sfx.tick();
     this.change(next);
@@ -211,13 +230,31 @@ class Round implements Game {
     if (isSolved(this.board, this.placed)) this.cross();
   }
 
-  private wrong(clue: Clue) {
+  private wrong(clue: Clue, next?: readonly Placement[]) {
     this.missed = clue;
     sfx.boing();
     if (missEvery(this.score)) this.help(false);
     this.draw();
     if (clue.relation === 'match') {
-      void this.ctx.say('domino-pond.mismatch', { n: clue.target });
+      // See why: the spot's dots and the stone's end are counted side by side.
+      const m = counts(this.board, next ?? this.placed).get(clue.cells[0]);
+      void this.ctx.say(m === undefined ? 'domino-pond.mismatch' : 'dominolesson.mismatch', {
+        n: clue.target,
+        m: m ?? 0,
+      });
+      return;
+    }
+    if (this.board.level === 2 && clue.relation === 'equal') {
+      // See why: the row's dots are added out loud, so she hears how far off it is.
+      const values = counts(this.board, this.placed);
+      const [a, b] = clue.cells.map((cell) => values.get(cell) ?? 0);
+      void this.ctx.say(a + b > clue.target ? 'dominolesson.over' : 'dominolesson.under', {
+        patch: ['top row', 'bottom row'][this.board.clues.indexOf(clue)],
+        a,
+        b,
+        got: a + b,
+        n: clue.target,
+      });
       return;
     }
     const names =
@@ -255,6 +292,7 @@ class Round implements Game {
   }
 
   update(dt: number) {
+    if (this.lesson.queued && !this.lesson.on && !this.crossed) void this.teach();
     if (!this.crossed || this.travel >= ARRIVAL) return;
     this.travel = Math.min(ARRIVAL, this.travel + dt);
     this.moveBird();
@@ -266,8 +304,9 @@ class Round implements Game {
     const start = L.x - 43;
     const end = L.x + CELL * L.columns + 43;
     const t = this.travel / ARRIVAL;
-    // On level 4 the rows' signs sit left of the pond, so the duck waits and crosses along the column signs' line.
-    const lane = this.board.level === 4 ? L.y - 29 : L.y + 52;
+    // On levels 2 and 4 the rows' signs sit left of the pond, so the duck waits above them and crosses along the top edge
+    // (it used to sit on level 2's top-row sign and hide its number).
+    const lane = this.board.level === 2 || this.board.level === 4 ? L.y - 29 : L.y + 52;
     const across = lane - Math.sin(Math.PI * t) * 8 + Math.sin(t * 9 * Math.PI) * 5;
     this.bird.position.set(start + (end - start) * t, across);
   }
@@ -397,6 +436,7 @@ class Round implements Game {
       this.cellRing(g, b, swatch.orange.line, 7);
       if (placeHint) anchorMark(g, a.x - 34, a.y - 33, swatch.orange.line);
     }
+    for (const cell of this.pointed) this.cellRing(g, L.cell(cell), swatch.yellow.fill, 8);
     if (this.missed) {
       for (const cell of this.missed.cells) this.cellRing(g, L.cell(cell), swatch.red.line, 4);
     }
@@ -455,13 +495,113 @@ class Round implements Game {
     if (mark) anchorMark(g, a.x - 14, a.y - 14, sw.line);
   }
 
+  // Levels 1–2: the pet's lesson -------------------------------------------------------------------------------------
+
+  /** The pause sheet's "Show me how": the stones go back to the tray and the pet teaches again. Never during a lesson. */
+  showLesson() {
+    if (this.crossed || this.lesson.on || this.board.level > 2) return;
+    this.lesson.queued = true;
+  }
+
+  /**
+   * The pet lays one stone of an answer on the real pond and says why it goes there, then lifts it out and hands over.
+   * Level 1 (pre-K, guided): it reads the dots a spot shows, finds the stone whose end has the same, turns it so the ends
+   * line up, and lays it. Level 2 (school, explain): it lays a stone and adds each row it touches, saying what the row still
+   * needs, so she learns to count every row before the check. Nothing in it is a miss or a hint.
+   */
+  private async teach() {
+    const lesson = this.lesson;
+    lesson.on = true;
+    lesson.queued = false;
+    this.placed = [];
+    this.undo.length = 0;
+    this.edited();
+    const alive = () => !this.crossed && !this.root.destroyed;
+    const move = hintFor(this.board, [], this.solutions)?.move;
+    await this.ctx.teach?.(true);
+    if (move && alive()) {
+      const stone = this.board.stones.find((s) => s.id === move.stone)!;
+      const [first, second] = ends(this.board, move);
+      // The tray stone is turned back afterwards: finding the turn stays hers.
+      const facing = this.direction(stone.id);
+      if (this.board.level === 1) {
+        // Look at the spot first: its dots say which stone goes there.
+        this.point([first]);
+        await this.ctx.say('dominolesson.spot', { n: stone.dots[0] });
+        if (!alive()) return;
+        this.pick(stone.id);
+        await this.ctx.say('dominolesson.stone', { n: stone.dots[0], m: stone.dots[1] });
+        if (!alive()) return;
+        if (this.direction(stone.id) !== move.direction) {
+          this.facing.set(stone.id, move.direction);
+          sfx.tick();
+          this.draw();
+          await this.ctx.say('dominolesson.turn', { n: stone.dots[0] });
+          if (!alive()) return;
+        }
+        this.lay(move);
+        this.point([first, second]);
+        await this.ctx.say('dominolesson.match', { n: stone.dots[0], m: stone.dots[1] });
+      } else {
+        this.pick(stone.id);
+        if (this.direction(stone.id) !== move.direction) this.facing.set(stone.id, move.direction);
+        this.draw();
+        await this.ctx.say('dominolesson.think', { n: this.board.clues[0].target });
+        if (!alive()) return;
+        this.lay(move);
+        const values = counts(this.board, this.placed);
+        for (const [i, clue] of this.board.clues.entries()) {
+          const here = clue.cells.filter((cell) => values.has(cell));
+          if (!here.length || !alive()) continue;
+          this.point(here);
+          const got = here.reduce((sum, cell) => sum + (values.get(cell) ?? 0), 0);
+          const patch = ['top row', 'bottom row'][i];
+          await this.ctx.say(here.length === clue.cells.length ? 'dominolesson.full' : 'dominolesson.part', {
+            patch,
+            got,
+            n: clue.target,
+            left: clue.target - got,
+          });
+        }
+      }
+      if (!alive()) return;
+      await this.ctx.tw.wait(0.4);
+      // The pet's stone goes back to the tray: the pond is hers.
+      this.point([]);
+      this.placed = [];
+      this.facing.set(stone.id, facing);
+      this.edited();
+    }
+    await this.ctx.teach?.(false);
+    lesson.on = false;
+    if (!alive()) return;
+    // Level 2 is school's (explain), level 1 pre-K's (guided); the hand-over line follows the level's idea.
+    void this.ctx.instruct(this.board.level === 2 ? 'dominolesson.you2' : 'dominolesson.you', {
+      n: this.board.clues[0].target,
+    });
+  }
+
+  /** The pet lays a stone, without the undo history or a check. */
+  private lay(move: Placement) {
+    sfx.tick();
+    this.placed = [...this.placed, move];
+    this.selected = null;
+    this.draw();
+  }
+
+  /** Ring the cells the pet is talking about. */
+  private point(cells: readonly number[]) {
+    this.pointed = cells;
+    this.draw();
+  }
+
   /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
   showMove(): TouchIntent | null {
     return this.autotouch();
   }
 
   autotouch(): TouchIntent | null {
-    if (this.crossed) return null;
+    if (this.crossed || this.lesson.on) return null;
     const hint = hintFor(this.board, this.placed, this.solutions);
     if (!hint) return { tap: { on: this.controls[3] } };
     const { move } = hint;

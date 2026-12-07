@@ -21,6 +21,8 @@ import {
 import { cellAt, roomLayout } from './layout';
 import { Round3 } from './round3';
 import { Round4 } from './round4';
+import { Round5 } from './round5';
+import { Round6 } from './round6';
 import {
   PIECES,
   check,
@@ -397,4 +399,12 @@ class Round implements Game {
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
 export const create: GameModule['create'] = (ctx) =>
-  ctx.level >= 4 ? new Round4(ctx) : ctx.level >= 3 ? new Round3(ctx) : new Round(ctx);
+  ctx.level >= 6
+    ? new Round6(ctx)
+    : ctx.level >= 5
+      ? new Round5(ctx)
+      : ctx.level >= 4
+        ? new Round4(ctx)
+        : ctx.level >= 3
+          ? new Round3(ctx)
+          : new Round(ctx);

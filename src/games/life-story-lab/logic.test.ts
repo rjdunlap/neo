@@ -289,14 +289,14 @@ describe('hints', () => {
 });
 
 describe('levels', () => {
-  it('the ladder is toddler 1, preschool 1-2, prek 2-3, school 3', () => {
+  it('the ladder is toddler 1, preschool 1-2, prek 2-3, school 3-4', () => {
     expect(LEVELS.toddler).toEqual({ min: 1, max: 1 });
     expect(LEVELS.preschool).toEqual({ min: 1, max: 2 });
     expect(LEVELS.prek).toEqual({ min: 2, max: 3 });
-    expect(LEVELS.school).toEqual({ min: 3, max: 3 });
+    expect(LEVELS.school).toEqual({ min: 3, max: 4 });
     expect(Object.keys(LEVELS).sort()).toEqual(['preschool', 'prek', 'school', 'toddler'].sort());
   });
-  it('every level in every band range has a plan and a description; only level 2 snaps, only level 3 compares', () => {
+  it('every level in every band range has a plan and a description; only level 2 snaps, only level 3 compares (level 4 is its own scene)', () => {
     for (const band of Object.keys(LEVELS) as (keyof typeof LEVELS)[]) {
       const r = rangeFor(LEVELS, band);
       for (let l = r.min; l <= r.max; l++) {
@@ -309,7 +309,7 @@ describe('levels', () => {
       }
     }
     expect(planFor(0).level).toBe(1);
-    expect(planFor(9).level).toBe(3);
+    expect(planFor(9).level).toBe(4);
   });
 });
 

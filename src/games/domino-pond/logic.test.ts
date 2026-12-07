@@ -367,3 +367,24 @@ describe('hints', () => {
     },
   );
 });
+
+describe("levels 1 and 2's lesson (docs/definitions/pet-lessons.md)", () => {
+  it('opens matching and adding a row, and the pet always has a first stone to lay', async () => {
+    const { game: dominoPond } = await import('./index');
+    const { tilings, unmetClues } = await import('./logic');
+    expect(dominoPond.lessons).toEqual([1, 2]);
+    for (const level of [1, 2] as const)
+      for (let seed = 1; seed <= 30; seed++) {
+        const board = makeBoard(level, new Rng(seed));
+        const solutions = tilings(board).filter((moves) => unmetClues(board, moves).length === 0);
+        const hint = hintFor(board, [], solutions);
+        expect(hint?.kind).toBe('place');
+        // The stone it lays is part of a full answer, so lifting it back leaves her the same puzzle.
+        expect(
+          solutions.some((s) =>
+            s.some((m) => m.stone === hint!.move.stone && m.anchor === hint!.move.anchor),
+          ),
+        ).toBe(true);
+      }
+  });
+});

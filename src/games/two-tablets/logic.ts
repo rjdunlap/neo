@@ -11,6 +11,8 @@ export const SIGNS = 8;
 export const SOUNDS = ['lad', 'der', 'ta', 'ble', 'ba', 'by', 'ri', 'ver'] as const;
 /** Level 3's eight sounds (docs/definitions/two-tablets-3.md), in the order its true key gives them to signs `0..7`. */
 export const SOUNDS3 = ['sun', 'set', 'cup', 'cake', 'star', 'fish', 'light', 'pan'] as const;
+/** Level 4's eight sounds (docs/definitions/two-tablets-4.md), in the order its true key gives them to signs `0..7`. */
+export const SOUNDS4 = ['snow', 'man', 'ball', 'foot', 'print', 'hand', 'flake', 'bag'] as const;
 export type WordId =
   | 'ladder'
   | 'table'
@@ -23,7 +25,14 @@ export type WordId =
   | 'sunfish'
   | 'starlight'
   | 'sunlight'
-  | 'pancake';
+  | 'pancake'
+  | 'snowman'
+  | 'snowball'
+  | 'snowflake'
+  | 'football'
+  | 'footprint'
+  | 'handprint'
+  | 'handbag';
 /** A picture-word: its spoken name and the sounds it is made of, in order (indices into its case's sounds). */
 export const WORDS: Record<WordId, readonly number[]> = {
   ladder: [0, 1],
@@ -38,6 +47,13 @@ export const WORDS: Record<WordId, readonly number[]> = {
   starlight: [4, 6],
   sunlight: [0, 6],
   pancake: [7, 3],
+  snowman: [0, 1],
+  snowball: [0, 2],
+  snowflake: [0, 6],
+  football: [3, 2],
+  footprint: [3, 4],
+  handprint: [5, 4],
+  handbag: [5, 7],
 };
 export const WORD_IDS = Object.keys(WORDS) as WordId[];
 
@@ -94,12 +110,26 @@ const LEVEL_3: CaseDef = {
     { signs: [4, 6], candidates: ['starlight', 'starfish', 'sunlight'], answer: 'starlight' },
   ],
 };
-export const CASES: Record<number, CaseDef> = { 1: LEVEL_1, 2: LEVEL_2, 3: LEVEL_3 };
-const TOP = 3;
+/**
+ * Level 4, *Follow the trail*: the new line reads only as a chain. Reading A (snowflake) uses up *flake*, which rules
+ * snowflake out of B; reading B (snowball) uses up *ball*, which rules football out of C.
+ */
+const LEVEL_4: CaseDef = {
+  sounds: SOUNDS4,
+  crib: [entry('snowman'), entry('handbag')],
+  groups: [
+    { signs: [0, 6], candidates: ['snowflake', 'snowman', 'handbag'], answer: 'snowflake' },
+    { signs: [0, 2], candidates: ['snowball', 'snowflake', 'snowman'], answer: 'snowball' },
+    { signs: [3, 4], candidates: ['footprint', 'football', 'handprint'], answer: 'footprint' },
+  ],
+};
+export const CASES: Record<number, CaseDef> = { 1: LEVEL_1, 2: LEVEL_2, 3: LEVEL_3, 4: LEVEL_4 };
+const TOP = 4;
 
 export const LEVELS: BandLevels = { grownup: { min: 1, max: TOP } };
 
 export function describeLevel(level: number): string {
+  if (level >= 4) return 'Follow the trail: each reading uses up a sound the next group needed';
   if (level >= 3) return 'A new tablet: new signs and words, four unknown; one reading unlocks another';
   return level <= 1
     ? 'Find the missing sound: match signs to sounds from the first tablet and read one group'
@@ -207,7 +237,12 @@ export type ReadingHint =
   /** Glow the crib position that fixes a sign of the group, and the candidate it points to. */
   | { kind: 'crib'; group: number; candidate: number; entry: number; pos: number }
   /** Nothing in the crib helps this group yet: look at another group first. */
-  | { kind: 'other'; group: number; first: number };
+  | { kind: 'other'; group: number; first: number }
+  /**
+   * A trap (a wrong card that fits the first tablet alone) ruled out by what she has read: `sign` already carries a sound
+   * the trap needs, learned in group `from` or on the first tablet (`'crib'`). Dim the trap and glow that sign.
+   */
+  | { kind: 'used'; group: number; candidate: number; sign: number; from: 'crib' | number };
 
 /**
  * The next help for a group, from how many hints it has already had. Step 0 dims an unreadable candidate (never the right one),
@@ -224,7 +259,21 @@ export function readingHint(
   const g = def.groups[group];
   const answer = g.candidates.indexOf(g.answer);
   const bad = g.candidates.map((_, i) => i).filter((i) => i !== answer && !dimmed.has(i));
-  if (step <= 0 && bad.length) return { kind: 'dim', group, candidate: bad[0] };
+  // 1. A first press dims a card that fits no key of the first tablet. A trap is dimmed only by `used`, which shows why.
+  const none = bad.filter((i) => !consistent(def, g, g.candidates[i]));
+  if (step <= 0 && none.length) return { kind: 'dim', group, candidate: none[0] };
+  // 2. A group that still reads more than one way waits for the group at the start of its chain.
+  if (readings(def, g, right).length > 1) {
+    const first = chainFirst(def, group, right);
+    if (first >= 0) return { kind: 'other', group, first };
+  }
+  // 3. A trap ruled out by what she has read: glow the sign that already carries a sound it needs.
+  for (const c of bad) {
+    if (!consistent(def, g, g.candidates[c]) || consistent(def, g, g.candidates[c], right)) continue;
+    const ev = usedEvidence(def, group, g.candidates[c], right);
+    if (ev) return { kind: 'used', group, candidate: c, ...ev };
+  }
+  // 4. Otherwise the first tablet's sign (or the key strip) gives the answer away, as before.
   const known = knownSigns(def, right);
   const at = g.signs.findIndex((s) => known.has(s));
   if (at < 0) {
@@ -256,6 +305,69 @@ export function readingHint(
     entry: entryAt,
     pos: entryAt < 0 ? at : def.crib[entryAt].signs.indexOf(sign),
   };
+}
+
+/**
+ * The sign that shows why a trap is ruled out: a known sign outside the group carrying a sound the trap needs at a position
+ * where the answer has another sound. A group already read is named before the first tablet.
+ */
+export function usedEvidence(
+  def: CaseDef,
+  group: number,
+  trap: WordId,
+  right: ReadonlySet<number>,
+): { sign: number; from: 'crib' | number } | null {
+  const g = def.groups[group];
+  const w = WORDS[trap];
+  const a = WORDS[g.answer];
+  const crib = cribMap(def);
+  for (let i = 0; i < w.length; i++) {
+    if (w[i] === a[i]) continue;
+    for (const r of [...right].sort((x, y) => x - y)) {
+      const o = def.groups[r];
+      const k = o.signs.findIndex((s, j) => !g.signs.includes(s) && WORDS[o.answer][j] === w[i]);
+      if (k >= 0) return { sign: o.signs[k], from: r };
+    }
+    for (const [s, snd] of crib) if (snd === w[i] && !g.signs.includes(s)) return { sign: s, from: 'crib' };
+  }
+  return null;
+}
+
+/**
+ * The group at the start of a chain: breadth-first from `group` through "reading that group rightly leaves this one fewer
+ * readings", the first unread group found that reads one way now; -1 if the group reads one way already or none is found.
+ */
+export function chainFirst(def: CaseDef, group: number, right: ReadonlySet<number>): number {
+  if (readings(def, def.groups[group], right).length <= 1) return -1;
+  const seen = new Set([group]);
+  const queue = [group];
+  while (queue.length) {
+    const at = queue.shift() as number;
+    const now = readings(def, def.groups[at], right).length;
+    for (let o = 0; o < def.groups.length; o++) {
+      if (seen.has(o) || right.has(o)) continue;
+      if (readings(def, def.groups[at], new Set([...right, o])).length >= now) continue;
+      seen.add(o);
+      if (readings(def, def.groups[o], right).length === 1) return o;
+      queue.push(o);
+    }
+  }
+  return -1;
+}
+
+/**
+ * Where a Show me press goes: the group the last `other` hint pointed at while it is unread, then a group with two misses,
+ * then the first unread group.
+ */
+export function hintTarget(
+  def: CaseDef,
+  right: ReadonlySet<number>,
+  lagging: number,
+  pointed: number,
+): number {
+  if (pointed >= 0 && !right.has(pointed)) return pointed;
+  if (lagging >= 0 && !right.has(lagging)) return lagging;
+  return hintGroup(def, right);
 }
 
 /** The next group worth a hint: the first one not yet read. */

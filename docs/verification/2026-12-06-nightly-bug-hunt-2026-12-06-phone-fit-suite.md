@@ -1,0 +1,5 @@
+# 2026-12-06 — Nightly bug hunt 2026-12-06: phone fit suite
+
+**Changed:** test suite only. `phonefit` no longer waits for the Family play tile on "Who's playing?" (it moved to the yard's picnic area in #2489); with every game upright now, the turn prompt checks use the Woodland unless a sideways game exists; the tap-to-skip on Today's six result is timed in game time as `App.tick` steps it, not wall time. Findings in [the bug hunt](../reviews/BUGHUNT-2026-12-06.md).
+**Ran:** `npm test` (722 files, pass); `phonefit` (failed on `origin/main`, passes; with the skip switched off it fails at 1400 ms of game time); `phone` `PHONE_ONLY=ferry-jam,jar-clues,size-parade,critter-sort,lost-layers,row-together,island-bridges,key-it-out` (pass). On `origin/main` `f9b97771e`: play suites `jarclues`, `timelinetraillong`, `outcropdetective`, `ribbon`, `rowtogether`, `commonground`, `orbitgarden`, `lostlayers`, `workshopdetective`, `woods` Critter Sort 17; `fingerdemo` at each new level; `smoke` for seven games; `discovery` `mix` and `my-mix` (all pass).
+**Not run:** typecheck and build (no app code changed); `npm run test:offline`; `world`.

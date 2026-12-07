@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
 import {
   apply,
+  doubleMove,
   fewest,
   finished,
   generate,
@@ -9,6 +10,7 @@ import {
   hintWords,
   maxReachablePiles,
   moves,
+  optionsFor,
   positionKey,
   ROWS,
   searchStops,
@@ -25,7 +27,7 @@ import {
   type Position,
   type Tray,
 } from './logic';
-import { LEVEL_4_POOL } from './pool';
+import { LEVEL_4_POOL, LEVEL_5_POOL } from './pool';
 import { VOICE } from './voice';
 
 const T = (blocks: number, ...boxes: number[]): Tray => ({ blocks, boxes });
@@ -272,5 +274,209 @@ describe('hints', () => {
     for (const line of Object.values(VOICE).flat())
       for (const slot of line.match(/\{(\w+)\}/g) ?? [])
         expect(['{letter}', '{n}', '{weights}', '{fewest}', '{thing}', '{what}']).toContain(slot);
+  });
+});
+
+describe('level 5 Double', () => {
+  const L5 = optionsFor(5);
+  const base: Case = {
+    weights: [4, 3],
+    seesaws: [
+      [T(0, 1, 1), T(10, 0, 0)],
+      [T(3, 2, 0), T(0, 0, 3)],
+    ],
+  };
+  // Weights A 3, B 2: A and B against 5 blocks; 2 A against 3 B.
+  const lvl: Case = {
+    weights: [3, 2],
+    seesaws: [
+      [T(0, 1, 1), T(5, 0, 0)],
+      [T(0, 2, 0), T(0, 0, 3)],
+    ],
+  };
+
+  it('is on at level 5 only', () => {
+    for (const l of [1, 2, 3, 4]) expect(optionsFor(l).double).toBeFalsy();
+    expect(optionsFor(5).double).toBe(true);
+  });
+
+  it('doubles every pile on both trays of the seesaw and nothing else', () => {
+    const pos = at(lvl);
+    const next = apply(pos, { kind: 'double', seesaw: 0 });
+    expect(next.seesaws[0]).toEqual([T(0, 2, 2), T(10, 0, 0)]);
+    expect(next.seesaws[1]).toEqual(pos.seesaws[1]);
+    const mixed: Position = { seesaws: [[T(2, 1, 0), T(5, 0, 0)]], found: [false, false] };
+    expect(apply(mixed, { kind: 'double', seesaw: 0 }).seesaws[0]).toEqual([T(4, 2, 0), T(10, 0, 0)]);
+  });
+
+  it('keeps every seesaw level for the weights', () => {
+    const pos = at(lvl);
+    expect(level(lvl, pos)).toBe(true);
+    for (const i of [0, 1]) expect(level(lvl, apply(pos, { kind: 'double', seesaw: i }))).toBe(true);
+  });
+
+  it('is offered by moves only with the option, once per seesaw', () => {
+    const pos = at(lvl);
+    expect(moves(pos).some((m) => m.kind === 'double')).toBe(false);
+    expect(moves(pos, {}).some((m) => m.kind === 'double')).toBe(false);
+    // Seesaw 1 holds 3 B, which would double past 5 boxes.
+    expect(moves(pos, L5).filter((m) => m.kind === 'double')).toEqual([{ kind: 'double', seesaw: 0 }]);
+    const small: Position = {
+      seesaws: [
+        [T(0, 1), T(3, 0)],
+        [T(0, 2), T(6, 0)],
+      ],
+      found: [false],
+    };
+    expect(moves(small, L5).filter((m) => m.kind === 'double')).toHaveLength(2);
+    expect(doubleMove(pos, 0, {})).toBeNull();
+    expect(doubleMove(pos, 0)).toEqual({ kind: 'double', seesaw: 0 });
+  });
+
+  it('is not offered past 24 blocks or 5 boxes on a tray, unless limits are lifted', () => {
+    const blocks: Position = {
+      seesaws: [
+        [T(0, 1), T(13, 0)],
+        [T(0, 1), T(12, 0)],
+      ],
+      found: [false],
+    };
+    expect(doubleMove(blocks, 0, L5)).toBeNull();
+    expect(doubleMove(blocks, 1, L5)).toEqual({ kind: 'double', seesaw: 1 });
+    expect(doubleMove(blocks, 0, { double: true, unlimited: true })).not.toBeNull();
+    const boxes: Position = {
+      seesaws: [
+        [T(0, 3), T(9, 0)],
+        [T(0, 2), T(6, 0)],
+      ],
+      found: [false],
+    };
+    expect(doubleMove(boxes, 0, L5)).toBeNull();
+    expect(doubleMove(boxes, 1, L5)).not.toBeNull();
+    expect(moves(boxes, L5).filter((m) => m.kind === 'double')).toEqual([{ kind: 'double', seesaw: 1 }]);
+  });
+
+  it('never finds a letter, and Share by 2 undoes it', () => {
+    const rng = new Rng(55);
+    for (const c of [lvl, base, ...LEVEL_5_POOL.slice(0, 20)]) {
+      let pos = at(c);
+      for (let step = 0; step < 5; step++) {
+        for (const m of moves(pos, L5)) {
+          if (m.kind !== 'double') continue;
+          const after = apply(pos, m);
+          expect(after.found).toEqual(pos.found);
+          expect(shareBy(after.seesaws[m.seesaw]) % 2).toBe(0);
+          const back = apply(after, { kind: 'share', seesaw: m.seesaw, by: 2 });
+          expect(positionKey(back)).toBe(positionKey(pos));
+        }
+        const options = moves(pos, L5);
+        if (!options.length || finished(pos)) break;
+        pos = apply(pos, rng.pick(options));
+      }
+    }
+  });
+
+  it('has words and a voice line for its hint', () => {
+    const w = hintWords(at(lvl), { kind: 'double', seesaw: 0 });
+    expect(w.line).toBe('box-balance.hint.double');
+    expect(w.text).toBe('Double this seesaw.');
+    expect(VOICE).toHaveProperty(['box-balance.hint.double']);
+  });
+
+  it('keeps levels 1 to 4 unchanged by default options', () => {
+    for (const c of [EXAMPLE_1, EXAMPLE_2, CLASSIC, EXAMPLE_3, EXAMPLE_4]) {
+      expect(fewest(c, Infinity, optionsFor(4))).toBe(fewest(c));
+    }
+  });
+
+  describe('the pool', () => {
+    it('has cases', () => {
+      expect(LEVEL_5_POOL.length).toBeGreaterThanOrEqual(20);
+    });
+
+    it('holds only level 3 shaped cases that need Double and finish in 6 to 9', () => {
+      searchStops.count = 0;
+      for (const c of LEVEL_5_POOL) {
+        expect(shapeProblems(3, c)).toEqual([]);
+        const stops = searchStops.count;
+        expect(solve(at(c), 14, { unlimited: true })).toBeNull();
+        expect(searchStops.count).toBe(stops);
+        const f = fewest(c, Infinity, L5);
+        expect(f).not.toBeNull();
+        expect(f!).toBeGreaterThanOrEqual(ROWS[5].min);
+        expect(f!).toBeLessThanOrEqual(ROWS[5].max);
+        expect(f!).toBeGreaterThanOrEqual(6);
+        expect(f!).toBeLessThanOrEqual(9);
+      }
+      expect(searchStops.count).toBe(0);
+    });
+
+    it('draws from the pool, the same case from the same seed', () => {
+      for (let seed = 1; seed <= 30; seed++) {
+        const c = generate(5, new Rng(seed));
+        expect(LEVEL_5_POOL).toContainEqual(c);
+        expect(generate(5, new Rng(seed))).toEqual(c);
+      }
+    });
+
+    it('stays within the search cap and the piles stay few', () => {
+      searchStops.count = 0;
+      for (const c of LEVEL_5_POOL.filter((_, i) => i % 3 === 0)) {
+        expect(maxReachablePiles(c, undefined, L5)).not.toBeNull();
+      }
+      expect(searchStops.count).toBe(0);
+    });
+  });
+
+  describe('hints', () => {
+    it('are legal moves or back, and following them finishes, including from dead ends', () => {
+      searchStops.count = 0;
+      const rng = new Rng(2026);
+      let deadEnds = 0;
+      for (let n = 0; n < 60; n++) {
+        const c = LEVEL_5_POOL[(n * 7) % LEVEL_5_POOL.length];
+        const history: Position[] = [];
+        let pos = at(c);
+        for (let step = rng.int(0, 6); step > 0 && !finished(pos) && moves(pos, L5).length; step--) {
+          history.push(pos);
+          pos = apply(pos, rng.pick(moves(pos, L5)));
+        }
+        if (!solve(pos, Infinity, L5)) deadEnds++;
+        let steps = 0;
+        while (!finished(pos)) {
+          expect(steps++).toBeLessThan(40);
+          const hint = hintFor(pos, L5)!;
+          expect(hint).not.toBeNull();
+          if (hint.kind === 'back') {
+            expect(history.length).toBeGreaterThan(0);
+            pos = history.pop()!;
+          } else {
+            expect(moves(pos, L5)).toContainEqual(hint);
+            history.push(pos);
+            pos = apply(pos, hint);
+          }
+        }
+        expect(hintFor(pos, L5)).toBeNull();
+      }
+      expect(searchStops.count).toBe(0);
+      expect(deadEnds).toBeGreaterThan(0);
+    });
+
+    it('from a start take exactly the fewest moves, and use Double', () => {
+      for (const c of LEVEL_5_POOL.filter((_, i) => i % 4 === 0)) {
+        let pos = at(c);
+        let taken = 0;
+        let doubled = false;
+        while (!finished(pos)) {
+          const hint = hintFor(pos, L5)!;
+          expect(hint.kind).not.toBe('back');
+          if (hint.kind === 'double') doubled = true;
+          pos = apply(pos, hint as never);
+          taken++;
+        }
+        expect(taken).toBe(fewest(c, Infinity, L5));
+        expect(doubled).toBe(true);
+      }
+    });
   });
 });

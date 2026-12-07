@@ -114,12 +114,12 @@ describe('game registry', () => {
     for (const band of g.bands)
       for (const level of [14, 15, 16, 17, 19, 20])
         expect(levelsInOrder(g.levels(band)).includes(level)).toBe(band === 'school');
-    // Night Safari (18) closes the four younger orders and is not school's.
-    expect(g.levels('prek')).toEqual({ min: 3, max: 18, order: [3, 4, 5, 18] });
-    expect(g.levels('preschool')).toEqual({ min: 2, max: 18, order: [2, 3, 4, 18] });
+    // Night Safari (18) is in the four younger orders; Night Garden (21) follows it in toddler, preschool and pre-K.
+    expect(g.levels('prek')).toEqual({ min: 3, max: 21, order: [3, 4, 5, 18, 21] });
+    expect(g.levels('preschool')).toEqual({ min: 2, max: 21, order: [2, 3, 4, 18, 21] });
     // Lap opens with level 13's one big friend, then levels 1 and 2; no saved level or pin moves.
     expect(g.levels('lap')).toEqual({ min: 1, max: 18, order: [13, 1, 2, 18] });
-    expect(g.levels('toddler')).toEqual({ min: 1, max: 18, order: [1, 2, 12, 18] });
+    expect(g.levels('toddler')).toEqual({ min: 1, max: 21, order: [1, 2, 12, 18, 21] });
     for (const band of g.bands) expect(levelsInOrder(g.levels(band)).includes(18)).toBe(band !== 'school');
     expect(g.entryLevels).toEqual([12, 13]);
     expect(stepLevel(13, 1, g.levels('lap'))).toBe(1);
@@ -555,6 +555,14 @@ describe('game registry', () => {
     expect(couchGameById('word-search')).toBe(g);
   });
 
+  it("opens Truth Bridge's two direct-deduction levels to school (about 10 and up) and all four levels to grown-ups", () => {
+    const g = gameById('truth-bridge')!;
+    expect(g.bands).toEqual(['school', 'grownup']);
+    expect(g.levels('school')).toEqual({ min: 1, max: 2 });
+    expect(g.levels('grownup')).toEqual({ min: 1, max: 4 });
+    expect(couchGameById('truth-bridge')).toBe(g);
+  });
+
   it('opens Welcome Ways to grown-ups at the rail-and-perch levels and the Plaza Cases (6–9)', () => {
     const g = gameById('welcome-ways')!;
     expect(g.bands).toEqual(['toddler', 'preschool', 'prek', 'school', 'grownup']);
@@ -625,6 +633,7 @@ describe('game registry', () => {
       'bouncy-launch',
       'box-balance',
       'brain-break',
+      'bubble-cannon',
       'bubble-pop',
       'bug-builder',
       'bumper-garden',
@@ -771,6 +780,7 @@ describe('game registry', () => {
       'robot-path',
       'roll-table',
       'roundup',
+      'row-together',
       'rule-machine',
       'sample-safari',
       'sand-table',
@@ -838,6 +848,7 @@ describe('game registry', () => {
       'word-trails',
       'workshop-cases',
       'workshop-detective',
+      'zoom-walk',
     ];
     expect(
       GAMES.filter((g) => g.upright)

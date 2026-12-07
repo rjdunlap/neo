@@ -25,6 +25,7 @@ import {
   START,
   StackRound,
   planRound,
+  solveAll,
   stackLayout,
   starts,
   supports,
@@ -38,6 +39,8 @@ const STEPS = [0, 2, 4, 7, 9, 12];
 const NUMBER = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
 /** The frog's width at scale 1. */
 const FROG_W = 86;
+/** Where a frog that crossed stands, in letters past the far cliff's edge: beside its friend. */
+const MEET = 2.4;
 
 class WordStack implements Game {
   readonly round: StackRound;
@@ -49,8 +52,11 @@ class WordStack implements Game {
   private readonly fx = new Container();
   private readonly glowRing = new Graphics();
   private readonly critters = new Container();
-  private readonly frog: Container;
-  private readonly friend: Container;
+  /** A frog and its friend per span, top first. */
+  private readonly frogs: Container[];
+  private readonly friends: Container[];
+  /** A frog mid-walk, which a redraw leaves where its tween has it. */
+  private walking: Container | null = null;
   private tiles: Container[] = [];
   private makeBtn: Container | null = null;
   private backBtn: Container | null = null;
@@ -68,10 +74,11 @@ class WordStack implements Game {
       { sky: [0xbfe3f5, 0xfdf1dc], hills: [0xb9d9a0], horizon: 0.9, clouds: 3, sun: true, seed: 719 },
       ctx.view,
     );
-    this.frog = frogArt();
-    this.friend = frogArt(swatch.pink);
+    const n = this.round.spans.length;
+    this.frogs = [frogArt(), frogArt(swatch.teal)].slice(0, n);
+    this.friends = [frogArt(swatch.pink), frogArt(swatch.orange)].slice(0, n);
     this.critters.eventMode = 'none';
-    this.critters.addChild(this.friend, this.frog);
+    this.critters.addChild(...this.friends, ...this.frogs);
     this.fx.eventMode = 'none';
     this.glowRing.eventMode = 'none';
     ctx.stage.addChild(this.backdrop, this.board, this.critters, this.fx, this.glowRing);
@@ -90,6 +97,10 @@ class WordStack implements Game {
       rack: r.rack,
       gap: r.board.gap,
       posts: r.board.posts,
+      /** The span being built (1 once the top bridge is crossed) and how many there are. */
+      span: r.span,
+      spans: r.spans.length,
+      crossed: r.crossed,
       tray: r.trayWord,
       words: r.words,
       settled: r.blocks.map((b) => b.settled),
@@ -106,7 +117,13 @@ class WordStack implements Game {
   start() {
     const level = this.round.plan.level;
     void this.ctx.instruct(
-      level === 3 ? 'word-stack.start.3' : level === 2 ? 'word-stack.start.2' : 'word-stack.start',
+      level === 4
+        ? 'word-stack.start.4'
+        : level === 3
+          ? 'word-stack.start.3'
+          : level === 2
+            ? 'word-stack.start.2'
+            : 'word-stack.start',
     );
   }
 
@@ -185,15 +202,19 @@ class WordStack implements Game {
     }
     sfx.whoosh();
     this.changed(() => this.backBtn);
-    if (out.kind === 'unmake') void this.ctx.say('word-stack.unmake', { word: out.word.toLowerCase() });
+    if (out.kind === 'unmake')
+      void this.ctx.say(out.uncross ? 'word-stack.uncross' : 'word-stack.unmake', {
+        word: out.word.toLowerCase(),
+      });
   }
 
   private tapGo() {
     if (this.dead || this.busy) return;
     this.press(this.goBtn);
     const r = this.round;
-    // Where the blocks lay before Go, for the ones that tip.
-    const before = r.words;
+    // Where the blocks lay before Go over the span being built, for the ones that tip.
+    const span = r.span;
+    const before = r.wordsOf(span);
     const out = r.go();
     switch (out.kind) {
       case 'none':
@@ -206,7 +227,10 @@ class WordStack implements Game {
         return void this.ctx.say('word-stack.shortbridge');
       case 'tip':
         if (out.glow) this.hintGlow = r.nextMove();
-        return void this.tip(before, out.at, out.word, out.after);
+        return void this.tip(span, before, out.at, out.word, out.after);
+      case 'crossed':
+        this.hintGlow = null;
+        return void this.crossTop();
       case 'across':
         this.hintGlow = null;
         return void this.cross();
@@ -214,9 +238,10 @@ class WordStack implements Game {
   }
 
   /** The first block that failed tips into the gap, and those after it lift back to the rack. */
-  private async tip(words: readonly string[], at: number, word: string, after: number) {
+  private async tip(span: number, words: readonly string[], at: number, word: string, after: number) {
     this.busy = true;
     const l = this.layoutNow;
+    const deck = l.decks[span];
     const lengths = words.map((w) => w.length);
     const s = starts(lengths);
     // Draw the board without the fallen blocks, and the fallen ones in the effects layer.
@@ -226,16 +251,16 @@ class WordStack implements Game {
       const n = blockArt(words[i], l.cell, blockColor(i), false);
       const w = words[i].length * l.cell;
       n.pivot.set(w / 2, l.cell / 2);
-      n.position.set(l.x0 + s[i] * l.cell + w / 2, l.deck - l.cell / 2);
+      n.position.set(l.x0 + s[i] * l.cell + w / 2, deck - l.cell / 2);
       this.fx.addChild(n);
       falling.push(n);
     }
     sfx.boing();
-    const sup = supports(this.round.board, s[at], lengths[at]);
+    const sup = supports(this.round.spans[span], s[at], lengths[at]);
     const mid = s[at] + lengths[at] / 2;
     const turn = sup && mid <= sup.lo ? -0.9 : 0.9;
     const tipper = falling[0];
-    const drop = l.scene.y + l.scene.h / 2 - l.deck + l.cell * 2;
+    const drop = l.scene.y + l.scene.h / 2 - deck + l.cell * 2;
     void this.ctx.tw.to(tipper, { rotation: turn }, { duration: 0.35, ease: ease.inQuad });
     const said = this.ctx.say(after ? 'word-stack.tip.more' : 'word-stack.tip', { word: word.toLowerCase() });
     // The later blocks lift up and fade: their letters go back to the rack.
@@ -249,46 +274,75 @@ class WordStack implements Game {
     await said;
   }
 
-  /** The bridge holds: the frog climbs on, walks across and meets its friend. */
-  private async cross() {
-    this.finished = true;
-    this.busy = true;
-    this.build();
+  /** A span's frog climbs onto its bridge, walks across and meets its friend. */
+  private async walk(span: number) {
     const l = this.layoutNow;
     const r = this.round;
-    const end = START + r.words.reduce((a, w) => a + w.length, 0);
-    const top = l.deck - l.cell + 4;
+    const frog = this.frogs[span];
+    const friend = this.friends[span];
+    const deck = l.decks[span];
+    const end = START + r.wordsOf(span).reduce((a, w) => a + w.length, 0);
+    const top = deck - l.cell + 4;
+    this.walking = frog;
     sfx.sparkle();
     const hop = async (x: number, y: number, d = 0.3) => {
-      const peak = Math.min(this.frog.y, y) - l.cell * 0.6;
-      void this.ctx.tw.to(this.frog, { x }, { duration: d, ease: ease.inOutSine });
-      await this.ctx.tw.to(this.frog, { y: peak }, { duration: d / 2, ease: ease.outQuad });
+      const peak = Math.min(frog.y, y) - l.cell * 0.6;
+      void this.ctx.tw.to(frog, { x }, { duration: d, ease: ease.inOutSine });
+      await this.ctx.tw.to(frog, { y: peak }, { duration: d / 2, ease: ease.outQuad });
       if (this.gone) return;
-      await this.ctx.tw.to(this.frog, { y }, { duration: d / 2, ease: ease.inQuad });
+      await this.ctx.tw.to(frog, { y }, { duration: d / 2, ease: ease.inQuad });
     };
     await hop(l.x0 + (START + 0.5) * l.cell, top);
     if (this.gone) return;
     // Next to the friend: along the bridge if it runs that far, else to its end and down onto the far cliff.
-    const meet = r.board.gap + 2.4;
+    const meet = r.spans[span].gap + MEET;
     const walk = Math.min(end - 0.5, meet);
     await this.ctx.tw.to(
-      this.frog,
+      frog,
       { x: l.x0 + walk * l.cell },
       { duration: 0.18 * (walk - START), ease: ease.inOutSine },
     );
     if (this.gone) return;
     if (walk < meet) {
-      await hop(l.x0 + meet * l.cell, l.deck - 4, 0.4);
+      await hop(l.x0 + meet * l.cell, deck - 4, 0.4);
       if (this.gone) return;
     }
     sfx.tada();
-    const y = this.friend.y;
-    void this.ctx.tw.to(this.friend, { y: y - 30 }, { duration: 0.25, ease: ease.outQuad }).then(() => {
-      if (!this.gone) void this.ctx.tw.to(this.friend, { y }, { duration: 0.25, ease: ease.inQuad });
+    const y = friend.y;
+    void this.ctx.tw.to(friend, { y: y - 30 }, { duration: 0.25, ease: ease.outQuad }).then(() => {
+      if (!this.gone) void this.ctx.tw.to(friend, { y }, { duration: 0.25, ease: ease.inQuad });
     });
-    await this.ctx.say('word-stack.across');
+  }
+
+  /** The top bridge holds on the grown-up rung: its frog crosses, then the lower span is built from the letters left. */
+  private async crossTop() {
+    this.busy = true;
+    // The walking frog is left where its tween has it, not placed beside its friend by the redraw.
+    this.walking = this.frogs[0];
+    this.build();
+    await this.walk(0);
     if (this.gone) return;
-    this.ctx.finish({ misses: r.misses, hints: r.hints });
+    this.walking = null;
+    this.busy = false;
+    this.build();
+    // Letters that cannot bridge the lower gap are said plainly, so the way back is clear (not a miss).
+    const stuck = !solveAll(this.round.board, [this.round.wordsOf(0), []], true);
+    const last = this.round.wordsOf(0).at(-1) ?? '';
+    await this.ctx.say(stuck ? 'word-stack.crossed.stuck' : 'word-stack.crossed', {
+      word: last.toLowerCase(),
+    });
+  }
+
+  /** The last bridge holds: its frog crosses and the round ends. */
+  private async cross() {
+    this.finished = true;
+    this.busy = true;
+    this.build();
+    await this.walk(this.round.spans.length - 1);
+    if (this.gone) return;
+    await this.ctx.say(this.round.spans.length > 1 ? 'word-stack.across.both' : 'word-stack.across');
+    if (this.gone) return;
+    this.ctx.finish({ misses: this.round.misses, hints: this.round.hints });
   }
 
   /** The pause sheet's Show a hint: counts one and lights the next helpful touch. */
@@ -307,14 +361,13 @@ class WordStack implements Game {
     n.position.set(b.x, b.y);
   }
 
-  private friendX(l: StackLayout) {
-    return l.x0 + (this.round.board.gap + 3.5) * l.cell;
+  private friendX(l: StackLayout, span: number) {
+    return l.x0 + (this.round.spans[span].gap + 3.5) * l.cell;
   }
 
   /** Draws the gap, the bridge, the tray and the rack from the layout and the round. */
   private build(l = this.layoutNow) {
     const r = this.round;
-    const b = r.board;
     const old = this.board;
     this.board = new Container();
     this.ctx.stage.addChildAt(this.board, this.ctx.stage.getChildIndex(old));
@@ -326,35 +379,40 @@ class WordStack implements Game {
     const sLeft = l.scene.x - l.scene.w / 2,
       sRight = l.scene.x + l.scene.w / 2,
       sBottom = l.scene.y + l.scene.h / 2;
-    const depth = sBottom - l.deck;
-    const farEdge = l.x0 + b.gap * l.cell;
-    const near = cliffArt(l.x0 - sLeft, depth, 1);
-    near.position.set(l.x0, l.deck);
-    const far = cliffArt(sRight - farEdge, depth, -1);
-    far.position.set(farEdge, l.deck);
-    scene.addChild(near, far);
-    for (const p of b.posts) {
-      const post = postArt(l.cell, depth);
-      post.position.set(l.x0 + p * l.cell, l.deck);
-      scene.addChild(post);
-    }
-    for (const x of [0, b.gap, ...b.posts]) {
-      const m = supportArt(l.cell);
-      m.position.set(l.x0 + x * l.cell, l.deck + 6);
-      scene.addChild(m);
-    }
-    // The bridge's blocks, and where the tray's word would go.
-    const lengths = r.words.map((w) => w.length);
-    starts(lengths).forEach((s, i) => {
-      const n = blockArt(r.words[i], l.cell, blockColor(i), r.blocks[i].settled);
-      n.position.set(l.x0 + s * l.cell, l.deck - l.cell + 4);
-      scene.addChild(n);
+    r.spans.forEach((sp, k) => {
+      const deck = l.decks[k];
+      // A row's cliffs run down to just above the next row's frogs.
+      const depth = (k + 1 < r.spans.length ? l.decks[k + 1] - l.cell * 1.3 : sBottom) - deck;
+      const farEdge = l.x0 + sp.gap * l.cell;
+      const near = cliffArt(l.x0 - sLeft, depth, 1);
+      near.position.set(l.x0, deck);
+      const far = cliffArt(sRight - farEdge, depth, -1);
+      far.position.set(farEdge, deck);
+      scene.addChild(near, far);
+      for (const p of sp.posts) {
+        const post = postArt(l.cell, depth);
+        post.position.set(l.x0 + p * l.cell, deck);
+        scene.addChild(post);
+      }
+      for (const x of [0, sp.gap, ...sp.posts]) {
+        const m = supportArt(l.cell);
+        m.position.set(l.x0 + x * l.cell, deck + 6);
+        scene.addChild(m);
+      }
+      // The bridge's blocks, and where the tray's word would go.
+      const mine = r.blocks.filter((bk) => bk.span === k);
+      const shown = r.blocks.filter((bk) => bk.span < k).length;
+      starts(mine.map((bk) => bk.word.length)).forEach((s, i) => {
+        const n = blockArt(mine[i].word, l.cell, blockColor(shown + i), mine[i].settled);
+        n.position.set(l.x0 + s * l.cell, deck - l.cell + 4);
+        scene.addChild(n);
+      });
+      if (k === r.span && r.tray.length && !this.finished) {
+        const g = ghostArt(r.tray.length, l.cell);
+        g.position.set(l.x0 + r.at * l.cell, deck - l.cell + 4);
+        scene.addChild(g);
+      }
     });
-    if (r.tray.length && !this.finished) {
-      const g = ghostArt(r.tray.length, l.cell);
-      g.position.set(l.x0 + r.at * l.cell, l.deck - l.cell + 4);
-      scene.addChild(g);
-    }
     this.board.addChild(scene);
 
     // The tray row: back arrow, the spelled letters, the block button.
@@ -402,12 +460,18 @@ class WordStack implements Game {
 
   private placeCritters(l: StackLayout) {
     const scale = (l.cell * 0.95) / FROG_W;
-    this.friend.scale.set(-scale, scale);
-    this.friend.position.set(this.friendX(l), l.deck - 4);
-    // Mid-crossing the walk carries on (killing it would leave its promise, and the round, waiting forever).
-    if (this.busy && this.finished) return;
-    this.frog.scale.set(scale);
-    this.frog.position.set(l.x0 + (START - 0.62) * l.cell, l.deck - 4);
+    this.round.spans.forEach((sp, k) => {
+      const deck = l.decks[k];
+      this.friends[k].scale.set(-scale, scale);
+      this.friends[k].position.set(this.friendX(l, k), deck - 4);
+      const frog = this.frogs[k];
+      // Mid-crossing the walk carries on (killing it would leave its promise, and the round, waiting forever).
+      if (frog === this.walking || (k === this.round.spans.length - 1 && this.finished)) return;
+      frog.scale.set(scale);
+      // A crossed top bridge's frog waits by its friend; otherwise on the near cliff.
+      const across = k === 0 && this.round.crossed;
+      frog.position.set(l.x0 + (across ? sp.gap + MEET : START - 0.62) * l.cell, deck - 4);
+    });
   }
 
   resize(view: View) {

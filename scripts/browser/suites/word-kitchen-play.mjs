@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
  * Word Kitchen by touch: level 1 with a letter before an order (free), a letter neither food needs (one miss), MILE spelled
  * for LIME (a find, free) and one swap making LIME, the back arrow taking LIME apart (free), a shown hint, then the round's
  * own next moves to the served order; level 3 on a phone held upright: the order the letters cannot make chosen first,
- * stuck after its first food (free), then the round's own next moves to the other order (no miss, no hint).
+ * stuck after its first food (free), then the round's own next moves to the other order (no miss, no hint); level 4
+ * (grown-up) on the phone: the first order's listed second food strands the other order (free), the back arrow takes it
+ * apart, and the round's own next moves serve both orders (no miss, no hint).
  */
 export function createSuite({ page, launch, finished, screenshot }) {
   async function wordKitchenPlay() {
@@ -124,6 +126,43 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await finished('word-kitchen');
     assert.deepEqual(await score(), [0, 0], 'level 3 saved no miss, no hint');
     assert.equal(await page.evaluate(() => kit.store.stats('word-kitchen').history.length), 2);
+
+    // Level 4 (grown-up) on the phone: both orders from one rack. Each order's listed second food takes a letter the
+    // other order needs, so making it is stuck (free); the back arrow takes it apart and the next moves use the swaps.
+    await launch('word-kitchen', 4, 'Sam', 'grownup');
+    s = await state();
+    assert.equal(s.level, 4);
+    assert.ok(s.both && s.swaps.length === 2, 'two orders, each with a swap');
+    await screenshot('word-kitchen-4-start-phone');
+    await tapNode({ order: 0 });
+    const [food, trap] = s.orders[0].split('+');
+    await spell(food);
+    await spell(trap);
+    s = await state();
+    assert.deepEqual(s.made, [food, trap], `${food} and ${trap} are made`);
+    assert.deepEqual(s.plated, [true, false], 'the first order is plated');
+    assert.equal(s.chosen, 1, 'and the counter moves to the other order');
+    assert.deepEqual(s.next, { back: true }, 'but too few letters are left, so the hint takes food back');
+    assert.equal(s.misses, 0, 'a stranding food is free');
+    await screenshot('word-kitchen-4-stuck-phone');
+    await tapNode({ back: true });
+    s = await state();
+    assert.deepEqual(s.made, [food], `the back arrow takes ${trap} apart`);
+    assert.equal(s.chosen, 0, 'and goes back to its order');
+    let plated = false;
+    for (let k = 0; k < 80; k++) {
+      await ready();
+      const now = await state();
+      if (now.finished) break;
+      if (!plated && now.plated[0] && !now.plated[1] && now.made.length === 3) {
+        plated = true;
+        await screenshot('word-kitchen-4-plated-phone');
+      }
+      await tapNode(now.next);
+    }
+    assert.ok(plated, 'one order was plated before the other was finished');
+    await finished('word-kitchen');
+    assert.deepEqual(await score(), [0, 0], 'level 4 saved no miss, no hint');
   }
   return { wordKitchenPlay };
 }

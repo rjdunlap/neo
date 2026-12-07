@@ -40,3 +40,19 @@ it('gives every square and control at least 44 CSS px at 390 × 844, with three 
     expect(thumbPx(Math.min(...[...cells(l), ...l.controls].map((b) => Math.min(b.w, b.h))))).toBe(44.7);
   }
 });
+
+describe.each(Object.entries(views))('Harbor Orders level 5 (school) on %s', (_, view) => {
+  it('gives the three given mornings, signs, Help and Send it 100-unit targets', () => {
+    const l = layout(view, 2, 2, 3, true);
+    expect(l.rows.every((r) => r.squares.length === 3)).toBe(true);
+    const drawn = [...cells(l), ...l.controls.slice(2)];
+    for (const b of drawn) expect(Math.min(b.w, b.h)).toBeGreaterThanOrEqual(100);
+    expect(uprightProblems(view, targets([l.order, ...drawn]), 100)).toEqual([]);
+    const caption = captionPlace(view, true);
+    if (view.upright && caption.mode === 'bubble') {
+      const bottom = Math.max(...[l.order, l.note, ...drawn].map((b) => b.y + b.h / 2));
+      expect(bottom).toBeLessThanOrEqual(caption.band!.y);
+    }
+    expect(uprightProblems(view, targets([l.jetty, ...l.controls.slice(2)]), 64)).toEqual([]);
+  });
+});

@@ -13,6 +13,7 @@ import { VOICE as bounceBackVoice } from '../games/bounce-back/voice.ts';
 import { VOICE as bouncyLaunchVoice } from '../games/bouncy-launch/voice.ts';
 import { VOICE as boxBalanceVoice } from '../games/box-balance/voice.ts';
 import { VOICE as brainBreakVoice } from '../games/brain-break/voice.ts';
+import { VOICE as bubbleCannonVoice } from '../games/bubble-cannon/voice.ts';
 import { VOICE as bubblePopVoice } from '../games/bubble-pop/voice.ts';
 import { VOICE as bugBuilderVoice } from '../games/bug-builder/voice.ts';
 import { VOICE as bumperGardenVoice } from '../games/bumper-garden/voice.ts';
@@ -159,6 +160,7 @@ import { VOICE as riverTabletsVoice } from '../games/river-tablets/voice.ts';
 import { VOICE as robotPathVoice } from '../games/robot-path/voice.ts';
 import { VOICE as rollTableVoice } from '../games/roll-table/voice.ts';
 import { VOICE as roundupVoice } from '../games/roundup/voice.ts';
+import { VOICE as rowTogetherVoice } from '../games/row-together/voice.ts';
 import { VOICE as ruleMachineVoice } from '../games/rule-machine/voice.ts';
 import { VOICE as sampleSafariVoice } from '../games/sample-safari/voice.ts';
 import { VOICE as sandTableVoice } from '../games/sand-table/voice.ts';
@@ -226,6 +228,7 @@ import { VOICE as wordStackVoice } from '../games/word-stack/voice.ts';
 import { VOICE as wordTrailsVoice } from '../games/word-trails/voice.ts';
 import { VOICE as workshopCasesVoice } from '../games/workshop-cases/voice.ts';
 import { VOICE as workshopDetectiveVoice } from '../games/workshop-detective/voice.ts';
+import { VOICE as zoomWalkVoice } from '../games/zoom-walk/voice.ts';
 // END game imports
 
 /**
@@ -748,6 +751,7 @@ export const SCRIPT = {
   ...bouncyLaunchVoice,
   ...boxBalanceVoice,
   ...brainBreakVoice,
+  ...bubbleCannonVoice,
   ...bubblePopVoice,
   ...bugBuilderVoice,
   ...bumperGardenVoice,
@@ -894,6 +898,7 @@ export const SCRIPT = {
   ...robotPathVoice,
   ...rollTableVoice,
   ...roundupVoice,
+  ...rowTogetherVoice,
   ...ruleMachineVoice,
   ...sampleSafariVoice,
   ...sandTableVoice,
@@ -961,6 +966,7 @@ export const SCRIPT = {
   ...wordTrailsVoice,
   ...workshopCasesVoice,
   ...workshopDetectiveVoice,
+  ...zoomWalkVoice,
   // END game entries
 } satisfies Record<string, string[]>;
 

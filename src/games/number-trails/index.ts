@@ -29,6 +29,8 @@ export const numberTrails: GameModule = {
   bands: ['preschool', 'prek', 'school'],
   levels: (b) => rangeFor(LEVELS, b),
   upright: true,
+  // Level 7 brings the teens: the pet shows ten and some more before she writes it (docs/definitions/pet-lessons.md).
+  lessons: [7],
   entryLevels: ENTRY_LEVELS,
   describeLevel: (l) => planFor(l).name,
   music: STYLES.paint,

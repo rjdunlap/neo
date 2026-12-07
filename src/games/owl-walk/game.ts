@@ -1,10 +1,8 @@
 import { Circle, Container, Graphics, Rectangle, type FederatedPointerEvent } from 'pixi.js';
 import type { Critter } from '../../art/critter';
 import { owlArt } from '../../art/animals';
-import { cream, ink, swatch, wood, type ColorName } from '../../art/palette';
+import { ink } from '../../art/palette';
 import { Backdrop, Sun } from '../../art/scenery';
-import { oneArt, twoArt } from '../../art/seats';
-import { puffs, shapePath } from '../../art/shapes';
 import { sfx } from '../../audio/sfx';
 import { onTap, palmOnGlass } from '../../engine/input';
 import { ease } from '../../engine/tween';
@@ -12,7 +10,6 @@ import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import {
-  MARK,
   NEST_REACH,
   allHome,
   assignTotal,
@@ -24,7 +21,6 @@ import {
   fits,
   hop,
   hops,
-  isShapeCard,
   judgeCheck,
   judgeStone,
   makePath,
@@ -48,52 +44,25 @@ import {
   type Spot,
   type Stone,
 } from './logic';
-import { OWL_COLORS, line, stoneArt } from './common';
-
-const OWL_SCALE = 0.3;
-
-/**
- * The turned card. On the color levels it shows the color with its shape; on Color or shape it shows only one: a plain
- * panel of the color, or a white panel with an ink-edged white shape, so neither card carries the other attribute.
- */
-function cardFace(card: Card, plan: OwlPlan): Container {
-  const c = new Container();
-  if (plan.mode === 'either' && isShapeCard(card)) {
-    c.addChild(
-      new Graphics()
-        .roundRect(-56, -76, 112, 152, 14)
-        .fill(0xffffff)
-        .stroke(line(ink, 6))
-        .roundRect(-44, -64, 88, 128, 10)
-        .fill(cream),
-      shapePath(new Graphics(), card, 34).fill(0xffffff).stroke(line(ink, 6)),
-    );
-    return c;
-  }
-  const sw = swatch[card as ColorName];
-  c.addChild(
-    new Graphics()
-      .roundRect(-56, -76, 112, 152, 14)
-      .fill(0xffffff)
-      .stroke(line(sw.line, 6))
-      .roundRect(-44, -64, 88, 128, 10)
-      .fill(sw.fill),
-  );
-  const mark = plan.mode === 'either' ? undefined : MARK[card as ColorName];
-  if (mark) c.addChild(shapePath(new Graphics(), mark, 30).fill(sw.light).stroke(line(sw.line, 4)));
-  return c;
-}
-
-function cardBack(): Graphics {
-  return new Graphics()
-    .roundRect(-56, -76, 112, 152, 14)
-    .fill(swatch.purple.fill)
-    .stroke(line(swatch.purple.line, 6))
-    .circle(0, 0, 26)
-    .fill(swatch.yellow.light)
-    .circle(12, -8, 22)
-    .fill(swatch.purple.fill);
-}
+import { OWL_COLORS, stoneArt } from './common';
+import {
+  OWL_BACKDROP,
+  OWL_SCALE,
+  buildDeckArt,
+  buildNestArt,
+  cardFace,
+  drawDawn,
+  drawGoLily,
+  drawProposalBubble,
+  drawSeatArt,
+  drawTrail,
+  fireflyArt,
+  hintGlowArt,
+  moonArt,
+  owlHalo,
+  previewRing,
+  rippleRingArt,
+} from './art';
 
 interface Owl {
   critter: Critter;
@@ -144,7 +113,7 @@ class OwlWalk implements Game {
   private readonly backdrop: Backdrop;
   private readonly dawn = new Graphics();
   private readonly sun = new Sun();
-  private readonly moon = new Graphics();
+  private readonly moon = moonArt();
   private readonly trail = new Graphics();
   private readonly nest = new Container();
   private readonly shown = new Container();
@@ -152,7 +121,7 @@ class OwlWalk implements Game {
   private readonly layer = new Container();
   private readonly flies = new Container();
   private readonly fx = new Container();
-  private readonly hintGlow = new Graphics();
+  private readonly hintGlow = hintGlowArt();
   private view: View;
   private wrongs = 0;
   private hinted = false;
@@ -190,20 +159,7 @@ class OwlWalk implements Game {
     this.view = ctx.view;
     this.plan = planFor(ctx.level);
     this.path = makePath(this.plan, ctx.rng);
-    this.backdrop = ctx.track(
-      new Backdrop(
-        {
-          sky: [swatch.purple.line, swatch.blue.line],
-          hills: [swatch.teal.line, 0x3f7f2e, 0x4a9a35],
-          horizon: 0.42,
-          clouds: 0,
-          sun: false,
-          seed: 77,
-        },
-        ctx.view,
-      ),
-    );
-    this.moon.circle(0, 0, 40).fill(swatch.yellow.light).circle(16, -10, 34).fill(swatch.purple.line);
+    this.backdrop = ctx.track(new Backdrop(OWL_BACKDROP, ctx.view));
     this.dawn.alpha = 0;
     this.sun.visible = false;
     for (const s of this.path) {
@@ -211,38 +167,18 @@ class OwlWalk implements Game {
       stone.scale.set(stoneScale(this.plan));
       this.stones.push(stone);
     }
-    const tree = new Graphics().roundRect(-24, -150, 48, 160, 12).fill(wood.fill).stroke(line(wood.line, 5));
-    puffs(
-      tree,
-      [
-        [-60, -170, 54],
-        [55, -165, 52],
-        [0, -215, 62],
-      ],
-      swatch.green.line,
-      0x3f7f2e,
-      5,
-    );
-    const nest = new Graphics().ellipse(0, -120, 92, 34).fill(wood.light).stroke(line(wood.line, 6));
-    for (let k = -3; k <= 3; k++)
-      nest
-        .moveTo(k * 24 - 14, -132)
-        .lineTo(k * 24 + 14, -108)
-        .stroke(line(wood.line, 3));
-    this.nest.addChild(tree, nest);
-    this.deck.addChild(cardBack());
-    const back2 = cardBack();
-    back2.position.set(6, 6);
-    this.deck.addChildAt(back2, 0);
+    buildNestArt(this.nest);
+    buildDeckArt(this.deck);
     onTap(this.seat, () => this.toggleSeat(), { cooldown: 300 });
     this.deck.hitArea = new Circle(0, 0, 90);
     // The stepping stones have no cards: the deck is not there to tap.
     this.deck.visible = this.plan.mode !== 'free' && this.plan.mode !== 'pairs';
     onTap(this.deck, () => void this.flip('child'), { cooldown: 400 });
-    if (this.seated) this.drawSeat();
+    if (this.seated) {
+      drawSeatArt(this.seat, this.partner);
+      this.seat.hitArea = new Circle(0, 0, 62);
+    }
     if (this.plan.mode === 'pairs' || this.plan.mode === 'check') this.buildGo();
-    this.hintGlow.circle(0, 0, 66).fill({ color: 0xfff3a0, alpha: 0.85 });
-    this.hintGlow.visible = false;
     for (const quiet of [
       this.previews,
       this.bubble,
@@ -282,12 +218,7 @@ class OwlWalk implements Game {
     for (let i = 0; i < this.plan.owls; i++) {
       const critter = ctx.track(owlArt(OWL_COLORS[i]));
       critter.scale.set(OWL_SCALE);
-      const glow = new Graphics().circle(0, -130, 170).fill({ color: 0xfff3a0, alpha: 0.85 });
-      glow.visible = false;
-      const ring = new Graphics()
-        .circle(0, -130, 185)
-        .stroke({ width: 22, color: swatch[OWL_COLORS[i]].light, alpha: 0.95 });
-      ring.visible = false;
+      const { glow, ring } = owlHalo(OWL_COLORS[i]);
       critter.addChildAt(ring, 0);
       critter.addChildAt(glow, 0);
       // Touches go through `touch`, which finds the nearest owl, stone or nest.
@@ -299,40 +230,18 @@ class OwlWalk implements Game {
 
   /** Level 7's go lily: a green lily with a check, dim until every card is given to an owl. */
   private buildGo() {
-    this.goArt
-      .circle(0, 0, 72)
-      .fill(swatch.green.fill)
-      .stroke(line(swatch.green.line, 6))
-      .moveTo(-30, 2)
-      .lineTo(-8, 26)
-      .lineTo(32, -24)
-      .stroke({ width: 14, color: 0xffffff, cap: 'round', join: 'round' });
-    this.go.addChild(this.goArt);
+    this.go.addChild(drawGoLily(this.goArt));
     this.go.hitArea = new Circle(0, 0, 76);
     this.go.alpha = this.plan.mode === 'check' ? 1 : 0.4;
     this.go.visible = this.plan.mode !== 'check';
     onTap(this.go, () => void (this.plan.mode === 'check' ? this.agree() : this.tapGo()), { cooldown: 400 });
   }
 
-  /** The seat button: one figure, "just us" (the pet plays its owl), or two, a grown-up plays it. Chosen, never guessed: the device cannot tell fingers apart. */
-  private drawSeat() {
-    this.seat.removeChildren().forEach((c) => c.destroy({ children: true }));
-    const back = new Graphics()
-      .circle(0, 0, 58)
-      .fill(this.partner ? swatch.green.light : cream)
-      .stroke(line(this.partner ? swatch.green.line : swatch.blue.line, 6));
-    const art = this.partner ? twoArt() : oneArt();
-    art.scale.set(1.1);
-    art.y = -4;
-    this.seat.addChild(back, art);
-    this.seat.hitArea = new Circle(0, 0, 62);
-  }
-
   private toggleSeat() {
     if (this.finished) return;
     this.partner = !this.partner;
     sfx.pop(this.partner ? 7 : 5);
-    this.drawSeat();
+    drawSeatArt(this.seat, this.partner);
     // A grown-up who hands the seat back while the pet waits for them: the pet plays on.
     if (!this.partner) this.partnerWait?.resolve(false);
     this.partnerWait = null;
@@ -382,18 +291,14 @@ class OwlWalk implements Game {
     this.backdrop.resize(v);
     this.moon.position.set(v.w * 0.75, 120);
     this.sun.position.set(v.w * 0.75, v.h * 0.42);
-    this.dawn
-      .clear()
-      .rect(0, 0, v.w, v.h * 0.45)
-      .fill(swatch.orange.light);
+    drawDawn(this.dawn, v.w, v.h);
     this.nest.position.set(L.nestPoint.x, L.nestPoint.y + 120);
     this.stones.forEach((s, i) => s.position.copyFrom(this.stoneAt(i)));
-    const t = this.trail.clear();
-    const pts = this.path.map((_, i) => this.stoneAt(i));
-    t.moveTo(pts[0].x, pts[0].y);
-    for (const p of pts.slice(1)) t.lineTo(p.x, p.y);
-    t.lineTo(this.nest.x - 40, this.nest.y - 20);
-    t.stroke({ width: 18, color: wood.line, alpha: 0.35, cap: 'round', join: 'round' });
+    drawTrail(
+      this.trail,
+      this.path.map((_, i) => this.stoneAt(i)),
+      this.nest,
+    );
     this.owls.forEach((o, i) => {
       if (!this.ctx.tw.busy(o.critter)) o.critter.position.copyFrom(this.spotAt(o.spot, i));
     });
@@ -744,17 +649,7 @@ class OwlWalk implements Game {
     this.proposal = owl;
     this.go.visible = true;
     this.go.alpha = 1;
-    const face = cardFace(card, this.plan);
-    face.scale.set(0.42);
-    this.bubble.removeChildren().forEach((c) => c.destroy({ children: true }));
-    const back = new Graphics()
-      .roundRect(-48, -62, 96, 124, 20)
-      .fill({ color: 0xffffff, alpha: 0.95 })
-      .stroke(line(ink, 4))
-      .poly([-12, 60, 12, 60, 0, 84])
-      .fill({ color: 0xffffff, alpha: 0.95 });
-    face.y = -4;
-    this.bubble.addChild(back, face);
+    drawProposalBubble(this.bubble, card, this.plan);
     this.placeBubble();
     this.owls[owl].critter.hop(0.5);
   }
@@ -963,16 +858,9 @@ class OwlWalk implements Game {
   private twinkleOn(stones: readonly number[]) {
     this.clearTwinkle();
     const card = this.card!;
-    const light = isShapeCard(card) ? swatch.yellow.light : swatch[card].light;
     for (const s of stones) {
       for (let k = 0; k < 5; k++) {
-        const g = new Graphics()
-          .circle(0, 0, 15)
-          .fill({ color: light, alpha: 0.35 })
-          .circle(0, 0, 8)
-          .fill(light)
-          .circle(0, 0, 4)
-          .fill(0xffffff);
+        const g = fireflyArt(card);
         this.flies.addChild(g);
         this.fireflies.push({ g, stone: s, phase: k * 1.3 + s, reach: 26 + k * 6 });
       }
@@ -985,7 +873,7 @@ class OwlWalk implements Game {
   }
 
   private ripple(x: number, y: number) {
-    const g = new Graphics().circle(0, 0, 30).stroke({ width: 8, color: 0xffffff, alpha: 0.9 });
+    const g = rippleRingArt();
     g.position.set(x, y);
     this.fx.addChild(g);
     void this.ctx.tw.to(g.scale, { x: 2.2, y: 2.2 }, { duration: 0.4, ease: ease.outQuad });
@@ -1131,17 +1019,7 @@ class OwlWalk implements Game {
     const h = hops(this.path, spots, this.card);
     this.owls.forEach((o, i) => {
       if (o.spot >= this.path.length) return;
-      const to = hop(this.path, spots, i, this.card!);
-      const p = this.spotAt(to, i);
-      const ring = new Graphics()
-        .circle(0, -28, 30)
-        .fill({ color: swatch[OWL_COLORS[i]].light, alpha: 0.85 })
-        .stroke(line(swatch[OWL_COLORS[i]].line, 4));
-      const n = label(String(h[i]), 26, ink);
-      n.y = -28;
-      ring.addChild(n);
-      ring.position.set(p.x, p.y - 70);
-      this.previews.addChild(ring);
+      this.ringAt(i, hop(this.path, spots, i, this.card!), h[i]);
     });
   }
 
@@ -1150,13 +1028,7 @@ class OwlWalk implements Game {
   /** A number ring over the stone an owl would land on, in the owl's color: the preview of the hop it was given. */
   private ringAt(owl: number, to: Spot, count: number) {
     const p = this.spotAt(to, owl);
-    const ring = new Graphics()
-      .circle(0, -28, 30)
-      .fill({ color: swatch[OWL_COLORS[owl]].light, alpha: 0.85 })
-      .stroke(line(swatch[OWL_COLORS[owl]].line, 4));
-    const n = label(String(count), 26, ink);
-    n.y = -28;
-    ring.addChild(n);
+    const ring = previewRing(owl, count);
     ring.position.set(p.x, p.y - 70);
     this.previews.addChild(ring);
   }

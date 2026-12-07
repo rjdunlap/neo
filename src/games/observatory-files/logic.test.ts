@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { Rng } from '../../engine/random';
 import {
   ALL_CLOUD_SETTINGS,
   ALL_SETTINGS,
@@ -9,8 +10,10 @@ import {
   LEVELS,
   MASSES,
   PATTERNS,
+  SEEDED_LETTERS,
   STAGES,
   angleOf,
+  asDrawn,
   answerFor,
   caseFor,
   cloudShows,
@@ -20,6 +23,9 @@ import {
   helps,
   lookOf,
   sameSetting,
+  seededBank,
+  seededCase,
+  type Fact,
   type Pattern,
   type Setting,
 } from './logic';
@@ -76,15 +82,16 @@ describe('Observatory Files model', () => {
     expect(PATTERNS).toHaveLength(3);
   });
 
-  it('school plays the worked case only; grown-ups all five, each with a description', () => {
+  it('school plays the worked case only; grown-ups all six, each with a description', () => {
     expect(LEVELS.school).toEqual({ min: 1, max: 1 });
-    expect(LEVELS.grownup).toEqual({ min: 1, max: 5 });
+    expect(LEVELS.grownup).toEqual({ min: 1, max: 6 });
     expect(describeLevel(1)).toMatch(/worked case/);
     expect(describeLevel(2)).toMatch(/open case/);
     expect(describeLevel(3)).toMatch(/season file/);
     expect(describeLevel(4)).toMatch(/cluster file/);
     expect(describeLevel(5)).toMatch(/two-view file/);
-    expect(caseFor(9).level).toBe(5);
+    expect(describeLevel(6)).toMatch(/new file/);
+    expect(caseFor(9).level).toBe(6);
     expect(caseFor(0).level).toBe(1);
   });
 });
@@ -445,7 +452,7 @@ describe('Level 5, The two-view file', () => {
 });
 
 describe('hints and accounting', () => {
-  it.each([1, 2, 3, 4, 5])('following hintAction finishes level %i with no miss and no hint', (level) => {
+  it.each([1, 2, 3, 4, 5, 6])('following hintAction finishes level %i with no miss and no hint', (level) => {
     const r = new CaseRound(level);
     for (let step = 0; step < 6 && !r.finished; step++) {
       const a = r.hintAction()!;
@@ -469,5 +476,122 @@ describe('hints and accounting', () => {
     expect(r.stage).toBe('claim');
     expect(r.open).toHaveLength(2);
     expect({ misses: r.misses, hints: r.hints }).toEqual({ misses: 1, hints: 1 });
+  });
+});
+
+describe('Level 6, The new file: seeded sky-chart files', () => {
+  const bank = seededBank();
+  const unhelpful = (f: (typeof bank)[number]) => [...f.above, ...f.other];
+
+  it('holds exactly 374 files offering 1,004 question sets, each helpful question straight above', () => {
+    expect(bank).toHaveLength(374);
+    // A set is the helpful question plus an unordered pair of unhelpful ones, at least one straight above.
+    const sets = bank.reduce((n, f) => {
+      const pairs = new Set<string>();
+      const all = unhelpful(f);
+      for (const u of f.above)
+        for (const v of all) if (v !== u) pairs.add([all.indexOf(u), all.indexOf(v)].sort().join());
+      return n + pairs.size;
+    }, 0);
+    expect(sets).toBe(1004);
+    const byPattern = { zigzag: 0, ring: 0, ladder: 0 };
+    for (const f of bank) byPattern[f.helpful.p]++;
+    expect(byPattern).toEqual({ zigzag: 132, ring: 131, ladder: 111 });
+    expect(bank.every((f) => f.helpful.at === 0)).toBe(true);
+  });
+
+  it('every file meets the six rules, checked directly', () => {
+    const authored = [1, 2, 3].map((l) => CASES[l].candidates.map(key).sort().join());
+    const counts: Record<number, number> = {};
+    for (const f of bank) {
+      const { truth: T, decoy: D, outlier: X } = f;
+      const [d1, d2] = f.drawings;
+      // 1. The opening narrows.
+      expect([T, D, X].map((s) => fits([d1], s))).toEqual([true, true, true]);
+      expect([T, D, X].map((s) => fits([d2], s))).toEqual([true, true, false]);
+      const both = ALL_SETTINGS.filter((s) => fits([d1], s) && fits([d2], s));
+      expect(both.length).toBeLessThan(survivorsOf([[d1]]).length);
+      // 2. A true ambiguity: four, seven or eight of sixteen.
+      counts[both.length] = (counts[both.length] ?? 0) + 1;
+      // 3. One helpful question; its answer, drawn as the card draws it, leaves T alone of sixteen.
+      const c = { ...CASES[2], candidates: [T, D, X], answer: 0 };
+      const [answer] = answerFor(c, { ask: f.helpful }) as Fact[];
+      expect(helps({ ask: f.helpful }, [T, D])).toBe(true);
+      expect(survivorsOf([[d1], [d2], [asDrawn(answer)]])).toEqual([key(T)]);
+      for (const q of unhelpful(f)) expect(helps({ ask: q }, [T, D])).toBe(false);
+      // 4. Every question is worth asking: still open among the settings that fit both drawings.
+      for (const q of [f.helpful, ...unhelpful(f)]) expect(helps({ ask: q }, both)).toBe(true);
+      expect(unhelpful(f).length).toBeGreaterThanOrEqual(2);
+      // 5. A second, unhelpful straight-above question about another pattern.
+      expect(f.above.length).toBeGreaterThan(0);
+      for (const q of f.above) expect(q.at === 0 && q.p !== f.helpful.p).toBe(true);
+      // 6. Never an authored candidate set.
+      expect(authored).not.toContain([T, D, X].map(key).sort().join());
+    }
+    expect(counts).toEqual({ 4: 15, 7: 287, 8: 72 });
+  });
+
+  it('every file plays fair: the outlier is one miss against drawing 2, the others free, the hints finish clean', () => {
+    for (let i = 0; i < bank.length; i++) {
+      // Drive file i through seededCase with a stubbed rng: it picks this file, the first of each list, no shuffle.
+      const f = bank[i];
+      const stub = {
+        pick: <T>(xs: readonly T[]) => (xs === bank ? (f as T) : xs[0]),
+        shuffle: <T>(xs: T[]) => xs,
+      };
+      const c = seededCase(stub as unknown as Rng);
+      expect(c.candidates).toEqual([f.truth, f.decoy, f.outlier]);
+      const r = new CaseRound(1);
+      Object.assign(r, { c, revealed: 2 });
+      expect(r.claim(0)).toEqual({ kind: 'might' });
+      expect(r.claim(1)).toEqual({ kind: 'might' });
+      expect(r.claim(2)).toEqual({ kind: 'wrong', record: 1, opened: false });
+      expect(r.cantTell()).toEqual({ kind: 'right', opened: false });
+      expect(r.ask(1).kind).toBe('useless');
+      expect(r.ask(2).kind).toBe('useless');
+
+      const clean = new CaseRound(1);
+      Object.assign(clean, { c, revealed: 2 });
+      for (let step = 0; step < 6 && !clean.finished; step++) {
+        const a = clean.hintAction()!;
+        if (a.kind === 'cant') clean.cantTell();
+        else if (a.kind === 'ask') expect(clean.ask(a.q).kind).toBe('decides');
+        else expect(clean.claim(a.i)).toEqual({ kind: 'right' });
+      }
+      expect(clean.finished).toBe(true);
+      expect({ misses: clean.misses, hints: clean.hints }).toEqual({ misses: 0, hints: 0 });
+    }
+  });
+
+  it('over seeds 0–999 the answer and the helpful question land in every slot, with two arrows at least', () => {
+    const answers = [0, 0, 0];
+    const slots = [0, 0, 0];
+    for (let seed = 0; seed < 1000; seed++) {
+      const r = new CaseRound(6, new Rng(seed));
+      const c = r.c;
+      expect(c.level).toBe(6);
+      expect(c.letters).toEqual(SEEDED_LETTERS);
+      expect(c.openAtStart).toBe(2);
+      answers[c.answer]++;
+      const fitting = r.survivors().map((i) => c.candidates[i]);
+      const helpful = c.questions.map((q) => helps(q, fitting));
+      expect(helpful.filter(Boolean)).toHaveLength(1);
+      slots[helpful.indexOf(true)]++;
+      expect(c.questions.filter((q) => (q.ask as Fact).at === 0).length).toBeGreaterThanOrEqual(2);
+      expect(new Set(c.questions.map((q) => JSON.stringify(q.ask))).size).toBe(3);
+    }
+    for (const n of [...answers, ...slots]) expect(n).toBeGreaterThanOrEqual(250);
+  });
+
+  it('a seed always names the same file, Start again keeps it, and a new seed can name another', () => {
+    const a = new CaseRound(6, new Rng(42));
+    expect(new CaseRound(6, new Rng(42)).c).toEqual(a.c);
+    const before = a.c;
+    a.restart();
+    expect(a.c).toBe(before);
+    const files = new Set(
+      Array.from({ length: 20 }, (_, s) => JSON.stringify(new CaseRound(6, new Rng(s)).c)),
+    );
+    expect(files.size).toBeGreaterThan(1);
   });
 });

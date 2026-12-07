@@ -13,7 +13,7 @@ import {
   SIGNS,
   WORDS,
   cribMap,
-  hintGroup,
+  hintTarget,
   judge,
   knownSigns,
   makeRound,
@@ -76,8 +76,15 @@ class TwoTablets implements Game {
   private flutter = 0;
   private focus: number | null = null;
   /** What the hint is glowing: a crib sign, a group's sign, a candidate card, a key cell. */
-  private glow: { crib?: [number, number]; cand?: [number, number]; groupSigns?: number; keySign?: number } =
-    {};
+  private glow: {
+    crib?: [number, number];
+    cand?: [number, number];
+    groupSigns?: number;
+    groupSign?: [number, number];
+    keySign?: number;
+  } = {};
+  /** The group the last "read the other group first" hint pointed at: Show me keeps helping it until it is read. */
+  private pointed = -1;
 
   private readonly panels = new Graphics();
   private readonly gfx = new Graphics();
@@ -269,6 +276,10 @@ class TwoTablets implements Game {
     }
     if (this.glow.cand)
       ring(this.cards[this.glow.cand[0]][this.glow.cand[1]], L.cell, swatch.yellow.line, pulse);
+    if (this.glow.groupSign) {
+      const [gi, k] = this.glow.groupSign;
+      ring(this.groupSigns[gi][k], L.cell, swatch.yellow.line, pulse);
+    }
     if (this.glow.groupSigns !== undefined)
       this.groupSigns[this.glow.groupSigns].forEach((o) => ring(o, L.cell, swatch.yellow.line, pulse));
     if (this.glow.keySign !== undefined) {
@@ -443,7 +454,7 @@ class TwoTablets implements Game {
     if (this.busy || this.finished) return;
     const def = this.round.def;
     const lagging = this.wrongs.findIndex((w, g) => w >= 2 && !this.right.has(g));
-    const g = lagging >= 0 ? lagging : hintGroup(def, this.right);
+    const g = hintTarget(def, this.right, lagging, this.pointed);
     const h: ReadingHint = readingHint(def, g, this.steps[g], this.right, this.dimmed[g]);
     this.hints++;
     this.steps[g]++;
@@ -453,8 +464,18 @@ class TwoTablets implements Game {
       if (this.picks[g] === h.candidate) this.picks[g] = -1;
       void this.ctx.say('two-tablets.hint.dim');
     } else if (h.kind === 'other') {
+      this.pointed = h.first;
       this.glow = { groupSigns: h.first };
       void this.ctx.say('two-tablets.hint.other');
+    } else if (h.kind === 'used') {
+      // The trap dims, and the sign that already carries a sound it needs glows where she learned it.
+      this.dimmed[g].add(h.candidate);
+      if (this.picks[g] === h.candidate) this.picks[g] = -1;
+      if (h.from === 'crib') {
+        const w = def.crib.findIndex((e) => e.signs.includes(h.sign));
+        this.glow = { crib: [w, def.crib[w].signs.indexOf(h.sign)] };
+      } else this.glow = { groupSign: [h.from, def.groups[h.from].signs.indexOf(h.sign)] };
+      void this.ctx.say('two-tablets.hint.used');
     } else {
       this.glow = { cand: [g, h.candidate] };
       if (h.entry >= 0) this.glow.crib = [h.entry, h.pos];
@@ -478,6 +499,7 @@ class TwoTablets implements Game {
     if (this.busy || this.finished) return;
     this.picks = this.picks.map((p, g) => (this.right.has(g) ? p : -1));
     this.history.length = 0;
+    this.pointed = -1;
     this.glow = {};
     this.paint();
   }
