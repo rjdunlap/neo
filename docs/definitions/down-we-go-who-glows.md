@@ -72,16 +72,16 @@ The parent's scene, rope, dials, lantern and pet corner are unchanged; ledges an
 
 ## Speech (`voice.ts`)
 
-`ctx.instruct` for the instruction; `ctx.say` otherwise. The building session opens the source below again (S1) and records the check in its verification entry.
+`ctx.instruct` for the instruction; `ctx.say` otherwise. **As built (2026-12-07):** the nine new slot-free lines use the `downglow.` prefix, which `scripts/voice-clips` does not render, so they play on device speech until a Better voice line renames them back to `down.` and renders their clips. The building session opens the source below again (S1) and records the check in its verification entry.
 
-- `down.instruct.5`: "Some friends make their own light. Hood the lantern where the daylight is gone, and tap the friends who glow."
-- `down.hooded` (the first hood of a dive): "Lantern off. Who is still shining?"
-- `down.own`: "It makes its own light!" `down.lit`: "It was only shining in our lantern light. Now we know."
-- `down.daylit`: "Daylight shines on everyone here, so we can't tell. Look where the dial is shut."
-- `down.wrongGlow`: "In the dark it didn't shine. Find one that glows." `down.hint.5`: "Hood the lantern down here."
+- `downglow.instruct`: "Some friends make their own light. Hood the lantern where the daylight is gone, and tap the friends who glow."
+- `downglow.hooded` (the first hood of a dive): "Lantern off. Who is still shining?"
+- `downglow.own`: "It makes its own light!" `downglow.lit`: "It was only shining in our lantern light. Now we know."
+- `downglow.daylit`: "Daylight shines on everyone here, so we can't tell. Look where the dial is shut."
+- `downglow.wrongGlow`: "In the dark it didn't shine. Find one that glows." `downglow.hint`: "Hood the lantern down here."
 - `down.glow` (existing, once per session): "Some animals in the dark sea make their own light."
-- `down.blue` (once per session, the first glow seen): "Their light is blue. Blue light travels best through water."
-- `down.why.5` (once per session, after the first level-5 finish): "Their light may help them find food, find a partner or stay safe. Scientists are still finding out."
+- `downglow.blue` (once per session, the first glow seen): "Their light is blue. Blue light travels best through water."
+- `downglow.why` (once per session, after the first level-5 finish): "Their light may help them find food, find a partner or stay safe. Scientists are still finding out."
 
 None names a species, gives a depth, says glowing lures or hides anything, or says any light grows seaweed. Every line above is slot-free, so the build must render their clips (see [Check tier](#check-tier)).
 
