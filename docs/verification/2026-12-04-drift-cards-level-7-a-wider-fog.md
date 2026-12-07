@@ -1,0 +1,6 @@
+# 2026-12-04 — Drift Cards level 7, A wider fog (PR #2802)
+
+**Changed:** [grown-up level 7](../definitions/drift-cards-7.md) gives the player two cards to distinguish four suspect patches. The how-to demo leaves the authored case for the first live round, including on earlier levels.
+**Ran:** typecheck, full format check, scoped lint, build and 304 focused tests (1 skipped). The tests cover 300 seeded cases, the authored landings and replays, hidden fog cells, target clearance, how-to, registry, lands and generated game docs.
+**Browser:** `GAME_URL=http://127.0.0.1:5297 BROWSER_SUITE=driftcards DRIFT_LEVELS=7` passed at 390 × 844 with native Chromium touches after opening through how-to. An ambiguous Drop replayed two indistinguishable patches, Show me lit boat 2, two cards returned from East and a wrong patch was replayed before the fitting patch. The round saved two misses, one hint and one sticker. Inspected both portrait screenshots. The same suite with `DRIFT_LEVELS=4` passed the shared planning regression. `BROWSER_SUITE=fingerdemo FINGER_ONLY=drift-cards FINGER_LEVELS=7 FINGER_BAND=grownup` finished in 67.4 s before the live-first bookkeeping fix.
+**Not run locally:** full unit suite or full-repository lint, left to PR CI. No wider browser or standalone offline run.

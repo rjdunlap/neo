@@ -2,12 +2,13 @@
 
 <!-- generated: from src/games/harbor-orders; edit the text below the end mark (npm run game-docs) -->
 
-**ID:** `harbor-orders` · **Land:** Lantern Lake · **Ages:** grown-up · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
+**ID:** `harbor-orders` · **Land:** Lantern Lake · **Ages:** school–grown-up · **Challenge:** logic · **Plays by:** touch, upright on a phone · **Ghost finger:** yes
 
 **Skills:** Assign work to fill an order in the fewest mornings, Compare what each workshop gives up to make one good
 
 | Band | Levels, easiest first |
 | --- | --- |
+| school | 5 |
 | grown-up | 1–4 |
 
 | Level | Plays like |
@@ -16,12 +17,13 @@
 | 2 | Better at both: give each workshop work that helps the order leave as soon as possible. |
 | 3 | Three workshops: some may split their mornings between crates and boats. |
 | 4 | Lanterns too: three workshops share crates, boats and lanterns. |
+| 5 | Three mornings: two workshops with small numbers; give each one the work that fills the order. |
 
 <!-- end generated -->
 
 **Starts as:** Give two workshops a few mornings to make crates and boats for a waiting order.
 
-**Grows into:** Find the fewest mornings the order needs when one workshop is better at making both goods, then share an order among three workshops (level 3) and add lanterns as a third good (level 4).
+**Grows into:** Find the fewest mornings the order needs when one workshop is better at making both goods, then share an order among three workshops (level 3) and add lanterns as a third good (level 4). A school level 5, *Three mornings* ([definition](../definitions/harbor-orders-school.md)), tops `school`: two workshops with rates of 1–3, three fixed mornings, an order the best-maker plan never fills; it has no new voice lines and a 100-unit layout with three columns.
 
 ## Design notes
 

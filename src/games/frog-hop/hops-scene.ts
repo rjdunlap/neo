@@ -11,6 +11,7 @@ import { GUIDE_CORNER } from '../../creatures/home-layout';
 import { label } from '../../ui/text';
 import { tile } from '../shared';
 import type { Game, GameContext, TouchIntent } from '../types';
+import { drawFlag, drawSignBoard, pondSky } from './art';
 import {
   hintCharge,
   hopsLayout,
@@ -30,14 +31,7 @@ const SMALL = 1;
 const MAX_CHARGED_OVERSHOOTS = 2;
 /** After this many little hops on one question the big lily pulses once. */
 const NUDGE_AFTER = 10;
-const SKY = {
-  sky: [0x8fd3f7, 0xe9f7ff],
-  hills: [0x7fd0e8, 0x5bb8d8, 0x4aa8c9],
-  horizon: 0.42,
-  clouds: 2,
-  sun: true,
-  seed: 61,
-} satisfies ConstructorParameters<typeof Backdrop>[0];
+const SKY = pondSky(61);
 
 class Lily extends Container {
   constructor(
@@ -97,13 +91,7 @@ export class HopsLine implements Game {
     this.signText = label('', 46, ink);
     this.sign.addChild(this.signBoard, this.signText);
     for (const n of [this.line, this.arcs, this.flag, this.frog, this.sign, this.glow]) n.eventMode = 'none';
-    this.flag
-      .moveTo(0, 6)
-      .lineTo(0, -96)
-      .stroke({ width: 6, color: wood.line })
-      .poly([3, -96, 46, -82, 3, -66])
-      .fill(swatch.red.fill)
-      .stroke({ width: 4, color: swatch.red.line });
+    drawFlag(this.flag);
     this.frogNum = label('', 36, ink);
     this.flagNum = label('', 36, ink);
     this.frogNum.eventMode = this.flagNum.eventMode = 'none';
@@ -158,11 +146,7 @@ export class HopsLine implements Game {
   private setSign(text: string) {
     this.signText.text = text;
     const w = Math.min(720, Math.max(340, this.signText.width + 64));
-    this.signBoard
-      .clear()
-      .roundRect(-w / 2, -46, w, 92, 24)
-      .fill(wood.light)
-      .stroke({ width: 6, color: wood.line });
+    drawSignBoard(this.signBoard, -w / 2, -46, w, 92);
   }
 
   /** Redraws the line for the question's window: marks every ten, no numbers but the frog's and the flag's. */

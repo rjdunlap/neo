@@ -30,18 +30,18 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       return { misses, hints, level };
     }, id);
 
-  async function open(level) {
+  async function open(level, band = 'grownup') {
     await page.setViewportSize(landscape);
     await page.evaluate(
-      ({ id, level }) => {
+      ({ id, level, band }) => {
         kit.store.entry.birth = null;
-        kit.store.entry.startBand = kit.store.data.profile.band = 'grownup';
+        kit.store.entry.startBand = kit.store.data.profile.band = band;
         kit.store.stats(id).pinned = level;
         kit.store.data.settings.showWords = true;
         kit.store.data.settings.howToCards = false;
         neo.go.explore('places');
       },
-      { id, level },
+      { id, level, band },
     );
     await scene('MapScene');
     await tap("neo.scene.lands.find(({ def }) => def.id === 'lantern-lake').node");
@@ -200,8 +200,49 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     assert.equal(await stickers(), before + 3);
     assert.deepEqual(await lastRound(), { misses: 1, hints: 1, level: 4 });
     await back(p4);
+
+    // Level 5, the school form: three given mornings, no morning buttons, a free short send, one Help, rotation.
+    const p5 = await open(5, 'school');
+    const board5 = await state();
+    assert.equal(board5.solution.mornings, 3);
+    assert.deepEqual(
+      board5.plan.map((row) => row.length),
+      [3, 3],
+    );
+    assert.deepEqual(await page.evaluate(() => neo.scene.game.buttons.map((b) => b.node.visible)), [
+      false,
+      false,
+      true,
+      true,
+    ]);
+    await tapButton(3);
+    assert.match((await state()).noteText, /still needs/);
+    await tapButton(2);
+    const hint5 = (await state()).hint;
+    assert.equal(hint5.kind, 'row');
+    await playRow(hint5.row, hint5.counts);
+    await screenshot('harbor-orders-level-5-portrait');
+    const beforeTurn5 = await state();
+    await page.setViewportSize(landscape);
+    await page.waitForFunction(() => !neo.view.upright);
+    assert.deepEqual((await state()).plan, beforeTurn5.plan);
+    await tapButton(2);
+    let hint5b = (await state()).hint;
+    let more = 0;
+    while (hint5b.kind === 'row') {
+      assert.ok(++more <= 1, 'two row hints reach a full plan');
+      await playRow(hint5b.row, hint5b.counts);
+      await tapButton(2);
+      hint5b = (await state()).hint;
+    }
+    assert.equal(hint5b.kind, 'send');
+    await tapButton(3);
+    await finished(id);
+    assert.equal(await stickers(), before + 4);
+    assert.deepEqual(await lastRound(), { misses: 0, hints: 1 + more, level: 5 });
+    await back(p5);
     log(
-      'Harbor Orders: Lantern Lake, fixed and open boards, free short check, spare morning, repeated send, Help, rotation, a three-good level 4 board with a spare send and a hint, and one sticker each.',
+      'Harbor Orders: Lantern Lake, fixed and open boards, free short check, spare morning, repeated send, Help, rotation, a three-good level 4 board with a spare send and a hint, a school level 5 board with given mornings, and one sticker each.',
     );
   }
 

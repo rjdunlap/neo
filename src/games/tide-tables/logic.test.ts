@@ -3,6 +3,7 @@ import { Rng } from '../../engine/random';
 import {
   BOARDS,
   EMPTY,
+  HARBORS,
   JOBS,
   LEVELS,
   ROWS,
@@ -11,12 +12,15 @@ import {
   describeLevel,
   emptyFor,
   falling,
+  harborHintFor,
+  harborSolutions,
   hintFor,
   jobsOf,
   place,
   rowsOf,
   solutions,
   type Draft,
+  type Harbor,
   type Row,
 } from './logic';
 
@@ -107,7 +111,8 @@ describe('Tide Tables rules', () => {
     })();
 
     it('is grown-up level 3 with its own description and four jobs on six rows', () => {
-      expect(LEVELS.grownup).toEqual({ min: 1, max: 3 });
+      expect(LEVELS.grownup?.min).toBe(1);
+      expect(LEVELS.grownup?.max).toBeGreaterThanOrEqual(3);
       expect(describeLevel(3)).toMatch(/falling tide/i);
       for (const board of level3) {
         expect(board.heights).toHaveLength(6);
@@ -165,6 +170,73 @@ describe('Tide Tables rules', () => {
           expect(check(board, current).kind).toBe('ready');
           expect(hintFor(plans, current)).toBeNull();
         }
+      },
+    );
+  });
+
+  describe('level 4, two harbors', () => {
+    const level4 = BOARDS[3];
+
+    it('is grown-up level 4 with two authored boards selected repeatably by seed', () => {
+      expect(LEVELS.grownup).toEqual({ min: 1, max: 4 });
+      expect(describeLevel(4)).toMatch(/two harbors/i);
+      const seen = new Set(Array.from({ length: 48 }, (_, i) => boardFor(4, new Rng(i + 1))));
+      expect(seen).toEqual(new Set(level4));
+      for (const board of level4) {
+        expect(board.harbors).toHaveLength(2);
+        expect(board.times).toHaveLength(4);
+        expect(jobsOf(board)).toEqual([0, 1, 2]);
+      }
+    });
+
+    it('matches the exact plan sets and 24-draft verdict counts on each harbor of both boards', () => {
+      const full = drafts.filter((d) => d.every((row) => row !== null));
+      expect(full).toHaveLength(24);
+      const countsFor = (board: (typeof level4)[number], harbor: Harbor) => {
+        const counts = { sketch: 0, boat: 0, order: 0, ready: 0 };
+        for (const draft of full) {
+          const v = check(board, draft, harbor).kind;
+          if (v === 'before' || v === 'after') counts.order++;
+          else if (v === 'sketch' || v === 'boat' || v === 'ready') counts[v]++;
+        }
+        return counts;
+      };
+      const [a, b] = level4;
+      expect(countsFor(a, 0)).toEqual({ sketch: 18, boat: 2, order: 4, ready: 0 });
+      expect(countsFor(a, 1)).toEqual({ sketch: 18, boat: 4, order: 1, ready: 1 });
+      expect(countsFor(b, 0)).toEqual({ sketch: 18, boat: 4, order: 1, ready: 1 });
+      expect(countsFor(b, 1)).toEqual({ sketch: 18, boat: 4, order: 2, ready: 0 });
+
+      expect(solutions(a, 0)).toEqual([]);
+      expect(solutions(a, 1)).toEqual([[1, 3, 0]]);
+      expect(solutions(b, 0)).toEqual([[0, 2, 3]]);
+      expect(solutions(b, 1)).toEqual([]);
+      expect(harborSolutions(a)).toEqual([{ harbor: 1, plan: [1, 3, 0] }]);
+      expect(harborSolutions(b)).toEqual([{ harbor: 0, plan: [0, 2, 3] }]);
+    });
+
+    it.each(level4.map((board, i) => ({ board, i })))(
+      'reaches the fitting (harbor, plan) from every one of the 146 states on board $i',
+      ({ board }) => {
+        expect(drafts).toHaveLength(73);
+        const plans = harborSolutions(board);
+        let states = 0;
+        for (const startHarbor of HARBORS) {
+          for (const startDraft of drafts) {
+            states++;
+            let harbor: Harbor = startHarbor;
+            let current = startDraft;
+            for (let step = 0; step < 4; step++) {
+              const hint = harborHintFor(plans, harbor, current);
+              if (!hint) break;
+              if (hint.kind === 'harbor') harbor = hint.harbor;
+              else current = place(current, hint.job, hint.row);
+            }
+            expect(check(board, current, harbor).kind).toBe('ready');
+            expect(harborHintFor(plans, harbor, current)).toBeNull();
+          }
+        }
+        expect(states).toBe(146);
       },
     );
   });

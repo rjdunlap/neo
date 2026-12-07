@@ -43,6 +43,88 @@ export function createSuite({ page, finished, screenshot, launch }) {
       return;
     }
 
+    if (process.env.BUNNY_ONLY === 'par') {
+      await page.setViewportSize({ width: 390, height: 625 });
+      await launch('bunny-patches', 5);
+      await page.waitForFunction(() => neo.scene.game?.meadow?.id === '01' && neo.view.upright);
+      const initial = await page.evaluate(() => ({
+        stickers: kit.store.data.stickers.length,
+        shelf: kit.store.data.finishedMeadows,
+        size: neo.scene.game.cell,
+      }));
+      assert.deepEqual(initial.shelf, {});
+      assert.ok(initial.size >= 64, `compact phone cell size ${initial.size}`);
+      const tap = async (target) => {
+        await page.evaluate((target) => {
+          const game = neo.scene.game;
+          const node =
+            target === 'hint'
+              ? game.hintButton
+              : game.shelf.root.children.find((child) => child.children.some((node) => node.text === target));
+          if (!node) throw new Error(`missing button ${target}`);
+          kit.tapOn(node);
+        }, target);
+        await page.waitForTimeout(170);
+      };
+      await tap('hint');
+      const clue = await page.evaluate(() => neo.scene.game.glow);
+      assert.equal(clue.cell, 22, 'first hint shows the forced B square');
+      const { axis, lines, patches, crossedOut } = clue.reservations[0];
+      assert.deepEqual(
+        { axis, lines, patches, crossedOut },
+        {
+          axis: 'row',
+          lines: [0, 1],
+          patches: [2, 4],
+          crossedOut: [7, 8, 14, 15],
+        },
+      );
+      await page.setViewportSize({ width: 625, height: 390 });
+      await page.waitForFunction(() => !neo.view.upright && neo.scene.game.cell === 64);
+      assert.ok(await page.evaluate(() => neo.scene.place.band.w <= 464), 'caption fits to the left');
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForFunction(() => neo.view.upright && neo.scene.game.cell === 80);
+      await screenshot('bunny-patches-par-portrait');
+
+      const solution = await answer();
+      const wrongSquare = 0;
+      const place = async (at) => {
+        await tapCell(at);
+        await tapCell(at);
+      };
+      await place(wrongSquare);
+      for (const at of solution.slice(0, 7)) await place(at);
+      assert.deepEqual(await state(), {
+        misses: 1,
+        hints: 1,
+        bunnies: [wrongSquare, ...solution.slice(0, 7)],
+        n: 8,
+        finished: false,
+      });
+      await tap('hint');
+      assert.deepEqual(await page.evaluate(() => neo.scene.game.glow), { kind: 'remove', cell: 0 });
+      await tapCell(wrongSquare);
+      await place(solution[7]);
+      await finished('bunny-patches');
+      assert.deepEqual(await page.evaluate(() => kit.store.data.finishedMeadows), { '01': 2 });
+      assert.equal(await page.evaluate(() => kit.store.data.stickers.length), initial.stickers + 1);
+      assert.match(await page.evaluate(() => neo.scene.meadowResult.text), /Hints 2.*Par 2/);
+
+      await launch('bunny-patches', 5);
+      await page.waitForFunction(() => neo.scene.game?.shelf?.root.visible);
+      assert.equal(await page.evaluate(() => neo.scene.game.shelf.next.id), '02');
+      await tap('Finished meadows');
+      await screenshot('bunny-patches-finished-meadows');
+      await tap('Meadow 01');
+      assert.deepEqual(await state(), { misses: 0, hints: 0, bunnies: [], n: 8, finished: false });
+      assert.deepEqual(await answer(), solution, 'the same numbered meadow reopens');
+      for (const at of solution) await place(at);
+      await finished('bunny-patches');
+      assert.deepEqual(await page.evaluate(() => kit.store.data.finishedMeadows), { '01': 0 });
+      assert.equal(await page.evaluate(() => kit.store.data.stickers.length), initial.stickers + 2);
+      return;
+    }
+
     // Level 1.
     await launch('bunny-patches', 1);
     await page.waitForTimeout(400);

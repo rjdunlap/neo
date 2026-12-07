@@ -4178,9 +4178,9 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         );
       }
 
-    // The pet's turn at the end (dive slice 9): with a friend saved, the finale waits for one touch, an apple goes to
-    // the corner guide and the round ends with nothing counted. The levels above ran without a friend, so they
-    // covered the skip.
+    // The pet's turn at the end (dive slice 9): with a friend saved, the pet walks in (the guide is otherwise off game
+    // scenes), the finale waits for one touch, an apple goes to the pet, it walks off and the round ends with nothing
+    // counted. The levels above ran without a friend, so they covered the skip.
     if (((!only || only === 'snack') && process.env.TO_LEVEL === undefined) || process.env.SNACK_PET) {
       const before = await page.evaluate(() => {
         const was = kit.store.data.creatures;
@@ -4190,11 +4190,12 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
               id: 'pip0',
               species: 'sprout',
               name: 'Clover',
-              look: { color: 'pink', worn: [] },
+              look: { color: 'pink', worn: [], form: null },
               metAt: 'start',
             },
           ],
           companion: 'pip0',
+          forms: [],
         };
         return was;
       });
@@ -4212,6 +4213,10 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
         false,
         "the round waits for the pet's turn",
       );
+      assert.ok(
+        await page.evaluate(() => neo.scene.pet.visible && neo.scene.pet.parent !== null),
+        'the pet walks in for its turn',
+      );
       await page.setViewportSize({ width: 390, height: 844 });
       await page.waitForTimeout(300);
       await page.evaluate(() => kit.tap(innerWidth * 0.6, innerHeight * 0.45));
@@ -4221,6 +4226,11 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       await page.setViewportSize({ width: 1024, height: 768 });
       await finished('animal-snack');
       assert.deepEqual(await score('animal-snack'), [0, 0], "the pet's turn counts nothing");
+      assert.equal(
+        await page.evaluate(() => neo.scene.pet?.visible ?? false),
+        false,
+        'the pet walked off again',
+      );
       await page.evaluate((was) => {
         kit.store.data.creatures = was;
       }, before);
@@ -5073,6 +5083,8 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
             });
           for (let n = 0; n < 2; n++) {
             await idle(n);
+            // The pair's instruction waits behind the last pair's lesson line (U7 R4); a Go before it is heard only hears it.
+            await page.waitForFunction(() => !neo.scene.game.waiting, null, { timeout: 20000 });
             if (n === 0) {
               await page.evaluate(() => {
                 const g = neo.scene.game,
@@ -5109,10 +5121,10 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
               await touch(0, 'ramp');
               // A guess on the side the taller-goes-farther rule says, placed in the guess zone.
               await page.evaluate(async () => {
-                const R = await import('/src/games/ramp-race/logic.ts');
+                const { shelfLayout } = await import('/src/games/ramp-race/layout.ts');
                 const g = neo.scene.game;
                 const side = g.lanes[0].setup.height > g.records[0].setup.height ? 'past' : 'before';
-                const z = R.shelfLayout(neo.view, g.records[0].stop).guess[side];
+                const z = shelfLayout(neo.view, g.records[0].stop, g.lanes.length).guess[side];
                 const p = g.guessHit.toGlobal({ x: z.x + z.w / 2, y: g.lanes[0].floorY - 40 });
                 kit.tap(p.x, p.y);
               });
@@ -5358,6 +5370,84 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
               await page.waitForTimeout(600);
               await screenshot('critter-sort-16-reveal');
             }
+            await page.waitForFunction((n) => neo.scene.finished || neo.scene.game.index > n, n, {
+              timeout: 20000,
+            });
+            continue;
+          }
+          if (level === 17) {
+            // Whose seeds?: sort four plants by the big plant's two signs, then tap the look-alike from its seeds.
+            const info = await page.evaluate(async () => {
+              const L = await import('/src/games/critter-sort/logic.ts');
+              const g = neo.scene.game;
+              return {
+                places: g.sorters.map((s) => L.placeOf(s.c, g.round.rules)),
+                answer: L.seedAnswer(g.round),
+                other: g.round.packets.find((i) => i !== L.seedAnswer(g.round)),
+              };
+            });
+            assert.deepEqual(
+              info.places.filter((p) => p === 'both').length,
+              2,
+              'two look-alikes belong in the middle',
+            );
+            if (n === 0) {
+              // Two wrong drops in a row glow the plant and its place.
+              await dropTo(info.answer, 'out');
+              await dropTo(info.answer, 'left');
+              assert.deepEqual(await counts(), [2, 1]);
+              assert.equal(
+                await page.evaluate((i) => neo.scene.game.hinting === neo.scene.game.sorters[i], info.answer),
+                true,
+                'two wrong drops glow the plant',
+              );
+            }
+            for (const [i, place] of info.places.entries()) await dropTo(i, place);
+            await page.waitForFunction(() => neo.scene.game.packetCheck && !neo.scene.game.busy, null, {
+              timeout: 30000,
+            });
+            assert.equal(
+              await page.evaluate(() => neo.scene.game.sorters.every((s) => !s.drag && !s.node.visible)),
+              true,
+              'the sorting board and its drag handles are gone',
+            );
+            const tapCard = async (i) => {
+              await page.evaluate((i) => {
+                const card = neo.scene.game.cards.find((c) => c.i === i);
+                const p = card.node.toGlobal({ x: 0, y: -60 });
+                kit.tap(p.x, p.y);
+              }, i);
+              await page.waitForTimeout(400);
+              await settle();
+            };
+            if (n === 0) {
+              await page.waitForTimeout(1500);
+              await screenshot('critter-sort-17-packets-phone');
+              await tapCard(info.other);
+              assert.deepEqual(await counts(), [3, 1]);
+              await tapCard(info.other);
+              assert.deepEqual(await counts(), [4, 2]);
+              assert.equal(
+                await page.evaluate(() => neo.scene.game.packetHint),
+                true,
+                'two misses glow the packet',
+              );
+              await screenshot('critter-sort-17-hint-phone');
+              // A turn keeps the packet check, its cards and their packets.
+              const look = () =>
+                page.evaluate(() => [
+                  neo.scene.game.packetCheck,
+                  neo.scene.game.index,
+                  neo.scene.game.cards.map((c) => c.i),
+                ]);
+              const before = await look();
+              await page.setViewportSize({ width: 844, height: 390 });
+              await page.waitForTimeout(800);
+              assert.deepEqual(await look(), before, 'a turn keeps the round and packets');
+              await page.setViewportSize({ width: 390, height: 844 });
+              await page.waitForTimeout(800);
+            }
+            await tapCard(info.answer);
             await page.waitForFunction((n) => neo.scene.finished || neo.scene.game.index > n, n, {
               timeout: 20000,
             });
@@ -5734,11 +5824,13 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
           }
         }
         await finished('critter-sort');
-        assert.deepEqual(await score('critter-sort'), level === 15 ? [3, 1] : [2, 1]);
+        assert.deepEqual(await score('critter-sort'), level === 17 ? [4, 2] : level === 15 ? [3, 1] : [2, 1]);
         log(
-          mode === 'which'
-            ? `Critter Sort 16 (which): sorted three fit both signs, an alike critter explained and counted once, two misses glow the telling critter, the board turns to the true sign, three rounds, saved score and sticker passed`
-            : `Critter Sort ${level} (${mode}): critters dragged into hoops, the middle and the leaf mat where present, bare-grass drops free, wrong places explained as misses, glow hint, ${mode === 'guess' ? 'rules guessed, ' : ''}saved score and sticker passed`,
+          level === 17
+            ? `Critter Sort 17 (Whose seeds?): two wrong drops glow a plant, four plants sorted, the board turns to two packet cards, two neighbour taps glow the packet, a turn keeps the packet check, the big plant's seedling tapped in two rounds, saved score and sticker passed`
+            : mode === 'which'
+              ? `Critter Sort 16 (which): sorted three fit both signs, an alike critter explained and counted once, two misses glow the telling critter, the board turns to the true sign, three rounds, saved score and sticker passed`
+              : `Critter Sort ${level} (${mode}): critters dragged into hoops, the middle and the leaf mat where present, bare-grass drops free, wrong places explained as misses, glow hint, ${mode === 'guess' ? 'rules guessed, ' : ''}saved score and sticker passed`,
         );
       }
 

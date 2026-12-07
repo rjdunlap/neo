@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 /**
  * Word Stack by touch: level 1 with a non-word (free), a short word that tips at Go (one miss), a shown hint, then the
  * round's own next moves across; level 3 on a phone held upright: the round's own next moves to a bridge that holds
- * (no miss, no hint).
+ * (no miss, no hint); level 4 (grown-up) on the phone: the first read strands the lower gap, the back arrow takes it
+ * apart, and the round's own next moves bring both frogs across.
  */
 export function createSuite({ page, launch, finished, screenshot }) {
   async function wordStackPlay() {
@@ -117,6 +118,42 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await finished('word-stack');
     assert.deepEqual(await score(), [0, 0], 'level 3 saved no miss, no hint');
     assert.equal(await page.evaluate(() => kit.store.stats('word-stack').history.length), 2);
+
+    // Level 4 (grown-up) on the phone: two gaps, one rack. The rack's first read spans the top but strands the lower
+    // gap (free); the back arrow takes it apart, and the round's next moves bring both frogs across (no miss).
+    await launch('word-stack', 4, 'Sam', 'grownup');
+    s = await state();
+    assert.equal(s.level, 4);
+    assert.equal(s.spans, 2, 'two gaps');
+    assert.equal(s.rack.length, 12);
+    await screenshot('word-stack-4-start-phone');
+    const trap = s.rack.slice(0, 5);
+    await spell(trap);
+    await tapNode('make');
+    await tapNode('go');
+    await ready();
+    s = await state();
+    assert.ok(s.crossed && s.span === 1, 'the first read crosses the top');
+    assert.equal(s.misses, 0, 'crossing is never a miss');
+    assert.deepEqual(s.next, { back: true }, 'but leaves too few letters, so the hint takes it back');
+    await screenshot('word-stack-4-stuck-phone');
+    await tapNode('back');
+    s = await state();
+    assert.ok(!s.crossed && s.words.length === 0, 'the back arrow takes the top bridge apart');
+    let shot4 = false;
+    for (let k = 0; k < 80; k++) {
+      await ready();
+      const now = await state();
+      if (now.finished) break;
+      if (!shot4 && now.crossed && now.next && 'go' in now.next) {
+        shot4 = true;
+        await screenshot('word-stack-4-both-phone');
+      }
+      await tapMove(now.next);
+    }
+    assert.ok(shot4, 'the lower bridge was built after the top crossed');
+    await finished('word-stack');
+    assert.deepEqual(await score(), [0, 0], 'level 4 saved no miss, no hint');
   }
   return { wordStackPlay };
 }

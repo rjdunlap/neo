@@ -182,3 +182,99 @@ export function nextArrangeAction(slots: ArrangeSlots, watched: readonly Arrange
   if (!watched.includes(order) || watched.length === 2) return { kind: 'watch' };
   return { kind: 'swap' };
 }
+
+/* Level 18, Neighbor Visits: hear a visiting neighbor's wish, then join it, offer another porch activity or kindly
+   say not today, choose a farewell and watch the visit. Every response and farewell is a good, respectful story. */
+export const NEIGHBOR_NAME =
+  'Story Theater: Neighbor Visits, hear a friend and act out a visit or rain check';
+export const VISIT_SCENARIOS = ['tea', 'garden', 'kite'] as const;
+export const VISIT_VISITORS = ['duck', 'cat', 'dog'] as const;
+export const VISIT_RESPONSES = ['join', 'alternate', 'decline'] as const;
+export const VISIT_FAREWELLS = ['wave', 'note'] as const;
+export type VisitScenarioId = (typeof VISIT_SCENARIOS)[number];
+export type VisitVisitor = (typeof VISIT_VISITORS)[number];
+export type VisitResponse = (typeof VISIT_RESPONSES)[number];
+export type VisitFarewell = (typeof VISIT_FAREWELLS)[number];
+export type VisitField = 'response' | 'farewell';
+/** The short card label for each response in each scenario (the decline card is the same kind rain check). */
+export const VISIT_RESPONSE_TEXT: Record<VisitScenarioId, Record<VisitResponse, string>> = {
+  tea: { join: 'Share tea', alternate: 'Read a book', decline: 'Not today' },
+  garden: { join: 'Water together', alternate: 'Draw chalk stars', decline: 'Not today' },
+  kite: { join: 'Fly the kite', alternate: 'Watch clouds', decline: 'Not today' },
+};
+export const VISIT_FAREWELL_TEXT: Record<VisitFarewell, string> = {
+  wave: 'Wave at the steps',
+  note: 'Warm note',
+};
+/** The spoken lines a scenario names: its wish, a pick and a scene line for joining and for another activity. */
+export const visitLines = (s: VisitScenarioId) =>
+  [
+    `visit.wish.${s}` as const,
+    `visit.pick.join.${s}` as const,
+    `visit.pick.alternate.${s}` as const,
+    `visit.scene.join.${s}` as const,
+    `visit.scene.alternate.${s}` as const,
+  ] as const;
+
+export interface VisitRound {
+  host: Cast;
+  visitor: VisitVisitor;
+  scenario: VisitScenarioId;
+  /** Display orders, shuffled so joining is not always first. */
+  responses: VisitResponse[];
+  farewells: VisitFarewell[];
+}
+/** The host is Bunny or Bear and the visitor a duck, cat or dog, so the two are never the same species. */
+export function visitRound(rng: {
+  chance(p: number): boolean;
+  pick<T>(a: readonly T[]): T;
+  shuffle<T>(a: T[]): T[];
+}): VisitRound {
+  return {
+    host: rng.chance(0.5) ? 'bunny' : 'bear',
+    visitor: rng.pick(VISIT_VISITORS),
+    scenario: rng.pick(VISIT_SCENARIOS),
+    responses: rng.shuffle([...VISIT_RESPONSES]),
+    farewells: rng.shuffle([...VISIT_FAREWELLS]),
+  };
+}
+export interface VisitDraft {
+  response: VisitResponse | null;
+  farewell: VisitFarewell | null;
+}
+export interface VisitShow {
+  response: VisitResponse;
+  farewell: VisitFarewell;
+}
+export const EMPTY_VISIT: VisitDraft = { response: null, farewell: null };
+export const completeVisit = (heard: boolean, draft: VisitDraft): draft is VisitShow =>
+  heard && draft.response !== null && draft.farewell !== null;
+export const sameVisit = (a: VisitDraft, b: VisitDraft): boolean =>
+  a.response === b.response && a.farewell === b.farewell;
+export const canWatchVisit = completeVisit;
+/** Any complete visit she has just watched can take a bow; comparing endings is optional. */
+export const canFinishVisit = (heard: boolean, draft: VisitDraft, watched: readonly VisitShow[]): boolean =>
+  completeVisit(heard, draft) && watched.length > 0 && sameVisit(draft, watched[watched.length - 1]);
+export function editVisit<K extends VisitField>(
+  draft: VisitDraft,
+  field: K,
+  value: VisitDraft[K],
+): VisitDraft {
+  return { ...draft, [field]: value };
+}
+export type VisitAction =
+  | { kind: 'hear' | 'show' | 'finish' }
+  | { kind: 'choose'; field: 'response'; value: VisitResponse }
+  | { kind: 'choose'; field: 'farewell'; value: VisitFarewell };
+/** The next useful control for Help and the ghost finger; it only fills an empty choice, never replaces one. */
+export function nextVisitAction(
+  heard: boolean,
+  draft: VisitDraft,
+  watched: readonly VisitShow[],
+): VisitAction {
+  if (!heard) return { kind: 'hear' };
+  if (canFinishVisit(heard, draft, watched)) return { kind: 'finish' };
+  if (!draft.response) return { kind: 'choose', field: 'response', value: 'join' };
+  if (!draft.farewell) return { kind: 'choose', field: 'farewell', value: 'wave' };
+  return { kind: 'show' };
+}

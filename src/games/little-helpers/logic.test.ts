@@ -346,12 +346,39 @@ describe("level 5's lesson (docs/definitions/pet-lessons.md)", () => {
   it('opens How many more? only, on a fruit with helpers already holding on and at least one more to count on', async () => {
     const { littleHelpers } = await import('./index');
     const { makeFruits, planFor } = await import('./logic');
-    expect(littleHelpers.lessons).toEqual([5]);
+    expect(littleHelpers.lessons).toEqual([5, 6, 8]);
     expect(planFor(5).mode).toBe('more');
     for (let seed = 1; seed <= 40; seed++) {
       const first = makeFruits(planFor(5), new Rng(seed))[0];
       expect(first.already).toBeGreaterThanOrEqual(1);
       expect(first.need - first.already).toBeGreaterThanOrEqual(1);
+    }
+  });
+});
+
+describe("levels 6 and 8's lessons", () => {
+  it('level 6 teaches equal groups on a bunch of two or more fruits that each need the same team', async () => {
+    const { makeFruits, planFor, skipCount } = await import('./logic');
+    expect(planFor(6).mode).toBe('groups');
+    for (let seed = 1; seed <= 40; seed++) {
+      const first = makeFruits(planFor(6), new Rng(seed))[0];
+      expect(first.groups).toBeGreaterThanOrEqual(2);
+      expect(first.need % first.groups).toBe(0);
+      expect(skipCount(first).split(', ').map(Number).at(-1)).toBe(first.need);
+    }
+  });
+
+  it("level 8's lesson team mixes a big and a little helper where it can, and always makes the need", async () => {
+    const { lessonMix, strongMixes, planFor, CREW, BIG_POWER } = await import('./logic');
+    expect(planFor(8).mode).toBe('strong');
+    for (let need = planFor(8).min; need <= planFor(8).max; need++) {
+      const mix = lessonMix(need);
+      expect(mix.big * BIG_POWER + mix.small).toBe(need);
+      expect(mix.big).toBeLessThanOrEqual(CREW.big);
+      expect(mix.small).toBeLessThanOrEqual(CREW.small);
+      expect(mix.big).toBeGreaterThanOrEqual(1);
+      if (strongMixes(need).some((m) => m.big >= 1 && m.small >= 1))
+        expect(mix.small).toBeGreaterThanOrEqual(1);
     }
   });
 });

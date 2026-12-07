@@ -48,18 +48,18 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     const flip = (kind) => (kind === 'straight' ? 'topsy' : 'straight');
     const stickers = () =>
       page.evaluate((id) => kit.store.data.stickers.filter((s) => s.game === id).length, id);
-    const landOpen = async (level) => {
+    const landOpen = async (level, band = 'grownup') => {
       // The classic map still asks for landscape. An upright round can then rotate into portrait.
       await page.setViewportSize(landscape);
       await page.evaluate(
-        ({ id, level }) => {
+        ({ id, level, band }) => {
           kit.store.entry.birth = null;
-          kit.store.entry.startBand = kit.store.data.profile.band = 'grownup';
+          kit.store.entry.startBand = kit.store.data.profile.band = band;
           kit.store.data.settings.showWords = true;
           kit.store.stats(id).pinned = level;
           neo.go.land('lantern-lake');
         },
-        { id, level },
+        { id, level, band },
       );
       await scene('LandScene');
       while (await page.evaluate((id) => !neo.scene.showing.some(({ mod }) => mod.id === id), id)) {
@@ -97,6 +97,7 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       }, id);
 
     if (process.env.TRUTH_BRIDGE_BATCH === '2') return advancedLevels();
+    if (process.env.TRUTH_BRIDGE_BATCH === 'school') return schoolLevels();
     const before = await stickers();
     const firstPage = await landOpen(1);
     // Cross on blank marks names the first islander, free.
@@ -161,6 +162,51 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       'Truth Bridge: both levels from Lantern Lake at 390×625 with captions, a blank Cross, a wrong Cross counted once, Help counted once, rotation, one sticker per round and return passed',
     );
     await advancedLevels();
+    await schoolLevels();
+
+    async function schoolLevels() {
+      const startStickers = await stickers();
+      const s1Page = await landOpen(1, 'school');
+      assert.equal(await page.evaluate(() => neo.scene.band), 'school');
+      for (const board of [0, 1]) {
+        await page.waitForFunction((board) => neo.scene.game.at === board && !neo.scene.game.busy, board);
+        const s1 = await state();
+        for (let i = 0; i < s1.seats.length; i++) await mark(i, s1.solution[i]);
+        await cross();
+      }
+      await finished(id);
+      assert.equal(await stickers(), startStickers + 1);
+      assert.deepEqual(await lastRound(), { misses: 0, hints: 0, level: 1 });
+      await back(s1Page);
+
+      const s2Page = await landOpen(2, 'school');
+      assert.equal(await page.evaluate(() => neo.scene.band), 'school');
+      const s2 = await state();
+      assert.equal(s2.seats.length, 3);
+      assert.equal(s2.sound, null);
+      const wrongMarks = [flip(s2.solution[0]), s2.solution[1], s2.solution[2]];
+      for (const i of [0, 1, 2]) await mark(i, wrongMarks[i]);
+      await cross();
+      assert.deepEqual((await state()).counts, { misses: 1, hints: 0 });
+      await help();
+      const helped = await state();
+      assert.deepEqual(helped.counts, { misses: 1, hints: 1 });
+      assert.equal(helped.hint.suppose, undefined);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForFunction(() => neo.view.upright);
+      await screenshot('truth-bridge-school-level-2-portrait');
+      await page.setViewportSize(portrait);
+      await page.waitForFunction(() => neo.view.upright);
+      await mark(helped.hint.seat, helped.hint.kind);
+      await cross();
+      await finished(id);
+      assert.equal(await stickers(), startStickers + 2);
+      assert.deepEqual(await lastRound(), { misses: 1, hints: 1, level: 2 });
+      await back(s2Page);
+      log(
+        'Truth Bridge school opening: levels 1–2 from Lantern Lake (wrong Cross, Help, 390×844 capture, one sticker each) passed',
+      );
+    }
 
     async function advancedLevels() {
       const afterEntry = await stickers();

@@ -10,13 +10,11 @@ import { FONT, label } from '../../ui/text';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { courseBeds, courseMinimum, isBedCourse } from './course';
 import {
-  cageLabelCell,
   conflicts,
   deadEnds,
   fillMarksRow,
   geo,
   hintFor,
-  patchTints,
   shapeOf,
   offersFillMarks,
   houseName,
@@ -32,20 +30,22 @@ import {
   type SudokuPlan,
 } from './logic';
 import { COLS, touchLayout, type Slot } from './layout';
-import { DIGIT_COLORS } from './common';
-
-/** A patchwork bed's soil tints, laid at a little under half strength over the squares (a quarter did not read on the brown soil). */
-const PATCH_TINTS = [swatch.green.fill, swatch.yellow.fill, swatch.brown.fill];
-const ENTERED = 0x2f78c9;
-const CLASH = 0xc23a40;
-const NOTE_POSITIONS = (d: number) => ({
-  x: 0.2 + 0.3 * ((d - 1) % 3),
-  y: 0.2 + 0.3 * Math.floor((d - 1) / 3),
-});
-/** On a cage bed the sum label takes the top third of a square, so the six marks sit in two lower rows. */
-const CAGE_NOTE_POSITIONS = (d: number) => ({ x: 0.2 + 0.3 * ((d - 1) % 3), y: d <= 3 ? 0.52 : 0.8 });
-/** A cage bed's numbers and blossoms sit this far (of a square) below the middle, clear of the sum label. */
-const CAGE_DROP = 0.06;
+import {
+  bloomPoint,
+  CAGE_NOTE_POSITIONS,
+  CLASH,
+  cursorRing,
+  digitColor,
+  ENTERED,
+  flashRings,
+  hintRings,
+  NOTE_POSITIONS,
+  paintBed,
+  paintCages,
+  paintPadTray,
+  paintTouchTray,
+  squareCenter,
+} from './art';
 
 type Mode = 'board' | 'tray';
 
@@ -297,153 +297,40 @@ class SudokuGarden implements Game {
   }
 
   private center(i: number) {
-    const g = this.geo;
-    return { x: g.colOf[i] * this.cell + this.cell / 2, y: g.rowOf[i] * this.cell + this.cell / 2 };
+    return squareCenter(this.geo, this.cell, i);
   }
 
   /** Where a square's number and blossom sit: its middle, or a little lower on a cage bed. */
   private bloomAt(i: number) {
-    const mid = this.center(i);
-    return this.geo.cages.length ? { x: mid.x, y: mid.y + this.cell * CAGE_DROP } : mid;
-  }
-
-  private color(d: number) {
-    return swatch[DIGIT_COLORS[(d - 1) % DIGIT_COLORS.length]];
+    return bloomPoint(this.geo, this.cell, i);
   }
 
   /** The bed: soil, the numbers' blossoms and the box lines. Drawn again whenever something in it changes. */
   private paint() {
     this.dirty = false;
     const g = this.cellsG.clear(),
-      geo = this.geo,
-      n = this.n,
-      cell = this.cell,
-      w = n * cell;
-    const bad = new Set(conflicts(this.grid, this.shape)),
-      stuck = new Set(deadEnds(this.grid, this.shape));
-    const here = this.grid[this.cursor],
-      tints = geo.patches ? patchTints(geo) : null;
+      geo = this.geo;
+    const bad = new Set(conflicts(this.grid, this.shape));
     // The frame narrows where the bed runs nearly edge to edge (an upright phone), so the view never cuts it.
-    const pad = Math.max(2, Math.min(16, this.board.x - 4)),
-      thin = pad < 8;
-    g.roundRect(-pad, -pad, w + 2 * pad, w + 2 * pad, thin ? 14 : 26)
-      .fill(wood.light)
-      .stroke({ width: thin ? 4 : 7, color: wood.line });
-    for (let i = 0; i < this.grid.length; i++) {
-      const x = geo.colOf[i] * cell + 3,
-        y = geo.rowOf[i] * cell + 3,
-        s = cell - 6;
-      // On a cage bed each square's own edge is faint, so the dashed cage outlines are the lines that read.
-      g.roundRect(x, y, s, s, 12)
-        .fill(this.given[i] ? cream : swatch.brown.light)
-        .stroke({ width: 2, color: swatch.brown.line, alpha: geo.cages.length ? 0.3 : 1 });
-      // Each patch's soil is faintly tinted so the patches read without counting borders.
-      if (tints) g.roundRect(x, y, s, s, 12).fill({ color: PATCH_TINTS[tints[geo.boxOf[i]]], alpha: 0.45 });
-      if (bad.has(i)) g.roundRect(x, y, s, s, 12).fill({ color: swatch.red.light, alpha: 0.75 });
-      else if (geo.peers[this.cursor].includes(i) || i === this.cursor)
-        g.roundRect(x, y, s, s, 12).fill({ color: 0xffffff, alpha: 0.3 });
-      if (stuck.has(i))
-        g.roundRect(x + 2, y + 2, s - 4, s - 4, 11).stroke({ width: 5, color: swatch.orange.fill });
-      const d = this.grid[i];
-      if (d) {
-        const c = this.color(d),
-          mid = this.bloomAt(i);
-        g.circle(mid.x, mid.y, cell * (geo.cages.length ? 0.34 : 0.38))
-          .fill(c.light)
-          .stroke({ width: 3, color: this.given[i] ? ink : c.line });
-        if (here && d === here && i !== this.cursor)
-          g.circle(mid.x, mid.y, cell * 0.44).stroke({ width: 4, color: swatch.yellow.fill });
-      }
+    const pad = Math.max(2, Math.min(16, this.board.x - 4));
+    paintBed(g, {
+      geo,
+      n: this.n,
+      cell: this.cell,
+      grid: this.grid,
+      given: this.given,
+      cursor: this.cursor,
+      pad,
+      bad,
+      stuck: new Set(deadEnds(this.grid, this.shape)),
+    });
+    if (geo.cages.length) {
+      const off = new Set(wrongSums(this.grid, this.shape).map((c) => c.index));
+      paintCages(g, geo, this.n, this.cell, off, this.sumTexts);
     }
-    if (geo.patches) {
-      // A patchwork bed: one stroke along each edge between squares of different patches.
-      for (let i = 0; i < this.grid.length; i++) {
-        const x = geo.colOf[i] * cell,
-          y = geo.rowOf[i] * cell;
-        if (geo.colOf[i] < n - 1 && geo.boxOf[i] !== geo.boxOf[i + 1])
-          g.moveTo(x + cell, y + 2)
-            .lineTo(x + cell, y + cell - 2)
-            .stroke({ width: 6, color: wood.line, cap: 'round' });
-        if (geo.rowOf[i] < n - 1 && geo.boxOf[i] !== geo.boxOf[i + n])
-          g.moveTo(x + 2, y + cell)
-            .lineTo(x + cell - 2, y + cell)
-            .stroke({ width: 6, color: wood.line, cap: 'round' });
-      }
-    } else {
-      for (let k = 1; k < n / geo.bc; k++)
-        g.moveTo(k * geo.bc * cell, 2)
-          .lineTo(k * geo.bc * cell, w - 2)
-          .stroke({ width: 6, color: wood.line, cap: 'round' });
-      for (let k = 1; k < n / geo.br; k++)
-        g.moveTo(2, k * geo.br * cell)
-          .lineTo(w - 2, k * geo.br * cell)
-          .stroke({ width: 6, color: wood.line, cap: 'round' });
-    }
-    if (geo.cages.length) this.paintCages(g);
     this.syncTexts(bad);
     const left = this.grid.filter((d) => !d).length;
     this.tally.text = `${left} to fill · ${this.entries} entered`;
-  }
-
-  /**
-   * A cage bed's cages: a dashed outline 6 units inside each cage's outer edges (red while its numbers do not add up), and
-   * its sum on a small paper patch in its first square.
-   */
-  private paintCages(g: Graphics) {
-    const geo = this.geo,
-      cell = this.cell,
-      n = this.n,
-      inset = 6;
-    const off = new Set(wrongSums(this.grid, this.shape).map((c) => c.index));
-    const font = Math.max(13, Math.round(cell * 0.2));
-    for (const c of geo.cages) {
-      const color = off.has(c.index) ? CLASH : ink,
-        alpha = off.has(c.index) ? 0.95 : 0.75;
-      const at = (r: number, k: number) =>
-        r >= 0 && r < n && k >= 0 && k < n && geo.cageOf[r * n + k] === c.index;
-      for (const i of c.cells) {
-        const r = geo.rowOf[i],
-          k = geo.colOf[i],
-          x = k * cell,
-          y = r * cell;
-        const up = at(r - 1, k),
-          down = at(r + 1, k),
-          left = at(r, k - 1),
-          right = at(r, k + 1);
-        // Each outer side runs along the inset outline, reaching to the square's edge where the cage goes on beside it.
-        const x0 = left ? x : x + inset,
-          x1 = right ? x + cell : x + cell - inset,
-          y0 = up ? y : y + inset,
-          y1 = down ? y + cell : y + cell - inset;
-        if (!up) dashedEdge(g, x0, y + inset, x1, y + inset);
-        if (!down) dashedEdge(g, x0, y + cell - inset, x1, y + cell - inset);
-        if (!left) dashedEdge(g, x + inset, y0, x + inset, y1);
-        if (!right) dashedEdge(g, x + cell - inset, y0, x + cell - inset, y1);
-        // Where the outline turns back inside the cage, close the little corner between this square's two neighbours.
-        for (const [dx, dy] of [
-          [-1, -1],
-          [1, -1],
-          [-1, 1],
-          [1, 1],
-        ] as const) {
-          if (!at(r, k + dx) || !at(r + dy, k) || at(r + dy, k + dx)) continue;
-          const cx = dx < 0 ? x + inset : x + cell - inset,
-            cy = dy < 0 ? y + inset : y + cell - inset;
-          dashedEdge(g, cx, cy, dx < 0 ? x : x + cell, cy);
-          dashedEdge(g, cx, cy, cx, dy < 0 ? y : y + cell);
-        }
-      }
-      g.stroke({ width: 2, color, alpha });
-      const first = cageLabelCell(c),
-        t = this.sumTexts[c.index];
-      if (!t) continue;
-      t.style.fontSize = font;
-      t.style.fill = color === CLASH ? CLASH : ink;
-      const lx = geo.colOf[first] * cell + 9,
-        ly = geo.rowOf[first] * cell + 9;
-      t.position.set(lx, ly);
-      g.roundRect(lx - 2, ly - 1, t.width + 4, t.height + 2, 4).fill({ color: cream, alpha: 0.85 });
-    }
   }
 
   /** Numbers and pencil marks, laid over the blossoms. */
@@ -484,122 +371,22 @@ class SudokuGarden implements Game {
   /** The tray at the right of the bed: one tile for each number, and a pencil for marks. */
   private paintTray() {
     if (!this.puzzle) return;
-    if (this.touch) return this.paintTouchTray();
-    const n = this.n,
-      tile = this.trayTile,
-      g = this.trayG.clear(),
-      left = remaining(this.grid, n);
-    this.trayText.removeChildren().forEach((c) => c.destroy());
-    const open = this.mode === 'tray';
-    for (let d = 1; d <= n; d++) {
-      const col = (d - 1) % COLS,
-        row = Math.floor((d - 1) / COLS);
-      const x = col * (tile + 10),
-        y = row * (tile + 10),
-        c = this.color(d),
-        done = left[d - 1] <= 0;
-      g.roundRect(x, y + 4, tile, tile, 14).fill(c.line);
-      g.roundRect(x, y, tile, tile, 14)
-        .fill(done ? swatch.white.light : c.light)
-        .stroke({ width: 3, color: c.line });
-      const t = label(String(d), Math.round(tile * 0.5), done ? swatch.white.line : ink);
-      t.position.set(x + tile / 2, y + tile / 2 - 3);
-      const rest = label(
-        done ? '✓' : String(left[d - 1]),
-        15,
-        done ? swatch.green.line : swatch.white.line,
-        '500',
-      );
-      rest.position.set(x + tile - 13, y + tile - 12);
-      this.trayText.addChild(t, rest);
-    }
-    const rows = Math.ceil(n / COLS),
-      py = rows * (tile + 10),
-      pw = COLS * tile + (COLS - 1) * 10;
-    g.roundRect(0, py + 4, pw, tile * 0.8, 14).fill(swatch.yellow.line);
-    g.roundRect(0, py, pw, tile * 0.8, 14)
-      .fill(this.noting ? swatch.yellow.fill : swatch.yellow.light)
-      .stroke({ width: 3, color: swatch.yellow.line });
-    // A pencil: a slanted body, a point and a pink eraser.
-    const mx = pw / 2 - 52,
-      my = py + tile * 0.4;
-    g.poly([mx - 14, my + 12, mx + 18, my - 20, mx + 26, my - 12, mx - 6, my + 20])
-      .fill(swatch.orange.fill)
-      .stroke({ width: 2, color: swatch.orange.line });
-    g.poly([mx - 14, my + 12, mx - 6, my + 20, mx - 20, my + 24])
-      .fill(cream)
-      .stroke({ width: 2, color: swatch.orange.line });
-    g.poly([mx + 18, my - 20, mx + 26, my - 12, mx + 32, my - 18, mx + 24, my - 26])
-      .fill(swatch.pink.fill)
-      .stroke({ width: 2, color: swatch.pink.line });
-    const word = label(this.noting ? 'Marks: on' : 'Marks', Math.round(tile * 0.3), ink);
-    word.position.set(pw / 2 + 12, py + tile * 0.4 - 2);
-    this.trayText.addChild(word);
-    this.tray.alpha = open ? 1 : 0.8;
-  }
-
-  /** The touch tray: a tile for each number (with how many are still to place), and Marks, Erase, Hint and Start over. A tile sinks while it is pressed. */
-  private paintTouchTray() {
     const g = this.trayG.clear(),
       left = remaining(this.grid, this.n);
     this.trayText.removeChildren().forEach((c) => c.destroy());
-    this.slots.forEach((s, k) => {
-      const down = this.pressed?.slot === k && this.clock < this.pressed.until ? 3 : 0;
-      let sw = swatch.purple,
-        face = swatch.purple.light,
-        text = '',
-        sub = '',
-        ink2 = ink,
-        size = 22;
-      if (s.kind === 'digit') {
-        const done = left[s.d - 1] <= 0;
-        sw = this.color(s.d);
-        face = done ? swatch.white.light : sw.light;
-        text = String(s.d);
-        size = Math.round(s.h * 0.5);
-        sub = done ? '✓' : String(left[s.d - 1]);
-        ink2 = done ? swatch.white.line : ink;
-      } else if (s.kind === 'marks') {
-        sw = swatch.yellow;
-        face = this.noting ? sw.fill : sw.light;
-        text = this.noting ? 'Marks: on' : 'Marks';
-      } else if (s.kind === 'erase') {
-        sw = swatch.pink;
-        face = sw.light;
-        text = 'Erase';
-      } else if (s.kind === 'hint') {
-        sw = swatch.blue;
-        face = sw.light;
-        text = 'Hint ◇';
-      } else if (s.kind === 'fill') {
-        sw = swatch.green;
-        face = this.sweep ? sw.fill : sw.light;
-        text = 'Fill marks ✎';
-      } else {
-        sw = swatch.teal;
-        face = sw.light;
-        text = 'Start over ↺';
-      }
-      g.roundRect(s.x, s.y + 4, s.w, s.h, 14).fill(sw.line);
-      g.roundRect(s.x, s.y + down, s.w, s.h, 14)
-        .fill(face)
-        .stroke({ width: 3, color: sw.line });
-      const t = label(text, size, ink2);
-      if (t.width > s.w - 14) t.scale.set((s.w - 14) / t.width);
-      t.position.set(s.x + s.w / 2, s.y + s.h / 2 - (sub ? 3 : 0) + down);
-      this.trayText.addChild(t);
-      if (sub) {
-        const rest = label(
-          sub,
-          15,
-          s.kind === 'digit' && left[s.d - 1] <= 0 ? swatch.green.line : swatch.white.line,
-          '500',
-        );
-        rest.position.set(s.x + s.w - 13, s.y + s.h - 12 + down);
-        this.trayText.addChild(rest);
-      }
-    });
-    this.tray.alpha = 1;
+    if (this.touch) {
+      // A tile sinks while it is pressed.
+      const pressed = this.pressed && this.clock < this.pressed.until ? this.pressed.slot : null;
+      paintTouchTray(g, this.trayText, this.slots, left, {
+        noting: this.noting,
+        sweeping: !!this.sweep,
+        pressed,
+      });
+      this.tray.alpha = 1;
+      return;
+    }
+    paintPadTray(g, this.trayText, this.n, this.trayTile, left, this.noting);
+    this.tray.alpha = this.mode === 'tray' ? 1 : 0.8;
   }
 
   private trayCell(at: number) {
@@ -622,58 +409,13 @@ class SudokuGarden implements Game {
     const g = this.glow.clear(),
       ring = this.trayRing.clear();
     if (this.finished || this.busy) return;
-    const cell = this.cell;
+    const geo = this.geo,
+      cell = this.cell;
     if (this.flash && this.clock < this.flash.until)
-      for (const i of this.flash.cells) {
-        const mid = this.center(i);
-        g.roundRect(mid.x - cell / 2 + 3, mid.y - cell / 2 + 3, cell - 6, cell - 6, 12).stroke({
-          width: 6,
-          color: this.flash.color,
-        });
-      }
+      flashRings(g, geo, cell, this.flash.cells, this.flash.color);
     else this.flash = null;
-    if (this.hinted) {
-      const h = this.hinted,
-        pulse = 6 + 2 * Math.sin(this.clock * 6);
-      if (h.kind === 'place')
-        for (const c of h.house.cells) {
-          const m = this.center(c);
-          g.roundRect(m.x - cell / 2 + 6, m.y - cell / 2 + 6, cell - 12, cell - 12, 10).stroke({
-            width: 3,
-            color: swatch.yellow.line,
-            alpha: 0.9,
-          });
-        }
-      if (h.kind === 'rules-out')
-        for (const line of h.via.lines ?? [])
-          for (const c of line.cells) {
-            const m = this.center(c);
-            g.roundRect(m.x - cell / 2 + 6, m.y - cell / 2 + 6, cell - 12, cell - 12, 10).stroke({
-              width: 3,
-              color: swatch.yellow.line,
-              alpha: 0.9,
-            });
-          }
-      if (h.kind === 'rules-out' || h.kind === 'cage-last')
-        for (const c of h.kind === 'cage-last' ? h.cage.cells : (h.via.pattern ?? [])) {
-          const m = this.center(c);
-          g.roundRect(m.x - cell / 2 + 4, m.y - cell / 2 + 4, cell - 8, cell - 8, 12).stroke({
-            width: 6,
-            color: swatch.blue.fill,
-          });
-        }
-      const m = this.center(h.cell);
-      g.roundRect(m.x - cell / 2 - 3, m.y - cell / 2 - 3, cell + 6, cell + 6, 16).stroke({
-        width: pulse,
-        color: h.kind === 'fix' ? swatch.red.fill : swatch.yellow.fill,
-      });
-    }
-    const mid = this.center(this.cursor);
-    g.roundRect(mid.x - cell / 2 + 1, mid.y - cell / 2 + 1, cell - 2, cell - 2, 14).stroke({
-      width: this.mode === 'board' ? 7 : 4,
-      color: ink,
-      alpha: this.mode === 'board' ? 1 : 0.55,
-    });
+    if (this.hinted) hintRings(g, geo, cell, this.hinted, 6 + 2 * Math.sin(this.clock * 6));
+    cursorRing(g, geo, cell, this.cursor, this.mode === 'board');
     // The tray's highlight.
     if (this.mode === 'tray') {
       const t = this.trayCell(this.trayAt);
@@ -915,7 +657,7 @@ class SudokuGarden implements Game {
     const g = this.lensArt.clear();
     g.circle(x, y, r)
       .fill({ color: cream })
-      .stroke({ width: 6, color: d ? this.color(d).line : this.given[t.i] ? wood.line : wood.light });
+      .stroke({ width: 6, color: d ? digitColor(d).line : this.given[t.i] ? wood.line : wood.light });
     const num = this.lensNum;
     if (d) {
       num.text = String(d);
@@ -1149,7 +891,7 @@ class SudokuGarden implements Game {
     sfx.pop(4 + (i % 6));
     this.ctx.particles.burst(...this.stagePoint(i), {
       kind: 'dot',
-      colors: [this.color(digit).fill, 0xffffff],
+      colors: [digitColor(digit).fill, 0xffffff],
       count: 5,
       speed: [40, 110],
       gravity: 0,
@@ -1359,22 +1101,9 @@ class SudokuGarden implements Game {
 /* The game's picture                                                                              */
 /* ---------------------------------------------------------------------------------------------- */
 
-/** A little bed of nine numbered blossoms, no number repeated in any row or column. */
 /** A set of numbers as the pet says it: "1 and 2", or "1, 2 and 3". */
 const spokenSet = (set: readonly number[]) =>
   set.length < 2 ? String(set[0]) : `${set.slice(0, -1).join(', ')} and ${set[set.length - 1]}`;
-
-/** A dashed straight line (Pixi has no dashed stroke): dashes 7 long with gaps of 5, added to the path for one stroke. */
-function dashedEdge(g: Graphics, x0: number, y0: number, x1: number, y1: number) {
-  const len = Math.hypot(x1 - x0, y1 - y0);
-  if (len < 0.5) return;
-  const ux = (x1 - x0) / len,
-    uy = (y1 - y0) / len;
-  for (let t = 0; t < len; t += 12) {
-    const e = Math.min(len, t + 7);
-    g.moveTo(x0 + ux * t, y0 + uy * t).lineTo(x0 + ux * e, y0 + uy * e);
-  }
-}
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
 export const create: GameModule['create'] = (ctx) => new SudokuGarden(ctx);

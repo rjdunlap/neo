@@ -198,8 +198,54 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     assert.deepEqual((await state()).completed, [1, 2, 3, 4]);
     assert.equal(await stickers(), before + 3);
     await back(thirdPage);
+
+    // Level 4, board A: two harbors (starts at Gull Point). Checking at Gull Point explains why no plan fits there;
+    // switching harbors keeps placements and counts as a distinct miss; Undo restores the harbor; Help points to Reed Bay.
+    const fourthPage = await landOpen(4, 0, 2);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForFunction(() => neo.view.upright);
+    assert.equal(await page.evaluate(() => neo.scene.game.harbors.length), 2);
+    assert.equal(await page.evaluate(() => neo.scene.game.harbor), 0);
+    await put(0, 0);
+    await put(1, 2);
+    await put(2, 1);
+    await control('actions', 2);
+    assert.match(await page.evaluate(() => neo.scene.game.status.text), /No plan fits at Gull Point/);
+    assert.deepEqual((await state()).counts, { misses: 1, hints: 0 });
+    await screenshot('tide-tables-level-4a-portrait');
+    await control('harbors', 1);
+    assert.equal(await page.evaluate(() => neo.scene.game.harbor), 1);
+    assert.deepEqual(await draft(), [0, 2, 1]);
+    await control('actions', 2);
+    assert.deepEqual((await state()).counts, { misses: 2, hints: 1 });
+    await control('actions', 0);
+    assert.equal(await page.evaluate(() => neo.scene.game.harbor), 0);
+    await control('actions', 1);
+    assert.equal(await page.evaluate(() => neo.scene.game.hintHarbor), 1);
+    await control('harbors', 1);
+    await put(0, 1);
+    await put(1, 3);
+    await put(2, 0);
+    await control('actions', 2);
+    await finished(id);
+    assert.deepEqual((await state()).completed, [0, 1, 3]);
+    assert.equal(await stickers(), before + 4);
+    await back(fourthPage);
+
+    // Level 4, board B at 390x844: capture screenshot and verify Gull Point's single fitting plan completes.
+    const fourthBPage = await landOpen(4, 1, 2);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForFunction(() => neo.view.upright);
+    await screenshot('tide-tables-level-4b-portrait');
+    await put(0, 0);
+    await put(1, 2);
+    await put(2, 3);
+    await control('actions', 2);
+    await finished(id);
+    assert.equal(await stickers(), before + 5);
+    await back(fourthBPage);
     log(
-      'Tide Tables: all three levels from Lantern Lake, occupied-row readout, order and falling-tide misses, hint glow, undo, rotation, one sticker per round and return passed',
+      'Tide Tables: all four levels from Lantern Lake, two-harbor comparison, occupied-row readout, misses, hint glow, undo, rotation, one sticker per round and return passed',
     );
   }
 

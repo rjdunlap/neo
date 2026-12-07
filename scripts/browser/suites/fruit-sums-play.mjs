@@ -39,8 +39,11 @@ export function createSuite({ page, errors, log, scene, tap, screenshot, launch,
           say = g.ctx.say.bind(g.ctx);
         window.sumsR4 = [];
         g.ctx.say = (id, vars) => {
-          const line = say(id, vars);
-          if (/^fsums\.right\d?$/.test(String(id))) {
+          const right = /^fsums\.right\d?$/.test(String(id));
+          // Headless device speech can fail at once (no voices), ending a line before the fruit's hop; then R4 would be
+          // measured against a line that never played. A way's line here lasts at least as long as a short spoken line.
+          const line = right ? Promise.all([say(id, vars), kit.sleep(1500)]).then(() => {}) : say(id, vars);
+          if (right) {
             const at = g.found.length,
               t = performance.now(),
               o = { last: g.finished };

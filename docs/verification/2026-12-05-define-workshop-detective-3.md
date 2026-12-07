@@ -1,0 +1,5 @@
+# 2026-12-05 — Define Workshop Detective level 3, We cannot tell (docs only)
+
+**Changed:** Docs only: `docs/definitions/workshop-detective-3.md` (a carved peg joins two levers on some lamps, and *We cannot tell* closes a case when no available setting splits the notes still fitting), its READY build line (2299) in place of the define line (2249), and pointers in the Workshop Detective definition, its game page and the study backlog. No source changed. A scratch node enumeration (not committed) checked the twelve-look table: six looks end in "cannot tell" and six on one note, the end state does not depend on test order, and the splitting-test walk takes at most two tests. Wording checked against UC Berkeley's *Understanding Science* fair-tests guide and Berkeley Statistics' page on confounding.
+**Ran:** `node scripts/check-links.mjs`, `git diff --check` and `npx vitest run scripts/ready.test.mjs` (results in the closeout report).
+**Not run:** The full `npm test`, `npm run build` and any game code or browser check (nothing is built).

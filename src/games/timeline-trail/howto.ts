@@ -28,9 +28,24 @@ export const HOW_TO: GameHowTo = {
       to: 8,
       text: 'Drag each dinosaur card to where its dates fall on the long line, by the numbered marks.',
     },
-    { from: 8, to: 8, text: 'Tap the line for a closer look; tap a chip to guess the question.' },
+    { from: 8, to: 9, text: 'Tap the line for a closer look; tap a chip to guess the question.' },
+    {
+      from: 9,
+      to: 9,
+      text: 'Drag Triceratops, Basilosaurus and the woolly mammoth to where their dates fall on the long line.',
+    },
+    {
+      from: 9,
+      to: 9,
+      text: 'Read the mammoth’s card closely: its dates are in thousands of years, not millions.',
+    },
   ],
   finish: [
+    {
+      from: 9,
+      to: 9,
+      text: 'Two ropes show the woolly mammoth lived far nearer today than Triceratops.',
+    },
     {
       from: 8,
       to: 8,
@@ -39,6 +54,11 @@ export const HOW_TO: GameHowTo = {
     { from: 1, to: 7, text: 'The pictures play like a flipbook and the place grows.' },
   ],
   note: [
+    {
+      from: 9,
+      to: 9,
+      text: 'About 10 and up. Dates from the Natural History Museum, Britannica, AMNH and the Smithsonian. A card off its dates slides back with a reason (a miss); after two its place glows. The guess and the closer look are never counted.',
+    },
     {
       from: 8,
       to: 8,

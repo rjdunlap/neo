@@ -1,6 +1,6 @@
-# Outcrop Detective, levels 1–3 (definition)
+# Outcrop Detective, levels 1–4 (definition)
 
-**Built:** levels 1–2 (branch `claude/outcrop-detective-1`, [PR #2067](https://github.com/rjdunlap/neo/pull/2067)). Deviations and decisions are under “Build batch”. **Level 3, *Which rock came first?*,** is [built](#level-3-which-rock-came-first) (2026-11-29, grown-up only, branch `claude/project-thread-53xrdp`). Deviations: the pale rock's contacts sit in their own `pale` record beside level 1–2's `contacts` rather than keys like `AX`; the pale rock's colour is one of the two layer colours this round left unused; two lumps on the floor are drawn side by side rather than touching; level 3's top look says "Look where C lies over the two rocks"; `sfx.rumble` takes a `lift` for the pale rock's higher rumble.
+**Built:** levels 1–2 (branch `claude/outcrop-detective-1`, [PR #2067](https://github.com/rjdunlap/neo/pull/2067)). Deviations and decisions are under “Build batch”. **Level 3, *Which rock came first?*,** is [built](#level-3-which-rock-came-first) (2026-11-29, grown-up only, branch `claude/project-thread-53xrdp`). Deviations: the pale rock's contacts sit in their own `pale` record beside level 1–2's `contacts` rather than keys like `AX`; the pale rock's colour is one of the two layer colours this round left unused; two lumps on the floor are drawn side by side rather than touching; level 3's top look says "Look where C lies over the two rocks"; `sfx.rumble` takes a `lift` for the pale rock's higher rumble. **Level 4, *Nothing to change*,** is [built](#level-4-nothing-to-change) (2026-12-05, grown-up only, branch `agy/outcrop-detective-4`, [PR #2846](https://github.com/rjdunlap/neo/pull/2846)). Deviation: the level-4 how-to step says `"second"` instead of `"later"` so `howto.test.ts` never flags it as a cross-level word.
 
 Documentation packet, 2026-11-23, branch `claude/define-outcrop-detective`, [PR #2064](https://github.com/rjdunlap/neo/pull/2064). Earth-materials slice **E6** from the [study](../deep-dives/subjects/earth-materials.md#build-slices-in-order) and its [older and parent case](../deep-dives/subjects/earth-materials.md#outcrop-detective-one-older-and-parent-case). Proposed game `outcrop-detective`; nothing is registered or implemented. **Docs only.** One build batch follows below.
 
@@ -111,7 +111,7 @@ So the hidden contact decides between the two stories either way, and the seed d
    **As built, deviations from the sections above:**
    - The bottom row shows only the current step's controls, not every control at once.
    - The sideways layout puts the ribbon in two numbered rows of two in a right column. Both changes were forced by the caption bubble and the 768-wide upright screen.
-   - Drag-to-swap is not built: she taps a card to lift it and taps another to swap.
+   - Drag-to-swap was built later (2026-12-03, branch `claude/outcrop-drag-swap`), beside the tap-to-swap: a card dragged onto another swaps the two, and a release off the ribbon or a cancelled touch puts it back.
 
    **As built, decisions:**
    - At level 1 a wrong *Not enough to tell* plays the first ribbon in the fixed order, with the A, B, C stack that breaks a contact, and her ribbon stays as she left it.
@@ -121,7 +121,7 @@ So the hidden contact decides between the two stories either way, and the seed d
 
    **Browser and build:** one filtered `outcropdetective` play at 390 × 625 with captions, reaching Lantern Lake through the grown-up route and its page: level 1 with one wrong Check and one Show a hint, then level 2 with *Yes* (a miss), *Not enough to tell*, one uninformative look and the sand look, finishing with one sticker. One upright screenshot of the cliff, the story frame and the ribbon at level 2, `fingerdemo` at level 2, and a build with the generated voice assets.
 
-Later proposals, not in this batch: a wavy erosion surface, a fault, a case where two hidden contacts need two looks, a case where the hidden contact changes nothing (the honest answer is *yes* even with sand on the cliff), or a case where no look can decide. Each needs its own definition; faults and erosion need the study's model reviewer first. The second dark rock is level 3, below.
+Later proposals, not in this batch: a wavy erosion surface, a fault, a case where two hidden contacts need two looks, or a case where no look can decide. Each needs its own definition; faults and erosion need the study's model reviewer first. The second dark rock is level 3, below, and the case where the hidden contact changes nothing is level 4, below them.
 
 ## Level 3, *Which rock came first?*
 
@@ -201,6 +201,72 @@ New interaction (a fifth card, the crossing drawing and a new look): typecheck, 
 
 **Source check.** Nothing new was opened. The study recorded on 2026-11-24 that the USGS *Geologic Time, Then and Now* page states cross-cutting in general terms, and that covers one rock cutting another. The rule stays labelled as the island's. The counts in this section were enumerated over all 120 ribbons with the rules exactly as written here.
 
+## Level 4, *Nothing to change*
+
+Defined 2026-12-05 (branch `agy/docs-outcrop-detective-4`, READY line 2159, docs only). This is the later proposal where a hidden contact under the sand changes nothing, so the honest answer is *yes* even with sand on the cliff. It uses only the island's already-stated laying and cutting rules, so the study's model reviewer is not needed first (faults and erosion surfaces stay later).
+
+**What you do.** The cliff looks like level 3 at first glance: the three layers A, B and C, both the **dark rock** and the **pale rock** pushing up through A and B, and the same drift of sand hiding where the two rocks cross inside layer B. The difference sits at layer C: one rock stops flat under C (`C` covers it), and the **other** rock cuts all the way through C to the top. Because C already lies over the earlier rock and the later rock cuts C, the visible contacts settle the order of all five cards without brushing the sand off. She swaps the five cards (`A`, `B`, `C`, `X`, `Y`) to build the cliff, Checks, and then answers **Yes, only this story** even though sand sits on the crossing.
+
+Why this rung comes after level 3: levels 2 and 3 both have sand on the cliff and both answer *Not enough to tell*, so a player can fall into treating sand as an automatic *can't tell* cue. Level 4 tests whether she checks what the visible contacts already prove. Stable level ID 4, **grown-up band only**: `LEVELS` becomes `school: { min: 1, max: 2 }` and `grownup: { min: 1, max: 4 }` (natural order 1, 2, 3, 4; no `order`). Two smooth grown-up rounds at level 3 step up to 4 by `src/progress/difficulty.ts`.
+
+`describeLevel(4)`: `"Sand on the cliff, one story fits: say when a hidden place changes nothing"`. The instruction (`outcrop4.start`): `"Two rocks pushed into this cliff, and sand hides where they cross. Can you still tell the one story from what shows?"`
+
+**The island's rules at level 4.** Keep level 3's sign and rules verbatim: **"Layers were laid flat, lower first. Nothing has been flipped. A rock that pushes in cuts whatever was already there, even another rock."** Real cliffs can still be bent or broken (`howto.ts` note stays).
+
+### The model at level 4
+
+- **Cards & ribbons:** the same five cards (`A`, `B`, `C`, `X`, `Y`) and 120 ribbons (`RIBBONS5`) as level 3 (`ribbons(level)` stays `level >= 3 ? RIBBONS5 : RIBBONS`).
+- **The real cliff and seeded truth (`cross`):** stack A, B, C. Both rocks cut A and B and cross inside B under the sand drift (`later: null` on the real cliff section, `sand: true`). The seed sets `cross`, half the seeds each:
+  - `pale-cuts-dark` (pale rock cuts C): the dark rock stops flat under C (`dark: 2`: `X` cuts A and B, C covers `X`), and the pale rock cuts all three layers (`pale: 3`: `Y` cuts A, B and C). Visible record `LEVEL4_PALE_LAST = { contacts: { A: 'cut', B: 'cut', C: 'covers' }, pale: { A: 'cut', B: 'cut', C: 'cut' } }` (`cross` is never set on `obs`).
+  - `dark-cuts-pale` (dark rock cuts C): the pale rock stops flat under C (`pale: 2`: `Y` cuts A and B, C covers `Y`), and the dark rock cuts all three layers (`dark: 3`: `X` cuts A, B and C). Visible record `LEVEL4_DARK_LAST = { contacts: { A: 'cut', B: 'cut', C: 'cut' }, pale: { A: 'cut', B: 'cut', C: 'covers' } }` (`cross` is never set on `obs`).
+  - `level4Obs(cross: Cross): Obs` returns `LEVEL4_PALE_LAST` or `LEVEL4_DARK_LAST`; `obsOf(s)` returns `level4Obs(s.round.cross!)` when `s.round.level === 4`.
+
+**Every accepted history** (the rule tests assert these counts over all 120 ribbons):
+
+| Observations | Ribbons that fit |
+| --- | --- |
+| Level 4, pale cuts C (sand in place) | A→B→X→C→Y only (1 of 120) |
+| Level 4, dark cuts C (sand in place) | A→B→Y→C→X only (1 of 120) |
+
+Because `fitting(obsOf(s)).length === 1`, `rightAnswer(s)` returns `'yes'` (*Yes, only this story*) even with the sand in place.
+
+**The first broken rule** (`whyNot`): uses the exact same fixed rule order as level 3 (`stack`, `cut` X then Y across A–C, `cover` X then Y across A–C, `cross`). Across the 119 wrong ribbons in either level-4 observation: 100 break `stack` (`AB`: 60, `BC`: 40), 17 break `cut` (14 on A/B and 3 on C — where the C-cutting rock sits before C), 2 break `cover` (both on C — where the covered rock sits after C), and 0 trigger `cross` (since `obs.cross` is undefined). Add `outcrop4.why.cut.C` and `outcrop4.why.pale.cut.C` in `voice.ts` (levels 1–3 never had a rock cut C; `outcrop.why.cover.C` and `outcrop3.why.cover.C` already exist).
+
+**Steps, answers and accounting:**
+- **Step 1 (`order`):** swap cards, Play, Check until the one fitting ribbon is checked. Moves to `step: 'sure'`. Fit speech reuses `outcrop.fit.sand` + `outcrop.sure` so the prompt never telegraphs *yes*.
+- **Step 2 (`sure`):**
+  - **Yes, only this story (`'yes'`):** right! `answer` moves directly to `'done'` (`level === 1 || level === 4 ? 'done' : 'look'`) with no `look` or `again` step, and closes with `outcrop4.close.pale` or `outcrop4.close.dark`, calling `ctx.finish({ misses, hints })` once for one sticker.
+  - **Not enough to tell (`'unsure'`):** one miss (`sureMissed`, once). `brokenNeighbour(obs, level)` at level 4 returns the swapped-rocks ribbon (`A→B→Y→C→X` when `A→B→X→C→Y` fits; `A→B→X→C→Y` when `A→B→Y→C→X` fits). The pet plays that swapped ribbon in the story frame (`storyRibbon`, leaving her ribbon untouched), pulses the broken `C` cut in red (`whyNot` returns `{ rule: 'cut', layer: 'C', rock: 'Y' | 'X', first: false }`), and says `outcrop4.sure.wrong`.
+- **The hint walk & opening ribbon:** from any of the 120 ribbons, `hintStep` reaches the fitting ribbon in at most 4 hints (`[1, 10, 35, 50, 24]` ribbons need 0, 1, 2, 3 and 4 hints in both level-4 observations). `openingSet(4, cross)` takes `cross` (using `level4Obs(cross)`) and returns the **35** two-hint ribbons; `makeRound(4, rng)` picks `cross` first, then draws `opening` from `openingSet(4, cross)`. No `looks` step opens at level 4.
+
+### Screen, voice and how-to at level 4
+
+- **Layout and drawing:** `outcropLayout(this.view, 5)` is unchanged. `sectionFor` at level 4 sets `layers: ['A', 'B', 'C']`, `dark: cross === 'dark-cuts-pale' ? 3 : 2`, `pale: cross === 'pale-cuts-dark' ? 3 : 2`, `later: null`, `sand: true`, `pulse: this.pulse`. `drawSection` in `common.ts` already draws `n = 3` rocks to the top of C and already draws `pulse` rings at `layer: 'C'` for both `cut` and `cover` on `X` and `Y`.
+- **Voice (`voice.ts`, `outcrop4.*` prefix, device speech):**
+  - `outcrop4.start`: `"Two rocks pushed into this cliff, and sand hides where they cross. Can you still tell the one story from what shows?"`
+  - `outcrop4.why.cut.C`: `"In this story the dark rock comes before C, so it couldn’t cut C. Here it cuts C."`
+  - `outcrop4.why.pale.cut.C`: `"In this story the pale rock comes before C, so it couldn’t cut C. Here it cuts C."`
+  - `outcrop4.sure.wrong`: `"Watch what happens if the rocks swap places: that breaks how they meet C. Only one story fits, even with sand on the crossing."`
+  - `outcrop4.hint.sure`: `"Even with sand on the crossing, look at C. Can only one story fit?"`
+  - `outcrop4.hint.C.pale`: `"C lies over the dark rock, and the pale rock cuts C, so C came between them."`
+  - `outcrop4.hint.C.dark`: `"C lies over the pale rock, and the dark rock cuts C, so C came between them."`
+  - `outcrop4.hint.X.cuts-C`: `"The dark rock cuts C, so it came after C."`
+  - `outcrop4.hint.Y.cuts-C`: `"The pale rock cuts C, so it came after C."`
+  - `outcrop4.close.pale`: `"Case closed! Even with sand on the crossing, the pale rock cuts C while C covers the dark rock, so only this story fits."`
+  - `outcrop4.close.dark`: `"Case closed! Even with sand on the crossing, the dark rock cuts C while C covers the pale rock, so only this story fits."`
+  - `hintLine4(step, cross)` reuses `outcrop3.hint.A`, `outcrop.hint.B.after-A`, `outcrop3.hint.X.between` and `outcrop3.hint.Y.between` for slots 0–2, and uses the new `outcrop4.hint.C.*` and `outcrop4.hint.*.cuts-C` lines for slots 3–4 (never `outcrop3.hint.C`, which claims C came last).
+- **How-to card (`howto.ts`) & `autotouch()`:** add a level-4 step (`from: 4, to: 4`: `"Sand still hides the crossing, but C shows which rock came later. Answer Yes when the visible layers already decide."`) and add `{ from: 4, to: 4, text: 'The case closes when the story fits and the answer is given.' }` to `finish`. `autotouch()` already handles level 4: one wrong Check, `hintStep` swaps, Play, Check, then *Yes, only this story* (`rightAnswer(s) === 'yes'`).
+
+### Rule tests (`logic.test.ts`) and check tier for level 4 build
+
+- **Rule tests:**
+  - `fitting` over all 120 ribbons gives `['ABXCY']` for `LEVEL4_PALE_LAST` and `['ABYCX']` for `LEVEL4_DARK_LAST`.
+  - `whyNot` gives a reason for all 119 wrong ribbons in both level-4 states (100 stack, 17 cut, 2 cover, 0 cross), exercising `cut` on layer C.
+  - `hintsToFit` histogram `[1, 10, 35, 50, 24]` in both level-4 states; `openingSet(4, cross)` has 35 ribbons each needing 2 hints.
+  - `rightAnswer` returns `'yes'` with sand on the cliff; `answer(s, 'yes')` reaches `'done'`; `answer(s, 'unsure')` counts one miss once, keeps `step === 'sure'`, and returns the swapped-rocks `brokenNeighbour` whose `whyNot` breaks `cut` on C.
+  - `makeRound(4, rng)` draws `opening` from `openingSet(4, round.cross!)` and generates both `cross` truths across seeds; levels 1–3 tests remain green and unchanged.
+- **Check tier:** new-level tier on the existing five-card interaction (`npm run typecheck`, `outcrop-detective` logic/voice/howto/game-docs tests, one filtered `outcropdetective` browser play at level 4 at `390 × 625` including one wrong Check, one wrong *Not enough to tell* showing the swapped story and red C ring, *Yes, only this story* and sticker, `fingerdemo` at level 4, and one upright screenshot).
+
 ## Source check
 
-Nothing new was opened for this packet. The study's opened anchors stand as it recorded them: NGSS 4-ESS1-1 (rock patterns as evidence of landscape change), NGSS MS-ESS2-2 (compressed time must be disclosed, so Play is a story, not a rate) and the USGS *Geologic Time, Then and Now* page (layer relationships order events; numerical ages need other evidence; *older is lower* belongs to the stated undisturbed model only). The cliff, its rules, the cards and the accounting are invented game rules, checked here by enumerating all 24 ribbons in each observation state. Solving the case shows that the player ordered this cliff's events and said what its visible contacts support; it is not evidence about geology understanding in general.
+Nothing new was opened for this packet. The study's opened anchors stand as it recorded them: NGSS 4-ESS1-1 (rock patterns as evidence of landscape change), NGSS MS-ESS2-2 (compressed time must be disclosed, so Play is a story, not a rate) and the USGS *Geologic Time, Then and Now* page (layer relationships order events; numerical ages need other evidence; *older is lower* belongs to the stated undisturbed model only). The cliff, its rules, the cards and the accounting are invented game rules, checked here by enumerating all 24 ribbons in each observation state (levels 1–2) and all 120 ribbons in each level-3 and level-4 observation state. Solving the case shows that the player ordered this cliff's events and said what its visible contacts support; it is not evidence about geology understanding in general.

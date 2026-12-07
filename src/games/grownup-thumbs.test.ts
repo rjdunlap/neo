@@ -21,8 +21,16 @@ import {
   planFor as hopPlan,
   twoLayout,
 } from './frog-hop/logic';
+import { R as BUBBLE_R, RESTART as BUBBLE_RESTART } from './bubble-cannon/logic';
 import { gemLayout } from './gem-swap/game';
-import { BUTTON as ORBIT_BUTTON, orbitLayout } from './orbit-garden/layout';
+import {
+  BUTTON as ORBIT_BUTTON,
+  BUTTON_4 as ORBIT_BUTTON_4,
+  NUDGE_BUTTON as ORBIT_NUDGE,
+  orbitLayout,
+  SLIDER_HANDLE as ORBIT_SLIDER,
+  TOSS_SIZE as ORBIT_TOSS,
+} from './orbit-garden/layout';
 import {
   chartLayout as observatoryLayout,
   targetsOf as observatoryTargets,
@@ -41,6 +49,7 @@ import {
   pathsFixture,
 } from './relay-woods/logic';
 import { layout as welcomeLayout } from './welcome-ways/layout';
+import { row as zoomRow, zoomLayout } from './zoom-walk/logic';
 import { planFor as welcomePlan } from './welcome-ways/logic';
 import { LEVELS as gemLevels, planFor as gemPlan } from './gem-swap/logic';
 import { layout as harborLayout } from './harbor-orders/layout';
@@ -100,7 +109,7 @@ import { frameFor } from './ribbon-workshop/frame';
 import { UNIT } from './ribbon-workshop/logic';
 import { flatLayout, flatTargets } from './sorting-machine/flat';
 import { isFlat, LEVELS as machineLevels, machineLayout } from './sorting-machine/logic';
-import { comebackLayout } from './species-comeback/game';
+import { comebackLayout } from './species-comeback/layout';
 import { makeRound as makeComeback, PLANS as comebackPlans } from './species-comeback/logic';
 import { touchLayout as bedLayout } from './sudoku-garden/layout';
 import { LEVELS as bedLevels, planFor as bedPlan } from './sudoku-garden/logic';
@@ -201,6 +210,9 @@ import { hopLayout as wordHopLayout, planRound as wordHopPlan } from './word-hop
 import { bumperLayout } from './letter-bumpers/logic';
 import { rallyLayout } from './rhyme-rally/logic';
 import { herdLayout, planRound as herdPlan } from './word-herd/logic';
+import { planRound as stackPlan, stackLayout } from './word-stack/logic';
+import { kitchenLayout, planRound as kitchenPlan } from './word-kitchen/logic';
+import { routeLayout as packRouteLayout } from './pack-unpack/logic';
 /**
  * The smallest thing a thumb has to hit in each upright grown-up game, at the grown-up band's levels on a 390 × 844 phone
  * (roadmap recommendation 6, docs/definitions/phone-portrait.md#thumb-sizes-of-the-upright-grown-up-games-measured-2026-11-18). Each entry
@@ -269,6 +281,33 @@ const MEASURE: Record<string, () => Size[]> = {
         ...p.board.stumps.map((s): Size => ['stump', side(l.cells[s])]),
       ];
     }),
+  'word-stack': () =>
+    // Level 4, both boards: the twelve letter tiles, the back arrow, the block button and Go.
+    [0.1, 0.9].flatMap((r) => {
+      const l = stackLayout(v, stackPlan(4, () => r).board)!;
+      return [
+        ...l.tiles.map((b): Size => ['letter tile', side(b)]),
+        ['back arrow', side(l.back)] as Size,
+        ['block button', side(l.make)] as Size,
+        ['go', side(l.go)] as Size,
+      ];
+    }),
+  'word-kitchen': () =>
+    // Level 4, both boards: the two order cards, the tray slots, the back arrow and every letter tile.
+    [0.1, 0.9].flatMap((r) => {
+      const l = kitchenLayout(v, kitchenPlan(4, () => r).rack.length)!;
+      return [
+        ...l.cards.map((b): Size => ['order card', side(b)]),
+        ...l.slots.map((b): Size => ['tray slot', side(b)]),
+        ['back arrow', side(l.back)] as Size,
+        ...l.tiles.map((b): Size => ['letter tile', side(b)]),
+      ];
+    }),
+  'pack-unpack': () => {
+    // Level 4: the six stop tiles (each tile is the tap target) and Go.
+    const l = packRouteLayout(v)!;
+    return [...l.tiles.map((b): Size => ['stop tile', side(b)]), ['go', side(l.go)]];
+  },
   'letter-bumpers': () => {
     // Levels 4–5 keep the school table: the three launch pads, the tilt arrows and Shoot.
     const l = bumperLayout(v)!;
@@ -329,8 +368,14 @@ const MEASURE: Record<string, () => Size[]> = {
     // Level 6: the eleven landings (the request card is a picture; tapping it replays the ask).
     return [...seaShaft(v)!.landings.values()].map((b): Size => ['landing', side(b)]);
   },
-  // Levels 1–2 share one layout: the three toss buttons (the garden is a picture).
-  'orbit-garden': () => orbitLayout(v).buttons.map((): Size => ['toss button', ORBIT_BUTTON]),
+  // Levels 1–3: toss buttons; level 4: slider handle, −/+ nudge buttons and Toss.
+  'orbit-garden': () => [
+    ...orbitLayout(v).buttons.map((): Size => ['toss button', ORBIT_BUTTON]),
+    ...orbitLayout(v, 4).buttons.map((): Size => ['toss button', ORBIT_BUTTON_4]),
+    ['slider handle', ORBIT_SLIDER] as Size,
+    ['nudge', ORBIT_NUDGE] as Size,
+    ['toss', Math.min(ORBIT_TOSS.w, ORBIT_TOSS.h)] as Size,
+  ],
   'orchard-rows': () => {
     // Level 10: the three baskets, fewer, more and Most ways (the row card is a picture).
     const l = orchardBaskets(v, 10)!;
@@ -444,8 +489,8 @@ const MEASURE: Record<string, () => Size[]> = {
     ] as Size[];
   },
   'bunny-patches': () => {
-    // Level 3, the grown-up band's only level: the 6 × 6 meadow, Hint and Lamp. A board that fits never slides.
-    const l = bunnyLayout(v, bunnySize(3));
+    // The smallest squares of grown-up levels 3–5 and the Hint/Lamp controls.
+    const l = bunnyLayout(v, bunnySize(5));
     return [
       ['meadow square', l.cell],
       ['button', Math.min(bunnyButton.w, bunnyButton.h)],
@@ -522,6 +567,11 @@ const MEASURE: Record<string, () => Size[]> = {
       ['button', Math.min(side(l.tabs.key), side(l.tabs.help), side(l.prev))],
     ];
   },
+  // Levels 5–6: bubbles 100 across on a board that is never scaled, and level 6's Start again button.
+  'bubble-cannon': () => [
+    ['bubble', BUBBLE_R * 2],
+    ['button', Math.min(BUBBLE_RESTART.w, BUBBLE_RESTART.h)],
+  ],
   'gem-swap': () => [
     ...grown(gemLevels.grownup!).map((level): Size => ['gem', gemLayout(v, gemPlan(level).size).pitch]),
     ['button', 88],
@@ -818,6 +868,20 @@ const MEASURE: Record<string, () => Size[]> = {
       ['button', side(l.cross)],
     ];
   },
+  'zoom-walk': () => {
+    // Levels 4–5 (the grown-up band): the slider handle, level 5's five cards and Check, and the things in the scene.
+    return [4, 5].flatMap((level) => {
+      const l = zoomLayout(v, level)!;
+      return [
+        ['handle', l.handle],
+        ...l.cards.map((c): Size => ['card', side(c)]),
+        ...(l.check ? [['button', side(l.check)] as Size] : []),
+        ...Array.from({ length: l.stops }, (_, i) => zoomRow(l.scene, i + 1, l.stops).touch).flatMap((t) =>
+          t.map((x): Size => ['thing', side(x.box)]),
+        ),
+      ] as Size[];
+    });
+  },
   'workshop-detective': () => {
     const l = workshopDetectiveLayout(v);
     return [
@@ -914,7 +978,7 @@ const MEASURE: Record<string, () => Size[]> = {
  * smallest square of a board that slides (allowed under the comfort line by the grown-up band rule).
  */
 const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
-  'bunny-patches': { px: 50.8, what: 'button' },
+  'bunny-patches': { px: 40.6, what: 'meadow square' },
   campsite: { px: 47.2, what: 'big camp square' },
   'drift-cards': { px: 55.9, what: 'drift target' },
   'fruit-sums': { px: 55.9, what: 'fruit' },
@@ -925,7 +989,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'example-express': { px: 50.8, what: 'button' },
   'measuring-post': { px: 50.8, what: 'button' },
   'bond-beads': { px: 56.9, what: 'button' },
-  'orbit-garden': { px: 76.2, what: 'toss button' },
+  'orbit-garden': { px: 44.7, what: 'slider handle' },
   'orchard-rows': { px: 55.9, what: 'basket' },
   'paint-mixer': { px: 55.9, what: 'button' },
   'sprout-shuffle': { px: 65, what: 'close' },
@@ -939,6 +1003,7 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'domino-pond': { px: 50.8, what: 'tray' },
   'fence-the-field': { px: 50.8, what: 'rail' },
   'frog-hop': { px: 52.8, what: 'lily pad' },
+  'bubble-cannon': { px: 48.8, what: 'button' },
   'gem-swap': { px: 44.7, what: 'button' },
   'box-balance': { px: 44.7, what: 'pile' },
   'mixing-room': { px: 48.8, what: 'button' },
@@ -989,15 +1054,19 @@ const THUMBS: Record<string, { px: number; what: string; slides?: number }> = {
   'word-code': { px: 44.7, what: 'key' },
   'word-herd': { px: 52.8, what: 'letter tile' },
   'word-hop': { px: 60.9, what: 'back arrow' },
+  'word-kitchen': { px: 52.8, what: 'tray slot' },
+  'pack-unpack': { px: 56.9, what: 'go' },
+  'word-stack': { px: 52.8, what: 'letter tile' },
   'word-search': { px: 44.2, what: 'letter square', slides: 32.5 },
   'word-trails': { px: 63, what: 'map square' },
   'workshop-detective': { px: 45.7, what: 'mark toggle' },
+  'zoom-walk': { px: 48.8, what: 'card' },
 };
 
 /** About a comfortable thumb, in CSS pixels (roadmap recommendation 6). */
 const COMFORT = 44;
 /** The games with a fixed target under the comfort line. */
-const UNDER = ['crossword', 'jar-clues', 'sudoku-garden'];
+const UNDER = ['bunny-patches', 'crossword', 'jar-clues', 'sudoku-garden'];
 /** Under the line but eased: a lens lifts the touched number above the thumb (Jar Clues and Sudoku Garden, 2026-11-24), so READY no longer queues a fix for it. */
 const LENSED = ['jar-clues', 'sudoku-garden'];
 
@@ -1037,7 +1106,7 @@ describe('Thumb sizes of the upright grown-up games at 390 × 844', () => {
     for (const t of Object.values(THUMBS))
       expect(Math.min(t.px, t.slides ?? t.px)).toBeGreaterThanOrEqual(thumbPx(64));
     expect(Object.keys(THUMBS).filter((id) => THUMBS[id].px < COMFORT - 0.5)).toEqual(UNDER);
-    // Ten familiar columns fit upright at 69 units per key. Clue controls and board squares retain 88 units here.
-    expect(UNDER.filter((id) => !LENSED.includes(id))).toEqual(['crossword']);
+    // Bunny Patches fits all eight columns at 80 units. Crossword fits ten familiar keys at 69 units each.
+    expect(UNDER.filter((id) => !LENSED.includes(id))).toEqual(['bunny-patches', 'crossword']);
   });
 });

@@ -712,12 +712,12 @@ describe('Animal Snack', () => {
   });
 
   describe("the pet's turn at the end (dive slice 9)", () => {
-    const here = { saved: true, guideShown: true, demo: false, couch: false };
+    const here = { saved: true, canWalkIn: true, demo: false, couch: false };
 
-    it('is offered only for a pet she has, with the guide on screen, in her own touch round', () => {
+    it('is offered only for a pet she has, when it can walk in, in her own touch round', () => {
       expect(petTurn(here)).toBe(true);
       expect(petTurn({ ...here, saved: false })).toBe(false);
-      expect(petTurn({ ...here, guideShown: false })).toBe(false);
+      expect(petTurn({ ...here, canWalkIn: false })).toBe(false);
       expect(petTurn({ ...here, demo: true })).toBe(false);
       expect(petTurn({ ...here, couch: true })).toBe(false);
     });

@@ -11,6 +11,9 @@ import { isSilent, music } from '../../audio/music';
 import { onBoing, sfx } from '../../audio/sfx';
 import { soundCount } from '../../audio/sound-count';
 import { voice, type LineVars } from '../../audio/voice';
+import { meadowHintCount } from '../../content/finished-meadows';
+import { PAR_MEADOWS } from '../../games/bunny-patches/par-meadows';
+import { label } from '../../ui/text';
 import { cleanCreation, type Creation } from '../../content/creations';
 import { entryById, type JournalEntry } from '../../content/journal';
 import { briefResult, celebrationSkip, celebrationSkippable } from '../../content/brief-result';
@@ -221,6 +224,7 @@ export class GameScene extends Scene {
   private readonly resultPetOffset = { y: 300 };
   private resultStar: ReturnType<typeof makeCompanion> | null = null;
   private resultSticker: Container | null = null;
+  private meadowResult: Text | null = null;
   private resultPill: Container | null = null;
   /** Shells this round earned (the progression loop): 0 for a band that does not earn them, or at the day's cap. */
   private shellsEarned = 0;
@@ -337,7 +341,7 @@ export class GameScene extends Scene {
     this.track(this.pet);
     this.help.alpha = 0.6;
     this.ui.addChild(this.caption, this.hearAgain, this.home, this.help);
-    this.place = captionPlace(this.view, this.captionOn());
+    this.place = this.roundCaption(this.view);
     onBoing(this.sawBoing);
     this.ring.visible = false;
     window.addEventListener('pointerdown', this.touchDown, true);
@@ -438,6 +442,8 @@ export class GameScene extends Scene {
       childName: store.data.profile.name,
       petName: store.companion?.name ?? null,
       myWords: store.data.myWords,
+      finishedMeadows:
+        this.mod.id === 'bunny-patches' && this.level === 5 ? store.data.finishedMeadows : undefined,
       track: (o) => this.track(o),
       untrack: (o) => this.untrack(o),
       instruct: (id, vars) => {
@@ -577,9 +583,17 @@ export class GameScene extends Scene {
     return captionShows(this.band, store.data.settings);
   }
 
+  private roundCaption(view: View) {
+    return captionPlace(
+      view,
+      this.captionOn(),
+      view.upright ? undefined : this.mod.captionBubbleWidth?.(this.level),
+    );
+  }
+
   resize(view: View) {
     // The caption sits outside the board: the game gets the screen less the band, and the round's chrome moves with it.
-    const place = (this.place = captionPlace(view, this.captionOn()));
+    const place = (this.place = this.roundCaption(view));
     this.caption.layout(place);
     this.stage.x = this.particles.x = place.dx;
     this.game?.resize(place.game);
@@ -599,7 +613,7 @@ export class GameScene extends Scene {
         .then(() => !this.gone && this.app.scene === this && this.begin());
     } else if (this.game) this.begin();
     else if (this.mix.inMix()) void this.sayStop();
-    else void voice.say(this.mod.titleLine);
+    else this.sayIntro();
   }
 
   /**
@@ -779,7 +793,7 @@ export class GameScene extends Scene {
     const labels = pauseLabels(
       this.mod.bands,
       { restart: !!game.restart, hint: !!game.askForHint },
-      game.hintLabel ? { ...couch, hint: game.hintLabel } : couch,
+      { restart: game.restartLabel ?? couch?.restart, hint: game.hintLabel ?? couch?.hint },
     );
     const actions: PauseAction[] = [];
     if (labels.restart) actions.push({ label: labels.restart, run: () => game.restart?.() });
@@ -821,7 +835,8 @@ export class GameScene extends Scene {
         : undefined;
     const hear = () => {
       voice.stop();
-      void voice.say(mod.titleLine);
+      if (mod.demoNarration?.(this.level)) this.helpCard?.currentDemo?.restart();
+      this.sayIntro();
     };
     const intro: HowToIntro = {
       icon: () => mod.hubIcon(),
@@ -849,6 +864,7 @@ export class GameScene extends Scene {
         const shown = this.demoAt(this.level);
         if (shown) audio.hush(true);
         card.show(info, shown);
+        if (shown && mod.demoNarration?.(this.level)) this.sayIntro();
       };
     }
     // The bot's sounds sit lower behind the spoken title; the card gives them back when it closes.
@@ -858,6 +874,11 @@ export class GameScene extends Scene {
     card.layout(this.view);
     this.helpCard = card;
     this.ui.addChild(card);
+  }
+
+  private sayIntro() {
+    const line = this.helpCard?.currentDemo ? this.mod.demoNarration?.(this.level) : undefined;
+    void voice.say(line ?? this.mod.titleLine);
   }
 
   /**
@@ -879,8 +900,10 @@ export class GameScene extends Scene {
     if (level === this.level) return;
     const info = howToFor(this.mod, level);
     if (!info) return;
+    const narrated = this.mod.demoNarration?.(this.level);
     this.level = level;
     card.show(info, this.demoAt(level, card.currentDemo));
+    if (narrated || this.mod.demoNarration?.(level)) this.sayIntro();
     this.setOrientation();
     this.app.applyView();
   }
@@ -1056,6 +1079,17 @@ export class GameScene extends Scene {
     else if (this.story) store.completeStep(this.story.step, this.story.story ?? 'picnic');
     const seed = randomSeed();
     store.addSticker(this.mod.id, seed);
+    if (this.mod.id === 'bunny-patches' && this.level === 5 && band === 'grownup') {
+      const meadow = PAR_MEADOWS.find(({ id }) => id === result.meadowId);
+      if (meadow) {
+        store.recordMeadow(meadow.id, hints);
+        this.meadowResult = label(
+          `Meadow ${meadow.id}  ·  Hints ${meadowHintCount(hints)}  ·  Par ${meadow.par}`,
+          32,
+        );
+        this.meadowResult.eventMode = 'none';
+      }
+    }
     this.shellsEarned = store.earnShells(this.mod.id, dayKey(new Date()));
     // Stamps belong to the games of the player's own band, read from that band's ladder whatever level this round played.
     const own = store.data.profile.band;
@@ -1134,6 +1168,11 @@ export class GameScene extends Scene {
     if (backdrop) void this.tw.to(backdrop, { alpha: 1 }, { duration: fade });
     await skip.pass(this.tw.to(veil, { alpha: 1 }, { duration: fade }));
     void this.tw.to(this.resultPetOffset, { y: 0 }, { duration: 0.6, ease: ease.outBack });
+    if (this.meadowResult) {
+      const { sticker } = resultSpots(this.view);
+      this.meadowResult.position.set(sticker.x, sticker.y - 100);
+      layer.addChild(this.meadowResult);
+    }
     const colors = RAINBOW.map((c) => swatch[c].fill);
     const cannon = {
       kind: 'confetti' as const,
@@ -1455,6 +1494,7 @@ export class GameScene extends Scene {
     this.resultStar?.position.set(view.w / 2, view.h - 20 + this.resultPetOffset.y);
     const at = resultSpots(view, !!this.after?.house, !!this.after?.next);
     this.resultSticker?.position.set(at.sticker.x, at.sticker.y);
+    this.meadowResult?.position.set(at.sticker.x, at.sticker.y - 100);
     this.resultPill?.position.set(at.pill.x, at.pill.y);
     const a = this.after;
     if (!a) return;

@@ -1,0 +1,5 @@
+# 2026-12-05 — Lost Layers level 3: A third cliff
+
+**Changed:** Lost Layers level 3 (school and grown-up, 1–3) per [the definition](../definitions/lost-layers-3.md): `logic.ts` (`q`/`qRow`, three cliff cards in `case.looks`, `cliffColumn`, `cliff-tie`, `tied-now`), `game.ts` (cliff cards, Lay it, third column, landscape shift), level-scoped `howto.ts`, `voice.ts` lines, level-3 tests in `logic.test.ts` and `upright.test.ts`, and a level-3 play in `scripts/browser/suites/lost-layers-play.mjs`. Phone screenshots at 390x844 in `docs/screenshots/lost-layers-3/`.
+**Ran:** typecheck; `vitest` on `src/games/lost-layers` (logic and upright, with the new level-3 tests), `src/content` and `scripts/voice-clips` (488 passed); eslint; `BROWSER_SUITE=lostlayers` (level-3 play: red It fits, both rows, Can't tell before the lay free, Kelp Ledge lay miss and tap-close, requested hint, bot finishes; 2 misses, 1 hint); `BROWSER_SUITE=fingerdemo FINGER_ONLY=lost-layers FINGER_LEVELS=3` (18.4 s).
+**Not run:** `npm run build` (deferred to PR CI), full `npm test` (deferred to PR CI).

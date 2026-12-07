@@ -1,0 +1,7 @@
+# 2026-12-06 — Life Story Lab level 4, Two kinds of growing (PR #2877)
+
+**Changed:** `life-story-lab` level 4 *Two kinds of growing* (school {3,4}): a separate grasshopper scene (`hopper.ts`, `hopper-game.ts`, `hopper-art.ts`) with a three-stage ribbon and strip, the nymph → adult pair (wings, size) and the monarch and grasshopper rows; sixteen `life.four.*` lines on device speech; level-4 how-to steps, goal, finish and note; the lifestorylab suite gains level 4 (`LIFE_FROM=4` starts there).
+
+**Ran:** `npm run typecheck`, `npm run format:check`, eslint on the game folder and the suite (the whole-repo lint ran out of memory on this Mac; CI lints everything); vitest on `src/games/life-story-lab` (133 tests, including the hopper rules, hint play-through from every cut, and the ribbon, pair and rows layouts on every upright and landscape view), `src/content` and `src/games/registry.test.ts`; `npm run build`; `BROWSER_SUITE=lifestorylab` on a dev server (levels 1–3 unchanged, then level 4 at 390×844 upright: three snaps, one tap on nothing then the wings, Show me for the size, two wrong cards nudged, Show me for the chrysalis, the nymph tapped, saved 0 misses, 2 hints; screenshots `life-story-lab-4-nymph`, `-pair`, `-rows`); `BROWSER_SUITE=fingerdemo FINGER_ONLY=life-story-lab FINGER_LEVELS=4` (finished in 21.6 s).
+
+**Not run:** the full `npm test` locally (PR CI runs it); landscape browser play of level 4 (covered by the layout unit tests only); offline checks (no persistence or asset change).

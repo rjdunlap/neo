@@ -265,5 +265,124 @@ export function createSuite({ page, ready, scene, finished, screenshot, log, lau
     assert.deepEqual(last, { misses: 1, hints: 1, level: 2 });
     log('workshop detective level 2: a test left two notes, one miss, the narrowed Check, one hint, closed');
   }
-  return { workshopDetectivePlay, workshopDetectiveThreePlay };
+  /**
+   * Level 3, We cannot tell, upright at 390 × 844 with captions: a pegged "cannot tell" lamp (press We cannot tell
+   * too early for a miss naming the splitting test, try it, mark, press We cannot tell and finish with one sticker),
+   * then a one-note pegged lamp closing by Check.
+   */
+  async function workshopDetectiveFourPlay() {
+    const id = 'workshop-detective';
+    const game = 'neo.scene.game';
+    const tap = (expression) =>
+      page
+        .evaluate((expression) => kit.tapOn(Function(`return (${expression})`)()), expression)
+        .then(() => page.waitForTimeout(145));
+    const state = () =>
+      page.evaluate(() => {
+        const g = neo.scene.game;
+        const rule = {
+          shell: { blue: 'joined', pink: 2, green: 'joined', orange: 'joined', teal: 0, lavender: 1 },
+          star: { blue: 'joined', pink: 'joined', green: 0, orange: 'joined', teal: 2, lavender: 0 },
+        }[g.look.trio][g.look.shade];
+        return {
+          counts: { misses: g.counts.misses, hints: g.counts.hints },
+          marks: [...g.marks],
+          records: g.records.map((r) => r.join('')),
+          setting: g.setting.join(''),
+          opened: g.opened,
+          peg: g.peg ? [...g.peg] : null,
+          rule,
+          status: g.status.text,
+        };
+      });
+    const setMarks = async (want) => {
+      for (const n of [0, 1, 2])
+        if ((await state()).marks[n] !== want[n])
+          await tap(`${game}.toggles[${n}][${want[n] === 'fits' ? 0 : 1}].node`);
+      assert.deepEqual((await state()).marks, want);
+    };
+    const check = () => tap(`${game}.checkButton.node`);
+    const claim = () => tap(`${game}.cannotTellButton.node`);
+    const stickers = () =>
+      page.evaluate((id) => kit.store.data.stickers.filter((s) => s.game === id).length, id);
+    const launchLook = async (wantJoined) => {
+      for (let i = 0; i < 30; i++) {
+        await launch(id, 3, 'Mia', 'grownup');
+        await page.waitForFunction(() => neo.scene.game?.records?.length === 2);
+        const s = await state();
+        if (s.peg && (wantJoined ? s.rule === 'joined' : typeof s.rule === 'number')) return s;
+        await page.evaluate((id) => {
+          kit.store.stats(id).plays++;
+        }, id);
+      }
+      throw new Error(`Could not find level 3 pegged look (wantJoined=${wantJoined})`);
+    };
+
+    await page.evaluate(() => {
+      kit.store.data.settings.howToCards = false;
+      kit.store.data.settings.showWords = true;
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    // Part 1: pegged "cannot tell" lamp.
+    const before1 = await stickers();
+    let s = await launchLook(true);
+    assert.deepEqual(s.records, ['000', '111']);
+    // We cannot tell is latched before the opening Check: free.
+    await claim();
+    s = await state();
+    assert.equal(s.opened, false);
+    assert.deepEqual(s.counts, { misses: 0, hints: 0 });
+    // Opening Check passes.
+    await setMarks(['fits', 'fits', 'fits']);
+    await check();
+    s = await state();
+    assert.equal(s.opened, true);
+    // Press We cannot tell too early: one miss naming the splitting test.
+    await claim();
+    s = await state();
+    assert.deepEqual(s.counts, { misses: 1, hints: 0 });
+    assert.match(s.status, /would tell the .* note from the .* note\. Try it\./);
+    // Flip one joined lever and verify both joined levers move together, then flip back and test the free lever up.
+    const free = [0, 1, 2].find((n) => !s.peg.includes(n));
+    await tap(`${game}.levers[${s.peg[0]}].node`);
+    s = await state();
+    assert.equal(s.setting[s.peg[0]], '1');
+    assert.equal(s.setting[s.peg[1]], '1');
+    // Try joined pair up, free down (splits the free note from the joined pair).
+    await tap(`${game}.tryButton.node`);
+    s = await state();
+    assert.deepEqual(s.records, ['000', '111', s.peg.includes(0) ? '110' : '011']);
+    // Mark joined pair fits, free out.
+    await setMarks([0, 1, 2].map((n) => (n === free ? 'out' : 'fits')));
+    await screenshot('workshop-detective-three-pegged');
+    // Check on the inseparable pair says narrowed + "Can any setting tell them apart?", free.
+    await check();
+    s = await state();
+    assert.match(s.status, /Can any setting tell them apart\?/);
+    assert.deepEqual(s.counts, { misses: 1, hints: 0 });
+    // Press We cannot tell and finish with one sticker.
+    await claim();
+    await finished(id);
+    assert.equal(await stickers(), before1 + 1);
+
+    // Part 2: one-note pegged lamp closing by Check.
+    const before2 = await stickers();
+    s = await launchLook(false);
+    await setMarks(['fits', 'fits', 'fits']);
+    await check();
+    const truth = s.rule;
+    const free2 = [0, 1, 2].find((n) => !s.peg.includes(n));
+    assert.equal(truth, free2);
+    await tap(`${game}.levers[${free2}].node`);
+    await tap(`${game}.tryButton.node`);
+    await setMarks([0, 1, 2].map((n) => (n === truth ? 'fits' : 'out')));
+    await check();
+    await finished(id);
+    assert.equal(await stickers(), before2 + 1);
+    log(
+      'workshop detective level 3: pegged cannot-tell and pegged one-note lamps closed with one sticker each',
+    );
+  }
+  return { workshopDetectivePlay, workshopDetectiveThreePlay, workshopDetectiveFourPlay };
 }

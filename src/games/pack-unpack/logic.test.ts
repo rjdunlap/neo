@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { Rng } from '../../engine/random';
 import {
   LEVEL_BOARDS,
+  AUTHORED_ROUTE,
   PackRound,
+  RouteRound,
   delivers,
+  deliveringOrders,
+  describeLevel,
+  orderings,
+  routeBoard,
+  routeDelivers,
+  runRoute,
   planRound,
   runTrip,
   solve,
@@ -201,5 +210,92 @@ describe('a round', () => {
       r.cards = r.answer.map((c, j) => (j === i ? 'PACK' : c));
       expect(r.go()).toMatchObject({ miss: true });
     }
+  });
+});
+
+describe('level 4, Which way round', () => {
+  const S = AUTHORED_ROUTE.stops;
+  const named = (...names: string[]) =>
+    names.map((n) =>
+      S.findIndex((s) => (s.kind === 'give' ? s.place : s.kind === 'want' ? s.friend : 'bench') === n),
+    );
+
+  it('is the grown-up rung, named', () => {
+    expect(describeLevel(4)).toBe('Which way round');
+  });
+
+  it('the authored board delivers in 14 of 720 orders, the listed route among them, reading order not', () => {
+    expect(orderings(6)).toHaveLength(720);
+    expect(deliveringOrders(S)).toHaveLength(14);
+    expect(routeDelivers(S, named('market', 'orchard', 'bear', 'bench', 'dog', 'cat'))).toBe(true);
+    expect(routeDelivers(S, [0, 1, 2, 3, 4, 5])).toBe(false);
+  });
+
+  it('the crate is a stack: Bear digs the bun out from under the fish and apples, the bench puts them back in order', () => {
+    const steps = runRoute(S, named('market', 'orchard', 'bear', 'bench', 'dog', 'cat'));
+    expect(steps[2].result).toEqual({ kind: 'unpacked', taken: ['BUN'], loose: ['APPLES', 'FISH'] });
+    expect(steps[2].load).toEqual({ crate: [], loose: ['APPLES', 'FISH'] });
+    expect(steps[3].result).toEqual({ kind: 'repacked', goods: ['FISH', 'APPLES'] });
+    expect(steps[3].load.crate).toEqual(['FISH', 'APPLES']);
+  });
+
+  it('a friend whose good is loose or not packed yet, or the bench with nothing loose, stops the trip', () => {
+    expect(runRoute(S, named('cat')).at(-1)!.result).toEqual({
+      kind: 'unmet',
+      friend: 'cat',
+      goods: ['FISH'],
+    });
+    expect(runRoute(S, named('market', 'bear', 'cat')).at(-1)!.result).toMatchObject({ kind: 'unmet' });
+    expect(runRoute(S, named('bench')).at(-1)!.result).toEqual({ kind: 'idle', card: 'REPACK' });
+  });
+
+  it('over seeds 1–300: boards deliver in 1 to 14 orders, reading order fails, three different goods, each wanted good on the board', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const b = routeBoard(
+        (
+          (g) => () =>
+            g.next()
+        )(new Rng(seed)),
+      );
+      const n = deliveringOrders(b.stops).length;
+      expect(n, `seed ${seed}`).toBeGreaterThanOrEqual(1);
+      expect(n, `seed ${seed}`).toBeLessThanOrEqual(14);
+      expect(routeDelivers(b.stops, [0, 1, 2, 3, 4, 5]), `seed ${seed}`).toBe(false);
+      const sold = b.stops.flatMap((s) => (s.kind === 'give' ? s.goods : []));
+      expect(new Set(sold).size).toBe(3);
+      for (const s of b.stops) if (s.kind === 'want') expect(sold).toContain(s.goods[0]);
+      expect(b.stops.filter((s) => s.kind === 'bench')).toHaveLength(1);
+    }
+  });
+
+  it('an unnumbered tile speaks first and numbers on the second tap; a numbered one clears it and later ones, free', () => {
+    const r = new RouteRound(AUTHORED_ROUTE);
+    expect(r.tapTile(1)).toMatchObject({ kind: 'say' });
+    expect(r.tapTile(1)).toEqual({ kind: 'numbered', n: 1 });
+    r.tapTile(0);
+    r.tapTile(0);
+    r.tapTile(2);
+    r.tapTile(2);
+    expect(r.order).toEqual([1, 0, 2]);
+    expect(r.tapTile(0)).toEqual({ kind: 'cleared', removed: 2 });
+    expect(r.order).toEqual([1]);
+    expect(r.tapTile(0)).toMatchObject({ kind: 'say' });
+    expect(r.go()).toEqual({ kind: 'needNumbers' });
+    expect(r.misses + r.hints).toBe(0);
+  });
+
+  it('a stopped trip is one miss and every second lights the next tap; the hint leads to delivery from any plan', () => {
+    const r = new RouteRound(AUTHORED_ROUTE);
+    for (const i of r.wrongOrder) (r.tapTile(i), r.tapTile(i));
+    expect(r.go()).toMatchObject({ delivered: false, glow: false });
+    expect(r.go()).toMatchObject({ delivered: false, glow: true });
+    expect([r.misses, r.hints]).toEqual([2, 1]);
+    for (let k = 0; k < 40 && !r.done; k++) {
+      const m = r.nextMove()!;
+      if ('tile' in m) r.tapTile(m.tile);
+      else expect(r.go()).toMatchObject({ delivered: true });
+    }
+    expect(r.done).toBe(true);
+    expect(r.misses).toBe(2);
   });
 });

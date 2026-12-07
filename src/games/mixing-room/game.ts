@@ -256,7 +256,7 @@ class Round implements Game {
     const title = at(label('Sample', 26, ink), 0, -sb.h / 2 + 24);
     const sampleGlass = at(glass(swatchFor(c.pots, c.target)!, sb.h * 0.48), -sb.w * 0.25, 6);
     const recipe = at(countsRow(c.pots, c.target, 30), sb.w * 0.16, 6);
-    const hear = at(label('Tap to hear', 18, swatch.purple.line, '500'), 0, sb.h / 2 - 20);
+    const hear = at(label('Tap to hear', 22, swatch.purple.line, '500'), 0, sb.h / 2 - 20);
     position(
       this.sample,
       sb,
@@ -292,7 +292,7 @@ class Round implements Game {
     if (c.limited) {
       vatParts.push(
         at(meterArt(used, c.capacity, vb.w - 40), 0, vb.h / 2 - 46),
-        at(label(`Room left ${room(c, this.pours)} of ${c.capacity}`, 18, ink, '500'), 0, vb.h / 2 - 20),
+        at(label(`Room left ${room(c, this.pours)} of ${c.capacity}`, 22, ink, '500'), 0, vb.h / 2 - 20),
       );
     }
     this.vat.position.set(vb.x, vb.y);

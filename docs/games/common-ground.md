@@ -8,8 +8,8 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1–3 |
-| grown-up | 3–4 |
+| school | 1, 2, 3, 5 |
+| grown-up | 3–5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -17,12 +17,13 @@
 | 2 | A request changed: the friend asks for the basket on a different side, so revise the room |
 | 3 | Two residents: place a drawing and a drum so both friends’ needs are kept, then choose a plan |
 | 4 | Three residents: a drawing, drums and a reading chair on a bigger floor, a clear way from the door, and three wishes that cannot all be kept |
+| 5 | Guess or ask: check which cards are guesses before arranging the room |
 
 <!-- end generated -->
 
 **Starts as:** a friend comes to visit and states two requests: the cushion by the window (or door) and the book basket right beside it. She drags a cushion, a basket and an optional plant onto a 2 × 3 floor, presses Visit, and the friend sits down to read. The learning purpose is designing for someone else from what they said: many rooms keep the same promise.
 
-**Grows into:** level 2, built: after the first Visit the friend asks for the basket on a different side ([definition](../definitions/common-ground-2.md)); a dashed outline marks the old place, Undo steps back, and misses and hints count across both Visits. Level 3, built (`school` 1–3, `grownup` 3): two residents share the floor ([definition](../definitions/common-ground-3.md)). A drawer needs the window and a drummer needs the drums not right beside the drawing; each also has a wish (the shelf, the doorway) that is never a need. Eight plans keep both needs, and no plan serves both wishes: trying for both is shown, not counted a miss, and *Keep this plan* finishes whichever wish the plan serves. Level 4, built (`grownup` 3–4): three residents on a 3 × 3 floor ([definition](../definitions/common-ground-4.md)), where a reader needs quiet and a walkway must stay clear from the doorway, so any two wishes can be kept but never all three.
+**Grows into:** level 2, built: after the first Visit the friend asks for the basket on a different side ([definition](../definitions/common-ground-2.md)); a dashed outline marks the old place, Undo steps back, and misses and hints count across both Visits. Level 3, built (`school` 1–3, `grownup` 3): two residents share the floor ([definition](../definitions/common-ground-3.md)). A drawer needs the window and a drummer needs the drums not right beside the drawing; each also has a wish (the shelf, the doorway) that is never a need. Eight plans keep both needs, and no plan serves both wishes: trying for both is shown, not counted a miss, and *Keep this plan* finishes whichever wish the plan serves. Level 4, built (`grownup` 3–4): three residents on a 3 × 3 floor ([definition](../definitions/common-ground-4.md)), where a reader needs quiet and a walkway must stay clear from the doorway, so any two wishes can be kept but never all three. Level 5, built (`school` 1, 2, 3, 5; `grownup` 3–5): *Guess or ask* ([definition](../definitions/common-ground-5.md)) puts three statement cards above level 4's floor (one or two are another friend's unconfirmed guess). She sorts each card with *Real need* or *Ask first* (asking a friend is always free; calling a guess a real need is a miss), then arranges all three pieces with a clear walkway and presses *Visit*.
 
 ## Design notes
 

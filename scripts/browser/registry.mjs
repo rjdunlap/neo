@@ -54,6 +54,7 @@ import { createSuite as createHarborOrders } from './suites/harbor-orders-play.m
 import { createSuite as createBoxBalance } from './suites/box-balance-play.mjs';
 import { createSuite as createMixingRoom } from './suites/mixing-room-play.mjs';
 import { createSuite as createLiftRounds } from './suites/lift-rounds-play.mjs';
+import { createSuite as createBubbleCannon } from './suites/bubble-cannon-play.mjs';
 import { createSuite as createRowTogether } from './suites/row-together-play.mjs';
 import { createSuite as createKeyItOut } from './suites/key-it-out-play.mjs';
 import { createSuite as createJarClues } from './suites/jar-clues-play.mjs';
@@ -78,6 +79,7 @@ import { createSuite as createRainbreak } from './suites/rainbreak-play.mjs';
 import { createSuite as createWordTrails } from './suites/word-trails-play.mjs';
 import { createSuite as createWordHop } from './suites/word-hop-play.mjs';
 import { createSuite as createLetterBumpers } from './suites/letter-bumpers-play.mjs';
+import { createSuite as createZoomWalk } from './suites/zoom-walk-play.mjs';
 import { createSuite as createWordHerd } from './suites/word-herd-play.mjs';
 import { createSuite as createWordKitchen } from './suites/word-kitchen-play.mjs';
 import { createSuite as createPackUnpack } from './suites/pack-unpack-play.mjs';
@@ -453,6 +455,7 @@ export const SUITES = [
   'boxbalance',
   'mixingroom',
   'liftrounds',
+  'bubblecannon',
   'rowtogether',
   'driftcards',
   'blocktopple',
@@ -468,6 +471,7 @@ export const SUITES = [
   'wordtrails',
   'wordhop',
   'letterbumpers',
+  'zoomwalk',
   'wordherd',
   'wordkitchen',
   'packunpack',
@@ -690,6 +694,7 @@ export const ALL_SUITES = [
   'boxbalance',
   'mixingroom',
   'liftrounds',
+  'bubblecannon',
   'rowtogether',
   'driftcards',
   'blocktopple',
@@ -705,6 +710,7 @@ export const ALL_SUITES = [
   'wordtrails',
   'wordhop',
   'letterbumpers',
+  'zoomwalk',
   'wordherd',
   'wordkitchen',
   'packunpack',
@@ -902,6 +908,7 @@ export function createChecks(fixture) {
     'commonGroundChangePlay',
     'commonGroundTwoPlay',
     'commonGroundThreePlay',
+    'commonGroundGuessPlay',
     'dreamCardsPlay',
     'animalCharadesPlay',
     'adventureWalkPlay',
@@ -1130,6 +1137,7 @@ export function createChecks(fixture) {
   install(createBoxBalance(shared));
   install(createMixingRoom(shared));
   install(createLiftRounds(shared));
+  install(createBubbleCannon(shared));
   install(createRowTogether(shared));
   install(createDriftCards(shared));
   install(createBlockTopple(shared));
@@ -1150,6 +1158,7 @@ export function createChecks(fixture) {
   install(createWordTrails(shared));
   install(createWordHop(shared));
   install(createLetterBumpers(shared));
+  install(createZoomWalk(shared));
   install(createWordHerd(shared));
   install(createWordKitchen(shared));
   install(createPackUnpack(shared));
@@ -1341,6 +1350,7 @@ export async function runSuite(suite, fixture) {
     commonGroundChangePlay,
     commonGroundTwoPlay,
     commonGroundThreePlay,
+    commonGroundGuessPlay,
     dreamCardsPlay,
     animalCharadesPlay,
     adventureWalkPlay,
@@ -1443,6 +1453,7 @@ export async function runSuite(suite, fixture) {
     truthBridgePlay,
     workshopDetectivePlay,
     workshopDetectiveThreePlay,
+    workshopDetectiveFourPlay,
     outcropDetectivePlay,
     shadowPlayPlay,
     fenceTheFieldPlay,
@@ -1453,6 +1464,7 @@ export async function runSuite(suite, fixture) {
     boxBalancePlay,
     mixingRoomPlay,
     liftRoundsPlay,
+    bubbleCannonPlay,
     rowTogetherPlay,
     driftCardsPlay,
     gardenRowsPlay,
@@ -1464,6 +1476,7 @@ export async function runSuite(suite, fixture) {
     wordTrailsPlay,
     wordHopPlay,
     letterBumpersPlay,
+    zoomWalkPlay,
     wordHerdPlay,
     wordKitchenPlay,
     packUnpackPlay,
@@ -1504,6 +1517,7 @@ export async function runSuite(suite, fixture) {
       kit.store.flush();
       neo.go.start();
     });
+    await scene('ChooserScene');
     await pickFirst();
     // Since the cutover (#2336) the hub is Home's yard, or the day's six first on a phone (`src/rework.ts`).
     await page.waitForFunction(
@@ -1727,10 +1741,11 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'tidetables') await tideTablesPlay();
   if (suite === 'all' || suite === 'truthbridge') await truthBridgePlay();
   if (suite === 'all' || suite === 'workshopdetective') {
-    // WORKSHOP_LEVELS=2 plays only level 2 (three notes).
-    const levels = (process.env.WORKSHOP_LEVELS ?? '1,2').split(',');
+    // WORKSHOP_LEVELS=3 plays only level 3 (we cannot tell).
+    const levels = (process.env.WORKSHOP_LEVELS ?? '1,2,3').split(',');
     if (levels.includes('1')) await workshopDetectivePlay();
     if (levels.includes('2')) await workshopDetectiveThreePlay();
+    if (levels.includes('3')) await workshopDetectiveFourPlay();
   }
   if (suite === 'all' || suite === 'outcropdetective') await outcropDetectivePlay();
   if (suite === 'all' || suite === 'shadowplay') await shadowPlayPlay();
@@ -1742,6 +1757,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'boxbalance') await boxBalancePlay();
   if (suite === 'all' || suite === 'mixingroom') await mixingRoomPlay();
   if (suite === 'all' || suite === 'liftrounds') await liftRoundsPlay();
+  if (suite === 'all' || suite === 'bubblecannon') await bubbleCannonPlay();
   if (suite === 'all' || suite === 'rowtogether') await rowTogetherPlay();
   if (suite === 'all' || suite === 'driftcards') await driftCardsPlay();
   if (suite === 'all' || suite === 'blocktopple') await blockTopplePlay();
@@ -1758,6 +1774,7 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'wordtrails') await wordTrailsPlay();
   if (suite === 'all' || suite === 'wordhop') await wordHopPlay();
   if (suite === 'all' || suite === 'letterbumpers') await letterBumpersPlay();
+  if (suite === 'all' || suite === 'zoomwalk') await zoomWalkPlay();
   if (suite === 'all' || suite === 'wordherd') await wordHerdPlay();
   if (suite === 'all' || suite === 'wordkitchen') await wordKitchenPlay();
   if (suite === 'all' || suite === 'packunpack') await packUnpackPlay();
@@ -1802,12 +1819,13 @@ export async function runSuite(suite, fixture) {
   if (suite === 'all' || suite === 'dreamcards') await dreamCardsPlay();
   if (suite === 'all' || suite === 'animalcharades') await animalCharadesPlay();
   if (suite === 'all' || suite === 'commonground') {
-    // COMMON_LEVELS=4 plays only level 4 (grown-up, three residents).
-    const levels = (process.env.COMMON_LEVELS ?? '1,2,3,4').split(',');
+    // COMMON_LEVELS=5 plays only level 5 (school/grown-up, Guess or ask).
+    const levels = (process.env.COMMON_LEVELS ?? '1,2,3,4,5').split(',');
     if (levels.includes('1')) await commonGroundPlay();
     if (levels.includes('2')) await commonGroundChangePlay();
     if (levels.includes('3')) await commonGroundTwoPlay();
     if (levels.includes('4')) await commonGroundThreePlay();
+    if (levels.includes('5')) await commonGroundGuessPlay();
   }
   if (suite === 'all' || suite === 'fingerdemo') await fingerDemos();
   if (suite === 'all' || suite === 'lands') await landsTour();

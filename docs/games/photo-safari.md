@@ -9,9 +9,9 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | lap | 13, 1, 2, 18 |
-| toddler | 1, 2, 12, 18 |
-| preschool | 2, 3, 4, 18 |
-| pre-K | 3, 4, 5, 18 |
+| toddler | 1, 2, 12, 18, 21 |
+| preschool | 2, 3, 4, 18, 21 |
+| pre-K | 3, 4, 5, 18, 21 |
 | school | 4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 17, 19, 20 |
 
 | Level | Plays like |
@@ -36,6 +36,7 @@
 | 18 | Night Safari: photograph the Moon, the cloud, the star, then the brightest light |
 | 19 | Outside the frame: open the friend's photo to see all of it, then thumbs up or down: is what they said still true? |
 | 20 | Pasted in: compare two photos of the same moment and tap what was stuck onto one |
+| 21 | Night Garden: photograph the owl, the bat and the fireflies, then the friend who is asleep |
 
 <!-- end generated -->
 
@@ -64,3 +65,5 @@
 **A photo never holds the next scene (U7 fix batch 20, 2026-11-12).** At levels 2–8 and 10–12 the right photo's click starts with the polaroid and the next scene follows it at once, praise dropped; level 8's change line and tell mode's thanks are chained after the click and stop only when an ask is said or another photo's lines start. The scene's ask waits for the lines, is said by the guide, and is said in place of a miss at a wrong snap, a first chip, a tell press or an animal tap, so a wrong tap before she has heard it is not a miss. Level 9's true or false plays over the album tween and the next scene. The last photo's lines are heard out. The ghost finger waits for an ask.
 
 **What the guide repeats (mystery levels, 2026-11-18).** "Only one friend left. Take its photo!" (`safari.last`) is an instruction (`ctx.instruct`) both after a question and after a wrong guess, so the guide and caption stop asking for a picture question once one friend is left; the next scene's ask instructs again.
+
+**Level 21, Night Garden (built 2026-12-05).** Toddler, preschool and pre-K, appended after 18 (toddler `[1, 2, 12, 18, 21]`, preschool `[2, 3, 4, 18, 21]`, pre-K `[3, 4, 5, 18, 21]`; lap and school unchanged, so lap's asleep round never becomes a checked answer); [definition](../definitions/night-garden.md). Level 18's night meadow with its own cast, in the same `night.ts` scene (each level now brings a cast: rounds, looks and words; the scene is shared). Rounds 1–3 ask for the owl, the bat and the fireflies once each, all three showing; round 4 asks for "the friend who is asleep" among the owl, the bat and a seeded `cat`, `bunny` or `bear` curled on a paper tuft with eyes shut (`setMood('sleepy')`). The rules are `gardenRounds`, `gardenAsk` and `gardenMiss` in `logic.ts`; `garden.test.ts` checks rounds, positions and band orders. In round 4 the hills hold no other sleepers, so only the answer sleeps. The fireflies are five to seven drifting glows that count as one tappable thing. A wrong tap is a miss ("That is a glow of fireflies!", and in round 4 "the owl, wide awake"); two misses glow the answer, one hint. Nothing is said about why these friends are up at night. Known and not investigated: a synthetic tap on a thing near the top of the screen (centre about y 160 to 200 CSS px) is sometimes ignored the first time (also seen on level 18). Left for later: Rainbow Meadow and Peekaboo Barn dressed as a Night Garden, a lap version where any tap counts, a hedgehog.

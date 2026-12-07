@@ -211,6 +211,61 @@ export function createSuite({ page, log, scene, tap, screenshot, launch, finishe
       );
     }
 
+    // A crease page (levels 1–2, about a third of rounds): relaunch level 1 until one comes up, then check that a pat and a drag on
+    // the left show at once on the right, a pat on the crease stays single, and the kept painting holds both sides.
+    if (Number(process.env.FROM_LEVEL ?? 1) <= 1 && (!only || only === 'paint')) {
+      // Played on an upright phone, where the paper is narrowest.
+      const landscape = page.viewportSize();
+      await page.setViewportSize({ width: 390, height: 844 });
+      let crease = false;
+      for (let i = 0; i < 20 && !crease; i++) {
+        await page.evaluate(() => {
+          window.__lastScene = neo.scene;
+        });
+        await launch('rainbow-fingers', 1);
+        await page.waitForFunction(
+          () => neo.scene !== window.__lastScene && !neo.switching && neo.scene.game,
+        );
+        crease = await page.evaluate(() => neo.scene.game.kind === 'crease');
+      }
+      if (!crease) throw new Error('No crease page in 20 level-1 rounds');
+      await page.waitForTimeout(500);
+      const marks = await page.evaluate(async () => {
+        const g = neo.scene.game;
+        const { w, h } = g.view;
+        const cx = w / 2;
+        for (const x of [cx - w * 0.3, cx - w * 0.17, cx, cx - w * 0.23]) {
+          kit.tap(...toScreen(x, h * 0.35));
+          await kit.sleep(250);
+        }
+        await kit.drag(
+          kit.line(toScreen(cx - w * 0.34, h * 0.5), toScreen(cx - w * 0.14, h * 0.6), 10),
+          1,
+          10,
+        );
+        await kit.sleep(1200);
+        return g.paintingMarks.map((m) => ({ shape: m.shape, x: m.x, y: m.y }));
+      });
+      const flowers = marks.filter((m) => m.shape === 'flower');
+      // Three pats off the crease make six flowers; the pat on the crease makes one.
+      assert.equal(flowers.length, 7, `crease flowers: ${flowers.length}`);
+      for (const m of marks) {
+        if (Math.abs(m.x - 0.5) < 0.02) continue;
+        const twin = marks.some(
+          (o) => o.shape === m.shape && Math.abs(o.x - (1 - m.x)) < 1e-6 && Math.abs(o.y - m.y) < 1e-6,
+        );
+        assert.ok(twin, `crease mark at ${m.x.toFixed(3)} has no mirror`);
+      }
+      await page.waitForFunction(() => neo.scene.game.frameButton.visible, null, { timeout: 30000 });
+      await screenshot('rainbow-fingers-1-crease-portrait');
+      await tap('neo.scene.game.frameButton');
+      await finished('rainbow-fingers');
+      await page.setViewportSize(landscape);
+      log(
+        'Rainbow Fingers 1 crease page: live mirror both sides, crease pat single, kept painting mirrored, sticker passed',
+      );
+    }
+
     // Splish Splash: free scrubbing, one part at a time, pairs, and first-then pairs with a wrong part.
     await page.evaluate(() => {
       window.scrubMud = async (m) => {

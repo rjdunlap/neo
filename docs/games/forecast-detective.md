@@ -9,7 +9,7 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–5 |
-| grown-up | 1–6 |
+| grown-up | 1–7 |
 
 | Level | Plays like |
 | --- | --- |
@@ -19,6 +19,7 @@
 | 4 | Rain or snow: your friend sends three flaps, and the thermometer matters |
 | 5 | Three islands: the wind can blow from three ways, and your friend sends three flaps |
 | 6 | Lantern Lake: two days, three rules, and your friend sends four flaps |
+| 7 | A third day at Lantern Lake: three days, the same three rules, and your friend sends five flaps |
 
 <!-- end generated -->
 
@@ -45,3 +46,9 @@ The [level 6 definition](../definitions/forecast-detective-6.md) gives the three
 An empty row, a pair that is still possible, and a repeated Check with the same evidence are free. Four flaps that leave the forecast unsettled return the stamps and count one miss. A ruled-out pair counts one miss and gets a spoken reason. After two misses, one hint lights the next useful flap. While it is lit, an off-route postcard that would block the solution goes back without spending a stamp. Show a hint opens the next useful flap or crosses out cards after both days are settled.
 
 The two-day deductions live in `lake.ts`, with the board and reveal in `lake-game.ts`. Upright, the four postcards sit above the wind, rule and thermometer flaps, with Check centered below the answers. Sideways, all six flaps form one row and Check sits beside the answers. The level 6 how-to and short rule caption explain the same three rules.
+
+### A third day at Lantern Lake (level 7)
+
+The [level 7 definition](../definitions/forecast-detective-7.md) keeps level 6's rule card word for word and adds a third day, `grownup` only. Fern Isle and Gull Isle sit beyond the far islands on sandbars, so eight flaps (wind, six postcards, thermometer) answer three rows. Five of the eight settle all three days; a skip world needs only four, which happens in 216 of 2,916 worlds, and seeded rounds offer one at least once every three rounds. Level 6's board was generalised with a `LakeModel` adapter in `lake-game.ts` (`TWO_DAYS` and `THREE_DAYS`); the three-day model is at the bottom of `lake.ts`.
+
+Differences from the definition: all eight flaps are 92 units in both orientations (not 96, 90 and 110), cards are 110 by 104, and upright the lake takes spare height up to 300 (minimum 180). The third day's reveal walks the sandbar from the outer island to the far island, then crosses the lake. A flap set holding a west postcard cannot be completed within five. Tests are in `lake3.test.ts` (hint and Check sweeps are sampled rather than all 475,308 states, as the file notes) and `upright.test.ts`.

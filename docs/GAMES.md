@@ -76,9 +76,13 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *toddler–school* · [Stir and See](games/stir-see.md)
 
+### Bubble Cannon
+
+*preschool–grown-up* · [Bubble Cannon](games/bubble-cannon.md)
+
 ### Row Together
 
-*lap–toddler* · [Row Together](games/row-together.md)
+*lap–preschool* · [Row Together](games/row-together.md)
 
 ## Music Mountain
 
@@ -658,15 +662,15 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Word Kitchen
 
-*school* · [Word Kitchen](games/word-kitchen.md)
+*school–grown-up* · [Word Kitchen](games/word-kitchen.md)
 
 ### Word Stack
 
-*school* · [Word Stack](games/word-stack.md)
+*school–grown-up* · [Word Stack](games/word-stack.md)
 
 ### Pack & Unpack
 
-*school* · [Pack & Unpack](games/pack-unpack.md)
+*school–grown-up* · [Pack & Unpack](games/pack-unpack.md)
 
 ## Tinker Lab
 
@@ -806,6 +810,10 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 *pre-K–school* · [Roll Table](games/roll-table.md)
 
+### Zoom Walk
+
+*school–grown-up* · [Zoom Walk](games/zoom-walk.md)
+
 ## Lantern Lake
 
 ### Snowball Merge
@@ -874,7 +882,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Truth Bridge
 
-*grown-up* · [Truth Bridge](games/truth-bridge.md)
+*school–grown-up* · [Truth Bridge](games/truth-bridge.md)
 
 ### Shadow Play
 
@@ -882,7 +890,7 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Fence the Field
 
-*grown-up* · [Fence the Field](games/fence-the-field.md)
+*school–grown-up* · [Fence the Field](games/fence-the-field.md)
 
 ### Key It Out
 
@@ -890,11 +898,11 @@ Fifteen games made for grown-ups: thirteen in Lantern Lake, Marble Jump in Puzzl
 
 ### Jar Clues
 
-*grown-up* · [Jar Clues](games/jar-clues.md)
+*school–grown-up* · [Jar Clues](games/jar-clues.md)
 
 ### Harbor Orders
 
-*grown-up* · [Harbor Orders](games/harbor-orders.md)
+*school–grown-up* · [Harbor Orders](games/harbor-orders.md)
 
 ### Workshop Detective
 
