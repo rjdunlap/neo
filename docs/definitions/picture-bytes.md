@@ -1,6 +1,6 @@
 # Picture Bytes, Pixel Pictures levels 11–12 (definition)
 
-**Levels 11–12 built 2026-11-11 (level 11 [PR #1503](https://github.com/rjdunlap/neo/pull/1503), level 12 [PR #1506](https://github.com/rjdunlap/neo/pull/1506)); to build anything further, read “The levels”.** Defined 2026-11-11 as slice H6 of the [how-computers-work study](../deep-dives/subjects/how-computers-work.md#build-slices-in-order) ([packet](../deep-dives/subjects/RECOMMENDATIONS.md#how-computers-work-recommendations), [the brief](../deep-dives/subjects/how-computers-work.md#picture-bytes-and-memory-desk-bounded-follow-ups)). It is a mode of [Pixel Pictures](../games/pixel-pictures.md) ([dive](../deep-dives/pixel-pictures.md)), not a new game, as decided on 2026-10-23. Levels 1–10 keep their IDs, plans, pictures and behaviour; nothing is renumbered. The study's later rungs (two keys for the same bits; the weights 4, 2, 1 beside three bits) are named under [Later rungs](#later-rungs-not-defined-here) and are **not** defined here.
+**Levels 11–12 built 2026-11-11 (level 11 [PR #1503](https://github.com/rjdunlap/neo/pull/1503), level 12 [PR #1506](https://github.com/rjdunlap/neo/pull/1506)); to build anything further, read “The levels”.** Defined 2026-11-11 as slice H6 of the [how-computers-work study](../deep-dives/subjects/how-computers-work.md#build-slices-in-order) ([packet](../deep-dives/subjects/RECOMMENDATIONS.md#how-computers-work-recommendations), [the brief](../deep-dives/subjects/how-computers-work.md#picture-bytes-and-memory-desk-bounded-follow-ups)). It is a mode of [Pixel Pictures](../games/pixel-pictures.md) ([dive](../deep-dives/pixel-pictures.md)), not a new game, as decided on 2026-10-23. Levels 1–10 keep their IDs, plans, pictures and behaviour; nothing is renumbered. The study's later rungs (two keys for the same bits, since [defined as level 14](pixel-pictures-two-keys.md); the weights 4, 2, 1 beside three bits) are named under [Later rungs](#later-rungs-not-defined-here) and are **not** defined here.
 
 **Fun action and purpose:** flip four big cards between 0 and 1, press the arrow, and watch the cards turn into a row of squares, left to right. Learning goal: the same row can be written two ways, as squares or as ones and zeros, and a stated key turns one into the other exactly; a whole picture is only its rows, written one after another. It is exposure to the idea of a representation, not arithmetic: no decimal totals, no place values, no sums.
 
@@ -100,7 +100,7 @@ Not run in this definition: everything but `node scripts/check-links.mjs` and `g
 
 ## Later rungs (not defined here)
 
-- **Two keys:** the same four cards read through two shown keys (for example filled/empty and two colours), so the same digits make different rows. An authored toy key, as the study says; it takes the next free level ID when defined.
+- **Two keys:** **defined 2026-12-07** as level 14 in [its own definition](pixel-pictures-two-keys.md) (not built): the same four cards read through two shown keys, filled/empty and two colours, so the same digits make different rows.
 - **Weights 4, 2, 1** beside three cards, only if it teaches representation and not a sum puzzle; the study's caution stands.
 
 ## Open decisions
