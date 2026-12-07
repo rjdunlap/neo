@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Rng } from '../../engine/random';
+import { levelsInOrder } from '../../progress/difficulty';
 import {
   AIMS,
   bankRound,
@@ -177,6 +178,6 @@ describe('level 6 plan and bands', () => {
     expect(describeLevel(6)).toBe('Fewest shots');
     expect(LEVELS.grownup).toEqual({ min: 5, max: 6 });
     for (const [band, range] of Object.entries(LEVELS))
-      if (band !== 'grownup') expect(range!.max, band).toBeLessThan(6);
+      if (band !== 'grownup') expect(levelsInOrder(range!), band).not.toContain(6);
   });
 });

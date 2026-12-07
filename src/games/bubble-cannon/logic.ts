@@ -37,11 +37,16 @@ export const POOL = { x0: 70, x1: 250, y0: 620, y1: 712 } as const;
 export const COLOURS = ['red', 'blue', 'yellow', 'green'] as const;
 export type Colour = (typeof COLOURS)[number];
 export type Load = Colour | 'rainbow';
+/** Level 7's stone: a cell that stops a shot and holds what hangs from it, but never pops (stone-bubbles definition). */
+export const STONE = 'stone' as const;
+/** What fills a cell: a colour, or a stone. */
+export type Fill = Colour | typeof STONE;
 export const FRIENDS = ['duck', 'bunny', 'cat', 'mouse', 'hen'] as const;
 export type FriendKind = (typeof FRIENDS)[number];
 
 export interface Bubble {
-  colour: Colour;
+  colour: Fill;
+  /** A friend never rides in a stone. */
   friend?: FriendKind;
 }
 export interface Cell {
@@ -96,8 +101,16 @@ export function neighbours(r: number, c: number, maxRow = ROWS - 1): Cell[] {
   return out.filter((n) => n.r >= 0 && n.r <= maxRow && n.c >= 0 && n.c < rowLength(n.r));
 }
 
-/** The connected group of one colour through `start`. */
-export function group(b: Board, start: Cell, colour: Colour = at(b, start)!.colour): Cell[] {
+export const isStone = (x: Bubble | null): boolean => x?.colour === STONE;
+/** A bubble's colour, or null for a stone or an empty cell. */
+export const colourAt = (b: Board, cell: Cell): Colour | null => {
+  const x = at(b, cell);
+  return x && x.colour !== STONE ? x.colour : null;
+};
+
+/** The connected group of one colour through `start` (never through a stone: a stone is no colour). */
+export function group(b: Board, start: Cell, colour: Fill = at(b, start)!.colour): Cell[] {
+  if (colour === STONE) return [];
   const seen = new Set([key(start)]);
   const out: Cell[] = [start];
   for (let i = 0; i < out.length; i++)
@@ -238,9 +251,11 @@ export function shoot(b: Board, load: Load, angle: number): Shot {
   let popping: Cell[];
   if (load === 'rainbow') {
     const t = path.contact.touched;
-    // A rainbow that only touched the beam just bursts.
-    if (!t) return { ...none, cell: null, drifted: false, touchedOwn: true, colour: null };
-    colour = at(b, t)!.colour;
+    // A rainbow that only touched the beam, or touched a stone first, just bursts.
+    const first = t && at(b, t)!.colour;
+    if (!first || first === STONE)
+      return { ...none, cell: null, drifted: false, touchedOwn: true, colour: null };
+    colour = first;
     board.cells[cell.r][cell.c] = { colour };
     popping = group(board, cell);
   } else {
@@ -515,8 +530,11 @@ export function meetsPar(e: ParEntry): boolean {
 export interface Plan {
   level: number;
   name: string;
-  kind: 'match' | 'post' | 'bunch' | 'par';
-  /** Rows the board may fill: full rows for match and post boards, the deepest bunch row + 1 for bunch boards. */
+  kind: 'match' | 'post' | 'bunch' | 'par' | 'stone';
+  /**
+   * Rows the board may fill: full rows for match and post boards, the deepest bunch row + 1 for bunch and stone boards
+   * (a stone board's shelf may sit one row lower).
+   */
   rows: number;
   colours: number;
   /** Narrowest working interval the board's intended shot must have (the precision floor). */
@@ -535,7 +553,8 @@ export interface Plan {
     | 'bubble-cannon.instruct-post'
     | 'bubble-cannon.instruct-bunch'
     | 'bubble-cannon.instruct-bounce'
-    | 'bubble-cannon.instruct-par';
+    | 'bubble-cannon.instruct-par'
+    | 'bubble-cannon.instruct-stone';
 }
 
 export const PLANS: readonly Plan[] = [
@@ -612,12 +631,25 @@ export const PLANS: readonly Plan[] = [
     friends: 4,
     instruct: 'bubble-cannon.instruct-par',
   },
+  {
+    level: 7,
+    name: 'Stone bubbles',
+    kind: 'stone',
+    rows: 5,
+    colours: 3,
+    floor: 10,
+    cap: 6,
+    counts: true,
+    friends: 2,
+    instruct: 'bubble-cannon.instruct-stone',
+  },
 ];
 
 export const LEVELS: BandLevels = {
   preschool: { min: 1, max: 2 },
   prek: { min: 1, max: 4 },
-  school: { min: 2, max: 5 },
+  // Stones come straight after Drop the bunch, which they deepen; Guess the bounce stays the school top.
+  school: { min: 2, max: 7, order: [2, 3, 4, 7, 5] },
   grownup: { min: 5, max: 6 },
 };
 
@@ -632,7 +664,7 @@ export interface Round {
   first: Colour;
   /** Levels 3 and 5: the friend reachable only off the far post. */
   pocket?: Cell;
-  /** Level 4: the two row-1 bubbles that each hold a bunch. */
+  /** Levels 4 and 7: the two row-1 bubbles that each hold a bunch. */
   necks?: Cell[];
   /** True when every seeded try failed and the authored board stood in (a test asserts this never happens). */
   fallback?: boolean;
@@ -640,10 +672,13 @@ export interface Round {
   par?: { index: number; queue: Colour[]; par: number };
 }
 
-/** Parse rows like `"R R B B. Y"`: R B Y G a colour, a lowercase friend initial after it (`Rd` a duck in red), `.` empty. */
+/**
+ * Parse rows like `"R R B B. Y"`: R B Y G a colour, a lowercase friend initial after it (`Rd` a duck in red), S a stone,
+ * `.` empty.
+ */
 export function parseBoard(rows: string[]): Board {
   const b = emptyBoard();
-  const colourOf: Record<string, Colour> = { R: 'red', B: 'blue', Y: 'yellow', G: 'green' };
+  const fillOf: Record<string, Fill> = { R: 'red', B: 'blue', Y: 'yellow', G: 'green', S: STONE };
   const friendOf: Record<string, FriendKind> = { d: 'duck', b: 'bunny', c: 'cat', m: 'mouse', h: 'hen' };
   rows.forEach((row, r) =>
     row
@@ -651,7 +686,7 @@ export function parseBoard(rows: string[]): Board {
       .split(/\s+/)
       .forEach((tok, c) => {
         if (tok === '.') return;
-        b.cells[r][c] = { colour: colourOf[tok[0]], ...(tok[1] ? { friend: friendOf[tok[1]] } : {}) };
+        b.cells[r][c] = { colour: fillOf[tok[0]], ...(tok[1] ? { friend: friendOf[tok[1]] } : {}) };
       }),
   );
   return b;
@@ -684,6 +719,22 @@ export const AUTHORED: Record<number, Round> = {
     board: parseBoard(['Y R G B B Y R', 'Bc B Y G R B', '. . B R Y G B', '. R Rd G B Rh']),
     first: 'blue',
     pocket: { r: 1, c: 0 },
+  },
+  // Level 4's board with a stone shelf under each friend and a stone beside each: neither friend pops directly.
+  7: {
+    board: parseBoard([
+      'R Y B R Y B Y',
+      '. B . . . B',
+      'R Y . . . R Y',
+      'S S . . S S',
+      '. Bm . . B Yd .',
+      'S S . . S S',
+    ]),
+    first: 'blue',
+    necks: [
+      { r: 1, c: 1 },
+      { r: 1, c: 5 },
+    ],
   },
 };
 
@@ -738,10 +789,12 @@ export function meetsPlan(plan: Plan, round: Round): boolean {
   const b = round.board;
   const friends = friendsOn(b);
   if (friends.length !== plan.friends) return false;
-  if (plan.kind === 'bunch') {
+  if (plan.kind === 'bunch' || plan.kind === 'stone') {
     const necks = round.necks;
     if (!necks || necks.length !== 2 || !necks.some((n) => at(b, n)?.colour === round.first)) return false;
-    return widestRun(neckAims(b, round.first, necks)) >= plan.floor;
+    if (widestRun(neckAims(b, round.first, necks)) < plan.floor) return false;
+    if (plan.kind === 'bunch') return true;
+    return friends.every((f) => dropOnly(b, f)) && solverShots(b, round.first, plan.cap) <= plan.cap;
   }
   if (plan.kind === 'post') {
     const p = round.pocket;
@@ -800,15 +853,71 @@ function seededBunch(plan: Plan, rng: Rng): Round | null {
     b.cells[f.r][f.c] = { ...at(b, f)!, friend: kinds[i] };
   }
   // The first load is a neck's colour: the neck with the wider drop window.
-  const first = necks
-    .map((n) => at(b, n)!.colour)
+  return { board: b, first: neckFirst(b, necks), necks };
+}
+
+/** The first load at levels 4 and 7: the colour of the neck with the wider drop window. */
+function neckFirst(b: Board, necks: Cell[]): Colour {
+  return necks
+    .map((n) => colourAt(b, n)!)
     .map((k) => ({ k, w: widestRun(neckAims(b, k, necks)) }))
     .sort((u, v) => v.w - u.w)[0].k;
-  return { board: b, first, necks };
+}
+
+/**
+ * Level 7 (stone-bubbles definition, the generator): level 4's board, then for each friend every empty cell in the row
+ * below that touches it becomes a stone (the shelf, which may sit one row below `plan.rows`), and up to two non-friend
+ * bunch bubbles touching the friend, in its own row or above and at row 2 or lower, become stones.
+ */
+function seededStone(plan: Plan, rng: Rng): Round | null {
+  const round = seededBunch(plan, rng);
+  if (!round) return null;
+  const b = round.board;
+  for (const f of friendsOn(b)) {
+    const around = neighbours(f.r, f.c);
+    for (const n of around) if (n.r === f.r + 1 && !at(b, n)) b.cells[n.r][n.c] = { colour: STONE };
+    const beside = around.filter(
+      (n) => n.r >= 2 && n.r <= f.r && at(b, n) && !at(b, n)!.friend && !isStone(at(b, n)),
+    );
+    for (const n of rng.shuffle(beside).slice(0, 2)) b.cells[n.r][n.c] = { colour: STONE };
+  }
+  return { ...round, first: neckFirst(b, round.necks!) };
+}
+
+/** No single shot of a colour on the board pops the friend at `cell` itself: it can only come down in a drop. */
+export function dropOnly(b: Board, cell: Cell): boolean {
+  return coloursOn(b).every((k) =>
+    AIMS.every((a) => !shoot(b, k, a).popped.some((x) => x.r === cell.r && x.c === cell.c)),
+  );
+}
+
+/**
+ * The shots the solver takes to bring every friend down from `first` (Infinity past `cap`): each later load is the colour
+ * on the board whose solved shot brings the most friends down, then pops or drops the most (the cannon loads at random,
+ * so this is the board's best case; the rule tests also play it with random loads).
+ */
+export function solverShots(board: Board, first: Load, cap: number): number {
+  let b = board;
+  for (let n = 1; n <= cap; n++) {
+    const loads: Load[] = n === 1 ? [first] : coloursOn(b).filter((k) => AIMS.some((a) => useful(b, k, a)));
+    if (!loads.length) loads.push('rainbow');
+    let best: Shot | null = null;
+    for (const load of loads) {
+      const a = solve(b, load);
+      if (a === null) continue;
+      const s = shoot(b, load, a);
+      if (!best || score(s) > score(best)) best = s;
+    }
+    if (!best) return Infinity;
+    b = best.board;
+    if (!friendsOn(b).length) return n;
+  }
+  return Infinity;
 }
 
 function seeded(plan: Plan, rng: Rng): Round | null {
   if (plan.kind === 'bunch') return seededBunch(plan, rng);
+  if (plan.kind === 'stone') return seededStone(plan, rng);
   const palette = rng.shuffle([...COLOURS]).slice(0, plan.colours);
   const kinds = rng.shuffle([...FRIENDS]);
   const b = emptyBoard();

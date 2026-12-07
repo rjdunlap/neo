@@ -10,7 +10,7 @@
 | --- | --- |
 | preschool | 1–2 |
 | pre-K | 1–4 |
-| school | 2–5 |
+| school | 2, 3, 4, 7, 5 |
 | grown-up | 5–6 |
 
 | Level | Plays like |
@@ -21,6 +21,7 @@
 | 4 | Drop the bunch |
 | 5 | Guess the bounce |
 | 6 | Fewest shots |
+| 7 | Stone bubbles |
 
 <!-- end generated -->
 
