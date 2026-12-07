@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
  * Life Story Lab by touch: level 1 slides the ribbon to the chrysalis, looks back, takes one hint to the butterfly and
  * taps the basket (0 misses, 1 hint); level 2 on a phone held upright snaps all four stages, one twice (0/0); level 3 on
  * the same phone taps off every change once, finds the wings on the butterfly, takes Show me for its new shape, then finds
- * both changes of the second pair on the earlier picture (0 misses, 1 hint).
+ * both changes of the second pair on the earlier picture (0 misses, 1 hint); level 4, still upright, snaps the
+ * grasshopper's three stages, taps off the pair once, finds the wings, takes Show me for its size, taps a wrong card twice
+ * (two free nudges), takes Show me for the chrysalis and taps the nymph (0 misses, 2 hints). `LIFE_FROM=4` starts there.
  */
 export function createSuite({ page, launch, finished, screenshot }) {
   async function lifeStoryLabPlay() {
@@ -50,6 +52,12 @@ export function createSuite({ page, launch, finished, screenshot }) {
     await page.evaluate(() => {
       kit.store.data.settings.howToCards = false;
     });
+
+    if (Number(process.env.LIFE_FROM ?? 1) >= 4) {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(600);
+      return levelFour();
+    }
 
     // Level 1: slide to the chrysalis, look back, a hint to the butterfly, then the basket.
     await launch('life-story-lab', 1, 'Mia', 'preschool');
@@ -148,6 +156,70 @@ export function createSuite({ page, launch, finished, screenshot }) {
     }
     await finished('life-story-lab');
     assert.deepEqual(await score(), [0, 1], 'level 3 saved 0 misses, 1 hint');
+    await levelFour();
+
+    // Level 4: the grasshopper's three stages, nymph → adult, then the butterfly's and grasshopper's rows.
+    async function levelFour() {
+      await launch('life-story-lab', 4, 'Mia', 'school');
+      await idle();
+      const tapIn = (f, x, y) =>
+        page.evaluate(
+          ([f, x, y]) => {
+            const p = neo.scene.game.frames[f].toGlobal({ x, y });
+            kit.tap(p.x, p.y);
+          },
+          [f, x, y],
+        );
+      const phase = () => page.evaluate(() => neo.scene.game.state.phase);
+      const calm = (want) =>
+        page.waitForFunction((want) => neo.scene.game.state.phase === want && !neo.scene.game.busy, want, {
+          timeout: 15000,
+        });
+      assert.equal(await phase(), 'ribbon');
+      for (const t of [0.1, 0.46, 0.88]) {
+        if (t > 0.1) await slideTo(t);
+        if (t === 0.46) await screenshot('life-story-lab-4-nymph');
+        await page.evaluate(() => kit.tapOn(neo.scene.game.button));
+        await page.waitForTimeout(150);
+      }
+      const snaps = await page.evaluate(() => [...neo.scene.game.state.snaps.keys()]);
+      assert.deepEqual(snaps.sort(), ['adult', 'egg', 'nymph'], 'three snapshots: egg, nymph, adult');
+      await calm('comparePair');
+      await tapIn(1, 150, -130);
+      await page.waitForTimeout(250);
+      await tapIn(1, -40, -90);
+      await page.waitForTimeout(250);
+      let found = await page.evaluate(() => [...neo.scene.game.state.found]);
+      assert.deepEqual(found, ['wings'], 'the wings on the adult, after a tap on nothing');
+      await screenshot('life-story-lab-4-pair');
+      await page.evaluate(() => kit.tapOn(neo.scene.game.button));
+      await calm('compareStrips');
+      const tapCard = (species, stage) =>
+        page.evaluate(
+          ([species, stage]) => {
+            const c = neo.scene.game.cards.find((c) => c.card.species === species && c.card.stage === stage);
+            kit.tapOn(c.view);
+          },
+          [species, stage],
+        );
+      await tapCard('monarch', 'butterfly');
+      await page.waitForTimeout(300);
+      await tapCard('hopper', 'egg');
+      await page.waitForTimeout(300);
+      assert.deepEqual(
+        await page.evaluate(() => [neo.scene.game.state.stripStep, neo.scene.game.state.hints]),
+        [0, 1],
+        'wrong cards only nudge',
+      );
+      await screenshot('life-story-lab-4-rows');
+      await page.evaluate(() => kit.tapOn(neo.scene.game.button));
+      await page.waitForFunction(() => neo.scene.game.state.stripStep === 1 && !neo.scene.game.busy, null, {
+        timeout: 15000,
+      });
+      await tapCard('hopper', 'nymph');
+      await finished('life-story-lab');
+      assert.deepEqual(await score(), [0, 2], 'level 4 saved 0 misses, 2 hints');
+    }
   }
   return { lifeStoryLabPlay };
 }
