@@ -1,1 +1,0 @@
-**Define `two-tablets` level 4, a second joint-key case** (docs only; from [Two Tablets' Open decisions](../../definitions/two-tablets.md#open-decisions)): a new tablet case with new sounds and picture-words whose readings are unique by brute-force enumeration of `jointKeys`, with its own layout and hint-walk check.
