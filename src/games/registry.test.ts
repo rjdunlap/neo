@@ -57,7 +57,7 @@ describe('game registry', () => {
     expect(g.bands).toEqual(['preschool', 'prek', 'school']);
     expect(g.levels('preschool')).toEqual({ min: 1, max: 10, order: [10, 1] });
     expect(g.levels('prek')).toEqual({ min: 1, max: 3 });
-    expect(g.levels('school')).toEqual({ min: 3, max: 12, order: [3, 4, 5, 6, 7, 8, 9, 11, 12] });
+    expect(g.levels('school')).toEqual({ min: 3, max: 13, order: [3, 4, 5, 6, 7, 8, 9, 11, 12, 13] });
     expect(stepLevel(9, 1, g.levels('school'))).toBe(11);
     expect(stepLevel(11, 1, g.levels('school'))).toBe(12);
     expect(g.entryLevels).toEqual([10]);
