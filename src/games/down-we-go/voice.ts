@@ -51,4 +51,18 @@ export const VOICE = {
   'downsixteen.share': [
     'In the real sea too, each step down leaves only part of the light, and cloudy water leaves less.',
   ],
+  'downcolour.instruct': [
+    'Sunlight has colours. Going down, the sea takes them away, red first. Hang each fish as deep as its colour still shows.',
+  ],
+  'down.colour.fish': ['Here comes the {colour} fish.'],
+  'down.colour.right': ['Yes! That is the deepest knot where {colour} light still reaches.'],
+  'down.colour.shallow': ['The {colour} fish shows here. Can it show deeper still?'],
+  'down.colour.gone': ['No {colour} light reaches this knot, so the {colour} fish looks grey.'],
+  'down.colour.unmeasured': ['No {colour} light there. Now we know.'],
+  'down.colour.hint': ['Find the {colour} petal on each dial.'],
+  'downcolour.guess': ['Will the blue fish show deeper than the red fish, or not as deep?'],
+  'downcolour.blue': ['Blue light reaches deepest of all.'],
+  'downcolour.share': [
+    'In the real sea too, red light goes first and blue light reaches deepest. That is why deep water looks blue.',
+  ],
 };

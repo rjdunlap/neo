@@ -9,7 +9,7 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | pre-K | 1, 2, 5 |
-| school | 2, 5, 3, 4, 6 |
+| school | 2, 5, 3, 7, 4, 6 |
 
 | Level | Plays like |
 | --- | --- |
@@ -19,6 +19,7 @@
 | 4 | Half each knot: choose the sun dial that fits a covered knot, from the rule that each knot leaves half the light |
 | 5 | Who glows: hood the lantern where daylight is gone and find the friends who make their own light |
 | 6 | Sixteen petals: choose the dial that fits a covered knot, half each knot in clear water and a quarter in cloudy water |
+| 7 | Colours fade too: measure which colours of daylight reach each knot, then hang each fish as deep as its colour still shows |
 
 <!-- end generated -->
 

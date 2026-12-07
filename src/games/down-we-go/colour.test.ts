@@ -20,7 +20,8 @@ import {
 import { glowRound } from './glow';
 import { LEVELS, deepest, plantResult, questionsFor, roundFor, sixteenQuestions } from './logic';
 
-const ROPES = '55420 55320 55310 54420 54320 54310 54220 54210 54200 53320 53310 53220 53210 53200 53110 53100';
+const ROPES =
+  '55420 55320 55310 54420 54320 54310 54220 54210 54200 53320 53310 53220 53210 53200 53110 53100';
 const ORANGE = '55420 54420 54320 54310 54220 54210 54200';
 const GREEN = '55310 54310 54210 53310 53210 53110 53100';
 const str = (r: number[]) => r.join('');
@@ -41,7 +42,8 @@ describe('Down We Go level 7, Colours fade too', () => {
     for (const r of COLOUR_ROPES)
       for (let k = 0; k < r.length; k++)
         COLOURS.forEach((c, i) => {
-          if (showsAt(r, k, c)) for (const later of COLOURS.slice(i + 1)) expect(showsAt(r, k, later)).toBe(true);
+          if (showsAt(r, k, c))
+            for (const later of COLOURS.slice(i + 1)) expect(showsAt(r, k, later)).toBe(true);
         });
   });
 

@@ -100,4 +100,3 @@ export const colourHint = (d: ColourDive): { knot: number; below: number | null 
   const k = deepest(d);
   return { knot: k, below: k + 1 < d.light.length ? k + 1 : null };
 };
-
