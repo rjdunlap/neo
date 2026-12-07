@@ -6,8 +6,8 @@ The driver is `scripts/device-check.cjs` (one setup per process, so four can run
 
 One line per game: `id: last checked` (`never` until a run reaches it).
 
-- today's-six (screen): 2026-12-05
-- home, island map and places (screens): 2026-12-05
+- today's-six (screen): 2026-12-07
+- home, island map and places (screens): 2026-12-07 (Home and map; places not rerun)
 - adventure-walk: 2026-12-05
 - animal-charades: 2026-11-28
 - animal-snack: 2026-12-04
@@ -20,13 +20,13 @@ One line per game: `id: last checked` (`never` until a run reaches it).
 - bond-beads: 2026-12-02
 - bounce-back: 2026-12-02
 - bouncy-launch: 2026-12-05
-- box-balance: 2026-12-04
+- box-balance: 2026-12-07
 - brain-break: 2026-12-02
-- bubble-cannon: 2026-12-05
+- bubble-cannon: 2026-12-07
 - bubble-pop: 2026-11-28
 - bug-builder: 2026-12-02
 - bumper-garden: 2026-12-02
-- bunny-patches: 2026-12-06
+- bunny-patches: 2026-12-07
 - campsite: 2026-12-05
 - caravan-days: 2026-12-04
 - chain-reaction: 2026-12-03
@@ -57,7 +57,7 @@ One line per game: `id: last checked` (`never` until a run reaches it).
 - example-express: 2026-12-04
 - far-lights: 2026-12-04
 - feelings-faces: 2026-12-04
-- fence-the-field: 2026-12-04
+- fence-the-field: 2026-12-07
 - ferry-jam: 2026-12-06
 - fill-dump: 2026-12-05
 - fluffy-salon: 2026-12-05
@@ -66,7 +66,7 @@ One line per game: `id: last checked` (`never` until a run reaches it).
 - fossil-dig: 2026-12-05
 - frog-hop: 2026-12-04
 - fruit-slice: 2026-12-04
-- fruit-sums: 2026-12-05
+- fruit-sums: 2026-12-07
 - gadget-bench: 2026-12-05
 - garden-grow: 2026-12-05
 - garden-rows: 2026-12-05
@@ -74,12 +74,12 @@ One line per game: `id: last checked` (`never` until a run reaches it).
 - gem-swap: 2026-12-05
 - goodnight-room: 2026-12-05
 - habitat-helpers: 2026-12-06
-- harbor-orders: 2026-12-06
+- harbor-orders: 2026-12-07
 - hat-band: 2026-12-06
 - helper-house: 2026-12-06
 - inchworm: 2026-12-06
 - island-bridges: 2026-12-06
-- jar-clues: 2026-11-28
+- jar-clues: 2026-12-07
 - jar-sort: 2026-12-06
 - jelly-drums: 2026-12-05
 - keep-house: 2026-12-06
@@ -90,44 +90,44 @@ One line per game: `id: last checked` (`never` until a run reaches it).
 - lemonade-stand: 2026-12-04
 - letter-bumpers: 2026-12-03
 - letter-trails: 2026-11-28
-- life-story-lab: 2026-12-03
+- life-story-lab: 2026-12-07
 - lift-it: 2026-12-04
 - lift-rounds: 2026-12-04
 - light-lab: 2026-12-06
 - little-conductor: 2026-12-04
 - little-helpers: 2026-12-06
-- little-loom: never
-- log-roll: never
-- logic-grid: never
-- look-it-up: never
+- little-loom: 2026-12-07
+- log-roll: 2026-12-07
+- logic-grid: 2026-12-07
+- look-it-up: 2026-12-07
 - lost-layers: 2026-12-06
-- mail-carrier: never
-- maker-lane: never
-- marble-jump: never
-- market-days: never
+- mail-carrier: 2026-12-07
+- maker-lane: 2026-12-07
+- marble-jump: 2026-12-07
+- market-days: 2026-12-07
 - market-stall: 2026-12-04
-- meadow-pens: never
+- meadow-pens: 2026-12-07
 - measuring-post: 2026-12-04
 - melt-freeze: 2026-12-02
 - memory-desk: 2026-12-05
-- memory-match: never
+- memory-match: 2026-12-07
 - mixing-room: 2026-12-04
 - monster-munch: 2026-12-05
 - moon-window: 2026-12-05
-- mossy-path: never
-- movie-night: never
+- mossy-path: 2026-12-07
+- movie-night: 2026-12-07
 - not-always: never
 - notice-board: never
 - number-nook: never
 - number-trails: 2026-12-06
 - observatory-files: 2026-12-02
 - opposites: never
-- orbit-garden: 2026-12-06
+- orbit-garden: 2026-12-07
 - orchard-rows: never
 - outcrop-detective: 2026-12-06
 - owl-walk: 2026-12-05
 - pack-unpack: 2026-12-05
-- paint-mixer: never
+- paint-mixer: 2026-12-07
 - pattern-train: never
 - peekaboo-barn: never
 - peekaround-island: never
@@ -164,7 +164,7 @@ One line per game: `id: last checked` (`never` until a run reaches it).
 - rhyme-rally: 2026-12-03
 - rhyme-time: never
 - rhythm-neighbors: never
-- ribbon-workshop: 2026-12-06
+- ribbon-workshop: 2026-12-07
 - river-tablets: 2026-12-04
 - robot-path: 2026-12-04
 - roll-table: 2026-12-02
@@ -177,17 +177,17 @@ One line per game: `id: last checked` (`never` until a run reaches it).
 - sea-lift: 2026-12-06
 - second-chance-shed: never
 - secret-code: never
-- seed-travelers: 2026-12-03
+- seed-travelers: 2026-12-07
 - seesaw-balance: 2026-12-04
 - sense-detective: never
-- shadow-play: never
+- shadow-play: 2026-12-07
 - shape-buddies: never
 - shape-sorter: never
 - shell-rows: never
 - silly-scene: never
 - sing-along-barn: never
 - sink-float: never
-- size-parade: 2026-12-06
+- size-parade: 2026-12-07
 - snowball-merge: never
 - song-maker: 2026-11-28
 - sorting-machine: never
@@ -209,13 +209,13 @@ One line per game: `id: last checked` (`never` until a run reaches it).
 - teddy-doctor: never
 - thought-bubbles: never
 - tide-line: never
-- tide-tables: never
-- tile-pairs: never
+- tide-tables: 2026-12-07
+- tile-pairs: 2026-12-07
 - timeline-trail: 2026-12-06
 - toy-drawer: never
 - trackway-tales: never
 - treasure-map: 2026-12-04
-- truth-bridge: never
+- truth-bridge: 2026-12-07
 - two-tablets: never
 - village-planner: never
 - village-vote: never

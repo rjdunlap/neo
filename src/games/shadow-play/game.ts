@@ -191,7 +191,8 @@ class Round implements Game {
       }),
     );
     this.sizes = [0, 1, 2].map(() => {
-      const t = label('', 18);
+      // 21 so the chip's size reads at about 10 px on a sideways phone (18 was 8.6 px).
+      const t = label('', 21);
       t.eventMode = 'none';
       this.root.addChild(t);
       return t;
@@ -689,7 +690,7 @@ class Round implements Game {
         });
       drawCutout(g, cutout, chip.x, chip.y + 6, 13, swatch.coral.line);
       this.sizes[rail].text = `${cutout.w} × ${cutout.h}`;
-      this.sizes[rail].position.set(chip.x, chip.y + chip.h / 2 - 12);
+      this.sizes[rail].position.set(chip.x, chip.y + chip.h / 2 - 13);
       place(this.chips[rail], chip);
 
       const diagnostic = this.diagnostics[rail];
