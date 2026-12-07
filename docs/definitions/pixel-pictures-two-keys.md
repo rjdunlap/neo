@@ -70,6 +70,7 @@ New, beside level 11's helpers: a `BitKey` (`{ kind: 'fill', color }` or `{ kind
 - **Levels 11–12** own one key; this level adds only the second key and the other-key run, and reuses their cards, arrow, check, accounting and ghost finger.
 - **Levels 4–6 and Picture Logic** read digits as run lengths; level 14 sits after 12, away from them, and shows no clue margins.
 - **Level 6 (two-colour clues)** colours runs; here a colour belongs to one card's square through a shown key.
+- **Little Loom levels 6–7** (built 2026-11-30) restated their [Picture Bytes overlap test](little-loom.md#little-loom-67) against levels 11–12: on a solid warp and a solid weft a lift card would be a ones-and-zeros key. Key B (1 one colour, 0 another, every square filled) is that solid-colour case exactly, so the loom's guard (a striped warp and a weft that changes by row, pinned by its tests) still keeps the loom distinct and must stay. Level 14 adds no loom mechanics: both keys stay on screen and the point is the same cards re-read through the other key.
 - **Paint Mixer and the copy levels** pick colours freely; nothing here mixes or chooses a colour.
 - **Decoder Ring** (a seed) owns ciphers and secrecy; both keys here are always on screen.
 
