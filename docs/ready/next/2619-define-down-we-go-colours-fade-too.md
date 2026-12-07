@@ -1,1 +1,0 @@
-**Define `down-we-go` *Colours fade too*** (docs only; from [Down We Go's What comes next](../../definitions/down-we-go.md#what-comes-next)), after level 6 *Sixteen petals* lands: red light fades first with depth and blue reaches deepest, as its own level with a named source for each claim, the next free ID, and nothing renumbered.
