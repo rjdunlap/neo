@@ -78,5 +78,5 @@ New game: typecheck, unit tests (the exhaustive counts above run in milliseconds
 ## Open decisions
 
 - **Whether school gets levels 1 and 2.** The default here is yes (pre-set rounds are within reach and Lantern Lake's own note allows it); if the developer prefers a strictly grown-up puzzle, the build sets `bands: ['grownup']` and drops the school range.
-- **A second and third map.** Not defined here. Each new map needs its own exhaustive uniqueness test and a chromatic number; a four-day map would be the natural level 4.
+- **A second and third map.** Not defined here. Each new map needs its own exhaustive uniqueness test and a chromatic number; a four-day map would be the natural level 4 (definition claimed by `claude/nightly-define-market-days-four-day`, 2026-12-07).
 - **The one historical line.** Kept only if the build's source check supports it.
