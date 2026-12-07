@@ -349,7 +349,8 @@ A file enters the bank only when all of these hold:
 2. **A true ambiguity.** At least three of the sixteen settings fit drawing 1, so *Can't tell* is right in the model and not only among the letters. (Three, four, seven or eight fit: 127, 393, 323 and 112 files.)
 3. **A unique answer.** Drawing 2 holds at T and not at D, and drawings 1 and 2 together leave T alone of all sixteen settings. The picture decides on its own.
 4. **Never an authored file.** The set of three settings differs from the candidates of levels 1, 2 and 3 (this removes 7 files).
-5. **Level 6's rule 5 does not carry over.** At level 6 she *chooses* a question, so its kind could be a clue, and a second straight-above question had to be offered. Here drawing 2 is turned over, not chosen. Its kind tells her nothing before she checks it against T and D, so 638 straight-above drawings among 955 is no lean to guard against.
+
+**Level 6's rule 5 does not carry over.** At level 6 she *chooses* a question, so its kind could be a clue, and a second straight-above question had to be offered. Here drawing 2 is turned over, not chosen. Its kind tells her nothing before she checks it against T and D, so 638 straight-above drawings among 955 is no lean to guard against.
 
 Drawing 2 is never idle: every one cuts the settings that fit drawing 1 down to one.
 
@@ -368,7 +369,7 @@ It returns an ordinary `Case` with `level: 7`, `kind: 'chart'`, `records: [drawi
 
 ### Logic (`logic.ts`)
 
-- `LEVELS.grownup` becomes `{ min: 1, max: 7, order: [1, 7, 2, 3, 4, 5, 6] }`; `school` stays `1..1`. The build checks whether `entryLevels` must name 7 (the Bubble Pop 15 and Day by Day 10 pattern) and says so in its PR.
+- `LEVELS.grownup` becomes `{ min: 1, max: 7, order: [1, 7, 2, 3, 4, 5, 6] }`; `school` stays `1..1`. It needs no `entryLevels`: that list only moves a saved entry level that a band's order leaves out, and `school`'s plain `1..1` already clamps a saved 7 to 1 (`clamp` in `src/progress/difficulty.ts`).
 - `seededWorkedBank()` is memoized and returns the 955 files. `seededWorkedCase(rng)` deals one as above.
 - **Three places that would misroute level 7 today, each a required change:** `caseFor` sends every `level >= 6` to `seededCase`, so it must send 6 to `seededCase` and 7 to `seededWorkedCase`; `describeLevel` clamps with `Math.min(6, …)`, which must become 7; and `game.ts`'s `INSTRUCT` table needs a 7 entry.
 - `describeLevel(7)`: "The new worked case: a fresh invented case each round; one drawing lies face down until you say you can't tell, then claim the one setting that fits both". Fixed text, no rng.
