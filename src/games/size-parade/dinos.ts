@@ -14,6 +14,7 @@ import {
   dinoLen,
   dinoLines,
   dinoOrder,
+  dinoEndLine,
   dinoPackOf,
   dinoWrongWord,
   laneDrop,
@@ -47,7 +48,7 @@ export class DinoParade implements Game {
   private readonly cue = new Graphics();
   private readonly layer = new Container();
   private readonly lines: [number[], number[]];
-  /** The painted pack: level 18's four, or level 19's second four. */
+  /** The painted pack: level 18's four, level 19's second four, or level 20's swan and three. */
   private readonly pack: DinoPack;
   /** A seed per line, so a resize deals the same scattered noses on the new layout. */
   private readonly seeds: [number, number];
@@ -284,7 +285,7 @@ export class DinoParade implements Game {
         }
         this.done = true;
         this.draw();
-        void this.ctx.say('sizedino.birds');
+        void this.ctx.say(dinoEndLine(sizePlan(this.ctx.level)));
         void this.ctx.tw.wait(2.8).then(() => this.ctx.finish({ misses: this.misses, hints: this.hints }));
       });
   }
