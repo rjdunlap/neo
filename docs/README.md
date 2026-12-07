@@ -240,6 +240,7 @@ Each is dated and keeps its numbered proposals (P1…, U1…); what was adopted 
 | [BUGHUNT-2026-12-04.md](reviews/BUGHUNT-2026-12-04.md) | Nightly bug hunt: what merged in the last day played on a phone, found, fixed and left |
 | [BUGHUNT-2026-12-05.md](reviews/BUGHUNT-2026-12-05.md) | Nightly bug hunt: what merged in the last day played on a phone, found, fixed and left |
 | [BUGHUNT-2026-12-06.md](reviews/BUGHUNT-2026-12-06.md) | Nightly bug hunt: what merged in the last day played on a phone, found, fixed and left |
+| [BUGHUNT-2026-12-07.md](reviews/BUGHUNT-2026-12-07.md) | Nightly bug hunt: what merged in the last day played on a phone, the Draw the Pattern suite fixed |
 | [CLAUDE-3D-ANIMATION-2026-11-22.md](reviews/CLAUDE-3D-ANIMATION-2026-11-22.md) | Tools and practices for 3D models and animation made with Claude, with a verdict on each for our creature art |
 | [WORKFLOW-REVIEWS.md](reviews/WORKFLOW-REVIEWS.md) | How sessions work here: what was measured, what changed and why (the reasons behind the session guide) |
 
