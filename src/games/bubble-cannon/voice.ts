@@ -6,6 +6,8 @@ export const VOICE = {
   'bubble-cannon.instruct-post': ['Bounce it off the post to reach your friend!'],
   'bubble-cannon.instruct-bunch': ['Pop the bubble that holds them up!'],
   'bubble-cannon.instruct-bounce': ['Where will it go after the post?'],
+  'bubble-cannon.instruct-par': ['Bring every friend down in as few shots as you can!'],
+  'bubble-cannon.par-board': ['{shots} shots. Par was {par}.'],
   'bubble-cannon.colour': ['A {colour} one!'],
   'bubble-cannon.rainbow': ['A rainbow bubble! It pops whatever it touches.'],
   'bubble-cannon.find': ["That's a {colour} one. Find the {colour}s!"],
