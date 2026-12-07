@@ -167,6 +167,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Memory Desk 5](definitions/memory-desk-5.md) | Level 5, old pictures: eight arrivals, four picture hatches, and a sign row with a picture kept from three or more steps back; grown-up |
 | [Drop's Journey 4](definitions/drops-journey-4.md) | Level 4, many routes: get the drop to the postcard's place, then find a different way there, with both trips shown together; school, after level 3; built 2026-12-04 |
 | [Drop's Journey 5](definitions/drops-journey-5.md) | Where it waits: sort four pictured examples by whether the drop leaves its stop by sunset; school, defined |
+| [Drop's Journey 6](definitions/drops-journey-6.md) | Through a tree: the drop soaks into the ground, goes up a tree's roots and leaves its leaves as invisible vapour; school, defined |
 | [Drift Cards 4](definitions/drift-cards-4.md) | Level 4, fewest cards: pick the two boats whose cards would land somewhere different for every patch under the fog, then read the returns; grown-up; built |
 | [Drift Cards 5](definitions/drift-cards-5.md) | Level 5, an island in the sea: tap the beach, or the island, each card reaches, as a single land cell splits the current; school, between levels 2 and 3; built |
 | [Drift Cards 6](definitions/drift-cards-wind.md) | Level 6, the wind changes: summer's cards ride, she taps the flag to turn the wind, every sideways current reverses, and she predicts where each card washes up in winter; school, after level 5; built 2026-12-04 |
