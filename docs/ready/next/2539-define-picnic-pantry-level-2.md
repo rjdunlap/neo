@@ -1,0 +1,1 @@
+**Define `picnic-pantry` level 2** (docs only; from [Picnic Pantry's What comes next](../../definitions/picnic-pantry.md#what-comes-next) and the [cooking study](../../deep-dives/subjects/cooking-recipes.md)): choose batch counts to reach a visible serving total against the pantry jars, with its own case table, accounting and portrait layout.

@@ -1,0 +1,1 @@
+**Define `garden-rows` 4×4 tall flowers** (docs only; from [Puzzle Pages recommendations](../../deep-dives/subjects/RECOMMENDATIONS.md#puzzle-pages-recommendations) PP4 and [Garden Rows level 11](../../definitions/garden-rows-bee.md)): a 4 by 4 sightline bed where the bee counts tall flowers from each gate, with unique solutions proved against `logic.ts`.
