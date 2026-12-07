@@ -341,6 +341,23 @@ export function loadNext(b: Board, rng: Rng): Load {
   return ok.length ? rng.pick(ok) : 'rainbow';
 }
 
+/**
+ * The no-jam test (every level): a friend remains but no load, not even the rainbow, has a useful aim. Random play can get
+ * here by filling row 5 edge to edge, so every aim meets row 5 from below and drifts away. The beam then lets go
+ * (docs/definitions/bubble-cannon-stone-bubbles.md, "Let go").
+ */
+export function jammed(b: Board): boolean {
+  if (!friendsOn(b).length) return false;
+  if (AIMS.some((a) => useful(b, 'rainbow', a))) return false;
+  return !coloursOn(b).some((k) => AIMS.some((a) => useful(b, k, a)));
+}
+
+/** The beam lets go: everything left comes down, the friends into the tide pool. */
+export function letGo(b: Board): { board: Board; friends: (Cell & Bubble)[]; others: (Cell & Bubble)[] } {
+  const all = bubbles(b);
+  return { board: emptyBoard(), friends: all.filter((x) => x.friend), others: all.filter((x) => !x.friend) };
+}
+
 /** Keep the waiting bubble when it still works on this board; otherwise load afresh. */
 export function keepOrLoad(b: Board, waiting: Load, rng: Rng): Load {
   if (waiting !== 'rainbow' && coloursOn(b).includes(waiting) && AIMS.some((a) => useful(b, waiting, a)))

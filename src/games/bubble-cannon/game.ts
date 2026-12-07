@@ -19,7 +19,9 @@ import {
   centre,
   cloneBoard,
   friendsOn,
+  jammed,
   keepOrLoad,
+  letGo,
   loadNext,
   parAim,
   parControls,
@@ -564,6 +566,7 @@ class BubbleCannon implements Game {
   private afterShot(shot: Shot) {
     if (this.finished) return;
     if (!friendsOn(this.state).length) return this.boardDone();
+    if (jammed(this.state)) return this.letGo();
     const prev = this.load;
     const queue = this.rounds[this.index].par?.queue;
     if (this.parLoads && queue) {
@@ -584,7 +587,49 @@ class BubbleCannon implements Game {
     this.busy = false;
   }
 
-  private async boardDone() {
+  /**
+   * No load, not even the rainbow, can pop anything while a friend remains (random play can fill row 5 edge to edge): the
+   * beam lets go, everything left comes down, the friends into the tide pool, and the board ends. It counts as the board's
+   * hint (assisted, never a miss); at level 6 the tally stands and par goes unsaid.
+   */
+  private async letGo() {
+    this.clearGlow();
+    const out = letGo(this.state);
+    this.state = out.board;
+    if (!this.hinted) {
+      this.hinted = true;
+      this.hints++;
+    }
+    this.loaded.removeChildren().forEach((c) => c.destroy({ children: true }));
+    this.waitingArt.removeChildren().forEach((c) => c.destroy({ children: true }));
+    const said = this.ctx.say('bubble-cannon.let-go');
+    for (const [i, x] of [...out.others, ...out.friends].entries()) {
+      const n = this.nodes.get(key(x));
+      if (!n) continue;
+      this.nodes.delete(key(x));
+      sfx.marimba(Math.max(0, 8 - (i % 9)));
+      const art = n.art;
+      if (n.bubble.friend) {
+        const p = { x: art.x, y: art.y };
+        art.destroy({ children: true });
+        this.toPool(n.bubble.friend, p);
+        continue;
+      }
+      void this.ctx.tw
+        .to(art, { y: BOARD_H + 80, alpha: 0.2 }, { duration: 0.7 + 0.03 * i, ease: ease.inQuad })
+        .then(() => !art.destroyed && art.destroy({ children: true }));
+    }
+    await this.ctx.tw.wait(0.9);
+    if (this.finished) return;
+    sfx.splash();
+    sfx.giggle();
+    await said;
+    if (this.finished) return;
+    return this.boardDone(true);
+  }
+
+  /** Every friend is down (`afterLetGo`: the beam let go, so par goes unsaid). */
+  private async boardDone(afterLetGo = false) {
     this.clearGlow();
     for (const k of this.landed) k.cheer();
     // The bubbles left on the beam pop in a ripple from the middle: a celebration, not a requirement.
@@ -602,7 +647,7 @@ class BubbleCannon implements Game {
     await this.ctx.tw.wait(0.6 + 0.04 * left.length);
     if (this.finished) return;
     const par = this.rounds[this.index].par;
-    if (par) {
+    if (par && !afterLetGo) {
       // Under, on or over par, said in the same voice: nothing marks over par as worse.
       this.verdict.text = this.shots < par.par ? 'under par' : this.shots === par.par ? 'on par' : 'over par';
       await this.ctx.say('bubble-cannon.par-board', { shots: this.shots, par: par.par });

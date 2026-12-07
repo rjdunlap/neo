@@ -15,6 +15,7 @@ export const VOICE = {
   'bubble-cannon.holds': ['Which bubble holds them up?'],
   'bubble-cannon.drift': ['Bloop! That one floated away.'],
   'bubble-cannon.splash': ['{friend} is down!', 'Splash! {friend} is in the pool!'],
+  'bubble-cannon.let-go': ['Everything lets go! Down they come.'],
   'bubble-cannon.hint': ['See the shining path? Let go along it.'],
   'bubble-cannon.done': ['Every friend is in the tide pool!'],
 } satisfies Record<string, string[]>;
