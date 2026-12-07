@@ -1,7 +1,17 @@
 // Level 6, Will it all fit? (docs/definitions/common-ground-6.md). Level 4's floor and pieces, two extra needs a round;
 // some rooms fit and some cannot, and those end with a porch or taking turns. Kept beside logic.ts so levels 1–5 stay put.
 import type { Rng } from '../../engine/random';
-import { CELLS4, PIECES4, emptyRoom4, lift4, place4, walkway, type Move4, type Piece4, type Room4 } from './logic';
+import {
+  CELLS4,
+  PIECES4,
+  emptyRoom4,
+  lift4,
+  place4,
+  walkway,
+  type Move4,
+  type Piece4,
+  type Room4,
+} from './logic';
 
 export type Extra6 = 'readWindow' | 'drumsWindow' | 'drawMiddle' | 'readMiddle' | 'drumsMiddle' | 'veryQuiet';
 
@@ -89,7 +99,11 @@ export type Verdict6 = 'unplaced' | 'ok' | 'window' | 'beside' | 'quiet' | 'extr
  * are dropped, and their piece is ignored by `unplaced`.
  */
 export function check6(room: Room4, c: Case6, out: Piece4 | null = null): Verdict6 {
-  const at = { drawing: room.indexOf('drawing'), drums: room.indexOf('drums'), reading: room.indexOf('reading') };
+  const at = {
+    drawing: room.indexOf('drawing'),
+    drums: room.indexOf('drums'),
+    reading: room.indexOf('reading'),
+  };
   const inRoom = (p: Piece4) => p !== out;
   if (PIECES4.some((p) => inRoom(p) && at[p] < 0)) return 'unplaced';
   if (inRoom('drawing') && at.drawing >= 3) return 'window';
@@ -106,7 +120,11 @@ export function missedBy6(room: Room4, c: Case6, out: Piece4 | null): Piece4 | n
   if (v === 'beside') return 'drums';
   if (v === 'quiet') return 'reading';
   if (v !== 'extra') return null;
-  const at = { drawing: room.indexOf('drawing'), drums: room.indexOf('drums'), reading: room.indexOf('reading') };
+  const at = {
+    drawing: room.indexOf('drawing'),
+    drums: room.indexOf('drums'),
+    reading: room.indexOf('reading'),
+  };
   const e = CASES6[c].find((x) => NAMES6[x].every((p) => p !== out) && !extraKept(x, at))!;
   return EXTRA_OWNER6[e];
 }
@@ -221,4 +239,34 @@ export function applyHint6(s: State6, h: Hint6): State6 {
     case 'move':
       return move6(s, h.piece, h.cell);
   }
+}
+
+/** Each friend's own needs (level 4's and their card's extra), kept right now; the friend out counts as kept. */
+export function needsKept6(room: Room4, c: Case6, out: Piece4 | null): Record<Piece4, boolean> {
+  const at = {
+    drawing: room.indexOf('drawing'),
+    drums: room.indexOf('drums'),
+    reading: room.indexOf('reading'),
+  };
+  const has = (p: Piece4) => p !== out && at[p] >= 0;
+  const extras = (p: Piece4) =>
+    CASES6[c].every(
+      (e) =>
+        EXTRA_OWNER6[e] !== p ||
+        !NAMES6[e].every((q) => q !== out) ||
+        (NAMES6[e].every(has) && extraKept(e, at)),
+    );
+  return {
+    drawing: out === 'drawing' || (has('drawing') && at.drawing < 3 && extras('drawing')),
+    drums:
+      out === 'drums' ||
+      (has('drums') &&
+        (out === 'drawing' || (has('drawing') && !beside(at.drawing, at.drums))) &&
+        extras('drums')),
+    reading:
+      out === 'reading' ||
+      (has('reading') &&
+        (out === 'drums' || (has('drums') && !beside(at.reading, at.drums))) &&
+        extras('reading')),
+  };
 }

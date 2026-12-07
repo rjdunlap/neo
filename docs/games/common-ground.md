@@ -8,8 +8,8 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1, 2, 3, 5 |
-| grown-up | 3–5 |
+| school | 1, 2, 3, 5, 6 |
+| grown-up | 3–6 |
 
 | Level | Plays like |
 | --- | --- |
@@ -18,6 +18,7 @@
 | 3 | Two residents: place a drawing and a drum so both friends’ needs are kept, then choose a plan |
 | 4 | Three residents: a drawing, drums and a reading chair on a bigger floor, a clear way from the door, and three wishes that cannot all be kept |
 | 5 | Guess or ask: check which cards are guesses before arranging the room |
+| 6 | Will it all fit: arrange the room, or show it cannot hold every need and choose a porch or taking turns |
 
 <!-- end generated -->
 

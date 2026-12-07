@@ -15,6 +15,7 @@ import {
   createState6,
   fits6,
   hintAction6,
+  needsKept6,
   pickCase6,
   sendOut,
   type Case6,
@@ -162,15 +163,13 @@ describe('Common Ground level 6, Will it all fit?', () => {
                 { ...createState6(c), room },
                 { ...createState6(c), room, claimed: 'right' },
                 { ...createState6(c), room, claimed: 'right', ending: 'later' },
-                ...clash6(c).map(
-                  (p): State6 => ({
-                    ...createState6(c),
-                    room: room.map((x) => (x === p ? null : x)),
-                    claimed: 'right',
-                    ending: 'porch',
-                    out: p,
-                  }),
-                ),
+                ...clash6(c).map((p): State6 => ({
+                  ...createState6(c),
+                  room: room.map((x) => (x === p ? null : x)),
+                  claimed: 'right',
+                  ending: 'porch',
+                  out: p,
+                })),
               ];
           for (let s of starts) {
             let steps = 0;
@@ -194,5 +193,20 @@ describe('Common Ground level 6, Will it all fit?', () => {
     expect(describeLevel(6)).toBe(
       'Will it all fit: arrange the room, or show it cannot hold every need and choose a porch or taking turns',
     );
+  });
+});
+
+describe('Common Ground level 6 needs kept', () => {
+  it('marks every friend kept exactly when the room is ok and the way is clear', () => {
+    for (const c of ALL_CASES)
+      for (const out of [null, ...clash6(c)])
+        for (const room of rooms()) {
+          if (out && room.includes(out)) continue;
+          const k = needsKept6(room, c, out);
+          const all = PIECES4.every((p) => k[p]);
+          const v = check6(room, c, out);
+          if (v === 'ok') expect(all).toBe(true);
+          if (all) expect(['ok', 'path']).toContain(v);
+        }
   });
 });

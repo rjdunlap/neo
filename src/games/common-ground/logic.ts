@@ -14,14 +14,14 @@ export const describeLevel = (level: number) =>
   level >= 6
     ? 'Will it all fit: arrange the room, or show it cannot hold every need and choose a porch or taking turns'
     : level >= 5
-    ? 'Guess or ask: check which cards are guesses before arranging the room'
-    : level >= 4
-      ? 'Three residents: a drawing, drums and a reading chair on a bigger floor, a clear way from the door, and three wishes that cannot all be kept'
-      : level >= 3
-        ? 'Two residents: place a drawing and a drum so both friends’ needs are kept, then choose a plan'
-        : level >= 2
-          ? 'A request changed: the friend asks for the basket on a different side, so revise the room'
-          : 'A place for you: arrange two things so a friend’s two requests are kept';
+      ? 'Guess or ask: check which cards are guesses before arranging the room'
+      : level >= 4
+        ? 'Three residents: a drawing, drums and a reading chair on a bigger floor, a clear way from the door, and three wishes that cannot all be kept'
+        : level >= 3
+          ? 'Two residents: place a drawing and a drum so both friends’ needs are kept, then choose a plan'
+          : level >= 2
+            ? 'A request changed: the friend asks for the basket on a different side, so revise the room'
+            : 'A place for you: arrange two things so a friend’s two requests are kept';
 
 export const COLS = 3;
 export const ROWS = 2;

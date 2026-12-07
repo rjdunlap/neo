@@ -16,7 +16,12 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 5,
+      to: 5,
       text: 'Listen to the three cards; solid cards are real needs and dotted ? cards are another friend’s guess.',
+    },
+    {
+      from: 6,
+      text: 'Listen to the three friends; tap a card to hear one again. A plus row is an extra need.',
     },
     {
       to: 2,
@@ -29,6 +34,7 @@ export const HOW_TO: GameHowTo = {
     },
     {
       from: 5,
+      to: 5,
       text: 'Tap Real need on a confirmed card or Ask first on a guess before dragging the pieces onto the floor.',
     },
     {
@@ -46,7 +52,11 @@ export const HOW_TO: GameHowTo = {
       to: 4,
       text: 'Press Visit. Then keep the plan, or try another. Two wishes can be kept together, never all three.',
     },
-    { from: 5, text: 'Press Visit once all three pieces are on the floor.' },
+    { from: 5, to: 5, text: 'Press Visit once all three pieces are on the floor.' },
+    {
+      from: 6,
+      text: 'Press Visit, or Won’t fit if the room cannot hold every need. Then pick the porch or the moon (another time) and tap a friend who needs the same spot.',
+    },
     { to: 1, text: 'Press Visit to let the friend in.' },
     {
       from: 2,
@@ -56,7 +66,12 @@ export const HOW_TO: GameHowTo = {
   ],
   finish: [
     {
+      from: 6,
+      text: 'The friends walk in once every need in the room is kept; a friend on the porch or coming this evening gets a turn too. A round gives one sticker.',
+    },
+    {
       from: 5,
+      to: 5,
       text: 'All three friends walk along the path once every rule is kept. A round gives one sticker.',
     },
     {
@@ -74,7 +89,12 @@ export const HOW_TO: GameHowTo = {
   ],
   note: [
     {
+      from: 6,
+      text: 'Trying Visit is free until a friend leaves. Won’t fit in a room that fits is one miss, and the glow shows a step that helps.',
+    },
+    {
       from: 5,
+      to: 5,
       text: 'Asking a friend first is always free. If a rule is not kept yet, the friend says which one, and the glow shows a step that helps.',
     },
     {
