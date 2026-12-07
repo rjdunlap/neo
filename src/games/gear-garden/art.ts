@@ -1,6 +1,16 @@
 import { Container, Graphics } from 'pixi.js';
 import { cream, ink, swatch, wood } from '../../art/palette';
-import { BLOOM_TURNS, PITCH, TEETH, TIP, type FlowerColor, type FlowerKind } from './logic';
+import {
+  ADDENDUM,
+  BLOOM_TURNS,
+  DEDENDUM,
+  PITCH,
+  radiusOf,
+  TEETH,
+  type FlowerColor,
+  type FlowerKind,
+  type Socket,
+} from './logic';
 
 const stroke = (color: number, width = 5) => ({
   width,
@@ -12,28 +22,33 @@ const stroke = (color: number, width = 5) => ({
 /** The gear colours, by role: the handle's gear, the idler and the loose gear, and the flower's. */
 export const GEAR_COLORS = { input: 'blue', idler: 'teal', loose: 'orange', output: 'green' } as const;
 
-/** One gear of pitch radius r with 12 rounded teeth, centred on (0, 0); tooth 0 points along +x. */
-export function gearArt(r: number, color: keyof typeof swatch): Graphics {
+/**
+ * One gear of `teeth` rounded teeth (12 by default) centred on (0, 0), tooth 0 along +x, at `u` screen units per board
+ * unit: its pitch radius is `u * teeth / 12`, and every size shares the 12-tooth gear's tooth depth and linear pitch.
+ */
+export function gearArt(u: number, color: keyof typeof swatch, teeth = TEETH): Graphics {
   const sw = swatch[color];
   const g = new Graphics();
   const pts: number[] = [];
-  const root = 0.86 * r;
-  const tip = TIP * r;
-  for (let k = 0; k < TEETH; k++) {
-    const a = k * PITCH;
+  const r = (u * teeth) / TEETH;
+  const pitch = (2 * Math.PI) / teeth;
+  const root = r - DEDENDUM * u;
+  const tip = r + ADDENDUM * u;
+  for (let k = 0; k < teeth; k++) {
+    const a = k * pitch;
     for (const [da, rr] of [
       [-0.5, root],
       [-0.28, tip],
       [0.28, tip],
       [0.5, root],
     ] as const) {
-      const t = a + da * PITCH;
+      const t = a + da * pitch;
       pts.push(Math.cos(t) * rr, Math.sin(t) * rr);
     }
   }
   g.poly(pts)
     .fill(sw.fill)
-    .stroke(stroke(sw.line, Math.max(3, r * 0.06)));
+    .stroke(stroke(sw.line, Math.max(3, u * 0.06)));
   g.circle(0, 0, r * 0.55)
     .fill(sw.light)
     .stroke(stroke(sw.line, 3));
@@ -186,26 +201,26 @@ export function socketArt(r: number): Graphics {
   return g;
 }
 
-/** The round Turn-back button: a curved arrow anticlockwise. */
-export function backArt(s: number): Container {
+/** The round Turn-back button: a curved arrow anticlockwise (level 5's Turn: a green one clockwise). */
+export function backArt(s: number, dir: 1 | -1 = -1, color: keyof typeof swatch = 'purple'): Container {
   const c = new Container();
   c.addChild(
     new Graphics()
       .circle(0, 4, s / 2)
-      .fill(swatch.purple.line)
+      .fill(swatch[color].line)
       .circle(0, 0, s / 2)
-      .fill(swatch.purple.fill)
-      .stroke(stroke(swatch.purple.line, 5)),
+      .fill(swatch[color].fill)
+      .stroke(stroke(swatch[color].line, 5)),
   );
-  const arrow = arrowArt(s * 0.24, -1, 0xffffff);
+  const arrow = arrowArt(s * 0.24, dir, 0xffffff);
   arrow.position.set(0, s * 0.14);
   c.addChild(arrow);
   return c;
 }
 
-/** A small picture of a machine, for the level-3 panels and the other-machine card. */
+/** A small picture of a machine, for the level-3 panels and the other-machine card (each gear at its own size). */
 export function miniMachine(
-  sockets: readonly { x: number; y: number; role: string }[],
+  sockets: readonly Socket[],
   flower: FlowerKind,
   color: FlowerColor,
   r: number,
@@ -213,7 +228,9 @@ export function miniMachine(
   const c = new Container();
   for (const s of sockets) {
     const node =
-      s.role === 'gap' ? socketArt(r) : gearArt(r, GEAR_COLORS[s.role as 'input' | 'idler' | 'output']);
+      s.role === 'gap'
+        ? socketArt(r)
+        : gearArt(r, GEAR_COLORS[s.role as 'input' | 'idler' | 'output'], s.teeth);
     node.position.set(s.x * r, s.y * r);
     c.addChild(node);
     if (s.role === 'output') {
@@ -222,7 +239,7 @@ export function miniMachine(
       c.addChild(f);
     }
     if (s.role === 'input') {
-      const h = handleArt(r);
+      const h = handleArt(r * radiusOf(s));
       h.position.copyFrom(node.position);
       c.addChild(h);
     }
@@ -251,5 +268,49 @@ export function gearPair(
   const f = flowerArt(kind, color, r, open);
   f.position.copyFrom(b.position);
   c.addChild(a, b, h, f);
+  return c;
+}
+
+/** Level 5's Finish: a round green button with a white tick. */
+export function finishArt(s: number): Container {
+  const c = new Container();
+  c.addChild(
+    new Graphics()
+      .circle(0, 5, s / 2)
+      .fill(swatch.green.line)
+      .circle(0, 0, s / 2)
+      .fill(swatch.green.fill)
+      .stroke(stroke(swatch.green.line, 5))
+      .moveTo(-s * 0.2, 0)
+      .lineTo(-s * 0.05, s * 0.15)
+      .lineTo(s * 0.22, -s * 0.14)
+      .stroke(stroke(0xffffff, Math.max(8, s * 0.09))),
+  );
+  return c;
+}
+
+/**
+ * How far a flower went, drawn without numbers: one filled disc per whole turn and a half disc for a half, each with the
+ * flower gear's colour, so half a turn and two turns read apart at a glance (level 5's comparison card and choice panels).
+ */
+export function travelArt(quarterTurns: number, size: number): Container {
+  const c = new Container();
+  const whole = Math.floor(Math.abs(quarterTurns) / 4);
+  const half = Math.abs(quarterTurns) % 4 >= 2;
+  const n = whole + (half ? 1 : 0);
+  const sw = swatch[GEAR_COLORS.output];
+  for (let k = 0; k < n; k++) {
+    const g = new Graphics();
+    const rr = size / 2;
+    g.circle(0, 0, rr).fill(cream).stroke(stroke(ink, 3));
+    if (k < whole) g.circle(0, 0, rr - 4).fill(sw.fill);
+    else
+      g.moveTo(0, -rr + 4)
+        .arc(0, 0, rr - 4, -Math.PI / 2, Math.PI / 2)
+        .closePath()
+        .fill(sw.fill);
+    g.position.set((k - (n - 1) / 2) * (size + 8), 0);
+    c.addChild(g);
+  }
   return c;
 }

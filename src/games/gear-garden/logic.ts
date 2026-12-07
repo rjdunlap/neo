@@ -4,9 +4,11 @@ import type { View } from '../../engine/view';
 import type { BandLevels } from '../../progress/difficulty';
 
 /**
- * Gear Garden's rules. Every gear is the same size at levels 1–3 (pitch radius 1 in board units, 12 teeth), and sockets
+ * Gear Garden's rules. Every gear at levels 1–4 is the same size (pitch radius 1 in board units, 12 teeth), and sockets
  * lie on one straight line exactly 2 apart, so a gear turns the next only when both are in place, and each touching gear
- * turns the other way. Turns are whole quarter turns (three teeth), so teeth stay in mesh at every resting angle.
+ * turns the other way. Turns are whole quarter turns (three teeth), so teeth stay in mesh at every resting angle. A socket
+ * may name its own tooth count (level 5's 12- and 24-tooth pairs): its pitch radius is then `teeth / 12`, two gears mesh
+ * when their centres are the sum of their radii apart, and a driven gear turns `inputTeeth / outputTeeth` as far.
  */
 
 export type Role = 'input' | 'output' | 'idler' | 'gap';
@@ -15,6 +17,8 @@ export interface Socket {
   x: number;
   y: number;
   role: Role;
+  /** Teeth on this socket's gear (12 when absent). Its pitch radius is `teeth / 12` board units. */
+  teeth?: number;
 }
 
 export interface Board {
@@ -32,6 +36,15 @@ export const BLOOM_TURNS = 4;
 export const EPS = 0.01;
 /** Drawn tip radius, in pitch radii. */
 export const TIP = 1.12;
+/** Drawn tooth depth outside and inside the pitch circle, in board units (the 12-tooth gear's scale for every size). */
+export const ADDENDUM = TIP - 1;
+export const DEDENDUM = 0.14;
+
+export const teethOf = (s: Socket) => s.teeth ?? TEETH;
+/** Pitch radius in board units: 12 teeth make radius 1, so every gear has the same circular pitch. */
+export const radiusOf = (s: Socket) => teethOf(s) / TEETH;
+/** One tooth pitch of this socket's gear, in radians. */
+export const pitchOf = (s: Socket) => (2 * Math.PI) / teethOf(s);
 
 export function lineBoard(roles: readonly Role[], tilt = 0, mirror = false): Board {
   const a = (tilt * Math.PI) / 180;
@@ -41,8 +54,10 @@ export function lineBoard(roles: readonly Role[], tilt = 0, mirror = false): Boa
 }
 
 const dist = (a: Socket, b: Socket) => Math.hypot(a.x - b.x, a.y - b.y);
+/** The centre distance at which two sockets' pitch circles touch. */
+const meshAt = (a: Socket, b: Socket) => radiusOf(a) + radiusOf(b);
 
-/** No two sockets overlap or clash: each pair is either meshing (2 apart) or well clear (more than 2.4). */
+/** No two sockets overlap or clash: each pair is either meshing (pitch circles touching) or well clear (0.4 more). */
 export function validate(board: Board): boolean {
   const s = board.sockets;
   if (s.filter((k) => k.role === 'input').length !== 1 || s.filter((k) => k.role === 'output').length !== 1)
@@ -50,8 +65,9 @@ export function validate(board: Board): boolean {
   for (let i = 0; i < s.length; i++)
     for (let j = i + 1; j < s.length; j++) {
       const d = dist(s[i], s[j]);
-      if (d < 2 - EPS) return false;
-      if (d > 2 + EPS && d <= 2.4) return false;
+      const m = meshAt(s[i], s[j]);
+      if (d < m - EPS) return false;
+      if (d > m + EPS && d <= m + 0.4) return false;
     }
   return true;
 }
@@ -67,7 +83,7 @@ export function contacts(board: Board, filled: readonly boolean[]): [number, num
   const s = board.sockets;
   for (let i = 0; i < s.length; i++)
     for (let j = i + 1; j < s.length; j++)
-      if (filled[i] && filled[j] && Math.abs(dist(s[i], s[j]) - 2) <= EPS) out.push([i, j]);
+      if (filled[i] && filled[j] && Math.abs(dist(s[i], s[j]) - meshAt(s[i], s[j])) <= EPS) out.push([i, j]);
   return out;
 }
 
@@ -75,7 +91,11 @@ export const inputOf = (board: Board) => board.sockets.findIndex((s) => s.role =
 export const outputOf = (board: Board) => board.sockets.findIndex((s) => s.role === 'output');
 export const gapOf = (board: Board) => board.sockets.findIndex((s) => s.role === 'gap');
 
-/** Quarter turns of every socket for `inputTurns` quarter turns of the handle (clockwise positive). Unreached gears stay at 0. */
+/**
+ * Quarter turns of every socket for `inputTurns` quarter turns of the handle (clockwise positive). Unreached gears stay at
+ * 0. Each external mesh reverses the way and scales by the tooth ratio: `out = -in * inputTeeth / outputTeeth`, so one
+ * revolution (4) of a 12-tooth driver turns a 24-tooth gear exactly -2 (half a turn back) and the reverse pair -8.
+ */
 export function propagate(board: Board, filled: readonly boolean[], inputTurns: number): number[] {
   const turns = board.sockets.map(() => 0);
   const seen = board.sockets.map(() => false);
@@ -90,7 +110,7 @@ export function propagate(board: Board, filled: readonly boolean[], inputTurns: 
       const j = a === i ? b : b === i ? a : -1;
       if (j < 0 || seen[j]) continue;
       seen[j] = true;
-      turns[j] = -turns[i];
+      turns[j] = (-turns[i] * teethOf(board.sockets[i])) / teethOf(board.sockets[j]);
       queue.push(j);
     }
   }
@@ -103,8 +123,11 @@ export function connected(board: Board, filled: readonly boolean[]): boolean {
 }
 
 /**
- * The resting angle of each gear so that teeth sit in gaps wherever two sockets mesh: a driven gear j beside i along
- * direction α (from i to j) is drawn at θj = −θi + 2α + π + p/2 (mod p). The handle's gear starts at 0.
+ * The resting angle of each gear so that teeth sit in gaps wherever two sockets mesh. Measure each gear's contact ray (from
+ * its centre towards the other's) in its own tooth pitches from its nearest tooth centre: the two offsets sum to half a
+ * pitch, so a tooth faces a gap. For a driven gear j beside i along direction α (from i to j) that gives
+ * θj = α + π − pj·(½ − (α − θi)/pi) (mod pj), which is θj = −θi + 2α + π + p/2 when the pitches are equal. Turning both by
+ * the tooth ratio keeps the sum, since the teeth that pass the contact cancel. The handle's gear starts at 0.
  */
 export function phases(board: Board): number[] {
   const s = board.sockets;
@@ -121,7 +144,9 @@ export function phases(board: Board): number[] {
       const j = a === i ? b : b === i ? a : -1;
       if (j < 0 || done[j]) continue;
       const alpha = Math.atan2(s[j].y - s[i].y, s[j].x - s[i].x);
-      out[j] = mod(-out[i] + 2 * alpha + Math.PI + PITCH / 2, PITCH);
+      const pi = pitchOf(s[i]);
+      const pj = pitchOf(s[j]);
+      out[j] = mod(alpha + Math.PI - pj * (0.5 - (alpha - out[i]) / pi), pj);
       done[j] = true;
       queue.push(j);
     }
@@ -175,6 +200,11 @@ export const PLANS: readonly Plan[] = [
     name: 'Turn this way: mend a machine and turn the flower the way its arrow asks',
     anywhere: false,
   },
+  {
+    level: 5,
+    name: 'Big and small: turn a small and a big gear once each and compare how far the flower goes',
+    anywhere: false,
+  },
 ];
 
 export const LEVELS: BandLevels = {
@@ -182,7 +212,7 @@ export const LEVELS: BandLevels = {
   toddler: { min: 1, max: 1 },
   preschool: { min: 1, max: 2 },
   prek: { min: 2, max: 4 },
-  school: { min: 3, max: 4 },
+  school: { min: 3, max: 5 },
 };
 
 export function planFor(level: number): Plan {
@@ -271,6 +301,52 @@ export function roundFor(level: number, rng: Rng): Step[] {
     caseOf(rng.pick([1, 2] as const), tilt(), rng.chance(0.5)),
     caseOf(rng.pick([1, 2] as const), tilt(), rng.chance(0.5)),
   ];
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Level 5, Big and small: two fixed pairs, a 12-tooth gear driving a 24-tooth one and the reverse
+
+/** Which gear the handle turns: the small one (12 driving 24) or the big one (24 driving 12). */
+export type Driver = 'small' | 'big';
+export const DRIVERS: readonly Driver[] = ['small', 'big'];
+export const SMALL_TEETH = 12;
+export const BIG_TEETH = 24;
+
+/**
+ * A level-5 pair on one straight line: the handle's gear at (0, 0) and the flower's gear the sum of their radii away
+ * (1 + 2 = 3), to the right or, mirrored, to the left.
+ */
+export function pairBoard(driver: Driver, mirror = false): Board {
+  const [a, b] = driver === 'small' ? [SMALL_TEETH, BIG_TEETH] : [BIG_TEETH, SMALL_TEETH];
+  const d = (a + b) / TEETH;
+  return {
+    sockets: [
+      { x: 0, y: 0, role: 'input', teeth: a },
+      { x: mirror ? -d : d, y: 0, role: 'output', teeth: b },
+    ],
+    tilt: 0,
+    mirror,
+  };
+}
+
+/** Level 5's round: both pairs, the small driver's card first unless `swap`. */
+export interface CompareCase {
+  small: MachineSpec;
+  big: MachineSpec;
+  swap: boolean;
+}
+
+/**
+ * The round's comparison. The shell tells a round nothing about earlier ones, so every round is the definition's first:
+ * horizontal pairs, unmirrored, 12 driving 24 on the first card. Only the flowers and friends are seeded.
+ */
+export function compareFor(rng: Rng): CompareCase {
+  const flowers = rng.shuffle([...FLOWERS]);
+  return {
+    small: spec(pairBoard('small'), flowers[0], rng.pick(FLOWER_COLORS), rng.pick(VISITORS)),
+    big: spec(pairBoard('big'), flowers[1], rng.pick(FLOWER_COLORS), rng.pick(VISITORS)),
+    swap: false,
+  };
 }
 
 /**
@@ -460,13 +536,12 @@ const M = 20;
 
 /** Board extents in pitch radii, including tips and the flower's head over the output (and level 4's sign under it). */
 export function extent(board: Board, request = false) {
-  const xs = board.sockets.map((s) => s.x);
-  const ys = board.sockets.map((s) => s.y);
+  const tip = (s: Socket) => radiusOf(s) + ADDENDUM;
   return {
-    x0: Math.min(...xs) - TIP,
-    x1: Math.max(...xs) + TIP,
-    y0: Math.min(...ys) - TIP,
-    y1: Math.max(...ys) + TIP + (request ? SIGN_ROOM : 0),
+    x0: Math.min(...board.sockets.map((s) => s.x - tip(s))),
+    x1: Math.max(...board.sockets.map((s) => s.x + tip(s))),
+    y0: Math.min(...board.sockets.map((s) => s.y - tip(s))),
+    y1: Math.max(...board.sockets.map((s) => s.y + tip(s))) + (request ? SIGN_ROOM : 0),
   };
 }
 
@@ -498,14 +573,21 @@ export function corners(v: View): Rect[] {
 /**
  * Where everything goes for one board: the largest gear radius up to 90 at which the machine, the tray (when the board has
  * a gap), Turn-back and (level 3) the other-machine card all fit clear of the corners. A wide view keeps a column on the
- * right; an upright one puts the tray at the bottom. `request` (level 4) keeps room under the flower for its sign. Null
- * rather than a radius below 45.
+ * right; an upright one puts the tray at the bottom. `request` (level 4) keeps room under the flower for its sign. `tray`
+ * keeps the tray's place clear (by default when the board has a gap; level 5 puts Finish there). Null rather than a radius
+ * below 45.
  */
-export function gearLayout(v: View, board: Board, withCard = false, request = false): GearLayout | null {
+export function gearLayout(
+  v: View,
+  board: Board,
+  withCard = false,
+  request = false,
+  withTray = board.sockets.some((s) => s.role === 'gap'),
+): GearLayout | null {
   const e = extent(board, request);
   const bw = e.x1 - e.x0;
   const bh = e.y1 - e.y0;
-  const hasGap = board.sockets.some((s) => s.role === 'gap');
+  const hasGap = withTray;
   const wide = v.w >= v.h;
   for (let r = MAX_R; r >= MIN_R; r--) {
     const trayS = Math.round(2 * TIP * r + 24);
@@ -547,6 +629,9 @@ export function gearLayout(v: View, board: Board, withCard = false, request = fa
   }
   return null;
 }
+
+/** Level 5's machine: the other machine's card, Turn in Turn-back's place and room for Finish where the tray goes. */
+export const compareLayout = (v: View, board: Board) => gearLayout(v, board, true, false, true);
 
 /** Level 3's choice: two pictured panels side by side (stacked when upright), at least 300×220, clear of the corners. */
 export function choiceLayout(v: View): [Rect, Rect] | null {
