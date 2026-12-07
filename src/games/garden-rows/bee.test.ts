@@ -39,7 +39,7 @@ const SQUARES = ROWS.flatMap((a) =>
 
 describe('The bee counts tall flowers', () => {
   it('appends school 11 after 9, keeps the preschool opening, and seeds both boards', () => {
-    expect(levelsInOrder(rangeFor(LEVELS, 'school'))).toEqual([3, 4, 5, 6, 7, 8, 9, 11, 12]);
+    expect(levelsInOrder(rangeFor(LEVELS, 'school'))).toEqual([3, 4, 5, 6, 7, 8, 9, 11, 12, 13]);
     expect(levelsInOrder(rangeFor(LEVELS, 'preschool'))).toEqual([10, 1]);
     const solutions = new Set(
       Array.from({ length: 20 }, (_, seed) =>
@@ -179,3 +179,47 @@ describe.each(Object.entries({ ...UPRIGHT_VIEWS, short, small, sideways, rail })
     });
   },
 );
+
+describe.each(
+  Object.entries({
+    ...UPRIGHT_VIEWS,
+    short,
+    small,
+    sideways,
+    rail,
+    laptop: computeView(1366, 768, NO_INSETS),
+    ipad: computeView(1024, 768, NO_INSETS),
+  }),
+)('4 by 4 bee layout (level 13) on %s', (name, view) => {
+  it('fits sixteen gates, sixteen cells, four packets and the controls', () => {
+    const l = beeLayout(view, 4);
+    const cells = [0, 1, 2, 3].flatMap((r) =>
+      [0, 1, 2, 3].map((c) =>
+        square(`cell ${r},${c}`, { x: l.board.x + 50 + c * 100, y: l.board.y + 50 + r * 100 }, 100),
+      ),
+    );
+    expect(l.gates).toHaveLength(16);
+    expect(l.packets).toHaveLength(4);
+    const controls = [
+      ...cells,
+      ...l.gates.map((p, i) => square(`gate ${i}`, p, GATE_SIZE)),
+      ...l.packets.map((p, i) => square(`packet ${i}`, p, 2 * (PACKET + PACKET_REACH))),
+      { what: 'Ask the bee', ...l.check, w: CHECK_W, h: 100 },
+      { what: 'side view', ...l.preview, w: PREVIEW_W, h: PREVIEW_H },
+    ];
+    expect(uprightProblems(view, controls)).toEqual([]);
+    const caption = captionPlace(view, true);
+    if (view.upright && caption.mode === 'bubble' && caption.band) {
+      // The side view stays above the bubble, and the packets sit under it at the foot.
+      expect(l.preview.y + PREVIEW_H / 2).toBeLessThan(caption.band.y);
+      for (const p of l.packets)
+        expect(p.y - PACKET - PACKET_REACH).toBeGreaterThan(caption.band.y + caption.band.h - 1);
+    }
+    // 4:3 sideways cannot keep the bed's lower-left quarter clear of the bubble (the definition records it).
+    if (!view.upright && caption.mode === 'bubble' && caption.band && name !== 'ipad') {
+      const captionTop = view.h - 185 - 12 - 28 - 3 * 40;
+      for (const p of controls.filter((p) => p.x + p.w / 2 < 640))
+        expect(p.y + p.h / 2, p.what).toBeLessThan(captionTop);
+    }
+  });
+});
