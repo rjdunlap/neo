@@ -1,0 +1,1 @@
+**Define `stir-see` level 6, *How many spoons?*** (docs only; from [Stir and See](../../definitions/stir-and-see.md#open-decisions)'s decision 2 and the [matter study](../../deep-dives/subjects/matter.md#build-slices-in-order)): a saturation count on the existing stirring cup, opening and citing solubility sources for salt and sugar under the October 23 standing rule.
