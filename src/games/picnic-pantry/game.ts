@@ -167,7 +167,7 @@ class PicnicPantry implements Game {
   }
 
   start() {
-    void this.ctx.instruct(this.batches ? 'pantry.batch.instruct' : 'pantry.instruct');
+    void this.ctx.instruct(this.batches ? 'pantrybatch.instruct' : 'pantry.instruct');
   }
 
   // --- input ---
@@ -212,7 +212,7 @@ class PicnicPantry implements Game {
       sfx.tick();
       this.wobble(this.cards[i]);
       this.places.forEach((p) => this.bounce(p));
-      void this.ctx.say(this.batches ? 'pantry.batch.full' : 'pantry.full');
+      void this.ctx.say(this.batches ? 'pantrybatch.full' : 'pantry.full');
       return;
     }
     this.place(dish);
@@ -255,7 +255,7 @@ class PicnicPantry implements Game {
     const made = this.selection.filter((d) => d === dish).length;
     if (made > 1)
       // A second or third batch says the multiplied need: the moment a dish made twice takes twice its tokens.
-      void this.ctx.say('pantry.batch.times', {
+      void this.ctx.say('pantrybatch.times', {
         dish: c.dishes[dish].name,
         times: timesWord(made),
         cost: countPhrase(c, times(c.dishes[dish].cost, made)),
@@ -306,7 +306,7 @@ class PicnicPantry implements Game {
     if (this.selection.length < this.n) {
       this.touched();
       sfx.tick();
-      void this.ctx.say(this.batches ? 'pantry.batch.need' : 'pantry.need-two');
+      void this.ctx.say(this.batches ? 'pantrybatch.need' : 'pantry.need-two');
       return;
     }
     if (fits(c, this.selection)) {
@@ -341,14 +341,14 @@ class PicnicPantry implements Game {
           ...short(why),
         })
       : why2
-        ? this.ctx.say('pantry.batch.short-two', {
+        ? this.ctx.say('pantrybatch.short-two', {
             menu: menuPhrase(c, this.selection),
             ...short(why),
             sum2: short(why2).sum,
             ingredient2: short(why2).ingredient,
             n2: short(why2).n,
           })
-        : this.ctx.say('pantry.batch.short', { menu: menuPhrase(c, this.selection), ...short(why) });
+        : this.ctx.say('pantrybatch.short', { menu: menuPhrase(c, this.selection), ...short(why) });
     void reason.then(() => {
       if (due && this.ctx.alive && !this.finished && talk === this.talk) this.sayHint();
     });
@@ -417,7 +417,7 @@ class PicnicPantry implements Game {
     this.laid = [];
     this.idleShown = false;
     this.build();
-    void this.ctx.instruct(this.batches ? 'pantry.batch.instruct' : 'pantry.instruct');
+    void this.ctx.instruct(this.batches ? 'pantrybatch.instruct' : 'pantry.instruct');
   }
 
   // --- help ---
