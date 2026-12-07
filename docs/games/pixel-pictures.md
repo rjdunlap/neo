@@ -10,7 +10,7 @@
 | --- | --- |
 | preschool | 1, 9, 2 |
 | pre-K | 1, 9, 2, 3, 10 |
-| school | 3, 4, 5, 6, 7, 8, 11, 12, 13, 10 |
+| school | 3, 4, 5, 6, 7, 8, 11, 12, 14, 13, 10 |
 
 | Level | Plays like |
 | --- | --- |
@@ -27,6 +27,7 @@
 | 11 | Ones and zeros: flip four cards to write one row of squares |
 | 12 | Ones and zeros, a whole picture: write each row with four cards |
 | 13 | Same amount, new shape: color a second window so half of it is colored |
+| 14 | Two keys: the same ones and zeros make a different row with each key |
 
 <!-- end generated -->
 
