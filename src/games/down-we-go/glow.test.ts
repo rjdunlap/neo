@@ -149,6 +149,6 @@ describe('Down We Go level 5, Who glows', () => {
     expect(LEVEL_NAMES[5]).toBe(
       'Who glows: hood the lantern where daylight is gone and find the friends who make their own light',
     );
-    expect(Object.keys(LEVEL_NAMES)).toEqual(['1', '2', '3', '4', '5', '6']);
+    expect(Object.keys(LEVEL_NAMES)).toEqual(['1', '2', '3', '4', '5', '6', '7']);
   });
 });
