@@ -82,7 +82,7 @@ Refilled 2026-12-07 after Define `down-we-go` level 6: queued its build, `down-w
 
 Refilled 2026-12-07 after `down-we-go` level 5's voice clips: Define `down-we-go` *Colours fade too*, from its definition's *What comes next*, after level 6 lands (checked against `LEVELS` on `origin/main` and the open pull requests).
 
-Refilled 2026-12-07 (evening) from the definitions' later proposals, each checked against the game's level table, `LEVELS` on `origin/main`, its last commit (none within 24 hours) and the open pull requests: Define `toy-drawer` level 5 *An odd-shaped drawer*, `row-together` level 5 *A fork with a picture clue*, `outcrop-detective` level 5 *Two hidden contacts* and `forecast-detective` level 8 *The wind turns overnight* (Next ten 2619–2649).
+Refilled 2026-12-07 (evening) from the definitions' later proposals, each checked against the game's level table, `LEVELS` on `origin/main`, its last commit (none within 24 hours) and the open pull requests: Define `toy-drawer` level 5 *An odd-shaped drawer*, `row-together` level 5 *A fork with a picture clue*, `outcrop-detective` level 5 *Two hidden contacts* and `forecast-detective` level 8 *The wind turns overnight* (Next ten 2629–2659).
 
 ### Project review (2026-11-28)
 
