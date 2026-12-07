@@ -12,6 +12,7 @@ import { marketLayout, townSpot, type MarketLayout } from './layout';
 import {
   EMPTY,
   clashes,
+  deadAhead,
   deadEnd,
   hintFor,
   inConflict,
@@ -21,6 +22,7 @@ import {
   solve,
   tooManyDays,
   townToward,
+  squares,
   triangles,
   type HintKind,
   type MarketRound,
@@ -292,9 +294,10 @@ class MarketDays implements Game {
       return;
     }
     const stuck = deadEnd(map, plan, this.assign);
-    if (stuck !== null) {
-      this.glowSet = [stuck];
-      void this.ctx.say('market-days.deadEnd');
+    const ahead = stuck === null ? deadAhead(map, plan, this.assign) : null;
+    if (stuck !== null || ahead !== null) {
+      this.glowSet = [(stuck ?? ahead)!];
+      void this.ctx.say(stuck !== null ? 'market-days.deadEnd' : 'market-days.deadAhead');
     }
   }
 
@@ -341,7 +344,7 @@ class MarketDays implements Game {
     } else if (h.kind === 'stuck') {
       this.glowTown = null;
       this.glowSet = h.town === null ? [] : [h.town];
-      void this.ctx.say('market-days.deadEnd');
+      void this.ctx.say(h.ahead ? 'market-days.deadAhead' : 'market-days.deadEnd');
     } else if (this.glowTown === h.town) {
       this.place(h.town, h.banner);
     } else {
@@ -351,13 +354,16 @@ class MarketDays implements Game {
     }
   }
 
-  /** Level 3's Why?: three towns that are all a day apart need three days. It explains and never places or counts. */
+  /**
+   * Why?: three towns that are all a day apart need three days (level 3); at level 4 the square of four towns needs four. It
+   * explains and never places or counts.
+   */
   private async why() {
     if (this.busy || this.finished) return;
-    const tri = triangles(this.round.map)[0];
+    const square = this.round.plan.target >= 4 ? squares(this.round.map)[0] : undefined;
     this.glowTown = null;
-    this.glowSet = [...tri];
-    await this.ctx.say('market-days.why');
+    this.glowSet = [...(square ?? triangles(this.round.map)[0])];
+    await this.ctx.say(square ? 'market-days.whyFour' : 'market-days.why');
   }
 
   private complete() {
@@ -383,7 +389,10 @@ class MarketDays implements Game {
     if (this.busy || this.finished) return null;
     const answer = solve(this.round.map, this.round.plan.target, this.assign, 1)[0];
     if (!answer) return null;
-    const t = this.assign.findIndex((v, i) => v === EMPTY && answer[i] !== EMPTY);
+    // A forced town first (level 4 is a chain of them), so the demo shows the reasoning rather than reading off the answer.
+    const h = hintFor(this.round.map, this.round.plan, this.assign);
+    const t =
+      h?.kind === 'forced' ? h.town : this.assign.findIndex((v, i) => v === EMPTY && answer[i] !== EMPTY);
     if (t < 0) return null;
     if (this.selected !== answer[t]) return { tap: { on: this.banners[answer[t]] }, pause: 0.25 };
     return { tap: { on: this.towns[t] }, pause: 0.35 };
