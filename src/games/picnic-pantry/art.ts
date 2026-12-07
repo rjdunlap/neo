@@ -201,6 +201,22 @@ export function cardArt(c: Case, dish: Dish): Container {
   return out;
 }
 
+/** A card's batch count at level 2: a round tag reading ×2 or ×3, hidden at one batch or none. */
+export function badgeArt(): Container & { setCount(n: number): void } {
+  const disc = new Graphics().circle(0, 0, 26).fill(swatch.yellow.fill).stroke(round(swatch.yellow.line, 4));
+  const words = [label('×2', 24, ink), label('×3', 24, ink)];
+  const out = Object.assign(new Container(), {
+    setCount(n: number) {
+      out.visible = n > 1;
+      words.forEach((w, i) => (w.visible = n === i + 2));
+    },
+  });
+  out.addChild(disc, ...words);
+  out.setCount(0);
+  out.eventMode = 'none';
+  return out;
+}
+
 /** The picnic blanket with a soft edge, centered on (0, 0). */
 export function picnicBlanket(w: number, h: number): Container {
   const c = new Container();

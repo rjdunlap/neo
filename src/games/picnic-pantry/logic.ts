@@ -106,12 +106,14 @@ export const CASES: readonly Case[] = [
 export const BATCH_CASES: readonly Case[] = CASES.map((c, i) => ({
   ...c,
   batches: 3 as const,
-  pantry: ([
-    [2, 2, 6],
-    [4, 4, 4],
-    [2, 2, 5],
-    [5, 3, 2],
-  ] as const)[i],
+  pantry: (
+    [
+      [2, 2, 6],
+      [4, 4, 4],
+      [2, 2, 5],
+      [5, 3, 2],
+    ] as const
+  )[i],
 }));
 
 /** The cases a level draws from. */
@@ -157,7 +159,9 @@ export const PAIRS: readonly (readonly [number, number])[] = [
 ];
 /** Level 2's ten full menus: three batches, repeats allowed, each in nondecreasing dish order. */
 export const TRIPLES: readonly (readonly [number, number, number])[] = [0, 1, 2].flatMap((a) =>
-  [0, 1, 2].filter((b) => b >= a).flatMap((b) => [0, 1, 2].filter((d) => d >= b).map((d) => [a, b, d] as const)),
+  [0, 1, 2]
+    .filter((b) => b >= a)
+    .flatMap((b) => [0, 1, 2].filter((d) => d >= b).map((d) => [a, b, d] as const)),
 );
 /** Every full menu of a case: level 1's three pairs of different dishes, or level 2's ten triples. */
 export const fullMenus = (c: Case): readonly (readonly number[])[] => (placesOf(c) === 3 ? TRIPLES : PAIRS);
@@ -328,7 +332,8 @@ export interface PantryLayout {
 const seatsAround = (b: Box) =>
   [-1, 1].flatMap((side) => [-40, 130].map((dy) => ({ x: b.x + side * 255, y: b.y + dy })));
 /** Two cushions under each place, so six seats read as three pairs. */
-const seatsUnder = (places: Box[], y: number) => places.flatMap((p) => [-55, 55].map((dx) => ({ x: p.x + dx, y })));
+const seatsUnder = (places: Box[], y: number) =>
+  places.flatMap((p) => [-55, 55].map((dx) => ({ x: p.x + dx, y })));
 
 /**
  * Where everything sits, by center, for a view of `w` × `h` units, with two dish places (level 1) or three (level 2).
@@ -380,7 +385,12 @@ export function pantryLayout(w: number, h: number, upright: boolean, places: 2 |
   };
   if (places === 3) {
     const spots = [130, 365, 600].map((x) => box(ox + x, oy + 400, 220, 230));
-    return { ...shared, blanket: box(ox + 365, oy + 405, 720, 340), places: spots, seats: seatsUnder(spots, oy + 550) };
+    return {
+      ...shared,
+      blanket: box(ox + 365, oy + 405, 720, 340),
+      places: spots,
+      seats: seatsUnder(spots, oy + 550),
+    };
   }
   const blanket = box(ox + 450, oy + 420, 560, 390);
   return {

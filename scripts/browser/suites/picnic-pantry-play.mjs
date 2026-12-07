@@ -187,6 +187,131 @@ export function createSuite({ page, context, log, launch, finished, screenshot }
     log(
       'Picnic Pantry level 1: free taps, two misses, one hint, Another way?, both picnics and one sticker passed',
     );
+    await batchesPlay(state, tapNode);
+  }
+
+  /**
+   * Level 2, Batches for six (its top level): a card tapped twice makes two batches; a bell on one of each is one miss; Show a
+   * hint names one batch; the menu is laid; Another way? lays the other menu; the second picnic is played by the bot; one
+   * sticker. One upright screenshot with three places.
+   */
+  async function batchesPlay(state, tapNode) {
+    await launch('picnic-pantry', 2);
+    await page.waitForTimeout(400);
+    const before = await page.evaluate(() => kit.store.data.stickers.length);
+    const plan = await page.evaluate(async () => {
+      const { menusThatFit } = await import('/src/games/picnic-pantry/logic.ts');
+      const g = neo.scene.game;
+      return { menus: menusThatFit(g.picnic.case), id: g.picnic.case.id, n: g.n };
+    });
+    assert.equal(plan.n, 3, 'three dish places');
+
+    // A card twice is two batches of that dish, and the card stays bright with a badge.
+    await tapNode('g.cardOf(0)');
+    await tapNode('g.cardOf(0)');
+    let st = await state();
+    assert.deepEqual(st.selection, [0, 0], 'a card tapped twice makes two batches');
+    const bright = await page.evaluate(() => {
+      const g = neo.scene.game;
+      const card = g.cardOf(0);
+      return { alpha: card.alpha, badge: g.badges[g.picnic.order.indexOf(0)].visible };
+    });
+    assert.deepEqual(bright, { alpha: 1, badge: true }, 'the card never dims and shows ×2');
+    // Tapping the first place puts one batch back; the other slides left.
+    await tapNode('g.places[0]');
+    st = await state();
+    assert.deepEqual(st.selection, [0], 'one batch goes back');
+
+    // One of each never fits: one miss, and the plan stays.
+    await tapNode('g.cardOf(1)');
+    await tapNode('g.cardOf(2)');
+    await tapNode('g.cardOf(1)');
+    st = await state();
+    assert.deepEqual(st.selection, [0, 1, 2], 'a full blanket refuses a fourth batch');
+    await tapNode('g.bell');
+    st = await state();
+    assert.deepEqual([st.misses, st.hints, st.phase], [1, 0, 'plan'], 'one of each is one miss');
+
+    // Upright phone, three places.
+    const touch = await context.newCDPSession(page);
+    await touch.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(400);
+    const fit = await page.evaluate(async () => {
+      const { uprightProblems } = await import('/src/games/upright-check.ts');
+      const l = neo.scene.game.layout;
+      const targets = [
+        ...l.jars.map((b, i) => ({ what: `jar ${i}`, ...b })),
+        ...l.places.map((b, i) => ({ what: `place ${i}`, ...b })),
+        ...l.cards.map((b, i) => ({ what: `card ${i}`, ...b })),
+        { what: 'bell', ...l.bell },
+      ];
+      return { problems: uprightProblems(neo.view, targets), places: l.places.length };
+    });
+    assert.deepEqual(fit, { problems: [], places: 3 }, 'portrait targets fit with three places');
+    await screenshot('picnic-pantry-batches-portrait');
+    await touch.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.waitForTimeout(300);
+
+    // Show a hint: one step, counted once; then follow the hints to a menu that fits.
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Show a hint', exact: true }).click();
+    await page.waitForTimeout(300);
+    st = await state();
+    assert.deepEqual([st.misses, st.hints], [1, 1], 'a shown hint is one hint');
+    assert.ok(st.hint && st.hint !== 'lay', 'the hint names a batch');
+    await page.evaluate(async () => {
+      const g = neo.scene.game;
+      for (let guard = 0; guard < 8 && g.phase === 'plan'; guard++) {
+        await kit.until(() => !g.fx.children.length);
+        kit.tapOn(g.autotouch().tap.on);
+        await new Promise((r) => setTimeout(r, 400));
+      }
+    });
+    st = await state();
+    assert.deepEqual([st.phase, st.laid, st.misses], ['laid', 1, 1], 'a menu that fits is laid');
+    assert.ok(
+      await page.evaluate(() => neo.scene.game.friends.filter((f) => f.visible).length === 6),
+      'six friends sit down',
+    );
+
+    // Another way?: the other menu.
+    await tapNode('g.anotherButton');
+    const other = await page.evaluate(async (menus) => {
+      const { sameMenu } = await import('/src/games/picnic-pantry/logic.ts');
+      const g = neo.scene.game;
+      return menus.find((m) => !sameMenu(m, g.laid[0].menu));
+    }, plan.menus);
+    for (const d of other) await tapNode(`g.cardOf(${d})`);
+    await tapNode('g.bell');
+    st = await state();
+    assert.deepEqual(
+      [st.phase, st.laid, st.misses, st.hints],
+      ['laid', 2, 1, 1],
+      'the other menu is laid too',
+    );
+    await tapNode('g.nextButton');
+    assert.notEqual(await page.evaluate(() => neo.scene.game.picnic.case.id), plan.id, 'a different case');
+
+    await page.evaluate(async () => {
+      const g = neo.scene.game;
+      for (let guard = 0; guard < 12 && !g.finished; guard++) {
+        await kit.until(() => !g.fx.children.length);
+        const intent = g.autotouch();
+        if (!intent?.tap) throw new Error('The demonstration has no next touch');
+        kit.tapOn(intent.tap.on);
+        await new Promise((r) => setTimeout(r, 450));
+      }
+      if (!g.finished) throw new Error('The second picnic did not finish');
+      if (g.t.misses !== 1 || g.t.hints !== 1)
+        throw new Error(`Tally ${g.t.misses}/${g.t.hints}, expected 1/1`);
+    });
+    await finished('picnic-pantry');
+    assert.equal(await page.evaluate(() => kit.store.data.stickers.length), before + 1, 'one sticker');
+    log(
+      'Picnic Pantry level 2: two batches, one miss, one hint, Another way?, both picnics and one sticker passed',
+    );
   }
   return { picnicPantryPlay };
 }

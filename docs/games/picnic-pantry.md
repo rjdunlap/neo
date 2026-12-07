@@ -8,12 +8,13 @@
 
 | Band | Levels, easiest first |
 | --- | --- |
-| school | 1 |
-| grown-up | 1 |
+| school | 1–2 |
+| grown-up | 1–2 |
 
 | Level | Plays like |
 | --- | --- |
 | 1 | Two dishes, one pantry: pick two of three dishes that three jars can cover (about 9 and up) |
+| 2 | Batches for six: make a dish more than once so one pantry covers three dishes (about 9 and up) |
 
 <!-- end generated -->
 

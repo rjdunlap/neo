@@ -319,8 +319,14 @@ describe('Picnic Pantry level 2: Batches for six', () => {
     {
       id: 'A',
       fit: [
-        [['Crunch', 'Crunch', 'Apple Bowl'], [1, 0, 0]],
-        [['Crunch', 'Apple Bowl', 'Apple Bowl'], [0, 1, 0]],
+        [
+          ['Crunch', 'Crunch', 'Apple Bowl'],
+          [1, 0, 0],
+        ],
+        [
+          ['Crunch', 'Apple Bowl', 'Apple Bowl'],
+          [0, 1, 0],
+        ],
       ],
       oneJar: 0,
       two: [
@@ -331,8 +337,14 @@ describe('Picnic Pantry level 2: Batches for six', () => {
     {
       id: 'B',
       fit: [
-        [['Pear Boats', 'Plum Cup', 'Plum Cup'], [0, 3, 0]],
-        [['Pear Crumble', 'Plum Cup', 'Plum Cup'], [0, 2, 0]],
+        [
+          ['Pear Boats', 'Plum Cup', 'Plum Cup'],
+          [0, 3, 0],
+        ],
+        [
+          ['Pear Crumble', 'Plum Cup', 'Plum Cup'],
+          [0, 2, 0],
+        ],
       ],
       oneJar: 0,
       two: [
@@ -343,8 +355,14 @@ describe('Picnic Pantry level 2: Batches for six', () => {
     {
       id: 'C',
       fit: [
-        [['Banana Bites', 'Banana Bites', 'Orange Cups'], [1, 0, 0]],
-        [['Banana Bites', 'Orange Cups', 'Orange Cups'], [0, 1, 1]],
+        [
+          ['Banana Bites', 'Banana Bites', 'Orange Cups'],
+          [1, 0, 0],
+        ],
+        [
+          ['Banana Bites', 'Orange Cups', 'Orange Cups'],
+          [0, 1, 1],
+        ],
       ],
       oneJar: 1,
       two: [
@@ -356,8 +374,14 @@ describe('Picnic Pantry level 2: Batches for six', () => {
     {
       id: 'D',
       fit: [
-        [['Berry Stack', 'Berry Stack', 'Lemon Twists'], [0, 1, 0]],
-        [['Berry Stack', 'Berry Stack', 'Zesty Oats'], [1, 0, 0]],
+        [
+          ['Berry Stack', 'Berry Stack', 'Lemon Twists'],
+          [0, 1, 0],
+        ],
+        [
+          ['Berry Stack', 'Berry Stack', 'Zesty Oats'],
+          [1, 0, 0],
+        ],
       ],
       oneJar: 2,
       two: [],
@@ -404,7 +428,9 @@ describe('Picnic Pantry level 2: Batches for six', () => {
       for (const m of fullMenus(c)) for (const v of demand(c, m)) expect(v).toBeLessThanOrEqual(6);
       const doubled = (m: readonly number[]) => m.find((d) => m.filter((x) => x === d).length === 2);
       const set = (m: readonly number[]) => [...new Set(m)].sort().join();
-      kinds.push(doubled(good[0]) === doubled(good[1]) ? 'partner' : set(good[0]) === set(good[1]) ? 'double' : '?');
+      kinds.push(
+        doubled(good[0]) === doubled(good[1]) ? 'partner' : set(good[0]) === set(good[1]) ? 'double' : '?',
+      );
     });
     expect(kinds).toEqual(['double', 'partner', 'double', 'partner']);
     // The one-of-each shortage moves: first jar in A and B, second in C, third in D.
