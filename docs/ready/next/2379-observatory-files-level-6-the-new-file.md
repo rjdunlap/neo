@@ -1,0 +1,1 @@
+**`observatory-files` level 6, *The new file*** (grown-up; new levels on an existing interaction; [definition](../../definitions/observatory-files.md#level-6-the-new-file-grownup-seeded-cases)): a seeded sky-chart file each round from a proven bank of 374, with level 2's flow and screen, one helpful question and a second straight-above question that does not help.
