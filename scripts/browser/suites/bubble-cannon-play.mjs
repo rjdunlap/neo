@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 // boards) played by the solver; level 5 held on a bounced aim (the path stops at the post and the landing ghost hides),
 // let go, then finished by the solver. One sticker a round. Level 6 (Fewest shots, a grown-up): two shots touching none of
 // their colour light the glow, Start this board again restores the board and the count, then the reference player's aims
-// finish both boards on par. BUBBLE_FROM=6 starts at level 6 (levels 1–5 unchanged).
+// finish both boards on par. BUBBLE_FROM=6 starts at level 6 (levels 1–5 unchanged). BUBBLE_LETGO=1 plays only the
+// let-go regression: level 2's first board swapped for one with row 5 full edge to edge, where every aim drifts away; one
+// shot and the beam lets go (both friends to the pool, one hint, no miss), then the solver finishes board two.
 export function createSuite({ page, launch, finished, screenshot }) {
   const id = 'bubble-cannon';
   const idle = () =>
@@ -144,11 +146,53 @@ export function createSuite({ page, launch, finished, screenshot }) {
     assert.deepEqual(await lastRound(), { misses: 2, hints: 1, level: 6 });
   }
 
+  async function letGoPlay() {
+    await launch(id, 2);
+    await page.waitForFunction(() => neo.view.upright && neo.scene.game);
+    await idle();
+    await page.waitForTimeout(600);
+    await page.evaluate(async () => {
+      const { parseBoard } = await import('/src/games/bubble-cannon/logic.ts');
+      const g = neo.scene.game;
+      g.rounds[0].board = parseBoard([
+        'R B Y R B Y R',
+        'G . . Bd . Y',
+        'Y . . R . . B',
+        'B . Gc . . R',
+        'R . . Y . . G',
+        'Y B R G Y B',
+      ]);
+      g.showBoard(0);
+      const ctx = g.ctx;
+      const say = ctx.say.bind(ctx);
+      window.__said = [];
+      ctx.say = (line, vars) => {
+        window.__said.push(line);
+        return say(line, vars);
+      };
+    });
+    await screenshot('bubble-cannon-letgo-jammed');
+    await tapAim(90);
+    await page.waitForFunction(() => neo.scene.game.index === 1 || neo.scene.game.finished, null, {
+      timeout: 20000,
+    });
+    const said = await page.evaluate(() => window.__said);
+    assert.ok(said.includes('bubble-cannon.let-go'), 'the pet says the beam lets go');
+    assert.ok(!said.includes('bubble-cannon.rainbow'), 'no useless rainbow is loaded');
+    assert.equal(await page.evaluate(() => neo.scene.game.hints), 1, 'letting go counts one hint');
+    await idle();
+    await screenshot('bubble-cannon-letgo-next');
+    await playOut();
+    await finished(id);
+    assert.deepEqual(await lastRound(), { misses: 0, hints: 1, level: 2 });
+  }
+
   async function bubbleCannonPlay() {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.evaluate(() => {
       kit.store.data.settings.howToCards = false;
     });
+    if (process.env.BUBBLE_LETGO) return letGoPlay();
     if (Number(process.env.BUBBLE_FROM ?? 1) >= 6) return fewestShots();
     await launch(id, 1);
     await page.waitForFunction(() => neo.view.upright && neo.scene.game);
