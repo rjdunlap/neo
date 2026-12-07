@@ -15,10 +15,13 @@ export interface Dive {
   water: Water;
 }
 
-/** Level 5 (Who glows, `glow.ts`) asks no arithmetic, so it follows level 2 in both bands (docs/definitions/down-we-go-who-glows.md). */
+/**
+ * Level 5 (Who glows, `glow.ts`) asks no arithmetic, so it follows level 2 in both bands (docs/definitions/down-we-go-who-glows.md).
+ * Level 7 (Colours fade too, `colour.ts`) reads a dial and compares fish on one rope, as levels 2–3 do, so it follows level 3.
+ */
 export const LEVELS: BandLevels = {
   prek: { min: 1, max: 5, order: [1, 2, 5] },
-  school: { min: 2, max: 6, order: [2, 5, 3, 4, 6] },
+  school: { min: 2, max: 7, order: [2, 5, 3, 7, 4, 6] },
 };
 
 export const LEVEL_NAMES: Record<number, string> = {
@@ -28,6 +31,7 @@ export const LEVEL_NAMES: Record<number, string> = {
   4: 'Half each knot: choose the sun dial that fits a covered knot, from the rule that each knot leaves half the light',
   5: 'Who glows: hood the lantern where daylight is gone and find the friends who make their own light',
   6: 'Sixteen petals: choose the dial that fits a covered knot, half each knot in clear water and a quarter in cloudy water',
+  7: 'Colours fade too: measure which colours of daylight reach each knot, then hang each fish as deep as its colour still shows',
 };
 export const describeLevel = (level: number): string => LEVEL_NAMES[level] ?? LEVEL_NAMES[1];
 

@@ -32,6 +32,11 @@ export const HOW_TO: GameHowTo = {
       from: 6,
       to: 6,
     },
+    {
+      text: 'Lower the lantern to see which colours of daylight reach each knot. Hang each fish on the deepest ledge where its colour’s petal still shows.',
+      from: 7,
+      to: 7,
+    },
   ],
   finish: [
     { text: 'The round ends when the third seaweed is growing.', from: 1, to: 2 },
@@ -39,6 +44,7 @@ export const HOW_TO: GameHowTo = {
     { text: 'The round ends when the third dial is uncovered.', from: 4, to: 4 },
     { text: "The round ends when the third dive's glowing friends have swum up.", from: 5, to: 5 },
     { text: 'The round ends when the fourth dial is uncovered.', from: 6, to: 6 },
+    { text: 'The round ends when the third fish is hung.', from: 7, to: 7 },
   ],
   note: [
     {
@@ -60,6 +66,11 @@ export const HOW_TO: GameHowTo = {
       text: 'About 8 and up. The first question in each cove never counts. Half and a quarter are pretend numbers; in the real sea light also fades by a share at each step, faster in cloudy water.',
       from: 6,
       to: 6,
+    },
+    {
+      text: 'About 6 and up. Hanging a fish where she has not measured is a free try. In the real sea red light goes first and blue reaches deepest; the knots, how many colours each one takes and the middle colours’ order are pretend.',
+      from: 7,
+      to: 7,
     },
     {
       text: 'Moving the lantern is free, and so is planting where she has not measured. A lit ledge that is not the deepest is not a miss. Petals are pretend numbers: in the real sea, seaweed lives in the lit water near the top.',
