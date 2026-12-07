@@ -6,6 +6,11 @@ import { levelsInOrder, rangeFor } from '../../progress/difficulty';
 import {
   DINOS,
   DINOS_2,
+  DINOS_3,
+  DINO_PACKS,
+  DINO_PACK_ENDS,
+  SWAN_PARADE,
+  dinoEndLine,
   LITTLE_TO_LONG,
   dinoPackOf,
   DINO_MARGIN,
@@ -426,7 +431,7 @@ describe('Size Parade', () => {
   it('level 11 sits at the top of the preschool order and after 6 in pre-K, and is described', () => {
     expect(sizeParade.levels('preschool')).toEqual({ min: 3, max: 17, order: [3, 4, 17, 10, 5, 6, 11] });
     expect(sizeParade.levels('prek')).toEqual({ min: 5, max: 15, order: [5, 6, 11, 7, 8, 12, 15] });
-    expect(sizeParade.levels('school')).toEqual({ min: 7, max: 19, order: [7, 8, 12, 13, 14, 15, 18, 19] });
+    expect(sizeParade.levels('school')).toEqual({ min: 7, max: 20, order: [7, 8, 12, 13, 14, 15, 18, 19, 20] });
     expect(sizeParade.describeLevel(11)).toMatch(/bed, chair, bowl and door/);
   });
 
@@ -593,7 +598,7 @@ describe('Size Parade', () => {
       expect(HIDDEN_HEIGHTS.mode).toBe('hidden');
       expect(HIDDEN_HEIGHTS.order).toBe('small');
       expect(sizeParade.describeLevel(13).length).toBeGreaterThan(0);
-      expect(sizeParade.levels('school')).toEqual({ min: 7, max: 19, order: [7, 8, 12, 13, 14, 15, 18, 19] });
+      expect(sizeParade.levels('school')).toEqual({ min: 7, max: 20, order: [7, 8, 12, 13, 14, 15, 18, 19, 20] });
       expect(new Set(HIDDEN_LINES)).toEqual(new Set([4, 5]));
       expect(new Set(BOOT_COLORS).size).toBeGreaterThanOrEqual(Math.max(...HIDDEN_LINES));
     });
@@ -691,7 +696,7 @@ describe('Size Parade', () => {
     const SEEDS = Array.from({ length: 300 }, (_, i) => i + 1);
     it('is planned as a ribbon level in the school ladder, between 13 and 15', () => {
       expect(sizePlan(14)).toBe(MEASURING_RIBBON);
-      expect(sizeParade.levels('school').order).toEqual([7, 8, 12, 13, 14, 15, 18, 19]);
+      expect(sizeParade.levels('school').order).toEqual([7, 8, 12, 13, 14, 15, 18, 19, 20]);
       expect(sizeParade.describeLevel(14)).toMatch(/ribbon/);
     });
     it('deals four pairs of two different friends whose true heights differ by at least 10 units, more than the snap', () => {
@@ -1028,6 +1033,101 @@ describe('Size Parade level 19, Little claws to long necks', () => {
           lane.push(want);
         }
         const ms = lane.map((d) => P2[d].m);
+        expect(ms).toEqual([...ms].sort((x, y) => (lineNo === 0 ? x - y : y - x)));
+      });
+    }
+  });
+});
+
+describe('Size Parade level 20, A swan in the parade', () => {
+  const SEEDS = Array.from({ length: 120 }, (_, i) => i * 7919 + 3);
+  const VIEWS20 = [
+    { w: 768, h: 1024, upright: true as const },
+    { w: 1024, h: 768 },
+    { w: 768, h: 1500, upright: true as const },
+  ];
+  const P3 = DINOS_3;
+
+  it('keeps the margin between neighbouring lengths in pack three', () => {
+    for (let i = 0; i + 1 < P3.length; i++) expect(P3[i].high * DINO_MARGIN).toBeLessThan(P3[i + 1].low);
+    for (const d of P3) expect(d.low <= d.m && d.m <= d.high).toBe(true);
+  });
+
+  it('uses pack three at 20 and keeps packs one and two at 18 and 19', () => {
+    expect(sizePlan(20)).toBe(SWAN_PARADE);
+    expect(SWAN_PARADE.mode).toBe('dino');
+    expect(dinoPackOf(sizePlan(20))).toBe(DINOS_3);
+    expect(dinoPackOf(sizePlan(19))).toBe(DINOS_2);
+    expect(dinoPackOf(sizePlan(18))).toBe(DINOS);
+    expect(P3.map((d) => d.id)).toEqual(['archaeopteryx', 'swan', 'deinonychus', 'iguanodon']);
+  });
+
+  it('ends with the swan line at 20 only', () => {
+    expect(DINO_PACK_ENDS).toHaveLength(DINO_PACKS.length);
+    expect(dinoEndLine(sizePlan(20))).toBe('sizedino.birdsSwan');
+    expect(dinoEndLine(sizePlan(19))).toBe('sizedino.birds');
+    expect(dinoEndLine(sizePlan(18))).toBe('sizedino.birds');
+  });
+
+  it('scatters waiting noses at least 60 apart with misleading tails, and every cutout fits', () => {
+    for (const view of VIEWS20) {
+      const lay = dinoLayout(view);
+      for (const seed of SEEDS) {
+        const rng = new Rng(seed);
+        for (const line of dinoLines(rng)) {
+          const noses = waitingNoses(rng, line, lay, P3);
+          const sorted = [...noses].sort((a, b) => a - b);
+          for (let i = 1; i < 3; i++) expect(sorted[i] - sorted[i - 1]).toBeGreaterThanOrEqual(60 - 1e-9);
+          expect(tailsMisleading(line, noses, lay, P3)).toBe(true);
+          const tips = line.map((d, i) => noses[i] + dinoLen(d, lay, P3));
+          const byLen = line.map((_, i) => i).sort((a, b) => P3[line[a]].m - P3[line[b]].m);
+          const byTip = line.map((_, i) => i).sort((a, b) => tips[a] - tips[b]);
+          expect(byTip).not.toEqual(byLen);
+          line.forEach((d, i) => {
+            expect(noses[i]).toBeGreaterThanOrEqual(lay.post - 1e-9);
+            expect(noses[i] + dinoLen(d, lay, P3)).toBeLessThanOrEqual(lay.right + 1e-9);
+          });
+        }
+      }
+    }
+  });
+
+  it('draws pack three to scale: Iguanodon fills the span, all fit, hit areas are big enough', () => {
+    for (const view of VIEWS20) {
+      const lay = dinoLayout(view);
+      expect(dinoLen(3, lay, P3)).toBeCloseTo(lay.span, 9);
+      for (let d = 0; d < P3.length; d++) {
+        const len = dinoLen(d, lay, P3);
+        expect(len).toBeCloseTo((P3[d].m / 10) * lay.span, 9);
+        expect(lay.post + len).toBeLessThanOrEqual(view.w);
+        const h = dinoHit(len, lay.band);
+        expect(h.w).toBeGreaterThanOrEqual(140);
+        expect(h.h).toBeGreaterThanOrEqual(100);
+      }
+    }
+  });
+
+  it('is in the school range only', () => {
+    for (const band of ['lap', 'toddler', 'preschool', 'prek', 'school'] as const) {
+      const r = rangeFor(LEVELS, band);
+      const has = levelsInOrder(r).includes(20) && r.min <= 20 && 20 <= r.max;
+      expect(has).toBe(band === 'school');
+    }
+  });
+
+  it('lets a ghost finger line both lines up without touching a wrong cutout', () => {
+    for (const seed of SEEDS) {
+      dinoLines(new Rng(seed)).forEach((line, lineNo) => {
+        const waiting = [...line];
+        const lane: number[] = [];
+        for (let step = 0; step < line.length; step++) {
+          const want = dinoOrder(line, lineNo)[step];
+          for (const o of waiting)
+            if (o !== want) expect(lineNo === 0 ? P3[want].m < P3[o].m : P3[want].m > P3[o].m).toBe(true);
+          waiting.splice(waiting.indexOf(want), 1);
+          lane.push(want);
+        }
+        const ms = lane.map((d) => P3[d].m);
         expect(ms).toEqual([...ms].sort((x, y) => (lineNo === 0 ? x - y : y - x)));
       });
     }

@@ -108,4 +108,9 @@ export const VOICE = {
   'sizedino.name.triceratops': ['Triceratops!'],
   'sizedino.name.edmontosaurus': ['Edmontosaurus!'],
   'sizedino.name.brachiosaurus': ['Brachiosaurus!'],
+  'sizedino.name.archaeopteryx': ['Archaeopteryx!'],
+  'sizedino.name.swan': ['Swan!'],
+  'sizedino.name.deinonychus': ['Deinonychus!'],
+  'sizedino.name.iguanodon': ['Iguanodon!'],
+  'sizedino.birdsSwan': ['The swan is a bird, and birds are the dinosaurs living today.'],
 } satisfies Record<string, string[]>;
