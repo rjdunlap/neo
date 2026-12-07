@@ -8,7 +8,9 @@ export const HOW_TO: GameHowTo = {
     'Tap a flower you planted to take it out again.',
     { to: 1, text: 'Each row needs one of every flower.' },
     { from: 11, to: 11, text: 'Plant one of each height in every row and column.' },
-    { from: 12, text: 'Each row and each column needs two of each flower.' },
+    { from: 12, to: 12, text: 'Each row and each column needs two of each flower.' },
+    { from: 13, text: 'Plant one of each of the four heights in every row and column.' },
+    { from: 13, text: 'Tap a gate to see its line from that end.' },
     {
       from: 11,
       to: 11,
@@ -33,16 +35,25 @@ export const HOW_TO: GameHowTo = {
   ],
   finish: [
     { to: 10, text: 'The round ends when every bed is full and right.' },
-    { from: 12, text: 'The round ends when every bed is full and right.' },
+    { from: 12, to: 12, text: 'The round ends when every bed is full and right.' },
     {
       from: 11,
       to: 11,
       text: 'Fill the bed and tap Ask the bee. Lift and replant flowers until every gate has the right view.',
     },
+    {
+      from: 13,
+      text: 'Fill the bed and tap Ask the bee. Lift and replant flowers until every gate has the right view.',
+    },
   ],
   note: [
     {
+      from: 13,
+      text: 'A gate that says 4 needs the heights to go up in order. A gate that says 1 needs the giant flower right in front of it.',
+    },
+    {
       from: 12,
+      to: 12,
       text: 'When a line already has two of one flower, the empty spots left in it take the other. A third of the same flower will not stay; the glowing spot is a hint.',
     },
     {

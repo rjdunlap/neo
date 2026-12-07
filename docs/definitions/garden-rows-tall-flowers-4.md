@@ -1,5 +1,7 @@
 # Garden Rows level 13 — Four tall flowers
 
+**Built:** level 13 (PR #2920, 2026-12-07). On 1024×768 sideways the side view and Ask the bee sit in a column left of the bed and the packets two by two; the bubble caption can overlap the bed's lower-left, level 11 is not measured there either, and the bubble has no width cap.
+
 Defined 2026-12-07 for the 4×4 follow-up proposed under puzzle-pages PP4 ([recommendation row](../deep-dives/subjects/RECOMMENDATIONS.md#puzzle-pages-recommendations), [Garden Rows level 11](garden-rows-bee.md), and the Skyscrapers row in the [Garden Rows dive](../deep-dives/garden-rows.md#similar-games), which named "flowers of four heights" at 4×4). One school touch level in the existing Puzzle Peaks game (`garden-rows`), the school top after Two-flower beds. Append ID 13, give school the window 3–13 and the order `[3, 4, 5, 6, 7, 8, 9, 11, 12, 13]`. Pre-K stays 1–3 and preschool still opens at 10 (`order [10, 1]`). Couch play is not part of this slice. Levels 1–12 keep their plans, boards, layouts and lines.
 
 ## What she does
