@@ -97,6 +97,8 @@ export async function createFixture(browser, suite) {
     (suite === 'waterflow' && ['6', '7', '8'].includes(process.env.WATER_LEVELS)) ||
     // Lift Rounds plays upright on a 390 × 844 touch phone.
     suite === 'liftrounds' ||
+    // MARKET_PHONE=1 plays Market Days level 4 upright on a 390 × 844 touch phone.
+    (suite === 'marketdays' && process.env.MARKET_PHONE === '1') ||
     // Bubble Cannon plays upright on a 390 × 844 touch phone.
     suite === 'bubblecannon' ||
     suite === 'rowtogether' ||

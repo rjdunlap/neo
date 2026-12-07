@@ -1,6 +1,6 @@
 # Market Days, level 4: Four days (definition)
 
-**Defined 2026-12-07, not built** ([game page](../games/market-days.md)). Grown-up level 4, *Four days*, from the [first definition](market-days.md#open-decisions)'s open decision ("a four-day map would be the natural level 4"). Level 4 is the next free level ID; levels 1–3 and the `fair` map are unchanged. Docs only: no code, no save field.
+**Defined 2026-12-07, built 2026-12-07** ([game page](../games/market-days.md); the build changed the hint and the dead-end line, see the game page's design notes). Grown-up level 4, *Four days*, from the [first definition](market-days.md#open-decisions)'s open decision ("a four-day map would be the natural level 4"). Level 4 is the next free level ID; levels 1–3 and the `fair` map are unchanged. Docs only: no code, no save field.
 
 ## Why this rung
 
@@ -32,7 +32,7 @@ The neighbour rule is unchanged (lattice distance squared at most 2), so the pai
 - Proper assignments: 0 with three days, **1,824 with four days**, 95,040 with five.
 - **The set towns:** 0, 5, 6 and 9 start with banners 0, 1, 2 and 3 (one of each day, so she sees all four days at once). Exactly **one** completion exists: `[0, 2, 0, 3, 3, 1, 2, 2, 0, 3]` by index.
 - **A forced chain:** from the set towns, exactly one town is forced at each step, in the order 8, 7, 4, 1, 2, 3 (town 8 has only one day left first). So the forced-town hint always has an answer and never has to guess.
-- **Every wrong move is a dead end at once.** Of the legal placements she could make first, 6 are not the answer, and every one of them leaves the map unfinishable straight away. So the existing dead-end line ("Some town has no day left") and its glow catch every wrong turn as soon as it happens, before she can build on it.
+- **Every wrong move is a dead end at once.** Of the legal placements she could make first, 6 are not the answer, and every one of them leaves the map unfinishable straight away. (Built: only one of the six leaves a town with no day at once; for the other five, `deadAhead` follows the towns with one day left to the town that runs out, and the game glows it with its own line.)
 
 **Seeded variation** is as in levels 1–3: a mirror of the map (left-right, top-bottom, both or neither) and a permutation of the four banner looks. Mirrors keep every count above, including the one completion. The set towns stay set in every mirror.
 
