@@ -28,7 +28,7 @@
 
 ## Design notes
 
-*Levels 1–3 · [definition](../definitions/toy-drawer.md) · routines and self-care study follow-up.* There is no single right layout: every arrangement that keeps the toys inside the drawer without overlapping is accepted, and spare cells are expected. `logic.ts` holds the rules (cells, toys as rectangles, `legal`, `turnToy`, an exhaustive backtracking `solve` that keeps as many current placements as it can, and `nextHint`); every authored case is proved solvable by the tests, and every level 3 case is proved unsolvable unturned.
+*Levels 1–5 · [definition](../definitions/toy-drawer.md) · routines and self-care study follow-up.* There is no single right layout: every arrangement that keeps the toys inside the drawer without overlapping is accepted, and spare cells are expected. `logic.ts` holds the rules (cells, toys as rectangles, `legal`, `turnToy`, an exhaustive backtracking `solve` that keeps as many current placements as it can, and `nextHint`); every authored case is proved solvable by the tests, and every level 3 case is proved unsolvable unturned.
 
 **Misses and help.** Nothing is ever a miss: a toy that will not fit slides back with a gentle boing and the full cells flash, and Close drawer pressed early is a spoken nudge. The yellow hand shows a ghost where a toy fits when the layout can still be finished, or pulses the placed toy to take out when the layout blocks completion, never a ghost on a place that cannot be finished. Help counts once per round, however often it is asked for: the hand shows itself after two bounced drops of one toy at level 1 and three at later levels. One sticker per round, with or without help; nothing is saved.
 
