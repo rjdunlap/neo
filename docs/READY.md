@@ -88,6 +88,8 @@ Refilled 2026-12-07 after Define `forecast-detective` level 8: queued its build,
 
 Refilled 2026-12-07 after Define `down-we-go` level 7: queued its build, `down-we-go` level 7 *Colours fade too* (`2619`).
 
+Refilled 2026-12-07 after `forecast-detective` level 8 was built, with four routine-eligible lines left: Define `observatory-files` seeded cluster and dust-cloud files, from its definition's Later note (checked against `LEVELS` on `origin/main` and the open pull requests).
+
 ### Project review (2026-11-28)
 
 From the [project and game review](reviews/PROJECT-REVIEW-2026-11-28.md#items-in-priority-order) (verified against `origin/main` `58fd0fab4`, follow-ups G5–G8 added 2026-11-29); **G1**, **G2**, **G3a**, **G3b**, **G3c**, **G4**, **G5**, **G6**, **G7** and **G8** are built.
