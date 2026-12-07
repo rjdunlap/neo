@@ -1,6 +1,6 @@
 # Picnic Pantry, level 2: Batches for six (definition)
 
-**Status:** defined 2026-12-07 ([PR #2912](https://github.com/rjdunlap/neo/pull/2912)); not built. Docs only: no level, voice line, how-to line or test exists yet. The build line is queued in [Next ten](../ready/next/).
+**Status:** defined 2026-12-07 ([PR #2912](https://github.com/rjdunlap/neo/pull/2912)); building on `claude/picnic-pantry-batches` (claimed 2026-12-07). Docs only: no level, voice line, how-to line or test exists yet. The build line is queued in [Next ten](../ready/next/).
 
 *Game `picnic-pantry` · `school` and `grownup` (`{ 1, 2 }` each) · from rung 2 of [Picnic Pantry's What comes next](picnic-pantry.md#what-comes-next) and the [cooking study's older ladder](../deep-dives/subjects/cooking-recipes.md#picnic-pantry-first-case-and-older-ladder) ("choose batch counts to reach a visible serving total"). Level 1's cases, rules, tests and pins stay unchanged; this page names only what level 2 adds or changes, and [the level 1 definition](picnic-pantry.md) still holds everywhere it is silent.*
 
