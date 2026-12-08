@@ -147,7 +147,7 @@ A **new game**: typecheck, unit tests (the game's logic and upright tests, regis
 
 ## Level 4, *Counted twice* (school; defined 2026-12-07)
 
-From “Open decisions” item 4's first later case, a duplicated observation. Pip looked everywhere this time, but counted one critter twice where two looks overlapped, and a tie became "most". She judges the claim from the cards themselves, finds the critter Pip counted twice, and fixes the note. The lesson extends levels 1–3's: a conclusion reaches only as far as the looks, and **each critter counts once**, however many looks reach it.
+Being built on `claude/sample-safari-counted-twice` (claimed 2026-12-08). From “Open decisions” item 4's first later case, a duplicated observation. Pip looked everywhere this time, but counted one critter twice where two looks overlapped, and a tie became "most". She judges the claim from the cards themselves, finds the critter Pip counted twice, and fixes the note. The lesson extends levels 1–3's: a conclusion reaches only as far as the looks, and **each critter counts once**, however many looks reach it.
 
 **Who owns what (rechecked 2026-12-07):** `grep -rliE 'counted twice|double.?count|tally'` over `docs/definitions` and `docs/GAMES.md` finds the phrase only as accounting rules (a miss or a step not counted twice) and Bond Beads' double bonds; no game asks a player to find a sighting that was counted twice. Picture Graph still owns counting critters already showing and reading a finished graph. Here the count to check is a friend's tally of three looks that overlap, and the answer is which critter it counted twice, so the round stays in Sample Safari.
 
