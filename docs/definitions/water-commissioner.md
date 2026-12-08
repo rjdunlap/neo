@@ -222,8 +222,97 @@ This is a new game, so the build runs:
 
 `npm run build` is needed only if shared files or assets change. The registry's upright-ready list gains the game, since it is built upright first. Docs: the game's page `docs/games/water-commissioner.md`, the study's AM5 row as built, and a verification entry.
 
+## Level 3, *One fountain too high* (case `knoll`)
+
+Defined 2026-12-08 from the *More cases* open decision below ([PR #2938](https://github.com/rjdunlap/neo/pull/2938), branch `claude/nightly-define-water-commissioner-cases`). Docs only. Of the three later cases that decision names, this is the one picked: **a spring too low for one fountain, so that fountain must be left dry and said so**. Two springs and a seeded generator stay later (see *Open decisions*).
+
+**What changes.** A fountain stands on a knoll **higher than the spring**. No channel can ever bring water up to it, so the town's rule cannot mean "this fountain before the bath". The commissioner's job is to see that from the numerals, **hang a dry sign** on that fountain, and lay the fewest channels for everything else. The learning is the edge of the rule: *fountains first* is about the fountains the spring can reach, and an honest plan says which ones it cannot reach instead of pretending.
+
+### Points and slots
+
+| Point | Kind | Height | (x, y) |
+| --- | --- | --- | --- |
+| FX | fountain | 9 | (5.5, 0) |
+| S | spring | 8 | (2.5, 0.8) |
+| A | basin | 7 | (0.5, 2) |
+| F1 | fountain | 6 | (2.5, 3) |
+| C | basin | 5 | (5.5, 3.5) |
+| F2 | fountain | 4 | (1.5, 5) |
+| D | basin | 3 | (4, 6.5) |
+| B | bath | 2 | (0, 7) |
+| H1 | house | 1 | (1.5, 8.5) |
+| H2 | house | 1 | (4.5, 9) |
+
+Seventeen slots: S–FX (uphill), FX–C (falls, but FX is never wet), S–A, S–F1, S–C, A–F1, A–B, F1–F2, F1–C, C–F2, C–D, F2–B, F2–D, D–H1, D–H2, B–H1, H1–H2 (flat).
+
+The least plan, 6 channels, with the dry sign on FX: **S–F1, F1–F2, F2–B, F2–D, D–H1, D–H2**. The traps:
+- **S–FX** runs uphill: the obvious try for a commissioner who thinks the knoll fountain must run first.
+- **FX–C** looks like it feeds C from the top fountain, but FX never has water.
+- **S–C, C–F2** reaches F2 past F1; **C–D** reaches the houses past F2; **A–B** feeds the bath past both.
+- **B–H1** asks a bath to pass water on; **H1–H2** is flat.
+
+The layout passes every check in *Layout* above (no crossings, 0.6 point–slot clearance, 1.3 point spacing, 0.8 midpoint spacing, higher drawn higher, with H1 and H2 level). The build keeps the same freedom to stretch, shift or mirror, and pins it in the layout test. FX at the top right and A at the left keep the home corner clear in the unmirrored layout; the mirrored layout shifts A as levels 1–2 do.
+
+### Rule changes (`logic.ts`), level 3 only in effect
+
+- **Reachable.** `reachable(case)` is `wet(case, every slot)`: the outlets some plan could water. At levels 1–2 every outlet is reachable, so nothing below changes there. At level 3 FX is the only unreachable outlet.
+- **Dry signs.** The plan gains `signs`, a set of fountains marked *left dry*. Signs exist only at level 3 in play; the model allows them at every level so one code path serves all three.
+- **`fault(case, plan, signs)`** checks, in this order, then falls through to the existing order:
+  1. `{ kind: 'signed', fountain }`: a signed fountain that is reachable ("Water can reach this fountain, so it must run.").
+  2. `{ kind: 'unsaid', fountain }`: an unreachable fountain without a sign ("No channel can bring water up to this fountain.").
+  3. `dry`, over **reachable** outlets only (FX is never a `dry` fault).
+  4. `first`, over **reachable** fountains only. An unreachable fountain is skipped: without this, FX would make every plan fail, since removing it from the network changes nothing.
+
+  Signed comes before dry so that signing a reachable fountain to dodge the rule is named for what it is, not as "this one got no water".
+- **Dry day.** The spring's units equal the number of **reachable** fountains (two at level 3). Level 1–2 counts are unchanged.
+- **`least`, `verdict`** enumerate channels with the correct signs held fixed: signs cost nothing and are not counted as channels. The finish needs the correct signs and the least channel count.
+- **`channelHint`** fixes signs first, one per hint, then channels as before: (0a) glow the sign tab of an unsigned unreachable fountain ("This one can't get water. Hang the sign."), (0b) glow a wrongly hung sign ("Take this sign down."), then rules 1–2. The pinned property becomes: the symmetric difference of (channels ∪ signs) with (least plan ∪ correct signs) shrinks by exactly one with every followed hint.
+
+### Facts proved by exhaustive enumeration (checked by script while writing this, over all 2^17 = 131,072 channel subsets with the sign on FX; pin by test)
+
+| | Level 3 |
+| --- | --- |
+| Unreachable outlets | FX only |
+| Plans that wet every reachable outlet | 6,448 |
+| Working plans | 1,008 |
+| Working plans by size | 6:1, 7:13, 8:67, 9:180, 10:281, 11:265, 12:149, 13:46, 14:6 |
+| Least size, and how many | 6, exactly 1 |
+| Working plans above the least where **no single channel can be lifted** | exactly 3: S–A, A–F1 in place of S–F1; F1–C, C–F2 in place of F1–F2; both swaps together |
+| Every slot laid | fails *fountains first* at F1 |
+| Brute-force dry day (every way two drops can fork) agrees with *fountains first* | on all 6,448 plans that wet every reachable outlet |
+
+Any plan containing S–FX or FX–C is never stuck: either channel can always be lifted, since neither carries water. So the "A shorter plan takes a different way" line is said for exactly the three stuck plans.
+
+The traps give these results, pinned by test:
+
+| Plan (channels) | Signs | Result |
+| --- | --- | --- |
+| the least plan | none | `unsaid`, FX |
+| the least plan | FX and F1 | `signed`, F1 |
+| the least plan plus S–FX, FX–C, C–F2 | FX | works, `extra` |
+| FX–C, C–F2, F2–B, F2–D, D–H1, D–H2 | FX | `dry`, F1 (nothing leaves the spring) |
+| S–F1, S–C, C–F2, F2–B, F2–D, D–H1, D–H2 | FX | `first` at F1: bath and both houses |
+| S–F1, F1–F2, F2–B, F1–C, C–D, D–H1, D–H2 | FX | `first` at F2: both houses |
+| S–F1, F1–F2, S–A, A–B, F2–D, D–H1, D–H2 | FX | `first` at F1: bath |
+| the least plan with D–H1 replaced by B–H1 | FX | `dry`, H1 |
+| the least plan with D–H2 replaced by H1–H2 | FX | `dry`, H2 |
+
+### Screen, voice and how-to
+
+- **The dry sign.** At level 3 only, every fountain (FX, F1, F2) carries a small paper tag hanging below its stone, blank by default, so the tag itself gives nothing away. Tapping the tag toggles a crayon sign showing a drop crossed out. The tag's target is at least 64 units, clear of every point, slot midpoint and the corners, pinned with the other targets at every view. Keys and pad: tags join the reading-order ring after their fountain. Tapping the fountain stone still speaks its kind and height ("Fountain, height nine").
+- **Opening the spring** with FX signed: the sign sways, the drops never go near the knoll, and the two days play as before. With FX unsigned, the opening is a miss: the pet points at FX and the spring and says the `unsaid` line; S–FX, if laid, also gets "That channel runs uphill".
+- **Voice lines** (new, in `voice.ts`; `water-commissioner.*` lines are unrendered, so new unslotted lines are fine): `unsaid` "No channel can bring water up to this fountain."; `signed` "Water can reach this fountain, so it must run."; hints "This one can't get water. Hang the sign." and "Take this sign down."; level 3 finish "Fewest channels. Every fountain that can run, runs first."
+- **How-to card** level 3: "A fountain higher than the spring can never run. Hang its dry sign, then lay the fewest channels for the rest."
+- **`describeLevel(3)`**: `"One fountain too high: hang a dry sign on the fountain the spring can't reach, then lay the fewest channels"`.
+- **Bands.** `grownup` 1–3 (`TOP = 3`). No school access change.
+- **Ghost finger, level 3.** Lay the least plan in water order and open: the `unsaid` miss. Tap FX's tag, open again to finish. The how-to card's ghost plays the clean version (tag first, then the least plan, then Open), as levels 1–2 do.
+
+### Check tier (for the build)
+
+New level on the existing interaction plus one new control (the tag): typecheck; the game folder's unit tests with the level-3 enumeration, brute-force dry day, trap faults, sign hints and layout (the enumeration is 131,072 plans, well under a second); levels 1–2 counts unchanged; one filtered scripted play of level 3 (`watercommissioner` suite) with the unsigned miss, one works-with-extras opening and a sign hint; one upright phone screenshot (390 × 844); `fingerdemo` at level 3; `npm run game-docs`.
+
 ## Open decisions
 
 - **School access.** The default is `grownup` only. If the lands test and a read-through suggest level 1 is within reach of an older school child, the build may add `school` level 1, a one-line change, and say so.
-- **More cases.** Any later case, such as two springs, a spring too low for one fountain so that a fountain must be left dry and said so, or a seeded generator, needs its own enumeration test proving one least plan and its stuck-plan count.
+- **More cases.** The spring too low for one fountain is defined as [level 3](#level-3-one-fountain-too-high-case-knoll). Two springs and a seeded generator stay later; each needs its own enumeration test proving one least plan and its stuck-plan count. Two springs also needs a decision first: whether *fountains first* holds for each spring's water separately (two districts) or for all of it together, since under the joint reading the second spring can only join at or above the top fountain and the least plan would never use it.
 - **The one historical line.** It is kept only if the build's source check supports it.
