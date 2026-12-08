@@ -56,7 +56,7 @@ function explainHint(board: Board, step: Step) {
   const said = quoted(code(board.pattern[step.speaker], step.speaker, board.seats));
   if ('plank' in step) return `${speaker}’s words, ${said}, leave the ${step.plank} plank as the sound one.`;
   const name = title(board.seats[step.seat]);
-  return `${speaker}’s words, ${said}, settle ${name}: ${name} ${step.kind === 'straight' ? 'speaks straight' : 'is Topsy'}.`;
+  return `${speaker}’s words, ${said}, settle ${name}: ${name} ${step.kind === 'straight' ? 'speaks straight' : step.kind === 'topsy' ? 'is Topsy' : 'goes either way'}.`;
 }
 
 /** Compute findings once per pattern. Every wrong or blank mark is equivalent to unknown for a hint. */
@@ -65,11 +65,12 @@ export function spokenLines(): Lines {
   for (const id of POOL_IDS) {
     for (const pattern of pool(id)) {
       const seats = pattern.length as 2 | 3;
-      const solution = solutions(pattern)[0];
-      const board: Board = { pattern, solution, seats: cast[seats][0] };
+      const oneEach = id === 'either';
+      const solution = solutions(pattern, oneEach)[0];
+      const board: Board = { pattern, solution, seats: cast[seats][0], ...(oneEach ? { oneEach } : {}) };
       const planks = solution.plank ? PLANKS : [null];
       const misses = new Set<`${number}:${Kind}`>();
-      for (const marks of markings(seats))
+      for (const marks of markings(seats, oneEach))
         for (const plank of planks) {
           const verdict = check(board, marks, plank);
           if (verdict.kind === 'wrong') misses.add(`${verdict.speaker}:${marks[verdict.speaker]}`);

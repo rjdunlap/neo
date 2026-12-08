@@ -1,6 +1,8 @@
 # Truth Bridge, level 5: Either way (definition)
 
-**Status:** defined 2026-12-08 (READY line 2999, docs only, branch `agy/docs-truth-bridge-normals`, [PR #2976](https://github.com/rjdunlap/neo/pull/2976)) from the [levels 1–4 definition](truth-bridge.md#build-batches)’s later proposal “islanders who sometimes speak straight and sometimes do not (Smullyan’s ‘normals’)”. **Not yet built.**
+**Built:** level 5 (PR #2980); nothing further to build here except the voice pass (READY line 3059). Deviation: level 5's voice lines use the unrendered `eitherway.*` prefix (start, miss.one-each, s.*, miss.*, hint.*) because `bridge` is a rendered clip prefix and cloud sessions cannot render Kokoro clips; sentences whose text already has a clip still play it (clips are found by text).
+
+**Status:** defined 2026-12-08 (READY line 2999, docs only, branch `agy/docs-truth-bridge-normals`, [PR #2976](https://github.com/rjdunlap/neo/pull/2976)) from the [levels 1–4 definition](truth-bridge.md#build-batches)’s later proposal “islanders who sometimes speak straight and sometimes do not (Smullyan’s ‘normals’)”.
 
 *Game `truth-bridge` · `grownup` band only (`LEVELS.grownup = { min: 1, max: 5 }`; `school` stays `1–2`) · Lantern Lake, Puzzle Peaks, `logic`, `upright: true`, `touchDemo: true`. Levels 1–4 stay unchanged; this packet names only what level 5 adds or changes, and [the levels 1–4 definition](truth-bridge.md) holds everywhere it is silent.*
 
@@ -86,7 +88,7 @@ Extend `Kind` to `'straight' | 'topsy' | 'either'` (`KINDS = ['straight', 'topsy
 
 ## Build slice
 
-**`truth-bridge 4`, level 5 *Either way* (`grownup` only; new interaction / third mark on an existing game)** — unblocked, ready to queue:
+**`truth-bridge 4`, level 5 *Either way* (`grownup` only; new interaction / third mark on an existing game)** — **built (PR #2980)**:
 
 - **Changes:** `src/games/truth-bridge/logic.ts` (`Kind`, `KINDS`, `TWO_KINDS`, `ONE_EACH`, `not` and `self` sentences, `'either'` pool, `need-one-each` verdict, `cycle(mark, kinds)`, `LEVELS.grownup.max = 5`, `describeLevel(5)`), `common.ts` (`lantern` sideways orientation for `'either'`), `game.ts` (`RULE_EITHER`, `bridge.start.either`, `need-one-each` handling, `cycle` with `KINDS` when `board.oneEach`), `howto.ts`, `voice.ts`, `spoken.ts`, `spoken-lines.ts` (`npm run game-docs`), Kokoro clips for the new `VOICE` keys, `logic.test.ts` (pool counts `1,182` unique / `1,086` zero-supposition / `0` flat, `need-one-each` checks including `[Either, Either, Either]`, `64`-state hint walks, `cycle`), `upright.test.ts` (bubble wrap across all 5 levels), `docs/games/truth-bridge.md` (`npm run game-docs`), `docs/definitions/truth-bridge-normals.md` and `truth-bridge.md` build status.
 - **Checks (new interaction on an existing game, voice assets changed):** `npm run typecheck`; `npx vitest run src/games/truth-bridge src/games/registry.test.ts src/content/howto.test.ts src/content/game-docs.test.ts src/audio/voice-clips.test.ts`; filtered `BROWSER_SUITE=truthbridge` extended to level 5 (wrong duplicate marking triggering `need-one-each`, wrong one-of-each marking, Help, rotate, finish with one sticker); `BROWSER_SUITE=fingerdemo FINGER_ONLY=truth-bridge FINGER_BAND=grownup FINGER_LEVELS=5`; one `390 × 844` upright phone screenshot of level 5 showing the `Either` plate and sideways lantern; `npm run build`.

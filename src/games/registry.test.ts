@@ -555,11 +555,11 @@ describe('game registry', () => {
     expect(couchGameById('word-search')).toBe(g);
   });
 
-  it("opens Truth Bridge's two direct-deduction levels to school (about 10 and up) and all four levels to grown-ups", () => {
+  it("opens Truth Bridge's two direct-deduction levels to school (about 10 and up) and all five levels to grown-ups", () => {
     const g = gameById('truth-bridge')!;
     expect(g.bands).toEqual(['school', 'grownup']);
     expect(g.levels('school')).toEqual({ min: 1, max: 2 });
-    expect(g.levels('grownup')).toEqual({ min: 1, max: 4 });
+    expect(g.levels('grownup')).toEqual({ min: 1, max: 5 });
     expect(couchGameById('truth-bridge')).toBe(g);
   });
 

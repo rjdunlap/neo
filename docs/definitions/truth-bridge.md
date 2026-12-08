@@ -1,6 +1,6 @@
 # Truth Bridge, levels 1–4 (definition)
 
-**Built:** levels 1–4 (PR #2034 completed the ladder). **School opening:** [levels 1–2, school opening](truth-bridge-school.md) (built 2026-12-06, PR #2862).
+**Built:** levels 1–4 (PR #2034 completed the ladder); level 5 *Either way* (PR #2980); to build beyond that, read “Build batches”, and for level 5 see [its definition](truth-bridge-normals.md). **School opening:** [levels 1–2, school opening](truth-bridge-school.md) (built 2026-12-06, PR #2862).
 
 Documentation packet, 2026-11-22, branch `claude/define-truth-bridge`, [PR #2017](https://github.com/rjdunlap/neo/pull/2017). Study follow-up PR6 from [philosophy and reasoning](../deep-dives/subjects/philosophy-reasoning.md#candidates-and-recommended-order); placement settled by the [2026-11-17 record](../archive/DECISIONS-2026-11-17.md#games) (Lantern Lake pages, so no capacity test is owed). Game `truth-bridge`: batch 1 (levels 1–2) is built ([PR #2026](https://github.com/rjdunlap/neo/pull/2026)) and batch 2 (levels 3–4) is built. Two build batches follow below.
 

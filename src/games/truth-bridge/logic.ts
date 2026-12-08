@@ -5,24 +5,38 @@ import type { BandLevels } from '../../progress/difficulty';
  * everything they say is the opposite of what is so. Each says one sentence about the group, and a board is valid
  * when exactly one marking of kinds makes every sentence fit its speaker.
  */
-export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 1, max: 4 } };
+export const LEVELS: BandLevels = { school: { min: 1, max: 2 }, grownup: { min: 1, max: 5 } };
 
 const descriptions = [
   'Two at the gate: two islanders, one sentence each; mark who speaks straight and who is Topsy',
   'Three on the bridge: three islanders, where one sentence’s result is needed to read another',
   'Try it both ways: rule out a possible mark by seeing which sentence stops fitting',
   'Which plank? Mark three islanders and work out which plank is sound from what they say',
+  'Either way: one speaks straight, one is Topsy, and one goes either way; mark who is who',
 ];
 
 export const describeLevel = (level: number) => descriptions[level - 1];
 
-export type Kind = 'straight' | 'topsy';
-export const KINDS: readonly Kind[] = ['straight', 'topsy'];
+export type Kind = 'straight' | 'topsy' | 'either';
+/** The two kinds of levels 1–4. */
+export const TWO_KINDS: readonly Kind[] = ['straight', 'topsy'];
+/** Level 5 adds a third kind, Either (Smullyan's "normal"): their words can be so or not so. */
+export const KINDS: readonly Kind[] = ['straight', 'topsy', 'either'];
+/** Level 5's markings: one of each kind, in any order. */
+export const ONE_EACH: readonly Kind[][] = [
+  ['straight', 'topsy', 'either'],
+  ['straight', 'either', 'topsy'],
+  ['topsy', 'straight', 'either'],
+  ['topsy', 'either', 'straight'],
+  ['either', 'straight', 'topsy'],
+  ['either', 'topsy', 'straight'],
+];
 export const PLANKS = ['left', 'middle', 'right'] as const;
 export type Plank = (typeof PLANKS)[number];
 type Value = Kind | Plank;
 
-export const kindWord = (kind: Kind) => (kind === 'straight' ? 'Straight' : 'Topsy');
+export const kindWord = (kind: Kind) =>
+  kind === 'straight' ? 'Straight' : kind === 'topsy' ? 'Topsy' : 'Either';
 
 /** The fixed cast, in the name order two-name sentences use. */
 export const NAMES = ['bear', 'cat', 'duck'] as const;
@@ -31,6 +45,8 @@ export type Name = (typeof NAMES)[number];
 /** One sentence, about seats. `x` is a seat other than the speaker's; `pair` is about the two others (three seats). */
 export type Sentence =
   | { k: 'is'; x: number; kind: Kind }
+  | { k: 'not'; x: number; kind: Kind }
+  | { k: 'self'; kind: Kind }
   | { k: 'mine'; x: number; same: boolean }
   | { k: 'pair'; same: boolean }
   | { k: 'all'; kind: Kind }
@@ -41,14 +57,23 @@ export type Sentence =
 /** A seat pattern: sentence `i` is said by seat `i`. */
 export type Pattern = readonly Sentence[];
 
-/** Every sentence the speaker in `seat` can say among `seats` islanders, in a fixed order. */
-export function sentencesFor(seat: number, seats: number, withPlanks = false): Sentence[] {
+/**
+ * Every sentence the speaker in `seat` can say among `seats` islanders, in a fixed order. With `either` (level 5) the
+ * list is about one other (is / is not, over three kinds) and about the speaker themself.
+ */
+export function sentencesFor(seat: number, seats: number, withPlanks = false, either = false): Sentence[] {
   const others = [...Array(seats).keys()].filter((s) => s !== seat);
   const out: Sentence[] = [];
-  for (const x of others) for (const kind of KINDS) out.push({ k: 'is', x, kind });
+  if (either) {
+    for (const x of others) for (const kind of KINDS) out.push({ k: 'is', x, kind });
+    for (const x of others) for (const kind of KINDS) out.push({ k: 'not', x, kind });
+    for (const kind of KINDS) out.push({ k: 'self', kind });
+    return out;
+  }
+  for (const x of others) for (const kind of TWO_KINDS) out.push({ k: 'is', x, kind });
   for (const x of others) for (const same of [true, false]) out.push({ k: 'mine', x, same });
   if (seats === 3) for (const same of [true, false]) out.push({ k: 'pair', same });
-  for (const kind of KINDS) out.push({ k: 'all', kind });
+  for (const kind of TWO_KINDS) out.push({ k: 'all', kind });
   out.push({ k: 'some' });
   if (seats === 3) for (const n of [1, 2] as const) out.push({ k: 'count', n });
   if (withPlanks)
@@ -61,6 +86,10 @@ export function isSo(s: Sentence, seat: number, kinds: readonly Kind[], plank: P
   switch (s.k) {
     case 'is':
       return kinds[s.x] === s.kind;
+    case 'not':
+      return kinds[s.x] !== s.kind;
+    case 'self':
+      return kinds[seat] === s.kind;
     case 'mine':
       return (kinds[s.x] === kinds[seat]) === s.same;
     case 'pair': {
@@ -78,18 +107,22 @@ export function isSo(s: Sentence, seat: number, kinds: readonly Kind[], plank: P
   }
 }
 
-/** A sentence fits when it is so and its speaker speaks straight, or it is not so and its speaker is Topsy. */
+/**
+ * A sentence fits when it is so and its speaker speaks straight, or it is not so and its speaker is Topsy. An Either
+ * speaker's words always fit, so or not so.
+ */
 export const fits = (
   s: Sentence,
   seat: number,
   kinds: readonly Kind[],
   plank: Plank | null = null,
-): boolean => isSo(s, seat, kinds, plank) === (kinds[seat] === 'straight');
+): boolean => kinds[seat] === 'either' || isSo(s, seat, kinds, plank) === (kinds[seat] === 'straight');
 
-/** Every marking of `seats` islanders, Straight first. */
-export function markings(seats: number): Kind[][] {
+/** Every marking of `seats` islanders, Straight first: two kinds each, or one of each kind on a level 5 board. */
+export function markings(seats: number, oneEach = false): Kind[][] {
+  if (oneEach) return ONE_EACH.map((m) => [...m]);
   let out: Kind[][] = [[]];
-  for (let i = 0; i < seats; i++) out = out.flatMap((m) => KINDS.map((kind) => [...m, kind]));
+  for (let i = 0; i < seats; i++) out = out.flatMap((m) => TWO_KINDS.map((kind) => [...m, kind]));
   return out;
 }
 
@@ -100,15 +133,15 @@ export interface Answer {
   plank: Plank | null;
 }
 
-function answers(seats: number, withPlanks: boolean): Answer[] {
-  return markings(seats).flatMap((kinds) =>
+function answers(seats: number, withPlanks: boolean, oneEach = false): Answer[] {
+  return markings(seats, oneEach).flatMap((kinds) =>
     (withPlanks ? PLANKS : [null]).map((plank) => ({ kinds, plank })),
   );
 }
 
 /** The complete answers in which every sentence fits. A valid board has exactly one. */
-export const solutions = (pattern: Pattern): Answer[] =>
-  answers(pattern.length, hasPlanks(pattern)).filter(({ kinds, plank }) =>
+export const solutions = (pattern: Pattern, oneEach = false): Answer[] =>
+  answers(pattern.length, hasPlanks(pattern), oneEach).filter(({ kinds, plank }) =>
     pattern.every((s, seat) => fits(s, seat, kinds, plank)),
   );
 
@@ -124,8 +157,8 @@ const valueAt = ({ kinds, plank }: Answer, index: number): Value =>
 const targetAt = (seats: number, index: number, value: Value): Target =>
   index < seats ? { seat: index, kind: value as Kind } : { plank: value as Plank };
 
-function domainsFor(seats: number, withPlanks: boolean): Value[][] {
-  const domains: Value[][] = Array.from({ length: seats }, () => [...KINDS]);
+function domainsFor(seats: number, withPlanks: boolean, oneEach = false): Value[][] {
+  const domains: Value[][] = Array.from({ length: seats }, () => [...(oneEach ? KINDS : TWO_KINDS)]);
   if (withPlanks) domains.push([...PLANKS]);
   return domains;
 }
@@ -141,14 +174,15 @@ function settle(domains: readonly Value[][], possible: readonly Answer[]) {
   });
 }
 
-const FITTING = new WeakMap<Pattern, Answer[][]>();
+const FITTING = [new WeakMap<Pattern, Answer[][]>(), new WeakMap<Pattern, Answer[][]>()];
 
-function fittingAnswers(pattern: Pattern) {
-  let fitting = FITTING.get(pattern);
+function fittingAnswers(pattern: Pattern, oneEach = false) {
+  const cache = FITTING[oneEach ? 1 : 0];
+  let fitting = cache.get(pattern);
   if (!fitting) {
-    const all = answers(pattern.length, hasPlanks(pattern));
+    const all = answers(pattern.length, hasPlanks(pattern), oneEach);
     fitting = pattern.map((s, speaker) => all.filter(({ kinds, plank }) => fits(s, speaker, kinds, plank)));
-    FITTING.set(pattern, fitting);
+    cache.set(pattern, fitting);
   }
   return fitting;
 }
@@ -174,8 +208,12 @@ function propagate(domains: Value[][], fitting: readonly Answer[][], steps: Step
 /** Try unknowns in seat order and values in domain order. If a trial stalls without a
  * contradiction, skip it. Only a contradiction can rule out its tested value.
  */
-function solve(pattern: Pattern, domains = domainsFor(pattern.length, hasPlanks(pattern))) {
-  const fitting = fittingAnswers(pattern);
+function solve(
+  pattern: Pattern,
+  oneEach = false,
+  domains = domainsFor(pattern.length, hasPlanks(pattern), oneEach),
+) {
+  const fitting = fittingAnswers(pattern, oneEach);
   const steps: Step[] = [];
   let suppositions = 0;
   if (propagate(domains, fitting, steps) !== null) return null;
@@ -203,14 +241,16 @@ function solve(pattern: Pattern, domains = domainsFor(pattern.length, hasPlanks(
   }
 }
 
-export const suppositionCount = (pattern: Pattern): number | undefined => solve(pattern)?.suppositions;
-export const propagates = (pattern: Pattern): boolean => suppositionCount(pattern) === 0;
+export const suppositionCount = (pattern: Pattern, oneEach = false): number | undefined =>
+  solve(pattern, oneEach)?.suppositions;
+export const propagates = (pattern: Pattern, oneEach = false): boolean =>
+  suppositionCount(pattern, oneEach) === 0;
 
 /** Flat: one pass of each sentence from scratch settles everyone, so no sentence needs another’s result. */
-export function flat(pattern: Pattern): boolean {
-  const blank = domainsFor(pattern.length, hasPlanks(pattern));
+export function flat(pattern: Pattern, oneEach = false): boolean {
+  const blank = domainsFor(pattern.length, hasPlanks(pattern), oneEach);
   const indices = new Set(
-    fittingAnswers(pattern).flatMap((fitting) =>
+    fittingAnswers(pattern, oneEach).flatMap((fitting) =>
       (settle(blank, fitting) ?? []).filter((s) => s.remaining.length === 1).map((s) => s.index),
     ),
   );
@@ -218,16 +258,16 @@ export function flat(pattern: Pattern): boolean {
 }
 
 /** Every seat pattern for this number of islanders. The plank pool requires at least one plank sentence. */
-export function patterns(seats: number, withPlanks = false): Pattern[] {
+export function patterns(seats: number, withPlanks = false, either = false): Pattern[] {
   let out: Sentence[][] = [[]];
   for (let seat = 0; seat < seats; seat++) {
-    const sentences = sentencesFor(seat, seats, withPlanks);
+    const sentences = sentencesFor(seat, seats, withPlanks, either);
     out = out.flatMap((p) => sentences.map((s) => [...p, s]));
   }
   return withPlanks ? out.filter(hasPlanks) : out;
 }
 
-export const POOL_IDS = ['gate-flat', 'gate-chained', 'bridge', 'suppose', 'planks'] as const;
+export const POOL_IDS = ['gate-flat', 'gate-chained', 'bridge', 'suppose', 'planks', 'either'] as const;
 export type PoolId = (typeof POOL_IDS)[number];
 
 const POOLS: Partial<Record<PoolId, Pattern[]>> = {};
@@ -235,6 +275,11 @@ const POOLS: Partial<Record<PoolId, Pattern[]>> = {};
 /** Build each pool once, filtering on uniqueness before running the teaching solver. */
 export function pool(id: PoolId): Pattern[] {
   const gate = id === 'gate-flat' || id === 'gate-chained';
+  if (id === 'either')
+    // One of each kind; only boards settled by direct reading, so Help can always name one mark.
+    return (POOLS[id] ??= patterns(3, false, true).filter(
+      (p) => solutions(p, true).length === 1 && suppositionCount(p, true) === 0,
+    ));
   return (POOLS[id] ??= patterns(gate ? 2 : 3, id === 'planks').filter((p) => {
     if (solutions(p).length !== 1) return false;
     const count = suppositionCount(p);
@@ -252,6 +297,8 @@ export interface Board {
   seats: Name[];
   pattern: Pattern;
   solution: Answer;
+  /** Level 5: one islander of each kind, Straight, Topsy and Either. */
+  oneEach?: boolean;
 }
 
 interface Picker {
@@ -270,7 +317,9 @@ export function boardFor(id: PoolId, rng: Picker, avoid?: string): Board {
     const cast: Name[] = [...NAMES];
     const seats: Name[] = [];
     while (seats.length < pattern.length) seats.push(...cast.splice(rng.int(0, cast.length - 1), 1));
-    if (boardKey(seats, pattern) !== avoid) return { seats, pattern, solution: solutions(pattern)[0] };
+    const oneEach = id === 'either';
+    if (boardKey(seats, pattern) !== avoid)
+      return { seats, pattern, solution: solutions(pattern, oneEach)[0], ...(oneEach ? { oneEach } : {}) };
   }
 }
 
@@ -282,6 +331,10 @@ export function code(s: Sentence, speaker: number, seats: readonly Name[]): stri
   switch (s.k) {
     case 'is':
       return `is.${seats[s.x]}.${s.kind}`;
+    case 'not':
+      return `not.${seats[s.x]}.${s.kind}`;
+    case 'self':
+      return `self.${s.kind}`;
     case 'mine':
       return `mine.${seats[s.x]}.${s.same ? 'same' : 'diff'}`;
     case 'pair':
@@ -308,7 +361,19 @@ export function words(sentenceCode: string): string {
   const who = (name: string) => title(name as Name);
   switch (kind) {
     case 'is':
-      return b === 'straight' ? `${who(a)} speaks straight.` : `${who(a)} is Topsy.`;
+      return b === 'straight'
+        ? `${who(a)} speaks straight.`
+        : b === 'topsy'
+          ? `${who(a)} is Topsy.`
+          : `${who(a)} goes either way.`;
+    case 'not':
+      return b === 'straight'
+        ? `${who(a)} doesn’t speak straight.`
+        : b === 'topsy'
+          ? `${who(a)} isn’t Topsy.`
+          : `${who(a)} doesn’t go either way.`;
+    case 'self':
+      return a === 'straight' ? 'I speak straight.' : a === 'topsy' ? 'I am Topsy.' : 'I go either way.';
     case 'mine':
       return b === 'same' ? `${who(a)} is my kind.` : `${who(a)} is not my kind.`;
     case 'pair': {
@@ -331,14 +396,16 @@ export function words(sentenceCode: string): string {
 /** The player's marks: a kind, or null while blank. */
 export type Marks = readonly Domain[];
 
-/** Tapping an islander cycles blank → Straight → Topsy → blank. */
-export const cycle = (mark: Domain): Domain =>
-  mark === null ? 'straight' : mark === 'straight' ? 'topsy' : null;
+/** Tapping an islander cycles blank → Straight → Topsy → blank, with Either before blank on a level 5 board. */
+export const cycle = (mark: Domain, kinds: readonly Kind[] = TWO_KINDS): Domain =>
+  mark === null ? kinds[0] : (kinds[kinds.indexOf(mark) + 1] ?? null);
 
 export type Verdict =
   /** The first blank islander: Cross names them, free. */
   | { kind: 'blank'; seat: number }
   | { kind: 'choose-plank' }
+  /** Level 5: the marks are complete but not one of each kind. */
+  | { kind: 'need-one-each' }
   /** The first sentence, in seat order, that does not fit these marks. */
   | { kind: 'wrong'; speaker: number }
   | { kind: 'cross' };
@@ -348,6 +415,7 @@ export function check(board: Board, marks: Marks, plank: Plank | null = null): V
   const blank = marks.indexOf(null);
   if (blank >= 0) return { kind: 'blank', seat: blank };
   if (board.solution.plank && !plank) return { kind: 'choose-plank' };
+  if (board.oneEach && new Set(marks).size < marks.length) return { kind: 'need-one-each' };
   const speaker = board.pattern.findIndex((s, seat) => !fits(s, seat, marks as Kind[], plank));
   return speaker < 0 ? { kind: 'cross' } : { kind: 'wrong', speaker };
 }
@@ -377,29 +445,35 @@ export function countsAsMiss(
  */
 export function hintFor(board: Board, marks: Marks, plank: Plank | null = null): Step | null {
   const answer = board.solution;
-  const domains = domainsFor(marks.length, answer.plank !== null);
+  const domains = domainsFor(marks.length, answer.plank !== null, board.oneEach);
   marks.forEach((mark, seat) => {
     if (mark === answer.kinds[seat]) domains[seat] = [mark];
   });
   if (plank && plank === answer.plank) domains[marks.length] = [plank];
-  return solve(board.pattern, domains)?.steps[0] ?? null;
+  return solve(board.pattern, board.oneEach, domains)?.steps[0] ?? null;
 }
+
+/**
+ * Level 5's lines sit under their own `eitherway` prefix until their clips are rendered (`bridge` is a rendered
+ * prefix, and a cloud session can't render); a sentence already rendered under `bridge` keeps its clip, found by text.
+ */
+export const linePrefix = (board: Board) => (board.oneEach ? 'eitherway' : 'bridge');
 
 /** The voice-line id of a spoken sentence. */
 export const sentenceLine = (board: Board, speaker: number) =>
-  `bridge.s.${code(board.pattern[speaker], speaker, board.seats)}`;
+  `${linePrefix(board)}.s.${code(board.pattern[speaker], speaker, board.seats)}`;
 
 /** The voice-line id of a miss: the speaker, the kind they are marked, and their sentence. */
 export const missLine = (board: Board, speaker: number, marked: Kind) =>
-  `bridge.miss.${board.seats[speaker]}.${marked}.${code(board.pattern[speaker], speaker, board.seats)}`;
+  `${linePrefix(board)}.miss.${board.seats[speaker]}.${marked}.${code(board.pattern[speaker], speaker, board.seats)}`;
 
 /** The voice-line id of a hint. Suppositions name the mark tried and the sentence that broke. */
 export function hintLine(board: Board, step: Step) {
   const speaker = board.seats[step.speaker];
   const said = code(board.pattern[step.speaker], step.speaker, board.seats);
   const target = 'seat' in step ? `${board.seats[step.seat]}.${step.kind}` : `plank.${step.plank}`;
-  if (step.suppose) return `bridge.try.${speaker}.${target}.${step.suppose}`;
-  return `bridge.hint.${speaker}.${said}.${target}`;
+  if (step.suppose) return `${linePrefix(board)}.try.${speaker}.${target}.${step.suppose}`;
+  return `${linePrefix(board)}.hint.${speaker}.${said}.${target}`;
 }
 
 export function suppositionWords(board: Board, step: Step) {
