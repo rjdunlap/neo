@@ -147,8 +147,8 @@ describe('the seeded round', () => {
     expect(new Set(rounds.map((x) => key(x.opening))).size).toBeGreaterThan(4);
     expect(new Set(rounds.map((x) => x.pattern.A)).size).toBeGreaterThan(2);
   });
-  it('has both bands at levels 1 to 2, and grown-ups at 4', () => {
-    expect(LEVELS).toEqual({ school: { min: 1, max: 2 }, grownup: { min: 1, max: 4 } });
+  it('has both bands at levels 1 to 2, and grown-ups at 5', () => {
+    expect(LEVELS).toEqual({ school: { min: 1, max: 2 }, grownup: { min: 1, max: 5 } });
   });
 });
 

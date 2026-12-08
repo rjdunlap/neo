@@ -78,6 +78,13 @@ export interface Section {
   pale?: number | null;
   later?: Rock | null;
   sand: boolean;
+  /** Level 5: the rock whose top a tall drift (the cap) hides, from just below B's top up through C. */
+  cap?: Rock | null;
+  /**
+   * Level 5: the height (in layers) where the rocks cross, lower than level 3's middle of B, so a strip of the
+   * hidden rock shows in B between the crossing drift and the cap.
+   */
+  low?: boolean;
   /** Red rings: two layers (the stack is wrong) or the dark rock's contact with a layer. */
   pulse: Reason | null;
 }
@@ -103,7 +110,10 @@ export function drawSection(g: Graphics, w: number, h: number, look: Look, s: Se
   const darkW = Math.max(34, w * 0.15);
   const topOf = (n: number) => (n === 0 ? floor - lh * 0.45 : floor - n * lh);
   /** The pale rock's centre at a height (layers above the floor): it slants across, crossing the dark rock inside B. */
-  const paleX = (up: number) => sign * w * Math.min(0.4, -0.2 + 0.253 * up);
+  // Level 5 crosses lower in B and slants more steeply, so the crossing drift stays small and clear of the cap.
+  const crossUp = s.low ? 1.1 : 1.5;
+  const paleX = (up: number) =>
+    sign * w * Math.min(0.4, s.low ? 0.18 + 0.32 * (up - crossUp) : -0.2 + 0.253 * up);
   const paleW = darkW * 0.85;
   const drawDark = (n: number, gap: boolean) => {
     const top = topOf(n);
@@ -151,19 +161,42 @@ export function drawSection(g: Graphics, w: number, h: number, look: Look, s: Se
   // The later rock is drawn last, so it runs unbroken through the earlier one.
   if (rocks.length === 2 && s.later === 'X') rocks.reverse();
   rocks.forEach(([rock, n], i) => (rock === 'X' ? drawDark : drawPale)(n, i === 1 && !!s.later));
-  if (s.sand) {
-    // Level 2's drift over where the dark rock meets B is also where level 3's rocks cross.
-    const y = floor - 1.5 * lh;
-    g.ellipse(darkX, y + 4, darkW * 1.6, lh * 0.75)
-      .fill(SAND.fill)
-      .stroke({ color: SAND.line, width: 3 });
+  const dots = (x: number, y: number) => {
     for (const [dx, dy] of [
       [-0.6, -0.1],
       [0.3, 0.2],
       [0.8, -0.2],
       [-0.2, 0.35],
     ])
-      g.circle(darkX + dx * darkW, y + dy * lh, 2.5).fill(SAND.line);
+      g.circle(x + dx * darkW, y + dy * lh, 2.5).fill(SAND.line);
+  };
+  if (s.cap) {
+    // A tall drift over one rock's top, wider than the rock, so its edges show only C and sky.
+    const cx = s.cap === 'X' ? darkX : paleX(2.4);
+    const half = (s.cap === 'X' ? darkW / 2 : paleW / 2) + darkW * 0.4;
+    const left = Math.max(inner.x, cx - half);
+    const right = Math.min(inner.x + inner.w, cx + half);
+    const top = y0 + 14;
+    const bottom = floor - 1.85 * lh;
+    g.roundRect(left, top, right - left, bottom - top, 22)
+      .fill(SAND.fill)
+      .stroke({ color: SAND.line, width: 3 });
+    dots((left + right) / 2, (top + bottom) / 2);
+  }
+  if (s.sand && s.low) {
+    // Level 5's crossing drift: small, low in B, just over where the two rocks cross.
+    const y = floor - crossUp * lh;
+    g.ellipse(darkX, y, darkW * 1.25, lh * 0.45)
+      .fill(SAND.fill)
+      .stroke({ color: SAND.line, width: 3 });
+    dots(darkX, y);
+  } else if (s.sand) {
+    // Level 2's drift over where the dark rock meets B is also where level 3's rocks cross.
+    const y = floor - 1.5 * lh;
+    g.ellipse(darkX, y + 4, darkW * 1.6, lh * 0.75)
+      .fill(SAND.fill)
+      .stroke({ color: SAND.line, width: 3 });
+    dots(darkX, y);
   }
   if (s.pulse) {
     const ring = { color: swatch.red.fill, width: 6 };
@@ -174,7 +207,7 @@ export function drawSection(g: Graphics, w: number, h: number, look: Look, s: Se
       for (const i of [top, low].filter((i) => i >= 0))
         g.roundRect(inner.x + 2, yOf(i) + 2, inner.w - 4, lh - 4, 8).stroke(ring);
     } else if (p.rule === 'cross') {
-      g.circle(darkX, floor - 1.5 * lh, Math.max(darkW, lh * 0.55)).stroke(ring);
+      g.circle(darkX, floor - crossUp * lh, Math.max(darkW, lh * 0.55)).stroke(ring);
     } else {
       const i = 'ABC'.indexOf(p.layer);
       const y = p.rule === 'cover' ? floor - i * lh : yOf(i) + lh / 2;

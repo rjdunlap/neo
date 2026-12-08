@@ -58,6 +58,9 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
           record: g.s.record,
           truth: g.s.round.truth,
           cross: g.s.round.cross,
+          hidden: g.s.round.hidden,
+          brushed: g.s.brushed.join('+'),
+          picked: g.picked,
           looks: g.s.round.looks,
           misses: g.s.misses,
           hints: g.s.hints,
@@ -134,8 +137,8 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     };
 
     const before = await stickers();
-    // OUTCROP_LEVELS=4 plays level 4 alone; the default plays levels 1, 2, 3 and 4.
-    const levels = (process.env.OUTCROP_LEVELS ?? '1,2,3,4').split(',').map(Number);
+    // OUTCROP_LEVELS=5 plays level 5 alone; the default plays levels 1 to 5.
+    const levels = (process.env.OUTCROP_LEVELS ?? '1,2,3,4,5').split(',').map(Number);
     let landPage;
     let s;
     if (levels.includes(1) || levels.includes(2)) {
@@ -299,6 +302,64 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       assert.equal(await stickers(), stickers0 + 1);
       log(
         'outcrop detective level 4: sand on the crossing while C decides at 390 × 625, wrong Check, hint, wrong Not enough to tell with C ring, Yes, one sticker',
+      );
+    }
+
+    if (levels.includes(5)) {
+      // Level 5 (grown-up): two drifts. A wrong Check, a hint, the middle story, a wrong Yes, Not enough to tell,
+      // where the dark rock meets A (a miss), the crossing look, Check (still two stories), Not enough to tell again,
+      // the brushed card ignored, the cap look, the final Check: three misses, one hint, one sticker.
+      const stickers0 = await stickers();
+      landPage = await launch(5);
+      s = await state();
+      assert.deepEqual([s.step, s.brushed, s.ribbon.length], ['order', '', 5]);
+      await screenshot('outcrop-detective-5-portrait');
+      const truth5 = s.hidden === 'X' ? 'ABYXC' : 'ABXYC';
+      await tap(`${game}.checkButton.node`);
+      assert.deepEqual([(await state()).misses, (await state()).hints], [1, 0]);
+      await page.evaluate(() => neo.scene.game.askForHint());
+      assert.equal((await state()).hints, 1);
+      await swapTo(truth5);
+      await tap(`${game}.checkButton.node`);
+      assert.equal((await state()).step, 'sure');
+      await tap(`${game}.answers[0].node`); // Yes: a miss, and the ribbon becomes another story that fits
+      s = await state();
+      assert.equal(s.misses, 2);
+      assert.notEqual(s.ribbon, truth5);
+      await tap(`${game}.answers[1].node`);
+      s = await state();
+      assert.equal(s.step, 'look');
+      await tap(`${game}.lookCards[${s.looks.indexOf('look-low')}].node`);
+      await tap(`${game}.lookButton.node`);
+      s = await state();
+      assert.deepEqual([s.misses, s.lens], [3, true]);
+      await tap(`${game}.cards[0].node`);
+      await tap(`${game}.lookCards[${s.looks.indexOf('look-cross')}].node`);
+      await tap(`${game}.lookButton.node`);
+      await tap(`${game}.cards[0].node`);
+      s = await state();
+      assert.deepEqual([s.step, s.brushed], ['again', 'cross']);
+      await screenshot('outcrop-detective-5-crossing-off');
+      await swapTo(truth5);
+      await tap(`${game}.checkButton.node`);
+      assert.equal((await state()).step, 'sure'); // two stories still fit
+      await tap(`${game}.answers[1].node`);
+      s = await state();
+      assert.equal(s.step, 'look');
+      await tap(`${game}.lookCards[${s.looks.indexOf('look-cross')}].node`); // brushed: not a target
+      assert.equal((await state()).picked, null);
+      await tap(`${game}.lookCards[${s.looks.indexOf('look-cap')}].node`);
+      await tap(`${game}.lookButton.node`);
+      await screenshot('outcrop-detective-5-cap-lens');
+      await tap(`${game}.cards[0].node`);
+      s = await state();
+      assert.deepEqual([s.step, s.brushed], ['again', 'cross+cap']);
+      await swapTo(truth5);
+      await tap(`${game}.checkButton.node`);
+      await done(landPage, { misses: 3, hints: 1, level: 5 });
+      assert.equal(await stickers(), stickers0 + 1);
+      log(
+        'outcrop detective level 5: two drifts at 390 × 625, wrong Check, hint, wrong Yes, look-low, crossing look, still two stories, brushed card ignored, cap look, three misses one hint, one sticker',
       );
     }
   }
