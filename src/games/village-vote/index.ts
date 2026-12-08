@@ -25,6 +25,8 @@ export const villageVote: GameModule = {
   skills: ['counting', 'comparing', 'group-decisions'],
   bands: ['preschool', 'prek', 'school'],
   levels: (b) => rangeFor(LEVELS, b),
+  // Level 1 brings tallying: a mark for each paw, then compare the marks (docs/definitions/pet-lessons.md).
+  lessons: [1],
   describeLevel: (l) => NAMES[Math.max(0, Math.min(NAMES.length - 1, l - 1))],
   music: STYLES.paint,
   upright: true,

@@ -64,6 +64,9 @@ export class VillageVote implements Game {
   private pending: { control: Control; pointer: number } | null = null;
   private asked = new Set<Stage>();
   private replayed = false;
+  /** Level 1's lesson is on: choosing waits, and `lessonFriend` glows for her tap in the together step. */
+  private teaching = false;
+  private lessonFriend: string | null = null;
   private clock = 0;
   get misses() {
     return this.election.misses;
@@ -102,7 +105,93 @@ export class VillageVote implements Game {
       return;
     }
     this.draw();
+    if (this.election.plan.level === 1 && this.ctx.lesson && !this.ctx.demo) {
+      void this.teachTally();
+      return;
+    }
     this.instruct();
+  }
+  /** The pause sheet's "Show me how" at level 1, while no paw is counted yet. */
+  showLesson() {
+    const e = this.election;
+    if (e.plan.level !== 1 || this.busy || this.finished || this.teaching) return;
+    if (e.phase !== 'counting' || e.counted.size > 0) return;
+    void this.teachTally();
+  }
+  /**
+   * Preschool and pre-K (guided), level 1 (docs/definitions/pet-lessons.md): one mark for each paw. Watch: the pet taps each
+   * raised paw at the first picture, and each tap puts a tally mark on its board. Together: she taps the other picture's
+   * paws, the next one glowing, while the marks grow. Her turn: which picture has more votes, read from the marks. The
+   * pet's counting stays on the boards; nothing in it is a miss or a hint.
+   */
+  private async teachTally() {
+    const e = this.election,
+      gen = this.generation;
+    const live = () => this.alive && !this.finished && gen === this.generation;
+    this.teaching = true;
+    this.busy = true;
+    try {
+      await this.ctx.teach?.(true);
+      if (!live()) return;
+      const by = (o: Option) => e.voters.filter((v) => v.option === o && v.id !== 'pet');
+      const first = e.plan.options.find((o) => by(o).length > 0) ?? e.plan.options[0];
+      await this.ctx.say('vvlesson.look', { thing: first });
+      if (!live()) return;
+      for (const v of by(first)) {
+        const n = this.friends.get(v.id);
+        if (n && !n.destroyed) {
+          n.scale.set(0.9);
+          void this.ctx.tw.to(n.scale, { x: 1, y: 1 }, { duration: 0.25 });
+        }
+        sfx.pop();
+        await this.count(v.id);
+        if (!live()) return;
+      }
+      // Together: every other paw is hers to tap, the next one glowing.
+      const rest = e.plan.options.filter((o) => o !== first && by(o).length > 0);
+      if (rest.length) {
+        this.busy = false;
+        this.lessonFriend = e.voters.find((v) => !e.counted.has(v.id))?.id ?? null;
+        await this.ctx.say('vvlesson.together', { thing: rest[0] });
+        let quiet = 0;
+        for (;;) {
+          if (!live()) return;
+          const next = e.voters.find((v) => !e.counted.has(v.id));
+          this.lessonFriend = next?.id ?? null;
+          if (!next) break;
+          const before = e.counted.size;
+          await this.ctx.tw.wait(0.25);
+          quiet = e.counted.size === before ? quiet + 0.25 : 0;
+          if (quiet >= 8 && live()) {
+            quiet = 0;
+            await this.ctx.say('vvlesson.together', {
+              thing: e.voters.find((v) => !e.counted.has(v.id))?.option ?? rest[0],
+            });
+          }
+        }
+        // Let her last count line finish before the pet hands over.
+        await this.ctx.tw.wait(1.2);
+        if (!live()) return;
+        this.busy = true;
+      } else e.recount();
+      this.draw();
+      const [a, b] = e.plan.options;
+      await this.ctx.say('vvlesson.you', { thing: a, other: b });
+      if (!live()) return;
+      await this.ctx.teach?.(false);
+    } finally {
+      this.teaching = false;
+      this.lessonFriend = null;
+      if (this.alive && !this.finished) {
+        this.busy = false;
+        if (gen === this.generation) this.replayed = true;
+        else {
+          // A rotation cut the lesson short: the pet walks off and the round's own ask is said.
+          void this.ctx.teach?.(false);
+          this.instruct();
+        }
+      }
+    }
   }
   /** Level 5 opens on the counted vote: the tall slide has won, and it is built. */
   private async intro() {
@@ -510,6 +599,7 @@ export class VillageVote implements Game {
       await this.send(o);
       return;
     }
+    if (this.teaching) return;
     const result = e.declare(o);
     if (result === 'ignored') return;
     if (result === 'closed') {
@@ -620,7 +710,7 @@ export class VillageVote implements Game {
     );
   }
   askForHint() {
-    if (!this.alive || this.busy || this.finished || !this.ghost.idle) return;
+    if (!this.alive || this.busy || this.finished || this.teaching || !this.ghost.idle) return;
     const e = this.election;
     if (e.phase === 'funding') {
       e.help();
@@ -735,6 +825,7 @@ export class VillageVote implements Game {
   }
   /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
   showMove(): TouchIntent | null {
+    if (this.teaching) return null;
     return this.autotouch();
   }
 
@@ -764,6 +855,11 @@ export class VillageVote implements Game {
     this.glow.clear();
     const e = this.election;
     const width = 6 + Math.sin(this.clock * 5);
+    const lesson = this.lessonFriend && this.boxes.voters[this.lessonFriend];
+    if (lesson)
+      this.glow
+        .roundRect(lesson.x - 61, lesson.y - 61, 122, 122, 22)
+        .stroke({ width, color: swatch.yellow.fill });
     if (e.glowing && e.phase === 'funding') {
       const p = this.purses[e.nextPurse];
       this.glow.roundRect(p.x - 61, p.y - 61, 122, 122, 22).stroke({ width, color: swatch.yellow.fill });
@@ -791,6 +887,9 @@ export class VillageVote implements Game {
   }
   resize(v: View) {
     this.generation++;
+    // A lesson cut short by the rotation hands the board back now (its finally block says the ask).
+    this.teaching = false;
+    this.lessonFriend = null;
     this.release();
     this.ghost.stop();
     this.ctx.tw.kill(this.companion);
