@@ -17,7 +17,7 @@ export const VOICE = {
     'A little crossword: every letter is in two words. Tap a square and type the answer to its clue.',
   ],
   'cw.clue': ['{clue}'],
-  'cw.seven': ['Tap a square to hear its clue, then fill in the word.'],
+  'cwclue.seven': ['Tap a square to hear its clue, then fill in the word.'],
   'cw.wrong.7': ['That spells {spelled}. Listen again: {clue}'],
   'cw.circled': ['Not quite yet. The circled squares need another look.'],
   'cw.solved': ['Solved! Every word fits.'],
