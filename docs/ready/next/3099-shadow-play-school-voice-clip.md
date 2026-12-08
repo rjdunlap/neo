@@ -1,1 +1,0 @@
-**`shadow-play` school voice clip** (voice pass; needs a Mac): rename `shadowschool.start` in `src/games/shadow-play/voice.ts` (and its use in `game.ts` and `voice.test.ts`) to `shadow.start.school` and render its clip, as Jar Clues level 6's clip line does; [definition](../../definitions/shadow-play-school.md).
