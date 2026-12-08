@@ -63,6 +63,36 @@ export function pointArt(kind: Kind, height: number, size: number, style = 0, fi
   return c;
 }
 
+/**
+ * A small paper tag hanging below a fountain stone (level 3): blank by default so it gives nothing away; when signed,
+ * shows a crayon drop crossed out.
+ */
+export function dryTagArt(signed: boolean, size: number): Container {
+  const c = new Container();
+  const w = Math.min(48, size - 12);
+  const h = Math.min(50, size - 10);
+  const g = new Graphics();
+  g.roundRect(-w / 2, -h / 2, w, h, 8)
+    .fill(0xfff9ec)
+    .stroke({ width: 3, color: STONE.line });
+  g.circle(0, -h / 2 + 8, 3.5).fill(STONE.dark);
+  if (signed) {
+    // Blue drop crossed out with a warm red crayon slash.
+    g.moveTo(0, -10)
+      .quadraticCurveTo(12, 4, 0, 14)
+      .quadraticCurveTo(-12, 4, 0, -10)
+      .closePath()
+      .fill(WATER.fill);
+    g.moveTo(-13, 13)
+      .lineTo(13, -13)
+      .moveTo(-13, -13)
+      .lineTo(13, 13)
+      .stroke({ width: 4.5, color: swatch.red.fill, cap: 'round' });
+  }
+  c.addChild(g);
+  return c;
+}
+
 export const openIcon = () =>
   new Graphics()
     .moveTo(-20, -24)

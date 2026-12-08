@@ -224,7 +224,7 @@ This is a new game, so the build runs:
 
 ## Level 3, *One fountain too high* (case `knoll`)
 
-Defined 2026-12-08 from the *More cases* open decision below ([PR #2938](https://github.com/rjdunlap/neo/pull/2938), branch `claude/nightly-define-water-commissioner-cases`). Claimed on `agy/water-commissioner-3` (`src/games/water-commissioner/*`, `scripts/browser/suites/watercommissioner*`). Of the three later cases that decision names, this is the one picked: **a spring too low for one fountain, so that fountain must be left dry and said so**. Two springs and a seeded generator stay later (see *Open decisions*).
+Defined 2026-12-08 from the *More cases* open decision below ([PR #2938](https://github.com/rjdunlap/neo/pull/2938), branch `claude/nightly-define-water-commissioner-cases`); **built 2026-12-07** ([PR #2941](https://github.com/rjdunlap/neo/pull/2941), [game page](../games/water-commissioner.md)). Of the three later cases that decision names, this is the one picked: **a spring too low for one fountain, so that fountain must be left dry and said so**. Two springs and a seeded generator stay later (see *Open decisions*).
 
 **What changes.** A fountain stands on a knoll **higher than the spring**. No channel can ever bring water up to it, so the town's rule cannot mean "this fountain before the bath". The commissioner's job is to see that from the numerals, **hang a dry sign** on that fountain, and lay the fewest channels for everything else. The learning is the edge of the rule: *fountains first* is about the fountains the spring can reach, and an honest plan says which ones it cannot reach instead of pretending.
 

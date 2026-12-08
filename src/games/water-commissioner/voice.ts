@@ -12,4 +12,9 @@ export const VOICE = {
   'water-commissioner.lay': ['Lay this one.'],
   'water-commissioner.lift': ['Lift this one.'],
   'water-commissioner.done': ['Fewest channels. The fountains run first.'],
+  'water-commissioner.unsaid': ['No channel can bring water up to this fountain.'],
+  'water-commissioner.signed': ['Water can reach this fountain, so it must run.'],
+  'water-commissioner.hint-hang': ["This one can't get water. Hang the sign."],
+  'water-commissioner.hint-take': ['Take this sign down.'],
+  'water-commissioner.done-signed': ['Fewest channels. Every fountain that can run, runs first.'],
 };

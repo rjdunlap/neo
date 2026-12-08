@@ -17,6 +17,7 @@ function targets(level: number, v: View, mirror: boolean): Target[] {
   return [
     ...L.points.map((p, i) => square(`point ${c.points[i].id}`, p, L.point)),
     ...L.marks.map((p, i) => square(`mark ${i}`, p, L.mark)),
+    ...L.tags.map((p, i) => square(`tag ${i}`, p, L.tag)),
     ...L.buttons.map((p, i) => square(`button ${i}`, p, L.button)),
   ];
 }
@@ -36,7 +37,7 @@ describe.each([
   ...Object.entries(UPRIGHT_VIEWS).map(([n, v]) => [`upright ${n}`, v] as const),
   ...Object.entries(sideways).map(([n, v]) => [`sideways ${n}`, v] as const),
 ])('The Water Commissioner on %s', (_, v) => {
-  [1, 2].forEach((level) =>
+  [1, 2, 3].forEach((level) =>
     [false, true].forEach((mirror) => {
       it(`level ${level}${mirror ? ' mirrored' : ''}: points 100, marks at least 64, apart and clear of the corners`, () => {
         const all = targets(level, v, mirror);
