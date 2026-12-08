@@ -1,1 +1,0 @@
-**Define `jar-clues` picture clue** (docs only; grown-up; from [Jar Clues](../../definitions/jar-clues.md#build-batches)’s later proposals): a clue about the picture itself ("more than half full"), so the eye becomes part of the deduction, with its own one-answer check.
