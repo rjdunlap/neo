@@ -27,7 +27,7 @@ export const VOICE = {
   'tides.hint.done': ['Every job fits. Tap Check to run your plan.'],
   'tides.replay': ['{time}. Time for {job}.'],
   'tides.done': ['Every job had a time that worked!'],
-  // Level 3 (the shell walk): its own prefix, device speech until the clips are rendered.
+  // Level 3 (the shell walk): its own prefix; slot-free lines have rendered clips.
   'tideshells.start': [
     'Six times, four jobs. The shell walk needs a falling tide: lower water than at the time before. The picnic goes after the boat and before the shell walk.',
   ],
@@ -46,7 +46,7 @@ export const VOICE = {
     'Try the shell walk at {time}. The water drops from {before} to {height} metres.',
   ],
   'tideshells.hint.picnic': ['Try the terrace at {time}. It sits after the boat and before the shell walk.'],
-  // Level 4 (two harbors): its own prefix, device speech until the clips are rendered.
+  // Level 4 (two harbors): its own prefix; every line is slotted, so all stay on device speech.
   'tideharbors.start': [
     'Compare {left} and {right} across the same four times. Choose a harbor, then fit every job there.',
   ],
@@ -66,7 +66,7 @@ export const VOICE = {
   'tideharbors.no-plan': ['{error} No plan fits at {harbor} today. Compare {other}.'],
   'tideharbors.hint.low': ["Try {harbor}. {harbor}'s low water comes later."],
   'tideharbors.hint.deep': ["Try {harbor}. {harbor}'s deep water comes earlier."],
-  // Level 5 (last week's plan): its own prefix, device speech until the clips are rendered.
+  // Level 5 (last week's plan): its own prefix; slot-free lines have rendered clips.
   'tideweek.start': [
     "Last week's plan does not fit today's tide. Fix it by moving two jobs. Compare the Last week and Today columns.",
   ],
