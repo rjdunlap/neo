@@ -1,1 +1,0 @@
-**Define `puddle-lens` a staged slide** (docs only; from [Puddle Lens](../../definitions/puddle-lens.md#open-decisions)'s later notes, the study's *power and stage*): moving the slide to another spot to find what one view missed, with an opened source for what the closer stop shows, authored slides, hint, how-to step and a Next ten build line.
