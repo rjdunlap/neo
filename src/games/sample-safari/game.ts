@@ -7,6 +7,7 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
+import { VOICE } from './voice';
 import { claimArt, claimWords, coverArt, critterArt, meadowArt, pawArt, stampArt, windowArt } from './art';
 import {
   CARDS,
@@ -427,7 +428,9 @@ class SampleSafari implements Game {
     this.press(this.chips[i]);
     if (out.kind === 'miss') {
       sfx.boing();
-      void this.ctx.say(...this.seenLine(r.plan.chips[i]));
+      // Level 4's false chips are both "most" claims on six and six: the fix line, then the tie as its reason.
+      if (this.level === 4) void this.ctx.say('sample.fix.wrong', { why: VOICE['sample.miss.tie'][0] });
+      else void this.ctx.say(...this.seenLine(r.plan.chips[i]));
       this.refresh();
       return;
     }
