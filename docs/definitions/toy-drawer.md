@@ -133,4 +133,4 @@ Every case leaves 1–2 spare cells (snug, as level 2), its free cells form one 
 
 **Check tier.** New levels on an existing interaction: `npm run typecheck`, the game's rule and upright tests, `node scripts/content-barrels.mjs`, one filtered browser play of level 5 (one bounced drop onto the fixture, one hint, Close drawer) and `fingerdemo` at level 5. `npm run build` only if shared files change. Not claimed: whether a school-age player reads the fixture as furniture is unestablished until someone plays; device and child checks are [parked](../DEVICE-CHECKS.md).
 
-**Still later, each its own definition:** L-shaped and other non-rectangular toys, two fixtures in one drawer, **Pack the Wagon** and **Find it Again**.
+**Still later, each its own definition:** L-shaped and other non-rectangular toys (L-shaped toys being defined on `claude/define-toy-drawer-l-toys`, claimed 2026-12-08), two fixtures in one drawer, **Pack the Wagon** and **Find it Again**.
