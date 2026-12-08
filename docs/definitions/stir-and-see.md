@@ -1,6 +1,6 @@
 # Stir and See, levels 1–5 (definition)
 
-**Built:** levels 1–5 (PR #2312). Level 6, *How many spoons?*, is defined in [its own packet](stir-and-see-spoons.md) (2026-12-07).
+**Built:** levels 1–5 (PR #2312). Level 6, *How many spoons?*, is defined in [its own packet](stir-and-see-spoons.md) (2026-12-07) and built (PR #2954, 2026-12-08); `school` is now 4–6.
 
 Defined 2026-11-27 as slice 6 of the [matter study](../deep-dives/subjects/matter.md#build-slices-in-order), from its [candidate row](../deep-dives/subjects/matter.md#candidates-and-recommended-order) and the [recommendation row](../deep-dives/subjects/RECOMMENDATIONS.md#matter-recommendations). It reuses [Melt and Freeze](melt-and-freeze.md)'s frozen substance record (`id`, authored forms, no simulation) and its unscored prediction pattern ([levels 6–7](melt-and-freeze-predictions.md)). *Stir and See* is a working name and `stir-see` a working ID. **Nothing is built.** Levels 1–5 use only pretend powders, a leaf and a drop of oil in a cup of plain water, so no science reviewer gates them; level 6 (how many spoons) was held for one ([decision 2](#open-decisions)) and is now [defined with its sources cited](stir-and-see-spoons.md). No chemical reaction is shown anywhere.
 

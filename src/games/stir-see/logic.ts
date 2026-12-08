@@ -703,7 +703,7 @@ export interface CupLayout {
 export const SPOON = 150;
 /** Level 6: each cup at least this wide, and each ten-frame's height. */
 export const PAIR_CUP = 150;
-export const FRAME_H = 84;
+export const FRAME_H = 96;
 export const CHOICE = 150;
 export const BIG_CUP = { w: 240, h: 300 };
 export const SMALL_CUP = { w: 180, h: 220 };
@@ -762,7 +762,7 @@ export function cupLayout(view: Pick<View, 'w' | 'h'>, mode: Mode): CupLayout {
         };
       }
       case 'spoons':
-        return spoonsLayout(view, Math.min(180, (w - 100) / 3.4), Math.min(240, (w - 120) / 2.4), true);
+        return spoonsLayout(view, Math.min(180, (w - 100) / 3.4), Math.min(300, (w - 120) / 2.4), true);
       case 'sort': {
         const cupY = Math.max(220 + big.h / 2, h * 0.32);
         return {
@@ -837,7 +837,9 @@ function spoonsLayout(view: Pick<View, 'w' | 'h'>, card: number, cupW: number, u
   const room = rowTop - 30 - FRAME_H - 12 - top;
   const cw = Math.max(PAIR_CUP, Math.min(cupW, room / 1.25));
   const ch = cw * 1.25;
-  const cupY = Math.min(upright ? h * 0.4 : h * 0.4, rowTop - 30 - FRAME_H - 12 - ch / 2);
+  // The cups sit as low as they can over their frames, leaving at most 160 units above the row on a tall phone.
+  const lowest = rowTop - 30 - FRAME_H - 12 - ch / 2;
+  const cupY = Math.max(top + ch / 2, lowest - Math.min(130, (lowest - top - ch / 2) / 2));
   const gap = upright ? 60 : 80;
   const xs = [cx - cw / 2 - gap / 2, cx + cw / 2 + gap / 2];
   const spoon = Math.min(170, card);

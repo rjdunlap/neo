@@ -1,6 +1,6 @@
 # Stir and See level 6, *How many spoons?* (definition)
 
-**Built:** nothing yet, being built on `claude/stir-see-how-many-spoons` (2026-12-07); this packet defines level ID 6, reserved by [the levels 1–5 definition](stir-and-see.md#levels).
+**Built:** 2026-12-08 ([PR #2954](https://github.com/rjdunlap/neo/pull/2954)), as written except that the guess and number cards replace the spoons in their row (rather than the second spoon dimming beside them), and the co-play line and the jars beside the cups are left out (see [the game's page](../games/stir-see.md#design-notes)); this packet defines level ID 6, reserved by [the levels 1–5 definition](stir-and-see.md#levels).
 
 Defined 2026-12-07 from [Stir and See's decision 2](stir-and-see.md#open-decisions) and slice 6 of the [matter study](../deep-dives/subjects/matter.md#build-slices-in-order). Decision 2 held the level until a science reviewer was named or the solubility sources were opened and cited. Under standing rule S1 ([2026-10-23](../archive/DECISIONS-2026-10-23.md#standing-rules)) the session checks the numbers itself, so this packet opens the sources, does the arithmetic below and records the check in its [verification entry](../verification/2026-12-07-define-stir-and-see-level-6-how-many-spoons.md).
 
