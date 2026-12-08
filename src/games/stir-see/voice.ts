@@ -36,7 +36,9 @@ export const VOICE = {
   'stirsee.spoons.instruct.sugar': ['Tap the spoon. Stir in sugar, one spoon at a time.'],
   'stirsee.spoons.dissolve': ['It dissolves. It mixes into the water, and it is still in there.'],
   'stirsee.spoons.stays': ['Some salt stays on the bottom. This water holds all the salt it can.'],
-  'stirsee.spoons.guess.sugar': ['Will the same water hold less sugar, the same, or more? Tap what you think!'],
+  'stirsee.spoons.guess.sugar': [
+    'Will the same water hold less sugar, the same, or more? Tap what you think!',
+  ],
   'stirsee.spoons.guess.salt': ['Will the same water hold less salt, the same, or more? Tap what you think!'],
   'stirsee.spoons.ten': ['Ten spoons, and the sugar still dissolves!'],
   'stirsee.spoons.compare': ['This water holds lots more sugar than salt.'],

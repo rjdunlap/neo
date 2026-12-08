@@ -253,7 +253,8 @@ describe('level 6: how many spoons?', () => {
 
   it('leaves levels 1–5 cups as they were', () => {
     expect(emptyCup()).toEqual({ shimmer: [], heap: [], floating: [] });
-    for (const m of ALL_MATERIALS) expect(Object.keys(cupOf(m)).sort()).toEqual(['floating', 'heap', 'shimmer']);
+    for (const m of ALL_MATERIALS)
+      expect(Object.keys(cupOf(m)).sort()).toEqual(['floating', 'heap', 'shimmer']);
   });
 
   it('starts with an authored 3-scoop pair, salt first; seeds use both sizes and both orders', () => {
@@ -313,7 +314,12 @@ describe('level 6: how many spoons?', () => {
     expect([round.misses, round.hints]).toEqual([0, 0]);
     const right = round.cards.indexOf(3);
     const w = right === 0 ? 1 : 0;
-    expect(round.pick(w)).toMatchObject({ miss: true, glow: false, done: false, hint: 'stirsee.spoons.hint' });
+    expect(round.pick(w)).toMatchObject({
+      miss: true,
+      glow: false,
+      done: false,
+      hint: 'stirsee.spoons.hint',
+    });
     expect(round.pick(w)).toMatchObject({ miss: false, glow: true, done: false });
     round.ask();
     round.ask();

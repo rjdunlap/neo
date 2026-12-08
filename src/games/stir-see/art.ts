@@ -1,7 +1,7 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
 import { swatch, wood } from '../../art/palette';
 import { Rng } from '../../engine/random';
-import { outcomeOf, type Cup, type Discovery, type Material, type Outcome } from './logic';
+import { outcomeOf, type Amount, type Cup, type Discovery, type Material, type Outcome } from './logic';
 
 /** Each material's own colours: what the heap on the spoon is drawn in, and the shimmer a vanished one leaves. */
 export const COLORS: Record<Material, { fill: number; line: number; light: number }> = {
@@ -360,5 +360,45 @@ export function stirJournalPicture(key: Discovery): Container {
     (cup as CupView).pulse = 1;
     (cup as CupView).update(0);
   }
+  return c;
+}
+
+/**
+ * Level 6's scoop marks: a short tick on the cup's left side at each scoop of water, from the bottom to the surface, so the
+ * two cups plainly hold the same water. Drawn into `g`, which sits inside the cup.
+ */
+export function scoopMarks(g: Graphics, cup: CupView, scoops: number) {
+  g.clear();
+  const inset = cup.cw * 0.08;
+  for (let i = 1; i <= scoops; i++) {
+    const y = cup.bottom - ((cup.bottom - cup.surface) * i) / scoops;
+    // The glass slopes in toward the bottom; the tick follows it.
+    const t = (y + cup.ch / 2) / cup.ch;
+    const x = -cup.cw / 2 + inset * t + 4;
+    g.moveTo(x, y)
+      .lineTo(x + Math.max(16, cup.cw * 0.12), y)
+      .stroke({ width: 5, color: GLASS, cap: 'round' });
+  }
+}
+
+/**
+ * A guess card's picture for level 6: two bead stacks side by side, the first powder's on the left and the second's on the
+ * right, the second shorter, as tall or taller. About 110 units tall.
+ */
+export function amountArt(a: Amount): Container {
+  const c = new Container();
+  const g = new Graphics();
+  const left = 3;
+  const right = a === 'fewer' ? 1 : a === 'same' ? 3 : 5;
+  const bead = (x: number, n: number, color: { fill: number; line: number }) => {
+    for (let i = 0; i < n; i++)
+      g.circle(x, 44 - i * 20, 9)
+        .fill(color.fill)
+        .stroke({ width: 3, color: color.line });
+  };
+  bead(-22, left, swatch.blue);
+  bead(22, right, swatch.yellow);
+  g.moveTo(-50, 58).lineTo(50, 58).stroke({ width: 4, color: wood.line, cap: 'round' });
+  c.addChild(g);
   return c;
 }
