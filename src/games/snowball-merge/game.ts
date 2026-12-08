@@ -5,6 +5,7 @@ import { onTap } from '../../engine/input';
 import { ease } from '../../engine/tween';
 import type { View } from '../../engine/view';
 import { label } from '../../ui/text';
+import { toolFace, type ToolIcon } from '../../art/tool-icons';
 import { tile } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { BOARDS } from './boards';
@@ -170,13 +171,13 @@ class SnowballMerge implements Game {
       });
       ctx.stage.addChild(node);
     }
-    const buttons: [Container, string, () => void][] = [
-      [this.undoButton, 'Undo ↶', () => this.undo()],
-      [this.hintButton, 'Hint ◇', () => this.askForHint()],
-      [this.restartButton, 'Start over ↺', () => this.restart()],
+    const buttons: [Container, ToolIcon, string, () => void][] = [
+      [this.undoButton, 'undo', 'Undo', () => this.undo()],
+      [this.hintButton, 'hint', 'Hint', () => this.askForHint()],
+      [this.restartButton, 'again', 'Start over', () => this.restart()],
     ];
-    for (const [node, text, act] of buttons) {
-      node.addChild(tile(160, 100, 'purple'), label(text, 24));
+    for (const [node, kind, text, act] of buttons) {
+      node.addChild(tile(160, 100, 'purple'), toolFace(kind, text, 160, 100));
       node.hitArea = new Rectangle(-80, -50, 160, 100);
       onTap(node, () => {
         this.feedback(node);

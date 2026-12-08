@@ -1,5 +1,6 @@
 import { Container, Graphics } from 'pixi.js';
-import { swatch } from './palette';
+import { label } from '../ui/text';
+import { ink, swatch } from './palette';
 
 /** The in-game helper buttons that get a cut-paper picture: Undo, Hint, Shuffle, Peek and Start over. */
 export type ToolIcon = 'undo' | 'hint' | 'shuffle' | 'peek' | 'again';
@@ -128,4 +129,38 @@ export function toolIcon(kind: ToolIcon, size = 56): Container {
   c.addChild(g);
   c.scale.set(size / 56);
   return c;
+}
+
+/**
+ * The face of a `w` × `h` helper button centred on (0, 0): its `toolIcon` picture with the word under it (or beside it on
+ * a wide, short button), each shrunk to fit. Replaces the old word-plus-font-glyph labels (`Hint ◇`, `Undo ↶`,
+ * `Start over ↺`) so the button reads without reading. Pictures and words only; the caller keeps the tile and tap area.
+ */
+export function toolFace(
+  kind: ToolIcon,
+  word: string,
+  w: number,
+  h: number,
+  fontSize = 22,
+  color = ink,
+): Container {
+  const face = new Container();
+  const t = label(word, fontSize, color);
+  if (w >= h * 2.2) {
+    const icon = toolIcon(kind, Math.min(54, h * 0.62));
+    const room = w - icon.width - 30;
+    if (t.width > room) t.scale.set(room / t.width);
+    const span = icon.width + 10 + t.width;
+    icon.x = -span / 2 + icon.width / 2;
+    t.x = -span / 2 + icon.width + 10 + t.width / 2;
+    face.addChild(icon, t);
+  } else {
+    const icon = toolIcon(kind, Math.min(50, h * 0.5));
+    if (t.width > w - 16) t.scale.set((w - 16) / t.width);
+    icon.y = -h * 0.15;
+    t.y = h * 0.31;
+    face.addChild(icon, t);
+  }
+  face.eventMode = 'none';
+  return face;
 }

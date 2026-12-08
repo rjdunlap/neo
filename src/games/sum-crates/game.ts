@@ -6,6 +6,7 @@ import { onTap } from '../../engine/input';
 import type { View } from '../../engine/view';
 import { hinted, missEvery, newTally } from '../../progress/coach';
 import { label } from '../../ui/text';
+import { toolFace } from '../../art/tool-icons';
 import { fruit } from '../fruit-sums/common';
 import { tile } from '../shared';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
@@ -128,12 +129,12 @@ class Round implements Game {
       });
       this.handles.push(handle);
     }
-    for (const [node, text, action] of [[this.hintButton, 'Hint ◇', () => this.askForHint()]] as const) {
-      node.addChild(tile(BUTTON.w, BUTTON.h, 'purple'));
-      node.hitArea = new Rectangle(-BUTTON.w / 2, -BUTTON.h / 2, BUTTON.w, BUTTON.h);
-      node.addChild(label(text, 26, ink));
-      onTap(node, action);
-    }
+    this.hintButton.addChild(
+      tile(BUTTON.w, BUTTON.h, 'purple'),
+      toolFace('hint', 'Hint', BUTTON.w, BUTTON.h, 24),
+    );
+    this.hintButton.hitArea = new Rectangle(-BUTTON.w / 2, -BUTTON.h / 2, BUTTON.w, BUTTON.h);
+    onTap(this.hintButton, () => this.askForHint());
     ctx.stage.addChild(this.root, this.heading, this.hintButton);
     this.resize(ctx.view);
   }
