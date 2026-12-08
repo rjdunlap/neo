@@ -12,6 +12,7 @@ import { arrowIcon, turnIcon, undoIcon } from '../../ui/icons';
 import type { Game, GameContext, GameModule, TouchIntent } from '../types';
 import { sceneArt, stampArt } from './art';
 import { TracePrints } from './trace';
+import { WhoseFoot } from './whose';
 import {
   anchorPixel,
   type Anchor,
@@ -1172,4 +1173,8 @@ class StampStudio implements Game {
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
 export const create: GameModule['create'] = (ctx) =>
-  planFor(ctx.level).trace ? new TracePrints(ctx) : new StampStudio(ctx);
+  planFor(ctx.level).whose
+    ? new WhoseFoot(ctx)
+    : planFor(ctx.level).trace
+      ? new TracePrints(ctx)
+      : new StampStudio(ctx);

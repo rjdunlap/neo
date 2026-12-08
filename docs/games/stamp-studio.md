@@ -10,7 +10,7 @@
 | --- | --- |
 | lap | 7, 8, 1, 10, 2 |
 | toddler | 9, 10, 2, 11, 3 |
-| preschool | 3, 4, 5, 6, 12 |
+| preschool | 3, 17, 4, 5, 6, 12 |
 | pre-K | 4, 5, 6, 12, 13, 14 |
 | school | 5, 6, 12, 13, 14, 15, 16 |
 
@@ -32,6 +32,7 @@
 | 14 | Make a pattern: fill a row of six, going on from a start or making your own |
 | 15 | Butterfly paper: every stamp prints twice, mirrored across the fold |
 | 16 | Wrapping paper: stamp in the 2 by 2 tile and watch the whole sheet repeat it |
+| 17 | Which foot made this print?: tap the foot whose shape matches the print in the mud |
 
 <!-- end generated -->
 

@@ -6,6 +6,7 @@ import { Rng } from '../../engine/random';
 import { stepFromUnit } from '../../audio/notes';
 import type { AnimalSound } from '../../audio/sfx';
 import { leafOutline } from '../fossil-dig/logic';
+import { hinted, missOnRequest, newRequestTally, nextRequest, type RequestTally } from '../../progress/coach';
 export { STAMP_KINDS };
 export type { SceneId };
 export type StampKind = StampKindId;
@@ -167,7 +168,8 @@ export interface StampPlan {
     | 'places'
     | 'pattern'
     | 'butterfly'
-    | 'wrapping';
+    | 'wrapping'
+    | 'whose';
   name: string;
   /** Every stamp is pressed at this size, and this many of them finish the picture (the lap level). */
   pat?: { size: number; count: number };
@@ -195,6 +197,8 @@ export interface StampPlan {
   sets?: boolean;
   /** Trace Prints (levels 8–9): the paper is mud, and each maker presses its own shape; `count` prints finish the round. */
   trace?: { makers: readonly TraceMakerId[]; count: number; tilt: boolean };
+  /** Which foot made this print? (level 17): a print waits in the mud; she taps the maker that made it. `prints` matches end the round. */
+  whose?: { makers: readonly TraceMakerId[]; prints: number };
 }
 /** Each pat is a stamp of 170 units across (the art's radius is 48 at size 1); the eighth finishes the picture. */
 export const PAT = { size: 85 / 48, count: 8 } as const;
@@ -360,6 +364,16 @@ export const PLANS = [
     prompt: 'wrapping',
     name: 'Wrapping paper: stamp in the 2 by 2 tile and watch the whole sheet repeat it',
     tile: { cols: 2, rows: 2 },
+  },
+  // Which foot made this print?: a print waits in level 9's mud and she taps the maker whose shape matches; four prints, nothing kept (preschool only).
+  {
+    kinds: [],
+    color: false,
+    move: false,
+    transform: false,
+    prompt: 'whose',
+    name: 'Which foot made this print?: tap the foot whose shape matches the print in the mud',
+    whose: { makers: ['duck', 'paw', 'boot'], prints: 4 },
   },
 ] as const satisfies readonly StampPlan[];
 export const planFor = (level: number): StampPlan =>
@@ -1085,7 +1099,7 @@ export function stampDemo(plan: StampPlan, st: StampState): StampMove {
 
 // ---- Trace Prints (levels 8–9): fresh prints in mud. Every touch is creative play: 0 misses, 0 hints, nothing kept. ----
 
-export type TraceMakerId = 'leaf' | 'duck' | 'paw';
+export type TraceMakerId = 'leaf' | 'duck' | 'paw' | 'boot';
 export const TRACE_MAKERS: Record<
   TraceMakerId,
   { name: string; across: number; toes: number; sound?: AnimalSound }
@@ -1093,6 +1107,7 @@ export const TRACE_MAKERS: Record<
   leaf: { name: 'A leaf', across: 170, toes: 0 },
   duck: { name: 'Duck foot', across: 150, toes: 3, sound: 'quack' },
   paw: { name: 'Cat paw', across: 150, toes: 4, sound: 'meow' },
+  boot: { name: 'Rain boot', across: 120, toes: 0 },
 };
 export interface Pt {
   x: number;
@@ -1192,6 +1207,53 @@ const SHAPES: Record<TraceMakerId, TraceShape> = {
     },
     TRACE_MAKERS.paw.across,
   ),
+  // A rain boot's sole (level 17): wide at the toe, a narrow waist, a separate rounded heel and four tread lines across the sole.
+  boot: centred(
+    {
+      polys: [
+        [
+          ...Array.from({ length: 9 }, (_, i) => {
+            const a = Math.PI + (i * Math.PI) / 8;
+            return { x: Math.round(Math.cos(a) * 60), y: Math.round(-45 + Math.sin(a) * 55) };
+          }),
+          { x: 52, y: 0 },
+          { x: 40, y: 30 },
+          { x: -40, y: 30 },
+          { x: -52, y: 0 },
+        ],
+        [
+          { x: -42, y: 45 },
+          { x: 42, y: 45 },
+          { x: 42, y: 75 },
+          ...Array.from({ length: 7 }, (_, i) => {
+            const a = ((i + 1) * Math.PI) / 8;
+            return { x: Math.round(Math.cos(a) * 42), y: Math.round(75 + Math.sin(a) * 25) };
+          }),
+          { x: -42, y: 75 },
+        ],
+      ],
+      circles: [],
+      lines: [
+        [
+          { x: -38, y: -72 },
+          { x: 38, y: -72 },
+        ],
+        [
+          { x: -44, y: -42 },
+          { x: 44, y: -42 },
+        ],
+        [
+          { x: -40, y: -12 },
+          { x: 40, y: -12 },
+        ],
+        [
+          { x: -32, y: 15 },
+          { x: 32, y: 15 },
+        ],
+      ],
+    },
+    TRACE_MAKERS.boot.across,
+  ),
 };
 export const traceShape = (id: TraceMakerId) => SHAPES[id];
 /** The shape's width and height (before any tilt). */
@@ -1267,12 +1329,76 @@ export function traceDemo(
   return st.chosen !== want ? { do: 'choose', maker: want } : { do: 'press', ...DEMO_SPOTS[n] };
 }
 
+// ---- Which foot made this print? (level 17): a waiting print and three makers; a checked answer, counted per print. ----
+
+/** Half the distance between the waiting print's centre and the compare spot's. */
+export const WHOSE_GAP = 100;
+/**
+ * The round's answers: a seeded pick from every sequence of `prints` makers in which each maker is the answer at least once and
+ * no answer comes twice in a row (18 sequences for three makers and four prints).
+ */
+export function whoseSequences(makers: readonly TraceMakerId[], prints: number): TraceMakerId[][] {
+  let seqs: TraceMakerId[][] = [[]];
+  for (let i = 0; i < prints; i++)
+    seqs = seqs.flatMap((s) => makers.filter((m) => m !== s[s.length - 1]).map((m) => [...s, m]));
+  return seqs.filter((s) => makers.every((m) => s.includes(m)));
+}
+export const whoseRound = (rng: Rng, makers: readonly TraceMakerId[], prints: number): TraceMakerId[] =>
+  rng.pick(whoseSequences(makers, prints));
+export interface WhoseState {
+  answers: readonly TraceMakerId[];
+  /** The waiting print's index. */
+  at: number;
+  /** The wrong maker whose print shows beside the waiting one, if any. */
+  showing: TraceMakerId | null;
+  tally: RequestTally;
+  done: boolean;
+}
+export const whoseState = (answers: readonly TraceMakerId[]): WhoseState => ({
+  answers,
+  at: 0,
+  showing: null,
+  tally: newRequestTally(),
+  done: false,
+});
+export interface WhoseResult {
+  /** `again` is a free tap on the wrong maker whose print still shows; `none` is a tap after the round ended. */
+  result: 'match' | 'miss' | 'again' | 'none';
+  /** The second miss on this print: glow the right maker and count one hint. */
+  hint: boolean;
+  finish: boolean;
+}
+/** She taps one maker. A miss counts once per new wrong choice; the second miss on one print brings its one hint. */
+export function whosePick(st: WhoseState, maker: TraceMakerId): WhoseResult {
+  if (st.done) return { result: 'none', hint: false, finish: false };
+  if (maker === st.showing) return { result: 'again', hint: false, finish: false };
+  if (maker === st.answers[st.at]) {
+    st.at++;
+    st.showing = null;
+    nextRequest(st.tally);
+    st.done = st.at >= st.answers.length;
+    return { result: 'match', hint: false, finish: st.done };
+  }
+  st.showing = maker;
+  const hint = missOnRequest(st.tally, ASK_HINT_AFTER);
+  if (hint) hinted(st.tally);
+  return { result: 'miss', hint, finish: false };
+}
+/** The ghost finger: the right maker for each print, except one wrong maker first on the round's first print. */
+export function whoseDemo(st: WhoseState, makers: readonly TraceMakerId[]): TraceMakerId | null {
+  if (st.done) return null;
+  const want = st.answers[st.at];
+  if (st.at === 0 && st.tally.roundMisses === 0) return makers.find((m) => m !== want)!;
+  return want;
+}
+
 export const LEVELS: BandLevels = {
   lap: { min: 1, max: 10, order: [7, 8, 1, 10, 2] },
   toddler: { min: 2, max: 11, order: [9, 10, 2, 11, 3] },
   // Where does it go? (12) closes the preschool 3–7, pre-K 4–9 and school 5–11 windows decided 2026-10-23 (old numbering).
   // Next to, between, above (13) starts at pre-K: a three-year-old's "between" is a person check.
-  preschool: { min: 3, max: 12, order: [3, 4, 5, 6, 12] },
+  // Which foot made this print? (17) comes second: her first round is still a picture, never a test (preschool only).
+  preschool: { min: 3, max: 17, order: [3, 17, 4, 5, 6, 12] },
   // Make a pattern (14) follows them from pre-K up.
   prek: { min: 4, max: 14, order: [4, 5, 6, 12, 13, 14] },
   // Butterfly paper (15) and Wrapping paper (16) are school only: young children match mirrored pairs at chance (the deep dive's research row).
