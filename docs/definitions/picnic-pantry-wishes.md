@@ -1,6 +1,6 @@
 # Picnic Pantry, level 3: Two wishes (definition)
 
-**Status:** defined 2026-12-08 ([PR #2985](https://github.com/rjdunlap/neo/pull/2985)). Docs only: no case, voice line, art or layout below exists in code yet.
+**Status:** defined 2026-12-08 ([PR #2985](https://github.com/rjdunlap/neo/pull/2985)). Docs only: no case, voice line, art or layout below exists in code yet. **Build claimed 2026-12-08** on branch `claude/picnic-pantry-two-wishes`.
 
 *Game `picnic-pantry` · `school` and `grownup` (`{ 1, 3 }` each) · from rung 3 of [Picnic Pantry's What comes next](picnic-pantry.md#what-comes-next) and the [cooking study's older ladder](../deep-dives/subjects/cooking-recipes.md#picnic-pantry-first-case-and-older-ladder) ("combine two explicit pictured guest preferences while preserving alternatives"). Levels 1 and 2, their cases, tests and pins stay unchanged; this page names only what level 3 adds or changes, and [the level 1 definition](picnic-pantry.md) still holds everywhere it is silent.*
 
