@@ -1,1 +1,1 @@
-**`time-zoom`, build levels 1–2** (new game; [definition](../../definitions/time-zoom.md)): Earth's whole line in Tinker Lab, two judged zooms of five pieces then the hang; moves the shared scaled-line parts out of Timeline Trail first. New-game tier plus build.
+**`time-zoom`, build levels 1–2** (claimed 2026-12-07 by `claude/time-zoom-1-2`; new game; [definition](../../definitions/time-zoom.md)): Earth's whole line in Tinker Lab, two judged zooms of five pieces then the hang; moves the shared scaled-line parts out of Timeline Trail first. New-game tier plus build.
