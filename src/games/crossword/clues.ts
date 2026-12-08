@@ -357,3 +357,106 @@ export const MINIS: readonly Mini[] = [
     },
   },
 ];
+
+/**
+ * Level 7, *Read the clue*: six frozen, fully checked 5 by 5 grids of school words with plain clues of at most 40 characters
+ * (docs/definitions/crossword-upper-school.md). Picked from the definition's shortlist; none repeats a level-6 mini.
+ */
+export const SCHOOL_MINIS: readonly Mini[] = [
+  {
+    id: 'ape',
+    rows: ['##ape', '#clay', 'close', 'aunt#', 'bee##'],
+    clues: {
+      ape: 'A big monkey with no tail',
+      clay: 'Soft earth you can shape into a pot',
+      close: 'Shut, like a door',
+      aunt: "Your mom's or dad's sister",
+      bee: 'A buzzing insect that makes honey',
+      cab: 'A taxi car you pay to ride in',
+      clue: 'A hint that helps you solve a puzzle',
+      alone: 'With nobody else',
+      past: 'The time before now',
+      eye: 'You see with it',
+    },
+  },
+  {
+    id: 'sea',
+    rows: ['##sea', '#plan', 'waist', 'hide#', 'one##'],
+    clues: {
+      sea: 'Big salty water where whales swim',
+      plan: 'An idea for what you will do',
+      waist: 'Where a belt goes around you',
+      hide: 'Go where nobody can find you',
+      one: 'The number before two',
+      who: '___ is knocking at the door?',
+      pain: 'The ouch feeling when you get hurt',
+      slide: 'Playground fun you go down',
+      ease: 'At ___ means calm and relaxed',
+      ant: 'A tiny insect that lives in a hill',
+    },
+  },
+  {
+    id: 'two',
+    rows: ['##two', '#soon', 'shake', 'hose#', 'yet##'],
+    clues: {
+      two: 'How many eyes you have',
+      soon: 'In a little while',
+      shake: 'Move fast up and down, like a rattle',
+      hose: 'A long tube for watering the garden',
+      yet: 'Are we there ___?',
+      shy: 'Quiet and a bit scared of new people',
+      shoe: 'You wear it on your foot',
+      toast: 'Bread that is warm and crunchy',
+      woke: 'Stopped sleeping this morning',
+      one: 'How many noses you have',
+    },
+  },
+  {
+    id: 'who',
+    rows: ['##who', '#sail', 'third', 'rose#', 'yet##'],
+    clues: {
+      who: '___ ate my cookie?',
+      sail: 'Cloth that catches wind for a boat',
+      third: 'After first and second',
+      rose: 'A red flower with thorns',
+      yet: 'I am not done ___.',
+      try: 'Have a go at something',
+      shoe: 'Laces tie it on your foot',
+      waist: 'The middle of your body',
+      hire: 'Give someone a job',
+      old: 'Not new and not young',
+    },
+  },
+  {
+    id: 'act',
+    rows: ['act##', 'dart#', 'drain', '#dime', '##let'],
+    clues: {
+      act: 'Pretend to be someone in a play',
+      dart: 'Dash quickly, like a little fish',
+      drain: 'Sink water goes down it',
+      dime: 'A coin worth ten cents',
+      let: '___ me help you!',
+      add: 'Put numbers together, like 2 + 2',
+      card: 'You send one on a birthday',
+      trail: 'A path through the woods',
+      time: 'What a clock tells you',
+      net: 'You catch a butterfly in it',
+    },
+  },
+  {
+    id: 'fed',
+    rows: ['fed##', 'oars#', 'great', '#name', '##men'],
+    clues: {
+      fed: 'Gave food to: I ___ the cat',
+      oars: 'Poles you row a boat with',
+      great: 'Really, really good!',
+      name: 'What people call you',
+      men: 'Boys grow up to be ___',
+      fog: 'A low cloud that is hard to see in',
+      earn: 'Get paid for your work',
+      dream: 'A story you see while you sleep',
+      same: 'Not different at all',
+      ten: 'The number after nine',
+    },
+  },
+];

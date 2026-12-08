@@ -1,6 +1,6 @@
 # Crossword level 7, *Read the clue* (definition)
 
-Documentation packet, 2026-12-07, branch `claude/define-crossword-upper-school`, [PR #2889](https://github.com/rjdunlap/neo/pull/2889), source base `7ea468311`. From [Crossword's What comes next](crossword.md#what-comes-next) and the [puzzle-pages study](../deep-dives/subjects/puzzle-pages.md#crossword) ("upper school and grown-up: a fully checked American 5×5"). **Docs only; nothing is implemented.** The build is one session ("new levels on an existing interaction", plus one new clue kind) and writes the clues itself.
+Documentation packet, 2026-12-07, branch `claude/define-crossword-upper-school`, [PR #2889](https://github.com/rjdunlap/neo/pull/2889), source base `7ea468311`. From [Crossword's What comes next](crossword.md#what-comes-next) and the [puzzle-pages study](../deep-dives/subjects/puzzle-pages.md#crossword) ("upper school and grown-up: a fully checked American 5×5"). **Built 2026-12-07** on `claude/crossword-read-the-clue` ([PR #2904](https://github.com/rjdunlap/neo/pull/2904)); as built, see [the game page](../games/crossword.md). The build is one session ("new levels on an existing interaction", plus one new clue kind) and writes the clues itself.
 
 The fun is the same as the mini's: a small full grid where every letter belongs to two words, so each word she finishes hands her letters for the next. The learning is reading a short written clue (or hearing it), spelling its answer, and using crossings to check a guess. It is the top of `school`, for the older end of the band (about 8–12), between level 4's spoken riddles and the grown-ups' typed minis.
 
@@ -67,7 +67,7 @@ The children's rules (levels 1–4), not the grown-ups' whole-grid check:
 
 ## Speech, how-to and ghost finger
 
-- **New slot-free line:** `cw.seven`, the instruction (`ctx.instruct`): "Tap a square to hear its clue, then fill in the word." `cw` is in `scripts/voice-clips/clips.mjs`'s `PREFIXES`, so it needs a rendered clip; the build PR includes that Better voice render (`scripts/voice-clips/render.mjs`) or stays draft with the step named.
+- **New slot-free line:** `cw.seven`, the instruction (`ctx.instruct`): "Tap a square to hear its clue, then fill in the word." `cw` is in `scripts/voice-clips/clips.mjs`'s `PREFIXES`, so it needs a rendered clip; the build shipped it as `cwclue.seven` on device speech, since scheduled runs cannot run the voice model, and Next ten line 2759 renames it back and renders the clip.
 - **Slotted lines (device speech, no clip):** the clue reading reuses `cw.clue` (`{clue}`); the miss line is a new slotted line such as `cw.wrong.7` ("That spells {spelled}. Listen again: {clue}"). The build may add more slotted lines without a render.
 - **How-to card (level 7):** tap a square to hear its clue; drag the letters in; every letter is in two words. **Ghost finger:** `autotouch()` taps a square, waits for the clue, then drags each right tile into the active word through the real controls; it never edits the grid or calls `finish`.
 - **Grown-ups' page wording:** "reads short written clues and spells the answers, using crossing letters to check"; no school or brain claim.
