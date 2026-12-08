@@ -19,7 +19,7 @@
 
 **Starts as:** A spring sits at the top of a hillside town, with two public fountains, a bath, a house and a few stone basins below it, each stone showing its height. She taps faint marks to lay stone channels and taps again to lift them, then opens the spring for a dry day and a full day. The town's rule is the old one: every public fountain runs before any bath or house, every channel falls, and the fewest channels win. The learning is planning a network under an order constraint.
 
-**Grows into:** Level 2 (*Three fountains in a row*) has three fountains with no channel straight from the second to the third, so a basin must bridge the gap, and two tempting shortcuts each skip a fountain.
+**Grows into:** Level 2 (*Three fountains in a row*) has three fountains with no channel straight from the second to the third, so a basin must bridge the gap, and two tempting shortcuts each skip a fountain. Level 3 (*One fountain too high*, a fountain that can never run gets a dry sign) is defined and queued to build.
 
 ## Design notes
 
