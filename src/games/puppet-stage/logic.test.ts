@@ -38,8 +38,12 @@ import {
   voicePairs,
   WAY_VOICE,
   WAYS,
+  ASKS7,
+  TOYS,
+  withAsks,
   type Ask,
   type Box,
+  type Held,
   type Layout,
   type Place,
   type Puppet,
@@ -158,7 +162,7 @@ describe('plans', () => {
     expect(puppets.size).toBe(PUPPETS.length);
   });
   it('is the same plan for the same seed', () => {
-    for (const level of [1, 2, 3, 4, 5, 6])
+    for (const level of [1, 2, 3, 4, 5, 6, 7])
       for (const band of bandsAt(level))
         expect(plan(level, band, new Rng(7))).toEqual(plan(level, band, new Rng(7)));
   });
@@ -168,10 +172,15 @@ describe('plans', () => {
       toddler: { min: 1, max: 2 },
       preschool: { min: 2, max: 3 },
       prek: { min: 3, max: 5 },
-      school: { min: 4, max: 6 },
+      school: { min: 4, max: 7 },
     });
-    expect([4, 5, 6].map((l) => LEVEL_NAMES[l])).toEqual(['One scene', 'Two scenes', 'The whole show']);
-    for (const l of [4, 5, 6]) expect(describeLevel(l)).toMatch(new RegExp(`^${LEVEL_NAMES[l]}:`));
+    expect([4, 5, 6, 7].map((l) => LEVEL_NAMES[l])).toEqual([
+      'One scene',
+      'Two scenes',
+      'The whole show',
+      'Your way',
+    ]);
+    for (const l of [4, 5, 6, 7]) expect(describeLevel(l)).toMatch(new RegExp(`^${LEVEL_NAMES[l]}:`));
   });
   it('levels 4, 5 and 6 act 1, 2 and 3 scenes of a drawn card, the cast its two puppets, over every story and mirror', () => {
     const seen = new Set<string>();
@@ -464,6 +473,7 @@ describe('story cards', () => {
           where.set(m.puppet, m.place);
           continue;
         }
+        if (m.kind !== 'bob') throw new Error(`no voice or toy before level 7: ${m.kind}`);
         const hint = storyHint(sc, done)!;
         expect(m.puppet).toBe(hint.puppet);
         expect(where.get(m.puppet)).toBe(hint.place);
@@ -474,6 +484,150 @@ describe('story cards', () => {
         done++;
       }
       expect(done).toBe(3);
+    }
+  });
+});
+
+describe('level 7, Your way', () => {
+  const plans = Array.from({ length: SEEDS }, (_, seed) => plan(7, 'school', new Rng(seed)));
+  const variants7: Story[] = STORIES.flatMap((s) => [withAsks(s), mirrored(withAsks(s))]);
+  const held = (choice: Way | null, holding: boolean): Held => ({ choice, holding: () => holding });
+
+  it('acts all three scenes with one voice ask, one prop ask and one plain scene, over all six variants', () => {
+    const seen = new Set<string>();
+    for (const p of plans) {
+      expect(p.level).toBe(7);
+      expect(p.scenes).toHaveLength(3);
+      const kinds = p.scenes.map((sc) => sc.ask?.kind ?? 'plain').sort();
+      expect(kinds).toEqual(['plain', 'prop', 'voice']);
+      for (const sc of p.scenes) {
+        expect(sc.voice).toBeUndefined();
+        expect(sc.card7 !== undefined).toBe(sc.ask !== undefined);
+      }
+      seen.add(`${p.story!.id}${p.mirror}`);
+    }
+    expect(seen.size).toBe(6);
+  });
+  it("the three cards' voice asks are sleepy, big and tiny, and level 6's c3 keeps its fixed tiny voice", () => {
+    const ways = STORIES.map((s) => withAsks(s).scenes.find((sc) => sc.ask?.kind === 'voice')!.ask);
+    expect(ways).toEqual([
+      { kind: 'voice', way: 'sleepy' },
+      { kind: 'voice', way: 'big' },
+      { kind: 'voice', way: 'tiny' },
+    ]);
+    expect(STORIES[2].scenes[2].voice).toBe('tiny');
+    for (let seed = 0; seed < 20; seed++) {
+      const p = plan(6, 'school', new Rng(seed));
+      if (p.story!.id === 'c') expect(p.scenes[2].voice).toBe('tiny');
+      for (const sc of p.scenes) expect(sc.ask).toBeUndefined();
+    }
+  });
+  it('every level 7 line exists in the script', () => {
+    const ids = [
+      'ps.instruct.7',
+      'ps.pick.voice',
+      'ps.like',
+      ...WAYS.map((w) => `ps.cue.${w}`),
+      ...['horse', 'hat', 'pillow'].flatMap((t) => [`ps.prop.${t}`, `ps.pick.${t}`]),
+      ...variants7.flatMap((st) => st.scenes.flatMap((sc) => (sc.card7 ? [sc.card7] : []))),
+    ];
+    for (const id of ids) expect(SCRIPT[id as keyof typeof SCRIPT], id).toBeDefined();
+    expect(Object.values(ASKS7).flat().filter(Boolean)).toHaveLength(6);
+  });
+  it('a voice scene ticks only in its way, a prop scene with any toy, a plain scene under anything', () => {
+    for (const st of variants7)
+      st.scenes.forEach((sc, i) => {
+        const bob = (way: Way | null, holding: boolean) =>
+          judge(st.scenes, i, { puppet: sc.puppet, place: sc.place, way, holding });
+        for (const way of [null, ...WAYS] as (Way | null)[])
+          for (const holding of [false, true]) {
+            const j = bob(way, holding);
+            if (!sc.ask) expect(j).toEqual({ kind: 'scene', index: i });
+            else if (sc.ask.kind === 'voice')
+              expect(j).toEqual(
+                way === null
+                  ? { kind: 'pick', what: 'voice', index: i }
+                  : way === sc.ask.way
+                    ? { kind: 'scene', index: i }
+                    : { kind: 'way', index: i, way },
+              );
+            else
+              expect(j).toEqual(
+                holding ? { kind: 'scene', index: i } : { kind: 'pick', what: 'prop', index: i },
+              );
+          }
+      });
+  });
+  it('early, again and free match level 6 for every bob that is not the open scene', () => {
+    for (const st of STORIES) {
+      const six = st.scenes,
+        seven = withAsks(st).scenes;
+      for (let done = 0; done <= 3; done++)
+        for (const puppet of st.cast)
+          for (const place of [...st.places, null] as (Place | null)[]) {
+            if (done < 3 && six[done].puppet === puppet && six[done].place === place) continue;
+            for (const way of [null, ...WAYS] as (Way | null)[])
+              for (const holding of [false, true])
+                expect(judge(seven, done, { puppet, place, way, holding })).toEqual(
+                  judge(six, done, { puppet, place }),
+                );
+          }
+    }
+  });
+  it('reactions depend only on what was shown, never on the voice or toy', () => {
+    for (const st of variants7)
+      for (let done = 0; done <= 3; done++)
+        expect(reactions(st.scenes, done)).toEqual(st.scenes.map((_, i) => (i < done ? 'clap' : 'puzzled')));
+  });
+  it('from every reachable state, the hint ticks the open scene in at most three inputs, and the ghost finger never misses', () => {
+    for (const st of variants7) {
+      const sc = st.scenes;
+      for (let done = 0; done < 3; done++)
+        for (const choice of [null, ...WAYS] as (Way | null)[])
+          for (const holding of [false, true]) {
+            const g = storyHint(sc, done, held(choice, holding))!;
+            const ask = sc[done].ask;
+            expect(g.way).toBe(ask?.kind === 'voice' && choice !== ask.way ? ask.way : undefined);
+            expect(g.toys).toBe(ask?.kind === 'prop' && !holding ? true : undefined);
+            // Follow it: the bubble or a toy (one input), the drag (one), the bob (one).
+            const inputs = (g.way || g.toys ? 1 : 0) + 2;
+            expect(inputs).toBeLessThanOrEqual(3);
+            const way = g.way ?? choice;
+            expect(
+              judge(sc, done, { puppet: g.puppet, place: g.place, way, holding: holding || !!g.toys }),
+            ).toEqual({ kind: 'scene', index: done });
+          }
+      const where = new Map<Puppet, Where>(st.cast.map((p) => [p, 'parked']));
+      let done = 0,
+        steps = 0,
+        choice: Way | null = null;
+      const holds = new Set<Puppet>();
+      const toys: string[] = [];
+      for (;;) {
+        const h: Held = { choice, holding: (p) => holds.has(p) };
+        const m = storyMove(sc, done, (p) => where.get(p)!, h);
+        if (m.kind === 'bow') break;
+        if (++steps > 20) throw new Error('bot stuck');
+        if (m.kind === 'way') choice = m.way;
+        else if (m.kind === 'toy') {
+          holds.add(sc[done].puppet);
+          toys.push(m.toy);
+        } else if (m.kind === 'raise' || m.kind === 'walk') where.set(m.puppet, m.place);
+        else {
+          const j = judge(sc, done, {
+            puppet: m.puppet,
+            place: where.get(m.puppet) as Place,
+            way: choice,
+            holding: holds.has(m.puppet),
+          });
+          expect(j).toEqual({ kind: 'scene', index: done });
+          done++;
+          choice = null;
+        }
+      }
+      expect(done).toBe(3);
+      expect(toys).toHaveLength(1);
+      expect(TOYS).toContain(toys[0]);
     }
   });
 });
