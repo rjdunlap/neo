@@ -176,6 +176,7 @@ Most of these files keep one paragraph per line, so lines run long: read by sect
 | [Bond Beads 8](definitions/bond-beads.md#level-8-built-for-grown-ups-2026-11-29) | Level 8, bigger rearrangements: methane burning (nine beads) and two H–O–O–H splitting; grown-up (a section of the Bond Beads definition) |
 | [Measuring Post 5](definitions/measuring-post-5.md) | Level 5, mixed units: the biggest of three things labelled in m and cm, kg and g or L and mL, then by how much; grown-up |
 | [Measuring Post 6](definitions/measuring-post-6.md) | Level 6, together and left: add two amounts in m and cm, kg and g or L and mL across the unit, then take a piece away; grown-up, built |
+| [Puddle Lens 12](definitions/puddle-lens-staged-slide.md) | Level 12, move the slide: the thing is not in the middle, so move the stage to find it; plain water rules nothing out and is never "not enough evidence"; grown-up, defined |
 | [Memory Desk 4](definitions/memory-desk-4.md) | Level 4, picture hatches: one hatch per kind of picture, set from a sign row that shows the window after some steps; grown-up |
 | [Memory Desk 5](definitions/memory-desk-5.md) | Level 5, old pictures: eight arrivals, four picture hatches, and a sign row with a picture kept from three or more steps back; grown-up |
 | [Drop's Journey 4](definitions/drops-journey-4.md) | Level 4, many routes: get the drop to the postcard's place, then find a different way there, with both trips shown together; school, after level 3; built 2026-12-04 |
