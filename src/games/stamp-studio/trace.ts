@@ -1,4 +1,4 @@
-import { Container, Graphics, Rectangle } from 'pixi.js';
+import { Container, Graphics } from 'pixi.js';
 import { swatch } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { onTap } from '../../engine/input';
@@ -6,7 +6,7 @@ import { spread, type View } from '../../engine/view';
 import { RoundButton } from '../../ui/buttons';
 import { arrowIcon } from '../../ui/icons';
 import type { Game, GameContext, TouchIntent } from '../types';
-import { printArt, traceArt } from './art';
+import { drawMud, printArt, traceArt } from './art';
 import {
   pixel,
   place,
@@ -161,24 +161,7 @@ export class TracePrints implements Game {
     this.width = v.w - 350;
     this.height = v.h - 290;
     this.paper.position.set(180, 135);
-    this.sheet
-      .clear()
-      .roundRect(0, 0, this.width, this.height, 24)
-      .fill(swatch.brown.fill)
-      .stroke({ width: 7, color: swatch.brown.line });
-    this.sheet.hitArea = new Rectangle(0, 0, this.width, this.height);
-    // A few soft, darker blots so the tray reads as mud.
-    this.blots.clear();
-    for (const [x, y, r] of [
-      [0.18, 0.3, 46],
-      [0.62, 0.18, 34],
-      [0.82, 0.7, 52],
-      [0.35, 0.78, 38],
-      [0.5, 0.5, 28],
-    ])
-      this.blots
-        .ellipse(x * this.width, y * this.height, r * 1.4, r)
-        .fill({ color: swatch.brown.line, alpha: 0.12 });
+    drawMud(this.sheet, this.blots, this.width, this.height);
     const xs = spread(this.makers.length, 185, v.w - 180, 135);
     this.makers.forEach((b, i) => b.position.set(xs[i], v.h - 77));
     this.finish.position.set(v.w - 77, 65);

@@ -1,4 +1,4 @@
-import { Graphics } from 'pixi.js';
+import { Graphics, Rectangle } from 'pixi.js';
 import { ink, swatch, type ColorName } from '../../art/palette';
 import { flower, shapePath } from '../../art/shapes';
 import {
@@ -985,10 +985,11 @@ export function sceneArt(id: SceneId, w: number, h: number) {
   return g;
 }
 
-/** A Trace Prints maker as she sees it above the mud: the leaf (green, veined), the duck foot (orange) or the cat paw (pink). */
+/** A Trace Prints maker as she sees it above the mud: the leaf (green, veined), the duck foot (orange), the cat paw (pink) or the rain boot (blue). */
 export function traceArt(id: TraceMakerId, scale = 1) {
   const g = new Graphics(),
-    s = id === 'leaf' ? swatch.green : id === 'duck' ? swatch.orange : swatch.pink;
+    s =
+      id === 'leaf' ? swatch.green : id === 'duck' ? swatch.orange : id === 'paw' ? swatch.pink : swatch.blue;
   const shape = traceShape(id),
     k = (p: Pt) => [p.x * scale, p.y * scale];
   for (const ps of shape.polys)
@@ -1017,4 +1018,23 @@ export function printArt(id: TraceMakerId) {
   for (const ps of shape.lines)
     g.poly(ps.flatMap(at), false).stroke({ width: 4, color: mud.line, alpha: 0.85, cap: 'round' });
   return g;
+}
+
+/** The mud tray (levels 8, 9 and 17): the brown sheet with its border, and a few soft darker blots so it reads as mud. */
+export function drawMud(sheet: Graphics, blots: Graphics, w: number, h: number) {
+  sheet
+    .clear()
+    .roundRect(0, 0, w, h, 24)
+    .fill(swatch.brown.fill)
+    .stroke({ width: 7, color: swatch.brown.line });
+  sheet.hitArea = new Rectangle(0, 0, w, h);
+  blots.clear();
+  for (const [x, y, r] of [
+    [0.18, 0.3, 46],
+    [0.62, 0.18, 34],
+    [0.82, 0.7, 52],
+    [0.35, 0.78, 38],
+    [0.5, 0.5, 28],
+  ])
+    blots.ellipse(x * w, y * h, r * 1.4, r).fill({ color: swatch.brown.line, alpha: 0.12 });
 }
