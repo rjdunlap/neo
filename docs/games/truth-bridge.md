@@ -9,7 +9,7 @@
 | Band | Levels, easiest first |
 | --- | --- |
 | school | 1–2 |
-| grown-up | 1–4 |
+| grown-up | 1–5 |
 
 | Level | Plays like |
 | --- | --- |
@@ -17,6 +17,7 @@
 | 2 | Three on the bridge: three islanders, where one sentence’s result is needed to read another |
 | 3 | Try it both ways: rule out a possible mark by seeing which sentence stops fitting |
 | 4 | Which plank? Mark three islanders and work out which plank is sound from what they say |
+| 5 | Either way: one speaks straight, one is Topsy, and one goes either way; mark who is who |
 
 <!-- end generated -->
 
