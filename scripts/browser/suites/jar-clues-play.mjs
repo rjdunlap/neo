@@ -123,7 +123,25 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       assert.equal((await state()).phase, 'last');
     };
 
+    helpers = {
+      landOpen,
+      tapNumber,
+      tapNode,
+      next,
+      state,
+      solveClue,
+      throughClues,
+      finished,
+      lastRound,
+      back,
+      stickers,
+    };
     const before = await stickers();
+
+    // JAR_LEVELS=6 plays only level 6, Half full? (a comma list; levels 1–4 always run together).
+    const only = process.env.JAR_LEVELS?.split(',').map(Number);
+    if (only?.includes(6)) await halfFull(before);
+    if (only && !only.some((l) => l <= 4)) return;
 
     // The capture strip: the jar at the upright strip's size, at pairs of counts nine apart (the smallest gap the
     // last look asks the eye to judge), with the ten line. The round is left unfinished.
@@ -312,5 +330,88 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
     );
   }
 
+  /**
+   * Level 6, Half full?: a jar with a half mark and one picture clue. Play up to it, leave the half it rules out standing
+   * and press Next clue (one miss, explained by the jar's reading), take one hint, rotate, and finish with one sticker.
+   */
+  async function halfFull(before) {
+    const id = 'jar-clues';
+    const {
+      landOpen,
+      tapNumber,
+      tapNode,
+      next,
+      state,
+      solveClue,
+      throughClues,
+      finished,
+      lastRound,
+      back,
+      stickers,
+    } = helpers;
+    const sixthPage = await landOpen(6);
+    await tapNumber(30);
+    await next();
+    const picAt = await page.evaluate(() =>
+      neo.scene.game.board.clues.findIndex((c) => c.kind === 'picture'),
+    );
+    assert.ok(picAt >= 0, 'a level-6 board has a picture clue');
+    assert.deepEqual(
+      await page.evaluate(() =>
+        neo.scene.game.board.clues
+          .filter((c) => c.kind === 'range' || c.kind === 'picture')
+          .map((c) => c.kind),
+      ),
+      ['picture'],
+    );
+    let s = await state();
+    assert.ok(
+      (s.count >= 6 && s.count <= 22) || (s.count >= 38 && s.count <= 60),
+      `count ${s.count} is clear of the mark`,
+    );
+    for (s = await state(); s.shown < picAt + 1; s = await state()) {
+      await solveClue();
+      await next();
+    }
+    s = await state();
+    assert.equal(s.clues[s.shown - 1], 'Look at the jar. Is it more or less than half full?');
+    await page.waitForTimeout(300);
+    await screenshot('jar-clues-level-6-picture-clue-portrait');
+    assert.ok(s.wrong.length > 0, 'the picture clue rules something out');
+    await next();
+    s = await state();
+    assert.equal(s.misses, 1, 'a board that does not hold is one miss');
+    assert.match(
+      s.note,
+      /still standing\. (The pebbles stop (above|below) the half mark|30 would put the pebbles right on the half mark)/,
+    );
+    await tapNode('neo.scene.game.help');
+    s = await state();
+    assert.equal(s.hints, 1);
+    assert.match(s.note, /^The jar is (more|less) than half full\. In this row /);
+    for (const n of s.hint.lit) await tapNumber(n);
+    // Rotate sideways and back: the board keeps its marks.
+    const crossed = (await state()).crossed;
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.waitForTimeout(400);
+    assert.deepEqual((await state()).crossed, crossed);
+    await page.setViewportSize({ width: 390, height: 625 });
+    await page.waitForTimeout(400);
+    await solveClue();
+    await next();
+    await throughClues(picAt + 2, 'jar-clues-level-6-last-look-portrait');
+    s = await state();
+    assert.equal(s.level, 6);
+    await tapNode(`neo.scene.game.cards[${s.last.indexOf(s.count)}]`);
+    await finished(id);
+    assert.deepEqual(await lastRound(), { misses: 1, hints: 1, level: 6 });
+    assert.equal(await stickers(), before + 1);
+    await back(sixthPage);
+    log(
+      "Jar Clues level 6, Half full?: from Lantern Lake at 390×625 with captions; one picture clue and no range clue, the count clear of the half mark; the half it rules out left standing counted one miss and explained by the jar; Help counted once with the jar's reading and followed; rotation kept the marks; one sticker and return passed",
+    );
+  }
+
+  let helpers;
   return { jarCluesPlay };
 }

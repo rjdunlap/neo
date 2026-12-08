@@ -1,6 +1,8 @@
 # Jar Clues, Half full?: the picture clue, level 6 (definition)
 
-**Status:** defined 2026-12-08 (READY line 2989, docs only, branch `claude/nightly-define-jar-clues-picture-clue`) from the [levels 1–4 definition](jar-clues.md#build-batches)'s later proposal "a clue about the picture itself ("more than half full"), which would make the eye part of the deduction". It is one new grown-up level of `jar-clues`, not a new game. Not built yet.
+**Built:** level 6 (PR #2974); nothing further to build here except the voice-clip rename and render (see Voice).
+
+**Status:** defined 2026-12-08 (READY line 2989, docs only, branch `claude/nightly-define-jar-clues-picture-clue`) from the [levels 1–4 definition](jar-clues.md#build-batches)'s later proposal "a clue about the picture itself ("more than half full"), which would make the eye part of the deduction". It is one new grown-up level of `jar-clues`, not a new game. Built in PR #2974 (READY line 3009); see [the game page](../games/jar-clues.md) and [its verification entry](../verification/2026-12-08-jar-clues-level-6-half-full.md).
 
 **Fun action and purpose:** the same jar on the jetty at Lantern Lake, sixty to the brim, with one new mark etched on the glass halfway up. Among the clues comes one that names no number: "Look at the jar. Is it more or less than half full?" The player looks, decides, and crosses off the half of the board the jar rules out (the mark stands for 30, so "more than half full" means more than 30). The other clues are levels 3's plain ones (odd and even, digits, multiples, primes and squares). At the end, two or three numbers stand in the same half of the board, and the jar is judged again for the last look. The learning is the levels 1–4 routine with the eye moved inside the deduction: a picture turned into an exact statement (half of 60 is 30, so above the mark means more than 30) and applied to the whole board like any other clue.
 
