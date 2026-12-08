@@ -429,6 +429,12 @@ class Round implements Game {
     return { line, vars: this.rowVars(row) };
   }
 
+  /** A hint's spoken move; level 5 leads with its own reminder to change as few jobs as possible. */
+  private moveText(move: { line: LineId; vars: Record<string, string> }) {
+    const text = voice.line(move.line, move.vars);
+    return this.board.lastWeek ? voice.line('tideweek.hint', { move: text }) : text;
+  }
+
   private rowVars(row: Row) {
     const heights = heightsOf(this.board, this.harbor);
     return {
@@ -487,7 +493,7 @@ class Round implements Game {
     const move = this.hintSpeech(hint);
     void this.ctx.say('tides.auto.assist', {
       error: voice.line(line, vars),
-      move: voice.line(move.line, move.vars),
+      move: this.moveText(move),
     });
   }
 
@@ -537,7 +543,7 @@ class Round implements Game {
     const move = this.hintSpeech(hint);
     void this.ctx.say('tides.auto.assist', {
       error: errorText,
-      move: voice.line(move.line, move.vars),
+      move: this.moveText(move),
     });
   }
 
