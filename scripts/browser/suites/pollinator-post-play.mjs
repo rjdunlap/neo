@@ -94,6 +94,62 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
     log(
       'Pollinator Post 1–3: compatible pollen, free repeat, hinted flight through rotation, comparison and three stickers',
     );
+
+    // Level 4, None here: one wrong flower, one fly on beside a partner, then the right taps at all three patches.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await launch(id, 4);
+    let tried = false;
+    let flewWrong = false;
+    let shot = false;
+    for (let p = 0; p < 3; p++) {
+      await page.waitForFunction((p) => neo.scene.game.round.patch === p && !neo.scene.game.busy, p);
+      const patch = await page.evaluate(() => {
+        const r = neo.scene.game.round;
+        return {
+          partner: r.partner,
+          wrong: r.flowers.find(({ id }) => id > 0 && id !== r.partner).id,
+          misses: r.counts.misses,
+        };
+      });
+      if (!tried) {
+        tried = true;
+        await tap('flowers', patch.wrong);
+        await idle();
+        const after = await page.evaluate(() => neo.scene.game.round.counts.misses);
+        assert.equal(after, patch.misses + 1, 'a flower of another kind counts one miss');
+        assert.equal(await page.evaluate(() => neo.scene.game.round.patchEnded), false);
+      }
+      if (patch.partner === undefined) {
+        if (!shot) {
+          shot = true;
+          await screenshot('pollinator-post-none-here-portrait');
+        }
+        await tap('flyOn');
+      } else {
+        if (!flewWrong) {
+          flewWrong = true;
+          const before = await page.evaluate(() => neo.scene.game.round.counts.misses);
+          await tap('flyOn');
+          await idle();
+          assert.equal(await page.evaluate(() => neo.scene.game.round.counts.misses), before + 1);
+          assert.equal(
+            await page.evaluate(() => neo.scene.game.round.patch),
+            p,
+            'fly on beside a partner stays',
+          );
+        }
+        await tap('flowers', patch.partner);
+      }
+    }
+    await page.waitForFunction(() => neo.scene.game.skip.visible);
+    const counts = await page.evaluate(() => [
+      neo.scene.game.round.counts.misses,
+      neo.scene.game.round.counts.hints,
+    ]);
+    assert.ok(counts[0] >= 1 && counts[0] <= 2, `level 4 misses ${counts}`);
+    await tap('skip');
+    await result(4, ...counts);
+    log('Pollinator Post 4: wrong flower, fly on beside a partner, fly on with none here, fourth sticker');
   }
 
   return { pollinatorPostPlay };
