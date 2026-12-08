@@ -22,6 +22,8 @@ import {
   prosceniumArt,
   puppetArt,
   tasselArt,
+  toyArt,
+  toyBoxArt,
   type CardArt,
   type PuppetArt,
 } from './art';
@@ -49,11 +51,16 @@ import {
   WAY_LOOK,
   WAY_VOICE,
   WAYS,
+  TOYS,
   type Ask,
+  type Held,
   type Layout,
   type Place,
   type Plan,
   type Puppet,
+  type Scene,
+  type StoryGlow,
+  type Toy,
   type Way,
   type Where,
 } from './logic';
@@ -69,7 +76,9 @@ interface Spoken {
  * the pet names a puppet, or the tiny or big voice, and she makes that one talk (level 2); one puppet holds a line and she
  * chooses the sleepy, tiny or big way to say it (level 3). At levels 4–6 she acts story cards: brings a puppet up from its
  * peek, walks it to the painted place on the card and bobs it there, in card order, for a front row that reacts only to
- * what she showed (level 6's The end judges an early stop). Puppet lines go through `ctx.sayIn` (device speech with a
+ * what she showed (level 6's The end judges an early stop). Level 7 adds a tray under the stage: the voice bubbles for a
+ * card with a face (the card's way ticks, another is a miss) and three toys for a card with a dotted thing (any toy).
+ * Puppet lines go through `ctx.sayIn` (device speech with a
  * preset); the pet's asks and card readings keep its own voice. Nothing is kept; the show is gone at the bow.
  */
 class PuppetStage implements Game {
@@ -127,8 +136,14 @@ class PuppetStage implements Game {
   done = 0;
   /** Where each standing cast puppet stands: a place and which of its two marks, or nowhere in particular. */
   private readonly at = new Map<Puppet, { place: 0 | 1; mark: 0 | 1 } | null>();
-  storyGlow: { puppet: Puppet; place: Place } | null = null;
+  storyGlow: StoryGlow | null = null;
   private sceneFree = 0;
+  /** Level 7: wrong-voice bobs on the open scene (the second glows). */
+  private sceneWays = 0;
+  /** Level 7: the lit bubble (cleared when a scene ticks) and the toy each puppet holds (kept for the round). */
+  choice: Way | null = null;
+  readonly holding = new Map<Puppet, Toy>();
+  readonly toyNodes = new Map<Toy, Container>();
   private sceneEarly = 0;
   private sceneHinted = false;
   private roundHinted = false;
@@ -199,6 +214,20 @@ class PuppetStage implements Game {
         this.cardNodes.push(card);
       });
       for (const place of story.places) this.placeNodes.push(placeArt(place));
+      if (this.plan.level >= 7) {
+        // One tray, built once: the bubbles show the voice scene's puppet, and the open card picks what is shown.
+        const voiced = this.plan.scenes.find((sc) => sc.ask?.kind === 'voice')!;
+        for (const way of WAYS) {
+          const b = bubbleArt(way, voiced.puppet);
+          onTap(b, () => this.pickWay(way), { cooldown: 150 });
+          this.bubbleNodes.set(way, b);
+        }
+        for (const toy of TOYS) {
+          const t = toyBoxArt(toy);
+          onTap(t, () => this.pickToy(toy), { cooldown: 150 });
+          this.toyNodes.set(toy, t);
+        }
+      }
       onTap(this.endNode, () => void this.theEnd(), { cooldown: 600 });
       this.placeGlow.eventMode = 'none';
     }
@@ -229,11 +258,13 @@ class PuppetStage implements Game {
       ...this.cardNodes.map((c) => c.node),
       this.frontRow.node,
       ...this.bubbleNodes.values(),
+      ...this.toyNodes.values(),
       this.endNode,
       this.bowNode,
       this.glowRing,
     );
     this.resize(ctx.view);
+    this.showTray(false);
   }
 
   get layoutNow(): Layout {
@@ -280,6 +311,9 @@ class PuppetStage implements Game {
       endShown: this.endShown,
       earlyEnds: this.earlyEnds,
       storyGlow: this.storyGlow,
+      choice: this.choice,
+      holding: Object.fromEntries(this.holding) as Record<string, Toy>,
+      tray: this.trayShows(),
       where: Object.fromEntries((this.story?.cast ?? []).map((p) => [p, this.where(p)])) as Record<
         string,
         Where
@@ -335,6 +369,10 @@ class PuppetStage implements Game {
     this.ctx.tw.kill(this.day);
     this.ctx.tw.kill(this.nightBackdrop);
     for (const b of this.bubbleNodes.values()) this.ctx.tw.kill(b.scale);
+    for (const t of this.toyNodes.values()) {
+      this.ctx.tw.kill(t);
+      this.ctx.tw.kill(t.scale);
+    }
     for (const c of this.cardNodes) {
       this.ctx.tw.kill(c.lift);
       this.ctx.tw.kill(c.node.scale);
@@ -653,11 +691,12 @@ class PuppetStage implements Game {
 
   private async storyOpening() {
     this.busy = true;
-    if (this.plan.level === 6) this.frontRow.critters.forEach((c, i) => this.hop(c, i * 0.15));
-    await this.ctx.instruct(`ps.instruct.${this.plan.level as 4 | 5 | 6}`);
+    if (this.plan.level >= 6) this.frontRow.critters.forEach((c, i) => this.hop(c, i * 0.15));
+    await this.ctx.instruct(`ps.instruct.${this.plan.level as 4 | 5 | 6 | 7}`);
     if (this.finished) return;
     this.liftCard(0);
-    await this.ctx.say(this.plan.scenes[0].card);
+    this.showTray(true);
+    await this.ctx.say(cardLine(this.plan.scenes[0]));
     if (this.finished) return;
     this.busy = false;
   }
@@ -737,24 +776,140 @@ class PuppetStage implements Game {
     this.bob(p);
     if (this.busy) return;
     const scenes = this.plan.scenes;
-    const j = judge(scenes, this.done, { puppet: p, place: this.where(p) as Place | null });
+    const j = judge(scenes, this.done, {
+      puppet: p,
+      place: this.where(p) as Place | null,
+      way: this.choice,
+      holding: this.holding.has(p),
+    });
     if (j.kind === 'scene') {
       void this.tick(j.index);
       return;
     }
+    if (j.kind === 'way') {
+      void this.wrongWay(p, j.way);
+      return;
+    }
+    const seven = this.plan.level >= 7;
+    // Level 7: every bob that is not the scene (pick, early, again, free) is uncounted; the third glows.
+    if (seven) this.sceneFree++;
+    const glowAfter = () => {
+      if (seven && this.sceneFree >= 3) this.storyHint();
+    };
+    if (j.kind === 'pick') {
+      void this.pickFirst(p, scenes[j.index]).then(glowAfter);
+      return;
+    }
     if (j.kind === 'again') {
-      void this.speakLine(p, scenes[j.index].line, scenes[j.index].voice);
+      void this.speakLine(p, scenes[j.index].line, scenes[j.index].voice).then(glowAfter);
       return;
     }
     if (j.kind === 'early' && this.plan.level === 5) {
       void this.early();
       return;
     }
-    // Free (and an early bob at level 6): the puppet just speaks.
+    // Free (and an early bob at levels 6–7): the puppet just speaks.
     if (this.plan.level <= 5) this.sceneFree++;
     void this.speakLine(p, `ps.again.${p}`).then(() => {
       if (this.plan.level <= 5 && this.sceneFree >= 3) this.storyHint();
+      glowAfter();
     });
+  }
+
+  /** Level 7: the open scene bobbed before its voice or toy was picked; the puppet or the pet says what it needs. Uncounted. */
+  private async pickFirst(p: Puppet, scene: Scene) {
+    this.busy = true;
+    if (scene.ask?.kind === 'voice') {
+      await this.speakAs(p, scene.line);
+      if (this.finished) return;
+      await this.ctx.say('ps.pick.voice');
+    } else if (scene.ask?.kind === 'prop') {
+      for (const t of this.toyNodes.values()) this.wiggle(t);
+      await this.speakAs(p, `ps.pick.${scene.ask.thing}`);
+    }
+    if (!this.finished) this.busy = false;
+  }
+
+  /** Level 7: the voice scene bobbed in another way she chose: one try. She hears it, then the pet names the card's face. */
+  private async wrongWay(p: Puppet, way: Way) {
+    const scene = this.plan.scenes[this.done];
+    if (scene.ask?.kind !== 'voice') return;
+    this.busy = true;
+    this.misses++;
+    this.sceneWays++;
+    sfx.boing();
+    await this.speakAs(p, scene.line, WAY_VOICE[way]);
+    if (this.finished) return;
+    await this.ctx.say(`ps.cue.${scene.ask.way}`);
+    if (this.finished) return;
+    if (this.sceneWays >= 2) this.storyHint();
+    this.busy = false;
+  }
+
+  /** Level 7: a bubble lights (or unlights) the choice; the open scene's puppet tries it: "Like this?" Never counted. */
+  private pickWay(way: Way) {
+    if (this.finished || this.trayShows() !== 'voice') return;
+    const b = this.bubbleNodes.get(way)!;
+    this.ctx.tw.kill(b.scale);
+    b.scale.set(1.12);
+    this.choice = this.choice === way ? null : way;
+    this.paintChoice();
+    void this.ctx.tw.to(
+      b.scale,
+      { x: this.choice === way ? 1.06 : 1, y: this.choice === way ? 1.06 : 1 },
+      { duration: 0.25, ease: ease.outBack },
+    );
+    const scene = this.plan.scenes[this.done];
+    if (!scene || !this.choice) return;
+    if (way === 'sleepy') sfx.yawn();
+    this.critterOf(scene.puppet).setMood(WAY_LOOK[way].mood, 0.8);
+    void this.speakAs(scene.puppet, 'ps.like', WAY_VOICE[way]);
+  }
+
+  /** The lit bubble stands out; the others sit back a little. */
+  private paintChoice() {
+    for (const [w, b] of this.bubbleNodes) b.alpha = this.choice === null || this.choice === w ? 1 : 0.6;
+  }
+
+  /** Level 7: a toy hops into the open scene's puppet's paw, and the puppet pretends with it. Any toy; never counted. */
+  private pickToy(toy: Toy) {
+    if (this.finished) return;
+    const scene = this.plan.scenes[this.done];
+    if (scene?.ask?.kind !== 'prop') return;
+    const t = this.toyNodes.get(toy)!;
+    this.ctx.tw.kill(t.scale);
+    t.scale.set(1.12);
+    void this.ctx.tw.to(t.scale, { x: 1, y: 1 }, { duration: 0.25, ease: ease.outBack });
+    const p = scene.puppet;
+    this.holding.set(p, toy);
+    const hold = this.arts.get(p)!.hold;
+    hold.removeChildren().forEach((old) => old.destroy());
+    const held = toyArt(toy);
+    held.scale.set(0.6);
+    hold.addChild(held);
+    sfx.pop(NOTE[p]);
+    void this.speakAs(p, `ps.prop.${scene.ask.thing}`);
+  }
+
+  private wiggle(c: Container) {
+    if (this.reduce) return;
+    this.ctx.tw.kill(c);
+    c.rotation = 0.15;
+    void this.ctx.tw.to(c, { rotation: 0 }, { duration: 0.5, ease: ease.outElastic });
+  }
+
+  /** What the tray shows now: the open card's bubbles or toys, or nothing. */
+  trayShows(): 'voice' | 'prop' | null {
+    if (this.plan.level < 7 || this.finished) return null;
+    return this.plan.scenes[this.done]?.ask?.kind ?? null;
+  }
+
+  /** Level 7: fill the tray for the open card (or empty it while a scene plays). */
+  private showTray(open: boolean) {
+    const shows = open ? this.trayShows() : null;
+    for (const b of this.bubbleNodes.values()) if (this.plan.level >= 7) b.visible = shows === 'voice';
+    for (const t of this.toyNodes.values()) t.visible = shows === 'prop';
+    this.paintChoice();
   }
 
   private async speakLine(p: Puppet, id: LineId, voice?: Way) {
@@ -781,8 +936,12 @@ class PuppetStage implements Game {
     if (this.sceneHinted || this.finished) return;
     this.sceneHinted = true;
     this.hints++;
-    this.storyGlow = storyHint(this.plan.scenes, this.done);
+    this.storyGlow = storyHint(this.plan.scenes, this.done, this.held());
     void this.ctx.say('ps.this-one');
+  }
+
+  private held(): Held {
+    return { choice: this.choice, holding: (p) => this.holding.has(p) };
   }
 
   private async tick(index: number) {
@@ -790,20 +949,19 @@ class PuppetStage implements Game {
     const scene = this.plan.scenes[index];
     this.done = index + 1;
     this.storyGlow = null;
-    this.sceneFree = this.sceneEarly = 0;
+    this.sceneFree = this.sceneEarly = this.sceneWays = 0;
     this.sceneHinted = false;
+    const way = scene.ask?.kind === 'voice' ? scene.ask.way : scene.voice;
+    this.choice = null;
+    this.showTray(false);
     const card = this.cardNodes[index];
     card.star.visible = true;
     this.ctx.tw.kill(card.lift);
     void this.ctx.tw.to(card.lift, { y: 0 }, { duration: 0.25, ease: ease.outQuad });
     this.clap();
-    if (this.plan.level === 6) this.hop(this.frontRow.critters[index]);
+    if (this.plan.level >= 6) this.hop(this.frontRow.critters[index]);
     if (scene.card === 'ps.card.a1') sfx.knock();
-    await this.speakAs(
-      scene.puppet,
-      scene.line,
-      scene.voice ? WAY_VOICE[scene.voice] : BASE_VOICE[scene.puppet],
-    );
+    await this.speakAs(scene.puppet, scene.line, way ? WAY_VOICE[way] : BASE_VOICE[scene.puppet]);
     if (this.finished) return;
     if (scene.line === 'ps.sc.c3') {
       if (this.standing.includes('duck')) {
@@ -813,7 +971,7 @@ class PuppetStage implements Game {
         if (this.finished) return;
       }
     }
-    if (this.plan.level === 6 && !this.endShown && this.done < this.plan.scenes.length) this.showEnd();
+    if (this.plan.level >= 6 && !this.endShown && this.done < this.plan.scenes.length) this.showEnd();
     if (this.done >= this.plan.scenes.length) {
       if (this.plan.level < 6) {
         void this.bow();
@@ -833,12 +991,13 @@ class PuppetStage implements Game {
       return;
     }
     this.liftCard(this.done);
-    await this.ctx.say(this.plan.scenes[this.done].card);
+    this.showTray(true);
+    await this.ctx.say(cardLine(this.plan.scenes[this.done]));
     if (this.finished) return;
     this.busy = false;
   }
 
-  /** Level 6: The end before every card is acted. The curtains close and open, the friends react to what was shown. */
+  /** Levels 6–7: The end before every card is acted. The curtains close and open, the friends react to what was shown. */
   private async theEnd() {
     if (this.finished || this.busy || this.done >= this.plan.scenes.length) return;
     this.busy = true;
@@ -860,10 +1019,11 @@ class PuppetStage implements Game {
     if (r.includes('clap')) sfx.clap();
     await this.ctx.say(this.plan.scenes[this.done].waited);
     if (this.finished) return;
-    if (this.earlyEnds >= 2 && !this.roundHinted) {
+    if (this.earlyEnds >= 2 && !this.roundHinted && !this.sceneHinted) {
       this.roundHinted = true;
+      this.sceneHinted = true;
       this.hints++;
-      this.storyGlow = storyHint(this.plan.scenes, this.done);
+      this.storyGlow = storyHint(this.plan.scenes, this.done, this.held());
       void this.ctx.say('ps.this-one');
     }
     this.showBow();
@@ -876,7 +1036,7 @@ class PuppetStage implements Game {
     this.ctx.tw.kill(c.node.scale);
     c.node.scale.set(0.94);
     void this.ctx.tw.to(c.node.scale, { x: 1, y: 1 }, { duration: 0.25, ease: ease.outBack });
-    void this.ctx.say(this.plan.scenes[i].card);
+    void this.ctx.say(cardLine(this.plan.scenes[i]));
   }
 
   /** The current card lifts a little above the others. */
@@ -977,6 +1137,7 @@ class PuppetStage implements Game {
     this.bowNode.visible = false;
     this.endNode.visible = false;
     this.storyGlow = null;
+    this.showTray(false);
     for (const d of this.drags.values()) d.enabled = false;
     sfx.tada();
     this.clap();
@@ -1053,8 +1214,12 @@ class PuppetStage implements Game {
     if (l.seats.length) this.frontRow.node.position.set(l.seats[1].x, l.seats[1].y);
     WAYS.forEach((way, i) => {
       const b = this.bubbleNodes.get(way);
-      const box = l.bubbles[i];
+      const box = l.tray[i] ?? l.bubbles[i];
       if (b && box) b.position.set(box.x, box.y);
+    });
+    TOYS.forEach((toy, i) => {
+      const t = this.toyNodes.get(toy);
+      if (t && l.tray[i]) t.position.set(l.tray[i].x, l.tray[i].y);
     });
     this.peekNodes.forEach((n, i) => n.position.set(l.peeks[i].x, l.peeks[i].y));
     this.cardNodes.forEach((c, i) => c.node.position.set(l.cards[i].x, l.cards[i].y));
@@ -1100,10 +1265,18 @@ class PuppetStage implements Game {
       this.placeGlow
         .ellipse(x, this.l.stage.floor - 4, 110 + pulse, 22 + pulse / 2)
         .fill({ color: swatch.yellow.fill, alpha: 0.55 });
+      // Level 7: the asked bubble, or all three toys, while the scene still needs them.
+      const ask = this.plan.scenes[this.done]?.ask;
+      if (g.way && this.choice !== g.way) this.ring(this.bubbleNodes.get(g.way)!, pulse);
+      if (g.toys && ask?.kind === 'prop' && !this.holding.has(g.puppet))
+        for (const t of this.toyNodes.values()) this.ring(t, pulse);
     }
     if (!this.glow || this.finished || this.busy) return;
-    const target = this.glowTarget(this.glow);
-    const pulse = 6 + 4 * Math.sin(this.clock * 5);
+    this.ring(this.glowTarget(this.glow), 6 + 4 * Math.sin(this.clock * 5));
+  }
+
+  /** A pulsing ring round a target's touch box. */
+  private ring(target: Container, pulse: number) {
     const b = target.hitArea as Rectangle;
     this.glowRing
       .roundRect(
@@ -1176,13 +1349,15 @@ class PuppetStage implements Game {
     return { tap: { on: this.puppetNodes.get(askedPuppet(ask, this.plan.puppets)!)! }, pause: 0.8 };
   }
 
-  /** Levels 4–6: bring up or walk the next scene's puppet to its place's nearest free mark, bob it, and Bow after the cheer; never The end. */
+  /** Levels 4–7: at 7 the card's bubble or a toy first, then bring up or walk the next scene's puppet to its place's nearest free mark, bob it, and Bow after the cheer; never The end. */
   private storyTouch(): TouchIntent | null {
     if (this.following) return null;
     const l = this.l,
       story = this.story!;
-    const move = storyMove(this.plan.scenes, this.done, (p) => this.where(p));
+    const move = storyMove(this.plan.scenes, this.done, (p) => this.where(p), this.held());
     if (move.kind === 'bow') return this.bowShown ? { tap: { on: this.bowNode }, pause: 0.6 } : null;
+    if (move.kind === 'way') return { tap: { on: this.bubbleNodes.get(move.way)! }, pause: 0.8 };
+    if (move.kind === 'toy') return { tap: { on: this.toyNodes.get(move.toy)! }, pause: 0.8 };
     if (move.kind === 'bob')
       return { tap: { on: this.puppetNodes.get(move.puppet)!, x: 0, y: -PUPPET_H / 2 }, pause: 0.8 };
     const place = story.places.indexOf(move.place) as 0 | 1;
@@ -1193,6 +1368,9 @@ class PuppetStage implements Game {
     return { drag: { on: this.puppetNodes.get(move.puppet)!, x: 0, y: -60 }, to, lift: 0, pause: 0.6 };
   }
 }
+
+/** The pet's reading of a card: level 7's for a card that asks for a voice or a prop. */
+const cardLine = (sc: Scene): LineId => sc.card7 ?? sc.card;
 
 /** The game itself, loaded when a round opens (`lazyCreate` in `index.ts`). */
 export const create: GameModule['create'] = (ctx) => new PuppetStage(ctx);
