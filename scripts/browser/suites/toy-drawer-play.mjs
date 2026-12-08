@@ -256,6 +256,35 @@ export function createSuite({ page, launch, finished, screenshot, log }) {
       'the tap reached the toy in the corner',
     );
     await screenshot('toy-drawer-6-packed');
+    // A boot left where no packing keeps it: the ghost finger grabs it over its own cells and takes it out.
+    await page.evaluate(() => kit.tapOn(neo.scene.game.undo));
+    await settle();
+    const misplaced = await page.evaluate(async (id) => {
+      const { solve, legal, emptyState } = await import('/src/games/toy-drawer/logic.ts');
+      const g = neo.scene.game;
+      const p = g.puzzle;
+      for (let turns = 0; turns < 4; turns++)
+        for (let r = 0; r < p.rows; r++)
+          for (let c = 0; c < p.cols; c++) {
+            const s = emptyState(p);
+            s.turns[id] = turns;
+            if (!legal(p, s, id, turns, [r, c])) continue;
+            s.at[id] = [r, c];
+            const sol = solve(p, s);
+            if (sol && (sol.at[id][0] !== r || sol.at[id][1] !== c || sol.turns[id] !== turns)) {
+              g.state = s;
+              for (const q of g.pieces) g.rebuild(q);
+              g.refresh(false);
+              return { r, c, turns };
+            }
+          }
+      return null;
+    }, bootId);
+    assert.ok(misplaced, 'some lone boot placement cannot be kept');
+    await settle();
+    await act();
+    await settle();
+    assert.equal((await state()).at[bootId], undefined, 'the ghost finger took the misplaced boot out');
     guard = 0;
     while (!(await state()).done && guard++ < 30) {
       if (!(await act())) break;

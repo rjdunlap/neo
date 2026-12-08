@@ -153,9 +153,9 @@ class ToyDrawer implements Game {
     const turns = this.state.turns[p.id] ?? 0;
     const s = sizeAt(kind, turns);
     const size = to * CELL;
-    if (TOY_CELLS[kind] && to === 1) {
-      // In the drawer or carried, the boot answers only over its own cells, so a tap on the toy in its corner reaches
-      // that toy (docs/definitions/toy-drawer.md#level-6-a-toy-with-a-corner-school). In the tray its slot answers.
+    if (TOY_CELLS[kind] && this.placed(p)) {
+      // In the drawer the boot answers only over its own cells, so a tap on the toy in its corner reaches that toy
+      // (docs/definitions/toy-drawer.md#level-6-a-toy-with-a-corner-school). In the tray its slot answers.
       const pts = outlinePoints(footprint(kind, turns), size);
       p.node.hitArea = new Polygon(pts.map((v, i) => v - ((i % 2 ? s.h : s.w) * size) / 2));
       return;
@@ -503,7 +503,15 @@ class ToyDrawer implements Game {
     });
     if (stuck) {
       const t = this.layout.tray;
-      return { drag: { on: stuck.node }, to: { on: this.tray, x: t.x + t.w / 2, y: t.y + t.h / 2 } };
+      // Grab it over one of its own cells: the boot's bounding-box centre lies on its edge, outside its hit area.
+      const kind = this.toy(stuck.id).kind;
+      const turns = this.state.turns[stuck.id] ?? 0;
+      const s = sizeAt(kind, turns);
+      const [r, c] = footprint(kind, turns)[0];
+      return {
+        drag: { on: stuck.node, x: (c + 0.5 - s.w / 2) * CELL, y: (r + 0.5 - s.h / 2) * CELL },
+        to: { on: this.tray, x: t.x + t.w / 2, y: t.y + t.h / 2 },
+      };
     }
     const p = this.pieces.find((q) => !this.placed(q));
     if (!p) return null;
