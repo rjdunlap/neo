@@ -169,7 +169,7 @@ class Round implements Game {
     if (rule) await this.ctx.say('bridge.topsy');
     if (!this.ctx.alive || turn !== this.turn) return;
     await this.ctx.instruct(
-      this.withPlanks ? 'bridge.start.planks' : this.board.oneEach ? 'eitherway.start' : 'bridge.start',
+      this.withPlanks ? 'bridge.start.planks' : this.board.oneEach ? 'bridge.start.either' : 'bridge.start',
     );
     await this.readAll(turn);
   }
@@ -308,7 +308,7 @@ class Round implements Game {
       this.hint = null;
       this.status.text = EITHER_RULE;
       this.render();
-      void this.ctx.say('eitherway.miss.one-each').then(helpIfDue);
+      void this.ctx.say('bridge.miss.one-each').then(helpIfDue);
       return;
     }
     const speaker = verdict.speaker;

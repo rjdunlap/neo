@@ -49,7 +49,7 @@ function produced() {
             const verdict = check(board, marks, plank);
             if (verdict.kind === 'blank') ids.add(`bridge.blank.${seats[verdict.seat]}`);
             if (verdict.kind === 'choose-plank') ids.add('bridge.blank.plank');
-            if (verdict.kind === 'need-one-each') ids.add('eitherway.miss.one-each');
+            if (verdict.kind === 'need-one-each') ids.add('bridge.miss.one-each');
             if (verdict.kind === 'wrong')
               ids.add(missLine(board, verdict.speaker, marks[verdict.speaker] as Kind));
             const hint = hintFor(board, marks, plank);
@@ -65,8 +65,8 @@ it('has a spoken line for every sentence, miss and hint the pools can produce, a
     'game.truth-bridge',
     'bridge.start',
     'bridge.start.planks',
-    'eitherway.start',
-    'eitherway.miss.one-each',
+    'bridge.start.either',
+    'bridge.miss.one-each',
     'bridge.topsy',
     'bridge.next',
     'bridge.hint.done',
@@ -76,9 +76,8 @@ it('has a spoken line for every sentence, miss and hint the pools can produce, a
   const have = Object.keys(VOICE);
   expect([...want].filter((id) => !have.includes(id))).toEqual([]);
   expect(have.filter((id) => !want.has(id))).toEqual([]);
-  expect([...want].filter((id) => id.startsWith('bridge.s.'))).toHaveLength(31);
-  expect([...want].filter((id) => id.startsWith('eitherway.s.'))).toHaveLength(21);
-  expect([...want].some((id) => id.startsWith('eitherway.hint.'))).toBe(true);
+  expect([...want].filter((id) => id.startsWith('bridge.s.'))).toHaveLength(46);
+  expect([...want].some((id) => id.startsWith('bridge.hint.') && id.endsWith('.either'))).toBe(true);
   expect([...want].some((id) => id.startsWith('bridge.try.'))).toBe(true);
   expect([...want].some((id) => id.startsWith('bridge.hint.') && id.endsWith('.plank.left'))).toBe(true);
 });

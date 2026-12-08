@@ -1,6 +1,6 @@
 # Truth Bridge, level 5: Either way (definition)
 
-**Built:** level 5 (PR #2980); nothing further to build here except the voice pass (READY line 3059). Deviation: level 5's voice lines use the unrendered `eitherway.*` prefix (start, miss.one-each, s.*, miss.*, hint.*) because `bridge` is a rendered clip prefix and cloud sessions cannot render Kokoro clips; sentences whose text already has a clip still play it (clips are found by text).
+**Built:** level 5 (PR #2980) and its Kokoro voice clips under `bridge.*` (PR #2983); nothing further to build here.
 
 **Status:** defined 2026-12-08 (READY line 2999, docs only, branch `agy/docs-truth-bridge-normals`, [PR #2976](https://github.com/rjdunlap/neo/pull/2976)) from the [levels 1–4 definition](truth-bridge.md#build-batches)’s later proposal “islanders who sometimes speak straight and sometimes do not (Smullyan’s ‘normals’)”.
 

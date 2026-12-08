@@ -453,27 +453,21 @@ export function hintFor(board: Board, marks: Marks, plank: Plank | null = null):
   return solve(board.pattern, board.oneEach, domains)?.steps[0] ?? null;
 }
 
-/**
- * Level 5's lines sit under their own `eitherway` prefix until their clips are rendered (`bridge` is a rendered
- * prefix, and a cloud session can't render); a sentence already rendered under `bridge` keeps its clip, found by text.
- */
-export const linePrefix = (board: Board) => (board.oneEach ? 'eitherway' : 'bridge');
-
 /** The voice-line id of a spoken sentence. */
 export const sentenceLine = (board: Board, speaker: number) =>
-  `${linePrefix(board)}.s.${code(board.pattern[speaker], speaker, board.seats)}`;
+  `bridge.s.${code(board.pattern[speaker], speaker, board.seats)}`;
 
 /** The voice-line id of a miss: the speaker, the kind they are marked, and their sentence. */
 export const missLine = (board: Board, speaker: number, marked: Kind) =>
-  `${linePrefix(board)}.miss.${board.seats[speaker]}.${marked}.${code(board.pattern[speaker], speaker, board.seats)}`;
+  `bridge.miss.${board.seats[speaker]}.${marked}.${code(board.pattern[speaker], speaker, board.seats)}`;
 
 /** The voice-line id of a hint. Suppositions name the mark tried and the sentence that broke. */
 export function hintLine(board: Board, step: Step) {
   const speaker = board.seats[step.speaker];
   const said = code(board.pattern[step.speaker], step.speaker, board.seats);
   const target = 'seat' in step ? `${board.seats[step.seat]}.${step.kind}` : `plank.${step.plank}`;
-  if (step.suppose) return `${linePrefix(board)}.try.${speaker}.${target}.${step.suppose}`;
-  return `${linePrefix(board)}.hint.${speaker}.${said}.${target}`;
+  if (step.suppose) return `bridge.try.${speaker}.${target}.${step.suppose}`;
+  return `bridge.hint.${speaker}.${said}.${target}`;
 }
 
 export function suppositionWords(board: Board, step: Step) {
