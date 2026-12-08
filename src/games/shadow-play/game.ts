@@ -301,7 +301,7 @@ class Round implements Game {
   start() {
     const { level } = this.ctx;
     const instruction = this.school
-      ? 'shadow.start.school'
+      ? 'shadowschool.start'
       : level === 1
         ? 'shadow.start.lit'
         : level === 2
