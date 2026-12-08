@@ -510,10 +510,12 @@ export function createSuite({ page, log, ready, scene, tap, screenshot, launch, 
         const g = neo.scene.game,
           st = g.state,
           button = (m) => g.makers[g.plan.makers.indexOf(m)];
-        if (g.makers.length !== 3 || !g.waiting) throw new Error('Which foot does not start with a waiting print');
+        if (g.makers.length !== 3 || !g.waiting)
+          throw new Error('Which foot does not start with a waiting print');
         kit.tapOn(button(st.answers[0]));
         await kit.sleep(300);
-        if (st.at !== 1 || st.tally.misses !== 0) throw new Error(`First-try match did not count: at ${st.at}`);
+        if (st.at !== 1 || st.tally.misses !== 0)
+          throw new Error(`First-try match did not count: at ${st.at}`);
         await kit.sleep(1700);
         if (!g.waiting || g.busy) throw new Error('The second print did not come');
         const want = st.answers[1],
