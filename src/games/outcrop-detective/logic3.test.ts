@@ -41,10 +41,10 @@ const histogram = (obs: Obs): number[] => {
 };
 
 describe('level 3: two rocks, the model', () => {
-  it('has 120 distinct five-card ribbons, ABXYC first; grown-ups reach level 4, school stays at 2', () => {
+  it('has 120 distinct five-card ribbons, ABXYC first; grown-ups reach level 5, school stays at 2', () => {
     expect(new Set(RIBBONS5.map(key)).size).toBe(120);
     expect(key(RIBBONS5[0])).toBe('ABXYC');
-    expect(LEVELS.grownup).toEqual({ min: 1, max: 4 });
+    expect(LEVELS.grownup).toEqual({ min: 1, max: 5 });
     expect(LEVELS.school).toEqual({ min: 1, max: 2 });
   });
 

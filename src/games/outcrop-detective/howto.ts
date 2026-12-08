@@ -22,11 +22,21 @@ export const HOW_TO: GameHowTo = {
       to: 4,
       text: 'Sand hides the crossing, while C shows which rock came second. Answer Yes when the visible layers already decide.',
     },
+    {
+      from: 5,
+      to: 5,
+      text: 'Sand hides two places. After one look, ask again: can you tell yet? Brush off the other drift when two stories still fit.',
+    },
   ],
   finish: [
     { from: 1, to: 1, text: 'The case closes when the story fits and the answer is given.' },
     { from: 2, to: 3, text: 'The case closes when the one story that still fits is checked.' },
     { from: 4, to: 4, text: 'The case closes when the story fits and the answer is given.' },
+    {
+      from: 5,
+      to: 5,
+      text: 'The case closes when both drifts are brushed off and the one story left is checked.',
+    },
   ],
   note: 'The island’s rules: layers laid flat, lower first; nothing flipped; dark rock cuts what was already there. Real cliffs can be bent or broken; this one is not. Swaps, Play and look cards are free; a wrong Check, answer or look is a miss.',
 };
