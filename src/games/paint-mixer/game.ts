@@ -193,14 +193,17 @@ class PaintMixer implements Game {
     else void this.instruct();
   }
 
-  // ---- level 3: the pet's lesson and see-why (docs/definitions/pet-lessons.md) ----
+  // ---- levels 2 and 3: the pet's lessons and see-why (docs/definitions/pet-lessons.md) ----
 
-  /** Level 3 brings filling to a line by a "for every" rule: the same row again and again, read off the table. */
+  /**
+   * Level 2 brings twice as much (the sample's row poured two times); level 3 brings filling to a line by a "for every" rule,
+   * the same row again and again, read off the table.
+   */
   private lessonLevel() {
-    return this.plan.level === 3;
+    return this.plan.level === 2 || this.plan.level === 3;
   }
 
-  /** The pause sheet's "Show me how" at level 3: the bucket is tipped out and the pet teaches on this sample. */
+  /** The pause sheet's "Show me how" at levels 2 and 3: the bucket is tipped out and the pet teaches on this sample. */
   showLesson() {
     if (!this.lessonLevel() || this.finished || this.busy || this.pouring) return;
     void this.teachForEvery();
@@ -209,7 +212,8 @@ class PaintMixer implements Game {
   /**
    * The pet fills to the line on the real bucket (school, `explain`): it reads the sample as "for every 2 red, 1 yellow",
    * pours one row, says what the table now holds, pours the same row again and says the table's next column, then leaves the
-   * last row for her (a faded example). Its pours are ghost pours: never a miss, a hint or a match.
+   * last row for her (a faded example). At level 2 the same shape teaches twice as much: the sample's row once, "that is the
+   * sample once", and she pours it the second time. Its pours are ghost pours: never a miss, a hint or a match.
    */
   private async teachForEvery() {
     const turn = this.turn;
@@ -224,7 +228,8 @@ class PaintMixer implements Game {
     const words = recipeWords(s);
     const row = rowOf(s);
     const deep = batchesFor(this.plan, s);
-    if (alive()) await this.ctx.say('pmlesson.rule', words);
+    const twice = this.plan.level === 2;
+    if (alive()) await this.ctx.say(twice ? 'pmlesson.twice' : 'pmlesson.rule', words);
     // Every row but the last: she pours that one.
     for (let k = 1; k < deep && alive(); k++) {
       for (const pot of row) {
@@ -233,7 +238,7 @@ class PaintMixer implements Game {
         await this.ctx.tw.wait(0.5);
       }
       if (!alive()) break;
-      await this.ctx.say(k === 1 ? 'pmlesson.one' : 'pmlesson.again', {
+      await this.ctx.say(twice ? 'pmlesson.once' : k === 1 ? 'pmlesson.one' : 'pmlesson.again', {
         ...words,
         x: k * s.counts[0],
         y: k * s.counts[1],
@@ -244,11 +249,11 @@ class PaintMixer implements Game {
     if (!alive()) return;
     const x = deep * s.counts[0],
       y = deep * s.counts[1];
-    void this.ctx.instruct('pmlesson.finish', { ...words, x, y });
+    void this.ctx.instruct(twice ? 'pmlesson.finish2' : 'pmlesson.finish', { ...words, x, y });
   }
 
   /**
-   * See why at level 3: a bucket out of step is read against the rule from the pot she has a whole number of rows of, "3 red
+   * See why at levels 2 and 3: a bucket out of step is read against the rule from the pot she has a whole number of rows of, "3 red
    * means 3 rows, so 6 yellow". Nothing when no pot fits the rule yet.
    */
   private async seeWhy() {

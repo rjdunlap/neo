@@ -59,6 +59,14 @@ export const VOICE = {
     'The same row again: now {x} {potA} and {y} {potB}. Each row adds {a} and {b}, so the colour stays.',
   ],
   'pmlesson.finish': ['You finish: one more row the same way, to {x} {potA} and {y} {potB}. Then tap Check.'],
+  // Level 2's lesson (twice as much is the sample's row two times), same `pmlesson` prefix.
+  'pmlesson.twice': [
+    "Twice as much of the same colour: I pour the sample's row, for every {a} {potA}, {b} {potB}, and then that row again.",
+  ],
+  'pmlesson.once': [
+    'One row: {x} {potA}, {y} {potB}. That is the sample once. Twice means one more row the same.',
+  ],
+  'pmlesson.finish2': ['You pour the same row again, to {x} {potA} and {y} {potB}. Then tap Check.'],
   'pmlesson.why': ['{x} {potX} is {k} rows, and {k} rows need {y} {potY}. You have {has}.'],
   'pmlesson.why1': ['{x} {potX} is one row, and one row needs {y} {potY}. You have {has}.'],
 } satisfies Record<string, string[]>;

@@ -31,8 +31,8 @@ export const riverTablets: GameModule = {
   bands: ['preschool', 'prek', 'school'],
   levels: (band) => rangeFor(LEVELS, band),
   describeLevel: (level) => planFor(level).name,
-  // Level 4 brings a different mark for ten: the pet marks a crate ten times, then one big mark (docs/definitions/pet-lessons.md).
-  lessons: [4],
+  // Level 2 brings one mark for each token (the pet marks two, she presses the third); level 4 a different mark for ten: the pet marks a crate ten times, then one big mark (docs/definitions/pet-lessons.md).
+  lessons: [2, 4],
   music: STYLES.paint,
   coplayHint:
     'Counter and scribe: one of you counts the goods aloud as they pass, the other presses the marks; swap after each tablet.',

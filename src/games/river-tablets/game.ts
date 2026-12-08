@@ -173,6 +173,9 @@ class RiverTablets extends TabletBase<LedgerBrief> implements Game {
   crateNodes: Container[] = [];
   private basketNodes: Container[] = [];
   private openCrate = -1;
+  /** Level 2's lesson is on (watch and together): Crack, peek and help wait, and `lessonCell` glows for her mark. */
+  private teaching = false;
+  private lessonCell = -1;
 
   constructor(ctx: GameContext, brief: LedgerBrief) {
     super(ctx, brief);
@@ -211,6 +214,11 @@ class RiverTablets extends TabletBase<LedgerBrief> implements Game {
         if (this.alive && !this.finished && this.pairCase.cart === null)
           void this.ctx.say('rt.disagree.gone');
       });
+      return;
+    }
+    if (this.brief.id === 'envelope' && this.ctx.lesson && !this.ctx.demo) {
+      void this.ctx.instruct('rt.instruct.2');
+      void this.fillEnvelope().then(() => this.teachMarks());
       return;
     }
     if (this.brief.id === 'tens' && this.ctx.lesson && !this.ctx.demo && this.cart.crates >= 1) {
@@ -664,6 +672,11 @@ class RiverTablets extends TabletBase<LedgerBrief> implements Game {
 
   pressCell(i: number) {
     if (this.finished || this.busy) return;
+    // In the lesson's together step only the glowing cell takes her mark, and the lesson goes on at once.
+    if (this.teaching) {
+      if (i !== this.lessonCell) return;
+      this.busy = true;
+    }
     const node = this.cellNodes[i];
     node.scale.set(0.92);
     void this.ctx.tw.to(node.scale, { x: 1, y: 1 }, { duration: 0.2, ease: ease.outBack });
@@ -677,7 +690,7 @@ class RiverTablets extends TabletBase<LedgerBrief> implements Game {
 
   /** Tapping the ball shows the tokens inside for a moment; never counted. */
   peek() {
-    if (this.finished || this.busy) return;
+    if (this.finished || this.busy || this.teaching) return;
     this.peekLeft = this.ctx.demo ? 1 : PEEK_SECONDS;
     if (!this.peeked) {
       this.peeked = true;
@@ -689,7 +702,7 @@ class RiverTablets extends TabletBase<LedgerBrief> implements Game {
 
   /** Crack is the one commit: the ball splits and the tokens line up under the marks. */
   private async crack() {
-    if (this.finished || this.busy || !this.crackNode) return;
+    if (this.finished || this.busy || this.teaching || !this.crackNode) return;
     const epoch = this.epoch;
     this.busy = true;
     this.peekLeft = 0;
@@ -1399,13 +1412,137 @@ class RiverTablets extends TabletBase<LedgerBrief> implements Game {
   }
 
   /**
-   * "Show me how" at level 4 replays the lesson only while her tablet is empty, so it never wipes her marks.
+   * "Show me how" at level 2 replays the lesson while the ball has no marks yet, and at level 4 while her tablet is empty, so
+   * it never wipes her marks.
    */
   showLesson() {
-    if (this.brief.id !== 'tens' || this.finished || this.busy) return;
+    if (this.finished || this.busy || this.teaching) return;
+    if (this.brief.id === 'envelope') {
+      if (this.filled && markCount(this.envelope) === 0) void this.teachMarks();
+      return;
+    }
+    if (this.brief.id !== 'tens') return;
     const t = this.tensNow;
     if (t.tens || t.ones || this.cart.crates < 1) return;
     void this.teachTens();
+  }
+
+  /**
+   * Preschool and pre-K (guided), level 2 (docs/definitions/pet-lessons.md): one mark for each token. The ball opens so the
+   * tokens show; the pet hops the first token and presses a mark for it, then the second (watch). Together: the third token
+   * hops, its cell glows and the pet waits for her press. Then the ball closes and she marks the rest and cracks it. The pet's
+   * marks stay hers (a faded example); nothing in it is a miss or a hint.
+   */
+  private async teachMarks() {
+    if (this.brief.id !== 'envelope' || !this.filled || this.finished || this.busy || this.teaching) return;
+    if (markCount(this.envelope) > 0 || this.envelope.matched) return;
+    const epoch = this.epoch;
+    this.teaching = true;
+    this.busy = true;
+    this.peekLeft = 0;
+    try {
+      await this.ctx.teach?.(true);
+      if (!this.live(epoch)) return;
+      this.opened = true;
+      this.redrawBall();
+      await this.lineUpTokens(epoch, true);
+      if (!this.live(epoch)) return;
+      await this.ctx.say('rtlesson2.look', { n: 2 });
+      if (!this.live(epoch)) return;
+      // Watch: a hop for each token, and a mark for it.
+      for (let i = 0; i < 2; i++) {
+        await this.hopToken(i, epoch);
+        if (!this.live(epoch)) return;
+        this.envelopes[this.envelopeIndex] = press(this.envelope, i);
+        sfx.marimba(2 + i, 0.35);
+        this.redrawBall();
+        await this.ctx.say('rtlesson2.pair', { n: i + 1 });
+        if (!this.live(epoch)) return;
+      }
+      // Together: the third token hops and its mark is hers to press (any cell counts).
+      void this.hopToken(2, epoch);
+      this.lessonCell = this.envelope.marks.indexOf(false);
+      this.busy = false;
+      await this.ctx.say('rtlesson2.together', { n: 3 });
+      let quiet = 0;
+      while (this.live(epoch) && markCount(this.envelope) < 3) {
+        await this.ctx.tw.wait(0.25);
+        quiet += 0.25;
+        if (quiet >= 8 && this.live(epoch) && markCount(this.envelope) === 2) {
+          quiet = 0;
+          void this.hopToken(2, epoch);
+          await this.ctx.say('rtlesson2.together', { n: 3 });
+        }
+      }
+      if (!this.live(epoch)) return;
+      this.lessonCell = -1;
+      this.busy = true;
+      sfx.sparkle();
+      await this.ctx.say('rtlesson2.yes', { n: 3 });
+      if (!this.live(epoch)) return;
+      const left = this.envelope.tokens - markCount(this.envelope);
+      if (left > 1) await this.ctx.say('rtlesson2.you', { n: left });
+      else if (left === 1) await this.ctx.say('rtlesson2.you1', { n: this.envelope.tokens });
+      else await this.ctx.say('rtlesson2.crack', { n: this.envelope.tokens });
+      if (!this.live(epoch)) return;
+      await this.lineUpTokens(epoch, false);
+      if (!this.live(epoch)) return;
+      await this.ctx.teach?.(false);
+    } finally {
+      this.teaching = false;
+      this.lessonCell = -1;
+      if (this.alive && !this.finished && epoch === this.epoch) {
+        this.lineUpTokens(epoch, false, true);
+        this.opened = false;
+        this.busy = false;
+        this.redrawBall();
+        if (this.relayout) this.build();
+      } else if (this.alive && !this.finished) {
+        // A rotation rebuilt the board mid-lesson: the ball closes again, the pet walks off and play goes on.
+        void this.ctx.teach?.(false);
+        this.opened = false;
+        this.busy = false;
+        this.redrawBall();
+      }
+    }
+  }
+
+  /**
+   * The lesson lifts the ball's tokens into a row above it, so each one can be seen and matched with its mark, and puts them
+   * back in the ball when it hands over (`now` puts them back at once).
+   */
+  private async lineUpTokens(epoch: number, up: boolean, now = false) {
+    const ball = this.ballNode;
+    const r = this.layoutNow?.ball;
+    if (!ball || !r) return;
+    const n = this.insideNodes.length;
+    const step = Math.min(64, (r.w - 40) / Math.max(1, n - 1));
+    const moves = this.insideNodes.map((t, i) => {
+      if (t.destroyed) return Promise.resolve();
+      if (up) this.board.addChild(t);
+      else this.board.addChildAt(t, this.board.getChildIndex(ball));
+      const to = up
+        ? { x: ball.x - (step * (n - 1)) / 2 + i * step, y: ball.y - r.h / 2 - 34 }
+        : this.insideAt(i);
+      if (now) {
+        this.ctx.tw.kill(t.position);
+        t.position.set(to.x, to.y);
+        return Promise.resolve();
+      }
+      return this.ctx.tw.to(t.position, to, { duration: 0.4, delay: i * 0.06, ease: ease.inOutSine });
+    });
+    await Promise.all(moves);
+    if (!this.live(epoch)) return;
+  }
+
+  /** A token inside the open ball hops once, so the pet's words point at it. */
+  private async hopToken(i: number, epoch: number) {
+    const t = this.insideNodes[i];
+    if (!t || t.destroyed) return;
+    const y = t.y;
+    await this.ctx.tw.to(t.position, { y: y - 22 }, { duration: 0.18, ease: ease.outQuad });
+    if (!this.live(epoch) || t.destroyed) return;
+    await this.ctx.tw.to(t.position, { y }, { duration: 0.22, ease: ease.inQuad });
   }
 
   /**
@@ -1685,7 +1822,7 @@ class RiverTablets extends TabletBase<LedgerBrief> implements Game {
       void this.ctx.instruct('rt.instruct.1');
       return;
     }
-    if (this.busy) return;
+    if (this.busy || this.teaching) return;
     if (this.brief.id === 'envelope') {
       this.envelopes[this.envelopeIndex] = askEnvelope(this.envelope);
       this.redrawBall();
@@ -1744,6 +1881,12 @@ class RiverTablets extends TabletBase<LedgerBrief> implements Game {
     this.glow.clear();
     if (this.finished || !this.layoutNow) return;
     const r = 1 + 0.05 * Math.sin(this.clock * 5);
+    if (this.brief.id === 'envelope' && this.teaching && this.lessonCell >= 0) {
+      const c = this.layoutNow.cells![this.lessonCell];
+      this.glow
+        .roundRect(c.x - 8 * r, c.y - 8 * r, c.w + 16 * r, c.h + 16 * r, 24)
+        .stroke({ width: 8, color: swatch.yellow.fill });
+    }
     if (this.brief.id === 'envelope' && this.envelope.glowing && !this.busy) {
       const h = hintFor(this.envelope);
       if (h) {
@@ -1797,6 +1940,7 @@ class RiverTablets extends TabletBase<LedgerBrief> implements Game {
    */
   /** Guided first play points at the bot's next move: `autotouch` here only reads the board. */
   showMove(): TouchIntent | null {
+    if (this.teaching) return null;
     return this.autotouch();
   }
 
