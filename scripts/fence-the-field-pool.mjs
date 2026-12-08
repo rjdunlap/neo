@@ -1,5 +1,6 @@
-// Writes src/games/fence-the-field/pools.json: Fence the Field's start positions for levels 1–6, one per symmetry
-// class (docs/definitions/fence-the-field.md; levels 5–6 on the little field, fence-the-field-school.md). Each try lays random rails on an empty field without completing a plot
+// Writes src/games/fence-the-field/pools.json: Fence the Field's start positions for levels 1–7, one per symmetry
+// class (docs/definitions/fence-the-field.md; levels 5–6 on the little field, fence-the-field-school.md; level 7,
+// fence-the-field-count-the-runs.md, samples as level 2 does). Each try lays random rails on an empty field without completing a plot
 // until the open-rail count is one the level allows, solves the result and keeps it when `fits` says it passes the
 // level's test. Levels 2 and 3 start with no plot ready, which rails laid that freely almost never leave (68 of 35,542
 // classes measured), so level 2's tries also never lay a plot's third rail, and level 3, whose every plot has exactly
@@ -84,7 +85,7 @@ for (const plan of PLANS) {
     rng.shuffle(classes);
   } else
     for (let t = 0; t < TRIES; t++) {
-      const mask = fenced(rng, rng.int(plan.open[0], plan.open[1]), plan.level === 2);
+      const mask = fenced(rng, rng.int(plan.open[0], plan.open[1]), plan.level === 2 || plan.level === 7);
       if (mask !== null) tryOne(mask);
     }
   classes.length = Math.min(classes.length, PER_POOL);

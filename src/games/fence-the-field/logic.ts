@@ -3,7 +3,8 @@ import type { BandLevels } from '../../progress/difficulty';
 /**
  * Fence the Field (docs/definitions/fence-the-field.md, the little field in fence-the-field-school.md): dots and boxes
  * against the pet, from a part-fenced start. Grown-ups play a field of nine plots, three by three (levels 1–4); school
- * plays a little field of six, three across and two down (levels 5–6). A position is a bit set of laid rails; who owns a
+ * plays a little field of six, three across and two down (levels 5–6). Level 7 (fence-the-field-count-the-runs.md) is the
+ * grown-ups' middle game on the big field, after level 4 in their order. A position is a bit set of laid rails; who owns a
  * claimed plot is the scene's business, because what is still to win depends only on the rails.
  *
  * Rails are numbered in reading order, across rails first: across rail `r * cols + c` runs along the top of row `r`
@@ -11,7 +12,10 @@ import type { BandLevels } from '../../progress/difficulty';
  * that is 0–11 across and 12–23 down; on the little field 0–8 across and 9–16 down.
  */
 
-export const LEVELS: BandLevels = { school: { min: 5, max: 6 }, grownup: { min: 1, max: 4 } };
+export const LEVELS: BandLevels = {
+  school: { min: 5, max: 6 },
+  grownup: { min: 1, max: 7, order: [1, 2, 3, 4, 7] },
+};
 
 export type FieldName = 'big' | 'little';
 
@@ -20,8 +24,8 @@ export interface Plan {
   name: string;
   /** Open rails at the start, inclusive. */
   open: [number, number];
-  /** Which of the four level tests (and hint preferences) the level uses: 5 uses level 1's, 6 level 2's. */
-  test: 1 | 2 | 3 | 4;
+  /** Which of the five level tests (and hint preferences) the level uses: 5 uses level 1's, 6 level 2's, 7 its own. */
+  test: 1 | 2 | 3 | 4 | 5;
   field: FieldName;
 }
 
@@ -32,6 +36,7 @@ export const PLANS: readonly Plan[] = [
   { level: 4, name: 'Leave two', open: [9, 12], test: 4, field: 'big' },
   { level: 5, name: 'Little field: close it', open: [5, 7], test: 1, field: 'little' },
   { level: 6, name: "Little field: don't hand it over", open: [8, 10], test: 2, field: 'little' },
+  { level: 7, name: 'Count the runs', open: [12, 15], test: 5, field: 'big' },
 ];
 export const planFor = (level: number): Plan => PLANS[Math.min(PLANS.length, Math.max(1, level)) - 1];
 
@@ -42,6 +47,7 @@ const DESCRIBE = [
   'Leave two: take all but the last two plots of a run',
   'Little field: claim the plots that are ready, then play out six plots',
   'Little field: find the rail that makes no plot ready',
+  'Count the runs: pick the safe rail that leaves the pet to open the long run',
 ];
 export const describeLevel = (level: number) => DESCRIBE[planFor(level).level - 1];
 
@@ -53,7 +59,7 @@ export interface Run {
   loop: boolean;
 }
 
-export type HintKind = 'claim' | 'safe' | 'run1' | 'run2' | 'run3' | 'loop' | 'give' | 'leave-two';
+export type HintKind = 'claim' | 'safe' | 'count' | 'run1' | 'run2' | 'run3' | 'loop' | 'give' | 'leave-two';
 export interface Hint {
   rail: number;
   kind: HintKind;
@@ -80,6 +86,7 @@ const PREFER: readonly (readonly Kind[])[] = [
   ['safe', 'claim', 'give', 'leave-two'],
   ['give', 'claim', 'safe', 'leave-two'],
   ['leave-two', 'claim', 'safe', 'give'],
+  ['safe', 'claim', 'give', 'leave-two'],
 ];
 
 /**
@@ -168,7 +175,7 @@ function makeField(cols: number, rows: number) {
 
   /**
    * The net number of the still-open plots the player to move gains with best play on both sides. A start position has at
-   * most 12 open rails, so the search below it visits at most 2¹² positions.
+   * most 15 open rails (level 7), so the search below it visits at most 2¹⁵ positions.
    */
   function value(mask: number): number {
     if (mask === FULL) return 0;
@@ -258,6 +265,37 @@ function makeField(cols: number, rows: number) {
 
   const shortest = (mask: number): number => Math.min(...runs(mask).map((r) => r.plots.length));
 
+  /** A run of three or more plots, or any loop, is open: giving it away decides who keeps control. */
+  const longRunOpen = (mask: number): boolean => runs(mask).some((r) => r.loop || r.plots.length >= 3);
+
+  /**
+   * Whether every sequence of sound rails from `mask` (`hers` to move) reaches a first give laid by `by` while a long run
+   * is open (level 7's points 4 and 5). Before the first give every sound rail is safe, since no plot is ready.
+   */
+  function firstGive(mask: number, hers: boolean, by: Step['who']): boolean {
+    const seen = new Map<number, boolean>();
+    const walk = (m: number, h: boolean): boolean => {
+      const key = m * 2 + (h ? 1 : 0);
+      const known = seen.get(key);
+      if (known !== undefined) return known;
+      const rails = m === FULL ? [] : soundRails(m);
+      const ok =
+        rails.length > 0 &&
+        rails.every((e) => {
+          const kind = kindOf(m, e);
+          if (kind === 'safe') return walk(m | (1 << e), !h);
+          return kind === 'give' && (h ? 'her' : 'pet') === by && longRunOpen(m);
+        });
+      seen.set(key, ok);
+      return ok;
+    };
+    return walk(mask, hers);
+  }
+
+  /** Her safe rail `e` leaves the pet to open the first long run, whatever sound play follows (level 7's point 4). */
+  const winsControl = (mask: number, e: number): boolean =>
+    kindOf(mask, e) === 'safe' && firstGive(mask | (1 << e), false, 'pet');
+
   /** A give into a shortest run; a run of two only by its middle rail when `middle` is asked. */
   function shortGive(mask: number, e: number, middle = false): boolean {
     if (kindOf(mask, e) !== 'give') return false;
@@ -296,9 +334,18 @@ function makeField(cols: number, rows: number) {
       const kind = kindOf(mask, e);
       let r = order.indexOf(kind) * 100;
       if (kind === 'give') r += (shortGive(mask, e, true) ? 0 : 50) + (runOf(mask, e)?.plots.length ?? 9);
+      if (counting && kind === 'safe' && !winsControl(mask, e)) r += 50;
       return r;
     };
+    const counting = planFor(level).test === 5;
     const rail = rails.reduce((a, b) => (rank(b) < rank(a) ? b : a));
+    // Level 7 only: when some safe rail here loses control, the glowing one that wins it says why.
+    if (
+      counting &&
+      winsControl(mask, rail) &&
+      openRails(mask).some((e) => kindOf(mask, e) === 'safe' && !sound(mask, e))
+    )
+      return { rail, kind: 'count' };
     const kind = hintKind(mask, rail);
     // The little field teaches only claims and safe rails (fence-the-field-school.md): a give its play-outs reach is one
     // every rail equals, so it is said plainly, never as a run, a loop or the middle rail of two.
@@ -335,6 +382,21 @@ function makeField(cols: number, rows: number) {
       if (!k) who = who === 'her' ? 'pet' : 'her';
     }
     return { steps, handed };
+  }
+
+  /**
+   * Level 7's replay of an unsound safe rail: whether the first give in it (her rail, then `petReply`'s steps) is hers,
+   * laid with a long run open, so the pet can say the safe rails ran out on her turn.
+   */
+  function ranOut(mask: number, e: number): boolean {
+    if (kindOf(mask, e) !== 'safe') return false;
+    let m = mask | (1 << e);
+    for (const step of petReply(mask, e).steps) {
+      const kind = kindOf(m, step.rail);
+      if (kind !== 'safe') return kind === 'give' && step.who === 'her' && longRunOpen(m);
+      m |= 1 << step.rail;
+    }
+    return false;
   }
 
   // ---- symmetry ----
@@ -455,7 +517,7 @@ function makeField(cols: number, rows: number) {
           !needsLeaveTwo(mask)
         );
       }
-      default: {
+      case 4: {
         // The pet has just given a chain of three or more: the ready plots and the two-rail plots joined to them.
         const given = readyPlots(mask);
         if (!given.length) return false;
@@ -472,6 +534,22 @@ function makeField(cols: number, rows: number) {
         // One chain only: every ready plot reaches every other through it.
         if (given.length > 2) return false;
         return turnEndsOnLeaveTwo(mask);
+      }
+      case 5: {
+        // Count the runs: a quiet middle game where some safe rails win control and some lose it.
+        if (anyReady) return false;
+        const safe = rails.filter((_, i) => kinds[i] === 'safe');
+        const won = safe.filter((e) => sound(mask, e));
+        const lost = safe.filter((e) => !sound(mask, e));
+        return (
+          safe.length >= 2 &&
+          won.length > 0 &&
+          lost.length > 0 &&
+          rails.every((_, i) => !good[i] || kinds[i] === 'safe') &&
+          rails.some((_, i) => !good[i] && kinds[i] === 'give') &&
+          won.every((e) => firstGive(mask | (1 << e), false, 'pet')) &&
+          lost.every((e) => firstGive(mask | (1 << e), false, 'her'))
+        );
       }
     }
   }
@@ -521,6 +599,10 @@ function makeField(cols: number, rows: number) {
     hint,
     petChoices,
     petReply,
+    longRunOpen,
+    firstGive,
+    winsControl,
+    ranOut,
     SYMMETRIES,
     transform,
     canonical,
@@ -568,6 +650,10 @@ export const {
   hint,
   petChoices,
   petReply,
+  longRunOpen,
+  firstGive,
+  winsControl,
+  ranOut,
   SYMMETRIES,
   transform,
   canonical,

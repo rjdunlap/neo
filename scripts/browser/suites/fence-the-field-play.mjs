@@ -111,17 +111,83 @@ export function createSuite({ page, ready, scene, finished, screenshot, log }) {
       }, id);
 
     const before = await stickers();
-    // `FENCE_FROM=4` plays level 4 alone.
+    // `FENCE_FROM=4` plays levels 4 and 7; `FENCE_FROM=7` plays level 7 alone.
     const from = Number(process.env.FENCE_FROM || 1);
     if (from <= 2) await levelsOneTwo();
-    await levelFour(from <= 2 ? 2 : 0);
+    if (from <= 4) await levelFour(from <= 2 ? 2 : 0);
+    await levelSeven();
     log(
       'Fence the Field: ' +
         (from <= 2
-          ? 'levels 1 and 2 (a laid rail free, a costly rail replayed and stepped back, counted once, laid again free; Help counted once; rotation) and '
+          ? 'levels 1 and 2 (a laid rail free, a costly rail replayed and stepped back, counted once, laid again free; Help counted once; rotation), '
           : '') +
-        'level 4 (taking the whole run replayed to the pet taking the run she had to open, stepped back with one miss, the leave-two hint followed) from Lantern Lake at 390×625 with captions, one sticker per round and return passed',
+        (from <= 4
+          ? 'level 4 (taking the whole run replayed to the pet taking the run she had to open, stepped back with one miss, the leave-two hint followed) and '
+          : '') +
+        'level 7 (a losing safe rail replayed to her forced long give with the ran-out line, stepped back with one miss and laid again free, the count hint followed) from Lantern Lake at 390×625 with captions, one sticker per round and return passed',
     );
+
+    /** Level 7, Count the runs: a safe rail that loses control, replayed and stepped back; then the count hint. */
+    async function levelSeven() {
+      const had = await stickers();
+      const page7 = await landOpen(7);
+      await turn();
+      const start = await state();
+      assert.equal(start.level, 7);
+      const losing = await page.evaluate(async () => {
+        const logic = await import('/src/games/fence-the-field/logic.ts');
+        const { mask } = neo.scene.game.state;
+        return logic.openRails(mask).filter((e) => logic.kindOf(mask, e) === 'safe' && !logic.sound(mask, e));
+      });
+      assert.ok(losing.length, 'a level 7 field opens with a safe rail that loses control');
+      await tapRail(losing[0]);
+      assert.equal((await state()).phase, 'replay');
+      await page.waitForFunction(
+        () =>
+          neo.scene.caption.visible &&
+          neo.scene.caption.text.startsWith('The safe rails ran out on your turn'),
+        null,
+        { timeout: 15000 },
+      );
+      await turn();
+      assert.deepEqual(
+        await state(),
+        { ...start, misses: 1 },
+        'the field steps back to before the safe rail',
+      );
+      // The same rail again replays, free.
+      await tapRail(losing[0]);
+      assert.equal((await state()).phase, 'replay');
+      await turn();
+      assert.deepEqual(await state(), { ...start, misses: 1 });
+      await tapNode('neo.scene.game.help');
+      const s = await state();
+      assert.equal(s.hints, 1);
+      const hinted = await page.evaluate(async () => {
+        const logic = await import('/src/games/fence-the-field/logic.ts');
+        const { mask, level } = neo.scene.game.state;
+        return logic.hint(mask, level);
+      });
+      assert.equal(hinted.kind, 'count');
+      assert.equal(s.hint, hinted.rail);
+      await page.waitForFunction(
+        () => neo.scene.caption.text.startsWith('After this rail, the safe rails run out'),
+        null,
+        {
+          timeout: 5000,
+        },
+      );
+      await screenshot('fence-the-field-level-7-portrait');
+      await tapRail(s.hint);
+      await playOut();
+      await finished(id);
+      const end = await state();
+      assert.equal(end.her + end.pet, 9);
+      assert.ok(end.her >= end.target);
+      assert.deepEqual(await lastRound(), { misses: 1, hints: 1, level: 7 });
+      assert.equal(await stickers(), had + 1);
+      await back(page7);
+    }
 
     async function levelsOneTwo() {
       // Level 1: a laid rail stays down and costs nothing; sound rails to the last one give one sticker.

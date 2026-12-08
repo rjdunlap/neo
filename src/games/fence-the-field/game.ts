@@ -231,16 +231,22 @@ class FenceTheField implements Game {
     const due = fresh && missEvery(this.score);
     this.phase = 'replay';
     this.hintNow = null;
+    // Level 7 (Count the runs): the quiet rails before the first give replay at half pace, so the longest stays short.
+    const counting = planFor(this.level).test === 5;
+    const ranOut = counting && this.F.ranOut(before.mask, e);
     this.lay(e, 'her');
     const reply = this.F.petReply(before.mask, e);
     for (const step of reply.steps) {
-      await this.ctx.tw.wait(PACE);
+      const quiet = counting && this.F.kindOf(this.mask, step.rail) === 'safe';
+      await this.ctx.tw.wait(quiet ? PACE / 2 : PACE);
       if (g !== this.gen) return;
       this.lay(step.rail, step.who);
     }
     await this.ctx.tw.wait(0.4);
     if (g !== this.gen) return;
     sfx.boing();
+    if (ranOut) await this.ctx.say(line('fence.ranOut'));
+    if (g !== this.gen) return;
     if (reply.handed)
       await Promise.all([this.ctx.say(line(`fence.handed.${reply.handed}`)), this.ctx.tw.wait(0.8)]);
     if (g !== this.gen) return;
