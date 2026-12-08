@@ -13,7 +13,11 @@ const views = {
 };
 const targets = (boxes: Box[]) => boxes.map((box, i) => ({ what: String(i), ...box }));
 const cells = (l: ReturnType<typeof layout>) => l.rows.flatMap((r) => [r.sign, ...r.squares]);
-const boards = [2, 3, 4].map((level) => ({ level, ...shape(level) }));
+const boards = [
+  ...[2, 3, 4].map((level) => ({ level, ...shape(level) })),
+  // Level 6's split order card has two more lines: two boats of two goods.
+  { level: 6, workshops: 3, goods: 4 },
+];
 
 describe.each(Object.entries(views))('Harbor Orders on %s', (_, view) => {
   it.each(boards)(

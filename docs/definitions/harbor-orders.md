@@ -1,6 +1,6 @@
 # Harbor Orders, levels 1–4 (definition)
 
-**Built:** levels 1–2 ([PR #2051](https://github.com/rjdunlap/neo/pull/2051)) and 3–4 ([PR #2056](https://github.com/rjdunlap/neo/pull/2056)). Levels 3–4 cap the fewest-morning plans that use every morning (blank mornings never help), as this page's counts do; level 2 keeps its shipped count of every filling plan. The later proposals below stay open.
+**Built:** levels 1–2 ([PR #2051](https://github.com/rjdunlap/neo/pull/2051)) and 3–4 ([PR #2056](https://github.com/rjdunlap/neo/pull/2056)); the school level 5 ([PR #2856](https://github.com/rjdunlap/neo/pull/2856)) and grown-up level 6 ([PR #2961](https://github.com/rjdunlap/neo/pull/2961)) from their own definitions. Levels 3–4 cap the fewest-morning plans that use every morning (blank mornings never help), as this page's counts do; level 2 keeps its shipped count of every filling plan. The later proposals below stay open.
 
 Documentation packet, 2026-11-23, branch `claude/define-harbor-orders`, [PR #2031](https://github.com/rjdunlap/neo/pull/2031). Study follow-up ME6 from [money and economy](../deep-dives/subjects/money-economy.md#build-slices-in-order); the study's decision 4 was settled on 2026-10-23 (Harbor Orders replaces the household-budget puzzle), and placement by the [2026-11-17 record](../archive/DECISIONS-2026-11-17.md#games) (Lantern Lake pages, so no capacity test is owed). Two build batches follow below.
 
@@ -143,8 +143,8 @@ The ghost finger adds mornings up to the fewest, sets each row of the first fewe
    **Checks:** typecheck and unit tests (`fewest` with three workshops and three goods against the brute-force walk on small boards, the generator and its rows at levels 3–4 with *most-of* failing and level 4's best-maker rule, the hint walk with three rows, voice coverage, the layout test at three rows and six mornings), one filtered play at level 4 with one spare-mornings send and one hint, one upright screenshot of a three-good board, `fingerdemo` at level 4, and a build. The batch runs after batch 1.
 
 Later proposals, not in these batches:
-- a school form at the top of `school` with two workshops, small rates and the mornings always given: now [defined](harbor-orders-school.md) (2026-12-06, level 5 *Three mornings*, not built);
-- two orders that leave on different mornings, from the study's upper-school row, which makes the order of the mornings matter and needs its own model: now [defined](harbor-orders-two-boats.md) (2026-12-07, level 6 *Two boats*, not built);
+- a school form at the top of `school` with two workshops, small rates and the mornings always given: now [defined](harbor-orders-school.md) (2026-12-06) and built as level 5 *Three mornings*;
+- two orders that leave on different mornings, from the study's upper-school row, which makes the order of the mornings matter and needs its own model: now [defined](harbor-orders-two-boats.md) (2026-12-07) and built as level 6 *Two boats* ([PR #2961](https://github.com/rjdunlap/neo/pull/2961));
 - the study's optional "could it take fewer mornings?" as a soft question after any filled plan, in place of the counted miss, if phone play shows the miss feels harsh;
 - a fourth workshop, which needs its own layout check.
 
