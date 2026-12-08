@@ -8,8 +8,16 @@ export const LEVELS: BandLevels = {
   toddler: { min: 2, max: 3 },
   preschool: { min: 3, max: 4 },
   prek: { min: 4, max: 5 },
+  school: { min: 5, max: 6 },
 };
-const TITLES = ['Row, row', 'One oar each', 'Row to the jetty', 'Lily pads', 'Follow the picture'];
+const TITLES = [
+  'Row, row',
+  'One oar each',
+  'Row to the jetty',
+  'Lily pads',
+  'Follow the picture',
+  'Just enough',
+];
 export const describeLevel = (level: number) => TITLES[level - 1] ?? TITLES[0];
 
 export const STEP = 1 / 60;
@@ -29,6 +37,8 @@ export const FORK_DEAD = 5;
 /** Level 5's picture cards in scene units: the board on the island, and each jetty's sign (outward of the berth). */
 export const BOARD = { x: SCENE_W / 2, y: 600 - 422, size: 96 };
 export const SIGN = { dx: 52, y: 48, size: 104 };
+/** Level 6: where each channel's crate floats, in river units (± `x` from the middle, `y` from the start dock). */
+export const CRATE = { x: 180, y: 360, size: 110 };
 /** A picture card is this tall for its width. */
 export const CARD_RATIO = 0.86;
 const BANK = 210;
@@ -44,13 +54,20 @@ export type Point = { x: number; y: number };
 export type Friend = 'duck' | 'bunny';
 export type Picture = 'star' | 'shell' | 'crab' | 'feather';
 export type Sign = { picture: Picture; friend: Friend };
-/** `friend` waits at the berth; level 5 adds the board's `picture` and a picture sign with a friend at each jetty. */
+/** Level 6: apples aboard (`have`), the friend's order (`want`) and each channel's crate. */
+export type Load = { have: number; want: number; left: number; right: number };
+/**
+ * `friend` waits at the berth; level 5 adds the board's `picture` and a picture sign with a friend at each jetty;
+ * level 6 adds the trip's `load` and the `goal` channel whose crate makes just enough (the jetty is full width).
+ */
 export type Trip = {
   berth: Side | null;
   friend: Friend;
   pad?: Point;
   picture?: Picture;
   signs?: { left: Sign; right: Sign };
+  load?: Load;
+  goal?: Side;
 };
 export type StrokeResult = { side: Stroke; source: 'player' | 'pet'; together: boolean };
 type Pair = { side: Side; heading: number; frame: number };
@@ -104,15 +121,74 @@ export function forkTrip(index: number, mirror: boolean): Trip {
   return { berth, friend: signs[berth].friend, picture: authored.picture, signs };
 }
 
+/** Level 6, trip 1 (authored): 5 aboard, Duck wants 8; the right channel's crate of 3 makes just enough. */
+export const FIRST_LOAD: Load = { have: 5, want: 8, left: 2, right: 3 };
+
+/** The channel whose crate makes the order. */
+export const goalOf = (load: Load): Side => (load.have + load.right === load.want ? 'right' : 'left');
+
+/**
+ * Level 6: one round of four loads. Trip 1 is authored; trip 2 wants 6–10 and trips 3–4 cross ten (11–18, at most 9
+ * aboard). The other crate is one or two off the gap; the right crate is the larger on exactly two trips; the sides
+ * run two left and two right, never three in a row; no pair of amounts repeats.
+ */
+export function loadRound(rng: Rng): Load[] {
+  const sides = rng.pick<Side[]>([
+    ['right', 'left', 'left'],
+    ['left', 'right', 'left'],
+    ['left', 'left', 'right'],
+  ]);
+  const larger = rng.int(0, 2);
+  const round: Load[] = [FIRST_LOAD];
+  for (let i = 0; i < 3; i++) {
+    for (let draw = 0; ; draw++) {
+      let have: number;
+      let want: number;
+      if (i === 0) {
+        const gap = rng.int(2, 6);
+        want = rng.int(Math.max(6, gap + 2), 10);
+        have = want - gap;
+      } else {
+        have = rng.int(4, 9);
+        want = rng.int(11, Math.min(18, have + 9));
+      }
+      const gap = want - have;
+      const other = gap + (i === larger ? -1 : 1) * rng.int(1, 2);
+      const repeated = round.some((load) => load.have === have && load.want === want);
+      if ((other < 1 || other > 9 || repeated) && draw < 200) continue;
+      round.push(
+        sides[i] === 'right'
+          ? { have, want, left: other, right: gap }
+          : { have, want, left: gap, right: other },
+      );
+      break;
+    }
+  }
+  return round;
+}
+
+/** Level 6: the indexed trip of a round; Duck waits on trips 1 and 3, Bunny on 2 and 4, in the jetty's middle. */
+export function loadTrip(round: readonly Load[], index: number): Trip {
+  const load = round[index % round.length] ?? FIRST_LOAD;
+  return { berth: null, friend: index % 2 === 0 ? 'duck' : 'bunny', load, goal: goalOf(load) };
+}
+
+/** Level 6: the apples that reach the jetty after taking `channel`. */
+export function delivered(trip: Trip, channel: Side) {
+  return trip.load ? trip.load.have + trip.load[channel] : 0;
+}
+
 export function newTrip(
   plan: Plan,
   rng: Rng,
   index = 0,
   previous: readonly Side[] = [],
   mirror = false,
+  round: readonly Load[] = [FIRST_LOAD],
 ): Trip {
   if (plan.level === 4) return LILY_TRIPS[index % LILY_TRIPS.length];
   if (plan.level === 5) return forkTrip(index, mirror);
+  if (plan.level === 6) return loadTrip(round, index);
   if (plan.level !== 3) return { berth: null, friend: index % 2 === 0 ? 'duck' : 'bunny' };
   const last = previous.at(-1);
   const berth =
@@ -124,9 +200,13 @@ export function newTrip(
   return { berth, friend: berth === 'right' ? 'bunny' : 'duck' };
 }
 
-/** The oar that turns the raft where it should go: toward the berth (level 3) or around the lily pad (level 4). */
+/**
+ * The oar that turns the raft where it should go: toward the berth (levels 3 and 5), around the lily pad (level 4) or
+ * into the goal channel (level 6).
+ */
 export function farSide(trip: Trip): Side | null {
   if (trip.pad) return trip.pad.x > 0 ? 'right' : 'left';
+  if (trip.goal) return opposite(trip.goal);
   return trip.berth && opposite(trip.berth);
 }
 
@@ -265,7 +345,8 @@ export function step(state: State, playerStrokes: readonly Stroke[], plan: Plan,
       state.lastBump = state.frame;
     }
   }
-  if (plan.level === 5 && trip.berth) island(state, trip.berth);
+  const fork = plan.level === 5 ? trip.berth : plan.level === 6 ? (trip.goal ?? null) : null;
+  if (fork) island(state, fork);
   if (trip.pad && state.leaf === null && sweepTouches(from, state, trip.pad, LEAF_RADIUS)) {
     state.leaf = state.rowed ? 'miss' : 'watched';
     state.leafTouched = true;
@@ -281,7 +362,7 @@ export function step(state: State, playerStrokes: readonly Stroke[], plan: Plan,
   return state;
 }
 
-/** Level 5: take a channel at the nose, then keep the raft on its side of the island's widening wall. */
+/** Levels 5 and 6: take a channel at the nose (the dead zone takes `berth`, the right one), then keep the raft on its side of the island's widening wall. */
 function island(state: State, berth: Side) {
   if (state.channel === null && state.y >= NOSE_Y) {
     state.channel = Math.abs(state.x) <= FORK_DEAD ? berth : state.x < 0 ? 'left' : 'right';
@@ -300,15 +381,16 @@ function island(state: State, berth: Side) {
   }
 }
 
-/** Level 5: whether this trip took the other channel after she had rowed (scored once, at the nose). */
+/** Levels 5 and 6: whether this trip took the other channel after she had rowed (scored once, at the nose). */
 export function forkMiss(state: State, trip: Trip) {
-  return state.channel !== null && state.rowedAtFork && state.channel !== trip.berth;
+  return state.channel !== null && state.rowedAtFork && state.channel !== (trip.goal ?? trip.berth);
 }
 
 export function outcome(state: State, plan: Plan, trip?: Trip) {
   if (state.phase === 'rowing') return null;
   if (plan.level === 4) return state.leaf === 'miss' ? 'miss' : 'direct';
   if (plan.level === 5) return trip && forkMiss(state, trip) ? 'miss' : state.direct ? 'direct' : 'drift';
+  if (plan.level === 6) return trip && forkMiss(state, trip) ? 'miss' : 'direct';
   if (state.direct) return 'direct';
   return plan.level === 3 && state.rowed ? 'miss' : 'drift';
 }

@@ -1,7 +1,8 @@
-import { Container, Graphics } from 'pixi.js';
+import { Container, Graphics, Text } from 'pixi.js';
 import { CRITTERS, Critter } from '../../art/critter';
 import { cream, grass, ink, shadow, swatch, wood } from '../../art/palette';
 import { crab, feather, shell, star } from '../../art/shore';
+import { FONT } from '../../ui/text';
 import {
   CARD_RATIO,
   LEAF_RADIUS,
@@ -383,4 +384,156 @@ export function drawChannel(g: Graphics, side: Side) {
     g.circle(x, y, i % 2 ? 6 : 8)
       .fill({ color: cream, alpha: 0.9 })
       .stroke({ color: swatch.blue.line, width: 2 });
+}
+
+/** Level 6: numerals 84 units high in the font, at least 40 view units of digit at the smallest scene scale (0.7). */
+export const NUMERAL_SIZE = 84;
+/** Level 6: an apple dot's radius and pitch, at least 10 view units across with clear gaps at scale 0.7. */
+export const APPLE_R = 8;
+const APPLE_PITCH = 21;
+
+function numeral(size = NUMERAL_SIZE) {
+  const t = new Text({ text: '', style: { fontFamily: FONT, fontSize: size, fontWeight: '700', fill: ink } });
+  t.anchor.set(0.5, 0.5);
+  return t;
+}
+
+/** A paper apple with a crayon outline, round (x, y). */
+export function drawApple(g: Graphics, x: number, y: number, r = APPLE_R, alpha = 1) {
+  g.circle(x, y + 1, r)
+    .fill({ color: swatch.red.fill, alpha })
+    .stroke({ color: swatch.red.line, width: 2.5, alpha })
+    .moveTo(x, y - r + 2)
+    .lineTo(x + 1, y - r - 3)
+    .stroke({ color: swatch.brown.line, width: 2.5, cap: 'round', alpha })
+    .ellipse(x + 4, y - r - 1, 3.5, 2)
+    .fill({ color: swatch.green.fill, alpha });
+}
+
+/** `n` apples in rows of five, centred on (x, y). */
+export function drawApples(g: Graphics, n: number, x: number, y: number) {
+  const rows = Math.ceil(n / 5);
+  for (let i = 0; i < n; i++) {
+    const row = Math.floor(i / 5);
+    const inRow = Math.min(5, n - row * 5);
+    const col = i % 5;
+    drawApple(g, x + (col - (inRow - 1) / 2) * APPLE_PITCH, y + (row - (rows - 1) / 2) * APPLE_PITCH);
+  }
+}
+
+/** Level 6: a floating crate of apples, `size` wide: its numeral on the front and its apples as dots in rows of five. */
+export function crateArt(size: number) {
+  const root = new Container();
+  const box = new Graphics();
+  const h = size * 1.18;
+  box
+    .ellipse(0, h / 2 - 2, size * 0.62, 16)
+    .fill({ color: swatch.blue.light, alpha: 0.8 })
+    .roundRect(-size / 2 + 3, -h / 2 + 6, size, h, 12)
+    .fill({ color: shadow, alpha: 0.2 })
+    .roundRect(-size / 2, -h / 2, size, h, 12)
+    .fill(wood.light)
+    .stroke({ color: wood.line, width: 4 });
+  for (const y of [-h / 2 + 10, h / 2 - 10])
+    box
+      .moveTo(-size / 2 + 8, y)
+      .lineTo(size / 2 - 8, y)
+      .stroke({ color: wood.fill, width: 3 });
+  box
+    .roundRect(-size / 2 + 10, -h / 2 + 12, size - 20, 66, 10)
+    .fill(cream)
+    .stroke({ color: wood.fill, width: 2 });
+  const apples = new Graphics();
+  const label = numeral();
+  label.position.set(0, -h / 2 + 46);
+  root.addChild(box, apples, label);
+  return {
+    root,
+    set(count: number, left = count) {
+      label.text = String(count);
+      apples.clear();
+      drawApples(apples, left, 0, h / 2 - 34);
+    },
+  };
+}
+
+/** Level 6: the friend's order card, `size` wide: the numeral wanted and one apple. */
+export function orderArt(size: number) {
+  const root = new Container();
+  const face = new Container();
+  const h = size * 1.05;
+  const g = new Graphics()
+    .roundRect(-size / 2 + 3, -h / 2 + 5, size, h, 16)
+    .fill({ color: shadow, alpha: 0.2 })
+    .roundRect(-size / 2, -h / 2, size, h, 16)
+    .fill(cream)
+    .stroke({ color: swatch.yellow.line, width: 5 });
+  drawApple(g, 0, h / 2 - 20, 11);
+  const label = numeral();
+  label.position.set(0, -10);
+  face.addChild(g, label);
+  root.addChild(face);
+  return { root, face, set: (n: number) => (label.text = String(n)) };
+}
+
+/** Level 6: the raft's load tag, `size` wide: a heap of apples on top and the number aboard. */
+export function loadTagArt(size: number) {
+  const root = new Container();
+  const heap = new Graphics();
+  for (const [x, y] of [
+    [-24, -42],
+    [-8, -46],
+    [8, -45],
+    [24, -42],
+    [-16, -54],
+    [0, -57],
+    [16, -54],
+  ])
+    drawApple(heap, x, y, 9);
+  const h = size * 0.82;
+  const g = new Graphics()
+    .roundRect(-size / 2 + 3, -h / 2 + 4, size, h, 14)
+    .fill({ color: shadow, alpha: 0.2 })
+    .roundRect(-size / 2, -h / 2, size, h, 14)
+    .fill(cream)
+    .stroke({ color: swatch.blue.line, width: 5 });
+  const label = numeral();
+  label.position.set(0, 2);
+  root.addChild(heap, g, label);
+  heap.y = h / 2 - 32;
+  return { root, set: (n: number) => (label.text = String(n)) };
+}
+
+/**
+ * Level 6: the jetty's slot row, one slot per apple wanted in rows of five, drawn left-aligned from (0, 0).
+ * `filled` slots hold an apple; `lit` slots glow (help, or blinking empties); `extra` apples wait beside the row.
+ */
+export function drawSlots(
+  g: Graphics,
+  want: number,
+  filled: number,
+  options: { lit?: number; blink?: number; extra?: number } = {},
+) {
+  g.clear();
+  const rows = Math.ceil(want / 5);
+  const lit = options.lit ?? 0;
+  g.roundRect(-14, -14, 5 * APPLE_PITCH + 7, rows * APPLE_PITCH + 7, 10)
+    .fill({ color: cream, alpha: 0.95 })
+    .stroke({ color: wood.line, width: 3 });
+  for (let i = 0; i < want; i++) {
+    const x = (i % 5) * APPLE_PITCH;
+    const y = Math.floor(i / 5) * APPLE_PITCH;
+    const glow = i < lit;
+    g.circle(x, y, APPLE_R + 1)
+      .fill({ color: glow ? swatch.yellow.light : swatch.orange.light, alpha: glow ? 1 : 0.7 })
+      .stroke({
+        color: glow ? swatch.yellow.line : swatch.orange.line,
+        width: 2,
+        alpha: i >= filled && options.blink !== undefined ? options.blink : 0.8,
+      });
+    if (i < filled) drawApple(g, x, y);
+  }
+  const extra = options.extra ?? 0;
+  for (let i = 0; i < extra; i++)
+    drawApple(g, (i % 5) * APPLE_PITCH, rows * APPLE_PITCH + 6 + Math.floor(i / 5) * APPLE_PITCH);
 }
