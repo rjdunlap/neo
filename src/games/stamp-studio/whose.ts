@@ -2,7 +2,7 @@ import { Container, Graphics } from 'pixi.js';
 import { swatch } from '../../art/palette';
 import { sfx } from '../../audio/sfx';
 import { onTap } from '../../engine/input';
-import { spread, type View } from '../../engine/view';
+import type { View } from '../../engine/view';
 import { tally } from '../../progress/coach';
 import { RoundButton } from '../../ui/buttons';
 import type { Game, GameContext, TouchIntent } from '../types';
@@ -12,6 +12,7 @@ import {
   TRACE_MAKERS,
   traceBounds,
   WHOSE_GAP,
+  whoseButtonXs,
   whoseDemo,
   whosePick,
   whoseRound,
@@ -194,7 +195,7 @@ export class WhoseFoot implements Game {
     this.height = v.h - 290;
     this.paper.position.set(180, 135);
     drawMud(this.sheet, this.blots, this.width, this.height);
-    const xs = spread(this.makers.length, 185, v.w - 180, 135);
+    const xs = whoseButtonXs(this.makers.length, v.w);
     this.makers.forEach((b, i) => b.position.set(xs[i], v.h - 77));
     this.waiting?.position.copyFrom(this.waitAt);
     this.compare?.position.copyFrom(this.compareAt);

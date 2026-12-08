@@ -1333,6 +1333,8 @@ export function traceDemo(
 
 /** Half the distance between the waiting print's centre and the compare spot's. */
 export const WHOSE_GAP = 100;
+/** The three maker buttons' centres along the bottom (120 across, 135 apart, so 15 between them even on a 768-wide view). */
+export const whoseButtonXs = (n: number, viewW: number) => spread(n, 180, viewW - 180, 135);
 /**
  * The round's answers: a seeded pick from every sequence of `prints` makers in which each maker is the answer at least once and
  * no answer comes twice in a row (18 sequences for three makers and four prints).

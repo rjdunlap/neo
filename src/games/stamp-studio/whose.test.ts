@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { howToFor } from '../../content/howto';
 import { SCRIPT } from '../../content/voice-script';
 import { Rng } from '../../engine/random';
-import { computeView, NO_INSETS, spread } from '../../engine/view';
+import { computeView, NO_INSETS } from '../../engine/view';
 import { firstLevel, landing, levelsInOrder, stepLevel } from '../../progress/difficulty';
 import { stampStudio } from './index';
 import {
@@ -11,6 +11,7 @@ import {
   roundPlan,
   traceBounds,
   WHOSE_GAP,
+  whoseButtonXs,
   whoseDemo,
   whosePick,
   whoseRound,
@@ -203,7 +204,7 @@ describe('Stamp Studio level 17: which foot made this print?', () => {
     for (const a of MAKERS)
       for (const b of MAKERS)
         expect(2 * WHOSE_GAP - half(a).w - half(b).w, `${a} beside ${b}`).toBeGreaterThanOrEqual(40);
-    const xs = spread(3, 185, v.w - 180, 135);
+    const xs = whoseButtonXs(3, v.w);
     const y = v.h - 77;
     expect(xs).toHaveLength(3);
     xs.forEach((x, i) => {
